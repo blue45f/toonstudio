@@ -1,8 +1,9 @@
 /**
- * serial-studio-suite.ts
+ * serial-studio-suite.ts — 연재 스튜디오 스위트의 순수 규칙과 예시 계획 계산.
  *
- * https://www.ggumtoon.com/ (꿈툰 - AI 웹툰·웹소설 창작 스튜디오 `/studio`) REA 역공학 분석 결과를
- * ToonStudio 웹스튜디오 도메인 엔진으로 100% 내재화한 모듈.
+ * 작품 등록 검증·표지/배너 크롭·여백 패널 계산 같은 규칙과, 그림 칸(스타일·캐릭터 시트·장면·부분 수정)의 후보 "자리"
+ * id를 만든다. 이미지 생성·외부 호출·결제·크레딧은 없다. 자리 id는 주소 모양이 아니며 어떤 파일도 가리키지 않는다.
+ * 대본 초안(실제 AI)은 serial-script-draft가 맡는다.
  */
 
 export type SerialStudioWorkType = "webtoon" | "novel";
@@ -119,19 +120,6 @@ export const SERIAL_STUDIO_STYLE_QUICK_PRESETS: readonly string[] = [
   "동화풍, 밝은 색감, 귀여운 캐릭터, 단순화된 배경",
   "사실적인 묘사, 세밀한 배경, 영화적 구도, 차가운 색감",
 ] as const;
-
-/** 0n5493b7spg.s.js 및 0-du3dytc8ifq.js에서 관측된 크레딧 비용 상수 */
-export const SERIAL_STUDIO_CREDIT_COSTS = {
-  novel_generate: 3,
-  webtoon_normal: 3,
-  webtoon_highlight: 5,
-  cover_generate: 3,
-  style_generate_initial: 3,
-  style_regenerate: 1,
-  character_sheet: 9,
-  character_sheet_min_gate: 3,
-  inpaint_modify: 3,
-} as const;
 
 const AUTHOR_NAME_REGEX = /^[가-힣a-zA-Z0-9]{2,12}$/;
 
@@ -348,111 +336,64 @@ export interface SerialStudioConfirmedStyle {
   readonly detectedCharacters: readonly SerialStudioDetectedCharacterCandidate[];
 }
 
-/** `/api/studio/generate-style` + `/api/studio/detect-characters` 결정론적 시뮬레이션 및 데이터 빌더 */
+/** 후보 자리 id 3개(주소 모양이 아님 — 이미지는 만들지 않는다). */
+function serialStudioSlotIds(prefix: string): readonly [string, string, string] {
+  return [`${prefix}-slot-1`, `${prefix}-slot-2`, `${prefix}-slot-3`];
+}
+
+/**
+ * 스타일 예시 계획: 후보 자리 3개와, 그림체 설명의 낱말(여성·소년 등)로 고른 예시 인물. 그림을 분석하지 않으므로
+ * 얼굴 이미지는 없다(faceImageUrl은 늘 null).
+ */
 export function generateSerialStudioStyleCandidates(params: {
   readonly workId: string;
   readonly genre: SerialStudioGenre;
   readonly prompt: string;
-  readonly currentCredits: number;
-  readonly isRegeneration?: boolean;
   readonly referenceImageB64?: string | null;
 }):
   | {
       readonly ok: true;
       readonly styleId: string;
-      readonly images: readonly [string, string, string];
-      readonly creditsUsed: number;
-      readonly creditsRemaining: number;
+      readonly slotIds: readonly [string, string, string];
       readonly detectedCharacters: readonly SerialStudioDetectedCharacterCandidate[];
     }
   | {
       readonly ok: false;
-      readonly error: "empty_prompt" | "no_credits";
+      readonly error: "empty_prompt";
       readonly message: string;
     } {
   const cleanPrompt = params.prompt.trim();
   if (!cleanPrompt) {
     return { ok: false, error: "empty_prompt", message: "그림체 설명을 입력해주세요." };
   }
-  const cost = params.isRegeneration
-    ? SERIAL_STUDIO_CREDIT_COSTS.style_regenerate
-    : SERIAL_STUDIO_CREDIT_COSTS.style_generate_initial;
-  if (params.currentCredits < cost) {
-    return { ok: false, error: "no_credits", message: "크레딧이 부족해요." };
-  }
 
   const slug = encodeURIComponent(cleanPrompt.slice(0, 24));
   const styleId = `style-${params.workId}-${slug.length}`;
-  const images: readonly [string, string, string] = [
-    `https://cdn.toonstudio.local/ggumtoon/styles/${styleId}-cand-1.webp`,
-    `https://cdn.toonstudio.local/ggumtoon/styles/${styleId}-cand-2.webp`,
-    `https://cdn.toonstudio.local/ggumtoon/styles/${styleId}-cand-3.webp`,
-  ];
 
   const detectedCharacters: SerialStudioDetectedCharacterCandidate[] = [];
-  if (/여성|소녀|황녀|여주|그녀/.test(cleanPrompt)) {
-    detectedCharacters.push({
-      appearancePrompt: `${params.genre} 스타일의 여성 캐릭터, ${cleanPrompt.slice(0, 48)}`,
-      faceImageUrl: `https://cdn.toonstudio.local/ggumtoon/faces/${styleId}-female.webp`,
-      name: "",
-      saved: false,
-    });
-  }
-  if (/남성|소년|대공|남주|그가|청년/.test(cleanPrompt)) {
-    detectedCharacters.push({
-      appearancePrompt: `${params.genre} 스타일의 남성 캐릭터, ${cleanPrompt.slice(0, 48)}`,
-      faceImageUrl: `https://cdn.toonstudio.local/ggumtoon/faces/${styleId}-male.webp`,
-      name: "",
-      saved: false,
-    });
-  }
-  if (detectedCharacters.length === 0) {
-    detectedCharacters.push({
-      appearancePrompt: `${params.genre} 주인공, ${cleanPrompt.slice(0, 48)}`,
-      faceImageUrl: `https://cdn.toonstudio.local/ggumtoon/faces/${styleId}-lead.webp`,
-      name: "",
-      saved: false,
-    });
-  }
+  const sample = (appearancePrompt: string) =>
+    detectedCharacters.push({ appearancePrompt, faceImageUrl: null, name: "", saved: false });
+  if (/여성|소녀|황녀|여주|그녀/.test(cleanPrompt)) sample(`${params.genre} 스타일의 여성 캐릭터, ${cleanPrompt.slice(0, 48)}`);
+  if (/남성|소년|대공|남주|그가|청년/.test(cleanPrompt)) sample(`${params.genre} 스타일의 남성 캐릭터, ${cleanPrompt.slice(0, 48)}`);
+  if (detectedCharacters.length === 0) sample(`${params.genre} 주인공, ${cleanPrompt.slice(0, 48)}`);
 
-  return {
-    ok: true,
-    styleId,
-    images,
-    creditsUsed: cost,
-    creditsRemaining: params.currentCredits - cost,
-    detectedCharacters,
-  };
+  return { ok: true, styleId, slotIds: serialStudioSlotIds(styleId), detectedCharacters };
 }
 
-export interface SerialStudioCharacterSheetRecord {
-  readonly id: string;
-  readonly workId: string;
-  readonly name: string;
-  readonly appearancePrompt: string;
-  readonly description: string;
-  readonly frontImageUrl: string;
-  readonly candidateImageUrls: readonly [string, string, string];
-}
-
-/** `/api/character/create-sheet` 및 `/api/character/regenerate-sheet` 캐릭터 시트 3장 생성기 */
+/** 캐릭터 시트 예시 계획: 이름·외모 설명을 확인하고 후보 자리 3개를 돌려준다(이미지는 만들지 않는다). */
 export function generateSerialStudioCharacterSheetCandidates(params: {
   readonly workId: string;
   readonly name: string;
   readonly appearancePrompt: string;
   readonly description?: string;
-  readonly currentCredits: number;
-  readonly creditCost?: number;
 }):
   | {
       readonly ok: true;
-      readonly imageUrls: readonly [string, string, string];
-      readonly creditsUsed: number;
-      readonly creditsRemaining: number;
+      readonly slotIds: readonly [string, string, string];
     }
   | {
       readonly ok: false;
-      readonly error: "missing_fields" | "no_credits";
+      readonly error: "missing_fields";
       readonly message: string;
     } {
   const name = params.name.trim();
@@ -460,22 +401,7 @@ export function generateSerialStudioCharacterSheetCandidates(params: {
   if (!name || !appearance) {
     return { ok: false, error: "missing_fields", message: "이름과 외모 설명을 입력해주세요." };
   }
-  const cost = params.creditCost ?? SERIAL_STUDIO_CREDIT_COSTS.character_sheet;
-  if (params.currentCredits < SERIAL_STUDIO_CREDIT_COSTS.character_sheet_min_gate || params.currentCredits < cost) {
-    return { ok: false, error: "no_credits", message: "크레딧이 부족해요." };
-  }
-
-  const safeName = encodeURIComponent(name);
-  return {
-    ok: true,
-    imageUrls: [
-      `https://cdn.toonstudio.local/ggumtoon/characters/${params.workId}/${safeName}-sheet-1.webp`,
-      `https://cdn.toonstudio.local/ggumtoon/characters/${params.workId}/${safeName}-sheet-2.webp`,
-      `https://cdn.toonstudio.local/ggumtoon/characters/${params.workId}/${safeName}-sheet-3.webp`,
-    ],
-    creditsUsed: cost,
-    creditsRemaining: params.currentCredits - cost,
-  };
+  return { ok: true, slotIds: serialStudioSlotIds(`${params.workId}-sheet-${encodeURIComponent(name)}`) };
 }
 
 export interface SerialStudioSpacerTextPanelGradient {
@@ -540,37 +466,30 @@ export interface SerialStudioSceneItem {
   readonly textPanel: SerialStudioSpacerTextPanel | null;
 }
 
-/** 장면 생성기 (`/api/studio/generate-webtoon` 및 자동 레퍼런스 체이닝) */
+/**
+ * 장면 예시 계획: 규격(컷툰이면 1024×1024)과 참조 출처 판정, 후보 자리(일반 3개·하이라이트 1개)를 돌려준다.
+ * 이미지는 만들지 않는다.
+ */
 export function generateSerialStudioSceneImages(params: {
   readonly scene: SerialStudioSceneItem;
   readonly workTitle: string;
   readonly workGenre: SerialStudioGenre;
   readonly isCuttoon: boolean;
   readonly lastConfirmedImageUrl: string | null;
-  readonly currentCredits: number;
 }):
   | {
       readonly ok: true;
       readonly effectiveSize: SerialStudioOpenAiSizeId;
       readonly effectiveReferenceSource: "custom_b64" | "previous_scene_url" | "none";
-      readonly images: readonly string[];
-      readonly creditsUsed: number;
-      readonly creditsRemaining: number;
+      readonly slotIds: readonly string[];
     }
   | {
       readonly ok: false;
-      readonly error: "missing_input" | "no_credits";
+      readonly error: "missing_input";
       readonly message: string;
     } {
   if (!params.workTitle.trim() || !params.scene.prompt.trim()) {
     return { ok: false, error: "missing_input", message: "작품 제목과 장면 설명을 입력해주세요." };
-  }
-  const cost =
-    params.scene.mode === "highlight"
-      ? SERIAL_STUDIO_CREDIT_COSTS.webtoon_highlight
-      : SERIAL_STUDIO_CREDIT_COSTS.webtoon_normal;
-  if (params.currentCredits < cost) {
-    return { ok: false, error: "no_credits", message: "크레딧이 부족해요." };
   }
 
   const effectiveSize: SerialStudioOpenAiSizeId = params.isCuttoon ? "1024x1024" : params.scene.size;
@@ -582,58 +501,34 @@ export function generateSerialStudioSceneImages(params: {
         : "none";
 
   const count = params.scene.mode === "highlight" ? 1 : 3;
-  const images = Array.from(
+  const slotIds = Array.from(
     { length: count },
-    (_, idx) =>
-      `https://cdn.toonstudio.local/ggumtoon/scenes/${params.scene.id}-${params.scene.mode}-${effectiveSize}-${idx + 1}.webp`,
+    (_, idx) => `${params.scene.id}-${params.scene.mode}-${effectiveSize}-slot-${idx + 1}`,
   );
 
-  return {
-    ok: true,
-    effectiveSize,
-    effectiveReferenceSource,
-    images,
-    creditsUsed: cost,
-    creditsRemaining: params.currentCredits - cost,
-  };
+  return { ok: true, effectiveSize, effectiveReferenceSource, slotIds };
 }
 
-/** 부분 수정 (인페인팅, `/api/studio/inpaint`) 실행기 — 후보 3장 생성 (3크레딧) */
+/** 부분 수정 예시 계획: 기준 자리와 수정 내용을 확인하고 수정 후보 자리 3개를 돌려준다(이미지는 만들지 않는다). */
 export function runSerialStudioSceneInpaint(params: {
   readonly sceneId: string;
-  readonly baseImageUrl: string;
+  readonly baseSlotId: string;
   readonly editPrompt: string;
   readonly size: SerialStudioOpenAiSizeId;
-  readonly currentCredits: number;
 }):
   | {
       readonly ok: true;
-      readonly inpaintedImages: readonly [string, string, string];
-      readonly creditsUsed: number;
-      readonly creditsRemaining: number;
+      readonly slotIds: readonly [string, string, string];
     }
   | {
       readonly ok: false;
-      readonly error: "missing_input" | "no_credits";
+      readonly error: "missing_input";
       readonly message: string;
     } {
-  if (!params.baseImageUrl.trim() || !params.editPrompt.trim()) {
-    return { ok: false, error: "missing_input", message: "수정할 기준 이미지와 수정할 내용을 입력하세요." };
+  if (!params.baseSlotId.trim() || !params.editPrompt.trim()) {
+    return { ok: false, error: "missing_input", message: "수정할 기준 자리와 수정할 내용을 입력하세요." };
   }
-  const cost = SERIAL_STUDIO_CREDIT_COSTS.inpaint_modify;
-  if (params.currentCredits < cost) {
-    return { ok: false, error: "no_credits", message: "크레딧이 부족해요." };
-  }
-  return {
-    ok: true,
-    inpaintedImages: [
-      `https://cdn.toonstudio.local/ggumtoon/inpaint/${params.sceneId}-edit-1.webp`,
-      `https://cdn.toonstudio.local/ggumtoon/inpaint/${params.sceneId}-edit-2.webp`,
-      `https://cdn.toonstudio.local/ggumtoon/inpaint/${params.sceneId}-edit-3.webp`,
-    ],
-    creditsUsed: cost,
-    creditsRemaining: params.currentCredits - cost,
-  };
+  return { ok: true, slotIds: serialStudioSlotIds(`${params.sceneId}-edit`) };
 }
 
 /** 에피소드 회차별 무료/유료 자동 판정 규칙 (`1~3화 자동 무료, 4화부터 유료 고정`) */
@@ -695,51 +590,5 @@ export function validateSerialStudioNovelUploadFile(params: {
     extension: ext,
     charCount,
     isWithinRecommendedLength: charCount >= 5000 && charCount <= 20000,
-  };
-}
-
-/** `/api/studio/generate-novel` AI 웹소설 본문 생성기 (3크레딧) */
-export function generateSerialStudioAiNovelEpisode(params: {
-  readonly workTitle: string;
-  readonly genre: SerialStudioGenre;
-  readonly plotSummary: string;
-  readonly currentCredits: number;
-}):
-  | {
-      readonly ok: true;
-      readonly formattedPrompt: string;
-      readonly generatedText: string;
-      readonly creditsUsed: number;
-      readonly creditsRemaining: number;
-    }
-  | {
-      readonly ok: false;
-      readonly error: "empty_plot" | "no_credits";
-      readonly message: string;
-    } {
-  const plot = params.plotSummary.trim();
-  if (!plot) {
-    return { ok: false, error: "empty_plot", message: "줄거리를 입력해주세요." };
-  }
-  const cost = SERIAL_STUDIO_CREDIT_COSTS.novel_generate;
-  if (params.currentCredits < cost) {
-    return { ok: false, error: "no_credits", message: "크레딧이 부족해요." };
-  }
-  const formattedPrompt = `제목: ${params.workTitle}\n줄거리: ${plot}`;
-  const generatedText = [
-    `[${params.genre} · ${params.workTitle}]`,
-    "",
-    `${plot}`,
-    "",
-    `차가운 밤공기를 가르며 운명의 첫 장이 열렸다. 누구도 예상하지 못한 선택 앞에서 두 사람의 시선이 교차했고, 침묵 끝에 마침내 결단의 한마디가 울려 퍼졌다.`,
-    `"여기서부터는 내 방식으로 끝을 보겠어."`,
-  ].join("\n");
-
-  return {
-    ok: true,
-    formattedPrompt,
-    generatedText,
-    creditsUsed: cost,
-    creditsRemaining: params.currentCredits - cost,
   };
 }

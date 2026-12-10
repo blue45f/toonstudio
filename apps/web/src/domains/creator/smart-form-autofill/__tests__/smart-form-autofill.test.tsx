@@ -5,9 +5,11 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { FreeAiZeroBillAssistResponse } from "@/shared/ai/free-ai-zero-bill-cascade";
+import { useI18n } from "@/shared/lib/i18n";
 
 import { StudioCreateQuickPresetStrip } from "../../studio-shell/StudioCreateQuickPresetStrip";
 import {
@@ -42,7 +44,26 @@ const STRIP_SOURCE = readFileSync(
 
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: "ko" });
 });
+
+function assistResponse(overrides: Partial<FreeAiZeroBillAssistResponse>): FreeAiZeroBillAssistResponse {
+  return {
+    ok: true,
+    providerId: "local-zero-cost-fallback",
+    providerTier: "local-fallback",
+    model: "toonstudio-deterministic-coach-v2",
+    mode: "idea-remix",
+    costGuaranteedZeroUsd: 0,
+    paidBillingBlocked: true,
+    piiRedactedCount: 0,
+    headlineKo: "무과금 심화 요약",
+    bulletsKo: ["첫 장면에서 감성 260px 여백으로 시선을 붙잡으세요."],
+    rawData: {},
+    fallbackNoticeKo: null,
+    ...overrides,
+  };
+}
 
 describe("필수항목 최소화(<= 2개) 스키마 불변식 계약", () => {
   it("5대 핵심 워크플로 전원의 필수 항목은 1~2개 이하 불변식을 만족한다", () => {
@@ -292,9 +313,46 @@ describe("빈 입력 방어 및 ₩0 무료 AI 캐스케이드 브리지", () =>
     expect(enhanced.engineMode).toBe("zero-bill-cascade");
     expect(enhanced.recommendations.synopsis?.source).toBe("ai-zero-bill-cascade");
     expect(enhanced.recommendations.synopsis?.value).toContain("회중시계");
+    // 바뀐 칸은 시놉시스 하나뿐이고, 고정 신뢰도 가산(+0.04)은 없다.
+    expect(enhanced.enhancement).toEqual({ kind: "cloud-free", fieldId: "synopsis", changedCount: 1 });
+    const baseline = generateSmartFormRecommendations({
+      workflowId: "project-create",
+      requiredValues: { workPrompt: "서울 야경 로판 학원물 1화 문의 author@example.com 010-1234-5678" },
+    });
+    expect(enhanced.recommendations.synopsis?.confidence).toBe(baseline.recommendations.synopsis?.confidence);
+    expect(enhanced.recommendations.genre?.source).toBe("ai-local");
+    expect(enhanced.summaryKo).toBe("무료 AI가 ‘시놉시스 초안’ 칸에 제안 1줄을 더했어요.");
   });
 
-  it("무료 AI 브리지가 오류를 던져도 유료 전환 없이 로컬 추론(₩0) 결과로 안전 폴백한다", async () => {
+  it("서버가 로컬 코치로 답하면 무료 AI가 아니라 규칙 코치로 표시하고, 더할 줄이 없으면 그대로라고 말한다", async () => {
+    const coached = await enhanceRecommendationsWithZeroBillAi({
+      workflowId: "project-create",
+      requiredValues: { workPrompt: "서울 야경 로판 학원물 1화" },
+      assistRunner: async () => assistResponse({}),
+    });
+    expect(coached.recommendations.synopsis?.source).toBe("rule-coach");
+    expect(coached.enhancement).toEqual({ kind: "rule-coach", fieldId: "synopsis", changedCount: 1 });
+    expect(coached.summaryKo).toContain("연결되지 않아");
+
+    // 서버가 cloud-free라고 해도 로컬 폴백 공급자 이름이면 무료 AI가 아니다.
+    const disguised = await enhanceRecommendationsWithZeroBillAi({
+      workflowId: "project-create",
+      requiredValues: { workPrompt: "서울 야경 로판 학원물 1화" },
+      assistRunner: async () => assistResponse({ providerTier: "cloud-free" }),
+    });
+    expect(disguised.recommendations.synopsis?.source).toBe("rule-coach");
+
+    const empty = await enhanceRecommendationsWithZeroBillAi({
+      workflowId: "project-create",
+      requiredValues: { workPrompt: "서울 야경 로판 학원물 1화" },
+      assistRunner: async () => assistResponse({ providerId: "groq-free-tier", providerTier: "cloud-free", bulletsKo: ["  "] }),
+    });
+    expect(empty.enhancement).toEqual({ kind: "unchanged", fieldId: null, changedCount: 0 });
+    expect(empty.recommendations.synopsis?.source).toBe("ai-local");
+    expect(empty.summaryKo).toBe("더할 제안이 없어 그대로예요.");
+  });
+
+  it("무료 AI 브리지가 오류를 던져도 유료 전환 없이 키워드 규칙 추천만 남긴다", async () => {
     const failingRunner = vi.fn(async () => {
       throw new Error("network down");
     });
@@ -309,7 +367,9 @@ describe("빈 입력 방어 및 ₩0 무료 AI 캐스케이드 브리지", () =>
     expect(fallback.costKrw).toBe(0);
     expect(fallback.paidBillingBlocked).toBe(true);
     expect(fallback.recommendations.targetPlatformSpec?.value).toContain("네이버 웹툰");
-    expect(fallback.noticeKo).toContain("로컬 추론(₩0)");
+    expect(fallback.noticeKo).toContain("키워드 규칙 추천만");
+    expect(fallback.enhancement).toEqual({ kind: "unavailable", fieldId: null, changedCount: 0 });
+    expect(fallback.engineMode).toBe("local-deterministic");
   });
 });
 
@@ -392,6 +452,7 @@ describe("이전 값 스냅샷 Undo 스택 및 항목별 제어", () => {
     const reapplied = applySmartFormRecommendations(state, rec);
     expect(reapplied.optionalValues.tags).toBe("#나만의커스텀태그");
     expect(reapplied.lastNoticeKo).toContain("직접 수정한 1개 항목은 그대로 유지");
+    expect(reapplied.lastNotice).toEqual({ kind: "applied", appliedCount: 8, preservedCount: 1, enhancement: null });
 
     const restoredSingle = restoreSingleFieldAiSuggestion(reapplied, "tags");
     expect(restoredSingle.fieldOrigins.tags).toBe("ai-suggested");
@@ -405,7 +466,7 @@ describe("StudioSmartAutofillAssistantCard UI · 접근성 · 인터랙션", () 
     render(<StudioSmartAutofillAssistantCard />);
 
     expect(
-      screen.getByText(/필수 1개만 입력하면 나머지는 AI가 채워드립니다/u),
+      screen.getByText(/필수 칸만 적으면 나머지는 키워드 규칙으로 먼저 채워요/u),
     ).toBeTruthy();
     expect(screen.getByTestId("smart-form-zero-cost-badge").textContent).toContain("₩0");
     expect(screen.getAllByRole("tab")).toHaveLength(5);
@@ -417,7 +478,7 @@ describe("StudioSmartAutofillAssistantCard UI · 접근성 · 인터랙션", () 
     ).toBe(true);
   });
 
-  it("한 줄 입력 후 'AI 권장값 한 번에 채우기'를 누르면 선택 항목이 채워지고 배지와 사유가 표시된다", () => {
+  it("한 줄 입력 후 '키워드로 빠르게 채우기'를 누르면 선택 항목이 채워지고 규칙 추천 배지(신뢰도 % 없음)와 사유가 표시된다", () => {
     render(<StudioSmartAutofillAssistantCard />);
 
     const promptInput = screen.getByTestId<HTMLInputElement>(
@@ -429,9 +490,12 @@ describe("StudioSmartAutofillAssistantCard UI · 접근성 · 인터랙션", () 
     const details = screen.getByTestId<HTMLDetailsElement>("smart-form-optional-details");
     expect(details.open).toBe(true);
     expect(screen.getByTestId("smart-form-optional-summary").textContent).toContain(
-      "선택 항목 9개 보기 (AI 권장 채움 9개)",
+      "선택 항목 9개 보기 (추천값 9개)",
     );
-    expect(screen.getByTestId("smart-form-ai-badge-genre").textContent).toContain("AI 권장 채움");
+    const badge = screen.getByTestId("smart-form-ai-badge-genre");
+    expect(badge.textContent).toBe("규칙 추천");
+    expect(badge.getAttribute("data-source")).toBe("ai-local");
+    expect(screen.getByTestId("smart-form-status-banner").textContent).toBe("추천값 9개를 채웠어요. · 과금 ₩0");
     expect(screen.getByTestId("smart-form-reason-genre").textContent).toContain("추천 사유:");
     expect(
       screen.getByTestId<HTMLButtonElement>("smart-form-undo-btn").disabled,
@@ -443,12 +507,12 @@ describe("StudioSmartAutofillAssistantCard UI · 접근성 · 인터랙션", () 
 
     fireEvent.click(screen.getByTestId("smart-form-autofill-btn"));
     expect(screen.getByTestId("smart-form-optional-summary").textContent).toContain(
-      "AI 권장 채움 9개",
+      "추천값 9개",
     );
 
     fireEvent.click(screen.getByTestId("smart-form-undo-btn"));
     expect(screen.getByTestId("smart-form-optional-summary").textContent).toContain(
-      "AI 권장 채움 0개",
+      "추천값 0개",
     );
     expect(screen.getByTestId("smart-form-status-banner").textContent).toContain("되돌렸어요");
     expect(
@@ -456,7 +520,7 @@ describe("StudioSmartAutofillAssistantCard UI · 접근성 · 인터랙션", () 
     ).toBe(true);
   });
 
-  it("항목별 '직접 수정' 후 편집하면 '직접 수정됨' 배지가 뜨고 'AI 제안 유지'로 즉시 복원된다", () => {
+  it("항목별 '직접 수정' 후 편집하면 '직접 수정됨' 배지가 뜨고 '추천값 다시 넣기'로 즉시 복원된다", () => {
     render(<StudioSmartAutofillAssistantCard initialPrompt="서울 야경 로판 학원물 1화" />);
 
     fireEvent.click(screen.getByTestId("smart-form-autofill-btn"));
@@ -470,7 +534,8 @@ describe("StudioSmartAutofillAssistantCard UI · 접근성 · 인터랙션", () 
 
     fireEvent.click(screen.getByTestId("smart-form-keep-ai-tags"));
     expect(tagsInput.value).toContain("#로판");
-    expect(screen.getByTestId("smart-form-ai-badge-tags").textContent).toContain("AI 권장 채움");
+    expect(screen.getByTestId("smart-form-ai-badge-tags").textContent).toBe("규칙 추천");
+    expect(screen.getByTestId("smart-form-keep-ai-tags").textContent).toContain("추천값 쓰는 중");
   });
 
   it("5대 워크플로 탭을 순회해도 모든 탭의 필수 입력란이 2개 이하를 유지한다", () => {
@@ -493,23 +558,8 @@ describe("StudioSmartAutofillAssistantCard UI · 접근성 · 인터랙션", () 
     expect(screen.getByTestId("smart-form-validation-banner").textContent).toContain("필수 항목");
   });
 
-  it("'₩0 무료 AI 심화 보강' 버튼이 비동기 어댑터를 실행해 선택 항목을 보강한다", async () => {
-    const assistRunner = vi.fn(
-      async (): Promise<FreeAiZeroBillAssistResponse> => ({
-        ok: true,
-        providerId: "local-zero-cost-fallback",
-        providerTier: "local-fallback",
-        model: "toonstudio-deterministic-coach-v2",
-        mode: "idea-remix",
-        costGuaranteedZeroUsd: 0,
-        paidBillingBlocked: true,
-        piiRedactedCount: 0,
-        headlineKo: "무과금 심화 요약",
-        bulletsKo: ["첫 장면에서 감성 260px 여백으로 시선을 붙잡으세요."],
-        rawData: {},
-        fallbackNoticeKo: null,
-      }),
-    );
+  it("무료 AI 보강 버튼은 서버가 로컬 코치로 답하면 '규칙 코치'로 표시하고 무료 AI라고 말하지 않는다", async () => {
+    const assistRunner = vi.fn(async (): Promise<FreeAiZeroBillAssistResponse> => assistResponse({}));
 
     render(
       <StudioSmartAutofillAssistantCard
@@ -524,6 +574,64 @@ describe("StudioSmartAutofillAssistantCard UI · 접근성 · 인터랙션", () 
     });
     const synopsisArea = screen.getByLabelText(/시놉시스 초안/u) as HTMLTextAreaElement;
     expect(synopsisArea.value).toContain("260px 여백");
+    expect(screen.getByTestId("smart-form-ai-badge-synopsis").textContent).toBe("규칙 코치");
+    expect(screen.getByTestId("smart-form-ai-badge-genre").textContent).toBe("규칙 추천");
+    const status = screen.getByTestId("smart-form-status-banner").textContent ?? "";
+    expect(status).toContain("무료 AI에 연결되지 않아 규칙 코치 제안 1줄을 더했어요.");
+    expect(status).not.toContain("무료 AI가");
+  });
+
+  it("실제 무료 클라우드 AI가 답한 칸에만 '무료 AI 제안' 배지를 붙이고 바뀐 칸 하나를 말한다", async () => {
+    const assistRunner = vi.fn(async () =>
+      assistResponse({ providerId: "groq-free-tier", providerTier: "cloud-free", bulletsKo: ["회중시계 복선"] }),
+    );
+    render(<StudioSmartAutofillAssistantCard initialPrompt="서울 야경 로판 학원물 1화" assistRunner={assistRunner} />);
+
+    fireEvent.click(screen.getByTestId("smart-form-cascade-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("smart-form-ai-badge-synopsis").textContent).toBe("무료 AI 제안");
+    });
+    expect(screen.getAllByText("무료 AI 제안")).toHaveLength(1);
+    expect(screen.getByTestId("smart-form-status-banner").textContent).toContain(
+      "무료 AI가 ‘시놉시스 초안’ 칸에 제안 1줄을 더했어요.",
+    );
+    expect(document.body.textContent).not.toMatch(/\d+%/u);
+  });
+
+  it("영어 화면의 고정 문구(제목·버튼·배지·상태·안내)에는 한글이 없다", async () => {
+    useI18n.setState({ lang: "en" });
+    const assistRunner = vi.fn(async () =>
+      assistResponse({ providerId: "groq-free-tier", providerTier: "cloud-free", bulletsKo: ["회중시계 복선"] }),
+    );
+    render(
+      <StudioSmartAutofillAssistantCard
+        initialPrompt="서울 야경 로판 학원물 1화"
+        assistRunner={assistRunner}
+        availableWorkflowIds={["project-create"]}
+        onApplyRecommendation={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("smart-form-cascade-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("smart-form-ai-badge-synopsis").textContent).toBe("Free AI suggestion");
+    });
+    const card = screen.getByTestId("smart-form-autofill-card");
+    expect(card.getAttribute("aria-label")).not.toMatch(/[가-힣]/u);
+    for (const testId of [
+      "smart-form-autofill-btn",
+      "smart-form-cascade-btn",
+      "smart-form-undo-btn",
+      "smart-form-apply-host-btn",
+      "smart-form-not-saved-notice",
+      "smart-form-status-banner",
+      "smart-form-optional-summary",
+      "smart-form-ai-badge-genre",
+      "smart-form-zero-cost-badge",
+      "smart-form-field-ratio-badge",
+    ]) {
+      expect(screen.getByTestId(testId).textContent, testId).not.toMatch(/[가-힣]/u);
+    }
+    expect(screen.getByRole("heading", { level: 3 }).textContent).not.toMatch(/[가-힣]/u);
   });
 });
 
@@ -576,5 +684,48 @@ describe("OKLCH 시맨틱 토큰 · 정적 계약 · StudioCreateQuickPresetStri
 
     expect(onSelectPreset).toHaveBeenCalledTimes(1);
     expect(onSelectPreset.mock.calls[0]?.[0]?.quickPresetId).toBe("daily-cuttoon");
+    // 예시 제목이 아니라 사용자가 적은 한 줄을 제목으로 넘긴다.
+    expect(onSelectPreset.mock.calls[0]?.[1]).toBe("일상 고양이 4컷툰 인스타그램");
+    // 새 작품 화면에는 실제로 처리하는 '작품 생성' 흐름만 보인다(초대·문의 같은 가짜 제출 없음).
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([expect.stringContaining("작품 생성")]);
+    expect(screen.queryByTestId("smart-form-tab-team-division-invite")).toBeNull();
+    expect(screen.getByTestId("smart-form-apply-host-btn").textContent).toBe("제목·장르·규격을 새 작품에 넣기");
+    expect(screen.getByTestId("smart-form-not-saved-notice").textContent).toContain("저장되지 않으니");
+    // 호스트가 시작 구성을 돌려주지 않았으면(activePresetId 그대로) 골랐다고 말하지 않는다.
+    expect(screen.getByTestId("studio-smart-autofill-applied").textContent).toBe("");
+  });
+
+  it("호스트가 시작 구성을 받아들이면 그때만 '골랐어요'와 제목 확인 위치를 알린다", async () => {
+    const received: Array<{ presetId: string; title: string | undefined }> = [];
+    function Host() {
+      const [active, setActive] = useState<string | null>(null);
+      return (
+        <StudioCreateQuickPresetStrip
+          activePresetId={active}
+          onSelectPreset={(preset, title) => {
+            received.push({ presetId: preset.quickPresetId, title });
+            setActive(preset.quickPresetId);
+          }}
+        />
+      );
+    }
+    render(<Host />);
+    // 빠른 채우기는 <details>가 아니라 aria-expanded 단추로 펼친다.
+    fireEvent.click(screen.getByTestId("studio-smart-autofill-summary"));
+    await screen.findByTestId("smart-form-autofill-card");
+
+    fireEvent.change(screen.getByTestId("smart-form-required-input-workPrompt"), {
+      target: { value: "  미스터리   추리 단행본 1장 인쇄  " },
+    });
+    fireEvent.click(screen.getByTestId("smart-form-autofill-btn"));
+    fireEvent.click(screen.getByTestId("smart-form-apply-host-btn"));
+
+    expect(received).toEqual([{ presetId: "world-comic", title: "미스터리 추리 단행본 1장 인쇄" }]);
+    expect(screen.getByTestId("studio-smart-autofill-applied").textContent).toContain("시작 구성을 골랐어요");
+
+    // 프리셋 카드를 직접 누르면 빠른 채우기 상태 줄은 사라지고 제목 대체값 없이 부른다.
+    fireEvent.click(screen.getByTestId("studio-quick-preset-romance-scroll"));
+    expect(received.at(-1)).toEqual({ presetId: "romance-scroll", title: undefined });
+    expect(screen.getByTestId("studio-smart-autofill-applied").textContent).toBe("");
   });
 });

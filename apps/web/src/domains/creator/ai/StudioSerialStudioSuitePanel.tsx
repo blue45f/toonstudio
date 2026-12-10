@@ -1,23 +1,20 @@
 /**
- * StudioSerialStudioSuitePanel.tsx
+ * 연재 스튜디오 스위트 패널.
  *
- * https://www.ggumtoon.com/ (꿈툰 - AI 웹툰·웹소설 창작 스튜디오 및 연재·지갑·정산 플랫폼)
- * 전 기능을 툰스튜디오 웹스튜디오 안에서 실행·검증·적용할 수 있는 통합 워크스페이스 패널.
+ * 그림·인물 인식 칸(스타일·캐릭터 시트·장면·부분 수정)은 예시 계획만 보여 준다: 후보 "자리"와 규칙을 계산할 뿐 이미지를
+ * 만들거나 결제하지 않는다. 대본 초안 칸(StudioSerialScriptDraftSection)만 실제 AI(무료 우선 서버 텍스트 경로)를 부르고,
+ * 사용자가 붙이기를 누를 때만 대본 끝에 붙인다. 연재 플랫폼 칸(지갑·정산 등)은 StudioSerialPlatformSubPanel의 예시 계산이다.
  */
-import { BookText, Coins, FileCheck2, ImagePlus, Palette, Compass, UserPlus, Wand2 } from "lucide-react";
+import { FileCheck2, ImagePlus, Palette, Compass, UserPlus, Wand2 } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
-
-import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import {
   clampSerialStudioSpacerPanelHeight,
   computeSerialStudioSpacerGradientCoordinates,
-  generateSerialStudioAiNovelEpisode,
   generateSerialStudioCharacterSheetCandidates,
   generateSerialStudioSceneImages,
   generateSerialStudioStyleCandidates,
   SERIAL_STUDIO_OPENAI_SIZES,
-  SERIAL_STUDIO_CREDIT_COSTS,
   SERIAL_STUDIO_STYLE_QUICK_PRESETS,
   runSerialStudioSceneInpaint,
   validateSerialStudioNovelUploadFile,
@@ -29,8 +26,12 @@ import {
   type SerialStudioSceneItem,
 } from "./serial-studio-suite";
 import { StudioSerialPlatformSubPanel } from "./StudioSerialPlatformSubPanel";
+import { StudioSerialScriptDraftSection } from "./StudioSerialScriptDraftSection";
 
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+
+import "./studio-serial-suite-i18n";
 
 export interface StudioSerialStudioSuitePanelProps {
   readonly scriptInput?: string;
@@ -39,26 +40,29 @@ export interface StudioSerialStudioSuitePanelProps {
 
 type SerialStudioWorkspaceTab = "STYLE_CHAR" | "SCENE_INPAINT" | "NOVEL_UPLOAD" | "PLATFORM_ECONOMY";
 
-const DEFAULT_STYLE_NAME = "로맨스 판타지 시그니처";
+function SamplePlanBadge({ label }: { readonly label: string }): ReactElement {
+  return <span className="shrink-0 rounded bg-warn/15 px-1.5 py-0.5 text-xs font-bold text-warn">{label}</span>;
+}
 
 export function StudioSerialStudioSuitePanel({
   scriptInput = "",
   onApplyScript,
 }: StudioSerialStudioSuitePanelProps): ReactElement {
+  const t = useT();
+  const samplePlanBadge = t("studio.serialSuite.samplePlan.badge", "예시 계획");
+  const samplePlanRun = t("studio.serialSuite.samplePlan.run", "예시 계획 보기");
   const [activeTab, setActiveTab] = useState<SerialStudioWorkspaceTab>("STYLE_CHAR");
-  const [credits, setCredits] = useState<number>(100);
 
   // 1. 스타일 & 캐릭터 시트 상태
   const [stylePrompt, setStylePrompt] = useState<string>(SERIAL_STUDIO_STYLE_QUICK_PRESETS[0]!);
   const [styleCandidates, setStyleCandidates] = useState<readonly string[]>([]);
   const [selectedStyleIdx, setSelectedStyleIdx] = useState<number>(0);
-  const [isStyleConfirmed, setIsStyleConfirmed] = useState<boolean>(false);
   const [detectedCharacters, setDetectedCharacters] = useState<readonly SerialStudioDetectedCharacterCandidate[]>([]);
 
   const [charName, setCharName] = useState<string>("김지훈");
   const [charAppearance, setCharAppearance] = useState<string>("검은 단발머리, 붉은 눈동자, 날카로운 인상, 20대 초반 남성");
   const [charDescription, setCharDescription] = useState<string>("주인공, 냉철한 성격");
-  const [charSheetUrls, setCharSheetUrls] = useState<readonly string[]>([]);
+  const [charSheetSlots, setCharSheetSlots] = useState<readonly string[]>([]);
 
   // 2. 장면 생성 · 인페인팅 · 여백 패널 상태
   const [isCuttoonMode, setIsCuttoonMode] = useState<boolean>(false);
@@ -74,7 +78,7 @@ export function StudioSerialStudioSuitePanel({
     candidateImages: null,
     selectedImageIndex: null,
     savedSceneId: null,
-    confirmedImageUrl: "https://cdn.toonstudio.local/ggumtoon/scenes/prev-confirmed.webp",
+    confirmedImageUrl: null,
     savedBubbles: [],
     textPanel: {
       height: 240,
@@ -88,11 +92,7 @@ export function StudioSerialStudioSuitePanel({
   const [spacerHeightInput, setSpacerHeightInput] = useState<number>(240);
   const [spacerAngleInput, setSpacerAngleInput] = useState<number>(180);
 
-  // 3. 웹소설 AI 생성 · TXT/DOCX 추출 · 원고 높이 검증 상태
-  const [novelPlot, setNovelPlot] = useState<string>(
-    "회귀한 황녀가 북부 대공과 비밀 계약 결혼을 맺고 제국의 음모를 뒤집는 이야기",
-  );
-  const [generatedNovelText, setGeneratedNovelText] = useState<string>("");
+  // 3. 파일 규칙 · 원고 높이 검증 상태(대본 초안 칸은 StudioSerialScriptDraftSection이 따로 가진다)
   const [uploadFileName, setUploadFileName] = useState<string>("episode_01.docx");
   const [uploadSimCharCount, setUploadSimCharCount] = useState<number>(7500);
   const [manuscriptHeightPx, setManuscriptHeightPx] = useState<number>(1440);
@@ -127,20 +127,12 @@ export function StudioSerialStudioSuitePanel({
     [manuscriptHeightPx],
   );
 
-  const handleGenerateStyle = (isRegeneration: boolean) => {
-    const res = generateSerialStudioStyleCandidates({
-      workId: "work-01",
-      genre: "로맨스",
-      prompt: stylePrompt,
-      currentCredits: credits,
-      isRegeneration,
-    });
+  const handleGenerateStyle = () => {
+    const res = generateSerialStudioStyleCandidates({ workId: "work-01", genre: "로맨스", prompt: stylePrompt });
     if (res.ok) {
-      setStyleCandidates(res.images);
+      setStyleCandidates(res.slotIds);
       setSelectedStyleIdx(0);
-      setCredits(res.creditsRemaining);
       setDetectedCharacters(res.detectedCharacters);
-      setIsStyleConfirmed(false);
     }
   };
 
@@ -150,12 +142,8 @@ export function StudioSerialStudioSuitePanel({
       name: charName,
       appearancePrompt: charAppearance,
       description: charDescription,
-      currentCredits: credits,
     });
-    if (res.ok) {
-      setCharSheetUrls(res.imageUrls);
-      setCredits(res.creditsRemaining);
-    }
+    if (res.ok) setCharSheetSlots(res.slotIds);
   };
 
   const handleGenerateScene = () => {
@@ -165,49 +153,26 @@ export function StudioSerialStudioSuitePanel({
       workGenre: "로맨스",
       isCuttoon: isCuttoonMode,
       lastConfirmedImageUrl: sceneState.confirmedImageUrl,
-      currentCredits: credits,
     });
     if (res.ok) {
       setSceneState((prev) => ({
         ...prev,
         size: res.effectiveSize,
-        candidateImages: res.images,
+        candidateImages: res.slotIds,
         selectedImageIndex: 0,
       }));
-      setCredits(res.creditsRemaining);
     }
   };
 
   const handleRunInpaint = () => {
-    const baseImg =
-      sceneState.candidateImages?.[sceneState.selectedImageIndex ?? 0] ??
-      sceneState.confirmedImageUrl ??
-      "https://cdn.toonstudio.local/ggumtoon/scenes/default.webp";
+    // 장면 예시 계획을 아직 보지 않았으면 장면 자체를 기준 자리로 둔다(가짜 이미지 주소를 만들지 않는다).
     const res = runSerialStudioSceneInpaint({
       sceneId: sceneState.id,
-      baseImageUrl: baseImg,
+      baseSlotId: sceneState.candidateImages?.[sceneState.selectedImageIndex ?? 0] ?? sceneState.id,
       editPrompt: inpaintPrompt,
       size: isCuttoonMode ? "1024x1024" : sceneState.size,
-      currentCredits: credits,
     });
-    if (res.ok) {
-      setInpaintResults(res.inpaintedImages);
-      setCredits(res.creditsRemaining);
-    }
-  };
-
-  const handleGenerateNovel = () => {
-    const res = generateSerialStudioAiNovelEpisode({
-      workTitle: "레벨업 연애",
-      genre: "로맨스",
-      plotSummary: novelPlot,
-      currentCredits: credits,
-    });
-    if (res.ok) {
-      setGeneratedNovelText(res.generatedText);
-      setCredits(res.creditsRemaining);
-      onApplyScript?.(res.generatedText);
-    }
+    if (res.ok) setInpaintResults(res.slotIds);
   };
 
   return (
@@ -216,41 +181,16 @@ export function StudioSerialStudioSuitePanel({
       data-testid="studio-ggumtoon-suite-panel"
       className="mt-3 space-y-3 rounded-xl border border-accent/40 bg-card/95 p-3 text-xs shadow-sm"
     >
-      {/* 헤더 및 크레딧 잔액 표시 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-accent-soft text-accent">
-            <Compass size={13} aria-hidden="true" />
-          </span>
-          <div>
-            <h3 className="text-xs font-bold text-fg">
-              연재 스튜디오 · AI 창작 & 연재·정산 통합 스위트
-            </h3>
-            <p className="text-xs text-fg-3">
-              스타일 3장 생성·등장인물 자동인식 · 캐릭터 시트 · 장면/인페인팅/여백 패널 · 웹소설 DOCX · 이중지갑/기다무/정산
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span
-            data-testid="ggumtoon-studio-credits-badge"
-            className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent"
-          >
-            <Coins size={12} aria-hidden="true" />
-            크레딧 잔액: {credits}개
-          </span>
-          <button
-            type="button"
-            data-testid="ggumtoon-recharge-credits-btn"
-            onClick={() => setCredits((c) => c + 50)}
-            className={cn(
-              "rounded-lg bg-accent px-2 py-1 text-xs font-bold text-fg",
-              STUDIO_EASE,
-              STUDIO_FOCUS_RING,
-            )}
-          >
-            +50 크레딧 충전
-          </button>
+      {/* 헤더 · 예시 계획 안내 */}
+      <div className="flex items-start gap-2 border-b border-line pb-2.5">
+        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+          <Compass size={13} aria-hidden="true" />
+        </span>
+        <div className="min-w-0 [word-break:keep-all]">
+          <h3 className="text-xs font-bold text-fg">연재 스튜디오 · AI 창작 & 연재·정산 통합 스위트</h3>
+          <p data-testid="serial-suite-sample-plan-notice" className="text-xs leading-relaxed text-fg-2">
+            {t("studio.serialSuite.notice.samplePlans", "그림·인물 인식·지갑·정산 칸은 예시 계획이에요. 이미지를 만들거나 결제하지 않아요. 대본 초안만 실제 AI(무료 우선)로 만들어요.")}
+          </p>
         </div>
       </div>
 
@@ -264,7 +204,7 @@ export function StudioSerialStudioSuitePanel({
           [
             { id: "STYLE_CHAR", label: "1. 스타일 · 캐릭터 시트" },
             { id: "SCENE_INPAINT", label: "2. 장면 생성 · 인페인팅 · 여백" },
-            { id: "NOVEL_UPLOAD", label: "3. 웹소설 AI · DOCX · 원고검증" },
+            { id: "NOVEL_UPLOAD", label: "3. 대본 초안 AI · 파일 규칙 · 원고검증" },
             { id: "PLATFORM_ECONOMY", label: "4. 연재 · 지갑 · 기다무 · 정산" },
           ] as const
         ).map((tab) => (
@@ -294,20 +234,12 @@ export function StudioSerialStudioSuitePanel({
           className="grid grid-cols-1 gap-2.5 lg:grid-cols-2"
         >
           <div className="space-y-2 rounded-lg border border-line bg-raised p-2.5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-1">
               <span className="inline-flex items-center gap-1 font-bold text-fg">
                 <Palette size={12} className="text-accent" aria-hidden="true" />
-                웹툰 스타일 레퍼런스 3장 생성 ({SERIAL_STUDIO_CREDIT_COSTS.style_generate_initial}크레딧 / 재생성{" "}
-                {SERIAL_STUDIO_CREDIT_COSTS.style_regenerate}크레딧)
+                웹툰 스타일 레퍼런스 3장
               </span>
-              {isStyleConfirmed ? (
-                <span
-                  data-testid="ggumtoon-style-confirmed-badge"
-                  className="rounded bg-good/20 px-1.5 py-0.5 text-xs font-bold text-good"
-                >
-                  ✓ 웹툰 스타일 확정됨 ({DEFAULT_STYLE_NAME})
-                </span>
-              ) : null}
+              <SamplePlanBadge label={samplePlanBadge} />
             </div>
 
             <div className="flex flex-wrap gap-1">
@@ -333,43 +265,27 @@ export function StudioSerialStudioSuitePanel({
               className="w-full resize-none rounded border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
             />
 
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                data-testid="ggumtoon-generate-style-btn"
-                onClick={() => handleGenerateStyle(false)}
-                className="rounded bg-accent px-2.5 py-1 text-xs font-bold text-fg"
-              >
-                ⚡ 스타일 이미지 생성 · 3크레딧
-              </button>
-              <button
-                type="button"
-                data-testid="ggumtoon-regenerate-style-btn"
-                onClick={() => handleGenerateStyle(true)}
-                className="rounded border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2"
-              >
-                다시 생성하기 · 1크레딧
-              </button>
-              {styleCandidates.length > 0 ? (
-                <button
-                  type="button"
-                  data-testid="ggumtoon-confirm-style-btn"
-                  onClick={() => setIsStyleConfirmed(true)}
-                  className="rounded bg-good px-2.5 py-1 text-xs font-bold text-fg"
-                >
-                  이 스타일로 확정하기
-                </button>
-              ) : null}
-            </div>
+            <button
+              type="button"
+              data-testid="ggumtoon-generate-style-btn"
+              onClick={handleGenerateStyle}
+              className="rounded bg-accent px-2.5 py-1 text-xs font-bold text-fg"
+            >
+              {samplePlanRun}
+            </button>
 
             {styleCandidates.length > 0 ? (
               <div className="space-y-1.5 rounded border border-line/70 bg-card p-2">
+                <p className="text-xs text-fg-3">
+                  {t("studio.serialSuite.samplePlan.slots", { count: styleCandidates.length }, "예시 계획: 후보 {count}장 자리예요. 이미지는 만들지 않아요.")}
+                </p>
                 <div className="grid grid-cols-3 gap-1.5">
-                  {styleCandidates.map((url, idx) => (
+                  {styleCandidates.map((slotId, idx) => (
                     <button
-                      key={url}
+                      key={slotId}
                       type="button"
                       data-testid={`ggumtoon-style-cand-${idx}`}
+                      aria-pressed={selectedStyleIdx === idx}
                       onClick={() => setSelectedStyleIdx(idx)}
                       className={cn(
                         "rounded border p-1.5 text-left text-xs",
@@ -382,12 +298,8 @@ export function StudioSerialStudioSuitePanel({
                     </button>
                   ))}
                 </div>
-                <p
-                  data-testid="ggumtoon-detected-characters-summary"
-                  className="text-xs text-fg-2"
-                >
-                  등장인물 자동 인식(/api/studio/detect-characters):{" "}
-                  <strong>{detectedCharacters.length}명 감지됨</strong> —{" "}
+                <p data-testid="ggumtoon-detected-characters-summary" className="text-xs text-fg-2">
+                  {t("studio.serialSuite.samplePlan.characters", { count: detectedCharacters.length }, "그림체 설명의 낱말로 고른 예시 인물 {count}명이에요.")}{" "}
                   {detectedCharacters[0]?.appearancePrompt}
                 </p>
               </div>
@@ -396,13 +308,12 @@ export function StudioSerialStudioSuitePanel({
 
           {/* 캐릭터 시트 3장 생성기 */}
           <div className="space-y-2 rounded-lg border border-line bg-raised p-2.5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-1">
               <span className="inline-flex items-center gap-1 font-bold text-fg">
                 <UserPlus size={12} className="text-accent" aria-hidden="true" />
-                캐릭터 시트 등록 및 재생성 (/api/character/create-sheet ·{" "}
-                {SERIAL_STUDIO_CREDIT_COSTS.character_sheet}크레딧)
+                캐릭터 시트 3장
               </span>
-              <span className="text-xs text-fg-3">3장 후보 동시 생성</span>
+              <SamplePlanBadge label={samplePlanBadge} />
             </div>
 
             <div className="grid grid-cols-2 gap-1.5">
@@ -442,22 +353,21 @@ export function StudioSerialStudioSuitePanel({
               onClick={handleGenerateCharacterSheet}
               className="w-full rounded bg-accent py-1.5 text-xs font-bold text-fg"
             >
-              이미지 3장 생성하기 (크레딧 {SERIAL_STUDIO_CREDIT_COSTS.character_sheet}개)
+              {samplePlanRun}
             </button>
 
-            {charSheetUrls.length > 0 ? (
-              <div
-                data-testid="ggumtoon-charsheet-results"
-                className="grid grid-cols-3 gap-1.5 pt-1"
-              >
-                {charSheetUrls.map((u, idx) => (
-                  <div
-                    key={u}
-                    className="rounded border border-accent/40 bg-card p-1.5 text-xs text-fg-2"
-                  >
-                    시트 후보 #{idx + 1}: {charName}
-                  </div>
-                ))}
+            {charSheetSlots.length > 0 ? (
+              <div data-testid="ggumtoon-charsheet-results" className="space-y-1 pt-1">
+                <p className="text-xs text-fg-3">
+                  {t("studio.serialSuite.samplePlan.slots", { count: charSheetSlots.length }, "예시 계획: 후보 {count}장 자리예요. 이미지는 만들지 않아요.")}
+                </p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {charSheetSlots.map((slotId, idx) => (
+                    <div key={slotId} className="rounded border border-accent/40 bg-card p-1.5 text-xs text-fg-2">
+                      시트 후보 #{idx + 1}: {charName}
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : null}
           </div>
@@ -471,10 +381,11 @@ export function StudioSerialStudioSuitePanel({
           className="grid grid-cols-1 gap-2.5 lg:grid-cols-2"
         >
           <div className="space-y-2 rounded-lg border border-line bg-raised p-2.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1">
               <span className="inline-flex items-center gap-1 font-bold text-fg">
                 <ImagePlus size={12} className="text-accent" aria-hidden="true" />
-                장면 생성기 (일반 3장, 3크레딧 / 하이라이트 1장, 5크레딧)
+                장면 (일반 3장 / 하이라이트 1장)
+                <SamplePlanBadge label={samplePlanBadge} />
               </span>
               <label className="inline-flex items-center gap-1 text-xs text-fg-2">
                 <input
@@ -509,7 +420,7 @@ export function StudioSerialStudioSuitePanel({
                           : "border-line bg-raised text-fg-3",
                       )}
                     >
-                      {m === "normal" ? "일반 (3장·3C)" : "하이라이트 (1장·5C)"}
+                      {m === "normal" ? "일반 (3장)" : "하이라이트 (1장)"}
                     </button>
                   ))}
                 </div>
@@ -586,26 +497,22 @@ export function StudioSerialStudioSuitePanel({
               onClick={handleGenerateScene}
               className="w-full rounded bg-accent py-1.5 text-xs font-bold text-fg"
             >
-              {sceneState.mode === "highlight"
-                ? "⚡ 하이라이트 생성 · 크레딧 5개"
-                : "⚡ AI로 생성하기 · 크레딧 3개"}
+              {samplePlanRun}
             </button>
 
             {sceneState.candidateImages ? (
-              <p
-                data-testid="ggumtoon-scene-generated-summary"
-                className="text-xs text-good font-semibold"
-              >
-                생성 완료: {sceneState.candidateImages.length}장 ({sceneState.size}) · 이전 확정 장면 자동 레퍼런스 적용됨
+              <p data-testid="ggumtoon-scene-generated-summary" className="text-xs font-semibold text-fg-2">
+                {t("studio.serialSuite.samplePlan.slots", { count: sceneState.candidateImages.length }, "예시 계획: 후보 {count}장 자리예요. 이미지는 만들지 않아요.")} ({sceneState.size})
               </p>
             ) : null}
           </div>
 
           {/* 부분 수정(인페인팅) & 여백 패널(textPanel) */}
           <div className="space-y-2 rounded-lg border border-line bg-raised p-2.5">
-            <span className="inline-flex items-center gap-1 font-bold text-fg">
+            <span className="inline-flex flex-wrap items-center gap-1 font-bold text-fg">
               <Wand2 size={12} className="text-accent" aria-hidden="true" />
-              부분 수정 (인페인팅 · 3크레딧) & 여백 패널 (80~2,000px 드래그 높이)
+              부분 수정 (인페인팅) & 여백 패널 (80~2,000px 높이)
+              <SamplePlanBadge label={samplePlanBadge} />
             </span>
 
             <input
@@ -623,14 +530,11 @@ export function StudioSerialStudioSuitePanel({
               onClick={handleRunInpaint}
               className="w-full rounded bg-warn py-1.5 text-xs font-bold text-fg"
             >
-              부분 수정 시작 (크레딧 3개 · 후보 3장 생성)
+              {samplePlanRun}
             </button>
             {inpaintResults.length > 0 ? (
-              <p
-                data-testid="ggumtoon-inpaint-results-summary"
-                className="text-xs text-warn font-semibold"
-              >
-                인페인팅 수정 후보 {inpaintResults.length}장 생성 완료: {inpaintResults[0]}
+              <p data-testid="ggumtoon-inpaint-results-summary" className="text-xs font-semibold text-fg-2">
+                {t("studio.serialSuite.samplePlan.slots", { count: inpaintResults.length }, "예시 계획: 후보 {count}장 자리예요. 이미지는 만들지 않아요.")}
               </p>
             ) : null}
 
@@ -674,42 +578,13 @@ export function StudioSerialStudioSuitePanel({
         </div>
       ) : null}
 
-      {/* 탭 3: 웹소설 AI 생성 + TXT/DOCX 파일 파서 + 웹툰 세로 1,120px 원고 검증 */}
+      {/* 탭 3: 대본 초안(실제 AI) + TXT/DOCX 파일 규칙 + 웹툰 세로 1,120px 원고 검증 */}
       {activeTab === "NOVEL_UPLOAD" ? (
         <div
           data-testid="ggumtoon-panel-novel-upload"
           className="grid grid-cols-1 gap-2.5 lg:grid-cols-2"
         >
-          <div className="space-y-2 rounded-lg border border-line bg-raised p-2.5">
-            <span className="inline-flex items-center gap-1 font-bold text-fg">
-              <BookText size={12} className="text-accent" aria-hidden="true" />
-              웹소설 AI 생성기 (/api/studio/generate-novel · 크레딧 3개)
-            </span>
-            <textarea
-              aria-label="웹소설 줄거리 입력"
-              data-testid="ggumtoon-novel-plot-input"
-              rows={2}
-              value={novelPlot}
-              onChange={(e) => setNovelPlot(e.target.value)}
-              className="w-full resize-none rounded border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
-            />
-            <button
-              type="button"
-              data-testid="ggumtoon-generate-novel-btn"
-              onClick={handleGenerateNovel}
-              className="w-full rounded bg-accent py-1.5 text-xs font-bold text-fg"
-            >
-              AI로 웹소설 내용 생성 및 스튜디오 대본 반영 (3크레딧)
-            </button>
-            {generatedNovelText ? (
-              <pre
-                data-testid="ggumtoon-generated-novel-output"
-                className="max-h-28 overflow-y-auto whitespace-pre-wrap rounded border border-line bg-card p-2 text-xs text-fg-2"
-              >
-                {generatedNovelText}
-              </pre>
-            ) : null}
-          </div>
+          <StudioSerialScriptDraftSection scriptInput={scriptInput} onApplyScript={onApplyScript} />
 
           <div className="space-y-2 rounded-lg border border-line bg-raised p-2.5">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -729,7 +604,7 @@ export function StudioSerialStudioSuitePanel({
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-xs text-fg-3">추출 글자수</span>
+                <span className="text-xs text-fg-3">글자 수</span>
                 <input
                   type="number"
                   value={uploadSimCharCount}
@@ -744,9 +619,12 @@ export function StudioSerialStudioSuitePanel({
               className="rounded bg-card px-2 py-1 text-xs text-fg-2"
             >
               {novelFileValidation.valid
-                ? `✓ ${novelFileValidation.extension.toUpperCase()} 파싱 완료 (${novelFileValidation.charCount.toLocaleString()}자 · 권장 분량 충족: ${novelFileValidation.isWithinRecommendedLength ? "예" : "권장 범위 외"})`
+                ? `✓ ${novelFileValidation.extension.toUpperCase()} 규칙 통과 (${novelFileValidation.charCount.toLocaleString()}자 · 권장 분량 충족: ${novelFileValidation.isWithinRecommendedLength ? "예" : "권장 범위 외"})`
                 : `✕ ${novelFileValidation.errorMessage}`}
             </div>
+            <p className="text-xs text-fg-3">
+              {t("studio.serialSuite.samplePlan.fileRules", "파일 이름과 글자 수 규칙만 확인해요. 파일을 읽지는 않아요.")}
+            </p>
 
             <div className="flex items-center justify-between gap-2 rounded bg-card px-2 py-1.5 text-xs">
               <label className="flex items-center gap-1.5">
