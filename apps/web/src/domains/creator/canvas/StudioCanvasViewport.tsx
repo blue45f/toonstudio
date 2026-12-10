@@ -283,6 +283,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
         mobileImmersive && "overflow-hidden"
       )}
       data-studio-logical-w={canvasW}
+      data-studio-logical-h={props.canvasH}
     >
       <StudioCanvasStatusRail
         activeGroupName={activeCanvasGroupName}
