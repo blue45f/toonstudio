@@ -7,6 +7,9 @@ import type { TgExportedFilePayload } from "../story-cut-splitter-suite";
 import { createStoryWorkspaceDocument } from "../story-workspace-document";
 
 const { encodeDocument, download } = vi.hoisted(() => ({ encodeDocument: vi.fn(), download: vi.fn() }));
+vi.mock("../../studio-local-database-runtime", () => ({
+  acquireStudioLocalDatabase: async () => ({ kvGet: async () => null, kvCompareAndSet: async () => false }),
+}));
 vi.mock("../story-document-export", () => ({ encodeStoryDocument: encodeDocument }));
 vi.mock("../../export/studio-export", () => ({ downloadBlob: download }));
 

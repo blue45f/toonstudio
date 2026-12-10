@@ -2,17 +2,26 @@ import assert from "node:assert/strict";
 
 /** page.evaluate 안에서만 실행한다. 기본 제품 저장소를 열며 공급자 생성은 호출하지 않는다. */
 async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
-  const [jobsModule, managerModule, requestModule, motionModule, editorModule, graphModule] = await Promise.all([
+  const [jobsModule, managerModule, requestModule, motionModule, editorModule, graphModule, storyModule, storyDocumentModule] = await Promise.all([
     import("/src/domains/creator/generative/creative-tools/creative-job-store.ts"),
     import("/src/domains/creator/generative/creative-tools/creative-job-manager.ts"),
     import("/src/domains/creator/generative/creative-tools/creative-provider-request.ts"),
     import("/src/domains/creator/generative/motion-workflow-storage.ts"),
     import("/src/domains/creator/generative/motion-workflow-editor.ts"),
     import("/src/domains/creator/generative/motion-workflow.ts"),
+    import("/src/domains/creator/ai/story-workspace-storage.ts"),
+    import("/src/domains/creator/ai/story-workspace-document.ts"),
   ]);
   const check = (condition, message) => { if (!condition) throw new Error("브라우저 저장 검증: " + message); };
   const digest = async (bytes) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
     (value) => value.toString(16).padStart(2, "0")).join("");
+  const storyKeyFor = ({ ownerId, projectId }) => {
+    const key = storyDocumentModule.storyWorkspaceStorageKey(JSON.stringify(["story", ownerId, projectId]));
+    check(typeof key === "string" && key.length > 0, "스토리 fixture의 문서 범위를 만들지 못했습니다.");
+    return key;
+  };
+  const storyFixtureTitle = "명시적 브라우저 저장 검증용 스토리";
+  const currentDocument = () => true;
   check(typeof sourceData === "string" && sourceData.startsWith("data:image/png;base64,"), "PNG 원본이 필요합니다.");
   const bytes = Uint8Array.from(atob(sourceData.slice(sourceData.indexOf(",") + 1)), (value) => value.charCodeAt(0));
   const sourceSha256 = await digest(bytes);
@@ -27,6 +36,8 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
     const motionScope = { ownerId, projectId };
     check((await jobs.list(scope)).length === 0, "새 작업 범위가 비어 있지 않습니다.");
     check(await motion.load(motionScope) === null, "새 제작 흐름 범위가 비어 있지 않습니다.");
+    const storyKey = storyKeyFor(motionScope);
+    check(await storyModule.readStoryWorkspace(storyKey, currentDocument) === null, "새 스토리 범위가 비어 있지 않습니다.");
     const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
     const reference = { id: "browser-storage-source", name: "browser-storage-source.png", kind: "image", role: "source",
       dataUrl: sourceData, width: bitmap.width, height: bitmap.height };
@@ -53,6 +64,15 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
     const updated = { ...graph, title: "브라우저 저장 검증용 제작 흐름 · 수정본" };
     const saved = await motion.save(motionScope, updated, first.revision);
     check(saved.revision !== first.revision, "제작 흐름 수정 revision이 바뀌지 않았습니다.");
+    // 생성 응답·개인 원고를 사용하지 않는 명시적 fixture다. 기본 제품 SQLite 포트만 사용한다.
+    const story = { ...storyDocumentModule.createStoryWorkspaceDocument(
+      "브라우저 저장 검증용 첫 컷입니다.\n-----\n브라우저 저장 검증용 둘째 컷입니다."), title: storyFixtureTitle };
+    check(story.cuts.length === 2, "스토리 fixture의 두 컷을 만들지 못했습니다.");
+    const firstStory = await storyModule.saveStoryWorkspace(storyKey, story, null, currentDocument);
+    const updatedStory = { ...story, title: storyFixtureTitle + " · 수정본", cuts: story.cuts.map((cut, index) =>
+      index === 0 ? { ...cut, description: "사용자가 수정한 컷을 보존하는 브라우저 fixture입니다.", isModified: true } : cut) };
+    const savedStory = await storyModule.saveStoryWorkspace(storyKey, updatedStory, firstStory, currentDocument);
+    check(savedStory.revision === firstStory.revision + 1, "스토리 수정 revision이 증가하지 않았습니다.");
     expected = {
       evidenceKind: "explicit-browser-storage-fixture", aiRequestsExecuted: 0, documentTimeOrigin: performance.timeOrigin,
       scope, jobId, requestFingerprint, sourceSha256, bytes: bytes.byteLength,
@@ -61,6 +81,9 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
         managerModule.creativeJobScope(ownerId, projectId, fixtureKey + "-other")],
       motionScope, motionRevision: saved.revision, previousMotionRevision: first.revision,
       motionSha256: await digest(new TextEncoder().encode(graphModule.serializeMotionWorkflow(updated))),
+      storyRevision: savedStory.revision, previousStoryRevision: firstStory.revision,
+      storySha256: await digest(new TextEncoder().encode(savedStory.raw)),
+      previousStorySha256: await digest(new TextEncoder().encode(firstStory.raw)),
     };
   } else {
     check(performance.timeOrigin !== expected.documentTimeOrigin, "새 문서로 reload한 뒤 복원을 확인해야 합니다.");
@@ -101,11 +124,43 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
     "다른 계정에 제작 흐름이 노출됐습니다.");
   check(await motion.load({ ...expected.motionScope, projectId: expected.motionScope.projectId + "-other" }) === null,
     "다른 작품에 제작 흐름이 노출됐습니다.");
+  const storyKey = storyKeyFor(expected.motionScope);
+  const story = await storyModule.readStoryWorkspace(storyKey, currentDocument);
+  check(story?.revision === expected.storyRevision, "스토리 revision을 복원하지 못했습니다.");
+  check(await digest(new TextEncoder().encode(story.raw)) === expected.storySha256,
+    "스토리 본문·설정·수정한 컷 원본이 바뀌었습니다.");
+  // 이전 문서 원문을 receipt에 넣지 않고 검증용 변경만 되돌려 정확한 오래된 CAS 기준을 재구성한다.
+  const previousStoryDocument = { ...story.document, title: storyFixtureTitle,
+    cuts: story.document.cuts.map(cut => ({ ...cut, description: cut.originalDescription, isModified: false })) };
+  const previousStoryRaw = JSON.stringify({ version: 1, revision: expected.previousStoryRevision, document: previousStoryDocument });
+  check(await digest(new TextEncoder().encode(previousStoryRaw)) === expected.previousStorySha256,
+    "오래된 스토리 CAS 검증 기준이 원본과 다릅니다.");
+  let staleStoryRejected = false;
+  try {
+    await storyModule.saveStoryWorkspace(storyKey, { ...story.document, title: "저장되면 안 되는 낡은 스토리 fixture" },
+      { raw: previousStoryRaw, revision: expected.previousStoryRevision, document: previousStoryDocument }, currentDocument);
+  } catch (cause) {
+    if (!(cause instanceof storyModule.StoryWorkspaceStorageError) || cause.code !== "conflict") throw cause;
+    staleStoryRejected = true;
+  }
+  check(staleStoryRejected, "낡은 CAS가 현재 스토리 원고를 덮어썼습니다.");
+  const unchangedStory = await storyModule.readStoryWorkspace(storyKey, currentDocument);
+  check(unchangedStory?.revision === expected.storyRevision
+    && await digest(new TextEncoder().encode(unchangedStory.raw)) === expected.storySha256,
+  "CAS 충돌 뒤 기존 스토리 원고가 바뀌었습니다.");
+  for (const otherScope of [{ ...expected.motionScope, ownerId: expected.motionScope.ownerId + "-other" },
+    { ...expected.motionScope, projectId: expected.motionScope.projectId + "-other" }]) {
+    check(await storyModule.readStoryWorkspace(storyKeyFor(otherScope), currentDocument) === null,
+      "다른 계정·문서 범위에 스토리가 노출됐습니다.");
+  }
   await jobs.close();
   check((await motion.load(expected.motionScope))?.revision === expected.motionRevision, "작업 저장소 종료가 공용 SQLite를 닫았습니다.");
+  check((await storyModule.readStoryWorkspace(storyKey, currentDocument))?.revision === expected.storyRevision,
+    "작업 저장소 종료가 스토리의 공용 SQLite 연결을 닫았습니다.");
   return { receipt: expected, artifactSha256, checks: {
     metadataOnlyList: true, exactInputDataUrl: true, requestFingerprintVerified: true, artifactBytesVerified: true,
     accountProjectKeyIsolation: true, motionRevisionVerified: true, staleMotionRevisionRejected: true, sharedDatabaseStillOpen: true,
+    storyRevisionVerified: true, storyExactDocumentVerified: true, storyWorkspaceIsolation: true, staleStoryRevisionRejected: true,
   } };
 }
 
@@ -122,5 +177,6 @@ export async function verifyCreativeStorageBrowser(page, { sourceData, receipt }
   assert.deepEqual(result.receipt, receipt);
   return { action: "creative-jobs-motion-sqlite-opfs-reload", evidenceKind: receipt.evidenceKind, aiRequestsExecuted: 0,
     sourceSha256: receipt.sourceSha256, artifactSha256: result.artifactSha256, bytes: receipt.bytes,
-    motionRevision: receipt.motionRevision, motionSha256: receipt.motionSha256, ...result.checks, restoredAfterReload: true };
+    motionRevision: receipt.motionRevision, motionSha256: receipt.motionSha256,
+    storyRevision: receipt.storyRevision, storySha256: receipt.storySha256, ...result.checks, restoredAfterReload: true };
 }
