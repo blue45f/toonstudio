@@ -19,7 +19,10 @@ const harness = vi.hoisted(() => ({
   status: vi.fn(), region: vi.fn(), character: vi.fn(), job: vi.fn(),
 }));
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => harness.actorId }));
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock("@/shared/lib/i18n-bilingual-copy", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/shared/lib/i18n-bilingual-copy")>(),
+  useBilingual: () => (ko: string) => ko,
+}));
 vi.mock("./layered-stage-api", () => ({ createLayeredStageApiClient: () => harness }));
 vi.mock("./layered-stage-image-assets", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./layered-stage-image-assets")>();
