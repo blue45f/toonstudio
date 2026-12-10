@@ -107,6 +107,9 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
     const view = render(<StudioBg3dProSuiteRuntimeContext.Provider value={runtime}><StudioBg3dAdvancedWorkbenchHub defaultTab="postprocess-vfx" /></StudioBg3dProSuiteRuntimeContext.Provider>);
     const panel = screen.getByTestId("bg3d-render-effects-panel"); fireEvent.click(within(panel).getByText("심도·블룸·색 보정"));
     fireEvent.click(screen.getByLabelText("블룸 켜기")); expect(change).toHaveBeenCalledWith(expect.objectContaining({ bloom: expect.objectContaining({ enabled: true }) }));
+    view.rerender(<StudioBg3dProSuiteRuntimeContext.Provider value={{ ...runtime, renderEffects: undefined }}><StudioBg3dAdvancedWorkbenchHub defaultTab="postprocess-vfx" /></StudioBg3dProSuiteRuntimeContext.Provider>);
+    expect(screen.getByRole("status").textContent).toContain("현재 장면의 화면 효과 편집기를 준비 중이에요.");
+    expect(screen.getByLabelText("블룸 켜기")).toHaveProperty("disabled", true);
     view.rerender(<StudioBg3dProSuiteRuntimeContext.Provider value={{ ...runtime, disabled: true }}><StudioBg3dAdvancedWorkbenchHub defaultTab="postprocess-vfx" /></StudioBg3dProSuiteRuntimeContext.Provider>);
     expect(screen.getByLabelText("블룸 켜기")).toHaveProperty("disabled", true); fireEvent.click(screen.getByLabelText("블룸 켜기")); expect(change).toHaveBeenCalledOnce();
   });
@@ -275,10 +278,10 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
       "높이 기반 안개 감쇠율",
     );
 
-    // 정본 포트가 없는 단독 workbench는 효과 편집을 준비 상태로 표시한다.
+    // 단독 작업대에서는 샘플 렌즈·셀 필터를 둘러볼 수 있다.
     fireEvent.click(screen.getByTestId("bg3d-workbench-tab-postprocess-vfx"));
-    expect(screen.getByTestId("bg3d-render-effects-panel")).toBeTruthy();
-    expect(screen.getByLabelText("블룸 켜기")).toHaveProperty("disabled", true);
+    expect(screen.getByTestId("bg3d-webtoon-filter-section")).toBeTruthy();
+    expect(screen.queryByTestId("bg3d-render-effects-panel")).toBeNull();
 
     // matcap-studio 탭 전환 및 VRM MToon LT 선화 프리셋 선택 검증
     fireEvent.click(screen.getByTestId("bg3d-workbench-tab-matcap-studio"));
