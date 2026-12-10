@@ -45,11 +45,7 @@ export function StudioComicDraftWorkbench({ session, disabled, onChange, onApply
   function changeSettings(field: "artStyleId" | "dialogueLanguage", value: string) {
     const next = hydrateStudioComicCreationSettings({ ...settings, [field]: value });
     if (!next) return;
-    edit({ creationSettings: next,
-      ...(field === "artStyleId" ? { scenes: session.scenes.map(scene => ({ ...scene, comicArtStyleId: next.artStyleId,
-        imageDataUrl: undefined, imageProvenance: undefined, imageError: undefined, selectedImageCandidateId: undefined,
-        approvedImageCandidateId: undefined, approvalRevision: undefined })) } : {}),
-    });
+    edit({ creationSettings: next });
   }
   async function prepare() {
     if (disabled || request.current) return;
