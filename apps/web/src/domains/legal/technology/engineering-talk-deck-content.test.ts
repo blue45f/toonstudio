@@ -4,6 +4,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { checkProductionCiTargetCount } from "../../../../config/engineering-talk-ci-target-count-test-kit";
+
 import { NEXTGEN_LAB_DEFAULTS } from "@/shared/lib/nextgen-lab-settings";
 import { NEXTGEN_CAPABILITY_IDS } from "@/shared/lib/nextgen-web-capabilities";
 
@@ -25,12 +27,7 @@ import {
   type BenchmarkDomainInput,
 } from "./engineering-talk-benchmarks";
 import {
-  TALK_SECTIONS,
-  TALK_SLIDES,
-  TALK_TABLE_SOURCES,
-  TALK_TOTAL_SECONDS,
-  planTalkSections,
-  type TalkSlide,
+  TALK_SECTIONS, TALK_SLIDES, TALK_TABLE_SOURCES, TALK_TOTAL_SECONDS, planTalkSections, type TalkSlide,
 } from "./engineering-talk-deck";
 import { TALK_DEMO_MIN_SLACK_SECONDS, TALK_DEMO_STEP_SECONDS, TALK_TABLE_MAX_ROWS } from "./engineering-talk-kit";
 import { repoPathExists } from "./engineering-repo-paths-test-kit";
@@ -453,6 +450,8 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     expect(lessons).toContain("apps/web/src/shared/ai/user-ai-transport.test.ts");
     expect(lessons.filter((path) => /studio-ai-provider\.test\.ts$/u.test(path))).toHaveLength(1);
   });
+
+  it("배포 번들에는 CI 대상 수만 숫자로 담는다", checkProductionCiTargetCount);
 
   it("품질: 파일 수·워크플로·래칫 상한과 실측·큐레이션 대상·접근성 서술", () => {
     const slide = slideOf("talk-quality");
