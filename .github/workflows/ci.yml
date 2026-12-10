@@ -613,6 +613,8 @@ jobs:
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/action-hunter.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/chibi-mascot.vrm' || '' }}
             ${{ matrix.shard == 'studio-3d' && '/apps/web/public/assets/3d/environments/authored-v1/' || '' }}
+            ${{ matrix.shard == 'studio-3d' && '/apps/web/public/assets/3d/environments/bundle-v1/theme-packs.*.json' || '' }}
+            ${{ matrix.shard == 'studio-3d' && '/apps/web/public/assets/3d/environments/bundle-v1/deploy-index.*.json' || '' }}
             ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Sendagaya_Shibu.vrm' || '' }}
             ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Sendagaya_Shino.vrm' || '' }}
             ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Sakurada_Fumiriya.vrm' || '' }}
