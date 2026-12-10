@@ -543,7 +543,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
   h.updateLtToneSettings = updateLtToneSettings;
   const ltStylePreview: StudioBg3dLtStylePreviewHost = {
     readViewKey: () => JSON.stringify(viewportApiRef.current?.readView() ?? sceneBaseDocument.camera),
-    readReferenceHeight: () => viewportBoxSize.height || 640,
+    readReferenceHeight: () => viewportBoxSize?.height || 640,
     render: (document, signal) => {
       const session = modalAssetSessionRef.current;
       return captureStudioBg3dLtStylePreview({ document, signal, readCapture: () => captureRef.current,

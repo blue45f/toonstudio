@@ -7,6 +7,7 @@ import { attachStudioBg3dEditorInsertHost } from "./studio-bg3d-editor-insert-ho
 import { attachStudioBg3dEditorLtHost } from "./studio-bg3d-editor-lt-host";
 import { studioBg3dSixPassUnavailableReason } from "./studio-bg3d-six-pass-availability";
 import { captureStudioBg3dShot, createDefaultStudioBg3dSceneDocument, normalizeStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import type { StudioBg3dLtStylePreviewHost } from "./studio-bg3d-lt-style-preview";
 import type { StudioBg3dSceneDocument, StudioBg3dSixPassLtSettings } from "./studio-bg3d-scene-document-types";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
@@ -17,6 +18,12 @@ vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
 
 describe("6패스 LT 수신 문서 capability 사전 검사", () => {
   beforeEach(() => useI18n.setState({ lang: "ko" }));
+
+  it.each([[null, 640], [{ width: 400, height: 300 }, 300]] as const)("LT 패널이 뷰포트 크기 %o에서 기준 높이 %d를 읽는다", (viewportBoxSize, expected) => {
+    const host = { viewportBoxSize, ltStylePreview: undefined as StudioBg3dLtStylePreviewHost | undefined };
+    attachStudioBg3dEditorLtHost(host);
+    expect(host.ltStylePreview?.readReferenceHeight()).toBe(expected);
+  });
 
   it("WebGL 지원과 관계없이 미지원 문서 표면의 이유를 먼저 표시한다", () => {
     const code = "six-pass-unsupported-document-surface";

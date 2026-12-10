@@ -96,7 +96,7 @@ for (const device of [
       const prepare = async (current: Page, manuscriptPath = route) => {
         const record = attachBg3dEditorUiDiagnostics(current);
         diagnostics.push(record);
-        await prepareBg3dEditorUiEnvironment(current, origin, record);
+        await prepareBg3dEditorUiEnvironment(current, origin, record, { localDraftOnly: true });
         await current.goto(manuscriptPath, { waitUntil: "domcontentloaded" });
         await current.locator(ready).filter({ visible: true }).first().waitFor({ timeout: 120_000 });
       };
@@ -165,8 +165,11 @@ for (const device of [
         await expect(editor.getByTestId("studio-bg3d-viewport").locator("canvas").first()).toBeVisible();
         await reopened.screenshot({ path: info.outputPath("reopened.png") });
       });
-      expect(diagnostics.flatMap(record => record.pageErrors)).toEqual([]);
       await info.attach("manuscript-persistence", { body: JSON.stringify({ route, device, saved, diagnostics }, null, 2), contentType: "application/json" });
+      expect(diagnostics.flatMap(record => record.pageErrors)).toEqual([]);
+      expect(diagnostics.flatMap(record => record.consoleErrors)).toEqual([]);
+      expect(diagnostics.flatMap(record => record.httpErrors)).toEqual([]);
+      expect(diagnostics.flatMap(record => record.failedRequests)).toEqual([]);
     });
   });
 }

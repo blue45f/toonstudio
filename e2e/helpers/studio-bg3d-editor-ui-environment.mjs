@@ -7,10 +7,21 @@ export const BG3D_UI_AUTH_MODE = process.env.STUDIO_BG3D_UI_AUTH ?? "guest";
 if (!["guest", "fixture"].includes(BG3D_UI_AUTH_MODE)) throw new Error("화면 검증 인증 모드는 guest 또는 fixture여야 해요.");
 
 /** 실제 API에 쓰지 않는 로컬 화면 검사다. 알려지지 않은 API는 성공 응답으로 덮지 않는다. */
-export async function prepareBg3dEditorUiEnvironment(page, origin, diagnostics) {
+export async function prepareBg3dEditorUiEnvironment(page, origin, diagnostics, { localDraftOnly = false } = {}) {
   const actor = BG3D_UI_AUTH_MODE === "fixture" ? ACTOR : null;
-  await page.addInitScript(({ expectedOrigin }) => {
+  const capabilitiesReport = {
+    status: localDraftOnly ? "degraded" : "available", incidentId: null, retryAfterSeconds: null, checkedAt: new Date().toISOString(),
+    capabilities: { publicCatalog: "available", authSession: "available", communityRead: "available",
+      communityWrite: "available", marketplaceRead: "available", studioLocalEditing: "available",
+      studioProjectRead: "available", studioCloudSave: localDraftOnly ? "unavailable" : "available",
+      realtimeCollaboration: localDraftOnly ? "unavailable" : "available", publishing: "available", serverAi: "available" },
+  };
+  await page.addInitScript(({ expectedOrigin, localCapabilities }) => {
     if (location.origin !== expectedOrigin || window !== window.top) return;
+    if (localCapabilities) {
+      Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+      localStorage.setItem("toonspectrum:service-capabilities:v1", JSON.stringify(localCapabilities));
+    }
     for (const key of ["toonstudio-auth-session", "toonstudio-auth-session-v1"]) {
       localStorage.removeItem(key); sessionStorage.removeItem(key);
     }
@@ -20,7 +31,7 @@ export async function prepareBg3dEditorUiEnvironment(page, origin, diagnostics) 
     localStorage.setItem("toonstudio.canvas-start-dock.v1", "collapsed");
     localStorage.setItem("toonstudio-studio-beta-notice-acknowledged", "2026-09-24-data-and-policy-v1");
     sessionStorage.setItem("toonstudio-compat-dismissed", "true");
-  }, { expectedOrigin: origin });
+  }, { expectedOrigin: origin, localCapabilities: localDraftOnly ? capabilitiesReport : null });
   await page.route("**/api/**", async route => {
     const request = route.request(), path = new URL(request.url()).pathname;
     let body, status = 200;
@@ -33,13 +44,7 @@ export async function prepareBg3dEditorUiEnvironment(page, origin, diagnostics) 
       body = { projectKey: path.endsWith("/global") ? "global" : "draft", revision: 0, document: {}, updatedAt: null };
     }
     else if (path === "/api/health/live") body = { status: "ok" };
-    else if (path === "/api/health/capabilities") body = {
-      status: "available", incidentId: null, retryAfterSeconds: null, checkedAt: new Date().toISOString(),
-      capabilities: { publicCatalog: "available", authSession: "available", communityRead: "available",
-        communityWrite: "available", marketplaceRead: "available", studioLocalEditing: "available",
-        studioProjectRead: "available", studioCloudSave: "available", realtimeCollaboration: "available",
-        publishing: "available", serverAi: "available" },
-    };
+    else if (path === "/api/health/capabilities") body = capabilitiesReport;
     else if (path === "/api/studio-project-library") body = { projects: [] };
     else if (path === "/api/studio-ai/status") body = { configured: false, requiresAuth: true };
     else { status = 503; body = { error: "BG3D_UI_LOCAL_API_NOT_PROVIDED" }; }
