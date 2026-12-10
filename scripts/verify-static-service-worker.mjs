@@ -1,10 +1,8 @@
 #!/usr/bin/env node
 
 // 정적 배포 산출물의 서비스 워커 검증.
-// Cloudflare Static Assets는 `not_found_handling: single-page-application`이라 dist에
-// sw.js가 없으면 index.html(text/html)을 200으로 돌려준다. 브라우저는 그 응답을 워커로
-// 설치하지 못해 업데이트 확인이 조용히 실패하고, "새 버전이 준비됐습니다" 안내도 뜨지 않는다.
-// 앱이 /sw.js 등록 코드를 싣고 있다면 워커 파일도 반드시 함께 배포되어야 한다.
+// 앱이 /sw.js를 등록한다면 산출물에 실제 워커와 빌드 매니페스트가 있어야 한다.
+// 누락된 워커를 브라우저가 설치하지 못하면 업데이트 안내가 조용히 사라진다.
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

@@ -55,6 +55,7 @@ import {
   scheduleEdgeCacheWrite,
   serveR2LargeAsset,
 } from "./r2-edge-cache";
+import { serveStaticNavigation } from "./static-navigation";
 
 export type { AssetsBinding, R2BucketBinding, R2ObjectBinding, R2ObjectBodyBinding } from "./large-static-assets";
 
@@ -566,7 +567,7 @@ export function createCloudflareStaticGateway(
           (_candidate, variantRequest) => env.ASSETS.fetch(variantRequest),
         ));
       }
-      return env.ASSETS.fetch(request);
+      return serveStaticNavigation(request, requestUrl, env.ASSETS);
     }
     if (isOgPagePath(requestUrl.pathname) && !mapDynamicPath(requestUrl)) {
       return jsonError(404, "PUBLIC_PAGE_NOT_FOUND", { "x-robots-tag": "noindex,nofollow,noarchive" });
@@ -574,7 +575,7 @@ export function createCloudflareStaticGateway(
     // Human navigation stays on Static Assets. Only recognized crawler traffic wakes the
     // Core API for per-route Open Graph metadata.
     if (isOgPagePath(requestUrl.pathname) && !isCrawlerRequest(request)) {
-      return env.ASSETS.fetch(request);
+      return serveStaticNavigation(request, requestUrl, env.ASSETS);
     }
 
     const policyResponse = edgePolicyResponse(request, requestUrl);
