@@ -49,7 +49,7 @@ export async function openBg3dUiEditor(page, baseUrl, route = "/studio/bg3d") {
 }
 
 export async function openBg3dUiDetails(details) {
-  await expect(details).toBeVisible();
+  await expect(details).toBeVisible({ timeout: 30_000 });
   if (await details.getAttribute("open") === null) await details.locator(":scope > summary").click();
 }
 

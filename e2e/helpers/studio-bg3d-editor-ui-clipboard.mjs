@@ -111,7 +111,7 @@ export async function copyBg3dUiSelection(page, dialog) {
   const viewport = dialog.getByTestId("studio-bg3d-viewport");
   const ids = await selected(dialog); if (!ids) throw new Error("브라우저 클립보드에 복사할 선택이 없어요.");
   const panel = await openBg3dUiClipboard(dialog);
-  await viewport.focus(); await page.keyboard.press("Control+c");
+  await viewport.focus(); await page.keyboard.press("ControlOrMeta+c");
   await expect(panel.getByRole("status")).toContainText("복사했어요", { timeout: 30_000 });
   const text = await page.evaluate(() => navigator.clipboard.readText());
   if (!text.startsWith("TOONSTUDIO_BG3D")) throw new Error("실제 OS 클립보드에 배경 데이터가 없어요.");
@@ -122,7 +122,7 @@ export async function pasteBg3dUiSelection(page, dialog, mobile) {
   await selectBg3dUiTask(dialog, "layers");
   const before = await nodeIds(dialog);
   const panel = await openBg3dUiClipboard(dialog);
-  await dialog.getByTestId("studio-bg3d-viewport").focus(); await page.keyboard.press("Control+v");
+  await dialog.getByTestId("studio-bg3d-viewport").focus(); await page.keyboard.press("ControlOrMeta+v");
   await expect(panel.getByRole("status")).toContainText("면 위에서 위치", { timeout: 60_000 });
   const placement = await confirmBg3dUiPlacement(page, dialog, mobile);
   await expect.poll(async () => (await nodeIds(dialog)).length).toBeGreaterThan(before.length);
