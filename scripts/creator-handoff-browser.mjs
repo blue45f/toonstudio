@@ -89,6 +89,31 @@ async function timeout(promise, message, milliseconds = 30000) {
 
 function installObservation() {
   const workers = []; const encoders = []; const bitmaps = []; let sequence = 0;
+  const libraryRequests = []; const libraryLifecycle = [];
+  const stamp = () => ({ at: Date.now(), readyState: document.readyState, visibility: document.visibilityState });
+  const nativeFetch = window.fetch;
+  window.fetch = function observedFetch(...args) {
+    const [input, init] = args;
+    let url;
+    try { url = new URL(input instanceof Request ? input.url : String(input), location.href); }
+    catch { return Reflect.apply(nativeFetch, this, args); }
+    if (url.origin !== location.origin || !["/api/me", "/api/me/merge"].includes(url.pathname)) return Reflect.apply(nativeFetch, this, args);
+    const entry = { id: libraryRequests.length + 1, path: url.pathname, method: init?.method ?? (input instanceof Request ? input.method : "GET"), started: stamp() };
+    libraryRequests.push(entry);
+    const signal = init?.signal ?? (input instanceof Request ? input.signal : null);
+    const observeAbort = () => { entry.abort = { ...stamp(), name: signal?.reason?.name ?? null, stack: new Error("서재 요청 AbortSignal 관찰").stack }; };
+    if (signal?.aborted) observeAbort(); else signal?.addEventListener("abort", observeAbort, { once: true });
+    // 원래 fetch·signal·응답을 그대로 전달하고 취소 원인만 관찰한다.
+    const pending = Reflect.apply(nativeFetch, this, args);
+    void pending.then((response) => { entry.response = { ...stamp(), status: response.status }; }, (error) => {
+      entry.failure = { ...stamp(), name: error?.name ?? null, message: String(error?.message ?? error) };
+    });
+    return pending;
+  };
+  for (const name of ["beforeunload", "pagehide", "focus", "visibilitychange"]) {
+    const target = name === "visibilitychange" ? document : window;
+    target.addEventListener(name, () => { if (libraryRequests.length) libraryLifecycle.push({ event: name, ...stamp() }); });
+  }
   const NativeWorker = window.Worker;
   window.Worker = class extends NativeWorker {
     constructor(url, options) {
@@ -111,7 +136,7 @@ function installObservation() {
       const close = bitmap.close.bind(bitmap); bitmap.close = () => { entry.closed = true; close(); }; return bitmap;
     });
   }
-  window.creatorHandoffObservation = { snapshot: () => ({
+  window.creatorHandoffObservation = { library: () => ({ requests: libraryRequests, lifecycle: libraryLifecycle }), snapshot: () => ({
     workers: workers.map((worker) => ({ ...worker })), encoders: encoders.map((encoder) => ({ state: encoder.state })), bitmaps: bitmaps.map((bitmap) => ({ ...bitmap })),
     nativeWorker: true, nativeVideoEncoder: typeof window.VideoEncoder === "function",
   }) };
@@ -200,10 +225,60 @@ async function assessIncomplete(page, incomplete) {
   return assessments;
 }
 
+function inspectDocumentImages() {
+  return [...document.images].map((node, index) => {
+    const box = node.getBoundingClientRect(); const css = getComputedStyle(node);
+    const nativeVisible = node.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true });
+    const hiddenAncestor = Boolean(node.closest("[hidden]")); const closedDetails = Boolean(node.closest("details:not([open])"));
+    const rendered = box.width > 1 && box.height > 1 && nativeVisible && !hiddenAncestor;
+    const source = node.currentSrc || node.src; const url = source ? new URL(source, location.href) : null;
+    return { index, alt: node.alt, loading: node.loading, complete: node.complete, naturalWidth: node.naturalWidth, naturalHeight: node.naturalHeight,
+      rendered, nativeVisible, hiddenAncestor, closedDetails, display: css.display, visibility: css.visibility, opacity: css.opacity,
+      inViewport: box.right > 0 && box.bottom > 0 && box.left < innerWidth && box.top < innerHeight,
+      rect: { x: box.x, y: box.y, width: box.width, height: box.height },
+      source: url ? { protocol: url.protocol, origin: url.origin, path: ["data:", "blob:"].includes(url.protocol) ? null : url.pathname, length: source.length } : null,
+      waitingExcludedBecause: rendered ? null : hiddenAncestor ? "hidden-ancestor" : !nativeVisible ? "native-checkVisibility-false" : "no-layout-box" };
+  });
+}
+
+async function prepareFullPageImages(page, result, state, selector) {
+  const evidence = { state, scope: "all-rendered-document-images", before: await page.evaluate(inspectDocumentImages), scrolled: [] };
+  (result.imageReadiness ??= []).push(evidence);
+  const handles = await page.locator("img").elementHandles();
+  try {
+    for (let index = 0; index < handles.length; index += 1) {
+      const image = handles[index];
+      const pending = await image.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        return node.isConnected && !node.complete && node.loading === "lazy" && box.width > 1 && box.height > 1
+          && node.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && !node.closest("[hidden]");
+      });
+      if (!pending) continue;
+      const record = { index, startedAt: new Date().toISOString() }; evidence.scrolled.push(record);
+      // fullPage에 표시될 지연 이미지는 실제 스크롤로 불러온다. src나 loading 속성은 바꾸지 않는다.
+      await image.scrollIntoViewIfNeeded();
+      await page.waitForFunction((node) => node.complete, image);
+      Object.assign(record, await image.evaluate((node) => ({ alt: node.alt, complete: node.complete, naturalWidth: node.naturalWidth, naturalHeight: node.naturalHeight })));
+      record.finishedAt = new Date().toISOString();
+    }
+    await page.locator(selector).scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => [...document.images].filter((node) => {
+      const box = node.getBoundingClientRect();
+      return box.width > 1 && box.height > 1 && node.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && !node.closest("[hidden]");
+    }).every((node) => node.complete));
+  } catch (error) { evidence.error = error.stack || String(error); throw error; }
+  finally {
+    try { evidence.after = await page.evaluate(inspectDocumentImages); } catch (error) { evidence.inspectionError = error.stack || String(error); }
+    for (const handle of handles) await handle.dispose();
+  }
+}
+
 async function capture(page, result, state, selector) {
+  result.capturePhase = { state, operation: "scroll-and-fonts" };
   await page.locator(selector).scrollIntoViewIfNeeded();
   await page.evaluate(async () => { await document.fonts.ready; await new Promise((resolveFrame) => requestAnimationFrame(resolveFrame)); });
-  await page.waitForFunction(() => [...document.images].filter((node) => { const rect = node.getBoundingClientRect(); return rect.width > 1 && rect.height > 1 && !node.closest("[hidden]"); }).every((image) => image.complete));
+  result.capturePhase.operation = "full-page-images";
+  await prepareFullPageImages(page, result, state, selector);
   const facts = await page.evaluate((scopeSelector) => {
     const scope = document.querySelector(scopeSelector); if (!scope) throw new Error("검증 화면 범위가 없습니다.");
     const visible = (node) => { const rect = node.getBoundingClientRect();
@@ -232,7 +307,9 @@ async function capture(page, result, state, selector) {
       clippedButtons: controls.filter(({ node }) => node.tagName === "BUTTON" && node.scrollWidth > node.clientWidth + 1).map(({ text }) => text) };
   }, selector);
   const screenshot = `${result.key}-${state}.png`;
+  result.capturePhase.operation = "screenshot";
   await page.screenshot({ path: join(output, screenshot), fullPage: true });
+  result.capturePhase.operation = "axe";
   const axe = await new AxeBuilder({ page }).include(selector).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   const details = (items) => items.map(({ id, impact, description, nodes }) => ({ id, impact, description, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) }));
   const unresolved = details(axe.incomplete); const manualAssessments = await assessIncomplete(page, unresolved);
@@ -241,6 +318,7 @@ async function capture(page, result, state, selector) {
   value.passed = value.theme === result.profile.theme && value.overflow === 0 && value.wordBreak === "keep-all" && !value.smallTargets.length
     && !value.overlaps.length && !value.clippedButtons.length && !value.brokenImages.length && !value.violations.length && !value.remainingUnresolved.length;
   result.states.push(value);
+  result.capturePhase.operation = "complete";
   return { passed: value.passed, screenshot, overflow: value.overflow, smallTargets: value.smallTargets.length, violations: value.violations.length, unresolved: value.unresolved.length, remainingUnresolved: value.remainingUnresolved.length };
 }
 
@@ -254,7 +332,7 @@ function videoMaskPass(value, duration = 2) {
 }
 
 async function runProfile(profile) {
-  const result = { key: `${profile.name}-${profile.theme}`, profile, checks: [], states: [], consoleErrors: [], warnings: [], pageErrors: [], failedResponses: [], failedRequests: [], blockedRequests: [], dedicatedWorkers: [] };
+  const result = { key: `${profile.name}-${profile.theme}`, profile, checks: [], states: [], consoleErrors: [], warnings: [], pageErrors: [], failedResponses: [], failedRequests: [], blockedRequests: [], dedicatedWorkers: [], requestLedger: [], lifecycle: [] };
   report.profiles.push(result);
   const context = await browser.newContext({ viewport: { width: profile.width, height: profile.height }, deviceScaleFactor: 1, locale: "ko-KR", timezoneId: "Asia/Seoul",
     colorScheme: profile.theme === "light" ? "light" : "dark", reducedMotion: "reduce", serviceWorkers: "block", isMobile: profile.name === "mobile", hasTouch: profile.name === "mobile" });
@@ -281,7 +359,48 @@ async function runProfile(profile) {
   });
   const fixture = await installStudioOfflinePreviewFixture(context, base);
   const workflowBoundary = await installWorkflowBoundary(context, base, result);
+  let closingContext = false; let lastNetworkActivity = Date.now();
+  const pendingRequests = new Set(); const requestEntries = new WeakMap();
+  const fixturePaths = new Set(["/api/health/capabilities", "/api/auth/session", "/api/studio-realtime/tickets", "/api/me", "/api/me/merge", "/api/studio-ai/media/status", "/api/studio-ai/motion/requests"]);
+  const phase = () => ({ at: Date.now(), step: result.activePhase ?? null, capture: result.capturePhase ? { ...result.capturePhase } : null });
+  const documentPath = (request) => { try { return new URL(request.frame().url()).pathname; } catch { return null; } };
+  context.on("request", (request) => {
+    const url = new URL(request.url()); if (url.origin !== base || !fixturePaths.has(url.pathname)) return;
+    const entry = { id: result.requestLedger.length + 1, path: url.pathname, method: request.method(), hasQuery: Boolean(url.search), documentPath: documentPath(request), started: phase() };
+    result.requestLedger.push(entry); requestEntries.set(request, entry); pendingRequests.add(request); lastNetworkActivity = Date.now();
+  });
+  context.on("response", (response) => { const entry = requestEntries.get(response.request()); if (entry) entry.response = { ...phase(), status: response.status() }; });
+  const finishRequest = (request, failed) => {
+    const entry = requestEntries.get(request); if (!entry) return;
+    entry.finished = { ...phase(), failed, error: failed ? request.failure()?.errorText ?? null : null, closingContext };
+    pendingRequests.delete(request); lastNetworkActivity = Date.now();
+  };
+  context.on("requestfinished", (request) => finishRequest(request, false));
+  context.on("requestfailed", (request) => finishRequest(request, true));
+  context.on("close", () => {
+    result.lifecycle.push({ event: "context-close", expected: closingContext, ...phase() });
+    if (!closingContext) result.unexpectedContextClosure = true;
+  });
+  const drainFixtureRequests = async () => {
+    const started = Date.now(); result.fixtureDrain = { startedAt: started };
+    while (pendingRequests.size || Date.now() - lastNetworkActivity < 150) {
+      if (Date.now() - started > 30000) throw new Error("하네스 응답 종료를 확인하지 못했어요. requestLedger의 미완료 요청을 확인해 주세요.");
+      await new Promise((resolveDrain) => setTimeout(resolveDrain, 25));
+    }
+    result.fixtureDrain.finishedAt = Date.now(); result.fixtureDrain.pendingIds = [];
+  };
   const page = await context.newPage(); page.setDefaultTimeout(30000);
+  page.on("close", () => {
+    result.lifecycle.push({ event: "main-page-close", expected: closingContext, browserConnected: browser.isConnected(), ...phase() });
+    if (!closingContext) result.unexpectedPageClosure = true;
+  });
+  page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) result.lifecycle.push({ event: "main-navigation", documentPath: new URL(frame.url()).pathname, ...phase() }); });
+  let auxiliarySequence = 0;
+  context.on("page", (auxiliary) => {
+    if (auxiliary === page) return;
+    const id = ++auxiliarySequence; result.lifecycle.push({ event: "auxiliary-page-open", id, ...phase() });
+    auxiliary.on("close", () => result.lifecycle.push({ event: "auxiliary-page-close", id, ...phase() }));
+  });
   const workerClosures = [];
   page.on("console", (message) => {
     const entry = { message: message.text().slice(0, 1500), url: message.location().url };
@@ -291,11 +410,12 @@ async function runProfile(profile) {
   page.on("pageerror", (error) => result.pageErrors.push(error.stack || error.message));
   page.on("crash", () => { result.rendererCrash = true; });
   page.on("response", (response) => { if (response.status() >= 400) result.failedResponses.push({ url: response.url(), path: new URL(response.url()).pathname, method: response.request().method(), status: response.status() }); });
-  page.on("requestfailed", (request) => result.failedRequests.push({ path: new URL(request.url()).pathname, error: request.failure()?.errorText, expected: expectedAborts.get(request) ?? null }));
+  page.on("requestfailed", (request) => result.failedRequests.push({ path: new URL(request.url()).pathname, method: request.method(), documentPath: documentPath(request), error: request.failure()?.errorText, expected: expectedAborts.get(request) ?? null, ...phase() }));
   page.on("worker", (worker) => { const entry = { url: worker.url(), closed: false }; const closed = deferred();
     result.dedicatedWorkers.push(entry); workerClosures.push({ entry, closed: closed.promise });
     worker.on("close", () => { entry.closed = true; closed.resolve(); }); });
   async function step(name, action) {
+    result.activePhase = name; result.capturePhase = null;
     log(`${result.key}: ${name}`);
     try { const details = await action(); result.checks.push({ name, passed: details?.passed !== false, details }); }
     catch (error) {
@@ -391,17 +511,27 @@ async function runProfile(profile) {
   } catch (error) { result.setupError = error.stack || String(error); }
   finally {
     cancelGate?.release.resolve();
+    result.activePhase = "profile-response-drain";
+    try { await drainFixtureRequests(); }
+    catch (error) { result.fixtureDrain.error = error.stack || String(error); result.fixtureDrain.pendingIds = [...pendingRequests].map((request) => requestEntries.get(request)?.id); }
+    if (!page.isClosed()) {
+      try { result.libraryBrowserObservation = await page.evaluate(() => window.creatorHandoffObservation?.library()); }
+      catch (error) { result.libraryObservationError = error.stack || String(error); }
+    }
+    result.activePhase = "profile-cleanup"; closingContext = true;
+    await context.close();
     result.fixture = { mode: fixture.mode, responses: fixture.responses, unexpectedResponses: fixture.unexpectedResponses };
     result.expectedOfflineConsole = result.consoleErrors.filter((entry) => fixture.isExpectedConsole(entry.message, entry.url));
     result.unexpectedConsole = result.consoleErrors.filter((entry) => !fixture.isExpectedConsole(entry.message, entry.url));
     result.expectedOfflineResponses = result.failedResponses.filter((entry) => entry.status === 401 && fixture.responses.some((expected) => expected.url === entry.url && expected.method === entry.method && expected.status === entry.status)
       && !fixture.unexpectedResponses.some((unexpected) => unexpected.url === entry.url));
     result.unexpectedResponses = result.failedResponses.filter((entry) => !result.expectedOfflineResponses.includes(entry));
-    result.strictErrorsZero = !result.setupError && !result.rendererCrash && !result.pageErrors.length && !result.unexpectedConsole.length && !result.unexpectedResponses.length
+    result.strictErrorsZero = !result.setupError && !result.rendererCrash && !result.unexpectedPageClosure && !result.unexpectedContextClosure && !result.fixtureDrain.error
+      && !result.pageErrors.length && !result.unexpectedConsole.length && !result.unexpectedResponses.length
       && !result.failedRequests.some((entry) => !entry.expected) && !result.blockedRequests.length && !fixture.unexpectedResponses.length
       && !result.warnings.some((entry) => /fake worker/iu.test(entry.message));
     result.passed = result.strictErrorsZero && result.checks.length === 11 && result.checks.every((check) => check.passed) && result.states.every((state) => state.passed);
-    await flush(); await context.close();
+    await flush();
   }
 }
 
