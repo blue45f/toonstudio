@@ -299,7 +299,9 @@ export class EducationLtiService extends EducationServiceBase {
       return;
     }
     if (member.status !== "active" || member.role !== role) {
-      await this.store.updateClassMember(member.id, { status: "active", role });
+      // 초대 참여와 같은 저장소 경계를 써서 재활성화·역할 전환 시 이전 공유 동의를 만료시킨다.
+      const updated = await this.store.updateClassMember(member.id, { status: "active", role });
+      if (!updated) throw new ConflictException("LMS 반 참여 상태를 갱신하지 못했어요. 다시 접속해 주세요.");
     }
   }
 

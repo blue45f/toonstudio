@@ -84,4 +84,22 @@ describe("StudioCharacterInlineQuickBar", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "표정 12종 선택" })).toBeNull();
   });
+
+  it("팝오버가 열린 뒤 잠기면 프리셋과 의상 클릭도 호출하지 않는다", () => {
+    const props = { state: INITIAL_STATE, onChangeExpression: vi.fn(), onChangePose: vi.fn(), onChangeOutfit: vi.fn(), onToggleFlipX: vi.fn() };
+    const view = render(<StudioCharacterInlineQuickBar {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: /표정 · 기본/u }));
+    view.rerender(<StudioCharacterInlineQuickBar {...props} disabled />);
+    const expression = screen.getByRole("button", { name: /활짝 웃음/u });
+    expect(expression.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(expression);
+    expect(props.onChangeExpression).not.toHaveBeenCalled();
+    view.rerender(<StudioCharacterInlineQuickBar {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: /의상 · 일상 캐주얼/u }));
+    view.rerender(<StudioCharacterInlineQuickBar {...props} outfitDisabled />);
+    const outfit = screen.getByRole("button", { name: /교복 하복/u });
+    expect(outfit.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(outfit);
+    expect(props.onChangeOutfit).not.toHaveBeenCalled();
+  });
 });

@@ -116,7 +116,15 @@ export class InMemoryEducationStore implements EducationStore {
   ) {
     const existing = this.members.get(id);
     if (!existing) return null;
-    const updated = { ...existing, ...patch, updatedAt: new Date() };
+    const now = new Date();
+    const changed = (patch.role !== undefined && patch.role !== existing.role)
+      || (patch.status !== undefined && patch.status !== existing.status);
+    const joinedAt = new Date(Math.max(
+      existing.joinedAt.getTime() + (changed ? 1 : 0),
+      patch.joinedAt?.getTime() ?? existing.joinedAt.getTime(),
+      changed ? now.getTime() : existing.joinedAt.getTime(),
+    ));
+    const updated = { ...existing, ...patch, joinedAt, updatedAt: now };
     this.members.set(id, updated);
     return updated;
   }

@@ -6,6 +6,7 @@ import {
   Injectable,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
 
@@ -63,6 +64,7 @@ import {
 } from "./community-governance";
 import { getReviewsData } from "../../server/reviews";
 import { listAllCommunityPostReplyIds } from "./community-member-access";
+import { CommunityAttachmentService } from "./community-attachment.service";
 import {
   MEMBERSHIP_REWARD_SERVICE,
   type MembershipRewardService,
@@ -99,6 +101,7 @@ interface PostPayload {
   text?: unknown;
   tags?: unknown;
   images?: unknown;
+  attachmentIds?: unknown;
 }
 
 interface ReviewPayload {
@@ -168,6 +171,9 @@ export class CommunityService {
     @Optional()
     @Inject(MembershipRewardReversalService)
     private readonly rewardReversal?: MembershipRewardReversalService,
+    @Optional()
+    @Inject(CommunityAttachmentService)
+    private readonly attachments?: CommunityAttachmentService,
   ) {}
 
   private async awardActivity(
@@ -274,10 +280,8 @@ export class CommunityService {
         mineUserId,
         query.viewerId ?? null,
       );
-      return {
-        ...result,
-        items: await filterAccessibleCafePosts(result.items, query.viewerId ?? null),
-      };
+      const items = await filterAccessibleCafePosts(result.items, query.viewerId ?? null);
+      return { ...result, items: this.attachments ? await this.attachments.project(items) : items };
     });
   }
 
@@ -294,12 +298,16 @@ export class CommunityService {
         );
         parsed.value.targetLabel = cafe.name;
       }
+      if (parsed.value.attachmentIds?.length) {
+        if (!this.attachments) throw new ServiceUnavailableException({ code: "community_attachments_unavailable" });
+        await this.attachments.requireAvailable();
+      }
       const post = await createFanPost(userId, parsed.value);
       await this.awardActivity(userId, "community.post.created", post.id, {
         scope: parsed.value.scope,
         kind: parsed.value.kind,
       });
-      return post;
+      return this.attachments ? (await this.attachments.project([post]))[0] ?? post : post;
     });
   }
 
@@ -312,7 +320,7 @@ export class CommunityService {
       );
       const post = await getFanPost(postId, viewerId);
       if (!post) throw new NotFoundException("토론 글을 찾을 수 없어요.");
-      return post;
+      return this.attachments ? (await this.attachments.project([post]))[0] ?? post : post;
     });
   }
 

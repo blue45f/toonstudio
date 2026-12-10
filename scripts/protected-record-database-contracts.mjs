@@ -3,6 +3,7 @@ import { buildCustomerSupportRuntimeAclSql, buildCustomerSupportCapabilitySql } 
 import { buildIpGovernanceRuntimeAclSql, buildIpGovernanceCapabilitySql } from "./ip-governance-database-contract.mjs";
 import { buildCharacterCanonRuntimeAclSql, buildCharacterCanonCapabilitySql } from "./character-canon-database-contract.mjs";
 import { buildComicWorldRuntimeAclSql, buildComicWorldCapabilitySql } from "./comic-world-database-contract.mjs";
+import { buildStoryAuthoringRuntimeAclSql, buildStoryAuthoringCapabilitySql } from "./story-authoring-database-contract.mjs";
 
 // 공용 운영 기록과 비공개 상담 기록은 감사·원문 보존 권한을 각각 적용하고 곧바로 검증한다.
 const contracts = [
@@ -11,6 +12,7 @@ const contracts = [
   [buildIpGovernanceRuntimeAclSql, buildIpGovernanceCapabilitySql],
   [buildCharacterCanonRuntimeAclSql, buildCharacterCanonCapabilitySql],
   [buildComicWorldRuntimeAclSql, buildComicWorldCapabilitySql],
+  [buildStoryAuthoringRuntimeAclSql, buildStoryAuthoringCapabilitySql],
 ];
 
 export function applyProtectedRecordRuntimeContracts(executeSql, runtimeRole) {

@@ -261,10 +261,10 @@ export class EducationInstitutionService extends EducationServiceBase {
     }
     let member: EducationClassMemberRecord;
     if (existing) {
+      // 저장소가 현재 행에서 참여 세대를 원자 갱신한다. 오래된 조회 값으로 덮지 않는다.
       const reactivated = await this.store.updateClassMember(existing.id, {
         role: invite.role,
         status: "active",
-        joinedAt: new Date(),
       });
       if (!reactivated) {
         throw new ConflictException("반 합류에 실패했어요. 다시 시도해 주세요.");

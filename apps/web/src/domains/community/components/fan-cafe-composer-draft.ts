@@ -1,4 +1,5 @@
 import { KIND_ITEMS } from "./fan-cafe-constants";
+import type { CommunityUploadedAttachment } from "@toonstudio/contracts/community-attachments";
 
 import type { FanCafePostKind, FanCafeScopeFilter } from "@/shared/lib/types";
 
@@ -12,6 +13,7 @@ export type FanCafeComposerDraft = {
   tags: string;
   composeKind: FanCafePostKind;
   savedAt: string;
+  attachments?: CommunityUploadedAttachment[];
 };
 
 export function fanCafeDraftStorageKey(userId: string, scope: FanCafeScopeFilter, targetId?: string) {

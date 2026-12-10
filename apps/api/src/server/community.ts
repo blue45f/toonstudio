@@ -2,6 +2,8 @@ import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 
 import { validateAttachmentImages } from "@toonstudio/contracts/image-attach";
+import { CommunityAttachmentIdsSchema } from "@toonstudio/contracts/community-attachments";
+import { createCommunityPost } from "../modules/community/community-post-create";
 import { escapeLikePattern } from "../modules/community/sql-like";
 import { requireVisibleCommunityPost, requireVisibleCommunityReview } from "../modules/community/community-member-access";
 import { communityMemberVisibilityCondition } from "../modules/community/community-member-visibility";
@@ -44,6 +46,7 @@ export interface ValidatedFanPostInput {
   text: string;
   tags: string[];
   images: string[];
+  attachmentIds?: string[];
 }
 
 const POST_KINDS = new Set<FanCafePostKind>(["talk", "theory", "fanart", "cosplay", "event", "cheer"]);
@@ -324,6 +327,7 @@ export function validatePostInput(input: unknown): {
   const text = textRaw.slice(0, MAX_POST_TEXT_LENGTH);
   const tags = cleanTags(body.tags);
   const attachments = validateAttachmentImages(body.images);
+  const files = CommunityAttachmentIdsSchema.safeParse(body.attachmentIds ?? []);
 
   if (!scope) return { error: "팬카페 범위가 올바르지 않아요." };
   if (!targetId || !targetLabel) return { error: "팬카페 대상이 필요해요." };
@@ -333,7 +337,9 @@ export function validatePostInput(input: unknown): {
   if (text.length < 2) return { error: "본문은 2자 이상 입력해 주세요." };
   if (attachments.error || !attachments.images) return { error: attachments.error ?? "첨부를 확인해 주세요." };
 
-  return { value: { scope, targetId, targetLabel, kind, title, text, tags, images: attachments.images } };
+  if (!files.success || (files.data.length > 0 && scope !== "cafe")) return { error: "그룹 보드의 파일 첨부를 확인해 주세요." };
+  return { value: { scope, targetId, targetLabel, kind, title, text, tags, images: attachments.images,
+    ...(files.data.length ? { attachmentIds: files.data } : {}) } };
 }
 
 export async function listReviewReplies(reviewId: string, viewerId?: string | null): Promise<ReviewReply[]> {
@@ -714,34 +720,7 @@ export async function listCommunityBoards(
 
 export async function createFanPost(userId: string, input: ValidatedFanPostInput): Promise<FanCafePost> {
   await ensureCommunityTables();
-  const id = crypto.randomUUID();
-  await db.insert(fanPosts).values({
-    id,
-    userId,
-    scope: input.scope,
-    targetId: input.targetId,
-    targetLabel: input.targetLabel,
-    kind: input.kind,
-    title: input.title,
-    text: input.text,
-    tags: input.tags,
-    images: input.images,
-  });
-  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-  return {
-    id,
-    scope: input.scope,
-    targetId: input.targetId,
-    targetLabel: input.targetLabel,
-    kind: input.kind,
-    title: input.title,
-    text: input.text,
-    tags: input.tags,
-    images: input.images,
-    author: { id: userId, name: user?.name ?? "익명", avatar: user?.avatar ?? "#7c5cfc" },
-    createdAt: new Date().toISOString(),
-    replyCount: 0,
-  };
+  return createCommunityPost(userId, input);
 }
 
 // 글 좋아요 집계 — 상세 응답이 보여줄 총개수와 조회 회원의 좋아요 여부.
