@@ -9,6 +9,7 @@
 import { anchor, handAnchor, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import { buildOpenUmbrella, type UmbrellaGeometryFactory } from "./studio-vrm-open-umbrella";
 import { geometrySourceForPropId, paintedPropRevision, type PaintedPropRevisionId } from "./studio-vrm-prop-assets";
+import { propFit as fit, propGrip as grip } from "./studio-vrm-prop-profile";
 import { TRIPO_PROP_BASES, TRIPO_PROP_PROFILES } from "./studio-vrm-tripo-prop-defs";
 
 export { BLENDER_PROP_GLTF_URLS, paintedVrmPropOriginalId, paintedVrmPropRevisionId } from "./studio-vrm-prop-assets";
@@ -268,14 +269,6 @@ type PropProfile = Pick<PropDef, "anchors" | "fit"> & {
 };
 
 const NEGATIVE_Z_FORWARD: Vec3 = [0, 0, -1];
-
-function grip(kind: PropGripKind, radius: number, fingerCurlDeg: number, thumbOppositionDeg: number): PropGripProfile {
-  return { kind, radius, fingerCurlDeg, thumbOppositionDeg };
-}
-
-function fit(reference: PropFitReference, designReference: number, minScale = 0.65, maxScale = 1.65): PropFitProfile {
-  return { reference, designReference, minScale, maxScale };
-}
 
 /**
  * geometry와 같은 로컬 좌표로 기록한 접촉점 카탈로그.

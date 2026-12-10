@@ -25,7 +25,10 @@ import {
   type Vec3,
 } from "./studio-vrm-props";
 
+import type { PropMetricSource, Quat4, VrmPropFaceSocket, VrmPropHandSocket } from "./studio-vrm-prop-sockets";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
+
+export type { PropMetricSource, Quat4, VrmPropFaceSocket, VrmPropHandSocket } from "./studio-vrm-prop-sockets";
 
 /**
  * VRM마다 다른 골격 비율을 소품 제작 기준 치수로 변환하는 측정 결과.
@@ -50,33 +53,6 @@ export interface VrmPropRigMetrics {
   sources: Record<Exclude<PropFitReference, "none">, PropMetricSource>;
   missingBones: VrmPropMetricBone[];
 }
-
-export type Quat4 = readonly [number, number, number, number];
-
-/** hand bone 로컬 공간의 손바닥 중심과 정렬 basis. */
-export interface VrmPropHandSocket {
-  position: Vec3;
-  rotationQuaternion: Quat4;
-  rotationDeg: Vec3;
-  source: PropMetricSource;
-}
-
-/** head bone 로컬 공간의 얼굴/눈 착용 소켓(선글라스·마스크 등). */
-export interface VrmPropFaceSocket extends VrmPropHandSocket {
-  surfaceMeasured?: boolean;
-  /** Crown height in head-bone local metres, unaffected by body root scale. */
-  surfaceCrownHeight?: number;
-  /** 원래 헤어에 닿는 모자 밴드의 추가 높이(머리 본 로컬 m). */
-  beretRimLift?: number;
-  beanieRimLift?: number;
-  /** 비니 아랫단에서 실측한 앞머리·뒤통수 깊이의 중앙, 얼굴 방향이 양수다. */
-  beanieRimDepth?: number;
-  /** 눈높이 바로 위 뒤통수 표면(헤어 포함)의 실측 깊이. 얼굴 방향이 양수라 음수다. */
-  rearSurfaceDepth?: number;
-  hairClearanceRequired?: boolean;
-}
-
-export type PropMetricSource = "measured" | "derived" | "fallback";
 
 export type VrmPropMetricBone =
   | "hips"

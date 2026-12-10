@@ -3,7 +3,8 @@
 // 머리 소품의 실제 착용 위치는 studio-vrm-head-surface.ts 의 실측 소켓이 정한다.
 
 import { anchor, handAnchor } from "./studio-vrm-prop-anchors";
-import type { PropDef, PropFitProfile, PropFitReference, PropGripKind, PropGripProfile } from "./studio-vrm-props";
+import { propFit as fit, propGrip as grip } from "./studio-vrm-prop-profile";
+import type { PropDef, PropGripProfile } from "./studio-vrm-props";
 
 type TripoPropBase = Omit<PropDef, "anchors" | "geometrySource" | "grip" | "fit" | "wearSocket">;
 type TripoPropProfile = Pick<PropDef, "anchors" | "fit"> & { grip?: PropGripProfile };
@@ -24,14 +25,6 @@ export const TRIPO_PROP_BASES = [
 ] as const satisfies readonly TripoPropBase[];
 
 export type TripoPropId = (typeof TRIPO_PROP_BASES)[number]["id"];
-
-function grip(kind: PropGripKind, radius: number, fingerCurlDeg: number, thumbOppositionDeg: number): PropGripProfile {
-  return { kind, radius, fingerCurlDeg, thumbOppositionDeg };
-}
-
-function fit(reference: PropFitReference, designReference: number, minScale: number, maxScale: number): PropFitProfile {
-  return { reference, designReference, minScale, maxScale };
-}
 
 const headSurface = (maxScale = 1.45): TripoPropProfile => ({
   anchors: [anchor("surface", "surface", [0, 0, 0])],

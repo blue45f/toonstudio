@@ -4,7 +4,7 @@ import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
 import { getStudioVrmHeadSurfaceMembership } from "./studio-vrm-head-skin-vertices";
 import { paintedVrmPropOriginalId, propDefById } from "./studio-vrm-props";
 
-import type { VrmPropFaceSocket } from "./studio-vrm-prop-rig";
+import type { VrmPropFaceSocket } from "./studio-vrm-prop-sockets";
 import type { PropAttachBone, Vec3 } from "./studio-vrm-props";
 import type { VRM } from "@pixiv/three-vrm";
 
