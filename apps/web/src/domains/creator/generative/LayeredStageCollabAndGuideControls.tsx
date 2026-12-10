@@ -277,13 +277,10 @@ export function LayeredStageCollabAndGuideControls(
         actorId: props.actorId,
         persistToDocumentId: props.doc.documentId,
         assertCurrent: guard.assertCurrent,
+        embeddedRecipes: props.layerRecipes,
       });
       guard.assertCurrent();
-      const mergedRecipes: LayerComfyRecipeMap = {
-        ...props.layerRecipes,
-        ...restored.layerRecipes,
-      };
-      props.onRestoreRecipes(mergedRecipes);
+      props.onRestoreRecipes(restored.layerRecipes);
       const firstSwatch = restored.palette.colors[0];
       if (firstSwatch) {
         props.onSelectColorHex(normalizeSixDigitHex(firstSwatch.hex));

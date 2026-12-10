@@ -221,7 +221,7 @@ export const TECH_DEEP_DIVE_SLIDES: readonly TechDeepDiveSlide[] = [
         { label: "테마 팩", snapshot: "42개 (2026-10-22)", current: "49개 (현재 HEAD)", note: "changed" },
         { label: "배치 가능 에셋", snapshot: "13,597개 (2026-10-22)", current: "1,929개 (현재 HEAD)", note: "changed" },
         { label: "프리셋", snapshot: "9개 (2026-10-22)", current: "0개 (현재 HEAD)", note: "changed" },
-        { label: "과거 나열 14,928개", snapshot: "실제 제공 수 아님", current: "원장 기록 (2026-10-28)", note: "note" },
+        { label: "과거 나열 수치", snapshot: "실제 제공 수 아님 (원장 2026-10-28)", current: "1,929개 (현재 HEAD)", note: "note" },
       ],
     },
     metrics: [

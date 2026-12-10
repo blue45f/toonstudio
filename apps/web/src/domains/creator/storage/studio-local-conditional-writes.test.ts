@@ -7,6 +7,7 @@ import {
 } from "../studio-local-database";
 import {
   requireStudioAtomicKeyValueDatabase,
+  requireStudioEnumerableKeyValueDatabase,
   type StudioAtomicKeyValueDatabase,
 } from "./studio-local-conditional-writes";
 
@@ -16,6 +17,61 @@ const opened: StudioAtomicKeyValueDatabase[] = [];
 beforeAll(async () => {
   const module = await import("@sqlite.org/sqlite-wasm");
   sqlite3 = await module.default() as unknown as StudioSqliteApiHandle;
+});
+
+describe("SQLite 원문 보존 목록 읽기", () => {
+  it("계정 접두사의 %, _, 따옴표를 와일드카드로 바꾸지 않고 원문과 빈 문자열을 보존한다", async () => {
+    const database = requireStudioEnumerableKeyValueDatabase(await openDatabase());
+    const actor = "writer%_'--";
+    const first = JSON.stringify([actor, "a"]);
+    const second = JSON.stringify([actor, "b"]);
+    const other = JSON.stringify(["writerZZx'--", "a"]);
+    await database.kvSet("documents", first, " 원문\n그대로 ");
+    await database.kvSet("documents", second, "");
+    await database.kvSet("documents", other, "다른 계정");
+    await database.kvSet("different-namespace", first, "다른 저장소");
+    expect(await database.kvList("documents", { prefix: JSON.stringify([actor]).slice(0, -1) + "," })).toEqual([
+      { key: first, value: " 원문\n그대로 " }, { key: second, value: "" },
+    ]);
+    expect(await database.kvGet("documents", other)).toBe("다른 계정");
+  });
+
+  it("기본 100개와 최대 200개를 넘지 않고 마지막 키 뒤부터 빠짐·중복 없이 읽는다", async () => {
+    const database = requireStudioEnumerableKeyValueDatabase(await openDatabase());
+    const entries = Array.from({ length: 205 }, (_, index) => ({ key: `draft:${String(index).padStart(3, "0")}`, value: `원고 ${index}` }));
+    for (const entry of entries) await database.kvSet("drafts", entry.key, entry.value);
+    expect(await database.kvList("drafts")).toEqual(entries.slice(0, 100));
+    const first = await database.kvList("drafts", { prefix: "draft:", limit: 200 });
+    const lastKey = first.at(-1)?.key;
+    if (!lastKey) throw new Error("다음 페이지 기준 키가 필요합니다");
+    const second = await database.kvList("drafts", { prefix: "draft:", limit: 200, afterKey: lastKey });
+    expect([...first, ...second]).toEqual(entries);
+    expect(await database.kvList("drafts", { afterKey: "draft:204" })).toEqual([]);
+    expect(await database.kvList("drafts", { prefix: "missing:" })).toEqual([]);
+  });
+
+  it.each([
+    ["", {}], ["drafts\u0000other", {}], ["drafts", null], ["drafts", []],
+    ["drafts", { prefix: 1 }], ["drafts", { prefix: "a\u0000" }],
+    ["drafts", { afterKey: 1 }], ["drafts", { afterKey: "a\u0000" }],
+    ["drafts", { limit: 0 }], ["drafts", { limit: 201 }], ["drafts", { limit: 1.5 }],
+    ["drafts", { limit: "100" }],
+  ])("무한 읽기나 잘못된 범위 입력을 거절한다: %j", async (namespace, options) => {
+    const database = requireStudioEnumerableKeyValueDatabase(await openDatabase());
+    await database.kvSet("drafts", "original", "보존");
+    await expect(Reflect.apply(database.kvList, database, [namespace, options])).rejects.toThrow("invalid bounded KV");
+    expect(await database.kvGet("drafts", "original")).toBe("보존");
+  });
+
+  it("목록 능력이 없는 구현은 빈 목록으로 가장하지 않는다", async () => {
+    const database = await openDatabase();
+    const olderPort = new Proxy(database, {
+      get(target, property, receiver) {
+        return property === "kvList" ? undefined : Reflect.get(target, property, receiver);
+      },
+    });
+    expect(() => requireStudioEnumerableKeyValueDatabase(olderPort)).toThrow("missing bounded KV enumeration");
+  });
 });
 
 afterEach(async () => {

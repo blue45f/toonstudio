@@ -26,6 +26,7 @@ import {
 import { validateCharacterImages } from "./layered-stage-document-memory";
 import { workbenchLayersToPsdNodes } from "./layered-stage-layer-tree";
 import { captureLayeredStageStorageGuard, type LayeredStageStorageGuard } from "./layered-stage-storage-authority";
+import { validateLayerComfyRecipeMap } from "./layered-stage-comfy-recipe-store";
 
 export { WorkbenchStorageConflictError } from "./layered-stage-storage-authority";
 
@@ -124,7 +125,7 @@ const arrayBufferSchema = z.custom<ArrayBuffer>((value) => {
   } catch { return false; }
 });
 const serializedLayerSchema = z.discriminatedUnion("kind", [
-  z.object({ ...layerBase, kind: z.literal("folder") }),
+  z.object({ ...layerBase, kind: z.literal("folder") }).strict(),
   z.object({
     ...layerBase, kind: z.literal("raster"),
     x: z.number().int().min(-300_000).max(300_000),
@@ -135,10 +136,11 @@ const serializedLayerSchema = z.discriminatedUnion("kind", [
     characterId: z.string().max(200).nullable(),
     commercialRights: layeredStageCommercialRightsSchema.nullable(),
     sourceAssetId: z.string().max(200).optional(),
-  }),
+  }).strict(),
 ]);
 const payloadSchema = z.object({
   version: z.literal(2),
+  layerRecipes: z.unknown().optional(),
   storageRevision: z.string().uuid().optional(),
   documentId: z.string().min(1).max(100),
   title: z.string().max(2000),
@@ -156,16 +158,17 @@ const payloadSchema = z.object({
     assets: z.array(layeredStageGeneratedAssetSchema).max(6),
     commercialRights: layeredStageCommercialRightsSchema,
     feedbackRevision: z.number().int().min(0).max(1_000_000),
-  })).max(64),
+  }).strict()).max(64),
   layers: z.array(serializedLayerSchema).min(1).max(MAX_WORKBENCH_NODES),
-});
+}).strict();
 
-export function serializeWorkbench(state: WorkbenchDocumentState, savedAt: string): unknown {
+export function serializeWorkbench(state: WorkbenchDocumentState, savedAt: string) {
   validateWorkbenchDimensions(state.canvasWidth, state.canvasHeight);
   validateWorkbenchLayers(state.layers);
   validateCharacterImages(state.characters);
   return {
-    ...state, version: 2, lastSavedAtIso: savedAt,
+    ...state, version: 2 as const, lastSavedAtIso: savedAt,
+    ...(state.layerRecipes === undefined ? {} : { layerRecipes: validateLayerComfyRecipeMap(state.layerRecipes) }),
     layers: state.layers.map((layer) => {
       if (layer.kind === "folder") return layer;
       const { rgba, ...metadata } = layer;
@@ -192,7 +195,8 @@ export function deserializeWorkbench(raw: unknown): WorkbenchDocumentState {
     && !data.characters.some((character) => character.characterId === data.selectedCharacterId)) {
     throw new Error("저장된 원고의 캐릭터 연결이 올바르지 않아요.");
   }
-  return { ...data, layers };
+  const { layerRecipes, ...metadata } = data;
+  return { ...metadata, layers, ...(layerRecipes === undefined ? {} : { layerRecipes: validateLayerComfyRecipeMap(layerRecipes) }) };
 }
 
 export function workbenchStorageKey(actorId: string | null, documentId = "local-layered-document"): string {
@@ -218,7 +222,8 @@ export async function loadWorkbenchFromLocalDb(
 ): Promise<WorkbenchDocumentState | null> {
   const guard = captureLayeredStageStorageGuard();
   const { layeredStageSqliteStorage } = await import("./layered-stage-sqlite-storage");
-  const document = await layeredStageSqliteStorage.load(actorId, documentId);
+  guard.assertCurrent();
+  const document = await layeredStageSqliteStorage.load(actorId, documentId, guard);
   guard.assertCurrent();
   return document;
 }

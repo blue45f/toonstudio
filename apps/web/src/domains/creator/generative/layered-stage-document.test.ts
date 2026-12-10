@@ -106,8 +106,8 @@ describe("계정별 저장과 손상·메모리 방어", () => {
     if (original?.kind !== "raster" || copy?.kind !== "raster") throw new Error("missing fixture");
     original.rgba[0] = 222;
     expect(copy.rgba[0]).toBe(0);
-    expect(() => deserializeWorkbench({ ...restored, version: 2, lastSavedAtIso: savedAt,
-      layers: [{ ...copy, rgbaBuffer: new ArrayBuffer(1) }] })).toThrow(/픽셀/u);
+    expect(() => deserializeWorkbench({ ...raw,
+      layers: raw.layers.map((layer) => layer.kind === "raster" ? { ...layer, rgbaBuffer: new ArrayBuffer(1) } : layer) })).toThrow(/픽셀/u);
   });
 
   it("저장소를 사용할 수 없으면 성공으로 표시하지 않는다", async () => {

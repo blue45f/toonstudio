@@ -169,6 +169,7 @@ describe("TechCodeDeepDiveClip 렌더 스모크", () => {
     expect(html).toContain("배치 가능 에셋");
     expect(html).toContain("13,597개");
     expect(html).toContain("1,929개");
-    expect(html).toContain("14,928개");
+    expect(html).toContain("과거 나열 수치");
+    expect(html).not.toContain("14,928개");
   });
 });

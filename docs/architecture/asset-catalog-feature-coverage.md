@@ -12,6 +12,7 @@
 - 사진 후기 후속: [PR #3457](https://github.com/blue45f/toonstudio/pull/3457)에 전용 저장 원장·사진 첨부·포토 필터와 운영자 배치 편집·감사 기록을 구현했다. 관련 API·DB·브라우저 검증과 별개로 전체 검증·운영 활성화는 확인 중이다.
 - 통합 검증: #3457의 `a90dff7b8a76f0e369014bd3d3ac9613ae83e480`은 main `571e302`와 #3455 head `634566e`를 모두 포함한다. main 대상으로 전환한 뒤 후속 커밋의 `synchronize` 이벤트로 전체 CI를 진행하며, #3455의 변경을 별도로 중복 개발하지 않는다.
 - 반영 구분: 위 세 구현의 main 병합을 확인했다. 필수 CI·전체 검증·운영 배포 성공과는 별개다.
+- 실제 브라우저 검증 보강: [PR #3456](https://github.com/blue45f/toonstudio/pull/3456). 기존 21개 Chromium 검사와 18개 화면 증거를 확인했으며 [원격 CI 48432661352](https://github.com/blue45f/toonstudio/actions/runs/48432661352)도 성공했다. 최신 main 통합 이후의 추가 검사는 별도로 검증한다.
 - 이 문서는 공개 기능 조사, 기존 소스의 연결 상태, 이번 변경 범위와 남은 검증을 구분한다. 전체 서비스의 기능 동등성이나 운영 반영 완료를 선언하는 문서가 아니다.
 
 ## 1. 근거와 판정 기준
@@ -228,9 +229,13 @@ Stories 집필·세계관, Editor 컷 편집, 3D Studio의 포즈·의상·표�
 
 ## 7. 검증 및 반영 기록
 
-2026-12-10 문서 갱신 시점의 결과다. #3430·#3439·#3448의 병합된 변경과 판매자 문의·구매 인증 후속 변경을 포함한다. 실행한 테스트를 반복 횟수로 합산하지 않으며, 로컬 구현 검증과 최신 main·운영 검증을 구분한다.
+2026-12-10 확인 기록이다. #3430·#3439·#3448과 판매자 문의·구매 인증·사진 후기의 검증 이력, §7.2의 #3456 실제 브라우저 검증을 구분한다. 실행한 테스트를 반복 횟수로 합산하지 않으며 이전 변경의 성공 결과를 최신 소스·CI·운영 검증으로 이월하지 않는다.
 
-| 항목 | 문서 갱신 시점 상태 |
+### 7.1 #3448 구현 당시 검증 이력
+
+아래 수치와 제약은 #3430·#3439 및 #3448의 장바구니·공개 반응·커서 구현을 검증했던 당시 환경의 기록으로 보존한다. 특히 웹 전이 참조 누락과 Chromium 다운로드 차단은 당시 검증 환경의 상태이며, 현재 #3456 실행 결과는 다음 절에서 별도로 판정한다.
+
+| 항목 | #3448 구현 검증 당시 상태 |
 | --- | --- |
 | 외부 공개 기능 조사 | 공식 공개 페이지·렌더링과 Mac REA 6.9.0 MCP `inspect_web_page` 세 페이지 성공 확인. 로그인·구매·문의 제출은 미실행 |
 | 고정 SHA 소스 대조 | 완료: 마켓·창작 호출 경로 읽기 |
@@ -288,5 +293,119 @@ API 부분 타입 검사는 실제 `apps/api/tsconfig.json`의 규칙을 상속�
 독립 읽기 검토에서 계정 분리·공개 집계·DB/스타터 키셋·가격 커서 경계의 추가 차단 문제는 발견하지 못했다. 이 검토도 전체 타입 검사·실제 DB·운영 검증을 대체하지 않는다.
 
 후속 정본 하네스가 기준 main부터 존재하는 발표 덱 테스트의 creator 도메인 내부 직접 참조 두 건에서 멈춰, 해당 테스트를 데이터 소유 도메인인 `creator/ai/studio-benchmark-deck-projection.test.tsx`로 옮겼다. 원래 7개 테스트와 실제 스코어카드·런타임 비교를 유지하고 상대 import 두 곳만 바꾸며 검사 규칙을 완화하지 않았다. 이후 `bcb9e6e90b8c853cf368268d7624a9b29bbb6499`에서 기준 main `571e302c6a3e6b7247e06c7e868be0b15a6f32d3`에 대한 정본 하네스가 종료 코드 0으로 완료됐다. 변경 27개 진입의 2,889개 전이 모듈, 추가 정규 tsc 3개 명령에서 진단 0이며 Vitest 10개 파일 110개가 통과했다. 정본 스크립트가 CI에 위임한 대형 10개 파일은 이 수치에 포함하지 않는다. 사진 후기 후속 변경의 통합 하네스는 별도다.
+
+### 7.2 #3456 기존 21개 실제 브라우저 검사 검증 이력
+
+[실행 스크립트](../../scripts/market-cart-browser.mjs), [Playwright 설정](../../config/playwright/playwright.market-cart.config.ts), [기능 검사](../../e2e/market-cart.spec.ts), [시각 검사](../../e2e/market-cart.visual.spec.ts), [API fixture](../../e2e/fixtures/market-cart-api.ts), [브라우저 fixture](../../e2e/fixtures/market-cart-browser.ts), [독립 대비 증명](../../e2e/fixtures/market-cart-contrast-proof.ts), [전용 CI](../../.github/workflows/market-cart-browser.yml)를 추가했다. 실제 Chromium이 원본 Vite 앱의 `/market/cart`·`/market/browse`·`/market/resource/:id`와 CSS·폰트·클라이언트 코드를 실행한다. 별도 컴포넌트 데모를 렌더링한 결과로 실제 라우트 통과를 대신하지 않는다.
+
+참고한 [PR #3449](https://github.com/blue45f/toonstudio/pull/3449)의 [성공 실행 48411195499](https://github.com/blue45f/toonstudio/actions/runs/48411195499)과 그 이후 확인한 [실패 실행 48415348629](https://github.com/blue45f/toonstudio/actions/runs/48415348629)는 별개다. 앞선 성공은 실행 방식과 증거 구조의 참고 사례이며, 최신 실행이나 #3456 CI의 성공 근거가 아니다. #3449의 원본 검사는 `[data-testid="creative-workspace"]` 기능 영역에서 터치 영역·word-break·axe를 검사하고, 문서 오버플로와 이미지는 페이지 전체에서 관찰한다. [성공 사례의 스크립트](https://github.com/blue45f/toonstudio/blob/7b17f399510d64976bc75b083ebebc446fb645a4/scripts/creative-workspace-browser.mjs)
+
+| 검증 구분 | 2026-12-10 보강 작업의 확인 상태 | 근거와 범위 |
+| --- | --- | --- |
+| 기존 마켓 회귀 재실행 | **12개 파일·157개 테스트 통과** | `market-vitest.log`. 장바구니 훅·버튼·행·페이지, 상세·내비, 정렬 선택·카드·목록 훅·쿼리·브라우즈. 실제 측정 후 수정한 `MarketCartResource`의 12개도 다시 통과했으며 157개에 중복 합산하지 않음. #3448의 287개 전체 재실행과 구분 |
+| 브라우저 보고서 판정 회귀 | **39개 통과** | [판정 테스트](../../scripts/market-cart-browser.test.mjs). 필수 검사 누락·중복·다른 제목/파일/프로젝트·건너뛰기·예상 실패·재시도 성공·손상된 JSON·집계 불일치와 18개 화면 증거 누락·중복·손상을 거절. UI 39개 통과라는 뜻이 아님 |
+| 독립 대비 증명 회귀 | **46개 통과** | [대비 증명 테스트](../../scripts/market-cart-contrast-proof.test.mjs). 누락·투명도·가림·다른 행별 스택·배경 이미지·효과·부족한 대비·손상된 값 등을 거절. 원본 axe 미판정을 변경하는 검사가 아님 |
+| 부분 strict TypeScript | **5개 진입 파일과 전이 소스 543개, 진단 0개** | 원본 `tsconfig.json` 옵션에 Node·Vite 타입을 적용한 `noEmit` 검사. API/browser fixture, 기능/시각 spec, Playwright 설정과 독립 대비 모듈을 포함하며 저장소 전체 타입 검사와 구분 |
+| ESLint·Secretlint | **검사한 변경 파일의 개별 실행 통과·종료 코드 0** | 공식 설정으로 변경 코드·설정·문서를 검사. 기본 ignore 대상인 Playwright 설정도 `--no-ignore`로 확인하고 import 간격을 수정해 경고 0개. 신규 대비 모듈·테스트와 최종 문서도 별도 검사 |
+| 전체 harness | **미완료** | 이번 환경의 전체 실행은 lint 단계에서 pnpm의 의존성 자동 설치가 저장 공간 부족(`ENOSPC`)을 만나 중단됨. 하네스 무결성 검사·하네스 자체 11개·lockfile 검사 성공을 전체 통과로 확대하지 않음 |
+| 실제 Chromium 기능·시각 검사 | **21개 전부 통과, 재시도·건너뛰기 0** | source/checkout `4ddd60f11b48deed6c824e5ec6670f7564e2afa2`, clean tree `8e016cd60fad2060d28a2bfe00f424e892aa63df`. `run-GOfVLb`에 기능 15개·시각 6개, 18 PNG/facts, 21 diagnostics. 비예상 오류 0, 종료 코드 0 |
+| #3456 원격 CI | **확인 시점 queued/pending** | [검증 코드의 전용 CI 실행](https://github.com/blue45f/toonstudio/actions/runs/48431429412). 대기열 상태는 성공이 아니다. 최종 PR head의 실행 결과와 artifact는 별도 확인 필요 |
+| 실제 API·PostgreSQL·결제·배포 | **이번 브라우저 검사의 범위 밖** | 인증·카탈로그·견적의 fixture 성공으로 실제 DB 정렬·세션 발급·주문·획득·결제 승인·배포 성공을 판정하지 않음 |
+
+위 157개, 보고서 판정 39개, 독립 대비 증명 46개, 타입 검사와 새 브라우저 21개는 검증 대상이 서로 다르므로 하나의 UI 성공 개수로 합산하지 않는다. 두 Node 검사 파일을 함께 실행한 결과는 85개 통과다. Vitest의 native config loader 및 Node의 TS 직접 import 모듈 유형 안내를 테스트 실패로 집계하지 않는다.
+
+실제 렌더링에서 `MarketCartResource` 소재 제목 링크 3개의 높이가 **16px**로 측정되어 44px gate가 실패했다. 제목 링크에 최소 높이·폭 44px를 주고 재실행해 데스크톱 장바구니의 터치 영역·axe 검사가 통과했다. 목록에는 원본 `MarketNavHeader`가 없으므로 준비 조건을 실제 정렬 combobox로 수정했다. 로그인 초기의 `/api/creator/role-workspaces/draft`·`global` 읽기도 원본 계약으로 명시했다. 미등록 API 요청을 무시하는 예외는 추가하지 않았다.
+
+이미지는 실제 스크롤로 lazy loading을 완료한 뒤 촬영하며 `src`·`loading` 속성을 바꾸지 않는다. 닫힌 `details` 내부 이미지는 bounding box가 남아 있어도 `Element.checkVisibility()`로 비표시 상태를 구분한다. 테마·저장소 초기화는 대상 origin에서만 실행해 새 탭과 axe의 `about:blank` 문서에서 발생하던 localStorage 접근 오류를 없앴다.
+
+모바일 실패 trace에서는 키보드 focus·Tab 뒤의 `scrollY=446`을 캡처 helper가 복구했고, 문서 약 450px 위치의 설명이 sticky 헤더 뒤에 놓였다. 측정 전 실제 `scrollTo(0, 0)`과 두 animation frame을 기다리고 `scrollX/Y=0`을 facts·assertion에 포함하도록 고쳤다. 동일 장바구니 scope와 axe 규칙을 유지하며, 설명 문구를 검사에서 제외하지 않는다.
+
+원점 보강 후 모바일 고대비는 통과했지만 밝은·어두운 테마의 설명 문구는 `elmPartiallyObscuring` 미판정이 남았다. 원본 DOM hit test에서는 두 텍스트 행의 스택이 같았고, axe 내부 스택은 불투명 `.route-stage` 뒤의 `svg.site-theme-art--constellation`만 달랐다. 장식 SVG는 첫 행 중앙점에는 있고 다음 행 중앙점에는 없었으며, axe는 불투명 표면 뒤의 차이까지 비교한 뒤 배경색 계산을 중단했다. 장식 제거·검사 범위 축소·규칙 비활성화 대신 이 한정된 경우에 독립 대비 증명을 적용한다.
+
+증명은 단순 텍스트 문단, 같은 불투명 단색 조상까지 행별 스택 일치, 모든 텍스트 경계 포함, 실제 다중 지점 hit test에서 가림 없음, 색을 바꾸는 투명도·필터·이미지·혼합·마스크·생성 콘텐츠 없음, 실제 CSS색을 sRGB로 변환한 WCAG 대비 4.5:1 이상을 요구한다. 차이는 해당 불투명 표면 뒤 장식 SVG에만 있어야 한다. 조건이 빠지거나 모호하면 실패한다. 원본 `axeIncomplete`와 별도의 `contrastProofs`를 함께 보존하고, 증명되지 않은 노드는 `unresolved`에 남겨 실패시킨다. 원본 axe가 자동 통과한 것처럼 기록하지 않는다.
+
+보강 PR의 최초 원격 커밋 `73273c7`과 로컬 `caad8d7246188430b52adb707bb9798da95b1445`는 동일한 tree `89e55fcbd7d1711bb7aa2f1277fa57a0d9c0e1a6`를 가지며 커밋 메타데이터가 다르다. 최종 전체 검사는 원격과 일치하는 `4ddd60f1`의 `workingTreeDirty: false` 상태에서 실행했다. 이 실행 뒤 검증 결과 문서만 갱신하며, 테스트 소스는 바꾸지 않는다.
+
+#### 기능 15개와 시각 프로필 6개의 완료 조건
+
+| 기능 검사 | 개수 | 확인하는 동작 |
+| --- | --- | --- |
+| 실제 상세→담기→내비→장바구니 | 1 | 수량, 제거, 새로고침 후 영속성 |
+| 게스트·두 계정 전환과 늦은 응답 | 2 | 저장 영역 분리·자동 병합 없음·이전 계정 견적 무효화 |
+| 현재 공개 head와 최신 견적 | 1 | 담은 ID를 보존하며 현재 공개 릴리스의 개별 결제로 연결 |
+| 손상된 견적 | 5 | 음수 가격·다른 통화·상품·릴리스·결제 필요 여부를 거절하고 재시도 |
+| 상세 HTTP 오류 | 2 | 404·503에서도 담은 ID를 유지하며 정상 응답 복구 후 진행 |
+| 25개 장바구니의 추가 조회 | 1 | 12→24→25개 조회와 계정 복귀 시 조회 범위 초기화 |
+| 실제 두 탭 | 1 | 브라우저 `storage` 이벤트를 통한 담기·제거 동기화 |
+| 브라우저 저장 실패 | 1 | 성공으로 표시하거나 기존 항목을 제거하지 않음 |
+| 도움 반응순 | 1 | URL·API 요청·응답 순서·카드 표시, 정렬 변경 시 이전 커서 폐기 |
+
+위 15개는 `desktop-light`에서 실행한다. 시각 검사는 장바구니·도움 반응 목록·상세 및 키보드 순서를 한 시나리오로 구성하고, `1440×900`·`375×812` 각각의 `light`·`dark`·`contrast`에서 실행한다. 총 **15+6=21개 필수 검사**이며 완주 시 화면 캡처는 프로필당 3개다. 모바일은 `isMobile`·`hasTouch`, 공통으로 `ko-KR`·`Asia/Seoul`·reduced motion을 적용한다.
+
+완료 판정에는 각 검사 제목·파일·프로젝트가 정확히 한 번 존재하고, 첫 실행에서 성공하며 재시도·건너뛰기·예상 실패·미실행·중복·최상위 오류가 없어야 한다. 6개 프로필마다 3개 화면의 PNG 경로와 JSON facts가 각각 한 쌍 있어야 하며 테마·뷰포트도 일치해야 한다. 프로세스 종료 코드 0과 Playwright 결과 집계도 함께 맞아야 한다. 일부 성공 결과나 이전 실행의 JSON으로 누락된 검사를 채울 수 없다.
+
+전체 페이지의 표시된 이미지·폰트·가로 오버플로와 캡처는 유지한다. 터치 영역 44×44px·한국어 어절 줄바꿈·대비/axe의 완료 범위는 장바구니 본문, 목록의 정렬 선택기·도움 반응 표시, 상세의 마켓 내비·장바구니 동작이다. 영역 바깥의 작은 클릭 대상도 facts에 관찰값으로 남긴다. 목록 전체를 탐색했을 때 기존 카드의 generic ARIA label 13개와 가상 요소의 대비 판단 12개가 axe의 `incomplete`로 나왔으며, 이는 검토가 필요한 기존 영역이고 확정 위반 25건이나 페이지 전체 접근성 통과로 설명하지 않는다. 명시한 기능 영역에서는 axe 확정 위반 0개와 독립 증명 후 남은 미판정 0개를 요구한다. 원본 미판정·증명 성공·증명 실패는 각각 구분해 남긴다.
+
+#### 실제 앱과 API fixture의 경계
+
+실제 브라우저의 라우팅·세션 구독·장바구니 저장·두 탭 이벤트는 원본 코드를 사용한다. 테스트 계정 전환은 원본 `emitSession`으로 전달하고, 별개의 독서 서재는 빈 기존 계정 상태로 준비해 `/api/me/merge` POST가 발생하지 않도록 한다. 게스트·계정 장바구니 자체를 세션 전환 helper가 변경하지 않는다.
+
+`BrowserContext.route`는 명시한 loopback origin에서만 인증 세션, 서비스 상태, commerce 설정·견적, 소재 목록·상세·현재 head·이력·소셜·라이브러리 및 실제 앱 시작에 필요한 읽기 응답을 제공한다. 공식 팔레트 payload를 복제한 25개 고정 소재와 별도 현재 head를 사용한다. 외부 origin·미등록 API·쓰기 요청은 실패 ledger와 503/405 응답으로 차단하며 실제 서버로 전달하지 않는다.
+
+상세 404/503, 손상된 견적, 계정 전환 중 지연 견적 취소는 테스트가 주입한 정확한 Request에 연결해 `expectedFailures`에 기록한다. 예상 HTTP 오류는 Request·URL·상태가 일치해야 하고, 콘솔 오류도 관찰한 해당 응답의 네트워크 메시지만 허용한다. 그 밖의 콘솔·pageerror·실패 응답·요청 취소·외부 요청은 실패다. 오류 시나리오가 있다는 이유로 모든 404·503·AbortError를 무시하지 않는다.
+
+helpfulCount 응답 순서는 fixture가 고정한 서버 순서다. 이 검사는 실제 클라이언트가 그 순서와 커서를 전달하는지 검증하지만, PostgreSQL 집계·키셋 SQL·운영 데이터의 동시 변경을 실행하지 않는다. 실제 OAuth 로그인, 획득 저장, 주문 생성, 결제 승인·환불, 배포와 운영 스모크도 포함하지 않는다.
+
+#### 실행과 결과 증거
+
+저장소 루트에서 잠금파일의 의존성과 Chromium headless shell을 준비한 환경으로 실행한다. 브라우저가 없다면 CI와 같은 `pnpm exec playwright install --with-deps chromium --only-shell` 준비가 필요하다. 준비 단계는 패키지·브라우저 다운로드와 로컬 캐시를 변경한다. 검증 자체는 loopback Vite와 격리된 브라우저 context를 사용하고 결과 디렉터리를 생성하며 운영 데이터를 쓰지 않는다.
+
+```sh
+node --test scripts/market-cart-browser.test.mjs scripts/market-cart-contrast-proof.test.mjs
+node scripts/market-cart-browser.mjs
+```
+
+157개 기존 회귀의 재실행 명령은 다음과 같다. 의존성이 이미 준비된 상태에서 실행하며, 의존성 자동 설치가 필요한 환경에서는 설치를 먼저 완료한 뒤 검증한다.
+
+```sh
+pnpm exec vitest run \
+  apps/web/src/domains/market/hooks/use-market-cart.test.ts \
+  apps/web/src/domains/market/components/MarketCartButton.test.tsx \
+  apps/web/src/domains/market/components/MarketCartResource.test.tsx \
+  apps/web/src/domains/market/pages/MarketCartPage.test.tsx \
+  apps/web/src/domains/market/components/MarketNavHeader.test.tsx \
+  apps/web/src/domains/market/components/MarketResourceDetailArticle.test.tsx \
+  apps/web/src/domains/market/pages/MarketResourceDetailPage.test.tsx \
+  apps/web/src/domains/market/components/MarketCatalogSortSelect.test.tsx \
+  apps/web/src/domains/market/components/MarketResourceCard.test.tsx \
+  apps/web/src/domains/market/hooks/use-market-resources.test.tsx \
+  apps/web/src/domains/market/models/market-query.test.ts \
+  apps/web/src/domains/market/pages/MarketBrowsePage.test.tsx \
+  --maxWorkers=1
+```
+
+| 증거 | 내용 |
+| --- | --- |
+| `artifacts/market-cart-browser/report.json` | 최신 호출의 `running/passed/failed`, 시작·종료 시각, source/checkout/tree SHA, dirty 상태, Node·브라우저 실행 파일 override, 실행 디렉터리, 종료 코드와 완주 판정 |
+| `run-*/playwright.json` | 실행별 21개 필수 검사와 프로젝트·제목·파일·상태·재시도·오류·집계의 원본 결과. 실행마다 새 디렉터리를 사용 |
+| `run-*/test-results/**` | 원본 화면 캡처, viewport·theme·scope·word-break·터치 영역·이미지·폰트·axe facts, Request/예상 오류/비예상 오류 diagnostics 및 실패 시 trace |
+| `workflow-source.json` | CI의 설치 전 source/checkout/tree SHA, dirty 상태, Node 버전, run ID·attempt. 설치나 Chromium 준비가 실패한 경우에도 대상을 식별 |
+| CI artifact `market-cart-browser-{run_id}-{run_attempt}` | 성공·실패와 관계없이 업로드를 시도하는 위 증거 묶음. 보존 기간 7일 |
+
+`workingTreeStatusSha256`는 `workingTreeStatusHashScope: "paths-and-status-only"`로 명시된 파일 경로·Git 상태의 해시다. 미커밋 파일 내용 전체의 해시로 설명하지 않는다. 최종 판정에는 실제 실행 소스와 해당 실행의 증거를 대조해야 한다.
+
+**최종 실행 결과:** 2026-12-10 08:38:49 KST, `run-GOfVLb`의 `report.status: passed`·21개 통과·18개 화면 증거·비예상 오류 0개를 확인했다. 실제 Chromium은 **158.0.8127.0**, Playwright는 **1.65.2**이며 명시한 로컬 실행 파일을 사용했다. CI가 잠금파일로 준비하는 Chromium 159 실행과 구분한다. axe 확정 위반은 0개다. 밝은·어두운 모바일 장바구니의 원본 미판정 **2개 노드**는 그대로 보존했고, 별도 증명에서 각각 **8.864469570822338:1**, **9.265267764381361:1**을 확인해 남은 미판정은 0개다.
+
+이전 `4c84b6a06fc9e278d8dd6be6ec48c75717e103df`의 18통과·3실패 실행은 `run-uZr4Xv`에 보존하며 성공 개수에 포함하지 않는다. #3456의 `8ad05d1e366010ba4b8cdb1842189b5222a44b34` 대상 [CI 48432661352](https://github.com/blue45f/toonstudio/actions/runs/48432661352)는 Chromium 159에서 21개 검사·18개 화면 증거를 통과했다. 아래 후속 35개 검사는 별도 실행으로 확인한다. 운영 배포는 수행하지 않았다. 결과 묶음에는 최종 원본 보고서·PNG/facts·diagnostics·검증 로그와 이전 실패 진단을 함께 보존한다. `report.status`가 `passed`가 아니거나 필수 결과가 빠지면 실패 근거를 보존하고 수정 후 새 실행으로 재검증하며, 이전 artifact를 재사용해 완료 처리하지 않는다.
+
+### 7.3 최신 main 통합과 장바구니 후속 회귀 검사
+
+- 상태: `migration`. 기존 #3456에 main `227919985f8553d6b10f17049a392afceb0fedb9`를 통합하고 추가 검사를 연결했다. 새 Chromium 실행의 완료 여부는 이 통합 head의 Actions 보고서로 판정한다.
+- #3455에서 이미 반영한 checkout 계정 소유권·늦은 주문/승인 응답 보호와 관련도 정렬 repository 구조 검사는 유지한다. 같은 제품 수정을 중복하지 않는다.
+- [경계 검사](../../e2e/market-cart-boundaries.spec.ts)는 실제 장바구니→견적 이동, 가격·무료·보유 권한 변경, 같은 상품에서 계정 전환, 늦은 이전 견적, 견적 503 복구, 저장소 읽기 거절 복원과 잘못된 저장 항목을 확인한다.
+- [상태 접근성 검사](../../e2e/market-cart.states.spec.ts)는 1440×900·375×812의 light/dark/contrast에서 오류·키보드 재시도·결제 중지·빈 상태를 확인한다. 새 완주 기준은 기능 23개와 프로필 검사 12개, PNG/facts 36쌍이다.
+- checkout의 새 견적 대기 중 즉시 초기화와 지연 quote 취소를 포함한 단위 검사는 통합 소스에서 23개가 통과했다. 브라우저 보고서·대비 증명 Node 검사는 95개가 통과했다. 실제 화면 검증과 합산하지 않는다.
+- `bootstrap-empty-production-database.test.mjs`의 정확한 pending 목록에 정본 manifest에 있는 0161·0162를 반영했다. 원본 SQL·schema를 복원한 작업본에서 bootstrap/runner 2파일 122개가 통과했다. DB 연결·마이그레이션 실행은 하지 않았다.
+- 모든 브라우저 거래·외부 요청 차단은 유지한다. 실제 결제·운영 배포는 이 검증의 범위에 포함하지 않는다.
 
 운영 절차와 상시 승인 범위는 [AGENTS.md](../../AGENTS.md), [배포 빠른 시작](../operations/ai-deployment-quickstart.md)을 따른다. 이번 문서와 기능 대응표는 필수 CI나 운영 검증을 대신하지 않는다.

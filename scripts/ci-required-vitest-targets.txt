@@ -550,6 +550,8 @@ apps/web/src/domains/creator/export/studio-psd-panel-clip.test.ts
 apps/web/src/domains/creator/export/studio-save-publication-boundary.test.ts
 apps/web/src/domains/creator/export/studio-svg-panel-clip.test.ts
 apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx
+apps/web/src/domains/creator/generative/LayeredStageLegacyImportControls.test.tsx
+apps/web/src/domains/creator/generative/LayeredStageStorageRecoveryControls.test.tsx
 apps/web/src/domains/creator/generative/StudioCreativeImageWorkspace.test.tsx
 apps/web/src/domains/creator/generative/StudioGenerativePage.export.test.tsx
 apps/web/src/domains/creator/generative/StudioGenerativePage.test.tsx
@@ -570,8 +572,14 @@ apps/web/src/domains/creator/generative/creative-tools/creative-tool-request.tes
 apps/web/src/domains/creator/generative/creative-workspace
 apps/web/src/domains/creator/generative/generated-video-edit.test.ts
 apps/web/src/domains/creator/generative/generated-video-frame.test.ts
+apps/web/src/domains/creator/generative/layered-stage-comfy-recipe-store.test.ts
+apps/web/src/domains/creator/generative/layered-stage-document-snapshot.test.ts
 apps/web/src/domains/creator/generative/layered-stage-document.test.ts
+apps/web/src/domains/creator/generative/layered-stage-sqlite-storage.test.ts
+apps/web/src/domains/creator/generative/layered-stage-storage-authority.test.ts
+apps/web/src/domains/creator/generative/layered-stage-storage-compatibility.test.ts
 apps/web/src/domains/creator/generative/studio-collab-palette-recipe-bundle.test.ts
+apps/web/src/domains/creator/generative/use-layered-stage-document-recovery.test.tsx
 apps/web/src/domains/creator/generative/use-layered-stage-document.test.tsx
 apps/web/src/domains/creator/generative/use-media-inference.test.tsx
 apps/web/src/domains/creator/handoff-envelope
@@ -647,10 +655,13 @@ apps/web/src/domains/creator/localization-sync-pro/__tests__/offline-sync-storag
 apps/web/src/domains/creator/mesh-surface/studio-mesh-surface-plan.test.ts
 apps/web/src/domains/creator/model3d-hand-customizer/model3d-hand-customizer.test.tsx
 apps/web/src/domains/creator/model3d-surface-paint/model3d-surface-paint.test.tsx
+apps/web/src/domains/creator/motion-webtoon/ScenarioDeviceRecoveryPanel.test.tsx
 apps/web/src/domains/creator/motion-webtoon/ScenarioProjectActions.test.tsx
 apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.integration.test.ts
 apps/web/src/domains/creator/motion-webtoon/scenario-batch-rights-sidecar-feedback.test.tsx
 apps/web/src/domains/creator/motion-webtoon/scenario-node-storage.test.ts
+apps/web/src/domains/creator/motion-webtoon/scenario-storage-compatibility.test.ts
+apps/web/src/domains/creator/motion-webtoon/scenario-storage-concurrency.test.ts
 apps/web/src/domains/creator/motion-webtoon/use-scenario-project.test.tsx
 apps/web/src/domains/creator/offline
 apps/web/src/domains/creator/page/studio-bg3d-retained-page-guard.test.ts
@@ -761,6 +772,7 @@ apps/web/src/domains/creator/status-i18n/status-dictionary-core-split-contract.t
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-core-loading.test.ts
 apps/web/src/domains/creator/status-i18n/studio-status-i18n-r3c09.test.ts
 apps/web/src/domains/creator/storage/studio-asset-cas-runtime.test.ts
+apps/web/src/domains/creator/storage/studio-local-conditional-writes.test.ts
 apps/web/src/domains/creator/studio-2d-asset-quality.test.ts
 apps/web/src/domains/creator/studio-2d-review-content.test.ts
 apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-product-boundary.test.ts
@@ -801,6 +813,8 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal-sequen
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-admission.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-jewel-ux.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-local-database-worker-host.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-local-database-worker-protocol.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-pending-stroke-pointer-lifecycle.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-touch-gesture-policy.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-workspace-applied-device.test.tsx
@@ -815,6 +829,7 @@ apps/web/src/domains/creator/studio-inspector-focus-speed-frame-boundary.test.ts
 apps/web/src/domains/creator/studio-inspector-multi-selection-boundary.test.ts
 apps/web/src/domains/creator/studio-integration-closure.test.ts
 apps/web/src/domains/creator/studio-live-adjustment.test.ts
+apps/web/src/domains/creator/studio-local-database-worker-client.test.ts
 apps/web/src/domains/creator/studio-marketplace-cc0-provenance.test.ts
 apps/web/src/domains/creator/studio-mediapipe-vision-assets.test.ts
 apps/web/src/domains/creator/studio-mediapipe-vision-init-arbiter.test.ts

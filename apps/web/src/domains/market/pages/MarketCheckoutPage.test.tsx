@@ -257,6 +257,71 @@ describe("MarketCheckoutPage 조회 실패 복구", () => {
     expect(api.createOrder).not.toHaveBeenCalled();
   });
 
+  it("같은 상품의 로그인 계정이 바뀌면 이전 가격과 동의를 즉시 지우고 새 견적을 기다린다", async () => {
+    let resolveNextQuote: ((value: ReturnType<typeof quote>) => void) | undefined;
+    const nextQuote = new Promise<ReturnType<typeof quote>>((resolve) => { resolveNextQuote = resolve; });
+    api.getQuote.mockResolvedValueOnce(quote(4900)).mockReturnValueOnce(nextQuote);
+    const { rerender } = render(view());
+    const previousConsent = await screen.findByRole("checkbox");
+    fireEvent.click(previousConsent);
+    expect(previousConsent).toHaveProperty("checked", true);
+    expect(screen.getByText("₩4,900")).toBeTruthy();
+
+    api.session.mockReturnValue({ data: { user: { id: "user-2" } }, ready: true, status: "authenticated" });
+    rerender(view());
+
+    expect(screen.queryByText("₩4,900")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: /결제 준비/ })).toBeNull();
+    expect(screen.getByText("결제 정보를 확인하는 중…")).toBeTruthy();
+    expect(api.getQuote.mock.calls.map(([id]) => id)).toEqual([RESOURCE_ID, RESOURCE_ID]);
+
+    await act(async () => {
+      if (!resolveNextQuote) throw new Error("다음 계정의 견적이 준비되지 않았습니다.");
+      resolveNextQuote(quote(9900));
+    });
+
+    expect(await screen.findByText("₩9,900")).toBeTruthy();
+    expect(screen.getByRole("checkbox")).toHaveProperty("checked", false);
+    expect(screen.getByRole("button", { name: /결제 준비/ }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByText("₩4,900")).toBeNull();
+    expect(api.createOrder).not.toHaveBeenCalled();
+    expect(api.confirmPayment).not.toHaveBeenCalled();
+    expect(api.acquire).not.toHaveBeenCalled();
+    expect(api.loadToss).not.toHaveBeenCalled();
+  });
+
+  it("같은 상품에서 이전 로그인 계정의 늦은 견적이 새 계정의 가격을 덮어쓰지 않는다", async () => {
+    let resolvePreviousQuote: ((value: ReturnType<typeof quote>) => void) | undefined;
+    const previousQuote = new Promise<ReturnType<typeof quote>>((resolve) => { resolvePreviousQuote = resolve; });
+    const previousSignals: AbortSignal[] = [];
+    api.getQuote.mockImplementationOnce((_id: string, signal: AbortSignal) => {
+      previousSignals.push(signal);
+      return previousQuote;
+    }).mockResolvedValue(quote(9900));
+    const { rerender } = render(view());
+    expect(previousSignals).toHaveLength(1);
+
+    api.session.mockReturnValue({ data: { user: { id: "user-2" } }, ready: true, status: "authenticated" });
+    rerender(view());
+
+    expect(previousSignals[0]?.aborted).toBe(true);
+    expect(await screen.findByText("₩9,900")).toBeTruthy();
+    await act(async () => {
+      if (!resolvePreviousQuote) throw new Error("이전 계정의 견적이 준비되지 않았습니다.");
+      resolvePreviousQuote(quote(4900));
+    });
+
+    expect(screen.getByText("₩9,900")).toBeTruthy();
+    expect(screen.queryByText("₩4,900")).toBeNull();
+    expect(screen.getByRole("checkbox")).toHaveProperty("checked", false);
+    expect(api.getQuote.mock.calls.map(([id]) => id)).toEqual([RESOURCE_ID, RESOURCE_ID]);
+    expect(api.createOrder).not.toHaveBeenCalled();
+    expect(api.confirmPayment).not.toHaveBeenCalled();
+    expect(api.acquire).not.toHaveBeenCalled();
+    expect(api.loadToss).not.toHaveBeenCalled();
+  });
+
   it("기존 결제 승인 확인 중에는 상품 조회 재시도가 추가 요청을 시작하지 않는다", async () => {
     api.detail.mockReturnValue({ record: null, loading: false, notFound: false, error: "HTTP 503", reload: api.reloadDetail });
     api.confirmPayment.mockReturnValue(new Promise(() => undefined));

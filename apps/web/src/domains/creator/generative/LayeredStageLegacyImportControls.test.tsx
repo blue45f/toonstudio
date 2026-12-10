@@ -10,6 +10,7 @@ import { LayeredStageLegacyImportControls } from "./LayeredStageLegacyImportCont
 import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb } from "./layered-stage-storage-and-psd";
 import { useLayeredStageDocument } from "./use-layered-stage-document";
 import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
+import { LAYERED_WORKBENCH_NAMESPACE } from "./layered-stage-storage-authority";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 vi.mock("./layered-stage-canvas-engine", async (importOriginal) => {
@@ -39,6 +40,7 @@ const current = () => screen.getByLabelText("현재 원고").textContent;
 const read = () => fireEvent.click(screen.getByRole("button", { name: "이전 기기 원고 가져오기" }));
 const confirm = () => fireEvent.click(screen.getByRole("button", { name: "확인 후 가져와 저장" }));
 const success = () => screen.queryByText(/새 기기 저장소에 저장했어요/u);
+const canonicalWrites = () => deviceCompareAndSet.mock.calls.filter(([namespace]) => namespace === LAYERED_WORKBENCH_NAMESPACE);
 async function ready() {
   render(<Harness />);
   await waitFor(() => expect(current()).toBe("현재 원고 원문"));
@@ -69,12 +71,12 @@ describe("명시 가져오기 미리보기와 저장 ACK", () => {
     await ready(); read();
     await screen.findByRole("region", { name: "이전 데이터 확인" });
     const gate = deferred<void>();
-    deviceCompareAndSet.mockImplementationOnce(async (...args) => {
-      await gate.promise;
+    deviceCompareAndSet.mockImplementation(async (...args) => {
+      if (args[0] === LAYERED_WORKBENCH_NAMESPACE) await gate.promise;
       return layeredTestDatabase().kvCompareAndSet(...args);
     });
     confirm();
-    await waitFor(() => expect(deviceCompareAndSet).toHaveBeenCalledOnce());
+    await waitFor(() => expect(canonicalWrites()).toHaveLength(1));
     expect(current()).toBe("현재 원고 원문");
     expect(success()).toBeNull();
     await act(async () => gate.resolve());
@@ -115,7 +117,10 @@ describe("명시 가져오기 미리보기와 저장 ACK", () => {
   it("저장 거절 때 현재 원고와 미리보기를 남기고 성공을 표시하지 않는다", async () => {
     await ready(); read();
     await screen.findByRole("region", { name: "이전 데이터 확인" });
-    deviceCompareAndSet.mockRejectedValueOnce(new DOMException("공간 부족", "QuotaExceededError"));
+    deviceCompareAndSet.mockImplementation(async (...args) => {
+      if (args[0] === LAYERED_WORKBENCH_NAMESPACE) throw new DOMException("공간 부족", "QuotaExceededError");
+      return layeredTestDatabase().kvCompareAndSet(...args);
+    });
     confirm();
     expect((await screen.findByRole("alert")).textContent).toMatch(/저장 공간이 부족/u);
     expect(current()).toBe("현재 원고 원문");
@@ -127,9 +132,10 @@ describe("명시 가져오기 미리보기와 저장 ACK", () => {
   it("ACK가 유실된 가져오기는 현재 화면을 유지하고 후속 자동 저장·재시도를 중단한다", async () => {
     await ready(); read();
     await screen.findByRole("region", { name: "이전 데이터 확인" });
-    deviceCompareAndSet.mockImplementationOnce(async (...args) => {
-      await layeredTestDatabase().kvCompareAndSet(...args);
-      throw new StudioLocalDatabaseCommitOutcomeUnknownError("kvCompareAndSet", new Error("lost ACK"));
+    deviceCompareAndSet.mockImplementation(async (...args) => {
+      const committed = await layeredTestDatabase().kvCompareAndSet(...args);
+      if (args[0] === LAYERED_WORKBENCH_NAMESPACE) throw new StudioLocalDatabaseCommitOutcomeUnknownError("kvCompareAndSet", new Error("lost ACK"));
+      return committed;
     });
     confirm();
     await screen.findByRole("alert");
@@ -138,7 +144,7 @@ describe("명시 가져오기 미리보기와 저장 ACK", () => {
     fireEvent.click(screen.getByRole("button", { name: "현재 편집" }));
     fireEvent.click(screen.getByRole("button", { name: "저장 재시도" }));
     await act(async () => new Promise((resolve) => setTimeout(resolve, 420)));
-    expect(deviceCompareAndSet).toHaveBeenCalledOnce();
+    expect(canonicalWrites()).toHaveLength(1);
     expect((await loadWorkbenchFromLocalDb("actor-a"))?.title).toBe("이전 기기 원문");
     expect(current()).toBe("미저장 새 편집");
   });

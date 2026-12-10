@@ -9,6 +9,7 @@ import { ScenarioNodeApiError } from "./scenario-node-api";
 import { defaultScenarioGraph, loadSavedScenarioDraft, saveScenarioDraft } from "./scenario-node-storage";
 import { deviceCompareAndSet, deviceRead, scenarioTestDatabase } from "./__tests__/scenario-device-database";
 import { useScenarioProject } from "./use-scenario-project";
+import { listScenarioRecoveryCandidates, readScenarioRecoveryCandidate } from "./scenario-storage-recovery";
 
 const initialAuth = (() => {
   const { userId, authGeneration, sessionToken } = useApp.getState();
@@ -47,6 +48,113 @@ beforeEach(() => { localStorage.clear(); authenticate("a", 1); });
 afterEach(() => { cleanup(); useApp.setState(initialAuth); vi.restoreAllMocks(); vi.useRealTimers(); localStorage.clear(); });
 
 describe("Scenario 원고의 비동기 보존 경계", () => {
+  it("둘째 탭이 인수한 뒤 첫 탭의 늦은 편집은 로컬에 유지하고 정본을 덮지 않는다", async () => {
+    const original = { version: 1 as const, graph: defaultScenarioGraph(), revision: 3, dirty: false, writerId: "previous-tab" };
+    await saveScenarioDraft("a", original);
+    const first = await setup();
+    const second = await setup();
+    expect(first.hook.result.current.ready).toBe(true);
+    expect(second.hook.result.current.ready).toBe(true);
+    act(() => { first.hook.result.current.edit({ ...first.hook.result.current.graph, title: "첫 탭에 남을 미확정 편집" }); });
+    await waitFor(() => expect(first.hook.result.current.localWarning).toMatch(/저장.*못했/u));
+    expect(await storedTitle("a")).toBe(original.graph.title);
+    act(() => { second.hook.result.current.edit({ ...second.hook.result.current.graph, title: "둘째 탭의 확정 편집" }); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("둘째 탭의 확정 편집"));
+    expect(first.hook.result.current.graph.title).toBe("첫 탭에 남을 미확정 편집");
+    expect(second.hook.result.current.localWarning).toBeNull();
+  });
+
+  it("연속 편집은 같은 서버 revision에서 앞선 ACK의 영수증을 이어 받아 차례로 저장한다", async () => {
+    const { hook } = await setup();
+    const ack = deferred<void>();
+    deviceCompareAndSet.mockImplementationOnce(async (namespace, key, expected, next) => {
+      const saved = await scenarioTestDatabase().kvCompareAndSet(namespace, key, expected, next);
+      await ack.promise; return saved;
+    });
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "첫 큐 편집" }); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("첫 큐 편집"));
+    act(() => {
+      hook.result.current.edit({ ...hook.result.current.graph, title: "두 번째 큐 편집" });
+      hook.result.current.edit({ ...hook.result.current.graph, title: "세 번째 큐 편집" });
+    });
+    expect(deviceCompareAndSet).toHaveBeenCalledTimes(1);
+    await act(async () => { ack.resolve(); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("세 번째 큐 편집"));
+    await waitFor(() => expect(hook.result.current.localWarning).toBeNull());
+    const raw = await scenarioTestDatabase().kvGet("studio-scenario-node-drafts", JSON.stringify(["a"]));
+    expect(JSON.parse(raw ?? "{}").storageRevision).toBe(3);
+    expect(hook.result.current.revision).toBe(0);
+    const event = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it("앞선 commit ACK만 유실돼도 제출했던 원고를 확인하여 뒤의 큐 편집을 저장한다", async () => {
+    const { hook } = await setup();
+    const ack = deferred<void>();
+    deviceCompareAndSet.mockImplementationOnce(async (namespace, key, expected, next) => {
+      await scenarioTestDatabase().kvCompareAndSet(namespace, key, expected, next);
+      await ack.promise; throw new Error("commit acknowledgement lost");
+    });
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "ACK가 유실될 첫 편집" }); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("ACK가 유실될 첫 편집"));
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "뒤에 대기한 최신 편집" }); });
+    await act(async () => { ack.resolve(); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("뒤에 대기한 최신 편집"));
+    expect(hook.result.current.localWarning).toBeNull();
+    expect(deviceCompareAndSet).toHaveBeenCalledTimes(2);
+  });
+
+  it("ACK 유실 뒤 확인 읽기도 실패하면 미확정 제출을 보관하고 다음 재시도에서 최신 큐 편집을 저장한다", async () => {
+    const { hook } = await setup();
+    const ack = deferred<void>();
+    let readsAllowed = true;
+    deviceRead.mockImplementation((namespace, key) => readsAllowed
+      ? scenarioTestDatabase().kvGet(namespace, key) : Promise.reject(new Error("temporary read failure")));
+    deviceCompareAndSet.mockImplementationOnce(async (namespace, key, expected, next) => {
+      await scenarioTestDatabase().kvCompareAndSet(namespace, key, expected, next);
+      await ack.promise; throw new Error("commit acknowledgement lost");
+    });
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "확인이 필요한 첫 편집" }); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("확인이 필요한 첫 편집"));
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "메모리에 남은 최신 편집" }); });
+    readsAllowed = false;
+    await act(async () => { ack.resolve(); });
+    await waitFor(() => expect(hook.result.current.localWarning).toMatch(/저장.*못했/u));
+    expect(hook.result.current.graph.title).toBe("메모리에 남은 최신 편집");
+    expect(await storedTitle("a")).toBe("확인이 필요한 첫 편집");
+    readsAllowed = true;
+    act(() => { hook.result.current.retryLocal(); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("메모리에 남은 최신 편집"));
+    await waitFor(() => expect(hook.result.current.localWarning).toBeNull());
+    expect(deviceCompareAndSet).toHaveBeenCalledTimes(2);
+    const event = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it("저장 구조 충돌에서는 현재 원고를 보여 주되 편집을 멈추고 명시 복구 ACK 뒤 재개한다", async () => {
+    const first = { version: 1 as const, graph: { ...defaultScenarioGraph(), title: "현재 보존 원고" }, revision: 4, dirty: true, writerId: "first" };
+    const alternate = { ...first, graph: { ...defaultScenarioGraph(), title: "다른 저장 경로 원고" } };
+    await saveScenarioDraft("a", first);
+    await scenarioTestDatabase().kvSet("studio-scenario-documents", JSON.stringify(["a", alternate.graph.projectId]),
+      JSON.stringify({ version: 1, storageRevision: 1, draft: alternate }));
+    await scenarioTestDatabase().kvSet("studio-scenario-recent", "a", alternate.graph.projectId);
+    const { hook, api } = await setup();
+    expect(hook.result.current.graph).toEqual(first.graph);
+    expect(hook.result.current.ready).toBe(false);
+    act(() => { expect(hook.result.current.edit({ ...first.graph, title: "막혀야 하는 변경" })).toBe(false); });
+    expect(hook.result.current.graph).toEqual(first.graph);
+    await act(async () => { expect(await hook.result.current.save()).toBe(false); });
+    expect(api.save).not.toHaveBeenCalled();
+    const page = await listScenarioRecoveryCandidates("a");
+    const candidate = page.items.find((item) => item.projectId === alternate.graph.projectId);
+    if (!candidate) throw new Error("복구 후보가 필요해요.");
+    const preview = await readScenarioRecoveryCandidate("a", candidate.id);
+    await act(async () => { expect(await hook.result.current.restoreDevice(preview)).toEqual(alternate.graph); });
+    expect(hook.result.current.ready).toBe(true);
+    act(() => { expect(hook.result.current.edit({ ...alternate.graph, title: "복구 후 편집" })).toBe(true); });
+    expect(hook.result.current.graph.title).toBe("복구 후 편집");
+  });
+
   it("늦은 기기 복원 중 편집·저장을 받지 않고 A→B→A의 첫 응답을 거절한다", async () => {
     const pending = deferred<string | null>();
     deviceRead.mockImplementationOnce(() => pending.promise);
