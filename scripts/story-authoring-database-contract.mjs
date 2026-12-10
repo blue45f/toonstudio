@@ -45,14 +45,20 @@ export function buildStoryAuthoringCapabilitySql(value) {
   const rows = STORY_AUTHORING_RELATIONS.map(([name, mutable]) =>
     `('${name}'::text,ARRAY[${mutable.map((column) => `'${column}'`).join(",")}]::text[])`).join(",\n");
   return `DO $story_authoring_capability$
+DECLARE
+  table_privileges text[] := ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'];
 BEGIN
+  -- PostgreSQL 16은 MAINTAIN을 해석하지 못하므로 지원 버전에서만 검사 목록에 넣는다.
+  IF pg_catalog.current_setting('server_version_num')::integer >= 170000 THEN
+    table_privileges := array_append(table_privileges, 'MAINTAIN');
+  END IF;
   IF EXISTS (
     SELECT 1 FROM (VALUES ${rows}) AS contract(name,mutable)
     LEFT JOIN pg_catalog.pg_class relation ON relation.oid=to_regclass('public.' || contract.name)
     WHERE relation.oid IS NULL OR NOT relation.relrowsecurity
       OR relation.relowner=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname='${role}')
       OR EXISTS (
-        SELECT 1 FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) AS privilege(name)
+        SELECT 1 FROM unnest(table_privileges) AS privilege(name)
         WHERE pg_catalog.has_table_privilege('${role}',relation.oid,privilege.name) IS DISTINCT FROM (privilege.name IN ('SELECT','INSERT'))
           OR pg_catalog.has_table_privilege('${role}',relation.oid,privilege.name || ' WITH GRANT OPTION')
           OR pg_catalog.has_table_privilege(0::oid,relation.oid,privilege.name)
@@ -69,6 +75,7 @@ BEGIN
       OR NOT EXISTS (
         SELECT 1 FROM pg_catalog.pg_policy policy
         WHERE policy.polrelid=relation.oid AND policy.polname='story_authoring_api' AND policy.polcmd='*'
+          AND policy.polpermissive
           AND policy.polroles=ARRAY[(SELECT oid FROM pg_catalog.pg_roles WHERE rolname='${role}')]
           AND pg_get_expr(policy.polqual,policy.polrelid)='true'
           AND pg_get_expr(policy.polwithcheck,policy.polrelid)='true'

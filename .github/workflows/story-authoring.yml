@@ -1,0 +1,169 @@
+name: Story authoring
+
+on:
+  # main 화면 검증은 PR 실행 취소와 별개로 끝까지 유지한다.
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/story-authoring.yml
+      - apps/web/src/domains/learn/**
+      - apps/web/src/domains/community/**
+      - apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/**
+      - apps/web/src/domains/creator/comic/StudioCharacterInlineQuickBar*
+      - apps/web/src/domains/creator/studio-project-file*
+      - apps/web/src/domains/creator/generative/creative-image-engine*
+      - apps/web/src/domains/auth/public/session/**
+      - apps/web/src/shared/ai/**
+      - apps/web/src/shared/components/**
+      - apps/web/src/shared/lib/**
+      - apps/web/src/platform/api*
+      - apps/web/src/platform/api/**
+      - apps/web/src/app/styles/**
+      - apps/web/public/fonts/**
+      - apps/web/vite*.ts
+      - apps/web/config/**
+      - packages/contracts/**
+      - packages/core/src/fx/**
+      - packages/core/src/types.ts
+      - config/react-compiler-runtime-interop.mjs
+      - scripts/classroom-conversation-browser.mjs
+      - scripts/character-image-edit-browser.mjs
+      - scripts/community-attachments-browser.mjs
+      - scripts/story-image-export-contrast.mjs
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+  pull_request:
+    paths:
+      - .github/workflows/story-authoring.yml
+      - apps/web/src/domains/learn/**
+      - apps/web/src/domains/community/**
+      - apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/**
+      - apps/web/src/domains/creator/comic/StudioCharacterInlineQuickBar*
+      - apps/web/src/domains/creator/studio-project-file*
+      - apps/web/src/domains/creator/generative/creative-image-engine*
+      - apps/web/src/domains/auth/public/session/**
+      - apps/web/src/shared/ai/**
+      - apps/web/src/shared/components/**
+      - apps/web/src/shared/lib/**
+      - apps/web/src/platform/api*
+      - apps/web/src/platform/api/**
+      - apps/web/src/app/styles/**
+      - apps/web/public/fonts/**
+      - apps/web/vite*.ts
+      - apps/web/config/**
+      - packages/contracts/**
+      - packages/core/src/fx/**
+      - packages/core/src/types.ts
+      - config/react-compiler-runtime-interop.mjs
+      - scripts/classroom-conversation-browser.mjs
+      - scripts/character-image-edit-browser.mjs
+      - scripts/community-attachments-browser.mjs
+      - scripts/story-image-export-contrast.mjs
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: story-authoring-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  story-authoring:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/story-authoring-browsers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/**/*.glb
+            !/apps/web/public/**/*.vrm
+            !/apps/web/public/assets/3d/**/*.jpg
+            !/apps/web/public/assets/3d/**/*.png
+            !/apps/web/public/assets/3d/**/*.webp
+            !/apps/web/public/assets/3d/**/*.hdr
+            !/apps/web/public/assets/studio/**/*.jpg
+            !/apps/web/public/assets/studio/**/*.png
+            !/apps/web/public/assets/studio/**/*.webp
+            !/apps/web/public/assets/studio/**/*.hdr
+            !/artifacts/
+            !/docs/
+            !/tests/benchmarks/results/
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: 잠금파일 기준 웹 의존성 설치
+        run: pnpm --filter . install --frozen-lockfile --prefer-offline
+      - name: 고정된 Chromium headless shell 준비
+        run: pnpm exec playwright install --with-deps chromium --only-shell
+      - name: 설치한 headless shell 실행 경로 확인
+        id: browser-runtime
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { constants } from 'node:fs';
+          import { access, appendFile, readdir } from 'node:fs/promises';
+          import { join } from 'node:path';
+          const browserRoot = process.env.PLAYWRIGHT_BROWSERS_PATH;
+          const environmentFile = process.env.GITHUB_ENV;
+          assert.ok(browserRoot && environmentFile, 'CI 브라우저 경로 환경이 없습니다.');
+          const candidates = (await readdir(browserRoot, { recursive: true }))
+            .filter((path) => /(?:^|\/)(?:chrome-headless-shell|headless_shell)$/u.test(path));
+          assert.equal(candidates.length, 1, '설치한 Chromium headless shell을 하나로 확인하지 못했습니다.');
+          const executable = join(browserRoot, candidates[0]);
+          await access(executable, constants.X_OK);
+          assert.ok(!/[\r\n]/u.test(executable), '브라우저 실행 경로가 유효하지 않습니다.');
+          await appendFile(environmentFile, `CHROME_EXECUTABLE_PATH=${executable}\n`);
+          NODE
+      # 각 harness의 기본값이 데스크톱·모바일 × light/dark/contrast 전체 6조건이다.
+      # 한 화면의 실패가 뒤 화면의 증거 수집을 막지 않으며, 실패한 step의 결과는 그대로 남긴다.
+      - name: 교실 대화 공유·검토·철회 6조건 검증
+        if: ${{ !cancelled() && steps.browser-runtime.outcome == 'success' }}
+        env:
+          CLASSROOM_CONVERSATION_BROWSER_OUTPUT: artifacts/classroom-conversation-browser
+        run: node scripts/classroom-conversation-browser.mjs
+      - name: 캐릭터 이미지 편집·취소·원본 보존 6조건 검증
+        if: ${{ !cancelled() && steps.browser-runtime.outcome == 'success' }}
+        env:
+          CHARACTER_IMAGE_EDIT_BROWSER_OUTPUT: artifacts/character-image-edit-browser
+        run: node scripts/character-image-edit-browser.mjs
+      - name: 그룹 첨부 재시도·다운로드·무음 미리보기 6조건 검증
+        if: ${{ !cancelled() && steps.browser-runtime.outcome == 'success' }}
+        env:
+          COMMUNITY_ATTACHMENTS_BROWSER_OUTPUT: artifacts/community-attachments-browser
+        run: node scripts/community-attachments-browser.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: classroom-conversation-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/classroom-conversation-browser
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: character-image-edit-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/character-image-edit-browser
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: community-attachments-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/community-attachments-browser
+          retention-days: 7
+          if-no-files-found: warn

@@ -196,8 +196,8 @@ apps/web/src/domains/collaboration/hiring/plaza/PlazaTalkComposer.test.tsx
 apps/web/src/domains/collaboration/hiring/plaza/floor/PlazaFloorStage.test.tsx
 apps/web/src/domains/collaboration/hiring/plaza/plaza-accessibility-interactions.test.tsx
 apps/web/src/domains/community/CreationSharePage.test.tsx
-apps/web/src/domains/community/attachments/community-attachment-api.test.ts
 apps/web/src/domains/community/attachments/CommunityPostAttachments.test.tsx
+apps/web/src/domains/community/attachments/community-attachment-api.test.ts
 apps/web/src/domains/community/attachments/community-attachment-drafts.test.tsx
 apps/web/src/domains/community/components/fan-cafe-incoming-draft.test.tsx
 apps/web/src/domains/community/components/fan-cafe-panel.submission.test.tsx

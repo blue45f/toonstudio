@@ -38,6 +38,8 @@ const migration = (name: string) => inSchema(readFileSync(new URL(`../../platfor
 const CLASS = "class-a", OTHER_CLASS = "class-b";
 const STUDENT = "student-a", OTHER_STUDENT = "student-b", TEACHER = "teacher-a", OTHER_TEACHER = "teacher-b", OWNER = "owner-a";
 const JOINED = "2026-12-01 00:00:00.123456+00";
+const PROTECTED_RELATIONS = ["education_conversation_share", "community_post_attachment"] as const;
+const EDUCATION_LOCK_RELATIONS = ["education_class", "education_class_member", "education_institution"] as const;
 
 function input(requestId = randomUUID(), title = "장면 구성 질문"): ClassroomConversationCreateInput {
   const result = parseClassroomConversationCreateInput({ requestId, title, consent: true, consentVersion: 1,
@@ -143,6 +145,81 @@ describe.skipIf(!target)("교실 대화 실제 PostgreSQL·Drizzle·런타임 �
     await expect(runtime.query("TRUNCATE education_conversation_share")).rejects.toMatchObject({ code: "42501" });
     expect((await conversations.review(TEACHER, CLASS, row.id, { revision: 1, status: "approved", reason: "확인했어요." }))?.revision).toBe(2);
     expect((await conversations.revoke(STUDENT, CLASS, row.id))?.status).toBe("revoked");
+  });
+
+  it.each(PROTECTED_RELATIONS)("%s의 PG17 MAINTAIN 권한 변경을 거부하고 PG16 capability도 실행한다", async (name) => {
+    const version = await root.query<{ version: number }>("SELECT pg_catalog.current_setting('server_version_num')::integer AS version");
+    expect(version.rows).toHaveLength(1);
+    const capability = inSchema(buildStoryAuthoringCapabilitySql(runtimeRole));
+    if ((version.rows[0]?.version ?? 0) >= 170000) {
+      const relation = `"${namespace}".${name}`;
+      for (const permission of [
+        { grantee: `"${runtimeRole}"`, subject: `'${runtimeRole}'`, grantOption: false },
+        { grantee: "PUBLIC", subject: "0::oid", grantOption: false },
+        { grantee: `"${runtimeRole}"`, subject: `'${runtimeRole}'`, grantOption: true },
+      ]) {
+        try {
+          await root.query(`GRANT MAINTAIN ON TABLE ${relation} TO ${permission.grantee}${permission.grantOption ? " WITH GRANT OPTION" : ""}`);
+          const privilege = await root.query<{ maintain: boolean; grantOption: boolean }>(`SELECT
+            pg_catalog.has_table_privilege(${permission.subject}, '${relation}', 'MAINTAIN') AS maintain,
+            pg_catalog.has_table_privilege(${permission.subject}, '${relation}', 'MAINTAIN WITH GRANT OPTION') AS "grantOption"`);
+          expect(privilege.rows[0]).toEqual({ maintain: true, grantOption: permission.grantOption });
+          await expect(root.query(capability)).rejects.toMatchObject({
+            code: "P0001", message: "교실 대화·보드 파일의 런타임 권한 또는 RLS 정책이 불완전합니다",
+          });
+        } finally {
+          await root.query(`REVOKE MAINTAIN ON TABLE ${relation} FROM "${runtimeRole}", PUBLIC`);
+          await root.query(capability);
+        }
+      }
+    } else {
+      // 지원하지 않는 권한을 조회하는 순간 PG16에서는 오류가 난다. 같은 운영 SQL을 실제 실행한다.
+      await expect(root.query(capability)).resolves.toMatchObject({ command: "DO" });
+    }
+  });
+
+  it.each(PROTECTED_RELATIONS)("%s의 단독 restrictive 정책은 준비 완료로 인정하지 않는다", async (name) => {
+    const relation = `"${namespace}".${name}`;
+    const capability = inSchema(buildStoryAuthoringCapabilitySql(runtimeRole));
+    try {
+      await root.query(`DROP POLICY story_authoring_api ON ${relation};
+        CREATE POLICY story_authoring_api ON ${relation} AS RESTRICTIVE FOR ALL TO "${runtimeRole}" USING (true) WITH CHECK (true)`);
+      await expect(root.query(capability)).rejects.toMatchObject({
+        code: "P0001", message: "교실 대화·보드 파일의 런타임 권한 또는 RLS 정책이 불완전합니다",
+      });
+    } finally {
+      await root.query(`DROP POLICY IF EXISTS story_authoring_api ON ${relation};
+        CREATE POLICY story_authoring_api ON ${relation} AS PERMISSIVE FOR ALL TO "${runtimeRole}" USING (true) WITH CHECK (true)`);
+      await root.query(capability);
+    }
+  });
+
+  it("회원·반·기관의 전체 UPDATE 없이 updatedAt 한 열만으로 잠그고 사본을 만든다", async () => {
+    const relations = EDUCATION_LOCK_RELATIONS.map((name) => `"${namespace}".${name}`).join(", ");
+    const capability = inSchema(buildStoryAuthoringCapabilitySql(runtimeRole));
+    try {
+      await root.query(`REVOKE UPDATE ON TABLE ${relations} FROM "${runtimeRole}"`);
+      // 테이블 UPDATE를 회수하면 열별 UPDATE도 사라진다. 운영 ACL로 updatedAt만 다시 부여한다.
+      await root.query(inSchema(buildStoryAuthoringRuntimeAclSql(runtimeRole)));
+      const privileges = await root.query<{ name: string; tableUpdate: boolean; updateColumns: string[] }>(`SELECT
+        relation.relname AS name,
+        pg_catalog.has_table_privilege($1, relation.oid, 'UPDATE') AS "tableUpdate",
+        ARRAY(SELECT attribute.attname::text FROM pg_catalog.pg_attribute attribute
+          WHERE attribute.attrelid=relation.oid AND attribute.attnum>0 AND NOT attribute.attisdropped
+            AND pg_catalog.has_column_privilege($1, relation.oid, attribute.attname, 'UPDATE')
+          ORDER BY attribute.attnum) AS "updateColumns"
+        FROM pg_catalog.pg_class relation JOIN pg_catalog.pg_namespace space ON space.oid=relation.relnamespace
+        WHERE space.nspname=$2 AND relation.relname=ANY($3::text[]) ORDER BY relation.relname`,
+      [runtimeRole, namespace, EDUCATION_LOCK_RELATIONS]);
+      expect(privileges.rows).toEqual(EDUCATION_LOCK_RELATIONS.map((name) => ({ name, tableUpdate: false, updateColumns: ["updatedAt"] })));
+      await root.query(capability);
+      const row = await create();
+      expect((await conversations.get(TEACHER, CLASS, row.id))?.messages).toEqual(row.messages);
+    } finally {
+      await root.query("ROLLBACK");
+      await root.query(`GRANT UPDATE ON TABLE ${relations} TO "${runtimeRole}"`);
+      await root.query(capability);
+    }
   });
 
   it("migration 재실행은 사본·제약·RLS를 보존하고 PUBLIC 권한을 만들지 않는다", async () => {

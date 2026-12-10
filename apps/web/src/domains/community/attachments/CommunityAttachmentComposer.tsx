@@ -3,13 +3,10 @@ import { FileUp, Film, FileText, X } from "lucide-react";
 import { COMMUNITY_ATTACHMENT_MAX_COUNT, type CommunityUploadedAttachment } from "@toonstudio/contracts/community-attachments";
 
 import type { useCommunityUploads } from "./use-community-uploads";
+import { communityAttachmentSize } from "./community-attachment-format";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 const bi = (ko: string, en: string) => translateBilingualValueForActiveLocale("CommunityAttachments", ko, en);
-export function communityAttachmentSize(bytes: number): string {
-  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MiB` : `${Math.max(1, Math.ceil(bytes / 1024))} KiB`;
-}
-
 export function CommunityAttachmentComposer({ files, uploads, disabled }: {
   readonly files: readonly CommunityUploadedAttachment[];
   readonly uploads: ReturnType<typeof useCommunityUploads>;
@@ -38,13 +35,14 @@ export function CommunityAttachmentComposer({ files, uploads, disabled }: {
     </div>}
     {(files.length > 0 || uploads.jobs.length > 0) && <ul className="space-y-2">
       {files.map((file) => {
-        const expired = Date.parse(file.expiresAt) <= Date.now();
+        const expired = uploads.expiry.expiredIds.includes(file.id);
         const Icon = file.contentType.startsWith("video/") ? Film : FileText;
         return <li key={file.id} className="flex items-start gap-2 rounded-lg bg-canvas/50 p-2">
           <Icon size={16} className="mt-2 shrink-0 text-fg-3" aria-hidden="true" />
           <div className="min-w-0 flex-1 py-1"><p className="break-all text-xs font-medium text-fg">{file.fileName}</p>
             <p role="status" className={`mt-1 text-xs ${expired ? "text-bad" : "text-fg-3"}`}>
-              {communityAttachmentSize(file.byteLength)} · {expired
+              {communityAttachmentSize(file.byteLength)} · {!uploads.expiry.checked
+                ? bi("보관 기간을 확인하고 있어요…", "Checking the attachment expiry…") : expired
                 ? bi("보관 기간이 끝났어요. 제거한 뒤 다시 선택해 주세요.", "Expired. Remove this entry and select the file again.")
                 : bi("업로드 완료 · 글 올리기 전까지 그룹에 공개되지 않아요", "Uploaded · shared with the group when you publish")}</p>
           </div>
