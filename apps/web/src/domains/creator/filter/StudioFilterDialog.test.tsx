@@ -837,6 +837,30 @@ describe("StudioFilterDialog", () => {
     expect(onApply.mock.calls[0]?.[1]).toMatchObject({ kind: "lens-flare" });
   });
 
+  it.each([
+    ["프랙탈 밸류 텍스처", "구름·종이결 무늬", "perlin-texture", 42],
+    ["일러스트풍 (ETF 추상화)", "일러스트풍 (붓결 추상화)", "flow-based-abstraction", 84],
+  ])("이전 이름 ‘%s’로 찾은 필터는 선택 뒤 적용을 눌러야 반영된다", (query, title, kind, amount) => {
+    const { onApply } = renderInteractiveMotionFilterDialog();
+    const gallery = within(screen.getByRole("region", { name: "필터 갤러리" }));
+    fireEvent.click(gallery.getByRole("button", { name: /다른 필터 둘러보기/ }));
+    fireEvent.change(gallery.getByRole("searchbox", { name: "필터 검색" }), {
+      target: { value: query },
+    });
+    expect(onApply).not.toHaveBeenCalled();
+
+    fireEvent.click(gallery.getByRole("button", { name: `${title} 필터 선택` }));
+    expect(screen.getByRole("heading", { name: title })).toBeTruthy();
+    expect(onApply).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    expect(onApply).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ filterUnionWave: expect.objectContaining({ kind, amount }) }),
+      expect.objectContaining({ kind }),
+      "whole",
+    );
+  });
+
   it("cuts the canvas out of the scrim while the canvas preview is on, without changing dismissal", () => {
     const { rootRef } = mountStudioRootWithCanvas();
     const onClose = vi.fn();

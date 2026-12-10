@@ -635,7 +635,7 @@ export const STUDIO_FILTER_CATALOG: readonly StudioFilterCatalogEntry[] = [
     group: "light",
     keywords: ["볼류메트릭 광선", "god rays", "volumetric", "light shafts", "볼류메트릭", "광선", "빛줄기", "역광"],
   },
-  { engine: "flow-based-abstraction", title: "일러스트풍 (붓결 추상화)", description: "선 방향을 따라 색면을 부드럽게 뭉개고 계조와 흐름선을 합쳐 사진을 일러스트 배경으로 변환해요.", group: "stylize", keywords: ["flow based abstraction", "etf", "artistic", "일러스트풍", "배경 추상화", "애니메이션 배경"] },
+  { engine: "flow-based-abstraction", title: "일러스트풍 (붓결 추상화)", description: "선 방향을 따라 색면을 부드럽게 뭉개고 계조와 흐름선을 합쳐 사진을 일러스트 배경으로 변환해요.", group: "stylize", keywords: ["flow based abstraction", "etf", "artistic", "일러스트풍", "일러스트풍 (ETF 추상화)", "배경 추상화", "애니메이션 배경"] },
   { engine: "pencil-art", title: "연필화 (해칭 스케치)", description: "다중 방향 윤곽선 검출과 중앙값 벡터 해칭 펜 스트로크를 결합해 연필 소묘 질감을 생성해요.", group: "stylize", keywords: ["pencil art", "hatching", "graphite", "연필화", "해칭", "소묘", "연필 드로잉"] },
   { engine: "smoothing", title: "스무딩 (계단 완만화)", description: "픽셀 계단 현상이 발생한 대각선·직각 모서리를 서브픽셀 보간으로 부드럽게 완만화해요.", group: "repair", keywords: ["smoothing", "anti-aliasing", "jaggies", "스무딩", "계단 현상", "안티에일리어싱"] },
   { engine: "sharp-strong", title: "더욱 선명하게", description: "상하좌우·대각선 8방향 대비를 높여 미세 디테일과 선 경계를 강하게 또렷하게 만들어요.", group: "detail", keywords: ["sharpen more", "sharp strong", "커널", "더욱 선명하게", "강한 샤픈", "선명화 강화"] },
