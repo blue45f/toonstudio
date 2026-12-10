@@ -20848,6 +20848,7 @@ function clearSelectionForEdit() {
     onUploadAsset, onSavedLocalAsset: () => { void loadAssetsList(); },
     onUseSharedAsset,
     openFeatureTutorial,
+    openInspectorRoute,
     pendingTextAiProviderContext,
     redo,
     rememberColor,

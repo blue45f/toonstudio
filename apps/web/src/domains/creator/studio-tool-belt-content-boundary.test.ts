@@ -246,7 +246,7 @@ describe("Studio ToolBelt content module boundary", () => {
     expect(toolBelt.source).not.toContain('"use no memo"');
   });
 
-  it("preserves all 83 stable handlers without key drift", () => {
+  it("preserves all 84 stable handlers including the image inspector route", () => {
     const page = moduleShape("./StudioCuttoonEditorHost.tsx");
     const toolBelt = moduleShape(`${TOOL_BELT_TYPES_MODULE}.ts`);
     const handlerNames = propertyNames(
@@ -269,11 +269,13 @@ describe("Studio ToolBelt content module boundary", () => {
     // 80 = 77 + 배경·캐릭터 생성과 팔레트 추천을 중단하는 핸들러 3개.
     // 81 = 80 + 로컬 3D 소재 삽입 시 현재 권한과 컷을 확인하는 핸들러.
     // 83 = 81 + 실제 컷 프레임 삽입과 페이지 대지 크기 적용 핸들러.
+    // 84 = 83 + 제작 메뉴에서 요청한 이미지 도구의 속성 경로 열기.
     // 개수는 변경을 알아차리게 하는 래칫이고, 계약 본체는 선언된 핸들러와 호스트가 배선한 핸들러가
     // 정확히 같다는 아래 동등 단언이다.
-    expect(handlerNames).toHaveLength(83);
-    expect(wiredHandlerNames).toHaveLength(83);
+    expect(handlerNames).toHaveLength(84);
+    expect(wiredHandlerNames).toHaveLength(84);
     expect(wiredHandlerNames).toEqual(handlerNames);
+    expect(handlerNames).toContain("openInspectorRoute");
     expect(handlerNames).toContain("onSavedLocalAsset");
     expect(handlerNames).toContain("insertSavedBg3dMaterial");
     expect(handlerNames).toContain("addEditableFrame");
