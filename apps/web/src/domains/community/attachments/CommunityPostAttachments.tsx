@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Download, Play, X } from "lucide-react";
 import { CommunityAttachmentSchema, COMMUNITY_ATTACHMENT_MAX_COUNT, type CommunityAttachment } from "@toonstudio/contracts/community-attachments";
 
@@ -40,6 +40,11 @@ function AttachmentItem({ actorKey, postId, file }: { readonly actorKey: string;
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const player = useRef<HTMLVideoElement>(null);
+  const attachPlayer = useCallback((node: HTMLVideoElement | null) => {
+    player.current = node;
+    // 현재 재생 상태와 다음 로드의 기본 상태를 함께 무음으로 고정한다.
+    if (node) { node.defaultMuted = true; node.muted = true; }
+  }, []);
   const previewDescription = useId();
   const active = useRef(true);
   const request = useRef<AbortController | null>(null);
@@ -110,7 +115,7 @@ function AttachmentItem({ actorKey, postId, file }: { readonly actorKey: string;
     </div>
     {busy && <div className="flex items-center gap-2"><p role="status" className="text-xs text-fg-3">{bi("파일을 불러오는 중…", "Loading file…")}</p>
       <button type="button" onClick={() => request.current?.abort()} className="min-h-11 rounded-lg px-3 text-xs text-fg-2">{bi("중단", "Stop")}</button></div>}
-    {videoUrl && <div className="mt-2 space-y-2"><video ref={player} muted playsInline disableRemotePlayback preload="metadata" src={videoUrl}
+    {videoUrl && <div className="mt-2 space-y-2"><video ref={attachPlayer} muted playsInline disableRemotePlayback disablePictureInPicture preload="metadata" src={videoUrl}
       aria-label={`${file.fileName} · ${bi("무음 미리보기", "Silent preview")}`} aria-describedby={previewDescription}
       className="max-h-96 w-full rounded-lg bg-canvas" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
       onError={() => setError(bi("이 브라우저에서 재생할 수 없어요. 다운로드해서 확인해 주세요.", "This browser cannot play the video. Download it to view it."))} />

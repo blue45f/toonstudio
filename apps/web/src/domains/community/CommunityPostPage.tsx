@@ -158,7 +158,7 @@ export function CommunityPostPage() {
   async function handleCopyPostLink() {
     if (!shareable) return;
     try {
-      await navigator.clipboard?.writeText(`${window.location.origin}${sharePath}`);
+      await navigator.clipboard.writeText(`${window.location.origin}${sharePath}`);
       setLinkCopied(true);
       window.setTimeout(() => setLinkCopied(false), 1800);
     } catch {
