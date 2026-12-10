@@ -347,6 +347,9 @@ jobs:
       - name: Typecheck application, API and realtime worker
         id: application-typecheck
         env:
+          # 단일 워커의 호스트·프로세스 여유가 충분할 때만 아래 기본 예산 대신 선택한다.
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           # 3MiB 약 70묶음 추산과 worker 48~75초·후속 검증 비용을 반영하고 전체 문맥은 유지한다.
           # 16GiB 러너에서는 resolveRuntimeExecutionBudget이 안전 상한 내에서 워커 힙·샤드 예산을 자동 확장한다.
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'

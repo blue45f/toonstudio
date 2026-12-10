@@ -131,6 +131,8 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 11
   assert.doesNotMatch(typecheck, /continue-on-error|\|\|\s*true|set\s+\+e|--passWithNoTests/u);
   assert.match(typecheck, /^ {4}timeout-minutes: 110$/mu);
   assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'$/mu);
+  assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'$/mu);
+  assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'$/mu);
 });
 
 test("KAN-34 판정·종료 회귀를 설치 전 필수 Core 작업에 연결한다", () => {
