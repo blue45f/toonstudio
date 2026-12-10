@@ -355,6 +355,10 @@ export function verifyStaticCspContract({ html, responsePolicy, bootstrapCompatS
   if (supabaseOrigins.length !== 1 || supabaseOrigins[0] !== productionSupabaseOrigin) {
     throw new Error("connect-src must contain only the exact production Supabase origin.");
   }
+  const groqUrls = connections.filter((value) => value.toLowerCase().includes("groq.com"));
+  if (groqUrls.length !== 1 || groqUrls[0] !== "https://api.groq.com/openai/v1/audio/transcriptions") {
+    throw new Error("connect-src는 Groq 음성 전사 주소 하나만 허용해야 합니다.");
+  }
   const openRouterOrigins = connections.filter((origin) => origin.includes("openrouter.ai"));
   if (openRouterOrigins.length !== openRouterConnectionOrigins.length
     || openRouterConnectionOrigins.some((origin) => !openRouterOrigins.includes(origin))) {

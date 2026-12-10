@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cancelCommunityAttachment, readCommunityAttachment } from "./community-attachment-api";
+import {
+  cancelCommunityAttachment, communityFileMetadata, createCommunityAttachmentIntent, readCommunityAttachment, uploadCommunityAttachment,
+} from "./community-attachment-api";
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/platform/api", () => ({ apiFetch: mocks.fetch }));
@@ -8,6 +10,36 @@ const id = "43a6a920-0af3-4d84-bdc0-38b00d0060f3";
 const file = { id, fileName: "원고.txt", contentType: "text/plain" as const, byteLength: 5,
   contentUrl: `/api/community/posts/${postId}/attachments/${id}/content` };
 beforeEach(() => vi.clearAllMocks());
+describe("그룹의 WebVTT 파일 선택과 업로드", () => {
+  it("일반 자막의 원본 바이트는 유지하고 등록과 전송에 같은 TXT 이름을 쓴다", async () => {
+    const text = "WEBVTT\n\n00:00.000 --> 00:01.000\n첫 대사";
+    const original = new File([text], "수업.vtt", { type: "text/vtt" });
+    const metadata = { fileName: "수업.vtt.txt", contentType: "text/plain", byteLength: original.size };
+    const expiresAt = "2099-12-10T00:00:00.000Z";
+    mocks.fetch.mockResolvedValueOnce(Response.json({ attachmentId: id, expiresAt }))
+      .mockResolvedValueOnce(Response.json({ id, expiresAt, ...metadata }));
+    const signal = new AbortController().signal;
+    await createCommunityAttachmentIntent("group", original, postId, undefined, signal);
+    expect(JSON.parse(mocks.fetch.mock.calls[0]?.[1].body)).toEqual({ ...metadata, operationId: postId });
+    const uploaded = await uploadCommunityAttachment("group", id, original, undefined, signal);
+    expect(uploaded).toEqual({ ...metadata, id, expiresAt });
+    const form: FormData = mocks.fetch.mock.calls[1]?.[1].body;
+    const sent = form.get("file");
+    if (!sent || typeof sent === "string") throw new Error("자막 파일이 필요합니다.");
+    expect(sent.name).toBe(metadata.fileName);
+    expect(sent.type).toBe("text/plain");
+    expect(await sent.text()).toBe(text);
+    expect(original.name).toBe("수업.vtt");
+  });
+
+  it("기존 이름은 반복 변환하지 않고 TXT의 이름과 용량 제한을 유지한다", () => {
+    expect(communityFileMetadata(new File(["a"], "수업.VTT")).fileName).toBe("수업.VTT.txt");
+    expect(communityFileMetadata(new File(["a"], "수업.vtt.txt")).fileName).toBe("수업.vtt.txt");
+    expect(() => communityFileMetadata(new File(["a"], "a".repeat(113) + ".vtt"))).toThrow();
+    expect(() => communityFileMetadata(new File([new Uint8Array(1024 * 1024 + 1)], "수업.vtt"))).toThrow();
+  });
+});
+
 describe("커뮤니티 인증 다운로드 전송 계약", () => {
   it("같은 글의 서버 경로만 요청하고 실제 크기와 MIME을 검증한다", async () => {
     mocks.fetch.mockResolvedValue(new Response("hello", { headers: { "Content-Type": "text/plain; charset=utf-8", "Content-Length": "5" } }));

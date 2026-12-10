@@ -304,15 +304,44 @@ export class EducationInstitutionService extends EducationServiceBase {
     };
   }
 
+  async enrollment(userId: string | undefined, institutionId: string) {
+    const actorId = requireUserId(userId);
+    const institution = await this.requireInstitution(institutionId);
+    this.requireInstitutionOwner(actorId, institution);
+    const counts = await this.store.getEnrollment(institution.id, actorId);
+    if (!counts) throw new ConflictException("기관 운영 상태와 권한을 다시 확인해 주세요.");
+    return { institutionId: institution.id, ...counts };
+  }
+
+  async removeStudent(userId: string | undefined, classId: string, memberId: string, body: unknown) {
+    const actorId = requireUserId(userId);
+    const group = await this.requireClass(classId);
+    await this.requireClassInstructor(actorId, group);
+    if (!isRecord(body) || Object.keys(body).length !== 2
+      || typeof body.studentId !== "string" || !body.studentId.trim()
+      || typeof body.joinedAt !== "string" || body.joinedAt.length !== 24
+      || !Number.isFinite(Date.parse(body.joinedAt)) || new Date(body.joinedAt).toISOString() !== body.joinedAt) {
+      throw new BadRequestException("제외할 학생과 참여 시각을 확인해 주세요.");
+    }
+    const member = await this.store.removeStudent(group.id, memberId, body.studentId, body.joinedAt, actorId);
+    if (!member) throw new ConflictException("반 구성원이나 권한이 바뀌었어요. 목록을 다시 확인해 주세요.");
+    return { member: this.toMemberView(member) };
+  }
+
   async listClassMembers(
     userId: string | undefined,
     classId: string,
-  ): Promise<{ items: readonly EducationClassMemberView[] }> {
+  ) {
     const actorId = requireUserId(userId);
     const classRow = await this.requireClass(classId);
-    await this.requireClassAccess(actorId, classRow);
+    const { institution, member } = await this.requireClassAccess(actorId, classRow);
+    const manager = institution.ownerId === actorId || member?.role === "instructor";
     const rows = await this.store.listClassMembers(classRow.id);
-    return { items: rows.map((row) => this.toMemberView(row)) };
+    return { items: rows.filter((row) => manager || row.status === "active").map((row) => ({
+      ...this.toMemberView(row),
+      canRemove: manager && institution.status === "active" && classRow.status === "active"
+        && row.status === "active" && row.role === "student" && row.userId !== actorId && row.userId !== institution.ownerId,
+    })) };
   }
 
 }
