@@ -50,6 +50,7 @@ import {
   parseGenerativeAspectParam,
   parseGenerativeKindParam,
 } from "./studio-generative-csv";
+import { layeredProjectDocumentId } from "./use-layered-stage-document";
 import { StudioLayeredStageWorkbench, type LayeredStageWorkbenchActivity } from "./StudioLayeredStageWorkbench";
 import { useMediaInference, type MediaInferenceError } from "./useMediaInference";
 import type { MotionWorkflowRequest } from "./motion-workflow-editor";
@@ -138,8 +139,8 @@ export function StudioGenerativePage() {
   const mediaProject = { ownerId: actorId ?? "local", projectId: searchParams.get("id") ?? searchParams.get("projectId") ?? "local" };
   const mediaScope = JSON.stringify([mediaProject.ownerId, mediaProject.projectId, authGeneration]);
   const image = preparedImage?.scope === mediaScope ? preparedImage : null;
-  const [motionPreparation, setMotionPreparation] = useState<(MotionWorkflowRequest & { readonly ownerId: string; readonly projectId: string }) | undefined>();
-  const currentMotionPreparation = motionPreparation?.ownerId === mediaProject.ownerId && motionPreparation.projectId === mediaProject.projectId ? motionPreparation : undefined;
+  const [motionPreparation, setMotionPreparation] = useState<(MotionWorkflowRequest & { readonly ownerId: string; readonly projectId: string; readonly scope: string }) | undefined>();
+  const currentMotionPreparation = motionPreparation?.scope === mediaScope ? motionPreparation : undefined;
   const currentMediaScope = useRef(mediaScope); currentMediaScope.current = mediaScope;
   const layerTransfer = useRef<AbortController | null>(null);
   const [incomingPsd, setIncomingPsd] = useState<(IncomingLayeredPsd & { readonly scope: string }) | undefined>();
@@ -351,7 +352,7 @@ export function StudioGenerativePage() {
               if (active || inference.busy || imageReading) throw new Error(bt("진행 중인 영상 작업이 끝난 뒤 이미지를 가져와 주세요.", "Finish the current video task before importing an image."));
               const revision = ++imageSequence.current;
               setImage({ scope: mediaScope, source: result.dataUrl, name: "image-" + result.id, revision });
-              setMotionPreparation({ ...mediaProject, id: "image-" + revision, operation: "image-to-video", prompt: (result.userPrompt ?? result.prompt).slice(0, PROMPT_LIMIT) });
+              setMotionPreparation({ ...mediaProject, scope: mediaScope, id: "image-" + revision, operation: "image-to-video", prompt: (result.userPrompt ?? result.prompt).slice(0, PROMPT_LIMIT) });
               setImageReading(false); setKind("image-to-video"); inference.clearResult();
               setPrompt((result.userPrompt ?? result.prompt).slice(0, PROMPT_LIMIT));
               setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", "media"); next.delete("mode"); return next; }, { replace: true });
@@ -359,7 +360,7 @@ export function StudioGenerativePage() {
           </Suspense> : null}
         </div>
         <div role="tabpanel" id={`${formId}-layers-panel`} aria-labelledby={`${formId}-layers-tab`} hidden={workspace !== "layers"} tabIndex={0}>
-          {layersVisited ? <StudioLayeredStageWorkbench onActivityChange={setLayerActivity}
+          {layersVisited ? <StudioLayeredStageWorkbench projectId={mediaProject.projectId} onActivityChange={setLayerActivity}
             incomingPsd={incomingPsd?.scope === mediaScope ? incomingPsd : undefined}
             onDismissPsd={(id) => setIncomingPsd((current) => current?.id === id ? undefined : current)} /> : null}
         </div>
@@ -715,7 +716,7 @@ export function StudioGenerativePage() {
                   const dataUrl = await creativeBlobDataUrl(artifact.blob, controller.signal);
                   signal.throwIfAborted();
                   if (controller.signal.aborted || currentMediaScope.current !== mediaScope) throw new Error(bt("프로젝트가 바뀌어 이미지 전달을 멈췄어요.", "Stopped image handoff because the project changed."));
-                  stageContiForLayeredStage({ actorId, targetStage, projectTitle: artifact.name, sceneNumber: 1, cutId: crypto.randomUUID(), dataUrl });
+                  stageContiForLayeredStage({ actorId, documentId: layeredProjectDocumentId(mediaProject.projectId), targetStage, projectTitle: artifact.name, sceneNumber: 1, cutId: crypto.randomUUID(), dataUrl });
                   selectWorkspace("layers");
                 } finally {
                   signal.removeEventListener("abort", abortTransfer);

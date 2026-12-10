@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
 import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb, workbenchStorageKey } from "./layered-stage-storage-and-psd";
-import { useLayeredStageDocument } from "./use-layered-stage-document";
+import { layeredProjectDocumentId, useLayeredStageDocument } from "./use-layered-stage-document";
 import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -283,5 +283,32 @@ describe("가져오기 저장 경계와 취소", () => {
     act(() => hook.result.current.retryStorage());
     await act(async () => new Promise((resolve) => globalThis.setTimeout(resolve, 420)));
     expect(deviceCompareAndSet).not.toHaveBeenCalled();
+  });
+});
+
+describe("작품별 레이어 원고 보존", () => {
+  it("첫 저장·PSD 적용·재열기에서도 같은 계정의 다른 작품과 기본 원고를 보존한다", async () => {
+    const projectA = layeredProjectDocumentId("작품".repeat(80) + "A");
+    const projectB = layeredProjectDocumentId("작품".repeat(80) + "B");
+    const original = createInitialWorkbenchState(2, 2);
+    await saveWorkbenchToLocalDb({ ...original, title: "기본" }, "actor-a");
+    await saveWorkbenchToLocalDb({ ...original, documentId: projectB, title: "다른 작품" }, "actor-a");
+    const current = renderHook(() => useLayeredStageDocument("actor-a", projectA));
+    await waitFor(() => expect(current.result.current.hydrating).toBe(false));
+    expect(current.result.current.document.documentId).toBe(projectA);
+    const incoming = { ...original, documentId: projectA, title: "첫 번째 작품" };
+    await act(async () => current.result.current.importDocument(incoming, current.result.current.revision, current.result.current.documentIdentity));
+    expect(current.result.current.saved).toBe(true);
+    current.unmount();
+    const reopened = renderHook(() => useLayeredStageDocument("actor-a", projectA));
+    await waitFor(() => expect(reopened.result.current.document.title).toBe("첫 번째 작품"));
+    expect(reopened.result.current.canUndo).toBe(false);
+    expect((await loadWorkbenchFromLocalDb("actor-a", projectB))?.title).toBe("다른 작품");
+    expect((await loadWorkbenchFromLocalDb("actor-a", layeredProjectDocumentId("local")))?.title).toBe("기본");
+    expect(await loadWorkbenchFromLocalDb("actor-b", projectA)).toBeNull();
+    expect(() => reopened.result.current.edit((doc) => ({ ...doc, documentId: projectB }))).toThrow(/다른 작품/u);
+    await expect(reopened.result.current.importDocument({ ...incoming, documentId: projectB }, reopened.result.current.revision,
+      reopened.result.current.documentIdentity)).rejects.toThrow(/현재 작업/u);
+    expect((await loadWorkbenchFromLocalDb("actor-a", projectB))?.title).toBe("다른 작품");
   });
 });

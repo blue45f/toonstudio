@@ -3,6 +3,7 @@ import React, { Component, Suspense, lazy, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 
+import { drawMovingPattern, measureMovingMask } from "./creator-handoff-browser-tracking";
 import { creatorWorkflowBrowser } from "./creator-handoff-workflow";
 
 import type { CreativeArtifact, CreativeReference } from "@/domains/creator/generative/creative-tools/creative-provider-schema";
@@ -111,7 +112,10 @@ async function seedArtwork() {
   const [{ createInitialWorkbenchState }, { saveWorkbenchToLocalDb }] = await Promise.all([
     import("@/domains/creator/generative/layered-stage-canvas-engine"), import("@/domains/creator/generative/layered-stage-storage-and-psd"),
   ]);
-  const initial = createInitialWorkbenchState(4, 4);
+  const { layeredProjectDocumentId } = await import("@/domains/creator/generative/use-layered-stage-document");
+  const original = createInitialWorkbenchState(4, 4);
+  await saveWorkbenchToLocalDb({ ...original, title: "기본 원고 보존" }, null);
+  const initial = { ...original, documentId: layeredProjectDocumentId("handoff-browser") };
   const document = { ...initial, title: "기존 원고 보존 검증", layers: initial.layers.map((layer) => {
     if (layer.kind === "folder") return layer;
     const rgba = layer.rgba.slice(); rgba.set([36, 85, 142, 255]); return { ...layer, rgba };
@@ -121,39 +125,45 @@ async function seedArtwork() {
 }
 async function readArtwork() {
   const { loadWorkbenchFromLocalDb } = await import("@/domains/creator/generative/layered-stage-storage-and-psd");
-  return artworkSnapshot(await loadWorkbenchFromLocalDb(null));
+  const { layeredProjectDocumentId } = await import("@/domains/creator/generative/use-layered-stage-document");
+  const legacy = await loadWorkbenchFromLocalDb(null);
+  if (legacy?.title !== "기본 원고 보존") throw new Error("작품의 레이어 인계가 계정 기본 원고를 바꿨어요.");
+  return artworkSnapshot(await loadWorkbenchFromLocalDb(null, layeredProjectDocumentId("handoff-browser")));
 }
 
 async function canvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("검증 PNG를 만들지 못했어요.")), "image/png"));
 }
-async function prepareVideoSource() {
+async function prepareVideoSource(moving = false) {
   if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") throw new Error("실제 WebCodecs VideoEncoder/VideoFrame을 사용할 수 없어요.");
   const [{ muxWebm }, { readCreativeReference }] = await Promise.all([
     import("@/domains/creator/studio-webcodecs-webm"), import("@/domains/creator/generative/creative-tools/creative-input"),
   ]);
-  const config: VideoEncoderConfig = { codec: "vp8", width: 320, height: 180, framerate: 20, bitrate: 500_000, latencyMode: "quality" };
+  const [width, height, framerate] = moving ? [256, 144, 16] as const : [320, 180, 20] as const;
+  const durationUs = 1_000_000 / framerate;
+  const config: VideoEncoderConfig = { codec: "vp8", width, height, framerate, bitrate: moving ? 1_000_000 : 500_000, latencyMode: "quality" };
   if (!(await VideoEncoder.isConfigSupported(config)).supported) throw new Error("검증용 VP8 원본을 인코딩할 수 없어요.");
-  const canvas = document.createElement("canvas"); canvas.width = 320; canvas.height = 180;
+  const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
   const context = canvas.getContext("2d", { alpha: false });
   if (!context) throw new Error("검증 영상 캔버스를 열지 못했어요.");
   const frames: WebmFrameInput[] = []; let failure: Error | null = null;
   const encoder = new VideoEncoder({ output(chunk) {
     const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
-    frames.push({ data, timestampUs: chunk.timestamp, durationUs: 50_000, keyFrame: chunk.type === "key" });
+    frames.push({ data, timestampUs: chunk.timestamp, durationUs, keyFrame: chunk.type === "key" });
   }, error(error) { failure = error; } });
   try {
     encoder.configure(config);
-    for (let index = 0; index < 40; index += 1) {
-      context.fillStyle = index < 20 ? "#24558e" : "#b56323"; context.fillRect(0, 0, 320, 180);
-      const frame = new VideoFrame(canvas, { timestamp: index * 50_000, duration: 50_000 });
-      try { encoder.encode(frame, { keyFrame: index % 20 === 0 }); } finally { frame.close(); }
+    for (let index = 0; index < 2 * framerate; index += 1) {
+      if (moving) drawMovingPattern(context, index);
+      else { context.fillStyle = index < 20 ? "#24558e" : "#b56323"; context.fillRect(0, 0, width, height); }
+      const frame = new VideoFrame(canvas, { timestamp: index * durationUs, duration: durationUs });
+      try { encoder.encode(frame, { keyFrame: moving || index % framerate === 0 }); } finally { frame.close(); }
       if (encoder.encodeQueueSize > 4) await encoder.flush();
     }
     await encoder.flush(); if (failure) throw failure;
-    const muxed = muxWebm({ track: { codecId: "V_VP8", width: 320, height: 180, defaultDurationNs: 50_000_000 }, frames });
+    const muxed = muxWebm({ track: { codecId: "V_VP8", width, height, defaultDurationNs: durationUs * 1000 }, frames });
     videoSource = { ...await readCreativeReference(new File([Uint8Array.from(muxed.bytes).buffer], "합성-원본.webm", { type: "video/webm" }), "reference", new AbortController().signal), role: "source" };
-    updateVideo?.(videoSource);
+    uiMask = null; updateVideo?.(videoSource);
     return { width: videoSource.width, height: videoSource.height, durationSec: videoSource.durationSec, bytes: muxed.bytes.length, frames: frames.length, sha256: await digest(muxed.bytes), hasAudioTrack: muxed.hasAudioTrack };
   } finally { if (encoder.state !== "closed") encoder.close(); canvas.width = 0; canvas.height = 0; }
 }
@@ -188,7 +198,7 @@ function trackTypes(bytes: Uint8Array): number[] {
     return [...bytes.subarray(type.start, type.end)].reduce((value, byte) => value * 256 + byte, 0);
   });
 }
-async function inspectMask(mask: CreativeReference) {
+async function inspectMask(mask: CreativeReference, moving = false) {
   const [{ creativeReferenceBlob }, { openGeneratedVideo, seekGeneratedVideoFrame }] = await Promise.all([
     import("@/domains/creator/generative/creative-tools/creative-input"), import("@/domains/creator/generative/generated-video-media"),
   ]);
@@ -199,9 +209,10 @@ async function inspectMask(mask: CreativeReference) {
   if (!context) { opened.dispose(); throw new Error("출력 마스크 픽셀을 읽지 못했어요."); }
   try {
     const samples = [];
-    for (const time of [0.25, 1, 1.75]) {
+    for (const time of moving ? [0.1, 0.26, 0.51, 1.01, 1.51, 1.76, 1.93] : [0.25, 1, 1.75]) {
       await seekGeneratedVideoFrame(opened.video, time, new AbortController().signal);
       context.drawImage(opened.video, 0, 0);
+      if (moving) { samples.push(measureMovingMask(context, time)); continue; }
       const center = [...context.getImageData(160, 90, 1, 1).data];
       const corner = [...context.getImageData(5, 5, 1, 1).data];
       samples.push({ time, center, corner });
@@ -288,7 +299,7 @@ const api = {
   mode: "synthetic-local-fixture" as const, get ready() { return ready; }, get manuscriptText() { return manuscriptText; },
   verifyLayerPixels, prepareVideoSource, verifyVideoMask, seedArtwork, readArtwork, inspectVideoCaptionRequirement,
   hasUiMask: () => uiMask !== null,
-  inspectUiMask: () => { if (!uiMask) throw new Error("UI가 아직 영상 마스크를 반환하지 않았어요."); return inspectMask(uiMask); },
+  inspectUiMask: (moving = false) => { if (!uiMask) throw new Error("UI가 아직 영상 마스크를 반환하지 않았어요."); return inspectMask(uiMask, moving); },
 };
 Object.assign(window, { creatorHandoffBrowser: api, creatorWorkflowBrowser });
 export function mountCreatorHandoffFixture(theme: "light" | "dark" | "contrast") {

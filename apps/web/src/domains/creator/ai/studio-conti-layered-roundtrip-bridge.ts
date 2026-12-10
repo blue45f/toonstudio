@@ -60,6 +60,13 @@ function scopeOf(actorId: string | null | undefined): string {
   return trimmed ? trimmed.slice(0, 120) : "guest";
 }
 
+// 기본 원고의 구버전 주소는 유지한다. 작품이 있으면 전달·구독·삭제 모두 같은 주소를 쓴다.
+function handoffScope(actorId: string | null | undefined, documentId?: string): string {
+  return !documentId || documentId === "local-layered-document"
+    ? scopeOf(actorId)
+    : JSON.stringify(["layered-project", actorId ?? null, documentId]);
+}
+
 function storageKey(scope: string): string {
   return `${STORAGE_PREFIX}${encodeURIComponent(scope)}`;
 }
@@ -303,6 +310,7 @@ function notifyRoundtripChange(
 
 export function stageContiForLayeredStage(input: {
   readonly actorId?: string | null;
+  readonly documentId?: string;
   readonly targetStage: ContiRoundtripTargetStage;
   readonly projectTitle?: string;
   readonly sceneNumber: number;
@@ -310,7 +318,7 @@ export function stageContiForLayeredStage(input: {
   readonly dataUrl: string;
   readonly recipe?: ComfyProvenanceRecipeInput | ComfyProvenanceRecipeSnapshot;
 }): StudioContiToLayeredStagePacket {
-  const scope = scopeOf(input.actorId);
+  const scope = handoffScope(input.actorId, input.documentId);
   const bytes = decodeContiRoundtripDataUrl(input.dataUrl);
   const inspected = inspectComfyInputRasterBytes(bytes);
   const packetId = crypto.randomUUID();
@@ -359,9 +367,10 @@ export function stageContiForLayeredStage(input: {
 }
 
 export function readStagedContiForLayeredStage(
-  actorId?: string | null
+  actorId?: string | null,
+  documentId?: string
 ): StudioContiToLayeredStagePacket | null {
-  const scope = scopeOf(actorId);
+  const scope = handoffScope(actorId, documentId);
   const inMemory = memoryStore.get(scope);
   if (inMemory) return inMemory;
   if (typeof sessionStorage === "undefined") return null;
@@ -377,9 +386,10 @@ export function readStagedContiForLayeredStage(
 }
 
 export function clearStagedContiForLayeredStage(
-  actorId?: string | null
+  actorId?: string | null,
+  documentId?: string
 ): void {
-  const scope = scopeOf(actorId);
+  const scope = handoffScope(actorId, documentId);
   memoryStore.delete(scope);
   if (typeof sessionStorage !== "undefined") {
     try {
@@ -393,9 +403,10 @@ export function clearStagedContiForLayeredStage(
 
 export function subscribeContiForLayeredStage(
   actorId: string | null | undefined,
-  onChange: (packet: StudioContiToLayeredStagePacket | null) => void
+  onChange: (packet: StudioContiToLayeredStagePacket | null) => void,
+  documentId?: string
 ): () => void {
-  const scope = scopeOf(actorId);
+  const scope = handoffScope(actorId, documentId);
   const onDomEvent = (event: Event): void => {
     const detail = (event as CustomEvent<{ scope?: unknown; packet?: unknown }>)
       .detail;

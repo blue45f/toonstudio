@@ -152,8 +152,10 @@ describe("생성 실험실의 이미지 → 모션 전달", () => {
     const file = new File(["8BPS"], "분리.psd", { type: "image/vnd.adobe.photoshop" });
     await act(async () => tool.onLayers?.(file, new AbortController().signal));
     await waitFor(() => expect(currentLocation().get("view")).toBe("layers"));
+    expect(mocks.layerRenders.at(-1)?.projectId).toBe("project-a");
     expect(mocks.layerRenders.at(-1)?.incomingPsd?.file).toBe(file);
     fireEvent.click(screen.getByRole("button", { name: "작품 B로 이동" }));
+    expect(mocks.layerRenders.at(-1)?.projectId).toBe("project-b");
     expect(mocks.layerRenders.at(-1)?.incomingPsd).toBeUndefined();
     fireEvent.click(screen.getByRole("button", { name: "작품 A로 이동" }));
     expect(mocks.layerRenders.at(-1)?.incomingPsd).toBeUndefined();
@@ -214,6 +216,22 @@ describe("생성 실험실의 이미지 → 모션 전달", () => {
     expect(currentMotion().preparation?.id).not.toBe(firstId);
     expect(currentMotion().preparation?.prompt).toBe(SAVED_IMAGE.prompt);
     expect(mocks.inference.submit).not.toHaveBeenCalled();
+  });
+
+  it("같은 계정으로 재인증해도 새 세션의 첫 렌더부터 이전 모션 준비를 전달하지 않는다", async () => {
+    renderPage();
+    await sendSavedImage();
+    const before = mocks.motionRenders.length;
+    const original = useApp.getState().authGeneration;
+    try {
+      act(() => useApp.setState({ authGeneration: original + 1 }));
+      expect(mocks.motionRenders.length).toBeGreaterThan(before);
+      for (const props of mocks.motionRenders.slice(before)) {
+        expect(props.image).toBeNull();
+        expect(props.preparation).toBeUndefined();
+      }
+      expect(mocks.inference.submit).not.toHaveBeenCalled();
+    } finally { act(() => useApp.setState({ authGeneration: original })); }
   });
 
   it.each(["계정", "작품"] as const)("%s이 바뀌면 첫 렌더부터 이전 이미지와 준비 요청을 넘기지 않고 복귀해도 되살리지 않는다", async (change) => {

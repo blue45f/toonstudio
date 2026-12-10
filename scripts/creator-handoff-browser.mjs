@@ -38,6 +38,11 @@ if (selected && !profiles.some((profile) => profile.name === selected)) throw ne
 if (selectedTheme && !themes.includes(selectedTheme)) throw new Error("THEME은 light, dark 또는 contrast여야 합니다.");
 const required = [fixtureFile, join(root, "apps/web/vite.config.ts"),
   join(root, "apps/web/src/domains/creator/planning/plotr/story-manuscript-pdf.ts"),
+  join(root, "e2e/fixtures/creator-handoff-browser-tracking.ts"),
+  join(root, "apps/web/src/domains/creator/generative/creative-tools/CreativeMaskMovement.tsx"),
+  join(root, "apps/web/src/domains/creator/generative/creative-tools/creative-video-mask-motion.ts"),
+  join(root, "apps/web/src/domains/creator/generative/creative-tools/creative-video-mask-tracking.ts"),
+  join(root, "apps/web/src/domains/creator/generative/creative-tools/creative-video-mask-plan.ts"),
   join(root, "apps/web/src/domains/creator/generative/creative-tools/creative-video-mask-export.ts"),
   join(root, "apps/web/src/domains/creator/generative/creative-tools/CreativeVideoMaskEditor.tsx"),
   join(root, "apps/web/src/domains/creator/ai-assist/modeler-image-handoff.ts"),
@@ -580,6 +585,48 @@ async function runProfile(profile) {
       return { ...details, input: "실제 pointer(mouse) 사각형 그리기; mobile은 터치 viewport", passed: videoMaskPass(details) };
     });
     await step("fixture-accessibility", () => capture(page, result, "fixture", '[data-testid="creator-handoff-fixture"]'));
+    await step("video-mask-tracking", async () => {
+      const ui = page.getByTestId("handoff-video-ui");
+      const button = (name) => ui.getByRole("button", { name, exact: true });
+      const label = (name) => ui.getByLabel(name, { exact: true });
+      const source = await page.evaluate(() => window.creatorHandoffBrowser.prepareVideoSource(true));
+      await page.waitForFunction(() => {
+        const video = document.querySelector('[data-testid="handoff-video-ui"] video');
+        return video?.videoWidth === 256 && video.videoHeight === 144 && !window.creatorHandoffBrowser.hasUiMask();
+      });
+      await label("시작 (초)").fill("0.25"); await label("끝 (초)").fill("1.75");
+      await label("영역 선택 기준 시각 (초)").fill("1");
+      await button("이 프레임에서 영역 선택").click();
+      await button("사각형").click();
+      const canvas = ui.getByRole("img", { name: "마스크 그리기 캔버스", exact: true });
+      await canvas.scrollIntoViewIfNeeded();
+      const box = await canvas.boundingBox(); assert.ok(box, "이동 영역을 그릴 캔버스가 없습니다.");
+      await page.mouse.move(box.x + box.width * 108 / 256, box.y + box.height * 52 / 144);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 148 / 256, box.y + box.height * 92 / 144, { steps: 5 });
+      await page.mouse.up();
+      await button("영역 이동 설정").click();
+      await button("이 기기에서 이동 추적").click();
+      const score = await ui.getByText(/최저 일치 점수/).innerText({ timeout: 70000 });
+      const positions = await ui.locator("select option:not(:disabled)").evaluateAll((nodes) => nodes.map((node) => Number(node.value)));
+      await button("영상 마스크 만들기").click();
+      await page.waitForFunction(() => window.creatorHandoffBrowser.hasUiMask(), undefined, { timeout: 90000 });
+      const mask = await page.evaluate(() => window.creatorHandoffBrowser.inspectUiMask(true));
+      const screen = await capture(page, result, "video-tracking", '[data-testid="handoff-video-ui"]');
+      await label("영역 선택 기준 시각 (초)").fill("1.5");
+      const horizontal = label("가로 이동");
+      const before = Number(await horizontal.inputValue());
+      assert.equal(await page.evaluate(() => window.creatorHandoffBrowser.hasUiMask()), true, "시각 이동만으로 마스크가 해제됐어요.");
+      await horizontal.press("ArrowLeft");
+      const after = Number(await horizontal.inputValue());
+      const detached = await page.evaluate(() => !window.creatorHandoffBrowser.hasUiMask());
+      return { source, positions, score, mask, before, after, detached, input: "pointer(mouse)·키보드",
+        passed: screen.passed && source.frames === 32 && !source.hasAudioTrack && positions.length === 13
+          && positions[0] === 250000 && positions[6] === 1000000 && positions.at(-1) === 1749000
+          && mask.width === 256 && mask.height === 144 && Math.abs(mask.durationSec - 2) <= 0.05
+          && mask.tracks.length === 1 && mask.tracks[0] === 1 && mask.samples.length === 7 && mask.samples.every((sample) => sample.passed)
+          && before >= 29 && before <= 35 && after === before - 1 && detached };
+    });
     await step("codec-resource-cleanup", async () => {
       const details = await page.evaluate(() => window.creatorHandoffObservation.snapshot());
       return { ...details, passed: details.encoders.length >= 3 && details.encoders.every((encoder) => encoder.state === "closed") && details.bitmaps.length > 0 && details.bitmaps.every((bitmap) => bitmap.closed)
@@ -645,7 +692,7 @@ async function runProfile(profile) {
       && !result.failedRequests.some((entry) => !entry.expected && !entry.expectedLifecycleCancellation) && !result.blockedRequests.length && !fixture.unexpectedResponses.length
       && result.imagePayloadChecks.every((check) => check.passed === true)
       && !result.warnings.some((entry) => /fake worker/iu.test(entry.message));
-    result.passed = result.strictErrorsZero && result.checks.length === 11 && result.checks.every((check) => check.passed) && result.states.every((state) => state.passed);
+    result.passed = result.strictErrorsZero && result.checks.length === 12 && result.checks.every((check) => check.passed) && result.states.every((state) => state.passed);
     await flush();
   }
 }

@@ -6,6 +6,9 @@ on:
     paths:
       - .github/workflows/creator-handoff.yml
       - apps/web/src/domains/creator/generative/**
+      - apps/web/src/domains/creator/ai/studio-conti-layered-roundtrip-bridge*
+      - apps/web/src/domains/creator/studio-webcodecs-*
+      - apps/web/src/domains/creator/export/studio-webcodecs-video-export*
       - apps/web/src/domains/creator/planning/plotr/**
       - apps/web/src/domains/creator/ai-assist/**
       - apps/web/src/domains/market/components/MarketAcquisition*
@@ -27,6 +30,9 @@ on:
     paths:
       - .github/workflows/creator-handoff.yml
       - apps/web/src/domains/creator/generative/**
+      - apps/web/src/domains/creator/ai/studio-conti-layered-roundtrip-bridge*
+      - apps/web/src/domains/creator/studio-webcodecs-*
+      - apps/web/src/domains/creator/export/studio-webcodecs-video-export*
       - apps/web/src/domains/creator/planning/plotr/**
       - apps/web/src/domains/creator/ai-assist/**
       - apps/web/src/domains/market/components/MarketAcquisition*
@@ -93,6 +99,8 @@ jobs:
           apps/web/src/domains/creator/generative/layered-stage-import-group.test.ts
           apps/web/src/domains/creator/generative/layered-stage-sqlite-storage.test.ts
           apps/web/src/domains/creator/generative/use-layered-stage-document.test.tsx
+          apps/web/src/domains/creator/generative/LayeredStageProjectSession.test.tsx
+          apps/web/src/domains/creator/ai/studio-conti-layered-roundtrip-bridge.test.ts
           apps/web/src/domains/creator/generative/generated-video-frame.test.ts
           apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx
           apps/web/src/domains/creator/generative/StudioGenerativePage.motion.test.tsx
