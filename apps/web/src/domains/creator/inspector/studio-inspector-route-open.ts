@@ -52,7 +52,7 @@ export function openStudioInspectorRouteSurface(input: {
   readonly mobileSheetTarget: StudioMobileSheet | null;
   readonly selectRoute: (route: StudioInspectorRoute) => void;
   readonly setRightPanelOpen: (open: boolean) => void;
-  readonly scheduleMobileSheet: (sheet: NonNullable<StudioMobileSheet>, beforeOpen?: () => void) => void;
+  readonly scheduleMobileSheet: (sheet: NonNullable<StudioMobileSheet>, beforeOpen: () => void) => void;
   readonly setSelectionReturnFocus: (value: boolean) => void;
 }): void {
   const active = typeof document === "undefined" ? null : document.activeElement;
