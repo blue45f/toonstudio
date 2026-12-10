@@ -4,6 +4,8 @@ import { parseStudioUploadImageDimensions } from "../../studio-upload-image-safe
 
 export const workspaceText = (ko: string, en: string) => translateBilingualPair("CreativeWorkspace", ko, en);
 export const CREATIVE_LIMITS = { assets: 48, items: 160, imageBytes: 12 * 1024 * 1024, totalBytes: 48 * 1024 * 1024, metadataCharacters: 10 * 1024 * 1024, pixels: 4_194_304, imageEdge: 4096, promptCharacters: 24_000, boardWidth: 1200, boardHeight: 800 } as const;
+// AI 설정의 모델 ID 300자와 공개 호스트 이름의 길이를 생성·저장에 동일하게 적용한다.
+export const CREATIVE_GENERATION_METADATA_LIMITS = { model: 300, provider: 253 } as const;
 // 저장된 JSON의 문자 상한은 제어문자 이스케이프도 포함한다. UTF-8은 그 UTF-16 길이의 최대 3배다.
 // 원본의 base64 64MiB + 메타데이터 30MiB + 들여쓰기·이미지별 패딩 여유 2MiB를 왕복에 함께 적용한다.
 export const CREATIVE_BOARD_FILE_BYTE_LIMIT = Math.ceil(CREATIVE_LIMITS.totalBytes / 3) * 4
@@ -16,7 +18,9 @@ export function creativeScopeKey(scope: CreativeScope): string { const value = c
 
 export const creativeAssetMetadataSchema = z.object({
   id, name: z.string().min(1).max(180), width: z.number().int().min(1).max(CREATIVE_LIMITS.imageEdge), height: z.number().int().min(1).max(CREATIVE_LIMITS.imageEdge),
-  prompt: z.string().max(CREATIVE_LIMITS.promptCharacters).optional(), provider: z.string().max(120).optional(), model: z.string().max(180).optional(),
+  prompt: z.string().max(CREATIVE_LIMITS.promptCharacters).optional(),
+  provider: z.string().max(CREATIVE_GENERATION_METADATA_LIMITS.provider).optional(),
+  model: z.string().max(CREATIVE_GENERATION_METADATA_LIMITS.model).optional(),
   createdAt: z.string().datetime(), favorite: z.boolean(),
 }).strict();
 export const creativeAssetSchema = creativeAssetMetadataSchema.extend({ dataUrl: z.string().min(1).max(17 * 1024 * 1024) });

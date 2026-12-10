@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CREATIVE_LIMITS,
+  CREATIVE_GENERATION_METADATA_LIMITS,
   addCreativeAsset,
   alignCreativeItems,
   createCreativeBoardItem,
@@ -77,6 +78,20 @@ describe("creative-workspace-model 원본 검증", () => {
   it("용량이 큰 문자열은 디코딩 전에 거부한다", () => {
     const tooLarge = "data:image/png;base64," + "A".repeat(17 * 1024 * 1024);
     expect(() => creativeImageBytes(tooLarge)).toThrow();
+  });
+
+  it("생성과 같은 모델·제공자 상한까지 메타데이터를 손실 없이 보존한다", () => {
+    const model = "m".repeat(CREATIVE_GENERATION_METADATA_LIMITS.model);
+    const provider = ["a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(61)].join(".");
+    expect(model).toHaveLength(300); expect(provider).toHaveLength(CREATIVE_GENERATION_METADATA_LIMITS.provider);
+    const saved = addCreativeAsset(emptyCreativeWorkspace(), { dataUrl: PNG, name: "model.png", width: 1, height: 1, model, provider });
+    expect(parseCreativeWorkspace(saved).assets[0]).toMatchObject({ model, provider, dataUrl: PNG });
+  });
+
+  it.each(["model", "provider"] as const)("%s 상한을 넘는 메타데이터는 가져오기와 자산 추가에서 거절한다", field => {
+    const invalid = { ...asset(), [field]: "x".repeat(CREATIVE_GENERATION_METADATA_LIMITS[field] + 1) };
+    expect(() => parseCreativeWorkspace(workspace([invalid], []))).toThrow();
+    expect(() => addCreativeAsset(emptyCreativeWorkspace(), invalid)).toThrow();
   });
 });
 
