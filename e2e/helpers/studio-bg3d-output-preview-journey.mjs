@@ -34,6 +34,7 @@ export async function exerciseBg3dOutputPreview(dialog, mobile, checkpoint) {
   expect(selectedBefore.length).toBeGreaterThan(0);
   if (mobile) await beautyTrigger.tap();
   else {
+    await dialog.page().mouse.move(0, 0);
     // 실제 Tab 이동으로 진입한다. GPU 촬영이 조상 inert를 켜서 초점을 빼앗으면 아래 검사가 실패한다.
     await beautyTrigger.press("Shift+Tab");
     await passes.getByRole("checkbox", { name: "원본 렌더", exact: true }).press("Tab");

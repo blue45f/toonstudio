@@ -51,13 +51,14 @@ function snapshotBundle(layers: readonly Layer[]) {
   expect(passes.map(layer => layer.bg3dLtRole).sort()).toEqual(["color", "depth", "main-line", "shadow", "texture-line", "tone"]);
   expect(new Set(passes.map(layer => layer.bg3dLtBundleId)).size).toBe(1);
   const anchor = passes.find(layer => layer.bg3dScene);
-  expect(anchor?.bg3dScene?.nodes.some(node => node.kind === "primitive")).toBe(true);
+  if (!anchor?.bg3dScene) throw new Error("여섯 출력 레이어에 연결된 3D 원본이 없어요.");
+  expect(anchor.bg3dScene.nodes.some(node => node.kind === "primitive")).toBe(true);
   return {
-    anchorId: anchor!.id,
-    scene: anchor!.bg3dScene,
+    anchorId: anchor.id,
+    scene: anchor.bg3dScene,
     passes: passes.map(({ src, ...layer }) => {
-      expect(src).toMatch(/^data:image\/png;base64,/u);
-      return { ...layer, pngSha256: createHash("sha256").update(src!).digest("hex") };
+      if (!src?.startsWith("data:image/png;base64,")) throw new Error(`출력 레이어 ${layer.id}에 PNG 데이터가 없어요.`);
+      return { ...layer, pngSha256: createHash("sha256").update(src).digest("hex") };
     }),
   };
 }
@@ -103,15 +104,23 @@ for (const device of [
         await openBg3dUiCamera(dialog);
         const launcher = dialog.getByTestId("bg3d-advanced-workbench-launcher-toggle");
         await launcher.click();
+        const examples = dialog.getByTestId("spatial-modeler-example-tools");
+        await examples.locator(":scope > summary").click({ timeout: 60_000 });
         const sixPass = dialog.getByTestId("sketchup-lt-apply-btn");
-        await expect(sixPass).toBeEnabled({ timeout: 60_000 });
-        await sixPass.click();
+        await expect(sixPass).toBeVisible();
+        await expect(sixPass).toBeEnabled();
+        await sixPass.click({ timeout: 30_000 });
         await expect(sixPass).toHaveAttribute("aria-pressed", "true");
         await launcher.click();
         const insert = dialog.getByRole("button", { name: /^(컬러|톤) 배경 추가$/u });
         await expect(insert).toBeEnabled();
         await insert.click();
-        await expect(dialog).toBeHidden({ timeout: 120_000 });
+        try {
+          await expect(dialog).toBeHidden({ timeout: 90_000 });
+        } catch (error) {
+          const alert = await dialog.getByRole("alert").allTextContents();
+          throw new Error(`원고에 3D 배경을 추가하지 못했어요. ${alert.join(" ")}`, { cause: error });
+        }
       });
 
       const saved = snapshotBundle(await exportLayers(page));

@@ -68,10 +68,50 @@ export async function inspectBg3dEditorUi(page, selector) {
 /** 거대한 편집기 전체를 한 번에 분석하지 않고 현재 열린 제품 영역을 순차 검사한다. */
 export async function inspectBg3dEditorContrast(page, selector) {
   const result = await new AxeBuilder({ page }).include(selector).withRules(["color-contrast", "button-name", "label"]).analyze();
+  const resolvedAfterScroll = [];
+  for (const rule of result.incomplete.filter(item => item.id === "color-contrast")) {
+    for (const node of rule.nodes) {
+      if (node.target.length !== 1 || typeof node.target[0] !== "string"
+        || !node.any.some(check => check.data?.messageKey === "elmPartiallyObscured")) continue;
+      const target = node.target[0], locator = page.locator(target);
+      if (await locator.count() !== 1) continue;
+      const scrollPositions = await locator.evaluate(element => {
+        const positions = [];
+        for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+          positions.push([ancestor.scrollLeft, ancestor.scrollTop]);
+        }
+        element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        return positions;
+      });
+      try {
+        const retry = await new AxeBuilder({ page }).include(target).withRules(["color-contrast"]).analyze();
+        const checks = retry.passes.flatMap(pass => pass.nodes);
+        for (const entry of checks) {
+          if (entry.target.length !== 1 || typeof entry.target[0] !== "string"
+            || !await locator.evaluate((element, matched) => element.matches(matched), entry.target[0])) continue;
+          const ratio = entry.any.find(check => check.id === "color-contrast")?.data?.contrastRatio;
+          if (typeof ratio === "number" && ratio >= 4.5) resolvedAfterScroll.push({ node, target, ratio });
+        }
+        result.violations.push(...retry.violations);
+      } finally {
+        await locator.evaluate((element, positions) => {
+          let ancestor = element.parentElement;
+          for (const [left, top] of positions) {
+            if (!ancestor) break;
+            ancestor.scrollTo({ left, top, behavior: "instant" });
+            ancestor = ancestor.parentElement;
+          }
+        }, scrollPositions);
+      }
+    }
+  }
   const summarize = items => items.map(item => ({ id: item.id, impact: item.impact, description: item.description,
     nodes: item.nodes.map(node => ({ target: node.target, html: node.html, failureSummary: node.failureSummary,
       checks: [...node.any, ...node.all, ...node.none].map(check => ({ id: check.id, message: check.message, data: check.data })) })) }));
-  return { violations: summarize(result.violations), incomplete: summarize(result.incomplete),
+  const incomplete = result.incomplete.map(rule => ({ ...rule, nodes: rule.nodes.filter(node =>
+    !resolvedAfterScroll.some(resolution => resolution.node === node)) })).filter(rule => rule.nodes.length > 0);
+  return { violations: summarize(result.violations), incomplete: summarize(incomplete),
+    resolvedAfterScroll: resolvedAfterScroll.map(({ target, ratio }) => ({ target, ratio })),
     passes: result.passes.map(item => ({ id: item.id, nodes: item.nodes.length })) };
 }
 
