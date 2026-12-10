@@ -1,7 +1,12 @@
+// @vitest-environment jsdom
+
 import { readFileSync } from "node:fs";
 
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import { openStudioInspectorRouteSurface } from "./inspector/studio-inspector-route-open";
+import { runStudioMobileInspectorReturnFocusEffect } from "./studio-cuttoon-edit/studio-host-wave6-tool-memory-and-brush-helpers";
 
 interface ModuleShape {
   readonly allImports: readonly string[];
@@ -257,9 +262,71 @@ describe("Studio mobile editing dock module boundary", () => {
     expect(page.source).toContain("dismissBrushManager: dismissBrushManagerToDraw,");
     expect(page.source).not.toContain("dismissBrushManager={dismissBrushManagerToDraw}");
     expect(page.source).toContain("mobileInspectorSelectionReturnFocusRef");
-    expect(page.source).toContain('[data-studio-selection-properties-trigger="true"]');
+    expect(page.namedValueImports.get("runStudioMobileInspectorReturnFocusEffect")).toBe(
+      "./studio-cuttoon-edit/studio-host-wave6-tool-memory-and-brush-helpers",
+    );
+    expect(page.source).toMatch(
+      /useLayoutEffect\(\(\) => \{\s*runStudioMobileInspectorReturnFocusEffect\(\{\s*previousModalMobileSheetForReturnFocusRef, modalMobileSheet,\s*mobileInspectorSelectionReturnFocusRef, isMobile, mobileSheet, studioRootRef,/u,
+    );
+    expect(dock.namedValueImports.has("runStudioMobileInspectorReturnFocusEffect")).toBe(false);
     expect(page.source).toContain('[data-studio-mobile-workspace-toggle="true"]');
     expect(dock.source).toContain('data-studio-selection-properties-trigger="true"');
+    expect(dock.source).toContain('data-studio-mobile-workspace-toggle="true"');
+  });
+
+  it.each([
+    ["선택 속성 버튼", false],
+    ["원래 버튼이 사라졌을 때 작업공간 버튼", true],
+  ] as const)("모바일 속성 시트를 닫으면 %s으로 초점을 돌려준다", (_label, removeLauncher) => {
+    const root = document.createElement("div");
+    const launcher = document.createElement("button");
+    launcher.dataset.studioSelectionPropertiesTrigger = "true";
+    const workspaceToggle = document.createElement("button");
+    workspaceToggle.dataset.studioMobileWorkspaceToggle = "true";
+    const dialog = document.createElement("div");
+    dialog.tabIndex = -1;
+    root.append(launcher, workspaceToggle, dialog);
+    document.body.append(root);
+    const previousModalMobileSheetForReturnFocusRef: { current: string | null } = { current: null };
+    const mobileInspectorSelectionReturnFocusRef = { current: false };
+    const transition = (sheet: string | null) => runStudioMobileInspectorReturnFocusEffect({
+      previousModalMobileSheetForReturnFocusRef,
+      modalMobileSheet: sheet,
+      mobileInspectorSelectionReturnFocusRef,
+      isMobile: true,
+      mobileSheet: sheet,
+      studioRootRef: { current: root },
+      mobileWorkspaceToggleSelector: '[data-studio-mobile-workspace-toggle="true"]',
+    });
+    try {
+      launcher.focus();
+      openStudioInspectorRouteSurface({
+        editor: root,
+        route: { primary: "properties" },
+        mobileSheetTarget: "props",
+        selectRoute: vi.fn(),
+        setRightPanelOpen: vi.fn(),
+        scheduleMobileSheet: (sheet, beforeOpen) => {
+          beforeOpen();
+          transition(sheet);
+        },
+        setSelectionReturnFocus: (value) => { mobileInspectorSelectionReturnFocusRef.current = value; },
+      });
+      expect(mobileInspectorSelectionReturnFocusRef.current).toBe(true);
+      dialog.focus();
+      expect(document.activeElement).toBe(dialog);
+      if (removeLauncher) launcher.remove();
+
+      transition(null);
+
+      expect(document.activeElement).toBe(removeLauncher ? workspaceToggle : launcher);
+      expect(mobileInspectorSelectionReturnFocusRef.current).toBe(false);
+      dialog.focus();
+      transition(null);
+      expect(document.activeElement).toBe(dialog);
+    } finally {
+      root.remove();
+    }
   });
 
   it("exposes draw-sheet dialog semantics only while the non-modal sheet is visible", () => {
