@@ -1,14 +1,28 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { deviceRead, deviceCompareAndSet, layeredTestDatabase, resetLayeredStageTestStorageMocks } from "./__tests__/layered-stage-storage-fixture";
+import { deviceRead, deviceCompareAndSet, layeredTestAssets, layeredTestDatabase, resetLayeredStageTestStorageMocks } from "./__tests__/layered-stage-storage-fixture";
 import { LAYERED_WORKBENCH_NAMESPACE } from "./layered-stage-storage-authority";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
 import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb, workbenchStorageKey } from "./layered-stage-storage-and-psd";
 import { useLayeredStageDocument } from "./use-layered-stage-document";
+import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+function deferred() {
+  let finish: (() => void) | undefined;
+  const promise = new Promise<void>((resolve) => { finish = resolve; });
+  return { promise, resolve: () => { if (!finish) throw new Error("대기 중인 저장 작업이 없어요."); finish(); } };
+}
+
+async function savedDocument() {
+  await saveWorkbenchToLocalDb({ ...createInitialWorkbenchState(2, 2), title: "기존 저장 원고" }, "actor-a");
+  const hook = renderHook(() => useLayeredStageDocument("actor-a"));
+  await waitFor(() => expect(hook.result.current.saved).toBe(true));
+  return hook;
+}
 
 describe("실제 저장 완료와 원본 보존", () => {
   it("읽기 실패한 원본은 편집하더라도 자동 저장으로 덮어쓰지 않는다", async () => {
@@ -107,4 +121,155 @@ it("첫 저장소 읽기 실패를 복구하면 다른 원고 수명으로 바�
   await waitFor(() => expect(hook.result.current.document.title).toBe("저장소의 원고"));
   expect(hook.result.current.documentIdentity).not.toBe(beforeRestore);
   expect(hook.result.current.isCurrentDocument(beforeRestore)).toBe(false);
+});
+
+describe("가져오기 저장 경계와 취소", () => {
+  it("수신 메모리 계산에 되돌리기 픽셀을 포함하고 공유 버퍼를 중복 계산하지 않는다", async () => {
+    const hook = await savedDocument();
+    const bytes = hook.result.current.retainedBytes;
+    const layer = hook.result.current.document.layers.find((entry) => entry.kind === "raster");
+    if (!layer) throw new Error("래스터 검증 원고가 없어요.");
+    act(() => hook.result.current.edit((document) => ({ ...document, title: "픽셀을 공유하는 편집" })));
+    expect(hook.result.current.retainedBytes).toBe(bytes);
+    act(() => hook.result.current.edit((document) => ({
+      ...document, layers: document.layers.map((entry) => entry.id === layer.id ? { ...layer, rgba: layer.rgba.slice() } : entry),
+    })));
+    expect(hook.result.current.retainedBytes).toBe(bytes + layer.rgba.byteLength);
+    act(() => hook.result.current.undo());
+    expect(hook.result.current.retainedBytes).toBe(bytes);
+  });
+
+  it("실제 CAS 완료 전에는 기존 원고를 유지하고 완료 후 저장된 가져오기를 적용한다", async () => {
+    const hook = await savedDocument();
+    const before = hook.result.current.document;
+    const identity = hook.result.current.documentIdentity;
+    const entered = deferred();
+    const release = deferred();
+    deviceCompareAndSet.mockImplementationOnce(async (...args) => {
+      entered.resolve();
+      await release.promise;
+      return layeredTestDatabase().kvCompareAndSet(...args);
+    });
+    let importing = Promise.resolve();
+    act(() => {
+      importing = hook.result.current.importDocument({ ...before, title: "가져온 원고" }, hook.result.current.revision, identity);
+    });
+    await entered.promise;
+    expect(hook.result.current.document).toBe(before);
+    await act(async () => { release.resolve(); await importing; });
+    expect(hook.result.current.document.title).toBe("가져온 원고");
+    expect(hook.result.current.documentIdentity).not.toBe(identity);
+    expect(hook.result.current.saved).toBe(true);
+    expect(hook.result.current.storageError).toBeNull();
+    expect((await loadWorkbenchFromLocalDb("actor-a"))?.title).toBe("가져온 원고");
+  });
+
+  it("CAS 전 정상 취소는 기존 저장본을 오류로 만들지 않고 다시 확인해도 저장을 재실행하지 않는다", async () => {
+    const hook = await savedDocument();
+    const before = hook.result.current.document;
+    const identity = hook.result.current.documentIdentity;
+    const stored = await layeredTestDatabase().kvGet(LAYERED_WORKBENCH_NAMESPACE, workbenchStorageKey("actor-a"));
+    const entered = deferred();
+    const release = deferred();
+    const controller = new AbortController();
+    deviceCompareAndSet.mockClear();
+    deviceRead.mockImplementationOnce(async (...args) => {
+      entered.resolve();
+      await release.promise;
+      return layeredTestDatabase().kvGet(...args);
+    });
+    let result: Promise<unknown> = Promise.resolve();
+    act(() => {
+      result = hook.result.current.importDocument({ ...before, title: "취소할 원고" }, hook.result.current.revision, identity,
+        () => controller.signal.throwIfAborted()).catch((cause: unknown) => cause);
+    });
+    await entered.promise;
+    await act(async () => {
+      controller.abort();
+      release.resolve();
+      expect(await result).toMatchObject({ name: "AbortError" });
+    });
+    expect(hook.result.current.document).toBe(before);
+    expect(hook.result.current.documentIdentity).toBe(identity);
+    expect(hook.result.current.saved).toBe(true);
+    expect(hook.result.current.storageError).toBeNull();
+    expect(hook.result.current.canRetryLoad).toBe(true);
+    act(() => hook.result.current.retryStorage());
+    await act(async () => new Promise((resolve) => globalThis.setTimeout(resolve, 420)));
+    expect(hook.result.current.saved).toBe(true);
+    expect(hook.result.current.storageError).toBeNull();
+    expect(deviceCompareAndSet).not.toHaveBeenCalled();
+    expect(await layeredTestDatabase().kvGet(LAYERED_WORKBENCH_NAMESPACE, workbenchStorageKey("actor-a"))).toBe(stored);
+  });
+
+  it("CAS 성공 뒤 취소는 저장 반영과 화면 미적용을 구분하고 재열기 전 덮어쓰기를 막는다", async () => {
+    const hook = await savedDocument();
+    const before = hook.result.current.document;
+    const identity = hook.result.current.documentIdentity;
+    const entered = deferred();
+    const release = deferred();
+    const controller = new AbortController();
+    const assets = layeredTestAssets();
+    const setOwnerRefs = assets.setOwnerRefs.bind(assets);
+    let referenceUpdates = 0;
+    vi.spyOn(assets, "setOwnerRefs").mockImplementation(async (...args) => {
+      const result = await setOwnerRefs(...args);
+      referenceUpdates += 1;
+      if (referenceUpdates === 2) { entered.resolve(); await release.promise; }
+      return result;
+    });
+    let result: Promise<unknown> = Promise.resolve();
+    act(() => {
+      result = hook.result.current.importDocument({ ...before, title: "저장소에 반영된 원고" }, hook.result.current.revision, identity,
+        () => controller.signal.throwIfAborted()).catch((cause: unknown) => cause);
+    });
+    await entered.promise;
+    await act(async () => {
+      controller.abort();
+      release.resolve();
+      expect(await result).toMatchObject({ name: "AbortError" });
+    });
+    expect(hook.result.current.document).toBe(before);
+    expect(hook.result.current.documentIdentity).toBe(identity);
+    expect(hook.result.current.saved).toBe(false);
+    expect(hook.result.current.storageError).toContain("저장소에 보관됐지만");
+    expect(hook.result.current.storageError).toContain("다시 열어");
+    expect(hook.result.current.canRetryLoad).toBe(false);
+    expect((await loadWorkbenchFromLocalDb("actor-a"))?.title).toBe("저장소에 반영된 원고");
+    deviceCompareAndSet.mockClear();
+    act(() => hook.result.current.retryStorage());
+    await act(async () => new Promise((resolve) => globalThis.setTimeout(resolve, 420)));
+    expect(deviceCompareAndSet).not.toHaveBeenCalled();
+    hook.unmount();
+    const reopened = renderHook(() => useLayeredStageDocument("actor-a"));
+    await waitFor(() => expect(reopened.result.current.saved).toBe(true));
+    expect(reopened.result.current.document.title).toBe("저장소에 반영된 원고");
+    expect(reopened.result.current.storageError).toBeNull();
+  });
+
+  it.each([false, true])("취소와 CAS 응답 손실이 겹치면 실제 커밋 여부(%s)를 추측하지 않고 재열기를 안내한다", async (committed) => {
+    const hook = await savedDocument();
+    const before = hook.result.current.document;
+    const controller = new AbortController();
+    deviceCompareAndSet.mockImplementationOnce(async (...args) => {
+      if (committed) expect(await layeredTestDatabase().kvCompareAndSet(...args)).toBe(true);
+      controller.abort();
+      throw new StudioLocalDatabaseCommitOutcomeUnknownError("kvCompareAndSet", new DOMException("응답을 받기 전에 취소했어요.", "AbortError"));
+    });
+    await act(async () => {
+      await expect(hook.result.current.importDocument({ ...before, title: "응답이 사라진 원고" }, hook.result.current.revision,
+        hook.result.current.documentIdentity, () => controller.signal.throwIfAborted()))
+        .rejects.toBeInstanceOf(StudioLocalDatabaseCommitOutcomeUnknownError);
+    });
+    expect(hook.result.current.document).toBe(before);
+    expect(hook.result.current.saved).toBe(false);
+    expect(hook.result.current.storageError).toContain("저장 응답을 확인하지 못해");
+    expect(hook.result.current.storageError).toContain("다시 열어");
+    expect(hook.result.current.canRetryLoad).toBe(false);
+    expect((await loadWorkbenchFromLocalDb("actor-a"))?.title).toBe(committed ? "응답이 사라진 원고" : "기존 저장 원고");
+    deviceCompareAndSet.mockClear();
+    act(() => hook.result.current.retryStorage());
+    await act(async () => new Promise((resolve) => globalThis.setTimeout(resolve, 420)));
+    expect(deviceCompareAndSet).not.toHaveBeenCalled();
+  });
 });

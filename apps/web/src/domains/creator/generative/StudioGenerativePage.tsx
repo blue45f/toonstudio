@@ -8,6 +8,7 @@ import { Container } from "@/shared/components/section";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
@@ -52,6 +53,7 @@ import {
 import { StudioLayeredStageWorkbench, type LayeredStageWorkbenchActivity } from "./StudioLayeredStageWorkbench";
 import { useMediaInference, type MediaInferenceError } from "./useMediaInference";
 import type { MotionWorkflowRequest } from "./motion-workflow-editor";
+import type { IncomingLayeredPsd } from "./LayeredStageIncomingPsdBanner";
 
 const MotionProductionWorkspace = lazy(() => import("./MotionProductionWorkspace").then((module) => ({ default: module.MotionProductionWorkspace })));
 const StudioCreativeWorkspace = lazy(() => import("./creative-workspace/StudioCreativeWorkspace").then((module) => ({ default: module.StudioCreativeWorkspace })));
@@ -91,6 +93,7 @@ function download(blob: Blob, name: string): void {
  */
 export function StudioGenerativePage() {
   const actorId = useAuthActorId();
+  const authGeneration = useApp((state) => state.authGeneration);
   const bt = useBilingual("StudioGenerativePage");
   useDocumentTitle(bt("생성 실험실 · ToonStudio", "Generative lab · ToonStudio"));
   const formId = useId();
@@ -133,12 +136,13 @@ export function StudioGenerativePage() {
   const [layerActivity, setLayerActivity] = useState<LayeredStageWorkbenchActivity | null>(null);
   const [bridgeNotice, setBridgeNotice] = useState("");
   const mediaProject = { ownerId: actorId ?? "local", projectId: searchParams.get("id") ?? searchParams.get("projectId") ?? "local" };
-  const mediaScope = JSON.stringify([mediaProject.ownerId, mediaProject.projectId]);
+  const mediaScope = JSON.stringify([mediaProject.ownerId, mediaProject.projectId, authGeneration]);
   const image = preparedImage?.scope === mediaScope ? preparedImage : null;
   const [motionPreparation, setMotionPreparation] = useState<(MotionWorkflowRequest & { readonly ownerId: string; readonly projectId: string }) | undefined>();
   const currentMotionPreparation = motionPreparation?.ownerId === mediaProject.ownerId && motionPreparation.projectId === mediaProject.projectId ? motionPreparation : undefined;
   const currentMediaScope = useRef(mediaScope); currentMediaScope.current = mediaScope;
   const layerTransfer = useRef<AbortController | null>(null);
+  const [incomingPsd, setIncomingPsd] = useState<(IncomingLayeredPsd & { readonly scope: string }) | undefined>();
   useEffect(() => () => { layerTransfer.current?.abort(); }, [mediaScope]);
   const [incomingClip, setIncomingClip] = useState<(IncomingGeneratedVideo & { readonly scope: string }) | undefined>();
   const [videoProgress, setVideoProgress] = useState<{ readonly scope: string; readonly value: number | null } | null>(null);
@@ -148,7 +152,7 @@ export function StudioGenerativePage() {
   const imageSequence = useRef(0);
   useEffect(() => {
     imageSequence.current += 1;
-    setImage(null); setImageReading(false); setMotionPreparation(undefined);
+    setImage(null); setImageReading(false); setMotionPreparation(undefined); setIncomingPsd(undefined);
   }, [mediaScope]);
   const selectVideoProject = (projectId: string) => {
     imageSequence.current += 1; setImage(null); setIncomingClip(undefined);
@@ -355,7 +359,9 @@ export function StudioGenerativePage() {
           </Suspense> : null}
         </div>
         <div role="tabpanel" id={`${formId}-layers-panel`} aria-labelledby={`${formId}-layers-tab`} hidden={workspace !== "layers"} tabIndex={0}>
-          {layersVisited ? <StudioLayeredStageWorkbench onActivityChange={setLayerActivity} /> : null}
+          {layersVisited ? <StudioLayeredStageWorkbench onActivityChange={setLayerActivity}
+            incomingPsd={incomingPsd?.scope === mediaScope ? incomingPsd : undefined}
+            onDismissPsd={(id) => setIncomingPsd((current) => current?.id === id ? undefined : current)} /> : null}
         </div>
         <div role="tabpanel" id={`${formId}-media-panel`} aria-labelledby={`${formId}-media-tab`} hidden={workspace !== "media"} tabIndex={0} className="space-y-6">
         {mediaVisited ? <>
@@ -684,7 +690,14 @@ export function StudioGenerativePage() {
         </div>
         <div role="tabpanel" id={`${formId}-tools-panel`} aria-labelledby={`${formId}-tools-tab`} hidden={workspace !== "tools"} tabIndex={0}>
           {toolsOpened ? <Suspense fallback={<p role="status" className="p-6 text-sm text-fg-2">{bt("제작 도구를 여는 중…", "Opening creative tools…")}</p>}>
-            <CreativeMediaWorkbench ownerId={mediaProject.ownerId} projectId={mediaProject.projectId}
+            <CreativeMediaWorkbench key={mediaScope} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId}
+              onLayers={async (file, signal) => {
+                signal.throwIfAborted();
+                if (currentMediaScope.current !== mediaScope) throw new Error(bt("프로젝트가 바뀌어 레이어 전달을 멈췄어요.", "Layer handoff stopped because the project changed."));
+                layerTransfer.current?.abort();
+                setIncomingPsd({ id: crypto.randomUUID(), file, scope: mediaScope });
+                selectWorkspace("layers");
+              }}
               onVideo={(artifact, originId) => {
                 setIncomingClip({ id: crypto.randomUUID(), blob: artifact.blob, name: artifact.name, scope: mediaScope, provenance: { schemaVersion: 1, origin: "ai-generated", provider: "fal", providerRequestId: originId } });
                 selectWorkspace("media");

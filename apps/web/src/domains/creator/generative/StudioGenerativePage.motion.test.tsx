@@ -1,18 +1,21 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { ComponentProps, PropsWithChildren } from "react";
+import { useEffect, type ComponentProps, type PropsWithChildren } from "react";
 import { MemoryRouter, useLocation, useSearchParams } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CreativeImageResult } from "./creative-image-engine";
 import type { StudioCreativeImageWorkspaceProps } from "./StudioCreativeImageWorkspace";
 import { StudioGenerativePage } from "./StudioGenerativePage";
+import { useApp } from "@/shared/lib/store";
 import type { useMediaInference } from "./useMediaInference";
 
 type MotionProps = ComponentProps<typeof import("./MotionProductionWorkspace").MotionProductionWorkspace>;
 type ProviderProps = ComponentProps<typeof import("./GeneratedVideoProviderPanel").GeneratedVideoProviderPanel>;
 type FileProps = ComponentProps<typeof import("./GenerativeParts").FileDropZone>;
+type ToolProps = ComponentProps<typeof import("./creative-tools/CreativeMediaWorkbench").CreativeMediaWorkbench>;
+type LayerProps = ComponentProps<typeof import("./StudioLayeredStageWorkbench").StudioLayeredStageWorkbench>;
 
 const mocks = vi.hoisted(() => {
   const inference: ReturnType<typeof useMediaInference> = {
@@ -27,6 +30,7 @@ const mocks = vi.hoisted(() => {
     motionRenders: [] as MotionProps[], providerRenders: [] as ProviderProps[],
     imageProps: null as StudioCreativeImageWorkspaceProps | null,
     result: null as CreativeImageResult | null,
+    toolRenders: [] as ToolProps[], layerRenders: [] as LayerProps[], toolUnmount: vi.fn(),
   };
 });
 
@@ -46,7 +50,7 @@ vi.mock("./cloud-credit-media-adapter", () => ({ hasConfiguredUserApiKey: () => 
 vi.mock("./CloudCreditPriorityPanel", () => ({ CloudCreditPriorityPanel: () => null }));
 vi.mock("./GeneratedClipEditor", () => ({ GeneratedClipEditor: () => null }));
 vi.mock("./GlbCapture", () => ({ GlbCapture: () => null }));
-vi.mock("./StudioLayeredStageWorkbench", () => ({ StudioLayeredStageWorkbench: () => null }));
+vi.mock("./StudioLayeredStageWorkbench", () => ({ StudioLayeredStageWorkbench: (props: LayerProps) => { mocks.layerRenders.push(props); return null; } }));
 vi.mock("./useMediaInference", () => ({ useMediaInference: () => mocks.inference }));
 vi.mock("./media-inference-client", () => ({ isInferenceTerminal: (state: string) => ["succeeded", "failed", "cancelled"].includes(state) }));
 vi.mock("./GenerativeParts", () => ({
@@ -76,7 +80,11 @@ vi.mock("./GeneratedVideoProviderPanel", () => ({
   },
 }));
 vi.mock("./creative-tools/CreativeMediaWorkbench", () => ({
-  default: () => <input aria-label="제작 도구 편집 메모" defaultValue="" />,
+  default: function MockTools(props: ToolProps) {
+    mocks.toolRenders.push(props);
+    useEffect(() => () => { mocks.toolUnmount(); }, []);
+    return <input aria-label="제작 도구 편집 메모" defaultValue="" />;
+  },
 }));
 vi.mock("./creative-workspace/StudioCreativeWorkspace", () => ({
   StudioCreativeWorkspace: () => <p>창작 작업실 내용</p>,
@@ -130,11 +138,43 @@ beforeEach(() => {
   mocks.imageProps = null;
   mocks.motionRenders.length = 0;
   mocks.providerRenders.length = 0;
+  mocks.toolRenders.length = 0; mocks.layerRenders.length = 0;
   mocks.image.mockReset().mockResolvedValue(SOURCE);
 });
 afterEach(() => { cleanup(); });
 
 describe("생성 실험실의 이미지 → 모션 전달", () => {
+  it("다층 PSD를 현재 원고 작업실의 수신 제안으로 연결하고 작품 전환 때 폐기한다", async () => {
+    renderPage("/studio/generate?view=tools&projectId=project-a");
+    await screen.findByLabelText("제작 도구 편집 메모");
+    const tool = mocks.toolRenders.at(-1);
+    if (!tool?.onLayers) throw new Error("레이어 전달 경로가 없어요.");
+    const file = new File(["8BPS"], "분리.psd", { type: "image/vnd.adobe.photoshop" });
+    await act(async () => tool.onLayers?.(file, new AbortController().signal));
+    await waitFor(() => expect(currentLocation().get("view")).toBe("layers"));
+    expect(mocks.layerRenders.at(-1)?.incomingPsd?.file).toBe(file);
+    fireEvent.click(screen.getByRole("button", { name: "작품 B로 이동" }));
+    expect(mocks.layerRenders.at(-1)?.incomingPsd).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "작품 A로 이동" }));
+    expect(mocks.layerRenders.at(-1)?.incomingPsd).toBeUndefined();
+  });
+
+  it("같은 계정의 인증 세대가 바뀌어도 제작 작업실을 닫고 이전 레이어 전달을 거부한다", async () => {
+    renderPage("/studio/generate?view=tools&projectId=project-a");
+    const input = await screen.findByLabelText<HTMLInputElement>("제작 도구 편집 메모");
+    fireEvent.change(input, { target: { value: "이전 인증의 작업" } });
+    const tool = mocks.toolRenders.at(-1);
+    if (!tool?.onLayers) throw new Error("레이어 전달 경로가 없어요.");
+    const originalGeneration = useApp.getState().authGeneration;
+    try {
+      act(() => useApp.setState({ authGeneration: originalGeneration + 1 }));
+      expect(screen.getByLabelText<HTMLInputElement>("제작 도구 편집 메모").value).toBe("");
+      expect(mocks.toolUnmount).toHaveBeenCalledOnce();
+      await expect(tool.onLayers(new File(["8BPS"], "분리.psd"), new AbortController().signal)).rejects.toThrow(/프로젝트/u);
+      expect(currentLocation().get("view")).toBe("tools");
+    } finally { act(() => useApp.setState({ authGeneration: originalGeneration })); }
+  });
+
   it("저장한 그림과 제한된 사용자 원문을 현재 범위의 모션 준비로 보내고 유료 생성을 시작하지 않는다", async () => {
     const userPrompt = "별".repeat(2_005);
     mocks.result = { ...SAVED_IMAGE, userPrompt };

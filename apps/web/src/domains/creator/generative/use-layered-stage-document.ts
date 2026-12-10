@@ -6,7 +6,7 @@ import {
   type WorkbenchDocumentState,
 } from "./layered-stage-canvas-engine";
 import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb, WorkbenchStorageConflictError } from "./layered-stage-storage-and-psd";
-import { boundedDocumentHistory, validateCharacterImages } from "./layered-stage-document-memory";
+import { boundedDocumentHistory, retainedDocumentBytes, validateCharacterImages } from "./layered-stage-document-memory";
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import { captureLayeredStageStorageGuard } from "./layered-stage-storage-authority";
 import { isStudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
@@ -134,10 +134,11 @@ export function useLayeredStageDocument(actorId: string | null) {
     return () => { active = false; globalThis.clearTimeout(timer); };
   }, [actorId, hydrating, loadFailed, saveConflict, importing, savedRevision, state.document, state.identity, state.revision, saveAttempt]);
 
-  const importDocument = async (document: WorkbenchDocumentState, expectedRevision: number, identity: string): Promise<void> => {
+  const importDocument = async (document: WorkbenchDocumentState, expectedRevision: number, identity: string, assertImportCurrent?: () => void): Promise<void> => {
     if (hydrating || loadFailed || saveConflict || importingRef.current) throw new Error("현재 저장 상태를 확인한 뒤 이전 원고를 가져와 주세요.");
     const issued = current.current;
     const guard = captureLayeredStageStorageGuard(() => {
+      assertImportCurrent?.();
       if (!mounted.current || current.current !== issued || issued.identity !== identity || issued.revision !== expectedRevision
         || document.documentId !== issued.document.documentId) {
         throw new Error("원고를 확인하는 동안 현재 작업이 바뀌어 가져오기를 중단했어요. 현재 편집은 보존돼요.");
@@ -164,9 +165,15 @@ export function useLayeredStageDocument(actorId: string | null) {
     saveQueue.current = task;
     try { await task; }
     catch (cause) {
-      if (mounted.current) {
-        if (committed || cause instanceof WorkbenchStorageConflictError || isStudioLocalDatabaseCommitOutcomeUnknownError(cause)) setSaveConflict(true);
-        setStorageError(saveFailureMessage(cause));
+      const unknownCommit = isStudioLocalDatabaseCommitOutcomeUnknownError(cause);
+      const cancelledBeforeCommit = !committed && !unknownCommit
+        && cause !== null && typeof cause === "object" && "name" in cause && cause.name === "AbortError";
+      if (mounted.current && !cancelledBeforeCommit) {
+        if (committed || cause instanceof WorkbenchStorageConflictError || unknownCommit) setSaveConflict(true);
+        // 저장 ACK를 받은 뒤 화면 적용이 중단된 경우에는 취소를 저장 실패로 안내하지 않는다.
+        setStorageError(committed
+          ? "가져온 원고는 저장소에 보관됐지만 현재 화면에는 적용하지 못했어요. 덮어쓰기를 막도록 자동 저장을 멈췄어요. 현재 화면의 원고가 필요하면 PSD로 보관한 뒤 저장소를 다시 열어 주세요."
+          : saveFailureMessage(cause));
       }
       throw cause;
     } finally {
@@ -177,6 +184,7 @@ export function useLayeredStageDocument(actorId: string | null) {
 
   return {
     document: state.document, documentIdentity: state.identity, revision: state.revision, canUndo: state.history.length > 0,
+    retainedBytes: retainedDocumentBytes([state.document, ...state.history.map((entry) => entry.document)]),
     isCurrentDocument: (identity: string) => current.current.identity === identity,
     hydrating, loadFailed, storageError, importing, importDocument,
     saved: !hydrating && !storageError && savedRevision === state.revision,

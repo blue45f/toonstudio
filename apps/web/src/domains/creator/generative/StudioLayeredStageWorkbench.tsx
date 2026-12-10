@@ -62,6 +62,7 @@ import {
   activeLayerControlNetGuideDataUrl, assertGeneratedAssetDecodes, assetReference, exportWorkbenchPng, generatedAssetBlob, layerFromGeneratedAsset, layerFromLocalImage, layerFromRoundtripDataUrl, regionReference,
 } from "./layered-stage-image-assets";
 import { LayeredStageIncomingContiBanner } from "./LayeredStageIncomingContiBanner";
+import { LayeredStageIncomingPsdBanner, type IncomingLayeredPsd } from "./LayeredStageIncomingPsdBanner";
 import { LayeredStageLayerDock, type RegionGenerationMode } from "./LayeredStageLayerDock";
 import { LayeredStageLegacyImportControls } from "./LayeredStageLegacyImportControls";
 import { captureLayeredStageStorageGuard } from "./layered-stage-storage-authority";
@@ -82,6 +83,8 @@ export interface LayeredStageWorkbenchActivity {
 }
 interface WorkbenchProps {
   readonly onActivityChange?: (activity: LayeredStageWorkbenchActivity) => void;
+  readonly incomingPsd?: IncomingLayeredPsd;
+  readonly onDismissPsd?: (id: string) => void;
 }
 
 function download(blob: Blob, filename: string): void {
@@ -95,14 +98,14 @@ function download(blob: Blob, filename: string): void {
   globalThis.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-export function StudioLayeredStageWorkbench({ onActivityChange }: WorkbenchProps = {}) {
+export function StudioLayeredStageWorkbench(props: WorkbenchProps = {}) {
   const actorId = useAuthActorId();
   const authGeneration = useApp((state) => state.authGeneration);
   // 계정 변경·로그아웃은 보관 원고와 진행 중 요청을 같은 렌더에서 분리한다.
-  return <LayeredStageWorkspace key={JSON.stringify([actorId, authGeneration])} actorId={actorId} onActivityChange={onActivityChange} />;
+  return <LayeredStageWorkspace key={JSON.stringify([actorId, authGeneration])} actorId={actorId} {...props} />;
 }
 
-function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & { readonly actorId: string | null }) {
+function LayeredStageWorkspace({ actorId, onActivityChange, incomingPsd, onDismissPsd }: WorkbenchProps & { readonly actorId: string | null }) {
   const bt = useBilingual("StudioLayeredStageWorkbench");
   const uid = useId();
   const documentState = useLayeredStageDocument(actorId);
@@ -573,6 +576,9 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
         documentIdentity={documentIdentity} revision={documentState.revision}
         disabled={locked || documentState.loadFailed || !documentState.canRetryLoad} buttonClass={BUTTON}
         onImportDocument={documentState.importDocument} onRestoreRecipes={setLayerRecipes} />
+      <LayeredStageIncomingPsdBanner incoming={incomingPsd} document={doc} documentIdentity={documentIdentity}
+        revision={documentState.revision} retainedBytes={documentState.retainedBytes} disabled={locked || documentState.loadFailed || !documentState.canRetryLoad}
+        onImportDocument={documentState.importDocument} onDismiss={onDismissPsd} />
       {documentState.storageError ? <div role="alert" className="mt-3 rounded-xl border border-bad/40 p-3 text-xs text-fg">
         <p>{documentState.storageError}</p>
         <button type="button" className={cn(BUTTON, "mt-2")} disabled={locked || !documentState.canRetryLoad} onClick={documentState.retryStorage}>
