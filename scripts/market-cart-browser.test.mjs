@@ -47,7 +47,7 @@ test("6개 화면 프로필과 기능 검사 전부 통과한 보고서만 승�
   assert.equal(result.passed, true);
   assert.equal(result.testCount, 35);
   assert.equal(result.functionalCount, 23);
-  assert.equal(result.visualStateCount, 36);
+  assert.equal(result.visualStateCount, 42);
   assert.deepEqual(result.projects.map((project) => project.tests), [25, 2, 2, 2, 2, 2]);
 });
 
@@ -102,6 +102,19 @@ test("새 경계 검사의 총수를 유지한 제목 중복도 거절한다", (
   const report = completedReport();
   boundarySpecs(report)[1].title = boundarySpecs(report)[0].title;
   assert.equal(assessMarketBrowserReport(report).passed, false);
+});
+
+test("기존 35개·36쌍 성공에도 스크롤 후 가독성 여섯 쌍이 없으면 거절한다", () => {
+  const report = completedReport();
+  for (const entry of stateSpec(report).tests) {
+    entry.results[0].attachments = entry.results[0].attachments
+      .filter((attachment) => !attachment.name.startsWith("cart-empty-readable"));
+  }
+  const result = assessMarketBrowserReport(report);
+  assert.equal(result.testCount, 35);
+  assert.equal(result.visualStateCount, 36);
+  assert.equal(result.passed, false);
+  assert.equal(result.failures.filter((message) => message.includes("cart-empty-readable")).length, 6);
 });
 
 test("새 경계·상태 검사의 건너뛰기와 재시도 성공도 거절한다", () => {
@@ -205,7 +218,7 @@ test("각 프로필·상태의 PNG 또는 facts 중 한쪽이라도 빠지면 �
           entry.attachments = entry.attachments.filter((attachment) => attachment.name !== name);
           const result = assessMarketBrowserReport(report);
           assert.equal(result.passed, false, MARKET_BROWSER_PROJECTS[profile] + ": " + name);
-          assert.equal(result.visualStateCount, 35);
+          assert.equal(result.visualStateCount, 41);
         }
       }
     }

@@ -7,6 +7,15 @@ import type { CreativeRasterOperation } from "./creative-raster";
 
 const raster = vi.hoisted(() => ({ decode: vi.fn(), apply: vi.fn(), encode: vi.fn() }));
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock("@/shared/ai/user-ai-store", () => ({ useUserAi: () => ({ configuration: { version: 1, connections: [], assignments: {} } }) }));
+vi.mock("@/shared/lib/store", () => ({ useApp: { subscribe: () => () => undefined } }));
+vi.mock("../../ai/studio-comic-auth-scope", () => ({ captureStudioComicAuthScope: () => ({ userId: "fixture-owner", authGeneration: 1, sessionToken: null }), studioComicAuthScopeIsCurrent: () => true }));
+vi.mock("./creative-generation", () => ({ creativeCandidateFitsBoard: (image: { width: number; height: number }) => image.width <= 4096 && image.height <= 4096 && image.width * image.height <= 4_194_304 }));
+// 이 파일은 기존 로컬 UI·실제 래스터 실행 계약을 유지한다. AI/인증 통합은 전용 회귀에서 검사한다.
+vi.mock("./creative-recipe-generation", async () => ({
+  creativeRecipeImageRoutes: () => [], validateCreativeRecipeModels: () => undefined,
+  runCreativeRecipeWithGeneration: (await vi.importActual<typeof import("./creative-recipes")>("./creative-recipes")).runCreativeRecipe,
+}));
 vi.mock("./creative-raster", () => ({
   decodeCreativeRaster: raster.decode, applyCreativeRasterOperation: raster.apply, encodeCreativeRaster: raster.encode,
 }));

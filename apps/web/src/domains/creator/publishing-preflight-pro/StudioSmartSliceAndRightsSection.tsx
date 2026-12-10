@@ -13,6 +13,7 @@ import {
   type RightsBomSubstitutionRecord,
   type UnifiedPreflightPresetId,
 } from "./platform-preflight-reflow-engine";
+import { StudioStripStitchAndProvenanceCard } from "./StudioStripStitchAndProvenanceCard";
 
 export interface StudioSmartSliceAndRightsSectionProps {
   readonly cuts: readonly EpisodeCutInput[];
@@ -241,6 +242,8 @@ export function StudioSmartSliceAndRightsSection({
           </div>
         </div>
       </article>
+
+      <StudioStripStitchAndProvenanceCard cuts={cuts} />
     </div>
   );
 }

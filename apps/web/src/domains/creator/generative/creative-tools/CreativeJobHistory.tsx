@@ -72,13 +72,14 @@ export function CreativeJobHistory({ manager, snapshot, onReuse, onVideo, onLaye
 
   return <section aria-label={bt("제작 작업과 결과", "Creative jobs and results")} className="min-w-0 space-y-4 rounded-3xl border border-line bg-card p-4 sm:p-5">
     <h2 className="flex items-center gap-2 text-lg font-bold text-fg"><Clock size={19} aria-hidden="true" />{bt("작업과 결과", "Jobs and results")}</h2>
-    {snapshot.ready && snapshot.legacyImportAvailable && !job ? <div className="grid gap-2 rounded-2xl border border-line p-3">
-      <p className="text-sm leading-6 text-fg-2">{bt("이 브라우저의 이전 제작 기록을 가져올 수 있어요. 가져오는 동안 이전 작업 탭은 닫아 주세요. 생성 요청은 다시 전송하지 않아요.", "You can import previous creative jobs from this browser. Close older job tabs while importing. Generation requests will not be resubmitted.")}</p>
-      <button type="button" className={CREATIVE_BUTTON} disabled={snapshot.busy || loading} onClick={() => void importPreviousJobs()}><FolderInput size={15} aria-hidden="true" />{loading ? bt("가져오는 중…", "Importing…") : bt("이전 제작 기록 가져오기", "Import previous creative jobs")}</button>
+    {snapshot.ready && snapshot.legacyImportAvailable ? <div className="grid gap-2 rounded-2xl border border-line p-3">
+      <p className="text-sm leading-6 text-fg-2">{bt("새 작업 전에 이전 제작 기록을 확인합니다. 다른 ToonStudio 탭을 모두 새로고침하거나 닫은 뒤 확인해 주세요. 현재 원본과 이전 원본을 보존하며 생성 요청은 다시 전송하지 않아요.", "Check previous jobs before starting a new job. Refresh or close all other ToonStudio tabs first. Current and previous originals are retained, and generation requests are not resubmitted.")}</p>
+      <button type="button" className={CREATIVE_BUTTON} disabled={snapshot.busy || loading} onClick={() => void importPreviousJobs()}><FolderInput size={15} aria-hidden="true" />{loading ? bt("확인 중…", "Checking…") : bt("이전 작업 확인", "Check previous jobs")}</button>
     </div> : null}
     {importNotice ? <p role="status" className="text-sm leading-6 text-fg-2">{importNotice}</p> : null}
     {snapshot.cleanupPending ? <p role="status" className="text-sm leading-6 text-fg-2">{bt("작업은 저장됐어요. 남은 보관함 정리는 다음 저장에서 다시 확인합니다.", "The job was saved. Pending archive cleanup will be checked on the next save.")}</p> : null}
-    {!snapshot.ready ? <p role="status" className="text-sm text-fg-2">{bt("저장된 작업을 읽는 중…", "Loading saved jobs…")}</p>
+    {!snapshot.ready ? <div className="space-y-3"><p role="status" className="text-sm text-fg-2">{bt("저장된 작업을 읽는 중…", "Loading saved jobs…")}</p>
+      {snapshot.error ? <button type="button" className={CREATIVE_BUTTON} disabled={snapshot.busy} onClick={() => void manager.retryInitialize()}>{bt("작업 다시 불러오기", "Reload jobs")}</button> : null}</div>
       : !job ? <p className="rounded-2xl border border-dashed border-line p-6 text-sm leading-6 text-fg-2">{bt("완료된 이미지와 영상이 여기에 모여요. 생성 작업과 원본은 이 브라우저에 저장돼요.", "Completed images and videos appear here. Jobs and source files are saved in this browser.")}</p> : <>
         <label className="grid gap-1.5 text-xs font-semibold text-fg-2">{bt("저장된 작업 선택", "Select a saved job")}
           <select className={CREATIVE_FIELD} value={job.id} onChange={(event) => { generation.current += 1; setSelected(event.target.value); setArtifacts([]); setLoadedJob(null); setRequestId(""); setError(""); setLoading(false); setDeleteTarget(null); }}>

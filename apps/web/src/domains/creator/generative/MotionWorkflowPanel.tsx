@@ -139,10 +139,17 @@ function MotionWorkflowSession({ ownerId, projectId, onPrepare, repository = mot
     } catch (cause) { if (current(task.version, task.signal)) report(cause); }
     finally { finish(task.version, task.signal); }
   };
-  const reload = () => {
+  const reload = async () => {
     const task = begin("load"); if (!task) return;
     setStorageReady(false);
-    void readStored(task.version, task.signal, task.draftVersion);
+    try {
+      const { retryFailedStudioLocalDatabaseOpen } = await import("../studio-local-database-runtime");
+      if (!current(task.version, task.signal)) return;
+      await retryFailedStudioLocalDatabaseOpen();
+      if (!current(task.version, task.signal)) return;
+      await readStored(task.version, task.signal, task.draftVersion);
+    } catch (cause) { if (current(task.version, task.signal)) report(cause); }
+    finally { finish(task.version, task.signal); }
   };
   const importLegacy = () => {
     if (pendingTask.current) return;
@@ -186,7 +193,7 @@ function MotionWorkflowSession({ ownerId, projectId, onPrepare, repository = mot
     <div className="space-y-3 rounded-2xl border border-line bg-card p-3">
       <label htmlFor={id + "-title"} className="block text-sm font-semibold">{t("흐름 제목", "Workflow title")}<input id={id + "-title"} className={FIELD + " mt-1"} value={graph.title} maxLength={120} disabled={reading} onChange={(event) => change({ ...graph, title: event.target.value }, [])} /></label>
       <div className="flex flex-wrap gap-2"><button type="button" className={BUTTON} disabled={busy || !storageReady || !validation.ok} onClick={() => void save()}>{t("현재 흐름 저장", "Save current workflow")}</button>
-        <button type="button" className={BUTTON} disabled={busy} onClick={reload}>{t("저장한 흐름 다시 불러오기", "Reload saved workflow")}</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={() => void reload()}>{t("저장한 흐름 다시 불러오기", "Reload saved workflow")}</button>
         <button type="button" className={BUTTON} disabled={busy} onClick={importLegacy}>{t("이전 기기 저장본 가져오기", "Import previous device save")}</button>
         <button type="button" className={BUTTON} disabled={reading || !validation.ok} onClick={() => { try { downloadWorkflow(graph); setError(""); setNotice(t("흐름 설계 JSON을 내보냈어요. 미디어 파일 내보내기와는 별개입니다.", "Exported the workflow definition as JSON. This does not export media files.")); } catch (cause) { report(cause); } }}>{t("흐름 JSON 내보내기", "Export workflow JSON")}</button></div>
       <label htmlFor={id + "-import"} className="block text-sm">{t("흐름 JSON 가져오기 · 512KiB 이하", "Import workflow JSON · up to 512 KiB")}<input id={id + "-import"} className={FIELD + " mt-1"} type="file" accept=".json,application/json" disabled={busy} onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void importFile(file); }} /></label>

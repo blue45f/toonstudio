@@ -4,7 +4,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { studioLineartHandoffs } from "../generative/creative-tools/creative-lineart-handoff";
 import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
-import { appendStudioCreativeLineart, studioLineartCurrentPage, studioLineartEditorReady, type StudioLineartEditor } from "./studio-creative-lineart-append";
+import { appendStudioCreativeLineart, studioLineartCurrentPage, studioLineartEditorReady, studioLineartPageBinding, type StudioLineartEditor } from "./studio-creative-lineart-append";
 
 const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-3 py-2 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
 
@@ -18,27 +18,23 @@ function download(blob: Blob, name: string): void {
 export function StudioCreativeLineartHandoffHost({ id, editor }: { readonly id: string; readonly editor: StudioLineartEditor }) {
   const bt = useBilingual("studio.creative.lineartHandoff");
   const document = useContext(StudioDocumentLayoutContext);
-  const current = useRef({ editor, documentKey: document?.documentKey ?? null });
-  current.current = { editor, documentKey: document?.documentKey ?? null };
+  const current = useRef({ editor, document });
+  current.current = { editor, document };
   const running = useRef<AbortController | null>(null);
+  const currentBinding = studioLineartPageBinding(editor, document);
   const scope = JSON.stringify([editor.studioAuthUserId, editor.workId, editor.currentPageId, editor.pagesHi, editor.masterEditMode,
-    editor.pageEditLocked, editor.collaborationDocumentLocked, editor.importWorkspaceReady, document?.documentKey]);
+    editor.pageEditLocked, editor.collaborationDocumentLocked, editor.importWorkspaceReady, currentBinding]);
   const [progress, setProgress] = useState<{ scope: string; phase: "idle" | "busy" | "done" | "closed" }>({ scope, phase: "idle" });
   const [message, setMessage] = useState("");
   const [completedCount, setCompletedCount] = useState(0);
   const pending = studioLineartHandoffs.get(id, editor.studioAuthUserId);
   const setPhase = (next: typeof progress.phase) => setProgress({ scope, phase: next });
   const page = studioLineartCurrentPage(editor);
-  const currentBinding = page && document?.documentKey ? JSON.stringify([
-    editor.studioAuthUserId, document.documentKey, editor.workId, page.id, page.canvasH,
-  ]) : null;
   const targetMatches = pending?.binding === null || pending?.binding === currentBinding;
   const completedHere = pending?.applied && targetMatches;
   const phase = completedHere ? "done" : progress.scope === scope ? progress.phase : "idle";
-  const ready = studioLineartEditorReady(editor) && Boolean(document?.documentKey) && targetMatches;
-  useLayoutEffect(() => () => { running.current?.abort(); running.current = null; },
-    [id, editor.studioAuthUserId, editor.workId, editor.currentPageId, editor.pagesHi, editor.masterEditMode,
-      editor.pageEditLocked, editor.collaborationDocumentLocked, editor.importWorkspaceReady, document?.documentKey]);
+  const ready = studioLineartEditorReady(editor, document) && targetMatches;
+  useLayoutEffect(() => () => { running.current?.abort(); running.current = null; }, [id, scope]);
 
   async function insert() {
     if (!ready || running.current || !pending || pending.applied) return;
@@ -46,7 +42,7 @@ export function StudioCreativeLineartHandoffHost({ id, editor }: { readonly id: 
     setPhase("busy"); setMessage("");
     try {
       const result = await appendStudioCreativeLineart({ id, editor: () => current.current.editor,
-        documentKey: () => current.current.documentKey, signal: controller.signal });
+        document: () => current.current.document, signal: controller.signal });
       if (running.current !== controller) return;
       setCompletedCount(result.count); setPhase("done");
       current.current.editor.setSelectedId(result.firstId); current.current.editor.setTool("select");

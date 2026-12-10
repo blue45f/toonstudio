@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CREATIVE_RECIPE_LIMITS, CreativeRecipeError, createCreativeRecipe, parseCreativeRecipe,
   parseCreativeRecipeJson, preflightCreativeRecipe, runCreativeRecipe, serializeCreativeRecipe,
-  sortCreativeRecipeNodes, toCreativeRasterOperation, type CreativeRecipe, type CreativeRecipeAsset,
-  type CreativeRecipeExecutor, type CreativeRecipeImage, type CreativeRecipeOperation,
+  sortCreativeRecipeNodes, toCreativeRasterOperation, creativeRecipeRequestCount, executableCreativeRecipeNodes, type CreativeRecipe, type CreativeRecipeAsset,
+  type CreativeRecipeExecutor, type CreativeRecipeImage, type CreativeRecipeOperation, type CreativeRecipeStep,
 } from "./creative-recipes";
 import { applyCreativeRasterOperation, type CreativeRaster } from "./creative-raster";
+import type { CreativeGenerationCandidate } from "./creative-generation";
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j+XcAAAAASUVORK5CYII=";
 function asset(id = "image", width = 2, height = 1): CreativeRecipeAsset { return { id, name: id + ".png", dataUrl: PNG, width, height }; }
@@ -20,6 +21,120 @@ function chain(): CreativeRecipe {
 const transform: CreativeRecipeExecutor["transform"] = async (image, operation) => ({
   ...image, ...(operation.kind === "rotate" ? { width: image.height, height: image.width }
     : operation.kind === "resize" ? { width: operation.width, height: operation.height } : {}),
+});
+
+describe("명시적인 AI 이미지 노드의 실행과 원본 보존", () => {
+  const ai = (id = "ai", input = "input") => ({ id, kind: "ai-image" as const, input, routeId: "image-route", prompt: "구도를 참고해 수채화로 그려 주세요" });
+  const graph = () => recipe([{ id: "input", kind: "input" }, ai(), { id: "output", kind: "output", input: "ai" }]);
+  const candidate = (overrides: Partial<CreativeGenerationCandidate> = {}): CreativeGenerationCandidate => ({
+    ...asset(), id: "paid-candidate", ordinal: 1, prompt: "수채화", provider: "images.example.test", model: "actual-image-model", ...overrides,
+  });
+  const generate = (result = candidate()): NonNullable<CreativeRecipeExecutor["generate"]> => async (_image, _node, retain) => {
+    retain(result); return { status: "completed", candidates: [result] };
+  };
+
+  it("출력에 도달하지 않는 AI·로컬 노드는 실행하지 않고 공유된 AI 조상은 한 번만 센다", async () => {
+    const value = recipe([{ id: "input", kind: "input" }, ai(), ai("unused"),
+      { id: "unused-local", kind: "transform", input: "input", operation: { kind: "resize", width: 2048, height: 2048 } },
+      { id: "out-one", kind: "output", input: "ai" }, { id: "out-two", kind: "output", input: "ai" }]);
+    const execute = vi.fn(generate()); const local = vi.fn(transform);
+    expect(creativeRecipeRequestCount(value, 2)).toBe(2);
+    expect(executableCreativeRecipeNodes(value).map((node) => node.id)).toEqual(["input", "ai", "out-one", "out-two"]);
+    const report = await runCreativeRecipe(value, [asset()], { transform: local, generate: execute });
+    expect(execute).toHaveBeenCalledOnce(); expect(local).not.toHaveBeenCalled();
+    expect(report.steps.filter((step) => step.nodeKind === "output")).toHaveLength(2);
+    expect(report.steps.find((step) => step.nodeId === "ai")?.candidate).toMatchObject({ model: "actual-image-model", provider: "images.example.test" });
+  });
+
+  it("AI 템플릿은 지시문과 모델 선택만 왕복하며 후보 수·키·주소를 추가할 수 없다", () => {
+    expect(parseCreativeRecipeJson(serializeCreativeRecipe(graph()))).toEqual(graph());
+    for (const extra of [{ count: 2 }, { apiKey: "fixture-only" }, { url: "https://example.invalid" }]) {
+      expectCode(() => parseCreativeRecipe(recipe([{ id: "input", kind: "input" }, { ...ai(), ...extra }, { id: "out", kind: "output", input: "ai" }])), "invalid-ai-node");
+    }
+    expectCode(() => parseCreativeRecipe(recipe([{ id: "input", kind: "input" }, { ...ai(), prompt: "x".repeat(CREATIVE_RECIPE_LIMITS.promptCharacters + 1) }, { id: "out", kind: "output", input: "ai" }])), "invalid-ai-node");
+    expectCode(() => parseCreativeRecipe(recipe([{ id: "input", kind: "input" }, { ...ai(), routeId: "https://example.invalid" }, { id: "out", kind: "output", input: "ai" }])), "invalid-ai-node");
+  });
+
+  it("AI 요청 수와 첫 원본을 보존할 용량을 전송 전에 제한한다", async () => {
+    const value = recipe([{ id: "input", kind: "input" }, ai(), ai("second", "ai"), { id: "out", kind: "output", input: "second" }]);
+    const execute = vi.fn(generate());
+    await expect(runCreativeRecipe(value, Array.from({ length: 5 }, (_, index) => asset(String(index))), { transform, generate: execute })).rejects.toMatchObject({ code: "ai-request-limit" });
+    await expect(runCreativeRecipe(graph(), [asset()], { transform, generate: execute,
+      retainedCharacters: CREATIVE_RECIPE_LIMITS.retainedCharacters - CREATIVE_RECIPE_LIMITS.generatedCharacters,
+    })).rejects.toMatchObject({ code: "budget" });
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("받은 원본이 그래프 픽셀 한도를 넘으면 원본·출처를 남기고 다음 AI를 호출하지 않는다", async () => {
+    const result = candidate({ width: 4096, height: 2048 }); const execute = vi.fn(generate(result));
+    const value = recipe([{ id: "input", kind: "input" }, ai(), { id: "out", kind: "output", input: "ai" }, ai("independent"), { id: "second-out", kind: "output", input: "independent" }]);
+    const report = await runCreativeRecipe(value, [asset()], { transform, generate: execute });
+    expect(execute).toHaveBeenCalledOnce();
+    expect(report.steps.find((step) => step.nodeId === "ai")).toMatchObject({ status: "failed", error: "invalid-result", candidate: result });
+    expect(report.steps.find((step) => step.nodeId === "independent")?.status).toBe("blocked");
+    expect(report.steps.filter((step) => step.nodeKind === "output").every((step) => !step.image)).toBe(true);
+  });
+
+  it("첫 후보 보존 뒤 다음 후보의 최대 용량이 부족하면 새 과금 전에 중단한다", async () => {
+    const value = recipe([{ id: "input", kind: "input" }, ai(), ai("later", "ai"), { id: "out", kind: "output", input: "later" }]);
+    const execute = vi.fn(generate());
+    const report = await runCreativeRecipe(value, [asset()], { transform, generate: execute,
+      retainedCharacters: CREATIVE_RECIPE_LIMITS.retainedCharacters - CREATIVE_RECIPE_LIMITS.generatedCharacters - 2 * PNG.length + 1,
+    });
+    expect(execute).toHaveBeenCalledOnce();
+    expect(report.steps.find((step) => step.nodeId === "ai")?.candidate?.dataUrl).toBe(PNG);
+    expect(report.steps.find((step) => step.nodeId === "later")).toMatchObject({ status: "failed", error: "budget" });
+  });
+
+  it("응답을 받은 뒤 취소되어도 후보를 남기고 하위 변환·다음 요청을 실행하지 않는다", async () => {
+    const controller = new AbortController(); const result = candidate();
+    const execute = vi.fn<NonNullable<CreativeRecipeExecutor["generate"]>>(async (_image, _node, retain) => {
+      retain(result); controller.abort(); return { status: "cancelled", candidates: [result] };
+    });
+    const local = vi.fn(transform);
+    const report = await runCreativeRecipe(graph(), [asset("one"), asset("two")], { signal: controller.signal, transform: local, generate: execute });
+    expect(execute).toHaveBeenCalledOnce(); expect(local).not.toHaveBeenCalled(); expect(report.cancelled).toBe(true);
+    expect(report.steps.find((step) => step.nodeKind === "ai-image")).toMatchObject({ status: "cancelled", candidate: result });
+  });
+
+  it("후속 로컬 변환 실패에서도 앞선 유료 원본을 남기고 독립 AI 요청까지 멈춘다", async () => {
+    const value = recipe([{ id: "input", kind: "input" }, ai(),
+      { id: "bad", kind: "transform", input: "ai", operation: { kind: "flip", axis: "horizontal" } },
+      { id: "out", kind: "output", input: "bad" }, ai("independent"), { id: "next", kind: "output", input: "independent" }]);
+    const execute = vi.fn(generate()); const local = vi.fn().mockRejectedValue(new Error("local transform failed"));
+    const report = await runCreativeRecipe(value, [asset()], { transform: local, generate: execute });
+    expect(report.failed).toBe(true); expect(execute).toHaveBeenCalledOnce();
+    expect(report.steps.find((step) => step.nodeId === "ai")?.candidate?.dataUrl).toBe(PNG);
+    expect(report.steps.find((step) => step.nodeId === "independent")?.status).toBe("blocked");
+  });
+
+  it("앞선 로컬 실패 이후 유료 노드만 막고 독립 로컬 가지는 계속 실행한다", async () => {
+    const value = recipe([{ id: "input", kind: "input" },
+      { id: "bad", kind: "transform", input: "input", operation: { kind: "flip", axis: "horizontal" } }, { id: "bad-out", kind: "output", input: "bad" },
+      ai(), { id: "ai-out", kind: "output", input: "ai" }, { id: "good", kind: "transform", input: "input", operation: { kind: "rotate", direction: "clockwise" } }, { id: "out", kind: "output", input: "good" }]);
+    const execute = vi.fn(generate());
+    const report = await runCreativeRecipe(value, [asset()], { generate: execute, transform: async (image, operation) => {
+      if (operation.kind === "flip") throw new Error("failed"); return transform(image, operation);
+    } });
+    expect(execute).not.toHaveBeenCalled(); expect(report.steps.at(-1)?.status).toBe("completed");
+  });
+
+  it.each(["input", "ai", "output"])("%s 진행 콜백 실패는 다시 호출하지 않고 이미 받은 원본을 보고한다", async (when) => {
+    const execute = vi.fn(generate()); const observer = vi.fn((step: CreativeRecipeStep) => { if (step.nodeId === when) throw new Error("observer failed"); });
+    const report = await runCreativeRecipe(graph(), [asset("one"), asset("two")], { transform, generate: execute, onProgress: observer });
+    const failureIndex = observer.mock.calls.findIndex(([step]) => step.nodeId === when);
+    expect(observer).toHaveBeenCalledTimes(failureIndex + 1); expect(report).toMatchObject({ failed: true, error: "observer-failed" });
+    expect(execute).toHaveBeenCalledTimes(when === "input" ? 0 : 1);
+    if (when !== "input") expect(report.steps.find((step) => step.nodeId === "ai")?.candidate).toMatchObject({ model: "actual-image-model" });
+  });
+
+  it("후보 전달 후 생성 실행기가 예외를 던져도 원본은 실패 단계에 남는다", async () => {
+    const result = candidate();
+    const report = await runCreativeRecipe(graph(), [asset()], { transform, generate: async (_image, _node, retain) => {
+      retain(result); throw new Error("after candidate");
+    } });
+    expect(report.steps.find((step) => step.nodeId === "ai")).toMatchObject({ status: "failed", candidate: result });
+  });
 });
 function expectCode(action: () => unknown, code: string) {
   try { action(); throw new Error("검증 오류가 필요합니다."); }

@@ -10,9 +10,12 @@ import {
 } from "./story-cut-splitter-suite";
 import { STORY_BACKUP_MAX_BYTES, serializeStoryCuts } from "./story-workspace-document";
 import { useStoryWorkspace } from "./useStoryWorkspace";
+import { StudioStoryRecovery } from "./StudioStoryRecovery";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 
 import { useT } from "@/shared/lib/i18n";
+import { useApp } from "@/shared/lib/store";
+import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 
 export interface StoryGenerationRequest {
   readonly prompt: string;
@@ -56,7 +59,12 @@ function describeError(error: unknown): string {
 
 /** 프로젝트가 바뀌면 별도 상태를 읽는다. 임시 작업은 같은 탭 안에서만 유지한다. */
 export function StudioStoryWorkspace(props: StudioStoryWorkspaceProps): ReactElement {
-  return <StoryWorkspaceContent key={props.workspaceId?.trim() || "session"} {...props} />;
+  const userId = useApp((state) => state.userId);
+  const authGeneration = useApp((state) => state.authGeneration);
+  const sessionToken = useApp((state) => state.sessionToken);
+  // 자격값 자체를 React key에 넣지 않고 인증 수명 변화에서만 작업·파일 수명을 다시 만든다.
+  const identity = useMemo(() => ({ id: createSecureRandomUuid(), userId, authGeneration, sessionToken }), [userId, authGeneration, sessionToken]);
+  return <StoryWorkspaceContent key={JSON.stringify([props.workspaceId?.trim() || "session", identity.id])} {...props} />;
 }
 
 function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, onOpenScenes, onGenerateStory = generateStory, onTextChange }: StudioStoryWorkspaceProps): ReactElement {
@@ -74,8 +82,9 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
   const importSequence = useRef(0);
   const latestDocument = useRef(story);
   latestDocument.current = story;
+  const latestDocumentGeneration = useRef(workspace.documentGeneration);
+  latestDocumentGeneration.current = workspace.documentGeneration;
   const [notice, setNotice] = useState<{ readonly error: boolean; readonly text: string } | null>(null);
-  const [legacyRaw, setLegacyRaw] = useState<string | null>(null);
   const staleCuts = story.canvasText !== story.splitSourceText;
   const scenePackage = useMemo(() => buildTgToTdExportPackage(story.id, story.title, story.cuts), [story.id, story.title, story.cuts]);
   const localIdea = useMemo(() => generateTgPlotSuggestionAndQuestions(story.agentCategory, story.canvasText, story.concepts), [story.agentCategory, story.canvasText, story.concepts]);
@@ -129,38 +138,15 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
   };
 
   const backupAndReload = async () => {
-    const scope = captureOperationScope();
-    const expectedDocument = story;
+    const scope = captureOperationScope(); const expectedDocument = story;
     setBusy(true);
     try {
       if (!await backupDocument() || !scope.isDocumentCurrent()) return;
       if (latestDocument.current !== expectedDocument) throw new Error(t("studio.story.reloadChanged", "백업 중 편집 내용이 바뀌었습니다. 최신 원고를 보존했으니 다시 백업해 주세요."));
-      generation.current?.abort();
-      setGenerating(false);
+      generation.current?.abort(); setGenerating(false);
       await workspace.reloadStoredDocument();
     } catch (error) { if (scope.isCurrent()) showFailure(error); }
     finally { if (scope.isCurrent()) setBusy(false); }
-  };
-
-  const importLegacy = async () => {
-    if (!workspaceId) return;
-    const sequence = ++importSequence.current;
-    const scope = captureOperationScope();
-    const expectedDocument = story;
-    const isLatest = () => scope.isCurrent() && importSequence.current === sequence;
-    setNotice(null);
-    try {
-      const { readLegacyStoryWorkspace } = await import("./story-workspace-legacy-reader");
-      if (!isLatest()) return;
-      if (latestDocument.current !== expectedDocument) throw new Error(t("studio.story.importChanged", "불러오는 동안 본문이 바뀌었습니다. 현재 편집을 보존했습니다. 다시 선택해 주세요."));
-      const raw = readLegacyStoryWorkspace(workspaceId);
-      setLegacyRaw(raw);
-      if (raw === null) throw new Error(t("studio.story.noLegacy", "이 계정·문서의 이전 브라우저 데이터가 없습니다."));
-      workspace.importDocument(raw);
-      generation.current?.abort();
-      setGenerating(false);
-      setNotice({ error: false, text: t("studio.story.importedLegacy", "이전 데이터를 불러왔습니다. 본문을 확인해 주세요. 기존 브라우저 원본은 그대로 남아 있습니다.") });
-    } catch (error) { if (isLatest()) showFailure(error); }
   };
 
   const importFile = async (file: File | undefined) => {
@@ -186,8 +172,9 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
 
   const requestGeneration = async () => {
     if (!onGenerateStory || !story.prompt.trim() || generating) return;
-    const scope = captureOperationScope();
     const controller = new AbortController();
+    const documentGeneration = workspace.documentGeneration;
+    const scope = captureOperationScope();
     generation.current = controller;
     setGenerating(true);
     setNotice(null);
@@ -196,11 +183,13 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
         prompt: `${compileTgConceptsToPrompt(story.agentCategory, story.concepts)}\n\n${story.prompt}`,
         agentCategory: story.agentCategory, concepts: story.concepts, canvasText: story.canvasText, signal: controller.signal,
       });
-      if (controller.signal.aborted || !scope.isDocumentCurrent()) return;
+      if (controller.signal.aborted || !scope.isDocumentCurrent() || latestDocumentGeneration.current !== documentGeneration) return;
       if (!output.trim()) throw new Error(t("studio.story.emptyGeneration", "생성된 본문이 없습니다. 요청을 바꾸어 다시 시도해 주세요."));
       update({ generatedText: output });
       setNotice({ error: false, text: t("studio.story.generated", "생성 결과를 확인한 뒤 본문에 적용해 주세요.") });
-    } catch (error) { if (!controller.signal.aborted && scope.isDocumentCurrent()) showFailure(error); }
+    } catch (error) {
+      if (!controller.signal.aborted && scope.isDocumentCurrent() && latestDocumentGeneration.current === documentGeneration) showFailure(error);
+    }
     finally { if (generation.current === controller && !controller.signal.aborted) setGenerating(false); }
   };
 
@@ -256,11 +245,11 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
       </div>
       <p className="text-xs text-fg-3" role="status">
         {!workspace.key ? t("studio.story.sessionOnly", "임시 작업입니다. 다시 열려면 스토리 백업을 다운로드하세요.")
-          : workspace.loading ? t("studio.story.loadingStored", "기기 보관함에서 이 스토리를 확인하는 중…")
-            : workspace.saving ? t("studio.story.savingStored", "기기 보관함에 저장한 결과를 확인하는 중…")
-              : workspace.blocked ? t("studio.story.saveBlocked", "자동 저장이 중지되었습니다. 현재 편집과 기존 저장 내용을 보존하고 있습니다.")
-                : workspace.dirty ? t("studio.story.savePendingDevice", "기기 보관함에 자동 저장 대기 중…")
-                  : t("studio.story.savedDevice", "기기 보관함에 저장됨")}
+          : workspace.loading ? t("studio.story.loadingStorage", "저장한 스토리를 확인하고 있습니다…")
+          : workspace.saving ? t("studio.story.savingStorage", "스토리를 저장하고 있습니다…")
+          : workspace.blocked ? t("studio.story.saveBlocked", "자동 저장이 중지되었습니다. 기존 저장 내용을 보존하고 있습니다.")
+            : workspace.dirty ? t("studio.story.savePending", "이 브라우저에 자동 저장 대기 중…")
+              : t("studio.story.saved", "이 브라우저에 저장됨")}
       </p>
       {workspace.blocked && (
         <div className="rounded border border-line p-2" role="alert">
@@ -271,12 +260,18 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
               void downloadFile(workspace.recoveryRaw ?? "", "text/plain;charset=utf-8", "story-recovery.txt", scope.isDocumentCurrent)
                 .catch((error: unknown) => { if (scope.isDocumentCurrent()) showFailure(error); });
             }}>{t("studio.story.downloadRecovery", "기존 저장 원본 다운로드")}</button>}
-            {workspace.code === "corrupt" && <button type="button" className={buttonClass} disabled={workspace.loading || workspace.saving} onClick={() => { void workspace.repairStorage(); }}>{t("studio.story.repairStored", "손상 원본을 별도 보관하고 현재 문서 저장")}</button>}
-            {workspace.code === "conflict" && <button type="button" className={buttonClass} disabled={busy || workspace.loading || workspace.saving} onClick={() => { void backupAndReload(); }}>{t("studio.story.backupAndReload", "현재 편집 백업 후 저장본 열기")}</button>}
-            {workspace.code !== "corrupt" && workspace.code !== "conflict" && <button type="button" className={buttonClass} disabled={workspace.loading || workspace.saving} onClick={() => { void workspace.retryStorage(); }}>{t("studio.story.retryStored", "저장 상태 확인 후 다시 시도")}</button>}
+            <button type="button" className={buttonClass} disabled={!workspace.receipt || workspace.loading || workspace.saving} onClick={() => { void workspace.recoverStorage(); }}>{t("studio.story.recoverStorage", "기존 원본을 별도 보존하고 현재 문서 저장")}</button>
+            <button type="button" className={buttonClass} disabled={workspace.loading || workspace.saving} onClick={() => { void workspace.retryStorage(); }}>{t("studio.story.retryStorage", "저장소 다시 확인")}</button>
+            {workspace.needsChoice && <button type="button" className={buttonClass} disabled={busy || workspace.loading || workspace.saving} onClick={() => { void backupAndReload(); }}>{t("studio.story.backupAndReload", "현재 편집 백업 후 저장본 열기")}</button>}
           </div>
         </div>
       )}
+
+      <StudioStoryRecovery workspace={workspace} onReplaced={() => { generation.current?.abort(); setGenerating(false); }} download={async (raw) => {
+        const scope = captureOperationScope();
+        try { await downloadFile(raw, "text/plain;charset=utf-8", "story-recovery.txt", scope.isDocumentCurrent); }
+        catch (error) { if (scope.isDocumentCurrent()) showFailure(error); }
+      }} />
 
       <details className="rounded-lg border border-line p-2">
         <summary className="min-h-11 cursor-pointer font-semibold">{t("studio.story.details", "이야기 설정과 생성 요청")}</summary>
@@ -369,12 +364,6 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
         </label>
         <button type="button" className={primaryClass} disabled={busy || !story.canvasText.trim()} onClick={() => { void exportDocument(); }}><Download size={13} aria-hidden />{busy ? t("studio.story.exporting", "파일 만드는 중…") : t("studio.story.exportBody", "본문 다운로드")}</button>
         <button type="button" className={buttonClass} onClick={() => { void backupDocument(); }}><Download size={13} aria-hidden />{t("studio.story.backup", "스토리 백업")}</button>
-        {workspaceId && <button type="button" className={buttonClass} disabled={workspace.loading || workspace.saving} onClick={() => { void importLegacy(); }}><Upload size={13} aria-hidden />{t("studio.story.importLegacy", "이전 브라우저 데이터 불러오기")}</button>}
-        {legacyRaw !== null && <button type="button" className={buttonClass} onClick={() => {
-          const scope = captureOperationScope();
-          void downloadFile(legacyRaw, "text/plain;charset=utf-8", "story-legacy-original.txt", scope.isDocumentCurrent)
-            .catch((error: unknown) => { if (scope.isDocumentCurrent()) showFailure(error); });
-        }}>{t("studio.story.downloadLegacyOriginal", "이전 데이터 원본 다운로드")}</button>}
         <label className={`${buttonClass} cursor-pointer`}><Upload size={13} aria-hidden />{t("studio.story.openBackup", "백업 열기")}
           <input type="file" accept=".json,.toonstory.json,application/json" className="sr-only" aria-label={t("studio.story.openBackup", "백업 열기")} onChange={(event) => {
             const file = event.target.files?.[0];

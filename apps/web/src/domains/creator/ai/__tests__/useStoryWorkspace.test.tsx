@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStoryWorkspaceDocument, storyWorkspaceStorageKey } from "../story-workspace-document";
 import { STORY_WORKSPACE_NAMESPACE } from "../story-workspace-storage";
 import { createStoryWorkspaceController, useStoryWorkspace, type StoryWorkspaceState } from "../useStoryWorkspace";
+import { awaitClosingStoryWrite } from "../story-workspace-close";
 
-const sqlite = vi.hoisted(() => ({ rows: new Map<string, string>(), read: vi.fn(), cas: vi.fn(), open: vi.fn(), retry: vi.fn() }));
+const sqlite = vi.hoisted(() => ({ rows: new Map<string, string>(), read: vi.fn(), cas: vi.fn(), list: vi.fn(), open: vi.fn(), retry: vi.fn() }));
 vi.mock("../../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: sqlite.open, retryFailedStudioLocalDatabaseOpen: sqlite.retry }));
 const address = (namespace: string, key: string) => namespace + "\u0000" + key;
 function compareAndSet(namespace: string, key: string, expected: string | null, next: string | null): boolean {
@@ -15,8 +16,9 @@ function compareAndSet(namespace: string, key: string, expected: string | null, 
   if (next === null) sqlite.rows.delete(name); else sqlite.rows.set(name, next);
   return true;
 }
-function raw(text: string, revision = 1): string {
-  return JSON.stringify({ version: 1, revision, document: createStoryWorkspaceDocument(text) });
+function raw(scope: string, text: string, revision = 1): string {
+  return JSON.stringify({ schemaVersion: 1, key: key(scope), storageRevision: revision,
+    commitId: "c8d993c7-124e-49e3-bd4e-e50a8435200a", document: createStoryWorkspaceDocument(text) });
 }
 function key(scope: string): string {
   const result = storyWorkspaceStorageKey(scope);
@@ -40,20 +42,69 @@ beforeEach(() => {
   sqlite.rows.clear();
   sqlite.read.mockReset().mockImplementation(async (namespace: string, key: string) => sqlite.rows.get(address(namespace, key)) ?? null);
   sqlite.cas.mockReset().mockImplementation(async (namespace: string, key: string, expected: string | null, next: string | null) => compareAndSet(namespace, key, expected, next));
-  sqlite.open.mockReset().mockResolvedValue({ kvGet: sqlite.read, kvCompareAndSet: sqlite.cas });
+  sqlite.open.mockReset().mockResolvedValue({ kvGet: sqlite.read, kvCompareAndSet: sqlite.cas, kvList: sqlite.list });
+  sqlite.list.mockReset().mockResolvedValue([]);
   sqlite.retry.mockReset().mockResolvedValue(false);
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("스토리 비동기 저장과 문서 수명", () => {
+  it("명시적으로 저장본을 여는 동안 추가한 편집도 늦은 읽기로 교체하지 않는다", async () => {
+    const scope = "reload-while-editing"; const original = raw(scope, "기존 저장", 1); seed(scope, original);
+    const session = controller(scope); await session.load(); session.update({ canvasText: "백업한 현재 편집" });
+    const other = raw(scope, "다른 탭 확정", 2); seed(scope, other);
+    const read = deferred<string | null>(); sqlite.read.mockClear(); sqlite.read.mockReturnValueOnce(read.promise);
+    const reloading = session.reloadStoredDocument();
+    await vi.waitFor(() => expect(sqlite.read).toHaveBeenCalledTimes(1));
+    session.update({ canvasText: "백업 후 더 작성한 원고" }); read.resolve(other);
+    expect(await reloading).toBe(false);
+    expect(session.getSnapshot()).toMatchObject({ dirty: true, document: { canvasText: "백업 후 더 작성한 원고" } });
+    expect(stored(scope)).toBe(other); expect(sqlite.cas).not.toHaveBeenCalled(); session.dispose();
+  });
+
+  it("명시 가져오기의 원본 보관 중 편집하면 원고 교체를 중지하고 이전 원문도 유지한다", async () => {
+    const scope = "legacy-while-editing"; const original = raw(scope, "기존 저장", 1); seed(scope, original);
+    const session = controller(scope); await session.load(); session.update({ canvasText: "현재 편집" });
+    const legacy = JSON.stringify(createStoryWorkspaceDocument("이전 브라우저 원고")); localStorage.setItem(key(scope), legacy);
+    const archiveAck = deferred<boolean>();
+    sqlite.cas.mockImplementationOnce(async (namespace: string, key: string, expected: string | null, next: string | null) => {
+      compareAndSet(namespace, key, expected, next); return archiveAck.promise;
+    });
+    const importing = session.importLegacy(); await vi.waitFor(() => expect(sqlite.cas).toHaveBeenCalledTimes(1));
+    session.update({ canvasText: "가져오는 중 추가한 원고" }); archiveAck.resolve(true);
+    expect(await importing).toBe(false);
+    expect(session.getSnapshot().document.canvasText).toBe("가져오는 중 추가한 원고");
+    expect(stored(scope)).toBe(original); expect(localStorage.getItem(key(scope))).toBe(legacy);
+    expect(sqlite.cas.mock.calls.filter(([namespace]) => namespace === STORY_WORKSPACE_NAMESPACE)).toHaveLength(0);
+    session.dispose();
+  });
+
+  it("복원 head가 기록된 직후 닫아도 닫기 queue가 이전 화면 원고로 자동 되돌리지 않는다", async () => {
+    const scope = "replacement-close"; seed(scope, raw(scope, "기존 저장", 1));
+    const session = controller(scope); await session.load(); session.update({ canvasText: "복원 전 보존할 편집" });
+    localStorage.setItem(key(scope), JSON.stringify(createStoryWorkspaceDocument("사용자가 선택한 복원본")));
+    const headAck = deferred<boolean>(); const headSubmitted = deferred<void>();
+    sqlite.cas.mockImplementation(async (namespace: string, key: string, expected: string | null, next: string | null) => {
+      const saved = compareAndSet(namespace, key, expected, next);
+      if (namespace === STORY_WORKSPACE_NAMESPACE) { headSubmitted.resolve(); return headAck.promise; }
+      return saved;
+    });
+    const importing = session.importLegacy(); await headSubmitted.promise; session.close(); headAck.resolve(true);
+    expect(await importing).toBe(false);
+    expect(await awaitClosingStoryWrite(key(scope), () => true)).toMatchObject({ needsChoice: true,
+      document: { canvasText: "복원 전 보존할 편집" } });
+    expect(JSON.parse(stored(scope) ?? "{}").document.canvasText).toBe("사용자가 선택한 복원본");
+    expect(sqlite.cas.mock.calls.filter(([namespace]) => namespace === STORY_WORKSPACE_NAMESPACE)).toHaveLength(1);
+  });
+
   it("읽은 문서의 revision을 사용하고 확인된 저장만 dirty를 해제한다", async () => {
-    seed("normal", raw("이전 원고", 4));
+    seed("normal", raw("normal", "이전 원고", 4));
     const session = controller("normal");
     await session.load();
     expect(session.getSnapshot()).toMatchObject({ document: { canvasText: "이전 원고" }, dirty: false, loading: false });
     session.update({ canvasText: "수정 원고", title: "새 제목" });
     expect(await session.saveNow()).toBe(true);
-    expect(session.getSnapshot()).toMatchObject({ dirty: false, saving: false, persisted: { revision: 5 } });
+    expect(session.getSnapshot()).toMatchObject({ dirty: false, saving: false, receipt: { storageRevision: 5 } });
     expect(JSON.parse(stored("normal") ?? "{}").document.title).toBe("새 제목");
     session.dispose();
   });
@@ -74,14 +125,14 @@ describe("스토리 비동기 저장과 문서 수명", () => {
     ack.resolve(true);
     expect(await saving).toBe(true);
     expect(sqlite.cas).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(stored("editing") ?? "{}")).toMatchObject({ revision: 2, document: { canvasText: "저장 중 추가한 입력" } });
+    expect(JSON.parse(stored("editing") ?? "{}")).toMatchObject({ storageRevision: 2, document: { canvasText: "저장 중 추가한 입력" } });
     expect(session.getSnapshot().dirty).toBe(false);
     session.dispose();
   });
 
   it("저장 원본을 읽는 동안 편집했다면 두 원고를 보존하고 자동 덮어쓰기를 막는다", async () => {
     const read = deferred<string | null>();
-    const original = raw("불러오는 저장 원본");
+    const original = raw("load-edit", "불러오는 저장 원본");
     sqlite.read.mockReturnValueOnce(read.promise);
     const session = controller("load-edit");
     const loading = session.load();
@@ -105,7 +156,7 @@ describe("스토리 비동기 저장과 문서 수명", () => {
     const next = controller("read-new");
     await next.load();
     next.update({ canvasText: "현재 문서 입력" });
-    oldRead.resolve(raw("이전 계정의 원고"));
+    oldRead.resolve(raw("read-old", "이전 계정의 원고"));
     expect(await loading).toBe(false);
     expect(next.getSnapshot()).toMatchObject({ document: { canvasText: "현재 문서 입력" }, dirty: true });
     expect(old.getSnapshot().document.canvasText).toBe("초기 원고");
@@ -114,7 +165,7 @@ describe("스토리 비동기 저장과 문서 수명", () => {
 
   it("첫 읽기가 끝나기 전에 편집 없이 닫았다 다시 열어도 placeholder를 충돌 원고로 취급하지 않는다", async () => {
     const firstRead = deferred<string | null>();
-    const original = raw("이미 보관된 실제 원고", 7);
+    const original = raw("untouched-reopen", "이미 보관된 실제 원고", 7);
     seed("untouched-reopen", original);
     sqlite.read.mockReturnValueOnce(firstRead.promise);
     const old = controller("untouched-reopen");
@@ -125,7 +176,7 @@ describe("스토리 비동기 저장과 문서 수명", () => {
     const reopened = controller("untouched-reopen", () => true, old.getSnapshot());
     expect(await reopened.load()).toBe(true);
     expect(reopened.getSnapshot()).toMatchObject({ dirty: false, blocked: false, hasLocalEdits: false,
-      document: { canvasText: "이미 보관된 실제 원고" }, persisted: { revision: 7 } });
+      document: { canvasText: "이미 보관된 실제 원고" }, receipt: { storageRevision: 7 } });
     firstRead.resolve(original);
     expect(await loading).toBe(false);
     expect(reopened.getSnapshot().document.canvasText).toBe("이미 보관된 실제 원고");
@@ -186,20 +237,20 @@ describe("스토리 비동기 저장과 문서 수명", () => {
     });
     sqlite.read.mockRejectedValueOnce(new Error("readback 유실"));
     expect(await session.saveNow()).toBe(false);
-    expect(session.getSnapshot()).toMatchObject({ dirty: true, blocked: true, code: "unverified", attempted: { revision: 1 } });
+    expect(session.getSnapshot()).toMatchObject({ dirty: true, blocked: true, code: "unverified", attempted: { receipt: { storageRevision: 1 } } });
     expect(await session.retryStorage()).toBe(true);
-    expect(session.getSnapshot()).toMatchObject({ dirty: false, blocked: false, persisted: { revision: 1 } });
+    expect(session.getSnapshot()).toMatchObject({ dirty: false, blocked: false, receipt: { storageRevision: 1 } });
     expect(sqlite.cas).toHaveBeenCalledTimes(1);
     session.dispose();
   });
 
   it("충돌을 복구·재시도로 강제 덮지 않으며 명시적 다시 열기만 최신 원고를 선택한다", async () => {
-    const first = raw("이전 원고");
+    const first = raw("conflict", "이전 원고");
     seed("conflict", first);
     const session = controller("conflict");
     await session.load();
     session.update({ canvasText: "현재 편집" });
-    const other = raw("다른 탭의 최신 원고", 2);
+    const other = raw("conflict", "다른 탭의 최신 원고", 2);
     seed("conflict", other);
     expect(await session.saveNow()).toBe(false);
     expect(await session.retryStorage()).toBe(false);
@@ -215,10 +266,10 @@ describe("스토리 비동기 저장과 문서 수명", () => {
   it("캐시된 개방 실패는 자동으로 반복 해제하지 않고 명시적 재시도에서만 새 개방 세대를 사용한다", async () => {
     const rejectedOpening = Promise.reject(new Error("저장소 개방 실패"));
     void rejectedOpening.catch(() => undefined);
-    let opening: Promise<{ kvGet: typeof sqlite.read; kvCompareAndSet: typeof sqlite.cas }> = rejectedOpening;
+    let opening: Promise<{ kvGet: typeof sqlite.read; kvCompareAndSet: typeof sqlite.cas; kvList: typeof sqlite.list }> = rejectedOpening;
     sqlite.open.mockImplementation(() => opening);
     sqlite.retry.mockImplementation(async () => {
-      opening = Promise.resolve({ kvGet: sqlite.read, kvCompareAndSet: sqlite.cas });
+      opening = Promise.resolve({ kvGet: sqlite.read, kvCompareAndSet: sqlite.cas, kvList: sqlite.list });
       return true;
     });
     const session = controller("unavailable");
@@ -259,7 +310,7 @@ describe("스토리 비동기 저장과 문서 수명", () => {
     old.dispose();
     const reopened = controller("late-ack-reopen", () => true, old.getSnapshot());
     expect(await reopened.load()).toBe(true);
-    expect(reopened.getSnapshot()).toMatchObject({ dirty: false, blocked: false, persisted: { revision: 1 } });
+    expect(reopened.getSnapshot()).toMatchObject({ dirty: false, blocked: false, receipt: { storageRevision: 1 } });
     ack.resolve(true);
     expect(await saving).toBe(false);
     expect(sqlite.cas).toHaveBeenCalledTimes(1);
@@ -281,22 +332,26 @@ describe("스토리 비동기 저장과 문서 수명", () => {
     reopened.dispose();
   });
 
-  it("종료 시 미저장 초안과 경고를 남기고 같은 scope를 다시 열어 확인 저장할 수 있다", async () => {
+  it("닫기 저장 확인 전에는 초안과 종료 경고를 유지하고 실제 확인 뒤에만 해제한다", async () => {
+    const ack = deferred<boolean>();
     const first = renderHook(() => useStoryWorkspace("guard-and-resume", "시작"));
     await waitFor(() => expect(first.result.current.loading).toBe(false));
     act(() => { first.result.current.update({ canvasText: "닫기 직전 미저장 원고" }); });
+    sqlite.cas.mockImplementationOnce(async (namespace: string, key: string, expected: string | null, next: string | null) => {
+      compareAndSet(namespace, key, expected, next); return ack.promise;
+    });
     first.unmount();
-    const warning = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(warning);
+    const warning = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(warning);
     expect(warning.defaultPrevented).toBe(true);
-    expect(sqlite.cas).not.toHaveBeenCalled();
     const reopened = renderHook(() => useStoryWorkspace("guard-and-resume", "외부 새 대본"));
-    await waitFor(() => expect(reopened.result.current.loading).toBe(false));
+    await waitFor(() => expect(sqlite.cas).toHaveBeenCalledTimes(1));
     expect(reopened.result.current.document.canvasText).toBe("닫기 직전 미저장 원고");
     expect(reopened.result.current.dirty).toBe(true);
-    await act(async () => { expect(await reopened.result.current.saveNow()).toBe(true); });
-    const confirmed = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(confirmed);
+    await act(async () => { ack.resolve(true); });
+    await waitFor(() => expect(reopened.result.current.loading).toBe(false));
+    expect(reopened.result.current.dirty).toBe(false);
+    expect(sqlite.cas).toHaveBeenCalledTimes(1);
+    const confirmed = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(confirmed);
     expect(confirmed.defaultPrevented).toBe(false);
   });
 });

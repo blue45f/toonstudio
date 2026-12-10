@@ -11,6 +11,7 @@ import { allow, compact, finding, type BrowserKvAllowance, type BrowserKvFinding
 import { ALLOWANCES } from "./__fixtures__/studio-browser-kv-allowances";
 import { browserKvDeleteCases } from "./__fixtures__/studio-browser-kv-delete-cases";
 import { createMemoryMapReceiverCheck, receiverAndMethod } from "./__fixtures__/studio-browser-kv-receiver";
+import { assertReviewedProductStorageBoundaries, assertReviewedStorageNarrowness } from "./__fixtures__/studio-browser-kv-reviewed-product-stores";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = resolve(HERE, "../../../../../");
@@ -680,6 +681,12 @@ describe("Studio browser-KV authority boundary", () => {
       if (cleanup) expect(unauthorizedFindings(findings.map(entry => entry === cleanup
         ? { ...entry, kind: "local-storage-write" as const } : entry), allowances)).not.toEqual([]);
     }
+  });
+
+  it("검토한 SQLite 포트·세션 복구·설정·제작 설계는 기본 저장소와 검증 경계를 유지한다", () => {
+    const harness = { root: WORKSPACE_ROOT, allowances: ALLOWANCES, analyze: analyzeBrowserKvSource, unauthorized: unauthorizedFindings };
+    assertReviewedStorageNarrowness(harness);
+    assertReviewedProductStorageBoundaries(harness);
   });
 
   it("keeps every allowance narrow, justified, and reviewable", () => {

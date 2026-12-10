@@ -1,142 +1,216 @@
-import { requireStudioAtomicKeyValueDatabase, type StudioAtomicKeyValueDatabase } from "../storage/studio-local-conditional-writes";
+import { z } from "zod";
+
+import { sha256HexPortable } from "@/shared/lib/sha256-portable";
+import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
+import type { StudioAtomicKeyValueDatabase, StudioEnumerableKeyValueDatabase } from "../storage/studio-local-conditional-writes";
+import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 import { parseStoryWorkspaceDocument, STORY_BACKUP_MAX_BYTES, type StoryWorkspaceDocument } from "./story-workspace-document";
+import { readLegacyStoryWorkspaceKey } from "./story-workspace-legacy-reader";
 
-export const STORY_WORKSPACE_NAMESPACE = "studio-story-workspaces-v1";
-export const STORY_WORKSPACE_RECOVERY_NAMESPACE = "studio-story-workspace-originals-v1";
-export type StoryWorkspaceStoragePort = Pick<StudioAtomicKeyValueDatabase, "kvGet" | "kvCompareAndSet">;
-export interface StoredStoryWorkspace {
+export const STORY_WORKSPACE_NAMESPACE = "studio-story-workspaces-v12";
+export const STORY_RECOVERY_NAMESPACE = "studio-story-workspace-recovery-v12";
+type Database = Pick<StudioAtomicKeyValueDatabase, "kvGet" | "kvCompareAndSet"> & Pick<StudioEnumerableKeyValueDatabase, "kvList">;
+type Guard = () => boolean;
+const envelopeSchema = z.object({
+  schemaVersion: z.literal(1), key: z.string().min(1), storageRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  commitId: z.string().uuid(), document: z.unknown(),
+}).strict();
+const archiveSchema = z.object({ schemaVersion: z.literal(1), key: z.string(), raw: z.string() }).strict();
+
+export interface StoryStorageReceipt {
+  readonly key: string;
+  readonly raw: string | null;
+  readonly storageRevision: number;
+}
+export interface StoryStorageSnapshot {
+  readonly receipt: StoryStorageReceipt;
+  readonly document: StoryWorkspaceDocument | null;
+  readonly warning: string;
+}
+export interface StoryRecoveryEntry {
+  readonly id: string;
   readonly raw: string;
-  readonly revision: number;
-  readonly document: StoryWorkspaceDocument;
+  readonly document: StoryWorkspaceDocument | null;
 }
-export type StoryWorkspaceStorageErrorCode = "unavailable" | "corrupt" | "conflict" | "unverified" | "scope-changed" | "too-large";
-export class StoryWorkspaceStorageError extends Error {
-  constructor(
-    readonly code: StoryWorkspaceStorageErrorCode, message: string,
-    readonly originalRaw: string | null = null,
-    readonly attempted: StoredStoryWorkspace | null = null,
-  ) { super(message); this.name = "StoryWorkspaceStorageError"; }
-}
-
-function assertCurrent(isCurrent: () => boolean): void {
-  if (!isCurrent()) throw new StoryWorkspaceStorageError("scope-changed", "계정이나 문서가 바뀌어 이전 저장 작업을 중지했습니다.");
-}
-function assertSize(raw: string): void {
-  if (new TextEncoder().encode(raw).byteLength > STORY_BACKUP_MAX_BYTES) {
-    throw new StoryWorkspaceStorageError("too-large", "자동 저장 용량 8MB를 넘었습니다. 현재 원고를 백업하고 분량을 나누어 주세요.");
+export class StoryStorageConflictError extends Error {
+  constructor(readonly snapshot: StoryStorageSnapshot) {
+    super("다른 탭에서 이 스토리의 저장 내용이 바뀌었습니다. 두 원본을 보존한 뒤 저장할 내용을 선택해 주세요.");
   }
 }
-async function storage(override?: StoryWorkspaceStoragePort): Promise<StoryWorkspaceStoragePort> {
-  if (override) return override;
-  try {
-    const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
-    return requireStudioAtomicKeyValueDatabase(await acquireStudioLocalDatabase());
-  } catch { throw new StoryWorkspaceStorageError("unavailable", "기기 저장소를 열지 못했습니다. 현재 편집을 백업한 뒤 다시 시도해 주세요."); }
-}
-
-/** 사용자의 재시도만 실패한 개방 세대를 해제한다. 정상 공유 DB나 화면 종료에는 적용하지 않는다. */
-export async function retryStoryWorkspaceStorage(isCurrent: () => boolean): Promise<void> {
-  assertCurrent(isCurrent);
-  try {
-    const { retryFailedStudioLocalDatabaseOpen } = await import("../studio-local-database-runtime");
-    assertCurrent(isCurrent);
-    await retryFailedStudioLocalDatabaseOpen();
-  } catch (error) {
-    assertCurrent(isCurrent);
-    if (error instanceof StoryWorkspaceStorageError) throw error;
-    throw new StoryWorkspaceStorageError("unavailable", "기기 저장소를 다시 열 준비를 하지 못했습니다. 현재 원고를 백업한 뒤 다시 시도해 주세요.");
+/** CAS 응답만으로 저장 완료를 가정하지 않는다. 다음 읽기가 확인할 정확한 전송본도 보존한다. */
+export class StoryStorageUnverifiedError extends Error {
+  constructor(readonly receipt: StoryStorageReceipt, readonly attempted: StoryStorageSnapshot, cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    this.name = "StoryStorageUnverifiedError";
   }
-  assertCurrent(isCurrent);
+}
+function assertCurrent(guard: Guard): void {
+  if (!guard()) throw new DOMException("계정·문서 또는 현재 편집이 바뀌어 이전 스토리 저장 요청을 중단했습니다.", "AbortError");
+}
+function scopedGuard(extra: Guard): Guard {
+  const auth = captureStudioComicAuthScope();
+  return () => studioComicAuthScopeIsCurrent(auth) && extra();
+}
+function validateKey(key: string): void {
+  if (!key.startsWith("toonstudio:story-workspace:") || key.length > 8192 || key.includes("\u0000")) {
+    throw new Error("스토리의 계정·문서 저장 범위가 올바르지 않습니다.");
+  }
+}
+function parseEnvelope(raw: string, key: string) {
+  if (new TextEncoder().encode(raw).byteLength > STORY_BACKUP_MAX_BYTES + 16384) throw new Error("스토리 저장본이 보관 한도를 넘습니다. 원본은 보존했습니다.");
+  const parsed = envelopeSchema.parse(JSON.parse(raw));
+  if (parsed.key !== key) throw new Error("스토리 저장본의 계정·문서 범위가 다릅니다.");
+  return { ...parsed, document: parseStoryWorkspaceDocument(JSON.stringify(parsed.document)) };
+}
+async function openDatabase(): Promise<Database> {
+  const [{ acquireStudioLocalDatabase }, { requireStudioAtomicKeyValueDatabase, requireStudioEnumerableKeyValueDatabase }] = await Promise.all([
+    import("../studio-local-database-runtime"), import("../storage/studio-local-conditional-writes"),
+  ]);
+  const database = await acquireStudioLocalDatabase();
+  const atomic = requireStudioAtomicKeyValueDatabase(database);
+  const enumerable = requireStudioEnumerableKeyValueDatabase(database);
+  return {
+    kvGet: (namespace, key) => database.kvGet(namespace, key),
+    kvCompareAndSet: (namespace, key, expected, next) => atomic.kvCompareAndSet(namespace, key, expected, next),
+    kvList: (namespace, options) => enumerable.kvList(namespace, options),
+  };
 }
 
-export function parseStoredStoryWorkspace(raw: string): StoredStoryWorkspace {
-  try {
-    assertSize(raw);
-    const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== "object" || Array.isArray(value)
-      || !("version" in value) || value.version !== 1 || !("revision" in value)
-      || typeof value.revision !== "number" || !Number.isSafeInteger(value.revision) || value.revision < 1
-      || !("document" in value) || Object.keys(value).some(key => !["version", "revision", "document"].includes(key))) {
-      throw new Error("지원하지 않는 저장 형식입니다.");
+/** 기본 저장은 SQLite뿐이다. 이전 브라우저 초안은 사용자가 가져오기를 선택한 때에만 읽는다. */
+export function createStoryWorkspaceStorage(options: {
+  readonly openDatabase?: () => Promise<Database>;
+  readonly readLegacy?: (key: string) => string | null;
+} = {}) {
+  const receipts = new WeakMap<StoryStorageReceipt, { database: Database; current: Guard }>();
+  const unconfirmed = new WeakMap<StoryStorageReceipt, string>();
+  const acquire = options.openDatabase ?? openDatabase;
+
+  function issue(key: string, raw: string | null, database: Database, current: Guard): StoryStorageSnapshot {
+    let document: StoryWorkspaceDocument | null = null;
+    let revision = 0;
+    let warning = "";
+    if (raw !== null) {
+      try { const parsed = parseEnvelope(raw, key); document = parsed.document; revision = parsed.storageRevision; }
+      catch (cause) { warning = cause instanceof Error ? cause.message : String(cause); }
     }
-    return { raw, revision: value.revision, document: parseStoryWorkspaceDocument(JSON.stringify(value.document)) };
-  } catch {
-    throw new StoryWorkspaceStorageError("corrupt", "저장 원본을 읽지 못했습니다. 덮어쓰기를 중지했으며 현재 편집과 원본을 각각 다운로드할 수 있습니다.", raw);
+    const receipt = Object.freeze({ key, raw, storageRevision: revision });
+    receipts.set(receipt, { database, current });
+    return { receipt, document, warning };
   }
-}
-
-function prepare(document: StoryWorkspaceDocument, revision: number): StoredStoryWorkspace {
-  if (!Number.isSafeInteger(revision) || revision < 1) throw new StoryWorkspaceStorageError("unavailable", "스토리 저장 버전의 한도를 넘었습니다.");
-  const validated = parseStoryWorkspaceDocument(JSON.stringify(document));
-  const raw = JSON.stringify({ version: 1, revision, document: validated });
-  assertSize(raw);
-  return { raw, revision, document: validated };
-}
-
-export async function readStoryWorkspace(
-  key: string, isCurrent: () => boolean, override?: StoryWorkspaceStoragePort,
-): Promise<StoredStoryWorkspace | null> {
-  assertCurrent(isCurrent);
-  const database = await storage(override);
-  assertCurrent(isCurrent);
-  let raw: string | null;
-  try { raw = await database.kvGet(STORY_WORKSPACE_NAMESPACE, key); }
-  catch { assertCurrent(isCurrent); throw new StoryWorkspaceStorageError("unavailable", "기기 저장 원본을 읽지 못했습니다. 현재 편집은 그대로 유지됩니다."); }
-  assertCurrent(isCurrent);
-  return raw === null ? null : parseStoredStoryWorkspace(raw);
-}
-
-/** 실패한 응답도 실제 기록을 읽어 판정한다. 확인 없는 재전송이나 get/set 대체는 하지 않는다. */
-async function commit(
-  key: string, expectedRaw: string | null, next: StoredStoryWorkspace,
-  isCurrent: () => boolean, database: StoryWorkspaceStoragePort,
-): Promise<StoredStoryWorkspace> {
-  assertCurrent(isCurrent);
-  try { await database.kvCompareAndSet(STORY_WORKSPACE_NAMESPACE, key, expectedRaw, next.raw); }
-  catch { /* 응답 유실과 실제 실패는 아래 readback으로 구분한다. */ }
-  assertCurrent(isCurrent);
-  let observed: string | null;
-  try { observed = await database.kvGet(STORY_WORKSPACE_NAMESPACE, key); }
-  catch {
-    assertCurrent(isCurrent);
-    throw new StoryWorkspaceStorageError("unverified", "저장 완료를 확인하지 못했습니다. 현재 편집을 보존했습니다. 다시 확인하기 전에는 저장 성공으로 표시하지 않습니다.", expectedRaw, next);
+  function authority(receipt: StoryStorageReceipt, extra: Guard) {
+    const owner = receipts.get(receipt);
+    if (!owner) throw new Error("이 스토리를 읽은 저장 영수증이 없습니다. 저장소를 다시 확인해 주세요.");
+    const current = scopedGuard(() => owner.current() && extra());
+    assertCurrent(current);
+    return { database: owner.database, current, receiptCurrent: owner.current };
   }
-  assertCurrent(isCurrent);
-  if (observed === next.raw) return next;
-  if (observed !== expectedRaw) {
-    throw new StoryWorkspaceStorageError("conflict", "다른 탭에서 이 스토리의 저장 내용이 바뀌었습니다. 현재 편집을 백업한 뒤 저장본을 다시 열어 주세요.", observed, next);
+  async function read(key: string, extra: Guard = () => true): Promise<StoryStorageSnapshot> {
+    validateKey(key);
+    const receiptCurrent = scopedGuard(() => true);
+    const current = () => receiptCurrent() && extra();
+    assertCurrent(current);
+    const database = await acquire();
+    assertCurrent(current);
+    const raw = await database.kvGet(STORY_WORKSPACE_NAMESPACE, key);
+    assertCurrent(current);
+    return issue(key, raw, database, receiptCurrent);
   }
-  throw new StoryWorkspaceStorageError("unverified", "스토리 저장을 확인하지 못했습니다. 현재 편집을 백업하거나 다시 저장해 주세요.", observed, next);
+  async function archive(key: string, raw: string, database: Database, current: Guard): Promise<void> {
+    if (new TextEncoder().encode(raw).byteLength > STORY_BACKUP_MAX_BYTES + 16384) throw new Error("복구 원본의 크기 제한을 넘었습니다. 기존 저장본은 변경하지 않았습니다.");
+    const id = JSON.stringify([key, sha256HexPortable(new TextEncoder().encode(raw))]);
+    const value = JSON.stringify({ schemaVersion: 1, key, raw });
+    assertCurrent(current);
+    try { await database.kvCompareAndSet(STORY_RECOVERY_NAMESPACE, id, null, value); }
+    catch (cause) {
+      assertCurrent(current);
+      if (await database.kvGet(STORY_RECOVERY_NAMESPACE, id) !== value) throw cause;
+    }
+    assertCurrent(current);
+    if (await database.kvGet(STORY_RECOVERY_NAMESPACE, id) !== value) throw new Error("기존 스토리 원본을 보존하지 못해 교체를 중단했습니다.");
+    assertCurrent(current);
+  }
+  async function save(document: StoryWorkspaceDocument, receipt: StoryStorageReceipt, extra: Guard = () => true,
+    recovery?: { readonly memoryDocument: StoryWorkspaceDocument }): Promise<StoryStorageSnapshot> {
+    const { database, current, receiptCurrent } = authority(receipt, extra);
+    const clean = parseStoryWorkspaceDocument(JSON.stringify(document));
+    let base = receipt;
+    let confirmedPending = false;
+    const pending = unconfirmed.get(receipt);
+    if (pending) {
+      const actual = await database.kvGet(STORY_WORKSPACE_NAMESPACE, receipt.key);
+      assertCurrent(current);
+      if (actual === pending) { base = issue(receipt.key, pending, database, receiptCurrent).receipt; confirmedPending = true; }
+      else if (actual !== receipt.raw) throw new StoryStorageConflictError(issue(receipt.key, actual, database, receiptCurrent));
+      unconfirmed.delete(receipt);
+    }
+    if (base.raw !== null && !recovery) {
+      const previous = parseEnvelope(base.raw, base.key);
+      if (confirmedPending && JSON.stringify(previous.document) === JSON.stringify(clean)) return issue(base.key, base.raw, database, receiptCurrent);
+    }
+    if (base.storageRevision >= Number.MAX_SAFE_INTEGER) throw new Error("스토리 저장 세대 한도에 도달했습니다. 원본을 내려받아 주세요.");
+    if (recovery) {
+      const memoryRaw = JSON.stringify(parseStoryWorkspaceDocument(JSON.stringify(recovery.memoryDocument)));
+      if (base.raw !== null) await archive(base.key, base.raw, database, current);
+      await archive(base.key, memoryRaw, database, current);
+    }
+    const next = JSON.stringify({ schemaVersion: 1, key: base.key, storageRevision: base.storageRevision + 1,
+      commitId: createSecureRandomUuid(), document: clean });
+    assertCurrent(current);
+    unconfirmed.set(receipt, next);
+    let acknowledgementError: unknown;
+    try { await database.kvCompareAndSet(STORY_WORKSPACE_NAMESPACE, base.key, base.raw, next); }
+    catch (cause) { acknowledgementError = cause; }
+    assertCurrent(current);
+    const attempted = issue(base.key, next, database, receiptCurrent);
+    let actual: string | null;
+    try { actual = await database.kvGet(STORY_WORKSPACE_NAMESPACE, base.key); }
+    catch (cause) {
+      assertCurrent(current);
+      throw new StoryStorageUnverifiedError(receipt, attempted, cause);
+    }
+    assertCurrent(current);
+    if (actual === next) { unconfirmed.delete(receipt); return attempted; }
+    if (acknowledgementError !== undefined) throw new StoryStorageUnverifiedError(receipt, attempted, acknowledgementError);
+    if (actual !== base.raw) throw new StoryStorageConflictError(issue(base.key, actual, database, receiptCurrent));
+    throw new StoryStorageUnverifiedError(receipt, attempted, new Error("스토리 저장 완료를 확인하지 못했습니다. 현재 편집을 보존했으며 다시 확인하기 전에는 저장됨으로 표시하지 않습니다."));
+  }
+  async function importLegacy(receipt: StoryStorageReceipt, memoryDocument: StoryWorkspaceDocument, extra: Guard = () => true) {
+    const { database, current } = authority(receipt, extra);
+    const legacy = options.readLegacy ?? readLegacyStoryWorkspaceKey;
+    const raw = legacy(receipt.key);
+    assertCurrent(current);
+    if (raw === null) throw new Error("이 계정·문서의 이전 브라우저 초안이 없습니다.");
+    // 손상된 이전 초안도 원문을 보존한다. 읽기 실패를 빈 문서로 바꾸지 않는다.
+    await archive(receipt.key, raw, database, current);
+    const document = parseStoryWorkspaceDocument(raw);
+    assertCurrent(current);
+    if (legacy(receipt.key) !== raw) throw new Error("이전 브라우저 초안이 읽는 동안 바뀌었습니다. 다시 확인해 주세요.");
+    return save(document, receipt, current, { memoryDocument });
+  }
+  async function archiveDocument(receipt: StoryStorageReceipt, document: StoryWorkspaceDocument, extra: Guard = () => true): Promise<void> {
+    const { database, current } = authority(receipt, extra);
+    const raw = JSON.stringify(document);
+    parseStoryWorkspaceDocument(raw);
+    await archive(receipt.key, raw, database, current);
+  }
+  async function listRecovery(receipt: StoryStorageReceipt, afterKey?: string, extra: Guard = () => true) {
+    const { database, current } = authority(receipt, extra);
+    const prefix = JSON.stringify([receipt.key]).slice(0, -1) + ",";
+    const rows = await database.kvList(STORY_RECOVERY_NAMESPACE, { prefix, limit: 20, afterKey });
+    assertCurrent(current);
+    const entries: StoryRecoveryEntry[] = rows.map((row) => {
+      const entry = archiveSchema.parse(JSON.parse(row.value));
+      if (entry.key !== receipt.key || row.key !== JSON.stringify([entry.key, sha256HexPortable(new TextEncoder().encode(entry.raw))])) {
+        throw new Error("복구 원본의 계정·문서 또는 검증 값이 다릅니다.");
+      }
+      let document: StoryWorkspaceDocument | null = null;
+      try { document = parseStoryWorkspaceDocument(entry.raw); }
+      catch { try { document = parseEnvelope(entry.raw, receipt.key).document; } catch { /* 손상 원문은 내려받기만 허용한다. */ } }
+      return { id: row.key, raw: entry.raw, document };
+    });
+    return { entries, nextCursor: rows.length === 20 ? rows.at(-1)?.key : undefined };
+  }
+  return { read, save, importLegacy, archiveDocument, listRecovery };
 }
 
-export async function saveStoryWorkspace(
-  key: string, document: StoryWorkspaceDocument, expected: StoredStoryWorkspace | null,
-  isCurrent: () => boolean, override?: StoryWorkspaceStoragePort,
-): Promise<StoredStoryWorkspace> {
-  assertCurrent(isCurrent);
-  const next = prepare(document, (expected?.revision ?? 0) + 1);
-  const database = await storage(override);
-  assertCurrent(isCurrent);
-  return commit(key, expected?.raw ?? null, next, isCurrent, database);
-}
-
-/** 손상 원본은 한 별도 슬롯에 보관한다. 기존 보관본이나 다른 탭의 본문은 바꾸지 않는다. */
-export async function repairStoryWorkspace(
-  key: string, document: StoryWorkspaceDocument, originalRaw: string,
-  isCurrent: () => boolean, override?: StoryWorkspaceStoragePort,
-): Promise<StoredStoryWorkspace> {
-  assertCurrent(isCurrent);
-  assertSize(originalRaw);
-  const next = prepare(document, 1);
-  const database = await storage(override);
-  assertCurrent(isCurrent);
-  try { await database.kvCompareAndSet(STORY_WORKSPACE_RECOVERY_NAMESPACE, key, null, originalRaw); }
-  catch { /* 보관 응답이 유실돼도 같은 원본인지 읽어서 확인한다. */ }
-  assertCurrent(isCurrent);
-  let archived: string | null;
-  try { archived = await database.kvGet(STORY_WORKSPACE_RECOVERY_NAMESPACE, key); }
-  catch { throw new StoryWorkspaceStorageError("unavailable", "기존 원본을 별도로 보관했는지 확인하지 못해 본문 교체를 중지했습니다.", originalRaw); }
-  assertCurrent(isCurrent);
-  if (archived !== originalRaw) throw new StoryWorkspaceStorageError("unavailable", "별도 보관함에 다른 원본이 있어 교체하지 않았습니다. 현재 편집과 기존 원본을 다운로드해 주세요.", originalRaw);
-  return commit(key, originalRaw, next, isCurrent, database);
-}
+export const storyWorkspaceStorage = createStoryWorkspaceStorage();

@@ -41,7 +41,7 @@ describe("명시적인 이전 제작 원장 가져오기", () => {
     expect(new Uint8Array(await first.blob.arrayBuffer())).toEqual(Uint8Array.from(atob(png), (character) => character.charCodeAt(0)));
     await h.store.remove(scope, old.job.id); expect(await h.store.list(scope)).toEqual([]);
     expect(await h.store.isLegacyImportAvailable(scope)).toBe(false);
-    await expect(h.store.importLegacy(scope)).rejects.toThrow("현재 저장 기록"); expect(h.readLegacy).toHaveBeenCalledTimes(2);
+    expect(await h.store.importLegacy(scope)).toEqual({ imported: 0, found: true }); expect(h.readLegacy).toHaveBeenCalledTimes(2);
     expect(old.artifacts[0]?.blob.size).toBeGreaterThan(0);
   });
 
@@ -84,7 +84,8 @@ describe("명시적인 이전 제작 원장 가져오기", () => {
   it("두 탭의 동시 가져오기는 한 번만 확정한다", async () => {
     const h = harness(); h.readLegacy.mockResolvedValue([record()]); const second = createCreativeJobStore(h.options);
     const results = await Promise.allSettled([h.store.importLegacy(scope), second.importLegacy(scope)]);
-    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(2);
+    expect(results.flatMap((result) => result.status === "fulfilled" ? [result.value.imported] : []).sort()).toEqual([0, 1]);
     expect(await h.store.list(scope)).toHaveLength(1); expect(h.readLegacy).toHaveBeenCalledTimes(2);
   });
 });

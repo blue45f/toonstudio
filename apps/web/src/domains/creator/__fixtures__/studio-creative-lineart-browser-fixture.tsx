@@ -5,7 +5,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { exportPageToSvg } from "../export/studio-svg-export";
 import { traceCreativeLineart, type CreativeLineartTrace } from "../generative/creative-tools/creative-lineart-trace";
 import { StudioCreativeLineartHandoffHost } from "../studio-cuttoon-editor/StudioCreativeLineartHandoffHost";
-import type { StudioLineartEditor } from "../studio-cuttoon-editor/studio-creative-lineart-append";
+import { studioLineartPageBinding, type StudioLineartEditor } from "../studio-cuttoon-editor/studio-creative-lineart-append";
+import { studioEditorInstanceKey } from "../studio-editor-scope";
+import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
 import type { StudioImageTraceWorkerResponseMessage } from "../studio-image-trace-worker-protocol";
 import { studioLineartHandoffs } from "../generative/creative-tools/creative-lineart-handoff";
 import { beginNodeDrag, pointAt, updateNodeDragMove, withPointMoved } from "../studio-node-edit";
@@ -98,18 +100,22 @@ export function mountStudioCreativeLineartBrowserFixture() {
   if (!prepared || mounted) throw new Error("완료된 실제 트레이싱 한 건으로 화면 검증을 시작해 주세요.");
   const application = document.getElementById("root");
   if (!application) throw new Error("고립 화면 뒤에 보존할 앱 루트를 찾지 못했어요.");
-  const room: StudioDocumentLayoutRuntime = { documentKey: "browser/lineart/visual-only", projectId: "browser-lineart-project",
-    documentId: "browser-lineart-work", draftId: null, documentWorkspace: "draw", draftSessionEpoch: 0,
-    instantWorkId: "browser-lineart-instant", liveRoomParam: null, liveInviteRoleParam: null, remixId: null, workId: "browser-lineart-work" };
+  const route = parseStudioWorkspaceRoute({ pathname: "/studio/work/browser-lineart-work/canvas" });
+  if (!route.valid) throw new Error("선화 검증의 원고 주소를 해석하지 못했어요.");
+  const room: StudioDocumentLayoutRuntime = { documentKey: studioEditorInstanceKey({ authScopeKey: OWNER, workId: route.workId, remixId: null }),
+    projectId: route.projectId, documentId: route.documentId, draftId: route.draftId, documentWorkspace: "draw", draftSessionEpoch: 0,
+    instantWorkId: "browser-lineart-instant", liveRoomParam: null, liveInviteRoleParam: null, remixId: route.remixSourceWorkId, workId: route.workId };
   const page: PageState = { id: "browser-lineart-page", elements: [], canvasH: 600, bg: "#ffffff", bgGrad: null };
   let commitAttempts = 0;
-  const editor: StudioLineartEditor = { studioAuthUserId: OWNER, workId: room.workId, title: "화면 검증용 원고 · 저장하지 않음",
+  const editor: StudioLineartEditor = { studioAuthUserId: OWNER, studioRoute: route, workId: room.workId, title: "화면 검증용 원고 · 저장하지 않음",
     currentPageId: page.id, currentPageIdRef: { current: page.id }, pagesHistoryRef: { current: [[page]] }, pagesHiRef: { current: 0 }, pagesHi: 0,
     importWorkspaceReady: true, collaborationDocumentLocked: false, pageEditLocked: false, masterEditMode: false,
     captureStudioMutationTicket: () => ({ authScopeKey: OWNER, workId: room.workId, accessGeneration: 1, documentGeneration: 1 }),
     canApplyStudioMutation: () => true, commit: () => { commitAttempts += 1; return false; }, setSelectedId: () => {}, setTool: () => {} };
+  const binding = studioLineartPageBinding(editor, room);
+  if (!binding) throw new Error("실제 라우트에 맞는 선화 수신 범위를 만들지 못했어요.");
   const pending = studioLineartHandoffs.prepare({ ownerId: OWNER, sourceProjectId: "browser-lineart-source", blob: prepared.blob, name: NAME });
-  const lease = studioLineartHandoffs.claim(pending.id, OWNER, JSON.stringify([OWNER, room.documentKey, room.workId, page.id, page.canvasH]));
+  const lease = studioLineartHandoffs.claim(pending.id, OWNER, binding);
   if (!lease) { studioLineartHandoffs.discard(pending.id, OWNER); throw new Error("검증용 전달의 결과 보관 권한을 얻지 못했어요."); }
   studioLineartHandoffs.retain(lease, prepared.trace); studioLineartHandoffs.release(lease);
   const display = application.style.getPropertyValue("display"); const priority = application.style.getPropertyPriority("display");

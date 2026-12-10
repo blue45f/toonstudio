@@ -32,6 +32,8 @@ on:
       - scripts/lib/creative-workspace-feature-browser.mjs
       - scripts/lib/creative-workspace-storage-browser.mjs
       - scripts/lib/creative-workspace-lineart-browser.mjs
+      - scripts/lib/creative-workspace-story-browser.mjs
+      - apps/web/src/domains/creator/ai/__fixtures__/story-workspace-browser-fixture.tsx
       - scripts/lib/studio-preview-navigation-settlement*.ts
       - package.json
       - pnpm-lock.yaml
@@ -65,6 +67,8 @@ on:
       - scripts/lib/creative-workspace-feature-browser.mjs
       - scripts/lib/creative-workspace-storage-browser.mjs
       - scripts/lib/creative-workspace-lineart-browser.mjs
+      - scripts/lib/creative-workspace-story-browser.mjs
+      - apps/web/src/domains/creator/ai/__fixtures__/story-workspace-browser-fixture.tsx
       - scripts/lib/studio-preview-navigation-settlement*.ts
       - package.json
       - pnpm-lock.yaml
@@ -117,7 +121,7 @@ jobs:
       - name: 마스크·원본 보관·영상 제작 흐름 회귀 검사
         run: pnpm exec vitest run apps/web/src/domains/creator/generative/creative-tools apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx apps/web/src/domains/creator/generative/MotionWorkflowPanel.test.tsx apps/web/src/domains/creator/generative/motion-workflow-editor.test.ts apps/web/src/domains/creator/generative/motion-workflow-storage.test.ts --maxWorkers=2
       - name: 스토리·도구 저장 정합성과 권한 경계 회귀 검사
-        run: pnpm exec vitest run apps/web/src/domains/creator/ai/__tests__/story-workspace-storage.test.ts apps/web/src/domains/creator/ai/__tests__/useStoryWorkspace.test.tsx apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.test.tsx apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.lifecycle.test.tsx apps/web/src/domains/creator/bg3d/Studio3dCharacterStudioInspectorPanel.test.tsx apps/web/src/domains/creator/easy-comic/easy-comic-storage-authority.test.ts apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts --maxWorkers=2
+        run: pnpm exec vitest run apps/web/src/domains/creator/ai/__tests__/story-workspace-storage.test.ts apps/web/src/domains/creator/ai/__tests__/story-workspace-close.test.ts apps/web/src/domains/creator/ai/__tests__/useStoryWorkspace.test.tsx apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.test.tsx apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.lifecycle.test.tsx apps/web/src/domains/creator/bg3d/Studio3dCharacterStudioInspectorPanel.test.tsx apps/web/src/domains/creator/easy-comic/easy-comic-storage-authority.test.ts apps/web/src/domains/creator/easy-comic/easy-comic-project-recovery.test.ts apps/web/src/domains/creator/easy-comic/easy-comic-project-retry.test.ts apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts --maxWorkers=2
       - name: 선화 전달·트레이싱 예산·기존 Worker 계약 회귀 검사
         run: pnpm exec vitest run apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-append.test.ts apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-trace-browser-budget.test.ts apps/web/src/domains/creator/studio-image-trace.test.ts apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-trace-worker-client.test.ts --maxWorkers=2
       - name: 고정된 Chromium 실행 환경 준비

@@ -1,13 +1,18 @@
-/** 기기 안에서만 실행하는 이미지 작업 그래프. 템플릿에는 원본 이미지나 외부 주소를 넣지 않는다. */
+/** 명시적으로 실행하는 이미지 작업 그래프. 템플릿에는 이미지·주소·인증정보를 넣지 않는다. */
 import type { CreativeRasterOperation } from "./creative-raster";
+import type { CreativeGenerationCandidate, CreativeGenerationOutcome } from "./creative-generation";
 
 export const CREATIVE_RECIPE_LIMITS = Object.freeze({
   nodes: 32, batch: 8, edge: 4096, pixels: 4_194_304,
   retainedPixels: 16_777_216, dataUrlCharacters: 24 * 1024 * 1024,
   retainedCharacters: 48 * 1024 * 1024, templateCharacters: 65_536,
+  aiRequests: 8, promptCharacters: 4_000,
+  // 기존 생성 경로는 base64 16MiB까지 반환한다. 전송 전에 한 후보의 보존 공간을 확보한다.
+  generatedCharacters: 16 * 1024 * 1024 + 64,
 });
 export interface CreativeRecipeImage {
   readonly dataUrl: string; readonly name: string; readonly width: number; readonly height: number;
+  readonly prompt?: string; readonly provider?: string; readonly model?: string;
 }
 export interface CreativeRecipeAsset extends CreativeRecipeImage { readonly id: string }
 export type CreativeRecipeOperation =
@@ -29,9 +34,11 @@ export function toCreativeRasterOperation(operation: CreativeRecipeOperation): C
 export type CreativeRecipeNode =
   | { readonly id: string; readonly kind: "input" }
   | { readonly id: string; readonly kind: "output"; readonly input: string }
+  | { readonly id: string; readonly kind: "ai-image"; readonly input: string; readonly routeId: string; readonly prompt: string }
   | { readonly id: string; readonly kind: "transform"; readonly input: string; readonly operation: CreativeRecipeOperation };
+export type CreativeRecipeAiNode = Extract<CreativeRecipeNode, { kind: "ai-image" }>;
 export interface CreativeRecipe { readonly version: 1; readonly name: string; readonly nodes: readonly CreativeRecipeNode[] }
-export type CreativeRecipeErrorCode = "invalid-template" | "invalid-node" | "invalid-operation" | "duplicate-node" | "missing-input" | "output-as-input" | "cycle" | "input-count" | "missing-output" | "invalid-asset" | "batch-limit" | "budget" | "invalid-result";
+export type CreativeRecipeErrorCode = "invalid-template" | "invalid-node" | "invalid-operation" | "duplicate-node" | "missing-input" | "output-as-input" | "cycle" | "input-count" | "missing-output" | "invalid-asset" | "batch-limit" | "budget" | "invalid-result" | "invalid-ai-node" | "ai-request-limit" | "ai-unavailable" | "generation-failed" | "observer-failed";
 export class CreativeRecipeError extends Error {
   constructor(readonly code: CreativeRecipeErrorCode) { super(code); this.name = "CreativeRecipeError"; }
 }
@@ -59,6 +66,12 @@ function parseNode(value: unknown): CreativeRecipeNode {
   if (value.kind === "input" && exactKeys(value, ["id", "kind"])) return { id: value.id, kind: "input" };
   if (!identifier(value.input)) return fail("missing-input");
   if (value.kind === "output" && exactKeys(value, ["id", "kind", "input"])) return { id: value.id, kind: "output", input: value.input };
+  if (value.kind === "ai-image") {
+    if (!exactKeys(value, ["id", "kind", "input", "routeId", "prompt"])
+      || typeof value.routeId !== "string" || !/^[A-Za-z0-9_:-]{1,242}$/u.test(value.routeId)
+      || typeof value.prompt !== "string" || !value.prompt.trim() || value.prompt.length > CREATIVE_RECIPE_LIMITS.promptCharacters) return fail("invalid-ai-node");
+    return { id: value.id, kind: "ai-image", input: value.input, routeId: value.routeId, prompt: value.prompt.trim() };
+  }
   if (value.kind === "transform" && exactKeys(value, ["id", "kind", "input", "operation"])) return { id: value.id, kind: "transform", input: value.input, operation: parseOperation(value.operation) };
   return fail("invalid-node");
 }
@@ -91,14 +104,34 @@ export function parseCreativeRecipe(value: unknown): CreativeRecipe {
   if (!record(value) || !exactKeys(value, ["version", "name", "nodes"]) || value.version !== 1 || typeof value.name !== "string" || !value.name.trim() || value.name.length > 120 || !Array.isArray(value.nodes) || value.nodes.length < 2 || value.nodes.length > CREATIVE_RECIPE_LIMITS.nodes) return fail("invalid-template");
   const recipe: CreativeRecipe = { version: 1, name: value.name.trim(), nodes: value.nodes.map(parseNode) };
   sortCreativeRecipeNodes(recipe);
+  if (JSON.stringify(recipe).length > CREATIVE_RECIPE_LIMITS.templateCharacters) return fail("invalid-template");
   return recipe;
+}
+/** 전체 연결의 오류는 검증하되, 실제 출력의 조상만 실행한다. 숨은 AI 노드는 요청하지 않는다. */
+export function executableCreativeRecipeNodes(recipe: CreativeRecipe): readonly CreativeRecipeNode[] {
+  const ordered = sortCreativeRecipeNodes(recipe); const required = new Set<string>();
+  const nodes = new Map(ordered.map((node) => [node.id, node]));
+  const include = (node: CreativeRecipeNode) => {
+    if (required.has(node.id)) return;
+    required.add(node.id);
+    if (node.kind !== "input") { const source = nodes.get(node.input); if (source) include(source); }
+  };
+  for (const node of ordered) if (node.kind === "output") include(node);
+  return ordered.filter((node) => required.has(node.id));
+}
+export function creativeRecipeRequestCount(recipe: CreativeRecipe, sources: number): number {
+  return executableCreativeRecipeNodes(recipe).filter((node) => node.kind === "ai-image").length * sources;
 }
 export function parseCreativeRecipeJson(text: string): CreativeRecipe {
   if (text.length > CREATIVE_RECIPE_LIMITS.templateCharacters) return fail("invalid-template");
   let value: unknown; try { value = JSON.parse(text); } catch { return fail("invalid-template"); }
   return parseCreativeRecipe(value);
 }
-export function serializeCreativeRecipe(recipe: CreativeRecipe): string { return JSON.stringify(parseCreativeRecipe(recipe), null, 2); }
+export function serializeCreativeRecipe(recipe: CreativeRecipe): string {
+  const text = JSON.stringify(parseCreativeRecipe(recipe), null, 2);
+  if (text.length > CREATIVE_RECIPE_LIMITS.templateCharacters) return fail("invalid-template");
+  return text;
+}
 export function createCreativeRecipe(): CreativeRecipe {
   return { version: 1, name: "Image recipe", nodes: [{ id: "source", kind: "input" }, { id: "output", kind: "output", input: "source" }] };
 }
@@ -113,10 +146,13 @@ function validateImage(image: CreativeRecipeImage, error: CreativeRecipeErrorCod
 }
 
 /** 모든 원본과 예상 중간 해상도를 실행 전에 검사한다. 한 번에 보존할 원본·변환 픽셀도 제한한다. */
-export function preflightCreativeRecipe(recipe: CreativeRecipe, assets: readonly CreativeRecipeAsset[]): readonly CreativeRecipeNode[] {
-  const validated = parseCreativeRecipe(recipe); const ordered = sortCreativeRecipeNodes(validated);
+export function preflightCreativeRecipe(recipe: CreativeRecipe, assets: readonly CreativeRecipeAsset[], retainedCharacters = 0): readonly CreativeRecipeNode[] {
+  const validated = parseCreativeRecipe(recipe); const ordered = executableCreativeRecipeNodes(validated);
   if (!Array.isArray(assets) || assets.length < 1 || assets.length > CREATIVE_RECIPE_LIMITS.batch) fail("batch-limit");
-  const ids = new Set<string>(); let totalPixels = 0; let totalCharacters = 0;
+  if (!Number.isSafeInteger(retainedCharacters) || retainedCharacters < 0) fail("budget");
+  const requests = ordered.filter((node) => node.kind === "ai-image").length * assets.length;
+  if (requests > CREATIVE_RECIPE_LIMITS.aiRequests) fail("ai-request-limit");
+  const ids = new Set<string>(); let totalPixels = 0; let totalCharacters = retainedCharacters;
   for (const asset of assets) {
     validateImage(asset, "invalid-asset");
     if (typeof asset.id !== "string" || !asset.id || asset.id.length > 240 || ids.has(asset.id)) fail("invalid-asset");
@@ -125,6 +161,7 @@ export function preflightCreativeRecipe(recipe: CreativeRecipe, assets: readonly
     for (const node of ordered) {
       let size = { width: asset.width, height: asset.height };
       if (node.kind !== "input") { const source = sizes.get(node.input); if (!source) fail("missing-input"); size = source; }
+      if (node.kind === "ai-image") size = { width: 1024, height: 1024 };
       if (node.kind === "transform") {
         if (node.operation.kind === "rotate") size = { width: size.height, height: size.width };
         if (node.operation.kind === "resize") size = { width: node.operation.width, height: node.operation.height };
@@ -133,6 +170,7 @@ export function preflightCreativeRecipe(recipe: CreativeRecipe, assets: readonly
       sizes.set(node.id, size);
     }
   }
+  if (requests) totalCharacters += CREATIVE_RECIPE_LIMITS.generatedCharacters;
   if (totalPixels > CREATIVE_RECIPE_LIMITS.retainedPixels || totalCharacters > CREATIVE_RECIPE_LIMITS.retainedCharacters) fail("budget");
   return ordered;
 }
@@ -142,49 +180,91 @@ export interface CreativeRecipeStep {
   readonly assetId: string; readonly nodeId: string; readonly nodeKind: CreativeRecipeNode["kind"];
   readonly status: CreativeRecipeStepStatus; readonly image?: CreativeRecipeImage;
   readonly error?: CreativeRecipeErrorCode | "transform-failed";
+  /** 이미 받은 유료 원본은 후속 예산·취소·실패와 별도로 보존한다. */
+  readonly candidate?: CreativeGenerationCandidate;
 }
-export interface CreativeRecipeReport { readonly steps: readonly CreativeRecipeStep[]; readonly cancelled: boolean; readonly failed: boolean }
+export interface CreativeRecipeReport { readonly steps: readonly CreativeRecipeStep[]; readonly cancelled: boolean; readonly failed: boolean; readonly error?: "observer-failed" }
 export interface CreativeRecipeExecutor {
   readonly signal?: AbortSignal;
+  readonly retainedCharacters?: number;
+  readonly assertCurrent?: () => void;
   readonly transform: (image: CreativeRecipeImage, operation: CreativeRecipeOperation, signal?: AbortSignal) => Promise<CreativeRecipeImage>;
+  readonly generate?: (image: CreativeRecipeImage, node: CreativeRecipeAiNode, retain: (candidate: CreativeGenerationCandidate) => void) => Promise<CreativeGenerationOutcome>;
   readonly onProgress?: (step: CreativeRecipeStep, finished: number, total: number) => void;
 }
 
-/** 한 노드가 실패하면 해당 하위 가지를 막고, 다른 가지와 앞서 완성한 결과는 남긴다. */
+/** 로컬 가지는 독립 실행한다. 첫 실패 뒤 추가 AI 요청은 멈추며 받은 후보는 항상 보고한다. */
 export async function runCreativeRecipe(recipe: CreativeRecipe, assets: readonly CreativeRecipeAsset[], executor: CreativeRecipeExecutor): Promise<CreativeRecipeReport> {
-  const ordered = preflightCreativeRecipe(recipe, assets);
+  const ordered = preflightCreativeRecipe(recipe, assets, executor.retainedCharacters);
   const inputs = assets.map((asset) => ({ ...asset }));
-  const steps: CreativeRecipeStep[] = []; let retainedCharacters = inputs.reduce((total, asset) => total + asset.dataUrl.length, 0);
-  const publish = (step: CreativeRecipeStep) => { steps.push(step); executor.onProgress?.(step, steps.length, ordered.length * inputs.length); };
+  const steps: CreativeRecipeStep[] = [];
+  let retainedCharacters = inputs.reduce((total, asset) => total + asset.dataUrl.length, executor.retainedCharacters ?? 0);
+  let retainedPixels = inputs.reduce((total, asset) => total + asset.width * asset.height, 0);
+  let paidStopped = false; let cancelled = false; let observerFailed = false; let observer = executor.onProgress;
+  const current = () => {
+    try { executor.assertCurrent?.(); } catch { cancelled = true; }
+    if (executor.signal?.aborted) cancelled = true;
+    return !cancelled;
+  };
+  const publish = (step: CreativeRecipeStep) => {
+    steps.push(step);
+    if (step.status === "failed" || step.status === "cancelled") paidStopped = true;
+    try { observer?.(step, steps.length, ordered.length * inputs.length); }
+    catch { observer = undefined; observerFailed = true; paidStopped = true; }
+  };
   for (const asset of inputs) {
     const completed = new Map<string, CreativeRecipeImage>();
     for (const node of ordered) {
       const base = { assetId: asset.id, nodeId: node.id, nodeKind: node.kind };
-      if (executor.signal?.aborted) { publish({ ...base, status: "cancelled" }); continue; }
+      if (!current()) { publish({ ...base, status: "cancelled" }); continue; }
+      if (observerFailed || (node.kind === "ai-image" && paidStopped)) { publish({ ...base, status: "blocked" }); continue; }
       if (node.kind === "input") { completed.set(node.id, asset); publish({ ...base, status: "completed", image: asset }); continue; }
       const source = completed.get(node.input);
       if (!source) { publish({ ...base, status: "blocked" }); continue; }
       if (node.kind === "output") { completed.set(node.id, source); publish({ ...base, status: "completed", image: source }); continue; }
       let step: CreativeRecipeStep;
+      const paid: { candidate?: CreativeGenerationCandidate } = {};
+      const retain = (received: CreativeGenerationCandidate) => {
+        if (paid.candidate) return;
+        paid.candidate = { ...received }; retainedCharacters += received.dataUrl.length;
+      };
       try {
         // 동기 래스터 계산 사이에 브라우저가 취소·진행 상태를 처리할 시간을 준다.
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
-        if (executor.signal?.aborted) { publish({ ...base, status: "cancelled" }); continue; }
-        const image = await executor.transform({ ...source }, { ...node.operation }, executor.signal);
-        if (executor.signal?.aborted) { publish({ ...base, status: "cancelled" }); continue; }
+        if (!current()) { publish({ ...base, status: "cancelled" }); continue; }
+        let image: CreativeRecipeImage;
+        if (node.kind === "ai-image") {
+          if (!executor.generate) fail("ai-unavailable");
+          if (retainedCharacters + CREATIVE_RECIPE_LIMITS.generatedCharacters > CREATIVE_RECIPE_LIMITS.retainedCharacters) fail("budget");
+          const outcome = await executor.generate({ ...source }, node, retain);
+          for (const received of outcome.candidates) retain(received);
+          const candidate = paid.candidate;
+          // 받은 원본은 취소·후속 검증보다 먼저 candidate에 보존한다.
+          if (!current() || outcome.status === "cancelled") { cancelled = true; publish({ ...base, status: "cancelled", ...(candidate ? { candidate } : {}) }); continue; }
+          if (outcome.status !== "completed" || !candidate) fail("generation-failed");
+          image = { dataUrl: candidate.dataUrl, name: candidate.name, width: candidate.width, height: candidate.height,
+            prompt: candidate.prompt, provider: candidate.provider, model: candidate.model };
+        } else {
+          image = await executor.transform({ ...source }, { ...node.operation }, executor.signal);
+          if (!current()) { publish({ ...base, status: "cancelled" }); continue; }
+        }
         validateImage(image, "invalid-result");
-        const expected = node.operation.kind === "rotate" ? { width: source.height, height: source.width }
-          : node.operation.kind === "resize" ? node.operation : source;
-        if (image.width !== expected.width || image.height !== expected.height) fail("invalid-result");
-        if (retainedCharacters + image.dataUrl.length > CREATIVE_RECIPE_LIMITS.retainedCharacters) fail("budget");
-        retainedCharacters += image.dataUrl.length;
-        const result = { ...image }; completed.set(node.id, result); step = { ...base, status: "completed", image: result };
+        if (node.kind === "transform") {
+          const expected = node.operation.kind === "rotate" ? { width: source.height, height: source.width }
+            : node.operation.kind === "resize" ? node.operation : source;
+          if (image.width !== expected.width || image.height !== expected.height) fail("invalid-result");
+          if (retainedCharacters + image.dataUrl.length > CREATIVE_RECIPE_LIMITS.retainedCharacters) fail("budget");
+          retainedCharacters += image.dataUrl.length;
+        }
+        if (retainedCharacters > CREATIVE_RECIPE_LIMITS.retainedCharacters || retainedPixels + image.width * image.height > CREATIVE_RECIPE_LIMITS.retainedPixels) fail("budget");
+        retainedPixels += image.width * image.height;
+        const result = { ...image }; completed.set(node.id, result); step = { ...base, status: "completed", image: result, ...(paid.candidate ? { candidate: paid.candidate } : {}) };
       } catch (error) {
-        step = { ...base, status: executor.signal?.aborted ? "cancelled" : "failed", error: error instanceof CreativeRecipeError ? error.code : "transform-failed" };
+        step = { ...base, status: current() ? "failed" : "cancelled", error: error instanceof CreativeRecipeError ? error.code : node.kind === "ai-image" ? "generation-failed" : "transform-failed", ...(paid.candidate ? { candidate: paid.candidate } : {}) };
       }
       publish(step);
     }
   }
-  return { steps, cancelled: Boolean(executor.signal?.aborted), failed: steps.some((step) => step.status === "failed" || step.status === "blocked") };
+  return { steps, cancelled: !current(), failed: observerFailed || steps.some((step) => step.status === "failed" || step.status === "blocked"), ...(observerFailed ? { error: "observer-failed" as const } : {}) };
 }
 
