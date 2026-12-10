@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useUserAi } from "@/shared/ai/user-ai-store";
@@ -8,11 +8,13 @@ import { useApp } from "@/shared/lib/store";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../../ai/studio-comic-auth-scope";
 import { creativeCandidateFitsBoard } from "./creative-generation";
 import { creativeRecipeImageRoutes, runCreativeRecipeWithGeneration, validateCreativeRecipeModels } from "./creative-recipe-generation";
+import { creativeRecipeResults, sameCreativeRecipeResultOwner, type CreativeRecipeResultOwner, type CreativeRecipeResultScope, type CreativeRecipeRetainedStep } from "./creative-recipe-results";
+import type { CreativeScope } from "./creative-workspace-model";
 import {
   CREATIVE_RECIPE_LIMITS, CreativeRecipeError, createCreativeRecipe, creativeRecipeRequestCount, executableCreativeRecipeNodes, parseCreativeRecipe,
   parseCreativeRecipeJson, preflightCreativeRecipe, serializeCreativeRecipe, toCreativeRasterOperation,
   type CreativeRecipe, type CreativeRecipeAsset, type CreativeRecipeErrorCode,
-  type CreativeRecipeImage, type CreativeRecipeNode, type CreativeRecipeOperation, type CreativeRecipeStep,
+  type CreativeRecipeImage, type CreativeRecipeNode, type CreativeRecipeOperation,
 } from "./creative-recipes";
 
 const FIELD = "min-h-11 min-w-0 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent";
@@ -20,27 +22,20 @@ const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center rounde
 type Bilingual = (ko: string, en: string) => string;
 type AddedKind = CreativeRecipeOperation["kind"] | "output" | "ai-image";
 type AuthScope = ReturnType<typeof captureStudioComicAuthScope>;
-type ResultOwner = { readonly kind: "account"; readonly id: string } | { readonly kind: "guest"; readonly epoch: number };
-interface RetainedStep extends CreativeRecipeStep { readonly runId: number; readonly runName: string; readonly owner: ResultOwner }
-const HISTORY_STEP_LIMIT = 256;
+type ResultOwner = CreativeRecipeResultOwner;
+type RetainedStep = CreativeRecipeRetainedStep;
 
 /** 완료한 결과에는 토큰을 저장하지 않는다. 게스트 결과는 해당 익명 인증 세대에서만 접근한다. */
 function resultOwner(scope: Pick<AuthScope, "userId" | "authGeneration"> = captureStudioComicAuthScope()): ResultOwner {
   return scope.userId ? { kind: "account", id: scope.userId } : { kind: "guest", epoch: scope.authGeneration };
 }
-function sameResultOwner(left: ResultOwner, right: ResultOwner): boolean {
-  return left.kind === "account" ? right.kind === "account" && left.id === right.id : right.kind === "guest" && left.epoch === right.epoch;
-}
+const sameResultOwner = sameCreativeRecipeResultOwner;
 function resultOwnerIsCurrent(owner: ResultOwner): boolean { return sameResultOwner(owner, resultOwner()); }
-
-function retainedCharacters(steps: readonly CreativeRecipeStep[]): number {
-  const urls = new Set(steps.flatMap((step) => [step.image?.dataUrl, step.candidate?.dataUrl].filter((url): url is string => Boolean(url))));
-  return [...urls].reduce((total, url) => total + url.length, 0);
-}
 
 export interface CreativeRecipeEditorProps {
   readonly assets: readonly CreativeRecipeAsset[];
   readonly onSave?: (asset: CreativeRecipeImage) => void | Promise<void>;
+  readonly scope?: CreativeScope;
 }
 function errorText(code: CreativeRecipeErrorCode | "transform-failed", bt: Bilingual): string {
   const messages: Record<CreativeRecipeErrorCode | "transform-failed", readonly [string, string]> = {
@@ -56,6 +51,7 @@ function errorText(code: CreativeRecipeErrorCode | "transform-failed", bt: Bilin
     "invalid-asset": ["원본 이미지의 형식·크기·이름을 확인해 주세요.", "Check the source image format, dimensions and name."],
     "batch-limit": ["원본 이미지를 1~8개 선택해 주세요.", "Select 1–8 source images."],
     "budget": ["보존할 이미지가 너무 커요. 이전 결과를 저장·내려받은 뒤 비우거나 원본 수·단계 수·크기를 줄여 주세요.", "The retained images exceed the memory budget. Save or download and clear previous results, or reduce the image count, steps or dimensions."],
+    "run-active": ["다른 작업공간에서 진행 중인 이미지 작업이 끝난 뒤 실행해 주세요.", "Wait for the image workflow in the other workspace to finish before running."],
     "invalid-result": ["변환 결과의 형식이나 크기가 예상과 달라 적용하지 않았어요.", "The output format or dimensions did not match and were not applied."],
     "transform-failed": ["이 단계에서 이미지를 변환하지 못했어요. 이전 결과는 남아 있어요.", "This step could not transform the image. Earlier results are retained."],
     "invalid-ai-node": ["AI 단계의 모델과 지시문을 확인해 주세요. 지시문은 4,000자 이내로 입력하세요.", "Check the AI step's model and prompt (up to 4,000 characters)."],
@@ -121,30 +117,34 @@ function OperationFields({ operation, onChange, disabled, bt }: {
   </div>;
 }
 
-export function CreativeRecipeEditor({ assets, onSave }: CreativeRecipeEditorProps) {
+export function CreativeRecipeEditor({ assets, onSave, scope }: CreativeRecipeEditorProps) {
   const bt = useBilingual("creative.recipeEditor");
   const ai = useUserAi();
   const routes = creativeRecipeImageRoutes(ai.configuration);
   const [owner, setOwner] = useState(resultOwner);
   const ownerRef = useRef(owner);
+  const projectId = scope?.projectId ?? "local";
+  const resultScope: CreativeRecipeResultScope = { owner, projectId };
+  const scopeReady = !scope || scope.ownerId === (owner.kind === "account" ? owner.id : "local");
+  useSyncExternalStore(creativeRecipeResults.subscribe, creativeRecipeResults.getVersion, creativeRecipeResults.getVersion);
+  const steps = scopeReady ? creativeRecipeResults.read(resultScope) : [];
   const [recipe, setRecipe] = useState<CreativeRecipe>(() => ({ ...createCreativeRecipe(), name: bt("이미지 작업", "Image recipe") }));
   const [selectedIds, setSelectedIds] = useState<readonly string[]>(() => assets.slice(0, 1).map((asset) => asset.id));
   const [addedKind, setAddedKind] = useState<AddedKind>("rotate");
   const [templateText, setTemplateText] = useState("");
-  const [steps, setSteps] = useState<readonly RetainedStep[]>([]);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const sequence = useRef(0);
-  const runSequence = useRef(0);
-  const active = useRef<{ controller: AbortController; sources: readonly CreativeRecipeAsset[]; owner: AuthScope } | null>(null);
+  const active = useRef<{ controller: AbortController; sources: readonly CreativeRecipeAsset[]; owner: AuthScope; projectId: string } | null>(null);
   const importSequence = useRef(0);
   const alive = useRef(true);
   const selected = assets.filter((asset) => selectedIds.includes(asset.id));
   useEffect(() => {
     alive.current = true;
+    creativeRecipeResults.expireGuests(resultOwner());
     const unsubscribe = useApp.subscribe(() => {
       const pending = active.current;
       if (pending && !studioComicAuthScopeIsCurrent(pending.owner)) pending.controller.abort();
@@ -152,24 +152,25 @@ export function CreativeRecipeEditor({ assets, onSave }: CreativeRecipeEditorPro
       if (sameResultOwner(ownerRef.current, next)) return;
       ownerRef.current = next; setOwner(next); importSequence.current += 1;
       // 익명 세대가 끝난 결과는 다른 게스트로 이전하지 않고 해제한다. 계정 결과는 본인 재인증 후 복원한다.
-      setSteps((previous) => previous.filter((step) => step.owner.kind === "account" || sameResultOwner(step.owner, next)));
+      creativeRecipeResults.expireGuests(next);
       setError(""); setNotice(""); setProgress({ done: 0, total: 0 });
     });
     return () => { alive.current = false; unsubscribe(); active.current?.controller.abort(); active.current = null; importSequence.current += 1; };
   }, []);
   useEffect(() => {
     const pending = active.current;
-    if (pending && pending.sources.some((source) => !assets.some((asset) => asset.id === source.id && asset.dataUrl === source.dataUrl && asset.width === source.width && asset.height === source.height))) pending.controller.abort();
-  }, [assets]);
+    if (pending && (pending.projectId !== projectId || pending.sources.some((source) => !assets.some((asset) => asset.id === source.id && asset.dataUrl === source.dataUrl && asset.width === source.width && asset.height === source.height)))) pending.controller.abort();
+    importSequence.current += 1;
+  }, [assets, projectId]);
 
   let validation = ""; let plannedRequests = 0;
-  const retained = retainedCharacters(steps);
   try {
     const plannedSteps = executableCreativeRecipeNodes(recipe).length * selected.length;
     plannedRequests = creativeRecipeRequestCount(recipe, selected.length);
     parseCreativeRecipe(recipe);
-    if (!busy && steps.length + plannedSteps > HISTORY_STEP_LIMIT) throw new CreativeRecipeError("budget");
-    if (selected.length > 0) preflightCreativeRecipe(recipe, selected, busy ? 0 : retained);
+    if (!scopeReady) throw new CreativeRecipeError("invalid-asset");
+    const retained = busy ? 0 : creativeRecipeResults.capacity(resultScope, plannedSteps);
+    if (selected.length > 0) preflightCreativeRecipe(recipe, selected, retained);
     try { validateCreativeRecipeModels(recipe, ai.configuration); } catch { throw new CreativeRecipeError("ai-unavailable"); }
   }
   catch (cause) { validation = errorText(cause instanceof CreativeRecipeError ? cause.code : "invalid-template", bt); }
@@ -198,30 +199,29 @@ export function CreativeRecipeEditor({ assets, onSave }: CreativeRecipeEditorPro
     if (!current || !other) return; nodes[index] = other; nodes[target] = current; updateRecipe({ ...recipe, nodes });
   };
   const start = async () => {
-    if (active.current || saving || validation || !resultOwnerIsCurrent(owner)) return;
-    const scope = captureStudioComicAuthScope();
-    const resultSubject = resultOwner(scope);
+    if (active.current || saving || validation || !scopeReady || !resultOwnerIsCurrent(owner)) return;
+    const authentication = captureStudioComicAuthScope();
+    const resultSubject = resultOwner(authentication);
     try {
       const frozen = parseCreativeRecipe(recipe); const sources = selected.map((asset) => ({ ...asset }));
-      const ordered = preflightCreativeRecipe(frozen, sources, retained);
-      if (steps.length + ordered.length * sources.length > HISTORY_STEP_LIMIT) throw new CreativeRecipeError("budget");
-      const runId = ++runSequence.current;
-      const pending = { controller: new AbortController(), sources, owner: scope }; active.current = pending;
-      setBusy(true); setError(""); setNotice(""); setProgress({ done: 0, total: ordered.length * sources.length });
+      const plannedSteps = executableCreativeRecipeNodes(frozen).length * sources.length;
+      const lease = creativeRecipeResults.begin({ owner: resultSubject, projectId }, frozen.name, plannedSteps);
+      const pending = { controller: new AbortController(), sources, owner: authentication, projectId }; active.current = pending;
+      setBusy(true); setError(""); setNotice(""); setProgress({ done: 0, total: plannedSteps });
       try {
-        const report = await runCreativeRecipeWithGeneration(frozen, sources, { transform: transformImage, signal: pending.controller.signal, retainedCharacters: retained, onProgress: (step, done, total) => {
-          if (!alive.current || active.current !== pending) return;
-          if (resultSubject.kind === "account" || resultOwnerIsCurrent(resultSubject)) setSteps((previous) => [...previous, { ...step, runId, runName: frozen.name, owner: resultSubject }]);
-          if (studioComicAuthScopeIsCurrent(scope)) setProgress({ done, total });
+        const report = await runCreativeRecipeWithGeneration(frozen, sources, { transform: transformImage, signal: pending.controller.signal, ...lease.retention, onProgress: (step, done, total) => {
+          // 화면이 제거되거나 다른 계정으로 바뀌어도 수신한 원본은 시작한 범위에 보존한다.
+          lease.remember(step);
+          if (alive.current && active.current === pending && studioComicAuthScopeIsCurrent(authentication)) setProgress({ done, total });
         } });
-        if (active.current === pending && resultOwnerIsCurrent(resultSubject)) {
+        if (alive.current && active.current === pending && resultOwnerIsCurrent(resultSubject)) {
           if (report.error) setError(errorText(report.error, bt));
           setNotice(report.cancelled ? bt("중단했어요. 이미 완료한 단계는 아래에서 저장할 수 있어요.", "Stopped. Completed steps can still be saved below.")
             : report.failed ? bt("일부 단계가 실패했어요. 성공한 결과는 그대로 남아 있어요.", "Some steps failed. Successful results are retained.")
               : bt("모든 이미지 작업을 마쳤어요.", "All image operations finished."));
         }
-      } finally { if (active.current === pending) { active.current = null; setBusy(false); } }
-    } catch (cause) { if (alive.current && studioComicAuthScopeIsCurrent(scope)) setError(errorText(cause instanceof CreativeRecipeError ? cause.code : plannedRequests ? "generation-failed" : "transform-failed", bt)); }
+      } finally { lease.release(); if (active.current === pending) { active.current = null; if (alive.current) setBusy(false); } }
+    } catch (cause) { if (alive.current && studioComicAuthScopeIsCurrent(authentication)) setError(errorText(cause instanceof CreativeRecipeError ? cause.code : plannedRequests ? "generation-failed" : "transform-failed", bt)); }
   };
   const exportTemplate = () => {
     try {
@@ -238,13 +238,13 @@ export function CreativeRecipeEditor({ assets, onSave }: CreativeRecipeEditorPro
     if (!file || busy) return;
     const ticket = ++importSequence.current;
     const scope = captureStudioComicAuthScope();
-    if (file.size > CREATIVE_RECIPE_LIMITS.templateCharacters) { setError(errorText("invalid-template", bt)); return; }
+    if (file.size > CREATIVE_RECIPE_LIMITS.templateBytes) { setError(errorText("invalid-template", bt)); return; }
     try { const text = await file.text(); if (ticket === importSequence.current && !active.current && studioComicAuthScopeIsCurrent(scope)) applyTemplate(text); }
     catch { if (ticket === importSequence.current && studioComicAuthScopeIsCurrent(scope)) setError(bt("템플릿 파일을 읽지 못했어요.", "Could not read the template file.")); }
   };
   const saveResult = async (step: RetainedStep) => {
     const image = step.candidate ?? step.image;
-    if (!image || !onSave || saving || busy || !creativeCandidateFitsBoard(image) || !resultOwnerIsCurrent(step.owner)) return;
+    if (!image || !onSave || saving || busy || !scopeReady || step.projectId !== projectId || !creativeCandidateFitsBoard(image) || !resultOwnerIsCurrent(step.owner)) return;
     const saveScope = captureStudioComicAuthScope();
     const key = step.runId + ":" + step.assetId + ":" + step.nodeId;
     setSaving(key); setError("");
@@ -269,12 +269,12 @@ export function CreativeRecipeEditor({ assets, onSave }: CreativeRecipeEditorPro
         <div className="mt-2 flex flex-wrap gap-2">
           {onSave ? <button type="button" className={BUTTON} disabled={busy || saving !== null || !creativeCandidateFitsBoard(image)} onClick={() => void saveResult(step)}>{saving === step.runId + ":" + step.assetId + ":" + step.nodeId ? bt("저장 중", "Saving") : bt("작업실에 저장", "Save to workspace")}</button> : null}
           <button type="button" className={BUTTON} onClick={() => {
-            if (!resultOwnerIsCurrent(step.owner)) return;
+            if (!scopeReady || step.projectId !== projectId || !resultOwnerIsCurrent(step.owner)) return;
             const extension = image.dataUrl.startsWith("data:image/jpeg") ? ".jpg" : image.dataUrl.startsWith("data:image/webp") ? ".webp" : ".png";
             download(image.dataUrl, safeFilename(image.name, "-" + step.nodeId + extension));
           }}>{bt("내려받기", "Download")}</button>
           {step.candidate ? <button type="button" className={BUTTON} onClick={() => {
-            if (!step.candidate || !resultOwnerIsCurrent(step.owner)) return;
+            if (!step.candidate || !scopeReady || step.projectId !== projectId || !resultOwnerIsCurrent(step.owner)) return;
             const { prompt, provider, model, modelMetadataOmitted, comparison } = step.candidate;
             const url = URL.createObjectURL(new Blob([JSON.stringify({ prompt, provider, model, modelMetadataOmitted, requestedModel: comparison?.requestedModel, routeLabel: comparison?.routeLabel, recipe: step.runName, node: step.nodeId }, null, 2)], { type: "application/json" }));
             try { download(url, "image-provenance.json"); } finally { setTimeout(() => URL.revokeObjectURL(url), 30_000); }
@@ -339,14 +339,15 @@ export function CreativeRecipeEditor({ assets, onSave }: CreativeRecipeEditorPro
       {visibleSteps.length ? <button type="button" className={BUTTON} disabled={busy || saving !== null} onClick={() => {
         if (active.current || saving) return;
         const subject = resultOwner(); if (!sameResultOwner(owner, subject)) return;
-        setSteps((previous) => previous.filter((step) => !sameResultOwner(step.owner, subject))); setProgress({ done: 0, total: 0 });
+        if (!scopeReady) return;
+        creativeRecipeResults.clearInactive({ owner: subject, projectId }); setProgress({ done: 0, total: 0 });
         setNotice(bt("이 화면의 결과를 비웠어요. 작업실에 저장한 이미지는 유지됩니다.", "Cleared this screen's results. Images saved to the workspace remain."));
       }}>{bt("이 화면 결과 비우기", "Clear results on this screen")}</button> : null}
     </div>
     {progress.total > 0 ? <div className="grid gap-1"><progress className="w-full" aria-label={bt("작업 진행", "Workflow progress")} value={progress.done} max={progress.total} /><span className="text-xs text-fg-2">{progress.done} / {progress.total}</span></div> : null}
     {notice ? <p role="status" className="text-sm">{notice}</p> : null}
     {failed.length ? <ul className="grid gap-2 text-sm">{failed.map((step) => <li key={step.runId + ":" + step.assetId + ":" + step.nodeId} className="rounded-xl border border-line p-3"><strong>{step.runName} · {step.assetId} · {step.nodeId}</strong><p>{step.status === "blocked" ? bt("앞 단계 또는 앞선 AI 요청이 실패해 실행하지 않았어요.", "Skipped after an upstream step or earlier AI request failed.") : errorText(step.error ?? "transform-failed", bt)}</p></li>)}</ul> : null}
-    {generated.length ? <section className="grid gap-3" aria-label={bt("받은 AI 원본", "Received AI originals")}><h3 className="font-semibold">{bt("받은 AI 원본", "Received AI originals")} ({generated.length})</h3><p className="text-sm text-fg-2">{bt("받은 원본과 생성 정보는 이 화면에 남아요. 새로고침하거나 설정 등 다른 화면으로 이동하기 전에 저장하거나 내려받아 주세요.", "Received originals and generation details stay on this screen. Save or download them before reloading or moving to another screen, including settings.")}</p>{owner.kind === "guest" ? <p className="text-sm text-fg-2">{bt("게스트 결과는 현재 익명 세션에서만 유지돼요. 로그인하거나 세션이 바뀌기 전에 내려받아 주세요.", "Guest results stay only within the current anonymous session. Download them before signing in or changing sessions.")}</p> : null}{resultCards(generated)}</section> : null}
+    {generated.length ? <section className="grid gap-3" aria-label={bt("받은 AI 원본", "Received AI originals")}><h3 className="font-semibold">{bt("받은 AI 원본", "Received AI originals")} ({generated.length})</h3><p className="text-sm text-fg-2">{bt("받은 원본과 생성 정보는 같은 탭에서 계정·프로젝트별로 잠시 보관해요. 돌아오면 복원되지만 새로고침·탭 종료 전에는 저장하거나 내려받아 주세요.", "Received originals and generation details are held temporarily for each account and project in this tab and restored when you return. Save or download them before reloading or closing the tab.")}</p>{owner.kind === "guest" ? <p className="text-sm text-fg-2">{bt("게스트 결과는 현재 익명 세션에서만 유지돼요. 로그인하거나 세션이 바뀌기 전에 내려받아 주세요.", "Guest results stay only within the current anonymous session. Download them before signing in or changing sessions.")}</p> : null}{resultCards(generated)}</section> : null}
     {outputs.length ? <section className="grid gap-3" aria-label={bt("완료한 결과", "Completed outputs")}><h3 className="font-semibold">{bt("완료한 결과", "Completed outputs")}</h3>{resultCards(outputs)}</section> : null}
     {intermediates.length ? <details className="rounded-2xl border border-line p-3"><summary className="flex min-h-11 cursor-pointer items-center font-semibold">{bt("완료한 중간 단계", "Completed intermediate steps")} ({intermediates.length})</summary>{resultCards(intermediates)}</details> : null}
     <details className="min-w-0 rounded-2xl border border-line p-4"><summary className="flex min-h-11 cursor-pointer items-center font-semibold">{bt("작업 템플릿 저장·불러오기", "Save or load a recipe template")}</summary>

@@ -56,7 +56,7 @@ export async function runCreativeRecipeWithGeneration(
   try {
     const frozen = parseCreativeRecipe(recipe);
     const sources = assets.map((asset) => ({ ...asset }));
-    const nodes = preflightCreativeRecipe(frozen, sources, executor.retainedCharacters);
+    const nodes = preflightCreativeRecipe(frozen, sources, executor);
     if (controller.signal.aborted) return await runCreativeRecipe(frozen, sources, { ...executor, signal: controller.signal, assertCurrent: current });
     current();
     preflightCreativeRecipeModels(nodes, configuration);

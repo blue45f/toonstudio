@@ -1,4 +1,4 @@
-import type { DrawEl, ImageEl } from "../../studio-element-model";
+import type { DrawEl, El } from "../../studio-element-model";
 import type { StudioImageTraceResult } from "../../studio-image-trace";
 import { readCreativeReference } from "./creative-input";
 
@@ -47,7 +47,7 @@ export async function traceCreativeLineart(blob: Blob, name: string, signal: Abo
   signal.throwIfAborted();
   const { traceStudioRasterImageViaWorker } = await import("../../studio-image-trace-browser");
   signal.throwIfAborted();
-  const image: ImageEl = { id: source.id, type: "image", src: source.dataUrl, x: 0, y: 0,
+  const image: Extract<El, { type: "image" }> = { id: source.id, type: "image", src: source.dataUrl, x: 0, y: 0,
     width: source.width, height: source.height, rotation: 0, opacity: 1, name: name.slice(0, 160) };
   const result = await traceStudioRasterImageViaWorker(source.dataUrl, image, "lineart", { signal,
     geometryBudget: { maxContours: CREATIVE_LINEART_LIMITS.pieces, maxPoints: CREATIVE_LINEART_LIMITS.points } });

@@ -77,13 +77,25 @@ describe("명시적인 AI 이미지 노드의 실행과 원본 보존", () => {
 
   it("첫 후보 보존 뒤 다음 후보의 최대 용량이 부족하면 새 과금 전에 중단한다", async () => {
     const value = recipe([{ id: "input", kind: "input" }, ai(), ai("later", "ai"), { id: "out", kind: "output", input: "later" }]);
-    const execute = vi.fn(generate());
+    const generatedUrl = "data:image/png;base64,AQIDBA==";
+    const execute = vi.fn(generate(candidate({ dataUrl: generatedUrl })));
     const report = await runCreativeRecipe(value, [asset()], { transform, generate: execute,
-      retainedCharacters: CREATIVE_RECIPE_LIMITS.retainedCharacters - CREATIVE_RECIPE_LIMITS.generatedCharacters - 2 * PNG.length + 1,
+      retainedCharacters: CREATIVE_RECIPE_LIMITS.retainedCharacters - CREATIVE_RECIPE_LIMITS.generatedCharacters - PNG.length - generatedUrl.length + 1,
     });
     expect(execute).toHaveBeenCalledOnce();
-    expect(report.steps.find((step) => step.nodeId === "ai")?.candidate?.dataUrl).toBe(PNG);
+    expect(report.steps.find((step) => step.nodeId === "ai")?.candidate?.dataUrl).toBe(generatedUrl);
     expect(report.steps.find((step) => step.nodeId === "later")).toMatchObject({ status: "failed", error: "budget" });
+  });
+
+  it("과대 유료 후보의 실제 픽셀을 즉시 계상해 뒤의 독립 로컬 변환도 추가 할당 전에 막는다", async () => {
+    const result = candidate({ width: 8192, height: 4096 });
+    const local = vi.fn(transform); const execute = vi.fn(generate(result));
+    const value = recipe([{ id: "input", kind: "input" }, ai(), { id: "ai-out", kind: "output", input: "ai" },
+      { id: "local", kind: "transform", input: "input", operation: { kind: "flip", axis: "horizontal" } }, { id: "local-out", kind: "output", input: "local" }]);
+    const report = await runCreativeRecipe(value, [asset()], { transform: local, generate: execute });
+    expect(report.steps.find((step) => step.nodeId === "ai")?.candidate).toEqual(result);
+    expect(report.steps.find((step) => step.nodeId === "local")).toMatchObject({ status: "failed", error: "budget" });
+    expect(local).not.toHaveBeenCalled(); expect(execute).toHaveBeenCalledOnce();
   });
 
   it("응답을 받은 뒤 취소되어도 후보를 남기고 하위 변환·다음 요청을 실행하지 않는다", async () => {

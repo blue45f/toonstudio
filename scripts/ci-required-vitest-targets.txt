@@ -585,7 +585,9 @@ apps/web/src/domains/creator/generative/creative-tools/creative-provider.test.ts
 apps/web/src/domains/creator/generative/creative-tools/creative-tool-request.test.ts
 apps/web/src/domains/creator/generative/creative-workspace
 apps/web/src/domains/creator/generative/creative-workspace/CreativeRecipeEditor.ai.test.tsx
+apps/web/src/domains/creator/generative/creative-workspace/StudioCreativeWorkspace.recipes.test.tsx
 apps/web/src/domains/creator/generative/creative-workspace/creative-recipe-generation.test.ts
+apps/web/src/domains/creator/generative/creative-workspace/creative-recipe-results.test.ts
 apps/web/src/domains/creator/generative/generated-video-edit.test.ts
 apps/web/src/domains/creator/generative/generated-video-frame.test.ts
 apps/web/src/domains/creator/generative/layered-stage-comfy-recipe-store.test.ts

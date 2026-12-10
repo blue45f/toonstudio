@@ -6,7 +6,8 @@ import { MemoryRouter } from "react-router-dom";
 import type { UserAiResolvedConnection } from "@/shared/ai/user-ai-types";
 import type { CreativeGenerationCandidate, CreativeGenerationOutcome, CreativeGenerationRequest } from "./creative-generation";
 import { CreativeRecipeEditor } from "./CreativeRecipeEditor";
-import type { CreativeRecipeAsset } from "./creative-recipes";
+import { CREATIVE_RECIPE_LIMITS, parseCreativeRecipeJson, type CreativeRecipeAsset } from "./creative-recipes";
+import { creativeRecipeResults } from "./creative-recipe-results";
 
 const state = vi.hoisted(() => ({
   generate: vi.fn(), ownerId: "owner-a" as string | null, generation: 1, sessionToken: "fixture-session-a" as string | null,
@@ -59,6 +60,7 @@ function addAi() {
 }
 function runAi(count = 1) { fireEvent.click(screen.getByRole("button", { name: `AI 포함 실행 · 최대 ${count}회 요청` })); }
 beforeEach(() => {
+  creativeRecipeResults.clearInactive();
   state.ownerId = "owner-a"; state.generation = 1; state.sessionToken = "fixture-session-a";
   state.listeners.clear(); state.settings.clear(); state.routes = [{ ...route }]; state.files = [];
   state.snapshot = { ...state.snapshot, revision: 1 };
@@ -74,6 +76,54 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("AI 그래프의 명시적 실행 화면", () => {
+  it("65,536자 이내 한국어 템플릿을 UTF8 파일로 내려받고 다시 불러올 수 있다", async () => {
+    render(<CreativeRecipeEditor assets={[asset()]} />);
+    const nodes = [
+      { id: "input", kind: "input" },
+      ...Array.from({ length: 6 }, (_, index) => ({ id: "ai-" + index, kind: "ai-image", input: index ? "ai-" + (index - 1) : "input", routeId: route.routeId, prompt: "한".repeat(4_000) })),
+      { id: "output", kind: "output", input: "ai-5" },
+    ];
+    const template = { version: 1, name: "한국어 왕복 검증", nodes };
+    fireEvent.click(screen.getByText("작업 템플릿 저장·불러오기"));
+    fireEvent.change(screen.getByLabelText("템플릿 JSON"), { target: { value: JSON.stringify(template) } });
+    fireEvent.click(screen.getByRole("button", { name: "JSON 적용" }));
+    fireEvent.click(screen.getByRole("button", { name: "JSON 내려받기" }));
+    const exported = state.files.at(-1); if (!exported) throw new Error("내보낸 템플릿 없음");
+    expect(exported.size).toBeGreaterThan(CREATIVE_RECIPE_LIMITS.templateCharacters);
+    expect(exported.size).toBeLessThan(CREATIVE_RECIPE_LIMITS.templateBytes);
+    const text = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsText(exported); });
+    expect(text.length).toBeLessThan(CREATIVE_RECIPE_LIMITS.templateCharacters);
+    expect(parseCreativeRecipeJson(text)).toEqual(template);
+    fireEvent.change(screen.getByLabelText("작업 이름"), { target: { value: "불러오기 전 이름" } });
+    const file = new File([exported], "korean-recipe.json", { type: "application/json" });
+    // jsdom File의 미구현 text만 보완하고 실제 Blob 바이트·File 크기는 그대로 검사한다.
+    Object.defineProperty(file, "text", { value: async () => text });
+    fireEvent.change(screen.getByLabelText("JSON 파일 불러오기"), { target: { files: [file] } });
+    await waitFor(() => expect(screen.getByLabelText("작업 이름")).toHaveProperty("value", template.name));
+    expect(screen.getAllByRole("textbox", { name: /AI 지시문/u })).toHaveLength(6);
+    expect(state.generate).not.toHaveBeenCalled();
+  });
+
+  it("파일 바이트 상한은 읽기 전에 막고 읽은 텍스트에도 기존 문자 상한을 적용한다", async () => {
+    render(<CreativeRecipeEditor assets={[asset()]} />);
+    fireEvent.click(screen.getByText("작업 템플릿 저장·불러오기"));
+    const readLarge = vi.fn();
+    const large = new File(["x".repeat(CREATIVE_RECIPE_LIMITS.templateBytes + 1)], "large.json");
+    Object.defineProperty(large, "text", { value: readLarge });
+    fireEvent.change(screen.getByLabelText("JSON 파일 불러오기"), { target: { files: [large] } });
+    expect(readLarge).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("작업 이름"), { target: { value: "문자 한도 검증" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    const valid = JSON.stringify({ version: 1, name: "적용되면 안 되는 이름", nodes: [{ id: "in", kind: "input" }, { id: "out", kind: "output", input: "in" }] });
+    const text = valid + " ".repeat(CREATIVE_RECIPE_LIMITS.templateCharacters + 1 - valid.length);
+    const file = new File([text], "long-text.json");
+    Object.defineProperty(file, "text", { value: async () => text });
+    fireEvent.change(screen.getByLabelText("JSON 파일 불러오기"), { target: { files: [file] } });
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveProperty("textContent", expect.stringContaining("올바른 JSON")));
+    expect(screen.getByLabelText("작업 이름")).toHaveProperty("value", "문자 한도 검증");
+    expect(state.generate).not.toHaveBeenCalled();
+  });
+
   it("AI 노드 추가·지시문 편집은 요청하지 않고 모델 설정과 정확한 요청 수를 표시한다", async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<CreativeRecipeEditor assets={[asset(), asset("second")]} onSave={onSave} />);

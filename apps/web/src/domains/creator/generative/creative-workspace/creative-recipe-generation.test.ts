@@ -157,4 +157,15 @@ describe("그래프의 기존 생성·전송 경계 재사용", () => {
     })).rejects.toMatchObject({ code: "budget" });
     expect(state.json).not.toHaveBeenCalled();
   });
+
+  it("이전 실행의 픽셀과 전역 잔여 한도가 어댑터를 지나 실제 전송 전 검사에 반영된다", async () => {
+    await expect(runCreativeRecipeWithGeneration(graph(), [source()], { transform,
+      retainedPixels: CREATIVE_RECIPE_LIMITS.retainedPixels,
+    })).rejects.toMatchObject({ code: "budget" });
+    await expect(runCreativeRecipeWithGeneration(graph(), [source()], { transform,
+      retainedLimits: { characters: CREATIVE_RECIPE_LIMITS.retainedCharacters, pixels: 1024 * 1024 },
+    })).rejects.toMatchObject({ code: "budget" });
+    expect(state.json).not.toHaveBeenCalled();
+    expect(state.authListeners.size).toBe(0); expect(state.settingsListeners.size).toBe(0);
+  });
 });

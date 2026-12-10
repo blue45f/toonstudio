@@ -5,7 +5,7 @@ import type { CreativeGenerationCandidate, CreativeGenerationOutcome } from "./c
 export const CREATIVE_RECIPE_LIMITS = Object.freeze({
   nodes: 32, batch: 8, edge: 4096, pixels: 4_194_304,
   retainedPixels: 16_777_216, dataUrlCharacters: 24 * 1024 * 1024,
-  retainedCharacters: 48 * 1024 * 1024, templateCharacters: 65_536,
+  retainedCharacters: 48 * 1024 * 1024, templateCharacters: 65_536, templateBytes: 65_536 * 4,
   aiRequests: 8, promptCharacters: 4_000,
   // 기존 생성 경로는 base64 16MiB까지 반환한다. 전송 전에 한 후보의 보존 공간을 확보한다.
   generatedCharacters: 16 * 1024 * 1024 + 64,
@@ -38,7 +38,7 @@ export type CreativeRecipeNode =
   | { readonly id: string; readonly kind: "transform"; readonly input: string; readonly operation: CreativeRecipeOperation };
 export type CreativeRecipeAiNode = Extract<CreativeRecipeNode, { kind: "ai-image" }>;
 export interface CreativeRecipe { readonly version: 1; readonly name: string; readonly nodes: readonly CreativeRecipeNode[] }
-export type CreativeRecipeErrorCode = "invalid-template" | "invalid-node" | "invalid-operation" | "duplicate-node" | "missing-input" | "output-as-input" | "cycle" | "input-count" | "missing-output" | "invalid-asset" | "batch-limit" | "budget" | "invalid-result" | "invalid-ai-node" | "ai-request-limit" | "ai-unavailable" | "generation-failed" | "observer-failed";
+export type CreativeRecipeErrorCode = "invalid-template" | "invalid-node" | "invalid-operation" | "duplicate-node" | "missing-input" | "output-as-input" | "cycle" | "input-count" | "missing-output" | "invalid-asset" | "batch-limit" | "budget" | "run-active" | "invalid-result" | "invalid-ai-node" | "ai-request-limit" | "ai-unavailable" | "generation-failed" | "observer-failed";
 export class CreativeRecipeError extends Error {
   constructor(readonly code: CreativeRecipeErrorCode) { super(code); this.name = "CreativeRecipeError"; }
 }
@@ -145,18 +145,56 @@ function validateImage(image: CreativeRecipeImage, error: CreativeRecipeErrorCod
   if (!payload || payload.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/u.test(payload)) fail(error);
 }
 
-/** 모든 원본과 예상 중간 해상도를 실행 전에 검사한다. 한 번에 보존할 원본·변환 픽셀도 제한한다. */
-export function preflightCreativeRecipe(recipe: CreativeRecipe, assets: readonly CreativeRecipeAsset[], retainedCharacters = 0): readonly CreativeRecipeNode[] {
+export type CreativeRecipeImageFootprint = Pick<CreativeRecipeImage, "dataUrl" | "width" | "height">;
+export interface CreativeRecipeRetention {
+  readonly retainedCharacters?: number;
+  readonly retainedPixels?: number;
+  readonly retainedImages?: readonly CreativeRecipeImageFootprint[];
+  readonly retainedLimits?: { readonly characters: number; readonly pixels: number };
+}
+/** 출력 별칭·같은 후보의 원본/결과 카드는 같은 이미지 한 장으로 센다. */
+export function creativeRecipeImageUsage(images: readonly CreativeRecipeImageFootprint[]) {
+  const unique = new Map<string, CreativeRecipeImageFootprint>();
+  for (const image of images) {
+    const previous = unique.get(image.dataUrl);
+    if (!previous || previous.width * previous.height < image.width * image.height) {
+      unique.set(image.dataUrl, { dataUrl: previous?.dataUrl ?? image.dataUrl, width: image.width, height: image.height });
+    }
+  }
+  const values = [...unique.values()];
+  return { images: values, characters: values.reduce((total, image) => total + image.dataUrl.length, 0), pixels: values.reduce((total, image) => total + image.width * image.height, 0) };
+}
+function imageAccounting(input: number | CreativeRecipeRetention) {
+  const retained: CreativeRecipeRetention = typeof input === "number" ? { retainedCharacters: input } : input;
+  let characters = retained.retainedCharacters ?? 0; let pixels = retained.retainedPixels ?? 0;
+  const limits = retained.retainedLimits ?? { characters: CREATIVE_RECIPE_LIMITS.retainedCharacters, pixels: CREATIVE_RECIPE_LIMITS.retainedPixels };
+  if (![characters, pixels, limits.characters, limits.pixels].every((value) => Number.isSafeInteger(value) && value >= 0)
+    || limits.characters > CREATIVE_RECIPE_LIMITS.retainedCharacters || limits.pixels > CREATIVE_RECIPE_LIMITS.retainedPixels) fail("budget");
+  const known = creativeRecipeImageUsage(retained.retainedImages ?? []);
+  if (known.characters > characters || known.pixels > pixels) fail("budget");
+  const images = new Map(known.images.map((image) => [image.dataUrl, image.width * image.height]));
+  return {
+    limits, get characters() { return characters; }, get pixels() { return pixels; },
+    remember(image: CreativeRecipeImageFootprint) {
+      const previous = images.get(image.dataUrl); const next = image.width * image.height;
+      if (previous === undefined) characters += image.dataUrl.length;
+      pixels += Math.max(0, next - (previous ?? 0)); images.set(image.dataUrl, Math.max(previous ?? 0, next));
+    },
+  };
+}
+
+/** 이전 실행의 고유 이미지와 이번 실행의 예상 중간 해상도를 첫 요청 전에 함께 검사한다. */
+export function preflightCreativeRecipe(recipe: CreativeRecipe, assets: readonly CreativeRecipeAsset[], retained: number | CreativeRecipeRetention = 0): readonly CreativeRecipeNode[] {
   const validated = parseCreativeRecipe(recipe); const ordered = executableCreativeRecipeNodes(validated);
   if (!Array.isArray(assets) || assets.length < 1 || assets.length > CREATIVE_RECIPE_LIMITS.batch) fail("batch-limit");
-  if (!Number.isSafeInteger(retainedCharacters) || retainedCharacters < 0) fail("budget");
+  const usage = imageAccounting(retained);
   const requests = ordered.filter((node) => node.kind === "ai-image").length * assets.length;
   if (requests > CREATIVE_RECIPE_LIMITS.aiRequests) fail("ai-request-limit");
-  const ids = new Set<string>(); let totalPixels = 0; let totalCharacters = retainedCharacters;
+  const ids = new Set<string>(); let plannedPixels = 0;
   for (const asset of assets) {
     validateImage(asset, "invalid-asset");
     if (typeof asset.id !== "string" || !asset.id || asset.id.length > 240 || ids.has(asset.id)) fail("invalid-asset");
-    ids.add(asset.id); totalCharacters += asset.dataUrl.length;
+    ids.add(asset.id); usage.remember(asset);
     const sizes = new Map<string, { width: number; height: number }>();
     for (const node of ordered) {
       let size = { width: asset.width, height: asset.height };
@@ -166,12 +204,12 @@ export function preflightCreativeRecipe(recipe: CreativeRecipe, assets: readonly
         if (node.operation.kind === "rotate") size = { width: size.height, height: size.width };
         if (node.operation.kind === "resize") size = { width: node.operation.width, height: node.operation.height };
       }
-      if (node.kind !== "output") totalPixels += size.width * size.height;
+      if (node.kind !== "input" && node.kind !== "output") plannedPixels += size.width * size.height;
       sizes.set(node.id, size);
     }
   }
-  if (requests) totalCharacters += CREATIVE_RECIPE_LIMITS.generatedCharacters;
-  if (totalPixels > CREATIVE_RECIPE_LIMITS.retainedPixels || totalCharacters > CREATIVE_RECIPE_LIMITS.retainedCharacters) fail("budget");
+  if (usage.pixels + plannedPixels > usage.limits.pixels
+    || usage.characters + (requests ? CREATIVE_RECIPE_LIMITS.generatedCharacters : 0) > usage.limits.characters) fail("budget");
   return ordered;
 }
 
@@ -184,9 +222,8 @@ export interface CreativeRecipeStep {
   readonly candidate?: CreativeGenerationCandidate;
 }
 export interface CreativeRecipeReport { readonly steps: readonly CreativeRecipeStep[]; readonly cancelled: boolean; readonly failed: boolean; readonly error?: "observer-failed" }
-export interface CreativeRecipeExecutor {
+export interface CreativeRecipeExecutor extends CreativeRecipeRetention {
   readonly signal?: AbortSignal;
-  readonly retainedCharacters?: number;
   readonly assertCurrent?: () => void;
   readonly transform: (image: CreativeRecipeImage, operation: CreativeRecipeOperation, signal?: AbortSignal) => Promise<CreativeRecipeImage>;
   readonly generate?: (image: CreativeRecipeImage, node: CreativeRecipeAiNode, retain: (candidate: CreativeGenerationCandidate) => void) => Promise<CreativeGenerationOutcome>;
@@ -195,11 +232,11 @@ export interface CreativeRecipeExecutor {
 
 /** 로컬 가지는 독립 실행한다. 첫 실패 뒤 추가 AI 요청은 멈추며 받은 후보는 항상 보고한다. */
 export async function runCreativeRecipe(recipe: CreativeRecipe, assets: readonly CreativeRecipeAsset[], executor: CreativeRecipeExecutor): Promise<CreativeRecipeReport> {
-  const ordered = preflightCreativeRecipe(recipe, assets, executor.retainedCharacters);
+  const ordered = preflightCreativeRecipe(recipe, assets, executor);
   const inputs = assets.map((asset) => ({ ...asset }));
   const steps: CreativeRecipeStep[] = [];
-  let retainedCharacters = inputs.reduce((total, asset) => total + asset.dataUrl.length, executor.retainedCharacters ?? 0);
-  let retainedPixels = inputs.reduce((total, asset) => total + asset.width * asset.height, 0);
+  const usage = imageAccounting(executor);
+  for (const asset of inputs) usage.remember(asset);
   let paidStopped = false; let cancelled = false; let observerFailed = false; let observer = executor.onProgress;
   const current = () => {
     try { executor.assertCurrent?.(); } catch { cancelled = true; }
@@ -226,16 +263,20 @@ export async function runCreativeRecipe(recipe: CreativeRecipe, assets: readonly
       const paid: { candidate?: CreativeGenerationCandidate } = {};
       const retain = (received: CreativeGenerationCandidate) => {
         if (paid.candidate) return;
-        paid.candidate = { ...received }; retainedCharacters += received.dataUrl.length;
+        paid.candidate = { ...received }; usage.remember(received);
       };
       try {
         // 동기 래스터 계산 사이에 브라우저가 취소·진행 상태를 처리할 시간을 준다.
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         if (!current()) { publish({ ...base, status: "cancelled" }); continue; }
+        const expected = node.kind === "ai-image" ? { width: 1024, height: 1024 }
+          : node.operation.kind === "rotate" ? { width: source.height, height: source.width }
+            : node.operation.kind === "resize" ? node.operation : source;
+        if (usage.pixels + expected.width * expected.height > usage.limits.pixels || usage.characters > usage.limits.characters) fail("budget");
         let image: CreativeRecipeImage;
         if (node.kind === "ai-image") {
           if (!executor.generate) fail("ai-unavailable");
-          if (retainedCharacters + CREATIVE_RECIPE_LIMITS.generatedCharacters > CREATIVE_RECIPE_LIMITS.retainedCharacters) fail("budget");
+          if (usage.characters + CREATIVE_RECIPE_LIMITS.generatedCharacters > usage.limits.characters) fail("budget");
           const outcome = await executor.generate({ ...source }, node, retain);
           for (const received of outcome.candidates) retain(received);
           const candidate = paid.candidate;
@@ -250,14 +291,10 @@ export async function runCreativeRecipe(recipe: CreativeRecipe, assets: readonly
         }
         validateImage(image, "invalid-result");
         if (node.kind === "transform") {
-          const expected = node.operation.kind === "rotate" ? { width: source.height, height: source.width }
-            : node.operation.kind === "resize" ? node.operation : source;
           if (image.width !== expected.width || image.height !== expected.height) fail("invalid-result");
-          if (retainedCharacters + image.dataUrl.length > CREATIVE_RECIPE_LIMITS.retainedCharacters) fail("budget");
-          retainedCharacters += image.dataUrl.length;
+          usage.remember(image);
         }
-        if (retainedCharacters > CREATIVE_RECIPE_LIMITS.retainedCharacters || retainedPixels + image.width * image.height > CREATIVE_RECIPE_LIMITS.retainedPixels) fail("budget");
-        retainedPixels += image.width * image.height;
+        if (usage.characters > usage.limits.characters || usage.pixels > usage.limits.pixels) fail("budget");
         const result = { ...image }; completed.set(node.id, result); step = { ...base, status: "completed", image: result, ...(paid.candidate ? { candidate: paid.candidate } : {}) };
       } catch (error) {
         step = { ...base, status: current() ? "failed" : "cancelled", error: error instanceof CreativeRecipeError ? error.code : node.kind === "ai-image" ? "generation-failed" : "transform-failed", ...(paid.candidate ? { candidate: paid.candidate } : {}) };

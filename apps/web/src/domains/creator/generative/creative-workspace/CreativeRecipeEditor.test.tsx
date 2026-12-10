@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreativeRecipeEditor } from "./CreativeRecipeEditor";
+import { creativeRecipeResults } from "./creative-recipe-results";
 import type { CreativeRecipeAsset } from "./creative-recipes";
 import type { CreativeRasterOperation } from "./creative-raster";
 
@@ -31,6 +32,7 @@ function pasteTemplate(value: unknown) {
   fireEvent.click(screen.getByRole("button", { name: "JSON 적용" }));
 }
 beforeEach(() => {
+  creativeRecipeResults.clearInactive();
   raster.decode.mockReset().mockResolvedValue({ width: 2, height: 1, data: new Uint8ClampedArray(8) });
   raster.apply.mockReset().mockImplementation((source: Raster, operation: CreativeRasterOperation) => {
     if (operation.type === "rotate") return { ...source, width: source.height, height: source.width };

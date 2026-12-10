@@ -7,12 +7,34 @@ import { studioWorkspaceDocumentIdentity } from "../studio-workspace-route";
 import type { StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
 import { studioLineartHandoffs } from "../generative/creative-tools/creative-lineart-handoff";
 import { placeCreativeLineart, traceCreativeLineart } from "../generative/creative-tools/creative-lineart-trace";
-import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+import type { Dispatch, RefObject, SetStateAction } from "react";
+import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { Tool } from "../studio-editor-tool-model";
+import type { El } from "../studio-element-model";
+import type { PageState } from "../studio-page-state";
+import type { StudioWorkspaceRoute } from "../studio-workspace-route";
 
-export type StudioLineartEditor = Pick<StudioCuttoonEditorViewSession,
-  "studioAuthUserId" | "studioRoute" | "workId" | "title" | "currentPageId" | "currentPageIdRef" | "pagesHistoryRef" | "pagesHiRef" | "pagesHi"
-  | "importWorkspaceReady" | "collaborationDocumentLocked" | "pageEditLocked" | "masterEditMode"
-  | "captureStudioMutationTicket" | "canApplyStudioMutation" | "commit" | "setSelectedId" | "setTool">;
+/** 실제 세션과 같은 18개 필드 계약만 연결한다. 권한 ticket·페이지 patch·commit 결과의 의미는 그대로 유지한다. */
+export interface StudioLineartEditor {
+  studioAuthUserId: string | null;
+  studioRoute: StudioWorkspaceRoute;
+  workId: string | null;
+  title: string;
+  currentPageId: string;
+  currentPageIdRef: RefObject<string>;
+  pagesHistoryRef: RefObject<PageState[][]>;
+  pagesHiRef: RefObject<number>;
+  pagesHi: number;
+  importWorkspaceReady: boolean;
+  collaborationDocumentLocked: boolean;
+  pageEditLocked: boolean;
+  masterEditMode: boolean;
+  captureStudioMutationTicket: () => StudioEditorMutationTicket;
+  canApplyStudioMutation: (ticket: StudioEditorMutationTicket, options?: { allowDuringSave?: boolean | undefined }) => boolean;
+  commit: (nextElements: El[], extraPatch?: Partial<Omit<PageState, "id" | "elements">> | undefined, targetPageId?: string | undefined) => boolean;
+  setSelectedId: Dispatch<SetStateAction<string | null>>;
+  setTool: (value: SetStateAction<Tool>) => void;
+}
 export type StudioLineartDocument = Pick<StudioDocumentLayoutRuntime,
   "documentKey" | "projectId" | "documentId" | "workId" | "draftId" | "remixId">;
 

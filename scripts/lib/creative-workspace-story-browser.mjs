@@ -66,6 +66,26 @@ async function assertUi(page, expected) {
   assert.equal(await story.getByRole("button", { name: "스토리보드 컷 만들기", exact: true }).count(), 0);
 }
 
+/** 합성 원고의 명시적인 재로드에서만 실제 이탈 확인을 수락한다. 제품의 경고 리스너는 유지한다. */
+async function reloadSyntheticStoryPage(page) {
+  const dialogs = []; const pending = []; const failures = [];
+  const handle = (dialog) => {
+    const type = dialog.type(); dialogs.push({ type, accepted: type === "beforeunload" });
+    pending.push((async () => {
+      if (type !== "beforeunload") {
+        await dialog.dismiss(); throw new Error("스토리 재로드 중 예상하지 않은 대화상자가 열렸습니다: " + type);
+      }
+      await dialog.accept();
+    })().catch((cause) => { failures.push(cause); }));
+  };
+  page.on("dialog", handle);
+  try { await page.reload({ waitUntil: "domcontentloaded" }); }
+  catch (cause) { failures.push(cause); }
+  finally { page.off("dialog", handle); await Promise.all(pending); }
+  if (failures.length) throw new AggregateError(failures, "스토리 재로드와 이탈 확인을 완료하지 못했습니다.");
+  return dialogs;
+}
+
 /** 실제 Story UI + 기본 SQLite + 실제 reload 증거다. 전체 원고 route/AI 생성/원고 적용은 검사하지 않는다. */
 export async function verifyCreativeStoryControls(page, capture, profileKey, result, output) {
   // 호출자는 기존 전역 요청 관찰자도 진입 직전에 drain한다. 이 관찰자는 여기서 시작한 요청을 끝까지 확인한다.
@@ -114,7 +134,7 @@ export async function verifyCreativeStoryControls(page, capture, profileKey, res
     await navigation.settle("story-ui-before-reload", { timeoutMs: 20000, quietMs: 250 });
 
     // 새 React root뿐 아니라 실제 페이지와 모듈 메모리를 버린다. 영수증은 직렬화하여 쓰기 권한으로 재사용하지 않는다.
-    await page.reload({ waitUntil: "domcontentloaded" });
+    const reloadDialogs = await reloadSyntheticStoryPage(page);
     await navigation.settle("story-ui-app-after-reload", { timeoutMs: 20000, quietMs: 250 });
     const reloadedFixture = await page.evaluate(async ({ path, profile, nonce }) => {
       const module = await import(path); return module.mountStoryWorkspaceBrowserFixture({ profileKey: profile, restoreNonce: nonce });
@@ -134,7 +154,7 @@ export async function verifyCreativeStoryControls(page, capture, profileKey, res
       namespace: fixture.namespace, actualComponent: fixture.actualComponent, storagePortInjected: false,
       fullManuscriptRouteTested: false, manuscriptApplyTested: false, aiRequestsExecuted: 0, forbiddenRequests,
       baseline, saved, restored, savedSha256, restoredSha256: sha256(restored.raw),
-      documentTimeOrigins: [fixture.documentTimeOrigin, reloadedFixture.documentTimeOrigin],
+      documentTimeOrigins: [fixture.documentTimeOrigin, reloadedFixture.documentTimeOrigin], reloadDialogs,
       navigationSettlements: navigation.receipts };
   } catch (cause) { failures.push(cause); }
   finally {
@@ -158,5 +178,5 @@ export async function verifyCreativeStoryControls(page, capture, profileKey, res
     revisions: { baseline: evidence.baseline.storageRevision, saved: evidence.saved.storageRevision, restored: evidence.restored.storageRevision },
     sha256: { saved: evidence.savedSha256, restored: evidence.restoredSha256 },
     legacyKeyAccesses: { saved: evidence.saved.legacyKeyAccesses, restored: evidence.restored.legacyKeyAccesses },
-    documentTimeOrigins: evidence.documentTimeOrigins, artifact });
+    documentTimeOrigins: evidence.documentTimeOrigins, reloadDialogs: evidence.reloadDialogs, artifact });
 }
