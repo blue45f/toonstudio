@@ -34,7 +34,7 @@ export async function runMobileDockLateNotice(
   if (!panel) throw new Error("실제 도크 메뉴가 없어요.");
   expect(panel.hidden).toBe(false);
   const close = screen.getByRole("button", { name: "지연 안내의 정상 닫기" });
-  const betaSelector = '[data-studio-beta-notice="true"]';
+  const betaSelector = '[data-site-beta-notice="true"]';
   const sheetSelector = '[data-studio-sheet-id="draw"][data-studio-mobile-sheet="draw"][role="dialog"]:not([aria-hidden="true"]):not([inert])';
   const controlSelector = [
     ':scope[data-studio-mobile-primary-layout="simple"] [data-studio-mobile-primary-actions="true"] button[aria-controls="studio-mobile-draw-settings"][aria-pressed="true"]',
@@ -59,9 +59,10 @@ export async function runMobileDockLateNotice(
         expect(options.timeout).toBeGreaterThan(0);
         expect(requestedSheet).toBe("draw");
       },
-      locator: () => ({
+      locator: (closeSelector: string) => ({
         click: async (options: { timeout: number }) => {
           expect(selector).toBe(betaSelector);
+          expect(closeSelector).toBe('[data-site-beta-notice-acknowledge="true"]');
           expect(options.timeout).toBeGreaterThan(0);
           // 정상 click의 pointerdown이 실제 도크 document listener에 전달된다.
           fireEvent.pointerDown(close);

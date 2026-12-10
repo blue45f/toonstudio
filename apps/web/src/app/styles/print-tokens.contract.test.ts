@@ -94,10 +94,11 @@ describe("인쇄 원고 토큰 계약", () => {
     expect(hits).toEqual([]);
   });
 
-  it("키프레임은 동사 열넷 + 밑그림 지우기뿐이고, 움직이는 속성은 허용 목록 안이다", () => {
+  it("원고 동작과 상태 알림의 키프레임은 등록된 이름과 속성만 쓴다", () => {
     expect(PRINT_MOTION_VERBS).toHaveLength(14);
     const blocks = cssFiles.flatMap((file) => keyframeBlocks(read(file)));
-    expect(blocks.map((block) => block.name).sort()).toEqual([...PRINT_MOTION_KEYFRAMES].sort());
+    const stateKeyframes = ["ms-burst-line", "ms-burst-stamp", "ms-burst-fade", "ms-toast-in", "ms-toast-out"];
+    expect(blocks.map((block) => block.name).sort()).toEqual([...PRINT_MOTION_KEYFRAMES, ...stateKeyframes].sort());
     const allowed = new Set(["transform", "opacity", "stroke-dashoffset", "r", "clip-path", "scale", "translate", "rotate"]);
     const used = blocks.flatMap((block) => [...block.body.matchAll(/([a-z-]+)\s*:/gu)].map((match) => match[1]!));
     expect([...new Set(used)].filter((property) => !allowed.has(property))).toEqual([]);
