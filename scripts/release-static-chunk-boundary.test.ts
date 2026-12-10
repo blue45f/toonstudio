@@ -12,6 +12,67 @@ const lockResourceContract = "packages/contracts/src/studio-live-lock-resource.t
 const lockResourceFacade = "apps/web/src/domains/creator/contracts/studio-live-lock-resource.ts";
 const manual = createStudioManualChunks({ isInitialIconModule: () => false, isStudioCoreIconModule: () => false });
 
+const archiveModule = "../save-first/studio-project-package-with-workspace";
+
+function assertArchiveLoadOrder(source: string) {
+  const file = ts.createSourceFile("save-helper.ts", source, ts.ScriptTarget.Latest, true);
+  for (const declaration of file.statements.filter(ts.isImportDeclaration)) {
+    if (ts.isStringLiteral(declaration.moduleSpecifier)) {
+      expect(declaration.moduleSpecifier.text).not.toBe(archiveModule);
+    }
+    const bindings = declaration.importClause?.namedBindings;
+    if (bindings && ts.isNamedImports(bindings)) {
+      expect(bindings.elements.map((item) => (item.propertyName ?? item.name).text))
+        .not.toContain("buildStudioProjectPackageWithWorkspace");
+    }
+  }
+  const action = file.statements.filter(ts.isFunctionDeclaration)
+    .find((node) => node.name?.text === "runStudioSaveLocalProjectFile");
+  const guarded = action?.body?.statements.find(ts.isTryStatement);
+  if (!action || !guarded?.catchClause) throw new Error("프로젝트 저장 작업의 오류 처리 경계가 없습니다.");
+  const tryBlock = guarded.tryBlock;
+  const flags = ts.getCombinedModifierFlags(action);
+  expect(flags & ts.ModifierFlags.Export).toBeTruthy();
+  expect(flags & ts.ModifierFlags.Async).toBeTruthy();
+  const calls: ts.CallExpression[] = [];
+  function visit(node: ts.Node) {
+    if (ts.isCallExpression(node)) calls.push(node);
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+  function guardedCall(name: string) {
+    const matches = calls.filter(({ expression, arguments: args }) => name === archiveModule
+      ? expression.kind === ts.SyntaxKind.ImportKeyword && args.length === 1
+        && ts.isStringLiteral(args[0]) && args[0].text === archiveModule
+      : ts.isIdentifier(expression) && expression.text === name && ts.findAncestor(expression, ts.isFunctionLike) === action);
+    expect(matches.length, name).toBe(1);
+    const call = matches[0];
+    expect(ts.findAncestor(call, ts.isFunctionLike) === action, name).toBe(true);
+    expect(ts.findAncestor(call, ts.isBlock) === tryBlock, name).toBe(true);
+    return call;
+  }
+  const picker = guardedCall("chooseStudioProjectPackageSaveTarget");
+  const archive = guardedCall(archiveModule);
+  const snapshot = guardedCall("currentStudioProjectSnapshot");
+  const write = guardedCall("writeStudioProjectPackageToTarget");
+  let load = archive;
+  if (ts.isArrayLiteralExpression(archive.parent)) {
+    const all = archive.parent.parent;
+    if (!ts.isCallExpression(all) || all.arguments[0] !== archive.parent
+      || !ts.isPropertyAccessExpression(all.expression) || !ts.isIdentifier(all.expression.expression)
+      || all.expression.expression.text !== "Promise" || all.expression.name.text !== "all") {
+      throw new Error("프로젝트 모듈을 기다리는 Promise.all 호출이 없습니다.");
+    }
+    load = all;
+  }
+  expect(ts.isAwaitExpression(picker.parent)).toBe(true);
+  expect(ts.isAwaitExpression(load.parent)).toBe(true);
+  expect(ts.isAwaitExpression(write.parent)).toBe(true);
+  expect(load.parent.getStart()).toBeGreaterThan(picker.parent.end);
+  expect(snapshot.getStart()).toBeGreaterThan(load.parent.end);
+  expect(write.getStart()).toBeGreaterThan(load.parent.end);
+}
+
 describe("release static chunk isolation", () => {
   it("groups only already-synchronous numeric brush leaves", () => {
     for (const leaf of leaves) {
@@ -66,21 +127,32 @@ describe("release static chunk isolation", () => {
       "utf8",
     );
     expect(host).not.toContain("buildStudioProjectPackageWithWorkspace");
-    expect(saveHelper).not.toMatch(/^import\s+\{[^}]*buildStudioProjectPackageWithWorkspace/mu);
     const hostStart = host.indexOf("async function saveLocalStudioProjectFile()");
     const hostEnd = host.indexOf("function openLocalStudioPersonalDrive()", hostStart);
     expect(host.slice(hostStart, hostEnd)).toContain("runStudioSaveLocalProjectFile(");
-    const start = saveHelper.indexOf("export async function runStudioSaveLocalProjectFile(");
-    const end = saveHelper.indexOf("export async function runStudioExportCurrentPageToSvg(", start);
-    const action = saveHelper.slice(start, end);
-    const picker = action.indexOf("await chooseStudioProjectPackageSaveTarget(");
-    const loadMatch = /await\s+import\(\s*["']\.\.\/save-first\/studio-project-package-with-workspace["']\s*\)/u.exec(action);
-    const load = loadMatch ? loadMatch.index : -1;
-    expect(picker).toBeGreaterThan(0);
-    expect(load).toBeGreaterThan(picker);
-    expect(action.indexOf("currentStudioProjectSnapshot()")).toBeGreaterThan(load);
-    expect(action.indexOf("await writeStudioProjectPackageToTarget")).toBeGreaterThan(load);
-    expect(action).toContain("catch (cause)");
+    assertArchiveLoadOrder(saveHelper);
+  });
+
+  it("저장 모듈의 직접 로드는 허용하고 문자열·주석·완료 전 접근은 거부한다", () => {
+    const load = `import("${archiveModule}")`;
+    const picker = "await chooseStudioProjectPackageSaveTarget();";
+    const snapshot = "currentStudioProjectSnapshot();";
+    const write = "await writeStudioProjectPackageToTarget();";
+    const save = (body: string) => `export async function runStudioSaveLocalProjectFile() {
+      try { ${body} } catch (cause) { report(cause); }
+    }`;
+    const direct = save(`${picker} await ${load}; ${snapshot} ${write}`);
+    assertArchiveLoadOrder(direct);
+    for (const invalid of [
+      save(`${picker} /* await ${load} */ 'await ${load}'; ${snapshot} ${write}`),
+      save(`${picker} Promise.all([${load}]); ${snapshot} ${write}`),
+      save(`${picker} await Promise.race([${load}]); ${snapshot} ${write}`),
+      save(`await ${load}; ${picker} ${snapshot} ${write}`),
+      save(`${picker} await Promise.all([${load}, currentStudioProjectSnapshot()]); ${write}`),
+      save(`${picker} await Promise.all([${load}, await writeStudioProjectPackageToTarget()]); ${snapshot}`),
+      `import * as archive from "${archiveModule}";\n${direct}`,
+      direct.replace("catch (cause)", "finally"),
+    ]) expect(() => assertArchiveLoadOrder(invalid), invalid).toThrow();
   });
 
   it("keeps the host bridge renderer-free while the lazy inspector supplies the unchanged validator", () => {
