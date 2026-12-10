@@ -167,6 +167,16 @@
       "import": "./src/community-ui.ts",
       "default": "./src/community-ui.ts"
     },
+    "./creator-marketplace-procedural-recipes": {
+      "types": "./src/creator-marketplace-procedural-recipes.ts",
+      "import": "./src/creator-marketplace-procedural-recipes.ts",
+      "default": "./src/creator-marketplace-procedural-recipes.ts"
+    },
+    "./creator-marketplace-ai-recommendation": {
+      "types": "./src/creator-marketplace-ai-recommendation.ts",
+      "import": "./src/creator-marketplace-ai-recommendation.ts",
+      "default": "./src/creator-marketplace-ai-recommendation.ts"
+    },
     "./creator-marketplace-starter-catalog": {
       "types": "./src/creator-marketplace-starter-catalog.ts",
       "import": "./src/creator-marketplace-starter-catalog.ts",

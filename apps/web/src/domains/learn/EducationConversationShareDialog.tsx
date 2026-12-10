@@ -111,10 +111,15 @@ function ShareDialogScope({ actor, messages, title: initialTitle, onClose, onSha
         <Dialog.Description className="my-2 text-sm text-fg-2">{bt("아래에서 고른 대화 사본만 해당 반의 교사·기관 관리자에게 제출해요. 공유한 사본의 검토 결과는 반 화면에서 확인하고 공유를 철회할 수 있어요.", "Only the selected copy below is sent to the class instructors and institution administrator. Review decisions and withdrawal are available in the classroom.")}</Dialog.Description>
         <form onSubmit={(event) => { void submit(event); }} className="grid min-w-0 gap-3">
           <label htmlFor={`${id}-class`} className="grid gap-1 text-sm">{bt("받을 반", "Recipient class")}
-            <select id={`${id}-class`} className={inputClass} value={classId} disabled={loading || attempted} required onChange={(event) => { setClassId(event.target.value); setConsent(false); }}>
-              <option value="">{bt("반을 골라 주세요", "Choose a class")}</option>
-              {classes.map((choice) => <option key={choice.class.id} value={choice.class.id}>{choice.institutionName} · {choice.class.name}</option>)}
-            </select>
+            <div className="relative">
+              <select id={`${id}-class`} data-select-native className={`${inputClass} appearance-none bg-none pr-10`} value={classId} disabled={loading || attempted} required onChange={(event) => { setClassId(event.target.value); setConsent(false); }}>
+                <option value="">{bt("반을 골라 주세요", "Choose a class")}</option>
+                {classes.map((choice) => <option key={choice.class.id} value={choice.class.id}>{choice.institutionName} · {choice.class.name}</option>)}
+              </select>
+              <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </div>
           </label>
           {loading ? <p role="status">{bt("반을 불러오는 중…", "Loading classes…")}</p> : classes.length === 0 ? <p className="text-sm">{bt("참여 중인 학생 반이 없어요. 반 초대 코드로 참여한 뒤 다시 열어 주세요.", "Join a class as a student with its invitation code, then open this form again.")}</p> : null}
           <label htmlFor={`${id}-title`} className="grid gap-1 text-sm">{bt("공유 제목", "Submission title")}

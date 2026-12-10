@@ -103,7 +103,39 @@ beforeEach(() => {
     : { items: [], hasMore: false, nextCursor: null });
   mocks.post.mockResolvedValue(created);
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+it("게시가 끝나야 글 주소만 제공하고 복사가 막히면 직접 선택할 주소를 보여준다", async () => {
+  const staged = stageCreationShareDraft(original, "member-a", () => true);
+  const writeText = vi.fn().mockRejectedValueOnce(new Error("denied")).mockResolvedValueOnce(undefined);
+  const descriptor = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  try {
+    page(staged.url);
+    await chooseGroup("group-a");
+    expect(screen.queryByRole("button", { name: "보드 글 링크 복사" })).toBeNull();
+    editPreparation();
+    fireEvent.click(screen.getByRole("button", { name: "작성 화면으로 가져오기" }));
+    fireEvent.click(screen.getByRole("button", { name: "글 올리기" }));
+    const button = await screen.findByRole("button", { name: "보드 글 링크 복사" });
+    expect(writeText).not.toHaveBeenCalled();
+    const address = window.location.origin + "/community/post/post-a";
+    fireEvent.click(button);
+    const input = await screen.findByRole<HTMLInputElement>("textbox", { name: /아래 주소를 직접 복사/u });
+    expect(input.readOnly).toBe(true);
+    expect(input.value).toBe(address);
+    expect(screen.queryByText("글 링크를 복사했어요.")).toBeNull();
+    await chooseGroup("group-b");
+    fireEvent.click(button);
+    await screen.findByText("글 링크를 복사했어요.");
+    expect(writeText.mock.calls).toEqual([[address], [address]]);
+    act(() => switchActor("member-b"));
+    expect(screen.queryByRole("button", { name: "보드 글 링크 복사" })).toBeNull();
+  } finally {
+    if (descriptor) Object.defineProperty(navigator, "clipboard", descriptor);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  }
+});
 
 it("그룹 A→B→A 전환에도 직접 편집한 제목·본문·이미지 제외를 보존하고 명시 게시만 전송한다", async () => {
   const staged = stageCreationShareDraft(original, "member-a", () => true);

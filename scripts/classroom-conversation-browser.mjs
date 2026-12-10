@@ -12,17 +12,26 @@ import { createServer } from "vite";
 
 const expect = playwrightExpect.configure({ timeout: 20_000 });
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const output = resolve(process.env.CLASSROOM_CONVERSATION_BROWSER_OUTPUT || join(root, "artifacts/classroom-conversation-browser"));
+const requestedProfile = process.env.CLASSROOM_CONVERSATION_BROWSER_PROFILE?.trim() || "";
+const requestedTheme = process.env.CLASSROOM_CONVERSATION_BROWSER_THEME?.trim() || "";
+const filtered = Boolean(requestedProfile || requestedTheme);
+const outputProfile = ["desktop", "mobile"].includes(requestedProfile) ? requestedProfile : "all";
+const outputTheme = ["light", "dark", "contrast"].includes(requestedTheme) ? requestedTheme : "all";
+const output = resolve(process.env.CLASSROOM_CONVERSATION_BROWSER_OUTPUT || join(root, "artifacts/classroom-conversation-browser",
+  filtered ? `debug-${outputProfile}-${outputTheme}` : ""));
 const entry = "/__classroom-conversation-browser";
 const collection = "/api/education/classes/browser-classroom/conversations";
 const actors = { student: "browser-student", teacher: "browser-teacher", "other-student": "browser-other-student" };
-const profiles = [{ name: "desktop", width: 1440, height: 900 }, { name: "mobile", width: 375, height: 812 }]
+const actorLabels = { student: "학생 계정", teacher: "교사 계정", "other-student": "다른 학생 계정" };
+const allProfiles = [{ name: "desktop", width: 1440, height: 900 }, { name: "mobile", width: 375, height: 812 }]
   .flatMap((profile) => ["light", "dark", "contrast"].map((theme) => ({ ...profile, theme })));
+const profiles = allProfiles.filter((profile) => (!requestedProfile || profile.name === requestedProfile) && (!requestedTheme || profile.theme === requestedTheme));
 const report = {
   scope: "실제 EducationConversationShareDialog·Section·ReviewPanel, 제품 CSS, auth store의 DEV Chrome 검증",
   apiEvidence: "명시적 loopback fixture API/HttpOnly fixture 쿠키. 실제 PostgreSQL·운영 API 권한 검증은 별도이며 이 보고서가 대체하지 않는다.",
   sourceHead: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
   workingTreeDirty: Boolean(execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim()),
+  selection: { mode: filtered ? "filtered-debug" : "full-matrix", profile: requestedProfile || "all", theme: requestedTheme || "all", selectedCount: profiles.length, fullCount: allProfiles.length },
   startedAt: new Date().toISOString(), aiRequestsExecuted: 0, profiles: [], errors: [], serverErrors: [],
 };
 let server;
@@ -47,8 +56,12 @@ async function readBody(request) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
 }
 function summary(row) {
-  const { messages, consentVersion, requestId, ...metadata } = row;
-  return { ...metadata, messageCount: messages.length };
+  return {
+    id: row.id, classId: row.classId, studentId: row.studentId, title: row.title,
+    status: row.status, revision: row.revision, messageCount: row.messages.length,
+    reviewReason: row.reviewReason, reviewedBy: row.reviewedBy, reviewedAt: row.reviewedAt,
+    consentedAt: row.consentedAt, revokedAt: row.revokedAt, createdAt: row.createdAt, updatedAt: row.updatedAt,
+  };
 }
 function detail(row) {
   return { ...summary(row), messages: row.messages, consentVersion: row.consentVersion };
@@ -56,10 +69,12 @@ function detail(row) {
 
 async function fixtureApi(request, response, pathname) {
   const actor = actorOf(request);
-  fixture.requests.push({ method: request.method, path: pathname, actor });
+  const recorded = { method: request.method, path: pathname, actor };
+  fixture.requests.push(recorded);
   if (pathname === "/__classroom-conversation-fixture/session" && request.method === "POST") {
     const body = await readBody(request);
     assert.ok(Object.hasOwn(actors, body.actor), "명시한 fixture 계정만 사용할 수 있습니다.");
+    recorded.sessionUserId = actors[body.actor];
     response.setHeader("Set-Cookie", `classroom-browser-fixture=${body.actor}; HttpOnly; SameSite=Strict; Path=/`);
     send(response, 200, { fixture: true, userId: actors[body.actor] }); return;
   }
@@ -142,6 +157,10 @@ async function capture(page, key, state, result, selector = '[data-testid="class
       overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
       scopeOverflow: Math.max(0, scope.scrollWidth - scope.clientWidth), wordBreak: getComputedStyle(scope).wordBreak,
       brokenImages: [...document.images].filter(visible).filter((image) => !image.complete || image.naturalWidth === 0).map((image) => image.alt),
+      selectStyles: [...scope.querySelectorAll("select")].filter(visible).map((select) => {
+        const style = getComputedStyle(select);
+        return { id: select.id, backgroundImage: style.backgroundImage, backgroundColor: style.backgroundColor, color: style.color };
+      }),
       touchTargets: controls, smallTargets: controls.filter((control) => control.width < 43.5 || control.height < 43.5) };
   }, selector);
   const screenshot = `${key}-${state}.png`;
@@ -149,7 +168,18 @@ async function capture(page, key, state, result, selector = '[data-testid="class
   const axe = await new AxeBuilder({ page }).include(selector).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   const issues = (rows) => rows.map(({ id, impact, nodes }) => ({ id, impact, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) }));
   result.states.push({ state, screenshot, ...facts, violations: issues(axe.violations), unresolved: issues(axe.incomplete) });
-  log(`${key} ${state}: overflow=${facts.overflow}, axe=${axe.violations.length}, touch<44=${facts.smallTargets.length}`);
+  log(`${key} ${state}: overflow=${facts.overflow}, axe=${axe.violations.length}, incomplete=${axe.incomplete.length}, touch<44=${facts.smallTargets.length}`);
+}
+
+async function expectActor(page, actor) {
+  await expect.poll(() => page.evaluate(() => window.classroomConversationBrowserFixture?.authState().userId), { message: "실제 인증 상태의 계정 전환" }).toBe(actors[actor]);
+  await expect(page.getByTestId("fixture-actor")).toContainText(actors[actor]);
+  const snapshot = await page.evaluate(() => window.classroomConversationBrowserFixture.authState().actor);
+  await expect(page.getByTestId("classroom-conversation-fixture")).toHaveAttribute("data-auth-scope", snapshot);
+}
+async function changeActor(page, actor) {
+  await page.getByRole("button", { name: actorLabels[actor], exact: true }).click();
+  await expectActor(page, actor);
 }
 
 async function openShare(page) {
@@ -183,7 +213,7 @@ async function runProfile(profile) {
   });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
-  let phase = "flows";
+  let phase = "student-share";
   page.on("console", (message) => { if (message.type() === "error") result.consoleErrors.push(message.text().slice(0, 1200)); });
   page.on("pageerror", (error) => result.pageErrors.push(error.message.slice(0, 1200)));
   page.on("response", (response) => { if (response.status() >= 400) result.failedResponses.push({ path: new URL(response.url()).pathname, status: response.status() }); });
@@ -194,7 +224,7 @@ async function runProfile(profile) {
   });
   try {
     await page.goto(`${origin}${entry}?theme=${profile.theme}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
-    await expect(page.getByTestId("fixture-actor")).toContainText(actors.student);
+    await expectActor(page, "student");
     const dialog = await openShare(page);
     await expect(dialog.getByRole("checkbox")).not.toBeChecked();
     await expect(dialog.getByRole("button", { name: "선택한 대화 공유", exact: true })).toBeDisabled();
@@ -210,11 +240,13 @@ async function runProfile(profile) {
     assert.equal(shared.status, "pending"); assert.equal(shared.messages.length, 2);
     await dialog.getByRole("button", { name: "닫기", exact: true }).click();
 
-    await page.getByRole("button", { name: "교사 계정", exact: true }).click();
-    await expect(page.getByTestId("fixture-actor")).toContainText(actors.teacher);
+    phase = "teacher-review";
+    await changeActor(page, "teacher");
     await openSubmissions(page);
+    await expect(page.getByText(`제출 학생: ${shared.studentId}`, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "대화 사본 열기", exact: true }).click();
     await expect(page.getByRole("region", { name: "공유 대화 상세", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "공유 대화 상세" }).getByText(`제출 학생: ${shared.studentId}`, { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "사유와 함께 반려", exact: true })).toBeDisabled();
     await page.getByRole("textbox", { name: /검토 사유/u }).fill("장면의 의도가 분명합니다. 이 사본을 승인합니다.");
     await capture(page, key, "teacher-review", result);
@@ -228,8 +260,8 @@ async function runProfile(profile) {
     await expect(page.getByText("검토 결과를 저장했어요.", { exact: true })).toBeVisible();
     assert.equal(shared.status, "rejected"); assert.equal(shared.revision, 3);
 
-    await page.getByRole("button", { name: "학생 계정", exact: true }).click();
-    await expect(page.getByTestId("fixture-actor")).toContainText(actors.student);
+    phase = "student-withdraw";
+    await changeActor(page, "student");
     await openSubmissions(page);
     await page.getByRole("button", { name: "대화 사본 열기", exact: true }).click();
     await expect(page.getByRole("button", { name: "사본 검토 승인", exact: true })).toHaveCount(0);
@@ -238,14 +270,14 @@ async function runProfile(profile) {
     assert.equal(shared.status, "revoked"); assert.deepEqual(shared.messages, []); assert.equal(shared.reviewReason, "");
     await expect(page.getByRole("button", { name: "대화 사본 열기", exact: true })).toHaveCount(0);
     await capture(page, key, "student-withdrawn", result);
-    await page.getByRole("button", { name: "교사 계정", exact: true }).click();
-    await expect(page.getByTestId("fixture-actor")).toContainText(actors.teacher);
+    phase = "withdrawn-teacher-view";
+    await changeActor(page, "teacher");
     await openSubmissions(page);
     await expect(page.getByText(/공유한 대화가 없어요/u)).toBeVisible();
     result.actions.push({ action: "explicit-consent-share-approve-return-withdraw", api: "fixture", savedCopies: 1, reviewedRevision: 3, withdrawnBodyCount: shared.messages.length });
 
-    await page.getByRole("button", { name: "학생 계정", exact: true }).click();
-    await expect(page.getByTestId("fixture-actor")).toContainText(actors.student);
+    phase = "delayed-share";
+    await changeActor(page, "student");
     const delayedDialog = await openShare(page);
     await delayedDialog.getByRole("checkbox").check();
     fixture.holdNextShare = true;
@@ -255,7 +287,7 @@ async function runProfile(profile) {
     // 다른 탭의 계정 변경 상황: 실제 auth store 전환을 호출하고 제품 Dialog의 취소/응답 방어를 확인한다.
     await page.evaluate(() => window.classroomConversationBrowserFixture.switchActor("other-student"));
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByTestId("fixture-actor")).toContainText(actors["other-student"]);
+    await expectActor(page, "other-student");
     fixture.pending.release();
     await expect.poll(() => result.expectedAborts.length).toBe(1);
     await expect(page.getByTestId("fixture-shared-count")).toHaveText("1");
@@ -266,19 +298,31 @@ async function runProfile(profile) {
     await expect(page.getByText("장면 구성 질문 · 실제 브라우저 확인", { exact: true })).toHaveCount(0);
     await capture(page, key, "account-switched", result);
     result.actions.push({ action: "auth-switch-aborts-outstanding-share", expectedAborts: result.expectedAborts.length, completionCallbacks: receipts.length });
-    result.fixtureRequests = fixture.requests;
     result.functionalPass = true;
   } catch (error) {
     result.error = error.stack || String(error);
+    result.errorPhase = phase;
+    log(`${key} 실패 (${phase}): ${error.message || String(error)}`);
+    try {
+      result.authDiagnostic = await page.evaluate(() => ({
+        actual: window.classroomConversationBrowserFixture?.authState?.(),
+        rendered: document.querySelector('[data-testid="fixture-actor"]')?.textContent,
+        renderedScope: document.querySelector('[data-testid="classroom-conversation-fixture"]')?.getAttribute("data-auth-scope"),
+      }));
+    } catch (diagnosticError) { result.authDiagnosticError = diagnosticError.message; }
     try { await page.screenshot({ path: join(output, `${key}-failure.png`), fullPage: true }); }
     catch (screenshotError) { result.screenshotError = screenshotError.message; }
   } finally {
     fixture.pending?.release();
+    result.fixtureRequests = fixture.requests.map((request) => ({ ...request }));
     await context.close();
   }
 }
 
 try {
+  assert.ok(["", "desktop", "mobile"].includes(requestedProfile), "CLASSROOM_CONVERSATION_BROWSER_PROFILE은 desktop 또는 mobile이어야 합니다.");
+  assert.ok(["", "light", "dark", "contrast"].includes(requestedTheme), "CLASSROOM_CONVERSATION_BROWSER_THEME은 light, dark, contrast 중 하나여야 합니다.");
+  log(`${filtered ? "부분 디버깅" : "전체 검증"}: ${profiles.length}/${allProfiles.length} 조건`);
   await mkdir(output, { recursive: true });
   process.env.NEST_API_URL = "http://127.0.0.1:1";
   process.env.TOONSTUDIO_VITE_DISABLE_WATCH = "1";
@@ -292,7 +336,11 @@ try {
       configureServer(vite) { vite.middlewares.use((request, response, next) => {
         const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
         if (pathname === entry) {
-          void vite.transformIndexHtml(entry, '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>교실 대화 공유 실제 UI 검증</title></head><body class="bg-canvas text-fg"><div id="root"></div><script type="module" src="/src/domains/learn/__fixtures__/classroom-conversation-browser-fixture.tsx"></script></body></html>')
+          void vite.transformIndexHtml(entry, `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+            <link rel="stylesheet" href="/src/app/styles/globals.css">
+            <link rel="stylesheet" href="/src/app/styles/design-themes.css">
+            <link rel="stylesheet" href="/src/app/styles/unified-theme-contract.css">
+            <title>교실 대화 공유 실제 UI 검증</title></head><body class="bg-canvas text-fg"><div id="root"></div><script type="module" src="/src/domains/learn/__fixtures__/classroom-conversation-browser-fixture.tsx"></script></body></html>`)
             .then((html) => { response.setHeader("Content-Type", "text/html; charset=utf-8"); response.end(html); }).catch(next);
           return;
         }
@@ -320,12 +368,15 @@ try {
   fixture.pending?.release();
   await browser?.close(); await server?.close();
   report.completedAt = new Date().toISOString();
-  report.passed = report.errors.length === 0 && report.serverErrors.length === 0 && report.profiles.length === profiles.length
+  report.selectedProfilesPassed = profiles.length > 0 && report.errors.length === 0 && report.serverErrors.length === 0 && report.profiles.length === profiles.length
     && report.profiles.every((profile) => profile.functionalPass && ["consoleErrors", "pageErrors", "failedResponses", "failedRequests", "blockedRequests"].every((key) => profile[key].length === 0)
       && profile.states.length >= 5 && profile.states.every((state) => state.theme === profile.profile.theme && state.overflow === 0 && state.scopeOverflow === 0
-        && state.wordBreak === "keep-all" && state.brokenImages.length === 0 && state.smallTargets.length === 0 && state.violations.length === 0 && state.unresolved.length === 0));
+        && state.wordBreak === "keep-all" && state.brokenImages.length === 0 && state.smallTargets.length === 0 && state.violations.length === 0 && state.unresolved.length === 0
+        && state.selectStyles.every((select) => select.backgroundImage === "none")));
+  report.fullMatrixPassed = !filtered && profiles.length === allProfiles.length && report.selectedProfilesPassed;
+  report.passed = report.fullMatrixPassed;
   await mkdir(output, { recursive: true });
   await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
 }
-log(`보고서: ${join(output, "report.json")} / ${report.passed ? "PASS" : "미충족"}`);
-if (!report.passed) process.exitCode = 1;
+log(`보고서: ${join(output, "report.json")} / ${report.fullMatrixPassed ? "전체 6조건 PASS" : report.selectedProfilesPassed ? "부분 조건만 PASS · 전체 6조건 미검증" : "미충족"}`);
+if (!report.selectedProfilesPassed) process.exitCode = 1;

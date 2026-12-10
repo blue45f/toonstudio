@@ -1,3 +1,5 @@
+import { CREATOR_MARKETPLACE_PROCEDURAL_RECIPES } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
+
 import type { CreatorMarketplaceInstallReceiptState } from "@/shared/lib/creator-marketplace-install-receipt";
 import { campusDocumentHref } from "@/shared/lib/spatial-campus/campus-return";
 import { buildReturnContextHref } from "@/shared/navigation/return-context";
@@ -11,6 +13,7 @@ export type MarketStudioHandoffMode =
   | "open-template-catalog"
   | "open-3d-background-catalog"
   | "open-3d-asset-library"
+  | "prepare-3d-scene"
   | "install-tool-pack";
 
 export interface MarketStudioHandoff {
@@ -134,7 +137,15 @@ export function marketStudioHandoff(
   installState: CreatorMarketplaceInstallReceiptState = "no-verified-receipt",
   studioTargetHref?: string | null,
 ): MarketStudioHandoff {
-  const base = HANDOFF_BY_KIND[record.kind];
+  const preparedScene = record.kind === "3d-preset"
+    && CREATOR_MARKETPLACE_PROCEDURAL_RECIPES.some((recipe) => recipe.releaseId === record.id);
+  const base: Omit<MarketStudioHandoff, "href"> = preparedScene ? {
+    mode: "prepare-3d-scene",
+    actionLabel: "Studio에서 3D 장면 준비",
+    destinationLabel: "3D 편집기 · 컷 삽입",
+    summary: "승인된 포즈·공간을 독립 3D 장면으로 준비해요. 구도를 확인한 뒤 컷에 삽입하세요.",
+    completionEvidence: "3D 편집기에 장면을 준비한 것과 현재 컷에 삽입한 것은 별도 상태로 처리돼요.",
+  } : HANDOFF_BY_KIND[record.kind];
   const actionLabel = base.mode !== "install-tool-pack"
     ? base.actionLabel
     : installState === "update-available"

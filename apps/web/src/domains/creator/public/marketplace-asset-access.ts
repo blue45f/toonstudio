@@ -5,6 +5,7 @@
  * 공개 경계 하나로 모은다. 내부 구현은 creator에 남고, 소비자는 이 파일만 본다.
  */
 
+export { inspectStudioMarketplaceProceduralRecord } from "../bg3d/studio-marketplace-procedural-reference";
 export {
   studioMarketplaceCc0EntrySourceMatches,
 } from "../studio-marketplace-cc0-provenance";

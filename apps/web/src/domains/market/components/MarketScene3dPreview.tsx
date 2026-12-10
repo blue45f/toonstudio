@@ -1,8 +1,9 @@
 /* eslint-disable shadcn/no-raw-colors -- 조명 프리셋으로 구동되는 3D 장면 미리보기 SVG 일러스트라 색이 장면 렌더 데이터다. 예외 원장: docs/SHADCN_RAW_COLORS_EXCEPTIONS.md */
 import { Box, Camera, Layers, Sun } from "lucide-react";
 import { useState } from "react";
+import { CREATOR_MARKETPLACE_PROCEDURAL_RECIPE_PREFIX } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 
-import type { RecipePreviewData } from "../models/market-preview";
+import { marketProceduralPreviewSource, type RecipePreviewData } from "../models/market-preview";
 
 interface MarketScene3dPreviewProps {
   readonly recipe: RecipePreviewData;
@@ -11,6 +12,28 @@ interface MarketScene3dPreviewProps {
 
 export function MarketScene3dPreview({ recipe, className }: MarketScene3dPreviewProps) {
   const [lightPreset, setLightPreset] = useState<"day" | "sunset" | "night">("day");
+  const [failedPreview, setFailedPreview] = useState<string | null>(null);
+
+  if (recipe.recipeId.startsWith(CREATOR_MARKETPLACE_PROCEDURAL_RECIPE_PREFIX)) {
+    const src = marketProceduralPreviewSource(recipe);
+    return (
+      <section aria-label={`${recipe.name} 장면 확인`} className={`rounded-xl border border-line bg-card p-4 ${className ?? ""}`}>
+        <h2 className="text-sm font-semibold text-fg">{recipe.name}</h2>
+        {src && failedPreview !== src ? (
+          <figure className="mt-3">
+            <img src={src} alt={`${recipe.name} 구성 미리보기`} width={640} height={480} decoding="async"
+              className="mx-auto h-auto w-full max-w-[640px] rounded-lg object-contain" onError={() => setFailedPreview(src)} />
+            <figcaption className="mt-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+              구성 미리보기 · 실제 Studio 화면과 색이나 조명이 다를 수 있어요.
+            </figcaption>
+          </figure>
+        ) : null}
+        <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+          Studio에서 이 소재의 실제 도형과 구도를 확인할 수 있어요. 상세의 3D 장면 준비를 선택한 뒤 컷에 삽입하세요.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <div

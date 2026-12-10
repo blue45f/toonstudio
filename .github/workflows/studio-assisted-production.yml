@@ -242,4 +242,4 @@ jobs:
           name: studio-assisted-production-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/studio-assisted-production/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 7
