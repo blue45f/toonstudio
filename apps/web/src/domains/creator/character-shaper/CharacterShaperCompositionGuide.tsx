@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { characterFrameRect } from "./character-shaper-framing";
+import { characterOutputFrameRect, characterOutputFrameVisible } from "./character-output-size";
 
 import type { CharacterOutputFraming } from "./character-shaper-framing";
 import type { CSSProperties } from "react";
@@ -64,8 +64,9 @@ export function CharacterShaperCompositionGuide({ framing }: { readonly framing:
       resize?.disconnect();
     };
   }, []);
-  const enabled = framing.aspect !== "viewport" || framing.guide !== "none" || framing.safeArea;
-  const rect = surface ? characterFrameRect(surface.width, surface.height, framing.aspect) : null;
+  const framed = characterOutputFrameVisible(framing);
+  const enabled = framed || framing.guide !== "none" || framing.safeArea;
+  const rect = surface ? characterOutputFrameRect(surface.width, surface.height, framing) : null;
   const divisions = framing.guide === "thirds" ? [1 / 3, 2 / 3] : framing.guide === "center" ? [0.5] : [];
   const rootStyle: CSSProperties | undefined = surface ? {
     left: surface.x,
@@ -79,7 +80,7 @@ export function CharacterShaperCompositionGuide({ framing }: { readonly framing:
     top: `${rect.y * 100}%`,
     width: `${rect.width * 100}%`,
     height: `${rect.height * 100}%`,
-    boxShadow: framing.aspect === "viewport" ? undefined : "0 0 0 100vmax rgb(0 0 0 / 0.42)",
+    boxShadow: framed ? "0 0 0 100vmax rgb(0 0 0 / 0.42)" : undefined,
   } : undefined;
 
   return (
@@ -87,7 +88,7 @@ export function CharacterShaperCompositionGuide({ framing }: { readonly framing:
       ref={rootRef}
       aria-hidden="true"
       className="pointer-events-none absolute z-10 overflow-hidden"
-      data-character-composition-guide={framing.aspect}
+      data-character-composition-guide={framing.pixels ? "pixels" : framing.aspect}
       style={rootStyle}
     >
       {enabled && frameStyle ? <div style={frameStyle} className="border border-on-scrim/80" data-character-output-frame="true">

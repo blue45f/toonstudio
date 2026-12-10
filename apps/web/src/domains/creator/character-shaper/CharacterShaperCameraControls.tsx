@@ -5,11 +5,8 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { STUDIO_VRM_INSPECTION_VIEWS } from "../vrm/studio-vrm-inspection-framing";
 import { CAMERA_PRESETS } from "../vrm/studio-vrm-poser-catalogs";
 
-import {
-  applyCameraFocalLengthToCamera,
-  applyFrontLightLockToScene,
-  CHARACTER_CAMERA_FOCAL_PRESETS,
-} from "./character-camera-optics-metrics";
+import { CharacterCameraLensControl } from "./CharacterCameraLensControl";
+import { applyFrontLightLockToScene } from "./character-camera-optics-metrics";
 import {
   DEFAULT_CHARACTER_SHAPER_GAZE_OFFSET,
   useCharacterShaperSessionSettings,
@@ -57,7 +54,6 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
 }) {
   const bt = useBilingual("CharacterShaperCameraControls");
   const extrasId = useId();
-  const [focalMm, setFocalMm] = useState(50);
   const [frontLightLocked, setFrontLightLocked] = useState(false);
   const [compactExtrasOpen, setCompactExtrasOpen] = useState(false);
   const activeCameraId = typeof h.activeCameraId === "string" ? h.activeCameraId : "front";
@@ -89,12 +85,6 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
       case "inspectRightHand": return bt("오른손 확대", "Right hand");
       default: return preset.label;
     }
-  };
-  const handleFocalChange = (nextMm: number) => {
-    setFocalMm(nextMm);
-    const runtime = h.captureRef?.current as { readonly camera?: Parameters<typeof applyCameraFocalLengthToCamera>[0] } | null | undefined;
-    applyCameraFocalLengthToCamera(runtime?.camera, nextMm);
-    if (typeof h.invalidateViewport === "function") h.invalidateViewport();
   };
   const handleToggleFrontLight = () => {
     const next = !frontLightLocked;
@@ -197,21 +187,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
       {!compact ? (
         <div data-character-camera-selects="true" className="flex flex-wrap items-center gap-1">
           {inspectionSelect}
-          <select
-            aria-label="카메라 렌즈 초점거리"
-            data-testid="shaper-camera-focal-select"
-            title="초점거리를 바꿔요(24mm 광각 ~ 135mm 망원)."
-            disabled={disabled}
-            value={String(focalMm)}
-            onChange={(event) => handleFocalChange(Number(event.currentTarget.value))}
-            className={cn(selectClass, "max-w-[8.5rem]")}
-          >
-            {CHARACTER_CAMERA_FOCAL_PRESETS.map((lens) => (
-              <option key={lens.focalMm} value={String(lens.focalMm)}>
-                {lens.labelKo}
-              </option>
-            ))}
-          </select>
+          <CharacterCameraLensControl h={h} disabled={disabled} />
           <CharacterShaperCameraStyleSelect disabled={disabled} compactPill />
           <CharacterShaperGazeSelect h={h} compactPill />
         </div>
@@ -234,21 +210,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
         )}
       >
         {inspectionSelect}
-        <select
-          aria-label="카메라 렌즈 초점거리"
-          data-testid="shaper-camera-focal-select"
-          title="초점거리를 바꿔요(24mm 광각 ~ 135mm 망원)."
-          disabled={disabled}
-          value={String(focalMm)}
-          onChange={(event) => handleFocalChange(Number(event.currentTarget.value))}
-          className={cn(selectClass, "max-w-full md:max-w-[8.5rem]")}
-        >
-          {CHARACTER_CAMERA_FOCAL_PRESETS.map((lens) => (
-            <option key={lens.focalMm} value={String(lens.focalMm)}>
-              {lens.labelKo}
-            </option>
-          ))}
-        </select>
+        <CharacterCameraLensControl h={h} disabled={disabled} />
         <CharacterShaperCameraStyleSelect disabled={disabled} compactPill />
         <CharacterShaperGazeSelect h={h} compactPill />
       </div>

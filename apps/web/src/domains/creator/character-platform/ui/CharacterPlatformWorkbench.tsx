@@ -34,8 +34,9 @@ import { CharacterCanonicalPartsPanel } from "./CharacterCanonicalPartsPanel";
 import { CharacterPresetListSection, CharacterPresetSaveSection } from "./CharacterPresetLibraryPanel";
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 import { computeTabletStrokeWidthMultiplier } from "../surface-ink/character-tablet-stroke-width";
-import { characterFramedExportSize } from "../../character-shaper/character-shaper-framing";
+import { characterOutputSizeIssue, characterOutputUsesWholeViewport, planCharacterOutputCapture } from "../../character-shaper/character-output-size";
 import { boundCharacterSemanticCaptureSize } from "../../character-shaper/character-shaper-semantic-psd";
+import { useCharacterOutputSizeIssueText } from "../../character-shaper/use-character-output-size-issue";
 import { roundExportSize } from "../../vrm/studio-vrm-poser-helpers";
 import { CharacterOutlineControls } from "./CharacterOutlineControls";
 import { useCharacterShaperOutputSettings, useCharacterShaperSessionSettings } from "../../character-shaper/character-shaper-session-settings";
@@ -240,11 +241,16 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
 
   const captureCanvas = h.captureRef?.current?.gl?.domElement as HTMLCanvasElement | undefined;
   const captureRect = captureCanvas?.getBoundingClientRect();
-  const displaySize = !captureCanvas ? { width: 2048, height: 2048 } : framing.aspect === "viewport" ? roundExportSize(captureCanvas)
+  const displaySize = !captureCanvas ? { width: 2048, height: 2048 } : characterOutputUsesWholeViewport(framing) ? roundExportSize(captureCanvas)
     : { width: captureRect?.width || captureCanvas.width, height: captureRect?.height || captureCanvas.height };
-  const requestedSize = characterFramedExportSize(Math.max(1, displaySize.width), Math.max(1, displaySize.height), exportEdge, framing.aspect);
-  const exportSize = boundCharacterSemanticCaptureSize(requestedSize.width, requestedSize.height);
-  const psdPreflight = useMemo(() => createCharacterExportPreflight({
+  const capturePlan = planCharacterOutputCapture({
+    display: { width: Math.max(1, displaySize.width), height: Math.max(1, displaySize.height) }, framing, edge: exportEdge,
+  });
+  const psdSizeIssue = characterOutputSizeIssue(framing, "psd");
+  const describeSizeIssue = useCharacterOutputSizeIssueText();
+  const psdSizeBlocked = psdSizeIssue !== null;
+  const exportSize = capturePlan.exact ? capturePlan.size : boundCharacterSemanticCaptureSize(capturePlan.size.width, capturePlan.size.height);
+  const psdPreflight = useMemo(() => psdSizeBlocked ? null : createCharacterExportPreflight({
     format: "psd",
     width: exportSize.width,
     height: exportSize.height,
@@ -254,7 +260,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
     hasSurfacePaint: Boolean(h.texturePaintCanUndo || h.texturePaintHasContent || h.texturePaintDirty),
     canonical: workbench.canonicalManifest !== null,
     createHairLayer,
-  }), [binding.profile, createHairLayer, exportSize.height, exportSize.width, h.texturePaintCanUndo, h.texturePaintDirty, h.texturePaintHasContent, h.transparentBackground, workbench.canonicalManifest, workbench.compatibility]);
+  }), [binding.profile, createHairLayer, exportSize.height, exportSize.width, psdSizeBlocked, h.texturePaintCanUndo, h.texturePaintDirty, h.texturePaintHasContent, h.transparentBackground, workbench.canonicalManifest, workbench.compatibility]);
 
   const close = () => {
     runtimeTestAbortRef.current?.abort();
@@ -528,7 +534,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         </ul>
       </Section>
       <CharacterOutlineControls h={h} authoring={workbench.authoring} />
-      <Section title="PSD 출력 Preflight" description={`${psdPreflight.width}×${psdPreflight.height} · ${psdPreflight.strategy === "tile-worker" ? "타일 Worker" : "직접 처리"}`}>
+      {psdPreflight ? <Section title="PSD 출력 Preflight" description={`${psdPreflight.width}×${psdPreflight.height} · ${psdPreflight.strategy === "tile-worker" ? "타일 Worker" : "직접 처리"}`}>
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl bg-good/10 p-2"><strong className="block text-good">{psdPreflight.plannedCount}</strong><span className="text-xs text-fg-3">생성</span></div>
           <div className="rounded-xl bg-warn/10 p-2"><strong className="block text-warn">{psdPreflight.conditionalCount}</strong><span className="text-xs text-fg-3">조건부</span></div>
@@ -543,7 +549,9 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         <p className="text-xs text-fg-3">예상 작업 메모리 {formatCharacterBytes(psdPreflight.estimatedResidentBytes)}</p>
         {psdPreflight.warnings.map((warning) => <p key={warning.code} className="rounded-lg border border-warn/35 bg-warn/10 p-2 text-xs text-warn">{warning.message}</p>)}
         <p className="text-xs leading-relaxed text-fg-3">실제 PNG·PSD 파일 생성은 아래 기존 내보내기 버튼에서 동일한 카메라·문서 상태를 사용해요.</p>
-      </Section>
+      </Section> : psdSizeIssue ? <Section title="PSD 출력 Preflight">
+        <p role="status" className="text-xs text-fg">{describeSizeIssue(psdSizeIssue)}</p>
+      </Section> : null}
     </div>
   );
 

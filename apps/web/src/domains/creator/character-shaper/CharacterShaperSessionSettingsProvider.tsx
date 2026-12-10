@@ -31,6 +31,7 @@ export function CharacterShaperSessionSettingsProvider({ children, gazeAvailable
   const [gazeMode, setGazeMode] = useState<CharacterShaperGazeMode>("cam");
   const [gazeOffset, setGazeOffset] = useState<CharacterShaperGazeOffset>(DEFAULT_CHARACTER_SHAPER_GAZE_OFFSET);
   const [shaperMaterial, setShaperMaterial] = useState<ToonMaterialSettings>(DEFAULT_TOON_MATERIAL_SETTINGS);
+  const [lensKeepSubjectSize, setLensKeepSubjectSize] = useState(true);
   const value = useMemo(
     () => ({
       psdOptions,
@@ -47,8 +48,10 @@ export function CharacterShaperSessionSettingsProvider({ children, gazeAvailable
       setGazeOffset,
       shaperMaterial,
       setShaperMaterial,
+      lensKeepSubjectSize,
+      setLensKeepSubjectSize,
     }),
-    [psdOptions, exportEdge, framing, cameraStyle, gazeMode, gazeOffset, shaperMaterial],
+    [psdOptions, exportEdge, framing, cameraStyle, gazeMode, gazeOffset, shaperMaterial, lensKeepSubjectSize],
   );
   useEffect(() => {
     if (locked || !gazeAvailable) return;

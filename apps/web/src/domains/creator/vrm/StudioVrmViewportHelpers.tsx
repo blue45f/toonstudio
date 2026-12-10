@@ -21,6 +21,7 @@ import {
   type OrbitLike,
   type CaptureState,
   type StudioVrmCutCamera,
+  type StudioVrmCameraRestoreOptions,
   type ViewportApi,
 } from "./StudioVrmPoserTypes";
 
@@ -71,8 +72,8 @@ export function ViewportController({ onReady, vrm, presetId, cutCameraRef }: {
           far: camera.far,
         };
       },
-      restoreCamera: (settings: StudioVrmCameraSettings) => {
-        restorePerspectiveCamera(camera, controls, settings, invalidate);
+      restoreCamera: (settings: StudioVrmCameraSettings, options?: StudioVrmCameraRestoreOptions) => {
+        restorePerspectiveCamera(camera, controls, settings, invalidate, options);
       },
     };
     const shot = cutCameraRef.current;

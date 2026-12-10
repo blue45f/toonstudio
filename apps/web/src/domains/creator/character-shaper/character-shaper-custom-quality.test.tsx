@@ -371,7 +371,8 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(extrasToggle.getAttribute("aria-expanded")).toBe("true");
     expect(extrasPanel.getAttribute("data-compact-extras-open")).toBe("true");
     expect(extrasPanel.classList.contains("hidden")).toBe(false);
-    fireEvent.change(screen.getByTestId("shaper-camera-focal-select"), { target: { value: "85" } });
+    fireEvent.click(screen.getByTestId("shaper-camera-lens-toggle"));
+    fireEvent.click(screen.getByRole("button", { name: "85mm" }));
     expect(camera.fov).toBeCloseTo(16.1, 1);
     const cameraStyleSelect = screen.getByTestId("shaper-camera-style-select") as HTMLSelectElement;
     const unityOption = Array.from(cameraStyleSelect.options).find((option) => option.value === "unity");
