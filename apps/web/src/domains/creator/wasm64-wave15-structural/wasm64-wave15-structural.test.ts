@@ -5,6 +5,7 @@ import {
   assignPlanarFaceColor,
   buildPlanarArrangement,
   composeAerialPerspectiveLayers,
+  computeCutFnv1a32,
   computeRayleighCoefficients,
   computeRayleighMieAtmosphereSample,
   computeSignedShoelaceArea,
@@ -385,6 +386,31 @@ describe("wasm64-wave15-structural", () => {
         if (s > maxShadow) maxShadow = s;
       }
       expect(maxShadow - minShadow).toBeGreaterThan(0.1);
+    });
+
+    it.each([
+      { shadingStyle: "cel", primary: 24, secondary: 10, rgbaHash: 3269832941,
+        lobeR: 0.87590599, lobeTRT: 0.65, peakR: 0.30448107306, peakTRT: 0.47750060904 },
+      { shadingStyle: "soft", primary: 21.5, secondary: 8.75, rgbaHash: 848354733,
+        lobeR: 0.60018474, lobeTRT: 0.41053963, peakR: 0.31040707653, peakTRT: 0.47901640823 },
+    ] as const)("$shadingStyle 음영의 픽셀 색상과 로브 강도·엔젤링 위치를 보존한다", (sample) => {
+      const result = generateKajiyaMarschnerHairHighlight({
+        guidePoints: [{ x: 1, y: 3 }, { x: 3, y: 11 }, { x: 9, y: 18 }],
+        lightDirection: { x: 0.25, y: -0.4, z: 0.7 },
+        viewDirection: { x: 0, y: 0.1, z: 1 },
+        swatchWidth: 8, swatchHeight: 7, cuticleTiltDeg: -7, strandCount: 3,
+        shadingStyle: sample.shadingStyle,
+        primarySpecularPower: sample.primary, secondarySpecularPower: sample.secondary,
+      });
+
+      expect(computeCutFnv1a32(result.rgba)).toBe(sample.rgbaHash);
+      expect(result.primaryLobeIntensity[19]).toBeCloseTo(sample.lobeR, 7);
+      expect(result.secondaryLobeIntensity[19]).toBeCloseTo(sample.lobeTRT, 7);
+      expect(result.microShadowFactor[19]).toBeCloseTo(0.88740933, 7);
+      expect(result.peakPrimaryU).toBeCloseTo(sample.peakR, 10);
+      expect(result.peakSecondaryU).toBeCloseTo(sample.peakTRT, 10);
+      expect(result.angelRingRibbon[3]?.x).toBeCloseTo(5.58658123, 7);
+      expect(result.angelRingRibbon[3]?.y).toBeCloseTo(4.85390270, 7);
     });
   });
 

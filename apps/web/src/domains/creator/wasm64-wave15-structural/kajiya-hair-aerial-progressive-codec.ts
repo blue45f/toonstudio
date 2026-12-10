@@ -201,6 +201,30 @@ function resampleGuideCurve(
   return { centersX, centersY, tanX, tanY };
 }
 
+/** 로브 지수는 행 전체에서 같다. 정수 제곱의 각 단계를 연속한 픽셀에 적용한다. */
+function raiseLobeProjections(samples: Float64Array, base: Float64Array, power: number): void {
+  if (!Number.isInteger(power) || power > 0xffffffff) {
+    for (let x = 0; x < samples.length; x += 1) {
+      samples[x] = Math.pow(samples[x]!, power);
+    }
+    return;
+  }
+
+  base.set(samples);
+  const highestBit = 31 - Math.clz32(power);
+  for (let bit = highestBit - 1; bit >= 0; bit -= 1) {
+    if ((power >>> bit) & 1) {
+      for (let x = 0; x < samples.length; x += 1) {
+        samples[x] = samples[x]! * samples[x]! * base[x]!;
+      }
+    } else {
+      for (let x = 0; x < samples.length; x += 1) {
+        samples[x] = samples[x]! * samples[x]!;
+      }
+    }
+  }
+}
+
 /**
  * 아티스트 가이드 접선 곡선 1개와 광원 벡터로부터 Kajiya-Kay + Marschner 큐티클 틸트 이동
  * 1차·2차 정반사 로브와 가닥 방향 미세 차폐를 1ms 미만으로 합성한다.
@@ -250,6 +274,11 @@ export function generateKajiyaMarschnerHairHighlight(
     secondaryShift[x] = shiftSecondaryBase + 0.045 * Math.sin(phase);
   }
 
+  const projectionScratch = new Float64Array(width);
+  const primaryPowers = new Float64Array(width);
+  const secondaryPowers = new Float64Array(width);
+  const rowShadow = new Float64Array(width);
+  const rowLight = new Float64Array(width);
   const bestRowPerCol = new Int32Array(width);
   const bestValPerCol = new Float32Array(width).fill(-1);
   let rowSumPrimary = 0;
@@ -299,7 +328,7 @@ export function generateKajiyaMarschnerHairHighlight(
       const t1RawZ = t0z + shiftPrimary * nz;
       const invT1 = 1 / Math.max(1e-6, Math.sqrt(t1RawX * t1RawX + t1RawY * t1RawY + t1RawZ * t1RawZ));
       const dotTH1 = clamp(dot3(t1RawX * invT1, t1RawY * invT1, t1RawZ * invT1, H.x, H.y, H.z), -1, 1);
-      const sinTH1 = Math.sqrt(Math.max(0, 1 - dotTH1 * dotTH1));
+      primaryPowers[x] = Math.sqrt(Math.max(0, 1 - dotTH1 * dotTH1));
 
       // 2차 TRT 로브: 반대 방향(-1.5α) 이동 및 가닥별 미세 어긋남 변조
       const shiftSec = secondaryShift[x]!;
@@ -308,11 +337,22 @@ export function generateKajiyaMarschnerHairHighlight(
       const t2RawZ = t0z + shiftSec * nz;
       const invT2 = 1 / Math.max(1e-6, Math.sqrt(t2RawX * t2RawX + t2RawY * t2RawY + t2RawZ * t2RawZ));
       const dotTH2 = clamp(dot3(t2RawX * invT2, t2RawY * invT2, t2RawZ * invT2, H.x, H.y, H.z), -1, 1);
-      const sinTH2 = Math.sqrt(Math.max(0, 1 - dotTH2 * dotTH2));
+      secondaryPowers[x] = Math.sqrt(Math.max(0, 1 - dotTH2 * dotTH2));
 
       const dirAtten = clamp((dot3(nx, ny, nz, L.x, L.y, L.z) + 0.38) / 1.38, 0, 1);
-      const rawPrimary = dirAtten * Math.pow(sinTH1, primaryPower) * microShadow;
-      const rawSecondary = dirAtten * Math.pow(sinTH2, secondaryPower) * (0.7 + 0.3 * ridge) * microShadow;
+      rowLight[x] = dirAtten;
+      rowShadow[x] = microShadow;
+    }
+
+    raiseLobeProjections(primaryPowers, projectionScratch, primaryPower);
+    raiseLobeProjections(secondaryPowers, projectionScratch, secondaryPower);
+    for (let x = 0; x < width; x += 1) {
+      const idx = y * width + x;
+      const ridge = strandRidge[x]!;
+      const dirAtten = rowLight[x]!;
+      const microShadow = rowShadow[x]!;
+      const rawPrimary = dirAtten * primaryPowers[x]! * microShadow;
+      const rawSecondary = dirAtten * secondaryPowers[x]! * (0.7 + 0.3 * ridge) * microShadow;
 
       const pFinal = shadingStyle === "cel" ? smoothstep(0.46, 0.62, rawPrimary) : clamp(rawPrimary, 0, 1);
       const sFinal = shadingStyle === "cel" ? smoothstep(0.38, 0.55, rawSecondary) * 0.65 : clamp(rawSecondary * 0.65, 0, 1);
