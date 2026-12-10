@@ -198,8 +198,8 @@ describe("단일 창작 헤더", () => {
     expect(betaBadge?.textContent).toBe("BETA");
     expect(betaBadge?.getAttribute("data-site-brand-beta")).toBe("true");
     expect(within(header).getByText("BETA")).toBe(betaBadge);
-    // 칩은 링크 안이 아니라 링크 옆의 단추다(접근 이름 '베타 안내', 44px 누름 영역).
-    const betaTrigger = within(header).getByRole("button", { name: "베타 안내" });
+    // 칩은 링크 안이 아니라 링크 옆의 단추다(접근 이름 'BETA 안내', 44px 누름 영역).
+    const betaTrigger = within(header).getByRole("button", { name: "BETA 안내" });
     expect(betaTrigger.contains(betaBadge)).toBe(true);
     expect(betaTrigger.closest("a")).toBeNull();
     expect(betaTrigger.getAttribute("aria-expanded")).toBe("false");
@@ -227,7 +227,7 @@ describe("단일 창작 헤더", () => {
 
   it("BETA 칩을 누르면 베타 안내 말풍선이 열리고, Esc로 닫으면 칩으로 초점이 돌아온다", async () => {
     render(<HeaderWithAppearance pathname="/discover" />);
-    const chip = screen.getByRole("button", { name: "베타 안내" });
+    const chip = screen.getByRole("button", { name: "BETA 안내" });
     chip.focus();
     fireEvent.click(chip);
     const region = await screen.findByRole("region", { name: "툰스튜디오는 현재 베타 테스트 중이에요" });

@@ -226,7 +226,7 @@ export function SiteHeader({
             <button
               type="button"
               data-site-beta-trigger="true"
-              aria-label={bi("베타 안내", "Beta notice")}
+              aria-label={bi("BETA 안내", "Beta notice")}
               aria-expanded={betaNotice !== null}
               onClick={(event) => {
                 if (betaNotice) closeSiteBetaNotice();

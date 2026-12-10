@@ -71,7 +71,7 @@ describe("Studio beta notice wiring", () => {
   });
 
   it("머리의 BETA 칩은 안내를 다시 여는 단추다", () => {
-    expect(header).toMatch(/<button[\s\S]*?data-site-beta-trigger="true"[\s\S]*?aria-label=\{bi\("베타 안내", "Beta notice"\)\}/u);
+    expect(header).toMatch(/<button[\s\S]*?data-site-beta-trigger="true"[\s\S]*?aria-label=\{bi\("BETA 안내", "Beta notice"\)\}/u);
     expect(header).toContain("requestSiteBetaNotice(event.currentTarget");
   });
 });
