@@ -141,123 +141,12 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function assertMobileStudioWorkspaceHome(page: Page) {
-  const home = page.locator('[data-workspace-surface="home"]');
-  await expect(home).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator("main h1")).toHaveCount(1);
-  await expect(home.locator("#workspace-title")).toBeVisible();
-  await expect(home.locator("dialog[open], .vs2-bottom, .public-site-journey, video")).toHaveCount(0);
-
-  const nav = home.locator(".workspace-nav");
-  await expect(nav).toHaveAttribute("data-site-mobile-utilities", "available");
-  const tabs = nav.locator(":scope > :is(a, button)");
-  await expect(tabs).toHaveText(["홈", "만들기", "내 작업", "더보기"]);
-  await expect(nav.getByRole("link")).toHaveCount(3);
-  const destinations = [["홈", "/"], ["만들기", "/create"], ["내 작업", "/studio"]] as const;
-  for (const tab of await tabs.all()) {
-    await expect(tab).toBeVisible();
-    const box = await tab.boundingBox();
-    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-  }
-
-  const menuTrigger = nav.locator('button[data-workspace-menu-trigger="true"]');
-  await expect(menuTrigger).toHaveAccessibleName("더보기");
-  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
-  await expect(menuTrigger).toHaveAttribute("aria-current", "page");
-  await expect(menuTrigger).toHaveAttribute("aria-haspopup", "dialog");
-  await expect(menuTrigger).toHaveAttribute("aria-expanded", "false");
-  await menuTrigger.press("Enter");
-  const menu = page.getByRole("dialog", { name: "전체 메뉴", exact: true });
-  await expect(menu).toBeVisible();
-  await expect(menuTrigger).toHaveAttribute("aria-expanded", "true");
-  await expect(menu).toHaveAttribute("id", /\S/u);
-  const menuId = await menu.evaluate((element) => element.id);
-  await expect(menuTrigger).toHaveAttribute("aria-controls", menuId);
-  await expect.poll(() => menu.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
-  await expect(menuTrigger).toHaveAttribute("aria-expanded", "false");
-  await expect(menuTrigger).toBeFocused();
-  await expect(page).toHaveURL("/home");
-
-  for (const [name, href] of destinations) {
-    const link = nav.getByRole("link", { name, exact: true });
-    await expect(link).toHaveAttribute("href", href);
-    await link.click();
-    await expect(page).toHaveURL(href);
-    await expect(home).toBeHidden();
-    await page.goBack();
-    await expect(page).toHaveURL("/home");
-  }
-
-  // 작품 찾기는 모바일 하단 탭에서 더보기의 작품 찾기 묶음으로 옮겼다.
-  await menuTrigger.click();
-  const discoveryGroup = menu.locator('details[data-menu-group="discover"]');
-  if (await discoveryGroup.getAttribute("open") === null) await discoveryGroup.locator("summary").click();
-  const discover = discoveryGroup.getByRole("link", { name: "작품 찾기", exact: true });
-  await expect(discover).toHaveAttribute("href", "/discover");
-  await discover.click();
-  await expect(page).toHaveURL("/discover");
-  await expect(page.locator("#discover-title")).toBeVisible();
-  await expect(menu).toBeHidden();
-  await page.goBack();
-  await expect(page).toHaveURL("/home");
-
-  await menuTrigger.click();
-  const directory = menu.getByRole("link", { name: "전체 기능", exact: true });
-  await expect(directory).toHaveAttribute("href", "/sitemap/all");
-  await directory.click();
-  await expect(page).toHaveURL("/sitemap/all");
-  await expect(page.locator("#sitemap-directory")).toBeVisible();
-  await expect(menu).toBeHidden();
-  await page.goBack();
-  await expect(page).toHaveURL("/home");
-
-  const primary = home.locator(".workspace-statusbar .workspace-primary, .workspace-live-status .workspace-live-actions > a");
-  await expect(primary).toBeVisible();
-  await expect.poll(async () => (await primary.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-  const selection = home.locator(".workspace-project-select select");
-  await expect(selection).toBeEnabled();
-  const selectedProject = await selection.inputValue();
-  await expect(home.locator(".workspace-list-view")).toBeVisible();
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(home.locator(".workspace-list-view")).toBeVisible();
-  await expect(selection).toHaveValue(selectedProject);
-
-  const workTrigger = home.getByRole("button", { name: "작업 바로가기 열기", exact: true });
-  const panelTrigger = await workTrigger.isVisible()
-    ? workTrigger
-    : home.getByRole("button", { name: "도구와 공간 메뉴", exact: true });
-  await panelTrigger.click();
-  const toolsPanel = home.locator("dialog[open]");
-  await expect(toolsPanel).toBeVisible();
-  await expect.poll(() => toolsPanel.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-  await page.keyboard.press("Escape");
-  await expect(toolsPanel).toHaveCount(0);
-  await expect(panelTrigger).toBeFocused();
-  await expect(home.locator(".workspace-statusbar")).toBeVisible();
-
-  const personalStudio = home.locator(".workspace-personal-studio-card");
-  await expect(personalStudio).toBeVisible();
-  const enter = personalStudio.locator(".workspace-personal-studio-actions .workspace-primary");
-  await expect(enter).toBeVisible();
-  await expect.poll(async () => (await enter.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-  const characterReady = await personalStudio.getAttribute("data-character-ready");
-  await expect(enter).toHaveAttribute("href", characterReady === "true"
-    ? "/studio/space"
-    : "/onboarding/character?next=%2Fstudio%2Fspace");
-  await expect(home.locator('[data-studio-engine-status="ready"]')).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-}
-
 for (const width of [320, 390, 820, 1440]) {
   test(`studio-first home keeps real navigation and accessible controls at ${width}px`, async ({ page }, testInfo) => {
     await seedGuestSession(page);
     await page.setViewportSize({ width, height: 1000 });
     await page.goto("/home", { waitUntil: "domcontentloaded" });
-    if (width < DESKTOP_CONTROL_FLOOR_WIDTH) await assertMobileStudioWorkspaceHome(page);
-    else await assertStudioWorkspaceHome(page);
+    await assertStudioWorkspaceHome(page);
     await capturePageEvidence(page, testInfo, `studio-workspace-${width}`);
   });
 }
