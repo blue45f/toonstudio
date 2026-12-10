@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -24,12 +23,20 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 }
 
-// 인증·문서 저장소·서버 응답은 모의하지 않는다. 새 브라우저의 기기 저장 경로를 사용한다.
-test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.locator('[data-site-beta-notice="true"]'), async (notice) => {
+function betaNotice(page: Page) {
+  return page.locator('[data-site-beta-notice="true"]');
+}
+
+async function dismissBetaNotices(page: Page) {
+  await page.addLocatorHandler(betaNotice(page), async (notice) => {
     await notice.locator('[data-site-beta-notice-acknowledge="true"]').click();
     await expect(notice).toBeHidden();
   });
+}
+
+// 인증·문서 저장소·서버 응답은 모의하지 않는다. 새 브라우저의 기기 저장 경로를 사용한다.
+test.beforeEach(async ({ page }) => {
+  await dismissBetaNotices(page);
 });
 
 for (const width of [390, 1280]) {
@@ -69,11 +76,14 @@ for (const count of [4, 8]) {
     // 홈의 "이야기부터 만들기"가 여는 질문 흐름에, 아이디어를 미리 채워 들어간다(예전 홈 입력이 만들던 주소와 같다).
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator('[data-home-band="start"] a[href="/create?intent=my-story"]')).toBeVisible({ timeout: 30_000 });
+    // 안내를 클릭하면 그 단추로 초점이 옮겨간다. 진입 직후의 자동 초점부터 확인한다.
+    await page.removeLocatorHandler(betaNotice(page));
     await page.goto(`/create?intent=my-story&topic=free-story&idea=${encodeURIComponent(IDEA)}`, { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/create\?intent=my-story&topic=free-story&idea=/u);
     const answer = page.locator("main textarea");
     await expect(answer).toHaveValue(IDEA);
     await expect(answer).toBeFocused();
+    await dismissBetaNotices(page);
     await answer.press("ControlOrMeta+Enter");
     for (const answerText of ANSWERS) {
       await answer.fill(answerText);
@@ -117,60 +127,52 @@ for (const count of [4, 8]) {
     await continueDrawing.click();
     await expect(page.locator('[data-studio-editor="true"]')).toBeVisible({ timeout: 60_000 });
     expect(new URL(page.url()).searchParams.get("uiMode")).toBe("simple");
-    await expect(page.locator('[data-studio-rail-tool-id="pen"]')).toBeVisible();
-    await expect(page.locator("[data-studio-brush-active-pill]")).toBeVisible();
+    await expect(page.getByRole("button", { name: "펜", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-studio-canvas-input-state="ready"]')).toBeVisible();
     await expect(page.locator('[data-studio-page-sequence-strip="true"]')).toHaveCount(0);
     await expect(page.getByRole("button", { name: "가이드 숨기기", exact: true })).toHaveCount(0);
     await capture(page, testInfo, `editor-${count}`);
     await page.getByRole("button", { name: /^내보내기(?: 옵션)?$/u }).click();
     const exports = page.locator('[data-studio-export-menu-panel="true"]');
     await selectOriginalSizePng(exports);
-    await expect(exports.getByRole("heading", { name: `전체 ${count}페이지 PNG · ZIP`, exact: true })).toBeVisible();
-    await downloadPagePackage(page, testInfo, `all-${count}`, Array.from({ length: count }, (_, index) => index));
+    await downloadPageArchive(page, testInfo, `all-${count}`, count, `페이지 1–${count}`);
     if (count === 8) {
       await exports.locator('[data-studio-export-section="range"] summary').click();
       await exports.getByRole("button", { name: "직접 지정", exact: true }).click();
       await exports.getByRole("textbox", { name: "내보내기 페이지 직접 지정", exact: true }).fill("8, 1, 3, 1");
-      await expect(exports.getByRole("heading", { name: "선택 3페이지 PNG · ZIP", exact: true })).toBeVisible();
-      await downloadPagePackage(page, testInfo, "selected-1-3-8", [0, 2, 7]);
+      await downloadPageArchive(page, testInfo, "selected-1-3-8", 3, "페이지 1, 3, 8");
     }
   });
 }
 
-async function downloadPagePackage(page: Page, testInfo: TestInfo, name: string, indices: readonly number[]) {
+async function downloadPageArchive(page: Page, testInfo: TestInfo, name: string, pageCount: number, range: string) {
   const panel = page.locator('[data-studio-export-menu-panel="true"]');
   const size = await panel.getByRole("region", { name: "다운로드 전 확인" }).getByText(/^PNG · \d+ × \d+ px$/u).textContent();
   const dimensions = size?.match(/^PNG · (\d+) × (\d+) px$/u);
   if (!dimensions) throw new Error("내보낼 페이지 크기가 표시되지 않았습니다.");
+
+  await expect(panel.locator('[data-studio-export-section="range"] summary')).toContainText(range);
+  const exchange = panel.locator('[data-studio-export-section="exchange"]');
+  if (await exchange.getAttribute("open") === null) await exchange.locator("summary").click();
   const pending = page.waitForEvent("download");
-  await panel.getByRole("button", { name: "페이지 ZIP 다운로드", exact: true }).click();
+  await exchange.getByRole("button", { name: `CBZ · ${pageCount}P`, exact: true }).click();
   const download = await pending;
   expect(await download.failure()).toBeNull();
-  expect(download.suggestedFilename()).toMatch(/\.zip$/u);
-  const path = testInfo.outputPath(name + ".zip");
+  expect(download.suggestedFilename()).toMatch(/\.cbz$/u);
+  const path = testInfo.outputPath(name + ".cbz");
   await download.saveAs(path);
+  await expect(exchange.getByText(`CBZ ${pageCount}페이지와 ComicInfo.xml을 저장했어요. (${range})`, { exact: true })).toBeVisible();
   const entries = unzipSync(await readFile(path));
-  const manifestBytes = entries["manifest.json"];
-  if (!manifestBytes) throw new Error("다운로드한 ZIP에 페이지 목록이 없습니다.");
-  const manifest = JSON.parse(Buffer.from(manifestBytes).toString("utf8")) as {
-    pageCount: number;
-    pages: Array<{ sourceIndex: number; pageNumber: number; path: string; width: number; height: number; bytes: number; sha256: string }>;
-  };
-  expect(manifest.pageCount).toBe(indices.length);
-  expect(manifest.pages.map((entry) => entry.sourceIndex)).toEqual(indices);
-  expect(Object.keys(entries).filter((entry) => entry.endsWith(".png"))).toHaveLength(indices.length);
-  for (const [index, entry] of manifest.pages.entries()) {
-    const encoded = entries[entry.path];
-    if (!encoded) throw new Error("페이지 목록에 있는 이미지가 ZIP에 없습니다.");
+  expect(Buffer.from(entries["ComicInfo.xml"] ?? []).toString("utf8")).toContain(`<PageCount>${pageCount}</PageCount>`);
+  const pngEntries = Object.entries(entries).filter(([file]) => file.endsWith(".png"));
+  expect(pngEntries.map(([file]) => Number(file.match(/^pages\/(\d+)\.png$/u)?.[1])))
+    .toEqual(Array.from({ length: pageCount }, (_, index) => index + 1));
+  for (const [, encoded] of pngEntries) {
     const png = Buffer.from(encoded);
-    expect(entry.pageNumber).toBe(index + 1);
     expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([Number(dimensions[1]), Number(dimensions[2])]);
-    expect([entry.width, entry.height]).toEqual([png.readUInt32BE(16), png.readUInt32BE(20)]);
-    expect(entry.bytes).toBe(png.byteLength);
-    expect(entry.sha256).toBe(createHash("sha256").update(png).digest("hex"));
   }
-  await testInfo.attach(name, { path, contentType: "application/zip" });
+  await testInfo.attach(name, { path, contentType: "application/vnd.comicbook+zip" });
 }
 
 async function selectOriginalSizePng(panel: Locator) {
@@ -310,20 +312,23 @@ test("새 캔버스의 잉크·Undo·Redo를 다운로드로 확인하고 다시
 
 test("밝은 테마와 고대비에서도 시작 행동과 글자를 구분할 수 있다", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/create", { waitUntil: "domcontentloaded" });
-  for (const theme of [{ label: "페이퍼", mode: "light", name: "paper" }, { label: "고대비", mode: "dark", name: "contrast" }]) {
-    await page.getByRole("button", { name: "디자인 테마", exact: true }).first().click();
-    const dialog = page.getByRole("dialog");
-    const radio = dialog.getByRole("radio", { name: theme.label, exact: true });
-    await dialog.locator("label").filter({ has: page.getByRole("radio", { name: theme.label, exact: true }) }).click();
+  for (const theme of [{ label: "페이퍼", mode: "light", id: "light" }, { label: "고대비", mode: "dark", id: "contrast" }]) {
+    await page.goto("/settings", { waitUntil: "domcontentloaded" });
+    await page.getByRole("tab", { name: "화면·음성", exact: true }).click();
+    const appearance = page.getByRole("region", { name: "디자인 테마", exact: true });
+    const radio = appearance.getByRole("radio", { name: theme.label, exact: true });
+    await appearance.locator("label").filter({
+      has: page.getByRole("radio", { name: theme.label, exact: true }),
+    }).click();
     await expect(radio).toBeChecked();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
+
+    await page.goto("/create", { waitUntil: "domcontentloaded" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme.mode);
+    await expect(page.locator("html")).toHaveAttribute("data-design-theme", theme.id);
     await page.getByRole("heading", { name: "무엇을 만들까요?", exact: true }).scrollIntoViewIfNeeded();
     await expectNoHorizontalOverflow(page);
     const result = await new AxeBuilder({ page }).include("#main-content").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(result.violations).toEqual([]);
-    await capture(page, testInfo, "create-" + theme.name);
+    await capture(page, testInfo, "create-" + theme.id);
   }
 });
