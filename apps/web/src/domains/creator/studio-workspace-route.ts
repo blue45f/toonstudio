@@ -216,11 +216,12 @@ export function studioWorkspaceDocumentIdentity(
     : `work:${encodeURIComponent(route.workId)}`;
 }
 
-/** 생성 화면의 탭만 바뀌면 입력과 진행 중 작업을 유지하고 다른 조건은 상태를 분리한다. */
+/** 생성 화면의 탭과 도구를 바꿔도 같은 작업실의 입력과 진행 중 작업을 유지한다. */
 export function studioGenerativeLifecycleKey(location: StudioWorkspaceLocationInput): string | null {
   if (location.pathname !== "/studio/generate" && location.pathname !== "/studio/generate/") return null;
   const params = queryParams(location.search);
   params.delete("view");
+  params.delete("tool");
   const search = params.toString();
   return search ? `${location.pathname}?${search}` : location.pathname;
 }

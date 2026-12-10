@@ -8,7 +8,7 @@ import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document-types
 export function StudioBg3dLtStylePreview({ scene, host, hidden }: {
   readonly scene: StudioBg3dSceneDocument; readonly host: StudioBg3dLtStylePreviewHost; readonly hidden: boolean;
 }) {
-  const t = useStudioBg3dDistanceStyleText();
+  const panelText = useStudioBg3dDistanceStyleText();
   const canvas = useRef<HTMLCanvasElement>(null);
   const sequence = useRef(0);
   const consumedRefresh = useRef(0);
@@ -53,14 +53,14 @@ export function StudioBg3dLtStylePreview({ scene, host, hidden }: {
     const timer = setInterval(tick, 200);
     return () => { active = false; sequence.current += 1; clearInterval(timer); controller?.abort(); };
   }, [scene, hidden, automatic, refresh]);
-  return <section className="mt-4 rounded-xl border border-line p-3 [word-break:keep-all]" aria-label={t("preview")}>
-    <h4 className="text-xs font-bold text-fg">{t("preview")}</h4>
-    <p className="mt-1 text-xs leading-relaxed text-fg-2">{t("previewNote")}</p>
-    <label className="mt-2 flex min-h-11 items-center justify-between gap-3 text-xs text-fg">{t("auto")}
+  return <section className="mt-4 rounded-xl border border-line p-3 [word-break:keep-all]" aria-label={panelText("preview")}>
+    <h4 className="text-xs font-bold text-fg">{panelText("preview")}</h4>
+    <p className="mt-1 text-xs leading-relaxed text-fg-2">{panelText("previewNote")}</p>
+    <label className="mt-2 flex min-h-11 items-center justify-between gap-3 text-xs text-fg">{panelText("auto")}
       <input type="checkbox" checked={automatic} onChange={(event) => setAutomatic(event.target.checked)} className="size-5 accent-accent" /></label>
-    <canvas ref={canvas} aria-label={t("preview")} className="mt-2 h-auto w-full rounded-lg border border-line bg-white" />
+    <canvas ref={canvas} aria-label={panelText("preview")} className="mt-2 h-auto w-full rounded-lg border border-line bg-white" />
     <div className="mt-2 flex items-center justify-between gap-2 text-xs text-fg-2"><span>{size}</span>
-      <button type="button" className="min-h-11 rounded-lg border border-line bg-card px-3 text-fg" onClick={() => setRefresh((value) => value + 1)}>{t("refresh")}</button></div>
-    <p role="status" className="mt-1 text-xs leading-relaxed text-fg-2">{error || (status === "ready" ? "" : t(status))}</p>
+      <button type="button" className="min-h-11 rounded-lg border border-line bg-card px-3 text-fg" onClick={() => setRefresh((value) => value + 1)}>{panelText("refresh")}</button></div>
+    <p role="status" className="mt-1 text-xs leading-relaxed text-fg-2">{error || (status === "ready" ? "" : panelText(status))}</p>
   </section>;
 }

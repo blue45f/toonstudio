@@ -5,6 +5,7 @@ import path from "node:path";
 import { configDefaults, defineConfig } from "vitest/config";
 import ts from "typescript";
 
+import { engineeringTalkCiTargetCount } from "./apps/web/config/vite-engineering-talk-ci-target-count";
 import { resolveVitestDatabaseTarget } from "./scripts/run-postgres-integration-tests.mjs";
 import { SERIAL_TEST_FILES } from "./vitest.serial-test-files.mjs";
 
@@ -43,6 +44,7 @@ process.env.DATABASE_URL = testDatabaseTarget.databaseUrl;
 
 export default defineConfig({
   plugins: [
+    engineeringTalkCiTargetCount(root),
     {
       name: "api-legacy-decorators",
       enforce: "pre",

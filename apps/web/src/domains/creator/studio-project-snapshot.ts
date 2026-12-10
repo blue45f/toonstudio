@@ -6,7 +6,8 @@ import {
 } from "./ai/studio-ai-image-reference-roles";
 import { studioDrawingAssistHasContent } from "./brush/studio-drawing-assist-document";
 import { parseStudioLayerComps } from "./layer/studio-layer-comps-document";
-import { minimumStudioProjectFileVersion, type StudioProjectFileVersion } from "./studio-project-version";
+import type { StudioProjectFileVersion } from "./studio-project-version";
+import { minimumStudioProjectFileVersion } from "./save-first/studio-project-reader-version";
 import {
   serializeDocumentMaster,
   type DocumentMaster,

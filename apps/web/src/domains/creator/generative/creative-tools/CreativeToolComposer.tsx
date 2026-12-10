@@ -1,5 +1,5 @@
 import { ImagePlus, LoaderCircle, Play, X } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type Ref } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -11,7 +11,7 @@ import { assertCreativeReferenceTotal, readCreativeReference, resizeCreativeImag
 import { creativeModel } from "./creative-provider";
 import type { CreativeArtifact, CreativeOperation, CreativeReference, CreativeRequest } from "./creative-provider-schema";
 import type { CreativeTool } from "./creative-tool-catalog";
-import { creativeReferenceAccept, creativeReferenceLimit, creativeReferenceRole, DEFAULT_CREATIVE_OPTIONS } from "./creative-tool-options";
+import { CREATIVE_PROMPT_LIMIT, creativeReferenceAccept, creativeReferenceLimit, creativeReferenceRole, DEFAULT_CREATIVE_OPTIONS } from "./creative-tool-options";
 import { prepareCreativeToolRequest } from "./creative-tool-request";
 
 interface Props {
@@ -19,25 +19,28 @@ interface Props {
   readonly connected: boolean;
   readonly ready: boolean;
   readonly busy: boolean;
+  readonly prompt: string;
+  readonly onPromptChange: (prompt: string) => void;
+  readonly promptRef?: Ref<HTMLTextAreaElement> | undefined;
   readonly initialReference?: CreativeReference | undefined;
   readonly onStart: (request: CreativeRequest) => Promise<string | null>;
   readonly onLocalResult: (artifact: CreativeArtifact) => void;
 }
 
 export function CreativeToolComposer(props: Props) {
-  const { tool, connected, ready, busy, initialReference, onStart, onLocalResult } = props;
+  const { tool, connected, ready, busy, prompt, onPromptChange, promptRef, initialReference, onStart, onLocalResult } = props;
   const bt = useBilingual("studio.creative.composer");
   const [searchParams] = useSearchParams();
   const id = useId();
-  const [prompt, setPrompt] = useState("");
   const [references, setReferences] = useState<readonly CreativeReference[]>(initialReference ? [initialReference] : []);
   const [mask, setMask] = useState<{ readonly sourceId: string; readonly reference: CreativeReference } | null>(null);
   const [options, setOptions] = useState({ ...DEFAULT_CREATIVE_OPTIONS,
     size: tool.action.kind === "provider" && tool.action.operation === "image-edit" ? "auto_2K" as const : DEFAULT_CREATIVE_OPTIONS.size,
     numFrames: tool.action.kind === "provider" && tool.action.operation === "video-inpaint" && initialReference?.durationSec ? Math.round(initialReference.durationSec * DEFAULT_CREATIVE_OPTIONS.frameRate) : DEFAULT_CREATIVE_OPTIONS.numFrames });
   const [frames, setFrames] = useState(false);
-  const [costConfirmed, setCostConfirmed] = useState(false);
-  const updateMask = useCallback((next: CreativeReference | null) => { setMask(next ? { sourceId: references[0]?.id ?? "", reference: next } : null); setCostConfirmed(false); }, [references]);
+  const [confirmedPrompt, setConfirmedPrompt] = useState<string | null>(null);
+  const costConfirmed = confirmedPrompt === prompt;
+  const updateMask = useCallback((next: CreativeReference | null) => { setMask(next ? { sourceId: references[0]?.id ?? "", reference: next } : null); setConfirmedPrompt(null); }, [references]);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
   const [width, setWidth] = useState(initialReference?.width ?? 1024);
@@ -66,7 +69,7 @@ export function CreativeToolComposer(props: Props) {
 
   async function addFiles(files: readonly File[]) {
     if (!operation || disabled) return;
-    setError(""); setCostConfirmed(false);
+    setError(""); setConfirmedPrompt(null);
     if (files.length + references.length > limit) { setError(bt(`입력은 최대 ${limit}개까지 추가할 수 있어요.`, `Add up to ${limit} inputs.`)); return; }
     const nextController = new AbortController(); controller.current?.abort(); controller.current = nextController;
     setReading(true);
@@ -103,7 +106,7 @@ export function CreativeToolComposer(props: Props) {
       const currentMask = mask?.sourceId === references[0]?.id && (operation !== "video-inpaint" || references.length === 1) ? mask?.reference ?? null : null;
       const request = prepareCreativeToolRequest({ tool, operation, prompt, references, mask: currentMask, options, costConfirmed });
       const jobId = await onStart(request);
-      if (jobId) setCostConfirmed(false);
+      if (jobId) setConfirmedPrompt(null);
     } catch (cause) {
       if (!controller.current?.signal.aborted) { setError(cause instanceof Error ? cause.message : String(cause)); setReading(false); }
     }
@@ -115,12 +118,12 @@ export function CreativeToolComposer(props: Props) {
     {tool.action.kind === "unavailable" ? <p role="status" className="mt-4 rounded-xl bg-panel p-4 text-sm leading-6 text-fg-2">{bt(tool.action.reason.ko, tool.action.reason.en)}</p>
       : tool.action.kind === "link" ? <Link to={workspaceHref} className={CREATIVE_BUTTON + " mt-4"}>{bt("작업실 열기", "Open workspace")}</Link>
       : <form className="mt-4 grid gap-4" onChangeCapture={(event) => {
-        if (!(event.target instanceof HTMLInputElement && event.target.name === "creative-cost-confirmation")) setCostConfirmed(false);
+        if (!(event.target instanceof HTMLInputElement && event.target.name === "creative-cost-confirmation")) setConfirmedPrompt(null);
       }} onSubmit={(event) => { event.preventDefault(); void run(); }}>
         {tool.id === "video-create" ? <fieldset disabled={disabled} className="flex flex-wrap gap-2">
           <legend className="mb-2 text-xs font-semibold text-fg-2">{bt("연출 방식", "Direction mode")}</legend>
-          <button type="button" className={CREATIVE_BUTTON} aria-pressed={!frames} onClick={() => { setFrames(false); setReferences([]); setMask(null); setCostConfirmed(false); }}>{bt("참조로 만들기", "Use references")}</button>
-          <button type="button" className={CREATIVE_BUTTON} aria-pressed={frames} onClick={() => { setFrames(true); setReferences([]); setMask(null); setCostConfirmed(false); }}>{bt("첫·끝 프레임", "First and last frames")}</button>
+          <button type="button" className={CREATIVE_BUTTON} aria-pressed={!frames} onClick={() => { setFrames(false); setReferences([]); setMask(null); setConfirmedPrompt(null); }}>{bt("참조로 만들기", "Use references")}</button>
+          <button type="button" className={CREATIVE_BUTTON} aria-pressed={frames} onClick={() => { setFrames(true); setReferences([]); setMask(null); setConfirmedPrompt(null); }}>{bt("첫·끝 프레임", "First and last frames")}</button>
         </fieldset> : null}
         {operation && limit > 0 ? <div className="grid gap-3">
           <label htmlFor={id + "-files"} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-fg"><ImagePlus size={17} aria-hidden="true" />{bt("참조 파일", "Reference files")} · {references.length}/{limit}</label>
@@ -133,7 +136,7 @@ export function CreativeToolComposer(props: Props) {
           {references.length ? <ul className="grid gap-2 sm:grid-cols-2">{references.map((reference, index) => <li key={reference.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-line p-2">
             {reference.kind === "image" ? <img src={reference.dataUrl} alt="" className="size-14 rounded-lg object-cover" /> : <span className="rounded-lg bg-panel p-2 text-xs text-fg-2">{reference.kind === "video" ? bt("영상", "Video") : bt("소리", "Audio")}</span>}
             <span className="min-w-0 flex-1 truncate text-xs text-fg">{operation === "video-inpaint" ? index === 0 ? bt("원본 영상", "Source video") : bt("영상 마스크", "Video mask") : operation === "video-frames" ? index === 0 ? bt("첫 프레임", "First frame") : bt("끝 프레임", "Last frame") : `@${reference.kind === "image" ? "Image" : reference.kind === "video" ? "Video" : "Audio"}${references.slice(0, index + 1).filter((r) => r.kind === reference.kind).length}`}<br />{reference.name}</span>
-            <button type="button" disabled={disabled} aria-label={bt(reference.name + " 제거", "Remove " + reference.name)} className={CREATIVE_BUTTON + " min-w-11 px-2"} onClick={() => { setReferences((previous) => operation === "video-inpaint" && index === 0 ? [] : previous.filter((r) => r.id !== reference.id)); setMask(null); setCostConfirmed(false); }}><X size={16} aria-hidden="true" /></button>
+            <button type="button" disabled={disabled} aria-label={bt(reference.name + " 제거", "Remove " + reference.name)} className={CREATIVE_BUTTON + " min-w-11 px-2"} onClick={() => { setReferences((previous) => operation === "video-inpaint" && index === 0 ? [] : previous.filter((r) => r.id !== reference.id)); setMask(null); setConfirmedPrompt(null); }}><X size={16} aria-hidden="true" /></button>
           </li>)}</ul> : null}
           {reading ? <p role="status" className="text-xs text-fg-2">{bt("파일을 확인하는 중…", "Checking files…")}</p> : null}
         </div> : null}
@@ -147,13 +150,13 @@ export function CreativeToolComposer(props: Props) {
           <label className="col-span-2 grid gap-1 text-xs text-fg-2">{bt("원본 배치", "Image fit")}<select value={fit} onChange={(e) => { if (e.target.value === "contain" || e.target.value === "cover") setFit(e.target.value); }} className={CREATIVE_FIELD}><option value="contain">{bt("전체 보이기 · 투명 여백", "Contain · transparent padding")}</option><option value="cover">{bt("화면 채우기 · 가장자리 자르기", "Cover · crop edges")}</option></select></label>
         </fieldset> : null}
         {needsPrompt ? <label className="grid gap-1.5 text-sm font-semibold text-fg">{bt("만들고 싶은 장면", "Describe the result")}
-          <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={operation === "image-expand" ? 500 : 2000} rows={4} disabled={disabled} className={CREATIVE_FIELD + " resize-y leading-6"} placeholder={bt("인물·배경·움직임과 유지할 부분을 적어 주세요.", "Describe the subject, setting, motion and details to preserve.")} />
+          <textarea ref={promptRef} value={prompt} onChange={(event) => onPromptChange(event.target.value)} maxLength={operation === "image-expand" ? 500 : CREATIVE_PROMPT_LIMIT} rows={4} disabled={disabled} className={CREATIVE_FIELD + " resize-y leading-6"} placeholder={bt("인물·배경·움직임과 유지할 부분을 적어 주세요.", "Describe the subject, setting, motion and details to preserve.")} />
         </label> : null}
         {operation && operation !== "resize" ? <CreativeToolOptions operation={operation} value={options} onChange={setOptions} disabled={disabled} /> : null}
         {tool.id === "video-recreate" || tool.id === "camera-angles" || tool.id === "relight" || tool.id === "image-localize" ? <p className="text-xs leading-5 text-fg-3">{bt("참조를 바탕으로 새 결과를 생성해요. 원본의 모든 물체·글자·3D 위치가 정확히 유지되는지는 결과에서 확인해 주세요.", "Generates a new result from your reference. Review objects, text and spatial consistency in the output.")}</p> : null}
         {model ? <div className="grid gap-2 border-t border-line pt-3">
           <a href={model.docs} target="_blank" rel="noreferrer" className="min-h-11 py-2 text-xs text-accent underline">{model.label} · {bt("공급자 요금·조건", "Provider pricing and terms")}</a>
-          {!connected ? <Link to="/settings/ai" className={CREATIVE_BUTTON}>{bt("개인 Fal 키 연결", "Connect your Fal key")}</Link> : <label className="flex min-h-11 items-start gap-2 py-2 text-sm leading-5 text-fg"><input type="checkbox" name="creative-cost-confirmation" checked={costConfirmed} onChange={(event) => setCostConfirmed(event.target.checked)} disabled={disabled} className="mt-1 size-4 shrink-0 accent-accent" />{bt("내 Fal 계정의 유료 실행과 참조 파일 전송을 확인했어요.", "I confirm the paid run and sending reference files through my Fal account.")}</label>}
+          {!connected ? <Link to="/settings/ai" className={CREATIVE_BUTTON}>{bt("개인 Fal 키 연결", "Connect your Fal key")}</Link> : <label className="flex min-h-11 items-start gap-2 py-2 text-sm leading-5 text-fg"><input type="checkbox" name="creative-cost-confirmation" checked={costConfirmed} onChange={(event) => setConfirmedPrompt(event.target.checked ? prompt : null)} disabled={disabled} className="mt-1 size-4 shrink-0 accent-accent" />{bt("내 Fal 계정의 유료 실행과 참조 파일 전송을 확인했어요.", "I confirm the paid run and sending reference files through my Fal account.")}</label>}
         </div> : null}
         {error ? <p role="alert" className="rounded-xl bg-bad/10 p-3 text-sm leading-6 text-fg">{error}</p> : null}
         <button type="submit" disabled={disabled || (operation !== "resize" && (!connected || !ready || !costConfirmed))} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-bold text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45">

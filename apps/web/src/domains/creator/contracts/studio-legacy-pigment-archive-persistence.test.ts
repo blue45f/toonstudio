@@ -6,7 +6,8 @@ import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-pr
 import { buildStudioProjectDocumentSaveArtifact, parseStudioProjectDocument } from "../studio-project-document";
 import { buildStudioProjectArchive, importStudioProjectArchive } from "../studio-project-archive";
 import { assertStudioAutosaveReaderSupported, parseStudioAutosave, serializeStudioAutosave, serializeStudioAutosaveBackup, type StudioAutosavePayload } from "../studio-autosave";
-import { hasStudioSixPassBundleProjectContent, minimumStudioProjectFileVersion } from "../studio-project-version";
+import { hasStudioSixPassBundleProjectContent } from "../studio-project-version";
+import { minimumStudioProjectFileVersion } from "../save-first/studio-project-reader-version";
 
 const metadata = { documentId: "archive-test", revision: 1, createdAt: "2026-11-05T00:00:00.000Z", updatedAt: "2026-11-05T00:00:00.000Z" };
 function archive() {

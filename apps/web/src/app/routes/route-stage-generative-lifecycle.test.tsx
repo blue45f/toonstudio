@@ -100,14 +100,35 @@ describe("생성 화면의 상위 라우터 수명 경계", () => {
     expect(requests.create).not.toHaveBeenCalled();
   });
 
-  it.each(["/studio/generate", "/studio/generate/"])("%s는 view만 제외하고 나머지 쿼리 경계를 보존한다", (pathname) => {
+  it("제작 도구 주소를 갱신하고 앞선 도구로 돌아오면 같은 작업실의 초안을 다시 표시한다", async () => {
+    const route = "/studio/generate?view=tools&tool=image-create&id=work-a";
+    render(<MemoryRouter initialEntries={[route]}><GenerativeRoute /></MemoryRouter>);
+    const prompt = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "만들고 싶은 장면" });
+    const stage = document.querySelector("[data-route-stage-key]");
+    const workbench = screen.getByTestId("creative-media-workbench");
+    fireEvent.change(prompt, { target: { value: "같은 작품의 초안" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /^영상 만들기/u }));
+    expect(screen.getByLabelText("현재 생성 화면 주소").textContent).toBe(route.replace("image-create", "video-create"));
+    expect(screen.getByTestId("creative-media-workbench")).toBe(workbench);
+    expect(document.querySelector("[data-route-stage-key]")).toBe(stage);
+
+    fireEvent.click(screen.getByRole("button", { name: /^이미지 만들기/u }));
+    expect(screen.getByLabelText("현재 생성 화면 주소").textContent).toBe(route);
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "만들고 싶은 장면" }).value).toBe("같은 작품의 초안");
+  });
+
+  it.each(["/studio/generate", "/studio/generate/"])("%s는 view와 tool을 제외하고 작품·생성 조건의 수명 경계를 보존한다", (pathname) => {
     const location = { pathname, search: "?view=media&mode=image-to-video&aspect=portrait&id=work-a&draftId=draft-a" };
-    const otherTab = { pathname, search: "?view=layers&mode=image-to-video&aspect=portrait&id=work-a&draftId=draft-a" };
+    const otherTab = { pathname, search: "?view=tools&tool=visual-prompt&mode=image-to-video&aspect=portrait&id=work-a&draftId=draft-a" };
     const expectedKey = `${pathname}?mode=image-to-video&aspect=portrait&id=work-a&draftId=draft-a`;
     expect(resolveStudioRoute(location).lifecycleKey).toBe(expectedKey);
     expect(studioRouteStageKey(location)).toBe(expectedKey);
     expect(resolveStudioRoute(otherTab).lifecycleKey).toBe(expectedKey);
     expect(shouldPreserveStudioRouteLifecycle(location, otherTab)).toBe(true);
+    const otherTool = { ...otherTab, search: otherTab.search.replace("visual-prompt", "image-create") };
+    expect(resolveStudioRoute(otherTool).lifecycleKey).toBe(expectedKey);
+    expect(shouldPreserveStudioRouteLifecycle(otherTab, otherTool)).toBe(true);
     for (const search of ["", "?view=layers", "?view=images", "?view=tools", "?view=media", "?view=creative"]) {
       expect(resolveStudioRoute({ pathname, search }).lifecycleKey).toBe(pathname);
       expect(studioRouteStageKey({ pathname, search })).toBe(pathname);

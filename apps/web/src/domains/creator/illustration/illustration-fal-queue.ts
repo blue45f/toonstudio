@@ -1,7 +1,7 @@
 import type { StudioLoraJobStorage } from "../ai/studio-lora-training";
 import { studioLoraAccountScope, currentStudioLoraAccountScope, subscribeStudioLoraConnection } from "../ai/studio-lora-job-scope";
 
-import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
+import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 
 export type IllustrationFalModelId = "fal-ai/flux-lora" | "fal-ai/flux-lora/image-to-image";
 export type IllustrationFalFetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -35,6 +35,7 @@ type PendingReceipt = IllustrationFalStoredReceipt & { readonly version: 2; read
 interface ReceiptOwner {
   readonly actorId: string;
   readonly accountScope: string;
+  readonly sessionRevision?: number;
   readonly signal?: AbortSignal;
 }
 
@@ -71,6 +72,7 @@ export function createIllustrationFalScopeGuard(
   let invalidated = false;
   const observe = () => {
     if (!input.accountScope || getAuthUserId() !== input.actorId || currentStudioLoraAccountScope() !== input.accountScope
+      || input.sessionRevision !== undefined && getAuthSessionRevision() !== input.sessionRevision
       || apiKey !== undefined && studioLoraAccountScope(apiKey, input.actorId) !== input.accountScope) {
       invalidated = true;
       controller.abort();

@@ -213,7 +213,11 @@ describe("클립보드·배치·추론 훅의 실제 포인터 소유권", () =>
     expect(canUseStudioBg3dClipboardPointerTools({ ...host, measurementActive: true })).toBe(false);
     const source = readFileSync(resolve("apps/web/src/domains/creator/bg3d/useStudioBg3dEditor.ts"), "utf8");
     const available = /isAvailable: \(ownedPlacementId\) =>[\s\S]*?isSessionCurrent:/.exec(source)?.[0];
-    expect(available).toContain("canUseStudioBg3dClipboardPointerTools(h, ownedPlacementId)");
+    const pointerToolArgs = /canUseStudioBg3dClipboardPointerTools\(\s*\{([^}]+)\},\s*ownedPlacementId\s*\)/u
+      .exec(available ?? "")?.[1];
+    expect(pointerToolArgs).toContain("measurementActive: h.measurementActive");
+    expect(pointerToolArgs).toContain("inferencePointerToolActive: h.inferencePointerToolActive");
+    expect(pointerToolArgs).toContain("placementSessionRef: h.placementSessionRef");
     expect(available).not.toContain("!h.inferencePointerToolActive");
   });
 });

@@ -8,7 +8,10 @@ import { StudioLayeredStageWorkbench } from "./StudioLayeredStageWorkbench";
 
 const observed = vi.hoisted(() => ({ paint: vi.fn(), composite: vi.fn() }));
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => null }));
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock("@/shared/lib/i18n-bilingual-copy", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/shared/lib/i18n-bilingual-copy")>(),
+  useBilingual: () => (ko: string) => ko,
+}));
 vi.mock("./layered-stage-canvas-engine", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./layered-stage-canvas-engine")>();
   return {

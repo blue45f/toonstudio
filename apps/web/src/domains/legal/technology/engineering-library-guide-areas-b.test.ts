@@ -172,7 +172,7 @@ describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
     expect(storage).toContain(`contract version ${version}`);
   });
 
-  it("운영 CSP connect-src 가 IPFS 게이트웨이를 허용하지 않고, MediaPipe 모델 저장소와 AI 주소 6곳은 허용한다", () => {
+  it("운영 CSP는 MediaPipe 저장소와 생성 AI 주소 6곳, Groq 음성 전사 경로를 허용한다", () => {
     const headers = read("config/http-response-headers.json");
     const connect = /connect-src[^;"]*/u.exec(headers)?.[0] ?? "";
     expect(connect).toContain("'self'");
@@ -190,10 +190,12 @@ describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
       "api.deepseek.com",
     ];
     for (const host of aiHosts) expect(connect).toContain(host);
-    for (const host of ["api.groq.com", "api.mistral.ai"]) expect(connect).not.toContain(host);
+    expect(connect).not.toContain("api.mistral.ai");
+    const groqSources = connect.split(/\s+/u).filter((address) => address.includes("groq.com"));
+    expect(groqSources).toEqual(["https://api.groq.com/openai/v1/audio/transcriptions"]);
     const storage = area("local-storage-pwa");
     expect(storage).toContain("게이트웨이 3곳");
-    expect(area("ai-on-device")).toContain("6곳");
+    expect(area("ai-on-device")).toContain("생성 AI 주소 6곳과 Groq의 음성 전사 경로");
   });
 
   it("과거 wasm-vips 측정과 현재 자체 축소 엔진을 구별한다", () => {
