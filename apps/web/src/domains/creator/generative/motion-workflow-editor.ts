@@ -1,4 +1,4 @@
-import { MOTION_OPERATIONS, type MotionOperation } from "./motion-production-contract";
+import { MOTION_OPERATIONS, type MotionJob, type MotionOperation } from "./motion-production-contract";
 import {
   importMotionWorkflow, invalidateMotionWorkflowFrom, planMotionWorkflowExecution,
   serializeMotionWorkflow, validateMotionWorkflow,
@@ -11,6 +11,12 @@ export interface MotionWorkflowPreparation {
 }
 export interface MotionWorkflowRequest extends MotionWorkflowPreparation {
   readonly id: string;
+  readonly execution?: {
+    readonly label: string;
+    readonly fields: Readonly<Record<string, string>>;
+    readonly lockedFields: readonly string[];
+    readonly beforeSubmit: (job: MotionJob) => Promise<void>;
+  };
 }
 export type MotionWorkflowDefinitionStorage = Pick<Storage, "getItem" | "setItem">;
 export const MOTION_WORKFLOW_NODE_KINDS = ["prompt", "image", "video", "audio", "generate", "edit", "export"] as const;
@@ -91,6 +97,6 @@ export function loadMotionWorkflowDefinition(storage: MotionWorkflowDefinitionSt
 export function saveMotionWorkflowDefinition(storage: MotionWorkflowDefinitionStorage, ownerId: string, projectId: string, graph: unknown): void {
   const key = motionWorkflowStorageKey(ownerId, projectId);
   const raw = serializeMotionWorkflow(graph);
-  try { storage.setItem(key, raw); }
+  try { storage.setItem(key, raw); if (storage.getItem(key) !== raw) throw new Error("저장한 흐름이 달라요."); }
   catch { throw new Error("제작 흐름을 저장하지 못했어요. 저장 공간을 확인하거나 JSON 파일로 내보내 주세요."); }
 }

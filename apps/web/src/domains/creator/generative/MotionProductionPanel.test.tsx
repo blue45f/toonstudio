@@ -5,7 +5,8 @@ import { MotionProductionPanel } from "./MotionProductionPanel";
 
 const mocks = vi.hoisted(() => ({ initialize: vi.fn(), dispose: vi.fn(), start: vi.fn(), refresh: vi.fn(), recover: vi.fn(), collect: vi.fn(), original: vi.fn(), catalog: vi.fn(), utility: vi.fn(), file: vi.fn(), upload: vi.fn() }));
 const auth = vi.hoisted(() => ({ owner: "owner" }));
-vi.mock("@/domains/auth/public/session/auth-session-state", () => ({ getAuthUserId: () => auth.owner }));
+vi.mock("@/domains/auth/public/session/auth-session-state", () => ({ getAuthUserId: () => auth.owner, getAuthSessionRevision: () => 0, listeners: new Set() }));
+vi.mock("./motion-production-store", () => ({ motionProductionRepository: { list: async () => [], listWorkflowReferences: async () => [], bindWorkflowReference: async () => undefined } }));
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 vi.mock("./motion-production-manager", () => {
   const snapshot = { ready: true, busy: false, jobs: [], error: "" };
@@ -60,6 +61,26 @@ describe("네이티브 영상 제작 UI", () => {
     const input = screen.getByLabelText("직접 설명할 화풍");
     await waitFor(() => expect(input instanceof HTMLTextAreaElement && input.value).toBe("수채화의 번짐"));
     expect(mocks.start).not.toHaveBeenCalled();
+  });
+  it("연결 실행의 입력을 고정하고 단계마다 비용 확인과 전송 전 검증을 전달한다", async () => {
+    const beforeSubmit = vi.fn(async () => undefined);
+    render(<MotionProductionPanel ownerId="owner" projectId="project" image={null} onGenerated={() => undefined}
+      workflowRequest={{ id: "bound-step", operation: "text-to-video", prompt: "저장한 지시", execution: {
+        label: "영상 생성", fields: { prompt: "저장한 지시" }, lockedFields: ["prompt"], beforeSubmit,
+      } }} />);
+    await connect();
+    const prompt = screen.getByLabelText("장면·움직임 설명 *");
+    expect(prompt instanceof HTMLTextAreaElement && prompt.disabled).toBe(true);
+    expect(mocks.start).not.toHaveBeenCalled(); expect(beforeSubmit).not.toHaveBeenCalled();
+    const cost = screen.getByRole("checkbox", { name: "선택한 생성 비용이 내 PixVerse API 계정에 청구될 수 있음을 확인했어요." });
+    fireEvent.click(cost); fireEvent.click(screen.getByRole("button", { name: "이 설정으로 한 번 생성" }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.objectContaining({ beforeSubmit, costConfirmed: true })));
+    await waitFor(() => expect(cost instanceof HTMLInputElement && cost.checked).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "흐름 연결을 풀고 직접 제작" }));
+    expect(prompt instanceof HTMLTextAreaElement && prompt.disabled).toBe(false);
+    fireEvent.change(prompt, { target: { value: "직접 변경" } }); fireEvent.click(cost);
+    fireEvent.click(screen.getByRole("button", { name: "이 설정으로 한 번 생성" }));
+    await waitFor(() => expect(mocks.start).toHaveBeenLastCalledWith(expect.objectContaining({ beforeSubmit: undefined, payload: expect.objectContaining({ prompt: "직접 변경" }) })));
   });
   it("실제 카탈로그 항목을 카드로 선택하며 입력만 준비한다", async () => {
     mocks.catalog.mockResolvedValueOnce({ kind: "templates", page: 1, items: [{ id: "123", name: "잉크 효과", prompt: "", qualities: ["720p"], durations: [5] }], details: "{\"items\":[]}" });

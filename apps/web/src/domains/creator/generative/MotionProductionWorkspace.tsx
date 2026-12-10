@@ -4,6 +4,7 @@ import type { IncomingGeneratedVideo } from "./GeneratedClipEditor";
 import { MotionProductionPanel } from "./MotionProductionPanel";
 import { MotionWorkflowPanel } from "./MotionWorkflowPanel";
 import type { MotionWorkflowRequest } from "./motion-workflow-editor";
+import { MotionProductionRuntimeProvider } from "./motion-production-runtime";
 
 interface Props {
   readonly ownerId: string;
@@ -16,7 +17,7 @@ type WorkspaceTab = "production" | "workflow";
 
 /** 흐름의 준비 요청과 계정 키는 작품·계정 경계를 넘어 이어지지 않는다. */
 export function MotionProductionWorkspace(props: Props) {
-  return <MotionProductionWorkspaceSession key={JSON.stringify([props.ownerId, props.projectId])} {...props} />;
+  return <MotionProductionRuntimeProvider ownerId={props.ownerId} projectId={props.projectId}><MotionProductionWorkspaceSession key={JSON.stringify([props.ownerId, props.projectId])} {...props} /></MotionProductionRuntimeProvider>;
 }
 function MotionProductionWorkspaceSession({ ownerId, projectId, image, onGenerated, preparation }: Props) {
   const t = useBilingual("studio.motion.workspace"); const id = useId();
@@ -55,7 +56,7 @@ function MotionProductionWorkspaceSession({ ownerId, projectId, image, onGenerat
       <MotionProductionPanel ownerId={ownerId} projectId={projectId} image={image} onGenerated={onGenerated} workflowRequest={request} />
     </div>
     <div role="tabpanel" id={id + "-panel-workflow"} aria-labelledby={id + "-tab-workflow"} hidden={tab !== "workflow"} className="min-w-0">
-      <MotionWorkflowPanel ownerId={ownerId} projectId={projectId} onPrepare={(next) => {
+      <MotionWorkflowPanel ownerId={ownerId} projectId={projectId} onGenerated={onGenerated} onPrepare={(next) => {
         focusPrepared.current = true; setRequest(next); setTab("production");
       }} />
     </div>

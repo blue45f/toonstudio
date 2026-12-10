@@ -1,39 +1,36 @@
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import type { IncomingGeneratedVideo } from "./GeneratedClipEditor";
-import { MOTION_OPERATIONS, buildMotionPayload, initialMotionFields, motionOperation, motionScope, motionResourceIdSchema, type MotionJob, type MotionOperation } from "./motion-production-contract";
+import { MOTION_OPERATIONS, buildMotionPayload, initialMotionFields, motionOperation, motionScope, type MotionJob, type MotionOperation } from "./motion-production-contract";
 import { motionFileData, readMotionCatalog, submitMotionRequest, uploadMotionInput, type MotionCatalog, type MotionCatalogItem } from "./motion-production-client";
-import { createMotionProductionManager, withMotionSubmissionLock, type MotionProductionManager, type MotionProductionSnapshot } from "./motion-production-manager";
+import { withMotionSubmissionLock } from "./motion-production-manager";
+import { MotionProductionRuntimeProvider } from "./motion-production-runtime";
+import { useMotionProductionRuntime, useOptionalMotionProductionRuntime } from "./motion-production-context";
+import { MotionJobRow } from "./motion-production-job-row";
+import { downloadMotionOriginal } from "./motion-production-original";
+import type { MotionWorkflowRequest } from "./motion-workflow-editor";
 
 const FIELD = "min-h-11 min-w-0 w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
-const EMPTY: MotionProductionSnapshot = { ready: false, busy: false, jobs: [], error: "" };
-const noSubscribe = () => () => undefined;
-const getEmpty = () => EMPTY;
-const STATES = {
-  "submission-unknown": ["접수 확인 필요", "Submission uncertain"], rejected: ["접수 거절", "Request rejected"],
-  queued: ["대기 중", "Queued"], running: ["생성 중", "Generating"], ready: ["공급자 생성 완료 · 원본 받기 필요", "Provider finished · retrieve original"],
-  completed: ["원본 저장 완료", "Original saved"], failed: ["생성 실패", "Generation failed"], blocked: ["공급자에서 제한됨", "Restricted by provider"],
-} as const;
 const UPLOAD_FIELDS = new Set(["img_id", "first_frame_img", "last_frame_img", "video_media_id", "audio_media_id", "img_ids", "image_references"]);
 interface Props {
   readonly ownerId: string; readonly projectId: string; readonly image: string | null;
   readonly onGenerated: (value: IncomingGeneratedVideo) => void;
-  readonly workflowRequest?: { readonly id: string; readonly operation: string; readonly prompt: string };
-}
-function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
-  anchor.href = url; anchor.download = name; document.body.append(anchor);
-  try { anchor.click(); } finally { anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 30_000); }
+  readonly workflowRequest?: MotionWorkflowRequest;
 }
 /** 계정·작품 전환은 키와 입력 상태도 함께 분리한다. */
 export function MotionProductionPanel(props: Props) {
-  return <MotionProductionSession key={JSON.stringify([props.ownerId, props.projectId])} {...props} />;
+  const runtime = useOptionalMotionProductionRuntime();
+  if (runtime?.ownerId === props.ownerId && runtime.projectId === props.projectId) return <MotionProductionSession key={JSON.stringify([props.ownerId, props.projectId])} {...props} />;
+  return <MotionProductionRuntimeProvider ownerId={props.ownerId} projectId={props.projectId}><MotionProductionSession {...props} /></MotionProductionRuntimeProvider>;
 }
 function MotionProductionSession({ ownerId, projectId, image, onGenerated, workflowRequest }: Props) {
   const t = useBilingual("studio.motion.production"); const id = useId();
-  const [keyDraft, setKeyDraft] = useState(""); const [apiKey, setApiKey] = useState("");
+  const [keyDraft, setKeyDraft] = useState("");
+  const runtime = useMotionProductionRuntime();
+  const { apiKey, setApiKey, scope, manager, state } = runtime;
+  const [workflowExecution, setWorkflowExecution] = useState<MotionWorkflowRequest["execution"]>();
   const [operation, setOperation] = useState<MotionOperation>("text-to-video");
   const [fields, setFields] = useState<Record<string, string>>(() => initialMotionFields("text-to-video"));
   const [confirmed, setConfirmed] = useState(false); const [localError, setLocalError] = useState("");
@@ -41,15 +38,11 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
   const [utilityResult, setUtilityResult] = useState(""); const [uploadTarget, setUploadTarget] = useState("");
   const [catalog, setCatalog] = useState<"templates" | "speakers" | "restyles" | "balance">("templates");
   const [catalogResult, setCatalogResult] = useState<MotionCatalog | null>(null);
-  const scope = useMemo(() => { try { return apiKey ? motionScope(ownerId, projectId, apiKey) : null; } catch { return null; } }, [ownerId, projectId, apiKey]);
   const activeScope = useRef(scope); activeScope.current = scope;
   const mounted = useRef(true); const localQuery = useRef<AbortController | null>(null);
   const localInFlight = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; localQuery.current?.abort(); }; }, []);
-  const manager = useMemo(() => scope ? createMotionProductionManager({ ownerId, scope, apiKey, isCurrent: () => mounted.current && activeScope.current === scope }) : null, [ownerId, scope, apiKey]);
-  const state = useSyncExternalStore(manager?.subscribe ?? noSubscribe, manager?.getSnapshot ?? getEmpty, getEmpty);
   const busy = state.busy || localBusy;
-  useEffect(() => { void manager?.initialize(); return () => manager?.dispose(); }, [manager]);
   const consumedWorkflow = useRef<string | null>(null);
   useEffect(() => {
     if (!workflowRequest || busy || consumedWorkflow.current === workflowRequest.id) return;
@@ -59,18 +52,18 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
     const defaults = initialMotionFields(selected.id);
     const promptField = ["prompt", "restyle_prompt", "sound_effect_content", "lip_sync_tts_content"].map((name) => selected.fields.find((field) => field.name === name)).find((field) => field !== undefined);
     if (promptField) defaults[promptField.name] = workflowRequest.prompt.slice(0, promptField.maxLength ?? 5000);
-    setOperation(selected.id); setFields(defaults); setConfirmed(false); setUploadTarget(""); setUtilityResult("");
+    setOperation(selected.id); setFields({ ...defaults, ...workflowRequest.execution?.fields }); setWorkflowExecution(workflowRequest.execution); setConfirmed(false); setUploadTarget(""); setUtilityResult("");
     setNotice(t("선택한 흐름의 입력을 준비했어요. 원본과 비용을 확인한 뒤 실행하세요.", "Workflow inputs are ready. Review the sources and cost before running."));
   }, [workflowRequest, busy, t]);
   const activeOperation = useRef(operation); activeOperation.current = operation;
   const definition = motionOperation(operation);
-  const targets = definition.fields.filter((field) => UPLOAD_FIELDS.has(field.name));
+  const targets = definition.fields.filter((field) => UPLOAD_FIELDS.has(field.name) && !workflowExecution?.lockedFields.includes(field.name));
   const chosenTarget = targets.some((field) => field.name === uploadTarget) ? uploadTarget : targets[0]?.name ?? "";
   const uploadKind = chosenTarget === "video_media_id" ? "video" : chosenTarget === "audio_media_id" ? "audio" : "image";
-  const current = (startedScope: string | null) => mounted.current && startedScope !== null && activeScope.current === startedScope && getAuthUserId() === ownerId;
+  const current = (startedScope: string | null) => mounted.current && startedScope !== null && activeScope.current === startedScope && getAuthUserId() === ownerId && runtime.current();
   const change = (name: string, value: string) => { setFields((previous) => ({ ...previous, [name]: value })); setConfirmed(false); setLocalError(""); };
-  const select = (next: MotionOperation) => { setOperation(next); setFields(initialMotionFields(next)); setConfirmed(false); setUploadTarget(""); setUtilityResult(""); setLocalError(""); };
-  const resetInputs = () => { setFields(initialMotionFields(operation)); setUploadTarget(""); setUtilityResult(""); setCatalogResult(null); setNotice(""); setConfirmed(false); setLocalError(""); };
+  const select = (next: MotionOperation) => { setWorkflowExecution(undefined); setOperation(next); setFields(initialMotionFields(next)); setConfirmed(false); setUploadTarget(""); setUtilityResult(""); setLocalError(""); };
+  const resetInputs = () => { setWorkflowExecution(undefined); setFields(initialMotionFields(operation)); setUploadTarget(""); setUtilityResult(""); setCatalogResult(null); setNotice(""); setConfirmed(false); setLocalError(""); };
   const connect = () => {
     try { motionScope(ownerId, projectId, keyDraft); if (apiKey && apiKey !== keyDraft.trim()) resetInputs(); setApiKey(keyDraft.trim()); setKeyDraft(""); setLocalError(""); setConfirmed(false); }
     catch { setLocalError(t("로그인한 계정의 API 키를 확인해 주세요.", "Check the API key for your signed-in account.")); }
@@ -98,7 +91,7 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
     setLocalError(""); setNotice("");
     try {
       const payload = buildMotionPayload(operation, fields);
-      if (definition.result !== "data") { await manager.start({ operation, payload, costConfirmed: confirmed }); if (current(scope)) setConfirmed(false); return; }
+      if (definition.result !== "data") { await manager.start({ operation, payload, costConfirmed: confirmed, beforeSubmit: workflowExecution?.beforeSubmit }); if (current(scope)) setConfirmed(false); return; }
       const startedScope = scope; const startedOperation = operation; const controller = new AbortController(); localQuery.current = controller; localInFlight.current = true; setLocalBusy(true);
       try {
         const execute = () => {
@@ -138,7 +131,7 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
       }
     } else if (catalogResult.kind === "speakers") { values.lip_sync_tts_speaker_id = item.id; values.audio_media_id = ""; }
     else { values.restyle_id = item.id; values.restyle_prompt = ""; }
-    setOperation(next); setFields(values); setConfirmed(false); setUploadTarget(""); setUtilityResult(""); setLocalError("");
+    setWorkflowExecution(undefined); setOperation(next); setFields(values); setConfirmed(false); setUploadTarget(""); setUtilityResult(""); setLocalError("");
     setNotice(t("선택한 항목을 입력했어요. 원본과 나머지 설정을 확인해 주세요.", "The selected item is ready. Review the source and remaining settings."));
   };
   const handleOriginal = async (job: MotionJob, save: boolean) => {
@@ -147,7 +140,7 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
     try {
       const original = await manager.original(job.id);
       if (original && current(startedScope)) {
-        if (save || job.kind === "image") download(original.blob, original.name);
+        if (save || job.kind === "image") downloadMotionOriginal(original.blob, original.name);
         else onGenerated(original);
       }
     } catch { if (current(startedScope)) setLocalError(t("저장 원본을 읽지 못했어요. 작업 기록을 다시 확인해 주세요.", "Could not read the saved original. Check the job record.")); }
@@ -163,13 +156,14 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
         <button type="button" className={BUTTON + " self-end"} disabled={busy || ownerId === "local" || !keyDraft.trim()} onClick={connect}>{t("키 사용", "Use key")}</button>
         <button type="button" className={BUTTON + " self-end"} disabled={busy || !apiKey} onClick={() => { setApiKey(""); setKeyDraft(""); resetInputs(); }}>{t("연결 해제", "Disconnect")}</button></div>
     </details>
+    {workflowExecution && <div role="status" className="space-y-2 rounded-2xl border border-line bg-card p-3 text-sm"><p>{t("흐름에 연결된 단계", "Linked workflow step")}: {workflowExecution.label}</p><p className="text-fg-2">{t("지시와 원본은 저장한 흐름에 고정돼 있어요. 추가 설정과 비용을 확인한 뒤 실행하세요. 흐름이 바뀌면 다시 준비해야 해요.", "Prompt and source are bound to the saved workflow. Review the remaining settings and cost. Prepare again if the workflow changes.")}</p><button type="button" className={BUTTON} disabled={busy} onClick={() => { setWorkflowExecution(undefined); setConfirmed(false); }}>{t("흐름 연결을 풀고 직접 제작", "Unlink and create manually")}</button></div>}
     <div role="group" aria-label={t("제작 방식", "Production operation")} className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">{MOTION_OPERATIONS.map((item) => <button type="button" key={item.id} aria-pressed={operation === item.id} disabled={busy} onClick={() => select(item.id)} className={BUTTON + (operation === item.id ? " border-accent bg-accent/10" : "")}>{t(item.ko, item.en)}</button>)}</div>
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">{definition.fields.map((field) => <div key={field.name} className={"min-h-11 min-w-0 space-y-1 text-sm text-fg-2" + (field.type === "text" && field.name.includes("prompt") || field.type === "json" ? " sm:col-span-2" : "")}>
       <label htmlFor={id + "-" + field.name} className={field.type === "boolean" ? "inline-flex min-h-11 items-center" : "block"}>{t(field.ko, field.en)}{field.required ? " *" : ""}</label>
-      {field.type === "boolean" ? <input id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className="ml-3 h-5 w-5 align-middle" type="checkbox" checked={fields[field.name] === "true"} disabled={busy} onChange={(event) => change(field.name, String(event.target.checked))} />
-        : field.type === "select" ? <select id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className={FIELD} value={fields[field.name] ?? ""} disabled={busy} onChange={(event) => change(field.name, event.target.value)}>{field.choices?.map((choice) => <option key={choice} value={choice}>{choice}</option>)}</select>
-          : field.type === "json" || field.type === "text" && /prompt|content/u.test(field.name) ? <textarea id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className={FIELD + " min-h-24"} value={fields[field.name] ?? ""} maxLength={field.type === "json" ? 12_000 : field.maxLength ?? 5000} disabled={busy} onChange={(event) => change(field.name, event.target.value)} />
-            : <input id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className={FIELD} inputMode={field.type === "number" ? "numeric" : "text"} value={fields[field.name] ?? ""} maxLength={field.type === "number" ? 16 : 1000} disabled={busy} onChange={(event) => change(field.name, event.target.value)} />}
+      {field.type === "boolean" ? <input id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className="ml-3 h-5 w-5 align-middle" type="checkbox" checked={fields[field.name] === "true"} disabled={busy || workflowExecution?.lockedFields.includes(field.name)} onChange={(event) => change(field.name, String(event.target.checked))} />
+        : field.type === "select" ? <select id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className={FIELD} value={fields[field.name] ?? ""} disabled={busy || workflowExecution?.lockedFields.includes(field.name)} onChange={(event) => change(field.name, event.target.value)}>{field.choices?.map((choice) => <option key={choice} value={choice}>{choice}</option>)}</select>
+          : field.type === "json" || field.type === "text" && /prompt|content/u.test(field.name) ? <textarea id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className={FIELD + " min-h-24"} value={fields[field.name] ?? ""} maxLength={field.type === "json" ? 12_000 : field.maxLength ?? 5000} disabled={busy || workflowExecution?.lockedFields.includes(field.name)} onChange={(event) => change(field.name, event.target.value)} />
+            : <input id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className={FIELD} inputMode={field.type === "number" ? "numeric" : "text"} value={fields[field.name] ?? ""} maxLength={field.type === "number" ? 16 : 1000} disabled={busy || workflowExecution?.lockedFields.includes(field.name)} onChange={(event) => change(field.name, event.target.value)} />}
       {field.hint && <span id={id + "-" + field.name + "-hint"} className="block text-xs leading-5">{t(field.hint[0], field.hint[1])}</span>}
     </div>)}</div>
     {["extend", "expand", "upscale"].includes(operation) && <p className="text-sm text-fg-2">{t("두 종류의 영상 ID 중 하나만 입력하세요.", "Enter either the uploaded video ID or the generated video ID.")}</p>}
@@ -225,17 +219,3 @@ function MotionCatalogCard({ item, busy, onChoose }: { readonly item: MotionCata
       <button type="button" className={BUTTON + " w-full"} disabled={busy} onClick={onChoose}>{t("이 항목 사용", "Use this item")}</button></div>
   </li>;
 }
-function MotionJobRow({ job, manager, busy, handleOriginal }: { readonly job: MotionJob; readonly manager: MotionProductionManager; readonly busy: boolean; readonly handleOriginal: (save: boolean) => void }) {
-  const t = useBilingual("studio.motion.job"); const id = useId(); const [recoverId, setRecoverId] = useState("");
-  const operation = motionOperation(job.operation); const label = STATES[job.state];
-  return <li className="min-w-0 space-y-3 rounded-2xl border border-line bg-card p-3">
-    <h3 className="text-sm font-semibold">{t(operation.ko, operation.en)} · {t(label[0], label[1])}</h3>
-    {typeof job.payload.prompt === "string" && <p className="break-words text-sm text-fg-2">{job.payload.prompt}</p>}
-    {job.providerId && <p className="break-all text-xs text-fg-2">{t("작업 ID", "Task ID")}: {job.providerId}</p>}
-    <div className="flex flex-wrap gap-2">{job.providerId && !["completed", "failed", "blocked"].includes(job.state) && <button type="button" className={BUTTON} disabled={busy} onClick={() => void manager.refresh(job.id)}>{t("진행 상태 확인", "Check progress")}</button>}
-      {job.state === "ready" && <button type="button" className={BUTTON} disabled={busy} onClick={() => void manager.collect(job.id)}>{t("원본 받아 보관", "Retrieve and store original")}</button>}
-      {job.state === "completed" && <><button type="button" className={BUTTON} disabled={busy} onClick={() => handleOriginal(true)}>{t("원본 다운로드", "Download original")}</button>{job.kind === "video" && <button type="button" className={BUTTON} disabled={busy} onClick={() => handleOriginal(false)}>{t("영상 편집에 추가", "Add to video editor")}</button>}</>}</div>
-    {job.state === "submission-unknown" && !job.providerId && <div className="min-w-0 space-y-2"><p className="text-sm leading-6 text-fg-2">{t("같은 요청을 자동으로 다시 보내지 않습니다. 공급자 계정에서 접수 여부와 이 입력의 작업 ID를 확인한 뒤 복구하세요.", "This request is never automatically resubmitted. Confirm acceptance and the matching task ID in your provider account before recovery.")}</p><label htmlFor={id} className="block text-sm">{t("복구할 작업 ID", "Task ID to recover")}<input id={id} className={FIELD + " mt-1"} value={recoverId} inputMode="numeric" maxLength={20} disabled={busy} onChange={(event) => setRecoverId(event.target.value)} /></label><button type="button" className={BUTTON} disabled={busy || !motionResourceIdSchema.safeParse(recoverId).success} onClick={() => void manager.recover(job.id, recoverId)}>{t("ID로 기록 복구", "Recover record by ID")}</button></div>}
-  </li>;
-}
-

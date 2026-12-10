@@ -35,7 +35,7 @@ describe("시각 제작 흐름", () => {
     expect(onPrepare).toHaveBeenCalledTimes(1);
     expect(onPrepare).toHaveBeenCalledWith({ id: expect.stringMatching(/^prepare-/u), operation: "text-to-video", prompt: "인물이 창밖의 비를 바라보고 카메라가 천천히 다가간다." });
     expect(fetch).not.toHaveBeenCalled();
-    expect(screen.getByText("선택 경로의 작업 순서 · 미실행")).toBeTruthy();
+    expect(screen.getByText("선택 경로의 작업 순서")).toBeTruthy();
   });
 
   it("원본 지시가 바뀌면 이전 계획을 무효화하며 다음 준비는 새 지시를 사용한다", () => {
