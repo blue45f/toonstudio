@@ -37,6 +37,7 @@ import { drawingCaptureEvidence, recordDrawingStrokePath, verifyDrawingCapturePa
   drawableCanvasBand,
   drawingCaptureRegion,
   drawingCaptureRegions,
+  drawingViewportBounds,
   parkStudioCollaborationCursors,
 } from "./lib/studio-collaboration-drawing-capture";
 import { installStudioCollaborationPreviewSession } from "./lib/studio-collaboration-preview-session";
@@ -451,9 +452,7 @@ async function drawStroke(
   reverse = false,
 ): Promise<void> {
   await enableBrushTool(page);
-  const viewport = page.locator('[data-studio-canvas-viewport="true"]').first();
-  const bounds = await viewport.boundingBox();
-  assert.ok(bounds, "canvas viewport has no bounds");
+  const bounds = await drawingViewportBounds(page);
   const startX = bounds.x + bounds.width * (reverse ? 0.68 : 0.28);
   const endX = bounds.x + bounds.width * (reverse ? 0.32 : 0.64);
   const amplitude = bounds.height * 0.025;
