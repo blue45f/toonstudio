@@ -91,8 +91,9 @@ export function createStudioLoraJobManager(options: {
   };
   const update = (id: string, change: (job: StudioLoraTrainingJob) => StudioLoraTrainingJob) => {
     const jobs = read(); const existing = jobs.find((job) => job.id === id);
-    if (!existing) return null;
+    if (!existing) { reload(); return null; }
     const next = change(existing);
+    if (next === existing) { reload(); return existing; }
     write(upsertStudioLoraJob(jobs, next)); return next;
   };
   const fail = (error: unknown) => emit({ error: error instanceof Error ? error.message : storageFailure() });
@@ -105,13 +106,14 @@ export function createStudioLoraJobManager(options: {
     try { job = read().find((item) => item.id === id); }
     catch (error) { fail(error); return; }
     if (!job || isLegacyLocalStudioLoraJob(job) || (!verify && !isStudioLoraPollingJob(job))) return;
+    const revision = JSON.stringify(job);
     const controller = new AbortController(); polling.set(id, controller);
     try {
       const result = await refreshStudioLoraJob({ ...deps, signal: controller.signal }, apiKey, job);
       if (!current() || controller.signal.aborted) return;
       if (!result.ok) { emit({ error: result.error }); return; }
       update(id, (latest) => {
-        if (latest.providerRequestId !== job.providerRequestId || latest.lifecycle === "cancelled") return latest;
+        if (JSON.stringify(latest) !== revision || latest.lifecycle === "cancelled") return latest;
         const next = result.data.job;
         return latest.lifecycle === "cancel-requested" && next.status !== "completed" && next.status !== "failed"
           ? { ...next, lifecycle: "cancel-requested" } : next;

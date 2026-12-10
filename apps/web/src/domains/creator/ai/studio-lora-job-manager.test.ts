@@ -17,9 +17,10 @@ const input: StudioLoraTrainingInput = {
 
 class MemoryStorage implements StudioLoraJobStorage {
   readonly data = new Map<string, string>();
+  writes = 0;
   failWrites = false;
   getItem(key: string) { return this.data.get(key) ?? null; }
-  setItem(key: string, value: string) { if (this.failWrites) throw new Error("fixture quota"); this.data.set(key, value); }
+  setItem(key: string, value: string) { if (this.failWrites) throw new Error("fixture quota"); this.data.set(key, value); this.writes++; }
 }
 
 function scope(key = apiKey, user = "fixture-user"): string {
@@ -192,6 +193,65 @@ describe("학습 작업 원장과 비동기 경계", () => {
     expect(other.getSnapshot().jobs).toEqual([]);
     expect(await instance.start(input)).toBe(false);
     instance.dispose(); other.dispose();
+  });
+
+  it("두 관리자의 늦은 진행 응답이 공유 원장의 완료 가중치와 검증 시각을 되돌리지 않는다", async () => {
+    const storage = new MemoryStorage(); const status = deferred<Response>();
+    const olderProvider = provider({ status: () => status.promise });
+    const older = manager(storage, olderProvider); await older.start(input);
+    const id = firstJobId(older); const pending = older.refresh(id);
+    await waitUntil(() => olderProvider.calls.some((call) => call.url.endsWith("/status")));
+    const newerProvider = provider({ status: async () => json({ status: "COMPLETED" }) });
+    const newer = manager(storage, newerProvider); await newer.refresh(id);
+    const completed = readStudioLoraJobSnapshot(storage, scope()).jobs;
+    expect(completed[0]).toMatchObject({ status: "completed", lifecycle: null,
+      loraFileUrl: "https://cdn.example/model.safetensors", resultVerifiedAt: new Date(now()).toISOString() });
+    const writes = storage.writes;
+    status.resolve(json({ status: "IN_PROGRESS" })); await pending;
+    expect(readStudioLoraJobSnapshot(storage, scope()).jobs).toEqual(completed);
+    expect(older.getSnapshot().jobs).toEqual(completed);
+    expect(storage.writes).toBe(writes);
+    expect(olderProvider.submissions()).toHaveLength(1); expect(newerProvider.submissions()).toHaveLength(0);
+    older.dispose(); newer.dispose();
+  });
+
+  it("공유 원장에서 완료 후 삭제한 작업은 이전 완료 응답이 도착해도 부활하지 않는다", async () => {
+    const storage = new MemoryStorage(); const status = deferred<Response>();
+    const olderProvider = provider({ status: () => status.promise });
+    const older = manager(storage, olderProvider); await older.start(input);
+    const id = firstJobId(older); const pending = older.refresh(id);
+    await waitUntil(() => olderProvider.calls.some((call) => call.url.endsWith("/status")));
+    const newerProvider = provider({ status: async () => json({ status: "COMPLETED" }) });
+    const newer = manager(storage, newerProvider); await newer.refresh(id);
+    expect(newer.getSnapshot().jobs[0]?.status).toBe("completed");
+    newer.remove(id);
+    expect(readStudioLoraJobSnapshot(storage, scope()).jobs).toEqual([]);
+    const writes = storage.writes;
+    status.resolve(json({ status: "COMPLETED" })); await pending;
+    expect(olderProvider.calls.at(-1)).toEqual({ url: requestUrl, method: "GET" });
+    expect(readStudioLoraJobSnapshot(storage, scope()).jobs).toEqual([]);
+    expect(older.getSnapshot().jobs).toEqual([]);
+    expect(storage.getItem(studioLoraJobsStorageKey(scope()))).toBe("[]");
+    expect(storage.writes).toBe(writes);
+    expect(olderProvider.submissions()).toHaveLength(1); expect(newerProvider.submissions()).toHaveLength(0);
+    older.dispose(); newer.dispose();
+  });
+
+  it("갱신 시각이 같아도 새 진행 상태를 오래된 대기 응답으로 덮어쓰지 않는다", async () => {
+    const storage = new MemoryStorage(); const status = deferred<Response>();
+    const olderProvider = provider({ status: () => status.promise });
+    const older = manager(storage, olderProvider); await older.start(input);
+    const id = firstJobId(older); const pending = older.refresh(id);
+    await waitUntil(() => olderProvider.calls.some((call) => call.url.endsWith("/status")));
+    const newer = manager(storage, provider({ status: async () => json({ status: "IN_PROGRESS" }) }));
+    await newer.refresh(id);
+    const currentJob = readStudioLoraJobSnapshot(storage, scope()).jobs;
+    expect(currentJob[0]).toMatchObject({ status: "training", updatedAt: new Date(now()).toISOString() });
+    const writes = storage.writes;
+    status.resolve(json({ status: "IN_QUEUE" })); await pending;
+    expect(readStudioLoraJobSnapshot(storage, scope()).jobs).toEqual(currentJob);
+    expect(storage.writes).toBe(writes);
+    older.dispose(); newer.dispose();
   });
 
   it("종료 뒤 받은 접수 ID는 원래 계정에 보존하고 새 계정에 노출하지 않는다", async () => {
