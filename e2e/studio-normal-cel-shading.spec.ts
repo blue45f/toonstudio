@@ -21,6 +21,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
 
     test("기본 PNG 보존·원자 프리셋·실행 취소와 저장 복원을 실제 출력으로 검증한다", async ({ page }, info) => {
       test.setTimeout(300_000);
+      // Native PNG credentials embed the export time. Compare complete bytes
+      // under the same clock without freezing timers or dropping provenance.
+      await page.clock.setFixedTime(new Date("2026-12-09T12:00:00.000Z"));
       const environment = await installNormalRefinementEnvironment(page);
       environment.release();
       try {
