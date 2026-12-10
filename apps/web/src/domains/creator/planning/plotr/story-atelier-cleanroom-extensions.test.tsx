@@ -341,6 +341,7 @@ describe("스토리 아틀리에 클린룸 확장 6대 기능 + 비주얼 카드
       "story-motion-and-layered-export.ts",
       "StoryVisualFormatCards.tsx",
       "StoryMultimodalComposerBar.tsx",
+      "story-browser-speech.ts",
       "StoryThreeDBlockingStrip.tsx",
       "StoryVisualControlCards.tsx",
     ];

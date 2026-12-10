@@ -20,41 +20,11 @@ import { useGeneratedVideoWorkAuthority } from "../../generative/use-generated-v
 import type { GeneratedVideoProjectScope } from "../../generative/generated-video-project";
 import { manuscriptImportErrorText, readStoryManuscript } from "./story-manuscript-import";
 import type { PlotrAssetCategory } from "./plotr-types";
+import { getSpeechRecognitionCtor, hasSpeechSynthesisSupport, type BrowserSpeechRecognition } from "./story-browser-speech";
 import {
   computeOklchSwatchFromChannels,
   deriveDeterministicOklchSwatch,
 } from "./story-asset-snapshot-vault";
-
-interface BrowserSpeechRecognitionAlternative {
-  readonly transcript: string;
-}
-
-interface BrowserSpeechRecognitionResultItem {
-  readonly isFinal: boolean;
-  readonly 0?: BrowserSpeechRecognitionAlternative;
-}
-
-interface BrowserSpeechRecognitionEvent {
-  readonly results: ArrayLike<BrowserSpeechRecognitionResultItem>;
-}
-
-interface BrowserSpeechRecognition {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((event: BrowserSpeechRecognitionEvent) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-type BrowserSpeechRecognitionCtor = new () => BrowserSpeechRecognition;
-
-interface SpeechWindow extends Window {
-  readonly SpeechRecognition?: BrowserSpeechRecognitionCtor;
-  readonly webkitSpeechRecognition?: BrowserSpeechRecognitionCtor;
-}
 
 export interface AttachedReferenceImagePayload {
   readonly category: PlotrAssetCategory;
@@ -75,21 +45,6 @@ export interface StoryMultimodalComposerBarProps {
 
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
-
-function getSpeechRecognitionCtor(): BrowserSpeechRecognitionCtor | null {
-  if (typeof window === "undefined") return null;
-  const w = window as SpeechWindow;
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
-function hasSpeechSynthesisSupport(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.speechSynthesis !== "undefined" &&
-    typeof window.speechSynthesis.speak === "function" &&
-    typeof SpeechSynthesisUtterance !== "undefined"
-  );
-}
 
 function stripExtension(fileName: string): string {
   const idx = fileName.lastIndexOf(".");
