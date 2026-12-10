@@ -29,6 +29,8 @@ on:
       - scripts/classroom-conversation-browser.mjs
       - scripts/character-image-edit-browser.mjs
       - scripts/community-attachments-browser.mjs
+      - scripts/lib/community-board-browser.mjs
+      - apps/web/src/platform/education-client.ts
       - scripts/story-image-export-contrast.mjs
       - package.json
       - pnpm-lock.yaml
@@ -59,6 +61,8 @@ on:
       - scripts/classroom-conversation-browser.mjs
       - scripts/character-image-edit-browser.mjs
       - scripts/community-attachments-browser.mjs
+      - scripts/lib/community-board-browser.mjs
+      - apps/web/src/platform/education-client.ts
       - scripts/story-image-export-contrast.mjs
       - package.json
       - pnpm-lock.yaml
