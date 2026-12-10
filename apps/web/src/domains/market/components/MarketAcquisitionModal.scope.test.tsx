@@ -314,9 +314,11 @@ describe("소재 종류별 실제 완료 안내", () => {
   it.each(["template", "3d-preset", "3d-asset"] as const)("%s의 사용자 선택과 완료 증거를 안내한다", (kind) => {
     const current = { ...record, kind };
     const handoff = marketStudioHandoff(current);
-    render(<MarketAcquisitionModal open onClose={vi.fn()} record={current} studioHandoff={handoff} />);
+    const modal = render(<MarketAcquisitionModal open onClose={vi.fn()} record={current} studioHandoff={handoff} />);
     expect(screen.getByText(handoff.summary)).toBeTruthy();
     expect(screen.queryByText(/별도의 설치 단계는 없어요/)).toBeNull();
+    expect(screen.getByText(handoff.completionEvidence)).toBeTruthy();
+    modal.unmount();
     render(<MarketInstallJourney acquired handoff={handoff} record={current} snapshot={{
       trackable: false, logicalPackId: "community:pack-a", receipt: null, state: "no-verified-receipt",
     }} />);

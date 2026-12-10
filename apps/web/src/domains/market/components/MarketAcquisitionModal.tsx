@@ -447,7 +447,7 @@ function MarketAcquisitionSessionModal({
             <span className="flex size-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">1</span>
             <span>서버에서 같은 패키지의 현재 공개 릴리스와 제작자·종류·안정 식별자를 확인해요.</span>
             <span className="flex size-5 items-center justify-center rounded-full bg-raised text-xs font-bold text-fg">2</span>
-            <span>현재 릴리스를 내 계정에 보관한 뒤 Studio로 이동해요. {activeHandoff.summary}</span>
+            <span>현재 릴리스를 내 계정에 보관한 뒤 Studio로 이동해요. <span className="mt-1 block">{activeHandoff.summary}</span></span>
           </div>
 
           <p className="text-xs leading-relaxed text-fg-2">{activeHandoff.completionEvidence}</p>
