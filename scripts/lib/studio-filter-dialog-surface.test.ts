@@ -2,9 +2,11 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_FILTER_ALL_KINDS } from "../../apps/web/src/domains/creator/filter/studio-filter-pack-registry";
+
 import {
   assertStudioFilterGalleryActiveEntries, STUDIO_FILTER_TARGET_DESCRIPTION,
-  studioFilterDialogSurface, studioFilterTargetFromDescription,
+  studioFilterDialogSurface, studioFilterSurveyLabels, studioFilterTargetFromDescription,
 } from "./studio-filter-dialog-surface";
 
 const single = readFileSync(new URL("../../apps/web/src/domains/creator/filter/StudioFilterDialog.tsx", import.meta.url), "utf8");
@@ -48,5 +50,21 @@ describe("실제 필터 세션과 검증 표면의 계약", () => {
   it("새 이미지의 빈·잘못된 스택을 변경이 있는 적용으로 인정하지 않는다", () => {
     for (const count of [0, -1, NaN, 0.5]) expect(() => assertStudioFilterGalleryActiveEntries(count)).toThrow("실제 활성 효과");
     expect(() => assertStudioFilterGalleryActiveEntries(1)).not.toThrow();
+  });
+});
+
+describe("표준 메뉴에 투영된 전수 필터 목록", () => {
+  const rows = ["filter-gallery", ...STUDIO_FILTER_ALL_KINDS].map(id => ({ id, label: `label-${id}` }));
+
+  it("캔버스 명령과 보정 레이어를 제외하고 갤러리와 모든 픽셀 필터의 화면 순서를 유지한다", () => {
+    const reverse = [...rows].reverse();
+    expect(studioFilterSurveyLabels([{ id: "canvas-size", label: "캔버스 크기" }, ...reverse,
+      { id: "levels", label: "레이어 보정" }])).toEqual(reverse.map(row => row.label));
+  });
+
+  it("카탈로그 필터의 누락, 중복, 빈 레이블을 거부한다", () => {
+    expect(() => studioFilterSurveyLabels(rows.slice(1))).toThrow("filter-gallery");
+    expect(() => studioFilterSurveyLabels([...rows, rows[0]!])).toThrow("filter-gallery");
+    expect(() => studioFilterSurveyLabels([...rows.slice(1), { id: "filter-gallery", label: "" }])).toThrow("filter-gallery");
   });
 });

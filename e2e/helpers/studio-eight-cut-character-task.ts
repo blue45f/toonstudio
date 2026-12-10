@@ -74,6 +74,8 @@ async function seedManuscript(page: Page) {
   const front = await captureTemplate(page, "front", "전신");
   console.log("[studio-eight-cut] Capturing oblique template");
   const angle = await captureTemplate(page, "oblique", "사선");
+  expect(placed(angle.project).map(cut => cut.id)).toEqual([front.cut.id, angle.cut.id]);
+  expect(angle.cut.id).not.toBe(front.cut.id);
   expect(front.cut.vrmScene.camera).not.toEqual(angle.cut.vrmScene.camera);
   const lead = front.cut.vrmScene.characterDocumentId!;
   let control = angle.cut.vrmScene.characterDocumentId!;
