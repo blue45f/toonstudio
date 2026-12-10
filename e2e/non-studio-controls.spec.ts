@@ -134,8 +134,9 @@ test("search supports mobile filters, saved-only and list controls during an out
   await field.fill("두번째 검색");
   // Let the real query navigation settle before checking modal focus restoration.
   await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("두번째 검색");
-  // 열린 시트가 배경을 접근성 트리에서 숨기므로, 호출 버튼의 상태만 includeHidden으로 읽는다.
-  const toggle = page.getByRole("button", { name: "필터", exact: true, includeHidden: true });
+  // 시트가 열려 배경이 inert 상태가 되어도 같은 호출 버튼의 펼침 상태를 읽는다.
+  const toggle = page.locator('button[aria-controls="search-mobile-filter-sheet"]');
+  await expect(toggle).toHaveAccessibleName("필터");
   const background = page.locator("#root");
   await expect(background).toHaveJSProperty("inert", false);
   await expect(background).not.toHaveAttribute("aria-hidden", "true");
@@ -146,6 +147,7 @@ test("search supports mobile filters, saved-only and list controls during an out
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await toggle.click();
     await expect(filters).toBeVisible();
+    await expect(filters).toHaveAttribute("id", "search-mobile-filter-sheet");
     await expect(filters).toHaveAttribute("aria-modal", "true");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(background).toHaveJSProperty("inert", true);
