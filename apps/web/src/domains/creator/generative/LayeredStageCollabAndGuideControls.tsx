@@ -95,7 +95,7 @@ export interface LayeredStageCollabAndGuideControlsProps {
   readonly onError: (message: string) => void;
 }
 
-function normalizeSixDigitHex(hex: string): string {
+function normalizeSixDigitHex(hex: string): string | null {
   const clean = hex.trim().replace(/^#/u, "").toLowerCase();
   if (/^[\da-f]{3}$/u.test(clean)) {
     return `#${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}`;
@@ -103,30 +103,29 @@ function normalizeSixDigitHex(hex: string): string {
   if (/^[\da-f]{6}$/u.test(clean)) {
     return `#${clean}`;
   }
-  return "#232128";
+  return null;
 }
 
 function buildWorkbenchPaletteDocument(
   docTitle: string,
   moodId: MoodLightingId,
   selectedColorHex: string,
-): StudioPaletteInterchangeDocument {
-  const mood =
-    MOOD_LIGHTING_PALETTES.find((item) => item.id === moodId) ??
-    MOOD_LIGHTING_PALETTES[0];
-  const moodHexes =
-    MOOD_SWATCH_HEX_MAP[moodId] ?? MOOD_SWATCH_HEX_MAP["sunlit-station"];
+): StudioPaletteInterchangeDocument | null {
+  const ink = normalizeSixDigitHex(selectedColorHex);
+  const mood = MOOD_LIGHTING_PALETTES.find((item) => item.id === moodId);
+  if (!ink || !mood) return null;
+  const moodHexes = MOOD_SWATCH_HEX_MAP[mood.id];
   const swatches: StudioPaletteInterchangeColor[] = [
     {
       name: "활성 펜 잉크",
-      hex: normalizeSixDigitHex(selectedColorHex),
+      hex: ink,
     },
   ];
   for (let idx = 0; idx < moodHexes.length; idx += 1) {
     const hex = moodHexes[idx]!;
     swatches.push({
-      name: `${mood?.labelKo ?? "조명"} ${idx + 1}`,
-      hex: normalizeSixDigitHex(hex),
+      name: `${mood.labelKo} ${idx + 1}`,
+      hex,
     });
   }
   return {
@@ -195,14 +194,17 @@ export function LayeredStageCollabAndGuideControls(
     props.doc.title.trim().replace(/[^\w가-힣-]+/gu, "-") || "toonstudio-cut"
   ).slice(0, 120);
 
+  const currentPalette = (): StudioPaletteInterchangeDocument => {
+    const palette = buildWorkbenchPaletteDocument(props.doc.title, props.moodId, props.selectedColorHex);
+    if (!palette) {
+      throw new Error(bt("펜 색과 조명 팔레트를 확인한 뒤 다시 저장해 주세요.", "Check the pen color and lighting palette, then try again."));
+    }
+    return palette;
+  };
+
   const handleExportCssClassPalette = (): void => {
     try {
-      const paletteDoc = buildWorkbenchPaletteDocument(
-        props.doc.title,
-        props.moodId,
-        props.selectedColorHex,
-      );
-      const exported = exportCssClassPalette(paletteDoc);
+      const exported = exportCssClassPalette(currentPalette());
       props.onDownloadBlob(
         new Blob([exported.data], { type: "text/css;charset=utf-8" }),
         `${safeBaseName}-palette.css`,
@@ -224,15 +226,10 @@ export function LayeredStageCollabAndGuideControls(
 
   const handleExportCollabBundle = (): void => {
     try {
-      const paletteDoc = buildWorkbenchPaletteDocument(
-        props.doc.title,
-        props.moodId,
-        props.selectedColorHex,
-      );
       const serialized = serializeStudioCollabPaletteRecipeBundleJson({
         documentId: props.doc.documentId,
         documentTitle: props.doc.title,
-        palette: paletteDoc,
+        palette: currentPalette(),
         layerRecipes: props.layerRecipes,
         commercialRightsLedger: buildRightsLedgerFromDoc(props.doc),
       });
@@ -282,9 +279,8 @@ export function LayeredStageCollabAndGuideControls(
       guard.assertCurrent();
       props.onRestoreRecipes(restored.layerRecipes);
       const firstSwatch = restored.palette.colors[0];
-      if (firstSwatch) {
-        props.onSelectColorHex(normalizeSixDigitHex(firstSwatch.hex));
-      }
+      const firstColor = firstSwatch ? normalizeSixDigitHex(firstSwatch.hex) : null;
+      if (firstColor) props.onSelectColorHex(firstColor);
       const blockedCount = restored.rightsBlockedLayerIds.length;
       props.onNotice(
         bt(

@@ -6,6 +6,7 @@ import { expect, type Locator, type Page, type TestInfo } from "@playwright/test
 
 import { openStudioLayerNavigator, openStudioMainMenu } from "../../scripts/lib/studio-shell-interactions";
 
+import { expectReadableControl } from "./expect-readable-control";
 import { drawingRecord } from "./studio-ai-drawing-layer-fixture";
 import { activateDrawingControl, closeDrawingInspector, drawingImageSrc, selectDrawingImage, type DrawingBackup } from "./studio-ai-drawing-layer-ui";
 import { historyDepth } from "./studio-auto-color-workflow";
@@ -127,7 +128,9 @@ export async function auditCelControls(page: Page, panel: Locator, info: TestInf
   const measured: Array<{ name: string; width: number; height: number }> = [];
   expect(await targets.count()).toBe(19);
   for (const target of await targets.all()) {
-    await target.scrollIntoViewIfNeeded(); await expect(target).toBeInViewport();
+    // 고정된 작업 패널 머리글을 피해 실제 클릭을 받을 위치까지 스크롤한다.
+    await target.click({ trial: true, timeout: 10_000 });
+    await expect(target).toBeInViewport();
     const bounds = await target.boundingBox(); if (!bounds) throw new Error("새 명암 컨트롤의 실제 크기가 없습니다.");
     expect(bounds.width).toBeGreaterThanOrEqual(44); expect(bounds.height).toBeGreaterThanOrEqual(44);
     measured.push({ name: await target.getAttribute("aria-label") ?? await target.textContent() ?? "", width: bounds.width, height: bounds.height });
@@ -135,8 +138,20 @@ export async function auditCelControls(page: Page, panel: Locator, info: TestInf
   expect(await controls.evaluate(element => getComputedStyle(element).wordBreak)).toBe("keep-all");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   const result = await new AxeBuilder({ page }).include('[data-studio-normal-cel-controls="true"]').withRules(["color-contrast"]).analyze();
-  await info.attach("cel-controls-accessibility", { body: JSON.stringify({ measured, violations: result.violations, incomplete: result.incomplete }), contentType: "application/json" });
-  expect(result.violations).toEqual([]); expect(result.incomplete).toEqual([]);
+  expect(result.violations).toEqual([]);
+  const contrast: string[] = [];
+  for (const node of result.incomplete.flatMap(rule => rule.nodes)) {
+    // axe가 판정하지 못한 글자는 브라우저의 실제 전경색과 합성 배경색을 개별 측정한다.
+    expect(node.target).toHaveLength(1);
+    const [selector] = node.target;
+    if (typeof selector !== "string") throw new Error("대비를 다시 측정할 글자 위치가 없습니다.");
+    const text = page.locator(selector);
+    await text.scrollIntoViewIfNeeded();
+    await expect(text).toBeInViewport();
+    await expectReadableControl(text);
+    contrast.push(selector);
+  }
+  await info.attach("cel-controls-accessibility", { body: JSON.stringify({ measured, contrast, violations: result.violations, incomplete: result.incomplete }), contentType: "application/json" });
   await controls.getByRole("checkbox", { name: "셀 명암 사용", exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("cel-lighting-controls.png") });
   const preview = panel.getByRole("img", { name: "노멀맵 조명 미리보기", exact: true });
