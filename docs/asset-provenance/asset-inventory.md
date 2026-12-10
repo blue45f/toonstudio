@@ -150,8 +150,9 @@ Volume 1」(EmaceArt · RG Poly)의 3D 에셋 배선이 이미 있다(`docs/stud
 더한 범주, 곧 권리자가 유료 플랜으로 직접 생성해 그 서비스 약관상 소유하는 산출물을 적는다. 조건의 정본은
 `docs/studio/3d-webtoon-diversity-program-20261023.md` 5절 1원칙이다.
 - 권리자 계정의 유료 플랜에서 만들어 약관상 결과물이 생성한 사용자에게 귀속된다.
-- 파일마다 출처 기록(서비스 · 작업 ID · 생성일 · 프롬프트 · 원본 SHA-256 · 바이트 수 · 후처리 내역 · 시각 QA 판정)을 manifest와 GLB
-  `asset.extras.provenance`에 남긴다.
+- 파일마다 출처 기록(서비스 · 작업 ID · 생성일 · 프롬프트 · 원본 SHA-256 · 바이트 수 · 후처리 내역 · 시각 QA 판정)을 manifest에
+  남기고, 그중 생성 · 권리 요약(서비스 · 작업 ID · 생성일 · 원본 SHA-256 · 바이트 수 · 후처리 내역 · 권리)은 GLB
+  `asset.extras.provenance`에도 남긴다.
 - `LICENSES.md`에 CC0가 아니고 제3자에게 재배포 권한을 주지 않는다고 적는다. AI 생성 식별 정보와 메타데이터는 지우지 않는다.
 
 이 조건으로 들인 팩은 Meshy 채색 텍스처 소품 26종이다(`apps/web/public/assets/3d/meshy-painted-v1/`, GLB 26개 5,642,516바이트,

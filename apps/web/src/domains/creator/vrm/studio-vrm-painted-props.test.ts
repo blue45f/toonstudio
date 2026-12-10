@@ -41,6 +41,7 @@ import {
   VRM_PROPS,
   type PropGltfGeometrySource,
 } from "./studio-vrm-props";
+import { buildVroidHairGroupMeshBundle } from "./studio-vroid-atelier-hair";
 
 import type { VRM } from "@pixiv/three-vrm";
 
@@ -205,8 +206,8 @@ function surfaceDistance(triangles: readonly Triangle[], point: Vector3): number
 }
 
 /**
- * 머리 본에 붙인 소품을 캐릭터 장면의 이름 기반 패스(사용자 색 · 헤어 교체 · 원본 의상 수집 · 눈 하이라이트)가
- * 어떻게 읽는지 모은다. 화면과 같은 순서로 MToon 통합을 먼저 거친다.
+ * 머리 본에 붙인 소품을 캐릭터 장면의 이름 기반 패스(사용자 색 · 포지와 셰이퍼 VRoid 헤어의 원본 헤어 교체 ·
+ * 원본 의상 수집 · 눈 하이라이트)가 어떻게 읽는지 모은다. 화면과 같은 순서로 MToon 통합을 먼저 거친다.
  */
 function characterSceneReading(prop: Object3D, propId: string) {
   const scene = new Group();
@@ -228,12 +229,17 @@ function characterSceneReading(prop: Object3D, propId: string) {
   const before = bodies.map(lit);
   applyVrmCustomColors(vrm, { body: "#ff0000", face: "#00ff00", hair: "#0000ff", tops: "#ffff00", bottoms: "#00ffff" });
   const costume = collectStudioVrmCostumeMeshes(vrm);
+  // 셰이퍼 VRoid 헤어는 만들 때 장면의 원본 헤어를 숨기고, 폐기할 때 되돌린다.
+  const shaperHair = buildVroidHairGroupMeshBundle({ group: "twintail" }, vrm);
+  const shaperHairHidden = shaperHair.hiddenOriginalHairCount;
+  shaperHair.dispose();
   const reading = {
     bodyNames: [...new Set(bodies.map((mesh) => mesh.name))],
     bodyMaterials: [...new Set(bodies.map((mesh) => (mesh.material as Material).name))],
     outlineNames: [...new Set(outlines.map((mesh) => mesh.name))],
     recolored: bodies.filter((mesh, index) => lit(mesh) !== before[index]).length,
     replaceableHair: countDetectedVrmHairMeshes(vrm),
+    shaperHairHidden,
     costumeBodies: costume.filter(({ mesh }) => bodies.includes(mesh)).length,
     costumeOutlineSlots: [...new Set(costume.filter(({ mesh }) => outlines.includes(mesh)).map(({ slot }) => slot))],
     eyeDraws: analyzeCharacterEyeHighlightRig({ scene }).draws.length,
@@ -563,9 +569,11 @@ describe("채색 텍스처 소품 팩", () => {
     const painted = characterSceneReading(lease.object, asset.id);
     const original = characterSceneReading(procedural, asset.basePropId);
     // GLB의 내보내기 이름(`painted_flower_hairpin` 등)이 남으면 머리핀이 헤어로, 안대가 홍채로, 고양이 귀가 피부로 읽힌다.
+    // 외곽선 이름에는 소품 ID가 들어가므로(`hairpin_painted_v1:outline`) 셰이퍼 VRoid 헤어는 이름이 아니라
+    // 소품 부착 여부로 건너뛰어야 한다.
     expect(painted).toMatchObject({
       bodyNames: [""], bodyMaterials: ["prop-mtoon"], outlineNames: [`${asset.id}:outline`],
-      recolored: 0, replaceableHair: 0, costumeBodies: 0, eyeDraws: 0,
+      recolored: 0, replaceableHair: 0, shaperHairHidden: 0, costumeBodies: 0, eyeDraws: 0,
     });
     // 외곽선 이름에 들어가는 소품 ID만 다르고, 그 밖에는 원본과 똑같이 읽힌다.
     expect({ ...painted, outlineNames: [`${asset.basePropId}:outline`] }).toEqual(original);
