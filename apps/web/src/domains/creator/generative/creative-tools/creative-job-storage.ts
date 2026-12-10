@@ -3,7 +3,7 @@ import type { StudioOpfsAssetStore } from "../../studio-opfs-asset-store";
 import {
   assertCreativeJobCurrent as active, CREATIVE_JOB_LIMITS, CREATIVE_JOB_NAMESPACE as NAMESPACE,
   creativeJobConflict, creativeJobHeadSchema, creativeJobReferences, creativeJobRevisionSchema, creativeJobScopeKey,
-  corruptCreativeJobs, CreativeJobStorageError, creativeJobDigest, jobText as t, validateCreativeJobRecords,
+  corruptCreativeJobs, CreativeJobStorageError, creativeJobDigest, creativeJobLegacyChecked, jobText as t, validateCreativeJobRecords,
   type CreativeJobGuard, type CreativeJobHead, type CreativeJobRevision, type StoredCreativeJobRecord,
 } from "./creative-job-storage-model";
 
@@ -25,6 +25,8 @@ interface Mutation<T> {
   readonly records: readonly StoredCreativeJobRecord[];
   readonly result: T;
   readonly legacyImported?: boolean;
+  readonly legacyChecked?: boolean;
+  readonly legacySourceSignature?: string;
   readonly beforeCommit?: () => Promise<void>;
 }
 const headKey = (key: string) => "current:" + key;
@@ -95,7 +97,7 @@ export function createCreativeJobStorage(deps: CreativeJobStorageDependencies = 
         active(guard); const kv = await metadata(); active(guard);
         const before = await loaded(kv, scope, key, guard);
         const mutation = await action(before.value, assets); active(guard);
-        if (mutation.records === before.value?.jobs || !before.value && mutation.records.length === 0 && mutation.legacyImported === undefined) return mutation.result;
+        if (mutation.legacyChecked === undefined && (mutation.records === before.value?.jobs || !before.value && mutation.records.length === 0 && mutation.legacyImported === undefined)) return mutation.result;
         validateCreativeJobRecords(mutation.records);
         const cas = await assets(); active(guard);
         const previousHashes = new Set(creativeJobReferences(before.value?.jobs ?? []).map((ref) => ref.hash));
@@ -112,7 +114,9 @@ export function createCreativeJobStorage(deps: CreativeJobStorageDependencies = 
         }
         const revision = crypto.randomUUID();
         const value = creativeJobRevisionSchema.parse({ schemaVersion: 1, scope, revision, savedAt: new Date().toISOString(),
-          legacyImported: mutation.legacyImported ?? before.value?.legacyImported ?? false, jobs: mutation.records });
+          legacyImported: mutation.legacyImported ?? before.value?.legacyImported ?? false,
+          legacyChecked: mutation.legacyChecked ?? creativeJobLegacyChecked(before.value),
+          legacySourceSignature: mutation.legacySourceSignature ?? before.value?.legacySourceSignature, jobs: mutation.records });
         const record = JSON.stringify(value);
         if (record.length > CREATIVE_JOB_LIMITS.metadataCharacters) throw corruptCreativeJobs();
         active(guard);

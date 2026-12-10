@@ -4,7 +4,7 @@ import "reflect-metadata";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 
-import { ConflictException, Module, NotFoundException, type INestApplication } from "@nestjs/common";
+import { ConflictException, ForbiddenException, Module, NotFoundException, type ExecutionContext, type INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { json } from "express";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -104,6 +104,24 @@ describe("review photo HTTP authentication and CSRF boundary", () => {
     expect(intent.status).toBe(403);
     expect(upload.status).toBe(403);
     expect(handlers.intent).not.toHaveBeenCalled();
+    expect(handlers.authorizeUpload).not.toHaveBeenCalled();
+    expect(handlers.upload).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["누락된", undefined],
+    ["빈", ""],
+    ["중복된", ["photo-owner", "another-user"]],
+  ] as const)("%s 사용자 헤더는 마켓 가드가 입력 해석과 소유권 검사 전에 거부한다", async (_label, userId) => {
+    const request = {
+      headers: { "x-user-id": userId },
+      get params(): never { throw new Error("인증 전에 업로드 입력을 해석했습니다."); },
+    };
+    const context = {
+      switchToHttp: () => ({ getRequest: () => request }),
+    } as unknown as ExecutionContext;
+    const guard = app.get(MarketplaceReviewAttachmentUploadGuard);
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
     expect(handlers.authorizeUpload).not.toHaveBeenCalled();
     expect(handlers.upload).not.toHaveBeenCalled();
   });

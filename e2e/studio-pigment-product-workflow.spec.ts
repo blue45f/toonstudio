@@ -153,6 +153,9 @@ async function downloadClippedAppearanceSvg(page: Page, testInfo: TestInfo, name
   const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
   await openStudioExportPanel(page);
   const panel = page.locator('[data-studio-export-menu-panel="true"]');
+  const resolution = panel.locator('[data-studio-export-resolution="true"]');
+  if (await resolution.getAttribute("open") === null) await resolution.locator("summary").click();
+  await expect(resolution).toHaveAttribute("open", "");
   await expect(panel.getByRole("button", { name: "2×", exact: true })).toHaveAttribute("aria-pressed", "true");
   const summary = panel.locator('[data-studio-export-output-summary="true"]');
   await expect(summary).toContainText(`PNG · ${width} × ${height} px`);
@@ -799,6 +802,9 @@ async function verifyClipSemanticExportSettings(page: Page, scale: ClipSemanticS
   // 이전 원고의 인쇄 목표는 기본 화면 preset으로 해제하며 배율은 아래에서 따로 선택한다.
   await print.getByTestId("export-geometry-preset-webtoon72").click();
   if (scale === 2) {
+    const resolution = panel.locator('[data-studio-export-resolution="true"]');
+    if (await resolution.getAttribute("open") === null) await resolution.locator("summary").click();
+    await expect(resolution).toHaveAttribute("open", "");
     const scaleButton = panel.locator('[data-studio-export-basic="true"]').getByRole("button", { name: "2×", exact: true });
     await scaleButton.click();
     await expect(scaleButton).toHaveAttribute("aria-pressed", "true");

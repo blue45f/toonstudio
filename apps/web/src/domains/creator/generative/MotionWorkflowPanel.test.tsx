@@ -5,6 +5,7 @@ import { MotionWorkflowPanel } from "./MotionWorkflowPanel";
 import { createMotionWorkflow, motionWorkflowStorageKey } from "./motion-workflow-editor";
 import { serializeMotionWorkflow } from "./motion-workflow";
 import { createMotionWorkflowRepository, type MotionWorkflowSaved } from "./motion-workflow-storage";
+import * as databaseRuntime from "../studio-local-database-runtime";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => { const translate = (ko: string) => ko; return { useBilingual: () => translate }; });
 beforeEach(() => { localStorage.clear(); });
@@ -139,6 +140,21 @@ describe("시각 제작 흐름", () => {
     expect(screen.queryByRole("alert")).toBeNull(); expect(fieldValue("흐름 제목")).toBe("복구 중 편집한 초안");
     fireEvent.click(screen.getByRole("button", { name: "현재 흐름 저장" })); await ready();
     expect((await store.repository.load(scope))?.value.title).toBe("복구 중 편집한 초안");
+  });
+
+  it("캐시된 저장소 개방 실패는 실제 재불러오기 버튼을 눌렀을 때만 해제한다", async () => {
+    const store = fixture(); let retried = false;
+    const retry = vi.spyOn(databaseRuntime, "retryFailedStudioLocalDatabaseOpen").mockImplementation(async () => { retried = true; return true; });
+    store.db.kvGet.mockImplementation(async (namespace, key) => {
+      if (!retried) throw new Error("cached open failure");
+      return store.values.get(namespace + ":" + key) ?? null;
+    });
+    await open(vi.fn(), store);
+    expect(retry).not.toHaveBeenCalled(); expect(screen.getByRole("alert").textContent).toContain("기존 저장값은 그대로");
+    fireEvent.click(screen.getByRole("button", { name: "저장한 흐름 다시 불러오기" })); await ready();
+    expect(retry).toHaveBeenCalledOnce(); expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "현재 흐름 저장" })).toHaveProperty("disabled", false);
+    expect(store.db.kvCompareAndSet).not.toHaveBeenCalled();
   });
 
   it("가져온 JSON은 검증 후 초안에만 반영하고 잘못된 파일은 기존 초안을 보존한다", async () => {

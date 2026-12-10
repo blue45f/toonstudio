@@ -172,6 +172,66 @@ test("key control characters, path injection, and invalid operations never call 
   assert.equal(calls.length, 0);
 });
 
+test("API 키의 C0·공백·DEL·비 ASCII 문자와 길이 위반은 공급자 호출 전에 거부한다", async () => {
+  const { calls, client } = mockFetch([]);
+  const invalidCharacters = [
+    ...Array.from({ length: 33 }, (_, code) => String.fromCharCode(code)),
+    String.fromCharCode(127), "\u0080", "\u00a0", "한", "😀",
+  ];
+  for (const key of [...invalidCharacters.map((character) => KEY + character + "suffix"), "a".repeat(7), "a".repeat(513)]) {
+    await assert.rejects(() => client.catalog(key, "balance"), (error: unknown) => {
+      assert.ok(error instanceof MotionValidationError);
+      assert.equal(error.field, "apiKey");
+      return true;
+    });
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("API 키는 출력 가능한 ASCII 경계 문자와 8·512자 길이를 그대로 전송한다", async () => {
+  const keys = ["!~".repeat(4), "!~".repeat(256)];
+  const { calls, client } = mockFetch(keys.map(() => reply({ credit_monthly: 0, credit_package: 1 })));
+  for (const key of keys) await client.catalog(key, "balance");
+  assert.equal(calls.length, keys.length);
+  for (const [index, key] of keys.entries()) {
+    assert.equal(new Headers(calls[index].init?.headers).get("API-KEY"), key);
+    assert.equal(calls[index].url, "https://app-api.pixverse.ai/openapi/v2/account/balance");
+  }
+});
+
+test("작업 ID의 제어 문자·DEL·비 ASCII와 경로 구문은 조회 URL에 삽입하지 않는다", async () => {
+  const { calls, client } = mockFetch([]);
+  const invalidIds = [
+    ...Array.from({ length: 33 }, (_, code) => "123" + String.fromCharCode(code)),
+    "123" + String.fromCharCode(127), "한글", "１２３", "123😀", "../account/balance", "123\\account", "123?next=balance", "123#fragment",
+  ];
+  for (const id of invalidIds) await assert.rejects(() => client.status(KEY, "video", id), MotionValidationError);
+  assert.equal(calls.length, 0);
+});
+
+test("검증된 요청 경로에도 C0·공백·역슬래시·상위 경로·외부 출처를 다시 차단한다", async () => {
+  const contract = await import("./motion-provider-contract");
+  const request = contract.validateMotionRequest("text-to-video", PAYLOAD);
+  const validate = vi.spyOn(contract, "validateMotionRequest");
+  const { calls, client } = mockFetch([]);
+  const invalidPaths = [
+    ...Array.from({ length: 33 }, (_, code) => "/openapi/v2/video/" + String.fromCharCode(code) + "generate"),
+    "/openapi/v2/video\\generate", "/openapi/v2/../account/balance", "/openapi/v1/video/generate",
+    "//attacker.example/openapi/v2/video/generate", "https://attacker.example/openapi/v2/video/generate",
+  ];
+  try {
+    for (const path of invalidPaths) {
+      validate.mockReturnValue({ ...request, path });
+      await assert.rejects(() => client.submit(KEY, "text-to-video", PAYLOAD), (error: unknown) => {
+        assert.ok(error instanceof MotionValidationError);
+        assert.equal(error.field, "path");
+        return true;
+      });
+    }
+    assert.equal(calls.length, 0);
+  } finally { validate.mockRestore(); }
+});
+
 test("task result identity is checked before exposing output", async () => {
   const { client } = mockFetch([reply({ id: 124, status: 1, url: "https://media.pixverse.ai/result.mp4" })]);
   await rejectsCode(() => client.status(KEY, "video", "123"), "INVALID_RESPONSE", false);
@@ -222,6 +282,14 @@ test("provider states stay distinct and unsafe or missing outputs are unavailabl
     credentialUrl.href, "https://media.pixverse.ai:8443/a.mp4", "https://127.0.0.1/a.mp4"]) {
     assert.equal(safeMotionOutputUrl(unsafe), undefined);
   }
+});
+
+test("산출물 URL은 C0·공백·DEL을 거부하고 허용된 호스트의 유니코드 경로는 보존한다", () => {
+  for (const code of [...Array.from({ length: 33 }, (_, value) => value), 127]) {
+    assert.equal(safeMotionOutputUrl("https://media.pixverse.ai/result" + String.fromCharCode(code) + ".mp4"), undefined);
+  }
+  assert.equal(safeMotionOutputUrl("https://media.pixverse.ai/한글😀.mp4"),
+    "https://media.pixverse.ai/%ED%95%9C%EA%B8%80%F0%9F%98%80.mp4");
 });
 
 test("response limits apply to streamed bytes even without content-length", async () => {
@@ -315,6 +383,20 @@ test("catalog results expose bounded metadata instead of untrusted envelope fiel
   assert.equal(items[0].thumbnail_video_url, undefined);
   assert.deepEqual(items[0].credit_consume, [{ consume_desc_key: "720p", credit: 15 }]);
   assert.ok(!JSON.stringify(result).includes(KEY));
+});
+
+test("카탈로그 문구의 C0·DEL만 공백으로 바꾸고 유니코드 코드 포인트 단위로 제한한다", async () => {
+  const controls = Array.from({ length: 32 }, (_, code) => String.fromCharCode(code)).join("") + String.fromCharCode(127);
+  const { client } = mockFetch([reply({ effect_items: [
+    { template_id: 1, display_name: "한😀" + controls + " \u0085\u00a0끝" },
+    { template_id: 2, display_name: "😀".repeat(201) },
+  ] })]);
+  const result = await client.catalog(KEY, "templates");
+  const items = result.data?.items;
+  assert.ok(Array.isArray(items));
+  assert.equal(items.length, 2);
+  assert.equal(items[0].display_name, "한😀" + " ".repeat(33) + " \u0085\u00a0끝");
+  assert.equal(items[1].display_name, "😀".repeat(200));
 });
 
 test("카탈로그의 마지막 페이지는 total이 꽉 차더라도 다음 페이지를 만들지 않는다", async () => {

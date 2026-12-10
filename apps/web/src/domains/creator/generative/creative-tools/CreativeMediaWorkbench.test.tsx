@@ -14,7 +14,7 @@ interface ManagerFixture {
   refresh: Mock<(id: string) => Promise<void>>;
   start: Mock<(request: CreativeRequest) => Promise<string | null>>;
   subscribe: (listener: () => void) => () => void;
-  getSnapshot: () => { ready: boolean; busy: boolean; jobs: never[]; error: string };
+  getSnapshot: () => { ready: boolean; busy: boolean; jobs: never[]; error: string; legacyImportAvailable?: boolean };
 }
 const mocks = vi.hoisted(() => ({
   key: "fixture-first-key", listeners: new Set<() => void>(), managers: Array<ManagerFixture>(),
@@ -30,8 +30,8 @@ vi.mock("../../ai/studio-lora-job-scope", () => ({
 vi.mock("./creative-job-manager", () => ({ createCreativeJobManager: mocks.create }));
 vi.mock("./creative-input", () => ({ readCreativeReference: mocks.read }));
 vi.mock("./CreativeToolComposer", () => ({
-  CreativeToolComposer: ({ tool, connected, initialReference }: { tool: CreativeTool; connected: boolean; initialReference?: CreativeReference }) =>
-    <div data-testid="composer-state" data-tool={tool.id} data-connected={String(connected)} data-reference={initialReference?.id ?? ""} />,
+  CreativeToolComposer: ({ tool, connected, ready, initialReference }: { tool: CreativeTool; connected: boolean; ready: boolean; initialReference?: CreativeReference }) =>
+    <div data-testid="composer-state" data-tool={tool.id} data-connected={String(connected)} data-ready={String(ready)} data-reference={initialReference?.id ?? ""} />,
 }));
 vi.mock("./CreativeJobHistory", () => ({
   CreativeJobHistory: ({ onReuse, onLayer }: { onReuse: (artifact: CreativeArtifact) => void; onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring") => void }) => <>
@@ -95,6 +95,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("제작 작업실의 계정·프로젝트 범위와 지연 결과", () => {
+  it("현재 원장을 읽었더라도 이전 작업 확인 전에는 유료 폼을 준비 완료로 표시하지 않는다", () => {
+    const create = mocks.create.getMockImplementation(); if (!create) throw new Error("fixture 누락");
+    mocks.create.mockImplementation((options) => {
+      const manager = create(options); const snapshot = { ...manager.getSnapshot(), legacyImportAvailable: true };
+      manager.getSnapshot = () => snapshot; return manager;
+    });
+    mount();
+    expect(screen.getByTestId("composer-state").getAttribute("data-ready")).toBe("false");
+    expect(mocks.managers[0]?.start).not.toHaveBeenCalled();
+  });
   it("키가 없어도 로컬 도구를 열고 유료 manager를 만들지 않는다", () => {
     mocks.key = ""; mount(); selectTool("image-resize");
     expect(screen.getByTestId("composer-state").getAttribute("data-tool")).toBe("image-resize");

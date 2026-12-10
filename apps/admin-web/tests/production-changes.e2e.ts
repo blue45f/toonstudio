@@ -67,13 +67,13 @@ test("네이티브 메뉴에서 생성·충돌 비교·캡처 저장 후 서버 
   await dialog.getByLabel("변경 목적과 요청 내용", { exact: true }).fill("합성 자료로 충돌 비교 폼 확인");
   await dialog.getByLabel("다음 조치", { exact: true }).fill("합성 로컬·원격 근거 확인");
   await dialog.getByRole("button", { name: "초안 저장", exact: true }).click();
-  await expect(dialog.getByRole("button", { name: "Conflict Center", exact: true })).toBeVisible();
-  await dialog.getByRole("button", { name: "Conflict Center", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "충돌 비교", exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "충돌 비교", exact: true }).click();
   await dialog.getByRole("combobox", { name: "충돌 여부", exact: true }).selectOption("open");
   const local = dialog.locator(".pc-comparison-side--local");
   const remote = dialog.locator(".pc-comparison-side--remote");
-  await local.getByLabel("변경 Revision", { exact: true }).fill("local-browser-r2");
-  await remote.getByLabel("변경 Revision", { exact: true }).fill("remote-browser-r3");
+  await local.getByLabel("변경 버전", { exact: true }).fill("local-browser-r2");
+  await remote.getByLabel("변경 버전", { exact: true }).fill("remote-browser-r3");
   await local.locator('input[type="file"]').setInputFiles({ name: "synthetic.png", mimeType: "image/png", buffer: image });
   await expect(local.getByRole("img")).toBeVisible();
   await expect(local.getByRole("img")).toHaveJSProperty("naturalWidth", 2);
@@ -88,8 +88,8 @@ test("네이티브 메뉴에서 생성·충돌 비교·캡처 저장 후 서버 
   await page.reload();
   await page.getByRole("button", { name: /합성 제작 변경 브라우저 확인/ }).click();
   dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Conflict Center", exact: true }).click();
-  await expect(dialog.locator(".pc-comparison-side--local").getByLabel("변경 Revision", { exact: true })).toHaveValue("local-browser-r2");
+  await dialog.getByRole("button", { name: "충돌 비교", exact: true }).click();
+  await expect(dialog.locator(".pc-comparison-side--local").getByLabel("변경 버전", { exact: true })).toHaveValue("local-browser-r2");
 });
 
 test("409의 초안을 보존하고 권한 재확인 중 최상위 모달도 숨긴다", async ({ page }) => {
@@ -131,7 +131,7 @@ test("390px 운영자 화면에서 필터·10상태 칸반·읽기 전용 비교
   await page.getByRole("button", { name: /합성 장면 변경 요청/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("요청 제목 *", { exact: true })).toBeDisabled();
-  await dialog.getByRole("button", { name: "Conflict Center", exact: true }).click();
+  await dialog.getByRole("button", { name: "충돌 비교", exact: true }).click();
   await expect(dialog.getByRole("heading", { name: "로컬 변경", exact: true })).toBeVisible();
   await expect(dialog.getByRole("heading", { name: "원격 변경", exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "기록 저장", exact: true })).toHaveCount(0);

@@ -6,6 +6,7 @@ import { externalizeCreativeArtifact, externalizeCreativeJob, hydrateCreativeArt
 import {
   assertCreativeJobCurrent as active, CREATIVE_JOB_LIMITS as LIMITS, creativeJobSchema, creativeJobSummary, creativeJobConflict,
   jobText as t, parseLegacyCreativeJobs, retainedCreativeJobBytes, storedCreativeJobSchema, terminalCreativeJob as terminal,
+  creativeJobLegacyChecked, CreativeJobStorageError,
   type CreativeJob, type CreativeJobGuard, type CreativeJobSummary, type CreativeJobUpdate, type StoredCreativeJobRecord,
 } from "./creative-job-storage-model";
 
@@ -33,13 +34,14 @@ export function createCreativeJobStore(options: CreativeJobStorageDependencies =
   return {
     list, get,
     getSummary: (scope: string, id: string, guard: CreativeJobGuard = () => true) => storage.read(scope, guard, async (value) => creativeJobSummary(find(value?.jobs ?? [], id).job)),
-    isLegacyImportAvailable: (scope: string, guard: CreativeJobGuard = () => true) => storage.read(scope, guard, async (value) => value === null),
+    isLegacyImportAvailable: (scope: string, guard: CreativeJobGuard = () => true) => storage.read(scope, guard, async (value) => !creativeJobLegacyChecked(value)),
     cleanupPending: storage.cleanupPending,
     async prepare(scope: string, input: CreativeJob, guard: CreativeJobGuard = () => true): Promise<CreativeJob> {
       const job = creativeJobSchema.parse(input);
       if (job.state !== "prepared" || job.providerRequestId || job.artifactCount) throw new Error(t("새 작업의 준비 상태가 올바르지 않아요.", "The new job is not in a valid prepared state."));
       const fingerprint = creativeRequestFingerprint(job.request);
       return storage.mutate(scope, guard, async (value, assets) => {
+        if (!creativeJobLegacyChecked(value)) throw new CreativeJobStorageError("legacy-check-required", t("새 작업 전에 이전 작업 확인을 눌러 주세요. 기존 미확정 작업을 먼저 회수해 중복 접수를 막습니다.", "Check previous jobs before starting a new job. Recover uncertain jobs first to prevent duplicate submissions."));
         const records = value?.jobs ?? [];
         if (records.some((record) => record.job.id === job.id || record.fingerprint === fingerprint && !terminal(record.job.state))) {
           throw new Error(t("같은 입력의 작업이 이미 있어요. 기존 작업을 조회해 주세요.", "A job with the same input already exists. Check the existing job."));
@@ -120,20 +122,29 @@ export function createCreativeJobStore(options: CreativeJobStorageDependencies =
     },
     async importLegacy(scope: string, guard: CreativeJobGuard = () => true): Promise<{ imported: number; found: boolean }> {
       return storage.mutate<{ imported: number; found: boolean }>(scope, guard, async (value, assets) => {
-        // 빈 목록이더라도 현재 포인터가 있으면 기존 삭제·가져오기 결정을 보존한다.
-        if (value) throw new Error(t("현재 저장 기록이 있는 범위에는 이전 기록을 다시 가져올 수 없어요.", "Previous records cannot be imported into a scope that already has current history."));
+        // 완료된 확인은 반복하지 않는다. 기존 삭제 결정과 이전 버전의 성공한 이관도 보존한다.
+        if (value && creativeJobLegacyChecked(value)) return { records: value.jobs, result: { imported: 0, found: value.legacyImported } };
         const raw = await storage.readLegacy(scope, guard); active(guard);
-        if (raw === null) return { records: [], result: { imported: 0, found: false } };
-        const before = await parseLegacyCreativeJobs(raw, scope, guard);
-        const records: StoredCreativeJobRecord[] = []; const cas = await assets(); active(guard);
+        const before = await parseLegacyCreativeJobs(raw ?? [], scope, guard);
+        const current = value?.jobs ?? [];
+        if (current.length + before.records.length > LIMITS.jobs) throw new Error(t("이전 작업과 현재 작업이 보관 한도를 넘습니다. 현재 완료 원본을 내려받아 정리한 뒤 다시 확인해 주세요. 두 원장은 보존했습니다.", "Previous and current jobs exceed the archive limit. Download and remove completed current jobs, then check again. Both ledgers were retained."));
+        const ids = new Set(current.map((record) => record.job.id));
+        const requests = new Set(current.flatMap((record) => record.job.providerRequestId ? [record.job.providerRequestId] : []));
+        if (before.records.some((record) => ids.has(record.job.id) || record.job.providerRequestId && requests.has(record.job.providerRequestId))) {
+          throw new Error(t("이전 원장과 현재 원장의 작업 ID 또는 공급자 요청 ID가 충돌합니다. 두 원본을 그대로 보존했으며 새 접수를 중단했습니다.", "A job ID or provider request ID conflicts between the previous and current ledgers. Both originals were retained and new submissions remain blocked."));
+        }
+        const activeJobs = current.filter((record) => !terminal(record.job.state)).length + before.records.filter((record) => !terminal(record.job.state)).length;
+        if (retainedCreativeJobBytes(current) + before.bytes + activeJobs * LIMITS.resultBytes > LIMITS.scopeBytes) throw new Error(t("이전 원본까지 보관할 여유가 없습니다. 현재 완료 원본을 내려받아 정리한 뒤 다시 확인해 주세요. 두 원장은 보존했습니다.", "There is insufficient room for the previous originals. Download and remove completed current jobs, then check again. Both ledgers were retained."));
+        const records: StoredCreativeJobRecord[] = [...current]; const cas = await assets(); active(guard);
         for (const old of before.records) {
           const record = await externalizeCreativeJob(old.job, cas, guard); const artifacts = [];
           for (const { sha256: _sha256, ...artifact } of old.artifacts) artifacts.push(await externalizeCreativeArtifact(artifact, cas, guard));
-          records.push({ ...record, artifacts }); active(guard);
+          records.push({ ...record, artifacts, legacyRecoverySignature: before.signature }); active(guard);
         }
-        return { records, legacyImported: true, result: { imported: records.length, found: true }, beforeCommit: async () => {
+        return { records, legacyImported: raw !== null, legacyChecked: true, legacySourceSignature: before.signature,
+          result: { imported: before.records.length, found: raw !== null }, beforeCommit: async () => {
           const latest = await storage.readLegacy(scope, guard); active(guard);
-          if (latest === null || (await parseLegacyCreativeJobs(latest, scope, guard)).signature !== before.signature) throw creativeJobConflict();
+          if ((await parseLegacyCreativeJobs(latest ?? [], scope, guard)).signature !== before.signature) throw creativeJobConflict();
         } };
       });
     },

@@ -3,7 +3,10 @@ import { assertCreativeJobCurrent as active, creativeJobScopeKey, jobText as t, 
 const DATABASE = "toonstudio-creative-media-jobs";
 const TABLE = "jobs";
 
-/** 사용자가 가져오기를 누른 경우에만 이전 범위를 읽는다. 이전 DB는 생성·갱신·삭제하지 않는다. */
+/**
+ * 사용자가 가져오기를 누른 경우에만 이전 범위를 읽는다. 이전 DB는 생성·갱신·삭제하지 않는다.
+ * 구버전 탭은 Web Lock을 쓰지 않아 새 원장의 CAS로 차단할 수 없다. 확인 전 다른 탭을 새로고침하거나 닫는다.
+ */
 export async function readLegacyCreativeJobs(scope: string, guard: CreativeJobGuard = () => true,
   factory: IDBFactory | undefined = globalThis.indexedDB): Promise<unknown[] | null> {
   creativeJobScopeKey(scope); active(guard);

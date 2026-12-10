@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { allow, compact, finding, type BrowserKvAllowance, type BrowserKvFinding } from "./__fixtures__/studio-browser-kv-findings";
 import { browserKvDeleteCases } from "./__fixtures__/studio-browser-kv-delete-cases";
 import { createMemoryMapReceiverCheck, receiverAndMethod } from "./__fixtures__/studio-browser-kv-receiver";
+import { assertReviewedProductStorageBoundaries, assertReviewedStorageNarrowness, reviewedProductStorageAllowances } from "./__fixtures__/studio-browser-kv-reviewed-product-stores";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = resolve(HERE, "../../../../../");
@@ -329,6 +330,7 @@ const REVIEW_TOOL_LOCAL_STATE =
   "Device-local working state of a review or QC tool (compare session, compare comments, playlist verdicts, vote sessions, an unsent external-review draft, or a per-episode QC summary); losing it cannot alter the canvas document, the manuscript pin document, or server approval records.";
 
 const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
+  ...reviewedProductStorageAllowances,
   allow("apps/web/src/domains/creator/brush/studio-brush-mutator.ts", "local-storage-write", '"toonstudio:brush-mutation-ranges:v1"', 1, "크기 비율·회전 각도·색상 변화 폭 세 숫자만 저장한다.", "StudioBrushMutatorControls.test.tsx가 값의 범위와 난수 적용을 검증한다."),
   allow("apps/web/src/domains/creator/brush/studio-brush-mutator.ts", "local-storage-cleanup", '"toonstudio:brush-mutation-ranges:v1"', 1, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/color/studio-color-history-scope.ts", "local-storage-write", '"toonstudio:color-history-scope:v1"', 1, "최근 색 보기 범위의 global/document 설정만 저장한다.", "studio-color-history-scope.test.ts가 범위 정규화와 문서별 선택을 검증한다."),
@@ -988,33 +990,11 @@ describe("Studio browser-KV authority boundary", () => {
     }
   });
   it("추가 검토한 생성·인계·제작 메모·배지·캐시 selector의 허용은 소유자·키·종류·호출 수를 넘지 않는다", () => {
-    for (const relativePath of [
-      "offline/studio-offline-owner-receipt.ts",
-      "ai/studio-ai-generation-queue-store.ts",
-      "bg3d/studio-bg3d-live-ink-bake-bridge.ts",
-      "fresh-ideas/serialization-pace-model.ts",
-      "studio-shell/studio-project-team-kanban-store.ts",
-      "virtual-space/studio-virtual-space-work-status.ts",
-      "hyper-automation-os/hyper-automation-catalog.ts",
-      "support-chat-ai/support-ai-chat-client.ts",
-      "localization-sync-pro/studio-offline-sync-legacy-export.ts",
-      "generative/layered-stage-legacy-reader.ts",
-      "generative/creative-tools/creative-job-legacy-reader.ts",
-      "character-platform/ui/character-preset-ink-choice-memory.ts",
-    ]) {
-      const file = `apps/web/src/domains/creator/${relativePath}`;
-      const source = readFileSync(resolve(WORKSPACE_ROOT, file), "utf8");
-      const allowances = ALLOWANCES.filter(entry => entry.file === file);
-      const findings = analyzeBrowserKvSource(file, source);
-      expect(unauthorizedFindings(findings, allowances), file).toEqual([]);
-      expect(unauthorizedFindings([...findings, ...findings], allowances), file).not.toEqual([]);
-      expect(unauthorizedFindings(findings.map(entry => ({ ...entry, key: "other-key" })), allowances), file).not.toEqual([]);
-      expect(unauthorizedFindings(analyzeBrowserKvSource(`${file}.other.ts`, source), allowances), file).not.toEqual([]);
-      expect(unauthorizedFindings(analyzeBrowserKvSource(file, `${source}\nlocalStorage.setItem("studio-project-document", payload);`), allowances), file).not.toEqual([]);
-      const cleanup = findings.find(entry => entry.kind === "local-storage-cleanup");
-      if (cleanup) expect(unauthorizedFindings(findings.map(entry => entry === cleanup
-        ? { ...entry, kind: "local-storage-write" as const } : entry), allowances)).not.toEqual([]);
-    }
+    assertReviewedStorageNarrowness({ root: WORKSPACE_ROOT, allowances: ALLOWANCES, analyze: analyzeBrowserKvSource, unauthorized: unauthorizedFindings });
+  });
+
+  it("검토한 SQLite 포트·세션 복구·설정·제작 설계는 기본 저장소와 검증 경계를 유지한다", () => {
+    assertReviewedProductStorageBoundaries({ root: WORKSPACE_ROOT, allowances: ALLOWANCES, analyze: analyzeBrowserKvSource, unauthorized: unauthorizedFindings });
   });
 
   it("keeps every allowance narrow, justified, and reviewable", () => {
