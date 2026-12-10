@@ -25,10 +25,11 @@ type ClassChoice = Awaited<ReturnType<typeof fetchMyEducationClasses>>["items"][
 const inputClass = "min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 
 export function EducationConversationShareDialog(props: EducationConversationShareDialogProps) {
+  const { onClose } = props;
   const actor = useEducationConversationActor();
   const [openedActor] = useState(actor);
   const allowed = actor === openedActor && Boolean(getAuthUserId()) && (props.canAccess?.() ?? true);
-  useEffect(() => { if (!allowed) props.onClose(); }, [allowed, props.onClose]);
+  useEffect(() => { if (!allowed) onClose(); }, [allowed, onClose]);
   const selected = parseClassroomConversationMessages(props.messages);
   const selectionKey = selected.ok ? JSON.stringify(selected.value) : "invalid";
   if (!allowed) return null;

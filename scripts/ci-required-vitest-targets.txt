@@ -80,6 +80,7 @@ apps/api/src/modules/creator/user-facing-error.test.ts
 apps/api/src/modules/customer-support
 apps/api/src/modules/education-lti/education-lti.service.test.ts
 apps/api/src/modules/education/education-conversation.contract.test.ts
+apps/api/src/modules/education/education-conversation.integration.test.ts
 apps/api/src/modules/education/education-conversation.service.test.ts
 apps/api/src/modules/education/education-membership-lifecycle.test.ts
 apps/api/src/modules/final-submission
@@ -194,6 +195,7 @@ apps/web/src/domains/collaboration/hiring/plaza/floor/PlazaFloorStage.test.tsx
 apps/web/src/domains/collaboration/hiring/plaza/plaza-accessibility-interactions.test.tsx
 apps/web/src/domains/community/CreationSharePage.test.tsx
 apps/web/src/domains/community/attachments/community-attachment-api.test.ts
+apps/web/src/domains/community/attachments/CommunityPostAttachments.test.tsx
 apps/web/src/domains/community/attachments/community-attachment-drafts.test.tsx
 apps/web/src/domains/community/components/fan-cafe-incoming-draft.test.tsx
 apps/web/src/domains/community/components/fan-cafe-panel.submission.test.tsx
