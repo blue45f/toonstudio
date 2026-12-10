@@ -106,6 +106,7 @@ jobs:
             !/apps/web/public/assets/studio/**/*.png
             !/apps/web/public/assets/studio/**/*.webp
             !/apps/web/public/assets/studio/**/*.hdr
+            /apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png
             !/artifacts/
             !/docs/
             !/tests/benchmarks/results/

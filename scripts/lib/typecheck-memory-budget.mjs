@@ -294,13 +294,16 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
     Math.min(nodeOptionsHeapMb, safeHostHeapMb, freeCeilingMb),
   );
   if (heapMb <= effective.heapMb) return effective;
-  const maxBytes = heapMb >= 16384
-    ? Math.max(effective.maxBytes, 32 * MIB)
-    : heapMb >= 12288
-      ? Math.max(effective.maxBytes, 12 * MIB)
-      : heapMb >= 11264
-        ? Math.max(effective.maxBytes, 8 * MIB)
-        : effective.maxBytes;
+  // CLI·환경 설정과 auto-tune으로 확정한 명시 예산은 힙을 키워도 다시 올리지 않는다.
+  const maxBytes = effective.explicitMaxBytes
+    ? effective.maxBytes
+    : heapMb >= 16384
+      ? Math.max(effective.maxBytes, 32 * MIB)
+      : heapMb >= 12288
+        ? Math.max(effective.maxBytes, 12 * MIB)
+        : heapMb >= 11264
+          ? Math.max(effective.maxBytes, 8 * MIB)
+          : effective.maxBytes;
   return {
     ...effective,
     heapMb,

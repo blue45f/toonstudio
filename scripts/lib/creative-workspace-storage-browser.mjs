@@ -37,10 +37,7 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
     const scope = managerModule.creativeJobScope(ownerId, projectId, fixtureKey);
     const motionScope = { ownerId, projectId };
     check((await jobs.list(scope)).length === 0, "새 작업 범위가 비어 있지 않습니다.");
-    check((await jobs.isLegacyImportAvailable(scope)) === true, "새 작업 범위의 이전 작업 확인 상태가 올바르지 않습니다.");
-    const legacy = await jobs.importLegacy(scope);
-    check(legacy.imported === 0 && legacy.found === false && !(await jobs.isLegacyImportAvailable(scope)),
-      "새 fixture 범위의 이전 작업 확인 영수증을 보존하지 못했습니다.");
+    check((await jobs.isLegacyImportAvailable(scope)) === true, "새 작업 범위의 이전 작업 확인이 이미 완료됐습니다.");
     check(await motion.load(motionScope) === null, "새 제작 흐름 범위가 비어 있지 않습니다.");
     const storyKey = storyKeyFor(motionScope);
     const emptyStory = await storyStore.read(storyKey, currentDocument);
@@ -56,8 +53,21 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
     const jobId = crypto.randomUUID();
     const now = new Date().toISOString();
     const requestFingerprint = requestModule.creativeRequestFingerprint(request);
-    await jobs.prepare(scope, { id: jobId, operation: request.operation, prompt, request,
-      state: "prepared", artifactCount: 0, createdAt: now, updatedAt: now });
+    const job = { id: jobId, operation: request.operation, prompt, request,
+      state: "prepared", artifactCount: 0, createdAt: now, updatedAt: now };
+    let uncheckedRejected = false;
+    try { await jobs.prepare(scope, job); }
+    catch (cause) {
+      if (cause?.code !== "legacy-check-required") throw cause;
+      uncheckedRejected = true;
+    }
+    check(uncheckedRejected, "이전 작업 확인 전 준비 요청이 차단되지 않았습니다.");
+    check((await jobs.list(scope)).length === 0 && (await jobs.isLegacyImportAvailable(scope)) === true,
+      "차단된 준비 요청이 작업이나 이전 작업 확인 상태를 변경했습니다.");
+    const legacy = await jobs.importLegacy(scope);
+    check(legacy.imported === 0 && legacy.found === false && (await jobs.isLegacyImportAvailable(scope)) === false,
+      "빈 이전 작업 확인의 영수증을 확정하지 못했습니다.");
+    await jobs.prepare(scope, job);
     const prepared = await jobs.get(scope, jobId);
     check(prepared.state === "prepared" && !prepared.providerRequestId && prepared.request.references[0]?.dataUrl === sourceData,
       "준비 상태의 실제 입력 원본을 복원하지 못했습니다.");
@@ -96,10 +106,9 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
   } else {
     check(performance.timeOrigin !== expected.documentTimeOrigin, "새 문서로 reload한 뒤 복원을 확인해야 합니다.");
   }
-  check((await jobs.isLegacyImportAvailable(expected.scope)) === false, "이전 작업 확인 영수증이 보존되지 않았습니다.");
   check(sourceSha256 === expected.sourceSha256 && bytes.byteLength === expected.bytes, "검증 PNG 원본이 바뀌었습니다.");
+  check((await jobs.isLegacyImportAvailable(expected.scope)) === false, "이전 작업 확인 영수증이 보존되지 않았습니다.");
   const summaries = await jobs.list(expected.scope);
-  check(!(await jobs.isLegacyImportAvailable(expected.scope)), "이전 작업 확인 영수증이 reload 뒤 유지되지 않았습니다.");
   check(summaries.length === 1 && summaries[0].id === expected.jobId && summaries[0].state === "completed",
     "완료 작업 목록이 보존되지 않았습니다.");
   check(summaries.every((job) => !("request" in job)) && !JSON.stringify(summaries).includes("data:"),
@@ -175,7 +184,8 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
   check((await storyStore.read(storyKey, currentDocument)).receipt.storageRevision === latestStory.receipt.storageRevision,
     "작업 저장소 종료가 스토리의 공용 SQLite 연결을 닫았습니다.");
   return { receipt: expected, artifactSha256, storyHeadAfterConflictRevision: latestStory.receipt.storageRevision, checks: {
-    legacyCheckVerified: true, metadataOnlyList: true, exactInputDataUrl: true, requestFingerprintVerified: true, artifactBytesVerified: true,
+    legacyCheckVerified: true, legacyCheckReceiptVerified: true,
+    metadataOnlyList: true, exactInputDataUrl: true, requestFingerprintVerified: true, artifactBytesVerified: true,
     accountProjectKeyIsolation: true, motionRevisionVerified: true, staleMotionRevisionRejected: true, sharedDatabaseStillOpen: true,
     storyRevisionVerified: true, storyExactDocumentVerified: true, storyWorkspaceIsolation: true, staleStoryRevisionRejected: true,
   } };
