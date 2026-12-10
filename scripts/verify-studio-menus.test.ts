@@ -141,16 +141,16 @@ describe("production menu verifier follows shipped feature entry points", () => 
       ui: {} as StudioMainMenuUiActions,
     }).find((item) => item.commandId === "view.floating-layout")!;
     act(() => menuAction.onSelect());
-    const dialog = await screen.findByRole("dialog", { name: DESKTOP_FLOATING_LAYOUT_DIALOG.name, exact: true });
-    expect(screen.queryByRole("dialog", { name: "보기 및 플로팅 UI 설정", exact: true })).toBeNull();
-    expect(within(dialog).getByRole("heading", { name: "플로팅 UI 작업공간", exact: true })).toBeTruthy();
-    fireEvent.click(await within(dialog).findByRole("switch", { name: "그리기 옵션 숨기기", exact: true }));
-    expect(await within(dialog).findByRole("switch", { name: "그리기 옵션 표시하기", exact: true })).toBeTruthy();
+    const dialog = await screen.findByRole("dialog", { name: DESKTOP_FLOATING_LAYOUT_DIALOG.name });
+    expect(screen.queryByRole("dialog", { name: "보기 및 플로팅 UI 설정" })).toBeNull();
+    expect(within(dialog).getByRole("heading", { name: "플로팅 UI 작업공간" })).toBeTruthy();
+    fireEvent.click(await within(dialog).findByRole("switch", { name: "그리기 옵션 숨기기" }));
+    expect(await within(dialog).findByRole("switch", { name: "그리기 옵션 표시하기" })).toBeTruthy();
     const autoHide = within(dialog).getByRole("switch", { name: /펜으로 그리는 동안 자동 숨김/u });
     if (autoHide.getAttribute("aria-checked") !== "true") fireEvent.click(autoHide);
     expect(autoHide.getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(within(dialog).getByRole("button", { name: DESKTOP_FLOATING_LAYOUT_DIALOG.closeLabel, exact: true }));
-    expect(screen.queryByRole("dialog", { name: DESKTOP_FLOATING_LAYOUT_DIALOG.name, exact: true })).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: DESKTOP_FLOATING_LAYOUT_DIALOG.closeLabel }));
+    expect(screen.queryByRole("dialog", { name: DESKTOP_FLOATING_LAYOUT_DIALOG.name })).toBeNull();
     const launcher = screen.getByRole("button", { name: /보기 설정/u });
     const launcherRoot = launcher.closest('[data-studio-shell-view-options="true"]')!;
     act(() => setStudioStrokeFocusActivity("canvas-stroke", true));
@@ -170,11 +170,12 @@ describe("production menu verifier follows shipped feature entry points", () => 
     expect(menuItemRowHasExactLabel("슬롯 3: 초안 저장", "초안 저장")).toBe(false);
   });
   it("requires the current stroke label and preserves the same correction action", () => {
-    const correctCurrentStroke = vi.fn();
+    const correctCurrentStroke = vi.fn<NonNullable<StudioMainMenuUiActions["correctCurrentStroke"]>>();
+    const ui: Pick<StudioMainMenuUiActions, "correctCurrentStroke"> = { correctCurrentStroke };
     const item = buildStudioBrushMenuItems({
       state: { pixelArtEnabled: false } as StudioMainMenuBuilderState,
       editor: {} as StudioMainMenuEditorActions,
-      ui: { correctCurrentStroke } as StudioMainMenuUiActions,
+      ui: ui as StudioMainMenuUiActions,
     }).find((candidate) => candidate.commandId === "brush.correct-current-stroke");
     expect(item).toBeDefined();
     expect(CATALOGUE_GROUPS.find((group) => group.id === "brush")?.items).toContain(item!.label);
@@ -184,14 +185,16 @@ describe("production menu verifier follows shipped feature entry points", () => 
   });
 
   it("requires the renamed help home and retains the tutorial journey inside that hub", () => {
-    const openFeatureTutorial = vi.fn();
+    const openFeatureTutorial = vi.fn<StudioMainMenuEditorActions["openFeatureTutorial"]>();
+    const editor: Pick<StudioMainMenuEditorActions, "openFeatureTutorial"> = { openFeatureTutorial };
+    const ui: Pick<StudioMainMenuUiActions, "openShortcuts"> = { openShortcuts: () => undefined };
     const requests: Parameters<Parameters<typeof subscribeStudioHelpHub>[0]>[0][] = [];
     const unsubscribe = subscribeStudioHelpHub((request) => requests.push(request));
     try {
       const item = buildStudioHelpGroupItems({
         state: { activeToolCommandId: "tool.pen" } as StudioMainMenuBuilderState,
-        editor: { openFeatureTutorial } as StudioMainMenuEditorActions,
-        ui: { openShortcuts: vi.fn() } as StudioMainMenuUiActions,
+        editor: editor as StudioMainMenuEditorActions,
+        ui: ui as StudioMainMenuUiActions,
         helpGroupLabel: "도움말",
       }).find((candidate) => candidate.commandId === "help.feature-tutorials");
       expect(item).toBeDefined();
@@ -206,11 +209,12 @@ describe("production menu verifier follows shipped feature entry points", () => 
   });
 
   it("matches background content inside the actual editor whose preset still applies", async () => {
-    const openStudioMenu = vi.fn();
+    const openStudioMenu = vi.fn<StudioMainMenuUiActions["openStudioMenu"]>();
+    const ui: Pick<StudioMainMenuUiActions, "openStudioMenu"> = { openStudioMenu };
     buildStudioBrushMenuItems({
       state: {} as StudioMainMenuBuilderState,
       editor: {} as StudioMainMenuEditorActions,
-      ui: { openStudioMenu } as StudioMainMenuUiActions,
+      ui: ui as StudioMainMenuUiActions,
     }).find((item) => item.commandId === "brush.background-tone")!.onSelect();
     expect(openStudioMenu).toHaveBeenCalledWith("bgFill");
 
@@ -426,17 +430,19 @@ describe("긴 세로 캔버스를 다시 그리는 단계의 대기 계약", () 
     expect(quietTimeoutMs).toBeLessThan(STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS);
   });
 
-  it("플랫폼 규격 행은 입력 전달만 확인하고 결과와 잠잠해짐을 같은 예산으로 기다린다", async () => {
+  it("플랫폼 규격 적용 뒤 인스펙터를 다시 표시하고 나서 결과를 기다린다", async () => {
     const calls: string[] = [];
     const waitFor = vi.fn(async () => { calls.push("appear"); });
     const click = vi.fn(async () => { calls.push("click"); });
     const waitForFunction = vi.fn(async () => { calls.push("outcome"); });
     const evaluate = vi.fn(async () => { calls.push("quiet"); return true; });
+    const revealCanvasSize = vi.fn(async () => { calls.push("reveal"); });
     await selectCanvasResizeRow(
       { waitForFunction, evaluate } as unknown as PlaywrightPage,
       { waitFor, click } as unknown as PlaywrightLocator,
       { width: 690, height: 8_000 },
       CANVAS_RESIZE_AUTHORITY_MESSAGE,
+      revealCanvasSize,
     );
 
     expect(click).toHaveBeenCalledWith({ timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS, noWaitAfter: true });
@@ -444,7 +450,7 @@ describe("긴 세로 캔버스를 다시 그리는 단계의 대기 계약", () 
       expect.any(Function), { width: 690, height: 8_000, message: CANVAS_RESIZE_AUTHORITY_MESSAGE },
       { timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS },
     );
-    expect(calls).toEqual(["appear", "click", "outcome", "quiet"]);
+    expect(calls).toEqual(["appear", "click", "quiet", "reveal", "outcome"]);
   });
 
   it("눌러야 할 항목이 없으면 느린 입력 확인 예산을 쓰지 않고 짧은 대기 뒤에 던진다", async () => {
@@ -452,11 +458,14 @@ describe("긴 세로 캔버스를 다시 그리는 단계의 대기 계약", () 
     const waitFor = vi.fn(async () => { throw missing; });
     const click = vi.fn(async () => undefined);
     const evaluate = vi.fn(async () => true);
+    const revealCanvasSize = vi.fn(async () => undefined);
     const page = { evaluate, waitForFunction: vi.fn(async () => undefined) } as unknown as PlaywrightPage;
     const row = { waitFor, click } as unknown as PlaywrightLocator;
 
     await expect(clickAndWaitForRenderer(page, row)).rejects.toBe(missing);
-    await expect(selectCanvasResizeRow(page, row, { width: 690, height: 8_000 }, CANVAS_RESIZE_AUTHORITY_MESSAGE)).rejects.toBe(missing);
+    await expect(selectCanvasResizeRow(
+      page, row, { width: 690, height: 8_000 }, CANVAS_RESIZE_AUTHORITY_MESSAGE, revealCanvasSize,
+    )).rejects.toBe(missing);
 
     // 항목의 유무는 렌더 비용과 무관하다: 60초 입력 확인 예산이 아니라 짧은 예산으로 기다리고, 없으면 누르지도 않는다.
     // (항목 이름이 바뀐 날 CI 가 항목마다 1분씩 멈추지 않고, 실패 문구가 어떤 항목을 못 찾았는지 그대로 말한다.)
@@ -467,6 +476,7 @@ describe("긴 세로 캔버스를 다시 그리는 단계의 대기 계약", () 
     }
     expect(click).not.toHaveBeenCalled();
     expect(evaluate).not.toHaveBeenCalled();
+    expect(revealCanvasSize).not.toHaveBeenCalled();
   });
 
   it("결과가 끝내 없어도 던지지 않고 호출자가 너비·높이·안내·URL로 판정하게 남긴다", async () => {
@@ -477,6 +487,7 @@ describe("긴 세로 캔버스를 다시 그리는 단계의 대기 계약", () 
       { waitFor: vi.fn(async () => undefined), click: vi.fn(async () => undefined) } as unknown as PlaywrightLocator,
       { width: 720, height: 8_000 },
       CANVAS_RESIZE_AUTHORITY_MESSAGE,
+      async () => undefined,
     )).resolves.toBeUndefined();
     expect(evaluate).toHaveBeenCalledOnce();
   });
@@ -488,10 +499,13 @@ describe("긴 세로 캔버스를 다시 그리는 단계의 대기 계약", () 
       { waitFor: vi.fn(async () => undefined), click: vi.fn(async () => undefined) } as unknown as PlaywrightLocator,
       { width: 690, height: 8_000 },
       CANVAS_RESIZE_AUTHORITY_MESSAGE,
+      async () => undefined,
     );
     const [predicate, argument] = waitForFunction.mock.calls[0] as unknown as [
       (input: { width: number; height: number; message: string }) => boolean, { width: number; height: number; message: string },
     ];
+    expect(predicate(argument)).toBe(false);
+    document.body.innerHTML = '<span data-studio-document-width="690" aria-label="높이 8000px" hidden>8000</span>';
     expect(predicate(argument)).toBe(false);
     const originalRects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
     try {

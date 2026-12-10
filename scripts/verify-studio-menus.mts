@@ -764,10 +764,17 @@ export async function assertChrome(page: Page): Promise<string[]> {
         if (!menu.project) return page.getByRole("button", { name: /다운로드/ }).first().isVisible();
         await closeStudioMenuVerifierProject(page);
         const panel = await openStudioExportPanel(page);
-        const download = await panel.getByRole("button", { name: /다운로드/ }).first().isVisible();
-        await page.keyboard.press("Escape");
-        await showStudioProjectWindowTools(page);
-        return download;
+        try {
+          await visibleStudioControl(
+            panel.locator('[data-studio-export-primary-action="true"]')
+              .getByRole("button", { name: "PNG로 내려받기", exact: true }),
+            "PNG로 내려받기", 5_000,
+          );
+          return true;
+        } finally {
+          await page.keyboard.press("Escape");
+          await showStudioProjectWindowTools(page);
+        }
       },
     },
     {
@@ -1048,6 +1055,9 @@ export async function assertCurrentCanvasPlatformResize(
     await clickAndWaitForRenderer(page, menu.locator('[data-studio-menu-item-id="canvas-settings"]'));
     await heightIndicator.waitFor({ state: "visible", timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS });
   };
+  const ensureCanvasSizeVisible = async () => {
+    if (!(await heightIndicator.isVisible())) await openCanvasSettings();
+  };
   const authorityAlert = page.getByRole("alert").filter({ hasText: CANVAS_RESIZE_AUTHORITY_MESSAGE });
   const applyPreset = async (itemId: string, expected: CanvasSize) => {
     const previous = await readCanvasSize();
@@ -1059,7 +1069,10 @@ export async function assertCurrentCanvasPlatformResize(
     }
     await openMainMenuGroup(page, canvasMenuTitle);
     const menu = page.locator(`[role="menu"][aria-label="${canvasMenuTitle}"]`);
-    await selectCanvasResizeRow(page, menu.locator(`[data-studio-menu-item-id="${itemId}"]`), expected, CANVAS_RESIZE_AUTHORITY_MESSAGE);
+    await selectCanvasResizeRow(
+      page, menu.locator(`[data-studio-menu-item-id="${itemId}"]`), expected,
+      CANVAS_RESIZE_AUTHORITY_MESSAGE, ensureCanvasSizeVisible,
+    );
     const outcome = classifyStudioCanvasResizeResult({
       expected, previous, actual: await readCanvasSize(),
       authorityAlertVisible: await authorityAlert.isVisible(),
@@ -1080,7 +1093,7 @@ export async function assertCurrentCanvasPlatformResize(
     await openMainMenuGroup(page, windowMenuTitle);
     await clickAndWaitForRenderer(page, page.locator(`[role="menu"][aria-label="${windowMenuTitle}"]`).locator('[data-studio-menu-item-id="density-full"]'));
 
-    if (!(await heightIndicator.isVisible().catch(() => false))) await openCanvasSettings();
+    await ensureCanvasSizeVisible();
 
     const drawingUrl = page.url();
     const original = await readCanvasSize();
@@ -1112,7 +1125,7 @@ export async function assertCurrentCanvasPlatformResize(
     await captureMenuEvidence(page, evidenceDir, "canvas-kakao");
 
     await page.keyboard.press(process.platform === "darwin" ? "Meta+z" : "Control+z");
-    if (!(await heightIndicator.isVisible().catch(() => false))) await openCanvasSettings();
+    await ensureCanvasSizeVisible();
     if (!(await waitForSize(NAVER_CANVAS_SIZE)) || page.url() !== drawingUrl) {
       failures.push("플랫폼 규격 변경을 한 번의 실행취소로 복원하지 못함");
     }

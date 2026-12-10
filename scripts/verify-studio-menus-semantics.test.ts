@@ -14,8 +14,8 @@ import {
   type StudioInspectorCanvasControlsProps,
 } from "../apps/web/src/domains/creator/StudioInspectorCanvasControls";
 
+import { canvasHeightSnapshotMatches } from "./lib/studio-verify-canvas-dimensions";
 import {
-  canvasHeightSnapshotMatches,
   CATALOGUE_GROUPS,
   CLARITY_RAIL_TOOL_IDS,
   menuVerifierSurfaceSpecifications,
