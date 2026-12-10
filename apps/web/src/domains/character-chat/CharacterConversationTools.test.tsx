@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ClassroomConversationMessage } from "@toonstudio/contracts/classroom-conversation";
 
 import { CharacterConversationTools } from "./CharacterConversationTools";
 import { useCharacterChatStore } from "./character-chat-store";
@@ -14,6 +15,7 @@ const mocked = vi.hoisted(() => ({
   revision: 0,
   stage: vi.fn<(draft: { source: string; title: string; text: string }, ownerId: string | null, canAccess: () => boolean) => { id: string; url: string }>(() => ({ id: "draft", url: "/community/share?draft=draft" })),
   summarize: vi.fn<() => Promise<CharacterChatEngineResult>>(async () => ({ ok: true, text: "요약" })),
+  classroom: vi.fn<(messages: readonly ClassroomConversationMessage[]) => void>(),
 }));
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
   getAuthUserId: () => mocked.actor,
@@ -23,11 +25,27 @@ vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActor
 vi.mock("@/shared/lib/store-api-post", () => ({ apiPost: vi.fn() }));
 vi.mock("@/domains/community/public/creation-share", () => ({ stageCreationShareDraft: mocked.stage }));
 vi.mock("./character-chat-summary", () => ({ summarizeCharacterConversation: mocked.summarize }));
+vi.mock("@/domains/learn/public/conversation-sharing", () => ({
+  EducationConversationShareDialog: ({ messages, onClose, onShared, canAccess }: {
+    messages: readonly ClassroomConversationMessage[];
+    onClose: () => void;
+    onShared: () => void;
+    canAccess: () => boolean;
+  }) => {
+    mocked.classroom(messages);
+    return <div role="dialog" aria-label="교실 제출 검토">
+      <pre>{JSON.stringify(messages)}</pre>
+      <button onClick={onClose}>닫기</button>
+      <button onClick={() => { if (canAccess()) onShared(); }}>동의 후 제출</button>
+    </div>;
+  },
+}));
 
 beforeEach(() => {
   mocked.actor = null;
   mocked.revision = 0;
   mocked.stage.mockClear();
+  mocked.classroom.mockClear();
   mocked.summarize.mockReset().mockResolvedValue({ ok: true, text: "요약" });
   useI18n.setState({ lang: "ko" });
   useCharacterChatStore.getState().resetForTests();
@@ -100,5 +118,54 @@ describe("대화 선택과 공유 화면", () => {
     mocked.revision += 1;
     await act(async () => { complete({ ok: true, text: "이전 계정 요약" }); });
     expect(useCharacterChatStore.getState().getSession(primary.id)?.summary).toBeUndefined();
+  });
+
+  it("로그인한 사용자가 선택한 메시지만 교실의 동의·검토 화면에 전달한다", async () => {
+    mocked.actor = "student";
+    const { primary, session, selected } = setup(true);
+    fireEvent.click(screen.getByRole("button", { name: "교실로 제출" }));
+    const dialog = await screen.findByRole("dialog", { name: "교실 제출 검토" });
+    expect(dialog.textContent).toContain("공유할 창작 아이디어");
+    expect(dialog.textContent).not.toContain("공유하지 않는 개인 기록");
+    expect(mocked.classroom).toHaveBeenLastCalledWith([
+      { id: selected.id, role: "user", speaker: "나", content: "공유할 창작 아이디어" },
+    ]);
+    expect(mocked.stage).not.toHaveBeenCalled();
+    expect(useCharacterChatStore.getState().getSession(primary.id)?.messages).toEqual(session.messages);
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("게스트와 빈 선택은 교실 제출 화면을 열지 않는다", () => {
+    setup(true);
+    expect(screen.getByRole("button", { name: "교실로 제출" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "교실로 제출" }));
+    expect(mocked.classroom).not.toHaveBeenCalled();
+  });
+
+  it("교실 모듈을 불러오는 중 인증 세대가 바뀌면 선택을 전달하지 않고 버튼을 복구한다", async () => {
+    mocked.actor = "student";
+    setup(true);
+    fireEvent.click(screen.getByRole("button", { name: "교실로 제출" }));
+    mocked.revision += 1;
+    await act(async () => { await import("@/domains/learn/public/conversation-sharing"); });
+    expect(mocked.classroom).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "교실로 제출" }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("교실 검토 중 계정이 바뀌면 이전 계정의 선택 사본을 숨긴다", async () => {
+    mocked.actor = "student";
+    const view = setup(true);
+    fireEvent.click(screen.getByRole("button", { name: "교실로 제출" }));
+    await screen.findByRole("dialog", { name: "교실 제출 검토" });
+    mocked.actor = "another-student";
+    mocked.revision += 1;
+    view.rerender(<MemoryRouter><CharacterConversationTools
+      primary={view.primary} profiles={[view.primary]} session={view.session}
+      selectedIds={[view.selected.id]} onSelectionChange={vi.fn()} ready disabled={false}
+    /><Location /></MemoryRouter>);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(useCharacterChatStore.getState().sessions.find((item) => item.id === view.session.id)?.messages).toEqual(view.session.messages);
   });
 });

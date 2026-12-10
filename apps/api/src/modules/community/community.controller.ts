@@ -60,6 +60,7 @@ interface PostPayload {
   text?: unknown;
   tags?: unknown;
   images?: unknown;
+  attachmentIds?: unknown;
 }
 
 interface ReplyPayload {

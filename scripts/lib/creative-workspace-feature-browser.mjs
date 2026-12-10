@@ -6,9 +6,8 @@ import { join } from "node:path";
 /** 연결 선택 UI만 검사하며 AI 응답이나 생성 성공을 대신 만들지 않는다. */
 export async function verifyCreativeComparisonControls(page, workspace, capture, profileKey, result) {
   await page.evaluate(async () => {
-    const aiBase = new URL("/src/shared/ai/", location.href);
-    const { EMPTY_AI_CONFIGURATION } = await import(new URL("user-ai-types.ts", aiBase).href);
-    const { setUserAiConfiguration } = await import(new URL("user-ai-store.ts", aiBase).href);
+    const { EMPTY_AI_CONFIGURATION } = await import("/src/shared/ai/user-ai-types.ts");
+    const { setUserAiConfiguration } = await import("/src/shared/ai/user-ai-store.ts");
     const id = "creative-browser-ui";
     const connection = {
       id, label: "브라우저 UI 검증 연결", baseUrl: "https://api.example.invalid/v1", apiKey: "fixture-not-a-real-key",
@@ -46,9 +45,8 @@ export async function verifyCreativeComparisonControls(page, workspace, capture,
     result.actions.push({ action: "explicit-model-comparison-controls", selectedModels: 2, incompatibleSizeBlocked: true, aiRequestsExecuted: 0 });
   } finally {
     await page.evaluate(async () => {
-      const aiBase = new URL("/src/shared/ai/", location.href);
-      const { EMPTY_AI_CONFIGURATION } = await import(new URL("user-ai-types.ts", aiBase).href);
-      const { setUserAiConfiguration } = await import(new URL("user-ai-store.ts", aiBase).href);
+      const { EMPTY_AI_CONFIGURATION } = await import("/src/shared/ai/user-ai-types.ts");
+      const { setUserAiConfiguration } = await import("/src/shared/ai/user-ai-store.ts");
       setUserAiConfiguration(EMPTY_AI_CONFIGURATION);
     });
     await workspace.getByRole("radio", { name: "한 모델로 생성", exact: true }).check();
@@ -88,8 +86,7 @@ export async function verifyCreativeMaskControls(page, sourceBytes, capture, pro
     await mask.getByRole("status").filter({ hasText: "선택 횟수 1" }).waitFor();
     await capture(page, profileKey, "mask-edit", result, '[data-testid="creative-media-workbench"]');
     const raster = await page.evaluate(async () => {
-      const rasterUrl = new URL("/src/domains/creator/generative/creative-tools/creative-mask-raster.ts", location.href);
-      const { drawCreativeMaskLayer, copyCreativeMaskToOutput } = await import(rasterUrl.href);
+      const { drawCreativeMaskLayer, copyCreativeMaskToOutput } = await import("/src/domains/creator/generative/creative-tools/creative-mask-raster.ts");
       const layer = document.createElement("canvas"); layer.width = 128; layer.height = 128;
       const png = document.createElement("canvas"); png.width = 128; png.height = 128;
       const selection = layer.getContext("2d"); const target = png.getContext("2d");

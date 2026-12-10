@@ -32,6 +32,8 @@ import {
 } from "./typecheck-shards-worker.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
+const MIB = 1024 ** 2;
+const GIB = 1024 ** 3;
 
 function fixture(files, options = {}) {
   const root = mkdtempSync(join(tmpdir(), "toonstudio-full-typecheck-"));
@@ -398,6 +400,63 @@ test("CLI 연속 실행은 동일 fingerprint 완료 리포트를 재사용하�
   } finally { context.dispose(); }
 });
 
+test("CI의 명시 3MiB 환경 상한은 parse부터 실제 힙 확장과 전체 파일 분할까지 유지한다", () => {
+  const runtime = { env: { CI: "1", NODE_OPTIONS: "--max-old-space-size=12288", TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: String(3 * MIB) },
+    totalMemoryBytes: 16 * GIB, isCi: true };
+  const parsed = parseArguments(["--heap-mb", "8192", "--max-source-bytes", String(12 * MIB)], runtime);
+  const resolved = resolveRuntimeExecutionBudget(parsed, runtime);
+  assert.equal(parsed.maxBytes, 3 * MIB);
+  assert.equal(resolved.heapMb, Math.floor(16 * 1024 * 0.72));
+  assert.equal(resolved.maxBytes, 3 * MIB);
+  const environmentOnly = parseArguments(["--heap-mb", "8192"], runtime);
+  assert.equal(resolveRuntimeExecutionBudget(environmentOnly, runtime).maxBytes, 3 * MIB);
+  const identity = { options: { skipLibCheck: true }, files: [
+    { path: "first.ts", bytes: 2 * MIB }, { path: "ambient.d.ts", bytes: 20 * MIB, declaration: true },
+    { path: "second.ts", bytes: 2 * MIB }, { path: "last.ts", bytes: MIB },
+  ] };
+  const groups = partitionFiles(identity, resolved.maxBytes);
+  assert.deepEqual(groups, partitionFiles(identity, parsed.maxBytes));
+  assert.deepEqual(groups, [["first.ts", "ambient.d.ts"], ["second.ts", "last.ts"]]);
+  assertCompleteCoverage(identity.files.map((file) => file.path), groups);
+});
+
+test("명시 CLI 바이트 상한은 CI·로컬의 runtime 힙 증가 뒤에도 유지한다", () => {
+  for (const [isCi, totalGiB, heapMb, maxBytes] of [[true, 16, 12288, 3 * MIB], [false, 32, 16384, 6 * MIB], [false, 64, 24576, 1]]) {
+    const runtime = { env: { NODE_OPTIONS: `--max-old-space-size=${heapMb}` }, isCi,
+      totalMemoryBytes: totalGiB * GIB, freeMemoryBytes: totalGiB * GIB * 0.75 };
+    const parsed = parseArguments(["--heap-mb", "8192", "--max-source-bytes", String(maxBytes)], runtime);
+    const resolved = resolveRuntimeExecutionBudget(parsed, runtime);
+    assert(resolved.heapMb > parsed.heapMb);
+    assert.equal(resolved.maxBytes, maxBytes);
+  }
+});
+
+test("CLI auto-tune의 기존 parse 확대는 보존하되 결정된 상한을 runtime에서 다시 올리지 않는다", () => {
+  const runtime = { env: { NODE_OPTIONS: "--max-old-space-size=16384" }, totalMemoryBytes: 24 * GIB,
+    freeMemoryBytes: 20 * GIB, isCi: false };
+  const args = ["--heap-mb", "8192", "--max-source-bytes", String(3 * MIB), "--auto-tune"];
+  const parsed = parseArguments(args, runtime);
+  assert.equal(parsed.heapMb, 12288);
+  assert.equal(parsed.maxBytes, 16 * MIB);
+  const resolved = resolveRuntimeExecutionBudget(parsed, runtime);
+  assert.equal(resolved.heapMb, 16384);
+  assert.equal(resolved.maxBytes, parsed.maxBytes);
+  const explicitEnvironment = { ...runtime, env: { ...runtime.env, TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: String(3 * MIB) } };
+  assert.equal(resolveRuntimeExecutionBudget(parseArguments(args, explicitEnvironment), explicitEnvironment).maxBytes, 3 * MIB);
+});
+
+test("명시 바이트 상한이 없는 실행은 기존 adaptive 확장과 낮은 메모리 축소를 유지한다", () => {
+  for (const [totalGiB, nodeHeapMb, expectedBytes] of [[16, 12288, 8 * MIB], [32, 16384, 32 * MIB]]) {
+    const runtime = { env: { CI: "1", NODE_OPTIONS: `--max-old-space-size=${nodeHeapMb}` }, totalMemoryBytes: totalGiB * GIB, isCi: true };
+    const parsed = parseArguments(["--heap-mb", "8192"], runtime);
+    assert.equal(resolveRuntimeExecutionBudget(parsed, runtime).maxBytes, expectedBytes);
+  }
+  const lowMemory = { env: {}, totalMemoryBytes: 32 * GIB, freeMemoryBytes: 3 * GIB, isCi: false };
+  const parsed = parseArguments(["--max-source-bytes", String(6 * MIB)], { ...lowMemory, freeMemoryBytes: 24 * GIB });
+  const resolved = resolveRuntimeExecutionBudget(parsed, lowMemory);
+  assert.equal(resolved.maxBytes, 2 * MIB);
+});
+
 test("호스팅 CI의 초기 바이트 예산은 명시된 경우에만 기본 CLI 값을 덮어쓴다", () => {
   const args = ["--heap-mb", "8192", "--max-source-bytes", "12582912"];
   const local = parseArguments(args, {});
@@ -415,10 +474,10 @@ test("호스팅 CI의 초기 바이트 예산은 명시된 경우에만 기본 C
     /--max-source-bytes/u);
 });
 
-test("16GiB CI 러너에서 NODE_OPTIONS 12GiB가 주어지면 GC 스래싱을 피하는 8MiB 상한으로, 32GiB 로컬 16GiB 힙은 32MiB로 안전하게 확장한다", () => {
+test("명시 바이트 상한이 없으면 NODE_OPTIONS에 따라 16GiB CI의 예산은 8MiB로, 32GiB 로컬의 예산은 32MiB로 확장한다", () => {
   const base = parseArguments(
-    ["--heap-mb", "8192", "--max-source-bytes", "12582912"],
-    { CI: "1", TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: "6291456" },
+    ["--heap-mb", "8192"],
+    { CI: "1" },
   );
   const runner16g = resolveRuntimeExecutionBudget(base, {
     env: { NODE_OPTIONS: "--max-old-space-size=12288" },
@@ -434,7 +493,7 @@ test("16GiB CI 러너에서 NODE_OPTIONS 12GiB가 주어지면 GC 스래싱을 �
   assert.equal(local32g.heapMb, 16384);
   assert.equal(local32g.maxBytes, 32 * 1024 * 1024);
 
-  // 7GiB 러너나 NODE_OPTIONS 상향이 없는 경우는 기존 8192MB·6MiB 예산을 유지한다.
+  // 7GiB 러너나 NODE_OPTIONS 상향이 없는 경우는 기존 8192MB·4MiB 예산을 유지한다.
   const runner7g = resolveRuntimeExecutionBudget(base, {
     env: { NODE_OPTIONS: "--max-old-space-size=12288" },
     totalMemoryBytes: 7 * 1024 ** 3,
@@ -472,7 +531,7 @@ test("같은 크기에서 반복 실패하는 그룹도 각각 이분해 전체 
   assertCompleteCoverage(files.map((file) => file.path), report.workers.filter((item) => !item.retry).map((item) => item.files));
 });
 
-test("CI의 3MiB 초기 바이트 예산(3145728)도 16GiB 러너에서는 11796MB·8MiB로 승격되고 7GiB에서는 3MiB를 유지한다", () => {
+test("CI의 명시 3MiB 바이트 상한은 16GiB 러너에서 힙이 11796MB로 커져도 유지하고 7GiB에서도 유지한다", () => {
   const ciBase = parseArguments(
     ["--heap-mb", "8192", "--max-source-bytes", "12582912"],
     { CI: "1", TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: "3145728" },
@@ -485,7 +544,7 @@ test("CI의 3MiB 초기 바이트 예산(3145728)도 16GiB 러너에서는 11796
     totalMemoryBytes: 16 * 1024 ** 3,
   });
   assert.equal(runner16g.heapMb, Math.floor(16 * 1024 * 0.72));
-  assert.equal(runner16g.maxBytes, 8 * 1024 * 1024);
+  assert.equal(runner16g.maxBytes, 3 * 1024 * 1024);
 
   const runner7g = resolveRuntimeExecutionBudget(ciBase, {
     env: { NODE_OPTIONS: "--max-old-space-size=12288" },

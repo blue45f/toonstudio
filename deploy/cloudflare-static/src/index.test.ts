@@ -2415,15 +2415,15 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
       clientAbort.abort(new DOMException("Navigated away", "AbortError"));
       expect(nonSharedReq.signal.aborted).toBe(true);
 
-      // 크롤러 OG 경로가 원점 오류·타임아웃을 만나면 502 JSON 대신 Static Assets HTML + 보안 헤더로 폴백한다.
+      // 원점 장애는 정상 HTML로 숨기지 않아 검색봇이 삭제·중복으로 오판하지 않게 한다.
       const ogTimeoutHtml = await gateway(
         new Request("https://www.toonstudio.cloud/title/hero", {
           headers: { "user-agent": "Googlebot/2.1" },
         }),
         env,
       );
-      expect(ogTimeoutHtml.status).toBe(200);
-      expect(ogTimeoutHtml.headers.get("content-type")).toContain("text/html");
+      expect(ogTimeoutHtml.status).toBe(502);
+      expect(ogTimeoutHtml.headers.get("cache-control")).toBe("no-store");
       expect(ogTimeoutHtml.headers.get("content-security-policy")).toBe(
         COMMON_SECURITY_HEADERS["Content-Security-Policy"],
       );
@@ -2431,7 +2431,7 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
       timedOutTimeoutSpy.mockRestore();
     }
 
-    // 크롤러 OG 경로 원점 503 응답도 정적 Assets HTML로 폴백한다.
+    // 크롤러 OG 경로의 원점 503 응답도 상태를 그대로 유지한다.
     const og503Gateway = createCloudflareStaticGateway({
       fetch: vi.fn<typeof fetch>(async () => new Response("upstream down", { status: 503 })),
     });
@@ -2449,8 +2449,8 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
       }),
       og503Env,
     );
-    expect(og503Res.status).toBe(200);
-    expect(await og503Res.text()).toBe("<!doctype html><html>og-asset-fallback</html>");
+    expect(og503Res.status).toBe(503);
+    expect(await og503Res.text()).toBe("upstream down");
     expect(og503Res.headers.get("x-frame-options")).toBe("SAMEORIGIN");
   });
 

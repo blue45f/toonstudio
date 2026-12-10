@@ -13,9 +13,11 @@ export type PublicShareRoute =
 
 const MAX_PATH_LENGTH = 512;
 const MAX_SEGMENT_LENGTH = 160;
-const RESERVED_CREATE_SEGMENTS = new Set(["challenges", "promo", "series"]);
-const RESERVED_COLLABORATION_SEGMENTS = new Set(["new", "moderation"]);
-const RESERVED_PROMOTION_SEGMENTS = new Set(["new", "moderation"]);
+export const RESERVED_CREATE_SEGMENTS: ReadonlySet<string> = new Set(["challenges", "promo", "series"]);
+export const RESERVED_COLLABORATION_SEGMENTS: ReadonlySet<string> = new Set([
+  "new", "moderation", "positions", "gallery", "workspace",
+]);
+export const RESERVED_PROMOTION_SEGMENTS: ReadonlySet<string> = new Set(["new", "moderation"]);
 
 function hasControlCharacter(value: string): boolean {
   return [...value].some((character) => {
@@ -74,19 +76,20 @@ export function parsePublicSharePath(pathname: string): PublicShareRoute | null 
   const values = segments.map(decodeSegment);
   if (values.some((value) => value === null)) return null;
   const decoded = values as string[];
+  const leaf = decoded[decoded.length - 1];
 
   if (decoded.length === 2 && decoded[0] === "author") {
     return {
       kind: "author",
-      name: decoded[1],
-      canonicalPath: `/author/${encoded(decoded[1])}`,
+      name: leaf,
+      canonicalPath: `/author/${encoded(leaf)}`,
     };
   }
   if (decoded.length === 2 && decoded[0] === "u") {
     return {
       kind: "profile",
-      userId: decoded[1],
-      canonicalPath: `/u/${encoded(decoded[1])}`,
+      userId: leaf,
+      canonicalPath: `/u/${encoded(leaf)}`,
     };
   }
   if (
@@ -96,43 +99,36 @@ export function parsePublicSharePath(pathname: string): PublicShareRoute | null 
   ) {
     return {
       kind: "creator-work",
-      id: decoded[1],
-      canonicalPath: `/create/${encoded(decoded[1])}`,
+      id: leaf,
+      canonicalPath: `/create/${encoded(leaf)}`,
     };
   }
-  if (decoded.length === 3 && decoded[0] === "create" && decoded[1] === "series") {
+  if (decoded.length === 3 && (decoded[0] === "create" || decoded[0] === "showcase") && decoded[1] === "series") {
     return {
       kind: "creator-series",
-      id: decoded[2],
-      canonicalPath: `/create/series/${encoded(decoded[2])}`,
+      id: leaf,
+      canonicalPath: `/create/series/${encoded(leaf)}`,
     };
   }
   if (decoded.length === 3 && decoded[0] === "showcase" && decoded[1] === "work") {
     return {
       kind: "creator-work",
-      id: decoded[2],
-      canonicalPath: `/create/${encoded(decoded[2])}`,
-    };
-  }
-  if (decoded.length === 3 && decoded[0] === "showcase" && decoded[1] === "series") {
-    return {
-      kind: "creator-series",
-      id: decoded[2],
-      canonicalPath: `/create/series/${encoded(decoded[2])}`,
+      id: leaf,
+      canonicalPath: `/create/${encoded(leaf)}`,
     };
   }
   if (decoded.length === 3 && decoded[0] === "community" && decoded[1] === "post") {
     return {
       kind: "community-post",
-      id: decoded[2],
-      canonicalPath: `/community/post/${encoded(decoded[2])}`,
+      id: leaf,
+      canonicalPath: `/community/post/${encoded(leaf)}`,
     };
   }
   if (decoded.length === 3 && decoded[0] === "community" && decoded[1] === "cafes") {
     return {
       kind: "community-cafe",
-      slug: decoded[2],
-      canonicalPath: `/community/cafes/${encoded(decoded[2])}`,
+      slug: leaf,
+      canonicalPath: `/community/cafes/${encoded(leaf)}`,
     };
   }
   if (
@@ -143,15 +139,15 @@ export function parsePublicSharePath(pathname: string): PublicShareRoute | null 
   ) {
     return {
       kind: "promotion",
-      id: decoded[2],
-      canonicalPath: `/community/promote/${encoded(decoded[2])}`,
+      id: leaf,
+      canonicalPath: `/community/promote/${encoded(leaf)}`,
     };
   }
   if (decoded.length === 2 && decoded[0] === "pencafe") {
     return {
       kind: "pencafe",
-      name: decoded[1],
-      canonicalPath: `/pencafe/${encoded(decoded[1])}`,
+      name: leaf,
+      canonicalPath: `/pencafe/${encoded(leaf)}`,
     };
   }
   if (
@@ -161,8 +157,8 @@ export function parsePublicSharePath(pathname: string): PublicShareRoute | null 
   ) {
     return {
       kind: "collaboration",
-      id: decoded[1],
-      canonicalPath: `/collaborate/${encoded(decoded[1])}`,
+      id: leaf,
+      canonicalPath: `/collaborate/${encoded(leaf)}`,
     };
   }
   return null;

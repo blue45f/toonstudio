@@ -16,10 +16,11 @@ export interface IncomingDraftTarget {
   readonly text: string;
   readonly tags: string;
   readonly images: readonly string[];
+  readonly attachments?: readonly unknown[];
 }
 export function canApplyIncomingFanCafeDraft(target: IncomingDraftTarget): boolean {
   return target.storageReady && target.pendingDraft === null && target.title.length === 0
-    && target.text.length === 0 && target.tags.length === 0 && target.images.length === 0;
+    && target.text.length === 0 && target.tags.length === 0 && target.images.length === 0 && !target.attachments?.length;
 }
 export function isValidIncomingFanCafeDraft(value: IncomingFanCafeDraft): boolean {
   return value.id.length > 0 && value.id.length <= 100

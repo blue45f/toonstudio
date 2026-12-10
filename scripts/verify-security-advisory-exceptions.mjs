@@ -27,7 +27,7 @@ export function verifySecurityAdvisoryExceptions({ root = REPOSITORY_ROOT } = {}
 }
 
 /**
- * Dependabot(#113, #114, #116~#119, #124, #127) 및 CodeQL(#131~#171) 보안 경고 수정이
+ * Dependabot(#113, #114, #116~#119, #124, #127, #153~#157) 및 CodeQL(#131~#171) 보안 경고 수정이
  * 회귀하지 않도록 핵심 핀과 정적 소독 불변식을 함께 검증한다.
  */
 export function verifyCodeScanningAndDependabotHardening({ root = REPOSITORY_ROOT } = {}) {
@@ -37,6 +37,8 @@ export function verifyCodeScanningAndDependabotHardening({ root = REPOSITORY_ROO
     multer: ">=2.5.0",
     undici: "7.30.1",
     "fast-uri@>=3.0.0 <3.1.9": "3.1.9",
+    "protobufjs@<=7.6.5": "7.6.6",
+    "css-what@<8.1.0": "8.1.0",
     "body-parser@>=1.0.0 <1.20.9": "1.20.9",
     "body-parser@>=2.0.0 <2.4.0": "2.4.0",
     "zod@<4.6.6": "4.6.7",

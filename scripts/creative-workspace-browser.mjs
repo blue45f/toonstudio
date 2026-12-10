@@ -13,6 +13,8 @@ import { installStudioOfflinePreviewFixture } from "./lib/studio-offline-preview
 import { observeStudioPreviewNavigationRequests } from "./lib/studio-preview-navigation-settlement.ts";
 import { verifyCreativeComparisonControls, verifyCreativeMaskControls } from "./lib/creative-workspace-feature-browser.mjs";
 import { prepareCreativeStorageBrowser, verifyCreativeStorageBrowser } from "./lib/creative-workspace-storage-browser.mjs";
+import { verifyCreativeLineartControls } from "./lib/creative-workspace-lineart-browser.mjs";
+import { verifyCreativeStoryControls } from "./lib/creative-workspace-story-browser.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = resolve(process.env.CREATIVE_BROWSER_OUTPUT || join(root, "artifacts/creative-workspace-browser"));
@@ -34,6 +36,34 @@ let server;
 let browser;
 const log = (message) => console.log(`[creative-browser] ${message}`);
 
+async function decodeWorkspaceSceneImages() {
+  const shell = document.querySelector(".workspace-shell, .workspace-focused-shell");
+  if (!shell) throw new Error("배경 이미지를 검사할 작업 공간 셸이 없어요.");
+  const background = getComputedStyle(shell, "::before").backgroundImage;
+  const urls = [...new Set([...background.matchAll(/url\("([^"]+)"\)/gu)].map((match) => match[1]))];
+  const images = [];
+  for (const url of urls) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!response.ok || !contentType.startsWith("image/")) {
+      throw new Error(`공간 배경이 이미지 응답이 아니에요. 최초 checkout에 실제 자산을 포함하세요: ${url} (${response.status}, ${contentType})`);
+    }
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const image = new Image();
+    let timer;
+    try {
+      image.src = objectUrl;
+      await Promise.race([image.decode(), new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`공간 배경 이미지 해독 시간이 초과됐어요: ${url}`)), 20000);
+      })]);
+      if (!image.naturalWidth || !image.naturalHeight) throw new Error(`공간 배경 이미지 크기가 없어요: ${url}`);
+      images.push({ url, contentType, bytes: blob.size, width: image.naturalWidth, height: image.naturalHeight });
+    } finally { clearTimeout(timer); URL.revokeObjectURL(objectUrl); }
+  }
+  return images;
+}
+
 async function capture(page, name, state, result, scopeSelector = '[data-testid="creative-workspace"]') {
   await page.evaluate(async () => { await document.fonts.ready; await new Promise((done) => requestAnimationFrame(done)); });
   const workspace = page.locator(scopeSelector);
@@ -41,6 +71,7 @@ async function capture(page, name, state, result, scopeSelector = '[data-testid=
   await page.waitForFunction(() => [...document.images].filter((node) => {
     const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 && !node.closest("[hidden]");
   }).every((node) => node.complete), undefined, { timeout: 20000 });
+  const sceneImages = await page.evaluate(decodeWorkspaceSceneImages);
   const facts = await page.evaluate((selector) => {
     const scope = document.querySelector(selector);
     const visible = (node) => { const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 && !node.closest("[hidden]"); };
@@ -64,7 +95,7 @@ async function capture(page, name, state, result, scopeSelector = '[data-testid=
   const screenshot = `${name}-${state}.png`;
   await page.screenshot({ path: join(output, screenshot), fullPage: true });
   const axe = await new AxeBuilder({ page }).include(scopeSelector).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-  result.states.push({ state, screenshot, ...facts,
+  result.states.push({ state, screenshot, ...facts, sceneImages,
     unresolved: axe.incomplete.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })),
     violations: axe.violations.map(({ id, impact, description, nodes }) => ({ id, impact, description, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })) });
   log(`${name} ${state}: overflow=${facts.overflow}, axe=${axe.violations.length}, smallTargets=${facts.smallTargets.length}`);
@@ -266,6 +297,12 @@ async function runProfile(profile) {
     await capture(page, profileKey, "recipes", result);
     phase = "mask-edit";
     await verifyCreativeMaskControls(page, sourceBytes, capture, profileKey, result, output);
+    phase = "lineart-handoff";
+    await verifyCreativeLineartControls(page, capture, profileKey, result, output);
+    phase = "story-before-fixture";
+    await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
+    phase = "story-ui-persistence";
+    await verifyCreativeStoryControls(page, capture, profileKey, result, output);
     phase = "profile-before-close";
     await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
     result.functionalPass = true;

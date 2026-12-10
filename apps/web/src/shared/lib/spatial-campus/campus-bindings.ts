@@ -36,8 +36,7 @@ export function campusBinding(routeId: string, pathname: string, search = ""): C
     : FOCUSED.has(routeId) ? "focus" : NATIVE.has(routeId) ? "native" : "room";
   const privateRoute = districtId === "observatory" || districtId === "service"
     || PRIVATE_ROUTES.has(routeId)
-    || normalizedPath.startsWith("/messages") || normalizedPath.startsWith("/production")
-    || normalizedPath.startsWith("/team/people") || normalizedPath.startsWith("/studio") || normalizedPath.startsWith("/collaborate/workspace");
+    || /^\/(?:messages|production|team\/people|studio|collaborate\/workspace)/u.test(normalizedPath);
   return { routeId, districtId, surface, private: privateRoute };
 }
 
