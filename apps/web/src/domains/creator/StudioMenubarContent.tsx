@@ -948,7 +948,7 @@ export interface StudioMenubarContentProps {
   activePageLabel: string;
   activeToolbarGroup: StudioToolbarGroupId | null;
   aiProvenance: StudioAiProvenanceDocument;
-  canvasH: number;
+  canvasW?: number; canvasH: number;
   characterBible: StudioCharacterBible;
   collaborationDocumentLocked: boolean;
   collaborationLockMessage: () => string;
@@ -1039,7 +1039,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
   activePageLabel,
   activeToolbarGroup,
   aiProvenance,
-  canvasH,
+  canvasW = CANVAS_W, canvasH,
   characterBible,
   collaborationDocumentLocked,
   collaborationLockMessage,
@@ -2287,7 +2287,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                     }
                   >
                     <StudioExportMenuPanel
-                      canvasWidth={CANVAS_W}
+                      canvasWidth={canvasW}
                       canvasHeight={canvasH}
                       exportScale={exportScale}
                       exportFormat={exportFormat}

@@ -1,10 +1,11 @@
 /**
  * Canvas size helpers for the background editor / resizer.
- * Width is fixed at CANVAS_W; height drives page aspect (webtoon/PicsArt flow).
+ * Legacy height chips keep their 720px defaults; callers can supply the active page width.
  * Pure — no React/DOM.
  */
 
 import { CANVAS_W } from "../studio-assets";
+import { STUDIO_WEBTOON_CANVAS_PRESETS } from "../studio-webtoon-canvas-presets";
 import {
   MAGIC_RESIZE_PRESETS,
   presetCanvasSize,
@@ -119,11 +120,21 @@ function gcd(a: number, b: number): number {
 }
 
 /** Nearest friendly height preset id (by absolute height distance). */
-export function nearestStudioCanvasHeightPresetId(height: unknown): string | null {
-  const h = clampStudioCanvasHeight(height);
+export function studioCanvasHeightPresets(width: number = CANVAS_W): readonly StudioCanvasHeightPreset[] {
+  return STUDIO_CANVAS_HEIGHT_PRESETS.map((preset) => ({ ...preset, height: Math.round(preset.height * width / CANVAS_W) }));
+}
+
+/** 플랫폼 규격은 표시된 실제 픽셀 크기, 종횡비 프리셋은 현재 폭을 사용한다. */
+export function resolveStudioCanvasPresetSize(preset: MagicResizePreset, width: number) {
+  const platform = STUDIO_WEBTOON_CANVAS_PRESETS.find((candidate) => candidate.id === preset.id);
+  return platform ? { width: platform.width, height: platform.height } : presetCanvasSize(preset, width);
+}
+
+export function nearestStudioCanvasHeightPresetId(height: unknown, width: number = CANVAS_W): string | null {
+  const h = typeof height === "number" && Number.isFinite(height) ? height : 1080;
   let best: StudioCanvasHeightPreset | null = null;
   let dist = Infinity;
-  for (const preset of STUDIO_CANVAS_HEIGHT_PRESETS) {
+  for (const preset of studioCanvasHeightPresets(width)) {
     const d = Math.abs(preset.height - h);
     if (d < dist) {
       dist = d;

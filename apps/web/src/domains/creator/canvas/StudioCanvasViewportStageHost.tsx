@@ -7,7 +7,7 @@ import { Stage, Layer, Rect, Shape, Group } from "react-konva/lib/ReactKonvaCore
 
 import { drawLiveFreehandDraftToContext } from "../brush/studio-draw-rendering";
 import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "../render/studio-raster-publication-feature";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "./studio-page-canvas-size";
 import { studioBackgroundGradientColorStops } from "../studio-background-gradient-color-stops";
 import { vignetteCss } from "../studio-page-grade";
 import { shouldRenderStudioDrawingPracticeGuide } from "../studio-drawing-practice-runtime";
@@ -63,6 +63,7 @@ export function StudioCanvasViewportStageHost({
   interaction: StudioCanvasViewportInteraction;
   bindZoomHost: (node: HTMLDivElement | null) => void;
 }) {
+  const canvasW = studioPageCanvasWidth(viewport.activePage);
   const {
     activeGroupId,
     activePage,
@@ -303,7 +304,7 @@ export function StudioCanvasViewportStageHost({
     brushCursorRef: viewport.brushCursorRef,
     brushCursorStyle,
     stabilizer: viewport.stabilizer,
-    canvasH: viewport.canvasH,
+    canvasH: viewport.canvasH, canvasW,
     bubbleShapeActiveHandleIndex: viewport.bubbleShapeActiveHandleIndex,
     bubbleShapeArmed: viewport.bubbleShapeArmed,
     bubbleShapeHandles: viewport.bubbleShapeHandles,
@@ -466,7 +467,7 @@ export function StudioCanvasViewportStageHost({
     canonicalDryMediaLayoutKey: live.canonicalDryMediaLayoutKey,
     paperSurfaceForPreview: live.paperSurfaceForPreview,
     canvasFlipH: viewport.canvasFlipH,
-    canvasH: viewport.canvasH,
+    canvasH: viewport.canvasH, canvasW,
     webtoonTheme: viewport.webtoonTheme,
     velloHubAuthority: live.velloHubAuthority,
     velloDocumentSurfaceEnabled: live.velloDocumentSurfaceEnabled,
@@ -579,7 +580,6 @@ export function StudioCanvasViewportStageHost({
             style={{
               // 줌 호스트는 항상 문서 박스를 유지한다 — 스크롤 범위, 드롭 좌표, 줌 앵커,
               // WebGPU/라이브잉크 오버레이 좌표계가 전부 이 박스를 기준으로 한다.
-              // 뷰포트 클립이 줄이는 것은 아래 Konva Stage 하나뿐이다.
               height: stageViewLayout.hostHeight,
               isolation: "isolate",
               width: stageViewLayout.hostWidth,
@@ -683,7 +683,7 @@ export function StudioCanvasViewportStageHost({
                 name="bg"
                 x={0}
                 y={0}
-                width={CANVAS_W}
+                width={canvasW}
                 height={canvasH}
                 fill={bgGrad ? undefined : bg}
                 fillLinearGradientStartPoint={bgGrad ? { x: 0, y: 0 } : undefined}
@@ -707,7 +707,7 @@ export function StudioCanvasViewportStageHost({
                   name="paper-grain"
                   x={0}
                   y={0}
-                  width={CANVAS_W}
+                  width={canvasW}
                   height={canvasH}
                   listening={false}
                   perfectDrawEnabled={false}
@@ -723,7 +723,7 @@ export function StudioCanvasViewportStageHost({
             </Layer>
             <Layer ref={mainLayerRef}>
               <StudioCanvasGuideUnderlay
-                canvasWidth={CANVAS_W}
+                canvasWidth={canvasW}
                 canvasHeight={canvasH}
                 effScale={effScale}
                 gridSize={gridSize}
@@ -755,7 +755,7 @@ export function StudioCanvasViewportStageHost({
                 beginCanvasSelectionResize,
                 cancelCanvasSelectionResize: finalizeCanvasSelectionResize,
                 canvasSelectionResizeCancelSignal: viewport.canvasSelectionResizeCancelSignal,
-                canvasH,
+                canvasH, canvasW,
                 canvasSelectionEls,
                 commitCanvasSelectionResize,
                 completeSelectionGroup,
@@ -810,7 +810,7 @@ export function StudioCanvasViewportStageHost({
                 handoff={{
                   baseKey: studioRasterHandoffBaseKey,
                   pageId: activePage.id,
-                  documentWidth: CANVAS_W,
+                  documentWidth: canvasW,
                   documentHeight: canvasH,
                   elements: studioRasterOverlayElements,
                   gates: studioRasterHandoffGates,
@@ -840,7 +840,7 @@ export function StudioCanvasViewportStageHost({
               <StudioRemoteCursorOverlay
                 pageId={activePage.id}
                 followingSessionId={followingStudioSessionId}
-                canvasWidth={CANVAS_W}
+                canvasWidth={canvasW}
                 canvasHeight={canvasH}
                 trailSuppressedSessionIds={studioLiveGesturePreviewTrailSuppressedSessionIds}
                 hidden={isExporting || sourceHydrationPending || collaborationDocumentUnavailable}

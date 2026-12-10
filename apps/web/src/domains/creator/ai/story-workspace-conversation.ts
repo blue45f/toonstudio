@@ -16,6 +16,7 @@ export function storyContinuationText(body: string, response: string): string {
 }
 
 export function storyProposalForTurn(turn: Pick<StoryConversationTurn, "intent" | "response" | "basisRevision">): Partial<StoryWorkspaceDocument> {
+  if (turn.intent === "question") return {};
   return {
     generatedText: turn.response, generatedBasisRevision: turn.basisRevision,
     generatedMode: turn.intent === "continue" ? "append" : "replace",
@@ -67,7 +68,8 @@ export function applyStoryProposal(document: StoryWorkspaceDocument): Partial<St
     if (canvasText.length > 200_000) throw new Error("이어 쓴 본문이 200,000자를 넘습니다. 검토 중인 문단을 줄여 주세요.");
   }
   const patch: Partial<StoryWorkspaceDocument> = { canvasText, revisions: recordStoryRevision(document, "ai"),
-    generatedText: "", generatedBasisRevision: null, generatedMode: "replace" };
+    generatedText: "", generatedBasisRevision: null, generatedMode: "replace",
+    provenance: document.provenance === "human" ? "ai_assisted" : document.provenance };
   assertStoryWorkspaceBudget({ ...document, ...patch, bodyRevision: document.bodyRevision + 1 });
   return patch;
 }

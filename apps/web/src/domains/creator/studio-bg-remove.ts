@@ -312,10 +312,14 @@ export function getStudioLocalForegroundSegmenterRuntime(
   return pending;
 }
 
-function loadImage(
+async function loadImage(
   src: string,
   signal?: AbortSignal,
 ): Promise<HTMLImageElement> {
+  if (src.startsWith("procedural-svg:")) {
+    const { loadPixelEditImage } = await import("./canvas/studio-canvas-image-io");
+    return loadPixelEditImage(src, signal);
+  }
   return new Promise((resolve, reject) => {
     const image = new globalThis.Image();
     let settled = false;

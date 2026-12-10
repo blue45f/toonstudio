@@ -56,11 +56,11 @@ function validateKey(key: string): void {
     throw new Error("스토리의 계정·문서 저장 범위가 올바르지 않습니다.");
   }
 }
-function parseEnvelope(raw: string, key: string) {
+function parseEnvelope(raw: string, key: string, trustedLocalBinding = false) {
   if (new TextEncoder().encode(raw).byteLength > STORY_BACKUP_MAX_BYTES + 16384) throw new Error("스토리 저장본이 보관 한도를 넘습니다. 원본은 보존했습니다.");
   const parsed = envelopeSchema.parse(JSON.parse(raw));
   if (parsed.key !== key) throw new Error("스토리 저장본의 계정·문서 범위가 다릅니다.");
-  return { ...parsed, document: parseStoryWorkspaceDocument(JSON.stringify(parsed.document)) };
+  return { ...parsed, document: parseStoryWorkspaceDocument(JSON.stringify(parsed.document), { trustedLocalBinding }) };
 }
 async function openDatabase(): Promise<Database> {
   const [{ acquireStudioLocalDatabase }, { requireStudioAtomicKeyValueDatabase, requireStudioEnumerableKeyValueDatabase }] = await Promise.all([
@@ -90,7 +90,7 @@ export function createStoryWorkspaceStorage(options: {
     let revision = 0;
     let warning = "";
     if (raw !== null) {
-      try { const parsed = parseEnvelope(raw, key); document = parsed.document; revision = parsed.storageRevision; }
+      try { const parsed = parseEnvelope(raw, key, true); document = parsed.document; revision = parsed.storageRevision; }
       catch (cause) { warning = cause instanceof Error ? cause.message : String(cause); }
     }
     const receipt = Object.freeze({ key, raw, storageRevision: revision });
@@ -132,7 +132,7 @@ export function createStoryWorkspaceStorage(options: {
   async function save(document: StoryWorkspaceDocument, receipt: StoryStorageReceipt, extra: Guard = () => true,
     recovery?: { readonly memoryDocument: StoryWorkspaceDocument }): Promise<StoryStorageSnapshot> {
     const { database, current, receiptCurrent } = authority(receipt, extra);
-    const clean = parseStoryWorkspaceDocument(JSON.stringify(document));
+    const clean = parseStoryWorkspaceDocument(JSON.stringify(document), { trustedLocalBinding: true });
     let base = receipt;
     let confirmedPending = false;
     const pending = unconfirmed.get(receipt);
@@ -144,12 +144,13 @@ export function createStoryWorkspaceStorage(options: {
       unconfirmed.delete(receipt);
     }
     if (base.raw !== null && !recovery) {
-      const previous = parseEnvelope(base.raw, base.key);
+      const previous = parseEnvelope(base.raw, base.key, true);
       if (confirmedPending && JSON.stringify(previous.document) === JSON.stringify(clean)) return issue(base.key, base.raw, database, receiptCurrent);
     }
     if (base.storageRevision >= Number.MAX_SAFE_INTEGER) throw new Error("스토리 저장 세대 한도에 도달했습니다. 원본을 내려받아 주세요.");
     if (recovery) {
-      const memoryRaw = JSON.stringify(parseStoryWorkspaceDocument(JSON.stringify(recovery.memoryDocument)));
+      const memoryRaw = JSON.stringify(recovery.memoryDocument);
+      parseStoryWorkspaceDocument(memoryRaw);
       if (base.raw !== null) await archive(base.key, base.raw, database, current);
       await archive(base.key, memoryRaw, database, current);
     }
@@ -204,6 +205,7 @@ export function createStoryWorkspaceStorage(options: {
         throw new Error("복구 원본의 계정·문서 또는 검증 값이 다릅니다.");
       }
       let document: StoryWorkspaceDocument | null = null;
+      // 이전 초안과 내부 원고를 함께 보관한 형식이므로 출처 불명 연결은 복원하지 않는다.
       try { document = parseStoryWorkspaceDocument(entry.raw); }
       catch { try { document = parseEnvelope(entry.raw, receipt.key).document; } catch { /* 손상 원문은 내려받기만 허용한다. */ } }
       return { id: row.key, raw: entry.raw, document };

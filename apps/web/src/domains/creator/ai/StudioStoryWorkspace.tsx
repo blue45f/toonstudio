@@ -8,14 +8,19 @@ import {
   TG_STARTER_PROMPT_SAMPLES, TG_SUPPORTED_FONTS, updateTgSplitCutDescription,
   type TgAgentCategory, type TgConceptEntryInstance, type TgFileType, type TgToTdExportPackage,
 } from "./story-cut-splitter-suite";
-import { STORY_BACKUP_MAX_BYTES, serializeStoryCuts } from "./story-workspace-document";
-import type { StoryConversationIntent, StoryConversationTurn } from "./story-workspace-document";
+import { STORY_BACKUP_MAX_BYTES, serializeStoryCuts, type StoryConversationIntent, type StoryConversationTurn } from "./story-workspace-document";
+import { createPortableStoryBackup } from "./story-workspace-backup";
+import { StudioStoryCover } from "./StudioStoryCover";
 import { StudioStoryConversation } from "./StudioStoryConversation";
-import { storySceneHref } from "../scene-3d/story-scene-cues";
+import { StudioStoryPublication } from "./StudioStoryPublication";
+import { STORY_FIELD_CLASS as fieldClass, STORY_BUTTON_CLASS as buttonClass, STORY_PRIMARY_CLASS as primaryClass } from "./story-workspace-ui";
+import { useStoryPublication, type StorySavedWork } from "./useStoryPublication";
 import { useStoryWorkspace } from "./useStoryWorkspace";
-import { StudioStoryRecovery } from "./StudioStoryRecovery";
+import { StudioStoryStorageStatus } from "./StudioStoryStorageStatus";
+import { storySceneHref } from "../scene-3d/story-scene-cues";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 
+import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useT } from "@/shared/lib/i18n";
 import { useApp } from "@/shared/lib/store";
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
@@ -37,11 +42,13 @@ export interface StudioStoryWorkspaceProps {
   readonly onOpenScenes?: (story: TgToTdExportPackage) => boolean | Promise<boolean>;
   readonly onGenerateStory?: (request: StoryGenerationRequest) => Promise<string>;
   readonly onTextChange?: (text: string) => void;
+  readonly actorId?: string | null;
+  readonly authReady?: boolean;
+  readonly workId?: string;
+  readonly remixWorkId?: string;
+  readonly onWorkSaved?: (work: StorySavedWork) => void;
 }
 
-const fieldClass = "min-h-11 min-w-0 w-full rounded border border-line bg-field px-2 py-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
-const buttonClass = "inline-flex min-h-11 min-w-11 items-center gap-1 rounded border border-line bg-raised px-2 py-1 text-xs font-semibold text-fg-2 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
-const primaryClass = `${buttonClass} border-accent bg-accent-soft text-accent`;
 const exportFormats: readonly TgFileType[] = ["PDF", "Docx", "Html", "Txt"];
 
 async function downloadFile(content: Uint8Array | string, mimeType: string, fileName: string, canDownload: () => boolean): Promise<boolean> {
@@ -69,22 +76,27 @@ export function StudioStoryWorkspace(props: StudioStoryWorkspaceProps): ReactEle
   const sessionToken = useApp((state) => state.sessionToken);
   // 자격값 자체를 React key에 넣지 않고 인증 수명 변화에서만 작업·파일 수명을 다시 만든다.
   const identity = useMemo(() => ({ id: createSecureRandomUuid(), userId, authGeneration, sessionToken }), [userId, authGeneration, sessionToken]);
-  return <StoryWorkspaceContent key={JSON.stringify([props.workspaceId?.trim() || "session", identity.id])} {...props} />;
+  const session = useSession();
+  const authReady = props.authReady ?? (props.actorId === undefined ? session.ready : true);
+  const actorId = props.actorId === undefined ? session.data?.user?.id ?? null : props.actorId;
+  const key = JSON.stringify([props.workspaceId?.trim() || "session", actorId, props.workId, props.remixWorkId, identity.id]);
+  return <StoryWorkspaceContent key={key} {...props} actorId={actorId} authReady={authReady} />;
 }
 
-function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, onOpenScenes, onGenerateStory = generateStory, onTextChange }: StudioStoryWorkspaceProps): ReactElement {
+function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, onOpenScenes, onGenerateStory = generateStory, onTextChange,
+  actorId = null, authReady = false, workId, remixWorkId, onWorkSaved }: StudioStoryWorkspaceProps): ReactElement {
   const t = useT();
   const id = useId();
-  const workspace = useStoryWorkspace(workspaceId, scriptInput);
+  const workspace = useStoryWorkspace(workspaceId, scriptInput, { awaitServerDocument: Boolean(workId || remixWorkId) });
   const { document: story, update } = workspace;
+  const publication = useStoryPublication({ workspace, actorId, authReady, workId, remixWorkId, onWorkSaved });
   const [fileType, setFileType] = useState<TgFileType>("Html");
   const [busy, setBusy] = useState(false);
+  const [conversationEpoch, setConversationEpoch] = useState(0);
   const [transferring, setTransferring] = useState(false);
   const transferInFlight = useRef(false);
   const lifetime = useRef({ active: true, epoch: 0 });
   const importSequence = useRef(0);
-  const latestDocument = useRef(story);
-  latestDocument.current = story;
   const [notice, setNotice] = useState<{ readonly error: boolean; readonly text: string } | null>(null);
   const staleCuts = story.canvasText !== story.splitSourceText;
   const scenePackage = useMemo(() => buildTgToTdExportPackage(story.id, story.title, story.cuts), [story.id, story.title, story.cuts]);
@@ -105,10 +117,11 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
 
   const captureOperationScope = () => {
     const epoch = lifetime.current.epoch;
-    const documentId = story.id;
+    const documentId = workspace.getDocument().id;
+    const documentGeneration = workspace.getDocumentGeneration();
     const auth = captureStudioComicAuthScope();
     const isCurrent = () => lifetime.current.active && lifetime.current.epoch === epoch && studioComicAuthScopeIsCurrent(auth);
-    return { isCurrent, isDocumentCurrent: () => isCurrent() && latestDocument.current.id === documentId };
+    return { isCurrent, isDocumentCurrent: () => isCurrent() && workspace.getDocument().id === documentId && workspace.getDocumentGeneration() === documentGeneration };
   };
 
   const showFailure = (error: unknown) => setNotice({ error: true, text: describeError(error) });
@@ -130,8 +143,9 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
     const scope = captureOperationScope();
     setNotice(null);
     try {
-      if (await downloadFile(JSON.stringify(story, null, 2), "application/json;charset=utf-8", "story.toonstory.json", scope.isDocumentCurrent)) {
-        setNotice({ error: false, text: t("studio.story.backupStarted", "본문·설정·편집한 컷이 담긴 백업 다운로드를 시작했습니다.") });
+      const raw = await createPortableStoryBackup(story, scope.isDocumentCurrent);
+      if (raw && await downloadFile(raw, "application/json;charset=utf-8", "story.toonstory.json", scope.isDocumentCurrent)) {
+        setNotice({ error: false, text: t("studio.story.backupStarted", "본문·표지·설정·편집한 컷·대화·본문 버전이 담긴 백업 다운로드를 시작했습니다.") });
         return true;
       }
     } catch (error) { if (scope.isDocumentCurrent()) showFailure(error); }
@@ -143,7 +157,9 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
     setBusy(true);
     try {
       if (!await backupDocument() || !scope.isDocumentCurrent()) return;
-      if (latestDocument.current !== expectedDocument) throw new Error(t("studio.story.reloadChanged", "백업 중 편집 내용이 바뀌었습니다. 최신 원고를 보존했으니 다시 백업해 주세요."));
+      if (workspace.getDocument() !== expectedDocument) throw new Error(t("studio.story.reloadChanged", "백업 중 편집 내용이 바뀌었습니다. 최신 원고를 보존했으니 다시 백업해 주세요."));
+      // 대기 중인 AI 작업을 분리해 복구하려는 원고에 이전 응답이 들어가지 않게 한다.
+      setConversationEpoch((value) => value + 1);
       await workspace.reloadStoredDocument();
     } catch (error) { if (scope.isCurrent()) showFailure(error); }
     finally { if (scope.isCurrent()) setBusy(false); }
@@ -153,14 +169,14 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
     if (!file) return;
     const sequence = ++importSequence.current;
     const scope = captureOperationScope();
-    const expectedDocument = story;
+    const expectedDocument = workspace.getDocument();
     const isLatest = () => scope.isCurrent() && importSequence.current === sequence;
     setNotice(null);
     try {
       if (file.size > STORY_BACKUP_MAX_BYTES) throw new Error(t("studio.story.largeBackup", "8MB 이하의 스토리 백업을 선택해 주세요."));
       const raw = await file.text();
       if (!isLatest()) return;
-      if (latestDocument.current !== expectedDocument) {
+      if (workspace.getDocument() !== expectedDocument) {
         throw new Error(t("studio.story.importChanged", "백업을 읽는 동안 본문이나 설정이 바뀌었습니다. 현재 편집을 보존했습니다. 백업을 다시 선택해 주세요."));
       }
       workspace.importDocument(raw);
@@ -196,12 +212,33 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
     }
   };
 
+  const storageStatus = <>
+    <StudioStoryStorageStatus workspace={workspace} onReplaced={() => {
+      setNotice(null); publication.retryLoad();
+    }} download={async (raw) => {
+      const scope = captureOperationScope();
+      try { await downloadFile(raw, "text/plain;charset=utf-8", "story-recovery.txt", scope.isDocumentCurrent); }
+      catch (error) { if (scope.isDocumentCurrent()) showFailure(error); }
+    }} />
+    {workspace.blocked && workspace.needsChoice && <button type="button" className={buttonClass}
+      disabled={busy || workspace.loading || workspace.saving} onClick={() => { void backupAndReload(); }}>
+      {t("studio.story.backupAndReload", "현재 편집 백업 후 저장본 열기")}
+    </button>}
+  </>;
+
+  if (publication.entryState !== "ready") return <div className="flex min-w-0 flex-col gap-3 [word-break:keep-all]" data-testid="tooning-pillar-tg">
+    {storageStatus}
+    <StudioStoryPublication publication={publication} actorId={actorId} authReady={authReady} provenance={story.provenance} onProvenanceChange={(provenance) => update({ provenance })} />
+    <button type="button" className={buttonClass} onClick={() => { void backupDocument(); }}>{t("studio.story.backup", "스토리 백업")}</button>
+    {notice && <p role={notice.error ? "alert" : "status"}>{notice.text}</p>}
+  </div>;
+
   return (
     <div className="flex min-w-0 flex-col gap-3 [word-break:keep-all]" data-testid="tooning-pillar-tg">
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-48 flex-1" htmlFor={`${id}-title`}>
           {t("studio.story.title", "작품 제목")}
-          <input id={`${id}-title`} className={fieldClass} value={story.title} onChange={(event) => update({ title: event.target.value })} />
+          <input id={`${id}-title`} className={fieldClass} maxLength={120} value={story.title} onChange={(event) => update({ title: event.target.value })} />
         </label>
         <label htmlFor={`${id}-mode`}>
           {t("studio.story.mode", "작품 형식")}
@@ -218,37 +255,15 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
           <Save size={13} aria-hidden />{t("studio.story.save", "지금 저장")}
         </button>
       </div>
-      <p className="text-xs text-fg-3" role="status">
-        {!workspace.key ? t("studio.story.sessionOnly", "임시 작업입니다. 다시 열려면 스토리 백업을 다운로드하세요.")
-          : workspace.loading ? t("studio.story.loadingStorage", "저장한 스토리를 확인하고 있습니다…")
-          : workspace.saving ? t("studio.story.savingStorage", "스토리를 저장하고 있습니다…")
-          : workspace.blocked ? t("studio.story.saveBlocked", "자동 저장이 중지되었습니다. 기존 저장 내용을 보존하고 있습니다.")
-            : workspace.dirty ? t("studio.story.savePending", "이 브라우저에 자동 저장 대기 중…")
-              : t("studio.story.saved", "이 브라우저에 저장됨")}
-      </p>
-      {workspace.blocked && (
-        <div className="rounded border border-line p-2" role="alert">
-          <p>{workspace.error}</p>
-          <div className="mt-1 flex flex-wrap gap-1">
-            {workspace.recoveryRaw !== null && <button type="button" className={buttonClass} onClick={() => {
-              const scope = captureOperationScope();
-              void downloadFile(workspace.recoveryRaw ?? "", "text/plain;charset=utf-8", "story-recovery.txt", scope.isDocumentCurrent)
-                .catch((error: unknown) => { if (scope.isDocumentCurrent()) showFailure(error); });
-            }}>{t("studio.story.downloadRecovery", "기존 저장 원본 다운로드")}</button>}
-            <button type="button" className={buttonClass} disabled={!workspace.receipt || workspace.loading || workspace.saving} onClick={() => { void workspace.recoverStorage(); }}>{t("studio.story.recoverStorage", "기존 원본을 별도 보존하고 현재 문서 저장")}</button>
-            <button type="button" className={buttonClass} disabled={workspace.loading || workspace.saving} onClick={() => { void workspace.retryStorage(); }}>{t("studio.story.retryStorage", "저장소 다시 확인")}</button>
-            {workspace.needsChoice && <button type="button" className={buttonClass} disabled={busy || workspace.loading || workspace.saving} onClick={() => { void backupAndReload(); }}>{t("studio.story.backupAndReload", "현재 편집 백업 후 저장본 열기")}</button>}
-          </div>
-        </div>
-      )}
+      {storageStatus}
 
-      <StudioStoryRecovery workspace={workspace} download={async (raw) => {
-        const scope = captureOperationScope();
-        try { await downloadFile(raw, "text/plain;charset=utf-8", "story-recovery.txt", scope.isDocumentCurrent); }
-        catch (error) { if (scope.isDocumentCurrent()) showFailure(error); }
-      }} />
+      <StudioStoryCover key={`${story.id}:${workspace.documentGeneration}:cover`} story={story} onUpdate={update} />
+      <StudioStoryPublication key={`${story.id}:${workspace.documentGeneration}:publication`} publication={publication} actorId={actorId} authReady={authReady} provenance={story.provenance} onProvenanceChange={(provenance) => update({ provenance })} />
+      {story.remixSource && <p className="rounded border border-line p-2">
+        {t("studio.story.remixSource", { title: story.remixSource.title, author: story.remixSource.authorName }, "참조한 원작: {title} · {author}")}
+      </p>}
 
-      <details className="rounded-lg border border-line p-2">
+      <details data-testid="story-generation-settings" className="rounded-lg border border-line p-2">
         <summary className="min-h-11 cursor-pointer font-semibold">{t("studio.story.details", "이야기 설정과 생성 요청")}</summary>
         <div className="mt-2 flex flex-col gap-2">
           <div className="flex flex-wrap gap-1">
@@ -278,12 +293,11 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
             );
           })}
           <label htmlFor={`${id}-prompt`}>{t("studio.story.prompt", "생성 요청")}</label>
-          <textarea id={`${id}-prompt`} className={fieldClass} rows={3} value={story.prompt} onChange={(event) => update({ prompt: event.target.value })} />
+          <textarea id={`${id}-prompt`} className={fieldClass} rows={3} maxLength={6000} value={story.prompt} onChange={(event) => update({ prompt: event.target.value })} />
           <div className="flex flex-wrap gap-1">
             {TG_STARTER_PROMPT_SAMPLES.filter((sample) => sample.agentCategory === story.agentCategory).map((sample) => <button key={sample.id} type="button" className={buttonClass} onClick={() => update({ prompt: sample.promptText })}>{t("studio.story.sample", { title: sample.titleKo }, "예시: {title}")}</button>)}
           </div>
-          <StudioStoryConversation key={workspace.documentGeneration} story={story} onUpdate={update}
-            onGenerate={onGenerateStory} fieldClass={fieldClass} buttonClass={buttonClass} primaryClass={primaryClass} />
+          <StudioStoryConversation key={`${story.id}:${workspace.documentGeneration}:conversation:${conversationEpoch}`} story={story} onUpdate={update} onGenerate={onGenerateStory} />
           <p className="rounded bg-accent-soft/30 p-2"><strong>{t("studio.story.localIdea", "로컬 전개 아이디어: ")}</strong>{localIdea.plotSuggestion}</p>
         </div>
       </details>
@@ -318,7 +332,7 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
             {t("studio.story.open3dCuts", "3D에서 컷 연출 열기 ↗")}
           </a>}
         </div>
-        {stageHref && <p className="text-xs text-fg-2">{t("studio.story.sceneCues", "새 탭에서 컷별 카메라·인물·배경·조명을 적용하세요. 원문과 이름은 전달하지 않습니다.")}</p>}
+        {stageHref && <p className="text-xs text-fg-2">{t("studio.story.sceneCues", "새 탭의 보기에서 컷별 카메라·인물(최대 4명)·배경·조명을 적용하세요. 원문과 이름은 전달하지 않습니다.")}</p>}
         {canTransfer && !stageHref && <p role="status">{t("studio.story.sceneLimit", "3D 연출은 빈 지문 없이 1~60컷까지 열 수 있습니다.")}</p>}
       </section>
 

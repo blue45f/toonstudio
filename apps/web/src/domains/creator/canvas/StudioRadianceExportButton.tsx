@@ -1,14 +1,10 @@
 import { useState } from "react";
 
-import { encodeStudioRasterInterchange } from "../render/studio-raster-interchange";
+import { loadPixelEditImage } from "./studio-canvas-image-io";
 
 async function radianceBytesForImage(src: string): Promise<Uint8Array> {
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const element = new Image();
-    element.onload = () => resolve(element);
-    element.onerror = () => reject(new Error("그림을 읽지 못했어요."));
-    element.src = src;
-  });
+  const { encodeStudioRasterInterchange } = await import("../render/studio-raster-interchange");
+  const image = await loadPixelEditImage(src);
   const width = Math.max(1, image.naturalWidth || image.width);
   const height = Math.max(1, image.naturalHeight || image.height);
   const canvas = document.createElement("canvas");

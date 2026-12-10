@@ -1,5 +1,5 @@
 import { resolveStudioFileImageAppend } from "../layer/studio-file-image-append";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { studioEditorInstanceKey } from "../studio-editor-scope";
 import { readStudioProjectDocuments, validIdentity } from "../studio-project-document-reader";
 import { readStudioProjectLibrary } from "../studio-project-library-reader";
@@ -67,7 +67,7 @@ export function studioLineartPageBinding(editor: StudioLineartEditor, document: 
     || (workId === null && (!projectId || !documentId || !registeredLocalDocument(projectId, documentId)))) return null;
   const page = studioLineartCurrentPage(editor);
   if (!page || editor.currentPageId !== page.id || !Number.isFinite(page.canvasH) || page.canvasH <= 0) return null;
-  return JSON.stringify([owner, document.documentKey, workId, projectId, documentId, page.id, page.canvasH]);
+  return JSON.stringify([owner, document.documentKey, workId, projectId, documentId, page.id, studioPageCanvasWidth(page), page.canvasH]);
 }
 
 export function studioLineartEditorReady(editor: StudioLineartEditor, document: StudioLineartDocument | null): boolean {
@@ -96,6 +96,7 @@ export async function appendStudioCreativeLineart(input: {
     || ticket.authScopeKey !== owner || ticket.workId !== start.workId || !start.canApplyStudioMutation(ticket)) {
     throw new Error("원래 계정에서 편집 가능한 저장 원고와 페이지를 열어 주세요.");
   }
+  const pageWidth = studioPageCanvasWidth(page);
   const lease = store.claim(id, owner, binding);
   if (!lease) throw new Error("이미 추가했거나 다른 페이지에서 시작한 전달이에요. 시작한 원고·페이지에서 확인해 주세요.");
   try {
@@ -112,8 +113,10 @@ export async function appendStudioCreativeLineart(input: {
       canApply: current.canApplyStudioMutation, originalPage: page, currentPage: latestPage,
       originalFrame: null, originalMasterMode: false, currentMasterMode: current.masterEditMode,
       currentMasterElements: [], reviewLocked: current.pageEditLocked });
-    if (!latest || latestPage?.canvasH !== page.canvasH) throw new Error("페이지가 바뀌어 선화를 추가하지 않았어요. 시작한 페이지에서 다시 시도해 주세요.");
-    const elements = placeCreativeLineart(result, id, pending.name, CANVAS_W, page.canvasH);
+    if (!latest || latestPage?.canvasH !== page.canvasH || studioPageCanvasWidth(latestPage) !== pageWidth) {
+      throw new Error("페이지가 바뀌어 선화를 추가하지 않았어요. 시작한 페이지에서 다시 시도해 주세요.");
+    }
+    const elements = placeCreativeLineart(result, id, pending.name, pageWidth, page.canvasH);
     const first = elements[0];
     if (!first || elements.some((element) => latest.some((existing) => existing.id === element.id))) {
       throw new Error("같은 선화가 이미 문서에 있거나 결과가 비어 있어요.");

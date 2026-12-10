@@ -1,3 +1,4 @@
+import { isStudioCanvasWidth } from "@toonstudio/contracts/studio-authoring-geometry";
 import { parseStudioColorProofDocument, type StudioColorProofDocument } from "../color/studio-color-proof-document";
 import { parseStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import { PAPER_GRAIN_KINDS } from "../brush/studio-paper-texture";
@@ -28,7 +29,7 @@ import type { StudioLayerComp } from "../layer/studio-layer-comps";
 import type { StudioShared3dStagePersistedState } from "../studio-shared-3d-stage-collection";
 
 const PAGE_PAYLOAD_KEYS = [
-  "bg", "bgGrad", "canvasH", "name", "note", "hideMaster", "shotType", "cameraAngle",
+  "bg", "bgGrad", "canvasH", "canvasW", "name", "note", "hideMaster", "shotType", "cameraAngle",
   "drawingAssist", "drawingPractice", "paperSurface", "paperGrainVisible", "guideColor", "guideLattice", "guideAxis", "layerComps", "colorProof",
 ] as const;
 
@@ -56,6 +57,7 @@ export interface StudioCrdtCompatibleOrderedPage<
   bg: string;
   bgGrad: string[] | null;
   canvasH: number;
+  canvasW?: number;
   name?: string;
   note?: string;
   hideMaster?: boolean;
@@ -215,6 +217,7 @@ export function validateStudioCrdtPagePayload(payload: StudioCrdtPagePayload): S
   }
   if (!boundedString(props.bg, 512)) throw new Error("페이지 배경이 올바르지 않아요.");
   finiteRange(props.canvasH, 1, MAX_COORDINATE, "canvasH");
+  if ("canvasW" in props && !isStudioCanvasWidth(props.canvasW)) throw new Error("페이지 대지 폭이 올바르지 않아요.");
   const bgGrad = props.bgGrad;
   if (bgGrad !== null && (!Array.isArray(bgGrad) || bgGrad.length > 32 ||
     bgGrad.some((color) => !boundedString(color, 512)))) {

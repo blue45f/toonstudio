@@ -1,5 +1,5 @@
 
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { uid } from "../studio-id";
 import { useStudioPageDnd } from "../studio-page-dnd";
 import {
@@ -65,7 +65,7 @@ export function useStudioPageManagement({
   function addPage() {
     const baseH = activePage.canvasH || 1080;
     // 렌더 갱신 전 다시 실행돼도 앞서 커밋한 페이지를 덮어쓰지 않는다.
-    const { nextPages, newPageId } = appendPageState(latestStudioPagesSnapshot(), uid, baseH);
+    const { nextPages, newPageId } = appendPageState(latestStudioPagesSnapshot(), uid, baseH, activePage.canvasW);
     if (!commitPages(nextPages)) return;
     setCurrentPageId(newPageId);
   }
@@ -78,7 +78,7 @@ export function useStudioPageManagement({
     const idx = findPageIndexInPages(pageId);
     if (idx < 0) return;
     const baseH = pages[idx]?.canvasH || 1080;
-    const nextPages = insertBlankPageAt(pages, idx, uid, baseH);
+    const nextPages = insertBlankPageAt(pages, idx, uid, baseH, pages[idx]?.canvasW);
     if (!commitPages(nextPages)) return;
     const inserted = nextPages[idx];
     if (inserted) setCurrentPageId(inserted.id);
@@ -88,7 +88,7 @@ export function useStudioPageManagement({
     const idx = findPageIndexInPages(pageId);
     if (idx < 0) return;
     const baseH = pages[idx]?.canvasH || 1080;
-    const nextPages = insertBlankPageAt(pages, idx + 1, uid, baseH);
+    const nextPages = insertBlankPageAt(pages, idx + 1, uid, baseH, pages[idx]?.canvasW);
     if (!commitPages(nextPages)) return;
     const inserted = nextPages[idx + 1];
     if (inserted) setCurrentPageId(inserted.id);
@@ -111,7 +111,7 @@ export function useStudioPageManagement({
     const basePages = latestStudioPagesSnapshot();
     const pageToDup = basePages.find((p) => p.id === pageId);
     if (!pageToDup) return;
-    const mir = { ...duplicateMirroredPage(pageToDup, uid, CANVAS_W), review: undefined };
+    const mir = { ...duplicateMirroredPage(pageToDup, uid, studioPageCanvasWidth(pageToDup)), review: undefined };
     const idx = basePages.findIndex((p) => p.id === pageId);
     const nextPages = [...basePages];
     nextPages.splice(idx + 1, 0, mir);

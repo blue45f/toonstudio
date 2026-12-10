@@ -706,6 +706,26 @@
       "types": "./src/community-attachments.ts",
       "import": "./src/community-attachments.ts",
       "default": "./src/community-attachments.ts"
+    },
+    "./creator-story-document": {
+      "types": "./src/creator-story-document.ts",
+      "import": "./src/creator-story-document.ts",
+      "default": "./src/creator-story-document.ts"
+    },
+    "./studio-procedural-svg": {
+      "types": "./src/studio-procedural-svg.ts",
+      "import": "./src/studio-procedural-svg.ts",
+      "default": "./src/studio-procedural-svg.ts"
+    },
+    "./studio-authoring-geometry": {
+      "types": "./src/studio-authoring-geometry.ts",
+      "import": "./src/studio-authoring-geometry.ts",
+      "default": "./src/studio-authoring-geometry.ts"
+    },
+    "./studio-authoring-reader": {
+      "types": "./src/studio-authoring-reader.ts",
+      "import": "./src/studio-authoring-reader.ts",
+      "default": "./src/studio-authoring-reader.ts"
     }
   },
   "dependencies": {

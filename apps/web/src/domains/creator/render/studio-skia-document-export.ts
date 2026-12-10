@@ -4,7 +4,7 @@ import type {
 } from "@toonstudio/studio-engine-skia";
 
 import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility-v1";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { El } from "../studio-element-model";
 import { isEffectivelyHidden } from "../studio-layers";
 import { composeMasterRenderElements } from "../studio-master-page";
@@ -31,7 +31,7 @@ export type StudioSkiaDocumentExportResult =
 
 export interface StudioSkiaDocumentExportInput {
   readonly page: PageState;
-  /** 독립 이미지 편집은 native 픽셀 폭을 쓰고, 일반 원고는 기존 720폭을 유지한다. */
+  /** 독립 이미지 편집은 native 픽셀 폭을 쓰고, 일반 원고는 페이지에 저장된 대지 너비를 쓴다. */
   readonly documentWidth?: number;
   readonly masterElements?: readonly El[];
   /** 단독 레이어 출력은 실제 프레임 기하를 그리지 않고 클립 문맥으로 제공한다. */
@@ -180,7 +180,7 @@ export async function captureStudioSkiaDocumentForExport(
     return { status: "unsupported", reason: "color-proof-projection-required" };
   }
 
-  const documentWidth = input.documentWidth ?? CANVAS_W;
+  const documentWidth = input.documentWidth ?? studioPageCanvasWidth(input.page);
   if (!Number.isSafeInteger(documentWidth) || documentWidth < 1 || documentWidth > 8192) {
     return { status: "unsupported", reason: "document-export-backing-budget" };
   }

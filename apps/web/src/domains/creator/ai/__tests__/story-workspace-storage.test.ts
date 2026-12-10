@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useApp } from "@/shared/lib/store";
-import { createStoryStorageFixture, storyTestKey } from "../__fixtures__/story-workspace-storage-fixture";
+import { createStoryStorageDocument, createStoryStorageFixture, storyTestKey } from "../__fixtures__/story-workspace-storage-fixture";
 import { createStoryWorkspaceDocument, STORY_BACKUP_MAX_BYTES } from "../story-workspace-document";
 import { createStoryWorkspaceStorage, STORY_RECOVERY_NAMESPACE, STORY_WORKSPACE_NAMESPACE, StoryStorageConflictError, StoryStorageUnverifiedError } from "../story-workspace-storage";
 
@@ -15,6 +15,49 @@ afterEach(() => { vi.restoreAllMocks(); useApp.setState(initialAuth); });
 const manuscript = (text: string) => createStoryWorkspaceDocument(text);
 
 describe("스토리 SQLite 저장·복구 권위", () => {
+  it("인증된 SQLite 저장과 재열기는 표지·대화·버전·서버 연결을 모두 보존한다", async () => {
+    const h = createStoryStorageFixture(); const key = storyTestKey("a:project");
+    const document = createStoryStorageDocument("현재 본문");
+    const first = await h.store.read(key);
+    const saved = await h.store.save(document, first.receipt);
+    expect(saved.document).toEqual(document);
+    expect((await h.store.read(key)).document).toEqual(document);
+    expect(saved.receipt.storageRevision).toBe(1);
+    expect(saved.document?.bodyRevision).toBe(3);
+    expect(JSON.parse(saved.receipt.raw ?? "{}").document.cloudBinding).toEqual(document.cloudBinding);
+  });
+
+  it("출처 불명 복구 원문은 그대로 두고 원고와 envelope 모두의 서버 연결을 제거한다", async () => {
+    const h = createStoryStorageFixture(); const key = storyTestKey("a:project");
+    const document = createStoryStorageDocument("저장된 원고");
+    const memory = { ...document, canvasText: "미저장 원고" };
+    const saved = await h.store.save(document, (await h.store.read(key)).receipt);
+    const replaced = await h.store.save(manuscript("교체할 본문"), saved.receipt, undefined, { memoryDocument: memory });
+    const recovery = await h.store.listRecovery(replaced.receipt);
+    const storedOriginal = recovery.entries.find((entry) => entry.raw === saved.receipt.raw);
+    const memoryOriginal = recovery.entries.find((entry) => entry.raw === JSON.stringify(memory));
+    expect(storedOriginal?.document).toEqual({ ...document, cloudBinding: null });
+    expect(memoryOriginal?.document).toEqual({ ...memory, cloudBinding: null });
+    expect(JSON.parse(storedOriginal?.raw ?? "{}").document.cloudBinding).toEqual(document.cloudBinding);
+    expect(JSON.parse(memoryOriginal?.raw ?? "{}").cloudBinding).toEqual(document.cloudBinding);
+    const rows = [...h.rows.entries()];
+    await h.store.listRecovery(replaced.receipt);
+    expect([...h.rows.entries()]).toEqual(rows);
+  });
+
+  it("명시적으로 가져온 이전 초안과 그 복구본도 서버 연결을 전달하지 않는다", async () => {
+    const h = createStoryStorageFixture(); const key = storyTestKey("a:project");
+    const document = createStoryStorageDocument("이전 비공개 원고");
+    const raw = JSON.stringify(document); localStorage.setItem(key, raw);
+    const first = await h.store.read(key);
+    const imported = await h.store.importLegacy(first.receipt, manuscript("현재 원고"));
+    expect(imported.document).toEqual({ ...document, cloudBinding: null });
+    expect((await h.store.read(key)).document?.cloudBinding).toBeNull();
+    const archived = (await h.store.listRecovery(imported.receipt)).entries.find((entry) => entry.raw === raw);
+    expect(archived?.document).toEqual({ ...document, cloudBinding: null });
+    expect(localStorage.getItem(key)).toBe(raw);
+  });
+
   it("일반 읽기·저장은 이전 브라우저 저장소를 발견하거나 변경하지 않는다", async () => {
     const h = createStoryStorageFixture();
     const key = storyTestKey("a:project");
@@ -167,7 +210,7 @@ describe("스토리 SQLite 저장·복구 권위", () => {
 
   it("성공 ACK 뒤 읽기만 실패해도 원문 확인 재시도는 같은 편집을 재전송하지 않는다", async () => {
     const h = createStoryStorageFixture(); const key = storyTestKey("readback-only-failure");
-    const first = await h.store.read(key); const document = manuscript("기록됐지만 미확정인 원고");
+    const first = await h.store.read(key); const document = createStoryStorageDocument("기록됐지만 미확정인 원고");
     h.database.kvGet.mockRejectedValueOnce(new Error("readback unavailable"));
     await expect(h.store.save(document, first.receipt)).rejects.toMatchObject({ name: "StoryStorageUnverifiedError",
       attempted: { receipt: { storageRevision: 1 }, document } });

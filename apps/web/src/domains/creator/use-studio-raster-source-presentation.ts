@@ -5,9 +5,9 @@ import type {
   StudioRasterSourceLeaseOptions,
 } from "./render/studio-raster-source-lease";
 
-const isCasSource = (source: string | null): boolean => !!source && (source.startsWith("studio-opfs-cas:") || source.startsWith("bg3d-lt-artifact:"));
+const isCasSource = (source: string | null): boolean => !!source && (source.startsWith("studio-opfs-cas:") || source.startsWith("bg3d-lt-artifact:") || source.startsWith("procedural-svg:"));
 
-export type StudioRasterPresentationLease = Pick<StudioRasterSourceLease, "src" | "release"> & { readonly kind: "passthrough" | "linked-3d-cas" | "thumbnail" };
+export type StudioRasterPresentationLease = Pick<StudioRasterSourceLease, "src" | "release"> & { readonly kind: "passthrough" | "linked-3d-cas" | "procedural-svg" | "thumbnail" };
 
 export type StudioRasterSourceLeaseAcquirer = (
   source: string,
@@ -60,7 +60,7 @@ export function useStudioRasterSourcePresentation(
         nextLease.release();
         return;
       }
-      if (nextLease.kind !== "linked-3d-cas" && nextLease.kind !== "thumbnail") {
+      if (nextLease.kind !== "linked-3d-cas" && nextLease.kind !== "thumbnail" && nextLease.kind !== "procedural-svg") {
         nextLease.release();
         throw new Error("연결형 3D raster source가 검증된 CAS lease를 반환하지 않았어요.");
       }

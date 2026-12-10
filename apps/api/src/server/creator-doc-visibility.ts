@@ -1,6 +1,8 @@
+import { normalizeCreatorCommunityMetadata } from "@toonstudio/contracts/creator-community-publication-contract";
 import { projectStudioAiProvenanceForPublish } from "@toonstudio/contracts/studio-ai-provenance";
 import { toPublicCreatorPublicationSource } from "@toonstudio/contracts/creator-publication-integrity";
 import { toPublicCreatorPublicationDirective } from "@toonstudio/contracts/creator-publication-contract";
+import { parseCreatorStoryDocument } from "@toonstudio/contracts/creator-story-document";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -84,8 +86,14 @@ export function toPublicCreatorDoc(value: unknown): Record<string, unknown> {
     pagesList,
     ...rest
   } = value;
-  const result: Record<string, unknown> = { ...rest };
-  if (Array.isArray(pagesList)) result.pagesList = pagesList.map(publicPage);
+  // 스토리는 허용된 공개 필드로 새 객체를 만든다. 이전 초안·질문·연결 계정이 섞여도 노출하지 않는다.
+  const isStory = Object.hasOwn(value, "story");
+  const result: Record<string, unknown> = isStory ? {} : { ...rest };
+  if (isStory) {
+    const story = parseCreatorStoryDocument(value.story);
+    if (story) result.story = story;
+    if (isRecord(value.community)) result.community = normalizeCreatorCommunityMetadata(value.community);
+  } else if (Array.isArray(pagesList)) result.pagesList = pagesList.map(publicPage);
   if (aiProvenance !== undefined) {
     result.aiProvenance = projectStudioAiProvenanceForPublish(aiProvenance);
   }

@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 const ExportPanel = lazyRetry(() => import("../export/StudioExportMenuPanel").then((module) => ({ default: module.StudioExportMenuPanel })), "ExportPanel");
@@ -46,7 +46,7 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
     return () => { observer?.disconnect(); document.removeEventListener("keydown", escape); document.removeEventListener("pointerdown", outside); };
   }, [setExportMenuOpen, triggerRef]);
   return createPortal(<div role="dialog" aria-modal="false" aria-label={bt("출력 설정", "Export settings")}><Suspense fallback={<div role="status" className="fixed right-3 top-20 z-[100] rounded-xl border border-line bg-panel p-4 text-sm text-fg">{bt("출력 설정을 여는 중…", "Opening export settings…")}</div>}>
-    <ExportPanel canvasWidth={CANVAS_W} canvasHeight={s.canvasH} exportScale={s.exportScale}
+    <ExportPanel canvasWidth={studioPageCanvasWidth(s.activePage)} canvasHeight={s.canvasH} exportScale={s.exportScale}
       exportFormat={s.exportFormat} exportTransparent={s.exportTransparent} exportPresetId={s.exportPresetId}
       watermark={s.watermark} isExporting={s.isExporting || promoBusy || imageBusy} exportTitle={s.title}
       pageCount={s.studioMenubarPageLabels.length} activePageIndex={s.activePageIndex} pageLabels={s.studioMenubarPageLabels} dialoguePages={s.pages} sourceWorkId={s.workId}
@@ -72,7 +72,7 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
           <PromoHandoffSection
             context={context}
             pages={s.pages}
-            canvasWidth={CANVAS_W}
+            canvasWidth={studioPageCanvasWidth(s.activePage)}
             exportScale={s.exportScale}
             exportTitle={s.title}
             watermark={s.watermark}

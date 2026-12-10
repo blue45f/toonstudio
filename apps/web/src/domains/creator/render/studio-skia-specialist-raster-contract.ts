@@ -1,3 +1,4 @@
+import { parseStudioProceduralSvgRenderUri, parseStudioProceduralSvgSource } from "@toonstudio/contracts/studio-procedural-svg";
 import type { El } from "../studio-element-model";
 import {
   hasActiveImageFilters,
@@ -27,12 +28,22 @@ function hasEnabledLayerMask(element: StudioSkiaSpecialistRasterElement): boolea
   return Boolean(element.maskSrc) && element.maskEnabled !== false;
 }
 
+/** 정본 URI와 임대가 만든 SVG 투영 모두 브라우저에서 PNG로 준비한다. */
+export function isStudioSkiaProceduralSvgImage(element: El): boolean {
+  return element.type === "image" && (
+    parseStudioProceduralSvgRenderUri(element.src) !== null
+    || (/^data:image\/svg\+xml[;,]/iu.test(element.src)
+      && parseStudioProceduralSvgSource(element.proceduralSvg) !== null)
+  );
+}
+
 /** Lightweight admission predicate. Pixel/filter preparation remains behind a dynamic boundary. */
 export function requiresStudioSkiaSpecialistRaster(
   element: El,
 ): element is StudioSkiaSpecialistRasterElement {
   if (element.type !== "image") return false;
-  return hasActiveImageFilters(element)
+  return isStudioSkiaProceduralSvgImage(element)
+    || hasActiveImageFilters(element)
     || hasEnabledFilterMask(element)
     || hasEnabledLayerMask(element)
     || element.isAnimatedGif === true

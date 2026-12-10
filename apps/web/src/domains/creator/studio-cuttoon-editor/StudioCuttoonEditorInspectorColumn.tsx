@@ -503,7 +503,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           bubbleShapeHandles={bubbleShapeHandles}
           bubbleShapeSelectedPointIndex={bubbleShapeSelectedPointIndex}
           canvasFlipH={canvasFlipH}
-          canvasH={canvasH}
+          canvasH={canvasH} canvasW={activePage.canvasW}
           canvasRotation={canvasRotation}
           collaborationDocumentLocked={collaborationDocumentLocked}
           paperGrainKind={paperGrainKind}
