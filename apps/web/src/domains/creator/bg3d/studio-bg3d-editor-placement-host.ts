@@ -3,14 +3,16 @@
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
+import { createStudioBg3dAssetPlacementActions } from "./studio-bg3d-asset-placement-actions";
+import { applyStudioBg3dImageCharacterDefaults } from "./studio-bg3d-image-character-source";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
-import type { Bg3dTemplateLibraryEntry, Bg3dVerifiedStoredRecord, BgCustomModelInstance, BgPrimitive, ModelRootCacheEntry, StudioBg3dModalSession, StudioBg3dPlacementPointerTarget, StudioBg3dPlacementPreviewAsset, StudioBg3dPlacementSessionState, StudioBg3dSceneDocument, StudioGeneric3dSourceFormat } from "./studio-bg3d-editor-runtime-bindings";
+import type { Bg3dTemplateLibraryEntry, Bg3dVerifiedStoredRecord, BgCustomModelInstance, BgPrimitive, ModelRootCacheEntry, StudioBg3dModalSession, StudioBg3dPlacementPreviewAsset, StudioBg3dPlacementSessionState, StudioBg3dSceneDocument, StudioGeneric3dSourceFormat } from "./studio-bg3d-editor-runtime-bindings";
 import { orderStudioBg3dHierarchySelectionRootsFirst } from "./studio-bg3d-template-instance";
 import { nameNewStudioBg3dCustomModel } from "./studio-bg3d-instance-naming";
 import { reuseVerifiedSceneAttachmentId } from "./studio-bg3d-verified-scene-placement";
 import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
 import { loadStudioBg3dMetricAttachment, measureStudioBg3dPlacementAsset, scaleStudioBg3dMetricPlacementAsset, studioBg3dModelMetricPolicyMessage } from "./studio-bg3d-model-metric-placement";
-import { copyStudioBg3dMetricInstanceScale, StudioBg3dModelMetricPolicyError } from "./studio-bg3d-model-metric-policy";
+import { StudioBg3dModelMetricPolicyError } from "./studio-bg3d-model-metric-policy";
 import {
   allocateStudioBg3dMeasurementTemplateNodeIds, assertStudioBg3dTemplateHydration,
   hasStudioBg3dTemplateContent, mergeStudioBg3dTemplateAttachmentMaps, prepareStudioBg3dMeasurementTemplateInsertion,
@@ -346,7 +348,7 @@ export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
     const cached = await admitAndCacheModel({
       record,
       document: live.document,
-      quality: resolveDeviceQuality(live.document, viewportHostRef.current),
+      quality: resolveDeviceQuality(live.document, viewportHostRef.current, "edit", h.recoveryQuality?.active === true),
       cumulativeUsedBytes,
       renderer: modelRenderer, materialBackend,
       cache: modelRootCacheRef.current,
@@ -376,124 +378,46 @@ export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
     setPlacementSession(next);
   }
   h.publishPlacementSession = publishPlacementSession;
-  function cancelCustomModelPlacement(message?: string): void {
-    const current = placementSessionRef.current;
-    if (current.phase === "preview") {
-      const transition = transitionStudioBg3dPlacementSession(current, {
-        type: "escape",
-        placementToken: current.identity.placementToken,
-      });
-      if (transition.ok) publishPlacementSession(transition.state);
-    }
-    setPlacementPreviewAsset(null);
-    if (message) setSurfaceSnapStatus({ tone: "info", message });
-  }
-  h.cancelCustomModelPlacement = cancelCustomModelPlacement;
-  function moveCustomModelPlacement(
-    rawTarget: StudioBg3dPlacementPointerTarget,
-    shiftKey: boolean,
-  ): void {
-    const current = placementSessionRef.current;
-    if (current.phase !== "preview") return;
-    // 끝점·중간점 같은 추론 점이 방금 계산됐다면 목표점을 그 점으로 바꾼다.
-    const target = h.inferPlacementTarget ? h.inferPlacementTarget(rawTarget) : rawTarget;
-    const transition = transitionStudioBg3dPlacementSession(current, {
-      type: "pointer-move",
-      placementToken: current.identity.placementToken,
-      shiftKey,
-      ...target,
-    });
-    if (transition.ok) publishPlacementSession(transition.state);
-  }
-  h.moveCustomModelPlacement = moveCustomModelPlacement;
-  function rotateCustomModelPlacement(direction: "clockwise" | "counter-clockwise"): void {
-    const current = placementSessionRef.current;
-    if (current.phase !== "preview") return;
-    const transition = transitionStudioBg3dPlacementSession(current, {
-      type: "rotate",
-      placementToken: current.identity.placementToken,
-      direction,
-    });
-    if (transition.ok) publishPlacementSession(transition.state);
-  }
-  h.rotateCustomModelPlacement = rotateCustomModelPlacement;
-  function commitCustomModelPlacement(rawTarget?: StudioBg3dPlacementPointerTarget, shiftKey = false): void {
-    const current = placementSessionRef.current;
-    const asset = placementPreviewAsset;
-    if (current.phase !== "preview" || !asset || !canAdmitSceneNodes(1)) return;
-    let aimed = current;
-    if (rawTarget) {
-      const moved = transitionStudioBg3dPlacementSession(current, {
-        type: "pointer-move",
-        placementToken: current.identity.placementToken,
-        shiftKey,
-        ...(h.inferPlacementTarget ? h.inferPlacementTarget(rawTarget) : rawTarget),
-      });
-      if (!moved.ok || moved.state.phase !== "preview") return;
-      aimed = moved.state;
-    }
-    const committed = transitionStudioBg3dPlacementSession(aimed, {
-      type: "click-commit",
-      placementToken: aimed.identity.placementToken,
-    });
-    const plan = committed.ok ? committed.commitPlan : null;
-    if (!plan || plan.storageId !== asset.modelId) return;
-    const normal = new THREE.Vector3(...plan.placement.worldNormal).normalize();
-    const orientation = new THREE.Quaternion()
-      .setFromAxisAngle(normal, THREE.MathUtils.degToRad(-plan.placement.yawDegrees))
-      .multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal));
-    const insertionOffset = new THREE.Vector3(...asset.localInsertionPoint)
-      .applyQuaternion(orientation);
-    const position = new THREE.Vector3(...plan.placement.worldPosition)
-      .addScaledVector(new THREE.Vector3(...plan.placement.worldNormal), 0.01)
-      .sub(insertionOffset);
-    if (!position.toArray().every((component: number) => (
-      Number.isFinite(component) && Math.abs(component) <= 10_000
-    ))) {
-      cancelCustomModelPlacement();
-      setError(frozenStatus6Text("studio.frozenStatus6.placement.outOfBounds", "선택한 위치가 3D 장면의 안전 범위를 벗어나 배치를 취소했어요."));
-      return;
-    }
-    const runtime = physicsRuntimeSourceRef.current;
-    const attachment = attachmentByStorageModelIdRef.current.get(asset.modelId);
-    if (!attachment) {
-      setError(frozenStatus6Text("studio.frozenStatus6.placement.attachmentUnknown", "배치할 3D 모델의 장면 연결 정보를 확인할 수 없어 장면을 변경하지 않았어요."));
-      return;
-    }
-    let instanceScale: [number, number, number];
-    try {
-      instanceScale = copyStudioBg3dMetricInstanceScale(asset.instanceScale);
-      assertStudioBg3dModelAttachmentAdmission({
-        models: runtime.customModels,
-        attachments: attachmentByStorageModelIdRef.current,
-        candidateAttachments: [attachment],
-        maximumAttachments: STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
-        maximumCumulativeBytes: runtime.document.budgets.complexity.maxModelBytes,
-      });
-    } catch (admissionFailure) {
-      setError(admissionFailure instanceof StudioBg3dModelMetricPolicyError ? studioBg3dModelMetricPolicyMessage() : admissionFailure instanceof StudioBg3dModelPlacementAdmissionError ? admissionFailure.message : frozenStatus6Text("studio.frozenStatus6.placement.budgetUnknown", "3D 모델 원본 개수 예산을 확인할 수 없어 장면을 변경하지 않았어요."));
-      return;
-    }
-    const rotation = new THREE.Euler().setFromQuaternion(orientation, "XYZ");
-    const next: BgCustomModelInstance = nameNewStudioBg3dCustomModel({
-      ...createBgCustomModelInstance(asset.modelId, runtime.customModels.length, instanceScale),
-      position: position.toArray() as [number, number, number],
-      rotation: [rotation.x, rotation.y, rotation.z],
-    }, asset.name, runtime, h.stableFallbackLabelByEntityId);
-    const nextCustomModels = [...runtime.customModels, next];
-    commitImmediateHistoryTransition(runtime.primitives, nextCustomModels, runtime.document);
-    replaceCanonicalDocumentState({ customModels: nextCustomModels });
-    setSelectedIds(new Set([next.id]));
-    setRefTick((revision: number) => revision + 1);
-    publishPlacementSession(committed.state);
-    setPlacementPreviewAsset(null);
-    setSurfaceSnapStatus({
-      tone: "success",
-      message: `${asset.name} 모델을 장면에 배치했어요.`,
-    });
-    setError(null);
-  }
-  h.commitCustomModelPlacement = commitCustomModelPlacement;
+  const placementActions = createStudioBg3dAssetPlacementActions({
+    readSession: () => placementSessionRef.current,
+    readAsset: () => placementPreviewAsset,
+    readSmartPlacement: () => h.smartPlacement,
+    publishSession: publishPlacementSession,
+    clearAsset: () => setPlacementPreviewAsset(null),
+    inferTarget: target => h.inferPlacementTarget ? h.inferPlacementTarget(target) : target,
+    nextToken: () => `place-${++placementTokenSequenceRef.current}-${Date.now()}`,
+    setStatus: (message, tone) => setSurfaceSnapStatus({ message, tone }),
+    setError,
+    commitInstance(asset, transform) {
+      if (!canAdmitSceneNodes(1)) return false;
+      const runtime = physicsRuntimeSourceRef.current;
+      const attachment = attachmentByStorageModelIdRef.current.get(asset.modelId);
+      if (!attachment) {
+        setError(frozenStatus6Text("studio.frozenStatus6.placement.attachmentUnknown", "배치할 3D 모델의 장면 연결 정보를 확인할 수 없어 장면을 변경하지 않았어요."));
+        return false;
+      }
+      try {
+        assertStudioBg3dModelAttachmentAdmission({ models: runtime.customModels, attachments: attachmentByStorageModelIdRef.current,
+          candidateAttachments: [attachment], maximumAttachments: STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
+          maximumCumulativeBytes: runtime.document.budgets.complexity.maxModelBytes });
+      } catch (error) {
+        setError(error instanceof StudioBg3dModelPlacementAdmissionError ? error.message : frozenStatus6Text("studio.frozenStatus6.placement.budgetUnknown", "3D 모델 원본 개수 예산을 확인할 수 없어 장면을 변경하지 않았어요."));
+        return false;
+      }
+      const root = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, asset.modelId, materialBackend)?.root;
+      const next: BgCustomModelInstance = nameNewStudioBg3dCustomModel({
+        ...applyStudioBg3dImageCharacterDefaults(createBgCustomModelInstance(asset.modelId, runtime.customModels.length, transform.scale), root),
+        position: transform.position, rotation: transform.rotation,
+      }, asset.name, runtime, h.stableFallbackLabelByEntityId);
+      const nextCustomModels = [...runtime.customModels, next];
+      commitImmediateHistoryTransition(runtime.primitives, nextCustomModels, runtime.document);
+      replaceCanonicalDocumentState({ customModels: nextCustomModels });
+      setSelectedIds(new Set([next.id])); setRefTick((revision: number) => revision + 1); setError(null); return true;
+    },
+  });
+  const { cancel: cancelCustomModelPlacement, move: moveCustomModelPlacement, rotate: rotateCustomModelPlacement,
+    scale: scaleCustomModelPlacement, offset: offsetCustomModelPlacement, commit: commitCustomModelPlacement } = placementActions;
+  Object.assign(h, { cancelCustomModelPlacement, moveCustomModelPlacement, rotateCustomModelPlacement, scaleCustomModelPlacement, offsetCustomModelPlacement, commitCustomModelPlacement });
   async function addCustomModelToScene(modelId: string): Promise<boolean> {
     const session = modalAssetSessionRef.current;
     if (!session || !isModalAssetSessionCurrent(session)) return false;
@@ -642,6 +566,7 @@ export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
           const quality = resolveDeviceQuality(
             destinationDocument,
             viewportHostRef.current,
+            "edit", h.recoveryQuality?.active === true,
           );
 
           for (const attachment of instantiated.document.attachments) {

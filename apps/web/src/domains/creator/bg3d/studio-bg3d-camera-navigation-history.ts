@@ -1,0 +1,51 @@
+import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
+
+export const STUDIO_BG3D_CAMERA_HISTORY_CAPACITY = 64;
+
+export function copyStudioBg3dNavigationView(view: StudioBg3dCameraSettings): StudioBg3dCameraSettings {
+  return Object.freeze({ ...view, position: Object.freeze([...view.position] as const), target: Object.freeze([...view.target] as const),
+    ...(view.up ? { up: Object.freeze([...view.up] as const) } : {}), ...(view.lensShift ? { lensShift: Object.freeze([...view.lensShift] as const) } : {}) });
+}
+
+/** 점근적으로 감속하는 OrbitControls의 저장 값은 명시적인 허용 오차로 비교한다. */
+export function sameStudioBg3dNavigationView(a: StudioBg3dCameraSettings, b: StudioBg3dCameraSettings, epsilon = 1e-6): boolean {
+  const near = (x: number, y: number) => Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) <= epsilon;
+  const tuple = (x: readonly number[], y: readonly number[]) => x.length === y.length && x.every((value, i) => near(value, y[i]));
+  return (a.projection ?? "perspective") === (b.projection ?? "perspective") && tuple(a.position, b.position) && tuple(a.target, b.target)
+    && (a.twoPointLocked ?? false) === (b.twoPointLocked ?? false)
+    && tuple(a.up ?? [0, 1, 0], b.up ?? [0, 1, 0]) && tuple(a.lensShift ?? [0, 0], b.lensShift ?? [0, 0])
+    && near(a.zoom ?? 1, b.zoom ?? 1) && near(a.fovDegrees, b.fovDegrees) && near(a.nearClip ?? 0.1, b.nearClip ?? 0.1)
+    && (a.projection !== "orthographic" || near(a.orthographicHeight ?? 10, b.orthographicHeight ?? 10));
+}
+
+export function isFiniteStudioBg3dNavigationView(view: StudioBg3dCameraSettings): boolean {
+  return [...view.position, ...view.target, ...(view.up ?? []), ...(view.lensShift ?? []), view.zoom ?? 1, view.fovDegrees,
+    view.nearClip ?? 0.1, view.orthographicHeight ?? 10].every(Number.isFinite)
+    && view.position.every(value => Math.abs(value) <= 10_000) && view.target.every(value => Math.abs(value) <= 10_000)
+    && (view.twoPointLocked === undefined || typeof view.twoPointLocked === "boolean")
+    && (view.zoom ?? 1) > 0 && view.fovDegrees > 0 && view.fovDegrees < 180
+    && Math.hypot(...view.position.map((value, i) => value - view.target[i])) >= 0.01;
+}
+
+/** 카메라 이력은 현재 편집 세션에만 두고 문서 실행 취소의 기존 계약을 유지한다. */
+export class StudioBg3dCameraNavigationHistory {
+  private views: StudioBg3dCameraSettings[] = [];
+  private cursor = -1;
+  get count(): number { return this.views.length; }
+  get index(): number { return this.cursor; }
+  get current(): StudioBg3dCameraSettings | null { return this.views[this.cursor] ?? null; }
+  get canBack(): boolean { return this.cursor > 0; }
+  get canForward(): boolean { return this.cursor >= 0 && this.cursor < this.views.length - 1; }
+  clear(): void { this.views = []; this.cursor = -1; }
+  read(index: number): StudioBg3dCameraSettings | null { return this.views[index] ?? null; }
+  record(view: StudioBg3dCameraSettings): boolean {
+    if (!isFiniteStudioBg3dNavigationView(view) || (this.current && sameStudioBg3dNavigationView(this.current, view))) return false;
+    this.views = [...this.views.slice(0, this.cursor + 1), copyStudioBg3dNavigationView(view)].slice(-STUDIO_BG3D_CAMERA_HISTORY_CAPACITY);
+    this.cursor = this.views.length - 1; return true;
+  }
+  acknowledge(index: number, actual: StudioBg3dCameraSettings): boolean {
+    const target = this.read(index);
+    if (!target || !sameStudioBg3dNavigationView(target, actual)) return false;
+    this.views[index] = copyStudioBg3dNavigationView(actual); this.cursor = index; return true;
+  }
+}

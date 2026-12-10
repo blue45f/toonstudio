@@ -1,6 +1,7 @@
 import { OrthographicCamera } from "three";
 
 import { applyStudioBg3dLensShiftToThreeCamera } from "./studio-bg3d-camera-application";
+import { recordStudioBg3dPerspectiveLock } from "./studio-bg3d-perspective-lock";
 import { resolveStudioBg3dCameraNearClip, resolveStudioBg3dCameraUpVector } from "./studio-bg3d-camera-orientation";
 import {
   applyStudioBg3dOrthographicFrustumPlan,
@@ -34,6 +35,7 @@ export function createStudioBg3dCameraMountUpdater(read: () => StudioBg3dCameraM
     camera.near = resolveStudioBg3dCameraNearClip(view.nearClip);
     const up = resolveStudioBg3dCameraUpVector(view);
     camera.up.set(up[0], up[1], up[2]);
+    recordStudioBg3dPerspectiveLock(camera, view.twoPointLocked);
     applyStudioBg3dLensShiftToThreeCamera(camera, view.lensShift);
     camera.updateProjectionMatrix();
   };

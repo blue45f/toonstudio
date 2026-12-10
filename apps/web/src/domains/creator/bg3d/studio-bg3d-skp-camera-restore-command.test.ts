@@ -58,6 +58,16 @@ function closeTuple(actual: readonly number[], expected: readonly number[]) {
 }
 
 describe("실제 선택 SKP의 파서 평행 카메라 적용", () => {
+  it.each([true, false])("원본 Page parallel=%s를 적용하면 현재 2점 잠금을 해제해 원본 방향을 보존한다", (parallel) => {
+    const f = fixture(), page = f.source.manifest.pages.items.find(candidate => candidate.parallel === parallel);
+    if (!page) throw new Error("원본 Page가 필요합니다.");
+    f.commit(() => ({ twoPointLocked: true, position: [0, 2, 10], target: [0, 2, 0], up: [0, 1, 0] })); f.commit.mockClear();
+    expect(applyStudioBg3dSkpSourceCamera(f.host, { ...f.request, pageKey: page.key, allowPerspectiveVerticalFovEstimate: !parallel }).ok).toBe(true);
+    expect(f.camera().twoPointLocked).toBe(false);
+    expect(f.camera().position[1]).not.toBeCloseTo(f.camera().target[1]);
+    expect(f.commit).toHaveBeenCalledTimes(1);
+  });
+
   it.each(["opposite-only", "wrong-stamp", "raw-alias"] as const)("%s cache에서는 카메라를 확정하지 않는다", (kind) => {
     const f = fixture(), entry = f.host.modelRootCacheRef.current.get(studioBg3dModelCacheKey(f.model.modelId, "webgl"));
     if (!entry) throw Error("fixture cache 없음");

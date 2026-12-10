@@ -1,4 +1,6 @@
-import { decodeStudioSixPassCoverageShadow, studioSixPassCoverageShadow, studioSixPassPaintedOpacity } from "./studio-bg3d-six-pass-actor-material";
+import { decodeStudioSixPassCoverageShadow, studioSixPassCoverageShadow } from "./studio-bg3d-six-pass-actor-material";
+import { studioBg3dGeometryAlphaCutoff } from "./studio-bg3d-alpha-geometry";
+import { isStudioBg3dAlphaShadowOwner } from "./studio-bg3d-alpha-shadows";
 import { MToonMaterial } from "@pixiv/three-vrm";
 import { studioSixPassActorForObject, type StudioBg3dSixPassActorPixels } from "./studio-bg3d-six-pass-cast";
 import * as THREE from "three";
@@ -7,6 +9,10 @@ import type { StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
 
 type AlbedoMaterial = THREE.MeshBasicMaterial | THREE.MeshStandardMaterial
   | THREE.MeshLambertMaterial | THREE.MeshPhongMaterial | THREE.MeshToonMaterial;
+class StudioBg3dWireShadowMaterial extends THREE.ShadowMaterial {
+  wireframe = false;
+  wireframeLinewidth = 1;
+}
 
 export interface StudioBg3dThreeSixPassPlanes {
   readonly flatColorRgba: Uint8ClampedArray;
@@ -28,7 +34,7 @@ export function assertStudioBg3dThreeSixPassScene(scene: THREE.Scene): void {
       throw new Error("6패스 LT는 선, 포인트, 스프라이트 장면을 아직 지원하지 않아요.");
     }
     if (!(object instanceof THREE.Mesh)) return;
-    if (object.customDepthMaterial || object.customDistanceMaterial) {
+    if ((object.customDepthMaterial || object.customDistanceMaterial) && !isStudioBg3dAlphaShadowOwner(object)) {
       throw new Error("6패스 LT는 사용자 정의 그림자 재질을 지원하지 않아요.");
     }
     const materials = Array.isArray(object.material) ? object.material : [object.material];
@@ -37,11 +43,12 @@ export function assertStudioBg3dThreeSixPassScene(scene: THREE.Scene): void {
       const actorToon = Boolean(studioSixPassActorForObject(object)) && material instanceof MToonMaterial;
       if ((!actorToon && (!supportedMaterial(material) || material.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile))
         || (actorToon && material instanceof MToonMaterial && (material.uvAnimationRotationSpeedFactor || material.uvAnimationScrollXSpeedFactor || material.uvAnimationScrollYSpeedFactor))
-        || (!studioSixPassPaintedOpacity(object, material) && (material.transparent || material.opacity !== 1 || material.alphaTest !== 0 || ("alphaMap" in material && material.alphaMap)))
+        || material.alphaHash || (material.transparent && material.blending !== THREE.NormalBlending)
         || ("displacementMap" in material && material.displacementMap)
         || (material instanceof THREE.MeshPhysicalMaterial && material.transmission > 0)) {
-        throw new Error("6패스 LT는 불투명 표준 재질과 고정 배우의 표면 채색을 지원해요. 이 장면에 분리할 수 없는 셰이더, 투명, 알파 컷·변위 재질이 있어요.");
+        throw new Error("6패스 LT는 표준 색상·알파 표면과 고정 배우를 지원해요. 이 장면에 분리할 수 없는 셰이더, 혼합 또는 변위 재질이 있어요.");
       }
+      studioBg3dGeometryAlphaCutoff(material);
     }
   });
 }
@@ -98,9 +105,9 @@ export async function captureStudioBg3dThreeSixPassPlanes(input: {
   const colors = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff, 0xffffff,
     0x800000, 0x008000, 0x000080, 0x808000, 0x800080];
   const actors = new Map<string, { actor: Omit<StudioBg3dSixPassActorPixels, "pixels">; color: number }>();
-  let paintedOpacity = false;
+  let coverageAlpha = false;
   scene.traverseVisible(object => {
-    if (object instanceof THREE.Mesh && (Array.isArray(object.material) ? object.material : [object.material]).some(material => studioSixPassPaintedOpacity(object, material))) paintedOpacity = true;
+    if (object instanceof THREE.Mesh && (Array.isArray(object.material) ? object.material : [object.material]).some(material => studioBg3dGeometryAlphaCutoff(material) > 0)) coverageAlpha = true;
   });
   type Pass = "albedo" | "shadow" | "actors";
   const createMaterial = (mesh: THREE.Mesh, source: THREE.Material, pass: Pass): THREE.Material => {
@@ -126,11 +133,13 @@ export async function captureStudioBg3dThreeSixPassPlanes(input: {
     const material = pass === "actors"
       ? new THREE.MeshBasicMaterial({ color: new THREE.Color().setHex(actorColor, renderer.outputColorSpace), side: source.side })
       : pass === "shadow"
-      ? (paintedOpacity ? studioSixPassCoverageShadow(source, base.map) : new THREE.ShadowMaterial({ color: 0x000000, opacity: 1, side: source.side }))
+      ? (coverageAlpha ? studioSixPassCoverageShadow(source, base.map) : new StudioBg3dWireShadowMaterial({ color: 0x000000, opacity: 1, side: source.side }))
       : new THREE.MeshBasicMaterial({ color: base.color, map: base.map,
         vertexColors: base.vertexColors, side: source.side, opacity: 1 });
-    if (material instanceof THREE.MeshBasicMaterial && studioSixPassPaintedOpacity(mesh, source)) {
-      material.map = source.map; material.alphaMap = source.alphaMap; material.opacity = source.opacity;
+    if (material instanceof THREE.MeshBasicMaterial && studioBg3dGeometryAlphaCutoff(source) > 0) {
+      material.map = base.map;
+      material.alphaMap = "alphaMap" in base && base.alphaMap instanceof THREE.Texture ? base.alphaMap : null;
+      material.opacity = source.opacity;
       material.transparent = pass === "albedo" && source.transparent;
       material.alphaTest = pass === "actors" ? Math.max(source.alphaTest, 1 / 255) : source.alphaTest;
       if (pass === "actors") material.onBeforeCompile = shader => {
@@ -138,6 +147,8 @@ export async function captureStudioBg3dThreeSixPassPlanes(input: {
       };
     }
     material.visible = source.visible;
+    material.wireframe = "wireframe" in base && base.wireframe;
+    material.wireframeLinewidth = "wireframeLinewidth" in base ? base.wireframeLinewidth : 1;
     material.depthTest = source.depthTest;
     material.depthWrite = pass === "actors" || source.depthWrite;
     material.polygonOffset = source.polygonOffset;
@@ -148,7 +159,7 @@ export async function captureStudioBg3dThreeSixPassPlanes(input: {
     material.clipShadows = source.clipShadows;
     material.toneMapped = false;
     material.fog = false;
-    if (pass === "shadow" && !paintedOpacity) {
+    if (pass === "shadow" && !coverageAlpha) {
       // alpha=0인 앞쪽 표면도 뒤의 수신면 픽셀을 지워야 한다. 투명 블렌딩으로 그리면
       // 앞 물체를 관통한 바닥 그림자가 남으므로, 불투명 깊이 검사와 RGBA 직접 기록을 쓴다.
       material.transparent = false;
@@ -193,7 +204,7 @@ export async function captureStudioBg3dThreeSixPassPlanes(input: {
     const next = (pass: Pass) => input.submit ? input.submit(() => submit(pass)) : submit(pass);
     const flatColorRgba = await next("albedo");
     const shadowRgba = await next("shadow");
-    if (paintedOpacity) decodeStudioSixPassCoverageShadow(shadowRgba, renderer.outputColorSpace);
+    if (coverageAlpha) decodeStudioSixPassCoverageShadow(shadowRgba, renderer.outputColorSpace);
     if (!request.measureFrozenCast) return { flatColorRgba, shadowRgba };
     const mask = await next("actors");
     const counts = new Map<number, number>();

@@ -1,3 +1,5 @@
+import { isStudioBg3dDepthProjection, type StudioBg3dDepthProjection } from "./studio-bg3d-depth-projection";
+import { isStudioBg3dDistanceLineFields, isStudioBg3dDistanceToneFields } from "../contracts/studio-bg3d-distance-style";
 import { parseStudioBg3dSixPassLtSettings } from "../contracts/studio-bg3d-six-pass-settings";
 import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "./studio-bg3d-lt-render";
 
@@ -11,6 +13,7 @@ export const STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION = 2 as const;
 export const STUDIO_BG3D_LT_RENDER_WORKER_MAX_LAYERS = 3;
 
 export interface StudioBg3dLtRenderWorkerInput {
+  readonly depthProjection?: StudioBg3dDepthProjection;
   readonly width: number;
   readonly height: number;
   /** Fresh, tightly packed RGBA8 storage owned by this request. SharedArrayBuffer is forbidden. */
@@ -63,7 +66,7 @@ export type StudioBg3dLtRenderWorkerResponse =
 
 const REQUEST_KEYS = ["version", "kind", "requestId", "input", "settings"] as const;
 const INPUT_KEYS = ["width", "height", "rgbaBuffer"] as const;
-const INPUT_OPTIONAL_KEYS = ["depthBuffer", "normalBuffer", "flatColorBuffer", "shadowBuffer", "linearDepthBuffer", "linearDepthNearMeters", "linearDepthFarMeters"] as const;
+const INPUT_OPTIONAL_KEYS = ["depthProjection", "depthBuffer", "normalBuffer", "flatColorBuffer", "shadowBuffer", "linearDepthBuffer", "linearDepthNearMeters", "linearDepthFarMeters"] as const;
 const SETTINGS_KEYS = ["line", "tone"] as const;
 const LINE_KEYS = [
   "enabled",
@@ -84,7 +87,7 @@ const LINE_KEYS = [
   "hiddenLineRemoval",
 ] as const;
 /** 선택 필드: 이전 문서에는 없다. 있으면 형식을 검사하고, 없으면 꺼짐(기본값)으로 해석한다. */
-const LINE_OPTIONAL_KEYS = ["interiorSuppressionEnabled", "interiorSuppressionStrength"] as const;
+const LINE_OPTIONAL_KEYS = ["interiorSuppressionEnabled", "interiorSuppressionStrength", "distanceWidth", "widthReferenceHeight"] as const;
 const TONE_KEYS = [
   "mode",
   "type",
@@ -157,7 +160,7 @@ function isOwnedArrayBuffer(value: unknown, byteLength: number): value is ArrayB
 }
 
 function isLineSettings(value: unknown): boolean {
-  if (!isRecord(value) || !hasExactKeys(value, LINE_KEYS, LINE_OPTIONAL_KEYS)) return false;
+  if (!isRecord(value) || !hasExactKeys(value, LINE_KEYS, LINE_OPTIONAL_KEYS) || !isStudioBg3dDistanceLineFields(value)) return false;
   if (
     hasOwn(value, "interiorSuppressionEnabled") &&
     typeof value.interiorSuppressionEnabled !== "boolean"
@@ -185,7 +188,7 @@ function isLineSettings(value: unknown): boolean {
 }
 
 function isToneSettings(value: unknown): boolean {
-  if (!isRecord(value) || !hasExactKeys(value, TONE_KEYS)) return false;
+  if (!isRecord(value) || !hasExactKeys(value, TONE_KEYS, ["distanceDensity", "waveAmount", "inkStrength"]) || !isStudioBg3dDistanceToneFields(value)) return false;
   return TONE_MODES.has(value.mode as string) &&
     TONE_TYPES.has(value.type as string) &&
     TONE_PATTERNS.has(value.pattern as string) &&
@@ -211,6 +214,7 @@ function isWorkerInput(
   if (!shape || !isOwnedArrayBuffer(value.rgbaBuffer, shape.pixels * 4)) return false;
   if (hasOwn(value, "normalBuffer") && (!hasOwn(value, "depthBuffer")
     || !isOwnedArrayBuffer(value.normalBuffer, shape.pixels * 4))) return false;
+  if (hasOwn(value, "depthProjection") && (!hasOwn(value, "depthBuffer") || !isStudioBg3dDepthProjection(value.depthProjection))) return false;
   if (!hasOwn(value, "depthBuffer")) return true;
   if (!isOwnedArrayBuffer(
     value.depthBuffer,

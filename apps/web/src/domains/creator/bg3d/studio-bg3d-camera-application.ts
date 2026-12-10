@@ -1,6 +1,8 @@
 import * as THREE from "three";
 
 import { resolveStudioBg3dOrthographicZoom } from "./studio-bg3d-camera-framing";
+import { isStudioBg3dPerspectiveLockViewValid } from "../contracts/studio-bg3d-camera-perspective-lock";
+import { recordStudioBg3dPerspectiveLock, synchronizeStudioBg3dPerspectiveOrbit, type StudioBg3dPerspectiveOrbit } from "./studio-bg3d-perspective-lock";
 import {
   isStudioBg3dCameraNearClip,
   isStudioBg3dCameraUpVectorValid,
@@ -14,7 +16,7 @@ import { applyStudioBg3dOrthographicFrustumPlan, planStudioBg3dOrthographicFrust
 
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 
-type OrbitLike = {
+type OrbitLike = StudioBg3dPerspectiveOrbit & {
   target?: THREE.Vector3;
   minDistance?: number;
   maxDistance?: number;
@@ -29,7 +31,7 @@ export function resolveStudioBg3dMinimumOrbitDistance(nearClip: unknown): number
 }
 
 /** Drain the previous gesture synchronously, then apply an explicit camera command without drift. */
-function withoutStudioBg3dOrbitMomentum(controls: OrbitLike, apply: () => boolean): boolean {
+export function withoutStudioBg3dOrbitMomentum(controls: OrbitLike, apply: () => boolean): boolean {
   if (!controls || (controls.enableDamping !== true && controls.autoRotate !== true)) return apply();
   const damping = controls.enableDamping;
   const autoRotate = controls.autoRotate;
@@ -144,7 +146,8 @@ function validStudioBg3dCameraView(
       !finiteInRange(view.lensShift[1], -2, 2)
     )) ||
     (view.nearClip !== undefined && !isStudioBg3dCameraNearClip(view.nearClip)) ||
-    (view.up !== undefined && !isStudioBg3dCameraUpVectorValid(view.up, view))
+    (view.up !== undefined && !isStudioBg3dCameraUpVectorValid(view.up, view)) ||
+    !isStudioBg3dPerspectiveLockViewValid(view)
   ) {
     return false;
   }
@@ -348,6 +351,8 @@ export function applyStudioBg3dViewToThreeCamera(
     camera.position.set(view.position[0], view.position[1], view.position[2]);
     const up = resolveStudioBg3dCameraUpVector(view);
     camera.up.set(up[0], up[1], up[2]);
+    recordStudioBg3dPerspectiveLock(camera, view.twoPointLocked);
+    synchronizeStudioBg3dPerspectiveOrbit(camera, controls);
     if (controls?.target) {
       // controls.update() enforces the previous scene's limits synchronously, before React can
       // publish the new props. Expand them first so a fit/undo cannot silently move the camera.

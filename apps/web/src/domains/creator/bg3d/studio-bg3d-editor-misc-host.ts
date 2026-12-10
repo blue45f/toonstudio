@@ -470,7 +470,7 @@ export function attachStudioBg3dEditorMiscHost(h: Record<string, any>) {
   };
   h.runBabylonDiagnostic = runBabylonDiagnostic;
   const selectSceneEntity = (id: string, isMulti: boolean) => {
-    if (isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)) return;
+    if (captureInFlightRef.current || isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)) return;
     setSelectedSharedCharacterElementId(null);
     setSelectedIds((previous: ReadonlySet<string>) => {
       if (!isMulti) return new Set([id]);

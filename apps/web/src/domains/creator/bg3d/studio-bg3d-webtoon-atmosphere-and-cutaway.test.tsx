@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { BoxGeometry } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n-core";
@@ -13,7 +14,7 @@ import {
 } from "./studio-bg3d-lighting-studio";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { DEFAULT_STUDIO_BG3D_SECTION_PLANE_STATE } from "./studio-bg3d-section-plane";
-import { DEFAULT_BG3D_WALL_CUTAWAY_CONFIG } from "./studio-bg3d-wall-cutaway-runtime";
+import { DEFAULT_BG3D_WALL_CUTAWAY_CONFIG, evaluateCameraWallCutaway } from "./studio-bg3d-wall-cutaway-runtime";
 import { StudioBg3dLightingStudio } from "./StudioBg3dLightingStudio";
 import { StudioBg3dLiveInkStagePane } from "./StudioBg3dLiveInkStagePane";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
@@ -167,13 +168,18 @@ describe("AC-005 Snaptoon 7 webtoon atmosphere presets & 1-click wall cutaway + 
       axis: "y" as const,
       offset: 1.2,
     };
+    const geometry = new BoxGeometry(4, 3, 6).translate(0, 1.5, 0);
+    const index = geometry.getIndex();
+    if (!index) throw new Error("검증용 메시의 삼각형 인덱스가 없어요.");
     const result = evaluateStudioBg3dSectionCapCoordination(
       activeSection,
       DEFAULT_BG3D_WALL_CUTAWAY_CONFIG,
       {
-        camera: { position: [0, 1.6, 5.2], target: [0, 1.2, 0] },
+        mesh: { positions: Float32Array.from(geometry.getAttribute("position").array), indices: Uint32Array.from(index.array) },
+        cutawayEvaluation: evaluateCameraWallCutaway({ camera: { position: [0, 1.6, 5.2], target: [0, 1.2, 0] }, room: { center: [0, 1.5, 0], size: [4, 3, 6] } }),
       },
     );
+    geometry.dispose();
 
     expect(result.summary.enabled).toBe(true);
     expect(result.summary.cutawayEnabled).toBe(true);
@@ -182,9 +188,16 @@ describe("AC-005 Snaptoon 7 webtoon atmosphere presets & 1-click wall cutaway + 
     expect(result.summary.effectiveRenderStrategy).toBe("cutaway-plus-section-caps");
     expect(result.summary.capLoopCount).toBeGreaterThanOrEqual(1);
     expect(result.summary.capTriangleCount).toBeGreaterThanOrEqual(2);
-    expect(result.summary.capAreaM2).toBeGreaterThan(0);
+    expect(result.summary.capAreaM2).toBeCloseTo(24);
     expect(result.capPositions).not.toBeNull();
     expect(result.capIndices).not.toBeNull();
+  });
+
+  it("실제 입력 메시가 없으면 기준 상자나 가짜 단면 면적을 만들지 않는다", () => {
+    const result = evaluateStudioBg3dSectionCapCoordination({ ...DEFAULT_STUDIO_BG3D_SECTION_PLANE_STATE, enabled: true }, DEFAULT_BG3D_WALL_CUTAWAY_CONFIG);
+    expect(result.capPositions).toBeNull();
+    expect(result.capIndices).toBeNull();
+    expect(result.summary).toMatchObject({ capLoopCount: 0, capTriangleCount: 0, capAreaM2: 0, cutawayHiddenWallCount: 0 });
   });
 
   it("switches ko/en copy at runtime across LiveInkStagePane, StageStepperBar, and WebtoonAtmosphereStrip via useBilingual", () => {

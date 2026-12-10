@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { STUDIO_BG3D_SKP_NODE_SOURCE_KEY } from "./studio-bg3d-skp-node-source";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets, loadVerifiedStudioBg3dGlbWithThree } from "../studio-background-3d-model";
 import { makeGeometry } from "../studio-background-3d-primitives";
@@ -81,6 +83,32 @@ async function rigFixture() {
 }
 
 describe("실제 현재 장면의 독립 geometry/material 그래프", () => {
+  it("구성요소의 확정 회전을 실제 GLB로 내보내 다시 열어도 보존하고 캐시는 바꾸지 않는다", async () => {
+    const f = await fixture(), root = new THREE.Group();
+    const geometry = new THREE.BoxGeometry(0.8, 2, 0.1).translate(0.4, 1, 0), material = new THREE.MeshStandardMaterial();
+    const door = new THREE.Mesh(geometry, material); door.name = "DoorPanel";
+    door.userData[STUDIO_BG3D_SKP_NODE_SOURCE_KEY] = { version: 1, path: "0.1", definitionName: "문", guid: "", tag: "", hidden: false,
+      properties: { onclick: 'ANIMATE("RotZ",0,90)', rotz: "0" } };
+    root.add(door);
+    const loaded = await sourceFromScene(root, [], f.document); geometry.dispose(); material.dispose();
+    const model: StudioBg3dModelNode = { ...f.model, transform: { position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
+      skpInteractions: { version: 1, components: [{ path: "0.1", clicks: 1 }] } };
+    const document = { ...f.document, nodes: [model], attachments: f.document.attachments.map((attachment) => ({ ...attachment, hash: loaded.hash, byteSize: loaded.byteSize })) };
+    const graph = success(await buildStudioBg3dSceneGlbGraph({ document, modelRoots: new Map([[model.attachmentId, loaded.source]]) }));
+    const actual = graph.scene.getObjectByName("DoorPanel"), cached = loaded.source.root.getObjectByName("DoorPanel");
+    if (!actual || !cached) throw new Error("문의 실제 출력 노드가 없어요.");
+    expect(actual.quaternion.angleTo(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2))).toBeLessThan(1e-7);
+    expect(cached.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    const binary = await new GLTFExporter().parseAsync(graph.scene, { binary: true, onlyVisible: true });
+    if (!(binary instanceof ArrayBuffer)) throw new Error("GLB 바이트가 없어요.");
+    const reopened = await new GLTFLoader().parseAsync(binary, "");
+    const bounds = new THREE.Box3().setFromObject(reopened.scene, true);
+    expect(bounds.min.toArray()).toEqual([expect.closeTo(-0.05, 5), expect.closeTo(0, 5), expect.closeTo(-0.8, 5)]);
+    expect(bounds.max.toArray()).toEqual([expect.closeTo(0.05, 5), expect.closeTo(2, 5), expect.closeTo(0, 5)]);
+    for (const item of meshes(reopened.scene)) { item.geometry.dispose(); for (const value of Array.isArray(item.material) ? item.material : [item.material]) value.dispose(); }
+    graph.dispose(); expect(cached.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+  });
+
   it("모든 13종 도형을 runtime makeGeometry와 동일한 위치·법선·인덱스로 만든다", async () => {
     const f = await fixture(), nodes = STUDIO_BG3D_PRIMITIVE_KINDS.map((primitiveKind, index) => ({ ...f.primitive,
       id: `primitive-${index}`, primitiveKind, transform: { position: [index * 2, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] } } satisfies StudioBg3dPrimitiveNode));

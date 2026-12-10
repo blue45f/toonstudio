@@ -457,13 +457,13 @@ describe("scene document persistence", () => {
     expect(parseStudioBg3dSceneDocument(serializeStudioBg3dSceneDocument(overridden)!)).toEqual(overridden);
   });
 
-  it("applies a shot to an old document without introducing the new keys", () => {
+  it("새 컷을 이전 문서에 적용해도 내부선 억제 키는 도입하지 않는다", () => {
     const old = normalizeStudioBg3dSceneDocument(withLine({}));
     const captured = captureStudioBg3dShot(old, { id: "shot-a", name: "옛 컷" });
     const applied = applyStudioBg3dShot(captured, "shot-a");
     expect(applied?.output.line).not.toHaveProperty("interiorSuppressionEnabled");
     expect(captured?.shots?.[0]?.output?.line).not.toHaveProperty("interiorSuppressionEnabled");
-    expect(applied?.output.line).toEqual(old.output.line);
+    expect(applied?.output.line).toEqual({ ...old.output.line, distanceWidth: null, widthReferenceHeight: null });
   });
 });
 

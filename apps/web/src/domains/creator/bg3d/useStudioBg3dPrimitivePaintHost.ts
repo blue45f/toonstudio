@@ -54,6 +54,7 @@ export interface StudioBg3dPrimitivePaintHostInput {
   readonly setPrimitives: Dispatch<SetStateAction<BgPrimitive[]>>;
   /** 캡처·복원·물리 미리보기처럼 장면을 바꾸면 안 되는 동안 true. */
   readonly busy: boolean;
+  readonly isBlocked?: () => boolean;
 }
 
 /** 프리미티브 한 개에서 획을 넣거나 지운 배열. 대상이 없거나 값이 같으면 같은 배열을 돌려준다(불필요한 커밋 방지). */
@@ -99,6 +100,8 @@ export function useStudioBg3dPrimitivePaintHost(
   brushRef.current = brush;
   const setPrimitivesRef = useRef(input.setPrimitives);
   setPrimitivesRef.current = input.setPrimitives;
+  const isBlockedRef = useRef(input.isBlocked);
+  isBlockedRef.current = input.isBlocked;
 
   const primitiveId = input.primitive?.id ?? null;
   const blockedBy = resolveStudioBg3dPrimitivePaintBlock(input.primitive, input.busy);
@@ -124,8 +127,9 @@ export function useStudioBg3dPrimitivePaintHost(
         // 프리미티브는 텍스처가 하나뿐이라 대상 키가 하나다. UV 섬 건너뛰기 끊기는 세션이 그대로 해 준다.
         resolveTargetKey: () => "primitive",
         onCommitStroke: (_targetKey, stroke) => {
+          if (isBlockedRef.current?.()) return;
           // 한도(획 256·점 8192)에 닿으면 기존 페인트를 그대로 둔다(부분 적용 금지). 패널이 획·점 수를 보여 준다.
-          setPrimitivesRef.current((previous) => replaceStudioBg3dPrimitiveTexturePaint(previous, id, (current) =>
+          setPrimitivesRef.current((previous) => isBlockedRef.current?.() ? previous : replaceStudioBg3dPrimitiveTexturePaint(previous, id, (current) =>
             appendStudioBg3dTexturePaintStroke(current, stroke) ?? current));
         },
       });
@@ -134,13 +138,15 @@ export function useStudioBg3dPrimitivePaintHost(
   };
 
   const onPaintChange = (id: string, paint: StudioBg3dTexturePaint | null) => {
-    input.setPrimitives((previous) => replaceStudioBg3dPrimitiveTexturePaint(previous, id, () => paint));
+    if (isBlockedRef.current?.()) return;
+    input.setPrimitives((previous) => isBlockedRef.current?.() ? previous : replaceStudioBg3dPrimitiveTexturePaint(previous, id, () => paint));
   };
 
   const handlePrimitiveTexturePaintPointer =
     paintActive && input.primitive && blockedBy === null
       ? (id: string, event: unknown, phase: StudioBg3dPrimitivePaintPointerPhase) => {
           if (id !== primitiveIdRef.current) return;
+          if (isBlockedRef.current?.()) { sessionRef.current?.cancel(); return; }
           ensureSession(id).handlePointer(phase, event);
         }
       : undefined;
@@ -148,7 +154,7 @@ export function useStudioBg3dPrimitivePaintHost(
   return {
     primitive: input.primitive,
     paintActive,
-    onPaintActiveChange: setPaintActive,
+    onPaintActiveChange: (active) => { if (!active || !isBlockedRef.current?.()) setPaintActive(active); },
     brush,
     onBrushChange: setBrush,
     onPaintChange,

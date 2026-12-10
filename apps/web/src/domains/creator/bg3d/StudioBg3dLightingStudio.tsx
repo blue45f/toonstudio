@@ -27,6 +27,7 @@ import {
   type StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
 import { StudioBg3dCharacterLightSyncCard } from "./StudioBg3dCharacterLightSyncCard";
+import { StudioBg3dLocalLightsPanel } from "./StudioBg3dLocalLightsPanel";
 import { StudioBg3dWebtoonAtmosphereStrip } from "./StudioBg3dWebtoonAtmosphereStrip";
 import {
   STUDIO_BG3D_ENVIRONMENT_INTENSITY_MAX,
@@ -751,6 +752,7 @@ export function StudioBg3dLightingStudio({
           onCommitHistory={onCommitLightingHistory}
         />
 
+        <StudioBg3dLocalLightsPanel lighting={lighting} disabled={disabled} onUpdateLighting={onUpdateLighting} onCommitLightingHistory={onCommitLightingHistory} />
         <section aria-labelledby={`${panelId}-render-title`} className="border-t border-line/70 pt-3">
           <h4 id={`${panelId}-render-title`} className="text-xs font-bold text-fg">
             렌더 노출

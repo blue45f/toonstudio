@@ -128,18 +128,18 @@ function componentRows(
   return rows;
 }
 
-function actionButtonClass(variant: "dock" | "panel"): string {
+function actionButtonClass(): string {
   return cx(
     "grid shrink-0 place-items-center rounded text-fg-3 transition-colors",
     "hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2",
     "focus-visible:outline-offset-1 focus-visible:outline-accent",
-    variant === "dock" ? "size-7" : "size-11 sm:size-7",
+    "size-11",
   );
 }
 
 function viewModeButtonClass(active: boolean): string {
   return cx(
-    "min-h-11 rounded-md px-2 text-xs font-semibold transition-colors sm:min-h-8",
+    "min-h-11 rounded-md px-2 text-xs font-semibold transition-colors",
     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
     active ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
   );
@@ -314,7 +314,7 @@ export function StudioBg3dSceneOutliner({
           {showCollapseAll ? (
             <button
               type="button"
-              className={actionButtonClass("dock")}
+              className={actionButtonClass()}
               aria-label={allExpandableCollapsed ? "모든 계층 펼치기" : "모든 계층 접기"}
               title={allExpandableCollapsed ? "모두 펼치기" : "모두 접기"}
               onClick={() => setCollapsedIds(allExpandableCollapsed
@@ -347,7 +347,7 @@ export function StudioBg3dSceneOutliner({
             "w-full rounded-lg border border-line bg-card pl-9 pr-3 text-xs font-medium text-fg",
             "focus-visible:border-accent focus-visible:outline focus-visible:outline-2",
             "focus-visible:outline-offset-2 focus-visible:outline-accent",
-            variant === "dock" ? "min-h-9" : "min-h-11 sm:min-h-9",
+            "min-h-11",
           )}
         />
       </label>
@@ -452,7 +452,7 @@ export function StudioBg3dSceneOutliner({
                 >
                   <div
                     className={cx(
-                      "group flex items-center gap-0.5 rounded-lg border px-1 py-1 text-xs transition-colors",
+                      "group grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-0.5 rounded-lg border px-1 py-1 text-xs transition-colors",
                       selected
                         ? "border-accent/55 bg-accent-soft text-accent"
                         : "border-line/80 bg-card text-fg-2 hover:bg-raised",
@@ -463,7 +463,7 @@ export function StudioBg3dSceneOutliner({
                     {hasChildren && !controller.query.trim() ? (
                       <button
                         type="button"
-                        className={actionButtonClass("dock")}
+                        className={actionButtonClass()}
                         aria-label={`${item.label} ${collapsed ? "펼치기" : "접기"}`}
                         onClick={() => toggleCollapsed(item.id)}
                       >
@@ -474,7 +474,7 @@ export function StudioBg3dSceneOutliner({
                         />
                       </button>
                     ) : (
-                      <span className="block size-7 shrink-0" aria-hidden />
+                      <span className="block size-11 shrink-0" aria-hidden />
                     )}
                     <button
                       ref={(node) => {
@@ -483,7 +483,7 @@ export function StudioBg3dSceneOutliner({
                       }}
                       type="button"
                       className={cx(
-                        "flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded px-1 text-left",
+                        "flex min-h-11 min-w-0 items-center gap-2 rounded px-1 text-left",
                         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1",
                         "focus-visible:outline-accent",
                       )}
@@ -520,14 +520,14 @@ export function StudioBg3dSceneOutliner({
                       {item.locked ? <Lock size={11} className="shrink-0 opacity-80" aria-hidden /> : null}
                     </button>
                     <div className={cx(
-                      "flex shrink-0 items-center",
+                      "col-span-2 flex min-w-0 flex-wrap items-center justify-end",
                       variant === "dock" && !selected && "xl:opacity-0 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100",
                     )}>
                       <button
                         type="button"
                         aria-label={`${item.label} 이름 변경`}
                         title="이름 변경"
-                        className={actionButtonClass(variant)}
+                        className={actionButtonClass()}
                         onClick={() => controller.rename(item)}
                       >
                         <PencilLine size={12} aria-hidden />
@@ -536,7 +536,7 @@ export function StudioBg3dSceneOutliner({
                         type="button"
                         aria-label={`${item.label} ${item.visible ? "숨기기" : "보이기"}`}
                         title={item.visible ? "숨기기" : "보이기"}
-                        className={actionButtonClass(variant)}
+                        className={actionButtonClass()}
                         onClick={() => controller.toggleVisibility(item)}
                       >
                         {item.visible ? <Eye size={12} aria-hidden /> : <EyeOff size={12} aria-hidden />}
@@ -545,7 +545,7 @@ export function StudioBg3dSceneOutliner({
                         type="button"
                         aria-label={`${item.label} ${item.locked ? "잠금 해제" : "잠금"}`}
                         title={item.locked ? "잠금 해제" : "잠금"}
-                        className={actionButtonClass(variant)}
+                        className={actionButtonClass()}
                         onClick={() => controller.toggleLock(item)}
                       >
                         {item.locked ? <Lock size={12} aria-hidden /> : <Unlock size={12} aria-hidden />}
@@ -554,7 +554,7 @@ export function StudioBg3dSceneOutliner({
                         type="button"
                         aria-label={`${item.label} 복제`}
                         title="복제"
-                        className={actionButtonClass(variant)}
+                        className={actionButtonClass()}
                         onClick={() => controller.duplicate(item)}
                       >
                         <Copy size={12} aria-hidden />
@@ -563,7 +563,7 @@ export function StudioBg3dSceneOutliner({
                         type="button"
                         aria-label={`${item.label} 삭제`}
                         title="삭제"
-                        className={actionButtonClass(variant)}
+                        className={actionButtonClass()}
                         onClick={() => controller.remove(item)}
                       >
                         <Trash2 size={12} aria-hidden />

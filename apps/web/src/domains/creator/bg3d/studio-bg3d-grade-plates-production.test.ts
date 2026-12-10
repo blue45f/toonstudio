@@ -10,6 +10,7 @@ import {
   captureStudio3dPlatesFromSource,
 } from "./studio-bg3d-grade-plates-production";
 import { captureStudio3dPlates, createStudio3dScene } from "./studio-bg3d-grade-plates";
+import { DEFAULT_STUDIO_BG3D_RENDER_EFFECTS } from "../contracts/studio-bg3d-render-effects";
 
 function adapter(
   capture: StudioBg3dCaptureAdapter["capture"],
@@ -27,6 +28,15 @@ function adapter(
 }
 
 describe("studio-bg3d-grade-plates-production", () => {
+  it("효과 전 원본으로 판을 만들고 효과가 켜진 출력 실패를 CPU 그림으로 대체하지 않는다", async () => {
+    const original = createStudio3dScene(), effects = { ...DEFAULT_STUDIO_BG3D_RENDER_EFFECTS, bloom: { ...DEFAULT_STUDIO_BG3D_RENDER_EFFECTS.bloom, enabled: true } };
+    const scene = { ...original, render: { ...original.render, effects } }, raw = Uint8ClampedArray.of(20, 40, 60, 255), rgba = Uint8ClampedArray.of(120, 140, 160, 255);
+    const plates = await captureStudio3dPlatesFromAdapter(scene, 1, 1, adapter(async () => ({ width: 1, height: 1, rgba, unprocessedRgba: raw })));
+    expect(plates.fill).toEqual(raw);
+    await expect(captureStudio3dPlatesFromAdapter(scene, 1, 1, null)).rejects.toThrow(/어댑터/u);
+    await expect(captureStudio3dPlatesFromAdapter(scene, 1, 1, adapter(async () => ({ width: 1, height: 1, rgba })))).rejects.toThrow(/원본/u);
+    await expect(captureStudio3dPlatesFromAdapter(scene, 1, 1, adapter(async () => { throw Error("GPU 거부"); }))).rejects.toThrow("GPU 거부");
+  });
   it("falls back to CPU synthetic when source is cpu-synthetic or raster size mismatches", () => {
     const scene = createStudio3dScene();
     const cpu = captureStudio3dPlatesFromSource(scene, 32, 18, { kind: "cpu-synthetic" });

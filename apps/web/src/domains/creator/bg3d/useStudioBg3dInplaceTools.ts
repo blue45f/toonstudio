@@ -7,6 +7,7 @@ import type { StudioBg3dInplaceToolsContext } from "./studio-bg3d-inplace-tools-
 import type { StudioBg3dModelExportProvenanceReceipt } from "./studio-bg3d-model-export-provenance";
 import { getStoredBg3dModelV12 } from "./studio-bg3d-model-library-loader";
 import { readStudioBg3dModelCacheEntry, resolveStudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
+import { usesStudioBg3dSurfaceMaterialEditing } from "../contracts/studio-bg3d-material-dependencies";
 
 export function readStudioBg3dInplaceSelection(
   ctx: StudioBg3dInplaceToolsContext,
@@ -85,7 +86,7 @@ export function readStudioBg3dInplaceSelection(
     model.pose ||
     model.morph ||
     model.constraints ||
-    model.materialOverride
+    model.materialOverride || usesStudioBg3dSurfaceMaterialEditing(live.document.materialEditing, model, attachment.hash)
   ) {
     throw new Scene3dInplaceError(
       "unsupported",

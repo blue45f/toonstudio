@@ -38,13 +38,13 @@ vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
     disposeModelCache: admission.disposeStudioBg3dModelCache, readGenericWorkflowMapsFromAttachments: admission.readGenericWorkflowMapsFromAttachments,
     planStudioBg3dDeletedAttachmentReconciliation: removal.planStudioBg3dDeletedAttachmentReconciliation,
     parseBg3dSceneWithModelsFromDataUrl: (value: string | undefined) => { ports.parse(value); return model.parseBg3dSceneWithModelsFromDataUrl(value); },
-    studioBg3dModalOperationCoordinator: { waitForSceneMutationLane: ports.wait }, resolveDeviceQuality: () => ({}),
+    studioBg3dModalOperationCoordinator: { waitForSceneMutationLane: ports.wait }, resolveDeviceQuality: derivations.resolveDeviceQuality,
   };
 });
 function historyRefs(): StudioBg3dHistoryCommandRefs {
   return { historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null } };
 }
-interface RestoreProps { readonly renderer: object; readonly session: object; readonly initialScene?: StudioBg3dSceneDocument; readonly initialDataUrl?: string }
+interface RestoreProps { readonly renderer: object; readonly session: object; readonly initialScene?: StudioBg3dSceneDocument; readonly initialDataUrl?: string; readonly recoveryCeiling?: boolean }
 
 /** 실제 hook·canonical parser·hydrate·binding·history를 쓰고 저장/renderer admission만 대기시킨다. */
 function useRestoreFixture(props: RestoreProps) {
@@ -64,6 +64,7 @@ function useRestoreFixture(props: RestoreProps) {
     setGenericModelSourceFormats: vi.fn(), setGenericModelClassifications: vi.fn(), viewportHostRef: { current: null },
     captureInFlightRef: { current: false }, cameraLensGestureBeforeViewRef: { current: null } });
   Object.assign(host.current, { open: true, modelRenderer: props.renderer, initialScene: props.initialScene, initialDataUrl: props.initialDataUrl,
+    recoveryQuality: { active: props.recoveryCeiling === true },
     modalAssetSessionRef: session, sceneRestoreAbortRef: restoreAbort, isModalAssetSessionCurrent: (candidate: object) => candidate === session.current,
     ...history, modelRootCacheRef: cache, modelLoadPendingRef: pending, attachmentByStorageModelIdRef: attachments, storageModelIdByAttachmentIdRef: storageIds,
     physicsRuntimeSourceRef: live, pendingInitialCameraRef: cameraPending, viewportApiRef: viewport,
@@ -102,6 +103,23 @@ beforeEach(() => {
 afterEach(() => { cleanup(); disposeSceneGlbFixtures(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("실제 restore hook의 초기 renderer 교체", () => {
+  it.each([false, true])("초기 복원과 renderer 재마운트의 모델 admission이 recovery=%s 상한을 유지한다", async recoveryCeiling => {
+    const f = await fourNodeFixture(), session = {};
+    const props = { renderer: {}, session, initialScene: f.initialScene, recoveryCeiling };
+    const view = renderHook(useRestoreFixture, { initialProps: props });
+    for (const remount of [false, true]) {
+      if (remount) { ports.admit.mockClear(); view.rerender({ ...props, renderer: {} }); }
+      await flush(); expect(view.result.current.busy).toBe(false); expect(ports.admit).toHaveBeenCalledOnce();
+      const quality = ports.admit.mock.calls[0]?.[0].quality;
+      expect(quality?.reasons.some(reason => reason.code === "session-recovery-ceiling")).toBe(recoveryCeiling);
+      expect(quality?.antialias).toBe(!recoveryCeiling && f.initialScene.render.antialias);
+      if (recoveryCeiling) {
+        expect(quality?.profile).toBe("mobile"); expect(quality?.effectiveDpr).toBeLessThanOrEqual(0.75);
+        expect(quality?.shadows).toBe(false);
+      }
+    }
+  });
+
   it("renderer 재생성 완료 뒤 자기 복원 잠금을 해제해 실제 측정 단위 명령을 커밋한다", async () => {
     const f = await fourNodeFixture(), session = {}, firstRenderer = {}, nextRenderer = {};
     const view = renderHook(useRestoreFixture, { initialProps: { renderer: firstRenderer, session, initialScene: f.initialScene } });

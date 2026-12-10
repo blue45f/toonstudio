@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
+import { createStudioBg3dShotBatchExportRunner, type StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
+import { createStudioBg3dShotBatchRecoveryStore } from "./studio-bg3d-shot-batch-recovery-store";
+import { createStudioBg3dShotBatchSceneOwner } from "./studio-bg3d-shot-batch-scene-owner";
+import { deferredCapture } from "./studio-bg3d-capture-submission.test-fixture";
+import { registerStudioBg3dCaptureEnvironmentAdapter } from "./studio-bg3d-capture-environment-adapter";
+import { acquireStudioBg3dCaptureEnvironmentReceipt, publishStudioBg3dCaptureEnvironment } from "./studio-bg3d-capture-environment-receipt";
+import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-bg3d-capture-document-environment";
+import { createStudioBg3dCaptureBackgroundSnapshot, type StudioBg3dCaptureBackgroundSnapshot } from "./studio-bg3d-capture-background";
+import { normalizeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import { studioBg3dModalOperationCoordinator } from "./studio-bg3d-modal-operation-coordinator";
+import type { StudioBg3dCanonicalDocumentMutation } from "./useStudioBg3dCanonicalDocumentState";
+import type { StudioBg3dCapturedRaster, StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
+
+const disposals: (() => void)[] = [];
+afterEach(() => { for (const dispose of disposals.splice(0)) dispose(); vi.restoreAllMocks(); });
+
+/** GPU만 지연시킨다. 실제 상위 runner·계획·메모리 복구 저장소·환경 영수증·카메라를 실행한다. */
+function fixture() {
+  const f = createShotThumbnailFixture(), adapter = f.ports.readCapture().adapter;
+  if (!adapter) throw new Error("실제 캡처 계약 fixture가 필요해요.");
+  const session = studioBg3dModalOperationCoordinator.beginSession();
+  const captureRef = { current: f.ports.readCapture() }, viewportApiRef = { current: f.ports.readViewport() };
+  const physicsRuntimeSourceRef = { current: f.original }, scene = {}, renderer = {};
+  const publish = () => publishStudioBg3dCaptureEnvironment(scene, renderer, {
+    fingerprint: createStudioBg3dCaptureDocumentEnvironmentFingerprint(physicsRuntimeSourceRef.current.document, "desktop"),
+    ready: Promise.resolve(true), isApplied: () => true,
+  });
+  let environment = publish();
+  registerStudioBg3dCaptureEnvironmentAdapter(adapter, options => acquireStudioBg3dCaptureEnvironmentReceipt(scene, renderer, options));
+  const replace = (mutation: StudioBg3dCanonicalDocumentMutation) => {
+    physicsRuntimeSourceRef.current = f.ports.replaceScene(mutation);
+    captureRef.current = f.ports.readCapture(); viewportApiRef.current = f.ports.readViewport();
+    environment.dispose(); environment = publish(); return physicsRuntimeSourceRef.current;
+  };
+  const submitted = deferredCapture<StudioBg3dCaptureRequest>(), gpu = deferredCapture<StudioBg3dCapturedRaster>();
+  const capture = vi.spyOn(adapter, "capture").mockImplementation(request => { submitted.resolve(request); return gpu.promise; });
+  const store = createStudioBg3dShotBatchRecoveryStore({ indexedDB: null, heartbeat: false, storageManager: null });
+  const release = vi.spyOn(store, "release"), complete = vi.spyOn(store, "completeShot"), download = vi.spyOn(store, "markDownloadRequested");
+  const presentation: { capturing: boolean; lineArt: boolean; background: StudioBg3dCaptureBackgroundSnapshot | null } = {
+    capturing: false, lineArt: true, background: null,
+  };
+  const setError = vi.fn<(value: string | null) => void>(), setProgress = vi.fn();
+  const context: StudioBg3dShotBatchExportRunContext = {
+    physicsRuntimeSourceRef, modalAssetSessionRef: { current: session }, captureRef, viewportApiRef,
+    captureInFlightRef: { current: false }, componentActiveRef: { current: true }, pendingInitialCameraRef: f.ports.pendingCamera,
+    shotBatchAbortRef: { current: null }, shotBatchAuthorizationEpochRef: { current: 0 }, shotBatchRecoveryRef: { current: null },
+    shotBatchRecoveryScopeRef: { current: null }, shotBatchRecoveryStoreRef: { current: store },
+    primitives: f.original.primitives, customModels: f.original.customModels, deviceSignals: f.ports.deviceSignals,
+    sceneBaseDocument: f.original.document, lineArtPreview: true, selectedShotBatchPasses: ["beauty"],
+    recoveryScope: { durability: "memory", authUserId: "guest", workId: "batch-owner", pageId: "page", elementId: "background" },
+    shotBatchBlockedReason: null, shotBatchExportHeight: 256, shotBatchIncludeContactSheet: false, shotBatchIncludeLayeredPsd: false,
+    shotBatchSelectedIds: ["portrait"],
+    setCaptureBackgroundSnapshot: value => { presentation.background = typeof value === "function" ? value(presentation.background) : value; },
+    setLineArtPreview: vi.fn((value: boolean) => { presentation.lineArt = value; }),
+    setIsCapturing: vi.fn((value: boolean) => { presentation.capturing = value; }), setError,
+    setPrimitives: value => { replace({ primitives: value }); }, setCustomModels: value => { replace({ customModels: value }); },
+    setSceneBaseDocument: value => { replace({ document: value }); }, setShotBatchProgress: setProgress, setShotBatchRecoverySummary: vi.fn(),
+    acquireSharedCharacterCaptureAuthority: f.ports.acquireCharacterAuthority,
+    readCurrentCanonicalSceneForShot: f.ports.readCanonical, validateRecoveryAccess: async () => true,
+    verifySharedCharacterCaptureAuthority: f.ports.verifyCharacterAuthority,
+  };
+  disposals.push(() => {
+    environment.dispose();
+    if (context.modalAssetSessionRef.current) studioBg3dModalOperationCoordinator.endSession(context.modalAssetSessionRef.current);
+  });
+  const replaceWithExternalScene = (replacePresentation = true) => {
+    const document = normalizeStudioBg3dSceneDocument({ ...f.original.document,
+      camera: { ...f.original.document.camera, lensShift: [0.3, -0.2], fovDegrees: 55 },
+      background: { ...f.original.document.background, mode: "color", color: "#112233" },
+    });
+    const snapshot = replace({ document, primitives: f.original.primitives.map(value => ({ ...value, color: "#990022" })), customModels: [] });
+    if (!viewportApiRef.current?.applyView(document.camera)) throw new Error("새 장면의 실제 카메라가 필요해요.");
+    if (replacePresentation) {
+      presentation.lineArt = false;
+      presentation.background = createStudioBg3dCaptureBackgroundSnapshot({ background: document.background, transparent: true });
+    }
+    return { snapshot, view: f.readView(), matrix: f.readCamera().projectionMatrix.clone(), background: presentation.background };
+  };
+  const settle = (request: StudioBg3dCaptureRequest) => gpu.resolve({ width: request.width, height: request.height,
+    rgba: new Uint8Array(request.width * request.height * 4),
+    ...(request.includeDepth ? { depth: new Float32Array(request.width * request.height) } : {}) });
+  const waitForSubmission = async () => {
+    await vi.waitFor(() => expect(capture).toHaveBeenCalledOnce(), { timeout: 5_000 });
+    return submitted.promise;
+  };
+  return { f, context, presentation, setError, setProgress, capture, waitForSubmission, gpu, release, complete, download, replaceWithExternalScene, settle };
+}
+
+describe("실제 컷 배치의 상위 복원 소유권", () => {
+  it("정상 취소는 GPU 정착 뒤 원래 장면·카메라·표시를 복원하고 자신의 잠금을 해제한다", async () => {
+    const s = fixture(), view = s.f.readView();
+    const run = createStudioBg3dShotBatchExportRunner(s.context)();
+    const request = await s.waitForSubmission();
+    expect(s.context.physicsRuntimeSourceRef.current.document).not.toBe(s.f.original.document);
+    s.context.shotBatchAbortRef.current?.abort();
+    await Promise.resolve(); expect(s.release).not.toHaveBeenCalled(); expect(s.context.captureInFlightRef.current).toBe(true);
+    s.settle(request); await run;
+    expect(s.context.physicsRuntimeSourceRef.current.document).toBe(s.f.original.document);
+    expect(s.context.physicsRuntimeSourceRef.current.primitives).toEqual(s.f.original.primitives);
+    expect(s.f.readView()).toEqual(view); expect(s.presentation).toEqual({ capturing: false, lineArt: true, background: null });
+    expect(s.context.captureInFlightRef.current).toBe(false); expect(s.context.shotBatchAbortRef.current).toBeNull();
+    expect(s.release).toHaveBeenCalledOnce(); expect(s.complete).not.toHaveBeenCalled(); expect(s.download).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("외부 B 장면은 abort=%s에서도 상위 finally가 A 문서·모델·카메라·새 표시로 덮지 않는다", async abort => {
+    const s = fixture(), run = createStudioBg3dShotBatchExportRunner(s.context)();
+    const request = await s.waitForSubmission(), external = s.replaceWithExternalScene();
+    const errorsBefore = s.setError.mock.calls.length;
+    if (abort) s.context.shotBatchAbortRef.current?.abort();
+    s.settle(request); await run;
+    expect(s.context.physicsRuntimeSourceRef.current).toBe(external.snapshot);
+    expect(s.f.readView()).toEqual(external.view); expect(s.f.readCamera().projectionMatrix.equals(external.matrix)).toBe(true);
+    expect(s.presentation.background).toBe(external.background); expect(s.presentation.lineArt).toBe(false);
+    expect(s.setError).toHaveBeenCalledTimes(errorsBefore); expect(s.context.captureInFlightRef.current).toBe(false);
+    expect(s.release).toHaveBeenCalledOnce(); expect(s.complete).not.toHaveBeenCalled(); expect(s.download).not.toHaveBeenCalled();
+  });
+
+  it("외부 B가 새 표시를 만들지 않았다면 A가 소유한 임시 배경만 해제한다", async () => {
+    const s = fixture(), run = createStudioBg3dShotBatchExportRunner(s.context)();
+    const request = await s.waitForSubmission(), external = s.replaceWithExternalScene(false);
+    expect(s.presentation.background).not.toBeNull(); s.context.shotBatchAbortRef.current?.abort();
+    s.settle(request); await run;
+    expect(s.context.physicsRuntimeSourceRef.current).toBe(external.snapshot);
+    expect(s.presentation.background).toBeNull(); expect(s.presentation.lineArt).toBe(false);
+  });
+
+  it.each(["controller", "session"] as const)("새 %s의 busy·progress·error는 이전 배치가 정리하지 않는다", async replacement => {
+    const s = fixture(), run = createStudioBg3dShotBatchExportRunner(s.context)();
+    const request = await s.waitForSubmission(), originalController = s.context.shotBatchAbortRef.current;
+    const external = s.replaceWithExternalScene();
+    const nextController = replacement === "controller" ? new AbortController() : originalController;
+    if (!nextController) throw new Error("캡처 controller가 필요해요.");
+    s.context.shotBatchAbortRef.current = nextController;
+    if (replacement === "session") s.context.modalAssetSessionRef.current = studioBg3dModalOperationCoordinator.beginSession();
+    s.context.captureInFlightRef.current = true; s.presentation.capturing = true;
+    const errorsBefore = s.setError.mock.calls.length, progressBefore = s.setProgress.mock.calls.length;
+    originalController?.abort(); s.settle(request); await run;
+    expect(s.context.physicsRuntimeSourceRef.current).toBe(external.snapshot); expect(s.f.readView()).toEqual(external.view);
+    expect(s.presentation).toEqual({ capturing: true, lineArt: false, background: external.background });
+    expect(s.context.captureInFlightRef.current).toBe(true); expect(s.context.shotBatchAbortRef.current).toBe(nextController);
+    expect(s.setProgress).toHaveBeenCalledTimes(progressBefore); expect(s.setError).toHaveBeenCalledTimes(errorsBefore);
+    expect(s.release).toHaveBeenCalledOnce(); expect(s.complete).not.toHaveBeenCalled(); expect(s.download).not.toHaveBeenCalled();
+  });
+
+  it("원본 복구를 기다리는 동안 들어온 B에 지연 카메라나 pending 구도를 적용하지 않는다", async () => {
+    const s = fixture(), controller = new AbortController();
+    s.context.shotBatchAbortRef.current = controller;
+    const owner = createStudioBg3dShotBatchSceneOwner(s.context, controller, s.context.shotBatchAuthorizationEpochRef.current);
+    if (!owner) throw new Error("배치 소유자가 필요해요.");
+    const paint = deferredCapture<void>(), writeScene = vi.fn();
+    const restoring = owner.restore({ writeScene, view: s.f.original.document.camera, waitForPaintFrame: () => paint.promise });
+    const external = s.replaceWithExternalScene(), pending = { ...external.view, fovDegrees: 37 };
+    s.context.pendingInitialCameraRef.current = pending;
+    paint.resolve(); await restoring;
+    expect(writeScene).toHaveBeenCalledOnce(); expect(s.context.physicsRuntimeSourceRef.current).toBe(external.snapshot);
+    expect(s.f.readView()).toEqual(external.view); expect(s.context.pendingInitialCameraRef.current).toBe(pending);
+  });
+});

@@ -1,3 +1,4 @@
+import { copyStudioBg3dShotAspect } from "./studio-bg3d-shot-framing-contract";
 import { computeStudioBg3dShotBatchRenderDigest } from "./studio-bg3d-shot-batch-plan";
 
 import type { StudioBg3dShotBatchPublicRenderPlan } from "./studio-bg3d-shot-batch";
@@ -25,6 +26,7 @@ export async function verifyStudioBg3dShotBatchPublicRenderDigest(
       ltPipelineId: plan.captureProfile.ltPipelineId,
       pngEncodingId: plan.captureProfile.pngEncodingId,
       psdEncodingId: plan.artifactProfiles.psdProfileId,
+      ...(plan.captureProfile.framingProfileId === undefined ? {} : { framingProfileId: plan.captureProfile.framingProfileId }),
       ...(plan.captureProfile.exportAspectRatio === undefined ? {} : { exportAspectRatio: plan.captureProfile.exportAspectRatio }),
     },
     shots: plan.shots.map((shot) => ({
@@ -32,6 +34,7 @@ export async function verifyStudioBg3dShotBatchPublicRenderDigest(
       shotName: shot.shotName,
       shotIndex: shot.shotIndex,
       capture: {
+        ...copyStudioBg3dShotAspect(shot.capture),
         width: shot.capture.width,
         height: shot.capture.height,
         requestedHeight: shot.capture.requestedHeight,

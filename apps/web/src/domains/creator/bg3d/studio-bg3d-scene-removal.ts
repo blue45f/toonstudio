@@ -3,6 +3,7 @@ import {
   type StudioBg3dThreeHierarchyEntity,
   type StudioBg3dThreeLocalTransform,
 } from "./studio-bg3d-three-hierarchy";
+import { studioBg3dMaterialDocumentForNodes } from "../contracts/studio-bg3d-material-dependencies";
 
 import type { BgCustomModelInstance } from "../studio-background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
@@ -30,7 +31,7 @@ export interface StudioBg3dSceneRemovalSuccess {
 
 export interface StudioBg3dSceneRemovalFailure {
   readonly ok: false;
-  readonly reason: "detach-transform-unavailable";
+  readonly reason: "detach-transform-unavailable" | "material-source-in-use";
   readonly entityId: string;
 }
 
@@ -216,7 +217,7 @@ export function planStudioBg3dSceneEntityRemoval(input: {
         }
       : {}),
   }));
-  const document: StudioBg3dSceneDocument = {
+  const removed: StudioBg3dSceneDocument = {
     ...input.snapshot.document,
     nodes,
     ...(shots ? { shots } : {}),
@@ -228,6 +229,11 @@ export function planStudioBg3dSceneEntityRemoval(input: {
         }
       : {}),
   };
+
+  const document = studioBg3dMaterialDocumentForNodes({ ...input.snapshot.document, ...(shots ? { shots } : {}) }, removed.attachments, nodes);
+  if (input.attachmentId && document.attachments.some((attachment) => attachment.id === input.attachmentId)) {
+    return { ok: false, reason: "material-source-in-use", entityId: input.attachmentId };
+  }
 
   return {
     ok: true,

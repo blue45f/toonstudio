@@ -1,4 +1,8 @@
 import { flushSync } from "react-dom";
+import { captureStudioBg3dFramedBatchShot } from "./studio-bg3d-framed-batch-capture";
+import { STUDIO_BG3D_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
+import { createStudioBg3dShotBatchSceneOwner, type StudioBg3dShotBatchSceneOwnerPorts } from "./studio-bg3d-shot-batch-scene-owner";
+import type { CaptureState } from "./StudioBackground3DTypes";
 
 import {
   cloneBgCustomModelInstances,
@@ -32,7 +36,6 @@ import { resolveStudioBg3dShotCaptureSize } from "./studio-bg3d-lt-capture-size"
 import {
   applyStudioBg3dShot,
   serializeStudioBg3dSceneDocument,
-  type StudioBg3dCameraSettings,
   type StudioBg3dSceneDocument,
 } from "./studio-bg3d-scene-document";
 import { STUDIO_BG3D_SHOT_BATCH_MAX_DIMENSION } from "./studio-bg3d-shot-batch-limits";
@@ -67,7 +70,7 @@ import type {
 } from "./studio-bg3d-shot-batch-recovery-store";
 import type { StudioBg3dShotBatchRuntime } from "./studio-bg3d-shot-batch-runtime-loader";
 import type { StudioBg3dShotContactSheetImage } from "./studio-bg3d-shot-contact-sheet-contract";
-import type { RefObject } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
 import { frozenStatus6Text } from "../status-i18n/studio-frozen6-status-i18n";
 import { resolveBg3dShotBatchPublicPlanErrorFromCause } from "../status-i18n/studio-producer-error-i18n";
 import { resolveStudioBg3dShotBatchPlanErrorFromCause } from "../status-i18n/studio-producer-error-i18n-bg3d-measure";
@@ -96,22 +99,16 @@ export interface StudioBg3dShotBatchRecoverySummary {
  * Every editor local the batch export orchestration reads, under the exact names the original
  * `StudioBackground3D` body used. Refs stay refs so reads and mutations keep their identity.
  */
-export interface StudioBg3dShotBatchExportRunContext {
-  readonly captureInFlightRef: RefObject<boolean>;
-  readonly captureRef: { readonly current: { readonly adapter: StudioBg3dCaptureAdapter | null } };
-  readonly componentActiveRef: RefObject<boolean>;
-  readonly pendingInitialCameraRef: RefObject<StudioBg3dCameraSettings | null>;
-  readonly shotBatchAbortRef: RefObject<AbortController | null>;
-  readonly shotBatchAuthorizationEpochRef: RefObject<number>;
+export interface StudioBg3dShotBatchExportRunContext extends StudioBg3dShotBatchSceneOwnerPorts {
+  readonly captureRef: { readonly current: { readonly adapter: StudioBg3dCaptureAdapter | null; readonly camera?: CaptureState["camera"] } };
   readonly shotBatchRecoveryRef: RefObject<StudioBg3dShotBatchRecoverySession | null>;
   readonly shotBatchRecoveryScopeRef: RefObject<{
     readonly controller: AbortController;
     readonly scope: StudioBg3dShotBatchRecoveryScope;
   } | null>;
   readonly shotBatchRecoveryStoreRef: RefObject<StudioBg3dShotBatchRecoveryStore | null>;
-  readonly viewportApiRef: RefObject<BgViewportApi | null>;
   readonly customModels: BgCustomModelInstance[];
-  readonly deviceSignals: StudioBg3dDeviceSignals;
+  readonly deviceSignals: StudioBg3dDeviceSignals; readonly recoveryCeiling?: boolean;
   readonly lineArtPreview: boolean;
   readonly primitives: BgPrimitive[];
   readonly recoveryScope: StudioBg3dShotBatchRecoveryScope | null;
@@ -122,7 +119,7 @@ export interface StudioBg3dShotBatchExportRunContext {
   readonly shotBatchIncludeContactSheet: boolean;
   readonly shotBatchIncludeLayeredPsd: boolean;
   readonly shotBatchSelectedIds: readonly string[];
-  readonly setCaptureBackgroundSnapshot: (value: StudioBg3dCaptureBackgroundSnapshot | null) => void;
+  readonly setCaptureBackgroundSnapshot: Dispatch<SetStateAction<StudioBg3dCaptureBackgroundSnapshot | null>>;
   readonly setCustomModels: (value: BgCustomModelInstance[]) => void;
   readonly setError: (value: string | null) => void;
   readonly setIsCapturing: (value: boolean) => void;
@@ -183,7 +180,7 @@ export function createStudioBg3dShotBatchExportRunner(
     setLineArtPreview,
     setPrimitives,
     setSceneBaseDocument,
-    setShotBatchProgress,
+    setShotBatchProgress: writeShotBatchProgress,
     setShotBatchRecoverySummary,
     shotBatchAbortRef,
     shotBatchAuthorizationEpochRef,
@@ -243,6 +240,12 @@ export function createStudioBg3dShotBatchExportRunner(
     const controller = new AbortController();
     shotBatchAuthorizationEpochRef.current += 1;
     const authorizationEpoch = shotBatchAuthorizationEpochRef.current;
+    const ownership = createStudioBg3dShotBatchSceneOwner(ctx, controller, authorizationEpoch);
+    if (!ownership) { setError("현재 편집 세션을 확인한 뒤 컷 배치를 다시 실행해 주세요."); return; }
+    const setShotBatchProgress = (value: StudioBg3dShotBatchProgress | null) => {
+      if (ownership.isSceneCurrent()) writeShotBatchProgress(value);
+    };
+    let ownedBackground: StudioBg3dCaptureBackgroundSnapshot | null = null;
     shotBatchAbortRef.current = controller;
     shotBatchRecoveryScopeRef.current = { controller, scope: recoveryScope };
     captureInFlightRef.current = true;
@@ -256,25 +259,27 @@ export function createStudioBg3dShotBatchExportRunner(
       setIsCapturing(true);
       setError(null);
     });
-    const finishShotBatchBeforeSession = (message: string) => {
-      captureInFlightRef.current = false;
-      if (shotBatchAbortRef.current === controller) shotBatchAbortRef.current = null;
+    const finishOwnedShotBatch = (message?: string) => {
+      ownership.releaseControls((canPublish) => {
+        flushSync(() => {
+          if (ownedBackground) {
+            const capturedBackground = ownedBackground;
+            setCaptureBackgroundSnapshot(current => current === capturedBackground ? null : current);
+          }
+          if (canPublish) setLineArtPreview(lineArtPreview);
+          setIsCapturing(false); writeShotBatchProgress(null);
+          if (canPublish && message) setError(message);
+        });
+      });
       if (shotBatchRecoveryScopeRef.current?.controller === controller) {
         shotBatchRecoveryScopeRef.current = null;
       }
-      if (!componentActiveRef.current) return;
-      pendingInitialCameraRef.current = null;
-      flushSync(() => {
-        setIsCapturing(false);
-        setShotBatchProgress(null);
-        setError(message);
-      });
     };
     let shotBatchRuntime: StudioBg3dShotBatchRuntime;
     try {
       shotBatchRuntime = await loadStudioBg3dShotBatchRuntime(controller.signal);
     } catch (cause) {
-      finishShotBatchBeforeSession(
+      finishOwnedShotBatch(
         cause instanceof Error && cause.name === "AbortError"
           ? frozenStatus6Text("studio.frozenStatus6.shotBatch.aborted", "컷 일괄 렌더를 중단했어요.")
           : "컷 일괄 출력 런타임을 불러오지 못했어요. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.",
@@ -282,9 +287,10 @@ export function createStudioBg3dShotBatchExportRunner(
       return;
     }
     if (!componentActiveRef.current || controller.signal.aborted) {
-      finishShotBatchBeforeSession(frozenStatus6Text("studio.frozenStatus6.shotBatch.aborted", "컷 일괄 렌더를 중단했어요."));
+      finishOwnedShotBatch(frozenStatus6Text("studio.frozenStatus6.shotBatch.aborted", "컷 일괄 렌더를 중단했어요."));
       return;
     }
+    if (!ownership.isCurrent()) { finishOwnedShotBatch(); return; }
     const {
       STUDIO_BG3D_SHOT_BATCH_APP_IMPLEMENTATION_PROFILE_V1,
       STUDIO_BG3D_SHOT_BATCH_LT_PIPELINE_V1,
@@ -294,9 +300,8 @@ export function createStudioBg3dShotBatchExportRunner(
       STUDIO_BG3D_SHOT_BATCH_RECOVERY_AUTHORIZATION_RECEIPT_MAX_TTL_MS,
       StudioBg3dShotBatchRecoveryError,
       buildStudioBg3dShotArtifacts,
-      buildStudioBg3dTiledShotArtifacts,
       studioBg3dBatchOutputPixelBudget, studioBg3dBatchNeedsTiles,
-      studioBg3dTilePipelineId, resolveStudioBg3dBatchTileShape, STUDIO_BG3D_TILED_PNG_PROFILE,
+      studioBg3dTilePipelineId, STUDIO_BG3D_TILED_PNG_PROFILE,
       buildStudioBg3dShotBatchArchiveInWorker,
       buildStudioBg3dShotContactSheetsInWorker,
       commitStudioBg3dShotBatchDownload,
@@ -317,7 +322,7 @@ export function createStudioBg3dShotBatchExportRunner(
       originalPrimitives = clonePrimitives(primitives);
       originalCustomModels = cloneBgCustomModelInstances(customModels);
     } catch (cause) {
-      finishShotBatchBeforeSession(
+      finishOwnedShotBatch(
         cause instanceof Error && cause.message.trim().length > 0
           ? `컷 일괄 출력 런타임을 초기화하지 못했어요. ${cause.message}`
           : "컷 일괄 출력 런타임을 초기화하지 못했어요.",
@@ -326,6 +331,7 @@ export function createStudioBg3dShotBatchExportRunner(
     }
     let recoveryAccessRevoked = false;
     const assertRecoveryAccess = async () => {
+      ownership.assertCurrent();
       if (controller.signal.aborted) {
         throw Object.assign(new Error("취소됨"), { name: "AbortError" });
       }
@@ -337,6 +343,7 @@ export function createStudioBg3dShotBatchExportRunner(
           throw Object.assign(new Error("취소됨"), { name: "AbortError" });
         }
       }
+      ownership.assertCurrent();
       if (allowed) return;
       if (!controller.signal.aborted) recoveryAccessRevoked = true;
       controller.abort();
@@ -360,12 +367,13 @@ export function createStudioBg3dShotBatchExportRunner(
     let planningViewportApi: BgViewportApi;
     try {
       await assertRecoveryAccess();
+      ownership.beginViewTransition();
       const transitionedViewport = await applyStudioBg3dViewportAfterTransition({
         view: originalLiveView,
         previousApi: originalViewportApi,
         requireReplacement: false,
         readApi: () => viewportApiRef.current,
-        isActive: () => componentActiveRef.current && !controller.signal.aborted,
+        isActive: () => ownership.isSceneCurrent() && !controller.signal.aborted,
         waitForPaintFrame: waitForStudioBg3dPaintFrame,
         signal: controller.signal,
         timeoutMs: 15_000,
@@ -373,7 +381,7 @@ export function createStudioBg3dShotBatchExportRunner(
       if (!transitionedViewport) throw new Error("컷 계획용 단일 viewport를 준비하지 못했어요.");
       planningViewportApi = transitionedViewport;
       const planningAdapter = await acquireStudioBg3dCaptureAdapterAfterViewTransition({
-        isActive: () => componentActiveRef.current && !controller.signal.aborted,
+        isActive: () => ownership.isSceneCurrent() && !controller.signal.aborted,
         readAdapter: () => captureRef.current.adapter,
         waitForPaintFrame: waitForStudioBg3dPaintFrame,
         signal: controller.signal,
@@ -381,10 +389,11 @@ export function createStudioBg3dShotBatchExportRunner(
       });
       if (!planningAdapter) throw new Error("컷 계획용 3D 캡처 adapter를 준비하지 못했어요.");
       const sourceSize = await getStudioBg3dCaptureSourceSize(planningAdapter);
+      ownership.rememberView(planningViewportApi);
       const captureQuality = resolveStudioBg3dDeviceQuality({
         document: currentDocument,
         mode: "capture",
-        signals: deviceSignals,
+        signals: deviceSignals, recoveryCeiling: ctx.recoveryCeiling,
       });
       const maxPixels = studioBg3dBatchOutputPixelBudget(planningAdapter, captureQuality.maxRenderPixels);
       const captureSpecs: StudioBg3dShotBatchCaptureSpecInput[] = shots.map((sourceShot) => {
@@ -410,7 +419,7 @@ export function createStudioBg3dShotBatchExportRunner(
         const shotQuality = resolveStudioBg3dDeviceQuality({
           document: applied,
           mode: "capture",
-          signals: deviceSignals,
+          signals: deviceSignals, recoveryCeiling: ctx.recoveryCeiling,
         });
         if (shotQuality.profile !== captureQuality.profile ||
           shotQuality.maxRenderPixels !== captureQuality.maxRenderPixels ||
@@ -419,12 +428,12 @@ export function createStudioBg3dShotBatchExportRunner(
           throw new Error("컷별 캡처 품질이 공통 기기 프로필과 일치하지 않아요.");
         }
         return {
-          shotId: sourceShot.id,
+          shotId: sourceShot.id, exportAspectRatio: applied.output.exportAspectRatio ?? null,
           width: size.width,
           height: size.height,
           requestedHeight,
           wasReduced: size.wasReduced,
-          includeDepth: studioBg3dShotBatchNeedsDepth(applied.output.line, selectedShotBatchPasses),
+          includeDepth: studioBg3dShotBatchNeedsDepth(applied.output.line, selectedShotBatchPasses, applied.output.tone),
           shadows: shotQuality.shadows,
           shadowMapSize: shotQuality.shadowMapSize,
           background: studioBg3dCaptureBackgroundRequestFromSnapshot(background),
@@ -450,6 +459,7 @@ export function createStudioBg3dShotBatchExportRunner(
             deviceProfile: captureQuality.profile,
             textureScale: captureQuality.textureScale,
             lodBias: captureQuality.lodBias,
+            framingProfileId: STUDIO_BG3D_SHOT_FRAMING_PROFILE,
             ltPipelineId: planningAdapter.createTiledCapture ? studioBg3dTilePipelineId(captureQuality.maxRenderPixels) : STUDIO_BG3D_SHOT_BATCH_LT_PIPELINE_V1,
             pngEncodingId: planningAdapter.createTiledCapture ? STUDIO_BG3D_TILED_PNG_PROFILE : STUDIO_BG3D_SHOT_BATCH_PNG_ENCODING_V1,
             psdEncodingId: STUDIO_BG3D_SHOT_BATCH_PSD_ENCODING_V1,
@@ -481,23 +491,11 @@ export function createStudioBg3dShotBatchExportRunner(
           shotBatchRecoveryRef.current = null;
         }
       }
-      pendingInitialCameraRef.current = originalLiveView;
-      captureInFlightRef.current = false;
-      if (shotBatchAbortRef.current === controller) shotBatchAbortRef.current = null;
-      if (shotBatchRecoveryScopeRef.current?.controller === controller) {
-        shotBatchRecoveryScopeRef.current = null;
-      }
-      if (componentActiveRef.current) {
-        flushSync(() => {
-          setLineArtPreview(originalLineArtPreview);
-          setIsCapturing(false);
-          setShotBatchProgress(null);
-          setError(resolveStudioBg3dShotBatchPlanErrorFromCause(cause) ?? resolveStudioBg3dShotBatchRecoveryErrorFromCause(cause) ?? (cause instanceof StudioBg3dShotBatchRecoveryError ? cause.message
+      await ownership.restore({ writeScene: () => {}, view: originalLiveView, waitForPaintFrame: waitForStudioBg3dPaintFrame });
+      finishOwnedShotBatch(resolveStudioBg3dShotBatchPlanErrorFromCause(cause) ?? resolveStudioBg3dShotBatchRecoveryErrorFromCause(cause) ?? (cause instanceof StudioBg3dShotBatchRecoveryError ? cause.message
             : cause instanceof Error && cause.name === "AbortError"
               ? recoveryAccessRevoked ? frozenStatus6Text("studio.frozenStatus6.shotBatch.accessChangedAbort", "작품 열람 권한 또는 저장 대상이 변경되어 컷 일괄 렌더를 안전하게 중단했어요.") : frozenStatus6Text("studio.frozenStatus6.shotBatch.aborted", "컷 일괄 렌더를 중단했어요.")
               : cause instanceof Error ? cause.message : frozenStatus6Text("studio.frozenStatus6.shotBatch.planFailed", "결정적 컷 계획을 만들지 못했어요.")));
-          });
-      }
       return;
     }
     const initiallyCompletedShots = studioBg3dShotBatchQueueCompletedCount(recoverySession.queue);
@@ -543,6 +541,7 @@ export function createStudioBg3dShotBatchExportRunner(
         await waitForStudioBg3dBatchDocumentVisible(document, controller.signal);
         await assertRecoveryAccess();
         activeRunToken = await shotBatchRecoveryStore.startShot(recoverySession, shot.shotId);
+        ownership.assertCurrent();
         const appliedShot = applyStudioBg3dShot(currentDocument, shot.shotId);
         const applied = appliedShot
           ? freezeStudioBg3dShotAnimationsForBatch(appliedShot)
@@ -569,7 +568,7 @@ export function createStudioBg3dShotBatchExportRunner(
         const appliedCaptureQuality = resolveStudioBg3dDeviceQuality({
           document: applied,
           mode: "capture",
-          signals: deviceSignals,
+          signals: deviceSignals, recoveryCeiling: ctx.recoveryCeiling,
         });
         const expectedEnvironmentFingerprint = createStudioBg3dCaptureDocumentEnvironmentFingerprint(applied, appliedCaptureQuality.profile);
         if (!captureRef.current.adapter || appliedCaptureQuality.profile !== batchPlan.captureOwner.deviceProfile ||
@@ -584,10 +583,10 @@ export function createStudioBg3dShotBatchExportRunner(
         const previousViewportApi = renderedViewportApi;
         const projectionChanged = renderedProjection !== applied.camera.projection;
         flushSync(() => {
-          setPrimitives(projected.primitives);
-          setCustomModels(projected.customModels);
-          setSceneBaseDocument(applied);
-          setCaptureBackgroundSnapshot(backgroundSnapshot);
+          ownership.applyScene(() => {
+            setPrimitives(projected.primitives); setCustomModels(projected.customModels); setSceneBaseDocument(applied);
+          });
+          ownedBackground = backgroundSnapshot; setCaptureBackgroundSnapshot(backgroundSnapshot);
           setShotBatchProgress({
             stage: "render",
             completed: index,
@@ -600,7 +599,7 @@ export function createStudioBg3dShotBatchExportRunner(
           previousApi: previousViewportApi,
           requireReplacement: projectionChanged,
           readApi: () => viewportApiRef.current,
-          isActive: () => componentActiveRef.current && !controller.signal.aborted,
+          isActive: () => ownership.isSceneCurrent() && !controller.signal.aborted,
           waitForPaintFrame: waitForStudioBg3dPaintFrame,
           signal: controller.signal,
           timeoutMs: 15_000,
@@ -608,12 +607,13 @@ export function createStudioBg3dShotBatchExportRunner(
         if (!appliedViewportApi) {
           throw new Error("컷 카메라를 새 viewport에 안전하게 복원하지 못했어요.");
         }
+        ownership.rememberView(appliedViewportApi);
         pendingInitialCameraRef.current = null;
         renderedViewportApi = appliedViewportApi;
         renderedProjection = applied.camera.projection;
 
         let captured: Awaited<ReturnType<typeof captureStudioBg3dRaster>> | null = null;
-        let tiledArtifacts: Awaited<ReturnType<typeof buildStudioBg3dTiledShotArtifacts>> | null = null;
+        let tiledArtifacts: Awaited<ReturnType<StudioBg3dShotBatchRuntime["buildStudioBg3dTiledShotArtifacts"]>> | null = null;
         while (!captured && !tiledArtifacts) {
           if (document.visibilityState === "hidden") {
             setShotBatchProgress({
@@ -626,7 +626,7 @@ export function createStudioBg3dShotBatchExportRunner(
           await waitForStudioBg3dBatchDocumentVisible(document, controller.signal);
           try {
             const captureAdapter = await acquireStudioBg3dCaptureAdapterAfterViewTransition({
-              isActive: () => componentActiveRef.current && !controller.signal.aborted,
+              isActive: () => ownership.isSceneCurrent() && !controller.signal.aborted,
               readAdapter: () => captureRef.current.adapter,
               waitForPaintFrame: waitForStudioBg3dPaintFrame,
               signal: controller.signal,
@@ -636,6 +636,7 @@ export function createStudioBg3dShotBatchExportRunner(
               throw Object.assign(new Error("취소됨"), { name: "AbortError" });
             }
             const sourceSize = await getStudioBg3dCaptureSourceSize(captureAdapter);
+            ownership.assertCurrent();
             const captureOwnerMismatches = [
               captureAdapter.backend === batchPlan.captureOwner.backend
                 ? null
@@ -674,46 +675,31 @@ export function createStudioBg3dShotBatchExportRunner(
             if (!rasterAuthority?.ok) {
               throw new Error(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
             }
-            const includeNormals = Boolean(captureAdapter.normalProfile && shot.capture.includeDepth
-              && ((applied.output.line.depthEnabled && !applied.output.line.depthOutlineOnly) ||
-                batchPlan.passes.includes("normal")));
-            if (studioBg3dBatchNeedsTiles(captureAdapter, shot.capture.width * shot.capture.height,
-              appliedCaptureQuality.maxRenderPixels, includeNormals)) {
-              if (batchPlan.captureOwner.ltPipelineId !== studioBg3dTilePipelineId(appliedCaptureQuality.maxRenderPixels)) throw new Error("Tiled output is not part of the frozen recovery plan.");
-              tiledArtifacts = await buildStudioBg3dTiledShotArtifacts({
-                tileShape: resolveStudioBg3dBatchTileShape(appliedCaptureQuality.maxRenderPixels),
-                adapter: captureAdapter, shot, settings: { line: applied.output.line, tone: applied.output.tone },
-                passes: batchPlan.passes, includeLayeredPsd: shotBatchIncludeLayeredPsd,
-                committedArtifactBytes: accumulatedArtifactBytes, includeNormals, signal: controller.signal, expectedEnvironmentFingerprint,
+            const framed = await captureStudioBg3dFramedBatchShot({
+              runtime: shotBatchRuntime, adapter: captureAdapter,
+              camera: captureRef.current.adapter === captureAdapter ? captureRef.current.camera ?? null : null,
+              owner: batchPlan.captureOwner, shot, output: applied.output, maxRenderPixels: appliedCaptureQuality.maxRenderPixels,
+              passes: batchPlan.passes, includeLayeredPsd: shotBatchIncludeLayeredPsd,
+              committedArtifactBytes: accumulatedArtifactBytes, signal: controller.signal, expectedEnvironmentFingerprint,
                 assertCurrent: async () => {
                   await waitForStudioBg3dBatchDocumentVisible(document, controller.signal);
+                  ownership.assertSceneCurrent();
                   if (!componentActiveRef.current || controller.signal.aborted || captureRef.current.adapter !== captureAdapter
                     || viewportApiRef.current !== appliedViewportApi || shotBatchAbortRef.current !== controller
                     || shotBatchAuthorizationEpochRef.current !== authorizationEpoch) throw Object.assign(new Error("Tiled capture owner changed."), { name: "AbortError" });
                   const currentSize = await getStudioBg3dCaptureSourceSize(captureAdapter);
+                  ownership.assertSceneCurrent();
                   if (!componentActiveRef.current || controller.signal.aborted || captureRef.current.adapter !== captureAdapter
                     || viewportApiRef.current !== appliedViewportApi || shotBatchAbortRef.current !== controller
                     || shotBatchAuthorizationEpochRef.current !== authorizationEpoch) throw Object.assign(new Error("Tiled capture owner changed during source-size validation."), { name: "AbortError" });
                   if (currentSize.width !== batchPlan.captureOwner.sourceWidth || currentSize.height !== batchPlan.captureOwner.sourceHeight) throw new Error(`The output viewport changed during tiled capture: ${currentSize.width}x${currentSize.height} vs frozen ${batchPlan.captureOwner.sourceWidth}x${batchPlan.captureOwner.sourceHeight}.`);
                   if (!verifySharedCharacterCaptureAuthority(sharedCharacterAuthorityLease, "raster")?.ok) throw new Error(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
                 },
-                onProgress: (completed, total) => setShotBatchProgress({ stage: "render", completed: index,
-                  total: batchPlan.shots.length, label: `${shot.shotName} · 타일 ${completed}/${total}` }),
-              });
-            } else captured = await captureStudioBg3dRaster(
-              captureAdapter,
-              {
-                width: shot.capture.width,
-                height: shot.capture.height,
-                background: shot.capture.background,
-                includeDepth: shot.capture.includeDepth,
-                ...(captureAdapter.normalProfile && shot.capture.includeDepth
-                  && ((applied.output.line.depthEnabled && !applied.output.line.depthOutlineOnly) ||
-                    batchPlan.passes.includes("normal"))
-                  ? { includeNormals: true } : {}),
-              },
-              { signal: controller.signal, timeoutMs: 30_000, expectedEnvironmentFingerprint },
-            );
+              onProgress: (completed, total) => setShotBatchProgress({ stage: "render", completed: index,
+                total: batchPlan.shots.length, label: `${shot.shotName} · 타일 ${completed}/${total}` }),
+            });
+            ownership.assertCurrent();
+            captured = framed.captured; tiledArtifacts = framed.tiledArtifacts;
           } catch (cause) {
             if (
               cause instanceof Error &&
@@ -745,6 +731,7 @@ export function createStudioBg3dShotBatchExportRunner(
           committedArtifactBytes: accumulatedArtifactBytes,
           signal: controller.signal,
         });
+        ownership.assertCurrent();
         if (!activeRunToken) throw new Error("컷 배치 실행 토큰을 읽지 못했어요.");
         assertStudioBg3dShotRequestedOutput({
           includeLayeredPsd: batchPlan.includeLayeredPsd,
@@ -771,13 +758,14 @@ export function createStudioBg3dShotBatchExportRunner(
                 STUDIO_BG3D_SHOT_BATCH_RECOVERY_AUTHORIZATION_RECEIPT_MAX_TTL_MS,
               isLocallyCurrent: () => {
                 assertStudioBg3dCaptureEnvironmentCurrent(shotArtifacts, expectedEnvironmentFingerprint);
-                return componentActiveRef.current && !controller.signal.aborted &&
+                return ownership.isCurrent() && componentActiveRef.current && !controller.signal.aborted &&
                   shotBatchAbortRef.current === controller &&
                   shotBatchAuthorizationEpochRef.current === authorizationEpoch;
               },
             };
           },
         });
+        ownership.assertCurrent();
         images.push(...shotArtifacts.images);
         skippedArtifacts.push(...shotArtifacts.skippedArtifacts);
         layeredPsds.push(...shotArtifacts.layeredPsds);
@@ -899,6 +887,7 @@ export function createStudioBg3dShotBatchExportRunner(
         }),
       };
       const archive = await buildStudioBg3dShotBatchArchiveInWorker(images, archiveOptions);
+      ownership.assertCurrent();
       if (controller.signal.aborted) throw Object.assign(new Error("취소됨"), { name: "AbortError" });
       const downloadUrl = URL.createObjectURL(archive);
       try {
@@ -911,7 +900,7 @@ export function createStudioBg3dShotBatchExportRunner(
           await commitStudioBg3dShotBatchDownload({
             requestedOutput,
             signal: controller.signal,
-            isActive: () => componentActiveRef.current,
+            isActive: ownership.isCurrent,
             assertAccess: assertRecoveryAccess,
             markDownloadRequested: () =>
               shotBatchRecoveryStore.markDownloadRequested(recoverySession),
@@ -920,7 +909,7 @@ export function createStudioBg3dShotBatchExportRunner(
         } finally {
           anchor.remove();
         }
-        if (componentActiveRef.current) {
+        if (ownership.isCurrent()) {
           setShotBatchRecoverySummary({
             completedShots: studioBg3dShotBatchQueueCompletedCount(recoverySession.queue),
             totalShots: batchPlan.shots.length,
@@ -960,7 +949,7 @@ export function createStudioBg3dShotBatchExportRunner(
         }
       }
       const completedShots = studioBg3dShotBatchQueueCompletedCount(recoverySession.queue);
-      if (componentActiveRef.current) {
+      if (ownership.isCurrent()) {
         setShotBatchRecoverySummary(completedShots > 0
           ? {
               completedShots,
@@ -980,7 +969,7 @@ export function createStudioBg3dShotBatchExportRunner(
           : "";
       const failureMessage = resolveBg3dShotBatchPublicPlanErrorFromCause(cause) ?? resolveBg3dShotBatchArchiveErrorFromCause(cause) ?? resolveStudioBg3dShotBatchRecoveryErrorFromCause(cause) ?? (cause instanceof Error ? cause.message.trim() : "");
       const failureDetail = failureMessage ? ` 원인: ${failureMessage}` : "";
-      if (componentActiveRef.current) {
+      if (ownership.isCurrent()) {
         if (aborted) {
           setError(
             recoveryAccessRevoked
@@ -998,35 +987,16 @@ export function createStudioBg3dShotBatchExportRunner(
         }
       }
     } finally {
-      let restoreFailed = false;
-      if (componentActiveRef.current) {
-        const previousViewportApi = renderedViewportApi;
-        const projectionChanged = renderedProjection !== originalLiveView.projection;
-        flushSync(() => {
+      const restoreFailed = await ownership.restore({
+        view: originalLiveView, waitForPaintFrame: waitForStudioBg3dPaintFrame,
+        writeScene: () => {
           setPrimitives(originalPrimitives);
           setCustomModels(originalCustomModels);
           setSceneBaseDocument(originalSceneBaseDocument);
-          setCaptureBackgroundSnapshot(null);
+          ownedBackground = null; setCaptureBackgroundSnapshot(null);
           setLineArtPreview(originalLineArtPreview);
-        });
-        try {
-          const restoredViewportApi = await applyStudioBg3dViewportAfterTransition({
-            view: originalLiveView,
-            previousApi: previousViewportApi,
-            requireReplacement: projectionChanged,
-            readApi: () => viewportApiRef.current,
-            isActive: () => componentActiveRef.current,
-            waitForPaintFrame: waitForStudioBg3dPaintFrame,
-            timeoutMs: 5_000,
-          });
-          if (!restoredViewportApi) restoreFailed = true;
-        } catch {
-          restoreFailed = true;
-        }
-        // The main View remains mounted while capture starts and ends. Only a failed camera
-        // restoration needs a deferred retry; returning to quad no longer replaces its authority.
-        pendingInitialCameraRef.current = restoreFailed ? originalLiveView : null;
-      }
+        },
+      });
       const recoveryRelease = shotBatchRecoveryStore.release(recoverySession);
       let releaseTimeoutId: number | null = null;
       await Promise.race([
@@ -1037,20 +1007,9 @@ export function createStudioBg3dShotBatchExportRunner(
       ]);
       if (releaseTimeoutId !== null) window.clearTimeout(releaseTimeoutId);
       if (shotBatchRecoveryRef.current === recoverySession) shotBatchRecoveryRef.current = null;
-      if (shotBatchAbortRef.current === controller) shotBatchAbortRef.current = null;
-      if (shotBatchRecoveryScopeRef.current?.controller === controller) {
-        shotBatchRecoveryScopeRef.current = null;
-      }
-      captureInFlightRef.current = false;
-      if (componentActiveRef.current) {
-        flushSync(() => {
-          setIsCapturing(false);
-          setShotBatchProgress(null);
-          if (restoreFailed) {
-            setError(frozenStatus6Text("studio.frozenStatus6.shotBatch.cameraRestoreDeferred", "컷 배치 후 원래 카메라 구도를 즉시 복원하지 못했어요. viewport가 준비되면 자동으로 다시 적용해요."));
-          }
-        });
-      }
+      finishOwnedShotBatch(restoreFailed
+        ? frozenStatus6Text("studio.frozenStatus6.shotBatch.cameraRestoreDeferred", "컷 배치 후 원래 카메라 구도를 즉시 복원하지 못했어요. viewport가 준비되면 자동으로 다시 적용해요.")
+        : undefined);
     }
   }
 

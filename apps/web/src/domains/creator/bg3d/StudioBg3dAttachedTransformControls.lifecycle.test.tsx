@@ -92,6 +92,16 @@ function fixture() {
 }
 
 describe("BG3D controls의 React 구독 수명", () => {
+  it("명시적으로 켠 Esc 취소는 실제 Three 드래그·포인터를 해제하며 일반 컨트롤의 기본 동작은 바꾸지 않는다", () => {
+    const f = fixture(), cancelled = vi.fn();
+    const view = render(<StudioBg3dAttachedTransformControls object={f.target} onDragCancel={cancelled} />);
+    f.start(); f.move(); expect(f.state.dragging).toBe(true);
+    f.canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); expect(f.state.dragging).toBe(true);
+    view.rerender(<StudioBg3dAttachedTransformControls object={f.target} onDragCancel={cancelled} cancelOnEscape />);
+    const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }); act(() => { f.canvas.dispatchEvent(event); });
+    expect(event.defaultPrevented).toBe(true); expect(f.state.dragging).toBe(false); expect(f.state.axis).toBeNull();
+    expect(f.target.rotation.y).toBeCloseTo(0); expect(cancelled).toHaveBeenCalledOnce(); f.move(); expect(f.target.rotation.y).toBeCloseTo(0);
+  });
   it("실제 Y 링 pointer-down의 부모 상태 갱신과 다음 재렌더가 드래그를 취소하지 않는다", () => {
     const f = fixture();
     const cancelled = vi.fn();

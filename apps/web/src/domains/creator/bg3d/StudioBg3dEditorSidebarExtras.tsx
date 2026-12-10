@@ -10,7 +10,7 @@ import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { StudioBg3dSceneOutliner } from "./StudioBg3dSceneOutliner";
 import { createStudioBg3dWorkbenchHostPorts } from "./studio-bg3d-workbench-host-ports";
 import { createStudioBg3dPrimitiveEditHostPorts } from "./studio-bg3d-primitive-edit-host";
-import { createStudioBg3dSceneGlbHostPorts } from "./studio-bg3d-scene-glb-host"; import { useStudioBg3dSceneSnapshotPorts } from "./studio-bg3d-scene-snapshot-host";
+import { createStudioBg3dSceneGlbHostPorts } from "./studio-bg3d-scene-glb-host"; import { useStudioBg3dSceneSnapshotPorts } from "./studio-bg3d-scene-snapshot-host"; import { createStudioBg3dRenderEffectsPorts } from "./studio-bg3d-render-effects-ports";
 
 export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> }) {
   const {
@@ -503,10 +503,10 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                 professionalReadiness={professionalRuntimeReadiness}
                 inplaceTools={h.inplaceTools}
                 onEnginePreferenceChange={engineRuntime.setPreference}
-                onSetCaptureAspectRatio={updateLtExportAspectRatio} onSetSixPassLt={h.updateSixPassLt} sixPassLtUnavailableReason={h.sixPassLtUnavailableReason}
+                onSetCaptureAspectRatio={updateLtExportAspectRatio} onEditShotAspect={h.editShotAspect} shotThumbnails={h.shotThumbnails} onSetSixPassLt={h.updateSixPassLt} sixPassLtUnavailableReason={h.sixPassLtUnavailableReason}
                 onOpenPrecisionModeler={handleOpenPrecisionModeler} onSyncCameraTo2dPerspective={h.onSyncCameraTo2dPerspective}
                 {...createStudioBg3dWorkbenchHostPorts(h)}
-                {...createStudioBg3dPrimitiveEditHostPorts(h)} {...createStudioBg3dSceneGlbHostPorts(h)} sceneSnapshotPorts={sceneSnapshotPorts}
+                {...createStudioBg3dPrimitiveEditHostPorts(h)} {...createStudioBg3dSceneGlbHostPorts(h)} sceneSnapshotPorts={sceneSnapshotPorts} renderEffects={createStudioBg3dRenderEffectsPorts(h)} sectionPorts={h.sectionAuthoring.ports} dollyZoom={h.dollyZoom} outputPreview={h.outputPreview}
                 aiReferenceBusy={isCapturing} aiReferenceDisabled={insertBlocked || (primitives.length === 0 && customModels.length === 0)}
                 {...(onUseAsAiMethodReference
                   ? { onUseCurrentFrameAsAiReference: () => void handleUseAsAiMethodReference() }
@@ -706,7 +706,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                   ltCaptureAspectPresetId,
                   ltCaptureAspectPresets,
                   updateLtExportAspectRatio,
-                  ltLineSettings,
+                  ltLineSettings, ltStylePreview: h.ltStylePreview,
                   LT_TONE_MODE_LABELS,
                   ltToneSettings,
                   LT_TONE_TYPE_LABELS,

@@ -6,6 +6,7 @@
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-bg3d-capture-document-environment";
 import { assertStudioBg3dCaptureEnvironmentCurrent } from "./studio-bg3d-capture-environment-receipt";
+import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission";
 import { persistStudioBg3dUnappliedDraftFromHost } from "./studio-bg3d-draft-session";
 import type { CaptureState, StudioBg3dCaptureAdapter, StudioBg3dSceneDocument } from "./studio-bg3d-editor-runtime-bindings";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
@@ -380,7 +381,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
   }
   h.requestUserClose = requestUserClose;
   async function handleSaveToLibrary() {
-    if (placementActive || placementSessionRef?.current?.phase === "preview") return;
+    if (placementActive || placementSessionRef?.current?.phase === "preview" || h.objectClipboard?.busy || h.objectClipboard?.preview || h.dollyZoom?.isActive()) return;
     if (
       captureInFlightRef.current || isCapturing ||
       destructiveMutationGuardRef.current.blocksClose || insertBlocked ||
@@ -689,7 +690,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
       if (!releaseCaptureFrameViewOffset) {
         throw new Error("AI reference capture frame could not be applied.");
       }
-      const captured = await captureStudioBg3dRaster(captureAdapter, {
+      const captured = await captureStudioBg3dRasterSettled(captureAdapter, {
         width: captureSize.width,
         height: captureSize.height,
         background: studioBg3dCaptureBackgroundRequestFromSnapshot(backgroundSnapshot),

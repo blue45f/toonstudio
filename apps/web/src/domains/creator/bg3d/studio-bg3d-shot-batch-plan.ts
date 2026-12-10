@@ -1,4 +1,5 @@
 import { isStudioBg3dShotBatchNumberInRange, isStudioBg3dShotBatchIntegerInRange } from "./studio-bg3d-shot-batch-limits";
+import { STUDIO_BG3D_SHOT_FRAMING_PROFILE, copyStudioBg3dShotAspect, freezeStudioBg3dShotFramingOwner, hasValidStudioBg3dShotFraming, isStudioBg3dFrozenShotAspect, resolveStudioBg3dFrozenShotAspect, type StudioBg3dShotFramingProfile } from "./studio-bg3d-shot-framing-contract";
 import { isStudioBg3dTilePipelineId, STUDIO_BG3D_TILED_PNG_PROFILE } from "./studio-bg3d-tiled-batch-policy";
 import { STUDIO_BG3D_TILED_OUTPUT_MAX_PIXELS } from "./studio-bg3d-tile-plan";
 /**
@@ -94,6 +95,7 @@ export interface StudioBg3dShotBatchRecoveryScope {
 }
 
 export interface StudioBg3dShotBatchCaptureOwner {
+  readonly framingProfileId?: StudioBg3dShotFramingProfile;
   readonly backend: StudioBg3dCaptureBackend;
   readonly engineId: StudioBg3dCaptureEngineId;
   /** Upstream engine/library revision. */
@@ -124,6 +126,7 @@ export interface StudioBg3dShotBatchCaptureOwner {
 }
 
 export interface StudioBg3dShotBatchCaptureSpecInput {
+  readonly exportAspectRatio?: number | null;
   readonly shotId: string;
   readonly width: number;
   readonly height: number;
@@ -344,10 +347,10 @@ function validCaptureOwner(value: unknown): value is StudioBg3dShotBatchCaptureO
     "psdEncodingId",
   ] as const;
   const keys = Object.keys(owner);
-  const allowed = new Set<string>([...requiredKeys, "exportAspectRatio"]);
+  const allowed = new Set<string>([...requiredKeys, "exportAspectRatio", "framingProfileId"]);
   if (
     keys.length < requiredKeys.length
-    || keys.length > requiredKeys.length + 1
+    || keys.length > requiredKeys.length + 2
     || !keys.every((key) => allowed.has(key))
     || !requiredKeys.every((key) => Object.prototype.hasOwnProperty.call(owner, key))
   ) {
@@ -363,7 +366,7 @@ function validCaptureOwner(value: unknown): value is StudioBg3dShotBatchCaptureO
       return false;
     }
   }
-  return expectedIdentity !== null && owner.engineId === expectedIdentity[0] &&
+  return (owner.framingProfileId === undefined || owner.framingProfileId === STUDIO_BG3D_SHOT_FRAMING_PROFILE) && expectedIdentity !== null && owner.engineId === expectedIdentity[0] &&
     owner.graphicsApi === expectedIdentity[1] &&
     typeof owner.engineRevision === "string" && PROFILE_ID_PATTERN.test(owner.engineRevision) &&
     typeof owner.implementationRevision === "string" &&
@@ -390,6 +393,7 @@ function validCaptureSpec(value: unknown): value is StudioBg3dShotBatchCaptureSp
     ? spec.width * spec.height
     : Number.NaN;
   return hasExactKeys(value, [
+    ...(Object.prototype.hasOwnProperty.call(value, "exportAspectRatio") ? ["exportAspectRatio"] : []),
     "shotId",
     "width",
     "height",
@@ -400,7 +404,7 @@ function validCaptureSpec(value: unknown): value is StudioBg3dShotBatchCaptureSp
     "shadowMapSize",
     "background",
   ]) &&
-    typeof spec.shotId === "string" && ID_PATTERN.test(spec.shotId) &&
+    (spec.exportAspectRatio === undefined || isStudioBg3dFrozenShotAspect(spec.exportAspectRatio)) && typeof spec.shotId === "string" && ID_PATTERN.test(spec.shotId) &&
     isStudioBg3dShotBatchIntegerInRange(spec.width, 1, STUDIO_BG3D_SHOT_BATCH_PLAN_MAX_DIMENSION) &&
     isStudioBg3dShotBatchIntegerInRange(spec.height, 1, STUDIO_BG3D_SHOT_BATCH_PLAN_MAX_DIMENSION) &&
     isStudioBg3dShotBatchIntegerInRange(pixels, 1, STUDIO_BG3D_SHOT_BATCH_PLAN_MAX_PIXELS) &&
@@ -437,6 +441,7 @@ function copyCaptureOwner(owner: StudioBg3dShotBatchCaptureOwner): StudioBg3dSho
     ltPipelineId: owner.ltPipelineId,
     pngEncodingId: owner.pngEncodingId,
     psdEncodingId: owner.psdEncodingId,
+    ...(owner.framingProfileId === undefined ? {} : { framingProfileId: owner.framingProfileId }),
   };
   if (
     typeof owner.exportAspectRatio === "number"
@@ -452,6 +457,7 @@ function copyCaptureSpec(
   spec: StudioBg3dShotBatchCaptureSpecInput,
 ): StudioBg3dShotBatchFrozenCaptureSpec {
   return {
+    ...copyStudioBg3dShotAspect(spec),
     width: spec.width,
     height: spec.height,
     requestedHeight: spec.requestedHeight,
@@ -661,6 +667,7 @@ export function isStudioBg3dShotBatchPlan(value: unknown): value is StudioBg3dSh
     const shot = plan.shots[index];
     if (!shot || !hasExactKeys(shot, ["shotId", "shotName", "shotIndex", "capture", "files"]) ||
       !hasExactKeys(shot.capture, [
+        ...(plan.captureOwner.framingProfileId === undefined ? [] : ["exportAspectRatio"]),
         "width",
         "height",
         "requestedHeight",
@@ -672,7 +679,7 @@ export function isStudioBg3dShotBatchPlan(value: unknown): value is StudioBg3dSh
       ]) ||
       !validShot({ id: shot.shotId, name: shot.shotName }) ||
       shot.shotIndex !== index + 1 || shotIds.has(shot.shotId) ||
-      !validCaptureSpec({ shotId: shot.shotId, ...shot.capture }) ||
+      !validCaptureSpec({ shotId: shot.shotId, ...shot.capture }) || !hasValidStudioBg3dShotFraming(plan.captureOwner, shot.capture) ||
       !Array.isArray(shot.files) || shot.files.length !== plan.passes.length
     ) return false;
     const resolvedSize = resolveStudioBg3dShotCaptureSize({
@@ -681,7 +688,7 @@ export function isStudioBg3dShotBatchPlan(value: unknown): value is StudioBg3dSh
       requestedHeight: shot.capture.requestedHeight,
       maxPixels: plan.captureOwner.maxPixels,
       maxEdge: plan.captureOwner.maxEdge,
-      exportAspectRatio: plan.captureOwner.exportAspectRatio,
+      exportAspectRatio: resolveStudioBg3dFrozenShotAspect(plan.captureOwner, shot.capture),
     });
     if (!resolvedSize ||
       shot.capture.width !== resolvedSize.width ||
@@ -848,12 +855,13 @@ export async function createStudioBg3dShotBatchPlan(
     const requestedHeight = exportHeight === "per-shot"
       ? applied.output.exportHeight
       : exportHeight;
-    // Owner freezes plan-level aspect; otherwise fall back to the applied shot document field.
+    if (!hasValidStudioBg3dShotFraming(options.capture.owner, capture)) return failure("invalid-capture", "aspectMismatch");
     const exportAspectRatio =
       options.capture.owner.exportAspectRatio ??
-      applied.output.exportAspectRatio;
+      applied.output.exportAspectRatio ?? null;
+    if (options.capture.owner.framingProfileId !== undefined && capture.exportAspectRatio !== exportAspectRatio) return failure("invalid-capture", "aspectMismatch");
     if (
-      options.capture.owner.exportAspectRatio === undefined &&
+      options.capture.owner.framingProfileId === undefined && options.capture.owner.exportAspectRatio === undefined &&
       typeof applied.output.exportAspectRatio === "number" &&
       Number.isFinite(applied.output.exportAspectRatio) &&
       applied.output.exportAspectRatio > 0
@@ -876,7 +884,7 @@ export async function createStudioBg3dShotBatchPlan(
     ) {
       return failure("invalid-capture", "resolutionMismatch");
     }
-    const includeDepth = studioBg3dShotBatchNeedsDepth(applied.output.line, passes);
+    const includeDepth = studioBg3dShotBatchNeedsDepth(applied.output.line, passes, applied.output.tone);
     if (capture.includeDepth !== includeDepth) {
       return failure("invalid-capture", "depthMismatch");
     }
@@ -948,21 +956,9 @@ export async function createStudioBg3dShotBatchPlan(
     pageId: options.scope.pageId,
     elementId: options.scope.elementId,
   };
-  // Stamp a single derived aspect onto the frozen owner so re-admission matches create-time sizes.
-  if (
-    options.capture.owner.exportAspectRatio === undefined &&
-    derivedAspects.size > 1
-  ) {
-    return failure("invalid-capture", "aspectMismatch");
-  }
-  const stampedAspect =
-    options.capture.owner.exportAspectRatio ??
-    (derivedAspects.size === 1 ? derivedAspects.values().next().value : undefined);
-  const captureOwner = copyCaptureOwner(
-    typeof stampedAspect === "number"
-      ? { ...options.capture.owner, exportAspectRatio: stampedAspect }
-      : options.capture.owner,
-  );
+  const framingOwner = freezeStudioBg3dShotFramingOwner(options.capture.owner, derivedAspects);
+  if (!framingOwner) return failure("invalid-capture", "aspectMismatch");
+  const captureOwner = copyCaptureOwner(framingOwner);
   const [sourceDigest, scopeDigest] = await Promise.all([
     sha256Hex(options.sourceRevision),
     sha256Hex(JSON.stringify(scope)),

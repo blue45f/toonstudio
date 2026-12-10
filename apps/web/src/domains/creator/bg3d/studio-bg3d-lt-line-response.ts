@@ -1,3 +1,5 @@
+import { interpolateStudioBg3dDistance, studioBg3dLtPixelMeters, studioBg3dLtWidthScale, type StudioBg3dDistanceRaster } from "./studio-bg3d-lt-distance-style";
+import { strokeStudioBg3dLtVariableResponse } from "./studio-bg3d-lt-variable-stroke";
 /**
  * LT 선 반응(주선·재질선) 계산.
  *
@@ -45,7 +47,7 @@ import type { StudioBg3dLineOutputSettings } from "./studio-bg3d-scene-document-
 import type { StudioBg3dRasterWindow } from "./studio-bg3d-tile-plan";
 
 /** 렌더러가 검증을 마친 입력(구조적으로 `ValidatedInput` 과 같다). */
-export interface StudioBg3dLtLineInput {
+export interface StudioBg3dLtLineInput extends StudioBg3dDistanceRaster {
   readonly window?: StudioBg3dRasterWindow;
   readonly width: number;
   readonly height: number;
@@ -133,6 +135,11 @@ function renderMainLine(
   line: StudioBg3dLineOutputSettings
 ): MainLineResult {
   const { width, height, pixelCount } = input;
+  const widthScale = studioBg3dLtWidthScale(line, input.window?.fullHeight ?? height);
+  const distanceWidth = line.distanceWidth;
+  const outlineWidthAt = (index: number): number => widthScale * (distanceWidth
+    ? interpolateStudioBg3dDistance(distanceWidth.nearPx, distanceWidth.farPx, studioBg3dLtPixelMeters(input, index), distanceWidth.referenceMeters)
+    : line.widthPx);
   const smoothingRadius = Math.round(line.smoothing * 2);
   const edgeField = boxBlur(luminance, width, height, smoothingRadius);
   const maximumDimension = Math.max(input.window?.fullWidth ?? width, input.window?.fullHeight ?? height);
@@ -147,7 +154,7 @@ function renderMainLine(
   // 깊이는 선 설정이 요구할 때만 쓴다. 깊이 패스만 함께 내보내려고 들어온 깊이가 주선을 바꾸면 안 된다.
   const depth = input.depth && studioBg3dLineNeedsDepth(line) ? input.depth : undefined;
   const depthChannels = depth ? extractStudioBg3dLtDepthEdgeChannels({ width, height, depth }) : null;
-  const includeCreases = !line.depthOutlineOnly && !input.normalRgba;
+  const includeCreases = line.depthEnabled && !line.depthOutlineOnly && !input.normalRgba;
 
   const ridgeField = extractStudioBg3dLtRidgeField({
     width,
@@ -186,11 +193,12 @@ function renderMainLine(
   // 알파 윤곽은 투명 쪽을 그릴 수 없어 가운데를 중심으로 칠하면 보이는 두께가 절반이 된다. 그래서 따로 모아
   // 안쪽으로만 칠한다(아래 `inwardOutlineWidthPx`). 폭 1 이하에서는 그럴 필요가 없다.
   const exteriorThin =
-    line.widthPx > 1 && line.exteriorOutlineStrength > 0 ? new Uint8ClampedArray(pixelCount) : null;
+    (Math.max(line.widthPx, distanceWidth?.nearPx ?? 0, distanceWidth?.farPx ?? 0) * widthScale > 1)
+      && line.exteriorOutlineStrength > 0 ? new Uint8ClampedArray(pixelCount) : null;
   // 억제가 켜져 있을 때만 내부 계열과 윤곽 근거를 따로 보관한다(꺼져 있으면 한 번에 합쳐 메모리를 아낀다).
-  const interior = suppression.active ? new Uint8ClampedArray(pixelCount) : null;
+  const interior = suppression.active || distanceWidth ? new Uint8ClampedArray(pixelCount) : null;
   const evidence = suppression.active ? new Uint8ClampedArray(pixelCount) : null;
-  const drawDepth = line.depthEnabled && depthChannels !== null;
+  const drawDepth = (line.depthEnabled || distanceWidth != null) && depthChannels !== null;
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -210,7 +218,7 @@ function renderMainLine(
       if (depthChannels) {
         depthContourEvidence = smoothResponse(depthChannels.contour[index]! / 255, depthThreshold, softness);
         if (drawDepth) {
-          depthContourEdge = depthContourEvidence * line.depthStrength;
+          depthContourEdge = depthContourEvidence * (line.depthEnabled ? line.depthStrength : line.exteriorOutlineStrength);
           if (includeCreases) {
             depthCreaseEdge =
               smoothResponse(depthChannels.crease[index]! / 255, depthThreshold, softness) * line.depthStrength;
@@ -220,11 +228,12 @@ function renderMainLine(
       const normalEdge = normalResponse ? (normalResponse[index]! / 255) * line.depthStrength : 0;
       if (exteriorThin) exteriorThin[index] = toByte(exteriorEdge * line.strength);
       const outline = Math.max(exteriorEdge, depthContourEdge);
-      const inner = Math.max(luminanceEdge, depthCreaseEdge, normalEdge);
-      if (interior && evidence) {
+      const inner = distanceWidth && (exteriorEvidence > 0 || depthContourEvidence > 0)
+        ? 0 : Math.max(luminanceEdge, depthCreaseEdge, normalEdge);
+      if (interior) {
         response[index] = toByte(outline * line.strength);
         interior[index] = toByte(inner * line.strength);
-        evidence[index] = toByte(Math.max(exteriorEvidence, depthContourEvidence));
+        if (evidence) evidence[index] = toByte(Math.max(exteriorEvidence, depthContourEvidence));
       } else {
         response[index] = toByte(Math.max(outline, inner) * line.strength);
       }
@@ -233,21 +242,32 @@ function renderMainLine(
 
   // 재질선이 주선 옆을 비우는 기준은 억제 전의 주선이다. 억제로 옅어진 선 곁에 재질선이 다시 차오르면 줄이려던
   // 안쪽 선이 도로 늘어난다.
+  const outlines = distanceWidth ? new Uint8ClampedArray(response) : null;
   let unsuppressed: Uint8ClampedArray = response;
-  if (interior && evidence) {
-    const proximity = buildStudioBg3dLtOutlineProximity(evidence, width, height);
+  if (interior) {
+    const proximity = evidence ? buildStudioBg3dLtOutlineProximity(evidence, width, height) : null;
     unsuppressed = new Uint8ClampedArray(pixelCount);
     for (let index = 0; index < pixelCount; index += 1) {
       const value = interior[index]!;
       unsuppressed[index] = Math.max(response[index]!, value);
       if (value === 0) continue;
-      const kept = Math.round(value * studioBg3dLtInteriorLineFactor(proximity[index]!, suppression.strength));
+      const kept = proximity ? Math.round(value * studioBg3dLtInteriorLineFactor(proximity[index] ?? 0, suppression.strength)) : value;
+      interior[index] = kept;
       if (kept > response[index]!) response[index] = kept;
     }
   }
-  const stroked = strokeStudioBg3dLtResponse(response, width, height, line.widthPx);
+  const uniformStroke = (source: Uint8ClampedArray, pixels: number): Uint8ClampedArray => widthScale === 1
+    ? strokeStudioBg3dLtResponse(source, width, height, pixels)
+    : strokeStudioBg3dLtVariableResponse(source, width, height, () => pixels * widthScale);
+  const stroked = uniformStroke(outlines && interior ? interior : response, line.widthPx);
+  if (outlines) {
+    const adaptive = strokeStudioBg3dLtVariableResponse(outlines, width, height, outlineWidthAt);
+    for (let index = 0; index < pixelCount; index += 1) stroked[index] = Math.max(stroked[index] ?? 0, adaptive[index] ?? 0);
+  }
   if (exteriorThin) {
-    const inward = strokeStudioBg3dLtResponse(exteriorThin, width, height, inwardOutlineWidthPx(line.widthPx));
+    const inward = distanceWidth || widthScale !== 1
+      ? strokeStudioBg3dLtVariableResponse(exteriorThin, width, height, (index) => inwardOutlineWidthPx(outlineWidthAt(index)))
+      : strokeStudioBg3dLtResponse(exteriorThin, width, height, inwardOutlineWidthPx(line.widthPx));
     for (let index = 0; index < pixelCount; index += 1) {
       if (inward[index]! > stroked[index]!) stroked[index] = inward[index]!;
     }
@@ -285,12 +305,9 @@ function renderTextureLine(
   // 재질선은 정의상 물체 안쪽 선이다. 윤곽 근접도 예외 없이(근접도 0) 억제 강도만큼 줄인다.
   const interiorFactor = suppression.active ? studioBg3dLtInteriorLineFactor(0, suppression.strength) : 1;
   // 주선 근처를 비우는 구역. 주선은 한 픽셀 중심선을 칠한 것이라 그대로 쓰면 바로 옆에 재질선이 다시 붙는다.
-  const separation = strokeStudioBg3dLtResponse(
-    main.thin,
-    width,
-    height,
-    separationWidthPx(line.widthPx)
-  );
+  const scale = studioBg3dLtWidthScale(line, input.window?.fullHeight ?? height);
+  const separation = scale === 1 ? strokeStudioBg3dLtResponse(main.thin, width, height, separationWidthPx(line.widthPx))
+    : strokeStudioBg3dLtVariableResponse(main.thin, width, height, () => separationWidthPx(line.widthPx) * scale);
   const response = new Uint8ClampedArray(pixelCount);
   const threshold =
     0.012 +
@@ -324,6 +341,7 @@ function renderTextureLine(
     }
   }
   const width2 = textureWidthPx(line.widthPx);
+  if (scale !== 1) return strokeStudioBg3dLtVariableResponse(response, width, height, () => width2 * scale, false);
   return width2 > 1
     ? strokeStudioBg3dLtResponse(response, width, height, width2, { diagonalMidpoints: false })
     : response;

@@ -1,8 +1,11 @@
 /* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import { createStudioBg3dPerspectiveLockCommands } from "./studio-bg3d-perspective-lock-commands";
+import { constrainStudioBg3dPerspectiveCameraForEdit } from "../contracts/studio-bg3d-camera-perspective-lock";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
+import { createStudioBg3dShotAspectCommand } from "./studio-bg3d-shot-aspect-authoring";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import type {
   StudioBg3dCameraSettings,
@@ -255,7 +258,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
 
   function cameraLensInteractionLocked(): boolean {
     return (
-      captureInFlightRef.current ||
+      h.dollyZoom?.isActive() || captureInFlightRef.current ||
       isCapturing ||
       isBatchRenderingShots ||
       isRestoringScene ||
@@ -336,7 +339,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     cameraLensGestureBeforeViewRef.current ??= liveView;
     const nextDocument = canonicalSceneDocument({
       ...sceneBaseDocument,
-      camera: { ...liveView, ...patch(liveView) },
+      camera: constrainStudioBg3dPerspectiveCameraForEdit({ ...liveView, ...patch(liveView) }),
     });
     if (!nextDocument) {
       setError("카메라 렌즈 미리보기를 안전하게 적용하지 못했어요.");
@@ -365,7 +368,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     const liveView = viewportApiRef.current?.readView() ?? sceneBaseDocument.camera;
     const nextDocument = canonicalSceneDocument({
       ...sceneBaseDocument,
-      camera: { ...liveView, ...patch(liveView) },
+      camera: constrainStudioBg3dPerspectiveCameraForEdit({ ...liveView, ...patch(liveView) }),
     });
     if (!nextDocument) {
       setError("카메라 렌즈 설정을 장면 원본에 안전하게 적용하지 못했어요.");
@@ -374,33 +377,18 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     return commitCameraLensView(liveView, nextDocument);
   }
   h.updateCameraLens = updateCameraLens;
-  function applyTwoPointPerspective() {
-    const liveView = viewportApiRef.current?.readView() ?? sceneBaseDocument.camera;
-    const corrected = computeStudioBg3dTwoPointPerspective(liveView);
-    if (!corrected) {
-      setError("정수직 시점에서는 2점 투시 보정을 정의할 수 없어요. 카메라를 조금 기울여 주세요.");
-      return;
-    }
-    const up = createStudioBg3dCameraUpForDutchRoll({
-      position: liveView.position,
-      target: corrected.target,
-    }, 0);
-    if (!up) {
-      setError("2점 투시의 수평 기준을 안전하게 계산하지 못했어요.");
-      return;
-    }
-    updateCameraLens((view: StudioBg3dCameraSettings) => ({
-      target: corrected.target,
-      lensShift: [view.lensShift?.[0] ?? 0, corrected.lensShiftY],
-      up,
-    }));
-  }
-  h.applyTwoPointPerspective = applyTwoPointPerspective;
+  const perspectiveLock = createStudioBg3dPerspectiveLockCommands({
+    blocked: () => cameraLensInteractionLocked() || Boolean(h.immersiveSceneActive),
+    finish: finishCameraLensGesture, read: () => viewportApiRef.current?.readView() ?? sceneBaseDocument.camera,
+    update: updateCameraLens, report: setError,
+  });
+  h.applyTwoPointPerspective = perspectiveLock.apply;
+  h.resetTwoPointPerspective = perspectiveLock.reset;
   function readCurrentCanonicalScene(
     purpose: "shot" | "precision-modeler" = "shot",
   ): StudioBg3dSceneDocument | null {
     if (
-      captureInFlightRef.current ||
+      h.dollyZoom?.isActive() || captureInFlightRef.current ||
       isCapturing ||
       isRestoringScene ||
       isBatchRenderingShots ||
@@ -442,6 +430,14 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     return readCurrentCanonicalScene("shot");
   }
   h.readCurrentCanonicalSceneForShot = readCurrentCanonicalSceneForShot;
+  h.editShotAspect = createStudioBg3dShotAspectCommand({
+    readDocument: readCurrentCanonicalSceneForShot, readSelectedIds: () => shotBatchSelectedIds, setError,
+    commit(before, after) {
+      commitImmediateHistoryTransition(primitives, customModels, after,
+        createStudioBg3dHistorySnapshot({ primitives, customModels, document: before }));
+      setSceneBaseDocument(after);
+    },
+  });
   function commitAppliedShot(
     beforeDocument: StudioBg3dSceneDocument,
     appliedDocument: StudioBg3dSceneDocument,
@@ -620,8 +616,9 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     captureInFlightRef,
     captureRef,
     componentActiveRef,
+    physicsRuntimeSourceRef, modalAssetSessionRef,
     customModels,
-    deviceSignals,
+    deviceSignals, recoveryCeiling: h.recoveryQuality?.active === true,
     lineArtPreview,
     pendingInitialCameraRef,
     primitives,

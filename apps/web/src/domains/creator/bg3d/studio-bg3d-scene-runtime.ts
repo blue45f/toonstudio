@@ -41,7 +41,7 @@ import {
 } from "./studio-bg3d-scene-runtime-contract";
 
 import { readStudioBg3dRuntimeNodeExtras, studioBg3dNodeRuntimeExtras } from "./studio-bg3d-runtime-organization";
-
+import { studioBg3dMaterialDocumentForNodes } from "../contracts/studio-bg3d-material-dependencies";
 import type { BgCustomModelInstance } from "../studio-background-3d-model";
 import type {
   BgPrimitive,
@@ -248,7 +248,7 @@ function settingsOnlyDocument(
   attachments: readonly StudioBg3dModelAttachment[],
   nodes: readonly StudioBg3dSceneNode[]
 ): StudioBg3dSceneDocument {
-  return { ...base, attachments, nodes };
+  return studioBg3dMaterialDocumentForNodes(base, attachments, nodes);
 }
 
 function canonicalBaseDocument(

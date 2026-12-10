@@ -64,7 +64,10 @@ export function createStudioBg3dTilePlan(input: {
   readonly height: number;
   readonly tileWidth?: number;
   readonly bandHeight?: number;
+  readonly halo?: number;
 }): StudioBg3dTilePlan {
+  const halo = input.halo ?? STUDIO_BG3D_TILE_HALO;
+  if (!Number.isSafeInteger(halo) || halo < STUDIO_BG3D_TILE_HALO || halo > 520) throw new RangeError("Invalid tile halo.");
   const width = input.width,
     height = input.height;
   assertStudioBg3dRasterWindow({
@@ -98,13 +101,13 @@ export function createStudioBg3dTilePlan(input: {
         width: Math.min(tileWidth, width - column * tileWidth),
         height: Math.min(bandHeight, height - band * bandHeight),
       });
-      const x = Math.max(0, core.x - STUDIO_BG3D_TILE_HALO),
-        y = Math.max(0, core.y - STUDIO_BG3D_TILE_HALO);
+      const x = Math.max(0, core.x - halo),
+        y = Math.max(0, core.y - halo);
       const right = Math.min(
           width,
-          core.x + core.width + STUDIO_BG3D_TILE_HALO,
+          core.x + core.width + halo,
         ),
-        bottom = Math.min(height, core.y + core.height + STUDIO_BG3D_TILE_HALO);
+        bottom = Math.min(height, core.y + core.height + halo);
       tiles.push(
         Object.freeze({
           index: tiles.length,

@@ -189,3 +189,29 @@ export function mergeStudioBg3dSkpGlbSceneExtras(glb: Uint8Array, extras: Readon
   scene.extras = { ...(isRecord(scene.extras) ? scene.extras : {}), ...extras };
   return writeGlb([{ type: GLB_JSON_CHUNK, data: encodeJsonChunk(root) }, ...chunks.slice(1)]);
 }
+
+/** 변환기의 전위 순회와 실제 GLB 노드 연결·행렬을 대조한 뒤 배치별 출처를 기록한다. */
+export function mergeStudioBg3dSkpGlbNodeExtras(glb: Uint8Array, expected: readonly {
+  readonly matrix: readonly number[];
+  readonly children: readonly number[];
+  readonly extras: Readonly<Record<string, unknown>>;
+}[]): Uint8Array {
+  const chunks = readChunks(glb), root = readJsonRoot(chunks);
+  const nodes = root.nodes;
+  if (!isUnknownArray(nodes) || nodes.length !== expected.length) throw invalidGlb("컴포넌트 계층과 GLB 노드 수가 달라요.");
+  const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  for (const [index, entry] of expected.entries()) {
+    const node = nodes[index];
+    if (!isRecord(node)) throw invalidGlb("GLB 컴포넌트 노드가 올바르지 않아요.");
+    const children = node.children === undefined ? [] : node.children;
+    const matrix = node.matrix === undefined ? identity : node.matrix;
+    if (!isUnknownArray(children) || children.length !== entry.children.length
+      || children.some((child, offset) => child !== entry.children[offset])
+      || !isUnknownArray(matrix) || matrix.length !== 16
+      || matrix.some((value, offset) => typeof value !== "number" || !Number.isFinite(value) || Math.abs(value - entry.matrix[offset]) > 1e-10)) {
+      throw invalidGlb("GLB 컴포넌트의 연결 또는 배치가 변환 결과와 달라요.");
+    }
+    node.extras = { ...(isRecord(node.extras) ? node.extras : {}), ...entry.extras };
+  }
+  return writeGlb([{ type: GLB_JSON_CHUNK, data: encodeJsonChunk(root) }, ...chunks.slice(1)]);
+}

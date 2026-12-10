@@ -1,5 +1,7 @@
+import { applyStudioBg3dMaterialUvTransform } from "./studio-bg3d-material-uv-runtime";
 /** 현재 표시 장면을 cache 소유 자원과 분리된 Three 그래프로 옮긴다. */
 import * as THREE from "three";
+import { createStudioBg3dSkpInteractionController } from "./studio-bg3d-skp-interaction-runtime";
 import { createStudioBg3dEditableThreeClone } from "../studio-background-3d-model";
 import { makeGeometry } from "../studio-background-3d-primitives";
 import { collectStudioBg3dEffectivelyVisibleEntityIds, readStudioBg3dHiddenTagSet, resolveStudioBg3dHierarchy } from "./studio-bg3d-hierarchy";
@@ -8,11 +10,14 @@ import { readStudioBg3dPrimitiveEditDepthBias, STUDIO_BG3D_PRIMITIVE_EDIT_MATERI
 import { applyStudioBg3dSceneGlbModelState, retargetStudioBg3dSceneGlbClips, type StudioBg3dSceneGlbAnimationState } from "./studio-bg3d-scene-glb-animation";
 import { assertSceneGlbActive, StudioBg3dSceneGlbGraphError, type StudioBg3dSceneGlbGraphErrorCode } from "./studio-bg3d-scene-glb-errors";
 import { createStudioBg3dSceneGlbMaterials } from "./studio-bg3d-scene-glb-materials";
+import { applyStudioBg3dSurfaceMaterials } from "./studio-bg3d-material-application";
+import { loadStudioBg3dMaterialImages } from "./studio-bg3d-material-images";
 import { readStudioBg3dSceneGlbSourceMetadata, type StudioBg3dSceneGlbSourceMetadata } from "./studio-bg3d-scene-glb-source-metadata";
 import { assertStudioBg3dSceneGlbPackedMapCompatibility, normalizeStudioBg3dSceneGlbTextureTransform,
   type StudioBg3dSceneGlbMetalRoughPacking } from "./studio-bg3d-scene-glb-texture-transform";
 import { bakeStudioBg3dSceneGlbMeshUvs } from "./studio-bg3d-scene-glb-uv-bake";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document-types";
+import { bakeStudioBg3dBillboardGlb, preserveStudioBg3dImageGlbMetadata } from "./studio-bg3d-billboard-glb";
 
 export type { StudioBg3dSceneGlbGraphErrorCode } from "./studio-bg3d-scene-glb-errors";
 export type { StudioBg3dSceneGlbAnimationState } from "./studio-bg3d-scene-glb-animation";
@@ -137,6 +142,14 @@ export async function buildStudioBg3dSceneGlbGraph(input: StudioBg3dSceneGlbGrap
     const serialized = serializeStudioBg3dSceneDocument(input.document);
     const document = serialized ? parseStudioBg3dSceneDocument(serialized) : null;
     if (!document) throw new StudioBg3dSceneGlbGraphError("invalid-document");
+    const materialImages = await loadStudioBg3dMaterialImages(document.materialEditing);
+    disposals.push(() => materialImages.dispose());
+    const materialSources = new Map<string, THREE.Object3D>();
+    for (const attachment of document.attachments) {
+      const source = input.modelRoots.get(attachment.id);
+      if (source) materialSources.set(attachment.hash, source.root);
+    }
+    assertSceneGlbActive(signal);
     const hierarchy = resolveStudioBg3dHierarchy(document.nodes);
     if (hierarchy.repairedCycles || hierarchy.repairedOrphans || hierarchy.repairedSelfParents) throw new StudioBg3dSceneGlbGraphError("invalid-document");
     const visible = collectStudioBg3dEffectivelyVisibleEntityIds(document.nodes, readStudioBg3dHiddenTagSet(document));
@@ -163,7 +176,9 @@ export async function buildStudioBg3dSceneGlbGraph(input: StudioBg3dSceneGlbGrap
         const material = materialOwner.primitive(node), mesh = new THREE.Mesh(geometry, material);
         mesh.castShadow = node.castsShadow; mesh.receiveShadow = node.receivesShadow; group.add(mesh);
         await materialOwner.ready(group, node.id, signal); detachMaterialTextures(material, new Map(), disposals, node.id, input.metalRoughPacking);
-        normalizeOrBakeMeshUvs(group, node.id, disposals, signal, input.metalRoughPacking); continue;
+        normalizeOrBakeMeshUvs(group, node.id, disposals, signal, input.metalRoughPacking);
+        bakeStudioBg3dBillboardGlb(group, mesh, null, node, document.camera);
+        continue;
       }
       const attachment = document.attachments.find(({ id }) => id === node.attachmentId), source = input.modelRoots.get(node.attachmentId);
       if (!attachment || !source) throw new StudioBg3dSceneGlbGraphError("model-unavailable", [node.id]);
@@ -174,9 +189,18 @@ export async function buildStudioBg3dSceneGlbGraph(input: StudioBg3dSceneGlbGrap
       if (!sourceMetadata.has(attachment.hash)) sourceMetadata.set(attachment.hash,
         await readStudioBg3dSceneGlbSourceMetadata(source.sourceBytes, attachment.hash, attachment.byteSize, node.id, signal));
       const clone = await createStudioBg3dEditableThreeClone(source.root); disposals.push(() => clone.dispose());
+      if (node.skpInteractions) {
+        if (node.animation || node.pose || node.constraints?.enabled) throw new StudioBg3dSceneGlbGraphError("unsupported-feature", [node.id], "skp-interaction-with-rigging");
+        const interaction = createStudioBg3dSkpInteractionController(clone.root);
+        disposals.push(() => interaction.dispose()); interaction.setState(node.skpInteractions); interaction.settle();
+      }
       assertSceneGlbActive(signal);
       clone.applyMaterialOverride(node.materialOverride);
+      const surfaceMaterials = applyStudioBg3dSurfaceMaterials({ root: clone.root, sourceRoot: source.root, attachmentHash: attachment.hash, instance: node,
+        bindings: node.materialSlots, editing: document.materialEditing, sources: materialSources, images: materialImages.textures });
+      disposals.push(() => surfaceMaterials.dispose());
       await materialOwner.ready(clone.root, node.id, signal);
+      disposals.push(applyStudioBg3dMaterialUvTransform(clone.root, node.materialOverride?.uvTransform));
       materialOwner.paintModel(clone.root, node);
       const clips = retargetStudioBg3dSceneGlbClips(source.root, clone.root, source.animations, node.id);
       const metadata = sourceMetadata.get(attachment.hash);
@@ -186,10 +210,15 @@ export async function buildStudioBg3dSceneGlbGraph(input: StudioBg3dSceneGlbGrap
       clone.root.traverse((object) => { if (object instanceof THREE.Mesh) { object.castShadow = node.castsShadow; object.receiveShadow = node.receivesShadow; } });
       group.add(clone.root); scene.updateMatrixWorld(true);
       animationState.push(applyStudioBg3dSceneGlbModelState(clone, node, clips, input.animationTimeSecondsByNodeId?.get(node.id)));
+      bakeStudioBg3dBillboardGlb(group, clone.root, source.root, node, document.camera);
       animations.push(...clips);
       group.userData = { toonstudioSceneNode: { id: node.id, kind: node.kind, attachmentHash: attachment.hash,
         rights: { ...attachment.rights }, ...(node.tags ? { tags: [...node.tags] } : {}) } };
     }
+    preserveStudioBg3dImageGlbMetadata(scene, document.nodes.flatMap((node) => {
+      const root = node.kind === "model" && visible.has(node.id) ? input.modelRoots.get(node.attachmentId)?.root : undefined;
+      return root ? [root] : [];
+    }));
     assertSceneGlbActive(signal); scene.updateMatrixWorld(true);
     return { ok: true, scene, animations, hiddenNodeIds, sourceMetadata: [...sourceMetadata.values()], animationState, dispose };
   } catch (error) {

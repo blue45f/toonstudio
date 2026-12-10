@@ -7,6 +7,8 @@
  */
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useStudioBg3dSkpInteractionRuntime } from "./useStudioBg3dSkpInteractionRuntime";
+import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
@@ -23,15 +25,13 @@ import {
 } from "./studio-bg3d-animation-time";
 import { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
 import { projectStudioBg3dLodDiameterCssPx } from "./studio-bg3d-lod-selection";
-import { createStudioBg3dPrimitiveEditLineArtAdapter } from "./studio-bg3d-primitive-edit-material-runtime";
+import { resolveStudioBg3dUvPaintPoint } from "./studio-bg3d-material-uv-runtime";
+import { useStudioBg3dModelSurfaceMaterials } from "./useStudioBg3dModelSurfaceMaterials";
+import { StudioBg3dModelFacing } from "./StudioBg3dModelFacing";
+import type { StudioBg3dMaterialRendering } from "./useStudioBg3dMaterialRendering";
 import { isBgObjectVisible } from "./studio-bg3d-object-ops";
 import { synchronizeStudioBg3dRootMatrix } from "./studio-bg3d-render-optimization";
 import {
-  applyStudioBg3dGlbTexturePaint,
-  collectStudioBg3dGlbTexturePaintTargets,
-} from "./studio-bg3d-glb-texture-paint-three";
-import {
-  applyStudioBg3dMissingTextureOverridesToClone,
   type StudioBg3dInstanceMissingTextureState,
 } from "./studio-bg3d-glb-missing-textures";
 import type { StudioBg3dRigPoseBakeSnapshot } from "./studio-bg3d-rig-pose-bake";
@@ -49,6 +49,7 @@ interface BgCustomModelMeshProps {
   lodBias: number;
   onSelect: (id: string, isMulti: boolean) => void;
   onSurfacePick: (id: string, event: ThreeEvent<MouseEvent>) => boolean;
+  onComponentInteract?: (id: string, object: THREE.Object3D) => boolean;
   onSurfacePreview?: (event: ThreeEvent<PointerEvent>) => void;
   /**
    * 표면 직접 그리기 2단계(GLB)에서만 주입된다. 프리미티브 페인트와 같은 계약이며,
@@ -65,6 +66,7 @@ interface BgCustomModelMeshProps {
     status: "pending" | "ready" | "failed",
   ) => void;
   missingTextureState?: StudioBg3dInstanceMissingTextureState;
+  materialRendering?: StudioBg3dMaterialRendering;
   children?: React.ReactNode;
 }
 
@@ -90,7 +92,7 @@ function createLocalSelectionBoxEdges(root: THREE.Object3D): {
   const localBox = new THREE.Box3();
   const meshBox = new THREE.Box3();
   const matrixToRoot = new THREE.Matrix4();
-  root.traverse((node) => {
+  root.traverseVisible((node) => {
     if (!(node instanceof THREE.Mesh) || !(node.geometry instanceof THREE.BufferGeometry)) return;
     if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
     if (!node.geometry.boundingBox || node.geometry.boundingBox.isEmpty()) return;
@@ -111,7 +113,7 @@ function createLocalSelectionBoxEdges(root: THREE.Object3D): {
   return { geometry: edges, center: [center.x, center.y, center.z] };
 }
 
-export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, children }: BgCustomModelMeshProps) {
+export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
   // Geometry/textures stay cache-owned, while each render instance owns cloned materials so its
   // adjustments cannot leak into sibling placements or the verified source cache.
   const [editableClone, setEditableClone] = useState<StudioBg3dEditableThreeClone | null>(null);
@@ -175,40 +177,17 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     };
   }, [cachedRoot, instance.id]);
 
-  useLayoutEffect(() => {
-    if (!editableClone) return;
-    const adapter = createStudioBg3dPrimitiveEditLineArtAdapter(editableClone.root);
-    adapter.setEnabled(lineArt === true);
-    return () => adapter.dispose();
-  }, [editableClone, lineArt]);
+  const materialStatus = useStudioBg3dModelSurfaceMaterials({ clone: editableClone, sourceRoot: cachedRoot, instance,
+    rendering: materialRendering, missingTextures: missingTextureState, lineArt });
+  const interaction = useStudioBg3dSkpInteractionRuntime(editableClone?.root, instance.skpInteractions, capturing,
+    Boolean(instance.animation || instance.pose || instance.constraints?.enabled));
+  const cloneStatus = materialStatus === "failed" || interaction.status === "failed" ? "failed"
+    : materialStatus === "pending" || interaction.status === "pending" ? "pending" : "ready";
   useEffect(() => () => editableClone?.dispose(), [editableClone]);
   useEffect(() => {
     lastConstraintWorldMatrixRef.current = null;
     previousProjectedLodReasonRef.current = null;
   }, [editableClone]);
-  useEffect(() => {
-    editableClone?.applyMaterialOverride(instance.materialOverride);
-    if (editableClone) {
-      applyStudioBg3dMissingTextureOverridesToClone(editableClone.root, missingTextureState);
-    }
-  }, [editableClone, instance.materialOverride, missingTextureState]);
-  // 표면 직접 그리기 2단계: 문서의 GLB 텍스처 페인트(획 벡터)를 편집 클론 재질에 합성 텍스처로
-  // 올린다. 재질 오버라이드 effect가 원본 재질을 다시 복사하면 map이 원본으로 돌아가므로,
-  // 선언 순서상 그 뒤에 두고 오버라이드 변경에도 다시 적용한다. 정리 시 원본 map으로 복원된다.
-  useEffect(() => {
-    if (!editableClone || !instance.modelTexturePaint) return;
-    const collection = collectStudioBg3dGlbTexturePaintTargets(editableClone.root);
-    if (collection.targets.length === 0) return;
-    const application = applyStudioBg3dGlbTexturePaint(
-      collection.targets,
-      instance.modelTexturePaint,
-    );
-    if (application.appliedTargetKeys.length === 0) {
-      application.dispose();
-      return;
-    }
-    return () => application.dispose();
-  }, [editableClone, instance.materialOverride, instance.modelTexturePaint, missingTextureState]);
   useEffect(() => {
     animationRunRef.current?.mixer.stopAllAction();
     animationRunRef.current = null;
@@ -258,7 +237,8 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     };
   }, [animations, editableClone, instance.animation, instance.id, registerAnimationTime]);
   useEffect(() => {
-    if (!editableClone) {
+    if (!editableClone || cloneStatus !== "ready") {
+      onCloneStatusRef.current([instance.id], cloneStatus);
       registerRigBake(instance.id, null);
       return;
     }
@@ -275,12 +255,12 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     // has its live reader registered. This avoids an enabled-button/passive-effect race.
     onCloneStatusRef.current([instance.id], "ready");
     return () => registerRigBake(instance.id, null);
-  }, [editableClone, instance.id, registerRigBake]);
+  }, [editableClone, instance.id, registerRigBake, cloneStatus]);
   useEffect(() => {
     const group = groupRef.current;
     if (!editableClone || !group) return;
     group.updateWorldMatrix(true, true);
-    const worldBounds = new THREE.Box3().setFromObject(editableClone.root)
+    const worldBounds = measureStudioBg3dModelBounds(editableClone.root)
       .getBoundingSphere(new THREE.Sphere());
     if (!Number.isFinite(worldBounds.radius) || worldBounds.radius <= 0) {
       localBoundsRef.current.set(new THREE.Vector3(), 1);
@@ -292,7 +272,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     // near-edge characters updating instead of visibly popping when they re-enter the frustum.
     worldBounds.radius *= 1.5;
     localBoundsRef.current.copy(worldBounds);
-  }, [editableClone]);
+  }, [editableClone, interaction.boundsRevision]);
   useEffect(() => {
     if (!editableClone) return;
     const run = animationRunRef.current;
@@ -431,8 +411,12 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
   }, [instance.id, registerRef]);
 
   const selectionOutline = useMemo(
-    () => (editableClone ? createLocalSelectionBoxEdges(editableClone.root) : null),
-    [editableClone],
+    () => {
+      // Three의 내부 행렬은 React 객체 교체 없이 바뀌므로 완료 revision으로 경계를 다시 읽는다.
+      void interaction.boundsRevision;
+      return editableClone ? createLocalSelectionBoxEdges(editableClone.root) : null;
+    },
+    [editableClone, interaction.boundsRevision],
   );
   useEffect(() => () => selectionOutline?.geometry.dispose(), [selectionOutline]);
 
@@ -440,7 +424,10 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
   const handlePaintPointer = onPaintPointer
     ? (phase: StudioBg3dPaintPointerPhase) => (event: ThreeEvent<PointerEvent>) => {
         event.stopPropagation();
-        onPaintPointer(instance.id, event, phase);
+        const hit = instance.materialOverride?.uvTransform
+          ? { ...event, uv: resolveStudioBg3dUvPaintPoint(event) ?? undefined }
+          : event;
+        onPaintPointer(instance.id, hit, phase);
       }
     : null;
 
@@ -460,6 +447,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
         onClick: (e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
           if (onSurfacePick(instance.id, e)) return;
+          if (onComponentInteract?.(instance.id, e.object)) return;
           onSelect(instance.id, e.shiftKey || e.metaKey || e.ctrlKey);
         },
         onPointerMove: (event: ThreeEvent<PointerEvent>) => {
@@ -469,6 +457,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
         ...(handlePaintPointer ? { onPointerDown: handlePaintPointer("down"), onPointerUp: handlePaintPointer("up") } : {}),
       } : {})}
     >
+      <StudioBg3dModelFacing mode={instance.billboard} root={editableClone?.root ?? null}>
       {editableClone ? <primitive object={editableClone.root} /> : null}
       {selected && !capturing && !lineArt && selectionOutline ? (
         <lineSegments
@@ -482,6 +471,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
           <lineBasicMaterial color={0x38bdf8} depthTest={false} transparent opacity={0.92} />
         </lineSegments>
       ) : null}
+      </StudioBg3dModelFacing>
       {children}
     </group>
   );

@@ -86,6 +86,7 @@ export function StudioBg3dInferenceOverlay({ service, capturing = false }: Studi
           center
           position={[...marker.point]}
           pointerEvents="none"
+          style={{ pointerEvents: "none" }}
           zIndexRange={[72, 22]}
         >
           <StudioBg3dInferenceMarker

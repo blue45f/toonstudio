@@ -21,7 +21,7 @@ export const STUDIO_BG3D_LINEAR_UNPREMULTIPLY_SHADER_CHUNK = /* glsl */ `
 `;
 
 /** Creates an OutputPass whose readback satisfies Studio's non-premultiplied RGBA contract. */
-export function createStudioBg3dStraightAlphaOutputPass(): OutputPass {
+export function createStudioBg3dStraightAlphaOutputPass(options: { readonly premultiplyOutput?: boolean } = {}): OutputPass {
   const pass = new OutputPass();
   const source = pass.material.fragmentShader;
   const firstSample = source.indexOf(OUTPUT_SHADER_SAMPLE_STATEMENT);
@@ -40,6 +40,11 @@ export function createStudioBg3dStraightAlphaOutputPass(): OutputPass {
     OUTPUT_SHADER_SAMPLE_STATEMENT,
     `${OUTPUT_SHADER_SAMPLE_STATEMENT}${STUDIO_BG3D_LINEAR_UNPREMULTIPLY_SHADER_CHUNK}`
   );
+  if (options.premultiplyOutput) {
+    // 브라우저의 premultiplied-alpha canvas에는 표시색 전환 뒤 다시 alpha를 곱한다.
+    const end = pass.material.fragmentShader.lastIndexOf("}");
+    pass.material.fragmentShader = `${pass.material.fragmentShader.slice(0, end)}gl_FragColor.rgb *= gl_FragColor.a;\n${pass.material.fragmentShader.slice(end)}`;
+  }
   pass.material.needsUpdate = true;
   return pass;
 }

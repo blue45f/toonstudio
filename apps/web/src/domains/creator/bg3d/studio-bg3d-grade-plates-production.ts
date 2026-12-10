@@ -10,6 +10,7 @@ import {
   captureStudioBg3dRaster,
   type StudioBg3dCaptureAdapter,
 } from "./studio-bg3d-capture-adapter";
+import { hasStudioBg3dRenderEffects } from "../contracts/studio-bg3d-render-effects";
 import {
   captureStudio3dPlates,
   type Studio3dPlates,
@@ -85,8 +86,8 @@ export function captureStudio3dPlatesFromSource(
 }
 
 /**
- * Production hook: read RGBA from a BG3D capture adapter (WebGL/WebGPU multipass),
- * then pack into grade plates. Any adapter failure falls back to CPU synthetic.
+ * 실제 캡처의 효과 전 RGBA를 판 분리 입력으로 사용한다.
+ * 활성 효과가 있는 캡처 실패는 가짜 CPU 원본으로 바꾸지 않고 호출자에게 전달한다.
  */
 export async function captureStudio3dPlatesFromAdapter(
   scene: Studio3dScene,
@@ -98,7 +99,10 @@ export async function captureStudio3dPlatesFromAdapter(
     alpha: scene.background.mode === "transparent" ? 0 : 1,
   },
 ): Promise<Studio3dPlates> {
+  const sectionActive = scene.render.sectionPlanes?.some((plane) => plane.enabled) === true;
   if (!adapter) {
+    if (sectionActive) throw new Error("단면 컷이 있는 장면은 실제 캡처 어댑터가 필요해요.");
+    if (hasStudioBg3dRenderEffects(scene.render.effects)) throw new Error("화면 효과가 있는 장면은 실제 캡처 어댑터가 필요해요.");
     return captureStudio3dPlates(scene, width, height);
   }
   try {
@@ -108,17 +112,17 @@ export async function captureStudio3dPlatesFromAdapter(
       background,
       includeDepth: false,
     });
-    const fill =
-      raster.rgba instanceof Uint8ClampedArray
-        ? raster.rgba
-        : new Uint8ClampedArray(raster.rgba);
+    if (hasStudioBg3dRenderEffects(scene.render.effects) && !raster.unprocessedRgba) throw new Error("화면 효과 전 원본이 없는 캡처는 선·톤으로 변환하지 않았어요.");
+    const raw = raster.unprocessedRgba ?? raster.rgba;
+    const fill = raw instanceof Uint8ClampedArray ? raw : new Uint8ClampedArray(raw);
     return captureStudio3dPlatesFromSource(scene, width, height, {
       kind: "rgba-raster",
       fill,
       width: raster.width,
       height: raster.height,
     });
-  } catch {
+  } catch (cause) {
+    if (sectionActive || hasStudioBg3dRenderEffects(scene.render.effects)) throw cause;
     return captureStudio3dPlates(scene, width, height);
   }
 }

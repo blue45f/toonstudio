@@ -4,6 +4,8 @@ import { acquireStudioBg3dCaptureEnvironmentReceipt, assertStudioBg3dCaptureEnvi
   attachStudioBg3dCaptureEnvironmentReceipt, publishStudioBg3dCaptureEnvironment } from "./studio-bg3d-capture-environment-receipt";
 import { StudioBg3dLtRenderWorkerError } from "./studio-bg3d-lt-render-worker-client";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT } from "../contracts/studio-bg3d-six-pass-settings";
+import { renderStudioBg3dLtLayers } from "./studio-bg3d-lt-render";
 import {
   buildStudioBg3dShotArtifacts,
   type StudioBg3dShotArtifactPipelineDependencies,
@@ -123,6 +125,32 @@ async function capturedEnvironment(output: object) {
 }
 
 describe("컷 인코딩과 환경 영수증의 인계", () => {
+  it("배치 6패스의 밑색·그림자·미터 깊이를 LT 처리에 넘겨 실제 여섯 레이어를 만든다", async () => {
+    const source = pipelineInput({ passes: ["lt-composite"] });
+    const captured = { ...source.captured, unprocessedRgba: new Uint8Array([30, 40, 50, 255]),
+      flatColorRgba: new Uint8Array([150, 100, 50, 255]), shadowRgba: new Uint8Array([0, 0, 0, 128]),
+      linearDepth: new Float32Array([0.5]), linearDepthNearMeters: 0.1, linearDepthFarMeters: 50 };
+    const configured = { ...source.settings, sixPassLt: DEFAULT_STUDIO_BG3D_SIX_PASS_LT };
+    const deps = dependencies({ renderLtInWorker: vi.fn(async (input, settings) => renderStudioBg3dLtLayers(input, settings)) });
+    await buildStudioBg3dShotArtifacts({ ...source, captured, settings: configured }, deps);
+    const passed = vi.mocked(deps.renderLtInWorker).mock.calls[0]?.[0];
+    expect(passed).toEqual({ width: 1, height: 1, rgba: captured.unprocessedRgba, depth: captured.depth,
+      flatColorRgba: captured.flatColorRgba, shadowRgba: captured.shadowRgba,
+      linearDepth: captured.linearDepth, linearDepthNearMeters: 0.1, linearDepthFarMeters: 50 });
+    const encoded = vi.mocked(deps.encodePngInWorker).mock.calls[0]?.[0];
+    expect(encoded?.map(layer => layer.role)).toEqual(["color", "tone", "shadow", "depth", "texture-line", "main-line"]);
+    expect(encoded?.[0]?.data).toEqual(new Uint8ClampedArray(captured.flatColorRgba));
+    expect(encoded?.[2]?.data).toEqual(new Uint8ClampedArray(captured.shadowRgba));
+    expect(captured.rgba).toEqual(source.captured.rgba);
+  });
+  it("효과 전 RGBA를 LT로 전달하고 beauty 파일에는 효과 후 RGBA를 유지한다", async () => {
+    const beauty = new Uint8Array([210, 190, 170, 128]), raw = new Uint8Array([80, 60, 40, 128]);
+    const source = pipelineInput({ passes: ["beauty"], captured: { width: 1, height: 1, rgba: beauty, unprocessedRgba: raw, depth: new Float32Array([0.5]) } });
+    const deps = dependencies(); await buildStudioBg3dShotArtifacts(source, deps);
+    expect(deps.renderLtInWorker).toHaveBeenCalledWith(expect.objectContaining({ rgba: raw }), source.settings, { signal: undefined });
+    const layer = vi.mocked(deps.encodePngInWorker).mock.calls[0]?.[0][0]; expect(layer?.data).toEqual(new Uint8ClampedArray(beauty));
+    expect(source.captured.rgba).toEqual(beauty); expect(source.captured.unprocessedRgba).toEqual(raw);
+  });
   it.each(["png", "psd"] as const)("%s 인코딩 대기 중 환경이 해제되면 artifact를 반환하지 않는다", async (stage) => {
     const source = pipelineInput({ passes: ["beauty"], includeLayeredPsd: true });
     const owner = await capturedEnvironment(source.captured);

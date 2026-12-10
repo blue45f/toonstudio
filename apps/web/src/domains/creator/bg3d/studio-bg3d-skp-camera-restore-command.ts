@@ -75,12 +75,12 @@ function pageCamera(
     if (!allowPerspectiveEstimate) return null;
     const fovDegrees = clampPerspectiveFov(page.fov);
     if (fovDegrees === null) return null;
-    return { ...current, position: positionTuple, target: targetTuple,
+    return { ...current, twoPointLocked: false, position: positionTuple, target: targetTuple,
       up: [up.x, up.y, up.z], projection: "perspective", fovDegrees, zoom: 1, lensShift: [0, 0] };
   }
   const height = page.orthoHeight * metersPerUnit * scale;
   if (!isStudioBg3dOrthographicHeight(height)) return null;
-  return { ...current, position: positionTuple, target: targetTuple,
+  return { ...current, twoPointLocked: false, position: positionTuple, target: targetTuple,
     up: [up.x, up.y, up.z], projection: "orthographic", orthographicHeight: height, zoom: 1, lensShift: [0, 0] };
 }
 

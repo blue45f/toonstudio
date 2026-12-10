@@ -1,0 +1,212 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { captureStudioBg3dOutputPreview } from "./studio-bg3d-output-preview-capture";
+import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
+import { renderStudioBg3dLtLayers } from "./studio-bg3d-lt-render";
+import { renderStudioBg3dLtLayersInWorker } from "./studio-bg3d-lt-render-worker-client";
+import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-bg3d-capture-document-environment";
+import { registerStudioBg3dCaptureEnvironmentAdapter } from "./studio-bg3d-capture-environment-adapter";
+import { acquireStudioBg3dCaptureEnvironmentReceipt, publishStudioBg3dCaptureEnvironment } from "./studio-bg3d-capture-environment-receipt";
+import { STUDIO_BG3D_CAPTURE_NORMAL_PROFILE_V1, STUDIO_BG3D_CAPTURE_SIX_PASS_PROFILE_V1 } from "./studio-bg3d-capture-adapter";
+import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT } from "../contracts/studio-bg3d-six-pass-settings";
+import { studioBg3dOutputPreviewSize } from "./studio-bg3d-output-preview";
+import type { StudioBg3dCaptureAdapter, StudioBg3dCapturedRaster } from "./studio-bg3d-capture-adapter";
+import type { StudioBg3dOutputPreviewCapturePorts } from "./studio-bg3d-output-preview-capture";
+import type { StudioBg3dLtRenderResult } from "./studio-bg3d-lt-render";
+
+vi.mock("./studio-bg3d-lt-render-worker-client", () => ({ renderStudioBg3dLtLayersInWorker: vi.fn() }));
+afterEach(() => { vi.mocked(renderStudioBg3dLtLayersInWorker).mockReset(); vi.useRealTimers(); });
+
+function deferred<Value>() {
+  let resolve: (value: Value) => void = () => { throw new Error("완료 콜백이 아직 준비되지 않았어요."); };
+  const promise = new Promise<Value>(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+function fixture(options: { readonly normals?: boolean; readonly environment?: boolean; readonly sixPass?: boolean; readonly recoveryCeiling?: boolean } = {}) {
+  const f = createShotThumbnailFixture(), originalAdapter = f.ports.readCapture().adapter;
+  if (!originalAdapter) throw new Error("회귀 캡처 adapter가 없어요.");
+  const base = f.original.document;
+  f.ports.replaceScene({ document: { ...base, output: { ...base.output, exportAspectRatio: 9 / 16,
+    line: { ...base.output.line, enabled: true, textureLineEnabled: true, textureLineStrength: 0.5 },
+    tone: { ...base.output.tone, mode: "cel", type: "color", opacity: 0.8 },
+    ...(options.sixPass ? { sixPassLt: DEFAULT_STUDIO_BG3D_SIX_PASS_LT } : {}),
+  } } });
+  const before = f.ports.readScene(), scene = {}, renderer = {};
+  const sourceSize = { width: 1600, height: 900 };
+  const capture = vi.fn<StudioBg3dCaptureAdapter["capture"]>(async request => {
+    const value = await originalAdapter.capture(request), pixels = request.width * request.height;
+    const depth = new Float32Array(pixels).fill(0.5);
+    const normal = new Uint8Array(pixels * 4);
+    for (let index = 0; index < normal.length; index += 4) normal.set([128, 128, 255, 255], index);
+    return { ...value, depth, depthProjection: { kind: "perspective", nearMeters: 0.1, farMeters: 100 },
+      ...(request.includeNormals ? { normalRgba: normal } : {}),
+      ...(request.includeSixPass ? { flatColorRgba: new Uint8Array(normal), shadowRgba: new Uint8Array(normal.length),
+        linearDepth: depth.slice(), linearDepthNearMeters: 0.1, linearDepthFarMeters: 100 } : {}),
+    };
+  });
+  let adapter: StudioBg3dCaptureAdapter = { ...originalAdapter, capture, getSourceSize: () => sourceSize,
+    ...(options.normals === false ? {} : { normalProfile: STUDIO_BG3D_CAPTURE_NORMAL_PROFILE_V1 }),
+    sixPassProfile: STUDIO_BG3D_CAPTURE_SIX_PASS_PROFILE_V1,
+  };
+  if (options.environment !== false) registerStudioBg3dCaptureEnvironmentAdapter(adapter,
+    value => acquireStudioBg3dCaptureEnvironmentReceipt(scene, renderer, value));
+  const publish = (fingerprint = createStudioBg3dCaptureDocumentEnvironmentFingerprint(before.document, options.recoveryCeiling ? "mobile" : "desktop")) =>
+    publishStudioBg3dCaptureEnvironment(scene, renderer, { fingerprint, ready: Promise.resolve(true), isApplied: () => true });
+  const owner = publish();
+  const originalViewport = f.ports.readViewport();
+  if (!originalViewport) throw new Error("회귀 뷰포트가 없어요.");
+  const viewport = { ...originalViewport, readView: () => {
+    const { lensShift: _previous, ...view } = originalViewport.readView(), window = f.readCamera().view;
+    return window?.enabled && window.fullWidth > 0 && window.fullHeight > 0
+      ? { ...view, lensShift: [window.offsetX / window.fullWidth, window.offsetY / window.fullHeight] as const } : view;
+  } };
+  let ready = true;
+  const ports: StudioBg3dOutputPreviewCapturePorts = { ...f.ports, recoveryCeiling: options.recoveryCeiling,
+    isSceneReady: () => ready, readViewport: () => viewport,
+    readCapture: () => ({ adapter, camera: f.readCamera() }),
+  };
+  vi.mocked(renderStudioBg3dLtLayersInWorker).mockImplementation(async (image, settings) => renderStudioBg3dLtLayers(image, settings));
+  return { f, ports, before, capture, sourceSize, publish, owner,
+    setReady: (value: boolean) => { ready = value; },
+    setAdapter: (next: StudioBg3dCaptureAdapter) => { adapter = next; }, readAdapter: () => adapter,
+    request: (signal = new AbortController().signal) => captureStudioBg3dOutputPreview({ ports, signal }),
+  };
+}
+
+describe("현재 구도 출력 미리보기의 캡처·권한·복원", () => {
+  it("한 번의 실제 캡처에서 8개 패스를 판정하고 정본 revision·카메라를 그대로 둔다", async () => {
+    const f = fixture(), projection = f.f.readCamera().projectionMatrix.clone();
+    const result = await f.request();
+    expect(f.capture).toHaveBeenCalledOnce(); expect(result.width).toBe(144); expect(result.height).toBe(256);
+    expect(result.passes.size).toBe(8); expect(result.isCurrent()).toBe(true);
+    expect(result.passes.get("beauty")?.layers?.[0]?.data.slice(0, 4)).toEqual(new Uint8ClampedArray([0, 170, 0, 255]));
+    expect(vi.mocked(renderStudioBg3dLtLayersInWorker).mock.calls[0]?.[0].rgba.slice(0, 4)).toEqual(new Uint8ClampedArray([120, 0, 0, 255]));
+    expect(result.passes.get("tone")).toEqual({ layers: null, reason: "disabled" });
+    expect(result.passes.get("normal")?.layers?.[0]?.data).toBeInstanceOf(Uint8ClampedArray);
+    expect(f.f.ports.readScene()).toBe(f.before);
+    expect(f.f.readCamera().projectionMatrix.equals(projection)).toBe(true);
+    expect(f.f.presentation.at(-1)).toEqual({ capturing: false, lineArtPreview: true, background: null });
+    expect(f.f.release).toHaveBeenCalledOnce();
+    const renderedPoint = f.f.captures[0];
+    expect(renderedPoint?.point.x).toBeCloseTo((renderedPoint?.uncropped.x ?? 0) * (16 / 9) / (9 / 16), 8);
+  });
+
+  it("6패스 원본은 Worker로 전달하고 설정 없는 일반 캡처에는 만들지 않는다", async () => {
+    const f = fixture({ sixPass: true }); await f.request();
+    const call = vi.mocked(renderStudioBg3dLtLayersInWorker).mock.calls[0];
+    expect(call?.[0]).toEqual(expect.objectContaining({ flatColorRgba: expect.any(Uint8ClampedArray), shadowRgba: expect.any(Uint8ClampedArray),
+      linearDepth: expect.any(Float32Array), linearDepthNearMeters: 0.1, linearDepthFarMeters: 100 }));
+    expect(call?.[0]).not.toHaveProperty("unprocessedRgba");
+    expect(call?.[1].sixPassLt).toEqual(DEFAULT_STUDIO_BG3D_SIX_PASS_LT);
+    expect(f.capture.mock.calls[0]?.[0].includeSixPass).toBe(true);
+  });
+
+  it("실제 데스크톱 신호여도 저품질 세션의 mobile 환경 fingerprint와 일치시킨다", async () => {
+    const f = fixture({ recoveryCeiling: true });
+    expect(f.ports.deviceSignals.cssWidth).toBe(1600);
+    const result = await f.request(); expect(result.isCurrent()).toBe(true); expect(f.capture).toHaveBeenCalledOnce();
+    const wrong = fixture({ recoveryCeiling: true });
+    wrong.publish(createStudioBg3dCaptureDocumentEnvironmentFingerprint(wrong.before.document, "desktop"));
+    await expect(wrong.request()).rejects.toMatchObject({ code: "fingerprint-mismatch" });
+    expect(wrong.capture).not.toHaveBeenCalled();
+  });
+
+  it("캡처 DPR 2에서 편집 DPR 1.5로 복원한 뒤의 실제 크기로 cache를 검사한다", async () => {
+    const f = fixture(), presentation = f.ports.setPresentation;
+    const ports: StudioBg3dOutputPreviewCapturePorts = { ...f.ports, setPresentation(value) {
+      presentation(value);
+      if (value.capturing === true) { f.sourceSize.width = 3200; f.sourceSize.height = 1800; }
+      if (value.capturing === false) { f.sourceSize.width = 2400; f.sourceSize.height = 1350; }
+    } };
+    const result = await captureStudioBg3dOutputPreview({ ports, signal: new AbortController().signal });
+    expect(f.sourceSize).toEqual({ width: 2400, height: 1350 }); expect(result.isCurrent()).toBe(true);
+    f.sourceSize.width += 1; expect(result.isCurrent()).toBe(false);
+    expect(f.f.release).toHaveBeenCalledOnce(); expect(f.f.ports.readScene()).toBe(f.before);
+  });
+
+  it("정상 캡처의 환경 게시가 없으면 GPU를 제출하지 않는다", async () => {
+    const f = fixture({ environment: false });
+    await expect(f.request()).rejects.toMatchObject({ code: "missing" });
+    expect(f.capture).not.toHaveBeenCalled(); expect(f.f.release).toHaveBeenCalledOnce();
+  });
+
+  it("지원하지 않는 법선은 빈 이미지로 성공 처리하지 않는다", async () => {
+    const f = fixture({ normals: false }), result = await f.request();
+    expect(result.passes.get("normal")).toEqual({ layers: null, reason: "unavailable" });
+    expect(f.capture.mock.calls[0]?.[0].includeNormals).toBeUndefined();
+  });
+
+  it("취소해도 제출 중인 GPU가 끝나기 전에는 카메라나 lease를 다음 작업에 넘기지 않는다", async () => {
+    const f = fixture(), submission = deferred<StudioBg3dCapturedRaster>(), controller = new AbortController();
+    const projection = f.f.readCamera().projectionMatrix.clone();
+    const implementation = f.capture.getMockImplementation();
+    if (!implementation) throw new Error("회귀 캡처 구현이 없어요.");
+    let actual: StudioBg3dCapturedRaster | undefined;
+    f.capture.mockImplementation(async request => { actual = await implementation(request); return submission.promise; });
+    const pending = f.request(controller.signal), failure = expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    await vi.waitFor(() => expect(actual).toBeDefined()); controller.abort();
+    await Promise.resolve(); await Promise.resolve();
+    expect(f.f.isLeased()).toBe(true); expect(f.f.release).not.toHaveBeenCalled();
+    expect(f.f.readCamera().projectionMatrix.equals(projection)).toBe(false);
+    if (!actual) throw new Error("회귀 raster가 없어요.");
+    submission.resolve(actual); await failure;
+    expect(f.f.release).toHaveBeenCalledOnce(); expect(f.f.ports.readScene()).toBe(f.before);
+    expect(f.f.readCamera().projectionMatrix.equals(projection)).toBe(true);
+    expect(renderStudioBg3dLtLayersInWorker).not.toHaveBeenCalled();
+  });
+
+  it.each(["move", "window-offset", "window-width"] as const)("제출 중 외부 카메라 %s 변경을 우리 크롭으로 받아들이지 않는다", async change => {
+    const f = fixture(), implementation = f.capture.getMockImplementation();
+    if (!implementation) throw new Error("회귀 캡처 구현이 없어요.");
+    let changedWindow: string | null = null;
+    const camera = f.f.readCamera(), originalX = camera.position.x;
+    f.capture.mockImplementation(async request => {
+      const image = await implementation(request);
+      if (change === "move") camera.position.x += 3;
+      else {
+        const window = camera.view;
+        if (!window) throw new Error("촬영 크롭 창이 없어요.");
+        camera.setViewOffset(window.fullWidth, window.fullHeight, window.offsetX + (change === "window-offset" ? 3 : 0),
+          window.offsetY, window.width + (change === "window-width" ? 3 : 0), window.height);
+        changedWindow = JSON.stringify(camera.view);
+      }
+      return image;
+    });
+    await expect(f.request()).rejects.toThrow();
+    expect(renderStudioBg3dLtLayersInWorker).not.toHaveBeenCalled(); expect(f.f.release).toHaveBeenCalledOnce();
+    if (change === "move") expect(camera.position.x).toBe(originalX + 3);
+    else expect(JSON.stringify(camera.view)).toBe(changedWindow);
+  });
+
+  it.each(["document", "camera", "authority", "environment", "resize", "session", "readiness"] as const)("Worker 처리 중 %s가 바뀌면 결과를 반환하지 않는다", async change => {
+    const f = fixture(), rendered = deferred<StudioBg3dLtRenderResult>();
+    vi.mocked(renderStudioBg3dLtLayersInWorker).mockReturnValue(rendered.promise);
+    const pending = f.request(), failure = expect(pending).rejects.toThrow();
+    await vi.waitFor(() => expect(renderStudioBg3dLtLayersInWorker).toHaveBeenCalledOnce());
+    if (change === "document") f.f.ports.replaceScene({ document: { ...f.before.document, activeShotId: "wide" } });
+    if (change === "camera") f.f.readCamera().position.x += 2;
+    if (change === "authority") f.f.changeAuthority();
+    if (change === "environment") f.publish();
+    if (change === "resize") f.sourceSize.width += 1;
+    if (change === "session") f.f.setCurrent(false);
+    if (change === "readiness") f.setReady(false);
+    rendered.resolve({ width: 144, height: 256, layers: [] }); await failure;
+    expect(f.f.release).toHaveBeenCalledOnce();
+    if (change === "document") expect(f.f.ports.readScene().document.activeShotId).toBe("wide");
+    if (change === "session") expect(f.f.presentation.at(-1)?.capturing).not.toBe(false);
+  });
+
+  it("완료한 묶음도 캐릭터나 환경 세대가 바뀌면 즉시 stale로 판정한다", async () => {
+    const f = fixture(), result = await f.request(); f.f.changeAuthority(); expect(result.isCurrent()).toBe(false);
+    const next = fixture(), ready = await next.request(); next.owner.dispose(); expect(ready.isCurrent()).toBe(false);
+  });
+
+  it("다른 캡처의 lease를 해제하지 않고 미지원 backend도 촬영하지 않는다", async () => {
+    const f = fixture(); f.f.setBusy(true);
+    await expect(f.request()).rejects.toThrow("다른 3D 캡처"); expect(f.f.release).not.toHaveBeenCalled();
+    const next = fixture(); next.setAdapter({ ...next.readAdapter(), backend: "three-webgpu", graphicsApi: "webgpu" });
+    await expect(next.request()).rejects.toThrow("WebGL2"); expect(next.capture).not.toHaveBeenCalled();
+    expect(studioBg3dOutputPreviewSize(1)).toEqual({ width: 256, height: 256 });
+    expect(() => studioBg3dOutputPreviewSize(Number.NaN)).toThrow();
+  });
+});

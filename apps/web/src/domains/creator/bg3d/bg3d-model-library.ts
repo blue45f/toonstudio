@@ -31,6 +31,7 @@ import {
   type StudioBg3dGlbValidationExecutionBackend,
 } from "./studio-bg3d-glb-validation-worker-client";
 import { getStudioBg3dLibrariesAuthority } from "./studio-bg3d-libraries-sqlite-opfs-authority";
+import { createStudioBg3dModelDeleteReceipt, studioBg3dPersonalMaterialsUseModels } from "./studio-bg3d-model-delete-receipt";
 import { assertStudioBg3dModelSourceDedup, attachStudioBg3dModelSourceRestriction, readStudioBg3dModelSourceSnapshot,
   sameStudioBg3dModelRights as rightsMatch, snapshotStudioBg3dModelSourceImport, studioBg3dModelRecordForManifest as v12RecordForManifest,
   verifyStudioBg3dPreparedSourceInMutation } from "./studio-bg3d-model-source-storage";
@@ -2119,7 +2120,7 @@ export async function compensateImportedBg3dModelsIfCreationMatchesV12(
       && disposition.removedDeletions.every(({ id }) =>
         !current.deletions.some((receipt) => receipt.id === id)
       );
-    if (!matches) {
+    if (!matches || await studioBg3dPersonalMaterialsUseModels(authority, disposition.created)) {
       const currentRaw = serializeV12ModelManifest(current);
       return { nextRaw: currentRaw, nextRefs: v12ManifestRefs(currentRaw), result: false };
     }
@@ -2285,12 +2286,7 @@ export async function deleteStoredBg3dModelV12(
     }
     const deletedAt = options.now ?? context.now;
     if (!isSafeTimestamp(deletedAt)) throw createLibraryError("invalid-file");
-    const receipt: Bg3dModelDeletionReceipt = {
-      id: record.contentHash,
-      contentHash: record.contentHash,
-      storageModelId: record.id,
-      deletedAt,
-    };
+    const receipt = await createStudioBg3dModelDeleteReceipt(authority, record, deletedAt);
     const deletions = [
       ...current.deletions.filter(({ id: receiptId }) => receiptId !== receipt.id),
       receipt,

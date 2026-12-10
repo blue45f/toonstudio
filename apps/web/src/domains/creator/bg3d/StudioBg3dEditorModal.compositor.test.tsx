@@ -11,6 +11,11 @@ import { StudioBg3dAssistantReadinessBanner } from "./StudioBg3dAssistantReadine
 import { StudioBg3dEditorModal } from "./StudioBg3dEditorModal";
 import { deriveStudioBg3dReadinessState } from "./studio-bg3d-readiness-state";
 import { STUDIO_BG3D_WEBGL_RECOVERY_EVENT } from "./studio-bg3d-webgl-context-recovery";
+import { StudioBg3dProductionPassSelector } from "./StudioBg3dProductionPassSelector";
+import { StudioBg3dProSuiteRuntimeContext, type StudioBg3dProductionBatchRuntime, type StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-pro-suite-runtime-context";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import type { StudioBg3dOutputPreviewPorts } from "./studio-bg3d-output-preview";
+import { STUDIO_BG3D_SHOT_BATCH_PASS_LABELS } from "./studio-bg3d-shot-batch-pass-catalog";
 
 import type { StudioBg3dEditorModalHost } from "./StudioBg3dEditorModal";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
@@ -23,7 +28,8 @@ vi.mock("../scene3d/StudioScene3dBg3dCutPanel", () => ({
   StudioScene3dBg3dCutPanel: ({ host }: { host: StudioBg3dEditorModalHost }) => <div data-testid="pinned-cut-host" data-open={host.open} />,
 }));
 vi.mock("./StudioBg3dSceneAssistantWorkspace", () => ({
-  StudioBg3dSceneAssistantWorkspace: ({ viewport }: { viewport: ReactNode }) => <div data-testid="mock-scene-assistant">{viewport}<input aria-label="장면 검색" /></div>,
+  StudioBg3dSceneAssistantWorkspace: ({ viewport, h }: { viewport: ReactNode; h: StudioBg3dEditorModalHost }) =>
+    <div data-testid="mock-scene-assistant">{viewport}<input aria-label="장면 검색" />{h.captureTestChildren as ReactNode}</div>,
 }));
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -199,6 +205,51 @@ describe("BG3D modal compositor boundary", () => {
     expect(h.requestUserClose).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog").querySelector('[aria-busy="true"]')?.hasAttribute("inert"))
       .toBe(true);
+  });
+
+  it("실제 Modal 조상은 임대한 출력 미리보기의 초점만 유지하고 장면·출력 변경은 잠근다", () => {
+    let owns = false;
+    const batch: StudioBg3dProductionBatchRuntime = {
+      selectedShotIds: [], availablePasses: ["beauty"], selectedPasses: ["beauty"], passLabels: STUDIO_BG3D_SHOT_BATCH_PASS_LABELS,
+      exportHeight: "per-shot", exportHeightOptions: [640], includeLayeredPsd: false, includeContactSheet: false,
+      recoveryReady: true, blockedReason: null, isRendering: false, progress: null, recoverySummary: null,
+      selectAllShots: vi.fn(), clearShotSelection: vi.fn(), setShotSelected: vi.fn(), setSelectedPasses: vi.fn(), setPassSelected: vi.fn(),
+      setExportHeight: vi.fn(), setIncludeLayeredPsd: vi.fn(), setIncludeContactSheet: vi.fn(), startExport: vi.fn(async () => {}),
+    };
+    const preview: StudioBg3dOutputPreviewPorts = { snapshot: { phase: "idle", result: null, error: null }, unavailable: null,
+      isCaptureOwner: () => owns, request: vi.fn(), cancel: vi.fn(), clear: vi.fn() };
+    const runtime: StudioBg3dProSuiteRuntimeValue = {
+      outputPreview: preview, disabled: false, baseCamera: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera,
+      productionShots: [], productionBatch: batch, onApplyCameraView: vi.fn(), onCaptureCurrentShot: vi.fn(),
+      onApplyProductionShot: vi.fn(), onMoveProductionShot: vi.fn(), onRemoveProductionShot: vi.fn(),
+      onUseCurrentFrameAsAiReference: undefined, aiReferenceBusy: false, aiReferenceDisabled: false,
+    };
+    const currentHost = (pending = false, capturing = false) => {
+      const ports: StudioBg3dOutputPreviewPorts = { ...preview, snapshot: { phase: pending ? "pending" : "idle", result: null, error: null } };
+      return host({ isCapturing: capturing, outputPreview: ports, captureTestChildren:
+        <StudioBg3dProSuiteRuntimeContext.Provider value={{ ...runtime, outputPreview: ports }}>
+          <StudioBg3dProductionPassSelector batch={batch} locked={capturing} />
+        </StudioBg3dProSuiteRuntimeContext.Provider> });
+    };
+    const view = renderModal(currentHost());
+    const trigger = screen.getByRole("button", { name: "원본 렌더 미리보기" });
+    act(() => trigger.focus());
+    const cancelled = vi.mocked(preview.cancel).mock.calls.length;
+    owns = true; view.rerender(createElement(StudioBg3dEditorModal, { h: currentHost(true, true) }));
+    expect(document.activeElement).toBe(trigger); expect(trigger.closest("[inert]")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "장면 검색" }).closest("[inert]")).not.toBeNull();
+    expect(vi.mocked(preview.cancel).mock.calls.length).toBe(cancelled);
+    fireEvent.click(screen.getByRole("checkbox", { name: "원본 렌더" })); expect(batch.setPassSelected).not.toHaveBeenCalled();
+    fireEvent.keyDown(trigger, { key: "Escape" }); expect(preview.cancel).toHaveBeenCalled();
+    // 표시 상태를 복원해도 실제 GPU 임대가 끝나기 전에는 장면과 출력 선택을 계속 잠근다.
+    view.rerender(createElement(StudioBg3dEditorModal, { h: currentHost(true, false) }));
+    expect(screen.getByRole("textbox", { name: "장면 검색" }).closest("[inert]")).not.toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "원본 렌더" })); expect(batch.setPassSelected).not.toHaveBeenCalled();
+    // pending 표시만 남고 실제 임대가 없는 외부 촬영에는 예외를 열지 않는다.
+    owns = false; view.rerender(createElement(StudioBg3dEditorModal, { h: currentHost(true, true) }));
+    expect(trigger.closest("[inert]")?.hasAttribute("data-bg3d-capture-boundary")).toBe(true);
+    view.rerender(createElement(StudioBg3dEditorModal, { h: currentHost() }));
+    expect(screen.getByRole("textbox", { name: "장면 검색" }).closest("[inert]")).toBeNull();
   });
 
   it("retains a hidden inert XR owner without retaining an accessible dialog", () => {

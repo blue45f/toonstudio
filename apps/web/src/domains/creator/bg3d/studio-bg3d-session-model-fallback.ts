@@ -1,3 +1,4 @@
+import { applyStudioBg3dImageCharacterDefaults, readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
 import {
   createBgCustomModelInstance,
   type BgCustomModelInstance,
@@ -131,7 +132,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
     }
   }
 
-  await studioBg3dModalOperationCoordinator.runSceneMutation(
+  const placementResult = await studioBg3dModalOperationCoordinator.runSceneMutation(
     session,
     async (lease) => {
       lease.throwIfRevoked();
@@ -181,8 +182,8 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
           sourceFormat,
           classification: ctx.genericModelClassifications.get(record.id) ?? null,
         });
-        const mount = sourceFormat === "glb" ? catalogMount : undefined;
-        const attachment: StudioBg3dModelAttachment =
+        let mount = sourceFormat === "glb" ? catalogMount : undefined;
+        let attachment: StudioBg3dModelAttachment =
           sourceFormat === "skp" || (mount && !existing)
             ? { ...workflowAttachment, metricPolicy: "authored-metres" }
             : workflowAttachment;
@@ -204,12 +205,14 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
         });
         lease.throwIfRevoked();
         assertImportCurrent();
+        const imageSource = readStudioBg3dImageCharacterSource(cached.root);
+        if (imageSource) { mount ??= "floor"; attachment = { ...attachment, metricPolicy: "authored-metres" }; }
         const instance = createBgCustomModelInstance(
           record.id,
           liveModels.length + index,
-          resolveStudioBg3dMetricPlacementScale(sourceFormat === "skp" ? attachment : {}, cached),
+          resolveStudioBg3dMetricPlacementScale(sourceFormat === "skp" || imageSource ? attachment : {}, cached),
         );
-        const placedRaw = mount ? placeStudioBg3dCatalogFurniture(instance, cached, mount) : instance;
+        const placedRaw = applyStudioBg3dImageCharacterDefaults(mount ? placeStudioBg3dCatalogFurniture(instance, cached, mount) : instance, cached.root);
         stagedPlacements.push(nameNewStudioBg3dCustomModel(placedRaw, record.name, {
           primitives: liveScene.primitives,
           customModels: [...liveModels, ...stagedPlacements],
@@ -277,10 +280,6 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
       );
       if (placements.length > 0) {
         const nextCustomModels = [...current.customModels, ...placements];
-        ctx.physicsRuntimeSourceRef.current = {
-          ...current,
-          customModels: nextCustomModels,
-        };
         ctx.commitImmediateHistoryTransition(
           current.primitives,
           nextCustomModels,
@@ -295,6 +294,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
     },
   );
 
+  if (placementResult.status !== "committed" || !isImportCurrent() || importSignal.aborted) return false;
   ctx.setSurfaceSnapStatus?.({
     tone: "info",
     message: "다른 작업 창이 저장소를 사용 중이라 이번 3D 장면(메모리)에만 배치했어요.",

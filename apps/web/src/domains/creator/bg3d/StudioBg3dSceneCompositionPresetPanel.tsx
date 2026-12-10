@@ -194,7 +194,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
           disabled={disabled}
           onClick={() => setGenreId(null)}
           className={cx(
-            "rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-2",
+            "min-h-11 min-w-11 rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-2",
             genreId === null && "border-accent/60 bg-accent-soft text-accent",
           )}
         >
@@ -208,7 +208,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
             disabled={disabled}
             onClick={() => setGenreId(genre.id)}
             className={cx(
-              "rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-2",
+              "min-h-11 min-w-11 rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-2",
               genreId === genre.id && "border-accent/60 bg-accent-soft text-accent",
             )}
           >
@@ -309,7 +309,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
             aria-expanded={backdropOpen}
             data-testid="bg3d-cc0-backdrop-plate-toggle"
             onClick={() => setBackdropOpen((prev) => !prev)}
-            className="rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised"
+            className="min-h-11 min-w-11 shrink-0 rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised"
           >
             {backdropOpen ? copy("접기", "Hide") : copy("플레이트 보기", "Browse plates")}
           </button>
@@ -324,7 +324,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
                 aria-pressed={backdropCategory === null}
                 onClick={() => setBackdropCategory(null)}
                 className={cx(
-                  "rounded-full border px-2 py-0.5 text-xs font-semibold",
+                  "min-h-11 min-w-11 rounded-full border px-2 py-0.5 text-xs font-semibold",
                   backdropCategory === null
                     ? "border-accent/60 bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3",
@@ -341,7 +341,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
                   data-testid={`bg3d-cc0-backdrop-cat-${cat.id}`}
                   onClick={() => setBackdropCategory(cat.id)}
                   className={cx(
-                    "rounded-full border px-2 py-0.5 text-xs font-semibold",
+                    "min-h-11 min-w-11 rounded-full border px-2 py-0.5 text-xs font-semibold",
                     backdropCategory === cat.id
                       ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-3",

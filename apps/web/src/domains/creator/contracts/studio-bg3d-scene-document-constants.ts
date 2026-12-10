@@ -4,7 +4,7 @@
  * 초기 정적 그래프가 대용량 타입 모듈을 값으로 끌어오지 않도록 유지한다.
  */
 
-import { STUDIO_3D_LOCAL_WASM64_MAX_BYTES } from "../import-safety/studio-3d-upload-limit-policy";
+import { STUDIO_3D_LOCAL_WASM64_MAX_BYTES } from "../import-safety/studio-3d-local-model-limit";
 
 import type {
   StudioBg3dAnimationPlayback,

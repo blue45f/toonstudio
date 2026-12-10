@@ -46,6 +46,7 @@ scope.addEventListener("message", (event: MessageEvent<unknown>) => {
   const request = event.data;
   try {
     const result = renderStudioBg3dLtLayers({
+      ...(request.input.depthProjection ? { depthProjection: request.input.depthProjection } : {}),
       width: request.input.width,
       height: request.input.height,
       rgba: new Uint8Array(request.input.rgbaBuffer),

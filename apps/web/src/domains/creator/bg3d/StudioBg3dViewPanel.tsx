@@ -14,6 +14,8 @@ import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import "../studio-bg3d-panel-status-i18n";
 import { StudioBg3dSceneSnapshotPanel } from "./StudioBg3dSceneSnapshotPanel";
+import { StudioBg3dSceneryPanel } from "./StudioBg3dSceneryPanel";
+import { StudioBg3dRenderEffectsPanel } from "./StudioBg3dRenderEffectsPanel";
 import { StudioBg3dViewPanel as StudioBg3dViewPanelContent } from "./StudioBg3dViewPanelContent";
 
 import type { StudioBg3dSceneSnapshotPorts } from "./studio-bg3d-scene-snapshot-ports";
@@ -49,9 +51,12 @@ function normalizeSelectedPasses(
  * recovery and archive-integrity paths.
  */
 export type StudioBg3dViewPanelBridgeProps = StudioBg3dViewPanelProps & {
+  readonly outputPreview?: StudioBg3dProSuiteRuntimeValue["outputPreview"];
   readonly onSetSixPassLt?: StudioBg3dProSuiteRuntimeValue["onSetSixPassLt"];
   readonly sixPassLtUnavailableReason?: string | null;
   readonly sceneSnapshotPorts?: StudioBg3dSceneSnapshotPorts;
+  readonly renderEffects?: import("./studio-bg3d-render-effects-ports").StudioBg3dRenderEffectsPorts;
+  readonly dollyZoom?: import("./useStudioBg3dDollyZoom").StudioBg3dDollyZoom;
 };
 
 export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
@@ -62,7 +67,7 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
     context.isCapturing ||
     context.isBatchRenderingShots ||
     context.isRestoringScene ||
-    context.physicsInteractionLocked;
+    context.physicsInteractionLocked || Boolean(props.dollyZoom?.active);
   const sceneSummary = summarizeStudioBg3dProductionScene({
     document: context.sceneBaseDocument,
     selectedNodeCount: context.selectedIds.size,
@@ -83,6 +88,9 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
     characterBookmarkScope: context.recoveryScope?.durability === "durable"
       ? JSON.stringify([context.recoveryScope.authUserId, context.recoveryScope.workId, context.recoveryScope.pageId, context.recoveryScope.elementId])
       : undefined,
+    outputPreview: props.outputPreview,
+    outputStyle: props.outputStyle,
+    renderEffects: props.renderEffects, dollyZoom: props.dollyZoom,
     proSuiteActive: !props.hidden && context.viewEditorSection === "prosuite",
     baseCamera: context.sceneBaseDocument.camera,
     captureAspectRatio: context.sceneBaseDocument.output.exportAspectRatio ?? null,
@@ -187,6 +195,9 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
         />
       ) : null}
       <StudioBg3dViewPanelContent {...props} />
+      <StudioBg3dSceneryPanel document={context.sceneBaseDocument} disabled={disabled} hidden={props.hidden || context.viewEditorSection !== "camera"}
+        onBackground={context.updateBackgroundSettings} onLighting={context.updateLightingSettings} onCommit={context.finishLtDocumentGesture} />
+      {!props.hidden && props.renderEffects && context.viewEditorSection === "camera" ? <StudioBg3dRenderEffectsPanel ports={props.renderEffects} disabled={disabled} /> : null}
       <StudioBg3dSpatialStoryboardLauncher
         hidden={props.hidden}
         disabled={disabled}

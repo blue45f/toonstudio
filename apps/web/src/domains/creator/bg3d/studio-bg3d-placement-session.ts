@@ -7,19 +7,20 @@
 
 export const STUDIO_BG3D_PLACEMENT_DEFAULT_ROTATION_STEP_DEGREES = 15;
 export const STUDIO_BG3D_PLACEMENT_MAX_WORLD_COORDINATE = 10_000;
+export const STUDIO_BG3D_PLACEMENT_MIN_SCALE_FACTOR = 0.001;
+export const STUDIO_BG3D_PLACEMENT_MAX_SCALE_FACTOR = 1_000;
 
 const STUDIO_BG3D_PLACEMENT_MAX_ID_LENGTH = 160;
 const STUDIO_BG3D_PLACEMENT_MAX_TOKEN_LENGTH = 160;
 const STUDIO_BG3D_PLACEMENT_MAX_NORMAL_COMPONENT = 1_000_000;
 const STUDIO_BG3D_PLACEMENT_MIN_NORMAL_LENGTH = 1e-8;
 const STUDIO_BG3D_PLACEMENT_MAX_ROTATION_STEP_DEGREES = 180;
-const STUDIO_BG3D_PLACEMENT_AXIS_EPSILON = 1e-8;
 const FORBIDDEN_IDENTIFIERS = new Set(["constructor", "prototype", "__proto__"]);
 
 export type StudioBg3dPlacementVec3 = readonly [number, number, number];
-export type StudioBg3dPlacementSourceKind = "asset-library" | "import";
+export type StudioBg3dPlacementSourceKind = "asset-library" | "import" | "scene" | "clipboard";
 export type StudioBg3dPlacementTargetKind = "surface" | "floor";
-export type StudioBg3dPlacementAxisLock = "none" | "world-x" | "world-z";
+export type StudioBg3dPlacementAxisLock = "none" | "surface-normal";
 
 export interface StudioBg3dPlacementSurfaceHit {
   readonly point: StudioBg3dPlacementVec3;
@@ -46,7 +47,8 @@ export interface StudioBg3dPlacementPose {
   readonly worldNormal: StudioBg3dPlacementVec3;
   /** Canonical degrees in [-180, 180). */
   readonly yawDegrees: number;
-  /** Shift constrains pointer motion to the first dominant horizontal world axis. */
+  readonly scaleFactor: number;
+  /** Shift는 현재 접촉면의 법선 축을 유지한다. */
   readonly axisLock: StudioBg3dPlacementAxisLock;
 }
 
@@ -87,6 +89,7 @@ interface StudioBg3dPlacementBeginEvent extends StudioBg3dPlacementPointerTarget
   readonly sourceKind: StudioBg3dPlacementSourceKind;
   readonly yawDegrees?: number;
   readonly rotationStepDegrees?: number;
+  readonly scaleFactor?: number;
 }
 
 interface StudioBg3dPlacementPointerMoveEvent extends StudioBg3dPlacementPointerTarget {
@@ -100,6 +103,12 @@ interface StudioBg3dPlacementRotateEvent {
   readonly placementToken: string;
   /** One session-defined rotation step per event. Positive is clockwise in the placement UI. */
   readonly direction: "clockwise" | "counter-clockwise";
+}
+
+interface StudioBg3dPlacementScaleEvent {
+  readonly type: "scale";
+  readonly placementToken: string;
+  readonly factor: number;
 }
 
 interface StudioBg3dPlacementCommitEvent {
@@ -116,6 +125,7 @@ export type StudioBg3dPlacementSessionEvent =
   | StudioBg3dPlacementBeginEvent
   | StudioBg3dPlacementPointerMoveEvent
   | StudioBg3dPlacementRotateEvent
+  | StudioBg3dPlacementScaleEvent
   | StudioBg3dPlacementCommitEvent
   | StudioBg3dPlacementCancelEvent;
 
@@ -222,7 +232,7 @@ function readIdentity(value: {
     !isSafeIdentifier(value.assetId, STUDIO_BG3D_PLACEMENT_MAX_ID_LENGTH) ||
     !isSafeIdentifier(value.storageId, STUDIO_BG3D_PLACEMENT_MAX_ID_LENGTH) ||
     !isSafeIdentifier(value.placementToken, STUDIO_BG3D_PLACEMENT_MAX_TOKEN_LENGTH) ||
-    (value.sourceKind !== "asset-library" && value.sourceKind !== "import")
+    (value.sourceKind !== "asset-library" && value.sourceKind !== "import" && value.sourceKind !== "scene" && value.sourceKind !== "clipboard")
   ) return null;
   return Object.freeze({
     assetId: value.assetId,
@@ -246,6 +256,11 @@ function readRotationStepDegrees(value: unknown): number | null {
     value <= STUDIO_BG3D_PLACEMENT_MAX_ROTATION_STEP_DEGREES
     ? canonicalNumber(value)
     : null;
+}
+
+function readScaleFactor(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value)
+    && value >= STUDIO_BG3D_PLACEMENT_MIN_SCALE_FACTOR && value <= STUDIO_BG3D_PLACEMENT_MAX_SCALE_FACTOR ? value : null;
 }
 
 function resolvePointerTarget(value: StudioBg3dPlacementPointerTarget): {
@@ -277,6 +292,7 @@ function createPlacementPose(input: {
   readonly worldPosition: StudioBg3dPlacementVec3;
   readonly worldNormal: StudioBg3dPlacementVec3;
   readonly yawDegrees: number;
+  readonly scaleFactor: number;
   readonly axisLock: StudioBg3dPlacementAxisLock;
 }): StudioBg3dPlacementPose {
   return Object.freeze({ ...input });
@@ -303,8 +319,9 @@ function isCanonicalPose(value: unknown): value is StudioBg3dPlacementPose {
     Number.isFinite(sourceNormalLength) &&
     Math.abs(sourceNormalLength - 1) <= 1e-8 &&
     yaw === value.yawDegrees &&
+    readScaleFactor(value.scaleFactor) !== null &&
     (value.targetKind === "surface" || value.targetKind === "floor") &&
-    (value.axisLock === "none" || value.axisLock === "world-x" || value.axisLock === "world-z")
+    (value.axisLock === "none" || value.axisLock === "surface-normal")
   );
 }
 
@@ -344,31 +361,11 @@ function readActiveToken(
   return state.identity.placementToken === value ? null : "stale-token";
 }
 
-function resolveAxisLockedPosition(
-  anchor: StudioBg3dPlacementVec3,
-  candidate: StudioBg3dPlacementVec3,
-  previousLock: StudioBg3dPlacementAxisLock,
-  shiftKey: boolean,
-): { readonly position: StudioBg3dPlacementVec3; readonly axisLock: StudioBg3dPlacementAxisLock } {
-  if (!shiftKey) return { position: candidate, axisLock: "none" };
-  const deltaX = candidate[0] - anchor[0];
-  const deltaZ = candidate[2] - anchor[2];
-  let axisLock = previousLock;
-  if (axisLock === "none") {
-    if (Math.max(Math.abs(deltaX), Math.abs(deltaZ)) < STUDIO_BG3D_PLACEMENT_AXIS_EPSILON) {
-      return { position: candidate, axisLock };
-    }
-    axisLock = Math.abs(deltaX) >= Math.abs(deltaZ) ? "world-x" : "world-z";
-  }
-  return axisLock === "world-x"
-    ? {
-        position: Object.freeze([candidate[0], candidate[1], anchor[2]] as const),
-        axisLock,
-      }
-    : {
-        position: Object.freeze([anchor[0], candidate[1], candidate[2]] as const),
-        axisLock,
-      };
+function resolveNormalLockedPosition(state: StudioBg3dPlacementPreviewState, candidate: StudioBg3dPlacementVec3): StudioBg3dPlacementVec3 | null {
+  const anchor = state.placement.axisLock === "surface-normal" ? state.anchorWorldPosition : state.placement.worldPosition;
+  const normal = state.placement.worldNormal;
+  const distance = candidate.reduce((sum, value, index) => sum + (value - anchor[index]) * normal[index], 0);
+  return readWorldVec3([anchor[0] + normal[0] * distance, anchor[1] + normal[1] * distance, anchor[2] + normal[2] * distance]);
 }
 
 export function createStudioBg3dPlacementSession(): StudioBg3dPlacementIdleState {
@@ -395,12 +392,14 @@ export function transitionStudioBg3dPlacementSession(
       const target = resolvePointerTarget(event);
       const yawDegrees = normalizeYawDegrees(event.yawDegrees ?? 0);
       const rotationStepDegrees = readRotationStepDegrees(event.rotationStepDegrees);
-      if (!identity || !target || yawDegrees === null || rotationStepDegrees === null) {
+      const scaleFactor = readScaleFactor(event.scaleFactor ?? 1);
+      if (!identity || !target || yawDegrees === null || rotationStepDegrees === null || scaleFactor === null) {
         return failure(state, "invalid-input");
       }
       const placement = createPlacementPose({
         ...target,
         yawDegrees,
+        scaleFactor,
         axisLock: "none",
       });
       const preview: StudioBg3dPlacementPreviewState = Object.freeze({
@@ -422,19 +421,17 @@ export function transitionStudioBg3dPlacementSession(
       if (typeof event.shiftKey !== "boolean") return failure(state, "invalid-input");
       const target = resolvePointerTarget(event);
       if (!target) return failure(state, "invalid-input");
-      const locked = resolveAxisLockedPosition(
-        state.anchorWorldPosition,
-        target.worldPosition,
-        state.placement.axisLock,
-        event.shiftKey,
-      );
+      const locked = event.shiftKey ? resolveNormalLockedPosition(state, target.worldPosition) : target.worldPosition;
+      if (!locked) return failure(state, "invalid-input");
       const preview: StudioBg3dPlacementPreviewState = Object.freeze({
         ...state,
+        anchorWorldPosition: event.shiftKey ? (state.placement.axisLock === "surface-normal" ? state.anchorWorldPosition : state.placement.worldPosition) : target.worldPosition,
         placement: createPlacementPose({
-          ...target,
-          worldPosition: locked.position,
+          ...(event.shiftKey ? state.placement : target),
+          worldPosition: locked,
           yawDegrees: state.placement.yawDegrees,
-          axisLock: locked.axisLock,
+          scaleFactor: state.placement.scaleFactor,
+          axisLock: event.shiftKey ? "surface-normal" : "none",
         }),
       });
       return success(preview);
@@ -454,6 +451,12 @@ export function transitionStudioBg3dPlacementSession(
         placement: createPlacementPose({ ...state.placement, yawDegrees }),
       });
       return success(preview);
+    }
+
+    if (event.type === "scale") {
+      if (typeof event.factor !== "number" || !Number.isFinite(event.factor) || event.factor <= 0) return failure(state, "invalid-input");
+      const scaleFactor = Math.max(STUDIO_BG3D_PLACEMENT_MIN_SCALE_FACTOR, Math.min(STUDIO_BG3D_PLACEMENT_MAX_SCALE_FACTOR, state.placement.scaleFactor * event.factor));
+      return success(Object.freeze({ ...state, placement: createPlacementPose({ ...state.placement, scaleFactor }) }));
     }
 
     if (event.type === "escape") {

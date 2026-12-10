@@ -1,3 +1,4 @@
+import { parseStudioBg3dSectionPlanes } from "../contracts/studio-bg3d-section-planes";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { StudioBg3dCaptureEnvironmentContext as Context,
@@ -6,15 +7,23 @@ import { StudioBg3dCaptureEnvironmentContext as Context,
 import { publishStudioBg3dCaptureEnvironment } from "./studio-bg3d-capture-environment-receipt";
 import { getStudioBg3dWebglRecoverySnapshot, STUDIO_BG3D_WEBGL_RECOVERY_EVENT } from "./studio-bg3d-webgl-context-recovery";
 import type { ReactNode } from "react";
-import type { StudioBg3dCaptureEnvironmentIntent, StudioBg3dCaptureEnvironmentOwner } from "./studio-bg3d-capture-environment-intent";
+import type { StudioBg3dCaptureEnvironmentIntent, StudioBg3dCaptureEnvironmentProducerOwner } from "./studio-bg3d-capture-environment-intent";
 import { createStudioBg3dCaptureEnvironmentIntent } from "./studio-bg3d-capture-environment-intent";
+import { parseStudioBg3dBackplateSettings } from "../contracts/studio-bg3d-scenery-settings";
+import { parseStudioBg3dLocalLights } from "../contracts/studio-bg3d-local-lights";
+import { parseStudioBg3dRenderEffects } from "../contracts/studio-bg3d-render-effects";
+import { parseStudioBg3dOutputObjectScope } from "../contracts/studio-bg3d-output-object-scope";
 
 function createChannel(scene: object, renderer: object, intent: StudioBg3dCaptureEnvironmentIntent, generation: number): Channel {
   type Report = { application: Application; applied: boolean };
-  type Attempt = { active: boolean; reports: Map<StudioBg3dCaptureEnvironmentOwner, Report>;
+  type Attempt = { active: boolean; reports: Map<StudioBg3dCaptureEnvironmentProducerOwner, Report>;
     settle: (value: boolean) => void; publication: { dispose(): void }; needsPublication: boolean };
   let current: Attempt | null = null;
-  const required = new Set([intent.environment, intent.background]);
+  const required = new Set<StudioBg3dCaptureEnvironmentProducerOwner>([intent.environment, intent.background]);
+  if (intent.localLights !== undefined) required.add("local-lights");
+  if (intent.renderEffects) required.add("render-effects");
+  if (intent.objectScope) required.add("object-scope");
+  if (intent.sectionPlanes?.length) required.add("section-planes");
   const verify = (attempt: Attempt): boolean => attempt.active && current === attempt && [...required].every((owner) => {
     const report = attempt.reports.get(owner);
     return report?.applied === true && report.application.isApplied() === true;
@@ -74,12 +83,21 @@ export function StudioBg3dCaptureEnvironmentAuthority({ intent, children }: {
   const scene = useThree((state) => state.scene), gl = useThree((state) => state.gl);
   const [epoch, setEpoch] = useState(0);
   const { source, assetId, intensity, rotationDegrees, useAsBackground } = intent.settings;
-  const { fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr, transparentBackground } = intent;
+  const { fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr, transparentBackground, backplate, backplateColor } = intent;
+  const backplateJson = JSON.stringify(backplate ?? null);
+  const localLightsJson = JSON.stringify(intent.localLights ?? null);
+  const sectionsJson = JSON.stringify(intent.sectionPlanes ?? []);
+  const effectsJson = JSON.stringify(intent.renderEffects ?? null);
+  const objectScopeJson = JSON.stringify(intent.objectScope ?? null);
   const stableIntent = useMemo(() => createStudioBg3dCaptureEnvironmentIntent({
     settings: { source, assetId, intensity, rotationDegrees, useAsBackground },
-    fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr,
+    fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr, backplate: parseStudioBg3dBackplateSettings(JSON.parse(backplateJson)), backplateColor,
+    ...(localLightsJson !== "null" ? { localLights: parseStudioBg3dLocalLights(JSON.parse(localLightsJson)) } : {}),
+    renderEffects: parseStudioBg3dRenderEffects(JSON.parse(effectsJson)),
+    objectScope: parseStudioBg3dOutputObjectScope(JSON.parse(objectScopeJson)),
+    sectionPlanes: parseStudioBg3dSectionPlanes(JSON.parse(sectionsJson)),
     ...(transparentBackground ? { transparentBackground: true } : {}),
-  }), [source, assetId, intensity, rotationDegrees, useAsBackground, fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr, transparentBackground]);
+  }), [source, assetId, intensity, rotationDegrees, useAsBackground, fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr, transparentBackground, backplateJson, backplateColor, localLightsJson, effectsJson, objectScopeJson, sectionsJson]);
   const channel = useMemo(() => createChannel(scene, gl, stableIntent, epoch), [epoch, gl, stableIntent, scene]);
   useLayoutEffect(() => channel.activate(), [channel]);
   useLayoutEffect(() => {

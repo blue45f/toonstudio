@@ -11,6 +11,7 @@
 /** 내부선 억제와 깊이 캡처 판정이 읽는 선 설정의 부분 모양(구조적으로 `StudioBg3dLineOutputSettings` 의 부분집합). */
 export interface StudioBg3dLineRuleFields {
   readonly depthEnabled?: boolean;
+  readonly distanceWidth?: object | null;
   readonly interiorSuppressionEnabled?: boolean;
   readonly interiorSuppressionStrength?: number;
 }
@@ -37,5 +38,10 @@ export function resolveStudioBg3dInteriorSuppression(
  * 가려진 선 제거는 깊이를 스스로 요구하지 않고, 이미 캡처된 깊이가 있을 때만 효과를 낸다.
  */
 export function studioBg3dLineNeedsDepth(line: StudioBg3dLineRuleFields): boolean {
-  return line.depthEnabled === true || resolveStudioBg3dInteriorSuppression(line).active;
+  return line.depthEnabled === true || line.distanceWidth != null || resolveStudioBg3dInteriorSuppression(line).active;
+}
+
+/** 거리 밀도는 패턴 출력에만 적용한다. */
+export function studioBg3dToneNeedsDepth(tone: { readonly mode: string; readonly type: string; readonly distanceDensity?: object | null }): boolean {
+  return tone.mode !== "none" && tone.type === "pattern" && tone.distanceDensity != null;
 }

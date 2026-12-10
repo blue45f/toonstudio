@@ -221,7 +221,7 @@ export async function captureStudioBg3dLiveInkSnapshot(
   const targetThickness = Math.max(1, Math.min(8, Math.round(inkLineWeightPx)));
   const scaleAware = extractScaleAwareStudioLineArt(
     {
-      rgba: captured.rgba,
+      rgba: captured.unprocessedRgba ?? captured.rgba,
       width: captured.width,
       height: captured.height,
       ...(captured.depth ? { depthBuffer: captured.depth } : {}),

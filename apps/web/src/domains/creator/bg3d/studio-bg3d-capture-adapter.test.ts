@@ -48,6 +48,15 @@ function adapter(
 }
 
 describe("Studio 3D capture adapter contract", () => {
+  it("효과 전 RGBA는 beauty와 같은 alpha를 검증하고 별도 소유 복사본으로 전달한다", async () => {
+    const source = { ...validRaster(), unprocessedRgba: new Uint8Array(16) }; source.unprocessedRgba[0] = 91;
+    const output = await captureStudioBg3dRaster(adapter(async () => source), REQUEST);
+    expect(output.unprocessedRgba).toEqual(new Uint8ClampedArray(source.unprocessedRgba)); expect(output.unprocessedRgba).not.toBe(source.unprocessedRgba);
+    source.unprocessedRgba[0] = 7; expect(output.unprocessedRgba?.[0]).toBe(91);
+    await expect(captureStudioBg3dRaster(adapter(async () => ({ ...source, unprocessedRgba: new Uint8Array(8) })), REQUEST)).rejects.toThrow(/원본 RGBA/u);
+    source.unprocessedRgba[3] = 128;
+    await expect(captureStudioBg3dRaster(adapter(async () => source), REQUEST)).rejects.toThrow(/alpha/u);
+  });
   it("binds the replacement single-View adapter only after its framebuffer is stable", async () => {
     const quadAdapter = adapter();
     const singleViewAdapter = adapter();

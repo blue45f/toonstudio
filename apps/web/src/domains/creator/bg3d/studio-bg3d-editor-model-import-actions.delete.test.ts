@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStudioBg3dModelImportActions, type StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
+import { StudioBg3dPersonalMaterialSourceInUseError } from "./studio-bg3d-model-delete-receipt";
 
 const runtime = vi.hoisted(() => ({
   deleteModel: vi.fn(), list: vi.fn(), preflight: vi.fn(), run: vi.fn(), commit: vi.fn(),
@@ -37,6 +38,7 @@ function harness() {
     placementSessionRef: { current: { phase: "idle" } },
     destructiveMutationGuardRef: { current: { begin: vi.fn(() => ({} as object | null)), finish: vi.fn() } },
     isRestoringScene: false,
+    isSceneEditBlocked: vi.fn(() => false),
     invalidateModelThumbnailCaptures: vi.fn<() => Promise<void> | null>(() => null),
     isModalAssetSessionCurrent: vi.fn(() => true),
     cancelCustomModelPlacement: vi.fn(), commitSceneEntityRemoval: vi.fn(),
@@ -68,6 +70,27 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("3D model deletion feedback and convergence", () => {
+  it("돌리 미리보기 잠금은 가져오기·삭제를 시작하지 않고 비동기 썸네일 정리 후에도 다시 확인한다", async () => {
+    const h = harness(), actions = h.actions(); h.context.isSceneEditBlocked.mockReturnValue(true);
+    await actions.handleDeleteModelFromLibrary("model-a");
+    expect(await actions.importModelFiles([new File(["model"], "scene.glb")], { status: "owned", commercialUse: true, attributionRequired: false })).toBe(false);
+    expect(h.context.invalidateModelThumbnailCaptures).not.toHaveBeenCalled(); expect(runtime.deleteModel).not.toHaveBeenCalled();
+    h.context.isSceneEditBlocked.mockReturnValue(false);
+    h.context.invalidateModelThumbnailCaptures.mockImplementationOnce(async () => { h.context.isSceneEditBlocked.mockReturnValue(true); });
+    await actions.handleDeleteModelFromLibrary("model-a");
+    expect(h.context.invalidateModelThumbnailCaptures).toHaveBeenCalledOnce(); expect(runtime.deleteModel).not.toHaveBeenCalled();
+    expect(h.context.destructiveMutationGuardRef.current.begin).not.toHaveBeenCalled(); expect(h.rows()).toHaveLength(2);
+  });
+  it("개인 재질 원본이면 장면과 캐시를 유지하고 먼저 재질함에서 제거해야 하는 이유를 표시한다", async () => {
+    const h = harness(), entry = createStudioBg3dCacheTestEntry(createStudioBg3dCacheTestRecord("model-a"));
+    h.context.modelRootCacheRef.current.set(studioBg3dModelCacheKey("model-a", "webgl"), entry);
+    runtime.deleteModel.mockRejectedValueOnce(new StudioBg3dPersonalMaterialSourceInUseError());
+    await h.actions().handleDeleteModelFromLibrary("model-a");
+    expect(h.rows()).toHaveLength(2); expect(h.context.modelRootCacheRef.current.size).toBe(1);
+    expect(entry.dispose).not.toHaveBeenCalled(); expect(h.context.commitSceneEntityRemoval).not.toHaveBeenCalled();
+    expect(h.context.setError).toHaveBeenLastCalledWith(expect.stringContaining("개인 재질함에서 먼저 제거"));
+    expect(h.context.destructiveMutationGuardRef.current.finish).toHaveBeenCalledOnce();
+  });
   it("라이브러리 모델 삭제는 모든 variant를 떼고 rAF·fallback에서 unique entry를 한 번씩 정리한다", async () => {
     vi.useFakeTimers(); const frame = vi.fn<(callback: FrameRequestCallback) => number>(() => 1); vi.stubGlobal("requestAnimationFrame", frame); vi.stubGlobal("cancelAnimationFrame", vi.fn());
     const h = harness(), record = createStudioBg3dCacheTestRecord("model-a"), webgl = createStudioBg3dCacheTestEntry(record), webgpu = createStudioBg3dCacheTestEntry(record, "webgpu");

@@ -1,5 +1,5 @@
 import { createStudioBg3dDepthRasterLayer } from "./studio-bg3d-depth-pass";
-import { renderStudioBg3dLtLayers } from "./studio-bg3d-lt-render";
+import { renderStudioBg3dLtLayers, validateStudioBg3dLtRenderSettings } from "./studio-bg3d-lt-render";
 import { createStudioBg3dNormalRasterLayer } from "./studio-bg3d-normal-pass";
 import { selectStudioBg3dShotPassLayers } from "./studio-bg3d-shot-pass-layers";
 import { StudioBg3dStreamingPng } from "./studio-bg3d-streaming-png";
@@ -70,10 +70,7 @@ export class StudioBg3dTiledArtifactProcessor {
     this.plan = parsed.plan;
     this.options = parsed.options;
     // Validate settings with existing production math before starting compression streams.
-    renderStudioBg3dLtLayers(
-      { width: 1, height: 1, rgba: new Uint8Array(4) },
-      this.options.settings,
-    );
+    validateStudioBg3dLtRenderSettings(this.options.settings);
     for (const pass of this.options.passes)
       this.passes.push({
         pass,

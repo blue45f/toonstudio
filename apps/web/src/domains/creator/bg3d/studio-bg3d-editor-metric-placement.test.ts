@@ -14,8 +14,14 @@ import { createStudioBg3dPlacementSession, transitionStudioBg3dPlacementSession 
 import { createDefaultStudioBg3dSceneDocument, STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS, STUDIO_BG3D_GLB_MIME, normalizeStudioBg3dGlbAttachment } from "./studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
 import { readStudioBg3dSkpMetricImport } from "./studio-bg3d-skp-metric-provenance";
+import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
+import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
+import type { StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 
-vi.mock("./studio-bg3d-editor-runtime-bindings", () => ({}));
+vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
+  const { readStudioBg3dModelCacheEntry } = await import("./studio-bg3d-model-material-variant");
+  return { readStudioBg3dModelCacheEntry };
+});
 afterEach(() => { vi.unstubAllGlobals(); });
 
 class MetricFileReader {
@@ -59,15 +65,20 @@ function host(instanceScale?: readonly [number, number, number]) {
     sourceKind: "asset-library", floorPoint: [0, 0],
   });
   if (!begun.ok) throw new Error("배치 세션을 시작하지 못했습니다.");
-  const replace = vi.fn<(mutation: { customModels: readonly BgCustomModelInstance[] }) => void>();
+  const sourceRef: { current: StudioBg3dCanonicalDocumentSnapshot } = { current: { primitives: [], customModels: [], document: createDefaultStudioBg3dSceneDocument(), revision: 0 } };
+  const replace = vi.fn<(mutation: { customModels: readonly BgCustomModelInstance[] }) => void>(mutation => {
+    sourceRef.current = { ...sourceRef.current, customModels: [...mutation.customModels], revision: sourceRef.current.revision + 1 };
+  });
   const history = vi.fn();
   const error = vi.fn();
   const bag: Record<string, unknown> = {
     THREE, createBgCustomModelInstance, transitionStudioBg3dPlacementSession, assertStudioBg3dModelAttachmentAdmission,
     StudioBg3dModelPlacementAdmissionError, STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
     placementSessionRef: { current: begun.state }, canAdmitSceneNodes: () => true,
+    placementTokenSequenceRef: { current: 1 },
+    modelRootCacheRef: { current: new Map([[studioBg3dModelCacheKey("storage-model", "webgl"), createStudioBg3dCacheTestEntry(createStudioBg3dCacheTestRecord("storage-model"))]]) },
     placementPreviewAsset: { modelId: "storage-model", name: "방", size: [20, 12, 8], localInsertionPoint: [3, -2, 5], instanceScale },
-    physicsRuntimeSourceRef: { current: { primitives: [], customModels: [], document: createDefaultStudioBg3dSceneDocument() } },
+    physicsRuntimeSourceRef: sourceRef,
     attachmentByStorageModelIdRef: { current: new Map([["storage-model", modelAttachment("authored-metres")]]) },
     commitImmediateHistoryTransition: history, replaceCanonicalDocumentState: replace, setError: error,
     setPlacementSession: vi.fn(), setSelectedIds: vi.fn(), setRefTick: vi.fn(), setPlacementPreviewAsset: vi.fn(), setSurfaceSnapStatus: vi.fn(),
@@ -105,6 +116,24 @@ describe("에디터의 원본 미터 모델 배치", () => {
     expect(replace).not.toHaveBeenCalled();
     expect(history).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledWith(expect.stringContaining("배율 범위"));
+  });
+
+  it("사용자 배율·벽 법선 이동을 보존해 Ctrl 반복 클릭마다 하나의 모델과 하나의 이력만 추가한다", () => {
+    const { bag, replace, history } = host([10, 10, 10]);
+    callHost(bag, "moveCustomModelPlacement", { surfaceHit: { point: [3, 4, 5], normal: [1, 0, 0] } }, false);
+    callHost(bag, "scaleCustomModelPlacement", 2); callHost(bag, "offsetCustomModelPlacement", 0.3);
+    expect(history).not.toHaveBeenCalled();
+    callHost(bag, "commitCustomModelPlacement", undefined, false, true);
+    callHost(bag, "commitCustomModelPlacement");
+    callHost(bag, "commitCustomModelPlacement");
+    expect(replace).toHaveBeenCalledTimes(2); expect(history).toHaveBeenCalledTimes(2);
+    const models = replace.mock.calls[1]?.[0].customModels; expect(models).toHaveLength(2);
+    for (const model of models ?? []) {
+      expect(model.scale).toEqual([20, 20, 20]);
+      const bottom = new THREE.Vector3(3, -2, 5).multiplyScalar(2).applyEuler(new THREE.Euler(...model.rotation)).add(new THREE.Vector3(...model.position));
+      expect(bottom.distanceTo(new THREE.Vector3(3.31, 4, 5))).toBeLessThan(1e-9);
+    }
+    expect(models?.[0].id).not.toBe(models?.[1].id);
   });
 
   it("실제 SKP 바이트→GLB→공유 캐시→문서 복원 후 원본 2.54m 형상을 유지한다", async () => {

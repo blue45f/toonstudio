@@ -104,7 +104,7 @@ export function StudioBg3dImmersivePanel({ support, sessionState, onStart, onEnd
         <span>{liveMessage}</span>
       </div>
       {supportPending && slowProbe && !startLocked && <p className="text-xs leading-relaxed text-fg-2">기기 지원 확인이 지연되고 있어요. 사용 가능하다는 뜻은 아니에요. 버튼을 누르면 브라우저가 직접 확인하며, 미지원 기기에서는 기존 3D 보기를 계속 사용할 수 있어요.</p>}
-      <details className="rounded-lg border border-line p-3 text-xs leading-relaxed text-fg-2"><summary className="cursor-pointer font-semibold">편안하게 감상하기</summary><p className="mt-2">주변 공간을 확보하고 앉은 상태에서 현재 컷부터 확인하세요. 어지러우면 즉시 종료하세요. 이 미리보기는 자동 카메라 이동이나 컷 순회를 시작하지 않아요. 기기 미지원은 원본 프로젝트에 영향을 주지 않아요.</p></details>
+      <details className="rounded-lg border border-line p-3 text-xs leading-relaxed text-fg-2"><summary className="min-h-11 cursor-pointer py-3 font-semibold">편안하게 감상하기</summary><p className="mt-2">주변 공간을 확보하고 앉은 상태에서 현재 컷부터 확인하세요. 어지러우면 즉시 종료하세요. 이 미리보기는 자동 카메라 이동이나 컷 순회를 시작하지 않아요. 기기 미지원은 원본 프로젝트에 영향을 주지 않아요.</p></details>
       {sessionActive ? <button type="button" aria-label="몰입형 미리보기 종료" aria-describedby={statusId} disabled={sessionState.status === "ending"} className={cx(STUDIO_BG3D_CONTROL_BUTTON, "min-h-11 w-full border-line bg-card text-fg hover:bg-raised")} onClick={() => invokeControlledAction(onEnd)}>{sessionState.status === "ending" ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Square size={13} fill="currentColor" aria-hidden />}{sessionState.status === "ending" ? "종료 중" : "몰입형 미리보기 종료"}</button> : null}
     </section>
   );

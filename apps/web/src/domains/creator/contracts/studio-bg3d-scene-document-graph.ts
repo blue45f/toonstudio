@@ -1,3 +1,4 @@
+import { normalizeStudioBg3dMaterialUvTransform } from "./studio-bg3d-material-uv";
 /**
  * Studio BG3D 씬 문서의 첨부 모델·노드·변형·재질·리깅·컷 목록 정규화.
  */
@@ -48,6 +49,7 @@ import {
   normalizeShotRenderOverride,
 } from "./studio-bg3d-scene-document-sections";
 import { normalizeStudioBg3dTexturePaint } from "./studio-bg3d-texture-paint-contract";
+import { parseStudioBg3dSkpInteractionState } from "./studio-bg3d-skp-interaction-state";
 
 import type {
   StudioBg3dAimAxis,
@@ -197,8 +199,9 @@ function normalizeTransform(value: unknown): StudioBg3dTransform {
   };
 }
 
-export function normalizeMaterialOverride(value: unknown): StudioBg3dMaterialOverride | null {
+export function normalizeMaterialOverride(value: unknown, allowUv = true): StudioBg3dMaterialOverride | null {
   if (!isRecord(value)) return null;
+  const uvTransform = allowUv && hasOwn(value, "uvTransform") ? normalizeStudioBg3dMaterialUvTransform(value.uvTransform) : null;
   const surfaceMaterialId = hasOwn(value, "surfaceMaterialId") ? normalizedId(value.surfaceMaterialId) : null;
   return {
     colorMode: normalizedEnum(value.colorMode, MATERIAL_COLOR_MODE_SET, DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE.colorMode),
@@ -212,6 +215,7 @@ export function normalizeMaterialOverride(value: unknown): StudioBg3dMaterialOve
     wireframe: normalizedBoolean(value.wireframe, false),
     doubleSided: normalizedBoolean(value.doubleSided, false),
     ...(surfaceMaterialId ? { surfaceMaterialId } : {}),
+    ...(uvTransform ? { uvTransform } : {}),
   };
 }
 
@@ -381,7 +385,7 @@ function normalizeNode(
     if (typeof value.primitiveKind !== "string" || !PRIMITIVE_KIND_SET.has(value.primitiveKind)) {
       return null;
     }
-    const materialOverride = normalizeMaterialOverride(value.materialOverride);
+    const materialOverride = normalizeMaterialOverride(value.materialOverride, false);
     const texturePaint = normalizeStudioBg3dTexturePaint(value.texturePaint);
     return {
       ...base,
@@ -396,6 +400,8 @@ function normalizeNode(
   if (value.kind === "model") {
     const attachmentId = normalizedId(value.attachmentId);
     if (!attachmentId || !attachmentIds.has(attachmentId)) return null;
+    const skpInteractions = parseStudioBg3dSkpInteractionState(value.skpInteractions);
+    if (skpInteractions === null) throw new TypeError("SKP 구성요소 조작 상태가 올바르지 않아요.");
     const materialOverride = normalizeMaterialOverride(value.materialOverride);
     const modelTexturePaint = normalizeStudioBg3dModelTexturePaint(value.modelTexturePaint);
     const animation = normalizeAnimationPlayback(value.animation);
@@ -406,6 +412,7 @@ function normalizeNode(
       ...base,
       kind: "model",
       attachmentId,
+      ...(skpInteractions ? { skpInteractions } : {}),
       ...(materialOverride ? { materialOverride } : {}),
       // GLB 텍스처 페인트 획은 정규화를 통과한 경우에만 문서에 남는다(프리미티브 페인트와 같은 관문).
       ...(modelTexturePaint ? { modelTexturePaint } : {}),

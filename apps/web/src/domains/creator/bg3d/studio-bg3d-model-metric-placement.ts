@@ -4,7 +4,8 @@ import {
   resolveStudioBg3dMetricInstanceScale,
   StudioBg3dModelMetricPolicyError,
 } from "./studio-bg3d-model-metric-policy";
-import { Box3, Vector3, type Object3D } from "three";
+import { Vector3, type Box3, type Object3D } from "three";
+import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import { attachStudioGeneric3dWorkflowMetadata, parseStudioGeneric3dWorkflowMetadata } from "../studio-generic-3d-workflow-metadata";
 
@@ -17,6 +18,7 @@ import {
   type StudioBg3dGlbUnitAxisReport,
 } from "./studio-bg3d-glb-unit-axis-diagnostics";
 import { readStudioBg3dSkpMetricImport } from "./studio-bg3d-skp-metric-provenance";
+import { readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
 
 type MetricModelCache = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizationScale"> &
   Partial<Pick<StudioBg3dModelRootCacheEntry, "genericHints">>;
@@ -33,6 +35,7 @@ export async function loadStudioBg3dMetricAttachment(
   cached?: MetricModelCache,
 ): Promise<StudioBg3dModelAttachment> {
   if (existingAttachment) return attachment;
+  if (readStudioBg3dImageCharacterSource(cached?.root)) return { ...attachment, metricPolicy: "authored-metres" };
   let policy = readStudioBg3dSkpMetricImport(cached?.root);
   if (!policy) {
     const { getStudioBg3dAssetMetadata } = await import("./studio-bg3d-asset-metadata-store");
@@ -58,7 +61,7 @@ export function resolveStudioBg3dMetricPlacementScale(
 }
 
 function checkedMetricBounds(cached: MetricModelCache, scale: number): Box3 {
-  const bounds = new Box3().setFromObject(cached.root, true);
+  const bounds = measureStudioBg3dModelBounds(cached.root);
   if (bounds.isEmpty() || [...bounds.min.toArray(), ...bounds.max.toArray()]
     .some((value) => !Number.isFinite(value) || Math.abs(value * scale) > 10_000)) {
     throw new StudioBg3dModelMetricPolicyError();
@@ -96,8 +99,10 @@ interface PlacementAsset {
 /** 원본 크기와 바닥 중앙을 같은 월드 경계에서 읽어 프리뷰와 최종 배치에 전달한다. */
 export function measureStudioBg3dPlacementAsset(root: Object3D): Pick<PlacementAsset, "size" | "localInsertionPoint"> {
   root.updateWorldMatrix(true, true);
-  const bounds = new Box3().setFromObject(root, true);
+  const bounds = measureStudioBg3dModelBounds(root);
   const size = bounds.getSize(new Vector3()).toArray();
+  // 이미지 판만 배치 고스트의 Z 두께를 준다. 원본 quad·X/Y 미터 치수·바닥 접점은 그대로다.
+  if (size[2] === 0 && readStudioBg3dImageCharacterSource(root)) size[2] = Math.min(size[0], size[1]) * 0.001;
   if (bounds.isEmpty() || ![...bounds.min.toArray(), ...bounds.max.toArray()].every(Number.isFinite)
     || size.some(value => value <= 0 || value > 10_000)) throw new Error("model-bounds-unavailable");
   const center = bounds.getCenter(new Vector3());

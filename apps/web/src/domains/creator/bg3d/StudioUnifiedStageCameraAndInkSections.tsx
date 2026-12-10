@@ -200,9 +200,9 @@ export function StudioUnifiedStageShotSection({
     setActiveBeatId(beat.id);
     h.applyCameraPreset?.(beat.cameraPresetId);
     h.updateCameraLens?.((prev) => ({ ...prev, fovDegrees: beat.fovDegrees }));
-    if (beat.twoPointPerspective && !twoPointActive) {
+    if (beat.twoPointPerspective) {
       h.applyTwoPointPerspective?.();
-    } else if (!beat.twoPointPerspective && twoPointActive) {
+    } else {
       h.resetTwoPointPerspective?.();
     }
 
@@ -396,7 +396,7 @@ export function StudioUnifiedStageShotSection({
               else h.applyTwoPointPerspective?.();
             }}
             className={cn(
-              "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors [word-break:keep-all]",
+              "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors [word-break:keep-all]",
               twoPointActive
                 ? "border-accent bg-accent-soft text-accent"
                 : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",

@@ -1,6 +1,6 @@
 "use no memo";
 
-import { useCallback, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 
 import {
   rememberStudioBg3dCameraBeforeViewportRemount,
@@ -8,7 +8,7 @@ import {
 } from "./studio-bg3d-camera-history-transition";
 
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
-import type { StudioBg3dDeviceSignals } from "./studio-bg3d-device-quality";
+import type { StudioBg3dRecoveryQuality } from "./useStudioBg3dRecoveryQuality";
 import type { StudioBg3dEnginePreference } from "./studio-bg3d-engine-selection";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 
@@ -19,10 +19,10 @@ export interface StudioBg3dResourceRecoveryPorts {
 }
 
 export interface StudioBg3dResourceRecoveryHostInput {
+  readonly recoveryQuality: StudioBg3dRecoveryQuality;
+  readonly dollyZoom?: { readonly cancel: () => void };
   readonly pendingInitialCameraRef?: StudioBg3dPendingCameraTarget;
   readonly viewportApiRef?: { readonly current: Pick<BgViewportApi, "readView"> | null };
-  readonly setDeviceSignals?: Dispatch<SetStateAction<StudioBg3dDeviceSignals>>;
-  readonly setAdaptiveDprScale?: (next: number) => void;
   readonly setSceneBaseDocument?: Dispatch<SetStateAction<StudioBg3dSceneDocument>>;
   readonly engineRuntime?: {
     readonly preference?: StudioBg3dEnginePreference;
@@ -51,12 +51,9 @@ function clearCaptureInFlightRef(ref: MutableRefObject<boolean> | undefined): bo
 export function useStudioBg3dResourceRecoveryHost(
   h: StudioBg3dResourceRecoveryHostInput,
 ): StudioBg3dResourceRecoveryPorts {
-  const [lowQualityActive, setLowQualityActive] = useState(false);
   const {
     pendingInitialCameraRef,
     viewportApiRef,
-    setDeviceSignals,
-    setAdaptiveDprScale,
     setSceneBaseDocument,
     engineRuntime,
     setWebXrCanvasGeneration,
@@ -73,23 +70,14 @@ export function useStudioBg3dResourceRecoveryHost(
   } = h;
 
   const reopenLowQuality = useCallback(() => {
+    h.dollyZoom?.cancel();
     if (pendingInitialCameraRef && viewportApiRef) {
       rememberStudioBg3dCameraBeforeViewportRemount(
         viewportApiRef.current ?? null,
         pendingInitialCameraRef,
       );
     }
-    setDeviceSignals?.((prev: StudioBg3dDeviceSignals) => ({
-      ...prev,
-      cssWidth: Math.min(prev?.cssWidth ?? 390, 640),
-      cssHeight: Math.min(prev?.cssHeight ?? 844, 844),
-      devicePixelRatio: 1,
-      pointer: "coarse",
-      saveData: true,
-      deviceMemoryGb: 2,
-      hardwareConcurrency: 2,
-    }));
-    setAdaptiveDprScale?.(0.75);
+    h.recoveryQuality.activate();
     setSceneBaseDocument?.((doc: StudioBg3dSceneDocument) => ({
       ...doc,
       render: {
@@ -101,19 +89,18 @@ export function useStudioBg3dResourceRecoveryHost(
     if (engineRuntime?.plan?.status !== "available" && engineRuntime?.preference) {
       engineRuntime.setPreference?.(engineRuntime.preference);
     }
-    setLowQualityActive(true);
     setWebXrCanvasGeneration?.((generation: number) => generation + 1);
   }, [
+    h,
     engineRuntime,
     pendingInitialCameraRef,
-    setAdaptiveDprScale,
-    setDeviceSignals,
     setSceneBaseDocument,
     setWebXrCanvasGeneration,
     viewportApiRef,
   ]);
 
   const returnTo2d = useCallback(() => {
+    h.dollyZoom?.cancel();
     if (placementSessionRef?.current?.phase === "preview") {
       cancelCustomModelPlacement?.("2D 원고로 복귀해 모델 배치 미리보기를 닫았어요.");
     }
@@ -132,6 +119,7 @@ export function useStudioBg3dResourceRecoveryHost(
     }
     onClose?.();
   }, [
+    h,
     cancelCustomModelPlacement,
     cancelMeasurement,
     cancelSurfaceSnap,
@@ -145,7 +133,7 @@ export function useStudioBg3dResourceRecoveryHost(
   ]);
 
   return {
-    lowQualityActive,
+    lowQualityActive: h.recoveryQuality.active,
     reopenLowQuality,
     returnTo2d,
   };

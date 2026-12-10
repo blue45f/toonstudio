@@ -15,6 +15,7 @@ type Props = Omit<TransformControlsProps, "object"> & {
   onBeforeDragCancel?: () => void;
   onDragCancel?: () => void;
   onDraggingChanged?: (dragging: boolean) => void;
+  cancelOnEscape?: boolean;
 };
 
 export function StudioBg3dAttachedTransformControls({
@@ -22,6 +23,7 @@ export function StudioBg3dAttachedTransformControls({
   onBeforeDragCancel,
   onDragCancel,
   onDraggingChanged,
+  cancelOnEscape = false,
   ...props
 }: Props) {
   // Drei는 같은 선택 객체에서도 camera 교체 시 새 controls를 전달한다.
@@ -32,9 +34,11 @@ export function StudioBg3dAttachedTransformControls({
   const beforeCancelRef = useRef(onBeforeDragCancel);
   const cancelRef = useRef(onDragCancel);
   const draggingChangedRef = useRef(onDraggingChanged);
+  const cancelOnEscapeRef = useRef(cancelOnEscape);
   beforeCancelRef.current = onBeforeDragCancel;
   cancelRef.current = onDragCancel;
   draggingChangedRef.current = onDraggingChanged;
+  cancelOnEscapeRef.current = cancelOnEscape;
   const bindControls = useCallback((next: TransformControlsInstance | null) => {
     // ref 해제 시점에 정리해야 Drei의 detach 뒤에 이전 자세를 복원하려 하지 않는다.
     if (bindingRef.current?.controls !== next) bindingRef.current?.stop();
@@ -58,6 +62,7 @@ export function StudioBg3dAttachedTransformControls({
     const stopInterruption = watchStudioBg3dTransformControlsInterruption(
       controls as unknown as StudioBg3dInterruptibleTransformControls,
       {
+        cancelOnEscape: () => cancelOnEscapeRef.current,
         onBeforeCancel: () => beforeCancelRef.current?.(),
         onDragCancel: () => {
           draggingChangedRef.current?.(false);

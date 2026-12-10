@@ -1,3 +1,4 @@
+import { StudioBg3dPostProcessVfxPanel } from "./StudioBg3dPostProcessVfxPanel";
 import { Layers, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
@@ -17,13 +18,14 @@ import { StudioBg3dDccScenePipelinePanel } from "./StudioBg3dDccScenePipelinePan
 import { StudioBg3dDeformersPanel } from "./StudioBg3dDeformersPanel";
 import { StudioBg3dDynamicComponentsPanel } from "./StudioBg3dDynamicComponentsPanel";
 import { StudioBg3dHalftoneScreentonePanel } from "./StudioBg3dHalftoneScreentonePanel";
+import { StudioBg3dOutputStylePanel } from "./StudioBg3dOutputStylePanel";
 import { StudioBg3dMatCapStudioPanel } from "./StudioBg3dMatCapStudioPanel";
 import { StudioBg3dParticleVfxPanel } from "./StudioBg3dParticleVfxPanel";
 import {
   StudioBg3dPlaceSetImpactBadge,
   StudioBg3dPlaceSetPackagePanel,
 } from "./StudioBg3dPlaceSetPackagePanel";
-import { StudioBg3dPostProcessVfxPanel } from "./StudioBg3dPostProcessVfxPanel";
+import { StudioBg3dRenderEffectsPanel } from "./StudioBg3dRenderEffectsPanel";
 import { StudioBg3dShaperCharacterStudioPanel } from "./StudioBg3dShaperCharacterStudioPanel";
 import { StudioBg3dSpatialModelerPanel } from "./StudioBg3dSpatialModelerPanel";
 import { StudioBg3dSpatialFxPanel } from "./StudioBg3dSpatialFxPanel";
@@ -75,7 +77,7 @@ interface WorkbenchTabMeta {
 const STUDIO_BG3D_WORKBENCH_TABS: readonly WorkbenchTabMeta[] = Object.freeze([
   { id: "atmosphere", labelKo: "기상·하늘 미리보기", groupKo: "환경·VFX" },
   { id: "particle-vfx", labelKo: "파티클 VFX", groupKo: "환경·VFX" },
-  { id: "postprocess-vfx", labelKo: "렌즈·셀 필터", groupKo: "환경·VFX" },
+  { id: "postprocess-vfx", labelKo: "심도·블룸·색 보정", groupKo: "환경·VFX" },
   { id: "halftone-screentone", labelKo: "스크린톤·망점", groupKo: "셰이더·재질" },
   { id: "matcap-studio", labelKo: "MatCap·MToon", groupKo: "셰이더·재질" },
   { id: "blender-fantasy-webtoon", labelKo: "판타지·툰 렌더링·군중 도구", groupKo: "셰이더·재질" },
@@ -513,18 +515,14 @@ export function StudioBg3dAdvancedWorkbenchHub({
         ) : null}
 
         {activeTab === "postprocess-vfx" ? (
-          <StudioBg3dPostProcessVfxPanel
-            onApplyPostProcessConfig={(cfg) =>
-              setLastActionSummary(`PostFX LUT: ${cfg.colorGrading}`)
-            }
-            onApplyWebtoonFilter={(preset) =>
-              setLastActionSummary(`웹툰 필터: ${preset.name}`)
-            }
-          />
+          proSuiteRuntime ? <StudioBg3dRenderEffectsPanel ports={proSuiteRuntime.renderEffects} disabled={disabled || proSuiteRuntime.disabled} />
+            : <StudioBg3dPostProcessVfxPanel />
         ) : null}
 
         {activeTab === "halftone-screentone" ? (
-          <StudioBg3dHalftoneScreentonePanel
+          proSuiteRuntime?.outputStyle ? (
+            <StudioBg3dOutputStylePanel ports={proSuiteRuntime.outputStyle} disabled={disabled || proSuiteRuntime.disabled} />
+          ) : <StudioBg3dHalftoneScreentonePanel
             onApplyScreentoneConfig={(cfg) =>
               setLastActionSummary(`스크린톤: ${cfg.frequencyLpi}LPI / ${cfg.colorTemperatureKelvin}K`)
             }

@@ -16,6 +16,8 @@ import {
   normalizeStudioBg3dTags,
 } from "./studio-bg3d-hierarchy";
 import { normalizeStudioBg3dTexturePaint } from "./studio-bg3d-texture-paint";
+import { normalizeStudioBg3dMaterialSlots } from "../contracts/studio-bg3d-material-slots";
+import { cloneStudioBg3dSkpInteractionState, parseStudioBg3dSkpInteractionState, type StudioBg3dSkpInteractionState } from "../contracts/studio-bg3d-skp-interaction-state";
 
 import type { StudioBg3dNodeOrganization, StudioBg3dTexturePaint } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dSurfaceRef } from "./studio-bg3d-scene-surface-types";
@@ -23,6 +25,7 @@ import type { StudioBg3dSurfaceRef } from "./studio-bg3d-scene-surface-types";
 export interface StudioBg3dRuntimeNodeExtras extends StudioBg3dNodeOrganization {
   readonly linkedSourceId?: string;
   readonly texturePaint?: StudioBg3dTexturePaint;
+  readonly skpInteractions?: StudioBg3dSkpInteractionState;
 }
 
 /**
@@ -37,12 +40,18 @@ export function readStudioBg3dRuntimeNodeExtras(value: {
   readonly modelId?: unknown;
   readonly surface?: unknown;
   readonly texturePaint?: unknown;
+  readonly materialSlots?: unknown;
+  readonly skpInteractions?: unknown;
+  readonly billboard?: unknown;
 }): StudioBg3dRuntimeNodeExtras {
   const tags = normalizeStudioBg3dTags(value.tags, "node", "truncate");
   const componentRef = normalizeStudioBg3dComponentRef(value.componentRef);
   const primitive = typeof value.modelId !== "string";
   const surface = primitive ? normalizeStudioBg3dSurfaceRef(value.surface) : undefined;
   const texturePaint = primitive ? normalizeStudioBg3dTexturePaint(value.texturePaint) : null;
+  const materialSlots = primitive ? undefined : normalizeStudioBg3dMaterialSlots(value.materialSlots);
+  const skpInteractions = primitive ? undefined : parseStudioBg3dSkpInteractionState(value.skpInteractions);
+  if (skpInteractions === null) throw new TypeError("SKP 구성요소 조작 상태가 올바르지 않아요.");
   return {
     // 노드는 자기 자신을 원본으로 삼을 수 없다.
     ...(typeof value.linkedSourceId === "string" && value.linkedSourceId !== value.id
@@ -52,6 +61,9 @@ export function readStudioBg3dRuntimeNodeExtras(value: {
     ...(componentRef ? { componentRef } : {}),
     ...(surface ? { surface } : {}),
     ...(texturePaint ? { texturePaint } : {}),
+    ...(materialSlots ? { materialSlots } : {}),
+    ...(skpInteractions ? { skpInteractions } : {}),
+    ...(value.billboard === "upright" || value.billboard === "camera" ? { billboard: value.billboard } : {}),
   };
 }
 
@@ -60,6 +72,8 @@ export function studioBg3dNodeOrganizationToRuntime(node: StudioBg3dNodeOrganiza
   return {
     ...(node.tags ? { tags: [...node.tags] } : {}),
     ...(node.componentRef ? { componentRef: { ...node.componentRef } } : {}),
+    ...(node.materialSlots ? { materialSlots: node.materialSlots.map((binding) => ({ ...binding })) } : {}),
+    ...(node.billboard ? { billboard: node.billboard } : {}),
   };
 }
 
@@ -91,6 +105,7 @@ export function studioBg3dNodeRuntimeExtras(
     readonly linkedSourceId?: string;
     readonly kind?: string;
     readonly texturePaint?: StudioBg3dTexturePaint;
+    readonly skpInteractions?: StudioBg3dSkpInteractionState;
   },
 ): StudioBg3dRuntimeNodeExtras {
   const primitive = node.kind === "primitive";
@@ -99,5 +114,6 @@ export function studioBg3dNodeRuntimeExtras(
     ...studioBg3dNodeOrganizationToRuntime(node),
     ...(primitive && node.surface ? { surface: copySurfaceRef(node.surface) } : {}),
     ...(primitive && node.texturePaint ? { texturePaint: copyTexturePaint(node.texturePaint) } : {}),
+    ...(node.kind === "model" && node.skpInteractions ? { skpInteractions: cloneStudioBg3dSkpInteractionState(node.skpInteractions) } : {}),
   };
 }

@@ -1,3 +1,4 @@
+import { createStudioBg3dOutputStylePorts, type StudioBg3dOutputStyleHost, type StudioBg3dOutputStylePorts } from "./studio-bg3d-output-style-ports";
 import type { StudioBg3dOrganizationController } from "./studio-bg3d-organization-controller";
 import type { Bg3dV11RoomDimensions } from "./studio-bg3d-v11-upper-catalog";
 import {
@@ -19,7 +20,7 @@ import type { BgCustomModelInstance } from "../studio-background-3d-model";
 import type { StudioBg3dMaterialOverride } from "./studio-bg3d-scene-document";
 import { buildStudioBg3dSurfaceMaterialOverride, findStudioBg3dSurfaceMaterial } from "./studio-bg3d-surface-material-catalog";
 
-type StudioBg3dSurfaceMaterialHost = StudioBg3dSelectionArrayHost & StudioBg3dSkpCameraRestoreHost & {
+type StudioBg3dSurfaceMaterialHost = StudioBg3dSelectionArrayHost & StudioBg3dSkpCameraRestoreHost & StudioBg3dOutputStyleHost & {
   readonly outlinerController?: { readonly organization?: StudioBg3dOrganizationController };
   readonly roomBuilderSpec?: Bg3dV11RoomDimensions;
   readonly captureInFlightRef?: { readonly current: boolean };
@@ -65,6 +66,7 @@ function canApplySurfaceMaterial(host: StudioBg3dSurfaceMaterialHost, target: Su
 }
 
 export interface StudioBg3dWorkbenchHostPorts extends StudioBg3dPrimitiveEditPorts, StudioBg3dSceneGlbExportPorts {
+  readonly outputStyle?: StudioBg3dOutputStylePorts;
   readonly organization?: StudioBg3dOrganizationController;
   readonly roomDimensions?: Bg3dV11RoomDimensions;
   readonly selectedMaterialId?: string | null;
@@ -97,6 +99,7 @@ export function createStudioBg3dWorkbenchHostPorts(host: StudioBg3dSurfaceMateri
   };
   const selected = readSurfaceMaterialTarget(host);
   return {
+    outputStyle: createStudioBg3dOutputStylePorts(host),
     organization: host.outlinerController?.organization,
     roomDimensions: host.roomBuilderSpec,
     selectedMaterialId: selected?.entity.materialOverride?.surfaceMaterialId ?? null,

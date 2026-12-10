@@ -35,6 +35,7 @@ import {
   type StudioBg3dModelExportProvenanceReceipt,
 } from "./studio-bg3d-model-export-provenance";
 import { fingerprintStudioBg3dModelSourceRestriction } from "./studio-bg3d-model-source-restriction";
+import { restoreStudioBg3dBackplateArchive } from "./studio-bg3d-backplate-archive";
 
 /**
  * Private SQLite/OPFS storage identities stay outside project and archive documents. This bridge resolves a
@@ -471,6 +472,7 @@ export async function installPreparedStudioBg3dProjectArchiveModelsAndApply<Appl
         })
       : null;
     const importedForApply = { ...state.importedResult, project: currentPlan.project };
+    await restoreStudioBg3dBackplateArchive(importedForApply);
     const applyResult = await applyProject(currentPlan.project, importedForApply);
     if (!applyOptions.didApply(applyResult) && disposition) {
       const receipt = disposition;
@@ -534,6 +536,7 @@ export async function installStudioBg3dProjectArchiveModelsAndApply<ApplyResult>
         ?? Math.max(1, (options.verification?.cumulativeUsedBytes ?? 0) + plan.totalAttachmentBytes),
     })
     : [];
+  await restoreStudioBg3dBackplateArchive({ ...importedResult, project: applyPlan.project });
   const applyResult = await applyProject(applyPlan.project, importedResult);
   return { records, applyResult };
 }

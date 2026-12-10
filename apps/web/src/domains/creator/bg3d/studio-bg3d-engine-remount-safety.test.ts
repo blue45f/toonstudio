@@ -22,8 +22,19 @@ const layoutSource = readFileSync(
   "utf8",
 );
 const restoreStateSource = readFileSync(new URL("./studio-bg3d-initial-restore-state.ts", import.meta.url), "utf8");
+const viewModelSource = readFileSync(new URL("./studio-bg3d-editor-view-model.ts", import.meta.url), "utf8");
+const viewportSource = readFileSync(new URL("./StudioBg3dEditorViewport.tsx", import.meta.url), "utf8");
 
 describe("BG3D canvas remount safety", () => {
+  it("restored document settings cannot bypass recovery quality at either renderer constructor", () => {
+    const engineInput = viewModelSource.slice(viewModelSource.indexOf("const engineRuntime = useStudioBg3dEngineRuntime({"),
+      viewModelSource.indexOf("const readinessState ="));
+    expect(engineInput).toContain("deviceProfile: deviceQuality.profile");
+    expect(engineInput).toContain("antialias: deviceQuality.antialias");
+    expect(viewportSource).toContain("gl={engineRuntime.glFactory ?? { antialias: deviceQuality.antialias, alpha: true }}");
+    expect(engineInput).not.toContain("antialias: sceneBaseDocument.render.antialias");
+  });
+
   it("separates a renderer remount from initial-scene restoration", () => {
     expect(restoreSource).toContain("const isRendererRemount");
     expect(restoreSource).toContain("restoredSourceRef");
