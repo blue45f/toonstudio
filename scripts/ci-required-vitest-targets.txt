@@ -288,6 +288,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dAttachedTransformControls.lifecycle.
 apps/web/src/domains/creator/bg3d/StudioBg3dCinematicDirectorPanel.cut-aspect.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCinematicDirectorPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCompositionOverlay.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal.compositor.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dLensShiftControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dLtLineDetailControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProSuitePanel.lazy.test.tsx
@@ -297,6 +298,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dRoomBuilderPanel.cutaway.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneNodes.hidden-pick.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneOutliner.organization.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSkpImportPanel.sidecar.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dStoryCamera.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.cut-aspect.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.lens.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.test.tsx
