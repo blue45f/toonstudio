@@ -45,7 +45,7 @@ const QUALITY_GATES: ArchitectureGuideSection = {
       {
         id: "ci",
         label: t("② PR · CI core 9개 잡", "2 PR: the 9 jobs of CI core"),
-        sub: t("lint·타입·회귀 5샤드·성능·접근성·빌드·DB·Vello·제작 보조 UI, 모두 실제 성공", "lint, types, 5 regression shards, perf, a11y, build, DB, Vello, assisted UI: all truly pass"),
+        sub: t("lint, 타입, 회귀 5샤드, 성능, 접근성, 빌드, DB, Vello, 제작 보조 UI", "lint, types, 5 regression shards, perf, a11y, build, DB, Vello, assisted UI: all truly pass"),
         tone: "external",
         chips: ["GitHub Actions", "Vitest", "Playwright"],
       },
