@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { CreativeArtifactGallery } from "./CreativeArtifactGallery";
+import type { CreativeLayersHandoff } from "./CreativeLayerTransferActions";
 import { CREATIVE_BUTTON, CREATIVE_FIELD } from "./CreativeToolOptions";
 import type { createCreativeJobManager } from "./creative-job-manager";
 import { creativeModel } from "./creative-provider";
@@ -24,9 +25,11 @@ interface Props {
   readonly onReuse: (artifact: CreativeArtifact) => void;
   readonly onVideo: (artifact: CreativeArtifact, originId: string) => void;
   readonly onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring") => void;
+  readonly onLayers?: CreativeLayersHandoff | undefined;
+  readonly transferKey?: string | undefined;
 }
 
-export function CreativeJobHistory({ manager, snapshot, onReuse, onVideo, onLayer }: Props) {
+export function CreativeJobHistory({ manager, snapshot, onReuse, onVideo, onLayer, onLayers, transferKey }: Props) {
   const bt = useBilingual("studio.creative.history");
   const [selected, setSelected] = useState<string | null>(null);
   const [artifacts, setArtifacts] = useState<readonly CreativeArtifact[]>([]);
@@ -82,7 +85,7 @@ export function CreativeJobHistory({ manager, snapshot, onReuse, onVideo, onLaye
           <p className="text-xs leading-5 text-fg-2">{bt("이 브라우저의 원본·결과·작업 기록을 지워요. 필요한 파일을 다운로드했는지 확인해 주세요.", "This deletes the job, sources and outputs from this browser. Download any files you need first.")}</p>
           <div className="flex gap-2"><button type="button" className={CREATIVE_BUTTON} onClick={() => void removeJob(job)} disabled={snapshot.busy}>{bt("파일과 기록 지우기", "Delete files and record")}</button><button type="button" className={CREATIVE_BUTTON} onClick={() => setDeleteTarget(null)}>{bt("돌아가기", "Keep job")}</button></div>
         </div> : null}
-        {loadedJob === job.id ? <CreativeArtifactGallery artifacts={artifacts} originId={job.providerRequestId ?? job.id} onReuse={onReuse} onVideo={onVideo} onLayer={onLayer} /> : null}
+        {loadedJob === job.id ? <CreativeArtifactGallery artifacts={artifacts} originId={job.providerRequestId ?? job.id} onReuse={onReuse} onVideo={onVideo} onLayer={onLayer} onLayers={onLayers} transferKey={transferKey} /> : null}
       </>}
     {error ? <p role="alert" className="text-sm text-fg">{error}</p> : null}
   </section>;

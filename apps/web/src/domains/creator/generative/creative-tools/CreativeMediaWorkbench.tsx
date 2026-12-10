@@ -7,6 +7,7 @@ import { loadStudioFalApiKey } from "../../ai/studio-lora-fal";
 import { studioLoraAccountScope, subscribeStudioLoraConnection } from "../../ai/studio-lora-job-scope";
 import { CreativeArtifactGallery } from "./CreativeArtifactGallery";
 import { CreativeJobHistory } from "./CreativeJobHistory";
+import type { CreativeLayersHandoff } from "./CreativeLayerTransferActions";
 import { CreativeToolCatalog } from "./CreativeToolCatalog";
 import { CreativeToolComposer } from "./CreativeToolComposer";
 import { CREATIVE_BUTTON } from "./CreativeToolOptions";
@@ -21,6 +22,7 @@ interface Props {
   readonly projectId: string;
   readonly onVideo: (artifact: CreativeArtifact, originId: string) => void;
   readonly onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring", signal: AbortSignal) => Promise<void>;
+  readonly onLayers?: CreativeLayersHandoff | undefined;
 }
 type Snapshot = ReturnType<ReturnType<typeof createCreativeJobManager>["getSnapshot"]>;
 const EMPTY: Snapshot = { ready: false, busy: false, jobs: [], error: "" };
@@ -43,7 +45,7 @@ function referenceForTool(tool: CreativeTool, reference: CreativeReference | nul
   return creativeReferenceAccept(operation).split(",").includes(mime) ? reference : undefined;
 }
 
-function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer }: Props & { readonly apiKey: string }) {
+function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer, onLayers }: Props & { readonly apiKey: string }) {
   const bt = useBilingual("studio.creative.workbench");
   const location = useLocation();
   const currentLocation = useRef(location); currentLocation.current = location;
@@ -101,6 +103,20 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer
     catch (cause) { if (isCurrentHandoff(controller, origin)) setLocalError(cause instanceof Error ? cause.message : String(cause)); }
     finally { if (handoff.current === controller) handoff.current = null; }
   }
+  async function continueLayers(file: File, signal: AbortSignal) {
+    if (!onLayers) return;
+    signal.throwIfAborted();
+    handoff.current?.abort(); const controller = new AbortController(); handoff.current = controller;
+    const abort = () => controller.abort(); signal.addEventListener("abort", abort, { once: true });
+    const origin = location;
+    try {
+      if (!isCurrentHandoff(controller, origin)) throw new DOMException("작업 범위가 바뀌었어요.", "AbortError");
+      await onLayers(file, controller.signal);
+    } finally {
+      signal.removeEventListener("abort", abort);
+      if (handoff.current === controller) handoff.current = null;
+    }
+  }
   const initialReference = referenceForTool(tool, incoming);
   return <div data-testid="creative-media-workbench" className="min-w-0 space-y-5 break-keep">
     <header className="flex flex-wrap items-end justify-between gap-3">
@@ -114,7 +130,7 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer
       <CreativeToolComposer key={tool.id + ":" + (initialReference?.id ?? "new")} tool={tool} connected={Boolean(apiKey)} ready={snapshot.ready} busy={snapshot.busy} initialReference={initialReference} onStart={(request) => manager?.start(request) ?? Promise.resolve(null)} onLocalResult={(artifact) => { setLocalArtifact(artifact); setNotice(bt("이 기기에서 크기를 바꿨어요. 결과를 다운로드하거나 다음 작업으로 이어갈 수 있어요.", "Resized on this device. Download the result or continue to another tool.")); }} />
       <div className="min-w-0 space-y-5">
         {localArtifact ? <section aria-label={bt("크기 변경 결과", "Resize output")} className="space-y-3 rounded-3xl border border-line bg-card p-4"><h2 className="text-lg font-bold text-fg">{bt("크기 변경 결과", "Resize output")}</h2><CreativeArtifactGallery artifacts={[localArtifact]} originId="local-resize" onReuse={(artifact) => void reuse(artifact)} onVideo={onVideo} onLayer={(artifact, stage) => void continueLayer(artifact, stage)} /></section> : null}
-        {manager ? <CreativeJobHistory manager={manager} snapshot={snapshot} onReuse={(artifact) => void reuse(artifact)} onVideo={onVideo} onLayer={(artifact, stage) => void continueLayer(artifact, stage)} /> : <section className="rounded-3xl border border-dashed border-line p-6"><h2 className="font-semibold text-fg">{bt("내 연결로 제작하기", "Create with your connection")}</h2><p className="mt-2 text-sm leading-6 text-fg-2">{bt("개인 Fal 키를 연결하면 AI 도구와 저장된 작업을 사용할 수 있어요. 이미지 크기 변경과 기존 작업실은 바로 열 수 있어요.", "Connect your Fal key to use AI tools and saved jobs. Image resizing and existing workspaces are available now.")}</p></section>}
+        {manager ? <CreativeJobHistory manager={manager} snapshot={snapshot} onReuse={(artifact) => void reuse(artifact)} onVideo={onVideo} onLayer={(artifact, stage) => void continueLayer(artifact, stage)} onLayers={onLayers ? continueLayers : undefined} transferKey={location.key} /> : <section className="rounded-3xl border border-dashed border-line p-6"><h2 className="font-semibold text-fg">{bt("내 연결로 제작하기", "Create with your connection")}</h2><p className="mt-2 text-sm leading-6 text-fg-2">{bt("개인 Fal 키를 연결하면 AI 도구와 저장된 작업을 사용할 수 있어요. 이미지 크기 변경과 기존 작업실은 바로 열 수 있어요.", "Connect your Fal key to use AI tools and saved jobs. Image resizing and existing workspaces are available now.")}</p></section>}
       </div>
     </div>
   </div>;

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { CreativeMediaWorkbench } from "./CreativeMediaWorkbench";
+import type { CreativeLayersHandoff } from "./CreativeLayerTransferActions";
 import type { CreativeArtifact, CreativeReference, CreativeRequest } from "./creative-provider-schema";
 import type { CreativeTool } from "./creative-tool-catalog";
 
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   key: "fixture-first-key", listeners: new Set<() => void>(), managers: Array<ManagerFixture>(),
   create: vi.fn<(options: ManagerOptions) => ManagerFixture>(),
   read: vi.fn<(file: File, role: CreativeReference["role"], signal?: AbortSignal) => Promise<CreativeReference>>(),
+  transferError: vi.fn<(error: unknown) => void>(),
 }));
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 vi.mock("../../ai/studio-lora-fal", () => ({ loadStudioFalApiKey: () => mocks.key }));
@@ -34,10 +36,11 @@ vi.mock("./CreativeToolComposer", () => ({
     <div data-testid="composer-state" data-tool={tool.id} data-connected={String(connected)} data-reference={initialReference?.id ?? ""} />,
 }));
 vi.mock("./CreativeJobHistory", () => ({
-  CreativeJobHistory: ({ onReuse, onLayer }: { onReuse: (artifact: CreativeArtifact) => void; onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring") => void }) => <>
+  CreativeJobHistory: ({ onReuse, onLayer, onLayers }: { onReuse: (artifact: CreativeArtifact) => void; onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring") => void; onLayers?: CreativeLayersHandoff }) => <>
     <button type="button" onClick={() => onReuse({ blob: new Blob(["fixture"], { type: "image/png" }), name: "saved.png", kind: "image" })}>저장 결과 이어쓰기</button>
     <button type="button" onClick={() => onLayer({ blob: new Blob(["fixture"], { type: "image/png" }), name: "saved.png", kind: "image" }, "lineart")}>선화로 이어쓰기</button>
     <button type="button" onClick={() => onLayer({ blob: new Blob(["fixture"], { type: "image/png" }), name: "saved.png", kind: "image" }, "coloring")}>채색으로 이어쓰기</button>
+    <button type="button" onClick={() => { void onLayers?.(new File(["8BPS"], "layers.psd", { type: "image/vnd.adobe.photoshop" }), new AbortController().signal).catch(mocks.transferError); }}>분리 레이어로 이어쓰기</button>
   </>,
 }));
 vi.mock("./CreativeArtifactGallery", () => ({ CreativeArtifactGallery: () => <div data-testid="local-result" /> }));
@@ -59,12 +62,13 @@ function RouteControls() {
 function mount(ownerId = "owner", projectId = "project-one") {
   const video = vi.fn<(artifact: CreativeArtifact, id: string) => void>();
   const layer = vi.fn<(artifact: CreativeArtifact, stage: "lineart" | "coloring", signal: AbortSignal) => Promise<void>>().mockResolvedValue(undefined);
+  const layers = vi.fn<CreativeLayersHandoff>().mockResolvedValue(undefined);
   const ui = (owner: string, project: string) => <MemoryRouter initialEntries={["/studio/generate?view=media", "/studio/generate?view=tools&tool=image-create"]} initialIndex={1}>
     <RouteControls />
-    <CreativeMediaWorkbench ownerId={owner} projectId={project} onVideo={video} onLayer={layer} />
+    <CreativeMediaWorkbench ownerId={owner} projectId={project} onVideo={video} onLayer={layer} onLayers={layers} />
   </MemoryRouter>;
   const view = render(ui(ownerId, projectId));
-  return { ...view, scope: (owner: string, project: string) => view.rerender(ui(owner, project)), video, layer };
+  return { ...view, scope: (owner: string, project: string) => view.rerender(ui(owner, project)), video, layer, layers };
 }
 function selectTool(id: string): void {
   const item = document.querySelector<HTMLButtonElement>(`button[data-creative-tool="${id}"]`);
@@ -85,6 +89,7 @@ const ROUTE_CHANGES = [
 beforeEach(() => {
   mocks.key = "fixture-first-key"; mocks.listeners.clear(); mocks.managers.length = 0;
   mocks.read.mockReset().mockResolvedValue(reference);
+  mocks.transferError.mockReset();
   mocks.create.mockReset().mockImplementation((options) => {
     const snapshot = { ready: true, busy: false, jobs: [], error: "" };
     const manager: ManagerFixture = { options, initialize: vi.fn().mockResolvedValue(undefined), dispose: vi.fn(), refresh: vi.fn().mockResolvedValue(undefined),
@@ -197,5 +202,26 @@ describe("제작 작업실의 계정·프로젝트 범위와 지연 결과", () 
     expect(view.layer.mock.calls.map((call) => call[1])).toEqual(["lineart", "coloring"]);
     await act(async () => { pending.resolve(undefined); await pending.promise; });
     expect(delivered).toHaveBeenCalledOnce(); expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it.each(ROUTE_CHANGES)("$label 이동은 분리 레이어 묶음의 전달도 중단한다", async ({ label }) => {
+    const view = mount(); const pending = deferred<void>(); const delivered = vi.fn();
+    view.layers.mockImplementation(async (_file, signal) => { await pending.promise; signal.throwIfAborted(); delivered(); });
+    fireEvent.click(screen.getByRole("button", { name: "분리 레이어로 이어쓰기" }));
+    expect(view.layers.mock.calls[0]?.[0].name).toBe("layers.psd");
+    fireEvent.click(screen.getByRole("button", { name: label }));
+    expect(view.layers.mock.calls[0]?.[1].aborted).toBe(true);
+    await act(async () => { pending.resolve(undefined); await pending.promise; });
+    expect(delivered).not.toHaveBeenCalled();
+    expect(mocks.transferError).toHaveBeenCalledWith(expect.objectContaining({ name: "AbortError" }));
+  });
+  it("계정·작품 전환 후 이전 레이어 묶음을 새 원고에 전달하지 않는다", async () => {
+    const view = mount(); const pending = deferred<void>(); const delivered = vi.fn();
+    view.layers.mockImplementation(async (_file, signal) => { await pending.promise; signal.throwIfAborted(); delivered(); });
+    fireEvent.click(screen.getByRole("button", { name: "분리 레이어로 이어쓰기" }));
+    view.scope("another-owner", "another-project");
+    expect(view.layers.mock.calls[0]?.[1].aborted).toBe(true);
+    await act(async () => { pending.resolve(undefined); await pending.promise; });
+    expect(delivered).not.toHaveBeenCalled();
+    expect(mocks.transferError).toHaveBeenCalledWith(expect.objectContaining({ name: "AbortError" }));
   });
 });
