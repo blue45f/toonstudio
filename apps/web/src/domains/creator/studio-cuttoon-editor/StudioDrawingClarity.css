@@ -197,6 +197,9 @@ html:not([data-studio-canvas-only=true]) [data-studio-editor=true][data-studio-m
 [data-studio-editor=true]:is([data-studio-drawing-clarity-mobile=true],[data-studio-drawing-clarity-tablet=true]) [data-studio-global-status-rail]:not(:empty){padding-top:0}
 
 /* A lone confirmation floats below the drawing toolbar. Errors and recovery actions keep their rail. */
+#studio-app-shell[data-studio-drawing-clarity=true] [data-studio-global-status-messages]:has(> [role=alert]) {
+  position: static;
+}
 #studio-app-shell[data-studio-drawing-clarity=true] [data-studio-global-status-rail]:has(> [data-studio-global-status-messages]:only-child > [data-studio-informational-notice]:only-child) {
   padding: 0;
   overflow: visible;

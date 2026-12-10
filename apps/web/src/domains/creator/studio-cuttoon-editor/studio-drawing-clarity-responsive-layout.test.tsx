@@ -105,6 +105,12 @@ describe("exclusive panel mutex and responsive layout rules", () => {
     expect(clarityCss).toContain("bottom:auto;");
   });
 
+  it("오류 알림에 세로 공간을 확보해 도구와 레이어 버튼을 가리지 않는다", () => {
+    expect(clarityCss).toMatch(
+      /#studio-app-shell\[data-studio-drawing-clarity=true\] \[data-studio-global-status-messages\]:has\(> \[role=alert\]\)\s*\{\s*position:\s*static;/u,
+    );
+  });
+
   it("hides floating pills on open mobile/brush sheets, suppresses touch keyboard hints, and removes padding-bottom 1px clamp", () => {
     expect(mobileCss).toContain('[data-studio-mobile-sheet="true"]:not([hidden]):not([aria-hidden="true"])');
     expect(mobileCss).toContain('[data-studio-brush-library="true"][role="dialog"]');
