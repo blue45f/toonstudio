@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { installStudioAiCanvasCapture, type StudioAiCanvasCaptureProvider } from "./ai/assist/assist-canvas-ai-capture";
 
+import { createStudioImageExportViewScopeTracker, type StudioImageExportViewScope, type StudioImageExportViewScopeTracker } from "./export/studio-image-export-view-scope";
+
 import { installStudioCanvasCapture } from "./ai/assist/assist-canvas-capture-registry";
 import {
   shouldDrawWatermark,
@@ -16,7 +18,7 @@ import type {
 
 type StudioRasterExportIntentInput = Omit<
   StudioRasterExportOrchestrationInput,
-  "drawWatermarkOnCanvas"
+  "drawWatermarkOnCanvas" | "imageExportViewScope"
 >;
 
 type StudioRasterExportRuntimeModule = Pick<
@@ -58,11 +60,12 @@ function drawStudioWatermarkOnCanvas(
 /** 내보내기와 AI 입력 준비는 같은 캡처 소유권을 공유한다. */
 export async function runStudioRasterExportExclusive<Result>(
   lock: StudioRasterExportIntentLock,
-  operation: () => Promise<Result>,
+  operation: (ownsOperation: () => boolean) => Promise<Result>,
 ): Promise<Result> {
   if (lock.current) throw new Error("다른 내보내기 작업이 끝난 뒤 다시 시도해 주세요.");
   lock.current = true;
-  try { return await operation(); } finally { lock.current = false; }
+  let active = true;
+  try { return await operation(() => active); } finally { active = false; lock.current = false; }
 }
 
 export function createStudioAiCanvasCaptureIntent(
@@ -85,23 +88,30 @@ export function createStudioRasterExportIntentController(
   operationInFlightRef: StudioRasterExportIntentLock,
   loadRuntime: () => Promise<StudioRasterExportRuntimeModule> =
     loadStudioPageOrchestrationRuntime,
+  viewScopeTracker: StudioImageExportViewScopeTracker = createStudioImageExportViewScopeTracker(),
 ): StudioRasterExportOrchestration {
-  const load = async () => {
+  viewScopeTracker.update(input.getImageExportScopeKey ?? (() => JSON.stringify([input.sourceWorkId, input.currentPageId])));
+  const load = async (imageExportViewScope?: StudioImageExportViewScope) => {
     const { createStudioRasterExportOrchestration } = await loadRuntime();
+    imageExportViewScope?.assertCurrent();
     return createStudioRasterExportOrchestration({
-      ...input,
+      ...input, imageExportViewScope,
       drawWatermarkOnCanvas: drawStudioWatermarkOnCanvas,
     });
   };
   const runExclusive = async <Result>(
-    operation: () => Promise<Result>,
+    operation: (ownsOperation: () => boolean) => Promise<Result>,
   ): Promise<Result> => {
     return runStudioRasterExportExclusive(operationInFlightRef, operation);
   };
 
   return {
     exportCurrentPageImageAssets: (options) =>
-      runExclusive(async () => (await load()).exportCurrentPageImageAssets(options)),
+      runExclusive(async (ownsOperation) => {
+        const scope = viewScopeTracker.capture(ownsOperation);
+        scope.assertCurrent();
+        return (await load(scope)).exportCurrentPageImageAssets(options);
+      }),
     handleExportPresetSlices: (indices, options) =>
       runExclusive(async () => (await load()).handleExportPresetSlices(indices, options)),
     handleDownload: async () => {
@@ -154,7 +164,11 @@ export function useStudioRasterExportOrchestration(
   input: StudioRasterExportIntentInput,
 ): StudioRasterExportOrchestration {
   const operationInFlightRef = useRef(false);
-  const orchestration = createStudioRasterExportIntentController(input, operationInFlightRef);
+  const viewScopeRef = useRef<StudioImageExportViewScopeTracker | null>(null);
+  if (!viewScopeRef.current) viewScopeRef.current = createStudioImageExportViewScopeTracker();
+  const viewScope = viewScopeRef.current;
+  const orchestration = createStudioRasterExportIntentController(input, operationInFlightRef, undefined, viewScope);
+  useLayoutEffect(() => { viewScope.mount(); return () => viewScope.unmount(); }, [viewScope]);
   const latestInput = useRef(input);
   useLayoutEffect(() => { latestInput.current = input; });
   useEffect(() => installStudioAiCanvasCapture(

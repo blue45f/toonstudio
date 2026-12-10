@@ -32,34 +32,57 @@ const ACTION = "flex min-h-11 min-w-0 items-center justify-center rounded-xl bor
 
 export interface StudioProductionWorkflowPanelProps {
   readonly planningDisabled: boolean;
+  readonly hasSelectedImage: boolean;
   readonly onOpenScenario: () => void;
   readonly onOpenComposition: () => void;
   readonly onOpenPose: () => void;
   readonly onOpenLayerEdit: () => void;
   readonly onOpenShadingDepth: () => void;
+  readonly onOpenImageInspector: (section: "quick" | "fill") => void;
   readonly onLeavePopover: () => void;
   readonly onAnnounce: (message: string) => void;
 }
 
 /** 현재 원고의 기존 도구를 연결한다. 단계 선택만으로 생성하거나 원고를 변경하지 않는다. */
 export function StudioProductionWorkflowPanel({
-  planningDisabled, onOpenScenario, onOpenComposition, onOpenPose,
-  onOpenLayerEdit, onOpenShadingDepth, onLeavePopover, onAnnounce,
+  planningDisabled, hasSelectedImage, onOpenScenario, onOpenComposition, onOpenPose,
+  onOpenLayerEdit, onOpenShadingDepth, onOpenImageInspector, onLeavePopover, onAnnounce,
 }: StudioProductionWorkflowPanelProps) {
   const t = useT();
   const [step, setStep] = useState<ProductionStep>("planning");
+  const [notice, setNotice] = useState<string | null>(null);
+  const announce = (message: string) => { setNotice(message); onAnnounce(message); };
   const current = STEPS.find((item) => item.id === step) ?? STEPS[0];
+  const selectImageNotice = () => announce(t("studio.productionWorkflow.selectImage", "캔버스에서 그림 레이어를 먼저 골라 주세요. 고른 뒤 이 도구를 다시 눌러 주세요."));
   const openFill = (tool: StudioImageFillTool) => {
-    const routed = requestStudioImageFillToolOpen(tool);
-    const [key, fallback] = studioImageFillToolRouteNoticeKey(tool, routed.outcome);
-    if (routed.outcome === "opened" || routed.outcome === "opening" || routed.outcome === "no-image") onLeavePopover();
-    onAnnounce(t(key, { reason: routed.reason ?? "" }, fallback));
+    if (!hasSelectedImage) return selectImageNotice();
+    const routed = requestStudioImageFillToolOpen(tool, Date.now(), { wakeInspector: false });
+    const outcome = routed.outcome;
+    const [key, fallback] = studioImageFillToolRouteNoticeKey(tool, outcome);
+    if (outcome !== "unsupported" && outcome !== "no-image") {
+      onOpenImageInspector(tool === "reference-palette" ? "quick" : "fill");
+      onLeavePopover();
+    }
+    announce(outcome === "no-image"
+      ? t("studio.productionWorkflow.selectImage", "캔버스에서 그림 레이어를 먼저 골라 주세요. 고른 뒤 이 도구를 다시 눌러 주세요.")
+      : outcome === "unhandled"
+      ? t("studio.productionWorkflow.openingInspector", "그림 도구 패널을 여는 중이에요.")
+      : t(key, { reason: routed.reason ?? "" }, fallback));
   };
   const openRelighting = () => {
-    const routed = requestStudioFreeLayerEdit("relight");
-    const [key, fallback] = studioFreeLayerEditRouteNoticeKey(routed.outcome);
-    if (routed.outcome === "opened" || routed.outcome === "opening" || routed.outcome === "no-image") onLeavePopover();
-    onAnnounce(t(key, { reason: routed.reason ?? "" }, fallback));
+    if (!hasSelectedImage) return selectImageNotice();
+    const routed = requestStudioFreeLayerEdit("relight", Date.now(), { wakeInspector: false });
+    const outcome = routed.outcome;
+    const [key, fallback] = studioFreeLayerEditRouteNoticeKey(outcome);
+    if (outcome !== "unsupported" && outcome !== "no-image") {
+      onOpenImageInspector("quick");
+      onLeavePopover();
+    }
+    announce(outcome === "no-image"
+      ? t("studio.productionWorkflow.selectImage", "캔버스에서 그림 레이어를 먼저 골라 주세요. 고른 뒤 이 도구를 다시 눌러 주세요.")
+      : outcome === "unhandled"
+      ? t("studio.productionWorkflow.openingInspector", "그림 도구 패널을 여는 중이에요.")
+      : t(key, { reason: routed.reason ?? "" }, fallback));
   };
   const openDrawingLayer = (mode: StudioAiDrawingLayerMode) => {
     const opening = requestStudioAiDrawingLayerOpen(mode);
@@ -69,12 +92,21 @@ export function StudioProductionWorkflowPanel({
       : t("studio.aiDrawingLayer.routeUnavailable", "속성 패널에서 AI 선화·그림자를 열어 주세요."));
   };
   const openNormalLighting = () => {
-    const routed = requestStudioShadingAssistOpen("normal-map");
-    const [key, fallback] = studioShadingAssistRouteNoticeKey(routed.outcome);
-    if (routed.outcome === "opened" || routed.outcome === "opening" || routed.outcome === "no-image") onLeavePopover();
-    onAnnounce(routed.outcome === "opened"
-      ? t("studio.productionWorkflow.lightingOpened", "선택한 그림의 광원·노멀맵 편집을 열었어요.")
-      : t(key, { reason: routed.reason ?? "" }, fallback));
+    if (!hasSelectedImage) return selectImageNotice();
+    const routed = requestStudioShadingAssistOpen("normal-map", Date.now(), { wakeInspector: false });
+    const outcome = routed.outcome;
+    const [key, fallback] = studioShadingAssistRouteNoticeKey(outcome);
+    if (outcome !== "unsupported" && outcome !== "no-image") {
+      onOpenImageInspector("quick");
+      onLeavePopover();
+    }
+    announce(outcome === "no-image"
+      ? t("studio.productionWorkflow.selectImage", "캔버스에서 그림 레이어를 먼저 골라 주세요. 고른 뒤 이 도구를 다시 눌러 주세요.")
+      : outcome === "unhandled"
+      ? t("studio.productionWorkflow.openingInspector", "그림 도구 패널을 여는 중이에요.")
+      : outcome === "opened"
+        ? t("studio.productionWorkflow.lightingOpened", "선택한 그림의 광원·노멀맵 편집을 열었어요.")
+        : t(key, { reason: routed.reason ?? "" }, fallback));
   };
 
   return (
@@ -86,7 +118,7 @@ export function StudioProductionWorkflowPanel({
               <button
                 type="button"
                 aria-pressed={step === id}
-                onClick={() => setStep(id)}
+                onClick={() => { setStep(id); setNotice(null); }}
                 className={cn("flex min-h-16 w-full min-w-11 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-xs font-semibold [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", step === id ? "border-accent bg-accent-soft text-fg" : "border-transparent text-fg-2 hover:bg-raised")}
               >
                 <Icon size={18} aria-hidden="true" />
@@ -119,6 +151,7 @@ export function StudioProductionWorkflowPanel({
           <button type="button" className={ACTION} onClick={onOpenLayerEdit} data-studio-ai-layer-edit-launcher="true">{t("studio.productionWorkflow.retouch", "영역 지우기·보완")}</button>
         </> : null}
       </div>
+      {notice ? <p role="status" className="mb-0 mt-2 text-xs leading-relaxed text-fg [word-break:keep-all]">{notice}</p> : null}
       {planningDisabled && (step === "planning" || step === "storyboard") ? <p role="status" className="mt-2 text-xs leading-relaxed text-fg-2">{t("studio.productionWorkflow.masterEdit", "마스터 편집을 끝내면 사용할 수 있어요.")}</p> : null}
     </section>
   );

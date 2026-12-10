@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { planStudioFreeLayerEditNewLayer } from "../ai/studio-free-image-layer-edit-plan";
 import { DEFAULT_NORMAL_LIGHTING } from "../shading/studio-normal-lighting";
 import { planStudioShadingCommit } from "../shading/studio-shading-layer-commit-plan";
 import type { El } from "../studio-element-model";
@@ -37,6 +38,17 @@ function harness() {
 }
 
 describe("저장된 조명 결과 참조의 묶음 출력", () => {
+  it("조명 소유 레이어에서 파생한 새 그림은 기존 묶음의 출력을 소유하지 않는다", () => {
+    const elements = family();
+    const owner = elements.find(element => element.type === "image" && element.normalLighting);
+    if (owner?.type !== "image") throw new Error("조명 소유 레이어 없음");
+    const next = planStudioFreeLayerEditNewLayer({ elements, groups: [], targetId: owner.id, snapshot: owner,
+      id: "derived", src: PNG, name: "새 이미지" });
+    const added = next.find(element => element.id === "derived");
+    expect(added).toBeDefined();
+    expect(added).not.toHaveProperty("normalLighting");
+    expect(planStudioLightingResultBundle(next, owner.id)).toEqual(planStudioLightingResultBundle(elements, owner.id));
+  });
   it("정본 생성물의 역할을 사용하고 잠긴 숨김 원본·노멀맵도 포함한다", async () => {
     const elements = family(); const before = JSON.stringify(elements);
     const plan = planStudioLightingResultBundle(elements, "art");

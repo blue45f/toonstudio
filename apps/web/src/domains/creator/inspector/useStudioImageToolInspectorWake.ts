@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 
-import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { isStudioInspectorImageToolWakeDetail, STUDIO_INSPECTOR_IMAGE_TOOL_WAKE_EVENT } from "./studio-inspector-image-tool-channel";
 
 import type { StudioInspectorRoute } from "../studio-inspector-layout";
@@ -12,17 +11,14 @@ registerI18nLocaleEntries("en", { "studio.inspectorImageTool.opening": "Opening 
 
 /** 상시 헤더에서 데스크톱 패널과 모바일 속성 시트의 기존 열기 경로를 함께 사용한다. */
 export function useStudioImageToolInspectorWake(openInspectorRoute: (route: StudioInspectorRoute) => void): void {
-  const clarity = useStudioDrawingClarity();
-  const latest = useRef({ clarity, openInspectorRoute });
-  latest.current = { clarity, openInspectorRoute };
+  const latest = useRef(openInspectorRoute);
+  latest.current = openInspectorRoute;
   useEffect(() => {
     const wake = (event: Event) => {
       const detail: unknown = event instanceof CustomEvent ? event.detail : null;
       if (!isStudioInspectorImageToolWakeDetail(detail) || detail.handled) return;
-      const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : document.body;
       detail.handled = true;
-      latest.current.clarity?.reveal("layers", trigger);
-      latest.current.openInspectorRoute(detail.route);
+      latest.current(detail.route);
     };
     window.addEventListener(STUDIO_INSPECTOR_IMAGE_TOOL_WAKE_EVENT, wake);
     return () => window.removeEventListener(STUDIO_INSPECTOR_IMAGE_TOOL_WAKE_EVENT, wake);

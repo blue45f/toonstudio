@@ -1,6 +1,9 @@
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { buildPracticeCopyPages } from "../studio-sample-manuscript-seed";
+import { insertVerticalDrawingSpace, deleteVerticalDrawingSpace } from "../page/studio-shift-drawing";
 import { describe, expect, it, vi } from "vitest";
 import { runStudioInsertClip } from "../studio-cuttoon-edit/studio-host-wave6-content-insert-helpers";
-import { createAutoColorPairFixture } from "../fill/studio-auto-color-layer-pair-test-fixture";
+import { autoColorPairProject, createAutoColorPairFixture } from "../fill/studio-auto-color-layer-pair-test-fixture";
 import { planStudioAutoColorResultBundle } from "../export/studio-auto-color-result-plan";
 import { buildClipboardPayload, planClipboardPaste } from "../studio-page-meta";
 import { duplicateMirroredPage, duplicatePageState } from "../studio-pages";
@@ -10,6 +13,27 @@ import { remapStudioAutoColorLayerPairCopies } from "./studio-auto-color-layer-p
 function ids() { let n = 0; return () => "copy-" + ++n; }
 
 describe("자동채색 관계를 보존하거나 분리하는 실제 복제 경로", () => {
+  it.each(["trace", "study"] as const)("%s 연습 원고는 배경을 포함한 네 장의 관계를 새 원고 ID로 옮겨 저장한다", mode => {
+    const elements = createAutoColorPairFixture({}, true), before = JSON.stringify(elements);
+    const page = { id: "page", bg: "#fff", bgGrad: null, canvasH: 900, elements };
+    const copied = buildPracticeCopyPages([page], "practice", mode)[0];
+    if (!copied) throw new Error("연습 원고 없음");
+    const plan = planStudioAutoColorResultBundle(copied.elements, "color-result-1--practice");
+    expect(plan.slots.map(slot => slot.layer.id)).toEqual(elements.map(element => element.id + "--practice"));
+    const project = { version: 2 as const, title: "연습", pagesList: [copied] };
+    expect(parseStudioProjectFile(JSON.parse(serializeStudioProjectFile(project))).pagesList[0]?.elements).toEqual(copied.elements);
+    expect(JSON.stringify(elements)).toBe(before);
+  });
+  it.each(["insert", "delete"] as const)("%s 여백 분할은 새 조각의 이전 관계를 제거하여 저장한다", kind => {
+    const elements = createAutoColorPairFixture({}, true), before = JSON.stringify(elements);
+    const input = { canvasWidth: 1200, canvasHeight: 900, anchorY: 50, amountPx: 20, elements, straddlingMode: "split" as const };
+    const plan = kind === "insert" ? insertVerticalDrawingSpace(input) : deleteVerticalDrawingSpace(input);
+    expect(plan.elements).toHaveLength(8);
+    expect(plan.elements.every(element => element.autoColorLayerPair === undefined)).toBe(true);
+    expect(plan.elements.every(element => element.id.endsWith("__top") || element.id.endsWith("__bottom"))).toBe(true);
+    expect(parseStudioProjectFile(JSON.parse(serializeStudioProjectFile(autoColorPairProject(plan.elements)))).pagesList[0]?.elements).toEqual(plan.elements);
+    expect(JSON.stringify(elements)).toBe(before);
+  });
   it.each(["page", "mirror"] as const)("%s 전체 복제는 세 ID와 상대 관계를 함께 바꾸며 원본을 유지한다", kind => {
     const elements = createAutoColorPairFixture(), before = JSON.stringify(elements);
     const page = { id: "page", bg: "#fff", bgGrad: null, canvasH: 900, elements };
