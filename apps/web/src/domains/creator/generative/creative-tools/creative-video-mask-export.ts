@@ -1,9 +1,10 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { defaultVideoEncoderProbe, selectStudioVideoCodec } from "../../studio-webcodecs-capability";
 import { startWebCodecsVideoExport, type WebCodecsVideoExportDeps } from "../../export/studio-webcodecs-video-export";
-import { assertGeneratedVideoActive, generatedVideoDelay, openGeneratedVideo, seekGeneratedVideoFrame } from "../generated-video-media";
+import { assertGeneratedVideoActive, generatedVideoDelay, openGeneratedVideo } from "../generated-video-media";
 import { CREATIVE_INPUT_LIMITS, assertCreativeReferenceTotal, creativeBlobDataUrl, creativeCanvasPng, creativeReferenceBlob, decodeCreativeImage, readCreativeReference } from "./creative-input";
 import type { CreativeReference } from "./creative-provider-schema";
+import { seekCreativeVideoMaskFrame } from "./creative-video-mask-frame";
 import { assertMaskTravel, maskOffsetAt, normalizeMaskPixels } from "./creative-video-mask-motion";
 import { CREATIVE_VIDEO_MASK_LIMITS, creativeVideoMaskFrameIsSelected, inspectCreativeVideoMaskSource, planCreativeVideoMask, type CreativeVideoMaskRange } from "./creative-video-mask-plan";
 
@@ -28,7 +29,7 @@ export async function captureCreativeVideoMaskFrame(source: CreativeReference, t
   const canvas = document.createElement("canvas");
   try {
     if (opened.source.width !== verified.width || opened.source.height !== verified.height || Math.abs(opened.source.durationSec - verified.durationSec) > 0.001) throw new Error(t("원본 영상의 실제 크기나 길이가 바뀌었어요. 파일을 다시 추가해 주세요.", "The source dimensions or duration changed. Add the file again."));
-    await seekGeneratedVideoFrame(opened.video, timeSec, signal);
+    await seekCreativeVideoMaskFrame(opened.video, timeSec, signal);
     canvas.width = verified.width; canvas.height = verified.height;
     const context = canvas.getContext("2d");
     if (!context) throw new Error(t("이 브라우저에서 기준 프레임을 그릴 수 없어요.", "This browser cannot draw the reference frame."));
