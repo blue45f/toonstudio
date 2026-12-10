@@ -20,6 +20,7 @@ import {
 import { downloadCreativeImage, readCreativeImageFile, type CreativeImageInput } from "./creative-image-files";
 import { CREATIVE_IMAGE_HISTORY_LIMITS, creativeImageHistoryStore } from "./creative-image-history";
 import { creativeImagePendingStore, type CreativeImagePendingLease } from "./creative-image-pending";
+import { CreativeConceptBoardSection } from "./CreativeConceptBoardSection";
 
 const FIELD = "min-h-11 w-full min-w-0 rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
@@ -320,6 +321,13 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
             </> : null}
           </div>
         </details>
+        <CreativeConceptBoardSection
+          prompt={prompt}
+          references={references}
+          selectedResult={selected?.result ?? null}
+          locked={locked}
+          onApplyPrompt={setPrompt}
+        />
         <div className="grid grid-cols-2 gap-3">
           <label className="min-w-0 space-y-2 text-sm text-fg" htmlFor={uid + "-size"}><span>{bt("요청 비율", "Requested aspect")}</span>
             <select id={uid + "-size"} className={FIELD} value={size} disabled={locked || !requestUsesSize} onChange={(event) => {
