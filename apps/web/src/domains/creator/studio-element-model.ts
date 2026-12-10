@@ -95,7 +95,7 @@ import type { StudioVrmSceneDocument } from "./vrm/studio-vrm-scene-document";
 import type { StudioFilterMaskSurfaceId } from "@/shared/lib/studio-filter-mask-surface-contract";
 import type { StudioInkInputContract } from "@/shared/lib/studio-ink-input-contract";
 
-export interface ImageEl {
+export interface ImageEl extends StudioElementLayerMetadata {
   /** 출력 SVG와 별도로 보관하는 재편집·협업용 생성 원본. */
   proceduralSvg?: StudioProceduralSvgSource;
   /** 여섯 본문·원본 장면을 봉인한 immutable 묶음의 역할 결박. */
