@@ -79,7 +79,7 @@ test("CI typecheck(preflight) lane 이 설치 전 파일 크기 래칫, 설치 �
   assert.ok(!preflight.includes("check-studio-eager-graph.test.mjs"), "TypeScript 가 필요한 테스트는 설치 전에 실행할 수 없습니다");
   assert.doesNotMatch(typecheck.slice(sizeGate - 200, graphGate + 200), /continue-on-error|\|\| true/u);
   // 임계값(800줄, +1%)은 워크플로에 복제하지 않는다 — 스크립트·기준선이 유일한 출처다.
-  assert.doesNotMatch(typecheck, /--limit|800/u);
+  assert.doesNotMatch(typecheck, /--limit|\b800\b/u);
 });
 
 test("설치 후 실행되는 진입 그래프 테스트는 필수 Vitest 회귀 목록에 들어 있다", () => {

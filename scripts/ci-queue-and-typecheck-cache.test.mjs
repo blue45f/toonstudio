@@ -150,6 +150,8 @@ test("main과 같은 저장소 PR의 타입 검사 시간 초과는 검증된 �
   assert.match(typecheck, /if \[\[ "\$RESUME_TYPECHECK" == true \]\]; then/u);
   assert.match(typecheck, /timeout --kill-after=15s 80m pnpm run typecheck/u);
   assert.match(typecheck, /"\$result" == 124/u);
+  assert.ok(typecheck.includes('report.scope === "full"'));
+  assert.ok(typecheck.includes("!report.failure"));
   assert.match(typecheck, /report\.complete === false/u);
   assert.match(typecheck, /Number\.isInteger\(count\) && count > 0/u);
   assert.match(typecheck, /echo "resume_available=true"[^\n]*\n[^\n]*\n\s*exit "\$result"/u);

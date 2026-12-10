@@ -179,11 +179,20 @@ try {
   await page
     .getByRole("button", { name: `${artifactName} 선택 객체에 적용`, exact: true })
     .waitFor({ timeout: 120000 });
+  // 다음 가공이나 LOD 선택이 현재 미리보기의 로더를 취소하기 전에 실제 첫 결과를 확인한다.
+  const firstArtifact = operation === "release" ? "release-lod-0.glb" : "lod-0.glb";
+  const firstPreview = page.locator(`canvas[data-review-ready="true"][data-review-artifact="${firstArtifact}"]`);
+  const readFirstPreview = () => firstPreview.evaluate((canvas) => ({
+    artifact: canvas.dataset.reviewArtifact,
+    textureRuntime: canvas.dataset.textureRuntime,
+  }), undefined, { timeout: 60000 });
+  const initialPreviews = [await readFirstPreview()];
   let reusedBeforeApply = false;
   if (verifyReuse) {
     await page.getByRole("button", { name: operation === "release" ? "LOD+KTX2 릴리스 생성" : "LOD 3단계 생성", exact: true }).click();
     await page.getByText("검증된 가공 결과 재사용", { exact: false }).waitFor({ timeout: 120000 });
     await page.getByRole("button", { name: `${artifactName} 선택 객체에 적용`, exact: true }).waitFor({ timeout: 120000 });
+    initialPreviews.push(await readFirstPreview());
     reusedBeforeApply = true;
   }
   await page.getByRole("button", { name: /^미리보기$|^Preview$/ }).nth(2).click();
@@ -224,6 +233,7 @@ try {
     unchangedBeforeReview,
     unchangedAfterReview,
     reusedBeforeApply,
+    initialPreviews,
     applied,
     reopened,
     errors,
