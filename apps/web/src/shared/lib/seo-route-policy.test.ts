@@ -32,6 +32,21 @@ describe("resolveSeoRoutePolicy", () => {
     });
   });
 
+  it.each(["/collaborate/positions", "/collaborate/gallery"])(
+    "공개 협업 목록 %s의 색인 정책을 상세 글과 독립적으로 유지한다",
+    (pathname) => {
+      expect(resolveSeoRoutePolicy(pathname)).toEqual({
+        canonicalPath: pathname,
+        robots: INDEX_ROBOTS,
+        indexable: true,
+      });
+    },
+  );
+
+  it("협업 작업공간을 공개 글로 색인하지 않는다", () => {
+    expect(resolveSeoRoutePolicy("/collaborate/workspace").indexable).toBe(false);
+  });
+
   it("treats the /create start sheet as its own canonical app surface", () => {
     expect(resolveSeoRoutePolicy("/create")).toEqual({
       canonicalPath: "/create",

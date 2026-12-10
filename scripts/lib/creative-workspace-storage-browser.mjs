@@ -119,7 +119,7 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
   await jobs.close();
   check((await motion.load(expected.motionScope))?.revision === expected.motionRevision, "작업 저장소 종료가 공용 SQLite를 닫았습니다.");
   return { receipt: expected, artifactSha256, checks: {
-    legacyCheckReceiptVerified: true,
+    legacyCheckVerified: true, legacyCheckReceiptVerified: true,
     metadataOnlyList: true, exactInputDataUrl: true, requestFingerprintVerified: true, artifactBytesVerified: true,
     accountProjectKeyIsolation: true, motionRevisionVerified: true, staleMotionRevisionRejected: true, sharedDatabaseStillOpen: true,
   } };

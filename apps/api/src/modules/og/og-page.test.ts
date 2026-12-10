@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { HttpException, NotFoundException } from "@nestjs/common";
+
+import { allTitles, getCatalogState, replaceCatalogData, resetCatalogToEmpty } from "../../../../../packages/core/src/catalog";
 
 import { renderOgPage } from "./og-page";
 
@@ -13,6 +16,10 @@ function lastJsonLd(html: string): Record<string, unknown> {
   const end = html.indexOf("</script>", contentStart);
   if (end < 0) throw new Error("rendered JSON-LD script is not closed");
   return JSON.parse(html.slice(contentStart, end)) as Record<string, unknown>;
+}
+
+function bodyHtml(html: string): string {
+  return html.slice(html.indexOf("<body>"), html.indexOf("</body>") + "</body>".length);
 }
 
 afterEach(() => {
@@ -128,7 +135,7 @@ describe("provider-neutral OG rendering", () => {
         createdAt: "2026-08-20T00:00:00.000Z",
         updatedAt: "2026-08-30T00:00:00.000Z",
       })
-      .mockRejectedValueOnce(new Error("not public"));
+      .mockRejectedValueOnce(new NotFoundException("not public"));
     const input = {
       query: { marketResourceId: RESOURCE_ID },
       userAgent: "Twitterbot",
@@ -152,6 +159,7 @@ describe("provider-neutral OG rendering", () => {
       license: "https://creativecommons.org/licenses/by/4.0/",
     });
     expect(hidden.source).toBe("fallback");
+    expect(hidden.status).toBe(404);
     expect(hidden.html).not.toContain("김작가");
   });
 
@@ -321,6 +329,7 @@ describe("provider-neutral OG rendering", () => {
         readers: { readCollaboration, readPromotion },
       });
       expect(result.source).toBe("fallback");
+      expect(result.status).toBe(404);
       expect(result.cacheControl).toBe("no-store");
     }
     expect(readCollaboration).not.toHaveBeenCalled();
@@ -343,6 +352,7 @@ describe("provider-neutral OG rendering", () => {
 
     expect(reader).toHaveBeenCalledOnce();
     expect(result.source).toBe("fallback");
+    expect(result.status).toBe(404);
     expect(result.cacheControl).toBe("no-store");
     expect(result.html).not.toContain("비공개 작품");
     expect(result.html).not.toContain("카페 전용 글");
@@ -363,7 +373,186 @@ describe("provider-neutral OG rendering", () => {
 
       expect(readMarketResource).not.toHaveBeenCalled();
       expect(result.source).toBe("fallback");
+      expect(result.status).toBe(404);
       expect(result.cacheControl).toBe("no-store");
     },
   );
+});
+
+describe("검색 크롤러의 본문과 HTTP 색인 계약", () => {
+  it.each(["Googlebot/2.1", "Mozilla/5.0 (compatible; Google-InspectionTool/1.0)"])(
+    "%s에 공개 작품의 제목·설명·표지·사실을 HTML 본문으로 제공한다",
+    async (userAgent) => {
+      const result = await renderOgPage({
+        query: { slug: "public-work" },
+        userAgent,
+        readers: {
+          readTitle: () => ({
+            title: "별을 그리는 사람",
+            synopsis: "작가가 작은 마을에서 만난 이야기를 그립니다.",
+            coverImage: "/covers/public-work.png",
+            author: "김 & 별",
+            genres: ["일상", "드라마"],
+            releaseYear: 2026,
+            stats: { ratingAvg: 4.8, ratingCount: 120 },
+          }),
+        },
+      });
+
+      const body = bodyHtml(result.html);
+      expect(result.status).toBe(200);
+      expect(body).toContain("<main>");
+      expect(body).toContain("<h1>별을 그리는 사람</h1>");
+      expect(body).toContain("작가가 작은 마을에서 만난 이야기를 그립니다.");
+      expect(body).toContain("<dt>작가</dt><dd>김 &amp; 별</dd>");
+      expect(body).toContain("<dt>평점</dt><dd>4.8 / 5 (120명 참여)</dd>");
+      expect(body).toContain('src="https://www.toonstudio.cloud/covers/public-work.png"');
+      expect(body).toContain('href="https://www.toonstudio.cloud/title/public-work"');
+    },
+  );
+
+  it.each([
+    { query: { staticPage: "ranking" }, expected: "웹툰·웹소설 랭킹" },
+    { query: { publicPath: "/ranking" }, expected: "툰스튜디오 통합 랭킹" },
+    { query: { marketPage: "browse" }, expected: "마켓 탐색" },
+    { query: { authorName: "넥스트북 살롱" }, expected: "넥스트북 살롱 작가" },
+  ])("공개 허브와 작가 $expected의 본문을 비워 두지 않는다", async ({ query, expected }) => {
+    const result = await renderOgPage({
+      query,
+      userAgent: crawler,
+      readers: { readCatalogAuthor: () => ({ author: "넥스트북 살롱", works: [{ title: "작품" }] }) },
+    });
+    expect(result.status).toBe(200);
+    expect(bodyHtml(result.html)).toContain(`<h1>${expected}</h1>`);
+    expect(bodyHtml(result.html)).toMatch(/<p>[^<]+<\/p>/u);
+  });
+
+  it("본문의 사용자 텍스트와 이미지 속성으로 HTML을 주입할 수 없다", async () => {
+    const result = await renderOgPage({
+      query: { slug: "escaped-work" },
+      userAgent: crawler,
+      readers: {
+        readTitle: () => ({
+          title: '<img src=x onerror="alert(1)">',
+          synopsis: "</p><script>alert(2)</script>",
+          author: "</dd><iframe src=https://example.test>",
+          coverImage: 'https://images.example.test/cover.png?q=" onerror="alert(3)',
+        }),
+      },
+    });
+    const body = bodyHtml(result.html);
+    expect(body).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+    expect(body).toContain("&lt;/p&gt;&lt;script&gt;alert(2)&lt;/script&gt;");
+    expect(body).not.toContain("<script>");
+    expect(body).not.toContain("<iframe");
+    expect(body).not.toContain('" onerror="');
+    expect(body).not.toContain("<img src=x");
+  });
+
+  it.each(["javascript:alert(1)", "//untrusted.example/cover.png", "https://user:password@example.test/cover.png"])(
+    "허용되지 않은 표지 URL %s는 공개 이미지로 대체한다",
+    async (coverImage) => {
+      const result = await renderOgPage({
+        query: { slug: "safe-cover" },
+        userAgent: crawler,
+        readers: { readTitle: () => ({ title: "공개 작품", coverImage }) },
+      });
+      expect(bodyHtml(result.html)).toContain('src="https://www.toonstudio.cloud/og-web.png"');
+      expect(result.html).not.toContain(coverImage);
+    },
+  );
+
+  it("작품 ID 별칭으로 접근해도 카탈로그의 실제 slug를 표준 주소로 쓴다", async () => {
+    const result = await renderOgPage({
+      query: { slug: "internal-id" },
+      userAgent: crawler,
+      readers: { readTitle: () => ({ title: "원문 작품", slug: "canonical-work" }) },
+    });
+    expect(result.html).toContain('<link rel="canonical" href="https://www.toonstudio.cloud/title/canonical-work"');
+    expect(result.html).toContain('"@id":"https://www.toonstudio.cloud/title/canonical-work#work"');
+    expect(result.html).not.toContain("/title/internal-id");
+  });
+
+  it.each(["한글 100% & 이야기", "작품%20원문"])("이미 디코딩된 작품 식별자 %s를 다시 디코딩하지 않는다", async (slug) => {
+    const readTitle = vi.fn().mockResolvedValue({ title: "공개 작품", slug });
+    const result = await renderOgPage({ query: { slug }, userAgent: crawler, readers: { readTitle } });
+    expect(readTitle).toHaveBeenCalledExactlyOnceWith(slug);
+    expect(result.status).toBe(200);
+    expect(result.html).toContain(`href="https://www.toonstudio.cloud/title/${encodeURIComponent(slug)}"`);
+  });
+
+  it("작가 query의 퍼센트 문자열도 원문으로 조회한다", async () => {
+    const name = "작가%20원문";
+    const readCatalogAuthor = vi.fn().mockResolvedValue({ author: name, works: [{}] });
+    const result = await renderOgPage({ query: { authorName: name }, userAgent: crawler, readers: { readCatalogAuthor } });
+    expect(readCatalogAuthor).toHaveBeenCalledExactlyOnceWith(name);
+    expect(result.html).toContain(`href="https://www.toonstudio.cloud/author/${encodeURIComponent(name)}"`);
+  });
+
+  it.each(["", ".", "..", "../private", "nested/path", "control\u0000", "\\host", "\ud800"])(
+    "잘못된 작품 식별자 %j는 조회 전에 404로 닫는다",
+    async (slug) => {
+      const readTitle = vi.fn();
+      const result = await renderOgPage({ query: { slug }, userAgent: crawler, readers: { readTitle } });
+      expect(result.status).toBe(404);
+      expect(readTitle).not.toHaveBeenCalled();
+      expect(result.html).not.toContain('rel="canonical"');
+    },
+  );
+
+  it("없는 작품은 홈으로 canonical을 바꾸는 성공 응답 대신 색인 불가 404를 반환한다", async () => {
+    const result = await renderOgPage({
+      query: { slug: "missing-work" }, userAgent: crawler, readers: { readTitle: () => null },
+    });
+    expect(result).toMatchObject({ status: 404, source: "fallback", cacheControl: "no-store", robots: "noindex,nofollow,noarchive" });
+    expect(result.html).not.toContain('rel="canonical"');
+    expect(result.html).not.toContain('property="og:url"');
+    expect(bodyHtml(result.html)).toContain("요청한 공개 페이지를 찾을 수 없습니다.");
+  });
+
+  it("비공개·인증 필요·미존재 항목은 구별할 수 없는 404 본문을 반환한다", async () => {
+    const responses = await Promise.all([null, 401, 403, 404, 410].map(async (status) => renderOgPage({
+      query: { marketResourceId: RESOURCE_ID },
+      userAgent: crawler,
+      readers: { readMarketResource: () => {
+        if (status !== null) throw new HttpException("숨긴 리소스의 내부 사유", status);
+        return null;
+      } },
+    })));
+    for (const result of responses) {
+      expect(result).toEqual(responses[0]);
+      expect(result.status).toBe(404);
+      expect(result.html).not.toContain("내부 사유");
+    }
+  });
+
+  it.each([
+    { query: { slug: "title" }, readerName: "readTitle" },
+    { query: { marketResourceId: RESOURCE_ID }, readerName: "readMarketResource" },
+    { query: { authorName: "작가" }, readerName: "readCatalogAuthor" },
+    { query: { publicPath: "/author/author" }, readerName: "readAuthor" },
+  ] as const)("$readerName 조회 장애는 미존재로 숨기지 않고 503으로 전달한다", async ({ query, readerName }) => {
+    const reader = vi.fn().mockRejectedValue(new Error("internal reader failure"));
+    const result = await renderOgPage({ query, userAgent: crawler, readers: { [readerName]: reader } });
+    expect(reader).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({ status: 503, cacheControl: "no-store", robots: "noindex,nofollow,noarchive" });
+    expect(result.html).not.toContain("internal reader failure");
+    expect(result.html).not.toContain('rel="canonical"');
+    expect(bodyHtml(result.html)).toContain("잠시 후 다시 확인해 주세요.");
+  });
+
+  it("카탈로그 준비 전은 503이고 준비된 스냅샷의 없는 작품만 404다", async () => {
+    const previousTitles = [...allTitles()];
+    const previousState = getCatalogState();
+    try {
+      resetCatalogToEmpty();
+      const waiting = await renderOgPage({ query: { slug: "missing" }, userAgent: crawler });
+      expect(waiting.status).toBe(503);
+      replaceCatalogData([], { source: "file-snapshot" });
+      const absent = await renderOgPage({ query: { slug: "missing" }, userAgent: crawler });
+      expect(absent.status).toBe(404);
+    } finally {
+      replaceCatalogData(previousTitles, previousState);
+    }
+  });
 });

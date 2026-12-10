@@ -1,6 +1,8 @@
 import { COLLABORATION_ROLES } from "../../../../../packages/core/src/collaboration";
 import { readCreatorPublicationDirective } from "@toonstudio/contracts/creator-publication-contract";
 
+import { readPublicOgMetadata as read } from "./og-read";
+
 export type PublicShareOgSource =
   | "creator-work"
   | "creator-series"
@@ -74,13 +76,8 @@ function queryValue(value: unknown): string {
 function pathSegment(value: unknown, maximumLength = 180): string {
   const raw = queryValue(value).trim();
   if (!raw) return "";
-  let decoded = raw;
-  try {
-    decoded = decodeURIComponent(raw);
-  } catch {
-    // Nest already decodes query values. A literal percent sign is valid content.
-  }
-  const normalized = decoded.normalize("NFC").trim();
+  // HTTP query는 Nest가 이미 한 번 디코딩한다. 이름에 포함된 '%20'도 원문으로 보존한다.
+  const normalized = raw.normalize("NFC").trim();
   if (
     !normalized
     || normalized.length > maximumLength
@@ -114,18 +111,6 @@ function personName(value: unknown, fallback = "툰스튜디오 창작자"): str
 
 function compactDescription(value: unknown, fallback: string): string {
   return cleanText(value, 200) || cleanText(fallback, 200);
-}
-
-async function read(
-  reader: ((identifier: string) => MaybePromise<unknown>) | undefined,
-  identifier: string,
-): Promise<unknown | null> {
-  if (!reader || !identifier) return null;
-  try {
-    return (await reader(identifier)) ?? null;
-  } catch {
-    return null;
-  }
 }
 
 function resolved(input: {
