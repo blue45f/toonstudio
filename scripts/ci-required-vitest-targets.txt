@@ -47,6 +47,8 @@ apps/api/src/modules/creator-ecosystem/creator-ecosystem.rate-limit.test.ts
 apps/api/src/modules/creator-intelligence/creator-intelligence-core.test.ts
 apps/api/src/modules/creator-intelligence/creator-intelligence-meshy.test.ts
 apps/api/src/modules/creator-intelligence/creator-intelligence.rate-limit.test.ts
+apps/api/src/modules/creator-marketplace/creator-marketplace-ai-recommendation-http.test.ts
+apps/api/src/modules/creator-marketplace/creator-marketplace-ai-recommendation.service.test.ts
 apps/api/src/modules/creator/creator.service.error-disclosure.test.ts
 apps/api/src/modules/creator/studio-asset-upload.guard.test.ts
 apps/api/src/modules/creator/studio-bg3d-bundle-chain.test.ts
@@ -121,6 +123,7 @@ apps/api/src/modules/studio-ai/studio-3d-generation.service.test.ts
 apps/api/src/modules/studio-ai/studio-ai-capabilities.test.ts
 apps/api/src/modules/studio-ai/studio-ai-cloudflare-media.test.ts
 apps/api/src/modules/studio-ai/studio-ai-provider.test.ts
+apps/api/src/modules/studio-ai/studio-ai-text.facade.test.ts
 apps/api/src/modules/studio-ai/studio-meshy-lifecycle.test.ts
 apps/api/src/modules/studio-ai/studio-meshy-protocol.test.ts
 apps/api/src/modules/studio-ai/studio-meshy-provider.test.ts
@@ -196,8 +199,8 @@ apps/web/src/domains/collaboration/hiring/plaza/PlazaTalkComposer.test.tsx
 apps/web/src/domains/collaboration/hiring/plaza/floor/PlazaFloorStage.test.tsx
 apps/web/src/domains/collaboration/hiring/plaza/plaza-accessibility-interactions.test.tsx
 apps/web/src/domains/community/CreationSharePage.test.tsx
-apps/web/src/domains/community/attachments/community-attachment-api.test.ts
 apps/web/src/domains/community/attachments/CommunityPostAttachments.test.tsx
+apps/web/src/domains/community/attachments/community-attachment-api.test.ts
 apps/web/src/domains/community/attachments/community-attachment-drafts.test.tsx
 apps/web/src/domains/community/components/fan-cafe-incoming-draft.test.tsx
 apps/web/src/domains/community/components/fan-cafe-panel.submission.test.tsx
@@ -380,6 +383,8 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-background-templates.test.
 apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-background-wiring.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-copy.guard.test.tsx
 apps/web/src/domains/creator/bg3d/studio-linked-3d-render-document.test.ts
+apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-reference.test.ts
+apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-scene.test.ts
 apps/web/src/domains/creator/bg3d/useStudioBg3dAssetRights.test.tsx
 apps/web/src/domains/creator/branching-cuttoon/BranchingCuttoonLabPage.test.tsx
 apps/web/src/domains/creator/branching-cuttoon/BranchingCuttoonPlayer.test.tsx
@@ -880,6 +885,7 @@ apps/web/src/domains/creator/studio-inspector-multi-selection-boundary.test.ts
 apps/web/src/domains/creator/studio-integration-closure.test.ts
 apps/web/src/domains/creator/studio-live-adjustment.test.ts
 apps/web/src/domains/creator/studio-local-database-worker-client.test.ts
+apps/web/src/domains/creator/studio-marketplace-catalog-open.test.ts
 apps/web/src/domains/creator/studio-marketplace-cc0-provenance.test.ts
 apps/web/src/domains/creator/studio-mediapipe-vision-assets.test.ts
 apps/web/src/domains/creator/studio-mediapipe-vision-init-arbiter.test.ts
@@ -1021,6 +1027,13 @@ apps/web/src/domains/legal/technology/engineering-license-inventory.test.ts
 apps/web/src/domains/legal/technology/engineering-seminar-lessons.test.ts
 apps/web/src/domains/legal/technology/engineering-seminar-prep.test.ts
 apps/web/src/domains/legal/technology/engineering-talk-deck-content.test.ts
+apps/web/src/domains/market/components/MarketAcquisitionModal.test.tsx
+apps/web/src/domains/market/components/MarketAiRecommendations.test.tsx
+apps/web/src/domains/market/components/MarketInstallJourney.test.tsx
+apps/web/src/domains/market/components/MarketProceduralPreview.test.tsx
+apps/web/src/domains/market/models/market-resource-taxonomy.test.ts
+apps/web/src/domains/market/models/market-studio-handoff.test.ts
+apps/web/src/domains/market/remotes/market-ai-recommendation-client.test.ts
 apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx
 apps/web/src/platform/creator-client.test.ts
 apps/web/src/platform/creator-role-workspace-client.test.ts
@@ -1069,6 +1082,8 @@ packages/contracts/src/admin-workspace
 packages/contracts/src/ai-operations.test.ts
 packages/contracts/src/business-plan/business-plan.test.ts
 packages/contracts/src/community-participation.test.ts
+packages/contracts/src/creator-marketplace-ai-recommendation.test.ts
+packages/contracts/src/creator-marketplace-procedural-recipes.test.ts
 packages/contracts/src/final-submission
 packages/contracts/src/production-workflow.test.ts
 packages/contracts/src/studio-legacy-pigment-archive.test.ts

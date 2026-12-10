@@ -2,6 +2,8 @@
 
 - 문서 상태: `migration`
 - 확인일: 2026-12-10
+- 이번 문서·필수 테스트 목록의 통합 기준: `801ae3ff98fd89fa1d5757390ae161332ad9bb44`. 아래 이전 PR의 실행 이력과 이번 통합본의 검증은 구분한다.
+- 이번 후속 구현: 승인된 primitive 17종의 독립 3D 장면 준비와 공개 후보 AI 추천. 구현 범위는 §3, 실행 환경별 검증과 남은 확인은 §6·§7.4에 기록한다.
 - 요청 대상: <https://toonsquare.imweb.me/>
 - 기능 감사 기준: `bcb151ffe778eeb3aaa8ff4a31957dea566fb4c4`
 - 최초 변경 기반: `870b574896c296ad09012ff099d083c00e500c72`
@@ -57,8 +59,9 @@ REA로 읽은 상세 구매평 안내에는 구매자만 작성할 수 있고 �
 | 사용자 흐름 | 기존 구현 근거 | 판정과 이번 보완 |
 | --- | --- | --- |
 | 소재 탐색 | [마켓 라우트](../../apps/web/src/app/routes/groups/market.routes.tsx), [목록 화면](../../apps/web/src/domains/market/pages/MarketBrowsePage.tsx) | `/market/browse`에 검색·필터·목록과 페이지 추가가 연결되어 있음 |
-| 분류 | [작업군·하위 분류](../../apps/web/src/domains/market/models/market-resource-taxonomy.ts) | 3D 소재와 3D 프리셋이 있음. 포즈·공간·씬을 동일한 마켓 자산 유형으로 지원한다고 보지 않음 |
+| 분류 | [작업군·하위 분류](../../apps/web/src/domains/market/models/market-resource-taxonomy.ts) | 기존 3D 소재·프리셋에 실제 primitive 포즈 8종·공간 8종·복합 장면 1종을 추가. 승인된 자산에만 분류 태그를 부여하며 기존 `3d-preset` 계약으로 전달. rig·관절 포즈 파일이나 외부 모델 묶음의 지원으로 확대하지 않음 |
 | 전체 목록 정렬 | [정렬 계약](../../packages/contracts/src/creator-marketplace-resource-sorting.ts), [저장소](../../apps/api/src/modules/creator-marketplace/creator-marketplace.repository.ts) | 기준 소스의 `newest`·`relevance`에 `nameAsc`·`nameDesc`·`priceAsc`·`priceDesc`·`reviewCount`·`helpfulCount`를 추가. 새 정렬은 DB 키셋 조회와 공식 스타터 병합에 같은 정렬값·경계를 적용 |
+| 공개 후보 AI 추천 | [추천 서비스](../../apps/api/src/modules/creator-marketplace/creator-marketplace-ai-recommendation.service.ts), [명시적 요청 패널](../../apps/web/src/domains/market/components/MarketAiRecommendations.tsx) | 현재 공개 필터의 후보 최대 20개 중 최대 5개와 이유를 추천. 별도 버튼으로 요청하며 전체 카탈로그 AI 정렬·외부 모델 품질 동등성은 미검증 |
 | 불러온 목록 정렬 | [화면 정렬](../../apps/web/src/domains/market/models/market-similar-resources.ts) | 기존 `displaySort=nameAsc`는 현재 로드한 결과만 정렬함. 이를 전체 카탈로그 이름 정렬로 설명하지 않음 |
 | 상품 상세 | [상세 본문](../../apps/web/src/domains/market/components/MarketResourceDetailArticle.tsx) | 미리보기, 패키지 항목 선택, 사용권, 3D 뷰어, 획득과 Studio 인계가 연결됨 |
 | 보관·비교·구매 | [마켓 라우트](../../apps/web/src/app/routes/groups/market.routes.tsx) | `/market/library`·`/market/wishlist`·`/market/compare`·`/market/checkout/:id`·`/market/orders` 존재. 이번 보강으로 `/market/cart`와 상세·내비 진입을 추가. 장바구니는 여러 소재를 보관하고 각각 진행하며 주문·결제 계약은 기존 단일 상품 단위 유지 |
@@ -68,7 +71,27 @@ REA로 읽은 상세 구매평 안내에는 구매자만 작성할 수 있고 �
 | 공개 반응 정렬 | [서버 가격·후기 집계](../../apps/api/src/modules/creator-marketplace/creator-marketplace-catalog-metrics.ts) | 같은 패키지의 공개 리뷰에 연결된 `reviewLikes` 행수 합계를 `helpfulCount`로 제공. 리뷰와 조인해 댓글 반응·삭제된 리뷰의 잔여 반응·숨긴 리뷰를 제외하며 사용자·소장 정보를 조회하지 않음 |
 | 카드의 정렬 근거 표시 | [선택적 목록 요약 계약](../../packages/contracts/src/creator-marketplace-resource-sorting.ts) | 응답의 선택적 `catalog.priceKrw`·`catalog.reviewCount`·`catalog.helpfulCount`를 카드와 행에 표시. 상품별 가격에는 표준 가격 캡션을 붙이지 않고 0원·후기 0개·반응 0개를 보존. 필드 없는 응답을 0으로 단정하지 않음 |
 | 비공개 고객지원 | [상세 본문](../../apps/web/src/domains/market/components/MarketResourceDetailArticle.tsx), [지원 화면](../../apps/web/src/domains/legal/SupportPage.tsx) | 기존 `/support#support-chat`의 계정↔운영자 상담을 상세에서 연결. 서버는 문의 소유자와 운영자 권한을 구분한다. 판매자별 개인 수신함과는 별개이며 화면 이동으로 상담·메시지를 자동 생성하지 않음 |
-| 창작 도구 진입 | `/studio/poser`·`/studio/bg3d`·`/studio/templates` | 이번 변경에서 3D 작업군에 실제 포즈·배경·장면 템플릿 도구 링크를 연결. 도구 이동과 현재 상품 자동 삽입은 다른 동작 |
+| 창작 도구 진입 | `/studio/poser`·`/studio/bg3d`·`/studio/templates` | 3D 작업군의 도구 링크와 승인된 recipe의 독립 장면 준비를 연결. 준비 뒤 실제 컷 삽입은 사용자가 편집기에서 수행하며 도구 이동·장면 준비를 원고 삽입 완료로 표시하지 않음 |
+
+### 승인된 primitive 상품과 3D 장면 인계
+
+[승인 레지스트리](../../packages/contracts/src/creator-marketplace-procedural-recipes.ts)와 [공식 스타터 추가분](../../packages/contracts/src/creator-marketplace-procedural-starter-catalog.ts)은 기존 BG3D blueprint 자산 ID를 사용하는 무료 상품 17개를 등록한다. 고정된 인물 자세 8개, 공간 8개, 인물과 공간을 결합한 아파트 독서 장면 1개다. 모든 항목은 기존 `3d-preset`·`procedural-recipe`·`studio-bg3d-preset-v1` 계약을 사용하고, 전달 정의에는 승인된 `recipeId`만 담는다. 새로운 DB 종류나 임의 코드 실행 형식을 추가하지 않는다. 기존 공식 카탈로그 143개는 공개 값과 manifest 해시를 유지한다.
+
+[수신 검증](../../apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-reference.ts)은 상품 ID·종류·공식 발행자·manifest 해시/크기·sourceRef·provenance가 등록된 패키지와 일치하는지 확인한다. 잘못된 자산 ID, 다른 종류, 출처 바꿔치기와 임의 recipe·추가 매개변수·초과 크기는 거절한다. [장면 준비](../../apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-scene.ts)는 기존 blueprint·geometry·예산 검사·scene normalizer를 사용해 독립 장면을 만든다. 현재 원고나 저장소를 준비 함수의 입력으로 받지 않으며 계정/요청 경계가 바뀌면 적용을 중단한다.
+
+[카탈로그 열기](../../apps/web/src/domains/creator/studio-marketplace-catalog-open.ts)와 [인계 모델](../../apps/web/src/domains/market/models/market-studio-handoff.ts)의 안내는 `Studio에서 3D 장면 준비`다. 준비 성공은 `catalog-opened` 근거로 기록한다. 사용자가 장면을 확인하고 컷 삽입을 별도로 진행해야 하며, 준비 단계에서 `asset-inserted`나 원고 삽입 완료로 안내하지 않는다. [획득 안내](../../apps/web/src/domains/market/components/MarketAcquisitionModal.tsx)와 [진행 안내](../../apps/web/src/domains/market/components/MarketInstallJourney.tsx)는 각 소재의 `summary`·`completionEvidence`를 사용한다.
+
+신규 상품의 [미리보기 분기](../../apps/web/src/domains/market/components/MarketScene3dPreview.tsx)는 다른 모델 사진이나 일반 아이콘을 해당 상품의 실제 렌더처럼 표시하지 않는다. 상품 커버와 상세에서 승인된 17종의 정적 구성도를 표시한다. 실제 도형과 색상을 카메라 시점에서 투영한 SVG이며, 지하철과 SF 복도는 벽과 천장이 시야를 가리지 않도록 초기 시점을 조정했다. 등록 정보가 맞지 않거나 이미지가 로드되지 않으면 구성도를 사용하지 않는다. 저장소 루트에서 `node --import tsx apps/web/src/domains/creator/bg3d/__fixtures__/market-procedural-preview/generate-market-preview-proof.mts`로 일치 여부를 확인하고, 변경 시에만 `--write`로 다시 생성한다. 정본 geometry·카메라 경계·직렬화 검증은 §7.4에 기록하며, 17종의 실제 앱 렌더와 복합 장면의 컷 삽입·저장·재열기는 별도 브라우저 검증 대상이다. 고정 primitive 인물은 skeleton·rig·관절 편집 포즈 팩을 대신하지 않는다.
+
+### 공개 후보 AI 추천
+
+[목록 화면](../../apps/web/src/domains/market/pages/MarketBrowsePage.tsx)의 AI 추천은 사용자가 직접 입력한 500자 이내 설명, `public`/`private` 분류와 전송 동의를 확인한 뒤 버튼을 누를 때만 실행한다. 현재 공개 필터에서 검색어가 있으면 관련도순, 없으면 최신순의 후보 최대 **20개**를 가져와 그중 최대 **5개**를 추천한다. 기존 `relevance`·로컬 적합도 정렬을 AI로 바꾸거나 전체 카탈로그를 AI 점수로 정렬하는 기능은 아니다. 제외어·받은 소재 숨김 등 공개 후보 조회와 맞지 않는 조건에서는 요청을 막고 해제 안내를 표시한다.
+
+[요청 계약](../../packages/contracts/src/creator-marketplace-ai-recommendation.ts)과 [컨트롤러](../../apps/api/src/modules/creator-marketplace/creator-marketplace-ai-recommendation.controller.ts)는 `POST /api/creator/marketplace/resources/recommendations`에서 기존 세션·CSRF 정책과 UUID `Idempotency-Key`를 사용한다. 모델에 전달하는 내용은 새 설명과 공개 후보의 ID·이름·종류·최대 4개 태그다. 원고·개인 보관함·manifest 본문·파일·리뷰·서명 URL은 읽어 전송하지 않는다. 서버가 후보를 결정하며 호출자가 후보 ID·모델·제공자·크레딧 상한을 주입할 수 없다.
+
+[좁은 텍스트 facade](../../apps/api/src/modules/studio-ai/studio-ai-text.facade.ts)는 기존 Studio AI의 제공자 선택·전송 정책·admission·멱등성·운영 예산·사용자 크레딧 원장을 재사용한다. 명시적 dataClass와 `allowTrainingProviders: false`, 사용자 크레딧 상한 `maxCredits: 0`을 전달하며 별도의 제공자 동의를 만들어 넣지 않는다. 이 상한은 운영 추론 비용이 0이라는 뜻이 아니다. 제공자 설정·전송 정책·운영 한도에서 거절되면 기존 정책대로 실패한다.
+
+모델 응답은 중복 없는 후보 ID와 URL·HTML·코드/링크 표기를 거르는 한 줄 이유를 담은 strict JSON으로 제한한다. 추론 뒤 현재 공개 head와 manifest 해시를 다시 확인한다. 계정·입력·필터 전환은 동의를 해제하고 이전 응답을 버리며, 취소·연결 종료와 서버 30초/클라이언트 35초 상한을 적용한다. 실패 시 자동으로 새 추론을 재시도하지 않는다. 세션·CSRF·취소·후보 검증의 테스트 통과는 실제 제공자 추론·추천 품질·운영 과금의 검증과 구분한다.
 
 ### 서버 카탈로그 정렬의 검증 대상
 
@@ -190,8 +213,8 @@ Tooning Plus의 Stories·3D Studio·Editor는 스토어와 연결된 별도 창�
 
 | 항목 | 확인된 격차 | 완료 판단에 필요한 작업 |
 | --- | --- | --- |
-| 포즈·공간·씬의 세분 카탈로그 | 원본에는 해당 분류와 상품이 공개되어 있다. ToonStudio의 `3d-asset`·`3d-preset` 및 도구 링크만으로 같은 상품 분류·전달이 구현됐다고 보지 않는다 | 실제 보유 소재와 수신 가능한 형식을 바탕으로 분류 메타데이터·전달 어댑터를 검증한다. 빈 태그를 상품 카탈로그로 계산하지 않는다 |
-| AI 추천 정렬 | 원본의 선택지는 관측했다. ToonStudio의 `relevance`는 검색 관련도이며 AI 추천과 동일하지 않다 | 내부 추천을 추가하려면 입력·순위 근거·평가 기준을 정의하고 실제 실행을 검증한다. 외부 비공개 모델 재현이나 품질 동등성을 주장하지 않는다 |
+| 포즈·공간·씬의 세분 카탈로그 | 실제 고정 primitive 포즈 8종·공간 8종·복합 1종의 분류·수신 검증·장면 준비를 구현했다. 외부 모델 전체나 rig·관절 포즈 팩과의 동등성은 확인하지 않았다 | 17종의 실제 앱 렌더와 복합 장면의 원고 삽입·저장·재열기를 확인한다. 추가 모델·rig는 실제 자산·사용권·지원 형식·편집/복원 검증이 있어야 상품으로 등록한다 |
+| AI 추천 정렬 | 현재 공개 후보 20개 중 최대 5개를 설명과 함께 추천하는 별도 요청 경로를 구현했다. `relevance`는 계속 검색 관련도이며 전체 카탈로그 AI 정렬은 제공하지 않는다 | 실제 허용 제공자 추론·운영 한도·취소와 실제 브라우저 동선을 검증하고 추천 품질 평가 기준을 정한다. 외부 비공개 모델 재현이나 품질 동등성을 주장하지 않는다 |
 | 인기순의 의미 | 원본의 인기순 선택지는 관측했으나 집계 기준은 알 수 없다. ToonStudio의 도움 반응순은 공개 리뷰 반응의 합계다 | 현재 명칭과 공개 근거를 유지하며 판매량·고유 이용자 수·원본 인기 지표와 같은 값으로 설명하지 않는다 |
 
 ### 구현했으나 통합·운영 확인이 남은 항목
@@ -199,10 +222,12 @@ Tooning Plus의 Stories·3D Studio·Editor는 스토어와 연결된 별도 창�
 | 항목 | 남은 확인 |
 | --- | --- |
 | 통합 코드와 운영 반영 | 최신 통합본의 정본 하네스·빌드·번들, 필요한 원격 CI, main 병합, 정확한 배포 SHA와 운영 스모크 |
-| 사진 후기 | 전용 원장·사진 연결/교체·미게시 만료·삭제/GC·전체 포토 필터는 구현·개별 검증했다. 실제 비공개 저장소 왕복, 운영 migration, 활성화와 인증된 실제 API 흐름은 별도 확인한다 |
+| 사진 후기 | 전용 원장·사진 연결/교체·미게시 만료·삭제/GC·전체 포토 필터는 구현·개별 검증했다. `MARKET_REVIEW_IMAGES_ENABLED` 기본 비활성과 저장소/readiness 경계는 유지한다. 실제 비공개 R2 업로드·읽기·삭제 왕복, 운영 migration·활성화와 인증된 실제 API 검증이 완료되기 전에는 운영 준비 완료로 판정하지 않는다 |
 | 운영자 후기 배치 | 추천/기본/하단, 공개 배지, 비공개 사유, revision 충돌, 감사 기록과 일반·포토 정렬은 구현했다. 운영 migration·권한 적용과 실제 운영 화면/API 연결을 확인한다 |
 | 판매자 문의 | 실제 두 계정의 수신 설정·차단·요청 수락·대화 연결. 조회와 초안 생성의 검증을 실제 메시지 전달 성공으로 확대하지 않는다 |
-| 소재 탐색·인계 | 실제 App에서 3D 목록의 도구 링크를 열고, 승인된 자체·허용 소재로 상세→획득→3D 편집기→컷 삽입→저장→재열기를 확인한다. 외부에서 관측한 범위는 공유작업 링크까지이며, 이 완주 검증은 ToonStudio의 내부 수용 기준이다 |
+| 소재 탐색·인계 | 승인된 17종의 단위 검증과 별개로 실제 App에서 상세→획득→3D 편집기→컷 삽입→내보내기→저장→새로고침/재열기를 확인한다. 실제 렌더 캡처·썸네일과 선택 상품의 일치도 확인한다. 외부에서 관측한 범위는 공유작업 링크까지이며, 이 완주 검증은 ToonStudio의 내부 수용 기준이다 |
+| 유료 에셋·실제 모델 | 새 17종은 무료 자체 primitive 상품이다. 유료 주문·권한·다운로드·환불, 외부 모델의 사용권·실제 파일 인계와 rig·재질·관절 복원은 이번 결과로 검증하지 않았다. 해당 상품과 운영 흐름별로 확인한다 |
+| AI 실제 운영 | Cloud 및 Mac의 6개 관련 suite는 통과했으나 외부 제공자 추론은 실행하지 않았다. 실제 모델·계정 설정·전송 정책·운영 예산·추천 품질과 브라우저 수용 검증이 남아 있다 |
 | 실시간 목록 | 가격·공개 후기·반응·운영자 배치가 페이지 사이 바뀔 때 갱신·재탐색 동작을 확인한다. 첫 조회 시점의 고정 결과를 제공하는 목록으로 설명하지 않는다 |
 
 ### 별도 Tooning·교육 제품군
@@ -225,7 +250,7 @@ Stories 집필·세계관, Editor 컷 편집, 3D Studio의 포즈·의상·표�
 
 ### 기존 인계 안내의 정확성 개선
 
-`MarketAcquisitionModal`과 `MarketInstallJourney`의 공통 소개에는 모든 소재의 설치·적용이 자동으로 끝난다는 표현이 남아 있다. 실제 템플릿·3D 프리셋은 카탈로그 항목 선택이 필요하고 CC0 모델은 3D 편집기 확인 뒤 컷 삽입이 필요하다. 기존 `MarketStudioHandoff.summary`·`completionEvidence`와 `catalog-opened`·`asset-inserted` 영수증을 기준으로 안내를 일치시키는 후속 개선이며, 외부 스토어의 새 기능을 내재화한 항목으로 집계하지 않는다.
+`MarketAcquisitionModal`과 `MarketInstallJourney`의 공통 소개를 기존 `MarketStudioHandoff.summary`·`completionEvidence`에 맞췄다. 템플릿·카탈로그는 항목 선택을, CC0 모델·승인된 primitive는 3D 편집기 확인 후 컷 삽입을 안내한다. `catalog-opened`를 `asset-inserted`나 원고 저장 완료로 설명하지 않는다. 문구·인계 모델·preview 분기의 관련 검사는 §7.4에 포함하며, 실제 브라우저에서 영수증과 안내가 일치하는지 추가 확인한다. 이 보완은 기존 안내의 정확성 개선이며 외부 스토어의 새 기능으로 집계하지 않는다.
 
 ## 7. 검증 및 반영 기록
 
@@ -398,7 +423,7 @@ pnpm exec vitest run \
 
 이전 `4c84b6a06fc9e278d8dd6be6ec48c75717e103df`의 18통과·3실패 실행은 `run-uZr4Xv`에 보존하며 성공 개수에 포함하지 않는다. #3456의 `8ad05d1e366010ba4b8cdb1842189b5222a44b34` 대상 [CI 48432661352](https://github.com/blue45f/toonstudio/actions/runs/48432661352)는 Chromium 159에서 21개 검사·18개 화면 증거를 통과했다. 아래 후속 35개 검사는 별도 실행으로 확인한다. 운영 배포는 수행하지 않았다. 결과 묶음에는 최종 원본 보고서·PNG/facts·diagnostics·검증 로그와 이전 실패 진단을 함께 보존한다. `report.status`가 `passed`가 아니거나 필수 결과가 빠지면 실패 근거를 보존하고 수정 후 새 실행으로 재검증하며, 이전 artifact를 재사용해 완료 처리하지 않는다.
 
-### 7.3 최신 main 통합과 장바구니 후속 회귀 검사
+### 7.3 장바구니 후속 회귀의 이전 검증 이력
 
 - 상태: `implemented`. 기존 #3456에 통합한 `f83e707ba5660b70d459913564527b816b0ce53c`는 main `a156e2d941c4fcbf10159baf5a5bb6d2d88494b8`로 병합됐다. 후속 수정은 main `e2c1d87e7a36045bc9b044cc34f152f308c47d5e`를 기준으로 추가했다. 구현 상태와 검증 성공을 구분하며, 실제 Chromium 실행의 완료 여부는 각 실행 SHA와 Actions 보고서로 판정한다.
 - #3455에서 이미 반영한 checkout 계정 소유권·늦은 주문/승인 응답 보호와 관련도 정렬 repository 구조 검사는 유지한다. 같은 제품 수정을 중복하지 않는다.
@@ -410,6 +435,8 @@ pnpm exec vitest run \
 
 #### 실제 Chromium 실행에서 확인한 후속 수정
 
+아래 `a156e2d9` 실행의 실패와 수정 기록은 당시 증거다. 이번 문서 기반 `2165270a`의 현재 CI 결과나 신규 3D·AI 브라우저 성공 여부로 대체해 읽지 않는다.
+
 [main CI 48460022567](https://github.com/blue45f/toonstudio/actions/runs/48460022567)는 clean `a156e2d9`와 Chromium 159.0.8154.6에서 기능·경계 23개 및 기존 화면 6개를 통과했다. 새 상태 화면 6개는 색 대비 미판정으로 실패해 최종 결과는 **29 통과·6 실패**, 필수 PNG/facts는 **32/36쌍**이다. 같은 실행의 Node 95개·관련 Vitest 182개(13파일)는 통과했다. 전체 브라우저 성공으로 집계하지 않는다.
 
 - 빈 상태의 잘린 atlas 이미지가 axe 텍스트 배경 계산에 들어가는 문제는 공통 `ActionableEmptyState`의 텍스트 영역에 `relative bg-panel`을 명시해 보강한다. 원래 패널색과 배치는 유지하며 이미지·제목을 검사에서 제외하지 않는다.
@@ -418,5 +445,26 @@ pnpm exec vitest run \
 - 같은 main의 Marketplace integrity에서 제품 투어의 오래된 재생 위치 기대값 4개가 실패했다. `ProductTourPlayer.test.tsx`는 챕터 ID와 정본 `start × fps`를 사용하며 지연 이벤트·키보드·재생 순서 검사를 유지한다. 이미 실행되는 marketing 검사 범위와 맞게 workflow의 PR·push 경로에도 해당 도메인을 명시한다.
 
 로컬 전체 의존 설치는 SIGKILL, 로컬 Vite 실행도 `Killed`로 종료돼 정상 하네스나 화면 성공으로 보고하지 않는다. 원격 CI의 잠금파일 설치와 실제 브라우저 실행을 별도 증거로 사용한다. 후속 완료 판정에서도 각 테스트의 성공, 모든 필수 PNG/facts, 비예상 오류 없음과 실제 실행 SHA의 일치를 확인한다.
+
+### 7.4 primitive 카탈로그와 공개 후보 AI 추천의 통합 검증
+
+이번 두 구현의 작성 기준은 `0fe3b4e153fcc1b85b998ffb9c5bf82048e98c7b`다. 3D 최종 payload는 제품 16개·테스트 9개, 총 **25개 파일**이며 AI 최종 payload는 제품 12개·테스트 6개, 총 **18개 파일**이다. AI의 공통 package export 추가와 이 문서·필수 테스트 목록은 별도 통합 변경이다. 최종 통합에서는 `801ae3ff`의 공용 계약과 필수 검사 추가분을 보존한다. 서로 다른 실행 환경의 통과 수를 하나의 정본 실행 합계로 합산하지 않는다.
+
+| 검증 대상 | 실행 환경과 결과 | 한계 |
+| --- | --- | --- |
+| 3D 관련 9개 suite | Mac의 `5f45d082f7fef8175a846aa210520dacf68ecfbb` 기반 격리 통합본에서 **153/153 통과**, 6.38초 | 아래 통합 회귀와 구분한다. 실제 브라우저·운영 증거 아님 |
+| AI 관련 6개 suite | Cloud 격리 source overlay에서 **85/85 통과**. Mac의 `2165270a` 기반 통합본에서도 **85/85 통과**, 13.78초; 관련 테스트 ESLint 통과 | 테스트의 제공자 경계는 외부 추론을 호출하지 않음. 실제 모델 추천 품질 미검증 |
+| 통합 API 정본 타입 검사 | Mac `2165270a` 기반에서 `apps/api/tsconfig.json`·`apps/api/tools/tsconfig.work-session-browser.json`·`apps/api/tools/tsconfig.postgres-tools.json` 전부 통과, 58.48초 | 전체 저장소 빌드·실행·브라우저 검증과 별도 |
+| AI 후속 lint delta | 계약의 정규식에서 불필요한 escape를 제거한 최소 수정. lint와 Cloud 계약 **24개** 재검증 통과 | 24개를 기존 85개에 추가 합산하지 않음 |
+
+초기 통합 검사에서는 마켓·관련 영역 277파일 5,551개 중 62개가 실패했다. 신규 추천 화면의 번역 범위 누락으로 기존 탐색 페이지가 열리지 않는 문제를 고치고, 추천 단위 검사도 실제 번역 훅을 통과하도록 바꿨다. 표시 개수 안내는 해당 상태 문단으로 범위를 한정했다. 신규 항목이 추가돼도 DB 시각 경계를 검증할 수 있도록 카탈로그 최댓값·최솟값에서 각각 1초씩 떨어진 fixture를 사용했다. `801ae3ff` 기반에서 실패했던 파일 6개와 추천 화면을 다시 실행한 결과는 **7개 파일 98개 통과**다. 전체 테스트를 재실행한 결과와는 구분한다.
+
+3D 153개는 scene 37, 수신 reference 32, 계약 20, catalog-open 9, handoff 29, 획득 안내 4, 설치 진행 2, preview 17, taxonomy 3으로 구성된다. [계약 검사](../../packages/contracts/src/creator-marketplace-procedural-recipes.test.ts)는 17개 상품의 고유 ID·무료 조건·manifest 스키마 왕복과 canonical hash/byte를 확인했다. 기존 143개 공개 기록을 원본과 비교한 별도 검사도 값·해시 불변을 확인했다. 17개 manifest는 1,033~1,104 bytes다.
+
+[실제 geometry 검사](../../apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-scene.test.ts)는 기존 primitive builder가 만드는 geometry의 삼각형 수와 예산 계산을 대조하고, 변환된 실제 꼭짓점이 카메라에 들어오는지와 scene normalizer의 직렬화 왕복을 확인한다. 단일 상품은 14~16 nodes·192~2,592 triangles, 복합 장면은 32 nodes·2,292 triangles·64 draw calls/materials다. 잘못된 ID·종류·sourceRef/provenance·hash/크기, `NaN`/소수 예산, 취소·계정 전환, 기존 문서 불변과 한 번만 준비하는 경계도 검증한다. 순수 scene 왕복을 실제 App의 저장·재열기 완료로 집계하지 않는다.
+
+AI 85개는 계약 24, facade 3, service 25, 실제 Nest loopback HTTP 15, 화면 11, client 7이다. 공개 목록 mock도 실제 query/page 스키마를 검증하므로 후보 20개 상한과 기존 목록 계약이 일치한다. [HTTP 검사](../../apps/api/src/modules/creator-marketplace/creator-marketplace-ai-recommendation-http.test.ts)는 기존 세션 서명·CSRF·DTO·no-store·연결 종료를, [화면 검사](../../apps/web/src/domains/market/components/MarketAiRecommendations.test.tsx)는 명시적 클릭·동의 갱신·계정/필터 변경·취소·늦은 응답을 확인한다. 실제 제공자 선택 검사는 고정 테스트 설정만 사용했으며 외부 추론은 0회다.
+
+[필수 Vitest 목록](../../scripts/ci-required-vitest-targets.txt)은 `2165270a`의 기존 항목과 801ae3ff까지의 추가 27줄을 유지하고, 위 3D 9개·AI 6개 중 빠진 **15개 경로**를 등록한다. 등록은 CI 실행 성공의 증거가 아니다. 최신 통합본의 정본 전체 하네스·빌드·원격 필수 CI, 실제 17종 렌더·복합 장면 완주, 실제 AI 추론과 사진 R2 운영 활성화는 각 증거를 확보한 뒤 별도로 갱신한다. main 병합·운영 배포 완료를 선언하지 않는다.
 
 운영 절차와 상시 승인 범위는 [AGENTS.md](../../AGENTS.md), [배포 빠른 시작](../operations/ai-deployment-quickstart.md)을 따른다. 이번 문서와 기능 대응표는 필수 CI나 운영 검증을 대신하지 않는다.

@@ -301,7 +301,7 @@ describe("MarketBrowsePage", () => {
       .toContain("min-h-12");
     expect(screen.getByRole("button", { name: "조건 초기화" }).className)
       .toContain("min-h-12");
-    expect(screen.getByText(/현재/).closest("p")?.textContent).toContain("현재 0개 표시");
+    expect(screen.getByText(/현재/, { selector: "p[aria-live='polite']" }).textContent).toContain("현재 0개 표시");
     // 단일 작업군 선택기에서 전환해도 원래 URL 계약으로 이어진다.
     const family3d = within(familyStrip).getByRole("button", { name: "3D" });
     fireEvent.click(family3d);

@@ -49,6 +49,7 @@ import {
   STUDIO_AI_COST_LEDGER,
 } from "./studio-ai-cost-ledger";
 import { StudioAiService } from "./studio-ai.service";
+import { StudioAiTextFacade } from "./studio-ai-text.facade";
 import { StudioCreditCascadeRouter } from "./studio-credit-cascade-router";
 import { StudioCrossModelOptimizer } from "./studio-cross-model-optimizer";
 import {
@@ -106,6 +107,7 @@ import { PostgresLayeredStageJobRepository, STUDIO_LAYERED_STAGE_JOBS, type Laye
     studioAiIdempotencySchemaPreflightProvider,
     studioAiComicDirectorSchemaPreflightProvider,
     StudioAiService,
+    StudioAiTextFacade,
     StudioAiImageService,
     StudioAiComicDirectorService,
     StudioAiMonthlyCreditsService,
@@ -168,6 +170,7 @@ import { PostgresLayeredStageJobRepository, STUDIO_LAYERED_STAGE_JOBS, type Laye
     },
   ],
   exports: [
+    StudioAiTextFacade,
     STUDIO_AI_COST_LEDGER,
     StudioCreditCascadeRouter,
     StudioCrossModelOptimizer,

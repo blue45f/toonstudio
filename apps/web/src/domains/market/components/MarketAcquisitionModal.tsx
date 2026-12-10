@@ -21,7 +21,7 @@ import type {
   ResolvedMarketAcquisitionRecord,
 } from "../models/market-acquisition-target";
 import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
-import { marketStudioResourceHref } from "../models/market-studio-handoff";
+import { marketStudioHandoff, marketStudioResourceHref } from "../models/market-studio-handoff";
 
 import type { MarketStudioHandoff } from "../models/market-studio-handoff";
 import { pointPriceForKrw, useAssetPointsStore } from "@/domains/account/public/asset-points";
@@ -112,6 +112,7 @@ export function MarketAcquisitionModal({
   if (!open) return null;
 
   const activeRecord = acquisition?.record ?? record;
+  const activeHandoff = marketStudioHandoff(activeRecord);
   const kind = marketKindMeta(activeRecord.kind);
   const license = marketLicenseMeta(activeRecord.license);
   const closeModal = () => {
@@ -311,12 +312,11 @@ export function MarketAcquisitionModal({
   };
 
   /**
-   * 획득→적용 원자화(MKT-05): 보관이 성공하면 별도 클릭 없이 곧바로 Studio로 이어진다.
-   * Studio 딥링크가 그 정확한 릴리스를 다운로드·검증·설치/삽입까지 자동으로 수행하므로
-   * 사용자는 에디터에서 바로 쓸 수 있다. 보관만 원하는 경로는 상세 화면의
-   * 계정 라이브러리 액션이 따로 제공한다.
+   * 보관 성공 뒤 정확한 릴리스의 Studio 인계로 이어진다.
+   * 소재 종류에 따라 도구 설치·캔버스 삽입·카탈로그 열기로 나뉘며,
+   * 카탈로그 열기는 사용자가 항목을 선택하고 적용한 상태와 구분한다.
    * 핸드오프가 만들어진 레코드와 획득한 레코드가 같으면 캠퍼스 문서 대상이 담긴
-   * studioHandoff.href를 그대로 써서 작업 중이던 프로젝트에 장착하고,
+   * studioHandoff.href를 그대로 써서 작업 중이던 프로젝트에서 이어가고,
    * 현재 공개 버전으로 바뀐 경우에만 그 릴리스 기준으로 href를 다시 만든다.
    */
   const continueToStudio = (acquiredRecord: CreatorMarketplaceResourceRecord) => {
@@ -372,8 +372,10 @@ export function MarketAcquisitionModal({
             <span className="flex size-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">1</span>
             <span>서버에서 같은 패키지의 현재 공개 릴리스와 제작자·종류·안정 식별자를 확인해요.</span>
             <span className="flex size-5 items-center justify-center rounded-full bg-raised text-xs font-bold text-fg">2</span>
-            <span>현재 릴리스를 내 계정에 보관하면 곧바로 Studio로 이동해 그 정확한 버전을 설치·적용해요. 별도의 설치 단계는 없어요.</span>
+            <span>현재 릴리스를 내 계정에 보관한 뒤 Studio로 이동해요. {activeHandoff.summary}</span>
           </div>
+
+          <p className="text-xs leading-relaxed text-fg-2">{activeHandoff.completionEvidence}</p>
 
           <div className="space-y-2 rounded-xl border border-good/40 bg-good/10 p-3.5">
             <div className="flex items-center justify-between gap-3">
@@ -438,7 +440,7 @@ export function MarketAcquisitionModal({
               className="mt-0.5 rounded border-line text-accent focus:ring-accent"
             />
             <span className="text-xs leading-relaxed">
-              표시된 라이선스와 출처 조건을 확인했어요. 이 소재를 내 계정에 보관하고, 받는 즉시 Studio에 설치·적용하겠어요.
+              표시된 라이선스와 출처 조건을 확인했어요. 내 소재에 보관한 뒤 Studio에서 안내된 다음 단계를 진행하겠어요.
             </span>
           </label>
 
