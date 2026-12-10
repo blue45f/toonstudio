@@ -182,11 +182,36 @@ export async function runMotionWorkflow({ page, base, fixtureModule, result, cap
   await page.waitForFunction((expected) => [...document.querySelectorAll('[data-testid="motion-production-panel"] textarea')].some((node) => node.value === expected), nextPrompt);
   assert.equal(await prompt.inputValue(), nextPrompt); assert.equal(await cost.isChecked(), false);
   boundary.allowOneReceipt(nextPrompt); await cost.check(); await submit.click();
-  await page.waitForFunction(async ({ owner, project, key, receipt }) => (await window.creatorWorkflowBrowser.readMotionState(owner, project, key)).jobs.some((job) => job.providerId === receipt && job.state === "queued"), { owner: OWNER, project: PROJECT, key: KEY, receipt: RECEIPT_ID });
-  const accepted = await readMotionState(page); const job = accepted.jobs.find((value) => value.providerId === RECEIPT_ID);
-  assert.ok(job); assert.equal(accepted.references.length, 1); assert.equal(accepted.references[0].jobId, job.id);
+  const ledgerObservation = { source: "actual-repository-after-queued-ui", expectedReceipt: RECEIPT_ID, queuedUiObserved: false, reads: [] };
+  result.motionLedgerObservation = ledgerObservation;
+  const started = performance.now();
+  const observeLedger = async (stage) => {
+    const observation = { stage, startedAfterMs: performance.now() - started }; ledgerObservation.reads.push(observation);
+    try { observation.snapshot = await readMotionState(page); return observation.snapshot; }
+    catch (error) { observation.error = error.stack || String(error); return null; }
+    finally { observation.finishedAfterMs = performance.now() - started; }
+  };
+  await observeLedger("after-submit-click");
+  // async predicate의 Promise를 truthy로 판단하는 polling에 의존하지 않는다.
+  // 제품은 원장 저장과 재읽기 후에만 이 대기 상태를 표시한다.
+  try { await production.getByRole("heading", { name: / · 대기 중$/ }).waitFor(); ledgerObservation.queuedUiObserved = true; }
+  catch (error) { ledgerObservation.queuedUiError = error.stack || String(error); }
+  const stableReads = [];
+  for (let index = 0; index < 3; index += 1) {
+    // 준비 대기는 위 UI가 담당한다. 간격은 후속 조회에서 원장이 유지되는지 관찰하기 위한 것이다.
+    if (index) await new Promise((resolveRead) => setTimeout(resolveRead, 100));
+    stableReads.push(await observeLedger("after-queued-ui-" + (index + 1)));
+  }
+  assert.ok(ledgerObservation.queuedUiObserved, "실제 제작 화면이 접수 완료 후 대기 상태를 표시해야 합니다.");
+  assert.ok(ledgerObservation.reads.every((read) => !read.error), "실제 원장의 반복 조회 오류를 보고서에서 확인해 주세요.");
+  const accepted = stableReads[0]; assert.ok(accepted);
+  for (const snapshot of stableReads) assert.deepEqual(snapshot, accepted, "접수 후 직렬로 세 번 읽은 원장·흐름 참조가 같아야 합니다.");
+  const job = accepted.jobs.find((value) => value.providerId === RECEIPT_ID);
+  assert.ok(job, "대기 UI 표시 뒤 실제 원장에 합성 접수 ID가 있어야 합니다."); assert.equal(job.state, "queued");
+  assert.equal(accepted.jobs.length, rejected.jobs.length + 1);
+  assert.deepEqual(accepted.jobs.find((value) => value.id === rejected.jobs[0].id), rejected.jobs[0], "앞선 미전송 기록도 보존해야 합니다.");
+  assert.equal(accepted.references.length, 1); assert.equal(accepted.references[0].jobId, job.id);
   assert.equal(boundary.evidence.requests.length, 1); assert.equal(boundary.evidence.receiptErrors.length, 0);
-  await production.getByRole("heading", { name: / · 대기 중$/ }).waitFor();
   const costInput = await cost.elementHandle(); assert.ok(costInput);
   try { await page.waitForFunction((input) => !input.checked, costInput); } finally { await costInput.dispose(); }
   assert.equal(await cost.isChecked(), false);
