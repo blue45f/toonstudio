@@ -359,33 +359,27 @@ for (const width of [320, 390, 912, 1024, 1280]) {
     await expect(quickDraw).toHaveAttribute("href", STUDIO_START_GATEWAY_HREF);
     await quickDraw.focus();
     await expect(quickDraw).toBeFocused();
-    const firstWork = library.locator('[data-studio-first-work="true"]');
-    await expect(firstWork).toBeVisible();
-    await expect(firstWork.getByText("이 기기에 저장되는 세로 웹툰", { exact: true })).toBeVisible();
-    const startOptions = firstWork.locator("details").filter({ has: page.locator("summary", { hasText: /^다른 시작$/u }) });
-    const startSummary = startOptions.locator(":scope > summary");
-    const otherStarts = startOptions.getByRole("link", { name: "다른 방법으로 시작", exact: true, includeHidden: true });
-    const practice = startOptions.getByRole("link", { name: "실습 과정으로 배우기", exact: true, includeHidden: true });
-    await expect(startOptions).toHaveJSProperty("open", false);
-    await expect(otherStarts).toBeHidden();
-    await expect(practice).toBeHidden();
-    await startSummary.focus();
-    await startSummary.press("Enter");
-    await expect(startOptions).toHaveJSProperty("open", true);
-    await expect(startSummary).toBeFocused();
-    await expect(otherStarts).toBeVisible();
+    const otherStarts = library.getByRole("link", { name: "다른 방법으로 시작", exact: true, includeHidden: true });
     await expect(otherStarts).toHaveAttribute("href", STUDIO_START_GATEWAY_HREF);
-    await expect(practice).toBeVisible();
-    await expect(practice).toHaveAttribute("href", "/learn/studio");
+    if (width >= DESKTOP_CONTROL_FLOOR_WIDTH) await expect(otherStarts).toBeVisible();
+    else await expect(otherStarts).toBeHidden();
     await expect(library.locator('[data-studio-library-secondary-drawer="true"]')).toHaveCount(0);
     await expect(page.getByText("클라우드와 동기화됨", { exact: true })).toHaveCount(0);
+    await expect(library.getByText("저장 위치는 작품별로 확인하세요", { exact: true })).toBeVisible();
 
     const hasNoHorizontalOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     );
     expect(hasNoHorizontalOverflow).toBe(true);
 
-    // 펼친 시작 링크까지 포함해 로비 경계와 터치 영역을 직접 잰다.
+    // 시작 가이드 로비는 지웠다. 시작 안내는 첫 작품 블록의 '실습 과정으로 배우기' 링크 하나다(폰에서는 더보기의 배우기).
+    const firstWork = page.locator('[data-studio-first-work="true"]');
+    await expect(firstWork).toBeVisible();
+    if (width >= DESKTOP_CONTROL_FLOOR_WIDTH) {
+      await expect(firstWork.locator('[data-studio-library-practice-course="true"]')).toHaveAttribute("href", "/learn/studio");
+    }
+
+    // 문서 폭만으로는 overflow 가 숨겨진 조상 안에서 잘린 조작을 놓치므로 로비 경계와 터치 영역을 직접 잰다.
     await expect.poll(async () => (await collectStudioLobbyProblems(page, width)).join("\n"), {
       message: "작업 우선 진입(첫 작품 블록)이 좁은 화면에서 잘리거나 쪼개졌습니다.",
       timeout: 15_000,
@@ -415,25 +409,15 @@ for (const width of [320, 390, 1440]) {
     await page.goto("/studio", { waitUntil: "domcontentloaded" });
     const library = page.getByRole("region", { name: "작품 관리", exact: true });
     await expect(library).toBeVisible();
-    // 목록 보기와 저장·관리는 각각 접혀 있으며, 두 패널 모두 키보드로 열 수 있다.
-    const viewOptions = library.locator("details.studio-library-list-options");
-    const viewSummary = viewOptions.locator(":scope > summary");
-    const management = library.locator('details[data-studio-library-secondary-drawer="true"]');
+    // 보관함 보기와 저장·배포 링크는 이제 같은 접이식 패널에 있다.
+    const disclosure = page.locator("summary").filter({ hasText: /^보관함·저장·제작 관리/u });
+    const management = library.locator("details").filter({ has: disclosure });
     const managementSummary = management.locator(":scope > summary");
-    const views = viewOptions.getByRole("navigation", { name: "내 작업 보기", exact: true, includeHidden: true });
+    const views = management.getByRole("navigation", { name: "내 작업 보기", exact: true, includeHidden: true });
     const storage = management.getByRole("navigation", { name: "저장과 배포", exact: true, includeHidden: true });
-    await expect(viewSummary.getByText("보기", { exact: true })).toBeVisible();
-    await expect(managementSummary.getByText("저장·관리", { exact: true })).toBeVisible();
     await expect(managementSummary).toBeVisible();
-    await expect(viewOptions).toHaveJSProperty("open", false);
     await expect(management).toHaveJSProperty("open", false);
     await expect(views).toBeHidden();
-    await expect(storage).toBeHidden();
-    await viewSummary.focus();
-    await viewSummary.press("Enter");
-    await expect(viewOptions).toHaveJSProperty("open", true);
-    await expect(viewSummary).toBeFocused();
-    await expect(views).toBeVisible();
     await expect(storage).toBeHidden();
     await managementSummary.scrollIntoViewIfNeeded();
     await managementSummary.focus();
@@ -444,45 +428,28 @@ for (const width of [320, 390, 1440]) {
     await expect(storage).toBeVisible();
     const viewLinks = views.getByRole("link");
     const storageLinks = storage.getByRole("link");
-    await expect(viewLinks).toHaveCount(3);
+    await expect(viewLinks).toHaveCount(4);
     expect(await viewLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href"))))
-      .toEqual(["/studio", "/studio?view=archived", "/studio?view=trash"]);
+      .toEqual(["/studio", "/studio?view=archived", "/studio?view=trash", "/studio/import"]);
     await expect(views.locator('a[aria-current="page"]')).toHaveAttribute("href", "/studio");
     await expect(storageLinks).toHaveCount(5);
     expect(await storageLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href"))))
       .toEqual(["/studio/recovery", "/studio/import", "/studio?view=storage", "/studio?view=exports", "/studio?view=publications"]);
-    await expect(management.getByText("저장 위치를 아직 지정하지 않은 작업이에요. 원고를 열어 실제 저장 상태를 확인하세요.", { exact: true })).toBeVisible();
-    await expect(management.getByText("저장 설정이 있는 프로젝트예요. 실제 저장 위치와 완료 시각은 원고에서 확인하세요.", { exact: true })).toBeVisible();
-    await expect(management.getByText("임시 자동저장, 정식 저장, 백업, 내보내기와 게시를 분리해 관리해요. 휴지통의 완전 삭제만 되돌릴 수 없어요.", { exact: true })).toBeVisible();
-    await expect(page.getByText("클라우드와 동기화됨", { exact: true })).toHaveCount(0);
     for (const link of [...await viewLinks.all(), ...await storageLinks.all()]) {
       await link.scrollIntoViewIfNeeded(); await expect(link).toBeVisible();
       await link.click({ trial: true });
     }
     await managementSummary.press("Enter");
     await expect(management).toHaveJSProperty("open", false);
-    await expect(views).toBeVisible();
+    await expect(views).toBeHidden();
     await expect(storage).toBeHidden();
     await expect(managementSummary).toBeFocused();
-    await viewSummary.press("Enter");
-    await expect(viewOptions).toHaveJSProperty("open", false);
-    await expect(views).toBeHidden();
-    await expect(viewSummary).toBeFocused();
     await expect(library.getByLabel("프로젝트 검색", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-    await viewSummary.press("Enter");
-    await expect(viewOptions).toHaveJSProperty("open", true);
+    await managementSummary.press("Enter");
     await views.locator('a[href="/studio?view=archived"]').click();
     await expect(page).toHaveURL(/\/studio\?view=archived$/u);
-    // 보관함 진입은 목록 도구를 새로 마운트하므로 새 화면의 접힌 보기를 다시 연다.
-    const archiveOptions = library.locator("details.studio-library-list-options");
-    const archiveSummary = archiveOptions.locator(":scope > summary");
-    await expect(archiveOptions).toHaveJSProperty("open", false);
-    await archiveSummary.focus();
-    await archiveSummary.press("Enter");
-    await expect(archiveOptions).toHaveJSProperty("open", true);
-    await expect(archiveSummary).toBeFocused();
-    const archiveViews = archiveOptions.getByRole("navigation", { name: "내 작업 보기", exact: true });
+    const archiveViews = page.getByRole("navigation", { name: "내 작업 보기", exact: true });
     await expect(archiveViews.locator('a[aria-current="page"]')).toHaveAttribute("href", "/studio?view=archived");
     await expect(page.getByText("관리할 작품 6", { exact: true })).toBeVisible();
   });
