@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { CreativeMaskEditor } from "./CreativeMaskEditor";
+import { CreativeVideoMaskEditor } from "./CreativeVideoMaskEditor";
 import { CREATIVE_BUTTON, CREATIVE_FIELD, CreativeToolOptions } from "./CreativeToolOptions";
 import { assertCreativeReferenceTotal, readCreativeReference, resizeCreativeImage } from "./creative-input";
 import { creativeModel } from "./creative-provider";
@@ -30,11 +31,13 @@ export function CreativeToolComposer(props: Props) {
   const id = useId();
   const [prompt, setPrompt] = useState("");
   const [references, setReferences] = useState<readonly CreativeReference[]>(initialReference ? [initialReference] : []);
-  const [mask, setMask] = useState<CreativeReference | null>(null);
-  const [options, setOptions] = useState({ ...DEFAULT_CREATIVE_OPTIONS, size: tool.action.kind === "provider" && tool.action.operation === "image-edit" ? "auto_2K" as const : DEFAULT_CREATIVE_OPTIONS.size });
+  const [mask, setMask] = useState<{ readonly sourceId: string; readonly reference: CreativeReference } | null>(null);
+  const [options, setOptions] = useState({ ...DEFAULT_CREATIVE_OPTIONS,
+    size: tool.action.kind === "provider" && tool.action.operation === "image-edit" ? "auto_2K" as const : DEFAULT_CREATIVE_OPTIONS.size,
+    numFrames: tool.action.kind === "provider" && tool.action.operation === "video-inpaint" && initialReference?.durationSec ? Math.round(initialReference.durationSec * DEFAULT_CREATIVE_OPTIONS.frameRate) : DEFAULT_CREATIVE_OPTIONS.numFrames });
   const [frames, setFrames] = useState(false);
   const [costConfirmed, setCostConfirmed] = useState(false);
-  const updateMask = useCallback((next: CreativeReference | null) => { setMask(next); setCostConfirmed(false); }, []);
+  const updateMask = useCallback((next: CreativeReference | null) => { setMask(next ? { sourceId: references[0]?.id ?? "", reference: next } : null); setCostConfirmed(false); }, [references]);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
   const [width, setWidth] = useState(initialReference?.width ?? 1024);
@@ -49,6 +52,7 @@ export function CreativeToolComposer(props: Props) {
   const limit = operation ? creativeReferenceLimit(operation) : 0;
   const disabled = reading || busy;
   const source = references[0]?.kind === "image" ? references[0] : null;
+  const videoSource = references[0]?.kind === "video" ? references[0] : null;
   const needsPrompt = operation !== "resize" && operation !== "image-remove-background" && operation !== "video-lipsync" && operation !== "visual-prompt";
   const model = operation && operation !== "resize" ? creativeModel(operation) : null;
   const workspaceHref = (() => {
@@ -96,7 +100,8 @@ export function CreativeToolComposer(props: Props) {
         if (!nextController.signal.aborted) setReading(false);
         return;
       }
-      const request = prepareCreativeToolRequest({ tool, operation, prompt, references, mask, options, costConfirmed });
+      const currentMask = mask?.sourceId === references[0]?.id && (operation !== "video-inpaint" || references.length === 1) ? mask?.reference ?? null : null;
+      const request = prepareCreativeToolRequest({ tool, operation, prompt, references, mask: currentMask, options, costConfirmed });
       const jobId = await onStart(request);
       if (jobId) setCostConfirmed(false);
     } catch (cause) {
@@ -121,18 +126,20 @@ export function CreativeToolComposer(props: Props) {
           <label htmlFor={id + "-files"} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-fg"><ImagePlus size={17} aria-hidden="true" />{bt("참조 파일", "Reference files")} · {references.length}/{limit}</label>
           <input id={id + "-files"} type="file" multiple={limit > 1} accept={creativeReferenceAccept(operation)} disabled={disabled || references.length >= limit} onChange={(event) => { const files = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ""; void addFiles(files); }} className={CREATIVE_FIELD + " file:mr-2 file:rounded-lg file:border-0 file:bg-card file:px-2 file:py-1 file:text-fg"} />
           {operation === "video-frames" ? <p className="text-xs leading-5 text-fg-3">{bt("첫 장은 시작, 두 번째 장은 끝 장면이에요.", "The first image starts the clip; the second ends it.")}</p> : null}
-          {operation === "video-inpaint" ? <p className="text-xs leading-5 text-fg-3">{bt("20초 이하 원본 영상과 같은 크기·길이의 흑백 마스크 영상을 순서대로 넣어 주세요. 흰 부분은 수정, 검은 부분은 유지하도록 요청해요. 영상 마스크는 별도로 준비해야 해요.", "Add a source clip up to 20s, then a black-and-white video mask with matching dimensions and duration. White requests edits; black requests preservation. Prepare the video mask separately.")}</p> : null}
+          {operation === "video-inpaint" ? <p className="text-xs leading-5 text-fg-3">{bt("20초 이하 원본 영상을 넣은 뒤 아래에서 구간·영역 마스크를 만들거나, 같은 크기·길이의 외부 흑백 마스크 영상을 두 번째 파일로 추가해 주세요. 흰 부분은 수정, 검은 부분은 유지하도록 요청해요.", "Add a source clip up to 20s, then create an interval and region mask below or add a matching external black-and-white mask as the second file. White requests edits; black requests preservation.")}</p> : null}
           {operation === "video-reference" ? <p className="text-xs leading-5 text-fg-3">{bt("이미지 9개 · 영상 3개 · 오디오 3개, 합계 12개까지. 영상은 합계 2~15초, 오디오는 합계 15초까지예요. 설명에 @Image1, @Video1, @Audio1을 쓸 수 있어요.", "Up to 9 images, 3 videos and 3 audio files, 12 total. Videos total 2–15s; audio totals up to 15s. Reference @Image1, @Video1 or @Audio1 in your prompt.")}</p> : null}
           {operation === "avatar" ? <p className="text-xs text-fg-3">{bt("인물 이미지 한 장과 말소리 파일 하나를 추가해 주세요.", "Add one portrait and one speech audio file.")}</p> : null}
           {operation === "video-lipsync" ? <p className="text-xs leading-5 text-fg-3">{bt("원본 영상과 완성된 대사 오디오를 추가해 주세요. 입 모양을 맞추며, 대사 번역·음성 생성은 포함하지 않아요.", "Add a video and finished dialogue audio. This aligns lip motion; it does not translate or generate speech.")}</p> : null}
           {references.length ? <ul className="grid gap-2 sm:grid-cols-2">{references.map((reference, index) => <li key={reference.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-line p-2">
             {reference.kind === "image" ? <img src={reference.dataUrl} alt="" className="size-14 rounded-lg object-cover" /> : <span className="rounded-lg bg-panel p-2 text-xs text-fg-2">{reference.kind === "video" ? bt("영상", "Video") : bt("소리", "Audio")}</span>}
             <span className="min-w-0 flex-1 truncate text-xs text-fg">{operation === "video-inpaint" ? index === 0 ? bt("원본 영상", "Source video") : bt("영상 마스크", "Video mask") : operation === "video-frames" ? index === 0 ? bt("첫 프레임", "First frame") : bt("끝 프레임", "Last frame") : `@${reference.kind === "image" ? "Image" : reference.kind === "video" ? "Video" : "Audio"}${references.slice(0, index + 1).filter((r) => r.kind === reference.kind).length}`}<br />{reference.name}</span>
-            <button type="button" disabled={disabled} aria-label={bt(reference.name + " 제거", "Remove " + reference.name)} className={CREATIVE_BUTTON + " min-w-11 px-2"} onClick={() => { setReferences((previous) => previous.filter((r) => r.id !== reference.id)); setMask(null); setCostConfirmed(false); }}><X size={16} aria-hidden="true" /></button>
+            <button type="button" disabled={disabled} aria-label={bt(reference.name + " 제거", "Remove " + reference.name)} className={CREATIVE_BUTTON + " min-w-11 px-2"} onClick={() => { setReferences((previous) => operation === "video-inpaint" && index === 0 ? [] : previous.filter((r) => r.id !== reference.id)); setMask(null); setCostConfirmed(false); }}><X size={16} aria-hidden="true" /></button>
           </li>)}</ul> : null}
           {reading ? <p role="status" className="text-xs text-fg-2">{bt("파일을 확인하는 중…", "Checking files…")}</p> : null}
         </div> : null}
         {operation === "image-inpaint" ? <CreativeMaskEditor source={source} disabled={disabled} onMaskChange={updateMask} /> : null}
+        {operation === "video-inpaint" ? references.length < 2 ? <CreativeVideoMaskEditor source={videoSource} disabled={disabled} onMaskChange={updateMask} />
+          : <p className="text-xs leading-5 text-fg-2">{bt("업로드한 두 번째 영상을 마스크로 사용해요. 구간과 영역을 직접 선택하려면 해당 마스크 파일을 제거해 주세요.", "The second uploaded video is used as the mask. Remove that mask file to author an interval and region here.")}</p> : null}
         {operation === "resize" ? <fieldset disabled={disabled} className="grid grid-cols-2 gap-3">
           <legend className="mb-2 text-xs font-semibold text-fg-2">{bt("출력 크기 · 최대 1,600만 픽셀", "Output size · up to 16 megapixels")}</legend>
           <label className="grid gap-1 text-xs text-fg-2">{bt("가로", "Width")}<input type="number" min={1} max={8192} step={1} value={width} onChange={(e) => setWidth(Number(e.target.value))} className={CREATIVE_FIELD} /></label>

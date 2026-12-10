@@ -1,7 +1,7 @@
 /**
  * 멀티모달 원고/참조 이미지 첨부 및 브라우저 기본 음성 입력·낭독 컴포저 바.
  *
- * - `.txt` / `.md` 파일: UTF-8 원고를 안전하게 읽어 대본 편집기에 바로 불러온다.
+ * - `.txt` / `.md` / PDF(스캔 쪽은 기기 인식·검토 후 적용): 기존 원고 백업·교체가 성공한 뒤 적용 결과를 알린다.
  * - `.png` / `.jpg` / `.webp` 파일: DataURL을 읽고 오프스크린 캔버스(또는 결정론 폴백)로
  *   대표 OKLCH 스와치를 추출해 인물·배경·소품 일관성 소재로 즉시 등록한다.
  * - 브라우저 내장 SpeechRecognition(ko-KR / en-US) 받아쓰기 + speechSynthesis 대사 읽어주기(₩0).
@@ -15,42 +15,18 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useGeneratedVideoWorkAuthority } from "../../generative/use-generated-video-work-authority";
+import type { GeneratedVideoProjectScope } from "../../generative/generated-video-project";
+import { manuscriptImportErrorText, readStoryManuscript } from "./story-manuscript-import";
+import { StoryPdfScanPanel } from "./StoryPdfScanPanel";
+import { useStoryPdfScans } from "./use-story-pdf-scans";
 import type { PlotrAssetCategory } from "./plotr-types";
+import { getSpeechRecognitionCtor, hasSpeechSynthesisSupport, type BrowserSpeechRecognition } from "./story-browser-speech";
 import {
   computeOklchSwatchFromChannels,
   deriveDeterministicOklchSwatch,
 } from "./story-asset-snapshot-vault";
-
-interface BrowserSpeechRecognitionAlternative {
-  readonly transcript: string;
-}
-
-interface BrowserSpeechRecognitionResultItem {
-  readonly isFinal: boolean;
-  readonly 0?: BrowserSpeechRecognitionAlternative;
-}
-
-interface BrowserSpeechRecognitionEvent {
-  readonly results: ArrayLike<BrowserSpeechRecognitionResultItem>;
-}
-
-interface BrowserSpeechRecognition {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((event: BrowserSpeechRecognitionEvent) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-type BrowserSpeechRecognitionCtor = new () => BrowserSpeechRecognition;
-
-interface SpeechWindow extends Window {
-  readonly SpeechRecognition?: BrowserSpeechRecognitionCtor;
-  readonly webkitSpeechRecognition?: BrowserSpeechRecognitionCtor;
-}
 
 export interface AttachedReferenceImagePayload {
   readonly category: PlotrAssetCategory;
@@ -61,45 +37,20 @@ export interface AttachedReferenceImagePayload {
 }
 
 export interface StoryMultimodalComposerBarProps {
-  readonly onAttachManuscript: (text: string, fileName: string) => void;
-  readonly onAttachReferenceImage: (payload: AttachedReferenceImagePayload) => void;
+  readonly onAttachManuscript: (text: string, fileName: string, guard: () => boolean) => boolean | Promise<boolean>;
+  readonly onAttachReferenceImage: (payload: AttachedReferenceImagePayload, guard: () => boolean) => boolean | Promise<boolean>;
   readonly onVoiceTranscript: (transcript: string) => void;
   readonly speechPreviewText: string;
+  readonly attachmentScope?: GeneratedVideoProjectScope;
+  readonly captureAttachmentTarget?: () => (() => boolean);
 }
 
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
-function getSpeechRecognitionCtor(): BrowserSpeechRecognitionCtor | null {
-  if (typeof window === "undefined") return null;
-  const w = window as SpeechWindow;
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
-function hasSpeechSynthesisSupport(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.speechSynthesis !== "undefined" &&
-    typeof window.speechSynthesis.speak === "function" &&
-    typeof SpeechSynthesisUtterance !== "undefined"
-  );
-}
-
 function stripExtension(fileName: string): string {
   const idx = fileName.lastIndexOf(".");
   return (idx > 0 ? fileName.slice(0, idx) : fileName).trim() || "첨부 참조 소재";
-}
-
-function readFileAsText(file: File): Promise<string> {
-  if (typeof file.text === "function") {
-    return file.text();
-  }
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
-    reader.onerror = () => reject(new Error("텍스트 파일을 읽지 못했어요."));
-    reader.readAsText(file, "utf-8");
-  });
 }
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -162,15 +113,27 @@ export function StoryMultimodalComposerBar({
   onAttachReferenceImage,
   onVoiceTranscript,
   speechPreviewText,
+  attachmentScope,
+  captureAttachmentTarget,
 }: StoryMultimodalComposerBarProps) {
+  const t = useBilingual("studio.storyImport");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const fileWork = useRef<AbortController | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const [imageCategory, setImageCategory] = useState<PlotrAssetCategory>("character");
   const [speechLang, setSpeechLang] = useState<"ko-KR" | "en-US">("ko-KR");
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [feedbackKo, setFeedbackKo] = useState<string | null>(null);
+  const scans = useStoryPdfScans(setFeedbackKo);
   const [lastSwatch, setLastSwatch] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const captureAuthority = useGeneratedVideoWorkAuthority(attachmentScope, fileWork, (controller) => {
+    if (fileWork.current !== controller) return;
+    fileWork.current = null;
+    setImporting(false);
+    setFeedbackKo(null);
+  });
 
   const sttSupported = getSpeechRecognitionCtor() !== null;
   const ttsSupported = hasSpeechSynthesisSupport();
@@ -188,53 +151,63 @@ export function StoryMultimodalComposerBar({
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+    fileWork.current?.abort();
+    const pending = new AbortController();
+    fileWork.current = pending;
+    const current = captureAuthority(pending);
+    const target = captureAttachmentTarget?.() ?? (() => true);
+    const canApply = () => current() && target();
     const lower = file.name.toLowerCase();
-
-    if (lower.endsWith(".txt") || lower.endsWith(".md") || file.type.startsWith("text/")) {
-      try {
-        const text = (await readFileAsText(file)).trim();
-        if (!text) {
-          setFeedbackKo(`'${file.name}' 파일이 비어 있어요.`);
-          return;
-        }
-        onAttachManuscript(text, file.name);
-        setFeedbackKo(`원고 파일 '${file.name}'을 대본 편집기에 불러왔어요.`);
-      } catch {
-        setFeedbackKo(`'${file.name}' 원고를 읽는 중 문제가 생겼어요.`);
+    setImporting(true);
+    setFeedbackKo(t("파일을 읽는 중이에요.", "Reading the file."));
+    let applying = false;
+    try {
+      if (lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".pdf") || file.type.startsWith("text/") || file.type === "application/pdf") {
+        const text = await readStoryManuscript(file, pending.signal, scans.controls(pending.signal));
+        if (!current()) return;
+        applying = true;
+        setFeedbackKo(t("이전 원고를 보관하고 적용하는 중이에요.", "Preserving the previous manuscript and applying the import."));
+        const applied = canApply() && await onAttachManuscript(text, file.name, canApply);
+        if (current()) setFeedbackKo(applied
+          ? t("원고를 대본 편집기에 불러왔어요.", "The manuscript was imported into the script editor.")
+          : t("원고를 적용하지 않았어요. 현재 원고와 저장 상태를 확인한 뒤 다시 선택해 주세요.", "The manuscript was not applied. Check the current document and save status, then select the file again."));
+        return;
       }
-      return;
-    }
-
-    if (
-      lower.endsWith(".png") ||
-      lower.endsWith(".jpg") ||
-      lower.endsWith(".jpeg") ||
-      lower.endsWith(".webp") ||
-      file.type.startsWith("image/")
-    ) {
-      try {
+      if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".webp") || file.type.startsWith("image/")) {
         const dataUrl = await readFileAsDataUrl(file);
-        if (!dataUrl) return;
+        if (!dataUrl || !current()) return;
         const swatchOklch = await extractDominantOklchSwatch(dataUrl, file.name);
+        if (!current()) return;
         const assetName = stripExtension(file.name);
-        onAttachReferenceImage({
+        applying = true;
+        const applied = canApply() && await onAttachReferenceImage({
           category: imageCategory,
           name: assetName,
           dataUrl,
           swatchOklch,
           fileName: file.name,
-        });
-        setLastSwatch(swatchOklch);
-        setFeedbackKo(
-          `참조 이미지 '${file.name}'의 대표 색을 추출해 일관성 소재로 등록했어요.`,
-        );
-      } catch {
-        setFeedbackKo(`'${file.name}' 이미지를 읽지 못했어요.`);
+        }, canApply);
+        if (!current()) return;
+        if (applied) setLastSwatch(swatchOklch);
+        setFeedbackKo(applied
+          ? t("참조 이미지를 일관성 소재로 등록했어요.", "The reference image was added to the consistency assets.")
+          : t("참조 이미지를 적용하지 않았어요. 현재 원고를 확인해 주세요.", "The reference image was not applied. Check the current document."));
+        return;
       }
-      return;
+      setFeedbackKo(t("원고(.txt, .md, .pdf) 또는 참조 이미지(.png, .jpg, .webp)를 선택해 주세요.", "Choose a manuscript (.txt, .md, .pdf) or reference image (.png, .jpg, .webp)."));
+    } catch (cause) {
+      if (current()) setFeedbackKo(applying
+        ? t("파일을 적용하지 못했어요. 현재 원고와 저장 상태를 확인해 주세요.", "The file could not be applied. Check the current document and save status.")
+        : manuscriptImportErrorText(cause, t));
+    } finally {
+      if (fileWork.current === pending) { fileWork.current = null; setImporting(false); }
     }
+  };
 
-    setFeedbackKo("원고(.txt, .md) 또는 참조 이미지(.png, .jpg, .webp)만 붙일 수 있어요.");
+  const cancelImport = () => {
+    fileWork.current?.abort(); fileWork.current = null;
+    setImporting(false);
+    setFeedbackKo(t("파일 가져오기를 취소했어요.", "File import canceled."));
   };
 
   const handleToggleVoiceDictation = () => {
@@ -303,7 +276,7 @@ export function StoryMultimodalComposerBar({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".txt,.md,.png,.jpg,.jpeg,.webp,text/plain,text/markdown,image/png,image/jpeg,image/webp"
+          accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.webp,text/plain,text/markdown,application/pdf,image/png,image/jpeg,image/webp"
           aria-label="원고 또는 참조 이미지 파일 붙이기"
           data-testid="story-multimodal-file-input"
           onChange={(e) => void handleFileChange(e)}
@@ -325,12 +298,16 @@ export function StoryMultimodalComposerBar({
         <button
           type="button"
           data-testid="story-attach-file-btn"
+          aria-busy={importing}
           onClick={() => fileInputRef.current?.click()}
           className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
         >
           <Paperclip className="size-3.5 text-accent" aria-hidden="true" />
-          <span>파일 붙이기 (.txt·.md·이미지)</span>
+          <span>{t("파일 붙이기 (.txt·.md·PDF·이미지)", "Attach file (.txt·.md·PDF·image)")}</span>
         </button>
+        {importing ? <button type="button" onClick={cancelImport} className={`${BTN} border-line bg-panel text-fg`}>
+          {t("가져오기 취소", "Cancel import")}
+        </button> : null}
 
         <select
           aria-label="음성 인식 및 낭독 언어"
@@ -437,6 +414,7 @@ export function StoryMultimodalComposerBar({
           {feedbackKo}
         </p>
       ) : null}
+      {scans.step && <StoryPdfScanPanel key={scans.step.kind} step={scans.step} onCancel={cancelImport} />}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import {
   decodeLayeredPsdOrPsb,
   encodeLayeredPsdOrPsb,
   type LayeredPsdBlendMode,
+  type LayeredPsdDecodeOptions,
 } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
 
 import {
@@ -51,8 +52,9 @@ export function importLayeredPsdIntoWorkbench(
   previous: WorkbenchDocumentState,
   bytes: Uint8Array,
   fileName: string,
+  options: LayeredPsdDecodeOptions = {},
 ): WorkbenchDocumentState {
-  const decoded = decodeLayeredPsdOrPsb(bytes);
+  const decoded = decodeLayeredPsdOrPsb(bytes, options);
   validateWorkbenchDimensions(decoded.canvasWidth, decoded.canvasHeight);
   const layers: WorkbenchLayer[] = decoded.layers.map((node): WorkbenchLayer => {
     const common = {

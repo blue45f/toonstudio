@@ -4,7 +4,7 @@ import { CREATIVE_INPUT_LIMITS, creativeBlobDataUrl, creativeCanvasPng, decodeCr
 import { copyCreativeMaskToOutput, drawCreativeMaskLayer, type CreativeMaskMode, type CreativeMaskPoint as Point, type CreativeMaskStroke as Stroke } from "./creative-mask-raster";
 import type { CreativeReference } from "./creative-provider-schema";
 
-type Drawing = { pointerId: number; stroke: Stroke; source: CreativeReference | null };
+type Drawing = { pointerId: number | null; stroke: Stroke; source: CreativeReference | null };
 type Loaded = { source: CreativeReference; width: number; height: number };
 const MAX_STROKES = 64;
 const MAX_STROKE_POINTS = 4096;
@@ -17,10 +17,11 @@ function appendPoint(stroke: Stroke, point: Point): boolean {
   stroke.points.push(point); return true;
 }
 
-export function CreativeMaskEditor({ source, onMaskChange, disabled = false }: {
+export function CreativeMaskEditor({ source, onMaskChange, disabled = false, allowRectangle = false }: {
   readonly source: CreativeReference | null;
   readonly onMaskChange: (mask: CreativeReference | null) => void;
   readonly disabled?: boolean;
+  readonly allowRectangle?: boolean;
 }) {
   const t = useBilingual("studio.generative.creativeMask"); const id = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null); const maskLayerRef = useRef<HTMLCanvasElement | null>(null);
@@ -33,6 +34,7 @@ export function CreativeMaskEditor({ source, onMaskChange, disabled = false }: {
   const [loaded, setLoaded] = useState<Loaded | null>(null); const [status, setStatus] = useState<"empty" | "loading" | "ready" | "error">("empty");
   const [brush, setBrush] = useState(48); const [strokeCount, setStrokeCount] = useState(0); const [encoding, setEncoding] = useState(false);
   const [mode, setMode] = useState<CreativeMaskMode>("paint"); const [redoCount, setRedoCount] = useState(0);
+  const [rectangle, setRectangle] = useState(false);
   const [emptyMask, setEmptyMask] = useState(true);
   const [error, setError] = useState<"load" | "encode" | "limit" | null>(null);
   const ready = status === "ready" && loaded?.source === source && source?.kind === "image";
@@ -41,7 +43,7 @@ export function CreativeMaskEditor({ source, onMaskChange, disabled = false }: {
     const active = drawing.current; if (!active) return;
     drawing.current = null;
     const canvas = canvasRef.current;
-    if (canvas?.hasPointerCapture?.(active.pointerId)) canvas.releasePointerCapture(active.pointerId);
+    if (active.pointerId !== null && canvas?.hasPointerCapture?.(active.pointerId)) canvas.releasePointerCapture(active.pointerId);
   }, []);
   const redraw = useCallback((showCursor = false) => {
     const canvas = canvasRef.current; const image = imageRef.current; const layer = maskLayerRef.current;
@@ -66,7 +68,7 @@ export function CreativeMaskEditor({ source, onMaskChange, disabled = false }: {
     const loadController = new AbortController(); const epoch = ++generation.current;
     revision.current += 1; exportController.current?.abort(); exportController.current = null;
     strokes.current = []; undone.current = []; cancelDrawing(); imageRef.current = null;
-    setLoaded(null); setStrokeCount(0); setRedoCount(0); setMode("paint"); setEncoding(false); setEmptyMask(true); setError(null); callback.current(null);
+    setLoaded(null); setStrokeCount(0); setRedoCount(0); setMode("paint"); setRectangle(false); setEncoding(false); setEmptyMask(true); setError(null); callback.current(null);
     const canvas = canvasRef.current;
     const layer = document.createElement("canvas"); layer.width = 0; layer.height = 0; maskLayerRef.current = layer;
     if (canvas) { canvas.width = 0; canvas.height = 0; }
@@ -128,21 +130,26 @@ export function CreativeMaskEditor({ source, onMaskChange, disabled = false }: {
   // 잠금·원본 전환을 거친 포인터는 다시 활성화돼도 이전 획을 확정할 수 없다.
   useLayoutEffect(() => {
     const active = drawing.current;
-    if (!active || (!disabled && active.source === source)) return;
+    if (!active || (!disabled && active.source === source && (allowRectangle || active.stroke.shape !== "rectangle"))) return;
     cancelDrawing(); redraw(); publishMask();
-  }, [disabled, source, cancelDrawing, redraw, publishMask]);
+  }, [disabled, source, allowRectangle, cancelDrawing, redraw, publishMask]);
+  const selectTool = (nextMode: CreativeMaskMode, nextRectangle: boolean) => {
+    if (drawing.current) { cancelDrawing(); redraw(); publishMask(); }
+    setMode(nextMode); setRectangle(nextRectangle);
+  };
   const position = (event: PointerEvent<HTMLCanvasElement>): Point | null => {
     const canvas = event.currentTarget; const box = canvas.getBoundingClientRect();
     if (!box.width || !box.height || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return null;
     return { x: Math.max(0, Math.min(canvas.width, (event.clientX - box.left) * canvas.width / box.width)), y: Math.max(0, Math.min(canvas.height, (event.clientY - box.top) * canvas.height / box.height)) };
   };
   const start = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (!ready || disabled || drawing.current || event.button !== 0) return;
+    if (!ready || disabled || (drawing.current && drawing.current.pointerId !== null) || event.button !== 0) return;
     const point = position(event); if (!point) return;
     if (strokes.current.length >= MAX_STROKES) { setError("limit"); return; }
     event.preventDefault(); event.currentTarget.focus(); event.currentTarget.setPointerCapture?.(event.pointerId);
     invalidateExport(); setError(null); cursor.current = point;
     const stroke: Stroke = { mode, diameter: brush, points: [point] };
+    if (allowRectangle && rectangle) stroke.shape = "rectangle";
     drawing.current = { pointerId: event.pointerId, stroke, source }; redraw();
   };
   const move = (event: PointerEvent<HTMLCanvasElement>) => {
@@ -150,6 +157,7 @@ export function CreativeMaskEditor({ source, onMaskChange, disabled = false }: {
     if (!active || active.pointerId !== event.pointerId || disabled) return;
     const point = position(event); if (!point) return;
     event.preventDefault(); cursor.current = point;
+    if (active.stroke.shape === "rectangle") { active.stroke.points[1] = point; redraw(); return; }
     const previousCount = active.stroke.points.length;
     if (!appendPoint(active.stroke, point)) { setError("limit"); return; }
     if (active.stroke.points.length !== previousCount) redraw();
@@ -161,7 +169,12 @@ export function CreativeMaskEditor({ source, onMaskChange, disabled = false }: {
       const point = position(event);
       if (point) {
         cursor.current = point;
-        if (appendPoint(active.stroke, point)) { strokes.current.push(active.stroke); undone.current = []; }
+        if (active.stroke.shape === "rectangle") {
+          const first = active.stroke.points[0];
+          if (first && first.x !== point.x && first.y !== point.y) {
+            active.stroke.points[1] = point; strokes.current.push(active.stroke); undone.current = [];
+          }
+        } else if (appendPoint(active.stroke, point)) { strokes.current.push(active.stroke); undone.current = []; }
         else limited = true;
       }
     }
@@ -196,11 +209,25 @@ export function CreativeMaskEditor({ source, onMaskChange, disabled = false }: {
     const step = event.shiftKey ? brush : Math.max(1, Math.round(brush / 4)); const canvas = event.currentTarget;
     const arrows: Readonly<Record<string, Point>> = { ArrowLeft: { x: -step, y: 0 }, ArrowRight: { x: step, y: 0 }, ArrowUp: { x: 0, y: -step }, ArrowDown: { x: 0, y: step } };
     const delta = arrows[event.key];
-    if (delta) { event.preventDefault(); cursor.current = { x: Math.max(0, Math.min(canvas.width, cursor.current.x + delta.x)), y: Math.max(0, Math.min(canvas.height, cursor.current.y + delta.y)) }; redraw(true); return; }
+    if (delta) {
+      event.preventDefault();
+      cursor.current = { x: Math.max(0, Math.min(canvas.width, cursor.current.x + delta.x)), y: Math.max(0, Math.min(canvas.height, cursor.current.y + delta.y)) };
+      if (drawing.current?.pointerId === null) drawing.current.stroke.points[1] = { ...cursor.current };
+      redraw(true); return;
+    }
     if (![" ", "Enter"].includes(event.key)) return;
     event.preventDefault(); if (strokes.current.length >= MAX_STROKES) { setError("limit"); return; }
-    if (drawing.current) return;
-    strokes.current.push({ mode, diameter: brush, points: [{ ...cursor.current }] }); undone.current = [];
+    if (drawing.current && drawing.current.pointerId !== null) return;
+    if (allowRectangle && rectangle) {
+      if (!drawing.current) {
+        drawing.current = { pointerId: null, source, stroke: { mode, diameter: brush, shape: "rectangle", points: [{ ...cursor.current }] } };
+        invalidateExport(); redraw(true); return;
+      }
+      const first = drawing.current.stroke.points[0];
+      if (!first || first.x === cursor.current.x || first.y === cursor.current.y) return;
+      strokes.current.push(drawing.current.stroke); cancelDrawing();
+    } else strokes.current.push({ mode, diameter: brush, points: [{ ...cursor.current }] });
+    undone.current = [];
     setStrokeCount(strokes.current.length); setRedoCount(0); setError(null); redraw(true); publishMask();
   };
   const errorCopy = error === "load" ? t("이미지를 열지 못했어요. 지원하는 이미지 원본을 다시 선택해 주세요.", "The image could not be opened. Select a supported source image again.")
@@ -211,9 +238,16 @@ export function CreativeMaskEditor({ source, onMaskChange, disabled = false }: {
     <h3 className="text-base font-semibold">{t("수정할 영역 선택", "Select an area to edit")}</h3>
     <p id={`${id}-help`} className="text-sm leading-6 text-fg-2">{t("칠한 영역을 수정하고 지우개로 선택을 줄입니다. 원본 크기의 흑백 마스크에서 흰색은 수정, 검은색은 보호 영역입니다. 방향키로 이동하고 Space로 선택한 도구를 사용할 수도 있어요.", "Paint an area to edit or reduce the selection with the eraser. The source-sized mask uses white for edits and black for protection. Move with arrow keys and use the selected tool with Space.")}</p>
     <div role="group" aria-label={t("마스크 도구", "Mask tools")} className="flex flex-wrap gap-2">
-      <button type="button" className={`${BUTTON} ${mode === "paint" ? "border-accent" : ""}`} aria-pressed={mode === "paint"} disabled={!ready || disabled} onClick={() => setMode("paint")}>{t("마스크 칠하기", "Paint mask")}</button>
-      <button type="button" className={`${BUTTON} ${mode === "erase" ? "border-accent" : ""}`} aria-pressed={mode === "erase"} disabled={!ready || disabled} onClick={() => setMode("erase")}>{t("마스크 지우개", "Mask eraser")}</button>
+      <button type="button" className={`${BUTTON} ${mode === "paint" ? "border-accent" : ""}`} aria-pressed={mode === "paint"} disabled={!ready || disabled} onClick={() => selectTool("paint", rectangle)}>{t("마스크 칠하기", "Paint mask")}</button>
+      <button type="button" className={`${BUTTON} ${mode === "erase" ? "border-accent" : ""}`} aria-pressed={mode === "erase"} disabled={!ready || disabled} onClick={() => selectTool("erase", rectangle)}>{t("마스크 지우개", "Mask eraser")}</button>
     </div>
+    {allowRectangle ? <>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("마스크 그리기 도구", "Mask drawing tool")}>
+        <button type="button" className={BUTTON} disabled={!ready || disabled} aria-pressed={!rectangle} onClick={() => selectTool(mode, false)}>{t("브러시", "Brush")}</button>
+        <button type="button" className={BUTTON} disabled={!ready || disabled} aria-pressed={rectangle} onClick={() => selectTool(mode, true)}>{t("사각형", "Rectangle")}</button>
+      </div>
+      <p className="text-xs leading-5 text-fg-3">{t("사각형은 드래그하거나, 방향키로 첫 모서리에 이동한 뒤 Space를 누르고 반대 모서리에서 다시 Space를 눌러 완성해요.", "Drag a rectangle, or use arrow keys and Space to choose its first corner, then press Space at the opposite corner.")}</p>
+    </> : null}
     <label htmlFor={`${id}-brush`} className="block text-sm text-fg-2">{t("브러시 크기 · 원본 픽셀", "Brush size · source pixels")}: {brush}
       <input id={`${id}-brush`} type="range" min="1" max="256" value={brush} disabled={!ready || disabled} onChange={(event) => setBrush(Number(event.target.value))} className="block min-h-11 w-full accent-accent" />
     </label>

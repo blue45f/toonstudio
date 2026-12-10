@@ -1,10 +1,17 @@
 export type CreativeMaskPoint = { x: number; y: number };
 export type CreativeMaskMode = "paint" | "erase";
-export type CreativeMaskStroke = { mode: CreativeMaskMode; diameter: number; points: CreativeMaskPoint[] };
+export type CreativeMaskStroke = { mode: CreativeMaskMode; diameter: number; points: CreativeMaskPoint[]; shape?: "rectangle" };
 
 function paintStroke(context: CanvasRenderingContext2D, stroke: CreativeMaskStroke): void {
   const first = stroke.points[0]; if (!first) return;
   context.globalCompositeOperation = stroke.mode === "erase" ? "destination-out" : "source-over";
+  if (stroke.shape === "rectangle") {
+    const last = stroke.points[1];
+    if (!last || first.x === last.x || first.y === last.y) return;
+    const left = Math.floor(Math.min(first.x, last.x)); const top = Math.floor(Math.min(first.y, last.y));
+    context.fillRect(left, top, Math.ceil(Math.max(first.x, last.x)) - left, Math.ceil(Math.max(first.y, last.y)) - top);
+    return;
+  }
   context.lineWidth = stroke.diameter; context.lineCap = "round"; context.lineJoin = "round";
   context.beginPath(); context.arc(first.x, first.y, stroke.diameter / 2, 0, Math.PI * 2); context.fill();
   if (stroke.points.length === 1) return;

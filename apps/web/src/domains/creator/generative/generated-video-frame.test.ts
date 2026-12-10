@@ -68,7 +68,7 @@ describe("현재 합성 프레임 PNG 저장", () => {
     expect(canvases[0]?.stub.draws).toEqual([{ source: canvases[1]?.canvas, alpha: 1, mode: "copy" }]);
     expect(encoded).toEqual([{ canvas: canvases[0]?.canvas, width: 1080, height: 1080 }]);
     expect(canvases[1]?.stub.context.fillText.mock.calls.map((call) => call[0])).toEqual(expect.arrayContaining(["two", "전체 시간 자막", "AI GENERATED"]));
-    expect(result.disclosure.output).toMatchObject({ mimeType: "image/png", sha256: sha("composed frame PNG"), width: 1080, height: 1080 });
+    expect(result.disclosure.output).toEqual({ mimeType: "image/png", sha256: sha("composed frame PNG"), bytes: png.size, width: 1080, height: 1080 });
     expect(result.disclosure.composition).toEqual({ timeSec: 1.5, clipCaption: "two", timedCaption: "전체 시간 자막", audioIncluded: false });
     expect(result.disclosure.sources.map((entry) => [entry.id, entry.provenance.sourceSha256, entry.transitionWeight])).toEqual([["one", sha("one"), 0.5], ["two", sha("two"), 0.5]]);
     expect(result.disclosure.sources[1]?.provenance.origin).toBe("unknown");

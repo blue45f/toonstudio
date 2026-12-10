@@ -3,6 +3,25 @@ import type { RegisteredCharacterSheetEntry, WorkbenchDocumentState } from "./la
 export const MAX_CHARACTER_IMAGE_CHARS = 32 * 1024 * 1024;
 export const MAX_RETAINED_DOCUMENT_BYTES = 192 * 1024 * 1024;
 
+/** 되돌리기 이력이 공유하는 버퍼와 캐릭터 이미지는 한 번만 센다. */
+export function retainedDocumentBytes(documents: readonly WorkbenchDocumentState[]): number {
+  const buffers = new Set<ArrayBufferLike>();
+  const images = new Set<RegisteredCharacterSheetEntry["assets"][number]>();
+  let bytes = 0;
+  for (const document of documents) {
+    for (const layer of document.layers) {
+      if (layer.kind === "raster" && !buffers.has(layer.rgba.buffer)) {
+        buffers.add(layer.rgba.buffer);
+        bytes += layer.rgba.buffer.byteLength;
+      }
+    }
+    for (const character of document.characters) for (const asset of character.assets) {
+      if (!images.has(asset)) { images.add(asset); bytes += asset.base64.length * 2; }
+    }
+  }
+  return bytes;
+}
+
 export function validateCharacterImages(characters: readonly RegisteredCharacterSheetEntry[]): void {
   const ids = new Set<string>();
   let charactersSize = 0;
