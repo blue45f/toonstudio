@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { minimumStudioProjectFileVersion, resolveStudioProjectFileVersion } from "../studio-project-version";
+import { minimumStudioProjectFileVersion, resolveStudioProjectFileVersion } from "../save-first/studio-project-reader-version";
 import { parseStudioAutosave, serializeStudioAutosave, assertStudioAutosaveReaderSupported } from "../studio-autosave";
 import { buildStudioProjectDocumentSaveArtifact, parseStudioProjectDocument } from "../studio-project-document";
 import { parseStudioProjectFile } from "../studio-project-file";

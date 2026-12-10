@@ -28,7 +28,8 @@ export function WorkflowIllustration({ kind, className = '', decorative = false,
   const copy = WORKFLOW_VISUAL_COPY[kind];
   const description = korean ? copy.ko : copy.en;
   return <span className={`workflow-illustration ${className}`} data-visual-purpose={kind} data-artwork-concept="true"
-    data-artwork-manuscript="true" data-artwork-orientation={orientation} data-artwork-unavailable={unavailable || undefined}>
+    data-artwork-manuscript="true" data-artwork-orientation={orientation} data-artwork-unavailable={unavailable || undefined}
+    aria-hidden={decorative || undefined}>
     <span className="workflow-illustration__viewport" hidden={unavailable}>
       {unavailable ? null : <ManuscriptArt art={WORKFLOW_MANUSCRIPT_ART[kind].file} orientation={orientation} decorative={decorative}
         priority={priority} onError={() => setFailed((current) => ({ ...current, [kind]: true }))} />}

@@ -4,6 +4,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { deviceRead, layeredTestDatabase, resetLayeredStageTestStorageMocks } from "./__tests__/layered-stage-storage-fixture";
 import { LAYERED_WORKBENCH_NAMESPACE } from "./layered-stage-storage-authority";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { emitSession } from "@/domains/auth/public/session/auth-session-state";
 
 import type { LayeredStageGenerationResponse, RegionGenerationRequest } from "@toonstudio/contracts/layered-stage-pipeline";
 import { encodeLayeredPsdOrPsb } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
@@ -382,4 +383,41 @@ it("작화 처리 중 원고를 편집하면 늦게 끝난 결과를 적용할 �
   expect(run.mock.calls[0][0].signal?.aborted).toBe(true);
   await act(async () => pending.resolve({ layers: [], model: "tonal separation", previewDataUrl: png }));
   expect(screen.queryByRole("button", { name: "원고에 새 레이어로 적용" })).toBeNull();
+});
+
+it("작화 적용 도중 로그인하면 늦게 디코딩한 레이어를 두 계정 어디에도 저장하지 않는다", async () => {
+  harness.actorId = null;
+  const bridge = await import("../illustration/illustration-workbench-bridge");
+  const operations = await import("../illustration/illustration-local-operations");
+  const artwork = createInitialWorkbenchState(4, 4);
+  const account = "illustration-other-actor";
+  await saveWorkbenchToLocalDb(artwork, null);
+  await saveWorkbenchToLocalDb(artwork, account);
+  const png = "data:image/png;base64," + LAYERED_TEST_PNG;
+  vi.spyOn(bridge, "captureIllustrationSource").mockReturnValue({ dataUrl: png, width: 4, height: 4 });
+  vi.spyOn(operations, "runLocalIllustrationOperation").mockResolvedValue({ layers: [], model: "tonal separation", previewDataUrl: png });
+  const pending = deferred<Awaited<ReturnType<typeof bridge.prepareIllustrationLayers>>>();
+  const prepare = vi.spyOn(bridge, "prepareIllustrationLayers").mockReturnValue(pending.promise);
+  const view = render(<StudioLayeredStageWorkbench />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "새 레이어" }).hasAttribute("disabled")).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "기기에서 작화" }));
+  fireEvent.click(await screen.findByRole("button", { name: "결과 미리보기" }));
+  fireEvent.click(await screen.findByRole("button", { name: "원고에 새 레이어로 적용" }));
+  expect(prepare).toHaveBeenCalledOnce();
+  try {
+    act(() => {
+      emitSession({ user: { id: account, email: "illustration@example.test", name: "작화 작가", role: "creator" } });
+      harness.actorId = account;
+      view.rerender(<StudioLayeredStageWorkbench />);
+    });
+    expect(prepare.mock.calls[0][4]?.aborted).toBe(true);
+    await act(async () => pending.resolve([{ ...artwork.layers[0], id: "late-illustration-result" }]));
+    await waitFor(() => expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).toContain("자동 저장됨"));
+    expect((await loadWorkbenchFromLocalDb(null))?.layers).toHaveLength(4);
+    expect((await loadWorkbenchFromLocalDb(account))?.layers).toHaveLength(4);
+    expect(screen.queryByRole("button", { name: "원고에 새 레이어로 적용" })).toBeNull();
+  } finally {
+    view.unmount();
+    emitSession(null);
+  }
 });

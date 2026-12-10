@@ -61,6 +61,7 @@ describe("Studio CRDT root schema ownership boundary", () => {
 
     expect(service.valueImports).toContain("./studio-crdt-root-schema");
     expect(schema.valueImports).toEqual([
+      "@toonstudio/contracts/studio-authoring-geometry",
       "yjs",
       "@toonstudio/contracts/studio-brush-material-program-contract",
       "@toonstudio/contracts/studio-crdt-raster-document-contract",

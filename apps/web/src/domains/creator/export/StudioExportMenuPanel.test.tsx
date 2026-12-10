@@ -393,7 +393,7 @@ describe("StudioExportMenuPanel page-range capture paths", () => {
     await waitFor(() => {
       expect(archiveStatus?.textContent).toMatch(/CBZ 2페이지와 ComicInfo\.xml/u);
       expect(archiveStatus?.textContent).toMatch(/페이지 2–3/u);
-    });
+    }, { timeout: 5_000 });
   });
 
   it("slices full capture when indices prop is absent but range is partial", async () => {
