@@ -156,6 +156,35 @@ describe("스튜디오 5대 고도화 실배선 UI 통합 테스트", () => {
     expect(onSelectColorHex).toHaveBeenCalledWith("#232128");
   });
 
+  it("펜 색이 올바르지 않으면 CSS 팔레트와 협업 번들의 내보내기를 막는다", () => {
+    const download = vi.fn();
+    const onError = vi.fn();
+    render(<LayeredStageCollabAndGuideControls
+      actorId={null}
+      doc={createInitialWorkbenchState(512, 512)}
+      moodId="sunlit-station"
+      selectedColorHex="broken"
+      balloonSafeZoneLayout="none"
+      layerRecipes={{}}
+      locked={false}
+      hydrating={false}
+      buttonClass="btn"
+      onDownloadBlob={download}
+      onRestoreRecipes={vi.fn()}
+      onSelectColorHex={vi.fn()}
+      onNotice={vi.fn()}
+      onError={onError}
+    />);
+
+    fireEvent.click(screen.getByTestId("layered-export-css-class-palette-btn"));
+    fireEvent.click(screen.getByTestId("layered-export-collab-bundle-btn"));
+    expect(download).not.toHaveBeenCalled();
+    expect(onError.mock.calls).toEqual([
+      ["펜 색과 조명 팔레트를 확인한 뒤 다시 저장해 주세요."],
+      ["펜 색과 조명 팔레트를 확인한 뒤 다시 저장해 주세요."],
+    ]);
+  });
+
   it("03·04 · StudioScenarioNodeWorkbench에서 교정 3컷 콘티 시드 즉시 역처방·노드 그래프 임포트·모션 더빙 .srt 내보내기가 폐루프로 동작한다", async () => {
     vi.stubGlobal(
       "fetch",
