@@ -10,6 +10,11 @@ import { useTheme } from "@/shared/lib/theme";
 import { EducationConversationSection } from "../EducationConversationSection";
 import { EducationConversationShareDialog } from "../EducationConversationShareDialog";
 import { getEducationConversationActor, useEducationConversationActor } from "../education-conversation-scope";
+import { SentencePractice } from "../SentencePractice";
+import { StudentInviteManager } from "../StudentInviteManager";
+
+import "../learning.css";
+import "../learning-home-classroom.css";
 
 type FixtureActor = "student" | "teacher" | "other-student";
 const accounts = {
@@ -50,12 +55,26 @@ declare global {
   }
 }
 
+function TeacherInviteFixture() {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11 min-w-11" })}
+      aria-controls="student-invite-fixture" aria-expanded={open} onClick={() => setOpen(!open)}>
+      학생 초대 검증
+    </button>
+    <div id="student-invite-fixture" className="learn-page [word-break:keep-all]" hidden={!open}>
+      {open && <StudentInviteManager classId="browser-classroom" />}
+    </div>
+  </>;
+}
+
 export function ClassroomConversationBrowserFixture() {
   // 구독 결과를 렌더 데이터로 사용해 Compiler가 별도의 전역 getter 값을 캐시하지 않게 한다.
   const actor = useEducationConversationActor();
   const actorId = actorIdFromSnapshot(actor);
   const [sharingActor, setSharingActor] = useState<string | null>(null);
   const [receiptCount, setReceiptCount] = useState(0);
+  const [practiceOpen, setPracticeOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const close = useCallback(() => setSharingActor(null), []);
   const canAccess = useCallback(() => getAuthUserId() === sharingActor, [sharingActor]);
@@ -85,6 +104,14 @@ export function ClassroomConversationBrowserFixture() {
     <h3 className="mt-2 text-sm text-fg-2">연출 탐구반</h3>
     <EducationConversationSection classId="browser-classroom" />
     <output className="text-sm text-fg-2" aria-label="공유 완료 콜백 횟수" data-testid="fixture-shared-count">{receiptCount}</output>
+    <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11 min-w-11" })}
+      aria-controls="sentence-practice-fixture" aria-expanded={practiceOpen} onClick={() => setPracticeOpen(!practiceOpen)}>
+      문장 연습 검증
+    </button>
+    <div id="sentence-practice-fixture" className="learn-page learn-home-page" hidden={!practiceOpen}>
+      {practiceOpen && <SentencePractice />}
+    </div>
+    {actorId === accounts.teacher.id && <TeacherInviteFixture />}
     {error ? <p role="alert">{error}</p> : null}
     {sharingActor ? <EducationConversationShareDialog messages={messages} title="장면 구성 질문"
       onClose={close} onShared={onShared} canAccess={canAccess} /> : null}

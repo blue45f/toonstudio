@@ -41,7 +41,6 @@ import {
 import {
   createEducationId,
   type EducationAdminAccess,
-  type EducationClassMemberRecord,
   type EducationClassRecord,
   type EducationStore,
 } from "./education.store";
@@ -210,6 +209,44 @@ export class EducationInstitutionService extends EducationServiceBase {
     return { invite: this.toInviteView(row), code };
   }
 
+  async createStudentInvites(userId: string | undefined, classId: string, body: unknown) {
+    const actorId = requireUserId(userId);
+    const group = await this.requireClass(classId);
+    const { institution } = await this.requireClassInstructor(actorId, group);
+    if (group.status !== "active" || institution.status !== "active") {
+      throw new ConflictException("운영 중인 기관과 반에만 초대할 수 있어요.");
+    }
+    if (!isRecord(body) || Object.keys(body).length !== 1 || typeof body.count !== "number"
+      || !Number.isInteger(body.count) || body.count < 1 || body.count > 50) {
+      throw new BadRequestException("학생 수를 1명부터 50명 사이의 정수로 입력해 주세요.");
+    }
+    const expiresAt = educationInviteExpiresAt(new Date());
+    const codes = new Map<string, string>();
+    const records = Array.from({ length: body.count }, () => {
+      const id = createEducationId();
+      const code = createEducationInviteCode();
+      codes.set(id, code);
+      return { id, classId: group.id, role: "student" as const, maxUses: 1, usedCount: 0,
+        createdBy: actorId, codeHash: hashEducationInviteCode(code), expiresAt, revokedAt: null };
+    });
+    const rows = await this.store.createStudentInvites(records);
+    if (rows.length !== records.length) throw new ConflictException("반과 강사 권한을 다시 확인해 주세요.");
+    return { items: rows.map((row): EducationClassInviteCreated => {
+      const code = codes.get(row.id);
+      if (!code) throw new ConflictException("발급 내역을 다시 확인해 주세요.");
+      return { invite: this.toInviteView(row), code };
+    }) };
+  }
+
+  async revokeInvite(userId: string | undefined, classId: string, inviteId: string) {
+    const actorId = requireUserId(userId);
+    const group = await this.requireClass(classId);
+    await this.requireClassInstructor(actorId, group);
+    const row = await this.store.revokeInvite(group.id, inviteId, actorId);
+    if (!row) throw new NotFoundException("이 반의 초대 코드를 찾을 수 없어요.");
+    return { invite: this.toInviteView(row) };
+  }
+
   async listInvites(
     userId: string | undefined,
     classId: string,
@@ -252,37 +289,9 @@ export class EducationInstitutionService extends EducationServiceBase {
     if (classRow.status !== "active") {
       throw new ConflictException("보관된 반에는 들어갈 수 없어요.");
     }
-    const existing = await this.store.findClassMember(classRow.id, actorId);
-    if (existing?.status === "active") {
-      return {
-        class: this.toClassView(classRow),
-        member: this.toMemberView(existing),
-      };
-    }
-    let member: EducationClassMemberRecord;
-    if (existing) {
-      // 저장소가 현재 행에서 참여 세대를 원자 갱신한다. 오래된 조회 값으로 덮지 않는다.
-      const reactivated = await this.store.updateClassMember(existing.id, {
-        role: invite.role,
-        status: "active",
-      });
-      if (!reactivated) {
-        throw new ConflictException("반 합류에 실패했어요. 다시 시도해 주세요.");
-      }
-      member = reactivated;
-    } else {
-      member = await this.store.createClassMember({
-        id: createEducationId(),
-        classId: classRow.id,
-        userId: actorId,
-        role: invite.role,
-        status: "active",
-        joinedAt: new Date(),
-      });
-    }
-    await this.store.updateInvite(invite.id, {
-      usedCount: invite.usedCount + 1,
-    });
+    const member = await this.store.redeemInvite(invite, actorId);
+    if (!member) throw new ConflictException("이 초대 코드를 더 이상 사용할 수 없어요.");
+    if (member.role !== "student") return { class: this.toClassView(classRow), member: this.toMemberView(member) };
     const openAssignments = (
       await this.store.listAssignmentsByClass(classRow.id)
     ).filter((assignment) => assignment.status === "open");

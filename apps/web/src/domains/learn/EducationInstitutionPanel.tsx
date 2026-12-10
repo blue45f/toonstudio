@@ -1,12 +1,10 @@
 import { Building2, GraduationCap } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import {
   createEducationClass,
-  createEducationClassInvite,
   createEducationInstitution,
   fetchEducationClasses,
-  fetchEducationClassInvites,
   fetchEducationClassMembers,
   fetchEducationLicenses,
   fetchMyEducationClasses,
@@ -16,7 +14,6 @@ import {
   recordEducationLicense,
   voidEducationLicense,
   type EducationClass,
-  type EducationClassInvite,
   type EducationClassMember,
   type EducationClassRole,
   type EducationInstitution,
@@ -31,6 +28,8 @@ import {
 } from "./learning-classroom";
 import { EducationCanvasConnectionPanel } from "./EducationCanvasConnectionPanel";
 import { EducationCanvasRubricMappingPanel } from "./EducationCanvasRubricMappingPanel";
+import { useEducationConversationActor } from "./education-conversation-scope";
+import { StudentInviteManager } from "./StudentInviteManager";
 import { FiveAxisRubricVisualizer } from "./LearnVisualDiagrams";
 
 const LazyEducationClassroomPanel = lazy(() =>
@@ -66,7 +65,15 @@ function errorMessage(cause: unknown, fallback: string): string {
  * 반에 들어오고, 내가 속한 반 목록에서 다시 찾을 수 있다.
  * 일괄 이용권은 실결제가 아니라 장부 기록만 한다.
  */
-export function EducationInstitutionPanel({
+export function EducationInstitutionPanel(props: {
+  readonly localPlan: ClassroomPlan;
+  readonly onLoadServerPlan: (plan: ClassroomPlan) => void;
+}) {
+  const actor = useEducationConversationActor();
+  return <InstitutionWorkspace key={actor} {...props} />;
+}
+
+function InstitutionWorkspace({
   localPlan,
   onLoadServerPlan,
 }: {
@@ -86,9 +93,7 @@ export function EducationInstitutionPanel({
   const [classes, setClasses] = useState<readonly EducationClass[]>([]);
   const [selectedClass, setSelectedClass] = useState<EducationClass | null>(null);
   const [members, setMembers] = useState<readonly EducationClassMember[]>([]);
-  const [invites, setInvites] = useState<readonly EducationClassInvite[]>([]);
   const [licenses, setLicenses] = useState<readonly EducationLicense[]>([]);
-  const [lastInviteCode, setLastInviteCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -100,7 +105,6 @@ export function EducationInstitutionPanel({
   const [className, setClassName] = useState("");
   const [classTemplateId, setClassTemplateId] = useState("webtoon-foundation");
   const [classDescription, setClassDescription] = useState("");
-  const [inviteRole, setInviteRole] = useState<EducationClassRole>("student");
   const [joinCode, setJoinCode] = useState("");
   const [licenseSeats, setLicenseSeats] = useState(30);
   const [licenseAmountKrw, setLicenseAmountKrw] = useState(990_000);
@@ -111,6 +115,7 @@ export function EducationInstitutionPanel({
     (institution) => institution.id === selectedInstitutionId,
   );
 
+  const selection = useRef(0);
   const refreshMine = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -138,6 +143,7 @@ export function EducationInstitutionPanel({
   }, [refreshMine]);
 
   async function selectInstitution(institutionId: string) {
+    const version = ++selection.current;
     setSelectedInstitutionId(institutionId);
     setSelectedClass(null);
     setClasses([]);
@@ -148,6 +154,7 @@ export function EducationInstitutionPanel({
         fetchEducationClasses(institutionId),
         fetchEducationLicenses(institutionId),
       ]);
+      if (selection.current !== version) return;
       setClasses(classList.items);
       setLicenses(licenseList.items);
     } catch (cause) {
@@ -161,18 +168,14 @@ export function EducationInstitutionPanel({
   }
 
   async function selectClass(classRow: EducationClass) {
+    const version = ++selection.current;
     setSelectedClass(classRow);
     setMembers([]);
-    setInvites([]);
-    setLastInviteCode(null);
     setError(null);
     try {
-      const [memberList, inviteList] = await Promise.all([
-        fetchEducationClassMembers(classRow.id),
-        fetchEducationClassInvites(classRow.id),
-      ]);
+      const memberList = await fetchEducationClassMembers(classRow.id);
+      if (selection.current !== version) return;
       setMembers(memberList.items);
-      setInvites(inviteList.items);
     } catch (cause) {
       setError(
         errorMessage(
@@ -233,34 +236,6 @@ export function EducationInstitutionPanel({
         errorMessage(
           cause,
           bt("반을 개설하지 못했어요.", "Could not create the class."),
-        ),
-      );
-    }
-  }
-
-  async function handleCreateInvite(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selectedClass) return;
-    setError(null);
-    setMessage(null);
-    try {
-      const { invite, code } = await createEducationClassInvite(
-        selectedClass.id,
-        { role: inviteRole },
-      );
-      setInvites((current) => [invite, ...current]);
-      setLastInviteCode(code);
-      setMessage(
-        bt(
-          "초대 코드를 만들었어요. 아래 코드를 강사·학생에게 직접 전달하세요.",
-          "Invite code created. Share the code below directly with the instructor or student.",
-        ),
-      );
-    } catch (cause) {
-      setError(
-        errorMessage(
-          cause,
-          bt("초대 코드를 만들지 못했어요.", "Could not create the invite code."),
         ),
       );
     }
@@ -699,47 +674,9 @@ export function EducationInstitutionPanel({
           <h3>
             {selectedClass.name} · {bt("구성원·초대", "Members & invites")}
           </h3>
-          <form className="academy-assignment-form" onSubmit={handleCreateInvite}>
-            <h4>{bt("초대 코드 만들기", "Create an invite code")}</h4>
-            <label htmlFor="academy-education-invite-role">
-              {bt("초대할 역할", "Role to invite")}
-              <select
-                id="academy-education-invite-role"
-                value={inviteRole}
-                onChange={(event) =>
-                  setInviteRole(event.currentTarget.value as EducationClassRole)
-                }
-              >
-                <option value="student">{bt("학생", "Student")}</option>
-                <option value="instructor">{bt("강사", "Instructor")}</option>
-              </select>
-            </label>
-            <button type="submit" className={buttonClass({ variant: "solid" })}>
-              {bt("초대 코드 만들기", "Create invite code")}
-            </button>
-          </form>
-          {lastInviteCode && (
-            <p className="learn-caution" role="status">
-              {bt(
-                `초대 코드: ${lastInviteCode} — 이 코드는 한 번만 보여요. 강사·학생에게 직접 전달하세요.`,
-                `Invite code: ${lastInviteCode} — this code is shown only once. Share it directly with the instructor or student.`,
-              )}
-            </p>
-          )}
-          {invites.length > 0 && (
-            <ul className="academy-education-submission-list">
-              {invites.map((invite) => (
-                <li key={invite.id} className="academy-assignment-card">
-                  <div>
-                    <span>
-                      {invite.roleLabel} · {bt("사용", "Used")} {invite.usedCount}/{invite.maxUses} ·{" "}
-                      {bt("만료", "Expires")} {invite.expiresAt.slice(0, 10)}
-                      {invite.revokedAt ? ` · ${bt("취소됨", "Revoked")}` : ""}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+          {(selectedInstitution?.id === selectedClass.institutionId || myClasses.some((entry) =>
+            entry.class.id === selectedClass.id && entry.role === "instructor")) && (
+            <StudentInviteManager key={selectedClass.id} classId={selectedClass.id} />
           )}
           <h4>{bt("구성원", "Members")}</h4>
           {members.length === 0 && (

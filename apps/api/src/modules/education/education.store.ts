@@ -219,6 +219,9 @@ export interface EducationStore extends EducationIntegrationStore {
     patch: Partial<EducationClassMemberRecord>,
   ): Promise<EducationClassMemberRecord | null>;
 
+  createStudentInvites(records: Omit<EducationClassInviteRecord, "createdAt">[]): Promise<EducationClassInviteRecord[]>;
+  redeemInvite(invite: EducationClassInviteRecord, userId: string): Promise<EducationClassMemberRecord | null>;
+  revokeInvite(classId: string, inviteId: string, actorId: string): Promise<EducationClassInviteRecord | null>;
   createInvite(
     record: Omit<EducationClassInviteRecord, "createdAt"> & { id: string },
   ): Promise<EducationClassInviteRecord>;
@@ -292,6 +295,21 @@ export interface EducationStore extends EducationIntegrationStore {
     id: string,
     patch: Partial<EducationLicenseLedgerRecord>,
   ): Promise<EducationLicenseLedgerRecord | null>;
+}
+
+type EducationTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function canManageInvites(tx: EducationTransaction, classId: string, actorId: string): Promise<boolean> {
+  const [institution] = await tx.select({ owner: educationInstitutions.ownerId }).from(educationClasses)
+    .innerJoin(educationInstitutions, eq(educationInstitutions.id, educationClasses.institutionId))
+    .where(and(eq(educationClasses.id, classId), eq(educationClasses.status, "active"),
+      eq(educationInstitutions.status, "active"))).for("share");
+  if (!institution) return false;
+  if (institution.owner === actorId) return true;
+  const [teacher] = await tx.select({ id: educationClassMembers.id }).from(educationClassMembers)
+    .where(and(eq(educationClassMembers.classId, classId), eq(educationClassMembers.userId, actorId),
+      eq(educationClassMembers.role, "instructor"), eq(educationClassMembers.status, "active"))).for("share");
+  return Boolean(teacher);
 }
 
 export const dbEducationStore: EducationStore = {
@@ -415,6 +433,58 @@ export const dbEducationStore: EducationStore = {
     return row ?? null;
   },
 
+  async createStudentInvites(records) {
+    const first = records[0];
+    if (!first || records.some((item) => item.createdBy !== first.createdBy || item.classId !== first.classId
+      || item.role !== "student" || item.maxUses !== 1)) return [];
+    return db.transaction(async (tx) => {
+      if (!await canManageInvites(tx, first.classId, first.createdBy)) return [];
+      const now = new Date();
+      return tx.insert(educationClassInvites).values(records.map((row) => ({ ...row, createdAt: now }))).returning();
+    });
+  },
+  async revokeInvite(classId, inviteId, actorId) {
+    return db.transaction(async (tx) => {
+      if (!await canManageInvites(tx, classId, actorId)) return null;
+      const [row] = await tx.update(educationClassInvites)
+        .set({ revokedAt: sql`coalesce(${educationClassInvites.revokedAt}, clock_timestamp())` })
+        .where(and(eq(educationClassInvites.classId, classId), eq(educationClassInvites.id, inviteId))).returning();
+      return row ?? null;
+    });
+  },
+  async redeemInvite(invite, userId) {
+    return db.transaction(async (tx) => {
+      const [group] = await tx.select({ id: educationClasses.id }).from(educationClasses)
+        .innerJoin(educationInstitutions, eq(educationInstitutions.id, educationClasses.institutionId))
+        .where(and(eq(educationClasses.id, invite.classId), eq(educationClasses.status, "active"),
+          eq(educationInstitutions.status, "active"))).for("share");
+      if (!group) return null;
+      const [current] = await tx.select().from(educationClassInvites)
+        .where(and(eq(educationClassInvites.id, invite.id), eq(educationClassInvites.classId, group.id),
+          eq(educationClassInvites.codeHash, invite.codeHash))).for("update");
+      if (!current || current.revokedAt || current.usedCount >= current.maxUses || current.expiresAt.getTime() <= Date.now()) return null;
+      // 두 코드로 같은 회원이 동시에 들어와도 한 트랜잭션만 신규 참여를 기록한다.
+      const now = new Date();
+      const [joined] = await tx.insert(educationClassMembers).values({
+        id: createEducationId(), classId: group.id, userId, role: current.role, status: "active",
+        joinedAt: now, createdAt: now, updatedAt: now,
+      }).onConflictDoUpdate({
+        target: [educationClassMembers.classId, educationClassMembers.userId],
+        set: { role: current.role, status: "active", updatedAt: now,
+          joinedAt: sql`greatest(clock_timestamp(), ${educationClassMembers.joinedAt} + interval '1 millisecond')` },
+        setWhere: eq(educationClassMembers.status, "removed"),
+      }).returning();
+      if (!joined) {
+        const [existing] = await tx.select().from(educationClassMembers)
+          .where(and(eq(educationClassMembers.classId, group.id), eq(educationClassMembers.userId, userId),
+            eq(educationClassMembers.status, "active")));
+        return existing ?? null;
+      }
+      await tx.update(educationClassInvites).set({ usedCount: current.usedCount + 1 })
+        .where(eq(educationClassInvites.id, current.id));
+      return joined;
+    });
+  },
   async createInvite(record) {
     const [row] = await db
       .insert(educationClassInvites)
@@ -539,9 +609,14 @@ export const dbEducationStore: EducationStore = {
     const [row] = await db
       .insert(educationSubmissions)
       .values({ ...record, createdAt: now, updatedAt: now })
+      .onConflictDoNothing({ target: [educationSubmissions.assignmentId, educationSubmissions.studentId] })
       .returning();
-    if (!row) throw new Error("education_submission_create_failed");
-    return row;
+    // 교사가 배포하거나 학생이 중복 가입할 때 생성하는 빈 배정만 재사용한다.
+    // 실제 원고가 저장되지 않았으면 기존 행을 성공 응답으로 돌려주지 않는다.
+    const submission = row ?? (record.status === "assigned" && !record.contentRef
+      ? await dbEducationStore.findSubmission(record.assignmentId, record.studentId) : null);
+    if (!submission) throw new Error("education_submission_create_failed");
+    return submission;
   },
   async updateSubmission(id, patch) {
     const [row] = await db

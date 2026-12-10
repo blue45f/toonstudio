@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdir, realpath, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, expect as playwrightExpect } from "@playwright/test";
@@ -21,13 +21,15 @@ const output = resolve(process.env.CLASSROOM_CONVERSATION_BROWSER_OUTPUT || join
   filtered ? `debug-${outputProfile}-${outputTheme}` : ""));
 const entry = "/__classroom-conversation-browser";
 const collection = "/api/education/classes/browser-classroom/conversations";
+const inviteCollection = "/api/education/classes/browser-classroom/invites";
+const sampleCodes = ["ABCDEFGH2345", "JKLMNPQR6789"];
 const actors = { student: "browser-student", teacher: "browser-teacher", "other-student": "browser-other-student" };
 const actorLabels = { student: "학생 계정", teacher: "교사 계정", "other-student": "다른 학생 계정" };
 const allProfiles = [{ name: "desktop", width: 1440, height: 900 }, { name: "mobile", width: 375, height: 812 }]
   .flatMap((profile) => ["light", "dark", "contrast"].map((theme) => ({ ...profile, theme })));
 const profiles = allProfiles.filter((profile) => (!requestedProfile || profile.name === requestedProfile) && (!requestedTheme || profile.theme === requestedTheme));
 const report = {
-  scope: "실제 EducationConversationShareDialog·Section·ReviewPanel, 제품 CSS, auth store의 DEV Chrome 검증",
+  scope: "실제 EducationConversationShareDialog·Section·ReviewPanel·SentencePractice·StudentInviteManager, 제품 CSS, auth store의 DEV Chrome 검증",
   apiEvidence: "명시적 loopback fixture API/HttpOnly fixture 쿠키. 실제 PostgreSQL·운영 API 권한 검증은 별도이며 이 보고서가 대체하지 않는다.",
   sourceHead: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
   workingTreeDirty: Boolean(execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim()),
@@ -40,7 +42,7 @@ let origin = "";
 let fixture = freshFixture();
 const log = (message) => console.log(`[classroom-browser] ${message}`);
 
-function freshFixture() { return { rows: new Map(), requests: [], holdNextShare: false, pending: null }; }
+function freshFixture() { return { rows: new Map(), invites: [], requests: [], holdNextShare: false, pending: null }; }
 function actorOf(request) {
   const cookie = /(?:^|;\s*)classroom-browser-fixture=([^;]+)/u.exec(request.headers.cookie ?? "");
   return cookie && Object.hasOwn(actors, cookie[1]) ? actors[cookie[1]] : null;
@@ -85,6 +87,31 @@ async function fixtureApi(request, response, pathname) {
       class: { id: "browser-classroom", institutionId: "browser-school", name: "연출 탐구반", templateId: "story-direction",
         description: "브라우저 검증 전용", status: "active", createdBy: actors.teacher,
         createdAt: "2026-12-10T01:00:00.000Z", updatedAt: "2026-12-10T01:00:00.000Z" } }] }); return;
+  }
+  if (pathname === inviteCollection || pathname.startsWith(inviteCollection + "/")) {
+    assert.equal(actor, actors.teacher, "교사 외 계정에서 초대 내역을 요청했습니다.");
+    if (pathname === inviteCollection && request.method === "GET") {
+      send(response, 200, { items: fixture.invites }); return;
+    }
+    if (request.method === "POST" && pathname === inviteCollection + "/students") {
+      assert.deepEqual(await readBody(request), { count: 2 });
+      assert.equal(fixture.invites.length, 0, "학생 코드를 중복 발급했습니다.");
+      const now = Date.now();
+      fixture.invites = sampleCodes.map(() => ({
+        id: randomUUID(), classId: "browser-classroom", role: "student", roleLabel: "학생",
+        expiresAt: new Date(now + 30 * 86_400_000).toISOString(), maxUses: 1, usedCount: 0,
+        revokedAt: null, createdAt: new Date(now).toISOString(),
+      }));
+      send(response, 201, { items: fixture.invites.map((invite, index) => ({ invite, code: sampleCodes[index] })) }); return;
+    }
+    if (request.method === "POST" && pathname === inviteCollection + "/" + fixture.invites[0]?.id + "/revoke") {
+      assert.deepEqual(await readBody(request), {});
+      const invite = fixture.invites[0];
+      assert.ok(invite && !invite.revokedAt, "유효한 첫 번째 코드만 취소할 수 있습니다.");
+      invite.revokedAt = new Date().toISOString();
+      send(response, 200, { invite }); return;
+    }
+    throw new Error("허용하지 않은 검증용 초대 API입니다.");
   }
   if (pathname === collection && request.method === "POST") {
     assert.notEqual(actor, actors.teacher, "교사 계정이 학생 사본을 제출했습니다.");
@@ -196,6 +223,110 @@ async function openSubmissions(page) {
   await expect(page.getByRole("button", { name: "공유 목록 새로 불러오기", exact: true })).toBeEnabled();
 }
 
+async function checkSentencePractice(page, key, result) {
+  const toggle = page.getByRole("button", { name: "문장 연습 검증", exact: true });
+  await toggle.click();
+  const selector = "#sentence-practice-fixture .sentence-practice";
+  const sheet = page.locator(selector);
+  const button = (name) => sheet.getByRole("button", { name, exact: true });
+  const field = (name) => sheet.getByRole("textbox", { name, exact: true });
+  const original = "지우가 파란 우산을 펼쳤다.";
+  await expect(button("읽기")).toBeDisabled();
+  await button("예시 불러오기").click();
+  const draft = field("연습할 글");
+  await expect(draft).toHaveValue(/^지우가 파란 우산을 펼쳤다\./u);
+  const text = (await draft.inputValue()) + "\n  네 번째 문장에도  공백이 남는다.  ";
+  await draft.fill(text);
+  await expect(sheet.getByText("연습할 문장 4", { exact: true })).toBeVisible();
+  const pendingFile = page.waitForEvent("download");
+  await button("글 TXT 저장").click();
+  const file = await pendingFile;
+  assert.equal(file.suggestedFilename(), "practice.txt");
+  assert.equal(await readFile(await file.path(), "utf8"), text, "연습 원고의 줄바꿈 또는 공백 손실");
+  await file.delete();
+  await capture(page, key, "practice-writing", result, selector);
+
+  await button("읽기").click();
+  await button("크게 보기").click();
+  await button("읽음 표시").click();
+  await button("다음 문장").click();
+  await expect(sheet.getByText("읽음 1 / 4", { exact: true })).toBeVisible();
+  await expect(sheet.getByText("우산 안쪽에는 작은 별들이 빛났다.", { exact: true })).toBeVisible();
+  await capture(page, key, "practice-reading", result, selector);
+
+  await button("이전 문장").click();
+  await button("타자").click();
+  const typed = field("따라 쓸 문장");
+  await typed.fill(original);
+  // 브라우저의 합성 조합 이벤트로 제출 시점을 검증한다. OS 입력기 자동화는 아니다.
+  await typed.dispatchEvent("compositionstart");
+  await expect(button("채점")).toBeDisabled();
+  await typed.press("Enter");
+  await expect(sheet.getByText(/정확도/u)).toHaveCount(0);
+  await typed.dispatchEvent("compositionend");
+  await expect(button("채점")).toBeEnabled();
+  await typed.press("Enter");
+  await expect(sheet.getByRole("status")).toContainText("정확도 100%");
+  await capture(page, key, "practice-typing", result, selector);
+
+  await button("빈칸 퀴즈").click();
+  await expect(sheet.getByText("정답 0 / 4", { exact: true })).toBeVisible();
+  const answer = field("빈칸에 들어갈 말");
+  await answer.fill("하늘");
+  await button("채점").click();
+  await expect(sheet.getByRole("status")).toContainText("지우가");
+  await button("다음 문장").click();
+  await button("오답 다시 풀기").click();
+  await expect(answer).toHaveValue("");
+  await expect(sheet.getByText("____ 파란 우산을 펼쳤다.", { exact: true })).toBeVisible();
+  await answer.fill("지우가");
+  await button("채점").click();
+  await expect(sheet.getByText("정답 1 / 4", { exact: true })).toBeVisible();
+  await capture(page, key, "practice-quiz", result, selector);
+
+  await changeActor(page, "student");
+  await expect(draft).toHaveValue("");
+  await expect(button("타자")).toBeDisabled();
+  await expect(answer).toHaveCount(0);
+  await capture(page, key, "practice-account-switched", result, selector);
+  await toggle.click();
+  result.actions.push({ action: "write-read-type-quiz-account-switch", sentences: 4, textRoundTrip: true, composition: "synthetic", correctAfterRetry: 1 });
+}
+
+async function checkStudentInvites(page, key, result) {
+  const toggle = page.getByRole("button", { name: "학생 초대 검증", exact: true });
+  const selector = "#student-invite-fixture";
+  const manager = page.locator(selector);
+  const button = (name) => manager.getByRole("button", { name, exact: true });
+  await expect(toggle).toHaveCount(0);
+  await changeActor(page, "teacher");
+  await toggle.click();
+  await button("학생별 코드").click();
+  await manager.getByRole("spinbutton", { name: "학생 수", exact: true }).fill("2");
+  await button("일회용 코드 발급").click();
+  for (const code of sampleCodes) await expect(manager).toContainText(code);
+  assert.equal(fixture.invites.length, 2);
+  assert.ok(fixture.requests.some((request) => request.path === inviteCollection && request.method === "GET"));
+  const [file] = await Promise.all([page.waitForEvent("download"), button("코드 TXT 저장").click()]);
+  const rows = (await readFile(await file.path(), "utf8")).trim().split(/\r?\n/u);
+  assert.deepEqual(rows, sampleCodes.map((code, index) => [index + 1, code, fixture.invites[index].id].join("\t")));
+  await file.delete();
+  await capture(page, key, "student-invites-issued", result, selector);
+  await button("1번 코드 취소").click();
+  assert.equal(fixture.invites[0].revokedAt, null);
+  await button("취소 확정").click();
+  await expect(manager).not.toContainText(sampleCodes[0]);
+  await expect(manager).toContainText(sampleCodes[1]);
+  assert.ok(fixture.invites[0].revokedAt);
+  assert.equal(fixture.invites[1].revokedAt, null);
+  await capture(page, key, "student-invite-revoked", result, selector);
+  await changeActor(page, "other-student");
+  await expect(toggle).toHaveCount(0);
+  await expect(manager).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText(sampleCodes[1]);
+  result.actions.push({ action: "teacher-issue-download-revoke-switch", api: "fixture", issued: 2, textLines: rows.length, revoked: 1 });
+}
+
 async function runProfile(profile) {
   fixture = freshFixture();
   const key = `${profile.name}-${profile.theme}`;
@@ -298,6 +429,10 @@ async function runProfile(profile) {
     await expect(page.getByText("장면 구성 질문 · 실제 브라우저 확인", { exact: true })).toHaveCount(0);
     await capture(page, key, "account-switched", result);
     result.actions.push({ action: "auth-switch-aborts-outstanding-share", expectedAborts: result.expectedAborts.length, completionCallbacks: receipts.length });
+    phase = "sentence-practice";
+    await checkSentencePractice(page, key, result);
+    phase = "student-invites";
+    await checkStudentInvites(page, key, result);
     result.functionalPass = true;
   } catch (error) {
     result.error = error.stack || String(error);
@@ -370,7 +505,7 @@ try {
   report.completedAt = new Date().toISOString();
   report.selectedProfilesPassed = profiles.length > 0 && report.errors.length === 0 && report.serverErrors.length === 0 && report.profiles.length === profiles.length
     && report.profiles.every((profile) => profile.functionalPass && ["consoleErrors", "pageErrors", "failedResponses", "failedRequests", "blockedRequests"].every((key) => profile[key].length === 0)
-      && profile.states.length >= 5 && profile.states.every((state) => state.theme === profile.profile.theme && state.overflow === 0 && state.scopeOverflow === 0
+      && profile.states.length >= 12 && profile.states.every((state) => state.theme === profile.profile.theme && state.overflow === 0 && state.scopeOverflow === 0
         && state.wordBreak === "keep-all" && state.brokenImages.length === 0 && state.smallTargets.length === 0 && state.violations.length === 0 && state.unresolved.length === 0
         && state.selectStyles.every((select) => select.backgroundImage === "none")));
   report.fullMatrixPassed = !filtered && profiles.length === allProfiles.length && report.selectedProfilesPassed;
