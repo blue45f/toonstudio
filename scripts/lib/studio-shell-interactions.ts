@@ -84,7 +84,7 @@ const CLARITY_ACTION_CATEGORIES: Readonly<Record<string, string>> = {
   windows: "workspace", view: "workspace", help: "workspace", device: "workspace", status: "workspace",
 };
 
-/** 기본 그리기 셸의 실제 더보기 → 작업 분류 → 명령 경로를 사용한다. */
+/** 현재 그리기 셸에 표시된 헤더 버튼이나 더보기 메뉴로 명령을 실행한다. */
 export async function runStudioClarityAction(page: Page, actionId: string, timeoutMs?: number): Promise<void> {
   const categoryId = CLARITY_ACTION_CATEGORIES[actionId];
   if (!categoryId) throw new Error(`알 수 없는 Studio 더보기 명령: ${actionId}`);
@@ -105,6 +105,14 @@ export async function runStudioClarityAction(page: Page, actionId: string, timeo
   if (await action.filter({ visible: true }).count() === 0) {
     const taskBrowser = page.locator('[data-studio-drawing-task-browser="true"]').filter({ visible: true });
     if (await taskBrowser.count() === 0) {
+      if (actionId === "layers") {
+        const headerButton = page.locator('button[data-studio-clarity-layers-btn="true"]').filter({ visible: true });
+        if (await headerButton.count() > 0) {
+          await click(await visibleStudioControl(headerButton, "레이어", remaining()));
+          remaining();
+          return;
+        }
+      }
       const trigger = await visibleStudioControl(page.locator('[data-studio-clarity-more-trigger="true"]'), "Studio 더보기", remaining());
       await click(trigger);
       const timeout = remaining();
