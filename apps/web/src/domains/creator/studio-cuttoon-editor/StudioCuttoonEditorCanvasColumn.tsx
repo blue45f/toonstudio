@@ -18,8 +18,7 @@ import { StudioLessonMissionBarSlot } from "./StudioLessonMissionBarSlot";
 import { StudioPixelSelectionHud } from "../StudioPixelSelectionHud";
 import { SELECTION_EXPAND_DEFAULT, expandContractSelection, setSelectionFeather, toggleSelectionInvert, type PixelSelection } from "../studio-selection-tools";
 import { cn } from "@/shared/lib/utils";
-import type { CharacterExpressionId, CharacterInlineQuickState, CharacterPoseId } from "../comic/StudioCharacterInlineQuickBar";
-import type { El, ImageEl } from "../studio-element-model";
+import type { El } from "../studio-element-model";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 const LazyStudioEdgeQuickSlidersAndHoldEyedropper = lazyRetry(
@@ -27,14 +26,12 @@ const LazyStudioEdgeQuickSlidersAndHoldEyedropper = lazyRetry(
   "StudioEdgeQuickSlidersAndHoldEyedropper",
 );
 
-const LazyStudioCharacterInlineQuickBar = lazyRetry(
-  () => import("../comic/StudioCharacterInlineQuickBar").then((mod) => ({ default: mod.StudioCharacterInlineQuickBar })),
-  "StudioCharacterInlineQuickBar",
+const LazyStudioCharacterQuickControls = lazyRetry(
+  () => import("./character-image-edits/StudioCharacterQuickControls").then((mod) => ({ default: mod.StudioCharacterQuickControls })),
+  "StudioCharacterQuickControls",
 );
 
 const CHAR_NAME_RE = /캐릭터|character|인물|주인공|포저|poser|vrm/iu;
-type QuickPreset = { expressionId: CharacterExpressionId; poseId: CharacterPoseId; outfitId: string; flipX: boolean };
-const DEFAULT_QUICK: QuickPreset = { expressionId: "neutral", poseId: "standing", outfitId: "casual-daily", flipX: false };
 
 function isCharacterEl(el: El | null, bibleChars: readonly { name: string }[]): boolean {
   if (!el || el.type !== "image" || el.bg3dScene || el.bg3dLtBundleId) return false;
@@ -42,8 +39,6 @@ function isCharacterEl(el: El | null, bibleChars: readonly { name: string }[]): 
   const name = typeof el.name === "string" ? el.name.trim() : "";
   return name.length > 0 && (CHAR_NAME_RE.test(name) || bibleChars.some((c) => c.name.trim() === name));
 }
-
-const validToken = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 256 && v.trim() === v;
 
 export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSession) {
   const {
@@ -86,7 +81,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
     openStudioCommentInbox, openStudioCommentThreadInReview, pageEditLocked, pageGrade,
     pageGradeCss, pageSequenceOpen, pages, pagesHi, pagesHistory,
     studioRevisionProjectGenerationRef, paintRetouchStrokeLineRef, panelGutter, panelSplitArmed,
-    panelSplitPreview, patchEl, perspectiveEyeLevelY, perspectiveLockHorizon,
+    panelSplitPreview, perspectiveEyeLevelY, perspectiveLockHorizon,
     perspectiveRulerActive, drawingPerspectiveGuideSegments, drawingPerspectiveGuideVanishingPoints,
     pixelDragPreview, pixelOverlayFrame, pixelOverlaySel, pixelToolArmed, pointCommentComposer,
     polyLassoHover, polyLassoSession, pressureCurve, puppetWarpArmed, puppetWarpBusy,
@@ -134,44 +129,11 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
 
   const [charBarManual, setCharBarManual] = useState(false);
   const [charDismissKey, setCharDismissKey] = useState<string | null>(null);
-  const [charOverrides, setCharOverrides] = useState<Record<string, QuickPreset>>({});
 
   const bibleChars = characterBible?.characters ?? [];
   const charElActive = isCharacterEl(selected, bibleChars);
   const selKey = selected?.id ?? "__canvas_char__";
   const charBarActive = !isExporting && !canvasOnlyMode && (charBarManual || (charElActive && charDismissKey !== selKey));
-  const charBarLocked = Boolean(activeSurfaceReviewLocked || pageEditLocked || collaborationDocumentLocked || masterEditMode || saving);
-  const targetImage = selected?.type === "image" ? selected : null;
-  const vrmPreset = targetImage?.vrmScene?.presetSelection;
-  const savedQuick = charOverrides[selKey];
-  const charState: CharacterInlineQuickState = {
-    characterId: selected?.id ?? bibleChars[0]?.id ?? "canvas-character",
-    characterName: (targetImage ? targetImage.name?.trim() || targetImage.vrmScene?.model?.name?.trim() : undefined) || bibleChars[0]?.name?.trim() || "캐릭터",
-    expressionId: savedQuick?.expressionId ?? (validToken(vrmPreset?.expressionId) ? (vrmPreset.expressionId as CharacterExpressionId) : DEFAULT_QUICK.expressionId),
-    poseId: savedQuick?.poseId ?? (validToken(vrmPreset?.poseId) ? (vrmPreset.poseId as CharacterPoseId) : DEFAULT_QUICK.poseId),
-    outfitId: savedQuick?.outfitId ?? DEFAULT_QUICK.outfitId,
-    flipX: targetImage ? Boolean(targetImage.flipped) : (savedQuick?.flipX ?? false),
-  };
-
-  function updateQuick(patch: Partial<QuickPreset>) {
-    const next: QuickPreset = {
-      expressionId: patch.expressionId ?? charState.expressionId,
-      poseId: patch.poseId ?? charState.poseId,
-      outfitId: patch.outfitId ?? charState.outfitId,
-      flipX: patch.flipX ?? charState.flipX,
-    };
-    setCharOverrides((prev) => ({ ...prev, [selKey]: next }));
-    if (charBarLocked || !targetImage || typeof patchEl !== "function") return;
-    const elPatch: Partial<ImageEl> = {};
-    if (patch.flipX !== undefined) elPatch.flipped = patch.flipX;
-    if (targetImage.vrmScene?.kind === "studio-vrm-scene" && (patch.expressionId !== undefined || patch.poseId !== undefined)) {
-      const presetSelection: { poseId?: string; expressionId?: string } = {};
-      if (validToken(next.poseId)) presetSelection.poseId = next.poseId;
-      if (validToken(next.expressionId)) presetSelection.expressionId = next.expressionId;
-      if (Object.keys(presetSelection).length > 0) elPatch.vrmScene = { ...targetImage.vrmScene, presetSelection };
-    }
-    if (Object.keys(elPatch).length > 0) patchEl(targetImage.id, elPatch as Partial<El>);
-  }
   return (
           <div
             id="studio-canvas-workspace"
@@ -648,16 +610,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
             {charBarActive ? (
               <div id="studio-canvas-character-quickbar-host" className="pointer-events-auto max-w-full">
                 <Suspense fallback={null}>
-                  <LazyStudioCharacterInlineQuickBar
-                    state={charState}
-                    anchor={null}
-                    disabled={charBarLocked}
-                    onChangeExpression={(expressionId) => updateQuick({ expressionId })}
-                    onChangePose={(poseId) => updateQuick({ poseId })}
-                    onChangeOutfit={(outfitId) => updateQuick({ outfitId })}
-                    onToggleFlipX={(flipX) => updateQuick({ flipX })}
-                    onReset={() => updateQuick(DEFAULT_QUICK)}
-                  />
+                  <LazyStudioCharacterQuickControls host={s} />
                 </Suspense>
               </div>
             ) : null}

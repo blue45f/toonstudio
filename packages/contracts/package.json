@@ -687,6 +687,16 @@
       "import": "./src/creator-marketplace-review-curation-contract.ts",
       "default": "./src/creator-marketplace-review-curation-contract.ts"
     },
+    "./classroom-conversation": {
+      "types": "./src/classroom-conversation.ts",
+      "import": "./src/classroom-conversation.ts",
+      "default": "./src/classroom-conversation.ts"
+    },
+    "./community-attachments": {
+      "types": "./src/community-attachments.ts",
+      "import": "./src/community-attachments.ts",
+      "default": "./src/community-attachments.ts"
+    },
     "./creator-story-document": {
       "types": "./src/creator-story-document.ts",
       "import": "./src/creator-story-document.ts",

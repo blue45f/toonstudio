@@ -6,6 +6,9 @@ import { Studio3dCharacterStudioInspectorPanel } from "./Studio3dCharacterStudio
 import { createStudioCharacterCompositionDraft } from "./studio-bg3d-character-composition";
 import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
 
+const bookmarkScope = JSON.stringify(["account-a", "work-a", "page-a", "element-a"]);
+const bookmarkKey = "toonstudio.character-composition-presets:" + encodeURIComponent(bookmarkScope);
+
 beforeEach(() => window.localStorage.clear());
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -89,17 +92,113 @@ describe("장면 연결 캐릭터 인스펙터", () => {
   });
 
   it("북마크를 문서·사용자별로 복원하며 scope 변경 때 다른 사용자의 초안을 비운다", () => {
-    const view = render(<Studio3dCharacterStudioInspectorPanel bookmarkScope="account-a/work-a" />);
+    const view = render(<Studio3dCharacterStudioInspectorPanel bookmarkScope={bookmarkScope} />);
     fireEvent.change(screen.getByLabelText("어깨 너비"), { target: { value: "70" } });
     fireEvent.change(screen.getByLabelText("북마크 이름"), { target: { value: "주인공" } });
     fireEvent.click(screen.getByRole("button", { name: "북마크 저장" }));
     expect(window.localStorage.length).toBe(1);
-    view.rerender(<Studio3dCharacterStudioInspectorPanel bookmarkScope="account-b/work-a" />);
-    expect(screen.queryByText("주인공")).toBeNull();
-    expect(screen.getByLabelText("어깨 너비")).toHaveProperty("value", "0");
-    view.rerender(<Studio3dCharacterStudioInspectorPanel bookmarkScope="account-a/work-a" />);
+    for (const identity of [
+      ["account-b", "work-a", "page-a", "element-a"], ["account-a", "work-b", "page-a", "element-a"],
+      ["account-a", "work-a", "page-b", "element-a"], ["account-a", "work-a", "page-a", "element-b"],
+    ]) {
+      view.rerender(<Studio3dCharacterStudioInspectorPanel bookmarkScope={JSON.stringify(identity)} />);
+      expect(screen.queryByText("주인공")).toBeNull();
+      expect(screen.getByLabelText("어깨 너비")).toHaveProperty("value", "0");
+    }
+    view.unmount();
+    render(<Studio3dCharacterStudioInspectorPanel bookmarkScope={bookmarkScope} />);
     fireEvent.click(screen.getByRole("button", { name: "불러오기" }));
     expect(screen.getByLabelText("어깨 너비")).toHaveProperty("value", "70");
+  });
+
+  it.each(["quota", "ignored"] as const)("%s 저장 실패에서 기존 북마크와 현재 초안을 유지하며 성공을 표시하지 않는다", (failure) => {
+    const insert = vi.fn<StudioBg3dInsertScenePrimitives>(() => true);
+    const applyCamera = vi.fn(() => true);
+    const view = render(<Studio3dCharacterStudioInspectorPanel bookmarkScope={bookmarkScope}
+      onInsertScenePrimitives={insert} onApplySceneCamera={applyCamera} />);
+    fireEvent.change(screen.getByLabelText("어깨 너비"), { target: { value: "70" } });
+    fireEvent.change(screen.getByLabelText("북마크 이름"), { target: { value: "기존 설정" } });
+    fireEvent.click(screen.getByRole("button", { name: "북마크 저장" }));
+    const before = window.localStorage.getItem(bookmarkKey); expect(before).not.toBeNull();
+    fireEvent.change(screen.getByLabelText("어깨 너비"), { target: { value: "65" } });
+    fireEvent.change(screen.getByLabelText("북마크 이름"), { target: { value: "저장 실패 설정" } });
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      if (failure === "quota") throw new DOMException("용량 부족", "QuotaExceededError");
+    });
+    fireEvent.click(screen.getByRole("button", { name: "북마크 저장" }));
+    expect(screen.getByRole("status").textContent).toContain("저장을 확인하지 못했습니다");
+    expect(screen.getByRole("status").textContent).not.toContain("저장했습니다");
+    expect(screen.getAllByRole("button", { name: "불러오기" })).toHaveLength(1);
+    expect(screen.queryByText("저장 실패 설정")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "기존 설정 북마크 삭제" }));
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("status").textContent).toContain("현재 목록과 설정은 유지됩니다");
+    expect(screen.getAllByRole("button", { name: "불러오기" })).toHaveLength(1);
+    expect(screen.getByLabelText("어깨 너비")).toHaveProperty("value", "65");
+    expect(window.localStorage.getItem(bookmarkKey)).toBe(before);
+    expect(insert).not.toHaveBeenCalled(); expect(applyCamera).not.toHaveBeenCalled();
+    write.mockRestore(); view.unmount();
+    render(<Studio3dCharacterStudioInspectorPanel bookmarkScope={bookmarkScope} />);
+    fireEvent.click(screen.getByRole("button", { name: "불러오기" }));
+    expect(screen.getByLabelText("어깨 너비")).toHaveProperty("value", "70");
+  });
+
+  it("북마크는 제한된 설정만 다시 저장하며 저장·불러오기가 장면과 카메라 명령을 실행하지 않는다", () => {
+    const draft = createStudioCharacterCompositionDraft();
+    const extra = { manuscript: "원고를 재저장하지 않음", scene: { objects: ["scene-node"] }, camera: { fov: 15 } };
+    window.localStorage.setItem(bookmarkKey, JSON.stringify([{ id: "existing", name: "기존 설정", ...extra, draft: { ...draft, ...extra } }]));
+    const insert = vi.fn<StudioBg3dInsertScenePrimitives>(() => true);
+    const applyCamera = vi.fn(() => true);
+    render(<Studio3dCharacterStudioInspectorPanel bookmarkScope={bookmarkScope}
+      onInsertScenePrimitives={insert} onApplySceneCamera={applyCamera} />);
+    fireEvent.click(screen.getByRole("button", { name: "불러오기" }));
+    fireEvent.change(screen.getByLabelText("어깨 너비"), { target: { value: "70" } });
+    fireEvent.click(screen.getByTestId("td-camera-23-presets-tab"));
+    fireEvent.change(screen.getByLabelText("렌즈"), { target: { value: "WideAngle" } });
+    fireEvent.change(screen.getByLabelText("북마크 이름"), { target: { value: "수정 설정" } });
+    fireEvent.click(screen.getByRole("button", { name: "북마크 저장" }));
+    const stored: unknown = JSON.parse(window.localStorage.getItem(bookmarkKey) ?? "null");
+    expect(stored).toEqual([
+      { id: "existing", name: "기존 설정", draft },
+      { id: expect.any(String), name: "수정 설정", draft: { ...draft, body: { ...draft.body, shoulderWidth: 70 } } },
+    ]);
+    expect(screen.getByRole("status").textContent).toContain("브라우저에 저장했습니다");
+    fireEvent.click(screen.getByTestId("td-body-21-bones-tab"));
+    fireEvent.change(screen.getByLabelText("어깨 너비"), { target: { value: "45" } });
+    const saved = screen.getAllByRole("button", { name: "불러오기" })[1]; if (!saved) throw new Error("북마크 fixture 누락");
+    fireEvent.click(saved);
+    expect(screen.getByLabelText("어깨 너비")).toHaveProperty("value", "70");
+    fireEvent.click(screen.getByTestId("td-camera-23-presets-tab"));
+    expect(screen.getByLabelText("렌즈")).toHaveProperty("value", "WideAngle");
+    expect(insert).not.toHaveBeenCalled(); expect(applyCamera).not.toHaveBeenCalled();
+  });
+
+  it("200000자 저장본은 읽되 북마크를 20개까지만 저장한다", () => {
+    const draft = createStudioCharacterCompositionDraft();
+    const presets = Array.from({ length: 19 }, (_, index) => ({ id: String(index), name: "설정 " + index, draft }));
+    window.localStorage.setItem(bookmarkKey, JSON.stringify(presets).padEnd(200_000, " "));
+    render(<Studio3dCharacterStudioInspectorPanel bookmarkScope={bookmarkScope} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.change(screen.getByLabelText("북마크 이름"), { target: { value: "스무 번째 설정" } });
+    const save = screen.getByRole("button", { name: "북마크 저장" }); fireEvent.click(save);
+    expect(screen.getAllByRole("button", { name: "불러오기" })).toHaveLength(20);
+    const raw = window.localStorage.getItem(bookmarkKey); if (!raw) throw new Error("북마크 fixture 누락");
+    expect(raw.length).toBeLessThanOrEqual(200_000);
+    expect(save).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByLabelText("북마크 이름"), { target: { value: "추가 설정" } }); fireEvent.click(save);
+    expect(window.localStorage.getItem(bookmarkKey)).toBe(raw);
+  });
+
+  it.each(["count", "characters"] as const)("%s 한도를 넘은 저장본을 덮어쓰지 않는다", (limit) => {
+    const draft = createStudioCharacterCompositionDraft();
+    const presets = Array.from({ length: limit === "count" ? 21 : 1 }, (_, index) => ({ id: String(index), name: "설정 " + index, draft }));
+    const raw = limit === "characters" ? JSON.stringify(presets).padEnd(200_001, " ") : JSON.stringify(presets);
+    window.localStorage.setItem(bookmarkKey, raw); const write = vi.spyOn(Storage.prototype, "setItem");
+    render(<Studio3dCharacterStudioInspectorPanel bookmarkScope={bookmarkScope} />);
+    fireEvent.change(screen.getByLabelText("북마크 이름"), { target: { value: "새 설정" } });
+    expect(screen.getByRole("button", { name: "북마크 저장" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("alert").textContent).toContain("덮어쓰기를 막기 위해");
+    expect(write).not.toHaveBeenCalled(); expect(window.localStorage.getItem(bookmarkKey)).toBe(raw);
   });
 
   it("손상된 저장값을 덮어쓰지 않는다", () => {

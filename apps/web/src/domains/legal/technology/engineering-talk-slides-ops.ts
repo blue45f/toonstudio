@@ -12,7 +12,7 @@ import type { TalkSlide } from "./engineering-talk-types";
 /** 링크 라벨의 챕터 수는 발행 챕터 목록에서 계산한다(손으로 쓴 숫자가 낡는 일을 막는다). */
 const CHAPTER_COUNT = PUBLISHED_ENGINEERING_CHAPTERS.length;
 /** scripts/ci-required-vitest-targets.txt의 대상 수. 콘텐츠 테스트가 정본과 대조한다. */
-const CORE_VITEST_TARGET_COUNT = 1233;
+const CORE_VITEST_TARGET_COUNT = 1276;
 
 /* ── 무료로 세운 서비스 ───────────────────────────────────────────────────── */
 

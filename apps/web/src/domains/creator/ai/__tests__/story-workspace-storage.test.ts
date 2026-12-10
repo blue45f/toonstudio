@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useApp } from "@/shared/lib/store";
 import { createStoryStorageDocument, createStoryStorageFixture, storyTestKey } from "../__fixtures__/story-workspace-storage-fixture";
 import { createStoryWorkspaceDocument, STORY_BACKUP_MAX_BYTES } from "../story-workspace-document";
-import { createStoryWorkspaceStorage, STORY_RECOVERY_NAMESPACE, STORY_WORKSPACE_NAMESPACE, StoryStorageConflictError } from "../story-workspace-storage";
+import { createStoryWorkspaceStorage, STORY_RECOVERY_NAMESPACE, STORY_WORKSPACE_NAMESPACE, StoryStorageConflictError, StoryStorageUnverifiedError } from "../story-workspace-storage";
 
 const initialAuth = (() => {
   const { userId, authGeneration, sessionToken } = useApp.getState();
@@ -197,5 +197,91 @@ describe("스토리 SQLite 저장·복구 권위", () => {
     await expect(h.store.save(manuscript("새 원고"), full.receipt)).rejects.toThrow("세대 한도");
     expect(h.read(STORY_WORKSPACE_NAMESPACE, key)).toBe(full.receipt.raw);
     expect([...h.rows.keys()].some((key) => key.includes(STORY_RECOVERY_NAMESPACE))).toBe(false);
+  });
+
+  it("CAS가 true를 반환해도 실제 읽기 값이 다르면 저장 완료로 인정하지 않는다", async () => {
+    const h = createStoryStorageFixture(); const key = storyTestKey("ignored-success");
+    const first = await h.store.read(key);
+    h.database.kvCompareAndSet.mockResolvedValueOnce(true);
+    await expect(h.store.save(manuscript("보존할 편집"), first.receipt)).rejects.toBeInstanceOf(StoryStorageUnverifiedError);
+    expect(h.read(STORY_WORKSPACE_NAMESPACE, key)).toBeNull();
+    expect(h.database.kvCompareAndSet).toHaveBeenCalledTimes(1);
+  });
+
+  it("성공 ACK 뒤 읽기만 실패해도 원문 확인 재시도는 같은 편집을 재전송하지 않는다", async () => {
+    const h = createStoryStorageFixture(); const key = storyTestKey("readback-only-failure");
+    const first = await h.store.read(key); const document = createStoryStorageDocument("기록됐지만 미확정인 원고");
+    h.database.kvGet.mockRejectedValueOnce(new Error("readback unavailable"));
+    await expect(h.store.save(document, first.receipt)).rejects.toMatchObject({ name: "StoryStorageUnverifiedError",
+      attempted: { receipt: { storageRevision: 1 }, document } });
+    const written = h.read(STORY_WORKSPACE_NAMESPACE, key);
+    const confirmed = await h.store.save(document, first.receipt);
+    expect(confirmed.receipt.raw).toBe(written);
+    expect(confirmed.receipt.storageRevision).toBe(1);
+    expect(h.database.kvCompareAndSet).toHaveBeenCalledTimes(1);
+  });
+
+  it("CAS 이후 범위가 바뀌면 새 읽기 요청도 보내지 않고 이전 영수증을 확정하지 않는다", async () => {
+    const h = createStoryStorageFixture(); const key = storyTestKey("scope-after-commit");
+    const first = await h.store.read(key); let allowed = true;
+    const commit = h.database.kvCompareAndSet.getMockImplementation();
+    if (!commit) throw new Error("CAS fixture가 없습니다.");
+    h.database.kvGet.mockClear();
+    h.database.kvCompareAndSet.mockImplementationOnce(async (...args) => { const result = await commit(...args); allowed = false; return result; });
+    await expect(h.store.save(manuscript("이전 범위"), first.receipt, () => allowed)).rejects.toHaveProperty("name", "AbortError");
+    expect(h.database.kvGet).not.toHaveBeenCalled();
+    expect(first.receipt.raw).toBeNull();
+    expect(h.read(STORY_WORKSPACE_NAMESPACE, key)).not.toBeNull();
+  });
+
+  it("원본 보관의 성공 응답도 읽어서 확인하기 전에는 손상 행을 교체하지 않는다", async () => {
+    const h = createStoryStorageFixture(); const key = storyTestKey("archive-readback");
+    const damaged = "{원본 보관 확인 필요"; h.write(STORY_WORKSPACE_NAMESPACE, key, damaged);
+    const first = await h.store.read(key); const memoryDocument = manuscript("현재 편집");
+    h.database.kvCompareAndSet.mockResolvedValueOnce(true);
+    await expect(h.store.save(memoryDocument, first.receipt, undefined, { memoryDocument })).rejects.toThrow("원본을 보존하지 못해");
+    expect(h.read(STORY_WORKSPACE_NAMESPACE, key)).toBe(damaged);
+    expect(h.database.kvCompareAndSet).toHaveBeenCalledTimes(1);
+  });
+
+  it("원본 보관 도중 다른 writer가 확정하면 복구 CAS도 그 원고를 덮지 않는다", async () => {
+    const h = createStoryStorageFixture(); const scope = "archive-race"; const key = storyTestKey(scope);
+    const damaged = "{보존할 손상 원본"; h.write(STORY_WORKSPACE_NAMESPACE, key, damaged);
+    const first = await h.store.read(key); const memoryDocument = manuscript("내 편집");
+    const commit = h.database.kvCompareAndSet.getMockImplementation();
+    if (!commit) throw new Error("CAS fixture가 없습니다.");
+    h.database.kvCompareAndSet.mockImplementationOnce(async (...args) => { const result = await commit(...args); h.seed(scope, manuscript("다른 writer 확정"), 4); return result; });
+    await expect(h.store.save(memoryDocument, first.receipt, undefined, { memoryDocument })).rejects.toBeInstanceOf(StoryStorageConflictError);
+    const actual = await h.store.read(key);
+    expect(actual.document?.canvasText).toBe("다른 writer 확정");
+    const originals = (await h.store.listRecovery(actual.receipt)).entries;
+    expect(originals.some((entry) => entry.raw === damaged)).toBe(true);
+    expect(originals.some((entry) => entry.document?.canvasText === "내 편집")).toBe(true);
+  });
+
+  it("서로 다른 손상 원본을 복구해도 먼저 보존한 원문을 덮어쓰지 않는다", async () => {
+    const h = createStoryStorageFixture(); const key = storyTestKey("immutable-originals");
+    const document = manuscript("안전한 편집");
+    h.write(STORY_WORKSPACE_NAMESPACE, key, "{첫 원문");
+    await h.store.save(document, (await h.store.read(key)).receipt, undefined, { memoryDocument: document });
+    h.write(STORY_WORKSPACE_NAMESPACE, key, "{두 번째 원문");
+    const saved = await h.store.save(document, (await h.store.read(key)).receipt, undefined, { memoryDocument: document });
+    const raws = (await h.store.listRecovery(saved.receipt)).entries.map((entry) => entry.raw);
+    expect(raws).toEqual(expect.arrayContaining(["{첫 원문", "{두 번째 원문"]));
+  });
+
+  it("다른 문서의 envelope와 잘못된 컷 순서는 기존 원본을 바꾸지 않는다", async () => {
+    const h = createStoryStorageFixture(); const key = storyTestKey("key-validation");
+    h.seed("other-key", manuscript("다른 문서"));
+    const otherRaw = h.read(STORY_WORKSPACE_NAMESPACE, storyTestKey("other-key"));
+    if (otherRaw === null) throw new Error("다른 문서 fixture가 없습니다.");
+    h.write(STORY_WORKSPACE_NAMESPACE, key, otherRaw);
+    const mismatch = await h.store.read(key);
+    expect(mismatch.warning).toContain("계정·문서 범위"); expect(mismatch.document).toBeNull();
+    expect(h.read(STORY_WORKSPACE_NAMESPACE, key)).toBe(otherRaw);
+    const empty = await h.store.read(storyTestKey("invalid-cuts"));
+    const story = manuscript("첫 컷\n-----\n두 번째 컷");
+    await expect(h.store.save({ ...story, cuts: [...story.cuts].reverse() }, empty.receipt)).rejects.toThrow();
+    expect(h.database.kvCompareAndSet).not.toHaveBeenCalled();
   });
 });

@@ -1,213 +1,313 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
+import { useApp } from "@/shared/lib/store";
 import { TG_AUTOSAVE_DEBOUNCE_MS } from "./story-cut-splitter-suite";
 import { createStoryWorkspaceDocument, parseStoryWorkspaceDocument, storyWorkspaceStorageKey, type StoryWorkspaceDocument } from "./story-workspace-document";
-import { storyWorkspaceStorage, StoryStorageConflictError, type StoryStorageReceipt, type StoryStorageSnapshot, type StoryRecoveryEntry } from "./story-workspace-storage";
+import { storyWorkspaceStorage, StoryStorageConflictError, StoryStorageUnverifiedError,
+  type StoryStorageReceipt, type StoryStorageSnapshot, type StoryRecoveryEntry } from "./story-workspace-storage";
 import { acknowledgeClosingStoryWrite, awaitClosingStoryWrite, scheduleClosingStoryWrite, StoryClosingAcknowledgementError } from "./story-workspace-close";
-import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
+import { studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 
-interface StoryState {
+export interface StoryWorkspaceState {
   readonly document: StoryWorkspaceDocument;
   readonly documentGeneration: number;
   readonly dirty: boolean;
+  readonly hasLocalEdits: boolean;
   readonly blocked: boolean;
   readonly needsChoice: boolean;
   readonly loading: boolean;
   readonly saving: boolean;
   readonly error: string;
+  readonly code: "unavailable" | "corrupt" | "conflict" | "unverified" | "scope-changed" | null;
   readonly recoveryRaw: string | null;
   readonly receipt: StoryStorageReceipt | null;
+  readonly attempted: StoryStorageSnapshot | null;
   readonly recoveryEntries: readonly StoryRecoveryEntry[];
   readonly recoveryCursor?: string;
 }
+interface ControllerOptions {
+  readonly workspaceId?: string;
+  readonly initialText: string;
+  readonly isCurrent: () => boolean;
+  readonly restored?: StoryWorkspaceState;
+  readonly onState?: (state: StoryWorkspaceState) => void;
+}
 type Guard = () => boolean;
-function errorMessage(error: unknown): string { return error instanceof Error ? error.message : String(error); }
-function initialState(key: string | null, initialText: string): StoryState {
-  return { document: createStoryWorkspaceDocument(initialText), documentGeneration: 0, dirty: true, blocked: false, needsChoice: false, loading: key !== null,
-    saving: false, error: "", recoveryRaw: null, receipt: null, recoveryEntries: [] };
+const sameDocument = (a: StoryWorkspaceDocument | null, b: StoryWorkspaceDocument | null) => JSON.stringify(a) === JSON.stringify(b);
+const errorMessage = (error: unknown) => error instanceof Error ? error.message : String(error);
+const choiceMessage = "저장본과 현재 편집이 다릅니다. 두 원본을 보존한 뒤 저장할 내용을 선택해 주세요.";
+
+/** SQLite 확인 전의 같은 탭 초안만 보관한다. 닫기 저장이 실패해도 경고와 원문을 지우지 않는다. */
+const pendingDrafts = new Map<string, { readonly owner: symbol; readonly state: StoryWorkspaceState }>();
+let removeUnloadGuard: (() => void) | null = null;
+function preservePending(key: string, owner: symbol, state: StoryWorkspaceState): void {
+  if (state.saving || state.dirty && (state.hasLocalEdits || !state.loading)) pendingDrafts.set(key, { owner, state });
+  else if (pendingDrafts.get(key)?.owner === owner) pendingDrafts.delete(key);
+  if (pendingDrafts.size === 0) { removeUnloadGuard?.(); removeUnloadGuard = null; return; }
+  if (removeUnloadGuard || typeof window === "undefined") return;
+  const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+  window.addEventListener("beforeunload", beforeUnload);
+  removeUnloadGuard = () => window.removeEventListener("beforeunload", beforeUnload);
 }
 
-/** 영수증을 받은 SQLite 저장만 완료로 표시한다. 범위 없는 임시 작업은 메모리에만 둔다. */
-export function useStoryWorkspace(workspaceId: string | undefined, initialText: string) {
-  const key = storyWorkspaceStorageKey(workspaceId);
-  const [state, setState] = useState(() => initialState(key, initialText));
-  const latest = useRef(state);
-  const activeKey = useRef(key);
-  activeKey.current = key;
-  const guard = useRef<Guard>(() => false);
-  const writeQueue = useRef<Promise<boolean>>(Promise.resolve(false));
-  const initialDocument = useRef(state.document);
-  const initialAuth = useRef(captureStudioComicAuthScope());
-  const didLoad = useRef(false);
-  const publish = useCallback((change: (current: StoryState) => StoryState) => {
-    latest.current = change(latest.current);
-    setState(latest.current);
-  }, []);
+/** 한 계정·문서 수명이 상태와 비동기 queue를 함께 소유한다. 저장 정본은 영수증 기반 SQLite 하나다. */
+export function createStoryWorkspaceController(options: ControllerOptions) {
+  const key = storyWorkspaceStorageKey(options.workspaceId);
+  let state: StoryWorkspaceState = options.restored ? { ...options.restored, loading: Boolean(key), saving: false } : {
+    document: createStoryWorkspaceDocument(options.initialText), documentGeneration: 0, dirty: true, hasLocalEdits: false,
+    blocked: false, needsChoice: false, loading: Boolean(key), saving: false, error: "", code: null,
+    recoveryRaw: null, receipt: null, attempted: null, recoveryEntries: [],
+  };
+  // 서버 본문으로 자동 교체할 수 있는 것은 최초의 손대지 않은 임시 문서뿐이다.
+  const initialDocument = state.hasLocalEdits || state.receipt?.raw || state.needsChoice || state.documentGeneration
+    ? null : state.document;
+  let active = false;
+  let epoch = 0;
+  let loaded = false;
+  let recoveryEpoch = 0;
+  let inFlight: Promise<boolean> | null = null;
+  let replacing = false;
+  const listeners = new Set<() => void>();
+  const current = () => active && options.isCurrent();
+  const emit = (patch: Partial<StoryWorkspaceState>) => {
+    state = { ...state, ...patch }; options.onState?.(state); listeners.forEach((listener) => listener());
+  };
+  const fail = (cause: unknown) => {
+    const conflict = cause instanceof StoryStorageConflictError;
+    const unverified = cause instanceof StoryStorageUnverifiedError;
+    const closing = cause instanceof StoryClosingAcknowledgementError;
+    emit({ loading: false, saving: false, blocked: true, error: errorMessage(cause),
+      code: conflict ? "conflict" : unverified ? "unverified" : cause instanceof Error && cause.name === "AbortError" ? "scope-changed" : "unavailable",
+      ...(conflict ? { receipt: cause.snapshot.receipt, recoveryRaw: cause.snapshot.receipt.raw, needsChoice: true }
+        : unverified ? { attempted: cause.attempted, needsChoice: replacing || state.needsChoice }
+          : closing ? { receipt: cause.receipt, needsChoice: true } : {}) });
+  };
+  const acknowledge = (snapshot: StoryStorageSnapshot, captured: StoryWorkspaceDocument, replace = false) => {
+    const dirty = !replace && state.document !== captured && !sameDocument(state.document, snapshot.document);
+    emit({ receipt: snapshot.receipt, attempted: null, loading: false, saving: false, dirty, hasLocalEdits: dirty,
+      blocked: false, needsChoice: false, code: null, error: "", recoveryRaw: null,
+      ...(replace && snapshot.document ? { document: snapshot.document, documentGeneration: state.documentGeneration + 1 } : {}) });
+  };
 
-  const fail = useCallback((cause: unknown, current: Guard) => {
-    if (!current()) return;
-    publish((previous) => ({ ...previous, loading: false, saving: false, blocked: true, error: errorMessage(cause),
-      ...(cause instanceof StoryStorageConflictError ? {
-        receipt: cause.snapshot.receipt, recoveryRaw: cause.snapshot.receipt.raw, needsChoice: true,
-      } : cause instanceof StoryClosingAcknowledgementError ? {
-        receipt: cause.receipt, needsChoice: true,
-      } : {}) }));
-  }, [publish]);
-
-  const loadStorage = useCallback(async (current = guard.current): Promise<boolean> => {
-    if (!key || !current()) return false;
-    publish((previous) => ({ ...previous, loading: true }));
+  async function load(): Promise<boolean> {
+    if (!key) return false;
+    if (!current()) {
+      if (active) fail(new DOMException("이 스토리의 계정이나 문서가 바뀌어 저장소를 읽지 않았습니다.", "AbortError"));
+      return false;
+    }
+    const run = ++epoch; const startDocument = state.document; const wasLoaded = loaded;
+    const alive = () => current() && epoch === run;
+    emit({ loading: true });
     try {
-      const closing = await awaitClosingStoryWrite(key, current);
-      if (!current()) return false;
-      if (closing) publish((previous) => ({ ...previous, needsChoice: true, blocked: true, error: closing.error,
-        document: !didLoad.current && previous.document === initialDocument.current ? closing.document : previous.document,
-      }));
-      const snapshot = await storyWorkspaceStorage.read(key, current);
-      if (!current()) return false;
-      const untouched = !didLoad.current && latest.current.document === initialDocument.current;
-      const needsChoice = Boolean(snapshot.warning) || latest.current.needsChoice
-        || !untouched && snapshot.receipt.raw !== (latest.current.receipt?.raw ?? null);
-      didLoad.current = true;
-      publish((previous) => ({ ...previous,
-        document: untouched && snapshot.document ? snapshot.document : previous.document,
-        dirty: !untouched || snapshot.document === null,
-        receipt: snapshot.receipt, loading: false, blocked: needsChoice, needsChoice,
-        error: snapshot.warning || (needsChoice ? "저장본과 현재 편집이 다릅니다. 두 원본을 보존한 뒤 저장할 내용을 선택해 주세요." : ""),
-        recoveryRaw: needsChoice ? snapshot.receipt.raw : null,
-      }));
-      return true;
-    } catch (cause) { fail(cause, current); return false; }
-  }, [fail, key, publish]);
-
-  useEffect(() => {
-    let active = true;
-    const documentAtMount = initialDocument.current;
-    const authAtMount = initialAuth.current;
-    const current = () => active && activeKey.current === key;
-    guard.current = current;
-    if (key) void loadStorage(current);
-    return () => {
-      active = false;
-      const closing = latest.current;
-      if (key && closing.dirty && (didLoad.current || closing.document !== documentAtMount)) {
-        void scheduleClosingStoryWrite(key, closing.document, closing.receipt,
-          () => studioComicAuthScopeIsCurrent(authAtMount), writeQueue.current.then(() => latest.current.receipt),
-          () => latest.current.needsChoice || latest.current.blocked);
-      }
-    };
-  }, [key, loadStorage]);
-
-  const enqueue = useCallback((operation: (receipt: StoryStorageReceipt, current: Guard) => Promise<StoryStorageSnapshot>,
-    expectedDocument: StoryWorkspaceDocument, replaceDocument: boolean, allowBlocked = false): Promise<boolean> => {
-    const lifetime = guard.current;
-    const current = () => lifetime() && (!replaceDocument || latest.current.document === expectedDocument);
-    const work = async () => {
-      if (!current() || !latest.current.receipt || latest.current.loading || latest.current.blocked && !allowBlocked) return false;
-      publish((previous) => ({ ...previous, saving: true }));
-      try {
-        const snapshot = await operation(latest.current.receipt, current);
-        if (!current()) return false;
-        await acknowledgeClosingStoryWrite(snapshot.receipt.key, snapshot.receipt, current);
-        if (!current()) return false;
-        publish((previous) => ({ ...previous, receipt: snapshot.receipt, saving: false, blocked: false, needsChoice: false, error: "", recoveryRaw: null,
-          document: replaceDocument && snapshot.document ? snapshot.document : previous.document,
-          documentGeneration: previous.documentGeneration + (replaceDocument ? 1 : 0),
-          dirty: !replaceDocument && previous.document !== expectedDocument,
-        }));
+      const closing = await awaitClosingStoryWrite(key, alive);
+      if (!alive()) return false;
+      if (closing) emit({ needsChoice: true, blocked: true, error: closing.error,
+        ...(!state.hasLocalEdits && state.document === startDocument ? { document: closing.document, dirty: true, hasLocalEdits: true } : {}) });
+      const snapshot = await storyWorkspaceStorage.read(key, alive);
+      if (!alive()) return false;
+      loaded = true;
+      const attemptedMatches = state.attempted !== null && state.attempted.receipt.raw === snapshot.receipt.raw;
+      // 닫기 queue가 저장을 이어서 완료했어도 실제 전체 본문·단조 증가 revision을 다시 읽어야 확인한다.
+      const storedLocalEdit = state.hasLocalEdits && snapshot.document !== null && sameDocument(state.document, snapshot.document)
+        && snapshot.receipt.storageRevision >= (state.receipt?.storageRevision ?? 0);
+      if (!snapshot.warning && !state.needsChoice && (attemptedMatches || storedLocalEdit)) {
+        acknowledge(snapshot, state.attempted?.document ?? state.document);
         return true;
-      } catch (cause) { fail(cause, lifetime); return false; }
-      finally { if (lifetime() && latest.current.saving) publish((previous) => ({ ...previous, saving: false })); }
-    };
-    const task = writeQueue.current.then(work, work);
-    writeQueue.current = task;
-    return task;
-  }, [fail, publish]);
-
-  const saveNow = useCallback((): Promise<boolean> => {
-    const current = latest.current;
-    if (!key || current.blocked || current.loading) return Promise.resolve(false);
-    return enqueue((receipt, alive) => storyWorkspaceStorage.save(current.document, receipt, alive), current.document, false);
-  }, [enqueue, key]);
-
-  useEffect(() => {
-    if (!key || !state.dirty || state.blocked || state.loading || state.saving) return;
-    const timer = window.setTimeout(() => { void saveNow(); }, TG_AUTOSAVE_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [key, saveNow, state.document, state.dirty, state.blocked, state.loading, state.saving]);
-
-  useEffect(() => {
-    const flush = () => { if (latest.current.dirty && !latest.current.blocked) void saveNow(); };
-    const beforeUnload = (event: BeforeUnloadEvent) => {
-      if (key && (latest.current.dirty || latest.current.saving)) { event.preventDefault(); event.returnValue = ""; }
-    };
-    window.addEventListener("pagehide", flush);
-    window.addEventListener("beforeunload", beforeUnload);
-    return () => { window.removeEventListener("pagehide", flush); window.removeEventListener("beforeunload", beforeUnload); };
-  }, [key, saveNow]);
-
-  const update = useCallback((patch: Partial<StoryWorkspaceDocument>) => {
-    publish((current) => {
-      const bodyChanged = patch.canvasText !== undefined && patch.canvasText !== current.document.canvasText;
-      if (bodyChanged && current.document.bodyRevision >= Number.MAX_SAFE_INTEGER) {
-        return { ...current, error: "본문 버전 한도에 도달했습니다. 백업을 내려받고 새 스토리로 시작해 주세요." };
       }
-      return { ...current, dirty: true, document: { ...current.document, ...patch,
-        bodyRevision: current.document.bodyRevision + (bodyChanged ? 1 : 0), updatedAt: new Date().toISOString() } };
+      const untouched = !wasLoaded && !state.hasLocalEdits && !state.needsChoice && state.document === startDocument;
+      const needsChoice = Boolean(snapshot.warning) || state.needsChoice
+        || !untouched && snapshot.receipt.raw !== (state.receipt?.raw ?? null);
+      emit({ document: untouched && snapshot.document ? snapshot.document : state.document,
+        dirty: untouched ? snapshot.document === null : state.dirty, hasLocalEdits: untouched ? false : state.hasLocalEdits,
+        receipt: snapshot.receipt, loading: false, blocked: needsChoice, needsChoice,
+        error: snapshot.warning || (needsChoice ? choiceMessage : ""),
+        code: snapshot.warning ? "corrupt" : needsChoice ? "conflict" : null,
+        recoveryRaw: needsChoice ? snapshot.receipt.raw : null, attempted: needsChoice ? state.attempted : null });
+      return !needsChoice;
+    } catch (cause) { if (alive()) fail(cause); return false; }
+  }
+
+  async function flush(): Promise<boolean> {
+    if (!key || !loaded || !current() || state.loading || state.blocked || !state.receipt) return false;
+    while (state.dirty && current()) {
+      const captured = state.document; const receipt = state.receipt;
+      if (!receipt || state.loading || state.blocked) return false;
+      const run = epoch; const alive = () => current() && epoch === run;
+      emit({ saving: true });
+      try {
+        const snapshot = await storyWorkspaceStorage.save(captured, receipt, alive);
+        if (!alive()) return false;
+        await acknowledgeClosingStoryWrite(snapshot.receipt.key, snapshot.receipt, alive);
+        if (!alive()) return false;
+        acknowledge(snapshot, captured);
+      } catch (cause) { if (alive()) fail(cause); return false; }
+    }
+    return current() && !state.dirty;
+  }
+  function saveNow(): Promise<boolean> {
+    if (inFlight) return inFlight;
+    inFlight = Promise.resolve().then(flush).finally(() => { inFlight = null; });
+    return inFlight;
+  }
+
+  function replace(operation: (receipt: StoryStorageReceipt, alive: Guard, document: StoryWorkspaceDocument) => Promise<StoryStorageSnapshot>): Promise<boolean> {
+    if (!key || !current() || !state.receipt || state.loading || inFlight) return Promise.resolve(false);
+    const captured = state.document; const receipt = state.receipt; const run = epoch;
+    const lifetime = () => current() && epoch === run;
+    const alive = () => lifetime() && state.document === captured;
+    replacing = true;
+    emit({ saving: true });
+    inFlight = Promise.resolve().then(async () => {
+      try {
+        const snapshot = await operation(receipt, alive, captured);
+        if (!alive()) return false;
+        await acknowledgeClosingStoryWrite(snapshot.receipt.key, snapshot.receipt, alive);
+        if (!alive()) return false;
+        loaded = true; acknowledge(snapshot, captured, true); return true;
+      } catch (cause) { if (lifetime()) fail(cause); return false; }
+      finally { if (lifetime() && state.saving) emit({ saving: false }); replacing = false; inFlight = null; }
     });
-  }, [publish]);
-
-  const replaceDocument = useCallback((document: StoryWorkspaceDocument) => {
-    publish((current) => ({ ...current, dirty: true, documentGeneration: current.documentGeneration + 1,
-      document: { ...document, updatedAt: new Date().toISOString() } }));
-  }, [publish]);
-
-  const importDocument = useCallback((raw: string) => {
-    const document = parseStoryWorkspaceDocument(raw);
-    replaceDocument(document);
-  }, [replaceDocument]);
-
-  const recoverStorage = useCallback((): Promise<boolean> => {
-    const document = latest.current.document;
-    return enqueue((receipt, current) => storyWorkspaceStorage.save(document, receipt, current, { memoryDocument: document }), document, true, true);
-  }, [enqueue]);
-  const importLegacy = useCallback((): Promise<boolean> => {
-    const document = latest.current.document;
-    return enqueue((receipt, current) => storyWorkspaceStorage.importLegacy(receipt, document, current), document, true, true);
-  }, [enqueue]);
-  const restoreEntry = useCallback((entry: StoryRecoveryEntry): Promise<boolean> => {
-    if (!entry.document) return Promise.resolve(false);
-    const document = latest.current.document;
+    return inFlight;
+  }
+  const recoverStorage = () => replace((receipt, alive, document) => storyWorkspaceStorage.save(document, receipt, alive, { memoryDocument: document }));
+  const importLegacy = () => replace((receipt, alive, document) => storyWorkspaceStorage.importLegacy(receipt, document, alive));
+  const restoreEntry = (entry: StoryRecoveryEntry) => {
     const restored = entry.document;
-    return enqueue((receipt, current) => storyWorkspaceStorage.save(restored, receipt, current, { memoryDocument: document }), document, true, true);
-  }, [enqueue]);
-  const loadRecovery = useCallback(async (more = false): Promise<boolean> => {
-    const receipt = latest.current.receipt;
-    const current = guard.current;
-    if (!receipt || !current()) return false;
+    return restored ? replace((receipt, alive, document) => storyWorkspaceStorage.save(restored, receipt, alive, { memoryDocument: document })) : Promise.resolve(false);
+  };
+
+  async function loadRecovery(more = false): Promise<boolean> {
+    const receipt = state.receipt; const run = ++recoveryEpoch;
+    const alive = () => current() && recoveryEpoch === run;
+    if (!receipt || !alive()) return false;
     try {
-      const page = await storyWorkspaceStorage.listRecovery(receipt, more ? latest.current.recoveryCursor : undefined, current);
-      if (!current()) return false;
-      publish((previous) => ({ ...previous, recoveryEntries: more ? [...previous.recoveryEntries, ...page.entries] : page.entries,
-        recoveryCursor: page.nextCursor }));
+      const page = await storyWorkspaceStorage.listRecovery(receipt, more ? state.recoveryCursor : undefined, alive);
+      if (!alive()) return false;
+      emit({ recoveryEntries: more ? [...state.recoveryEntries, ...page.entries] : page.entries, recoveryCursor: page.nextCursor });
       return true;
-    } catch (cause) { fail(cause, current); return false; }
-  }, [fail, publish]);
-  const retryStorage = useCallback(async () => {
-    const current = guard.current;
+    } catch (cause) { if (alive()) fail(cause); return false; }
+  }
+  async function retryStorage(): Promise<boolean> {
+    if (!key || !current() || state.loading || inFlight) return false;
+    const run = epoch; const alive = () => current() && epoch === run;
+    emit({ loading: true });
     try {
       const { retryFailedStudioLocalDatabaseOpen } = await import("../studio-local-database-runtime");
-      if (!current()) return false;
+      if (!alive()) return false;
       await retryFailedStudioLocalDatabaseOpen();
-      return loadStorage(current);
-    } catch (cause) { fail(cause, current); return false; }
-  }, [fail, loadStorage]);
+      if (!alive()) return false;
+      if (!await load()) return false;
+      return state.dirty ? saveNow() : !state.blocked;
+    } catch (cause) { if (alive()) fail(cause); return false; }
+  }
 
-  const getDocument = useCallback(() => latest.current.document, []);
-  const getDocumentGeneration = useCallback(() => latest.current.documentGeneration, []);
-  const canReplaceInitialDocument = useCallback(() => !latest.current.loading && !latest.current.blocked
-    && latest.current.document === initialDocument.current, []);
+  /** 현재 원고의 다운로드 뒤 명시적으로 호출한다. 복구 목록에도 보존한 후에만 저장본으로 바꾼다. */
+  async function reloadStoredDocument(): Promise<boolean> {
+    if (!key || !current() || state.loading || inFlight) return false;
+    const captured = state.document; const run = ++epoch;
+    const lifetime = () => current() && epoch === run;
+    const alive = () => lifetime() && state.document === captured;
+    emit({ loading: true });
+    try {
+      const snapshot = await storyWorkspaceStorage.read(key, alive);
+      if (!alive()) return false;
+      if (snapshot.warning) throw new Error(snapshot.warning);
+      await storyWorkspaceStorage.archiveDocument(snapshot.receipt, captured, alive);
+      if (!alive()) return false;
+      await acknowledgeClosingStoryWrite(key, snapshot.receipt, alive);
+      if (!alive()) return false;
+      loaded = true;
+      emit({ document: snapshot.document ?? createStoryWorkspaceDocument(options.initialText), documentGeneration: state.documentGeneration + 1,
+        receipt: snapshot.receipt, attempted: null, dirty: snapshot.document === null, hasLocalEdits: false,
+        loading: false, saving: false, blocked: false, needsChoice: false, error: "", code: null, recoveryRaw: null });
+      return true;
+    } catch (cause) { if (lifetime()) fail(cause); return false; }
+    finally { if (lifetime() && state.loading) emit({ loading: false }); }
+  }
 
-  return { ...state, key, update, replaceDocument, importDocument, saveNow, recoverStorage, importLegacy, restoreEntry,
-    loadRecovery, retryStorage, getDocument, getDocumentGeneration, canReplaceInitialDocument };
+  function replaceDocument(document: StoryWorkspaceDocument) {
+    if (!current()) return;
+    emit({ document: { ...document, updatedAt: new Date().toISOString() }, documentGeneration: state.documentGeneration + 1,
+      dirty: true, hasLocalEdits: true });
+  }
+
+  function dispose() { active = false; epoch += 1; recoveryEpoch += 1; options.onState?.(state); }
+  function close() {
+    const closing = state;
+    if (key && closing.dirty && (loaded || closing.hasLocalEdits)) {
+      const replacementAtClose = replacing;
+      const pending = inFlight ? inFlight.then(() => state.receipt) : Promise.resolve(state.receipt);
+      void scheduleClosingStoryWrite(key, closing.document, closing.receipt, options.isCurrent, pending,
+        () => replacementAtClose || state.needsChoice || state.blocked).then(async () => {
+        const retained = await awaitClosingStoryWrite(key, options.isCurrent);
+        if (!retained && options.isCurrent()) options.onState?.({ ...closing, dirty: false, hasLocalEdits: false, saving: false });
+      });
+    }
+    dispose();
+  }
+  return {
+    key, getSnapshot: () => state, getDocument: () => state.document, getDocumentGeneration: () => state.documentGeneration,
+    canReplaceInitialDocument: () => current() && !state.loading && !state.blocked && !state.hasLocalEdits
+      && state.document === initialDocument,
+    replaceDocument,
+    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    activate() { active = true; options.onState?.(state); }, dispose, close,
+    load, saveNow, recoverStorage, importLegacy, restoreEntry, loadRecovery, retryStorage, reloadStoredDocument,
+    repairStorage: () => state.code === "corrupt" ? recoverStorage() : Promise.resolve(false),
+    update(patch: Partial<StoryWorkspaceDocument>) {
+      if (!current()) return;
+      const bodyChanged = patch.canvasText !== undefined && patch.canvasText !== state.document.canvasText;
+      if (bodyChanged && state.document.bodyRevision >= Number.MAX_SAFE_INTEGER) {
+        emit({ error: "본문 버전 한도에 도달했습니다. 백업을 내려받고 새 스토리로 시작해 주세요." });
+        return;
+      }
+      emit({ document: { ...state.document, ...patch, bodyRevision: state.document.bodyRevision + (bodyChanged ? 1 : 0),
+        updatedAt: new Date().toISOString() }, dirty: true, hasLocalEdits: true });
+    },
+    importDocument(raw: string) {
+      replaceDocument(parseStoryWorkspaceDocument(raw));
+    },
+  };
+}
+
+function matchesWorkspaceOwner(workspaceId: string | undefined, userId: string | null): boolean {
+  if (!workspaceId) return true;
+  try {
+    const scope: unknown = JSON.parse(workspaceId);
+    return !Array.isArray(scope) || (scope[0] !== "story" && scope[0] !== "stories") || scope[1] === (userId ?? "guest");
+  }
+  catch { return true; }
+}
+
+export function useStoryWorkspace(workspaceId: string | undefined, initialText: string) {
+  const userId = useApp((state) => state.userId);
+  const authGeneration = useApp((state) => state.authGeneration);
+  const sessionToken = useApp((state) => state.sessionToken);
+  const seed = useRef(initialText);
+  const controller = useMemo(() => {
+    const auth = { userId, authGeneration, sessionToken }; const owner = Symbol("story-draft");
+    const key = storyWorkspaceStorageKey(workspaceId); const draftKey = key ? JSON.stringify([userId, key]) : null;
+    return createStoryWorkspaceController({ workspaceId, initialText: seed.current,
+      restored: draftKey ? pendingDrafts.get(draftKey)?.state : undefined,
+      isCurrent: () => matchesWorkspaceOwner(workspaceId, userId) && studioComicAuthScopeIsCurrent(auth),
+      onState: (state) => { if (draftKey && matchesWorkspaceOwner(workspaceId, userId)) preservePending(draftKey, owner, state); },
+    });
+  }, [workspaceId, userId, authGeneration, sessionToken]);
+  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  useEffect(() => { controller.activate(); void controller.load(); return () => controller.close(); }, [controller]);
+  useEffect(() => {
+    if (!controller.key || !state.dirty || state.blocked || state.loading || state.saving) return;
+    const timer = window.setTimeout(() => { void controller.saveNow(); }, TG_AUTOSAVE_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [controller, state.document, state.dirty, state.blocked, state.loading, state.saving]);
+  useEffect(() => {
+    const flush = () => { if (controller.getSnapshot().dirty && !controller.getSnapshot().blocked) void controller.saveNow(); };
+    window.addEventListener("pagehide", flush); return () => window.removeEventListener("pagehide", flush);
+  }, [controller]);
+  return { ...state, key: controller.key, update: controller.update, importDocument: controller.importDocument,
+    getDocument: controller.getDocument, getDocumentGeneration: controller.getDocumentGeneration,
+    canReplaceInitialDocument: controller.canReplaceInitialDocument, replaceDocument: controller.replaceDocument,
+    saveNow: controller.saveNow, recoverStorage: controller.recoverStorage, importLegacy: controller.importLegacy,
+    restoreEntry: controller.restoreEntry, loadRecovery: controller.loadRecovery, retryStorage: controller.retryStorage,
+    repairStorage: controller.repairStorage, reloadStoredDocument: controller.reloadStoredDocument };
 }

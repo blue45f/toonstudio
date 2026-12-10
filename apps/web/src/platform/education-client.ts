@@ -2,6 +2,7 @@
 // 인증은 공유 클라이언트의 HttpOnly 세션 쿠키만 사용하므로 호출부는
 // x-user-id나 브라우저 저장 토큰을 별도로 전달하지 않는다.
 import { api, apiPath } from "@/platform/api";
+import type { ClassroomConversationCreateInput, ClassroomConversationDetail, ClassroomConversationList, ClassroomConversationReviewInput, ClassroomConversationSummary } from "@toonstudio/contracts/classroom-conversation";
 
 export type EducationInstitutionKind =
   | "university"
@@ -162,6 +163,31 @@ export function formatEducationKrw(amountKrw: number): string {
   return `${amountKrw.toLocaleString("ko-KR")}원`;
 }
 
+function classroomConversationPath(classId: string, id?: string): string {
+  return `/education/classes/${encodeURIComponent(classId)}/conversations${id ? `/${encodeURIComponent(id)}` : ""}`;
+}
+
+export function shareEducationConversation(classId: string, input: ClassroomConversationCreateInput, signal?: AbortSignal) {
+  return api.post<{ conversation: ClassroomConversationDetail }>(classroomConversationPath(classId), input, { signal });
+}
+
+export function fetchEducationConversations(classId: string, cursor?: string, signal?: AbortSignal) {
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  return api.get<ClassroomConversationList>(`${classroomConversationPath(classId)}${query}`, { signal, cache: "no-store" });
+}
+
+export function fetchEducationConversation(classId: string, id: string, signal?: AbortSignal) {
+  return api.get<{ conversation: ClassroomConversationDetail }>(classroomConversationPath(classId, id), { signal, cache: "no-store" });
+}
+
+export function reviewEducationConversation(classId: string, id: string, input: ClassroomConversationReviewInput, signal?: AbortSignal) {
+  return api.post<{ conversation: ClassroomConversationDetail }>(`${classroomConversationPath(classId, id)}/review`, input, { signal });
+}
+
+export function revokeEducationConversation(classId: string, id: string, signal?: AbortSignal) {
+  return api.post<{ conversation: ClassroomConversationSummary }>(`${classroomConversationPath(classId, id)}/revoke`, {}, { signal });
+}
+
 export async function fetchMyEducationInstitutions(): Promise<{
   items: readonly EducationInstitution[];
 }> {
@@ -200,7 +226,7 @@ export async function createEducationClass(
   );
 }
 
-export async function fetchMyEducationClasses(): Promise<{
+export async function fetchMyEducationClasses(signal?: AbortSignal): Promise<{
   items: readonly {
     class: EducationClass;
     institutionName: string;
@@ -213,7 +239,7 @@ export async function fetchMyEducationClasses(): Promise<{
       institutionName: string;
       role: EducationClassRole;
     }[];
-  }>("/education/classes/me");
+  }>("/education/classes/me", { signal, cache: "no-store" });
 }
 
 export async function createEducationClassInvite(

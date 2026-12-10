@@ -8,6 +8,7 @@ import { createStoryWorkspaceDocument, storyWorkspaceStorageKey } from "../story
 import { createStoryStorageFixture } from "../__fixtures__/story-workspace-storage-fixture";
 import { STORY_WORKSPACE_NAMESPACE } from "../story-workspace-storage";
 import { awaitClosingStoryWrite } from "../story-workspace-close";
+import { useApp } from "@/shared/lib/store";
 
 const { encodeDocument, download, acquireDatabase } = vi.hoisted(() => ({ encodeDocument: vi.fn(), download: vi.fn(), acquireDatabase: vi.fn() }));
 vi.mock("../story-workspace-storage", async (importOriginal) => {
@@ -18,6 +19,10 @@ vi.mock("../story-document-export", () => ({ encodeStoryDocument: encodeDocument
 vi.mock("../../export/studio-export", () => ({ downloadBlob: download }));
 vi.mock("../../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: acquireDatabase }));
 let storage = createStoryStorageFixture();
+const initialAuth = (() => {
+  const { userId, authGeneration, sessionToken } = useApp.getState();
+  return { userId, authGeneration, sessionToken };
+})();
 
 function deferred<T>() {
   let finish: ((value: T) => void) | undefined;
@@ -55,9 +60,37 @@ afterEach(async () => {
       .filter(([namespace]) => namespace === STORY_WORKSPACE_NAMESPACE).map(([, key]) => key));
     await Promise.all([...keys].map((key) => awaitClosingStoryWrite(key, () => true)));
   });
+  useApp.setState(initialAuth);
 });
 
 describe("스토리 파일 작업의 문서 수명", () => {
+  it("같은 문서라도 인증 세대가 바뀌면 이전 백업 읽기가 새 편집을 바꾸지 않는다", async () => {
+    useApp.setState({ userId: "story-file-owner", authGeneration: 1, sessionToken: "synthetic-file-session" });
+    const read = deferred<string>();
+    render(<StudioStoryWorkspace workspaceId="same-document-auth-file" scriptInput="현재 원고" />);
+    chooseBackup(read.promise);
+    act(() => { useApp.setState({ authGeneration: 2 }); });
+    fireEvent.change(screen.getByLabelText("스토리 본문"), { target: { value: "새 인증에서 입력한 원고" } });
+    await act(async () => { read.resolve(backup("이전 인증의 백업")); });
+    expectBody("새 인증에서 입력한 원고");
+  });
+
+  it("같은 문서의 인증이 바뀌면 생성 요청을 취소하고 늦은 응답을 표시하지 않는다", async () => {
+    useApp.setState({ userId: "story-generation-owner", authGeneration: 1, sessionToken: "synthetic-generation-session" });
+    const response = deferred<string>(); let signal: AbortSignal | undefined;
+    const generate = vi.fn((request: { signal: AbortSignal }) => { signal = request.signal; return response.promise; });
+    render(<StudioStoryWorkspace workspaceId="same-document-auth-generation" scriptInput="작성 중인 원고" onGenerateStory={generate} />);
+    fireEvent.click(screen.getByText("이야기 설정과 생성 요청"));
+    fireEvent.change(screen.getByLabelText("생성 요청"), { target: { value: "다음 장면" } });
+    fireEvent.click(screen.getByRole("button", { name: "AI 스토리 생성" }));
+    expect(generate).toHaveBeenCalledOnce();
+    act(() => { useApp.setState({ authGeneration: 2 }); });
+    expect(signal?.aborted).toBe(true);
+    fireEvent.change(screen.getByLabelText("스토리 본문"), { target: { value: "새 인증의 현재 본문" } });
+    await act(async () => { response.resolve("이전 인증의 늦은 응답"); });
+    expectBody("새 인증의 현재 본문"); expect(screen.queryByLabelText("생성 결과 검토")).toBeNull();
+  });
+
   it("여러 백업을 선택하면 가장 최근 선택만 반영한다", async () => {
     const first = deferred<string>();
     const second = deferred<string>();

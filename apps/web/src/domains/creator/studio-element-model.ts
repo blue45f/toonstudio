@@ -104,6 +104,8 @@ export interface ImageEl {
   bundleSourceCredit?: StudioBundleSourceCredit;
   /** 이미지에 귀속되어 자동저장 및 프로젝트 아카이브에 함께 보존되는 이름 있는 선택. */
   savedSelections?: StudioSavedSelectionLibrary;
+  /** 미리보기 확인 후 적용한 AI 캐릭터 수정 지시. 원본 백업은 별도 레이어로 남긴다. */
+  characterImagePreset?: import("./comic/character-image-presets").CharacterImagePreset;
   id: string;
   type: "image";
   src: string;

@@ -2,8 +2,8 @@ import { getAuthorData } from "../../../../../packages/core/src/catalog/author";
 import {
   getCreatorPublicProfile,
 } from "../../server/creator/follows";
-import { getSeries } from "../creator/series";
-import { getWork } from "../../server/creator/works";
+import { getSeries } from "../../server/creator/publication";
+import { getWork } from "../../server/creator/publication-api";
 import { getFanPost } from "../../server/community";
 import { getGovernedCafeBySlug } from "../community/community-governance";
 import { CollaborationService } from "../collaboration/collaboration.service";
