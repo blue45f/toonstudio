@@ -132,12 +132,14 @@ export function verifyDesktopRelease(root = DEFAULT_ROOT) {
     requireText(mainSource, "autoUpdater", "자동 업데이트 연결");
     requireText(mainSource, "contextIsolation: true", "contextIsolation");
     requireText(mainSource, "nodeIntegration: false", "nodeIntegration 차단");
+    requireText(mainSource, "sandbox: true", "preload sandbox");
+    requireText(mainSource, 'path.join(__dirname, "preload.cjs")', "CommonJS preload");
     requireText(mainSource, "detectSteamRuntime", "Steam 실행 감지");
   }
-  const preloadPath = requireFile(path.join("src", "preload.ts"));
+  const preloadPath = requireFile(path.join("src", "preload.cts"));
   if (existsSync(preloadPath)) {
     requireText(
-      readText(path.join("src", "preload.ts")),
+      readText(path.join("src", "preload.cts")),
       "contextBridge.exposeInMainWorld",
       "preload contextBridge",
     );

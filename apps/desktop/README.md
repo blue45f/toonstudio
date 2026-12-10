@@ -9,7 +9,7 @@ Windows·macOS 설치 프로그램을 만들고, Steam 배포를 준비하고, �
 
 - `src/main.ts` — 메인 프로세스: 창, 딥링크(`toonstudio://`), 자동 업데이트,
   오프라인 안내 페이지.
-- `src/preload.ts` — 렌더러에 노출하는 최소 API(`window.toonstudioDesktop`).
+- `src/preload.cts` — sandbox 창에서 `preload.cjs`로 실행되며 렌더러에 최소 API(`window.toonstudioDesktop`)를 노출한다.
 - `src/config.ts` — 앱 식별자·URL·창 크기 등 순수 설정.
 - `src/update/check-update.ts` — 업데이트 피드 검증·버전 비교 순수 로직.
 - `assets/offline.html` — 오프라인일 때 보여주는 안내 페이지.
