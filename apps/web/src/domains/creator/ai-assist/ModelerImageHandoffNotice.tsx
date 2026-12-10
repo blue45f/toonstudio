@@ -19,13 +19,11 @@ export function ModelerImageHandoffNotice(props: Props) {
 
 function HandoffNotice({ id, scope, locked, inputFingerprint, hasExistingInput, onApply }: Props & { readonly id: string }) {
   const t = useBilingual("studio.modelerImageHandoff");
-  const [confirmedInput, setConfirmedInput] = useState<string | null>(null);
   const [applied, setApplied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const handoff = readModelerImageHandoff(id, scope);
-  const confirmed = confirmedInput === inputFingerprint;
   const apply = () => {
-    if (locked || (hasExistingInput && !confirmed)) return;
+    if (locked) return;
     const current = readModelerImageHandoff(id, scope);
     if (!current) { setError(t("준비한 설명이 만료되었거나 계정·작품이 바뀌었어요. 모델러에서 다시 준비해 주세요.", "The brief expired or the account or project changed. Prepare it again in the modeler.")); return; }
     try {
@@ -42,8 +40,18 @@ function HandoffNotice({ id, scope, locked, inputFingerprint, hasExistingInput, 
     <details className="min-w-0 text-sm text-fg"><summary className="flex min-h-11 cursor-pointer items-center">{t("적용할 설명과 크기 보기", "Review the description and size")}</summary>
       <p className="whitespace-pre-wrap break-words text-sm leading-6 [overflow-wrap:anywhere]">{handoff.prompt}</p><p className="mt-2 tabular-nums">{handoff.size}</p>
     </details>
-    {hasExistingInput ? <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-fg"><input type="checkbox" checked={confirmed} disabled={locked} onChange={(event) => setConfirmedInput(event.target.checked ? inputFingerprint : null)} />{t("현재 프롬프트와 크기를 바꾸는 데 동의해요", "I agree to replace the current prompt and size")}</label> : null}
-    <button type="button" className={BUTTON} disabled={locked || (hasExistingInput && !confirmed)} onClick={apply}>{t("준비한 컷 설명 적용", "Apply the prepared panel description")}</button>
+    <HandoffInputConsent key={inputFingerprint} locked={locked} hasExistingInput={hasExistingInput} onApply={apply} />
     {error ? <p role="alert" className="text-sm leading-6 text-bad">{error}</p> : null}
   </section>;
+}
+
+/** 입력이 바뀌면 동의만 새로 받는다. A→B→A로 돌아와도 이전 체크는 복원하지 않는다. */
+function HandoffInputConsent({ locked, hasExistingInput, onApply }: Pick<Props, "locked" | "hasExistingInput"> & { readonly onApply: () => void }) {
+  const t = useBilingual("studio.modelerImageHandoff");
+  const [confirmed, setConfirmed] = useState(false);
+  const disabled = locked || (hasExistingInput && !confirmed);
+  return <>
+    {hasExistingInput ? <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-fg"><input type="checkbox" checked={confirmed} disabled={locked} onChange={(event) => setConfirmed(event.target.checked)} />{t("현재 프롬프트와 크기를 바꾸는 데 동의해요", "I agree to replace the current prompt and size")}</label> : null}
+    <button type="button" className={BUTTON} disabled={disabled} onClick={() => { if (!disabled) onApply(); }}>{t("준비한 컷 설명 적용", "Apply the prepared panel description")}</button>
+  </>;
 }

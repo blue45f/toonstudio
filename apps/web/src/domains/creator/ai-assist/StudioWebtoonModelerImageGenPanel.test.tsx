@@ -78,7 +78,7 @@ describe("웹툰 모델러의 확인된 준비 상태", () => {
   });
   it("컷 프리뷰를 선언적 SVG로 렌더링하고 비정상 select 값으로 DOM XSS를 주입할 수 없다", () => {
     const { container } = render(<StudioWebtoonModelerImageGenPanel />);
-    const preview = screen.getByLabelText("웹툰 모델러 컷 프리뷰");
+    const preview = screen.getByRole("img", { name: "웹툰 모델러 컷 프리뷰" });
     expect(preview.querySelector("svg")).not.toBeNull();
     expect(preview.querySelector("script")).toBeNull();
 

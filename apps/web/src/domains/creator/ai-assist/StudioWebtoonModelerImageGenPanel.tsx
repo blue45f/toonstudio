@@ -171,7 +171,7 @@ function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: Stud
                   const matched = WEBTOON_ART_STYLES.find((style) => style.id === e.target.value);
                   if (matched) setScene((prev) => ({ ...prev, artStyle: matched.id }));
                 }}
-                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg sm:min-h-9"
+                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               >
                 {WEBTOON_ART_STYLES.map((style) => (
                   <option key={style.id} value={style.id}>
@@ -188,7 +188,7 @@ function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: Stud
                   const matched = ASPECT_OPTIONS.find((ratio) => ratio === e.target.value);
                   if (matched) setScene((prev) => ({ ...prev, aspectRatio: matched }));
                 }}
-                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg sm:min-h-9"
+                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               >
                 {ASPECT_OPTIONS.map((ratio) => (
                   <option key={ratio} value={ratio}>
@@ -208,7 +208,7 @@ function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: Stud
                   const matched = CAMERA_OPTIONS.find((opt) => opt.value === e.target.value);
                   if (matched) setScene((prev) => ({ ...prev, cameraShot: matched.value }));
                 }}
-                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg sm:min-h-9"
+                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               >
                 {CAMERA_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -225,7 +225,7 @@ function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: Stud
                   const matched = LIGHTING_OPTIONS.find((opt) => opt.value === e.target.value);
                   if (matched) setScene((prev) => ({ ...prev, lighting: matched.value }));
                 }}
-                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg sm:min-h-9"
+                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               >
                 {LIGHTING_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -242,7 +242,7 @@ function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: Stud
               type="text"
               value={scene.backgroundPrompt}
               onChange={(e) => setScene((prev) => ({ ...prev, backgroundPrompt: e.target.value }))}
-              className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg sm:min-h-9"
+              className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
             />
           </label>
 
@@ -254,7 +254,7 @@ function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: Stud
               <button
                 type="button"
                 onClick={handleAddCharacter}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:min-h-8"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised"
               >
                 <Plus className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                 캐릭터 추가
@@ -264,7 +264,7 @@ function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: Stud
               {scene.characters.map((ch) => (
                 <li
                   key={ch.id}
-                  className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-1.5 text-xs sm:min-h-9"
+                  className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-1.5 text-xs"
                 >
                   <div className="min-w-0 truncate">
                     <span className="font-medium text-fg">{ch.name}</span>{" "}
@@ -274,7 +274,7 @@ function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: Stud
                     type="button"
                     aria-label={`${ch.name} 제거`}
                     onClick={() => handleRemoveCharacter(ch.id)}
-                    className="grid min-h-11 min-w-11 shrink-0 place-items-center text-fg-3 transition-colors duration-150 hover:text-bad sm:min-h-8 sm:min-w-8"
+                    className="grid min-h-11 min-w-11 shrink-0 place-items-center text-fg-3 transition-colors duration-150 hover:text-bad"
                   >
                     <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
                   </button>
@@ -287,6 +287,7 @@ function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: Stud
         <div className="order-1 flex flex-col items-center gap-2.5 rounded-lg border border-line bg-canvas p-2.5 md:order-2">
           <div
             className="max-w-[240px] w-full overflow-hidden rounded-md border border-line md:max-w-none"
+            role="img"
             aria-label="웹툰 모델러 컷 프리뷰"
           >
             {/* 문자열 HTML 삽입 대신 React 선언적 SVG로 프리뷰를 렌더링해 DOM XSS 경로를 차단한다. */}
@@ -296,6 +297,7 @@ function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: Stud
               width={previewViewBox.vw}
               height={previewViewBox.vh}
               className="block h-auto w-full"
+              aria-hidden="true"
             >
               <defs>
                 <linearGradient id={previewGradientId} x1="0" y1="0" x2="0" y2="1">
@@ -392,7 +394,7 @@ function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: Stud
       </div>
 
       <details className="rounded-lg border border-line bg-card px-3 py-2 text-xs">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-medium text-fg-2 sm:min-h-8 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-medium text-fg-2 [&::-webkit-details-marker]:hidden">
           <span>컴파일된 생성 프롬프트 · 패스 계획</span>
           <span className="tabular-nums text-fg-3">{compiled.renderPasses.join(" → ")}</span>
         </summary>
@@ -403,7 +405,7 @@ function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: Stud
           <button
             type="button"
             onClick={() => void copyPrompt()}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:min-h-8 sm:w-auto sm:self-end"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:w-auto sm:self-end"
           >
             {copiedPrompt ? (
               <Check className="size-3.5 shrink-0 text-good" strokeWidth={1.5} aria-hidden="true" />

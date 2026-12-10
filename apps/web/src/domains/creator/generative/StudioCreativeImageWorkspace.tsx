@@ -72,6 +72,7 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
   const [source, setSource] = useState<CreativeImageInput | null>(null);
   const [references, setReferences] = useState<CreativeImageReference[]>([]);
   const [size, setSize] = useState<StudioAiImageSize>("1024x1024");
+  const [sizeChosen, setSizeChosen] = useState(false);
   const [batchCount, setBatchCount] = useState(1);
   const [kits, setKits] = useState<BrandKit[]>([]);
   const [palettes, setPalettes] = useState<StudioNamedPalette[]>([]);
@@ -268,7 +269,7 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
       {busy || unsaved ? <span className={cn(BUTTON, "opacity-60")} aria-disabled="true">{bt("이미지 AI 연결", "Connect image AI")}</span>
         : <Link to="/settings/ai" className={BUTTON}>{bt("이미지 AI 연결", "Connect image AI")}<ArrowRight size={16} aria-hidden="true" /></Link>}
     </header>
-    <ModelerImageHandoffNotice scope={sessionScope} locked={locked || unsaved} hasExistingInput={Boolean(prompt.trim() || source || references.length || operation !== "generate")}
+    <ModelerImageHandoffNotice scope={sessionScope} locked={locked || unsaved} hasExistingInput={Boolean(prompt.trim() || source || references.length || operation !== "generate" || sizeChosen)}
       inputFingerprint={JSON.stringify([operation, prompt, size, inputRevision.current, source?.name, source?.resultId, references.map(({ id, role, label, guidance }) => [id, role, label, guidance])])} onApply={(handoff) => {
         if (!alive.current || controller.current || locked || unsaved || !sameModelerImageHandoffScope(sessionScope, currentModelerImageHandoffScope(projectId))) return false;
         setOperation("generate"); setPrompt(handoff.prompt); setSize(handoff.size); setError(null); return true;
@@ -338,7 +339,7 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
         <div className="grid grid-cols-2 gap-3">
           <label className="min-w-0 space-y-2 text-sm text-fg" htmlFor={uid + "-size"}><span>{bt("요청 비율", "Requested aspect")}</span>
             <select id={uid + "-size"} className={FIELD} value={size} disabled={locked || !requestUsesSize} onChange={(event) => {
-              const choice = SIZES.find((item) => item.id === event.target.value); if (choice) setSize(choice.id);
+              const choice = SIZES.find((item) => item.id === event.target.value); if (choice) { setSize(choice.id); setSizeChosen(true); }
             }}>{SIZES.map((item) => <option key={item.id} value={item.id}>{bt(item.ko, item.en)}</option>)}</select></label>
           <label className="min-w-0 space-y-2 text-sm text-fg" htmlFor={uid + "-count"}><span>{bt("후보 수", "Candidates")}</span>
             <select id={uid + "-count"} className={FIELD} value={batchCount} disabled={locked} onChange={(event) => setBatchCount(Number(event.target.value))}>{[1, 2, 3, 4].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
