@@ -246,14 +246,32 @@ test("새 캔버스의 잉크·Undo·Redo를 다운로드로 확인하고 다시
   await expect(page.locator('[data-studio-page-sequence-strip="true"]')).toBeHidden();
   const surface = page.locator("[data-studio-skia-document-surface]");
   const canvas = page.locator(".konvajs-content");
+  await expect(page.locator('[data-studio-canvas-input-state="ready"]')).toBeVisible();
   await expect(canvas).toBeVisible();
   const blankImage = await downloadCurrentPng(page, testInfo, "drawing-blank");
-  const bounds = await canvas.boundingBox();
-  expect(bounds).not.toBeNull();
-  if (!bounds) throw new Error("실제 캔버스 위치를 확인하지 못했습니다.");
-  await page.mouse.move(bounds.x + bounds.width * 0.35, bounds.y + bounds.height * 0.42);
+  // 세로 원고는 브라우저보다 훨씬 길다. 실제 입력을 받을 수 있는 교차 영역에 획을 그린다.
+  const points = await canvas.evaluate((stage) => {
+    const viewport = stage.closest("[data-studio-canvas-viewport]")?.getBoundingClientRect();
+    if (!viewport) throw new Error("실제 캔버스 뷰포트를 찾지 못했습니다.");
+    const bounds = stage.getBoundingClientRect();
+    const left = Math.max(bounds.left, viewport.left, 0);
+    const top = Math.max(bounds.top, viewport.top, 0);
+    const width = Math.min(bounds.right, viewport.right, innerWidth) - left;
+    const height = Math.min(bounds.bottom, viewport.bottom, innerHeight) - top;
+    const point = (horizontal: number, vertical: number) => {
+      const x = left + width * horizontal;
+      const y = top + height * vertical;
+      if (width <= 0 || height <= 0 || !stage.contains(document.elementFromPoint(x, y))) {
+        throw new Error(`획 좌표가 실제 입력 영역 밖에 있습니다 (${x}, ${y}).`);
+      }
+      return { x, y };
+    };
+    return { start: point(0.35, 0.42), end: point(0.55, 0.52) };
+  });
+  const { start, end } = points;
+  await page.mouse.move(start.x, start.y);
   await page.mouse.down();
-  await page.mouse.move(bounds.x + bounds.width * 0.55, bounds.y + bounds.height * 0.52, { steps: 15 });
+  await page.mouse.move(end.x, end.y, { steps: 15 });
   await page.mouse.up();
   await expect(surface).toHaveAttribute("data-studio-skia-cached-items", "1", { timeout: 45_000 });
   await expect(surface).toHaveAttribute("data-studio-skia-phase", "presented");
