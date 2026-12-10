@@ -22,7 +22,7 @@ function useDraft(userId = "user-a", slug = "group-a") {
 beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); mocks.actor = "actor-a";
   mocks.policy.mockResolvedValue(true); mocks.intent.mockResolvedValue({ attachmentId: id, expiresAt: ready.expiresAt });
   mocks.upload.mockResolvedValue(ready); mocks.cancel.mockResolvedValue(undefined); });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("첨부 작성기의 원문·계정·그룹 보존", () => {
   it("준비 완료 파일만 초안에 넣고 바이트나 blob URL을 기기에 저장하지 않는다", async () => {
@@ -80,5 +80,29 @@ describe("첨부 작성기의 원문·계정·그룹 보존", () => {
     const view = renderHook(() => useDraft());
     act(() => { view.result.current.draft.setText("보존할 원문"); view.result.current.draft.setAttachments([{ ...ready, expiresAt: "2000-01-01T00:00:00.000Z" }]); });
     expect(view.result.current.uploads.canSubmit()).toBe(false); expect(view.result.current.draft.text).toBe("보존할 원문");
+  });
+  it("입력 없이 보관 만료 시각이 지나도 게시 버튼 상태와 실제 게시 검사를 함께 막는다", async () => {
+    vi.useFakeTimers(); const now = Date.parse("2026-12-10T10:00:00.000Z"); vi.setSystemTime(now);
+    const view = renderHook(() => useDraft());
+    act(() => { view.result.current.draft.setText("만료 뒤에도 남길 원문");
+      view.result.current.draft.setAttachments([{ ...ready, expiresAt: new Date(now + 1250).toISOString() }]); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(view.result.current.uploads.blocked).toBe(false); expect(view.result.current.uploads.canSubmit()).toBe(true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1249); });
+    expect(view.result.current.uploads.blocked).toBe(false);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(view.result.current.uploads.expiry.expiredIds).toEqual([id]); expect(view.result.current.uploads.blocked).toBe(true);
+    expect(view.result.current.uploads.canSubmit()).toBe(false); expect(view.result.current.draft.text).toBe("만료 뒤에도 남길 원문");
+    expect(view.result.current.draft.attachments).toHaveLength(1);
+  });
+  it("대기 중 시스템 시간이 달라지면 창 복귀에서 만료를 다시 확인한다", async () => {
+    vi.useFakeTimers(); const now = Date.parse("2026-12-10T10:00:00.000Z"); vi.setSystemTime(now);
+    const view = renderHook(() => useDraft());
+    act(() => view.result.current.draft.setAttachments([{ ...ready, expiresAt: new Date(now + 120_000).toISOString() }]));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); }); expect(view.result.current.uploads.blocked).toBe(false);
+    vi.setSystemTime(now + 121_000);
+    act(() => window.dispatchEvent(new Event("focus")));
+    expect(view.result.current.uploads.blocked).toBe(true); expect(view.result.current.uploads.canSubmit()).toBe(false);
+    view.unmount(); expect(vi.getTimerCount()).toBe(0);
   });
 });

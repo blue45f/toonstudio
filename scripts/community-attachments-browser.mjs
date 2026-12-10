@@ -1,0 +1,322 @@
+#!/usr/bin/env node
+/** 실제 제품 첨부 UI·CSS·인증 스토어의 DEV Chrome 증거. HTTP는 명시적 loopback fixture다. */
+import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, expect as playwrightExpect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { createServer } from "vite";
+
+const expect = playwrightExpect.configure({ timeout: 20_000 });
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const output = resolve(process.env.COMMUNITY_ATTACHMENTS_BROWSER_OUTPUT || join(root, "artifacts/community-attachments-browser"));
+const entry = "/__community-attachments-browser";
+const groupPath = "/api/community/cafes/browser-attachments";
+const actors = { a: "attachment-browser-a", b: "attachment-browser-b" };
+const themes = ["light", "dark", "contrast"];
+const profiles = [{ name: "desktop", width: 1440, height: 900 }, { name: "mobile", width: 375, height: 812 }]
+  .flatMap((profile) => themes.map((theme) => ({ ...profile, theme })));
+const selectedProfile = process.env.COMMUNITY_ATTACHMENTS_BROWSER_PROFILE;
+const selectedTheme = process.env.COMMUNITY_ATTACHMENTS_BROWSER_THEME;
+if (selectedProfile && !profiles.some((profile) => profile.name === selectedProfile)) throw new Error("검증 profile은 desktop 또는 mobile이어야 합니다.");
+if (selectedTheme && !themes.includes(selectedTheme)) throw new Error("검증 theme은 light, dark 또는 contrast여야 합니다.");
+const requestedProfiles = profiles.filter((profile) => (!selectedProfile || profile.name === selectedProfile) && (!selectedTheme || profile.theme === selectedTheme));
+const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const report = {
+  scope: "실제 CommunityAttachmentComposer/useCommunityUploads/useFanCafeComposerDraft/useFanCafePostSubmission/CommunityPostAttachments, 제품 CSS, 인증 스토어",
+  audioScope: "실제 원본 바이트는 변경하지 않습니다. 웹 영상은 무음 미리보기이며 원본 소리 재생은 다운로드 경로입니다.",
+  apiEvidence: "명시적 loopback HTTP·HttpOnly fixture 쿠키. 운영 R2/API/PG 권한 검증과 별개이며 이 보고서가 대체하지 않습니다.",
+  expectedFailures: "각 profile에서 첫 파일 PUT을 503으로 실패시킨 뒤 원고 보존과 재시도를 검증합니다. 예상/비예상 네트워크 오류를 모두 기록합니다.",
+  sourceHead: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
+  workingTreeDirty: Boolean(execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim()),
+  startedAt: new Date().toISOString(), requestedProfiles, fullMatrixRequested: requestedProfiles.length === 6, profiles: [], errors: [], serverErrors: [],
+};
+let server; let browser; let origin = ""; let fixture = freshFixture();
+const log = (message) => console.log(`[community-attachments-browser] ${message}`);
+function freshFixture() { return { rows: new Map(), posts: new Map(), requests: [], plannedFailures: [], failNextUpload: true, inFlight: 0 }; }
+function actorOf(request) {
+  const cookie = /(?:^|;\s*)community-attachments-browser=([^;]+)/u.exec(request.headers.cookie ?? "");
+  return cookie && Object.hasOwn(actors, cookie[1]) ? actors[cookie[1]] : null;
+}
+function json(response, status, body) {
+  if (response.destroyed || response.writableEnded) return;
+  response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-store, max-age=0" });
+  response.end(JSON.stringify(body));
+}
+async function readBody(request, maximum = 20_000) {
+  const chunks = []; let size = 0;
+  for await (const chunk of request) { size += chunk.length; assert.ok(size <= maximum, "fixture 본문 한도를 넘었습니다."); chunks.push(chunk); }
+  return Buffer.concat(chunks);
+}
+async function inputJson(request) { return JSON.parse((await readBody(request)).toString("utf8") || "{}"); }
+function metadata(row) { return { id: row.id, fileName: row.fileName, contentType: row.contentType, byteLength: row.byteLength, expiresAt: row.expiresAt }; }
+
+async function fixtureApi(request, response, pathname) {
+  const actor = actorOf(request);
+  fixture.requests.push({ method: request.method, path: pathname, actor });
+  if (pathname === "/__community-attachments-fixture/session" && request.method === "POST") {
+    const input = await inputJson(request); assert.ok(Object.hasOwn(actors, input.actor));
+    response.setHeader("Set-Cookie", `community-attachments-browser=${input.actor}; HttpOnly; SameSite=Strict; Path=/`);
+    json(response, 200, { fixture: true, userId: actors[input.actor] }); return;
+  }
+  if (!actor) { json(response, 401, { message: "명시적 브라우저 fixture 계정이 필요해요." }); return; }
+  if (!["GET", "HEAD"].includes(request.method)) assert.equal(request.headers["x-toonstudio-csrf"], "1", "제품 API 클라이언트의 CSRF 증명이 누락됐습니다.");
+  if (pathname === `${groupPath}/attachment-policy` && request.method === "GET") { json(response, 200, { available: true }); return; }
+  if (pathname === `${groupPath}/attachments/intents` && request.method === "POST") {
+    const input = await inputJson(request);
+    assert.deepEqual(Object.keys(input).sort(), ["byteLength", "contentType", "fileName", "operationId"]);
+    assert.match(input.operationId, /^[a-f0-9-]{36}$/u); assert.ok(input.byteLength > 0 && input.byteLength <= 16 * 1024 * 1024);
+    assert.ok(["text/markdown", "video/webm"].includes(input.contentType), "fixture가 제공한 두 실제 파일만 접수합니다.");
+    const existing = [...fixture.rows.values()].find((row) => row.operationId === input.operationId && row.owner === actor);
+    const row = existing ?? { ...input, id: randomUUID(), owner: actor, state: "reserved", expiresAt: new Date(Date.now() + 86_400_000).toISOString() };
+    fixture.rows.set(row.id, row); json(response, 201, { attachmentId: row.id, expiresAt: row.expiresAt }); return;
+  }
+  if (pathname.startsWith(`${groupPath}/attachments/`)) {
+    const [id, action] = pathname.slice(`${groupPath}/attachments/`.length).split("/");
+    const row = fixture.rows.get(id);
+    if (!row || row.owner !== actor) { json(response, 404, { code: "community_attachment_not_found" }); return; }
+    if (request.method === "DELETE" && !action) {
+      if (row.state === "bound") { json(response, 409, { code: "community_attachment_already_attached" }); return; }
+      row.state = "deleted"; json(response, 200, { deleted: true }); return;
+    }
+    if (request.method === "PUT" && action === "content") {
+      assert.equal(row.state, "reserved", "완료·취소된 fixture intent를 재사용했습니다.");
+      const body = await readBody(request, 16 * 1024 * 1024 + 4096);
+      const envelope = new Request("http://127.0.0.1/fixture-multipart", { method: "PUT", headers: { "Content-Type": request.headers["content-type"] }, body });
+      const form = await envelope.formData(); assert.deepEqual([...form.keys()], ["file"]);
+      const file = form.get("file"); assert.ok(file && typeof file !== "string");
+      const bytes = Buffer.from(await file.arrayBuffer()); assert.equal(bytes.length, row.byteLength); assert.equal(file.type, row.contentType);
+      if (fixture.failNextUpload) {
+        fixture.failNextUpload = false; fixture.plannedFailures.push({ path: pathname, method: "PUT", status: 503 });
+        json(response, 503, { code: "community_attachment_upload_unavailable" }); return;
+      }
+      row.bytes = bytes; row.state = "ready"; row.sha256 = hash(bytes); json(response, 200, metadata(row)); return;
+    }
+  }
+  if (pathname === "/api/community/posts" && request.method === "POST") {
+    const input = await inputJson(request); assert.equal(input.scope, "cafe"); assert.equal(input.targetId, "browser-attachments");
+    assert.ok(input.title.trim().length >= 2 && input.text.includes("\n"));
+    assert.equal(input.attachmentIds.length, 2); assert.equal(new Set(input.attachmentIds).size, 2);
+    const rows = input.attachmentIds.map((id) => fixture.rows.get(id));
+    assert.ok(rows.every((row) => row && row.owner === actor && row.state === "ready"));
+    const id = randomUUID();
+    const post = { ...input, id, author: { id: actor, name: "검증 회원 A" }, createdAt: new Date().toISOString(), replyCount: 0,
+      attachmentsAvailable: true, attachments: rows.map((row) => {
+        row.state = "bound"; row.postId = id; const { expiresAt, ...file } = metadata(row);
+        return { ...file, contentUrl: `/api/community/posts/${id}/attachments/${row.id}/content` };
+      }) };
+    delete post.attachmentIds; fixture.posts.set(id, post); json(response, 201, post); return;
+  }
+  const match = /^\/api\/community\/posts\/([^/]+)\/attachments\/([^/]+)\/content$/u.exec(pathname);
+  if (match && request.method === "GET") {
+    const row = fixture.rows.get(match[2]);
+    assert.ok(row && row.state === "bound" && row.postId === match[1], "실제 게시물과 결합되지 않은 파일을 읽었습니다.");
+    const headers = { "Content-Type": row.contentType, "Cache-Control": "private, no-store, max-age=0", "X-Content-Type-Options": "nosniff" };
+    if (row.contentType === "video/webm") headers["Content-Length"] = String(row.bytes.length);
+    response.writeHead(200, headers);
+    // 문서는 실제 chunked 응답으로 보내 무 Content-Length 스트림 완성 검사를 통과해야 한다.
+    response.write(row.bytes.subarray(0, 7)); response.end(row.bytes.subarray(7)); return;
+  }
+  throw new Error(`허용하지 않은 fixture API: ${request.method} ${pathname}`);
+}
+
+async function capture(page, key, state, result) {
+  await page.evaluate(async () => { await document.fonts.ready; await new Promise((done) => requestAnimationFrame(done)); });
+  const selector = '[data-testid="community-attachments-fixture"]';
+  const facts = await page.evaluate((value) => {
+    const scope = document.querySelector(value); if (!scope) throw new Error("첨부 검증 화면이 없어요.");
+    const visible = (node) => { const rect = node.getBoundingClientRect(); const style = getComputedStyle(node);
+      return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && !node.closest('[hidden],[aria-hidden="true"]'); };
+    const targets = [...scope.querySelectorAll("button,input,textarea,select,a[href],summary")].filter(visible).map((node) => {
+      const rect = node.getBoundingClientRect(); return { tag: node.tagName, text: (node.getAttribute("aria-label") || node.textContent || "").trim().slice(0, 100), width: rect.width, height: rect.height };
+    });
+    return { theme: document.documentElement.dataset.designTheme, overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+      scopeOverflow: Math.max(0, scope.scrollWidth - scope.clientWidth), wordBreak: getComputedStyle(scope).wordBreak,
+      brokenImages: [...document.images].filter(visible).filter((image) => !image.complete || image.naturalWidth === 0).map((image) => image.alt),
+      targets, smallTargets: targets.filter((target) => target.width < 43.5 || target.height < 43.5) };
+  }, selector);
+  const screenshot = `${key}-${state}.png`; await page.screenshot({ path: join(output, screenshot), fullPage: true });
+  const axe = await new AxeBuilder({ page }).include(selector).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  result.states.push({ state, screenshot, ...facts,
+    violations: axe.violations.map(({ id, impact, nodes }) => ({ id, impact, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })),
+    unresolved: axe.incomplete.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })) });
+  log(`${key} ${state}: overflow=${facts.overflow}/${facts.scopeOverflow}, axe=${axe.violations.length}, smallTargets=${facts.smallTargets.length}`);
+}
+
+async function makeVideo(page) {
+  const result = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas"); canvas.width = 96; canvas.height = 64;
+    const context = canvas.getContext("2d"); if (!context) throw new Error("영상 fixture canvas가 없어요.");
+    const stream = canvas.captureStream(12);
+    const type = ["video/webm;codecs=vp9", "video/webm;codecs=vp8"].find((value) => MediaRecorder.isTypeSupported(value));
+    if (!type) throw new Error("이 Chrome은 WebM 녹화를 지원하지 않아요.");
+    const recorder = new MediaRecorder(stream, { mimeType: type }); const chunks = [];
+    recorder.addEventListener("dataavailable", (event) => { if (event.data.size) chunks.push(event.data); });
+    const stopped = new Promise((resolve, reject) => { recorder.addEventListener("stop", resolve, { once: true }); recorder.addEventListener("error", reject, { once: true }); });
+    let frame = 0; const draw = () => { context.fillStyle = frame++ % 2 ? "#16794a" : "#274cb0"; context.fillRect(0, 0, 96, 64); context.fillStyle = "#ffffff"; context.fillRect(12 + frame % 20, 12, 24, 24); };
+    recorder.start(); draw(); const timer = setInterval(draw, 60);
+    await new Promise((resolve) => setTimeout(resolve, 2000)); clearInterval(timer); recorder.stop(); await stopped;
+    const audioTracks = stream.getAudioTracks().length; stream.getTracks().forEach((track) => track.stop());
+    const bytes = new Uint8Array(await new Blob(chunks, { type: "video/webm" }).arrayBuffer());
+    let binary = ""; for (const value of bytes) binary += String.fromCharCode(value);
+    return { base64: btoa(binary), audioTracks, codec: type, recordedFrames: frame };
+  });
+  assert.equal(result.audioTracks, 0); assert.ok(result.recordedFrames >= 5);
+  return { bytes: Buffer.from(result.base64, "base64"), facts: { audioTracks: result.audioTracks, codec: result.codec, recordedFrames: result.recordedFrames } };
+}
+
+async function runProfile(profile) {
+  fixture = freshFixture(); const key = `${profile.name}-${profile.theme}`;
+  const result = { profile, actions: [], states: [], consoleErrors: [], pageErrors: [], failedRequests: [], failedResponses: [], blockedRequests: [], functionalPass: false };
+  report.profiles.push(result);
+  const context = await browser.newContext({ viewport: { width: profile.width, height: profile.height }, locale: "ko-KR", reducedMotion: "reduce",
+    colorScheme: profile.theme === "light" ? "light" : "dark", isMobile: profile.name === "mobile", hasTouch: profile.name === "mobile", serviceWorkers: "block", acceptDownloads: true });
+  await context.addInitScript(() => {
+    const create = URL.createObjectURL.bind(URL); const revoke = URL.revokeObjectURL.bind(URL);
+    const record = { created: [], revoked: [], active: new Set() }; window.communityAttachmentObjectUrls = record;
+    URL.createObjectURL = (blob) => { const url = create(blob); record.created.push({ url, type: blob.type, bytes: blob.size }); record.active.add(url); return url; };
+    URL.revokeObjectURL = (url) => { record.revoked.push(url); record.active.delete(url); revoke(url); };
+  });
+  await context.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (["http:", "https:"].includes(url.protocol) && url.origin !== origin) {
+      result.blockedRequests.push({ origin: url.origin, path: url.pathname }); await route.abort("blockedbyclient"); return;
+    }
+    await route.continue();
+  });
+  const page = await context.newPage(); page.setDefaultTimeout(20_000);
+  const planned = (path, status) => fixture.plannedFailures.some((value) => value.path === path && value.status === status);
+  page.on("console", (message) => { if (message.type() === "error") {
+    const location = message.location(); let path = ""; try { path = new URL(location.url).pathname; } catch { /* 인라인 오류도 원문을 기록한다. */ }
+    result.consoleErrors.push({ message: message.text().slice(0, 1200), url: location.url,
+      expected: /\b503\b/u.test(message.text()) && planned(path, 503) });
+  } });
+  page.on("pageerror", (error) => result.pageErrors.push(error.stack || String(error)));
+  page.on("response", (response) => { if (response.status() >= 400) { const path = new URL(response.url()).pathname;
+    result.failedResponses.push({ path, method: response.request().method(), status: response.status(), expected: planned(path, response.status()) }); } });
+  page.on("requestfailed", (request) => result.failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
+  try {
+    await page.goto(`${origin}${entry}?theme=${profile.theme}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await expect(page.getByTestId("fixture-actor")).toContainText(actors.a);
+    const composer = page.getByTestId("attachment-composer"); await expect(composer.getByRole("button", { name: "파일 선택", exact: true })).toBeEnabled();
+    const title = "첨부와 함께 보존할 수업 원고"; const text = "업로드가 실패해도 이 원고는 남아야 합니다.\n줄바꿈과 두 번째 문장도 보존합니다.";
+    await composer.getByLabel("게시물 제목", { exact: true }).fill(title); await composer.getByLabel("게시물 본문", { exact: true }).fill(text);
+    await capture(page, key, "compose", result);
+    const docName = `${"수업_".repeat(20)}자료.md`; const document = Buffer.from("# 수업 자료\r\n선택한 원문과 줄바꿈을 보존합니다.\r\n", "utf8");
+    await composer.getByLabel("영상·문서 선택", { exact: true }).setInputFiles({ name: docName, mimeType: "text/markdown", buffer: document });
+    await expect(composer.getByRole("button", { name: "다시 올리기", exact: true })).toBeVisible();
+    assert.equal(await composer.getByLabel("게시물 제목").inputValue(), title); assert.equal(await composer.getByLabel("게시물 본문").inputValue(), text);
+    await expect(composer.getByTestId("ready-attachment-count")).toHaveText("0"); await expect(composer.getByRole("button", { name: "그룹에 게시", exact: true })).toBeDisabled();
+    await capture(page, key, "upload-failure-preserved", result);
+    await composer.getByRole("button", { name: "다시 올리기", exact: true }).click(); await expect(composer.getByTestId("ready-attachment-count")).toHaveText("1");
+    const video = await makeVideo(page);
+    await composer.getByLabel("영상·문서 선택", { exact: true }).setInputFiles({ name: "수업-영상.webm", mimeType: "video/webm", buffer: video.bytes });
+    await expect(composer.getByTestId("ready-attachment-count")).toHaveText("2"); await expect(composer.getByRole("button", { name: "그룹에 게시", exact: true })).toBeEnabled();
+    assert.equal(await composer.getByLabel("게시물 본문").inputValue(), text);
+    await capture(page, key, "ready-to-publish", result);
+    await composer.getByRole("button", { name: "그룹에 게시", exact: true }).click();
+    const published = page.getByTestId("published-attachments"); await expect(published.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(composer.getByLabel("게시물 본문")).toHaveValue(""); await expect(published.getByText(text, { exact: true })).toBeVisible();
+    const documentItem = published.getByRole("listitem").filter({ hasText: docName });
+    const downloadEvent = page.waitForEvent("download"); await documentItem.getByRole("button", { name: "다운로드", exact: true }).click();
+    const download = await downloadEvent; const downloadedPath = join(output, `${key}-downloaded.md`); await download.saveAs(downloadedPath);
+    assert.equal(await download.failure(), null); assert.equal(download.suggestedFilename(), docName); assert.equal(hash(await readFile(downloadedPath)), hash(document));
+    result.actions.push({ action: "failure-retry-post-download", originalText: text, documentSha256: hash(document), exactDownloadedBytes: true,
+      sourceVideo: { ...video.facts, bytes: video.bytes.length, sha256: hash(video.bytes) }, posts: fixture.posts.size });
+    const videoItem = published.getByRole("listitem").filter({ hasText: "수업-영상.webm" });
+    const videoDownloadEvent = page.waitForEvent("download"); await videoItem.getByRole("button", { name: "다운로드", exact: true }).click();
+    const originalVideo = await videoDownloadEvent; const originalVideoPath = join(output, `${key}-downloaded.webm`); await originalVideo.saveAs(originalVideoPath);
+    assert.equal(await originalVideo.failure(), null); assert.equal(hash(await readFile(originalVideoPath)), hash(video.bytes));
+    await videoItem.getByRole("button", { name: "무음 미리보기", exact: true }).click();
+    const player = videoItem.locator("video"); await expect(player).toBeVisible();
+    await page.waitForFunction(() => { const video = document.querySelector("video"); return video && video.readyState >= 2 && video.videoWidth === 96 && video.videoHeight === 64; });
+    assert.equal(await player.evaluate((video) => video.muted && !video.controls), true);
+    await videoItem.getByRole("button", { name: "미리보기 재생", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector("video")?.currentTime > 0);
+    await videoItem.getByRole("button", { name: "미리보기 일시정지", exact: true }).click();
+    assert.equal(await player.evaluate((video) => video.paused), true);
+    const replay = videoItem.getByRole("button", { name: "처음부터 재생", exact: true });
+    await replay.focus(); await page.keyboard.press("Enter"); await expect(replay).toBeFocused();
+    const focus = await replay.evaluate((button) => { const style = getComputedStyle(button); return { visible: button.matches(":focus-visible"),
+      outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth, boxShadow: style.boxShadow }; });
+    assert.equal(focus.visible, true); assert.ok((focus.outlineStyle !== "none" && Number.parseFloat(focus.outlineWidth) > 0) || focus.boxShadow !== "none");
+    await page.waitForFunction(() => document.querySelector("video")?.currentTime > 0);
+    const decoded = await player.evaluate((video) => ({ width: video.videoWidth, height: video.videoHeight, currentTime: video.currentTime, duration: video.duration, source: video.currentSrc, muted: video.muted, nativeControls: video.controls }));
+    assert.ok(decoded.source.startsWith("blob:")); await capture(page, key, "video-playing", result);
+    await videoItem.getByRole("button", { name: "영상 닫기", exact: true }).click(); await expect(player).toHaveCount(0);
+    assert.equal(await page.evaluate((url) => window.communityAttachmentObjectUrls.revoked.includes(url), decoded.source), true);
+    await videoItem.getByRole("button", { name: "무음 미리보기", exact: true }).click(); await expect(player).toBeVisible();
+    await page.waitForFunction(() => document.querySelector("video")?.readyState >= 2);
+    const before = await page.evaluate(() => [...window.communityAttachmentObjectUrls.active]); assert.ok(before.length >= 1);
+    await page.getByRole("button", { name: "계정 B로 전환", exact: true }).click(); await expect(page.getByTestId("fixture-actor")).toContainText(actors.b);
+    await expect(published.locator("video")).toHaveCount(0);
+    await page.waitForFunction((previous) => previous.every((url) => !window.communityAttachmentObjectUrls.active.has(url)), before);
+    await expect(composer.getByLabel("게시물 본문")).toHaveValue(""); await expect(composer.getByTestId("ready-attachment-count")).toHaveText("0");
+    result.actions.push({ action: "silent-preview-decode-close-account-switch", decoded, revokedBeforeSwitch: decoded.source,
+      originalVideoDownloadSha256: hash(await readFile(originalVideoPath)), replayKeyboardFocus: focus,
+      revokedOnAccountSwitch: before, urls: await page.evaluate(() => ({ created: window.communityAttachmentObjectUrls.created, revoked: window.communityAttachmentObjectUrls.revoked, active: [...window.communityAttachmentObjectUrls.active] })) });
+    await capture(page, key, "account-switched", result);
+    await expect.poll(() => fixture.inFlight).toBe(0);
+    assert.equal(fixture.plannedFailures.length, 1); assert.equal(fixture.posts.size, 1);
+    result.functionalPass = true;
+  } catch (error) {
+    result.error = error.stack || String(error); log(`${key}: ${error.message}`);
+    await page.screenshot({ path: join(output, `${key}-failure.png`), fullPage: true }).catch((cause) => { result.screenshotError = cause.message; });
+  } finally {
+    result.fixture = { plannedFailures: fixture.plannedFailures, requests: fixture.requests,
+      files: [...fixture.rows.values()].map(({ bytes, ...row }) => row), postCount: fixture.posts.size };
+    await context.close();
+    result.unexpectedErrorsZero = result.consoleErrors.every((value) => value.expected) && result.pageErrors.length === 0
+      && result.failedRequests.length === 0 && result.failedResponses.every((value) => value.expected) && result.blockedRequests.length === 0;
+    await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
+  }
+}
+
+try {
+  await mkdir(output, { recursive: true });
+  process.env.NEST_API_URL = "http://127.0.0.1:1";
+  const dependencies = await realpath(join(root, "node_modules"));
+  server = await createServer({ root: join(root, "apps/web"), configFile: join(root, "apps/web/vite.config.ts"),
+    cacheDir: join(output, "vite-cache"), logLevel: "warn", define: { "import.meta.env.VITE_API_BASE": JSON.stringify("") },
+    server: { host: "127.0.0.1", port: Number(process.env.COMMUNITY_ATTACHMENTS_BROWSER_PORT || 0), strictPort: true, watch: null, hmr: false, fs: { allow: [root, dependencies] } },
+    plugins: [{ name: "explicit-community-attachments-browser-fixture",
+      config(config) { config.optimizeDeps = { ...config.optimizeDeps, noDiscovery: true,
+        include: ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime", "react-router-dom", "lucide-react", "zustand", "@toonstudio/react-compiler-runtime-cjs"] }; },
+      configureServer(vite) { vite.middlewares.use(async (request, response, next) => {
+        const pathname = new URL(request.url || "/", "http://127.0.0.1").pathname;
+        if (pathname === entry) {
+          try { const html = await vite.transformIndexHtml(entry, '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="/fonts/pretendard/v1.3.9/pretendardvariable-dynamic-subset.css"><title>그룹 첨부 실제 화면 검증</title></head><body class="bg-canvas text-fg"><div id="root"></div><script type="module" src="/src/domains/community/__fixtures__/community-attachments-browser-fixture.tsx"></script></body></html>');
+            response.setHeader("Content-Type", "text/html; charset=utf-8"); response.setHeader("Cache-Control", "no-store"); response.end(html);
+          } catch (error) { next(error); } return;
+        }
+        if (pathname.startsWith("/api/") || pathname.startsWith("/__community-attachments-fixture/")) {
+          const state = fixture; state.inFlight += 1;
+          try { await fixtureApi(request, response, pathname); }
+          catch (error) { report.serverErrors.push({ path: pathname, error: error.stack || String(error) }); json(response, 500, { code: "unexpected_fixture_request" }); }
+          finally { state.inFlight -= 1; } return;
+        }
+        next();
+      }); },
+    }],
+  });
+  await server.listen(); const address = server.httpServer?.address();
+  if (!address || typeof address === "string") throw new Error("loopback Vite 주소가 없어요."); origin = `http://127.0.0.1:${address.port}`;
+  const executablePath = process.env.CHROME_EXECUTABLE_PATH || process.env.PLAYWRIGHT_EXECUTABLE_PATH
+    || (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : undefined);
+  browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: "chrome" }), args: ["--no-sandbox"] });
+  report.browserVersion = browser.version(); report.origin = origin;
+  for (const profile of requestedProfiles) await runProfile(profile);
+} catch (error) { report.errors.push(error.stack || String(error)); }
+finally {
+  await browser?.close(); await server?.close(); report.completedAt = new Date().toISOString();
+  report.passed = report.errors.length === 0 && report.serverErrors.length === 0 && report.profiles.length === requestedProfiles.length
+    && report.profiles.every((result) => result.functionalPass && result.unexpectedErrorsZero && result.states.length === 5 && result.states.every((state) =>
+      state.theme === result.profile.theme && state.overflow === 0 && state.scopeOverflow === 0 && state.wordBreak === "keep-all" && state.brokenImages.length === 0
+      && state.smallTargets.length === 0 && state.violations.length === 0 && state.unresolved.length === 0));
+  await mkdir(output, { recursive: true }); await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
+}
+log(`${report.passed ? "PASS" : "미충족"}: ${join(output, "report.json")}`);
+if (!report.passed) process.exitCode = 1;

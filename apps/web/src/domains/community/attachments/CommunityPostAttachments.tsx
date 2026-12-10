@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Download, Play, X } from "lucide-react";
 import { CommunityAttachmentSchema, COMMUNITY_ATTACHMENT_MAX_COUNT, type CommunityAttachment } from "@toonstudio/contracts/community-attachments";
 
 import { getCommunityActorKey, useCommunityActorKey } from "../components/community-draft-scope";
 import { useCommunityRefreshRevision, useCommunityVisibilityKey } from "../use-community-visibility";
-import { communityAttachmentSize } from "./CommunityAttachmentComposer";
+import { communityAttachmentSize } from "./community-attachment-format";
 import { readCommunityAttachment } from "./community-attachment-api";
 import type { FanCafePost } from "@/shared/lib/types";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
@@ -38,6 +38,9 @@ function AttachmentItem({ actorKey, postId, file }: { readonly actorKey: string;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const player = useRef<HTMLVideoElement>(null);
+  const previewDescription = useId();
   const active = useRef(true);
   const request = useRef<AbortController | null>(null);
   const urls = useRef(new Set<string>());
@@ -77,7 +80,19 @@ function AttachmentItem({ actorKey, postId, file }: { readonly actorKey: string;
   }
 
   function closeVideo(): void {
-    if (videoUrl) { URL.revokeObjectURL(videoUrl); urls.current.delete(videoUrl); setVideoUrl(null); }
+    player.current?.pause();
+    if (videoUrl) { URL.revokeObjectURL(videoUrl); urls.current.delete(videoUrl); setVideoUrl(null); setPlaying(false); }
+  }
+  async function playPreview(restart = false): Promise<void> {
+    const video = player.current;
+    if (!video) return;
+    if (restart || video.ended) video.currentTime = 0;
+    if (!restart && !video.paused) { video.pause(); return; }
+    try { await video.play(); }
+    catch (caught) {
+      if (active.current && getCommunityActorKey() === actorKey) setError(caught instanceof Error ? caught.message
+        : bi("미리보기를 재생하지 못했어요. 원본을 다운로드해 주세요.", "Preview playback failed. Please download the original file."));
+    }
   }
   const video = file.contentType.startsWith("video/");
   return <li className="rounded-lg border border-line bg-raised/40 p-3">
@@ -87,7 +102,7 @@ function AttachmentItem({ actorKey, postId, file }: { readonly actorKey: string;
       <div className="flex flex-wrap gap-1">
         {video && !videoUrl && <button type="button" disabled={busy} onClick={() => void load(true)}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs text-accent disabled:opacity-45">
-          <Play size={14} aria-hidden="true" />{bi("영상 보기", "Watch video")}</button>}
+          <Play size={14} aria-hidden="true" />{bi("무음 미리보기", "Silent preview")}</button>}
         <button type="button" disabled={busy} onClick={() => void load(false)}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs text-fg-2 disabled:opacity-45">
           <Download size={14} aria-hidden="true" />{bi("다운로드", "Download")}</button>
@@ -95,10 +110,20 @@ function AttachmentItem({ actorKey, postId, file }: { readonly actorKey: string;
     </div>
     {busy && <div className="flex items-center gap-2"><p role="status" className="text-xs text-fg-3">{bi("파일을 불러오는 중…", "Loading file…")}</p>
       <button type="button" onClick={() => request.current?.abort()} className="min-h-11 rounded-lg px-3 text-xs text-fg-2">{bi("중단", "Stop")}</button></div>}
-    {videoUrl && <div className="mt-2 space-y-2"><video controls preload="metadata" src={videoUrl} aria-label={file.fileName}
-      className="max-h-96 w-full rounded-lg bg-canvas" onError={() => setError(bi("이 브라우저에서 재생할 수 없어요. 다운로드해서 확인해 주세요.", "This browser cannot play the video. Download it to view it."))} />
-      <button type="button" onClick={closeVideo} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs text-fg-2">
-        <X size={14} aria-hidden="true" />{bi("영상 닫기", "Close video")}</button></div>}
+    {videoUrl && <div className="mt-2 space-y-2"><video ref={player} muted playsInline disableRemotePlayback preload="metadata" src={videoUrl}
+      aria-label={`${file.fileName} · ${bi("무음 미리보기", "Silent preview")}`} aria-describedby={previewDescription}
+      className="max-h-96 w-full rounded-lg bg-canvas" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
+      onError={() => setError(bi("이 브라우저에서 재생할 수 없어요. 다운로드해서 확인해 주세요.", "This browser cannot play the video. Download it to view it."))} />
+      <p id={previewDescription} className="text-xs leading-relaxed text-fg-2">{bi("무음 미리보기예요. 소리는 원본을 다운로드해 재생해 주세요. 업로드한 원본 파일은 변경하지 않아요.",
+        "This is a silent preview. Download the original file to play its audio. Your uploaded file is unchanged.")}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => void playPreview()} className="min-h-11 min-w-11 rounded-lg px-3 text-xs text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          {playing ? bi("미리보기 일시정지", "Pause preview") : bi("미리보기 재생", "Play preview")}</button>
+        <button type="button" onClick={() => void playPreview(true)} className="min-h-11 min-w-11 rounded-lg px-3 text-xs text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          {bi("처음부터 재생", "Replay from start")}</button>
+        <button type="button" onClick={closeVideo} className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg px-3 text-xs text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <X size={14} aria-hidden="true" />{bi("영상 닫기", "Close video")}</button>
+      </div></div>}
     {error && <p role="alert" className="mt-2 text-xs text-bad">{error}</p>}
   </li>;
 }

@@ -4,6 +4,7 @@ import { COMMUNITY_ATTACHMENT_MAX_COUNT, type CommunityUploadedAttachment } from
 import { getCommunityActorKey } from "../components/community-draft-scope";
 import { cancelCommunityAttachment, communityAttachmentPolicy, communityFileMetadata,
   createCommunityAttachmentIntent, uploadCommunityAttachment, type CommunityAttachmentHeaders } from "./community-attachment-api";
+import { useCommunityAttachmentExpiry } from "./use-community-attachment-expiry";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 const bi = (ko: string, en: string) => translateBilingualValueForActiveLocale("CommunityAttachments", ko, en);
@@ -30,6 +31,7 @@ export function useCommunityUploads(options: UploadOptions) {
   const [policyRevision, setPolicyRevision] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<readonly string[]>([]);
+  const expiry = useCommunityAttachmentExpiry(options.attachments);
   const active = useRef(true);
   const latest = useRef(options);
   latest.current = options;
@@ -156,7 +158,7 @@ export function useCommunityUploads(options: UploadOptions) {
   function canSubmit(): boolean {
     return pending.current.size === 0 && removingIds.current.size === 0 && latest.current.attachments.every((file) => Date.parse(file.expiresAt) > Date.now());
   }
-  return { jobs, available, error, removing, select, cancelJob, retry, remove, canSubmit,
-    blocked: jobs.length > 0 || removing.length > 0 || options.attachments.some((file) => Date.parse(file.expiresAt) <= Date.now()),
+  return { jobs, available, error, removing, expiry, select, cancelJob, retry, remove, canSubmit,
+    blocked: jobs.length > 0 || removing.length > 0 || expiry.expiredIds.length > 0 || (options.attachments.length > 0 && !expiry.checked),
     checkAvailability: () => setPolicyRevision((value) => value + 1) };
 }
