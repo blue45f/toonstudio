@@ -550,7 +550,7 @@ function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incoming
               <button type="button" data-testid="layered-export-recipe-sidecar-btn" className={BUTTON} disabled={documentState.hydrating} onClick={exportRecipeSidecar}>{bt("사이드카 레시피 내보내기", "Export recipe sidecar")}</button>
               <input ref={sidecarInputRef} data-testid="layered-import-recipe-sidecar-input" type="file" accept=".json,application/json" hidden onChange={(event) => { const f = event.target.files?.[0]; if (f) importRecipeSidecar(f); event.currentTarget.value = ""; }} />
               <button type="button" data-testid="layered-import-recipe-sidecar-btn" className={BUTTON} disabled={locked} onClick={() => sidecarInputRef.current?.click()}>{bt("사이드카 레시피 복원", "Restore recipe sidecar")}</button>
-              <LayeredStageCollabAndGuideControls
+              <LayeredStageCollabAndGuideControls key={JSON.stringify([actorId, sessionRevision, documentIdentity])}
                 actorId={actorId}
                 doc={doc}
                 moodId={moodId}
