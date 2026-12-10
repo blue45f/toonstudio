@@ -5,9 +5,9 @@
  * 1. 오노마AI 페뷸레이터 & 투툰(Fabulator & Tootoon) 벤치마크:
  *    - 로그라인 → 세계관 규칙(Lore Pillars) → 시놉시스 → 회차 트리트먼트 → 컷별 대사 시나리오로 이어지는
  *      5단계 내러티브 빌드업 체인(`buildFabulatorNarrativeChain`) 및 캐릭터 관계성 텐션 매트릭스
- * 2. 라이언로켓 젠버스(Genvas) 벤치마크:
- *    - 소량(10장 기준) 작가 본인 원고 옵트인(Opt-In) 저작권 클린 학습 인증 + 캐릭터 외모·복장 고정 시드 +
- *      웹툰 고난도 포즈·앵글 프리셋 제어(`buildGenvasCharacterPoseLock`)
+ * 2. 라이언로켓 젠버스(Genvas) 벤치마크 대응:
+ *    - 캐릭터 토큰(화풍 트리거 워드 + 주인공 이름) + 웹툰 고난도 포즈·앵글 프리셋 프롬프트(`buildGenvasCharacterPoseLock`).
+ *      모델을 학습하거나 원고 권리를 인증하지 않는다 — 권리 확인은 작가 몫이다(REA 12).
  * 3. 리얼드로우(RealDraw) & 클립스튜디오 EX 벤치마크:
  *    - 단일 컷을 프로 웹툰 스튜디오 표준 4개 작업 레이어(3D·배경 렌즈 / 밑색 / 명암·조명 / 선화)와
  *      카메라 초점거리(18mm~85mm) 사양으로 분해하는 테크니컬 PD 엔진(`decomposeCutIntoProductionLayers`)
@@ -235,18 +235,13 @@ export interface GenvasCharacterPoseLockSpec {
   readonly minimumFewShotTarget: 10;
   readonly fewShotEfficiencyScore: number;
   readonly lineArtExtractionReady: boolean;
-  readonly copyrightProvenanceBadge: {
-    readonly status: "verified-artist-opt-in";
-    readonly labelKo: string;
-    readonly commercialUseCleared: true;
-  };
   readonly compositeCharacterLockPrompt: string;
 }
 
 /**
- * 라이언로켓 젠버스(Genvas) 벤치마크:
- * 소량(10장 내외) 작가 본인 화풍 학습 데이터만으로도 전 컷에서 캐릭터 외모·복장 일관성을 고정하고,
- * 고난도 액션/감정 포즈 프리셋과 저작권 클린 학습 인증 메타데이터를 결합한다.
+ * 라이언로켓 젠버스(Genvas) 벤치마크 대응:
+ * 화풍 트리거 워드에 주인공 이름을 붙인 캐릭터 토큰과 고난도 액션/감정 포즈 프리셋을 한 프롬프트로 묶는다.
+ * 학습이나 권리 인증은 하지 않는다(REA 12에서 '클린 학습 인증' 배지를 걷어 냈다 — 권리 확인은 작가 몫이다).
  */
 export function buildGenvasCharacterPoseLock(
   input: GenvasCharacterPoseLockInput,
@@ -277,11 +272,6 @@ export function buildGenvasCharacterPoseLock(
     minimumFewShotTarget,
     fewShotEfficiencyScore,
     lineArtExtractionReady: true,
-    copyrightProvenanceBadge: Object.freeze({
-      status: "verified-artist-opt-in" as const,
-      labelKo: `작가 본인 저작물 옵트인(Opt-In) 클린 학습 인증 · 소량 ${sampleCount}장 고정`,
-      commercialUseCleared: true as const,
-    }),
     compositeCharacterLockPrompt,
   });
 }
@@ -413,7 +403,7 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     categoryKo: "캐릭터 고정 · 다각도 포즈",
     coreStrengthKo: "소량(10장) 작가 화풍·캐릭터 고정, 다각도 표정/포즈 제어, 본인 저작물 클린 학습",
     toonStudioIntegrationKo:
-      "buildGenvasCharacterPoseLock & 다각도 연기 매트릭스: 10장 시드 고정 + 5종 포즈 프리셋 + 옵트인 클린 배지 내장",
+      "buildGenvasCharacterPoseLock & 다각도 연기 매트릭스: 캐릭터 토큰 + 5종 포즈 프리셋 프롬프트(권리 확인은 작가 몫)",
   },
   {
     serviceId: "fabulator-tootoon",
@@ -619,10 +609,10 @@ export function evaluateWebtoonAiCompetitorParity(input: {
     },
     {
       dimensionId: "character-genvas",
-      labelKo: "캐릭터 시드 · 다각도 연기 고정",
+      labelKo: "캐릭터 토큰 · 다각도 연기 프롬프트",
       benchmarkServiceKo: "라이언로켓 젠버스 (Genvas)",
       score: Math.min(100, (input.hasArtistStyle ? 86 : 80) + Math.min(sampleCount, 10) + claudeBoost),
-      highlightKo: `옵트인 클린 학습(${sampleCount}장) + 다각도 표정(xf_*)·포즈(xp_*) 일관성 잠금`,
+      highlightKo: `캐릭터 토큰 + 다각도 표정(xf_*)·포즈(xp_*) 프롬프트 (참고 샘플 ${sampleCount}장 기준)`,
     },
     {
       dimensionId: "layer-realdraw",

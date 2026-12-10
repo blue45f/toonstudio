@@ -4,18 +4,18 @@ import {
 // AI 캐릭터 일관성 생성 패널 — 캔버스에서 선택한 "기준 캐릭터" 이미지를 참고 이미지로 함께 전송해,
 // 같은 캐릭터가 새로운 상황에 있는 모습을 생성한다(젠툰·망가플로우·다쉬툰 벤치마크 —
 // docs/studio-competitor-features.md §2 "캐릭터 일관성 유지 생성" 참고).
-// 여기에 7대 웹툰 일관성 락(안면 골격·가르마 방향·비대칭 복식/흉터 좌우반전 방지·손 대비 무기 비례·
-// 180도 시선 축/키 차이·고유색 Albedo 고정·부상 누적 유지)과 5종 다각도 앵글 프리셋을 내재화하여
-// 원클릭으로 정밀 일관성 가드레일 프롬프트를 합성·주입한다.
-import { Check, Loader2, Lock, MousePointer2, ShieldCheck, UserRoundCheck, Wand2 } from "lucide-react";
-import { useMemo, useState } from "react";
+// 여기에 웹툰 일관성 프롬프트 가드 7가지(안면 골격·가르마 방향·비대칭 복식/흉터 좌우·손 대비 무기 비례·
+// 180도 시선 축/키 차이·고유색·부상 누적)와 5종 다각도 앵글 프리셋을 두어, 고른 항목의 문구를 생성 프롬프트에
+// 덧붙인다. 가드는 모델에 요청하는 문구일 뿐 결과가 그대로 유지된다고 보장하거나 측정하지 않으므로 점수를 내지 않는다.
+import { Check, ListChecks, Loader2, MousePointer2, Plus, UserRoundCheck, Wand2 } from "lucide-react";
+import { useState, type Ref } from "react";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
 import { useStudioServerFreeImageStatus } from "../workspace/server-ai-client";
 import { aiStatusText, freeImageDataTermsSuffix } from "./studio-ai-status-i18n";
 
-export type WebtoonConsistencyLockId =
+export type WebtoonConsistencyGuardId =
   | "face-cranial-ratio"
   | "hair-parting-topology"
   | "asymmetric-chirality"
@@ -24,65 +24,33 @@ export type WebtoonConsistencyLockId =
   | "albedo-kelvin-lock"
   | "cumulative-wound-state";
 
-export interface WebtoonConsistencyLockSpec {
-  readonly id: WebtoonConsistencyLockId;
+/** 프롬프트에 덧붙일 요청 문구 하나. 모델이 따르는지는 결과마다 달라 정확도나 점수를 붙이지 않는다. */
+export interface WebtoonConsistencyGuardSpec {
+  readonly id: WebtoonConsistencyGuardId;
   readonly labelKo: string;
-  readonly badgeKo: string;
   readonly promptGuardKo: string;
-  readonly weightPct: number;
 }
 
-const WEBTOON_7LAYER_CONSISTENCY_LOCKS: readonly WebtoonConsistencyLockSpec[] = [
-  {
-    id: "face-cranial-ratio",
-    labelKo: "안면 골격 · 눈매 · 홍채 비율 락",
-    badgeKo: "ArcFace 0.94",
-    promptGuardKo: "[안면 골격·눈매·미간 비율 및 홍채 채도 고정]",
-    weightPct: 18,
-  },
-  {
-    id: "hair-parting-topology",
-    labelKo: "가르마 방향 · 앞머리 실루엣 락",
-    badgeKo: "Topology Lock",
-    promptGuardKo: "[가르마 분기점 및 시그니처 잔머리 실루엣 유지]",
-    weightPct: 14,
-  },
+const WEBTOON_CONSISTENCY_PROMPT_GUARDS: readonly WebtoonConsistencyGuardSpec[] = [
+  { id: "face-cranial-ratio", labelKo: "안면 골격 · 눈매 · 홍채 비율", promptGuardKo: "[안면 골격·눈매·미간 비율 및 홍채 채도 고정]" },
+  { id: "hair-parting-topology", labelKo: "가르마 방향 · 앞머리 실루엣", promptGuardKo: "[가르마 분기점 및 시그니처 잔머리 실루엣 유지]" },
   {
     id: "asymmetric-chirality",
-    labelKo: "비대칭 흉터 · 견장 · 검집 좌우반전 금지",
-    badgeKo: "Chirality L/R",
+    labelKo: "비대칭 흉터 · 견장 · 검집의 좌우 방향",
     promptGuardKo: "[신체 좌우(Anatomical L/R) 기준 비대칭 흉터·장신구·검집 미러링 절대 금지]",
-    weightPct: 18,
   },
-  {
-    id: "weapon-hand-scale",
-    labelKo: "손바닥 대비 무기 · 소품 스케일 락",
-    badgeKo: "Scale 3.1:1",
-    promptGuardKo: "[손 크기 대비 무기 자루·소품 두께 비례 고정]",
-    weightPct: 13,
-  },
-  {
-    id: "camera-axis-height",
-    labelKo: "180° 시선 축 · 다중 인물 키 차이 락",
-    badgeKo: "180° Axis",
-    promptGuardKo: "[180도 시선 축 준수 및 상대 인물 대비 신장 차이 원근 유지]",
-    weightPct: 13,
-  },
+  { id: "weapon-hand-scale", labelKo: "손 크기 대비 무기 · 소품 비례", promptGuardKo: "[손 크기 대비 무기 자루·소품 두께 비례 고정]" },
+  { id: "camera-axis-height", labelKo: "180° 시선 축 · 인물 사이 키 차이", promptGuardKo: "[180도 시선 축 준수 및 상대 인물 대비 신장 차이 원근 유지]" },
   {
     id: "albedo-kelvin-lock",
-    labelKo: "피부 · 의상 고유색(Albedo) 드리프트 방지",
-    badgeKo: "Delta-E ≤ 1.5",
+    labelKo: "피부 · 머리 · 의상 고유색",
     promptGuardKo: "[역광/야간 조명에서도 피부·머리·의상 고유색(Albedo HEX) 탁화 방지]",
-    weightPct: 12,
   },
-  {
-    id: "cumulative-wound-state",
-    labelKo: "전투 부상 · 혈흔 · 의상 파손 누적 유지",
-    badgeKo: "Wound Ledger",
-    promptGuardKo: "[이전 컷에서 발생한 의상 찢김·혈흔·땀방울 상태 초기화 금지]",
-    weightPct: 12,
-  },
+  { id: "cumulative-wound-state", labelKo: "부상 · 혈흔 · 의상 파손 이어 가기", promptGuardKo: "[이전 컷에서 발생한 의상 찢김·혈흔·땀방울 상태 초기화 금지]" },
 ];
+
+const SCOPE = "domains.creator.ai.StudioAiCharacterConsistencyPanel";
+const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
 
 const MULTI_ANGLE_CAMERA_PRESETS: readonly {
   readonly id: string;
@@ -107,6 +75,7 @@ export function StudioAiCharacterConsistencyPanel({
   onGenerate,
   onCancel,
   onRequestSelectReference,
+  headingRef,
 }: {
   configured: boolean;
   /** 캔버스에서 선택된 요소가 이미지 타입이라 기준 캐릭터로 쓸 수 있는 상태인지. */
@@ -121,8 +90,10 @@ export function StudioAiCharacterConsistencyPanel({
   onCancel?: () => void;
   /** 캔버스 선택 모드로 전환해 기준 캐릭터 이미지를 고르게 한다. */
   onRequestSelectReference: () => void;
+  /** 패널 제목(tabIndex=-1). 다른 패널이 이 도구로 안내할 때 키보드 포커스를 옮길 자리다. */
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
-  const [activeLocks, setActiveLocks] = useState<readonly WebtoonConsistencyLockId[]>([
+  const [activeGuards, setActiveGuards] = useState<readonly WebtoonConsistencyGuardId[]>([
     "face-cranial-ratio",
     "hair-parting-topology",
     "asymmetric-chirality",
@@ -136,31 +107,21 @@ export function StudioAiCharacterConsistencyPanel({
   const ready = configured || freeImage !== null;
   const canGenerate = ready && hasReference && !busy && prompt.trim().length > 0;
 
-  const consistencyScore = useMemo(() => {
-    const sum = WEBTOON_7LAYER_CONSISTENCY_LOCKS.reduce(
-      (acc, item) => (activeLocks.includes(item.id) ? acc + item.weightPct : acc),
-      0,
-    );
-    return Math.min(100, Math.max(40, sum));
-  }, [activeLocks]);
-
-  function toggleLock(id: WebtoonConsistencyLockId) {
-    setActiveLocks((prev) =>
+  function toggleGuard(id: WebtoonConsistencyGuardId) {
+    setActiveGuards((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   }
 
-  function handleInjectConsistencyDnaPrompt() {
+  function handleInjectGuardPrompt() {
     const selectedAngle =
       MULTI_ANGLE_CAMERA_PRESETS.find((a) => a.id === selectedAngleId) ??
       MULTI_ANGLE_CAMERA_PRESETS[0]!;
-    const lockGuards = WEBTOON_7LAYER_CONSISTENCY_LOCKS.filter((l) =>
-      activeLocks.includes(l.id),
-    )
-      .map((l) => l.promptGuardKo)
+    const guardText = WEBTOON_CONSISTENCY_PROMPT_GUARDS.filter((guard) => activeGuards.includes(guard.id))
+      .map((guard) => guard.promptGuardKo)
       .join(" ");
     const base = prompt.trim();
-    const injected = [base, `(${selectedAngle.directiveKo})`, lockGuards]
+    const injected = [base, `(${selectedAngle.directiveKo})`, guardText]
       .filter((part) => part.length > 0)
       .join(" ")
       .slice(0, 500);
@@ -171,7 +132,10 @@ export function StudioAiCharacterConsistencyPanel({
     <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel/50 p-3">
       <div className="flex items-center gap-1.5 text-sm font-bold text-fg">
         <UserRoundCheck size={14} className="text-accent" aria-hidden />
-        {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "AI 캐릭터 일관성 생성")} <StudioAiConnectionBadge configured={ready} /></div>
+        <h4 ref={headingRef} tabIndex={-1} className="rounded text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent/45">
+          {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "AI 캐릭터 일관성 생성")}
+        </h4>{" "}
+        <StudioAiConnectionBadge configured={ready} /></div>
 
       {freeImage ? (
         <p data-testid="ai-character-free-notice" className="rounded-lg border border-accent/30 bg-accent/5 p-2 text-xs leading-relaxed text-fg-2">
@@ -214,35 +178,30 @@ export function StudioAiCharacterConsistencyPanel({
         </div>
       )}
 
-      {/* 7대 웹툰 일관성 DNA 가드레일 & 다각도 앵글 프리셋 */}
+      {/* 웹툰 일관성 프롬프트 가드 & 다각도 앵글 프리셋: 고른 문구를 프롬프트에 덧붙이기만 하고 점수는 내지 않는다. */}
       <div
         data-testid="webtoon-consistency-7layer-guard"
         className="flex flex-col gap-1.5 rounded-lg border border-accent/25 bg-card/60 p-2"
       >
-        <div className="flex items-center justify-between gap-1">
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-fg">
-            <ShieldCheck size={12} className="text-accent" aria-hidden />
-            7대 웹툰 일관성 DNA 락 ({activeLocks.length}/7 활성)
-          </span>
-          <span
-            data-testid="consistency-guardrail-score-badge"
-            className="rounded bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent"
-          >
-            작붕 방어력 {consistencyScore}점
-          </span>
-        </div>
+        <span className="inline-flex items-center gap-1 text-xs font-bold text-fg">
+          <ListChecks size={12} className="text-accent" aria-hidden />
+          {tx("웹툰 일관성 프롬프트 가드")} ({activeGuards.length}/{WEBTOON_CONSISTENCY_PROMPT_GUARDS.length})
+        </span>
+        <p data-testid="consistency-guard-note" className="text-xs leading-relaxed text-fg-3">
+          {tx("고른 항목은 아래 단추를 누르면 상황 설명 끝에 요청 문구로 덧붙여져요. 모델에 부탁하는 문구일 뿐이라 얼굴·의상이 그대로 유지된다고 보장하지 않으니, 결과를 기준 이미지와 비교해 확인하세요.")}
+        </p>
 
         <div className="grid grid-cols-1 gap-1">
-          {WEBTOON_7LAYER_CONSISTENCY_LOCKS.map((lock) => {
-            const isChecked = activeLocks.includes(lock.id);
+          {WEBTOON_CONSISTENCY_PROMPT_GUARDS.map((guard) => {
+            const isChecked = activeGuards.includes(guard.id);
             return (
               <button
-                key={lock.id}
+                key={guard.id}
                 type="button"
                 aria-pressed={isChecked}
-                onClick={() => toggleLock(lock.id)}
-                data-testid={`consistency-lock-toggle-${lock.id}`}
-                className={`flex items-center justify-between rounded border px-1.5 py-1 text-left text-xs transition-colors ${
+                onClick={() => toggleGuard(guard.id)}
+                data-testid={`consistency-lock-toggle-${guard.id}`}
+                className={`flex items-center rounded border px-1.5 py-1 text-left text-xs transition-colors ${
                   isChecked
                     ? "border-accent/50 bg-accent/12 text-fg"
                     : "border-line/70 bg-panel/60 text-fg-3 hover:text-fg-2"
@@ -252,12 +211,9 @@ export function StudioAiCharacterConsistencyPanel({
                   {isChecked ? (
                     <Check size={10} className="text-accent" aria-hidden />
                   ) : (
-                    <Lock size={10} className="text-fg-3" aria-hidden />
+                    <Plus size={10} className="text-fg-3" aria-hidden />
                   )}
-                  {lock.labelKo}
-                </span>
-                <span className="rounded bg-panel px-1 py-0.2 font-mono text-xs text-accent">
-                  {lock.badgeKo}
+                  {tx(guard.labelKo)}
                 </span>
               </button>
             );
@@ -287,13 +243,13 @@ export function StudioAiCharacterConsistencyPanel({
 
         <button
           type="button"
-          onClick={handleInjectConsistencyDnaPrompt}
+          onClick={handleInjectGuardPrompt}
           disabled={busy}
           data-testid="inject-consistency-dna-prompt-btn"
           className="inline-flex items-center justify-center gap-1 rounded-md border border-accent/40 bg-accent/15 px-2 py-1 text-xs font-bold text-accent transition-colors hover:bg-accent/25 disabled:opacity-50"
         >
           <Wand2 size={11} aria-hidden />
-          선택한 일관성 DNA 락 프롬프트 주입
+          {tx("고른 가드 문구를 프롬프트에 넣기")}
         </button>
       </div>
 

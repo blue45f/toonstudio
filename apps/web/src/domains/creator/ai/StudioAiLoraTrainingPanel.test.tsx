@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useI18n } from "@/shared/lib/i18n";
 import { currentStudioLoraAccountScope } from "./studio-lora-job-scope";
 import { STUDIO_LORA_JOBS_STORAGE_KEY, studioLoraJobsStorageKey } from "./studio-lora-job-storage";
@@ -24,6 +24,22 @@ import {
   validateStudioStyleTrainingDataset,
 } from "./studio-lora-training";
 import { StudioAiLoraTrainingPanel } from "./StudioAiLoraTrainingPanel";
+
+// 키 없는 안내의 무료 참조 경로 표시는 서버 무료 이미지 상태 훅만 본다(캐릭터 일관성 패널과 같은 훅).
+const server = vi.hoisted(() => ({ status: null as unknown }));
+vi.mock("../studio-server-ai-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../studio-server-ai-client")>()),
+  useStudioServerFreeImageStatus: () => server.status,
+}));
+
+const FREE_READY_STATUS = {
+  configured: true,
+  model: "free-image",
+  width: 1024,
+  height: 1024,
+  userDailyLimit: 20,
+  references: { configured: true, model: "free-reference", maxReferences: 4, maxEdge: 512 },
+};
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -58,13 +74,42 @@ function seedCompletedJob(): StudioLoraTrainingJob {
   return job;
 }
 
-function renderPanel(fetchImpl?: StudioLoraFetch, onInsertImage = vi.fn()) {
+/**
+ * 예전 키 없는 '기본 화풍 엔진'이 남긴 형태의 기록(로컬 의사 주소·lora-local-/local- ID)을 그대로 심는다.
+ * 키를 넣기 전에 부르면 전역 원장에, 넣은 뒤에 부르면 현재 계정 원장에 쓴다(others는 같은 원장에 함께 둔다).
+ */
+function seedLegacyBuiltinJob(...others: StudioLoraTrainingJob[]): void {
+  const legacy: StudioLoraTrainingJob = {
+    ...createStudioLoraJobRecord({
+      id: "lora-local-x-4",
+      characterLabel: "무협 수묵체",
+      triggerWord: "muhyup",
+      kind: "style",
+      providerRequestId: "local-x-4",
+      statusUrl: null,
+      responseUrl: null,
+      trainingImageCount: 4,
+      nowIso: "2026-11-01T00:00:00.000Z",
+    }),
+    status: "completed",
+    loraFileUrl: "lora://builtin-style/x.safetensors",
+  };
+  saveStudioLoraJobs(browserStudioLoraJobStorage(), [legacy, ...others]);
+}
+
+function renderPanel(
+  fetchImpl?: StudioLoraFetch,
+  onInsertImage = vi.fn(),
+  routes: { onShowCharacterConsistency?: () => void; onOpenScenario?: () => void } = {},
+) {
   return render(
     <MemoryRouter>
       <StudioAiLoraTrainingPanel
         selectedImageSrc={null}
         onInsertImage={onInsertImage}
         clientDeps={fetchImpl ? { fetchImpl, sleep: () => Promise.resolve() } : undefined}
+        onShowCharacterConsistency={routes.onShowCharacterConsistency}
+        onOpenScenario={routes.onOpenScenario}
       />
     </MemoryRouter>,
   );
@@ -83,6 +128,7 @@ describe("StudioAiLoraTrainingPanel", () => {
     Object.defineProperty(navigator, "locks", { configurable: true, value: {
       request: (_name: string, _options: unknown, callback: (lock: {name: string}) => unknown) => callback({name: "test-lock"}),
     } });
+    server.status = null;
   });
 
   it("키가 없으면 비활성 안내와 키 허브 링크만 보인다", () => {
@@ -271,6 +317,109 @@ describe("StudioAiLoraTrainingPanel", () => {
     expect(loadStudioLoraJobs(browserStudioLoraJobStorage())).toEqual([]);
     expect(onInsertImage).not.toHaveBeenCalled();
   });
+
+  it("키가 없으면 기본 화풍 엔진 없이 학습 없는 도구 두 곳을 안내하고, 콜백이 없으면 이동 단추를 숨긴다", () => {
+    renderPanel();
+    expect(screen.queryByTestId("enable-builtin-style-engine-btn")).toBeNull();
+    expect(screen.queryByText(/기본 화풍 엔진/)).toBeNull();
+    expect(screen.getByText("같은 캐릭터를 다시 그리기")).toBeTruthy();
+    expect(screen.getByText("내 그림체로 컷 그리기")).toBeTruthy();
+    expect(screen.getByText(/'AI 이미지 참조 팩'에 내 그림을 '화풍' 역할로 넣으면/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /캐릭터 일관성으로 가기/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /AI 코믹 디렉터 열기/ })).toBeNull();
+  });
+
+  it("콜백을 넘기면 캐릭터 일관성·AI 코믹 디렉터로 가는 단추가 그 콜백을 부른다", () => {
+    const onShowCharacterConsistency = vi.fn();
+    const onOpenScenario = vi.fn();
+    renderPanel(undefined, vi.fn(), { onShowCharacterConsistency, onOpenScenario });
+    fireEvent.click(screen.getByRole("button", { name: /캐릭터 일관성으로 가기/ }));
+    expect(onShowCharacterConsistency).toHaveBeenCalledTimes(1);
+    expect(onOpenScenario).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /AI 코믹 디렉터 열기/ }));
+    expect(onOpenScenario).toHaveBeenCalledTimes(1);
+  });
+
+  it("무료 경로나 참조 지원이 꺼져 있으면 쓸 수 없다고 알리고, 켜져 있으면 로그인·서버 전송·하루 장수·참조 장수를 밝힌다", () => {
+    const unavailableStatuses: unknown[] = [
+      null,
+      { ...FREE_READY_STATUS, configured: false },
+      { ...FREE_READY_STATUS, references: { ...FREE_READY_STATUS.references, configured: false } },
+      { ...FREE_READY_STATUS, references: undefined },
+    ];
+    for (const status of unavailableStatuses) {
+      server.status = status;
+      const view = renderPanel();
+      expect(screen.getByTestId("studio-lora-keyless-free-unavailable")).toBeTruthy();
+      expect(screen.queryByTestId("studio-lora-keyless-free-notice")).toBeNull();
+      view.unmount();
+    }
+
+    server.status = FREE_READY_STATUS;
+    renderPanel();
+    const notice = screen.getByTestId("studio-lora-keyless-free-notice").textContent ?? "";
+    expect(notice).toContain("로그인이 필요하고");
+    expect(notice).toContain("ToonStudio 서버를 거쳐 무료 이미지 AI 제공자로 전송돼요");
+    expect(notice).toContain("한국어 장면 설명은 먼저 AI 설정의 텍스트 경로(ToonStudio AI 또는 내 텍스트 키)로 영어로 옮기며");
+    expect(notice).toContain("하루 20장");
+    expect(notice).toContain("최대 4장");
+    expect(screen.queryByTestId("studio-lora-keyless-free-unavailable")).toBeNull();
+  });
+
+  // 아래 두 시험은 예전 키 없는 '기본 화풍 엔진' 기록에 대한 병합 뒤 동작을 고정한다. REA 12는 이 기록을 마운트 때
+  // 실패로 되쓰고 건수 안내와 지우기 단추를 뒀지만, main은 이전 로컬 프리셋의 출처를 보존해 읽기 전용으로만 보이고
+  // 전역 기록은 현재 계정에 노출하지 않는다(0daae924f). 그래서 렌더는 원장을 한 글자도 바꾸지 않고, 키가 있든 없든
+  // 이전 프리셋 기록을 세거나 지우는 화면은 없다.
+  it("키가 없으면 전역 원장의 예전 기본 화풍 엔진 기록을 보이지도 세지도 않고 지우는 단추도 없으며, 렌더만으로는 원장을 고쳐 쓰지 않는다", () => {
+    seedLegacyBuiltinJob();
+    const before = localStorage.getItem(STUDIO_LORA_JOBS_STORAGE_KEY);
+    expect(before).toContain("lora://builtin-style/x.safetensors");
+    const fetchImpl = vi.fn<StudioLoraFetch>();
+    renderPanel(fetchImpl);
+    expect(screen.getByTestId("studio-lora-keyless-routes")).toBeTruthy();
+    // 키가 없으면 기록 목록을 그리지 않는다. 이름·트리거 워드도, '이전 프리셋 기록' 카드나 건수 안내도 없다.
+    expect(screen.queryByText(/무협 수묵체/)).toBeNull();
+    expect(screen.queryByText(/muhyup/)).toBeNull();
+    expect(screen.queryByText(/프리셋 기록/)).toBeNull();
+    // 이동 콜백을 넘기지 않은 키 없는 화면에는 단추가 하나도 없고(지우기·정리·생성 단추 없음) 링크는 키 등록 하나뿐이다.
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/settings/api-keys"]);
+    // 출처 보존: 실패로 바꾸거나 되쓰지 않고, 다른 원장으로 옮기지도 않으며, 공급자도 부르지 않는다.
+    expect(localStorage.getItem(STUDIO_LORA_JOBS_STORAGE_KEY)).toBe(before);
+    const ledgerKeys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index) ?? "")
+      .filter((key) => key.startsWith(STUDIO_LORA_JOBS_STORAGE_KEY));
+    expect(ledgerKeys).toEqual([STUDIO_LORA_JOBS_STORAGE_KEY]);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("키가 있으면 현재 계정의 이전 프리셋은 진짜 학습 모델 옆에서도 읽기 전용 카드로만 보이고, 고를 수 없으며 지우는 단추가 없다", () => {
+    seedKey();
+    seedLegacyBuiltinJob(seedCompletedJob());
+    const key = studioLoraJobsStorageKey(currentStudioLoraAccountScope());
+    const before = localStorage.getItem(key);
+    expect(before).toContain("lora://builtin-style/x.safetensors");
+    const fetchImpl = vi.fn<StudioLoraFetch>();
+    renderPanel(fetchImpl);
+    const legacyCard = screen.getByText("무협 수묵체").closest("li");
+    if (!legacyCard) throw new Error("이전 프리셋 카드를 찾지 못했어요.");
+    expect(within(legacyCard).getByText("이전 프리셋 기록")).toBeTruthy();
+    expect(within(legacyCard).getByText(/실제 학습 모델이 아닌 이전 로컬 프리셋/)).toBeTruthy();
+    // 읽기 전용: 이전 프리셋 카드에는 단추도 링크도 없다(새로고침·취소·생성·지우기 모두 없음).
+    expect(within(legacyCard).queryAllByRole("button")).toEqual([]);
+    expect(within(legacyCard).queryAllByRole("link")).toEqual([]);
+    // 이전 프리셋은 생성 대상이 아니다. 고를 수 있는 모델은 진짜 학습 기록 하나뿐이다.
+    const options = within(screen.getByLabelText("사용할 학습 모델")).getAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual(["주인공 하루 (haru)"]);
+    // 기록을 지우는 단추는 진짜 학습 기록의 것 하나뿐이고, 이전 프리셋 기록을 세는 안내는 없다.
+    const removeButtons = screen.getAllByRole("button", { name: /기록 지우기/ });
+    expect(removeButtons.map((button) => button.getAttribute("aria-label"))).toEqual(["주인공 하루 학습 기록 지우기"]);
+    expect(screen.queryByText(/프리셋 기록 \d+건/)).toBeNull();
+    // 렌더는 현재 계정 원장을 바꾸지 않고, 전역 원장을 만들지도 않으며, 공급자도 부르지 않는다.
+    expect(localStorage.getItem(key)).toBe(before);
+    expect(localStorage.getItem(STUDIO_LORA_JOBS_STORAGE_KEY)).toBeNull();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("키가 없으면 프리셋 안내만 표시하고 이전 완료 기록으로 생성하지 않는다", () => {
     seedCompletedJob();
     const fetchImpl = vi.fn<StudioLoraFetch>();

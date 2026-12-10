@@ -7,12 +7,10 @@
  */
 import {
   CheckCircle2,
-  CloudRain,
   Eye,
   Film,
   GitCompare,
   Palette,
-  ShieldCheck,
   Volume2,
   Wand2,
   X,
@@ -67,9 +65,13 @@ import type {
   GenvasPosePresetId,
 } from "./studio-webtoon-storyboard-pipeline";
 import { StudioCompetitorFullSuitePanel } from "./StudioCompetitorFullSuitePanel";
+import { ProductionAssistWardrobeTab, ProductionAssistWeatherTab } from "./StudioProductionAssistWardrobeWeatherTabs";
 import { StudioWebtoonEpisodicDoctorPanel } from "./StudioWebtoonEpisodicDoctorPanel";
 
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+
+import "./studio-production-assist-i18n";
 
 const PRODUCTION_ASSIST_TABS: readonly {
   readonly id: WebtoonProductionAssistMode;
@@ -147,6 +149,9 @@ export function StudioWebtoonProductionAssistPanel({
   const [liveActing, setLiveActing] = useState<LiveAssistResult<AssistActingSfxChoreographyView> | null>(null);
   const [liveWardrobe, setLiveWardrobe] = useState<LiveAssistResult<AssistMultiCharacterWardrobeView> | null>(null);
   const [liveWeather, setLiveWeather] = useState<LiveAssistResult<AssistWeatherTimeProgressionView> | null>(null);
+  // 탭마다 마지막 실시간 감수가 AI 결과 대신 기본 템플릿을 돌려준 입력(그 입력일 때만 알림을 보이고, AI 결과를 받으면 null).
+  const [liveFailedInputIds, setLiveFailedInputIds] = useState<Partial<Record<WebtoonProductionAssistMode, string | null>>>({});
+  const t = useT();
 
   const assistInput: WebtoonProductionAssistInput = useMemo(
     () => ({
@@ -238,6 +243,7 @@ export function StudioWebtoonProductionAssistPanel({
             : activeMode === "multi-character-wardrobe-lock"
               ? currentWardrobeView.model
               : currentWeatherView.model;
+  const liveFailureShown = liveFailedInputIds[activeMode] === assistInputId;
 
   const handleRunActiveClaudeEngine = async (): Promise<void> => {
     if (isRunningClaude) return;
@@ -245,27 +251,32 @@ export function StudioWebtoonProductionAssistPanel({
     const controller = new AbortController();
     abortRef.current = controller;
     const requestedInputId = assistInputId;
+    const mode = activeMode;
     const opts = { signal: controller.signal };
+    // 연결이 없거나 호출이 실패하면 러너가 기본 템플릿을 돌려준다. 그 결과를 보이면서 실시간 감수를 받지 못했다고 알린다.
+    const commit = <View extends { readonly source: string }>(view: View, setLive: (next: LiveAssistResult<View>) => void): void => {
+      if (controller.signal.aborted || abortRef.current !== controller) return;
+      setLive({ view, inputId: requestedInputId });
+      setLiveFailedInputIds((prev) => {
+        const next = { ...prev };
+        next[mode] = view.source === "claude-live" ? null : requestedInputId;
+        return next;
+      });
+    };
     setIsRunningClaude(true);
     try {
-      if (activeMode === "scroll-eyepath") {
-        const res = await runAssistScrollEyePathDoctor(assistInput, opts);
-        if (!controller.signal.aborted && abortRef.current === controller) setLiveScroll({ view: res, inputId: requestedInputId });
-      } else if (activeMode === "color-script") {
-        const res = await runAssistColorScriptDirector(assistInput, opts);
-        if (!controller.signal.aborted && abortRef.current === controller) setLiveColor({ view: res, inputId: requestedInputId });
-      } else if (activeMode === "continuity-foreshadow") {
-        const res = await runAssistContinuityForeshadowAuditor(assistInput, opts);
-        if (!controller.signal.aborted && abortRef.current === controller) setLiveContinuity({ view: res, inputId: requestedInputId });
-      } else if (activeMode === "acting-sfx") {
-        const res = await runAssistActingSfxChoreographer(assistInput, opts);
-        if (!controller.signal.aborted && abortRef.current === controller) setLiveActing({ view: res, inputId: requestedInputId });
-      } else if (activeMode === "multi-character-wardrobe-lock") {
-        const res = await runAssistMultiCharacterWardrobeUniformDirector(assistInput, opts);
-        if (!controller.signal.aborted && abortRef.current === controller) setLiveWardrobe({ view: res, inputId: requestedInputId });
+      if (mode === "scroll-eyepath") {
+        commit(await runAssistScrollEyePathDoctor(assistInput, opts), setLiveScroll);
+      } else if (mode === "color-script") {
+        commit(await runAssistColorScriptDirector(assistInput, opts), setLiveColor);
+      } else if (mode === "continuity-foreshadow") {
+        commit(await runAssistContinuityForeshadowAuditor(assistInput, opts), setLiveContinuity);
+      } else if (mode === "acting-sfx") {
+        commit(await runAssistActingSfxChoreographer(assistInput, opts), setLiveActing);
+      } else if (mode === "multi-character-wardrobe-lock") {
+        commit(await runAssistMultiCharacterWardrobeUniformDirector(assistInput, opts), setLiveWardrobe);
       } else {
-        const res = await runAssistWeatherTimeProgressionContinuityDirector(assistInput, opts);
-        if (!controller.signal.aborted && abortRef.current === controller) setLiveWeather({ view: res, inputId: requestedInputId });
+        commit(await runAssistWeatherTimeProgressionContinuityDirector(assistInput, opts), setLiveWeather);
       }
     } finally {
       if (abortRef.current === controller) {
@@ -409,9 +420,8 @@ export function StudioWebtoonProductionAssistPanel({
         >
           엔진 상태:{" "}
           <strong className="text-accent">
-            {currentActiveSource === "claude-live" ? "AI 실시간" : "로컬 하이브리드"}
-          </strong>{" "}
-          ({currentActiveModel})
+            {currentActiveSource === "claude-live" ? `AI 실시간 (${currentActiveModel})` : "기본 템플릿 (AI 결과 아님)"}
+          </strong>
         </span>
         <div className="flex flex-wrap items-center gap-1">
           <button
@@ -458,6 +468,20 @@ export function StudioWebtoonProductionAssistPanel({
           </button>
         </div>
       </div>
+
+      {/* 실시간 감수 실패 알림. 스크린 리더가 바뀐 내용을 읽도록 상태 영역은 늘 두고(비어 있으면 화면에서 감춘다),
+          이 탭의 실행이 지금 입력에서 기본 템플릿을 돌려줬을 때만 문구를 채운다. */}
+      <p
+        role="status"
+        data-testid="production-assist-live-status"
+        className={liveFailureShown ? "rounded border border-warning/40 bg-warning/10 px-2 py-1 text-xs font-semibold text-fg-2" : "sr-only"}
+      >
+        {liveFailureShown ? (
+          <span data-testid="production-assist-live-failed-notice">
+            {t("studio.productionAssist.liveFailed", "AI 실시간 감수를 받지 못해 기본 템플릿을 보여 드려요. AI 연결을 확인해 보고 실시간 감수를 다시 실행해 보세요.")}
+          </span>
+        ) : null}
+      </p>
 
       {/* 탭 1: 모바일 스크롤 시선 유도(S-curve) · 데드존 닥터 */}
       {activeMode === "scroll-eyepath" ? (
@@ -554,7 +578,9 @@ export function StudioWebtoonProductionAssistPanel({
           <div className="flex flex-wrap items-center justify-between gap-1">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
               <GitCompare size={12} className="text-accent" aria-hidden="true" />
-              설정 연속성 건강도: {currentContinuityView.continuityHealthScore}점
+              {currentContinuityView.continuityHealthScore === null
+                ? "설정 연속성 점검 목록 (기본 템플릿 · 점수 없음)"
+                : `설정 연속성 건강도: ${currentContinuityView.continuityHealthScore}점`}
             </span>
           </div>
           <p className="text-fg-2">{currentContinuityView.executiveSummaryKo}</p>
@@ -622,72 +648,9 @@ export function StudioWebtoonProductionAssistPanel({
         </div>
       ) : null}
 
-      {/* 탭 5: 다중 등장인물·조연·엑스트라 제복/문장(Crest) 복식 규율 일관성 디렉터 */}
-      {activeMode === "multi-character-wardrobe-lock" ? (
-        <div
-          data-testid="panel-multi-character-wardrobe-lock"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-xs"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <span className="inline-flex items-center gap-1 font-bold text-fg">
-              <ShieldCheck size={12} className="text-accent" aria-hidden="true" />
-              다중 인물·군중 제복/문장(Crest) 규율 준수도: {currentWardrobeView.wardrobeComplianceScore}%
-            </span>
-          </div>
-          <p className="text-fg-2">{currentWardrobeView.factionUniformSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
-            {currentWardrobeView.castUniformSpecs.map((spec) => (
-              <div
-                key={spec.characterOrGroupRole}
-                className="rounded border border-line bg-card px-2 py-1 text-xs"
-              >
-                <div className="flex items-center justify-between font-bold text-fg">
-                  <span>{spec.characterOrGroupRole}</span>
-                  <span className="text-accent">
-                    {spec.primaryFabricHex} / {spec.trimAndCrestHex}
-                  </span>
-                </div>
-                <div className="text-fg-2">{spec.factionAndRankKo}</div>
-                <div className="text-fg-3">{spec.insigniaPlacementRuleKo}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {/* 탭 6: 컷간 날씨(비·눈·안개)·젖은 모발/의상·그림자 길이 물리 연속성 고정기 */}
-      {activeMode === "weather-time-progression-lock" ? (
-        <div
-          data-testid="panel-weather-time-progression-lock"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-xs"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <span className="inline-flex items-center gap-1 font-bold text-fg">
-              <CloudRain size={12} className="text-accent" aria-hidden="true" />
-              날씨·젖은 모발/의상·그림자 길이 연속성 점수: {currentWeatherView.weatherContinuityScore}%
-            </span>
-          </div>
-          <p className="text-fg-2">{currentWeatherView.atmosphericArcSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {currentWeatherView.cutWeatherLocks.slice(0, 4).map((w) => (
-              <div
-                key={w.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-xs"
-              >
-                <div className="flex items-center justify-between font-bold text-fg">
-                  <span>
-                    컷 #{w.cutNumber} (+{w.elapsedMinutesFromStart}분 · {w.weatherState})
-                  </span>
-                  <span className="text-accent">
-                    젖음 {w.hairAndClothWetnessPct}% · 그림자 {w.groundShadowLengthRatio}x
-                  </span>
-                </div>
-                <div className="text-fg-3">{w.readyWeatherStageLine}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
+      {/* 탭 5·6: 제복/문장 복식 규율·컷간 날씨/젖음/그림자 연속성 (기본 템플릿은 점수 없이 점검 목록, 별도 파일) */}
+      {activeMode === "multi-character-wardrobe-lock" ? <ProductionAssistWardrobeTab view={currentWardrobeView} /> : null}
+      {activeMode === "weather-time-progression-lock" ? <ProductionAssistWeatherTab view={currentWeatherView} /> : null}
 
       <div
         data-testid="wave15-17-consistency-quick-bar"

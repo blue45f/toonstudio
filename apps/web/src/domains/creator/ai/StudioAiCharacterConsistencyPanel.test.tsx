@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioAiCharacterConsistencyPanel } from "./StudioAiCharacterConsistencyPanel";
@@ -44,6 +45,30 @@ describe("StudioAiCharacterConsistencyPanel", () => {
     expect(onRequestSelectReference).toHaveBeenCalledOnce();
   });
 
+  it("exposes its title as a programmatically focusable heading for routes that send users here", () => {
+    const headingRef = createRef<HTMLHeadingElement>();
+    render(
+      <StudioAiCharacterConsistencyPanel
+        configured
+        hasReference={false}
+        referenceThumbnail={null}
+        prompt=""
+        onPromptChange={vi.fn()}
+        busy={false}
+        error={null}
+        onGenerate={vi.fn()}
+        onRequestSelectReference={vi.fn()}
+        headingRef={headingRef}
+      />,
+    );
+
+    const heading = screen.getByRole("heading", { name: "AI 캐릭터 일관성 생성" });
+    expect(headingRef.current).toBe(heading);
+    expect(heading.getAttribute("tabindex")).toBe("-1");
+    headingRef.current?.focus();
+    expect(document.activeElement).toBe(heading);
+  });
+
   it("removes the recovery CTA after a reference becomes available", () => {
     render(
       <StudioAiCharacterConsistencyPanel
@@ -64,7 +89,7 @@ describe("StudioAiCharacterConsistencyPanel", () => {
     expect(screen.getByRole("button", { name: "같은 캐릭터로 생성" })).toBeTruthy();
   });
 
-  it("synthesizes and injects 7-layer Webtoon Consistency DNA lock tags and multi-angle presets into prompt", () => {
+  it("appends the chosen prompt guards and camera angle to the scene prompt without any score or guarantee badge", () => {
     const onPromptChange = vi.fn();
     render(
       <StudioAiCharacterConsistencyPanel
@@ -80,12 +105,19 @@ describe("StudioAiCharacterConsistencyPanel", () => {
       />,
     );
 
-    expect(screen.getByTestId("webtoon-consistency-7layer-guard")).toBeTruthy();
-    expect(screen.getByTestId("consistency-guardrail-score-badge").textContent).toContain("62점");
+    // 가드는 프롬프트에 덧붙는 요청 문구일 뿐이라, 점수·방어력·잠금처럼 결과를 보장하는 듯한 표시를 내지 않는다.
+    const guard = screen.getByTestId("webtoon-consistency-7layer-guard");
+    expect(guard.textContent).toContain("웹툰 일관성 프롬프트 가드 (4/7)");
+    expect(screen.getByTestId("consistency-guard-note").textContent).toContain(
+      "모델에 부탁하는 문구일 뿐이라 얼굴·의상이 그대로 유지된다고 보장하지 않으니",
+    );
+    expect(screen.queryByTestId("consistency-guardrail-score-badge")).toBeNull();
+    expect(guard.textContent).not.toMatch(/\d+점|방어력|DNA 락|ArcFace|Delta-E/u);
 
-    // 부상 누적 락 추가 활성화 + 로우앵글 선택
+    // 부상 이어 가기 가드를 더 고르고 로우앵글을 고른다.
     fireEvent.click(screen.getByTestId("consistency-lock-toggle-cumulative-wound-state"));
-    expect(screen.getByTestId("consistency-guardrail-score-badge").textContent).toContain("74점");
+    expect(guard.textContent).toContain("웹툰 일관성 프롬프트 가드 (5/7)");
+    expect(guard.textContent).not.toMatch(/\d+점/u);
 
     fireEvent.click(screen.getByTestId("consistency-angle-low-angle-hero"));
     fireEvent.click(screen.getByTestId("inject-consistency-dna-prompt-btn"));

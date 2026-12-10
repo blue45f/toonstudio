@@ -524,9 +524,12 @@ export const AssistPanelBorderGutterLockSchema = z.object({
   scrollTransitionNoteKo: z.string(),
 });
 
-export type AssistPanelBorderGutterLockView = z.infer<
-  typeof AssistPanelBorderGutterLockSchema
+export type AssistPanelBorderGutterLockView = Omit<
+  z.infer<typeof AssistPanelBorderGutterLockSchema>,
+  "overallTensionCurveScore"
 > & {
+  /** AI 감수 결과의 점수. 기본 템플릿은 장면을 분석하지 않으므로 점수가 없다(null). */
+  readonly overallTensionCurveScore: number | null;
   readonly source: "claude-live" | "deterministic-fallback";
   readonly model: string;
   readonly taskId: "production:panel-border-gutter-tension-lock";
@@ -571,7 +574,7 @@ export function buildDeterministicPanelBorderGutterLock(
     model: "claude-haiku-5-5",
     taskId: "production:panel-border-gutter-tension-lock",
     sequenceTitleKo: cleanSingleLineText(input.sceneSummaryKo, 120) || "클라이맥스 사선 컷 & 여백 암전 시퀀스",
-    overallTensionCurveScore: 95,
+    overallTensionCurveScore: null,
     panelBorderSpecs,
     scrollTransitionNoteKo:
       "클라이맥스 타격 컷에서 -14° 사선 프레임과 260px 암전 그라데이션 여백(Gutter)을 결합해 모바일 스크롤 체류 시간을 극대화해요.",
@@ -671,7 +674,9 @@ export const AssistHandPropGripLockSchema = z.object({
   mirroringPreventionRuleKo: z.string(),
 });
 
-export type AssistHandPropGripLockView = z.infer<typeof AssistHandPropGripLockSchema> & {
+export type AssistHandPropGripLockView = Omit<z.infer<typeof AssistHandPropGripLockSchema>, "anatomyConsistencyScore"> & {
+  /** AI 감수 결과의 점수. 기본 템플릿은 컷을 분석하지 않으므로 점수가 없다(null). */
+  readonly anatomyConsistencyScore: number | null;
   readonly source: "claude-live" | "deterministic-fallback";
   readonly model: string;
   readonly taskId: "production:hand-prop-grip-anatomy-continuity-lock";
@@ -707,7 +712,7 @@ export function buildDeterministicHandPropGripLock(
     characterName: cleanSingleLineText(input.characterName, 80) || "강하준",
     propNameKo: cleanSingleLineText(input.propNameKo, 80) || "청류검(장검)",
     dominantHand,
-    anatomyConsistencyScore: 97,
+    anatomyConsistencyScore: null,
     cutGripDirectives: actions.slice(0, 4).map((action, idx) => ({
       cutNumber: idx + 1,
       activeHand: dominantHand,
