@@ -1,4 +1,4 @@
-import { STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../inspector/studio-inspector-image-tool-channel";
+import { registerStudioImageToolRequest, STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../inspector/studio-inspector-image-tool-channel";
 
 /**
  * 그림 레이어 "자동 명암" 섹션을 AI 입체가 골라진 채 여는 요청(REA 9회차, REA 8 studio-free-image-layer-edit-request.ts와
@@ -45,6 +45,7 @@ const listeners = new Set<() => void>();
 
 function setPending(next: StudioShadingAssistPendingRequest | null): void {
   pending = next;
+  if (next) registerStudioImageToolRequest(next);
   for (const listener of listeners) listener();
   if (!next) return;
   // 아무도 꺼내지 않은 요청(그림을 고르지 않음·듣는 곳 없음)은 60초가 지나면 지워, 보정 패널이 섹션을 계속 펼치지 않게 한다.
@@ -77,14 +78,15 @@ export function takeStudioShadingAssistRequest(now = Date.now()): { readonly geo
 export function requestStudioShadingAssistOpen(
   geometry: StudioShadingAssistGeometryRequest,
   now = Date.now(),
+  options: { readonly wakeInspector?: boolean } = {},
 ): { readonly outcome: StudioShadingAssistOpenOutcome; readonly reason?: string } {
   setPending({ geometry, at: now });
   if (typeof window === "undefined") return { outcome: "unhandled" };
   const detail: StudioShadingAssistOpenDetail = { geometry };
   window.dispatchEvent(new CustomEvent<StudioShadingAssistOpenDetail>(STUDIO_SHADING_ASSIST_OPEN_EVENT, { detail }));
   let outcome = detail.outcome ?? "unhandled";
-  if (outcome === "opened") wakeStudioImageToolInspector({ primary: "properties", image: "quick" });
-  else if (outcome !== "unsupported" && wakeStudioImageToolInspector() && outcome === "unhandled") outcome = "opening";
+  if (options.wakeInspector !== false && outcome === "opened") wakeStudioImageToolInspector({ primary: "properties", image: "quick" });
+  else if (options.wakeInspector !== false && outcome !== "unsupported" && wakeStudioImageToolInspector() && outcome === "unhandled") outcome = "opening";
   if (outcome === "unsupported") setPending(null);
   return detail.reason ? { outcome, reason: detail.reason } : { outcome };
 }

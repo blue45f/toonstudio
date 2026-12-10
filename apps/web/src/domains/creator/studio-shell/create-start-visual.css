@@ -18,9 +18,11 @@
   overflow: visible;
 }
 
+/* 두 카드 이름의 줄 수가 달라도(폰의 "이야기부터 쓰기") 카드와 이름 띠가 같은 높이로 끝난다. */
 .create-start-choice-select {
   display: flex;
   width: 100%;
+  height: 100%;
   min-width: 0;
   flex-direction: column;
   align-items: stretch;
@@ -78,6 +80,7 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+.create-start-choice-label { flex: 1 1 auto; }
 .create-start-choice-label > svg { flex-shrink: 0; }
 .create-start-choice-drawing .create-start-choice-label { background: var(--color-accent); color: var(--color-on-accent); border-color: transparent; }
 .create-start-choice-error { margin: 12px; word-break: keep-all; overflow-wrap: anywhere; }

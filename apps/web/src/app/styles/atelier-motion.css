@@ -2,13 +2,22 @@
  * GPU 합성 속성(scale, translate, rotate, transform, opacity)만 모션에 사용하며
  * 레이아웃 속성(top/left/width/height/margin/padding)과 전체 속성 일괄 전이를 금지한다.
  * 첫 프레임 명암비 무결성(Axe WCAG AA)을 위해 <details> 본문·탭 초기 불투명도는 1을 유지한다.
+ *
+ * 모션 값 정본(새 코드는 이 이름만 쓴다):
+ *   --motion-press 누름 · --motion-fast 색·작은 전환 · --motion-base 창·팝오버 · --motion-sheet 바닥 시트
+ *   --ease-out 들어오는 모든 것(넘침 없음) · --ease-drawer 시트·서랍
+ * 나머지 계열(--atelier-motion-*·--ts-motion-*·--spectrum-motion-*·--harmony-motion-*·--spectacle-duration-*·
+ * --ink-*·--ease-out-expo·--ease-spring-gentle)은 같은 뜻의 옛 이름이다. 값은 그대로 두고 새 코드에서 쓰지 않는다.
  */
 :root {
   --motion-press: 110ms;
-  --motion-detent: 85ms;
-  --motion-bloom: 320ms;
   --motion-fast: 140ms;
   --motion-base: 200ms;
+  --motion-sheet: 300ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-detent: 85ms;
+  --motion-bloom: 320ms;
   --motion-gentle: 280ms;
   --motion-sheen: 640ms;
   --atelier-motion-micro: 90ms;
@@ -17,7 +26,7 @@
   --atelier-ease-crisp: cubic-bezier(0.2, 0.8, 0.2, 1);
   --atelier-ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring-gentle: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-gentle: var(--ease-out-expo);
   --ease-spring-snappy: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-spring-tactile: var(--ease-spring-snappy);
   --motion-lift-shadow:
@@ -76,26 +85,6 @@
   flex-shrink: 0;
 }
 
-@keyframes atelier-tab-settle {
-  from {
-    scale: 0.97;
-  }
-  to {
-    scale: 1;
-  }
-}
-
-@keyframes atelier-tab-icon-pop {
-  from {
-    scale: 0.9;
-    rotate: -6deg;
-  }
-  to {
-    scale: 1;
-    rotate: 0deg;
-  }
-}
-
 @keyframes atelier-scroll-scale {
   from {
     transform: scaleX(0);
@@ -112,7 +101,7 @@
   .site-header__create,
   .site-footer__create,
   .rd-clarity-start,
-  [role="tab"]:not(:disabled):not([aria-disabled="true"]),
+  [role="tab"]:not(:disabled):not([aria-disabled="true"]):not([data-studio-editor="true"] *),
   details > summary,
   :where(#main-content button:not(:disabled):not([aria-disabled="true"]):not([role="switch"]):not([role="slider"]):not([data-no-press="true"])) {
     transition:
@@ -129,7 +118,7 @@
   .site-header__create:active:not(:disabled):not([aria-disabled="true"]),
   .site-footer__create:active:not(:disabled):not([aria-disabled="true"]),
   .rd-clarity-start:active:not(:disabled):not([aria-disabled="true"]),
-  [role="tab"]:active:not(:disabled):not([aria-disabled="true"]),
+  [role="tab"]:active:not(:disabled):not([aria-disabled="true"]):not([data-studio-editor="true"] *),
   a.ink-arrow:active:not([aria-disabled="true"]),
   [data-tactile]:active:not(:disabled):not([aria-disabled="true"]),
   :where(#main-content button:not(:disabled):not([aria-disabled="true"]):not([role="switch"]):not([role="slider"]):not([data-no-press="true"])):active {
@@ -313,13 +302,11 @@
     transition: transform var(--motion-sheen) var(--ease-out-expo);
   }
 
-  /* ── 4. 탭·토글·접이식 부드러운 전개 (첫 프레임 opacity: 1 유지) ───────── */
-  [role="tab"][aria-selected="true"] {
-    animation: atelier-tab-settle var(--motion-base) var(--ease-spring-snappy);
-  }
-
-  [role="tab"][aria-selected="true"] > svg:first-child {
-    animation: atelier-tab-icon-pop var(--motion-base) var(--ease-spring-snappy);
+  /* ── 4. 탭·토글·접이식 (첫 프레임 opacity: 1 유지) ──────────────────────
+     탭 선택은 튀거나 돌지 않고 색·바탕만 바뀐다. 방향키로 옮긴 선택은 즉시(0ms). */
+  [role="tab"][aria-selected="true"]:focus-visible,
+  :root[data-input-modality="keyboard"] [role="tab"] {
+    transition-duration: 0ms !important;
   }
 
   details > summary > svg:last-child {
@@ -351,27 +338,40 @@
     }
   }
 
-  /* ── 5. Top-Layer Dialog · Popover GPU 진입 ───────────────────────────── */
-  dialog[open],
+  /* ── 5. Top-Layer Dialog · Popover 진입: 넘침 없는 200ms. 모달은 가운데에서,
+     팝오버는 트리거 쪽(기본 위 가운데, --popover-origin으로 바꾼다)에서 커진다.
+     :root를 붙여 mobile-first-shell.css의 옛 dialog 진입(transform)보다 앞선다. */
+  :root dialog[open],
   [popover]:is(:popover-open, .\:popover-open) {
     opacity: 1;
     scale: 1;
     translate: 0 0;
     transition:
-      opacity var(--motion-base) var(--ease-out-expo),
-      scale var(--motion-base) var(--ease-spring-snappy),
-      translate var(--motion-base) var(--ease-spring-gentle),
+      opacity var(--motion-base) var(--ease-out),
+      scale var(--motion-base) var(--ease-out),
       display var(--motion-base) allow-discrete,
       overlay var(--motion-base) allow-discrete;
   }
 
+  dialog { transform-origin: var(--dialog-origin, center); }
+  [popover] { transform-origin: var(--popover-origin, top center); }
+
   @starting-style {
-    dialog[open],
+    :root dialog[open] {
+      opacity: 0;
+      scale: 0.98;
+    }
+
     [popover]:is(:popover-open, .\:popover-open) {
       opacity: 0;
-      scale: 0.96;
-      translate: 0 6px;
+      scale: 0.97;
     }
+  }
+
+  /* 키보드로 연 창은 바로 뜬다. */
+  :root[data-input-modality="keyboard"] :is(dialog[open], [popover]:is(:popover-open, .\:popover-open)),
+  :root[data-input-modality="keyboard"] :is(dialog, [popover])::backdrop {
+    transition: none;
   }
 
   dialog::backdrop,

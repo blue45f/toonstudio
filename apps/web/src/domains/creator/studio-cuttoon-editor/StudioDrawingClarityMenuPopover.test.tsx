@@ -138,7 +138,7 @@ function renderBar(session: StudioCuttoonEditorViewSession) {
   return render(<StudioDrawingClarityProvider session={session}><StudioDrawingClarityBar session={session} /></StudioDrawingClarityProvider>);
 }
 
-describe("간단히 행1 — 메뉴·찾기·화면 넓게", () => {
+describe("간단히 행1 — 메뉴·찾기·캔버스만 보기", () => {
   it("간단히는 `메뉴` 하나, 전체는 지금처럼 7메뉴를 펼친다", () => {
     const view = renderBar(claritySession());
     const header = document.querySelector<HTMLElement>('[data-studio-drawing-clarity-header="true"]')!;

@@ -8,14 +8,10 @@ import {
   type MembershipPlanId,
 } from "@toonstudio/core/membership-wallet";
 
-export const REFERENCE_TOPUP_KRW_PER_CREDIT = 10;
-
-export const PLANNED_MONTHLY_PRICE_KRW: Readonly<Record<MembershipPlanId, number>> = Object.freeze({
-  free: 0,
-  creator: 9_900,
-  pro: 19_900,
-  team: 29_000,
-});
+/*
+ * 등급에는 아직 가격이 없다(MONETIZATION.md — 결제 꺼짐, 예전 가정 월 요금과 그 단가 비교는 삭제).
+ * 그래서 이 계산기는 원화를 계산하지 않고, 한 달 작업량이 각 등급의 한 달 크레딧 안에 드는지만 센다.
+ */
 
 export interface MonthlyWorkloadInput {
   readonly storyboardsPerMonth: number;
@@ -35,34 +31,34 @@ export interface WorkloadPresetSpec {
 export const MONTHLY_WORKLOAD_PRESETS: readonly WorkloadPresetSpec[] = Object.freeze([
   Object.freeze({
     id: "starter",
-    labelKo: "입문 · 단편 연습",
-    labelEn: "Starter",
-    summaryKo: "월 1~2편 컷툰·기본 스케치",
-    summaryEn: "1–2 short comics / mo",
+    labelKo: "가볍게 연습",
+    labelEn: "Light practice",
+    summaryKo: "한 달에 짧은 만화 1~2편",
+    summaryEn: "1–2 short comics a month",
     input: { storyboardsPerMonth: 10, imagesPerMonth: 25, threeDAssetsPerMonth: 4 },
   }),
   Object.freeze({
     id: "serial",
-    labelKo: "주간 정기 연재",
-    labelEn: "Weekly Serial",
-    summaryKo: "주 1화 콘티·채색 보조",
-    summaryEn: "Weekly episode production",
+    labelKo: "주간 연재",
+    labelEn: "Weekly series",
+    summaryKo: "한 주에 한 화, 콘티·채색 도움",
+    summaryEn: "One episode a week with layout and coloring help",
     input: { storyboardsPerMonth: 40, imagesPerMonth: 120, threeDAssetsPerMonth: 20 },
   }),
   Object.freeze({
     id: "pro",
-    labelKo: "고밀도 멀티 화차",
-    labelEn: "Pro Studio",
-    summaryKo: "고해상도 원고·3D 소품 병행",
-    summaryEn: "High-res episodes & 3D staging",
+    labelKo: "여러 화 함께 제작",
+    labelEn: "Several episodes at once",
+    summaryKo: "고해상도 원고에 3D 소품까지",
+    summaryEn: "High-res pages plus 3D props",
     input: { storyboardsPerMonth: 100, imagesPerMonth: 300, threeDAssetsPerMonth: 70 },
   }),
   Object.freeze({
     id: "studio",
-    labelKo: "협업 팀 생산",
-    labelEn: "Team Scale",
-    summaryKo: "다인 어시스턴트·동시 배정",
-    summaryEn: "Multi-assistant team quota",
+    labelKo: "팀 제작",
+    labelEn: "Team production",
+    summaryKo: "어시스턴트 여럿이 함께 작업",
+    summaryEn: "Several assistants working together",
     input: { storyboardsPerMonth: 240, imagesPerMonth: 800, threeDAssetsPerMonth: 250 },
   }),
 ]);
@@ -70,16 +66,12 @@ export const MONTHLY_WORKLOAD_PRESETS: readonly WorkloadPresetSpec[] = Object.fr
 export interface PlanSynergyRow {
   readonly planId: MembershipPlanId;
   readonly label: string;
-  readonly plannedMonthlyPriceKrw: number;
   readonly monthlyIncludedCredits: number;
   readonly dailyCreditLimit: number;
-  readonly storageGb: number;
-  readonly standaloneTopUpValueKrw: number;
-  readonly effectiveKrwPerCredit: number;
-  readonly savingsPercentVsTopUp: number;
+  /** 한 달 크레딧으로 모자라는 양. 0이면 한 달 크레딧 안에 들어간다. */
   readonly shortfallCredits: number;
-  readonly extraTopUpKrw: number;
-  readonly totalEstimatedOfficialKrw: number;
+  /** 한 달 크레딧을 다 쓰고도 남는 양. */
+  readonly remainingCredits: number;
   readonly fitsWithoutTopUp: boolean;
 }
 
@@ -92,7 +84,7 @@ export interface MonthlyWorkloadSynergySummary {
   };
   readonly totalMonthlyCredits: number;
   readonly dailyAverageCredits: number;
-  readonly standaloneTopUpOnlyKrw: number;
+  /** 한 달 크레딧 안에 작업량이 들어가는 가장 낮은 등급. 어느 등급도 모자라면 크레딧이 가장 많은 등급. */
   readonly recommendedPlanId: MembershipPlanId;
   readonly plans: readonly PlanSynergyRow[];
 }
@@ -119,45 +111,26 @@ export function calculateMonthlyCreditSynergy(
   const threeDCredits = input.threeDAssetsPerMonth * CREDIT_COST_POLICIES["ai.3d.generate"].baseCredits;
   const totalMonthlyCredits = storyboardCredits + imageCredits + threeDCredits;
   const dailyAverageCredits = Math.ceil(totalMonthlyCredits / 30);
-  const standaloneTopUpOnlyKrw = totalMonthlyCredits * REFERENCE_TOPUP_KRW_PER_CREDIT;
 
   const plans: PlanSynergyRow[] = MEMBERSHIP_PLAN_IDS.map((planId) => {
     const policy = MEMBERSHIP_PLAN_POLICIES[planId];
     const monthlyIncludedCredits = Number(policy.entitlements["credit.monthlyIncluded"]);
     const dailyCreditLimit = Number(policy.entitlements["credit.dailyLimit"]);
-    const storageGb = Math.round(Number(policy.entitlements["storage.bytes"]) / 1_000_000_000);
-    const plannedMonthlyPriceKrw = PLANNED_MONTHLY_PRICE_KRW[planId];
-    const standaloneTopUpValueKrw = monthlyIncludedCredits * REFERENCE_TOPUP_KRW_PER_CREDIT;
-    const effectiveKrwPerCredit = monthlyIncludedCredits > 0
-      ? Number((plannedMonthlyPriceKrw / monthlyIncludedCredits).toFixed(2))
-      : 0;
-    const savingsPercentVsTopUp = plannedMonthlyPriceKrw > 0 && standaloneTopUpValueKrw > 0
-      ? Math.round((1 - plannedMonthlyPriceKrw / standaloneTopUpValueKrw) * 100)
-      : 0;
     const shortfallCredits = Math.max(0, totalMonthlyCredits - monthlyIncludedCredits);
-    const extraTopUpKrw = shortfallCredits * REFERENCE_TOPUP_KRW_PER_CREDIT;
-    const totalEstimatedOfficialKrw = plannedMonthlyPriceKrw + extraTopUpKrw;
-
     return {
       planId,
       label: policy.label,
-      plannedMonthlyPriceKrw,
       monthlyIncludedCredits,
       dailyCreditLimit,
-      storageGb,
-      standaloneTopUpValueKrw,
-      effectiveKrwPerCredit,
-      savingsPercentVsTopUp,
       shortfallCredits,
-      extraTopUpKrw,
-      totalEstimatedOfficialKrw,
+      remainingCredits: Math.max(0, monthlyIncludedCredits - totalMonthlyCredits),
       fitsWithoutTopUp: shortfallCredits === 0,
     };
   });
 
   const bestFit = plans.find((plan) => plan.fitsWithoutTopUp)
-    ?? plans.reduce((cheapest, current) =>
-      current.totalEstimatedOfficialKrw < cheapest.totalEstimatedOfficialKrw ? current : cheapest,
+    ?? plans.reduce((largest, current) =>
+      current.monthlyIncludedCredits > largest.monthlyIncludedCredits ? current : largest,
     );
 
   return {
@@ -169,7 +142,6 @@ export function calculateMonthlyCreditSynergy(
     },
     totalMonthlyCredits,
     dailyAverageCredits,
-    standaloneTopUpOnlyKrw,
     recommendedPlanId: bestFit.planId,
     plans,
   };
@@ -186,50 +158,58 @@ export interface WalletRolloverRuleSpec {
   readonly rolloverEn: string;
 }
 
+const MONTHLY_CREDIT_AMOUNTS = MEMBERSHIP_PLAN_IDS.map((planId) =>
+  Number(MEMBERSHIP_PLAN_POLICIES[planId].entitlements["credit.monthlyIncluded"]),
+);
+const MONTHLY_CREDIT_MIN = Math.min(...MONTHLY_CREDIT_AMOUNTS);
+const MONTHLY_CREDIT_MAX = Math.max(...MONTHLY_CREDIT_AMOUNTS);
+const CREDIT_COUNT_FORMATTER = new Intl.NumberFormat("ko-KR");
+const ACTIVITY_CREDIT_DAYS = MEMBERSHIP_ECONOMY_POLICY.pointExpiryDays > 90 ? 90 : MEMBERSHIP_ECONOMY_POLICY.pointExpiryDays;
+
 export const WALLET_DEDUCTION_AND_EXPIRY_RULES: readonly WalletRolloverRuleSpec[] = Object.freeze([
   Object.freeze({
     id: "local-byok-zero",
     stepOrder: 1,
-    bucketKo: "기기 내 작업 · 내 API 키(BYOK)",
-    bucketEn: "Local tools & Personal BYOK",
-    cadenceKo: "항상 0 C (차감 없음)",
-    cadenceEn: "Always 0 C",
-    rolloverKo: "드로잉·3D·로컬 저장은 서버 크레딧을 쓰지 않아요.",
-    rolloverEn: "Local canvas, 3D and BYOK runs never spend server credits.",
+    bucketKo: "내 기기 작업 · 내 API 키로 돌리는 AI",
+    bucketEn: "Work on your device & AI on your own API key",
+    cadenceKo: "늘 0 크레딧",
+    cadenceEn: "Always 0 credits",
+    rolloverKo: "그리기·3D·기기 저장은 크레딧을 쓰지 않아요.",
+    rolloverEn: "Drawing, 3D, and saving on your device never use credits.",
   }),
   Object.freeze({
     id: "monthly-included-grant",
     stepOrder: 2,
-    bucketKo: "구독 월간 자동 충전 크레딧",
-    bucketEn: "Monthly Plan Included Credits",
-    cadenceKo: "매월 500~20,000 C 자동 충전",
-    cadenceEn: "500–20,000 C auto-granted monthly",
-    rolloverKo: "해당 월 말 소멸(다음 달 이월 없음) · 승급 시 차액 즉시 추가",
-    rolloverEn: "Resets monthly (no rollover); mid-month upgrades add the delta.",
+    bucketKo: "등급별 한 달 크레딧",
+    bucketEn: "Monthly tier credits",
+    cadenceKo: `매달 ${CREDIT_COUNT_FORMATTER.format(MONTHLY_CREDIT_MIN)}~${CREDIT_COUNT_FORMATTER.format(MONTHLY_CREDIT_MAX)} 크레딧`,
+    cadenceEn: `${CREDIT_COUNT_FORMATTER.format(MONTHLY_CREDIT_MIN)}–${CREDIT_COUNT_FORMATTER.format(MONTHLY_CREDIT_MAX)} credits each month`,
+    rolloverKo: "그달이 끝나면 사라지고 다음 달로 넘어가지 않아요. 달 중간에 등급이 오르면 차이만큼 바로 더해져요.",
+    rolloverEn: "They expire at month end and don't carry over. Moving up mid-month adds the difference right away.",
   }),
   Object.freeze({
     id: "activity-reward-bonus",
     stepOrder: 3,
-    bucketKo: "활동 보너스 · 초대 적립 크레딧",
-    bucketEn: "Activity & Referral Bonus Credits",
-    cadenceKo: `지급일 기준 ${MEMBERSHIP_ECONOMY_POLICY.pointExpiryDays > 90 ? "90" : MEMBERSHIP_ECONOMY_POLICY.pointExpiryDays}일 유효 (포인트 ${MEMBERSHIP_ECONOMY_POLICY.pointExpiryDays}일)`,
-    cadenceEn: `Valid 90 days (points ${MEMBERSHIP_ECONOMY_POLICY.pointExpiryDays} days)`,
-    rolloverKo: "만료가 빠른 순서대로 자동 먼저 차감돼 손실이 적어요.",
-    rolloverEn: "Soonest-expiring rewards are spent first automatically.",
+    bucketKo: "활동·초대로 받은 크레딧",
+    bucketEn: "Credits from activity & invites",
+    cadenceKo: `받은 날부터 ${ACTIVITY_CREDIT_DAYS}일 (포인트는 ${MEMBERSHIP_ECONOMY_POLICY.pointExpiryDays}일)`,
+    cadenceEn: `${ACTIVITY_CREDIT_DAYS} days from the day you get them (points: ${MEMBERSHIP_ECONOMY_POLICY.pointExpiryDays} days)`,
+    rolloverKo: "곧 사라질 크레딧부터 먼저 써요.",
+    rolloverEn: "Credits that expire soonest are used first.",
   }),
   Object.freeze({
     id: "purchased-topup-pack",
     stepOrder: 4,
-    bucketKo: "단건 추가 충전 크레딧 (정식 전환 후)",
-    bucketEn: "Top-Up Credit Packs (Post-Beta)",
+    bucketKo: "따로 산 크레딧 (판매를 시작한 뒤)",
+    bucketEn: "Purchased credits (once sales open)",
     cadenceKo: MEMBERSHIP_ECONOMY_POLICY.purchasedCreditExpiryDays === null
-      ? "만료 기한 없음 (영구 이월)"
+      ? "기한 없이 계속 남아요"
       : `${MEMBERSHIP_ECONOMY_POLICY.purchasedCreditExpiryDays}일 유효`,
     cadenceEn: MEMBERSHIP_ECONOMY_POLICY.purchasedCreditExpiryDays === null
-      ? "Never expires (carries over)"
-      : `${MEMBERSHIP_ECONOMY_POLICY.purchasedCreditExpiryDays} days`,
-    rolloverKo: "월간·보너스 크레딧이 모두 소진된 뒤 마지막에만 차감돼요.",
-    rolloverEn: "Held until monthly and bonus balances run out.",
+      ? "Never expire"
+      : `Valid ${MEMBERSHIP_ECONOMY_POLICY.purchasedCreditExpiryDays} days`,
+    rolloverKo: "한 달 크레딧과 활동 크레딧을 다 쓴 뒤에 마지막으로 써요.",
+    rolloverEn: "Used last, after monthly and activity credits run out.",
   }),
 ]);
 
@@ -238,7 +218,8 @@ export interface TransparentActionCreditCost {
   readonly labelKo: string;
   readonly labelEn: string;
   readonly baseCredits: number;
-  readonly rangeLabel: string;
+  readonly minimumCredits: number;
+  readonly maximumCredits: number;
   readonly unitHintKo: string;
   readonly unitHintEn: string;
 }
@@ -310,8 +291,8 @@ const ACTION_COST_METADATA: Readonly<
     unitHintEn: "Per video clip",
   },
   "render.server": {
-    labelKo: "서버 고부하 배치 렌더",
-    labelEn: "Server batch render",
+    labelKo: "서버에서 여러 장 한꺼번에 렌더",
+    labelEn: "Batch render on our servers",
     unitHintKo: "작업 1회",
     unitHintEn: "Per job",
   },
@@ -328,10 +309,8 @@ export const TRANSPARENT_CREDIT_ACTION_COSTS: readonly TransparentActionCreditCo
         labelKo: meta.labelKo,
         labelEn: meta.labelEn,
         baseCredits,
-        rangeLabel:
-          policy.minimumCredits === policy.maximumCredits
-            ? `${policy.baseCredits} C`
-            : `${policy.baseCredits} C (${policy.minimumCredits}~${policy.maximumCredits})`,
+        minimumCredits: policy.minimumCredits,
+        maximumCredits: policy.maximumCredits,
         unitHintKo: meta.unitHintKo,
         unitHintEn: meta.unitHintEn,
       });

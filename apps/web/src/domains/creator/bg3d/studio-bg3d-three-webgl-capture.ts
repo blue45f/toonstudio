@@ -1,5 +1,11 @@
+import { prepareStudioBg3dSectionCapsForCapture } from "./studio-bg3d-section-capture";
+import { snapshotStudioBg3dDepthProjection } from "./studio-bg3d-three-depth-projection";
+import { withStudioBg3dOutputObjectScope, createStudioBg3dScopedTiledCapture } from "./studio-bg3d-output-scope-capture";
+import { settleStudioBg3dSkpInteractions } from "./studio-bg3d-skp-interaction-runtime";
+import { beginStudioBg3dBillboardCapture } from "./studio-bg3d-billboard";
 import { assertStudioBg3dTiledSceneAdmission } from "./studio-bg3d-tiled-scene-admission";
 import { createStudioBg3dTiledCameraSession } from "./studio-bg3d-tiled-session";
+import { assertStudioBg3dMaterialCapture } from "./studio-bg3d-material-capture-policy";
 import { beginStudioMToonRasterScope } from "../mesh-materials/studio-mtoon-raster-scope";
 /** Three/WebGL implementation of the renderer-neutral Studio 3D capture contract. */
 
@@ -18,6 +24,10 @@ import { normalizeStudioBg3dRgbaReadback } from "./studio-bg3d-readback-normaliz
 import { createStudioBg3dThreeSixPassSceneGuard } from "./studio-bg3d-three-six-pass-scene-current";
 import { snapshotStudioBg3dCaptureCamera } from "./studio-bg3d-tile-camera";
 import { createStudioBg3dStraightAlphaOutputPass } from "./studio-bg3d-straight-alpha-output-pass";
+import { hasStudioBg3dRenderEffects } from "../contracts/studio-bg3d-render-effects";
+import { readStudioBg3dRenderEffects, assertStudioBg3dRenderEffectsUnsupported } from "./studio-bg3d-render-effects-registry";
+import { assertStudioBg3dWebglEffectsSupported, createStudioBg3dWebglRenderEffects } from "./studio-bg3d-webgl-render-effects";
+import { createStudioBg3dRenderEffectsDepth } from "./studio-bg3d-render-effects-depth";
 import { assertStudioBg3dThreeSixPassScene, captureStudioBg3dThreeSixPassPlanes,
   linearizeStudioBg3dSixPassDepth } from "./studio-bg3d-three-six-pass-capture";
 
@@ -43,6 +53,17 @@ export interface CreateStudioBg3dThreeWebglCaptureAdapterInput {
   readonly camera: THREE.Camera;
 }
 
+function studioBg3dCaptureSamples(renderer: THREE.WebGLRenderer): number {
+  const maxSamples = renderer.capabilities?.maxSamples;
+  if (renderer.capabilities?.isWebGL2 !== true || !Number.isInteger(maxSamples) || maxSamples <= 0) return 0;
+  try {
+    return renderer.getContext?.()?.getContextAttributes?.()?.antialias === true ? Math.min(4, maxSamples) : 0;
+  } catch {
+    // 소실되었거나 확인할 수 없는 컨텍스트에는 추가 MSAA 버퍼를 할당하지 않는다.
+    return 0;
+  }
+}
+
 /**
  * Captures the same display-color result as the canvas without requiring
  * `preserveDrawingBuffer`. The first target holds Three's linear scene pass; OutputPass then
@@ -59,8 +80,12 @@ async function captureStudioBg3dThreeWebglColor(input: {
   readonly scene: THREE.Scene;
   readonly camera: THREE.Camera;
   readonly request: StudioBg3dCaptureRequest;
-}): Promise<Uint8ClampedArray> {
+  readonly applyEffects?: boolean;
+}): Promise<{ readonly rgba: Uint8ClampedArray; readonly unprocessedRgba?: Uint8ClampedArray }> {
   const { renderer, scene, camera, request } = input;
+  const settings = input.applyEffects === false ? null : readStudioBg3dRenderEffects(scene);
+  const activeEffects = hasStudioBg3dRenderEffects(settings) ? settings : null;
+  if (activeEffects) assertStudioBg3dWebglEffectsSupported(renderer, camera, activeEffects, request.width, request.height);
   const previousTarget = renderer.getRenderTarget();
   const previousActiveCubeFace = renderer.getActiveCubeFace();
   const previousActiveMipmapLevel = renderer.getActiveMipmapLevel();
@@ -75,11 +100,7 @@ async function captureStudioBg3dThreeWebglColor(input: {
   const capturedSceneBackgroundRotation = scene.backgroundRotation.clone();
   const suppressSceneBackground = request.background.alpha === 0;
   const supportsFloatTarget = renderer.extensions?.has("EXT_color_buffer_float") === true;
-  const rendererWithAntialias = renderer as THREE.WebGLRenderer & { readonly antialias?: boolean };
-  const captureSamples =
-    renderer.capabilities?.isWebGL2 === true && rendererWithAntialias.antialias !== false
-      ? Math.min(4, Math.max(0, renderer.capabilities?.maxSamples ?? 4))
-      : 0;
+  const captureSamples = studioBg3dCaptureSamples(renderer);
   const sceneTarget = new THREE.WebGLRenderTarget(request.width, request.height, {
     depthBuffer: true,
     stencilBuffer: false,
@@ -107,9 +128,13 @@ async function captureStudioBg3dThreeWebglColor(input: {
   outputTarget.texture.colorSpace = THREE.NoColorSpace;
   const outputPass = createStudioBg3dStraightAlphaOutputPass();
   const packed = new Uint8Array(request.width * request.height * 4);
+  const unprocessedPacked = activeEffects ? new Uint8Array(packed.length) : undefined;
+  const effects = activeEffects ? createStudioBg3dWebglRenderEffects() : undefined;
+  const effectDepth = activeEffects?.dof.enabled && activeEffects.dof.maxBlurPx > 0 ? createStudioBg3dRenderEffectsDepth() : undefined;
 
   try {
     let readback: Promise<THREE.TypedArray> | undefined;
+    let unprocessedReadback: Promise<THREE.TypedArray> | undefined;
     let failed = false;
     let failure: unknown;
     try {
@@ -134,7 +159,13 @@ async function captureStudioBg3dThreeWebglColor(input: {
         // transform. The output pass first restores straight linear RGB, then recreates tone mapping
         // and output color space before RGBA8 readback so transparency and viewport color both agree.
         renderer.setClearColor(0x000000, 0);
-        outputPass.render(renderer, outputTarget, sceneTarget, 0, false);
+        if (unprocessedPacked) {
+          outputPass.render(renderer, outputTarget, sceneTarget, 0, false);
+          unprocessedReadback = renderer.readRenderTargetPixelsAsync(outputTarget, 0, 0, request.width, request.height, unprocessedPacked);
+        }
+        const depthTexture = effectDepth?.render(renderer, scene, camera, request.width, request.height);
+        const processed = effects && activeEffects ? effects.render(renderer, sceneTarget, camera, activeEffects, depthTexture ?? null) : sceneTarget;
+        outputPass.render(renderer, outputTarget, processed, 0, false);
         readback = renderer.readRenderTargetPixelsAsync(
           outputTarget,
           0,
@@ -160,21 +191,23 @@ async function captureStudioBg3dThreeWebglColor(input: {
       failed = true;
       failure = error;
     }
-    const settled = await Promise.allSettled(readback ? [readback] : []);
+    const settled = await Promise.allSettled([...(unprocessedReadback ? [unprocessedReadback] : []), ...(readback ? [readback] : [])]);
     if (failed) throw failure;
-    if (settled[0]?.status === "rejected") throw settled[0].reason;
-    return normalizeStudioBg3dRgbaReadback({
+    const rejected = settled.find((result) => result.status === "rejected");
+    if (rejected?.status === "rejected") throw rejected.reason;
+    const rgba = normalizeStudioBg3dRgbaReadback({
       width: request.width,
       height: request.height,
       rgba: packed,
       // WebGL framebuffer readback starts at its bottom row; the capture contract is top-down.
       flipY: true,
     });
+    return { rgba, ...(unprocessedPacked ? { unprocessedRgba: normalizeStudioBg3dRgbaReadback({ width: request.width, height: request.height, rgba: unprocessedPacked, flipY: true }) } : {}) };
   } finally {
     // OutputPass owns a module-shared fullscreen geometry, so dispose only its per-capture
     // material. Chain nested try/finally so a single dispose failure never leaks GPU render targets.
     try {
-      outputPass.material.dispose();
+      try { effectDepth?.dispose(); } finally { try { effects?.dispose(); } finally { outputPass.material.dispose(); } }
     } finally {
       try {
         sceneTarget.dispose();
@@ -198,6 +231,7 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
 
   async function capture(request: StudioBg3dCaptureRequest, captureCamera = camera): Promise<StudioBg3dCapturedRaster> {
     assertStudioBg3dCaptureRequest(request);
+    assertStudioBg3dMaterialCapture(scene, request);
     if (request.includeSixPass) {
       if (renderer.capabilities?.reversedDepthBuffer || renderer.capabilities?.logarithmicDepthBuffer) {
         throw new Error("6패스 LT는 역방향·로그 깊이 렌더러를 지원하지 않아요.");
@@ -206,8 +240,18 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
       const withCaptureScene = <Value>(submitSync: () => Value): Value => {
         const restoreExcluded = hideStudioBg3dCaptureExcludedObjects(scene);
         const restoreDepthExcluded = hideStudioBg3dDepthExcludedObjects(scene);
-        try { return submitSync(); }
-        finally { restoreDepthExcluded(); restoreExcluded(); }
+        let restoreBillboards = () => {}, restoreCaps = () => {};
+        try {
+          restoreBillboards = beginStudioBg3dBillboardCapture(scene, frozenCamera);
+          restoreCaps = prepareStudioBg3dSectionCapsForCapture(scene, frozenCamera);
+          return submitSync();
+        } finally {
+          try { restoreCaps(); } finally {
+            try { restoreBillboards(); } finally {
+              try { restoreDepthExcluded(); } finally { restoreExcluded(); }
+            }
+          }
+        }
       };
       const assertCurrent = withCaptureScene(() => {
         assertStudioBg3dThreeSixPassScene(scene);
@@ -229,7 +273,7 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
         return result.value;
       };
       // 한 패스의 fence와 임시 target 정리가 끝나야 다음 패스를 할당한다.
-      const rgba = await submit(() => captureStudioBg3dThreeWebglColor({ renderer, scene, camera: frozenCamera, request }));
+      const color = await submit(() => captureStudioBg3dThreeWebglColor({ renderer, scene, camera: frozenCamera, request }));
       const depth = await submit(() => captureStudioBg3dThreeDepth({ renderer, scene, camera: frozenCamera,
         width: request.width, height: request.height, frozenCastCoverage: request.measureFrozenCast }));
       const normalRgba = request.includeNormals ? await submit(() => captureStudioBg3dThreeNormals({ renderer, scene,
@@ -237,15 +281,21 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
       const sixPass = await withCaptureScene(() => captureStudioBg3dThreeSixPassPlanes({ renderer, scene,
         camera: frozenCamera, request, submit,
         captureColor: (passRequest) => captureStudioBg3dThreeWebglColor({ renderer, scene,
-          camera: frozenCamera, request: passRequest }) }));
-      return { width: request.width, height: request.height, rgba, depth,
+          camera: frozenCamera, request: passRequest, applyEffects: false }).then((result) => result.rgba) }));
+      return { width: request.width, height: request.height, ...color, depth,
         ...(normalRgba ? { normalRgba } : {}), ...sixPass, ...linearizeStudioBg3dSixPassDepth(depth, frozenCamera) };
     }
+    const depthProjection = request.includeDepth && !renderer.capabilities?.reversedDepthBuffer && !renderer.capabilities?.logarithmicDepthBuffer
+      ? snapshotStudioBg3dDepthProjection(captureCamera) : undefined;
     const restoreCaptureExcludedObjects = hideStudioBg3dCaptureExcludedObjects(scene);
-    let colorReadback: Promise<Uint8ClampedArray>;
+    let restoreBillboards = () => {};
+    let colorReadback: ReturnType<typeof captureStudioBg3dThreeWebglColor>;
     let depthReadback: Promise<Float32Array> | undefined;
     let normalReadback: Promise<Uint8ClampedArray> | undefined;
+    let restoreCaps = () => {};
     try {
+      restoreBillboards = beginStudioBg3dBillboardCapture(scene, captureCamera);
+      restoreCaps = prepareStudioBg3dSectionCapsForCapture(scene, captureCamera);
       colorReadback = captureStudioBg3dThreeWebglColor({ camera: captureCamera, renderer, request, scene });
       if (request.includeDepth) {
         depthReadback = captureStudioBg3dThreeDepth({
@@ -264,21 +314,24 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
       // All GPU passes submit their readback work before their first await and restore renderer
       // state themselves. Keep viewport-only objects hidden through both submissions, then restore
       // their exact original visibility while the GPU fence(s) are pending.
-      restoreCaptureExcludedObjects();
+      try { restoreCaps(); } finally {
+        try { restoreBillboards(); } finally { restoreCaptureExcludedObjects(); }
+      }
     }
     // Drain every submitted copy before propagating failure; never abandon a GPU fence.
     const results = await Promise.allSettled([colorReadback!, depthReadback, normalReadback]);
     const rejected = results.find((result) => result.status === "rejected");
     if (rejected?.status === "rejected") throw rejected.reason;
-    const rgba = results[0].status === "fulfilled" ? results[0].value : undefined;
+    const color = results[0].status === "fulfilled" ? results[0].value : undefined;
     const depth = results[1].status === "fulfilled" ? results[1].value : undefined;
     const normalRgba = results[2].status === "fulfilled" ? results[2].value : undefined;
-    if (!rgba) throw new Error("Missing WebGL color capture.");
+    if (!color) throw new Error("Missing WebGL color capture.");
     return {
       width: request.width,
       height: request.height,
-      rgba,
+      ...color,
       ...(depth ? { depth } : {}),
+      ...(depth && depthProjection ? { depthProjection } : {}),
       ...(normalRgba ? { normalRgba } : {}),
     };
   }
@@ -288,8 +341,8 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
     engineId: "three" as const,
     engineVersion: String(THREE.REVISION).toLowerCase(),
     implementationRevision: renderer.extensions?.has("EXT_color_buffer_float")
-      ? "studio-three-webgl-capture-adapter-v7-hdr-six-pass-sequential"
-      : "studio-three-webgl-capture-adapter-v7-ldr-six-pass-sequential",
+      ? "studio-three-webgl-capture-adapter-v10-hdr-alpha-scope-sections-effects"
+      : "studio-three-webgl-capture-adapter-v10-ldr-alpha-scope-sections-effects",
     normalProfile: STUDIO_BG3D_CAPTURE_NORMAL_PROFILE_V1,
     ...(!renderer.capabilities?.reversedDepthBuffer && !renderer.capabilities?.logarithmicDepthBuffer
       ? { sixPassProfile: STUDIO_BG3D_CAPTURE_SIX_PASS_PROFILE_V1 } as const : {}),
@@ -300,15 +353,22 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
       height: renderer.domElement.height,
     }),
     async capture(request: StudioBg3dCaptureRequest) {
-      const scope = beginStudioMToonRasterScope(scene, "webgl", { registrationPolicy: "registered-only", prepareScene: () => hideStudioBg3dCaptureExcludedObjects(scene) });
-      try { return await scope.submit({ fullHeight: request.height, height: request.height }, () => capture(request)); }
-      finally { scope.dispose(); }
+      settleStudioBg3dSkpInteractions(scene);
+      return withStudioBg3dOutputObjectScope(scene, renderer, async () => {
+        const scope = beginStudioMToonRasterScope(scene, "webgl", { registrationPolicy: "registered-only", prepareScene: () => hideStudioBg3dCaptureExcludedObjects(scene) });
+        try { return await scope.submit({ fullHeight: request.height, height: request.height }, () => capture(request)); }
+        finally { scope.dispose(); }
+      });
     },
     createTiledCapture: () => {
+      settleStudioBg3dSkpInteractions(scene);
+      assertStudioBg3dRenderEffectsUnsupported(scene, "타일 출력");
       if (renderer.capabilities?.reversedDepthBuffer) throw new Error("Reversed-depth tiled capture is not supported.");
-      assertStudioBg3dTiledSceneAdmission(scene, "webgl");
-      return createStudioBg3dTiledCameraSession(camera, capture, THREE.WebGLCoordinateSystem,
-        beginStudioMToonRasterScope(scene, "webgl", { assertSceneCurrent: () => assertStudioBg3dTiledSceneAdmission(scene, "webgl"), prepareScene: () => hideStudioBg3dCaptureExcludedObjects(scene) }));
+      return createStudioBg3dScopedTiledCapture(scene, renderer, () => {
+        assertStudioBg3dTiledSceneAdmission(scene, "webgl");
+        return createStudioBg3dTiledCameraSession(camera, capture, THREE.WebGLCoordinateSystem,
+          beginStudioMToonRasterScope(scene, "webgl", { assertSceneCurrent: () => assertStudioBg3dTiledSceneAdmission(scene, "webgl"), prepareScene: () => hideStudioBg3dCaptureExcludedObjects(scene) }));
+      });
     },
   });
 }

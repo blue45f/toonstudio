@@ -1,5 +1,7 @@
 import { Command } from "cmdk";
-import { ArrowRight, CornerDownLeft, Sparkles, Workflow } from "lucide-react";
+import { ArrowRight, CornerDownLeft, Bot, Workflow } from "lucide-react";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   STUDIO_FEATURE_NODES,
@@ -50,7 +52,7 @@ export function CommandPaletteAiIntentSection({
           className="flex items-center justify-between gap-2 px-2 py-1 text-xs font-semibold text-accent [word-break:keep-all]"
         >
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles size={13} aria-hidden="true" />
+            <Bot size={13} aria-hidden="true" />
             <span>AI 빠른 실행 · 자연어 의도 라우터</span>
           </span>
           <span className="text-xs font-medium text-fg-3 tabular-nums">
@@ -71,7 +73,7 @@ export function CommandPaletteAiIntentSection({
             className="group flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-accent/20 bg-accent-soft/25 px-3 py-2 text-sm text-fg transition-[background-color,border-color] duration-150 data-[selected=true]:border-accent/55 data-[selected=true]:bg-accent-soft/55 motion-reduce:transition-none [word-break:keep-all]"
           >
             <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-card text-accent">
-              <Sparkles size={14} aria-hidden="true" />
+              <Bot size={14} aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -110,6 +112,7 @@ export function CommandPaletteAiQuickWorkflows({
   readonly onSelectWorkflow: (match: StudioIntentRouteMatch) => void;
   readonly onSelectPipelineHandoff?: (handoff: StudioPipelineHandoffAction) => void;
 }) {
+  const bi = useBilingual("command-palette");
   return (
     <div
       data-testid="command-palette-ai-quick-workflows"
@@ -117,7 +120,7 @@ export function CommandPaletteAiQuickWorkflows({
     >
       <div>
         <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-accent">
-          <Sparkles size={12} aria-hidden="true" />
+          <Bot size={12} aria-hidden="true" />
           <span>AI 빠른 실행 · 원클릭 작업 흐름</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -155,7 +158,7 @@ export function CommandPaletteAiQuickWorkflows({
         <div data-testid="command-palette-pipeline-handoffs">
           <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-fg-2">
             <Workflow size={12} className="text-accent" aria-hidden="true" />
-            <span>5단계 공정 원클릭 핸드오프 · 콘티 → 3D/배경 → 작화 → 식자 → 출고</span>
+            <span>{bi("콘티부터 출고까지 다음 단계로 넘기기", "Move on to the next step, from storyboard to delivery")}</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {STUDIO_PIPELINE_HANDOFF_ACTIONS.map((handoff) => (

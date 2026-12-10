@@ -17,7 +17,9 @@ export interface MockupRasterBuffer {
 export interface MockupPresetDefinition {
   readonly id: MockupPresetId;
   readonly labelKo: string;
+  readonly labelEn: string;
   readonly captionKo: string;
+  readonly captionEn: string;
   readonly normalizedDstQuad: VpQuad;
   readonly frameStyle: "phone" | "book" | "standee" | "frame";
   readonly backdropRgba: readonly [number, number, number, number];
@@ -27,7 +29,9 @@ export const MOCKUP_PRESETS: readonly MockupPresetDefinition[] = Object.freeze([
   {
     id: "smartphone",
     labelKo: "스마트폰 세로 뷰어",
+    labelEn: "Phone reader",
     captionKo: "세로 스크롤 모바일 열람 구도",
+    captionEn: "Vertical scroll on a phone",
     normalizedDstQuad: [
       { x: 0.34, y: 0.14 },
       { x: 0.66, y: 0.12 },
@@ -40,7 +44,9 @@ export const MOCKUP_PRESETS: readonly MockupPresetDefinition[] = Object.freeze([
   {
     id: "tankobon",
     labelKo: "단행본 표지",
+    labelEn: "Book cover",
     captionKo: "좌측 책등과 원근 표지 구도",
+    captionEn: "Cover in perspective with a left spine",
     normalizedDstQuad: [
       { x: 0.25, y: 0.14 },
       { x: 0.72, y: 0.10 },
@@ -53,7 +59,9 @@ export const MOCKUP_PRESETS: readonly MockupPresetDefinition[] = Object.freeze([
   {
     id: "acrylic",
     labelKo: "아크릴 스탠드",
+    labelEn: "Acrylic stand",
     captionKo: "투명 베젤과 받침대 굿즈 구도",
+    captionEn: "Clear stand with a base",
     normalizedDstQuad: [
       { x: 0.31, y: 0.12 },
       { x: 0.69, y: 0.12 },
@@ -66,7 +74,9 @@ export const MOCKUP_PRESETS: readonly MockupPresetDefinition[] = Object.freeze([
   {
     id: "poster",
     labelKo: "포스터 프레임",
+    labelEn: "Framed poster",
     captionKo: "갤러리 액자 매트보드 전시 구도",
+    captionEn: "Gallery frame with a mat board",
     normalizedDstQuad: [
       { x: 0.20, y: 0.15 },
       { x: 0.77, y: 0.17 },

@@ -740,7 +740,12 @@ describe("buildStudioMainMenuGroups", () => {
     const { groups } = buildMenu();
     const allTools = menuItem(groups, "window", "all-tools");
     expect(allTools.commandId).toBe("window.all-tools");
-    expect(allTools.label).toBe("모든 도구 보기");
+    // 사전 키가 없는 줄이라 한국어 팩이면 저자 이름, 그 밖의 언어면 영어 짝이다(영어 메뉴에 한글이 남지 않는다).
+    expect(allTools.label).toBe("All tools");
+    const korean = buildMenu({}, (key, fallback) => (key === "studio.canvas.section" ? "캔버스" : fallback ?? key));
+    expect(menuItem(korean.groups, "window", "all-tools").label).toBe("모든 도구 보기");
+    expect(menuItem(korean.groups, "window", "density-simple").label).toBe("간단히 레이아웃");
+    expect(menuItem(groups, "window", "density-simple").label).toBe("Simple layout");
     // 레일 버튼이 없는 노드 환경에서는 조용히 아무것도 하지 않는다(예외 없음).
     expect(() => allTools.onSelect()).not.toThrow();
   });

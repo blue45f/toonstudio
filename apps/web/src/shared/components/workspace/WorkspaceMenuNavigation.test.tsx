@@ -58,10 +58,10 @@ describe("Workspace의 공통 전체 메뉴", () => {
     expect(nav.hasAttribute("data-workspace-mobile-tabs")).toBe(false);
   });
 
-  it("폰의 기본 내비 소비자는 5개 하단 탭(홈·탐색·만들기·내 작업·더보기)을 그린다", () => {
+  it("폰의 기본 내비 소비자는 공개 셸과 같은 네 칸(홈·만들기·내 작업·더보기)을 그린다", () => {
     render(<MemoryRouter><WorkspaceNavigation /></MemoryRouter>);
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(linkTargets(nav)).toEqual(["홈→/", "탐색→/discover", "만들기→/create", "내 작업→/studio", "더보기→/sitemap"]);
+    expect(linkTargets(nav)).toEqual(["홈→/", "만들기→/create", "내 작업→/studio", "더보기→/sitemap"]);
     expect(nav.getAttribute("data-workspace-mobile-tabs")).toBe("true");
     // 메뉴를 여는 처리기가 없으면 더보기는 사이트맵 링크로 남아 길이 끊기지 않는다.
     expect(within(nav).queryByRole("button")).toBeNull();
@@ -72,7 +72,7 @@ describe("Workspace의 공통 전체 메뉴", () => {
     view();
     const trigger = await menuTrigger();
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(linkTargets(nav)).toEqual(["홈→/", "탐색→/discover", "만들기→/create", "내 작업→/studio"]);
+    expect(linkTargets(nav)).toEqual(["홈→/", "만들기→/create", "내 작업→/studio"]);
     expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(nav.getAttribute("data-site-mobile-utilities")).toBe("available");

@@ -81,7 +81,7 @@ test("출고 패널을 실제 버튼으로 열고 이미 열린 패널을 다시
   await page.setContent(`<button hidden data-studio-clarity-export-btn="true">이전 출고</button>
     <button data-studio-clarity-export-btn="true" onclick="const panel=document.querySelector('[data-studio-export-menu-panel]');panel.hidden=!panel.hidden">출고</button>
     <section data-studio-export-menu-panel="true" hidden><div data-studio-export-basic="true">
-      <button aria-pressed="true">PNG</button><button aria-pressed="true">2×</button><button>현재 페이지 PNG 다운로드</button>
+      <button aria-pressed="true">PNG</button><button aria-pressed="true">2×</button><button>PNG로 내려받기</button>
     </div></section>`);
   await expect(await openStudioExportPanel(page)).toBeVisible();
   const panel = await openStudioExportPanel(page);

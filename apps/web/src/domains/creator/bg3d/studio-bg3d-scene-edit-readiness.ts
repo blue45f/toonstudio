@@ -3,6 +3,7 @@ export function isStudioBg3dSceneEditReady(host: {
   readonly open: boolean;
   readonly modelRenderer: unknown;
   readonly isRestoringScene: boolean;
+  readonly dollyZoom?: { readonly isActive: () => boolean };
 }): boolean {
-  return host.open && host.modelRenderer != null && !host.isRestoringScene;
+  return host.open && host.modelRenderer != null && !host.isRestoringScene && !host.dollyZoom?.isActive();
 }

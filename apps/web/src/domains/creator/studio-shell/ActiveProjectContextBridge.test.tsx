@@ -105,7 +105,10 @@ describe("현재 작품 메뉴의 정보 밀도와 선택", () => {
     show();
     expect(disclosure().open).toBe(false);
     expect(selectedTitle()?.textContent).toBe("최근 작품");
-    expect(summary().textContent).toContain("더 보기");
+    // 공개 허브에서는 띠가 아니라 접힌 칩: 이름은 "현재 작품"으로 읽히고 "더 보기" 같은 군말은 없다.
+    expect(document.querySelector("[data-active-project-context]")?.getAttribute("data-active-project-variant")).toBe("chip");
+    expect(summary().textContent).toContain("현재 작품");
+    expect(summary().textContent).not.toMatch(/더 보기|접기/u);
     const menu = document.getElementById(summary().getAttribute("aria-controls") ?? "");
     expect(menu?.getAttribute("aria-label")).toBe("현재 작품 메뉴");
     openMenu();
@@ -116,6 +119,9 @@ describe("현재 작품 메뉴의 정보 밀도와 선택", () => {
       screen.getByRole("button", { name: "이 작품 안내 숨기기" }),
     ]) expect(control.closest("[role='region']")).toBe(menu);
     expect(document.querySelector("[data-active-project-context]")?.textContent).not.toMatch(/CURRENT WORK|문맥 연결됨|저장됨/u);
+    // 메뉴는 떠서 열리고 바깥을 누르면 닫힌다.
+    fireEvent.pointerDown(document.body);
+    expect(disclosure().open).toBe(false);
   });
 
   it("작품을 바꾸면 기존 session 문맥과 모든 실제 목적지가 함께 바뀐다", () => {

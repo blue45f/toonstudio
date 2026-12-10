@@ -2,5 +2,7 @@
   "app.name": "ٹون اسٹوڈیو",
   "app.brandBeta": "بیٹا سروس  ڈیٹا اور خصوصیات میں تبدیلی آسکتی ہے",
   "app.loading": "لوڈنگ",
-  "app.skipToContent": "مرکزی مواد پر جائیں"
+  "app.skipToContent": "مرکزی مواد پر جائیں",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

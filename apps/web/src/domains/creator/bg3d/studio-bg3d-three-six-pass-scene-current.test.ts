@@ -21,6 +21,8 @@ describe("순차 6패스의 작화 상태 경계", () => {
   it.each([
     ["이동", (f: ReturnType<typeof fixture>) => { f.mesh.position.x = 1; }],
     ["재질 색상", (f: ReturnType<typeof fixture>) => { f.material.color.set("#ffffff"); }],
+    ["재질 alpha cutoff", (f: ReturnType<typeof fixture>) => { f.material.alphaTest = 0.5; }],
+    ["텍스처 연결", (f: ReturnType<typeof fixture>) => { f.material.map = null; }],
     ["재질 바인딩", (f: ReturnType<typeof fixture>) => { f.mesh.material = f.material.clone(); }],
     ["형상 업로드", (f: ReturnType<typeof fixture>) => { f.mesh.geometry.attributes.position.needsUpdate = true; }],
     ["morph", (f: ReturnType<typeof fixture>) => { if (f.mesh.morphTargetInfluences) f.mesh.morphTargetInfluences[0] = .5; }],
@@ -48,5 +50,18 @@ describe("순차 6패스의 작화 상태 경계", () => {
     f.light.shadow.needsUpdate = false;
     f.material.addEventListener("dispose", () => {});
     expect(f.assertCurrent).not.toThrow(); f.dispose();
+  });
+
+  it("양면 반투명의 앞·뒤 렌더 재컴파일은 허용하고 실제 alpha·면 설정 변경은 거부한다", () => {
+    const f = fixture();
+    f.material.transparent = true; f.material.side = THREE.DoubleSide;
+    const assertCurrent = createStudioBg3dThreeSixPassSceneGuard(f.scene, f.renderer);
+    f.material.side = THREE.BackSide; f.material.needsUpdate = true;
+    f.material.side = THREE.FrontSide; f.material.needsUpdate = true;
+    f.material.side = THREE.DoubleSide;
+    expect(assertCurrent).not.toThrow();
+    f.material.opacity = 0.5; expect(assertCurrent).toThrow(/장면이 변경/);
+    f.material.opacity = 1; f.material.side = THREE.FrontSide;
+    expect(assertCurrent).toThrow(/장면이 변경/); f.dispose();
   });
 });

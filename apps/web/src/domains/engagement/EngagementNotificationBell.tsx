@@ -7,8 +7,12 @@ import { useRoleNotificationSettings } from "./use-role-notification-settings";
 
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+const SCOPE = "domains.engagement.EngagementNotificationBell";
 
 export function EngagementNotificationBell() {
+  const bt = useBilingual(SCOPE);
   const notifications = useEngagement((state) => state.notifications);
   const categorySettings = useEngagement((state) => state.notificationCategorySettings);
   const { settings: roleSettings } = useRoleNotificationSettings();
@@ -18,17 +22,21 @@ export function EngagementNotificationBell() {
     .filter((item) => !item.readAt
       && categorySettings[item.category] !== false
       && !isHiddenByRoleNotificationSettings(item, roleSettings)).length;
+  const centerLabel = bt("알림 센터", "Notifications");
+  const accessibleName = unread > 0
+    ? bt(`읽지 않은 알림 ${unread}개`, `${unread} unread ${unread === 1 ? "notification" : "notifications"}`)
+    : centerLabel;
   return (
     <Link
       href="/notifications"
-      aria-label={unread > 0 ? `읽지 않은 알림 ${unread}개` : "알림 센터"}
-      title="알림 센터"
+      aria-label={accessibleName}
+      title={centerLabel}
       className={cx(
         "relative grid size-11 shrink-0 place-items-center rounded-[var(--site-control-radius)] border bg-card/80 shadow-sm outline-none transition-colors",
         unread > 0
           ? "border-accent/45 text-accent hover:bg-accent-soft"
           : "border-line text-fg-3 hover:border-line-strong hover:bg-raised hover:text-fg",
-        "focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        "focus-visible:border-accent/70 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
       )}
     >
       <Bell size={17} aria-hidden="true" />

@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowRight, Compass } from "lucide-react";
 import type { FortuneReading } from "@toonstudio/core/fortune";
 import { TarotCardFace } from "./TarotCardFace";
 import { fortuneSceneTheme, fortuneStoryScenes } from "./fortune-cinematic-model";
+import { useI18n } from "@/shared/lib/i18n";
 
 export function FortuneStoryReader({ reading, cast, onCastChange }: { reading: FortuneReading; cast?: ComicCastId; onCastChange?: (id: ComicCastId) => void }) {
   const scenes = fortuneStoryScenes(reading);
@@ -18,6 +19,7 @@ export function FortuneStoryReader({ reading, cast, onCastChange }: { reading: F
   const [largeText, setLargeText] = useState(false);
   const [reaction, setReaction] = useState(true);
   const { canAnimate } = useMotionEnvironment();
+  const english = useI18n((state) => !state.lang.startsWith("ko"));
   const actor = cast ?? localCast;
   const chooseCast = (id: ComicCastId) => { setLocalCast(id); onCastChange?.(id); };
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -49,7 +51,7 @@ export function FortuneStoryReader({ reading, cast, onCastChange }: { reading: F
       <div className="fo-story-illustration">
         <span className="fo-panel-index" aria-hidden="true">{String(position + 1).padStart(2, "0")}</span>
         {scene.card ? <div className="fo-story-tarot"><TarotCardFace card={scene.card} /></div> : <div className="fo-cast-portrait"><ComicPortrait cast={actor} large /><span className="fo-cast-sfx" aria-hidden="true">{direction.sfx}</span><span className="fo-cast-scene-label">{direction.label}</span></div>}
-        <span className="fo-panel-caption">{scene.card ? `${scene.card.position} · ${scene.card.type === "upright" ? "정방향" : "역방향"}` : position === 0 ? "책장을 펼치는 순간" : position === scenes.length - 1 ? "TO BE CONTINUED" : "한 컷씩 발견하는 나"}</span>
+        <span className="fo-panel-caption">{scene.card ? `${scene.card.position} · ${scene.card.type === "upright" ? "정방향" : "역방향"}` : position === 0 ? "책장을 펼치는 순간" : position === scenes.length - 1 ? (english ? "To be continued" : "다음 화에 계속") : "한 컷씩 발견하는 나"}</span>
       </div>
       <div className="fo-story-narrative"><p className="fo-story-kicker">{reading.title} · {position + 1}장</p><h4>{scene.title}</h4><ComicDialogue cast={actor} label="오늘의 해설"><p className="fo-character-lead">{direction.lead}</p><p className="fo-story-body">{scene.body}</p></ComicDialogue>{reaction && <ComicDialogue cast={direction.companion} aside label="옆 컷의 한마디">{direction.reaction}</ComicDialogue>}{scene.items.length > 0 && <ul>{scene.items.map((item, i) => <li key={`${i}-${item}`}>{item}</li>)}</ul>}</div>
     </div>

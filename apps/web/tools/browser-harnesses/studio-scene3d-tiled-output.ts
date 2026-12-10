@@ -436,11 +436,13 @@ async function run() {
     try {
       gpu.setSize(256, 256);
       camera.aspect = 1;
+      // 편집기에서 렌더를 시작한 카메라와 같은 좌표계를 사용한다.
+      camera.coordinateSystem = THREE.WebGPUCoordinateSystem;
       camera.updateProjectionMatrix();
       const { verifyScene3dTiledSavedShotFlow } = await import(
         "./studio-scene3d-tiled-batch-proof"
       );
-      savedShotFlow = await verifyScene3dTiledSavedShotFlow(adapter, camera);
+      savedShotFlow = await verifyScene3dTiledSavedShotFlow(adapter, camera, scene, gpu);
     } finally {
       window.Worker = originalWorker;
     }

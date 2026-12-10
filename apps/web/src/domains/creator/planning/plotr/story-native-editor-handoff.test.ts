@@ -36,6 +36,10 @@ describe("원본을 보관한 기존 2D 원고 인계", () => {
     const url = new URL(result, "https://test.invalid");
     const token = url.searchParams.get("storyHandoff");
     expect(token).toBeTruthy();
+    const selected = new URL(href, "https://test.invalid");
+    expect(url.pathname).toBe(selected.pathname);
+    expect(url.searchParams.get("episode")).toBe(selected.searchParams.get("episode"));
+    expect(url.searchParams.get("workspace")).toBe("draw");
     const restored = await readStoryNativeHandoff(token!, project.id, target.id);
     expect(restored.document.rawScript).toBe(document.rawScript);
     expect(restored.document.cuts).toHaveLength(document.cuts.length);
@@ -61,6 +65,28 @@ describe("원본을 보관한 기존 2D 원고 인계", () => {
     expect(state.data.size).toBe(0);
     state.changeOwnerOnWrite = true;
     await expect(prepareStoryNativeHandoff(document, href, new AbortController().signal)).rejects.toThrow("계정");
+  });
+  it.each(["version", "role", "id", "remix", "draft", "mode", "room", "storyHandoff"])(
+    "%s 인자가 붙은 링크는 인계 데이터를 저장하기 전에 거부한다",
+    async (parameter) => {
+      const { document, href } = fixture();
+      const url = new URL(href, "https://test.invalid");
+      url.searchParams.set(parameter, "existing-session");
+      await expect(prepareStoryNativeHandoff(document, url.pathname + url.search, new AbortController().signal))
+        .rejects.toThrow("현재 편집할 수 있는 프로젝트 원고");
+      expect(state.data.size).toBe(0);
+    },
+  );
+  it("대상 원고가 지원하지 않는 작업 공간을 거부한다", () => {
+    const { project, href } = fixture();
+    const key = `toonspectrum:studio-project-documents:v1:${encodeURIComponent(project.id)}`;
+    const metadata = JSON.parse(localStorage.getItem(key)!);
+    metadata.documents[0].allowedWorkspaces = ["draw", "comic"];
+    metadata.documents[0].defaultWorkspace = "draw";
+    localStorage.setItem(key, JSON.stringify(metadata));
+    const url = new URL(href, "https://test.invalid");
+    url.searchParams.set("workspace", "storyboard");
+    expect(() => storyNativeTarget(url.pathname + url.search, project.id)).toThrow("편집할 수 없어요");
   });
   it("기존 페이지를 보존하고 원본 이미지·별도 말풍선·병합 원본·제작 메모를 새 페이지에 넣으며 반복 적용을 막는다", () => {
     const { project, target, document } = fixture();

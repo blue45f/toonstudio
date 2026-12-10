@@ -19,7 +19,7 @@ export interface StudioBg3dScenePanoramaProps {
    */
   readonly environmentOwner?: "panorama" | "hdri";
   /** HDRI 배경이 활성화되면 파노라마가 배경 슬롯을 소유하지 않습니다. */
-  readonly backgroundOwner?: "panorama" | "hdri";
+  readonly backgroundOwner?: "panorama" | "hdri" | "backplate";
   /** 투명 배경 모드일 때는 환경 조명만 남기고 장면 배경 슬롯을 비웁니다. */
   readonly transparentBackground?: boolean;
 }

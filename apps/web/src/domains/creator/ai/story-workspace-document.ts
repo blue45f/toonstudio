@@ -17,7 +17,7 @@ const cutSchema = z.object({
 export const STORY_CONVERSATION_MAX_TURNS = 40;
 export const STORY_REVISION_MAX_COUNT = 10;
 export const storyConversationSchema = z.object({
-  id: z.string().min(1), intent: z.enum(["generate", "question", "revise", "continue"]),
+  id: z.string().min(1), intent: z.enum(["generate", "continue", "question", "revise"]),
   prompt: z.string().max(6000), response: z.string().max(200_000),
   basisRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER), createdAt: z.string().datetime(),
 });
@@ -40,8 +40,7 @@ const storyDocumentSchema = z.object({
   prompt: z.string(), generatedText: z.string(), updatedAt: z.string().datetime(),
   bodyRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   generatedBasisRevision: z.number().int().nonnegative().nullable(),
-  // 기존 v2 검토안은 본문 교체용이다. 대화를 지운 뒤에도 이어 쓰기 적용 방법은 보존한다.
-  generatedMode: z.enum(["replace", "append"]).optional(),
+  generatedMode: z.enum(["replace", "append"]).default("replace"),
   cover: storyCoverSchema.nullable(),
   conversation: z.array(storyConversationSchema).max(STORY_CONVERSATION_MAX_TURNS),
   revisions: z.array(revisionSchema).max(STORY_REVISION_MAX_COUNT),
@@ -62,7 +61,7 @@ const storyDocumentSchema = z.object({
     || new Set(value.revisions.map((revision) => revision.id)).size !== value.revisions.length) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "대화나 본문 버전 ID가 중복되었습니다." });
   }
-  if (value.generatedMode === "append" && value.generatedBasisRevision === null
+  if ((value.generatedMode === "append" && value.generatedBasisRevision === null)
     || value.generatedBasisRevision !== null && value.generatedBasisRevision > value.bodyRevision
     || value.conversation.some((turn) => turn.basisRevision > value.bodyRevision)) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "본문 버전과 대화의 기준 버전이 맞지 않습니다." });
@@ -91,7 +90,7 @@ export function createStoryWorkspaceDocument(text = ""): StoryWorkspaceDocument 
     format: "toonstudio.story", version: 2, id: createSecureRandomUuid(), title: "",
     agentCategory: "webtoon", font: "Pretendard", canvasText: text, splitSourceText: text,
     concepts: [], cuts: [...splitTgStoryIntoCuts(text).cuts], prompt: "", generatedText: "", updatedAt: new Date().toISOString(),
-    bodyRevision: 0, generatedBasisRevision: null, cover: null, conversation: [], revisions: [], cloudBinding: null, remixSource: null,
+    bodyRevision: 0, generatedBasisRevision: null, generatedMode: "replace", cover: null, conversation: [], revisions: [], cloudBinding: null, remixSource: null,
     provenance: "human",
   };
 }
@@ -102,8 +101,8 @@ export function parseStoryWorkspaceDocument(raw: string, options: { trustedLocal
   try { parsed = JSON.parse(raw); }
   catch { throw new Error("스토리 백업의 JSON 형식이 올바르지 않습니다. 기존 원본을 보존했습니다."); }
   if (parsed && typeof parsed === "object" && "version" in parsed && parsed.version === 1) {
-    parsed = { ...parsed, version: 2, bodyRevision: 0, generatedBasisRevision: null,
-      cover: null, conversation: [], revisions: [], cloudBinding: null, remixSource: null, provenance: "human" };
+    parsed = { bodyRevision: 0, generatedBasisRevision: null, conversation: [], revisions: [], ...parsed, version: 2,
+      cover: null, cloudBinding: null, remixSource: null, provenance: "human" };
   }
   const result = storyDocumentSchema.safeParse(parsed);
   if (!result.success) throw new Error("지원하지 않거나 손상된 스토리 백업입니다. 기존 원본을 보존했습니다.");

@@ -4,11 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { StudioStyleDnaVisualDiagram } from "../auto-style-dna-pipeline/StudioStyleDnaVisualDiagram";
-import {
-  RebelleGravityCompassSvg,
-  RebelleLightAnglePreviewSvg,
-  RebelleMetallicFoilPreviewBadge,
-} from "../brush/StudioRebelleVisualWidgets";
+import { RebelleGravityCompassSvg, RebelleLightAnglePreviewSvg } from "../brush/StudioRebelleVisualWidgets";
 import { StudioPuppetWarpMiniDiagram } from "../csp-puppet-warp/StudioPuppetWarpMiniDiagram";
 import { StudioExportLayoutVisualStrip } from "../export/StudioExportLayoutVisualStrip";
 import { StudioProVisualPipelineWidget } from "../pro-keymap/StudioProVisualPipelineWidget";
@@ -19,17 +15,15 @@ afterEach(() => {
 });
 
 describe("Studio inline visual diagram and widget smoke coverage", () => {
-  it("renders Rebelle watercolor lighting, metallic foil, and gravity compass visuals", () => {
+  it("renders Rebelle watercolor lighting and gravity compass visuals", () => {
     render(
       <div>
         <RebelleLightAnglePreviewSvg azimuthDeg={45} elevationDeg={30} />
-        <RebelleMetallicFoilPreviewBadge foil="gold" />
         <RebelleGravityCompassSvg tiltXDeg={18} tiltYDeg={-12} />
       </div>,
     );
 
     expect(screen.getByTestId("rebelle-light-angle-preview-svg")).toBeTruthy();
-    expect(screen.getByTestId("rebelle-metallic-foil-preview").getAttribute("data-foil-id")).toBe("gold");
     expect(screen.getByTestId("rebelle-gravity-compass-svg")).toBeTruthy();
   });
 

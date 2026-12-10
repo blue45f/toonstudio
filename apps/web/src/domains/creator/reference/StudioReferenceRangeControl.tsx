@@ -74,7 +74,7 @@ export function StudioReferenceRangeControl({
         max={max}
         step={step}
         value={draft}
-        className="h-5 min-w-0 accent-accent"
+        className="min-h-11 min-w-0 accent-accent"
         onPointerDown={beginEditing}
         onChange={(event) => preview(Number(event.target.value))}
         onPointerUp={finish}

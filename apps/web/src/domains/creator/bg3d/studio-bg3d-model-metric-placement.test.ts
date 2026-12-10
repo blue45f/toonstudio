@@ -5,11 +5,13 @@ import { createBgCustomModelInstance, type BgCustomModelInstance } from "../stud
 import { computeStudioBg3dAutoFitScale } from "./studio-bg3d-model-scale-contract";
 import {
   loadStudioBg3dMetricAttachment,
+  measureStudioBg3dPlacementAsset,
   resolveStudioBg3dMetricPlacementScale,
   scaleStudioBg3dMetricPlacementAsset,
 } from "./studio-bg3d-model-metric-placement";
 import { resolveStudioBg3dMetricInstanceScale, StudioBg3dModelMetricPolicyError } from "./studio-bg3d-model-metric-policy";
 import { markStudioBg3dSkpMetricImport, readStudioBg3dSkpMetricImport } from "./studio-bg3d-skp-metric-provenance";
+import { restoreStudioBg3dSkpNodeVisibility, STUDIO_BG3D_SKP_NODE_SOURCE_KEY } from "./studio-bg3d-skp-node-source";
 import {
   normalizeStudioBg3dGlbAttachment,
   parseStudioBg3dSceneDocument,
@@ -46,6 +48,23 @@ function cachedModel(normalizationScale = computeStudioBg3dAutoFitScale([20, 12,
 beforeEach(() => { metadata.get.mockReset(); });
 
 describe("SKP 원본 미터 배치 정책", () => {
+  it("숨긴 먼 SKP 부품은 실제 고스트·접지 크기와 미터 좌표 한도에 포함하지 않는다", () => {
+    const root = new Group(), hidden = new Group();
+    hidden.userData[STUDIO_BG3D_SKP_NODE_SOURCE_KEY] = {
+      version: 1, path: "0.1", definitionName: "보관 부품", guid: "", tag: "", hidden: true, properties: {},
+    };
+    const geometry = new BoxGeometry(2, 4, 6), material = new MeshBasicMaterial();
+    const visible = new Mesh(geometry, material), distant = new Mesh(geometry, material);
+    visible.position.set(3, 2, 5); distant.position.set(100_000, -100_000, 100_000);
+    hidden.add(distant); root.add(visible, hidden);
+    restoreStudioBg3dSkpNodeVisibility(root);
+    expect(measureStudioBg3dPlacementAsset(root)).toEqual({ size: [2, 4, 6], localInsertionPoint: [3, 0, 5] });
+    expect(resolveStudioBg3dMetricPlacementScale(attachment("authored-metres"), { root, normalizationScale: 1 })).toEqual([1, 1, 1]);
+    hidden.visible = true;
+    expect(() => measureStudioBg3dPlacementAsset(root)).toThrow("model-bounds-unavailable");
+    geometry.dispose(); material.dispose();
+  });
+
   it("새로 기록된 SKP만 정책을 읽고 기존 SKP 자산과 기존 장면은 자동 맞춤을 유지한다", async () => {
     const original = attachment();
     metadata.get.mockResolvedValue({ format: "skp", skpImport: { metricPolicy: "authored-metres" } });

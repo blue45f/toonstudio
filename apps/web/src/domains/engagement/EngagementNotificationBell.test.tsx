@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,7 @@ import {
   CREATOR_ROLE_NOTIFICATION_EVENTS,
   type CreatorRoleNotificationEvent,
 } from "@/shared/lib/creator-role-workspace-contract";
+import { useI18n } from "@/shared/lib/i18n";
 
 const roleSettingsState = vi.hoisted(() => ({
   settings: null as Readonly<Record<CreatorRoleNotificationEvent, boolean>> | null,
@@ -45,11 +46,17 @@ function renderBell() {
   );
 }
 
+const initialLang = useI18n.getState().lang;
+
 beforeEach(() => {
   roleSettingsState.settings = null;
   useEngagement.getState().resetEngagementData();
+  act(() => useI18n.setState({ lang: "ko" }));
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  act(() => useI18n.setState({ lang: initialLang }));
+});
 
 describe("EngagementNotificationBell 직군 알림 설정 연동", () => {
   it("꺼진 직군 이벤트의 제작 알림은 뱃지에서 제외한다", () => {
@@ -87,5 +94,47 @@ describe("EngagementNotificationBell 직군 알림 설정 연동", () => {
     renderBell();
 
     expect(screen.getByRole("link", { name: "읽지 않은 알림 1개" })).toBeTruthy();
+  });
+});
+
+describe("EngagementNotificationBell 이름과 초점 표시", () => {
+  it("안 읽은 알림이 없으면 한국어로 '알림 센터'라고 부른다", () => {
+    renderBell();
+
+    const link = screen.getByRole("link", { name: "알림 센터" });
+    expect(link.getAttribute("title")).toBe("알림 센터");
+  });
+
+  it("영어 모드에서는 이름과 툴팁을 영어로 부른다", () => {
+    act(() => useI18n.setState({ lang: "en" }));
+    const { unmount } = renderBell();
+
+    const link = screen.getByRole("link", { name: "Notifications" });
+    expect(link.getAttribute("title")).toBe("Notifications");
+    unmount();
+
+    useEngagement.getState().upsertNotifications([
+      makeNotification({ id: "sys-1" }),
+      makeNotification({ id: "sys-2" }),
+    ]);
+    renderBell();
+    expect(screen.getByRole("link", { name: "2 unread notifications" })).toBeTruthy();
+  });
+
+  it("영어 모드에서 안 읽은 알림이 하나면 단수형으로 읽는다", () => {
+    act(() => useI18n.setState({ lang: "en" }));
+    useEngagement.getState().upsertNotifications([makeNotification({ id: "sys-1" })]);
+    renderBell();
+
+    expect(screen.getByRole("link", { name: "1 unread notification" })).toBeTruthy();
+  });
+
+  it("outline-none 을 쓰면 초점 테두리 모양을 solid 로 되살린다(Tailwind v4)", () => {
+    renderBell();
+
+    const classes = screen.getByRole("link").className.split(/\s+/u);
+    if (classes.includes("outline-none")) {
+      expect(classes).toContain("focus-visible:outline-solid");
+    }
   });
 });

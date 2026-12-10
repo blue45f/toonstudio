@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Crosshair, Magnet, MoveDown, RotateCcw, RotateCw, X } from "lucide-react";
+import { AlertTriangle, Check, Crosshair, Magnet, Minus, MoveDown, MoveUp, Plus, RotateCcw, RotateCw, X } from "lucide-react";
 import { useEffect, useId, useRef, type Dispatch, type SetStateAction } from "react";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -29,6 +29,11 @@ export interface StudioBg3dPlacementPreviewBarProps {
   readonly onRotateCounterClockwise: () => void;
   readonly onRotateClockwise: () => void;
   readonly onCancel: () => void;
+  readonly onScale?: (factor: number) => void;
+  readonly onOffset?: (distance: number) => void;
+  readonly onRepeat?: () => void;
+  readonly scaleFactor?: number;
+  readonly busy?: boolean;
 }
 
 const AXIS_LOCK_OPTIONS: readonly { readonly id: StudioBg3dAxisLock; readonly label: string }[] = [
@@ -58,6 +63,7 @@ export function StudioBg3dPlacementPreviewBar({
   onRotateCounterClockwise,
   onRotateClockwise,
   onCancel,
+  onScale, onOffset, onRepeat, scaleFactor = 1, busy = false,
 }: StudioBg3dPlacementPreviewBarProps) {
   const id = useId();
   const bt = useBilingual("StudioBg3dPlacementPreviewBar");
@@ -77,18 +83,19 @@ export function StudioBg3dPlacementPreviewBar({
       data-bg3d-viewport-control="true"
       data-testid="bg3d-placement-preview-bar"
       role="group"
+      aria-busy={busy}
       aria-labelledby={`${id}-asset`}
       aria-describedby={`${id}-instructions`}
-      className="absolute inset-x-2 bottom-2 z-20 mx-auto flex max-w-xl flex-col gap-1.5 rounded-xl border border-accent/45 bg-panel/95 p-2 shadow-lg backdrop-blur sm:bottom-2.5 sm:px-3"
+      className="absolute inset-x-2 bottom-2 z-20 mx-auto flex max-w-xl flex-col gap-1.5 rounded-xl border border-accent/45 bg-panel p-2 shadow-lg sm:bottom-2.5 sm:px-3"
     >
       <div className="flex items-center gap-2">
         <Crosshair className="hidden shrink-0 text-accent sm:block" size={17} aria-hidden />
         <div role="status" className="min-w-0 flex-1">
           <p id={`${id}-asset`} className="truncate text-xs font-bold text-fg">{placementTitle}</p>
-          <p id={`${id}-instructions`} className="truncate text-xs font-medium text-fg-3 pointer-coarse:whitespace-normal pointer-coarse:break-keep">
+          <p id={`${id}-instructions`} className="text-xs font-medium text-fg-3 [word-break:keep-all]">
             {targetKind === "surface" ? bt("표면", "Surface") : bt("바닥", "Floor")}{" · "}
             <span className="pointer-coarse:hidden">
-              {bt("클릭해서 놓고, Shift로 축을 고정하고, [ ]로 15°씩 돌려요", "Click to place · Hold Shift to lock the axis · [ ] to rotate 15°")}
+              {bt("클릭 확정 · Alt+휠 회전 · Ctrl+휠 크기 · Shift 표면 수직 이동 · [ ] 회전", "Click to confirm · Alt+wheel rotates · Ctrl+wheel scales · Shift moves along the surface normal · [ ] rotates")}
             </span>
             <span className="hidden pointer-coarse:inline">
               {bt("장면을 탭해 위치를 고른 뒤 ‘이 위치에 배치’를 누르세요.", "Tap the scene to aim, then select Place here.")}
@@ -103,16 +110,19 @@ export function StudioBg3dPlacementPreviewBar({
           data-testid="bg3d-confirm-placement"
           className="mr-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={onConfirm}
+          disabled={busy}
         >
           <Check size={16} aria-hidden />
-          {bt("이 위치에 배치", "Place here")}
+          {busy ? bt("확정 확인 중", "Confirming") : bt("이 위치에 배치", "Place here")}
         </button>
+        {onRepeat ? <button type="button" className={cx(controlClassName, "text-xs font-semibold leading-4 [word-break:keep-all]")} disabled={busy} onClick={onRepeat} title={bt("배치 후 같은 객체 계속 배치 · Ctrl+클릭", "Place and continue · Ctrl+click")}>{bt("계속 배치", "Place another")}</button> : null}
         <button
           type="button"
           aria-label={bt("3D 배치 왼쪽으로 15도 회전", "Rotate 3D placement left by 15 degrees")}
           title={bt("왼쪽 15° ([)", "Rotate left 15° ([)")}
           className={controlClassName}
           onClick={onRotateCounterClockwise}
+          disabled={busy}
         >
           <RotateCcw size={16} aria-hidden />
         </button>
@@ -122,9 +132,19 @@ export function StudioBg3dPlacementPreviewBar({
           title={bt("오른쪽 15° (])", "Rotate right 15° (])")}
           className={controlClassName}
           onClick={onRotateClockwise}
+          disabled={busy}
         >
           <RotateCw size={16} aria-hidden />
         </button>
+        {onScale ? <>
+          <button type="button" className={controlClassName} disabled={busy} aria-label={bt("배치 크기 줄이기", "Decrease placement size")} onClick={() => onScale(1 / 1.1)}><Minus size={16} aria-hidden /></button>
+          <span className="text-xs tabular-nums text-fg">{Math.round(scaleFactor * 100)}%</span>
+          <button type="button" className={controlClassName} disabled={busy} aria-label={bt("배치 크기 늘리기", "Increase placement size")} onClick={() => onScale(1.1)}><Plus size={16} aria-hidden /></button>
+        </> : null}
+        {onOffset ? <>
+          <button type="button" className={controlClassName} disabled={busy} aria-label={bt("표면 수직 방향으로 0.1m 가까이", "Move 0.1m toward the surface")} onClick={() => onOffset(-0.1)}><MoveDown size={16} aria-hidden /></button>
+          <button type="button" className={controlClassName} disabled={busy} aria-label={bt("표면 수직 방향으로 0.1m 멀리", "Move 0.1m away from the surface")} onClick={() => onOffset(0.1)}><MoveUp size={16} aria-hidden /></button>
+        </> : null}
         <button
           type="button"
           aria-label={bt("3D 모델 배치 취소", "Cancel 3D model placement")}

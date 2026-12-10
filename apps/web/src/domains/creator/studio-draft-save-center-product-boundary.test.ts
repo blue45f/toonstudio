@@ -112,6 +112,17 @@ describe("draft save center product boundary", () => {
     expect(model).toContain("서버 저장 기록 #");
   });
 
+  it("pairs every save-center status line with English through the caller's translator", () => {
+    // 화면(StudioDraftSaveCenterImpl)은 bt를 넘긴다. 모델 문구가 t() 밖에 남으면 영어 화면에 한국어가 샌다.
+    expect(model).toContain('t("서버 저장 전", "Not on server yet")');
+    expect(model).toContain('t("지금 서버에 저장", "Save to server now")');
+    expect(model).toContain("deviceSection(input, t)");
+    const bareKorean = model.split("\n").filter((line) => /["`][^"`]*[가-힣]/u.test(line)
+      && !/\bt\(/u.test(line) && !/^\s*(?:\/\/|\*|\/\*\*)/u.test(line));
+    // 남는 것은 시각 표기 함수(formatStudioDraftSaveTime·Interval)뿐이다.
+    expect(bareKorean.every((line) => /분 전|시간 전|방금|시각 미확인|"자동"|초`|분`/u.test(line))).toBe(true);
+  });
+
   it("blocks pre-hydration overwrite and resumes the exact pending draft intent", () => {
     expect(model).toContain('phase = "load-risk"');
     expect(model).toContain('phase = "loading"');

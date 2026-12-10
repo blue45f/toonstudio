@@ -1,3 +1,5 @@
+import { isStudioBg3dDepthProjection } from "./studio-bg3d-depth-projection";
+import { isStudioBg3dDistanceLineFields, isStudioBg3dDistanceToneFields, readStudioBg3dDistanceLineFields, readStudioBg3dDistanceToneFields } from "../contracts/studio-bg3d-distance-style";
 import { parseStudioBg3dSixPassLtSettings } from "../contracts/studio-bg3d-six-pass-settings";
 import {
   STUDIO_BG3D_LT_RENDER_MAX_PIXELS,
@@ -82,7 +84,7 @@ function snapshotPayload(
   settingsValue: StudioBg3dLtRenderSettings,
 ): SnapshottedPayload | null {
   try {
-    if (!exactEnumerableKeys(inputValue, ["width", "height", "rgba"], ["depth", "normalRgba", "flatColorRgba", "shadowRgba", "linearDepth", "linearDepthNearMeters", "linearDepthFarMeters"])) return null;
+    if (!exactEnumerableKeys(inputValue, ["width", "height", "rgba"], ["depthProjection", "depth", "normalRgba", "flatColorRgba", "shadowRgba", "linearDepth", "linearDepthNearMeters", "linearDepthFarMeters"])) return null;
     if (!exactEnumerableKeys(settingsValue, ["line", "tone"], ["sixPassLt"])) return null;
     const sixPassLt = settingsValue.sixPassLt === undefined ? undefined : parseStudioBg3dSixPassLtSettings(settingsValue.sixPassLt);
     if (sixPassLt === null) return null;
@@ -93,10 +95,12 @@ function snapshotPayload(
       "scaleAwareAccuracy", "exteriorOutlineStrength", "depthEnabled", "depthStrength",
       "depthOutlineOnly", "smoothing", "textureLineEnabled", "textureLineStrength",
       "creaseAngleDegrees", "hiddenLineRemoval",
-    ], ["interiorSuppressionEnabled", "interiorSuppressionStrength"])) return null;
+    ], ["interiorSuppressionEnabled", "interiorSuppressionStrength", "distanceWidth", "widthReferenceHeight"])) return null;
     if (!exactEnumerableKeys(toneValue, [
       "mode", "type", "pattern", "levels", "opacity", "frequency", "angleDegrees",
-    ])) return null;
+    ], ["distanceDensity", "waveAmount", "inkStrength"])) return null;
+    if (!isStudioBg3dDistanceLineFields(lineValue) || !isStudioBg3dDistanceToneFields(toneValue)) return null;
+    if (inputValue.depthProjection !== undefined && (!inputValue.depth || !isStudioBg3dDepthProjection(inputValue.depthProjection))) return null;
 
     // Read each caller-owned field before constructing a Worker. ArrayBuffer-only backing rejects
     // SharedArrayBuffer and prevents concurrent mutation while these defensive copies are made.
@@ -173,6 +177,7 @@ function snapshotPayload(
         textureLineStrength: lineValue.textureLineStrength,
         creaseAngleDegrees: lineValue.creaseAngleDegrees,
         hiddenLineRemoval: lineValue.hiddenLineRemoval,
+        ...readStudioBg3dDistanceLineFields(lineValue),
         // 선택 필드는 값이 있을 때만 옮긴다(키가 없는 설정은 워커에서도 키가 없다).
         ...(lineValue.interiorSuppressionEnabled !== undefined
           ? { interiorSuppressionEnabled: lineValue.interiorSuppressionEnabled }
@@ -189,6 +194,7 @@ function snapshotPayload(
         opacity: toneValue.opacity,
         frequency: toneValue.frequency,
         angleDegrees: toneValue.angleDegrees,
+        ...readStudioBg3dDistanceToneFields(toneValue),
       }),
     });
     return Object.freeze({
@@ -197,6 +203,7 @@ function snapshotPayload(
         height,
         rgbaBuffer: rgba.buffer as ArrayBuffer,
         ...(depthBuffer ? { depthBuffer } : {}),
+        ...(inputValue.depthProjection ? { depthProjection: Object.freeze({ ...inputValue.depthProjection }) } : {}),
         ...(normalBuffer ? { normalBuffer } : {}),
         ...sixPassInput,
       }),

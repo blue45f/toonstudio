@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { STUDIO_EDITOR_ENTRY_MODALITY_KEY } from "../studio-router/routes/studio-editor-opening-state";
 import { STUDIO_ENTRY_GIVE_UP_MS, beginStudioEntryInk, type StudioEntryInk } from "./studio-quick-start-entry-ink";
 import type { StudioQuickStartId } from "./studio-quick-start-launch";
 
@@ -44,11 +45,11 @@ export function useStudioQuickStartLink(id: StudioQuickStartId) {
     };
   }, [state]);
 
-  // 같은 문서 안에서 화면이 바뀌어 이 링크가 사라지면(스튜디오 안에서의 이동) 잉크도 함께 걷는다.
+  // 같은 문서 안에서 화면이 바뀌어 이 링크가 사라지면(스튜디오 안에서의 이동) 번지던 잉크는 다 덮은 뒤에 걷는다.
   // 공개 화면에서 스튜디오로 넘어갈 때는 문서가 바뀔 때까지 이 링크가 남아 있어 잉크가 화면을 덮은 채 이어진다.
   useEffect(() => () => {
     window.clearTimeout(giveUpTimer.current);
-    ink.current?.cancel();
+    ink.current?.settle();
     ink.current = null;
   }, []);
 
@@ -60,6 +61,12 @@ export function useStudioQuickStartLink(id: StudioQuickStartId) {
     inFlight.current = true;
     setState("starting");
     const fallbackHref = event.currentTarget.getAttribute("href");
+    // 편집기가 여는 덮개를 어떻게 걷을지 알 수 있게 진입 방식을 남긴다(키보드면 움직임 없이 바로 걷는다).
+    try {
+      window.sessionStorage.setItem(STUDIO_EDITOR_ENTRY_MODALITY_KEY, event.detail > 0 ? "pointer" : "keyboard");
+    } catch {
+      // 저장소를 못 쓰면 편집기는 포인터 진입으로 본다.
+    }
     // 손가락·마우스로 눌렀을 때만 누른 자리에서 잉크가 번진다. 키보드(detail 0)는 바로 넘어간다.
     const entryInk = event.detail > 0 ? beginStudioEntryInk({ x: event.clientX, y: event.clientY }) : null;
     ink.current = entryInk;
@@ -78,17 +85,14 @@ export function useStudioQuickStartLink(id: StudioQuickStartId) {
           setState("blocked");
           return;
         }
+        // 잉크가 다 덮기를 기다리지 않고 바로 이동한다. 번짐은 이동 준비와 함께 진행되어 기다림을 더하지 않는다.
         // 공개 화면에서 스튜디오로 넘어갈 때의 문서 이동은 앱 라우터 경계가 맡는다.
-        const go = () => {
-          navigate(href);
-          // 이동이 취소되면(중지·뒤로 쓸기) 이 화면에 그대로 남는다. 그때도 다시 누를 수 있게 돌려놓는다.
-          giveUpTimer.current = window.setTimeout(() => {
-            release();
-            setState("idle");
-          }, STUDIO_ENTRY_GIVE_UP_MS);
-        };
-        if (entryInk) void entryInk.covered.then(go);
-        else go();
+        navigate(href);
+        // 이동이 취소되면(중지·뒤로 쓸기) 이 화면에 그대로 남는다. 그때도 다시 누를 수 있게 돌려놓는다.
+        giveUpTimer.current = window.setTimeout(() => {
+          release();
+          setState("idle");
+        }, STUDIO_ENTRY_GIVE_UP_MS);
       },
       () => {
         // 코드를 받지 못했으면(연결 끊김 등) 링크가 원래 가던 곳으로 보낸다.

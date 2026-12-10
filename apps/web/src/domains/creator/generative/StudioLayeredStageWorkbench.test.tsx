@@ -19,7 +19,10 @@ const harness = vi.hoisted(() => ({
   status: vi.fn(), region: vi.fn(), character: vi.fn(), job: vi.fn(),
 }));
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => harness.actorId }));
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock("@/shared/lib/i18n-bilingual-copy", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/shared/lib/i18n-bilingual-copy")>(),
+  useBilingual: () => (ko: string) => ko,
+}));
 vi.mock("./layered-stage-api", () => ({ createLayeredStageApiClient: () => harness }));
 vi.mock("./layered-stage-image-assets", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./layered-stage-image-assets")>();
@@ -333,4 +336,50 @@ it("첫 저장소 읽기를 복구해 다른 원고로 돌아가면 임시 원�
   await act(async () => pending.resolve(layeredTestResult("old-temporary-job")));
   expect(screen.getByText("레이어 (1)")).toBeTruthy();
   expect(harness.region).toHaveBeenCalledTimes(1);
+});
+
+it("게스트의 작화 결과는 적용한 뒤에만 원고 저장소에 새 레이어로 남는다", async () => {
+  harness.actorId = null;
+  const bridge = await import("../illustration/illustration-workbench-bridge");
+  const operations = await import("../illustration/illustration-local-operations");
+  const artwork = createInitialWorkbenchState(4, 4);
+  await saveWorkbenchToLocalDb(artwork, null);
+  const png = "data:image/png;base64," + LAYERED_TEST_PNG;
+  vi.spyOn(bridge, "captureIllustrationSource").mockReturnValue({ dataUrl: png, width: 4, height: 4 });
+  vi.spyOn(operations, "runLocalIllustrationOperation").mockResolvedValue({
+    model: "tonal separation", layers: [], previewDataUrl: png,
+  });
+  const output = { ...artwork.layers[0], id: "applied-illustration", name: "작화 결과" };
+  vi.spyOn(bridge, "prepareIllustrationLayers").mockResolvedValue([output]);
+  render(<StudioLayeredStageWorkbench />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "새 레이어" }).hasAttribute("disabled")).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "기기에서 작화" }));
+  fireEvent.click(await screen.findByRole("button", { name: "결과 미리보기" }));
+  const apply = await screen.findByRole("button", { name: "원고에 새 레이어로 적용" });
+  expect((await loadWorkbenchFromLocalDb(null))?.layers).toHaveLength(4);
+  fireEvent.click(apply);
+  await screen.findByText("레이어 (5)");
+  await waitFor(async () => expect((await loadWorkbenchFromLocalDb(null))?.activeLayerId).toBe(output.id));
+  expect(harness.region).not.toHaveBeenCalled();
+  expect(harness.status).not.toHaveBeenCalled();
+});
+
+it("작화 처리 중 원고를 편집하면 늦게 끝난 결과를 적용할 수 없다", async () => {
+  harness.actorId = null;
+  const bridge = await import("../illustration/illustration-workbench-bridge");
+  const operations = await import("../illustration/illustration-local-operations");
+  const pending = deferred<Awaited<ReturnType<typeof operations.runLocalIllustrationOperation>>>();
+  const png = "data:image/png;base64," + LAYERED_TEST_PNG;
+  vi.spyOn(bridge, "captureIllustrationSource").mockReturnValue({ dataUrl: png, width: 2, height: 2 });
+  const run = vi.spyOn(operations, "runLocalIllustrationOperation").mockReturnValue(pending.promise);
+  render(<StudioLayeredStageWorkbench />);
+  const add = screen.getByRole("button", { name: "새 레이어" });
+  await waitFor(() => expect(add.hasAttribute("disabled")).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "기기에서 작화" }));
+  fireEvent.click(await screen.findByRole("button", { name: "결과 미리보기" }));
+  expect(run).toHaveBeenCalledOnce();
+  fireEvent.click(add);
+  expect(run.mock.calls[0][0].signal?.aborted).toBe(true);
+  await act(async () => pending.resolve({ layers: [], model: "tonal separation", previewDataUrl: png }));
+  expect(screen.queryByRole("button", { name: "원고에 새 레이어로 적용" })).toBeNull();
 });

@@ -1,4 +1,4 @@
-import { Copy, Download, RefreshCw, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
+import { Copy, Download, RefreshCw, ShieldCheck, ListChecks, UserCheck } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -177,7 +177,7 @@ export function StudioEpisodeFormatCompilerCard({
     >
       <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 text-base font-bold text-fg">
         <span className="inline-flex items-center gap-2">
-          <Sparkles size={17} aria-hidden="true" />
+          <ListChecks size={17} aria-hidden="true" />
           {bt(
             "원고·소설 → 5종 포맷 컷 콘티 컴파일러 (인물 고정 · 크레딧 보호 · 리롤)",
             "Manuscript-to-Panel 5-Format Compiler (Character Lock · Credit Gate · Reroll)",

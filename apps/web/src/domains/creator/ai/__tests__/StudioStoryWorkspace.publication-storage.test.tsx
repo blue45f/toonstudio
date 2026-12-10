@@ -104,7 +104,7 @@ describe("스토리 서버 작업과 SQLite 보존의 연결", () => {
     expect(changed).not.toHaveBeenCalledWith("서버 본문");
     openConversation();
     expect(screen.getByLabelText("생성 요청")).toHaveProperty("value", local.prompt);
-    expect(screen.getByText("질문·수정 대화 1개")).toBeTruthy();
+    expect(screen.getByText("작성 대화 1개")).toBeTruthy();
     expect(screen.getByText("개인 기록에만 남길 답변")).toBeTruthy();
     expect(screen.getByText(/^1번 본문 ·/u)).toBeTruthy();
     const snapshot = await storage.store.read(key);

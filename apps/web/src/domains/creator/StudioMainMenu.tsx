@@ -746,7 +746,7 @@ function MenuDropdown({
 
 /** Application menu bar — top-bar menu section. */
 export function StudioMainMenu({
-  groups,
+  groups: presentedGroups,
   specialistBoundaryGroupId = null,
   ariaLabel,
   surface = "primary",
@@ -754,6 +754,8 @@ export function StudioMainMenu({
   className,
 }: StudioMainMenuProps): ReactElement {
   const t = useT();
+  // hidden 행은 메뉴 목록에만 그리지 않는다. 명령 검색(⌘K·F1)과 더보기는 같은 그룹을 그대로 받아 계속 닿는다.
+  const groups = presentedGroups.map((group) => group.items.some((item) => item.hidden) ? { ...group, items: group.items.filter((item) => !item.hidden) } : group);
   const [openId, setOpenId] = useState<string | null>(null);
   // APG roving tabindex: exactly one trigger stays in the sequential tab order and the
   // arrow keys move that stop, so the menubar costs one Tab press to skip, not one per group.
@@ -778,9 +780,7 @@ export function StudioMainMenu({
       setOpenId(nextGroup.id);
       return;
     }
-    const triggers = menuBarRef.current?.querySelectorAll<HTMLButtonElement>(
-      "[data-studio-main-menu-trigger]"
-    );
+    const triggers = menuBarRef.current?.querySelectorAll<HTMLButtonElement>("[data-studio-main-menu-trigger]");
     triggers?.[nextIndex]?.focus({ preventScroll: true });
   };
 

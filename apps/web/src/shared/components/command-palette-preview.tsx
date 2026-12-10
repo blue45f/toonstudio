@@ -302,8 +302,8 @@ export function CommandPalettePreview({
             <div className="space-y-2 border-t border-line pt-4 text-xs text-fg-2">
               <div className="font-medium text-fg-2">{bi("다른 앱에서는 이렇게 불러요", "Names in other apps")}</div>
               <div className="flex flex-wrap gap-1.5">
-                {tool.competitorAliases.slice(0, 4).map((alias, idx) => (
-                  <CompetitorAliasChip key={`${alias.vendor}-${alias.term}`} alias={alias} staggerIndex={idx} />
+                {tool.competitorAliases.slice(0, 4).map((alias) => (
+                  <CompetitorAliasChip key={`${alias.vendor}-${alias.term}`} alias={alias} />
                 ))}
               </div>
             </div>

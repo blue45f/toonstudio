@@ -38,7 +38,7 @@ async function reachDrawingUi(
   const welcome = page.locator(dismissCollapsedWelcome
     ? '[data-studio-cinematic-canvas-welcome]'
     : '[data-studio-cinematic-canvas-welcome="true"]');
-  const beta = page.locator('[data-studio-beta-notice="true"]');
+  const beta = page.locator('[data-site-beta-notice="true"]');
   const comic = page.locator('[data-studio-quick-comic-overlay="true"]');
   const quickstart = page.locator('[data-studio-creative-starter="true"]');
   // 요약·상세 안내만 정상 닫기 버튼으로 접는다. 남아 있는 작은 재진입 버튼은 작업을 막는 안내가 아니다.
@@ -47,7 +47,7 @@ async function reachDrawingUi(
   const overlays = [
     { surface: comic, close: comic.getByRole("button", { name: "빠른 웹툰 조립 취소", exact: true }) },
     { surface: mobileNotice, close: mobileNotice.getByRole("button", { name: "모바일 편집 안내 닫기", exact: true }) },
-    { surface: beta, close: beta.locator('[data-studio-beta-notice-acknowledge="true"]') },
+    { surface: beta, close: beta.locator('[data-site-beta-notice-acknowledge="true"]') },
     { surface: welcome, close: welcome.getByRole("button", { name: "시작 안내 닫기", exact: true }) },
     { surface: quickstart, close: quickstart.locator('[data-studio-quickstart-dismiss="true"]') },
   ];

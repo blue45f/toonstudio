@@ -238,7 +238,7 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
     expect(onUndo.mock.calls.length).toBeGreaterThanOrEqual(2);
     expect(onRedo).not.toHaveBeenCalled();
 
-    // 세 손가락 톡=화면 넓게: 반복할 수 없는 동작이라 스크럽하지 않는다(리스너를 다시 달지 않아도 최신 설정을 읽는다)
+    // 세 손가락 톡=캔버스만 보기: 반복할 수 없는 동작이라 스크럽하지 않는다(리스너를 다시 달지 않아도 최신 설정을 읽는다)
     onUndo.mockClear();
     rerender(view({ twoFinger: "pan-zoom", twoFingerTap: "undo", threeFinger: "toggle-ui" }));
     holdFingers(dispatch, [6, 7, 8], 900);

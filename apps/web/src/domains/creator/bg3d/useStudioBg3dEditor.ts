@@ -1,5 +1,8 @@
 /* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import { useStudioBg3dOutputScope } from "./useStudioBg3dOutputScope";
+import { useStudioBg3dObjectClipboard } from "./useStudioBg3dObjectClipboard";
+import { canUseStudioBg3dClipboardPointerTools } from "./studio-bg3d-object-clipboard-availability";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -9,8 +12,19 @@ import { useStudioBg3dInplaceTools } from "./useStudioBg3dInplaceTools";
 import { useStudioBg3dModelMaterialLease } from "./useStudioBg3dModelMaterialLease";
 import { useStudioBg3dInferenceHost } from "./useStudioBg3dInferenceHost";
 import { useStudioBg3dGlbTexturePaintHost } from "./useStudioBg3dGlbTexturePaintHost";
+import { useStudioBg3dMaterialEditor } from "./useStudioBg3dMaterialEditor";
+import { useStudioBg3dSectionAuthoring } from "./useStudioBg3dSectionAuthoring";
+import { useStudioBg3dSkpInteractions } from "./useStudioBg3dSkpInteractions";
+import type { StudioBg3dMaterialEditorContext } from "./studio-bg3d-material-editor-controller";
+import { useStudioBg3dModelFacingEditor } from "./useStudioBg3dModelFacingEditor";
 import { useStudioBg3dMissingTextureHost } from "./studio-bg3d-missing-texture-host";
 import { useStudioBg3dResourceRecoveryHost } from "./studio-bg3d-resource-recovery-host";
+import { useStudioBg3dRecoveryQuality } from "./useStudioBg3dRecoveryQuality";
+import { useStudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation";
+import { useStudioBg3dDollyZoom } from "./useStudioBg3dDollyZoom";
+import { useStudioBg3dShotThumbnails } from "./useStudioBg3dShotThumbnails";
+import { useStudioBg3dOutputPreview } from "./useStudioBg3dOutputPreview";
+import { useStudioBg3dSmartPlacement } from "./useStudioBg3dSmartPlacement";
 import { useStudioBg3dPrimitivePaintHost } from "./useStudioBg3dPrimitivePaintHost";
 import { isStudioBg3dPhysicsTransientPhase } from "./studio-bg3d-physics-ui";
 import { useStudioBg3dEditorState } from "./useStudioBg3dEditorState";
@@ -68,6 +82,9 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     ? { ...props, initialScene: restoredDraft.document }
     : props;
   const h = useStudioBg3dEditorState(effectiveEditorProps);
+  const resourceRecoveryHost = Object.assign(h, {
+    recoveryQuality: useStudioBg3dRecoveryQuality(currentDraftOpenKey),
+  });
   h.unappliedDraftEligible = unappliedDraftEligible;
   const appliedDraftPreviewKeyRef = R.useRef<string | null>(null);
   R.useEffect(() => {
@@ -90,6 +107,33 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   bindStudioBg3dEditorSelectionViewModel(h);
   bindStudioBg3dEditorLayoutViewModel(h);
   attachStudioBg3dEditorHosts(h);
+  const smartPlacement = useStudioBg3dSmartPlacement({
+    open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", selectedIds: h.selectedIds,
+    selectionBlocked: () => Boolean(h.dollyZoom?.isActive() || h.objectClipboard?.isBusy() || h.captureInFlightRef.current || h.sceneRestoreAbortRef.current
+      || h.modelImportAbortRef.current || h.destructiveMutationGuardRef.current.blocksClose || h.glbTexturePaint?.paintActive
+      || h.primitiveTexturePaint?.paintActive || (h.materialEditor && h.materialEditor.mode !== "none")),
+    blockedReason: h.isQuadView || h.immersiveSceneActive ? "스마트 배치는 단일 일반 뷰에서 사용할 수 있어요."
+      : h.captureRef.current.adapter?.engineId !== "three" ? "실제 Three 뷰포트가 준비되면 스마트 배치할 수 있어요."
+      : h.isCapturing || h.captureInFlightRef.current || h.isBatchRenderingShots || h.isRestoringScene || h.isUploadingModel || h.physicsInteractionLocked || h.isTransforming
+        || h.applyingTemplateId !== null || h.deletingModelId !== null ? "현재 장면 작업이 끝난 뒤 배치해 주세요." : null,
+    sessionRef: h.placementSessionRef, sourceRef: h.physicsRuntimeSourceRef, viewportRef: h.viewportHostRef, scopeRef: h.modalDialogRef,
+    objectsRef: h.primitiveObjectsRef, canonicalRevision: h.canonicalRevision, readDocument: () => h.readCurrentCanonicalSceneForShot(),
+    publishSession: h.publishPlacementSession,
+    beforeBegin: () => { h.cancelSurfaceSnap(); if (h.measurementActiveRef.current) h.cancelMeasurement("스마트 배치로 전환했어요."); h.sectionAuthoring?.cancel(); },
+    commit(before, after) {
+      h.commitImmediateHistoryTransition(after.primitives, after.customModels, after.document, R.createStudioBg3dHistorySnapshot(before),
+        { commandId: "studio.bg3d.smart-placement", label: "선택 객체 스마트 배치", source: "canvas" });
+      h.replaceCanonicalDocumentState(after); h.setRefTick((revision: number) => revision + 1);
+    },
+    setError: h.setError,
+  });
+  h.smartPlacement = smartPlacement.controller; h.selectedSmartPlacementPreview = smartPlacement.preview;
+  h.beginSelectedSmartPlacement = smartPlacement.beginSelection; h.smartPlacementDisabledReason = smartPlacement.disabledReason;
+  h.smartPlacementViewportLabel = smartPlacement.viewportLabel;
+  h.placementPointerHandlers = { onMove: h.moveCustomModelPlacement, onCommit: h.commitCustomModelPlacement,
+    onCancel: () => h.cancelCustomModelPlacement("3D 배치를 취소했어요."), onRotate: h.rotateCustomModelPlacement, onScale: h.scaleCustomModelPlacement,
+    readPlacement: () => h.placementSessionRef.current.phase === "preview" ? h.placementSessionRef.current.placement : null,
+    excludedNodeIds: smartPlacement.controller.excludedNodeIds };
   const actions = createStudioBg3dModelImportActions({
     attachmentByStorageModelIdRef: h.attachmentByStorageModelIdRef,
     canAdmitSceneNodes: h.canAdmitSceneNodes,
@@ -109,6 +153,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     modelRenderer: h.modelRenderer,
     materialBackend,
     isMaterialBackendCurrent: h.isMaterialBackendCurrent,
+    isSceneEditBlocked: () => Boolean(h.dollyZoom?.isActive()),
     modelRootCacheRef: h.modelRootCacheRef,
     physicsRuntimeSourceRef: h.physicsRuntimeSourceRef,
     replaceCanonicalDocumentState: h.replaceCanonicalDocumentState,
@@ -141,7 +186,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     attachments: h.attachmentByStorageModelIdRef.current, storageIds: h.storageModelIdByAttachmentIdRef.current,
     isSessionCurrent: h.isModalAssetSessionCurrent,
     isMaterialBackendCurrent: h.isMaterialBackendCurrent,
-    isBlocked: () => h.captureInFlightRef.current || h.sceneRestoreAbortRef.current !== null || h.modelImportAbortRef.current !== null || h.destructiveMutationGuardRef.current.blocksClose || isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current) || h.placementSessionRef.current.phase === "preview",
+    isBlocked: () => Boolean(h.dollyZoom?.isActive()) || h.captureInFlightRef.current || h.sceneRestoreAbortRef.current !== null || h.modelImportAbortRef.current !== null || h.destructiveMutationGuardRef.current.blocksClose || isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current) || h.placementSessionRef.current.phase === "preview",
     replace: h.replaceCanonicalDocumentState, commitHistory: h.commitImmediateHistoryTransition,
     notify: () => h.setRefTick((value: number) => value + 1),
   });
@@ -158,17 +203,68 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   const glbTexturePaint = useStudioBg3dGlbTexturePaintHost({
     instance: h.selectedCustomModel ?? null,
     setCustomModels: h.setCustomModels,
+    isBlocked: () => Boolean(h.dollyZoom?.isActive() || h.sceneRestoreAbortRef.current || h.modelImportAbortRef.current) || h.cameraLensInteractionLocked() || h.destructiveMutationGuardRef.current.blocksClose || h.placementSessionRef.current.phase === "preview",
     cachedRoot: h.selectedCustomModel
       ? (R.readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, h.selectedCustomModel.modelId, materialBackend)?.root ?? null)
       : null,
   });
   h.glbTexturePaint = glbTexturePaint;
   h.handleModelTexturePaintPointer = glbTexturePaint.handleModelTexturePaintPointer;
+  const materialSession = h.modalAssetSessionRef.current;
+  const materialEditorContext: StudioBg3dMaterialEditorContext = {
+    live: h.physicsRuntimeSourceRef, cache: h.modelRootCacheRef.current,
+    attachments: h.attachmentByStorageModelIdRef.current, materialBackend,
+    selectedIds: h.selectedIds, cacheRevision: h.refTick ?? 0, sessionKey: String(materialSession?.epoch ?? ""),
+    ready: h.open && h.activePanelTab === "models" && !h.isRestoringScene && !h.isUploadingModel && !h.physicsInteractionLocked
+      && !h.isCapturing && !h.isBatchRenderingShots && !h.measurementActive && !h.inferencePointerToolActive && !glbTexturePaint.paintActive,
+    isCurrent: () => Boolean(materialSession && h.isModalAssetSessionCurrent(materialSession) && h.isMaterialBackendCurrent()),
+    isBlocked: () => Boolean(h.dollyZoom?.isActive()) || h.captureInFlightRef.current || h.sceneRestoreAbortRef.current !== null || h.modelImportAbortRef.current !== null
+      || h.destructiveMutationGuardRef.current.blocksClose || isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current) || h.placementSessionRef.current.phase === "preview",
+    replace: h.replaceCanonicalDocumentState, commitHistory: h.commitImmediateHistoryTransition,
+    markPending: (ids) => h.updateModelCloneStatuses(ids, "pending"),
+    selectEntity: (id) => { h.setSelectedIds(new Set([id])); h.setSelectedSharedCharacterElementId(null); },
+  };
+  h.materialEditor = useStudioBg3dMaterialEditor(materialEditorContext, {
+    renderer: h.modelRenderer, quality: h.deviceQuality, cache: h.modelRootCacheRef.current,
+    attachments: h.attachmentByStorageModelIdRef.current, storageIds: h.storageModelIdByAttachmentIdRef.current,
+    notify: () => h.setRefTick((value: number) => value + 1),
+    async refreshLibrary(assertCurrent) {
+      const entries = await R.listBg3dModelLibraryEntries(); assertCurrent();
+      h.setModelLibrary(entries); h.setModelLibraryStatus("ready");
+    },
+  });
+  h.modelFacingEditor = useStudioBg3dModelFacingEditor(materialEditorContext);
+  const skpInteractionBusy = !h.open || !h.modelRenderer || h.isRestoringScene || h.isUploadingModel || h.physicsInteractionLocked
+    || h.isCapturing || h.isBatchRenderingShots || h.measurementActive || h.inferencePointerToolActive || glbTexturePaint.paintActive || h.materialEditor.mode !== "none";
+  h.skpInteractions = useStudioBg3dSkpInteractions({
+    live: h.physicsRuntimeSourceRef, attachments: h.attachmentByStorageModelIdRef, session: h.modalAssetSessionRef,
+    models: h.customModels, selectedIds: h.selectedIds, busy: skpInteractionBusy,
+    isAvailable: () => !h.dollyZoom?.isActive() && !skpInteractionBusy && Boolean(materialSession && h.isModalAssetSessionCurrent(materialSession) && h.isMaterialBackendCurrent())
+      && !h.captureInFlightRef.current && !h.sceneRestoreAbortRef.current && !h.modelImportAbortRef.current
+      && !h.destructiveMutationGuardRef.current.blocksClose && !isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current)
+      && h.placementSessionRef.current.phase !== "preview",
+    modelRoot: (model) => {
+      const entry = R.readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, model.modelId, materialBackend);
+      const attachment = h.attachmentByStorageModelIdRef.current.get(model.modelId);
+      return entry && attachment && entry.record.contentHash === attachment.hash && entry.record.byteSize === attachment.byteSize ? entry.root : null;
+    },
+    replace: h.replaceCanonicalDocumentState, commitHistory: h.commitImmediateHistoryTransition,
+  });
+  h.outputScope = useStudioBg3dOutputScope({
+    live: h.physicsRuntimeSourceRef, attachments: h.attachmentByStorageModelIdRef, session: h.modalAssetSessionRef,
+    selectedIds: h.selectedIds,
+    isAvailable: () => h.open && !h.cameraLensInteractionLocked() && !h.captureInFlightRef.current
+      && Boolean(materialSession && h.isModalAssetSessionCurrent(materialSession))
+      && !h.sceneRestoreAbortRef.current && !h.modelImportAbortRef.current && !h.destructiveMutationGuardRef.current.blocksClose
+      && !isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current) && h.placementSessionRef.current.phase !== "preview",
+    replace: h.replaceCanonicalDocumentState, commitHistory: h.commitImmediateHistoryTransition,
+  });
   // 도형 표면 그리기(1단계) 호스트 — GLB 호스트와 같은 계약(핸들러는 그리기 모드이고 그릴 수 있을 때만 함수로 실린다).
   const primitiveTexturePaint = useStudioBg3dPrimitivePaintHost({
     primitive: h.selectedPrimitive ?? null,
     setPrimitives: h.setPrimitives,
     busy: h.isCapturing || h.isRestoringScene || h.physicsInteractionLocked || h.isBatchRenderingShots,
+    isBlocked: () => Boolean(h.dollyZoom?.isActive() || h.sceneRestoreAbortRef.current || h.modelImportAbortRef.current) || h.cameraLensInteractionLocked() || h.destructiveMutationGuardRef.current.blocksClose || h.placementSessionRef.current.phase === "preview",
   });
   h.primitiveTexturePaint = primitiveTexturePaint;
   h.handlePrimitiveTexturePaintPointer = primitiveTexturePaint.handlePrimitiveTexturePaintPointer;
@@ -182,6 +278,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     ),
     modelRootCacheRef: h.modelRootCacheRef,
     materialBackend,
+    isBlocked: () => Boolean(h.dollyZoom?.isActive() || h.sceneRestoreAbortRef.current || h.modelImportAbortRef.current) || h.cameraLensInteractionLocked() || h.destructiveMutationGuardRef.current.blocksClose || h.placementSessionRef.current.phase === "preview",
     busy:
       h.isCapturing ||
       h.isRestoringScene ||
@@ -193,7 +290,77 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     setSelectedSharedCharacterElementId: h.setSelectedSharedCharacterElementId,
     setRefTick: h.setRefTick,
   });
-  h.resourceRecovery = useStudioBg3dResourceRecoveryHost(h);
+  h.resourceRecovery = useStudioBg3dResourceRecoveryHost(resourceRecoveryHost);
+  h.sectionAuthoring = useStudioBg3dSectionAuthoring(h);
+  h.objectClipboard = useStudioBg3dObjectClipboard({
+    open: Boolean(h.open), session: h.modalAssetSessionRef, live: h.physicsRuntimeSourceRef, selectedIds: h.selectedIds,
+    attachments: h.attachmentByStorageModelIdRef, storageIds: h.storageModelIdByAttachmentIdRef,
+    cache: h.modelRootCacheRef.current, pending: h.modelLoadPendingRef.current, renderer: h.modelRenderer, materialBackend,
+    quality: h.deviceQuality, viewport: h.viewportHostRef, scope: h.modalDialogRef, smartPlacement: h.smartPlacement,
+    isAvailable: (ownedPlacementId) => h.open && !h.isTransforming && !h.physicsInteractionLocked && !h.isRestoringScene && !h.isUploadingModel && !h.isCapturing && !h.isBatchRenderingShots
+      && !h.captureInFlightRef.current && !h.sceneRestoreAbortRef.current && !h.modelImportAbortRef.current
+      && !h.destructiveMutationGuardRef.current.blocksClose && !isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current)
+      && canUseStudioBg3dClipboardPointerTools({
+        measurementActive: h.measurementActive, inferencePointerToolActive: h.inferencePointerToolActive,
+        placementSessionRef: h.placementSessionRef,
+      }, ownedPlacementId) && !h.immersiveSceneActive && !h.effectiveIsQuadView
+      && Boolean(h.modelRenderer) && !h.sectionAuthoring?.active && !h.dollyZoom?.isActive()
+      && !glbTexturePaint.paintActive && !primitiveTexturePaint.paintActive && h.materialEditor.mode === "none",
+    isSessionCurrent: h.isModalAssetSessionCurrent, replace: h.replaceCanonicalDocumentState, commitHistory: h.commitImmediateHistoryTransition,
+    select: (ids) => { h.setSelectedIds(new Set(ids)); h.setSelectedSharedCharacterElementId(null); },
+    notify: () => h.setRefTick((revision: number) => revision + 1),
+  });
+  h.dollyZoom = useStudioBg3dDollyZoom({
+    open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", revision: h.canonicalRevision, document: h.sceneBaseDocument,
+    blocked: Boolean(h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming
+      || h.placementActive || h.measurementActive || h.sectionAuthoring.active || h.objectClipboard.busy || h.objectClipboard.preview || h.missingTextures.busy
+      || h.effectiveIsQuadView || h.immersiveSceneActive || h.isUploadingModel || glbTexturePaint.paintActive || primitiveTexturePaint.paintActive || h.materialEditor.mode !== "none"),
+    sourceRef: h.physicsRuntimeSourceRef, sessionRef: h.modalAssetSessionRef, viewportRef: h.viewportApiRef, captureRef: h.captureRef,
+    pendingCameraRef: h.pendingInitialCameraRef, onViewportReady: h.handleViewportReady,
+    isAvailable: () => !h.captureInFlightRef.current && !h.sceneRestoreAbortRef.current && !h.modelImportAbortRef.current
+      && !h.destructiveMutationGuardRef.current.blocksClose && !h.cameraNavigation?.state.restoring && !h.missingTextures.isWorking()
+      && !isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current) && h.isMaterialBackendCurrent(),
+    prepare: () => { h.finishCameraLensGesture(); h.finishLtDocumentGesture(); },
+    readCanonical: h.readCurrentCanonicalSceneForShot, commit: h.commitCameraLensView,
+  });
+  h.cameraNavigation = useStudioBg3dCameraNavigation({
+    open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", quadView: Boolean(h.effectiveIsQuadView), immersive: Boolean(h.immersiveSceneActive),
+    isBlocked: () => Boolean(h.dollyZoom?.isActive()),
+    busy: h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming || h.placementActive || h.measurementActive || h.sectionAuthoring.busy || h.objectClipboard.busy || Boolean(h.objectClipboard.preview) || h.dollyZoom.active,
+    viewportRef: h.viewportApiRef, captureRef: h.captureRef, captureInFlightRef: h.captureInFlightRef, pendingCameraRef: h.pendingInitialCameraRef,
+    scopeRef: h.modalDialogRef, viewportHostRef: h.viewportHostRef, document: h.sceneBaseDocument, setDocument: h.setSceneBaseDocument,
+    previewLens: h.previewCameraLens, finishLens: h.finishCameraLensGesture, setError: h.setError,
+  });
+  h.shotThumbnails = useStudioBg3dShotThumbnails({
+    open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", quadView: Boolean(h.effectiveIsQuadView), immersive: Boolean(h.immersiveSceneActive),
+    busy: h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming || h.placementActive || h.measurementActive || h.isUploadingModel || h.sectionAuthoring.busy || h.objectClipboard.busy || Boolean(h.objectClipboard.preview) || h.dollyZoom.active,
+    document: h.sceneBaseDocument, revision: h.canonicalRevision, sceneRef: h.physicsRuntimeSourceRef,
+    viewportRef: h.viewportApiRef, captureRef: h.captureRef, sessionRef: h.modalAssetSessionRef,
+    captureInFlightRef: h.captureInFlightRef, pendingCameraRef: h.pendingInitialCameraRef,
+    lineArtPreview: h.lineArtPreview, captureBackground: h.captureBackgroundSnapshot, deviceSignals: h.deviceSignals, recoveryCeiling: h.recoveryQuality.active,
+    isSessionCurrent: h.isModalAssetSessionCurrent, readCanonical: h.readCurrentCanonicalSceneForShot,
+    replaceScene: h.replaceCanonicalDocumentState, acquireGpuLease: h.acquireModelThumbnailGpuLease,
+    acquireCharacterAuthority: h.acquireSharedCharacterCaptureAuthority, verifyCharacterAuthority: h.verifySharedCharacterCaptureAuthority,
+    setCapturing: h.setIsCapturing, setLineArtPreview: h.setLineArtPreview, setCaptureBackground: h.setCaptureBackgroundSnapshot,
+  });
+  h.outputPreview = useStudioBg3dOutputPreview({
+    sceneReady: !h.insertBlocked,
+    recoveryCeiling: h.recoveryQuality?.active === true,
+    open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", quadView: Boolean(h.effectiveIsQuadView), immersive: Boolean(h.immersiveSceneActive),
+    busy: h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming || h.placementActive
+      || h.measurementActive || h.isUploadingModel || h.sectionAuthoring.active || h.objectClipboard.busy || Boolean(h.objectClipboard.preview)
+      || h.dollyZoom.active || glbTexturePaint.paintActive || primitiveTexturePaint.paintActive || h.materialEditor.mode !== "none" || h.missingTextures.busy,
+    document: h.sceneBaseDocument, revision: h.canonicalRevision, sceneRef: h.physicsRuntimeSourceRef,
+    viewportRef: h.viewportApiRef, captureRef: h.captureRef, sessionRef: h.modalAssetSessionRef, captureInFlightRef: h.captureInFlightRef,
+    lineArtPreview: h.lineArtPreview, captureBackground: h.captureBackgroundSnapshot, deviceSignals: h.deviceSignals,
+    isSessionCurrent: h.isModalAssetSessionCurrent, readCanonical: h.readCurrentCanonicalSceneForShot, acquireGpuLease: h.acquireModelThumbnailGpuLease,
+    acquireCharacterAuthority: h.acquireSharedCharacterCaptureAuthority, verifyCharacterAuthority: h.verifySharedCharacterCaptureAuthority,
+    setCapturing: h.setIsCapturing, setLineArtPreview: h.setLineArtPreview, setCaptureBackground: h.setCaptureBackgroundSnapshot,
+    isAvailable: () => !h.cameraLensInteractionLocked() && !h.cameraLensGestureBeforeViewRef.current && !h.ltGradeDocumentGestureRef.current
+      && !h.sceneRestoreAbortRef.current && !h.modelImportAbortRef.current && !h.destructiveMutationGuardRef.current.blocksClose
+      && !h.cameraNavigation?.state.restoring && h.placementSessionRef.current.phase !== "preview" && !h.missingTextures.isWorking()
+      && h.isMaterialBackendCurrent(),
+  });
   bindStudioBg3dEditorSceneGraph(h);
 
   const outlinerMutationDependencies = {

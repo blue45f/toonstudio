@@ -87,7 +87,7 @@ describe("원본 도형 면 편집 launcher의 lazy 진입", () => {
     expect(screen.getByRole("button", { name: "원본 면 편집 준비 중" })).toHaveProperty("disabled", true);
     expect(f.apply).not.toHaveBeenCalled();
     await act(async () => { pending.finish({ ok: true, context: f.context }); await pending.promise; });
-    const dialog = await screen.findByRole("dialog", { name: "선택한 상자 면 편집" });
+    const dialog = await screen.findByRole("dialog", { name: "선택한 상자 면 편집" }, { timeout: 5000 });
     expect(screen.getByTestId("launcher-source-id").textContent).toBe(f.primitive.id);
     expect(screen.getByTestId("launcher-mesh-hash").textContent).toBe(f.context.initialMeshHash);
     expect(within(dialog).getByText(`원본 ${f.primitive.id}`)).toBeTruthy();

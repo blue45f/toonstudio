@@ -364,7 +364,7 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
   const dragInitialFirstTransformRef = useRef<{
     worldMatrix: R.THREE.Matrix4;
   } | null>(null);
-  const [, setRefTick] = useState(0);
+  const [refTick, setRefTick] = useState(0);
   const panelScrollRef = useRef<HTMLDivElement>(null);
   // storage id는 이 두 Map과 검증 캐시 안에서만 쓰며 Studio 장면 문서에는 절대 직렬화하지 않는다.
   const modelRootCacheRef = useRef<Map<string, ModelRootCacheEntry>>(new Map());
@@ -737,7 +737,7 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
     physicsTransportActionRef,
     shouldTransferPhysicsFocusRef,
     handleViewportReady,
-    setRefTick,
+    refTick, setRefTick,
     historyRef,
     historyIndexRef,
     historyCommandTimelineRef,

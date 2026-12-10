@@ -42,6 +42,31 @@ export interface StudioBg3dCaptureFrameViewCamera {
   ) => void;
   clearViewOffset?: () => void;
   updateProjectionMatrix?: () => void;
+  readonly projectionMatrix?: { readonly elements: ArrayLike<number> };
+}
+
+function readCaptureCameraWindowState(camera: StudioBg3dCaptureFrameViewCamera) {
+  const view = camera.view;
+  const projection = camera.projectionMatrix;
+  return [
+    camera.aspect, camera.left, camera.right, camera.top, camera.bottom,
+    Boolean(view), view?.enabled, view?.fullWidth, view?.fullHeight,
+    view?.offsetX, view?.offsetY, view?.width, view?.height,
+    Boolean(projection), ...(projection ? Array.from(projection.elements) : []),
+  ];
+}
+
+/** GPU 대기 중 같은 카메라가 새 구도로 바뀌면 오래된 프레임으로 덮어쓰지 않는다. */
+function restoreOwnedCaptureWindow(camera: StudioBg3dCaptureFrameViewCamera, restore: () => void): () => void {
+  const applied = readCaptureCameraWindowState(camera);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const current = readCaptureCameraWindowState(camera);
+    if (current.length !== applied.length || current.some((value, index) => !Object.is(value, applied[index]))) return;
+    restore();
+  };
 }
 
 function readViewportAspect(viewport: {
@@ -101,13 +126,14 @@ function readOrthoHorizontalBounds(camera: StudioBg3dCaptureFrameViewCamera): {
  *
  * 뷰포트와 같은 프레임(자동/일치)이라도 4분할 전환·리사이즈 직후 카메라 종횡비가 실제 캡처
  * 뷰포트와 어긋났다면 캡처 동안만 뷰포트 종횡비에 맞춘 뒤 원래 값으로 정확히 복원한다.
+ * 복원은 적용 직후의 렌즈 창·투영이 그대로 남아 있을 때 한 번만 실행한다.
  */
 export function applyStudioBg3dCaptureFrameViewOffset(
   camera: StudioBg3dCaptureFrameViewCamera | null,
   frame: StudioBg3dCaptureFrame,
   viewport: { readonly width: number; readonly height: number },
 ): (() => void) | null {
-  const target = camera as StudioBg3dCaptureFrameViewCamera | null;
+  const target = camera;
   const viewportAspect = readViewportAspect(viewport);
   const previousAspect =
     target &&
@@ -125,10 +151,10 @@ export function applyStudioBg3dCaptureFrameViewOffset(
     if (previousAspect !== null && Math.abs(previousAspect - viewportAspect) > 1e-6) {
       target.aspect = viewportAspect;
       target.updateProjectionMatrix();
-      return () => {
+      return restoreOwnedCaptureWindow(target, () => {
         target.aspect = previousAspect;
         target.updateProjectionMatrix?.();
-      };
+      });
     }
     if (previousOrtho !== null && Math.abs(previousOrtho.aspect - viewportAspect) > 1e-6) {
       const centerX = (previousOrtho.left + previousOrtho.right) * 0.5;
@@ -136,11 +162,11 @@ export function applyStudioBg3dCaptureFrameViewOffset(
       target.left = centerX - halfWidth;
       target.right = centerX + halfWidth;
       target.updateProjectionMatrix();
-      return () => {
+      return restoreOwnedCaptureWindow(target, () => {
         target.left = previousOrtho.left;
         target.right = previousOrtho.right;
         target.updateProjectionMatrix?.();
-      };
+      });
     }
     return () => {};
   }
@@ -199,7 +225,7 @@ export function applyStudioBg3dCaptureFrameViewOffset(
   } else if (orthoSynced) {
     target.updateProjectionMatrix?.();
   }
-  return () => {
+  return restoreOwnedCaptureWindow(target, () => {
     if (orthoSynced && previousOrtho) {
       target.left = previousOrtho.left;
       target.right = previousOrtho.right;
@@ -222,5 +248,5 @@ export function applyStudioBg3dCaptureFrameViewOffset(
     } else if (orthoSynced) {
       target.updateProjectionMatrix?.();
     }
-  };
+  });
 }

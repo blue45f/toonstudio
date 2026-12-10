@@ -6,6 +6,8 @@ import { studioBg3dSkpImportSession } from "./studio-bg3d-skp-import-session";
 import { createSkpReportFixture } from "./studio-bg3d-skp.test-fixture";
 
 import type { StudioBg3dSkpImportOptions } from "./studio-bg3d-skp-import";
+import type { StudioBg3dCanonicalDocumentMutation } from "./useStudioBg3dCanonicalDocumentState";
+import type { BgCustomModelInstance } from "../studio-background-3d-model";
 
 // .skp 가져오기가 에디터 액션에서 결과 화면·자산 메타데이터와 이어지는 배선만 확인한다.
 // 변환·검증·장면 배치 자체는 각자의 테스트가 다루므로 여기서는 경계를 가짜로 둔다.
@@ -87,6 +89,7 @@ function storedRecord(id: string) {
 }
 
 function harness() {
+  const initialModels: BgCustomModelInstance[] = [];
   const context = {
     attachmentByStorageModelIdRef: { current: new Map() },
     storageModelIdByAttachmentIdRef: { current: new Map() },
@@ -95,7 +98,7 @@ function harness() {
     physicsRuntimeSourceRef: {
       current: {
         primitives: [],
-        customModels: [],
+        customModels: initialModels,
         document: { budgets: { complexity: { maxNodes: 1_000, maxModelBytes: 1e9 } } },
       },
     },
@@ -130,6 +133,10 @@ function harness() {
     setSelectedIds: vi.fn(),
     setCustomModels: vi.fn(),
   };
+  // 정본 setter가 동기 live ref도 게시한다. 실제 React 상태·revision은 통합 회귀가 검사한다.
+  context.replaceCanonicalDocumentState.mockImplementation((mutation: StudioBg3dCanonicalDocumentMutation) => {
+    if (mutation.customModels) context.physicsRuntimeSourceRef.current.customModels = [...mutation.customModels];
+  });
   return {
     context,
     actions: () => createStudioBg3dModelImportActions(context as unknown as StudioBg3dModelImportActionsContext),

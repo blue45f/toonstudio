@@ -227,6 +227,7 @@ function freezeView(
     ...(lensShift ? { lensShift } : {}),
     ...(camera.nearClip !== undefined ? { nearClip: camera.nearClip } : {}),
     ...(up ? { up } : {}),
+    ...(camera.twoPointLocked !== undefined ? { twoPointLocked: camera.twoPointLocked } : {}),
   });
 }
 

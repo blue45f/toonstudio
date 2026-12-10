@@ -14,25 +14,25 @@ export interface ProductIdentityCopy {
 export const PRODUCT_IDENTITY = {
   ko: {
     brand: "툰스튜디오",
-    category: "올인원 웹툰 제작 스튜디오",
-    headline: ["기획부터 연재까지,", "웹툰 제작의 모든 것을 한곳에서."],
+    category: "브라우저 웹툰 작업실",
+    headline: ["기획부터 연재까지,", "한 프로젝트에서."],
     description:
       "대본과 콘티, 전문 2D 작화, 3D 캐릭터·배경, 소재, 파일과 버전, 일정·협업, 검수와 연재 준비를 하나의 작품 프로젝트에서 이어가세요.",
     promise: "작품을 시작해 함께 완성하고 독자에게 공개하기까지, 핵심 흐름을 ToonStudio 안에서 끝까지 이어가요.",
-    seoTitle: "툰스튜디오 · 기획부터 연재까지 올인원 웹툰 제작",
+    seoTitle: "툰스튜디오 · 브라우저에서 그리는 웹툰 작업실",
     seoDescription:
-      "대본과 콘티, 전문 2D 작화, 3D 캐릭터와 배경, 소재, 클라우드 파일, 일정, 협업, 검수, 연재 준비까지 한곳에서 잇는 올인원 웹툰 제작 스튜디오예요.",
+      "대본과 콘티, 전문 2D 작화, 3D 캐릭터와 배경, 소재, 클라우드 파일, 일정, 협업, 검수, 연재 준비를 한 작품 프로젝트에서 이어 가는 브라우저 웹툰 작업실이에요.",
   },
   en: {
     brand: "ToonStudio",
-    category: "All-in-one webtoon creation studio",
-    headline: ["From planning to publishing,", "make the whole webtoon in one place."],
+    category: "Webtoon studio in your browser",
+    headline: ["From planning to publishing,", "in one project."],
     description:
       "Connect scripts, storyboards, professional 2D art, 3D characters and backgrounds, assets, files and versions, schedules, collaboration, review and publishing in one project.",
     promise: "Carry the essential workflow from the first idea to a finished, published episode inside ToonStudio.",
-    seoTitle: "ToonStudio · All-in-one webtoon creation from planning to publishing",
+    seoTitle: "ToonStudio · A webtoon studio in your browser",
     seoDescription:
-      "An all-in-one webtoon creation studio for scripts, storyboards, professional 2D art, 3D characters and backgrounds, assets, cloud files, schedules, collaboration, review and publishing.",
+      "A webtoon studio in your browser that carries scripts, storyboards, professional 2D art, 3D characters and backgrounds, assets, cloud files, schedules, collaboration, review and publishing prep through one project.",
   },
 } as const satisfies Record<ProductLocale, ProductIdentityCopy>;
 

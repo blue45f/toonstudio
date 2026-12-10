@@ -125,6 +125,8 @@ describe("describeStudioBg3dSkpWarning", () => {
       "hidden-instances-included",
       "hidden-instances-excluded",
       "hidden-tags-included",
+      "hierarchy-preserved",
+      "hidden-visibility-preserved",
       "metadata-unavailable",
       "main-thread-fallback",
     ];

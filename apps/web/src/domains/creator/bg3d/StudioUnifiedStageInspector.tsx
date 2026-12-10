@@ -394,7 +394,7 @@ export function StudioUnifiedStageInspector({
             type="button"
             data-testid="unified-stage-return-streamlined-btn"
             onClick={() => setProFullTabsOpen(false)}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent [word-break:keep-all]"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent [word-break:keep-all]"
           >
             {bt("통합 간편 인스펙터로 돌아가기", "Back to Unified Inspector")}
           </button>

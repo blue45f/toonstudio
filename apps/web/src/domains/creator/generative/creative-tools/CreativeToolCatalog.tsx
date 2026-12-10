@@ -1,9 +1,9 @@
-import { Boxes, Camera, Clapperboard, Image, Search, Sparkles, Workflow } from "lucide-react";
+import { Boxes, Camera, Clapperboard, Image, Search, Megaphone, Workflow } from "lucide-react";
 import { useId, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { CREATIVE_CATEGORIES, CREATIVE_TOOLS, type CreativeCategory, type CreativeTool } from "./creative-tool-catalog";
 
-const ICONS = { image: Image, video: Clapperboard, marketing: Sparkles, camera: Camera, workflow: Workflow };
+const ICONS = { image: Image, video: Clapperboard, marketing: Megaphone, camera: Camera, workflow: Workflow };
 
 export function CreativeToolCatalog({ selected, onSelect }: { readonly selected: string; readonly onSelect: (tool: CreativeTool) => void }) {
   const t = useBilingual("studio.creative.catalog"); const id = useId();

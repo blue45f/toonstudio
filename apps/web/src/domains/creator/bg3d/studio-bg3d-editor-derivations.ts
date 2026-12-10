@@ -416,12 +416,14 @@ export function collectDeviceSignals(host?: HTMLElement | null): StudioBg3dDevic
 export function resolveDeviceQuality(
   document: StudioBg3dSceneDocument,
   host: HTMLElement | null,
-  mode: "edit" | "capture" = "edit"
+  mode: "edit" | "capture" = "edit",
+  recoveryCeiling = false,
 ): StudioBg3dResolvedDeviceQuality {
   return resolveStudioBg3dDeviceQuality({
     document,
     mode,
     signals: collectDeviceSignals(host),
+    recoveryCeiling,
   });
 }
 

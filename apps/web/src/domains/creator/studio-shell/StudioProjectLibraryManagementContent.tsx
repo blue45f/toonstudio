@@ -196,9 +196,9 @@ export function StudioProjectLibraryManagementContent({
           </Link>
         </div>
         <details className="studio-library-first-options">
-          <summary>{bi("다른 시작", "More ways to start")}</summary>
+          <summary>{bi("다른 방법으로 시작", "Other ways to start")}</summary>
           <div>
-            <Link href={STUDIO_START_GATEWAY_HREF} data-studio-library-other-starts="true">{bi("다른 방법으로 시작", "Other ways to start")}</Link>
+            <Link href={STUDIO_START_GATEWAY_HREF} data-studio-library-other-starts="true">{bi("시작 방법 모두 보기", "See every way to start")}</Link>
             <Link href={STUDIO_PRACTICE_COURSE_HREF} data-studio-library-practice-course="true">{bi("실습 과정으로 배우기", "Learn with practice lessons")}</Link>
           </div>
         </details>
@@ -216,10 +216,10 @@ export function StudioProjectLibraryManagementContent({
       </details>
     </section>
   );
-  // 전문 도구는 원고 목록 다음에 모아 이어 작업할 문서를 먼저 보여 준다.
+  // 도구는 원고 목록 다음의 "도구 모음" 한 곳에 모아 이어 작업할 문서를 먼저 보여 준다(단계별 도구 찾기도 이 안에 있다).
   const specialtyTools = (
     <details className="studio-library-toolbox" data-studio-specialty-tools="true">
-      <summary><WorkflowIllustration kind="assets" decorative /><span>{bi("작업 도구", "Creation tools")}</span><ChevronDown size={18} aria-hidden="true" /></summary>
+      <summary><WorkflowIllustration kind="assets" decorative /><span>{bi("도구 모음", "All tools")}</span><ChevronDown size={18} aria-hidden="true" /></summary>
       <div className="studio-library-toolbox-body">
         {quickStartOptions}
       <nav
@@ -268,6 +268,7 @@ export function StudioProjectLibraryManagementContent({
           </div>
         ) : null}
       </details>
+      <StudioProjectLibraryWorkflowDrawer />
       </div>
     </details>
   );
@@ -424,7 +425,6 @@ export function StudioProjectLibraryManagementContent({
           ) : query ? emptyState : null}
           {!query.trim() ? <div className="space-y-3" data-studio-library-creation-tools="true">
             {specialtyTools}
-            <StudioProjectLibraryWorkflowDrawer />
           </div> : null}
         </div>
       ) : (

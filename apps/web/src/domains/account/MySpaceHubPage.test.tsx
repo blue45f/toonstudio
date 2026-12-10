@@ -96,7 +96,7 @@ describe("MySpaceHubPage next-action center", () => {
   it("starts a new user from create, import or the isolated sample without foregrounding zero stats", () => {
     renderPage();
 
-    expect(screen.getByRole("heading", { name: "아직 이어 갈 Studio 작업이 없어요" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "아직 이어 갈 스튜디오 작업이 없어요" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "작품 시작하기" }).getAttribute("href")).toBe("/create");
     expect(screen.getByRole("link", { name: "기존 파일 가져오기" }).getAttribute("href")).toBe("/studio/import");
     expect(screen.getByRole("link", { name: "10분 샘플로 보기" }).getAttribute("href")).toBe("/production/projects/sample-project/overview");
@@ -121,8 +121,75 @@ describe("MySpaceHubPage next-action center", () => {
     expect(screen.getByRole("link", { name: /이어서 작업/ }).getAttribute("href")).toBe(
       "/studio/p/project-1/d/document-1?resume=latest",
     );
-    expect(screen.getByText("읽기 상태")).toBeTruthy();
-    expect(screen.getAllByText("1")).toHaveLength(3);
+    // 활동 수는 따로 된 통계 상자 대신 "내 기록"의 읽기 줄 한 곳에만 사실대로 적는다.
+    expect(screen.queryByText("읽기 상태")).toBeNull();
+    expect(screen.getByTestId("my-space-pulse-summary-reader").textContent).toBe("서재 기록 3건");
+    expect(screen.getByText("읽기 1 · 평가 1 · 컬렉션 1")).toBeTruthy();
+  });
+
+  it("offers continuing once: one filled action, no second or third resume entry, and no card nested in the continue card", () => {
+    const resumeHref = "/studio/p/project-1/d/document-1?resume=latest";
+    fixtures.continuity.recent = [{ id: "studio", href: resumeHref, visitedAt: Date.parse("2026-09-26T01:00:00.000Z") }];
+
+    renderPage();
+
+    const root = screen.getByTestId("my-space-hub-root");
+    const links = [...root.querySelectorAll("a")];
+    expect(links.filter((link) => link.getAttribute("href") === resumeHref)).toHaveLength(1);
+    expect(screen.queryByTestId("my-space-pulse-top-cta")).toBeNull();
+    expect(screen.queryByText(/스튜디오 바로 열기|최근 열었던 스튜디오 작업부터 이어가요/u)).toBeNull();
+
+    // 채움 단추(주홍 바탕)는 이어서 작업 하나뿐이다.
+    const filled = [...root.querySelectorAll("a, button")].filter((node) => /(?:^|\s)bg-accent(?:\s|$)/u.test(node.className));
+    expect(filled.map((node) => node.textContent?.trim())).toEqual(["이어서 작업"]);
+    expect(screen.getByRole("link", { name: "작업 복구 자료" }).className).toContain("border-line");
+
+    // 이어서 하기 카드 안에는 테두리 카드가 없다(최근 위치는 글 줄로 쓴다).
+    const continueCard = screen.getByTestId("my-space-primary-action").closest("[data-my-space-next-action]")?.firstElementChild;
+    expect(continueCard).toBeTruthy();
+    for (const node of continueCard?.querySelectorAll("div, p, span") ?? []) {
+      expect(node.className).not.toMatch(/(?:^|\s)border(?:\s|$)/u);
+    }
+    expect(screen.getByRole("link", { name: "모든 작품" }).getAttribute("href")).toBe("/studio");
+    expect(screen.queryByText("모든 프로젝트")).toBeNull();
+  });
+
+  it("names the page once and lists shortcuts as grouped rows without per-row 'open' labels", () => {
+    renderPage();
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("내 공간");
+    expect(screen.queryByText("내 작업과 기록")).toBeNull();
+    const header = screen.getByTestId("my-space-hub-root").querySelector("[data-my-space-header]");
+    expect(header?.textContent).toBe("내 공간");
+
+    const results = screen.getByTestId("my-space-destination-results");
+    expect(results.querySelectorAll("[data-site-link-card]")).toHaveLength(0);
+    // 바로가기 묶음은 위의 내 기록 줄·필터 칩과 같은 순서(읽기 → 창작 → 계정·AI)라 세로로 짝이 맞는다.
+    const groupOrder = [...results.querySelectorAll("[data-my-space-group]")].map((group) => group.getAttribute("data-my-space-group"));
+    expect(groupOrder).toEqual(["reader", "creator", "account"]);
+    const pulseOrder = [...screen.getByTestId("my-space-daily-pulse-ribbon").querySelectorAll("[data-testid^='my-space-pulse-mode-']")]
+      .map((row) => row.getAttribute("data-testid")?.replace("my-space-pulse-mode-", ""));
+    expect(pulseOrder).toEqual(groupOrder);
+    expect(within(results).getAllByRole("listitem")).toHaveLength(14);
+    expect(results.textContent).not.toMatch(/열기/u);
+    expect(within(results).getByRole("link", { name: /작품 목록/u }).getAttribute("href")).toBe("/studio");
+
+    // 같은 목적지(내 소재)를 두 번 두지 않는다 — 바로가기에 한 번만 있다.
+    const root = screen.getByTestId("my-space-hub-root");
+    expect([...root.querySelectorAll("a")].filter((link) => link.getAttribute("href") === "/market/library")).toHaveLength(1);
+  });
+
+  it("uses the control radius for the search, link and CSV toggles instead of capsules", () => {
+    renderPage();
+    for (const id of ["my-space-search-toggle", "my-space-copy-view-link", "my-space-export-csv"]) {
+      const node = screen.getByTestId(id);
+      expect(node.className).not.toContain("rounded-full");
+      expect(node.className).toContain("rounded-[var(--site-control-radius)]");
+      expect(node.className).not.toMatch(/(?:^|\s)bg-accent(?:\s|$)/u);
+    }
+    fireEvent.click(screen.getByTestId("my-space-search-toggle"));
+    expect(screen.getByTestId("my-space-search-toggle").className).not.toMatch(/(?:^|\s)bg-accent(?:\s|$)/u);
+    expect(screen.getByTestId("my-space-destination-search").className).not.toContain("rounded-full");
   });
 
   it("does not call a browsing destination 'work' when no Studio visit exists", () => {
@@ -221,7 +288,7 @@ describe("MySpaceHubPage next-action center", () => {
     // 복도 그림·스포트라이트 카드 같은 장식 그림을 걷었다: 내 공간 본문에는 그림이 없다.
     const root = screen.getByTestId("my-space-hub-root");
     expect(root.querySelectorAll("img")).toHaveLength(0);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("내 작업과 기록");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("내 공간");
   });
 
   it("shows a 0-result filter state with a 44px reset button and reveals search only on demand ('/' or URL query) with Escape recovery", async () => {
@@ -358,7 +425,7 @@ it("역할을 고르지 않아도 검색은 전체 바로가기를 찾고 공유
   expect(screen.getByRole("link", { name: /AI 연결 설정/u }).getAttribute("href")).toBe("/settings/ai");
 });
 
-it("상단 오늘의 작업 리듬 리본이 내 공간 바로가기 위에 표시되고 1탭으로 역할 필터를 전환·해제한다", () => {
+it("내 기록 목록이 바로가기 위에 표시되고 1탭으로 역할 필터를 전환·해제한다", () => {
   renderPage();
   const ribbon = screen.getByTestId("my-space-daily-pulse-ribbon");
   const destinations = screen.getByTestId("my-space-hub-root").querySelector("#my-space-destinations")?.closest("section");
@@ -366,8 +433,8 @@ it("상단 오늘의 작업 리듬 리본이 내 공간 바로가기 위에 표�
   if (destinations) {
     expect(Boolean(ribbon.compareDocumentPosition(destinations) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   }
-  expect(within(ribbon).getByTestId("my-space-pulse-summary-reader").textContent).toBe("아직 기록 없음 · 지금 시작");
-  expect(within(ribbon).getByTestId("my-space-pulse-summary-creator").textContent).toBe("아직 기록 없음 · 지금 시작");
+  expect(within(ribbon).getByTestId("my-space-pulse-summary-reader").textContent).toBe("아직 읽은 기록이 없어요");
+  expect(within(ribbon).getByTestId("my-space-pulse-summary-creator").textContent).toBe("아직 연 창작 화면이 없어요");
 
   fireEvent.click(within(ribbon).getByTestId("my-space-pulse-mode-creator"));
   expect(screen.getByTestId("my-space-role-filter-creator").getAttribute("aria-pressed")).toBe("true");

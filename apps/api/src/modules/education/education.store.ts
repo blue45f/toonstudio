@@ -182,6 +182,12 @@ export interface EducationLicenseLedgerRecord {
   readonly updatedAt: Date;
 }
 
+export interface EducationEnrollment {
+  readonly students: number;
+  readonly memberships: number;
+  readonly recordedSeats: number;
+}
+
 export interface EducationStore extends EducationIntegrationStore {
   createInstitution(
     record: Stamped<EducationInstitutionRecord>,
@@ -208,6 +214,8 @@ export interface EducationStore extends EducationIntegrationStore {
     userId: string,
   ): Promise<EducationClassMemberRecord | null>;
   listClassMembers(classId: string): Promise<EducationClassMemberRecord[]>;
+  getEnrollment(institutionId: string, ownerId: string): Promise<EducationEnrollment | null>;
+  removeStudent(classId: string, memberId: string, studentId: string, joinedAt: string, actorId: string): Promise<EducationClassMemberRecord | null>;
   listMembershipsByUser(
     userId: string,
   ): Promise<EducationClassMemberRecord[]>;
@@ -299,12 +307,12 @@ export interface EducationStore extends EducationIntegrationStore {
 
 type EducationTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function canManageInvites(tx: EducationTransaction, classId: string, actorId: string): Promise<boolean> {
+async function canManageClass(tx: EducationTransaction, classId: string, actorId: string, studentId?: string): Promise<boolean> {
   const [institution] = await tx.select({ owner: educationInstitutions.ownerId }).from(educationClasses)
     .innerJoin(educationInstitutions, eq(educationInstitutions.id, educationClasses.institutionId))
     .where(and(eq(educationClasses.id, classId), eq(educationClasses.status, "active"),
       eq(educationInstitutions.status, "active"))).for("share");
-  if (!institution) return false;
+  if (!institution || institution.owner === studentId) return false;
   if (institution.owner === actorId) return true;
   const [teacher] = await tx.select({ id: educationClassMembers.id }).from(educationClassMembers)
     .where(and(eq(educationClassMembers.classId, classId), eq(educationClassMembers.userId, actorId),
@@ -391,6 +399,39 @@ export const dbEducationStore: EducationStore = {
       .where(eq(educationClassMembers.classId, classId))
       .orderBy(asc(educationClassMembers.joinedAt));
   },
+  async getEnrollment(institutionId, ownerId) {
+    // 한 시점의 장부와 수강 인원을 비교한다. 반 두 곳에 속한 학생은 기관에서 한 명이다.
+    const [summary] = await db.select({
+      students: sql`count(distinct ${educationClassMembers.userId})`.mapWith(Number),
+      memberships: sql`count(${educationClassMembers.id})`.mapWith(Number),
+      recordedSeats: sql`(select coalesce(sum(${educationLicenseLedger.seats}), 0)
+        from ${educationLicenseLedger} where ${educationLicenseLedger.institutionId} = ${institutionId}
+        and ${educationLicenseLedger.status} = 'recorded')`.mapWith(Number),
+    }).from(educationInstitutions)
+      .leftJoin(educationClasses, and(eq(educationClasses.institutionId, educationInstitutions.id),
+        eq(educationClasses.status, "active")))
+      .leftJoin(educationClassMembers, and(eq(educationClassMembers.classId, educationClasses.id),
+        eq(educationClassMembers.status, "active"), eq(educationClassMembers.role, "student")))
+      .where(and(eq(educationInstitutions.id, institutionId), eq(educationInstitutions.ownerId, ownerId),
+        eq(educationInstitutions.status, "active"))).groupBy(educationInstitutions.id);
+    return summary ?? null;
+  },
+  async removeStudent(classId, memberId, studentId, joinedAt, actorId) {
+    if (studentId === actorId) return null;
+    return db.transaction(async (tx) => {
+      if (!await canManageClass(tx, classId, actorId, studentId)) return null;
+      // API 시각은 밀리초다. 이전 참여 세대로 접수된 요청은 재가입 행에 적용하지 않는다.
+      const [row] = await tx.update(educationClassMembers).set({
+        status: "removed",
+        joinedAt: sql`greatest(clock_timestamp(), ${educationClassMembers.joinedAt} + interval '1 millisecond')`,
+        updatedAt: new Date(),
+      }).where(and(eq(educationClassMembers.classId, classId), eq(educationClassMembers.id, memberId),
+        eq(educationClassMembers.userId, studentId), eq(educationClassMembers.status, "active"),
+        eq(educationClassMembers.role, "student"),
+        sql`date_trunc('milliseconds', ${educationClassMembers.joinedAt}) = ${joinedAt}::timestamptz`)).returning();
+      return row ?? null;
+    });
+  },
   async listMembershipsByUser(userId) {
     return db
       .select()
@@ -438,14 +479,14 @@ export const dbEducationStore: EducationStore = {
     if (!first || records.some((item) => item.createdBy !== first.createdBy || item.classId !== first.classId
       || item.role !== "student" || item.maxUses !== 1)) return [];
     return db.transaction(async (tx) => {
-      if (!await canManageInvites(tx, first.classId, first.createdBy)) return [];
+      if (!await canManageClass(tx, first.classId, first.createdBy)) return [];
       const now = new Date();
       return tx.insert(educationClassInvites).values(records.map((row) => ({ ...row, createdAt: now }))).returning();
     });
   },
   async revokeInvite(classId, inviteId, actorId) {
     return db.transaction(async (tx) => {
-      if (!await canManageInvites(tx, classId, actorId)) return null;
+      if (!await canManageClass(tx, classId, actorId)) return null;
       const [row] = await tx.update(educationClassInvites)
         .set({ revokedAt: sql`coalesce(${educationClassInvites.revokedAt}, clock_timestamp())` })
         .where(and(eq(educationClassInvites.classId, classId), eq(educationClassInvites.id, inviteId))).returning();

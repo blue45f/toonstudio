@@ -13,6 +13,7 @@ import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav
 import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { useApp } from "@/shared/lib/store";
+import { StorageDiagram } from "@/shared/components/manuscript/structure/StorageDiagram";
 
 const TABS = ["shelf", "rated", "diary", "alerts", "taste", "collections"] as const;
 
@@ -21,6 +22,12 @@ const JOURNEY_STEPS = [
   { label: ["취향 분석", "Taste analysis"], desc: ["내 취향 분포 보기", "See what you tend to like"], href: "/library?tab=taste" },
   { label: ["맞춤 추천", "Recommendations"], desc: ["취향에 맞는 다음 작품", "What to read next"], href: "/recommend" },
 ] as const;
+
+/** 저장 위치 도식의 칸별 몫(로그인했을 때 기준). 로그인 전에는 계정 몫도 이 브라우저에 있다. */
+const LIBRARY_STORAGE_HOLDS = {
+  browser: [{ ko: "감상 일기", en: "Diary" }, { ko: "기기 기록", en: "Device history" }],
+  account: [{ ko: "서재", en: "Shelf" }, { ko: "평가", en: "Ratings" }, { ko: "컬렉션", en: "Collections" }],
+} as const;
 
 export function LibraryPage() {
   useBilingualI18nRevision();
@@ -92,11 +99,14 @@ export function LibraryPage() {
             </button>
           </div>
         </div>
-        <p className="max-w-3xl text-sm leading-relaxed text-fg-3">
-          {loggedIn
-            ? bt("서재·평가·컬렉션은 계정에 동기화돼요. 감상 일기와 이 기기 관찰 이력은 현재 브라우저에 저장돼요.", "Your shelf, ratings and collections sync to your account. Reading diary and on-device history stay in this browser.")
-            : bt("비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장되며, 로그인하면 서재·평가·컬렉션이 계정에 동기화돼요.", "Signed out, your shelf and notes are saved in this browser. Sign in to sync your shelf, ratings and collections to your account.")}
-        </p>
+        <div className="flex max-w-3xl flex-col gap-2">
+          <StorageDiagram signedIn={loggedIn} holds={LIBRARY_STORAGE_HOLDS} />
+          <p className="text-sm leading-relaxed text-fg-3">
+            {loggedIn
+              ? bt("감상 일기와 이 기기 관찰 이력은 현재 브라우저에 저장돼요.", "Reading diary and on-device history stay in this browser.")
+              : bt("비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장돼요.", "Signed out, your shelf and notes are saved in this browser.")}
+          </p>
+        </div>
       </header>
 
       <LibraryReadingMomentumBar />

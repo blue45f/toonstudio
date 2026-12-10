@@ -31,17 +31,20 @@ beforeEach(() => { resetStudioExportGeometryDraft(); resetStudioPdfPrintSpecDraf
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("처음 사용하는 사람의 이미지 다운로드", () => {
-  it("형식·크기·현재 페이지 다운로드를 먼저 보여주고 전문 설정은 접어 둔다", () => {
+  it("형식·크기와 바닥 내려받기를 먼저 보여주고 전문 설정은 접어 둔다", () => {
     const props = panelProps();
     render(<StudioExportMenuPanel {...props} />);
 
     expect(screen.getByRole("button", { name: "PNG" }).getAttribute("aria-pressed")).toBe("true");
-    const download = screen.getByRole("button", { name: "현재 페이지 PNG 다운로드" });
+    const download = screen.getByRole("button", { name: "PNG로 내려받기" });
     expect(download.closest("details")).toBeNull();
     for (const id of ["appearance", "range", "print", "exchange", "publish"]) {
       expect(section(id).open).toBe(false);
     }
-    expect(download.compareDocumentPosition(section("print")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 내려받기는 접힘 순서와 무관하게 시트 바닥에 붙는 행동 줄(스크롤하지 않아도 보인다)이다.
+    const bar = download.closest("[data-studio-export-primary-action]");
+    expect(bar?.className).toMatch(/\bsticky\b/u);
+    expect(bar?.parentElement?.lastElementChild).toBe(bar);
     expect(props.capturePagesForPreset).not.toHaveBeenCalled();
     expect(props.onDownloadCurrentPage).not.toHaveBeenCalled();
   });
@@ -52,7 +55,7 @@ describe("처음 사용하는 사람의 이미지 다운로드", () => {
     fireEvent.click(screen.getByRole("button", { name: "WebP" }));
     expect(props.setExportFormat).toHaveBeenCalledExactlyOnceWith("webp");
     result.rerender(<StudioExportMenuPanel {...props} exportFormat="webp" />);
-    fireEvent.click(screen.getByRole("button", { name: "현재 페이지 WebP 다운로드" }));
+    fireEvent.click(screen.getByRole("button", { name: "WebP로 내려받기" }));
     expect(props.onDownloadCurrentPage).toHaveBeenCalledOnce();
     expect(props.capturePagesForPreset).not.toHaveBeenCalled();
   });
@@ -77,7 +80,7 @@ describe("처음 사용하는 사람의 이미지 다운로드", () => {
 
   it("접기 구역을 열어 기존 교환 형식과 인쇄 설정을 계속 사용할 수 있다", () => {
     render(<StudioExportMenuPanel {...panelProps()} />);
-    openStudioExportSection("다른 편집기용 파일");
+    openStudioExportSection("더 많은 형식과 표시");
     expect(section("exchange").open).toBe(true);
     expect(screen.getByRole("button", { name: "ORA" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "CBZ · 4P" })).toBeTruthy();

@@ -110,7 +110,7 @@ it("긴 생성 결과를 자동 절삭하지 않고 편집해 저장하도록 �
 it("실제 집필 결과의 장소 시트를 추가 AI 호출 없이 장소 초안으로 연다", async () => {
   const { view, save } = fixture();
   const complete = vi.fn<StoryToolRunnerDependencies["complete"]>().mockResolvedValue({ ok: true, data: { content: source.description, provider: "user", model: "fixture" } });
-  const runner = createStoryToolRunner({ complete, isCurrent: () => true, readHistory: async () => [], appendHistory: async entry => [entry],
+  const runner = createStoryToolRunner({ complete, isCurrent: () => true, readHistory: async () => [], readLegacyHistory: async () => [], appendHistory: async entry => [entry],
     createComposeHandoff: () => async () => "unused", createId: () => "place-result", now: () => "2026-12-09T00:00:00.000Z" });
   await runner.run("fantasy-location", { values: { place: "새벽의 항구", genre: "fantasy" }, language: "ko" });
   render(view(<StudioStoryToolResult runner={runner} state={runner.getSnapshot()} onOpenComposer={vi.fn()} />));

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SiteExperienceContext } from "@/shared/components/site-experience/site-experience-context";
 import { useI18n } from "@/shared/lib/i18n";
 
-import { HOME_SCENE_REEL_SCENES } from "./home-scene-reel-content";
+import { HOME_SCENE_REEL_FIRST_STROKE_KEY, HOME_SCENE_REEL_SCENES } from "./home-scene-reel-content";
 import { HomeSceneReelHero } from "./HomeSceneReelHero";
 
 // 작품을 만드는 코드는 누른 뒤에 따로 받는다. 여기서는 그 모듈을 대역으로 바꿔 히어로의 연결만 본다.
@@ -42,6 +42,7 @@ class VisibleHeroObserver implements IntersectionObserver {
 
 beforeEach(() => {
   reduced = false;
+  sessionStorage.clear();
   launcher.startStudioQuickStartInBrowser.mockReset();
   useI18n.setState({ lang: "ko" });
   vi.stubGlobal("IntersectionObserver", VisibleHeroObserver);
@@ -68,6 +69,12 @@ function LocationProbe() {
 const mount = () => render(
   <MemoryRouter><HomeSceneReelHero /><LocationProbe /></MemoryRouter>,
 );
+/** 이 세션에서 첫 획을 이미 본 방문자. 무대는 끝 그림으로 시작한다. */
+const markFirstStrokeSeen = () => sessionStorage.setItem(HOME_SCENE_REEL_FIRST_STROKE_KEY, "1");
+const mountReturning = () => {
+  markFirstStrokeSeen();
+  return mount();
+};
 const startLink = () => screen.getByRole("link", { name: "바로 그리기" });
 /** 늦게 받는 생성 코드와 그 뒤의 화면 갱신이 끝날 때까지 기다린다. */
 const settleQuickDraw = async () => {
@@ -124,7 +131,7 @@ describe("홈 장면 릴 히어로", () => {
   });
 
   it("장면을 누르면 그 장면의 약속 문구로 바뀌고, 진행이 끝나면 다음 장면으로 넘어가 처음으로 돌아온다", () => {
-    mount();
+    mountReturning();
     fireEvent.click(sceneButton("이야기"));
     expect(sceneButton("이야기").getAttribute("aria-current")).toBe("true");
     expect(sceneButton("그리기").getAttribute("aria-current")).toBeNull();
@@ -171,7 +178,7 @@ describe("홈 장면 릴 히어로", () => {
   });
 
   it("지금 장면 SVG는 늘 하나이고, 장면이 바뀌면 새로 마운트해 처음부터 그린다", async () => {
-    mount();
+    mountReturning();
     await settleLateScenes();
     expect(activeScenes()).toHaveLength(1);
     expect(activeScenes()[0]?.getAttribute("data-scene")).toBe("draw");
@@ -198,8 +205,25 @@ describe("홈 장면 릴 히어로", () => {
     expect(document.querySelectorAll(".home-reel-scene[data-state='backdrop']")).toHaveLength(0);
   });
 
-  it("첫 장면은 정지 그림이며 재생은 명시적으로 선택해야 시작한다", () => {
+  it("처음 온 세션에는 펜이 1장면을 한 번 긋고 끝 그림에서 멈춘다(다음 장면으로 넘어가지 않는다)", () => {
     mount();
+    expect(reel()?.getAttribute("data-reel-playback")).toBe("once");
+    expect(reel()?.getAttribute("data-reel-auto")).toBe("true");
+    expect(reel()?.getAttribute("data-first-stroke")).toBe("true");
+    expect(motionState()).toBe("playing");
+    // 재생 단추는 눌린 상태가 아니다. 이어서 도는 재생은 방문자가 고를 때만이다.
+    expect(playbackButton().getAttribute("aria-pressed")).toBe("false");
+    expect(sessionStorage.getItem(HOME_SCENE_REEL_FIRST_STROKE_KEY)).toBe("1");
+    finishActiveSceneProgress();
+    expect(reel()?.getAttribute("data-reel-playback")).toBe("still");
+    expect(reel()?.getAttribute("data-reel-auto")).toBe("false");
+    expect(reel()?.hasAttribute("data-first-stroke")).toBe(false);
+    expect(sceneButton("그리기").getAttribute("aria-current")).toBe("true");
+    expect(motionState()).toBe("paused");
+  });
+
+  it("같은 세션에 다시 오면 끝 그림으로 시작하고, 재생은 명시적으로 선택해야 시작한다", () => {
+    mountReturning();
     expect(reel()?.getAttribute("data-reel-auto")).toBe("false");
     expect(motionState()).toBe("paused");
     expect(playbackButton().getAttribute("aria-pressed")).toBe("false");
@@ -211,8 +235,42 @@ describe("홈 장면 릴 히어로", () => {
     expect(playbackButton().getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("2~4장면을 아직 받지 못했으면 1장면 끝 그림에 머문다", () => {
+  it("데이터 절약을 켠 방문자에게는 첫 획 없이 끝 그림으로 시작한다(누르면 재생할 수 있다)", () => {
+    vi.stubGlobal("navigator", { ...navigator, connection: { saveData: true } });
     mount();
+    expect(reel()?.getAttribute("data-reel-playback")).toBe("still");
+    expect(reel()?.getAttribute("data-reel-auto")).toBe("false");
+    expect(sessionStorage.getItem(HOME_SCENE_REEL_FIRST_STROKE_KEY)).toBeNull();
+    fireEvent.click(playbackButton());
+    expect(motionState()).toBe("playing");
+  });
+
+  it("포인터로 고른 장면은 겹쳐 바꾸며 그 장면을 한 번 그리고, 키보드로 고른 장면은 움직임 없이 바로 바뀐다", async () => {
+    mountReturning();
+    fireEvent.click(sceneButton("컷·말풍선"), { detail: 1 });
+    await settleLateScenes();
+    expect(reel()?.getAttribute("data-scene-swap")).toBe("fade");
+    expect(reel()?.getAttribute("data-reel-playback")).toBe("once");
+    // 나가는 1장면이 끝 그림으로 잠깐 남는다(160ms).
+    expect([...document.querySelectorAll(".home-reel-scene[data-state='leaving']")].map((node) => node.getAttribute("data-scene"))).toEqual(["draw"]);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 220));
+    });
+    expect(document.querySelectorAll(".home-reel-scene[data-state='leaving']")).toHaveLength(0);
+    // 한 번 그리고 나면 끝 그림에 선다. 다음 장면으로 넘어가지 않는다.
+    finishActiveSceneProgress();
+    expect(reel()?.getAttribute("data-reel-playback")).toBe("still");
+    expect(sceneButton("컷·말풍선").getAttribute("aria-current")).toBe("true");
+
+    fireEvent.click(sceneButton("이야기"), { detail: 0 });
+    await settleLateScenes();
+    expect(reel()?.getAttribute("data-scene-swap")).toBe("cut");
+    expect(reel()?.getAttribute("data-reel-playback")).toBe("still");
+    expect(document.querySelectorAll(".home-reel-scene[data-state='leaving']")).toHaveLength(0);
+  });
+
+  it("2~4장면을 아직 받지 못했으면 1장면 끝 그림에 머문다", () => {
+    mountReturning();
     fireEvent.click(sceneButton("이야기"));
     // 동적 import가 끝나기 전: 활성 장면은 없고 1장면이 멈춘 끝 그림으로 깔린다.
     const still = [...document.querySelectorAll(".home-reel-scene")];
@@ -251,6 +309,7 @@ describe("홈 장면 릴 히어로", () => {
   });
 
   it("고른 적 없는 기본 calm에서는 재생할 수 있고, 방문자가 직접 고른 calm에서는 정지한다", () => {
+    markFirstStrokeSeen();
     const untouched = render(
       <MemoryRouter>
         <SiteExperienceContext.Provider value={{ mode: "calm", setMode: vi.fn(), modeChosen: false }}>
@@ -336,11 +395,14 @@ describe("홈 장면 릴 히어로", () => {
     expect(launcher.startStudioQuickStartInBrowser).not.toHaveBeenCalled();
   });
 
-  it("4개 장면 탭에 도메인 안료 식별자(data-scene-tab)를 연결하고 포인터 이동 시 3D 틸트 변수를 갱신한다", () => {
+  it("장면 탭은 아이콘·색 없는 글자 탭이고, 주 행동에는 광택 스윕이 없으며, 포인터 이동 시 3D 틸트 변수를 갱신한다", () => {
     mount();
     const tabs = [...screen.getByRole("toolbar", { name: "작업 장면" }).querySelectorAll("button")];
     expect(tabs.map((btn) => btn.getAttribute("data-scene-tab"))).toEqual(["draw", "panel", "story", "finish"]);
-    expect(startLink().className).toContain("fx-sheen");
+    // 장면 이름은 보는 것(무대의 자막)이라 아이콘 없이 글자만 둔다.
+    for (const tab of tabs) expect(tab.querySelector("svg")).toBeNull();
+    // 빛 번짐 금지: 주 행동은 광택 스윕(fx-sheen) 없이 누름 반응만 남긴다.
+    expect(startLink().className).not.toContain("fx-sheen");
 
     const hero = reel() as HTMLElement | null;
     if (!hero) throw new Error("reel element missing");
@@ -367,17 +429,17 @@ describe("홈 장면 릴 히어로", () => {
     expect(screen.getByLabelText("location").textContent).toBe("/");
   });
 
-  it("최초 진입 시 서비스 정체성 배지를 한국어와 영어 로케일에 맞춰 표시한다", () => {
+  it("제목 위에 장식 머리말을 두지 않는다(첫 화면 정체성은 제목·문서 제목·메타가 맡는다)", () => {
     mount();
-    const pill = screen.getByTestId("home-hero-identity-pill");
-    expect(pill.textContent).toContain("툰스튜디오");
-    expect(pill.textContent).toContain("3D 배경");
+    // 예전 "툰스튜디오 · 웹툰 원고 · 3D 배경 · 실시간 팀 협업" 머리말은 장식 kicker였고, 게스트가 닿을 수 없는 "실시간 협업"을 약속했다.
+    expect(screen.queryByTestId("home-hero-identity-pill")).toBeNull();
+    expect(screen.queryByText(/실시간 팀 협업/u)).toBeNull();
+    expect(document.querySelector(".home-reel__copy")?.firstElementChild?.tagName).toBe("H1");
 
     cleanup();
     useI18n.setState({ lang: "en" });
     mount();
-    const enPill = screen.getByTestId("home-hero-identity-pill");
-    expect(enPill.textContent).toContain("ToonStudio");
-    expect(enPill.textContent).not.toMatch(/[가-힣]/u);
+    expect(screen.queryByTestId("home-hero-identity-pill")).toBeNull();
+    expect(document.querySelector(".home-reel__copy")?.firstElementChild?.tagName).toBe("H1");
   });
 });

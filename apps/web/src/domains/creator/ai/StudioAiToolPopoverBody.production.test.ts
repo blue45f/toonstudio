@@ -74,7 +74,7 @@ describe("StudioAiToolPopoverBody webtoon AI production wiring", () => {
   it("그림 레이어 AI 지우기·채우기·넓히기 진입 버튼은 인스펙터에 열기를 요청하고 결과를 알린다", () => {
     expect(popover).toContain('import "./studio-free-image-layer-edit-i18n";');
     expect(workflow).toContain('data-studio-ai-layer-edit-launcher="true"');
-    expect(popover).toContain('requestStudioFreeLayerEdit("remove")');
+    expect(popover).toContain('requestStudioFreeLayerEdit("remove", Date.now(), { wakeInspector: false })');
     expect(popover).toContain("studioFreeLayerEditRouteNoticeKey(routed.outcome)");
     expect(popover).toContain("onOpenLayerEdit={openLayerEdit}");
     expect(workflow).toContain("onClick={onOpenLayerEdit}");
@@ -83,7 +83,7 @@ describe("StudioAiToolPopoverBody webtoon AI production wiring", () => {
   it("그림 레이어 AI 입체 명암 진입 버튼은 자동 명암(AI 입체)에 열기를 요청하고 결과를 알린다", () => {
     expect(popover).toContain('import "../shading/studio-shading-depth-i18n";');
     expect(workflow).toContain('data-studio-ai-shading-depth-launcher="true"');
-    expect(popover).toContain('requestStudioShadingAssistOpen("depth")');
+    expect(popover).toContain('requestStudioShadingAssistOpen("depth", Date.now(), { wakeInspector: false })');
     expect(popover).toContain("studioShadingAssistRouteNoticeKey(routed.outcome)");
     expect(popover).toContain("onOpenShadingDepth={openShadingDepth}");
     expect(workflow).toContain("onClick={onOpenShadingDepth}");

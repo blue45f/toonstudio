@@ -3,7 +3,7 @@ import {
   type ProductionProjectAggregate,
   type ProductionTask,
 } from "@toonstudio/core/production";
-import { Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -95,7 +95,7 @@ export function ProductionWorkBoardFlowStrip({
             onClick={() => setAiWizardOpen((open) => !open)}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-3 text-xs font-bold text-accent transition-colors hover:bg-accent/15"
           >
-            <Sparkles size={15} aria-hidden="true" />
+            <ArrowRight size={15} aria-hidden="true" />
             {bt("한 줄 회차 공정 자동 셋업", "1-line episode task wizard")}
           </button>
         ) : null}

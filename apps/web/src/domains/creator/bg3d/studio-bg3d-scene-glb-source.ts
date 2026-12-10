@@ -93,7 +93,8 @@ function sameTransform(actual: BgPrimitive | BgCustomModelInstance, node: Studio
 }
 function commonAppearance(value: BgPrimitive | BgCustomModelInstance | StudioBg3dSceneNode) {
   return { visible: value.visible !== false, locked: value.locked === true, parentId: value.parentId ?? null, linkedSourceId: value.linkedSourceId ?? null,
-    tags: [...(value.tags ?? [])].sort(), componentRef: value.componentRef ?? null, surface: value.surface ?? null, materialOverride: value.materialOverride ?? null };
+    tags: [...(value.tags ?? [])].sort(), componentRef: value.componentRef ?? null, surface: value.surface ?? null, materialOverride: value.materialOverride ?? null,
+    materialSlots: value.materialSlots ?? null, billboard: value.billboard ?? null };
 }
 /** canonical 전용 그림자/첨부를 버리는 왕복 대신 실제 runtime 지원 필드만 비교한다. */
 function assertRuntimeMatchesDocument(host: StudioBg3dSceneGlbExportHost, runtime: StudioBg3dPrimitiveEditRuntime, document: StudioBg3dSceneDocument): void {
@@ -141,6 +142,19 @@ function attachmentMatches(attachment: StudioBg3dModelAttachment, entry: StudioB
 }
 function unavailable(): never { throw new StudioBg3dSceneGlbError("unavailable", "현재 장면과 모델이 준비된 뒤 다시 저장해 주세요."); }
 
+function sourceAsset(host: StudioBg3dSceneGlbExportHost, attachment: StudioBg3dModelAttachment | undefined,
+  backend: StudioBg3dMaterialBackend, label: string): StudioBg3dSceneGlbSourceAsset {
+  const storageId = attachment ? host.storageModelIdByAttachmentIdRef?.current.get(attachment.id) : undefined;
+  const entry = storageId && host.modelRootCacheRef ? readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, storageId, backend) : undefined;
+  const binding = storageId ? host.attachmentByStorageModelIdRef?.current.get(storageId) : undefined;
+  const rootTransformFingerprint = entry ? rootTransform(entry) : null;
+  if (!attachment || !storageId || !entry || !binding || !rootTransformFingerprint || entry.record.id !== storageId
+    || JSON.stringify(normalizeStudioBg3dGlbAttachment(binding)) !== JSON.stringify(attachment) || !attachmentMatches(attachment, entry)) {
+    throw new StudioBg3dSceneGlbError("asset-invalid", `모델·재질 ‘${label}’의 검증된 원본 연결을 확인하지 못했어요.`);
+  }
+  return { storageId, attachment: structuredClone(attachment), entry, root: entry.root, recordIdentity: recordIdentity(entry), rootTransformFingerprint };
+}
+
 /** 정본·실제 뷰포트·검증 캐시를 같은 호출에서 캡처한다. 애니메이션 시간은 이 순간의 읽기 전용 값이다. */
 export function captureStudioBg3dSceneGlbSource(host: StudioBg3dSceneGlbExportHost, signal: AbortSignal): StudioBg3dSceneGlbSource {
   if (signal.aborted) throw new StudioBg3dSceneGlbError("aborted", "장면 GLB 저장을 취소했어요.");
@@ -165,17 +179,16 @@ export function captureStudioBg3dSceneGlbSource(host: StudioBg3dSceneGlbExportHo
   for (const node of document.nodes) {
     if (node.kind !== "model" || !visible.has(node.id)) continue;
     const attachment = document.attachments.find(({ id }) => id === node.attachmentId);
-    const storageId = host.storageModelIdByAttachmentIdRef?.current.get(node.attachmentId);
-    const entry = storageId && host.modelRootCacheRef ? readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, storageId, materialBackend) : undefined;
-    const binding = storageId ? host.attachmentByStorageModelIdRef?.current.get(storageId) : undefined;
-    const rootTransformFingerprint = entry ? rootTransform(entry) : null;
-    if (!attachment || !storageId || !entry || !binding || !rootTransformFingerprint || entry.record.id !== storageId
-      || JSON.stringify(normalizeStudioBg3dGlbAttachment(binding)) !== JSON.stringify(attachment) || !attachmentMatches(attachment, entry)) {
-      throw new StudioBg3dSceneGlbError("asset-invalid", `모델 ‘${node.name}’의 검증된 원본 연결을 확인하지 못했어요.`);
-    }
-    assets.set(attachment.id, { storageId, attachment: structuredClone(attachment), entry, root: entry.root, recordIdentity: recordIdentity(entry), rootTransformFingerprint });
+    const asset = sourceAsset(host, attachment, materialBackend, node.name);
+    assets.set(asset.attachment.id, asset);
     const time = host.modelAnimationTimeReadersRef?.current.get(node.id)?.();
     if (time !== undefined && Number.isFinite(time) && time >= 0) animationTimeSecondsByNodeId.set(node.id, time);
+  }
+  for (const definition of document.materialEditing?.definitions ?? []) {
+    if ([...assets.values()].some((asset) => asset.attachment.hash === definition.source.attachmentHash)) continue;
+    const attachment = document.attachments.find(({ hash }) => hash === definition.source.attachmentHash);
+    const asset = sourceAsset(host, attachment, materialBackend, attachment?.name ?? definition.id);
+    assets.set(asset.attachment.id, asset);
   }
   if (isMaterialBackendCurrent?.() === false || host.modelRenderer !== rendererRefSnapshot
     || resolveStudioBg3dMaterialBackend({ renderer: host.modelRenderer, materialBackend: host.materialBackend }) !== materialBackend) unavailable();

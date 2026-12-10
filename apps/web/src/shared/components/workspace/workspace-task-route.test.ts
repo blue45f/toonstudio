@@ -21,6 +21,23 @@ describe("workspace task chrome ownership", () => {
     expect(workspaceTaskRoute("/studio/p/project-1/review")?.chrome).toBe("focused");
     expect(workspaceTaskRoute("/studio/assets")?.chrome).toBeUndefined();
   });
+  it("names /my, /library and /play once with the same title the header path, location row and page use", () => {
+    expect(workspaceTaskRoute("/my")).toMatchObject({ titleKo: "내 공간", titleEn: "My space", section: "support" });
+    expect(workspaceTaskRoute("/library")).toMatchObject({ titleKo: "내 서재", titleEn: "My library", section: "support" });
+    expect(workspaceTaskRoute("/play")).toMatchObject({ titleKo: "창작 놀이터", titleEn: "Creative playground", section: "explore" });
+    for (const path of ["/my", "/library", "/play"]) {
+      const route = workspaceTaskRoute(path);
+      expect(route?.chrome, path).toBeUndefined();
+      // 설명은 한 줄(문장 하나)만.
+      expect(route?.hintKo.split(/[.!?。]\s/u)).toHaveLength(1);
+    }
+  });
+  it("sends the /studio/new header back arrow to the start options, other focused pages back to /studio", () => {
+    expect(workspaceTaskRoute("/studio/new")?.back).toEqual({ href: "/create", labelKo: "시작 방법", labelEn: "Start options" });
+    for (const path of ["/studio/import", "/studio/templates", "/studio/p/project-1/overview", "/studio/p/project-1/review"]) {
+      expect(workspaceTaskRoute(path)?.back, path).toBeUndefined();
+    }
+  });
   it("does not let context values choose the task identity or title", () => {
     expect(workspaceTaskRoute("/studio/review", "?project=x&title=private"))
       .toEqual(workspaceTaskRoute("/studio/review"));

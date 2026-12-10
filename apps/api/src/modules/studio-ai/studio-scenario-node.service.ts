@@ -12,6 +12,7 @@ import type { z } from "zod";
 
 import { ScenarioProjectConflict, STUDIO_SCENARIO_PROJECTS, scenarioHash, type ScenarioProjectRepository } from "./studio-scenario-project.repository";
 import { StudioScenarioRuntimeGateway, validateScenarioRuntimeBaseUrl } from "./studio-scenario-runtime-gateway";
+import { SCENARIO_COMFY_SERVER_IMAGE_MAX_BYTES, scenarioNodeComfyUploadRequestSchema } from "./studio-scenario-upload-contract";
 
 export function parseScenarioRequest<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
@@ -97,6 +98,15 @@ export class StudioScenarioNodeService {
     const graph = applyPlan(() => input.action === "select" ? selectDirectorShotRetakeIndex(stored.graph, input.shotId, input.versionIndex) : appendDirectorShotRetake(stored.graph, input.shotId, input.variationNoteKo));
     const saved = await this.savePlan(userId, graph, input.expectedRevision);
     return { ...saved, yieldMetrics: computeDirectorShotYieldMetrics(graph) };
+  }
+  async uploadComfyInputImage(userId: string, body: unknown, signal?: AbortSignal, env: NodeJS.ProcessEnv = process.env) {
+    const input = parseScenarioRequest(scenarioNodeComfyUploadRequestSchema, body);
+    const stored = await this.getProject(userId, input.projectId);
+    if (stored.revision !== input.expectedRevision) throw new ConflictException({ code: "SCENARIO_REVISION_CONFLICT", message: "다른 창에서 원고를 변경했어요. 저장본을 확인한 뒤 이미지를 올려 주세요." });
+    signal?.throwIfAborted();
+    const bytes = Buffer.from(input.imageBase64, "base64");
+    if (bytes.length > SCENARIO_COMFY_SERVER_IMAGE_MAX_BYTES || bytes.toString("base64") !== input.imageBase64) throw new BadRequestException({ code: "INVALID_SCENARIO_INPUT", message: "이미지는 8MiB 이하의 올바른 base64로 보내 주세요." });
+    return this.runtimeGateway.uploadComfyInputImage({ bytes, rawFileName: input.fileName, overwrite: false }, env, signal);
   }
   async runtimeStatus(env: NodeJS.ProcessEnv = process.env) { return { endpoints: await this.runtimeGateway.probeAllConfiguredRuntimes(env) }; }
   async getDispatch(userId: string, id: string) {

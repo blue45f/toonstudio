@@ -165,6 +165,7 @@ const HOST_STATUS_KEYS = [
   "studio.hostStatus.scenarioEmpty",
   "studio.hostStatus.scenarioGenerating",
   "studio.hostStatus.scenarioNewPageApplyFailed",
+  "studio.hostStatus.scenarioNewPagePrepareFailed",
   "studio.hostStatus.sceneFitFailed",
   "studio.hostStatus.sceneInsertEngineLoadFailed",
   "studio.hostStatus.sceneNeedsLongerCanvas",

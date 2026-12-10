@@ -22,6 +22,7 @@ import type { StudioWebXrSessionState } from "../studio-webxr-session";
 import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
+import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInteractionBoundary";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
 import { StudioBg3dReadinessBadge } from "./StudioBg3dReadinessBadge";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
@@ -31,6 +32,7 @@ import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
 import { executeShelfEntryOnHost } from "./studio-stage-actor-spawner";
 import type { StudioBg3dReadinessSnapshot } from "./studio-bg3d-readiness-state";
 import type { StudioBg3dResourceRecoveryPorts } from "./studio-bg3d-resource-recovery-host";
+import type { StudioBg3dOutputPreviewPorts } from "./studio-bg3d-output-preview";
 
 import type { StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
 import { StudioBg3dSceneOutliner } from "./StudioBg3dSceneOutliner";
@@ -90,6 +92,7 @@ export interface StudioBg3dEditorModalHost {
   readonly sharedStageSessionScopeKey?: string;
   readonly readinessState?: StudioBg3dReadinessSnapshot;
   readonly resourceRecovery?: StudioBg3dResourceRecoveryPorts;
+  readonly outputPreview?: StudioBg3dOutputPreviewPorts;
   readonly [key: string]: unknown;
 }
 
@@ -107,12 +110,14 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
     isBatchRenderingShots,
     shotBatchProgress,
     shotBatchAbortRef,
-    isCapturing,
+    isCapturing: capturePresentationBusy,
     deletingModelId,
     webXrSessionState,
     requestUserClose,
     updateCameraLens,
   } = h;
+  const previewCaptureOwner = h.outputPreview?.isCaptureOwner?.() === true;
+  const isCapturing = capturePresentationBusy || previewCaptureOwner;
   const [urlRequestedStage] = useState<string>(() => {
     if (readStorySceneCues()) return "shot";
     if (typeof h.initialUnifiedStage === "string" && h.initialUnifiedStage.trim()) {
@@ -584,12 +589,8 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
             />
           </div>
         ) : null}
-        <div
-          aria-busy={isCapturing || undefined}
-          inert={isCapturing}
-          data-destructive-busy={deletingModelId !== null || undefined}
-          className="flex min-h-0 flex-1"
-        >
+        <StudioBg3dCaptureInteractionBoundary busy={isCapturing}
+          previewCapture={previewCaptureOwner} destructiveBusy={deletingModelId !== null}>
           {experienceMode === "simple" ? (
             <StudioBg3dSceneAssistantWorkspace
               h={h as unknown as StudioBg3dSceneAssistantHost}
@@ -666,7 +667,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
             />
           )}
           {viewportMount && createPortal(<StudioBg3dEditorViewport h={h} simplified={experienceMode === "simple"} />, viewportMount)}
-        </div>
+        </StudioBg3dCaptureInteractionBoundary>
       </div>
     </div>
   );

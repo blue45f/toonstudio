@@ -45,6 +45,15 @@ afterEach(async () => {
 });
 
 describe("스토리 작성 작업", () => {
+  it("편집한 컷을 3D로 넘길 때 연출 숫자만 링크에 넣고 본문이 바뀌면 링크를 숨긴다", () => {
+    render(<StudioStoryWorkspace scriptInput={"비공개 지문.\n-----\n두 번째 지문."} />);
+    const link = screen.getByRole("link", { name: /3D에서 컷 연출/ });
+    expect(link.getAttribute("href")).toMatch(/^\/studio\/bg3d#story-cues-v1=\d{18}$/u);
+    expect(link.getAttribute("rel")).toContain("noopener");
+    fireEvent.change(body(), { target: { value: "컷 편집 이후 원고 변경" } });
+    expect(screen.queryByRole("link", { name: /3D에서 컷 연출/ })).toBeNull();
+  });
+
   it("복원본 기록 뒤 확인 읽기만 실패해도 재시도가 이전 화면 원고로 덮어쓰지 않는다", async () => {
     const scope = "user-a:unverified-replacement"; const key = storageKey(scope);
     const previous = createStoryWorkspaceDocument("처음 열었던 원고");

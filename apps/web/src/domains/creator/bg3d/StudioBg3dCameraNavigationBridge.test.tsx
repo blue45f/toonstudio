@@ -1,0 +1,56 @@
+// @vitest-environment jsdom
+import { act, cleanup, render } from "@testing-library/react";
+import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene } from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { StudioBg3dCameraNavigationBridge } from "./StudioBg3dCameraNavigationBridge";
+import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.test-fixture";
+
+interface Portal { camera: PerspectiveCamera; controls: OrbitControls; scene: Scene; invalidate: () => void; }
+const portal = vi.hoisted(() => ({ read: (): Portal => { throw new Error("실제 포털 fixture 필요"); }, frame: () => {} }));
+vi.mock("@react-three/fiber", () => ({ useThree: (select: (state: Portal) => unknown) => select(portal.read()), useFrame: (callback: () => void) => { portal.frame = callback; } }));
+afterEach(cleanup);
+
+describe("OrbitControls와 카메라 이력의 실제 이벤트 연결", () => {
+  it("start/end와 damping 종료를 연결하고 실제 메쉬 경계를 읽으며 capture 중 갱신을 멈춘다", () => {
+    const f = createCameraNavigationFixture(), scene = new Scene(), geometry = new BoxGeometry(), material = new MeshBasicMaterial(); scene.add(new Mesh(geometry, material));
+    portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate: vi.fn() });
+    const mounted = render(<StudioBg3dCameraNavigationBridge navigation={f.navigation} />);
+    act(() => { for (let i = 0; i < 4; i++) portal.frame(); }); expect(f.controller.getSnapshot().count).toBe(1);
+    act(() => { f.controls.dispatchEvent({ type: "start" }); f.controls.rotateLeft(0.5); portal.frame(); f.controls.dispatchEvent({ type: "end" }); });
+    expect(f.controller.getSnapshot().count).toBe(1);
+    act(() => { for (let i = 0; i < 300; i++) { f.controls.update(); portal.frame(); } });
+    expect(f.controller.getSnapshot().count).toBe(2);
+    act(() => { f.controller.setMapOpen(true); portal.frame(); }); expect(f.controller.getSnapshot().map?.footprints).toHaveLength(1);
+    f.setBlocked(true); f.camera.position.set(50, 50, 50);
+    act(() => { for (let i = 0; i < 5; i++) portal.frame(); }); expect(f.controller.getSnapshot().count).toBe(2);
+    mounted.unmount(); f.controls.dispose(); geometry.dispose(); material.dispose();
+  });
+
+  it("교체 중인 다른 카메라의 controls를 최초 스냅샷으로 채택하지 않는다", () => {
+    const f = createCameraNavigationFixture(), other = new OrbitControls(new PerspectiveCamera(), document.createElement("div")), scene = new Scene();
+    portal.read = () => ({ camera: f.camera, controls: other, scene, invalidate: vi.fn() });
+    const mounted = render(<StudioBg3dCameraNavigationBridge navigation={f.navigation} />);
+    act(() => { for (let i = 0; i < 8; i++) portal.frame(); }); expect(f.controller.getSnapshot().ready).toBe(false);
+    portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate: vi.fn() });
+    mounted.rerender(<StudioBg3dCameraNavigationBridge navigation={f.navigation} />);
+    act(() => { for (let i = 0; i < 4; i++) portal.frame(); }); expect(f.controller.getSnapshot().ready).toBe(true);
+    mounted.unmount(); f.controls.dispose(); other.dispose();
+  });
+
+  it("캡처 소유자가 준비되지 않으면 5초 뒤 추가 렌더를 멈추고 다음 실제 프레임에서 회복한다", () => {
+    const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
+    let ready = false;
+    const clock = vi.spyOn(performance, "now").mockReturnValue(0);
+    portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate });
+    const navigation = { ...f.navigation, readViewFor: () => ready ? f.read() : null };
+    const mounted = render(<StudioBg3dCameraNavigationBridge navigation={navigation} />);
+    invalidate.mockClear(); act(() => portal.frame()); expect(invalidate).toHaveBeenCalledOnce();
+    clock.mockReturnValue(5_001); invalidate.mockClear();
+    act(() => { for (let i = 0; i < 10; i++) portal.frame(); });
+    expect(invalidate).not.toHaveBeenCalled(); expect(f.controller.getSnapshot().ready).toBe(false);
+    ready = true; act(() => { for (let i = 0; i < 4; i++) portal.frame(); });
+    expect(f.controller.getSnapshot().ready).toBe(true);
+    mounted.unmount(); f.controls.dispose(); clock.mockRestore();
+  });
+});

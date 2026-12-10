@@ -104,12 +104,13 @@ export async function createStudioBg3dSceneGlbArtifact(source: StudioBg3dSceneGl
     graph.scene.add(camera.value.camera);
     addDirectionalLight(graph.scene, "ToonStudio 주광", source.document.lighting.key);
     addDirectionalLight(graph.scene, "ToonStudio 보조광", source.document.lighting.fill);
-    graph.scene.userData = { toonstudioSceneExport: {
+    graph.scene.userData = { ...graph.scene.userData, toonstudioSceneExport: {
       format: "toonstudio.bg3d-scene-glb", version: 1, units: "meters", upAxis: "Y",
       geometryScope: "effectively-visible", hiddenNodeIds: [...graph.hiddenNodeIds],
       sectionPlaneMetadataOnly: source.sectionPlane,
       sceneDocument: structuredClone(source.document), sourceMetadata: graph.sourceMetadata,
       animationState: graph.animationState,
+      billboardPolicy: "frozen-at-export-camera",
       presentationMetadataOnly: ["background", "ambient-and-environment-lighting", "render-and-output-effects", "section-clipping", "shadow-settings"],
     } };
     graph.scene.updateMatrixWorld(true);

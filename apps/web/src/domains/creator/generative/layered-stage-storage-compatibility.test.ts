@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useApp } from "@/shared/lib/store";
+import { createStudioProductAssetCasStore } from "../storage/studio-asset-cas-runtime";
+import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { requireStudioEnumerableKeyValueDatabase } from "../storage/studio-local-conditional-writes";
 import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
 import { createInitialWorkbenchState, type WorkbenchDocumentState } from "./layered-stage-canvas-engine";
@@ -9,7 +12,7 @@ import { createLayeredStageSqliteStorage, WorkbenchStorageCompatibilityConflictE
 import { workbenchStorageKey } from "./layered-stage-storage-and-psd";
 import { LAYERED_WORKBENCH_NAMESPACE } from "./layered-stage-storage-authority";
 import { ALTERNATE_WORKBENCH_NAMESPACE, readStoredWorkbench } from "./layered-stage-storage-manifest";
-import { LAYERED_RECOVERY_NAMESPACE, type LayeredStageStorageDatabase } from "./layered-stage-storage-recovery";
+import { archiveWorkbenchRaw, LAYERED_RECOVERY_NAMESPACE, type LayeredStageStorageDatabase } from "./layered-stage-storage-recovery";
 import { layeredTestAssets, layeredTestDatabase, layeredTestFiles } from "./__tests__/layered-stage-storage-fixture";
 
 const actor = "actor-a";
@@ -66,6 +69,23 @@ function red(document: WorkbenchDocumentState | null) {
 }
 
 describe("서로 다른 레이어 원고 저장 구조의 보존 통합", () => {
+  it("공유 제품 CAS에서도 손상된 원문과 원본 owner의 보호 기록을 살린다", async () => {
+    const { port } = repository();
+    const fs = createStudioOpfsMemoryFileSystem();
+    const damagedHash = `sha256:${"f".repeat(64)}`;
+    const originalOwner = `${LAYERED_WORKBENCH_NAMESPACE}:${key()}`;
+    await createStudioOpfsAssetStore({ fs }).setOwnerRefs(originalOwner, [damagedHash]);
+    const assets = createStudioProductAssetCasStore({
+      fs,
+      lockManager: { request: (_name, _options, task) => task() },
+    });
+    const raw = '{"future-format":"보존할 원문"}';
+    const recovery = await archiveWorkbenchRaw(port, assets, actor, documentId, LAYERED_WORKBENCH_NAMESPACE, raw);
+    expect(recovery.sourceRaw).toBe(raw);
+    expect(await assets.ownerRefs(originalOwner)).toEqual([damagedHash]);
+    expect(await assets.ownerRefs(recovery.id)).toEqual([damagedHash]);
+  });
+
   it("레이어별 SQLite 원고만 있으면 내용과 원문을 변경하지 않고 읽는다", async () => {
     const { storage, database } = repository();
     await storage.save(artwork(), actor, null);

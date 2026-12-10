@@ -102,17 +102,24 @@ describe("StudioBg3dLensShiftControls", () => {
 
   it("keeps the two-point perspective button and exposes its active state", () => {
     const { onApplyTwoPointPerspective } = renderControls({ twoPointPerspectiveActive: true });
-    const button = screen.getByRole("button", { name: "2점 투시 보정" });
+    const button = screen.getByRole("button", { name: "2점 투시 잠금" });
     expect(button.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(button);
     expect(onApplyTwoPointPerspective).toHaveBeenCalledTimes(1);
+  });
+
+  it("시프트가 0이어도 잠금의 실제 상태와 해제 안내를 표시한다", () => {
+    renderControls({ twoPointPerspectiveActive: true, lensShift: [0, 0] });
+    expect(screen.getByRole("button", { name: "2점 투시 잠금" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(/이동·수평 회전·줌/)).toBeTruthy();
+    expect(screen.getByText(/다시 누르면/)).toBeTruthy();
   });
 
   it("locks every control while the editor cannot take camera edits", () => {
     renderControls({ disabled: true });
     expect(slider("bg3d-lens-shift-x").disabled).toBe(true);
     expect(slider("bg3d-lens-shift-y").disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "2점 투시 보정" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "2점 투시 잠금" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "시프트 초기화" }) as HTMLButtonElement).disabled).toBe(true);
   });
 

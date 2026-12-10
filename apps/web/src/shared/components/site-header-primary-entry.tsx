@@ -12,8 +12,9 @@ import { resolveShellJourneySummary } from "./workspace/page-role-journey-shell-
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
 
-/** One top-level header destination, with an optional hover/focus panel.
- * The panel opens on pointer hover and on keyboard focus-within, and open
+/** One top-level header destination, with an optional hover panel.
+ * The panel opens on pointer hover and on ArrowDown from the trigger (focus alone
+ * never opens it, so Tab moves trigger to trigger), and open
  * state is mirrored in React state so the trigger exposes `aria-expanded`,
  * Escape closes the panel and returns focus to the trigger, matching the
  * mobile menu's pattern. It is `visibility: hidden` while closed so its
@@ -41,8 +42,6 @@ export function HeaderPrimaryNavigationEntry({
   const itemRole = resolveShellJourneySummary(item.href);
   const [open, setOpen] = useState(false);
   const submenuId = useId();
-  // Escape로 닫은 직후에는 트리거로 돌아온 포커스가 패널을 다시 열지 않게 한다.
-  const escapeClosedRef = useRef(false);
   const triggerRef = useRef<HTMLAnchorElement>(null);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
   const focusFirstOnOpenRef = useRef(false);
@@ -60,7 +59,6 @@ export function HeaderPrimaryNavigationEntry({
     if (event.key !== "Escape" || event.nativeEvent.isComposing || !open) return;
     event.preventDefault();
     event.stopPropagation();
-    escapeClosedRef.current = true;
     focusFirstOnOpenRef.current = false;
     setOpen(false);
     triggerRef.current?.focus({ preventScroll: true });
@@ -85,7 +83,6 @@ export function HeaderPrimaryNavigationEntry({
           return;
         }
         event.preventDefault();
-        escapeClosedRef.current = false;
         if (open) {
           firstLinkRef.current?.focus({ preventScroll: true });
         } else {
@@ -107,11 +104,9 @@ export function HeaderPrimaryNavigationEntry({
   return (
     <div
       className="group relative"
-      onFocus={() => {
-        if (!escapeClosedRef.current) setOpen(true);
-      }}
+      // 초점만 지나가서는 열지 않는다(디스클로저 패턴). 키보드는 ↓로, 포인터는 올리면 연다.
+      // 그래야 Tab이 열린 패널의 하위 링크를 모두 거치지 않고 다음 머리 항목으로 간다.
       onMouseEnter={() => {
-        escapeClosedRef.current = false;
         setOpen(true);
       }}
       onMouseLeave={(event) => {
@@ -120,7 +115,6 @@ export function HeaderPrimaryNavigationEntry({
       }}
       onBlur={(event) => {
         if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
-        escapeClosedRef.current = false;
         focusFirstOnOpenRef.current = false;
         setOpen(false);
       }}

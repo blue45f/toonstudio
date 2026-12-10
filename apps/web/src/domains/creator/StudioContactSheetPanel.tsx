@@ -14,6 +14,7 @@ import { useState, type ReactElement } from "react";
 import { CONTACT_SHEET_COLUMN_CHOICES, CONTACT_SHEET_PAGE_PRESETS, CONTACT_SHEET_ROW_CHOICES } from "./studio-pdf-contact-sheet";
 
 import { cx } from "@/shared/lib/cx";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 type StoryPrintProModule = typeof import("./story-print-pro");
 
@@ -51,6 +52,7 @@ export function StudioContactSheetPanel({
   setShowLabels,
   onExport,
 }: StudioContactSheetPanelProps): ReactElement {
+  const bt = useBilingual("studio.contactSheet");
   const perSheet = Math.max(1, columns) * Math.max(1, rows);
   const sheetCount = pageCount > 0 ? Math.ceil(pageCount / perSheet) : 0;
   const [storyPrintMod, setStoryPrintMod] = useState<StoryPrintProModule | null>(null);
@@ -88,13 +90,13 @@ export function StudioContactSheetPanel({
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
           <LayoutGrid size={12} aria-hidden />
-          콘택트시트 PDF
+          {bt("콘택트시트 PDF", "Contact sheet PDF")}
         </p>
         {busy && <Loader2 size={13} className="animate-spin text-accent" aria-hidden />}
       </div>
 
       <div>
-        <span className="mb-1 block text-xs font-semibold text-fg-2">용지</span>
+        <span className="mb-1 block text-xs font-semibold text-fg-2">{bt("용지", "Paper")}</span>
         <div className="flex flex-wrap gap-1">
           {CONTACT_SHEET_PAGE_PRESETS.map((preset) => (
             <button
@@ -103,7 +105,7 @@ export function StudioContactSheetPanel({
               onClick={() => setPagePresetId(preset.id)}
               aria-pressed={pagePresetId === preset.id}
               className={cx(
-                "h-7 rounded-lg border px-2 text-xs font-semibold transition-colors",
+                "min-h-11 min-w-11 rounded-lg border px-3 text-xs font-semibold transition-colors motion-reduce:transition-none",
                 pagePresetId === preset.id
                   ? "border-accent bg-accent-soft text-fg"
                   : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -116,8 +118,8 @@ export function StudioContactSheetPanel({
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-fg-2">열</span>
-        <div className="flex items-center gap-1">
+        <span className="text-xs font-semibold text-fg-2">{bt("열", "Columns")}</span>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
           {CONTACT_SHEET_COLUMN_CHOICES.map((n) => (
             <button
               key={n}
@@ -125,7 +127,7 @@ export function StudioContactSheetPanel({
               onClick={() => setColumns(n)}
               aria-pressed={columns === n}
               className={cx(
-                "h-7 w-7 rounded-lg border text-xs font-semibold transition-colors",
+                "min-h-11 min-w-11 rounded-lg border text-xs font-semibold transition-colors motion-reduce:transition-none",
                 columns === n ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised"
               )}
             >
@@ -136,8 +138,8 @@ export function StudioContactSheetPanel({
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-fg-2">행</span>
-        <div className="flex items-center gap-1">
+        <span className="text-xs font-semibold text-fg-2">{bt("행", "Rows")}</span>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
           {CONTACT_SHEET_ROW_CHOICES.map((n) => (
             <button
               key={n}
@@ -145,7 +147,7 @@ export function StudioContactSheetPanel({
               onClick={() => setRows(n)}
               aria-pressed={rows === n}
               className={cx(
-                "h-7 w-7 rounded-lg border text-xs font-semibold transition-colors",
+                "min-h-11 min-w-11 rounded-lg border text-xs font-semibold transition-colors motion-reduce:transition-none",
                 rows === n ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised"
               )}
             >
@@ -156,8 +158,8 @@ export function StudioContactSheetPanel({
       </div>
 
       <label
-        className="flex cursor-pointer items-center gap-1.5 text-xs text-fg-2"
-        title="1페이지, 표지 등 페이지 이름을 칸 아래에 작게 표시해요."
+        className="flex min-h-11 cursor-pointer items-center gap-1.5 text-xs text-fg-2"
+        title={bt("1페이지, 표지 등 페이지 이름을 칸 아래에 작게 표시해요.", "Shows page names such as Page 1 or Cover in small type under each cell.")}
       >
         <input
           type="checkbox"
@@ -165,11 +167,11 @@ export function StudioContactSheetPanel({
           onChange={(event) => setShowLabels(event.target.checked)}
           className="size-3.5 cursor-pointer accent-[var(--color-accent)]"
         />
-        페이지 이름 표시
+        {bt("페이지 이름 표시", "Show page names")}
       </label>
 
       <p className="tabular-nums text-xs text-fg-3">
-        {columns}×{rows} = 한 장에 {perSheet}칸 · 전체 {pageCount}페이지 → {sheetCount}장
+        {bt(`${columns}×${rows} = 한 장에 ${perSheet}칸 · 전체 ${pageCount}페이지 → ${sheetCount}장`, `${columns}×${rows} = ${perSheet} cells per sheet · ${pageCount} pages → ${sheetCount} sheets`)}
       </p>
 
       <details
@@ -178,16 +180,16 @@ export function StudioContactSheetPanel({
           if (event.currentTarget.open) loadPrintSpec();
         }}
       >
-        <summary className="cursor-pointer font-semibold text-fg-2">
-          단행본 인쇄 규격 (CMYK · 3mm 도련 · 책등)
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-fg-2">
+          {bt("단행본 인쇄 규격 (CMYK · 3mm 도련 · 책등)", "Book print spec (CMYK · 3mm bleed · spine)")}
         </summary>
         {printSpec && (
           <div className="mt-1.5 space-y-0.5 tabular-nums text-xs text-fg-3">
             <p>
-              도련 {printSpec.geometry.bleedMm}mm · {printSpec.geometry.dpi} DPI ({printSpec.geometry.bleedWidthPx}×{printSpec.geometry.bleedHeightPx}px)
+              {bt("도련", "Bleed")} {printSpec.geometry.bleedMm}mm · {printSpec.geometry.dpi} DPI ({printSpec.geometry.bleedWidthPx}×{printSpec.geometry.bleedHeightPx}px)
             </p>
             <p>
-              예상 책등 {printSpec.spine.spineWidthMm}mm · 표지 전개도 {printSpec.spine.fullCoverSpreadWidthMm}×{printSpec.spine.fullCoverSpreadHeightMm}mm
+              {bt("예상 책등", "Estimated spine")} {printSpec.spine.spineWidthMm}mm · {bt("표지 전개도", "Cover spread")} {printSpec.spine.fullCoverSpreadWidthMm}×{printSpec.spine.fullCoverSpreadHeightMm}mm
             </p>
           </div>
         )}
@@ -197,18 +199,18 @@ export function StudioContactSheetPanel({
         type="button"
         onClick={onExport}
         disabled={busy || disabled || pageCount < 1}
-        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
         title={
           busy
-            ? "콘택트시트를 만드는 중이에요"
+            ? bt("콘택트시트를 만드는 중이에요", "Making the contact sheet")
             : disabled
-              ? "다른 내보내기가 끝난 뒤 이용할 수 있어요"
+              ? bt("다른 내보내기가 끝난 뒤 이용할 수 있어요", "Available after the other export finishes")
               : pageCount < 1
                 ? r3c07StatusText("studio.panelStatus.r3c07.contactSheet.noPages", "내보낼 페이지가 없어요")
-                : `전체 ${pageCount}페이지를 ${columns}×${rows} 격자로 모은 인쇄용 PDF로 저장`
+                : bt(`전체 ${pageCount}페이지를 ${columns}×${rows} 격자로 모은 인쇄용 PDF로 저장`, `Save all ${pageCount} pages as a print PDF in a ${columns}×${rows} grid`)
         }
       >
-        <LayoutGrid size={13} /> 콘택트시트 PDF로 저장
+        <LayoutGrid size={13} aria-hidden /> {bt("콘택트시트 PDF로 저장", "Save contact sheet PDF")}
       </button>
       <p
         aria-live="polite"

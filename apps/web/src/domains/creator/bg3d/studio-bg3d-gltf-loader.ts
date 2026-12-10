@@ -2,6 +2,7 @@
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { resolveStudioBg3dMaterialBackend, type StudioBg3dMaterialBackendRequest } from "./studio-bg3d-model-material-variant";
+import { restoreStudioBg3dSkpNodeVisibility } from "./studio-bg3d-skp-node-source";
 import type { StudioBg3dKtx2Renderer, StudioBg3dKtx2RendererRuntime } from "./studio-bg3d-ktx2-renderer-runtime";
 
 export interface CreateStudioBg3dGltfLoaderOptions extends StudioBg3dMaterialBackendRequest {
@@ -21,6 +22,13 @@ export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLo
   if (options.manager !== undefined && !(options.manager instanceof LoadingManager)) throw new Error("3D 로더의 LoadingManager가 올바르지 않아요.");
   const loader = new Loader(options.manager);
   loader.register((parser) => new MToonMaterialLoaderPlugin(parser, { materialType }));
+  loader.register(() => ({
+    name: "TOONSTUDIO_skp_node_source",
+    afterRoot(result) {
+      for (const scene of result.scenes) restoreStudioBg3dSkpNodeVisibility(scene);
+      return Promise.resolve();
+    },
+  }));
   return loader;
 }
 

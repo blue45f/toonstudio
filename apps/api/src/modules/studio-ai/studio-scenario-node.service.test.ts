@@ -230,6 +230,20 @@ describe("시나리오 런타임의 URL·응답 경계", () => {
     );
     expect(wanAccepted).toMatchObject({ state: "accepted", promptId: "comfy-custom-9901" });
   });
+  it("서버 이미지 업로드는 현재 원고 소유권과 revision을 확인하고 덮어쓰기를 막는다", async () => {
+    const { service, gateway } = fixture();
+    const saved = await service.parseScenario("owner", { title: "업로드", rawScenarioText: SCRIPT });
+    const upload = vi.spyOn(gateway, "uploadComfyInputImage").mockResolvedValue({ savedName: "guide_nonce.png", mime: "image/png", width: 2, height: 2, origin: env.STUDIO_COMFYUI_API_URL });
+    const input = { projectId: saved.graph.projectId, expectedRevision: saved.revision, fileName: "guide.png", imageBase64: "AQID" };
+    await expect(service.uploadComfyInputImage("other", input, undefined, env)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.uploadComfyInputImage("owner", { ...input, expectedRevision: saved.revision + 1 }, undefined, env)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.uploadComfyInputImage("owner", { ...input, imageBase64: "AB==" }, undefined, env)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.uploadComfyInputImage("owner", { ...input, overwrite: true }, undefined, env)).rejects.toBeInstanceOf(BadRequestException);
+    expect(upload).not.toHaveBeenCalled();
+    const signal = new AbortController().signal;
+    await expect(service.uploadComfyInputImage("owner", input, signal, env)).resolves.toMatchObject({ savedName: "guide_nonce.png" });
+    expect(upload).toHaveBeenCalledWith({ bytes: Buffer.from([1, 2, 3]), rawFileName: "guide.png", overwrite: false }, env, signal);
+  });
   it("ComfyUI /upload/image 업로드 시 래스터 헤더와 응답 파일명을 검증한다", async () => {
     const { gateway } = fixture();
     const validPng = new Uint8Array(

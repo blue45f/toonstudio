@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -9,6 +9,7 @@ import {
   auditLiveRelease,
   buildLocalRelease,
   captureLiveRelease,
+  stageRetainedWebAssets,
   verifyWebReleaseTransition,
 } from "./lib/web-release-transition.mjs";
 
@@ -312,5 +313,62 @@ test("KAN 경로의 현재 HTML 바이트가 맞아도 immutable 장기 캐시�
     const report = await verifyWebReleaseTransition(options);
     assert.equal(report.ok, false);
     assert.ok(report.checks.some(({ path, ok, reason }) => path === "/studio/projects" && !ok && /캐시/u.test(reason ?? "")), "현재 배포의 HTML 일치와 다음 배포를 방해하는 캐시 정책을 함께 판정한다");
+  } finally { await fixture.close(); }
+});
+
+
+test("배포 전 로컬 후보만 이전 운영 자산과 같은 바이트를 제공하는지 검사할 수 있다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    options.previous = { ...options.previous, baseUrl: "https://www.toonstudio.cloud" };
+    await assert.rejects(verifyWebReleaseTransition(options), /origin이 검사 대상과 다릅니다/u);
+    await assert.rejects(verifyWebReleaseTransition({ ...options, preview: true, baseUrl: "https://www.toonstudio.cloud" }), /loopback/u);
+    const verdict = await verifyWebReleaseTransition({ ...options, preview: true });
+    assert.equal(verdict.scope, "local-http-release-preview");
+    assert.equal(verdict.ok, true);
+    assert.equal(verdict.browserVerified, false);
+
+    // B가 보유해야 하는 이전 lazy 파일을 하나 빼면 운영 변경 없이 실패한다.
+    fixture.versions.a.delete("/assets/nested-a.js");
+    const missing = await verifyWebReleaseTransition({ ...options, preview: true });
+    assert.equal(missing.ok, false);
+    assert.ok(missing.checks.some(({ path, ok }) => path === "/assets/nested-a.js" && !ok));
+  } finally { await fixture.close(); }
+});
+
+test("로컬 보관본에서 이전 코드만 후보에 보존하고 다시 실행해도 덮어쓰지 않는다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    const previousDist = join(fixture.directory, "archive");
+    await mkdir(join(previousDist, "assets"), { recursive: true });
+    for (const [path, body] of fixture.versions.a) {
+      if (path.startsWith("/assets/")) await writeFile(join(previousDist, path.slice(1)), body);
+    }
+    const input = { ...options, previousDist, distDirectory: fixture.distDirectory };
+    const oldAsset = join(fixture.distDirectory, "assets", "entry-a.js");
+    const archivedCss = join(previousDist, "assets", "lazy-a.css");
+    await writeFile(archivedCss, "tampered bytes");
+    assert.throws(() => stageRetainedWebAssets(input), /로컬 보관본이 이전 운영 바이트와 다릅니다/u);
+    await assert.rejects(readFile(oldAsset), { code: "ENOENT" });
+    await writeFile(archivedCss, fixture.versions.a.get("/assets/lazy-a.css"));
+
+    await writeFile(oldAsset, "unrelated file");
+    assert.throws(() => stageRetainedWebAssets(input), /후보에 같은 이름의 다른 파일/u);
+    assert.equal(await readFile(oldAsset, "utf8"), "unrelated file");
+    await rm(oldAsset);
+    await symlink(join(previousDist, "assets", "entry-a.js"), oldAsset);
+    assert.throws(() => stageRetainedWebAssets(input), /일반 파일이 아니거나/u);
+    await rm(oldAsset);
+
+    const staged = stageRetainedWebAssets(input);
+    assert.equal(staged.stagedAssetCount, 6);
+    assert.equal(staged.retainedAssetCount, 6);
+    for (const [path, body] of fixture.versions.a) {
+      if (path.startsWith("/assets/")) assert.equal(await readFile(join(fixture.distDirectory, path.slice(1)), "utf8"), body);
+    }
+    assert.deepEqual(buildLocalRelease({ distDirectory: fixture.distDirectory, releaseSha: shaFor("b") }), options.target);
+    assert.equal(stageRetainedWebAssets(input).stagedAssetCount, 0);
   } finally { await fixture.close(); }
 });

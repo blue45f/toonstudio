@@ -9,9 +9,11 @@ import { PlazaContextPane } from "./plaza/PlazaContextPane";
 import { PlazaPeopleTab } from "./plaza/PlazaPeopleTab";
 import { PlazaPostsTab } from "./plaza/PlazaPostsTab";
 import { PlazaPresenceSheet } from "./plaza/PlazaPresenceSheet";
+import { PlazaStageFooter } from "./plaza/PlazaStageFooter";
 import { PlazaStatusLine } from "./plaza/PlazaStatusLine";
 import { PlazaTalkTab } from "./plaza/PlazaTalkTab";
 import { PlazaStageHud } from "./plaza/avatar/PlazaStageHud";
+import { normalizeSpeakerKey } from "./plaza/avatar/plaza-avatar-catalog";
 import { usePlazaLiveStage } from "./plaza/avatar/use-plaza-live-stage";
 import { PlazaFloorStage } from "./plaza/floor/PlazaFloorStage";
 import { availabilityCopyKey, usePlazaCopy } from "./plaza/plaza-copy";
@@ -36,10 +38,14 @@ const NO_AVATARS: readonly PlazaAssistantAvatar[] = [];
 const NO_IDS: ReadonlySet<string> = new Set();
 const NARROW = "(max-width: 1023px)";
 
+// 한 화면 작업대(L24): 사이트 머리 아래의 보기 전환 줄(--plaza-top-offset) + 상태 줄 + 작업대가 화면 하나에 들어간다.
+// --plaza-top-offset은 진입 쪽이 주면 그 값, 없으면 진입 스크롤 직후 이 패널이 잰 값(--plaza-top-measured), 그것도 없으면 4.25rem.
+// 상태 줄 2.75rem + 간격 0.625rem, 아래 숨 1rem. 두 칸 배치(1024px~)에서도 하단 탭이 보이는 폭(~1179px)이면 그 높이(--site-bottom-tabs-height, 없으면 0)를 뺀다.
+// 폰·태블릿 무대는 바닥 높이 + 무대 아래 띠(폰 두 줄 6.5rem, 넓으면 한 줄 3.5rem).
 const LAYOUT_VARS = {
-  "--plaza-wb-h": "clamp(620px, calc(100dvh - var(--site-header-height, 60px) - 28px), 840px)",
-  "--plaza-stage-h": "clamp(300px, 44svh, 390px)",
-  "--plaza-stage-h-md": "clamp(320px, 46svh, 520px)",
+  "--plaza-wb-h": "clamp(440px, calc(100dvh - var(--site-header-height, 60px) - var(--plaza-top-offset, var(--plaza-top-measured, 4.25rem)) - 3.375rem - 1rem - var(--site-bottom-tabs-height, 0px)), 760px)",
+  "--plaza-stage-h": "calc(clamp(260px, 36svh, 360px) + 6.5rem)",
+  "--plaza-stage-h-md": "calc(clamp(320px, 46svh, 520px) + 3.5rem)",
 } as CSSProperties;
 
 interface AssignResult { readonly text: string; readonly draft: string; readonly personId: string; readonly room?: string }
@@ -117,6 +123,25 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
     }
   }, [data.assignedToMe, posts, act, pc, roleShort]);
 
+  // 두 칸 배치에서 진입 스크롤이 끝난 뒤 작업대 위쪽 자리를 한 번 잰다(사이트 머리 아래 ~ 이 패널 위). 화면 위쪽 1/3 안일 때만 쓴다.
+  const [topMeasured, setTopMeasured] = useState<number | null>(null);
+  useEffect(() => {
+    if (matches(NARROW)) return undefined;
+    let second = 0;
+    const first = window.requestAnimationFrame(() => {
+      second = window.requestAnimationFrame(() => {
+        const top = sectionRef.current?.getBoundingClientRect().top ?? -1;
+        const header = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--site-header-height")) || 60;
+        if (top > header && top < window.innerHeight / 3) setTopMeasured(Math.round(top - header));
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(first);
+      window.cancelAnimationFrame(second);
+    };
+  }, []);
+  const layoutStyle = useMemo<CSSProperties>(() => (topMeasured === null ? LAYOUT_VARS : ({ ...LAYOUT_VARS, "--plaza-top-measured": `${topMeasured}px` } as CSSProperties)), [topMeasured]);
+
   // 폰(L8): 무대에서 한 일이 탭을 바꾸면 탭 줄로, [바닥에서 보기]면 무대로 스크롤한다.
   const reveal = useCallback((target: "tabs" | "stage", focusTalk: boolean) => {
     if (!matches(NARROW)) return;
@@ -161,21 +186,30 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
     [posts, data.self, copy, startDraft],
   );
 
-  const openInterviewConservatory = useCallback(() => {
-    if (typeof window !== "undefined") {
-      window.location.assign("/team/recruiting?panel=rooms");
-    }
-  }, []);
-
   const liveStage = usePlazaLiveStage({
     actor: data.actor,
     self: data.self,
     liveness: data.liveness,
     activeZone: startZone,
     streamEvents: data.streamEvents,
-    onOpenInterviewRoom: openInterviewConservatory,
-    onShareFortuneToChat: (text) => startDraft(text, null, null),
+    onDraftToTalk: (text) => startDraft(text, null, null),
   });
+
+  // 전광판(서버 사건): 새 모집이면 그 모집을 열고 쪽지 쪽으로, 대화면 말한 사람 자리로 걸어간다.
+  const ticker = liveStage.visualMode === "studio" ? liveStage.latestTicker : null;
+  const onTickerJump = useCallback(() => {
+    if (!ticker) return;
+    const store = usePlazaStore.getState();
+    if (ticker.kind === "post" && ticker.postId) {
+      store.openPostDetail(ticker.postId);
+      store.requestWalkTo({ postId: ticker.postId });
+    } else if (ticker.senderName) {
+      const key = normalizeSpeakerKey(ticker.senderName);
+      const speaker = people.find((person) => normalizeSpeakerKey(person.name) === key);
+      if (speaker) store.requestWalkTo({ personId: speaker.id });
+    }
+    liveStage.dismissTicker();
+  }, [ticker, people, liveStage]);
 
   // 실제 브라우저 런타임에서 SSE 다리가 마운트된 경우에만 정식 구인 게시판 공개 목록을 함께 조회한다.
   const boardBridge = usePlazaBoardBridge(Boolean(StreamBridge) && online && data.liveness !== "down");
@@ -217,48 +251,51 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
   ) : null;
 
   return (
-    <section ref={sectionRef} aria-label={pc("panel.name")} data-plaza-workbench="true" style={LAYOUT_VARS} className="flex min-w-0 scroll-mt-[var(--site-header-height,60px)] flex-col gap-2.5 text-fg [overflow-wrap:break-word]">
+    <section ref={sectionRef} aria-label={pc("panel.name")} data-plaza-workbench="true" style={layoutStyle} className="flex min-w-0 scroll-mt-[var(--site-header-height,60px)] flex-col gap-2.5 text-fg [overflow-wrap:break-word]">
       {typeof StreamBridge === "function" ? <StreamBridge /> : null}
       <PlazaStatusLine liveness={data.liveness} peopleCount={serverPeople} postsCount={serverPosts} asOfMs={data.asOfMs} onReload={data.reload} showExampleButton={!ui.exampleMode && !emptyStage} onExampleOn={() => act.setExampleMode(true)} onOpenClass={() => act.openSheet("class")} />
-      <div className="flex min-w-0 flex-col gap-3 lg:grid lg:min-h-[var(--plaza-wb-h)] lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="flex min-w-0 flex-col gap-3 lg:grid lg:h-[var(--plaza-wb-h)] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col lg:min-h-0">
-          <div data-plaza-stage-slot className="relative h-[var(--plaza-stage-h)] min-h-[300px] scroll-mt-[var(--site-header-height,60px)] overflow-hidden rounded-xl border border-line bg-canvas md:h-[var(--plaza-stage-h-md)] lg:h-auto lg:min-h-[380px] lg:flex-1">
-            <PlazaFloorStage
-              people={people} posts={posts} self={data.self} liveness={data.liveness}
-              selectedPostId={ui.selectedPostId} selectedSlotId={ui.selectedSlotId} matchIds={matchIds} primaryId={primaryId}
-              fitFor={fitFor} inviteGate={inviteGate} onTalk={onTalk} onAssign={onAssign}
-              onSelectPost={(postId) => { act.openPostDetail(postId); reveal("tabs", false); }}
-              onFilterPeopleByZone={(zone) => { act.filterPeopleByZone(zone); reveal("tabs", false); }}
-              onNearbyChange={act.setNearby} exampleMode={ui.exampleMode} startZone={startZone}
-              onComposeInZone={(zone) => { act.openComposer(zone); reveal("tabs", false); }}
-              onPresenceInZone={(zone) => act.openSheet("presence", zone)}
-              onExampleOn={() => act.setExampleMode(true)} streamEvents={data.streamEvents}
-              liveStage={liveStage}
+          <div data-plaza-stage-slot className="relative flex h-[var(--plaza-stage-h)] scroll-mt-[var(--site-header-height,60px)] flex-col overflow-hidden rounded-xl border border-line bg-canvas md:h-[var(--plaza-stage-h-md)] lg:h-auto lg:min-h-0 lg:flex-1">
+            <div className="relative min-h-0 flex-1">
+              <PlazaFloorStage
+                people={people} posts={posts} self={data.self} liveness={data.liveness}
+                selectedPostId={ui.selectedPostId} selectedSlotId={ui.selectedSlotId} matchIds={matchIds} primaryId={primaryId}
+                fitFor={fitFor} inviteGate={inviteGate} onTalk={onTalk} onAssign={onAssign}
+                onSelectPost={(postId) => { act.openPostDetail(postId); reveal("tabs", false); }}
+                onFilterPeopleByZone={(zone) => { act.filterPeopleByZone(zone); reveal("tabs", false); }}
+                onNearbyChange={act.setNearby} exampleMode={ui.exampleMode} startZone={startZone}
+                onComposeInZone={(zone) => { act.openComposer(zone); reveal("tabs", false); }}
+                onPresenceInZone={(zone) => act.openSheet("presence", zone)}
+                onExampleOn={() => act.setExampleMode(true)} streamEvents={data.streamEvents}
+                liveStage={liveStage}
+              />
+            </div>
+            <PlazaStageFooter
+              hint={pc(coarse ? "hint.touch" : "hint.desktop")}
+              exampleMode={ui.exampleMode}
+              ticker={ticker}
+              onTickerJump={onTickerJump}
+              onTickerDismiss={liveStage.dismissTicker}
+              selfLabel={selfStatus}
+              onOpenPresence={() => act.openSheet("presence")}
+              controls={
+                <PlazaStageHud
+                  visualMode={liveStage.visualMode}
+                  themeId={liveStage.themeId}
+                  archetypeId={liveStage.archetypeId}
+                  headline={liveStage.headline}
+                  soundEnabled={liveStage.soundEnabled}
+                  stageToast={liveStage.stageToast}
+                  onChangeVisualMode={liveStage.setVisualMode}
+                  onChangeTheme={liveStage.setThemeId}
+                  onToggleSound={liveStage.toggleSound}
+                  onTriggerEmote={liveStage.triggerEmote}
+                  onSendQuickBubble={liveStage.sendQuickBubble}
+                />
+              }
             />
           </div>
-          <div className="flex min-h-10 items-center justify-between gap-2 pt-1 text-sm text-fg-2 [word-break:keep-all]">
-            <span className="min-w-0">{pc(coarse ? "hint.touch" : "hint.desktop")}</span>
-            <button type="button" onClick={() => act.openSheet("presence")} className="min-h-11 shrink-0 rounded-lg border border-line-strong bg-panel px-3 text-sm text-fg hover:bg-card">
-              {selfStatus}
-            </button>
-          </div>
-          <PlazaStageHud
-            visualMode={liveStage.visualMode}
-            themeId={liveStage.themeId}
-            archetypeId={liveStage.archetypeId}
-            headline={liveStage.headline}
-            soundEnabled={liveStage.soundEnabled}
-            peerCount={liveStage.peers.length}
-            fountainBuffSecLeft={liveStage.fountainBuffSecLeft}
-            stageToast={liveStage.stageToast}
-            onChangeVisualMode={liveStage.setVisualMode}
-            onChangeTheme={liveStage.setThemeId}
-            onChangeArchetype={liveStage.setArchetypeId}
-            onApplyHeadline={liveStage.setHeadline}
-            onToggleSound={liveStage.toggleSound}
-            onTriggerEmote={liveStage.triggerEmote}
-            onSendQuickBubble={liveStage.sendQuickBubble}
-          />
         </div>
         <PlazaContextPane paneTab={ui.paneTab} onTabChange={act.setPaneTab} counts={countsKnown ? { people: serverPeople, posts: serverPosts } : null} exampleMode={ui.exampleMode} onExampleOff={() => act.setExampleMode(false)} notice={notice}>
           {ui.paneTab === "posts" ? (
@@ -270,7 +307,7 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
           )}
         </PlazaContextPane>
       </div>
-      <PlazaBoardBridgeStrip posts={boardBridge.posts} loaded={boardBridge.loaded} />
+      <PlazaBoardBridgeStrip posts={boardBridge.posts} status={boardBridge.status} onRetry={boardBridge.reload} />
       <PlazaPresenceSheet
         open={ui.sheet === "presence"}
         onClose={act.closeSheet}

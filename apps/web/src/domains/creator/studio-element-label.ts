@@ -19,15 +19,15 @@ export function elementLabel(el: El): string {
     case "sticker":
       return `${el.text} 스티커`;
     case "draw":
-      return "✏️ 그림";
+      return "그림";
     case "frame":
-      return "▢ 패널";
+      return "패널";
     case "image":
-      return "🖼️ 이미지";
+      return "이미지";
     case "focusLines":
-      return "🔆 집중선";
+      return "집중선";
     case "speedLines":
-      return "💨 속도선";
+      return "속도선";
     default:
       return "요소";
   }

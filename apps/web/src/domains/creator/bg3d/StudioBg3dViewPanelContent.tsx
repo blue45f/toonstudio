@@ -1,3 +1,6 @@
+import { StudioBg3dSectionPanel } from "./StudioBg3dSectionPanel";
+import { StudioBg3dShotList, type StudioBg3dShotOutputViewport } from "./StudioBg3dShotList";
+import type { StudioBg3dShotAspectCommand } from "./studio-bg3d-shot-aspect-authoring";
 import { useBilingual, formatI18nTemplate, translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import type { Scene3dInplaceToolsBridge } from "../scene3d/integration/scene3d-inplace-contract";
 import { CheckCircle2, Cpu, Loader2, RotateCcw, TriangleAlert } from "lucide-react";
@@ -158,6 +161,7 @@ interface StudioBg3dViewPanelContext {
   readonly Ruler: typeof import("lucide-react").Ruler;
 }
 export interface StudioBg3dViewPanelProps extends StudioBg3dWorkbenchHostPorts {
+  readonly sectionPorts?: import("./studio-bg3d-section-ports").StudioBg3dSectionPorts;
   readonly engineDiagnostics?: import("../scene3d/studio-scene3d-gpu-diagnostics").StudioScene3dGpuDiagnostics;
   readonly inplaceTools?: Scene3dInplaceToolsBridge;
   readonly hidden: boolean;
@@ -181,6 +185,8 @@ export interface StudioBg3dViewPanelProps extends StudioBg3dWorkbenchHostPorts {
   readonly onSyncCameraTo2dPerspective?: (sync: import("./studio-bg3d-perspective-sync").StudioBg3dCameraPerspectiveSyncPayload) => void;
   /** 시네마틱 디렉터의 컷 비율을 문서 캡처 프레임 비율(output.exportAspectRatio)에 잇는 명령. */
   readonly onSetCaptureAspectRatio?: (ratio: number | null) => void;
+  readonly onEditShotAspect?: StudioBg3dShotAspectCommand; readonly shotThumbnails?: import("./useStudioBg3dShotThumbnails").StudioBg3dShotThumbnails;
+  readonly shotOutputViewport?: StudioBg3dShotOutputViewport;
   /**
    * 임의 각도 일괄 캡처 결과 문서(후보 샷 세트 추가 또는 후보 적용)를 한 번의
    * 커밋으로 반영한다. 없으면 다각도 캡처 패널 자체가 표시되지 않는다.
@@ -396,6 +402,7 @@ export function StudioBg3dBabylonDiagnostic({
 }
 
 export function StudioBg3dViewPanel({
+  sectionPorts,
   hidden,
   context,
   enginePlan,
@@ -412,7 +419,7 @@ export function StudioBg3dViewPanel({
   aiReferenceBusy = false,
   aiReferenceDisabled = false,
   onOpenPrecisionModeler, onSyncCameraTo2dPerspective,
-  onCaptureMultiAngleBatch,
+  onCaptureMultiAngleBatch, onEditShotAspect, shotThumbnails, shotOutputViewport,
 }: StudioBg3dViewPanelProps) {
   const tiledCopy = useBilingual("scene3d-tiled-output");
   const {
@@ -471,7 +478,6 @@ export function StudioBg3dViewPanel({
     applySavedShot,
     moveSavedShot,
     removeSavedShot,
-    Trash2,
     CAMERA_PRESETS,
     applyCameraPreset,
     zoomCameraBy,
@@ -523,12 +529,6 @@ export function StudioBg3dViewPanel({
     fogSliderMax,
     STUDIO_BG3D_FOG_MIN_GAP,
     fogFar,
-    Scissors,
-    sectionPlane,
-    setSectionPlane,
-    STUDIO_BG3D_SECTION_AXES,
-    STUDIO_BG3D_SECTION_AXIS_LABELS,
-    STUDIO_BG3D_SECTION_OFFSET_LIMIT,
     scaleGuideVisible,
     setScaleGuideVisible,
     Ruler,
@@ -585,7 +585,7 @@ export function StudioBg3dViewPanel({
                           });
                         }}
                         className={cx(
-                          "min-h-11 rounded-lg px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent sm:min-h-9",
+                          "min-h-11 rounded-lg px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
                           active
                             ? "bg-accent text-on-accent shadow-sm"
                             : "text-fg-3 hover:bg-raised hover:text-fg",
@@ -662,7 +662,7 @@ export function StudioBg3dViewPanel({
                       disabled={isCapturing || isRestoringScene || physicsInteractionLocked}
                       placeholder={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷 {v0}"), { v0: String((sceneBaseDocument.shots?.length ?? 0) + 1) })}
                       onChange={(event) => setShotNameDraft(event.target.value)}
-                      className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
+                      className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
                     />
                   </label>
                   <div className="mt-2 grid grid-cols-2 gap-2">
@@ -710,22 +710,23 @@ export function StudioBg3dViewPanel({
                       <span className="flex gap-1">
                         <button
                           type="button"
-                          className="min-h-11 min-w-11 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 sm:min-h-8 sm:min-w-0"
+                          className="min-h-11 min-w-11 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
                           disabled={isCapturing || savedShots.length === 0}
                           onClick={() => setShotBatchExcludedIds(new Set())}
                         >
                           {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "전체")}</button>
                         <button
                           type="button"
-                          className="min-h-11 min-w-11 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 sm:min-h-8 sm:min-w-0"
+                          className="min-h-11 min-w-11 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
                           disabled={isCapturing || savedShots.length === 0}
                           onClick={() => setShotBatchExcludedIds(new Set(savedShots.map(({ id }) => id)))}
                         >
                           {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "해제")}</button>
                       </span>
                     </div>
-                    <label className="mt-2 flex min-h-10 items-center justify-between gap-2 border-t border-line/70 pt-2 text-xs font-semibold text-fg-3">
+                    <label className="mt-2 flex min-h-11 items-center justify-between gap-2 border-t border-line/70 pt-2 text-xs font-semibold text-fg-3">
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "배치 출력 최대 높이")}<select
+                        data-select-native
                         value={String(shotBatchExportHeight)}
                         disabled={isCapturing}
                         onChange={(event) => setShotBatchExportHeight(
@@ -733,7 +734,7 @@ export function StudioBg3dViewPanel({
                             ? "per-shot"
                             : Number(event.target.value),
                         )}
-                        className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                        className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       >
                         <option value="per-shot">{translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷별 저장 최대값")}</option>
                         {LT_EXPORT_HEIGHTS.map((height) => (
@@ -756,7 +757,7 @@ export function StudioBg3dViewPanel({
                           <label
                             key={pass}
                             className={cx(
-                              "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold sm:min-h-9",
+                              "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold",
                               shotBatchPasses.has(pass)
                                 ? "border-accent/60 bg-accent-soft text-accent"
                                 : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -779,7 +780,7 @@ export function StudioBg3dViewPanel({
                           </label>
                         ))}
                       </div>
-                      <label className="mt-2 flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2">
+                      <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2">
                         <input
                           type="checkbox"
                           checked={shotBatchIncludeLayeredPsd}
@@ -793,7 +794,7 @@ export function StudioBg3dViewPanel({
                         </span>
                       </label>
                       <StudioBg3dPsdOutputNotice includeLayeredPsd={shotBatchIncludeLayeredPsd} disabled={isCapturing} onSelectPng={() => setShotBatchIncludeLayeredPsd(false)} />
-                      <label className="mt-2 flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2">
+                      <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2">
                         <input
                           type="checkbox"
                           checked={shotBatchIncludeContactSheet}
@@ -870,102 +871,10 @@ export function StudioBg3dViewPanel({
                     </div>
                   ) : null}
 
-                  {(sceneBaseDocument.shots?.length ?? 0) > 0 ? (
-                    <ul
-                      aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "저장된 컷")}
-                      className="mt-3 max-h-48 space-y-1 overflow-y-auto overscroll-contain pr-1"
-                    >
-                      {sceneBaseDocument.shots?.map((shot, index) => {
-                        const active = sceneBaseDocument.activeShotId === shot.id;
-                        return (
-                          <li key={shot.id} className="flex items-stretch gap-1">
-                            <label className="grid min-h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-transparent hover:border-line hover:bg-raised sm:min-h-9 sm:w-8">
-                              <span className="sr-only">{shot.name} {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "배치 렌더 선택")}</span>
-                              <input
-                                type="checkbox"
-                                aria-label={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "{v0} 배치 렌더 선택"), { v0: String(shot.name) })}
-                                checked={!shotBatchExcludedIds.has(shot.id)}
-                                disabled={isCapturing || isRestoringScene || physicsInteractionLocked}
-                                onChange={(event) => setShotBatchExcludedIds((current) => {
-                                  const next = new Set(current);
-                                  if (event.target.checked) next.delete(shot.id);
-                                  else next.add(shot.id);
-                                  return next;
-                                })}
-                                className="size-4 accent-accent"
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              aria-current={active ? "true" : undefined}
-                              disabled={isCapturing || isRestoringScene || physicsInteractionLocked}
-                              onClick={() => applySavedShot(shot.id)}
-                              className={cx(
-                                "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition-colors sm:min-h-9",
-                                active
-                                  ? "border-accent/60 bg-accent-soft font-bold text-accent"
-                                  : "border-transparent text-fg-2 hover:border-line hover:bg-raised hover:text-fg",
-                              )}
-                            >
-                              <span className="w-5 shrink-0 text-right text-xs tabular-nums text-fg-3">
-                                {index + 1}
-                              </span>
-                              <span className="min-w-0 flex-1 truncate">{shot.name}</span>
-                              {active ? (
-                                <span className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent">
-                                  {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "마지막 선택")}</span>
-                              ) : null}
-                            </button>
-                            <div className="flex shrink-0 items-stretch overflow-hidden rounded-lg border border-line bg-card">
-                              <button
-                                type="button"
-                                aria-label={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "{v0} 위로 이동"), { v0: String(shot.name) })}
-                                title={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "위로 이동")}
-                                disabled={
-                                  index === 0 ||
-                                  isCapturing ||
-                                  isRestoringScene ||
-                                  physicsInteractionLocked
-                                }
-                                onClick={() => moveSavedShot(shot.id, index - 1)}
-                                className="grid min-h-11 w-11 place-items-center border-r border-line text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-9 sm:w-9"
-                              >
-                                ↑
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "{v0} 아래로 이동"), { v0: String(shot.name) })}
-                                title={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "아래로 이동")}
-                                disabled={
-                                  index === (sceneBaseDocument.shots?.length ?? 0) - 1 ||
-                                  isCapturing ||
-                                  isRestoringScene ||
-                                  physicsInteractionLocked
-                                }
-                                onClick={() => moveSavedShot(shot.id, index + 1)}
-                                className="grid min-h-11 w-11 place-items-center border-r border-line text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-9 sm:w-9"
-                              >
-                                ↓
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "{v0} 삭제"), { v0: String(shot.name) })}
-                                title={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "삭제 · 실행 취소 가능")}
-                                disabled={isCapturing || isRestoringScene || physicsInteractionLocked}
-                                onClick={() => removeSavedShot(shot.id)}
-                                className="grid min-h-11 w-11 place-items-center text-fg-3 hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-9 sm:w-9"
-                              >
-                                <Trash2 size={13} aria-hidden />
-                              </button>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : (
-                    <p className="mt-3 rounded-lg border border-dashed border-line px-3 py-2.5 text-center text-xs leading-relaxed text-fg-3">
-                      {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "원하는 구도를 만든 뒤 현재 컷을 기록하세요. 같은 3D 장면에서 여러 웹툰 칸을 빠르게 오갈 수 있어요.")}</p>
-                  )}
+                  <StudioBg3dShotList document={sceneBaseDocument} excludedIds={shotBatchExcludedIds}
+                    onSetExcludedIds={setShotBatchExcludedIds} onApply={applySavedShot} onMove={moveSavedShot} onRemove={removeSavedShot}
+                    onEditAspect={onEditShotAspect} viewport={shotOutputViewport} thumbnails={shotThumbnails}
+                    disabled={isCapturing || isBatchRenderingShots || isRestoringScene || physicsInteractionLocked} />
                 </div>
 
                 <div className="mb-1">
@@ -1066,7 +975,7 @@ export function StudioBg3dViewPanel({
                           aria-pressed={currentFocalLengthMm === preset.focalLengthMm}
                           disabled={isCapturing || isBatchRenderingShots || isRestoringScene || physicsInteractionLocked || isMainOrtho}
                           className={cx(
-                            "rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
+                            "min-h-11 min-w-11 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
                             currentFocalLengthMm === preset.focalLengthMm &&
                               "border-accent/60 bg-accent-soft text-accent",
                           )}
@@ -1140,7 +1049,7 @@ export function StudioBg3dViewPanel({
                       step={1}
                       value={currentDutchRollDegrees}
                       valueText={`${currentDutchRollDegrees}°`}
-                      disabled={cameraControlsDisabled}
+                      disabled={cameraControlsDisabled || twoPointPerspectiveActive}
                       onChange={(degrees) => previewCameraLens((view) => {
                         const up = createStudioBg3dCameraUpForDutchRoll(view, degrees);
                         return up ? { up } : {};
@@ -1190,7 +1099,7 @@ export function StudioBg3dViewPanel({
                     onPreviewShift={(lensShift) => previewCameraLens(() => ({ lensShift }))}
                     onFinishShift={finishCameraLensGesture}
                     onResetShift={() => updateCameraLens(() => ({ lensShift: [0, 0] }))}
-                    onApplyTwoPointPerspective={applyTwoPointPerspective}
+                    onApplyTwoPointPerspective={() => twoPointPerspectiveActive ? updateCameraLens(() => ({ twoPointLocked: false })) : applyTwoPointPerspective()}
                     camera={sceneBaseDocument.camera} exportAspectRatio={sceneBaseDocument.output.exportAspectRatio ?? null}
                     onSyncCameraTo2dPerspective={onSyncCameraTo2dPerspective}
                   />
@@ -1297,7 +1206,7 @@ export function StudioBg3dViewPanel({
                         aria-pressed={Math.abs(sunRigConfig.timeOfDayHours - preset.timeOfDayHours) < 0.01}
                         disabled={isCapturing || isRestoringScene || physicsInteractionLocked}
                         className={cx(
-                          "rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
+                          "min-h-11 min-w-11 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
                           Math.abs(sunRigConfig.timeOfDayHours - preset.timeOfDayHours) < 0.01 &&
                             "border-accent/60 bg-accent-soft text-accent",
                         )}
@@ -1442,7 +1351,7 @@ export function StudioBg3dViewPanel({
                       <p className="mt-1 text-xs leading-relaxed text-fg-3">
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "멀어지는 건물과 소품을 대기색에 자연스럽게 섞어 웹툰 배경의 깊이감을 만들어요.")}</p>
                     </div>
-                    <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 sm:min-h-9">
+                    <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2">
                       <input
                         type="checkbox"
                         aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "3D 공간 안개 사용")}
@@ -1472,7 +1381,7 @@ export function StudioBg3dViewPanel({
                           disabled={!sceneBaseDocument.background.fogEnabled}
                           className={cx(
                             CONTROL_BUTTON,
-                            "min-h-10 shrink-0 border-line bg-card px-3 text-fg-2 hover:bg-raised hover:text-fg sm:min-h-9",
+                            "min-h-11 shrink-0 border-line bg-card px-3 text-fg-2 hover:bg-raised hover:text-fg",
                             sceneBaseDocument.background.fogNear === preset.near &&
                               sceneBaseDocument.background.fogFar === preset.far &&
                               "border-accent/60 bg-accent-soft text-accent",
@@ -1504,7 +1413,7 @@ export function StudioBg3dViewPanel({
                         onChange={(event) => updateBackgroundSettings({ fogColor: event.target.value })}
                         onBlur={finishLtDocumentGesture}
                         onPointerUp={finishLtDocumentGesture}
-                        className="size-11 cursor-pointer rounded-lg border border-line bg-transparent p-1 sm:size-9"
+                        className="size-11 cursor-pointer rounded-lg border border-line bg-transparent p-1"
                       />
                     </label>
 
@@ -1568,73 +1477,7 @@ export function StudioBg3dViewPanel({
                   </div>
                 </div>
 
-                <div className="mt-5 border-t border-line pt-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
-                        <Scissors size={15} className="text-accent" aria-hidden />
-                        {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "단면 컷")}</h3>
-                      <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                        {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "벽이나 천장을 잘라내 바깥에서 실내를 들여다보는 컷을 만들어요. 잘린 상태 그대로 캡처돼요.")}</p>
-                    </div>
-                    <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 sm:min-h-9">
-                      <input
-                        type="checkbox"
-                        aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "단면 컷 사용")}
-                        checked={sectionPlane.enabled}
-                        onChange={(event) => setSectionPlane((current) => ({
-                          ...current,
-                          enabled: event.target.checked,
-                        }))}
-                        className="size-4 accent-accent"
-                      />
-                      {sectionPlane.enabled ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "켜짐") : translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "꺼짐")}
-                    </label>
-                  </div>
-                  <div
-                    className={cx(
-                      "mt-3 space-y-2 transition-opacity duration-150 motion-reduce:transition-none",
-                      !sectionPlane.enabled && "pointer-events-none opacity-45",
-                    )}
-                    aria-disabled={!sectionPlane.enabled}
-                  >
-                    <div className="flex gap-1.5" role="group" aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "단면 축")}>
-                      {STUDIO_BG3D_SECTION_AXES.map((axis) => (
-                        <button
-                          key={axis}
-                          type="button"
-                          aria-pressed={sectionPlane.axis === axis}
-                          disabled={!sectionPlane.enabled}
-                          className={cx(
-                            CONTROL_BUTTON,
-                            "flex-1 border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-                            sectionPlane.axis === axis && "border-accent/60 bg-accent-soft text-accent",
-                          )}
-                          onClick={() => setSectionPlane((current) => ({ ...current, axis }))}
-                        >
-                          {STUDIO_BG3D_SECTION_AXIS_LABELS[axis]}
-                        </button>
-                      ))}
-                    </div>
-                    <LtRangeControl
-                      id="bg3d-section-offset"
-                      label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "절단 위치")}
-                      min={-STUDIO_BG3D_SECTION_OFFSET_LIMIT}
-                      max={STUDIO_BG3D_SECTION_OFFSET_LIMIT}
-                      step={0.1}
-                      value={sectionPlane.offset}
-                      valueText={`${round(sectionPlane.offset, 1)}m`}
-                      disabled={!sectionPlane.enabled}
-                      onChange={(offset) => setSectionPlane((current) => ({ ...current, offset }))}
-                    />
-                    <LtToggleRow
-                      label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "반대쪽 잘라내기")}
-                      checked={sectionPlane.flip}
-                      disabled={!sectionPlane.enabled}
-                      onChange={(flip) => setSectionPlane((current) => ({ ...current, flip }))}
-                    />
-                  </div>
-                </div>
+                <StudioBg3dSectionPanel ports={sectionPorts} />
 
                 <div className="mt-5 border-t border-line pt-4">
                   <label className="flex items-start gap-2.5">

@@ -99,6 +99,30 @@ export class InMemoryEducationStore implements EducationStore {
       .sort((a, b) => a.joinedAt.valueOf() - b.joinedAt.valueOf());
   }
 
+  async getEnrollment(institutionId: string, ownerId: string) {
+    const school = this.institutions.get(institutionId);
+    if (school?.ownerId !== ownerId || school.status !== "active") return null;
+    const members = [...this.members.values()].filter((member) => {
+      const group = this.classes.get(member.classId);
+      return group?.institutionId === institutionId && group.status === "active"
+        && member.role === "student" && member.status === "active";
+    });
+    const recordedSeats = [...this.licenses.values()]
+      .filter((entry) => entry.institutionId === institutionId && entry.status === "recorded")
+      .reduce((sum, entry) => sum + entry.seats, 0);
+    return { students: new Set(members.map((m) => m.userId)).size, memberships: members.length, recordedSeats };
+  }
+
+  async removeStudent(classId: string, memberId: string, studentId: string, joinedAt: string, actorId: string) {
+    const group = this.classes.get(classId);
+    if (!group || !this.canManageClass(classId, actorId) || studentId === actorId
+      || this.institutions.get(group.institutionId)?.ownerId === studentId) return null;
+    const target = this.members.get(memberId);
+    if (target?.classId !== classId || target.role !== "student" || target.status !== "active"
+      || target.userId !== studentId || target.joinedAt.toISOString() !== joinedAt) return null;
+    return this.updateClassMember(memberId, { status: "removed" });
+  }
+
   async listMembershipsByUser(userId: string) {
     return [...this.members.values()]
       .filter((row) => row.userId === userId && row.status === "active")
@@ -131,7 +155,7 @@ export class InMemoryEducationStore implements EducationStore {
     return updated;
   }
 
-  private canManageInvites(classId: string, actorId: string) {
+  private canManageClass(classId: string, actorId: string) {
     const group = this.classes.get(classId);
     if (group?.status !== "active") return false;
     const school = this.institutions.get(group.institutionId);
@@ -140,7 +164,7 @@ export class InMemoryEducationStore implements EducationStore {
   }
 
   async createStudentInvites(records: Omit<EducationClassInviteRecord, "createdAt">[]) {
-    if (records.some((row) => !this.canManageInvites(row.classId, row.createdBy)
+    if (records.some((row) => !this.canManageClass(row.classId, row.createdBy)
       || row.role !== "student" || row.maxUses !== 1)) return [];
     const rows = records.map((row) => ({ ...row, createdAt: new Date() }));
     for (const row of rows) this.invites.set(row.id, row);
@@ -148,7 +172,7 @@ export class InMemoryEducationStore implements EducationStore {
   }
 
   async revokeInvite(classId: string, inviteId: string, actorId: string) {
-    if (!this.canManageInvites(classId, actorId)) return null;
+    if (!this.canManageClass(classId, actorId)) return null;
     const current = this.invites.get(inviteId);
     if (!current || current.classId !== classId) return null;
     return this.updateInvite(inviteId, { revokedAt: current.revokedAt ?? new Date() });

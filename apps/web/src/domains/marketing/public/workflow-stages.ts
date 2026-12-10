@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { FootageClip } from "@/shared/components/manuscript/footage/footage-types";
 import type { WorkflowVisual } from "@/shared/components/site-experience/workflow-illustration";
 
 /**
@@ -200,31 +201,23 @@ export const WORKFLOW_STAGE_ANCHORS: Readonly<Record<string, WorkflowStageId>> =
 
 export interface WorkflowStageClip {
   readonly stageId: WorkflowStageId;
-  readonly src: string;
-  readonly width: number;
-  readonly height: number;
+  readonly clip: FootageClip;
 }
 
 /**
- * 단계 패널의 배경 클립 — 단계 주제를 그린 생성형 AI 영상이라 실제 제품
- * 화면이 아니다. 자산 인벤토리의 정본은 domains/marketing/tool-clips.ts와
- * product-tour-clips.ts이고, 여기서는 단계와의 매핑만 소유한다.
- * - world(캐릭터·세계): 캐릭터 셰이퍼 클립 — 캐릭터 기준을 세우는 단계라서다.
- * - script(콘티·컷): 컷툰 클립 — 대본을 컷으로 나누는 단계라서다.
- * - art(작화): 투어 전환용으로 만든 드로잉 클립을 재배선했다.
- * - release(연재·운영): 게시·연재 클립 — 연재 캘린더와 회차 운영 단계라서다.
- * plan·review·save 단계는 주제가 1:1로 맞는 클립이 없어 배경을 두지 않는다
- * (plan의 스토리 클립과 review의 협업 클립은 /features 카테고리 헤더가 쓴다).
+ * 단계 칸의 제품 화면 녹화(무음, 한 번 재생 뒤 끝 프레임에 멈춤). 생성형 배경 영상은 실제 제품 화면이
+ * 아니라서 걷었다. 녹화는 scripts/footage/ 촬영기가 실제 편집기에서 찍는다.
+ * - art(작화): S1 "원고 그리기" — 새 빈 원고에 펜으로 한 획, 이 기기에 저장됨.
+ * 나머지 단계(세계·콘티·연재)는 녹화가 생기면 여기에 더한다.
  */
-export const WORKFLOW_STAGE_CLIPS: readonly WorkflowStageClip[] = [
-  { stageId: "world", src: "/brand/tool-clips/tool-shaper.mp4", width: 1344, height: 768 },
-  { stageId: "script", src: "/brand/tool-clips/tool-comic.mp4", width: 1344, height: 768 },
-  { stageId: "art", src: "/brand/product-tour/tour-transition-1-drawing.mp4", width: 1344, height: 768 },
-  { stageId: "release", src: "/brand/tool-clips/tool-publish.mp4", width: 1344, height: 768 },
-];
+const footage = import.meta.glob<FootageClip>(
+  "../../../shared/components/manuscript/footage/clips/editor-pen-stroke.generated.ts",
+  { eager: true, import: "editorPenStroke" },
+);
+const editorPenStroke = footage["../../../shared/components/manuscript/footage/clips/editor-pen-stroke.generated.ts"];
 
 export function workflowStageClip(stageId: string): WorkflowStageClip | undefined {
-  return WORKFLOW_STAGE_CLIPS.find((clip) => clip.stageId === stageId);
+  return stageId === "art" && editorPenStroke ? { stageId, clip: editorPenStroke } : undefined;
 }
 
 /** 역할이 나뉘어도 흐름이 이어지도록 각 역할이 다음 사람에게 넘기는 결과물. */

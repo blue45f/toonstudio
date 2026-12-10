@@ -119,7 +119,7 @@ describe("StudioInteractiveMotionStage & CreateStartPage integration", () => {
     expect(container.querySelector('[data-spectrum-domain="character"]')).not.toBeNull();
     expect(screen.queryByTestId("studio-interactive-motion-stage")).toBeNull();
     const toolbox = screen.getByTestId("create-start-toolbox");
-    fireEvent.click(within(toolbox).getByText("도구"));
+    fireEvent.click(within(toolbox).getByText("다른 도구로 시작"));
     fireEvent(toolbox, new Event("toggle"));
     expect(screen.queryByTestId("studio-interactive-motion-stage")).toBeNull();
     const preview = screen.getByTestId("create-motion-disclosure");

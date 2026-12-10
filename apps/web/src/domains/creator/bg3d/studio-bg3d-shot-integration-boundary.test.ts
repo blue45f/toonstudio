@@ -33,6 +33,11 @@ const shotBatchExportSource = readFileSync(
   new URL("./studio-bg3d-shot-batch-export-run.ts", import.meta.url),
   "utf8",
 );
+const batchSceneOwnerSource = readFileSync(new URL("./studio-bg3d-shot-batch-scene-owner.ts", import.meta.url), "utf8");
+const shotListSource = readFileSync(new URL("./StudioBg3dShotList.tsx", import.meta.url), "utf8");
+const framedBatchSource = readFileSync(new URL("./studio-bg3d-framed-batch-capture.ts", import.meta.url), "utf8");
+const captureFrameSource = readFileSync(new URL("./studio-bg3d-shot-capture-frame.ts", import.meta.url), "utf8");
+const dollyZoomSource = readFileSync(new URL("./useStudioBg3dDollyZoom.ts", import.meta.url), "utf8");
 
 function exportedFunctionSlice(moduleSource: string, name: string): string {
   const start = moduleSource.indexOf(`function ${name}(`);
@@ -104,7 +109,8 @@ describe("Studio BG3D shot UI integration boundary", () => {
     expect(handler).toContain("setCustomModels(projected.customModels)");
     expect(handler).toContain("viewportApiRef.current?.applyView(appliedDocument.camera)");
     expect(handler).toContain("collectStudioBg3dEffectivelyVisibleEntityIds(appliedDocument.nodes)");
-    expect(source).toContain("onClick={() => applySavedShot(shot.id)}");
+    expect(source).toContain("onApply={applySavedShot}");
+    expect(shotListSource).toContain("disabled={disabled} onClick={() => onApply(shot.id)}");
     // 2026-10-25(b5302793): @ts-nocheck·any 정리로 추출된 뷰모델의 콜백 매개변수에 타입 주석이 붙었다.
     expect(source).toContain(': selectedEntities.every((entity: any) => !effectivelyVisibleLayerIds.has(entity.id))');
   });
@@ -139,7 +145,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
     expect(runtimeInitialization).toContain("try {");
     expect(runtimeInitialization).toContain("createStudioBg3dShotBatchRecoveryStore()");
     expect(runtimeInitialization).toContain("} catch (cause) {");
-    expect(runtimeInitialization).toContain("finishShotBatchBeforeSession(");
+    expect(runtimeInitialization).toContain("finishOwnedShotBatch(");
 
     // Capture keeps the stable main View alive; the planning adapter/API must therefore be reused
     // instead of waiting for a replacement that would restart linked character generations.
@@ -213,11 +219,11 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "sourceSize.height === batchPlan.captureOwner.sourceHeight",
       "if (captureOwnerMismatches.length > 0)",
       'verifySharedCharacterCaptureAuthority(\n              sharedCharacterAuthorityLease,\n              "raster"',
-      "captured = await captureStudioBg3dRaster(",
-      "width: shot.capture.width",
-      "height: shot.capture.height",
-      "background: shot.capture.background",
-      "includeDepth: shot.capture.includeDepth",
+      "const framed = await captureStudioBg3dFramedBatchShot({",
+      "camera: captureRef.current.adapter === captureAdapter ? captureRef.current.camera ?? null : null",
+      "owner: batchPlan.captureOwner, shot, output: applied.output, maxRenderPixels: appliedCaptureQuality.maxRenderPixels",
+      "signal: controller.signal, expectedEnvironmentFingerprint",
+      "captured = framed.captured; tiledArtifacts = framed.tiledArtifacts",
       'verifySharedCharacterCaptureAuthority(\n          sharedCharacterAuthorityLease,\n          "receipt"',
       "const shotArtifacts = tiledArtifacts ?? await buildStudioBg3dShotArtifacts({",
       "captured: captured!,",
@@ -230,7 +236,25 @@ describe("Studio BG3D shot UI integration boundary", () => {
     expect(handler).not.toContain("firstShotRequiresViewportReplacement");
     expect(handler).not.toContain("pendingInitialCameraRef.current = isQuadView");
     expect(handler).toContain("signal: controller.signal");
-    expect(handler).toContain("timeoutMs: 30_000");
+    expect(framedBatchSource).toContain('import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission"');
+    expectInOrder(framedBatchSource, [
+      "return withStudioBg3dShotCaptureFrame({ owner: input.owner, capture: shot.capture, camera: input.camera, signal }",
+      "await input.assertCurrent()",
+      "runtime.studioBg3dBatchNeedsTiles(adapter, shot.capture.width * shot.capture.height, input.maxRenderPixels, includeNormals)",
+      "const tiledArtifacts = await runtime.buildStudioBg3dTiledShotArtifacts({",
+      "includeNormals, signal, expectedEnvironmentFingerprint, assertCurrent: input.assertCurrent",
+      "const captured = await captureStudioBg3dRasterSettled(adapter, {",
+      "width: shot.capture.width, height: shot.capture.height, background: shot.capture.background",
+      "includeDepth: shot.capture.includeDepth",
+      "signal, timeoutMs: 30_000, expectedEnvironmentFingerprint",
+    ]);
+    expectInOrder(captureFrameSource, [
+      "hasValidStudioBg3dShotFraming(input.owner, input.capture)",
+      "input.signal?.throwIfAborted()",
+      "const frame = resolveStudioBg3dCaptureFrame({",
+      "const release = applyStudioBg3dCaptureFrameViewOffset(input.camera, frame, viewport)",
+      "try { return await capture(); } finally { release(); }",
+    ]);
     expect(handler).not.toContain("renderStudioBg3dLtLayersInWorker(");
     expect(handler).not.toContain("encodeStudioBg3dLtCompositeToPngBlob(");
     expect(handler).not.toContain("buildStudioBg3dShotLayeredPsdInWorker(");
@@ -258,7 +282,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "const authorizedAt = Date.now()",
       "isLocallyCurrent: () => {",
       "assertStudioBg3dCaptureEnvironmentCurrent(shotArtifacts, expectedEnvironmentFingerprint)",
-      "return componentActiveRef.current && !controller.signal.aborted",
+      "return ownership.isCurrent() && componentActiveRef.current && !controller.signal.aborted",
       "shotBatchAbortRef.current === controller",
       "shotBatchAuthorizationEpochRef.current === authorizationEpoch",
       "images.push(...shotArtifacts.images)",
@@ -295,7 +319,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
     expectInOrder(handler, [
       "await commitStudioBg3dShotBatchDownload({",
       "signal: controller.signal",
-      "isActive: () => componentActiveRef.current",
+      "isActive: ownership.isCurrent",
       "assertAccess: assertRecoveryAccess",
       "markDownloadRequested: () =>",
       "shotBatchRecoveryStore.markDownloadRequested(recoverySession)",
@@ -308,18 +332,28 @@ describe("Studio BG3D shot UI integration boundary", () => {
     const outerFinally = handler.lastIndexOf("} finally {");
     expect(outerFinally).toBeGreaterThanOrEqual(0);
     expectInOrder(handler.slice(outerFinally), [
-      "setSceneBaseDocument(originalSceneBaseDocument)",
+      "const restoreFailed = await ownership.restore({",
       "view: originalLiveView",
+      "setSceneBaseDocument(originalSceneBaseDocument)",
       "const recoveryRelease = shotBatchRecoveryStore.release(recoverySession)",
       "await Promise.race([",
       "shotBatchRecoveryRef.current = null",
-      "shotBatchRecoveryScopeRef.current = null",
-      "setIsCapturing(false)",
+      "finishOwnedShotBatch(restoreFailed",
     ]);
-    expect(handler).toContain(
-      "pendingInitialCameraRef.current = restoreFailed ? originalLiveView : null",
-    );
-    expect(source).toContain("if (isRestoringScene || isBatchRenderingShots) return;");
+    expect(handler).toContain("createStudioBg3dShotBatchSceneOwner(ctx, controller, authorizationEpoch)");
+    expect(handler).toContain("ownership.applyScene(() => {");
+    expect(handler).toContain("ownership.releaseControls((canPublish) => {");
+    expect(source).toContain("physicsRuntimeSourceRef, modalAssetSessionRef,");
+    expect(batchSceneOwnerSource).toContain("ports.physicsRuntimeSourceRef.current === ownedScene");
+    expect(batchSceneOwnerSource).toContain("ports.modalAssetSessionRef.current === session");
+    expect(batchSceneOwnerSource).toContain("ports.shotBatchAbortRef.current === controller");
+    expect(batchSceneOwnerSource).toContain("if (!isCurrent()) return false;");
+    expect(batchSceneOwnerSource).toContain("ports.pendingInitialCameraRef.current = failed ? input.view : null");
+    expectInOrder(source, [
+      "if (isRestoringScene || isBatchRenderingShots || isCapturing || isTransforming) return;",
+      "return scheduleStudioBg3dSceneHistoryCheckpoint({",
+      "isBlocked: () => captureInFlightRef.current || Boolean(cameraLensGestureBeforeViewRef.current)",
+    ]);
     expect(source).toContain("onClick={() => shotBatchAbortRef.current?.abort()}");
     expect(source).toContain("setShotBatchExcludedIds");
     expect(source).toContain("STUDIO_BG3D_SHOT_BATCH_PASS_LABELS[pass]");
@@ -343,11 +377,21 @@ describe("Studio BG3D shot UI integration boundary", () => {
     expect(transition.lastIndexOf("await waitForStudioBg3dCapturePhase(input.waitForPaintFrame()")).toBeGreaterThan(
       transition.indexOf("api.applyView(input.view)"),
     );
-    expect(source).toContain("onReady={handleViewportReady}");
-    expect(source).toContain("if (api && pendingView)");
-    expect(source).toContain(
+    expect(source).toContain("onReady={h.dollyZoom?.onViewportReady ?? handleViewportReady}");
+    expect(source).toContain("pendingCameraRef: h.pendingInitialCameraRef, onViewportReady: h.handleViewportReady");
+    const dollyReady = dollyZoomSource.slice(dollyZoomSource.indexOf("const onViewportReady = useCallback("));
+    expectInOrder(dollyReady, [
+      "if (api !== live.current.viewportRef.current) controller.cancel()",
+      "live.current.onViewportReady(api)",
+    ]);
+    const viewportReady = source.slice(source.indexOf("const handleViewportReady = useCallback("));
+    expectInOrder(viewportReady, [
+      "if (api === null) rememberStudioBg3dCameraBeforeViewportRemount(viewportApiRef.current, pendingInitialCameraRef)",
+      "viewportApiRef.current = api",
+      "const pendingView = pendingInitialCameraRef.current",
+      "if (api && pendingView)",
       "applyOrDeferStudioBg3dHistoryCamera(api, pendingInitialCameraRef, pendingView)",
-    );
+    ]);
     expect(cameraApplicationSource).not.toContain("camera.copy(projection, false)");
   });
 });

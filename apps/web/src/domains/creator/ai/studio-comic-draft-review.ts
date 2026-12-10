@@ -77,6 +77,7 @@ export function reviewStudioComicPanelDraft(current: Session, issued: Session, p
     characterDescription: plan.characterDescription,
     planningProvenance: plan.provenance ?? undefined,
     status: "ready",
+    stage: "direction",
   };
   if (new TextEncoder().encode(JSON.stringify({ ...current, ...patch })).byteLength > SESSION_BYTES_LIMIT) throw new StudioComicDraftReviewError(
     "그림과 원고를 합친 대본 저장 크기를 넘었어요. 기존 컷과 그림은 보존했어요. 새 세션에서 이어가 주세요.",

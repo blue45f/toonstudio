@@ -19,6 +19,7 @@ import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime
 import { fingerprintStudioBg3dModelSourceRestriction, readStudioBg3dEffectiveModelSourceRestriction } from "./studio-bg3d-model-source-restriction";
 import { resolveStudioBg3dModelExportProvenance, assertStudioBg3dModelExportReceiptCurrent } from "./studio-bg3d-model-export-provenance";
 import type { StudioBg3dModelSourceRestrictionV1 } from "./studio-bg3d-model-source-restriction";
+import { usesStudioBg3dSurfaceMaterialEditing } from "../contracts/studio-bg3d-material-dependencies";
 
 export interface StudioBg3dAuthoredModelEditSourceHost extends StudioBg3dPrimitiveEditSourceHost {
   readonly modelRenderer?: unknown;
@@ -203,6 +204,9 @@ function canonicalSelection(host: StudioBg3dAuthoredModelEditSourceHost): Studio
   const cache = readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, model.modelId, materialBackend);
   if (!cache) return failure("model-loading", "모델 원본 캐시를 준비 중이에요. 모델이 표시된 뒤 다시 시도하세요.");
   const attachment = normalizeStudioBg3dGlbAttachment(host.attachmentByStorageModelIdRef.current.get(model.modelId));
+  if (attachment && usesStudioBg3dSurfaceMaterialEditing(adapted.value.document.materialEditing, model, attachment.hash)) {
+    return failure("unsupported-material", "공유 재질이나 표면 칠하기가 있는 모델은 재질 연결 보존을 위해 원본 면 교체를 지원하지 않아요.");
+  }
   const record = cache.record;
   if (!attachment || attachment.id === model.modelId || node.attachmentId !== attachment.id
     || host.storageModelIdByAttachmentIdRef.current.get(attachment.id) !== model.modelId || record.id !== model.modelId

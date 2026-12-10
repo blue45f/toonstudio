@@ -1,3 +1,5 @@
+import { StudioBg3dDistanceLineControls, StudioBg3dDistanceToneControls } from "./StudioBg3dDistanceStyleControls";
+import { StudioBg3dLtStylePreview } from "./StudioBg3dLtStylePreview";
 import { StudioThreeDToggleIndicator } from "../StudioThreeDToggle";
 
 import { useT } from "@/shared/lib/i18n";
@@ -32,6 +34,7 @@ type LtUserPresetNotice = Readonly<{
 type LtEditorSection = "line" | "tone";
 
 interface StudioBg3dLtPanelContext {
+  readonly ltStylePreview?: import("./studio-bg3d-lt-style-preview").StudioBg3dLtStylePreviewHost;
   readonly ScanLine: typeof import("lucide-react").ScanLine;
   readonly SlidersVertical: typeof import("lucide-react").SlidersVertical;
   readonly magicLayerEnabled: boolean;
@@ -663,6 +666,7 @@ export function StudioBg3dLtPanel({
                     onChange={(strength) => updateLtLineSettings({ strength })}
                   />
 
+                  <StudioBg3dDistanceLineControls line={ltLineSettings} onChange={updateLtLineSettings} referenceHeight={context.ltStylePreview?.readReferenceHeight()} disabled={magicLayerBusy} />
                   <StudioBg3dLtLineDetailControls
                     ltLineSettings={ltLineSettings}
                     updateLtLineSettings={updateLtLineSettings}
@@ -673,6 +677,7 @@ export function StudioBg3dLtPanel({
                 </div>
 
                 <div hidden={ltEditorSection !== "tone"} className="mt-3">
+                  <StudioBg3dDistanceToneControls tone={ltToneSettings} onChange={updateLtToneSettings} disabled={magicLayerBusy} contextKey={sceneBaseDocument} />
                   <label htmlFor="bg3d-lt-tone-mode" className="flex min-h-11 items-center justify-between gap-3 border-b border-line/70 py-1.5 text-xs font-semibold text-fg-2">
                     베이스 방식
                     <select
@@ -782,6 +787,7 @@ export function StudioBg3dLtPanel({
                     </>
                   )}
                 </div>
+                {context.ltStylePreview ? <StudioBg3dLtStylePreview scene={sceneBaseDocument} host={context.ltStylePreview} hidden={hidden} /> : null}
               </section>
   );
 }

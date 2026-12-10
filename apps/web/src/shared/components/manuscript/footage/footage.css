@@ -1,0 +1,118 @@
+/*
+ * 녹화 액자 — 종이 8px 여백 · 먹 1.25px 테(재생 중 2.5px) · 재단선 · 오른쪽 아래로 어긋나 찍힌 망점 판 · 박자 띠.
+ * 색은 print-tokens 의 종이·먹·판만 쓴다(종이는 두 테마에서 같은 종이색). 판 색은 면(망점)에만.
+ */
+.footage { --ms-sheet-pad: 0.5rem; width: 100%; }
+.footage > .ms-sheet__paper { position: relative; }
+
+.footage-plate {
+  position: absolute;
+  right: 0.2rem;
+  bottom: 2.1rem;
+  width: 42%;
+  height: 46%;
+  z-index: 0;
+  clip-path: polygon(100% 8%, 100% 100%, 6% 100%);
+  background-image: radial-gradient(circle at center, var(--print-plate) 0 42%, transparent 46%);
+  background-size: 6px 6px;
+  pointer-events: none;
+}
+.footage:not(:has(.footage-beats)) .footage-plate { bottom: 0.2rem; }
+
+.footage-media {
+  position: relative;
+  z-index: 1;
+  aspect-ratio: var(--footage-ratio, 16 / 10);
+  overflow: hidden;
+  background: var(--print-paper);
+  outline: 1.25px solid var(--print-ink);
+  outline-offset: 0;
+}
+.footage-media[data-footage-state="playing"] { outline-width: 2.5px; }
+
+.footage-poster,
+.footage-video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.footage-still { position: absolute; inset: 0; }
+.footage-still > * { width: 100%; height: 100%; }
+
+.footage-badge {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--print-ink);
+  background: var(--print-paper);
+  color: var(--print-ink);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.footage-toggle {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.75rem;
+  border: 1.25px solid var(--print-ink);
+  border-radius: 999px;
+  background: var(--print-paper);
+  color: var(--print-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+.footage-toggle:hover { background: color-mix(in oklab, var(--print-paper) 88%, var(--print-ink)); }
+.footage-toggle:focus-visible { outline: 2px solid var(--print-ink); outline-offset: 2px; }
+
+.footage-beats { position: relative; z-index: 1; margin-top: 0.55rem; padding: 0 0.1rem; color: var(--print-ink); }
+.footage-beats__rule { position: relative; display: block; height: 0.45rem; border-bottom: 1px solid var(--print-ink); }
+.footage-beats__fill {
+  position: absolute;
+  inset: 0 0 1px;
+  background-image: radial-gradient(circle at center, var(--print-plate) 0 44%, transparent 48%);
+  background-size: 5px 5px;
+  clip-path: inset(0 calc((1 - var(--footage-progress, 0)) * 100%) 0 0);
+  transition: clip-path 250ms linear;
+}
+.footage-beats__marks { position: relative; display: block; height: 1.35rem; }
+.footage-beats__mark {
+  position: absolute;
+  top: 0.3rem;
+  left: calc(var(--footage-at) * 100%);
+  translate: calc(var(--footage-at) * -100%) 0;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  line-height: 1;
+  word-break: keep-all;
+}
+.footage-beats__mark > i {
+  position: absolute;
+  top: -0.55rem;
+  left: calc(var(--footage-at) * 100%);
+  width: 1px;
+  height: 0.4rem;
+  background: var(--print-ink);
+}
+.footage-beats__mark[data-passed] { font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .footage-beats__fill, .footage-toggle { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .footage-media { outline-color: CanvasText; }
+  .footage-toggle, .footage-badge { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
+  .footage-plate, .footage-beats__fill { display: none; }
+}

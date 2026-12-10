@@ -103,6 +103,8 @@ describe("Studio project library store", () => {
     expect(permanentlyDeleteStudioProject(storage, project.id, {
       at: "2026-09-12T00:02:00.000Z",
     }).projects).toEqual([]);
+    createStudioProject(storage, { id: "another-work", title: "새 작품", kind: "webtoon", createdAt: AT });
+    expect(readStudioProjectLibrary(storage).removedProjectIds).toEqual([project.id]);
   });
 
   it("recovers conservatively from malformed persisted data", () => {

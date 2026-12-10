@@ -218,6 +218,7 @@ describe("Wave 6 StudioCuttoonEditorHost 추출 헬퍼 단위 검증", () => {
         captureStudioMutationTicket: () => 1,
         masterEditMode: false,
         scenarioStoryText: "테스트 스토리",
+        textConfigured: true,
         scenarioBusy: false,
         scenarioCancelRef: { current: false },
         beginScenarioRequest: () => new AbortController(),

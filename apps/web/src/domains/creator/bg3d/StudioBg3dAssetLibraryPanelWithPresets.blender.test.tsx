@@ -5,6 +5,7 @@ import type { ComponentProps } from "react";
 
 import { StudioBg3dAssetLibraryPanelWithPresets } from "./StudioBg3dAssetLibraryPanelWithPresets";
 import { runStudioBlenderJob } from "./studio-bg3d-blender-bridge";
+import { prepareStudioBg3dImageCharacter } from "./studio-bg3d-image-character-import";
 import type { StudioBg3dModelImportActions } from "./studio-bg3d-editor-model-import-actions";
 import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
 import { StudioLocalToolImportAuthorityContext } from "../toolchain/studio-local-tool-import-authority";
@@ -21,6 +22,7 @@ vi.mock("../toolchain/StudioToonBridgeConnectionCard", () => ({ StudioToonBridge
 vi.mock("./studio-bg3d-blender-bridge", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./studio-bg3d-blender-bridge")>()), runStudioBlenderJob: vi.fn(),
 }));
+vi.mock("./studio-bg3d-image-character-import", () => ({ prepareStudioBg3dImageCharacter: vi.fn() }));
 vi.mock("./useStudioBg3dAssetRights", () => ({ useStudioBg3dAssetRights: () => ({ views: new Map(), state: "ready" }) }));
 vi.mock("./StudioBg3dAuthoredEnvironmentCyclesPanel", () => ({ StudioBg3dAuthoredEnvironmentCyclesPanel: () => null }));
 vi.mock("./StudioBg3dBundleThemePackPanel", () => ({ StudioBg3dBundleThemePackPanel: () => null }));
@@ -78,8 +80,22 @@ beforeEach(() => {
   vi.clearAllMocks();
   useConnection.mockReturnValue(connection());
   vi.mocked(runStudioBlenderJob).mockReset().mockResolvedValue(new File(["glTF"], "local.glb", { type: "model/gltf-binary" }));
+  vi.mocked(prepareStudioBg3dImageCharacter).mockReset().mockResolvedValue(new File(["glTF"], "image.glb", { type: "model/gltf-binary" }));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+it("이미지 판도 실제 이용 권리·AI 답변과 취소 신호를 같은 모델 저장 경로에 넘기고 바닥에 배치한다", async () => {
+  const importer = vi.fn<StudioBg3dModelImportActions["importModelFiles"]>(async () => true);
+  render(<ActualForm props={fixture(importer)} />); chooseAiAnswers();
+  fireEvent.click(screen.getByRole("button", { name: "이미지 열기" }));
+  fireEvent.change(screen.getByLabelText("캐릭터 이미지"), { target: { files: [new File(["pixels"], "character.png", { type: "image/png" })] } });
+  fireEvent.click(screen.getByRole("button", { name: "이미지 캐릭터 가져오기" }));
+  await waitFor(() => expect(importer).toHaveBeenCalledOnce());
+  const call = importer.mock.calls[0]; if (!call) throw new Error("모델 가져오기 호출 없음");
+  expect(call[0][0]?.name).toBe("image.glb"); expect(call[1]).toMatchObject({ status: "unknown", commercialUse: false, aiGenerated: "yes", aiTraining: "prohibited" });
+  expect(call[2]).toBeInstanceOf(AbortSignal); expect(call[3]).toBe("floor");
+  await waitFor(expectAiUnknown);
+});
 
 describe("기본 제공 소품 가져오기", () => {
   const importDesk = () => {

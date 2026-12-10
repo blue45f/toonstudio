@@ -1,9 +1,11 @@
 import * as THREE from "three";
+import { assertStudioBg3dRenderEffectsUnsupported } from "./studio-bg3d-render-effects-registry";
 import { hideStudioBg3dCaptureExcludedObjects } from "./studio-bg3d-capture-exclusion";
 import { isStudioMToonRasterMaterial } from "../mesh-materials/studio-mtoon-raster-scope";
 import type { StudioMToonMaterialBackend } from "../mesh-materials/studio-mtoon-runtime-identity";
 /** Viewport-dependent stochastic/custom shading is not silently treated as tile-invariant. */
 export function assertStudioBg3dTiledSceneAdmission(scene: THREE.Scene, backend: StudioMToonMaterialBackend = "webgl"): void {
+  assertStudioBg3dRenderEffectsUnsupported(scene, "타일 출력");
   if (scene.overrideMaterial)
     throw new Error(
       "A scene-wide override material cannot be mixed with exact tiled export.",

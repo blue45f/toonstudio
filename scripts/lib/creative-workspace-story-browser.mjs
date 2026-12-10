@@ -64,6 +64,9 @@ async function assertUi(page, expected) {
   assert.equal(await story.getByTestId("story-generation-settings").evaluate((node) => node.open), false, "AI 생성 설정은 열거나 실행하지 않습니다.");
   assert.equal(await story.locator('[data-testid="tg-apply-split-cuts-to-storyboard-btn"]').count(), 0);
   assert.equal(await story.getByRole("button", { name: "스토리보드 컷 만들기", exact: true }).count(), 0);
+  const stage = story.getByTestId("story-open-3d-cuts");
+  assert.match(await stage.getAttribute("href"), /^\/studio\/bg3d#story-cues-v1=\d{18}$/u);
+  assert.equal(await stage.getAttribute("target"), "_blank");
 }
 
 /** 합성 원고의 명시적인 재로드에서만 실제 이탈 확인을 수락한다. 제품의 경고 리스너는 유지한다. */

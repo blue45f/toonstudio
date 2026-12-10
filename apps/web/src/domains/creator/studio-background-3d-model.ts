@@ -2,8 +2,12 @@
 // 커스텀 모델은 primitive kind가 아닌 별도 인스턴스 목록이다.
 // 기존 모델 업로드 계약: docs/studio-bg3d-custom-model-upload.md.
 import * as THREE from "three";
+import { measureStudioBg3dModelBounds } from "./bg3d/studio-bg3d-model-bounds";
+import { restoreStudioBg3dSkpNodeVisibility } from "./bg3d/studio-bg3d-skp-node-source";
+import { cloneStudioBg3dSkpInteractionState, type StudioBg3dSkpInteractionState } from "./contracts/studio-bg3d-skp-interaction-state";
 
-import { applyStudioBg3dCc0PbrMapsToStandardMaterial } from "./bg3d/studio-bg3d-cc0-pbr-texture-loader";
+import { applyStudioBg3dMaterialOverride } from "./bg3d/studio-bg3d-material-overrides";
+import { stampStudioBg3dMaterialSources } from "./bg3d/studio-bg3d-material-slots";
 import { applyBg3dFallbackMaterial, loadBg3dCustomModelFromBlob } from "./bg3d/studio-bg3d-custom-model-blob";
 import { restoreStudioBg3dPrimitiveEditDepthBias } from "./bg3d/studio-bg3d-primitive-edit-material-runtime";
 import type { StudioBg3dMaterialBackend } from "./bg3d/studio-bg3d-model-material-variant";
@@ -51,6 +55,7 @@ export interface BgCustomModelInstance extends StudioBg3dNodeOrganization {
   id: string;
   /** BG3D 로컬 SQLite/OPFS private id — 모델 바이너리 자체는 절대 씬 상태/직렬화에 포함되지 않는다. */
   modelId: string;
+  skpInteractions?: StudioBg3dSkpInteractionState;
   position: [number, number, number];
   rotation: [number, number, number]; // Euler XYZ, 라디안 — BgPrimitive와 동일 계약
   scale: [number, number, number];
@@ -102,6 +107,7 @@ export function createBgCustomModelInstance(
 function cloneBgCustomModelInstanceEntry(inst: BgCustomModelInstance): BgCustomModelInstance {
   return {
     ...inst,
+    ...(inst.skpInteractions ? { skpInteractions: cloneStudioBg3dSkpInteractionState(inst.skpInteractions) } : {}),
     position: [...inst.position] as [number, number, number],
     rotation: [...inst.rotation] as [number, number, number],
     scale: [...inst.scale] as [number, number, number],
@@ -112,6 +118,7 @@ function cloneBgCustomModelInstanceEntry(inst: BgCustomModelInstance): BgCustomM
     locked: inst.locked,
     parentId: inst.parentId,
     materialOverride: inst.materialOverride ? { ...inst.materialOverride } : undefined,
+    ...(inst.materialSlots ? { materialSlots: inst.materialSlots.map((binding) => ({ ...binding })) } : {}),
     modelTexturePaint: inst.modelTexturePaint ? {
       ...inst.modelTexturePaint,
       targets: inst.modelTexturePaint.targets.map((target) => ({
@@ -176,7 +183,7 @@ export function computeAutoFitScale(
 
 /** 로드된 모델 루트의 월드축 정렬 바운딩 박스 변 길이(x/y/z)를 측정한다 — computeAutoFitScale의 입력. */
 export function measureBg3dObjectSize(object: THREE.Object3D): [number, number, number] {
-  const box = new THREE.Box3().setFromObject(object);
+  const box = measureStudioBg3dModelBounds(object);
   if (box.isEmpty()) return [0, 0, 0];
   const size = box.getSize(new THREE.Vector3());
   return [size.x, size.y, size.z];
@@ -988,60 +995,6 @@ export interface StudioBg3dEditableThreeClone {
   dispose(): void;
 }
 
-type AdjustableThreeMaterial = THREE.Material & {
-  color?: THREE.Color;
-  emissive?: THREE.Color;
-  emissiveIntensity?: number;
-  metalness?: number;
-  opacity: number;
-  roughness?: number;
-  wireframe?: boolean;
-};
-
-function applyMaterialOverrideToBinding(
-  binding: StudioBg3dEditableMaterialBinding,
-  override: StudioBg3dMaterialOverride | undefined,
-): void {
-  const source = binding.source as AdjustableThreeMaterial;
-  const editable = binding.editable as AdjustableThreeMaterial;
-  editable.copy(source);
-  if (!override) {
-    synchronizeStudioMToonMaterialOverride(editable);
-    editable.needsUpdate = true;
-    return;
-  }
-
-  if (source.color && editable.color && override.colorMode !== "original") {
-    const original = source.color.clone();
-    const selected = new THREE.Color(override.color);
-    const target = override.colorMode === "multiply"
-      ? original.clone().multiply(selected)
-      : selected;
-    editable.color.copy(original).lerp(target, override.colorStrength);
-  }
-  editable.opacity = Math.max(0, Math.min(1, source.opacity * override.opacityMultiplier));
-  editable.transparent = source.transparent || editable.opacity < 1;
-  if (typeof editable.roughness === "number" && override.roughness !== null) {
-    editable.roughness = override.roughness;
-  }
-  if (typeof editable.metalness === "number" && override.metalness !== null) {
-    editable.metalness = override.metalness;
-  }
-  if (
-    editable.emissive
-    && typeof editable.emissiveIntensity === "number"
-    && override.emissiveIntensity !== null
-  ) {
-    editable.emissive.set(override.emissiveColor);
-    editable.emissiveIntensity = override.emissiveIntensity;
-  }
-  if (typeof editable.wireframe === "boolean") editable.wireframe = override.wireframe;
-  if (override.doubleSided) editable.side = THREE.DoubleSide;
-  applyStudioBg3dCc0PbrMapsToStandardMaterial(editable, override);
-  synchronizeStudioMToonMaterialOverride(editable);
-  editable.needsUpdate = true;
-}
-
 /**
  * Produces an editable render instance while retaining cache ownership of geometry and textures.
  * Shared source materials are cloned once per instance, preserving sharing inside that instance.
@@ -1050,6 +1003,7 @@ export async function createStudioBg3dEditableThreeClone(
   root: THREE.Object3D,
 ): Promise<StudioBg3dEditableThreeClone> {
   const clone = await cloneStudioBg3dThreeObject(root);
+  restoreStudioBg3dSkpNodeVisibility(clone);
   const poseController = createStudioBg3dThreePoseController(clone);
   const morphController = createStudioBg3dThreeMorphController(clone);
   const editableBySource = new Map<THREE.Material, THREE.Material>();
@@ -1095,7 +1049,7 @@ export async function createStudioBg3dEditableThreeClone(
     },
     applyMaterialOverride(override) {
       if (disposed) return;
-      for (const binding of bindings) applyMaterialOverrideToBinding(binding, override);
+      for (const binding of bindings) applyStudioBg3dMaterialOverride(binding.source, binding.editable, override);
     },
     dispose() {
       if (disposed) return;
@@ -1212,6 +1166,8 @@ export async function loadVerifiedStudioBg3dGlbWithThree(
   }
   const budgetFailure = checkStudioBg3dThreeBudgets(measured.metrics, budgets);
   if (budgetFailure) { disposeStudioBg3dThreeResources(ownedRoots); return budgetFailure; }
+  try { stampStudioBg3dMaterialSources(parsed.scene, parsed.parser?.associations); }
+  catch { disposeStudioBg3dThreeResources(ownedRoots); return threeFailure("invalid-scene"); }
   attachStudioBg3dGlbMissingTextureMetadata(parsed.scene, (parsed as { parser?: MinimalGltfParserLike }).parser);
 
   // 소유권 경계는 성공 Promise가 사용자 코드에 전달되기 전에 고정한다. 이후 root에서 파서 메시를

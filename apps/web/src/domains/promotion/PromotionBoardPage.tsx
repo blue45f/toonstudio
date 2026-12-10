@@ -308,9 +308,13 @@ export function PromotionBoardPage() {
             <line
               x1="64"
               y1="30"
-              x2={hookWindow === "3sec-thumb-stop" ? 235 : hookWindow === "15sec-cliffhanger" ? 405 : 576}
+              x2="576"
               y2="30"
-              className="text-accent transition-all motion-reduce:transition-none"
+              className="text-accent transition-transform duration-200 ease-out motion-reduce:transition-none"
+              style={{
+                transformOrigin: "64px 30px",
+                transform: `scaleX(${hookWindow === "3sec-thumb-stop" ? 171 / 512 : hookWindow === "15sec-cliffhanger" ? 341 / 512 : 1})`,
+              }}
               stroke="currentColor"
               strokeWidth="3"
               strokeLinecap="round"

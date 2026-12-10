@@ -1,7 +1,9 @@
 import { AlertTriangle, Check, Info, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
+import "@/shared/components/manuscript/states/toast-balloon.css";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { useToastStore, type ToastTone } from "@/shared/lib/toast-store";
+import { useToastStore, type Toast, type ToastTone } from "@/shared/lib/toast-store";
 import { useUi } from "@/shared/lib/ui-store";
 import { cn } from "@/shared/lib/utils";
 
@@ -19,20 +21,50 @@ const toneClass: Record<ToastTone, string> = {
   default: "text-accent",
 };
 
-// 토스트 호스트 — 전역 1개 마운트. 우하단 위로 쌓이며, 좌하단 스위처·우하단 BackToTop 와
-// 충돌하지 않도록 가운데 하단 정렬(모바일 바텀 내비 위)로 띄운다. aria-live=polite 로 안내한다.
+/** 말풍선 꼴: 알림 = 말, 오류 = 외침, 안내 = 나레이션 상자. 색이 아니라 모양으로도 갈린다. */
+const toneBalloon: Record<ToastTone, "say" | "shout" | "narration"> = {
+  success: "say",
+  default: "say",
+  error: "shout",
+  info: "narration",
+};
+
+/** 물러나는 말풍선이 남아 있는 시간(toast-balloon.css 의 나감 140ms). */
+const LEAVE_MS = 140;
+
+/** 가게(store)에서 빠진 토스트를 140ms 동안 물러나는 그림으로만 남긴다(읽기·조작 대상 아님). */
+function useLeavingToasts(toasts: readonly Toast[]): readonly Toast[] {
+  const previous = useRef<readonly Toast[]>(toasts);
+  const [leaving, setLeaving] = useState<readonly Toast[]>([]);
+  useEffect(() => {
+    const live = new Set(toasts.map((item) => item.id));
+    const removed = previous.current.filter((item) => !live.has(item.id));
+    previous.current = toasts;
+    if (removed.length === 0) return;
+    setLeaving((current) => [...current, ...removed]);
+    const gone = new Set(removed.map((item) => item.id));
+    const timer = window.setTimeout(() => setLeaving((current) => current.filter((item) => !gone.has(item.id))), LEAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [toasts]);
+  return leaving;
+}
+
+// 토스트 호스트 — 전역 1개 마운트. 좌하단 스위처·우하단 BackToTop 와 충돌하지 않도록
+// 가운데 하단 정렬(모바일 바텀 내비 위)로 띄운다. aria-live=polite 로 안내한다.
+// 꼴은 불투명 말풍선(유리·흐림 없음), 그림자는 떠 있는 면 하나(--elevation-2).
 export function ToastHost() {
   const toasts = useToastStore((s) => s.toasts);
   const dismiss = useToastStore((s) => s.dismiss);
   const studioImmersive = useUi((state) => state.immersiveSurface === "studio");
   const bt = useBilingual("ToastHost");
+  const leaving = useLeavingToasts(toasts);
 
-  if (toasts.length === 0) return null;
+  if (toasts.length === 0 && leaving.length === 0) return null;
 
   return (
     <div
       data-studio-immersive-offset={studioImmersive ? "true" : "false"}
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(max(1rem,var(--immersive-dock-clearance,0px))+env(safe-area-inset-bottom))] z-[95] flex flex-col items-center gap-2 px-4 max-md:bottom-[max(5rem,var(--immersive-dock-clearance,0px))]"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(max(1rem,var(--immersive-dock-clearance,0px))+env(safe-area-inset-bottom))] z-[95] flex flex-col items-center gap-3 px-4 max-md:bottom-[max(5rem,var(--immersive-dock-clearance,0px))]"
       style={
         studioImmersive
           ? { bottom: "calc(7.5rem + env(safe-area-inset-bottom))" }
@@ -44,11 +76,8 @@ export function ToastHost() {
       {toasts.map((t) => {
         const Icon = toneIcon[t.tone];
         return (
-          <div
-            key={t.id}
-            className="pointer-events-auto flex max-w-[20rem] items-center gap-2.5 rounded-xl border border-line-strong bg-panel/95 py-2.5 pl-3 pr-2 text-sm text-fg shadow-[0_14px_40px_-16px_oklch(0.1_0.02_70/0.6)] backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] motion-safe:animate-fade-up"
-          >
-            <Icon size={16} className={cn("shrink-0", toneClass[t.tone])} />
+          <div key={t.id} className="ms-toast pointer-events-auto" data-balloon={toneBalloon[t.tone]} data-toast-state="shown">
+            <Icon size={16} aria-hidden="true" className={cn("shrink-0", toneClass[t.tone])} />
             <span className="min-w-0 flex-1 line-clamp-2 break-words">{t.message}</span>
             <button
               type="button"
@@ -58,6 +87,16 @@ export function ToastHost() {
             >
               <X size={14} />
             </button>
+          </div>
+        );
+      })}
+      {leaving.map((t) => {
+        const Icon = toneIcon[t.tone];
+        return (
+          <div key={`leaving-${t.id}`} className="ms-toast" data-balloon={toneBalloon[t.tone]} data-toast-state="leaving" aria-hidden="true" inert>
+            <Icon size={16} aria-hidden="true" className={cn("shrink-0", toneClass[t.tone])} />
+            <span className="min-w-0 flex-1 line-clamp-2 break-words">{t.message}</span>
+            <span className="size-11 shrink-0" />
           </div>
         );
       })}

@@ -156,8 +156,8 @@ describe("EngineeringGlossaryPage", () => {
       </MemoryRouter>,
     );
 
-    const heroArt = screen.getByRole("img", { name: /단계별 예제|Step-by-step examples/u });
-    expect(heroArt.getAttribute("src")).toBe("/brand/workflow-20260928/learn-640.webp");
+    const heroArt = screen.getByRole("img", { name: /밑그림 컷이 먹 펜 선 컷|pencil sketch turning into an inked panel/u });
+    expect(heroArt.getAttribute("src")).toBe("/brand/manuscript-cards/sketch-to-ink-wide.svg");
 
     expect(screen.getByText(/자료 · 용어집|Resources · Glossary/u)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: /핵심 요약|Key summary/u })).toBeTruthy();

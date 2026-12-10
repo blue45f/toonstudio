@@ -5,7 +5,7 @@
  * Web Animations API 로 애니메이션한 뒤 **스스로 정리**합니다(메모리 누수 0).
  * - React/Tailwind/Node 의존 0 — 순수 DOM + WAAPI.
  * - SSR/비브라우저면 graceful no-op(`document` 가드).
- * - 색/이모지는 웹툰 브랜드 톤(스펙트럼 + 별/하트/반짝임). 옵션으로 주입 가능.
+ * - 색은 앱 의미 토큰, 입자는 도형(점)만. 문자 입자는 옵션으로만 주입한다.
  */
 
 /** 연출용 난수 — crypto 우선(S2245), 미지원 환경만 폴백. */
@@ -18,26 +18,28 @@ const secureRandom = (): number => {
   return 0.5;
 };
 
-/** 웹툰 브랜드 파티클 기본 색(스펙트럼 결의 따뜻한 액센트 + 보조 hue). */
+/**
+ * 기본 입자 색 — 앱 의미 토큰(테마를 따라간다). 원시 색·보라 대역 없이, 문서에 토큰이 없으면 먹 한 색.
+ * 입자는 색 점뿐이다(이모지 기본값 없음 — 쓰려면 chars 로 직접 넘긴다).
+ */
 const BRAND_COLORS: readonly string[] = [
-  "oklch(0.72 0.185 42)", // accent(웜)
-  "oklch(0.78 0.16 5)", // 로맨스 rose
-  "oklch(0.78 0.16 290)", // 판타지 violet
-  "oklch(0.8 0.11 232)", // cool
-  "oklch(0.82 0.15 80)", // warn(amber)
-  "oklch(0.95 0.02 85)", // near-white
+  "var(--color-accent, currentColor)",
+  "var(--color-cool, currentColor)",
+  "var(--color-warn, currentColor)",
+  "var(--color-good, currentColor)",
+  "var(--color-fg, currentColor)",
 ];
 
-/** 웹툰 브랜드 기본 이모지(작품/반응). */
-const BRAND_CHARS: readonly string[] = ["✨", "💖", "⭐", "🎉", "💫", "🔖", "🪙", "💎", "⚡", "🌸", "✦", "★"];
+/** 기본 문자 입자 없음(빈 배열 = 도형 입자만). */
+const BRAND_CHARS: readonly string[] = [];
 
 /** triggerParticleBurst 옵션. */
 export interface ParticleBurstOptions {
   /** 입자 수(기본 18). */
   count?: number;
-  /** 색 풀 override(비면 브랜드 기본). */
+  /** 색 풀 override(비면 의미 토큰 기본). */
   colors?: readonly string[];
-  /** 이모지 셋 override(빈 배열이면 도형 입자만). */
+  /** 문자 입자 셋(기본 없음 = 도형 입자만). */
   chars?: readonly string[];
   /** 퍼지는 반경 배수(기본 1). */
   spread?: number;

@@ -41,11 +41,11 @@ import {
   type VroidVrm1ExpressionName,
 } from "../vrm/studio-vroid-atelier-engine";
 
+import { applyCharacterLensFocalToCamera } from "./character-camera-lens";
 import {
   resolveHairCommitPatch,
   syncHostCostumeVisibilityForWardrobe,
 } from "./character-shaper-custom-quality";
-import { applyCameraFocalLengthToCamera } from "./character-camera-optics-metrics";
 import {
   computeStageHandSocketGrip,
   computeWebtoonPerspectiveAndLineWeight,
@@ -504,8 +504,9 @@ export function StudioVroidShaperProPanel({
 
   const handleSelectFocalMm = (nextFocalMm: number) => {
     setFocalMm(nextFocalMm);
-    const camera = (h.captureRef?.current as { readonly camera?: Parameters<typeof applyCameraFocalLengthToCamera>[0] } | null | undefined)?.camera;
-    applyCameraFocalLengthToCamera(camera, nextFocalMm);
+    // 35mm 환산(세로 24mm) 초점거리를 화각으로 바꿔 카메라 위치는 그대로 둔다(`character-camera-lens.ts`).
+    const camera: unknown = h.captureRef?.current?.camera;
+    applyCharacterLensFocalToCamera(camera, nextFocalMm);
     if (typeof h.invalidateViewport === "function") h.invalidateViewport();
   };
 

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -155,6 +156,13 @@ describe("CollaborationQuickMatchStrip + CollaborationBoardPage integration", ()
 
     const guide = screen.getByTestId("collaboration-quick-match-active-guide");
     expect(within(guide).getAllByRole("listitem")).toHaveLength(3);
+    // 거래 전에 정할 셋은 카드 안 카드가 아니라 1→2→3으로 이어진 단계 도식이다(장식 번호 "01" 대신 순서 번호).
+    expect(guide.querySelectorAll(".collab-qm-step-chip")).toHaveLength(3);
+    expect([...guide.querySelectorAll(".collab-qm-step-chip")].map((chip) => chip.textContent)).toEqual(["1", "2", "3"]);
+    expect(guide.querySelectorAll(".collab-qm-step-link")).toHaveLength(2);
+    expect(guide.querySelector("li[class*='rounded']")).toBeNull();
+    // 상황 카드는 한 줄 레일에 있고, 묶음은 바깥 카드가 아니다.
+    expect(strip.querySelector(".collab-qm-rail")?.children).toHaveLength(4);
     expect(
       screen.getByTestId("collaboration-quick-match-compose-cta").getAttribute("href"),
     ).toBe("/collaborate/new?template=ink");
@@ -238,13 +246,14 @@ describe("CollaborationQuickMatchStrip + CollaborationBoardPage integration", ()
     expect(screen.queryByTestId("collaboration-quick-match-strip")).toBeNull();
   });
 
-  it("빠른 이동 줄의 구인 광장 단추도 광장 보기로 바꾼다", () => {
+  it("협업 도구는 펼침 목록 하나만 두고(같은 항목의 칩 줄 없음), 광장 줄은 걸어 둔 필터를 그대로 둔 채 광장 보기로 바꾼다", () => {
     renderBoard("/collaborate?type=commission&role=ink");
 
-    const nav = screen.getByRole("navigation", { name: "협업 고급 도구 빠른 이동" });
-    const plazaJump = within(nav).getByTestId("collab-suite-nav-recruitment-plaza");
-    expect(within(nav).getAllByRole("button")).toHaveLength(5);
-    fireEvent.click(plazaJump);
+    // 칩 줄은 아래 펼침 목록과 같은 항목이라 두 번째 진입이다 — 펼침 목록만 남긴다.
+    expect(screen.queryByRole("navigation", { name: "협업 고급 도구 빠른 이동" })).toBeNull();
+    expect(screen.queryByTestId("collab-suite-nav-recruitment-plaza")).toBeNull();
+    expect(screen.queryByText(/구인 광장은 광장 보기로 열려요/u)).toBeNull();
+    fireEvent.click(screen.getByTestId("collab-suite-jump-recruitment-plaza"));
     expect(screen.getByTestId("collab-location").textContent).toBe("/collaborate?type=commission&role=ink&view=plaza");
     expect(screen.getAllByTestId("plaza-spatial-floor-canvas")).toHaveLength(1);
     expect(screen.queryByTestId("collab-suite-disclosure-recruitment-plaza")).toBeNull();
@@ -262,6 +271,13 @@ describe("CollaborationQuickMatchStrip + CollaborationBoardPage integration", ()
       expect(source).not.toMatch(/@ts-nocheck/u);
     }
     expect(css).toContain("prefers-reduced-motion: reduce");
+    // 카드 위쪽 색 줄(inset 그림자) 무늬와 상황 묶음의 바깥 카드 면을 쓰지 않는다.
+    expect(css).not.toMatch(/inset\s+0\s+2px/u);
+    const shellRule = /\.collab-qm-shell\s*\{([^}]*)\}/u.exec(css)?.[1] ?? "";
+    expect(shellRule).not.toMatch(/background|border-radius|box-shadow/u);
+    expect(shellRule).toContain("border-top");
+    const board = readFileSync(resolve(dir, "CollaborationBoardPage.tsx"), "utf8");
+    expect(board).not.toMatch(/inset_0_2px/u);
     expect(tsx).toContain("min-h-11");
     expect(tsx).toContain("[word-break:keep-all]");
     expect(tsx).toContain("tabular-nums");

@@ -25,7 +25,7 @@ import {
 } from "../studio-view-workspace";
 import { StudioViewToolsHud } from "../studio-view-tools-hud-loader";
 
-import { studioCanvasDropRejectHint } from "./studio-canvas-drop-import";
+import { studioCanvasDropRejectHint } from "./studio-canvas-drop-feedback";
 import { localizeText } from "./studio-canvas-viewport-primitives";
 import { StudioCanvasCollaborationDisclosure } from "./StudioCanvasCollaborationDisclosure";
 

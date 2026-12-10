@@ -21,6 +21,7 @@ vi.mock("@/domains/engagement/public/engagement-store", () => ({
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
   useBilingualI18nRevision: () => undefined,
   useBilingual: () => (ko: string, en: string) => (mocks.locale === "en" ? en : ko),
+  getActiveI18nLocale: () => mocks.locale,
   translateCurrentStaticSourceText: (_s: string, _l: string, src: string) => src,
 }));
 vi.mock("@/shared/components/library-view", () => ({

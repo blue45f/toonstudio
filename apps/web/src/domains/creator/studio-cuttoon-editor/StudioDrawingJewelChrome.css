@@ -1,36 +1,31 @@
 /*
- * Wave 13 Track 5 — Jewel Canvas-Max 광학 글래스 림 및 방사형 퀵 휠 주얼 카테고리 링.
- * 원시 색상 및 전속성 전환 없이 100% OKLCH · 시맨틱 토큰만 사용한다.
+ * 데스크톱 머리 두 줄·퀵 휠·미리보기 덮개의 면. 에디터 크롬은 불투명 면 + 선 하나로 둔다(유리·빛 번짐 없음).
+ * 원시 색상 및 전속성 전환 없이 의미 토큰만 사용한다.
  */
 
+/* 퀵 휠 분류는 색이 아니라 위치·이름으로 가른다. 테두리는 중립 한 색. */
 :root {
-  --studio-jewel-cat-history: oklch(0.65 0.18 232);
-  --studio-jewel-cat-transform: oklch(0.66 0.17 158);
-  --studio-jewel-cat-layer: oklch(0.65 0.17 242);
-  --studio-jewel-cat-color: oklch(0.69 0.19 44);
-  --studio-jewel-cat-view: oklch(0.65 0.17 196);
+  --studio-jewel-cat-history: var(--color-line-strong);
+  --studio-jewel-cat-transform: var(--color-line-strong);
+  --studio-jewel-cat-layer: var(--color-line-strong);
+  --studio-jewel-cat-color: var(--color-line-strong);
+  --studio-jewel-cat-view: var(--color-line-strong);
 }
 
-/* 데스크톱 44px 상단 헤더 + 2행 인스트루먼트 바: 광학 글래스 림(-webkit-backdrop-filter + backdrop-filter 쌍) */
+/* 데스크톱 44px 상단 헤더 + 2행 바: 불투명 패널 면과 아래 선 하나 */
 @media (min-width: 1024px) {
   .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) {
-    background: color-mix(in oklch, var(--color-panel) 92%, transparent);
-    -webkit-backdrop-filter: blur(12px) saturate(1.12);
-    backdrop-filter: blur(12px) saturate(1.12);
-    box-shadow: inset 0 -1px 0 color-mix(in oklch, var(--color-line) 70%, transparent);
+    background: var(--color-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: inset 0 -1px 0 var(--color-line);
   }
 
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) {
-    background: color-mix(in oklch, var(--color-panel) 86%, transparent);
-    -webkit-backdrop-filter: blur(14px) saturate(1.18);
-    backdrop-filter: blur(14px) saturate(1.18);
-    box-shadow:
-      inset 0 1px 0 color-mix(in oklch, var(--color-fg) 10%, transparent),
-      inset 0 -1px 0 color-mix(in oklch, var(--color-line-strong) 42%, transparent),
-      var(
-        --atelier-elevation-dock,
-        0 8px 20px -14px color-mix(in oklch, var(--color-fg) 18%, transparent)
-      );
+    background: var(--color-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: inset 0 -1px 0 var(--color-line);
   }
 }
 
@@ -102,10 +97,8 @@
 
 .studio-drawing-header-utility-cluster .studio-drawing-clarity-preview-btn:hover:not(:disabled)::before,
 .studio-drawing-header-utility-cluster .studio-drawing-clarity-preview-btn[aria-expanded="true"]::before {
-  background: color-mix(in oklch, oklch(0.62 0.17 188) 16%, var(--color-card));
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklch, oklch(0.75 0.14 188) 42%, transparent),
-    inset 0 0 0 1px color-mix(in oklch, oklch(0.60 0.18 188) 46%, var(--color-line));
+  background: var(--color-control-fill);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
 }
 
 .studio-drawing-header-utility-cluster .studio-drawing-omnibox > kbd {
@@ -137,11 +130,8 @@
 }
 
 .studio-drawing-instrument-pod .studio-drawing-preview-hub-chip[aria-expanded="true"]::before {
-  background: color-mix(in oklch, oklch(0.62 0.18 252) 18%, var(--color-card));
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklch, oklch(0.74 0.14 252) 44%, transparent),
-    inset 1px 0 0 color-mix(in oklch, oklch(0.62 0.18 252) 34%, transparent),
-    inset 0 0 0 1px color-mix(in oklch, oklch(0.60 0.19 252) 48%, transparent);
+  background: var(--color-control-fill);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
 }
 
 .studio-drawing-instrument-pod--view {
@@ -173,18 +163,13 @@
     inset 0 0 0 1px color-mix(in oklch, var(--color-accent) 36%, var(--color-line));
 }
 
-/* 방사형 퀵 휠: 주얼 광학 글래스 셸 및 카테고리별 액센트 링 */
+/* 방사형 퀵 휠: 떠 있는 면 하나(불투명 + 그림자 하나), 분류 테두리는 중립 */
 [data-studio-radial-quick-wheel="true"] {
-  background: color-mix(in oklch, var(--color-panel) 88%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(1.22);
-  backdrop-filter: blur(16px) saturate(1.22);
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 18%, transparent),
-    0 0 0 1px color-mix(in oklch, var(--color-accent) 20%, transparent),
-    var(
-      --atelier-elevation-floating,
-      0 18px 40px -16px color-mix(in oklch, var(--color-fg) 28%, transparent)
-    );
+  background: var(--color-panel);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: var(--color-line);
+  box-shadow: var(--elevation-2);
 }
 
 .studio-jewel-wheel-slot[data-jewel-category="history"],
@@ -215,32 +200,26 @@
 .studio-vibrant-ink-bloom.studio-jewel-wheel-slot,
 .studio-jewel-wheel-slot {
   position: absolute;
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklch, var(--studio-jewel-wheel-ring, var(--color-accent)) 36%, transparent),
-    0 0 0 1.5px color-mix(in oklch, var(--studio-jewel-wheel-ring, var(--color-accent)) 42%, transparent);
+  box-shadow: 0 0 0 1px var(--studio-jewel-wheel-ring, var(--color-line-strong));
 }
 
+/* 고른 칸은 손에 든 도구와 같은 표시: 강조색 채움 하나(빛 번짐 없음) */
 .studio-jewel-wheel-slot[data-vibrant-active="true"] {
-  border-color: var(--studio-jewel-wheel-ring, var(--color-accent));
-  background: color-mix(in oklch, var(--studio-jewel-wheel-ring, var(--color-accent)) 84%, var(--color-panel));
+  border-color: var(--color-accent);
+  background: var(--color-accent);
   color: var(--color-on-accent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklch, var(--color-on-accent) 40%, transparent),
-    0 0 0 3px color-mix(in oklch, var(--studio-jewel-wheel-ring, var(--color-accent)) 30%, transparent),
-    0 8px 18px -6px color-mix(in oklch, var(--studio-jewel-wheel-ring, var(--color-accent)) 56%, transparent);
+  box-shadow: none;
 }
 
 .studio-jewel-wheel-wedge[data-jewel-highlighted="true"] {
-  fill: color-mix(in oklch, var(--studio-jewel-wheel-ring, var(--color-accent)) 18%, transparent);
-  stroke: var(--studio-jewel-wheel-ring, var(--color-accent));
+  fill: color-mix(in oklch, var(--color-accent) 14%, transparent);
+  stroke: var(--color-accent);
 }
 
 .studio-jewel-wheel-center-hud {
-  border: 1px solid color-mix(in oklch, var(--color-accent) 34%, var(--color-line-strong));
-  background: color-mix(in oklch, var(--color-card) 92%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 14%, transparent),
-    0 4px 12px -6px color-mix(in oklch, var(--color-fg) 22%, transparent);
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-card);
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -295,22 +274,16 @@
   }
 }
 
-/* 통합 미리보기 · 8px 독자 리듬 · 비파괴 조명 DNA 광학 주얼 오버레이 */
+/* 통합 미리보기 덮개: 떠 있는 면 하나(불투명 + 그림자 하나) */
 .studio-preview-rhythm-overlay {
   z-index: 62;
   isolation: isolate;
   top: calc(6.5rem + env(safe-area-inset-top));
   right: max(1rem, env(safe-area-inset-right));
-  background: color-mix(in oklch, var(--color-panel) 92%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.22);
-  backdrop-filter: blur(18px) saturate(1.22);
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 16%, transparent),
-    0 0 0 1px color-mix(in oklch, var(--color-accent) 22%, transparent),
-    var(
-      --atelier-elevation-floating,
-      0 20px 44px -16px color-mix(in oklch, var(--color-fg) 28%, transparent)
-    );
+  background: var(--color-panel);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--elevation-2);
 }
 
 @media (max-width: 639px) {

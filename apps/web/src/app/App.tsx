@@ -275,7 +275,7 @@ function AppRuntime() {
       <Suspense fallback={null}>
         <SiteBackgroundMusicPlayer suspended={isolatedChrome} />
       </Suspense>
-      {isStudioRoutePathname(pathname) || pathname === "/" ? (
+      {isStudioRoutePathname(pathname) || pathname === "/create" ? (
         <Suspense fallback={null}>
           <StudioBetaNoticeGate pathname={pathname} />
         </Suspense>

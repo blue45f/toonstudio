@@ -33,12 +33,13 @@ const PAINT: StudioBg3dTexturePaint = {
 };
 
 /** 실제 상태를 가진 호스트(편집기의 setPrimitives 대역). */
-function useHarness(initial: readonly BgPrimitive[], selectedId: string | null, busy = false) {
+function useHarness(initial: readonly BgPrimitive[], selectedId: string | null, busy = false, isBlocked?: () => boolean) {
   const [primitives, setPrimitives] = useState<BgPrimitive[]>([...initial]);
   const bag = useStudioBg3dPrimitivePaintHost({
     primitive: primitives.find((primitive) => primitive.id === selectedId) ?? null,
     setPrimitives,
     busy,
+    isBlocked,
   });
   return { primitives, bag };
 }
@@ -46,6 +47,22 @@ function useHarness(initial: readonly BgPrimitive[], selectedId: string | null, 
 const uvEvent = (u: number, v: number) => ({ uv: { x: u, y: v } });
 
 describe("useStudioBg3dPrimitivePaintHost", () => {
+  it("렌더 전 장면 잠금은 모드 진입·패널 쓰기·이미 진행 중인 획 확정을 모두 차단한다", () => {
+    let blocked = false;
+    const { result } = renderHook(() => useHarness([box("a", { texturePaint: PAINT })], "a", false, () => blocked));
+    blocked = true;
+    act(() => { result.current.bag.onPaintActiveChange(true); result.current.bag.onPaintChange("a", null); });
+    expect(result.current.bag.paintActive).toBe(false); expect(result.current.primitives[0]?.texturePaint).toBe(PAINT);
+    blocked = false; act(() => result.current.bag.onPaintActiveChange(true));
+    const handle = result.current.bag.handlePrimitiveTexturePaintPointer; if (!handle) throw new Error("도형 페인트 핸들러 없음");
+    act(() => {
+      handle("a", uvEvent(0.2, 0.2), "down"); handle("a", uvEvent(0.3, 0.3), "move");
+      blocked = true; handle("a", uvEvent(0.4, 0.4), "up"); result.current.bag.onPaintChange("a", null);
+    });
+    expect(result.current.primitives[0]?.texturePaint).toBe(PAINT);
+    act(() => result.current.bag.onPaintActiveChange(false)); expect(result.current.bag.paintActive).toBe(false);
+    blocked = false; act(() => result.current.bag.onPaintChange("a", null)); expect(result.current.primitives[0]).not.toHaveProperty("texturePaint");
+  });
   it("그리기 모드가 꺼져 있으면 핸들러가 없다(기존 선택·스냅·회전 동선 그대로)", () => {
     const { result } = renderHook(() => useHarness([box("a")], "a"));
     expect(result.current.bag.paintActive).toBe(false);

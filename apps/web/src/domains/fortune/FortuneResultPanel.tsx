@@ -5,7 +5,7 @@ import {
   Share2,
   SkipBack,
   SkipForward,
-  Sparkle,
+  PanelsTopLeft,
   Compass,
   Square,
   Volume2,
@@ -72,9 +72,9 @@ export function FortuneResultPanel({
           <h3
             ref={resultHeadingRef}
             tabIndex={-1}
-            className="text-xl font-extrabold text-fg font-display uppercase tracking-tight outline-none"
+            className="text-xl font-extrabold text-fg font-display tracking-tight outline-none"
           >
-            {FORTUNE_TAB_META[activeTab].heroEn}
+            {tx(FORTUNE_TAB_META[activeTab].labelKo)}
           </h3>
           <p className="text-xs text-fg-3 mt-0.5">
             {FORTUNE_TAB_META[activeTab].taglineKo}
@@ -260,7 +260,7 @@ export function FortuneResultPanel({
       {activeTab === "prescription" && fortuneResult.query && (
         <div className="p-5 border border-warn/15 bg-gradient-to-br from-warn/5 to-card rounded-2xl relative overflow-hidden space-y-4 text-left">
           {/* 고풍스러운 문양 장식 */}
-          <div className="absolute top-2 right-4 text-xs font-bold text-warn/40 uppercase tracking-widest font-display">Prescribed by {selectedChar.name}</div>
+          <div className="absolute top-2 right-4 text-xs font-bold text-warn/70">{selectedChar.name} · {tx("처방")}</div>
 
           <div className="space-y-1">
             <span className="text-xs font-bold text-warn/70 ">처방전</span>
@@ -455,7 +455,7 @@ export function FortuneResultPanel({
         <div className="border-t border-line/80 pt-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-fg-3">
-              <Sparkle className="h-3.5 w-3.5 text-accent" />
+              <PanelsTopLeft className="h-3.5 w-3.5 text-accent" />
               <span>{tx("운세 웹툰")} · {selectedChar.name}</span>
             </h4>
 

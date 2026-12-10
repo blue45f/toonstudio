@@ -199,4 +199,27 @@ describe("PricingWorkstyleMatcher 컴포넌트", () => {
     expect(matcher.textContent).not.toMatch(/[가-힣]/u);
     expect(matcher.textContent).toContain("Best fit: Team");
   });
+
+  it("등급 찾기 안쪽은 면을 겹치지 않고, 협업 인원 값과 고른 등급만 읽어 준다", () => {
+    render(<MatcherHarness />);
+    const matcher = screen.getByTestId("pricing-workstyle-matcher");
+    expect(matcher.getAttribute("aria-labelledby")).toBe("pricing-matcher-heading");
+    expect(matcher.textContent).not.toContain("상시 무료");
+    expect(matcher.textContent).not.toContain("베타 기간 무료");
+
+    const result = screen.getByTestId("pricing-matcher-result");
+    expect(result.getAttribute("aria-live")).toBeNull();
+    expect(result.className).not.toMatch(/\bbg-|rounded/u);
+    const live = result.querySelector('[aria-live="polite"]');
+    expect(live?.textContent).toBe("맞는 등급: Free");
+
+    const collabValue = screen.getByTestId("workstyle-collab-value");
+    expect(collabValue.getAttribute("aria-live")).toBe("polite");
+    expect(collabValue.closest('[role="group"]')?.getAttribute("aria-labelledby")).toBe("pricing-matcher-collab-label");
+
+    for (const metric of matcher.querySelectorAll(".pricing-matcher-metric")) {
+      expect(metric.className).not.toMatch(/\bbg-|rounded/u);
+    }
+    expect(screen.getByTestId("pricing-matcher-cta").textContent).toBe("Free로 시작하기");
+  });
 });

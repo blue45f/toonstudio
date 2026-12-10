@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "ဘီတာ ဝန်ဆောင်မှု — ဒေတာနှင့် အင်္ဂါရပ်များ ပြောင်းလဲနိုင်သည်",
   "app.loading": "တင်သွင်းခြင်း",
-  "app.skipToContent": "အဓိက အကြောင်းအရာသို့ ကျော်သွားရန်"
+  "app.skipToContent": "အဓိက အကြောင်းအရာသို့ ကျော်သွားရန်",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

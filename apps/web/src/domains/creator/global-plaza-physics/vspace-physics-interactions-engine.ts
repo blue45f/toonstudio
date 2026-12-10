@@ -15,6 +15,7 @@ import {
   MAX_PHYSICS_DT_SEC,
   MIN_PHYSICS_DT_SEC,
   SHOWCASE_3D_ASSETS,
+  SHOWCASE_3D_ASSETS_EN,
   STUDIO_WORLD_HEIGHT,
   STUDIO_WORLD_WIDTH,
   createDefaultStudioColliders,
@@ -67,6 +68,7 @@ export interface ObjectInteractionOutcome {
   readonly world: StudioPhysicsWorldState;
   readonly ok: boolean;
   readonly messageKo: string;
+  readonly messageEn: string;
   readonly sideEffect?: "open-quest-board" | "room-door-toggled" | "projectile-launched";
 }
 
@@ -78,6 +80,7 @@ export interface RoomAcousticAttenuation {
   readonly isolated: boolean;
   readonly channelMode: "room-channel" | "proximity" | "door-bleed" | "soundproof-blocked";
   readonly reasonKo: string;
+  readonly reasonEn: string;
 }
 
 const LIGHTING_ORDER: readonly StudioLightingMood[] = [
@@ -150,6 +153,7 @@ export function createDefaultStudioPhysicsWorld(): StudioPhysicsWorldState {
     projectiles: [],
     activeRoomId: resolveAcousticRoomAt(ACOUSTIC_ROOMS, initialPlayer),
     lastInteractionLog: "오픈 라운지에 입장했어요. 바닥을 클릭해 이동하거나 오브젝트와 상호작용하세요.",
+    lastInteractionLogEn: "You're in the open lounge. Click the floor to move, or use an object.",
     tickCount: 0,
   };
 }
@@ -480,23 +484,26 @@ export function interactWithStudioObject(
 ): ObjectInteractionOutcome {
   const target = world.objects.find((obj) => obj.id === objectId);
   if (!target) {
-    return { world, ok: false, messageKo: "대상 오브젝트를 찾을 수 없어요." };
+    return { world, ok: false, messageKo: "대상 오브젝트를 찾을 수 없어요.", messageEn: "Couldn't find that object." };
   }
 
+  /** message·stateLabel은 [한국어, 영어] 쌍으로 받는다. */
   const applyPatch = (
-    messageKo: string,
+    [messageKo, messageEn]: readonly [string, string],
     objPatch: Partial<StudioInteractiveObject>,
     worldPatch: Partial<StudioPhysicsWorldState>,
     sideEffect?: ObjectInteractionOutcome["sideEffect"],
   ): ObjectInteractionOutcome => ({
     ok: true,
     messageKo,
+    messageEn,
     ...(sideEffect ? { sideEffect } : {}),
     world: {
       ...world,
       ...worldPatch,
       objects: world.objects.map((obj) => (obj.id === objectId ? { ...obj, ...objPatch } : obj)),
       lastInteractionLog: messageKo,
+      lastInteractionLogEn: messageEn,
     },
   });
 
@@ -504,10 +511,15 @@ export function interactWithStudioObject(
     case "sit-chair": {
       const alreadySeated = world.seatedObjectId === target.id;
       const snap = target.snapPoint ?? { x: target.x, y: target.y };
-      const messageKo = alreadySeated ? `${target.nameKo}에서 일어났어요.` : `${target.nameKo}에 착석했어요.`;
       return applyPatch(
-        messageKo,
-        { active: !alreadySeated, stateLabelKo: alreadySeated ? "착석 대기" : "착석 중" },
+        alreadySeated
+          ? [`${target.nameKo}에서 일어났어요.`, `You got up from the ${target.nameEn}.`]
+          : [`${target.nameKo}에 착석했어요.`, `You sat on the ${target.nameEn}.`],
+        {
+          active: !alreadySeated,
+          stateLabelKo: alreadySeated ? "착석 대기" : "착석 중",
+          stateLabelEn: alreadySeated ? "Free to sit" : "Seated",
+        },
         {
           player: alreadySeated ? world.player : { ...world.player, x: snap.x, y: snap.y, vx: 0, vy: 0 },
           targetPoint: null,
@@ -523,8 +535,8 @@ export function interactWithStudioObject(
         `원고 검수 핀 #${world.whiteboardNotes.length + 1}: 컷 경계 여백과 말풍선 정렬 확인`;
       const nextNotes = [...world.whiteboardNotes, note];
       return applyPatch(
-        `공유 화이트보드에 메모를 기록했어요 (총 ${nextNotes.length}건).`,
-        { active: true, stateLabelKo: `검수 메모 ${nextNotes.length}건` },
+        [`공유 화이트보드에 메모를 기록했어요 (총 ${nextNotes.length}건).`, `Added a note to the shared whiteboard (${nextNotes.length} total).`],
+        { active: true, stateLabelKo: `검수 메모 ${nextNotes.length}건`, stateLabelEn: `${nextNotes.length} review notes` },
         { whiteboardNotes: nextNotes },
       );
     }
@@ -534,9 +546,12 @@ export function interactWithStudioObject(
       const label = nextUrgent
         ? `D-${world.deadlineRemainingHours}시간 · 마감 집중 경보`
         : `D-${world.deadlineRemainingHours}시간 · 정상`;
+      const labelEn = nextUrgent
+        ? `D-${world.deadlineRemainingHours}h · deadline alert`
+        : `D-${world.deadlineRemainingHours}h · on track`;
       return applyPatch(
-        `마감 카운트다운 전광판 전환: ${label}`,
-        { active: nextUrgent, stateLabelKo: label },
+        [`마감 카운트다운 전광판 전환: ${label}`, `Deadline board: ${labelEn}`],
+        { active: nextUrgent, stateLabelKo: label, stateLabelEn: labelEn },
         { deadlineUrgentMode: nextUrgent },
       );
     }
@@ -544,8 +559,11 @@ export function interactWithStudioObject(
     case "coffee-machine": {
       const nextStamina = Math.min(100, Math.round(world.stamina + 25));
       return applyPatch(
-        `에스프레소 추출 완료! 스태미나 ${nextStamina}% · 이동 속도 +18% 버프(3분) 적용.`,
-        { active: true, stateLabelKo: `버프 활성 (${nextStamina}%)` },
+        [
+          `에스프레소 추출 완료! 스태미나 ${nextStamina}% · 이동 속도 +18% 버프(3분) 적용.`,
+          `Espresso done. Stamina ${nextStamina}% · +18% move speed for 3 min.`,
+        ],
+        { active: true, stateLabelKo: `버프 활성 (${nextStamina}%)`, stateLabelEn: `Boost on (${nextStamina}%)` },
         { stamina: nextStamina, focusBuffSec: 180 },
       );
     }
@@ -554,7 +572,13 @@ export function interactWithStudioObject(
       const nextOpen = !target.active;
       const db = world.rooms.find((r) => r.doorObjectId === target.id)?.wallAttenuationDb ?? 42;
       const stateLabelKo = nextOpen ? "문 열림 (입장 가능)" : `방음 닫힘 (${db}dB 차폐)`;
-      return applyPatch(`${target.nameKo}: ${stateLabelKo}`, { active: nextOpen, stateLabelKo }, {}, "room-door-toggled");
+      const stateLabelEn = nextOpen ? "Open (you can enter)" : `Closed (blocks ${db} dB)`;
+      return applyPatch(
+        [`${target.nameKo}: ${stateLabelKo}`, `${target.nameEn}: ${stateLabelEn}`],
+        { active: nextOpen, stateLabelKo, stateLabelEn },
+        {},
+        "room-door-toggled",
+      );
     }
 
     case "light-switch": {
@@ -564,9 +588,14 @@ export function interactWithStudioObject(
         "warm-atelier": "따뜻한 아틀리에 (Warm)",
         "night-crunch": "야간 마감 조명 (Night)",
       };
+      const moodLabelEn: Record<StudioLightingMood, string> = {
+        daylight: "Daylight",
+        "warm-atelier": "Warm atelier",
+        "night-crunch": "Night crunch",
+      };
       return applyPatch(
-        `스튜디오 조명을 ${moodLabel[nextMood]} 모드로 바꿨어요.`,
-        { active: nextMood !== "night-crunch", stateLabelKo: moodLabel[nextMood] },
+        [`스튜디오 조명을 ${moodLabel[nextMood]} 모드로 바꿨어요.`, `Studio lighting set to ${moodLabelEn[nextMood]}.`],
+        { active: nextMood !== "night-crunch", stateLabelKo: moodLabel[nextMood], stateLabelEn: moodLabelEn[nextMood] },
         { lightingMood: nextMood },
       );
     }
@@ -574,9 +603,10 @@ export function interactWithStudioObject(
     case "asset-pedestal": {
       const nextIdx = (world.inspectedAssetIndex + 1) % world.showcaseAssets.length;
       const assetName = world.showcaseAssets[nextIdx] ?? "3D 배경 소재";
+      const assetNameEn = SHOWCASE_3D_ASSETS_EN[nextIdx] ?? "3D background asset";
       return applyPatch(
-        `3D 소재 진열대 회전: ${assetName} 미리보기 활성.`,
-        { active: true, stateLabelKo: assetName },
+        [`3D 소재 진열대 회전: ${assetName} 미리보기 활성.`, `Asset pedestal: previewing ${assetNameEn}.`],
+        { active: true, stateLabelKo: assetName, stateLabelEn: assetNameEn },
         { inspectedAssetIndex: nextIdx },
       );
     }
@@ -585,8 +615,8 @@ export function interactWithStudioObject(
       const snap = target.snapPoint ?? { x: target.x, y: target.y };
       const nextStamina = Math.min(100, Math.round(world.stamina + 30));
       return applyPatch(
-        `아틀리에 소파에서 휴식했어요 (스태미나 ${nextStamina}%).`,
-        { active: true, stateLabelKo: `휴식 중 (${nextStamina}%)` },
+        [`아틀리에 소파에서 휴식했어요 (스태미나 ${nextStamina}%).`, `You rested on the sofa (stamina ${nextStamina}%).`],
+        { active: true, stateLabelKo: `휴식 중 (${nextStamina}%)`, stateLabelEn: `Resting (${nextStamina}%)` },
         {
           player: { ...world.player, x: snap.x, y: snap.y, vx: 0, vy: 0 },
           targetPoint: null,
@@ -623,9 +653,10 @@ export function interactWithStudioObject(
         },
       };
       const nextProjectiles = [...world.projectiles.slice(-11), projectile];
+      const labelEn = kind === "paper-plane" ? "paper plane" : "cheer sticker";
       return applyPatch(
-        `${projectile.labelKo}를 발사했어요 (활성 소품 ${nextProjectiles.length}개).`,
-        { active: true, stateLabelKo: `비행 중 ${nextProjectiles.length}개` },
+        [`${projectile.labelKo}를 발사했어요 (활성 소품 ${nextProjectiles.length}개).`, `Threw a ${labelEn} (${nextProjectiles.length} in the air).`],
+        { active: true, stateLabelKo: `비행 중 ${nextProjectiles.length}개`, stateLabelEn: `${nextProjectiles.length} in the air` },
         { projectiles: nextProjectiles },
         "projectile-launched",
       );
@@ -634,8 +665,8 @@ export function interactWithStudioObject(
     case "quest-kiosk": {
       const nextCount = world.questBoardOpenCount + 1;
       return applyPatch(
-        `글로벌 외주 게시판 키오스크를 열었어요 (${nextCount}회 조회).`,
-        { active: true, stateLabelKo: `게시판 연결됨 (${nextCount}회)` },
+        [`글로벌 외주 게시판 키오스크를 열었어요 (${nextCount}회 조회).`, `Opened the request board kiosk (${nextCount}×).`],
+        { active: true, stateLabelKo: `게시판 연결됨 (${nextCount}회)`, stateLabelEn: `Board opened (${nextCount}×)` },
         { questBoardOpenCount: nextCount },
         "open-quest-board",
       );
@@ -667,6 +698,7 @@ export function computeRoomAcousticAttenuation(
       isolated: false,
       channelMode: "room-channel",
       reasonKo: "동일 회의실 전용 음성 채널 연결",
+      reasonEn: "Same room · room voice channel",
     };
   }
 
@@ -682,6 +714,10 @@ export function computeRoomAcousticAttenuation(
         proximityGain > 0
           ? `오픈 라운지 근접 음성 (${Math.round(proximityGain * 100)}%)`
           : "오픈 라운지 가청 거리 밖",
+      reasonEn:
+        proximityGain > 0
+          ? `Nearby in the open lounge (${Math.round(proximityGain * 100)}%)`
+          : "Too far away in the open lounge",
     };
   }
 
@@ -704,6 +740,7 @@ export function computeRoomAcousticAttenuation(
       isolated: true,
       channelMode: "soundproof-blocked",
       reasonKo: "방음문 닫힘으로 음향 완전 격리",
+      reasonEn: "Soundproof door closed · fully blocked",
     };
   }
 
@@ -716,5 +753,6 @@ export function computeRoomAcousticAttenuation(
     isolated: bleedGain === 0,
     channelMode: "door-bleed",
     reasonKo: `방음문 개방 상태 누설 음향 (${Math.round(bleedGain * 100)}%)`,
+    reasonEn: `Leaking through an open door (${Math.round(bleedGain * 100)}%)`,
   };
 }

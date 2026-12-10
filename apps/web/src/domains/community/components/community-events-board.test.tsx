@@ -29,7 +29,11 @@ describe("CommunityEventsBoard", () => {
     renderBoard();
 
     // 히어로 + 진행 중 탭 그리드에 같은 이벤트가 카드로도 함께 뜬다
-    expect(screen.getAllByText("지금 가입하면, 최대 1년 동안 전부 무료.").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("지금 가입하면 6개월 무료, 작품을 공개하면 1년까지.").length).toBeGreaterThanOrEqual(2);
+    // 제목 바로 밑의 요약은 제목의 숫자를 되풀이하지 않고 조건만 말한다.
+    for (const summary of screen.getAllByText(/30일 넘게 공개해 두면 돼요/u)) {
+      expect(summary.textContent).not.toMatch(/6개월|1년/u);
+    }
     // 종료일이 없는 진행 중 이벤트는 D-day 대신 상시 표기를 쓴다
     expect(screen.getAllByText("종료일 추후 안내").length).toBeGreaterThan(0);
 

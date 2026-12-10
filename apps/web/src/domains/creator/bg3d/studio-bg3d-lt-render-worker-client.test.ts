@@ -21,6 +21,7 @@ import {
 } from "./studio-bg3d-lt-render-worker-protocol";
 import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT } from "../contracts/studio-bg3d-six-pass-settings";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { studioBg3dLtInputFromCapture } from "./studio-bg3d-lt-capture-input";
 
 interface MessageEventLike { readonly data: unknown }
 interface ErrorEventLike { preventDefault?(): void }
@@ -93,6 +94,7 @@ class DeterministicRenderWorker extends FakeWorker {
         ...(message.input.depthBuffer
           ? { depth: new Float32Array(message.input.depthBuffer) }
           : {}),
+        ...(message.input.depthProjection ? { depthProjection: message.input.depthProjection } : {}),
       }, message.settings);
       this.emitMessage(responseFor(message, result));
     });
@@ -171,6 +173,36 @@ afterEach(() => {
 });
 
 describe("Studio BG3D LT render Worker boundary", () => {
+  it.each([false, true])("효과 활성=%s 캡처를 정식 Worker 입력으로 바꿔 보정 전 LT 픽셀을 보존한다", async effects => {
+    const raw = raster(), beauty = new Uint8Array(raw.rgba.length).fill(255);
+    const captured = { ...raw, rgba: effects ? beauty : raw.rgba, ...(effects ? { unprocessedRgba: raw.rgba } : {}) };
+    const worker = new DeterministicRenderWorker();
+    const result = await renderStudioBg3dLtLayersInWorker(studioBg3dLtInputFromCapture(captured), settings(), { workerFactory: () => worker });
+    expect(result).toEqual(renderStudioBg3dLtLayers(raw, settings()));
+    expect(worker.requests).toHaveLength(1);
+    expect(new Uint8Array(worker.requests[0]?.input.rgbaBuffer ?? new ArrayBuffer(0))).toEqual(new Uint8Array(raw.rgba));
+    expect(captured.rgba).toEqual(effects ? beauty : raw.rgba);
+  });
+  it("거리 스타일과 카메라 깊이 계약을 복제하여 Worker 경계에서도 실제 픽셀을 보존한다", async () => {
+    const projection = { kind: "perspective" as const, nearMeters: 0.1, farMeters: 100 };
+    const input = { ...raster(40, 32), depthProjection: projection };
+    const lineProfile = { nearPx: 4, farPx: 0.75, referenceMeters: 20 };
+    const toneProfile = { nearFrequency: 100, farFrequency: 25, referenceMeters: 40 };
+    const configured = settings();
+    const advanced = { line: { ...configured.line, distanceWidth: lineProfile, widthReferenceHeight: 64 },
+      tone: { ...configured.tone, distanceDensity: toneProfile, waveAmount: 0.6, inkStrength: 0.8 } };
+    const expected = renderStudioBg3dLtLayers(input, advanced);
+    const worker = new DeterministicRenderWorker();
+    const request = renderStudioBg3dLtLayersInWorker(input, advanced, { workerFactory: () => worker });
+    projection.farMeters = 500; lineProfile.farPx = 8; toneProfile.farFrequency = 190;
+    const actual = await request;
+    expect(actual).toEqual(expected);
+    expect(worker.requests[0]?.input.depthProjection?.farMeters).toBe(100);
+    expect(worker.requests[0]?.settings.line.distanceWidth?.farPx).toBe(0.75);
+    expect(worker.requests[0]?.settings.tone.distanceDensity?.farFrequency).toBe(25);
+    expect(worker.terminateCalls).toBe(1);
+  });
+
   it("is deterministically equivalent to the direct renderer after a defensive input snapshot", async () => {
     const input = raster();
     const renderSettings = settings();
@@ -634,6 +666,22 @@ describe("6패스 LT 워커 경계", () => {
     expect(worker.requests[0].input.linearDepthBuffer).not.toBe(input.linearDepth?.buffer);
     expect(input).toEqual(before);
     expect(worker.terminateCalls).toBe(1);
+  });
+
+  it("캡처 입력 변환 뒤에도 6패스 실제 픽셀과 설정의 짝을 확인한다", async () => {
+    const input = sixPassCapture(), config = { ...settings(), sixPassLt: DEFAULT_STUDIO_BG3D_SIX_PASS_LT };
+    const captured = { ...input, unprocessedRgba: input.rgba, rgba: new Uint8Array(input.rgba.length).fill(255) };
+    const worker = new DeterministicRenderWorker();
+    const result = await renderStudioBg3dLtLayersInWorker(studioBg3dLtInputFromCapture(captured), config, { workerFactory: () => worker });
+    expect(result).toEqual(renderStudioBg3dLtLayers(input, config));
+    const invalidFactory = vi.fn(() => new DeterministicRenderWorker());
+    await expect(renderStudioBg3dLtLayersInWorker(studioBg3dLtInputFromCapture(captured), settings(), { workerFactory: invalidFactory }))
+      .rejects.toMatchObject({ code: "invalid-request" });
+    for (const partial of [{ linearDepthNearMeters: 0.1 }, { linearDepthFarMeters: 50 }]) {
+      await expect(renderStudioBg3dLtLayersInWorker(studioBg3dLtInputFromCapture({ ...raster(), ...partial }), settings(), { workerFactory: invalidFactory }))
+        .rejects.toMatchObject({ code: "invalid-request" });
+    }
+    expect(invalidFactory).not.toHaveBeenCalled();
   });
 
   it("6패스 표식 없는 기존 워커 응답은 최대 세 레이어 제한을 유지한다", () => {

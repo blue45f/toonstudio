@@ -5,13 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isStudioShadingAssistOpenDetail, STUDIO_SHADING_ASSIST_OPEN_EVENT, takeStudioShadingAssistRequest } from "../shading/studio-shading-assist-open-request";
 
 import { isStudioImageFillToolOpenDetail, STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, takeStudioImageFillToolRequest } from "./studio-image-fill-tools-open-request";
+import { takeStudioFreeLayerEditRequest } from "./studio-free-image-layer-edit-request";
 import { StudioProductionWorkflowPanel, type StudioProductionWorkflowPanelProps } from "./StudioProductionWorkflowPanel";
 
 function props(overrides: Partial<StudioProductionWorkflowPanelProps> = {}): StudioProductionWorkflowPanelProps {
   return {
-    planningDisabled: false,
+    planningDisabled: false, hasSelectedImage: true,
     onOpenScenario: vi.fn(), onOpenComposition: vi.fn(), onOpenPose: vi.fn(),
-    onOpenLayerEdit: vi.fn(), onOpenShadingDepth: vi.fn(), onLeavePopover: vi.fn(), onAnnounce: vi.fn(),
+    onOpenLayerEdit: vi.fn(), onOpenShadingDepth: vi.fn(), onOpenImageInspector: vi.fn(), onLeavePopover: vi.fn(), onAnnounce: vi.fn(),
     ...overrides,
   };
 }
@@ -26,6 +27,7 @@ afterEach(() => {
   takeStudioImageFillToolRequest("auto-color");
   takeStudioImageFillToolRequest("reference-palette");
   takeStudioShadingAssistRequest();
+  takeStudioFreeLayerEditRequest();
 });
 
 describe("제작 단계와 실제 도구 연결", () => {
@@ -89,6 +91,46 @@ describe("제작 단계와 실제 도구 연결", () => {
     }
   });
 
+  it("속성 패널이 닫혀 있으면 호스트 진입을 열고 늦게 마운트할 요청을 남긴다", () => {
+    const handlers = props();
+    render(<StudioProductionWorkflowPanel {...handlers} />);
+    step("채색");
+    fireEvent.click(screen.getByRole("button", { name: "참조 팔레트로 채색" }));
+    expect(handlers.onOpenImageInspector).toHaveBeenCalledWith("quick");
+    expect(handlers.onLeavePopover).toHaveBeenCalledTimes(1);
+    expect(handlers.onAnnounce).toHaveBeenCalledWith("그림 도구 패널을 여는 중이에요.");
+    step("효과");
+    fireEvent.click(screen.getByRole("button", { name: "광원·노멀맵 편집" }));
+    expect(handlers.onOpenImageInspector).toHaveBeenCalledTimes(2);
+    expect(handlers.onLeavePopover).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "AI로 조명 보정" }));
+    expect(handlers.onOpenImageInspector).toHaveBeenCalledTimes(3);
+    expect(handlers.onOpenImageInspector).toHaveBeenLastCalledWith("quick");
+    expect(handlers.onLeavePopover).toHaveBeenCalledTimes(3);
+    expect(takeStudioFreeLayerEditRequest()).toBe("relight");
+  });
+
+  it("그림이 없으면 지연 패널을 열지 않고 현재 단계 안에 선택 안내를 유지한다", () => {
+    const handlers = props({ hasSelectedImage: false });
+    render(<StudioProductionWorkflowPanel {...handlers} />);
+    step("채색");
+    fireEvent.click(screen.getByRole("button", { name: "참조 팔레트로 채색" }));
+    expect(screen.getByRole("status").textContent).toContain("캔버스에서 그림 레이어를 먼저 골라 주세요");
+    expect(handlers.onOpenImageInspector).not.toHaveBeenCalled();
+    expect(handlers.onLeavePopover).not.toHaveBeenCalled();
+    step("효과");
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "광원·노멀맵 편집" }));
+    expect(screen.getByRole("status").textContent).toContain("그림 레이어");
+    fireEvent.click(screen.getByRole("button", { name: "AI로 조명 보정" }));
+    expect(screen.getByRole("status").textContent).toContain("그림 레이어");
+    expect(handlers.onOpenImageInspector).not.toHaveBeenCalled();
+    expect(handlers.onLeavePopover).not.toHaveBeenCalled();
+    expect(takeStudioImageFillToolRequest("reference-palette")).toBeFalsy();
+    expect(takeStudioShadingAssistRequest()).toBeFalsy();
+    expect(takeStudioFreeLayerEditRequest()).toBeFalsy();
+  });
+
   it("읽을 수 없는 참조 채색 대상은 사유를 알리고 현재 메뉴를 유지한다", () => {
     const handlers = props();
     const listener = (event: Event) => {
@@ -104,6 +146,7 @@ describe("제작 단계와 실제 도구 연결", () => {
       step("채색");
       fireEvent.click(screen.getByRole("button", { name: "참조 팔레트로 채색" }));
       expect(handlers.onLeavePopover).not.toHaveBeenCalled();
+      expect(handlers.onOpenImageInspector).not.toHaveBeenCalled();
       expect(handlers.onAnnounce).toHaveBeenCalledWith(expect.stringContaining("그림을 읽는 중"));
     } finally {
       window.removeEventListener(STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, listener);

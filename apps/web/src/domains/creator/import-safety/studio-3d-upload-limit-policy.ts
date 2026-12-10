@@ -12,6 +12,8 @@ import {
   checkStudioWasm64Capability,
 } from "../studio-wasm64-memory-governor";
 
+import { STUDIO_3D_LOCAL_WASM64_MAX_BYTES } from "./studio-3d-local-model-limit";
+
 const KIB = 1024;
 const MIB = 1024 * KIB;
 const GIB = 1024 * MIB;
@@ -20,7 +22,7 @@ const GIB = 1024 * MIB;
 export const STUDIO_3D_LOCAL_CONSTRAINED_MAX_BYTES = 128 * MIB;
 export const STUDIO_3D_LOCAL_STANDARD_MAX_BYTES = 256 * MIB;
 export const STUDIO_3D_LOCAL_WASM64_BALANCED_MAX_BYTES = 512 * MIB;
-export const STUDIO_3D_LOCAL_WASM64_MAX_BYTES = 1 * GIB;
+export { STUDIO_3D_LOCAL_WASM64_MAX_BYTES };
 
 /** 로컬 변환 원본(OBJ · FBX · glTF · DAE · STL · PLY · 3DS) 단일 파일 한도 티어. */
 export const STUDIO_3D_LOCAL_CONVERSION_CONSTRAINED_MAX_BYTES = 64 * MIB;

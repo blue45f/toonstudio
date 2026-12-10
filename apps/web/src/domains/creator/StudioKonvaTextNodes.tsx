@@ -153,7 +153,9 @@ export function StudioKonvaTextNode({
   const rubySpans = readDialogueRubySpans(el.rubySpans);
   const shapeOutline = rubySpans ? undefined : readShapeFlowOutline(el);
   const shapeLayout = shapeOutline
-    ? layoutTextInShape(el.text, shapeOutline, el.fontSize, letterSpacingForWrap, el.lineHeight ?? 1)
+    ? layoutTextInShape(el.text, shapeOutline, el.fontSize, letterSpacingForWrap, el.lineHeight ?? 1, {
+        fontFamily: el.font, fontStyle: el.fontStyle,
+      })
     : null;
   if (shapeLayout) {
     const fontFamily = el.font ?? "Pretendard, sans-serif";

@@ -226,7 +226,7 @@ export function StudioGeneric3dModelModePanel({
               );
             })}
           </div>
-          <div className="sr-only">
+          <div hidden>
             {MODE_DEFINITIONS.map((mode) => (
               <p key={mode.id} id={`${id}-${mode.id}-hint`}>
                 {resolveStudioGeneric3dCapabilityDetail(getStudioGeneric3dCapability(manifest, mode.capability))}

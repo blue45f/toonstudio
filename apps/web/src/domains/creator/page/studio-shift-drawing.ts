@@ -11,6 +11,8 @@
  * - evidence_id: ev_0c6a677d38f821a7c782b943662be657510c27ee397e744fa128f63a1ca2d1fa
  */
 
+import { detachStudioAutoColorLayerPair } from "../contracts/studio-auto-color-layer-pair-copy";
+
 export type ShiftDrawingOperation = "insertion" | "deletion";
 export type StraddlingElementHandlingMode = "stretch" | "split";
 
@@ -185,8 +187,8 @@ export function insertVerticalDrawingSpace<
 
     if (mode === "split" && typeof el.y === "number" && typeof el.height === "number") {
       nextElements.push(
-        { ...el, id: `${el.id}__top`, y: bounds.topY, height: topHeight },
-        { ...el, id: `${el.id}__bottom`, y: anchorY + amountPx, height: bottomHeight },
+        { ...detachStudioAutoColorLayerPair(el), id: `${el.id}__top`, y: bounds.topY, height: topHeight },
+        { ...detachStudioAutoColorLayerPair(el), id: `${el.id}__bottom`, y: anchorY + amountPx, height: bottomHeight },
       );
       shiftedElementCount += 1;
     } else {
@@ -316,11 +318,11 @@ export function deleteVerticalDrawingSpace<
       continue;
     }
 
-    if (hasTop && hasBottom) {
+    if (hasTop && hasBottom && topSlice && bottomSlice) {
       if (mode === "split" && typeof el.y === "number" && typeof el.height === "number") {
         nextElements.push(
-          { ...el, id: `${el.id}__top`, y: topSlice!.y, height: topSlice!.height },
-          { ...el, id: `${el.id}__bottom`, y: bottomSlice!.y, height: bottomSlice!.height },
+          { ...detachStudioAutoColorLayerPair(el), id: `${el.id}__top`, y: topSlice.y, height: topSlice.height },
+          { ...detachStudioAutoColorLayerPair(el), id: `${el.id}__bottom`, y: bottomSlice.y, height: bottomSlice.height },
         );
       } else {
         nextElements.push({

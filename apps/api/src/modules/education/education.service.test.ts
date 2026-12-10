@@ -157,6 +157,60 @@ describe("교육 기관용 반·과제 관리 서비스", () => {
     expect(await store.listClassMembers(classRow.id)).toHaveLength(1);
   });
 
+  it("기관 관리자는 중복 수강생을 한 명으로 세고 취소된 장부 좌석과 다른 기관은 제외한다", async () => {
+    const { institutions, licenses } = setup();
+    const { institution, classRow } = await setupClass(institutions);
+    const other = await setupClass(institutions);
+    const second = await institutions.createClass(OWNER, institution.id, { name: "심화반" });
+    for (const group of [classRow, second.class, other.classRow]) {
+      const { code } = await institutions.createInvite(OWNER, group.id, { role: "student" });
+      await institutions.joinClassWithInvite(STUDENT_1, { code });
+      if (group.id !== second.class.id) await institutions.joinClassWithInvite(STUDENT_2, { code });
+    }
+    const teacher = await institutions.createInvite(OWNER, classRow.id, { role: "instructor" });
+    await institutions.joinClassWithInvite(INSTRUCTOR, teacher);
+    const entry = await licenses.recordLicense(OWNER, institution.id, { seats: 5, amountKrw: 20 });
+    await licenses.recordLicense(OWNER, institution.id, { seats: 1, amountKrw: 0 });
+    await licenses.voidLicense(OWNER, institution.id, entry.license.id);
+    await licenses.recordLicense(OWNER, other.institution.id, { seats: 15, amountKrw: 10 });
+    expect(await institutions.enrollment(OWNER, institution.id)).toEqual({
+      institutionId: institution.id, students: 2, memberships: 3, recordedSeats: 1,
+    });
+    for (const actor of [undefined, STRANGER, INSTRUCTOR, STUDENT_1]) {
+      await expect(institutions.enrollment(actor, institution.id)).rejects.toMatchObject({ status: 403 });
+    }
+  });
+
+  it("학생 제외는 현재 반과 참여 세대에만 적용하고 재등록과 강사를 보호한다", async () => {
+    const { institutions, store } = setup();
+    const { institution, classRow } = await setupClass(institutions);
+    const other = await setupClass(institutions);
+    const student = await institutions.createInvite(OWNER, classRow.id, { role: "student" });
+    const { member } = await institutions.joinClassWithInvite(STUDENT_1, student);
+    const invite = await institutions.createInvite(OWNER, classRow.id, { role: "instructor" });
+    const teacher = await institutions.joinClassWithInvite(INSTRUCTOR, invite);
+    const body = { joinedAt: member.joinedAt, studentId: STUDENT_1 };
+    const remove = (actor: string | undefined) => institutions.removeStudent(actor, classRow.id, member.id, body);
+    for (const actor of [undefined, STRANGER, STUDENT_1]) {
+      await expect(remove(actor)).rejects.toMatchObject({ status: 403 });
+    }
+    await expect(institutions.removeStudent(OWNER, classRow.id, member.id, { ...body, joinedAt: "?" }))
+      .rejects.toMatchObject({ status: 400 });
+    await expect(institutions.removeStudent(OWNER, other.classRow.id, member.id, body))
+      .rejects.toMatchObject({ status: 409 });
+    await expect(institutions.removeStudent(OWNER, classRow.id, teacher.member.id,
+      { studentId: INSTRUCTOR, joinedAt: teacher.member.joinedAt })).rejects.toMatchObject({ status: 409 });
+    const rows = await institutions.listClassMembers(INSTRUCTOR, classRow.id);
+    expect(rows.items.filter((item) => item.canRemove).map((item) => item.id)).toEqual([member.id]);
+    expect((await institutions.listClassMembers(STUDENT_1, classRow.id)).items.every((row) => !row.canRemove)).toBe(true);
+    expect((await remove(INSTRUCTOR)).member.status).toBe("removed");
+    expect(await institutions.enrollment(OWNER, institution.id)).toMatchObject({ students: 0, memberships: 0 });
+    await expect(institutions.listClassMembers(STUDENT_1, classRow.id)).rejects.toMatchObject({ status: 403 });
+    await institutions.joinClassWithInvite(STUDENT_1, student);
+    await expect(remove(OWNER)).rejects.toMatchObject({ status: 409 });
+    expect((await store.findClassMember(classRow.id, STUDENT_1))?.status).toBe("active");
+  });
+
   it("만료·취소·횟수 소진된 초대 코드는 쓸 수 없다", async () => {
     const { store, institutions } = setup();
     const { classRow } = await setupClass(institutions);

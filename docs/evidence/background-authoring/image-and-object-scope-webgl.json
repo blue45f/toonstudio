@@ -1,0 +1,110 @@
+{
+  "ok": true,
+  "result": {
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "software": true,
+    "sections": {
+      "cap": [
+        33,
+        66,
+        199,
+        255
+      ],
+      "opening": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "depthHole": 1,
+      "sixPassHoleAlpha": 0,
+      "tileDifference": 0,
+      "threePlanes": {
+        "retained": [
+          33,
+          66,
+          199,
+          255
+        ],
+        "removedX": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedY": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "viewportRestored": true
+    },
+    "decodedFormats": [
+      "image/jpeg",
+      "image/webp"
+    ],
+    "decodedPixelError": 0,
+    "captureFacingRestored": true,
+    "lowAlpha": [
+      37,
+      149,
+      229,
+      1
+    ],
+    "blended": [
+      230,
+      30,
+      10,
+      128
+    ],
+    "opaque": [
+      30,
+      240,
+      70,
+      255
+    ],
+    "transparent": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "depthHole": 1,
+    "normalHoleAlpha": 0,
+    "sixPassHoleAlpha": 0,
+    "shadow": {
+      "shaded": [
+        71,
+        71,
+        71,
+        255
+      ],
+      "litHole": [
+        215,
+        215,
+        215,
+        255
+      ]
+    },
+    "objectScope": {
+      "selectedHoleAlpha": 0,
+      "excludedShadow": [
+        215,
+        215,
+        215,
+        255
+      ],
+      "tileDifference": 0,
+      "viewportShadowPreserved": true
+    }
+  },
+  "errors": [],
+  "verificationDate": "2026-12-09",
+  "command": "PLAYWRIGHT_EXECUTABLE_PATH=/tmp/chromium node e2e/run-studio-bg3d-image-character-probe.mjs",
+  "limitations": [
+    "Software WebGL2 via ANGLE SwiftShader; not a hardware GPU or WebGPU result.",
+    "Standalone product capture pipeline; does not establish full editor layout or native OS behavior."
+  ]
+}

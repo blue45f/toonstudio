@@ -27,6 +27,12 @@ export interface StudioProjectCreationStorage
 
 export type StudioProjectCreationTarget = StudioProjectLibraryEventTarget;
 
+/** 새로 만드는 문서의 기본 이름. 화면 언어(html lang)를 따른다. 이미 저장된 이름은 건드리지 않는다. */
+export function defaultStudioDocumentTitle(projectTitle: string): string {
+  const lang = typeof document === "undefined" ? "" : document.documentElement.lang;
+  return !lang || /^ko\b/iu.test(lang) ? `${projectTitle} 작업 문서` : `${projectTitle} draft`;
+}
+
 export interface StudioInitialDocumentInput {
   readonly title?: string;
   readonly kind?: StudioDocumentKind;
@@ -90,7 +96,7 @@ export function createStudioProjectWithInitialDocument(
   try {
     const document = input.document?.kind
       ? createStudioProjectDocument(storage, project.id, {
-        title: input.document.title ?? `${project.title} 작업 문서`,
+        title: input.document.title ?? defaultStudioDocumentTitle(project.title),
         kind: input.document.kind,
         defaultWorkspace: input.document.defaultWorkspace,
         width: input.document.width,
@@ -152,7 +158,7 @@ export function reuseOrCreateStudioProjectWithInitialDocument(
           reconciledProject.id,
           existingReceipt.documentId,
           {
-            title: input.document.title ?? `${reconciledProject.title} 작업 문서`,
+            title: input.document.title ?? defaultStudioDocumentTitle(reconciledProject.title),
             kind: input.document.kind,
             defaultWorkspace: input.document.defaultWorkspace,
             width: input.document.width,

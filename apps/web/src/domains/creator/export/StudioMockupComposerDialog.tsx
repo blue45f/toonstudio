@@ -7,6 +7,18 @@ import {
   type MockupPresetId,
   type MockupRasterBuffer,
 } from "./studio-mockup-presets";
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+
+const bi = (ko: string, en: string): string => translateBilingualValueForActiveLocale("StudioMockupComposerDialog", ko, en);
+
+type MockupSource = { readonly kind: "demo" | "export" | "capture" } | { readonly kind: "file"; readonly name: string };
+
+function mockupSourceLabel(source: MockupSource): string {
+  if (source.kind === "file") return source.name;
+  if (source.kind === "export") return bi("내보낸 컷 이미지", "Exported panel image");
+  if (source.kind === "capture") return bi("현재 컷 캡처 이미지", "Current panel capture");
+  return bi("기본 데모 컷", "Sample panel");
+}
 
 function drawDecoratedMockupCanvas(
   canvas: HTMLCanvasElement,
@@ -77,9 +89,13 @@ export function StudioMockupComposerDialog({
 }: StudioMockupComposerDialogProps): ReactElement | null {
   const demoSource = useMemo(() => createDemoCutRaster(160, 240), []);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const firstControlRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const [presetId, setPresetId] = useState<MockupPresetId>("smartphone");
   const [sourceRaster, setSourceRaster] = useState<MockupRasterBuffer>(initialSource ?? demoSource);
-  const [sourceLabel, setSourceLabel] = useState(initialSource ? "내보낸 컷 이미지" : "기본 데모 컷");
+  const [source, setSource] = useState<MockupSource>({ kind: initialSource ? "export" : "demo" });
   const [downloadMessage, setDownloadMessage] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
 
@@ -99,13 +115,37 @@ export function StudioMockupComposerDialog({
       ctx.drawImage(img, 0, 0, w, h);
       const data = ctx.getImageData(0, 0, w, h);
       setSourceRaster({ width: w, height: h, data: new Uint8ClampedArray(data.data) });
-      setSourceLabel("현재 컷 캡처 이미지");
+      setSource({ kind: "capture" });
     };
     img.src = initialSourceDataUrl;
     return () => {
       cancelled = true;
     };
   }, [initialSourceDataUrl, open]);
+
+  // aria-modal 창이라 열리면 첫 조작(목업 종류)에 초점을 옮기고, 닫히면 연 버튼으로 돌려준다.
+  useEffect(() => {
+    if (!open || typeof document === "undefined") return undefined;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    firstControlRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  // Esc는 이 창만 닫는다. 밑의 내보내기 시트까지 함께 닫히지 않게 창에서 전파를 끊는다.
+  useEffect(() => {
+    const node = dialogRef.current;
+    if (!open || !node) return undefined;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      onCloseRef.current();
+    };
+    node.addEventListener("keydown", onKeyDown);
+    return () => node.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   useEffect(() => {
     if (!open || !canvasRef.current) return;
@@ -115,6 +155,7 @@ export function StudioMockupComposerDialog({
   if (!open) return null;
 
   const activePreset = MOCKUP_PRESETS.find((item) => item.id === presetId) ?? MOCKUP_PRESETS[0]!;
+  const activeLabel = bi(activePreset.labelKo, activePreset.labelEn);
 
   const handleUploadSource = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -132,7 +173,7 @@ export function StudioMockupComposerDialog({
         ctx.drawImage(img, 0, 0, w, h);
         const data = ctx.getImageData(0, 0, w, h);
         setSourceRaster({ width: w, height: h, data: new Uint8ClampedArray(data.data) });
-        setSourceLabel(file.name);
+        setSource({ kind: "file", name: file.name });
       }
       URL.revokeObjectURL(objectUrl);
     };
@@ -165,7 +206,7 @@ export function StudioMockupComposerDialog({
         blob = new Blob([new Uint8Array(rendered.raster.data).buffer], { type: "image/png" });
       }
       downloadBlob(blob, fileName);
-      setDownloadMessage(`${activePreset.labelKo} 목업 PNG(${fileName})를 저장했어요.`);
+      setDownloadMessage(bi(`${activePreset.labelKo} 목업 PNG(${fileName})를 저장했어요.`, `Saved the ${activeLabel} mockup PNG (${fileName}).`));
     } finally {
       setDownloading(false);
     }
@@ -175,25 +216,26 @@ export function StudioMockupComposerDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="원근 목업 합성기"
+      aria-label={bi("원근 목업 합성기", "Perspective mockup")}
       data-testid="studio-mockup-composer-dialog"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/75 p-4 [word-break:keep-all]"
+      ref={dialogRef}
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-canvas/75 p-4 [word-break:keep-all]"
     >
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card p-4 text-fg shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
           <div>
-            <h2 className="text-base font-bold">원근 목업 합성기</h2>
+            <h2 className="text-base font-bold">{bi("원근 목업 합성기", "Perspective mockup")}</h2>
             <p className="text-xs text-fg-2">
-              내보낸 컷 이미지를 스마트폰 뷰어 · 단행본 · 아크릴 스탠드 · 포스터 4종 투시 면에 실시간 워핑해 PNG로 저장해요.
+              {bi("컷을 폰·책·아크릴 스탠드·포스터에 끼워 PNG로 저장해요.", "Place your panel on a phone, book, stand or poster and save a PNG.")}
             </p>
           </div>
           <button
             type="button"
             data-testid="mockup-dialog-close-btn"
             onClick={onClose}
-            className="min-h-11 min-w-11 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised"
+            className="min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised"
           >
-            닫기
+            {bi("닫기", "Close")}
           </button>
         </div>
 
@@ -203,22 +245,23 @@ export function StudioMockupComposerDialog({
               ref={canvasRef}
               data-testid="mockup-preview-canvas"
               className="aspect-square w-full max-w-[320px] rounded-xl border border-line bg-card object-contain"
-              aria-label={`${activePreset.labelKo} 미리보기`}
+              aria-label={bi(`${activePreset.labelKo} 미리보기`, `${activeLabel} preview`)}
             />
             <span className="mt-2 text-[11px] text-fg-2 tabular-nums">
-              원본 소스: {sourceLabel} ({sourceRaster.width}×{sourceRaster.height})
+              {bi("원본", "Source")}: {mockupSourceLabel(source)} ({sourceRaster.width}×{sourceRaster.height})
             </span>
           </div>
 
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <span className="block text-xs font-semibold text-fg">목업 프리셋 (4종)</span>
+              <span className="block text-xs font-semibold text-fg">{bi("목업 종류", "Mockup")}</span>
               <div className="grid gap-1.5">
                 {MOCKUP_PRESETS.map((preset) => {
                   const active = preset.id === presetId;
                   return (
                     <button
                       key={preset.id}
+                      ref={active ? firstControlRef : undefined}
                       type="button"
                       data-testid={`mockup-preset-${preset.id}`}
                       onClick={() => setPresetId(preset.id)}
@@ -226,8 +269,8 @@ export function StudioMockupComposerDialog({
                         active ? "border-accent bg-accent/10 text-accent font-semibold" : "border-line bg-panel text-fg-2 hover:bg-raised"
                       }`}
                     >
-                      <span className="block">{preset.labelKo}</span>
-                      <span className="block text-[10px] opacity-80">{preset.captionKo}</span>
+                      <span className="block">{bi(preset.labelKo, preset.labelEn)}</span>
+                      <span className="block text-[10px] opacity-80">{bi(preset.captionKo, preset.captionEn)}</span>
                     </button>
                   );
                 })}
@@ -235,7 +278,7 @@ export function StudioMockupComposerDialog({
             </div>
 
             <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised">
-              다른 컷 이미지 불러오기
+              {bi("다른 컷 이미지 불러오기", "Use another image")}
               <input type="file" accept="image/*" onChange={handleUploadSource} className="sr-only" />
             </label>
 
@@ -244,9 +287,9 @@ export function StudioMockupComposerDialog({
               data-testid="mockup-download-png-btn"
               disabled={downloading}
               onClick={() => void handleDownloadPng()}
-              className="min-h-11 w-full rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition-transform enabled:active:scale-[0.98] disabled:opacity-50"
+              className="min-h-11 w-full rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent disabled:opacity-50"
             >
-              {downloading ? "목업 PNG 만드는 중..." : `${activePreset.labelKo} PNG 저장`}
+              {downloading ? bi("목업 PNG 만드는 중...", "Making mockup PNG...") : bi(`${activePreset.labelKo} PNG 저장`, `Save ${activeLabel} PNG`)}
             </button>
 
             {downloadMessage ? (

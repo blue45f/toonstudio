@@ -6,7 +6,7 @@
 // 종료 시 한 번 커밋(실행 취소 한 단계) 경로를 따른다. 상태는 모두 부모가 소유한다(무상태).
 import { RotateCcw } from "lucide-react";
 
-import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
+import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { LtRangeControl } from "./studio-bg3d-control-fields";
 import { STUDIO_BG3D_CONTROL_BUTTON, studioBg3dClassNames as cx } from "./studio-bg3d-editor-ui";
@@ -61,6 +61,7 @@ export function StudioBg3dLensShiftControls({
   exportAspectRatio,
   onSyncCameraTo2dPerspective,
 }: StudioBg3dLensShiftControlsProps) {
+  const bt = useBilingual("bg3d-perspective-lock");
   const shift = readStudioBg3dLensShift({ lensShift });
   const preview = (axis: StudioBg3dLensShiftAxis, value: number) => {
     onPreviewShift(withStudioBg3dLensShiftAxis(shift, axis, value));
@@ -120,7 +121,7 @@ export function StudioBg3dLensShiftControls({
           )}
           onClick={onApplyTwoPointPerspective}
         >
-          {copy("2점 투시 보정")}
+          {bt("2점 투시 잠금", "Lock two-point perspective")}
         </button>
         <button
           type="button"
@@ -135,6 +136,7 @@ export function StudioBg3dLensShiftControls({
           {copy("시프트 초기화")}
         </button>
       </div>
+      <p className="mt-2 text-xs leading-relaxed text-fg-2">{bt("켜 두면 이동·수평 회전·줌 뒤에도 수직선을 유지하며 컷에 저장돼요. 다시 누르면 잠금을 풀어요. 더치 앵글이나 정수직 시점은 먼저 잠금을 해제해 주세요.", "Keeps vertical lines upright while moving, orbiting horizontally or zooming and saves the lock with each shot. Press again to unlock before using roll or a vertical view.")}</p>
       <p className="mt-2 text-xs leading-relaxed text-fg-3">
         {copy(STUDIO_BG3D_LENS_SHIFT_SIGN_HELP)}
       </p>

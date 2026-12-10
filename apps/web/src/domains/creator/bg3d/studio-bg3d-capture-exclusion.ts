@@ -1,9 +1,17 @@
 import type * as THREE from "three";
+import { applyStudioBg3dOutputObjectScope } from "./studio-bg3d-output-object-scope";
 
 // Identity-only registry: GLTF extras are copied into Object3D.userData, so a public string flag
 // would let uploaded assets accidentally or deliberately remove themselves from Studio exports.
 const captureExcludedObjects = new WeakSet<THREE.Object3D>();
 const depthExcludedObjects = new WeakSet<THREE.Object3D>();
+
+/** Read-only membership for live navigation maps; uploaded extras cannot impersonate helpers. */
+export function isStudioBg3dCaptureExcludedObject(object: THREE.Object3D): boolean { return captureExcludedObjects.has(object); }
+/** 렌더러가 등록한 편집 표시·배경만 판별한다. 업로드된 userData는 읽지 않는다. */
+export function isStudioBg3dRendererHelper(object: THREE.Object3D): boolean {
+  return captureExcludedObjects.has(object) || depthExcludedObjects.has(object);
+}
 
 /** Registers a renderer-owned viewport helper that never belongs in a color/depth export. */
 export function registerStudioBg3dCaptureExcludedObject(object: THREE.Object3D | null): void {
@@ -17,6 +25,7 @@ export function registerStudioBg3dDepthExcludedObject(object: THREE.Object3D | n
 
 /** Temporarily hides registered viewport helpers while a renderer submits its capture passes. */
 export function hideStudioBg3dCaptureExcludedObjects(scene: THREE.Scene): () => void {
+  const restoreScope = applyStudioBg3dOutputObjectScope(scene);
   const previousVisibility: Array<{ object: THREE.Object3D; visible: boolean }> = [];
   scene.traverse((object) => {
     if (!captureExcludedObjects.has(object)) return;
@@ -25,6 +34,7 @@ export function hideStudioBg3dCaptureExcludedObjects(scene: THREE.Scene): () => 
   });
   return () => {
     for (const { object, visible } of previousVisibility) object.visible = visible;
+    restoreScope();
   };
 }
 

@@ -22,6 +22,26 @@ vi.mock("../studio-planning-document-store", () => ({
 beforeEach(() => { storage.data.clear(); storage.writes.length = 0; storage.fail = false; storage.hold = null; sessionStorage.clear(); clearPlotrMemoryStoreForTest(); });
 
 describe("콘티 원본 보존과 순차 저장", () => {
+  it("이전 복구 키의 원문을 유지하며 최신 형식의 백업을 우선 읽는다", async () => {
+    const original = { ...createEmptyPlotrDocument("p"), title: "이전 작업본" };
+    const legacyKey = "toonstudio:story-document-recovery:p";
+    const legacy = JSON.stringify({ schemaVersion: 1, projectId: "p", document: original });
+    storage.data.set(legacyKey, legacy);
+    expect((await readStoryDocumentBackup(" p "))?.title).toBe(original.title);
+    expect(storage.writes).toHaveLength(0);
+    await saveStoryDocumentBackup({ ...original, title: "최신 작업본" });
+    expect((await readStoryDocumentBackup("p"))?.title).toBe("최신 작업본");
+    expect(storage.data.get(legacyKey)).toBe(legacy);
+  });
+  it("이전 복구 키에서 프로젝트가 다른 문서를 복원하지 않는다", async () => {
+    const legacyKey = "toonstudio:story-document-recovery:p";
+    const legacy = JSON.stringify({ schemaVersion: 1, projectId: "p", document: createEmptyPlotrDocument("other") });
+    storage.data.set(legacyKey, legacy);
+    await expect(readStoryDocumentBackup("p")).rejects.toThrow("백업 원본을 유지했어요");
+    expect(storage.data.get(legacyKey)).toBe(legacy);
+    expect(storage.writes).toHaveLength(0);
+  });
+
   it("모든 시작 샘플을 깊이 검증하고 중첩 손상·다른 프로젝트를 거부한다", () => {
     for (const template of ["rofan", "regression-hunter", "campus-romance", "thriller"] as const) expect(validateStoryDocument(createPlotrDocumentFromTemplate("p", template)).templateId).toBe(template);
     const good = createPlotrDocumentFromTemplate("p", "rofan");

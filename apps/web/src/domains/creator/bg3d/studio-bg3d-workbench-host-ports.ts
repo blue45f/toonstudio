@@ -1,3 +1,4 @@
+import { createStudioBg3dOutputStylePorts, type StudioBg3dOutputStyleHost, type StudioBg3dOutputStylePorts } from "./studio-bg3d-output-style-ports";
 import type { StudioBg3dOrganizationController } from "./studio-bg3d-organization-controller";
 import type { Bg3dV11RoomDimensions } from "./studio-bg3d-v11-upper-catalog";
 import {
@@ -18,11 +19,16 @@ import type { BgPrimitive } from "../studio-background-3d-metadata";
 import type { BgCustomModelInstance } from "../studio-background-3d-model";
 import type { StudioBg3dMaterialOverride } from "./studio-bg3d-scene-document";
 import { buildStudioBg3dSurfaceMaterialOverride, findStudioBg3dSurfaceMaterial } from "./studio-bg3d-surface-material-catalog";
+import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "./studio-bg3d-lt-render";
+import type { StudioBg3dResolvedDeviceQuality } from "./studio-bg3d-device-quality";
+import type { StudioBg3dShotOutputViewport } from "./StudioBg3dShotList";
 
-type StudioBg3dSurfaceMaterialHost = StudioBg3dSelectionArrayHost & StudioBg3dSkpCameraRestoreHost & {
+type StudioBg3dSurfaceMaterialHost = StudioBg3dSelectionArrayHost & StudioBg3dSkpCameraRestoreHost & StudioBg3dOutputStyleHost & {
   readonly outlinerController?: { readonly organization?: StudioBg3dOrganizationController };
   readonly roomBuilderSpec?: Bg3dV11RoomDimensions;
   readonly captureInFlightRef?: { readonly current: boolean };
+  readonly viewportBoxSize?: Pick<StudioBg3dShotOutputViewport, "width" | "height"> | null;
+  readonly deviceQuality?: Pick<StudioBg3dResolvedDeviceQuality, "renderWidth" | "renderHeight" | "maxRenderPixels">;
   readonly updateColor?: (id: string, color: string) => void;
   readonly applySurfacePreset?: (id: string, presetId: string | null) => void;
   readonly updateCustomModelMaterial?: (id: string, override: StudioBg3dMaterialOverride) => void;
@@ -65,6 +71,8 @@ function canApplySurfaceMaterial(host: StudioBg3dSurfaceMaterialHost, target: Su
 }
 
 export interface StudioBg3dWorkbenchHostPorts extends StudioBg3dPrimitiveEditPorts, StudioBg3dSceneGlbExportPorts {
+  readonly outputStyle?: StudioBg3dOutputStylePorts;
+  readonly shotOutputViewport?: StudioBg3dShotOutputViewport;
   readonly organization?: StudioBg3dOrganizationController;
   readonly roomDimensions?: Bg3dV11RoomDimensions;
   readonly selectedMaterialId?: string | null;
@@ -96,7 +104,14 @@ export function createStudioBg3dWorkbenchHostPorts(host: StudioBg3dSurfaceMateri
     }
   };
   const selected = readSurfaceMaterialTarget(host);
+  const { deviceQuality, viewportBoxSize } = host;
   return {
+    outputStyle: createStudioBg3dOutputStylePorts(host),
+    shotOutputViewport: deviceQuality ? {
+      width: viewportBoxSize?.width ?? deviceQuality.renderWidth,
+      height: viewportBoxSize?.height ?? deviceQuality.renderHeight,
+      maxPixels: Math.min(deviceQuality.maxRenderPixels, STUDIO_BG3D_LT_RENDER_MAX_PIXELS),
+    } : undefined,
     organization: host.outlinerController?.organization,
     roomDimensions: host.roomBuilderSpec,
     selectedMaterialId: selected?.entity.materialOverride?.surfaceMaterialId ?? null,

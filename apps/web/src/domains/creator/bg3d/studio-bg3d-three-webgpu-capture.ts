@@ -1,5 +1,13 @@
+import { assertStudioBg3dSectionCaptureSupported } from "./studio-bg3d-section-capture";
+import { snapshotStudioBg3dDepthProjection } from "./studio-bg3d-three-depth-projection";
+import { withStudioBg3dOutputObjectScope, createStudioBg3dScopedTiledCapture } from "./studio-bg3d-output-scope-capture";
+import { settleStudioBg3dSkpInteractions } from "./studio-bg3d-skp-interaction-runtime";
+import { assertStudioBg3dRenderEffectsUnsupported } from "./studio-bg3d-render-effects-registry";
+import { createStudioBg3dAlphaNodeGeometryMaterial } from "./studio-bg3d-alpha-node-geometry";
+import { beginStudioBg3dBillboardCapture } from "./studio-bg3d-billboard";
 import { assertStudioBg3dTiledSceneAdmission } from "./studio-bg3d-tiled-scene-admission";
 import { createStudioBg3dTiledCameraSession } from "./studio-bg3d-tiled-session";
+import { assertStudioBg3dMaterialCapture } from "./studio-bg3d-material-capture-policy";
 import { beginStudioMToonRasterScope } from "../mesh-materials/studio-mtoon-raster-scope";
 /**
  * Three/WebGPU implementation of the renderer-neutral Studio 3D capture contract.
@@ -76,6 +84,11 @@ export const STUDIO_BG3D_THREE_WEBGPU_CAPTURE_IMPLEMENTATION_V4 =
   "studio-three-webgpu-capture-adapter-v4-tiles-hdr-mrt-normals";
 export const STUDIO_BG3D_THREE_WEBGPU_CAPTURE_IMPLEMENTATION_V5 =
   "studio-three-webgpu-capture-adapter-v5-mtoon-scope-hdr-mrt-normals";
+
+export const STUDIO_BG3D_THREE_WEBGPU_CAPTURE_IMPLEMENTATION_V6 =
+  "studio-three-webgpu-capture-adapter-v6-alpha-billboard-scope";
+export const STUDIO_BG3D_THREE_WEBGPU_CAPTURE_IMPLEMENTATION_V7 =
+  "studio-three-webgpu-capture-adapter-v7-alpha-scope-section-guard";
 
 export interface CreateStudioBg3dThreeWebGpuCaptureAdapterInput {
   readonly renderer: WebGPURenderer;
@@ -415,6 +428,7 @@ function submitDepthCapture(input: {
     renderer.setRenderTarget(target);
     renderer.setClearColor(0xffffff, 1);
     const geometryScope = beginStudioMToonGeometryScope({ scene, backend: "webgpu", fallbackMaterial: resources.depthMaterial,
+      createCoveragePass: createStudioBg3dAlphaNodeGeometryMaterial,
       createBodyPass: (source) => createStudioMToonNodeGeometryPass(source, resources.geometryMrt ? "normal-depth" : "depth") });
     input.retainGeometryScope(geometryScope);
     geometryScope.submit(() => {
@@ -481,9 +495,14 @@ export function createStudioBg3dThreeWebGpuCaptureAdapter(
   let disposed = false;
 
   async function capture(request: StudioBg3dCaptureRequest, captureCamera = camera): Promise<StudioBg3dCapturedRaster> {
+    assertStudioBg3dRenderEffectsUnsupported(scene, "WebGPU 출력");
+    assertStudioBg3dSectionCaptureSupported(scene, "WebGPU");
     if (disposed) throw new Error("3D capture adapter is disposed.");
     assertStudioBg3dCaptureRequest(request);
+    assertStudioBg3dMaterialCapture(scene, request);
     const snapshot = { ...request, background: { ...request.background } };
+    const depthProjection = snapshot.includeDepth && !renderer.reversedDepthBuffer && !renderer.logarithmicDepthBuffer
+      ? snapshotStudioBg3dDepthProjection(captureCamera) : undefined;
     const key = `${snapshot.width}:${snapshot.height}:${snapshot.includeDepth}:${snapshot.includeNormals === true}:${renderer.toneMapping}`;
     const lease = shared.pool.acquire(key, captureResourceBytes(snapshot),
       () => createCaptureResources(snapshot, renderer.toneMapping));
@@ -494,7 +513,9 @@ export function createStudioBg3dThreeWebGpuCaptureAdapter(
     let submissionError: unknown;
     try {
       const restoreCaptureExcludedObjects = hideStudioBg3dCaptureExcludedObjects(scene);
+      let restoreBillboards = () => {};
       try {
+        restoreBillboards = beginStudioBg3dBillboardCapture(scene, captureCamera);
         pending.push(submitColorCapture({ camera: captureCamera, renderer, request: snapshot, scene, resources: lease.value }));
         if (snapshot.includeDepth) {
           pending.push(submitDepthCapture({ camera: captureCamera, renderer, scene, width: snapshot.width,
@@ -504,7 +525,7 @@ export function createStudioBg3dThreeWebGpuCaptureAdapter(
         submissionFailed = true;
         submissionError = error;
       } finally {
-        restoreCaptureExcludedObjects();
+        try { restoreBillboards(); } finally { restoreCaptureExcludedObjects(); }
       }
       // Observe every submitted copy even when a later pass throws synchronously. A failed pass
       // must never leave an unhandled rejection or let a target be reused before its GPU fence.
@@ -520,6 +541,7 @@ export function createStudioBg3dThreeWebGpuCaptureAdapter(
       }
       success = true;
       return { width: snapshot.width, height: snapshot.height, rgba: rgba.value,
+        ...(depthProjection ? { depthProjection } : {}),
         ...(depth?.status === "fulfilled" ? depth.value as GeometryCapture : {}) };
     } finally {
       // 기하 제출이 동기 실패해도 앞서 제출한 색 복사까지 끝난 뒤 임시 pass를 정리한다.
@@ -538,7 +560,7 @@ export function createStudioBg3dThreeWebGpuCaptureAdapter(
     backend: "three-webgpu" as const,
     engineId: "three" as const,
     engineVersion: String(THREE.REVISION).toLowerCase(),
-    implementationRevision: STUDIO_BG3D_THREE_WEBGPU_CAPTURE_IMPLEMENTATION_V5,
+    implementationRevision: STUDIO_BG3D_THREE_WEBGPU_CAPTURE_IMPLEMENTATION_V7,
     normalProfile: STUDIO_BG3D_CAPTURE_NORMAL_PROFILE_V1,
     graphicsApi: "webgpu" as const,
     profileId: STUDIO_BG3D_CAPTURE_PROFILE_RGBA8_DEPTH_V1,
@@ -547,15 +569,21 @@ export function createStudioBg3dThreeWebGpuCaptureAdapter(
       height: renderer.domElement.height,
     }),
     async capture(request: StudioBg3dCaptureRequest) {
-      const scope = beginStudioMToonRasterScope(scene, "webgpu", { registrationPolicy: "registered-only", prepareScene: () => hideStudioBg3dCaptureExcludedObjects(scene) });
-      try { return await scope.submit({ fullHeight: request.height, height: request.height }, () => capture(request)); }
-      finally { scope.dispose(); }
+      settleStudioBg3dSkpInteractions(scene);
+      return withStudioBg3dOutputObjectScope(scene, renderer, async () => {
+        const scope = beginStudioMToonRasterScope(scene, "webgpu", { registrationPolicy: "registered-only", prepareScene: () => hideStudioBg3dCaptureExcludedObjects(scene) });
+        try { return await scope.submit({ fullHeight: request.height, height: request.height }, () => capture(request)); }
+        finally { scope.dispose(); }
+      });
     },
     createTiledCapture: () => {
+      settleStudioBg3dSkpInteractions(scene);
       if (renderer.reversedDepthBuffer) throw new Error("Reversed-depth tiled capture is not supported.");
-      assertStudioBg3dTiledSceneAdmission(scene, "webgpu");
-      return createStudioBg3dTiledCameraSession(camera, capture, THREE.WebGPUCoordinateSystem,
-        beginStudioMToonRasterScope(scene, "webgpu", { assertSceneCurrent: () => assertStudioBg3dTiledSceneAdmission(scene, "webgpu"), prepareScene: () => hideStudioBg3dCaptureExcludedObjects(scene) }));
+      return createStudioBg3dScopedTiledCapture(scene, renderer, () => {
+        assertStudioBg3dTiledSceneAdmission(scene, "webgpu");
+        return createStudioBg3dTiledCameraSession(camera, capture, THREE.WebGPUCoordinateSystem,
+          beginStudioMToonRasterScope(scene, "webgpu", { assertSceneCurrent: () => assertStudioBg3dTiledSceneAdmission(scene, "webgpu"), prepareScene: () => hideStudioBg3dCaptureExcludedObjects(scene) }));
+      });
     },
     dispose,
   });

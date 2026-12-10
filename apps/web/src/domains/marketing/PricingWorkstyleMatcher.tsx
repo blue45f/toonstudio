@@ -58,21 +58,21 @@ export function PricingWorkstyleMatcher({
   };
 
   return (
-      <section
-        data-testid="pricing-workstyle-matcher"
-        data-tone={match.tone}
-        aria-label={t("작업 방식에 맞는 등급 찾기", "Find the tier for how you work")}
-        className="pricing-matcher mb-6"
-      >
+    <section
+      data-testid="pricing-workstyle-matcher"
+      data-tone={match.tone}
+      aria-labelledby="pricing-matcher-heading"
+      className="pricing-matcher mb-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <SlidersHorizontal size={16} className="shrink-0 text-fg-2" aria-hidden="true" />
-          <h2 className="text-sm font-bold text-fg sm:text-base [word-break:keep-all]">
+          <h2 id="pricing-matcher-heading" className="text-sm font-bold text-fg sm:text-base [word-break:keep-all]">
             {t("작업 방식에 맞는 등급 찾기", "Find the tier for how you work")}
           </h2>
         </div>
         <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
-          {t("멤버십 정책의 한도 기준 · 결제 없음", "Based on membership policy limits · No billing")}
+          {t("멤버십 정책의 한도로 골라요", "Picked from membership policy limits")}
         </span>
       </div>
 
@@ -108,8 +108,12 @@ export function PricingWorkstyleMatcher({
 
       {/* 초경량 1행 세부 조절(320px에서는 자연 줄바꿈, 가로 넘침 0) */}
       <div className="mt-3 flex flex-wrap items-center gap-2.5 border-t border-line/70 pt-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+        <div
+          role="group"
+          aria-labelledby="pricing-matcher-collab-label"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          <span id="pricing-matcher-collab-label" className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
             <Users size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
             {t("협업 인원", "Collaborators")}
           </span>
@@ -126,6 +130,8 @@ export function PricingWorkstyleMatcher({
             </button>
             <span
               data-testid="workstyle-collab-value"
+              aria-live="polite"
+              aria-atomic="true"
               className="min-w-12 text-center text-xs font-bold text-fg tabular-nums"
             >
               {t(`${match.collaborators}명`, `${match.collaborators}`)}
@@ -159,25 +165,17 @@ export function PricingWorkstyleMatcher({
         </button>
       </div>
 
-      {/* 실시간 진단 결과 & 실제 MEMBERSHIP_PLAN_POLICIES 수치 */}
+      {/* 고른 결과와 실제 MEMBERSHIP_PLAN_POLICIES 수치 — 바뀐 등급 이름만 읽어 준다 */}
       <div
         data-testid="pricing-matcher-result"
         data-matched-plan-id={match.planId}
-        aria-live="polite"
-        className="pricing-matcher-result mt-3 rounded-xl bg-raised/65 p-3.5"
+        className="pricing-matcher-result mt-3 pt-3"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="pricing-matcher-plan-pill inline-flex items-center text-sm font-extrabold">
-                {t(`맞춤 등급: ${match.planLabel}`, `Best fit: ${match.planLabel}`)}
-              </span>
-              <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
-                {match.planId === "free"
-                  ? t("상시 무료", "Always free")
-                  : t("베타 기간 무료 · 정식 요금 추후 안내", "Free during beta · Official pricing later")}
-              </span>
-            </div>
+            <p aria-live="polite" aria-atomic="true" className="text-sm font-extrabold text-fg">
+              {t(`맞는 등급: ${match.planLabel}`, `Best fit: ${match.planLabel}`)}
+            </p>
             <p className="mt-1.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
               {t(match.reasonKo, match.reasonEn)}
             </p>
@@ -193,8 +191,8 @@ export function PricingWorkstyleMatcher({
           </Link>
         </div>
 
-        <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="pricing-matcher-metric rounded-lg px-2.5 py-2">
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+          <div className="pricing-matcher-metric">
             <dt className="text-xs font-medium text-fg-3 [word-break:keep-all]">
               {t("저장공간", "Storage")}
             </dt>
@@ -202,7 +200,7 @@ export function PricingWorkstyleMatcher({
               {match.metrics.storageLabel}
             </dd>
           </div>
-          <div className="pricing-matcher-metric rounded-lg px-2.5 py-2">
+          <div className="pricing-matcher-metric">
             <dt className="text-xs font-medium text-fg-3 [word-break:keep-all]">
               {t("AI 월 토큰", "Monthly AI tokens")}
             </dt>
@@ -210,7 +208,7 @@ export function PricingWorkstyleMatcher({
               {formatPolicyNumber(match.metrics.aiMonthlyTokens)}
             </dd>
           </div>
-          <div className="pricing-matcher-metric rounded-lg px-2.5 py-2">
+          <div className="pricing-matcher-metric">
             <dt className="text-xs font-medium text-fg-3 [word-break:keep-all]">
               {t("월 크레딧", "Monthly credits")}
             </dt>
@@ -218,7 +216,7 @@ export function PricingWorkstyleMatcher({
               {formatPolicyNumber(match.metrics.creditMonthlyIncluded)}
             </dd>
           </div>
-          <div className="pricing-matcher-metric rounded-lg px-2.5 py-2">
+          <div className="pricing-matcher-metric">
             <dt className="text-xs font-medium text-fg-3 [word-break:keep-all]">
               {t("협업 한도 · 마켓", "Team limit · Market")}
             </dt>

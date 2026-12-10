@@ -23,7 +23,7 @@ const CASES: StudioTouchTapPreferences[] = TWO_FINGER.flatMap((twoFinger) =>
 const en = (_ko: string, english: string) => english;
 
 describe("Studio 터치 제스처 설정과 안내", () => {
-  it("새 사용자: 두 손가락 톡=되돌리기, 세 손가락 톡=다시, 네 손가락 톡=화면 넓게, 두 손가락 끌기=이동·확대", () => {
+  it("새 사용자: 두 손가락 톡=되돌리기, 세 손가락 톡=다시, 네 손가락 톡=캔버스만 보기, 두 손가락 끌기=이동·확대", () => {
     const { touch } = defaultStudioAppSettings();
     expect(touch.twoFinger).toBe("pan-zoom");
     expect(resolveStudioTouchTapAction(2, touch)).toBe("undo");
@@ -31,7 +31,7 @@ describe("Studio 터치 제스처 설정과 안내", () => {
     expect(resolveStudioTouchTapAction(4, touch)).toBe("toggle-ui");
     expect(studioTouchGestureHint(touch)).toBe(
       "두 손가락으로 캔버스를 이동·확대해요. 두 손가락으로 톡 치면 되돌려요. "
-      + "세 손가락으로 톡 치면 다시 해요. 네 손가락으로 톡 치면 화면 넓게를 켜거나 꺼요.",
+      + "세 손가락으로 톡 치면 다시 해요. 네 손가락으로 톡 치면 캔버스만 보기를 켜거나 꺼요.",
     );
   });
 
@@ -63,8 +63,8 @@ describe("Studio 터치 제스처 설정과 안내", () => {
     expect(hint.includes("두 손가락으로 톡 치면 되돌려요.")).toBe(preferences.twoFingerTap === "undo");
     expect(hint.includes("세 손가락으로 톡 치면 다시 해요.")).toBe(preferences.threeFinger === "redo");
     expect(hint.includes("세 손가락으로 톡 치면 되돌려요.")).toBe(preferences.threeFinger === "undo");
-    expect(hint.includes("세 손가락으로 톡 치면 화면 넓게를 켜거나 꺼요.")).toBe(preferences.threeFinger === "toggle-ui");
-    expect(hint).toContain("네 손가락으로 톡 치면 화면 넓게를 켜거나 꺼요.");
+    expect(hint.includes("세 손가락으로 톡 치면 캔버스만 보기를 켜거나 꺼요.")).toBe(preferences.threeFinger === "toggle-ui");
+    expect(hint).toContain("네 손가락으로 톡 치면 캔버스만 보기를 켜거나 꺼요.");
     // 영어 화면에는 한글이 남지 않는다.
     expect(studioTouchGestureHint(preferences, en)).not.toMatch(/[가-힣]/u);
   });

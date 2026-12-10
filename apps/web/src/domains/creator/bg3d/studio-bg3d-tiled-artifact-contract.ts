@@ -1,3 +1,4 @@
+import { studioBg3dLtStyleHalo } from "./studio-bg3d-lt-distance-style";
 import { z } from "zod";
 import { STUDIO_BG3D_SHOT_BATCH_PASSES } from "./studio-bg3d-shot-batch-pass-catalog";
 import { createStudioBg3dTilePlan } from "./studio-bg3d-tile-plan";
@@ -89,7 +90,7 @@ export function validateStudioBg3dTiledOptions(value: unknown): {
     throw new TypeError("Duplicate output passes.");
   if (options.includeNormals && !options.includeDepth)
     throw new TypeError("Tiled normals require depth.");
-  const plan = createStudioBg3dTilePlan(options);
+  const plan = createStudioBg3dTilePlan({ ...options, halo: studioBg3dLtStyleHalo(options.settings.line, options.height) });
   return {
     options: options as unknown as StudioBg3dTiledArtifactOptions,
     plan,

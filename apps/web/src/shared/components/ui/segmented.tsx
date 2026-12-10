@@ -1,18 +1,24 @@
-import { motion } from "motion/react";
-import { useId } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { useId, useRef } from "react";
 
 import { cn } from "@/shared/lib/utils";
+
+import { UNDERLINE_TAB_LIST_CLASS, underlineTabTriggerClass } from "./segmented-underline-style";
+import { useUnderlineTrack } from "./segmented-underline-track";
+import "./segmented-underline.css";
 
 export interface SegItem<T extends string> {
   value: T;
   label: React.ReactNode;
   hint?: string;
+  /** 밑줄 탭 이름 옆에 붙는 개수(선택). */
+  count?: React.ReactNode;
 }
 
 // WAI-ARIA 탭 키보드 패턴 — ←/→(·↑/↓)·Home·End로 탭 이동(자동 선택 + 포커스 이동).
 function handleTabKeys<T extends string>(
   e: React.KeyboardEvent<HTMLButtonElement>,
-  items: SegItem<T>[],
+  items: readonly SegItem<T>[],
   value: T,
   onChange: (v: T) => void
 ) {
@@ -79,7 +85,7 @@ export function Segmented<T extends string>({
             onKeyDown={(e) => handleTabKeys(e, items, value, onChange)}
             title={it.hint}
             className={cn(
-              "relative z-10 inline-flex min-h-11 sm:min-h-9 pointer-coarse:min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full font-medium transition-colors duration-150",
+              "relative z-10 inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full font-medium transition-colors duration-150",
               size === "sm" ? "px-3 py-1.5 text-[0.8rem]" : "px-3.5 py-2 text-sm",
               active ? "text-on-accent" : "text-fg-2 hover:text-fg"
             )}
@@ -100,31 +106,69 @@ export function Segmented<T extends string>({
   );
 }
 
-// 언더라인 탭 (텍스트 내비) — 하단 악센트 바 슬라이딩
+const UNDERLINE_INK_CLASS = "pointer-events-none absolute inset-x-2 bottom-0 h-0.5 rounded-xs bg-accent";
+const UNDERLINE_INK_TRANSITION = { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const };
+
+/** 현재 탭 아래 2px 강조선. 같은 줄 안에서 옮겨 갈 때만 미끄러지고, 모션 감소에서는 그 자리에 그린다. */
+export function UnderlineTabIndicator({ layoutId }: { layoutId?: string }) {
+  const reduceMotion = useReducedMotion();
+  return reduceMotion || !layoutId ? (
+    <span aria-hidden="true" data-slot="tabs-indicator" className={UNDERLINE_INK_CLASS} />
+  ) : (
+    <motion.span
+      aria-hidden="true"
+      data-slot="tabs-indicator"
+      layoutId={layoutId}
+      className={UNDERLINE_INK_CLASS}
+      transition={UNDERLINE_INK_TRANSITION}
+    />
+  );
+}
+
+/** 탭 이름 옆 개수. 현재 탭이면 강조색, 아니면 조용한 글자색. */
+function UnderlineTabCount({ active, children }: { active: boolean; children: React.ReactNode }) {
+  return (
+    <span className={cn("text-xs font-medium tabular-nums", active ? "text-accent" : "text-fg-2")}>{children}</span>
+  );
+}
+
+// 밑줄 탭 정본 — 커뮤니티·배우기·서재가 모두 이것을 쓴다(굵기·여백·개수 표기·잘림 흐림 통일).
+// mode="tabs"는 tablist/tab, mode="group"은 여러 구역을 함께 여는 토글 묶음(group + aria-pressed).
 export function UnderlineTabs<T extends string>({
   items,
   value,
   onChange,
   className,
+  ariaLabel,
+  mode = "tabs",
+  layoutId,
+  getTabId,
+  getPanelId,
 }: {
-  items: SegItem<T>[];
+  items: readonly SegItem<T>[];
   value: T;
   onChange: (v: T) => void;
   className?: string;
+  ariaLabel?: string;
+  mode?: "tabs" | "group";
+  layoutId?: string;
+  getTabId?: (value: T) => string;
+  getPanelId?: (value: T) => string;
 }) {
   const groupId = useId();
+  const trackRef = useRef<HTMLDivElement>(null);
+  const isTabs = mode === "tabs";
+  useUnderlineTrack(trackRef, isTabs ? '[aria-selected="true"]' : '[aria-pressed="true"]', value);
   return (
     <div
+      ref={trackRef}
       data-slot="tabs-list"
       data-variant="underline"
       data-own-control-size=""
-      className={cn(
-        // 탭이 좁은 화면 폭을 넘으면 가로 스크롤(스크롤바 숨김)로 흘려 페이지 가로 넘침을 방지.
-        // 하단 보더는 컨테이너에 두되 스크롤 영역 전체 폭을 따라가도록 한다.
-        "flex items-center gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        className
-      )}
-      role="tablist"
+      data-underline-track=""
+      className={cn(UNDERLINE_TAB_LIST_CLASS, className)}
+      role={isTabs ? "tablist" : "group"}
+      aria-label={ariaLabel}
     >
       {items.map((it) => {
         const active = it.value === value;
@@ -133,25 +177,20 @@ export function UnderlineTabs<T extends string>({
             data-slot="tabs-trigger"
             type="button"
             key={it.value}
-            role="tab"
-            aria-selected={active}
-            tabIndex={active ? 0 : -1}
+            id={getTabId?.(it.value)}
+            role={isTabs ? "tab" : undefined}
+            aria-selected={isTabs ? active : undefined}
+            aria-pressed={isTabs ? undefined : active}
+            aria-controls={isTabs ? getPanelId?.(it.value) : undefined}
+            tabIndex={isTabs ? (active ? 0 : -1) : undefined}
             onClick={() => onChange(it.value)}
-            onKeyDown={(e) => handleTabKeys(e, items, value, onChange)}
-            className={cn(
-              "relative inline-flex min-h-11 sm:min-h-9 pointer-coarse:min-h-11 shrink-0 items-center justify-center whitespace-nowrap px-3 py-2.5 text-sm font-medium transition-colors duration-150",
-              active ? "text-fg" : "text-fg-3 hover:text-fg-2"
-            )}
+            onKeyDown={isTabs ? (e) => handleTabKeys(e, items, value, onChange) : undefined}
+            title={it.hint}
+            className={underlineTabTriggerClass(active)}
           >
             {it.label}
-            {active && (
-              <motion.span
-                data-slot="tabs-indicator"
-                layoutId={`tab-${groupId}`}
-                className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent"
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
-              />
-            )}
+            {it.count != null ? <UnderlineTabCount active={active}>{it.count}</UnderlineTabCount> : null}
+            {active ? <UnderlineTabIndicator layoutId={layoutId ?? `tab-${groupId}`} /> : null}
           </button>
         );
       })}

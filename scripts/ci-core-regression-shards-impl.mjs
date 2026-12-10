@@ -61,7 +61,16 @@ export const SHARD_COMMANDS = Object.freeze({
       ]),
     }),
   ]),
-  "studio-3d": Object.freeze([]),
+  "studio-3d": Object.freeze([
+    Object.freeze({
+      label: "배경 저작 회귀 등록과 보조 화면 판정 계약",
+      argv: Object.freeze([
+        "node", "--test", "--test-concurrency=1",
+        "scripts/ci-background-authoring.test.mjs",
+        "e2e/helpers/studio-bg3d-component-ui-contract.test.mjs",
+      ]),
+    }),
+  ]),
   "studio-character": Object.freeze([]),
 });
 

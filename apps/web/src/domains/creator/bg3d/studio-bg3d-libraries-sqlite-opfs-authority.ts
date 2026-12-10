@@ -30,6 +30,8 @@ export const STUDIO_BG3D_LIBRARY_MANIFEST_KEYS = Object.freeze({
   models: "models-manifest-v1",
   templates: "templates-manifest-v1",
   metadata: "asset-metadata-manifest-v1",
+  backplates: "backplates-manifest-v1",
+  materials: "materials-manifest-v1",
 } as const);
 
 export type StudioBg3dLibraryManifestSlot = keyof typeof STUDIO_BG3D_LIBRARY_MANIFEST_KEYS;

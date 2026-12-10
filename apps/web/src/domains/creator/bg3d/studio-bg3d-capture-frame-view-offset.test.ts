@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { OrthographicCamera, PerspectiveCamera } from "three";
 
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import {
@@ -179,5 +180,60 @@ describe("applyStudioBg3dCaptureFrameViewOffset", () => {
     releaseOrtho?.();
     expect(driftedOrtho.left).toBe(-5);
     expect(driftedOrtho.right).toBe(5);
+  });
+
+  it("같은 카메라의 새 렌즈 창을 보존하고 이미 해제한 옛 복원을 다시 적용하지 않는다", () => {
+    const camera = new PerspectiveCamera(50, 16 / 9, 0.1, 100);
+    const release = applyStudioBg3dCaptureFrameViewOffset(camera, captureFrame(1), VIEWPORT);
+    const captured = camera.clone();
+    camera.setViewOffset(1600, 900, 120, -45, 1600, 900);
+    const replacement = camera.clone();
+
+    release?.();
+    expect(camera.view).toEqual(replacement.view);
+    expect(camera.aspect).toBe(replacement.aspect);
+    expect(camera.projectionMatrix.equals(replacement.projectionMatrix)).toBe(true);
+
+    camera.copy(captured);
+    release?.();
+    expect(camera.view).toEqual(captured.view);
+    expect(camera.projectionMatrix.equals(captured.projectionMatrix)).toBe(true);
+  });
+
+  it.each(["exact", "crop"] as const)("%s 프레임에서도 새 투영행렬을 이전 종횡비로 다시 계산하지 않는다", fit => {
+    const camera = new PerspectiveCamera(50, 1, 0.1, 100);
+    const release = applyStudioBg3dCaptureFrameViewOffset(camera, captureFrame(fit === "crop" ? 1 : undefined), VIEWPORT);
+    expect(camera.aspect).toBe(16 / 9);
+    camera.fov = 35;
+    camera.updateProjectionMatrix();
+    const replacement = camera.clone();
+
+    release?.();
+    expect(camera.aspect).toBe(replacement.aspect);
+    expect(camera.view).toEqual(replacement.view);
+    expect(camera.projectionMatrix.equals(replacement.projectionMatrix)).toBe(true);
+  });
+
+  it.each(["exact", "crop"] as const)("%s 직교 프레임의 새 경계를 이전 가로 범위로 덮어쓰지 않는다", fit => {
+    const camera = new OrthographicCamera(-5, 5, 5, -5, 0.1, 100);
+    const release = applyStudioBg3dCaptureFrameViewOffset(camera, captureFrame(fit === "crop" ? 1 : undefined), VIEWPORT);
+    camera.left = -4; camera.right = 6; camera.top = 8; camera.bottom = -8;
+    camera.updateProjectionMatrix();
+    const replacement = camera.clone();
+
+    release?.();
+    expect([camera.left, camera.right, camera.top, camera.bottom]).toEqual([-4, 6, 8, -8]);
+    expect(camera.view).toEqual(replacement.view);
+    expect(camera.projectionMatrix.equals(replacement.projectionMatrix)).toBe(true);
+  });
+
+  it("투영행렬을 제공하지 않는 어댑터도 변경된 종횡비를 보존한다", () => {
+    const camera = cameraWithView();
+    camera.aspect = 1;
+    const release = applyStudioBg3dCaptureFrameViewOffset(camera, captureFrame(), VIEWPORT);
+    camera.aspect = 2;
+    release?.();
+    expect(camera.aspect).toBe(2);
+    expect(camera.updateProjectionMatrix).toHaveBeenCalledOnce();
   });
 });

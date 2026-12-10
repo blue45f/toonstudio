@@ -99,7 +99,8 @@ export type StudioSharedCursorDirectory = Readonly<Record<string, StudioSharedCu
 const SESSION_ID_PATTERN = /^[a-z0-9][a-z0-9:_-]{0,127}$/iu;
 const WORLD_SCOPE_PATTERN = /^[a-f0-9]{64}$/u;
 
-/** 다크·라이트 모두에서 이름표가 잘 읽히는 커서 팔레트. */
+/** 다크·라이트 모두에서 이름표가 잘 읽히는 커서 팔레트. 캔버스(Phaser)에 그대로 칠하므로 CSS 변수 대신 값으로 둔다.
+ *  보라 계열(휴 270~320°)은 쓰지 않는다(디자인 규칙). */
 export const STUDIO_SHARED_CURSOR_PALETTE = Object.freeze([
   "#f43f5e", // rose
   "#f97316", // orange
@@ -107,7 +108,7 @@ export const STUDIO_SHARED_CURSOR_PALETTE = Object.freeze([
   "#22c55e", // green
   "#06b6d4", // cyan
   "#3b82f6", // blue
-  "#8b5cf6", // violet
+  "#14b8a6", // teal
   "#ec4899", // pink
 ] as const);
 

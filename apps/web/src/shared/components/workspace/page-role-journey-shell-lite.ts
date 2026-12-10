@@ -216,19 +216,33 @@ export function resolveShellJourneySummary(pathname: string): ShellPageJourneySu
 }
 
 const TONE_PIGMENT: Readonly<Record<PageJourneyAccentTone, string>> = {
-  creation: "oklch(0.64_0.16_28)",
-  "three-d": "oklch(0.62_0.15_252)",
-  collab: "oklch(0.62_0.14_302)",
-  market: "oklch(0.62_0.14_156)",
-  support: "oklch(0.66_0.14_72)",
+  creation: "var(--spectrum-pigment-draw)",
+  "three-d": "var(--spectrum-pigment-3d)",
+  collab: "var(--spectrum-pigment-collab)",
+  market: "var(--spectrum-pigment-market)",
+  support: "var(--spectrum-pigment-character)",
+};
+
+/** 여정 단계 안료 색(토큰). 단계 표식·진행 띠처럼 그림에만 쓰고 조작 요소의 채움에는 쓰지 않는다. */
+export function journeyTonePigment(tone: PageJourneyAccentTone): string {
+  return TONE_PIGMENT[tone];
+}
+
+// Tailwind는 소스의 완성된 글자만 클래스로 만든다. 템플릿 문자열로 이어 붙인 임의 클래스는 생성되지 않으므로
+// 톤은 완성된 클래스 하나로 --journey-pigment 만 정하고, 나머지 클래스는 그 변수를 읽는 고정 글자로 둔다.
+const TONE_PIGMENT_CLASS: Readonly<Record<PageJourneyAccentTone, string>> = {
+  creation: "[--journey-pigment:var(--spectrum-pigment-draw)]",
+  "three-d": "[--journey-pigment:var(--spectrum-pigment-3d)]",
+  collab: "[--journey-pigment:var(--spectrum-pigment-collab)]",
+  market: "[--journey-pigment:var(--spectrum-pigment-market)]",
+  support: "[--journey-pigment:var(--spectrum-pigment-character)]",
 };
 
 /**
  * 단계 배지 클래스. 강조 토큰은 화면의 주 행동 한 곳에만 두고 여정 지표는 OKLCH 안료 띠를 쓴다.
  */
 export function accentToneBadgeClasses(tone: PageJourneyAccentTone): string {
-  const pigment = TONE_PIGMENT[tone];
-  return `border-[color-mix(in_oklch,${pigment}_45%,var(--color-line))] bg-[color-mix(in_oklch,${pigment}_12%,var(--color-card))] text-fg-2`;
+  return `${TONE_PIGMENT_CLASS[tone]} border-[color-mix(in_oklch,var(--journey-pigment)_45%,var(--color-line))] bg-[color-mix(in_oklch,var(--journey-pigment)_12%,var(--color-card))] text-fg-2`;
 }
 
 /**
@@ -240,10 +254,9 @@ export function accentToneChipClasses(
   tone: PageJourneyAccentTone,
   active = false,
 ): string {
-  const pigment = TONE_PIGMENT[tone];
   const base =
     "transition-[border-color,background-color,color,transform] duration-[180ms] ease-out motion-safe:hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none";
   return active
-    ? `${base} border-line-strong border-b-2 border-b-[${pigment}] bg-[color-mix(in_oklch,${pigment}_10%,var(--color-raised))] text-fg`
-    : `${base} border-line bg-card text-fg-2 hover:border-line-strong hover:bg-[color-mix(in_oklch,${pigment}_8%,var(--color-raised))] hover:text-fg`;
+    ? `${base} ${TONE_PIGMENT_CLASS[tone]} border-line-strong border-b-2 border-b-[var(--journey-pigment)] bg-[color-mix(in_oklch,var(--journey-pigment)_10%,var(--color-raised))] text-fg`
+    : `${base} ${TONE_PIGMENT_CLASS[tone]} border-line bg-card text-fg-2 hover:border-line-strong hover:bg-[color-mix(in_oklch,var(--journey-pigment)_8%,var(--color-raised))] hover:text-fg`;
 }

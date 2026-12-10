@@ -204,7 +204,8 @@ describe("§15.3 menu group spec", () => {
       // Recent-stroke correction is a shipped extra alongside the drawing-assist mode.
       // 2026-10-15: 협업 ▸ 현재 페이지를 비교 검수로 보내기(collaboration/send-to-compare)가
       // 메뉴 문을 얻어 extras(41 → 42). §15.3 행이 없는 우리 동선이라 has가 아닌 extras다.
-      extras: 42,
+      // 창 ▸ 이 기기에서 할 수 있는 작업(window/device-guide)도 §15.3 행이 없는 폰·태블릿 기기 안내 문이라 extras(42 → 43).
+      extras: 43,
     });
   });
 

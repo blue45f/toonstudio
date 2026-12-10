@@ -428,7 +428,7 @@ export function StudioBg3dGlbTexturePaintPanel({
         </div>
       </details>
 
-      <div className="flex items-center gap-1.5" role="group" aria-label="브러시 색상">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="브러시 색상">
         {BRUSH_SWATCHES.map((swatch) => (
           <button
             key={swatch}
@@ -438,11 +438,12 @@ export function StudioBg3dGlbTexturePaintPanel({
             aria-pressed={brush.color === swatch}
             onClick={() => onBrushChange({ ...brush, color: swatch })}
             className={cx(
-              "h-5 w-5 rounded-full border",
+              "grid size-11 place-items-center rounded-lg border bg-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
               brush.color === swatch ? "border-accent ring-2 ring-accent/40" : "border-line",
             )}
-            style={{ backgroundColor: swatch }}
-          />
+          >
+            <span aria-hidden className="size-5 rounded-full border border-line" style={{ backgroundColor: swatch }} />
+          </button>
         ))}
         <input
           type="color"
@@ -450,7 +451,7 @@ export function StudioBg3dGlbTexturePaintPanel({
           disabled={controlsDisabled}
           value={brush.color}
           onChange={(event) => onBrushChange({ ...brush, color: event.target.value })}
-          className="h-5 w-8 cursor-pointer rounded border border-line bg-card"
+          className="size-11 shrink-0 cursor-pointer rounded-lg border border-line bg-card"
         />
       </div>
 
@@ -460,6 +461,7 @@ export function StudioBg3dGlbTexturePaintPanel({
         </span>
         <input
           type="range"
+          className="h-11 w-full"
           min={0.01}
           max={0.2}
           step={0.005}
@@ -474,6 +476,7 @@ export function StudioBg3dGlbTexturePaintPanel({
         </span>
         <input
           type="range"
+          className="h-11 w-full"
           min={0.05}
           max={1}
           step={0.05}

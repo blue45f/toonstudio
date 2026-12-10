@@ -245,7 +245,8 @@ export function useLayeredStageDocument(actorId: string | null, documentId = "lo
   return {
     document: state.document, documentIdentity: state.identity, revision: state.revision, canUndo: state.history.length > 0,
     retainedBytes: retainedDocumentBytes([state.document, ...state.history.map((entry) => entry.document)]),
-    isCurrentDocument: (identity: string) => current.current.identity === identity,
+    isCurrentDocument: (identity: string, revision?: number) => mounted.current && current.current.identity === identity
+      && (revision === undefined || current.current.revision === revision),
     hydrating, loadFailed, storageError, retryingStorage, importing, importDocument, restoreRecovery,
     saved: !hydrating && !storageError && savedRevision === state.revision,
     edit: (update: (document: WorkbenchDocumentState) => WorkbenchDocumentState) => transition({ type: "edit", update }),

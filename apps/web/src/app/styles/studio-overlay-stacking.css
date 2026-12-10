@@ -8,9 +8,9 @@
   z-index: 59;
 }
 
-/* First-run notices are sequential, not stacked. The beta acknowledgement owns the shared desktop
- * corner first; once its host unmounts, the quick-start coach becomes visible without being lost. */
-html:has([data-studio-beta-notice-host="true"]) [data-studio-creative-starter="true"] {
+/* First-run notices are sequential, not stacked. The beta notice (site-header-beta-notice.tsx) is shown
+ * first; once it closes and unmounts, the quick-start coach becomes visible without being lost. */
+html:has([data-site-beta-notice="true"]) [data-studio-creative-starter="true"] {
   display: none !important;
 }
 
@@ -25,7 +25,7 @@ html:has([data-studio-status-error-dismiss]) [data-studio-first-publish-suggesti
  * leave the interaction layer instead of covering menu items or trapping pointer events. */
 html:has([role="dialog"][aria-modal="true"]) [data-site-ost="mounted"],
 html:has([role="dialog"][aria-modal="true"]) [data-floating-controls="true"],
-html:has([role="dialog"][aria-modal="true"]) [data-studio-beta-notice-host="true"],
+html:has([role="dialog"][aria-modal="true"]) [data-site-beta-notice="true"],
 html:has([data-studio-beta-notice-host="true"]) [data-site-ost="mounted"] {
   display: none !important;
 }

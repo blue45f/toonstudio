@@ -1,3 +1,4 @@
+import { isStudioBg3dDepthProjection, type StudioBg3dDepthProjection } from "./studio-bg3d-depth-projection";
 import type { StudioBg3dTiledCaptureSession } from "./studio-bg3d-tiled-session";
 /**
  * Renderer-neutral asynchronous capture boundary for Studio's 3D line-and-tone pipeline.
@@ -62,8 +63,11 @@ export interface StudioBg3dCaptureRequest extends StudioBg3dCaptureSize {
 }
 
 export interface StudioBg3dCapturedRaster extends StudioBg3dCaptureSize {
+  readonly depthProjection?: StudioBg3dDepthProjection;
   /** Fresh, tightly packed, top-down, non-premultiplied RGBA bytes. */
   readonly rgba: Uint8Array | Uint8ClampedArray;
+  /** 화면 효과를 적용하기 전 표시 색. LT 추출에는 이 원본을 우선하며 beauty와 alpha가 같다. */
+  readonly unprocessedRgba?: Uint8Array | Uint8ClampedArray;
   /** Fresh top-down normalized depth samples. Required when includeDepth is true. */
   readonly depth?: Float32Array;
   /** View-space interpolated vertex normals, [-1,1] mapped to RGB8; alpha=0 means no surface. */
@@ -348,6 +352,11 @@ function assertCapturedRaster(
   if (candidate.rgba.length !== pixels * 4) {
     throw new RangeError("3D captured raster RGBA length must equal width * height * 4.");
   }
+  if (candidate.unprocessedRgba !== undefined && (!(candidate.unprocessedRgba instanceof Uint8Array || candidate.unprocessedRgba instanceof Uint8ClampedArray)
+    || candidate.unprocessedRgba.length !== pixels * 4)) throw new TypeError("화면 효과 전 원본 RGBA의 길이 또는 형식이 올바르지 않아요.");
+  if (candidate.unprocessedRgba) for (let index = 3; index < pixels * 4; index += 4) {
+    if (candidate.unprocessedRgba[index] !== candidate.rgba[index]) throw new TypeError("화면 효과가 원본 alpha를 바꿔 캡처를 사용하지 않았어요.");
+  }
   if (request.includeDepth && !(candidate.depth instanceof Float32Array)) {
     throw new TypeError("3D captured raster depth is required when requested.");
   }
@@ -361,6 +370,9 @@ function assertCapturedRaster(
     }
   } else if (candidate.normalRgba !== undefined) {
     throw new TypeError("3D capture returned unrequested surface normals.");
+  }
+  if (candidate.depthProjection !== undefined && (!candidate.depth || !isStudioBg3dDepthProjection(candidate.depthProjection))) {
+    throw new TypeError("3D capture returned invalid depth projection metadata.");
   }
   if (candidate.depth) {
     if (candidate.depth.length !== pixels) {
@@ -442,7 +454,9 @@ export async function captureStudioBg3dRaster(
     width: captured.width,
     height: captured.height,
     rgba: new Uint8ClampedArray(captured.rgba),
+    ...(captured.unprocessedRgba ? { unprocessedRgba: new Uint8ClampedArray(captured.unprocessedRgba) } : {}),
     ...(captured.depth ? { depth: new Float32Array(captured.depth) } : {}),
+    ...(captured.depthProjection ? { depthProjection: Object.freeze({ ...captured.depthProjection }) } : {}),
     ...(captured.normalRgba ? { normalRgba: new Uint8ClampedArray(captured.normalRgba) } : {}),
     ...(captured.frozenCastPixels ? { frozenCastPixels: Object.freeze(captured.frozenCastPixels.map(actor => Object.freeze({ ...actor }))) } : {}),
     ...(captured.flatColorRgba ? { flatColorRgba: new Uint8ClampedArray(captured.flatColorRgba) } : {}),

@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-import type { StudioBg3dCaptureEnvironmentIntent, StudioBg3dCaptureEnvironmentOwner } from "./studio-bg3d-capture-environment-intent";
+import type { StudioBg3dCaptureEnvironmentIntent, StudioBg3dCaptureEnvironmentProducerOwner } from "./studio-bg3d-capture-environment-intent";
 
 export interface StudioBg3dCaptureEnvironmentApplication {
   readonly ready: PromiseLike<boolean>;
@@ -11,7 +11,7 @@ export interface StudioBg3dCaptureEnvironmentChannel {
   readonly generation: number;
   activate(): () => void;
   invalidate(): void;
-  report(owner: StudioBg3dCaptureEnvironmentOwner, application: StudioBg3dCaptureEnvironmentApplication): () => void;
+  report(owner: StudioBg3dCaptureEnvironmentProducerOwner, application: StudioBg3dCaptureEnvironmentApplication): () => void;
 }
 
 export const StudioBg3dCaptureEnvironmentContext = createContext<StudioBg3dCaptureEnvironmentChannel | null>(null);

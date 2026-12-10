@@ -29,12 +29,12 @@ interface StudioBg3dOutlinerComponentGroupRowProps {
   readonly onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
 }
 
-function iconButtonClass(variant: "dock" | "panel"): string {
+function iconButtonClass(): string {
   return cx(
     "grid shrink-0 place-items-center rounded text-fg-3 transition-colors",
     "hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2",
     "focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
-    variant === "dock" ? "size-7" : "size-11 sm:size-7",
+    "size-11",
   );
 }
 
@@ -45,7 +45,6 @@ function iconButtonClass(variant: "dock" | "panel"): string {
 export function StudioBg3dOutlinerComponentGroupRow({
   row,
   organization,
-  variant,
   collapsed,
   selected,
   setButtonRef,
@@ -91,13 +90,13 @@ export function StudioBg3dOutlinerComponentGroupRow({
     <>
       <div
         className={cx(
-          "group flex items-center gap-0.5 rounded-lg border px-1 py-1 text-xs transition-colors",
+          "group grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-0.5 rounded-lg border px-1 py-1 text-xs transition-colors",
           selected ? "border-accent/55 bg-accent-soft text-accent" : "border-line/80 bg-panel text-fg-2 hover:bg-raised",
         )}
       >
         <button
           type="button"
-          className={iconButtonClass(variant)}
+          className={iconButtonClass()}
           aria-label={
             collapsed
               ? t("studio.bg3dScene.group.expand", { name: row.name }, "{name} 펼치기")
@@ -112,7 +111,7 @@ export function StudioBg3dOutlinerComponentGroupRow({
           />
         </button>
         {editing ? (
-          <form className="flex min-w-0 flex-1 items-center gap-1" onSubmit={save}>
+          <form className="grid min-w-0 grid-cols-2 items-center gap-1" onSubmit={save}>
             <label htmlFor={inputId} className="sr-only">
               {t("studio.bg3dScene.group.renameLabel", "컴포넌트 이름")}
             </label>
@@ -126,7 +125,7 @@ export function StudioBg3dOutlinerComponentGroupRow({
               spellCheck={false}
               aria-invalid={error ? true : undefined}
               className={cx(
-                "min-h-9 min-w-0 flex-1 rounded border border-line bg-card px-2 text-xs font-semibold text-fg",
+                "col-span-2 min-h-11 w-full min-w-0 rounded border border-line bg-card px-2 text-xs font-semibold text-fg",
                 "focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1",
                 "focus-visible:outline-accent",
               )}
@@ -138,12 +137,12 @@ export function StudioBg3dOutlinerComponentGroupRow({
                 }
               }}
             />
-            <button type="submit" className={iconButtonClass(variant)} aria-label={t("studio.bg3dScene.group.renameSave", "이름 저장")}>
+            <button type="submit" className={iconButtonClass()} aria-label={t("studio.bg3dScene.group.renameSave", "이름 저장")}>
               <Check size={13} aria-hidden />
             </button>
             <button
               type="button"
-              className={iconButtonClass(variant)}
+              className={iconButtonClass()}
               aria-label={t("studio.bg3dScene.group.renameCancel", "이름 바꾸기 취소")}
               onClick={closeEditor}
             >
@@ -156,7 +155,7 @@ export function StudioBg3dOutlinerComponentGroupRow({
               ref={setButtonRef}
               type="button"
               className={cx(
-                "flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded px-1 text-left",
+                "flex min-h-11 min-w-0 items-center gap-2 rounded px-1 text-left",
                 "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
               )}
               aria-label={t("studio.bg3dScene.group.select", { name: row.name, count }, "{name} 인스턴스 {count}개 모두 선택")}
@@ -170,11 +169,11 @@ export function StudioBg3dOutlinerComponentGroupRow({
               </span>
             </button>
             {groupId !== null ? (
-              <div className="flex shrink-0 items-center">
+              <div className="col-span-2 flex min-w-0 flex-wrap items-center justify-end">
                 <button
                   ref={renameButtonRef}
                   type="button"
-                  className={iconButtonClass(variant)}
+                  className={iconButtonClass()}
                   aria-label={t("studio.bg3dScene.group.rename", { name: row.name }, "{name} 이름 바꾸기")}
                   title={t("studio.bg3dScene.group.renameTitle", "컴포넌트 이름 바꾸기")}
                   onClick={() => {
@@ -186,7 +185,7 @@ export function StudioBg3dOutlinerComponentGroupRow({
                 </button>
                 <button
                   type="button"
-                  className={iconButtonClass(variant)}
+                  className={iconButtonClass()}
                   aria-label={t("studio.bg3dScene.group.ungroup", { name: row.name }, "{name} 묶음 풀기")}
                   title={t("studio.bg3dScene.group.ungroupTitle", "묶음 풀기")}
                   onClick={() => organization.ungroupComponent(row.memberIds)}

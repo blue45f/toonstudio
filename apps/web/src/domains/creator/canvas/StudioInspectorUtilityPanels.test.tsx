@@ -224,11 +224,16 @@ describe("StudioInspectorPageGradeSurface", () => {
       />,
     );
 
-    const toggleBtn = screen.getByRole("button", { name: "중간색 (CSP)" });
+    const toggleBtn = screen.getByRole("button", { name: "중간색" });
     expect(screen.queryByText("중간색 (Intermediate Color)")).toBeNull();
+    // 다른 제품 이름은 보이는 글자·툴팁에 두지 않는다.
+    expect(document.body.textContent).not.toMatch(/CSP|클립스튜디오/u);
+    expect(toggleBtn.getAttribute("title")).toBeNull();
+    expect(toggleBtn.getAttribute("aria-pressed")).toBe("false");
 
     fireEvent.click(toggleBtn);
     expect(screen.getByText("중간색 (Intermediate Color)")).toBeDefined();
+    expect(toggleBtn.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("toggles approximate and history color palettes from StudioInspectorDrawColorControls", () => {
@@ -245,13 +250,13 @@ describe("StudioInspectorPageGradeSurface", () => {
       />,
     );
 
-    const approxBtn = screen.getByRole("button", { name: "근사색 (CSP)" });
+    const approxBtn = screen.getByRole("button", { name: "근사색" });
     expect(screen.queryByText("근사색 (Approximate Color)")).toBeNull();
 
     fireEvent.click(approxBtn);
     expect(screen.getByText("근사색 (Approximate Color)")).toBeDefined();
 
-    const historyBtn = screen.getByRole("button", { name: "히스토리 (CSP)" });
+    const historyBtn = screen.getByRole("button", { name: "최근 색" });
     fireEvent.click(historyBtn);
     expect(screen.getByText("컬러 히스토리 (Color History)")).toBeDefined();
   });

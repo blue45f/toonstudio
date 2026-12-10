@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { ArrowRight, Compass } from "lucide-react";
 
+import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getCurrentUiLocale, translateAuthoredSourceText } from "@/shared/lib/i18n-bilingual-copy";
 
 import { kstDateString } from "./fortune-page-data";
@@ -187,7 +188,7 @@ export function FortuneQuickToday({ date, onContinue, compute = buildQuickTodayF
             <button
               type="button"
               onClick={onContinue}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent py-3.5 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2"
+              className={buttonClass({ variant: "outline", className: "min-h-11 w-full gap-2 text-xs font-bold" })}
             >
               <span>{tx("캐릭터를 골라 내 운세 더 자세히 보기")}</span>
               <ArrowRight className="h-3.5 w-3.5" />

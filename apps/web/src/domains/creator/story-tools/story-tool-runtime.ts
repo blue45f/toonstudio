@@ -1,6 +1,6 @@
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../ai/studio-comic-auth-scope";
-import { appendStoryToolHistory, readStoryToolHistory } from "./story-tool-history";
+import { appendStoryToolHistory, readLegacyStoryToolHistory, readStoryToolHistory } from "./story-tool-history";
 import { createStoryToolComposeHandoff } from "./story-tool-compose-handoff";
 import { createStoryToolRunner } from "./story-tool-runner";
 
@@ -16,6 +16,7 @@ export function createStoryToolRuntime(scope: StoryToolAuthScope) {
       return completeAutomaticFreeText(system, user, signal);
     },
     readHistory: (canRead) => readStoryToolHistory(scope.userId, () => current() && canRead()),
+    readLegacyHistory: (canRead) => readLegacyStoryToolHistory(scope.userId, () => current() && canRead()),
     appendHistory: (entry, canWrite) => appendStoryToolHistory(scope.userId, entry, () => current() && canWrite()),
     createComposeHandoff: (entry, canWrite) => createStoryToolComposeHandoff(entry, scope.userId, () => current() && canWrite()),
     createId: createSecureRandomUuid,

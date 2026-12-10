@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { characterOutputFrameRect } from "./character-output-size";
+import { DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./character-shaper-framing";
+
 import {
   containBackplateInFrame,
   extractBackplateOutline,
@@ -34,6 +37,17 @@ describe("백플레이트 프레임 정렬", () => {
       .toEqual({ x: 0.21875, y: 0, width: 0.5625, height: 1 });
     expect(resolveBackplateOutputFrame({ surfaceWidth: 1600, surfaceHeight: 900, cutAspect: null, aspect: "viewport" }))
       .toEqual({ x: 0, y: 0, width: 1, height: 1 });
+  });
+
+  it.each([[1600, 900], [600, 800]])("화면 %i×%i에서 픽셀 출력 프레임을 배경과 투시선이 공유한다", (surfaceWidth, surfaceHeight) => {
+    const pixels = { width: 720, height: 960 };
+    const framing = { ...DEFAULT_CHARACTER_OUTPUT_FRAMING, pixels };
+    const output = characterOutputFrameRect(surfaceWidth, surfaceHeight, framing);
+    const aligned = resolveBackplateOutputFrame({ surfaceWidth, surfaceHeight, cutAspect: null, ...framing });
+    expect(aligned).toEqual(output);
+    expect((aligned.width * surfaceWidth) / (aligned.height * surfaceHeight)).toBeCloseTo(720 / 960, 12);
+    expect(resolveBackplateOutputFrame({ surfaceWidth, surfaceHeight, cutAspect: 16 / 9, ...framing }))
+      .toEqual(linkedCutFrameRect(surfaceWidth, surfaceHeight, 16 / 9));
   });
 
   it("외부 이미지는 종횡비를 유지해 프레임 가운데 담는다", () => {

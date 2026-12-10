@@ -1,6 +1,11 @@
 import * as THREE from "three";
 
 import { applyStudioBg3dViewToThreeCamera } from "../../src/domains/creator/bg3d/studio-bg3d-camera-application";
+import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "../../src/domains/creator/bg3d/studio-bg3d-capture-document-environment";
+import { registerStudioBg3dCaptureEnvironmentAdapter } from "../../src/domains/creator/bg3d/studio-bg3d-capture-environment-adapter";
+import { acquireStudioBg3dCaptureEnvironmentReceipt, publishStudioBg3dCaptureEnvironment } from "../../src/domains/creator/bg3d/studio-bg3d-capture-environment-receipt";
+import { resolveStudioBg3dDeviceQuality } from "../../src/domains/creator/bg3d/studio-bg3d-device-quality";
+import { studioBg3dModalOperationCoordinator } from "../../src/domains/creator/bg3d/studio-bg3d-modal-operation-coordinator";
 import {
   captureStudioBg3dShot,
   DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
@@ -13,10 +18,12 @@ import {
 } from "../../src/domains/creator/bg3d/studio-bg3d-shared-character-capture-authority";
 import { verifyStudioBg3dShotBatchArchiveBlob } from "../../src/domains/creator/bg3d/studio-bg3d-shot-batch-archive-verifier";
 import { createStudioBg3dShotBatchExportRunner } from "../../src/domains/creator/bg3d/studio-bg3d-shot-batch-export-run";
+import { STUDIO_BG3D_DEFAULT_ENVIRONMENT_SETTINGS } from "../../src/domains/creator/contracts/studio-bg3d-environment-settings";
 
 import type { BgViewportApi } from "../../src/domains/creator/bg3d/studio-bg3d-camera-application";
 import type { StudioBg3dCaptureAdapter } from "../../src/domains/creator/bg3d/studio-bg3d-capture-adapter";
 import type { StudioBg3dShotBatchExportRunContext } from "../../src/domains/creator/bg3d/studio-bg3d-shot-batch-export-run";
+import type { StudioBg3dCanonicalDocumentSnapshot } from "../../src/domains/creator/bg3d/useStudioBg3dCanonicalDocumentState";
 
 function assert(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
@@ -25,6 +32,8 @@ function assert(value: unknown, message: string): asserts value {
 export async function verifyScene3dTiledSavedShotFlow(
   adapter: StudioBg3dCaptureAdapter,
   camera: THREE.PerspectiveCamera,
+  scene: THREE.Scene,
+  renderer: object,
 ) {
   const draft = parseStudioBg3dSceneDocument(JSON.stringify({
     ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
@@ -36,6 +45,10 @@ export async function verifyScene3dTiledSavedShotFlow(
       fovDegrees: 50,
     },
     render: { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.render, shadows: false },
+    lighting: {
+      ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.lighting,
+      environment: { ...STUDIO_BG3D_DEFAULT_ENVIRONMENT_SETTINGS, intensity: 0 },
+    },
     background: {
       ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.background,
       mode: "color",
@@ -123,10 +136,49 @@ export async function verifyScene3dTiledSavedShotFlow(
     },
   };
   const ref = <T>(current: T) => ({ current });
+  const modalSession = studioBg3dModalOperationCoordinator.beginSession();
+  const physicsRuntimeSourceRef = ref<StudioBg3dCanonicalDocumentSnapshot>({
+    revision: 1,
+    primitives: [],
+    customModels: [],
+    document: originalDoc,
+  });
+  const deviceSignals = {
+    cssWidth: 1200,
+    cssHeight: 800,
+    pointer: "fine" as const,
+    devicePixelRatio: 1,
+    saveData: false,
+    deviceMemoryGb: 16,
+    hardwareConcurrency: 8,
+  };
+  const previousEnvironment = scene.environment;
+  const previousEnvironmentIntensity = scene.environmentIntensity;
+  scene.environment = null;
+  scene.environmentIntensity = 0;
+  function publishEnvironment(document: typeof originalDoc) {
+    const { profile } = resolveStudioBg3dDeviceQuality({ document, mode: "capture", signals: deviceSignals });
+    return publishStudioBg3dCaptureEnvironment(scene, renderer, {
+      fingerprint: createStudioBg3dCaptureDocumentEnvironmentFingerprint(document, profile),
+      ready: Promise.resolve(true),
+      isApplied: () => scene.environment === null && scene.environmentIntensity === 0
+        && physicsRuntimeSourceRef.current.document === document,
+    });
+  }
+  let environment = publishEnvironment(originalDoc);
+  registerStudioBg3dCaptureEnvironmentAdapter(counted, options =>
+    acquireStudioBg3dCaptureEnvironmentReceipt(scene, renderer, options));
+
+  function updateScene(patch: Partial<StudioBg3dCanonicalDocumentSnapshot>) {
+    const current = physicsRuntimeSourceRef.current;
+    physicsRuntimeSourceRef.current = { ...current, ...patch, revision: current.revision + 1 };
+  }
   const ctx: StudioBg3dShotBatchExportRunContext = {
     captureInFlightRef: ref(false),
-    captureRef: ref({ adapter: counted }),
+    captureRef: ref({ adapter: counted, camera }),
     componentActiveRef: ref(true),
+    modalAssetSessionRef: ref(modalSession),
+    physicsRuntimeSourceRef,
     pendingInitialCameraRef: ref(null),
     shotBatchAbortRef: ref(null),
     shotBatchAuthorizationEpochRef: ref(0),
@@ -136,15 +188,7 @@ export async function verifyScene3dTiledSavedShotFlow(
     viewportApiRef: ref(viewport),
     customModels: [],
     primitives: [],
-    deviceSignals: {
-      cssWidth: 1200,
-      cssHeight: 800,
-      pointer: "fine",
-      devicePixelRatio: 1,
-      saveData: false,
-      deviceMemoryGb: 16,
-      hardwareConcurrency: 8,
-    },
+    deviceSignals,
     lineArtPreview: false,
     recoveryScope: {
       durability: "memory",
@@ -167,11 +211,14 @@ export async function verifyScene3dTiledSavedShotFlow(
     shotBatchIncludeLayeredPsd: true,
     shotBatchSelectedIds: ["tiled-4k", "small-reference"],
     setCaptureBackgroundSnapshot: () => {},
-    setCustomModels: () => {},
-    setPrimitives: () => {},
+    setCustomModels: (customModels) => updateScene({ customModels }),
+    setPrimitives: (primitives) => updateScene({ primitives }),
     setLineArtPreview: () => {},
     setSceneBaseDocument: (value) => {
       doc = value;
+      updateScene({ document: value });
+      environment.dispose();
+      environment = publishEnvironment(value);
     },
     setError: (value) => {
       error = value;
@@ -229,7 +276,8 @@ export async function verifyScene3dTiledSavedShotFlow(
     );
     await run();
     assert(!error, `Real batch failed: ${error}`);
-    assert(Number(archives.length) === 1, "No real ZIP generated.");
+    assert(Number(archives.length) === 1,
+      `Expected one ZIP, found ${archives.length}. Progress: ${JSON.stringify(progress.slice(-6))}. Recovery: ${JSON.stringify(summaries.slice(-3))}.`);
     assert(
       await verifyStudioBg3dShotBatchArchiveBlob(archives[0]!),
       "Real archive verifier rejected tiled output.",
@@ -298,5 +346,9 @@ export async function verifyScene3dTiledSavedShotFlow(
   } finally {
     URL.createObjectURL = createUrl;
     ctx.shotBatchAbortRef.current?.abort();
+    studioBg3dModalOperationCoordinator.endSession(modalSession);
+    environment.dispose();
+    scene.environment = previousEnvironment;
+    scene.environmentIntensity = previousEnvironmentIntensity;
   }
 }

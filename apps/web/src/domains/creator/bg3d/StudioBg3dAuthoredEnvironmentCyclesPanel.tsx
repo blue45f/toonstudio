@@ -181,7 +181,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
           aria-expanded={expanded}
           data-testid="bg3d-authored-cycles-toggle"
           onClick={() => setExpanded((prev) => !prev)}
-          className="shrink-0 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
+          className="min-h-11 min-w-11 shrink-0 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
         >
           {expanded ? "패널 접기" : "CC0 배경·멀티패스 열기"}
         </button>

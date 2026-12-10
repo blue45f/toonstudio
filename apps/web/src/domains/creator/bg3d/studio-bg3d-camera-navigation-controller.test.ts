@@ -1,0 +1,76 @@
+import { describe, expect, it, vi } from "vitest";
+import { StudioBg3dCameraNavigationHistory } from "./studio-bg3d-camera-navigation-history";
+import { StudioBg3dCameraNavigationController } from "./studio-bg3d-camera-navigation-controller";
+import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.test-fixture";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
+
+describe("실제 카메라 이동 이력", () => {
+  it("실제 첫 안정 시점 뒤에 시작하고 Orbit damping 최종 구도를 정확히 한 단계로 기록한다", () => {
+    const f = createCameraNavigationFixture(); f.controller.connect(f.owner);
+    f.frames(0, 3); expect(f.controller.getSnapshot().ready).toBe(false);
+    f.frames(48, 1); expect(f.controller.getSnapshot().count).toBe(1);
+    const initial = f.read(), projection = f.projection();
+    expect(f.controller.beginGesture()).toBe(true);
+    f.controls.rotateLeft(0.65); f.frames(80, 2);
+    const pointerUp = f.read(); f.controller.endGesture();
+    f.frames(112, 300);
+    const state = f.controller.getSnapshot();
+    expect(state.count).toBe(2); expect(state.view?.position).not.toEqual(pointerUp.position);
+    state.view?.position.forEach((value, i) => expect(value).toBeCloseTo(f.read().position[i], 10));
+    expect(f.controls.enableDamping).toBe(true);
+    expect(f.controller.step(-1, 5000)).toBe(true);
+    expect(f.controller.getSnapshot().index).toBe(1); // 실제 복원을 확인하기 전에는 이동하지 않는다.
+    f.frames(5016, 4); expect(f.controller.getSnapshot().index).toBe(0);
+    f.read().position.forEach((value, i) => expect(value).toBeCloseTo(initial.position[i], 10));
+    f.projection().forEach((value, i) => expect(value).toBeCloseTo(projection[i], 10));
+    expect(f.controller.step(1, 5200)).toBe(true); f.frames(5216, 4);
+    expect(f.controller.getSnapshot().index).toBe(1); expect(f.controller.getSnapshot().count).toBe(2);
+    f.dispose();
+  });
+
+  it("캡처 임시 viewOffset과 busy 입력을 이력에 기록하지 않고 재개한다", () => {
+    const f = createCameraNavigationFixture(); f.controller.connect(f.owner); f.frames();
+    const count = f.controller.getSnapshot().count;
+    f.setBlocked(true); f.camera.setViewOffset(1600, 900, 300, 0, 1000, 900); f.frames(100, 20);
+    expect(f.controller.getSnapshot().count).toBe(count); expect(f.controller.beginGesture()).toBe(false); expect(f.controller.step(-1)).toBe(false);
+    f.camera.clearViewOffset(); f.setBlocked(false); f.frames(500, 8);
+    expect(f.controller.getSnapshot().count).toBe(count); f.dispose();
+  });
+
+  it("투영 교체를 기다리고 새 카메라의 실제 렌즈 readback이 일치해야 복원을 확정한다", () => {
+    const perspective = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;
+    const orthographic: StudioBg3dCameraSettings = { ...perspective, projection: "orthographic", orthographicHeight: 8, zoom: 2, lensShift: [0.1, -0.2] };
+    let live = perspective; const apply = vi.fn(() => true);
+    const controller = new StudioBg3dCameraNavigationController({ readView: () => live, blocked: () => false, apply, preview: vi.fn(), finishPreview: vi.fn(), reportError: vi.fn() });
+    const oldOwner = {}, release = controller.connect(oldOwner);
+    for (let i = 0; i < 4; i++) controller.observe(oldOwner, live, i * 16);
+    live = orthographic; for (let i = 0; i < 4; i++) controller.observe(oldOwner, live, 100 + i * 16);
+    expect(controller.step(-1, 200)).toBe(true); release();
+    const newOwner = {}; controller.connect(newOwner);
+    for (let i = 0; i < 8; i++) controller.observe(newOwner, live, 250 + i * 16);
+    expect(controller.getSnapshot().index).toBe(1); expect(controller.getSnapshot().restoring).toBe(true);
+    live = perspective; for (let i = 0; i < 4; i++) controller.observe(newOwner, live, 450 + i * 16);
+    expect(controller.getSnapshot().index).toBe(0); expect(controller.getSnapshot().restoring).toBe(false);
+    expect(apply).toHaveBeenCalledWith(perspective);
+  });
+
+  it("최대 64개를 유지하고 이전 위치에서 새 이동을 만들면 앞으로 이력을 교체한다", () => {
+    const history = new StudioBg3dCameraNavigationHistory(), base = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;
+    for (let i = 0; i < 80; i++) history.record({ ...base, position: [i + 2, 5, 10] });
+    expect(history.count).toBe(64); expect(history.index).toBe(63);
+    const previous = history.read(60); if (!previous) throw new Error("이전 시점 누락");
+    expect(history.acknowledge(60, previous)).toBe(true); expect(history.canForward).toBe(true);
+    history.record({ ...base, position: [-5, 4, 3] }); expect(history.count).toBe(62); expect(history.canForward).toBe(false);
+    const current = history.current; expect(current && Object.isFrozen(current.position)).toBe(true);
+  });
+
+  it("미니맵 드래그 취소는 원래 카메라로 돌아오고 세션 교체는 과거 이력을 버린다", () => {
+    const f = createCameraNavigationFixture(); f.controller.connect(f.owner); f.frames(); const before = f.read();
+    expect(f.controller.beginPan()).toBe(true);
+    f.controller.previewPan({ ...before, position: [10, 3, 10], target: [8, 1, 0] }); f.frames(100, 8);
+    expect(f.controller.getSnapshot().count).toBe(1);
+    f.controller.endPan(true); f.frames(250, 8);
+    expect(f.controller.getSnapshot().count).toBe(1); f.read().position.forEach((value, i) => expect(value).toBeCloseTo(before.position[i], 10)); expect(f.finish).toHaveBeenCalledTimes(1);
+    f.controller.reset(); expect(f.controller.getSnapshot().count).toBe(0); expect(f.controller.getSnapshot().ready).toBe(false); f.dispose();
+  });
+});

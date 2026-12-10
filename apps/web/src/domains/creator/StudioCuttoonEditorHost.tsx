@@ -9,7 +9,7 @@ import "./studio-host-status-i18n";
 import { hostErrorText } from "./status-i18n/studio-host-reason-i18n";
 import { resolveStudioShortcutAnnouncement } from "./status-i18n/studio-producer-error-i18n-shortcut";
 import { resolveStudioVectorFillPlanFailure, resolveStudioVectorReferenceErrorFromCause } from "./status-i18n/studio-producer-error-i18n-vector";
-import { formatI18nTemplate, getActiveI18nLocale, translateBilingualValueForActiveLocale, translateCurrentStaticSourceText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { getActiveI18nLocale, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useUserAi, userAiLegacySettings } from "@/shared/ai/user-ai-store";
 import { applyStudioTaskWorkspace, studioTaskWorkspaceId } from "./studio-task-workspace";
 import { readStudioLocalCanvasSeed, studioLocalCanvasSeedPage } from "./studio-local-canvas-seed";
@@ -61,7 +61,6 @@ import { createContextNote } from "./ai/studio-ai-context-note";
 import { loadContextNote } from "./ai/studio-ai-context-note-storage";
 import type { StudioAiColorizeWiring } from "./ai/studio-ai-colorize-wiring";
 import { removeReferenceAttachment, type StudioAiReferenceAttachment } from "./ai/studio-ai-reference-attachments";
-import { buildReferenceColorizeRequest } from "./ai/studio-ai-reference-request";
 import {
   createInteractionSfxPlayer,
   type StudioInteractionSfxPlayer,
@@ -254,16 +253,8 @@ import {
   type StudioAssetFavoriteState,
 } from "./studio-asset-favorites";
 import { studioTransferCanInsert, studioTransferHasFiles } from "./studio-asset-transfer";
-import {
-  clearStudioDropIndicator,
-  handleStudioCanvasDragLeave,
-  handleStudioCanvasDragOver,
-  placeStudioCanvasDroppedImages,
-  planStudioCanvasMultiFileDrop,
-  runStudioCanvasDropImport,
-  studioCanvasDropUnsupportedMessage,
-  type StudioCanvasDropImportPlan,
-} from "./canvas/studio-canvas-drop-import";
+import { clearStudioDropIndicator, handleStudioCanvasDragLeave, handleStudioCanvasDragOver } from "./canvas/studio-canvas-drop-feedback";
+import type { StudioCanvasDropImportPlan } from "./canvas/studio-canvas-drop-import";
 import {
   EFFECT_EMOJIS,
   filterAssetsByLabel,
@@ -506,6 +497,7 @@ import {
   type StudioInspectorLayout,
   type StudioInspectorRoute,
 } from "./studio-inspector-layout";
+import { openStudioInspectorRouteSurface } from "./inspector/studio-inspector-route-open";
 import { resolveStudioInteractiveThreeDSurfaceAdmission } from "./studio-interactive-3d-surface";
 import { clampIsometricCellSize, setStudioGuideLattice, STUDIO_GUIDE_LATTICE_EVENT, studioGuideLatticeForDocument, type IsometricAxisRay, type StudioGuideLattice } from "./studio-isometric-grid";
 import type { ImageFilterFields } from "./render/studio-konva-filter-fields";
@@ -3099,15 +3091,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     route: StudioInspectorRoute,
     mobileSheetTarget: StudioMobileSheet | null = isMobile ? "props" : null
   ) {
-    const returnToSelection = document.activeElement instanceof HTMLElement
-      && document.activeElement.matches('[data-studio-selection-properties-trigger="true"]');
-    selectInspectorRoute(route);
-    setRightPanelOpenWithOverride(true);
-    if (mobileSheetTarget !== null) {
-      scheduleMobileSheet(mobileSheetTarget, () => {
-        if (mobileSheetTarget === "props") mobileInspectorSelectionReturnFocusRef.current = returnToSelection;
-      });
-    }
+    openStudioInspectorRouteSurface({
+      editor: studioRootRef.current, route, mobileSheetTarget, selectRoute: selectInspectorRoute,
+      setRightPanelOpen: setRightPanelOpenWithOverride, scheduleMobileSheet,
+      setSelectionReturnFocus: (value) => { mobileInspectorSelectionReturnFocusRef.current = value; },
+    });
   }
   // 데스크톱으로 넘어가면 열린 바텀시트를 닫아 다시 모바일로 줄였을 때 시트가 떠 있지 않게 한다.
   useEffect(() => {
@@ -6726,7 +6714,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }
 
   /** 캔버스에 놓은 작업·3D·VRM 파일은 지연 로드 경계를 지키며 알맞은 핸들러로 넘긴다. */
-  const importDroppedStudioDocument = (plan: StudioCanvasDropImportPlan) => runStudioCanvasDropImport(
+  const importDroppedStudioDocument = (plan: StudioCanvasDropImportPlan, runImport: typeof import("./canvas/studio-canvas-drop-import").runStudioCanvasDropImport) => runImport(
     plan,
     { psd: handleImportPsd, interchange: handleImportInterchangeArchive, brushPack: handleBrushPackImportFromMenu,
       scene3d: () => { setBg3dInitialDataUrl(undefined); setBg3dInitialScene(undefined); setBg3dInitialElementId(undefined); setBg3dOpen(true); },
@@ -6765,16 +6753,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         return;
       }
     }
-    const multiDropPlan = hasFiles && !assetData && !insertData ? planStudioCanvasMultiFileDrop(droppedFiles) : null;
-    if (multiDropPlan?.primaryImport) {
-      importDroppedStudioDocument({ kind: "import", target: multiDropPlan.primaryImport.target, file: multiDropPlan.primaryImport.file });
-      return;
-    }
-    if (multiDropPlan && multiDropPlan.images.length === 0) {
-      setError(multiDropPlan.errorMessage ?? studioCanvasDropUnsupportedMessage());
-      return;
-    }
-
     const dropStagePoint = () => {
       const rect = wrap.getBoundingClientRect();
       const pointer = projectStudioClientPointToDocument(cx, cy)
@@ -6813,15 +6791,27 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       return addEl({ ...placed, ...(isAnimatedGif ? { isAnimatedGif: true } : {}), ...elementPatch });
     };
 
-    // 1) 외부 이미지 파일 드롭(단일·다중) — 확장자·크기 검증을 통과한 이미지를 차례로 배치.
-    if (multiDropPlan && multiDropPlan.images.length > 0) {
-      const targetPageId = activePage.id, targetMasterEditMode = masterEditMode;
-      await placeStudioCanvasDroppedImages(multiDropPlan.images, multiDropPlan.rejected.length, dropStagePoint(), {
-        loadImage: (file) => loadStudioCanvasImageFile(file),
-        isScopeCurrent: () => isStudioPasteScopeCurrent({ mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current, targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current }),
-        placeAt: ({ src, width, height, isAnimatedGif }, point) => placeAt(src, width, height, isAnimatedGif, undefined, point),
-        setNotice: setStatusNotice, setError, fallbackErrorMessage: t("studio.hostStatus.imageAddFailed", "이미지를 추가하지 못했어요."),
-      });
+    if (hasFiles && !assetData) {
+      const targetPageId = activePage.id, targetMasterEditMode = masterEditMode, point = dropStagePoint();
+      const isScopeCurrent = () => isStudioPasteScopeCurrent({ mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current, targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current });
+      const runtime = await import("./canvas/studio-canvas-drop-import").catch(() => null);
+      if (!isScopeCurrent()) return;
+      if (!runtime) {
+        setError(t("studio.hostStatus.dropImportUnavailable", "파일 가져오기를 열지 못했어요. 다시 놓아 주세요."));
+        return;
+      }
+      const plan = runtime.planStudioCanvasMultiFileDrop(droppedFiles);
+      if (plan.primaryImport) {
+        importDroppedStudioDocument({ kind: "import", ...plan.primaryImport }, runtime.runStudioCanvasDropImport);
+      } else if (!plan.images.length) {
+        setError(plan.errorMessage ?? runtime.studioCanvasDropUnsupportedMessage());
+      } else {
+        await runtime.placeStudioCanvasDroppedImages(plan.images, plan.rejected.length, point, {
+          loadImage: (file) => loadStudioCanvasImageFile(file), isScopeCurrent,
+          placeAt: ({ src, width, height, isAnimatedGif }, target) => placeAt(src, width, height, isAnimatedGif, undefined, target),
+          setNotice: setStatusNotice, setError, fallbackErrorMessage: t("studio.hostStatus.imageAddFailed", "이미지를 추가하지 못했어요."),
+        });
+      }
       return;
     }
 
@@ -14924,7 +14914,7 @@ const puppetWarpArmed =
     } : undefined;
     runWithAiNotice(() => void runImageAiRequest("colorize", target.ticket, (engine, _ticket, controller) => {
       const prompt = engine.composeColorizeContextPrompt({ basePrompt, note: aiContextNote });
-      const referenceResult = buildReferenceColorizeRequest({ prompt, attachments: aiReferenceAttachments });
+      const referenceResult = engine.buildReferenceColorizeRequest({ prompt, attachments: aiReferenceAttachments });
       setAiReferenceWarnings(referenceResult.ok ? referenceResult.request.warnings : []);
       return engine.executeAiColorize(target, prompt, controller, candidateOutput);
     }));
@@ -15009,7 +14999,7 @@ const puppetWarpArmed =
     const { runStudioExecuteGenerateScenario } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
     await runStudioExecuteGenerateScenario({
       collaborationAccessRef, scenarioAbortControllerRef, captureStudioMutationTicket,
-      masterEditMode, scenarioStoryText, scenarioBusy, scenarioCancelRef, beginScenarioRequest,
+      masterEditMode, scenarioStoryText, textConfigured: textAiConfigured, scenarioBusy, scenarioCancelRef, beginScenarioRequest,
       finishScenarioRequest, setScenarioBusy, setScenarioError, setScenarioProgress,
       setScenarioStageLabel, characterBible, pendingTextAiProviderContext,
       beginTrackedStudioAiOperation, settleTrackedTextAiOperation, scenarioSceneCountHint,
@@ -15104,9 +15094,9 @@ const puppetWarpArmed =
     setScenarioRegeneratingIndex,
   });
 
-  // 텍스트 장면 구성은 생성형 이미지 고지 대상이 아니며 서버 Z.ai/DeepSeek transport도 사용할 수 있다.
+  // 번호 원고 가져오기와 일반 이야기의 텍스트 AI 구성은 이미지 생성과 분리한다.
   function onGenerateScenario() {
-    if (masterEditMode || scenarioBusy || scenarioRegeneratingIndex !== null || !textAiConfigured) return;
+    if (masterEditMode || scenarioBusy || scenarioRegeneratingIndex !== null) return;
     if (!scenarioStoryText.trim()) return;
     void executeGenerateScenario();
   }
@@ -15144,7 +15134,7 @@ const puppetWarpArmed =
         planned = planStudioComicNativePageInsertion({ pages, afterPageId: activePage.id,
           items: layoutForApply.items, nextCanvasH: layoutForApply.nextCanvasH, allocateId: uid,
           textAiProvenance: scenarioResult.textAiProvenance });
-      } catch (cause) { setScenarioError(cause instanceof Error ? cause.message : "새 원고 페이지를 준비하지 못했어요."); return false; }
+      } catch (cause) { setScenarioError(cause instanceof Error ? cause.message : t("studio.hostStatus.scenarioNewPagePrepareFailed", "새 원고 페이지를 준비하지 못했어요.")); return false; }
       if (!commitPages(planned.pages)) {
         setScenarioError(t("studio.hostStatus.scenarioNewPageApplyFailed", "새 페이지에 시나리오를 적용하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
         return false;
@@ -19810,7 +19800,7 @@ function clearSelectionForEdit() {
     );
   }
 
-  // 모바일 한 손 모드에서 퀵 메뉴 트리거 자체를 DOM 순서로 좌/우 끝에 옮긴다.
+  // 모바일 한 손 모드에서 엄지 메뉴 트리거 자체를 DOM 순서로 좌/우 끝에 옮긴다.
   // flex-row-reverse를 쓰지 않아 보이는 순서와 키보드/스위치 제어 순서가 항상 일치한다.
   // useMemo: 모바일 독 memo 자식 prop 안정성 — 클로저가 stable setter만 사용한다.
   const mobileQuickActionsButton: ReactNode = useMemo(() => (
@@ -19826,7 +19816,7 @@ function clearSelectionForEdit() {
       }}
       aria-haspopup="menu"
       aria-expanded={quickActionsOpen}
-      aria-label={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioCuttoonEditorHost", "ko", "퀵 메뉴 · {v0} 엄지 위치"), { v0: String(workspaceControlSide === "left" ? "왼쪽" : "오른쪽") })}
+      aria-label={workspaceControlSide === "left" ? bi("엄지 메뉴 · 왼쪽", "Thumb menu · Left") : bi("엄지 메뉴 · 오른쪽", "Thumb menu · Right")}
       className={mobileBarBtn(quickActionsOpen)}
     >
       <Command
@@ -19835,12 +19825,12 @@ function clearSelectionForEdit() {
         aria-hidden
         className={studioChromeIconClass({ tone: "default" })}
       />
-      <span>{translateCurrentStaticSourceText("domains.creator.StudioCuttoonEditorHost", "ko", "퀵 메뉴")}</span>
+      <span>{bi("엄지 메뉴", "Thumb menu")}</span>
     </button>
   ), [openStudioQuickActionsAt, quickActionsOpen, workspaceControlSide]);
 
   const rasterExportOrchestration = useStudioRasterExportOrchestration({
-    activePage, pages, masterElements: master.elements, getMasterElements: () => captureCommitRef.current.master.elements, getDocumentGeneration: () => studioRevisionProjectGenerationRef.current, currentPageId,
+    activePage, pages, masterElements: master.elements, getMasterElements: () => captureCommitRef.current.master.elements, getDocumentGeneration: () => studioRevisionProjectGenerationRef.current, getImageExportScopeKey: () => JSON.stringify([autosaveKey, currentPageIdRef.current, collaborationAccessRef.current.accessGeneration, studioProjectDocumentSessionScopeRef.current]), currentPageId,
     masterEditMode,
     exportTransparent,
     exportFormat,
@@ -20857,6 +20847,7 @@ function clearSelectionForEdit() {
     onUploadAsset, onSavedLocalAsset: () => { void loadAssetsList(); },
     onUseSharedAsset,
     openFeatureTutorial,
+    openInspectorRoute,
     pendingTextAiProviderContext,
     redo,
     rememberColor,
@@ -22749,7 +22740,7 @@ function clearSelectionForEdit() {
           <Suspense fallback={aiSuperSuiteOpen ? (
             <div className="fixed inset-0 z-[120] grid place-items-center bg-bg/80 p-4 backdrop-blur-sm" role="status">
               <div className="rounded-xl border border-line bg-panel px-4 py-3 text-sm font-semibold text-fg shadow-xl">
-                {translateCurrentStaticSourceText("domains.creator.StudioCuttoonEditorHost", "ko", "AI 웹툰 레시피 도구를 여는 중…")}<button type="button" className="ml-3 min-h-11 rounded-lg border border-line px-3" onClick={() => setAiSuperSuiteOpen(false)}>{translateCurrentStaticSourceText("domains.creator.StudioCuttoonEditorHost", "ko", "열기 취소")}</button>
+                {bi("AI 웹툰 레시피 도구를 여는 중…", "Opening AI webtoon recipe tools…")}<button type="button" className="ml-3 min-h-11 rounded-lg border border-line px-3" onClick={() => setAiSuperSuiteOpen(false)}>{bi("열기 취소", "Cancel opening")}</button>
               </div>
             </div>
           ) : null}>

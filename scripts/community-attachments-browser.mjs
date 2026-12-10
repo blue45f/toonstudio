@@ -186,42 +186,37 @@ async function capture(page, key, state, result, previewEvidence) {
   log(`${key} ${state}: overflow=${facts.overflow}/${facts.scopeOverflow}, axe=${axe.violations.length}, manualVerified=${manualVerified.length}, unresolved=${unresolved.length}, smallTargets=${facts.smallTargets.length}`);
 }
 
-async function makeVideo(page, captioned) {
-  const result = await page.evaluate(async (hasTone) => {
-    const canvas = document.createElement("canvas"); canvas.width = 96; canvas.height = 64;
-    const context = canvas.getContext("2d"); if (!context) throw new Error("영상 fixture canvas가 없어요.");
-    const stream = canvas.captureStream(12);
-    const type = ["video/webm;codecs=vp9", "video/webm;codecs=vp8"].map((value) => hasTone ? value + ",opus" : value)
-      .find((value) => MediaRecorder.isTypeSupported(value));
-    if (!type) throw new Error("이 Chrome은 WebM 녹화를 지원하지 않아요.");
-    // 스피커와 마이크를 사용하지 않고 녹화 입력에만 신호음을 연결한다.
-    const audio = hasTone ? new AudioContext() : null;
-    const oscillator = audio?.createOscillator();
-    if (audio && oscillator) {
-      await audio.resume();
-      const destination = audio.createMediaStreamDestination();
-      oscillator.connect(destination);
-      stream.addTrack(destination.stream.getAudioTracks()[0]);
-      oscillator.frequency.setValueAtTime(330, audio.currentTime);
-      oscillator.frequency.setValueAtTime(660, audio.currentTime + 1);
-      oscillator.start();
-    }
-    const recorder = new MediaRecorder(stream, { mimeType: type }); const chunks = [];
-    recorder.addEventListener("dataavailable", (event) => { if (event.data.size) chunks.push(event.data); });
-    const stopped = new Promise((resolve, reject) => { recorder.addEventListener("stop", resolve, { once: true }); recorder.addEventListener("error", reject, { once: true }); });
-    let frame = 0; const draw = () => { context.fillStyle = frame++ % 2 ? "#16794a" : "#274cb0"; context.fillRect(0, 0, 96, 64); context.fillStyle = "#ffffff"; context.fillRect(12 + frame % 20, 12, 24, 24); };
-    recorder.start(); draw(); const timer = setInterval(draw, 60);
-    await new Promise((resolve) => setTimeout(resolve, hasTone ? 2500 : 2000)); clearInterval(timer); recorder.stop(); await stopped;
-    oscillator?.stop(); await audio?.close();
-    const audioTracks = stream.getAudioTracks().length; stream.getTracks().forEach((track) => track.stop());
-    const bytes = new Uint8Array(await new Blob(chunks, { type: "video/webm" }).arrayBuffer());
-    let binary = ""; for (const value of bytes) binary += String.fromCharCode(value);
-    return { base64: btoa(binary), audioTracks, codec: type, recordedFrames: frame };
-  }, captioned);
-  assert.equal(result.audioTracks, captioned ? 1 : 0); assert.ok(result.recordedFrames >= 5);
-  const bytes = Buffer.from(result.base64, "base64");
-  assert.equal(bytes.includes(Buffer.from("A_OPUS")), captioned, "녹화한 WebM의 Opus 트랙이 예상과 다릅니다.");
-  return { bytes, facts: { audioTracks: result.audioTracks, codec: result.codec, recordedFrames: result.recordedFrames } };
+// 96×64 VP9, 12fps 30프레임. 동일 영상의 무음판과 Opus 신호음(330Hz → 660Hz)판이다.
+// 실시간 녹화는 기기 절전 시 오디오가 빠질 수 있어, 원본을 고정한 뒤 재생과 자막은 실제 브라우저에서 검증한다.
+async function readVideoFixture(page, captioned) {
+  const fileName = captioned ? "board-tones.webm" : "board-silent.webm";
+  const bytes = await readFile(join(root, "scripts/fixtures", fileName));
+  assert.equal(hash(bytes), captioned
+    ? "adbbab09f008457bb3420114ffb993dfc76a8b65f0e5d5cd8f76fa4bfcc99879"
+    : "bc12ab6674c28e35138b1f8eaba69b60fd8b931ed244845c7d473b03be70268c");
+  assert.ok(bytes.includes(Buffer.from("V_VP9")));
+  const audioTracks = Number(bytes.includes(Buffer.from("A_OPUS")));
+  assert.equal(audioTracks, Number(captioned), "WebM의 Opus 트랙이 예상과 다릅니다.");
+  const tones = !captioned ? [] : await page.evaluate(async (base64) => {
+    const context = new OfflineAudioContext(1, 48000, 48000);
+    const data = Uint8Array.from(atob(base64), (value) => value.charCodeAt(0));
+    const audio = await context.decodeAudioData(data.buffer);
+    const samples = audio.getChannelData(0);
+    // 전환 시점에서 충분히 떨어진 0.5초씩의 양의 영점 통과를 센다.
+    return [0.25, 1.25].map((start) => {
+      let rises = 0;
+      const first = Math.round(start * audio.sampleRate);
+      for (let i = first; i < first + audio.sampleRate / 2; i++) {
+        if (samples[i - 1] <= 0 && samples[i] > 0) rises++;
+      }
+      return rises * 2;
+    });
+  }, bytes.toString("base64"));
+  if (captioned) {
+    assert.ok(Math.abs(tones[0] - 330) <= 4 && Math.abs(tones[1] - 660) <= 4,
+      `실제 신호음과 자막이 일치하지 않습니다. 측정값 ${tones.join(", ")} Hz`);
+  }
+  return { bytes, facts: { fileName, audioTracks, codec: captioned ? "vp9,opus" : "vp9", tones } };
 }
 
 async function checkCaptionControls(page, item) {
@@ -329,19 +324,30 @@ async function runProfile(profile) {
     await expect(composer.getByTestId("ready-attachment-count")).toHaveText("0"); await expect(composer.getByRole("button", { name: "그룹에 게시", exact: true })).toBeDisabled();
     await capture(page, key, "upload-failure-preserved", result);
     await composer.getByRole("button", { name: "다시 올리기", exact: true }).click(); await expect(composer.getByTestId("ready-attachment-count")).toHaveText("1");
-    const video = await makeVideo(page, fixture.captioned);
+    const video = await readVideoFixture(page, fixture.captioned);
     await composer.getByLabel("영상·문서 선택", { exact: true }).setInputFiles({ name: "수업-영상.webm", mimeType: "video/webm", buffer: video.bytes });
     await expect(composer.getByTestId("ready-attachment-count")).toHaveText("2"); await expect(composer.getByRole("button", { name: "그룹에 게시", exact: true })).toBeEnabled();
+    const voice = composer.locator("summary").filter({ hasText: "음성으로 자막 초안 만들기" });
+    await voice.click();
+    const aiSettings = composer.getByRole("link", { name: "AI 설정에서 내 Groq 키 등록하기" });
+    await expect(aiSettings).toHaveAttribute("href", "/settings/ai");
+    assert.equal(await aiSettings.getAttribute("target"), null);
+    await voice.click();
     if (fixture.captioned) {
       await composer.locator("summary").filter({ hasText: "영상에 자막 넣기" }).click();
       await expect(composer.getByText(/수업\.vtt\.txt/u)).toBeVisible();
-      await composer.getByLabel("영상·문서 선택", { exact: true }).setInputFiles({ name: "수업-영상.vtt.txt", mimeType: "text/plain", buffer: toneCaptions });
+      await composer.getByLabel("영상·문서 선택", { exact: true }).setInputFiles({ name: "수업-영상.vtt", mimeType: "text/vtt", buffer: toneCaptions });
       await expect(composer.getByTestId("ready-attachment-count")).toHaveText("3");
       await expect(composer.getByText(/영상과 자막 이름이 일치해요/u)).toBeVisible();
       await expect(composer.getByRole("button", { name: "파일 선택", exact: true })).toBeDisabled();
       await expect(composer.getByRole("button", { name: "그룹에 게시", exact: true })).toBeEnabled();
     }
     assert.equal(await composer.getByLabel("게시물 본문").inputValue(), text);
+    const descriptionText = "파란 화면에서 흰 정사각형이 오른쪽으로 움직인다.";
+    const postText = text + "\n[영상 설명] 수업-영상.webm | " + descriptionText;
+    await composer.locator("summary").filter({ hasText: "영상 설명 작성" }).click();
+    await composer.getByLabel("수업-영상.webm 영상 설명", { exact: true }).fill(descriptionText);
+    await expect(composer.getByLabel("게시물 본문")).toHaveValue(postText);
     await capture(page, key, "ready-to-publish", result);
     await composer.getByRole("button", { name: "그룹에 게시", exact: true }).click();
     const published = page.getByTestId("published-attachments"); await expect(published.getByRole("heading", { name: title, exact: true })).toBeVisible();
@@ -351,7 +357,7 @@ async function runProfile(profile) {
     const copied = await page.evaluate(() => window.boardLinkCapture);
     assert.equal(copied, `${origin}/community/post/${[...fixture.posts.keys()][0]}`);
     result.actions.push({ action: "board-post-link", canonicalOnly: true, clipboard: "fixture" });
-    await expect(composer.getByLabel("게시물 본문")).toHaveValue(""); await expect(published.getByText(text, { exact: true })).toBeVisible();
+    await expect(composer.getByLabel("게시물 본문")).toHaveValue(""); await expect(published.getByText(postText, { exact: true })).toBeVisible();
     const documentItem = published.getByRole("listitem").filter({ hasText: docName });
     const downloadEvent = page.waitForEvent("download"); await documentItem.getByRole("button", { name: "다운로드", exact: true }).click();
     const download = await downloadEvent; const downloadedPath = join(output, `${key}-downloaded.md`); await download.saveAs(downloadedPath);
@@ -359,6 +365,8 @@ async function runProfile(profile) {
     result.actions.push({ action: "failure-retry-post-download", originalText: text, documentSha256: hash(document), exactDownloadedBytes: true,
       sourceVideo: { ...video.facts, bytes: video.bytes.length, sha256: hash(video.bytes) }, posts: fixture.posts.size });
     const videoItem = published.getByRole("listitem").filter({ hasText: "수업-영상.webm" });
+    await videoItem.locator("summary").filter({ hasText: "영상 설명 읽기" }).click();
+    await expect(videoItem.getByText(descriptionText, { exact: true })).toBeVisible();
     const videoDownloadEvent = page.waitForEvent("download"); await videoItem.getByRole("button", { name: "다운로드", exact: true }).click();
     const originalVideo = await videoDownloadEvent; const originalVideoPath = join(output, `${key}-downloaded.webm`); await originalVideo.saveAs(originalVideoPath);
     assert.equal(await originalVideo.failure(), null); assert.equal(hash(await readFile(originalVideoPath)), hash(video.bytes));
@@ -366,8 +374,10 @@ async function runProfile(profile) {
     const player = videoItem.locator("video"); await expect(player).toBeVisible();
     await page.waitForFunction(() => { const video = document.querySelector("video"); return video && video.readyState >= 2 && video.videoWidth === 96 && video.videoHeight === 64; });
     const previewSettings = await player.evaluate((video) => {
-      const description = document.getElementById(video.getAttribute("aria-describedby") || "");
-      const settings = { muted: video.muted, defaultMuted: video.defaultMuted, controls: video.controls,
+      const ids = (video.getAttribute("aria-describedby") || "").split(" ");
+      const description = document.getElementById(ids[0]);
+      const visualDescription = document.getElementById(ids[1])?.textContent;
+      const settings = { visualDescription, muted: video.muted, defaultMuted: video.defaultMuted, controls: video.controls,
         accessibleName: video.getAttribute("aria-label"), description: description?.textContent,
         describedInItem: Boolean(description && video.closest("li")?.contains(description)),
         descriptionVisible: Boolean(description && description.getBoundingClientRect().height > 0 && getComputedStyle(description).visibility !== "hidden") };
@@ -377,6 +387,7 @@ async function runProfile(profile) {
       }
       return settings;
     });
+    assert.equal(previewSettings.visualDescription, descriptionText);
     assert.ok(previewSettings.muted && previewSettings.defaultMuted && !previewSettings.controls);
     assert.ok(previewSettings.describedInItem && previewSettings.descriptionVisible);
     assert.match(previewSettings.accessibleName, /무음 미리보기/u); assert.match(previewSettings.description, /무음 미리보기.+원본을 다운로드.+변경하지 않아요/u);
@@ -398,6 +409,9 @@ async function runProfile(profile) {
     await page.waitForFunction(() => document.querySelector("video")?.currentTime > 0);
     const decoded = await player.evaluate((video) => ({ width: video.videoWidth, height: video.videoHeight, currentTime: video.currentTime, duration: video.duration, source: video.currentSrc, muted: video.muted, nativeControls: video.controls }));
     assert.ok(decoded.source.startsWith("blob:"));
+    assert.equal(decoded.width, 96);
+    assert.equal(decoded.height, 64);
+    assert.ok(decoded.duration >= 2.49 && decoded.duration < 2.6);
     const captionEvidence = captionControls ? await checkCaptionPlayback(page, captionControls) : null;
     const samples = await page.evaluate(() => window.communityAttachmentPreviewSamples);
     assert.ok(samples.some((sample) => sample.event === "playing"));

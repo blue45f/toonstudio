@@ -131,11 +131,11 @@ function hasLocalDurabilityRisk(input: StudioDraftSaveCenterInput): boolean {
     || degraded(input.localSaveSignal);
 }
 
-function signalDetail(signal: StudioDraftSaveReliabilitySignal): string {
-  return signal.detail?.trim() || signal.title.trim() || "저장 상태를 확인해 주세요.";
+function signalDetail(signal: StudioDraftSaveReliabilitySignal, t: (ko: string, en: string) => string): string {
+  return signal.detail?.trim() || signal.title.trim() || t("저장 상태를 확인해 주세요.", "Check the save status.");
 }
 
-function deviceSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatusSection {
+function deviceSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: string) => string): StudioDraftSaveStatusSection {
   const failingSignal = failed(input.storageSignal)
     ? input.storageSignal
     : failed(input.localSaveSignal)
@@ -144,8 +144,8 @@ function deviceSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
   if (failingSignal) {
     return {
       tone: "danger",
-      title: "이 기기 복구 저장 확인 필요",
-      detail: `${signalDetail(failingSignal)} 탭을 닫기 전에 프로젝트 백업을 내려받아 주세요.`,
+      title: t("이 기기 복구 저장 확인 필요", "Check on-device recovery saves"),
+      detail: t(`${signalDetail(failingSignal, t)} 탭을 닫기 전에 프로젝트 백업을 내려받아 주세요.`, `${signalDetail(failingSignal, t)} Download a project backup before closing this tab.`),
     };
   }
 
@@ -157,47 +157,47 @@ function deviceSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
   if (degradedSignal) {
     return {
       tone: "warning",
-      title: "이 기기 복구 저장이 제한됨",
-      detail: signalDetail(degradedSignal),
+      title: t("이 기기 복구 저장이 제한됨", "On-device recovery saves are limited"),
+      detail: signalDetail(degradedSignal, t),
     };
   }
 
   if (input.hydrationFailed) {
     return {
       tone: "warning",
-      title: "기존 복구 지점을 확인할 수 있음",
-      detail: "원고를 열지 못했어요. ‘저장 기록’에서 이전 그림을 확인해 주세요.",
+      title: t("기존 복구 지점을 확인할 수 있음", "Earlier recovery points are available"),
+      detail: t("원고를 열지 못했어요. ‘저장 기록’에서 이전 그림을 확인해 주세요.", "The manuscript could not be opened. Check earlier art in Save history."),
     };
   }
 
   if (!input.hydrated) {
     return {
       tone: "progress",
-      title: "복구 저장 시작 대기 중",
-      detail: "원고를 모두 불러온 뒤 이 기기에 저장해요.",
+      title: t("복구 저장 시작 대기 중", "Waiting to start recovery saves"),
+      detail: t("원고를 모두 불러온 뒤 이 기기에 저장해요.", "Saves to this device once the manuscript finishes loading."),
     };
   }
 
   if (input.localRole === "leader") {
     return {
       tone: "success",
-      title: "이 기기 자동 저장",
-      detail: "이 탭이 변경 내용을 이 기기에 보관해요.",
+      title: t("이 기기 자동 저장", "Auto-saving on this device"),
+      detail: t("이 탭이 변경 내용을 이 기기에 보관해요.", "This tab keeps your changes on this device."),
     };
   }
 
   if (input.localRole === "follower") {
     return {
       tone: "warning",
-      title: "다른 탭에서 기기에 저장 중",
-      detail: "먼저 연 탭에서 저장해요. 그 탭을 닫으면 이 탭이 이어받아요.",
+      title: t("다른 탭에서 기기에 저장 중", "Another tab is saving to this device"),
+      detail: t("먼저 연 탭에서 저장해요. 그 탭을 닫으면 이 탭이 이어받아요.", "The tab you opened first saves. Close it and this tab takes over."),
     };
   }
 
   return {
     tone: "neutral",
-    title: "복구 저장 준비 중",
-    detail: "이 기기의 저장 준비를 확인하고 있어요.",
+    title: t("복구 저장 준비 중", "Preparing recovery saves"),
+    detail: t("이 기기의 저장 준비를 확인하고 있어요.", "Checking that this device is ready to save."),
   };
 }
 
@@ -205,40 +205,40 @@ function serverSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: st
   if (input.hydrationFailed) {
     return {
       tone: "danger",
-      title: "원고를 불러오지 못함",
-      detail: "빈 그림으로 덮어쓰지 않아요. ‘저장 기록’을 확인해 주세요.",
+      title: t("원고를 불러오지 못함", "Could not load the manuscript"),
+      detail: t("빈 그림으로 덮어쓰지 않아요. ‘저장 기록’을 확인해 주세요.", "Nothing is overwritten with a blank page. Check Save history."),
     };
   }
 
   if (!input.hydrated) {
     return {
       tone: "progress",
-      title: "원고 불러오는 중",
-      detail: "원고를 확인한 뒤 저장할 수 있어요.",
+      title: t("원고 불러오는 중", "Loading the manuscript"),
+      detail: t("원고를 확인한 뒤 저장할 수 있어요.", "You can save once the manuscript is checked."),
     };
   }
 
   if (input.collaborationLocked) {
     return {
       tone: "warning",
-      title: "서버 초안 저장 잠김",
-      detail: "문서 잠금이 풀리면 서버 초안 저장을 다시 시도해요. 공동 편집 동기화와 기기 복구는 따로 표시돼요.",
+      title: t("서버 초안 저장 잠김", "Server draft saves locked"),
+      detail: t("문서 잠금이 풀리면 서버 초안 저장을 다시 시도해요. 공동 편집 동기화와 기기 복구는 따로 표시돼요.", "Server draft saves retry when the document unlocks. Co-editing sync and device recovery are shown separately."),
     };
   }
 
   if (input.metadataRequired) {
     return {
       tone: "warning",
-      title: "저장 전 작품 정보 필요",
-      detail: "제목 같은 필수 정보를 입력하면 저장을 이어 가요.",
+      title: t("저장 전 작품 정보 필요", "Work details needed before saving"),
+      detail: t("제목 같은 필수 정보를 입력하면 저장을 이어 가요.", "Enter required details such as the title to keep saving."),
     };
   }
 
   if (input.saving) {
     return {
       tone: "progress",
-      title: "서버 초안 저장 중",
-      detail: "그림과 공동 작업 내용을 확인해 서버에 저장해요.",
+      title: t("서버 초안 저장 중", "Saving the server draft"),
+      detail: t("그림과 공동 작업 내용을 확인해 서버에 저장해요.", "Checking the art and shared changes, then saving to the server."),
     };
   }
 
@@ -246,8 +246,8 @@ function serverSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: st
     return {
       tone: "danger",
       title: isStudioDraftSaveConflictMessage(input.serverSaveError)
-        ? "저장 충돌을 검토해 주세요"
-        : "서버 초안 저장 실패",
+        ? t("저장 충돌을 검토해 주세요", "Review the save conflict")
+        : t("서버 초안 저장 실패", "Server draft save failed"),
       detail: input.serverSaveError,
     };
   }
@@ -255,15 +255,15 @@ function serverSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: st
   if (input.deferredSave) {
     return {
       tone: "warning",
-      title: "연결 후 서버 저장 예약됨",
-      detail: "연결되면 저장을 한 번 다시 시도해요.",
+      title: t("연결 후 서버 저장 예약됨", "Server save queued for reconnect"),
+      detail: t("연결되면 저장을 한 번 다시 시도해요.", "Saving retries once when you reconnect."),
     };
   }
 
   if (!input.isOnline) {
     return {
       tone: "warning",
-      title: "서버는 오프라인",
+      title: t("서버는 오프라인", "Server offline"),
       detail: t("인터넷에 연결하면 원고를 서버에 저장할 수 있어요.", "Reconnect to save the manuscript to the server."),
     };
   }
@@ -271,8 +271,8 @@ function serverSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: st
   if (input.collaborationSyncPending) {
     return {
       tone: "progress",
-      title: "공동 변경 동기화 중",
-      detail: "팀원이 바꾼 내용을 확인한 뒤 저장해요.",
+      title: t("공동 변경 동기화 중", "Syncing shared changes"),
+      detail: t("팀원이 바꾼 내용을 확인한 뒤 저장해요.", "Checks teammates' changes, then saves."),
     };
   }
 
@@ -280,25 +280,25 @@ function serverSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: st
   if (input.hasServerDocument && revision !== null) {
     return {
       tone: "success",
-      title: `서버 저장 기록 #${revision}`,
+      title: t(`서버 저장 기록 #${revision}`, `Server save #${revision}`),
       detail: input.lastServerSaveAt === null
-        ? "서버에 저장한 기록이 있어요."
-        : `마지막으로 확인한 서버 저장: ${formatStudioDraftSaveTime(input.lastServerSaveAt)}`,
+        ? t("서버에 저장한 기록이 있어요.", "There is a save on the server.")
+        : t(`마지막으로 확인한 서버 저장: ${formatStudioDraftSaveTime(input.lastServerSaveAt)}`, `Last server save checked: ${formatStudioDraftSaveTime(input.lastServerSaveAt)}`),
     };
   }
 
   if (input.hasServerDocument) {
     return {
       tone: "neutral",
-      title: "서버 초안 연결됨",
-      detail: "서버 저장 기록을 확인하고 있어요.",
+      title: t("서버 초안 연결됨", "Server draft connected"),
+      detail: t("서버 저장 기록을 확인하고 있어요.", "Checking server save history."),
     };
   }
 
   return {
     tone: "neutral",
-    title: "아직 서버에 저장하지 않았어요",
-    detail: "지금 저장하면 계정에 첫 기록이 남아요.",
+    title: t("아직 서버에 저장하지 않았어요", "Not saved to the server yet"),
+    detail: t("지금 저장하면 계정에 첫 기록이 남아요.", "Save now to create the first record in your account."),
   };
 }
 
@@ -318,7 +318,7 @@ export function resolveStudioDraftSaveCenter(
       title: t("기기에 저장된 원고", "On-device manuscript"),
       detail: t("저장된 사본을 읽기 전용으로 열었어요.", "The saved copy is open in read-only mode."),
     }
-    : deviceSection(input);
+    : deviceSection(input, t);
   const server: StudioDraftSaveStatusSection = preview
     ? {
       tone: "neutral",
@@ -347,95 +347,95 @@ export function resolveStudioDraftSaveCenter(
   } else if (input.hydrationFailed && !preview) {
     phase = "load-risk";
     tone = "danger";
-    compactLabel = "원고 복구 확인";
-    headline = "원고를 불러오지 못해 저장을 막았어요";
-    detail = "서버와 이 기기의 기록은 유지하고, 빈 그림으로 덮어쓰지 않았어요.";
+    compactLabel = t("원고 복구 확인", "Check manuscript recovery");
+    headline = t("원고를 불러오지 못해 저장을 막았어요", "Saving is blocked because the manuscript did not load");
+    detail = t("서버와 이 기기의 기록은 유지하고, 빈 그림으로 덮어쓰지 않았어요.", "Server and device records are kept, and nothing was overwritten with a blank page.");
   } else if (localRisk) {
     phase = "local-risk";
     tone = "danger";
-    compactLabel = "복구 저장 확인";
-    headline = "이 기기에 작업을 보관할 수 있는지 확인해 주세요";
+    compactLabel = t("복구 저장 확인", "Check recovery saves");
+    headline = t("이 기기에 작업을 보관할 수 있는지 확인해 주세요", "Check whether this device can keep your work");
     detail = device.detail;
   } else if (!input.hydrated) {
     phase = "loading";
     tone = "progress";
-    compactLabel = "원고 불러오는 중";
-    headline = "기존 원고를 확인하고 있어요";
-    detail = "원고를 모두 불러오기 전에는 저장하지 않아요.";
+    compactLabel = t("원고 불러오는 중", "Loading the manuscript");
+    headline = t("기존 원고를 확인하고 있어요", "Checking the existing manuscript");
+    detail = t("원고를 모두 불러오기 전에는 저장하지 않아요.", "Nothing is saved until the manuscript finishes loading.");
   } else if (input.collaborationLocked) {
     phase = "blocked";
     tone = "warning";
-    compactLabel = "서버 초안 잠김";
-    headline = "문서 잠금으로 서버 초안 저장을 멈췄어요";
-    detail = "서버 초안은 잠금이 풀릴 때까지 저장하지 않아요. 공동 편집 동기화와 이 기기 복구 상태는 따로 확인할 수 있어요.";
+    compactLabel = t("서버 초안 잠김", "Server draft locked");
+    headline = t("문서 잠금으로 서버 초안 저장을 멈췄어요", "Server draft saves paused by a document lock");
+    detail = t("서버 초안은 잠금이 풀릴 때까지 저장하지 않아요. 공동 편집 동기화와 이 기기 복구 상태는 따로 확인할 수 있어요.", "The server draft is not saved until the lock is released. Co-editing sync and device recovery can be checked separately.");
   } else if (input.metadataRequired) {
     phase = "metadata-required";
     tone = "warning";
-    compactLabel = "저장 정보 입력 필요";
-    headline = "작품 정보를 입력하면 초안 저장을 이어가요";
+    compactLabel = t("저장 정보 입력 필요", "Save details needed");
+    headline = t("작품 정보를 입력하면 초안 저장을 이어가요", "Enter the work details to keep saving the draft");
     detail = server.detail;
   } else if (hasServerRisk) {
     phase = "server-risk";
     tone = "danger";
-    compactLabel = serverConflict ? "저장 충돌 확인" : "서버 저장 실패";
+    compactLabel = serverConflict ? t("저장 충돌 확인", "Check save conflict") : t("서버 저장 실패", "Server save failed");
     headline = server.title;
     detail = server.detail;
   } else if (input.saving) {
     phase = "saving";
     tone = "progress";
-    compactLabel = "초안 저장 중";
-    headline = "서버에 그림을 저장하고 있어요";
+    compactLabel = t("초안 저장 중", "Saving draft");
+    headline = t("서버에 그림을 저장하고 있어요", "Saving your art to the server");
     detail = server.detail;
   } else if (input.deferredSave) {
     phase = "queued";
     tone = "warning";
-    compactLabel = "연결 후 저장 예약";
-    headline = "온라인이 되면 초안을 저장할게요";
+    compactLabel = t("연결 후 저장 예약", "Save after reconnecting");
+    headline = t("온라인이 되면 초안을 저장할게요", "The draft will save when you are back online");
     detail = server.detail;
   } else if (input.durableSaveIntentPending) {
     phase = "queued";
     tone = "warning";
-    compactLabel = "저장 대기 기록 확인";
-    headline = "이 문서의 서버 저장 대기 기록이 있어요";
-    detail = "기기 복구본과 지금 원고를 확인한 뒤 직접 서버에 저장해 주세요. 다시 연 기록만으로는 자동 저장하지 않아요.";
+    compactLabel = t("저장 대기 기록 확인", "Check pending save");
+    headline = t("이 문서의 서버 저장 대기 기록이 있어요", "This document has a pending server save");
+    detail = t("기기 복구본과 지금 원고를 확인한 뒤 직접 서버에 저장해 주세요. 다시 연 기록만으로는 자동 저장하지 않아요.", "Compare the device recovery copy with the current manuscript, then save to the server yourself. Reopening alone does not auto-save.");
   } else if (!input.isOnline) {
     phase = "offline";
     tone = "warning";
-    compactLabel = "오프라인";
-    headline = "서버 연결 없이 작업 중이에요";
+    compactLabel = t("오프라인", "Offline");
+    headline = t("서버 연결 없이 작업 중이에요", "Working without a server connection");
     detail = server.detail;
   } else if (input.collaborationSyncPending) {
     phase = "syncing";
     tone = "progress";
-    compactLabel = "공동 변경 동기화 중";
-    headline = "공동 작업 내용을 확인하고 있어요";
+    compactLabel = t("공동 변경 동기화 중", "Syncing shared changes");
+    headline = t("공동 작업 내용을 확인하고 있어요", "Checking shared changes");
     detail = server.detail;
   } else if (input.hasServerDocument && serverRevision !== null) {
     phase = "saved";
     tone = "success";
-    compactLabel = "서버 저장 기록 확인";
-    headline = "서버에 저장한 기록이 있어요";
+    compactLabel = t("서버 저장 기록 확인", "Server save found");
+    headline = t("서버에 저장한 기록이 있어요", "There is a save on the server");
     detail = input.lastServerSaveAt === null
-      ? `저장 기록 #${serverRevision}을 확인했어요. 최신 변경 내용은 ‘지금 서버에 저장’으로 남길 수 있어요.`
-      : `저장 기록 #${serverRevision} · ${formatStudioDraftSaveTime(input.lastServerSaveAt)}`;
+      ? t(`저장 기록 #${serverRevision}을 확인했어요. 최신 변경 내용은 ‘지금 서버에 저장’으로 남길 수 있어요.`, `Save #${serverRevision} checked. Use Save to server now to keep your latest changes.`)
+      : t(`저장 기록 #${serverRevision} · ${formatStudioDraftSaveTime(input.lastServerSaveAt)}`, `Save #${serverRevision} · ${formatStudioDraftSaveTime(input.lastServerSaveAt)}`);
   } else if (input.localRole !== null) {
     phase = "local-only";
     tone = "neutral";
     compactLabel = input.hasServerDocument
-      ? input.serverRevisionLoading ? "서버 저장 기록 확인 중" : "서버 저장 기록 확인 필요"
-      : "서버 저장 전";
+      ? input.serverRevisionLoading ? t("서버 저장 기록 확인 중", "Checking server saves") : t("서버 저장 기록 확인 필요", "Server saves need checking")
+      : t("서버 저장 전", "Not on server yet");
     headline = input.hasServerDocument
-      ? "서버 저장 기록을 아직 확인하지 못했어요"
-      : "기기 자동 저장과 계정 저장은 별개예요";
+      ? t("서버 저장 기록을 아직 확인하지 못했어요", "Server save history has not been checked yet")
+      : t("기기 자동 저장과 계정 저장은 별개예요", "Device auto-save and account saves are separate");
     detail = input.hasServerDocument
-      ? "이 기기의 복구 상태와 서버의 저장 기록은 따로 확인할 수 있어요."
-      : "기기 저장 여부는 기기 저장 상태에서 확인하세요. 다른 기기에서도 원고를 열려면 ‘지금 서버에 저장’을 선택해 주세요.";
+      ? t("이 기기의 복구 상태와 서버의 저장 기록은 따로 확인할 수 있어요.", "Device recovery status and server save history can be checked separately.")
+      : t("기기 저장 여부는 기기 저장 상태에서 확인하세요. 다른 기기에서도 원고를 열려면 ‘지금 서버에 저장’을 선택해 주세요.", "Check device saves under device save status. To open the manuscript on other devices, choose Save to server now.");
   } else {
     phase = "preparing";
     tone = "neutral";
-    compactLabel = "저장 준비 중";
-    headline = "이 기기와 서버의 저장 상태를 확인하고 있어요";
-    detail = "작업을 계속할 수 있어요. 저장 준비가 끝나면 상태를 알려드릴게요.";
+    compactLabel = t("저장 준비 중", "Preparing to save");
+    headline = t("이 기기와 서버의 저장 상태를 확인하고 있어요", "Checking save status on this device and the server");
+    detail = t("작업을 계속할 수 있어요. 저장 준비가 끝나면 상태를 알려드릴게요.", "You can keep working. The status will update when saving is ready.");
   }
 
   const actionableServerConflict = serverConflict
@@ -451,26 +451,26 @@ export function resolveStudioDraftSaveCenter(
       ? "metadata"
       : "save";
   const saveActionLabel = phase === "load-risk"
-    ? "버전·복구 열기"
+    ? t("버전·복구 열기", "Open versions and recovery")
     : phase === "loading"
-      ? "원고 불러오는 중"
+      ? t("원고 불러오는 중", "Loading the manuscript")
       : phase === "metadata-required"
-        ? "초안 저장 계속"
+        ? t("초안 저장 계속", "Continue saving draft")
         : actionableServerConflict
-          ? "버전 비교·복원"
+          ? t("버전 비교·복원", "Compare and restore versions")
           : input.saving
-            ? "저장 중"
+            ? t("저장 중", "Saving")
             : input.collaborationLocked
-              ? "서버 초안 잠김"
+              ? t("서버 초안 잠김", "Server draft locked")
               : !input.hydrated
-                ? "원고 불러오는 중"
+                ? t("원고 불러오는 중", "Loading the manuscript")
                 : !input.isOnline
                   ? input.deferredSave
-                    ? "연결 후 저장 예약됨"
-                    : "연결 후 저장 예약"
+                    ? t("연결 후 저장 예약됨", "Queued for reconnect")
+                    : t("연결 후 저장 예약", "Save after reconnecting")
                   : input.serverSaveError
-                    ? "서버 저장 다시 시도"
-                    : "지금 서버에 저장";
+                    ? t("서버 저장 다시 시도", "Retry server save")
+                    : t("지금 서버에 저장", "Save to server now");
   const saveActionDisabled = primaryAction === "save"
     && (
       input.saving

@@ -286,13 +286,13 @@ describe("편집기 삽입과 멀티패스 내보내기의 선 설정 공유", (
   it("편집기와 배치의 선 깊이 조건을 보존하고 6패스 필수 깊이를 추가한다", () => {
     const read = (name: string) => readFileSync(new URL(`./${name}`, import.meta.url), "utf8");
     expect(read("studio-bg3d-editor-insert-host.ts")).toContain(
-      "includeDepth: Boolean(ltSettingsSnapshot.sixPassLt) || studioBg3dLineNeedsDepth(ltSettingsSnapshot.line),",
+      "includeDepth: Boolean(ltSettingsSnapshot.sixPassLt) || studioBg3dLineNeedsDepth(ltSettingsSnapshot.line) || studioBg3dToneNeedsDepth(ltSettingsSnapshot.tone),",
     );
     expect(read("studio-bg3d-shot-batch-export-run.ts")).toContain(
-      "includeDepth: studioBg3dShotBatchNeedsDepth(applied.output.line, selectedShotBatchPasses),",
+      "includeDepth: studioBg3dShotBatchNeedsDepth(applied.output.line, selectedShotBatchPasses, applied.output.tone),",
     );
     expect(read("studio-bg3d-shot-batch-plan.ts")).toContain(
-      "const includeDepth = studioBg3dShotBatchNeedsDepth(applied.output.line, passes);",
+      "const includeDepth = studioBg3dShotBatchNeedsDepth(applied.output.line, passes, applied.output.tone);",
     );
     // 옛 규칙(깊이선 검출만 보는 식)이 어느 경로에도 남아 있지 않다.
     for (const name of [

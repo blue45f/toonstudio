@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "Huduma ya beta — data na vipengele vinaweza kubadilika",
   "app.loading": "Inapakia",
-  "app.skipToContent": "Ruka hadi maudhui makuu"
+  "app.skipToContent": "Ruka hadi maudhui makuu",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

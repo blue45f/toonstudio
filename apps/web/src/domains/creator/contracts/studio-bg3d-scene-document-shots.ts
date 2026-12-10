@@ -67,20 +67,25 @@ export function captureStudioBg3dShot(
     return null;
   }
 
-  // 컷은 문서 공통 캡처 비율을 소유하지 않는다(조명 environment 와 같은 이유): 넣으면 엄격 정규화가 컷 저장을 거부한다.
-  const { exportAspectRatio: _documentWideRatio, ...shotOutput } = document.output;
+  const shotOutput = document.output;
   const shot: StudioBg3dShot = {
     ...normalizedRequest,
-    camera: { ...document.camera },
+    camera: { ...document.camera, twoPointLocked: document.camera.twoPointLocked ?? false },
     nodeVisibility: document.nodes.map(({ id: nodeId, visible }) => ({ nodeId, visible })),
-    render: { ...document.render },
-    background: { ...document.background },
+    render: { ...document.render, effects: document.render.effects ?? null, sectionPlanes: document.render.sectionPlanes ?? [] },
+    background: { ...document.background, backplate: document.background.backplate ?? null },
     lighting: {
+      solar: document.lighting.solar ?? null,
+      localLights: document.lighting.localLights ?? [],
       ...withoutShotEnvironment(document.lighting),
       key: { ...document.lighting.key },
       fill: { ...document.lighting.fill },
     },
-    output: { ...shotOutput, line: { ...shotOutput.line }, tone: { ...shotOutput.tone } },
+    output: { ...shotOutput, exportAspectRatio: shotOutput.exportAspectRatio ?? null, objectScope: shotOutput.objectScope ?? null,
+      line: { ...shotOutput.line, distanceWidth: shotOutput.line.distanceWidth ?? null,
+        widthReferenceHeight: shotOutput.line.widthReferenceHeight ?? null },
+      tone: { ...shotOutput.tone, distanceDensity: shotOutput.tone.distanceDensity ?? null,
+        waveAmount: shotOutput.tone.waveAmount ?? 0, inkStrength: shotOutput.tone.inkStrength ?? 1 } },
     // 태그를 쓰는 장면의 컷은 숨긴 태그도 기억한다. 태그가 없는 장면의 컷은 예전과 바이트가 같다.
     ...(document.meta?.hiddenTags || document.nodes.some((node) => node.tags)
       ? { hiddenTags: [...(document.meta?.hiddenTags ?? [])] }
@@ -177,6 +182,17 @@ export function moveStudioBg3dShot(
   return canonicalDocumentForShotHelper({ ...document, shots });
 }
 
+/** 저장된 컷의 명시 기본값은 다른 컷의 설정을 지우되, 이미 생략된 기본값의 바이트는 유지한다. */
+function preserveOmittedShotDefaults<T extends object>(previous: T, applied: T, defaults: Partial<T>): T {
+  const result = { ...applied };
+  for (const [key, value] of Object.entries(defaults)) {
+    if (!Object.hasOwn(previous, key) && jsonStructuresEqual(Reflect.get(result, key), value)) {
+      Reflect.deleteProperty(result, key);
+    }
+  }
+  return result;
+}
+
 /** Applies one shot's partial overrides and marks it active without changing asset or geometry data. */
 export function applyStudioBg3dShot(
   raw: unknown,
@@ -223,16 +239,20 @@ export function applyStudioBg3dShot(
   return canonicalDocumentForShotHelper({
     ...document,
     camera: shot.camera
-      ? normalizeCamera({ ...document.camera, ...shot.camera })
+      ? preserveOmittedShotDefaults(document.camera, normalizeCamera({ ...document.camera, ...shot.camera }), { twoPointLocked: false })
       : document.camera,
     render: shot.render
-      ? normalizeRender({ ...document.render, ...shot.render })
+      ? preserveOmittedShotDefaults(document.render, normalizeRender({ ...document.render, ...shot.render }), { effects: null, sectionPlanes: [] })
       : document.render,
     background: shot.background
-      ? normalizeBackground({ ...document.background, ...shot.background })
+      ? preserveOmittedShotDefaults(document.background, normalizeBackground({ ...document.background, ...shot.background }), { backplate: null })
       : document.background,
-    lighting,
-    output,
+    lighting: preserveOmittedShotDefaults(document.lighting, lighting, { solar: null, localLights: [] }),
+    output: preserveOmittedShotDefaults(document.output, {
+      ...output,
+      line: preserveOmittedShotDefaults(document.output.line, output.line, { distanceWidth: null, widthReferenceHeight: null }),
+      tone: preserveOmittedShotDefaults(document.output.tone, output.tone, { distanceDensity: null, waveAmount: 0, inkStrength: 1 }),
+    }, { objectScope: null }),
     nodes: document.nodes.map((node) => {
       const visible = visibleByNodeId.get(node.id);
       return visible === undefined ? node : { ...node, visible };

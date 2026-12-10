@@ -63,8 +63,8 @@ const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
   },
   {
     name: "studio.plaza.create_party",
-    groupKo: "MMORPG 구인 광장",
-    descriptionKo: "28개 세분화 직군 기반으로 구인 광장 실시간 모집 파티를 개설해요.",
+    groupKo: "구인 광장",
+    descriptionKo: "28개 세분화 직군 중에서 골라 구인 광장에 모집을 올려요.",
     sampleArgsJson: '{"title":"긴급 선화 대타 모집","roleCode":"001.003","budgetPerCutKrw":18000}',
   },
   {

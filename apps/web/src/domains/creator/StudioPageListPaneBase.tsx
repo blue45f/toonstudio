@@ -524,9 +524,9 @@ export const StudioPageListPane = memo(function StudioPageListPane({
           }}
           className={cn(
             "flex flex-col gap-1.5 border border-line p-2",
-            "fixed inset-x-0 bottom-0 z-[60] overflow-hidden rounded-t-3xl bg-panel pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-[transform,height,max-height] duration-300 ease-out motion-reduce:transition-none",
+            "fixed inset-x-0 bottom-0 z-[60] overflow-hidden rounded-t-3xl bg-panel pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-[transform,height,max-height] ease-[var(--ease-drawer)] motion-reduce:transition-none [:root[data-input-modality=keyboard]_&]:transition-none",
             "lg:static lg:z-auto lg:max-h-none lg:min-h-0 lg:overflow-hidden lg:rounded-none lg:border-y-0 lg:border-l-0 lg:bg-panel/50 lg:pb-2 lg:shadow-none lg:transition-none lg:translate-y-0",
-            mobileSheet === "pages" ? "translate-y-0" : "translate-y-full",
+            mobileSheet === "pages" ? "translate-y-0 duration-300" : "translate-y-full duration-200",
             desktopDetached && "lg:h-full lg:w-full lg:flex-1 lg:border-0 lg:bg-transparent lg:p-0",
             !visibleLeftPanelOpen && "lg:hidden",
           )}

@@ -39,15 +39,15 @@ describe("선택형 제작 도구 서랍", () => {
     expect(surfaceState.renders).toBe(0);
     expect(screen.queryByRole("textbox")).toBeNull();
 
-    fireEvent.click(screen.getByText("제작 도구 둘러보기"));
+    fireEvent.click(screen.getByText("단계별로 도구 찾기"));
     const input = await screen.findByRole<HTMLInputElement>("textbox", { name: "제작 도구 검색" });
     fireEvent.change(input, { target: { value: "포즈" } });
-    fireEvent.click(screen.getByText("제작 도구 둘러보기"));
+    fireEvent.click(screen.getByText("단계별로 도구 찾기"));
     expect(drawer?.open).toBe(false);
     expect(container.querySelector("input")).toBe(input);
     expect(input.value).toBe("포즈");
 
-    fireEvent.click(screen.getByText("제작 도구 둘러보기"));
+    fireEvent.click(screen.getByText("단계별로 도구 찾기"));
     expect(drawer?.open).toBe(true);
     expect(screen.getByRole("textbox", { name: "제작 도구 검색" })).toBe(input);
     expect(input.value).toBe("포즈");
@@ -58,7 +58,7 @@ describe("선택형 제작 도구 서랍", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     render(<><h1>내 작업</h1><StudioProjectLibraryWorkflowDrawer /></>);
     const heading = screen.getByRole("heading", { name: "내 작업" });
-    fireEvent.click(screen.getByText("제작 도구 둘러보기"));
+    fireEvent.click(screen.getByText("단계별로 도구 찾기"));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "내 작업" })).toBe(heading);
 

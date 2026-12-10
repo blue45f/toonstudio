@@ -155,6 +155,7 @@ export function StudioAiToolPopoverBody({
     onGenerateAiBackground,
     onGenerateAiCharacter,
     pendingTextAiProviderContext,
+    openInspectorRoute,
     saveSuggestedPaletteToLibrary,
     settleTrackedTextAiOperation,
     updateAiSettings,
@@ -214,16 +215,26 @@ export function StudioAiToolPopoverBody({
 
   // 그림 레이어 AI 지우기·채우기·넓히기: 인스펙터에 열기 요청을 보내고 결과를 알린다(REA 8회차).
   const openLayerEdit = () => {
-    const routed = requestStudioFreeLayerEdit("remove");
+    const routed = requestStudioFreeLayerEdit("remove", Date.now(), { wakeInspector: false });
     const [noticeKey, noticeKo] = studioFreeLayerEditRouteNoticeKey(routed.outcome);
-    setMenu(null);
-    announceDrawingShortcut(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
+    if (routed.outcome !== "unsupported") {
+      openInspectorRoute({ primary: "properties", image: "quick" });
+      setMenu(null);
+    }
+    announceDrawingShortcut(routed.outcome === "unhandled"
+      ? t("studio.productionWorkflow.openingInspector", "그림 도구 패널을 여는 중이에요.")
+      : t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
   };
   const openShadingDepth = () => {
-    const routed = requestStudioShadingAssistOpen("depth");
+    const routed = requestStudioShadingAssistOpen("depth", Date.now(), { wakeInspector: false });
     const [noticeKey, noticeKo] = studioShadingAssistRouteNoticeKey(routed.outcome);
-    setMenu(null);
-    announceDrawingShortcut(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
+    if (routed.outcome !== "unsupported") {
+      openInspectorRoute({ primary: "properties", image: "quick" });
+      setMenu(null);
+    }
+    announceDrawingShortcut(routed.outcome === "unhandled"
+      ? t("studio.productionWorkflow.openingInspector", "그림 도구 패널을 여는 중이에요.")
+      : t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
   };
 
   const applyEpisodeProductionPlan = (plan: StudioAiEpisodeProductionPlan) => {
@@ -436,12 +447,13 @@ export function StudioAiToolPopoverBody({
               toolPanel={
                 <>
                   <StudioProductionWorkflowPanel
-                    planningDisabled={masterEditMode}
+                    planningDisabled={masterEditMode} hasSelectedImage={selected?.type === "image"}
                     onOpenScenario={() => { if (!masterEditMode) { setScenarioOpen(true); setMenu(null); } }}
                     onOpenComposition={() => { setAiAssistTool("composition"); assistToolAnchorRef.current?.scrollIntoView({ block: "nearest" }); }}
                     onOpenPose={() => { setMannequinPoserOpen(true); setMenu(null); }}
                     onOpenLayerEdit={openLayerEdit}
                     onOpenShadingDepth={openShadingDepth}
+                    onOpenImageInspector={(image) => openInspectorRoute({ primary: "properties", image })}
                     onLeavePopover={() => setMenu(null)}
                     onAnnounce={announceDrawingShortcut}
                   />

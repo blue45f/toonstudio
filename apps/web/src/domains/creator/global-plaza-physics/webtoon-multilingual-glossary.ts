@@ -9,6 +9,7 @@ export interface PlazaLanguageMetadata {
   readonly badge: string;
   readonly nativeLabel: string;
   readonly labelKo: string;
+  readonly labelEn: string;
   readonly regionKo: string;
 }
 
@@ -22,12 +23,12 @@ export const PLAZA_LANGUAGE_CODES: readonly PlazaLanguageCode[] = [
 ];
 
 export const PLAZA_LANGUAGE_METADATA: Readonly<Record<PlazaLanguageCode, PlazaLanguageMetadata>> = {
-  ko: { code: "ko", badge: "KO", nativeLabel: "한국어", labelKo: "한국어", regionKo: "서울 (KST)" },
-  en: { code: "en", badge: "EN", nativeLabel: "English", labelKo: "영어", regionKo: "글로벌 · 미국/필리핀" },
-  vi: { code: "vi", badge: "VI", nativeLabel: "Tiếng Việt", labelKo: "베트남어", regionKo: "하노이 · 호치민" },
-  th: { code: "th", badge: "TH", nativeLabel: "ภาษาไทย", labelKo: "태국어", regionKo: "방콕" },
-  id: { code: "id", badge: "ID", nativeLabel: "Bahasa Indonesia", labelKo: "인도네시아어", regionKo: "자카르타" },
-  ja: { code: "ja", badge: "JA", nativeLabel: "日本語", labelKo: "일본어", regionKo: "도쿄" },
+  ko: { code: "ko", badge: "KO", nativeLabel: "한국어", labelKo: "한국어", labelEn: "Korean", regionKo: "서울 (KST)" },
+  en: { code: "en", badge: "EN", nativeLabel: "English", labelKo: "영어", labelEn: "English", regionKo: "글로벌 · 미국/필리핀" },
+  vi: { code: "vi", badge: "VI", nativeLabel: "Tiếng Việt", labelKo: "베트남어", labelEn: "Vietnamese", regionKo: "하노이 · 호치민" },
+  th: { code: "th", badge: "TH", nativeLabel: "ภาษาไทย", labelKo: "태국어", labelEn: "Thai", regionKo: "방콕" },
+  id: { code: "id", badge: "ID", nativeLabel: "Bahasa Indonesia", labelKo: "인도네시아어", labelEn: "Indonesian", regionKo: "자카르타" },
+  ja: { code: "ja", badge: "JA", nativeLabel: "日本語", labelKo: "일본어", labelEn: "Japanese", regionKo: "도쿄" },
 };
 
 export interface WebtoonGlossaryEntry {
@@ -368,12 +369,13 @@ export function translateWebtoonMessage(
     };
   }
 
-  const targetBadge = PLAZA_LANGUAGE_METADATA[targetLang].badge;
+  // 용어집에 없는 문장은 번역하지 않고 원래 언어 표지를 붙여 그대로 보낸다(화면 언어와 무관한 표지).
+  const sourceBadge = PLAZA_LANGUAGE_METADATA[sourceLang].badge;
   return {
     sourceLang,
     targetLang,
     originalText: trimmed,
-    translatedText: `[${targetBadge} 자동번역 브리지] ${trimmed}`,
+    translatedText: `[${sourceBadge}] ${trimmed}`,
     matchedGlossaryIds: [],
     method: "fallback-tagged",
     confidence: 0.72,

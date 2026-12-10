@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useApp } from "@/shared/lib/store";
 import { StudioComicDraftWorkbench } from "./StudioComicDraftWorkbench";
-import { createStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
+import { createStudioAiComicDirectorSession, updateStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
 import { DEFAULT_STUDIO_COMIC_CREATION_SETTINGS } from "./studio-comic-creation-settings";
 import { layoutScenarioPanels } from "../studio-scenario-layout";
 import type { StudioComicDraftPlan, planStudioComicDraft } from "./studio-comic-draft-planning";
@@ -25,6 +25,26 @@ it("공용 23화풍·17언어와 원문 유지 선택을 실제 세션 수정에
   expect(onChange).toHaveBeenLastCalledWith({ creationSettings: { version: 1, artStyleId: "webtoon-clean", dialogueLanguage: "vi" } });
   fireEvent.change(languages, { target: { value: "auto" } });
   expect(onChange).toHaveBeenLastCalledWith({ creationSettings: { version: 1, artStyleId: "webtoon-clean", dialogueLanguage: "auto" } });
+});
+
+it("다음 컷 화풍을 바꿔도 이미 검토한 컷의 그림·후보·승인을 유지한다", () => {
+  const first = result.scenes[0];
+  if (!first) throw Error("컷 fixture 없음");
+  const imageDataUrl = "data:image/png;base64,YQ==";
+  const image = { id: "approved", imageDataUrl, createdAt: "2026-12-09T10:00:00.000Z", inputFingerprint: "existing" };
+  const artwork = { ...first, comicArtStyleId: DEFAULT_STUDIO_COMIC_CREATION_SETTINGS.artStyleId, imageDataUrl,
+    imageCandidates: [image], selectedImageCandidateId: image.id, approvedImageCandidateId: image.id, approvalRevision: 3 };
+  const session = { ...seed(), scenes: [artwork] };
+  const onChange = vi.fn();
+  render(<StudioComicDraftWorkbench session={session} onChange={onChange} onApply={() => true} />);
+  const style = screen.getByRole<HTMLSelectElement>("combobox", { name: "화풍 · 23종" });
+  const newStyle = Array.from(style.options).find(option => option.value !== style.value)?.value;
+  if (!newStyle) throw Error("다른 화풍 옵션 없음");
+  fireEvent.change(style, { target: { value: newStyle } });
+  expect(onChange).toHaveBeenCalledWith({ creationSettings: { ...DEFAULT_STUDIO_COMIC_CREATION_SETTINGS, artStyleId: newStyle } });
+  const next = updateStudioAiComicDirectorSession(session, onChange.mock.calls[0]?.[0]);
+  expect(next.scenes[0]).toBe(artwork);
+  expect(next.storyText).toBe(session.storyText);
 });
 
 it("가져온 컷은 명시 적용 전 기존 세션을 바꾸지 않으며 저장 실패를 완료로 표시하지 않는다", async () => {

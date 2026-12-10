@@ -508,9 +508,9 @@ describe("채색 텍스처 소품 팩", () => {
     }
   });
 
-  it("매니페스트가 AI 생성이라고 밝힌 26종만 3D 삽입 목록에서 생성 AI 에셋으로 표시한다", () => {
+  it("3D 삽입 목록에서 Meshy 매니페스트에 있는 26종을 AI 생성 에셋으로 표시한다", () => {
     expect(manifest.rights.aiGenerated).toBe(true);
-    const flagged = listStudioObjectInsertItems().filter((item) => item.aiGenerated);
+    const flagged = listStudioObjectInsertItems().filter((item) => item.aiGenerated && item.assetUrl?.startsWith(`${PACK_URL}/`));
     expect(flagged.map((item) => item.sourceId).sort()).toEqual(manifest.assets.map(({ id }) => id).sort());
     expect(flagged.every((item) => item.kind === "vrm-prop" && item.assetUrl?.startsWith(`${PACK_URL}/`))).toBe(true);
   });

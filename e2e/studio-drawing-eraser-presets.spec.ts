@@ -15,9 +15,9 @@ function button(page: Page, name: string) {
 async function output(page: Page, filename: string) {
   const panel = await openStudioExportPanel(page);
   const download = page.waitForEvent("download");
-  await panel.getByRole("button", { name: "현재 페이지 PNG 다운로드", exact: true }).click();
+  await panel.getByRole("button", { name: "PNG로 내려받기", exact: true }).click();
   await (await download).saveAs(filename);
-  const close = button(page, "출력 설정 닫기");
+  const close = panel.getByRole("button", { name: "닫기", exact: true });
   if (await close.isVisible()) await close.click();
   return decodePng(await readFile(filename));
 }

@@ -1,10 +1,12 @@
 /**
  * 광장 하단 정식 구인·의뢰 게시판 공개 모집 연동 스트립.
+ * - 불러오지 않았으면(idle·loading) 그리지 않는다. 실패는 "불러오지 못했어요 · [다시 시도]", 빈 목록만 "아직 없어요".
+ * - 새 공고 쓰기는 바로 위 머리 카드의 [공고 올리기] 하나로 간다(같은 뜻의 두 번째 진입을 두지 않는다).
  * - `h1~h3` 및 `data-plaza-primary`를 쓰지 않으며, 동적 사용자 콘텐츠에만 `data-user-content="true"`를 둔다.
  * - 단위 시험(Router 바깥)과 앱 런타임(Router 안) 모두에서 안전하게 동작한다.
  */
 
-import { ArrowUpRight, BriefcaseBusiness, Plus } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, RotateCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
 
@@ -12,10 +14,12 @@ import type { CollaborationPost } from "../../../../../../../packages/core/src/c
 import Link from "@/shared/navigation/router-link";
 
 import { usePlazaCopy } from "./plaza-copy";
+import type { PlazaBoardBridgeStatus } from "./use-plaza-board-bridge";
 
 export interface PlazaBoardBridgeStripProps {
   readonly posts: readonly CollaborationPost[];
-  readonly loaded: boolean;
+  readonly status: PlazaBoardBridgeStatus;
+  readonly onRetry: () => void;
 }
 
 const FOCUS =
@@ -45,8 +49,9 @@ function PlazaSafeNavLink({
   );
 }
 
-export function PlazaBoardBridgeStrip({ posts }: PlazaBoardBridgeStripProps) {
+export function PlazaBoardBridgeStrip({ posts, status, onRetry }: PlazaBoardBridgeStripProps) {
   const { pc, krw } = usePlazaCopy();
+  if (status === "idle" || status === "loading") return null;
 
   return (
     <div
@@ -55,7 +60,7 @@ export function PlazaBoardBridgeStrip({ posts }: PlazaBoardBridgeStripProps) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
-          <BriefcaseBusiness className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+          <BriefcaseBusiness className="size-3.5 shrink-0 text-fg-2" aria-hidden="true" />
           <span>{pc("board.stripTitle")}</span>
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -71,24 +76,25 @@ export function PlazaBoardBridgeStrip({ posts }: PlazaBoardBridgeStripProps) {
           >
             {pc("board.openOffers")}
           </PlazaSafeNavLink>
-          <PlazaSafeNavLink
-            href="/collaborate/new"
-            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line-strong bg-canvas px-2.5 text-xs font-medium text-fg hover:bg-card ${FOCUS}`}
-          >
-            <Plus className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>{pc("board.stripPostNew")}</span>
-          </PlazaSafeNavLink>
         </div>
       </div>
 
-      {posts.length === 0 ? (
+      {status === "error" ? (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-fg-2" role="alert" data-plaza-bridge-error>
+          {pc("board.stripError")}
+          <button type="button" onClick={onRetry} className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line-strong bg-canvas px-2.5 text-xs font-medium text-fg hover:bg-card ${FOCUS}`}>
+            <RotateCw className="size-3.5 shrink-0" aria-hidden="true" />
+            {pc("act.retry")}
+          </button>
+        </p>
+      ) : posts.length === 0 ? (
         <p className="text-xs text-fg-3">{pc("board.stripEmpty")}</p>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid border-t border-line sm:grid-cols-2 sm:gap-x-4 lg:grid-cols-3">
           {posts.map((item) => (
             <li
               key={item.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-3 py-2"
+              className="flex items-center justify-between gap-2 border-b border-line py-2"
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-fg" data-user-content="true">

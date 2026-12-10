@@ -14,6 +14,22 @@ describe("스토리 백업과 공개 문서 경계", () => {
     expect(restored.cuts[0]?.description).toBe("편집한 컷");
   });
 
+  it("v1 이어 쓰기 검토안과 본문 버전을 보존하고 추가 질문 뒤에도 편집한 문단을 붙인다", () => {
+    const original = createStoryWorkspaceDocument("원문");
+    original.bodyRevision = 3;
+    original.revisions = recordStoryRevision(original, "manual");
+    Object.assign(original, appendStoryConversation(original, {
+      intent: "continue", prompt: "다음 장면", response: "초안 문단", basisRevision: 3,
+    }));
+    const restored = parseStoryWorkspaceDocument(JSON.stringify({ ...original, version: 1, generatedText: "작가가 고친 문단" }));
+    Object.assign(restored, appendStoryConversation(restored, {
+      intent: "question", prompt: "시점은?", response: "같은 시점입니다.", basisRevision: 3,
+    }));
+    expect(restored.conversation.map((turn) => turn.intent)).toEqual(["continue", "question"]);
+    expect(restored.revisions).toEqual(original.revisions);
+    expect(applyStoryProposal(restored)).toMatchObject({ canvasText: "원문\n\n작가가 고친 문단", provenance: "ai_assisted" });
+  });
+
   it("표지·대화·버전을 백업으로 복원하되 서버 갱신 연결은 전달하지 않는다", () => {
     const document = createStoryWorkspaceDocument("비공개 초안");
     document.cover = { kind: "upload", source: STORY_TEST_PNG, width: 1, height: 1, altText: "표지 설명" };

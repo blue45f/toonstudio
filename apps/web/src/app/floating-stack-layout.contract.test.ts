@@ -16,6 +16,10 @@ const betaGate = readFileSync(
   new URL("../domains/creator/StudioBetaNoticeGate.tsx", import.meta.url),
   "utf8",
 );
+const eventGate = readFileSync(
+  new URL("../domains/marketing/events/BetaOpenEventGate.tsx", import.meta.url),
+  "utf8",
+);
 const degradedBanner = readFileSync(
   new URL("./service-state/ServiceDegradedBanner.tsx", import.meta.url),
   "utf8",
@@ -27,9 +31,8 @@ describe("하단 플로팅 스택 배치 계약", () => {
     expect(sitewideCss).toContain("--floating-stack-clearance: max(");
     expect(sitewideCss).toContain("var(--service-status-overlay-clearance, 0px)");
     expect(sitewideCss).toContain("var(--site-ost-pill-height, 0px)");
-    // 베타 안내가 떠 있으면 안내가 게시한 높이 + 간격(0.75rem)까지가 스택 총높이다.
-    expect(sitewideCss).toContain(':root:has([data-studio-beta-notice-host="true"])');
-    expect(sitewideCss).toContain("var(--first-run-notice-height, 0px) + 0.75rem");
+    // 베타 안내는 머리 아래 말풍선으로 옮겨 하단 스택에 높이를 보태지 않는다(게이트가 높이를 게시하지 않는다).
+    expect(betaGate).not.toContain("useFirstRunNoticeHeight");
   });
 
   it("셸 본문 하단 여백이 스택 총높이를 보장한다", () => {
@@ -49,10 +52,9 @@ describe("하단 플로팅 스택 배치 계약", () => {
   it("베타 안내는 서비스 웜업 동안 열리지 않고, 홍보 카드는 베타 안내에 순서를 양보한다", () => {
     expect(betaGate).toContain("useServiceCapabilityState");
     expect(betaGate).toContain('serviceState.status === "degraded" && serviceState.warmingUp === true');
-    expect(betaGate).toContain("if (!eligible || !open || serviceWarmingUp) return null;");
-    expect(sitewideCss).toContain(
-      'body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engaged"]',
-    );
+    expect(betaGate).toContain("const shouldOffer = eligible && !acknowledged && !serviceWarmingUp;");
+    // 베타 말풍선이 떠 있는 동안 가입 홍보는 나타나지 않고, 이미 떠 있던 홍보도 물러선다.
+    expect(eventGate, "홍보 카드는 베타 안내가 열린 동안 미뤄야 한다").toContain('[data-site-beta-notice="true"]');
   });
 
   it("고정 배너는 웜업 안내와 렌더링이 교체되는 전이에서도 점유 높이를 다시 잰다", () => {

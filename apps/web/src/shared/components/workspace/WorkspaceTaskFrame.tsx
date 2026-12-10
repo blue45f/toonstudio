@@ -62,9 +62,14 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
           className="workspace-focused-location"
           aria-label={bt("현재 위치", "Current location")}
         >
-          <Link href="/studio" aria-label={bt("프로젝트 목록으로 돌아가기", "Projects — Back to projects")}>
+          <Link
+            href={route.back?.href ?? "/studio"}
+            aria-label={route.back
+              ? bt(`${route.back.labelKo}으로 돌아가기`, `${route.back.labelEn} — Back to ${route.back.labelEn.toLowerCase()}`)
+              : bt("프로젝트 목록으로 돌아가기", "Projects — Back to projects")}
+          >
             <ArrowLeft size={17} aria-hidden="true" />
-            <span>{bt("프로젝트", "Projects")}</span>
+            <span>{route.back ? bt(route.back.labelKo, route.back.labelEn) : bt("프로젝트", "Projects")}</span>
           </Link>
           <ChevronRight size={14} aria-hidden="true" />
           <span aria-current="page">{bt(route.titleKo, route.titleEn)}</span>
@@ -107,7 +112,7 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
       tabIndex={focused ? 0 : undefined}
       aria-label={focused ? bt("작업 내용", "Task content") : undefined}
     >
-      {!focused && campusControls ? <div className="campus-toolbar" key="campus-controls">{campusControls}</div> : null}
+      {/* 위치 줄(왼쪽)이 도구 줄(오른쪽)보다 DOM에서 앞서야 Tab 순서가 화면 순서와 같다. 자리는 CSS grid 가 정한다. */}
       {route && !focused ? (
         <Suspense fallback={null} key="role-journey">
           <PageRoleAndJourneyNavigator
@@ -119,6 +124,7 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
           />
         </Suspense>
       ) : null}
+      {!focused && campusControls ? <div className="campus-toolbar" key="campus-controls">{campusControls}</div> : null}
       <div key="workbench" className={!focused && campusMode === "scene" ? "campus-workbench" : "workspace-task-passthrough"}>
         {!focused && campusScene ? <aside key="scene" className="campus-scene-column">{campusScene}</aside> : null}
         <div key="route" className="workspace-task-route-content" data-slot="workspace-route-content">{children}</div>

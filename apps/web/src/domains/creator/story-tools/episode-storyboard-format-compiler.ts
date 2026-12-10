@@ -136,7 +136,7 @@ export const WEBTOON_GENRE_TREND_TAGS: readonly {
   {
     id: "regression-fantasy",
     labelKo: "회귀·헌터 판타지",
-    trendKeywordsKo: ["상태창 각성", "기억 역행", "압도적 격차", "보스룸 대치"],
+    trendKeywordsKo: ["상태창 각성", "기억 역행", "큰 전력 차", "보스룸 대치"],
     lightingHintKo: "푸른 마력 림라이트와 고대비 역광",
   },
   {

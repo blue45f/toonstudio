@@ -7,6 +7,7 @@ import {
 import type { Request, Response } from "express";
 
 import { parseScenarioRequest, StudioScenarioNodeService } from "./studio-scenario-node.service";
+import { scenarioNodeComfyUploadRequestSchema } from "./studio-scenario-upload-contract";
 
 /** 전역 sessionAuth가 서명 세션과 대조한 actor만 사용한다. 본문에는 계정 ID를 받지 않는다. */
 function requireUser(userId: string | undefined): string {
@@ -41,6 +42,13 @@ export class StudioScenarioNodeController {
   @Get("dispatches/:requestId")
   @Header("Cache-Control", "no-store, max-age=0")
   dispatchStatus(@Headers("x-user-id") userId: string | undefined, @Param("requestId") id: string) { return this.service.getDispatch(requireUser(userId), id); }
+  @Post("upload-comfy-input")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store, max-age=0")
+  uploadComfyInput(@Headers("x-user-id") userId: string | undefined, @Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const actor = requireUser(userId); const input = parseScenarioRequest(scenarioNodeComfyUploadRequestSchema, body);
+    return withClientAbort(request, response, (signal) => this.service.uploadComfyInputImage(actor, input, signal));
+  }
   @Post("dispatch-comfy")
   @HttpCode(HttpStatus.OK)
   @Header("Cache-Control", "no-store, max-age=0")

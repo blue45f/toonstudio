@@ -2,5 +2,7 @@
   "app.name": "టోన్ స్టూడియో",
   "app.brandBeta": "బీటా సేవ  డేటా మరియు లక్షణాలు మారవచ్చు",
   "app.loading": "లోడింగ్",
-  "app.skipToContent": "ప్రధాన విషయానికి దాటవేయండి"
+  "app.skipToContent": "ప్రధాన విషయానికి దాటవేయండి",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

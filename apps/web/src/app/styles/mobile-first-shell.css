@@ -90,11 +90,7 @@
   line-height: 1.25;
 }
 
-/* 전역 공개 GNB 반투명 글래스. 활성 밑줄은 public-site-shell.css의 3색 스펙트럼 잉크로 일원화한다. */
-.site-header {
-  -webkit-backdrop-filter: blur(18px) saturate(1.15);
-  backdrop-filter: blur(18px) saturate(1.15);
-}
+/* 공개 머리는 불투명 면이다(public-site-shell.css). 여기서 유리를 다시 얹지 않는다. 활성 밑줄은 강조색 한 색이다. */
 
 /* 홈은 히어로에 주 행동이 있다. 강조 채움 단추는 화면에 하나만 둔다. */
 .site-header[data-site-home] .site-header__create { display: none; }
@@ -122,148 +118,132 @@
   transform: scale(0.96);
 }
 
-/* 페이지 역할·5단계 여정·다음 동선 바 ([data-role-journey-bar]) 공통 스펙트럼 스타일 */
-[data-role-journey-bar] {
-  --ts-journey-tone: var(--ts-spectrum-creation);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px 14px;
-  margin-block-end: 14px;
-  padding: 12px 14px;
-  border: 1px solid color-mix(in oklch, var(--ts-journey-tone) 32%, var(--color-line));
-  border-radius: var(--ts-radius-outer);
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in oklch, var(--ts-journey-tone) 11%, var(--color-panel)) 0%,
-      var(--color-panel) 58%
-    );
-  color: var(--color-fg);
-  overflow: clip;
-  transition:
-    background-color var(--ts-motion-fast) var(--ts-motion-ease),
-    border-color var(--ts-motion-fast) var(--ts-motion-ease),
-    color var(--ts-motion-fast) var(--ts-motion-ease),
-    transform var(--ts-motion-fast) var(--ts-motion-ease);
-}
+/* 페이지 역할·5단계 여정·다음 동선 바 ([data-role-journey-bar]) 공통 스타일.
+ * components 층 안에 둬 요소에 붙은 Tailwind 유틸리티(배치·여백·면)가 이긴다. 장식(그라디언트 면·머리선)은 두지 않는다. */
+@layer components {
+  [data-role-journey-bar] {
+    --ts-journey-tone: var(--ts-spectrum-creation);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px 14px;
+    margin-block-end: 14px;
+    padding: 12px 14px;
+    border: 1px solid color-mix(in oklch, var(--ts-journey-tone) 32%, var(--color-line));
+    border-radius: var(--ts-radius-outer);
+    background: var(--color-panel);
+    color: var(--color-fg);
+    overflow: clip;
+    transition:
+      background-color var(--ts-motion-fast) var(--ts-motion-ease),
+      border-color var(--ts-motion-fast) var(--ts-motion-ease),
+      color var(--ts-motion-fast) var(--ts-motion-ease),
+      transform var(--ts-motion-fast) var(--ts-motion-ease);
+  }
 
-details[data-role-journey-bar] {
-  gap: 0;
-  padding: 0;
-}
+  details[data-role-journey-bar] {
+    gap: 0;
+    padding: 0;
+  }
 
-/* 단계 목록과 페이지 설명은 각각 한 행을 사용하고, 긴 목록도 검색 버튼의 행을 침범하지 않는다. */
-[data-role-journey-bar] > ol {
-  max-width: 100%;
-  overflow-x: auto;
-}
+  /* 단계 목록과 페이지 설명은 각각 한 행을 사용하고, 긴 목록도 검색 버튼의 행을 침범하지 않는다. */
+  [data-role-journey-bar] > ol {
+    max-width: 100%;
+    overflow-x: auto;
+  }
 
-[data-role-journey-bar]::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2.5px;
-  background: linear-gradient(
-    90deg,
-    var(--ts-journey-tone) 0%,
-    color-mix(in oklch, var(--ts-journey-tone) 45%, var(--ts-spectrum-3d)) 65%,
-    transparent 100%
-  );
-  pointer-events: none;
-}
+  [data-role-journey-bar][data-accent-tone="creation"],
+  [data-role-journey-bar][data-stage-tone="creation"] { --ts-journey-tone: var(--ts-spectrum-creation); }
+  [data-role-journey-bar][data-accent-tone="three-d"],
+  [data-role-journey-bar][data-accent-tone="3d"],
+  [data-role-journey-bar][data-stage-tone="three-d"],
+  [data-role-journey-bar][data-stage-tone="3d"] { --ts-journey-tone: var(--ts-spectrum-3d); }
+  [data-role-journey-bar][data-accent-tone="collab"],
+  [data-role-journey-bar][data-stage-tone="collab"] { --ts-journey-tone: var(--ts-spectrum-collab); }
+  [data-role-journey-bar][data-accent-tone="market"],
+  [data-role-journey-bar][data-stage-tone="market"] { --ts-journey-tone: var(--ts-spectrum-market); }
+  [data-role-journey-bar][data-accent-tone="support"],
+  [data-role-journey-bar][data-stage-tone="support"] { --ts-journey-tone: var(--ts-spectrum-support); }
 
-[data-role-journey-bar][data-accent-tone="creation"],
-[data-role-journey-bar][data-stage-tone="creation"] { --ts-journey-tone: var(--ts-spectrum-creation); }
-[data-role-journey-bar][data-accent-tone="three-d"],
-[data-role-journey-bar][data-accent-tone="3d"],
-[data-role-journey-bar][data-stage-tone="three-d"],
-[data-role-journey-bar][data-stage-tone="3d"] { --ts-journey-tone: var(--ts-spectrum-3d); }
-[data-role-journey-bar][data-accent-tone="collab"],
-[data-role-journey-bar][data-stage-tone="collab"] { --ts-journey-tone: var(--ts-spectrum-collab); }
-[data-role-journey-bar][data-accent-tone="market"],
-[data-role-journey-bar][data-stage-tone="market"] { --ts-journey-tone: var(--ts-spectrum-market); }
-[data-role-journey-bar][data-accent-tone="support"],
-[data-role-journey-bar][data-stage-tone="support"] { --ts-journey-tone: var(--ts-spectrum-support); }
+  [data-role-journey-bar] :is([data-role-journey-badge], [data-stage-badge]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid color-mix(in oklch, var(--ts-journey-tone) 42%, var(--color-line));
+    border-radius: var(--ts-radius-inner);
+    background: color-mix(in oklch, var(--ts-journey-tone) 14%, var(--color-card));
+    color: var(--ts-journey-tone);
+    font-size: 12px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
 
-[data-role-journey-bar] :is([data-role-journey-badge], [data-stage-badge]) {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid color-mix(in oklch, var(--ts-journey-tone) 42%, var(--color-line));
-  border-radius: var(--ts-radius-inner);
-  background: color-mix(in oklch, var(--ts-journey-tone) 14%, var(--color-card));
-  color: var(--ts-journey-tone);
-  font-size: 12px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
+  [data-role-journey-bar] :is(p, [data-role-journey-headline]) {
+    color: var(--color-fg);
+    font-size: 13px;
+    line-height: 1.5;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
 
-[data-role-journey-bar] :is(p, [data-role-journey-headline]) {
-  color: var(--color-fg);
-  font-size: 13px;
-  line-height: 1.5;
-  word-break: keep-all;
-  overflow-wrap: break-word;
-}
+  [data-role-journey-bar] :is([data-role-journey-steps], [data-role-journey-next], ol, ul) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overscroll-behavior: contain;
+  }
 
-[data-role-journey-bar] :is([data-role-journey-steps], [data-role-journey-next], ol, ul) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overscroll-behavior: contain;
-}
+  [data-role-journey-bar] :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid color-mix(in oklch, var(--ts-journey-tone) 30%, var(--color-line));
+    border-radius: var(--ts-radius-inner);
+    background: var(--color-card);
+    color: var(--color-fg);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition:
+      background-color var(--ts-motion-fast) var(--ts-motion-ease),
+      border-color var(--ts-motion-fast) var(--ts-motion-ease),
+      color var(--ts-motion-fast) var(--ts-motion-ease),
+      transform var(--ts-motion-fast) var(--ts-motion-ease);
+  }
 
-[data-role-journey-bar] :is(a, button) {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 6px 12px;
-  border: 1px solid color-mix(in oklch, var(--ts-journey-tone) 30%, var(--color-line));
-  border-radius: var(--ts-radius-inner);
-  background: var(--color-card);
-  color: var(--color-fg);
-  font-size: 12.5px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition:
-    background-color var(--ts-motion-fast) var(--ts-motion-ease),
-    border-color var(--ts-motion-fast) var(--ts-motion-ease),
-    color var(--ts-motion-fast) var(--ts-motion-ease),
-    transform var(--ts-motion-fast) var(--ts-motion-ease);
-}
-
-[data-role-journey-bar] :is(a, button):is([aria-current="page"], [aria-current="step"], [data-stage-active="true"]) {
-  border-color: color-mix(in oklch, var(--ts-journey-tone) 56%, var(--color-line));
-  background: color-mix(in oklch, var(--ts-journey-tone) 14%, var(--color-raised));
-  color: var(--ts-journey-tone);
-}
-
-[data-role-journey-bar] :is(a, button):focus-visible {
-  outline: 2px solid var(--ts-journey-tone);
-  outline-offset: 2px;
-}
-
-[data-role-journey-bar] :is(a, button):not(:disabled):active {
-  transform: scale(0.96);
-}
-
-@media (hover: hover) {
-  [data-role-journey-bar] :is(a, button):hover {
-    border-color: var(--ts-journey-tone);
+  [data-role-journey-bar] :is(a, button):is([aria-current="page"], [aria-current="step"], [data-stage-active="true"]) {
+    border-color: color-mix(in oklch, var(--ts-journey-tone) 56%, var(--color-line));
     background: color-mix(in oklch, var(--ts-journey-tone) 14%, var(--color-raised));
     color: var(--ts-journey-tone);
-    transform: translateY(-1px);
+  }
+
+  [data-role-journey-bar] :is(a, button):focus-visible {
+    outline: 2px solid var(--ts-journey-tone);
+    outline-offset: 2px;
+  }
+
+  [data-role-journey-bar] :is(a, button):not(:disabled):active {
+    transform: scale(0.96);
+  }
+
+  @media (hover: hover) {
+    [data-role-journey-bar] :is(a, button):hover {
+      border-color: var(--ts-journey-tone);
+      background: color-mix(in oklch, var(--ts-journey-tone) 14%, var(--color-raised));
+      color: var(--ts-journey-tone);
+      transform: translateY(-1px);
+    }
   }
 }
 
@@ -349,10 +329,6 @@ details[data-role-journey-bar] {
   nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link:is([aria-current="page"], [aria-current="true"], [aria-expanded="true"]) .site-bottom-tabs__icon svg {
     color: var(--color-accent);
   }
-  [data-studio-beta-notice="true"] {
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-  }
 }
 
 /* 태블릿 (768px~1279px): 균형 패딩·유연한 그리드·44×44px 터치 타깃 보장 */
@@ -413,12 +389,17 @@ body,
     overflow-x: clip;
   }
   .workspace-nav > [data-workspace-menu-trigger] { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; min-height:66px; gap:3px; padding:5px 2px; border:1px solid transparent; border-radius:12px; background:transparent; color:var(--color-fg-2); font-size:12px; word-break:keep-all; overflow-wrap:break-word; }
-  /* 작업공간 폰 탭은 WorkspaceNavigation의 5열 하단 탭(홈·탐색·만들기·내 작업·더보기)과 맞춘다. */
-  .workspace-sidebar .workspace-nav[data-workspace-mobile-tabs] { box-sizing: border-box; grid-template-columns: repeat(5, minmax(0, 1fr)); block-size: var(--site-bottom-tabs-height); min-height: 0; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); background: var(--color-panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* 작업공간 폰 탭은 공개 셸 하단 탭과 한 벌이다: 네 칸(홈·만들기·내 작업·더보기), 같은 폭·같은 안쪽 여백이라 화면을 옮겨도 칸이 제자리다.
+   * 공개 탭 줄은 가운데 28rem 안에 4px 안쪽 여백을 두므로 여기서도 같은 계산을 쓴다. */
+  .workspace-sidebar .workspace-nav[data-workspace-mobile-tabs] { --ws-tab-pad: max(4px, calc((100% - 28rem) / 2 + 4px)); box-sizing: border-box; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 0; block-size: var(--site-bottom-tabs-height); min-height: 0; padding: 4px var(--ws-tab-pad) calc(4px + env(safe-area-inset-bottom)); background: var(--color-panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .workspace-sidebar .workspace-nav[data-workspace-mobile-tabs] > :is(a, button) { block-size: 100%; min-height: 44px; border-color: transparent; background: transparent; box-shadow: none; }
   .workspace-sidebar .workspace-nav[data-workspace-mobile-tabs] .workspace-nav-visual { display: grid; place-items: center; inline-size: 44px; block-size: 28px; border-radius: 999px; }
-  :root .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"][data-workspace-mobile-tabs] > a[aria-current="page"] { border-color: transparent; background: transparent; box-shadow: none; color: var(--color-accent); font-weight: 650; }
-  :root .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"][data-workspace-mobile-tabs] > a[aria-current="page"] .workspace-nav-visual { background: var(--color-accent-soft, color-mix(in oklch, var(--color-accent) 14%, transparent)); color: var(--color-accent); }
+  :root .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"][data-workspace-mobile-tabs] > :is(a, button)[aria-current="page"] { border-color: transparent; background: transparent; box-shadow: none; color: var(--color-accent); font-weight: 650; }
+  :root .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"][data-workspace-mobile-tabs] > :is(a, button)[aria-current="page"] .workspace-nav-visual { background: var(--color-accent-soft, color-mix(in oklch, var(--color-accent) 14%, transparent)); color: var(--color-accent); }
+  /* 현재 칸 위의 잉크 선: 공개 셸 탭과 같은 자리·같은 굵기. 칸 폭 하나를 transform으로만 옮긴다. */
+  .workspace-nav[data-workspace-mobile-tabs] > .workspace-nav-tab-ink { position: absolute; inset-block-start: 0; inset-inline-start: var(--ws-tab-pad); inline-size: calc((100% - 2 * var(--ws-tab-pad)) / 4); block-size: 2px; pointer-events: none; opacity: 0; transform: translateX(calc(var(--tab-index, 0) * 100%)); transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms linear; }
+  .workspace-nav[data-workspace-mobile-tabs] > .workspace-nav-tab-ink::before { content: ""; display: block; inline-size: 28px; block-size: 2px; margin-inline: auto; border-radius: 999px; background: var(--color-accent); }
+  .workspace-nav[data-workspace-mobile-tabs] > .workspace-nav-tab-ink[data-visible] { opacity: 1; }
   .workspace-nav > [data-workspace-menu-trigger]:is(:hover,:focus-visible) { border-color:color-mix(in oklch, var(--ts-spectrum-support) 42%, var(--color-line-strong)); background:color-mix(in oklch, var(--ts-spectrum-support) 12%, var(--color-raised)); color:var(--ts-spectrum-support); }
   nav[data-site-product].site-bottom-tabs .site-bottom-tabs__link {
     min-height: 44px;
@@ -458,9 +439,10 @@ body,
   }
 }
 
-/* 차세대 CSS 모던 전환: @starting-style 부드러운 열림 & animation-timeline: view() 미세 등장 */
+/* CSS 전환: @starting-style 부드러운 열림 & animation-timeline: view() 미세 등장 */
 @media (prefers-reduced-motion: no-preference) {
-  :is(dialog[open], .site-header__panel[data-open], [data-role-journey-bar]) {
+  /* 대화상자 진입의 정본은 atelier-motion.css(:root dialog[open], 키보드로 열면 0ms) 하나다. 여기서는 머리 메뉴 패널만 다룬다. */
+  .site-header__panel[data-open] {
     transition:
       opacity 180ms var(--ts-motion-ease),
       transform 180ms var(--ts-motion-ease),
@@ -468,13 +450,9 @@ body,
       border-color var(--ts-motion-fast) var(--ts-motion-ease);
   }
   @starting-style {
-    :is(dialog[open], .site-header__panel[data-open]) {
+    .site-header__panel[data-open] {
       opacity: 0;
       transform: translateY(-6px) scale(0.985);
-    }
-    [data-role-journey-bar] {
-      opacity: 0;
-      transform: translateY(4px);
     }
   }
   @keyframes ts-shell-scroll-reveal {
@@ -543,7 +521,39 @@ body,
   outline-offset: 2px;
 }
 
+/* 작업공간 레일의 '베타 안내' 줄: 넓은 화면에서 안내를 다시 여는 곳(폰은 더보기 판). 글자형 한 줄. */
+.workspace-beta-notice-entry { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-block-start: 8px; padding-inline: 16px 12px; border-radius: var(--site-control-radius); background: transparent; color: var(--color-fg-3); font-size: 0.8125rem; font-weight: 500; text-align: start; transition: background-color 150ms ease-out, color 150ms ease-out; }
+.workspace-beta-notice-entry:hover { background: var(--color-raised); color: var(--color-fg); }
+.workspace-beta-notice-entry:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (max-width: 767px) { .workspace-beta-notice-entry { display: none; } }
+
+/* 베타 안내 말풍선(site-header-beta-notice.tsx): 머리 아래 불투명 면 하나와 칩을 가리키는 꼬리. */
+.site-beta-notice__tail {
+  position: absolute;
+  inset-block-start: -7px;
+  inset-inline-start: calc(var(--site-beta-notice-tail, 1.5rem) - 6px);
+  inline-size: 12px;
+  block-size: 12px;
+  border-block-start: 1px solid var(--color-line);
+  border-inline-start: 1px solid var(--color-line);
+  background: var(--color-panel);
+  transform: rotate(45deg);
+}
+/* 붙을 머리가 아직 그려지지 않은 동안(화면 불러오는 중)에는 엉뚱한 자리에 보이지 않게 둔다. */
+.site-beta-notice[data-anchored="false"] { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .site-beta-notice[data-motion="enter"][data-anchored="true"] { animation: site-beta-notice-in 180ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  @keyframes site-beta-notice-in {
+    from { opacity: 0; transform: translateY(-4px); }
+  }
+}
+@media (forced-colors: active) {
+  .site-beta-notice { border-color: CanvasText; }
+  .site-beta-notice__tail { border-color: CanvasText; background: Canvas; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .workspace-nav[data-workspace-mobile-tabs] > .workspace-nav-tab-ink { transition: none; }
   .site-header,
   .site-header__primary-link,
   .site-header__ink,
@@ -573,9 +583,6 @@ body,
     border-color: CanvasText;
     background: Canvas;
     color: CanvasText;
-  }
-  [data-role-journey-bar]::before {
-    display: none;
   }
   [data-role-journey-bar] :is(a, button):is([aria-current="page"], [aria-current="step"], [data-stage-active="true"]) {
     border-color: Highlight;

@@ -421,7 +421,7 @@ function FanCafePanelContent({
       onRemoveImage={(index) => setImages((current) => current.filter((_, i) => i !== index))}
       onAttachFiles={(files) => void attachFiles(files)}
       attachBusy={attachBusy || fileUploads.blocked}
-      fileAttachments={scope === "cafe" ? <CommunityAttachmentComposer files={draft.attachments} uploads={fileUploads}
+      fileAttachments={scope === "cafe" ? <CommunityAttachmentComposer text={draft.text} onTextChange={draft.setText} files={draft.attachments} uploads={fileUploads}
         disabled={isSubmittingPost || Boolean(pendingDraft)} /> : undefined}
       previewing={previewing}
       onTogglePreview={() => setPreviewing((current) => !current)}

@@ -39,6 +39,7 @@ const DESKTOP_QUALITY: StudioBg3dResolvedDeviceQuality = {
   renderHeight: 900,
   renderPixels: 1440 * 900,
   maxRenderPixels: 4_000_000,
+  antialias: true,
   shadows: true,
   shadowMapSize: 1024,
   textureScale: 1,

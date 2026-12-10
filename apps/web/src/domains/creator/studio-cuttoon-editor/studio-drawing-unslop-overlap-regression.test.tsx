@@ -246,14 +246,16 @@ describe("Wave 46A · 드로잉 1차 크롬 어려운 용어·장황한 설명 �
       </>,
     );
 
-    // 보이는 글자는 메뉴·검색과 같은 이름 '화면 넓게'(화면 구성 '집중'과 겹치지 않게), 접근 이름 맨 앞에 둔다.
-    const zenBtn = screen.getByRole("button", { name: "화면 넓게 · Zen 캔버스 집중 모드 켜기" });
-    expect(zenBtn.textContent?.trim()).toBe("화면 넓게");
+    // 보이는 글자는 메뉴·검색과 같은 이름 '캔버스만 보기'(화면 구성 '집중'과 겹치지 않게), 접근 이름 맨 앞에 둔다.
+    const zenBtn = screen.getByRole("button", { name: "캔버스만 보기 켜기" });
+    expect(zenBtn.textContent?.trim()).toBe("캔버스만 보기");
 
     const nibBtn = document.querySelector<HTMLButtonElement>("[data-studio-nib-vfx-mode]");
     expect(nibBtn?.textContent).toContain("펜촉 효과");
     expect(nibBtn?.textContent).not.toContain("필기감 FX");
-    expect(nibBtn?.getAttribute("title")).not.toContain("이펙트");
+    // 설명은 title 대신 앱 툴팁(data-tooltip)으로, 어려운 말 없이.
+    expect(nibBtn?.hasAttribute("title")).toBe(false);
+    expect(nibBtn?.getAttribute("data-tooltip-description")).not.toContain("이펙트");
   });
 
   it("StudioColorPopover가 물감 섞임 미리보기를 접이식 <details> 안에 정리하고 버튼 title을 두지 않는다", () => {

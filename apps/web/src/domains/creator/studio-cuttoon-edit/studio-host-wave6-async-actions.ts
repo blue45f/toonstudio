@@ -96,7 +96,7 @@ export async function runStudioCaptureReadyStageForHistoryPage<
 
 export async function runStudioExecuteGenerateScenario<Ticket>({
   collaborationAccessRef, scenarioAbortControllerRef, captureStudioMutationTicket,
-  masterEditMode, scenarioStoryText, scenarioBusy, scenarioCancelRef, beginScenarioRequest,
+  masterEditMode, scenarioStoryText, textConfigured, scenarioBusy, scenarioCancelRef, beginScenarioRequest,
   finishScenarioRequest, setScenarioBusy, setScenarioError, setScenarioProgress,
   setScenarioStageLabel, characterBible, pendingTextAiProviderContext,
   beginTrackedStudioAiOperation, settleTrackedTextAiOperation, scenarioSceneCountHint,
@@ -108,6 +108,7 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   readonly captureStudioMutationTicket: () => Ticket;
   readonly masterEditMode: boolean;
   readonly scenarioStoryText: string;
+  readonly textConfigured: boolean;
   readonly comicContext?: StudioComicEditorContext;
   readonly scenarioBusy: boolean;
   readonly scenarioCancelRef: MutableRefObject<boolean>;
@@ -169,24 +170,28 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
     const error = await (await import("../ai/studio-comic-request-authorization")).studioComicRequestAuthorizationError(comicContext);
     if (!isCurrent()) return;
     if (error) { setScenarioError(error); return; }
-    if (scenarioAbortControllerRef.current || !canApplyStudioMutation(mutationTicket)) return;
-    const { parseStudioComicScript } = await import("../ai/studio-comic-script-import");
-    if (!isCurrent()) return;
-    const script = parseStudioComicScript(scenarioStoryText);
-    if (script.kind === "invalid") { setScenarioError(script.issues.map(issue => `${issue.line}행: ${issue.message}`).join("\n")); return; }
-    if (script.kind === "structured") {
-      const frames = scenarioApplyTarget === "current-page" ? elements.filter((element): element is FrameEl => element.type === "frame") : [];
-      const result = layoutScenarioPanels(frames, CANVAS_W, scenarioApplyTarget === "current-page" ? canvasH : 1080,
-        script.panels.map(panel => ({ imagePrompt: panel.imagePrompt, dialogue: panel.dialogue,
-          comicArtStyleId: comicContext.creationSettings?.artStyleId,
-          sourceScript: { version: 1 as const, page: panel.sourcePage, panel: panel.sourcePanel, text: panel.sourceText },
-        })));
-      setScenarioError(null);
-      setScenarioResult({ comicContext, items: result.panels, nextCanvasH: result.nextCanvasH,
-        characterDescription: buildStudioCharacterBiblePromptContext(characterBible), textAiProvenance: null });
-      return;
-    }
   }
+
+  const { parseStudioComicScript } = await import("../ai/studio-comic-script-import");
+  if (!isCurrent() || scenarioAbortControllerRef.current) return;
+  const script = parseStudioComicScript(scenarioStoryText);
+  if (script.kind === "invalid") {
+    setScenarioError(["원고 입력을 확인해 주세요.", ...script.issues.map(issue => `${issue.line}행: ${issue.message}`)].join("\n"));
+    return;
+  }
+  if (script.kind === "structured") {
+    const frames = scenarioApplyTarget === "current-page" ? elements.filter((element): element is FrameEl => element.type === "frame") : [];
+    const result = layoutScenarioPanels(frames, CANVAS_W, scenarioApplyTarget === "current-page" ? canvasH : 1080,
+      script.panels.map(panel => ({ imagePrompt: panel.imagePrompt, dialogue: panel.dialogue,
+        comicArtStyleId: comicContext?.creationSettings?.artStyleId,
+        sourceScript: { version: 1 as const, page: panel.sourcePage, panel: panel.sourcePanel, text: panel.sourceText },
+      })));
+    setScenarioError(null);
+    setScenarioResult({ comicContext, items: result.panels, nextCanvasH: result.nextCanvasH,
+      characterDescription: buildStudioCharacterBiblePromptContext(characterBible), textAiProvenance: null });
+    return;
+  }
+  if (!textConfigured) return;
 
   scenarioCancelRef.current = false;
   const controller = beginScenarioRequest();

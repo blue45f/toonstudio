@@ -463,9 +463,32 @@ export function resetStudioBg3dBundleThemePacksCache(): void {
   assetByHash = null;
 }
 
+function awaitThemePacksForConsumer(
+  pending: Promise<StudioBg3dBundleThemePacks>,
+  signal?: AbortSignal,
+): Promise<StudioBg3dBundleThemePacks> {
+  if (!signal) return pending;
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      signal.removeEventListener("abort", abort);
+      reject(signal.reason ?? new DOMException("테마 팩 조회를 취소했어요.", "AbortError"));
+    };
+    // 취소한 소비자가 없어져도 공유 요청의 늦은 실패를 관찰하고 리스너를 정리한다.
+    void pending.then(data => {
+      signal.removeEventListener("abort", abort);
+      resolve(data);
+    }, (error: unknown) => {
+      signal.removeEventListener("abort", abort);
+      reject(error);
+    });
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
+  });
+}
+
 /**
  * legacy·주입 포트는 매번 검사한다. 기본 release는 검증한 동결 객체 하나만 내용 주소별로 재사용한다.
- * 같은 release의 동시 기본 요청만 공유하며 실패·명시 초기화는 검증 캐시도 비운다.
+ * 같은 release의 동시 기본 요청은 소비자 취소와 분리한다. 실제 요청 실패·명시 초기화는 검증 캐시도 비운다.
  */
 export async function loadStudioBg3dBundleThemePacks(options: {
   readonly signal?: AbortSignal;
@@ -474,6 +497,7 @@ export async function loadStudioBg3dBundleThemePacks(options: {
   /** null은 명시적인 legacy 호출용이다. fetcher만 주입하면 기본 release 검증을 계속 수행한다. */
   readonly release?: StudioBg3dBundleReleaseDescriptor | null;
 } = {}): Promise<StudioBg3dBundleThemePacks> {
+  options.signal?.throwIfAborted();
   let release: StudioBg3dBundleReleaseDescriptor | null;
   try {
     release = options.release === null || (options.url !== undefined && options.release === undefined)
@@ -483,11 +507,12 @@ export async function loadStudioBg3dBundleThemePacks(options: {
     }
   } catch (error) { resetStudioBg3dBundleThemePacksCache(); throw error; }
   const url = options.url ?? release?.catalog.url ?? STUDIO_BG3D_BUNDLE_THEME_PACKS_URL;
-  const shared = !options.fetcher && options.url === undefined;
+  const shared = !options.fetcher && options.url === undefined && (release !== null || options.signal === undefined);
   const pendingKey = release ? JSON.stringify(release) : `legacy:${url}`;
-  if (shared && themePacksPromise && themePacksPendingKey === pendingKey) return themePacksPromise;
+  if (shared && themePacksPromise && themePacksPendingKey === pendingKey) {
+    return awaitThemePacksForConsumer(themePacksPromise, options.signal);
+  }
   if (shared && release && verifiedReleaseCatalog?.key === pendingKey) {
-    options.signal?.throwIfAborted();
     themePacksRevision += 1;
     // 다른 발행의 진행 중 응답은 최신 선택을 덮거나 이후 요청에 재사용할 수 없다.
     themePacksPromise = null;
@@ -500,15 +525,18 @@ export async function loadStudioBg3dBundleThemePacks(options: {
   themePacksPendingKey = null;
   const fetcher: ThemePacksFetch = options.fetcher
     ?? ((input, init) => globalThis.fetch(input, init));
+  // SHA·크기로 제한된 공용 원문은 패널의 수명과 독립적이다. legacy·주입 요청은 호출자가 소유한다.
+  const requestSignal = shared && release ? undefined : options.signal;
   const pending = (async () => {
     const response = await fetcher(url, {
       cache: release ? "force-cache" : "no-cache",
       credentials: "same-origin",
-      signal: options.signal,
+      signal: requestSignal,
       ...(release ? { redirect: "error" as const } : {}),
     });
     if (!response.ok) throw new TypeError("테마 팩 데이터를 불러오지 못했어요.");
-    const raw = release ? await readVerifiedStudioBg3dBundleReleaseJson(response, release.catalog, options.signal) : await response.json();
+    const raw = release ? await readVerifiedStudioBg3dBundleReleaseJson(response, release.catalog, requestSignal) : await response.json();
+    requestSignal?.throwIfAborted();
     const data = parseStudioBg3dBundleThemePacks(raw);
     if (release) themePacksReleaseBindings.set(data, release);
     if (revision === themePacksRevision) {
@@ -527,7 +555,7 @@ export async function loadStudioBg3dBundleThemePacks(options: {
     if (themePacksPromise === pending) { themePacksPromise = null; themePacksPendingKey = null; }
     if (revision === themePacksRevision) resetStudioBg3dBundleThemePacksCache();
   });
-  return pending;
+  return shared ? awaitThemePacksForConsumer(pending, options.signal) : pending;
 }
 
 /** 이미 불러온 데이터가 있으면 돌려준다 (동기 조회용). 없으면 null. */

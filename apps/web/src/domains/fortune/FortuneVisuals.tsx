@@ -28,8 +28,8 @@ export function FortuneExperienceArt({ experience, compact = false }: ArtProps) 
     data-compact={compact}
     data-experience={experience.id}
     viewBox="0 0 240 128"
-    role="img"
-    aria-label={`${experience.title} 분위기 일러스트`}
+    aria-hidden="true"
+    focusable="false"
   >
     <defs>
       <radialGradient id={`${uid}-glow`} cx="70%" cy="20%" r="85%">

@@ -4,7 +4,8 @@ import { useIsTablet } from "@/shared/hooks/use-media-query";
 import { useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import {
   ArrowDownToLine,
-  ArrowUpToLine, ChevronUp,
+  ArrowUpToLine,
+  ChevronUp,
   Download,
   Copy,
   Files,
@@ -29,7 +30,6 @@ import {
   Square,
   Trash2,
   Undo2,
-  WandSparkles,
   X,
 } from "lucide-react";
 import {
@@ -680,12 +680,12 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   const historyActions = <>
               <StudioDockButton
                 icon={Undo2}
-                label={label.undo}
+                label={mobileClarity ? bt("되돌리기", "Undo") : label.undo} className={mobileClarity ? "whitespace-nowrap" : undefined} /* 그리기 독: 보이는 이름 = 접근 이름(되돌리기 / 다시 하기), 한 줄 */
                 data-studio-primary-action="undo"
                 hintDescription="마지막 편집을 한 단계 되돌려요. 공동 작업 변경 이력도 함께 안전하게 되돌아가요."
                 hintUnavailableReason={undoDisabled ? undoUnavailableTitle : undefined}
                 disabled={undoDisabled}
-                title={undoDisabled ? undoUnavailableTitle : "실행취소"}
+                title={undoDisabled ? undoUnavailableTitle : mobileClarity ? bt("되돌리기", "Undo") : "실행취소"}
                 onClick={() => {
                   setWorkspaceDockExpanded(false);
                   setColorToolsOpen(false);
@@ -695,12 +695,12 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               />
               <StudioDockButton
                 icon={Redo2}
-                label={label.redo}
+                label={mobileClarity ? bt("다시 하기", "Redo") : label.redo} className={mobileClarity ? "whitespace-nowrap" : undefined}
                 data-studio-primary-action="redo"
                 hintDescription="되돌린 편집을 한 단계 다시 적용해요."
                 hintUnavailableReason={redoDisabled ? redoUnavailableTitle : undefined}
                 disabled={redoDisabled}
-                title={redoDisabled ? redoUnavailableTitle : "다시실행"}
+                title={redoDisabled ? redoUnavailableTitle : mobileClarity ? bt("다시 하기", "Redo") : "다시실행"}
                 onClick={() => {
                   setWorkspaceDockExpanded(false);
                   setColorToolsOpen(false);
@@ -1797,7 +1797,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   placement="workspace"
                 />
                 <StudioDockNavButton
-                  icon={WandSparkles}
+                  icon={Plus}
                   label="새 작업"
                   aria-label="빠른 시작 · 새 작업 열기"
                   aria-haspopup="dialog"

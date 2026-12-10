@@ -30,10 +30,10 @@ describe("Studio discovery browser admission", () => {
 
   it("acknowledges the beta notice before the first editor tool interaction", () => {
     expect(source).toContain(
-      'page.locator(\'[data-studio-beta-notice="true"]\')',
+      'page.locator(\'[data-site-beta-notice="true"]\')',
     );
     expect(source).toContain(
-      '[data-studio-beta-notice-acknowledge="true"]',
+      '[data-site-beta-notice-acknowledge="true"]',
     );
     expect(source).toContain(
       'acknowledge.click({ timeout: 30_000, noWaitAfter: true })',

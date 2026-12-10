@@ -2,7 +2,8 @@
  * .skp → GLB 변환 코어. Worker 안과 메인 스레드 폴백이 같은 코드를 쓴다.
  *
  * 흐름: 사전 검사(크기·시그니처·버전·압축 해제 모델 데이터 크기) → 변환기 로드 → 이름·단위 2차 파싱(parseSkp, 실패해도 변환은 계속)
- *       → buildScene → 형상 검증·재질별 병합·면 방향 점검 → toGLB → GLB 컨테이너 검증 → 보고서.
+ *       → buildInstancedScene → 계층·공유 형상 검증 → toInstancedGLB → 배치 출처 기록 → 보고서.
+ * 구형 주입 모듈은 기존 buildScene → 재질 병합 → toGLB 경로를 유지한다.
  *
  * 변환기(openskp)는 주입한다. 테스트는 가짜 모듈로 성공·파싱 실패·빈 장면·비 GLB 출력·취소·시간 초과 경로를
  * 모두 증명하고, 실제 모듈은 worker-runtime 이 동적 import 로 공급한다.
@@ -21,7 +22,9 @@ import {
   type StudioBg3dSkpStage,
   type StudioBg3dSkpStageProgress,
 } from "./studio-bg3d-skp-contract";
-import { assertStudioBg3dSkpGlbContainer } from "./studio-bg3d-skp-glb-scale";
+import { assertStudioBg3dSkpGlbContainer, mergeStudioBg3dSkpGlbNodeExtras, normalizeStudioBg3dSkpGlbMetricAndFloor } from "./studio-bg3d-skp-glb-scale";
+import { readStudioBg3dSkpInstancedScene } from "./studio-bg3d-skp-instanced-scene";
+import { STUDIO_BG3D_SKP_NODE_SOURCE_KEY } from "./studio-bg3d-skp-node-source";
 import {
   analyzeStudioBg3dSkpMesh,
   groundStudioBg3dSkpPrimitivesToFloorY0,
@@ -43,7 +46,7 @@ import {
 } from "./studio-bg3d-skp-report-builder";
 import { describeStudioBg3dSkpDeclaredUnits, type StudioBg3dSkpDeclaredUnits } from "./studio-bg3d-skp-unit";
 import { extractStudioBg3dSkpSceneManifest } from "./studio-bg3d-skp-scene-manifest";
-import { studioBg3dSkpGeometryTransform, unavailableStudioBg3dSkpSceneSource, type StudioBg3dSkpSceneSource } from "./studio-bg3d-skp-scene-source";
+import { STUDIO_BG3D_SKP_INSTANCED_GEOMETRY_AUTHORITY, studioBg3dSkpGeometryTransform, unavailableStudioBg3dSkpSceneSource, type StudioBg3dSkpSceneSource } from "./studio-bg3d-skp-scene-source";
 
 import type { StudioBg3dSkpImportReport, StudioBg3dSkpReportWarning } from "./studio-bg3d-skp-import-report";
 
@@ -64,6 +67,9 @@ export interface OpenSkpBuildOptions {
 export interface OpenSkpModuleLike {
   readonly buildScene: (source: ArrayBuffer, options?: OpenSkpBuildOptions) => unknown;
   readonly toGLB: (scene: unknown, options?: { readonly textures?: boolean }) => Uint8Array | ArrayBuffer;
+  /** 설치본 1.8의 공유 형상·계층 보존 API. 두 함수가 함께 있을 때만 선택한다. */
+  readonly buildInstancedScene?: (source: ArrayBuffer, options?: OpenSkpBuildOptions) => unknown;
+  readonly toInstancedGLB?: (scene: unknown, options?: { readonly textures?: boolean }) => Uint8Array | ArrayBuffer;
   /** 이름·단위·태그·장면 보고용. 없거나 실패해도 변환은 계속하고 보고서에 경고를 남긴다. */
   readonly parseSkp?: (source: ArrayBuffer) => unknown;
 }
@@ -74,6 +80,8 @@ export function isOpenSkpModuleLike(value: unknown): value is OpenSkpModuleLike 
   if (!isRecord(value)) return false;
   return typeof value.buildScene === "function"
     && typeof value.toGLB === "function"
+    && ((value.buildInstancedScene === undefined && value.toInstancedGLB === undefined)
+      || (typeof value.buildInstancedScene === "function" && typeof value.toInstancedGLB === "function"))
     && (value.parseSkp === undefined || typeof value.parseSkp === "function");
 }
 
@@ -285,7 +293,7 @@ function buildSceneOrFail(
 ): Record<string, unknown> {
   let scene: unknown;
   try {
-    scene = module.buildScene(source, {
+    scene = (module.buildInstancedScene ?? module.buildScene)(source, {
       respectEdgeVisibility: true,
       // 기존 원고의 미도색 면은 태그 색으로 유지한다. 실제로 칠한 앞뒷면은 따로 내보낸다.
       unpaintedFaces: "tag",
@@ -300,7 +308,7 @@ function buildSceneOrFail(
   } catch (error) {
     throw classifyOpenSkpFailure(error);
   }
-  if (!isRecord(scene) || !isUnknownArray(scene.glbPrimitives)) {
+  if (!isRecord(scene) || !isUnknownArray(module.buildInstancedScene ? scene.meshResources : scene.glbPrimitives)) {
     throw new StudioBg3dSkpParseError("변환 결과에 형상(glbPrimitives)이 없어요.", { reason: "invalid-geometry" });
   }
   return scene;
@@ -353,7 +361,7 @@ function collectGeometryWarnings(stats: StudioBg3dSkpMeshStats): StudioBg3dSkpRe
   return warnings;
 }
 
-function collectMetadataWarnings(outcome: MetadataOutcome): StudioBg3dSkpReportWarning[] {
+function collectMetadataWarnings(outcome: MetadataOutcome, preservesHierarchy = false): StudioBg3dSkpReportWarning[] {
   const warnings: StudioBg3dSkpReportWarning[] = [];
   if (outcome.status !== "done") {
     warnings.push(createStudioBg3dSkpWarning("metadata-unavailable", "info", {
@@ -362,14 +370,14 @@ function collectMetadataWarnings(outcome: MetadataOutcome): StudioBg3dSkpReportW
     return warnings;
   }
   const summary = outcome.summary;
-  if (summary && summary.hiddenInstanceCount > 0) {
+  if (!preservesHierarchy && summary && summary.hiddenInstanceCount > 0) {
     warnings.push(createStudioBg3dSkpWarning("hidden-instances-excluded", "info", {
       count: summary.hiddenInstanceCount,
     }));
   }
   // 태그의 숨김 표시는 두 컨테이너 모두에서 OpenSKP 소스가 읽는다(레거시는 레이어 레코드, 2021 이후는 8E3C).
   // 타입 주석(Layer.hidden)은 레거시만 채워진다고 적었지만 소스와 다르므로, 파서가 보고한 값이 있으면 경고한다.
-  if (summary && summary.hiddenTagNames.length > 0) {
+  if (!preservesHierarchy && summary && summary.hiddenTagNames.length > 0) {
     warnings.push(createStudioBg3dSkpWarning("hidden-tags-included", "warning", {
       count: summary.hiddenTagNames.length,
       detail: summary.hiddenTagNames.slice(0, 3).join(", "),
@@ -415,12 +423,13 @@ export async function convertStudioBg3dSkpBytes(
   await run.checkpoint();
 
   run.stage("optimizing");
+  const instanced = module.buildInstancedScene ? readStudioBg3dSkpInstancedScene(scene) : null;
   const rawPrimitives = (isUnknownArray(scene.glbPrimitives) ? scene.glbPrimitives : []).map(readPrimitive);
   const mergedRaw = mergeStudioBg3dSkpPrimitivesByMaterial(rawPrimitives);
   const merged = options.groundToFloorY0
     ? groundStudioBg3dSkpPrimitivesToFloorY0(mergedRaw).primitives
     : mergedRaw;
-  const stats = analyzeStudioBg3dSkpMesh(merged, {
+  const stats = instanced?.stats ?? analyzeStudioBg3dSkpMesh(merged, {
     orientationTriangleBudget: STUDIO_BG3D_SKP_ORIENTATION_CHECK_MAX_TRIANGLES,
   });
   const hierarchy = summarizeOpenSkpHierarchy(scene.sceneHierarchy);
@@ -440,7 +449,7 @@ export async function convertStudioBg3dSkpBytes(
     execution: options.execution,
     textures: embedTextures ? "embedded" : textureFacts.count > 0 ? "omitted" : "none",
     metadataPass: metadata.status,
-    primitivesBeforeMerge: rawPrimitives.length,
+    primitivesBeforeMerge: instanced ? stats.primitiveCount : rawPrimitives.length,
     stats,
     texturesReferenced: textureFacts.count,
     texturesEmbedded: embedTextures ? textureFacts.count : 0,
@@ -455,7 +464,10 @@ export async function convertStudioBg3dSkpBytes(
       : STUDIO_BG3D_SKP_UNAVAILABLE_NAME_LIST,
   } as const;
   const warnings = [
-    ...collectMetadataWarnings(metadata),
+    ...collectMetadataWarnings(metadata, instanced !== null),
+    ...(instanced ? [createStudioBg3dSkpWarning("hierarchy-preserved", "info", { count: instanced.nodes.length })] : []),
+    ...(instanced && instanced.hiddenNodes > 0
+      ? [createStudioBg3dSkpWarning("hidden-visibility-preserved", "info", { count: instanced.hiddenNodes })] : []),
     ...collectTextureWarnings(summary, textureFacts, embedTextures, omitDetail),
     ...collectGeometryWarnings(stats),
     ...(options.execution === "main-thread"
@@ -476,14 +488,13 @@ export async function convertStudioBg3dSkpBytes(
   run.stage("writing-glb");
   let written: Uint8Array | ArrayBuffer;
   try {
-    written = module.toGLB(
-      { ...scene, glbPrimitives: merged },
-      embedTextures ? { textures: true } : undefined,
-    );
+    written = instanced && module.toInstancedGLB
+      ? module.toInstancedGLB(instanced.writerScene, embedTextures ? { textures: true } : undefined)
+      : module.toGLB({ ...scene, glbPrimitives: merged }, embedTextures ? { textures: true } : undefined);
   } catch (error) {
     throw classifyOpenSkpFailure(error);
   }
-  const glb = written instanceof Uint8Array ? written : new Uint8Array(written);
+  let glb = written instanceof Uint8Array ? written : new Uint8Array(written);
   if (glb.byteLength === 0) {
     throw new StudioBg3dSkpParseError(".skp 변환 결과가 비어 있어요.", { reason: "invalid-output" });
   }
@@ -498,11 +509,27 @@ export async function convertStudioBg3dSkpBytes(
     }
     throw error;
   }
+  if (instanced) {
+    const indices = new Map(instanced.nodes.map((node, index) => [node, index]));
+    glb = mergeStudioBg3dSkpGlbNodeExtras(glb, instanced.nodes.map((node) => ({
+      matrix: node.matrix,
+      children: node.children.map((child) => {
+        const index = indices.get(child);
+        if (index === undefined) throw new StudioBg3dSkpParseError("컴포넌트 자식 노드를 찾지 못했어요.", { reason: "invalid-output" });
+        return index;
+      }),
+      extras: { [STUDIO_BG3D_SKP_NODE_SOURCE_KEY]: node.source },
+    })));
+    if (options.groundToFloorY0 && stats.integrity.floorMinYMeters !== null) {
+      glb = normalizeStudioBg3dSkpGlbMetricAndFloor(glb, { scaleFactor: 1, floorMinYMeters: stats.integrity.floorMinYMeters });
+    }
+  }
   await run.checkpoint();
 
   return {
     glb,
     report: buildStudioBg3dSkpImportReport({ ...reportBase, elapsedMs: run.elapsedMs(), warnings }),
-    sceneSource: metadata.sceneSource,
+    sceneSource: instanced ? { ...metadata.sceneSource,
+      geometryTransform: studioBg3dSkpGeometryTransform("inch", false, STUDIO_BG3D_SKP_INSTANCED_GEOMETRY_AUTHORITY) } : metadata.sceneSource,
   };
 }

@@ -753,6 +753,8 @@ export default defineConfig(({ command, mode, isPreview }) => ({
             "socket.io-client > debug",
             // 내보내기 엔진이 초기화 누락으로 호환 렌더러에 조용히 우회하지 않도록 한다.
             "canvaskit-wasm",
+            // 모델·출력 패널의 PSD 모듈도 자동 탐색 없이 CommonJS를 ESM으로 변환한다.
+            "ag-psd",
           ],
         }
       : {}),

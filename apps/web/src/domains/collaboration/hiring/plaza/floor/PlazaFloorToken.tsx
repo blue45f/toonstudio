@@ -36,7 +36,6 @@ export interface PersonTokenProps {
   readonly y: number;
   readonly label: string;
   readonly ariaLabel: string;
-  readonly exampleTag: string;
   readonly showLabel: boolean;
   /** 고른 자리가 있을 때: 맞는 사람 = accent 고리, 아닌 사람 = 흐리게. */
   readonly match: "match" | "dim" | null;
@@ -53,7 +52,6 @@ export const PersonToken = memo(function PersonToken({
   y,
   label,
   ariaLabel,
-  exampleTag,
   showLabel,
   match,
   visualMode = "blueprint",
@@ -114,7 +112,6 @@ export const PersonToken = memo(function PersonToken({
       {showLabel ? (
         <span aria-hidden="true" className={LABEL_CLASS} data-user-content={example ? undefined : "true"}>
           {label}
-          {example ? <span className="block text-center text-xs leading-3 text-fg-3">{exampleTag}</span> : null}
         </span>
       ) : null}
     </button>
@@ -234,7 +231,6 @@ export interface MeTokenProps {
   readonly headline?: string;
   readonly bubbleText?: string | null;
   readonly emoteId?: PlazaEmoteId | null;
-  readonly auraActive?: boolean;
 }
 
 /**
@@ -252,7 +248,6 @@ export function MeToken({
   headline = "",
   bubbleText = null,
   emoteId = null,
-  auraActive = false,
 }: MeTokenProps) {
   const isStudio = visualMode === "studio";
   const resolvedArchetype = resolveArchetypeForRole(roleCode, archetypeId);
@@ -291,7 +286,6 @@ export function MeToken({
           facing={facing}
           moving={moving}
           emoteId={emoteId}
-          auraActive={auraActive}
           kind="me"
           size={50}
         />

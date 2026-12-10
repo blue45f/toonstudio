@@ -1,6 +1,7 @@
 import { Building2, GraduationCap } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
+import { httpStatus } from "@/platform/api";
 import {
   createEducationClass,
   createEducationInstitution,
@@ -29,6 +30,7 @@ import {
 import { EducationCanvasConnectionPanel } from "./EducationCanvasConnectionPanel";
 import { EducationCanvasRubricMappingPanel } from "./EducationCanvasRubricMappingPanel";
 import { useEducationConversationActor } from "./education-conversation-scope";
+import { EnrollmentSummary, RemoveStudent } from "./StudentEnrollment";
 import { StudentInviteManager } from "./StudentInviteManager";
 import { FiveAxisRubricVisualizer } from "./LearnVisualDiagrams";
 
@@ -106,6 +108,7 @@ function InstitutionWorkspace({
   const [classTemplateId, setClassTemplateId] = useState("webtoon-foundation");
   const [classDescription, setClassDescription] = useState("");
   const [joinCode, setJoinCode] = useState("");
+  const [enrollmentRevision, setEnrollmentRevision] = useState(0);
   const [licenseSeats, setLicenseSeats] = useState(30);
   const [licenseAmountKrw, setLicenseAmountKrw] = useState(990_000);
   const [licenseNote, setLicenseNote] = useState("");
@@ -158,6 +161,7 @@ function InstitutionWorkspace({
       setClasses(classList.items);
       setLicenses(licenseList.items);
     } catch (cause) {
+      if (selection.current !== version) return;
       setError(
         errorMessage(
           cause,
@@ -175,8 +179,18 @@ function InstitutionWorkspace({
     try {
       const memberList = await fetchEducationClassMembers(classRow.id);
       if (selection.current !== version) return;
-      setMembers(memberList.items);
+      setMembers(memberList.items.filter((row) => row.classId === classRow.id));
+      setEnrollmentRevision((v) => v + 1);
     } catch (cause) {
+      if (selection.current !== version) return;
+      const status = httpStatus(cause);
+      if (status === 401 || status === 403 || status === 404) {
+        setSelectedClass(null);
+        setMembers([]);
+        setMyClasses((current) => current.filter((row) => row.class.id !== classRow.id));
+        setClasses((current) => current.filter((row) => row.id !== classRow.id));
+        setEnrollmentRevision((v) => v + 1);
+      }
       setError(
         errorMessage(
           cause,
@@ -587,6 +601,10 @@ function InstitutionWorkspace({
                 "Before business registration, this is a ledger record only, not a real payment. Payment integration is a follow-up task.",
               )}
             </p>
+            {selectedInstitution.status === "active" && (
+              <EnrollmentSummary institutionId={selectedInstitution.id}
+                key={JSON.stringify([selectedInstitution.id, enrollmentRevision, licenses.map((l) => [l.id, l.status])])} />
+            )}
             <form className="academy-assignment-form" onSubmit={handleRecordLicense}>
               <div className="academy-assignment-row">
                 <label htmlFor="academy-education-license-seats">
@@ -678,7 +696,11 @@ function InstitutionWorkspace({
             entry.class.id === selectedClass.id && entry.role === "instructor")) && (
             <StudentInviteManager key={selectedClass.id} classId={selectedClass.id} />
           )}
-          <h4>{bt("구성원", "Members")}</h4>
+          <div className="flex flex-wrap items-center gap-2">
+            <h4>{bt("구성원", "Members")}</h4>
+            <button className={buttonClass({ variant: "outline", className: "min-h-11 min-w-11" })} type="button"
+              onClick={() => void selectClass(selectedClass)}>{bt("구성원 새로고침", "Reload roster")}</button>
+          </div>
           {members.length === 0 && (
             <p className="learn-small">{bt("아직 구성원이 없어요. 초대 코드로 강사·학생을 초대하세요.", "No members yet. Invite instructors and students with an invite code.")}</p>
           )}
@@ -691,13 +713,20 @@ function InstitutionWorkspace({
                     {member.status === "active" ? bt("활동 중", "Active") : bt("제외됨", "Removed")}
                   </span>
                 </div>
+                <RemoveStudent key={member.joinedAt} member={member} onRemoved={(updated) => {
+                  setMembers((current) => current.map((row) => row.id === member.id
+                    && row.joinedAt === member.joinedAt && row.classId === member.classId ? updated : row));
+                  setEnrollmentRevision((v) => v + 1);
+                }} />
               </li>
             ))}
           </ul>
 
           <Suspense fallback={null}>
             <LazyEducationClassroomPanel
+              key={selectedClass.id}
               classId={selectedClass.id}
+              rosterRevision={enrollmentRevision}
               className={selectedClass.name}
               localPlan={localPlan}
               onLoadServerPlan={onLoadServerPlan}

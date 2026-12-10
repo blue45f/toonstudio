@@ -1,3 +1,7 @@
+import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
+
+import { STUDIO_TOUCH_NARROW_QUERY, STUDIO_TOUCH_TABLET_QUERY } from "./studio-touch-viewport-queries";
+
 const OPEN_MOBILE_DEVICE_GUIDE = "studio:open-mobile-device-guide";
 
 /** 현재 표면의 안내를 열며 복귀할 실제 더보기 트리거를 전달한다. 저장 상태는 소유하지 않는다. */
@@ -15,4 +19,20 @@ export function subscribeStudioMobileDeviceGuide(surfaceId: string, open: (trigg
   };
   document.addEventListener(OPEN_MOBILE_DEVICE_GUIDE, listener);
   return () => document.removeEventListener(OPEN_MOBILE_DEVICE_GUIDE, listener);
+}
+
+/** 기기 안내는 폰·태블릿(편집기 라우트가 안내를 그리는 폭)에서만 열린다. */
+export function isStudioMobileDeviceGuideViewport(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+  return window.matchMedia(STUDIO_TOUCH_NARROW_QUERY).matches || window.matchMedia(STUDIO_TOUCH_TABLET_QUERY).matches;
+}
+
+/** 메뉴·F1에서 지금 편집기 표면의 기기 안내를 연다. 초점이 있던 단추를 복귀 대상으로 넘긴다. */
+export function openStudioMobileDeviceGuideFromCommand(): void {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  const route = parseStudioWorkspaceRoute(window.location);
+  if (!route.valid) return;
+  // 메뉴 항목(초점이 있던 단추)에서 보낸다. 메뉴가 닫혀 단추가 사라지면 안내가 자기 단추로 초점을 돌린다.
+  const trigger = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : document.body;
+  requestStudioMobileDeviceGuide(`studio-editor-${route.surface}`, trigger);
 }

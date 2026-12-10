@@ -21,6 +21,7 @@ import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document-typ
 import { hydrateStudioBg3dDocumentToRuntime, tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import { readStudioBg3dEffectiveModelSourceRestriction } from "./studio-bg3d-model-source-restriction";
 import type { StudioBg3dModelSourceRestrictionV1 } from "./studio-bg3d-model-source-restriction";
+import { collectStudioBg3dMaterialRows, planStudioBg3dMaterialEdit } from "./studio-bg3d-material-editing-plan";
 import {
   captureStudioBg3dAuthoredModelEditSource, inspectStudioBg3dAuthoredModelEditSource,
   rereadStudioBg3dAuthoredModelEditSource, revalidateStudioBg3dAuthoredModelEditSource,
@@ -111,6 +112,17 @@ beforeEach(() => {
 afterEach(() => { for (const entry of caches.splice(0)) entry.dispose(); vi.restoreAllMocks(); });
 
 describe("저장 authored model의 재편집 원본 권위", () => {
+  it.each(["edit", "unique"] as const)("%s 표면 재질이 있으면 원본 면 교체를 저장소 읽기 전에 거부한다", async (type) => {
+    const f = await fixture(), sources = new Map([[f.record.contentHash, f.entry.root]]);
+    const row = collectStudioBg3dMaterialRows(f.live.current.document, sources)[0]; if (!row) throw new Error("표면 없음");
+    const plan = planStudioBg3dMaterialEdit(f.live.current.document, sources, type === "edit"
+      ? { type, target: row, definition: row.definition } : { type, target: row });
+    const hydrated = hydrateStudioBg3dDocumentToRuntime({ document: plan.document, storageModelIdByAttachmentId: f.reverse });
+    if (!hydrated.ok) throw new Error("표면 정본 복원 실패");
+    f.live.current = { primitives: hydrated.primitives, customModels: hydrated.customModels, document: plan.document };
+    expect(await captureStudioBg3dAuthoredModelEditSource(f.host, signal())).toMatchObject({ ok: false, code: "unsupported-material" });
+    expect(storage.get).not.toHaveBeenCalled();
+  });
   it.each(["webgl", "webgpu"] as const)("%s cache variant를 고정하고 다른 backend의 같은 record는 보존한다", async (backend) => {
     const f = await fixture();
     const gpu = { ...f.entry, runtimeVariant: studioBg3dModelRuntimeVariant("webgpu") };

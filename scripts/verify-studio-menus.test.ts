@@ -290,10 +290,10 @@ it("acknowledges the blocking Studio beta notice before menu interactions", asyn
 
   await dismissOverlays(fixture.page as unknown as import("playwright").Page);
 
-  expect(fixture.page.locator).toHaveBeenCalledWith('[data-studio-beta-notice="true"]');
+  expect(fixture.page.locator).toHaveBeenCalledWith('[data-site-beta-notice="true"]');
   expect(fixture.noticeWaitFor).toHaveBeenNthCalledWith(1, { state: "visible", timeout: 10_000 });
   expect(fixture.notice.locator).toHaveBeenCalledWith(
-    '[data-studio-beta-notice-acknowledge="true"]',
+    '[data-site-beta-notice-acknowledge="true"]',
   );
   expect(fixture.acknowledgeClick).toHaveBeenCalledWith({ timeout: 30_000, noWaitAfter: true });
   expect(fixture.acknowledgeDispatch).not.toHaveBeenCalled();

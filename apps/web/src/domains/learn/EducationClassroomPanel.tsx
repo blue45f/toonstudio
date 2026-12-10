@@ -22,17 +22,11 @@ import {
 } from "@/platform/education-client";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import {
-  FIVE_AXIS_RUBRIC_SPECS,
-  type RubricAxisId,
-} from "./classroom-critique-catalog";
+import { FIVE_AXIS_RUBRIC_SPECS, type RubricAxisId } from "./classroom-critique-catalog";
 import { EducationPortfolioExportSection } from "./EducationPortfolioExportSection";
 import { EducationConversationSection } from "./EducationConversationSection";
 import { FiveAxisRubricVisualizer } from "./LearnVisualDiagrams";
-import {
-  parseClassroomPlan,
-  type ClassroomPlan,
-} from "./learning-classroom";
+import { parseClassroomPlan, type ClassroomPlan } from "./learning-classroom";
 
 function errorMessage(
   cause: unknown,
@@ -54,11 +48,13 @@ function errorMessage(
 export function EducationClassroomPanel({
   classId,
   className,
+  rosterRevision,
   localPlan,
   onLoadServerPlan,
 }: {
   readonly classId: string;
   readonly className: string;
+  readonly rosterRevision?: number;
   readonly localPlan: ClassroomPlan;
   readonly onLoadServerPlan: (plan: ClassroomPlan) => void;
 }) {
@@ -410,7 +406,7 @@ export function EducationClassroomPanel({
       className="academy-education-classroom"
       aria-labelledby="academy-education-classroom-title"
     >
-      <EducationConversationSection classId={classId} />
+      <EducationConversationSection classId={classId} rosterRevision={rosterRevision} />
       <div className="mb-3 flex items-center gap-3 rounded-xl border border-line bg-panel p-2.5">
         <img
           src="/brand/illustrated-20260928/background-classroom-640.webp"

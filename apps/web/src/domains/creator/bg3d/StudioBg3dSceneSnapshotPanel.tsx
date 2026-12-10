@@ -44,7 +44,7 @@ export function StudioBg3dSceneSnapshotPanel({
           data-testid="bg3d-scene-snapshot-capture"
           disabled={ports.disabled}
           onClick={ports.onCaptureSnapshot}
-          className="inline-flex min-h-9 items-center justify-center rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg transition hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg transition hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
         >
           현재 씬 스냅샷 저장
         </button>

@@ -17,6 +17,7 @@ import {
 } from "./studio-bg3d-skp-mesh-merge";
 
 export type StudioBg3dSkpVector3 = readonly [number, number, number];
+type AnalysisPrimitive = StudioBg3dSkpPrimitive<Float32Array | Float64Array>;
 
 export interface StudioBg3dSkpMeshBounds {
   readonly min: StudioBg3dSkpVector3;
@@ -82,7 +83,7 @@ interface BoundsAccumulator {
   maxZ: number;
 }
 
-function accumulatePositions(positions: Float32Array, acc: BoundsAccumulator): void {
+function accumulatePositions(positions: Float32Array | Float64Array, acc: BoundsAccumulator): void {
   for (let index = 0; index < positions.length; index += 3) {
     const x = positions[index];
     const y = positions[index + 1];
@@ -97,7 +98,7 @@ function accumulatePositions(positions: Float32Array, acc: BoundsAccumulator): v
   }
 }
 
-function countDegenerateTriangles(primitive: StudioBg3dSkpPrimitive): number {
+function countDegenerateTriangles(primitive: AnalysisPrimitive): number {
   const { positions, indices } = primitive;
   let degenerate = 0;
   for (let index = 0; index < indices.length; index += 3) {
@@ -118,7 +119,7 @@ function countDegenerateTriangles(primitive: StudioBg3dSkpPrimitive): number {
   return degenerate;
 }
 
-function weldPrimitives(primitives: readonly StudioBg3dSkpPrimitive[]): {
+function weldPrimitives(primitives: readonly AnalysisPrimitive[]): {
   readonly welded: readonly Uint32Array[];
   readonly weldedCount: number;
 } {
@@ -232,7 +233,7 @@ function trianglesOverlapInPlane2d(left: CoplanarTriEntry, right: CoplanarTriEnt
   return false;
 }
 
-function countCoplanarZFightingPairs(primitives: readonly StudioBg3dSkpPrimitive[]): number {
+function countCoplanarZFightingPairs(primitives: readonly AnalysisPrimitive[]): number {
   const buckets = new Map<string, CoplanarTriEntry[]>();
   for (const primitive of primitives) {
     const { positions, indices } = primitive;
@@ -316,7 +317,7 @@ function countCoplanarZFightingPairs(primitives: readonly StudioBg3dSkpPrimitive
   return pairs;
 }
 
-function checkTopologyAndOrientation(primitives: readonly StudioBg3dSkpPrimitive[]): {
+function checkTopologyAndOrientation(primitives: readonly AnalysisPrimitive[]): {
   readonly orientation: StudioBg3dSkpOrientationCheck;
   readonly nonManifoldEdges: number;
   readonly coplanarZFightingPairs: number;
@@ -411,7 +412,7 @@ export function groundStudioBg3dSkpPrimitivesToFloorY0(
  * 손상된 배열이나 유한하지 않은 좌표는 skp-parse-failed 로 실패한다.
  */
 export function analyzeStudioBg3dSkpMesh(
-  primitives: readonly StudioBg3dSkpPrimitive[],
+  primitives: readonly AnalysisPrimitive[],
   options: StudioBg3dSkpMeshAnalysisOptions,
 ): StudioBg3dSkpMeshStats {
   const acc: BoundsAccumulator = {

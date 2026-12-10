@@ -21,7 +21,7 @@ describe("elementLabel", () => {
 
     expect(labelOf(draw)).toBe("  주인공 잉크  ");
     expect(labelOf({ ...draw, name: "   " })).toBe("   ");
-    expect(labelOf({ ...draw, name: "" })).toBe("✏️ 그림");
+    expect(labelOf({ ...draw, name: "" })).toBe("그림");
   });
 
   it("truncates text previews to fourteen characters and falls back for blank text", () => {
@@ -130,11 +130,11 @@ describe("elementLabel", () => {
 
     expect(elements.map(labelOf)).toEqual([
       "쾅! 스티커",
-      "✏️ 그림",
-      "▢ 패널",
-      "🖼️ 이미지",
-      "🔆 집중선",
-      "💨 속도선",
+      "그림",
+      "패널",
+      "이미지",
+      "집중선",
+      "속도선",
     ]);
   });
 

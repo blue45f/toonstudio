@@ -121,7 +121,7 @@ async function downloadPng(page: Page, testInfo: TestInfo, name: string): Promis
     await page.bringToFront();
     const download = await waitForStudioCaptureDownload(page, async () => {
       const exportPanel = await openStudioExportPanel(page);
-      await exportPanel.getByRole("button", { name: /^(현재 페이지 PNG 다운로드|Download current page as PNG)$/u }).click();
+      await exportPanel.getByRole("button", { name: /^(PNG로 내려받기|Download PNG)$/u }).click();
     }, page.getByText(CAPTURE_TIMEOUT_TEXT, { exact: true }).first());
     const bytes = await fileBytes(download, testInfo, name);
     expect([...bytes.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);

@@ -10,7 +10,7 @@ import { buildStudioPracticeUrl, getMissionStatus, getPracticeMission, suggestNe
 import { LessonDiagram, LessonLab } from "./LessonLab";
 import { LAB_CONFIGS } from "./learning-lab-state";
 import { LessonReference } from "./LessonReference";
-import { CourseProgressRing } from "./LearnVisualDiagrams";
+import { LessonStepProgress } from "./lesson-visual/LessonStepProgress";
 import { useLessonStep } from "./use-lesson-step";
 import { useLearningPractice } from "./use-learning-practice";
 import type { LearningStore } from "./use-learning-progress";
@@ -61,7 +61,6 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
   const progress = getLessonRequirementProgress(lesson, store.progress);
   const checkedCount = lesson.checks.reduce((count, _, index) => count + (saved.checks.includes(index) ? 1 : 0), 0);
   const quizCorrect = saved.answer === lesson.quiz.answer;
-  const status = saved.completed ? "완료" : progress > 0 ? "학습 중" : "시작 전";
   const skillLabels = meta.skills.map((skillId) => SKILLS.find((skill) => skill.id === skillId)?.label).filter(Boolean);
   const mission = getPracticeMission(lesson.id);
   const missionStatus = mission ? getMissionStatus(mission, practice.progress, store.progress) : null;
@@ -178,25 +177,18 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
         </p>
         <h1 ref={headingRef} tabIndex={-1} className="learn-focus-heading">{lesson.title}</h1>
         <p className="learn-intro">{lesson.summary}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <CourseProgressRing value={progress} max={100} label={t("수업 진행률", "Lesson progress")} size={44} />
-          <p className="learn-lesson-record-status">{t(`자가 점검 ${progress}% · ${status}`, `Self-check ${progress}% · ${saved.completed ? "Complete" : progress > 0 ? "In progress" : "Not started"}`)}</p>
-        </div>
         <p className="learn-visually-hidden" role="status">{shortcutNotice}</p>
         {customDirectionLab && <DirectionReadingTools articleRef={rootRef} lessonId={lesson.id} title={lesson.title} contentKey={step} />}
       </header>
 
-      <nav className="learn-step-navigation" aria-label={t("수업 단계", "Lesson steps")}>
-        <ol>{([
-          ["goal", t("목표", "Goal")],
-          ["practice", t("한 과제", "One task")],
-          ["check", t("자가 확인", "Self-check")],
-        ] as const).map(([value, label], index) => <li key={value}>
-          <button type="button" aria-current={step === value ? "step" : undefined} onClick={(event) => goToStep(value, event.currentTarget)}>
-            <span aria-hidden="true">{index + 1}</span>{label}
-          </button>
-        </li>)}</ol>
-      </nav>
+      <LessonStepProgress
+        step={step}
+        onSelect={goToStep}
+        progress={progress}
+        completed={saved.completed}
+        practiced={checkedCount > 0 || missionStatus === "ready" || missionStatus === "completed"}
+        ready={ready}
+      />
 
       <div className="learn-step-content">
         <section hidden={step !== "goal"} aria-labelledby={`${id}-goal`}>

@@ -155,7 +155,7 @@ describe("P2-18 GLB 단위·축 진단 및 3D 배치 HUD", () => {
     const group = screen.getByRole("group", { name: "한국 현대 원룸·아파트 거실 배치" });
     expect(group.getAttribute("aria-describedby")).toBe(screen.getByText("표면 ·", { exact: false }).id);
     expect(screen.queryByText("kr_modern_apartment_living 배치")).toBeNull();
-    expect(screen.getByText("클릭해서 놓고, Shift로 축을 고정하고, [ ]로 15°씩 돌려요").className).toContain("pointer-coarse:hidden");
+    expect(screen.getByText("클릭 확정 · Alt+휠 회전 · Ctrl+휠 크기 · Shift 표면 수직 이동 · [ ] 회전").className).toContain("pointer-coarse:hidden");
     expect(screen.getByText("장면을 탭해 위치를 고른 뒤 ‘이 위치에 배치’를 누르세요.").className).toContain("hidden pointer-coarse:inline");
 
     view.rerender(<StudioBg3dPlacementPreviewBar {...controls}
@@ -180,10 +180,26 @@ describe("P2-18 GLB 단위·축 진단 및 3D 배치 HUD", () => {
     />);
     expect(screen.getByRole("group", { name: "Place 오후 빛의 의자.glb" })).toBeTruthy();
     expect(screen.getByText("Floor ·", { exact: false })).toBeTruthy();
-    expect(screen.getByText("Click to place · Hold Shift to lock the axis · [ ] to rotate 15°")).toBeTruthy();
+    expect(screen.getByText("Click to confirm · Alt+wheel rotates · Ctrl+wheel scales · Shift moves along the surface normal · [ ] rotates")).toBeTruthy();
     expect(screen.getByText("Tap the scene to aim, then select Place here.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Place here" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Cancel 3D model placement" })).toBeTruthy();
+  });
+
+  it("터치 배율·표면 수직 이동·반복 버튼은 44px이며 비동기 확정 중 취소만 허용한다", () => {
+    useI18n.setState({ lang: "ko" });
+    const controls = { asset: { modelId: "model", name: "의자" }, targetKind: "surface" as const, viewportButtonClassName: "btn",
+      onConfirm: vi.fn(), onCancel: vi.fn(), onRotateClockwise: vi.fn(), onRotateCounterClockwise: vi.fn(), onScale: vi.fn(), onOffset: vi.fn(), onRepeat: vi.fn() };
+    const rendered = render(<StudioBg3dPlacementPreviewBar {...controls} scaleFactor={2} />);
+    const larger = screen.getByRole("button", { name: "배치 크기 늘리기" }), offset = screen.getByRole("button", { name: "표면 수직 방향으로 0.1m 멀리" });
+    fireEvent.click(larger); fireEvent.click(offset); fireEvent.click(screen.getByRole("button", { name: "계속 배치" }));
+    expect(controls.onScale).toHaveBeenCalledExactlyOnceWith(1.1); expect(controls.onOffset).toHaveBeenCalledExactlyOnceWith(0.1); expect(controls.onRepeat).toHaveBeenCalledOnce();
+    expect(larger.className).toContain("min-h-11 min-w-11"); expect(offset.className).toContain("min-h-11 min-w-11"); expect(screen.getByText("200%")).toBeTruthy();
+    rendered.rerender(<StudioBg3dPlacementPreviewBar {...controls} busy />);
+    expect(screen.getByTestId("bg3d-placement-preview-bar").getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "확정 확인 중" })); fireEvent.click(screen.getByRole("button", { name: "배치 크기 늘리기" }));
+    expect(controls.onConfirm).not.toHaveBeenCalled(); expect(controls.onScale).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "3D 모델 배치 취소" })); expect(controls.onCancel).toHaveBeenCalledOnce();
   });
 
   it("스냅이 꺼져 있어도 축 고정·바닥 맞춤·Z-up 원클릭 세우기가 동작한다", () => {

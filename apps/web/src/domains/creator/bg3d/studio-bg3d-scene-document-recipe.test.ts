@@ -14,7 +14,6 @@ import { syncLinkedCloneAppearance } from "./studio-bg3d-linked-clones";
 import { planStudioBg3dRoomBuild, type StudioBg3dRoomSpec } from "./studio-bg3d-room-builder";
 import { readStudioBg3dRuntimeNodeExtras, studioBg3dNodeRuntimeExtras } from "./studio-bg3d-runtime-organization";
 import {
-  captureStudioBg3dShot,
   DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
   migrateStudioBg3dSceneDocument,
   normalizeStudioBg3dGlbAttachment,
@@ -176,8 +175,17 @@ describe("새 키가 없는 기존 문서는 바이트가 같다", () => {
       nodes,
       meta: { name: "교실 장면", memo: "첫 줄\n둘째 줄", hiddenTags: ["벽"] },
     });
-    const withShot = captureStudioBg3dShot(withNodes, { id: "shot-1", name: "컷 1" })!;
-    const serialized = serializeStudioBg3dSceneDocument(withShot)!;
+    // 고정 해시는 당시 저장된 컷 payload를 검증한다. 현재 새 컷은 거리 효과의 끔도 명시적으로 기록한다.
+    const { exportAspectRatio: _ratio, ...legacyOutput } = withNodes.output;
+    const { environment: _environment, ...legacyLighting } = withNodes.lighting;
+    const withShot = normalizeStudioBg3dSceneDocument({ ...withNodes, activeShotId: "shot-1", shots: [{
+      id: "shot-1", name: "컷 1", camera: withNodes.camera, render: withNodes.render,
+      background: withNodes.background, lighting: legacyLighting, output: legacyOutput,
+      nodeVisibility: withNodes.nodes.map(({ id: nodeId, visible }) => ({ nodeId, visible })),
+      hiddenTags: [...(withNodes.meta?.hiddenTags ?? [])],
+    }] });
+    const serialized = serializeStudioBg3dSceneDocument(withShot);
+    if (!serialized) throw new Error("기존 대표 문서를 저장하지 못했어요.");
     expect(sha256(serialized)).toBe(REPRESENTATIVE_DOCUMENT_SHA256);
     expect(serialized).not.toContain('"surface"');
     expect(serialized).not.toContain('"sceneRecipe"');

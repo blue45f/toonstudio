@@ -1,5 +1,15 @@
 import type { StudioInspectorRoute } from "../studio-inspector-layout";
 
+const requestOrder = new WeakMap<object, number>();
+let nextRequestOrder = 0;
+/** 같은 밀리초에 누른 도구도 실제 클릭 순서대로 마지막 요청을 선택한다. */
+export function registerStudioImageToolRequest(request: object): void {
+  requestOrder.set(request, ++nextRequestOrder);
+}
+export function studioImageToolRequestOrder(request: object): number {
+  return requestOrder.get(request) ?? 0;
+}
+
 export const STUDIO_INSPECTOR_IMAGE_TOOL_WAKE_EVENT = "studio-inspector-image-tool-wake";
 export const STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY = ["studio.inspectorImageTool.opening", "속성 패널을 여는 중이에요. 선택한 그림을 확인한 뒤 도구로 이동해요."] as const;
 export interface StudioInspectorImageToolWakeDetail {

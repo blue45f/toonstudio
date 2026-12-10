@@ -103,8 +103,8 @@ try {
   await context.addInitScript({ content: "globalThis.__name ??= value => value;" });
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
-  await page.addLocatorHandler(page.locator('[data-studio-beta-notice="true"]'), async banner => {
-    await banner.locator('[data-studio-beta-notice-acknowledge="true"]').click();
+  await page.addLocatorHandler(page.locator('[data-site-beta-notice="true"]'), async banner => {
+    await banner.locator('[data-site-beta-notice-acknowledge="true"]').click();
   });
   await page.goto(new URL("/studio/new", origin).href, { waitUntil: "commit" });
   await page.getByRole("button", { name: "다음: 작품 이름", exact: true }).click({ timeout: 120_000 });

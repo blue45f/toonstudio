@@ -68,9 +68,28 @@ async function capture(page, name, state, result, scopeSelector = '[data-testid=
   await page.evaluate(async () => { await document.fonts.ready; await new Promise((done) => requestAnimationFrame(done)); });
   const workspace = page.locator(scopeSelector);
   await workspace.scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => [...document.images].filter((node) => {
-    const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 && !node.closest("[hidden]");
-  }).every((node) => node.complete), undefined, { timeout: 20000 });
+  try {
+    await page.waitForFunction(() => {
+      const images = [...document.images].filter((node) => {
+        const rect = node.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && !node.closest("[hidden]");
+      });
+      // 전체 페이지 캡처에서는 화면 아래에서 지연 로드되는 이미지도 검사한다.
+      for (const image of images) {
+        if (!image.complete && image.loading === "lazy") image.loading = "eager";
+      }
+      return images.every((image) => image.complete);
+    }, undefined, { timeout: 20000 });
+  } catch (cause) {
+    if (!(cause instanceof Error) || cause.name !== "TimeoutError") throw cause;
+    const pending = page.isClosed() ? null : await page.evaluate(() => [...document.images].flatMap((image) => {
+      const { width, height } = image.getBoundingClientRect();
+      return !image.complete && width > 0 && height > 0 && !image.closest("[hidden]")
+        ? [{ alt: image.alt, loading: image.loading }] : [];
+    })).catch(() => null);
+    const details = pending === null ? "이미지 상태를 읽지 못했어요." : JSON.stringify(pending);
+    throw new Error(`작화 화면(${state})의 이미지 준비 시간이 초과됐어요. ${details}`, { cause });
+  }
   const sceneImages = await page.evaluate(decodeWorkspaceSceneImages);
   const facts = await page.evaluate((selector) => {
     const scope = document.querySelector(selector);
@@ -280,7 +299,21 @@ async function runProfile(profile) {
     result.actions.push(await verifyCreativeStorageBrowser(page, { sourceData, receipt: storageReceipt }));
     const after = JSON.parse((await download(page, workspace.getByRole("button", { name: "보드 내보내기", exact: true }), `${profileKey}-board-restored.json`)).toString());
     assert.deepEqual(after, before);
-    result.actions.push({ action: "board-image-note-shape-comment-keyboard-and-reload", assets: after.assets.length, items: after.items.length, exactReloadMatch: true });
+    // 새 문서에서 보드 탭을 실제로 열고, 저장한 이미지가 화면에서 디코딩 가능한지 확인한다.
+    phase = "board-restored";
+    await workspace.getByRole("tab", { name: "보드", exact: true }).click();
+    const restoredImage = board.locator("[data-creative-board-surface] img");
+    await restoredImage.waitFor({ state: "visible" });
+    const renderedAsset = await restoredImage.evaluate(async (image) => {
+      await image.decode();
+      return { src: image.currentSrc, width: image.naturalWidth, height: image.naturalHeight };
+    });
+    assert.deepEqual(renderedAsset, { src: after.assets[0].dataUrl, width: 160, height: 320 },
+      "복원된 보드에 저장한 이미지 원본이 표시되어야 합니다.");
+    await capture(page, profileKey, "board-restored", result);
+    await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
+    result.actions.push({ action: "board-image-note-shape-comment-keyboard-and-reload", assets: after.assets.length,
+      items: after.items.length, exactReloadMatch: true, renderedAsset: { width: renderedAsset.width, height: renderedAsset.height } });
 
     phase = "recipes";
     await workspace.getByRole("tab", { name: "일괄 작업", exact: true }).click();

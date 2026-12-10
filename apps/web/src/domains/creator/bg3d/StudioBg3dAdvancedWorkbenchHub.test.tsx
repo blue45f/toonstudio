@@ -18,6 +18,8 @@ import { createStudioBg3dWorkbenchHostPorts } from "./studio-bg3d-workbench-host
 import { buildStudioBg3dSurfacePresetOverride } from "./studio-bg3d-surface-presets";
 import { syncLinkedCloneAppearance } from "./studio-bg3d-linked-clones";
 import { STUDIO_BG3D_PURCHASED_SURFACE_MATERIALS } from "./studio-bg3d-purchased-surface-material-catalog";
+import { StudioBg3dProSuiteRuntimeContext } from "./studio-bg3d-pro-suite-runtime-context";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 
 
 import {
@@ -94,6 +96,19 @@ function materialHost() {
 describe("StudioBg3dAdvancedWorkbenchHub", () => {
   afterEach(() => {
     cleanup();
+  });
+
+  it("후처리 탭은 실제 정본 포트로 편집하고 전역 캡처 잠금을 따른다", () => {
+    const change = vi.fn(() => null), noop = () => {};
+    const runtime = { disabled: false, baseCamera: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera, productionShots: [],
+      onApplyCameraView: noop, onCaptureCurrentShot: noop, onApplyProductionShot: noop, onMoveProductionShot: noop, onRemoveProductionShot: noop,
+      onUseCurrentFrameAsAiReference: undefined, aiReferenceBusy: false, aiReferenceDisabled: false,
+      renderEffects: { settings: null, disabled: false, onChange: change } };
+    const view = render(<StudioBg3dProSuiteRuntimeContext.Provider value={runtime}><StudioBg3dAdvancedWorkbenchHub defaultTab="postprocess-vfx" /></StudioBg3dProSuiteRuntimeContext.Provider>);
+    const panel = screen.getByTestId("bg3d-render-effects-panel"); fireEvent.click(within(panel).getByText("심도·블룸·색 보정"));
+    fireEvent.click(screen.getByLabelText("블룸 켜기")); expect(change).toHaveBeenCalledWith(expect.objectContaining({ bloom: expect.objectContaining({ enabled: true }) }));
+    view.rerender(<StudioBg3dProSuiteRuntimeContext.Provider value={{ ...runtime, disabled: true }}><StudioBg3dAdvancedWorkbenchHub defaultTab="postprocess-vfx" /></StudioBg3dProSuiteRuntimeContext.Provider>);
+    expect(screen.getByLabelText("블룸 켜기")).toHaveProperty("disabled", true); fireEvent.click(screen.getByLabelText("블룸 켜기")); expect(change).toHaveBeenCalledOnce();
   });
 
   it("기상·태양 값은 미리보기로 표시하고 실제 장면과 카메라 명령을 바꾸지 않는다", () => {
@@ -246,7 +261,7 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
     expect(live.customModels.find(({ id }) => id === modelId)).toBe(model);
   });
 
-  it("18종의 스페셜리스트 탭을 모두 렌더링하고 탭 전환 시 각 도메인 엔진 UI가 정상 마운트된다", () => {
+  it("워크벤치 탭을 전환하면 분야별 도구가 열린다", () => {
     render(<StudioBg3dAdvancedWorkbenchHub />);
 
     expect(screen.getByTestId("bg3d-advanced-workbench-hub")).toBeTruthy();
@@ -260,13 +275,12 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
       "높이 기반 안개 감쇠율",
     );
 
-    // postprocess-vfx 탭 전환 및 실시간 웹툰 셀·잉크 필터 7종 선택 검증
+    // 정본 포트가 없는 단독 workbench는 효과 편집을 준비 상태로 표시한다.
     fireEvent.click(screen.getByTestId("bg3d-workbench-tab-postprocess-vfx"));
-    expect(screen.getByTestId("bg3d-webtoon-filter-section")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("bg3d-webtoon-filter-classic-bw-ink"));
-    expect(screen.getByTestId("bg3d-workbench-last-action").textContent).toContain(
-      "웹툰 필터:",
-    );
+    const effects = within(screen.getByTestId("bg3d-render-effects-panel"));
+    fireEvent.click(effects.getByText("심도·블룸·색 보정"));
+    expect(effects.getByRole("status").textContent).toBe("현재 장면의 화면 효과 편집기를 준비 중이에요.");
+    expect(effects.getByRole("checkbox", { name: "블룸 켜기" })).toHaveProperty("disabled", true);
 
     // matcap-studio 탭 전환 및 VRM MToon LT 선화 프리셋 선택 검증
     fireEvent.click(screen.getByTestId("bg3d-workbench-tab-matcap-studio"));

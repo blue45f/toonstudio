@@ -42,6 +42,7 @@ async function openManuscriptHeader(page: Page, expectInitialSummaryVisible: boo
   // 데스크톱 상단바에서는 제목 오른쪽의 편집 기록(되돌리기·다시), 모바일 상단바에서는 인접 내보내기 버튼이 밀리지 않는지 확인한다.
   const history = header.getByRole("toolbar", { name: "편집 기록", exact: true })
     .or(header.locator('[data-studio-clarity-export-btn="true"]'))
+    .filter({ visible: true })
     .first();
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
     // 캔버스가 먼저 보여도 작화 초기화는 진행 중일 수 있다. '간단히' 밀도는 단계 버튼을 문서 팝오버 안으로 옮겼다.
@@ -137,14 +138,30 @@ test("1280 원고에서 일곱 빠른 메뉴와 오프라인 안내가 캔버스
   expect(await canvas.boundingBox()).toEqual(before);
 });
 
-test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비를 함께 읽어도 캔버스 원점을 유지한다", async ({ page }) => {
-  await page.route("**/api/health/capabilities*", route => route.fulfill({ status: 503, json: { status: "unavailable" } }));
-  const retryMessage = "연결 복구 후 재시도";
-  const message = "일부 오프라인 도구 준비 필요";
-  for (const size of [{ width: 1440, height: 1100 }, { width: 1280, height: 900 }, { width: 390, height: 844 }]) {
-    await test.step(`${size.width}px에서 두 안내를 추가하고 해제한다`, async () => {
-      await page.setViewportSize(size);
+const saveNoticeViewports = [
+  { theme: "light", width: 1440, height: 1100 },
+  { theme: "dark", width: 1280, height: 900 },
+  { theme: "light", width: 820, height: 1180 },
+  { theme: "contrast", width: 820, height: 1180 },
+  { theme: "dark", width: 640, height: 900 },
+  { theme: "contrast", width: 390, height: 844 },
+  { theme: "light", width: 375, height: 812 },
+  { theme: "dark", width: 375, height: 812 },
+  { theme: "contrast", width: 320, height: 844 },
+];
+
+for (const { theme, width, height } of saveNoticeViewports) {
+  test(`${theme} ${width}px 원고에서 연결 복구와 오프라인 도구 안내가 캔버스를 밀지 않는다`, async ({ page }) => {
+    await page.addInitScript((preference) => {
+      localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { preference, studioPreference: "inherit" }, version: 0 }));
+    }, theme);
+    await page.route("**/api/health/capabilities*", route => route.fulfill({ status: 503, json: { status: "unavailable" } }));
+    const retryMessage = "연결 복구 후 재시도";
+    const message = "일부 오프라인 도구 준비 필요";
+    await test.step("두 안내를 추가하고 해제한다", async () => {
+      await page.setViewportSize({ width, height });
       const { header, canvas, summary, notice, titleTrigger, history } = await openManuscriptHeader(page, true);
+      await expect(page.locator("html")).toHaveAttribute("data-design-theme", theme);
       const title = header.locator(".studio-drawing-clarity-title");
       const retry = summary.locator("[data-studio-draft-save-attention]");
       await expect(retry).toHaveText(retryMessage);
@@ -158,12 +175,26 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
       expect(titleContainerBox).not.toBeNull();
       expect(titleBox).not.toBeNull();
       expect(historyBox).not.toBeNull();
-      const isMobile = size.width < 1024;
+      const isTablet = width >= 768 && width < 1024 && height >= 600;
+      const isPhone = width < 1024 && !isTablet;
+      const tabletMenu = header.getByRole("button", { name: "메뉴", exact: true });
+      let tabletMenuBefore: Awaited<ReturnType<typeof tabletMenu.boundingBox>> = null;
+      if (isTablet) {
+        await expect(tabletMenu).toBeEnabled();
+        tabletMenuBefore = await tabletMenu.boundingBox();
+        expect(tabletMenuBefore?.width).toBeGreaterThanOrEqual(44);
+        expect(tabletMenuBefore?.height).toBeGreaterThanOrEqual(44);
+        await tabletMenu.click();
+        const menu = page.getByRole("menubar", { name: "표준 7대 메뉴", exact: true });
+        await expect(menu.getByRole("menuitem")).toHaveCount(7);
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeHidden();
+      }
       const mobileExport = header.locator('[data-studio-clarity-export-btn="true"]');
       const mobileMore = page.locator('[data-studio-clarity-more-trigger="true"]').filter({ visible: true }).first();
       let mobileExportBefore: Awaited<ReturnType<typeof mobileExport.boundingBox>> = null;
       let mobileMoreBefore: Awaited<ReturnType<typeof mobileMore.boundingBox>> = null;
-      if (isMobile) {
+      if (isPhone) {
         await expect(mobileExport).toBeVisible();
         await expect(mobileMore).toBeVisible();
         mobileExportBefore = await mobileExport.boundingBox();
@@ -171,10 +202,10 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
         if (!mobileExportBefore || !mobileMoreBefore || !titleBox) throw new Error("모바일 상단바 핵심 단추 좌표를 읽을 수 없습니다.");
         expect(mobileExportBefore.width).toBeGreaterThan(0);
         expect(mobileExportBefore.x).toBeGreaterThanOrEqual(0);
-        expect(mobileExportBefore.x + mobileExportBefore.width).toBeLessThanOrEqual(size.width);
+        expect(mobileExportBefore.x + mobileExportBefore.width).toBeLessThanOrEqual(width);
         expect(mobileMoreBefore.width).toBeGreaterThan(0);
         expect(mobileMoreBefore.x).toBeGreaterThanOrEqual(0);
-        expect(mobileMoreBefore.x + mobileMoreBefore.width).toBeLessThanOrEqual(size.width);
+        expect(mobileMoreBefore.x + mobileMoreBefore.width).toBeLessThanOrEqual(width);
         expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(mobileExportBefore.x + 0.5);
         if (Math.abs(mobileMoreBefore.y - mobileExportBefore.y) < 44) {
           expect(mobileExportBefore.x + mobileExportBefore.width).toBeLessThanOrEqual(mobileMoreBefore.x + 0.5);
@@ -183,6 +214,7 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
 
       await offlinePhase(page, "partial");
       await expect(summary).toHaveAccessibleDescription(`${retryMessage} ${message}`);
+      await expectSummaryInteractiveInHeader(header, summary);
       const hit = await summary.boundingBox();
       if (!hit) throw new Error("저장 상태 버튼의 터치 영역이 없습니다.");
       expect(hit.width).toBeGreaterThanOrEqual(44);
@@ -202,17 +234,21 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
         expect(Math.max(...lines.map(rect => rect.bottom))).toBeLessThanOrEqual(hit.y + hit.height + 1);
         expect(await label.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
       }
-      if (isMobile && mobileExportBefore && mobileMoreBefore) {
+      if (isPhone && titleContainerBox) {
+        expect(hit.x).toBeGreaterThanOrEqual(titleContainerBox.x - 1);
+        expect(hit.x + hit.width).toBeLessThanOrEqual(titleContainerBox.x + titleContainerBox.width + 1);
+      }
+      if (isPhone && mobileExportBefore && mobileMoreBefore) {
         const titleAfter = await titleTrigger.boundingBox();
         const exportAfter = await mobileExport.boundingBox();
         const moreAfter = await mobileMore.boundingBox();
         if (!titleAfter || !exportAfter || !moreAfter) throw new Error("모바일 알림 상태 단추 좌표를 읽을 수 없습니다.");
         expect(exportAfter.width).toBeGreaterThan(0);
         expect(exportAfter.x).toBeGreaterThanOrEqual(0);
-        expect(exportAfter.x + exportAfter.width).toBeLessThanOrEqual(size.width);
+        expect(exportAfter.x + exportAfter.width).toBeLessThanOrEqual(width);
         expect(moreAfter.width).toBeGreaterThan(0);
         expect(moreAfter.x).toBeGreaterThanOrEqual(0);
-        expect(moreAfter.x + moreAfter.width).toBeLessThanOrEqual(size.width);
+        expect(moreAfter.x + moreAfter.width).toBeLessThanOrEqual(width);
         expect(titleAfter.x + titleAfter.width).toBeLessThanOrEqual(exportAfter.x + 0.5);
         if (Math.abs(moreAfter.y - exportAfter.y) < 44) {
           expect(exportAfter.x + exportAfter.width).toBeLessThanOrEqual(moreAfter.x + 0.5);
@@ -220,6 +256,7 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
         expect(Math.abs(exportAfter.x - mobileExportBefore.x)).toBeLessThanOrEqual(0.5);
         expect(Math.abs(moreAfter.x - mobileMoreBefore.x)).toBeLessThanOrEqual(0.5);
       }
+      if (isTablet) expect(await tabletMenu.boundingBox()).toEqual(tabletMenuBefore);
       expect(await title.boundingBox()).toEqual(titleContainerBox);
       expect(await titleTrigger.boundingBox()).toEqual(titleBox);
       expect(await history.boundingBox()).toEqual(historyBox);
@@ -227,10 +264,11 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
       await offlinePhase(page, "ready");
       await expect(notice).toHaveCount(0);
       await expect(summary).toHaveAccessibleDescription(retryMessage);
+      if (isTablet) expect(await tabletMenu.boundingBox()).toEqual(tabletMenuBefore);
       expect(await title.boundingBox()).toEqual(titleContainerBox);
       expect(await titleTrigger.boundingBox()).toEqual(titleBox);
       expect(await history.boundingBox()).toEqual(historyBox);
       expect(await canvas.boundingBox()).toEqual(origin);
     });
-  }
-});
+  });
+}

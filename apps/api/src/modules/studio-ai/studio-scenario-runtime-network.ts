@@ -4,6 +4,8 @@ import { isIP } from "node:net";
 
 import { isPublicOutboundAddress, pinnedPublicLookup, resolvePublicOutboundAddress, type PublicOutboundAddress } from "../../platform/adapters/network/public-endpoint";
 
+import { encodeScenarioRuntimeRequestBody } from "./studio-scenario-runtime-body";
+
 export const SCENARIO_RUNTIME_MAX_JSON_BYTES = 2 * 1024 * 1024;
 export function scenarioLoopbackHost(host: string): boolean {
   const hostname = host.toLowerCase().replace(/^\[|\]$/gu, "").replace(/\.$/u, "");
@@ -28,10 +30,11 @@ export async function fetchScenarioRuntime(urlString: string, init: RequestInit 
   if ((!local && (url.protocol !== "https:" || !scenarioPublicHost(hostname))) || (url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password || url.hash) throw new Error("scenario-runtime-destination-invalid");
   const endpoint: PublicOutboundAddress = local ? { address: hostname === "::1" ? "::1" : "127.0.0.1", family: hostname === "::1" ? 6 : 4 } : await withinSignal(resolvePublicOutboundAddress(url), signal);
   signal.throwIfAborted();
-  if (init.body !== undefined && typeof init.body !== "string") throw new Error("scenario-runtime-body-invalid");
-  const body = typeof init.body === "string" ? init.body : "";
-  if (Buffer.byteLength(body) > SCENARIO_RUNTIME_MAX_JSON_BYTES) throw new Error("scenario-runtime-request-too-large");
-  const headers = Object.fromEntries(new Headers(init.headers).entries());
+  const { body, contentType } = await encodeScenarioRuntimeRequestBody(init, signal);
+  const encodedHeaders = new Headers(init.headers);
+  encodedHeaders.delete("content-length"); encodedHeaders.delete("transfer-encoding");
+  if (contentType) encodedHeaders.set("content-type", contentType);
+  const headers = Object.fromEntries(encodedHeaders.entries());
   return new Promise<Response>((resolve, reject) => {
     const request = url.protocol === "https:" ? httpsRequest : httpRequest;
     const handle = request(url, { method: init.method ?? "GET", agent: false, family: endpoint.family, lookup: pinnedPublicLookup(endpoint), servername: isIP(hostname) ? undefined : hostname, rejectUnauthorized: true, signal, maxHeaderSize: 16_384, headers: { ...headers, "Accept-Encoding": "identity", Connection: "close", ...(body ? { "Content-Length": String(Buffer.byteLength(body)) } : {}) } }, (response) => {

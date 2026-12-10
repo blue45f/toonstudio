@@ -132,7 +132,7 @@ export function FortuneCharacterPickerSection({
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-scrim/90 via-scrim/30 to-transparent" />
               <div className="absolute bottom-3 left-3 text-left z-10">
-                <span className="text-xs uppercase tracking-wider text-on-scrim/80 font-semibold block">
+                <span className="text-xs text-on-scrim/80 font-semibold block">
                   {char.origin}
                 </span>
                 <span className="text-base font-bold text-on-scrim">

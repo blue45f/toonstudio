@@ -20,7 +20,7 @@ import {
   Shapes,
   Type as TypeIcon,
   Wand2,
-  WandSparkles,
+  Bot,
 } from "lucide-react";
 
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
@@ -176,7 +176,7 @@ export function buildStudioAiMenuItems({
       id: "ai-assist",
       commandId: "ai.assist",
       label: "AI 어시스트",
-      icon: WandSparkles,
+      icon: Bot,
       onSelect: () => {
         ui.openStudioMenu("aiAssist");
       },

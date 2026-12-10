@@ -177,6 +177,7 @@ export function StudioInspectorDrawColorControls({
   rememberColor: (color: string) => void;
   clearRecentColors: () => void;
 }) {
+  const bt = useBilingual("studio.colorPalettes");
   const [activeCspPalette, setActiveCspPalette] = useState<
     "intermediate" | "approximate" | "history" | null
   >(null);
@@ -190,52 +191,38 @@ export function StudioInspectorDrawColorControls({
     <div className="space-y-1.5 border-t border-line/35 pt-1.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-          <p className="text-xs font-medium text-fg-3 mr-0.5">색상</p>
+          <p className="text-xs font-medium text-fg-3 mr-0.5">{bt("색상", "Color")}</p>
+          {/* 다른 앱 이름은 보이는 글자에 두지 않는다. 켬은 면·선으로, 색 채움 없이. */}
           <button
             type="button"
+            aria-pressed={activeCspPalette === "intermediate"}
             onClick={() =>
               setActiveCspPalette((prev) => (prev === "intermediate" ? null : "intermediate"))
             }
-            className={cn(
-              "px-1.5 py-0.2 rounded text-xs font-medium transition-colors border whitespace-nowrap",
-              activeCspPalette === "intermediate"
-                ? "bg-cool/20 text-cool border-cool/40"
-                : "text-fg-3 hover:text-fg-2 border-line/40 hover:bg-raised",
-            )}
-            title="클립스튜디오 4코너 중간색 그리드 팔레트 열기"
+            className={cn("inline-flex min-h-11 items-center rounded-lg border px-2 text-xs font-medium transition-colors whitespace-nowrap", activeCspPalette === "intermediate" ? "border-line-strong bg-raised text-fg" : "border-transparent text-fg-3 hover:bg-raised hover:text-fg-2")}
           >
-            중간색 (CSP)
+            {bt("중간색", "Intermediate")}
           </button>
           <button
             type="button"
+            aria-pressed={activeCspPalette === "approximate"}
             onClick={() =>
               setActiveCspPalette((prev) => (prev === "approximate" ? null : "approximate"))
             }
-            className={cn(
-              "px-1.5 py-0.2 rounded text-xs font-medium transition-colors border whitespace-nowrap",
-              activeCspPalette === "approximate"
-                ? "bg-good/20 text-good border-good/40"
-                : "text-fg-3 hover:text-fg-2 border-line/40 hover:bg-raised",
-            )}
-            title="클립스튜디오 근사색 팔레트 열기"
+            className={cn("inline-flex min-h-11 items-center rounded-lg border px-2 text-xs font-medium transition-colors whitespace-nowrap", activeCspPalette === "approximate" ? "border-line-strong bg-raised text-fg" : "border-transparent text-fg-3 hover:bg-raised hover:text-fg-2")}
           >
-            근사색 (CSP)
+            {bt("근사색", "Similar")}
           </button>
           <button
             type="button"
+            aria-pressed={activeCspPalette === "history"}
             onClick={() => {
               ensureRecentColorsLoaded();
               setActiveCspPalette((prev) => (prev === "history" ? null : "history"));
             }}
-            className={cn(
-              "px-1.5 py-0.2 rounded text-xs font-medium transition-colors border whitespace-nowrap",
-              activeCspPalette === "history"
-                ? "bg-accent-soft text-accent border-accent/40"
-                : "text-fg-3 hover:text-fg-2 border-line/40 hover:bg-raised",
-            )}
-            title="클립스튜디오 컬러 히스토리 팔레트 열기"
+            className={cn("inline-flex min-h-11 items-center rounded-lg border px-2 text-xs font-medium transition-colors whitespace-nowrap", activeCspPalette === "history" ? "border-line-strong bg-raised text-fg" : "border-transparent text-fg-3 hover:bg-raised hover:text-fg-2")}
           >
-            히스토리 (CSP)
+            {bt("최근 색", "Recent")}
           </button>
         </div>
         <button

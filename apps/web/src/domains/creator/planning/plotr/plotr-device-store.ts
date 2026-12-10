@@ -14,6 +14,7 @@ import {
   type PlotrGenreTemplate,
 } from "./plotr-genre-templates";
 import { parseScriptToPlotrCuts } from "./plotr-script-cut-engine";
+import { describeStorySource, rememberStorySource, type StoryDocumentSource } from "./story-document-index";
 import { storyDocumentContentKey, validateStoryDocument } from "./story-document-validation";
 import type {
   PlotrDocumentState,
@@ -23,6 +24,8 @@ import type {
 export const STUDIO_PLOTR_UPDATED_EVENT = "toonstudio:plotr-atelier-updated";
 
 const memoryFallbackStore = new Map<string, string>();
+const openStorySources = new Map<string, StoryDocumentSource>();
+const indexedStorySources = new Map<string, StoryDocumentSource>();
 const dirtyKeys = new Set<string>();
 const damagedDocuments = new Map<string, string>();
 const writeQueues = new Map<string, Promise<unknown>>();
@@ -147,8 +150,9 @@ function readFallbackRaw(key: string): string | null {
   return null;
 }
 
-function writeFallbackRaw(key: string, serialized: string): void {
+function writeFallbackRaw(key: string, serialized: string, document: PlotrDocumentState): void {
   memoryFallbackStore.set(key, serialized);
+  openStorySources.set(key, describeStorySource(document));
   if (typeof window !== "undefined") {
     try {
       window.sessionStorage.setItem(key, serialized);
@@ -158,8 +162,26 @@ function writeFallbackRaw(key: string, serialized: string): void {
   }
 }
 
+export function listOpenStorySources(): readonly StoryDocumentSource[] {
+  return [...openStorySources.values()];
+}
+
+async function refreshStorySourceIndex(document: PlotrDocumentState): Promise<void> {
+  const source = describeStorySource(document);
+  const previous = indexedStorySources.get(source.projectId);
+  if (previous?.title === source.title && previous.assetCount === source.assetCount) return;
+  try {
+    await rememberStorySource(source);
+    indexedStorySources.set(source.projectId, source);
+  } catch {
+    // 탐색 목록을 갱신하지 못해도 기기에 저장한 콘티는 그대로 열 수 있다.
+  }
+}
+
 export function clearPlotrMemoryStoreForTest(): void {
   memoryFallbackStore.clear();
+  openStorySources.clear();
+  indexedStorySources.clear();
   dirtyKeys.clear();
   damagedDocuments.clear();
   writeQueues.clear();
@@ -198,7 +220,7 @@ export async function loadPlotrDocument(
       throw new StoryDocumentLoadError("corrupt");
     }
     if (loaded) {
-      writeFallbackRaw(key, JSON.stringify(loaded));
+      writeFallbackRaw(key, JSON.stringify(loaded), loaded);
       damagedDocuments.delete(key);
       return loaded;
     }
@@ -230,7 +252,7 @@ export async function savePlotrDocument(
   const serialized = JSON.stringify(nextDoc);
   if (serialized.length > STORY_DOCUMENT_MAX_CHARS) throw new Error("콘티 저장 용량이 커요. 원본을 내보낸 뒤 회차를 나눠 주세요.");
   dirtyKeys.add(key);
-  writeFallbackRaw(key, serialized);
+  writeFallbackRaw(key, serialized, nextDoc);
   const run = async () => {
     let savedToDevice = false;
     try {
@@ -238,6 +260,7 @@ export async function savePlotrDocument(
         await store.set(key, serialized);
       });
       savedToDevice = true;
+      await refreshStorySourceIndex(nextDoc);
     } catch {
       // 최신 편집과 dirty 표시는 유지하며 호출자가 재시도·백업을 제공한다.
     }
@@ -277,7 +300,7 @@ export async function savePlotrDocumentIfUnchanged(
     if (await store.get(key) !== serialized) throw new Error("인계한 원고의 기기 저장을 확인하지 못했어요. 기존 원본과 복원함을 확인해 주세요.");
     // 저장 도중 들어온 새 편집·새 계정 화면을 이전 인계 결과로 바꾸지 않는다.
     if (readFallbackRaw(key) !== cachedRaw || !isCurrent()) throw conflict();
-    writeFallbackRaw(key, serialized);
+    writeFallbackRaw(key, serialized, nextDoc);
     dirtyKeys.delete(key);
     if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(STUDIO_PLOTR_UPDATED_EVENT, { detail: nextDoc }));
     return { savedToDevice: true as const, document: nextDoc };
@@ -302,7 +325,10 @@ export async function stageNewPlotrDocument(
     if (raw !== serialized || dirtyKeys.has(key) || damagedDocuments.has(key) || (cached !== null && cached !== serialized)) throw conflict();
     await store.delete(key);
     if (await store.get(key) !== null) throw new Error("복원 중단 후 임시 원고 정리를 확인하지 못했어요.");
-    if (memoryFallbackStore.get(key) === serialized) memoryFallbackStore.delete(key);
+    if (memoryFallbackStore.get(key) === serialized) {
+      memoryFallbackStore.delete(key);
+      openStorySources.delete(key);
+    }
     if (typeof window !== "undefined" && window.sessionStorage.getItem(key) === serialized) window.sessionStorage.removeItem(key);
   };
   const queued = <T,>(run: () => Promise<T>): Promise<T> => {

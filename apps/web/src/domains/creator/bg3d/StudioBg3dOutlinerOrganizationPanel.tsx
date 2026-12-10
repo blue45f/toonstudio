@@ -81,7 +81,7 @@ export function StudioBg3dOutlinerOrganizationPanel({
         type="button"
         className={cx(
           "flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-1 text-left text-xs font-bold text-fg",
-          "hover:bg-raised sm:min-h-9",
+          "hover:bg-raised",
           FOCUS_RING,
         )}
         aria-expanded={open}

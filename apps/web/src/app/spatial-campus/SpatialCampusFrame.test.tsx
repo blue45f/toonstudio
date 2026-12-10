@@ -48,7 +48,7 @@ describe("campus state continuity", () => {
     const input = screen.getByRole("textbox", { name: "private draft" });
     fireEvent.change(input, { target: { value: "개인적인 꿈 기록" } });
     for (const mode of ["업무", "집중", "공간"]) {
-      fireEvent.click(screen.getByRole("button", { name: mode }));
+      fireEvent.click(await screen.findByRole("button", { name: mode }));
       expect(screen.getByRole("textbox", { name: "private draft" })).toBe(input);
       expect((input as HTMLTextAreaElement).value).toBe("개인적인 꿈 기록");
       expect(screen.getByTestId("location").textContent).toBe("/fortune?content=dream&cast=dark");
@@ -61,7 +61,7 @@ describe("campus state continuity", () => {
     const view = render(<MemoryRouter initialEntries={["/studio/p/project-A/d/document-B?pageId=C"]}><Fixture /></MemoryRouter>);
     await waitFor(() => expect(sessionStorage.getItem(CAMPUS_RETURN_KEY)).toContain("document-B"));
     fireEvent.click(screen.getByRole("button", { name: "visit fortune" }));
-    expect(screen.getByRole("link", { name: "작업으로 돌아가기" }).getAttribute("href")).toBe("/studio/p/project-A/d/document-B?pageId=C");
+    expect((await screen.findByRole("link", { name: "작업으로 돌아가기" })).getAttribute("href")).toBe("/studio/p/project-A/d/document-B?pageId=C");
     await act(async () => {
       actor.id = "user-B";
       view.rerender(<MemoryRouter initialEntries={["/studio/p/project-A/d/document-B?pageId=C"]}><Fixture /></MemoryRouter>);
@@ -103,7 +103,7 @@ describe("campus state continuity", () => {
 
   it("supports a native, keyboard-accessible map and restores focus", async () => {
     render(<MemoryRouter initialEntries={["/fortune"]}><Fixture /></MemoryRouter>);
-    const trigger = screen.getByRole("button", { name: "별빛 관측소 · 공간 지도 열기" });
+    const trigger = await screen.findByRole("button", { name: "별빛 관측소 · 공간 지도 열기" });
     trigger.focus(); fireEvent.click(trigger);
     const dialog = screen.getByRole("dialog", { name: "창작 세계의 공간 지도" });
     expect(dialog.querySelectorAll(".campus-place")).toHaveLength(9);
@@ -116,7 +116,7 @@ describe("campus state continuity", () => {
     const view = render(<MemoryRouter initialEntries={["/fortune?content=dream"]}><Fixture /></MemoryRouter>);
     const input = screen.getByRole("textbox", { name: "private draft" });
     fireEvent.change(input, { target: { value: "공유하면 안 되는 꿈 기록" } });
-    fireEvent.click(screen.getByRole("button", { name: "공개 화면 모드 켜기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "공개 화면 모드 켜기" }));
 
     expect(view.container.querySelector('[data-campus-privacy="hidden"]')).toBeTruthy();
     expect(screen.getByRole("region", { name: "개인 작업 보호" })).toBeTruthy();
@@ -135,7 +135,7 @@ describe("campus state continuity", () => {
     const view = render(<MemoryRouter initialEntries={["/fortune"]}><Fixture /></MemoryRouter>);
     const previousInput = screen.getByRole("textbox", { name: "private draft" });
     fireEvent.change(previousInput, { target: { value: "user-A only" } });
-    fireEvent.click(screen.getByRole("button", { name: "공개 화면 모드 켜기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "공개 화면 모드 켜기" }));
     expect(screen.getByRole("region", { name: "개인 작업 보호" })).toBeTruthy();
 
     actor.id = "user-B";
@@ -179,7 +179,7 @@ describe("campus domain projection aggregation", () => {
 
     const scene = await screen.findByTestId("scene");
     await waitFor(() => expect(scene.textContent).toContain("Private Project"));
-    fireEvent.click(screen.getByRole("button", { name: "공개 화면 모드 켜기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "공개 화면 모드 켜기" }));
     await waitFor(() => expect(scene.textContent).not.toContain("Private Project"));
     fireEvent.click(screen.getByRole("button", { name: "가림 해제" }));
     await waitFor(() => expect(scene.textContent).toContain("Private Project"));

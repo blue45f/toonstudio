@@ -167,6 +167,8 @@
   .studio-premium-tool-glyph__art,.studio-creation-mode-trigger__art,.studio-creation-mode-palette__art{display:none!important}
   .studio-creation-mode-trigger,.studio-creation-mode-palette,[data-studio-tool-rail-button]{border:1px solid CanvasText!important;background:Canvas!important;color:CanvasText!important;box-shadow:none!important}
 }
+/* 집중 조명 도구가 열린 동안에는 작업공간 장식만 숨겨, 도구의 단색 대비를 유지한다. */
+[data-studio-cinematic-workspace="v4"]:has([data-studio-normal-lighting="true"])::before,
 :root[data-design-theme="contrast"] [data-studio-cinematic-workspace="v4"]::before{display:none}
 :root[data-design-theme="contrast"] [data-studio-cinematic-workspace="v4"] [data-studio-canvas-viewport]{background-image:none!important}
 @media(prefers-contrast:more){

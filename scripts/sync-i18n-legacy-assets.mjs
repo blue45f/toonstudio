@@ -9,17 +9,16 @@ const shellOnlyKeys = new Set([
 ]);
 
 /** Keep legacy readers compatible without replacing newer authored namespace copy. */
-export function synchronizeLegacyI18nAssets(directory = root, { check = false } = {}) {
-  const changed = [];
-  const sync = (filename, dictionary) => {
+export function synchronizeLegacyI18nAssets(directory = root, { check = false, materializeFlat = false } = {}) {
+  const changed = new Map();
+  const sync = (filename, dictionary, namespace = false) => {
     const contents = JSON.stringify(dictionary, null, 2) + "\n";
     let current;
     try { current = readFileSync(filename, "utf8"); }
     // 신규 네임스페이스의 로케일 자산은 아직 파일이 없다. 없는 파일은 항상 갱신 대상이다.
     catch (error) { if (error.code !== "ENOENT") throw error; }
     if (current === contents) return;
-    changed.push(filename);
-    if (!check) writeFileSync(filename, contents);
+    changed.set(filename, { contents, namespace });
   };
   for (const bucket of ["app", "admin", "studio"]) {
     const base = path.join(directory, bucket);
@@ -90,17 +89,30 @@ export function synchronizeLegacyI18nAssets(directory = root, { check = false } 
     for (const locale of locales) {
       const parts = dictionaries.get(locale);
       for (const [namespace, dictionary] of parts) {
-        sync(path.join(base, namespace, locale + ".json"), dictionary);
+        sync(path.join(base, namespace, locale + ".json"), dictionary, true);
       }
       sync(path.join(base, locale + ".json"), Object.assign({}, ...parts.values()));
     }
   }
-  return changed;
+  if (materializeFlat) {
+    const staleNamespaces = [...changed].filter(([, entry]) => entry.namespace)
+      .map(([filename]) => path.relative(directory, filename));
+    if (staleNamespaces.length > 0) {
+      throw new Error(
+        `번역 네임스페이스를 먼저 동기화하세요 (node scripts/sync-i18n-legacy-assets.mjs): ${staleNamespaces.join(", ")}`,
+      );
+    }
+  }
+  if (!check) {
+    for (const [filename, { contents }] of changed) writeFileSync(filename, contents);
+  }
+  return [...changed.keys()];
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes("--check");
-  const changed = synchronizeLegacyI18nAssets(root, { check });
+  const materializeFlat = process.argv.includes("--materialize-flat");
+  const changed = synchronizeLegacyI18nAssets(root, { check, materializeFlat });
   console.log(`[i18n-legacy] ${changed.length} ${check ? "out-of-sync" : "updated"} files`);
   if (check && changed.length) process.exitCode = 1;
 }

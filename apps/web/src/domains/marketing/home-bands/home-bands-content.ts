@@ -86,3 +86,9 @@ export function manuscriptCardArt(art: ManuscriptCardArt) {
     wide: `/brand/manuscript-cards/${art}-wide.svg`,
   } as const;
 }
+
+/** 마무리 밴드 그림: 완성본(휴대폰 화면의 세로 원고). 시작 카드 셋과 다른 컷이다(생성기가 만든다). */
+export const HOME_FINALE_ART = {
+  tall: "/brand/home/finale-tall.svg",
+  wide: "/brand/home/finale-wide.svg",
+} as const;

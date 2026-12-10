@@ -26,6 +26,8 @@ export const STUDIO_BG3D_LOW_DEVICE_MEMORY_GB = 4;
 export const STUDIO_BG3D_LOW_HARDWARE_CONCURRENCY = 4;
 export const STUDIO_BG3D_MAX_CSS_DIMENSION = 32_768;
 export const STUDIO_BG3D_HARD_MAX_RENDER_PIXELS = 16_777_216;
+export const STUDIO_BG3D_RECOVERY_DPR_MAX = 0.75;
+export const STUDIO_BG3D_RECOVERY_MAX_RENDER_PIXELS = 4_194_304;
 
 const MIN_PROFILE_DPR = 0.01;
 const MAX_PROFILE_DPR = 8;
@@ -74,7 +76,8 @@ export type StudioBg3dQualityReasonCode =
   | "device-dpr-limited"
   | "pixel-budget-limited"
   | "profile-dpr-min-bypassed-for-safety"
-  | "shadows-disabled-by-scene";
+  | "shadows-disabled-by-scene"
+  | "session-recovery-ceiling";
 
 export interface StudioBg3dQualityReason {
   readonly code: StudioBg3dQualityReasonCode;
@@ -96,6 +99,8 @@ export interface ResolveStudioBg3dDeviceQualityInput {
   readonly signals: StudioBg3dDeviceSignals;
   /** Optional host/capture allocation ceiling. It can only tighten the document profile ceiling. */
   readonly absolutePixelCap?: number;
+  /** 현재 편집 세션의 복구 상한이며 기기 신호나 저장된 품질 설정을 변경하지 않는다. */
+  readonly recoveryCeiling?: boolean;
 }
 
 export interface StudioBg3dResolvedDeviceQuality {
@@ -109,6 +114,7 @@ export interface StudioBg3dResolvedDeviceQuality {
   readonly renderHeight: number;
   readonly renderPixels: number;
   readonly maxRenderPixels: number;
+  readonly antialias: boolean;
   readonly shadows: boolean;
   readonly shadowMapSize: 0 | 256 | 512 | 1024 | 2048 | 4096;
   readonly textureScale: number;
@@ -159,6 +165,7 @@ const REASON_MESSAGES: Readonly<Record<StudioBg3dQualityReasonCode, string>> = O
   "profile-dpr-min-bypassed-for-safety":
     "렌더 픽셀 예산을 지키기 위해 프로필의 최소 픽셀 비율보다 낮게 조정했어요.",
   "shadows-disabled-by-scene": "장면 렌더 설정에서 그림자가 꺼져 있어 그림자를 생략해요.",
+  "session-recovery-ceiling": "이 편집 세션의 복구 품질 상한을 적용했어요.",
 });
 
 function reason(
@@ -407,6 +414,19 @@ function includesReason(
   return reasons.some((item) => item.code === code);
 }
 
+function recoveryProfile(current: StudioBg3dQualityProfile, mobile: StudioBg3dQualityProfile): StudioBg3dQualityProfile {
+  return {
+    ...current,
+    targetFps: Math.min(current.targetFps, mobile.targetFps, 30),
+    dprMin: Math.min(current.dprMin, mobile.dprMin, STUDIO_BG3D_RECOVERY_DPR_MAX),
+    dprMax: Math.min(current.dprMax, mobile.dprMax, STUDIO_BG3D_RECOVERY_DPR_MAX),
+    maxRenderPixels: Math.min(current.maxRenderPixels, mobile.maxRenderPixels, STUDIO_BG3D_RECOVERY_MAX_RENDER_PIXELS),
+    shadows: false,
+    textureScale: Math.min(current.textureScale, mobile.textureScale),
+    lodBias: Math.max(current.lodBias, mobile.lodBias),
+  };
+}
+
 /**
  * Resolves concrete renderer settings. The continuous DPR formula is exactly:
  * `min(device DPR, profile DPR max, sqrt(pixel cap / CSS pixel area))`.
@@ -425,7 +445,10 @@ export function resolveStudioBg3dDeviceQuality(
   const cssWidth = sanitizeCssDimension(input.signals.cssWidth, reasons);
   const cssHeight = sanitizeCssDimension(input.signals.cssHeight, reasons);
   const devicePixelRatio = sanitizeDevicePixelRatio(input.signals.devicePixelRatio, reasons);
-  const selectedProfile = sanitizeProfile(input.document.quality[selection.profile], reasons);
+  const naturalProfile = sanitizeProfile(input.document.quality[selection.profile], reasons);
+  const selectedProfile = input.recoveryCeiling
+    ? recoveryProfile(naturalProfile, sanitizeProfile(input.document.quality.mobile, reasons)) : naturalProfile;
+  if (input.recoveryCeiling) reasons.push(reason("session-recovery-ceiling"));
   const maxRenderPixels = resolvePixelCap(
     selectedProfile.maxRenderPixels,
     input.absolutePixelCap,
@@ -470,7 +493,7 @@ export function resolveStudioBg3dDeviceQuality(
 
   return Object.freeze({
     mode: input.mode,
-    profile: selection.profile,
+    profile: input.recoveryCeiling ? "mobile" : selection.profile,
     preference: selection.preference,
     cssWidth,
     cssHeight,
@@ -479,6 +502,7 @@ export function resolveStudioBg3dDeviceQuality(
     renderHeight,
     renderPixels,
     maxRenderPixels,
+    antialias: input.document.render.antialias === true && !input.recoveryCeiling,
     shadows,
     shadowMapSize: shadows ? selectedProfile.shadowMapSize : 0,
     textureScale: selectedProfile.textureScale,

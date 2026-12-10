@@ -362,9 +362,12 @@ for (const width of [320, 390, 912, 1024, 1280]) {
     const firstWork = library.locator('[data-studio-first-work="true"]');
     await expect(firstWork).toBeVisible();
     await expect(firstWork.getByText("이 기기에 저장되는 세로 웹툰", { exact: true })).toBeVisible();
-    const startOptions = firstWork.locator("details").filter({ has: page.locator("summary", { hasText: /^다른 시작$/u }) });
+    const importFiles = firstWork.getByRole("link", { name: "파일 가져오기", exact: true });
+    await expect(importFiles).toBeVisible();
+    await expect(importFiles).toHaveAttribute("href", "/studio/import");
+    const startOptions = firstWork.locator("details.studio-library-first-options");
     const startSummary = startOptions.locator(":scope > summary");
-    const otherStarts = startOptions.getByRole("link", { name: "다른 방법으로 시작", exact: true, includeHidden: true });
+    const otherStarts = startOptions.locator('a[data-studio-library-other-starts="true"]');
     const practice = startOptions.getByRole("link", { name: "실습 과정으로 배우기", exact: true, includeHidden: true });
     await expect(startOptions).toHaveJSProperty("open", false);
     await expect(otherStarts).toBeHidden();
@@ -459,6 +462,14 @@ for (const width of [320, 390, 1440]) {
       await link.scrollIntoViewIfNeeded(); await expect(link).toBeVisible();
       await link.click({ trial: true });
     }
+    const upload = storage.getByRole("button", { name: "대용량 파일 올리기", exact: true });
+    await upload.press("Enter");
+    const uploadDialog = page.getByRole("dialog", { name: "대용량 파일 올리기", exact: true });
+    await expect(uploadDialog).toBeVisible();
+    await expect(uploadDialog.getByLabel("파일 선택", { exact: true })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(uploadDialog).toBeHidden();
+    await expect(upload).toBeFocused();
     await managementSummary.press("Enter");
     await expect(management).toHaveJSProperty("open", false);
     await expect(views).toBeVisible();
@@ -475,6 +486,7 @@ for (const width of [320, 390, 1440]) {
     await views.locator('a[href="/studio?view=archived"]').click();
     await expect(page).toHaveURL(/\/studio\?view=archived$/u);
     // 보관함 진입은 목록 도구를 새로 마운트하므로 새 화면의 접힌 보기를 다시 연다.
+    await expect(library.getByText("관리할 작품 6", { exact: true })).toBeVisible();
     const archiveOptions = library.locator("details.studio-library-list-options");
     const archiveSummary = archiveOptions.locator(":scope > summary");
     await expect(archiveOptions).toHaveJSProperty("open", false);
@@ -484,7 +496,6 @@ for (const width of [320, 390, 1440]) {
     await expect(archiveSummary).toBeFocused();
     const archiveViews = archiveOptions.getByRole("navigation", { name: "내 작업 보기", exact: true });
     await expect(archiveViews.locator('a[aria-current="page"]')).toHaveAttribute("href", "/studio?view=archived");
-    await expect(page.getByText("관리할 작품 6", { exact: true })).toBeVisible();
   });
 }
 

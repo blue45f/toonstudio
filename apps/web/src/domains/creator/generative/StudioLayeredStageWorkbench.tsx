@@ -1,5 +1,5 @@
-import { Brush, Download, FileUp, Image, Info, Network, Palette, PenTool, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { Brush, Download, FileUp, Image, Info, Palette, PenTool, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 import {
   LAYERED_DRAWING_STAGES,
@@ -13,6 +13,7 @@ import {
 } from "@toonstudio/studio-brush-platform/pressure-stabilization-presets";
 import { LAYERED_PSD_LIMITS } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
 
+import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -21,8 +22,6 @@ import { useApp } from "@/shared/lib/store";
 import { StudioDetailSection } from "../components/StudioDetailSection";
 
 import {
-  BALLOON_SAFE_ZONE_LABELS_KO,
-  BALLOON_SAFE_ZONE_LAYOUTS,
   balloonSafeZoneShortBadgeKo,
   type BalloonSafeZoneMaskLayout,
 } from "../ai/studio-comfy-balloon-safezone-mask";
@@ -56,7 +55,7 @@ import {
   serializeLayerComfyRecipeManifestJson,
   type LayerComfyRecipeMap,
 } from "./layered-stage-comfy-recipe-store";
-import { LayeredStageCollabAndGuideControls } from "./LayeredStageCollabAndGuideControls";
+import { LayeredStageCollabAndGuideControls, LayeredStageControlNetGuideActions } from "./LayeredStageCollabAndGuideControls";
 import { LayeredStageComfyRecipeCard } from "./LayeredStageComfyRecipeCard";
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import {
@@ -72,6 +71,8 @@ import { exportWorkbenchToLayeredPsd, importLayeredPsdIntoWorkbench } from "./la
 import { LayeredStageProjectSession } from "./LayeredStageProjectSession";
 import { layeredProjectDocumentId, useLayeredStageDocument } from "./use-layered-stage-document";
 import { useLayeredStageGeneration, type LayeredStageOperation } from "./use-layered-stage-generation";
+
+const LocalIllustrationPanel = lazy(() => import("../illustration/LocalIllustrationPanel"));
 
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const STAGE_ICONS = [Brush, PenTool, Palette, Image];
@@ -117,6 +118,8 @@ function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incoming
   const uid = useId();
   const documentState = useLayeredStageDocument(actorId, documentId);
   const doc = documentState.document;
+  const sessionRevision = getAuthSessionRevision();
+  const [illustrationOpen, setIllustrationOpen] = useState(false);
   const documentIdentity = documentState.documentIdentity;
   const previousDocumentIdentity = useRef(documentIdentity);
   const [tool, setTool] = useState<"ink-pen" | "eraser" | "region-select">("ink-pen");
@@ -532,6 +535,9 @@ function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incoming
         <div className="flex flex-wrap gap-2">
           <input ref={fileInputRef} type="file" accept=".psd,.psb,image/png,image/jpeg,image/webp" hidden
             onChange={(event) => { const file = event.target.files?.[0]; if (file) importFile(file); event.currentTarget.value = ""; }} />
+          <button type="button" className={BUTTON} aria-expanded={illustrationOpen} onClick={() => setIllustrationOpen(open => !open)}>
+            {bt("기기에서 작화", "On-device illustration")}
+          </button>
           <button type="button" className={BUTTON} disabled={locked} onClick={() => fileInputRef.current?.click()}>
             <FileUp size={16} aria-hidden="true" />{bt("가져오기", "Import")}</button>
           <StudioDetailSection title={bt("내보내기", "Export")} icon={<Download size={16} />} className="border-0">
@@ -542,7 +548,7 @@ function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incoming
               <button type="button" data-testid="layered-export-recipe-sidecar-btn" className={BUTTON} disabled={documentState.hydrating} onClick={exportRecipeSidecar}>{bt("사이드카 레시피 내보내기", "Export recipe sidecar")}</button>
               <input ref={sidecarInputRef} data-testid="layered-import-recipe-sidecar-input" type="file" accept=".json,application/json" hidden onChange={(event) => { const f = event.target.files?.[0]; if (f) importRecipeSidecar(f); event.currentTarget.value = ""; }} />
               <button type="button" data-testid="layered-import-recipe-sidecar-btn" className={BUTTON} disabled={locked} onClick={() => sidecarInputRef.current?.click()}>{bt("사이드카 레시피 복원", "Restore recipe sidecar")}</button>
-              <LayeredStageCollabAndGuideControls
+              <LayeredStageCollabAndGuideControls key={JSON.stringify([actorId, sessionRevision, documentIdentity])}
                 actorId={actorId}
                 doc={doc}
                 moodId={moodId}
@@ -560,30 +566,19 @@ function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incoming
               />
             </div>
           </StudioDetailSection>
-          <select
-            aria-label={bt("ControlNet 가이드 말풍선 안전영역 마스크", "Balloon safe-zone mask for ControlNet guide")}
-            data-testid="layered-balloon-safezone-select"
-            value={balloonSafeZoneLayout}
-            disabled={documentState.hydrating}
-            onChange={(event) => setBalloonSafeZoneLayout(event.target.value as BalloonSafeZoneMaskLayout)}
-            className="min-h-11 rounded-xl border border-line bg-panel px-2.5 text-xs font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
-          >
-            {BALLOON_SAFE_ZONE_LAYOUTS.map((opt) => (
-              <option key={opt} value={opt}>{BALLOON_SAFE_ZONE_LABELS_KO[opt]}</option>
-            ))}
-          </select>
-          <button
-            type="button"
-            data-testid="layered-send-layer-to-controlnet-btn"
-            className={cn(BUTTON, "border-accent/45 text-accent")}
-            disabled={documentState.hydrating}
-            onClick={sendActiveLayerToControlNet}
-          >
-            <Network size={14} aria-hidden="true" />
-            {bt("현재 레이어 → ControlNet 가이드", "Send layer to ControlNet guide")}
-          </button>
+          <LayeredStageControlNetGuideActions layout={balloonSafeZoneLayout} disabled={documentState.hydrating}
+            buttonClass={BUTTON} onChangeLayout={setBalloonSafeZoneLayout} onSend={sendActiveLayerToControlNet} />
         </div>
       </header>
+      {illustrationOpen && <Suspense fallback={<p role="status">{bt("작화 도구 여는 중…", "Loading illustration tools…")}</p>}>
+        <LocalIllustrationPanel key={JSON.stringify([actorId, sessionRevision, documentIdentity, documentState.revision])}
+          artwork={doc} region={region} locked={locked || Boolean(documentState.storageError)}
+          onApply={layers => documentState.edit(previous => {
+            if (getAuthSessionRevision() !== sessionRevision || getAuthUserId() !== actorId
+              || !documentState.isCurrentDocument(documentIdentity, documentState.revision) || previous !== doc) throw new Error(bt("원고가 바뀌었어요.", "The artwork changed."));
+            return { ...previous, layers: [...layers, ...previous.layers], activeLayerId: layers.find(layer => layer.kind === "raster")?.id ?? previous.activeLayerId };
+          })} />
+      </Suspense>}
       <LayeredStageDocumentTransferControls actorId={actorId} documentState={documentState} locked={locked}
         buttonClass={BUTTON} layerRecipes={layerRecipes} onRestoreRecipes={restoreRecipes}
         incomingPsd={incomingPsd} onDismissPsd={onDismissPsd} onDownloadBlob={download} />

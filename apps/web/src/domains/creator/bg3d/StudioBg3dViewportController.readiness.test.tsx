@@ -28,6 +28,26 @@ function view(projection: "perspective" | "orthographic"): StudioBg3dCameraSetti
 }
 
 describe("실제 카메라 controller의 복원 준비 경계", () => {
+  it("현재 readView와 focus·zoom이 2점 잠금을 유지하고 명시적 프리셋은 해제한다", () => {
+    const camera = new THREE.PerspectiveCamera(50, 2, 0.1, 1000);
+    const controls = new OrbitControls(camera, document.createElement("div"));
+    portal.read = () => ({ camera, controls, size: { width: 800, height: 400 } });
+    const onReady = vi.fn<(api: BgViewportApi | null) => void>();
+    const rendered = render(<BgViewportController onReady={onReady} />);
+    try {
+      const api = onReady.mock.lastCall?.[0]; if (!api) throw new Error("실제 카메라 API가 필요합니다.");
+      expect(api.applyView({ ...view("perspective"), twoPointLocked: true, up: [0, 1, 0], lensShift: [0, 0] })).toBe(true);
+      expect(api.readView().twoPointLocked).toBe(true);
+      api.focusOn([3, 5, -2]); expect(api.zoomBy(1.2)).toBe(true);
+      expect(api.readView().twoPointLocked).toBe(true);
+      expect(api.readView().position[1]).toBeCloseTo(api.readView().target[1], 10);
+      expect(controls.minPolarAngle).toBe(Math.PI / 2);
+      expect(api.applyPreset("default")).toBe(true);
+      expect(api.readView().twoPointLocked).toBe(false);
+      expect([controls.minPolarAngle, controls.maxPolarAngle]).toEqual([0, Math.PI]);
+    } finally { rendered.unmount(); controls.dispose(); }
+  });
+
   it("R3F size가 오래돼도 호출 시점의 실제 DOM 크기를 사용하고 무효 DOM은 fallback한다", () => {
     const camera = new THREE.OrthographicCamera();
     const controls = new OrbitControls(camera, document.createElement("div"));

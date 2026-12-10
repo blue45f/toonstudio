@@ -1,6 +1,6 @@
 /** 배포 전후 공개 웹의 실제 바이트를 검사한다. 브라우저·원고 복구 검증은 별도다. */
 import { createHash, randomUUID } from "node:crypto";
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const RELEASE_SCHEMA = "toonstudio.web-release-transition.v1";
@@ -261,6 +261,64 @@ function validateEvidence(release, previous = false) {
   }
 }
 
+function verifyArchivedFile(previousDist, name, file) {
+  const bytes = readLocal(previousDist, name);
+  requireCondition(bytes.length === file.bytes && hash(bytes) === file.sha256,
+    `${file.path}: 로컬 보관본이 이전 운영 바이트와 다릅니다.`);
+  return bytes;
+}
+
+/** 이전 빌드 보관본에서 검증된 JS/CSS만 후보에 보존한다. HTML·SW·메타데이터는 복사하지 않는다. */
+export function stageRetainedWebAssets({ previous, target, previousDist, distDirectory }) {
+  validateEvidence(previous, true);
+  validateEvidence(target);
+  requireCondition(previous.assetBytesVerified === true && previous.releaseSha !== target.releaseSha,
+    "서로 다른 이전 운영·후보 빌드의 검증 증거가 필요합니다.");
+  for (const directory of [previousDist, distDirectory]) {
+    const info = lstatSync(directory);
+    requireCondition(info.isDirectory() && !info.isSymbolicLink(), "보관본과 후보는 일반 디렉터리여야 합니다.");
+  }
+  const targetByPath = new Map(target.files.map((file) => [file.path, file]));
+  const staged = [];
+  let retainedBytes = 0;
+
+  for (const previousFile of previous.files) {
+    if (SIDECARS.includes(previousFile.path)) continue;
+    const name = previousFile.path.slice(1);
+    const candidateFile = targetByPath.get(previousFile.path);
+    requireCondition(!candidateFile || (candidateFile.sha256 === previousFile.sha256 && candidateFile.bytes === previousFile.bytes),
+      `${previousFile.path}: 이전과 새 빌드가 같은 URL에 다른 바이트를 담고 있습니다.`);
+    let candidate;
+    try { candidate = readLocal(distDirectory, name); }
+    catch (error) { if (error?.code !== "ENOENT") throw error; }
+    if (candidate) {
+      requireCondition(candidate.length === previousFile.bytes && hash(candidate) === previousFile.sha256,
+        `${previousFile.path}: 후보에 같은 이름의 다른 파일이 있습니다.`);
+      continue;
+    }
+    requireCondition(!candidateFile, `${previousFile.path}: 후보 매니페스트의 파일이 없습니다.`);
+    verifyArchivedFile(previousDist, name, previousFile);
+    retainedBytes += previousFile.bytes;
+    requireCondition(retainedBytes <= MAX_TOTAL_BYTES, "보존 코드의 크기 한도를 초과했습니다.");
+    staged.push({ name, previousFile });
+  }
+
+  // 전체 입력을 확인한 뒤에만 쓰고, 파일 하나씩 다시 검증하여 동시에 메모리에 쌓지 않는다.
+  for (const { name, previousFile } of staged) {
+    const bytes = verifyArchivedFile(previousDist, name, previousFile);
+    const parts = name.split("/");
+    let directory = distDirectory;
+    for (const part of parts.slice(0, -1)) {
+      directory = join(directory, part);
+      try { mkdirSync(directory); } catch (error) { if (error.code !== "EEXIST") throw error; }
+      const info = lstatSync(directory);
+      requireCondition(info.isDirectory() && !info.isSymbolicLink(), "보존 경로는 일반 디렉터리여야 합니다.");
+    }
+    writeFileSync(join(directory, parts.at(-1)), bytes, { flag: "wx" });
+  }
+  return { retainedAssetCount: previous.assetPaths.length, stagedAssetCount: staged.length, stagedBytes: retainedBytes };
+}
+
 function report(reader, fields = {}) {
   return { schema: RELEASE_SCHEMA, scope: "public-http-release-transition", browserVerified: false, fullStudioVerified: false,
     baseUrl: reader.base, checkedAt: new Date().toISOString(), ok: false, checks: [], ...fields };
@@ -273,13 +331,21 @@ async function missingChecks(reader, releaseSha) {
   });
 }
 
-export async function verifyWebReleaseTransition({ previous, target, ...options }) {
+export async function verifyWebReleaseTransition({ previous, target, preview = false, ...options }) {
   validateEvidence(previous, true);
   validateEvidence(target);
   requireCondition(previous.releaseSha !== target.releaseSha, "이전 SHA와 대상 SHA가 같습니다. 실제 배포 전환을 증명하지 못합니다.");
   const reader = createReader(options);
-  requireCondition(previous.baseUrl === reader.base, "이전 배포 증거의 origin이 검사 대상과 다릅니다.");
-  const result = report(reader, { previousReleaseSha: previous.releaseSha, targetReleaseSha: target.releaseSha,
+  if (preview) {
+    requireCondition(["127.0.0.1", "localhost", "[::1]"].includes(new URL(reader.base).hostname),
+      "배포 전 미리보기는 loopback 주소에서만 검사합니다.");
+    normalizeReleaseBaseUrl(previous.baseUrl);
+    requireCondition(previous.assetBytesVerified === true, "이전 운영 자산의 응답 바이트를 먼저 수집하세요.");
+  } else {
+    requireCondition(previous.baseUrl === reader.base, "이전 배포 증거의 origin이 검사 대상과 다릅니다.");
+  }
+  const result = report(reader, { ...(preview ? { scope: "local-http-release-preview" } : {}),
+    previousReleaseSha: previous.releaseSha, targetReleaseSha: target.releaseSha,
     previousBuildId: previous.buildId, targetBuildId: target.buildId, coverage: target.coverage, retainedAssetCount: previous.assetPaths.length });
   const expected = new Map(target.files.map((file) => [file.path, file]));
   for (const file of previous.files.filter((file) => previous.assetPaths.includes(file.path))) {

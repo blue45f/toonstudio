@@ -57,7 +57,7 @@ export function LtRangeControl({
         id={id}
         type="range"
         aria-valuetext={valueText}
-        className="col-span-2 h-11 w-full cursor-pointer accent-accent disabled:cursor-not-allowed sm:h-8"
+        className="col-span-2 h-11 w-full cursor-pointer accent-accent disabled:cursor-not-allowed"
         disabled={disabled}
         max={max}
         min={min}
@@ -287,7 +287,7 @@ export function BgAnimationPlayhead({
     <div className="min-w-0">
       <input
         aria-label="애니메이션 시간"
-        className="h-11 w-full sm:h-8 pointer-coarse:h-11"
+        className="h-11 w-full"
         type="range"
         min="0"
         max={durationSeconds}

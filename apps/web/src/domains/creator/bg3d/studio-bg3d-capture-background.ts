@@ -38,17 +38,18 @@ export function createStudioBg3dCaptureBackgroundSnapshot(input: {
   }
   const insertPlan = modeResult.plan;
   const preset = getSkyPreset(input.background.skyPresetId);
+  const clearColor = input.background.backplate?.enabled ? input.background.color : preset.clearColor;
   const panoramaRotation = normalizePanoramaRotationDegrees(input.background.panoramaRotation);
   const background = Object.freeze({
     ...input.background,
     mode: insertPlan.documentBackgroundMode,
-    color: preset.clearColor,
+    color: clearColor,
     skyPresetId: preset.id,
     panoramaRotation,
   });
   return Object.freeze({
     background,
-    clearColor: preset.clearColor,
+    clearColor,
     panoramaRotation,
     skyPresetId: preset.id,
     transparent: insertPlan.transparent,

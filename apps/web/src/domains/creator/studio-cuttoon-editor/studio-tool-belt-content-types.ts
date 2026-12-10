@@ -30,6 +30,7 @@ import type { StudioClip } from "../studio-clips";
 import type { DrawMode, StudioMenu, Tool } from "../studio-editor-tool-model";
 import type { El, ImageEl } from "../studio-element-model";
 import type { StudioEmeresLibraryItem } from "../studio-emeres-library";
+import type { StudioInspectorRoute } from "../studio-inspector-layout";
 import type {
   MagicResizePreset,
   MagicResizeStrategy,
@@ -204,6 +205,7 @@ export interface StudioToolBeltContentHandlers {
   onUploadAsset: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
   onUseSharedAsset: (asset: SharedAssetCatalogItem) => Promise<void>;
   openFeatureTutorial: (tutorialId?: string | null) => void;
+  openInspectorRoute: (route: StudioInspectorRoute) => void;
   pendingTextAiProviderContext: () => import( "../ai/studio-ai-provenance-recorder").StudioAiOperationProviderContext;
   redo: () => void;
   rememberColor: (c: string) => void;

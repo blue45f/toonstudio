@@ -14,13 +14,20 @@ export type StoryNativeHandoff = Omit<z.infer<typeof handoffSchema>, "document">
 export function storyHandoffOwner(): string { return getAuthUserId() ?? "guest"; }
 function key(token: string) { return `story-native-handoff:${tokenSchema.parse(token)}`; }
 
+const incompatibleHandoffParameters = ["version", "role", "id", "remix", "draft", "mode", "room", "storyHandoff"];
+
 export function storyNativeTarget(href: string, projectId: string, storage: Storage = window.localStorage) {
   if (!href.startsWith("/studio/") || href.startsWith("//")) throw new Error("이 프로젝트의 기존 원고를 선택해 주세요.");
   const url = new URL(href, "https://toonstudio.invalid");
+  if (incompatibleHandoffParameters.some((name) => url.searchParams.has(name))) {
+    throw new Error("현재 편집할 수 있는 프로젝트 원고를 선택해 주세요.");
+  }
   const route = parseStudioWorkspaceRoute({ pathname: url.pathname, search: url.search });
   if (!route.valid || route.projectId !== projectId || !route.documentId || !["canvas", "comic"].includes(route.surface)) throw new Error("인계 대상 원고의 소속을 확인하지 못했어요.");
   const target = readStudioEpisodeDocumentTargets(storage, projectId).documents.find((document) => document.id === route.documentId);
-  if (!target) throw new Error("대상 원고가 삭제·보관되었거나 편집할 수 없어요.");
+  if (!target || !route.documentWorkspace || !target.allowedWorkspaces.includes(route.documentWorkspace)) {
+    throw new Error("대상 원고가 삭제·보관되었거나 편집할 수 없어요.");
+  }
   return { target, url };
 }
 
@@ -61,6 +68,7 @@ export async function prepareStoryNativeHandoff(document: PlotrDocumentState, hr
   signal.throwIfAborted();
   if (storyHandoffOwner() !== owner) throw new Error("계정이 바뀌어 인계를 중단했어요.");
   storyNativeTarget(href, valid.projectId);
+  url.searchParams.set("workspace", "draw");
   url.searchParams.set("storyHandoff", handoff.token);
   return `${url.pathname}${url.search}${url.hash}`;
 }

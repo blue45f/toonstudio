@@ -6,7 +6,7 @@ import {
   MessageCircle,
   Search,
   ShieldCheck,
-  Sparkles,
+  Paintbrush,
   UserRound,
   UsersRound,
   Wrench,
@@ -190,7 +190,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
       destination("/hub", "둘러보기", "Explore hub", "작품, 소재, 창작자, 학습 찾기", "Find works, materials, creators and learning"),
       destination("/about/studio", "스튜디오 소개", "Studio introduction", "기존 제작 가이드와 서비스 기능 살펴보기", "Explore the preserved production guides and features"),
       destination("/collaborate/positions", "조건별 인력 모집", "Find hiring positions", "역할, 도구, 보수 조건으로 모집 자리 찾기", "Find positions by role, tools and compensation"),
-      destination("/team/recruiting", "인재·지원 관리", "Recruiting workspace", "이력서, 지원, 제안, 면접, 합류를 관리", "Manage resumes, applications, offers, interviews and onboarding"),
+      destination("/team/recruiting", "받은 지원 관리", "Applications", "이력서, 지원, 제안, 면접, 합류를 관리", "Manage resumes, applications, offers, interviews and onboarding"),
       destination("/collaborate/gallery", "창작자 경력·포트폴리오", "Creator career gallery", "공개에 동의한 경력과 포트폴리오 링크 살펴보기", "Explore opted-in career records and portfolio links"),
       destination("/ecosystem", "창작 생태계", "Creator ecosystem", "창작 생태계 서비스 찾기", "Explore creator ecosystem services"),
       destination("/ecosystem/collaboration", "협업 연결", "Collaboration", "협업 서비스를 살펴보기", "Explore collaboration services"),
@@ -252,7 +252,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
   },
   {
     id: "drawing-character-media",
-    icon: Sparkles,
+    icon: Paintbrush,
     label: { ko: "드로잉, 캐릭터, 미디어", en: "Drawing, character & media" },
     description: {
       ko: "웹툰 컷, 브러시, 캐릭터, 애니메이션, 사운드 제작 도구",
@@ -520,7 +520,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
         "기술 자료의 시작점: 읽는 길, 웹, 2D, 3D, 저장, 협업 기술과 신뢰 원칙",
         "The engineering starting point: reading routes, plus the web, 2D, 3D, storage, collaboration and trust foundations",
       ),
-      destination("/tech", "차세대 기술 쇼케이스", "Next-Gen Tech Showcase", "WebGPU·로컬 저장, 협업, Remotion, AI 기술 살펴보기", "Explore WebGPU, local storage, collaboration, Remotion and AI technology"),
+      destination("/tech", "기술 쇼케이스", "Next-Gen Tech Showcase", "WebGPU·로컬 저장, 협업, Remotion, AI 기술 살펴보기", "Explore WebGPU, local storage, collaboration, Remotion and AI technology"),
       destination("/tech/infrastructure", "기술 쇼케이스 · 인프라 구성도", "Tech showcase: infrastructure", "엣지·서울 원점·AI 워터폴과 무과금 안전핀을 단독 화면으로 보는 분산 인프라 구성도", "Standalone view of the distributed edge, origin, AI waterfall and zero-overage infrastructure blueprint"),
       destination("/docs/infrastructure", "인프라 기술 문서", "Infrastructure documentation", "분산 인프라 구조와 공급자별 과금 안전 등급을 문서 경로로 바로 열람", "Direct documentation route for the distributed infrastructure architecture and provider safety tiers"),
       destination(

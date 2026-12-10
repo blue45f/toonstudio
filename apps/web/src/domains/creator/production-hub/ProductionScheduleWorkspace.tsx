@@ -44,13 +44,14 @@ import {
   type TaskInlineDraft,
 } from "./ProductionScheduleViews";
 import "./production-schedule-workspace.css";
+import { ScheduleFlowView } from "./schedule-flow/ScheduleFlowView";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 
-export type ScheduleView = "timeline" | "calendar" | "list" | "workload";
+export type ScheduleView = "timeline" | "calendar" | "list" | "workload" | "flow";
 export type ScheduleSortKey = "due-asc" | "risk-desc" | "hours-desc" | "title-asc";
 type ExecuteCommand = (command: ProductionClientCommand, message: string) => Promise<void>;
 type RiskLevel = ScheduleRiskLevel;
@@ -511,6 +512,7 @@ export function ProductionScheduleWorkspace({
               <button type="button" aria-pressed={view === "calendar"} className={cn("min-h-9 rounded-lg px-3 text-xs font-semibold", view === "calendar" ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")} onClick={() => setView("calendar")}>캘린더</button>
               <button type="button" aria-pressed={view === "list"} className={cn("min-h-9 rounded-lg px-3 text-xs font-semibold", view === "list" ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")} onClick={() => setView("list")}>목록</button>
               <button type="button" aria-pressed={view === "workload"} className={cn("min-h-9 rounded-lg px-3 text-xs font-semibold", view === "workload" ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")} onClick={() => setView("workload")}>워크로드</button>
+              <button type="button" aria-pressed={view === "flow"} className={cn("min-h-9 rounded-lg px-3 text-xs font-semibold", view === "flow" ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")} onClick={() => setView("flow")}>{bt("흐름", "Flow")}</button>
             </div>
             <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={() => void createTask()}><Plus className="size-4" aria-hidden="true" />작업 추가</button>
           </div>
@@ -723,6 +725,8 @@ export function ProductionScheduleWorkspace({
           ) : null}
         </div>
       ) : null}
+
+      {view === "flow" ? <ScheduleFlowView tasks={tasks} isSample={aggregate.projectId === "sample-project"} empty={renderEmptyFilteredTasks} /> : null}
 
       <div className="p-4 pt-0 space-y-5">
         <ProductionBatchScheduleSuite />

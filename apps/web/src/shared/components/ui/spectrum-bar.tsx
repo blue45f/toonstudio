@@ -1,12 +1,24 @@
 import { useState } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
 
-import { spectrumGradient, genreTextColor } from "@/shared/lib/genre-color";
-import { cn } from "@/shared/lib/utils";
+import { InkBarMultiples } from "@/shared/components/manuscript/chart/InkBarMultiples";
+import { InkChartPlate } from "@/shared/components/manuscript/chart/InkChartPlate";
+import { SplitTape } from "@/shared/components/manuscript/chart/SplitTape";
+import { SpectrumSplitBar } from "@/shared/components/manuscript/chart/SpectrumSplitBar";
+import type { Bi, StampKind } from "@/shared/components/manuscript/core/print-types";
+import { useRoutePlate } from "@/shared/components/manuscript/core/route-plate";
+import { usePrintCopy } from "@/shared/components/manuscript/core/use-print-copy";
 import { useInView } from "@/shared/hooks/use-in-view";
+import { cn } from "@/shared/lib/utils";
 
-// 장르 믹스 스펙트럼 — 작품의 장르들을 가로 그라디언트로.
-// 시그니처 데이터 모티프: reveal 시 좌→우로 채워지고(reveal),
-// interactive 모드에선 커서 스크럽으로 그 지점의 장르를 짚어준다.
+const GENRES_LABEL: Bi = { ko: "장르", en: "Genres" };
+const SPECTRUM_LABEL: Bi = { ko: "장르 스펙트럼", en: "Genre spectrum" };
+
+/**
+ * 장르 띠 — 작품의 장르를 같은 몫의 구간으로(먹 / 판 망점 70% / 판 망점 30% …). 장르가 없으면 그리지 않는다.
+ * 6px 미만은 카드 가장자리용 가는 띠, 그 이상은 구간 이름이 칸 안에 찍힌 분할 막대.
+ * interactive 면 슬라이더: 포인터로 짚거나 화살표·Home·End 로 구간을 옮기면 그 장르 이름이 뜬다.
+ */
 export function GenreSpectrum({
   genres,
   className,
@@ -17,158 +29,130 @@ export function GenreSpectrum({
   genres: string[];
   className?: string;
   height?: number;
-  /** 호버 스크럽(플레이헤드 + 장르 라벨) 활성화 */
+  /** 짚기(플레이헤드 + 장르 이름) 켜기 */
   interactive?: boolean;
-  /** 접근성 라벨 (interactive 일 때 role=img 로 노출) */
+  /** 슬라이더 접근 이름 */
   label?: string;
 }) {
-  const [ref, inView] = useInView<HTMLDivElement>();
-  const [scrub, setScrub] = useState<{ x: number; genre: string } | null>(null);
+  const { text } = usePrintCopy();
+  const plate = useRoutePlate();
+  const [active, setActive] = useState<number | null>(null);
+  const list = genres.map((genre) => genre.trim()).filter(Boolean);
+  if (list.length === 0) return null;
+  const last = list.length - 1;
+  const current = active ?? 0;
 
-  const list = genres.length ? genres : ["로맨스", "판타지", "액션"];
-  const fillGenre = (ratio: number) => {
-    if (list.length <= 1) return list[0];
-    const idx = Math.min(list.length - 1, Math.round(ratio * (list.length - 1)));
-    return list[idx];
-  };
-  const scrubIndex = scrub ? Math.min(list.length - 1, Math.round(scrub.x * (list.length - 1))) : 0;
-
-  function onMove(event: React.PointerEvent<HTMLDivElement>) {
-    if (!interactive) return;
-    const rect = ref.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0) return;
-    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-    setScrub({ x: ratio, genre: fillGenre(ratio) });
+  function onMove(event: PointerEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width === 0) return;
+    const ratio = Math.min(0.9999, Math.max(0, (event.clientX - rect.left) / rect.width));
+    setActive(Math.floor(ratio * list.length));
   }
 
-  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (!interactive) return;
-    const last = list.length - 1;
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     let next: number;
-    if (event.key === "ArrowRight" || event.key === "ArrowUp") next = Math.min(last, scrubIndex + 1);
-    else if (event.key === "ArrowLeft" || event.key === "ArrowDown") next = Math.max(0, scrubIndex - 1);
+    if (event.key === "ArrowRight" || event.key === "ArrowUp") next = Math.min(last, current + 1);
+    else if (event.key === "ArrowLeft" || event.key === "ArrowDown") next = Math.max(0, current - 1);
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = last;
     else return;
     event.preventDefault();
-    const ratio = last === 0 ? 0 : next / last;
-    setScrub({ x: ratio, genre: list[next] });
+    setActive(next);
   }
 
+  const art = height < 6
+    ? <SplitTape count={list.length} plate={plate} height={height} active={active ?? undefined} />
+    : (
+      <SpectrumSplitBar
+        bare
+        plate={plate}
+        rows={[{ label: GENRES_LABEL, unit: { ko: "", en: "" }, parts: list.map((genre) => ({ label: { ko: genre, en: genre }, value: 1 })) }]}
+      />
+    );
+
+  if (!interactive) {
+    return <div className={cn("w-full", className)} aria-hidden={height < 6 ? true : undefined}>{art}</div>;
+  }
   return (
     <div
-      ref={ref}
-      className={cn(
-        "group/spectrum relative w-full overflow-hidden rounded-full",
-        interactive && "cursor-ew-resize",
-        className
-      )}
-      style={{ height }}
+      className={cn("relative w-full cursor-ew-resize touch-pan-y", className)}
       onPointerMove={onMove}
-      onPointerLeave={() => setScrub(null)}
+      onPointerLeave={() => setActive(null)}
       onKeyDown={onKeyDown}
-      // 키보드·터치 사용자를 위한 슬라이더 의미 부여 (포인터 스크럽과 동일한 정보).
-      role={interactive ? "slider" : undefined}
-      tabIndex={interactive ? 0 : undefined}
-      aria-label={interactive ? (label ?? `장르 스펙트럼: ${list.join(", ")}`) : undefined}
-      aria-valuemin={interactive ? 0 : undefined}
-      aria-valuemax={interactive ? Math.max(0, list.length - 1) : undefined}
-      aria-valuenow={interactive ? scrubIndex : undefined}
-      aria-valuetext={interactive ? (scrub?.genre ?? list[scrubIndex]) : undefined}
-      aria-hidden={interactive ? undefined : true}
+      onBlur={() => setActive(null)}
+      role="slider"
+      tabIndex={0}
+      aria-label={label ?? `${text(SPECTRUM_LABEL)}: ${list.join(", ")}`}
+      aria-valuemin={0}
+      aria-valuemax={last}
+      aria-valuenow={current}
+      aria-valuetext={list[current]}
     >
-      {/* 어둑한 트랙 (채워지기 전 잔상) */}
-      <div
-        className="absolute inset-0 opacity-25"
-        style={{ background: spectrumGradient(list) }}
-      />
-      {/* 채움 — clip-path inset 로 좌→우 reveal. transform 대신 clip(레이아웃 무관). */}
-      <div
-        className="absolute inset-0 transition-[clip-path] duration-[900ms] ease-out-quint"
-        style={{
-          background: spectrumGradient(list),
-          clipPath: inView ? "inset(0 0 0 0)" : "inset(0 100% 0 0)",
-        }}
-      />
-      {/* 스크럽 플레이헤드 */}
-      {interactive && scrub && (
+      <div aria-hidden="true">{art}</div>
+      {active !== null ? (
         <span
-          className="pointer-events-none absolute inset-y-0 w-px bg-fg/80 mix-blend-screen"
-          style={{ left: `${scrub.x * 100}%` }}
-          aria-hidden
-        />
-      )}
-      {/* 스크럽 장르 라벨 */}
-      {interactive && scrub && (
-        <span
-          className="pointer-events-none absolute -top-7 z-10 -translate-x-1/2 whitespace-nowrap rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-medium shadow-sm"
-          style={{
-            left: `${Math.min(92, Math.max(8, scrub.x * 100))}%`,
-            color: genreTextColor(scrub.genre, 0.82),
-          }}
-          aria-hidden
+          className="pointer-events-none absolute -top-7 z-10 -translate-x-1/2 whitespace-nowrap rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg shadow-sm"
+          style={{ left: `${Math.min(92, Math.max(8, ((active + 0.5) / list.length) * 100))}%` }}
+          aria-hidden="true"
         >
-          {scrub.genre}
+          {list[active]}
         </span>
-      )}
+      ) : null}
     </div>
   );
 }
 
-// 평점 분포 바 (1~5점 누적) — 스펙트럼 톤. reveal 시 좌→우로 채워짐.
+const RATING_SCORES = [5, 4, 3, 2, 1] as const;
+// 점수는 숫자만(예전과 같은 글자 수). "점수" 는 표 머리와 그림 접근 이름이 맡는다.
+const RATING_CATEGORIES: readonly Bi[] = RATING_SCORES.map((score) => ({ ko: `${score}`, en: `${score}` }));
+const RATING_METRIC: Bi = { ko: "점수별 비율", en: "Share by score" };
+const RATING_HEAD: readonly Bi[] = [{ ko: "점수", en: "Score" }, { ko: "비율", en: "Share" }];
+const formatShare = (value: number) => `${Math.round(value)}%`;
+
+/** 점수별 비율(%, 5점 → 1점). 음수·비유한 값은 0으로 막고, 합이 0이면 모두 0. */
+function ratingShares(dist: readonly number[]): number[] {
+  const safe = RATING_SCORES.map((score) => {
+    const value = dist[score - 1];
+    return value !== undefined && Number.isFinite(value) && value > 0 ? value : 0;
+  });
+  const total = safe.reduce((sum, value) => sum + value, 0);
+  return safe.map((value) => (total > 0 ? (value / total) * 100 : 0));
+}
+
+/** 평점 분포 — 도표 판 안의 작은 배수 막대 한 판(5점 → 1점, 가장 많은 점수만 판 망점). */
 export function DistributionBars({
   dist,
   className,
+  stamp,
 }: {
   dist: [number, number, number, number, number];
   className?: string;
+  /** 정직 도장(예: 추정값이면 "estimate"). */
+  stamp?: StampKind;
 }) {
-  const [ref, inView] = useInView<HTMLDivElement>();
-  // 손상된 분포값(음수/비유한)이 들어와도 막대가 깨지지 않도록 방어적으로 0 처리.
-  const safe = dist.map((v) => (Number.isFinite(v) && v > 0 ? v : 0));
-  const total = safe.reduce((a, b) => a + b, 0) || 1;
-  const rows = [5, 4, 3, 2, 1];
-  // 5점=따뜻한 악센트 계열 → 1점=차가운 회색, 점수별 hue
-  const hue = (s: number) => {
-    const map: Record<number, string> = {
-      5: "oklch(0.72 0.185 42)",
-      4: "oklch(0.74 0.13 60)",
-      3: "oklch(0.72 0.07 90)",
-      2: "oklch(0.62 0.04 80)",
-      1: "oklch(0.5 0.03 70)",
-    };
-    return map[s];
-  };
+  const { text } = usePrintCopy();
+  const plate = useRoutePlate();
+  const shares = ratingShares(dist);
+  const top = Math.max(...shares);
+  const emphasis = top > 0 ? shares.indexOf(top) : undefined;
   return (
-    <div ref={ref} className={cn("flex flex-col gap-1.5", className)}>
-      {rows.map((s, i) => {
-        const v = safe[s - 1];
-        const pct = (v / total) * 100;
-        return (
-          <div key={s} className="flex items-center gap-2.5">
-            <span className="numeral w-3 text-right text-xs text-fg-3">{s}</span>
-            <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-raised">
-              <div
-                className="absolute inset-y-0 left-0 origin-left rounded-full transition-transform duration-700 ease-out-quint"
-                style={{
-                  width: `${pct}%`,
-                  backgroundColor: hue(s),
-                  transform: inView ? "scaleX(1)" : "scaleX(0)",
-                  transitionDelay: `${i * 70}ms`,
-                }}
-              />
-            </div>
-            <span className="tnum w-10 text-right text-xs text-fg-3">
-              {pct.toFixed(0)}%
-            </span>
-          </div>
-        );
-      })}
-    </div>
+    <InkChartPlate
+      plate={plate}
+      stamp={stamp}
+      className={className}
+      table={{ head: RATING_HEAD, rows: RATING_CATEGORIES.map((category, i) => [text(category), formatShare(shares[i])]) }}
+    >
+      <InkBarMultiples
+        plate={plate}
+        metrics={[{ key: "share", label: RATING_METRIC, values: shares, format: formatShare }]}
+        categories={RATING_CATEGORIES}
+        emphasisIndex={emphasis}
+      />
+    </InkChartPlate>
   );
 }
 
-// 단일 미터 (트렌드/완독률/몰입지수). 라벨 + 값. reveal 시 채워짐.
+// 단일 미터 (트렌드/완독률/몰입지수). 라벨 + 값. 화면에 들어오면 채워진다. 값 0 은 빈 트랙.
 export function MeterBar({
   value,
   max = 100,
@@ -185,7 +169,8 @@ export function MeterBar({
   suffix?: string;
 }) {
   const [ref, inView] = useInView<HTMLDivElement>();
-  const pct = Math.max(2, Math.min(100, (value / max) * 100));
+  const ratio = Number.isFinite(value) && Number.isFinite(max) && max > 0 ? value / max : 0;
+  const pct = Math.max(0, Math.min(100, ratio * 100));
   return (
     <div ref={ref} className={cn("flex flex-col gap-1", className)}>
       {label && (
@@ -198,17 +183,17 @@ export function MeterBar({
         </div>
       )}
       <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-raised">
-        <div
-          className="absolute inset-y-0 left-0 origin-left rounded-full transition-transform duration-[800ms] ease-out-expo"
-          style={{
-            width: `${pct}%`,
-            backgroundColor: color,
-            transform: inView ? "scaleX(1)" : "scaleX(0)",
-          }}
-        />
+        {pct > 0 ? (
+          <div
+            className="absolute inset-y-0 left-0 origin-left rounded-full transition-transform duration-[800ms] ease-out-expo"
+            style={{
+              width: `${pct}%`,
+              backgroundColor: color,
+              transform: inView ? "scaleX(1)" : "scaleX(0)",
+            }}
+          />
+        ) : null}
       </div>
     </div>
   );
 }
-
-// 장르 도트 (범례용)

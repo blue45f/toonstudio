@@ -19,16 +19,18 @@ describe("6패스 LT 분리 캡처", () => {
     expect(Array.from(ortho.linearDepth)).toEqual([0, .25, 1]);
   });
 
-  it("지원하지 않는 셰이더·알파 컷 재질을 실패로 알린다", () => {
+  it("표준 알파 컷은 허용하고 분리할 수 없는 셰이더·가산 혼합은 실패로 알린다", () => {
     const scene = new THREE.Scene();
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.ShaderMaterial());
     scene.add(mesh);
-    expect(() => assertStudioBg3dThreeSixPassScene(scene)).toThrow(/표준 재질/);
+    expect(() => assertStudioBg3dThreeSixPassScene(scene)).toThrow(/표준 색상/);
     mesh.material.dispose();
     scene.remove(mesh);
     const alpha = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ alphaTest: .5 }));
     scene.add(alpha);
-    expect(() => assertStudioBg3dThreeSixPassScene(scene)).toThrow(/알파 컷/);
+    expect(() => assertStudioBg3dThreeSixPassScene(scene)).not.toThrow();
+    alpha.material.transparent = true; alpha.material.blending = THREE.AdditiveBlending;
+    expect(() => assertStudioBg3dThreeSixPassScene(scene)).toThrow(/혼합/);
     alpha.geometry.dispose(); alpha.material.dispose(); mesh.geometry.dispose();
   });
 

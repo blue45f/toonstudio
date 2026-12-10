@@ -7,10 +7,14 @@ import {
   FileSignature,
   Globe2,
   Radio,
-  ShieldCheck,
   Users,
 } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
+import { useInRouterContext } from "react-router-dom";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useI18n } from "@/shared/lib/i18n-core";
+import Link from "@/shared/navigation/router-link";
 
 import {
   buildCrowdSpatialHash,
@@ -21,7 +25,6 @@ import {
   negotiateFreelancerRate,
   publishOutsourcingQuest,
   queryVisibleCrowdWithLod,
-  summarizeHybridCrowdPresence,
   type DivisionOsCutSliceHandoffPayload,
   type GlobalRegionTimezoneId,
   type HybridCrowdFilterMode,
@@ -41,16 +44,15 @@ import {
   toggleHandRaise,
   toggleScreenShare,
   toggleVoiceMute,
+  PLAZA_LANGUAGE_CODES,
   type PlazaChatMessage,
   type PlazaLanguageCode,
   type PlazaPresenceMode,
   type VoiceSessionState,
 } from "./realtime-meeting-voice-chat-engine";
+import { GlobalFreelancerDirectoryView } from "./StudioGlobalPlazaDirectoryView";
 import { StudioGlobalPlazaMapStage } from "./StudioGlobalPlazaMapStage";
-import {
-  GlobalFreelancerDirectoryView,
-  OutsourcingQuestHandoffView,
-} from "./StudioGlobalPlazaRecruitViews";
+import { OutsourcingQuestHandoffView } from "./StudioGlobalPlazaRecruitViews";
 import { StudioGlobalPlazaVoiceChatDock } from "./StudioGlobalPlazaVoiceChatDock";
 import {
   ACOUSTIC_ROOMS,
@@ -77,6 +79,38 @@ export interface StudioGlobalMmorpgPlazaPanelProps {
 
 const FIXED_BASE_ISO = "2026-11-21T15:00:00.000Z";
 const DEFAULT_CROWD_COUNT = 60;
+const RECRUITING_PLAZA_HREF = "/collaborate?view=plaza";
+const POST_LISTING_HREF = "/collaborate/new";
+
+/** 단위 시험(라우터 밖)과 앱(라우터 안) 모두에서 앱 라우터로 이동한다. */
+function PanelNavLink({
+  href,
+  testId,
+  children,
+}: {
+  readonly href: string;
+  readonly testId: string;
+  readonly children: ReactNode;
+}) {
+  const inRouter = useInRouterContext();
+  if (inRouter) {
+    return (
+      <Link href={href} data-testid={testId} className="gpp-btn shrink-0">
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a href={href} data-testid={testId} className="gpp-btn shrink-0">
+      {children}
+    </a>
+  );
+}
+
+function initialViewerLang(appLang: string): PlazaLanguageCode {
+  const code = appLang.slice(0, 2);
+  return (PLAZA_LANGUAGE_CODES as readonly string[]).includes(code) ? (code as PlazaLanguageCode) : "en";
+}
 
 export function StudioGlobalMmorpgPlazaPanel({
   entryContext = "virtual-space",
@@ -84,7 +118,12 @@ export function StudioGlobalMmorpgPlazaPanel({
   episodeId = "episode-12",
   className,
 }: StudioGlobalMmorpgPlazaPanelProps) {
+  const bt = useBilingual("StudioGlobalPlazaPanel");
+  const appLang = useI18n((state) => state.lang);
   const tabBaseId = useId();
+  const exampleBodyId = `${tabBaseId}-examples`;
+  // 이 화면의 사람·대화·모집은 모두 시드 예시다. 사용자가 켤 때만 보이고, 접속자 수로 세지 않는다.
+  const [examplesOn, setExamplesOn] = useState(false);
   const [activeTab, setActiveTab] = useState<PlazaWorkspaceTabId>("map-physics");
   const [presenceMode, setPresenceMode] = useState<PlazaPresenceMode>("plaza-open");
 
@@ -93,19 +132,19 @@ export function StudioGlobalMmorpgPlazaPanel({
     createDefaultStudioPhysicsWorld(),
   );
 
-  // 2. 실시간 회의실/근접 음성 & 6개국어 자동 번역 채팅 상태
+  // 2. 회의실/근접 음성 흉내 & 6개 언어 번역 채팅 상태
   const [voice, setVoice] = useState<VoiceSessionState>(() =>
     createInitialVoiceSession(createDefaultStudioPhysicsWorld(), "plaza-open"),
   );
   const [messages, setMessages] = useState<readonly PlazaChatMessage[]>(() =>
     createInitialGlobalPlazaChatMessages(),
   );
-  const [viewerLang, setViewerLang] = useState<PlazaLanguageCode>("ko");
-  const [composerLang, setComposerLang] = useState<PlazaLanguageCode>("ko");
+  const [viewerLang, setViewerLang] = useState<PlazaLanguageCode>(() => initialViewerLang(appLang));
+  // 내가 쓰는 언어의 기본값도 앱 언어를 따른다(영어 화면에서 영어로 쓰면 영어로 보낸다).
+  const [composerLang, setComposerLang] = useState<PlazaLanguageCode>(() => initialViewerLang(appLang));
 
-  // 3. 60명+ 대규모 글로벌 외주 광장 군중 & 필터 & 퀘스트 상태
+  // 3. 예시 군중(시드) & 필터 & 퀘스트 상태
   const allCrowd = useMemo(() => createGlobalPlazaCrowd(DEFAULT_CROWD_COUNT), []);
-  const crowdSummary = useMemo(() => summarizeHybridCrowdPresence(allCrowd), [allCrowd]);
   const [guildZoneFilter, setGuildZoneFilter] = useState<PlazaGuildZoneId | "all">("all");
   const [timezoneFilter, setTimezoneFilter] = useState<GlobalRegionTimezoneId | "all">("all");
   const [languageFilter, setLanguageFilter] = useState<PlazaLanguageCode | "all">("all");
@@ -211,7 +250,8 @@ export function StudioGlobalMmorpgPlazaPanel({
       targetPoint: null,
       seatedObjectId: null,
       activeRoomId: roomId,
-      lastInteractionLog: `${room.nameKo}에 입장했어요. 음성 채널이 자동 동기화됐어요.`,
+      lastInteractionLog: `${room.nameKo}에 들어왔어요. 음성 채널도 이 방으로 바뀌었어요.`,
+      lastInteractionLogEn: `You entered ${room.nameEn}. Voice moved to this room.`,
     };
     commitWorldAndVoice(teleported);
   };
@@ -234,7 +274,7 @@ export function StudioGlobalMmorpgPlazaPanel({
       channelId: voice.activeChannelId,
       roomId: world.activeRoomId,
       senderId: "player-self",
-      senderName: "나 (스튜디오 PD)",
+      senderName: bt("나 (스튜디오 PD)", "Me (studio PD)"),
       senderLang: composerLang,
       text,
       createdAtIso: FIXED_BASE_ISO,
@@ -251,7 +291,8 @@ export function StudioGlobalMmorpgPlazaPanel({
     }
     commitWorldAndVoice({
       ...next,
-      lastInteractionLog: `${freelancer.displayName} (${freelancer.countryNameKo})에게 이동해 1:1 단가 협의를 열었어요.`,
+      lastInteractionLog: `${freelancer.displayName} (${freelancer.countryNameKo})에게 가서 단가 협의를 열었어요.`,
+      lastInteractionLogEn: `Walked to ${freelancer.displayNameEn} (${freelancer.countryNameEn}) and opened a rate talk.`,
     });
     setActiveTab("quest-handoff");
   };
@@ -264,9 +305,10 @@ export function StudioGlobalMmorpgPlazaPanel({
       channelId: voice.activeChannelId,
       roomId: world.activeRoomId,
       senderId: "player-self",
-      senderName: `나 → ${selectedFreelancer.displayName}`,
+      senderName: `${bt("나", "Me")} → ${bt(selectedFreelancer.displayName, selectedFreelancer.displayNameEn)}`,
       senderLang: "ko",
-      text: `단가 협의 · 단계별 에스크로 정산 (${cutCount}컷)`,
+      // 용어집 표현만 써서 어느 언어로 보아도 번역이 끝까지 된다. 컷 수는 협상 결과 칸에 나온다.
+      text: "단가 협의 · 단계별 에스크로 정산",
       createdAtIso: FIXED_BASE_ISO,
       messageKind: "negotiation",
     });
@@ -311,129 +353,127 @@ export function StudioGlobalMmorpgPlazaPanel({
   };
 
   const isFocusDnd = presenceMode === "focus-dnd";
+  const workspaceTabs: readonly (readonly [PlazaWorkspaceTabId, string, typeof Compass])[] = [
+    ["map-physics", bt("광장 지도 · 회의실", "Plaza map · rooms"), Compass],
+    ["global-directory", bt("프리랜서 목록 · 시차·환율", "Freelancers · time zones & rates"), Globe2],
+    ["quest-handoff", bt("외주 요청 · 컷 인계", "Requests · cut handoff"), FileSignature],
+  ];
 
   return (
     <section
-      className={`gpp-shell space-y-4 p-4 sm:p-5 ${className ?? ""}`}
+      className={`gpp-shell space-y-4 ${className ?? ""}`}
       data-testid="studio-global-mmorpg-plaza-panel"
       data-entry-context={entryContext}
       data-lighting-mood={world.lightingMood}
       data-focus-mode={presenceMode}
-      aria-label="글로벌 MMORPG 외주 광장 및 가상 스튜디오 물리·회의실 워크스페이스"
+      data-examples={examplesOn ? "on" : "off"}
+      aria-label={bt("해외 협업 광장 · 가상 스튜디오", "Global collaboration plaza · virtual studio")}
     >
-      {/* 최상단 헤더 + 실전 구인 광장/공고 바로가기 + 포커스 타임 격리 토글 */}
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3.5">
         <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-bold text-fg">
-              글로벌 MMORPG 외주 모집 광장 · 가상 스튜디오 물리/회의실
-            </h2>
-            <span className="gpp-pill" data-tone="accent">
-              {entryContext === "virtual-space" ? "가상 스튜디오 연동" : "제작 허브 독립 진입"}
-            </span>
-          </div>
+          <h2 className="text-base font-bold text-fg">
+            {bt("해외 협업 광장 · 가상 스튜디오", "Global collaboration plaza · virtual studio")}
+          </h2>
           <p className="text-xs text-fg-2">
-            전신 크리에이터 아바타, 스튜디오 오브젝트 10종, 방음 회의실 음성, 6개 언어 자동 번역, 실전 인력 채용을 한 화면에서 다뤄요.
+            {bt(
+              "걷기·방음 회의실·6개 언어 번역 흐름을 예시 인물로 둘러보는 화면이에요. 실제 사람을 찾고 모집을 올리는 곳은 구인 광장이에요.",
+              "Try walking, soundproof rooms and 6-language translation with example people. To find real people and post openings, use the recruiting plaza.",
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href="/collaborate?view=plaza"
-            data-testid="gpp-open-public-plaza-link"
-            className="gpp-btn shrink-0"
-          >
-            <span>공개 구인 광장 열기</span>
+          <PanelNavLink href={RECRUITING_PLAZA_HREF} testId="gpp-open-public-plaza-link">
+            <span>{bt("구인 광장 열기", "Open recruiting plaza")}</span>
             <ArrowUpRight className="size-3.5 text-accent" aria-hidden="true" />
-          </a>
-          <a
-            href="/collaborate/new"
-            data-testid="gpp-post-formal-gig-link"
-            className="gpp-btn shrink-0"
-          >
-            <span>정식 공고 등록</span>
+          </PanelNavLink>
+          <PanelNavLink href={POST_LISTING_HREF} testId="gpp-post-formal-gig-link">
+            <span>{bt("공고 올리기", "Post a listing")}</span>
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
-          </a>
-
-          {/* 1클릭 포커스 타임 격리 스위치 */}
-          <button
-            type="button"
-            className="gpp-btn shrink-0"
-            data-variant={isFocusDnd ? "warn" : "good"}
-            aria-pressed={isFocusDnd}
-            data-testid="gpp-focus-mode-toggle"
-            onClick={handleTogglePresenceMode}
-          >
-            {isFocusDnd ? (
-              <>
-                <BellOff className="size-4" aria-hidden="true" />
-                <span>집중 작업 모드 (방해 금지 활성) → 광장 열기</span>
-              </>
-            ) : (
-              <>
-                <Radio className="size-4" aria-hidden="true" />
-                <span>광장 오픈 모드 → 집중 작업 모드(방해 금지)</span>
-              </>
-            )}
-          </button>
+          </PanelNavLink>
         </div>
       </header>
 
-      {/* 콜드스타트 방어(하이브리드 실시간 + 상시 비동기 검증 풀) + 신뢰 가드레일 요약 바 */}
+      {/* 사람 수 자리: 이 화면은 서버 접속자를 받지 않는다. 예시는 숫자에 넣지 않는다. */}
       <div
-        className="grid gap-2 rounded-xl border border-line bg-canvas p-3 text-xs sm:grid-cols-3"
+        className={`flex flex-wrap items-center justify-between gap-3 text-xs ${examplesOn ? "border-b border-line pb-3.5" : ""}`}
         data-testid="gpp-hybrid-coldstart-bar"
       >
-        <div className="flex items-center gap-2">
-          <Users className="size-4 shrink-0 text-good" aria-hidden="true" />
-          <div>
-            <p className="gpp-num font-bold text-fg">
-              실시간 접속 {crowdSummary.liveOnlineCount}명 + 상시 검증 풀 {crowdSummary.asyncStandbyCount}명
+        <div className="flex min-w-0 items-start gap-2">
+          <Users className="mt-0.5 size-4 shrink-0 text-fg-3" aria-hidden="true" />
+          <div className="min-w-0 space-y-0.5">
+            <p className="font-bold text-fg" data-testid="gpp-people-status">
+              {bt("아직 연결된 사람이 없어요", "No one is connected yet")}
             </p>
-            <p className="text-fg-2">심야·초기에도 24시간 비동기 퀘스트 즉시 제안 가능</p>
+            <p className="text-fg-2">
+              {examplesOn
+                ? bt(
+                    "아래 사람·대화는 예시예요. 게시판에 올리기를 고를 때만 실제 공고가 올라가요.",
+                    "The people and chat below are examples. A real listing is posted only if you choose to post it to the board.",
+                  )
+                : bt(
+                    "이 화면은 서버에 연결되지 않아 접속자를 세지 않아요.",
+                    "This view isn't connected to the server, so it doesn't count anyone.",
+                  )}
+            </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Globe2 className="size-4 shrink-0 text-accent" aria-hidden="true" />
-          <div>
-            <p className="gpp-num font-bold text-fg">
-              동남아 파트너 {crowdSummary.seaPartnerCount}명 · 즉시 투입 {crowdSummary.immediateCount}명
-            </p>
-            <p className="text-fg-2">베트남·태국·인도네시아·필리핀·일본·미국 6개국어 번역</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="size-4 shrink-0 text-warn" aria-hidden="true" />
-          <div>
-            <p className="font-bold text-fg">신뢰·먹튀 방지 4중 가드레일</p>
-            <p className="text-fg-2">포트폴리오 검증 · 납기율 · 30/40/30 에스크로 · Zero-Leak</p>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {examplesOn ? (
+            <span className="gpp-example-sign" data-testid="gpp-example-sign">
+              {bt("예시", "Example")}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="gpp-btn shrink-0"
+            aria-expanded={examplesOn}
+            aria-controls={exampleBodyId}
+            data-testid="gpp-examples-toggle"
+            onClick={() => setExamplesOn((on) => !on)}
+          >
+            {examplesOn ? bt("예시 끄기", "Turn off examples") : bt("예시로 둘러보기", "Browse with examples")}
+          </button>
         </div>
       </div>
 
-      {/* 워크스페이스 서브 탭 */}
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="글로벌 외주 광장 작업 모드">
-        {(
-          [
-            ["map-physics", "광장 맵 · 물리/회의실 · 10종 오브젝트", Compass],
-            ["global-directory", "동남아·글로벌 프리랜서 · 시차/환율", Globe2],
-            ["quest-handoff", "1클릭 외주 퀘스트 · Cut-Slice 인계", FileSignature],
-          ] as const
-        ).map(([id, label, Icon]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`${tabBaseId}-${id}`}
-            aria-selected={activeTab === id}
-            data-testid={`gpp-tab-${id}`}
-            className="gpp-tab-btn"
-            onClick={() => setActiveTab(id)}
-          >
-            <Icon className="size-4" aria-hidden="true" />
-            <span>{label}</span>
-          </button>
-        ))}
+      {examplesOn ? (
+      <div id={exampleBodyId} className="space-y-4" data-testid="gpp-example-body">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label={bt("광장 둘러보기 보기", "Plaza preview views")}>
+          {workspaceTabs.map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`${tabBaseId}-${id}`}
+              aria-selected={activeTab === id}
+              data-testid={`gpp-tab-${id}`}
+              className="gpp-tab-btn"
+              onClick={() => setActiveTab(id)}
+            >
+              <Icon className="size-4" aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* 예시 음성의 방해 금지 스위치 */}
+        <button
+          type="button"
+          className="gpp-btn shrink-0"
+          data-variant={isFocusDnd ? "warn" : undefined}
+          aria-pressed={isFocusDnd}
+          data-testid="gpp-focus-mode-toggle"
+          onClick={handleTogglePresenceMode}
+        >
+          {isFocusDnd ? (
+            <BellOff className="size-4" aria-hidden="true" />
+          ) : (
+            <Radio className="size-4" aria-hidden="true" />
+          )}
+          <span>{bt("방해 금지", "Do not disturb")}</span>
+        </button>
       </div>
 
       {/* 메인 콘텐츠 영역 */}
@@ -467,7 +507,7 @@ export function StudioGlobalMmorpgPlazaPanel({
             onToggleHandRaise={() => setVoice((prev) => toggleHandRaise(prev))}
             onToggleScreenShare={() => setVoice((prev) => toggleScreenShare(prev))}
             onTypingChange={(isTyping) =>
-              setVoice((prev) => setTypingStatus(prev, "나 (PD)", isTyping))
+              setVoice((prev) => setTypingStatus(prev, bt("나 (PD)", "Me (PD)"), isTyping))
             }
             onSendMessage={handleSendMessage}
           />
@@ -512,6 +552,8 @@ export function StudioGlobalMmorpgPlazaPanel({
           onPublishQuest={handlePublishQuest}
           onHandoffQuestToDivisionOs={handleHandoffQuest}
         />
+      ) : null}
+      </div>
       ) : null}
     </section>
   );

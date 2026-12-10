@@ -2,6 +2,7 @@ import { useRef, useState, type ComponentProps } from "react";
 
 import { StudioBg3dAssetLibraryPanel as ExistingAssetLibraryPanel } from "./StudioBg3dAssetLibraryPanel";
 import { StudioBg3dBlenderImportPanel } from "./StudioBg3dBlenderImportPanel";
+import { StudioBg3dImageCharacterPanel } from "./StudioBg3dImageCharacterPanel";
 import type { StudioBg3dModelImportActions } from "./studio-bg3d-editor-model-import-actions";
 import { StudioBg3dAuthoredEnvironmentCyclesPanel } from "./StudioBg3dAuthoredEnvironmentCyclesPanel";
 import { StudioBg3dBundleThemePackPanel } from "./StudioBg3dBundleThemePackPanel";
@@ -75,6 +76,9 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
                 onImported={onImported}
                 onFile={async (file, signal) => (await props.onImportFiles?.([file], importRights, signal)) === true}
               />
+              <StudioBg3dImageCharacterPanel scopeKey={props.localBlendScopeKey ?? ""} rightsKey={JSON.stringify(importRights)}
+                disabled={props.isRestoringScene || props.deletingModelId !== null || isBuilding || !ready} importing={props.isUploading}
+                onImported={onImported} onFile={async (file, signal) => (await props.onImportFiles?.([file], importRights, signal, "floor")) === true} />
             </>
           ) : undefined}
           rightsViews={props.rightsViews ?? rights.views}

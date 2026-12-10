@@ -75,7 +75,7 @@ describe("스토리 추가 질문·수정 대화·버전", () => {
     fireEvent.click(await screen.findByRole("button", { name: "이어 쓰기 검토 닫기" }));
     expect(screen.queryByLabelText("이어 쓸 문단 검토")).toBeNull();
     expectBody(original);
-    fireEvent.click(screen.getByText("질문·수정 대화 1개"));
+    fireEvent.click(screen.getByText("작성 대화 1개"));
     fireEvent.click(screen.getByRole("button", { name: "이어 쓸 문단 다시 열기" }));
     fireEvent.change(screen.getByLabelText("이어 쓸 문단 검토"), { target: { value: "출입문이 열렸다." } });
     fireEvent.click(screen.getByRole("button", { name: "대화 기록 지우기" }));
@@ -124,7 +124,7 @@ describe("스토리 추가 질문·수정 대화·버전", () => {
     await screen.findByLabelText("이어 쓸 문단 검토");
     await act(async () => { pending.resolve("취소한 문단"); });
     expect(screen.getByLabelText("이어 쓸 문단 검토")).toHaveProperty("value", "새 문단");
-    expect(screen.getByText("질문·수정 대화 1개")).toBeTruthy();
+    expect(screen.getByText("작성 대화 1개")).toBeTruthy();
     expectBody("첫 문장");
   });
 
@@ -182,7 +182,7 @@ describe("스토리 추가 질문·수정 대화·버전", () => {
     await waitFor(() => expectBody("저장할 현재 본문"));
     openConversation();
     expect(screen.getByLabelText("생성 요청")).toHaveProperty("value", "본문을 바꾸지 않는 질문");
-    expect(screen.getByText("질문·수정 대화 1개")).toBeTruthy();
+    expect(screen.getByText("작성 대화 1개")).toBeTruthy();
     expect(screen.getByText("대화에만 보관할 답변")).toBeTruthy();
     fireEvent.click(screen.getByText("본문 버전과 복원"));
     fireEvent.click(screen.getByText(/^1번 본문 ·/u));
@@ -220,6 +220,6 @@ describe("스토리 추가 질문·수정 대화·버전", () => {
     render(<StudioStoryWorkspace scriptInput="원문" onGenerateStory={async () => { throw new Error("AI 연결 실패"); }} />);
     openConversation(); prompt("질문"); fireEvent.click(screen.getByRole("button", { name: "추가 질문" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("AI 연결 실패"));
-    expect(screen.getByText("질문·수정 대화 0개")).toBeTruthy(); expectBody("원문");
+    expect(screen.getByText("작성 대화 0개")).toBeTruthy(); expectBody("원문");
   });
 });

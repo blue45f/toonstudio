@@ -2,7 +2,7 @@
   "footer.explore": "탐색",
   "footer.community": "커뮤니티",
   "footer.brand": "툰스튜디오",
-  "footer.tagline": "기획부터 연재까지. 웹툰 제작의 모든 것을 한곳에서.",
+  "footer.tagline": "기획부터 연재까지, 한 프로젝트에서.",
   "footer.section.browse": "탐색",
   "footer.section.community": "커뮤니티",
   "footer.section.create": "창작",
@@ -24,7 +24,7 @@
   "footer.link.library": "내 서재",
   "footer.link.taste": "취향 분석",
   "footer.link.create": "창작 게시판",
-  "footer.link.studio": "올인원 제작 스튜디오",
+  "footer.link.studio": "웹툰 작업실",
   "footer.link.shaper": "3D 캐릭터 작업실",
   "footer.link.market": "창작 마켓",
   "footer.link.news": "웹툰·웹소설 소식",
@@ -48,6 +48,6 @@
   "footer.business.phone": "전화번호",
   "footer.business.hosting": "호스팅 서비스",
   "footer.business.serviceType": "플랫폼 형태",
-  "footer.copyrightLine": "© {year} 툰스튜디오 (Beta). All rights reserved.",
+  "footer.copyrightLine": "© {year} 툰스튜디오(베타)",
   "footer.logoTag": "CREATE YOUR NEXT STORY"
 }

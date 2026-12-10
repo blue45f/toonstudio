@@ -3,7 +3,7 @@ import { lazy, Suspense, useId, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { STUDIO_BG3D_CONTROL_BUTTON, studioBg3dClassNames as cx } from "./studio-bg3d-editor-ui";
-import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import { StudioBg3dProSuiteRuntimeContext, useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 import { StudioBg3dCompositionLensPanel } from "./StudioBg3dCompositionLensPanel";
 import { StudioBg3dProfessionalReadinessPanel } from "./StudioBg3dProfessionalReadinessPanel";
@@ -149,7 +149,10 @@ export function StudioBg3dProSuitePanel({
         {visited.has(tool.id) ? <Suspense fallback={<StudioPanelLoading label={t("제작 도구를 불러오는 중이에요.", "Loading production tools.")} />}>
           {tool.id === "lens" ? <StudioBg3dCompositionLensPanel disabled={locked} /> : null}
           {tool.id === "director" && runtime ? <Director disabled={locked || activeTab !== "director" || runtime.proSuiteActive === false} /> : null}
-          {tool.id === "multipass" && runtime?.productionBatch ? <MultiPass disabled={locked} /> : null}
+          {tool.id === "multipass" && runtime?.productionBatch ? <StudioBg3dProSuiteRuntimeContext.Provider
+            value={{ ...runtime, outputPreviewActive: activeTab === "multipass" && runtime.proSuiteActive !== false }}>
+            <MultiPass disabled={locked} />
+          </StudioBg3dProSuiteRuntimeContext.Provider> : null}
           {tool.id === "multipass" && runtime && !runtime.productionBatch ? <p role="status" className="p-3 text-xs text-fg-2">출력할 장면과 컷 정보를 준비하고 있어요.</p> : null}
         </Suspense> : null}
       </div>)}

@@ -17,7 +17,7 @@ import "../studio-bg3d-panel-status-i18n";
 
 const PAGE_SIZE = 24;
 const CONTROL =
-  "min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg-2 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50";
+  "min-h-11 min-w-11 rounded-lg border border-line bg-card px-3 text-xs text-fg-2 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50";
 
 type GroupSelection = "all" | "props" | "crowd" | `theme:${string}`;
 
@@ -363,7 +363,7 @@ export function StudioBg3dBundleThemePackPanel({
               </p>
               {data.pendingPacks.length > 0 ? (
                 <details className="rounded-lg border border-line bg-panel/60 px-2.5 py-2">
-                  <summary className="cursor-pointer text-xs font-semibold text-fg-2">
+                  <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-fg-2">
                     준비 중인 팩 {data.pendingPacks.length}개
                   </summary>
                   <ul className="mt-1.5 space-y-1">

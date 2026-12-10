@@ -7,6 +7,7 @@ import { mergeStoryProjectAssets } from "./story-project-assets";
 
 const mock = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock("./plotr-device-store", async (original) => ({ ...await original<typeof import("./plotr-device-store")>(), loadPlotrDocument: mock.load }));
+vi.mock("./story-document-index", () => ({ readStoryDocumentIndex: async () => [] }));
 vi.mock("../../studio-project-library-reader", () => ({ STUDIO_PROJECT_LIBRARY_UPDATED_EVENT: "projects-changed", readStudioProjectLibrary: () => ({ projects: [{ id: "source", title: "실제 원본 작품", status: "active" }, { id: "target", title: "현재 작품", status: "active" }, { id: "trashed", title: "삭제된 작품", status: "trashed" }] }) }));
 const target = createPlotrDocumentFromTemplate("target", "rofan");
 const source = createPlotrDocumentFromTemplate("source", "thriller");

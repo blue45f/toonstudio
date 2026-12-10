@@ -3,6 +3,8 @@
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
+import { StudioBg3dCameraNavigationBridge } from "./StudioBg3dCameraNavigationBridge";
+import { StudioBg3dCameraNavigationPanel } from "./StudioBg3dCameraNavigationPanel";
 import { TriangleAlert } from "lucide-react";
 import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE } from "./studio-bg3d-editor-ui";
@@ -15,7 +17,9 @@ import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 import { StudioBg3dEngineRecoveryActions } from "./StudioBg3dEngineRecoveryActions";
 import { StudioBg3dInferenceHud } from "./StudioBg3dInferenceHud";
 import { StudioBg3dMobileViewportToolbar } from "./StudioBg3dMobileViewportToolbar";
-import { StudioBg3dPlacementPreviewBar } from "./StudioBg3dPlacementAndAxisHud";
+import { createStudioBg3dMobileViewportControls } from "./studio-bg3d-mobile-viewport-controls";
+import { StudioBg3dPlacementControls } from "./StudioBg3dPlacementControls";
+import { StudioBg3dSmartPlacementButton } from "./StudioBg3dSmartPlacementButton";
 import type { StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-guide";
 import { StudioBg3dViewFrameClear } from "./StudioBg3dViewFrameClear";
 import { StudioBg3dViewportReadinessOverlay } from "./StudioBg3dViewportReadinessOverlay";
@@ -292,7 +296,8 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
             <div data-bg3d-viewport-frame="true" className="relative mx-auto flex h-full max-h-full min-h-[338px] w-full max-w-[min(92vw,960px)] shrink-0 items-center justify-center p-2 sm:min-h-[712px] sm:p-5 lg:max-h-[calc(100dvh-12rem)] lg:min-h-[420px]">
               <div
                 ref={viewportHostRef}
-                data-testid="studio-bg3d-viewport"
+                tabIndex={-1} role="application" aria-label={h.smartPlacementViewportLabel}
+                data-testid="studio-bg3d-viewport" data-bg3d-recovery-quality={h.recoveryQuality?.active ? "low" : "normal"} data-bg3d-quality-dpr={deviceQuality.effectiveDpr} data-bg3d-adaptive-dpr-scale={adaptiveDprScale}
                 data-bg3d-transparent-preview={viewportTransparent ? "true" : undefined}
                 data-studio-bg3d-viewport-selected-ids={[...selectedIds].join(",")}
                 data-studio-bg3d-viewport-highlighted-ids={[...selectedIds].filter((id: string) => primitiveById.has(id) || customModelById.has(id)).join(",")}
@@ -367,7 +372,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   dpr={isCapturing ? deviceQuality.effectiveDpr * adaptiveDprScale : Math.min(1.5, deviceQuality.effectiveDpr * adaptiveDprScale)}
                   frameloop={bg3dFrameLoop}
                   shadows={{ enabled: deviceQuality.shadows, type: THREE.PCFShadowMap }}
-                  gl={engineRuntime.glFactory ?? { antialias: sceneBaseDocument.render.antialias, alpha: true }}
+                  gl={engineRuntime.glFactory ?? { antialias: deviceQuality.antialias, alpha: true }}
                   onCreated={({ gl }: { gl: any }) => {
                     if (!acceptStudioBg3dViewportRenderer(viewportHostRef.current, gl)) return;
                     modelRendererRef.current = gl;
@@ -439,15 +444,14 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     <StudioBg3dPlacementPointerController
                       active={placementActive && !effectiveIsQuadView && !immersiveSceneActive}
                       objectsRef={primitiveObjectsRef}
-                      onMove={moveCustomModelPlacement}
-                      onCommit={commitCustomModelPlacement}
-                      onCancel={() => cancelCustomModelPlacement("3D 모델 배치를 취소했어요.")}
-                      onRotate={rotateCustomModelPlacement}
+                      onMove={moveCustomModelPlacement} onCommit={commitCustomModelPlacement}
+                      onCancel={() => cancelCustomModelPlacement("3D 모델 배치를 취소했어요.")} onRotate={rotateCustomModelPlacement}
+                      {...h.placementPointerHandlers}
                     />
                     {!immersiveSceneActive ? (
                       <Fragment>
                         <CaptureBridge onCaptureUpdate={onCaptureUpdate} />
-                        <BgViewportController onReady={handleViewportReady} viewportElementRef={mainViewTrackRef} />
+                        <BgViewportController onReady={h.dollyZoom?.onViewportReady ?? handleViewportReady} viewportElementRef={mainViewTrackRef} />{h.cameraNavigation ? <StudioBg3dCameraNavigationBridge navigation={h.cameraNavigation} /> : null}
                       </Fragment>
                     ) : null}
                     {mainScenePresentationNode}
@@ -472,7 +476,6 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   onReturnTo2d={h.resourceRecovery?.returnTo2d ?? requestUserClose}
                 />
 
-                {/* Capture-derived, pointer-transparent safe frame and crop mask. */}
                 {!immersiveSceneActive
                 && !effectiveIsQuadView
                 && !isCapturing
@@ -510,24 +513,21 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   </div>
                 ) : null}
 
-                {/* Webtoon composition and perspective guides overlay */}
                 {!immersiveSceneActive && !isCapturing ? (
                   <StudioBg3dCompositionOverlay mode={compositionGuideMode} viewportSize={viewportBoxSize} />
                 ) : null}
 
-                {placementSession.phase === "preview" && placementPreviewAsset ? (
-                  <StudioBg3dPlacementPreviewBar
-                    asset={placementPreviewAsset}
+                  <StudioBg3dPlacementControls
+                    session={placementSession} asset={placementPreviewAsset} smart={h.smartPlacement?.readControls()}
                     modelLibrary={modelLibrary}
-                    targetKind={placementSession.placement.targetKind}
-                    glbDiagnostics={placementPreviewAsset.glbDiagnostics}
                     viewportButtonClassName={VIEWPORT_BTN}
                     onConfirm={() => commitCustomModelPlacement()}
+                    onRepeat={() => commitCustomModelPlacement(undefined, false, true)}
+                    onScale={h.scaleCustomModelPlacement} onOffset={h.offsetCustomModelPlacement}
                     onRotateCounterClockwise={() => rotateCustomModelPlacement("counter-clockwise")}
                     onRotateClockwise={() => rotateCustomModelPlacement("clockwise")}
                     onCancel={() => cancelCustomModelPlacement("3D 모델 배치를 취소했어요.")}
                   />
-                ) : null}
                 <div
                   data-bg3d-viewport-control="true"
                   inert={placementActive || undefined}
@@ -549,7 +549,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                             aria-pressed={isActive}
                             disabled={physicsInteractionLocked || placementActive}
                             className={cx(
-                              "grid size-11 place-items-center rounded-md text-fg-2 transition-colors duration-150 hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:size-8",
+                              "grid size-11 place-items-center rounded-md text-fg-2 transition-colors duration-150 hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                               isActive && "bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent"
                             )}
                             onClick={() => {
@@ -603,7 +603,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       className={cx(
                         "inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-lg border border-line bg-panel/95 px-2 text-xs font-semibold text-fg-2 shadow-sm transition-colors",
                         "hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                        "disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9",
+                        "disabled:cursor-not-allowed disabled:opacity-40",
                         transformSpace === "local" &&
                           "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent",
                       )}
@@ -785,14 +785,13 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
               </div>
             </div>
             {!immersiveSceneActive && !placementActive ? (
-              <StudioBg3dMobileViewportToolbar canUndo={canUndo} canRedo={canRedo} onUndo={doUndo} onRedo={doRedo}
-                transformMode={transformMode}
-                transformSpace={transformSpace}
+              <StudioBg3dMobileViewportToolbar
+                transformMode={transformMode} transformSpace={transformSpace}
                 lineArtPreview={Boolean(lineArtPreview)}
                 snapEnabled={Boolean(snapSettings.enabled)}
                 compositionGuideActive={compositionGuideMode !== "none"}
                 isQuadView={Boolean(effectiveIsQuadView)}
-                controlsDisabled={Boolean(physicsInteractionLocked || placementActive || isCapturing || isRestoringScene || isBatchRenderingShots)}
+                {...createStudioBg3dMobileViewportControls({ canUndo, canRedo, doUndo, doRedo, physicsInteractionLocked, placementActive, isCapturing, isRestoringScene, isBatchRenderingShots, objectClipboard: h.objectClipboard })}
                 groundDisabledReason={groundSelectionDisabledReason ?? null}
                 focusDisabledReason={focusSelectionDisabledReason ?? null}
                 onSelectTransformMode={setTransformMode}
@@ -811,8 +810,9 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                 onToggleQuadView={() => setIsQuadView((v: boolean) => !v)}
               />
             ) : null}
-            {/* Notices need their own space: small viewports already fit five rows of controls. */}
             <div data-bg3d-viewport-notices="true" className="mx-auto flex w-full max-w-[min(92vw,960px)] shrink-0 flex-col gap-2 px-2 pb-2 sm:px-5 sm:pb-5">
+                {h.cameraNavigation ? <StudioBg3dCameraNavigationPanel navigation={h.cameraNavigation} dollyZoom={h.dollyZoom} /> : null}
+                {h.smartPlacement ? <StudioBg3dSmartPlacementButton active={placementActive} disabledReason={h.smartPlacementDisabledReason} viewportRef={viewportHostRef} begin={h.beginSelectedSmartPlacement} /> : null}
                 {sharedCharacters.length > 0 && !isCapturing && !immersiveSceneActive ? (
                   <div className="[&>div]:static [&>div]:max-w-none">
                     <StudioBg3dSharedCharacterStatusOverlay

@@ -8,6 +8,8 @@ import { readStudioPageCompositionSource } from "../studio-cuttoon-editor/read-s
 import { readStudioBg3dEditorSource } from "./read-studio-bg3d-editor-source";
 
 const background3dSource = readStudioBg3dEditorSource();
+const captureSubmissionSource = readFileSync(new URL("./studio-bg3d-capture-submission.ts", import.meta.url), "utf8");
+const captureInteractionSource = readFileSync(new URL("./StudioBg3dCaptureInteractionBoundary.tsx", import.meta.url), "utf8");
 const actionFooterSource = readFileSync(
   new URL("./StudioBg3dActionFooter.tsx", import.meta.url),
   "utf8",
@@ -94,7 +96,13 @@ describe("Studio 3D asynchronous capture integration boundary", () => {
     expect(aiReferenceStart).toBeGreaterThan(saveStart);
     expect(insertStart).toBeGreaterThan(aiReferenceStart);
     expect(handleEnd).toBeGreaterThan(insertStart);
-    for (const handler of handlers) {
+    expect(background3dSource).toContain('import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission"');
+    const wrapper = captureSubmissionSource.slice(captureSubmissionSource.indexOf("export async function captureStudioBg3dRasterSettled("));
+    expect(wrapper).toContain("const observed = observeStudioBg3dCaptureSettlement(adapter)");
+    expect(wrapper).toContain("return await captureStudioBg3dRaster(observed.adapter, request, options)");
+    expect(wrapper).toContain("finally { await observed.wait(); }");
+    expect(captureSubmissionSource).toContain("acquireStudioBg3dCaptureEnvironmentForAdapter(adapter, options)");
+    for (const [index, handler] of handlers.entries()) {
       const authorityAcquire = handler.indexOf(
         "acquireSharedCharacterCaptureAuthority()",
       );
@@ -105,7 +113,8 @@ describe("Studio 3D asynchronous capture integration boundary", () => {
       const rasterAuthority = handler.indexOf(
         'verifySharedCharacterCaptureAuthority(\n        sharedCharacterAuthorityLease,\n        "raster"',
       );
-      const rasterCapture = handler.indexOf("await captureStudioBg3dRaster(captureAdapter");
+      const captureCall = index === 0 ? "captureStudioBg3dRaster" : "captureStudioBg3dRasterSettled";
+      const rasterCapture = handler.indexOf(`await ${captureCall}(captureAdapter`);
       const receiptAuthority = handler.indexOf(
         'verifySharedCharacterCaptureAuthority(\n        sharedCharacterAuthorityLease,\n        "receipt"',
       );
@@ -117,6 +126,7 @@ describe("Studio 3D asynchronous capture integration boundary", () => {
       expect(rasterCapture).toBeGreaterThan(adapterAcquire);
       expect(rasterCapture).toBeGreaterThan(rasterAuthority);
       expect(receiptAuthority).toBeGreaterThan(rasterCapture);
+      expect(handler.indexOf(".finally(releaseCaptureFrameViewOffset)", rasterCapture)).toBeGreaterThan(rasterCapture);
       expect(handler.split(staleGuard)).toHaveLength(2);
     }
   });
@@ -133,8 +143,11 @@ describe("Studio 3D asynchronous capture integration boundary", () => {
       "background: studioBg3dCaptureBackgroundRequestFromSnapshot(backgroundSnapshot)",
     );
     expect(handleInsert).toContain("captureInFlightRef.current = false");
-    expect(background3dSource).toContain("inert={isCapturing}");
-    expect(background3dSource).toContain("aria-busy={isCapturing || undefined}");
+    expect(background3dSource).toContain("<StudioBg3dCaptureInteractionBoundary busy={isCapturing}");
+    expect(captureInteractionSource).toContain("aria-busy={busy || undefined}");
+    expect(captureInteractionSource).toContain("inert={busy && !previewCapture}");
+    expect(background3dSource).toContain("previewCapture={previewCaptureOwner}");
+    expect(background3dSource).toContain("h.outputPreview?.isCaptureOwner?.() === true");
     expect(background3dSource).toContain(
       "captureBackgroundSnapshot?.skyPresetId ?? skyPresetId"
     );
@@ -163,21 +176,32 @@ describe("Studio 3D asynchronous capture integration boundary", () => {
   });
 
   it("keeps document settings in the same debounced scene undo timeline", () => {
-    const historyStart = background3dSource.indexOf("// 편집이 멈추면(디바운스)");
-    const historyEnd = background3dSource.indexOf("const addPrimitive", historyStart);
-    const history = background3dSource.slice(historyStart, historyEnd);
+    const restore = readFileSync(new URL("./useStudioBg3dEditorRestoreEffects.ts", import.meta.url), "utf8");
+    const checkpoint = readFileSync(new URL("./studio-bg3d-scene-history-checkpoint.ts", import.meta.url), "utf8");
+    const sceneOps = readFileSync(new URL("./studio-bg3d-editor-scene-ops-host.ts", import.meta.url), "utf8");
+    const effectStart = restore.lastIndexOf("useEffect(() => {");
+    expect(effectStart).toBeGreaterThan(0);
+    const effect = restore.slice(effectStart);
+    const historyStart = sceneOps.indexOf("const commandHistoryRefs = {");
+    const historyEnd = sceneOps.indexOf("const addPrimitive", historyStart);
+    expect(historyStart).toBeGreaterThan(0); expect(historyEnd).toBeGreaterThan(historyStart);
+    const history = sceneOps.slice(historyStart, historyEnd);
 
-    expect(history).toContain("document: sceneBaseDocument");
-    expect(history).toContain(
-      "[customModels, isBatchRenderingShots, isRestoringScene, isTransforming, primitives, sceneBaseDocument]"
+    expect(restore).toContain('import { scheduleStudioBg3dSceneHistoryCheckpoint } from "./studio-bg3d-scene-history-checkpoint"');
+    expect(effect).toContain("refs: commandHistoryRefs, scene: { primitives, customModels, document: sceneBaseDocument }");
+    expect(effect).toContain(
+      "[customModels, isBatchRenderingShots, isCapturing, isRestoringScene, isTransforming, primitives, sceneBaseDocument]"
     );
-    expect(history).toContain("if (isRestoringScene || isBatchRenderingShots) return;");
-    expect(history).toContain("if (isTransforming) return;");
+    expect(effect).toContain("if (isRestoringScene || isBatchRenderingShots || isCapturing || isTransforming) return;");
+    expect(effect).toContain("return scheduleStudioBg3dSceneHistoryCheckpoint({");
+    expect(effect).toContain("isBlocked: () => captureInFlightRef.current || Boolean(cameraLensGestureBeforeViewRef.current) || Boolean(h.ltGradeDocumentGestureRef?.current)");
+    expect(checkpoint).toContain("if (input.isBlocked()) return;");
+    expect(checkpoint).toContain("input.onCommit(commitStudioBg3dDebouncedHistory(input.refs");
+    expect(checkpoint).toContain("return () => clearTimeout(timer)");
     // Undo and redo now share one atomic canonical-state owner, not independent setters.
     expect(history).toContain('const doUndo = () => applyCommandHistoryStep("undo")');
     expect(history).toContain('const doRedo = () => applyCommandHistoryStep("redo")');
     expect(history).toContain("stepUnifiedStudio3dHistory(commandHistoryRefs, grade, direction)");
-    expect(history).toContain("if (h.ltGradeDocumentGestureRef?.current) return;");
     expect(history).toMatch(
       /replaceCanonicalDocumentState\(\{\s*primitives: nextPrimitives,\s*customModels: nextCustomModels,\s*document: snap\.document,\s*\}\)/u,
     );

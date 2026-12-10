@@ -8,6 +8,7 @@ import {
   countStudioBg3dBundlePackDeferred,
   findStudioBg3dBundleAsset,
   findStudioBg3dBundleAssetByHash,
+  getLoadedStudioBg3dBundleThemePacks,
   isStudioBg3dBundleAssetId,
   loadStudioBg3dBundleDeployAvailability,
   loadStudioBg3dBundleThemePacks as loadStudioBg3dBundleThemePacksActual,
@@ -240,6 +241,51 @@ describe("loadStudioBg3dBundleThemePacks + lookups", () => {
     expect(fetcher.mock.calls[1]?.[1]).toMatchObject({ cache: "no-cache", credentials: "same-origin" });
     expect(findStudioBg3dBundleAssetByHash(`sha256:${SHA_A}`)).toBeNull();
     expect(findStudioBg3dBundleAssetByHash(`sha256:${SHA_B}`)).not.toBeNull();
+  });
+
+  it("signal이 있는 legacy 호출은 각 전송을 소유하며 한 호출의 취소가 다른 호출에 전파되지 않는다", async () => {
+    const firstController = new AbortController(), secondController = new AbortController();
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.signal === firstController.signal) {
+        return new Promise<Response>((_resolve, reject) => {
+          firstController.signal.addEventListener("abort", () => reject(firstController.signal.reason), { once: true });
+        });
+      }
+      expect(init?.signal).toBe(secondController.signal);
+      return new Response(JSON.stringify(validRawThemePacks()));
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const first = loadStudioBg3dBundleThemePacks({ signal: firstController.signal });
+    const outcome = expect(first).rejects.toMatchObject({ name: "AbortError" });
+    const second = loadStudioBg3dBundleThemePacks({ signal: secondController.signal });
+    firstController.abort();
+    await outcome;
+    const accepted = await second;
+    expect(getLoadedStudioBg3dBundleThemePacks()).toBe(accepted);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls.map(([, init]) => init?.signal)).toEqual([firstController.signal, secondController.signal]);
+  });
+
+  it.each(["기본 legacy", "주입 legacy", "명시 URL"] as const)("%s의 JSON이 취소 후 늦게 끝나도 색인에 게시하지 않는다", async mode => {
+    const controller = new AbortController();
+    let finish: (raw: Record<string, unknown>) => void = () => { throw new Error("JSON 준비 전입니다."); };
+    const body = new Promise<Record<string, unknown>>(resolve => { finish = resolve; });
+    const json = vi.fn(async () => body);
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      expect(init?.signal).toBe(controller.signal);
+      return { ok: true, status: 200, json };
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const pending = loadStudioBg3dBundleThemePacks({ signal: controller.signal,
+      ...(mode === "주입 legacy" ? { fetcher } : {}), ...(mode === "명시 URL" ? { url: "/mutable-catalog.json" } : {}) });
+    const outcome = expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    await vi.waitFor(() => expect(json).toHaveBeenCalledTimes(1));
+    controller.abort();
+    finish(validRawThemePacks());
+    await outcome;
+    expect(getLoadedStudioBg3dBundleThemePacks()).toBeNull();
+    expect(findStudioBg3dBundleAsset("cbv1-ingest-test-001")).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it("갱신 실패는 이전 권리 조회를 비우고 다음 호출에서 네트워크 재시도를 허용한다", async () => {

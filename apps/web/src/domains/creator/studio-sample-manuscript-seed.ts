@@ -5,6 +5,7 @@ import {
 } from "./save-first/studio-save-profile";
 import type { StudioSeedAutosave } from "./save-first/studio-seed-autosave-durable";
 import { parseStudioAutosave, studioAutosaveKey } from "./studio-autosave";
+import { remapStudioAutoColorLayerPairCopies } from "./contracts/studio-auto-color-layer-pair-copy";
 import type { El } from "./studio-element-model";
 import type { LayerGroup } from "./studio-layers";
 import type { PageState } from "./studio-page-state";
@@ -310,7 +311,7 @@ export function buildPracticeCopyPages(
         ? `${page.name} · ${mode === "trace" ? "따라 그리기" : "복습"}`
         : mode === "trace" ? "따라 그리기" : "복습",
       groups,
-      elements,
+      elements: remapStudioAutoColorLayerPairCopies(elements, new Map(page.elements.map(element => [element.id, element.id + suffix]))),
     };
   });
 }

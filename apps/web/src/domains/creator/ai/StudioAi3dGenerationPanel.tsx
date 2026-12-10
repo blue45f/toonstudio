@@ -2,7 +2,7 @@ import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { Box, Image, Images, Palette, ShieldCheck, Sparkles, Type } from "lucide-react";
+import { Box, Image, Images, Palette, ShieldCheck, Type } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -46,7 +46,7 @@ function Ai3dWorkflowDiagram({ activeMode }: { readonly activeMode: Studio3dGene
     <div className="rounded-xl border border-line bg-panel/60 p-2.5 [word-break:keep-all]">
       <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
         <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-          <Sparkles size={14} aria-hidden="true" className="text-accent" />
+          <Box size={14} aria-hidden="true" className="text-accent" />
           입력 → 3D 메쉬 &amp; Rights 검증 경로
         </span>
         <span className="inline-flex items-center gap-1 text-[11px] text-fg-3">

@@ -1,5 +1,6 @@
 import { assertStudioBg3dCaptureEnvironmentCurrent, inheritStudioBg3dCaptureEnvironmentReceipt } from "./studio-bg3d-capture-environment-receipt";
 import { selectStudioBg3dShotPassLayers } from "./studio-bg3d-shot-pass-layers";
+import { studioBg3dLtInputFromCapture } from "./studio-bg3d-lt-capture-input";
 /**
  * Batch-only artifact production for one frozen 3D shot.
  *
@@ -132,13 +133,7 @@ export async function buildStudioBg3dShotArtifacts(
   assertStudioBg3dShotArtifactActive(input.signal);
   assertStudioBg3dShotArtifactBudget(input.committedArtifactBytes, dependencies.maxTotalBytes);
   assertStudioBg3dCaptureEnvironmentCurrent(input.captured);
-  const ltRenderInput: StudioBg3dLtRasterInput = {
-    width: input.captured.width,
-    height: input.captured.height,
-    rgba: input.captured.rgba,
-    ...(input.captured.depth ? { depth: input.captured.depth } : {}),
-    ...(input.captured.normalRgba ? { normalRgba: input.captured.normalRgba } : {}),
-  };
+  const ltRenderInput = studioBg3dLtInputFromCapture(input.captured);
   const rendered = await dependencies.renderLtInWorker(
     ltRenderInput,
     input.settings,

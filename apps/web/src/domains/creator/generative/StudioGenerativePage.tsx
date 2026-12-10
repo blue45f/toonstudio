@@ -1,4 +1,4 @@
-import { Box, Brush, Download, FileVideo, History, ImageIcon, Link2, LoaderCircle, Network, Play, Plus, Sparkles, Square, WandSparkles, X } from "lucide-react";
+import { Box, Brush, Download, FileVideo, History, ImageIcon, Link2, LoaderCircle, Network, Play, Plus, Square, SlidersHorizontal, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -301,7 +301,7 @@ export function StudioGenerativePage() {
         <div role="tablist" aria-label={bt("만들기 방식", "Creation workspace")} className="grid grid-cols-2 gap-2 rounded-2xl bg-panel p-2 sm:grid-cols-5">
           {WORKSPACES.map((value, index) => {
             const selected = workspace === value;
-            const Icon = value === "layers" ? Brush : value === "images" ? ImageIcon : value === "tools" ? WandSparkles : value === "creative" ? Network : Sparkles;
+            const Icon = value === "layers" ? Brush : value === "images" ? ImageIcon : value === "tools" ? SlidersHorizontal : value === "creative" ? Network : FileVideo;
             return <button key={value} type="button" role="tab" id={`${formId}-${value}-tab`}
               aria-selected={selected} aria-controls={`${formId}-${value}-panel`} tabIndex={selected ? 0 : -1}
               onClick={() => selectWorkspace(value)}

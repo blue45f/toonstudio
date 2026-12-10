@@ -14,6 +14,7 @@ import {
   app,
   BrowserWindow,
   dialog,
+  globalShortcut,
   ipcMain,
   Menu,
   shell,
@@ -31,12 +32,27 @@ import {
   resolveDesktopWebAppUrl,
 } from "./config.js";
 import { detectSteamRuntime, SteamworksClient } from "./steam/steamworks.js";
+import { DESKTOP_WINDOW_OPACITY_RESET_SHORTCUT, readDesktopWindowOpacity, restoreDesktopWindowOpacity,
+  setDesktopWindowOpacity, type DesktopWindowOpacityHost } from "./window-opacity.js";
 
-import type { DesktopUpdateStatus } from "./preload.js";
+import type { DesktopUpdateStatus } from "./preload.cjs";
 
 let mainWindow: BrowserWindow | null = null;
 const pendingDeepLinks: string[] = [];
 let updateCheckTimer: NodeJS.Timeout | null = null;
+const windowOpacityHost: DesktopWindowOpacityHost = { platform: process.platform, appUrl: webAppUrl, window: () => mainWindow };
+
+function restoreWindowOpacity(): void {
+  try { restoreDesktopWindowOpacity(windowOpacityHost); }
+  catch { console.warn("창 투명도를 복원하지 못했습니다. 창을 다시 열어 주세요."); }
+}
+
+function setWindowOpacityFromMenu(opacity: number): void {
+  const window = mainWindow;
+  if (!window || window.isDestroyed()) return;
+  try { setDesktopWindowOpacity(windowOpacityHost, { sender: window.webContents, senderFrame: window.webContents.mainFrame }, opacity); }
+  catch { console.warn("현재 창에서는 투명도를 변경할 수 없습니다."); }
+}
 
 function webAppUrl(): string {
   return resolveDesktopWebAppUrl(process.env.TOONSTUDIO_DESKTOP_URL);
@@ -69,7 +85,7 @@ function createWindow(): BrowserWindow {
     minHeight: DESKTOP_MIN_WINDOW.height,
     title: "툰스튜디오",
     webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
+      preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -80,6 +96,11 @@ function createWindow(): BrowserWindow {
       void window.loadFile(offlinePagePath());
     }
   });
+  window.webContents.on("did-start-navigation", (_event, _url, isInPlace, isMainFrame) => {
+    if (isMainFrame && !isInPlace && mainWindow === window) restoreWindowOpacity();
+  });
+  window.webContents.on("render-process-gone", () => { if (mainWindow === window) restoreWindowOpacity(); });
+  window.on("closed", () => { if (mainWindow === window) mainWindow = null; });
   void window.loadURL(webAppUrl());
   const queued = pendingDeepLinks.splice(0);
   for (const url of queued) {
@@ -189,6 +210,14 @@ function buildMenu(): void {
         { role: "resetZoom" as const, label: "실제 크기" },
         { type: "separator" as const },
         { role: "togglefullscreen" as const, label: "전체 화면" },
+        ...(process.platform === "darwin" || process.platform === "win32" ? [
+          { type: "separator" as const },
+          { label: "창 투명도", submenu: [
+            ...[100, 80, 60, 40, 20].map((percent) => ({ label: `${percent}%`, click: () => setWindowOpacityFromMenu(percent / 100) })),
+            { type: "separator" as const },
+            { label: "불투명 창으로 복원", accelerator: DESKTOP_WINDOW_OPACITY_RESET_SHORTCUT, click: restoreWindowOpacity },
+          ] },
+        ] : []),
       ],
     },
     {
@@ -208,6 +237,8 @@ function buildMenu(): void {
 }
 
 function registerIpc(): void {
+  ipcMain.handle("desktop:get-window-opacity", (event) => readDesktopWindowOpacity(windowOpacityHost, event));
+  ipcMain.handle("desktop:set-window-opacity", (event, opacity: unknown) => setDesktopWindowOpacity(windowOpacityHost, event, opacity));
   ipcMain.handle("desktop:app-version", () => app.getVersion());
   ipcMain.handle("desktop:reload-app", () => {
     if (mainWindow) void mainWindow.loadURL(webAppUrl());
@@ -235,6 +266,10 @@ void app.whenReady().then(() => {
   registerIpc();
   buildMenu();
   mainWindow = createWindow();
+  if ((process.platform === "darwin" || process.platform === "win32")
+    && !globalShortcut.register(DESKTOP_WINDOW_OPACITY_RESET_SHORTCUT, restoreWindowOpacity)) {
+    console.warn("창 투명도 복원 단축키를 등록하지 못했습니다. 보기 메뉴에서 복원할 수 있습니다.");
+  }
   setupAutoUpdater();
 
   app.on("activate", () => {
@@ -264,6 +299,7 @@ app.on("open-url", (event, url) => {
 
 app.on("before-quit", () => {
   if (updateCheckTimer) clearTimeout(updateCheckTimer);
+  globalShortcut.unregister(DESKTOP_WINDOW_OPACITY_RESET_SHORTCUT);
 });
 
 // Windows 첫 실행 때 전달된 딥링크를 창이 생긴 뒤 처리한다.

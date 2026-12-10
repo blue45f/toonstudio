@@ -46,6 +46,51 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+async function installScenarioAuthor(page: Page, origin: string) {
+  const user = { id: "scenario-native-reopen", name: "기기 저장 작가", email: "scenario-native-reopen@example.test", image: null, role: "creator" };
+  const library = { ratings: {}, reads: {}, subscriptions: {}, reviews: {}, likedReviews: {}, collections: [] };
+  const serverWrites: string[] = [];
+  await page.addInitScript(({ actor, appOrigin }) => {
+    if (window.top !== window || location.origin !== appOrigin) return;
+    sessionStorage.setItem("toonstudio-auth-session", JSON.stringify({ user: actor }));
+  }, { actor: user, appOrigin: origin });
+  await page.route("**/api/**", async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    if (pathname.endsWith("/health/capabilities") || pathname.endsWith("/analytics/traffic/page-view")) {
+      await route.fallback();
+      return;
+    }
+    if (pathname.startsWith("/api/studio-ai/") && request.method() !== "GET") {
+      serverWrites.push(request.method() + " " + pathname);
+      await route.fulfill({ status: 409, json: { message: "이 검증에서는 서버 원고를 저장하거나 생성하지 않습니다." } });
+      return;
+    }
+    let body: unknown = { items: [], projects: [], models: [], assets: [], providers: [], hasMore: false, nextCursor: null };
+    if (pathname.endsWith("/auth/session")) body = { authenticated: true, user };
+    else if (pathname.endsWith("/me")) body = { ...library, profile: { ...user, avatar: null, bio: null, regionSettings: null } };
+    else if (pathname.endsWith("/me/merge")) body = { ...library, collectionIdMap: {} };
+    await route.fulfill({ json: body });
+  });
+  const onboarding = page.getByRole("dialog").filter({
+    has: page.getByRole("heading", { name: "나에게 맞는 작업 환경 만들기", exact: true }),
+  });
+  await page.addLocatorHandler(onboarding, async () => {
+    await onboarding.getByRole("button", { name: "나중에 설정", exact: true }).click();
+  });
+  return serverWrites;
+}
+
+async function expectScenarioSqlite(page: Page) {
+  await expect.poll(() => Promise.all(page.workers().map((worker) =>
+    worker.evaluate(() => self.name))), { timeout: 15_000 }).toContain("toonstudio-studio-local-database");
+  return page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const directory = await root.getDirectoryHandle("toonstudio-studio-sqlite");
+    return { directory: directory.name, kind: directory.kind, locks: typeof navigator.locks.request === "function" };
+  });
+}
+
 async function expectFitsViewport(page: Page): Promise<void> {
   expect(
     await page.evaluate(
@@ -298,5 +343,68 @@ test.describe("시나리오 노드 제작과 모션 타임라인 연결", () => 
     );
     expect(submitted).toEqual(["comfy", "video"]);
     expect(errors).toEqual([]);
+  });
+});
+
+test("인증한 작가의 SQLite 원고와 가져온 문체를 다시 연다", async ({ page, baseURL }, testInfo) => {
+  if (!baseURL) throw new Error("격리된 로컬 앱 주소가 필요해요.");
+  const { hostname, origin } = new URL(baseURL);
+  expect(["127.0.0.1", "localhost", "[::1]"]).toContain(hostname);
+  await page.route((url) => /^https?:$/u.test(url.protocol) && url.origin !== origin,
+    (route) => route.abort("blockedbyclient"));
+  const serverWrites = await installScenarioAuthor(page, origin);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const route = "/studio/motion-webtoon#scenario-node-studio";
+  const title = "기기에 남긴 마지막 열차";
+  const prose = "다시 열어도 남아야 하는 세 번째 장면의 원문.";
+  const tone = {
+    fileName: "복원검증.ton", labelKo: "기기 문체 복원 검증", sentenceCadence: "lyrical-descriptive",
+    endingRegister: "polite-warm", sensoryDensity: 0.73, signatureDirectivesKo: "비의 온도를 자세히 표현한다.",
+  };
+  const workbench = page.getByTestId("studio-scenario-node-workbench");
+  const projectTitle = workbench.getByLabel("작품 제목", { exact: true });
+  const writerTab = workbench.getByTestId("scenario-tab-writer");
+  const scenePicker = workbench.getByRole("combobox", { name: "장면", exact: true });
+  const sceneProse = workbench.getByTestId("writer-beat-prose-3");
+  const toneSelect = workbench.getByTestId("writer-tone-select");
+  const toneOption = toneSelect.getByRole("option", { name: tone.labelKo, exact: true });
+  const serverSave = workbench.getByRole("button", { name: "서버 저장", exact: true });
+
+  await page.goto(route);
+  await expect(serverSave).toBeEnabled();
+  expect(await expectScenarioSqlite(page)).toEqual({ directory: "toonstudio-studio-sqlite", kind: "directory", locks: true });
+  await projectTitle.fill(title);
+  await writerTab.click();
+  await workbench.getByTestId("writer-tone-file-input").setInputFiles({
+    name: tone.fileName, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(tone)),
+  });
+  await expect(toneSelect).toHaveValue(/^custom-ton-/u);
+  const toneId = await toneSelect.inputValue();
+  await scenePicker.selectOption("3");
+  await sceneProse.fill(prose);
+  // 실제 탐색 전에 SQLite의 확인 읽기가 끝나 원고의 이탈 보호가 풀릴 때까지 기다린다.
+  await expect.poll(() => page.evaluate(() =>
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }))), {
+    message: "기기 원고 저장이 확인되기 전에는 다시 열지 않아요.",
+  }).toBe(true);
+
+  await page.goto("about:blank");
+  await page.goto(route);
+  await expect(serverSave).toBeEnabled();
+  const storage = await expectScenarioSqlite(page);
+  expect(storage).toEqual({ directory: "toonstudio-studio-sqlite", kind: "directory", locks: true });
+  await expect(projectTitle).toHaveValue(title);
+  await writerTab.click();
+  await scenePicker.selectOption("3");
+  await expect(sceneProse).toHaveValue(prose);
+  await expect(toneOption).toHaveAttribute("value", toneId);
+  await toneSelect.selectOption(toneId);
+  await expect(toneSelect).toHaveValue(toneId);
+  expect(serverWrites).toEqual([]);
+  expect(errors).toEqual([]);
+  await testInfo.attach("scenario-device-reopen", {
+    body: JSON.stringify({ storage, title, scene: 3, prose, toneId, serverWrites }, null, 2),
+    contentType: "application/json",
   });
 });

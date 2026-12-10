@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -135,19 +135,19 @@ describe("studio workspace polish wiring", () => {
     expect(document.querySelector(".workspace-tour-ring")).toBeTruthy();
   });
 
-  it("opens the context panel inside a spring motion wrapper", () => {
+  it("opens the context panel with the header-right trigger as its origin", () => {
     render(<App entries={["/home?project=older&panel=tools"]} />);
-    expect(document.querySelector(".workspace-panel-motion")).toBeTruthy();
+    const wrapper = document.querySelector<HTMLElement>(".workspace-panel-motion");
+    expect(wrapper?.style.getPropertyValue("--dialog-origin")).toBe("top right");
     expect(document.querySelector(".workspace-panel-motion aside")).toBeTruthy();
   });
 
-  it("plays the panel exit before unmounting", async () => {
+  it("closes the panel at once instead of holding the top-layer dialog for a wrapper exit", () => {
     render(<App entries={["/home?project=older&panel=tools"]} />);
     expect(document.querySelector(".workspace-panel-motion aside")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "패널 닫기" }));
-    // The spring exit keeps the panel mounted briefly instead of vanishing.
-    expect(document.querySelector(".workspace-panel-motion aside")).toBeTruthy();
-    await waitFor(() => expect(document.querySelector(".workspace-panel-motion")).toBeNull(), { timeout: 5000 });
+    // 감싼 상자의 퇴장 애니메이션은 top layer 창에 보이지 않고 창만 붙잡았다(실측 약 600ms).
+    expect(document.querySelector(".workspace-panel-motion")).toBeNull();
   });
 
   it("joins character names ending with batchim using 과 (하늘과 내 공간) instead of 와", () => {

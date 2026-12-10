@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 
+import { randomUUID, webcrypto } from "node:crypto";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dBundleThemePackPanel } from "./StudioBg3dBundleThemePackPanel";
+import { releaseFixture } from "./studio-bg3d-bundle-release.test-fixture";
+import { loadStudioBg3dBundleThemePacks, resetStudioBg3dBundleThemePacksCache } from "./studio-bg3d-bundle-theme-packs";
 
 const fixtureRaw = vi.hoisted(() => ({
   schema: "toonstudio.bg3d-bundle-theme-packs.v1",
@@ -53,7 +57,7 @@ vi.mock("./studio-bg3d-bundle-theme-packs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./studio-bg3d-bundle-theme-packs")>();
   return {
     ...actual,
-    loadStudioBg3dBundleThemePacks: async () => actual.parseStudioBg3dBundleThemePacks(fixtureRaw),
+    loadStudioBg3dBundleThemePacks: vi.fn(async () => actual.parseStudioBg3dBundleThemePacks(fixtureRaw)),
     loadStudioBg3dBundleDeployAvailability: async () => availabilityStub.value,
   };
 });
@@ -61,9 +65,41 @@ vi.mock("./studio-bg3d-bundle-theme-packs", async (importOriginal) => {
 afterEach(() => {
   availabilityStub.value = "available";
   cleanup();
+  resetStudioBg3dBundleThemePacksCache();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
 
 describe("StudioBg3dBundleThemePackPanel", () => {
+  it("StrictMode의 첫 effect 취소 뒤에도 같은 실제 검증 요청으로 목록을 연다", async () => {
+    const actual = await vi.importActual<typeof import("./studio-bg3d-bundle-theme-packs")>("./studio-bg3d-bundle-theme-packs");
+    const fixture = releaseFixture();
+    resetStudioBg3dBundleThemePacksCache();
+    vi.stubGlobal("crypto", { subtle: webcrypto.subtle, randomUUID });
+    let finish: (response: Response) => void = () => { throw new Error("응답 준비 전입니다."); };
+    const response = new Promise<Response>(resolve => { finish = resolve; });
+    const fetcher = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
+      const signal = init?.signal;
+      const abort = () => reject(signal?.reason ?? new DOMException("원문 요청 취소", "AbortError"));
+      void response.then(value => { signal?.removeEventListener("abort", abort); resolve(value); }, reject);
+      if (signal?.aborted) abort();
+      else signal?.addEventListener("abort", abort, { once: true });
+    }));
+    vi.stubGlobal("fetch", fetcher);
+    await vi.mocked(loadStudioBg3dBundleThemePacks).withImplementation(
+      options => actual.loadStudioBg3dBundleThemePacks({ ...options, release: fixture.release }),
+      async () => {
+        render(<StrictMode><StudioBg3dBundleThemePackPanel onAdd={vi.fn()} /></StrictMode>);
+        expect(loadStudioBg3dBundleThemePacks).toHaveBeenCalledTimes(2);
+        finish(fixture.response("catalog"));
+        expect(await screen.findByText(/배치 가능 1종/)).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "다시 시도" })).toBeNull();
+        expect(document.querySelector("[data-bundle-theme-asset-id='cbv1-ingest-fixture-nature-leaf']")).not.toBeNull();
+        expect(fetcher).toHaveBeenCalledExactlyOnceWith(fixture.release.catalog.url, expect.objectContaining({ signal: undefined }));
+      },
+    );
+  });
+
   it("shows theme groups, presets and placeable assets from the bundle data", async () => {
     const onAdd = vi.fn();
     render(<StudioBg3dBundleThemePackPanel onAdd={onAdd} />);

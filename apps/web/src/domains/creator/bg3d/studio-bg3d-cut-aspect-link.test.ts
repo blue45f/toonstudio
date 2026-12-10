@@ -74,22 +74,27 @@ describe("cinematic director cut ratio ↔ capture frame ratio", () => {
     expect(isStudioBg3dCutAspectOptionId(0.8)).toBe(false);
   });
 
-  it("is a document-wide value: a saved cut does not record it and applying a cut leaves it alone", () => {
-    // 디렉터 "컷 비율"을 문서 캡처 프레임 비율에 잇되, 컷마다 따로 저장되지는 않는다.
-    // 컷의 출력 오버라이드는 투명 배경·출력 높이·선·톤만 담는다(exportAspectRatio 는 문서 공통).
+  it("저장된 컷은 디렉터에서 정한 비율을 복원하고 기존 컷은 문서 비율을 상속한다", () => {
     const portrait = documentWithAspect(4 / 5);
     expect(portrait.output.exportAspectRatio).toBe(4 / 5);
     const captured = captureStudioBg3dShot(portrait, { id: "cut-ratio", name: "인스타 컷" });
     expect(captured).not.toBeNull();
     expect(captured!.shots?.[0]?.output).toBeDefined();
-    expect(captured!.shots?.[0]?.output).not.toHaveProperty("exportAspectRatio");
+    expect(captured!.shots?.[0]?.output?.exportAspectRatio).toBe(4 / 5);
 
     const edited = normalizeStudioBg3dSceneDocument({
       ...captured!,
       output: { ...captured!.output, exportAspectRatio: 21 / 9 },
     });
     expect(edited.output.exportAspectRatio).toBe(21 / 9);
-    // 컷을 적용해도 문서 공통 비율은 그대로다(컷이 비율을 되돌리지 않는다).
-    expect(applyStudioBg3dShot(edited, "cut-ratio")?.output.exportAspectRatio).toBe(21 / 9);
+    expect(applyStudioBg3dShot(edited, "cut-ratio")?.output.exportAspectRatio).toBe(4 / 5);
+    const legacy = {
+      ...edited,
+      shots: edited.shots?.map(shot => {
+        const { exportAspectRatio: _aspect, ...output } = shot.output ?? {};
+        return { ...shot, output };
+      }),
+    };
+    expect(applyStudioBg3dShot(legacy, "cut-ratio")?.output.exportAspectRatio).toBe(21 / 9);
   });
 });

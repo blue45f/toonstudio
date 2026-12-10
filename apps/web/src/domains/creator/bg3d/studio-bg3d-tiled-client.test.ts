@@ -3,6 +3,7 @@ import { registerStudioBg3dCaptureEnvironmentAdapter } from "./studio-bg3d-captu
 import { acquireStudioBg3dCaptureEnvironmentReceipt, assertStudioBg3dCaptureEnvironmentCurrent,
   publishStudioBg3dCaptureEnvironment } from "./studio-bg3d-capture-environment-receipt";
 import { buildStudioBg3dTiledImages } from "./studio-bg3d-tiled-artifact-client";
+import { deferredCapture } from "./studio-bg3d-capture-submission.test-fixture";
 import { StudioBg3dTiledArtifactProcessor } from "./studio-bg3d-tiled-artifact-processor";
 import {
   STUDIO_BG3D_CAPTURE_PROFILE_RGBA8_DEPTH_V1,
@@ -239,23 +240,34 @@ describe("tiled capture and encoder ownership", () => {
     await rejected;
     expect(f.worker.requests.some((r) => r.kind === "finish")).toBe(false);
   });
-  it("cancels during GPU work without publishing or submitting more tiles", async () => {
+  it.each(["abort-resolve", "abort-reject", "timeout-resolve", "timeout-reject", "gpu-failure"] as const)("%s는 GPU 제출 정착 뒤 타일 세션을 폐기하며 결과·후속 타일을 게시하지 않는다", async mode => {
+    vi.useFakeTimers();
     const f = fixture();
-    const pending = deferred<StudioBg3dCapturedRaster>();
+    const pending = deferredCapture<StudioBg3dCapturedRaster>();
     f.capture.mockImplementationOnce(() => pending.promise);
     const controller = new AbortController();
     const job = buildStudioBg3dTiledImages({
       ...f.input,
       signal: controller.signal,
+      timeoutMs: 250,
     });
-    const rejected = expect(job).rejects.toMatchObject({ name: "AbortError" });
-    await vi.waitFor(() => expect(f.capture).toHaveBeenCalled());
-    controller.abort();
-    await rejected;
-    pending.resolve(f.rgba(f.capture.mock.calls[0]![0]));
-    await Promise.resolve();
-    expect(f.dispose).toHaveBeenCalled();
+    const rejected = mode === "gpu-failure" ? expect(job).rejects.toThrow("GPU failed")
+      : expect(job).rejects.toMatchObject({ name: mode.startsWith("abort") ? "AbortError" : "TimeoutError" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(f.capture).toHaveBeenCalledOnce();
+    const request = f.capture.mock.calls[0]?.[0];
+    if (!request) throw new Error("실제 타일 제출이 필요해요.");
+    if (mode.startsWith("abort")) controller.abort();
+    await vi.advanceTimersByTimeAsync(mode.startsWith("timeout") ? 251 : 0);
+    expect(f.dispose).not.toHaveBeenCalled();
     expect(f.worker.requests).toHaveLength(1);
+    if (mode.endsWith("reject") || mode === "gpu-failure") pending.reject(new Error("GPU failed"));
+    else pending.resolve(f.rgba(request));
+    await rejected;
+    expect(f.dispose).toHaveBeenCalledOnce();
+    expect(f.worker.terminated).toBe(true);
+    expect(f.worker.requests).toHaveLength(1);
+    expect(f.capture).toHaveBeenCalledOnce();
   });
   it("refuses stale owner checkpoints instead of partially publishing a PNG", async () => {
     const f = fixture();

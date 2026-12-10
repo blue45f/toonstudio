@@ -1,5 +1,5 @@
 import { canonicalStudioProjectVrmSceneLocations, studioVrmArchiveHistoryGroups } from "./vrm/studio-project-vrm-scene-locations";
-import { collectStudioBundleArchiveAttachments } from "./catalog/studio-bundle-project-archive";
+import { collectStudioRasterArchiveAttachments } from "./project/archive/studio-project-raster-archive";
 import { assertStudioPsdSourceArchiveEvidence } from "./export/studio-psd-source-archive";
 import { probableStudioProjectAssetField as probableAssetField, isStudioBundleArchiveMetadata, studioProjectArchiveReferenceMode as documentReferenceMode } from "./studio-project-archive-dependencies";
 import { STUDIO_PSD_SOURCE_MIME, validateStudioPsdSourceBytes } from "./export/studio-psd-source";
@@ -1954,7 +1954,7 @@ export async function buildStudioProjectArchive(
   };
   await extractEmbeddedAssets(canonicalProjectValue, "", context);
 
-  const bundlePlan = await collectStudioBundleArchiveAttachments(canonicalProjectValue, limits, { attachments: input.attachments, signal: options.signal });
+  const bundlePlan = await collectStudioRasterArchiveAttachments(canonicalProjectValue, limits, { attachments: input.attachments, signal: options.signal });
   for (const candidate of [...(input.attachments ?? []), ...bundlePlan.attachments]) {
     if (!isRecord(candidate)
       || !STUDIO_PROJECT_ARCHIVE_ATTACHMENT_KINDS.includes(candidate.kind as StudioProjectArchiveAttachmentKind)) {
@@ -2083,7 +2083,7 @@ export async function buildStudioProjectArchive(
         );
     }
   );
-  await (await import("./scene3d/bg3d-six-pass/studio-bg3d-six-pass-project-archive")).verifyStudioBg3dSixPassProjectArchiveBodies(canonicalProject, async (hash) => { const body = context.attachments.get(hash.slice(7)); return body ? new Uint8Array(await body.blob.arrayBuffer()) : null; });
+  await (await import("./project/archive/studio-project-raster-archive")).verifyStudioBg3dProjectArchiveBodies(canonicalProject, async (hash) => { const body = context.attachments.get(hash.slice(7)); return body ? new Uint8Array(await body.blob.arrayBuffer()) : null; }, [...archiveAttachmentEvidence].map(([sha256, value]) => ({ sha256, ...value })));
   scanExternalProjectDependencies(canonicalProject, "", diagnostics, linked3dCoveredPointers);
   const canonicalProjectJson = canonicalJson(canonicalProjectValue);
   const projectBytes = textEncoder.encode(canonicalProjectJson);
@@ -2515,7 +2515,7 @@ export async function importStudioProjectArchive(
     }
   );
   assertStudioPsdSourceArchiveEvidence(canonicalProject, manifest.attachments);
-  await (await import("./scene3d/bg3d-six-pass/studio-bg3d-six-pass-project-archive")).verifyStudioBg3dSixPassProjectArchiveBodies(canonicalProject, async (hash) => { const body = importedAttachments.get(hash.slice(7)); return body ? new Uint8Array(await body.blob.arrayBuffer()) : null; });
+  await (await import("./project/archive/studio-project-raster-archive")).verifyStudioBg3dProjectArchiveBodies(canonicalProject, async (hash) => { const body = importedAttachments.get(hash.slice(7)); return body ? new Uint8Array(await body.blob.arrayBuffer()) : null; }, manifest.attachments);
   scanExternalProjectDependencies(rehydratedValue, "", diagnostics, linked3dCoveredPointers);
   let project: StudioProjectFile;
   try {

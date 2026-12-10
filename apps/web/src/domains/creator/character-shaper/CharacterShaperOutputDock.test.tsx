@@ -5,7 +5,7 @@ import { StrictMode, useState } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Bone, Group, Object3D, PerspectiveCamera } from "three";
 import { VRM, VRMHumanoid, VRMLookAt } from "@pixiv/three-vrm";
-import { characterFramedExportSize } from "./character-shaper-framing";
+import { characterFramedExportSize, DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./character-shaper-framing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioVrmGripSettlement } from "../vrm/studio-vrm-grip-settlement";
@@ -29,6 +29,7 @@ import type {
   CharacterSlotAvailability,
 } from "./character-shaper-contract";
 import type { CharacterShaperBinding, CharacterShaperDrawerMode } from "./character-shaper-ui-contract";
+import type { CharacterOutputFraming } from "./character-shaper-framing";
 import type { CharacterProjectFileControl } from "./use-character-project-file";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 
@@ -139,6 +140,7 @@ function renderDock(
     drawer?: CharacterShaperDrawerMode;
     compact?: boolean;
     paintActive?: boolean;
+    framing?: CharacterOutputFraming;
   } = {},
 ) {
   const h = options.h ?? makeHost();
@@ -154,6 +156,7 @@ function renderDock(
       paintActive={options.paintActive ?? false}
       onTogglePaint={onTogglePaint}
       compact={options.compact ?? false}
+      framing={options.framing}
     />,
   );
   return { ...view, h, binding, onOpenDrawer, onTogglePaint };
@@ -358,6 +361,32 @@ describe("CharacterShaperOutputDock", () => {
       width: 1638,
       height: 2048,
     }, { signal: expect.any(AbortSignal) });
+  });
+
+  it("정확한 PNG 픽셀을 그대로 캡처하고 PSD 한도를 넘으면 캡처를 시작하지 않는다", async () => {
+    const camera = new PerspectiveCamera(40, 2, 0.1, 100);
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 600;
+    const h = makeHost({ captureRef: { current: { gl: { domElement: canvas }, scene: {}, camera } } });
+    const pixels = { width: 2301, height: 901 };
+    const before = camera.projectionMatrix.clone();
+    renderDock({ h, framing: { ...DEFAULT_CHARACTER_OUTPUT_FRAMING, pixels } });
+
+    fireEvent.click(screen.getByRole("button", { name: "PSD 내보내기" }));
+    expect(screen.getByRole("status").textContent).toContain("2048");
+    expect(exportCharacterSemanticPsd).not.toHaveBeenCalled();
+    expect(h.acquireVrmCaptureHelperLease).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "PNG 저장" }));
+    await screen.findByText(/PNG를 저장했어요/u);
+    expect(captureStudioVrmRgbaCooperatively).toHaveBeenCalledWith(
+      expect.anything(), expect.anything(), expect.any(PerspectiveCamera), pixels, expect.anything(), expect.anything(),
+    );
+    expect(encodeStudioVrmCapturePngBlob).toHaveBeenCalledWith(
+      expect.any(Uint8ClampedArray), pixels, { signal: expect.any(AbortSignal) },
+    );
+    expect(camera.projectionMatrix.equals(before)).toBe(true);
   });
 
   it("exports the semantic PSD and reports the receipt with the skipped passes", async () => {
