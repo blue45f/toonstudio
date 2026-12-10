@@ -32,6 +32,7 @@ import {
   studioFilterGalleryCenterFromPointer,
   studioFilterGalleryPickPairs,
 } from "./studio-filter-gallery-center-pick";
+import { isStudioFilterGalleryParamVisible } from "./studio-filter-gallery-param-specs";
 import { readStudioFilterGalleryRecent, rememberStudioFilterGalleryRecent } from "./studio-filter-gallery-recent";
 import { STUDIO_FILTER_GALLERY_RECENT_I18N_KO } from "./studio-filter-gallery-recent-i18n";
 import {
@@ -705,7 +706,8 @@ export function StudioFilterGalleryDialog({
                 <legend className="px-1 text-xs font-bold text-fg">{selectedEffect.label}</legend>
                 <p className="text-xs leading-relaxed text-fg-3">{selectedEffect.description}</p>
                 {selectedEffect.params.length === 0 ? <p className="text-xs text-fg-3">조절할 값이 없는 효과예요.</p> : null}
-                {selectedEffect.params.map((spec) => (
+                {/* 조건부 표시(visibleWhen): 기준 값이 맞지 않는 칸은 그리지 않는다. 숨은 값은 스택에 그대로 남는다. */}
+                {selectedEffect.params.filter((spec) => isStudioFilterGalleryParamVisible(spec, selectedEffect.params, selectedEntry.params)).map((spec) => (
                   <ParamControl
                     key={spec.key}
                     spec={spec}

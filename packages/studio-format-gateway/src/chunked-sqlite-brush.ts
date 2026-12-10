@@ -1,8 +1,9 @@
 /**
- * `.clip` 브러시 설정(`BrushStyle`)의 효과 칸과 효과 그래프(`BrushEffectorGraphData`)를 읽고, CSP가 효과를 계산하는 식을 옮긴다(28차 개정).
+ * `.clip` 브러시 설정(`BrushStyle`)의 효과 칸과 효과 그래프(`BrushEffectorGraphData`)를 풀고, CSP가 효과를 계산하는 식을 옮긴다(28차 개정).
  * 획은 그리지 않는다. 사실의 출처는 설계 문서 3.13절에 있다: 배치·읽는 차례·식은 CLIP STUDIO PAINT 5.1.5(macOS)의 브러시 설정 읽기와 효과
  * 계산 코드를 정적 분석해(R1) 알아냈고, CELSYS 공식 샘플의 효과 BLOB 69,998개와 그래프 64개(R0)로 맞춰 보았다. 디컴파일한 코드는 옮기지
- * 않았고 아래 배치와 식만 자체 표현으로 적었다.
+ * 않았고 아래 배치와 식만 자체 표현으로 적었다. 행을 읽는 코드는 `chunked-sqlite-brush-reader.ts`, 수 열의 기본값은
+ * `chunked-sqlite-brush-defaults.ts`, 한 번 찍는 값의 식은 `chunked-sqlite-brush-stamp.ts`에 있다(29차 개정).
  *
  * 효과 BLOB(빅엔디언). 빈 BLOB(NULL 포함)은 읽지 않고 기본값(비트 0, 기울기 최대 1)을 둔다. 아니면 차례로:
  * - `u32 비트`
@@ -12,21 +13,12 @@
  * - 그 뒤의 바이트는 읽지 않는다. 그래프 번호는 읽은 그래프 목록에서 찾고, 없으면(속도는 번호가 없어도) 그 효과의 기본 곡선을 쓴다.
  *
  * 그래프 행: `ControlNumber`(점 수, 17 이상이면 16), `ControlDataSize`(점 간격), `ControlPoints`(점 i는 i × 간격 자리의 `f64 x`, `f64 y`).
- * 행은 `BrushStyleManager`의 `FirstBrushStyle`·`FirstGraphData`에서 시작해 `NextIndex`를 따라가는 사슬로만 읽는다(CSP는 사슬 밖의 행을 읽지
- * 않는다).
  */
 
-import {
-  chunkClipIds,
-  selectRows,
-  tableColumns,
-  type ClipReaderContext,
-} from "./chunked-sqlite-document-reader";
-import { CLIP_SQLITE_MAX_IN_VALUES, ClipDocumentError, type ClipSqliteColumn, type ClipSqliteValue } from "./chunked-sqlite-document-types";
-import { clipDiagnosticText, type ClipIssueList } from "./chunked-sqlite-issues";
-import { clipNumberColumn, readClipInteger, readClipNumber } from "./chunked-sqlite-layer-model";
+import { clipBrushInt32 } from "./chunked-sqlite-brush-defaults";
 
-import type { ClipBrushEffector, ClipBrushEffectorColumn, ClipBrushGraph, ClipBrushInput, ClipBrushStyle } from "./chunked-sqlite-brush-types";
+import type { ClipBrushEffector, ClipBrushEffectorColumn, ClipBrushGraph, ClipBrushInput } from "./chunked-sqlite-brush-types";
+import type { ClipSqliteValue } from "./chunked-sqlite-document-types";
 
 /**
  * 효과 BLOB 첫 칸의 비트(R1). 효과 계산(`applyClipBrushEffector`)은 0x10~0x100만 본다. 0x1은 그 값을 쓰는 쪽이 보는 켬 표지다(두께는 0x1이
@@ -60,62 +52,6 @@ export const CLIP_BRUSH_EFFECTOR_COLUMNS: readonly ClipBrushEffectorColumn[] = O
   "ValueChangeEffector",
 ]);
 
-/** `ClipBrushStyle.values`로 싣는 실수 열(R0의 `BrushStyle` 표에 있던 REAL 열). */
-export const CLIP_BRUSH_VALUE_COLUMNS: readonly string[] = Object.freeze([
-  "PenRadius",
-  "FlowBase",
-  "Hardness",
-  "IntervalBase",
-  "ThicknessBase",
-  "RotationBase",
-  "RotationInSprayBase",
-  "RotationRandom",
-  "RotationRandomInSpray",
-  "TextureScale",
-  "TextureRotate",
-  "TextureOffsetX",
-  "TextureOffsetY",
-  "TextureBrightness",
-  "TextureContrast",
-  "TextureDensityBase",
-  "MixColorBase",
-  "MixAlphaBase",
-  "ColorExtension",
-  "BlurBase",
-  "SubColorBase",
-  "HueChangeBase",
-  "SaturationChangeBase",
-  "ValueChangeBase",
-  "SpraySizeBase",
-  "SprayDensityBase",
-  "SprayBias",
-  "WaterEdgeRadius",
-  "WaterEdgeAlphaPower",
-  "WaterEdgeValuePower",
-  "WaterEdgeBlur",
-]);
-
-/** `ClipBrushStyle.integers`로 싣는 정수 열(R0의 `BrushStyle` 표에 있던 INTEGER 열. 행 연결 열 셋은 뺀다). */
-export const CLIP_BRUSH_INTEGER_COLUMNS: readonly string[] = Object.freeze([
-  "StyleFlag",
-  "AntiAlias",
-  "AutoIntervalType",
-  "RotationEffector",
-  "RotationEffectorInSpray",
-  "PatternStyle",
-  "CompositeMode",
-  "DualCompositeMode",
-  "TexturePattern",
-  "TextureFlag",
-  "TextureComposite",
-  "UseWaterColor",
-  "WaterColorType",
-  "ChangeDrawColorTarget",
-  "SprayFlag",
-  "FixedSpray",
-  "WaterEdgeFlag",
-]);
-
 /** CSP가 그래프 번호를 찾지 못했을 때 만드는 기본 곡선의 점 (x, y)(R1). */
 export const CLIP_BRUSH_DEFAULT_GRAPH_POINTS = Object.freeze({
   pressure: Object.freeze([Object.freeze([0, 0] as const), Object.freeze([1, 1] as const)]),
@@ -145,11 +81,13 @@ export function createClipBrushDefaultGraphs(): ClipBrushDefaultGraphs {
 
 /**
  * 효과 BLOB에서 판독기에게 요청하는 바이트 수. 칸은 모두 합쳐 40바이트이고, "바이트가 남았는가"는 앞 36바이트 안에서만 묻는다. 그래서 앞 64바이트만
- * 받아도 뜻이 같다(R0의 효과 BLOB은 32바이트까지였다).
+ * 받아도 뜻이 같다(R0의 효과 BLOB은 32바이트까지였다). 판독기는 이보다 긴 셀에도 실제 앞부분을 돌려줘야 한다(`ClipSqliteColumn.limit`의 약속.
+ * 다른 값을 돌려주면 그 값이 효과로 읽힌다).
  */
 export const CLIP_BRUSH_EFFECTOR_READ_BYTES = 64;
 
-interface RawEffector {
+/** 효과 BLOB에서 읽은 칸(그래프를 아직 찾지 않은 값). 행을 읽는 쪽이 그래프 번호를 모으려고 쓴다. */
+export interface ClipBrushRawEffector {
   readonly flags: number;
   readonly pressureMin: number;
   readonly pressureGraphId: number | null;
@@ -162,7 +100,8 @@ interface RawEffector {
   readonly fadeMin: number;
 }
 
-const EMPTY_EFFECTOR: RawEffector = Object.freeze({
+/** 빈 BLOB·NULL·없는 열의 효과(R1: CSP가 효과를 만들 때 두는 값이다. 비트 0, 최소 0, 기울기 최대 1, 그래프 없음). */
+export const CLIP_BRUSH_EMPTY_EFFECTOR: ClipBrushRawEffector = Object.freeze({
   flags: 0,
   pressureMin: 0,
   pressureGraphId: null,
@@ -176,12 +115,17 @@ const EMPTY_EFFECTOR: RawEffector = Object.freeze({
 });
 
 /**
- * 효과 BLOB 바이트를 푼다. 칸을 다 읽기 전에 바이트가 끝나면(남은 바이트가 1~3이라 칸 하나에 모자란 경우도) 이유를 문자열로 돌려준다. CSP가 그때
- * 무엇을 하는지는 따라가지 않았다.
+ * 효과 BLOB 바이트를 푼다. 칸을 다 읽기 전에 바이트가 끝나면(남은 바이트가 1~3이라 칸 하나에 모자란 경우도) 이유를 문자열로 돌려준다.
+ *
+ * 29차 개정(R1): CSP는 그때 0이나 읽은 데까지의 값을 쓰지 않고 예외를 던진다. 효과 해석, 설정 행 읽기, 사슬 따라가기, 그래프 읽기, 관리자 읽기
+ * 어디에도 그 예외를 받는 곳이 없어 브러시 관리자 읽기 전체가 그 자리에서 끝난다(한 칸이나 한 행만 건너뛰지 않는다). 그 뒤는 관리자를 읽는
+ * 경로마다 다르다: 예외를 받아 관리자 없이(또는 실패로) 돌아오는 경로들이 있고, 캔버스를 읽는 경로에서는 예외가 더 위로 올라간다. 그 끝에서 문서가
+ * 열리지 않는지는 호출 관계를 끝까지 확인하지 못했다(실행하지도 않았다). 판독기는 그 칸만 null로 두고 나머지를 읽는다. 끊기는 자리의 판정(어느
+ * 길이까지가 온전한가)은 CSP와 같다.
  */
-function decodeEffector(bytes: Uint8Array): RawEffector | string {
+export function decodeClipBrushEffector(bytes: Uint8Array): ClipBrushRawEffector | string {
   const length = bytes.byteLength;
-  if (length === 0) return EMPTY_EFFECTOR;
+  if (length === 0) return CLIP_BRUSH_EMPTY_EFFECTOR;
   if (length < 4) return `비트 칸(4바이트)보다 짧다(${length}바이트)`;
   const view = new DataView(bytes.buffer, bytes.byteOffset, length);
   let at = 4;
@@ -197,7 +141,7 @@ function decodeEffector(bytes: Uint8Array): RawEffector | string {
     return value;
   };
   const flags = view.getUint32(0, false);
-  let { pressureMin, pressureGraphId, tiltMin, tiltGraphId, tiltMax, velocityMin, velocityGraphId, randomMin, fadeMin } = EMPTY_EFFECTOR;
+  let { pressureMin, pressureGraphId, tiltMin, tiltGraphId, tiltMax, velocityMin, velocityGraphId, randomMin, fadeMin } = CLIP_BRUSH_EMPTY_EFFECTOR;
   if ((flags & CLIP_BRUSH_EFFECTOR_FLAG.pressure) !== 0) {
     if (!take(8)) return `필압 칸(8바이트)이 ${length}바이트 BLOB 밖으로 나간다`;
     pressureMin = f32();
@@ -231,7 +175,8 @@ function decodeEffector(bytes: Uint8Array): RawEffector | string {
   return { flags, pressureMin, pressureGraphId, tiltMin, tiltGraphId, tiltMax, velocityMin, velocityGraphId, randomMin, fadeMin };
 }
 
-function resolveEffector(raw: RawEffector, graphs: ReadonlyMap<number, ClipBrushGraph>, defaults: ClipBrushDefaultGraphs): ClipBrushEffector {
+/** 읽은 칸의 그래프 번호를 `graphs`에서 찾아 효과를 만든다. 비트가 있는데 그래프를 찾지 못하면 `defaults`의 기본 곡선이다(R1). */
+export function resolveClipBrushEffector(raw: ClipBrushRawEffector, graphs: ReadonlyMap<number, ClipBrushGraph>, defaults: ClipBrushDefaultGraphs): ClipBrushEffector {
   const pick = (bit: number, id: number | null, fallback: ClipBrushGraph): ClipBrushGraph | null => {
     if ((raw.flags & bit) === 0) return null;
     return (id === null ? undefined : graphs.get(id)) ?? fallback;
@@ -247,16 +192,19 @@ function resolveEffector(raw: RawEffector, graphs: ReadonlyMap<number, ClipBrush
 /**
  * 효과 칸 하나를 푼다. NULL·빈 BLOB이면 효과가 없는 기본값이다. BLOB이 아니거나 칸이 BLOB 밖으로 나가면 이유를 문자열로 돌려준다. 그래프 번호는
  * `graphs`(그래프 사슬에서 읽은 그래프)에서 찾고, 없으면 `defaults`의 기본 곡선을 쓴다.
+ *
+ * CSP와 다른 점(29차 개정, R1): CSP는 BLOB이 아닌 칸을 거절하지 않고 SQLite가 그 값을 글자로 바꾼 UTF-16 바이트를 효과 칸으로 푼다. 판독기는
+ * 그런 칸을 풀지 않는다.
  */
 export function parseClipBrushEffector(
   cell: ClipSqliteValue | undefined,
   graphs: ReadonlyMap<number, ClipBrushGraph> = new Map(),
   defaults: ClipBrushDefaultGraphs = createClipBrushDefaultGraphs(),
 ): ClipBrushEffector | string {
-  if (cell === null || cell === undefined) return resolveEffector(EMPTY_EFFECTOR, graphs, defaults);
+  if (cell === null || cell === undefined) return resolveClipBrushEffector(CLIP_BRUSH_EMPTY_EFFECTOR, graphs, defaults);
   if (!(cell instanceof Uint8Array)) return "BLOB이 아니다";
-  const raw = decodeEffector(cell);
-  return typeof raw === "string" ? raw : resolveEffector(raw, graphs, defaults);
+  const raw = decodeClipBrushEffector(cell);
+  return typeof raw === "string" ? raw : resolveClipBrushEffector(raw, graphs, defaults);
 }
 
 // ---------------------------------------------------------------------------
@@ -267,13 +215,24 @@ export function parseClipBrushEffector(
 const GRAPH_POINT_BYTES = 16;
 /** CSP가 그래프에 담는 점의 최대 개수(`ControlNumber`가 17 이상이면 16으로 읽는다, R1). */
 export const CLIP_BRUSH_GRAPH_MAX_POINTS = 16;
-/** `ControlPoints`에서 판독기에게 요청하는 바이트 수. 점 16개를 간격 272바이트까지 담는다. 더 필요하면 한도 진단이다. */
+/**
+ * `ControlPoints`에서 읽는 바이트의 한도. 점 16개를 간격 272바이트까지 담는다. 읽는 쪽은 셀이 이 한도를 넘는지 알 수 있게 1바이트 더 청하고
+ * (`parseClipBrushGraph`의 `limit`), 판독기는 긴 셀에도 실제 앞부분을 돌려줘야 한다(`ClipSqliteColumn.limit`의 약속).
+ */
 export const CLIP_BRUSH_GRAPH_READ_BYTES = 4096;
 
 /**
- * 그래프 행 하나를 푼다. 점 수가 0 이하면 점이 없는 그래프다(계산 값은 0). 점이 있는데 간격이 정수가 아니거나 음수이거나, `ControlPoints`가 BLOB이
- * 아니거나 마지막 점까지 닿지 않으면 이유를 문자열로 돌려준다(CSP가 그때 무엇을 하는지는 따라가지 않았다). `limit`이 있으면 판독기가 그 바이트에서
- * 잘랐을 수 있는 셀로 보고, 마지막 점이 그 밖이면 `{ tooLarge: true }`다.
+ * 그래프 행 하나를 푼다(R1, 29차 개정에서 NULL과 32비트 규칙을 CSP에 맞췄다).
+ * - 점 수는 `ControlNumber`의 아래 32비트(부호 있음)다. NULL이면 0이다(CSP가 0으로 둔 자리에 읽지 않는다). 17 이상이면 16, 0 이하면 점이 없는
+ *   그래프다. 점이 없거나 하나뿐인 그래프도 번호로 찾아지고 계산 값은 0이다(기본 곡선으로 바뀌지 않는다).
+ * - 간격은 `ControlDataSize`의 아래 32비트(부호 있음)이고 NULL이면 0이다(모든 점이 첫 점과 같다). 점이 하나면 간격을 쓰지 않는다.
+ * - 점 i는 `ControlPoints`의 i × 간격 자리에서 `f64 x`, `f64 y`를 읽는다. 마지막 점이 BLOB 안에 다 들어와야 한다.
+ *
+ * 수가 아닌 칸(글자·BLOB), 점이 둘 이상인데 음수인 간격, BLOB이 아닌 `ControlPoints`, 마지막 점에 닿지 않는 BLOB이면 이유를 문자열로 돌려준다. CSP는
+ * 이때 값을 채우지 않는다: 끝에 걸친 점과 음수 자리는 예외를 던져 브러시 읽기가 끝나고, BLOB 끝을 넘어 시작하는 점은 검사 없이 복사로 넘어간다(그 뒤는
+ * 따라가지 않았다). 수가 아닌 칸과 BLOB이 아닌 칸은 CSP가 SQLite의 변환 규칙으로 읽지만 판독기는 따라 하지 않는다. `limit`은 셀을
+ * `limit + 1`바이트까지 청했다는 뜻이다: 받은 바이트가 `limit`을 넘으면 원래 셀이 더 길 수 있으므로, 마지막 점이 받은 바이트 밖일 때 그런 셀은
+ * `{ tooLarge: true }`다(이 한도는 판독기의 것이고 CSP에는 없다). `limit` 이하로 받은 셀은 전부 받은 것이라 모자라면 이유를 돌려준다.
  */
 export function parseClipBrushGraph(
   id: number,
@@ -282,16 +241,21 @@ export function parseClipBrushGraph(
   controlPoints: ClipSqliteValue | undefined,
   limit: number = Number.POSITIVE_INFINITY,
 ): ClipBrushGraph | string | { readonly tooLarge: true } {
-  const declared = readClipInteger(controlNumber);
-  if (declared === null) return "ControlNumber가 정수가 아니다";
+  const declared = controlNumber === null || controlNumber === undefined ? 0 : clipBrushInt32(controlNumber, false);
+  if (declared === null) return "ControlNumber가 수가 아니다";
   const count = Math.min(declared, CLIP_BRUSH_GRAPH_MAX_POINTS);
   if (count <= 0) return { id, x: new Float64Array(0), y: new Float64Array(0) };
-  const stride = readClipInteger(controlDataSize);
-  if (stride === null || stride < 0) return "ControlDataSize가 0 이상의 정수가 아니다";
+  let stride = 0;
+  if (count > 1 && controlDataSize !== null && controlDataSize !== undefined) {
+    const parsed = clipBrushInt32(controlDataSize, false);
+    if (parsed === null) return "ControlDataSize가 수가 아니다";
+    if (parsed < 0) return `점이 ${count}개인데 ControlDataSize(${parsed})가 음수다`;
+    stride = parsed;
+  }
   if (!(controlPoints instanceof Uint8Array)) return "ControlPoints가 BLOB이 아니다";
   const needed = (count - 1) * stride + GRAPH_POINT_BYTES;
   if (needed > controlPoints.byteLength) {
-    if (controlPoints.byteLength >= limit) return { tooLarge: true };
+    if (controlPoints.byteLength > limit) return { tooLarge: true };
     return `점 ${count}개(간격 ${stride})에 ${needed}바이트가 필요한데 ControlPoints는 ${controlPoints.byteLength}바이트다`;
   }
   const view = new DataView(controlPoints.buffer, controlPoints.byteOffset, controlPoints.byteLength);
@@ -388,8 +352,8 @@ export function evaluateClipBrushGraph(graph: Pick<ClipBrushGraph, "x" | "y">, i
 // 효과 계산
 // ---------------------------------------------------------------------------
 
-/** CSP의 효과 난수(선형 합동, R1): 상태 × 0x41C64E6D + 0x12D687(32비트), 결과의 비트 16~30을 32768로 나눈 값(0 이상 1 미만). */
-function nextRandom(random: { state: number }): number {
+/** CSP의 효과 난수(선형 합동, R1): 상태 × 0x41C64E6D + 0x12D687(32비트), 결과의 비트 16~30을 32768로 나눈 값(0 이상 1 미만). `random.state`를 바꾼다. */
+export function nextClipBrushRandom(random: { state: number }): number {
   random.state = (Math.imul(random.state, 0x41c64e6d) + 0x12d687) >>> 0;
   return ((random.state >>> 16) & 0x7fff) * 3.0517578125e-5;
 }
@@ -401,7 +365,8 @@ function nextRandom(random: { state: number }): number {
  * - 속도(0x40, 그래프가 있을 때): (1 − 최소) × 그래프(속도) + 최소
  * - 난수(`random`이 있고 0x80일 때): (1 − 최소) × 난수 + 최소. `random.state`를 바꾼다.
  * - 입·출(0x100): (1 − 최소) × 입출 계수 + 최소
- * 계산은 배정밀도이고 최소·최대는 f32로 읽은 값이다(f32가 아닌 값을 주면 f32로 반올림해 CSP와 맞춘다). CSP의 크기·흐름·두께 계산은 난수를 켜지 않는다.
+ * 계산은 배정밀도이고 최소·최대는 f32로 읽은 값이다(f32가 아닌 값을 주면 f32로 반올림해 CSP와 맞춘다). 난수를 켜는지는 부르는 쪽이 정한다: 아래의
+ * 크기·흐름·두께 함수(CSP의 값 조회 함수)는 켜지 않고, 한 번 찍는 값(`clipBrushStamp`)은 스프레이가 아닌 설정에서 켠다(29차 개정, R1).
  */
 export function applyClipBrushEffector(value: number, effector: ClipBrushEffector, input: ClipBrushInput, random: { state: number } | null = null): number {
   let result = value;
@@ -422,7 +387,7 @@ export function applyClipBrushEffector(value: number, effector: ClipBrushEffecto
     result *= (1 - min) * graph + min;
   }
   if (random !== null && (flags & CLIP_BRUSH_EFFECTOR_FLAG.random) !== 0) {
-    const draw = nextRandom(random);
+    const draw = nextClipBrushRandom(random);
     const min = Math.fround(effector.randomMin);
     result *= (1 - min) * draw + min;
   }
@@ -433,7 +398,10 @@ export function applyClipBrushEffector(value: number, effector: ClipBrushEffecto
   return result;
 }
 
-/** 두께(R1): `ThicknessEffector`의 비트에 0x1이 없으면 1, 비트가 0x1뿐이면 `ThicknessBase`, 아니면 `ThicknessBase`에 효과를 건 값이다. */
+/**
+ * 두께(R1): `ThicknessEffector`의 비트에 0x1이 없으면 1, 비트가 0x1뿐이면 `ThicknessBase`, 아니면 `ThicknessBase`에 효과를 건 값이다. 한 번 찍는
+ * 값은 여기에 난수와 하한을 더한다(`clipBrushStamp`).
+ */
 export function clipBrushThickness(base: number, effector: ClipBrushEffector, input: ClipBrushInput): number {
   if ((effector.flags & CLIP_BRUSH_EFFECTOR_FLAG.enabled) === 0) return 1;
   if (effector.flags === CLIP_BRUSH_EFFECTOR_FLAG.enabled) return base;
@@ -442,7 +410,8 @@ export function clipBrushThickness(base: number, effector: ClipBrushEffector, in
 
 /**
  * 흐름(R1): `FlowEffector`의 비트가 0x1뿐이거나 `direct`면 `FlowBase`, 아니면 `FlowBase`에 효과를 건 값을 1로 누른 값이다(1보다 클 때만 1. NaN은
- * 그대로). `direct`는 점의 불투명도 배율을 바로 쓰는 구간(양 끝 점이 모두 플래그 0x2000, 설계 문서 3.9절)이다.
+ * 그대로). `direct`는 점의 불투명도 배율을 바로 쓰는 구간(양 끝 점이 모두 플래그 0x2000, 설계 문서 3.9절)이다. 이 함수는 CSP의 값 조회 함수를 옮긴
+ * 것이라 비트 0x1을 보지 않는다. 한 번 찍는 값은 0x1이 없으면 1이고 난수와 점의 배율이 더 들어간다(`clipBrushStamp`, 29차 개정).
  */
 export function clipBrushFlow(base: number, effector: ClipBrushEffector, input: ClipBrushInput, direct: boolean): number {
   if (effector.flags === CLIP_BRUSH_EFFECTOR_FLAG.enabled || direct) return base;
@@ -452,292 +421,9 @@ export function clipBrushFlow(base: number, effector: ClipBrushEffector, input: 
 
 /**
  * 크기(R1): `SizeEffector`의 비트가 0x1뿐이거나 `direct`면 크기 그대로, 아니면 크기에 효과를 건 값이다. `direct`는 점의 폭 배율을 바로 쓰는 구간
- * (양 끝 점이 모두 플래그 0x1000)이다. CSP는 이 값에 점의 폭 배율을 곱하고 하한을 두는 단계를 더 거친다(이 함수에는 없다, 설계 문서 3.13절).
+ * (양 끝 점이 모두 플래그 0x1000)이다. 한 번 찍는 값은 여기에 난수, 점의 폭 배율, 하한이 더 들어간다(`clipBrushStamp`, 29차 개정).
  */
 export function clipBrushSize(size: number, effector: ClipBrushEffector, input: ClipBrushInput, direct: boolean): number {
   if (effector.flags === CLIP_BRUSH_EFFECTOR_FLAG.enabled || direct) return size;
   return applyClipBrushEffector(size, effector, input);
-}
-
-// ---------------------------------------------------------------------------
-// 읽기
-// ---------------------------------------------------------------------------
-
-export interface ClipBrushLimits {
-  /** `BrushStyle`·`BrushEffectorGraphData` 표마다 사슬을 만들려고 읽는 행(`MainId`·`NextIndex`)의 최대 수(R0 최대 1,579). */
-  readonly maxChainRows: number;
-}
-
-export const CLIP_BRUSH_LIMITS: ClipBrushLimits = Object.freeze({ maxChainRows: 65_536 });
-
-export interface ClipBrushReadOptions {
-  readonly limits?: ClipBrushLimits;
-  /** 묶음 조회 앞과 설정 500개를 만들 때마다 부른다(이벤트 루프 양보와 중단 확인, `createClipPacer`). */
-  readonly pace?: () => Promise<void>;
-}
-
-interface ChainTable {
-  /** 사슬에 든 `MainId`(사슬 순서). */
-  readonly chain: ReadonlySet<number>;
-  /** 표에 있는 `MainId`마다 행 수. */
-  readonly rows: ReadonlyMap<number, number>;
-}
-
-/** 표의 `MainId`·`NextIndex`를 읽어 `first`에서 시작하는 사슬을 만든다. 표나 열이 없거나 행이 한도를 넘으면 진단을 남기고 null이다. */
-async function readChain(
-  ctx: ClipReaderContext,
-  unsupported: ClipIssueList,
-  table: "BrushStyle" | "BrushEffectorGraphData",
-  first: number,
-  limits: ClipBrushLimits,
-): Promise<ChainTable | null> {
-  const columns = await tableColumns(ctx, table);
-  if (columns === null || !columns.has("MainId") || !columns.has("NextIndex")) {
-    ctx.warnings.add("semantic", "clip-brush-table-missing", `${table} 표나 그 MainId·NextIndex 열이 없어 이 표의 행을 읽지 않았다`);
-    return null;
-  }
-  const limit = limits.maxChainRows + 1;
-  const found = await selectRows(ctx, { table, columns: [clipNumberColumn("MainId"), clipNumberColumn("NextIndex")], orderBy: "MainId", limit });
-  if (found.length >= limit) {
-    unsupported.add("resource", "clip-brush-chain-too-long", `${table} 행이 한도 ${limits.maxChainRows}개를 넘어 이 표의 행을 읽지 않았다`);
-    return null;
-  }
-  const rows = new Map<number, number>();
-  const next = new Map<number, ClipSqliteValue>();
-  for (const [idCell, nextCell] of found) {
-    const id = readClipInteger(idCell);
-    if (id === null) continue;
-    rows.set(id, (rows.get(id) ?? 0) + 1);
-    if (!next.has(id)) next.set(id, nextCell ?? null);
-  }
-  const duplicates = [...rows].filter(([, count]) => count > 1).length;
-  if (duplicates > 0) {
-    ctx.warnings.add("semantic", "clip-brush-chain-invalid", `${table}에서 MainId가 겹치는 행이 ${duplicates}종 있어 MainId마다 처음 행을 따랐다`);
-  }
-  const chain = new Set<number>();
-  let current = first;
-  while (current !== 0) {
-    if (chain.has(current)) {
-      ctx.warnings.add("semantic", "clip-brush-chain-invalid", `${table} 사슬이 MainId ${current}로 돌아와 거기서 멈췄다`);
-      break;
-    }
-    if (!next.has(current)) {
-      // CSP도 행이 없으면 사슬을 거기서 끝낸다.
-      ctx.warnings.add("semantic", "clip-brush-chain-invalid", `${table} 사슬이 가리키는 MainId ${current} 행이 없어 거기서 끝났다`);
-      break;
-    }
-    chain.add(current);
-    const cell = next.get(current) ?? null;
-    const following = cell === null ? 0 : readClipInteger(cell);
-    if (following === null) {
-      ctx.warnings.add("semantic", "clip-brush-chain-invalid", `${table} MainId ${current}의 NextIndex가 정수가 아니라 사슬을 거기서 끝냈다`);
-      break;
-    }
-    current = following;
-  }
-  return { chain, rows };
-}
-
-/** 사슬의 첫 번호 칸. NULL이면 CSP처럼 읽지 않아 0(빈 사슬)이다. */
-function chainStart(ctx: ClipReaderContext, column: string, cell: ClipSqliteValue | undefined): number {
-  if (cell === null || cell === undefined) return 0;
-  const value = readClipInteger(cell);
-  if (value !== null) return value;
-  ctx.warnings.add("semantic", "clip-brush-chain-invalid", `BrushStyleManager.${column}가 정수가 아니라 그 사슬을 비웠다`);
-  return 0;
-}
-
-/** 이 캔버스의 `BrushStyleManager` 행(사슬의 첫 번호 둘). 없으면 경고하고 null. */
-async function readManager(ctx: ClipReaderContext, canvasId: number): Promise<{ readonly styles: number; readonly graphs: number } | null> {
-  const columns = await tableColumns(ctx, "BrushStyleManager");
-  if (columns === null || !columns.has("MainId") || !columns.has("CanvasId") || !columns.has("FirstBrushStyle")) {
-    ctx.warnings.add("semantic", "clip-brush-manager-missing", "BrushStyleManager 표나 그 MainId·CanvasId·FirstBrushStyle 열이 없어 브러시 설정을 찾지 못했다");
-    return null;
-  }
-  const withGraphs = columns.has("FirstGraphData");
-  const rows = await selectRows(ctx, {
-    table: "BrushStyleManager",
-    columns: [clipNumberColumn("MainId"), clipNumberColumn("FirstBrushStyle"), ...(withGraphs ? [clipNumberColumn("FirstGraphData")] : [])],
-    where: { column: "CanvasId", in: [canvasId] },
-    orderBy: "MainId",
-    limit: 2,
-  });
-  const row = rows[0];
-  if (row === undefined) {
-    ctx.warnings.add("semantic", "clip-brush-manager-missing", `캔버스 ${canvasId}의 BrushStyleManager 행이 없어 브러시 설정을 찾지 못했다`);
-    return null;
-  }
-  if (rows.length > 1) {
-    ctx.warnings.add("semantic", "clip-brush-manager-ambiguous", `캔버스 ${canvasId}의 BrushStyleManager 행이 둘 이상이라 MainId가 가장 작은 행을 따랐다`);
-  }
-  return { styles: chainStart(ctx, "FirstBrushStyle", row[1]), graphs: withGraphs ? chainStart(ctx, "FirstGraphData", row[2]) : 0 };
-}
-
-/** 묶음 조회의 행 한도: 묶음의 `MainId`마다 표에 있는 행 수의 합. */
-function batchLimit(batch: readonly number[], rows: ReadonlyMap<number, number>): number {
-  return batch.reduce((sum, id) => sum + (rows.get(id) ?? 1), 0);
-}
-
-const effectorColumn = (name: string): ClipSqliteColumn => ({ name, limit: CLIP_BRUSH_EFFECTOR_READ_BYTES, textLimit: 0 });
-
-/**
- * 벡터 객체가 가리키는 브러시 설정을 읽는다(`styleIds`, 0은 "설정 없음"이라 건너뛴다). 이 캔버스의 `BrushStyleManager` 행에서 시작하는 사슬에 든
- * 설정만 읽고(CSP처럼), 사슬에 없는 번호는 `clip-brush-style-unresolved`로 알린다. 효과 칸의 그래프는 그래프 사슬에서 찾는다. 판독기가 실패하면
- * `clip-brush-unreadable`을 남기고 그때까지 만든 설정만 돌려준다(중단 신호는 그대로 던진다).
- */
-export async function readClipBrushStyles(
-  ctx: ClipReaderContext,
-  unsupported: ClipIssueList,
-  canvasId: number,
-  styleIds: Iterable<number>,
-  options: ClipBrushReadOptions = {},
-): Promise<Map<number, ClipBrushStyle>> {
-  const limits = options.limits ?? CLIP_BRUSH_LIMITS;
-  const pace = options.pace;
-  const styles = new Map<number, ClipBrushStyle>();
-  const wanted = [...new Set(styleIds)].filter((id) => id !== 0).sort((left, right) => left - right);
-  if (wanted.length === 0) return styles;
-  try {
-    const manager = await readManager(ctx, canvasId);
-    if (manager === null) return styles;
-    const styleTable = await readChain(ctx, unsupported, "BrushStyle", manager.styles, limits);
-    if (styleTable === null) return styles;
-    const listed = wanted.filter((id) => styleTable.chain.has(id));
-    for (const id of wanted) {
-      if (styleTable.chain.has(id)) continue;
-      const where = styleTable.rows.has(id) ? "BrushStyle 표에는 있지만 관리자 사슬 밖이라" : "BrushStyle 표에 없어";
-      ctx.warnings.add("semantic", "clip-brush-style-unresolved", `벡터 객체가 가리키는 브러시 설정 ${id}가 ${where} CSP처럼 읽지 않았다`);
-    }
-    if (listed.length === 0) return styles;
-
-    const columns = (await tableColumns(ctx, "BrushStyle")) ?? new Set<string>();
-    const effectorNames = CLIP_BRUSH_EFFECTOR_COLUMNS.filter((name) => columns.has(name));
-    const valueNames = CLIP_BRUSH_VALUE_COLUMNS.filter((name) => columns.has(name));
-    const integerNames = CLIP_BRUSH_INTEGER_COLUMNS.filter((name) => columns.has(name));
-    const request: ClipSqliteColumn[] = [
-      clipNumberColumn("MainId"),
-      ...effectorNames.map(effectorColumn),
-      ...valueNames.map(clipNumberColumn),
-      ...integerNames.map(clipNumberColumn),
-    ];
-    const raw = new Map<number, { effectors: Map<ClipBrushEffectorColumn, RawEffector | string>; values: Record<string, number>; integers: Record<string, number> }>();
-    for (const batch of chunkClipIds(listed, CLIP_SQLITE_MAX_IN_VALUES)) {
-      await pace?.();
-      const found = await selectRows(ctx, { table: "BrushStyle", columns: request, where: { column: "MainId", in: batch }, orderBy: "MainId", limit: batchLimit(batch, styleTable.rows) });
-      for (const row of found) {
-        const id = readClipInteger(row[0]);
-        if (id === null || raw.has(id) || !styleTable.chain.has(id)) continue;
-        const effectors = new Map<ClipBrushEffectorColumn, RawEffector | string>();
-        effectorNames.forEach((name, at) => {
-          const cell = row[1 + at];
-          effectors.set(name, cell === null || cell === undefined ? EMPTY_EFFECTOR : cell instanceof Uint8Array ? decodeEffector(cell) : "BLOB이 아니다");
-        });
-        const values: Record<string, number> = {};
-        valueNames.forEach((name, at) => {
-          const value = readClipNumber(row[1 + effectorNames.length + at]);
-          if (value !== null) values[name] = value;
-        });
-        const integers: Record<string, number> = {};
-        integerNames.forEach((name, at) => {
-          const value = readClipInteger(row[1 + effectorNames.length + valueNames.length + at]);
-          if (value !== null) integers[name] = value;
-        });
-        raw.set(id, { effectors, values, integers });
-      }
-    }
-
-    const graphIds = new Set<number>();
-    for (const style of raw.values()) {
-      for (const effector of style.effectors.values()) {
-        if (typeof effector === "string") continue;
-        for (const [bit, id] of [
-          [CLIP_BRUSH_EFFECTOR_FLAG.pressure, effector.pressureGraphId],
-          [CLIP_BRUSH_EFFECTOR_FLAG.tilt, effector.tiltGraphId],
-          [CLIP_BRUSH_EFFECTOR_FLAG.velocity, effector.velocityGraphId],
-        ] as const) {
-          if ((effector.flags & bit) !== 0 && id !== null) graphIds.add(id);
-        }
-      }
-    }
-    const graphs = await readGraphs(ctx, unsupported, manager.graphs, [...graphIds].sort((left, right) => left - right), limits, pace);
-    const defaults = createClipBrushDefaultGraphs();
-    for (const [id, style] of raw) {
-      if (styles.size % CLIP_SQLITE_MAX_IN_VALUES === 0) await pace?.();
-      const effectors = {} as Record<ClipBrushEffectorColumn, ClipBrushEffector | null>;
-      for (const name of CLIP_BRUSH_EFFECTOR_COLUMNS) {
-        const decoded = style.effectors.get(name) ?? EMPTY_EFFECTOR;
-        if (typeof decoded === "string") {
-          ctx.warnings.add("semantic", "clip-brush-effector-invalid", `브러시 설정 ${id}의 ${name}를 읽지 못해 null로 두었다: ${decoded}`);
-          effectors[name] = null;
-          continue;
-        }
-        effectors[name] = resolveEffector(decoded, graphs.loaded, defaults);
-        for (const graphId of [decoded.pressureGraphId, decoded.tiltGraphId, decoded.velocityGraphId]) {
-          if (graphId !== null && graphs.unlisted.has(graphId)) {
-            ctx.warnings.add("semantic", "clip-brush-graph-missing", `브러시 설정 ${id}의 ${name}가 가리키는 그래프 ${graphId}가 그래프 사슬에 없어 CSP처럼 기본 곡선을 썼다`);
-          }
-        }
-      }
-      styles.set(id, { id, effectors, values: style.values, integers: style.integers });
-    }
-  } catch (error) {
-    if (error instanceof ClipDocumentError && error.code === "reader-failed") {
-      ctx.warnings.add("semantic", "clip-brush-unreadable", `브러시 설정을 끝까지 읽지 못했다: ${clipDiagnosticText(error.message, 200)}`);
-      return styles;
-    }
-    throw error;
-  }
-  return styles;
-}
-
-/**
- * 효과가 가리키는 그래프를 그래프 사슬에서 읽는다. `loaded`는 읽은 그래프, `unlisted`는 사슬에 없는 번호다(둘 다 아니면 사슬에 있지만 풀지 못한
- * 그래프다. 셋 모두 효과는 기본 곡선을 쓴다).
- */
-async function readGraphs(
-  ctx: ClipReaderContext,
-  unsupported: ClipIssueList,
-  first: number,
-  ids: readonly number[],
-  limits: ClipBrushLimits,
-  pace: (() => Promise<void>) | undefined,
-): Promise<{ readonly loaded: ReadonlyMap<number, ClipBrushGraph>; readonly unlisted: ReadonlySet<number> }> {
-  const loaded = new Map<number, ClipBrushGraph>();
-  if (ids.length === 0) return { loaded, unlisted: new Set() };
-  const table = first === 0 ? { chain: new Set<number>(), rows: new Map<number, number>() } : await readChain(ctx, unsupported, "BrushEffectorGraphData", first, limits);
-  if (table === null) return { loaded, unlisted: new Set() };
-  const listed = ids.filter((id) => table.chain.has(id));
-  const unlisted = new Set(ids.filter((id) => !table.chain.has(id)));
-  if (listed.length === 0) return { loaded, unlisted };
-  const columns = (await tableColumns(ctx, "BrushEffectorGraphData")) ?? new Set<string>();
-  const absent = ["ControlNumber", "ControlDataSize", "ControlPoints"].filter((name) => !columns.has(name));
-  if (absent.length > 0) {
-    ctx.warnings.add("semantic", "clip-brush-graph-invalid", `BrushEffectorGraphData에 ${absent.join(", ")} 열이 없어 그래프를 읽지 않고 기본 곡선을 썼다`);
-    return { loaded, unlisted };
-  }
-  const request: ClipSqliteColumn[] = [
-    clipNumberColumn("MainId"),
-    clipNumberColumn("ControlNumber"),
-    clipNumberColumn("ControlDataSize"),
-    { name: "ControlPoints", limit: CLIP_BRUSH_GRAPH_READ_BYTES, textLimit: 0 },
-  ];
-  const seen = new Set<number>();
-  for (const batch of chunkClipIds(listed, CLIP_SQLITE_MAX_IN_VALUES)) {
-    await pace?.();
-    const found = await selectRows(ctx, { table: "BrushEffectorGraphData", columns: request, where: { column: "MainId", in: batch }, orderBy: "MainId", limit: batchLimit(batch, table.rows) });
-    for (const row of found) {
-      const id = readClipInteger(row[0]);
-      if (id === null || seen.has(id) || !table.chain.has(id)) continue;
-      seen.add(id);
-      const parsed = parseClipBrushGraph(id, row[1], row[2], row[3], CLIP_BRUSH_GRAPH_READ_BYTES);
-      if (typeof parsed === "string") {
-        ctx.warnings.add("semantic", "clip-brush-graph-invalid", `그래프 ${id}를 읽지 못해 이 그래프를 가리키는 효과는 기본 곡선을 썼다: ${parsed}`);
-      } else if ("tooLarge" in parsed) {
-        unsupported.add("resource", "clip-brush-graph-too-large", `그래프 ${id}의 점이 ${CLIP_BRUSH_GRAPH_READ_BYTES}바이트 밖까지 있어 읽지 않고 기본 곡선을 썼다`);
-      } else {
-        loaded.set(id, parsed);
-      }
-    }
-  }
-  return { loaded, unlisted };
 }

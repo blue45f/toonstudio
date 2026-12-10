@@ -1,91 +1,36 @@
 import { describe, expect, it } from "vitest";
 
-import { buildClipDocument, FIXTURE_CANVAS_ID, type FixtureDocumentSpec, type FixtureSqlValue } from "../../../../tests/corpus/formats/chunked-sqlite-document-fixtures";
-import { codes, importSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
-import { encodeVectorData } from "../../../../tests/corpus/formats/chunked-sqlite-vector-fixtures";
-import { createNodeSqliteOpener, type NodeSqliteCallLog } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
-import { CLIP_BRUSH_LIMITS, readClipBrushStyles } from "../chunked-sqlite-brush";
+import { curve, effectorBytes, f, graphBytes, graphWith, input, manual, NO_EFFECT, pointsOf, u } from "../../../../tests/corpus/formats/chunked-sqlite-brush-fixtures";
+import { clipBrushInt32, clipBrushReal, isClipBrushUnsignedColumn } from "../chunked-sqlite-brush-defaults";
 import {
   applyClipBrushEffector,
   CLIP_BRUSH_DEFAULT_GRAPH_POINTS,
   CLIP_BRUSH_EFFECTOR_COLUMNS,
   CLIP_BRUSH_EFFECTOR_FLAG,
-  CLIP_DOCUMENT_LIMITS,
-  ClipDocumentError,
+  CLIP_BRUSH_INTEGER_COLUMNS,
+  CLIP_BRUSH_INTEGER_DEFAULTS,
+  CLIP_BRUSH_VALUE_COLUMNS,
+  CLIP_BRUSH_VALUE_DEFAULTS,
   clipBrushFlow,
   clipBrushSize,
   clipBrushThickness,
   createClipBrushDefaultGraphs,
   evaluateClipBrushGraph,
+  nextClipBrushRandom,
   parseClipBrushEffector,
   parseClipBrushGraph,
   type ClipBrushDefaultGraphs,
   type ClipBrushEffector,
   type ClipBrushGraph,
-  type ClipBrushInput,
-  type ClipSqliteSelect,
 } from "../chunked-sqlite-document";
-import { ClipIssueList } from "../chunked-sqlite-issues";
 
-// ---------------------------------------------------------------------------
-// 바이트와 값 만들기
-// ---------------------------------------------------------------------------
-
-type Field = { readonly f: number } | { readonly u: number };
-const f = (value: number): Field => ({ f: value });
-const u = (value: number): Field => ({ u: value });
-
-/** 효과 BLOB(빅엔디언): 비트 칸 뒤에 주어진 칸을 차례로 쓴다(`f`는 f32, `u`는 u32). */
-function effectorBytes(flags: number, ...fields: readonly Field[]): Uint8Array {
-  const bytes = new Uint8Array(4 + fields.length * 4);
-  const view = new DataView(bytes.buffer);
-  view.setUint32(0, flags, false);
-  fields.forEach((field, index) => ("f" in field ? view.setFloat32(4 + index * 4, field.f, false) : view.setUint32(4 + index * 4, field.u, false)));
-  return bytes;
-}
-
-/** 그래프 `ControlPoints`: 점 i를 i × 간격 자리에 `f64 x`, `f64 y`로 쓴다. 점 사이 바이트는 0x5A로 채운다. */
-function graphBytes(points: readonly (readonly [number, number])[], stride = 16): Uint8Array {
-  const bytes = new Uint8Array(points.length === 0 ? 0 : (points.length - 1) * stride + 16).fill(0x5a);
-  const view = new DataView(bytes.buffer);
-  points.forEach(([x, y], index) => {
-    view.setFloat64(index * stride, x, false);
-    view.setFloat64(index * stride + 8, y, false);
-  });
-  return bytes;
-}
-
-const curve = (points: readonly (readonly [number, number])[]): Pick<ClipBrushGraph, "x" | "y"> => ({
-  x: Float64Array.from(points, (point) => point[0]),
-  y: Float64Array.from(points, (point) => point[1]),
-});
-const graphWith = (id: number, points: readonly (readonly [number, number])[]): ClipBrushGraph => ({ id, ...curve(points) });
-const pointsOf = (graph: Pick<ClipBrushGraph, "x" | "y"> | null | undefined): number[][] => (graph ? [...graph.x].map((x, index) => [x, graph.y[index]!]) : []);
-const input = (values: Partial<ClipBrushInput>): ClipBrushInput => ({ pressure: 0, tilt: 0, velocity: 0, fade: 1, ...values });
+// 문서에서 행을 읽는 시험은 `chunked-sqlite-brush-reader.test.ts`, 한 번 찍는 값의 시험은 `chunked-sqlite-brush-stamp.test.ts`에 있다.
 
 function parsed(cell: Uint8Array | null, graphs?: ReadonlyMap<number, ClipBrushGraph>, defaults?: ClipBrushDefaultGraphs): ClipBrushEffector {
   const result = parseClipBrushEffector(cell, graphs, defaults);
   if (typeof result === "string") throw new Error(result);
   return result;
 }
-
-/** 효과가 없는 기본값(빈 BLOB·NULL·없는 열). */
-const NO_EFFECT: ClipBrushEffector = {
-  flags: 0,
-  pressureMin: 0,
-  tiltMin: 0,
-  tiltMax: 1,
-  velocityMin: 0,
-  randomMin: 0,
-  fadeMin: 0,
-  pressureGraphId: null,
-  tiltGraphId: null,
-  velocityGraphId: null,
-  pressureGraph: null,
-  tiltGraph: null,
-  velocityGraph: null,
-};
-const manual = (overrides: Partial<ClipBrushEffector>): ClipBrushEffector => ({ ...NO_EFFECT, ...overrides });
 
 // 그래프 값의 기준은 설계 문서 3.13절의 식을 따로 옮긴 Python 배정밀도 구현으로 구했다.
 const SIX: readonly (readonly [number, number])[] = [
@@ -180,37 +125,82 @@ describe("parseClipBrushEffector", () => {
 });
 
 describe("parseClipBrushGraph", () => {
+  const pointsFrom = (result: ReturnType<typeof parseClipBrushGraph>): number[][] => {
+    if (typeof result === "string" || "tooLarge" in result) throw new Error(JSON.stringify(result));
+    return pointsOf(result);
+  };
+
   it("점 i를 i × ControlDataSize 자리에서 읽는다", () => {
     expect(parseClipBrushGraph(5, 3, 16, graphBytes([[0, 0.25], [0.5, 1], [1, 0]]))).toEqual(graphWith(5, [[0, 0.25], [0.5, 1], [1, 0]]));
-    expect(pointsOf(parseClipBrushGraph(5, 2, 24, graphBytes([[0, 1], [1, 0]], 24)) as ClipBrushGraph)).toEqual([[0, 1], [1, 0]]);
+    expect(pointsFrom(parseClipBrushGraph(5, 2, 24, graphBytes([[0, 1], [1, 0]], 24)))).toEqual([[0, 1], [1, 0]]);
     // 간격 0이면 모든 점이 첫 자리다.
-    expect(pointsOf(parseClipBrushGraph(5, 3, 0, graphBytes([[0.25, 0.75]])) as ClipBrushGraph)).toEqual([[0.25, 0.75], [0.25, 0.75], [0.25, 0.75]]);
-    expect(parseClipBrushGraph(5, 3n, 16n, graphBytes([[0, 0], [0.5, 1], [1, 0]]))).toMatchObject({ id: 5 });
+    expect(pointsFrom(parseClipBrushGraph(5, 3, 0, graphBytes([[0.25, 0.75]])))).toEqual([[0.25, 0.75], [0.25, 0.75], [0.25, 0.75]]);
+    expect(parseClipBrushGraph(5, BigInt(3), BigInt(16), graphBytes([[0, 0], [0.5, 1], [1, 0]]))).toMatchObject({ id: 5 });
+    // 점 사이의 바이트(0x5A)는 읽지 않는다.
+    expect(pointsFrom(parseClipBrushGraph(5, 2, 40, graphBytes([[0.125, 0.5], [0.75, 0.25]], 40)))).toEqual([[0.125, 0.5], [0.75, 0.25]]);
   });
 
   it("ControlNumber가 17 이상이면 16개만 읽고, 0 이하면 점이 없는 그래프다", () => {
     const points = Array.from({ length: 17 }, (_, index) => [index / 16, index % 2] as const);
-    const clamped = parseClipBrushGraph(5, 40, 16, graphBytes(points)) as ClipBrushGraph;
-    expect(pointsOf(clamped)).toEqual(points.slice(0, 16));
+    expect(pointsFrom(parseClipBrushGraph(5, 40, 16, graphBytes(points)))).toEqual(points.slice(0, 16));
     // 16개만큼만 있으면 된다.
-    expect(pointsOf(parseClipBrushGraph(5, 17, 16, graphBytes(points.slice(0, 16))) as ClipBrushGraph)).toHaveLength(16);
+    expect(pointsFrom(parseClipBrushGraph(5, 17, 16, graphBytes(points.slice(0, 16))))).toHaveLength(16);
+    expect(pointsFrom(parseClipBrushGraph(5, 16, 16, graphBytes(points.slice(0, 16))))).toHaveLength(16);
     expect(parseClipBrushGraph(5, 0, null, null)).toEqual(graphWith(5, []));
+    // 점이 없으면 나머지 칸은 보지 않는다.
     expect(parseClipBrushGraph(5, -3, "x", "y")).toEqual(graphWith(5, []));
   });
 
+  it("NULL 칸과 없는 열은 0으로 읽힌다: 점 수 0, 간격 0", () => {
+    expect(parseClipBrushGraph(5, null, 16, graphBytes([[0, 0]]))).toEqual(graphWith(5, []));
+    expect(parseClipBrushGraph(5, undefined, undefined, undefined)).toEqual(graphWith(5, []));
+    const bytes = graphBytes([[0.25, 0.75], [1, 0]]);
+    expect(pointsFrom(parseClipBrushGraph(5, 2, null, bytes))).toEqual([[0.25, 0.75], [0.25, 0.75]]);
+    expect(pointsFrom(parseClipBrushGraph(5, 3, undefined, bytes))).toEqual([[0.25, 0.75], [0.25, 0.75], [0.25, 0.75]]);
+  });
+
+  it("점 수와 간격은 칸의 아래 32비트(부호 있음)이고, 실수 칸은 0 쪽으로 버린다", () => {
+    const bytes = graphBytes([[0, 0.5], [1, 0.25], [2, 0.125]]);
+    expect(pointsFrom(parseClipBrushGraph(5, 2 ** 32 + 2, 2 ** 32 + 16, bytes))).toEqual([[0, 0.5], [1, 0.25]]);
+    expect(pointsFrom(parseClipBrushGraph(5, BigInt(2 ** 32 + 3), BigInt(16), bytes))).toHaveLength(3);
+    expect(pointsFrom(parseClipBrushGraph(5, 2.9, 16.9, bytes))).toEqual([[0, 0.5], [1, 0.25]]);
+    // 0xFFFFFFFF는 −1이다: 점 수면 점이 없는 그래프, 간격이면 음수다.
+    expect(parseClipBrushGraph(5, 0xffffffff, 16, bytes)).toEqual(graphWith(5, []));
+    expect(parseClipBrushGraph(5, 2, 0xffffffff, bytes)).toBe("점이 2개인데 ControlDataSize(-1)가 음수다");
+    // 0x80000010은 음수라 점이 없고, 0x100000000은 0이다.
+    expect(parseClipBrushGraph(5, 0x80000010, 16, bytes)).toEqual(graphWith(5, []));
+    expect(parseClipBrushGraph(5, 2 ** 32, 16, bytes)).toEqual(graphWith(5, []));
+  });
+
+  it("점이 하나면 간격 칸을 쓰지 않는다", () => {
+    const one = graphBytes([[0.5, 0.25]]);
+    expect(pointsFrom(parseClipBrushGraph(5, 1, "x", one))).toEqual([[0.5, 0.25]]);
+    expect(pointsFrom(parseClipBrushGraph(5, 1, -16, one))).toEqual([[0.5, 0.25]]);
+    expect(pointsFrom(parseClipBrushGraph(5, 1, 4096, one))).toEqual([[0.5, 0.25]]);
+    expect(parseClipBrushGraph(5, 1, 16, one.subarray(0, 15))).toBe("점 1개(간격 0)에 16바이트가 필요한데 ControlPoints는 15바이트다");
+  });
+
   it("칸이 맞지 않으면 이유를, 판독기 한도에서 잘렸을 수 있으면 tooLarge를 돌려준다", () => {
-    expect(parseClipBrushGraph(5, null, 16, graphBytes([[0, 0]]))).toBe("ControlNumber가 정수가 아니다");
-    expect(parseClipBrushGraph(5, 2.5, 16, graphBytes([[0, 0]]))).toBe("ControlNumber가 정수가 아니다");
-    expect(parseClipBrushGraph(5, 2, -16, graphBytes([[0, 0]]))).toBe("ControlDataSize가 0 이상의 정수가 아니다");
-    expect(parseClipBrushGraph(5, 2, 16.5, graphBytes([[0, 0]]))).toBe("ControlDataSize가 0 이상의 정수가 아니다");
-    expect(parseClipBrushGraph(5, 2, null, graphBytes([[0, 0]]))).toBe("ControlDataSize가 0 이상의 정수가 아니다");
-    expect(parseClipBrushGraph(5, 1, 16, "points")).toBe("ControlPoints가 BLOB이 아니다");
     const twoPoints = graphBytes([[0, 0], [1, 1]]);
+    expect(parseClipBrushGraph(5, "3", 16, twoPoints)).toBe("ControlNumber가 수가 아니다");
+    expect(parseClipBrushGraph(5, Uint8Array.of(2), 16, twoPoints)).toBe("ControlNumber가 수가 아니다");
+    expect(parseClipBrushGraph(5, Number.NaN, 16, twoPoints)).toBe("ControlNumber가 수가 아니다");
+    expect(parseClipBrushGraph(5, 2, "16", twoPoints)).toBe("ControlDataSize가 수가 아니다");
+    expect(parseClipBrushGraph(5, 2, -16, twoPoints)).toBe("점이 2개인데 ControlDataSize(-16)가 음수다");
+    expect(parseClipBrushGraph(5, 1, 16, "points")).toBe("ControlPoints가 BLOB이 아니다");
+    expect(parseClipBrushGraph(5, 1, 16, null)).toBe("ControlPoints가 BLOB이 아니다");
+    expect(parseClipBrushGraph(5, 1, 16, undefined)).toBe("ControlPoints가 BLOB이 아니다");
     expect(parseClipBrushGraph(5, 3, 16, twoPoints)).toBe("점 3개(간격 16)에 48바이트가 필요한데 ControlPoints는 32바이트다");
+    // `limit`은 셀을 limit + 1바이트까지 청했다는 뜻이다. 받은 바이트가 limit 이하면 셀을 다 받은 것이라 모자란 그래프는 깨진 그래프다.
     expect(parseClipBrushGraph(5, 3, 16, twoPoints, 33)).toBe("점 3개(간격 16)에 48바이트가 필요한데 ControlPoints는 32바이트다");
-    expect(parseClipBrushGraph(5, 3, 16, twoPoints, 32)).toEqual({ tooLarge: true });
-    // 다 들어 있으면 한도와 상관없다.
+    expect(parseClipBrushGraph(5, 3, 16, twoPoints, 32)).toBe("점 3개(간격 16)에 48바이트가 필요한데 ControlPoints는 32바이트다");
+    // 받은 바이트가 limit을 넘으면 원래 셀이 더 길 수 있다: 마지막 점이 받은 바이트 밖이면 한도다.
+    expect(parseClipBrushGraph(5, 3, 16, twoPoints, 31)).toEqual({ tooLarge: true });
+    expect(parseClipBrushGraph(5, 3, 16, twoPoints, 0)).toEqual({ tooLarge: true });
+    // 다 들어 있으면 한도와 상관없다(마지막 점이 꼭 맞게 끝나도 되고, 받은 바이트가 limit을 넘어도 된다).
     expect(parseClipBrushGraph(5, 2, 16, twoPoints, 32)).toMatchObject({ id: 5 });
+    expect(parseClipBrushGraph(5, 2, 16, twoPoints, 31)).toMatchObject({ id: 5 });
+    expect(parseClipBrushGraph(5, 2, 17, twoPoints)).toBe("점 2개(간격 17)에 33바이트가 필요한데 ControlPoints는 32바이트다");
   });
 });
 
@@ -338,535 +328,181 @@ describe("clipBrushThickness·clipBrushFlow·clipBrushSize", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 문서에서 읽기
-// ---------------------------------------------------------------------------
-
-type Run = (sql: string, ...params: FixtureSqlValue[]) => void;
-
-/** R0 표 정의에서 시험에 쓰는 열만 남긴 브러시 표 셋. `OpacityEffector` 등 나머지 효과 열은 없다. */
-function createBrushTables(run: Run, graphColumns = "ControlNumber INTEGER DEFAULT NULL, ControlDataSize INTEGER DEFAULT NULL, ControlPoints BLOB DEFAULT NULL"): void {
-  run("CREATE TABLE BrushStyleManager(_PW_ID INTEGER PRIMARY KEY AUTOINCREMENT, MainId INTEGER DEFAULT NULL, CanvasId INTEGER DEFAULT NULL, FirstGraphData INTEGER DEFAULT NULL, FirstBrushStyle INTEGER DEFAULT NULL)");
-  run(
-    "CREATE TABLE BrushStyle(_PW_ID INTEGER PRIMARY KEY AUTOINCREMENT, MainId INTEGER DEFAULT NULL, CanvasId INTEGER DEFAULT NULL, NextIndex INTEGER DEFAULT NULL, StyleFlag INTEGER DEFAULT NULL, PenRadius REAL DEFAULT NULL, SizeEffector BLOB DEFAULT NULL, FlowBase REAL DEFAULT NULL, FlowEffector BLOB DEFAULT NULL, ThicknessEffector BLOB DEFAULT NULL, RotationEffector INTEGER DEFAULT NULL)",
-  );
-  run(`CREATE TABLE BrushEffectorGraphData(_PW_ID INTEGER PRIMARY KEY AUTOINCREMENT, MainId INTEGER DEFAULT NULL, CanvasId INTEGER DEFAULT NULL, NextIndex INTEGER DEFAULT NULL, ${graphColumns})`);
-}
-
-const addManager = (run: Run, mainId: number, canvasId: number, firstGraph: FixtureSqlValue, firstStyle: FixtureSqlValue): void =>
-  run("INSERT INTO BrushStyleManager (MainId, CanvasId, FirstGraphData, FirstBrushStyle) VALUES (?, ?, ?, ?)", mainId, canvasId, firstGraph, firstStyle);
-
-interface StyleRow {
-  readonly id: FixtureSqlValue;
-  readonly next: FixtureSqlValue;
-  readonly size?: FixtureSqlValue;
-  readonly flow?: FixtureSqlValue;
-  readonly thickness?: FixtureSqlValue;
-  readonly penRadius?: FixtureSqlValue;
-  readonly flowBase?: FixtureSqlValue;
-  readonly styleFlag?: FixtureSqlValue;
-  readonly rotationEffector?: FixtureSqlValue;
-}
-
-const addStyle = (run: Run, row: StyleRow): void =>
-  run(
-    "INSERT INTO BrushStyle (MainId, CanvasId, NextIndex, StyleFlag, PenRadius, SizeEffector, FlowBase, FlowEffector, ThicknessEffector, RotationEffector) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    row.id,
-    FIXTURE_CANVAS_ID,
-    row.next,
-    row.styleFlag ?? null,
-    row.penRadius ?? null,
-    row.size ?? null,
-    row.flowBase ?? null,
-    row.flow ?? null,
-    row.thickness ?? null,
-    row.rotationEffector ?? null,
-  );
-
-const addGraph = (run: Run, id: number, next: FixtureSqlValue, count: FixtureSqlValue, stride: FixtureSqlValue, points: FixtureSqlValue): void =>
-  run("INSERT INTO BrushEffectorGraphData (MainId, CanvasId, NextIndex, ControlNumber, ControlDataSize, ControlPoints) VALUES (?, ?, ?, ?, ?, ?)", id, FIXTURE_CANVAS_ID, next, count, stride, points);
-
-type VectorObjects = Parameters<typeof encodeVectorData>[0];
-const at = { x: 0, y: 0 };
-/** 머리 88 객체(브러시 설정 하나). */
-const stroke = (brushStyleId: number): VectorObjects[number] => ({ brushStyleId, brushSize: 4, points: [at] });
-/** 머리 96 객체(브러시 설정 둘). */
-const shape = (first: number, second: number): VectorObjects[number] => ({ headerSize: 96, shapeType: 0x130, shapeBrushStyleIds: [first, second], points: [at] });
-
-function brushSpec(objects: VectorObjects, afterBuild?: (run: Run) => void): FixtureDocumentSpec {
-  return {
-    layers: [{ id: 1, children: [2] }, { id: 2, name: "pen", layerType: 0, overrides: { VectorNormalStrokeIndex: 21 } }],
-    vectorLists: [{ id: 21, layerId: 2, data: encodeVectorData(objects) }],
-    ...(afterBuild === undefined ? {} : { afterBuild }),
-  };
-}
-
-const isBrushRequest = (request: ClipSqliteSelect): boolean => request.table.startsWith("Brush");
-const newLog = (): NodeSqliteCallLog => ({ selects: [], tableColumnCalls: 0, closed: false });
-const messages = (issues: readonly { readonly code: string; readonly message: string }[]): string[][] => issues.map((issue) => [issue.code, issue.message]);
-
-/** 사슬 13 → 11 → 12인 설정 셋, 사슬 밖의 14, 그래프 사슬 32 → 31. */
-function standardBrushes(run: Run): void {
-  createBrushTables(run);
-  addManager(run, 1, FIXTURE_CANVAS_ID, 32, 13);
-  addStyle(run, { id: 11, next: 12, styleFlag: 3, penRadius: 5.5, flowBase: 0.75, rotationEffector: 1, size: effectorBytes(0x11, f(0.25), u(31)), flow: effectorBytes(0x1), thickness: null });
-  addStyle(run, { id: 12, next: 0, penRadius: "wide", size: effectorBytes(0x21, f(0.5), u(32), f(0.75)), flow: new Uint8Array(0) });
-  addStyle(run, { id: 13, next: 11, size: effectorBytes(0x41, f(0.25)), flow: effectorBytes(0x51, f(0.5), u(31), f(0.25)) });
-  addStyle(run, { id: 14, next: 0, size: effectorBytes(0x11, f(0.1), u(31)) });
-  addGraph(run, 32, 31, 4, 24, graphBytes([[0, 1], [0.3, 0.6], [0.7, 0.2], [1, 0]], 24));
-  addGraph(run, 31, 0, 3, 16, graphBytes([[0, 0], [0.4, 0.7], [1, 1]]));
-}
-
-describe("importChunkedSqliteDocument: 브러시 설정(vectorBrushStyles)", () => {
-  it("벡터 객체가 가리키는 설정을 관리자 사슬에서 찾아 효과·그래프·값과 함께 싣는다", async () => {
-    const result = await importSpec(brushSpec([stroke(11), shape(12, 13), stroke(11), shape(0, 0)], standardBrushes), { vectorBrushStyles: true });
-
-    expect(result.warnings).toEqual([]);
-    expect(result.unsupported.filter((issue) => issue.code.startsWith("clip-brush"))).toEqual([]);
-    const styles = result.brushStyles!;
-    expect([...styles.keys()]).toEqual([11, 12, 13]);
-
-    const first = styles.get(11)!;
-    expect(first.id).toBe(11);
-    expect(first.values).toEqual({ PenRadius: 5.5, FlowBase: 0.75 });
-    expect(first.integers).toEqual({ StyleFlag: 3, RotationEffector: 1 });
-    expect(Object.keys(first.effectors)).toEqual([...CLIP_BRUSH_EFFECTOR_COLUMNS]);
-    const size = first.effectors.SizeEffector!;
-    expect([size.flags, size.pressureMin, size.pressureGraphId, size.pressureGraph?.id, pointsOf(size.pressureGraph)]).toEqual([0x11, 0.25, 31, 31, [[0, 0], [0.4, 0.7], [1, 1]]]);
-    expect(first.effectors.FlowEffector).toEqual({ ...NO_EFFECT, flags: 1 });
-    // NULL 칸과 없는 열은 효과가 없는 기본값이다.
-    expect(first.effectors.ThicknessEffector).toEqual(NO_EFFECT);
-    expect(first.effectors.OpacityEffector).toEqual(NO_EFFECT);
-
-    const second = styles.get(12)!;
-    expect(second.effectors.SizeEffector).toMatchObject({ flags: 0x21, tiltMin: 0.5, tiltGraphId: 32, tiltMax: 0.75 });
-    expect(pointsOf(second.effectors.SizeEffector?.tiltGraph)).toEqual([[0, 1], [0.3, 0.6], [0.7, 0.2], [1, 0]]);
-    expect(second.effectors.FlowEffector).toEqual(NO_EFFECT);
-    expect([second.values, second.integers]).toEqual([{}, {}]);
-
-    const third = styles.get(13)!;
-    const velocity = third.effectors.SizeEffector!.velocityGraph!;
-    expect([velocity.id, pointsOf(velocity)]).toEqual([null, CLIP_BRUSH_DEFAULT_GRAPH_POINTS.velocity]);
-    // 같은 그래프는 한 객체를 함께 쓴다.
-    expect(third.effectors.FlowEffector?.pressureGraph).toBe(size.pressureGraph);
-    expect(clipBrushSize(10, third.effectors.SizeEffector!, input({ velocity: 0.5 }), false)).toBe(6.25);
-  });
-
-  it("옵션이 거짓이면 null이고 브러시 표를 읽지 않는다", async () => {
-    const log = newLog();
-    const result = await importSpec(brushSpec([stroke(11)], standardBrushes), { openSqlite: createNodeSqliteOpener({ log }) });
-
-    expect(result.brushStyles).toBeNull();
-    expect(log.selects.filter(isBrushRequest)).toEqual([]);
-  });
-
-  it("가리키는 설정이 없으면(0만) 표가 없어도 빈 결과이고 묻지 않는다", async () => {
-    const log = newLog();
-    const result = await importSpec(brushSpec([stroke(0), shape(0, 0)]), { vectorBrushStyles: true, openSqlite: createNodeSqliteOpener({ log }) });
-
-    expect(result.brushStyles).toEqual(new Map());
-    expect(result.warnings).toEqual([]);
-    expect(log.selects.filter(isBrushRequest)).toEqual([]);
-  });
-
-  it("관리자 사슬 밖이거나 표에 없는 설정은 CSP처럼 읽지 않고 알린다", async () => {
-    const result = await importSpec(brushSpec([stroke(99), stroke(14), shape(13, 0)], standardBrushes), { vectorBrushStyles: true });
-
-    expect([...result.brushStyles!.keys()]).toEqual([13]);
-    expect(messages(result.warnings)).toEqual([
-      ["clip-brush-style-unresolved", "벡터 객체가 가리키는 브러시 설정 14가 BrushStyle 표에는 있지만 관리자 사슬 밖이라 CSP처럼 읽지 않았다"],
-      ["clip-brush-style-unresolved", "벡터 객체가 가리키는 브러시 설정 99가 BrushStyle 표에 없어 CSP처럼 읽지 않았다"],
-    ]);
-  });
-
-  it("이 캔버스의 관리자 행이 없거나 표·열이 없으면 알리고 빈 결과다", async () => {
-    const noTable = await importSpec(brushSpec([stroke(11)]), { vectorBrushStyles: true });
-    expect(noTable.brushStyles).toEqual(new Map());
-    expect(messages(noTable.warnings)).toEqual([["clip-brush-manager-missing", "BrushStyleManager 표나 그 MainId·CanvasId·FirstBrushStyle 열이 없어 브러시 설정을 찾지 못했다"]]);
-
-    const noColumn = await importSpec(
-      brushSpec([stroke(11)], (run) => {
-        run("CREATE TABLE BrushStyleManager(_PW_ID INTEGER PRIMARY KEY AUTOINCREMENT, MainId INTEGER DEFAULT NULL, CanvasId INTEGER DEFAULT NULL, FirstGraphData INTEGER DEFAULT NULL)");
-      }),
-      { vectorBrushStyles: true },
-    );
-    expect(codes(noColumn.warnings)).toEqual(["clip-brush-manager-missing"]);
-
-    const otherCanvas = await importSpec(
-      brushSpec([stroke(11)], (run) => {
-        standardBrushes(run);
-        run("UPDATE BrushStyleManager SET CanvasId = 2");
-      }),
-      { vectorBrushStyles: true },
-    );
-    expect(otherCanvas.brushStyles).toEqual(new Map());
-    expect(messages(otherCanvas.warnings)).toEqual([["clip-brush-manager-missing", "캔버스 1의 BrushStyleManager 행이 없어 브러시 설정을 찾지 못했다"]]);
-  });
-
-  it("관리자 행이 둘 이상이면 MainId가 가장 작은 행을 따르고 알린다", async () => {
-    const result = await importSpec(
-      brushSpec([stroke(11), stroke(14)], (run) => {
-        standardBrushes(run);
-        addManager(run, 0, FIXTURE_CANVAS_ID, 0, 14);
-      }),
-      { vectorBrushStyles: true },
-    );
-
-    expect([...result.brushStyles!.keys()]).toEqual([14]);
-    // 사슬 14에는 그래프 사슬이 없어(FirstGraphData 0) 그래프 31은 기본 곡선이다.
-    expect(result.brushStyles!.get(14)!.effectors.SizeEffector?.pressureGraph?.id).toBeNull();
-    expect(messages(result.warnings)).toEqual([
-      ["clip-brush-manager-ambiguous", "캔버스 1의 BrushStyleManager 행이 둘 이상이라 MainId가 가장 작은 행을 따랐다"],
-      ["clip-brush-style-unresolved", "벡터 객체가 가리키는 브러시 설정 11가 BrushStyle 표에는 있지만 관리자 사슬 밖이라 CSP처럼 읽지 않았다"],
-      ["clip-brush-graph-missing", "브러시 설정 14의 SizeEffector가 가리키는 그래프 31가 그래프 사슬에 없어 CSP처럼 기본 곡선을 썼다"],
-    ]);
-  });
-
-  it("사슬의 첫 번호가 NULL이면 빈 사슬, 정수가 아니면 알리고 빈 사슬이다", async () => {
-    const nullStart = await importSpec(
-      brushSpec([stroke(11)], (run) => {
-        standardBrushes(run);
-        run("UPDATE BrushStyleManager SET FirstBrushStyle = NULL");
-      }),
-      { vectorBrushStyles: true },
-    );
-    expect(codes(nullStart.warnings)).toEqual(["clip-brush-style-unresolved"]);
-
-    const textStart = await importSpec(
-      brushSpec([stroke(11)], (run) => {
-        standardBrushes(run);
-        run("UPDATE BrushStyleManager SET FirstBrushStyle = 'first', FirstGraphData = 31.5");
-      }),
-      { vectorBrushStyles: true },
-    );
-    expect(messages(textStart.warnings)).toEqual([
-      ["clip-brush-chain-invalid", "BrushStyleManager.FirstBrushStyle가 정수가 아니라 그 사슬을 비웠다"],
-      ["clip-brush-chain-invalid", "BrushStyleManager.FirstGraphData가 정수가 아니라 그 사슬을 비웠다"],
-      ["clip-brush-style-unresolved", "벡터 객체가 가리키는 브러시 설정 11가 BrushStyle 표에는 있지만 관리자 사슬 밖이라 CSP처럼 읽지 않았다"],
-    ]);
-  });
-
-  it("사슬이 돌아오거나 끊기거나 NextIndex가 정수가 아니면 거기서 멈추고 알린다", async () => {
-    const withChain = (sql: string) =>
-      importSpec(
-        brushSpec([stroke(11), stroke(12)], (run) => {
-          standardBrushes(run);
-          run(sql);
-        }),
-        { vectorBrushStyles: true },
-      );
-
-    const cycle = await withChain("UPDATE BrushStyle SET NextIndex = 13 WHERE MainId = 12");
-    expect([...cycle.brushStyles!.keys()]).toEqual([11, 12]);
-    expect(messages(cycle.warnings)).toEqual([["clip-brush-chain-invalid", "BrushStyle 사슬이 MainId 13로 돌아와 거기서 멈췄다"]]);
-
-    const broken = await withChain("UPDATE BrushStyle SET NextIndex = 15 WHERE MainId = 11");
-    expect([...broken.brushStyles!.keys()]).toEqual([11]);
-    expect(messages(broken.warnings)).toEqual([
-      ["clip-brush-chain-invalid", "BrushStyle 사슬이 가리키는 MainId 15 행이 없어 거기서 끝났다"],
-      ["clip-brush-style-unresolved", "벡터 객체가 가리키는 브러시 설정 12가 BrushStyle 표에는 있지만 관리자 사슬 밖이라 CSP처럼 읽지 않았다"],
-    ]);
-
-    const fractional = await withChain("UPDATE BrushStyle SET NextIndex = 12.5 WHERE MainId = 11");
-    expect([...fractional.brushStyles!.keys()]).toEqual([11]);
-    expect(messages(fractional.warnings)[0]).toEqual(["clip-brush-chain-invalid", "BrushStyle MainId 11의 NextIndex가 정수가 아니라 사슬을 거기서 끝냈다"]);
-
-    // NULL은 사슬의 끝(0)이다.
-    const ended = await withChain("UPDATE BrushStyle SET NextIndex = NULL WHERE MainId = 11");
-    expect(codes(ended.warnings)).toEqual(["clip-brush-style-unresolved"]);
-  });
-
-  it("MainId가 겹치는 행은 알리고, 겹친 행 수만큼 더 받아 다른 설정을 놓치지 않는다", async () => {
-    const result = await importSpec(
-      brushSpec([stroke(11), stroke(12)], (run) => {
-        standardBrushes(run);
-        addStyle(run, { id: 11, next: 12, size: effectorBytes(0x11, f(0.25), u(31)) });
-      }),
-      { vectorBrushStyles: true },
-    );
-
-    expect([...result.brushStyles!.keys()]).toEqual([11, 12]);
-    expect(messages(result.warnings)).toEqual([["clip-brush-chain-invalid", "BrushStyle에서 MainId가 겹치는 행이 1종 있어 MainId마다 처음 행을 따랐다"]]);
-  });
-
-  it("MainId가 겹치면 사슬 칸과 설정 칸 모두 판독기가 먼저 준 행을 따른다", async () => {
-    // 겹친 11의 둘째 행은 사슬을 거기서 끝내고(NextIndex 0) 펜 반지름도 다르다. 판독기가 주는 차례를 정해 두고 본다.
-    const spec = brushSpec([stroke(11), stroke(12)], (run) => {
-      standardBrushes(run);
-      addStyle(run, { id: 11, next: 0, penRadius: 9.5 });
-    });
-    const isSecond = (request: ClipSqliteSelect, row: readonly unknown[]): boolean =>
-      request.where === undefined ? Number(row[1]) === 0 : Number(row[request.columns.findIndex((column) => column.name === "PenRadius")]) === 9.5;
-    const read = (secondFirst: boolean) =>
-      importSpec(spec, {
-        vectorBrushStyles: true,
-        openSqlite: createNodeSqliteOpener({
-          transformRows: (request, rows) => {
-            if (request.table !== "BrushStyle") return rows;
-            const rank = (row: readonly unknown[]): number => (Number(row[0]) === 11 && isSecond(request, row) === secondFirst ? 0 : 1);
-            return [...rows].sort((left, right) => Number(left[0]) - Number(right[0]) || rank(left) - rank(right));
-          },
-        }),
-      });
-
-    const original = await read(false);
-    expect([...original.brushStyles!.keys()]).toEqual([11, 12]);
-    expect(original.brushStyles!.get(11)!.values.PenRadius).toBe(5.5);
-    const second = await read(true);
-    expect([...second.brushStyles!.keys()]).toEqual([11]);
-    expect(second.brushStyles!.get(11)!.values.PenRadius).toBe(9.5);
-    expect(codes(second.warnings)).toEqual(["clip-brush-chain-invalid", "clip-brush-style-unresolved"]);
-  });
-
-  it("효과 칸을 풀지 못하면 그 효과만 null이고 알린다", async () => {
-    const result = await importSpec(
-      brushSpec([stroke(11)], (run) => {
-        standardBrushes(run);
-        run("UPDATE BrushStyle SET SizeEffector = ?, FlowEffector = 'flow', ThicknessEffector = 5 WHERE MainId = 11", Uint8Array.of(0, 0, 0));
-      }),
-      { vectorBrushStyles: true },
-    );
-
-    const effectors = result.brushStyles!.get(11)!.effectors;
-    expect([effectors.SizeEffector, effectors.FlowEffector, effectors.ThicknessEffector, effectors.OpacityEffector]).toEqual([null, null, null, NO_EFFECT]);
-    expect(messages(result.warnings)).toEqual([
-      ["clip-brush-effector-invalid", "브러시 설정 11의 SizeEffector를 읽지 못해 null로 두었다: 비트 칸(4바이트)보다 짧다(3바이트)"],
-      ["clip-brush-effector-invalid", "브러시 설정 11의 FlowEffector를 읽지 못해 null로 두었다: BLOB이 아니다"],
-      ["clip-brush-effector-invalid", "브러시 설정 11의 ThicknessEffector를 읽지 못해 null로 두었다: BLOB이 아니다"],
-    ]);
-  });
-
-  it("효과 BLOB은 앞 64바이트만 받아도 같은 뜻이다", async () => {
-    const long = new Uint8Array(200).fill(0x77);
-    long.set(effectorBytes(0x61, f(0.5), u(31), f(0.25), f(0.75), u(32)));
-    const result = await importSpec(
-      brushSpec([stroke(11)], (run) => {
-        standardBrushes(run);
-        run("UPDATE BrushStyle SET SizeEffector = ? WHERE MainId = 11", long);
-      }),
-      { vectorBrushStyles: true },
-    );
-
-    expect(result.warnings).toEqual([]);
-    expect(result.brushStyles!.get(11)!.effectors.SizeEffector).toMatchObject({ tiltMax: 0.75, velocityGraphId: 32, tiltGraph: { id: 31 }, velocityGraph: { id: 32 } });
-  });
-
-  it("그래프를 풀지 못하거나 한도를 넘거나 그래프 사슬에 없으면 기본 곡선을 쓰고 알린다", async () => {
-    const withGraphs = (prepare: (run: Run) => void, objects: VectorObjects = [stroke(11)]) =>
-      importSpec(
-        brushSpec(objects, (run) => {
-          standardBrushes(run);
-          prepare(run);
-        }),
-        { vectorBrushStyles: true },
-      );
-    const pressureGraphOf = (result: Awaited<ReturnType<typeof importSpec>>) => result.brushStyles!.get(11)!.effectors.SizeEffector!.pressureGraph!;
-
-    const short = await withGraphs((run) => run("UPDATE BrushEffectorGraphData SET ControlPoints = ? WHERE MainId = 31", graphBytes([[0, 0], [1, 1]])));
-    expect([pressureGraphOf(short).id, pointsOf(pressureGraphOf(short))]).toEqual([null, CLIP_BRUSH_DEFAULT_GRAPH_POINTS.pressure]);
-    expect(messages(short.warnings)).toEqual([
-      ["clip-brush-graph-invalid", "그래프 31를 읽지 못해 이 그래프를 가리키는 효과는 기본 곡선을 썼다: 점 3개(간격 16)에 48바이트가 필요한데 ControlPoints는 32바이트다"],
-    ]);
-
-    const wide = Array.from({ length: 16 }, (_, index) => [index / 15, index / 15] as const);
-    const large = await withGraphs((run) => run("UPDATE BrushEffectorGraphData SET ControlNumber = 16, ControlDataSize = 300, ControlPoints = ? WHERE MainId = 31", graphBytes(wide, 300)));
-    expect(pressureGraphOf(large).id).toBeNull();
-    expect(large.warnings).toEqual([]);
-    expect(messages(large.unsupported.filter((issue) => issue.code.startsWith("clip-brush")))).toEqual([
-      ["clip-brush-graph-too-large", "그래프 31의 점이 4096바이트 밖까지 있어 읽지 않고 기본 곡선을 썼다"],
-    ]);
-    expect(large.unsupported.find((issue) => issue.code === "clip-brush-graph-too-large")?.scope).toBe("resource");
-
-    const offChain = await withGraphs((run) => run("UPDATE BrushEffectorGraphData SET NextIndex = 0 WHERE MainId = 32"));
-    expect(pressureGraphOf(offChain).id).toBeNull();
-    expect(messages(offChain.warnings)).toEqual([["clip-brush-graph-missing", "브러시 설정 11의 SizeEffector가 가리키는 그래프 31가 그래프 사슬에 없어 CSP처럼 기본 곡선을 썼다"]]);
-
-    // 그래프 표는 효과가 그래프를 가리킬 때만 읽는다.
-    const log = newLog();
-    await importSpec(brushSpec([stroke(12)], standardBrushes), { vectorBrushStyles: true, openSqlite: createNodeSqliteOpener({ log }) });
-    expect(log.selects.filter(isBrushRequest).map((request) => request.table)).toEqual(["BrushStyleManager", "BrushStyle", "BrushStyle", "BrushEffectorGraphData", "BrushEffectorGraphData"]);
-    const none = newLog();
-    await importSpec(brushSpec([stroke(14), stroke(12)], (run) => {
-      standardBrushes(run);
-      run("UPDATE BrushStyle SET SizeEffector = NULL WHERE MainId = 12");
-    }), { vectorBrushStyles: true, openSqlite: createNodeSqliteOpener({ log: none }) });
-    expect(none.selects.filter(isBrushRequest).map((request) => request.table)).toEqual(["BrushStyleManager", "BrushStyle", "BrushStyle"]);
-    // 사슬 밖의 14는 묻지 않는다.
-    expect(none.selects.find((request) => request.table === "BrushStyle" && request.where !== undefined)?.where?.in).toEqual([12]);
-  });
-
-  it("관리자의 그래프 사슬이 없으면(열이 없거나 0) 그래프 표를 읽지 않고 기본 곡선을 쓴다", async () => {
-    const graphMissing = [["clip-brush-graph-missing", "브러시 설정 11의 SizeEffector가 가리키는 그래프 31가 그래프 사슬에 없어 CSP처럼 기본 곡선을 썼다"]];
-    for (const prepare of ["ALTER TABLE BrushStyleManager DROP COLUMN FirstGraphData", "UPDATE BrushStyleManager SET FirstGraphData = 0"]) {
-      const log = newLog();
-      const result = await importSpec(
-        brushSpec([stroke(11)], (run) => {
-          standardBrushes(run);
-          run(prepare);
-        }),
-        { vectorBrushStyles: true, openSqlite: createNodeSqliteOpener({ log }) },
-      );
-      expect(result.brushStyles!.get(11)!.effectors.SizeEffector!.pressureGraph!.id).toBeNull();
-      expect(messages(result.warnings)).toEqual(graphMissing);
-      expect(log.selects.filter(isBrushRequest).map((request) => request.table)).toEqual(["BrushStyleManager", "BrushStyle", "BrushStyle"]);
+describe("nextClipBrushRandom", () => {
+  // 기준 값은 같은 식을 따로 옮긴 Python 구현으로 구했다: 상태 × 0x41C64E6D + 0x12D687(32비트), 값 = 비트 16~30 ÷ 32768.
+  it("상태를 32비트 선형 합동으로 넘기고 0 이상 1 미만의 값을 낸다", () => {
+    const cases: readonly (readonly [number, number, number, number, number])[] = [
+      [0, 1234567, 0.00054931640625, 4175384578, 0.944305419921875],
+      [7, 3430873986, 0.59759521484375, 1263634657, 0.588409423828125],
+      [12345, 3555638476, 0.65570068359375, 3423035747, 0.593963623046875],
+      [0xffffffff, 3192686618, 0.4866943359375, 909948313, 0.4237060546875],
+      [0x80000000, 2148718215, 0.00054931640625, 2027900930, 0.944305419921875],
+      [2463534242, 3415348097, 0.59039306640625, 100430452, 0.0467529296875],
+    ];
+    for (const [start, firstState, first, secondState, second] of cases) {
+      const random = { state: start };
+      expect([nextClipBrushRandom(random), random.state, nextClipBrushRandom(random), random.state]).toEqual([first, firstState, second, secondState]);
     }
   });
 
-  it("효과 칸은 앞 64바이트만 받아도 기울기 최대·속도 그래프 번호까지 모두 읽는다", async () => {
-    const full = effectorBytes(0x1f1, f(0.3), u(31), f(0.59), u(32), f(0.25), f(0.5), f(0.8), f(0.75), u(31));
-    const long = new Uint8Array(full.length + 30).fill(0xee);
-    long.set(full);
-    const log = newLog();
-    const result = await importSpec(
-      brushSpec([stroke(11)], (run) => {
-        standardBrushes(run);
-        run("UPDATE BrushStyle SET SizeEffector = ? WHERE MainId = 11", long);
-      }),
-      { vectorBrushStyles: true, openSqlite: createNodeSqliteOpener({ log }) },
-    );
-
-    const size = result.brushStyles!.get(11)!.effectors.SizeEffector!;
-    expect([full.length, size.tiltMax, size.velocityGraphId, size.velocityGraph?.id, size.tiltGraph?.id]).toEqual([40, 0.75, 31, 31, 32]);
-    expect(result.warnings).toEqual([]);
-    const batch = log.selects.find((request) => request.table === "BrushStyle" && request.where !== undefined)!;
-    expect(batch.columns.find((column) => column.name === "SizeEffector")).toEqual({ name: "SizeEffector", limit: 64, textLimit: 0 });
-  });
-
-  it("그래프 표·열이 없으면 알리고 모든 효과가 기본 곡선을 쓴다", async () => {
-    const noColumn = await importSpec(
-      brushSpec([stroke(11)], (run) => {
-        createBrushTables(run, "ControlNumber INTEGER DEFAULT NULL, ControlPoints BLOB DEFAULT NULL");
-        addManager(run, 1, FIXTURE_CANVAS_ID, 31, 11);
-        addStyle(run, { id: 11, next: 0, size: effectorBytes(0x11, f(0.25), u(31)) });
-        run("INSERT INTO BrushEffectorGraphData (MainId, CanvasId, NextIndex, ControlNumber, ControlPoints) VALUES (31, 1, 0, 2, ?)", graphBytes([[0, 1], [1, 0]]));
-      }),
-      { vectorBrushStyles: true },
-    );
-    expect(noColumn.brushStyles!.get(11)!.effectors.SizeEffector?.pressureGraph?.id).toBeNull();
-    expect(messages(noColumn.warnings)).toEqual([["clip-brush-graph-invalid", "BrushEffectorGraphData에 ControlDataSize 열이 없어 그래프를 읽지 않고 기본 곡선을 썼다"]]);
-
-    const noTable = await importSpec(
-      brushSpec([stroke(11)], (run) => {
-        standardBrushes(run);
-        run("DROP TABLE BrushEffectorGraphData");
-      }),
-      { vectorBrushStyles: true },
-    );
-    expect(noTable.brushStyles!.get(11)!.effectors.SizeEffector?.pressureGraph?.id).toBeNull();
-    expect(messages(noTable.warnings)).toEqual([["clip-brush-table-missing", "BrushEffectorGraphData 표나 그 MainId·NextIndex 열이 없어 이 표의 행을 읽지 않았다"]]);
-
-    const noStyles = await importSpec(
-      brushSpec([stroke(11)], (run) => {
-        standardBrushes(run);
-        run("ALTER TABLE BrushStyle DROP COLUMN NextIndex");
-      }),
-      { vectorBrushStyles: true },
-    );
-    expect(noStyles.brushStyles).toEqual(new Map());
-    expect(messages(noStyles.warnings)).toEqual([["clip-brush-table-missing", "BrushStyle 표나 그 MainId·NextIndex 열이 없어 이 표의 행을 읽지 않았다"]]);
-  });
-
-  it("판독기가 실패하면 알리고 나머지 가져오기는 계속하며, 중단은 그대로 던진다", async () => {
-    const failing = createNodeSqliteOpener({
-      transformRows: (request, rows) => {
-        if (request.table === "BrushEffectorGraphData" && request.where !== undefined) throw new Error("그래프 읽기 실패");
-        return rows;
-      },
-    });
-    const failed = await importSpec(brushSpec([stroke(11)], standardBrushes), { vectorBrushStyles: true, openSqlite: failing });
-    expect(failed.brushStyles).toEqual(new Map());
-    expect(failed.layers.find((layer) => layer.id === 2)?.kind).toBe("vector");
-    expect(messages(failed.warnings)).toEqual([["clip-brush-unreadable", "브러시 설정을 끝까지 읽지 못했다: SQLite 판독기가 실패했다: 그래프 읽기 실패"]]);
-
-    const controller = new AbortController();
-    const aborting = createNodeSqliteOpener({
-      transformRows: (request, rows) => {
-        if (request.table === "BrushStyleManager") controller.abort();
-        return rows;
-      },
-    });
-    await expect(importSpec(brushSpec([stroke(11)], standardBrushes), { vectorBrushStyles: true, openSqlite: aborting, signal: controller.signal })).rejects.toMatchObject({ code: "aborted" });
+  it("가장 작은 값은 0, 가장 큰 값은 32767 ÷ 32768이다", () => {
+    // 이 상태 다음에 비트 16~30이 모두 0, 모두 1이 된다(Python으로 찾았다).
+    const low = { state: 1 };
+    const high = { state: 1 };
+    let least = 1;
+    let most = 0;
+    for (let index = 0; index < 32_000; index += 1) {
+      least = Math.min(least, nextClipBrushRandom(low));
+      most = Math.max(most, nextClipBrushRandom(high));
+    }
+    expect([least, most]).toEqual([0, 0.999969482421875]);
+    expect(low.state).toBe(high.state);
   });
 });
 
-describe("readClipBrushStyles: 한도와 묶음", () => {
-  const batchSelects = (log: NodeSqliteCallLog): ClipSqliteSelect[] => log.selects.filter((request) => isBrushRequest(request) && request.where?.column === "MainId");
-
-  /** `pace`를 부를 때마다 그때까지 끝난 묶음 조회 수를 `paces`에 적고, `abortAtPace`번째 호출에서는 중단을 던진다. */
-  async function readDirect(afterBuild: (run: Run) => void, styleIds: Iterable<number>, maxChainRows = CLIP_BRUSH_LIMITS.maxChainRows, abortAtPace = 0) {
-    const built = buildClipDocument({ layers: [{ id: 1, children: [] }], afterBuild });
-    const log = newLog();
-    const db = await createNodeSqliteOpener({ log })(built.databaseBytes, {});
-    try {
-      const ctx = { db, limits: CLIP_DOCUMENT_LIMITS, warnings: new ClipIssueList(100), signal: undefined };
-      const unsupported = new ClipIssueList(100);
-      const paces: number[] = [];
-      const pace = async (): Promise<void> => {
-        paces.push(batchSelects(log).length);
-        if (paces.length === abortAtPace) throw new ClipDocumentError("중단", "aborted");
-      };
-      const styles = await readClipBrushStyles(ctx, unsupported, FIXTURE_CANVAS_ID, styleIds, { limits: { maxChainRows }, pace });
-      return { styles, warnings: ctx.warnings.toArray(), unsupported: unsupported.toArray(), selects: log.selects.filter(isBrushRequest), batches: batchSelects(log), paces };
-    } finally {
-      await db.close();
-    }
-  }
-
-  it("사슬을 만들 행이 한도를 넘으면 그 표를 읽지 않고 resource로 알린다(한도와 같으면 읽는다)", async () => {
-    const twoStyles = (run: Run): void => {
-      createBrushTables(run);
-      addManager(run, 1, FIXTURE_CANVAS_ID, 0, 1);
-      addStyle(run, { id: 1, next: 2 });
-      addStyle(run, { id: 2, next: 0 });
-    };
-    const exact = await readDirect(twoStyles, [1, 2], 2);
-    expect([...exact.styles.keys()]).toEqual([1, 2]);
-    expect(exact.unsupported).toEqual([]);
-    // 효과가 그래프를 가리키지 않아 그래프 묶음은 없다: 설정 묶음 앞 한 번, 설정을 만들기 시작할 때 한 번.
-    expect(exact.paces).toEqual([0, 1]);
-
-    const over = await readDirect(twoStyles, [1, 2], 1);
-    expect(over.styles).toEqual(new Map());
-    expect(over.unsupported).toEqual([{ scope: "resource", code: "clip-brush-chain-too-long", message: "BrushStyle 행이 한도 1개를 넘어 이 표의 행을 읽지 않았다" }]);
-    expect(over.warnings).toEqual([]);
-    expect(CLIP_BRUSH_LIMITS.maxChainRows).toBe(65_536);
+describe("브러시 설정의 수 열과 기본값", () => {
+  it("실수 열 33개와 CSP의 기본값", () => {
+    expect(CLIP_BRUSH_VALUE_DEFAULTS).toEqual({
+      PenRadius: 0,
+      FlowBase: 1,
+      Hardness: 1,
+      IntervalBase: 1,
+      ThicknessBase: 1,
+      RotationBase: 0,
+      RotationInSprayBase: 0,
+      RotationRandom: 1,
+      RotationRandomInSpray: 1,
+      TextureScale: 1,
+      TextureRotate: 0,
+      TextureOffsetX: 0,
+      TextureOffsetY: 0,
+      TextureBrightness: 0,
+      TextureContrast: 0,
+      TextureDensityBase: 1,
+      MixColorBase: 1,
+      MixAlphaBase: 1,
+      ColorExtension: 0,
+      BlurBase: 0,
+      SubColorBase: 0,
+      HueChangeBase: 0,
+      SaturationChangeBase: 0,
+      ValueChangeBase: 0,
+      SpraySizeBase: 1,
+      SprayDensityBase: 1,
+      SprayBias: 1,
+      WaterEdgeRadius: 1,
+      WaterEdgeAlphaPower: 0,
+      WaterEdgeValuePower: 0,
+      WaterEdgeBlur: 0,
+      WaterEdgeStrength: 1,
+      WaterEdgeVividness: 0,
+    });
+    expect(CLIP_BRUSH_VALUE_COLUMNS).toEqual(Object.keys(CLIP_BRUSH_VALUE_DEFAULTS));
+    expect(CLIP_BRUSH_VALUE_COLUMNS).toHaveLength(33);
+    expect(CLIP_BRUSH_VALUE_COLUMNS.slice(0, 3)).toEqual(["PenRadius", "FlowBase", "Hardness"]);
+    expect([Object.isFrozen(CLIP_BRUSH_VALUE_DEFAULTS), Object.isFrozen(CLIP_BRUSH_VALUE_COLUMNS)]).toEqual([true, true]);
   });
 
-  it("설정과 그래프를 500개씩 묶어 읽는다", async () => {
-    const count = 501;
-    const result = await readDirect(
-      (run) => {
-        createBrushTables(run);
-        addManager(run, 1, FIXTURE_CANVAS_ID, 1001, 1);
-        for (let id = 1; id <= count; id += 1) {
-          addStyle(run, { id, next: id < count ? id + 1 : 0, size: effectorBytes(0x11, f(0.5), u(1000 + id)) });
-          addGraph(run, 1000 + id, id < count ? 1001 + id : 0, 2, 16, graphBytes([[0, id], [1, 0]]));
-        }
-      },
-      Array.from({ length: count }, (_, index) => count - index),
-    );
+  it("정수 열 22개와 CSP의 기본값(StyleFlag는 0x1C600)", () => {
+    expect(CLIP_BRUSH_INTEGER_DEFAULTS).toEqual({
+      StyleFlag: 116224,
+      AntiAlias: 2,
+      MipmapIndexToPlot: 0,
+      AutoIntervalType: 2,
+      RotationEffector: 0,
+      RotationEffectorInSpray: 0,
+      PatternStyle: 0,
+      CompositeMode: 0,
+      DualCompositeMode: 1,
+      TexturePattern: 0,
+      TextureFlag: 0,
+      TextureComposite: 0,
+      UseWaterColor: 0,
+      WaterColorType: 0,
+      BrushColorMixingMode: 0,
+      BrushLMSLinearity: 0,
+      BlurKind: 0,
+      ChangeDrawColorTarget: 1,
+      SprayFlag: 0,
+      FixedSpray: 0,
+      WaterEdgeFlag: 0,
+      WaterEdgeStyle: 0,
+    });
+    expect(CLIP_BRUSH_INTEGER_DEFAULTS.StyleFlag).toBe(0x1c600);
+    expect(CLIP_BRUSH_INTEGER_COLUMNS).toEqual(Object.keys(CLIP_BRUSH_INTEGER_DEFAULTS));
+    expect(CLIP_BRUSH_INTEGER_COLUMNS).toHaveLength(22);
+    expect([Object.isFrozen(CLIP_BRUSH_INTEGER_DEFAULTS), Object.isFrozen(CLIP_BRUSH_INTEGER_COLUMNS)]).toEqual([true, true]);
+    // 효과 BLOB 열과 겹치는 이름이 없다(`RotationEffector`는 정수 열이다).
+    expect(CLIP_BRUSH_EFFECTOR_COLUMNS.filter((name) => (CLIP_BRUSH_INTEGER_COLUMNS as readonly string[]).includes(name))).toEqual([]);
+    expect(CLIP_BRUSH_EFFECTOR_COLUMNS).toHaveLength(15);
+  });
 
-    expect(result.warnings).toEqual([]);
-    expect(result.styles.size).toBe(count);
-    expect([...result.styles.values()].every((style) => style.effectors.SizeEffector?.pressureGraph?.id === 1000 + style.id && style.effectors.SizeEffector.pressureGraph.y[0] === style.id)).toBe(true);
-    expect(result.batches.map((request) => [request.table, request.where?.in.length, request.limit])).toEqual([
-      ["BrushStyle", 500, 500],
-      ["BrushStyle", 1, 1],
-      ["BrushEffectorGraphData", 500, 500],
-      ["BrushEffectorGraphData", 1, 1],
+  it("비트 묶음과 행 번호 열 10개만 부호 없는 32비트로 받는다", () => {
+    expect(CLIP_BRUSH_INTEGER_COLUMNS.filter(isClipBrushUnsignedColumn)).toEqual([
+      "StyleFlag",
+      "RotationEffector",
+      "RotationEffectorInSpray",
+      "PatternStyle",
+      "TexturePattern",
+      "TextureFlag",
+      "UseWaterColor",
+      "SprayFlag",
+      "FixedSpray",
+      "WaterEdgeFlag",
     ]);
-    // 묶음 조회마다 그 앞에서, 설정을 만들 때는 0번째와 500번째 앞에서 양보한다.
-    expect(result.paces).toEqual([0, 1, 2, 3, 4, 4]);
+  });
+});
+
+describe("clipBrushInt32·clipBrushReal", () => {
+  it("정수 칸은 64비트 값의 아래 32비트다(누르지 않는다)", () => {
+    const both = (cell: Parameters<typeof clipBrushInt32>[0]): (number | null)[] => [clipBrushInt32(cell, true), clipBrushInt32(cell, false)];
+    expect(both(BigInt(5))).toEqual([5, 5]);
+    expect(both(BigInt(-1))).toEqual([4294967295, -1]);
+    expect(both(BigInt(2 ** 31))).toEqual([2147483648, -2147483648]);
+    expect(both(BigInt(2 ** 31 - 1))).toEqual([2147483647, 2147483647]);
+    expect(both(BigInt(2 ** 32))).toEqual([0, 0]);
+    expect(both(BigInt(2 ** 32) + BigInt(7))).toEqual([7, 7]);
+    expect(both(BigInt(-(2 ** 32)) + BigInt(13))).toEqual([13, 13]);
+    expect(both(BigInt("9223372036854775807"))).toEqual([4294967295, -1]);
+    expect(both(BigInt("-9223372036854775808"))).toEqual([0, 0]);
+    expect(both(BigInt("9223372032559808517"))).toEqual([5, 5]);
+    // 수로 온 정수도 같다(2^53 안쪽은 정확하다).
+    expect(both(5)).toEqual([5, 5]);
+    expect(both(-1)).toEqual([4294967295, -1]);
+    expect(both(2 ** 32 + 7)).toEqual([7, 7]);
+    expect(both(2 ** 53 + 2)).toEqual([2, 2]);
+    expect(both(-0)).toEqual([0, 0]);
   });
 
-  it("pace가 던진 중단은 판독 실패로 바꾸지 않고 그대로 던진다", async () => {
-    const twoStyles = (run: Run): void => {
-      createBrushTables(run);
-      addManager(run, 1, FIXTURE_CANVAS_ID, 0, 1);
-      addStyle(run, { id: 1, next: 2 });
-      addStyle(run, { id: 2, next: 0 });
-    };
-    await expect(readDirect(twoStyles, [1, 2], undefined, 1)).rejects.toMatchObject({ code: "aborted" });
-    await expect(readDirect(twoStyles, [1, 2], undefined, 2)).rejects.toMatchObject({ code: "aborted" });
+  it("실수 칸은 0 쪽으로 버리고 64비트 범위 밖은 끝값으로 누른 뒤 아래 32비트를 쓴다", () => {
+    const both = (cell: number): (number | null)[] => [clipBrushInt32(cell, true), clipBrushInt32(cell, false)];
+    expect(both(3.9)).toEqual([3, 3]);
+    expect(both(-3.9)).toEqual([4294967293, -3]);
+    expect(both(-0.5)).toEqual([0, 0]);
+    expect(both(2 ** 32 + 0.5)).toEqual([0, 0]);
+    // 2^63 이상은 가장 큰 64비트 정수(아래 32비트가 모두 1), −2^63 이하는 가장 작은 64비트 정수(아래 32비트가 0)다.
+    expect(both(2 ** 63)).toEqual([4294967295, -1]);
+    expect(both(1e300)).toEqual([4294967295, -1]);
+    expect(both(Number.POSITIVE_INFINITY)).toEqual([4294967295, -1]);
+    expect(both(-(2 ** 63))).toEqual([0, 0]);
+    expect(both(-1e300)).toEqual([0, 0]);
+    expect(both(Number.NEGATIVE_INFINITY)).toEqual([0, 0]);
+    // 2^63 바로 아래의 실수(2^63 − 1024)는 누르지 않는다: 아래 32비트는 0xFFFFFC00이다.
+    expect(both(2 ** 63 - 1024)).toEqual([4294966272, -1024]);
+    expect(both(-(2 ** 63) + 1024)).toEqual([1024, 1024]);
+  });
+
+  it("수가 아닌 칸은 null이다", () => {
+    for (const cell of [null, undefined, "5", "", Uint8Array.of(5), Number.NaN] as const) {
+      expect([clipBrushInt32(cell, true), clipBrushInt32(cell, false)]).toEqual([null, null]);
+    }
+  });
+
+  it("실수는 유한한 수만 받는다", () => {
+    expect([clipBrushReal(1.5), clipBrushReal(-0.25), clipBrushReal(0), clipBrushReal(BigInt(3)), clipBrushReal(BigInt("9223372036854775807"))]).toEqual([1.5, -0.25, 0, 3, 2 ** 63]);
+    expect(Object.is(clipBrushReal(-0), -0)).toBe(true);
+    for (const cell of [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NaN, null, undefined, "1.5", "", Uint8Array.of(1)] as const) {
+      expect(clipBrushReal(cell)).toBeNull();
+    }
   });
 });

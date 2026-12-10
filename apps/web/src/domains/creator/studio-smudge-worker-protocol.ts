@@ -1,4 +1,4 @@
-import type { SmudgePixelPoint } from "./studio-smudge";
+import type { SmudgeMixModel, SmudgePixelPoint, SmudgeStrokeOptions } from "./studio-smudge";
 
 export const STUDIO_SMUDGE_WORKER_PROTOCOL_VERSION = 1 as const;
 
@@ -9,6 +9,20 @@ export interface StudioSmudgeWorkerRunRequest {
   readonly points: readonly SmudgePixelPoint[];
   readonly radiusPx: number;
   readonly strength: number;
+  /** 가장자리 단단함(0..1). 생략하면 기존 부드러운 감쇠 그대로다. */
+  readonly hardness?: number;
+  /** 색 섞기 방식. 생략하면 기존 RGB 보간 그대로다. */
+  readonly mixModel?: SmudgeMixModel;
+}
+
+/**
+ * 요청의 선택 항목(가장자리 단단함·색 섞기 방식)을 smudgeStroke 옵션으로 옮긴다. Worker 와 직접 실행이 같은
+ * 함수를 써서 한쪽에서만 항목이 빠지지 않게 한다. 두 항목이 없는 요청은 옵션 없이 부른 것과 결과가 같다.
+ */
+export function studioSmudgeRequestStrokeOptions(
+  request: Pick<StudioSmudgeWorkerRunRequest, "hardness" | "mixModel">,
+): SmudgeStrokeOptions {
+  return { hardness: request.hardness, mixModel: request.mixModel };
 }
 
 export interface StudioSmudgeWorkerRunMessage {
