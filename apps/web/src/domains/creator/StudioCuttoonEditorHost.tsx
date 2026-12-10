@@ -61,7 +61,6 @@ import { createContextNote } from "./ai/studio-ai-context-note";
 import { loadContextNote } from "./ai/studio-ai-context-note-storage";
 import type { StudioAiColorizeWiring } from "./ai/studio-ai-colorize-wiring";
 import { removeReferenceAttachment, type StudioAiReferenceAttachment } from "./ai/studio-ai-reference-attachments";
-import { buildReferenceColorizeRequest } from "./ai/studio-ai-reference-request";
 import {
   createInteractionSfxPlayer,
   type StudioInteractionSfxPlayer,
@@ -14918,7 +14917,7 @@ const puppetWarpArmed =
     } : undefined;
     runWithAiNotice(() => void runImageAiRequest("colorize", target.ticket, (engine, _ticket, controller) => {
       const prompt = engine.composeColorizeContextPrompt({ basePrompt, note: aiContextNote });
-      const referenceResult = buildReferenceColorizeRequest({ prompt, attachments: aiReferenceAttachments });
+      const referenceResult = engine.buildReferenceColorizeRequest({ prompt, attachments: aiReferenceAttachments });
       setAiReferenceWarnings(referenceResult.ok ? referenceResult.request.warnings : []);
       return engine.executeAiColorize(target, prompt, controller, candidateOutput);
     }));
