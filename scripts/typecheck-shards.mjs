@@ -114,6 +114,7 @@ export function parseArguments(args, runtimeOrEnv) {
     base: env.HARNESS_BASE || "origin/main",
     changedFiles: null,
     explicitHeap: false,
+    explicitMaxBytes: false,
     workerConcurrency: 1,
     explicitWorkerConcurrency: false,
     tuningTier: "explicit",
@@ -151,6 +152,7 @@ export function parseArguments(args, runtimeOrEnv) {
   }
 
   options.explicitHeap = explicitHeapMb !== undefined;
+  options.explicitMaxBytes = explicitMaxBytes !== undefined;
   if (explicitWorkerConcurrency !== undefined) {
     options.explicitWorkerConcurrency = true;
     options.workerConcurrency = resolveWorkerConcurrency(
@@ -213,6 +215,7 @@ export function parseArguments(args, runtimeOrEnv) {
   const maxSourceBytes = env.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES;
   if (maxSourceBytes !== undefined) {
     options.maxBytes = numericOption(maxSourceBytes, "TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES", 1);
+    options.explicitMaxBytes = true;
   }
   return options;
 }
