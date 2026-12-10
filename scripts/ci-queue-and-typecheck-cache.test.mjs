@@ -144,14 +144,19 @@ test("CI typecheck 잡은 fail-closed typecheck-shards 체크포인트 캐시를
   assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'$/mu);
 });
 
-test("main 타입 검사 시간 초과는 검증된 일부 샤드만 별도 키에 남기고 필수 검사는 실패한다", () => {
+test("main과 같은 저장소 PR의 타입 검사 시간 초과는 검증된 샤드만 보존하고 실패한다", () => {
   const typecheck = jobBlock(workflows["ci.yml"], "typecheck");
+  assert.ok(typecheck.includes("(github.event_name == 'push' && github.ref == 'refs/heads/main')"));
+  assert.ok(typecheck.includes("(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)"));
+  assert.ok(typecheck.includes('if [[ "$RESUME_TYPECHECK" == true ]]; then'));
   assert.match(typecheck, /timeout --kill-after=15s 80m pnpm run typecheck/u);
   assert.match(typecheck, /"\$result" == 124/u);
+  assert.ok(typecheck.includes('report.scope === "full"'));
+  assert.ok(typecheck.includes("!report.failure"));
   assert.match(typecheck, /report\.complete === false/u);
   assert.match(typecheck, /Number\.isInteger\(count\) && count > 0/u);
   assert.match(typecheck, /echo "resume_available=true"[^\n]*\n[^\n]*\n\s*exit "\$result"/u);
-  assert.match(typecheck, /if: failure\(\) && github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && steps\.application-typecheck\.outputs\.resume_available == 'true'/u);
+  assert.match(typecheck, /if: failure\(\) && steps\.application-typecheck\.outputs\.resume_available == 'true'/u);
   assert.match(typecheck, /restore-keys: \|\n\s*\$\{\{ steps\.typecheck-shards-key\.outputs\.key \}\}-partial-/u);
   assert.match(typecheck, /key: \$\{\{ steps\.typecheck-shards-key\.outputs\.key \}\}-partial-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/u);
   assert.doesNotMatch(typecheck, /continue-on-error:/u);

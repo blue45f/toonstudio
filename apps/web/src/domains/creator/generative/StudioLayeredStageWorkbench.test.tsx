@@ -78,6 +78,8 @@ function openGeneration() {
 }
 async function ready() {
   openGeneration();
+  const saveStatus = screen.getByRole("status", { name: "원고 저장 상태" });
+  await waitFor(() => expect(saveStatus.textContent).not.toContain("원고 불러오는 중"), { timeout: 5_000 });
   await waitFor(() => expect(generateButton().hasAttribute("disabled")).toBe(false));
 }
 function deferred<T>() {
