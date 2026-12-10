@@ -288,7 +288,7 @@ test("GC 후 실제 여유: 관측 baseline과 경계는 허용하되 V8·proces
 
 test("GC 후 실제 여유: 누락·비정상·모순·GC 미완료·다중 워커는 예외 재사용을 거부한다", () => {
   for (const key of Object.keys(BOUND_RESOURCES)) {
-    for (const value of [undefined, null, Number.NaN, Infinity, -1, 0.5]) {
+    for (const value of [undefined, null, Number.NaN, Infinity, -1, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
       assert.equal(headroomDecision({ resources: { ...BOUND_RESOURCES, [key]: value } }).reuse, false, `${key}:${value}`);
     }
   }
@@ -310,6 +310,38 @@ test("GC 후 실제 여유: 누락·비정상·모순·GC 미완료·다중 워�
   assert.equal(headroomDecision({ collection: { attempted: false, status: "collected", after: BOUND_USAGE } }).reuse, false);
   assert.equal(headroomDecision({ collection: { attempted: true, status: "collected", after: { ...BOUND_USAGE, rss: 1 } } }).reuse, false);
   for (const workerConcurrency of [0, 2, Number.NaN]) assert.equal(headroomDecision({ workerConcurrency }).reuse, false);
+});
+
+test("libuv UINT64_MAX 무제한 표현은 물리 상한을 적용하고 나머지 메모리 경계를 보존한다", () => {
+  const unlimited = Number((1n << 64n) - 1n);
+  assert.equal(Number.isSafeInteger(unlimited), false);
+  const resources = { ...BOUND_RESOURCES, processLimitBytes: unlimited };
+  const decision = headroomDecision({ resources });
+  assert.equal(decision.reuse, true);
+  assert.equal(decision.processLimitKind, "libuv-unlimited");
+  assert.equal(decision.processLimitType, "number");
+  assert.equal(decision.processLimitValue, "18446744073709552000");
+  assert.equal(decision.processLimitBytes, 0);
+  assert.equal(decision.memoryLimitBytes, BOUND_RESOURCES.hostTotalBytes);
+  assert.equal(decision.rssLimitBytes, headroomDecision().rssLimitBytes);
+  for (const patch of [
+    { processAvailableBytes: GIB }, { hostAvailableBytes: GIB }, { heapAvailableBytes: MIB },
+    { hostTotalBytes: 14 * GIB }, { hostTotalBytes: unlimited },
+  ]) assert.equal(headroomDecision({ resources: { ...resources, ...patch } }).reuse, false);
+  assert.equal(headroomDecision({ resources, usage: { ...BOUND_USAGE, rss: decision.rssLimitBytes + 1 } }).reuse, false);
+  assert.equal(headroomDecision({ resources, workerConcurrency: 2 }).reuse, false);
+  assert.equal(headroomDecision({ resources, collection: { attempted: false, status: "collected", after: BOUND_USAGE } }).reuse, false);
+  assert.equal(headroomDecision({ resources: { ...resources, processLimitBytes: 12 * GIB } }).reuse, false);
+  for (const processLimitBytes of [2 ** 63, unlimited - 4096, unlimited + 4096]) {
+    const invalid = headroomDecision({ resources: { ...resources, processLimitBytes } });
+    assert.equal(invalid.reuse, false);
+    assert.match(invalid.reason, /processLimitBytes/u);
+    assert.equal(invalid.processLimitValue, String(processLimitBytes));
+  }
+  const missing = headroomDecision({ resources: { ...resources, processLimitBytes: undefined } });
+  assert.equal(missing.processLimitType, "undefined");
+  assert.equal(missing.processLimitValue, "undefined");
+  assert.equal(headroomDecision({ resources: { ...resources, processLimitBytes: Number.NaN } }).processLimitValue, "NaN");
 });
 
 function boundedCompilerPool(context, { readResources = () => BOUND_RESOURCES, beforeJob = () => null, runSingleShot = null, collect = () => {} } = {}) {
@@ -345,6 +377,25 @@ const BOUND_COMPILER_FILES = {
   "entry.ts": 'import { a } from "./a"; import { b } from "./b"; export const sum: number = a + b;',
   "a.ts": 'export const a: number = "bad-a";', "b.ts": 'export const b: number = "bad-b";',
 };
+
+test("libuv 무제한 영수증도 실제 Program 한 개로 전체 진단·coverage·최종 snapshot을 검증한다", async () => {
+  const context = fixture(BOUND_COMPILER_FILES);
+  const engine = boundedCompilerPool(context, {
+    readResources: () => ({ ...BOUND_RESOURCES, processLimitBytes: Number((1n << 64n) - 1n) }),
+  });
+  try {
+    const expected = mergeDiagnostics([ts.getPreEmitDiagnostics(loadFullProgram(context.project, context.root).program).map(serializeDiagnostic)]);
+    const report = await verifyInShardsAsync(engine.options, (job) => engine.pool.run(job));
+    assert.equal(report.complete, true);
+    assert.deepEqual(report.diagnostics, expected);
+    assertCompleteCoverage(report.identity.files.map((file) => file.path), report.workers.map((worker) => worker.files));
+    assert.equal(report.phases.finalSnapshot.fastVerified, true);
+    assert.equal(engine.counts.loads, 1);
+    assert.equal(engine.counts.spawns, 1);
+    assert.equal(engine.counts.closes, 0);
+    assert(engine.messages.some((message) => /재사용.*프로세스 한도 원시 number:18446744073709552000 \(libuv-unlimited\)/u.test(message)));
+  } finally { await engine.pool.closeAll(); context.dispose(); }
+});
 
 test("GC 후 실제 여유가 있으면 실제 Program 1개로 전체 진단·coverage를 보존하고 압력·API 실패에는 재생성한다", async () => {
   const context = fixture(BOUND_COMPILER_FILES);
