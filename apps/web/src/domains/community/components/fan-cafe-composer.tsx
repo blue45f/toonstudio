@@ -13,7 +13,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 
 import type { FanCafeComposerDraft } from "./fan-cafe-composer-draft";
 import {
@@ -57,6 +57,7 @@ export interface FanCafeComposerProps {
   readonly onApplyDraft: () => void;
   readonly onDiscardDraft: () => void;
   readonly error: string | null;
+  readonly fileAttachments?: ReactNode;
 }
 
 /** 보드별 글 작성 패널 및 로그인·권한 안내. */
@@ -84,6 +85,7 @@ export function FanCafeComposerColumn({
   onApplyDraft,
   onDiscardDraft,
   error,
+  fileAttachments,
 }: FanCafeComposerProps) {
   const attachInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -276,6 +278,7 @@ export function FanCafeComposerColumn({
               )}
             </>
           )}
+          {fileAttachments}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"

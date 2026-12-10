@@ -48,6 +48,7 @@ import {
   type R2BucketBinding,
 } from "./large-static-assets";
 import { createNeisCreatorResourceEdge } from "./neis-creator-resource-edge";
+import { isCrawlerRequest, withCrawlerVary } from "./og-crawler-response";
 import { isOgPagePath, mapDynamicPath } from "./og-share-routes";
 import {
   readR2ObjectResponse,
@@ -105,8 +106,6 @@ const PUBLIC_READ_UPSTREAM_TIMEOUT_MS = 7_000;
 const MAX_PUBLIC_READ_ORIGINS = 8;
 const CORE_ORIGIN_AUTH_HEADER = "x-toonstudio-origin-secret";
 const MINIMUM_CORE_ORIGIN_SECRET_BYTES = 32;
-const CRAWLER_USER_AGENT_PATTERN =
-  /bot|crawl|spider|facebookexternalhit|kakaotalk|slack|twitter|discord|whatsapp|telegram|line|pinterest|embedly|preview|naver|daum|skype|vkshare/iu;
 
 export const COMMON_SECURITY_HEADERS = Object.freeze({
   "X-Content-Type-Options": "nosniff",
@@ -207,12 +206,6 @@ function validatedOrigin(raw: string | undefined): URL | null {
     return null;
   }
   return url;
-}
-
-function isCrawlerRequest(request: Request): boolean {
-  const method = request.method.toUpperCase();
-  return (method === "GET" || method === "HEAD")
-    && CRAWLER_USER_AGENT_PATTERN.test(request.headers.get("user-agent") ?? "");
 }
 
 function isDynamicPath(pathname: string): boolean {
@@ -552,7 +545,7 @@ export function createCloudflareStaticGateway(
     cache: runtime.cache,
     now: runtime.now,
   });
-  return async function fetchRequest(
+  async function fetchRequest(
     request: Request,
     env: CloudflareStaticEnv,
     ctx?: EdgeExecutionContext,
@@ -574,6 +567,9 @@ export function createCloudflareStaticGateway(
         ));
       }
       return env.ASSETS.fetch(request);
+    }
+    if (isOgPagePath(requestUrl.pathname) && !mapDynamicPath(requestUrl)) {
+      return jsonError(404, "PUBLIC_PAGE_NOT_FOUND", { "x-robots-tag": "noindex,nofollow,noarchive" });
     }
     // Human navigation stays on Static Assets. Only recognized crawler traffic wakes the
     // Core API for per-route Open Graph metadata.
@@ -706,18 +702,18 @@ export function createCloudflareStaticGateway(
     const useEdgeApiShield = !isWebSocketUpgrade(request) && !ogCrawlerPath && route !== "large-asset";
     const fetchWithCrawlerShield = async (req: Request): Promise<Response> => {
       const reqMethod = req.method.toUpperCase();
-      if (!ogCrawlerPath || !edgeCacheStore || (reqMethod !== "GET" && reqMethod !== "HEAD")) {
+      if (!ogCrawlerPath || !edgeCacheStore || reqMethod !== "GET") {
         return proxyToOrderedOrigins(req);
       }
-      const key = `${reqMethod}:${requestUrl.origin}${requestUrl.pathname}${requestUrl.search}`;
-      const cacheReq = new Request(`${requestUrl.origin}/__og-edge-cache${requestUrl.pathname}${requestUrl.search}`, { method: reqMethod });
+      const cacheReq = new Request(`${requestUrl.origin}/__og-document-cache${requestUrl.pathname}${requestUrl.search}`);
+      const key = cacheReq.url;
       if (edgeCacheStore) {
         try {
           const hit = await edgeCacheStore.match(cacheReq);
           if (hit) {
             const hitHeaders = new Headers(hit.headers);
             hitHeaders.set(EDGE_CACHE_HEADER, "HIT");
-            return withSecurityHeaders(new Response(reqMethod === "HEAD" ? null : hit.body, {
+            return withSecurityHeaders(new Response(hit.body, {
               status: hit.status,
               statusText: hit.statusText,
               headers: hitHeaders,
@@ -746,7 +742,7 @@ export function createCloudflareStaticGateway(
         const cacheHeaders = new Headers(originRes.headers);
         if (!ccRaw) cacheHeaders.set("cache-control", OG_CRAWLER_CACHE_CONTROL);
         const cacheable = withSecurityHeaders(new Response(
-          reqMethod === "HEAD" ? null : originRes.body,
+          originRes.body,
           { status: originRes.status, statusText: originRes.statusText, headers: cacheHeaders },
         ));
         await scheduleEdgeCacheWrite(ctx, edgeCacheStore.put(cacheReq, cacheable.clone()));
@@ -766,20 +762,17 @@ export function createCloudflareStaticGateway(
           : fetchWithCrawlerShield(request)),
         withSecurityHeaders,
       });
-      if (ogCrawlerPath && RETRYABLE_UPSTREAM_STATUSES.has(response.status) && !request.signal?.aborted) {
-        await cancelRetryResponse(response);
-        return withSecurityHeaders(await env.ASSETS.fetch(request));
-      }
       return response;
     } catch (cause) {
-      if (ogCrawlerPath && !request.signal?.aborted) {
-        return withSecurityHeaders(await env.ASSETS.fetch(request));
-      }
       const code = cause instanceof UpstreamExhaustedError && cause.attempted === 0
         ? "CORE_API_UNAVAILABLE"
         : "CORE_API_UPSTREAM_FAILED";
       return jsonError(502, code);
     }
+  }
+  return async (request: Request, env: CloudflareStaticEnv, ctx?: EdgeExecutionContext): Promise<Response> => {
+    const response = await fetchRequest(request, env, ctx);
+    return isOgPagePath(new URL(request.url).pathname) ? withCrawlerVary(response) : response;
   };
 }
 

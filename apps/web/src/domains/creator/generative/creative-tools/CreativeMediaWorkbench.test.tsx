@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import { CreativeMediaWorkbench } from "./CreativeMediaWorkbench";
 import type { CreativeArtifact, CreativeReference, CreativeRequest } from "./creative-provider-schema";
 import type { CreativeTool } from "./creative-tool-catalog";
+import { studioLineartHandoffs } from "./creative-lineart-handoff";
 
 interface ManagerOptions { ownerId: string; projectId: string; key: () => string }
 interface ManagerFixture {
@@ -34,10 +35,11 @@ vi.mock("./CreativeToolComposer", () => ({
     <div data-testid="composer-state" data-tool={tool.id} data-connected={String(connected)} data-ready={String(ready)} data-reference={initialReference?.id ?? ""} />,
 }));
 vi.mock("./CreativeJobHistory", () => ({
-  CreativeJobHistory: ({ onReuse, onLayer }: { onReuse: (artifact: CreativeArtifact) => void; onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring") => void }) => <>
+  CreativeJobHistory: ({ onReuse, onLayer, onLineart }: { onReuse: (artifact: CreativeArtifact) => void; onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring") => void; onLineart?: (artifact: CreativeArtifact) => void }) => <>
     <button type="button" onClick={() => onReuse({ blob: new Blob(["fixture"], { type: "image/png" }), name: "saved.png", kind: "image" })}>저장 결과 이어쓰기</button>
     <button type="button" onClick={() => onLayer({ blob: new Blob(["fixture"], { type: "image/png" }), name: "saved.png", kind: "image" }, "lineart")}>선화로 이어쓰기</button>
     <button type="button" onClick={() => onLayer({ blob: new Blob(["fixture"], { type: "image/png" }), name: "saved.png", kind: "image" }, "coloring")}>채색으로 이어쓰기</button>
+    <button type="button" disabled={!onLineart} onClick={() => onLineart?.({ blob: new Blob(["fixture"], { type: "image/png" }), name: "saved.png", kind: "image" })}>편집 가능한 선화로 보내기</button>
   </>,
 }));
 vi.mock("./CreativeArtifactGallery", () => ({ CreativeArtifactGallery: () => <div data-testid="local-result" /> }));
@@ -92,7 +94,9 @@ beforeEach(() => {
     mocks.managers.push(manager); return manager;
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup(); const pending = studioLineartHandoffs.visible("owner"); if (pending) studioLineartHandoffs.discard(pending.id, "owner");
+});
 
 describe("제작 작업실의 계정·프로젝트 범위와 지연 결과", () => {
   it("현재 원장을 읽었더라도 이전 작업 확인 전에는 유료 폼을 준비 완료로 표시하지 않는다", () => {
@@ -209,5 +213,35 @@ describe("제작 작업실의 계정·프로젝트 범위와 지연 결과", () 
     expect(view.layer.mock.calls.map((call) => call[1])).toEqual(["lineart", "coloring"]);
     await act(async () => { pending.resolve(undefined); await pending.promise; });
     expect(delivered).toHaveBeenCalledOnce(); expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("기존 작품 라이브러리로 보내는 선화 대기", () => {
+  it("media 프로젝트를 원고로 추정하지 않고 라이브러리 선택 전에는 변환·생성·삽입하지 않는다", () => {
+    const view = mount(); fireEvent.click(screen.getByRole("button", { name: "편집 가능한 선화로 보내기" }));
+    expect(studioLineartHandoffs.pending("owner")).toMatchObject({ sourceProjectId: "project-one", binding: null, result: null, applied: false });
+    expect(screen.getByRole("link", { name: "원고 고르기" }).getAttribute("href")).toBe("/studio");
+    expect(screen.getByTestId("route-state").textContent).toContain("/studio/generate");
+    expect(view.layer).not.toHaveBeenCalled(); expect(mocks.managers[0]?.start).not.toHaveBeenCalled(); expect(mocks.read).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("link", { name: "원고 고르기" }));
+    expect(screen.getByTestId("route-state").textContent).toBe("/studio");
+    view.unmount(); expect(studioLineartHandoffs.pending("owner")?.name).toBe("saved.png");
+  });
+
+  it.each(["project", "account", "key", "unmount"] as const)("%s 변경은 아직 라이브러리로 넘기지 않은 대기를 폐기한다", async (change) => {
+    const view = mount(); fireEvent.click(screen.getByRole("button", { name: "편집 가능한 선화로 보내기" }));
+    expect(studioLineartHandoffs.pending("owner")).not.toBeNull();
+    if (change === "project") view.scope("owner", "project-two");
+    if (change === "account") view.scope("other", "project-one");
+    if (change === "key") await act(async () => { mocks.key = "second-key"; for (const listener of [...mocks.listeners]) listener(); });
+    if (change === "unmount") view.unmount();
+    expect(studioLineartHandoffs.pending("owner")).toBeNull();
+  });
+
+  it("게스트는 전달을 시작할 수 없고 취소는 원본 작업 삭제를 호출하지 않는다", () => {
+    const guest = mount("local"); expect(screen.getByRole("button", { name: "편집 가능한 선화로 보내기" })).toHaveProperty("disabled", true); guest.unmount();
+    const view = mount(); fireEvent.click(screen.getByRole("button", { name: "편집 가능한 선화로 보내기" }));
+    fireEvent.click(screen.getByRole("button", { name: "전달 취소" })); expect(studioLineartHandoffs.pending("owner")).toBeNull();
+    expect(view.layer).not.toHaveBeenCalled(); expect(mocks.managers[1]?.start).not.toHaveBeenCalled();
   });
 });

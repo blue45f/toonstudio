@@ -1,17 +1,23 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import ts from "typescript";
 
 import {
-  clampHeapToFreeMemory, createPersistentWorkerPool, parseArguments,
+  assertCompleteCoverage, clampHeapToFreeMemory, createPersistentWorkerPool, mergeDiagnostics, parseArguments,
   resolveRuntimeExecutionBudget, resolveWorkerConcurrency, resolveWorkerRecycleThresholds,
   verifyInShardsAsync,
 } from "./typecheck-shards.mjs";
-import { createPersistentWorkerSession, loadFullProgram } from "./typecheck-shards-worker.mjs";
+import { createPersistentWorkerSession, loadFullProgram, runWorker, serializeDiagnostic, spawnPersistentWorkerClient } from "./typecheck-shards-worker.mjs";
+import { evaluateWorkerMemoryHeadroom } from "./lib/typecheck-memory-budget.mjs";
 import "./typecheck-shards-jsdoc.test.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
+const MIB = 1024 ** 2;
+const GIB = 1024 ** 3;
 
 function fixture(files, options = {}) {
   const root = mkdtempSync(join(tmpdir(), "toonstudio-full-typecheck-"));
@@ -240,6 +246,355 @@ test("영속 워커 풀은 RSS·heapUsed 임계치 초과 시에만 워커를 �
 
 const MEMORY_LIMITS = Object.freeze({ maxRssBytes: 100, maxHeapUsedBytes: 80 });
 const INVENTORY_JOB = Object.freeze({ project: "/repo/tsconfig.json", cwd: "/repo", phase: "inventory" });
+const BOUND_USAGE = Object.freeze({ rss: Math.floor(11.5 * GIB), heapUsed: Math.floor(10.9 * GIB) });
+const BOUND_RESOURCES = Object.freeze({
+  heapSizeLimitBytes: 11988 * MIB, heapAvailableBytes: 850 * MIB, heapUsedBytes: BOUND_USAGE.heapUsed,
+  processAvailableBytes: 3 * GIB, hostAvailableBytes: 4 * GIB, hostTotalBytes: 16 * GIB, processLimitBytes: 0,
+});
+
+function headroomDecision({ usage = BOUND_USAGE, resources = BOUND_RESOURCES, collection, workerConcurrency = 1 } = {}) {
+  return evaluateWorkerMemoryHeadroom({ memoryUsage: usage, resources, workerConcurrency,
+    collection: collection ?? { attempted: true, status: "collected", before: usage, after: usage } });
+}
+
+test("GC 후 실제 여유: 관측 baseline과 경계는 허용하되 V8·process·host·RSS의 각 한도를 독립 적용한다", () => {
+  const healthy = headroomDecision();
+  assert.equal(healthy.reuse, true);
+  assert.equal(healthy.heapReserveBytes, 768 * MIB);
+  assert.equal(healthy.availableReserveBytes, 2 * GIB);
+  const edgeUsage = { rss: 12 * GIB, heapUsed: BOUND_RESOURCES.heapSizeLimitBytes - healthy.heapReserveBytes };
+  const edgeResources = { ...BOUND_RESOURCES, heapUsedBytes: edgeUsage.heapUsed,
+    heapAvailableBytes: healthy.heapReserveBytes, processAvailableBytes: 2 * GIB, hostAvailableBytes: 2 * GIB };
+  assert.equal(headroomDecision({ usage: edgeUsage, resources: edgeResources }).reuse, true);
+  for (const field of ["heapAvailableBytes", "processAvailableBytes", "hostAvailableBytes"]) {
+    assert.equal(headroomDecision({ usage: edgeUsage, resources: { ...edgeResources, [field]: edgeResources[field] - 1 } }).reuse, false, field);
+  }
+  assert.equal(headroomDecision({ usage: { ...edgeUsage, heapUsed: edgeUsage.heapUsed + 1 }, resources: edgeResources }).reuse, false);
+  assert.equal(headroomDecision({ usage: edgeUsage, resources: { ...edgeResources, heapUsedBytes: edgeUsage.heapUsed + 1 } }).reuse, false);
+  assert.equal(headroomDecision({ usage: { ...BOUND_USAGE, rss: healthy.rssLimitBytes } }).reuse, true);
+  assert.equal(headroomDecision({ usage: { ...BOUND_USAGE, rss: healthy.rssLimitBytes + 1 } }).reason, "RSS 상한 초과");
+  const constrained = { ...BOUND_RESOURCES, processLimitBytes: 15 * GIB };
+  assert.equal(headroomDecision({ usage: { ...BOUND_USAGE, rss: 12 * GIB }, resources: constrained }).reuse, true);
+  assert.equal(headroomDecision({ usage: { ...BOUND_USAGE, rss: 12 * GIB + 1 }, resources: constrained }).reuse, false);
+  assert.equal(headroomDecision({ resources: { ...BOUND_RESOURCES, hostTotalBytes: 14 * GIB } }).reuse, false);
+  assert.equal(headroomDecision({ usage: { ...BOUND_USAGE, rss: healthy.rssLimitBytes + 1 }, resources: { ...BOUND_RESOURCES, hostTotalBytes: 128 * GIB } }).reuse, false);
+  const large = { ...BOUND_RESOURCES, heapSizeLimitBytes: 32 * GIB, hostTotalBytes: 128 * GIB, heapAvailableBytes: 8 * GIB,
+    processAvailableBytes: 8 * GIB, hostAvailableBytes: 8 * GIB };
+  const largeDecision = headroomDecision({ resources: large });
+  assert.equal(largeDecision.heapReserveBytes, Math.ceil(large.heapSizeLimitBytes * 0.06));
+  assert.equal(largeDecision.availableReserveBytes, 2 * largeDecision.heapReserveBytes);
+  assert.equal(headroomDecision({ resources: { ...large, processAvailableBytes: largeDecision.availableReserveBytes - 1 } }).reuse, false);
+});
+
+test("GC 후 실제 여유: 누락·비정상·모순·GC 미완료·다중 워커는 예외 재사용을 거부한다", () => {
+  for (const key of Object.keys(BOUND_RESOURCES)) {
+    for (const value of [undefined, null, Number.NaN, Infinity, -1, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
+      assert.equal(headroomDecision({ resources: { ...BOUND_RESOURCES, [key]: value } }).reuse, false, `${key}:${value}`);
+    }
+  }
+  for (const key of ["rss", "heapUsed"]) {
+    for (const value of [undefined, Number.NaN, Infinity, -1, 0.5]) {
+      assert.equal(headroomDecision({ usage: { ...BOUND_USAGE, [key]: value } }).reuse, false, key);
+    }
+  }
+  for (const patch of [
+    { heapSizeLimitBytes: 0 }, { hostTotalBytes: 0 }, { heapUsedBytes: BOUND_RESOURCES.heapSizeLimitBytes + 1 },
+    { heapAvailableBytes: BOUND_RESOURCES.heapSizeLimitBytes + 1 }, { hostAvailableBytes: BOUND_RESOURCES.hostTotalBytes + 1 },
+    { processAvailableBytes: 16 * GIB + 1 }, { processLimitBytes: 2 * GIB },
+  ]) assert.equal(headroomDecision({ resources: { ...BOUND_RESOURCES, ...patch } }).reuse, false);
+  assert.equal(headroomDecision({ resources: null }).reuse, false);
+  assert.equal(headroomDecision({ usage: { ...BOUND_USAGE, rss: BOUND_USAGE.heapUsed - 1 } }).reuse, false);
+  for (const status of [undefined, "failed", "unsupported-async", "invalid-measurement"]) {
+    assert.equal(headroomDecision({ collection: { attempted: true, status, after: BOUND_USAGE } }).reuse, false);
+  }
+  assert.equal(headroomDecision({ collection: { attempted: false, status: "collected", after: BOUND_USAGE } }).reuse, false);
+  assert.equal(headroomDecision({ collection: { attempted: true, status: "collected", after: { ...BOUND_USAGE, rss: 1 } } }).reuse, false);
+  for (const workerConcurrency of [0, 2, Number.NaN]) assert.equal(headroomDecision({ workerConcurrency }).reuse, false);
+});
+
+test("libuv UINT64_MAX 무제한 표현은 물리 상한을 적용하고 나머지 메모리 경계를 보존한다", () => {
+  const unlimited = Number((1n << 64n) - 1n);
+  assert.equal(Number.isSafeInteger(unlimited), false);
+  const resources = { ...BOUND_RESOURCES, processLimitBytes: unlimited };
+  const decision = headroomDecision({ resources });
+  assert.equal(decision.reuse, true);
+  assert.equal(decision.processLimitKind, "libuv-unlimited");
+  assert.equal(decision.processLimitType, "number");
+  assert.equal(decision.processLimitValue, "18446744073709552000");
+  assert.equal(decision.processLimitBytes, 0);
+  assert.equal(decision.memoryLimitBytes, BOUND_RESOURCES.hostTotalBytes);
+  assert.equal(decision.rssLimitBytes, headroomDecision().rssLimitBytes);
+  for (const patch of [
+    { processAvailableBytes: GIB }, { hostAvailableBytes: GIB }, { heapAvailableBytes: MIB },
+    { hostTotalBytes: 14 * GIB }, { hostTotalBytes: unlimited },
+  ]) assert.equal(headroomDecision({ resources: { ...resources, ...patch } }).reuse, false);
+  assert.equal(headroomDecision({ resources, usage: { ...BOUND_USAGE, rss: decision.rssLimitBytes + 1 } }).reuse, false);
+  assert.equal(headroomDecision({ resources, workerConcurrency: 2 }).reuse, false);
+  assert.equal(headroomDecision({ resources, collection: { attempted: false, status: "collected", after: BOUND_USAGE } }).reuse, false);
+  assert.equal(headroomDecision({ resources: { ...resources, processLimitBytes: 12 * GIB } }).reuse, false);
+  for (const processLimitBytes of [2 ** 63, unlimited - 4096, unlimited + 4096]) {
+    const invalid = headroomDecision({ resources: { ...resources, processLimitBytes } });
+    assert.equal(invalid.reuse, false);
+    assert.match(invalid.reason, /processLimitBytes/u);
+    assert.equal(invalid.processLimitValue, String(processLimitBytes));
+  }
+  const missing = headroomDecision({ resources: { ...resources, processLimitBytes: undefined } });
+  assert.equal(missing.processLimitType, "undefined");
+  assert.equal(missing.processLimitValue, "undefined");
+  assert.equal(headroomDecision({ resources: { ...resources, processLimitBytes: Number.NaN } }).processLimitValue, "NaN");
+});
+
+function boundedCompilerPool(context, { readResources = () => BOUND_RESOURCES, beforeJob = () => null, runSingleShot = null, collect = () => {} } = {}) {
+  const counts = { loads: 0, spawns: 0, closes: 0, kills: 0, collections: 0 };
+  const results = [];
+  const messages = [];
+  const options = { project: context.project, cwd: context.root, heapMb: 11796, maxBytes: 40, workerConcurrency: 1, fastPhases: true };
+  const pool = createPersistentWorkerPool(options, context.root, {
+    runSingleShot, onProgress: (message) => messages.push(message),
+    spawnClient: () => {
+      counts.spawns += 1;
+      const session = createPersistentWorkerSession({
+        loadProgram: (project, cwd) => { counts.loads += 1; return loadFullProgram(project, cwd); },
+        // 메모리 압력만 주입하고 실제 전체 Program·진단·snapshot 구현을 실행한다.
+        getMemoryUsage: () => BOUND_USAGE, getMemoryResources: readResources,
+        getPeakRssBytes: () => BOUND_USAGE.rss, collectGarbage: () => { counts.collections += 1; return collect(); },
+      });
+      return { jobsCompleted: 0,
+        async run(job) {
+          const result = beforeJob(job) ?? session.runJob({ project: context.project, cwd: context.root, ...job });
+          results.push(result);
+          return result;
+        },
+        async close() { counts.closes += 1; session.dispose(); },
+        async kill() { counts.kills += 1; session.dispose(); },
+      };
+    },
+  });
+  return { pool, options, counts, results, messages };
+}
+
+const BOUND_COMPILER_FILES = {
+  "entry.ts": 'import { a } from "./a"; import { b } from "./b"; export const sum: number = a + b;',
+  "a.ts": 'export const a: number = "bad-a";', "b.ts": 'export const b: number = "bad-b";',
+};
+
+test("libuv 무제한 영수증도 실제 Program 한 개로 전체 진단·coverage·최종 snapshot을 검증한다", async () => {
+  const context = fixture(BOUND_COMPILER_FILES);
+  const engine = boundedCompilerPool(context, {
+    readResources: () => ({ ...BOUND_RESOURCES, processLimitBytes: Number((1n << 64n) - 1n) }),
+  });
+  try {
+    const expected = mergeDiagnostics([ts.getPreEmitDiagnostics(loadFullProgram(context.project, context.root).program).map(serializeDiagnostic)]);
+    const report = await verifyInShardsAsync(engine.options, (job) => engine.pool.run(job));
+    assert.equal(report.complete, true);
+    assert.deepEqual(report.diagnostics, expected);
+    assertCompleteCoverage(report.identity.files.map((file) => file.path), report.workers.map((worker) => worker.files));
+    assert.equal(report.phases.finalSnapshot.fastVerified, true);
+    assert.equal(engine.counts.loads, 1);
+    assert.equal(engine.counts.spawns, 1);
+    assert.equal(engine.counts.closes, 0);
+    assert(engine.messages.some((message) => /재사용.*프로세스 한도 원시 number:18446744073709552000 \(libuv-unlimited\)/u.test(message)));
+  } finally { await engine.pool.closeAll(); context.dispose(); }
+});
+
+test("GC 후 실제 여유가 있으면 실제 Program 1개로 전체 진단·coverage를 보존하고 압력·API 실패에는 재생성한다", async () => {
+  const context = fixture(BOUND_COMPILER_FILES);
+  let resources = BOUND_RESOURCES;
+  let collect = () => {};
+  const engine = boundedCompilerPool(context, { readResources: () => {
+    if (resources instanceof Error) throw resources;
+    return resources;
+  }, collect: () => collect() });
+  try {
+    const expected = mergeDiagnostics([ts.getPreEmitDiagnostics(loadFullProgram(context.project, context.root).program).map(serializeDiagnostic)]);
+    const report = await verifyInShardsAsync(engine.options, (job) => engine.pool.run(job));
+    assert.equal(report.complete, true);
+    assert.deepEqual(report.diagnostics, expected);
+    assertCompleteCoverage(report.identity.files.map((file) => file.path), report.workers.map((worker) => worker.files));
+    assert.equal(report.phases.finalSnapshot.fastVerified, true);
+    assert.equal(engine.counts.loads, 1);
+    assert.equal(engine.counts.spawns, 1);
+    assert(engine.results.filter((result) => result.checked).every((result) => result.reusedProgram));
+    assert(engine.messages.some((message) => /여유 판단: 재사용.*V8 여유.*실제 힙 한도.*process.*host.*RSS/u.test(message)));
+    const job = { phase: "semantic", fingerprint: report.fingerprint, files: [join(context.root, "a.ts")] };
+    resources = { ...BOUND_RESOURCES, processAvailableBytes: GIB };
+    const pressure = await engine.pool.run(job);
+    assert.equal(pressure.memoryHeadroom.reuse, false);
+    assert.equal(engine.counts.closes, 1);
+    resources = BOUND_RESOURCES;
+    const fresh = await engine.pool.run(job);
+    assert.equal(fresh.reusedProgram, false);
+    assert.deepEqual(fresh.diagnostics, pressure.diagnostics);
+    assert.equal(engine.counts.loads, 2);
+    resources = new Error("실측 API 실패");
+    const failedMeasurement = await engine.pool.run(job);
+    assert.equal(failedMeasurement.memoryHeadroom.reuse, false);
+    assert.deepEqual(failedMeasurement.diagnostics, fresh.diagnostics);
+    assert.equal(engine.counts.closes, 2);
+    resources = BOUND_RESOURCES;
+    for (const [status, collection] of [
+      ["failed", () => { throw new Error("동기 GC 실패"); }],
+      ["unsupported-async", () => Promise.resolve()],
+      ["unsupported-async", () => Promise.reject(new Error("비동기 GC 실패"))],
+    ]) {
+      collect = collection;
+      const failedCollection = await engine.pool.run(job);
+      assert.equal(failedCollection.memoryCollection.status, status);
+      assert.equal(failedCollection.memoryHeadroom.reuse, false);
+      assert.deepEqual(failedCollection.diagnostics, fresh.diagnostics);
+    }
+    assert.equal(engine.counts.closes, 5);
+  } finally { await engine.pool.closeAll(); context.dispose(); }
+});
+
+test("GC 후 재사용 중 입력 변경은 실제 최종 snapshot에서 complete 없이 차단한다", async () => {
+  const context = fixture(BOUND_COMPILER_FILES);
+  const checkpoints = [];
+  const engine = boundedCompilerPool(context, { beforeJob: (job) => {
+    if (job.phase === "verify-snapshot") writeFileSync(join(context.root, "a.ts"), 'export const a: number = 1;');
+  } });
+  try {
+    await assert.rejects(verifyInShardsAsync(engine.options, (job) => engine.pool.run(job), () => {}, (report) => checkpoints.push({ complete: report.complete })), /입력|snapshot/u);
+    assert.equal(engine.counts.loads, 1);
+    assert(checkpoints.length > 0);
+    assert(checkpoints.every((report) => !report.complete));
+  } finally { await engine.pool.closeAll(); context.dispose(); }
+});
+
+test("GC 후 재사용 워커 OOM은 기존 새 워커 재시도·이분할로 전체 실제 진단과 coverage를 보존한다", async () => {
+  const context = fixture(BOUND_COMPILER_FILES);
+  let failed = false;
+  let coldRetries = 0;
+  const engine = boundedCompilerPool(context, {
+    beforeJob: (job) => {
+      if (job.phase !== "semantic" || failed) return null;
+      failed = true;
+      return { failed: true, memoryFailure: true, exit: 134, message: "heap out of memory" };
+    },
+    runSingleShot: (job) => {
+      coldRetries += 1;
+      if (job.files.length > 1) return { failed: true, memoryFailure: true, exit: 134 };
+      return runWorker({ project: context.project, cwd: context.root, ...job });
+    },
+  });
+  try {
+    const expected = mergeDiagnostics([ts.getPreEmitDiagnostics(loadFullProgram(context.project, context.root).program).map(serializeDiagnostic)]);
+    const report = await verifyInShardsAsync({ ...engine.options, maxBytes: 200 }, (job) => engine.pool.run(job));
+    assert.equal(report.complete, true);
+    assert.deepEqual(report.diagnostics, expected);
+    assert(coldRetries > 0);
+    assert(report.workers.some((worker) => worker.retry === "bisect"));
+    assert.equal(engine.counts.kills, 1);
+    assertCompleteCoverage(report.identity.files.map((file) => file.path), report.workers.filter((worker) => !worker.retry).map((worker) => worker.files));
+  } finally { await engine.pool.closeAll(); context.dispose(); }
+});
+
+test("설정이 단일 워커여도 실제 동시·종료 대기 워커가 있으면 여유 예외를 거부한다", async () => {
+  const releases = [];
+  let releaseClose;
+  let notifyClosing;
+  const closing = new Promise((resolve) => { notifyClosing = resolve; });
+  const closePermit = new Promise((resolve) => { releaseClose = resolve; });
+  let spawned = 0;
+  const pool = createPersistentWorkerPool({ heapMb: 11796, workerConcurrency: 1 }, "/tmp", {
+    spawnClient: () => {
+      const id = ++spawned;
+      return { jobsCompleted: 0,
+        run: () => new Promise((resolve) => releases.push(resolve)),
+        async close() { if (id === 1) { notifyClosing(); await closePermit; } },
+        async kill() {},
+      };
+    },
+  });
+  const result = { memoryUsage: BOUND_USAGE, memoryResources: BOUND_RESOURCES,
+    memoryCollection: { attempted: true, status: "collected", before: BOUND_USAGE, after: BOUND_USAGE } };
+  try {
+    const first = pool.run(INVENTORY_JOB);
+    const second = pool.run(INVENTORY_JOB);
+    releases[0](result);
+    await closing;
+    releases[1](result);
+    assert.equal((await second).memoryHeadroom.reason, "단일 워커 아님");
+    releaseClose();
+    assert.equal((await first).memoryHeadroom.reason, "단일 워커 아님");
+  } finally { releaseClose(); await pool.closeAll(); }
+});
+
+test("closeAll 종료 대기 중인 워커도 새 작업의 단일 워커 예외에서 제외하지 않는다", async () => {
+  let releaseClose;
+  let notifyClosing;
+  const closing = new Promise((resolve) => { notifyClosing = resolve; });
+  const closePermit = new Promise((resolve) => { releaseClose = resolve; });
+  let spawned = 0;
+  const pool = createPersistentWorkerPool({ heapMb: 11796, workerConcurrency: 1 }, "/tmp", {
+    spawnClient: () => {
+      const id = ++spawned;
+      return { jobsCompleted: 0,
+        async run() { return { memoryUsage: BOUND_USAGE, memoryResources: BOUND_RESOURCES,
+          memoryCollection: { attempted: true, status: "collected", before: BOUND_USAGE, after: BOUND_USAGE } }; },
+        async close() { if (id === 1) { notifyClosing(); await closePermit; } },
+        async kill() {},
+      };
+    },
+  });
+  try {
+    assert.equal((await pool.run(INVENTORY_JOB)).memoryHeadroom.reuse, true);
+    const shutdown = pool.closeAll();
+    await closing;
+    assert.equal((await pool.run(INVENTORY_JOB)).memoryHeadroom.reason, "단일 워커 아님");
+    releaseClose();
+    await shutdown;
+  } finally { releaseClose(); await pool.closeAll(); }
+});
+
+for (const emitError of [false, true]) {
+  test(`실제 child client는 ${emitError ? "live error 이후에도" : "500ms kill 요청 뒤에도"} close 확인 전 종료로 처리하지 않는다`, { timeout: 5000 }, async () => {
+    let child;
+    let nativeKill;
+    let notifyKill;
+    const killRequested = new Promise((resolve) => { notifyKill = resolve; });
+    const client = spawnPersistentWorkerClient({ heapMb: 1024 }, { spawnProcess: () => {
+      child = spawn(process.execPath, ["-e", "process.stdin.resume(); setInterval(() => {}, 1000);"], { stdio: ["pipe", "pipe", "pipe"] });
+      nativeKill = child.kill.bind(child);
+      // 실제 child의 kill 전달만 지연해 kill 요청과 OS close 수신을 분리한다.
+      child.kill = (signal) => { assert.equal(signal, "SIGKILL"); notifyKill(); return true; };
+      return child;
+    } });
+    const closed = new Promise((resolve) => child.once("close", resolve));
+    try {
+      await once(child, "spawn");
+      if (emitError) child.emit("error", new Error("살아 있는 child의 제어 오류"));
+      let settled = false;
+      const closing = client.close().then(() => { settled = true; });
+      assert.equal(await Promise.race([killRequested.then(() => "kill-request"), closing.then(() => "closed")]), "kill-request");
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(settled, false);
+      const killing = client.kill();
+      nativeKill("SIGKILL");
+      await closed;
+      await Promise.all([closing, killing]);
+      assert.equal(settled, true);
+      await client.close();
+      await client.kill();
+    } finally { nativeKill("SIGKILL"); await closed; }
+  });
+}
+
+test("실제 child spawn 실패도 close 확인 후 정리하며 실행 실패를 보존한다", { timeout: 5000 }, async () => {
+  let child;
+  const client = spawnPersistentWorkerClient({ heapMb: 1024 }, { spawnProcess: () => {
+    child = spawn("/toonstudio-missing-executable", [], { stdio: ["pipe", "pipe", "pipe"] });
+    return child;
+  } });
+  let closed = false;
+  child.once("close", () => { closed = true; });
+  const failure = await client.run(INVENTORY_JOB);
+  assert.equal(failure.failed, true);
+  assert.equal(child.pid, undefined);
+  await client.kill();
+  assert.equal(closed, true);
+  await client.close();
+});
 
 function memoryFixture({ before, after = before, collect, failRead = false }) {
   let current = before;
@@ -391,8 +746,9 @@ for (const [name, after, failRead] of [
 
 test("실제 영속 Worker는 기본 실행 인자로 동기 GC를 노출하고 진단을 보존한다", async () => {
   const context = fixture({ "entry.ts": 'export const value: number = "type-error";' });
-  const pool = createPersistentWorkerPool({ project: context.project, cwd: context.root, heapMb: 1024 }, context.root, {
+  const pool = createPersistentWorkerPool({ project: context.project, cwd: context.root, heapMb: 1024, workerConcurrency: 2 }, context.root, {
     // 검사 fixture에서만 강제로 경계에 도달시킨다. 실제 제품의 threshold와 spawnClient는 그대로 둔다.
+    // GC·진단 검증은 단일 워커의 추가 여유 예외와 독립적으로 재활용을 확인한다.
     recycleThresholds: { maxRssBytes: 1, maxHeapUsedBytes: 1 },
   });
   try {
@@ -415,6 +771,9 @@ test("실제 영속 Worker는 기본 실행 인자로 동기 GC를 노출하고 
       }
       assert.deepEqual(result.memoryUsage, after);
       assert.equal(result.reusedProgram, false);
+      assert.equal(result.memoryHeadroom.reason, "단일 워커 아님");
+      for (const value of Object.values(result.memoryResources)) assert(Number.isSafeInteger(value) && value >= 0);
+      assert(result.memoryResources.heapSizeLimitBytes > result.memoryResources.heapUsedBytes);
     }
   } finally {
     await pool.closeAll();

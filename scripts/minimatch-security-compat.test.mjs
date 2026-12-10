@@ -116,3 +116,78 @@ describe("follow-redirects 민감 헤더 회귀", () => {
     }
   });
 });
+
+describe("css-what 8.1.0 및 protobufjs 7.6.6 보안 패치 소비자 호환", () => {
+  it("@capacitor/assets -> node-html-parser -> css-select 경로에서 css-what 8.1.0을 로드하고 구조 구분자·심층 중첩 공격을 방어한다", () => {
+    const mobileRequire = createRequire(join(process.cwd(), "apps", "mobile", "package.json"));
+    const capacitorAssetsRequire = createRequire(mobileRequire.resolve("@capacitor/assets/package.json"));
+    const htmlParserRequire = createRequire(capacitorAssetsRequire.resolve("node-html-parser/package.json"));
+    const cssSelectRequire = createRequire(htmlParserRequire.resolve("css-select/package.json"));
+
+    expect(cssSelectRequire("css-what/package.json").version).toBe("8.1.0");
+    const cssWhat = cssSelectRequire("css-what");
+    const { parse: parseHtml } = capacitorAssetsRequire("node-html-parser");
+
+    const doc = parseHtml(
+      '<!doctype html><html><head><link rel="icon" href="/favicon.png"><meta name="theme-color" content="#10182d"></head><body><div class="panel active"><span>컷 1</span></div></body></html>',
+    );
+    expect(doc.querySelector('link[rel="icon"]')?.getAttribute("href")).toBe("/favicon.png");
+    expect(doc.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#10182d");
+    expect(doc.querySelectorAll("body > div.panel.active:not(.hidden) span").map((node) => node.text)).toEqual(["컷 1"]);
+
+    // GHSA-4x64-245j-54h4: 원시 CSS 블록 구분자를 선택자로 허용하지 않는다.
+    expect(() => cssWhat.parse("a { color: red }")).toThrow();
+
+    // GHSA-2xp8-p559-r942 · GHSA-9j36-46c5-8qff: 깊은 중첩 선택자 파싱·직렬화가 콜스택을 소진하지 않는다.
+    const deepSelector = `${":is(".repeat(3000)}a.panel${")".repeat(3000)}`;
+    const parsedAst = cssWhat.parse(deepSelector);
+    expect(cssWhat.stringify(parsedAst)).toBe(deepSelector);
+  });
+
+  it("onnxruntime-web 경로에서 protobufjs 7.6.6을 로드하고 Any.fromObject 재귀 한도와 경계 초과 디코딩을 방어한다", () => {
+    const ortRequire = createRequire(realpathSync(join(
+      process.cwd(), "node_modules", "onnxruntime-web", "package.json",
+    )));
+    expect(ortRequire("protobufjs/package.json").version).toBe("7.6.6");
+    const protobuf = ortRequire("protobufjs");
+
+    const root = new protobuf.Root();
+    root.define("google.protobuf").add(
+      new protobuf.Type("Any")
+        .add(new protobuf.Field("type_url", 1, "string"))
+        .add(new protobuf.Field("value", 2, "bytes")),
+    );
+    root.add(new protobuf.Type("CutLeaf").add(new protobuf.Field("title", 1, "string")));
+    root.add(
+      new protobuf.Type("CutEnvelope")
+        .add(new protobuf.Field("leaf", 1, "CutLeaf"))
+        .add(new protobuf.Field("index", 2, "uint32")),
+    );
+    root.add(
+      new protobuf.Type("AnyBox").add(new protobuf.Field("inner", 1, "google.protobuf.Any")),
+    );
+    root.resolveAll();
+
+    const AnyType = root.lookupType("google.protobuf.Any");
+    const CutEnvelope = root.lookupType("CutEnvelope");
+
+    const encoded = CutEnvelope.encode(
+      CutEnvelope.create({ leaf: { title: "1화" }, index: 7 }),
+    ).finish();
+    expect(CutEnvelope.decode(encoded).toJSON()).toEqual({
+      leaf: { title: "1화" },
+      index: 7,
+    });
+
+    // GHSA-vr58-973w-rrxh: 중첩 Any.fromObject 무제한 재귀를 깊이 제한으로 차단한다.
+    let nestedAny = { "@type": "/CutLeaf", title: "leaf" };
+    for (let depth = 0; depth < 120; depth += 1) {
+      nestedAny = { "@type": "/AnyBox", inner: nestedAny };
+    }
+    expect(() => AnyType.fromObject(nestedAny)).toThrow(/depth exceeded/iu);
+
+    // GHSA-85hq-9rm8-3w8q: 하위 메시지 길이 선언이 상위 경계를 넘어가면 디코딩을 거부한다.
+    const malformedBytes = Uint8Array.from([0x0a, 0x02, 0x0a, 0x0a, 0x41, 0x42, 0x10, 0x07]);
+    expect(() => CutEnvelope.decode(malformedBytes)).toThrow();
+  });
+});

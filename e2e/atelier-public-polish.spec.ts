@@ -136,29 +136,79 @@ test("sensitive routes remain free of interactive promotional chapters", async (
   }
 });
 
-test("calendar day lists expand without losing keyboard navigation or full export", async ({ page }, info) => {
-  const { readFile } = await import("node:fs/promises");
-  const calendar = JSON.parse(await readFile("apps/web/public/data/calendar.json", "utf8"));
-  await page.route("**/api/calendar**", (route) => route.fulfill({ status: 200, json: calendar }));
-  await page.setViewportSize({ width: 390, height: 900 });
-  await page.goto("/calendar");
-  const monday = page.getByRole("tab", { name: /^월/u });
-  await monday.click();
-  const panel = page.getByRole("tabpanel");
-  await expect(panel.locator('a[href^="/title/"]')).toHaveCount(18);
-  await panel.getByRole("button", { name: /월요일 .*더 보기/u }).click();
-  await expect(panel.locator('a[href^="/title/"]')).toHaveCount(36);
-  await monday.focus();
-  await page.keyboard.press("ArrowRight");
-  const tuesday = page.getByRole("tab", { name: /^화/u });
-  await expect(tuesday).toBeFocused();
-  await expect(tuesday).toHaveAttribute("aria-selected", "true");
-  await expect(panel.locator('a[href^="/title/"]')).toHaveCount(18);
-  const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: /내보내기/u }).click();
-  const download = await downloading;
-  await download.saveAs(info.outputPath("full-week-calendar.ics"));
-  const content = await readFile(info.outputPath("full-week-calendar.ics"), "utf8");
-  expect(content).toContain("BEGIN:VCALENDAR");
-  expect(content.match(/BEGIN:VEVENT/gu)!.length).toBeGreaterThan(48);
-});
+for (const mode of ["automatic scrolling", "keyboard fallback"] as const) {
+  test(`calendar ${mode} preserves day order, keyboard navigation and full export`, async ({ page }, info) => {
+    const { readFile } = await import("node:fs/promises");
+    const calendar: { days: { day: string; items: { id: string; slug: string }[] }[] } =
+      JSON.parse(await readFile("apps/web/public/data/calendar.json", "utf8"));
+    const mondayItems = calendar.days.find(({ day }) => day === "월")!.items;
+    const tuesdayItems = calendar.days.find(({ day }) => day === "화")!.items;
+    const mondayHrefs = mondayItems.map(({ slug }) => `/title/${slug}`);
+    expect(mondayItems.length).toBeGreaterThan(36);
+    expect(new Set(mondayHrefs).size).toBe(mondayItems.length);
+    if (mode === "keyboard fallback") {
+      // IO 미지원 시 앱 bootstrap의 no-op polyfill과 수동 더 보기 폴백을 검증한다.
+      await page.addInitScript(() => {
+        Object.defineProperty(window, "IntersectionObserver", { configurable: true, value: undefined });
+      });
+    }
+    await page.route("**/api/calendar**", (route) => route.fulfill({ status: 200, json: calendar }));
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto("/calendar");
+    if (mode === "automatic scrolling") {
+      expect(await page.evaluate(() => typeof IntersectionObserver)).toBe("function");
+    }
+    const monday = page.getByRole("tab", { name: /^월/u });
+    await monday.click();
+    const panel = page.getByRole("tabpanel");
+    const cards = panel.locator('a[href^="/title/"]');
+    const cardHrefs = () => cards.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+    await expect(cards).toHaveCount(18);
+    expect(await cardHrefs()).toEqual(mondayHrefs.slice(0, 18));
+    if (mode === "keyboard fallback") {
+      const more = panel.getByRole("button", { name: /월요일 .*더 보기/u });
+      await more.focus();
+      await more.press("Enter");
+      await expect(cards).toHaveCount(36);
+      expect(await cardHrefs()).toEqual(mondayHrefs.slice(0, 36));
+      await expect(more).toBeFocused();
+    } else {
+      // 스크롤 고정으로 여러 배치가 연속 추가돼도, 각 접두 목록과 최종 fixture 전체는 정확해야 한다.
+      const footer = panel.locator('[data-infinite-scroll-sentinel="active"], [data-infinite-scroll-end="true"]');
+      for (let batch = 1; batch < Math.ceil(mondayItems.length / 18); batch += 1) {
+        const before = await cards.count();
+        if (before === mondayItems.length) break;
+        await footer.scrollIntoViewIfNeeded();
+        await expect.poll(() => cards.count()).toBeGreaterThan(before);
+        const hrefs = await cardHrefs();
+        expect(hrefs).toEqual(mondayHrefs.slice(0, hrefs.length));
+        expect(new Set(hrefs).size).toBe(hrefs.length);
+      }
+      await expect(cards).toHaveCount(mondayItems.length);
+      expect(await cardHrefs()).toEqual(mondayHrefs);
+      await expect(panel.locator('[data-infinite-scroll-end="true"]')).toContainText("모든 항목을 확인했어요");
+      await expect(panel.getByRole("button", { name: /월요일 .*더 보기/u })).toHaveCount(0);
+    }
+    await monday.focus();
+    await page.keyboard.press("ArrowRight");
+    const tuesday = page.getByRole("tab", { name: /^화/u });
+    await expect(tuesday).toBeFocused();
+    await expect(tuesday).toHaveAttribute("aria-selected", "true");
+    await expect(cards).toHaveCount(18);
+    expect(await cardHrefs()).toEqual(tuesdayItems.slice(0, 18).map(({ slug }) => `/title/${slug}`));
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: /내보내기/u }).click();
+    const download = await downloading;
+    await download.saveAs(info.outputPath("full-week-calendar.ics"));
+    const content = await readFile(info.outputPath("full-week-calendar.ics"), "utf8");
+    expect(content).toContain("BEGIN:VCALENDAR");
+    const expectedUids = new Map<string, string>();
+    for (const { items } of calendar.days) {
+      for (const { id, slug } of items) if (!expectedUids.has(id)) expectedUids.set(id, `${slug}@toonstudio`);
+    }
+    expect(content.match(/BEGIN:VEVENT/gu)).toHaveLength(expectedUids.size);
+    const uids = content.replace(/\r\n[ \t]/gu, "").split(/\r?\n/u)
+      .filter((line) => line.startsWith("UID:")).map((line) => line.slice(4));
+    expect(uids.sort()).toEqual([...expectedUids.values()].sort());
+  });
+}

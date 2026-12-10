@@ -160,7 +160,7 @@ async function downloadClippedAppearanceSvg(page: Page, testInfo: TestInfo, name
   const summary = panel.locator('[data-studio-export-output-summary="true"]');
   await expect(summary).toContainText(`PNG · ${width} × ${height} px`);
   await expect(summary.getByText("배경 유지", { exact: true })).toBeVisible();
-  await expect(summary.getByText("사용 안 함", { exact: true })).toBeVisible();
+  await expect(summary.getByText("서명 · 사용 안 함", { exact: true })).toBeVisible();
   const exchange = panel.locator('[data-studio-export-section="exchange"]');
   await exchange.locator("summary").click();
   await expect(exchange).toHaveAttribute("open", "");
@@ -836,7 +836,7 @@ async function verifyClipSemanticExportSettings(page: Page, scale: ClipSemanticS
   const summary = panel.locator('[data-studio-export-output-summary="true"]');
   await expect(summary).toContainText(`PNG · ${STUDIO_CANVAS_WIDTH * scale} × ${logicalHeight * scale} px`);
   await expect(summary.getByText(transparent ? "투명 배경 켜짐" : "배경 유지", { exact: true })).toBeVisible();
-  await expect(summary.getByText("사용 안 함", { exact: true })).toBeVisible();
+  await expect(summary.getByText("서명 · 사용 안 함", { exact: true })).toBeVisible();
   await closeExportPanel(page);
   await expect(panel).toHaveCount(0);
 }

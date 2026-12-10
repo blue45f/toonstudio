@@ -32,6 +32,7 @@ function actionTitle(
   if (handoff.mode === "open-template-catalog") return "템플릿 카탈로그 열기";
   if (handoff.mode === "open-3d-background-catalog") return "3D 배경 카탈로그 열기";
   if (handoff.mode === "open-3d-asset-library") return "3D 소재 라이브러리 열기";
+  if (handoff.mode === "prepare-3d-scene") return handoff.actionLabel;
   if (snapshot.state === "update-available") {
     return `기기 설치를 v${record.resourceVersion}로 업데이트`;
   }
@@ -123,7 +124,7 @@ export function MarketInstallJourney({
             실제 다운로드·설치 흐름
           </h2>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            내 소재에 추가하면 Studio로 이동해 다운로드·설치·적용이 자동으로 이어져요. 아래에서 각 단계의 상태를 확인할 수 있어요.
+            {handoff.summary}
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-good/30 bg-good/10 px-2 py-0.5 text-xs font-bold text-good">

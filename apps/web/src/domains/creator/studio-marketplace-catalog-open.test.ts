@@ -1,15 +1,52 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openStudioMarketplaceCatalog, confirmStudioMarketplacePackSync } from "./studio-marketplace-catalog-open";
 import type { StudioCreatorPackDefinition } from "./studio-creator-pack-catalog";
 import { createDefaultStudioBg3dSceneDocument } from "./bg3d/studio-bg3d-scene-document";
 
-const mocks = vi.hoisted(() => ({ resolve: vi.fn(), prepare: vi.fn() }));
+const mocks = vi.hoisted(() => ({ resolve: vi.fn(), prepare: vi.fn(), prepareProcedural: vi.fn() }));
 vi.mock("./studio-creator-pack-runtime", () => ({ resolveStudioCreatorBundledCatalogTarget: mocks.resolve }));
 vi.mock("./studio-marketplace-cc0-model", () => ({ prepareStudioMarketplaceCc0ModelScene: mocks.prepare }));
+vi.mock("./bg3d/studio-marketplace-procedural-scene", () => ({ prepareStudioMarketplaceProceduralScene: mocks.prepareProcedural }));
 const pack = {} as StudioCreatorPackDefinition;
 const actions = () => ({ isCurrent: () => true, canMutate: () => true,
   openTemplate: vi.fn(), openBackground3d: vi.fn(), setInitialScene: vi.fn() });
 describe("market catalog opening", () => {
+  beforeEach(() => vi.resetAllMocks());
+  it("prepares the exact procedural selection once without marking the cut inserted", async () => {
+    const runtimeRef = "market-procedural/scene/apartment-reading";
+    mocks.resolve.mockReturnValue({ status: "supported", target: { kind: "bg3d-procedural-catalog", runtimeRef } });
+    const prepared = createDefaultStudioBg3dSceneDocument();
+    mocks.prepareProcedural.mockReturnValue(prepared);
+    const ports = actions();
+    const result = await openStudioMarketplaceCatalog(pack, ports);
+    expect(result.status).toBe("opened");
+    expect(result.message).toContain("구도를 확인하고 컷에 삽입");
+    expect(mocks.prepareProcedural).toHaveBeenCalledExactlyOnceWith(runtimeRef, expect.objectContaining({ isCurrent: expect.any(Function) }));
+    expect(ports.openBackground3d).toHaveBeenCalledOnce();
+    expect(ports.setInitialScene).toHaveBeenCalledExactlyOnceWith(prepared);
+    expect(ports.openTemplate).not.toHaveBeenCalled();
+    expect(mocks.prepare).not.toHaveBeenCalled();
+  });
+  it("does not publish a prepared scene after the account or document generation changes", async () => {
+    mocks.resolve.mockReturnValue({ status: "supported", target: { kind: "bg3d-procedural-catalog", runtimeRef: "market-procedural/pose/running" } });
+    let current = true;
+    mocks.prepareProcedural.mockImplementation(() => {
+      current = false;
+      return createDefaultStudioBg3dSceneDocument();
+    });
+    const ports = { ...actions(), isCurrent: () => current };
+    expect((await openStudioMarketplaceCatalog(pack, ports)).status).toBe("unsupported");
+    expect(ports.openBackground3d).not.toHaveBeenCalled();
+    expect(ports.setInitialScene).not.toHaveBeenCalled();
+  });
+  it("does not prepare a procedural scene for a locked target", async () => {
+    mocks.resolve.mockReturnValue({ status: "supported", target: { kind: "bg3d-procedural-catalog", runtimeRef: "market-procedural/pose/running" } });
+    const ports = { ...actions(), canMutate: () => false };
+    expect((await openStudioMarketplaceCatalog(pack, ports)).status).toBe("unsupported");
+    expect(mocks.prepareProcedural).not.toHaveBeenCalled();
+    expect(ports.openBackground3d).not.toHaveBeenCalled();
+    expect(ports.setInitialScene).not.toHaveBeenCalled();
+  });
   it("opens the exact prepared model scene", async () => {
     mocks.resolve.mockReturnValue({ status: "supported", target: { kind: "3d-asset-catalog", runtimeRef: "registered" } });
     const prepared = createDefaultStudioBg3dSceneDocument();

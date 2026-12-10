@@ -54,6 +54,8 @@ const INDEXABLE_EXACT_ROUTES = new Set([
   "/business",
   "/calendar",
   "/collaborate",
+  "/collaborate/gallery",
+  "/collaborate/positions",
   "/community",
   "/community/author",
   "/community/cafes",

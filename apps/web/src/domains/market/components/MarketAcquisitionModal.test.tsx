@@ -2,6 +2,7 @@
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildCreatorMarketplaceProceduralRecord, CREATOR_MARKETPLACE_PROCEDURAL_RECIPES } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 
 import { MarketAcquisitionModal } from "./MarketAcquisitionModal";
 import { marketStudioHandoff, marketStudioResourceHref } from "../models/market-studio-handoff";
@@ -167,7 +168,7 @@ describe("MarketAcquisitionModal", () => {
     await screen.findByText("무료 운영 테스트 정책");
     await agreeAndSubmit(/현재 v2\.0\.0 조건 확인 후 추가/);
 
-    // 획득→적용 원자화: 완료 화면에서 다시 누를 필요 없이 곧바로 Studio로 이어진다.
+    // 계정 보관 뒤 정확한 릴리스의 Studio 인계로 이어진다.
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
     expect(mocks.resolveCurrent).toHaveBeenNthCalledWith(
       1,
@@ -247,5 +248,18 @@ describe("MarketAcquisitionModal", () => {
     expect(screen.getByText("확인 불가")).toBeTruthy();
     expect(screen.queryByText("무료", { exact: true })).toBeNull();
     expect(screen.getByRole("button", { name: /가격 확인하고 추가/ })).toBeTruthy();
+  });
+
+  it("explains separate scene preparation and cut insertion before acquiring a pose", async () => {
+    const pose = buildCreatorMarketplaceProceduralRecord(CREATOR_MARKETPLACE_PROCEDURAL_RECIPES[0]!);
+    const handoff = marketStudioHandoff(pose);
+    render(<MarketAcquisitionModal open onClose={vi.fn()} record={pose} studioHandoff={handoff} />);
+    await screen.findByText("무료 운영 테스트 정책");
+    expect(screen.getByText(handoff.completionEvidence)).toBeTruthy();
+    expect(screen.getByText(/독립 3D 장면으로 준비/)).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: /Studio에서 안내된 다음 단계/ })).toBeTruthy();
+    expect(screen.queryByText(/즉시 설치|즉시 적용/)).toBeNull();
+    expect(mocks.acquireResource).not.toHaveBeenCalled();
+    expect(mocks.navigate).not.toHaveBeenCalled();
   });
 });

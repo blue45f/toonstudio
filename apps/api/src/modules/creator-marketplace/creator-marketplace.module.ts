@@ -1,5 +1,8 @@
 import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
+import { StudioAiModule } from "../studio-ai/studio-ai.module";
+import { CreatorMarketplaceAiRecommendationController } from "./creator-marketplace-ai-recommendation.controller";
+import { CreatorMarketplaceAiRecommendationService } from "./creator-marketplace-ai-recommendation.service";
 
 import { marketplaceReviewImageStorageProvider } from "../../platform/adapters/private-object-storage/marketplace-review-image-storage.factory";
 import { CreatorMarketplaceReviewAttachmentController } from "./creator-marketplace-review-attachment.controller";
@@ -23,7 +26,9 @@ import { creatorMarketplaceResourceRepositoryProvider } from "./creator-marketpl
 import { CreatorMarketplaceService } from "./creator-marketplace.service";
 
 @Module({
+  imports: [StudioAiModule],
   controllers: [
+    CreatorMarketplaceAiRecommendationController,
     CreatorMarketplaceController,
     CreatorMarketplaceLibraryController,
     CreatorMarketplaceSocialController,
@@ -31,6 +36,7 @@ import { CreatorMarketplaceService } from "./creator-marketplace.service";
     CreatorMarketplaceReviewCurationController,
   ],
   providers: [
+    CreatorMarketplaceAiRecommendationService,
     CREATOR_MARKETPLACE_LIBRARY_REPOSITORY_PROVIDER,
     CreatorMarketplaceLibraryService,
     creatorMarketplacePublishGateProvider,

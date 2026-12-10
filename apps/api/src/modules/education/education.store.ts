@@ -11,7 +11,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 
 import { db } from "../../platform/database";
 import {
@@ -395,9 +395,21 @@ export const dbEducationStore: EducationStore = {
     return row;
   },
   async updateClassMember(id, patch) {
+    // 초대·LTI가 읽은 회원이 오래됐어도 DB의 현재 행을 기준으로 동의 세대를 전진시킨다.
+    // 1ms를 더해 Date로 읽는 호출부에서도 전환이 구분되고, 원래 DB 마이크로초는 그대로 남는다.
+    const nextRole = patch.role === undefined ? educationClassMembers.role : sql`${patch.role}`;
+    const nextStatus = patch.status === undefined ? educationClassMembers.status : sql`${patch.status}`;
+    const requestedJoinedAt = patch.joinedAt === undefined
+      ? educationClassMembers.joinedAt : sql`${patch.joinedAt.toISOString()}::timestamptz`;
+    const joinedAt = sql`case
+      when ${educationClassMembers.role} is distinct from ${nextRole}
+        or ${educationClassMembers.status} is distinct from ${nextStatus}
+      then greatest(clock_timestamp(), ${educationClassMembers.joinedAt} + interval '1 millisecond', ${requestedJoinedAt})
+      else greatest(${educationClassMembers.joinedAt}, ${requestedJoinedAt})
+    end`;
     const [row] = await db
       .update(educationClassMembers)
-      .set({ ...patch, updatedAt: new Date() })
+      .set({ ...patch, joinedAt, updatedAt: new Date() })
       .where(eq(educationClassMembers.id, id))
       .returning();
     return row ?? null;

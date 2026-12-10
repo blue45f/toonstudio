@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { loadStudioFalApiKey } from "../../ai/studio-lora-fal";
 import { studioLoraAccountScope, subscribeStudioLoraConnection } from "../../ai/studio-lora-job-scope";
+import { studioLineartHandoffs } from "./creative-lineart-handoff";
 import { CreativeArtifactGallery } from "./CreativeArtifactGallery";
 import { CreativeJobHistory } from "./CreativeJobHistory";
 import { CreativeToolCatalog } from "./CreativeToolCatalog";
@@ -55,10 +56,16 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer
   const [localError, setLocalError] = useState("");
   const [notice, setNotice] = useState("");
   const handoff = useRef<AbortController | null>(null);
+  const lineartTransfer = useRef<string | null>(null);
+  const keepLineartOnExit = useRef(false);
+  const [lineartId, setLineartId] = useState<string | null>(null);
   const currentKey = useRef(apiKey); currentKey.current = apiKey;
   const manager = useMemo(() => apiKey ? createCreativeJobManager({ ownerId, projectId, key: () => currentKey.current === readKey() ? currentKey.current : "" }) : null, [ownerId, projectId, apiKey]);
   const snapshot = useSyncExternalStore(manager?.subscribe ?? noSubscribe, manager?.getSnapshot ?? emptySnapshot, emptySnapshot);
   useEffect(() => { void manager?.initialize(); return () => { manager?.dispose(); handoff.current?.abort(); }; }, [manager]);
+  useLayoutEffect(() => () => {
+    if (lineartTransfer.current && !keepLineartOnExit.current) studioLineartHandoffs.discard(lineartTransfer.current, ownerId);
+  }, [ownerId, projectId]);
   // 상위 탭·뒤로가기·앵커 이동과 세션 해제도 이전 전달을 같은 커밋에서 취소한다.
   useLayoutEffect(() => () => { handoff.current?.abort(); }, [location]);
   useEffect(() => {
@@ -101,6 +108,16 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer
     catch (cause) { if (isCurrentHandoff(controller, origin)) setLocalError(cause instanceof Error ? cause.message : String(cause)); }
     finally { if (handoff.current === controller) handoff.current = null; }
   }
+  function continueLineart(artifact: CreativeArtifact) {
+    handoff.current?.abort(); setLocalError(""); setNotice("");
+    if (artifact.kind !== "image" || apiKey !== readKey()) return;
+    try {
+      const pending = studioLineartHandoffs.prepare({ ownerId, sourceProjectId: projectId, blob: artifact.blob, name: artifact.name });
+      lineartTransfer.current = pending.id; keepLineartOnExit.current = false; setLineartId(pending.id);
+    } catch (cause) { setLocalError(cause instanceof Error ? cause.message : String(cause)); }
+  }
+  const lineartAction = ownerId.trim() && ownerId !== "local" && projectId.trim() ? continueLineart : undefined;
+  const pendingLineart = lineartId ? studioLineartHandoffs.get(lineartId, ownerId) : null;
   const initialReference = referenceForTool(tool, incoming);
   return <div data-testid="creative-media-workbench" className="min-w-0 space-y-5 break-keep">
     <header className="flex flex-wrap items-end justify-between gap-3">
@@ -110,11 +127,16 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer
     <CreativeToolCatalog selected={tool.id} onSelect={select} />
     {snapshot.error || localError ? <p role="alert" className="rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm leading-6 text-fg [overflow-wrap:anywhere]">{localError || snapshot.error}</p> : null}
     {notice ? <p role="status" className="rounded-xl bg-accent-soft p-3 text-sm text-fg">{notice}</p> : null}
+    {pendingLineart ? <section className="grid gap-2 rounded-xl border border-line bg-panel p-3" aria-label={bt("선화 전달 준비", "Line art handoff ready")}>
+      <p role="status" className="text-sm leading-6 text-fg">{bt("작품 목록에서 기존 원고를 열고 '이 페이지에 추가'를 눌러 주세요. 이 탭에서 10분간 전달을 기다려요. 새로고침하면 대기는 사라지고 원본 작업은 유지됩니다.", "Open an existing manuscript from your work library and choose 'Add to this page'. The handoff waits ten minutes in this tab. Reloading clears the handoff and preserves the original job.")}</p>
+      <div className="flex flex-wrap gap-2"><Link to="/studio" className={CREATIVE_BUTTON} onClick={() => { keepLineartOnExit.current = true; }}>{bt("원고 고르기", "Choose a manuscript")}</Link>
+        <button type="button" className={CREATIVE_BUTTON} onClick={() => { studioLineartHandoffs.discard(pendingLineart.id, ownerId); lineartTransfer.current = null; setLineartId(null); }}>{bt("전달 취소", "Cancel handoff")}</button></div>
+    </section> : null}
     <div className="grid min-w-0 gap-5 xl:grid-cols-2">
       <CreativeToolComposer key={tool.id + ":" + (initialReference?.id ?? "new")} tool={tool} connected={Boolean(apiKey)} ready={snapshot.ready && !snapshot.legacyImportAvailable} busy={snapshot.busy} initialReference={initialReference} onStart={(request) => manager?.start(request) ?? Promise.resolve(null)} onLocalResult={(artifact) => { setLocalArtifact(artifact); setNotice(bt("이 기기에서 크기를 바꿨어요. 결과를 다운로드하거나 다음 작업으로 이어갈 수 있어요.", "Resized on this device. Download the result or continue to another tool.")); }} />
       <div className="min-w-0 space-y-5">
-        {localArtifact ? <section aria-label={bt("크기 변경 결과", "Resize output")} className="space-y-3 rounded-3xl border border-line bg-card p-4"><h2 className="text-lg font-bold text-fg">{bt("크기 변경 결과", "Resize output")}</h2><CreativeArtifactGallery artifacts={[localArtifact]} originId="local-resize" onReuse={(artifact) => void reuse(artifact)} onVideo={onVideo} onLayer={(artifact, stage) => void continueLayer(artifact, stage)} /></section> : null}
-        {manager ? <CreativeJobHistory manager={manager} snapshot={snapshot} onReuse={(artifact) => void reuse(artifact)} onVideo={onVideo} onLayer={(artifact, stage) => void continueLayer(artifact, stage)} /> : <section className="rounded-3xl border border-dashed border-line p-6"><h2 className="font-semibold text-fg">{bt("내 연결로 제작하기", "Create with your connection")}</h2><p className="mt-2 text-sm leading-6 text-fg-2">{bt("개인 Fal 키를 연결하면 AI 도구와 저장된 작업을 사용할 수 있어요. 이미지 크기 변경과 기존 작업실은 바로 열 수 있어요.", "Connect your Fal key to use AI tools and saved jobs. Image resizing and existing workspaces are available now.")}</p></section>}
+        {localArtifact ? <section aria-label={bt("크기 변경 결과", "Resize output")} className="space-y-3 rounded-3xl border border-line bg-card p-4"><h2 className="text-lg font-bold text-fg">{bt("크기 변경 결과", "Resize output")}</h2><CreativeArtifactGallery artifacts={[localArtifact]} originId="local-resize" onReuse={(artifact) => void reuse(artifact)} onVideo={onVideo} onLayer={(artifact, stage) => void continueLayer(artifact, stage)} onLineart={lineartAction} /></section> : null}
+        {manager ? <CreativeJobHistory manager={manager} snapshot={snapshot} onReuse={(artifact) => void reuse(artifact)} onVideo={onVideo} onLayer={(artifact, stage) => void continueLayer(artifact, stage)} onLineart={lineartAction} /> : <section className="rounded-3xl border border-dashed border-line p-6"><h2 className="font-semibold text-fg">{bt("내 연결로 제작하기", "Create with your connection")}</h2><p className="mt-2 text-sm leading-6 text-fg-2">{bt("개인 Fal 키를 연결하면 AI 도구와 저장된 작업을 사용할 수 있어요. 이미지 크기 변경과 기존 작업실은 바로 열 수 있어요.", "Connect your Fal key to use AI tools and saved jobs. Image resizing and existing workspaces are available now.")}</p></section>}
       </div>
     </div>
   </div>;

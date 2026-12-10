@@ -227,19 +227,20 @@ describe("CreatorMarketplaceService.list 공식 스타터 병합", () => {
   });
 
   it("DB 행과 스타터가 newest 순서로 병합된다", async () => {
+    const starterTimes = CREATOR_MARKETPLACE_STARTER_RECORDS.map((record) => Date.parse(record.createdAt));
     const fresh = makeStoredRow({
       id: "22222222-2222-4222-8222-222222222222",
-      createdAt: "2026-10-01T00:00:00.000Z",
+      createdAt: new Date(Math.max(...starterTimes) + 1_000).toISOString(),
     });
     const stale = makeStoredRow({
       id: "33333333-3333-4333-8333-333333333333",
-      createdAt: "2026-08-01T00:00:00.000Z",
+      createdAt: new Date(Math.min(...starterTimes) - 1_000).toISOString(),
     });
     const { service } = makeService([stale, fresh]);
     const items = await collectAll(service);
     expect(items[0]?.id).toBe(fresh.id);
     expect(items[items.length - 1]?.id).toBe(stale.id);
-    // 스타터(2026-09-01·2026-09-18)는 두 DB 행 사이에 자리한다.
+    // 현재 카탈로그의 모든 스타터는 두 DB 행 사이에 자리한다.
     const starterIndex = items.findIndex((item) => item.id === QA_STARTER_ID);
     expect(starterIndex).toBeGreaterThan(0);
     expect(starterIndex).toBeLessThan(items.length - 1);
@@ -286,20 +287,26 @@ describe("CreatorMarketplaceService.list 공식 스타터 병합", () => {
     expect(official.map((item) => item.id).sort()).toEqual([...expected].sort());
   });
 
-  it("검색 relevance 정렬에서도 스타터가 병합되고 커서가 이어진다", async () => {
+  it("브러시 검색은 카페 조명을 제외하고 브러시 5종만 커서로 이어서 반환한다", async () => {
     const { service } = makeService([]);
     const collected: string[] = [];
     let cursor: string | undefined;
     for (let pageIndex = 0; pageIndex < 10; pageIndex += 1) {
       const page = await service.list(
-        query({ limit: 5, search: "브러시", cursor })
+        query({ limit: 2, sort: "relevance", search: "브러시", cursor })
       );
       collected.push(...page.items.map((item) => item.id));
       if (!page.hasMore) break;
       cursor = page.nextCursor!;
     }
-    expect(collected.length).toBeGreaterThan(0);
+    const cafe = CREATOR_MARKETPLACE_STARTER_RECORDS.find((record) =>
+      record.packageId === "official/procedural/space/cafe-counter"
+    );
+    expect(cafe).toBeDefined();
+    expect(collected).not.toContain(cafe?.id);
+    expect(collected).toHaveLength(5);
     expect(new Set(collected).size).toBe(collected.length);
+    // 검색기의 동의어 확장과 독립적으로 실제 브러시 표기가 있는 상품을 대조한다.
     const expected = CREATOR_MARKETPLACE_STARTER_RECORDS.filter((record) =>
       record.name.toLowerCase().includes("브러시")
       || record.description.toLowerCase().includes("브러시")

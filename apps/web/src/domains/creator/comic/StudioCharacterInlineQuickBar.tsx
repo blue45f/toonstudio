@@ -1,8 +1,8 @@
 /**
- * Tooning Plus 1클릭 인라인 캐릭터 컷툰 스위처.
+ * 캔버스 캐릭터의 표정·포즈·의상 수정 방향을 고르는 인라인 퀵바.
  *
  * 캔버스 위 캐릭터 요소를 선택하면 상단 인라인 퀵바가 나타나며,
- * 표정 12종 · 포즈 10종 · 좌우반전 · 의상 교체를 팝오버에서 1클릭으로 즉시 전환한다.
+ * 그림의 실제 수정과 결과 확인은 호출부가 담당하고, 좌우 반전은 기존 문서 명령으로 처리한다.
  * Calm 5대 핵심 액션 예산과 44px 터치 타깃, OKLCH 시맨틱 토큰을 준수하는 독립 `React.lazy` 모듈이다.
  */
 
@@ -13,37 +13,14 @@ import { cn } from "@/shared/lib/utils";
 
 import type { ReactElement } from "react";
 
-export type CharacterExpressionId =
-  | "neutral"
-  | "happy"
-  | "shy"
-  | "surprised"
-  | "angry"
-  | "sad"
-  | "flustered"
-  | "smug"
-  | "tired"
-  | "sparkle"
-  | "suspicious"
-  | "blank";
+import {
+  CHARACTER_EXPRESSION_OPTIONS as EXPRESSION_CATALOG,
+  CHARACTER_POSE_OPTIONS as POSE_CATALOG,
+  CHARACTER_OUTFIT_OPTIONS as DEFAULT_OUTFITS,
+  type CharacterExpressionId, type CharacterPoseId, type CharacterOutfitOption,
+} from "./character-image-presets";
 
-export type CharacterPoseId =
-  | "standing"
-  | "wave"
-  | "arms-crossed"
-  | "pointing"
-  | "cheer"
-  | "thinking"
-  | "running"
-  | "sitting"
-  | "bow"
-  | "look-back";
-
-export interface CharacterOutfitOption {
-  readonly id: string;
-  readonly labelKo: string;
-  readonly categoryKo: string;
-}
+export type { CharacterExpressionId, CharacterPoseId, CharacterOutfitOption } from "./character-image-presets";
 
 export interface CharacterInlineQuickState {
   readonly characterId: string;
@@ -60,6 +37,7 @@ export interface StudioCharacterInlineQuickBarProps {
   /** 캔버스 앵커 좌표(지정 시 절대 위치 플로팅, 생략 시 인라인 배치). */
   readonly anchor?: { readonly leftPx: number; readonly topPx: number } | null;
   readonly disabled?: boolean;
+  readonly outfitDisabled?: boolean;
   readonly onChangeExpression: (expressionId: CharacterExpressionId) => void;
   readonly onChangePose: (poseId: CharacterPoseId) => void;
   readonly onChangeOutfit: (outfitId: string) => void;
@@ -69,51 +47,6 @@ export interface StudioCharacterInlineQuickBarProps {
 }
 
 type PopoverKind = "expression" | "pose" | "outfit" | null;
-
-const EXPRESSION_CATALOG: readonly {
-  readonly id: CharacterExpressionId;
-  readonly labelKo: string;
-  readonly nuanceKo: string;
-}[] = Object.freeze([
-  { id: "neutral", labelKo: "기본", nuanceKo: "담담한 일상 톤" },
-  { id: "happy", labelKo: "활짝 웃음", nuanceKo: "밝은 긍정 리액션" },
-  { id: "shy", labelKo: "수줍은 미소", nuanceKo: "볼 붉힘·설렘" },
-  { id: "surprised", labelKo: "깜짝 놀람", nuanceKo: "눈 크게·충격" },
-  { id: "angry", labelKo: "버럭 분노", nuanceKo: "눈썹 찡그림·강조" },
-  { id: "sad", labelKo: "눈물 슬픔", nuanceKo: "울먹임·상심" },
-  { id: "flustered", labelKo: "식은땀 당황", nuanceKo: "어쩔 줄 모름" },
-  { id: "smug", labelKo: "의기양양", nuanceKo: "자신만만·장난기" },
-  { id: "tired", labelKo: "지침 피곤", nuanceKo: "다크서클·탈진" },
-  { id: "sparkle", labelKo: "반짝 설렘", nuanceKo: "기대감·동경" },
-  { id: "suspicious", labelKo: "의심 째려봄", nuanceKo: "반신반의 시선" },
-  { id: "blank", labelKo: "멍함", nuanceKo: "정적·무표정 개그" },
-]);
-
-const POSE_CATALOG: readonly {
-  readonly id: CharacterPoseId;
-  readonly labelKo: string;
-  readonly tagKo: string;
-}[] = Object.freeze([
-  { id: "standing", labelKo: "기본 서기", tagKo: "정면" },
-  { id: "wave", labelKo: "손 흔들기", tagKo: "인사" },
-  { id: "arms-crossed", labelKo: "팔짱 끼기", tagKo: "단호" },
-  { id: "pointing", labelKo: "손가락 가리키기", tagKo: "설명" },
-  { id: "cheer", labelKo: "양손 번쩍", tagKo: "환호" },
-  { id: "thinking", labelKo: "턱 괴고 고민", tagKo: "추리" },
-  { id: "running", labelKo: "달리기", tagKo: "역동" },
-  { id: "sitting", labelKo: "의자 앉기", tagKo: "대화" },
-  { id: "bow", labelKo: "고개 숙여 인사", tagKo: "예의" },
-  { id: "look-back", labelKo: "뒤돌아보기", tagKo: "여운" },
-]);
-
-const DEFAULT_OUTFITS: readonly CharacterOutfitOption[] = Object.freeze([
-  { id: "casual-daily", labelKo: "일상 캐주얼", categoryKo: "데일리" },
-  { id: "school-summer", labelKo: "교복 하복", categoryKo: "학원" },
-  { id: "office-suit", labelKo: "오피스 정장", categoryKo: "직장" },
-  { id: "tracksuit", labelKo: "트레이닝복", categoryKo: "홈웨어" },
-  { id: "fantasy-dress", labelKo: "로판 드레스", categoryKo: "판타지" },
-  { id: "winter-coat", labelKo: "겨울 코트", categoryKo: "계절" },
-]);
 
 const TRANSITION_CLASS =
   "transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none";
@@ -133,6 +66,7 @@ export function StudioCharacterInlineQuickBar({
   outfits,
   anchor = null,
   disabled = false,
+  outfitDisabled = false,
   onChangeExpression,
   onChangePose,
   onChangeOutfit,
@@ -171,26 +105,29 @@ export function StudioCharacterInlineQuickBar({
 
   const handleSelectExpression = useCallback(
     (id: CharacterExpressionId) => {
+      if (disabled) return;
       onChangeExpression(id);
       setOpenPopover(null);
     },
-    [onChangeExpression],
+    [disabled, onChangeExpression],
   );
 
   const handleSelectPose = useCallback(
     (id: CharacterPoseId) => {
+      if (disabled) return;
       onChangePose(id);
       setOpenPopover(null);
     },
-    [onChangePose],
+    [disabled, onChangePose],
   );
 
   const handleSelectOutfit = useCallback(
     (id: string) => {
+      if (disabled || outfitDisabled) return;
       onChangeOutfit(id);
       setOpenPopover(null);
     },
-    [onChangeOutfit],
+    [disabled, outfitDisabled, onChangeOutfit],
   );
 
   return (
@@ -253,7 +190,7 @@ export function StudioCharacterInlineQuickBar({
 
         <button
           type="button"
-          disabled={disabled}
+          disabled={disabled || outfitDisabled}
           aria-expanded={openPopover === "outfit"}
           aria-controls="character-quick-popover-outfit"
           onClick={() => togglePopover("outfit")}
@@ -330,6 +267,7 @@ export function StudioCharacterInlineQuickBar({
                   key={item.id}
                   type="button"
                   aria-pressed={active}
+                  disabled={disabled}
                   onClick={() => handleSelectExpression(item.id)}
                   className={cn(
                     OPTION_TILE_CLASS,
@@ -381,6 +319,7 @@ export function StudioCharacterInlineQuickBar({
                   key={item.id}
                   type="button"
                   aria-pressed={active}
+                  disabled={disabled}
                   onClick={() => handleSelectPose(item.id)}
                   className={cn(
                     OPTION_TILE_CLASS,
@@ -434,6 +373,7 @@ export function StudioCharacterInlineQuickBar({
                   key={outfit.id}
                   type="button"
                   aria-pressed={active}
+                  disabled={disabled || outfitDisabled}
                   onClick={() => handleSelectOutfit(outfit.id)}
                   className={cn(
                     OPTION_TILE_CLASS,

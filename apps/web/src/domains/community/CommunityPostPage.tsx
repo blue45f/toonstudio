@@ -9,6 +9,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import type { FanCafePost } from "@/shared/lib/types";
 
 import { FanPostImages, FanPostReplySection } from "./components/fan-cafe-panel";
+import { CommunityPostAttachments } from "./attachments/CommunityPostAttachments";
 import { KIND_LABEL } from "./components/fan-cafe-utils";
 import { PostLikeButton } from "./components/post-like-button";
 import { PostReportForm } from "./components/post-report-form";
@@ -250,6 +251,7 @@ export function CommunityPostPage() {
 
         {/* 첨부 이미지가 본체인 글(팬아트·코스프레)은 아트가 본문보다 먼저 닿게 한다. */}
         <FanPostImages title={post.title} images={post.images} />
+        <CommunityPostAttachments post={post} />
         <p className="mt-5 whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed text-fg-2">{post.text}</p>
         {post.tags.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-1.5">

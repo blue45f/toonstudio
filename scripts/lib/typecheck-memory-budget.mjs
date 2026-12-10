@@ -12,6 +12,9 @@ export const MIN_SAFE_HEAP_MB = 1024;
 export const FREE_MEMORY_HEADROOM_RATIO = 0.8;
 export const DEFAULT_MAX_SOURCE_BYTES = 4 * MIB;
 export const WORKER_CONCURRENCY_MIN_FREE_BYTES = 12 * GIB;
+// libuv는 제한 장치에 상한이 없으면 UINT64_MAX를 반환하고 Node는 이를 double로 변환한다.
+// https://docs.libuv.org/en/v1.x/misc.html#c.uv_get_constrained_memory
+const LIBUV_UNCONSTRAINED_MEMORY_BYTES = Number((1n << 64n) - 1n);
 
 /** macOS `vm_stat` 출력에서 즉시 회수 가능한 가용 메모리(free+inactive+speculative+purgeable)를 바이트로 계산한다. */
 export function parseDarwinVmStatAvailableBytes(output) {
@@ -140,6 +143,53 @@ export function resolveWorkerRecycleThresholds({ heapMb, safeFreeCapMb = null })
     maxRssBytes: Math.floor(rssLimitMb * MIB),
     maxHeapUsedBytes: Math.floor(heapMb * heapUsedRatio * MIB),
   };
+}
+
+/** 기존 임계치를 넘긴 워커는 동기 GC 후 실제 여유를 입증한 단일 워커만 재사용한다. */
+export function evaluateWorkerMemoryHeadroom({ memoryUsage, resources, collection, workerConcurrency = 1 }) {
+  const reportedProcessLimitBytes = resources?.processLimitBytes;
+  const libuvUnlimited = reportedProcessLimitBytes === LIBUV_UNCONSTRAINED_MEMORY_BYTES;
+  // 알려진 무제한 표현만 기존 0과 같은 상한 계산에 쓴다. 다른 unsafe 값은 계속 거부한다.
+  const processLimitBytes = libuvUnlimited ? 0 : reportedProcessLimitBytes;
+  const processLimit = { processLimitBytes, processLimitType: typeof reportedProcessLimitBytes,
+    processLimitValue: typeof reportedProcessLimitBytes === "number" || reportedProcessLimitBytes === null
+      ? String(reportedProcessLimitBytes) : typeof reportedProcessLimitBytes,
+    processLimitKind: libuvUnlimited ? "libuv-unlimited" : processLimitBytes === 0 ? "zero" : "reported" };
+  const reject = (reason) => ({ reuse: false, reason, ...processLimit });
+  if (workerConcurrency !== 1) return reject("단일 워커 아님");
+  if (collection?.attempted !== true || collection.status !== "collected"
+    || !memoryUsage || collection.after?.rss !== memoryUsage.rss
+    || collection.after?.heapUsed !== memoryUsage.heapUsed) return reject("동기 GC 후 측정 확인 불가");
+  const fields = {
+    rss: memoryUsage.rss, heapUsed: memoryUsage.heapUsed,
+    heapSizeLimitBytes: resources?.heapSizeLimitBytes, heapAvailableBytes: resources?.heapAvailableBytes,
+    heapUsedBytes: resources?.heapUsedBytes, processAvailableBytes: resources?.processAvailableBytes,
+    hostAvailableBytes: resources?.hostAvailableBytes, hostTotalBytes: resources?.hostTotalBytes,
+    processLimitBytes,
+  };
+  const invalid = Object.keys(fields).filter((key) => !Number.isSafeInteger(fields[key]) || fields[key] < 0);
+  if (invalid.length > 0) return reject(`메모리 통계 누락·비정상: ${invalid.join(", ")}`);
+  const { heapSizeLimitBytes, heapAvailableBytes, processAvailableBytes, hostAvailableBytes, hostTotalBytes } = resources;
+  const memoryLimitBytes = processLimitBytes === 0 ? hostTotalBytes : Math.min(hostTotalBytes, processLimitBytes);
+  const heapUsedBytes = Math.max(memoryUsage.heapUsed, resources.heapUsedBytes);
+  if (memoryUsage.rss === 0 || heapSizeLimitBytes === 0 || memoryLimitBytes === 0
+    || heapUsedBytes > heapSizeLimitBytes || heapUsedBytes > memoryUsage.rss
+    || heapAvailableBytes > heapSizeLimitBytes || hostAvailableBytes > hostTotalBytes
+    || processAvailableBytes > memoryLimitBytes) return reject("메모리 통계 상호 모순");
+  // 관측된 GC 직전 heap 증가 최대 369MiB의 두 배보다 큰 시작 여유다.
+  // 실행 중 peak 할당의 보장은 아니므로 기존 새 워커 재시도·이분할을 유지한다.
+  const heapReserveBytes = Math.max(768 * MIB, Math.ceil(heapSizeLimitBytes * 0.06));
+  const availableReserveBytes = Math.max(2 * GIB, 2 * heapReserveBytes);
+  const heapHeadroomBytes = Math.min(heapAvailableBytes, heapSizeLimitBytes - heapUsedBytes);
+  const availableMemoryBytes = Math.min(processAvailableBytes, hostAvailableBytes);
+  const rssLimitBytes = Math.min(Math.floor(memoryLimitBytes * FREE_MEMORY_HEADROOM_RATIO), heapSizeLimitBytes + heapReserveBytes);
+  const metrics = { heapHeadroomBytes, heapReserveBytes, availableMemoryBytes, availableReserveBytes,
+    rssBytes: memoryUsage.rss, rssLimitBytes, heapSizeLimitBytes, heapUsedBytes,
+    processAvailableBytes, hostAvailableBytes, memoryLimitBytes, ...processLimit };
+  const reason = heapHeadroomBytes < heapReserveBytes ? "V8 힙 여유 부족"
+    : availableMemoryBytes < availableReserveBytes ? "프로세스·호스트 여유 부족"
+      : memoryUsage.rss > rssLimitBytes ? "RSS 상한 초과" : "측정된 여유 충족";
+  return { reuse: reason === "측정된 여유 충족", reason, ...metrics };
 }
 
 /**
@@ -294,13 +344,16 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
     Math.min(nodeOptionsHeapMb, safeHostHeapMb, freeCeilingMb),
   );
   if (heapMb <= effective.heapMb) return effective;
-  const maxBytes = heapMb >= 16384
-    ? Math.max(effective.maxBytes, 32 * MIB)
-    : heapMb >= 12288
-      ? Math.max(effective.maxBytes, 12 * MIB)
-      : heapMb >= 11264
-        ? Math.max(effective.maxBytes, 8 * MIB)
-        : effective.maxBytes;
+  // CLI·환경 설정과 auto-tune으로 확정한 명시 예산은 힙을 키워도 다시 올리지 않는다.
+  const maxBytes = effective.explicitMaxBytes
+    ? effective.maxBytes
+    : heapMb >= 16384
+      ? Math.max(effective.maxBytes, 32 * MIB)
+      : heapMb >= 12288
+        ? Math.max(effective.maxBytes, 12 * MIB)
+        : heapMb >= 11264
+          ? Math.max(effective.maxBytes, 8 * MIB)
+          : effective.maxBytes;
   return {
     ...effective,
     heapMb,
