@@ -99,10 +99,16 @@ function CharacterInspectorContent({ disabled = false, bookmarkScope, onInsertSc
   const savePresets = (presets: readonly CompositionPreset[]) => {
     try {
       if (disabled || presetStore.failed) return;
-      if (bookmarkScope) window.localStorage.setItem(presetKey(bookmarkScope), JSON.stringify(presets));
+      const raw = JSON.stringify(presets);
+      if (presets.length > 20 || raw.length > 200_000) throw new Error("북마크 보관 한도를 넘었습니다.");
+      if (bookmarkScope) {
+        const key = presetKey(bookmarkScope);
+        window.localStorage.setItem(key, raw);
+        if (window.localStorage.getItem(key) !== raw) throw new Error("북마크 저장 결과를 확인하지 못했습니다.");
+      }
       setPresetStore({ presets, failed: false });
       report(bookmarkScope ? bt("이 문서의 캐릭터 설정을 브라우저에 저장했습니다.", "Character settings for this document were saved in this browser.") : bt("현재 패널에서만 유지됩니다. 저장된 문서를 연 뒤 북마크를 다시 저장하세요.", "Settings stay in this panel only. Open a saved document and save the bookmark again."));
-    } catch { report(bt("브라우저 저장 공간에 기록하지 못했습니다.", "Could not write to browser storage.")); }
+    } catch { report(bt("북마크 저장을 확인하지 못했습니다. 현재 목록과 설정은 유지됩니다.", "Bookmark saving could not be verified. Your current list and settings are preserved.")); }
   };
   const tabs: readonly { id: InspectorTab; ko: string; en: string; testId?: string }[] = [
     { id: "body21", ko: "체형 21항목", en: "21 body controls", testId: "td-body-21-bones-tab" },

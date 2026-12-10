@@ -20,15 +20,18 @@ import { StudioImportHandoffEntry } from "./StudioImportHandoffEntry";
 import { StudioMobileBackStackHost } from "./StudioMobileBackStackHost";
 import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n-r3c11";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+import { studioLineartHandoffs } from "../generative/creative-tools/creative-lineart-handoff";
 
 const PoserCutHandoff = lazyRetry(() => import("./StudioPoserCutHandoffHost").then(({ StudioPoserCutHandoffHost: defaultExport }) => ({ default: defaultExport })), "StudioPoserCutHandoffHost");
 const TemplateHandoff = lazyRetry(() => import("./StudioTemplateHandoffHost").then(({ StudioTemplateHandoffHost: defaultExport }) => ({ default: defaultExport })), "StudioTemplateHandoffHost");
 const StoryRemixToolHost = lazyRetry(() => import("./StudioStoryRemixToolHost").then(({ StudioStoryRemixToolHost: defaultExport }) => ({ default: defaultExport })), "StudioStoryRemixToolHost");
+const CreativeLineartHandoff = lazyRetry(() => import("./StudioCreativeLineartHandoffHost").then(({ StudioCreativeLineartHandoffHost: defaultExport }) => ({ default: defaultExport })), "StudioCreativeLineartHandoffHost");
 
 export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
   const locationSearchParams = new URLSearchParams(useLocation().search);
   const poserCut = locationSearchParams.get(POSER_CUT_QUERY);
   const requestedFreshIdeasTool = locationSearchParams.get("tool") === "fresh-ideas";
+  const pendingLineart = studioLineartHandoffs.visible(s.studioAuthUserId);
   const {
     brushPackImportInputRef,
     brushPackImporting,
@@ -71,6 +74,7 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
     <AiAssistDialogHostEntry />
     <StudioVrmProjectArchiveAttestationHost />
     <StudioSupergapRuntimeHubLazyHost />
+    {pendingLineart ? <Suspense fallback={null}><CreativeLineartHandoff key={pendingLineart.id} id={pendingLineart.id} editor={s} /></Suspense> : null}
     {poserCut && <Suspense fallback={null}><PoserCutHandoff key={poserCut} id={poserCut} owner={s.studioAuthUserId}
       ready={s.poserCutInsertReady && !collaborationDocumentLocked && !s.pageEditLocked}
       exists={(id) => s.pages.some((page) => page.elements.some((el) => el.id === id))}

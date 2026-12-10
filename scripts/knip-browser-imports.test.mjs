@@ -15,7 +15,7 @@ test("Knip은 브라우저 helper의 실제 Vite import를 해석하고 없는 �
     .map((file) => fs.readFile(path.join(root, "scripts/lib", file), "utf8")));
   const specifiers = [...new Set(sources.flatMap((source) => [...source.matchAll(/import\(\s*["'](\/src\/[^"']+)["']\s*\)/gu)]
     .map((match) => match[1])))];
-  assert.equal(specifiers.length, 9, "두 helper의 검증 대상 import를 문자열 변수나 예외로 숨기지 않습니다.");
+  assert.equal(specifiers.length, 11, "두 helper의 검증 대상 import를 문자열 변수나 예외로 숨기지 않습니다.");
   const fixture = await fs.mkdtemp(path.join(os.tmpdir(), "knip-browser-imports-"));
   try {
     for (const specifier of specifiers) {
