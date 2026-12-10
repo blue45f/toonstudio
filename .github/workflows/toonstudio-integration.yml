@@ -254,6 +254,7 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             .github/workflows
+            apps/web/config
             apps/web/src
             apps/web/public
             config

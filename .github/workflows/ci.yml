@@ -350,9 +350,12 @@ jobs:
           # 3MiB 약 70묶음 추산과 worker 48~75초·후속 검증 비용을 반영하고 전체 문맥은 유지한다.
           # 16GiB 러너에서는 resolveRuntimeExecutionBudget이 안전 상한 내에서 워커 힙·샤드 예산을 자동 확장한다.
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          RESUME_TYPECHECK: >-
+            ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main')
+            || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+          if [[ "$RESUME_TYPECHECK" == true ]]; then
             # 전체 검사를 실패로 종료하되, 잡 시간 제한 전에 확인을 끝낸 샤드만 보존한다.
             timeout --kill-after=15s 80m pnpm run typecheck || {
               result=$?
@@ -403,8 +406,8 @@ jobs:
           path: node_modules/.cache/typecheck-shards/report.json
           key: ${{ steps.typecheck-shards-key.outputs.key }}
 
-      - name: Save incomplete typecheck checkpoint after the main run time budget
-        if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.application-typecheck.outputs.resume_available == 'true'
+      - name: Save incomplete typecheck checkpoint after the run time budget
+        if: failure() && steps.application-typecheck.outputs.resume_available == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: node_modules/.cache/typecheck-shards/report.json
