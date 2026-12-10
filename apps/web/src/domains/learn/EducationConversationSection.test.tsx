@@ -52,6 +52,37 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("교실 공유 대화 검토와 철회", () => {
+  it("같은 제목을 제출한 학생 두 명을 목록 버튼의 설명과 상세 화면에서 구분한다", async () => {
+    const other = { ...CONVERSATION_SUMMARY, id: "114c32b1-66cb-4375-921f-28e7d184d89e", studentId: "student-two" };
+    mocks.list.mockResolvedValue({ role: "instructor", items: [CONVERSATION_SUMMARY, other], nextCursor: null });
+    mocks.get.mockResolvedValue({ conversation: { ...CONVERSATION_DETAIL, ...other } });
+    render(<EducationConversationSection classId="class-one" />);
+    fireEvent.click(screen.getByRole("button", { name: "선택한 대화 검토·철회" }));
+    const openSecond = await screen.findByRole("button", { name: "대화 사본 열기", description: "제출 학생: student-two" });
+    expect(screen.getAllByText(CONVERSATION_SUMMARY.title)).toHaveLength(2);
+    fireEvent.click(openSecond);
+    const detail = await screen.findByRole("region", { name: "공유 대화 상세" });
+    expect(detail.textContent).toContain("제출 학생: student-two");
+    expect(mocks.get).toHaveBeenCalledWith("class-one", other.id, expect.any(AbortSignal));
+  });
+
+  it("다음 페이지에서 학생 권한으로 바뀌면 교사 전용 목록을 비운 뒤 처음부터 조회한다", async () => {
+    const first = deferred<Awaited<ReturnType<typeof mocks.list>>>();
+    mocks.list.mockResolvedValueOnce({ role: "instructor", items: [CONVERSATION_SUMMARY], nextCursor: "more" })
+      .mockResolvedValueOnce({ role: "student", items: [], nextCursor: null })
+      .mockReturnValueOnce(first.promise);
+    render(<EducationConversationSection classId="class-one" />);
+    await openSection();
+    fireEvent.click(screen.getByRole("button", { name: "이전 공유 더 보기" }));
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(3));
+    expect(mocks.list).toHaveBeenLastCalledWith("class-one", undefined, expect.any(AbortSignal));
+    expect(screen.queryByText(CONVERSATION_SUMMARY.title)).toBeNull();
+    await act(async () => { first.resolve({ role: "student", items: [{ ...CONVERSATION_SUMMARY, studentId: "teacher-one", title: "내 제출" }], nextCursor: null }); });
+    await screen.findByText("내 제출");
+    expect(screen.queryByText(/제출 학생:/u)).toBeNull();
+    expect(screen.queryByText(CONVERSATION_SUMMARY.title)).toBeNull();
+  });
+
   it("사용자가 공유 영역을 열기 전에는 요청하지 않고 본문은 별도로 다시 읽는다", async () => {
     render(<EducationConversationSection classId="class-one" />);
     expect(mocks.list).not.toHaveBeenCalled();

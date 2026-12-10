@@ -11,6 +11,29 @@ const empty = { storageReady: true, pendingDraft: null, title: "", text: "", tag
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 describe("기존 보드 원고를 보존하는 가져오기", () => {
+  it("작품 소개 양식을 붙였다 빼도 원문이 유지되며 편집한 소개는 자동 삭제하지 않는다", () => {
+    const original = "한글 첫 줄\n\n두 번째 줄 🌊";
+    render(<FanCafeIncomingDraft incoming={{ ...incoming, text: original }} blocked={false} applied={false} onApply={() => undefined} />);
+    const content = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "공유할 본문" });
+    fireEvent.click(screen.getByRole("button", { name: "작품 소개 양식 추가" }));
+    expect(content.value).toContain("AI 활용 과정:");
+    expect(content.value.endsWith(original)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "빈 소개 양식 빼기" }));
+    expect(content.value).toBe(original);
+    fireEvent.click(screen.getByRole("button", { name: "작품 소개 양식 추가" }));
+    fireEvent.change(content, { target: { value: content.value.replace("주제: ", "주제: 바다") } });
+    expect(screen.queryByRole("button", { name: "빈 소개 양식 빼기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "작품 소개 양식 추가" })).toBeNull();
+    expect(content.value).toContain("주제: 바다");
+  });
+
+  it("공유 한도에 도달한 긴 원고는 양식 추가로 잘라내지 않고 TXT 저장만 제공한다", () => {
+    const text = "가".repeat(10_000);
+    render(<FanCafeIncomingDraft incoming={{ ...incoming, text }} blocked={false} applied={false} onApply={() => undefined} />);
+    expect(screen.queryByRole("button", { name: "작품 소개 양식 추가" })).toBeNull();
+    expect(screen.getByRole("button", { name: "본문 TXT 저장" })).toBeTruthy();
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "공유할 본문" }).value).toBe(text);
+  });
   it("복원 대기·공백 입력·첨부·초기 조회 중에는 적용하지 않는다", () => {
     for (const state of [
       { ...empty, storageReady: false }, { ...empty, pendingDraft: incoming },

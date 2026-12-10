@@ -2,7 +2,7 @@ import { vi } from "vitest";
 
 import { parseStudioWorkspaceRoute } from "../../studio-workspace-route";
 import type { StudioAiGeneratedAssetProvenance } from "../../ai/studio-ai-generated-asset-model";
-import type { ImageEl } from "../../studio-element-model";
+import type { El } from "../../studio-element-model";
 import type { CharacterImageEditHost } from "./character-image-edit-plan";
 
 export const SOURCE_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yCVgAAAAASUVORK5CYII=";
@@ -12,7 +12,9 @@ export const EDIT_PROVENANCE: StudioAiGeneratedAssetProvenance = {
   promptVersion: 1, createdAt: "2026-12-10T00:00:00.000Z",
 };
 
-export function characterImageFixture(overrides: Partial<ImageEl> = {}): ImageEl {
+type CharacterImageLayer = Extract<El, { type: "image" }>;
+
+export function characterImageFixture(overrides: Partial<CharacterImageLayer> = {}): CharacterImageLayer {
   return {
     id: "character-a", type: "image", name: "주인공", src: SOURCE_PNG,
     x: 20, y: 30, width: 200, height: 300, rotation: 0, ...overrides,
