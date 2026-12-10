@@ -69,7 +69,9 @@ describe("모델 방향의 정본·저장·undo 연결", () => {
     }) });
     expect(commitStudioBg3dModelFacing({ ...f.context, selectedIds: new Set([primitive.id]) }, "camera")).toBe(1);
     expect(f.live.current.primitives[0]?.billboard).toBe("camera");
-    const scene = parseStudioBg3dSceneDocument(serializeStudioBg3dSceneDocument(f.live.current.document));
+    const bytes = serializeStudioBg3dSceneDocument(f.live.current.document);
+    if (bytes === null) throw new Error("도형의 표시 방향을 저장하지 못했어요.");
+    const scene = parseStudioBg3dSceneDocument(bytes);
     expect(scene?.nodes.find(node => node.id === primitive.id)?.billboard).toBe("camera");
   });
 });

@@ -192,6 +192,7 @@ describe("그려진 새 문단의 말투·오류 문형", () => {
     const texts = paragraphs(container);
     expect(texts).toEqual([
       "카메라는 그대로 둔 채 화면 틀만 밀어 건물 세로선이 안쪽으로 쓰러지지 않게 바로 세워요.",
+      "켜 두면 이동·수평 회전·줌 뒤에도 수직선을 유지하며 컷에 저장돼요. 다시 누르면 잠금을 풀어요. 더치 앵글이나 정수직 시점은 먼저 잠금을 해제해 주세요.",
       STUDIO_BG3D_LENS_SHIFT_SIGN_HELP,
       STUDIO_BG3D_LENS_SHIFT_USAGE_HELP,
     ]);

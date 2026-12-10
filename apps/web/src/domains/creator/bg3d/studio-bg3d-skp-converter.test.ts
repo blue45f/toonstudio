@@ -94,7 +94,7 @@ describe("convertStudioBg3dSkp with the real openskp (main-thread backend)", () 
     expect(report.names.scenes.available).toBe(false);
   });
 
-  it("collapses a component placed dozens of times into a handful of draw calls", async () => {
+  it("shares the GLB mesh across repeated placed components and preserves the placements", async () => {
     const bytes = buildBytes((builder) => {
       const tree = builder.addComponentDefinition("Tree", (definition) => { definition.addFace(square(10)); });
       for (let index = 0; index < 40; index += 1) builder.addInstance(tree, { translation: [index * 20, 0, 0] });
@@ -102,9 +102,11 @@ describe("convertStudioBg3dSkp with the real openskp (main-thread backend)", () 
     });
     const { glb, report } = await convert(bytes);
     expect(report.conversion.primitivesBeforeMerge).toBeGreaterThanOrEqual(40);
-    expect(report.conversion.primitivesAfterMerge).toBeLessThanOrEqual(2);
-    const meshes = readGlbJson(glb).meshes as { primitives: unknown[] }[];
-    expect(meshes[0].primitives.length).toBe(report.conversion.primitivesAfterMerge);
+    const json = readGlbJson(glb);
+    const meshNodes = (json.nodes as { mesh?: number }[]).flatMap(node => node.mesh === undefined ? [] : [node.mesh]);
+    expect(meshNodes).toHaveLength(41);
+    expect(new Set(meshNodes).size).toBeLessThanOrEqual(2);
+    expect(report.warnings.map(warning => warning.code)).toContain("hierarchy-preserved");
     expect(report.counts.triangles).toBe(41 * 2);
   });
 
@@ -127,7 +129,7 @@ describe("convertStudioBg3dSkp with the real openskp (main-thread backend)", () 
     expect(report?.warnings.map((warning) => warning.code)).toContain("empty-scene");
   });
 
-  it("excludes hidden instances but reports hidden tag geometry separately", async () => {
+  it("retains hidden placements without using them in visible size diagnostics", async () => {
     const bytes = buildBytes((builder) => {
       const scratch = builder.addLayer("Scratch", { color: [1, 2, 3], hidden: true });
       const box = builder.addComponentDefinition("Box", (definition) => { definition.addFace(square(10)); });
@@ -136,9 +138,9 @@ describe("convertStudioBg3dSkp with the real openskp (main-thread backend)", () 
       builder.addFace(square(10, 5), { layer: scratch });
     });
     const { report } = await convert(bytes);
-    expect(report.warnings).toContainEqual({ code: "hidden-instances-excluded", severity: "info", count: 1, detail: null });
+    expect(report.warnings).toContainEqual({ code: "hidden-visibility-preserved", severity: "info", count: 1, detail: null });
     expect(report.size?.openSkpMeters[0]).toBeCloseTo(0.254, 5);
-    expect(report.warnings).toContainEqual({ code: "hidden-tags-included", severity: "warning", count: 1, detail: "Scratch" });
+    expect(report.warnings.map(warning => warning.code)).toContain("hierarchy-preserved");
   });
 
   it("flags a model that is a few millimetres wide and recommends metres", async () => {

@@ -136,7 +136,7 @@ export function StudioBg3dLensShiftControls({
           {copy("시프트 초기화")}
         </button>
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-fg-2">{bt("켜 두면 이동·수평 회전·줌 뒤에도 수직선을 유지하며 컷에 저장돼요. 다시 누르면 잠금을 풉니다. 더치 앵글이나 정수직 시점은 먼저 잠금을 해제해 주세요.", "Keeps vertical lines upright while moving, orbiting horizontally or zooming and saves the lock with each shot. Press again to unlock before using roll or a vertical view.")}</p>
+      <p className="mt-2 text-xs leading-relaxed text-fg-2">{bt("켜 두면 이동·수평 회전·줌 뒤에도 수직선을 유지하며 컷에 저장돼요. 다시 누르면 잠금을 풀어요. 더치 앵글이나 정수직 시점은 먼저 잠금을 해제해 주세요.", "Keeps vertical lines upright while moving, orbiting horizontally or zooming and saves the lock with each shot. Press again to unlock before using roll or a vertical view.")}</p>
       <p className="mt-2 text-xs leading-relaxed text-fg-3">
         {copy(STUDIO_BG3D_LENS_SHIFT_SIGN_HELP)}
       </p>
