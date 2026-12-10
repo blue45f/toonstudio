@@ -1,5 +1,5 @@
 import { Brush, Download, FileUp, Image, Info, Network, Palette, PenTool, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 import {
   LAYERED_DRAWING_STAGES,
@@ -13,6 +13,7 @@ import {
 } from "@toonstudio/studio-brush-platform/pressure-stabilization-presets";
 import { LAYERED_PSD_LIMITS } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
 
+import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -73,6 +74,8 @@ import { LayeredStageProjectSession } from "./LayeredStageProjectSession";
 import { layeredProjectDocumentId, useLayeredStageDocument } from "./use-layered-stage-document";
 import { useLayeredStageGeneration, type LayeredStageOperation } from "./use-layered-stage-generation";
 
+const LocalIllustrationPanel = lazy(() => import("../illustration/LocalIllustrationPanel"));
+
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const STAGE_ICONS = [Brush, PenTool, Palette, Image];
 
@@ -117,6 +120,8 @@ function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incoming
   const uid = useId();
   const documentState = useLayeredStageDocument(actorId, documentId);
   const doc = documentState.document;
+  const sessionRevision = getAuthSessionRevision();
+  const [illustrationOpen, setIllustrationOpen] = useState(false);
   const documentIdentity = documentState.documentIdentity;
   const previousDocumentIdentity = useRef(documentIdentity);
   const [tool, setTool] = useState<"ink-pen" | "eraser" | "region-select">("ink-pen");
@@ -532,6 +537,9 @@ function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incoming
         <div className="flex flex-wrap gap-2">
           <input ref={fileInputRef} type="file" accept=".psd,.psb,image/png,image/jpeg,image/webp" hidden
             onChange={(event) => { const file = event.target.files?.[0]; if (file) importFile(file); event.currentTarget.value = ""; }} />
+          <button type="button" className={BUTTON} aria-expanded={illustrationOpen} onClick={() => setIllustrationOpen(open => !open)}>
+            {bt("기기에서 작화", "On-device illustration")}
+          </button>
           <button type="button" className={BUTTON} disabled={locked} onClick={() => fileInputRef.current?.click()}>
             <FileUp size={16} aria-hidden="true" />{bt("가져오기", "Import")}</button>
           <StudioDetailSection title={bt("내보내기", "Export")} icon={<Download size={16} />} className="border-0">
@@ -584,6 +592,15 @@ function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incoming
           </button>
         </div>
       </header>
+      {illustrationOpen && <Suspense fallback={<p role="status">{bt("작화 도구 여는 중…", "Loading illustration tools…")}</p>}>
+        <LocalIllustrationPanel key={JSON.stringify([actorId, sessionRevision, documentIdentity, documentState.revision])}
+          artwork={doc} region={region} locked={locked || Boolean(documentState.storageError)}
+          onApply={layers => documentState.edit(previous => {
+            if (getAuthSessionRevision() !== sessionRevision || getAuthUserId() !== actorId
+              || !documentState.isCurrentDocument(documentIdentity, documentState.revision) || previous !== doc) throw new Error(bt("원고가 바뀌었어요.", "The artwork changed."));
+            return { ...previous, layers: [...layers, ...previous.layers], activeLayerId: layers.find(layer => layer.kind === "raster")?.id ?? previous.activeLayerId };
+          })} />
+      </Suspense>}
       <LayeredStageDocumentTransferControls actorId={actorId} documentState={documentState} locked={locked}
         buttonClass={BUTTON} layerRecipes={layerRecipes} onRestoreRecipes={restoreRecipes}
         incomingPsd={incomingPsd} onDismissPsd={onDismissPsd} onDownloadBlob={download} />
