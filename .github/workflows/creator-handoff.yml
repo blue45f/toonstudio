@@ -17,6 +17,7 @@ on:
       - scripts/lib/creator-handoff-workflow-browser.mjs
       - scripts/lib/creator-handoff-browser-evidence.mjs
       - scripts/creator-handoff-browser-evidence.test.mjs
+      - apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png
       - e2e/fixtures/creator-handoff-browser*
       - e2e/fixtures/creator-handoff-workflow.ts
       - package.json
@@ -36,6 +37,7 @@ on:
       - scripts/lib/creator-handoff-workflow-browser.mjs
       - scripts/lib/creator-handoff-browser-evidence.mjs
       - scripts/creator-handoff-browser-evidence.test.mjs
+      - apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png
       - e2e/fixtures/creator-handoff-browser*
       - e2e/fixtures/creator-handoff-workflow.ts
       - package.json
@@ -67,6 +69,7 @@ jobs:
             !/apps/web/public/**/*.vrm
             !/apps/web/public/assets/3d/
             !/apps/web/public/assets/studio/
+            /apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png
             !/artifacts/
             !/docs/
             !/tests/benchmarks/results/

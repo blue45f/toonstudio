@@ -1,4 +1,22 @@
 import { isDeepStrictEqual } from "node:util";
+import { createHash } from "node:crypto";
+
+export const CREATOR_BACKGROUND_ASSET = {
+  path: "/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png",
+  byteLength: 4818318, width: 1152, height: 2048, sha256: "cf1224b6f69156d211df464599a2d207bf040b20959e5710930b83937ed44394",
+};
+
+/** Vite의 HTML fallback 200을 이미지 성공으로 취급하지 않고 고정 원본의 HTTP 바이트를 확인한다. */
+export function inspectPinnedPngResponse(bytes, response, expected = CREATOR_BACKGROUND_ASSET) {
+  const png = bytes.length >= 24 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+    && bytes.readUInt32BE(8) === 13 && bytes.toString("ascii", 12, 16) === "IHDR";
+  const evidence = { status: response.status, contentType: response.contentType, pngHeader: png, byteLength: bytes.length,
+    sha256: createHash("sha256").update(bytes).digest("hex"), width: png ? bytes.readUInt32BE(16) : null, height: png ? bytes.readUInt32BE(20) : null };
+  evidence.passed = evidence.status === 200 && /^image\/png(?:\s*;|$)/iu.test(evidence.contentType)
+    && evidence.pngHeader && evidence.byteLength === expected.byteLength && evidence.sha256 === expected.sha256
+    && evidence.width === expected.width && evidence.height === expected.height;
+  return evidence;
+}
 
 const OWNER = "creator-handoff-synthetic-account";
 const PROJECT = "handoff-motion-browser";
@@ -10,6 +28,25 @@ const emptyLibrary = (body) => body !== null && typeof body === "object" && !Arr
   && Object.keys(body).length === LIBRARY_KEYS.length && LIBRARY_KEYS.every((key) => key === "collections"
     ? Array.isArray(body[key]) && body[key].length === 0
     : body[key] !== null && typeof body[key] === "object" && !Array.isArray(body[key]) && Object.keys(body[key]).length === 0);
+
+/** route 콜백보다 먼저 끝난 요청도 원래 request 이벤트의 입력으로 검증한다. 비어 있지 않은 본문·헤더 값은 기록하지 않는다. */
+export function inspectSyntheticLibraryRequestInput(input) {
+  let body; try { body = JSON.parse(input.bodyText); } catch { body = null; }
+  const noRealAuthHeaders = !input.headers?.authorization && !input.headers?.["x-user-id"];
+  const contentTypeIsJson = /^application\/json(?:\s*;|$)/iu.test(input.headers?.["content-type"] ?? "");
+  const bodyHasExactEmptyFields = emptyLibrary(body);
+  const evidence = { source: "playwright-request-event", requestId: input.requestId, fixtureActive: input.fixtureActive === true,
+    boundaryAccountId: input.boundaryAccountId, mainFrame: input.mainFrame === true, originMatches: input.originMatches === true,
+    documentOriginMatches: input.documentOriginMatches === true, path: input.path, method: input.method, hasQuery: input.hasQuery,
+    documentPath: input.documentPath, documentProjectId: input.documentProjectId, noRealAuthHeaders, contentTypeIsJson,
+    bodyByteLength: input.bodyByteLength, bodyHasExactEmptyFields, body: bodyHasExactEmptyFields ? body : null };
+  evidence.validated = Number.isInteger(evidence.requestId) && evidence.fixtureActive && evidence.boundaryAccountId === OWNER && evidence.mainFrame
+    && evidence.originMatches && evidence.documentOriginMatches && evidence.path === "/api/me/merge" && evidence.method === "POST"
+    && evidence.hasQuery === false && evidence.documentPath === "/studio/generate" && evidence.documentProjectId === PROJECT
+    && evidence.noRealAuthHeaders && evidence.contentTypeIsJson && Number.isInteger(evidence.bodyByteLength)
+    && evidence.bodyByteLength > 0 && evidence.bodyByteLength <= 2048 && evidence.bodyHasExactEmptyFields;
+  return evidence;
+}
 
 /** 원시 실패를 수정하지 않고, 동일 문서의 유일한 취소·완료 재요청 쌍만 근거로 분류한다. */
 export function classifyLibraryPassiveCleanup(result) {
@@ -23,11 +60,12 @@ export function classifyLibraryPassiveCleanup(result) {
   const records = result?.requestLedger?.filter((entry) => isLibraryPath(entry.path)) ?? [];
   const failures = result?.failedRequests?.filter((entry) => isLibraryPath(entry.path)) ?? [];
   const responses = boundary?.libraryResponses ?? [];
+  const attempts = boundary?.libraryRouteAttempts ?? [];
   const native = browser?.requests ?? [];
   requireEvidence("합성 계정과 외부 호출 없는 서재 fixture", boundary?.mode === "synthetic-account-empty-library-and-one-motion-receipt"
     && boundary.accountId === OWNER && boundary.realAuthentication === false && boundary.providerCalled === false && boundary.realCharge === false
     && Array.isArray(boundary.libraryErrors) && boundary.libraryErrors.length === 0);
-  if (!requireEvidence("세 관측 경로에 정확히 두 요청과 원시 실패 한 건", records.length === 2 && native.length === 2 && responses.length === 2 && failures.length === 1)) return classification;
+  if (!requireEvidence("Node와 브라우저에 정확히 두 요청과 원시 실패 한 건", records.length === 2 && native.length === 2 && failures.length === 1)) return classification;
   const [cancelled, replay] = records;
   const [nativeCancelled, nativeReplay] = native;
   const failure = failures[0];
@@ -43,13 +81,32 @@ export function classifyLibraryPassiveCleanup(result) {
     && replay.finished?.failed === false && replay.finished.error === null && replay.finished.closingContext === false);
   requireEvidence("Node 이벤트의 유일한 시작·완료 순서", cancelled.started?.at <= replay.started?.at && cancelled.started.at <= cancelled.finished?.at
     && replay.started.at <= replay.response?.at && replay.response.at <= replay.finished?.at && cancelled.finished.at <= replay.finished.at);
-  requireEvidence("요청별 빈 본문과 합성 인증 경계 검증", records.every((record) => {
-    const matches = responses.filter((entry) => entry.requestId === record.id);
-    const entry = matches[0];
+  requireEvidence("두 요청의 원래 입력을 request 이벤트에서 검증", records.every((record) => {
+    const entry = record.libraryInput;
+    return entry?.source === "playwright-request-event" && entry.validated === true && entry.requestId === record.id && entry.fixtureActive === true
+      && entry.boundaryAccountId === OWNER && entry.mainFrame === true && entry.originMatches === true && entry.documentOriginMatches === true
+      && entry.path === record.path && entry.method === record.method && entry.hasQuery === false && entry.documentPath === record.documentPath
+      && entry.documentProjectId === PROJECT && entry.noRealAuthHeaders === true && entry.contentTypeIsJson === true
+      && Number.isInteger(entry.bodyByteLength) && entry.bodyByteLength > 0 && entry.bodyByteLength <= 2048
+      && entry.bodyHasExactEmptyFields === true && emptyLibrary(entry.body);
+  }));
+  const cancelledResponses = responses.filter((entry) => entry.requestId === cancelled.id);
+  const replayResponses = responses.filter((entry) => entry.requestId === replay.id);
+  const cancelledAttempts = attempts.filter((entry) => entry.requestId === cancelled.id);
+  const replayAttempts = attempts.filter((entry) => entry.requestId === replay.id);
+  const cancelledRouteNotObserved = cancelledResponses.length === 0 && cancelledAttempts.length === 0;
+  const routeValidated = (entry) => entry?.stage === "request-validated" && !entry.error;
+  requireEvidence("첫 route 미도달 또는 검증 완료와 둘째 route의 필수 검증", Array.isArray(boundary?.libraryRouteAttempts)
+    && replayResponses.length === 1 && replayAttempts.length === 1 && routeValidated(replayAttempts[0])
+    && (cancelledRouteNotObserved || cancelledResponses.length === 1 && cancelledAttempts.length === 1 && routeValidated(cancelledAttempts[0]))
+    && responses.length === (cancelledRouteNotObserved ? 1 : 2) && attempts.length === responses.length);
+  requireEvidence("도달한 route의 실제 세션과 빈 본문 검증", responses.length >= 1 && responses.every((entry) => {
+    const matches = records.filter((record) => record.id === entry.requestId);
+    const record = matches[0];
     return matches.length === 1 && entry.path === record.path && entry.method === record.method && entry.hasQuery === false
       && entry.documentPath === record.documentPath && entry.documentProjectId === PROJECT && entry.accountId === OWNER
       && entry.noRealAuthHeaders === true && entry.empty === true && entry.serverCalled === false && emptyLibrary(entry.body)
-      && typeof browser?.documentId === "string" && entry.documentId === browser.documentId;
+      && typeof browser?.documentId === "string" && entry.documentId === browser.documentId && isDeepStrictEqual(entry.body, record.libraryInput?.body);
   }));
   requireEvidence("같은 문서의 원래 fetch 두 건을 순서로 연결", nativeCancelled.id === 1 && nativeReplay.id === 2
     && native.every((entry) => entry.path === cancelled.path && entry.method === "POST" && entry.hasQuery === false
@@ -96,7 +153,9 @@ export function classifyLibraryPassiveCleanup(result) {
   requireEvidence("모든 fixture 응답 종료", Number.isFinite(result.fixtureDrain?.finishedAt) && !result.fixtureDrain.error
     && Array.isArray(result.fixtureDrain.pendingIds) && result.fixtureDrain.pendingIds.length === 0);
   if (conditions.every((condition) => condition.passed)) Object.assign(classification, { matched: true, requestId: cancelled.id,
-    browserRequestId: nativeCancelled.id, replayRequestId: replay.id, browserReplayRequestId: nativeReplay.id, documentId: browser.documentId });
+    browserRequestId: nativeCancelled.id, replayRequestId: replay.id, browserReplayRequestId: nativeReplay.id, documentId: browser.documentId,
+    cancelledRouteObservation: cancelledRouteNotObserved ? "handler-not-observed-before-cancellation" : "request-validated-before-cancellation",
+    cancelledInputEvidence: "original-playwright-request-event" });
   return classification;
 }
 

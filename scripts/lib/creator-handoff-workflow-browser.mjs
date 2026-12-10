@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { inspectSyntheticLibraryRequestInput } from "./creator-handoff-browser-evidence.mjs";
 
 const OWNER = "creator-handoff-synthetic-account";
 const PROJECT = "handoff-motion-browser";
@@ -15,7 +16,7 @@ const readMotionState = (page) => page.evaluate(({ owner, project, key }) => win
 /** 정확히 지정한 합성 세션과 한 번의 접수 응답만 제공한다. 외부 제공자에게 요청하지 않는다. */
 export async function installWorkflowBoundary(context, base, result, requestId) {
   const evidence = { mode: "synthetic-account-empty-library-and-one-motion-receipt", accountId: OWNER, realAuthentication: false, providerCalled: false,
-    realCharge: false, requests: [], receiptErrors: [], sessionResponses: 0, offlineInferenceResponses: 0, libraryResponses: [], libraryErrors: [] };
+    realCharge: false, requests: [], receiptErrors: [], sessionResponses: 0, offlineInferenceResponses: 0, libraryResponses: [], libraryRouteAttempts: [], libraryErrors: [] };
   result.workflowBoundary = evidence;
   let active = false; let activePage; let expectedPrompt = null;
   await context.route((url) => url.origin === base && ["/api/auth/session", "/api/studio-ai/motion/requests", "/api/studio-ai/media/status", "/api/me", "/api/me/merge"].includes(url.pathname), async (route) => {
@@ -31,6 +32,7 @@ export async function installWorkflowBoundary(context, base, result, requestId) 
         capabilities: ["image-to-video", "image-to-3d", "render-to-2d"].map((kind) => ({ kind, ready: false, missing: ["브라우저 검증의 오프라인 추론 서버"] })) }) });
     }
     if (["/api/me", "/api/me/merge"].includes(url.pathname)) {
+      const attempt = { requestId: requestId(request), enteredAt: Date.now(), stage: "entered" }; evidence.libraryRouteAttempts.push(attempt);
       try {
         const merge = url.pathname === "/api/me/merge";
         assert.ok(activePage && request.frame() === activePage.mainFrame(), "합성 모션 문서의 서재 초기화만 허용합니다.");
@@ -50,8 +52,10 @@ export async function installWorkflowBoundary(context, base, result, requestId) 
         evidence.libraryResponses.push({ requestId: requestId(request), path: url.pathname, method: request.method(), hasQuery: Boolean(url.search),
           documentPath: document.pathname, documentProjectId: document.searchParams.get("projectId"), documentId: identity.documentId,
           accountId: identity.owner, noRealAuthHeaders: true, empty: true, serverCalled: false, ...(merge ? { body: request.postDataJSON() } : {}) });
+        attempt.stage = "request-validated";
         return route.fulfill({ status: 200, contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(body) });
       } catch (error) {
+        attempt.error = error.stack || String(error);
         evidence.libraryErrors.push(error.stack || String(error));
         return route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ message: "브라우저 검증의 빈 합성 서재 초기화 범위를 벗어났습니다." }) });
       }
@@ -82,6 +86,17 @@ export async function installWorkflowBoundary(context, base, result, requestId) 
   });
   return {
     evidence,
+    observeLibraryRequest(request, entry) {
+      const url = new URL(request.url()); if (url.origin !== base || url.pathname !== "/api/me/merge") return;
+      try {
+        const document = new URL(request.frame().url());
+        entry.libraryInput = inspectSyntheticLibraryRequestInput({ requestId: entry.id, fixtureActive: active, boundaryAccountId: OWNER,
+          mainFrame: Boolean(activePage && request.frame() === activePage.mainFrame()), originMatches: url.origin === base,
+          documentOriginMatches: document.origin === base, path: url.pathname, method: request.method(), hasQuery: Boolean(url.search),
+          documentPath: document.pathname, documentProjectId: document.searchParams.get("projectId"), headers: request.headers(),
+          bodyText: request.postData(), bodyByteLength: request.postDataBuffer()?.byteLength ?? null });
+      } catch { entry.libraryInput = { source: "playwright-request-event", requestId: entry.id, validated: false, error: "요청 메타데이터를 읽지 못했어요." }; }
+    },
     async activate(page) {
       active = true; activePage = page;
       await context.addInitScript((profile) => sessionStorage.setItem("toonstudio-auth-session", JSON.stringify({ user: profile, token: null })), user);

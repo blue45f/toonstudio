@@ -3,7 +3,7 @@
  * 실제 Vite 앱·PDF Worker·bitmap·WebCodecs·SQLite/OPFS를 확인한다.
  * 실행: PLAYWRIGHT_EXECUTABLE_PATH=/path/to/chrome node scripts/creator-handoff-browser.mjs
  * 범위: CREATOR_HANDOFF_BROWSER_PROFILE=desktop|mobile, CREATOR_HANDOFF_BROWSER_THEME=light|dark|contrast
- * --check는 필수 소스 존재만 검사한다. 실제 브라우저 검증 통과를 뜻하지 않는다.
+ * --check는 필수 소스·자산 존재만 검사한다. 실제 브라우저 검증 통과를 뜻하지 않는다.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -18,7 +18,7 @@ import { createServer } from "vite";
 import AxeBuilder from "@axe-core/playwright";
 import { installStudioOfflinePreviewFixture } from "./lib/studio-offline-preview-fixture.mjs";
 import { installWorkflowBoundary, readWorkflowLibraryState, runModelerHandoff, runMotionWorkflow } from "./lib/creator-handoff-workflow-browser.mjs";
-import { classifyControlOverlaps, classifyLibraryPassiveCleanup } from "./lib/creator-handoff-browser-evidence.mjs";
+import { CREATOR_BACKGROUND_ASSET, classifyControlOverlaps, classifyLibraryPassiveCleanup, inspectPinnedPngResponse } from "./lib/creator-handoff-browser-evidence.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const fixtureFile = join(root, "e2e/fixtures/creator-handoff-browser.tsx");
@@ -41,10 +41,11 @@ const required = [fixtureFile, join(root, "apps/web/vite.config.ts"),
   join(root, "apps/web/src/domains/creator/generative/creative-tools/creative-video-mask-export.ts"),
   join(root, "apps/web/src/domains/creator/generative/creative-tools/CreativeVideoMaskEditor.tsx"),
   join(root, "apps/web/src/domains/creator/ai-assist/modeler-image-handoff.ts"),
-  join(root, "apps/web/src/domains/creator/generative/motion-workflow-submission.ts")];
-for (const file of required) await access(file).catch(() => { throw new Error(`검증 대상 파일이 없습니다: ${file}. 원고·영상 변경을 같은 작업본에 통합한 뒤 다시 실행해 주세요.`); });
+  join(root, "apps/web/src/domains/creator/generative/motion-workflow-submission.ts"),
+  join(root, "apps/web/public", CREATOR_BACKGROUND_ASSET.path)];
+for (const file of required) await access(file).catch(() => { throw new Error(`검증 대상 파일이 없습니다: ${file}. 소스 통합과 필요한 정본 자산의 checkout을 확인한 뒤 다시 실행해 주세요.`); });
 if (process.argv.includes("--check")) {
-  console.log("검증 소스 경로 확인 완료. 브라우저·코덱·저장소 검증은 실행하지 않았습니다.");
+  console.log("검증 소스·필수 자산 경로 확인 완료. 브라우저·코덱·저장소 검증은 실행하지 않았습니다.");
   process.exit(0);
 }
 
@@ -76,6 +77,7 @@ const report = {
   auth: "기존 owned-preview guest offline fixture와 Motion 전용 합성 계정 응답; 실계정 인증 검증 아님",
   boundary: "합성 PNG/WebM과 실제 PDF Worker·미디어 함수·Page 수신·SQLite/OPFS. 모델러 진입 슬롯만 fixture이며 실제 Dock/SPA/수신기를 사용. Motion은 실제 UI·원장·흐름 참조와 정확히 한 번의 합성 접수 응답. 제공자 생성·과금·서버 저장 검증 아님.",
   sourceFixtures: { pdfSha256: sha256(pdfBytes), images: inputs.images.map(({ name, width, height, rgba, sha256: hash }) => ({ name, width, height, rgba, sha256: hash })) },
+  requiredBackgroundAsset: CREATOR_BACKGROUND_ASSET,
   profiles: [], errors: [],
 };
 let browser; let server;
@@ -375,7 +377,7 @@ function videoMaskPass(value, duration = 2) {
 }
 
 async function runProfile(profile) {
-  const result = { key: `${profile.name}-${profile.theme}`, profile, checks: [], states: [], consoleErrors: [], warnings: [], pageErrors: [], failedResponses: [], failedRequests: [], blockedRequests: [], dedicatedWorkers: [], requestLedger: [], lifecycle: [] };
+  const result = { key: `${profile.name}-${profile.theme}`, profile, checks: [], states: [], consoleErrors: [], warnings: [], pageErrors: [], failedResponses: [], failedRequests: [], blockedRequests: [], dedicatedWorkers: [], requestLedger: [], lifecycle: [], imagePayloadChecks: [], navigationReadiness: [] };
   report.profiles.push(result);
   const context = await browser.newContext({ viewport: { width: profile.width, height: profile.height }, deviceScaleFactor: 1, locale: "ko-KR", timezoneId: "Asia/Seoul",
     colorScheme: profile.theme === "light" ? "light" : "dark", reducedMotion: "reduce", serviceWorkers: "block", isMobile: profile.name === "mobile", hasTouch: profile.name === "mobile" });
@@ -401,24 +403,46 @@ async function runProfile(profile) {
     return requestRoute.fallback();
   });
   const fixture = await installStudioOfflinePreviewFixture(context, base);
-  let closingContext = false; let lastNetworkActivity = Date.now();
-  const pendingRequests = new Set(); const requestEntries = new WeakMap();
+  let closingContext = false; let lastNetworkActivity = Date.now(); let lastImageActivity = Date.now(); let mainPage; let documentEpoch = 0;
+  const pendingRequests = new Set(); const pendingImages = new Set(); const pendingImageChecks = new Set(); const requestEntries = new WeakMap();
   const workflowBoundary = await installWorkflowBoundary(context, base, result, (request) => requestEntries.get(request)?.id ?? null);
   const fixturePaths = new Set(["/api/health/capabilities", "/api/auth/session", "/api/studio-realtime/tickets", "/api/me", "/api/me/merge", "/api/studio-ai/media/status", "/api/studio-ai/motion/requests"]);
   const phase = () => ({ at: Date.now(), step: result.activePhase ?? null, capture: result.capturePhase ? { ...result.capturePhase } : null });
   const documentPath = (request) => { try { return new URL(request.frame().url()).pathname; } catch { return null; } };
   const documentProjectId = (request) => { try { return new URL(request.frame().url()).searchParams.get("projectId"); } catch { return null; } };
   context.on("request", (request) => {
-    const url = new URL(request.url()); if (url.origin !== base || !fixturePaths.has(url.pathname)) return;
+    const url = new URL(request.url()); const resourceType = request.resourceType();
+    let mainFrame; try { mainFrame = Boolean(mainPage && request.frame() === mainPage.mainFrame()); } catch { mainFrame = false; }
+    if (mainFrame && request.isNavigationRequest() && resourceType === "document") {
+      documentEpoch += 1; result.lifecycle.push({ event: "document-request", documentEpoch, path: url.pathname, ...phase() });
+    }
+    const mainImage = mainFrame && resourceType === "image";
+    if (url.origin !== base || !fixturePaths.has(url.pathname) && !mainImage) return;
     const entry = { id: result.requestLedger.length + 1, path: url.pathname, method: request.method(), hasQuery: Boolean(url.search), documentPath: documentPath(request),
-      documentProjectId: documentProjectId(request), started: phase() };
+      documentProjectId: documentProjectId(request), resourceType, mainFrame, documentEpoch, epochBasis: "main-frame-document-request-sequence", started: phase() };
     result.requestLedger.push(entry); requestEntries.set(request, entry); pendingRequests.add(request); lastNetworkActivity = Date.now();
+    if (mainImage) { pendingImages.add(request); lastImageActivity = Date.now(); }
+    workflowBoundary.observeLibraryRequest(request, entry);
   });
-  context.on("response", (response) => { const entry = requestEntries.get(response.request()); if (entry) entry.response = { ...phase(), status: response.status() }; });
+  context.on("response", (response) => {
+    const entry = requestEntries.get(response.request()); if (!entry) return;
+    entry.response = { ...phase(), status: response.status(), contentType: response.headers()["content-type"] ?? "" };
+    if (entry.resourceType !== "image" || entry.path !== CREATOR_BACKGROUND_ASSET.path) return;
+    const check = { requestId: entry.id, documentEpoch: entry.documentEpoch, started: phase() }; result.imagePayloadChecks.push(check);
+    const pending = (async () => {
+      try {
+        const error = await response.finished(); if (error) throw error;
+        Object.assign(check, inspectPinnedPngResponse(await response.body(), entry.response));
+      } catch (error) { check.passed = false; check.error = error.stack || String(error); }
+      finally { check.finished = phase(); }
+    })();
+    pendingImageChecks.add(pending); void pending.then(() => pendingImageChecks.delete(pending));
+  });
   const finishRequest = (request, failed) => {
     const entry = requestEntries.get(request); if (!entry) return;
     entry.finished = { ...phase(), failed, error: failed ? request.failure()?.errorText ?? null : null, closingContext };
     pendingRequests.delete(request); lastNetworkActivity = Date.now();
+    if (pendingImages.delete(request)) lastImageActivity = Date.now();
   };
   context.on("requestfinished", (request) => finishRequest(request, false));
   context.on("requestfailed", (request) => finishRequest(request, true));
@@ -428,13 +452,43 @@ async function runProfile(profile) {
   });
   const drainFixtureRequests = async () => {
     const started = Date.now(); result.fixtureDrain = { startedAt: started };
-    while (pendingRequests.size || Date.now() - lastNetworkActivity < 150) {
+    while (pendingRequests.size || pendingImageChecks.size || Date.now() - lastNetworkActivity < 150) {
       if (Date.now() - started > 30000) throw new Error("하네스 응답 종료를 확인하지 못했어요. requestLedger의 미완료 요청을 확인해 주세요.");
       await new Promise((resolveDrain) => setTimeout(resolveDrain, 25));
     }
     result.fixtureDrain.finishedAt = Date.now(); result.fixtureDrain.pendingIds = [];
   };
   const page = await context.newPage(); page.setDefaultTimeout(30000);
+  mainPage = page;
+  const settleNavigationImages = async (operation) => {
+    const evidence = { operation, documentEpoch, started: phase(), pendingBefore: [...pendingImages].map((request) => requestEntries.get(request)?.id) };
+    result.navigationReadiness.push(evidence); result.lifecycle.push({ event: operation, documentEpoch, ...phase() });
+    try {
+      await page.locator(".workspace-shell,.workspace-focused-shell").first().waitFor({ state: "visible" });
+      await page.waitForFunction(() => document.documentElement.dataset.campusDistrict === "academy");
+      evidence.backgrounds = await page.evaluate(async () => {
+        await new Promise((resolveFrame) => requestAnimationFrame(resolveFrame));
+        return [...document.querySelectorAll(".workspace-shell,.workspace-focused-shell")].flatMap((node) => [null, "::before"].map((pseudo) => {
+          const style = getComputedStyle(node, pseudo); const rect = node.getBoundingClientRect();
+          return { tag: node.tagName.toLowerCase(), pseudo, theme: document.documentElement.dataset.designTheme,
+            backgroundImage: style.backgroundImage, opacity: style.opacity, display: style.display, width: rect.width, height: rect.height };
+        }));
+      });
+      assert.ok(evidence.backgrounds.length > 0, "새 문서의 실제 작업 화면 배경 스타일을 확인하지 못했어요.");
+      evidence.readinessObservedAt = Date.now();
+      while (pendingImages.size || pendingImageChecks.size || Date.now() - Math.max(lastImageActivity, evidence.readinessObservedAt) < 150) {
+        if (Date.now() - evidence.started.at > 30000) throw new Error("화면 이동 전 실제 이미지 요청이 끝나지 않았어요. 요청 시작 문서와 terminal 기록을 확인해 주세요.");
+        await new Promise((resolveImage) => setTimeout(resolveImage, 25));
+      }
+      assert.ok(result.imagePayloadChecks.every((check) => check.passed === true), "필수 배경 응답이 고정 PNG 원본과 일치하지 않습니다.");
+      evidence.passed = true;
+    } catch (error) { evidence.passed = false; evidence.error = error.stack || String(error); throw error; }
+    finally {
+      evidence.pendingAfter = [...pendingImages].map((request) => requestEntries.get(request)?.id);
+      evidence.completedImageIds = result.requestLedger.filter((entry) => entry.resourceType === "image" && entry.documentEpoch === evidence.documentEpoch && entry.finished).map((entry) => entry.id);
+      evidence.finished = phase();
+    }
+  };
   page.on("close", () => {
     result.lifecycle.push({ event: "main-page-close", expected: closingContext, browserConnected: browser.isConnected(), ...phase() });
     if (!closingContext) result.unexpectedPageClosure = true;
@@ -547,9 +601,13 @@ async function runProfile(profile) {
       assert.equal(after.width, before.width); assert.equal(after.height, before.height);
       for (const layer of before.layers) assert.deepEqual(after.layers.find((entry) => entry.id === layer.id), layer, "기존 레이어 픽셀·메타데이터를 유지해야 합니다.");
       await capture(page, result, "page-applied", '[data-layered-stage-workbench="true"]');
+      await settleNavigationImages("before-artwork-reload");
       await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+      result.lifecycle.push({ event: "after-artwork-reload-dom-ready", documentEpoch, ...phase() });
+      await page.locator('[data-layered-stage-workbench="true"]').waitFor({ timeout: 120000 });
       const restored = await page.evaluate(async (url) => { await import(url); return window.creatorHandoffBrowser.readArtwork(); }, fixtureModule);
       assert.deepEqual(restored, after, "새로 열어도 실제 저장소의 원고가 같아야 합니다.");
+      await settleNavigationImages("after-artwork-reload-before-modeler-goto");
       return { passed: true, before, after, restored, applicationPage: true, providerWorkbench: "합성 PNG 진입 fixture", realAccount: false };
     });
     await step("modeler-explicit-handoff", () => runModelerHandoff({ page, base, fixtureModule, result, capture, png: Buffer.from(inputs.images[0].base64, "base64") }));
@@ -585,6 +643,7 @@ async function runProfile(profile) {
     result.strictErrorsZero = !result.setupError && !result.rendererCrash && !result.unexpectedPageClosure && !result.unexpectedContextClosure && !result.fixtureDrain.error
       && !result.pageErrors.length && !result.unexpectedConsole.length && !result.unexpectedResponses.length
       && !result.failedRequests.some((entry) => !entry.expected && !entry.expectedLifecycleCancellation) && !result.blockedRequests.length && !fixture.unexpectedResponses.length
+      && result.imagePayloadChecks.every((check) => check.passed === true)
       && !result.warnings.some((entry) => /fake worker/iu.test(entry.message));
     result.passed = result.strictErrorsZero && result.checks.length === 11 && result.checks.every((check) => check.passed) && result.states.every((state) => state.passed);
     await flush();

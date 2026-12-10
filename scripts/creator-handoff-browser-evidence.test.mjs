@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
-import { webcrypto } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { createHash, webcrypto } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import vm from "node:vm";
-import { classifyControlOverlaps, classifyLibraryPassiveCleanup, paintedControlRect } from "./lib/creator-handoff-browser-evidence.mjs";
+import { CREATOR_BACKGROUND_ASSET, classifyControlOverlaps, classifyLibraryPassiveCleanup, inspectPinnedPngResponse, inspectSyntheticLibraryRequestInput, paintedControlRect } from "./lib/creator-handoff-browser-evidence.mjs";
 
 const owner = "creator-handoff-synthetic-account";
 const project = "handoff-motion-browser";
@@ -12,6 +15,8 @@ const documentId = "synthetic-document";
 const empty = { ratings: {}, reads: {}, subscriptions: {}, reviews: {}, likedReviews: {}, collections: [] };
 const phase = (at) => ({ at, step: "motion-workflow-boundary", capture: null });
 const scope = { path: "/api/me/merge", method: "POST", hasQuery: false, documentPath: "/studio/generate", documentProjectId: project };
+const originalInput = (requestId) => ({ ...scope, requestId, fixtureActive: true, boundaryAccountId: owner, mainFrame: true, originMatches: true,
+  documentOriginMatches: true, headers: { "content-type": "application/json" }, bodyText: JSON.stringify(empty), bodyByteLength: Buffer.byteLength(JSON.stringify(empty)) });
 const cleanupStack = `Error: 서재 요청 AbortSignal 관찰
     at AbortSignal.observeAbort (<anonymous>:16:105)
     at AbortSignal.abortAttempt (http://127.0.0.1:5323/src/domains/auth/components/store-sync.tsx:48:23)
@@ -25,11 +30,12 @@ function eligibleEvidence() {
   return {
     workflowBoundary: { mode: "synthetic-account-empty-library-and-one-motion-receipt", accountId: owner, realAuthentication: false, providerCalled: false,
       realCharge: false, libraryErrors: [], receiptErrors: [], requests: [{ syntheticReceipt: true }],
+      libraryRouteAttempts: [10, 11].map((requestId) => ({ requestId, enteredAt: 130, stage: "request-validated" })),
       libraryResponses: [10, 11].map((requestId) => ({ ...scope, requestId, documentId, accountId: owner, noRealAuthHeaders: true, empty: true, serverCalled: false, body: structuredClone(empty) })) },
     requestLedger: [
       { ...scope, id: 10, started: phase(110), finished: { ...phase(132), failed: true, error: "net::ERR_ABORTED", closingContext: false } },
       { ...scope, id: 11, started: phase(129), response: { ...phase(219), status: 200 }, finished: { ...phase(220), failed: false, error: null, closingContext: false } },
-    ],
+    ].map((entry) => ({ ...entry, libraryInput: inspectSyntheticLibraryRequestInput(originalInput(entry.id)) })),
     failedRequests: [{ ...scope, requestId: 10, error: "net::ERR_ABORTED", expected: null, ...phase(132) }],
     libraryBrowserObservation: { documentId, lifecycle: [], requests: [
       { ...scope, documentId, inputKind: "string-with-data-init", id: 1, started: { at: 1, visibility: "visible" }, abort: { at: 9, name: "AbortError", visibility: "visible", stack: cleanupStack } },
@@ -56,11 +62,44 @@ test("서로 다른 이벤트 전달 지연에서도 유일한 취소와 완료 
   assert.equal(classifyLibraryPassiveCleanup(result).matched, true, "두 Node 시작 이벤트가 같은 밀리초여도 고유 ID와 순서를 보존합니다.");
 });
 
+test("route 진입 전 취소도 두 요청의 원본 입력과 둘째 fixture 완료를 모두 확인한다", () => {
+  const result = eligibleEvidence();
+  result.workflowBoundary.libraryResponses.shift(); result.workflowBoundary.libraryRouteAttempts.shift();
+  const classified = classifyLibraryPassiveCleanup(result);
+  assert.equal(classified.matched, true); assert.equal(classified.requestId, 10);
+  assert.equal(classified.cancelledRouteObservation, "handler-not-observed-before-cancellation");
+  assert.equal(classified.cancelledInputEvidence, "original-playwright-request-event");
+  delete result.requestLedger[0].libraryInput;
+  assert.equal(classifyLibraryPassiveCleanup(result).matched, false, "첫 요청의 실제 입력이 없으면 후속 성공으로 면제하지 않습니다.");
+});
+
+test("원래 request 입력 검증은 비어 있지 않은 본문과 인증 헤더 값을 보고서에 복사하지 않는다", () => {
+  const input = originalInput(10); input.bodyText = JSON.stringify({ ...empty, reads: { privateStory: true } });
+  input.headers.authorization = "synthetic-sensitive-marker";
+  const evidence = inspectSyntheticLibraryRequestInput(input);
+  assert.equal(evidence.validated, false); assert.equal(evidence.body, null); assert.equal(evidence.noRealAuthHeaders, false);
+  assert.ok(!JSON.stringify(evidence).includes("privateStory")); assert.ok(!JSON.stringify(evidence).includes("synthetic-sensitive-marker"));
+  for (const change of [
+    (value) => { value.fixtureActive = false; }, (value) => { value.mainFrame = false; }, (value) => { value.originMatches = false; },
+    (value) => { value.documentOriginMatches = false; }, (value) => { value.documentProjectId = "another-project"; },
+    (value) => { value.bodyByteLength = 2049; }, (value) => { value.bodyText = "not-json"; },
+    (value) => { value.headers["content-type"] = "text/plain"; }, (value) => { value.headers["x-user-id"] = "another-account"; },
+  ]) { const invalid = originalInput(10); change(invalid); assert.equal(inspectSyntheticLibraryRequestInput(invalid).validated, false); }
+});
+
 const counterexamples = [
   ["실제 인증", (r) => { r.workflowBoundary.realAuthentication = true; }],
   ["외부 제공자 호출", (r) => { r.workflowBoundary.providerCalled = true; }],
   ["합성 계정 범위 이탈", (r) => { r.workflowBoundary.accountId = "another-account"; }],
   ["fixture 검증 오류", (r) => { r.workflowBoundary.libraryErrors.push("invalid"); }],
+  ["원래 request 입력 누락", (r) => { delete r.requestLedger[0].libraryInput; }],
+  ["원래 request 입력 ID 불일치", (r) => { r.requestLedger[0].libraryInput.requestId = 11; }],
+  ["원래 request 비어 있지 않은 입력", (r) => { r.requestLedger[0].libraryInput.body.reads.story = true; }],
+  ["원래 request 인증 경계 이탈", (r) => { r.requestLedger[0].libraryInput.noRealAuthHeaders = false; }],
+  ["첫 route 진입 후 검증 미완료", (r) => { r.workflowBoundary.libraryResponses.shift(); r.workflowBoundary.libraryRouteAttempts[0].stage = "entered"; }],
+  ["첫 응답 검증만 있고 route 진입 없음", (r) => { r.workflowBoundary.libraryRouteAttempts.shift(); }],
+  ["둘째 route 미도달", (r) => { r.workflowBoundary.libraryResponses.pop(); r.workflowBoundary.libraryRouteAttempts.pop(); }],
+  ["둘째 route 검증 미완료", (r) => { r.workflowBoundary.libraryRouteAttempts[1].stage = "entered"; }],
   ["본문 값 존재", (r) => { r.workflowBoundary.libraryResponses[0].body.reads.story = true; }],
   ["본문 필드 추가", (r) => { r.workflowBoundary.libraryResponses[0].body.extra = {}; }],
   ["실제 인증 헤더", (r) => { r.workflowBoundary.libraryResponses[0].noRealAuthHeaders = false; }],
@@ -163,6 +202,41 @@ test("실제 수집 함수는 개별 scale·rotate·motion path의 클립 적용
     assert.equal(clips[0].reason, "transform-or-zoom-geometry-unproven");
     assert.equal(classifyControlOverlaps([box(130, 130, 180, 180, clips), box(150, 150, 200, 200)], pair).overlaps.length, 1);
   }
+});
+
+test("고정 PNG 검증은 HTML fallback 200·다른 바이트·크기·Content-Type을 거부한다", () => {
+  const bytes = Buffer.alloc(24); Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(bytes);
+  bytes.writeUInt32BE(13, 8); bytes.write("IHDR", 12, "ascii"); bytes.writeUInt32BE(1152, 16); bytes.writeUInt32BE(2048, 20);
+  const expected = { byteLength: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), width: 1152, height: 2048 };
+  const response = { status: 200, contentType: "image/png" };
+  assert.equal(inspectPinnedPngResponse(bytes, response, expected).passed, true);
+  assert.equal(inspectPinnedPngResponse(Buffer.from("<!doctype html><html>fallback</html>"), { status: 200, contentType: "text/html" }, expected).passed, false);
+  assert.equal(inspectPinnedPngResponse(bytes, { ...response, status: 404 }, expected).passed, false);
+  assert.equal(inspectPinnedPngResponse(bytes, { ...response, contentType: "text/html" }, expected).passed, false);
+  for (const field of ["width", "height", "byteLength"]) assert.equal(inspectPinnedPngResponse(bytes, response, { ...expected, [field]: 1 }).passed, false);
+  const changed = Buffer.from(bytes); changed[changed.length - 1] ^= 1;
+  assert.equal(inspectPinnedPngResponse(changed, response, expected).passed, false);
+});
+
+test("실제 CI sparse pattern은 필수 배경 PNG 한 개를 포함하고 형제 대형 자산은 제외한다", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/creator-handoff.yml", import.meta.url), "utf8");
+  const block = workflow.match(/ {10}sparse-checkout: \|\r?\n((?: {12}.*\r?\n)+)/u)?.[1]; assert.ok(block);
+  const patterns = block.split(/\r?\n/u).filter(Boolean).map((line) => line.slice(12)).join("\n") + "\n";
+  const asset = "apps/web/public" + CREATOR_BACKGROUND_ASSET.path;
+  const included = [asset, "apps/web/src/keep.ts", "apps/web/public/brand/keep.webp", "package.json"];
+  const excluded = [asset.replace("background.png", "sibling.png"), asset.replace("jungle-temple", "another-scene"),
+    "apps/web/public/assets/studio/other/large.bin", "apps/web/public/assets/3d/large.glb", "apps/web/public/models/large.vrm",
+    "artifacts/report.json", "docs/report.md", "tests/benchmarks/results/result.json"];
+  const folder = mkdtempSync(join(tmpdir(), "creator-sparse-checkout-"));
+  const git = (args, input) => execFileSync("git", args, { cwd: folder, input, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+  try {
+    git(["init", "--quiet"]);
+    for (const file of [...included, ...excluded]) { const target = join(folder, file); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, "local fixture\n"); }
+    git(["add", "."]); git(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "로컬 sparse 계약 검증"]);
+    git(["sparse-checkout", "set", "--no-cone", "--stdin"], patterns);
+    for (const file of included) assert.equal(existsSync(join(folder, file)), true, `포함할 파일: ${file}`);
+    for (const file of excluded) assert.equal(existsSync(join(folder, file)), false, `제외할 파일: ${file}`);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
 });
 
 test("관측 wrapper는 원래 fetch의 this·인자·Promise·throw를 보존하고 getter를 먼저 읽지 않는다", async () => {
