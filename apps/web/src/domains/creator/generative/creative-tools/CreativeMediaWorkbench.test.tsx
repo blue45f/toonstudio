@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { CreativeMediaWorkbench } from "./CreativeMediaWorkbench";
@@ -107,6 +107,8 @@ describe("제작 작업실의 계정·프로젝트 범위와 지연 결과", () 
   });
   it("키가 없어도 로컬 도구를 열고 유료 manager를 만들지 않는다", () => {
     mocks.key = ""; mount(); selectTool("image-resize");
+    const categories = screen.getByRole("group", { name: "도구 분류" });
+    expect(within(categories).getByRole("button", { name: "전체", pressed: true })).toBeTruthy();
     expect(screen.getByTestId("composer-state").getAttribute("data-tool")).toBe("image-resize");
     expect(screen.getByTestId("composer-state").getAttribute("data-connected")).toBe("false");
     expect(mocks.create).not.toHaveBeenCalled();
