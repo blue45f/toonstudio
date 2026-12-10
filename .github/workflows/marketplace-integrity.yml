@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - 'apps/web/src/domains/market/**'
+      # 아래 Vitest 경로 선택은 marketing도 포함하므로 실제 검사 범위와 트리거를 맞춘다.
+      - 'apps/web/src/domains/marketing/**'
       - 'apps/web/src/shared/lib/creator-marketplace*'
       - 'apps/api/src/platform/database/creator-marketplace*'
       - 'apps/api/src/platform/database/migrations/*creator_marketplace*'
@@ -17,6 +19,7 @@ on:
     branches: [main]
     paths:
       - 'apps/web/src/domains/market/**'
+      - 'apps/web/src/domains/marketing/**'
       - 'apps/web/src/shared/lib/creator-marketplace*'
       - 'apps/api/src/platform/database/creator-marketplace*'
       - 'apps/api/src/platform/database/migrations/*creator_marketplace*'
