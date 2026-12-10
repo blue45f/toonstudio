@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CHUNK_RELOAD_FLAG } from "../../shared/lib/chunk-load-recovery";
@@ -63,13 +63,13 @@ describe("ErrorBoundary chunk recovery with durable reload guards", () => {
   it.each([
     "Unable to preload CSS for /assets/StudioDrawingClarityBar.css",
     "Loading CSS chunk command-palette failed.",
-  ])("편집 중 스타일 청크 실패는 비상 저장을 끊는 자동 리로드 없이 수동 복구를 제공한다: %s", (message) => {
+  ])("편집 중 스타일 청크 실패는 비상 저장을 끊는 자동 리로드 없이 수동 복구를 제공한다: %s", async (message) => {
     pathname = "/studio/p/project/d/document";
     function FailedStyles(): never {
       throw new Error(message);
     }
     const first = render(<ErrorBoundary><FailedStyles /></ErrorBoundary>);
-    expect(screen.getByRole("heading", { name: "작업 화면을 불러오지 못했어요" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "작업 화면을 불러오지 못했어요" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "내 작업으로" }).getAttribute("href")).toBe("/studio");
     expect(screen.getByRole("button", { name: "새로고침" })).toBeTruthy();
     expect(screen.getByText(/저장하지 않은 변경 사항/)).toBeTruthy();
@@ -86,13 +86,14 @@ describe("ErrorBoundary chunk recovery with durable reload guards", () => {
     expect(consumeStudioProgrammaticReloadAllowance()).toBe(true);
   });
 
-  it("preserves recovery controls across repeated mounts when storage is readable but full", () => {
+  it("preserves recovery controls across repeated mounts when storage is readable but full", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("Storage is full", "QuotaExceededError");
     });
 
     for (let mount = 0; mount < 3; mount += 1) {
       const view = renderFailedChunk();
+      await screen.findByRole("heading", { name: "작업 화면을 불러오지 못했어요" });
       expect(screen.getByRole("alert").textContent).toContain("자동으로 복구하지 못했어요");
       expect(screen.getByRole("button", { name: "새로고침" })).toBeDefined();
       expect(screen.getByRole("link", { name: "홈으로" }).getAttribute("href")).toBe("/");
@@ -183,5 +184,103 @@ describe("ErrorBoundary chunk recovery with durable reload guards", () => {
     expect((await screen.findAllByText(/3D 그래픽 가속\(WebGL\)/u)).length).toBeGreaterThanOrEqual(1);
     const updateButton = screen.getByRole("button", { name: "브라우저 업데이트 안내 보기" });
     expect(updateButton.className).toContain("min-h-11");
+  });
+});
+
+describe("ErrorBoundary recovery guidance loading", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.doMock("./browser-compat/browser-compat-modal", () => ({
+      BrowserCompatModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => isOpen
+        ? <button type="button" onClick={onClose}>Close browser guidance</button>
+        : null,
+    }));
+  });
+
+  afterEach(() => {
+    vi.doUnmock("./RuntimeRecoveryPanel");
+    vi.doUnmock("./browser-compat/browser-compat-modal");
+  });
+
+  async function loadBoundary() {
+    const pending = Promise.withResolvers<{ RuntimeRecoveryPanel: typeof RuntimeRecoveryPanel }>();
+    const loadPanel = vi.fn(() => pending.promise);
+    vi.doMock("./RuntimeRecoveryPanel", loadPanel);
+    const { ErrorBoundary: Boundary } = await import("./error-boundary");
+    const { consumeStudioProgrammaticReloadAllowance: consumeAllowance } = await import("../../shared/lib/programmatic-reload");
+    const { useI18n: isolatedI18n } = await import("../../shared/lib/i18n");
+    return { Boundary, pending, loadPanel, consumeAllowance, isolatedI18n };
+  }
+
+  it("keeps healthy renders eager-free and exposes actions before the full guidance arrives", async () => {
+    const { Boundary, pending, loadPanel, consumeAllowance } = await loadBoundary();
+    const view = render(<Boundary><p>Healthy screen</p></Boundary>);
+    expect(screen.getByText("Healthy screen")).toBeTruthy();
+    expect(loadPanel).not.toHaveBeenCalled();
+    function NetworkFail(): never { throw new TypeError("Failed to fetch"); }
+    view.rerender(<Boundary><NetworkFail /></Boundary>);
+    await waitFor(() => expect(loadPanel).toHaveBeenCalledOnce());
+    expect(screen.getByRole("alert").textContent).toContain("아래 동작은 지금 사용할 수 있어요");
+    expect(screen.getByRole("link", { name: "홈으로" }).getAttribute("href")).toBe("/");
+    const retry = screen.getByRole("button", { name: "연결 재시도" });
+    expect(retry.className).toContain("min-h-11");
+    expect(retry.className).toContain("min-w-11");
+    expect(retry.className).toContain("focus-visible:outline");
+    expect(reload).not.toHaveBeenCalled();
+    await act(async () => { pending.resolve({ RuntimeRecoveryPanel }); await vi.dynamicImportSettled(); });
+    expect(screen.getByRole("heading", { name: "연결을 확인해 주세요" })).toBeTruthy();
+    expect(screen.queryByText(/아래 동작은 지금 사용할 수 있어요/u)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "연결 재시도" }));
+    expect(reload).toHaveBeenCalledOnce();
+    expect(consumeAllowance()).toBe(true);
+  });
+
+  it.each([
+    { message: "Failed to fetch", action: "연결 재시도", compatibility: false },
+    { message: "WebGL is not supported in this browser", action: "새로고침", compatibility: true },
+  ])("preserves studio recovery when guidance itself fails: $message", async ({ message, action, compatibility }) => {
+    pathname = "/studio/p/project/d/document";
+    const { Boundary, pending, loadPanel, consumeAllowance, isolatedI18n } = await loadBoundary();
+    function Fail(): never { throw new TypeError(message); }
+    render(<Boundary><Fail /></Boundary>);
+    await waitFor(() => expect(loadPanel).toHaveBeenCalledOnce());
+    await act(async () => { pending.reject(new TypeError("Recovery chunk unavailable")); await vi.dynamicImportSettled(); });
+    expect(screen.getByRole("alert").textContent).toContain("복구 안내를 불러오지 못했어요");
+    expect(screen.getByText(/저장하지 않은 변경 사항/u)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "내 작업으로" }).getAttribute("href")).toBe("/studio");
+    expect(reload).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(CHUNK_RELOAD_FLAG)).toBeNull();
+    if (compatibility) {
+      fireEvent.click(screen.getByRole("button", { name: "Close browser guidance" }));
+      fireEvent.click(screen.getByRole("button", { name: "브라우저 업데이트 안내 보기" }));
+      expect(screen.getByRole("button", { name: "Close browser guidance" })).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole("button", { name: action }));
+    expect(reload).toHaveBeenCalledOnce();
+    expect(consumeAllowance()).toBe(true);
+    act(() => isolatedI18n.setState({ lang: "en" }));
+    expect(screen.getByText("Recovery guidance could not load. Check your connection and try again.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "My work" }).getAttribute("href")).toBe("/studio");
+    expect(screen.getByRole("button", { name: compatibility ? "Refresh" : "Retry connection" })).toBeTruthy();
+  });
+
+  it.each(["retry", "route"])("ignores guidance that arrives after %s restores healthy content", async (recovery) => {
+    const { Boundary, pending, loadPanel, consumeAllowance } = await loadBoundary();
+    let failing = true;
+    function Screen() {
+      if (failing) throw new Error("Render failed");
+      return <p>Recovered screen</p>;
+    }
+    const view = render(<Boundary resetKey="before"><Screen /></Boundary>);
+    await waitFor(() => expect(loadPanel).toHaveBeenCalledOnce());
+    failing = false;
+    if (recovery === "retry") fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    else view.rerender(<Boundary resetKey="after"><Screen /></Boundary>);
+    expect(screen.getByText("Recovered screen")).toBeTruthy();
+    await act(async () => { pending.resolve({ RuntimeRecoveryPanel }); await vi.dynamicImportSettled(); });
+    expect(screen.getByText("Recovered screen")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
+    expect(consumeAllowance()).toBe(false);
   });
 });
