@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { MOTION_OPERATIONS } from "./motion-production-contract";
 import {
@@ -10,8 +10,9 @@ import {
 import {
   MOTION_WORKFLOW_NODE_KINDS, canPrepareMotionWorkflowNode, changedMotionWorkflowNodes,
   createMotionWorkflow, createMotionWorkflowNode, loadMotionWorkflowDefinition,
-  prepareMotionWorkflowNode, saveMotionWorkflowDefinition, type MotionWorkflowRequest,
+  prepareMotionWorkflowNode, type MotionWorkflowRequest,
 } from "./motion-workflow-editor";
+import { motionWorkflowRepository, type MotionWorkflowRepository } from "./motion-workflow-storage";
 
 const FIELD = "min-h-11 min-w-0 w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
@@ -28,16 +29,9 @@ interface Props {
   readonly ownerId: string;
   readonly projectId: string;
   readonly onPrepare: (request: MotionWorkflowRequest) => void;
+  readonly repository?: MotionWorkflowRepository;
 }
 
-function initialWorkflow(ownerId: string, projectId: string) {
-  try {
-    const saved = loadMotionWorkflowDefinition(window.localStorage, ownerId, projectId);
-    return { graph: saved ?? createMotionWorkflow(), saved: saved !== null, unreadable: false };
-  } catch {
-    return { graph: createMotionWorkflow(), saved: false, unreadable: true };
-  }
-}
 function downloadWorkflow(graph: MotionWorkflowDocument) {
   const raw = serializeMotionWorkflow(graph);
   const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
@@ -51,21 +45,63 @@ function downloadWorkflow(graph: MotionWorkflowDocument) {
 export function MotionWorkflowPanel(props: Props) {
   return <MotionWorkflowSession key={JSON.stringify([props.ownerId, props.projectId])} {...props} />;
 }
-function MotionWorkflowSession({ ownerId, projectId, onPrepare }: Props) {
+function MotionWorkflowSession({ ownerId, projectId, onPrepare, repository = motionWorkflowRepository }: Props) {
   const t = useBilingual("studio.motion.workflow"); const id = useId();
-  const [initial] = useState(() => initialWorkflow(ownerId, projectId));
-  const [graph, setGraph] = useState(initial.graph);
-  const [dirty, setDirty] = useState(!initial.saved);
-  const [selectedId, setSelectedId] = useState(initial.graph.nodes[0]?.id ?? "");
-  const [targetId, setTargetId] = useState(initial.graph.nodes.at(-1)?.id ?? "");
+  const [initial] = useState(createMotionWorkflow);
+  const [graph, setGraph] = useState(initial);
+  const [dirty, setDirty] = useState(true);
+  const [selectedId, setSelectedId] = useState(initial.nodes[0]?.id ?? "");
+  const [targetId, setTargetId] = useState(initial.nodes.at(-1)?.id ?? "");
   const [newKind, setNewKind] = useState<MotionWorkflowNode["kind"]>("image");
   const [reviewIds, setReviewIds] = useState<readonly string[]>([]);
   const [plan, setPlan] = useState<MotionWorkflowExecutionPlan | null>(null);
-  const [error, setError] = useState(initial.unreadable ? t("저장된 흐름을 읽지 못해 새 초안을 열었어요. 기존 저장값은 그대로입니다. JSON을 가져오거나 저장 공간을 확인한 뒤 다시 불러오세요.", "Could not read the saved workflow. A new draft is open and the stored value is untouched. Import JSON or check storage and reload.") : "");
-  const [notice, setNotice] = useState(initial.saved ? t("이 계정과 작품에 저장한 흐름을 불러왔어요.", "Loaded the workflow saved for this account and project.") : "");
-  const [reading, setReading] = useState(false);
+  const [error, setError] = useState(""); const [notice, setNotice] = useState("");
+  const [storageError, setStorageError] = useState("");
+  const [pending, setPending] = useState<"load" | "save" | "import" | null>("load");
+  const [storageReady, setStorageReady] = useState(false);
+  const pendingTask = useRef<typeof pending>("load");
   const mounted = useRef(true); const readVersion = useRef(0);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; readVersion.current += 1; }; }, []);
+  const editVersion = useRef(0); const revision = useRef<string | null>(null);
+  const lifetime = useRef<AbortController | null>(null); const localize = useRef(t);
+  const reading = pending === "load" || pending === "import"; const busy = pending !== null;
+  useEffect(() => { localize.current = t; }, [t]);
+  const current = useCallback((version: number, signal: AbortSignal) =>
+    mounted.current && !signal.aborted && version === readVersion.current, []);
+  const finish = useCallback((version: number, signal: AbortSignal) => {
+    if (current(version, signal)) { pendingTask.current = null; setPending(null); }
+  }, [current]);
+  const replaceDraft = useCallback((next: MotionWorkflowDocument, saved: boolean) => {
+    editVersion.current += 1;
+    setGraph(next); setDirty(!saved); setPlan(null); setReviewIds([]);
+    setSelectedId(next.nodes[0]?.id ?? ""); setTargetId(next.nodes.at(-1)?.id ?? ""); setError("");
+  }, []);
+  const readStored = useCallback(async (version: number, signal: AbortSignal, draftVersion: number) => {
+    try {
+      const saved = await repository.load({ ownerId, projectId }, signal);
+      if (!current(version, signal)) return;
+      revision.current = saved?.revision ?? null; setStorageReady(true); setStorageError("");
+      if (editVersion.current !== draftVersion) {
+        setNotice(localize.current("저장본을 확인했으며 읽는 동안 수정한 초안은 유지했어요.", "Checked the saved version and kept the draft edited during loading."));
+      } else if (saved) {
+        replaceDraft(saved.value, true);
+        setNotice(localize.current("이 계정과 작품에 저장한 흐름을 불러왔어요.", "Loaded the workflow saved for this account and project."));
+      } else {
+        setDirty(true); setError("");
+        setNotice(localize.current("이 계정과 작품에 저장한 흐름이 아직 없어요.", "This account and project have no saved workflow yet."));
+      }
+    } catch {
+      if (!current(version, signal)) return;
+      setStorageReady(false); setDirty(true);
+      setStorageError(localize.current("저장된 흐름을 읽지 못했어요. 기존 저장값은 그대로입니다. 초안은 JSON으로 보관할 수 있으며, 저장 공간을 확인한 뒤 다시 불러오세요.", "Could not read the saved workflow. The stored value is untouched. Export the draft as JSON, then check storage and reload."));
+    } finally { finish(version, signal); }
+  }, [current, finish, ownerId, projectId, replaceDraft, repository]);
+  useEffect(() => {
+    const controller = new AbortController(); lifetime.current = controller; mounted.current = true;
+    const version = ++readVersion.current;
+    pendingTask.current = "load"; setPending("load"); setStorageReady(false);
+    void readStored(version, controller.signal, editVersion.current);
+    return () => { mounted.current = false; controller.abort(); readVersion.current += 1; };
+  }, [readStored]);
   const validation = validateMotionWorkflow(graph);
   const order = validation.ok ? validation.order : graph.nodes.map((node) => node.id);
   const selected = graph.nodes.find((node) => node.id === selectedId) ?? graph.nodes[0];
@@ -74,6 +110,7 @@ function MotionWorkflowSession({ ownerId, projectId, onPrepare }: Props) {
     ? t(cause.message, "Check the workflow, its required connections and browser storage, then try again.")
     : t("작업을 마치지 못했어요. 흐름을 확인한 뒤 다시 시도해 주세요.", "Could not complete the action. Check the workflow and try again."));
   const change = (next: MotionWorkflowDocument, changed: readonly string[]) => {
+    editVersion.current += 1;
     const affected = new Set([...changedMotionWorkflowNodes(graph, changed), ...changedMotionWorkflowNodes(next, changed)]);
     setReviewIds((previous) => [...new Set([...previous, ...affected])].filter((nodeId) => next.nodes.some((node) => node.id === nodeId)));
     if (plan?.steps.some((step) => affected.has(step.node.id))) {
@@ -82,34 +119,51 @@ function MotionWorkflowSession({ ownerId, projectId, onPrepare }: Props) {
     } else setNotice("");
     setGraph(next); setDirty(true); setError("");
   };
-  const replaceDraft = (next: MotionWorkflowDocument, saved: boolean) => {
-    setGraph(next); setDirty(!saved); setPlan(null); setReviewIds([]);
-    setSelectedId(next.nodes[0]?.id ?? ""); setTargetId(next.nodes.at(-1)?.id ?? ""); setError("");
+  const begin = (kind: "load" | "save" | "import") => {
+    const signal = lifetime.current?.signal;
+    if (pendingTask.current || !signal || signal.aborted) return null;
+    pendingTask.current = kind; setPending(kind); setError(""); setNotice("");
+    return { version: ++readVersion.current, signal, draftVersion: editVersion.current };
   };
-  const save = () => {
+  const save = async () => {
+    if (!storageReady) return;
+    const task = begin("save"); if (!task) return;
     try {
-      saveMotionWorkflowDefinition(window.localStorage, ownerId, projectId, graph);
-      setDirty(false); setError(""); setNotice(t("현재 흐름을 이 기기의 계정·작품별 저장 공간에 보관했어요.", "Saved this workflow on this device for the current account and project."));
-    } catch (cause) { report(cause); }
+      const saved = await repository.save({ ownerId, projectId }, graph, revision.current, task.signal);
+      if (!current(task.version, task.signal)) return;
+      revision.current = saved.revision; setError("");
+      const unchanged = task.draftVersion === editVersion.current;
+      setDirty(!unchanged);
+      setNotice(unchanged ? t("현재 흐름을 이 기기의 계정·작품별 저장 공간에 보관했어요.", "Saved this workflow on this device for the current account and project.")
+        : t("저장을 시작한 흐름을 보관했어요. 그 뒤에 편집한 내용은 아직 저장하지 않았어요.", "Saved the workflow from when saving began. Later edits are still unsaved."));
+    } catch (cause) { if (current(task.version, task.signal)) report(cause); }
+    finally { finish(task.version, task.signal); }
   };
   const reload = () => {
+    const task = begin("load"); if (!task) return;
+    setStorageReady(false);
+    void readStored(task.version, task.signal, task.draftVersion);
+  };
+  const importLegacy = () => {
+    if (pendingTask.current) return;
+    setError(""); setNotice("");
     try {
       const saved = loadMotionWorkflowDefinition(window.localStorage, ownerId, projectId);
-      if (!saved) { setNotice(t("이 계정과 작품에 저장한 흐름이 아직 없어요.", "This account and project have no saved workflow yet.")); return; }
-      replaceDraft(saved, true); setNotice(t("저장한 흐름을 다시 불러왔어요.", "Reloaded the saved workflow."));
+      if (!saved) { setNotice(t("가져올 이전 기기 저장본이 없어요.", "There is no previous device save to import.")); return; }
+      replaceDraft(saved, false);
+      setNotice(t("이전 기기 저장본을 초안으로 가져왔어요. 원본은 그대로이며 현재 흐름 저장을 눌러 보관할 수 있어요.", "Imported the previous device save as a draft. The original is untouched. Save the current workflow to keep it."));
     } catch (cause) { report(cause); }
   };
   const importFile = async (file: File) => {
-    const version = ++readVersion.current;
-    setReading(true); setError(""); setNotice("");
+    const task = begin("import"); if (!task) return;
     try {
       if (file.size > MOTION_WORKFLOW_LIMITS.documentBytes) throw new Error("워크플로 파일은 512KiB 이하여야 해요.");
       const next = importMotionWorkflow(await file.text());
-      if (!mounted.current || version !== readVersion.current) return;
+      if (!current(task.version, task.signal) || task.draftVersion !== editVersion.current) return;
       replaceDraft(next, false);
       setNotice(t("JSON 흐름을 가져왔어요. 이 계정과 작품에 보관하려면 저장을 눌러 주세요.", "Imported the workflow JSON. Save to keep it for this account and project."));
-    } catch (cause) { if (mounted.current && version === readVersion.current) report(cause); }
-    finally { if (mounted.current && version === readVersion.current) setReading(false); }
+    } catch (cause) { if (current(task.version, task.signal)) report(cause); }
+    finally { finish(task.version, task.signal); }
   };
   const preview = () => {
     if (!target) return;
@@ -126,15 +180,16 @@ function MotionWorkflowSession({ ownerId, projectId, onPrepare }: Props) {
       setError(""); setNotice(t("방식과 지시를 워크벤치에 전달했어요. 원본·설정·비용을 확인한 뒤 직접 생성하세요.", "Sent the operation and prompt to the workbench. Review sources, settings and cost before generating."));
     } catch (cause) { report(cause); }
   };
-  return <section aria-label={t("제작 흐름", "Production workflow")} className="min-w-0 space-y-5 rounded-3xl border border-line bg-panel p-4 text-fg [word-break:keep-all] sm:p-6">
+  return <section aria-label={t("제작 흐름", "Production workflow")} aria-busy={busy} className="min-w-0 space-y-5 rounded-3xl border border-line bg-panel p-4 text-fg [word-break:keep-all] sm:p-6">
     <header className="space-y-2"><h2 className="text-xl font-bold">{t("제작 흐름", "Production workflow")}</h2><p className="text-sm leading-6 text-fg-2">{t("장면 설명과 원본, 생성·편집·내보내기를 연결해 작업 순서를 설계합니다.", "Connect prompts, sources, generation, editing and export to plan your sequence.")}</p>
       <p className="text-sm leading-6 text-fg-2">{t("전체 흐름 자동 실행은 아직 지원하지 않아요. 계획한 단계는 워크벤치에서 하나씩 확인하고 실행할 수 있어요.", "Automatic execution of the entire workflow is not available yet. Review and run each supported step in the workbench.")}</p></header>
     <div className="space-y-3 rounded-2xl border border-line bg-card p-3">
       <label htmlFor={id + "-title"} className="block text-sm font-semibold">{t("흐름 제목", "Workflow title")}<input id={id + "-title"} className={FIELD + " mt-1"} value={graph.title} maxLength={120} disabled={reading} onChange={(event) => change({ ...graph, title: event.target.value }, [])} /></label>
-      <div className="flex flex-wrap gap-2"><button type="button" className={BUTTON} disabled={reading || !validation.ok} onClick={save}>{t("현재 흐름 저장", "Save current workflow")}</button>
-        <button type="button" className={BUTTON} disabled={reading} onClick={reload}>{t("저장한 흐름 다시 불러오기", "Reload saved workflow")}</button>
+      <div className="flex flex-wrap gap-2"><button type="button" className={BUTTON} disabled={busy || !storageReady || !validation.ok} onClick={() => void save()}>{t("현재 흐름 저장", "Save current workflow")}</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={reload}>{t("저장한 흐름 다시 불러오기", "Reload saved workflow")}</button>
+        <button type="button" className={BUTTON} disabled={busy} onClick={importLegacy}>{t("이전 기기 저장본 가져오기", "Import previous device save")}</button>
         <button type="button" className={BUTTON} disabled={reading || !validation.ok} onClick={() => { try { downloadWorkflow(graph); setError(""); setNotice(t("흐름 설계 JSON을 내보냈어요. 미디어 파일 내보내기와는 별개입니다.", "Exported the workflow definition as JSON. This does not export media files.")); } catch (cause) { report(cause); } }}>{t("흐름 JSON 내보내기", "Export workflow JSON")}</button></div>
-      <label htmlFor={id + "-import"} className="block text-sm">{t("흐름 JSON 가져오기 · 512KiB 이하", "Import workflow JSON · up to 512 KiB")}<input id={id + "-import"} className={FIELD + " mt-1"} type="file" accept=".json,application/json" disabled={reading} onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void importFile(file); }} /></label>
+      <label htmlFor={id + "-import"} className="block text-sm">{t("흐름 JSON 가져오기 · 512KiB 이하", "Import workflow JSON · up to 512 KiB")}<input id={id + "-import"} className={FIELD + " mt-1"} type="file" accept=".json,application/json" disabled={busy} onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void importFile(file); }} /></label>
       <p className="text-xs leading-5 text-fg-2">{t("설계만 저장하며 API 키와 미디어 파일은 포함하지 않아요. 저장은 이 기기에만 적용됩니다. 다시 불러오거나 가져오면 현재 초안이 바뀝니다.", "Only the definition is saved, without API keys or media files. Storage stays on this device. Reloading or importing replaces the current draft.")}</p>
       <p className="text-sm font-medium">{dirty ? t("저장하지 않은 변경이 있어요.", "There are unsaved changes.") : t("현재 흐름을 저장했어요.", "The current workflow is saved.")}</p>
     </div>
@@ -162,8 +217,10 @@ function MotionWorkflowSession({ ownerId, projectId, onPrepare }: Props) {
       </li>)}</ol></>}
       <p className="text-xs leading-5 text-fg-2">{t("준비는 방식과 지시만 옮깁니다. 원본 자산 ID는 연결 메모이며, 실제 파일과 생성 결과는 워크벤치에서 직접 선택하세요.", "Preparation copies only the operation and prompt. Asset IDs are references; choose actual files and generation results in the workbench.")}</p>
     </div>
-    {error && <p role="alert" className="break-words rounded-xl border border-line bg-card p-3 text-sm">{error}</p>}
-    <p role="status" aria-live="polite" className="min-h-6 text-sm leading-6 text-fg-2">{reading ? t("흐름 파일을 읽고 검증하고 있어요.", "Reading and validating the workflow file.") : notice}</p>
+    {(error || storageError) && <p role="alert" className="break-words rounded-xl border border-line bg-card p-3 text-sm">{error || storageError}</p>}
+    <p role="status" aria-live="polite" className="min-h-6 text-sm leading-6 text-fg-2">{pending === "load" ? t("저장한 흐름을 읽고 검증하고 있어요.", "Reading and validating the saved workflow.")
+      : pending === "save" ? t("현재 흐름의 저장 결과를 확인하고 있어요.", "Saving the workflow and verifying the result.")
+      : pending === "import" ? t("흐름 파일을 읽고 검증하고 있어요.", "Reading and validating the workflow file.") : notice}</p>
   </section>;
 }
 

@@ -55,7 +55,7 @@ function frameOutput(timeSec = 1.25): GeneratedVideoFrameOutput {
   const blob = new Blob(["composed frame"], { type: "image/png" });
   return { blob, disclosure: {
     schemaVersion: 1, recordType: "toonstudio-unsigned-video-frame-disclosure", exportedAtIso: "2026-12-09T00:00:00.000Z",
-    output: { sha256: "a".repeat(64), mimeType: "image/png", bytes: blob.size, width: 1080, height: 1920 },
+    output: { sha256: "a".repeat(64), mimeType: "image/png", bytes: blob.size, width: 1080, height: 1920, bitrate: 8_000_000 },
     composition: { timeSec, clipCaption: "구간 대사", timedCaption: "전체 자막", audioIncluded: false },
     aiGeneratedImageSourceIncluded: false, aiAudioInPreviewContext: false, visibleLabel: null,
     verification: { authenticatedSignature: false, c2paSignatureStatus: "not-verified", synthIdStatus: "not-verified", derivedWatermarkPreservation: "not-guaranteed" },
