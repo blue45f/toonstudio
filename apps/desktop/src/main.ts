@@ -35,7 +35,7 @@ import { detectSteamRuntime, SteamworksClient } from "./steam/steamworks.js";
 import { DESKTOP_WINDOW_OPACITY_RESET_SHORTCUT, readDesktopWindowOpacity, restoreDesktopWindowOpacity,
   setDesktopWindowOpacity, type DesktopWindowOpacityHost } from "./window-opacity.js";
 
-import type { DesktopUpdateStatus } from "./preload.js";
+import type { DesktopUpdateStatus } from "./preload.cjs";
 
 let mainWindow: BrowserWindow | null = null;
 const pendingDeepLinks: string[] = [];
@@ -85,7 +85,7 @@ function createWindow(): BrowserWindow {
     minHeight: DESKTOP_MIN_WINDOW.height,
     title: "툰스튜디오",
     webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
+      preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,

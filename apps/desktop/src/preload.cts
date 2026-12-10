@@ -4,9 +4,13 @@
  * 렌더러(웹 앱)에는 최소한의 API만 노출한다. Node API를 직접 주지 않고
  * contextBridge + ipcRenderer로만 주고받는다.
  */
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- Electron sandbox preload에는 CommonJS 정적 import가 필요하다.
+import electron = require("electron");
 
 import type { DesktopWindowOpacityStatus } from "./window-opacity.js";
+import type { IpcRendererEvent } from "electron";
+
+const { contextBridge, ipcRenderer } = electron;
 
 export interface DesktopUpdateStatus {
   state:

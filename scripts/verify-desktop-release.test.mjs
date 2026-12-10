@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import { join } from "node:path";
 
@@ -81,11 +81,12 @@ async function makeDesktopTree(overrides = {}) {
       "autoUpdater.checkForUpdates();\n" +
       "contextIsolation: true,\n" +
       "nodeIntegration: false,\n" +
+      'sandbox: true, preload: path.join(__dirname, "preload.cjs"),\n' +
       "detectSteamRuntime();\n",
     "utf8",
   );
   await writeFile(
-    join(desktop, "src", "preload.ts"),
+    join(desktop, "src", "preload.cts"),
     "contextBridge.exposeInMainWorld(\"toonstudioDesktop\", api);\n",
     "utf8",
   );
@@ -181,6 +182,18 @@ test("버전 불일치와 캡슐 크기 오류를 잡는다", async () => {
       result.failures.some((failure) => failure.includes("header-capsule.png")),
       result.failures.join("\n"),
     );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("sandbox 창이 ESM preload를 지정하면 실패한다", async () => {
+  const root = await makeDesktopTree();
+  try {
+    const mainPath = join(root, "apps", "desktop", "src", "main.ts");
+    const source = await readFile(mainPath, "utf8");
+    await writeFile(mainPath, source.replace("preload.cjs", "preload.js"), "utf8");
+    assert.equal(verifyDesktopRelease(root).failures.filter((failure) => failure.includes("CommonJS preload")).length, 1);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

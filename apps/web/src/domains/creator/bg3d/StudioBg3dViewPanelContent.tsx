@@ -1,5 +1,5 @@
 import { StudioBg3dSectionPanel } from "./StudioBg3dSectionPanel";
-import { StudioBg3dShotList } from "./StudioBg3dShotList";
+import { StudioBg3dShotList, type StudioBg3dShotOutputViewport } from "./StudioBg3dShotList";
 import type { StudioBg3dShotAspectCommand } from "./studio-bg3d-shot-aspect-authoring";
 import { useBilingual, formatI18nTemplate, translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import type { Scene3dInplaceToolsBridge } from "../scene3d/integration/scene3d-inplace-contract";
@@ -186,6 +186,7 @@ export interface StudioBg3dViewPanelProps extends StudioBg3dWorkbenchHostPorts {
   /** 시네마틱 디렉터의 컷 비율을 문서 캡처 프레임 비율(output.exportAspectRatio)에 잇는 명령. */
   readonly onSetCaptureAspectRatio?: (ratio: number | null) => void;
   readonly onEditShotAspect?: StudioBg3dShotAspectCommand; readonly shotThumbnails?: import("./useStudioBg3dShotThumbnails").StudioBg3dShotThumbnails;
+  readonly shotOutputViewport?: StudioBg3dShotOutputViewport;
   /**
    * 임의 각도 일괄 캡처 결과 문서(후보 샷 세트 추가 또는 후보 적용)를 한 번의
    * 커밋으로 반영한다. 없으면 다각도 캡처 패널 자체가 표시되지 않는다.
@@ -418,7 +419,7 @@ export function StudioBg3dViewPanel({
   aiReferenceBusy = false,
   aiReferenceDisabled = false,
   onOpenPrecisionModeler, onSyncCameraTo2dPerspective,
-  onCaptureMultiAngleBatch, onEditShotAspect, shotThumbnails,
+  onCaptureMultiAngleBatch, onEditShotAspect, shotThumbnails, shotOutputViewport,
 }: StudioBg3dViewPanelProps) {
   const tiledCopy = useBilingual("scene3d-tiled-output");
   const {
@@ -872,7 +873,8 @@ export function StudioBg3dViewPanel({
 
                   <StudioBg3dShotList document={sceneBaseDocument} excludedIds={shotBatchExcludedIds}
                     onSetExcludedIds={setShotBatchExcludedIds} onApply={applySavedShot} onMove={moveSavedShot} onRemove={removeSavedShot}
-                    onEditAspect={onEditShotAspect} thumbnails={shotThumbnails} disabled={isCapturing || isBatchRenderingShots || isRestoringScene || physicsInteractionLocked} />
+                    onEditAspect={onEditShotAspect} viewport={shotOutputViewport} thumbnails={shotThumbnails}
+                    disabled={isCapturing || isBatchRenderingShots || isRestoringScene || physicsInteractionLocked} />
                 </div>
 
                 <div className="mb-1">
