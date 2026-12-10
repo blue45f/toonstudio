@@ -1106,6 +1106,7 @@ scripts/free-infrastructure-policy.test.mjs
 scripts/generate-creator-bundle-theme-packs.test.mjs
 scripts/generate-latent-pigment-model.test.ts
 scripts/ir-static-deck.test.ts
+scripts/knip-browser-imports.test.mjs
 scripts/lib/character-psd-reference-compositor.test.mjs
 scripts/lib/compact-svg-structure.test.mjs
 scripts/lib/edge-asset-cache-policy.test.mjs
