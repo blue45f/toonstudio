@@ -198,6 +198,7 @@ export function StudioInspectorCanvasControls({
             </button>
             <span
               className="numeral w-12 text-center text-xs"
+              data-studio-document-width={canvasWidth}
               aria-label={localizeText(t, "높이 {height}px", "studio.canvas.heightValue").replace("{height}", String(canvasHeight))}
             >
               {canvasHeight}
