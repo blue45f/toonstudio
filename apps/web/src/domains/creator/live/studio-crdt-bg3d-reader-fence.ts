@@ -1,4 +1,4 @@
-import { STUDIO_AUTHORING_READER_CAPABILITIES, studioAuthoringCrdtReaders } from "@toonstudio/contracts/studio-authoring-reader";
+import { isStudioCrdtTextLayoutRecordKey, STUDIO_AUTHORING_READER_CAPABILITIES, studioAuthoringCrdtReaders } from "@toonstudio/contracts/studio-authoring-reader";
 import { STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
 import { hasStudioPreservedDrawReaderCrdt as hasPreservedReader, STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY, STUDIO_PRESERVED_DRAW_METADATA_STROKE_VERSION } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import * as Y from "yjs";
@@ -47,8 +47,9 @@ export function studioCrdtBg3dReaderMetadata(document: StudioCrdtDocument, scope
   const required: string[] = bg3d || workCut ? [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY] : [];
   if (workCut) required.push(STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY);
   if (hasStudioPreservedDrawReaderCrdt(doc) || pending.includes(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY)) required.push(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY);
+  const authoring = authoringReaders(doc);
   for (const capability of STUDIO_AUTHORING_READER_CAPABILITIES) {
-    if (authoringReaders(doc).includes(capability) || pending.includes(capability)) required.push(capability);
+    if (authoring.includes(capability) || pending.includes(capability)) required.push(capability);
   }
   return required.length ? { readerCapabilities: STUDIO_CRDT_READER_CAPABILITIES, requiredReaderCapabilities: required,
     ...(bg3d || workCut ? { artifactScope: workCut ? "work" : scope?.() ?? "origin" } : {}) } : {};
@@ -126,6 +127,7 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
     || STUDIO_AUTHORING_READER_CAPABILITIES.some((capability) => meta.requiredReaderCapabilities?.includes(capability))
     || incomingItems.some((item) => item instanceof Y.Item && (
       /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points)$/.test(item.parentSub ?? "")
+      || isStudioCrdtTextLayoutRecordKey(item.parentSub)
       || item.parentSub === null && item.content.getContent().some((value) => value !== null
         && typeof value === "object" && ("generatorVersion" in value || "vertices" in value))));
   // 부모 key가 생략된 Yjs 증분과 아직 causal하게 풀리지 않은 기록도 최신 원본을 합친 뒤 판정한다.

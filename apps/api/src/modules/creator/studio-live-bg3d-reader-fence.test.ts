@@ -1,7 +1,8 @@
 import { StudioLiveRoomTransitionCoordinator } from "./studio-live-room-transition-coordinator";
 import { describe, expect, it, vi } from "vitest";
+import { STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY as TEXT_LAYOUT } from "@toonstudio/contracts/studio-authoring-reader";
 import { STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY as CAP, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY as VRM_CAP } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
-import { broadcastStudioBg3dReaderSafe, resetStudioBg3dReaderRoom, joinStudioBg3dReaderRoom, studioRequiredReaderRoom, studioSupportedReaderRooms } from "./studio-live-bg3d-reader-fence";
+import { broadcastStudioBg3dReaderSafe, resetStudioBg3dReaderRoom, joinStudioBg3dReaderRoom, studioAllReaderRooms, studioRequiredReaderRoom, studioSupportedReaderRooms } from "./studio-live-bg3d-reader-fence";
 import type { StudioLiveGatewayHost } from "./studio-live-gateway-host";
 import type { StudioLiveSocket } from "./studio-live.protocol";
 
@@ -49,6 +50,26 @@ describe("6패스 수신 reader fence", () => {
     expect(old.disconnect).toHaveBeenCalledWith(true); expect(current.disconnect).not.toHaveBeenCalled();
     expect(studioSupportedReaderRooms("work-room", [CAP])).not.toContain(studioRequiredReaderRoom("work-room", [CAP, preserved]));
     expect(studioSupportedReaderRooms("work-room", [CAP, preserved])).toContain(studioRequiredReaderRoom("work-room", [CAP, preserved]));
+  });
+  it.each(["work-room", "work-room:binary"])("%s의 조판 변경은 벡터 원본까지 함께 지원하는 방으로만 보낸다", async (room) => {
+    const h = harness();
+    const vector = "procedural-svg.v1", required = [TEXT_LAYOUT, vector];
+    const old = { id: "old", data: { studioReaderCapabilities: [CAP, vector] }, emit: vi.fn(), disconnect: vi.fn() };
+    const current = { id: "current", data: { studioReaderCapabilities: [CAP, ...required] }, emit: vi.fn(), disconnect: vi.fn() };
+    const currentRooms = studioSupportedReaderRooms(room, current.data.studioReaderCapabilities);
+    const target = studioRequiredReaderRoom(room, [CAP, ...required]);
+    h.fetchSockets.mockResolvedValue([old, current]);
+    await broadcastStudioBg3dReaderSafe(h.host, h.sender, room, "update", { baselineShift: 4 }, required);
+    const [targets] = vi.mocked(h.sender.to).mock.calls[0] ?? [];
+    expect(targets).toContain(target);
+    expect(targets).not.toContain(studioRequiredReaderRoom(room, [CAP, TEXT_LAYOUT]));
+    for (const oldRoom of studioSupportedReaderRooms(room, old.data.studioReaderCapabilities)) expect(targets).not.toContain(oldRoom);
+    expect(h.emit).toHaveBeenCalledExactlyOnceWith("update", { baselineShift: 4 });
+    expect(old.emit).toHaveBeenCalledExactlyOnceWith("studio:error", expect.objectContaining({ requiredReaderCapabilities: required }));
+    expect(old.disconnect).toHaveBeenCalledWith(true);
+    expect(current.disconnect).not.toHaveBeenCalled();
+    expect(currentRooms.filter((name) => name.includes(TEXT_LAYOUT))).toEqual([target]);
+    expect(studioAllReaderRooms(room, new Set(currentRooms))).toContain(target);
   });
 });
 
