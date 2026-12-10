@@ -84,7 +84,7 @@ describe("저장된 이미지 설명을 현재 제작 초안에 추가", () => {
     const route = screen.getByTestId("route-state").textContent;
     fireEvent.click(screen.getByRole("button", { name: /^영상 만들기/u }));
     expect(screen.getByTestId("creative-media-workbench")).toBe(workbench);
-    expect(screen.getByTestId("route-state").textContent).toBe(route);
+    expect(screen.getByTestId("route-state").textContent).toBe(route?.replace("tool=image-create", "tool=video-create"));
     fireEvent.change(prompt(), { target: { value: "영상 초안" } });
     openResults();
     await screen.findByText(selected);
@@ -109,6 +109,7 @@ describe("저장된 이미지 설명을 현재 제작 초안에 추가", () => {
     expect(prompt().value).toBe(selected);
     expect(document.activeElement).toBe(prompt());
     expect(screen.getByRole("heading", { name: "이미지 만들기" })).toBeTruthy();
+    expect(screen.getByTestId("route-state").textContent).toBe("?view=tools&tool=image-create&id=manuscript-a");
   });
 
   it("이미지 초안에 설명을 더하면 기존 동의가 해제되고 새 동의 뒤에만 현재 요청을 보낸다", async () => {

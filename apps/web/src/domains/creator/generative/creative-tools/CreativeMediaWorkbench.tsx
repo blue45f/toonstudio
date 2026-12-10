@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -52,10 +52,9 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer
   const bt = useBilingual("studio.creative.workbench");
   const location = useLocation();
   const currentLocation = useRef(location); currentLocation.current = location;
-  const routeToolId = new URLSearchParams(location.search).get("tool");
-  const [selection, setSelection] = useState<{ readonly routeToolId: string | null; readonly tool: CreativeTool } | null>(null);
-  const tool = selection?.routeToolId === routeToolId ? selection.tool
-    : CREATIVE_TOOLS.find((item) => item.id === routeToolId) ?? IMAGE_PROMPT_TOOL;
+  const [params, setParams] = useSearchParams();
+  const toolId = params.get("tool");
+  const tool = creativeTool(CREATIVE_TOOLS.some((item) => item.id === toolId) && toolId ? toolId : "image-create");
   const [prompts, setPrompts] = useState<Record<string, string>>({});
   const imagePromptInput = useRef<HTMLTextAreaElement>(null);
   const focusImagePromptOnOpen = useRef(false);
@@ -100,8 +99,7 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer
     focusImagePromptOnOpen.current = false;
     handoff.current?.abort();
     setLocalError(""); setNotice("");
-    // 도구 선택은 현재 작업실에서 끝낸다. 쿼리를 바꾸면 상위 라우트가 작업실을 새로 연다.
-    setSelection({ routeToolId, tool: selected });
+    setParams((previous) => { const next = new URLSearchParams(previous); next.set("view", "tools"); next.set("tool", selected.id); return next; }, { replace: true });
   };
   function useDescription(description: string) {
     if (apiKey !== readKey() || currentLocation.current !== location) return;
