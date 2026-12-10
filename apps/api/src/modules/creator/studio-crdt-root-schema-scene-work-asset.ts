@@ -1,4 +1,5 @@
 import { isStudioProceduralSvgReference, parseStudioProceduralSvgSource, parseStudioProceduralSvgSourceUri } from "@toonstudio/contracts/studio-procedural-svg";
+import { isValidStudioCrdtTextLayoutProperty, STUDIO_CRDT_TEXT_LAYOUT_KEYS } from "@toonstudio/contracts/studio-authoring-reader";
 import * as Y from "yjs";
 
 import {
@@ -67,6 +68,7 @@ export const STUDIO_CRDT_SCENE_KEYS_BY_TYPE = {
     "shadowColor", "shadowBlur", "shadowOffsetX", "shadowOffsetY", "shadowOpacity",
     "fillType", "gradientColorStart", "gradientColorEnd", "gradientDirection", "gradient",
     "textPath", "skewX", "skewY", "stickyNotePresetId", "stickyNoteFill",
+    ...STUDIO_CRDT_TEXT_LAYOUT_KEYS,
   ]),
   bubble: new Set([
     ...STUDIO_CRDT_COMMON_SCENE_KEYS,
@@ -105,6 +107,21 @@ export const STUDIO_CRDT_SCENE_KEYS_BY_TYPE = {
 } as const;
 
 export type StudioCrdtSceneType = keyof typeof STUDIO_CRDT_SCENE_KEYS_BY_TYPE;
+
+export function readStudioCrdtSceneProperties(
+  record: Y.Map<unknown>, type: StudioCrdtSceneType, metadataKeys: ReadonlySet<string>
+): Record<string, unknown> | null {
+  const props = readReservedProperties(record, STUDIO_CRDT_SCENE_KEYS_BY_TYPE[type], metadataKeys);
+  if (!props || type !== "text") return props;
+  // 덮어쓴 base 값도 나중에 되살아날 수 있으므로 현재 표시 값만 검사하지 않는다.
+  for (const key of STUDIO_CRDT_TEXT_LAYOUT_KEYS) {
+    for (const prefix of ["base:", "prop:"] as const) {
+      const storedKey = prefix + key;
+      if (record.has(storedKey) && !isValidStudioCrdtTextLayoutProperty(key, record.get(storedKey))) return null;
+    }
+  }
+  return props;
+}
 
 export const STUDIO_CRDT_REQUIRED_SCENE_KEYS: Record<StudioCrdtSceneType, readonly string[]> = {
   text: ["text", "x", "y", "width", "fontSize", "fill", "rotation"],

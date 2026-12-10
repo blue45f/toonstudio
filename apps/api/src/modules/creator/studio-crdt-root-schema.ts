@@ -66,7 +66,7 @@ import {
 } from "./studio-crdt-root-schema-primitives";
 import {
   STUDIO_CRDT_REQUIRED_SCENE_KEYS,
-  STUDIO_CRDT_SCENE_KEYS_BY_TYPE,
+  readStudioCrdtSceneProperties,
   STUDIO_WORK_ASSET_TYPE_SET,
   hasTopologyStudioCrdtReferenceProps,
   hasValidStudioFilterMaskSurfaceReferences,
@@ -163,9 +163,9 @@ export function snapshotStudioWorkAssetReferences(
       !(record instanceof Y.Map) ||
       record.get("type") !== "reference"
     ) continue;
-    const props = readReservedProperties(
+    const props = readStudioCrdtSceneProperties(
       record,
-      STUDIO_CRDT_SCENE_KEYS_BY_TYPE.reference,
+      "reference",
       metadataKeys
     );
     if (!props) continue;
@@ -302,7 +302,7 @@ function validateSceneElementRoot(id: string, record: Y.Map<unknown>): boolean {
   ) {
     return false;
   }
-  const props = readReservedProperties(record, STUDIO_CRDT_SCENE_KEYS_BY_TYPE[type], metadataKeys);
+  const props = readStudioCrdtSceneProperties(record, type, metadataKeys);
   if (!props || !hasValidStudioBundleSceneCredit(type, props, record)) return false;
   for (const key of STUDIO_CRDT_REQUIRED_SCENE_KEYS[type]) {
     if (!(key in props)) return false;

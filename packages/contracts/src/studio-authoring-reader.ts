@@ -1,7 +1,35 @@
 import { isStudioCanvasWidth, isStudioFramePolygonPoints, parseStudioEditableFrameSource, STUDIO_AUTHORING_GEOMETRY_CAPABILITY } from "./studio-authoring-geometry";
 import { parseStudioProceduralSvgSource, parseStudioProceduralSvgRenderUri, STUDIO_PROCEDURAL_SVG_CAPABILITY } from "./studio-procedural-svg";
 
-export const STUDIO_AUTHORING_READER_CAPABILITIES = [STUDIO_PROCEDURAL_SVG_CAPABILITY, STUDIO_AUTHORING_GEOMETRY_CAPABILITY] as const;
+export const STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY = "studio-crdt-text-layout-v1";
+export const STUDIO_AUTHORING_READER_CAPABILITIES = [
+  STUDIO_PROCEDURAL_SVG_CAPABILITY, STUDIO_AUTHORING_GEOMETRY_CAPABILITY, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY,
+] as const;
+
+const isBoolean = (value: unknown) => typeof value === "boolean";
+const isLayoutNumber = (value: unknown) => typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 10_000_000;
+const textLayoutValidators = {
+  wrapInBox: isBoolean,
+  flowInsideCircle: isBoolean,
+  flowInsideTriangle: isBoolean,
+  flowEllipseHeight: isLayoutNumber,
+  flowShapeId: (value: unknown) => typeof value === "string" && value.length <= 160 && !value.includes("\0"),
+  baselineShift: isLayoutNumber,
+  dominantBaseline: (value: unknown) => value === "alphabetic" || value === "central" || value === "hanging" || value === "ideographic",
+  alignmentBaseline: (value: unknown) => value === "alphabetic" || value === "central" || value === "hanging",
+};
+export const STUDIO_CRDT_TEXT_LAYOUT_KEYS = Object.keys(textLayoutValidators);
+
+/** 조판 필드만 검사한다. 다른 속성의 허용 여부와 검증은 호출자가 담당한다. */
+export function isValidStudioCrdtTextLayoutProperty(key: string, value: unknown): boolean {
+  return !Object.hasOwn(textLayoutValidators, key) || textLayoutValidators[key as keyof typeof textLayoutValidators](value);
+}
+
+export function isStudioCrdtTextLayoutRecordKey(key: string | null): boolean {
+  const property = key?.match(/^(?:base|prop|unset):(.+)$/u)?.[1];
+  return property !== undefined && Object.hasOwn(textLayoutValidators, property);
+}
+
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -32,6 +60,7 @@ export type StudioAuthoringPendingDecoder = (update: Uint8Array) => readonly { r
 export function studioAuthoringCrdtReaders(doc: AuthoringCrdtDocument, decodePending?: StudioAuthoringPendingDecoder): string[] {
   const required = new Set<string>();
   const inspect = (key: string | null, value: unknown) => {
+    if (isStudioCrdtTextLayoutRecordKey(key)) required.add(STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY);
     if (key === "base:proceduralSvg" || key === "prop:proceduralSvg") required.add(STUDIO_PROCEDURAL_SVG_CAPABILITY);
     if (["base:canvasW", "prop:canvasW", "base:editableFrame", "prop:editableFrame"].includes(key ?? "")
       || ((key === "base:points" || key === "prop:points") && Array.isArray(value) && value.length !== 8)) required.add(STUDIO_AUTHORING_GEOMETRY_CAPABILITY);

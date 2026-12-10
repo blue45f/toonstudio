@@ -96,7 +96,7 @@ export function beginCrdtBinarySelectionCleanup(
       }
     }
     await selection.socket.leave(studioLiveCrdtBinaryRoom(selection.workId));
-    for (const room of studioAllReaderRooms(studioLiveCrdtBinaryRoom(selection.workId))) await selection.socket.leave(room);
+    for (const room of studioAllReaderRooms(studioLiveCrdtBinaryRoom(selection.workId), selection.socket.rooms)) await selection.socket.leave(room);
   })();
   selection.cleanup = cleanup;
   return cleanup;
