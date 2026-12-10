@@ -114,8 +114,9 @@ export function recordIllustrationFalRecoveryState(
   }
   const original: unknown = JSON.parse(snapshot.raw);
   if (!original || typeof original !== "object" || Array.isArray(original)) throw new IllustrationFalQueueError("invalid-receipt", "요청 기록 원문을 확인하지 못했어요.");
-  const recoveryState = receipt.recoveryState === "cancel-requested" && (state === "queued" || state === "running")
-    ? "cancel-requested" : state;
+  const recoveryState = (receipt.recoveryState === "cancel-requested" || receipt.recoveryState === "completed")
+    && (state === "queued" || state === "running")
+    ? receipt.recoveryState : state;
   const next = { ...original, ...receipt, version: 2 as const, accountScope: receipt.accountScope,
     recoveryState, checkedAtIso: new Date().toISOString() };
   writeIllustrationFalReceipt(snapshot.storage, snapshot.key, next, snapshot.raw);
