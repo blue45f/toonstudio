@@ -124,6 +124,39 @@ describe("교육 기관용 반·과제 관리 서비스", () => {
     expect(invites.items[0]?.usedCount).toBe(1);
   });
 
+  it("반 관리자만 학생 일회용 초대를 한꺼번에 발급하고 목록에는 원문을 남기지 않는다", async () => {
+    const { institutions, store } = setup();
+    const { classRow } = await setupClass(institutions);
+    for (const body of [{ count: 0 }, { count: 51 }, { count: 1.5 }, { count: "1" }, { count: 1, role: "instructor" }]) {
+      await expect(institutions.createStudentInvites(OWNER, classRow.id, body)).rejects.toMatchObject({ status: 400 });
+    }
+    for (const actor of [undefined, STRANGER]) {
+      await expect(institutions.createStudentInvites(actor, classRow.id, { count: 1 })).rejects.toMatchObject({ status: 403 });
+    }
+    expect(await store.listInvitesByClass(classRow.id)).toHaveLength(0);
+    const { items } = await institutions.createStudentInvites(OWNER, classRow.id, { count: 5 });
+    expect(new Set(items.map((it) => it.code)).size).toBe(5);
+    const list = await institutions.listInvites(OWNER, classRow.id);
+    expect(list.items).toHaveLength(5);
+    for (const entry of items) {
+      expect(entry.invite).toMatchObject({ maxUses: 1, usedCount: 0, role: "student" });
+      expect(JSON.stringify(list)).not.toContain(entry.code);
+      expect(JSON.stringify(await store.listInvitesByClass(classRow.id))).not.toContain(entry.code);
+    }
+    const [first, second] = items;
+    if (!first || !second) throw new Error("학생 코드가 부족합니다.");
+    const other = await setupClass(institutions);
+    await expect(institutions.revokeInvite(OWNER, other.classRow.id, first.invite.id)).rejects.toMatchObject({ status: 404 });
+    await expect(institutions.revokeInvite(STRANGER, classRow.id, first.invite.id)).rejects.toMatchObject({ status: 403 });
+    const revoked = await institutions.revokeInvite(OWNER, classRow.id, first.invite.id);
+    expect(revoked.invite.revokedAt).toBeTruthy();
+    expect(await institutions.revokeInvite(OWNER, classRow.id, first.invite.id)).toEqual(revoked);
+    await expect(institutions.joinClassWithInvite(STUDENT_1, first)).rejects.toMatchObject({ status: 409 });
+    const joins = await Promise.allSettled([STUDENT_1, STUDENT_2].map((user) => institutions.joinClassWithInvite(user, second)));
+    expect(joins.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(await store.listClassMembers(classRow.id)).toHaveLength(1);
+  });
+
   it("만료·취소·횟수 소진된 초대 코드는 쓸 수 없다", async () => {
     const { store, institutions } = setup();
     const { classRow } = await setupClass(institutions);

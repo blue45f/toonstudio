@@ -25,6 +25,7 @@ import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
 import { StudioBg3dReadinessBadge } from "./StudioBg3dReadinessBadge";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
+import { StudioBg3dStoryCamera } from "./StudioBg3dStoryCamera";
 import { StudioBg3dWebglRecoveryNotice } from "./StudioBg3dWebglRecoveryNotice";
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
 import { executeShelfEntryOnHost } from "./studio-stage-actor-spawner";
@@ -109,6 +110,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
     deletingModelId,
     webXrSessionState,
     requestUserClose,
+    updateCameraLens,
   } = h;
   const [urlRequestedStage] = useState<string>(() => {
     if (typeof h.initialUnifiedStage === "string" && h.initialUnifiedStage.trim()) {
@@ -569,6 +571,14 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               lowQualityActive={Boolean(h.resourceRecovery?.lowQualityActive)}
               onReopenLowQuality={h.resourceRecovery?.reopenLowQuality}
               onReturnTo2d={h.resourceRecovery?.returnTo2d ?? requestUserClose}
+            />
+            <StudioBg3dStoryCamera
+              key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex])}
+              disabled={isCapturing || isLiveCapturing || isBatchRenderingShots || deletingModelId !== null
+                || h.isRestoringScene === true || h.physicsInteractionLocked === true}
+              updateCameraLens={typeof updateCameraLens === "function"
+                ? (patch) => updateCameraLens(patch) === true
+                : undefined}
             />
           </div>
         ) : null}

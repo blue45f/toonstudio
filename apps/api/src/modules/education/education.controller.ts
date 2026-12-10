@@ -77,12 +77,34 @@ export class EducationController {
   }
 
   @Post("education/classes/:classId/invites")
+  @Header("Cache-Control", "private, no-store, max-age=0")
   createInvite(
     @Headers("x-user-id") userId: string | undefined,
     @Param("classId") classId: string,
     @Body() body: unknown,
   ) {
     return this.institutions.createInvite(userId, classId, body);
+  }
+
+  @Post("education/classes/:classId/invites/students")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  createStudentInvites(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+    @Body() body: unknown,
+  ) {
+    return this.institutions.createStudentInvites(userId, classId, body);
+  }
+
+  @Post("education/classes/:classId/invites/:inviteId/revoke")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  revokeInvite(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+    @Param("inviteId") inviteId: string,
+  ) {
+    return this.institutions.revokeInvite(userId, classId, inviteId);
   }
 
   @Get("education/classes/:classId/invites")

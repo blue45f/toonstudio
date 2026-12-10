@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { chromium, expect as playwrightExpect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer } from "vite";
+import { verifyBoard } from "./lib/community-board-browser.mjs";
 
 const expect = playwrightExpect.configure({ timeout: 20_000 });
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -32,14 +33,16 @@ if (selectedProfile && !profiles.some((profile) => profile.name === selectedProf
 if (selectedTheme && !themes.includes(selectedTheme)) throw new Error("검증 theme은 light, dark 또는 contrast여야 합니다.");
 const requestedProfiles = profiles.filter((profile) => (!selectedProfile || profile.name === selectedProfile) && (!selectedTheme || profile.theme === selectedTheme));
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const withTone = (profile) => profile.theme !== "dark";
+const toneCaptions = Buffer.from("WEBVTT\n\n00:00.000 --> 00:01.000\n[낮은 신호음]\n\n00:01.000 --> 00:02.500\n[높은 신호음]\n", "utf8");
 const report = {
   scope: "실제 BoardManuscriptTools/BoardPostLink/CommunityAttachmentComposer/useCommunityUploads/useFanCafeComposerDraft/useFanCafePostSubmission/CommunityPostAttachments, 제품 CSS, 인증 스토어. 클립보드는 대역.",
   audioScope: "실제 원본 바이트는 변경하지 않습니다. 웹 영상은 무음 미리보기이며 원본 소리 재생은 다운로드 경로입니다.",
   captionReview: {
-    rule: "video-caption", wcag: "SC 1.2.2", reviewOutcome: "fixture-only-inapplicable",
-    basis: "axe의 needs review 항목 중 오디오 트랙이 전혀 없는 합성 WebM의 한 video 노드만 적용 대상이 아님을 판정합니다. muted 설정만으로 면제하지 않습니다.",
-    method: "수동 검토 기준을 코드로 재확인합니다. 오디오 트랙 0개, 원본·다운로드 SHA-256 일치, 단일 노드, 기본·실제 무음, 재생 중 무음 유지, native controls 없음, 안내와 원본 다운로드 연결이 모두 필요합니다.",
-    limits: "임의의 사용자 원본에는 음성이 있을 수 있습니다. 음성이 있는 원본과 다운로드 후 재생 접근성, SC 1.2.1의 영상 대체 설명, 사이트 전체 WCAG 준수 여부는 검증하지 않습니다.",
+    rule: "video-caption", wcag: "SC 1.2.2", reviewOutcome: "fixture-specific",
+    basis: "어두운 테마의 합성 WebM은 오디오 트랙이 없을 때만 적용 대상에서 제외합니다. 밝은 테마와 고대비 테마에서는 두 음높이에 맞는 자막을 각각 확인합니다.",
+    method: "원본·다운로드 SHA-256, 단일 영상의 실제·기본 무음, 재생 중 무음, 안내와 다운로드 동선을 확인합니다. 소리 포함 원본은 Opus 트랙과 자막 파일 인증 읽기, 활성 큐의 시간·문구, 끄기·켜기, 전체 자막을 추가로 검사합니다.",
+    limits: "합성 신호음과 자막의 대응만 검증합니다. 실제 사용자 음성의 정확도, 다운로드 후 재생 접근성, SC 1.2.1의 영상 대체 설명, 사이트 전체 WCAG 준수 여부는 검증하지 않습니다.",
     sources: [
       "https://dequeuniversity.com/rules/axe/4.14/video-caption",
       "https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md",
@@ -89,7 +92,8 @@ async function fixtureApi(request, response, pathname) {
     const input = await inputJson(request);
     assert.deepEqual(Object.keys(input).sort(), ["byteLength", "contentType", "fileName", "operationId"]);
     assert.match(input.operationId, /^[a-f0-9-]{36}$/u); assert.ok(input.byteLength > 0 && input.byteLength <= 16 * 1024 * 1024);
-    assert.ok(["text/markdown", "video/webm"].includes(input.contentType), "fixture가 제공한 두 실제 파일만 접수합니다.");
+    assert.ok(["text/markdown", "video/webm", "text/plain"].includes(input.contentType), "fixture가 제공한 파일만 접수합니다.");
+    if (input.contentType === "text/plain") assert.equal(input.fileName, "수업-영상.vtt.txt");
     const existing = [...fixture.rows.values()].find((row) => row.operationId === input.operationId && row.owner === actor);
     const row = existing ?? { ...input, id: randomUUID(), owner: actor, state: "reserved", expiresAt: new Date(Date.now() + 86_400_000).toISOString() };
     fixture.rows.set(row.id, row); json(response, 201, { attachmentId: row.id, expiresAt: row.expiresAt }); return;
@@ -119,7 +123,8 @@ async function fixtureApi(request, response, pathname) {
   if (pathname === "/api/community/posts" && request.method === "POST") {
     const input = await inputJson(request); assert.equal(input.scope, "cafe"); assert.equal(input.targetId, "browser-attachments");
     assert.ok(input.title.trim().length >= 2 && input.text.includes("\n"));
-    assert.equal(input.attachmentIds.length, 2); assert.equal(new Set(input.attachmentIds).size, 2);
+    const count = fixture.captioned ? 3 : 2;
+    assert.equal(input.attachmentIds.length, count); assert.equal(new Set(input.attachmentIds).size, count);
     const rows = input.attachmentIds.map((id) => fixture.rows.get(id));
     assert.ok(rows.every((row) => row && row.owner === actor && row.state === "ready"));
     const id = randomUUID();
@@ -134,7 +139,7 @@ async function fixtureApi(request, response, pathname) {
   const match = /^\/api\/community\/posts\/([^/]+)\/attachments\/([^/]+)\/content$/u.exec(pathname);
   if (match && request.method === "GET") {
     const row = fixture.rows.get(match[2]);
-    assert.ok(row && row.state === "bound" && row.postId === match[1], "실제 게시물과 결합되지 않은 파일을 읽었습니다.");
+    assert.ok(row && row.owner === actor && row.state === "bound" && row.postId === match[1], "첨부 권한 또는 게시물 연결을 확인하지 못했습니다.");
     const headers = { "Content-Type": row.contentType, "Cache-Control": "private, no-store, max-age=0", "X-Content-Type-Options": "nosniff" };
     if (row.contentType === "video/webm") headers["Content-Length"] = String(row.bytes.length);
     response.writeHead(200, headers);
@@ -165,10 +170,14 @@ async function capture(page, key, state, result, previewEvidence) {
   const manualVerified = []; const unresolved = [];
   for (const issue of incomplete) {
     const target = issue.nodes[0]?.target;
-    if (state === "video-playing" && issue.id === "video-caption" && issue.nodes.length === 1
+    if (["video-playing", "caption-transcript"].includes(state) && issue.id === "video-caption" && issue.nodes.length === 1
       && target?.length === 1 && target[0] === "video" && previewEvidence?.verified === true
       && await page.locator("video").count() === 1 && await page.getByTestId("published-attachments").locator("video").count() === 1) {
-      manualVerified.push({ ...issue, outcome: "inapplicable-no-audio-in-this-fixture", evidence: previewEvidence });
+      if (previewEvidence.sourceAudioTracks === 0 && state === "video-playing" && !withTone(result.profile)) {
+        manualVerified.push({ ...issue, outcome: "inapplicable-no-audio-in-this-fixture", evidence: previewEvidence });
+      } else if (previewEvidence.sourceAudioTracks === 1 && withTone(result.profile) && previewEvidence.captionEvidence?.verified) {
+        manualVerified.push({ ...issue, outcome: "verified-two-tone-caption-timing", evidence: previewEvidence });
+      } else unresolved.push(issue);
     } else unresolved.push(issue);
   }
   result.states.push({ state, screenshot, ...facts, incomplete, manualVerified, unresolved,
@@ -177,30 +186,92 @@ async function capture(page, key, state, result, previewEvidence) {
   log(`${key} ${state}: overflow=${facts.overflow}/${facts.scopeOverflow}, axe=${axe.violations.length}, manualVerified=${manualVerified.length}, unresolved=${unresolved.length}, smallTargets=${facts.smallTargets.length}`);
 }
 
-async function makeVideo(page) {
-  const result = await page.evaluate(async () => {
+async function makeVideo(page, captioned) {
+  const result = await page.evaluate(async (hasTone) => {
     const canvas = document.createElement("canvas"); canvas.width = 96; canvas.height = 64;
     const context = canvas.getContext("2d"); if (!context) throw new Error("영상 fixture canvas가 없어요.");
     const stream = canvas.captureStream(12);
-    const type = ["video/webm;codecs=vp9", "video/webm;codecs=vp8"].find((value) => MediaRecorder.isTypeSupported(value));
+    const type = ["video/webm;codecs=vp9", "video/webm;codecs=vp8"].map((value) => hasTone ? value + ",opus" : value)
+      .find((value) => MediaRecorder.isTypeSupported(value));
     if (!type) throw new Error("이 Chrome은 WebM 녹화를 지원하지 않아요.");
+    // 스피커와 마이크를 사용하지 않고 녹화 입력에만 신호음을 연결한다.
+    const audio = hasTone ? new AudioContext() : null;
+    const oscillator = audio?.createOscillator();
+    if (audio && oscillator) {
+      await audio.resume();
+      const destination = audio.createMediaStreamDestination();
+      oscillator.connect(destination);
+      stream.addTrack(destination.stream.getAudioTracks()[0]);
+      oscillator.frequency.setValueAtTime(330, audio.currentTime);
+      oscillator.frequency.setValueAtTime(660, audio.currentTime + 1);
+      oscillator.start();
+    }
     const recorder = new MediaRecorder(stream, { mimeType: type }); const chunks = [];
     recorder.addEventListener("dataavailable", (event) => { if (event.data.size) chunks.push(event.data); });
     const stopped = new Promise((resolve, reject) => { recorder.addEventListener("stop", resolve, { once: true }); recorder.addEventListener("error", reject, { once: true }); });
     let frame = 0; const draw = () => { context.fillStyle = frame++ % 2 ? "#16794a" : "#274cb0"; context.fillRect(0, 0, 96, 64); context.fillStyle = "#ffffff"; context.fillRect(12 + frame % 20, 12, 24, 24); };
     recorder.start(); draw(); const timer = setInterval(draw, 60);
-    await new Promise((resolve) => setTimeout(resolve, 2000)); clearInterval(timer); recorder.stop(); await stopped;
+    await new Promise((resolve) => setTimeout(resolve, hasTone ? 2500 : 2000)); clearInterval(timer); recorder.stop(); await stopped;
+    oscillator?.stop(); await audio?.close();
     const audioTracks = stream.getAudioTracks().length; stream.getTracks().forEach((track) => track.stop());
     const bytes = new Uint8Array(await new Blob(chunks, { type: "video/webm" }).arrayBuffer());
     let binary = ""; for (const value of bytes) binary += String.fromCharCode(value);
     return { base64: btoa(binary), audioTracks, codec: type, recordedFrames: frame };
+  }, captioned);
+  assert.equal(result.audioTracks, captioned ? 1 : 0); assert.ok(result.recordedFrames >= 5);
+  const bytes = Buffer.from(result.base64, "base64");
+  assert.equal(bytes.includes(Buffer.from("A_OPUS")), captioned, "녹화한 WebM의 Opus 트랙이 예상과 다릅니다.");
+  return { bytes, facts: { audioTracks: result.audioTracks, codec: result.codec, recordedFrames: result.recordedFrames } };
+}
+
+async function checkCaptionControls(page, item) {
+  const sidecar = [...fixture.rows.values()].find((row) => row.contentType === "text/plain");
+  assert.ok(sidecar && sidecar.state === "bound" && sidecar.sha256 === hash(toneCaptions));
+  const reads = fixture.requests.filter((request) => request.method === "GET" && request.path.endsWith("/attachments/" + sidecar.id + "/content"));
+  assert.equal(reads.length, 1); assert.equal(reads[0].actor, actors.a);
+  const track = item.locator('video track[kind="captions"][default]');
+  await expect(track).toHaveCount(1);
+  await expect.poll(() => track.evaluate((node) => node.readyState)).toBe(2);
+  const { url, mode, cues } = await track.evaluate((node) => ({
+    url: node.src, mode: node.track.mode, cues: Array.from(node.track.cues, (cue) => [cue.startTime, cue.endTime, cue.text]),
+  }));
+  assert.ok(url.startsWith("blob:")); assert.equal(mode, "showing");
+  assert.deepEqual(cues, [[0, 1, "[낮은 신호음]"], [1, 2.5, "[높은 신호음]"]]);
+  await item.getByRole("button", { name: "자막 끄기", exact: true }).click();
+  await expect.poll(() => track.evaluate((node) => node.track.mode)).toBe("disabled");
+  await item.getByRole("button", { name: "자막 켜기", exact: true }).click();
+  await expect.poll(() => track.evaluate((node) => node.track.mode)).toBe("showing");
+  const summary = item.locator("summary").filter({ hasText: "전체 자막 보기" });
+  await summary.click();
+  const transcript = item.getByRole("textbox", { name: "시간별 자막", exact: true });
+  await expect(transcript).toBeVisible();
+  await expect(transcript).toHaveValue("00:00.000  [낮은 신호음]\n\n00:01.000  [높은 신호음]");
+  assert.equal(await transcript.evaluate((element) => element.readOnly), true);
+  await summary.click(); await expect(transcript).toBeHidden();
+  await page.evaluate(() => {
+    const video = document.querySelector("video");
+    const timeline = []; window.communityCaptionTimeline = timeline;
+    video.addEventListener("timeupdate", () => {
+      const track = video.textTracks[0];
+      if (!video.paused && track?.mode === "showing" && track.activeCues?.length === 1) {
+        timeline.push({ time: video.currentTime, text: track.activeCues[0].text });
+      }
+    });
   });
-  assert.equal(result.audioTracks, 0); assert.ok(result.recordedFrames >= 5);
-  return { bytes: Buffer.from(result.base64, "base64"), facts: { audioTracks: result.audioTracks, codec: result.codec, recordedFrames: result.recordedFrames } };
+  return { url, cues, authenticatedRead: true, sha256: sidecar.sha256, toggled: true, readOnlyTranscript: true };
+}
+
+async function checkCaptionPlayback(page, controls) {
+  await page.waitForFunction(() => window.communityCaptionTimeline.some((sample) => sample.time > 1.05));
+  const timeline = await page.evaluate(() => window.communityCaptionTimeline);
+  assert.ok(timeline.some(({ time, text }) => time > 0 && time < 0.95 && text === "[낮은 신호음]"));
+  assert.ok(timeline.some(({ time, text }) => time > 1.05 && time < 2.5 && text === "[높은 신호음]"));
+  return { ...controls, timeline, verified: true };
 }
 
 async function runProfile(profile) {
   fixture = freshFixture(); const key = `${profile.name}-${profile.theme}`;
+  fixture.captioned = withTone(profile);
   const result = { profile, actions: [], states: [], consoleErrors: [], pageErrors: [], failedRequests: [], failedResponses: [], blockedRequests: [], functionalPass: false };
   report.profiles.push(result);
   const context = await browser.newContext({ viewport: { width: profile.width, height: profile.height }, locale: "ko-KR", reducedMotion: "reduce",
@@ -258,9 +329,18 @@ async function runProfile(profile) {
     await expect(composer.getByTestId("ready-attachment-count")).toHaveText("0"); await expect(composer.getByRole("button", { name: "그룹에 게시", exact: true })).toBeDisabled();
     await capture(page, key, "upload-failure-preserved", result);
     await composer.getByRole("button", { name: "다시 올리기", exact: true }).click(); await expect(composer.getByTestId("ready-attachment-count")).toHaveText("1");
-    const video = await makeVideo(page);
+    const video = await makeVideo(page, fixture.captioned);
     await composer.getByLabel("영상·문서 선택", { exact: true }).setInputFiles({ name: "수업-영상.webm", mimeType: "video/webm", buffer: video.bytes });
     await expect(composer.getByTestId("ready-attachment-count")).toHaveText("2"); await expect(composer.getByRole("button", { name: "그룹에 게시", exact: true })).toBeEnabled();
+    if (fixture.captioned) {
+      await composer.locator("summary").filter({ hasText: "영상에 자막 넣기" }).click();
+      await expect(composer.getByText(/수업\.vtt\.txt/u)).toBeVisible();
+      await composer.getByLabel("영상·문서 선택", { exact: true }).setInputFiles({ name: "수업-영상.vtt.txt", mimeType: "text/plain", buffer: toneCaptions });
+      await expect(composer.getByTestId("ready-attachment-count")).toHaveText("3");
+      await expect(composer.getByText(/영상과 자막 이름이 일치해요/u)).toBeVisible();
+      await expect(composer.getByRole("button", { name: "파일 선택", exact: true })).toBeDisabled();
+      await expect(composer.getByRole("button", { name: "그룹에 게시", exact: true })).toBeEnabled();
+    }
     assert.equal(await composer.getByLabel("게시물 본문").inputValue(), text);
     await capture(page, key, "ready-to-publish", result);
     await composer.getByRole("button", { name: "그룹에 게시", exact: true }).click();
@@ -301,6 +381,11 @@ async function runProfile(profile) {
     assert.ok(previewSettings.describedInItem && previewSettings.descriptionVisible);
     assert.match(previewSettings.accessibleName, /무음 미리보기/u); assert.match(previewSettings.description, /무음 미리보기.+원본을 다운로드.+변경하지 않아요/u);
     await expect(videoItem.getByRole("button", { name: "다운로드", exact: true })).toBeEnabled();
+    const captionControls = fixture.captioned ? await checkCaptionControls(page, videoItem) : null;
+    if (!captionControls) {
+      await expect(player.locator("track")).toHaveCount(0);
+      await expect(videoItem.getByRole("button", { name: "자막 끄기", exact: true })).toHaveCount(0);
+    }
     await videoItem.getByRole("button", { name: "미리보기 재생", exact: true }).click();
     await page.waitForFunction(() => document.querySelector("video")?.currentTime > 0);
     await videoItem.getByRole("button", { name: "미리보기 일시정지", exact: true }).click();
@@ -313,26 +398,44 @@ async function runProfile(profile) {
     await page.waitForFunction(() => document.querySelector("video")?.currentTime > 0);
     const decoded = await player.evaluate((video) => ({ width: video.videoWidth, height: video.videoHeight, currentTime: video.currentTime, duration: video.duration, source: video.currentSrc, muted: video.muted, nativeControls: video.controls }));
     assert.ok(decoded.source.startsWith("blob:"));
+    const captionEvidence = captionControls ? await checkCaptionPlayback(page, captionControls) : null;
     const samples = await page.evaluate(() => window.communityAttachmentPreviewSamples);
     assert.ok(samples.some((sample) => sample.event === "playing"));
     assert.ok(samples.some((sample) => sample.event === "pause"));
     assert.ok(samples.every((sample) => sample.muted && sample.defaultMuted && !sample.controls));
     const originalSha256 = hash(video.bytes); const downloadedSha256 = hash(await readFile(originalVideoPath));
-    assert.equal(originalSha256, downloadedSha256); assert.equal(video.facts.audioTracks, 0);
+    assert.equal(originalSha256, downloadedSha256); assert.equal(video.facts.audioTracks, fixture.captioned ? 1 : 0);
     const previewEvidence = { verified: true, sourceAudioTracks: video.facts.audioTracks, originalSha256, downloadedSha256,
-      settings: previewSettings, playbackSamples: samples, downloadControlEnabled: true };
+      settings: previewSettings, playbackSamples: samples, downloadControlEnabled: true, captionEvidence };
     await capture(page, key, "video-playing", result, previewEvidence);
+    if (captionEvidence) {
+      result.actions.push({ action: "timed-captions", ...captionEvidence });
+      await videoItem.locator("summary").filter({ hasText: "전체 자막 보기" }).click();
+      await expect(videoItem.getByRole("textbox", { name: "시간별 자막" })).toBeVisible();
+      await capture(page, key, "caption-transcript", result, previewEvidence);
+    }
     assert.equal(await player.evaluate((video) => video.muted && video.defaultMuted && !video.controls), true);
     await videoItem.getByRole("button", { name: "영상 닫기", exact: true }).click(); await expect(player).toHaveCount(0);
     assert.equal(await page.evaluate((url) => window.communityAttachmentObjectUrls.revoked.includes(url), decoded.source), true);
+    if (captionEvidence) {
+      assert.equal(await page.evaluate((url) => window.communityAttachmentObjectUrls.revoked.includes(url), captionEvidence.url), true);
+      await expect(videoItem.getByLabel("시간별 자막")).toHaveCount(0);
+    }
+    await verifyBoard(page, key, result, output, capture);
     await videoItem.getByRole("button", { name: "무음 미리보기", exact: true }).click(); await expect(player).toBeVisible();
     await page.waitForFunction(() => document.querySelector("video")?.readyState >= 2);
     const before = await page.evaluate(() => [...window.communityAttachmentObjectUrls.active]); assert.ok(before.length >= 1);
+    if (captionEvidence) {
+      const currentTrack = await player.locator("track").evaluate((node) => node.src);
+      assert.notEqual(currentTrack, captionEvidence.url); assert.ok(before.includes(currentTrack));
+      await expect(videoItem.getByLabel("시간별 자막")).toHaveCount(1);
+    }
     await page.getByRole("button", { name: "계정 B로 전환", exact: true }).click(); await expect(page.getByTestId("fixture-actor")).toContainText(actors.b);
     await expect(page.getByRole("button", { name: "계정 B로 전환", exact: true })).toHaveAttribute("aria-pressed", "true");
     assert.equal(await page.evaluate(() => window.communityAttachmentsBrowserFixture.actorId()), actors.b);
     await expect(linkButton).toHaveCount(0);
     await expect(published.locator("video")).toHaveCount(0);
+    await expect(published.getByLabel("시간별 자막")).toHaveCount(0);
     await page.waitForFunction((previous) => previous.every((url) => !window.communityAttachmentObjectUrls.active.has(url)), before);
     await expect(composer.getByLabel("게시물 본문")).toHaveValue(""); await expect(composer.getByTestId("ready-attachment-count")).toHaveText("0");
     result.actions.push({ action: "silent-preview-decode-close-account-switch", decoded, revokedBeforeSwitch: decoded.source,
@@ -397,7 +500,8 @@ finally {
     profile: result.profile.name, theme: result.profile.theme, state: state.state, id, outcome,
   }))));
   report.passed = report.errors.length === 0 && report.serverErrors.length === 0 && report.profiles.length === requestedProfiles.length
-    && report.profiles.every((result) => result.functionalPass && result.unexpectedErrorsZero && result.states.length === 5 && result.states.every((state) =>
+    && report.profiles.every((result) => result.functionalPass && result.unexpectedErrorsZero
+      && result.states.length === (withTone(result.profile) ? 7 : 6) && result.states.every((state) =>
       state.theme === result.profile.theme && state.overflow === 0 && state.scopeOverflow === 0 && state.wordBreak === "keep-all" && state.brokenImages.length === 0
       && state.smallTargets.length === 0 && state.violations.length === 0 && state.unresolved.length === 0));
   await mkdir(output, { recursive: true }); await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2));
