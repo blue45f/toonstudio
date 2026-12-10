@@ -10,6 +10,7 @@ import {
 import {
   StoryMultimodalComposerBar,
   type AttachedReferenceImagePayload,
+  type StoryMultimodalComposerBarProps,
 } from "./StoryMultimodalComposerBar";
 
 export interface PlotrIdeaToWebtoonBarProps {
@@ -17,8 +18,10 @@ export interface PlotrIdeaToWebtoonBarProps {
   readonly cutCount: number;
   readonly busy?: boolean;
   readonly onGenerateFromIdea: (idea: string) => void;
-  readonly onAttachManuscript?: (text: string, fileName: string) => void;
-  readonly onAttachReferenceImage?: (payload: AttachedReferenceImagePayload) => void;
+  readonly onAttachManuscript?: StoryMultimodalComposerBarProps["onAttachManuscript"];
+  readonly onAttachReferenceImage?: (payload: AttachedReferenceImagePayload, guard: () => boolean) => boolean | Promise<boolean>;
+  readonly attachmentScope?: StoryMultimodalComposerBarProps["attachmentScope"];
+  readonly captureAttachmentTarget?: StoryMultimodalComposerBarProps["captureAttachmentTarget"];
   readonly onVoiceTranscript?: (transcript: string) => void;
   readonly speechPreviewText?: string;
 }
@@ -35,6 +38,8 @@ export function PlotrIdeaToWebtoonBar({
   onAttachReferenceImage,
   onVoiceTranscript,
   speechPreviewText = "",
+  attachmentScope,
+  captureAttachmentTarget,
 }: PlotrIdeaToWebtoonBarProps) {
   const t = useBilingual("studio.storyScript.idea");
   const [ideaInput, setIdeaInput] = useState(initialIdea);
@@ -106,12 +111,10 @@ export function PlotrIdeaToWebtoonBar({
       </form>
 
       <StoryMultimodalComposerBar
-        onAttachManuscript={(text, fileName) => {
-          onAttachManuscript?.(text, fileName);
-        }}
-        onAttachReferenceImage={(payload) => {
-          onAttachReferenceImage?.(payload);
-        }}
+        onAttachManuscript={(text, fileName, guard) => onAttachManuscript?.(text, fileName, guard) ?? false}
+        onAttachReferenceImage={(payload, guard) => onAttachReferenceImage?.(payload, guard) ?? false}
+        attachmentScope={attachmentScope}
+        captureAttachmentTarget={captureAttachmentTarget}
         onVoiceTranscript={(transcript) => {
           setIdeaInput((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
           onVoiceTranscript?.(transcript);

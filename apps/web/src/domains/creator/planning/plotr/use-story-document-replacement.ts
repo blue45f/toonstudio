@@ -9,17 +9,17 @@ export function useStoryDocumentReplacement(read: () => PlotrDocumentState, comm
   const lock = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const replace = useCallback(async (update: (doc: PlotrDocumentState) => PlotrDocumentState): Promise<boolean> => {
-    if (lock.current) return false;
+  const replace = useCallback(async (update: (doc: PlotrDocumentState) => PlotrDocumentState, guard: () => boolean = () => true): Promise<boolean> => {
+    if (lock.current || !mounted.current || !guard()) return false;
     lock.current = true; setBusy(true); setError(null);
     const previous = read();
     const fingerprint = storyDocumentContentKey(previous);
     try {
       const next = update(previous);
       await saveStoryDocumentBackup(previous);
-      if (!mounted.current) return false;
+      if (!mounted.current || !guard()) return false;
       if (storyDocumentContentKey(read()) !== fingerprint) throw new Error("백업 중 원고가 바뀌어 교체하지 않았어요. 최신 원고에서 다시 실행해 주세요.");
-      return await commit(() => next, () => mounted.current && storyDocumentContentKey(read()) === fingerprint);
+      return await commit(() => next, () => mounted.current && guard() && storyDocumentContentKey(read()) === fingerprint);
     } catch (cause) {
       if (mounted.current) setError(cause instanceof Error ? cause.message : "백업하지 못해 원고를 유지했어요.");
       return false;

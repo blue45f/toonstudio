@@ -286,15 +286,16 @@ export function PlotrStoryAtelierWorkbench({
     });
   };
 
-  const handleAttachManuscript = (text: string, fileName: string) => {
+  const handleAttachManuscript = (text: string, fileName: string, guard: () => boolean) => {
     const nextInputMode: PlotrInputMode = /\[컷\s*\d+\]/u.test(text) ? "script" : "webnovel-story";
-    void replacement.replace((prev) => ({ ...prev, rawScript: text, inputMode: nextInputMode })).then((applied) => {
+    return replacement.replace((prev) => ({ ...prev, rawScript: text, inputMode: nextInputMode }), guard).then((applied) => {
       if (applied) setNoticeKo(`이전 원고를 보관하고 '${fileName}'을 대본 편집기에 불러왔어요.`);
+      return applied;
     });
   };
 
-  const handleAttachReferenceImage = (payload: AttachedReferenceImagePayload) => {
-    commitDocument(
+  const handleAttachReferenceImage = (payload: AttachedReferenceImagePayload, guard: () => boolean) => {
+    return commitDocument(
       (prev) => ({
         ...prev,
         assets: createConsistencyAsset(prev.assets, {
@@ -307,6 +308,7 @@ export function PlotrStoryAtelierWorkbench({
         }),
       }),
       `참조 이미지 '${payload.name}'를 대표 OKLCH 색과 함께 일관성 소재로 등록했어요.`,
+      guard,
     );
   };
 
@@ -403,6 +405,8 @@ export function PlotrStoryAtelierWorkbench({
           onGenerateFromIdea={handleGenerateFourCutFromIdea}
           onAttachManuscript={handleAttachManuscript}
           onAttachReferenceImage={handleAttachReferenceImage}
+          attachmentScope={trashScope}
+          captureAttachmentTarget={() => { const fingerprint = storyDocumentContentKey(read()); return () => storyDocumentContentKey(read()) === fingerprint; }}
           onVoiceTranscript={handleVoiceTranscript}
           speechPreviewText={speechPreviewText}
         />
