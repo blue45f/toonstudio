@@ -3,22 +3,16 @@ import { resolve } from "node:path";
 
 import { expect } from "vitest";
 
-import { allow, compact, type BrowserKvAllowance, type BrowserKvFinding } from "./studio-browser-kv-findings";
+import { compact, type BrowserKvAllowance, type BrowserKvFinding } from "./studio-browser-kv-findings";
 
 const ROOT = "apps/web/src/domains/creator/";
 
-export const reviewedProductStorageAllowances: readonly BrowserKvAllowance[] = [
-  allow(ROOT + "easy-comic/easy-comic-project-library.ts", "durable-storage-write", "easyComicLibraryKey(actorId)", 1,
-    "주입 가능한 저장 포트의 제품 기본 구현은 studio-easy-comic-projects SQLite namespace다. browser KV 자동 선택이나 실패 폴백을 허용하지 않는다.",
-    "easy-comic-project-library.test.ts가 계정·revision·손상·readback을, easy-comic-project-retry.test.ts가 제품 SQLite 선택과 개방 실패를 검증한다. 아래 변이는 기본 저장소 치환을 거부한다."),
-  allow(ROOT + "easy-comic/easy-comic-project-recovery.ts", "durable-storage-write", "key", 1,
-    "SQLite 저장이 실패한 같은 탭의 미저장 초안을 sessionStorage와 메모리에 보존하는 복구 sidecar다. 주 저장 완료와 구분하며 계정별 검증·원본 보존 뒤에만 정리한다.",
-    "easy-comic-project-recovery.test.ts가 SPA 재진입·계정 분리·오래된 완료 응답·손상 원본·quota를 검증한다. 아래 변이는 localStorage 전환과 검증·소유자 범위 제거를 거부한다."),
-  allow(ROOT + "bg3d/Studio3dCharacterStudioInspectorPanel.tsx", "local-storage-write", "presetKey(bookmarkScope)", 1,
-    "계정·문서별 캐릭터 조형 설정 북마크 최대20개만 보관한다. 원고·장면·카메라 정본은 별도 장면 명령으로 확정하며 scope가 없으면 현재 패널 메모리만 사용한다.",
-    "Studio3dCharacterStudioInspectorPanel.test.tsx가 명시 배치·거절·계정 전환·손상 원본 보존·scope 없는 비영속성을 검증한다. 아래 변이는 parser·개수 상한·scope 조건을 고정한다."),
-
-];
+// 허용 정본은 전달된 전체 목록 하나뿐이며, 이 목록은 추가 검증할 제품 파일만 고른다.
+const reviewedProductStorageFiles = [
+  "easy-comic/easy-comic-project-library.ts",
+  "easy-comic/easy-comic-project-recovery.ts",
+  "bg3d/Studio3dCharacterStudioInspectorPanel.tsx",
+] as const;
 
 interface StorageBoundaryHarness {
   readonly root: string;
@@ -42,7 +36,7 @@ export function assertReviewedStorageNarrowness(harness: StorageBoundaryHarness)
     "generative/layered-stage-legacy-reader.ts",
     "generative/creative-tools/creative-job-legacy-reader.ts",
     "character-platform/ui/character-preset-ink-choice-memory.ts",
-    ...reviewedProductStorageAllowances.map(entry => entry.file.slice(ROOT.length)),
+    ...reviewedProductStorageFiles,
   ]) {
     const file = ROOT + relativePath;
     const source = readFileSync(resolve(harness.root, file), "utf8");
@@ -94,16 +88,24 @@ export function assertReviewedProductStorageBoundaries(harness: StorageBoundaryH
     },
     {
       owner: "bg3d/Studio3dCharacterStudioInspectorPanel.tsx",
-      call: "window.localStorage.setItem(presetKey(bookmarkScope),JSON.stringify(presets))",
+      call: "window.localStorage.setItem(key,raw)",
       required: [
-        'if(bookmarkScope)window.localStorage.setItem', 'if(disabled||presetStore.failed)return;',
-        'raw.length>200_000)', 'values.length>20)', 'parseStudioCharacterCompositionDraft(value.draft)',
+        'if(bookmarkScope){constkey=presetKey(bookmarkScope);window.localStorage.setItem(key,raw);',
+        'if(disabled||presetStore.failed)return;', 'constraw=JSON.stringify(presets);',
+        'if(raw.length>200_000)return{presets:[],failed:true};',
+        'if(!Array.isArray(values)||values.length>20)return{presets:[],failed:true};',
+        'if(presets.length>20||raw.length>200_000)thrownewError(',
+        'window.localStorage.setItem(key,raw);if(window.localStorage.getItem(key)!==raw)thrownewError(',
+        'parseStudioCharacterCompositionDraft(value.draft)',
         'presets.push({id:value.id,name:value.name,draft});', 'presetStore.presets.length>=20',
       ],
       mutations: [
-        ['if (bookmarkScope) window.localStorage.setItem', 'window.localStorage.setItem'],
+        ['if (bookmarkScope) {', 'if (true) {'],
         ['parseStudioCharacterCompositionDraft(value.draft)', 'value.draft'],
         ['values.length > 20', 'values.length > 2000'],
+        ['if (raw.length > 200_000)', 'if (raw.length > 2_000_000)'],
+        ['presets.length > 20 || raw.length > 200_000', 'presets.length > 2000 || raw.length > 2_000_000'],
+        ['window.localStorage.getItem(key) !== raw', 'false'],
       ],
       noLocalStorage: false,
     },

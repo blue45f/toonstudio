@@ -16,6 +16,7 @@
  */
 
 import type { DrawEl, El } from "./studio-element-model";
+import type { PathVerbIR } from "@toonstudio/studio-project-model";
 import {
   STUDIO_IMAGE_TRACE_MAX_DIMENSION,
   buildStudioImageTraceSvg,
@@ -51,6 +52,23 @@ export interface StudioImageTraceBrowserOptions {
   readonly signal?: AbortSignal;
   /** 생략하면 Worker 우선 + 불가용 시 direct 폴백. 명시하면 그 방식만 쓴다. */
   readonly executionMode?: StudioImageTraceExecutionMode;
+  /** 명시한 요청만 윤곽 계층 조립 전에 전체 입력 geometry를 제한한다. */
+  readonly geometryBudget?: { readonly maxContours: number; readonly maxPoints: number };
+}
+
+function chargeTraceGeometry(
+  verbs: readonly PathVerbIR[],
+  budget: NonNullable<StudioImageTraceBrowserOptions["geometryBudget"]>,
+  used: { contours: number; points: number },
+): void {
+  // contour 메타데이터 대신 실제 verb를 센다. 큰 배열 복사·좌표 변환·O(n²) 포함 검사보다 먼저 거절한다.
+  for (const verb of verbs) {
+    if (verb.v === "M") used.contours += 1;
+    if (verb.v === "M" || verb.v === "L" || verb.v === "Q" || verb.v === "C") used.points += 1;
+    if (used.contours > budget.maxContours || used.points > budget.maxPoints) {
+      throw new Error("선화가 너무 복잡해요. 윤곽이나 점이 적은 이미지로 다시 시도해 주세요.");
+    }
+  }
 }
 
 function loadTraceBrowserImage(src: string): Promise<HTMLImageElement> {
@@ -120,6 +138,11 @@ export async function traceStudioRasterImageViaWorker(
   presetId: StudioImageTracePresetId,
   options: StudioImageTraceBrowserOptions = {},
 ): Promise<StudioImageTraceBrowserResult> {
+  const budget = options.geometryBudget ? { ...options.geometryBudget } : undefined;
+  if (budget && ![budget.maxContours, budget.maxPoints].every((value) => Number.isSafeInteger(value) && value > 0)) {
+    throw new Error("트레이싱 요청의 윤곽·점 한도를 확인해 주세요.");
+  }
+  const usedGeometry = { contours: 0, points: 0 };
   const preset = studioImageTracePreset(presetId);
   const decoded = await loadTraceBrowserImage(src);
   const sourceWidth = Math.max(1, decoded.naturalWidth || Math.round(image.width));
@@ -165,6 +188,7 @@ export async function traceStudioRasterImageViaWorker(
   for (let layerIndex = 0; layerIndex < layers.length; layerIndex += 1) {
     const layer = layers[layerIndex]!;
     const artifact = await maskToPathIR(layer.mask, width, height, simplifyEps);
+    if (budget) chargeTraceGeometry(artifact.path.verbs, budget, usedGeometry);
     contourCount += artifact.contourCount;
     holeCount += artifact.holeCount;
     const contours = tracePathVerbsToContours(artifact.path.verbs).map((contour) => ({

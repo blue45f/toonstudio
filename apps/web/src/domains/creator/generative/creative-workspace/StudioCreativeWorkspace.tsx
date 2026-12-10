@@ -164,7 +164,7 @@ function CreativeWorkspaceSession({ scope, repository }: Required<Props>) {
     <div role="tabpanel" id={formId + "-create-panel"} aria-labelledby={formId + "-create"} hidden={tab !== "create"}><CreativeGenerationForm onSave={onSave} /></div>
     <div role="tabpanel" id={formId + "-edit-panel"} aria-labelledby={formId + "-edit"} hidden={tab !== "edit"}>{visited.includes("edit") ? <CreativeImageEditor onSave={onSave} /> : null}</div>
     <div role="tabpanel" id={formId + "-board-panel"} aria-labelledby={formId + "-board"} hidden={tab !== "board"}>{visited.includes("board") ? <CreativeBoard value={value} busy={busy || !ready} onChange={commit} /> : null}</div>
-    <div role="tabpanel" id={formId + "-recipes-panel"} aria-labelledby={formId + "-recipes"} hidden={tab !== "recipes"}>{visited.includes("recipes") ? <CreativeRecipeEditor assets={value.assets} onSave={onSave} /> : null}</div>
+    <div role="tabpanel" id={formId + "-recipes-panel"} aria-labelledby={formId + "-recipes"} hidden={tab !== "recipes"}>{visited.includes("recipes") ? <CreativeRecipeEditor assets={value.assets} onSave={onSave} scope={selectedScope} /> : null}</div>
     <div role="tabpanel" id={formId + "-library-panel"} aria-labelledby={formId + "-library"} hidden={tab !== "library"} className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-2"><Search size={18} className="text-fg-2" aria-hidden="true" /><input className={INPUT + " w-full"} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={bt("이름·프롬프트 검색", "Search names and prompts")} aria-label={bt("결과 검색", "Search results")} /></label>

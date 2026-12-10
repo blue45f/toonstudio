@@ -22,7 +22,6 @@ import {
   studioSaveProfileNeedsDestination,
   upsertStudioStorageBinding,
 } from "../save-first/studio-save-profile";
-import { readStudioSubmissions } from "../save-first/studio-submission-store";
 import { CANVAS_W } from "../studio-assets";
 import type { StudioEditorMutationTicket } from "../studio-editor-scope";
 import type { Tool } from "../studio-editor-tool-model";
@@ -116,9 +115,10 @@ export async function runStudioSaveLocalProjectFile({
         targetWindow,
       );
     formalSaveTargetRef.current = target;
-    const { buildStudioProjectPackageWithWorkspace } = await import(
-      "../save-first/studio-project-package-with-workspace"
-    );
+    const [{ buildStudioProjectPackageWithWorkspace }, { readStudioSubmissions }] = await Promise.all([
+      import("../save-first/studio-project-package-with-workspace"),
+      import("../save-first/studio-submission-store"),
+    ]);
     if (pendingStrokeCommitsRef.current) {
       flushSync(() => flushPendingStrokeCommitsRef.current());
     }

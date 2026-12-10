@@ -13,6 +13,8 @@ import { installStudioOfflinePreviewFixture } from "./lib/studio-offline-preview
 import { observeStudioPreviewNavigationRequests } from "./lib/studio-preview-navigation-settlement.ts";
 import { verifyCreativeComparisonControls, verifyCreativeMaskControls } from "./lib/creative-workspace-feature-browser.mjs";
 import { prepareCreativeStorageBrowser, verifyCreativeStorageBrowser } from "./lib/creative-workspace-storage-browser.mjs";
+import { verifyCreativeLineartControls } from "./lib/creative-workspace-lineart-browser.mjs";
+import { verifyCreativeStoryControls } from "./lib/creative-workspace-story-browser.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = resolve(process.env.CREATIVE_BROWSER_OUTPUT || join(root, "artifacts/creative-workspace-browser"));
@@ -266,6 +268,12 @@ async function runProfile(profile) {
     await capture(page, profileKey, "recipes", result);
     phase = "mask-edit";
     await verifyCreativeMaskControls(page, sourceBytes, capture, profileKey, result, output);
+    phase = "lineart-handoff";
+    await verifyCreativeLineartControls(page, capture, profileKey, result, output);
+    phase = "story-before-fixture";
+    await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
+    phase = "story-ui-persistence";
+    await verifyCreativeStoryControls(page, capture, profileKey, result, output);
     phase = "profile-before-close";
     await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
     result.functionalPass = true;
