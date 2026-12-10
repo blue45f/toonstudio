@@ -15,10 +15,10 @@ describe("Virtual Studio all-pages design closure", () => {
     required("apps/web/src/domains/fortune/fortune-campus-map.ts");
     const coverage = text("apps/web/src/app/spatial-campus/campus-route-coverage.test.ts");
     const marketRoutes = [...CAMPUS_ROUTE_DISTRICTS.keys()].filter((id) => id.startsWith("market-"));
-    expect(marketRoutes).toHaveLength(14);
+    expect(marketRoutes).toHaveLength(15);
     expect(coverage).toContain(`expect(market).toHaveLength(${marketRoutes.length})`);
     expect(coverage).toContain('expect(campusBinding(route.id, route.path)?.districtId).toBe("market")');
-    for (const id of ["market-checkout", "market-orders"]) {
+    for (const id of ["market-checkout", "market-orders", "market-cart"]) {
       expect(CAMPUS_ROUTE_DISTRICTS.get(id)).toBe("market");
       expect(coverage).toMatch(new RegExp(`campusBinding\\("${id}", [^\\n]+\\?\\.surface\\)\\.toBe\\("protected"\\)`));
     }
