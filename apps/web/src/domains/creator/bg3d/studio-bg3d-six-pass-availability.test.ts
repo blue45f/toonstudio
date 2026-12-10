@@ -20,7 +20,8 @@ describe("6패스 LT 수신 문서 capability 사전 검사", () => {
   beforeEach(() => useI18n.setState({ lang: "ko" }));
 
   it.each([[null, 640], [{ width: 400, height: 300 }, 300]] as const)("LT 패널이 뷰포트 크기 %o에서 기준 높이 %d를 읽는다", (viewportBoxSize, expected) => {
-    const host = { viewportBoxSize, ltStylePreview: undefined as StudioBg3dLtStylePreviewHost | undefined };
+    const host = { viewportBoxSize, sceneBaseDocument: createDefaultStudioBg3dSceneDocument(),
+      ltStylePreview: undefined as StudioBg3dLtStylePreviewHost | undefined };
     attachStudioBg3dEditorLtHost(host);
     expect(host.ltStylePreview?.readReferenceHeight()).toBe(expected);
   });
