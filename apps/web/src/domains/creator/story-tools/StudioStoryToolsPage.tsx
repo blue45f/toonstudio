@@ -10,6 +10,7 @@ import { getStoryToolDefinition, STORY_TOOL_CATEGORIES, STORY_TOOL_PRESETS } fro
 import { normalizeStoryToolInput, STORY_TOOL_LANGUAGES } from "./story-tool-prompts";
 import { createStoryToolRuntime } from "./story-tool-runtime";
 import type { StoryToolRunner } from "./story-tool-runner";
+import { StudioEpisodeFormatCompilerCard } from "./StudioEpisodeFormatCompilerCard";
 import { StudioStoryToolFields, STORY_TOOL_CONTROL_CLASS } from "./StudioStoryToolFields";
 import { StudioStoryToolResult } from "./StudioStoryToolResult";
 
@@ -185,6 +186,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
               })}
             </ol>
           </section>
+          <StudioEpisodeFormatCompilerCard disabled={busy} seedManuscript={state.draftText} />
         </div>
       </div>
     </Container>
