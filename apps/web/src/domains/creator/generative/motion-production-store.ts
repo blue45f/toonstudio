@@ -4,9 +4,11 @@ import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { motionJobSchema, motionScopeSchema, type MotionJob } from "./motion-production-contract";
 import { validateMotionArtifact } from "./motion-production-client";
+import { isActiveMotionWorkflowJob, motionWorkflowJobReferenceSchema, type MotionWorkflowJobReference } from "./motion-workflow-execution";
 
 const NAMESPACE = "studio-motion-production";
 const ledgerSchema = z.object({ version: z.literal(1), scope: motionScopeSchema, jobs: z.array(motionJobSchema).max(64) }).strict();
+const referenceIndexSchema = z.object({ version: z.literal(1), scope: motionScopeSchema, references: z.array(motionWorkflowJobReferenceSchema).max(64) }).strict();
 const pending = new Map<string, Promise<void>>();
 function locked<T>(scope: string, run: () => Promise<T>): Promise<T> {
   const name = NAMESPACE + ":" + scope;
@@ -17,6 +19,7 @@ function locked<T>(scope: string, run: () => Promise<T>): Promise<T> {
   return next;
 }
 function key(scope: string) { return "jobs:" + encodeURIComponent(motionScopeSchema.parse(scope)); }
+function referencesKey(scope: string) { return "workflow-references:" + encodeURIComponent(motionScopeSchema.parse(scope)); }
 function parse(raw: string | null, scope: string): MotionJob[] {
   if (raw === null) return [];
   if (raw.length > 2 * 1024 * 1024) throw new Error("제작 기록의 크기가 너무 커요.");
@@ -30,6 +33,18 @@ async function write(kv: StudioAsyncKeyValueStore, scope: string, jobs: readonly
   const text = JSON.stringify(ledgerSchema.parse({ version: 1, scope, jobs }));
   await kv.set(key(scope), text);
   if (await kv.get(key(scope)) !== text) throw new Error("제작 기록의 저장을 확인하지 못했어요.");
+}
+function parseReferences(raw: string | null, scope: string, jobs: readonly MotionJob[]): MotionWorkflowJobReference[] {
+  if (raw === null) return [];
+  if (raw.length > 256 * 1024) throw new Error("제작 흐름의 실행 참조가 너무 커요. 원본 기록을 보존했어요.");
+  const index = referenceIndexSchema.parse(JSON.parse(raw));
+  if (index.scope !== scope || new Set(index.references.map((reference) => reference.jobId)).size !== index.references.length) throw new Error("실행 참조의 작품 범위나 작업 식별자가 달라요.");
+  for (const reference of index.references) {
+    if (!jobs.some((job) => job.id === reference.jobId && job.scope === scope && job.fingerprint === reference.jobFingerprint)) throw new Error("실행 참조와 원래 작업 기록이 일치하지 않아요.");
+    if (reference.inputJobs.some((input) => !jobs.some((job) => job.id === input.jobId && job.scope === scope && job.fingerprint === input.jobFingerprint
+      && job.state === "completed" && job.artifact?.hash === input.artifactHash))) throw new Error("실행 참조의 입력 원본 기록이 바뀌었어요.");
+  }
+  return index.references;
 }
 function owner(scope: string, id: string): string { key(scope); z.string().uuid().parse(id); return NAMESPACE + ":" + scope + ":" + id; }
 
@@ -47,6 +62,33 @@ export function createMotionProductionRepository(options: {
   const list = async (scope: string) => parse(await (await metadata()).get(key(scope)), scope);
   return {
     list,
+    async listWorkflowReferences(scope: string): Promise<MotionWorkflowJobReference[]> {
+      return locked(scope, async () => {
+        const kv = await metadata();
+        const jobs = parse(await kv.get(key(scope)), scope);
+        return parseReferences(await kv.get(referencesKey(scope)), scope, jobs);
+      });
+    },
+    async bindWorkflowReference(scope: string, input: MotionWorkflowJobReference): Promise<void> {
+      const reference = motionWorkflowJobReferenceSchema.parse(input);
+      await locked(scope, async () => {
+        const kv = await metadata(); const jobs = parse(await kv.get(key(scope)), scope);
+        const references = parseReferences(await kv.get(referencesKey(scope)), scope, jobs);
+        const job = jobs.find((entry) => entry.id === reference.jobId && entry.fingerprint === reference.jobFingerprint);
+        if (job?.state !== "submission-unknown" || job.providerId) throw new Error("접수 전 저장한 작업에만 흐름을 연결할 수 있어요.");
+        const previous = references.find((entry) => entry.jobId === reference.jobId);
+        if (previous) {
+          if (JSON.stringify(previous) !== JSON.stringify(reference)) throw new Error("기존 작업의 흐름 연결은 바꿀 수 없어요.");
+          return;
+        }
+        if (references.some((entry) => entry.workflowId === reference.workflowId && entry.nodeId === reference.nodeId
+          && jobs.some((existing) => existing.id === entry.jobId && isActiveMotionWorkflowJob(existing)))) throw new Error("이 단계에 진행 중인 작업이 있어요. 기존 작업을 먼저 확인해 주세요.");
+        const text = JSON.stringify(referenceIndexSchema.parse({ version: 1, scope, references: [...references, reference] }));
+        parseReferences(text, scope, jobs);
+        await kv.set(referencesKey(scope), text);
+        if (await kv.get(referencesKey(scope)) !== text) throw new Error("제작 흐름의 실행 참조 저장을 확인하지 못했어요.");
+      });
+    },
     async upsert(scope: string, input: MotionJob): Promise<void> {
       const job = motionJobSchema.parse(input);
       if (job.scope !== scope) throw new Error("다른 작품의 작업은 저장할 수 없어요.");

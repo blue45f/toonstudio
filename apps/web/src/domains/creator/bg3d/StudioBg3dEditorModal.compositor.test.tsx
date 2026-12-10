@@ -6,12 +6,14 @@ import { createElement, createRef, type PropsWithChildren, type ReactNode } from
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { StoryThreeDBlockingStrip } from "../planning/plotr/StoryThreeDBlockingStrip";
 import { StudioBg3dAssistantReadinessBanner } from "./StudioBg3dAssistantReadinessBanner";
 import { StudioBg3dEditorModal } from "./StudioBg3dEditorModal";
 import { deriveStudioBg3dReadinessState } from "./studio-bg3d-readiness-state";
 import { STUDIO_BG3D_WEBGL_RECOVERY_EVENT } from "./studio-bg3d-webgl-context-recovery";
 
 import type { StudioBg3dEditorModalHost } from "./StudioBg3dEditorModal";
+import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dSceneOutlinerController } from "./studio-bg3d-scene-outliner-controller";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", () => ({}));
@@ -98,6 +100,40 @@ describe("BG3D modal compositor boundary", () => {
     } finally {
       window.history.replaceState(null, "", href);
     }
+  });
+
+  it("콘티 링크는 기본 모드를 유지하고 적용을 누른 시점의 카메라를 렌즈 명령으로 갱신한다", () => {
+    const source = render(
+      <StoryThreeDBlockingStrip activeCut={null} actorALabel="주인공" actorBLabel="친구" onApplyBlocking={vi.fn()} />,
+    );
+    fireEvent.change(screen.getByTestId("story-3d-focal-slider"), { target: { value: "24" } });
+    fireEvent.change(screen.getByTestId("story-3d-azimuth-slider"), { target: { value: "0" } });
+    fireEvent.change(screen.getByTestId("story-3d-elevation-slider"), { target: { value: "30" } });
+    const href = screen.getByTestId("story-handoff-bg3d-link").getAttribute("href");
+    expect(href).toBe("/studio/bg3d?focalMm=24&azimuth=0&elevation=30");
+    source.unmount();
+
+    let live: StudioBg3dCameraSettings = { target: [0, 0, 0], position: [0, 0, 1], fovDegrees: 45 };
+    const updateCameraLens = vi.fn((patch: (view: StudioBg3dCameraSettings) => Partial<StudioBg3dCameraSettings>) => {
+      live = { ...live, ...patch(live) };
+      return true;
+    });
+    render(
+      <MemoryRouter initialEntries={[href ?? "/studio/bg3d"]}>
+        <StudioBg3dEditorModal h={host({ updateCameraLens })} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("dialog", { name: "장면 도우미" }).dataset.studioBg3dExperience).toBe("simple");
+    expect(updateCameraLens).not.toHaveBeenCalled();
+    live = { ...live, target: [1, 2, 3], position: [11, 2, 3] };
+    fireEvent.click(screen.getByRole("button", { name: "콘티 카메라 적용" }));
+    expect(updateCameraLens).toHaveBeenCalledTimes(1);
+    expect(live.target).toEqual([1, 2, 3]);
+    expect(live.position[0]).toBeCloseTo(1);
+    expect(live.position[1]).toBeCloseTo(7);
+    expect(live.position[2]).toBeCloseTo(11.660254);
+    expect(live.fovDegrees).toBeCloseTo(53.130102);
+    expect(screen.getByText("콘티 카메라를 적용했어요.")).toBeDefined();
   });
 
   it("uses a dense readable scrim rather than sampling the underlying full-screen GPU canvas", () => {

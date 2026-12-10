@@ -12,7 +12,10 @@ import {
 import { runStudioSmudgeWorker } from "./studio-smudge-worker-client";
 
 import type { SelPoint } from "./studio-selection-tools";
-import type { SmudgePixelPoint } from "./studio-smudge";
+import type { SmudgeMixModel, SmudgePixelPoint } from "./studio-smudge";
+
+// 문지르기 패널이 고른 "색 섞기"·"가장자리 단단함"(탭 단위 선택). 호스트는 획을 보낼 때 이 값을 opts 에 펼쳐 담는다.
+export { getStudioSmudgeStrokeMixOptions } from "./brush/studio-smudge-mix-settings";
 
 /**
  * 문지르기 브러시 — src 이미지에 정규화 스트로크(요소 로컬 0..1, canvasPointToNormalized 로 만든
@@ -24,6 +27,8 @@ import type { SmudgePixelPoint } from "./studio-smudge";
  * @param strength 0..1 (StudioPage 가 smudgeStrength(%)/100 로 변환해서 넘긴다).
  * @param opts.flipX/flipY target.flipped/target.flippedY — flipNormalizedPoint 로 스트로크 점을
  *   원본(비반전) 방향으로 되돌린 뒤 자연 해상도로 스케일해 smudgeStroke 에 넘긴다.
+ * @param opts.hardness/mixModel 가장자리 단단함(0..1)·색 섞기 방식 — Worker 요청에 그대로 실어 smudgeStroke
+ *   옵션까지 보낸다. 둘 다 생략하면 이전과 같은 요청이다.
  *
  * 스탬프 블렌드 루프(smudgeStroke)는 대형 이미지·긴 스트로크에서 무거운 동기 작업이라
  * Worker로 옮긴다. 선택한 Worker를 사용할 수 없으면 요청을 실패로 닫고 main-thread로 재실행하지 않는다.
@@ -33,7 +38,13 @@ export async function smudgeStrokeImage(
   strokePoints: readonly SelPoint[],
   radiusNorm: number,
   strength: number,
-  opts?: { flipX?: boolean; flipY?: boolean; signal?: AbortSignal },
+  opts?: {
+    flipX?: boolean;
+    flipY?: boolean;
+    signal?: AbortSignal;
+    hardness?: number;
+    mixModel?: SmudgeMixModel;
+  },
 ): Promise<string> {
   if (strokePoints.length < 2 || strength <= 0) return src;
 
@@ -67,6 +78,8 @@ export async function smudgeStrokeImage(
     points: regionPoints,
     radiusPx,
     strength,
+    hardness: opts?.hardness,
+    mixModel: opts?.mixModel,
   }, { executionMode: "worker", signal: opts?.signal });
 
   // ImageData 생성자는 ArrayBuffer 백업 뷰만 받는다 — postMessage 전송은 항상 진짜

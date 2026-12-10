@@ -1,3 +1,5 @@
+import { CREATOR_MARKETPLACE_CC0_STARTER_RECORDS } from "@toonstudio/contracts/creator-marketplace-cc0-starter.generated";
+import { CREATOR_MARKETPLACE_PROCEDURAL_RECIPES } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -42,8 +44,11 @@ describe("creator-marketplace-starter-catalog", () => {
   });
 
   it("ships a diversified reviewed CC0 visual library before example-only fallback records", () => {
-    const cc0 = CREATOR_MARKETPLACE_STARTER_RECORDS.filter((record) => record.license === "cc0-1.0");
+    const licensed = CREATOR_MARKETPLACE_STARTER_RECORDS.filter((record) => record.license === "cc0-1.0");
+    const cc0 = licensed.filter((record) => record.kind !== "3d-preset");
     expect(cc0).toHaveLength(100);
+    expect(new Set(cc0.map((record) => record.id))).toEqual(new Set(CREATOR_MARKETPLACE_CC0_STARTER_RECORDS.map((record) => record.id)));
+    expect(cc0.filter((record) => record.kind === "3d-asset")).toHaveLength(24);
     expect(new Set(cc0.map((record) => record.kind))).toEqual(new Set(["asset", "3d-asset"]));
     expect(cc0.some((record) => record.tags.includes("배경"))).toBe(true);
     expect(cc0.some((record) => record.tags.includes("2D 소품"))).toBe(true);
@@ -54,6 +59,20 @@ describe("creator-marketplace-starter-catalog", () => {
     expect(firstPage.filter((record) => record.license === "cc0-1.0")).toHaveLength(24);
     for (const tag of ["배경", "2D 소품", "3D PBR", "재질", "연출 효과"]) {
       expect(firstPage.some((record) => record.tags.includes(tag))).toBe(true);
+    }
+  });
+
+  it("기존 CC0 소재와 별도로 승인된 장면 프리셋 17종만 중복 없이 공개한다", () => {
+    const licensed = CREATOR_MARKETPLACE_STARTER_RECORDS.filter((record) => record.license === "cc0-1.0");
+    const presets = licensed.filter((record) => record.kind === "3d-preset");
+    expect(presets).toHaveLength(17);
+    expect(new Set(presets.map((record) => record.id))).toEqual(new Set(CREATOR_MARKETPLACE_PROCEDURAL_RECIPES.map((recipe) => recipe.releaseId)));
+    expect(new Set(licensed.map((record) => record.id)).size).toBe(licensed.length);
+    expect(new Set(licensed.map((record) => record.packageId)).size).toBe(licensed.length);
+    for (const record of presets) {
+      expect(record.access).toBe("free");
+      expect(record.entries).toHaveLength(1);
+      expect(record.entries[0]?.delivery.mode).toBe("procedural-recipe");
     }
   });
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useInRouterContext, useParams, useSearchParams } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -9,6 +10,9 @@ import { AiBalloonStudio } from "./AiBalloonStudio";
 import { AiFeatureArt } from "./AiFeatureArt";
 import { StudioWebtoonModelerImageGenPanel } from "./StudioWebtoonModelerImageGenPanel";
 import { staggerDelay, useCountUp, useScrollReveal } from "./ai-motion";
+import { buildWebtoonModelerOpenAiImageRequest } from "./webtoon-modeler-imagegen";
+import { modelerImageHandoffHref, prepareModelerImageHandoff, sameModelerImageHandoffScope } from "./modeler-image-handoff";
+import { currentModelerImageHandoffScope, useModelerImageHandoffScope } from "./use-modeler-image-handoff-scope";
 
 export type AiFeatureId = "color" | "stroke" | "perspective" | "balloon";
 
@@ -66,8 +70,19 @@ function AiDockStats() {
  * - 스크롤 리빌 + 카운트업으로 "보는 재미" 제공
  */
 export function AiAssistDock() {
+  return useInRouterContext() ? <RoutedAiAssistDock /> : <AiAssistDockContent projectId="local" connected={false} />;
+}
+
+function RoutedAiAssistDock() {
+  const [query] = useSearchParams(); const params = useParams<{ projectId: string }>();
+  const projectId = params.projectId ?? query.get("projectId") ?? query.get("id") ?? "local";
+  return <AiAssistDockContent projectId={projectId} connected />;
+}
+
+function AiAssistDockContent({ projectId, connected }: { readonly projectId: string; readonly connected: boolean }) {
   const t = useBilingual("ai-assist");
   const [active, setActive] = useState<AiFeatureId | null>(null);
+  const handoffScope = useModelerImageHandoffScope(projectId);
   const gridReveal = useScrollReveal<HTMLDivElement>(0.05);
 
   useEffect(() => {
@@ -175,7 +190,11 @@ export function AiAssistDock() {
         </a>
       </div>
       <div className="mt-6">
-        <StudioWebtoonModelerImageGenPanel />
+        <StudioWebtoonModelerImageGenPanel contextKey={JSON.stringify(handoffScope)} onGenerateCutImage={connected ? (compiled, { signal }) => {
+          if (signal.aborted || !sameModelerImageHandoffScope(handoffScope, currentModelerImageHandoffScope(projectId))) throw new DOMException("계정이나 작품이 바뀌어 프롬프트 준비를 중단했어요.", "AbortError");
+          const handoff = prepareModelerImageHandoff(buildWebtoonModelerOpenAiImageRequest(compiled), handoffScope);
+          return { stage: "prompt-prepared", receiptId: handoff.id, href: modelerImageHandoffHref(handoff) };
+        } : undefined} />
       </div>
     </div>
   );

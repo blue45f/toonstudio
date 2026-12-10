@@ -2,7 +2,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MotionWorkflowPanel } from "./MotionWorkflowPanel";
-import { createMotionWorkflow, motionWorkflowStorageKey } from "./motion-workflow-editor";
+import { MotionProductionContext, type MotionProductionRuntime } from "./motion-production-context";
+import { buildMotionPayload, initialMotionFields, motionInputFingerprint, motionScope, type MotionJob } from "./motion-production-contract";
+import { createMotionProductionManager } from "./motion-production-manager";
+import { createMotionWorkflow, motionWorkflowStorageKey, type MotionWorkflowRequest } from "./motion-workflow-editor";
 import { serializeMotionWorkflow } from "./motion-workflow";
 import { createMotionWorkflowRepository, type MotionWorkflowSaved } from "./motion-workflow-storage";
 import * as databaseRuntime from "../studio-local-database-runtime";
@@ -57,7 +60,7 @@ describe("시각 제작 흐름", () => {
     expect(onPrepare).toHaveBeenCalledTimes(1);
     expect(onPrepare).toHaveBeenCalledWith({ id: expect.stringMatching(/^prepare-/u), operation: "text-to-video", prompt: "인물이 창밖의 비를 바라보고 카메라가 천천히 다가간다." });
     expect(fetch).not.toHaveBeenCalled();
-    expect(screen.getByText("선택 경로의 작업 순서 · 미실행")).toBeTruthy();
+    expect(screen.getByText("선택 경로의 작업 순서")).toBeTruthy();
   });
 
   it("원본 지시가 바뀌면 이전 계획을 무효화하며 다음 준비는 새 지시를 사용한다", async () => {
@@ -280,5 +283,49 @@ describe("시각 제작 흐름", () => {
     expect(fieldValue("흐름 제목")).toBe("새 작품 초안");
     expect(screen.getByText("저장하지 않은 변경이 있어요.")).toBeTruthy();
     expect(await repository.load({ ...scope, projectId: "next-project" })).toBeNull();
+  });
+});
+
+describe("저장한 흐름의 단계 연결", () => {
+  it.each(["same", "new-revision"])("기기 저장본과 별개로 계정·작품의 원래 저장 버전만 전송한다 · %s", async (version) => {
+    const { repository } = fixture();
+    const graph = createMotionWorkflow();
+    const saved = await repository.save(scope, graph, null);
+    localStorage.setItem(motionWorkflowStorageKey(scope.ownerId, scope.projectId), "손상된 이전 저장본");
+    const key = "fixture-not-a-real-key";
+    const jobScope = motionScope(scope.ownerId, scope.projectId, key);
+    const bind = vi.fn(async () => undefined);
+    const runtime: MotionProductionRuntime = {
+      ...scope, apiKey: key, setApiKey: vi.fn(), connectionRevision: 1, scope: jobScope,
+      manager: createMotionProductionManager({ ownerId: scope.ownerId, scope: jobScope, apiKey: key, isCurrent: () => true }),
+      state: { ready: true, busy: false, jobs: [], error: "" },
+      references: [], referencesReady: true, referencesError: "", current: () => true,
+      readWorkflowState: async () => ({ scope: jobScope, jobs: [], references: [] }),
+      bindWorkflowReference: bind, refresh: async () => undefined,
+    };
+    const onPrepare = vi.fn<(request: MotionWorkflowRequest) => void>();
+    render(<MotionProductionContext.Provider value={runtime}>
+      <MotionWorkflowPanel {...scope} onPrepare={onPrepare} repository={repository} />
+    </MotionProductionContext.Provider>);
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "선택 경로 계획" }));
+    fireEvent.click(screen.getByRole("button", { name: "영상 생성 · 저장한 흐름으로 실행 준비" }));
+    await waitFor(() => expect(onPrepare).toHaveBeenCalledOnce());
+    const prepared = onPrepare.mock.calls[0]?.[0].execution;
+    if (!prepared) throw new Error("단계 실행 정보가 없어요.");
+    expect(bind).not.toHaveBeenCalled();
+    const operation = "text-to-video";
+    const payload = buildMotionPayload(operation, { ...initialMotionFields(operation), ...prepared.fields });
+    const now = new Date().toISOString();
+    const job: MotionJob = { id: crypto.randomUUID(), scope: jobScope, operation, kind: "video",
+      payload, fingerprint: motionInputFingerprint(operation, payload), state: "submission-unknown", createdAt: now, updatedAt: now };
+    if (version === "new-revision") {
+      await repository.save(scope, graph, saved.revision);
+      await expect(prepared.beforeSubmit(job)).rejects.toThrow("흐름");
+      expect(bind).not.toHaveBeenCalled();
+    } else {
+      await prepared.beforeSubmit(job);
+      expect(bind).toHaveBeenCalledWith(expect.objectContaining({ workflowId: graph.id, jobId: job.id }));
+    }
   });
 });

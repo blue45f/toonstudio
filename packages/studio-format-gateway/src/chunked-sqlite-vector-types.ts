@@ -97,7 +97,11 @@ export interface ClipVectorObject {
    */
   readonly brushStyleId: number | null;
   readonly brushSize: number | null;
-  /** 머리 96: 도형 종류(0x130 말풍선, 0x111·0x311 꼬리, 0x410 컷 틀), 브러시 설정 둘(`brushStyles`에서 찾는다), 선 크기. 다른 머리에서는 null. */
+  /**
+   * 머리 96: 도형 종류(0x130 말풍선, 0x111·0x311 꼬리, 0x410 컷 틀), 설정 번호 둘, 선 크기. 다른 머리에서는 null. 설정 번호의 첫째는 테두리의
+   * `BrushStyle.MainId`이고(`brushStyles`에서 찾는다. 0은 설정 없음) 둘째는 브러시 설정이 아니라 안쪽 채움의 `FillStyle.MainId`다(29차 개정에서
+   * R1로 바로잡았다: CSP는 둘째 번호를 채움 설정 목록에서 찾는다. 판독기는 `FillStyle`을 읽지 않으므로 번호만 싣는다. 이름은 28차 개정의 것이다).
+   */
   readonly shapeType: number | null;
   readonly shapeBrushStyleIds: readonly [number, number] | null;
   readonly lineSize: number | null;

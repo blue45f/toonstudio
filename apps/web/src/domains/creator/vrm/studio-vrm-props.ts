@@ -8,9 +8,9 @@
 
 import { anchor, handAnchor, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import { buildOpenUmbrella, type UmbrellaGeometryFactory } from "./studio-vrm-open-umbrella";
-import { geometrySourceForPropId } from "./studio-vrm-prop-assets";
+import { geometrySourceForPropId, paintedPropRevision, type PaintedPropRevisionId } from "./studio-vrm-prop-assets";
 
-export { BLENDER_PROP_GLTF_URLS } from "./studio-vrm-prop-assets";
+export { BLENDER_PROP_GLTF_URLS, paintedVrmPropOriginalId, paintedVrmPropRevisionId } from "./studio-vrm-prop-assets";
 
 export const VRM_PROPS_VERSION = 2 as const;
 export const VRM_PROP_GRIP_FIT_MIN = 0.7;
@@ -249,13 +249,13 @@ const VRM_PROP_BASES = [
   { id: "blender_hanging_sign", label: "매달린 간판", category: "body", defaultBone: "chest", defaultPosition: [0.55, 0.3, -0.4], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "가게 현판." },
 ] as const satisfies readonly LegacyPropDef[];
 
-type OriginalVrmPropId = (typeof VRM_PROP_BASES)[number]["id"];
+export type OriginalVrmPropId = (typeof VRM_PROP_BASES)[number]["id"];
 const REFINED_V8_PROP_IDS = [
   "blender_hanging_sign", "blender_traffic_light", "blender_mailbox", "blender_bubble_tea",
   "blender_ice_cream_cone", "blender_fox_mask", "blender_robot_pet",
 ] as const satisfies readonly OriginalVrmPropId[];
 type RefinedV8OriginalPropId = (typeof REFINED_V8_PROP_IDS)[number];
-export type VrmPropId = OriginalVrmPropId | `${RefinedV8OriginalPropId}_v8`;
+export type VrmPropId = OriginalVrmPropId | `${RefinedV8OriginalPropId}_v8` | PaintedPropRevisionId;
 
 type PropProfile = Pick<PropDef, "anchors" | "fit"> & {
   grip?: PropGripProfile;
@@ -703,7 +703,7 @@ const PROP_PROFILES: Record<OriginalVrmPropId, PropProfile> = {
 };
 
 // Persisted IDs own both their original bytes and original attachment coordinates.
-const ORIGINAL_VRM_PROPS: readonly PropDef[] = VRM_PROP_BASES.map((def): PropDef => ({
+export const ORIGINAL_VRM_PROPS: readonly PropDef[] = VRM_PROP_BASES.map((def): PropDef => ({
   ...def,
   geometrySource: geometrySourceForPropId(def.id),
   wearSocket: "bone",
@@ -727,7 +727,7 @@ const REFINED_V8_PROFILES: Partial<Record<RefinedV8OriginalPropId, Partial<PropP
 /** New selections record an explicit revision; historical documents keep their authored geometry. */
 export const VRM_PROPS: readonly PropDef[] = ORIGINAL_VRM_PROPS.map((def): PropDef => {
   const originalId = REFINED_V8_PROP_IDS.find(id => id === def.id);
-  if (!originalId) return def;
+  if (!originalId) return paintedPropRevision(def) ?? def;
   return {
     ...def,
     id: `${originalId}_v8`,

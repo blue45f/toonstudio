@@ -242,7 +242,7 @@ export type CharacterSlotApplyRef =
   | { readonly kind: "wardrobe-set"; readonly setId: string }
   /** Keep the model's own clothing for the given costume slots and clear the procedural garment. */
   | { readonly kind: "costume-original"; readonly wardrobeSlot: WardrobeSlot; readonly costumeSlots: readonly CostumeSlot[] }
-  /** Attach a prop from `VRM_PROPS`. */
+  /** Attach a prop by original id; without a colour the binding equips its painted revision, if any. */
   | { readonly kind: "prop"; readonly propId: string; readonly color?: string }
   /** A `StudioExpressionPreset` id from `EXPRESSION_PRESETS`. */
   | { readonly kind: "expression"; readonly presetId: string }
@@ -395,6 +395,7 @@ export interface CharacterHostSnapshot {
   readonly proportionPresetId: string | null;
   readonly bodyPresetId: AvatarForgeBodyPresetId | null;
   readonly wardrobe: Readonly<Partial<Record<WardrobeSlot, { readonly itemId: string; readonly color: string }>>>;
+  /** Attached props by original id: a painted revision is recorded under the id it revises. */
   readonly propIds: readonly string[];
   readonly activePoseId: string | null;
   readonly activeExpressionId: string | null;

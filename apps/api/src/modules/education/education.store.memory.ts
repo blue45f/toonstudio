@@ -5,6 +5,8 @@
  * 쓰고, 테스트는 이 파일의 인메모리 구현을 쓴다. 두 구현 모두
  * EducationStore 인터페이스를 만족한다.
  */
+import { randomUUID } from "node:crypto";
+
 import type {
   EducationAssignmentRecord,
   EducationCanvasConnectionRecord,
@@ -129,6 +131,43 @@ export class InMemoryEducationStore implements EducationStore {
     return updated;
   }
 
+  private canManageInvites(classId: string, actorId: string) {
+    const group = this.classes.get(classId);
+    if (group?.status !== "active") return false;
+    const school = this.institutions.get(group.institutionId);
+    return school?.status === "active" && (school.ownerId === actorId || [...this.members.values()].some((row) =>
+      row.classId === classId && row.userId === actorId && row.status === "active" && row.role === "instructor"));
+  }
+
+  async createStudentInvites(records: Omit<EducationClassInviteRecord, "createdAt">[]) {
+    if (records.some((row) => !this.canManageInvites(row.classId, row.createdBy)
+      || row.role !== "student" || row.maxUses !== 1)) return [];
+    const rows = records.map((row) => ({ ...row, createdAt: new Date() }));
+    for (const row of rows) this.invites.set(row.id, row);
+    return rows;
+  }
+
+  async revokeInvite(classId: string, inviteId: string, actorId: string) {
+    if (!this.canManageInvites(classId, actorId)) return null;
+    const current = this.invites.get(inviteId);
+    if (!current || current.classId !== classId) return null;
+    return this.updateInvite(inviteId, { revokedAt: current.revokedAt ?? new Date() });
+  }
+
+  async redeemInvite(invite: EducationClassInviteRecord, userId: string) {
+    const current = this.invites.get(invite.id);
+    const group = this.classes.get(invite.classId);
+    if (!current || current.classId !== invite.classId || current.codeHash !== invite.codeHash
+      || current.revokedAt || current.expiresAt.getTime() <= Date.now() || current.usedCount >= current.maxUses
+      || group?.status !== "active" || this.institutions.get(group.institutionId)?.status !== "active") return null;
+    const existing = [...this.members.values()].find((row) => row.classId === group.id && row.userId === userId);
+    if (existing?.status === "active") return existing;
+    this.invites.set(current.id, { ...current, usedCount: current.usedCount + 1 });
+    return existing
+      ? this.updateClassMember(existing.id, { role: current.role, status: "active" })
+      : this.createClassMember({ id: randomUUID(), classId: group.id, userId, role: current.role, status: "active", joinedAt: new Date() });
+  }
+
   async createInvite(
     record: Omit<EducationClassInviteRecord, "createdAt"> & { id: string },
   ) {
@@ -232,6 +271,12 @@ export class InMemoryEducationStore implements EducationStore {
   }
 
   async createSubmission(record: Stamped<EducationSubmissionRecord>) {
+    const previous = [...this.submissions.values()].find((item) =>
+      item.assignmentId === record.assignmentId && item.studentId === record.studentId);
+    if (previous) {
+      if (record.status === "assigned" && !record.contentRef) return previous;
+      throw new Error("education_submission_create_failed");
+    }
     const now = new Date();
     const row = { ...record, createdAt: now, updatedAt: now };
     this.submissions.set(row.id, row);

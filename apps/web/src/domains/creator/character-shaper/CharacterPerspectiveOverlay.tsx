@@ -1,19 +1,21 @@
 /**
  * 투시 맞춤 오버레이 — 백플레이트 위에 수평선과 소실선 두 쌍을 긋는 끌기 · 키보드 핸들.
  *
- * 선 좌표는 캔버스 표면 정규화 값(0~1)으로 저장해 창 크기가 바뀌어도 원고 위 같은 자리에 남는다.
- * 핸들은 버튼이라 Tab 으로 닿고 방향키(Shift 는 10 px)로 옮긴다. 발 위치 지정 중에는 표면 전체가 버튼 하나가
+ * 선 좌표는 배경 사각형 기준 정규화 값(0~1)으로 저장해 창 크기 · 기기 방향이 바뀌어도 그림 위 같은 자리에 남는다
+ * (`backplate-perspective-lines.ts`). 핸들은 버튼이라 Tab 으로 닿고 방향키(Shift 는 10 px)로 옮긴다. 발 위치 지정 중에는 표면 전체가 버튼 하나가
  * 되어 한 번의 클릭을 받는다. 키보드로는 방향키로 십자 표시를 옮기고 Enter 로 정한다.
  * 이 오버레이도 DOM 전용이라 캡처에 들어가지 않는다.
  */
 import { useEffect, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { perspectiveLinesInPixels } from "./backplate-perspective-lines";
+import { perspectiveLinesInPixels, perspectivePointFromSurface, perspectivePointInPixels } from "./backplate-perspective-lines";
 
-import type { BackplatePoint, BackplatePerspectiveSolve, BackplateSurfaceSize } from "./backplate-perspective";
+import type { BackplatePoint, BackplateSurfaceSize } from "./backplate-perspective";
 import type { BackplateSurfaceRect } from "./backplate-surface";
-import type { PerspectiveLineKey, PerspectiveLines, PerspectiveMode } from "./backplate-perspective-lines";
+import type {
+  PerspectiveAnchor, PerspectiveLineKey, PerspectiveLines, PerspectiveMode, PerspectiveSolvedMarks,
+} from "./backplate-perspective-lines";
 import type { KeyboardEvent, PointerEvent } from "react";
 
 import { cn } from "@/shared/lib/utils";
@@ -33,15 +35,18 @@ export interface CharacterPerspectiveOverlayProps {
   readonly mode: PerspectiveMode;
   readonly editing: boolean;
   readonly footPick: boolean;
-  readonly solved: Extract<BackplatePerspectiveSolve, { ok: true }> | null;
+  readonly solved: PerspectiveSolvedMarks | null;
+  /** 배경 사각형 기준 점을 받는다. */
   readonly onMove: (key: PerspectiveLineKey, end: "a" | "b", point: BackplatePoint) => void;
   readonly onFoot: (point: BackplatePoint, size: BackplateSurfaceSize) => void;
   /** 부모가 잰 WebGL 캔버스 표면(무대 기준). */
   readonly surface: BackplateSurfaceRect;
+  /** 선 좌표가 기대는 배경 사각형(표면 정규화 좌표). */
+  readonly anchor: PerspectiveAnchor;
 }
 
 export function CharacterPerspectiveOverlay(props: CharacterPerspectiveOverlayProps) {
-  const { lines, mode, editing, footPick, solved, onMove, onFoot, surface } = props;
+  const { lines, mode, editing, footPick, solved, onMove, onFoot, surface, anchor } = props;
   const rootRef = useRef<HTMLDivElement>(null);
   const [cursor, setCursor] = useState<BackplatePoint>({ x: 0.5, y: 0.75 });
   const footRef = useRef<HTMLButtonElement>(null);
@@ -66,7 +71,7 @@ export function CharacterPerspectiveOverlay(props: CharacterPerspectiveOverlayPr
     onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
       if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) return;
       const point = toNormalized(event.clientX, event.clientY);
-      if (point) onMove(key, end, point);
+      if (point) onMove(key, end, perspectivePointFromSurface(point, anchor));
     },
     onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
       const step = event.shiftKey ? 10 : 1;
@@ -75,10 +80,18 @@ export function CharacterPerspectiveOverlay(props: CharacterPerspectiveOverlayPr
       event.preventDefault();
       event.stopPropagation();
       const current = lines[key][end];
-      onMove(key, end, { x: current.x + delta[0]! / surface.width, y: current.y + delta[1]! / surface.height });
+      // 한 번에 화면 1 px(Shift 10 px)만큼: 배경 사각형의 픽셀 크기로 나눈다.
+      onMove(key, end, {
+        x: current.x + delta[0]! / (surface.width * anchor.width),
+        y: current.y + delta[1]! / (surface.height * anchor.height),
+      });
     },
   });
-  const pixel = perspectiveLinesInPixels(lines, surface);
+  const pixel = perspectiveLinesInPixels(lines, surface, anchor);
+  const solvedPixel = solved ? {
+    horizon: { a: perspectivePointInPixels(solved.horizon.a, anchor, surface), b: perspectivePointInPixels(solved.horizon.b, anchor, surface) },
+    vanishingPoints: solved.vanishingPoints.map((point) => perspectivePointInPixels(point, anchor, surface)),
+  } : null;
   return (
     <div
       ref={rootRef}
@@ -116,13 +129,13 @@ export function CharacterPerspectiveOverlay(props: CharacterPerspectiveOverlayPr
       ) : null}
       {visible ? (
         <svg aria-hidden="true" className="absolute inset-0 size-full overflow-visible" viewBox={`0 0 ${surface.width} ${surface.height}`}>
-          {solved ? <line x1={solved.horizon.a.x} y1={solved.horizon.a.y} x2={solved.horizon.b.x} y2={solved.horizon.b.y}
+          {solvedPixel ? <line x1={solvedPixel.horizon.a.x} y1={solvedPixel.horizon.a.y} x2={solvedPixel.horizon.b.x} y2={solvedPixel.horizon.b.y}
             stroke={LINE_COLOR.horizon} strokeWidth={1.5} strokeDasharray="8 6" /> : null}
           {editing ? keys.map((key) => (
             <line key={key} x1={pixel[key].a.x} y1={pixel[key].a.y} x2={pixel[key].b.x} y2={pixel[key].b.y}
               stroke={LINE_COLOR[key]} strokeWidth={2} />
           )) : null}
-          {solved?.vanishingPoints.map((point, index) => (
+          {solvedPixel?.vanishingPoints.map((point, index) => (
             <circle key={index} cx={point.x} cy={point.y} r={6} fill="none" stroke={index === 0 ? LINE_COLOR.a0 : LINE_COLOR.b0} strokeWidth={2} />
           ))}
         </svg>

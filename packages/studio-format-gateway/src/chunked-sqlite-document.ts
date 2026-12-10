@@ -38,7 +38,7 @@
  */
 
 import { readClipLayerAdjustments } from "./chunked-sqlite-adjustment";
-import { readClipBrushStyles } from "./chunked-sqlite-brush";
+import { readClipBrushStyles } from "./chunked-sqlite-brush-reader";
 import { parseClipContainer, type ClipExternalBlock } from "./chunked-sqlite-container";
 import {
   createClipOffscreenReader,
@@ -94,18 +94,29 @@ export {
   CLIP_BRUSH_DEFAULT_GRAPH_POINTS,
   CLIP_BRUSH_EFFECTOR_COLUMNS,
   CLIP_BRUSH_EFFECTOR_FLAG,
-  CLIP_BRUSH_INTEGER_COLUMNS,
-  CLIP_BRUSH_VALUE_COLUMNS,
   applyClipBrushEffector,
   clipBrushFlow,
   clipBrushSize,
   clipBrushThickness,
   createClipBrushDefaultGraphs,
   evaluateClipBrushGraph,
+  nextClipBrushRandom,
   parseClipBrushEffector,
   parseClipBrushGraph,
   type ClipBrushDefaultGraphs,
 } from "./chunked-sqlite-brush";
+export { CLIP_BRUSH_INTEGER_COLUMNS, CLIP_BRUSH_INTEGER_DEFAULTS, CLIP_BRUSH_VALUE_COLUMNS, CLIP_BRUSH_VALUE_DEFAULTS } from "./chunked-sqlite-brush-defaults";
+export {
+  clipBrushLineDirection,
+  clipBrushStamp,
+  clipBrushUsesLineDirection,
+  interpolateClipBrushPenAngle,
+  wrapClipBrushAngle,
+  type ClipBrushStamp,
+  type ClipBrushStampOptions,
+  type ClipBrushStampPoint,
+  type ClipBrushTipChoice,
+} from "./chunked-sqlite-brush-stamp";
 
 /**
  * 의도적으로 읽지 않거나 해석하지 않는 레이어 종류·형식을 알리는 `unsupported` 진단 코드. 이것 말고 `unsupported`에 남는 항목은 가정이
@@ -328,7 +339,7 @@ export async function importChunkedSqliteDocument(
       },
       { pace, pointDetails: options.vectorPointDetails === true },
     );
-    // 28차 개정(R1·R0): 요청하면 벡터 객체가 가리키는 브러시 설정을 CSP처럼 관리자 사슬에서 찾아 싣는다.
+    // 28차 개정(R1·R0): 요청하면 벡터 객체가 가리키는 브러시 설정을 CSP처럼 관리자 사슬에서 찾아 싣는다(29차 개정: 관리자 행은 Canvas가 가리킨다).
     const brushStyles = options.vectorBrushStyles === true ? await readClipBrushStyles(ctx, unsupported, canvas.id, vectorBrushStyleIds(vectors.values()), { pace }) : null;
     // 22차 개정(R1·R0): 텍스트 레이어 묶음의 글자 이미지 자리를 CSP처럼 정한다. 자리는 늘 싣고, 놓지 못한 까닭은 픽셀을 풀 때만 알린다.
     const glyphTargets: ClipTextLayerTarget[] = [];
@@ -415,14 +426,17 @@ export async function importChunkedSqliteDocument(
   }
 }
 
-/** 벡터 객체가 가리키는 브러시 설정 번호(머리 88의 하나, 머리 96의 둘). */
+/**
+ * 벡터 객체가 가리키는 브러시 설정 번호: 머리 88의 번호와 머리 96의 첫 번호(테두리)다. 머리 96의 둘째 번호는 브러시 설정이 아니라 안쪽 채움의
+ * `FillStyle.MainId`라서 넣지 않는다(29차 개정, R1. 28차 개정은 둘 다 브러시 설정으로 찾았다).
+ */
 function vectorBrushStyleIds(contents: Iterable<ClipVectorContent>): Set<number> {
   const ids = new Set<number>();
   for (const content of contents) {
     for (const list of content.lists) {
       for (const object of list.objects) {
         if (object.brushStyleId !== null) ids.add(object.brushStyleId);
-        if (object.shapeBrushStyleIds !== null) for (const id of object.shapeBrushStyleIds) ids.add(id);
+        if (object.shapeBrushStyleIds !== null) ids.add(object.shapeBrushStyleIds[0]);
       }
     }
   }

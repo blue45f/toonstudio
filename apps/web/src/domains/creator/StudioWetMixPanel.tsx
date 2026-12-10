@@ -18,6 +18,10 @@
  *
  * "섞는 방식"(RGB 평균·분광 물감·잠재 안료·빨노파 색상환)은 mixModel/onMixModelChange 를 넘기면 그 값을 쓰고,
  * 생략하면 `brush/studio-wet-mix-model` 의 탭 단위 선택을 직접 읽고 쓴다(호스트가 획을 보낼 때 같은 값을 읽는다).
+ * 그 선택과 물감 질감 선택은 브라우저에 기억돼 다시 열어도 이어진다(`brush/studio-wet-mix-preference-storage`).
+ *
+ * 보이는 문구는 `brush/studio-wet-mix-panel-i18n`·`brush/studio-wet-mix-texture-i18n` 의 번역 키로 읽고, 키가 없으면 거기 적힌
+ * 한국어 문구를 그대로 보여 준다. 도구 이름·요약은 `studio-retouch-help` 의 값을 문구의 자리에 끼워 넣는다.
  */
 import { Droplets } from "lucide-react";
 import { useId, useState, useSyncExternalStore } from "react";
@@ -36,6 +40,7 @@ import {
   subscribeStudioWetMixModelPreference,
   type StudioWetMixModel,
 } from "./brush/studio-wet-mix-model";
+import { STUDIO_WET_MIX_PANEL_I18N_KO as PANEL_KO } from "./brush/studio-wet-mix-panel-i18n";
 import {
   getStudioWetMixTexturePreference,
   setStudioWetMixTexturePreference,
@@ -89,17 +94,7 @@ export type StudioWetMixPanelProps = {
   onMixModelChange?: (value: StudioWetMixModel) => void;
 };
 
-/** 섞는 방식 칩의 짧은 이름과 설명(설명은 선택된 방식 아래 한 줄과 title 로 보여 준다). */
-const STUDIO_WET_MIX_MODEL_COPY: Readonly<Record<StudioWetMixModel, { label: string; description: string }>> =
-  Object.freeze({
-    lerp: { label: "RGB 평균", description: "지금까지 쓰던 방식이에요. 두 색의 RGB 값을 그대로 평균해요." },
-    "spectral-wgm": { label: "분광 물감", description: "빛의 파장별 반사율로 섞어서 실제 물감처럼 깊고 어둡게 섞여요." },
-    "latent-pigment": {
-      label: "잠재 안료",
-      description: "안료 농도로 섞어서 파랑과 노랑을 섞으면 초록이 돼요. 처음 쓸 때 혼합표를 한 번 만들어요.",
-    },
-    ryb: { label: "빨노파 색상환", description: "빨강, 노랑, 파랑 전통 색상환을 따라 섞어요." },
-  });
+type PanelTextKey = keyof typeof PANEL_KO;
 
 function useWetMixModel(
   mixModel: StudioWetMixModel | undefined,
@@ -143,6 +138,12 @@ export function StudioWetMixPanel({
   const locked = disabled || busy;
   const [mixModel, changeMixModel] = useWetMixModel(mixModelProp, onMixModelChange);
   const t = useT();
+  // 패널 문구 한 줄. 키가 등록되지 않았으면 같은 키의 한국어 문구를 쓰고, values 는 문구의 {자리}를 채운다.
+  const text = (key: PanelTextKey, values?: Readonly<Record<string, string>>): string =>
+    values ? t(key, values, PANEL_KO[key]) : t(key, PANEL_KO[key]);
+  // 섞는 방식 칩의 짧은 이름과 설명(설명은 선택된 방식 아래 한 줄과 title 로 보여 준다).
+  const modelLabel = (model: StudioWetMixModel): string => text(`studio.wetMix.model.${model}.label`);
+  const modelDescription = (model: StudioWetMixModel): string => text(`studio.wetMix.model.${model}.description`);
   const texture = useSyncExternalStore(
     subscribeStudioWetMixTexturePreference,
     getStudioWetMixTexturePreference,
@@ -178,8 +179,8 @@ export function StudioWetMixPanel({
         <span className="flex shrink-0 items-center gap-1.5">
           <span
             role="img"
-            aria-label="현재 칠할 색"
-            title="현재 그리기 색이에요. 이 색이 안료로 섞여요."
+            aria-label={text("studio.wetMix.paintSwatchLabel")}
+            title={text("studio.wetMix.paintSwatchHint")}
             data-testid="wet-mix-paint-swatch"
             className="size-3.5 shrink-0 rounded-md border border-line/50 shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.25),0_1px_2px_oklch(0.1_0.01_70/0.25)] ring-1 ring-scrim/10"
             style={{ backgroundColor: paintColor }}
@@ -191,17 +192,17 @@ export function StudioWetMixPanel({
         active={active}
         disabled={locked}
         onClick={onToggleActive}
-        aria-label={`${help.actionName} ${active ? "끄기" : "켜기"}`}
-        title={`${help.summary} 결과는 손을 뗄 때 한 획으로 반영돼요.`}
+        aria-label={text(active ? "studio.wetMix.toggleOffLabel" : "studio.wetMix.toggleOnLabel", { name: help.actionName })}
+        title={text("studio.wetMix.toggleHint", { summary: help.summary })}
       >
         <span className="inline-flex items-center gap-1">
           <Droplets className="size-3" aria-hidden />
-          {active ? "섞어 칠하기 끝내기" : "섞어 칠하기 시작"}
+          {text(active ? "studio.wetMix.stop" : "studio.wetMix.start")}
         </span>
       </StudioToggleChip>
 
       <StudioSliderRow
-        label="브러시 크기"
+        label={text("studio.wetMix.radius")}
         min={WET_MIX_RADIUS_RANGE.min}
         max={WET_MIX_RADIUS_RANGE.max}
         step={WET_MIX_RADIUS_RANGE.step}
@@ -212,7 +213,7 @@ export function StudioWetMixPanel({
       />
 
       <StudioSliderRow
-        label="칠하는 양"
+        label={text("studio.wetMix.strength")}
         min={WET_MIX_STRENGTH_RANGE.min}
         max={WET_MIX_STRENGTH_RANGE.max}
         step={WET_MIX_STRENGTH_RANGE.step}
@@ -223,7 +224,7 @@ export function StudioWetMixPanel({
       />
 
       <StudioSliderRow
-        label="바닥색 섞기"
+        label={text("studio.wetMix.wetness")}
         min={WET_MIX_WETNESS_RANGE.min}
         max={WET_MIX_WETNESS_RANGE.max}
         step={WET_MIX_WETNESS_RANGE.step}
@@ -234,7 +235,7 @@ export function StudioWetMixPanel({
       />
 
       <StudioSliderRow
-        label="색 줍기"
+        label={text("studio.wetMix.pickup")}
         min={WET_MIX_PICKUP_RANGE.min}
         max={WET_MIX_PICKUP_RANGE.max}
         step={WET_MIX_PICKUP_RANGE.step}
@@ -245,7 +246,7 @@ export function StudioWetMixPanel({
       />
 
       <StudioSliderRow
-        label="가장자리 단단함"
+        label={text("studio.wetMix.hardness")}
         min={WET_MIX_HARDNESS_RANGE.min}
         max={WET_MIX_HARDNESS_RANGE.max}
         step={WET_MIX_HARDNESS_RANGE.step}
@@ -255,7 +256,7 @@ export function StudioWetMixPanel({
         readout={`${Math.round(hardness * 100)}%`}
       />
       <p className="text-[11px] leading-snug text-fg-3 [word-break:keep-all]">
-        칠하는 양(새 색)과 바닥색 섞기·색 줍기(이전 색 끌어오기)를 조절해 자연스럽게 블렌딩해요.
+        {text("studio.wetMix.blendHint")}
       </p>
 
       {/* Procreate Wet Mix › Dilution·Charge·Grade·Blur·Blur Jitter·Wetness Jitter: 탭 단위 선택이라 호스트가 획을 보낼 때 읽는다. */}
@@ -274,7 +275,7 @@ export function StudioWetMixPanel({
       ))}
 
       <div role="group" aria-labelledby={modelLegendId} className="space-y-1" data-testid="wet-mix-model-group">
-        <p id={modelLegendId} className="text-xs text-fg-2">섞는 방식</p>
+        <p id={modelLegendId} className="text-xs text-fg-2">{text("studio.wetMix.modelHeading")}</p>
         <div className="flex flex-wrap gap-1">
           {STUDIO_WET_MIX_MODELS.map((model) => (
             <StudioToggleChip
@@ -282,15 +283,15 @@ export function StudioWetMixPanel({
               active={mixModel === model}
               disabled={locked}
               onClick={() => changeMixModel(model)}
-              aria-label={`섞는 방식: ${STUDIO_WET_MIX_MODEL_COPY[model].label}`}
-              title={STUDIO_WET_MIX_MODEL_COPY[model].description}
+              aria-label={text("studio.wetMix.modelChipLabel", { label: modelLabel(model) })}
+              title={modelDescription(model)}
             >
-              {STUDIO_WET_MIX_MODEL_COPY[model].label}
+              {modelLabel(model)}
             </StudioToggleChip>
           ))}
         </div>
         <p className="text-xs leading-relaxed text-fg-3 text-pretty" data-testid="wet-mix-model-description">
-          {STUDIO_WET_MIX_MODEL_COPY[mixModel].description}
+          {modelDescription(mixModel)}
         </p>
       </div>
 
@@ -309,10 +310,16 @@ export function StudioWetMixPanel({
         className="rounded-xl border border-line/70 bg-panel/50 p-2.5 space-y-2"
       >
         <summary className="flex min-h-10 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 [word-break:keep-all]">
-          <span>중력 번짐 기울기 · 건조 조절</span>
+          <span>{text("studio.wetMix.paperEnvironment.title")}</span>
           <span className="rounded-md bg-raised px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg-3">
             {rebelleEnv.tiltXDeg === 0 && rebelleEnv.tiltYDeg === 0
-              ? rebelleEnv.dryingMode === "dry" ? "건조" : rebelleEnv.dryingMode === "rewet" ? "재적심" : "수평"
+              ? text(
+                  rebelleEnv.dryingMode === "dry"
+                    ? "studio.wetMix.paperEnvironment.statusDry"
+                    : rebelleEnv.dryingMode === "rewet"
+                      ? "studio.wetMix.paperEnvironment.statusRewet"
+                      : "studio.wetMix.paperEnvironment.statusLevel",
+                )
               : `${rebelleEnv.tiltXDeg}°/${rebelleEnv.tiltYDeg}°`}
           </span>
         </summary>
@@ -320,7 +327,7 @@ export function StudioWetMixPanel({
           <div className="space-y-2 pt-1">
             <RebelleGravityCompassSvg tiltXDeg={rebelleEnv.tiltXDeg} tiltYDeg={rebelleEnv.tiltYDeg} />
             <StudioSliderRow
-              label="좌우 기울기"
+              label={text("studio.wetMix.paperEnvironment.tiltX")}
               min={-60}
               max={60}
               step={1}
@@ -330,7 +337,7 @@ export function StudioWetMixPanel({
               readout={`${rebelleEnv.tiltXDeg}°`}
             />
             <StudioSliderRow
-              label="상하 기울기"
+              label={text("studio.wetMix.paperEnvironment.tiltY")}
               min={-60}
               max={60}
               step={1}
@@ -344,25 +351,25 @@ export function StudioWetMixPanel({
                 active={rebelleEnv.dryingMode === "dry"}
                 disabled={locked}
                 onClick={() => triggerStudioWetPaperDryPulse()}
-                aria-label="종이 말리기"
+                aria-label={text("studio.wetMix.paperEnvironment.dryLabel")}
               >
-                말리기
+                {text("studio.wetMix.paperEnvironment.dry")}
               </StudioToggleChip>
               <StudioToggleChip
                 active={rebelleEnv.dryingMode === "rewet"}
                 disabled={locked}
                 onClick={() => triggerStudioWetPaperRewetPulse()}
-                aria-label="종이 다시 적시기"
+                aria-label={text("studio.wetMix.paperEnvironment.rewetLabel")}
               >
-                다시 적시기
+                {text("studio.wetMix.paperEnvironment.rewet")}
               </StudioToggleChip>
               <StudioToggleChip
                 active={rebelleEnv.tiltXDeg === 0 && rebelleEnv.tiltYDeg === 0 && rebelleEnv.dryingMode === "auto"}
                 disabled={locked}
                 onClick={() => setStudioRebelleEnvironment({ tiltXDeg: 0, tiltYDeg: 0, dryingMode: "auto" })}
-                aria-label="기울기 및 건조 초기화"
+                aria-label={text("studio.wetMix.paperEnvironment.resetLabel")}
               >
-                수평 복원
+                {text("studio.wetMix.paperEnvironment.reset")}
               </StudioToggleChip>
             </div>
           </div>

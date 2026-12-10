@@ -212,9 +212,9 @@ describe("머리 소품의 face/bone socket 의미 계약", () => {
   const FACE_WEAR_IDS = [
     "glasses",
     "sunglasses",
-    "faceMask",
-    "eyepatch",
-    "goggles",
+    "faceMask_painted_v1",
+    "eyepatch_painted_v1",
+    "goggles_painted_v1",
     "blender_cyber_visor",
     "blender_cyber_glasses",
     "blender_fox_mask_v8",
@@ -222,22 +222,27 @@ describe("머리 소품의 face/bone socket 의미 계약", () => {
   const BONE_WEAR_IDS = [
     "cap",
     "beret",
-    "crown",
+    "crown_painted_v1",
     "ribbon",
-    "surgicalCap",
+    "surgicalCap_painted_v1",
     "headphones",
     "headband",
-    "flowerCrown",
+    "flowerCrown_painted_v1",
     "choker",
-    "catEars",
-    "elfEars",
-    "horns",
+    "catEars_painted_v1",
+    "elfEars_painted_v1",
+    "horns_painted_v1",
     "halo",
     "beanie",
-    "earmuffs",
-    "hairpin",
+    "earmuffs_painted_v1",
+    "hairpin_painted_v1",
     "blender_tactical_helmet",
     "blender_wizard_hat",
+  ] as const;
+  // 저장된 문서에 남아 있는 원본 ID는 신규 목록에서 빠져도 개정과 같은 소켓 의미를 유지한다.
+  const LEGACY_FACE_WEAR_IDS = ["blender_fox_mask", "faceMask", "eyepatch", "goggles"] as const;
+  const LEGACY_BONE_WEAR_IDS = [
+    "crown", "surgicalCap", "flowerCrown", "catEars", "elfEars", "horns", "earmuffs", "hairpin",
   ] as const;
 
   it("classifies every current head-category definition exhaustively", () => {
@@ -246,13 +251,13 @@ describe("머리 소품의 face/bone socket 의미 계약", () => {
       .map((definition) => definition.id)
       .sort();
     expect(headIds).toEqual([...FACE_WEAR_IDS, ...BONE_WEAR_IDS].sort());
-    for (const id of [...FACE_WEAR_IDS, "blender_fox_mask"]) {
+    for (const id of [...FACE_WEAR_IDS, ...LEGACY_FACE_WEAR_IDS]) {
       const definition = propDefById(id)!;
       expect(definition.wearSocket, id).toBe("face");
       expect(usesVrmPropFaceSocket(definition, "head"), id).toBe(true);
       expect(usesVrmPropFaceSocket(definition, "neck"), `${id}/neck`).toBe(false);
     }
-    for (const id of BONE_WEAR_IDS) {
+    for (const id of [...BONE_WEAR_IDS, ...LEGACY_BONE_WEAR_IDS]) {
       const definition = propDefById(id)!;
       expect(definition.wearSocket, id).toBe("bone");
       expect(usesVrmPropFaceSocket(definition, definition.defaultBone), id).toBe(false);

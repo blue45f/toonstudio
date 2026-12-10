@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
 import { getStudioVrmHeadSurfaceMembership } from "./studio-vrm-head-skin-vertices";
-import { propDefById } from "./studio-vrm-props";
+import { paintedVrmPropOriginalId, propDefById } from "./studio-vrm-props";
 
 import type { VrmPropFaceSocket } from "./studio-vrm-prop-rig";
 import type { PropAttachBone, Vec3 } from "./studio-vrm-props";
@@ -221,7 +221,7 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
   };
 }
 
-/** Only the reviewed v5 headwear uses these authored contact profiles. */
+/** Only the reviewed v5 headwear uses these authored contact profiles; painted revisions inherit the original's. */
 export function studioVrmHeadwearSurfaceSocket(
   id: string, bone: PropAttachBone, socket: VrmPropFaceSocket,
 ): VrmPropFaceSocket | null {
@@ -231,7 +231,7 @@ export function studioVrmHeadwearSurfaceSocket(
   const face = new THREE.Vector3(...socket.position).applyQuaternion(facing.clone().invert());
   let position: Vec3;
   let tiltDeg: Vec3 | null = null;
-  switch (id) {
+  switch (paintedVrmPropOriginalId(id)) {
     case "cap": position = [0, crown * 0.437, 0]; break;
     case "beret":
       // 카탈로그의 14° 기울기를 유지하고, 머리카락이 밴드에 닿는 경우에만 안착점을 올린다.

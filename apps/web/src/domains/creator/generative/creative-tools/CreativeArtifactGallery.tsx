@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { CREATIVE_BUTTON } from "./CreativeToolOptions";
+import { CreativeLayerTransferActions, type CreativeLayersHandoff } from "./CreativeLayerTransferActions";
 import type { CreativeArtifact } from "./creative-provider-schema";
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
   readonly onReuse: (artifact: CreativeArtifact) => void;
   readonly onVideo: (artifact: CreativeArtifact, originId: string) => void;
   readonly onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring") => void;
+  readonly onLayers?: CreativeLayersHandoff | undefined;
+  readonly transferKey?: string | undefined;
   readonly onLineart?: ((artifact: CreativeArtifact) => void) | undefined;
 }
 
@@ -72,9 +75,11 @@ function ArtifactText({ artifact }: { readonly artifact: CreativeArtifact }) {
   </div>;
 }
 
-export function CreativeArtifactGallery({ artifacts, originId, onReuse, onVideo, onLayer, onLineart }: Props) {
+export function CreativeArtifactGallery({ artifacts, originId, onReuse, onVideo, onLayer, onLayers, transferKey, onLineart }: Props) {
   const bt = useBilingual("studio.creative.outputs");
-  return <ul className="grid min-w-0 gap-4">{artifacts.map((artifact, index) => <li key={artifact.name + ":" + index} className="grid min-w-0 gap-2 rounded-2xl border border-line p-3">
+  return <div className="min-w-0 space-y-4">
+    {artifacts.some((artifact) => artifact.layerIndex !== undefined) ? <CreativeLayerTransferActions key={JSON.stringify([originId, transferKey])} artifacts={artifacts} onLayers={onLayers} /> : null}
+    <ul className="grid min-w-0 gap-4">{artifacts.map((artifact, index) => <li key={artifact.name + ":" + index} className="grid min-w-0 gap-2 rounded-2xl border border-line p-3">
     <ArtifactPreview artifact={artifact} />
     <p className="text-xs text-fg-2 [overflow-wrap:anywhere]">{artifact.layerIndex === undefined ? artifact.name : bt(`레이어 ${artifact.layerIndex + 1} · ${artifact.name}`, `Layer ${artifact.layerIndex + 1} · ${artifact.name}`)} · {(artifact.blob.size / (1024 * 1024)).toFixed(1)} MiB</p>
     <div className="flex flex-wrap gap-2">
@@ -87,5 +92,5 @@ export function CreativeArtifactGallery({ artifacts, originId, onReuse, onVideo,
       </> : null}
     </div>
     {artifact.kind === "image" ? <p className="text-xs leading-5 text-fg-3">{onLineart ? bt("기존 원고를 고른 뒤 현재 페이지에서 단색 선화로 트레이싱해요.", "Choose an existing manuscript, then trace single-color line art on its current page.") : bt("선화 전달은 로그인한 계정에서 사용할 수 있어요. 원본은 다운로드할 수 있어요.", "Sign in to hand off line art. The original remains available to download.")}</p> : null}
-  </li>)}</ul>;
+  </li>)}</ul></div>;
 }

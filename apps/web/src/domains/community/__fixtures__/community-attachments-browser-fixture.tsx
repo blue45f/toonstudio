@@ -1,5 +1,6 @@
 /** DEV loopback 전용. 첨부 작성·업로드·게시·읽기와 인증 스토어는 제품 코드, HTTP만 명시적 fixture다. */
 import { useState } from "react";
+import { MemoryRouter } from "react-router-dom";
 import type { FanCafePost } from "@/shared/lib/types";
 import { CommunityAttachmentComposer } from "../attachments/CommunityAttachmentComposer";
 import { CommunityPostAttachments } from "../attachments/CommunityPostAttachments";
@@ -7,6 +8,7 @@ import { useCommunityUploads } from "../attachments/use-community-uploads";
 import { useCommunityActorKey } from "../components/community-draft-scope";
 import { BoardPostLink } from "../components/BoardPostLink";
 import { BoardManuscriptTools } from "../components/BoardManuscriptTools";
+import { CafeBoardFeed } from "../components/CafeBoardFeed";
 import { useFanCafeComposerDraft } from "../components/use-fan-cafe-composer-draft";
 import { useFanCafePostSubmission } from "../components/use-fan-cafe-post-submission";
 import { actorIdFromSnapshot, actors, recordCreatedPost, switchActor } from "./community-attachments-browser-runtime";
@@ -44,6 +46,36 @@ export function CommunityAttachmentBrowserComposer({ actorKey, setPosts }: { rea
   </section>;
 }
 
+const boardPost: FanCafePost = {
+  id: "first", scope: "cafe", targetId: group, targetLabel: "첨부 검증 그룹", kind: "talk",
+  author: { ...actors.a, avatar: "" }, title: "별을 그린 날", text: "연필로 그린 밤하늘\n별을 하나 더 그렸다.",
+  createdAt: "2026-12-09T14:59:59.000Z", tags: ["저장 제외"], replyCount: 1,
+};
+const boardRows: FanCafePost[] = [
+  { ...boardPost, id: "peer", title: "친구의 글", text: "함께 그린 보름달", author: { ...actors.b, avatar: "" },
+    createdAt: "2026-12-09T16:00:00.000Z", replyCount: 4 },
+  { ...boardPost, id: "second", title: "달을 그린 날", text: "여백에 달을 그렸다.", createdAt: "2026-12-09T15:00:00.000Z" },
+  boardPost,
+  { ...boardPost, id: "unrelated", targetId: "elsewhere", title: "다른 그룹의 글" },
+];
+
+function BoardFixture({ userId }: { readonly userId: string }) {
+  const [open, setOpen] = useState(false);
+  const [denied, setDenied] = useState(false);
+  return <section data-testid="board-feed" aria-label="그룹 보드 검증" className="space-y-2">
+    <button className={button} type="button" aria-expanded={open} onClick={() => setOpen(!open)}>보드 검증</button>
+    {open && <MemoryRouter>
+      <button className={button} type="button" aria-pressed={denied} onClick={() => setDenied(!denied)}>열람 권한 회수 모의</button>
+      <h2 className="font-semibold">그룹 보드</h2>
+      <CafeBoardFeed posts={boardRows} slug={group} userId={userId} busy={false}
+        verifyMine={async (signal) => {
+          if (signal.aborted || denied) throw new Error("열람할 수 없어요.");
+          return boardRows.filter((row) => row.targetId === group && row.author.id === userId);
+        }} />
+    </MemoryRouter>}
+  </section>;
+}
+
 export function CommunityAttachmentsBrowserFixture() {
   const actorKey = useCommunityActorKey();
   const userId = actorIdFromSnapshot(actorKey);
@@ -67,6 +99,7 @@ export function CommunityAttachmentsBrowserFixture() {
         <CommunityPostAttachments post={post} />
       </article>)}
     </section>
+    {userId === actors.a.id && posts.length > 0 && <BoardFixture key={`board-${actorKey}`} userId={userId} />}
     {error && <p role="alert" className="text-bad">{error}</p>}
   </main>;
 }

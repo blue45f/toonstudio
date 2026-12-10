@@ -33,16 +33,19 @@ function renderOption(overrides: Partial<{
   agreed: boolean;
   submitting: boolean;
   onPurchase: () => void;
+  onVerifyAcquisition: () => void;
+  krwAmount: number;
 }> = {}) {
   return render(
     <MemoryRouter>
       <MarketPointPurchaseOption
         resourceId={RESOURCE_ID}
         resourceName="잉크 브러시"
-        krwAmount={500}
+        krwAmount={overrides.krwAmount ?? 500}
         agreed={overrides.agreed ?? true}
         submitting={overrides.submitting ?? false}
         onPurchase={overrides.onPurchase ?? (() => {})}
+        onVerifyAcquisition={overrides.onVerifyAcquisition}
       />
     </MemoryRouter>,
   );
@@ -104,7 +107,7 @@ describe("MarketPointPurchaseOption", () => {
     expect(onPurchase).toHaveBeenCalledTimes(1);
   });
 
-  it("이미 포인트로 산 에셋이면 구매 버튼 대신 보유 안내를 보여준다", () => {
+  it("포인트 차감만 있으면 보관을 단정하지 않고 재차감 없이 확인한다", () => {
     authState.userId = "user-1";
     earnLoginBonus();
     const spend = useAssetPointsStore.getState().spendForResource({
@@ -113,8 +116,13 @@ describe("MarketPointPurchaseOption", () => {
       pointPrice: 10,
     });
     expect(spend.ok).toBe(true);
-    renderOption();
-    expect(screen.getByText(/이미 포인트로 구매한 소재예요/)).toBeTruthy();
+    const onPurchase = vi.fn();
+    const onVerifyAcquisition = vi.fn();
+    renderOption({ onPurchase, onVerifyAcquisition, krwAmount: 0, agreed: false });
+    expect(screen.getByText(/포인트 사용 내역이 있어요/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "내 소재 보관 확인" }));
+    expect(onVerifyAcquisition).toHaveBeenCalledTimes(1);
+    expect(onPurchase).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /포인트 .*P로 구매/ })).toBeNull();
   });
 });

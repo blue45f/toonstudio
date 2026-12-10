@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 interface FixtureState { posts: number; failNext: boolean; hold: Promise<void> | null; adminWrites: unknown[] }
 async function fixture(page: Page): Promise<FixtureState> {
   const state: FixtureState = { posts: 0, failNext: false, hold: null, adminWrites: [] };
+  const repliesByPath = new Map<string, { id: string }[]>();
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -11,8 +12,13 @@ async function fixture(page: Page): Promise<FixtureState> {
       state.adminWrites.push(body);
       return route.fulfill({ json: { ok: true, id: "member-a", isTestAccount: body.isTestAccount } });
     }
-    if (path.includes("/replies") && request.method() === "GET") return route.fulfill({ json: [] });
-    if (path.includes("/replies") && request.method() === "DELETE") return route.fulfill({ json: { ok: true, softDeleted: false } });
+    if (path.endsWith("/replies") && request.method() === "GET") return route.fulfill({ json: repliesByPath.get(path) ?? [] });
+    if (path.includes("/replies/") && request.method() === "DELETE") {
+      const collection = path.slice(0, path.lastIndexOf("/"));
+      const id = path.slice(collection.length + 1);
+      repliesByPath.set(collection, (repliesByPath.get(collection) ?? []).filter((reply) => reply.id !== id));
+      return route.fulfill({ json: { deleted: true, soft: false } });
+    }
     if (path.endsWith("/replies") && request.method() === "POST") {
       state.posts += 1;
       if (state.failNext) {
@@ -21,9 +27,11 @@ async function fixture(page: Page): Promise<FixtureState> {
       }
       const body = request.postDataJSON();
       if (state.hold) await state.hold;
-      return route.fulfill({ json: { id: `created-${state.posts}`, text: body.text, spoiler: body.spoiler ?? false,
+      const reply = { id: `created-${state.posts}`, text: body.text, spoiler: body.spoiler ?? false,
         parentId: body.parentId ?? null, createdAt: "2026-09-28T00:00:00.000Z", children: [],
-        author: { id: "member-a", name: "검증 작성자", avatar: "#112233" } } });
+        author: { id: "member-a", name: "검증 작성자", avatar: "#112233" } };
+      repliesByPath.set(path, [...(repliesByPath.get(path) ?? []), reply]);
+      return route.fulfill({ json: reply });
     }
     return route.fulfill({ status: 404, json: { error: "검증 범위 밖 요청은 차단합니다." } });
   });

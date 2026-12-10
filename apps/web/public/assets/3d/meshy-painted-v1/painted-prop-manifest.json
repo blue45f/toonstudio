@@ -1,0 +1,2772 @@
+{
+  "schema": "toonstudio.painted-prop-pack/1",
+  "status": "current",
+  "createdAt": "2026-12-03",
+  "description": "AI-generated, texture-painted VRM props published as explicit revision IDs (<basePropId>_painted_v1). Each revision inherits the base prop's local frame, anchors and grip profile; the base IDs keep their procedural geometry, so saved documents are unchanged.",
+  "units": "metres",
+  "upAxis": "+Y",
+  "forwardAxis": "+Z",
+  "generator": {
+    "service": "Meshy AI",
+    "api": "Text to 3D (preview → refine)",
+    "plan": "paid",
+    "aiModel": "meshy-t2.5",
+    "textureModel": "meshy-7"
+  },
+  "rights": {
+    "owner": "ToonStudio repository rights holder (see repository LICENSE)",
+    "basis": "Meshy Terms of Service: assets generated on a paid plan are owned by the user who generated them",
+    "license": "LicenseRef-ToonStudio-Proprietary",
+    "aiGenerated": true,
+    "commercialUse": true,
+    "attributionRequired": false,
+    "thirdPartyRedistribution": false,
+    "notCc0": true
+  },
+  "processing": {
+    "tools": [
+      "glTF-Transform 4.5.1",
+      "sharp 0.35.5 (libwebp)"
+    ],
+    "processedAt": "2026-12-03",
+    "texture": "base colour only, 2048² → 1024² WebP (EXT_texture_webp, quality 85)",
+    "geometry": "KHR_mesh_quantization (int16 positions/normals, uint16 texcoords); no EXT_meshopt_compression",
+    "material": "single material, metallic 0, double-sided, extras.toonspectrum_tintable = false"
+  },
+  "assets": [
+    {
+      "id": "sword_painted_v1",
+      "basePropId": "sword",
+      "file": "painted_longsword.glb",
+      "label": "채색 롱소드",
+      "slot": "hand",
+      "bytes": 282644,
+      "sha256": "ee6bde97f8e5945a0e20840ff1464f1f411b01c8415c1a05189f0743f7582067",
+      "triangles": 7793,
+      "vertices": 5991,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.07012,
+          -0.49988,
+          -0.01895
+        ],
+        [
+          0.0709,
+          0.26027,
+          0.01777
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          -0.37,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.06,
+          -0.43,
+          -0.014
+        ],
+        [
+          0.06,
+          0.3,
+          0.014
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.8,
+        "translation": [
+          0,
+          -0.12,
+          0
+        ],
+        "pinRaw": [
+          0,
+          -0.3125,
+          0
+        ],
+        "pinTarget": [
+          0,
+          -0.37,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "replaced 2 zero-length/NaN vertex normals with area-weighted face normals",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a98-7435-7023-9fec-1690d0d88eac",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a8c-29c7-73b4-abfc-e30a0e2683ed"
+          },
+          {
+            "kind": "preview",
+            "attempt": 2,
+            "taskId": "01a23a8e-b629-709c-a941-b7e74a93fd98"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a98-7435-7023-9fec-1690d0d88eac"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "f84a77cfbb252dae645279adc27846a04028f6013ae86df0f202efd66b510a50",
+        "bytes": 2673148,
+        "prompt": "A one-handed fantasy longsword standing upright with the blade pointing straight up: a straight double-edged blade with a clear diamond cross-section, a central fuller groove and a pointed tip; a short straight crossguard with rounded flared ends; a grip wrapped in visible spiral leather bands; a round pommel at the bottom end. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Light silver-grey steel blade with a slightly darker grey fuller groove, warm gold crossguard and pommel, dark brown leather grip wrap. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "주 손에 손잡이가 쥐이고 칼날·가드·손잡이 색이 그림자 쪽에서도 유지된다. 두 모델 모두 손·몸 관통 없음."
+      }
+    },
+    {
+      "id": "staff_painted_v1",
+      "basePropId": "staff",
+      "file": "painted_wizard_staff.glb",
+      "label": "채색 마법사 지팡이",
+      "slot": "hand",
+      "bytes": 314808,
+      "sha256": "d18e61c14b82027b64fcf334042a826fccde7bfd6e9359987793033e7210fa82",
+      "triangles": 6308,
+      "vertices": 4957,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.15217,
+          -0.34708,
+          -0.02855
+        ],
+        [
+          0.08624,
+          0.42053,
+          0.04254
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          -0.2,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.04,
+          -0.35,
+          -0.04
+        ],
+        [
+          0.04,
+          0.41,
+          0.04
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [
+          {
+            "axis": "z",
+            "deg": -13.5
+          }
+        ],
+        "scale": 0.8,
+        "translation": [
+          -0.0168,
+          0.04508,
+          0.0068
+        ],
+        "pinRaw": [
+          0.1357,
+          -0.4753,
+          -0.0085
+        ],
+        "pinTarget": [
+          0,
+          -0.35,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a98-776c-7243-83c6-449d2d7e166f",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a8e-b65f-77cd-befd-56834916df93"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a98-776c-7243-83c6-449d2d7e166f"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "e8d024ab65eed4df2cf331ea2d01379f6ad0d22a09326db43ef0a3001d95d886",
+        "bytes": 3885264,
+        "prompt": "A single wizard's staff shown alone, standing upright: a long wooden shaft with a gentle twist, two carved ring bands and a leather-wrapped grip at mid height, topped by a carved wooden head whose three curled branches cradle a faceted crystal, and a short metal cap at the bottom end. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Warm medium brown wood shaft and carved head, darker brown ring bands, dark brown leather grip, pale aqua crystal, muted bronze bottom cap. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "주 손 그립 정상. 길이 0.77m는 절차형 지팡이 크기를 그대로 따라 마법 지팡이로는 짧은 편이다."
+      }
+    },
+    {
+      "id": "fan_painted_v1",
+      "basePropId": "fan",
+      "file": "painted_folding_fan.glb",
+      "label": "채색 접부채",
+      "slot": "hand",
+      "bytes": 315128,
+      "sha256": "217e42e60904b6cb435d8f8d129f8f2781079f4128414dbdf9ec3fd3cfb68e09",
+      "triangles": 5747,
+      "vertices": 5824,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.15618,
+          -0.11703,
+          -0.00491
+        ],
+        [
+          0.15981,
+          0.0918,
+          0.00395
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          -0.1,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.011,
+          -0.15,
+          -0.011
+        ],
+        [
+          0.12,
+          0.12,
+          0.011
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.33,
+        "translation": [
+          0.00182,
+          -0.01189,
+          0
+        ],
+        "pinRaw": [
+          -0.0055,
+          -0.267,
+          0
+        ],
+        "pinTarget": [
+          0,
+          -0.1,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "replaced 24 zero-length/NaN vertex normals with area-weighted face normals",
+        "base colour texture 2048x2048 image/png → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to Image (nano-banana-2) concept -> Image to 3D (meshy-t2.5 smart topology + meshy-n1 texture, 2K)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a9a-619e-7156-b05a-336a4c66462a",
+        "taskIds": [
+          {
+            "kind": "concept",
+            "attempt": 1,
+            "taskId": "01a23a92-4c64-7603-8ca5-9d7307e8bcc3"
+          },
+          {
+            "kind": "img3d",
+            "attempt": 1,
+            "taskId": "01a23a9a-619e-7156-b05a-336a4c66462a"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "41d80352c4dcb65c18eeffa91595fd10ceed10bcd3e43b3acb8b8a30019bb221",
+        "bytes": 3047704
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "펼친 부채를 사북 쪽으로 쥐고 분홍 살과 종이 무늬가 유지된다."
+      }
+    },
+    {
+      "id": "bouquet_painted_v1",
+      "basePropId": "bouquet",
+      "file": "painted_rose_bouquet.glb",
+      "label": "채색 장미 꽃다발",
+      "slot": "hand",
+      "bytes": 306644,
+      "sha256": "0194aac725fb89ba7dbd58de2ad5291d4e0c55f1b0152af6d829ffb095aaa7db",
+      "triangles": 5683,
+      "vertices": 5316,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.07633,
+          -0.09072,
+          -0.07332
+        ],
+        [
+          0.07868,
+          0.15684,
+          0.0756
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          -0.045,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.05427,
+          -0.07,
+          -0.05853
+        ],
+        [
+          0.06,
+          0.12,
+          0.05853
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.26,
+        "translation": [
+          0.0013,
+          0.033,
+          0
+        ],
+        "pinRaw": [
+          -0.005,
+          -0.3,
+          0
+        ],
+        "pinTarget": [
+          0,
+          -0.045,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "replaced 12 zero-length/NaN vertex normals with area-weighted face normals",
+        "base colour texture 2048x2048 image/png → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to Image (nano-banana-2) concept -> Image to 3D (meshy-t2.5 smart topology + meshy-n1 texture, 2K)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a9a-8e24-77a4-87b6-86497908685d",
+        "taskIds": [
+          {
+            "kind": "concept",
+            "attempt": 1,
+            "taskId": "01a23a92-6129-705c-8157-832018d8fef4"
+          },
+          {
+            "kind": "img3d",
+            "attempt": 1,
+            "taskId": "01a23a9a-8e24-77a4-87b6-86497908685d"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "575008029f48a5f5c59c63a87c4cd58793cc30d2431206dc5df58d0e52c6c255",
+        "bytes": 2940892
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "포장지·장미·줄기가 또렷하다. 팔을 내린 대기 포즈에서 shion의 주름치마에 꽃 머리가 일부 닿는데, 절차형과 같은 앵커에서 생기는 포즈 의존 접촉이다."
+      }
+    },
+    {
+      "id": "flute_painted_v1",
+      "basePropId": "flute",
+      "file": "painted_flute.glb",
+      "label": "채색 플루트",
+      "slot": "hand",
+      "bytes": 144144,
+      "sha256": "a382d3aec85305746f8e8994444744407413c84c3a1c0acfaf90d15849fad68e",
+      "triangles": 3753,
+      "vertices": 3355,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.01346,
+          -0.23767,
+          -0.0162
+        ],
+        [
+          0.02268,
+          0.23791,
+          0.02164
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          -0.08,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.00761,
+          -0.25,
+          -0.008
+        ],
+        [
+          0.00761,
+          0.25,
+          0.01
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [
+          {
+            "axis": "y",
+            "deg": 90
+          }
+        ],
+        "scale": 0.5,
+        "translation": [
+          0.004,
+          0,
+          0.0015
+        ],
+        "pinRaw": [
+          0.003,
+          0,
+          -0.008
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a98-783f-7555-8b84-81b75065b3c0",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a8e-b671-73a1-be92-18d4b46c644f"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a98-783f-7555-8b84-81b75065b3c0"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "ab301824297e18df2d0b5461c6f152c357aa748ae77724f7c892804761e63a7b",
+        "bytes": 1399856,
+        "prompt": "A single transverse concert flute shown alone, standing vertically: a long straight cylindrical tube made of three joined sections, an oval lip plate with an embouchure hole near the top end, and a row of round key cups with raised rims connected by key rods along one side of the tube, the tube slightly thicker than real for readability. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Warm amber brown wooden tube, silver key cups, key rods and lip plate, thin dark brown joint rings. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "관을 쥐고 아래로 향하며 키 장식이 유지된다."
+      }
+    },
+    {
+      "id": "wand_painted_v1",
+      "basePropId": "wand",
+      "file": "painted_star_wand.glb",
+      "label": "채색 별 마법봉",
+      "slot": "hand",
+      "bytes": 195236,
+      "sha256": "dcf464e3b571b13dfac6b113f5dbffe57bef0c8775c8f2bad2ba0c906d980702",
+      "triangles": 4188,
+      "vertices": 3343,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.07205,
+          -0.16687,
+          -0.02133
+        ],
+        [
+          0.07059,
+          0.18982,
+          0.02005
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          -0.1,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.04413,
+          -0.15,
+          -0.01902
+        ],
+        [
+          0.04413,
+          0.2025,
+          0.01902
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.375,
+        "translation": [
+          0,
+          0.01156,
+          0
+        ],
+        "pinRaw": [
+          0,
+          -0.2975,
+          0
+        ],
+        "pinTarget": [
+          0,
+          -0.1,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "replaced 6 zero-length/NaN vertex normals with area-weighted face normals",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a98-b4c8-77c1-bcf2-55d3c7cf4f44",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a8e-b66e-77f7-90f7-69dc44fef3b1"
+          },
+          {
+            "kind": "preview",
+            "attempt": 2,
+            "taskId": "01a23a90-9e97-7558-83ce-4395067f626d"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a98-b4c8-77c1-bcf2-55d3c7cf4f44"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "f3d0dfbf639c4ad10bef2fad0d3b98addfc28c7bf038dd685447cae6b37995ed",
+        "bytes": 2899528,
+        "prompt": "A single magical girl wand shown alone, standing upright: a slender tapered shaft with a spiral groove, a wrapped grip and a small round end cap at the bottom, a decorative collar ring near the top, and a large five-pointed star topper with thick beveled edges and a round gem in its center. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Slate grey shaft and end cap, light silver collar ring, soft lavender grip wrap, pale gold star topper with a pink round gem. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "별 장식이 끝에 오고 손잡이 그립이 정상이다."
+      }
+    },
+    {
+      "id": "laptop_painted_v1",
+      "basePropId": "laptop",
+      "file": "painted_laptop.glb",
+      "label": "채색 노트북",
+      "slot": "hand",
+      "bytes": 173440,
+      "sha256": "5287aae063e8eadd6bfdc9d81156d28aef845690a57f16f8644adbaffa127cf4",
+      "triangles": 5056,
+      "vertices": 4431,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.11,
+          -0.00287,
+          -0.11333
+        ],
+        [
+          0.10989,
+          0.14571,
+          0.08904
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.11,
+          -0.005,
+          -0.09776
+        ],
+        [
+          0.11,
+          0.13713,
+          0.075
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.23,
+        "translation": [
+          0,
+          0.07176,
+          -0.01265
+        ],
+        "pinRaw": [
+          0,
+          -0.312,
+          0.055
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "flattened 79 keycaps to their own cap colour (477510 texels) so no glyph-like marks remain",
+        "removed 10 downward-wound deck triangles that duplicated the upward palm-rest/keyboard-well surface (the dark palm-rest patch); gave 288 flat deck triangles straight up/down normals (161 split vertices)",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a98-b998-76e1-9f2b-2d31b769be85",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a90-9ed0-754d-a071-b2bdb080f65a"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a98-b998-76e1-9f2b-2d31b769be85"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "4fe06e7708dedf15f2512f326d94bacf424784eb26caca0ee395b0bdc42b9034",
+        "bytes": 2025116,
+        "prompt": "A single open laptop computer shown alone, with its screen tilted back about 110 degrees: a thin rectangular base with a full keyboard of individual raised blank keys and a trackpad below it, a cylindrical hinge bar joining the base to the screen lid, and a screen panel with a bezel frame around a blank display, rounded corners, slightly thicker than real for readability. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Cool blue-grey aluminium base and lid, dark charcoal keys without any letters or symbols, slightly lighter grey trackpad, black bezel, solid dark navy blank screen. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "키캡 글자 자국과 팜레스트 얼룩이 사라졌다. 평평 그립 앵커가 상판 중앙이라 팔을 내린 대기 포즈에서는 손바닥이 상판을 지나가며, 절차형과 같은 계약이라 팔 포즈를 잡으면 풀린다."
+      }
+    },
+    {
+      "id": "shield_painted_v1",
+      "basePropId": "shield",
+      "file": "painted_round_shield.glb",
+      "label": "채색 원형 방패",
+      "slot": "hand",
+      "bytes": 288972,
+      "sha256": "11d94d8c9a8c51c396b198982888ae884947be41cf4cb84d203c530f5f977804",
+      "triangles": 6983,
+      "vertices": 5067,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.12208,
+          -0.12768,
+          -0.02817
+        ],
+        [
+          0.12208,
+          0.15305,
+          0.03925
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          0,
+          0.01
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.122,
+          -0.14,
+          -0.015
+        ],
+        [
+          0.122,
+          0.14,
+          0.055
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.295,
+        "translation": [
+          0,
+          0.01268,
+          0.0059
+        ],
+        "pinRaw": [
+          0,
+          -0.043,
+          -0.02
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a98-f599-75a0-9dda-44007fcfc2db",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a90-9ed8-7092-8dd3-ed6cf20d5a06"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a98-f599-75a0-9dda-44007fcfc2db"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "c96f095f265b6ecc752bab6b416079f29ec34a8e78b756362266a80ac0f502f3",
+        "bytes": 3538240,
+        "prompt": "A single medieval heater shield shown alone, facing forward: a gently curved shield face, a raised metal rim running exactly along the outer edge of the face, a raised cross band dividing the face, a round domed central boss, and a leather arm strap handle on the back side. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Steel blue-grey shield face, light silver rim and central boss, deep royal blue cross band, dark brown leather straps on the back. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "가운데 손잡이를 쥐고 테두리·보스 질감이 유지된다."
+      }
+    },
+    {
+      "id": "torch_painted_v1",
+      "basePropId": "torch",
+      "file": "painted_torch.glb",
+      "label": "채색 횃불",
+      "slot": "hand",
+      "bytes": 236400,
+      "sha256": "73438619d783ba2cbb805c49a4f43e0711e4ebaa65320177659ac858f26d3a6b",
+      "triangles": 5142,
+      "vertices": 4310,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.05045,
+          -0.17767,
+          -0.03479
+        ],
+        [
+          0.04696,
+          0.29767,
+          0.0343
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          -0.08,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.02853,
+          -0.11,
+          -0.03
+        ],
+        [
+          0.02853,
+          0.18,
+          0.03
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.5,
+        "translation": [
+          -0.0015,
+          0.06,
+          0
+        ],
+        "pinRaw": [
+          0.003,
+          -0.28,
+          0
+        ],
+        "pinTarget": [
+          0,
+          -0.08,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "removed 2 detached component(s), 56 triangles",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a98-f843-7799-add3-f5427e86fc47",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a8f-1071-7481-9b44-6615c6f97bc7"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a98-f843-7799-add3-f5427e86fc47"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "68f0b8f6870fe86f04d0c80238d1b478a1250d6bdfc993c7c57305c735429776",
+        "bytes": 3080560,
+        "prompt": "A single handheld torch shown alone, standing upright: a tapered wooden handle with two iron ring bands, an iron cup at the top holding tightly wrapped cloth, and a large stylized cartoon flame rising from the cloth, sculpted as one solid shape of three curling flame tongues that merge into a pointed tip. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Medium brown wood handle, dark iron grey rings and cup, tan cloth wrap, flame in flat zones of bright yellow core, orange middle and red-orange outer tongues. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "불꽃과 손잡이가 정상이고 떠 있던 불티 두 조각이 사라졌다."
+      }
+    },
+    {
+      "id": "plate_painted_v1",
+      "basePropId": "plate",
+      "file": "painted_dinner_plate.glb",
+      "label": "채색 접시",
+      "slot": "hand",
+      "bytes": 79500,
+      "sha256": "f7aebd0b64bf04e706f7f4c7b5755f357e437391a657fc4a597cd5c8d2cde8e5",
+      "triangles": 3170,
+      "vertices": 2057,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.09336,
+          -0.00474,
+          -0.09298
+        ],
+        [
+          0.09288,
+          0.00483,
+          0.09288
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.093,
+          -0.093,
+          -0.09
+        ],
+        [
+          0.093,
+          0.093,
+          0.09
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.196,
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "pinRaw": [
+          0,
+          0,
+          0
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a98-f83a-7232-9199-ee1adb0fed8b",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a90-9f02-73cd-837a-e1344060b885"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a98-f83a-7232-9199-ee1adb0fed8b"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "eb5a0148c78d8ed79a7d5b43ebf2a0dc5c2975405e3656ac327b5f796e67d2cc",
+        "bytes": 1397772,
+        "prompt": "A single round ceramic dinner plate shown alone, lying flat: a wide shallow flat center and a smooth rim that rises gently and continuously from the center as one piece, with a softly rounded lip at the outer edge, slightly thicker than real for readability. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Clean warm white glaze over the whole plate with one thin pastel blue band near the outer edge of the rim. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "얇은 원판으로 손바닥 앵커에 놓인다(절차형의 세워진 테두리 결함 없음). 평평 그립이라 대기 포즈에서는 손가락이 접시를 지나간다."
+      }
+    },
+    {
+      "id": "gun_painted_v1",
+      "basePropId": "gun",
+      "file": "painted_pistol.glb",
+      "label": "채색 권총",
+      "slot": "hand",
+      "bytes": 168772,
+      "sha256": "a4954dd3f7be7824558ab90105939e85dacd4f09df894852211b24a0f92f9103",
+      "triangles": 5108,
+      "vertices": 4008,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.02886,
+          -0.04075,
+          -0.02565
+        ],
+        [
+          0.02886,
+          0.09226,
+          0.16565
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          -0.02,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.02,
+          -0.09,
+          -0.07
+        ],
+        [
+          0.02,
+          0.025,
+          0.14
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [
+          {
+            "axis": "y",
+            "deg": 90
+          }
+        ],
+        "scale": 0.2,
+        "translation": [
+          0,
+          0.026,
+          0.07
+        ],
+        "pinRaw": [
+          0.35,
+          -0.23,
+          0
+        ],
+        "pinTarget": [
+          0,
+          -0.02,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a9b-fe58-75f1-8765-80b72deab507",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a90-9ee9-7605-a705-8995d4b35f88"
+          },
+          {
+            "kind": "preview",
+            "attempt": 2,
+            "taskId": "01a23a97-e350-70da-8760-15f90b53624a"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a9b-fe58-75f1-8765-80b72deab507"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "15432cf97b9b0a7c4514ec7487d844d0ba233be225b0263110448617fc4a55c2",
+        "bytes": 2864884,
+        "prompt": "A single cartoonish toy prop pistol shown alone, clearly non-realistic, barrel pointing forward: a chunky rounded oversized body, a short fat round barrel, a bulbous grip with soft rounded edges, an oversized round trigger guard and trigger, and a bright safety ring at the muzzle, playful toy-like proportions with no realistic details. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Dark slate grey body and barrel, medium grey grip panels, bright orange muzzle safety ring, yellow trigger. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "손잡이를 쥐고 총구가 +Z, 검정·금색 텍스처가 유지된다."
+      }
+    },
+    {
+      "id": "crown_painted_v1",
+      "basePropId": "crown",
+      "file": "painted_crown.glb",
+      "label": "채색 왕관",
+      "slot": "head",
+      "bytes": 307896,
+      "sha256": "2257956ba9bce4d52adec389e811afa535ed6f9cac8826a9c3f8e6b177161784",
+      "triangles": 8018,
+      "vertices": 5922,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.07152,
+          -0.02005,
+          -0.07178
+        ],
+        [
+          0.07152,
+          0.05941,
+          0.06474
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          -0.055,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.072,
+          -0.02,
+          -0.06396
+        ],
+        [
+          0.072,
+          0.055,
+          0.06396
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.15,
+        "translation": [
+          0,
+          0.0199,
+          -0.00495
+        ],
+        "pinRaw": [
+          0,
+          -0.266,
+          0.033
+        ],
+        "pinTarget": [
+          0,
+          -0.02,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/png → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to Image (nano-banana-2) concept -> Image to 3D (meshy-t2.5 smart topology + meshy-n1 texture, 2K)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a9a-36bd-76a1-87f0-ef41776e08ad",
+        "taskIds": [
+          {
+            "kind": "concept",
+            "attempt": 1,
+            "taskId": "01a23a8c-2d2a-7181-9e13-5ecfd034dd9d"
+          },
+          {
+            "kind": "img3d",
+            "attempt": 1,
+            "taskId": "01a23a9a-36bd-76a1-87f0-ef41776e08ad"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "fa622bb77ad3701cb013fc3e73b51210d6e1721e600811c070eae7036beeeefb",
+        "bytes": 2817284
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "두 모델 모두 정수리에 안착하고 보석 색이 유지된다."
+      }
+    },
+    {
+      "id": "surgicalCap_painted_v1",
+      "basePropId": "surgicalCap",
+      "file": "painted_surgical_cap.glb",
+      "label": "채색 수술 모자",
+      "slot": "head",
+      "bytes": 110952,
+      "sha256": "d56bec2dac19e636c9053dbe7e14e4ea9bceecb772f3f480c987c46ea9bbc5ed",
+      "triangles": 4199,
+      "vertices": 3038,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.10043,
+          -0.05191,
+          -0.10336
+        ],
+        [
+          0.09967,
+          0.15979,
+          0.10206
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.105,
+          -0.008,
+          -0.105
+        ],
+        [
+          0.105,
+          0.105,
+          0.105
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [
+          {
+            "axis": "y",
+            "deg": 180
+          }
+        ],
+        "scale": 0.222,
+        "translation": [
+          0,
+          0.05394,
+          0
+        ],
+        "pinRaw": [
+          0,
+          -0.279,
+          0
+        ],
+        "pinTarget": [
+          0,
+          -0.008,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a9c-9286-7682-9d31-1260b1061d83",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a90-f87a-7541-b02f-a217b9796720"
+          },
+          {
+            "kind": "preview",
+            "attempt": 2,
+            "taskId": "01a23a97-e38a-73fd-8702-6a644eb29317"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a9c-9286-7682-9d31-1260b1061d83"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "a2bf23baabc56e724671702bdea02b26c9a6a9b84b0660553d81e4f0c85025b4",
+        "bytes": 1655260,
+        "prompt": "A single fitted surgical scrub cap shown alone: a rounded soft fabric skull cap with a dome crown and a few gentle folds, a folded hem band running around the lower edge, two short tie straps knotted at the back, visible seam lines from front to back, open and hollow underneath to sit on a head. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Deep teal green fabric cap, slightly lighter teal hem band and tie straps, thin darker teal seam lines. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "부풀린 수술모가 정수리에 얹힌다. 테두리는 절차형 개구부 높이(이마 머리선)에 맞췄고 뒷머리까지 덮지는 않는다. 관통 없음."
+      }
+    },
+    {
+      "id": "faceMask_painted_v1",
+      "basePropId": "faceMask",
+      "file": "painted_face_mask.glb",
+      "label": "채색 의료 마스크",
+      "slot": "head",
+      "bytes": 101268,
+      "sha256": "41e3a674ec3653d4b37734467c2d2a5538f9fd2dc60f7bc844ac8e0573a3a71e",
+      "triangles": 4036,
+      "vertices": 2812,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.09565,
+          -0.11806,
+          -0.0195
+        ],
+        [
+          0.09507,
+          -0.01074,
+          0.0095
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          -0.004
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.0746,
+          -0.038,
+          -0.006
+        ],
+        [
+          0.0746,
+          0.038,
+          0.033
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.2,
+        "translation": [
+          0,
+          -0.0644,
+          -0.005
+        ],
+        "pinRaw": [
+          0,
+          0.262,
+          0.005
+        ],
+        "pinTarget": [
+          0,
+          -0.012,
+          -0.004
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a99-35a6-7656-a39b-e1c5f9f3adf4",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a90-f8e4-75b4-9515-0c80cda766a8"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a99-35a6-7656-a39b-e1c5f9f3adf4"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "9b4839b8dac4b3525099a06842640818c756f3e4c42d25da0bc27fa89c51b388",
+        "bytes": 1841548,
+        "prompt": "A single disposable surgical face mask shown alone, curved to wrap around the front of a face: a rectangular soft fabric panel with three horizontal pleats, bound edges with a slightly thicker trim, a thin nose wire ridge along the top edge, and two thin elastic ear loops at the left and right sides, convex side facing forward. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Light sky blue fabric panel and pleats, white bound edge trim, white ear loops. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "VRM1·VRM0 모두 코와 입을 덮고 귀걸이 끈이 옆머리로 이어진다."
+      }
+    },
+    {
+      "id": "flowerCrown_painted_v1",
+      "basePropId": "flowerCrown",
+      "file": "painted_flower_crown.glb",
+      "label": "채색 꽃관",
+      "slot": "head",
+      "bytes": 421764,
+      "sha256": "378cf4c5ca0689c6196db211e6879fed67c24a4f8023d4808db1740e3750be41",
+      "triangles": 5326,
+      "vertices": 5635,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.10783,
+          -0.02707,
+          -0.10607
+        ],
+        [
+          0.10783,
+          0.02709,
+          0.10673
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.108,
+          -0.096,
+          -0.108
+        ],
+        [
+          0.108,
+          0.096,
+          0.108
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.225,
+        "translation": [
+          0,
+          0.00034,
+          0
+        ],
+        "pinRaw": [
+          0,
+          -0.0015,
+          0
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "replaced 153 zero-length/NaN vertex normals with area-weighted face normals",
+        "replaced 35576 concept-background sky-blue texels in 58 flower pieces (45 triangles were >25% sky blue)",
+        "base colour texture 2048x2048 image/png → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to Image (nano-banana-2) concept -> Image to 3D (meshy-t2.5 smart topology + meshy-n1 texture, 2K)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a9b-fe36-7114-90b9-2475fc04b2f6",
+        "taskIds": [
+          {
+            "kind": "concept",
+            "attempt": 1,
+            "taskId": "01a23a91-dd93-70c3-bfd6-65efe864530a"
+          },
+          {
+            "kind": "concept",
+            "attempt": 2,
+            "taskId": "01a23a98-677a-77ae-986a-e6577bc36ea4"
+          },
+          {
+            "kind": "img3d",
+            "attempt": 1,
+            "taskId": "01a23a9b-fe36-7114-90b9-2475fc04b2f6"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "35dd9e2d2dcdb7c1d77ecd9e1a9c95cc59ed453a56d39399225ec5438c8c7441",
+        "bytes": 5131656
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "머리 둘레 꽃 장식이 고르고 꽃잎의 하늘색 번짐이 사라졌다."
+      }
+    },
+    {
+      "id": "catEars_painted_v1",
+      "basePropId": "catEars",
+      "file": "painted_cat_ear_headband.glb",
+      "label": "채색 고양이 귀 머리띠",
+      "slot": "head",
+      "bytes": 118336,
+      "sha256": "427c0d6786b13fb734d0cee3beff729d2a5433c5c3a29187190ccdf5d0dbebb7",
+      "triangles": 4206,
+      "vertices": 2962,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.12106,
+          -0.10295,
+          -0.00586
+        ],
+        [
+          0.12106,
+          0.04411,
+          0.00519
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          -0.02,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.09757,
+          -0.00257,
+          -0.035
+        ],
+        [
+          0.09757,
+          0.08257,
+          0.035
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.256,
+        "translation": [
+          0,
+          -0.06995,
+          0
+        ],
+        "pinRaw": [
+          0,
+          0.367,
+          0
+        ],
+        "pinTarget": [
+          0,
+          0.024,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "shortened everything below raw y 0.0389 to ×0.346 of its height so the band ends curl in at ear level instead of reaching the jaw",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a99-6381-7079-a274-76c0bf8c848a",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a91-1024-7296-9d0c-fe3d2fec0097"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a99-6381-7079-a274-76c0bf8c848a"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "5c15649ba59b19f727403a6a2a91f1ed19d82fbc9f1cf5cc6c47ec6dde38db7a",
+        "bytes": 1879296,
+        "prompt": "A single cat ear headband shown alone, as one connected object: a thin smooth curved headband arc with two upright triangular cat ears attached on top, each ear with a rounded tip, a soft fluffy outer shape and a recessed inner ear hollow with a small tuft of fur. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Light peach beige ears and headband, soft pink inner ear hollows, cream white ear tufts. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "1차 검토에서 띠 끝이 볼 옆 턱 높이까지 보여 귀 높이에서 안쪽으로 말리도록 줄였다. 재검토에서 띠가 정수리를 넘어 관자놀이 높이에서 머리카락 안으로 들어간다."
+      }
+    },
+    {
+      "id": "elfEars_painted_v1",
+      "basePropId": "elfEars",
+      "file": "painted_elf_ears.glb",
+      "label": "채색 엘프 귀",
+      "slot": "head",
+      "bytes": 115736,
+      "sha256": "49802c272cdf267a8b13d8f028b960456c0ec15eccc7a78948e17fad802f4695",
+      "triangles": 5180,
+      "vertices": 3624,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.12064,
+          -0.04794,
+          -0.04535
+        ],
+        [
+          0.12064,
+          0.05143,
+          -0.00019
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          -0.02,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.15721,
+          -0.02127,
+          -0.06607
+        ],
+        [
+          0.15721,
+          0.04927,
+          0.01807
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [
+          {
+            "axis": "y",
+            "deg": 65
+          }
+        ],
+        "scale": 0.155,
+        "translation": [
+          0.10524,
+          -0.02225,
+          -0.01624
+        ],
+        "pinRaw": [
+          -0.08,
+          -0.05,
+          0
+        ],
+        "pinTarget": [
+          0.1,
+          -0.03,
+          -0.005
+        ],
+        "mirroredCopy": true
+      },
+      "fixes": [
+        "removed 1 detached component(s), 566 triangles",
+        "appended a mirrored (X) copy with reversed winding for the opposite side",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a99-8e37-77fb-be3c-ec2ccd4562f5",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a91-2151-75c0-a67b-6b25c35a5d8b"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a99-8e37-77fb-be3c-ec2ccd4562f5"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "9bb0476d33c87a2b992661a7e5ce043d465bb822945e08eba1ee4f260e4439fd",
+        "bytes": 1335108,
+        "prompt": "A single long pointed elf ear for the left side of a head, made as a wearable prosthetic piece: a detailed auricle with a curled helix rim, an antihelix fold, a concha bowl and a small earlobe, the long pointed tip sweeping up and back, and a flat smooth oval attachment base on its inner side where it joins the head. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Warm light peach skin tone over the whole ear, slightly deeper pink inside the concha bowl and along the inner rim. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "좌우 대칭으로 옆머리 밖으로 뾰족하게 나온다."
+      }
+    },
+    {
+      "id": "horns_painted_v1",
+      "basePropId": "horns",
+      "file": "painted_crescent_horns.glb",
+      "label": "채색 초승달 뿔",
+      "slot": "head",
+      "bytes": 117516,
+      "sha256": "7b335d9a16173c6bac9af66eff1ad15d7eff38d0017c6c41b8e6de85b03f2715",
+      "triangles": 4098,
+      "vertices": 2890,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.08122,
+          0.01497,
+          -0.01009
+        ],
+        [
+          0.08122,
+          0.11525,
+          0.01017
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          -0.02,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.08158,
+          0.0016,
+          -0.04559
+        ],
+        [
+          0.08158,
+          0.0984,
+          0.02559
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.17,
+        "translation": [
+          0,
+          0.06515,
+          0
+        ],
+        "pinRaw": [
+          0,
+          -0.295,
+          0
+        ],
+        "pinTarget": [
+          0,
+          0.015,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a9c-7e9c-73d2-8c7f-6b0fb08b10c3",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a91-4803-74bf-8c11-968a523a28c6"
+          },
+          {
+            "kind": "preview",
+            "attempt": 2,
+            "taskId": "01a23a97-e381-777a-a7fc-dfbef908827e"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a9c-7e9c-73d2-8c7f-6b0fb08b10c3"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "5d6768e1d76e3dd42874d74fe712311e9edc345f89de833b7adcaeac40731e5e",
+        "bytes": 2440728,
+        "prompt": "A single headband shown alone with a pair of curved demon horns, as one connected object: two thick horns rising from wide rounded bases fixed on top of a slim curved headband arc, each horn curving back and slightly outward in a smooth arc and tapering to a blunt point, with a few shallow ring ridges near the base. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Dark charcoal grey horns, slightly lighter warm grey ring ridges, black headband. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "초승달형 뿔 머리띠. 정면 실루엣은 또렷하지만 옆에서 보면 약 2cm 두께로 얇다."
+      }
+    },
+    {
+      "id": "eyepatch_painted_v1",
+      "basePropId": "eyepatch",
+      "file": "painted_eyepatch.glb",
+      "label": "채색 안대",
+      "slot": "head",
+      "bytes": 149064,
+      "sha256": "5e5712124cb807c73c4cd6c8d04c8d70b7050d4adaa7c82ec066c071ed5e39be",
+      "triangles": 3063,
+      "vertices": 2242,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.02099,
+          -0.02694,
+          -0.00137
+        ],
+        [
+          0.08433,
+          0.02694,
+          0.01447
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.09,
+          -0.02,
+          -0.013
+        ],
+        [
+          0.05,
+          0.02,
+          0.005
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [
+          {
+            "axis": "x",
+            "deg": 90
+          }
+        ],
+        "scale": 0.11,
+        "translation": [
+          0.03167,
+          0,
+          0.00682
+        ],
+        "pinRaw": [
+          0.003,
+          -0.062,
+          0
+        ],
+        "pinTarget": [
+          0.032,
+          0,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a99-a1a7-77bb-83f2-fb0c4b040ca5",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a91-5201-76bb-a306-9825175e5a4b"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a99-a1a7-77bb-83f2-fb0c4b040ca5"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "9a08b611c6eb15f6d61620dcced0696aac12752ed8334f11d328bd0fa38e97ad",
+        "bytes": 2790708,
+        "prompt": "A single pirate eyepatch shown alone: a curved oval leather patch shaped to cover one eye, with a raised stitched border, and two short flat straps leaving its left and right edges and curving backward to follow the curve of a face, the strap ends cut square. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Near black navy leather patch, dark grey stitched border, black straps. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "둥근 안대가 왼쪽 눈을 덮고 금속 끈이 콧등·관자놀이 쪽으로 짧게 이어진다(머리 뒤로 감기지는 않음)."
+      }
+    },
+    {
+      "id": "earmuffs_painted_v1",
+      "basePropId": "earmuffs",
+      "file": "painted_earmuffs.glb",
+      "label": "채색 귀마개",
+      "slot": "head",
+      "bytes": 167524,
+      "sha256": "b0e57c6badcb067ea03e5b8f50e0a90aa26518f83534c788630bd3b7e7c84190",
+      "triangles": 5262,
+      "vertices": 3508,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.20164,
+          -0.11955,
+          -0.09405
+        ],
+        [
+          0.20164,
+          0.16515,
+          0.07431
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.14,
+          -0.03,
+          -0.04
+        ],
+        [
+          0.14,
+          0.128,
+          0.04
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.27,
+        "translation": [
+          0,
+          -0.0065,
+          -0.01
+        ],
+        "pinRaw": [
+          0,
+          -0.05,
+          0
+        ],
+        "pinTarget": [
+          0,
+          -0.02,
+          -0.01
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "spread the cups apart by 0.27 (raw) and lifted the band crown by 0.22 so the cups clear the head sides and the band clears the crown",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a99-a52f-75ce-93bd-af34d47cebe8",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a91-655c-72dc-b34b-644ab24390b0"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a99-a52f-75ce-93bd-af34d47cebe8"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "31d2b440b9673d7ca262d82bc22ffcb199df08b91cdfe433b28fc4648ab1fbb8",
+        "bytes": 2416068,
+        "prompt": "One pair of winter earmuffs shown alone, as one connected object: a curved padded headband arc connecting two large round ear cups at its ends, each cup covered by a thick fluffy faux-fur cushion with a puffy rounded rim facing inward toward the ears. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Crimson red fluffy fur cushions and padded headband, cream white inner ear pads. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "컵이 귀 높이에서 머리카락에 닿고 띠가 정수리 위를 지난다. 크기는 큰 편이다."
+      }
+    },
+    {
+      "id": "hairpin_painted_v1",
+      "basePropId": "hairpin",
+      "file": "painted_flower_hairpin.glb",
+      "label": "채색 꽃 머리핀",
+      "slot": "head",
+      "bytes": 119636,
+      "sha256": "5bf7bcdb295215af56914830169a3c27be43e95f4079037cffdafe1cab7e874e",
+      "triangles": 2917,
+      "vertices": 2109,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          0.01013,
+          -0.02915,
+          -0.0197
+        ],
+        [
+          0.02196,
+          0.03266,
+          0.01639
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.025,
+          -0.005,
+          -0.01141
+        ],
+        [
+          0.032,
+          0.022,
+          0.01141
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [
+          {
+            "axis": "z",
+            "deg": -83
+          }
+        ],
+        "scale": 0.065,
+        "translation": [
+          0.0179,
+          0.0022,
+          -0.00163
+        ],
+        "pinRaw": [
+          0,
+          0,
+          0.025
+        ],
+        "pinTarget": [
+          0.0179,
+          0.0022,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a9c-6cdc-742d-85ef-dfa314522e72",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a91-a4e3-73e3-a189-571657552542"
+          },
+          {
+            "kind": "preview",
+            "attempt": 2,
+            "taskId": "01a23a97-e37b-752f-8a7e-85ebe93a8f19"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a9c-6cdc-742d-85ef-dfa314522e72"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "8303c7dada83e23cf0b47272d5e63b062ae692af720e267b1727011875ee1acf",
+        "bytes": 2103932,
+        "prompt": "A single decorative hair clip shown alone: a slim flat snap-clip barrette base with rounded ends, topped with a five-petal flower ornament with rounded petals and a domed round jewel in the center, plus two small leaves at its side. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Warm golden yellow flower petals, gold metal clip base, pink domed jewel, light green leaves. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "1차 검토에서 눕힌 꽃이 머리카락에 묻혀 꽃이 옆머리 바깥을 보도록 돌리고 18mm 띄웠다. 재검토에서 두 모델 모두 꽃이 보인다."
+      }
+    },
+    {
+      "id": "goggles_painted_v1",
+      "basePropId": "goggles",
+      "file": "painted_goggles.glb",
+      "label": "채색 고글",
+      "slot": "head",
+      "bytes": 224456,
+      "sha256": "55ec601b0d0099e6203bc0f496c836d1aa2d50957fe5e507dd757d5385302583",
+      "triangles": 6310,
+      "vertices": 4890,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.0964,
+          -0.03712,
+          -0.24722
+        ],
+        [
+          0.09665,
+          0.03437,
+          0.06175
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.095,
+          -0.034,
+          -0.02433
+        ],
+        [
+          0.095,
+          0.105,
+          0.006
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.24,
+        "translation": [
+          0,
+          -0.0012,
+          -0.0528
+        ],
+        "pinRaw": [
+          0,
+          0.005,
+          0.22
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "lengthened the strap loop behind raw z 0.2 by ×1.5 and widened it up to ×1.25 so it wraps an adult head",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a99-de2c-74aa-9eb8-2a4c1c879ebb",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a91-c930-7337-9c64-2fb41b2f27d4"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a99-de2c-74aa-9eb8-2a4c1c879ebb"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "e5f313907180af0a70c3a01dfd54c8d10d2774e955b866d46c1ebf00c69d75b5",
+        "bytes": 2492788,
+        "prompt": "One pair of adventurer goggles shown alone, as one connected object: two round lens housings with thick raised rims and slightly domed tinted lenses, joined by a short curved nose bridge, soft padded eye cushions on the back side that touch the face, and two short wide elastic strap pieces leaving the outer sides and curving backward. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Dark navy slate housings and straps, brass gold rim rings, light amber orange tinted lenses, dark grey eye cushions. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "렌즈가 두 눈을 덮고 끈이 뒤통수를 감싼다."
+      }
+    },
+    {
+      "id": "wings_painted_v1",
+      "basePropId": "wings",
+      "file": "painted_feather_wings.glb",
+      "label": "채색 깃털 날개",
+      "slot": "body",
+      "bytes": 371120,
+      "sha256": "82c97a45013fc9a1e11c1b4311538c296514c5ffeb71b511d095d51f94ac3b75",
+      "triangles": 10123,
+      "vertices": 7789,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.39929,
+          -0.11765,
+          -0.0195
+        ],
+        [
+          0.39929,
+          0.10507,
+          0.05146
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.4,
+          -0.22,
+          -0.22
+        ],
+        [
+          0.4,
+          0.22,
+          0.22
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.84,
+        "translation": [
+          0,
+          -0.00588,
+          0.0168
+        ],
+        "pinRaw": [
+          0,
+          0.007,
+          -0.02
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/png → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to Image (nano-banana-2) concept -> Image to 3D (meshy-t2.5 smart topology + meshy-n1 texture, 2K)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a9b-fe30-73d8-97a2-ee366cbf37ee",
+        "taskIds": [
+          {
+            "kind": "concept",
+            "attempt": 1,
+            "taskId": "01a23a91-fab1-72c8-ac9a-c882abbe466d"
+          },
+          {
+            "kind": "concept",
+            "attempt": 2,
+            "taskId": "01a23a97-e39c-70e6-b6c4-ad3097f282a8"
+          },
+          {
+            "kind": "img3d",
+            "attempt": 1,
+            "taskId": "01a23a9b-fe30-73d8-97a2-ee366cbf37ee"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "8ada606d0c553bc69d32fdefe10dd95ae982073593d0519a6b7c7b1fabd5418b",
+        "bytes": 3261532
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "깃털 날개의 텍스처와 폭(0.8m)이 양호하다. VRM1은 등 뒤에 붙고, VRM0(shion)은 기존 가슴 본 배치의 앞뒤 반전으로 앞쪽에 붙는다(기존 백팩도 같음)."
+      }
+    },
+    {
+      "id": "backwing_painted_v1",
+      "basePropId": "backwing",
+      "file": "painted_membrane_wings.glb",
+      "label": "채색 막 날개",
+      "slot": "body",
+      "bytes": 294872,
+      "sha256": "78819f3ade19c0df4bcc3a2f76608552c1825e37254d6da5638ab554b6c8c6b8",
+      "triangles": 9510,
+      "vertices": 7038,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.1915,
+          -0.05177,
+          -0.01982
+        ],
+        [
+          0.1915,
+          0.07538,
+          0.01982
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.19,
+          -0.1,
+          -0.1
+        ],
+        [
+          0.19,
+          0.1,
+          0.1
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.4,
+        "translation": [
+          0,
+          0.012,
+          0
+        ],
+        "pinRaw": [
+          0,
+          -0.03,
+          0
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "replaced 3 zero-length/NaN vertex normals with area-weighted face normals",
+        "base colour texture 2048x2048 image/png → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to Image (nano-banana-2) concept -> Image to 3D (meshy-t2.5 smart topology + meshy-n1 texture, 2K)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a9b-fe54-72e8-8e68-23002106508d",
+        "taskIds": [
+          {
+            "kind": "concept",
+            "attempt": 1,
+            "taskId": "01a23a92-2fdb-72ae-b3ce-611fe2c7c684"
+          },
+          {
+            "kind": "concept",
+            "attempt": 2,
+            "taskId": "01a23a98-2280-72be-a9ee-5faebed40dbf"
+          },
+          {
+            "kind": "img3d",
+            "attempt": 1,
+            "taskId": "01a23a9b-fe54-72e8-8e68-23002106508d"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "0d12d9d06beba05265de9b305d5951d6cc6d1fd344530c7407ac162da06ca551",
+        "bytes": 2838980
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "작은 박쥐 날개 텍스처가 양호하다. sample은 긴 머리에 가려 보이지 않고, VRM0(shion)은 기존 가슴 본 배치의 앞뒤 반전으로 앞쪽에 붙는다."
+      }
+    },
+    {
+      "id": "guitar_painted_v1",
+      "basePropId": "guitar",
+      "file": "painted_acoustic_guitar.glb",
+      "label": "채색 어쿠스틱 기타",
+      "slot": "body",
+      "bytes": 253436,
+      "sha256": "2ebba8ee71dcf84169817484ad001db775c1a511005ef8d06e6bcc04f1985e29",
+      "triangles": 8664,
+      "vertices": 6737,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.08512,
+          -0.1212,
+          -0.02552
+        ],
+        [
+          0.08537,
+          0.3684,
+          0.02552
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0.08,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.08,
+          -0.11,
+          -0.0275
+        ],
+        [
+          0.08,
+          0.38,
+          0.0275
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.515,
+        "translation": [
+          0,
+          0.1236,
+          0
+        ],
+        "pinRaw": [
+          0,
+          -0.24,
+          0
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "replaced 4 zero-length/NaN vertex normals with area-weighted face normals",
+        "base colour texture 2048x2048 image/png → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to Image (nano-banana-2) concept -> Image to 3D (meshy-t2.5 smart topology + meshy-n1 texture, 2K)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a9a-f457-7707-b4b1-ef2e35f001f5",
+        "taskIds": [
+          {
+            "kind": "concept",
+            "attempt": 1,
+            "taskId": "01a23a92-35c4-7374-bb60-36c75a55dfc4"
+          },
+          {
+            "kind": "img3d",
+            "attempt": 1,
+            "taskId": "01a23a9a-f457-7707-b4b1-ef2e35f001f5"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "a3b15aadfe6bf650a3332df0dcf608214c936bec1e0affe80ac9dae1c17e6383",
+        "bytes": 2329536
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "0.49m 절차형 크기를 따라 작게(우쿨렐레처럼) 보인다. VRM1은 가슴 앞, VRM0은 기존 가슴 본 배치의 앞뒤 반전으로 등 쪽에 붙는다."
+      }
+    },
+    {
+      "id": "quiver_painted_v1",
+      "basePropId": "quiver",
+      "file": "painted_arrow_quiver.glb",
+      "label": "채색 화살통",
+      "slot": "body",
+      "bytes": 263252,
+      "sha256": "d0f98aedf3e6a8d3eebe58a450e53aa9a40e2a88fa2aac163df8b7d3b3ea1f98",
+      "triangles": 6129,
+      "vertices": 4948,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.07447,
+          -0.13993,
+          -0.03982
+        ],
+        [
+          0.05327,
+          0.24093,
+          0.03362
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0.05,
+          0
+        ]
+      },
+      "proceduralBounds": [
+        [
+          -0.04,
+          -0.14,
+          -0.04
+        ],
+        [
+          0.04,
+          0.24,
+          0.04
+        ]
+      ],
+      "transform": {
+        "rotationDeg": [],
+        "scale": 0.4,
+        "translation": [
+          -0.0064,
+          0.0504,
+          -0.0032
+        ],
+        "pinRaw": [
+          0.016,
+          -0.476,
+          0.008
+        ],
+        "pinTarget": [
+          0,
+          -0.14,
+          0
+        ],
+        "mirroredCopy": false
+      },
+      "fixes": [
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Meshy AI",
+        "method": "Meshy Text to 3D, legacy preview (meshy-t2.5 smart topology) + refine (Meshy 7 texture, 2K, PBR off)",
+        "aiModel": "meshy-t2.5",
+        "textureModel": "meshy-7",
+        "finalTaskId": "01a23a9a-220c-7751-b98a-89252d63805b",
+        "taskIds": [
+          {
+            "kind": "preview",
+            "attempt": 1,
+            "taskId": "01a23a8f-2323-7682-b33d-ca26ce6c9db7"
+          },
+          {
+            "kind": "refine",
+            "attempt": 1,
+            "taskId": "01a23a9a-220c-7751-b98a-89252d63805b"
+          }
+        ],
+        "generatedAt": "2026-12-03",
+        "sha256": "920b687752cfd8f6536796565bb6ce274a28929226c1f9f3c28b7bb550172634",
+        "bytes": 3030828,
+        "prompt": "A single archer's leather back quiver shown alone, standing upright: a tall slightly tapered cylindrical leather tube with a reinforced rolled rim at the open top, two stitched leather bands around it, a flat bottom cap, a metal strap ring on the side, and five arrows standing inside with their shafts and feather fletching sticking out of the top. stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters.",
+        "texturePrompt": "Dark brown leather tube, lighter tan leather bands and rim, brass strap ring, light wood arrow shafts, red and white feather fletching. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights, no ambient occlusion, no dirt, no text, no logos."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "headless Chromium 1243(ANGLE SwiftShader) 실브라우저 렌더. 2026-12-03: 제품 소품 투영·그립 컴포넌트를 묶은 검토 페이지(scripts/studio-wearable-review-page.mjs 방식)에서 번들 VRM sample(VRM1)·shion(VRM0)의 자연 대기 포즈에 27종(반입하지 않은 우산 포함)을 부착해 3각도와 전신을 보고, /studio 포저 뷰포트의 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 다시 확인했다(이때는 같은 GLB를 원본 ID에 묶어 봤다). 2026-12-10: 개정 ID로 나눈 뒤 26종을 같은 검토 페이지에서 다시 렌더해 앞선 렌더와 화소 단위로 같음을 확인하고(208장, 차이 0), /studio 3D 캐릭터 작업실의 소품 카드로 3종(crown·hairpin·wings), 고급 편집 소품 패널 추가 경로로 6종(sword·laptop·crown·catEars·hairpin·wings)을 확인했다.",
+        "notes": "통과 화살 깃 텍스처가 양호하다. VRM1은 등 뒤, VRM0은 기존 가슴 본 배치의 앞뒤 반전으로 앞쪽에 붙는다."
+      }
+    }
+  ]
+}

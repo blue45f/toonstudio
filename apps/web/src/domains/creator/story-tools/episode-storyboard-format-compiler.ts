@@ -45,6 +45,7 @@ export interface CreditSafeGenerationPolicy {
 }
 
 export interface CompiledEpisodePanel {
+  readonly isBlank: boolean;
   readonly panelNumber: number;
   readonly beatRoleKo: string;
   readonly shotCode: "EWS" | "WS" | "MS" | "MCU" | "CU" | "LOW" | "HIGH";
@@ -189,6 +190,8 @@ function nonSpaceLength(text: string): number {
   return Array.from(text.replace(/\s+/gu, "")).length;
 }
 
+const SPEAKER_LINE = /^([가-힣A-Za-z0-9_]{1,16})\s*[:：]\s*(.+)$/u;
+
 function splitManuscriptIntoRawBeats(manuscript: string, targetPanelCount: number): readonly string[] {
   const cleaned = manuscript
     .split(/\r?\n+/u)
@@ -196,16 +199,12 @@ function splitManuscriptIntoRawBeats(manuscript: string, targetPanelCount: numbe
     .filter(Boolean);
 
   const sentences =
-    cleaned.length >= 2
+    cleaned.length >= 2 || SPEAKER_LINE.test(cleaned[0] ?? "")
       ? cleaned
       : manuscript
           .split(/(?<=[.!?。？！])\s+/u)
           .map((item) => item.trim())
           .filter(Boolean);
-
-  if (sentences.length === 0) {
-    return ["정적만 흐르는 공간, 인물이 닫힌 문 앞에 멈춰 선다."];
-  }
 
   if (sentences.length <= targetPanelCount) {
     return sentences;
@@ -219,7 +218,9 @@ function splitManuscriptIntoRawBeats(manuscript: string, targetPanelCount: numbe
       idx === targetPanelCount - 1
         ? sentences.length
         : Math.max(start + 1, Math.floor((idx + 1) * chunkSize));
-    grouped.push(sentences.slice(start, end).join(" "));
+    // 한 컷에 들어가는 여러 화자의 줄 경계를 유지한다.
+    const group = sentences.slice(start, end);
+    grouped.push(group.join(group.some((line) => SPEAKER_LINE.test(line)) ? "\n" : " "));
   }
   return grouped;
 }
@@ -228,13 +229,12 @@ function extractDialogueAndAction(rawBeat: string): {
   readonly actionKo: string;
   readonly dialogueKo: string;
 } {
-  const speakerMatch = /^([가-힣A-Za-z0-9_]{1,16})\s*[:：]\s*(.+)$/u.exec(rawBeat);
+  const speakerMatch = SPEAKER_LINE.exec(rawBeat);
   if (speakerMatch) {
     const speaker = speakerMatch[1]!.trim();
-    const spoken = speakerMatch[2]!.trim().replace(/^["“「]|["”」]$/gu, "");
     return {
       actionKo: `${speaker}의 표정과 시선이 강조되는 장면`,
-      dialogueKo: `${speaker}: ${spoken}`,
+      dialogueKo: rawBeat,
     };
   }
 
@@ -287,9 +287,15 @@ export function compileManuscriptToEpisodePlan(input: {
       ? 4
       : Math.max(3, Math.min(12, Math.trunc(input.requestedPanelCount ?? 6)));
 
-  const rawBeats = splitManuscriptIntoRawBeats(input.manuscript, targetCount);
+  const beats = splitManuscriptIntoRawBeats(input.manuscript, targetCount);
+  const rawBeats = formatSpec.id === "four-cut-strip"
+    ? Array.from({ length: 4 }, (_, index) => beats[index] ?? "")
+    : beats;
   const panels: CompiledEpisodePanel[] = rawBeats.map((beat, index) => {
-    const { actionKo, dialogueKo } = extractDialogueAndAction(beat);
+    const isBlank = !beat;
+    const lines = isBlank ? [] : beat.split("\n").map(extractDialogueAndAction);
+    const actionKo = lines.map((line) => line.actionKo).join(" ");
+    const dialogueKo = lines.map((line) => line.dialogueKo).join("\n");
     const matchedChars = input.characters.filter(
       (char) => char.name.trim().length > 0 && beat.includes(char.name.trim()),
     );
@@ -333,7 +339,7 @@ export function compileManuscriptToEpisodePlan(input: {
         ? formatSpec.defaultSlantDeg
         : 0;
 
-    const visualPromptKo = [
+    const visualPromptKo = isBlank ? "" : [
       `[${shotCode} · ${formatSpec.labelKo}]`,
       actionKo,
       `인물 시트: ${charLockSummary}`,
@@ -342,6 +348,7 @@ export function compileManuscriptToEpisodePlan(input: {
     ].join(" · ");
 
     return Object.freeze({
+      isBlank,
       panelNumber: index + 1,
       beatRoleKo: beatRoleForIndex(index, rawBeats.length, formatSpec.id),
       shotCode,
@@ -351,16 +358,16 @@ export function compileManuscriptToEpisodePlan(input: {
       sceneActionKo: actionKo,
       dialogueLineKo: dialogueKo,
       balloonCharCount: charCount,
-      balloonWithinMobileLimit: charCount <= 45,
-      matchedCharacters: activeChars.map((c) => c.name),
-      matchedLocation: matchedLoc?.name ?? null,
+      balloonWithinMobileLimit: lines.every((line) => nonSpaceLength(line.dialogueKo) <= 45),
+      matchedCharacters: isBlank ? [] : activeChars.map((c) => c.name),
+      matchedLocation: isBlank ? null : matchedLoc?.name ?? null,
       visualPromptKo,
       variationSeed: deterministicHash(`${formatSpec.id}:${index}:${beat}`),
       rerollRevision: 0,
     });
   });
 
-  const forecast = evaluateEpisodeRetentionForecast(panels, input.policy);
+  const forecast = evaluateEpisodeRetentionForecast(panels.filter((panel) => !panel.isBlank), input.policy);
   const compiledMarkdown = serializeEpisodePlanMarkdown({
     formatLabelKo: formatSpec.labelKo,
     readingDirection: formatSpec.readingDirection,
@@ -455,11 +462,15 @@ function serializeEpisodePlanMarkdown(input: {
     "",
   ];
 
-  const body = input.panels.flatMap((panel) => [
+  const body = input.panels.flatMap((panel) => panel.isBlank ? [
+    `## [컷 ${panel.panelNumber}] ${panel.beatRoleKo}`,
+    "- 빈 컷 (작성 대기)",
+    "",
+  ] : [
     `## [컷 ${panel.panelNumber}] ${panel.beatRoleKo} (${panel.shotCode} · 시드 #${panel.variationSeed}${panel.rerollRevision > 0 ? ` · 리롤 ${panel.rerollRevision}회` : ""})`,
     `- 연출 지시: ${panel.visualPromptKo}`,
     `- 여백·분할: 하단 거터 ${panel.gutterAfterPx}px${panel.slantAngleDeg > 0 ? ` · 사선 각도 ${panel.slantAngleDeg}°` : ""}`,
-    `- 말풍선 대사 (${panel.balloonCharCount}자): ${panel.dialogueLineKo}`,
+    ...panel.dialogueLineKo.split("\n").map((line) => `- 말풍선 대사 (${nonSpaceLength(line)}자): ${line}`),
     "",
   ]);
 
@@ -471,7 +482,7 @@ export function rerollSingleEpisodePanel(
   panelNumber: number,
 ): CompiledEpisodeStoryboardPlan {
   const panels = plan.panels.map((panel) => {
-    if (panel.panelNumber !== panelNumber) return panel;
+    if (panel.panelNumber !== panelNumber || panel.isBlank) return panel;
     const nextRevision = panel.rerollRevision + 1;
     const nextSeed = deterministicHash(
       `${panel.panelNumber}:${panel.variationSeed}:reroll:${nextRevision}`,

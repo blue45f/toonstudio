@@ -58,18 +58,19 @@ import {
 } from "./layered-stage-comfy-recipe-store";
 import { LayeredStageCollabAndGuideControls } from "./LayeredStageCollabAndGuideControls";
 import { LayeredStageComfyRecipeCard } from "./LayeredStageComfyRecipeCard";
-import { LayeredStageStorageRecoveryControls } from "./LayeredStageStorageRecoveryControls";
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import {
   activeLayerControlNetGuideDataUrl, assertGeneratedAssetDecodes, assetReference, exportWorkbenchPng, generatedAssetBlob, layerFromGeneratedAsset, layerFromLocalImage, layerFromRoundtripDataUrl, regionReference,
 } from "./layered-stage-image-assets";
 import { LayeredStageIncomingContiBanner } from "./LayeredStageIncomingContiBanner";
+import type { IncomingLayeredPsd } from "./LayeredStageIncomingPsdBanner";
 import { LayeredStageLayerDock, type RegionGenerationMode } from "./LayeredStageLayerDock";
-import { LayeredStageLegacyImportControls } from "./LayeredStageLegacyImportControls";
+import { LayeredStageDocumentTransferControls } from "./LayeredStageDocumentTransferControls";
 import { captureLayeredStageStorageGuard } from "./layered-stage-storage-authority";
 import { expandLayerForStroke, insertGeneratedStageLayers, isLayerVisible, moveWorkbenchLayer } from "./layered-stage-layer-tree";
 import { exportWorkbenchToLayeredPsd, importLayeredPsdIntoWorkbench } from "./layered-stage-storage-and-psd";
-import { useLayeredStageDocument } from "./use-layered-stage-document";
+import { LayeredStageProjectSession } from "./LayeredStageProjectSession";
+import { layeredProjectDocumentId, useLayeredStageDocument } from "./use-layered-stage-document";
 import { useLayeredStageGeneration, type LayeredStageOperation } from "./use-layered-stage-generation";
 
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
@@ -83,7 +84,10 @@ export interface LayeredStageWorkbenchActivity {
   readonly operationError: string | null;
 }
 interface WorkbenchProps {
+  readonly projectId?: string;
   readonly onActivityChange?: (activity: LayeredStageWorkbenchActivity) => void;
+  readonly incomingPsd?: IncomingLayeredPsd;
+  readonly onDismissPsd?: (id: string) => void;
 }
 
 function download(blob: Blob, filename: string): void {
@@ -97,17 +101,21 @@ function download(blob: Blob, filename: string): void {
   globalThis.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-export function StudioLayeredStageWorkbench({ onActivityChange }: WorkbenchProps = {}) {
+export function StudioLayeredStageWorkbench(props: WorkbenchProps = {}) {
   const actorId = useAuthActorId();
   const authGeneration = useApp((state) => state.authGeneration);
   // 계정 변경·로그아웃은 보관 원고와 진행 중 요청을 같은 렌더에서 분리한다.
-  return <LayeredStageWorkspace key={JSON.stringify([actorId, authGeneration])} actorId={actorId} onActivityChange={onActivityChange} />;
+  const documentId = layeredProjectDocumentId(props.projectId);
+  return <LayeredStageProjectSession key={JSON.stringify([actorId, authGeneration])} documentId={documentId} onActivityChange={props.onActivityChange}>
+    {(active, pending, report) => <LayeredStageWorkspace key={active} actorId={actorId} documentId={active}
+      {...props} onActivityChange={report} incomingPsd={pending ? undefined : props.incomingPsd} />}
+  </LayeredStageProjectSession>;
 }
 
-function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & { readonly actorId: string | null }) {
+function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incomingPsd, onDismissPsd }: WorkbenchProps & { readonly actorId: string | null; readonly documentId: string }) {
   const bt = useBilingual("StudioLayeredStageWorkbench");
   const uid = useId();
-  const documentState = useLayeredStageDocument(actorId);
+  const documentState = useLayeredStageDocument(actorId, documentId);
   const doc = documentState.document;
   const documentIdentity = documentState.documentIdentity;
   const previousDocumentIdentity = useRef(documentIdentity);
@@ -142,8 +150,8 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
     }).finally(() => { if (!cancelled) setRecipesLoading(false); });
     return () => { cancelled = true; };
   }, [actorId, doc.documentId, doc.layerRecipes, documentIdentity]);
-  const [incomingConti, setIncomingConti] = useState(() => readStagedContiForLayeredStage(actorId));
-  useEffect(() => subscribeContiForLayeredStage(actorId, setIncomingConti), [actorId]);
+  const [incomingConti, setIncomingConti] = useState(() => readStagedContiForLayeredStage(actorId, documentId));
+  useEffect(() => subscribeContiForLayeredStage(actorId, setIncomingConti, documentId), [actorId, documentId]);
   const [preparing, setPreparing] = useState(false);
   const preparingRef = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -224,14 +232,14 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
     discardPendingGeneration();
   }, [documentIdentity, discardPendingGeneration]);
   const saving = !documentState.hydrating && !documentState.saved && !documentState.storageError && documentState.revision > 0;
-  const processing = preparing || documentState.importing || (!documentChanged && generation.busy);
+  const processing = preparing || documentState.retryingStorage || documentState.importing || (!documentChanged && generation.busy);
   const operationError = documentChanged ? null : localError ?? generation.error ?? (generation.result?.failures.map((failure) => failure.message).join(" ") || null);
   const storageError = documentState.storageError;
   // 다른 제작 탭에서도 실제 진행·실패를 알린다. 저장·생성 권위와 재시도는 기존 훅에 둔다.
   useLayoutEffect(() => {
     onActivityChange?.({ documentIdentity, saving, processing, storageError, operationError });
   }, [documentIdentity, saving, processing, storageError, operationError, onActivityChange]);
-  const locked = documentState.hydrating || documentState.importing || recipesLoading || generation.busy || preparing;
+  const locked = documentState.hydrating || documentState.retryingStorage || documentState.importing || recipesLoading || generation.busy || preparing;
   const generationDisabledReason = !actorId ? bt("로그인하면 생성 서버를 사용할 수 있어요.", "Sign in to use image generation.")
     : generation.statusLoading ? bt("생성 서버 준비 상태를 확인 중이에요.", "Checking generation availability.")
       : generation.statusError ?? (!generation.status?.configured
@@ -516,7 +524,7 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
             {bt("레이어 작화", "Layered artwork")}
           </h2>
           <p role="status" aria-label={bt("원고 저장 상태", "Document save status")} className="mt-2 text-xs text-fg-2">
-            {doc.canvasWidth}×{doc.canvasHeight}px · {documentState.hydrating ? bt("원고 불러오는 중", "Loading artwork")
+            {documentId === "local-layered-document" ? bt("기본 원고", "Default artwork") : bt("작품별 원고", "Project artwork")} · {doc.canvasWidth}×{doc.canvasHeight}px · {documentState.hydrating ? bt("원고 불러오는 중", "Loading artwork")
               : documentState.storageError ? bt("자동 저장 확인 필요", "Autosave needs attention")
                 : documentState.saved ? bt("자동 저장됨", "Saved automatically") : bt("저장 중", "Saving")}
           </p>
@@ -576,13 +584,9 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
           </button>
         </div>
       </header>
-      <LayeredStageLegacyImportControls actorId={actorId} documentId={doc.documentId}
-        documentIdentity={documentIdentity} revision={documentState.revision}
-        disabled={locked || documentState.loadFailed || !documentState.canRetryLoad} buttonClass={BUTTON}
-        embeddedRecipes={layerRecipes} onImportDocument={documentState.importDocument} onRestoreRecipes={restoreRecipes} />
-      <LayeredStageStorageRecoveryControls actorId={actorId} documentId={doc.documentId}
-        documentIdentity={documentIdentity} revision={documentState.revision} disabled={locked} buttonClass={BUTTON}
-        onRestore={documentState.restoreRecovery} onDownloadBlob={download} />
+      <LayeredStageDocumentTransferControls actorId={actorId} documentState={documentState} locked={locked}
+        buttonClass={BUTTON} layerRecipes={layerRecipes} onRestoreRecipes={restoreRecipes}
+        incomingPsd={incomingPsd} onDismissPsd={onDismissPsd} onDownloadBlob={download} />
       {documentState.storageError ? <div role="alert" className="mt-3 rounded-xl border border-bad/40 p-3 text-xs text-fg">
         <p>{documentState.storageError}</p>
         <button type="button" className={cn(BUTTON, "mt-2")} disabled={locked || !documentState.canRetryLoad} onClick={documentState.retryStorage}>
@@ -592,7 +596,7 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
         packet={incomingConti}
         locked={locked}
         onDismiss={() => {
-          clearStagedContiForLayeredStage(actorId);
+          clearStagedContiForLayeredStage(actorId, documentId);
           setIncomingConti(null);
         }}
         onApply={(packet: StudioContiToLayeredStagePacket, targetStage: ContiRoundtripTargetStage) =>
@@ -626,7 +630,7 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
               guard.assertCurrent();
               restoreRecipes(recipes);
             }
-            clearStagedContiForLayeredStage(actorId);
+            clearStagedContiForLayeredStage(actorId, documentId);
             setIncomingConti(null);
             setNotice(bt(`역전송된 콘티를 ${roundtripStageLabelKo(targetStage)} 레이어로 삽입했어요. 펜선 수정과 실행 취소·PSD 저장이 모두 그대로 동작해요.`, `Inserted the roundtrip conti into ${targetStage}.`));
           })

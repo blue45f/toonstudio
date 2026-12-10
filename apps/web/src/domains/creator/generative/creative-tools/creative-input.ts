@@ -135,7 +135,9 @@ export function assertCreativeReferenceTotal(references: readonly CreativeRefere
     if (total > CREATIVE_INPUT_LIMITS.totalBytes) throw new Error("요청에 담는 원본의 합계는 64MiB 이내여야 해요.");
   }
 }
-function referenceBlob(reference: CreativeReference): Blob {
+export function creativeReferenceByteLength(reference: CreativeReference): number { return parseDataUrl(reference).size; }
+
+export function creativeReferenceBlob(reference: CreativeReference): Blob {
   const { mime, payload } = parseDataUrl(reference); const decoded = atob(payload);
   const bytes = new Uint8Array(decoded.length);
   for (let index = 0; index < decoded.length; index += 1) bytes[index] = decoded.charCodeAt(index);
@@ -167,7 +169,7 @@ function decodeImage(blob: Blob, signal?: AbortSignal): Promise<HTMLImageElement
 export async function decodeCreativeImage(source: CreativeReference, signal?: AbortSignal): Promise<HTMLImageElement> {
   active(signal);
   if (source.kind !== "image") throw new Error("이미지 원본을 먼저 선택해 주세요.");
-  return decodeImage(referenceBlob(source), signal);
+  return decodeImage(creativeReferenceBlob(source), signal);
 }
 function mediaMetadata(blob: Blob, kind: "audio" | "video", signal?: AbortSignal): Promise<{ durationSec: number; width?: number; height?: number }> {
   active(signal);

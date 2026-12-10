@@ -2,15 +2,19 @@
  * Studio Smudge Panel
  * 문지르기 브러시 컨트롤 — 켜면 메인 캔버스에서 선택된 이미지 위 드래그가 문지르기 스트로크로
  * 처리된다. 이 패널 자신은 드래그도 픽셀 블렌드도 하지 않는 순수 컨트롤(무장 토글 + 브러시
- * 크기·강도 슬라이더)이다 — 실제 스트로크 수집·비동기 블렌드 적용은 StudioPage 의
+ * 크기·강도·가장자리 단단함 슬라이더 + 색 섞기 칩)이다 — 실제 스트로크 수집·비동기 블렌드 적용은 StudioPage 의
  * onStageDown/onStageMove/onStageUp/applySmudgeStroke 가 담당한다(크롭·마술봉과 동일하게
  * "패널은 상태만 보여주고 캔버스 제스처는 상위가 처리").
  *
  * 실시간 픽셀 미리보기는 없다 — 브러시 반경 커서만 드래그 중 표시되고, 실제 블렌드는 드래그(한
  * 스트로크) 종료 시 한 번에 적용된다(crop/픽셀 조정과 동일한 "제스처 1회 = 커밋 1회" 관례).
+ *
+ * "색 섞기"(기본·물감)와 "가장자리 단단함"은 props 가 아니라 `brush/studio-smudge-mix-settings` 의 탭 단위 설정을 직접
+ * 읽고 쓴다(호스트가 획을 보낼 때 같은 값을 읽고, 브라우저에 기억돼 다시 열어도 이어진다). 이 둘의 문구는
+ * `brush/studio-smudge-mix-i18n` 의 번역 키로 읽고, 키가 없으면 거기 적힌 한국어 문구를 그대로 보여 준다.
  */
 import { Blend } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 
 import {
   DEFAULT_STUDIO_BLEND_REFER_OPTIONS,
@@ -18,12 +22,22 @@ import {
   type StudioBlendBrushSubMode,
   type StudioBlendReferLayerOptions,
 } from "./brush/studio-blend-refer-layer";
+import { STUDIO_SMUDGE_MIX_I18N_KO as MIX_KO } from "./brush/studio-smudge-mix-i18n";
+import {
+  getStudioSmudgeMixSettings,
+  setStudioSmudgeMixSettings,
+  STUDIO_SMUDGE_HARDNESS_PERCENT_RANGE,
+  STUDIO_SMUDGE_MIX_MODELS,
+  subscribeStudioSmudgeMixSettings,
+} from "./brush/studio-smudge-mix-settings";
 import { StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
 import { studioRetouchToolHelp } from "./studio-retouch-help";
 import { SMUDGE_RADIUS_RANGE, SMUDGE_STRENGTH_RANGE } from "./studio-smudge";
 import { StudioRetouchQuickGuide } from "./StudioRetouchQuickGuide";
 
 import type { ReactElement } from "react";
+
+import { useT } from "@/shared/lib/i18n";
 
 export type StudioSmudgePanelProps = {
   /** 문지르기 브러시가 무장(켜짐) 상태인지. */
@@ -59,8 +73,18 @@ export function StudioSmudgePanel({
   onBlendOptionsChange,
 }: StudioSmudgePanelProps): ReactElement {
   const titleId = useId();
+  const mixLegendId = useId();
   const help = studioRetouchToolHelp("smudge");
   const locked = busy || disabled;
+  const t = useT();
+  const mixSettings = useSyncExternalStore(
+    subscribeStudioSmudgeMixSettings,
+    getStudioSmudgeMixSettings,
+    getStudioSmudgeMixSettings,
+  );
+  // 색 섞기·가장자리 단단함 문구 한 줄. 키가 등록되지 않았으면 같은 키의 한국어 문구를 쓰고, values 는 문구의 {자리}를 채운다.
+  const mixText = (key: keyof typeof MIX_KO, values?: Readonly<Record<string, string>>): string =>
+    values ? t(key, values, MIX_KO[key]) : t(key, MIX_KO[key]);
   const [fallbackBlend, setFallbackBlend] = useState<StudioBlendReferLayerOptions>(
     DEFAULT_STUDIO_BLEND_REFER_OPTIONS,
   );
@@ -132,6 +156,40 @@ export function StudioSmudgePanel({
         onChange={onStrengthChange}
         readout={`${strength}%`}
       />
+
+      <StudioSliderRow
+        label={mixText("studio.smudgeMix.hardness")}
+        min={STUDIO_SMUDGE_HARDNESS_PERCENT_RANGE.min}
+        max={STUDIO_SMUDGE_HARDNESS_PERCENT_RANGE.max}
+        step={STUDIO_SMUDGE_HARDNESS_PERCENT_RANGE.step}
+        value={mixSettings.hardnessPercent}
+        disabled={locked}
+        onChange={(value) => setStudioSmudgeMixSettings({ hardnessPercent: value })}
+        readout={`${mixSettings.hardnessPercent}%`}
+      />
+
+      <div role="group" aria-labelledby={mixLegendId} className="space-y-1" data-testid="smudge-mix-model-group">
+        <p id={mixLegendId} className="text-xs text-fg-2">{mixText("studio.smudgeMix.heading")}</p>
+        <div className="flex flex-wrap gap-1">
+          {STUDIO_SMUDGE_MIX_MODELS.map((model) => (
+            <StudioToggleChip
+              key={model}
+              active={mixSettings.mixModel === model}
+              disabled={locked}
+              onClick={() => setStudioSmudgeMixSettings({ mixModel: model })}
+              aria-label={mixText("studio.smudgeMix.chipLabel", {
+                label: mixText(`studio.smudgeMix.model.${model}.label`),
+              })}
+              title={mixText(`studio.smudgeMix.model.${model}.description`)}
+            >
+              {mixText(`studio.smudgeMix.model.${model}.label`)}
+            </StudioToggleChip>
+          ))}
+        </div>
+        <p className="text-xs leading-relaxed text-fg-3 text-pretty" data-testid="smudge-mix-model-hint">
+          {mixText("studio.smudgeMix.model.pigment.description")}
+        </p>
+      </div>
 
       <details
         data-studio-blend-refer-options="true"

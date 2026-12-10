@@ -15,7 +15,7 @@ function reference(kind: CreativeReference["kind"], id: string = kind): Creative
 function input(id: string, references: readonly CreativeReference[]) {
   const tool = creativeTool(id);
   if (tool.action.kind !== "provider") throw new Error("실행 도구가 필요해요.");
-  return { tool, operation: tool.action.operation, references, mask: { ...reference("image", "mask"), role: "mask" as const }, prompt: "낮의 작업실과 등장인물", options: DEFAULT_CREATIVE_OPTIONS, costConfirmed: true };
+  return { tool, operation: tool.action.operation, references, mask: tool.action.operation === "image-inpaint" ? { ...reference("image", "mask"), role: "mask" as const } : null, prompt: "낮의 작업실과 등장인물", options: DEFAULT_CREATIVE_OPTIONS, costConfirmed: true };
 }
 
 describe("도구 화면과 실제 공급자 입력 연결", () => {
@@ -52,6 +52,17 @@ describe("도구 화면과 실제 공급자 입력 연결", () => {
   });
   it("마스크를 그리지 않은 영역 편집을 전체 이미지 편집으로 보내지 않는다", () => {
     expect(() => prepareCreativeToolRequest({ ...input("smart-edit", [reference("image")]), mask: null })).toThrow("마스크");
+  });
+  it("직접 만든 영상 마스크를 원본 다음에 연결하고 외부 마스크와 중복 제출하지 않는다", () => {
+    const source = reference("video", "source"); const mask = { ...reference("video", "drawn-mask"), role: "mask" as const };
+    const tool = CREATIVE_TOOLS.find((item) => item.action.kind === "provider" && item.action.operation === "video-inpaint");
+    if (!tool) throw new Error("영상 영역 편집 도구가 필요해요.");
+    const request = prepareCreativeToolRequest({ ...input(tool.id, [source]), mask });
+    expect(request.references.map((item) => [item.id, item.role])).toEqual([["source", "source"], ["drawn-mask", "mask"]]);
+    expect(creativeProviderRequest(request)).toMatchObject({ video_url: source.dataUrl, mask_video_url: mask.dataUrl });
+    expect(() => prepareCreativeToolRequest({ ...input(tool.id, [source, reference("video", "uploaded-mask")]), mask })).toThrow("함께 사용할 수 없어요");
+    expect(() => prepareCreativeToolRequest(input(tool.id, [source]))).toThrow("영상 마스크");
+    expect(() => prepareCreativeToolRequest({ ...input(tool.id, [source]), mask: reference("image") })).toThrow("영상 마스크");
   });
   it("숨은 지시문으로 배경 제거 요금이나 립싱크 입력을 바꾸지 않는다", () => {
     const background = prepareCreativeToolRequest({ ...input("background-remove", [reference("image")]), prompt: "숨은 이전 지시" });

@@ -56,10 +56,11 @@ export async function exportGeneratedVideoFrame(input: GeneratedVideoProject, ti
       provenance: withStudioMediaSourceHash(track.provenance, await hash(track.blob)), embeddedInImage: false as const,
       timelineStartSec: track.timelineStartSec, sourceStartSec: track.sourceStartSec, sourceEndSec: track.sourceEndSec, volume: track.volume });
     const sha256 = await hash(blob);
+    const { width, height } = generatedVideoOutputFrame(composition.outputSettings);
     assertGeneratedVideoActive(signal);
     const disclosure = {
       schemaVersion: 1 as const, recordType: "toonstudio-unsigned-video-frame-disclosure" as const, exportedAtIso: new Date().toISOString(),
-      output: { sha256, mimeType: "image/png" as const, bytes: blob.size, ...generatedVideoOutputFrame(composition.outputSettings) },
+      output: { sha256, mimeType: "image/png" as const, bytes: blob.size, width, height },
       composition: { timeSec: frame.timeSec, clipCaption: frame.clipCaption, timedCaption: frame.timedCaption, audioIncluded: false as const },
       aiGeneratedImageSourceIncluded: hasStudioAiMedia(sources.map((source) => source.provenance)),
       aiAudioInPreviewContext: hasStudioAiMedia(audioProvenance),

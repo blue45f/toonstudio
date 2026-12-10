@@ -85,6 +85,7 @@ apps/api/src/modules/education/education-conversation.contract.test.ts
 apps/api/src/modules/education/education-conversation.integration.test.ts
 apps/api/src/modules/education/education-conversation.service.test.ts
 apps/api/src/modules/education/education-membership-lifecycle.test.ts
+apps/api/src/modules/education/education.service.test.ts
 apps/api/src/modules/final-submission
 apps/api/src/modules/fortune/fortune.controller.test.ts
 apps/api/src/modules/health/health-analytics-readiness.test.ts
@@ -202,6 +203,7 @@ apps/web/src/domains/community/CreationSharePage.test.tsx
 apps/web/src/domains/community/attachments/CommunityPostAttachments.test.tsx
 apps/web/src/domains/community/attachments/community-attachment-api.test.ts
 apps/web/src/domains/community/attachments/community-attachment-drafts.test.tsx
+apps/web/src/domains/community/components/CafeBoardFeed.test.tsx
 apps/web/src/domains/community/components/fan-cafe-incoming-draft.test.tsx
 apps/web/src/domains/community/components/fan-cafe-panel.submission.test.tsx
 apps/web/src/domains/community/creation-share-draft.test.ts
@@ -286,6 +288,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dAttachedTransformControls.lifecycle.
 apps/web/src/domains/creator/bg3d/StudioBg3dCinematicDirectorPanel.cut-aspect.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCinematicDirectorPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCompositionOverlay.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal.compositor.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dLensShiftControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dLtLineDetailControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProSuitePanel.lazy.test.tsx
@@ -295,6 +298,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dRoomBuilderPanel.cutaway.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneNodes.hidden-pick.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneOutliner.organization.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSkpImportPanel.sidecar.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dStoryCamera.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.cut-aspect.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.lens.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.test.tsx
@@ -1008,7 +1012,10 @@ apps/web/src/domains/integrations/PublishCenterPage.test.tsx
 apps/web/src/domains/learn/AccessibleWebtoonGuidePage.test.tsx
 apps/web/src/domains/learn/EducationConversationSection.test.tsx
 apps/web/src/domains/learn/EducationConversationShareDialog.test.tsx
+apps/web/src/domains/learn/EducationInstitutionPanel.test.tsx
 apps/web/src/domains/learn/LearningContractChecklistPage.test.tsx
+apps/web/src/domains/learn/LearningHome.tabs.test.tsx
+apps/web/src/domains/learn/SentencePractice.test.tsx
 apps/web/src/domains/learn/accessible-webtoon-guide-docs.test.ts
 apps/web/src/domains/learn/accessible-webtoon-guide.test.ts
 apps/web/src/domains/learn/direction

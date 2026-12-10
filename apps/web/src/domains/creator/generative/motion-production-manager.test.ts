@@ -26,6 +26,8 @@ function fixture() {
   let jobs: MotionJob[] = [];
   const original = new Blob([new Uint8Array(32)], { type: "video/mp4" });
   const repository: MotionProductionRepository = {
+    listWorkflowReferences: vi.fn(async () => []),
+    bindWorkflowReference: vi.fn(async () => undefined),
     list: vi.fn(async () => jobs.map((job) => structuredClone(job))),
     upsert: vi.fn(async (_scope: string, input: MotionJob) => {
       const job = motionJobSchema.parse(input);
@@ -51,8 +53,19 @@ describe("미디어 제작의 실제 접수와 원본 경계", () => {
   it("사전 원장 쓰기가 실패하면 유료 POST를 보내지 않는다", async () => {
     const f = fixture(); vi.mocked(f.repository.upsert).mockRejectedValueOnce(new Error("storage unavailable"));
     await f.manager.initialize(); await f.start();
-    expect(f.submit).not.toHaveBeenCalled(); expect(f.jobs()).toHaveLength(0);
+    expect(f.submit).not.toHaveBeenCalled(); expect(f.jobs()).toHaveLength(1);
+    expect(f.jobs()[0]?.state).toBe("rejected");
     expect(f.manager.getSnapshot().error).not.toBe("");
+  });
+  it("흐름 확인 실패는 외부 오류를 숨기고 미전송 거절과 고정 안내를 남긴다", async () => {
+    const f = fixture();
+    const beforeSubmit = vi.fn(async () => { throw new Error("private storage diagnostic"); });
+    await f.manager.initialize();
+    await f.manager.start({ operation: "text-to-video", payload: payload(), costConfirmed: true, beforeSubmit });
+    expect(beforeSubmit).toHaveBeenCalledTimes(1); expect(f.submit).not.toHaveBeenCalled();
+    expect(f.jobs()).toHaveLength(1); expect(f.jobs()[0]).toMatchObject({ state: "rejected" });
+    expect(f.jobs()[0]?.providerId).toBeUndefined();
+    expect(f.manager.getSnapshot().error).toBe("흐름 연결을 확인하지 못해 생성 요청을 보내지 않았어요. 흐름을 저장하고 원본을 확인한 뒤 다시 준비해 주세요.");
   });
   it("POST 전에 접수 불명 기록을 읽어 확인하고 키는 저장하지 않는다", async () => {
     const f = fixture();
@@ -68,6 +81,15 @@ describe("미디어 제작의 실제 접수와 원본 경계", () => {
     const f = fixture(); f.submit.mockRejectedValueOnce(new Error("connection reset after acceptance"));
     await f.manager.initialize(); await f.start(); await f.manager.initialize(); await f.start();
     expect(f.submit).toHaveBeenCalledTimes(1); expect(f.jobs()[0]?.state).toBe("submission-unknown");
+  });
+  it("접수 ID가 있는 미확인 상태도 새 접수 대신 기존 ID 조회로 확인한다", async () => {
+    const f = fixture(); await f.manager.initialize(); await f.start();
+    const job = f.jobs()[0]; if (!job) throw new Error("missing fixture");
+    f.read.mockRejectedValueOnce(new Error("Unrecognized provider state"));
+    await f.manager.refresh(job.id); await f.start();
+    expect(f.jobs()[0]?.state).toBe("queued"); expect(f.submit).toHaveBeenCalledTimes(1);
+    await f.manager.refresh(job.id);
+    expect(f.jobs()[0]?.state).toBe("ready"); expect(f.read).toHaveBeenLastCalledWith("123456789", "video", "fixture-not-a-key", expect.any(AbortSignal));
   });
   it.each([
     new AppApiError("공급자 시간 초과", { kind: "server", status: 502 }),

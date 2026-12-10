@@ -6523,11 +6523,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         setAutosaveChecked(true);
       })();
     };
-    const cancelIdle = scheduleAutosaveDiscovery(studioRoute.surface === "bg3d", runDiscovery, scheduleIdle);
+    // 화면 종류는 최초 복구 조회의 우선순위만 결정한다. 같은 원고에서 도구를 오갈 때
+    // 조회를 다시 시작하면 이전 자동저장본이 방금 편집한 내용을 덮어쓸 수 있다.
+    const cancelIdle = scheduleAutosaveDiscovery(previousRoutedSurfaceRef.current === "bg3d", runDiscovery, scheduleIdle);
     return () => { cancelled = true; controller.abort(); cancelIdle(); };
   }, [
     autosaveKey, autosaveOpfsSessionRef, autosaveSqliteStoreRef, collaborationDocumentLocked,
-    remixId, sharedDocument, sharedRecoveryVisit, studioRoute.surface, workHydrated, workId,
+    remixId, sharedDocument, sharedRecoveryVisit, workHydrated, workId,
     initialRecoveryAdmission, initialRecoverySessionRevision, captureStudioMutationTicket, projectBackupReadinessRef,
     collaborationAccessRef, editorMountedRef, autosaveDocumentLeaseRef, documentSaveInFlightRef,
   ]);

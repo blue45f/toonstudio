@@ -137,9 +137,30 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
     );
   });
 
+  it("inserts painted revisions instead of the quarantined procedural originals", () => {
+    for (const [baseId, file, label] of [
+      ["sword", "painted_longsword", "검 · 채색형"],
+      ["crown", "painted_crown", "왕관 · 채색형"],
+      ["wings", "painted_feather_wings", "날개 · 채색형"],
+    ] as const) {
+      const id = `obj-prop-${baseId}_painted_v1`;
+      const entry = findStudioObjectInsertItem(id);
+      expect(entry?.sourceId).toBe(`${baseId}_painted_v1`);
+      expect(entry?.label).toBe(label);
+      expect(entry?.assetUrl).toBe(`/assets/3d/meshy-painted-v1/${file}.glb`);
+      expect(entry?.thumbnailUrl).toBeUndefined();
+      const placement = planStudioObjectInsertPlacement({ itemId: id, canvasWidth: 800, canvasHeight: 1200 });
+      expect(placement?.sourceId).toBe(`${baseId}_painted_v1`);
+      expect(placement?.openTarget).toBe("vrm-poser");
+      // 원본 ID는 저장된 문서용으로만 해석하고 새 삽입 목록에는 내지 않는다.
+      expect(findStudioObjectInsertItem(`obj-prop-${baseId}`)).toBeNull();
+    }
+  });
+
   it("filters by query and family with contrasting results", () => {
     const sword = filterStudioObjectInsertItems({ query: "검" });
-    expect(sword.some((item) => item.sourceId === "sword")).toBe(true);
+    expect(sword.some((item) => item.sourceId === "sword_painted_v1")).toBe(true);
+    expect(sword.some((item) => item.sourceId === "sword")).toBe(false);
     expect(sword.every((item) => item.kind === "vrm-prop" || item.label.includes("검") || item.keywords.some((k) => k.includes("검")))).toBe(true);
 
     const box = filterStudioObjectInsertItems({
@@ -181,7 +202,7 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
     expect(first!.x).not.toBe(second!.x);
 
     const anchored = planStudioObjectInsertPlacement({
-      itemId: "obj-prop-sword",
+      itemId: "obj-prop-sword_painted_v1",
       canvasWidth: 800,
       canvasHeight: 1200,
       anchorX: 100,
@@ -189,7 +210,7 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
     });
     expect(anchored).not.toBeNull();
     expect(anchored!.openTarget).toBe("vrm-poser");
-    expect(anchored!.sourceId).toBe("sword");
+    expect(anchored!.sourceId).toBe("sword_painted_v1");
     expect(anchored!.x).toBeLessThan(100);
     expect(anchored!.y).toBeLessThan(200);
 
