@@ -94,7 +94,7 @@ const QUALITY_GATES: ArchitectureGuideSection = {
     ),
     t(
       "PR에서는 CI core의 9개 잡(lint, 타입, 회귀, 성능, 접근성, 빌드, DB, Vello, 제작 보조 UI)이 모두 실제로 성공해야 합니다.",
-      "On a PR, all 9 jobs of CI core (lint, types, regression, performance, accessibility, build, DB, Vello, 제작 보조 UI) must truly succeed.",
+      "On a PR, all 9 jobs of CI core (lint, types, regression, performance, accessibility, build, DB, Vello, Assisted production UI) must truly succeed.",
     ),
     t(
       "구조 래칫이 나쁜 import·파일 수·경고 수·번들 크기·소스 파일 크기를 기록된 값에 묶습니다.",
