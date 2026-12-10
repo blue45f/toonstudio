@@ -249,7 +249,7 @@ test.describe("스튜디오 5대 직교 고도화 실브라우저 통합 E2E (De
       "FNV-1a 무결성 다이제스트가 일치하지 않아 복원을 차단했어요",
     );
 
-    // 정상 서명 번들 업로드 시 무결성·권리 검증 통과 후 복원
+    // 정상 번들을 열면 검토만 하고, 팔레트 저장은 명시적으로 실행한다.
     await layeredWorkbench
       .getByTestId("layered-import-collab-bundle-input")
       .setInputFiles({
@@ -257,7 +257,20 @@ test.describe("스튜디오 5대 직교 고도화 실브라우저 통합 E2E (De
         mimeType: "application/json",
         buffer: Buffer.from(bundleText, "utf-8"),
       });
-    await expect(layeredWorkbench).toContainText("협업 번들 검증 복원 완료");
+    const bundlePreview = layeredWorkbench.getByRole("region", { name: "가져올 협업 내용" });
+    await expect(bundlePreview).toBeVisible();
+    await expect(bundlePreview.getByRole("button", { name: "일치하는 레시피 복원" })).toBeDisabled();
+    const [reviewedCssDownload] = await Promise.all([
+      page.waitForEvent("download"),
+      bundlePreview.getByRole("button", { name: "검토한 색상 CSS 저장" }).click(),
+    ]);
+    expect(await readDownloadText(reviewedCssDownload)).toContain("color: #232128;");
+    await expect(layeredWorkbench.getByRole("combobox", { name: "내보낼 팔레트" })).toHaveCount(0);
+    await bundlePreview.getByRole("button", { name: "새 팔레트로 저장" }).click();
+    const paletteChoice = layeredWorkbench.getByRole("combobox", { name: "내보낼 팔레트" });
+    await expect(paletteChoice.getByRole("option").nth(1)).toHaveText(
+      JSON.parse(bundleText).paletteName,
+    );
 
     const layeredAxeResult = await new AxeBuilder({ page })
       .include("[data-layered-stage-workbench]")
