@@ -16,6 +16,7 @@ on:
       - apps/web/src/**/*.css
       - apps/web/src/shared/lib/creator-marketplace*
       - apps/web/src/shared/lib/theme*
+      - apps/web/src/shared/components/ActionableEmptyState*
       - apps/web/src/platform/api*.ts
       - apps/web/src/platform/runtime-api-base.ts
       - apps/web/src/platform/use-api-resource*
@@ -41,6 +42,7 @@ on:
       - apps/web/src/**/*.css
       - apps/web/src/shared/lib/creator-marketplace*
       - apps/web/src/shared/lib/theme*
+      - apps/web/src/shared/components/ActionableEmptyState*
       - apps/web/src/platform/api*.ts
       - apps/web/src/platform/runtime-api-base.ts
       - apps/web/src/platform/use-api-resource*

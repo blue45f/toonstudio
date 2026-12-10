@@ -2,6 +2,99 @@ import {
   ALICE, captureMarket, cartRow, cartRows, expect, openMarket, seedCarts, storedCart, test,
 } from "./fixtures/market-cart-browser";
 
+import type { Page, TestInfo } from "@playwright/test";
+
+async function captureReadableEmptyState(page: Page, info: TestInfo) {
+  const expected = [
+    { kind: "heading", selector: "h2", text: "담아 둔 소재가 없어요" },
+    { kind: "description", selector: "p", text: "소재 상세에서 장바구니에 담아 비교하고, 준비된 소재부터 개별 진행하세요." },
+    { kind: "action", selector: "a", text: "소재 찾아보기" },
+  ];
+  const section = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "담아 둔 소재가 없어요", exact: true }),
+  });
+  await expect(section).toHaveCount(1);
+  const action = section.getByRole("link", { name: "소재 찾아보기", exact: true });
+  await expect(action).toHaveCount(1);
+  // 원점의 전체 axe 검사를 보존하고, 실제 스크롤 뒤 하단 내비에 가리지 않는 읽기·진행 상태를 별도로 확인한다.
+  await action.evaluate(async (node) => {
+    await document.fonts.ready;
+    node.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+  });
+  const facts = await section.evaluate((container, semantics) => {
+    const visible = (node: Element) => node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+      && !node.closest("[hidden]");
+    const rect = (box: DOMRect) => ({ x: box.x, y: box.y, width: box.width, height: box.height,
+      insideViewport: box.width > 0 && box.height > 0 && box.left >= 0 && box.top >= 0
+        && box.right <= innerWidth && box.bottom <= innerHeight });
+    const inspect = (node: Element, box: DOMRect) => ({
+      rect: rect(box),
+      samples: [0.1, 0.5, 0.9].flatMap((fy) => [0.1, 0.5, 0.9].map((fx) => {
+        const x = box.x + box.width * fx;
+        const y = box.y + box.height * fy;
+        const stack = document.elementsFromPoint(x, y);
+        const top = stack[0];
+        return { x, y, unobscured: top !== undefined && (top === node || node.contains(top)),
+          stack: stack.map((element) => ({ tag: element.tagName.toLowerCase(), id: element.id,
+            class: element.getAttribute("class"), role: element.getAttribute("role") })) };
+      })),
+    });
+    const matches = semantics.map((entry) => ({ ...entry, elements: [...container.querySelectorAll(entry.selector)] }));
+    return {
+      theme: document.documentElement.dataset.designTheme,
+      viewport: { width: innerWidth, height: innerHeight },
+      scroll: { x: scrollX, y: scrollY },
+      fontsReady: document.fonts.status === "loaded",
+      semanticCounts: matches.map((entry) => ({ kind: entry.kind, count: entry.elements.length })),
+      nodes: matches.flatMap((entry) => entry.elements.map((node) => {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        const textRects = [];
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          if (!text.textContent?.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          for (const box of range.getClientRects()) {
+            if (box.width > 0 && box.height > 0) textRects.push({ ...inspect(node, box),
+              visible: text.parentElement !== null && visible(text.parentElement) });
+          }
+        }
+        return { kind: entry.kind, expectedText: entry.text, text: node.textContent?.trim(), href: node.getAttribute("href"),
+          visible: visible(node), box: rect(node.getBoundingClientRect()), textRects,
+          actionTarget: entry.kind === "action" ? inspect(node, node.getBoundingClientRect()) : null };
+      })),
+    };
+  }, expected);
+  const screenshot = info.outputPath("cart-empty-readable.png");
+  await page.screenshot({ path: screenshot, fullPage: false });
+  await info.attach("cart-empty-readable", { path: screenshot, contentType: "image/png" });
+  await info.attach("cart-empty-readable-facts", { contentType: "application/json", body: Buffer.from(JSON.stringify(facts, null, 2)) });
+  expect(facts.theme).toBe(info.project.metadata.theme);
+  expect(facts.viewport).toEqual(page.viewportSize());
+  expect(facts.fontsReady).toBe(true);
+  expect(facts.semanticCounts).toEqual(expected.map((entry) => ({ kind: entry.kind, count: 1 })));
+  expect(facts.nodes).toHaveLength(3);
+  for (const node of facts.nodes) {
+    expect(node.text).toBe(node.expectedText);
+    expect(node.visible).toBe(true);
+    expect(node.box.insideViewport).toBe(true);
+    expect(node.textRects.length).toBeGreaterThan(0);
+    for (const line of node.textRects) {
+      expect(line.visible).toBe(true);
+      expect(line.rect.insideViewport).toBe(true);
+      expect(line.samples).toHaveLength(9);
+      expect(line.samples.every((sample) => sample.unobscured)).toBe(true);
+    }
+    if (node.kind === "action") {
+      expect(node.href).toBe("/market/browse");
+      expect(node.box.width).toBeGreaterThanOrEqual(44);
+      expect(node.box.height).toBeGreaterThanOrEqual(44);
+      expect(node.actionTarget?.samples).toHaveLength(9);
+      expect(node.actionTarget?.samples.every((sample) => sample.unobscured)).toBe(true);
+    }
+  }
+}
+
 test("장바구니 오류·재시도·결제 중지·빈 상태의 접근성을 확인한다", async ({ context, page, market }, info) => {
   const record = market.records.items[1];
   if (!record) throw new Error("유료 소재 fixture가 필요합니다.");
@@ -44,5 +137,6 @@ test("장바구니 오류·재시도·결제 중지·빈 상태의 접근성을 
   await expect(page.getByRole("heading", { name: "담아 둔 소재가 없어요", exact: true })).toBeVisible();
   expect(await storedCart(page, `account:${ALICE}`)).toEqual([]);
   await captureMarket(page, info, "cart-empty", scope);
+  await captureReadableEmptyState(page, info);
   expect(market.api.requests.filter((request) => request.method !== "GET")).toEqual([]);
 });

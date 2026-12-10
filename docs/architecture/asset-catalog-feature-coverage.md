@@ -400,12 +400,23 @@ pnpm exec vitest run \
 
 ### 7.3 최신 main 통합과 장바구니 후속 회귀 검사
 
-- 상태: `migration`. 기존 #3456에 main `227919985f8553d6b10f17049a392afceb0fedb9`를 통합하고 추가 검사를 연결했다. 새 Chromium 실행의 완료 여부는 이 통합 head의 Actions 보고서로 판정한다.
+- 상태: `implemented`. 기존 #3456에 통합한 `f83e707ba5660b70d459913564527b816b0ce53c`는 main `a156e2d941c4fcbf10159baf5a5bb6d2d88494b8`로 병합됐다. 후속 수정은 main `e2c1d87e7a36045bc9b044cc34f152f308c47d5e`를 기준으로 추가했다. 구현 상태와 검증 성공을 구분하며, 실제 Chromium 실행의 완료 여부는 각 실행 SHA와 Actions 보고서로 판정한다.
 - #3455에서 이미 반영한 checkout 계정 소유권·늦은 주문/승인 응답 보호와 관련도 정렬 repository 구조 검사는 유지한다. 같은 제품 수정을 중복하지 않는다.
 - [경계 검사](../../e2e/market-cart-boundaries.spec.ts)는 실제 장바구니→견적 이동, 가격·무료·보유 권한 변경, 같은 상품에서 계정 전환, 늦은 이전 견적, 견적 503 복구, 저장소 읽기 거절 복원과 잘못된 저장 항목을 확인한다.
 - [상태 접근성 검사](../../e2e/market-cart.states.spec.ts)는 1440×900·375×812의 light/dark/contrast에서 오류·키보드 재시도·결제 중지·빈 상태를 확인한다. 새 완주 기준은 기능 23개와 프로필 검사 12개, PNG/facts 36쌍이다.
 - checkout의 새 견적 대기 중 즉시 초기화와 지연 quote 취소를 포함한 단위 검사는 통합 소스에서 23개가 통과했다. 브라우저 보고서·대비 증명 Node 검사는 95개가 통과했다. 실제 화면 검증과 합산하지 않는다.
 - `bootstrap-empty-production-database.test.mjs`의 정확한 pending 목록에 정본 manifest에 있는 0161·0162를 반영했다. 원본 SQL·schema를 복원한 작업본에서 bootstrap/runner 2파일 122개가 통과했다. DB 연결·마이그레이션 실행은 하지 않았다.
 - 모든 브라우저 거래·외부 요청 차단은 유지한다. 실제 결제·운영 배포는 이 검증의 범위에 포함하지 않는다.
+
+#### 실제 Chromium 실행에서 확인한 후속 수정
+
+[main CI 48460022567](https://github.com/blue45f/toonstudio/actions/runs/48460022567)는 clean `a156e2d9`와 Chromium 159.0.8154.6에서 기능·경계 23개 및 기존 화면 6개를 통과했다. 새 상태 화면 6개는 색 대비 미판정으로 실패해 최종 결과는 **29 통과·6 실패**, 필수 PNG/facts는 **32/36쌍**이다. 같은 실행의 Node 95개·관련 Vitest 182개(13파일)는 통과했다. 전체 브라우저 성공으로 집계하지 않는다.
+
+- 빈 상태의 잘린 atlas 이미지가 axe 텍스트 배경 계산에 들어가는 문제는 공통 `ActionableEmptyState`의 텍스트 영역에 `relative bg-panel`을 명시해 보강한다. 원래 패널색과 배치는 유지하며 이미지·제목을 검사에서 제외하지 않는다.
+- 모바일 문단의 불투명 본문 뒤에는 SVG뿐 아니라 span 장식도 있다. 독립 대비 증명은 원본 DOM의 장식 root와 `aria-hidden` ambient 부모, 완전한 부모·자식 연결과 비대화형 조건을 확인한다. 불투명 배경·동일한 전경 스택·실제 hit test·4.5:1 기준은 유지하며, 기존 facts에 새 소유권 증거를 소급해 넣지 않는다.
+- 모바일 원점에서는 고정 하단 내비가 빈 상태 제목을 가릴 수 있다. 전체 범위의 원점 캡처·axe는 유지하고, 실제 스크롤 뒤 제목·설명·CTA의 화면 경계와 hit test를 추가 증거로 확인한다. `cart-empty-readable` PNG/facts 6쌍은 기본 36쌍을 대체하지 않는다. 후속 완료 판정은 **35개 첫 실행 성공과 42쌍 증거**를 모두 요구하며, 기존 36쌍만 있는 보고서는 실패한다.
+- 같은 main의 Marketplace integrity에서 제품 투어의 오래된 재생 위치 기대값 4개가 실패했다. `ProductTourPlayer.test.tsx`는 챕터 ID와 정본 `start × fps`를 사용하며 지연 이벤트·키보드·재생 순서 검사를 유지한다. 이미 실행되는 marketing 검사 범위와 맞게 workflow의 PR·push 경로에도 해당 도메인을 명시한다.
+
+로컬 전체 의존 설치는 SIGKILL, 로컬 Vite 실행도 `Killed`로 종료돼 정상 하네스나 화면 성공으로 보고하지 않는다. 원격 CI의 잠금파일 설치와 실제 브라우저 실행을 별도 증거로 사용한다. 후속 완료 판정에서도 각 테스트의 성공, 모든 필수 PNG/facts, 비예상 오류 없음과 실제 실행 SHA의 일치를 확인한다.
 
 운영 절차와 상시 승인 범위는 [AGENTS.md](../../AGENTS.md), [배포 빠른 시작](../operations/ai-deployment-quickstart.md)을 따른다. 이번 문서와 기능 대응표는 필수 CI나 운영 검증을 대신하지 않는다.

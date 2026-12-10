@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProductTourPlayer } from "./ProductTourPlayer";
+import { PRODUCT_TOUR, productTourChapterById } from "./product-tour-content";
 
 const playerHarness = vi.hoisted(() => {
   type Listener = (event: { readonly detail: unknown }) => void;
@@ -185,13 +186,11 @@ describe("ProductTourPlayer Remotion runtime", () => {
   });
 
   it("seeks chapters in frames and keeps playback inside the click gesture", () => {
-    const { container } = renderPlayer("ko");
-    const chapterButtons = container.querySelectorAll<HTMLButtonElement>(
-      ".product-tour-player__chapter > button",
-    );
+    const threeD = productTourChapterById("three-d");
+    const { getByRole } = renderPlayer("ko");
 
-    fireEvent.click(chapterButtons[4]!);
-    expect(playerHarness.seekTo).toHaveBeenCalledWith(118 * 30);
+    fireEvent.click(getByRole("button", { name: (name) => name.startsWith(threeD.ko) }));
+    expect(playerHarness.seekTo).toHaveBeenCalledWith(threeD.start * PRODUCT_TOUR.fps);
     expect(playerHarness.play).toHaveBeenCalledOnce();
   });
 
@@ -257,24 +256,32 @@ describe("ProductTourPlayer Remotion runtime", () => {
   });
 
   it("최초 딥링크와 연속 탐색은 초기 프레임·마지막 요청을 유지한다", () => {
-    window.history.replaceState(null, "", "/product-tour?t=118");
-    const { container } = renderPlayer("ko");
+    const threeD = productTourChapterById("three-d");
+    const drawing = productTourChapterById("draw");
+    const initialFrame = threeD.start * PRODUCT_TOUR.fps;
+    window.history.replaceState(null, "", `/product-tour?t=${threeD.start}`);
+    const { container, getByRole } = renderPlayer("ko");
     fireEvent.click(container.querySelector<HTMLButtonElement>(".product-tour-player__poster")!);
-    expect(playerHarness.lastProps?.initialFrame).toBe(3540);
-    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(3540);
-    const buttons = container.querySelectorAll<HTMLButtonElement>(".product-tour-player__chapter > button");
-    fireEvent.click(buttons[2]!);
-    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(1860);
-    act(() => playerHarness.emit("timeupdate", { frame: 7000 }));
-    expect(buttons[2]?.getAttribute("aria-current")).toBe("step");
+    expect(playerHarness.lastProps?.initialFrame).toBe(initialFrame);
+    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(initialFrame);
+    const drawingButton = getByRole("button", { name: (name) => name.startsWith(drawing.ko) });
+    fireEvent.click(drawingButton);
+    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(drawing.start * PRODUCT_TOUR.fps);
+    // 이전 3D 챕터의 늦은 재생 이벤트가 마지막 드로잉 탐색을 되돌리지 않아야 한다.
+    act(() => playerHarness.emit("timeupdate", { frame: initialFrame + PRODUCT_TOUR.fps }));
+    expect(drawingButton.getAttribute("aria-current")).toBe("step");
     expect(playerHarness.pause.mock.invocationCallOrder[0]).toBeLessThan(playerHarness.seekTo.mock.invocationCallOrder[0]);
     expect(playerHarness.seekTo.mock.invocationCallOrder[1]).toBeLessThan(playerHarness.play.mock.invocationCallOrder[1]);
   });
 
   it("현재 챕터 패널이 영상 속 기능과 관련 기능으로 바로 연결한다", () => {
+    const threeD = productTourChapterById("three-d");
+    const virtualStudio = productTourChapterById("space");
     const { container, getByRole } = renderPlayer("ko");
-    fireEvent.click(container.querySelectorAll<HTMLButtonElement>(".product-tour-player__chapter > button")[4]!);
-    act(() => playerHarness.emit("timeupdate", { frame: 118 * 30 + 15 }));
+    fireEvent.click(getByRole("button", { name: (name) => name.startsWith(threeD.ko) }));
+    act(() => playerHarness.emit("timeupdate", {
+      frame: threeD.start * PRODUCT_TOUR.fps + Math.floor(PRODUCT_TOUR.fps / 2),
+    }));
 
     const panel = container.querySelector(".product-tour-player__now")!;
     expect(panel.textContent).toContain("캐릭터·포즈·3D 장면");
@@ -283,17 +290,18 @@ describe("ProductTourPlayer Remotion runtime", () => {
       .toEqual(["/studio/assets/characters/new", "/studio/poser"]);
 
     fireEvent.click(getByRole("button", { name: /다음 장면/u }));
-    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(150 * 30);
+    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(virtualStudio.start * PRODUCT_TOUR.fps);
   });
 
   it("키보드로 챕터 이동·자막·전체화면을 조작하되 음량 슬라이더 입력은 가로채지 않는다", async () => {
+    const planning = productTourChapterById("plan");
     const { container, getByRole } = renderPlayer("ko");
     fireEvent.click(container.querySelector<HTMLButtonElement>(".product-tour-player__poster")!);
     // 단축키는 재생기 안의 조작 요소(예: 챕터 버튼)에 초점이 있을 때 올라온 키 입력으로 동작한다.
     const chapterButton = container.querySelector<HTMLElement>("#product-tour-video .mk-key-scope button")!;
 
     fireEvent.keyDown(chapterButton, { key: "ArrowRight" });
-    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(32 * 30);
+    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(planning.start * PRODUCT_TOUR.fps);
     fireEvent.keyDown(chapterButton, { key: "ArrowLeft" });
     expect(playerHarness.seekTo).toHaveBeenLastCalledWith(0);
 

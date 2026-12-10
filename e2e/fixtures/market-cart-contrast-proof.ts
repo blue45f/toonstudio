@@ -1,9 +1,11 @@
-/** axe 원본 결과는 유지하고, 불투명 본문 뒤 SVG만 다른 좁은 미판정을 독립적으로 증명한다. */
+/** axe 원본 결과는 유지하고, 불투명 본문 뒤 소유권이 확인된 장식만 다른 좁은 미판정을 독립적으로 증명한다. */
 interface ProofRect { x: number; y: number; width: number; height: number }
 interface ProofColor { css: string; rgba: number[]; alpha: number; colorSpace: string }
 interface ProofNode {
   id: number; parent: number | null; tag: string; svg: number | null; rect: ProofRect;
   background: ProofColor; effects: Record<string, string>; generated: boolean;
+  children: number[]; classes: string[]; ariaHidden: string | null; role: string | null;
+  href: string | null; tabIndex: number | null; editable: string | null; directText: string; pseudoContent: string[];
 }
 interface ProofLine { rect: ProofRect; stack: number[]; samples: { x: number; y: number; stack: number[] }[] }
 export interface OpaqueTextContrastEvidence {
@@ -14,6 +16,7 @@ export interface OpaqueTextContrastEvidence {
 export interface OpaqueTextContrastAssessment {
   passed: boolean; reason: string; ratio?: number; minimumRatio?: number; surface?: number;
   lineCount?: number; identicalPrefix?: number[]; decorativeDifference?: number[];
+  decorativeOwner?: number; decorativeRoots?: number[];
   foreground?: ProofColor; background?: ProofColor;
 }
 
@@ -60,24 +63,32 @@ export function collectOpaqueTextContrastEvidence(selectors: string[]): OpaqueTe
         if (matches.length !== 1) return { ...failed(selector, "대상이 정확히 한 개가 아닙니다."), matches: matches.length };
         const target = matches[0]!;
         const ids = new Map<Element, number>(); const nodes = new Map<number, ProofNode>();
+        const observed = new Set<Element>();
         const identity = (node: Element): number => { if (!ids.has(node)) ids.set(node, ids.size + 1); return ids.get(node)!; };
         const remember = (node: Element): number => {
+          observed.add(node);
           const id = identity(node);
           if (nodes.has(id)) return id;
           const style = getComputedStyle(node);
           const properties = ["opacity", "filter", "backdrop-filter", "mix-blend-mode", "background-blend-mode",
             "background-image", "text-shadow", "mask-image", "clip-path", "clip", "visibility", "display", "zoom",
-            "transform", "translate", "rotate", "scale", "border-image-source", "background-clip", "-webkit-text-stroke-width",
+            "transform", "translate", "rotate", "scale", "border-image-source", "background-clip", "-webkit-text-stroke-width", "pointer-events",
             "border-top-left-radius", "border-top-right-radius", "border-bottom-left-radius", "border-bottom-right-radius",
             "border-top-width", "border-right-width", "border-bottom-width", "border-left-width"];
-          const generated = ["::before", "::after"].some((pseudo) => {
+          const pseudoContent = ["::before", "::after"].map((pseudo) => {
             const computed = getComputedStyle(node, pseudo);
-            return computed.display !== "none" && !["none", "normal"].includes(computed.content);
+            return computed.display === "none" ? "none" : computed.content;
           });
+          const generated = pseudoContent.some((content) => !["none", "normal"].includes(content));
           const svg = node.closest("svg");
           nodes.set(id, { id, parent: node.parentElement ? identity(node.parentElement) : null, tag: node.tagName.toLowerCase(),
             svg: svg ? identity(svg) : null, rect: rect(node.getBoundingClientRect()), generated,
-            background: color(style.backgroundColor), effects: Object.fromEntries(properties.map((name) => [name, style.getPropertyValue(name)])) });
+            background: color(style.backgroundColor), effects: Object.fromEntries(properties.map((name) => [name, style.getPropertyValue(name)])),
+            children: [...node.children].map(identity), classes: [...node.classList], ariaHidden: node.getAttribute("aria-hidden"),
+            role: node.getAttribute("role"), href: node.getAttribute("href") ?? node.getAttributeNS("http://www.w3.org/1999/xlink", "href"),
+            tabIndex: node instanceof HTMLElement || node instanceof SVGElement ? node.tabIndex : null,
+            editable: node.closest("[contenteditable]")?.getAttribute("contenteditable") ?? null,
+            directText: [...node.childNodes].filter((child) => child.nodeType === Node.TEXT_NODE).map((child) => child.textContent ?? "").join(""), pseudoContent });
           return id;
         };
         const ancestors: number[] = [];
@@ -91,6 +102,14 @@ export function collectOpaqueTextContrastEvidence(selectors: string[]): OpaqueTe
             return { x, y, stack: document.elementsFromPoint(x, y).map(remember) };
           })),
         }));
+        // 장식이라는 별도 ID 주장을 만들지 않는다. 실제 클래스와 양방향 부모·자식 관계를 보존한다.
+        // art root의 하위 트리 전체를 수집해야 비가시 링크·텍스트·pointer-events 재정의도 거절할 수 있다.
+        const artRoots = new Set([...observed].map((node) => node.closest(".site-theme-art")).filter((node): node is Element => node !== null));
+        const rememberTree = (node: Element): void => { remember(node); for (const child of node.children) rememberTree(child); };
+        for (const root of artRoots) {
+          rememberTree(root);
+          for (let owner = root.parentElement; owner; owner = owner.parentElement) remember(owner);
+        }
         const style = getComputedStyle(target);
         return { selector, matches: 1, target: remember(target), ancestors, nodes: [...nodes.values()], lines,
           leafText: target.tagName === "P" && target.childNodes.length > 0 && [...target.childNodes].every((node) => node.nodeType === Node.TEXT_NODE)
@@ -122,13 +141,27 @@ export function assessOpaqueTextContrastEvidence(input: unknown): OpaqueTextCont
     || !object(evidence.viewport) || !Number.isFinite(evidence.viewport.width) || !Number.isFinite(evidence.viewport.height)
     || evidence.viewport.width <= 0 || evidence.viewport.height <= 0) return fail("필수 수집 증거가 없거나 지원하지 않는 텍스트입니다.");
   const nodes = new Map<number, ProofNode>();
+  const optionalString = (value: unknown) => value === null || typeof value === "string";
+  const nodeIds = (value: unknown): value is number[] => Array.isArray(value)
+    && value.every((id) => Number.isInteger(id) && id > 0) && new Set(value).size === value.length;
   for (const node of evidence.nodes) {
     if (!object(node) || !Number.isInteger(node.id) || node.id < 1 || nodes.has(node.id) || typeof node.tag !== "string"
       || !(node.parent === null || Number.isInteger(node.parent)) || !(node.svg === null || Number.isInteger(node.svg))
-      || !validRect(node.rect) || !validColor(node.background) || !object(node.effects) || typeof node.generated !== "boolean") {
+      || !validRect(node.rect) || !validColor(node.background) || !object(node.effects) || typeof node.generated !== "boolean"
+      || !nodeIds(node.children) || !Array.isArray(node.classes) || new Set(node.classes).size !== node.classes.length
+      || !node.classes.every((name) => typeof name === "string" && name.length > 0 && !/\s/u.test(name))
+      || !optionalString(node.ariaHidden) || !optionalString(node.role) || !optionalString(node.href) || !optionalString(node.editable)
+      || !(node.tabIndex === null || Number.isInteger(node.tabIndex)) || typeof node.directText !== "string"
+      || !Array.isArray(node.pseudoContent) || node.pseudoContent.length !== 2 || !node.pseudoContent.every((content) => typeof content === "string")) {
       return fail("DOM 노드 증거가 손상됐습니다.");
     }
     nodes.set(node.id, node);
+  }
+  for (const node of nodes.values()) {
+    if (node.children.some((id) => nodes.has(id) && nodes.get(id)!.parent !== node.id)
+      || (node.parent !== null && nodes.has(node.parent) && !nodes.get(node.parent)!.children.includes(node.id))) {
+      return fail("실제 부모·자식 소유권 증거가 서로 다릅니다.");
+    }
   }
   const ancestry = evidence.ancestors.map((id) => nodes.get(id));
   if (ancestry.length < 2 || ancestry.some((node) => !node) || new Set(evidence.ancestors).size !== ancestry.length
@@ -172,19 +205,53 @@ export function assessOpaqueTextContrastEvidence(input: unknown): OpaqueTextCont
     prefixes.push(prefix); tails.push(line.stack.slice(end + 1));
   }
   if (prefixes.some((prefix) => !same(prefix, prefixes[0]!))) return fail("텍스트에서 불투명 배경까지 행별 스택이 다릅니다.");
-  const nonSvg = (tail: number[]) => tail.filter((id) => nodes.get(id)?.svg === null);
-  if (tails.some((tail) => !same(nonSvg(tail), nonSvg(tails[0]!)))) return fail("불투명 배경 뒤 차이가 SVG 장식에만 한정되지 않습니다.");
   const difference = [...new Set(tails.flat())].filter((id) => tails.some((tail) => !tail.includes(id)));
-  if (!difference.length || difference.some((id) => {
-    const svg = nodes.get(id)?.svg; return svg == null || nodes.get(svg)?.tag !== "svg" || evidence.ancestors.includes(id);
-  })) return fail("불투명 배경 뒤 SVG 차이를 확인하지 못했습니다.");
+  if (!difference.length) return fail("불투명 배경 뒤 장식 차이를 확인하지 못했습니다.");
+  const stableTail = (tail: number[]) => tail.filter((id) => !difference.includes(id));
+  if (tails.some((tail) => !same(stableTail(tail), stableTail(tails[0]!)))) return fail("불투명 배경 뒤 공통 스택 순서가 다릅니다.");
+  const nonInteractive = (node: ProofNode) => node.effects["pointer-events"] === "none" && node.tabIndex !== null && node.tabIndex < 0
+    && node.href === null && (node.editable === null || node.editable === "false")
+    && (node.role === null || node.role === "none" || node.role === "presentation") && node.directText.trim() === ""
+    && node.pseudoContent.every((content) => ["none", "normal", '""', "''"].includes(content));
+  const roots = new Set<number>(); const owners = new Set<number>();
+  for (const id of difference) {
+    let root = nodes.get(id)!; const chain = new Set<number>();
+    while (!root.classes.includes("site-theme-art")) {
+      if (chain.has(root.id) || evidence.ancestors.includes(root.id) || root.parent === null || !nodes.has(root.parent)) {
+        return fail("장식 루트까지의 실제 부모 체인이 불완전합니다.");
+      }
+      chain.add(root.id); root = nodes.get(root.parent)!;
+    }
+    const owner = root.parent === null ? undefined : nodes.get(root.parent);
+    if (!["span", "svg"].includes(root.tag) || evidence.ancestors.includes(root.id)
+      || !owner || owner.tag !== "div" || !owner.classes.includes("site-experience-ambient") || owner.ariaHidden !== "true"
+      || evidence.ancestors.includes(owner.id) || !nonInteractive(owner)
+      || owner.parent === null || evidence.ancestors.indexOf(owner.parent) <= surfaceIndex
+      || tails.some((tail) => !tail.includes(owner.id) || (tail.includes(id) && tail.indexOf(id) >= tail.indexOf(owner.id)))) {
+      return fail("같은 숨김 장식 컨테이너의 실제 소유권·배치 증거가 없습니다.");
+    }
+    const allowedTags = root.tag === "svg" ? ["svg", "g", "path", "circle", "ellipse", "line", "polyline", "polygon", "rect"] : ["span", "i"];
+    const pending = [root.id]; const seen = new Set<number>();
+    while (pending.length) {
+      const childId = pending.pop()!; const child = nodes.get(childId);
+      if (!child || seen.has(childId) || evidence.ancestors.includes(childId) || !allowedTags.includes(child.tag) || !nonInteractive(child)
+        || (childId !== root.id && child.classes.includes("site-theme-art"))
+        || (root.tag === "svg" ? child.svg !== root.id : child.svg !== null)) {
+        return fail("장식 하위 트리의 비대화형·텍스트 없는 소유권을 증명하지 못했습니다.");
+      }
+      seen.add(childId); pending.push(...child.children);
+    }
+    if (!seen.has(id)) return fail("행별 차이가 검증된 장식 하위 트리에 속하지 않습니다.");
+    roots.add(root.id); owners.add(owner.id);
+  }
+  if (owners.size !== 1) return fail("행별 차이의 장식 소유자가 서로 다릅니다.");
   const luminance = (rgba: number[]) => rgba.slice(0, 3).reduce((sum, channel, index) => {
     const value = channel / 255; return sum + (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][index]!;
   }, 0);
   const foreground = luminance(evidence.foreground.rgba); const background = luminance(surface.background.rgba);
   const ratio = (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
   if (!Number.isFinite(ratio) || ratio < 4.5) return fail("실제 sRGB 글자·배경 대비가 4.5:1 미만입니다.");
-  return { passed: true, reason: "동일한 불투명 단색 배경 뒤 SVG 차이만 있으며 실제 글자 대비를 독립적으로 확인했습니다.",
+  return { passed: true, reason: "동일한 불투명 단색 배경 뒤 소유권이 확인된 비대화형 장식 차이만 있으며 실제 글자 대비를 독립적으로 확인했습니다.",
     ratio, minimumRatio: 4.5, surface: surface.id, lineCount: evidence.lines.length, identicalPrefix: prefixes[0],
-    decorativeDifference: difference, foreground: evidence.foreground, background: surface.background };
+    decorativeDifference: difference, decorativeOwner: [...owners][0], decorativeRoots: [...roots], foreground: evidence.foreground, background: surface.background };
 }
