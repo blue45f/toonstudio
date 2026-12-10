@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { sha256HexPortable } from "../studio-sha256";
 
 import {
   createInitialWorkbenchState,
@@ -6,7 +7,7 @@ import {
   type WorkbenchDocumentState,
 } from "./layered-stage-canvas-engine";
 import { deserializeWorkbench, loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb, serializeWorkbench, WorkbenchStorageConflictError } from "./layered-stage-storage-and-psd";
-import { boundedDocumentHistory, validateCharacterImages } from "./layered-stage-document-memory";
+import { boundedDocumentHistory, retainedDocumentBytes, validateCharacterImages } from "./layered-stage-document-memory";
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import { captureLayeredStageStorageGuard } from "./layered-stage-storage-authority";
 import { isStudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
@@ -37,6 +38,7 @@ function reduceDocument(state: DocumentHistory, action: DocumentAction): Documen
   }
   const document = action.type === "edit" ? action.update(state.document) : action.document;
   if (document === state.document) return state;
+  if (document.documentId !== state.document.documentId) throw new Error("다른 작품의 원고로 바꿀 수 없어요.");
   validateWorkbenchLayers(document.layers);
   validateCharacterImages(document.characters);
   assertWorkbenchLayeredExportFits(document);
@@ -60,10 +62,16 @@ function saveFailureMessage(error: unknown): string {
   return error instanceof Error ? error.message : "원고 자동 저장에 실패했어요.";
 }
 
+/** 작품이 없는 작업실은 기존 계정 원고를 유지한다. 긴 ID도 자르지 않고 원문 전체를 구분한다. */
+export function layeredProjectDocumentId(projectId?: string): string {
+  if (!projectId || projectId === "local") return "local-layered-document";
+  return "project-" + sha256HexPortable(new TextEncoder().encode(JSON.stringify(projectId)));
+}
+
 /** 원고 교체의 수명과 일반 편집 이력을 분리하고, 같은 이벤트의 편집도 현재 문서에 순서대로 적용한다. */
-export function useLayeredStageDocument(actorId: string | null) {
+export function useLayeredStageDocument(actorId: string | null, documentId = "local-layered-document") {
   const [state, setState] = useState<DocumentHistory>(() => ({
-    document: createInitialWorkbenchState(), identity: crypto.randomUUID(), history: [], revision: 0,
+    document: { ...createInitialWorkbenchState(), documentId }, identity: crypto.randomUUID(), history: [], revision: 0,
   }));
   const current = useRef(state);
   // React가 렌더를 묶더라도 다음 편집은 직전 편집을 읽고, 검증 오류는 호출자에게 동기적으로 전달한다.
@@ -80,6 +88,7 @@ export function useLayeredStageDocument(actorId: string | null) {
   const [savedRevision, setSavedRevision] = useState(-1);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [saveAttempt, setSaveAttempt] = useState(0);
+  const [retryingStorage, setRetryingStorage] = useState(false);
   const [importing, setImporting] = useState(false);
   const importingRef = useRef(false);
   const mounted = useRef(true);
@@ -91,7 +100,7 @@ export function useLayeredStageDocument(actorId: string | null) {
     let cancelled = false;
     const expected = current.current;
     setHydrating(true);
-    void loadWorkbenchFromLocalDb(actorId).then((restored) => {
+    void loadWorkbenchFromLocalDb(actorId, documentId).then((restored) => {
       if (cancelled) return;
       if (current.current !== expected) throw new Error("원고를 불러오는 동안 편집한 내용이 있어 현재 작업을 보존했어요. 파일로 보관한 뒤 다시 열어 주세요.");
       storageRevision.current = restored?.storageRevision ?? null;
@@ -106,9 +115,11 @@ export function useLayeredStageDocument(actorId: string | null) {
       if (cancelled) return;
       setLoadFailed(true);
       setStorageError(error instanceof Error ? error.message : "저장된 원고를 불러오지 못했어요.");
-    }).finally(() => { if (!cancelled) setHydrating(false); });
+    }).finally(() => {
+      if (!cancelled) { setHydrating(false); setRetryingStorage(false); }
+    });
     return () => { cancelled = true; };
-  }, [actorId, loadAttempt, transition]);
+  }, [actorId, documentId, loadAttempt, transition]);
 
   useEffect(() => {
     // 읽지 못한 원본을 빈 문서나 수정본으로 덮어쓰지 않는다.
@@ -125,8 +136,10 @@ export function useLayeredStageDocument(actorId: string | null) {
           if (!active) return;
           setSavedRevision(state.revision);
           setStorageError(null);
+          setRetryingStorage(false);
         }).catch((error: unknown) => {
           if (active) {
+            setRetryingStorage(false);
             if (error instanceof WorkbenchStorageConflictError || isStudioLocalDatabaseCommitOutcomeUnknownError(error)) setSaveConflict(true);
             setStorageError(saveFailureMessage(error));
           }
@@ -135,10 +148,11 @@ export function useLayeredStageDocument(actorId: string | null) {
     return () => { active = false; globalThis.clearTimeout(timer); };
   }, [actorId, hydrating, loadFailed, saveConflict, importing, savedRevision, state.document, state.identity, state.revision, saveAttempt]);
 
-  const importDocument = async (document: WorkbenchDocumentState, expectedRevision: number, identity: string): Promise<void> => {
+  const importDocument = async (document: WorkbenchDocumentState, expectedRevision: number, identity: string, assertImportCurrent?: () => void): Promise<void> => {
     if (hydrating || loadFailed || saveConflict || importingRef.current) throw new Error("현재 저장 상태를 확인한 뒤 이전 원고를 가져와 주세요.");
     const issued = current.current;
     const guard = captureLayeredStageStorageGuard(() => {
+      assertImportCurrent?.();
       if (!mounted.current || current.current !== issued || issued.identity !== identity || issued.revision !== expectedRevision
         || document.documentId !== issued.document.documentId) {
         throw new Error("원고를 확인하는 동안 현재 작업이 바뀌어 가져오기를 중단했어요. 현재 편집은 보존돼요.");
@@ -171,9 +185,15 @@ export function useLayeredStageDocument(actorId: string | null) {
     saveQueue.current = task;
     try { await task; }
     catch (cause) {
-      if (mounted.current) {
-        if (committed || cause instanceof WorkbenchStorageConflictError || isStudioLocalDatabaseCommitOutcomeUnknownError(cause)) setSaveConflict(true);
-        setStorageError(saveFailureMessage(cause));
+      const unknownCommit = isStudioLocalDatabaseCommitOutcomeUnknownError(cause);
+      const cancelledBeforeCommit = !committed && !unknownCommit
+        && cause !== null && typeof cause === "object" && "name" in cause && cause.name === "AbortError";
+      if (mounted.current && !cancelledBeforeCommit) {
+        if (committed || cause instanceof WorkbenchStorageConflictError || unknownCommit) setSaveConflict(true);
+        // 저장 ACK를 받은 뒤 화면 적용이 중단된 경우에는 취소를 저장 실패로 안내하지 않는다.
+        setStorageError(committed
+          ? "가져온 원고는 저장소에 보관됐지만 현재 화면에는 적용하지 못했어요. 덮어쓰기를 막도록 자동 저장을 멈췄어요. 현재 화면의 원고가 필요하면 PSD로 보관한 뒤 저장소를 다시 열어 주세요."
+          : saveFailureMessage(cause));
       }
       throw cause;
     } finally {
@@ -224,15 +244,19 @@ export function useLayeredStageDocument(actorId: string | null) {
 
   return {
     document: state.document, documentIdentity: state.identity, revision: state.revision, canUndo: state.history.length > 0,
+    retainedBytes: retainedDocumentBytes([state.document, ...state.history.map((entry) => entry.document)]),
     isCurrentDocument: (identity: string) => current.current.identity === identity,
-    hydrating, loadFailed, storageError, importing, importDocument, restoreRecovery,
+    hydrating, loadFailed, storageError, retryingStorage, importing, importDocument, restoreRecovery,
     saved: !hydrating && !storageError && savedRevision === state.revision,
     edit: (update: (document: WorkbenchDocumentState) => WorkbenchDocumentState) => transition({ type: "edit", update }),
     replace: (document: WorkbenchDocumentState, expectedRevision: number) =>
       transition({ type: "replace", document, expectedRevision, identity: crypto.randomUUID() }),
     undo: () => transition({ type: "undo" }),
     retryStorage: () => {
-      if (saveConflict || loadFailed && current.current.revision !== 0) return;
+      if (hydrating || importingRef.current || retryingStorage || saveConflict || loadFailed && current.current.revision !== 0) return;
+      // 재시도 버튼을 누른 순간부터 저장 지연 시간과 실제 응답까지 작품 전환을 보류한다.
+      if (!loadFailed && savedRevision === current.current.revision) return;
+      setRetryingStorage(true);
       if (loadFailed) setLoadAttempt((attempt) => attempt + 1);
       else setSaveAttempt((attempt) => attempt + 1);
     },

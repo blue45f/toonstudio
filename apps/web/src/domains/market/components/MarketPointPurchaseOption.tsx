@@ -28,6 +28,7 @@ interface MarketPointPurchaseOptionProps {
   agreed: boolean;
   submitting: boolean;
   onPurchase: () => void;
+  onVerifyAcquisition?: () => void;
 }
 
 export function MarketPointPurchaseOption({
@@ -37,6 +38,7 @@ export function MarketPointPurchaseOption({
   agreed,
   submitting,
   onPurchase,
+  onVerifyAcquisition,
 }: MarketPointPurchaseOptionProps) {
   const userId = useApp((state) => state.userId);
   const events = useCurrentOwnerAssetPointEvents();
@@ -47,16 +49,16 @@ export function MarketPointPurchaseOption({
     [events, resourceId],
   );
 
-  if (pointPrice <= 0) return null;
+  if (pointPrice <= 0 && !alreadyOwned) return null;
 
   return (
     <div className="space-y-2 rounded-xl border border-accent/40 bg-accent/10 p-3.5">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
         <Coins className="size-4 text-accent" aria-hidden="true" />
-        <span>활동 포인트로도 살 수 있어요</span>
+        <span>{alreadyOwned ? "포인트 사용 내역" : "활동 포인트로도 살 수 있어요"}</span>
       </p>
       <p className="text-xs leading-relaxed text-fg-2">
-        {resourceName} · {pointPrice.toLocaleString("ko-KR")}P
+        {resourceName}{alreadyOwned ? "" : ` · ${pointPrice.toLocaleString("ko-KR")}P`}
         {userId ? ` · 내 포인트 ${balance.toLocaleString("ko-KR")}P` : ""}
       </p>
       {!userId ? (
@@ -77,9 +79,22 @@ export function MarketPointPurchaseOption({
           </button>
         </div>
       ) : alreadyOwned ? (
-        <p className="text-xs font-semibold text-good">
-          이미 포인트로 구매한 소재예요. 내 소재에서 확인할 수 있어요.
-        </p>
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-fg">
+            포인트 사용 내역이 있어요. 내 소재 보관 상태를 확인해 주세요.
+          </p>
+          {onVerifyAcquisition ? (
+            <button
+              type="button"
+              onClick={onVerifyAcquisition}
+              disabled={submitting}
+              aria-busy={submitting || undefined}
+              className={buttonClass({ variant: "outline", size: "sm" })}
+            >
+              내 소재 보관 확인
+            </button>
+          ) : null}
+        </div>
       ) : balance < pointPrice ? (
         <p className="text-xs leading-relaxed text-fg-2">
           포인트가 {(pointPrice - balance).toLocaleString("ko-KR")}P 부족해요. 작품을 올리거나

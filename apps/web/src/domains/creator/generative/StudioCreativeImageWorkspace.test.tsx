@@ -10,10 +10,13 @@ import type { CreativeImageInput } from "./creative-image-files";
 import type { CreativeImageScope } from "./creative-image-history";
 import { createCreativeImagePendingStore } from "./creative-image-pending";
 import { StudioCreativeImageWorkspace } from "./StudioCreativeImageWorkspace";
+import { modelerImageHandoffHref, prepareModelerImageHandoff, readModelerImageHandoff } from "../ai-assist/modeler-image-handoff";
 
 const mocks = vi.hoisted(() => ({
   connected: true,
   revision: 1,
+  authGeneration: 1,
+  authSessionRevision: 1,
   list: vi.fn<(scope: { ownerId: string; projectId: string }) => Promise<CreativeImageResult[]>>(),
   save: vi.fn<(scope: { ownerId: string; projectId: string }, result: CreativeImageResult) => Promise<void>>(),
   remove: vi.fn<(scope: { ownerId: string; projectId: string }, id: string) => Promise<void>>(),
@@ -32,6 +35,10 @@ const pending = vi.hoisted(() => {
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
   useBilingual: () => (ko: string) => ko,
   translateBilingualPair: (_scope: string, ko: string) => ko,
+}));
+vi.mock("../ai-assist/use-modeler-image-handoff-scope", () => ({
+  useModelerImageHandoffScope: (projectId: string) => ({ ownerId: "owner", projectId, authGeneration: mocks.authGeneration, authSessionRevision: mocks.authSessionRevision }),
+  currentModelerImageHandoffScope: (projectId: string) => ({ ownerId: "owner", projectId, authGeneration: mocks.authGeneration, authSessionRevision: mocks.authSessionRevision }),
 }));
 vi.mock("@/shared/ai/user-ai-store", () => ({
   useUserAi: () => ({ configuration: {}, revision: mocks.revision }),
@@ -109,7 +116,7 @@ beforeEach(() => {
       return stop;
     },
   });
-  mocks.connected = true; mocks.revision = 1;
+  mocks.connected = true; mocks.revision = 1; mocks.authGeneration = 1; mocks.authSessionRevision = 1;
   mocks.list.mockReset().mockResolvedValue([]);
   mocks.save.mockReset().mockResolvedValue();
   mocks.remove.mockReset().mockResolvedValue();
@@ -327,7 +334,20 @@ describe("이미지 작업공간의 실제 요청·저장 경계", () => {
     await screen.findByAltText("생성된 이미지");
     expect(screen.getByAltText("생성된 이미지").getAttribute("src")).toBe(PNG);
     expect(createButton().disabled).toBe(true);
+    const retryAck = deferred<void>();
+    mocks.save.mockReturnValueOnce(retryAck.promise);
     fireEvent.click(screen.getByRole("button", { name: "보관함 저장 재시도" }));
+    const savingClosing = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(savingClosing);
+    expect(savingClosing.defaultPrevented).toBe(true);
+    await act(async () => {
+      retryAck.resolve();
+      await retryAck.promise;
+      // 저장 ACK 이후에는 React의 다음 렌더를 기다리지 않고 보호를 해제한다.
+      const acknowledgedClosing = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(acknowledgedClosing);
+      expect(acknowledgedClosing.defaultPrevented).toBe(false);
+    });
     await waitFor(() => expect(screen.queryByRole("button", { name: "보관함 저장 재시도" })).toBeNull());
     expect(mocks.run).toHaveBeenCalledTimes(1);
     expect(mocks.save).toHaveBeenCalledTimes(2);
@@ -426,4 +446,124 @@ describe("이미지 작업공간의 실제 요청·저장 경계", () => {
     expect(mocks.run).not.toHaveBeenCalled();
   });
 
+});
+
+const handoffScope = () => ({ ownerId: "owner", projectId: "project", authGeneration: mocks.authGeneration, authSessionRevision: mocks.authSessionRevision });
+function pageWithBrief(href: string, ownerId = "owner", projectId = "project") {
+  return <MemoryRouter initialEntries={[href]}><StudioCreativeImageWorkspace ownerId={ownerId} projectId={projectId} onUseForVideo={() => undefined} /></MemoryRouter>;
+}
+
+describe("모델러 설명을 기존 이미지 생성 입력에 적용", () => {
+  it("실제 생성 결과가 없는 응답을 이미지 생성·저장 완료로 표시하지 않는다", async () => {
+    render(page()); await preparePrompt(); fireEvent.click(createButton());
+    await screen.findByText("완료된 생성 결과를 확인하지 못했어요. 작업 상태를 확인해 주세요.");
+    expect(screen.queryByText("이미지를 만들고 저장했어요.")).toBeNull(); expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it("전달만으로 폼을 바꾸거나 생성하지 않고 명시적 적용 뒤에도 별도 생성 확인을 기다린다", async () => {
+    const brief = prepareModelerImageHandoff({ prompt: "모델러에서 준비한 컷\nAvoid: text", size: "1024x1792" }, handoffScope());
+    render(pageWithBrief(modelerImageHandoffHref(brief)));
+    await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+    const input = screen.getByLabelText("무엇을 만들까요?");
+    expect(input instanceof HTMLTextAreaElement && input.value).toBe("");
+    expect(mocks.run).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "준비한 컷 설명 적용" }));
+    expect(input instanceof HTMLTextAreaElement && input.value).toBe(brief.prompt);
+    const size = screen.getByLabelText("요청 비율"); expect(size instanceof HTMLSelectElement && size.value).toBe("1024x1792");
+    expect(screen.getByText(/준비한 컷 설명을 입력에 적용했어요/u)).toBeTruthy();
+    expect(readModelerImageHandoff(brief.id, handoffScope())).toBeNull();
+    expect(mocks.run).not.toHaveBeenCalled(); expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it("기존 프롬프트의 교체 동의를 받고 참고 이미지를 보존하며 내용 변경 시 동의를 다시 받는다", async () => {
+    const brief = prepareModelerImageHandoff({ prompt: "새 컷", size: "1024x1024" }, handoffScope());
+    render(pageWithBrief(modelerImageHandoffHref(brief))); await preparePrompt();
+    fireEvent.change(screen.getByTestId("creative-reference-files"), { target: { files: [new File(["fixture"], "reference.png", { type: "image/png" })] } });
+    await screen.findByLabelText("참고 이미지 1 역할");
+    const apply = () => screen.getByRole("button", { name: "준비한 컷 설명 적용" });
+    expect(apply().hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByLabelText("현재 프롬프트와 크기를 바꾸는 데 동의해요"));
+    expect(apply().hasAttribute("disabled")).toBe(false);
+    fireEvent.change(screen.getByLabelText("무엇을 만들까요?"), { target: { value: "직접 수정한 설명" } });
+    expect(apply().hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByLabelText("현재 프롬프트와 크기를 바꾸는 데 동의해요")); fireEvent.click(apply());
+    expect(screen.getByLabelText("참고 이미지 1 역할")).toBeTruthy();
+    expect(screen.getByAltText("reference.png").getAttribute("src")).toBe(PNG);
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it("설명을 A→B→A로 되돌려도 이전 교체 동의를 복원하지 않는다", async () => {
+    const brief = prepareModelerImageHandoff({ prompt: "모델러의 새 컷", size: "1024x1024" }, handoffScope());
+    render(pageWithBrief(modelerImageHandoffHref(brief))); await preparePrompt();
+    const prompt = screen.getByLabelText("무엇을 만들까요?");
+    const apply = () => screen.getByRole("button", { name: "준비한 컷 설명 적용" });
+    const consent = () => screen.getByLabelText("현재 프롬프트와 크기를 바꾸는 데 동의해요");
+    fireEvent.click(consent()); expect(apply().hasAttribute("disabled")).toBe(false);
+    fireEvent.change(prompt, { target: { value: "다른 설명" } });
+    expect(consent()).toHaveProperty("checked", false);
+    fireEvent.change(prompt, { target: { value: "작은 고양이" } });
+    expect(consent()).toHaveProperty("checked", false); expect(apply().hasAttribute("disabled")).toBe(true);
+    fireEvent.click(apply()); expect(readModelerImageHandoff(brief.id, handoffScope())).toBe(brief);
+    fireEvent.click(consent()); fireEvent.click(apply());
+    expect(prompt).toHaveProperty("value", brief.prompt); expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it("참고 이미지 역할을 A→B→A로 되돌려도 다시 동의해야 적용한다", async () => {
+    const brief = prepareModelerImageHandoff({ prompt: "참조와 함께 쓸 컷", size: "1024x1024" }, handoffScope());
+    render(pageWithBrief(modelerImageHandoffHref(brief))); await preparePrompt();
+    fireEvent.change(screen.getByTestId("creative-reference-files"), { target: { files: [new File(["fixture"], "reference.png", { type: "image/png" })] } });
+    const role = await screen.findByLabelText("참고 이미지 1 역할");
+    const apply = () => screen.getByRole("button", { name: "준비한 컷 설명 적용" });
+    const consent = () => screen.getByLabelText("현재 프롬프트와 크기를 바꾸는 데 동의해요");
+    fireEvent.click(consent());
+    fireEvent.change(role, { target: { value: "style" } });
+    expect(consent()).toHaveProperty("checked", false);
+    fireEvent.change(role, { target: { value: "character" } });
+    expect(consent()).toHaveProperty("checked", false); expect(apply().hasAttribute("disabled")).toBe(true);
+    expect(readModelerImageHandoff(brief.id, handoffScope())).toBe(brief);
+    fireEvent.click(consent()); fireEvent.click(apply());
+    expect(role).toHaveProperty("value", "character"); expect(screen.getByAltText("reference.png").getAttribute("src")).toBe(PNG);
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it("빈 폼의 기본 비율은 바로 적용하되 사용자가 고른 비율만 있어도 교체 동의를 받는다", async () => {
+    const brief = prepareModelerImageHandoff({ prompt: "가로 컷", size: "1792x1024" }, handoffScope());
+    render(pageWithBrief(modelerImageHandoffHref(brief)));
+    await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+    const apply = () => screen.getByRole("button", { name: "준비한 컷 설명 적용" });
+    const aspect = screen.getByLabelText("요청 비율");
+    expect(screen.getByLabelText("무엇을 만들까요?")).toHaveProperty("value", "");
+    expect(screen.queryByLabelText("현재 프롬프트와 크기를 바꾸는 데 동의해요")).toBeNull();
+    expect(apply().hasAttribute("disabled")).toBe(false);
+    fireEvent.change(aspect, { target: { value: "1024x1792" } });
+    expect(apply().hasAttribute("disabled")).toBe(true);
+    fireEvent.change(aspect, { target: { value: "1024x1024" } });
+    expect(apply().hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByLabelText("현재 프롬프트와 크기를 바꾸는 데 동의해요")); fireEvent.click(apply());
+    expect(aspect).toHaveProperty("value", brief.size); expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it.each([{ ownerId: "another", projectId: "project" }, { ownerId: "owner", projectId: "another" }])("다른 계정·작품 %j에 설명을 보여 주거나 적용하지 않는다", async ({ ownerId, projectId }) => {
+    const brief = prepareModelerImageHandoff({ prompt: "비공개 준비 설명", size: "1024x1024" }, handoffScope());
+    render(pageWithBrief(modelerImageHandoffHref(brief), ownerId, projectId));
+    await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+    expect(screen.queryByText(brief.prompt)).toBeNull(); expect(screen.queryByRole("button", { name: "준비한 컷 설명 적용" })).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("이 계정·작품의 설명이 아니에요");
+  });
+  it("버튼 렌더 뒤 로그인 세션이 바뀌어도 적용 직전 재검사로 현재 입력을 유지한다", async () => {
+    const brief = prepareModelerImageHandoff({ prompt: "이전 로그인 설명", size: "1024x1024" }, handoffScope());
+    render(pageWithBrief(modelerImageHandoffHref(brief)));
+    await waitFor(() => expect(mocks.list).toHaveBeenCalled()); mocks.authSessionRevision += 1;
+    fireEvent.click(screen.getByRole("button", { name: "준비한 컷 설명 적용" }));
+    expect(screen.getByRole("alert").textContent).toContain("현재 입력을 유지했어요");
+    const prompt = screen.getByLabelText("무엇을 만들까요?"); expect(prompt instanceof HTMLTextAreaElement && prompt.value).toBe("");
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it("같은 계정의 새 로그인에서도 과거 설명과 늦은 생성 결과를 폐기한다", async () => {
+    const brief = prepareModelerImageHandoff({ prompt: "이전 세션 설명", size: "1024x1024" }, handoffScope());
+    const view = render(pageWithBrief(modelerImageHandoffHref(brief))); await preparePrompt();
+    const work = deferred<CreativeImageBatchSummary>(); let options: CreativeImageBatchOptions | undefined;
+    mocks.run.mockImplementation((_settings, _request, input) => { options = input; return work.promise; });
+    fireEvent.click(createButton()); mocks.authSessionRevision += 1;
+    view.rerender(pageWithBrief(modelerImageHandoffHref(brief)));
+    if (!options) throw new Error("진행 중인 요청이 필요해요.");
+    expect(options.signal.aborted).toBe(true);
+    await expect(options.onResult(result)).rejects.toMatchObject({ name: "AbortError" });
+    await act(async () => { work.resolve({ completed: 0, cancelled: true }); await work.promise; });
+    expect(screen.queryByText(brief.prompt)).toBeNull(); expect(mocks.save).not.toHaveBeenCalled();
+  });
 });

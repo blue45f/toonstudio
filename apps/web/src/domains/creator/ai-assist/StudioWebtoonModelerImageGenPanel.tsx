@@ -1,7 +1,10 @@
-import { Camera, Check, Copy, ImagePlus, Layers, Plus, Compass, Trash2 } from "lucide-react";
-import React, { Suspense, useId, useMemo, useState } from "react";
+import { Camera, Check, Copy, ImagePlus, Plus, Compass, Trash2 } from "lucide-react";
+import React, { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
-import { studioEcosystemClient } from "@/platform/studio-ecosystem-client";
+import { copyText } from "@/shared/lib/copy-text";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import type { ModelerImageActionReceipt } from "./modeler-image-handoff";
 
 import {
   WEBTOON_ART_STYLES,
@@ -20,7 +23,10 @@ const LazyStudioVisualAi4SuitesPanel = React.lazy(
 );
 
 export interface StudioWebtoonModelerImageGenPanelProps {
-  readonly onGenerateCutImage?: (request: CompiledWebtoonImageGenRequest) => void;
+  /** 계정·작품·로그인 세션이 바뀌면 대기 중인 callback과 표시 상태를 폐기한다. */
+  readonly contextKey?: string;
+  /** void callback은 유지하되, 확인 영수증이 있을 때만 해당 단계의 완료를 표시한다. */
+  readonly onGenerateCutImage?: (request: CompiledWebtoonImageGenRequest, context: { readonly signal: AbortSignal }) => ModelerImageActionReceipt | void | Promise<ModelerImageActionReceipt | void>;
 }
 
 const ASPECT_OPTIONS: readonly WebtoonCutAspectRatio[] = ["9:16", "4:5", "1:1", "16:9"];
@@ -42,19 +48,29 @@ const LIGHTING_OPTIONS: readonly { value: WebtoonLightingPreset; labelKo: string
   { value: "soft-studio-flat", labelKo: "스튜디오 균일광" },
 ];
 
-export function StudioWebtoonModelerImageGenPanel({
-  onGenerateCutImage,
-}: StudioWebtoonModelerImageGenPanelProps) {
+export function StudioWebtoonModelerImageGenPanel(props: StudioWebtoonModelerImageGenPanelProps) {
+  return <ModelerImageGenPanel key={props.contextKey ?? "local"} {...props} />;
+}
+
+function ModelerImageGenPanel({ onGenerateCutImage, contextKey = "local" }: StudioWebtoonModelerImageGenPanelProps) {
+  const t = useBilingual("studio.webtoonModelerImage");
   const [scene, setScene] = useState<WebtoonModelerSceneSpec>(() =>
     createDefaultWebtoonModelerScene(),
   );
-  const [historyCount, setHistoryCount] = useState(0);
-  const [syncLabel, setSyncLabel] = useState<string | null>(null);
-  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ readonly text: string; readonly error: boolean; readonly fingerprint: string; readonly href?: string } | null>(null);
+  const [copiedFingerprint, setCopiedFingerprint] = useState<string | null>(null);
+  const active = useRef<AbortController | null>(null);
+  const mounted = useRef(true);
   const [visualSuitesLabOpen, setVisualSuitesLabOpen] = useState(false);
   const previewGradientId = useId();
 
   const compiled = useMemo(() => compileWebtoonModelerToImageGen(scene), [scene]);
+  const fingerprint = JSON.stringify([contextKey, compiled]);
+  const current = useRef(fingerprint); current.current = fingerprint;
+  const currentNotice = notice?.fingerprint === fingerprint ? notice : null;
+  const copiedPrompt = copiedFingerprint === fingerprint;
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; active.current?.abort(); }; }, []);
   const artStyleMeta = useMemo(() => getWebtoonArtStyle(scene.artStyle), [scene.artStyle]);
   const previewViewBox = useMemo(() => {
     const vw = 360;
@@ -89,25 +105,42 @@ export function StudioWebtoonModelerImageGenPanel({
     }));
   };
 
-  const handleGenerate = () => {
-    onGenerateCutImage?.(compiled);
-    setHistoryCount((c) => c + 1);
-    void studioEcosystemClient
-      .compileModelerCut({
-        artStyle: scene.artStyle,
-        cameraShot: scene.cameraShot,
-        lighting: scene.lighting,
-        backgroundPrompt: scene.backgroundPrompt,
-        preserveLineartPass: scene.preserveLineartPass,
-      })
-      .then((res) => {
-        if (res?.renderPasses?.length) {
-          setSyncLabel(`서버 컴파일 완료 (${res.renderPasses.length}패스)`);
-        }
-      })
-      .catch(() => {
-        setSyncLabel("로컬 컴파일 완료");
-      });
+  const handleGenerate = async () => {
+    if (!onGenerateCutImage || active.current) return;
+    const controller = new AbortController(); active.current = controller;
+    const isCurrent = () => mounted.current && active.current === controller && !controller.signal.aborted && current.current === fingerprint;
+    setBusy(true); setNotice(null);
+    try {
+      const receipt = await onGenerateCutImage(compiled, { signal: controller.signal });
+      if (!isCurrent()) return;
+      const verified = receipt && typeof receipt.receiptId === "string" && receipt.receiptId.trim().length > 0
+        && ["prompt-prepared", "generation-submitted", "result-saved"].includes(receipt.stage);
+      if (!verified) {
+        setNotice({ text: t("요청 처리 결과를 확인하지 못했어요. 연결된 화면에서 확인해 주세요.", "The action result could not be confirmed. Check the connected screen."), error: true, fingerprint });
+        return;
+      }
+      const text = receipt.stage === "prompt-prepared"
+        ? t("컷 프롬프트를 준비했어요. 이미지 생성 화면에서 확인해 주세요.", "The panel prompt is prepared. Review it in the image creation screen.")
+        : receipt.stage === "generation-submitted"
+          ? t("생성 요청 접수를 확인했어요. 결과는 연결된 화면에서 확인해 주세요.", "The generation request was acknowledged. Check its result in the connected screen.")
+          : t("생성 결과 저장을 확인했어요.", "The generated result was confirmed saved.");
+      const href = receipt.stage === "prompt-prepared" && receipt.href?.startsWith("/studio/generate?") ? receipt.href : undefined;
+      setNotice({ text, error: false, fingerprint, ...(href ? { href } : {}) });
+    } catch (cause) {
+      if (isCurrent()) setNotice({ text: cause instanceof Error ? cause.message : t("컷 프롬프트를 준비하지 못했어요.", "Could not prepare the panel prompt."), error: true, fingerprint });
+    } finally {
+      if (active.current === controller) { active.current = null; if (mounted.current) setBusy(false); }
+    }
+  };
+  const cancel = () => {
+    active.current?.abort(); active.current = null; setBusy(false);
+    setNotice({ text: t("프롬프트 준비를 취소했어요.", "Prompt preparation was cancelled."), error: false, fingerprint });
+  };
+  const copyPrompt = async () => {
+    const copied = await copyText(compiled.positivePrompt);
+    if (!mounted.current || current.current !== fingerprint) return;
+    setCopiedFingerprint(copied ? fingerprint : null);
+    if (!copied) setNotice({ text: t("프롬프트를 복사하지 못했어요. 표시된 설명을 직접 선택해 복사해 주세요.", "The prompt could not be copied. Select and copy the displayed description."), error: true, fingerprint });
   };
 
   return (
@@ -138,7 +171,7 @@ export function StudioWebtoonModelerImageGenPanel({
                   const matched = WEBTOON_ART_STYLES.find((style) => style.id === e.target.value);
                   if (matched) setScene((prev) => ({ ...prev, artStyle: matched.id }));
                 }}
-                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg sm:min-h-9"
+                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               >
                 {WEBTOON_ART_STYLES.map((style) => (
                   <option key={style.id} value={style.id}>
@@ -155,7 +188,7 @@ export function StudioWebtoonModelerImageGenPanel({
                   const matched = ASPECT_OPTIONS.find((ratio) => ratio === e.target.value);
                   if (matched) setScene((prev) => ({ ...prev, aspectRatio: matched }));
                 }}
-                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg sm:min-h-9"
+                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               >
                 {ASPECT_OPTIONS.map((ratio) => (
                   <option key={ratio} value={ratio}>
@@ -175,7 +208,7 @@ export function StudioWebtoonModelerImageGenPanel({
                   const matched = CAMERA_OPTIONS.find((opt) => opt.value === e.target.value);
                   if (matched) setScene((prev) => ({ ...prev, cameraShot: matched.value }));
                 }}
-                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg sm:min-h-9"
+                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               >
                 {CAMERA_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -192,7 +225,7 @@ export function StudioWebtoonModelerImageGenPanel({
                   const matched = LIGHTING_OPTIONS.find((opt) => opt.value === e.target.value);
                   if (matched) setScene((prev) => ({ ...prev, lighting: matched.value }));
                 }}
-                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg sm:min-h-9"
+                className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
               >
                 {LIGHTING_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -209,7 +242,7 @@ export function StudioWebtoonModelerImageGenPanel({
               type="text"
               value={scene.backgroundPrompt}
               onChange={(e) => setScene((prev) => ({ ...prev, backgroundPrompt: e.target.value }))}
-              className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg sm:min-h-9"
+              className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg"
             />
           </label>
 
@@ -221,7 +254,7 @@ export function StudioWebtoonModelerImageGenPanel({
               <button
                 type="button"
                 onClick={handleAddCharacter}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:min-h-8"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised"
               >
                 <Plus className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                 캐릭터 추가
@@ -231,7 +264,7 @@ export function StudioWebtoonModelerImageGenPanel({
               {scene.characters.map((ch) => (
                 <li
                   key={ch.id}
-                  className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-1.5 text-xs sm:min-h-9"
+                  className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-1.5 text-xs"
                 >
                   <div className="min-w-0 truncate">
                     <span className="font-medium text-fg">{ch.name}</span>{" "}
@@ -241,7 +274,7 @@ export function StudioWebtoonModelerImageGenPanel({
                     type="button"
                     aria-label={`${ch.name} 제거`}
                     onClick={() => handleRemoveCharacter(ch.id)}
-                    className="grid min-h-11 min-w-11 shrink-0 place-items-center text-fg-3 transition-colors duration-150 hover:text-bad sm:min-h-8 sm:min-w-8"
+                    className="grid min-h-11 min-w-11 shrink-0 place-items-center text-fg-3 transition-colors duration-150 hover:text-bad"
                   >
                     <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
                   </button>
@@ -254,6 +287,7 @@ export function StudioWebtoonModelerImageGenPanel({
         <div className="order-1 flex flex-col items-center gap-2.5 rounded-lg border border-line bg-canvas p-2.5 md:order-2">
           <div
             className="max-w-[240px] w-full overflow-hidden rounded-md border border-line md:max-w-none"
+            role="img"
             aria-label="웹툰 모델러 컷 프리뷰"
           >
             {/* 문자열 HTML 삽입 대신 React 선언적 SVG로 프리뷰를 렌더링해 DOM XSS 경로를 차단한다. */}
@@ -263,6 +297,7 @@ export function StudioWebtoonModelerImageGenPanel({
               width={previewViewBox.vw}
               height={previewViewBox.vh}
               className="block h-auto w-full"
+              aria-hidden="true"
             >
               <defs>
                 <linearGradient id={previewGradientId} x1="0" y1="0" x2="0" y2="1">
@@ -342,24 +377,25 @@ export function StudioWebtoonModelerImageGenPanel({
           </div>
           <button
             type="button"
-            onClick={handleGenerate}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-medium text-on-accent transition-opacity duration-150 hover:opacity-90 sm:min-h-9"
+            onClick={() => void handleGenerate()}
+            disabled={busy || !onGenerateCutImage}
+            aria-busy={busy}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-medium text-on-accent transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ImagePlus className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            웹툰 컷 생성 ({compiled.renderPasses.length}패스)
+            {busy ? t("프롬프트 준비 중…", "Preparing prompt…") : t("컷 프롬프트 준비", "Prepare panel prompt")}
           </button>
-          {historyCount > 0 && (
-            <p className="inline-flex items-center gap-1 text-xs tabular-nums text-good" role="status">
-              <Layers className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-              생성 요청 {historyCount}건 전송됨{syncLabel ? ` · ${syncLabel}` : ""}
-            </p>
-          )}
+          <p className="text-xs leading-5 text-fg-2">{t("단일 이미지 생성용 설명을 준비해요. 생성 화면에서 내용과 크기를 확인한 뒤 요청할 수 있어요.", "Prepare a single-image description, then review the prompt and size in the creation screen before submitting.")}</p>
+          {busy ? <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line px-3 text-xs text-fg" onClick={cancel}>{t("준비 취소", "Cancel preparation")}</button> : null}
+          {!onGenerateCutImage ? <p className="text-xs leading-5 text-fg-2">{t("이미지 생성 화면 연결이 없어요. 아래 프롬프트를 복사해 사용할 수 있어요.", "No image creation screen is connected. You can copy the prompt below.")}</p> : null}
+          {currentNotice ? <p role={currentNotice.error ? "alert" : "status"} className={`text-xs leading-5 ${currentNotice.error ? "text-bad" : "text-fg-2"}`}>{currentNotice.text}</p> : null}
+          {currentNotice?.href ? <Link to={currentNotice.href} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-accent px-3 text-xs font-semibold text-fg">{t("이미지 생성 화면에서 확인", "Review in the image creation screen")}</Link> : null}
         </div>
       </div>
 
       <details className="rounded-lg border border-line bg-card px-3 py-2 text-xs">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-medium text-fg-2 sm:min-h-8 [&::-webkit-details-marker]:hidden">
-          <span>컴파일된 생성 프롬프트 · 4패스 스펙</span>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-medium text-fg-2 [&::-webkit-details-marker]:hidden">
+          <span>컴파일된 생성 프롬프트 · 패스 계획</span>
           <span className="tabular-nums text-fg-3">{compiled.renderPasses.join(" → ")}</span>
         </summary>
         <div className="mt-2 flex flex-col gap-2 border-t border-line pt-2.5">
@@ -368,11 +404,8 @@ export function StudioWebtoonModelerImageGenPanel({
           </p>
           <button
             type="button"
-            onClick={() => {
-              void navigator.clipboard?.writeText(compiled.positivePrompt).catch(() => {});
-              setCopiedPrompt(true);
-            }}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:min-h-8 sm:w-auto sm:self-end"
+            onClick={() => void copyPrompt()}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:w-auto sm:self-end"
           >
             {copiedPrompt ? (
               <Check className="size-3.5 shrink-0 text-good" strokeWidth={1.5} aria-hidden="true" />

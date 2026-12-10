@@ -12,6 +12,7 @@ import {
 import type { CreatorMarketplaceCloudLibraryPage } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
+import { creatorMarketplaceStudioPackId } from "@/shared/lib/creator-marketplace-package-identity";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 import {
   acquireCreatorMarketplaceCloudLibraryRelease,
@@ -22,10 +23,18 @@ const mocks = vi.hoisted(() => ({
   useSession: vi.fn(),
   acquire: vi.fn(),
   list: vi.fn(),
+  revision: 1,
+  sessionListeners: new Set<() => void>(),
 }));
 
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: mocks.useSession,
+}));
+
+vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
+  getAuthSessionRevision: () => mocks.revision,
+  getAuthUserId: () => mocks.useSession()?.data?.user.id ?? null,
+  listeners: mocks.sessionListeners,
 }));
 
 vi.mock("@/platform/creator-marketplace-client", () => ({
@@ -64,7 +73,7 @@ function cloudPage(releaseId: string): CreatorMarketplaceCloudLibraryPage {
   return {
     items: [{
       id: LIBRARY_ID,
-      logicalPackId: `community:${"a".repeat(64)}`,
+      logicalPackId: creatorMarketplaceStudioPackId(dummyRecord),
       packageId: "test/3d/sword",
       name: "성검 3D 소품",
       kind: "3d-asset",
@@ -131,6 +140,8 @@ describe("useMarketLibrary", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.resetAllMocks();
+    mocks.revision = 1;
+    mocks.sessionListeners.clear();
     mocks.useSession.mockReturnValue(authenticatedSession(USER_A));
     listLibrary.mockResolvedValue(emptyPage());
   });
@@ -199,7 +210,7 @@ describe("useMarketLibrary", () => {
       membership: "active",
       libraryScope: "account",
       libraryItemId: LIBRARY_ID,
-      logicalPackId: `community:${"a".repeat(64)}`,
+      logicalPackId: creatorMarketplaceStudioPackId(dummyRecord),
       updatedAt: "2026-09-07T00:00:00.000Z",
     });
     const { result } = renderHook(() => useMarketLibrary());
@@ -278,7 +289,7 @@ describe("useMarketLibrary", () => {
     listLibrary.mockResolvedValue(cloudPage(dummyRecord.id));
     acquireRelease.mockResolvedValue({
       operation: "acquire", changed: true, membership: "active", libraryScope: "account",
-      libraryItemId: LIBRARY_ID, logicalPackId: `community:${"a".repeat(64)}`,
+      libraryItemId: LIBRARY_ID, logicalPackId: creatorMarketplaceStudioPackId(dummyRecord),
       updatedAt: "2026-09-07T00:00:00.000Z",
     });
     if (cacheUnavailable) vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
@@ -341,7 +352,7 @@ describe("useMarketLibrary", () => {
     await act(async () => {
       pending.resolve({
         operation: "acquire", changed: true, membership: "active", libraryScope: "account",
-        libraryItemId: LIBRARY_ID, logicalPackId: `community:${"a".repeat(64)}`,
+        libraryItemId: LIBRARY_ID, logicalPackId: creatorMarketplaceStudioPackId(dummyRecord),
         updatedAt: "2026-09-07T00:00:00.000Z",
       });
       expect(await acquiring).toBe(true);
@@ -366,7 +377,7 @@ describe("useMarketLibrary", () => {
       hydrating.resolve(cloudPage(dummyRecord.id));
       acquiring.resolve({
         operation: "acquire", changed: true, membership: "active", libraryScope: "account",
-        libraryItemId: LIBRARY_ID, logicalPackId: `community:${"a".repeat(64)}`,
+        libraryItemId: LIBRARY_ID, logicalPackId: creatorMarketplaceStudioPackId(dummyRecord),
         updatedAt: "2026-09-07T00:00:00.000Z",
       });
       expect(await acquireResult).toBe(false);

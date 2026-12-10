@@ -54,6 +54,8 @@ const PRE_MULTER_AUTH_GUARDS: ReadonlySet<string> = new Set([
   "MarketplaceReviewAttachmentUploadGuard",
 ]);
 
+const COMMUNITY_ATTACHMENT_ROUTE =
+  "modules/community/community-attachment.controller.ts#CommunityAttachmentController.upload";
 const ADMIN_CAPTURE_ROUTE =
   "modules/admin-production-changes/admin-production-changes.controller.ts#AdminProductionChangesController.upload";
 
@@ -137,6 +139,7 @@ describe("멀티파트 업로드 라우트의 Multer 이전 인증 가드", () =
     expect(routes.map((route) => route.id)).toEqual(
       expect.arrayContaining([
         ADMIN_CAPTURE_ROUTE,
+        COMMUNITY_ATTACHMENT_ROUTE,
         "modules/production-collaboration/production-voice-commentary.controller.ts#ProductionVoiceCommentaryController.create",
         "modules/studio-project-graph/studio-recording-booth-asset.controller.ts#StudioRecordingBoothAssetController.create",
         "modules/studio-project-graph/studio-review-voice-note.controller.ts#StudioReviewVoiceNoteController.create",
@@ -151,6 +154,10 @@ describe("멀티파트 업로드 라우트의 Multer 이전 인증 가드", () =
   it("모든 업로드 라우트가 로그인 확인 가드를 가진다(익명 본문은 메모리에 쌓이지 않는다)", () => {
     const unguarded = routes
       .filter((route) => {
+        if (route.id === COMMUNITY_ATTACHMENT_ROUTE) {
+          // 이 경로는 community-attachment-http.test.ts에서 세션과 업로드 권한이 파싱보다 먼저 검사되는지 확인한다.
+          return !route.guards.includes("CommunityAttachmentUploadGuard");
+        }
         if (route.id === ADMIN_CAPTURE_ROUTE) {
           // 이 경로는 로그인과 관리자 쓰기 권한을 본문 파싱 전에 함께 검사한다.
           return !route.guards.includes("AdminProductionChangesUploadGuard");

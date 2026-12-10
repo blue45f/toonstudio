@@ -27,7 +27,7 @@ function deferred<T>() {
 }
 function contextFixture() {
   type Point = { x: number; y: number };
-  type Paint = { mode: string; radius: number; points: Point[] };
+  type Paint = { mode: string; radius: number; points: Point[]; rectangle?: { x: number; y: number; width: number; height: number } };
   let path: Point[] = []; let radius = 0; const paints: Paint[] = [];
   const rows: { pixels: ImageData; x: number; y: number }[] = [];
   const states: { mode: string; alpha: number }[] = [];
@@ -47,6 +47,9 @@ function contextFixture() {
     beginPath: vi.fn(() => { path = []; radius = 0; }),
     arc: vi.fn((x: number, y: number, r: number, _start: number, _end: number) => { path = [{ x, y }]; radius = r; }),
     fill: vi.fn(() => { paints.push({ mode: context.globalCompositeOperation, radius, points: [...path] }); }),
+    fillRect: vi.fn((x: number, y: number, width: number, height: number) => {
+      paints.push({ mode: context.globalCompositeOperation, radius: 0, points: [], rectangle: { x, y, width, height } });
+    }),
     moveTo: vi.fn((x: number, y: number) => { path = [{ x, y }]; }),
     lineTo: vi.fn((x: number, y: number) => { path.push({ x, y }); }),
     stroke: vi.fn(() => { paints.push({ mode: context.globalCompositeOperation, radius: context.lineWidth / 2, points: [...path] }); }),
@@ -57,7 +60,10 @@ function contextFixture() {
         for (let column = 0; column < width; column += 1) {
           const offset = (row * width + column) * 4; const point = { x: x + column + 0.5, y: y + row + 0.5 };
           for (const paint of paints) {
-            const covered = paint.points.some((start, index) => distance(point, start, paint.points[index + 1] ?? start) <= paint.radius);
+            const rect = paint.rectangle;
+            const covered = rect
+              ? point.x >= rect.x && point.x < rect.x + rect.width && point.y >= rect.y && point.y < rect.y + rect.height
+              : paint.points.some((start, index) => distance(point, start, paint.points[index + 1] ?? start) <= paint.radius);
             if (covered) { data[offset] = 255; data[offset + 1] = 255; data[offset + 2] = 255; data[offset + 3] = paint.mode === "destination-out" ? 0 : 255; }
           }
         }
@@ -116,17 +122,64 @@ beforeEach(() => {
     readonly pointerId: number;
     constructor(type: string, init: PointerEventInit = {}) { super(type, init); this.pointerId = init.pointerId ?? 0; }
   });
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((function (this: HTMLCanvasElement, contextId: string) {
-    if (contextId !== "2d") return null;
+  const canvas2dPrototype: { getContext(contextId: "2d"): CanvasRenderingContext2D | null } = HTMLCanvasElement.prototype;
+  vi.spyOn(canvas2dPrototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
     let value = contexts.get(this);
     if (!value) { value = contextFixture(); contexts.set(this, value); }
     // jsdom의 제한된 캔버스 대역이며 실제 픽셀 검증은 브라우저 검사가 맡는다.
     return value.context as unknown as CanvasRenderingContext2D;
-  }) as typeof HTMLCanvasElement.prototype.getContext);
+  });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("원본 좌표로 그리는 로컬 마스크", () => {
+  it("사각형 선택도 같은 원본 좌표의 흑백 PNG로 내보내고 키보드로 두 모서리를 지정한다", async () => {
+    const change = vi.fn(); render(<CreativeMaskEditor source={source} onMaskChange={change} allowRectangle />);
+    await screen.findByText("1200 × 800픽셀 · 선택 횟수 0"); const target = canvas();
+    fireEvent.click(screen.getByRole("button", { name: "사각형" })); stroke(target);
+    await waitFor(() => expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ role: "mask" })));
+    expect(layer(target)?.context.fillRect).toHaveBeenCalledWith(300, 200, 300, 200);
+    expect(layer(target)?.context.arc).not.toHaveBeenCalled();
+    expect(pixel(encodedPixels[0], 300, 200)).toEqual([255, 255, 255, 255]);
+    expect(pixel(encodedPixels[0], 599, 399)).toEqual([255, 255, 255, 255]);
+    expect(pixel(encodedPixels[0], 600, 400)).toEqual([0, 0, 0, 255]);
+    fireEvent.keyDown(target, { key: " " }); expect(change).toHaveBeenLastCalledWith(null);
+    fireEvent.keyDown(target, { key: "ArrowRight" }); fireEvent.keyDown(target, { key: "ArrowDown" }); fireEvent.keyDown(target, { key: " " });
+    await screen.findByText("1200 × 800픽셀 · 선택 횟수 2");
+    await waitFor(() => expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ role: "mask" })));
+    expect(layer(target)?.context.fillRect).toHaveBeenCalledWith(600, 400, 12, 12);
+    expect(pixel(encodedPixels[1], 611, 411)).toEqual([255, 255, 255, 255]);
+    expect(pixel(encodedPixels[1], 612, 412)).toEqual([0, 0, 0, 255]);
+  });
+  it("면적 없는 사각형 클릭은 전체 검정 마스크를 제출하지 않는다", async () => {
+    const change = vi.fn(); render(<CreativeMaskEditor source={source} onMaskChange={change} allowRectangle />);
+    await screen.findByText("1200 × 800픽셀 · 선택 횟수 0"); const target = canvas();
+    fireEvent.click(screen.getByRole("button", { name: "사각형" }));
+    fireEvent.pointerDown(target, { button: 0, pointerId: 1, clientX: 85, clientY: 70 });
+    fireEvent.pointerUp(target, { pointerId: 1, clientX: 85, clientY: 70 });
+    expect(change).toHaveBeenLastCalledWith(null); expect(mocks.encode).not.toHaveBeenCalled();
+  });
+  it("사각 지우개·실행 취소·다시 실행과 잠금 중 취소된 키보드 모서리를 구분한다", async () => {
+    mocks.decode.mockResolvedValue(image(120, 80));
+    const change = vi.fn(); const view = render(<CreativeMaskEditor source={source} onMaskChange={change} allowRectangle />);
+    await screen.findByText("120 × 80픽셀 · 선택 횟수 0"); const target = canvas();
+    fireEvent.click(screen.getByRole("button", { name: "사각형" })); stroke(target);
+    fireEvent.click(screen.getByRole("button", { name: "마스크 지우개" }));
+    fireEvent.pointerDown(target, { button: 0, pointerId: 3, clientX: 135, clientY: 100 });
+    fireEvent.pointerUp(target, { pointerId: 3, clientX: 110, clientY: 80 });
+    expect(pixel(encodedPixels.at(-1), 45, 30)).toEqual([0, 0, 0, 255]);
+    expect(pixel(encodedPixels.at(-1), 35, 30)).toEqual([255, 255, 255, 255]);
+    fireEvent.keyDown(target, { key: "z", ctrlKey: true });
+    expect(pixel(encodedPixels.at(-1), 45, 30)).toEqual([255, 255, 255, 255]);
+    fireEvent.keyDown(target, { key: "y", ctrlKey: true });
+    expect(pixel(encodedPixels.at(-1), 45, 30)).toEqual([0, 0, 0, 255]);
+    fireEvent.keyDown(target, { key: " " }); fireEvent.keyDown(target, { key: "ArrowUp" });
+    view.rerender(<CreativeMaskEditor source={source} onMaskChange={change} allowRectangle disabled />);
+    view.rerender(<CreativeMaskEditor source={source} onMaskChange={change} allowRectangle />);
+    fireEvent.keyDown(target, { key: "ArrowRight" }); fireEvent.keyDown(target, { key: " " });
+    expect(screen.getByText("120 × 80픽셀 · 선택 횟수 2")).toBeTruthy();
+    expect(change).toHaveBeenLastCalledWith(null);
+  });
   it("CSS 크기를 실제 픽셀로 변환하고 검정 보호 영역·흰 선택 영역을 같은 크기의 PNG로 반환한다", async () => {
     const change = vi.fn(); render(<CreativeMaskEditor source={source} onMaskChange={change} />);
     await screen.findByText("1200 × 800픽셀 · 선택 횟수 0"); const target = canvas(); stroke(target);
