@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -125,9 +125,15 @@ describe("3D workspaces ergonomics, Escape scoping, WebGL context, and unified p
     expect(document.activeElement).toBe(screen.getByTestId("studio-bg3d-pro-staging-btn"));
   });
 
-  it("renders compact 1-row external mobile viewport toolbar with <=6 overflow popover items and Escape scoping", () => {
+  it("모바일 한 줄 툴바의 기존 보조 도구 여섯 개와 부모 이력 명령 두 개를 보존하고 Escape 범위를 제한한다", () => {
+    const onUndo = vi.fn();
+    const onRedo = vi.fn();
     render(
       <StudioBg3dMobileViewportToolbar
+        canUndo
+        canRedo={false}
+        onUndo={onUndo}
+        onRedo={onRedo}
         transformMode="translate"
         transformSpace="world"
         lineArtPreview={false}
@@ -157,9 +163,27 @@ describe("3D workspaces ergonomics, Escape scoping, WebGL context, and unified p
     fireEvent.click(moreBtn);
     const popover = screen.getByTestId("bg3d-mobile-viewport-more-popover");
     expect(popover.getAttribute("data-studio-escape-scope")).toBe("true");
-    expect(popover.querySelectorAll("button").length).toBeLessThanOrEqual(6);
+    expect(within(popover).getAllByRole("button")).toHaveLength(8);
+    for (const name of [
+      STUDIO_3D_ACTION_LABELS.worldAxis,
+      STUDIO_3D_ACTION_LABELS.groundToFloor,
+      "선택 맞춤", "스냅 꺼짐", "구도 가이드", "4분할 뷰",
+    ]) {
+      expect(within(popover).getByRole("button", { name })).toHaveProperty("disabled", false);
+    }
+    const undo = within(popover).getByTestId("bg3d-mobile-scene-undo");
+    const redo = within(popover).getByTestId("bg3d-mobile-scene-redo");
+    expect(undo).toHaveProperty("disabled", false);
+    expect(redo).toHaveProperty("disabled", true);
+    fireEvent.click(redo);
+    expect(onRedo).not.toHaveBeenCalled();
+    fireEvent.click(undo);
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("bg3d-mobile-viewport-more-popover")).toBeNull();
+    expect(document.activeElement).toBe(moreBtn);
 
-    fireEvent.keyDown(popover, { key: "Escape" });
+    fireEvent.click(moreBtn);
+    fireEvent.keyDown(screen.getByTestId("bg3d-mobile-viewport-more-popover"), { key: "Escape" });
     expect(screen.queryByTestId("bg3d-mobile-viewport-more-popover")).toBeNull();
     expect(document.activeElement).toBe(moreBtn);
   });

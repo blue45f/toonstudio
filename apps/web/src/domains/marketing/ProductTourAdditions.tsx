@@ -14,8 +14,8 @@ export function ProductTourAdditions() {
   return (
     <div className="product-tour__after" data-product-tour-additions="">
       <p className="mk-body product-tour__note">{bi(
-        "4분 52초 투어에는 나오지 않는 기능입니다. 영상 대신 지금 바로 열어 보세요.",
-        "This feature is not in the 4-minute 52-second tour. Open it directly instead.",
+        "9분 18초 투어에는 나오지 않는 기능입니다. 영상 대신 지금 바로 열어 보세요.",
+        "This feature is not in the 9-minute 18-second tour. Open it directly instead.",
       )}</p>
       <ul className="product-tour__after-grid mk-rail">
         {PRODUCT_TOUR_ADDITIONS.map((item) => {

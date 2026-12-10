@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   WalletCards,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import type {
@@ -31,7 +31,7 @@ import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { marketLicenseMeta } from "../models/market-kind";
 
-import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import { getAuthUserId, useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import Link from "@/shared/navigation/router-link";
 import {
@@ -76,11 +76,14 @@ function checkoutHref(resourceId: string): string {
 
 export function MarketCheckoutPage() {
   const { id = "" } = useParams<{ id: string }>();
-  // 상품이 바뀌면 견적·구매 동의·준비 주문의 소유권도 함께 초기화한다.
-  return <MarketCheckoutResourcePage key={id} id={id} />;
+  const session = useSession();
+  const ownerId = session.ready && session.status === "authenticated" ? session.data.user.id ?? null : null;
+  // 상품이나 계정이 바뀌면 견적·구매 동의·준비 주문의 소유권도 함께 초기화한다.
+  const identity = JSON.stringify([id, session.ready, session.status, ownerId]);
+  return <MarketCheckoutResourcePage key={identity} id={id} ownerId={ownerId} />;
 }
 
-function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
+function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; readonly ownerId: string | null }) {
   const t = useBilingual("MarketCheckoutPage");
   const location = useLocation();
   const navigate = useNavigate();
@@ -103,6 +106,15 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
   const copyTimerRef = useRef<number | undefined>(undefined);
   const callbackRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
+  const widgetInstanceId = useId().replace(/[^a-zA-Z0-9_-]/gu, "");
+  const paymentMethodsId = `market-payment-methods-${widgetInstanceId}`;
+  const paymentAgreementId = `market-payment-agreement-${widgetInstanceId}`;
+  const active = useCallback(() => mountedRef.current && getAuthUserId() === ownerId, [ownerId]);
+  const reportError = useCallback(async (caught: unknown, fallback: string) => {
+    if (!active()) return;
+    const message = await getApiErrorMessage(caught, fallback);
+    if (active()) setError(message);
+  }, [active]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -127,18 +139,18 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
     setError(null);
     void getMarketplaceCommerceQuote(id, controller.signal)
       .then((nextQuote) => {
-        if (!controller.signal.aborted) setQuote(nextQuote);
+        if (!controller.signal.aborted && active()) setQuote(nextQuote);
       })
       .catch(async (caught) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || !active()) return;
         const message = await getApiErrorMessage(caught, t("가격과 결제 정책을 불러오지 못했어요.", "Could not load the price and payment policy."));
-        if (!controller.signal.aborted) setError(message);
+        if (!controller.signal.aborted && active()) setError(message);
       })
       .finally(() => {
-        if (!controller.signal.aborted) setQuoteLoading(false);
+        if (!controller.signal.aborted && active()) setQuoteLoading(false);
       });
     return () => controller.abort();
-  }, [id, authenticated, quoteNonce, t]);
+  }, [active, id, authenticated, quoteNonce, t]);
 
   const reloadQuote = useCallback(() => {
     setQuoteNonce((n) => n + 1);
@@ -199,8 +211,10 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
   };
 
   const completeAcquisition = useCallback(async () => {
+    if (!active()) return;
     if (!id) throw new Error(t("리소스 식별자가 없어요.", "Missing resource identifier."));
     const target = await resolveCreatorMarketplaceCloudLibraryAcquisitionTarget(id);
+    if (!active()) return;
     if (target.state !== "available") {
       throw new Error(t("결제는 확인됐지만 현재 공개된 설치 대상을 찾을 수 없어요.", "Payment is confirmed, but no currently available install target was found."));
     }
@@ -208,16 +222,18 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
     const targetRecord = record?.id === currentId
       ? record
       : await getCreatorMarketplaceResource(currentId);
+    if (!active()) return;
     const acquired = await acquireResource(targetRecord, target.logicalPackId);
+    if (!active()) return;
     if (!acquired) {
       throw new Error(t("결제는 확인됐지만 내 소재 보관을 완료하지 못했어요. 주문 내역은 유지돼요.", "Payment is confirmed, but adding to your assets did not complete. Your order history is kept."));
     }
     setCompleted(true);
     return currentId;
-  }, [acquireResource, id, record, t]);
+  }, [acquireResource, active, id, record, t]);
 
   useEffect(() => {
-    if (!authenticated || !id) return;
+    if (!authenticated || !id || !active()) return;
     const params = new URLSearchParams(location.search);
     const state = params.get("payment");
     if (state === "fail") {
@@ -243,28 +259,27 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
     setError(null);
     void confirmMarketplaceCommercePayment({ paymentKey, orderId, amount })
       .then(async (confirmed) => {
-        if (!mountedRef.current) return;
+        if (!active()) return;
         setReceiptUrl(confirmed.receiptUrl);
         await completeAcquisition();
-        if (mountedRef.current) navigate(checkoutHref(id), { replace: true });
+        if (active()) navigate(checkoutHref(id), { replace: true });
       })
       .catch(async (caught) => {
         callbackRef.current = null;
-        if (!mountedRef.current) return;
-        setError(await getApiErrorMessage(caught, t("결제 승인 확인에 실패했어요.", "Failed to confirm the payment.")));
+        await reportError(caught, t("결제 승인 확인에 실패했어요.", "Failed to confirm the payment."));
       })
       .finally(() => {
-        if (mountedRef.current) setWorking(false);
+        if (active()) setWorking(false);
       });
-  }, [authenticated, completeAcquisition, id, location.search, navigate, t]);
+  }, [active, authenticated, completeAcquisition, id, location.search, navigate, reportError, t]);
 
   const preparePayment = async () => {
-    if (!id || !accepted || working) return;
+    if (!id || !authenticated || !active() || !accepted || working) return;
     setWorking(true);
     setError(null);
     try {
       const nextOrder = await createMarketplaceCommerceOrder(id, crypto.randomUUID());
-      if (!mountedRef.current) return;
+      if (!active()) return;
       if (quote && nextOrder.amount !== quote.amount) {
         setOrder(null);
         throw new Error(
@@ -283,37 +298,37 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
         throw new Error(t("결제 클라이언트 키가 준비되지 않았어요.", "The payment client key is not ready."));
       }
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      if (!mountedRef.current) return;
+      if (!active()) return;
       const factory = await loadTossPaymentsSdk();
-      if (!mountedRef.current) return;
+      if (!active()) return;
       const nextWidgets = factory(nextOrder.clientKey).widgets({
         customerKey: factory.ANONYMOUS,
       });
       await nextWidgets.setAmount({ currency: "KRW", value: nextOrder.amount });
-      if (!mountedRef.current) return;
+      if (!active()) return;
       await nextWidgets.renderPaymentMethods({
-        selector: "#market-payment-methods",
+        selector: `#${paymentMethodsId}`,
         variantKey: "DEFAULT",
       });
-      if (!mountedRef.current) return;
+      if (!active()) return;
       await nextWidgets.renderAgreement({
-        selector: "#market-payment-agreement",
+        selector: `#${paymentAgreementId}`,
         variantKey: "AGREEMENT",
       });
-      if (!mountedRef.current) return;
+      if (!active()) return;
       setWidgets(nextWidgets);
     } catch (caught) {
-      if (!mountedRef.current) return;
+      if (!active()) return;
       setOrder(null);
       setWidgets(null);
-      setError(await getApiErrorMessage(caught, t("결제 준비에 실패했어요.", "Failed to prepare the payment.")));
+      await reportError(caught, t("결제 준비에 실패했어요.", "Failed to prepare the payment."));
     } finally {
-      if (mountedRef.current) setWorking(false);
+      if (active()) setWorking(false);
     }
   };
 
   const requestTossPayment = async () => {
-    if (!widgets || !order || working) return;
+    if (!authenticated || !active() || !widgets || !order || working) return;
     setWorking(true);
     setError(null);
     try {
@@ -328,13 +343,13 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
         failUrl: failUrl.toString(),
       });
     } catch (caught) {
-      setError(await getApiErrorMessage(caught, t("결제창을 열지 못했어요.", "Could not open the payment window.")));
-      setWorking(false);
+      await reportError(caught, t("결제창을 열지 못했어요.", "Could not open the payment window."));
+      if (active()) setWorking(false);
     }
   };
 
   const confirmMockPayment = async () => {
-    if (!order?.mockPaymentKey || working) return;
+    if (!authenticated || !active() || !order?.mockPaymentKey || working) return;
     setWorking(true);
     setError(null);
     try {
@@ -343,25 +358,26 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
         orderId: order.orderId,
         amount: order.amount,
       });
+      if (!active()) return;
       setReceiptUrl(confirmed.receiptUrl);
       await completeAcquisition();
     } catch (caught) {
-      setError(await getApiErrorMessage(caught, t("개발용 결제 승인에 실패했어요.", "Failed to approve the development mock payment.")));
+      await reportError(caught, t("개발용 결제 승인에 실패했어요.", "Failed to approve the development mock payment."));
     } finally {
-      setWorking(false);
+      if (active()) setWorking(false);
     }
   };
 
   const acquireWithoutPayment = async () => {
-    if (!authenticated || working) return;
+    if (!authenticated || !active() || working) return;
     setWorking(true);
     setError(null);
     try {
       await completeAcquisition();
     } catch (caught) {
-      setError(await getApiErrorMessage(caught, t("내 소재에 추가하지 못했어요.", "Could not add it to your assets.")));
+      await reportError(caught, t("내 소재에 추가하지 못했어요.", "Could not add it to your assets."));
     } finally {
-      setWorking(false);
+      if (active()) setWorking(false);
     }
   };
 
@@ -589,8 +605,8 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
 
                       {order?.provider === "toss" ? (
                         <div className="space-y-2">
-                          <div id="market-payment-methods" className="min-h-24 rounded-xl border border-line bg-panel" />
-                          <div id="market-payment-agreement" className="min-h-16 rounded-xl border border-line bg-panel" />
+                          <div id={paymentMethodsId} className="min-h-24 rounded-xl border border-line bg-panel" />
+                          <div id={paymentAgreementId} className="min-h-16 rounded-xl border border-line bg-panel" />
                         </div>
                       ) : null}
 

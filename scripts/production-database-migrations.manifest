@@ -158,3 +158,5 @@ apps/api/src/platform/database/migrations/0157_custom_voice.sql
 apps/api/src/platform/database/migrations/0158_community_participation.sql
 apps/api/src/platform/database/migrations/0159_character_canon_library.sql
 apps/api/src/platform/database/migrations/0160_comic_world_library.sql
+apps/api/src/platform/database/migrations/0161_marketplace_review_attachment.sql
+apps/api/src/platform/database/migrations/0162_marketplace_review_curation.sql

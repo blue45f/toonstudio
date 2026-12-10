@@ -89,7 +89,7 @@
     {
       "scene": 16,
       "title": "제품 심층 ① 무대와 엔진",
-      "markupSha256": "5fe5b8a244139c62cf53d89a1e01034ba71f88ec204d9d2600fffec13cb54eb5"
+      "markupSha256": "d8be2897c2c3f93778cbe0d3182fca56df3ecdc1ad052c9f5431cd5125dd30f6"
     },
     {
       "scene": 17,
@@ -99,7 +99,7 @@
     {
       "scene": 18,
       "title": "홍보영상 — 제품 투어",
-      "markupSha256": "ca6664eff3fd2e5cef3c4259dc9fda4dc598a257c6e00dce9b113945f67397bc"
+      "markupSha256": "87936427797abcc5c6e859af3c5cffef02960992d60c213efa18313ba1555b06"
     },
     {
       "scene": 19,
@@ -151,18 +151,18 @@
     },
     {
       "path": "apps/web/src/domains/marketing/ir-pitch-data.ts",
-      "sha256": "f5541dea7f1a64b2f63b102b4d5381c9f12f8ac2edc096cbea0b733e367c2fba"
+      "sha256": "6d0f3b2177df850e77ca3d4fe5966879c7d445e4218c3db99f7e9a3aeefe0f9d"
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-content.ts",
-      "sha256": "8848812ec038a704307edf41e9889e942e206887c2aa821daf9349b8a14916ba"
+      "sha256": "1dc335e8185b6195066e7551a8998b02c1003370be1dd9cf88114ec96eec5711"
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-asset.generated.ts",
       "sha256": "a52a3ac18c5b6af7a5f76099a071a57188eec5d9577c2420c945ffdafc4db980"
     }
   ],
-  "sourceSha256": "2f59f55744a857b9a7f45a61fd7ed5bdeba1588a5af94f58535c8c9d46287f9b",
+  "sourceSha256": "6dd632f32c1eacc277e0917335817987e2e3015bb8812a692a7eb4adc19ad3a3",
   "scenes": [
     {
       "scene": 1,
@@ -187,7 +187,7 @@
     {
       "scene": 5,
       "audio": "n05.mp3",
-      "text": "제작 도구는 테마 팩 42개와 3D 배경 에셋 14,928개, 배경 프리셋 9개와 배경 제작 프리셋 226개, 브러시와 실험 도구로 구성됩니다. 모든 기능의 안정성을 하나의 숫자로 보장하지는 않습니다. 실제 작업에서는 현재 제품의 준비 상태와 각 소재의 이용 조건을 확인하고, 실험 기능과 기본 제작 도구를 구분합니다."
+      "text": "제작 도구는 테마 팩 49개와 배치 가능 3D 배경 에셋 1,929개, 브러시와 실험 도구로 구성됩니다. 모든 기능의 안정성을 하나의 숫자로 보장하지는 않습니다. 실제 작업에서는 현재 제품의 준비 상태와 각 소재의 이용 조건을 확인하고, 실험 기능과 기본 제작 도구를 구분합니다."
     },
     {
       "scene": 6,
@@ -252,7 +252,7 @@
     {
       "scene": 18,
       "audio": "n18.mp3",
-      "text": "제품 투어는 4분 52초이며 10개 챕터로 구성됩니다. 제작 시점의 제품 화면을 담았고, 네 번째와 여섯 번째 챕터는 기능 구성을 설명하는 개념 도해입니다. AI 작업실은 2분 58초, 협업과 검토는 3분 25초부터 볼 수 있습니다. 챕터 링크는 새 탭으로 열려 발표 화면으로 돌아올 수 있습니다."
+      "text": "제품 투어는 9분 18초이며 10개 챕터로 구성됩니다. 제작 시점의 제품 화면을 담았고, 네 번째와 여섯 번째 챕터는 기능 구성을 설명하는 개념 도해입니다. AI 작업실은 5분 54초, 협업과 검토는 6분 48초부터 볼 수 있습니다. 챕터 링크는 새 탭으로 열려 발표 화면으로 돌아올 수 있습니다."
     },
     {
       "scene": 19,

@@ -13,6 +13,26 @@ export interface StudioAtomicKeyValueDatabase extends StudioLocalDatabase {
   ): Promise<boolean>;
 }
 
+export interface StudioKeyValueListOptions {
+  readonly prefix?: string;
+  readonly limit?: number;
+  readonly afterKey?: string;
+}
+
+/** 최근 원고 포인터 없이도 같은 계정의 보존된 문서를 페이지별로 찾는다. */
+export interface StudioEnumerableKeyValueDatabase extends StudioLocalDatabase {
+  kvList(namespace: string, options?: StudioKeyValueListOptions): Promise<readonly { key: string; value: string }[]>;
+}
+
+export function requireStudioEnumerableKeyValueDatabase(
+  database: StudioLocalDatabase,
+): StudioEnumerableKeyValueDatabase {
+  if (!("kvList" in database) || typeof database.kvList !== "function") {
+    throw new Error("studio local database is missing bounded KV enumeration");
+  }
+  return database as StudioEnumerableKeyValueDatabase;
+}
+
 /** get/set 조합으로 대체하지 않고 구현이 제공하는 원자적 능력만 받는다. */
 export function requireStudioAtomicKeyValueDatabase(
   database: StudioLocalDatabase,

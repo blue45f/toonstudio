@@ -17,11 +17,14 @@
 
 /** opfs-sahpool VFS 메타데이터+DB 파일이 사는 OPFS 루트 디렉터리. */
 import {
-  assertAtomicKeyValueWrite,
   assertCompareAndRestoreRecordEntries,
   assertCompareAndRestoreSidecars,
   type StudioAtomicKeyValueDatabase,
+  type StudioEnumerableKeyValueDatabase, type StudioKeyValueListOptions,
 } from "./storage/studio-local-conditional-writes";
+import {
+  compareAndSetStudioKeyValue, listStudioKeyValues, KV_DELETE_SQL, KV_GET_SQL, KV_SET_SQL,
+} from "./storage/studio-local-key-values";
 import {
   getLastStudioSqliteRecoveryReceipt,
   quarantineCorruptStudioSqliteImage,
@@ -982,12 +985,6 @@ function describeError(error: unknown): string {
 
 const DEFAULT_COST_SAMPLE_LIMIT = 100;
 
-const KV_GET_SQL = "SELECT value FROM kv WHERE namespace = ? AND key = ?";
-const KV_SET_SQL = `INSERT INTO kv (namespace, key, value, updated_at)
-  VALUES (?, ?, ?, ?)
-  ON CONFLICT (namespace, key)
-  DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`;
-const KV_DELETE_SQL = "DELETE FROM kv WHERE namespace = ? AND key = ?";
 const WINNER_PUT_SQL = `INSERT INTO tournament_winners
   (bucket, device_hash, provider_id, expected_warm_ms, decided_at_sample, updated_at)
   VALUES (?, ?, ?, ?, ?, ?)
@@ -1363,6 +1360,7 @@ function sameFilterLibraryRecord(
 
 class SqliteStudioLocalDatabase implements
   StudioAtomicKeyValueDatabase,
+  StudioEnumerableKeyValueDatabase,
   StudioBrushLibraryDatabase,
   StudioFilterLibraryDatabase,
   StudioCrdtOutboxDatabase,
@@ -1464,17 +1462,15 @@ class SqliteStudioLocalDatabase implements
   }
 
   async kvCompareAndSet(namespace: string, key: string, expected: string | null, next: string | null): Promise<boolean> {
-    assertAtomicKeyValueWrite(namespace, key, expected, next);
-    let matched = false;
-    this.transaction(() => {
-      const row = this.selectRows(KV_GET_SQL, [namespace, key], 1)[0];
-      const current = row === undefined ? null : expectString(row[0], "value");
-      if (current !== expected) return;
-      if (next === null) this.run(KV_DELETE_SQL, [namespace, key]);
-      else this.run(KV_SET_SQL, [namespace, key, next, this.now()]);
-      matched = true;
-    });
-    return matched;
+    return compareAndSetStudioKeyValue({
+      selectRows: (sql, params, count) => this.selectRows(sql, params, count),
+      transaction: (work) => this.transaction(work),
+      run: (sql, params) => this.run(sql, params), now: this.now,
+    }, namespace, key, expected, next);
+  }
+
+  async kvList(namespace: string, options?: StudioKeyValueListOptions) {
+    return listStudioKeyValues((sql, params, count) => this.selectRows(sql, params, count), namespace, options);
   }
 
   async kvSet(namespace: string, key: string, value: string): Promise<void> {

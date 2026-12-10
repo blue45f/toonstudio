@@ -79,7 +79,7 @@ describe("creator brand film chapters", () => {
     expect(screen.getByTestId("creator-film-link-card")).toBeTruthy();
     expect(container.querySelector("video")).toBeNull();
     expect(screen.queryByTestId("creator-film-play")).toBeNull();
-    expect(screen.getByRole("link", { name: /4분 52초 제품 투어 보기/u }).getAttribute("href")).toBe("/product-tour");
+    expect(screen.getByRole("link", { name: /9분 18초 제품 투어 보기/u }).getAttribute("href")).toBe("/product-tour");
     expect(screen.getByRole("link", { name: /24초 브랜드 필름 보기/u }).getAttribute("href")).toBe("/brand-film");
   });
 });

@@ -262,7 +262,7 @@ export function StudioSmartBubbleCharacterPanel({
                   ...createDefaultEdProceduralBubbleParams(prev.shapeType, em.id),
                   hasTail: prev.hasTail, tailThickness: prev.tailThickness, tailTipOffset: prev.tailTipOffset,
                 }))}
-                className={`min-h-11 rounded border px-1.5 py-0.5 text-xs font-bold ${
+                className={`min-h-11 min-w-11 rounded border px-1.5 py-0.5 text-xs font-bold ${
                   bubbleParams.emotionType === em.id
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-raised text-fg-3"

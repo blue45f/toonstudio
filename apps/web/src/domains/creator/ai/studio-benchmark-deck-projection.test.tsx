@@ -12,11 +12,13 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  evaluateStudioCspBenchmarkScorecard,
   evaluateWebtoonAiCompetitorParity,
+} from "./studio-webtoon-industry-benchmarks";
+import {
+  evaluateStudioCspBenchmarkScorecard,
   measureLivePigmentEngineBenchmark,
   measureMagmaAndKlekiEngineBenchmark,
-} from "@/domains/creator/public/benchmark-evaluators";
+} from "../drawing/studio-csp-benchmark-scorecard";
 
 afterEach(() => {
   cleanup();

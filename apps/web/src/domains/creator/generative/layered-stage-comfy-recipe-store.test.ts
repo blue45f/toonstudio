@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useApp } from "@/shared/lib/store";
 import { deviceCompareAndSet, deviceRead, layeredTestDatabase } from "./__tests__/layered-stage-storage-fixture";
 import { LAYERED_RECIPE_NAMESPACE } from "./layered-stage-storage-authority";
-import { loadDocumentLayerRecipes, mergeDocumentLayerRecipes, readLegacyDocumentLayerRecipes, saveLayerComfyRecipe } from "./layered-stage-comfy-recipe-store";
+import { importDocumentComfyRecipeSidecarJson, loadDocumentLayerRecipes, mergeDocumentLayerRecipes, mergeLayerComfyRecipeMapsWithoutLoss, readLegacyDocumentLayerRecipes, saveLayerComfyRecipe, serializeDocumentComfyRecipeSidecarJson, validateLayerComfyRecipeMap } from "./layered-stage-comfy-recipe-store";
 
 const recipe = {
   templateId: "controlnet-ipadapter-hybrid", seed: 987654321,
@@ -37,15 +37,15 @@ describe("Comfy provenance의 SQLite 권위 저장", () => {
     expect(await loadDocumentLayerRecipes("actor-a", second)).toEqual({});
   });
 
-  it("129번째 저장에서도 128개 한도를 지키며 기존 최근 127개와 신규 원본을 보존한다", async () => {
+  it("129번째 저장은 거절하고 기존 128개의 원문을 모두 보존한다", async () => {
     const incoming = Object.fromEntries(Array.from({ length: 128 }, (_, index) => [`layer-${index}`, { ...recipe, seed: index }]));
     await mergeDocumentLayerRecipes("actor-a", "doc", incoming);
-    const next = await saveLayerComfyRecipe("actor-a", "doc", "new", recipe);
-    expect(Object.keys(next)).toHaveLength(128);
-    expect(Object.hasOwn(next, "layer-0")).toBe(false);
-    expect(next["layer-1"]?.seed).toBe(1);
-    expect(next["layer-127"]?.seed).toBe(127);
-    expect(next.new).toEqual(recipe);
+    const original = await layeredTestDatabase().kvGet(LAYERED_RECIPE_NAMESPACE, key("actor-a"));
+    await expect(saveLayerComfyRecipe("actor-a", "doc", "new", recipe)).rejects.toThrow(/128/u);
+    await expect(mergeDocumentLayerRecipes("actor-a", "doc", { new: recipe })).rejects.toThrow(/128/u);
+    expect(await layeredTestDatabase().kvGet(LAYERED_RECIPE_NAMESPACE, key("actor-a"))).toBe(original);
+    expect(await loadDocumentLayerRecipes("actor-a", "doc")).toEqual(incoming);
+    expect(deviceCompareAndSet).toHaveBeenCalledTimes(1);
   });
 
   it("임의 레이어 ID는 prototype setter가 되지 않고 저장·복원된다", async () => {
@@ -103,5 +103,43 @@ describe("Comfy provenance의 SQLite 권위 저장", () => {
     expect(removeItem).not.toHaveBeenCalled();
     getItem.mockReturnValue("{broken");
     expect(() => readLegacyDocumentLayerRecipes("actor-a", "doc")).toThrow();
+  });
+
+  it("전체 스냅샷과 별도 저장의 레시피를 읽기만으로 합치며 서로 다른 같은 ID는 보존하고 거절한다", async () => {
+    await saveLayerComfyRecipe("actor-a", "doc", "separate", recipe);
+    const embedded = { embedded: { ...recipe, seed: 21 } };
+    expect(await loadDocumentLayerRecipes("actor-a", "doc", embedded)).toEqual({ ...embedded, separate: recipe });
+    expect(deviceCompareAndSet).toHaveBeenCalledTimes(1);
+    const original = await layeredTestDatabase().kvGet(LAYERED_RECIPE_NAMESPACE, key("actor-a"));
+    await expect(loadDocumentLayerRecipes("actor-a", "doc", { separate: { ...recipe, seed: 22 } })).rejects.toThrow(/서로 다른/u);
+    await expect(mergeDocumentLayerRecipes("actor-a", "doc", { separate: { ...recipe, seed: 23 } })).rejects.toThrow(/서로 다른/u);
+    expect(await layeredTestDatabase().kvGet(LAYERED_RECIPE_NAMESPACE, key("actor-a"))).toBe(original);
+    expect(embedded.embedded.seed).toBe(21);
+  });
+
+  it("새 레시피 저장에서도 스냅샷에만 남아 있던 레시피를 함께 보존한다", async () => {
+    const embedded = { previous: recipe };
+    const next = await saveLayerComfyRecipe("actor-a", "doc", "new", { ...recipe, seed: 2 }, {}, embedded);
+    expect(next).toEqual({ previous: recipe, new: { ...recipe, seed: 2 } });
+    expect(await loadDocumentLayerRecipes("actor-a", "doc")).toEqual(next);
+  });
+
+  it("확인되지 않은 레시피 필드와 잘라야 하는 이름·ID를 조용히 버리지 않는다", () => {
+    expect(() => validateLayerComfyRecipeMap({ layer: { ...recipe, customMetadata: "keep" } })).toThrow(/지원하지/u);
+    expect(() => validateLayerComfyRecipeMap({ layer: { ...recipe, checkpointName: "x".repeat(161) } })).toThrow(/잘라야/u);
+    expect(() => validateLayerComfyRecipeMap({ " layer ": recipe })).toThrow(/식별자/u);
+    const tooMany = Object.fromEntries(Array.from({ length: 129 }, (_, index) => [`layer-${index}`, recipe]));
+    expect(() => validateLayerComfyRecipeMap(tooMany)).toThrow(/128/u);
+    expect(mergeLayerComfyRecipeMapsWithoutLoss({ layer: recipe }, { layer: { ...recipe } })).toEqual({ layer: recipe });
+  });
+
+  it("사이드카 가져오기도 embedded 레시피 충돌과 합친 뒤 한도 초과를 원자적으로 거절한다", async () => {
+    const rawJson = serializeDocumentComfyRecipeSidecarJson({ documentId: "source", documentTitle: "원본", layers: [], recipes: { layer: recipe } });
+    const params = { actorId: "actor-a", targetDocumentId: "doc", targetLayers: [], rawJson };
+    await expect(importDocumentComfyRecipeSidecarJson({ ...params, embeddedRecipes: { layer: { ...recipe, seed: 1 } } })).rejects.toThrow(/서로 다른/u);
+    const full = Object.fromEntries(Array.from({ length: 128 }, (_, index) => [`layer-${index}`, recipe]));
+    await expect(importDocumentComfyRecipeSidecarJson({ ...params, embeddedRecipes: full })).rejects.toThrow(/128/u);
+    expect(deviceCompareAndSet).not.toHaveBeenCalled();
+    expect(await loadDocumentLayerRecipes("actor-a", "doc")).toEqual({});
   });
 });

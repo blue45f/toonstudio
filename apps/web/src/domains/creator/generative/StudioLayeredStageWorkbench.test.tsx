@@ -9,7 +9,8 @@ import type { LayeredStageGenerationResponse, RegionGenerationRequest } from "@t
 import { encodeLayeredPsdOrPsb } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
 import type { layerFromGeneratedAsset } from "./layered-stage-image-assets";
 import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
-import { saveWorkbenchToLocalDb } from "./layered-stage-storage-and-psd";
+import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb } from "./layered-stage-storage-and-psd";
+import { loadDocumentLayerRecipes, saveLayerComfyRecipe } from "./layered-stage-comfy-recipe-store";
 import { StudioLayeredStageWorkbench, type LayeredStageWorkbenchActivity } from "./StudioLayeredStageWorkbench";
 import { LAYERED_TEST_PNG, LAYERED_TEST_STATUS, layeredTestAsset, layeredTestResult } from "../../../../../../tests/fixtures/layered-stage";
 
@@ -73,6 +74,33 @@ function deferred<T>() {
 }
 
 describe("서버 생성과 원고 UI 연결", () => {
+  const embeddedRecipe = {
+    templateId: "controlnet-ipadapter-hybrid", seed: 17, checkpointName: "toon.safetensors",
+    controlNetName: "lineart.safetensors", guideImageName: "guide.png", faceReferenceImageName: "face.png",
+    wanUnetName: "", promptFingerprint: "cut-7", imageContentHash: "0123456789abcdef", capturedAtIso: "2026-12-09T02:30:00.000Z",
+  } as const;
+
+  it("전체 원고에만 포함된 레시피도 실제 선택 레이어 카드에서 열고 복원할 수 있다", async () => {
+    await saveWorkbenchToLocalDb({ ...createInitialWorkbenchState(2, 2), layerRecipes: { "layer-sketch": embeddedRecipe } }, "actor-a");
+    render(<StudioLayeredStageWorkbench />);
+    const card = await screen.findByTestId("layered-active-comfy-recipe-card");
+    expect(card.textContent).toContain("#17");
+    expect(screen.getByTestId("layered-restore-comfy-recipe-btn").hasAttribute("disabled")).toBe(false);
+    expect(await loadDocumentLayerRecipes("actor-a", "local-layered-document")).toEqual({});
+    expect((await loadWorkbenchFromLocalDb("actor-a"))?.layerRecipes).toEqual({ "layer-sketch": embeddedRecipe });
+  });
+
+  it("embedded와 별도 레시피가 충돌하면 경고하고 양쪽 저장 원본을 유지한다", async () => {
+    const separateRecipe = { ...embeddedRecipe, seed: 18 };
+    await saveWorkbenchToLocalDb({ ...createInitialWorkbenchState(2, 2), layerRecipes: { "layer-sketch": embeddedRecipe } }, "actor-a");
+    await saveLayerComfyRecipe("actor-a", "local-layered-document", "layer-sketch", separateRecipe);
+    render(<StudioLayeredStageWorkbench />);
+    await screen.findByText(/같은 레이어에 서로 다른 레시피/u);
+    expect(screen.getByTestId("layered-active-comfy-recipe-card").textContent).toContain("#17");
+    expect((await loadWorkbenchFromLocalDb("actor-a"))?.layerRecipes).toEqual({ "layer-sketch": embeddedRecipe });
+    expect(await loadDocumentLayerRecipes("actor-a", "local-layered-document")).toEqual({ "layer-sketch": separateRecipe });
+  });
+
   it("게스트는 수작업과 저장을 유지하며 생성 결과·요금·권한을 꾸미지 않는다", async () => {
     harness.actorId = null;
     render(<StudioLayeredStageWorkbench />);

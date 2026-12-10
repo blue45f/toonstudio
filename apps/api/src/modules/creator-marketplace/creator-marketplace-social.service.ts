@@ -16,17 +16,9 @@ import {
 } from "drizzle-orm";
 
 import {
-  CREATOR_MARKETPLACE_STUDIO_CONFIRMABLE_KINDS,
-} from "@toonstudio/contracts/creator-marketplace-cloud-library-contract";
-import {
   CREATOR_MARKETPLACE_SOCIAL_COMMENT_MAX_CHARACTERS,
   CREATOR_MARKETPLACE_SOCIAL_COMMENT_PAGE_SIZE,
-  CREATOR_MARKETPLACE_SOCIAL_MAX_TAGS,
-  CREATOR_MARKETPLACE_SOCIAL_REVIEW_MAX_CHARACTERS,
   CREATOR_MARKETPLACE_SOCIAL_REVIEW_PAGE_SIZE,
-  CREATOR_MARKETPLACE_SOCIAL_REVIEW_TITLE_MAX_CHARACTERS,
-  CREATOR_MARKETPLACE_SOCIAL_ROLE_MAX_CHARACTERS,
-  CREATOR_MARKETPLACE_SOCIAL_TAG_MAX_CHARACTERS,
   CreatorMarketplaceSocialPageSchema,
 } from "@toonstudio/contracts/creator-marketplace-social-contract";
 import {
@@ -36,262 +28,36 @@ import {
   reviews,
   users,
 } from "../../platform/database";
-import { creatorMarketplaceLibraryItems } from "../../platform/database/creator-marketplace-library.schema";
 import { isAdminUser } from "../../server/app-config";
 
 import { CreatorMarketplaceService } from "./creator-marketplace.service";
-import { creatorMarketplaceCatalogSocialKey } from "./creator-marketplace-catalog-metrics";
+import { CreatorMarketplaceReviewAttachmentService } from "./creator-marketplace-review-attachment.service";
+import {
+  assertMarketplaceReviewEligible, authorFromRow, isoDate, loadMarketplaceReviewMembership,
+  marketplaceReviewFromRow, socialKey, studioVerificationSupported, uniqueStrings,
+} from "./creator-marketplace-review-context";
+import { loadVerifiedMarketplaceReviewAuthors } from "./creator-marketplace-review-purchase";
+import { creatorMarketplaceReviewCurationPrioritySql, loadCreatorMarketplaceReviewCurations } from "./creator-marketplace-review-curation-query";
+import type { MarketplaceSocialRepresentation } from "./creator-marketplace-social-representation";
+import {
+  boundedText,
+  serializeReview,
+} from "./creator-marketplace-social-review-payload";
 
 import type { CreatorMarketplaceResourceRecord } from "@toonstudio/contracts/creator-marketplace-resource-contract";
 import type {
   CreateCreatorMarketplaceSocialComment,
-  CreatorMarketplaceSocialAuthor,
-  CreatorMarketplaceSocialAuthorBadge,
   CreatorMarketplaceSocialPage,
-  CreatorMarketplaceSocialReviewQualification,
   UpsertCreatorMarketplaceSocialReview,
 } from "@toonstudio/contracts/creator-marketplace-social-contract";
-
-const MARKET_REVIEW_STORAGE_SCHEMA = "toonstudio.market-review.v2";
-const LEGACY_MARKET_REVIEW_STORAGE_SCHEMA = "toonstudio.market-review.v1";
-const STUDIO_CONFIRMABLE_KINDS = new Set<string>(
-  CREATOR_MARKETPLACE_STUDIO_CONFIRMABLE_KINDS,
-);
-
-interface SocialUserRow {
-  readonly userId: string;
-  readonly authorName: string | null;
-  readonly avatarImage: string | null;
-  readonly avatarColor: string | null;
-}
-
-interface StoredMarketReviewPayload {
-  readonly schema: typeof MARKET_REVIEW_STORAGE_SCHEMA;
-  readonly title: string;
-  readonly content: string;
-  readonly roleTag: string | null;
-  readonly qualification: CreatorMarketplaceSocialReviewQualification;
-  readonly sourceResourceVersion: string;
-  readonly installedResourceVersion: string | null;
-}
-
-interface MembershipEvidence {
-  readonly membership: "active" | "archived";
-  readonly studioInstallVerified: boolean;
-  readonly lastConfirmedResourceVersion: string | null;
-}
-
-interface ReviewEligibility {
-  readonly qualification: CreatorMarketplaceSocialReviewQualification;
-  readonly installedResourceVersion: string | null;
-}
-
-function studioVerificationSupported(
-  resource: CreatorMarketplaceResourceRecord,
-): boolean {
-  return STUDIO_CONFIRMABLE_KINDS.has(resource.kind);
-}
-
-function socialKey(resource: CreatorMarketplaceResourceRecord): string {
-  return creatorMarketplaceCatalogSocialKey(resource.publisher.id, resource.packageId);
-}
-
-function isoDate(value: Date | null | undefined): string {
-  return (value ?? new Date()).toISOString();
-}
-
-function boundedText(
-  value: unknown,
-  fallback: string,
-  maximum: number,
-): string {
-  if (typeof value !== "string") return fallback;
-  const normalized = value.trim();
-  return normalized ? normalized.slice(0, maximum) : fallback;
-}
-
-function nullableBoundedText(value: unknown, maximum: number): string | null {
-  if (typeof value !== "string") return null;
-  const normalized = value.trim();
-  return normalized ? normalized.slice(0, maximum) : null;
-}
-
-function normalizedTags(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  const unique = new Set<string>();
-  for (const candidate of value) {
-    if (typeof candidate !== "string") continue;
-    const tag = candidate.trim().slice(
-      0,
-      CREATOR_MARKETPLACE_SOCIAL_TAG_MAX_CHARACTERS,
-    );
-    if (!tag) continue;
-    unique.add(tag);
-    if (unique.size >= CREATOR_MARKETPLACE_SOCIAL_MAX_TAGS) break;
-  }
-  return [...unique];
-}
-
-function fallbackReviewQualification(
-  evidence: MembershipEvidence | undefined,
-): ReviewEligibility {
-  if (
-    evidence?.studioInstallVerified
-    && evidence.lastConfirmedResourceVersion
-  ) {
-    return {
-      qualification: "studio",
-      installedResourceVersion: evidence.lastConfirmedResourceVersion,
-    };
-  }
-  return {
-    qualification: "library",
-    installedResourceVersion: null,
-  };
-}
-
-function serializeReview(
-  input: UpsertCreatorMarketplaceSocialReview,
-  resource: CreatorMarketplaceResourceRecord,
-  eligibility: ReviewEligibility,
-): string {
-  const payload: StoredMarketReviewPayload = {
-    schema: MARKET_REVIEW_STORAGE_SCHEMA,
-    title: input.title,
-    content: input.content,
-    roleTag: input.roleTag || null,
-    qualification: eligibility.qualification,
-    sourceResourceVersion: resource.resourceVersion,
-    installedResourceVersion: eligibility.installedResourceVersion,
-  };
-  return JSON.stringify(payload);
-}
-
-function parseStoredReview(
-  value: string,
-  resource: CreatorMarketplaceResourceRecord,
-  evidence: MembershipEvidence | undefined,
-): StoredMarketReviewPayload {
-  const fallbackEligibility = fallbackReviewQualification(evidence);
-  try {
-    const parsed = JSON.parse(value) as Record<string, unknown>;
-    const title = boundedText(
-      parsed.title,
-      "Studio 활용 리뷰",
-      CREATOR_MARKETPLACE_SOCIAL_REVIEW_TITLE_MAX_CHARACTERS,
-    );
-    const content = boundedText(
-      parsed.content,
-      "작성된 리뷰 내용이 없어요.",
-      CREATOR_MARKETPLACE_SOCIAL_REVIEW_MAX_CHARACTERS,
-    );
-    const roleTag = nullableBoundedText(
-      parsed.roleTag,
-      CREATOR_MARKETPLACE_SOCIAL_ROLE_MAX_CHARACTERS,
-    );
-
-    if (parsed.schema === MARKET_REVIEW_STORAGE_SCHEMA) {
-      const qualification = parsed.qualification === "studio"
-        && typeof parsed.installedResourceVersion === "string"
-        && parsed.installedResourceVersion.trim()
-        ? "studio"
-        : "library";
-      return {
-        schema: MARKET_REVIEW_STORAGE_SCHEMA,
-        title,
-        content,
-        roleTag,
-        qualification,
-        sourceResourceVersion: boundedText(
-          parsed.sourceResourceVersion,
-          resource.resourceVersion,
-          40,
-        ),
-        installedResourceVersion: qualification === "studio"
-          ? boundedText(
-              parsed.installedResourceVersion,
-              resource.resourceVersion,
-              40,
-            )
-          : null,
-      };
-    }
-
-    if (parsed.schema === LEGACY_MARKET_REVIEW_STORAGE_SCHEMA) {
-      return {
-        schema: MARKET_REVIEW_STORAGE_SCHEMA,
-        title,
-        content,
-        roleTag,
-        qualification: fallbackEligibility.qualification,
-        sourceResourceVersion: resource.resourceVersion,
-        installedResourceVersion: fallbackEligibility.installedResourceVersion,
-      };
-    }
-  } catch {
-    // Older or malformed rows remain readable as a plain review body.
-  }
-  return {
-    schema: MARKET_REVIEW_STORAGE_SCHEMA,
-    title: "Studio 활용 리뷰",
-    content: boundedText(
-      value,
-      "작성된 리뷰 내용이 없어요.",
-      CREATOR_MARKETPLACE_SOCIAL_REVIEW_MAX_CHARACTERS,
-    ),
-    roleTag: null,
-    qualification: fallbackEligibility.qualification,
-    sourceResourceVersion: resource.resourceVersion,
-    installedResourceVersion: fallbackEligibility.installedResourceVersion,
-  };
-}
-
-function authorBadge(
-  userId: string,
-  resource: CreatorMarketplaceResourceRecord,
-  evidence: ReadonlyMap<string, MembershipEvidence>,
-): CreatorMarketplaceSocialAuthorBadge {
-  if (userId === resource.publisher.id) return "publisher";
-  const membership = evidence.get(userId);
-  if (membership?.studioInstallVerified) return "studio-verified";
-  if (membership) return "library-member";
-  return "member";
-}
-
-function authorFromRow(
-  row: SocialUserRow,
-  resource: CreatorMarketplaceResourceRecord,
-  evidence: ReadonlyMap<string, MembershipEvidence>,
-  deleted = false,
-): CreatorMarketplaceSocialAuthor {
-  if (deleted) {
-    return {
-      id: "deleted",
-      name: "삭제됨",
-      avatar: null,
-      badge: "member",
-    };
-  }
-  return {
-    id: row.userId,
-    name: boundedText(row.authorName, "창작자", 80),
-    avatar: nullableBoundedText(
-      row.avatarImage || row.avatarColor,
-      2_048,
-    ),
-    badge: authorBadge(row.userId, resource, evidence),
-  };
-}
-
-function uniqueStrings(values: readonly string[]): string[] {
-  return [...new Set(values.filter(Boolean))];
-}
 
 @Injectable()
 export class CreatorMarketplaceSocialService {
   constructor(
     @Inject(CreatorMarketplaceService)
     private readonly marketplaceService: CreatorMarketplaceService,
+    @Inject(CreatorMarketplaceReviewAttachmentService)
+    private readonly photos: CreatorMarketplaceReviewAttachmentService,
   ) {}
 
   private async visibleResource(
@@ -300,76 +66,10 @@ export class CreatorMarketplaceSocialService {
     return this.marketplaceService.getById(resourceId);
   }
 
-  private async membershipEvidence(
-    resource: CreatorMarketplaceResourceRecord,
-    userIds: readonly string[],
-  ): Promise<Map<string, MembershipEvidence>> {
-    const uniqueUserIds = uniqueStrings(userIds);
-    if (uniqueUserIds.length === 0) return new Map();
-
-    const rows = await db
-      .select({
-        userId: creatorMarketplaceLibraryItems.userId,
-        archivedAt: creatorMarketplaceLibraryItems.archivedAt,
-        lastConfirmedAt: creatorMarketplaceLibraryItems.lastConfirmedAt,
-        lastConfirmedResourceVersion:
-          creatorMarketplaceLibraryItems.lastConfirmedResourceVersion,
-      })
-      .from(creatorMarketplaceLibraryItems)
-      .where(and(
-        inArray(creatorMarketplaceLibraryItems.userId, uniqueUserIds),
-        eq(creatorMarketplaceLibraryItems.publisherId, resource.publisher.id),
-        eq(creatorMarketplaceLibraryItems.packageId, resource.packageId),
-      ));
-
-    return new Map(rows.map((row) => [
-      row.userId,
-      {
-        membership: row.archivedAt ? "archived" : "active",
-        studioInstallVerified: Boolean(
-          row.lastConfirmedAt && row.lastConfirmedResourceVersion,
-        ),
-        lastConfirmedResourceVersion: row.lastConfirmedResourceVersion,
-      } satisfies MembershipEvidence,
-    ]));
-  }
-
-  private async assertReviewEligible(
-    resource: CreatorMarketplaceResourceRecord,
-    userId: string,
-  ): Promise<ReviewEligibility> {
-    if (resource.publisher.id === userId) {
-      throw new ForbiddenException(
-        "배급자는 자신의 리소스를 평가할 수 없어요.",
-      );
-    }
-    const evidence = await this.membershipEvidence(resource, [userId]);
-    const membership = evidence.get(userId);
-    if (!membership) {
-      throw new ForbiddenException(
-        "계정 라이브러리에 리소스를 추가한 뒤 평가할 수 있어요.",
-      );
-    }
-    if (membership.studioInstallVerified) {
-      return {
-        qualification: "studio",
-        installedResourceVersion: membership.lastConfirmedResourceVersion,
-      };
-    }
-    if (studioVerificationSupported(resource)) {
-      throw new ForbiddenException(
-        "Studio에서 설치를 완료한 뒤 평가할 수 있어요.",
-      );
-    }
-    return {
-      qualification: "library",
-      installedResourceVersion: null,
-    };
-  }
-
   async page(
     resourceId: string,
     viewerId: string | null,
+    representation: MarketplaceSocialRepresentation = {},
   ): Promise<CreatorMarketplaceSocialPage> {
     const resource = await this.visibleResource(resourceId);
     const key = socialKey(resource);
@@ -425,7 +125,7 @@ export class CreatorMarketplaceSocialService {
           eq(reviews.titleId, key),
           eq(reviews.hidden, false),
         ))
-        .orderBy(desc(reviews.createdAt), desc(reviews.id))
+        .orderBy(...(representation.includeReviewCuration ? [asc(creatorMarketplaceReviewCurationPrioritySql(reviews.id))] : []), desc(reviews.createdAt), desc(reviews.id))
         .limit(reviewLimit + 1),
       viewerId
         ? db
@@ -491,7 +191,21 @@ export class CreatorMarketplaceSocialService {
       ...reviewRows.map((row) => row.userId),
       ...(viewerId ? [viewerId] : []),
     ]);
-    const evidence = await this.membershipEvidence(resource, authorIds);
+    const [evidence, verifiedPurchasers, photoProjection, curations] = await Promise.all([
+      loadMarketplaceReviewMembership(resource, authorIds),
+      representation.includePurchaseVerification
+        ? loadVerifiedMarketplaceReviewAuthors({
+            publisherId: resource.publisher.id,
+            packageId: resource.packageId,
+          }, reviewRows.map((row) => row.userId))
+        : Promise.resolve(new Set<string>()),
+      representation.includeReviewPhotos
+        ? this.photos.loadForReviews(resource, reviewRows.map((row) => row.id))
+        : Promise.resolve(null),
+      representation.includeReviewCuration
+        ? loadCreatorMarketplaceReviewCurations(reviewRows.map((row) => row.id))
+        : Promise.resolve(null),
+    ]);
     const interactionIds = uniqueStrings([
       ...commentRows.map((row) => row.id),
       ...reviewRows.map((row) => row.id),
@@ -577,31 +291,14 @@ export class CreatorMarketplaceSocialService {
           createdAt: isoDate(row.createdAt),
         };
       }),
-      reviews: reviewRows.map((row) => {
-        const payload = parseStoredReview(
-          row.text,
-          resource,
-          evidence.get(row.userId),
-        );
-        return {
-          id: row.id,
-          resourceId,
-          author: authorFromRow(row, resource, evidence),
-          rating: Math.max(1, Math.min(5, Math.round(row.rating / 10))),
-          title: payload.title,
-          content: payload.content,
-          roleTag: payload.roleTag,
-          tags: normalizedTags(row.tags),
-          qualification: payload.qualification,
-          sourceResourceVersion: payload.sourceResourceVersion,
-          installedResourceVersion: payload.installedResourceVersion,
-          helpfulCount: likeCounts.get(row.id) ?? 0,
-          helpfulByViewer: viewerLikes.has(row.id),
-          isMine: row.userId === viewerId,
-          canDelete: Boolean(viewerId && viewerId === row.userId),
-          createdAt: isoDate(row.createdAt),
-        };
-      }),
+      reviews: reviewRows.map((row) => ({
+        ...marketplaceReviewFromRow(row, {
+          resourceId, resource, evidence, viewerId, representation, verifiedPurchasers, likeCounts, viewerLikes,
+        }),
+        ...(photoProjection?.enabled ? { attachments: photoProjection.attachments.get(row.id) ?? [] } : {}),
+        ...(curations ? { curation: curations.get(row.id) ?? { placement: "normal", revision: 0 } } : {}),
+      })),
+      ...(representation.includeReviewPhotos ? { reviewPhotos: { enabled: photoProjection?.enabled === true } } : {}),
       stats: {
         average: Number(statsRows[0]?.average ?? 0),
         totalCount: totalReviews,
@@ -623,6 +320,7 @@ export class CreatorMarketplaceSocialService {
         studioInstallVerified: viewerEvidence?.studioInstallVerified ?? false,
         canComment: Boolean(viewerId),
         canReview: reviewRequirement === "none",
+        ...(representation.includeReviewCuration ? { canCurateReviews: viewerIsAdmin } : {}),
         reviewQualification,
         reviewRequirement,
         myReviewId: myReviewRow?.id ?? null,
@@ -786,10 +484,12 @@ export class CreatorMarketplaceSocialService {
     input: UpsertCreatorMarketplaceSocialReview,
   ): Promise<CreatorMarketplaceSocialPage> {
     const resource = await this.visibleResource(resourceId);
-    const eligibility = await this.assertReviewEligible(resource, userId);
+    const eligibility = await assertMarketplaceReviewEligible(resource, userId);
     const key = socialKey(resource);
 
-    await db
+    if (input.attachmentIds !== undefined) await this.photos.requireAvailable();
+    await db.transaction(async (transaction) => {
+      const [review] = await transaction
       .insert(reviews)
       .values({
         id: crypto.randomUUID(),
@@ -810,7 +510,12 @@ export class CreatorMarketplaceSocialService {
           spoiler: false,
           hidden: false,
         },
-      });
+      }).returning({ id: reviews.id });
+      if (!review) throw new NotFoundException("리뷰를 저장할 수 없어요.");
+      if (input.attachmentIds !== undefined) {
+        await this.photos.bind(transaction, resource, userId, review.id, input.attachmentIds);
+      }
+    });
     return this.page(resourceId, userId);
   }
 

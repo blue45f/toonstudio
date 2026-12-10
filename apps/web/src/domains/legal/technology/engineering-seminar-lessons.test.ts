@@ -546,11 +546,11 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    // 2026-12-01 다듬기: 투어 558초 → 292초. 대본(engineering-seminar-curriculum.ts)도 "4분 52초"로 고침.
-    lesson: "seminar-media", claim: "제품 투어 영상 4분 52초(292초)", needles: ["4분 52초", "product-tour-manifest.json"],
+    // 2026-12-10 정정: 투어 실제 길이는 558초이다. 2026-12-01 다듬기가 292초로 잘못 고쳤던 것을 되돌린다.
+    lesson: "seminar-media", claim: "제품 투어 영상 9분 18초(558초)", needles: ["9분 18초", "product-tour-manifest.json"],
     check: () => {
       const manifest = JSON.parse(readText("apps", "web", "public", "brand", "product-tour-manifest.json")) as { readonly duration: number };
-      expect(manifest.duration).toBe(4 * 60 + 52);
+      expect(manifest.duration).toBe(9 * 60 + 18);
     },
   },
   {

@@ -1,3 +1,5 @@
+import { buildMarketplaceReviewAttachmentRuntimeAclSql, buildMarketplaceReviewAttachmentRuntimeAclViolationSql } from "./production-db-migrations-review-attachment-acl.mjs";
+import { buildMarketplaceReviewCurationRuntimeAclSql, buildMarketplaceReviewCurationRuntimeAclViolationSql } from "./production-db-migrations-review-curation-acl.mjs";
 /**
  * 운영 DB 마이그레이션 러너의 크리에이터 마켓플레이스 런타임 ACL SQL 빌더.
  */
@@ -120,6 +122,8 @@ GRANT UPDATE ("status", "resolutionNote", "reviewedBy", "reviewedAt")
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON TABLE public.creator_marketplace_resource_report_gate
   TO ${quotedRole};
+${buildMarketplaceReviewAttachmentRuntimeAclSql(role)}
+${buildMarketplaceReviewCurationRuntimeAclSql(role)}
 `;
 }
 
@@ -137,6 +141,8 @@ export function buildCreatorMarketplaceRuntimeAclViolationSql(
   const role = validateRuntimeDatabaseRole(runtimeDatabaseRole);
   const roleLiteral = sqlLiteral(role);
   return `(
+    ${buildMarketplaceReviewAttachmentRuntimeAclViolationSql(role)} OR
+    ${buildMarketplaceReviewCurationRuntimeAclViolationSql(role)} OR
     NOT pg_catalog.has_table_privilege(
       ${roleLiteral},
       'public.creator_marketplace_resource',
