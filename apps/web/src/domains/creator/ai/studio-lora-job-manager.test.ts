@@ -205,6 +205,23 @@ describe("학습 작업 원장과 비동기 경계", () => {
     expect(fixture.submissions()).toHaveLength(1);
   });
 
+  it("계정 전환 또는 해제된 관리자의 기록 삭제 요청을 무시한다", async () => {
+    const storage = new MemoryStorage();
+    let current = true;
+    const fixture = provider({ status: async () => json({ status: "COMPLETED" }) });
+    const instance = manager(storage, fixture, { isCurrent: () => current });
+    expect(await instance.start(input)).toBe(true);
+    const id = firstJobId(instance);
+    await instance.refresh(id);
+    expect(instance.getSnapshot().jobs[0]?.status).toBe("completed");
+    current = false;
+    instance.remove(id);
+    current = true;
+    instance.dispose();
+    instance.remove(id);
+    expect(readStudioLoraJobSnapshot(storage, scope()).jobs.map((job) => job.id)).toEqual([id]);
+  });
+
   it("공급자가 완료를 반환해도 실제 가중치 필드가 잘못되면 완료 모델로 쓰지 않는다", async () => {
     const storage = new MemoryStorage();
     const fixture = provider({ status: async () => json({ status: "COMPLETED" }), result: async () => json({ diffusers_lora_file: { url: "https://cdn.example/preview.png" } }) });

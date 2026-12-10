@@ -255,6 +255,7 @@ export function createStudioLoraJobManager(options: {
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     reload, start, refresh, cancel, recover, restoreRequest,
     remove(id: string) {
+      if (!current()) return;
       try { const jobs = read(); const job = jobs.find((item) => item.id === id);
         if (job && (job.status === "completed" || job.status === "failed") && job.lifecycle !== "unverified") write(jobs.filter((item) => item.id !== id));
       } catch (error) { fail(error); }

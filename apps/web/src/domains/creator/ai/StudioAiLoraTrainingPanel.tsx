@@ -68,6 +68,14 @@ export function StudioAiLoraTrainingPanel({
   const copy = STUDIO_LORA_TRAINING_COPY[useI18n((state) => state.lang.startsWith("ko") ? "ko" : "en")];
   const training = useStudioLoraJobs(deps);
   const { jobs, configured, scope, manager } = training;
+  const activeManager = useRef<typeof manager | null>(manager);
+  activeManager.current = manager;
+  useEffect(() => {
+    activeManager.current = manager;
+    return () => {
+      if (activeManager.current === manager) activeManager.current = null;
+    };
+  }, [manager]);
   const [characterLabel, setCharacterLabel] = useState("");
   const [triggerWord, setTriggerWord] = useState("");
   const [triggerEdited, setTriggerEdited] = useState(false);
@@ -106,6 +114,7 @@ export function StudioAiLoraTrainingPanel({
     const stopped = await cancelStudioFalJob(deps, accepted.apiKey, {
       modelId: FAL_LORA_GENERATION_MODEL_ID, requestId: accepted.submission.requestId, cancelUrl: accepted.submission.cancelUrl,
     });
+    if (activeManager.current !== manager || currentStudioLoraAccountScope() !== scope) return;
     setNotice(stopped.ok && stopped.data === "cancelled"
       ? bt("fal 대기열에서 생성 요청을 취소했어요.", "Cancelled the generation request in the fal queue.")
       : bt("결과 대기를 중지했어요. 실행 중인 생성은 완료되거나 요금이 발생할 수 있어요.", "Stopped waiting. A running generation may still finish or incur charges."));
@@ -150,7 +159,7 @@ export function StudioAiLoraTrainingPanel({
     setError(null); setNotice(null);
     const accepted = await manager.start({ characterLabel, triggerWord, kind, images: trainingImages,
       artistOwnershipConfirmed, styleTraits: kind === "style" ? { lineWeight, shadingMode, paletteMood, artistAttribution: characterLabel } : null });
-    if (accepted && currentStudioLoraAccountScope() === scope) {
+    if (accepted && activeManager.current === manager && currentStudioLoraAccountScope() === scope) {
       setTrainingImages([]);
       setNotice(bt("학습을 접수했어요. 저장된 요청 ID로 상태를 확인하며, 화면을 다시 열어도 새 학습을 자동 접수하지 않아요.", "Training was submitted. Its saved request ID is used for status checks; reopening this panel does not submit training again."));
     }
