@@ -117,8 +117,8 @@ export async function selectCanvasResizeRow(
   await row.click({ timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS, noWaitAfter: true });
   await page.waitForFunction(
     ({ width, height, message }) =>
-      [...document.querySelectorAll(`span[data-studio-document-width="${width}"][aria-label="높이 ${height}px"]`)]
-        .some((node) => node.textContent?.trim() === String(height) && node.getClientRects().length > 0)
+      [...document.querySelectorAll(`[data-studio-logical-w="${width}"][data-studio-logical-h="${height}"]`)]
+        .some((node) => node.getClientRects().length > 0)
       || [...document.querySelectorAll('[role="alert"]')].some((alert) => alert.textContent?.includes(message)),
     { ...expected, message: authorityMessage },
     { timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS },

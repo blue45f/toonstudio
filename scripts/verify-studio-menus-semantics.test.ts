@@ -14,8 +14,8 @@ import {
   type StudioInspectorCanvasControlsProps,
 } from "../apps/web/src/domains/creator/StudioInspectorCanvasControls";
 
+import { parseStudioLogicalCanvasSize } from "./lib/studio-verify-canvas-dimensions";
 import {
-  canvasHeightSnapshotMatches,
   CATALOGUE_GROUPS,
   CLARITY_RAIL_TOOL_IDS,
   menuVerifierSurfaceSpecifications,
@@ -199,13 +199,12 @@ describe("캔버스 높이의 화면 숫자와 접근성 이름", () => {
     expect(screen.queryByLabelText("높이 240px", { exact: true })).toBeNull();
   });
 
-  it("접근성 이름과 숫자를 모두 확인하여 오래된 표시나 다른 텍스트를 통과시키지 않는다", () => {
-    expect(canvasHeightSnapshotMatches({ text: "8348", label: "높이 8348px" }, 8_348)).toBe(true);
-    expect(canvasHeightSnapshotMatches({ text: "8000", label: "높이 8348px" }, 8_348)).toBe(false);
-    expect(canvasHeightSnapshotMatches({ text: "8348", label: "높이 240px" }, 8_348)).toBe(false);
-    expect(canvasHeightSnapshotMatches({ text: "8348", label: null }, 8_348)).toBe(false);
-    expect(canvasHeightSnapshotMatches({ text: "네이버 8348", label: "높이 8348px" }, 8_348)).toBe(false);
-    expect(canvasHeightSnapshotMatches({ text: "8348px", label: "높이 8348px" }, 8_348)).toBe(false);
+  it("캔버스 원본 치수는 두 축 모두 양의 정수여야 한다", () => {
+    expect(parseStudioLogicalCanvasSize("690", "8000")).toEqual({ width: 690, height: 8000 });
+    expect(parseStudioLogicalCanvasSize("720", "8000")).toEqual({ width: 720, height: 8000 });
+    expect(parseStudioLogicalCanvasSize("720", null)).toBeNull();
+    expect(parseStudioLogicalCanvasSize("720.5", "8000")).toBeNull();
+    expect(parseStudioLogicalCanvasSize("720", "0")).toBeNull();
   });
 });
 

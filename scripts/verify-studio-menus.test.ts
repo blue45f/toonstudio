@@ -495,9 +495,11 @@ describe("긴 세로 캔버스를 다시 그리는 단계의 대기 계약", () 
     expect(predicate(argument)).toBe(false);
     const originalRects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
     try {
-      document.body.innerHTML = '<span data-studio-document-width="720" aria-label="높이 8000px">8000</span>';
+      document.body.innerHTML = '<div data-studio-logical-w="720" data-studio-logical-h="8000"></div>';
       expect(predicate(argument)).toBe(false);
-      document.body.innerHTML = '<span data-studio-document-width="690" aria-label="높이 8000px">8000</span>';
+      document.body.innerHTML = '<div data-studio-logical-w="690" data-studio-logical-h="1080"></div>';
+      expect(predicate(argument)).toBe(false);
+      document.body.innerHTML = '<div data-studio-logical-w="690" data-studio-logical-h="8000"></div>';
       expect(predicate(argument)).toBe(true);
     } finally { originalRects.mockRestore(); }
     document.body.innerHTML = `<div role="alert">${CANVAS_RESIZE_AUTHORITY_MESSAGE}</div>`;
