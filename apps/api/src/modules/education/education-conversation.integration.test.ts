@@ -83,6 +83,7 @@ describe.skipIf(!target)("교실 대화 실제 PostgreSQL·Drizzle·런타임 �
       GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
         "${namespace}".education_institution, "${namespace}".education_class, "${namespace}".education_class_member,
         "${namespace}".education_class_invite, "${namespace}".education_assignment, "${namespace}".education_submission TO "${runtimeRole}"`);
+    await root.query(`GRANT SELECT ON TABLE "${namespace}".education_license_ledger TO "${runtimeRole}"`);
     // 기존 교육 DML 권한 위에 새 사본의 RLS·열별 UPDATE 제한을 실제 운영 SQL 그대로 적용한다.
     await root.query(inSchema(buildStoryAuthoringRuntimeAclSql(runtimeRole)));
     await root.query(inSchema(buildStoryAuthoringCapabilitySql(runtimeRole)));
@@ -316,6 +317,24 @@ describe.skipIf(!target)("교실 대화 실제 PostgreSQL·Drizzle·런타임 �
     expect(await conversations.review(OWNER, CLASS, row.id, { revision: withdrawn?.revision ?? 0, status: "approved", reason: "복원 시도" })).toBeNull();
     expect((await conversations.revoke(STUDENT, CLASS, row.id))?.revision).toBe(withdrawn?.revision);
   }, 15_000);
+
+  it("기관 집계와 동시 제외는 한 참여에 한 번만 적용하고 새 세대는 보호한다", async () => {
+    await owner.query(`INSERT INTO education_license_ledger (id, "institutionId", seats, "amountKrw", "recordedBy", status)
+      VALUES ('one', 'institution-a', 8, 0, 'owner-a', 'recorded'), ('two', 'institution-a', 30, 0, 'owner-a', 'voided')`);
+    const group = await institutions.createClass(OWNER, "institution-a", { name: "심화반" });
+    const second = await institutions.createInvite(OWNER, group.class.id, { role: "student" });
+    await institutions.joinClassWithInvite(STUDENT, second);
+    expect(await institutions.enrollment(OWNER, "institution-a")).toMatchObject({ students: 2, memberships: 3, recordedSeats: 8 });
+    const body = { studentId: STUDENT, joinedAt: new Date(JOINED).toISOString() };
+    const remove = (actor: string) => institutions.removeStudent(actor, CLASS, `member-${STUDENT}`, body);
+    const results = await Promise.allSettled([remove(TEACHER), remove(OWNER)]);
+    expect(results.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+    expect(await institutions.enrollment(OWNER, "institution-a")).toMatchObject({ students: 2, memberships: 2, recordedSeats: 8 });
+    const invitation = await institutions.createInvite(OWNER, CLASS, { role: "student" });
+    await institutions.joinClassWithInvite(STUDENT, invitation);
+    await expect(remove(TEACHER)).rejects.toMatchObject({ status: 409 });
+    expect((await education.findClassMember(CLASS, STUDENT))?.status).toBe("active");
+  });
 
   it("실제 초대 재가입 뒤에는 이전 공유 동의를 되살리지 않고 새 제출만 공개한다", async () => {
     const submission = input(); const row = await create(STUDENT, CLASS, submission);

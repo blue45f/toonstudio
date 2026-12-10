@@ -6,7 +6,10 @@ import { EducationConversationReviewPanel } from "./EducationConversationReviewP
 import { useEducationConversationActor } from "./education-conversation-scope";
 
 /** 반 화면에서 사용자가 열었을 때만 민감한 공유 목록을 요청한다. */
-export function EducationConversationSection({ classId }: { readonly classId: string }) {
+export function EducationConversationSection({ classId, rosterRevision = 0 }: {
+  readonly classId: string;
+  readonly rosterRevision?: number;
+}) {
   const actor = useEducationConversationActor();
   const bt = useBilingual("EducationConversationSharing");
   const [openedScope, setOpenedScope] = useState<string | null>(null);
@@ -16,6 +19,6 @@ export function EducationConversationSection({ classId }: { readonly classId: st
     <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} aria-expanded={open} onClick={() => setOpenedScope(open ? null : scope)}>
       {open ? bt("대화 공유 닫기", "Close conversation sharing") : bt("선택한 대화 검토·철회", "Review or withdraw shared conversations")}
     </button>
-    {open ? <EducationConversationReviewPanel key={scope} classId={classId} actor={actor} /> : null}
+    {open ? <EducationConversationReviewPanel key={JSON.stringify([scope, rosterRevision])} classId={classId} actor={actor} /> : null}
   </section>;
 }

@@ -125,6 +125,27 @@ export class EducationController {
     return this.institutions.joinClassWithInvite(userId, body);
   }
 
+  @Get("education/institutions/:institutionId/enrollment")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  enrollment(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+  ) {
+    return this.institutions.enrollment(userId, institutionId);
+  }
+
+  @Post("education/classes/:classId/members/:memberId/remove")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  removeStudent(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+    @Param("memberId") memberId: string,
+    @Body() body: unknown,
+  ) {
+    return this.institutions.removeStudent(userId, classId, memberId, body);
+  }
+
   @Get("education/classes/:classId/members")
   @Header("Cache-Control", "private, no-store, max-age=0")
   listClassMembers(

@@ -45,6 +45,7 @@ export interface EducationClassMember {
   readonly roleLabel: string;
   readonly status: string;
   readonly joinedAt: string;
+  readonly canRemove?: boolean;
 }
 
 export interface EducationClassInvite {
@@ -282,6 +283,26 @@ export async function joinEducationClass(code: string): Promise<{
     class: EducationClass;
     member: EducationClassMember;
   }>("/education/classes/join", { code });
+}
+
+export interface EducationEnrollment {
+  readonly institutionId: string;
+  readonly students: number;
+  readonly memberships: number;
+  readonly recordedSeats: number;
+}
+
+export function fetchEducationEnrollment(institutionId: string, signal: AbortSignal) {
+  return api.get<EducationEnrollment>(
+    `/education/institutions/${encodeURIComponent(institutionId)}/enrollment`, { signal, cache: "no-store" },
+  );
+}
+
+export function removeEducationStudent(member: EducationClassMember, signal: AbortSignal) {
+  return api.post<{ member: EducationClassMember }>(
+    `/education/classes/${encodeURIComponent(member.classId)}/members/${encodeURIComponent(member.id)}/remove`,
+    { studentId: member.userId, joinedAt: member.joinedAt }, { signal },
+  );
 }
 
 export async function fetchEducationClassMembers(
