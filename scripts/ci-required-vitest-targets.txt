@@ -150,6 +150,9 @@ apps/web/src/app/routes/groups/creator-brush-lab-route-contract.test.ts
 apps/web/src/app/routes/groups/creator-poser-document-lifecycle.test.tsx
 apps/web/src/app/routes/groups/learn-route.test.tsx
 apps/web/src/app/service-worker
+apps/web/src/app/spatial-campus/SpatialCampusFrame.palette.test.tsx
+apps/web/src/app/spatial-campus/SpatialCampusFrame.test.tsx
+apps/web/src/app/spatial-campus/campus-palette-adapter.test.ts
 apps/web/src/app/spatial-campus/campus-route-coverage.test.ts
 apps/web/src/app/studio-cross-origin-isolation.test.ts
 apps/web/src/app/studio-immersive-shell.test.ts
@@ -824,6 +827,7 @@ apps/web/src/domains/creator/studio-color-range
 apps/web/src/domains/creator/studio-color-range-worker-client.test.ts
 apps/web/src/domains/creator/studio-comment-editor-selection.test.ts
 apps/web/src/domains/creator/studio-companion-browser-harness-boundary.test.ts
+apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave5-helpers.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioQuickAccessTooltip.test.tsx

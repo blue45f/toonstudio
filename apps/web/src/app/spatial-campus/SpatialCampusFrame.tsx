@@ -1,7 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CampusObjectPublisherContext } from "@/shared/components/spatial-campus/campus-object-context";
 import { CampusPaletteContext } from "@/shared/components/spatial-campus/campus-palette-context";
-import { saveCampusPaletteToStudio } from "./campus-palette-adapter";
 import { campusSceneObjects, type CampusObject } from "@/shared/lib/spatial-campus/campus-objects";
 import { useLocation } from "react-router-dom";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -54,10 +53,18 @@ export function SpatialCampusFrame({ binding, route, children }: {
   const paletteScope = JSON.stringify([owner, routeKey, districtId]);
   const activePaletteScope = useRef(paletteScope);
   activePaletteScope.current = paletteScope;
-  const savePalette = useCallback((colors: readonly string[]) => {
+  const paletteLifetime = useRef<symbol | null>(null);
+  useLayoutEffect(() => {
+    paletteLifetime.current = Symbol("campus-palette");
+    return () => { paletteLifetime.current = null; };
+  }, []);
+  const savePalette = useCallback(async (colors: readonly string[]) => {
     const requestedScope = paletteScope;
+    const requestedLifetime = paletteLifetime.current;
+    const { saveCampusPaletteToStudio } = await import("./campus-palette-adapter");
     return saveCampusPaletteToStudio(colors, () => {
-      if (activePaletteScope.current !== requestedScope) {
+      if (requestedLifetime === null || paletteLifetime.current !== requestedLifetime
+        || activePaletteScope.current !== requestedScope) {
         throw new DOMException("Palette destination changed.", "AbortError");
       }
     });
