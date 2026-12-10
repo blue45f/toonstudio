@@ -1,7 +1,10 @@
 import { createSign, generateKeyPairSync, randomUUID } from "node:crypto";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EducationConversationController } from "../education/education-conversation.controller";
+import { EducationConversationService } from "../education/education-conversation.service";
+import { InMemoryEducationConversationStore } from "../education/education-conversation.store.memory";
 import { InMemoryEducationStore } from "../education/education.store.memory";
 import { issueLtiState } from "./education-lti.state";
 import { EducationLtiService } from "./education-lti.service";
@@ -320,6 +323,98 @@ describe("런치", () => {
       state: second.state,
     });
     expect(secondResult.userId).toBe(firstResult.userId);
+  });
+});
+
+describe("LTI 재진입과 대화 공유 동의 세대", () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); });
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+  async function sharingFixture() {
+    const fixture = await setupFixture();
+    const platform = await registerPlatform(fixture);
+    const launch = async (subject: "teacher" | "student", role: "instructor" | "student") => {
+      const issued = issueLtiState(platform.id);
+      return fixture.service.completeLaunch({
+        state: issued.state,
+        idToken: signedLaunchToken(fixture, issued.nonce, {
+          sub: `lms-${subject}-boundary`, email: `${subject}-boundary@example.edu`,
+          "https://purl.imsglobal.org/spec/lti/claim/roles": [
+            `http://purl.imsglobal.org/vocab/lis/v2/membership#${role === "instructor" ? "Instructor" : "Learner"}`,
+          ],
+        }),
+      });
+    };
+    const teacher = await launch("teacher", "instructor");
+    const student = await launch("student", "student");
+    const conversationStore = new InMemoryEducationConversationStore(fixture.educationStore);
+    const conversations = new EducationConversationController(new EducationConversationService(fixture.educationStore, conversationStore));
+    const input = { requestId: randomUUID(), title: "LTI에서 선택한 대화", consent: true, consentVersion: 1,
+      messages: [{ id: "selected", role: "user", speaker: "나", content: "이 질문만 공유합니다." }] };
+    const { conversation } = await conversations.create(student.userId, student.classId, input);
+    const member = await fixture.educationStore.findClassMember(student.classId, student.userId);
+    if (!member) throw new Error("Student fixture membership is missing");
+    return { ...fixture, launch, teacher, student, conversations, conversation, input, member };
+  }
+
+  it("서명 검증된 실제 LTI 재입장도 탈퇴 전의 동의를 되살리지 않는다", async () => {
+    const fixture = await sharingFixture();
+    const { educationStore, teacher, student, conversations, conversation, input, member } = fixture;
+    expect((await conversations.list(teacher.userId, student.classId)).items).toHaveLength(1);
+    await educationStore.updateClassMember(member.id, { status: "removed" });
+    const reentered = await fixture.launch("student", "student");
+    expect(reentered.userId).toBe(student.userId);
+    const current = await educationStore.findClassMember(student.classId, student.userId);
+    expect(current?.joinedAt.getTime()).toBeGreaterThan(member.joinedAt.getTime());
+    expect((await conversations.list(teacher.userId, student.classId)).items).toEqual([]);
+    await expect(conversations.get(student.userId, student.classId, conversation.id)).rejects.toMatchObject({ status: 404 });
+    await expect(conversations.create(student.userId, student.classId, input)).rejects.toMatchObject({ status: 409 });
+    const sharedAgain = await conversations.create(student.userId, student.classId, { ...input, requestId: randomUUID() });
+    expect((await conversations.list(teacher.userId, student.classId)).items.map((row) => row.id)).toEqual([sharedAgain.conversation.id]);
+  });
+
+  it("LTI 학생→교사→학생 역할 왕복도 이전 공유 사본을 다시 노출하지 않는다", async () => {
+    const fixture = await sharingFixture();
+    const { teacher, student, member, conversations, educationStore, conversation } = fixture;
+    await fixture.launch("student", "instructor");
+    const promoted = await educationStore.findClassMember(student.classId, student.userId);
+    expect(promoted?.role).toBe("instructor");
+    expect(promoted?.joinedAt.getTime()).toBeGreaterThan(member.joinedAt.getTime());
+    await fixture.launch("student", "student");
+    const returned = await educationStore.findClassMember(student.classId, student.userId);
+    expect(returned?.role).toBe("student");
+    if (!promoted || !returned) throw new Error("Membership transition is missing");
+    expect(returned.joinedAt.getTime()).toBeGreaterThan(promoted.joinedAt.getTime());
+    expect((await conversations.list(teacher.userId, student.classId)).items).toEqual([]);
+    await expect(conversations.get(student.userId, student.classId, conversation.id)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("활성 학생의 같은 역할 LTI 재접속은 유효한 공유 동의를 유지한다", async () => {
+    const fixture = await sharingFixture();
+    const { teacher, student, member, conversations, educationStore, conversation } = fixture;
+    await fixture.launch("student", "student");
+    expect((await educationStore.findClassMember(student.classId, student.userId))?.joinedAt).toEqual(member.joinedAt);
+    expect((await conversations.get(teacher.userId, student.classId, conversation.id)).conversation.id).toBe(conversation.id);
+  });
+
+  it("LTI에서 학생 역할로 바뀐 이전 교사는 다른 학생의 공유 대화를 볼 수 없다", async () => {
+    const fixture = await sharingFixture();
+    const { teacher, student, conversations, conversation } = fixture;
+    await fixture.launch("teacher", "student");
+    expect((await conversations.list(teacher.userId, student.classId)).items).toEqual([]);
+    await expect(conversations.get(teacher.userId, student.classId, conversation.id)).rejects.toMatchObject({ status: 404 });
+    await expect(conversations.review(teacher.userId, student.classId, conversation.id,
+      { revision: 1, status: "approved", reason: "" })).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("회원 상태 저장이 누락되면 LTI 런치를 성공 처리하지 않는다", async () => {
+    const fixture = await sharingFixture();
+    await fixture.educationStore.updateClassMember(fixture.member.id, { status: "removed" });
+    vi.spyOn(fixture.educationStore, "updateClassMember").mockResolvedValue(null);
+    const launch = vi.spyOn(fixture.ltiStore, "createLaunch");
+    await expect(fixture.launch("student", "student")).rejects.toMatchObject({ status: 409 });
+    expect(launch).not.toHaveBeenCalled();
+    expect((await fixture.conversations.list(fixture.teacher.userId, fixture.student.classId)).items).toEqual([]);
   });
 });
 

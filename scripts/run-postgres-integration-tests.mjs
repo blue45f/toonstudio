@@ -23,6 +23,7 @@ const CREATOR_MARKETPLACE_DB_VERIFIER =
   "scripts/verify-creator-marketplace-db.mts";
 
 export const POSTGRES_INTEGRATION_SUITES = Object.freeze([
+  "apps/api/src/modules/community/community-attachment.integration.test.ts",
   "apps/api/src/modules/community/community-member-visibility.integration.test.ts",
   "apps/api/src/modules/community/community-post-reactions.integration.test.ts",
   "apps/api/src/modules/me/me-character-canon.integration.test.ts",

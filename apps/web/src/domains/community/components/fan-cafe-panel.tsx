@@ -36,6 +36,8 @@ import { FanCafeIncomingDraft } from "./FanCafeIncomingDraft";
 import { canApplyIncomingFanCafeDraft, type IncomingFanCafeDraft } from "./fan-cafe-incoming-draft-model";
 import { useFanCafeComposerDraft } from "./use-fan-cafe-composer-draft";
 import { useFanCafePostSubmission } from "./use-fan-cafe-post-submission";
+import { CommunityAttachmentComposer } from "../attachments/CommunityAttachmentComposer";
+import { useCommunityUploads } from "../attachments/use-community-uploads";
 
 import type { FanCafePost, FanCafeScopeFilter } from "@/shared/lib/types";
 
@@ -210,6 +212,9 @@ function FanCafePanelContent({
   const isUnifiedFlat = scope === "all" && hideSpaceGuide;
   const showSideColumn = canComposePost || !hideSpaceGuide;
   const authHeaders = useMemo(() => (sessionToken ? { "x-user-id": sessionToken } : undefined), [sessionToken]);
+  const fileUploads = useCommunityUploads({ actorKey, slug: scope === "cafe" ? targetId : undefined,
+    enabled: scope === "cafe" && Boolean(userId && targetId) && !composeLock, headers: authHeaders,
+    attachments: draft.attachments, onChange: draft.setAttachments });
   useEffect(() => {
     if (!autoRefreshEnabled) return;
     const refresh = () => {
@@ -375,6 +380,7 @@ function FanCafePanelContent({
 
   const { submit, isSubmittingPost } = useFanCafePostSubmission({
     actorKey, userId, scope, targetId, targetLabel, draft, headers: authHeaders, sort, setPosts, setError,
+    canSubmitAttachments: fileUploads.canSubmit,
     canApplyList: () => postsRequestRef.current.signature === requestSignature && getMemberBlockVisibilityKey() === visibilityKey,
     matchesFilter: (created) => (filterKind === "all" || filterKind === created.kind)
       && (!selectedTag || created.tags.some((tag) => tag.toLowerCase() === selectedTag))
@@ -397,8 +403,8 @@ function FanCafePanelContent({
     <div className="space-y-3">
       {incomingDraft && userId && !composeLock && <FanCafeIncomingDraft key={incomingDraft.id}
         incoming={incomingDraft} onChange={onIncomingDraftChange} applied={draft.incomingDraftId === incomingDraft.id}
-        blocked={isSubmittingPost || !canApplyIncomingFanCafeDraft(draft)}
-        onApply={(incoming) => { if (getCommunityActorKey() === actorKey && !isSubmittingPost) draft.applyIncomingDraft(incoming); }} />}
+        blocked={isSubmittingPost || fileUploads.blocked || !canApplyIncomingFanCafeDraft(draft)}
+        onApply={(incoming) => { if (getCommunityActorKey() === actorKey && !isSubmittingPost && !fileUploads.blocked) draft.applyIncomingDraft(incoming); }} />}
     <FanCafeComposerColumn
       userId={userId}
       composeLock={composeLock}
@@ -413,7 +419,9 @@ function FanCafePanelContent({
       images={images}
       onRemoveImage={(index) => setImages((current) => current.filter((_, i) => i !== index))}
       onAttachFiles={(files) => void attachFiles(files)}
-      attachBusy={attachBusy}
+      attachBusy={attachBusy || fileUploads.blocked}
+      fileAttachments={scope === "cafe" ? <CommunityAttachmentComposer files={draft.attachments} uploads={fileUploads}
+        disabled={isSubmittingPost || Boolean(pendingDraft)} /> : undefined}
       previewing={previewing}
       onTogglePreview={() => setPreviewing((current) => !current)}
       isSubmittingPost={isSubmittingPost}
