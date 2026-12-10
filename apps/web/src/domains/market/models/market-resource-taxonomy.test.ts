@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildCreatorMarketplaceProceduralRecord, CREATOR_MARKETPLACE_PROCEDURAL_RECIPES } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 
 import {
   MARKET_RESOURCE_FAMILIES,
@@ -6,6 +7,18 @@ import {
 } from "./market-resource-taxonomy";
 
 describe("market-resource-taxonomy", () => {
+  it("포즈·공간·씬 링크는 실제 인계 가능한 자산만 포함한다", () => {
+    const family = MARKET_RESOURCE_FAMILIES.find((entry) => entry.id === "3d")!;
+    for (const [category, count] of [["pose", 8], ["space", 8], ["scene", 1]] as const) {
+      const subcategory = family.subcategories.find((entry) => entry.id === category)!;
+      const matching = CREATOR_MARKETPLACE_PROCEDURAL_RECIPES.map(buildCreatorMarketplaceProceduralRecord)
+        .filter((record) => record.kind === subcategory.kind && record.tags.includes(subcategory.tag!));
+      expect(matching).toHaveLength(count);
+      const href = new URL(marketResourceBrowseHref(subcategory), "https://example.test");
+      expect(href.searchParams.get("kind")).toBe("3d-preset");
+      expect(href.searchParams.get("tag")).toBe(subcategory.tag);
+    }
+  });
   it("does not deep-link template niches that the public catalog cannot fill", () => {
     const templates = MARKET_RESOURCE_FAMILIES.find((family) => family.id === "template");
     expect(templates).toBeDefined();

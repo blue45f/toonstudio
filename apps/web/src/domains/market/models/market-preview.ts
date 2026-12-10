@@ -1,4 +1,14 @@
-import { studioMarketplaceCc0EntrySourceMatches } from "@/domains/creator/public/marketplace-asset-access";
+import {
+  CREATOR_MARKETPLACE_PROCEDURAL_PACKAGE_PREFIX,
+  CREATOR_MARKETPLACE_PROCEDURAL_RECIPE_PREFIX,
+  CREATOR_MARKETPLACE_PROCEDURAL_RECIPES,
+  type CreatorMarketplaceProceduralRecipe,
+} from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
+
+import {
+  inspectStudioMarketplaceProceduralRecord,
+  studioMarketplaceCc0EntrySourceMatches,
+} from "@/domains/creator/public/marketplace-asset-access";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
@@ -43,11 +53,21 @@ export interface TemplatePreviewData {
   readonly templateId: string;
 }
 
+// JSON 메타데이터나 recipeId 문자열만으로는 공식 구성도를 선택할 수 없다.
+const VERIFIED_SCENE = Symbol("verified-market-procedural-scene");
+
 export interface RecipePreviewData {
   readonly name: string;
   readonly recipeId: string;
   readonly parameters?: Record<string, unknown>;
   readonly runtimeRef?: string;
+  readonly [VERIFIED_SCENE]?: CreatorMarketplaceProceduralRecipe;
+}
+
+export function marketProceduralPreviewSource(preview: RecipePreviewData): string | null {
+  const approved = preview[VERIFIED_SCENE];
+  if (!approved || approved.recipeId !== preview.recipeId || approved.name !== preview.name) return null;
+  return `/brand/market-procedural/${approved.key.replace("/", "-")}.svg`;
 }
 
 /**
@@ -206,6 +226,7 @@ const MARKET_SCENE_REFERENCE_IMAGES: ReadonlyArray<{
  * 없는 장면을 비슷한 사진으로 대신 보여 주지 않는다.
  */
 export function marketSceneReferenceImage(recipeId: string): string | null {
+  if (recipeId.startsWith(CREATOR_MARKETPLACE_PROCEDURAL_RECIPE_PREFIX)) return null;
   for (const { pattern, image } of MARKET_SCENE_REFERENCE_IMAGES) {
     if (pattern.test(recipeId)) {
       return `/assets/3d/environments/refined-v6/thumbnails/${image}`;
@@ -218,6 +239,19 @@ export function recipePreviewData(
   record: CreatorMarketplaceResourceRecord
 ): readonly RecipePreviewData[] | null {
   if (record.kind !== "asset" && record.kind !== "3d-preset" && record.kind !== "3d-asset") return null;
+  if (record.kind === "3d-preset") {
+    const registered = CREATOR_MARKETPLACE_PROCEDURAL_RECIPES.find((item) => item.releaseId === record.id);
+    if (registered || record.packageId?.startsWith(CREATOR_MARKETPLACE_PROCEDURAL_PACKAGE_PREFIX)) {
+      const fallback = { name: record.name, recipeId: CREATOR_MARKETPLACE_PROCEDURAL_RECIPE_PREFIX };
+      try {
+        if (!registered || inspectStudioMarketplaceProceduralRecord(record)) return [fallback];
+        return [{ name: registered.name, recipeId: registered.recipeId, [VERIFIED_SCENE]: registered }];
+      } catch {
+        // 불완전한 레코드가 와도 장식 레이어 때문에 목록 전체가 실패하면 안 된다.
+        return [fallback];
+      }
+    }
+  }
   const items: RecipePreviewData[] = [];
   for (const entry of recordEntries(record)) {
     if (!studioMarketplaceCc0EntrySourceMatches(record, entry)) continue;

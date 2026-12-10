@@ -1,3 +1,5 @@
+import { findCreatorMarketplaceProceduralRecipe } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
+
 import { resolveStudioCreatorBundledCatalogTarget } from "./studio-creator-pack-runtime";
 import type { StudioCreatorPackDefinition } from "./studio-creator-pack-catalog";
 import type { StudioBg3dSceneDocument } from "./bg3d/studio-bg3d-scene-document";
@@ -34,6 +36,19 @@ export async function openStudioMarketplaceCatalog(
     actions.setInitialScene(scene);
     const modelName = scene.nodes.find((node) => node.kind === "model")?.name ?? "선택한";
     return { status: "opened", message: `${modelName} 모델을 3D 편집기에 불러왔어요. 렌더링을 확인하고 컷에 삽입하세요.` };
+  }
+  const recipe = findCreatorMarketplaceProceduralRecipe(resolution.target.runtimeRef);
+  if (recipe) {
+    const { prepareStudioMarketplaceProceduralScene } = await import("./bg3d/studio-marketplace-procedural-scene");
+    const scene = prepareStudioMarketplaceProceduralScene(recipe.recipeId, {
+      isCurrent: () => actions.isCurrent() && actions.canMutate(),
+    });
+    if (!actions.isCurrent() || !actions.canMutate()) {
+      return { status: "unsupported", message: "작업 대상이 바뀌어 3D 장면 열기를 취소했어요." };
+    }
+    actions.openBackground3d();
+    actions.setInitialScene(scene);
+    return { status: "opened", message: `${recipe.name} 장면을 3D 편집기에 준비했어요. 구도를 확인하고 컷에 삽입하세요.` };
   }
   actions.openBackground3d();
   return { status: "opened", message: "배경 3D 도형·절차형 카탈로그를 열었어요. 원하는 항목을 직접 선택해 장면에 추가하세요." };

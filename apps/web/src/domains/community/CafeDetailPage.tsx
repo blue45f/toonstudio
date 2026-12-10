@@ -47,6 +47,7 @@ import {
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
 import { api, apiPath, getApiErrorMessage } from "@/platform/api";
+import { useCommunityActorKey } from "./components/community-draft-scope";
 
 const SharePageButton = lazy(async () => {
   const module = await import("@/shared/components/share-page-button");
@@ -57,8 +58,14 @@ const COLLAPSED_RULE_LIMIT = 4;
 
 export function CafeDetailPage() {
   const { slug: rawSlug } = useParams();
-  const [searchParams] = useSearchParams();
+  const actorKey = useCommunityActorKey();
+  const userId = useApp((state) => state.userId);
   const slug = rawSlug ?? "";
+  return <CafeDetailWorkspace key={JSON.stringify([actorKey, userId, slug])} slug={slug} />;
+}
+
+function CafeDetailWorkspace({ slug }: { readonly slug: string }) {
+  const [searchParams] = useSearchParams();
   const userId = useApp((state) => state.userId);
   const sessionToken = useApp((state) => state.sessionToken);
   const authHeaders = useMemo(
@@ -121,6 +128,7 @@ export function CafeDetailPage() {
         headers: authHeaders,
       })
       .then(async (response) => {
+        if (controller.signal.aborted) return null;
         if (response.status === 404) {
           setNotFound(true);
           return null;
@@ -130,10 +138,10 @@ export function CafeDetailPage() {
         return data as CommunityCafe;
       })
       .then((data) => {
-        if (data) setCafe(data);
+        if (data && !controller.signal.aborted) setCafe(data);
       })
       .catch((caught) => {
-        if ((caught as Error).name !== "AbortError") setError(translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 정보를 불러오지 못했어요."));
+        if (!controller.signal.aborted && (caught as Error).name !== "AbortError") setError(translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 정보를 불러오지 못했어요."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -183,7 +191,7 @@ export function CafeDetailPage() {
   async function handleCopyCafeLink() {
     if (!shareable) return;
     try {
-      await navigator.clipboard?.writeText(`${window.location.origin}${sharePath}`);
+      await navigator.clipboard.writeText(`${window.location.origin}${sharePath}`);
       setLinkCopied(true);
       window.setTimeout(() => setLinkCopied(false), 1800);
     } catch {
@@ -195,7 +203,7 @@ export function CafeDetailPage() {
     const trimmedInvite = inviteCode.trim();
     if (!trimmedInvite) return;
     try {
-      await navigator.clipboard?.writeText(
+      await navigator.clipboard.writeText(
         `${window.location.origin}${sharePath}?invite=${encodeURIComponent(trimmedInvite)}`,
       );
       setInviteLinkCopied(true);
@@ -214,7 +222,7 @@ export function CafeDetailPage() {
       ),
     ].join("\n");
     try {
-      await navigator.clipboard?.writeText(summary);
+      await navigator.clipboard.writeText(summary);
       setRulesCopied(true);
       window.setTimeout(() => setRulesCopied(false), 1800);
     } catch {

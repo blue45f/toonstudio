@@ -11,6 +11,7 @@ import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getCommunityActorKey, useCommunityActorKey } from "./components/community-draft-scope";
 import { FanCafePanel } from "./components/fan-cafe-panel";
+import { BoardPostLink } from "./components/BoardPostLink";
 import type { IncomingFanCafeDraft } from "./components/fan-cafe-incoming-draft-model";
 import { clearPostedCreationShareDraft, readCreationShareDraft, type CreationShareDraft } from "./creation-share-draft";
 
@@ -120,8 +121,9 @@ function CreationShareWorkspace({ actorKey, draftId }: { readonly actorKey: stri
         </section>
       ) : (
         <>
-          {postedId && (<section role="status" className="rounded-2xl border border-line bg-panel p-5">
-          <h2 className="font-semibold text-fg">{bi("그룹 보드에 올렸어요.", "Posted to the group board.")}</h2>
+          {postedId && (<section className="rounded-2xl border border-line bg-panel p-5">
+          <h2 className="font-semibold text-fg" aria-live="polite">{bi("그룹 보드에 올렸어요.", "Posted to the group board.")}</h2>
+          <BoardPostLink key={postedId} postId={postedId} />
           <Link href={"/community/post/" + encodeURIComponent(postedId)} className="mt-3 inline-flex min-h-11 items-center text-sm text-accent">{bi("게시물 확인", "View post")}</Link>
           {cleanupFailed && <p className="mt-2 text-sm text-fg-2">{bi("게시물은 저장됐고 이 탭의 공유 초안은 남아 있어요.", "The post was saved. A copy of the draft remains in this tab.")}</p>}
         </section>)}

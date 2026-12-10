@@ -636,7 +636,7 @@ export function createPersistentWorkerPool(
         const gib = (bytes) => `${(bytes / 1024 ** 3).toFixed(2)}GiB`;
         const details = headroom.heapSizeLimitBytes === undefined ? "추가 여유 확인 불가"
           : `V8 여유 ${gib(headroom.heapHeadroomBytes)}/${gib(headroom.heapReserveBytes)} 이상 필요 · 실제 힙 한도 ${gib(headroom.heapSizeLimitBytes)} · 가용 ${gib(headroom.availableMemoryBytes)}/${gib(headroom.availableReserveBytes)} 이상 필요(process ${gib(headroom.processAvailableBytes)}, host ${gib(headroom.hostAvailableBytes)}) · RSS ${gib(headroom.rssBytes)}/${gib(headroom.rssLimitBytes)} 이하 필요`;
-        onProgress(`워커 GC 후 여유 판단: ${headroom.reuse ? "재사용" : "재활용"}(${headroom.reason}) · ${details}`);
+        onProgress(`워커 GC 후 여유 판단: ${headroom.reuse ? "재사용" : "재활용"}(${headroom.reason}) · ${details} · 프로세스 한도 원시 ${headroom.processLimitType}:${headroom.processLimitValue} (${headroom.processLimitKind})`);
       }
       if (recycle) {
         const { rss, heapUsed } = result.memoryUsage;

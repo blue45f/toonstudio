@@ -22,6 +22,7 @@ import {
 import { sha256HexPortable } from "./studio-sha256";
 import { studioMarketplaceCc0EntrySourceMatches } from "./studio-marketplace-cc0-provenance";
 import { resolveStudioMarketplaceCc0Entry } from "./studio-marketplace-cc0-assets";
+import { inspectStudioMarketplaceProceduralRecord } from "./bg3d/studio-marketplace-procedural-reference";
 
 import type {
   StudioCreatorPackDefinition,
@@ -354,6 +355,8 @@ export function projectCreatorMarketplaceRecordToStudioPack(
   record: CreatorMarketplaceResourceRecord,
   compatibilityContext: StudioCommunityMarketplaceCompatibilityContext = {},
 ): StudioCommunityPackProjection {
+  const proceduralIssue = inspectStudioMarketplaceProceduralRecord(record);
+  if (proceduralIssue) return { status: "unsupported", pack: null, reason: proceduralIssue };
   if (!COMMUNITY_INSTALLABLE_KINDS.has(record.kind as StudioCreatorPackKind)) {
     return {
       status: "unsupported",
