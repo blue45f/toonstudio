@@ -356,19 +356,21 @@ export class StudioScenarioRuntimeGateway {
     form.append("overwrite", params.overwrite ? "true" : "false");
 
     const combinedSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000);
-    const res = await this.fetchImpl(`${comfyui}/upload/image`, {
-      method: "POST",
-      headers,
-      redirect: "error",
-      body: form,
-      signal: combinedSignal,
-    });
+    let res: Response;
+    try {
+      res = await this.fetchImpl(`${comfyui}/upload/image`, {
+        method: "POST", headers, redirect: "error", body: form, signal: combinedSignal,
+      });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new ServiceUnavailableException("ComfyUI에 이미지를 전송하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.");
+    }
     if (!res.ok) {
       await res.body?.cancel();
       throw new ServiceUnavailableException(`ComfyUI 이미지 업로드가 거절됐어요 (HTTP ${res.status}).`);
     }
-    const payload = await readScenarioRuntimeJson(res);
     try {
+      const payload = await readScenarioRuntimeJson(res);
       const savedName = parseComfyUploadResponsePayload(payload);
       return {
         savedName,
