@@ -61,9 +61,10 @@ describe("기능 지도 내려받기 문서", () => {
     expect(markdown).toContain("팀 15석 79,000원/월(250GB)");
     expect(markdown).toContain("제작사 990,000원/월(2년차)");
     expect(markdown).toContain("2027년 6월부터");
-    expect(markdown).toContain("테마팩 42종");
-    expect(markdown).toContain("배경 자산 14,928개");
-    expect(markdown).toContain("배경 생성 프리셋 226종");
+    expect(markdown).toContain("테마팩 49종");
+    expect(markdown).toContain("배치 가능 배경 에셋 1,929개");
+    expect(markdown).not.toContain("14,928개");
+    expect(markdown).not.toContain("배경 생성 프리셋 226종");
     expect(markdown).toContain("검증 목표(결과가 아님)");
     expect(markdown).toContain("2년차 3.35억 원");
     expect(markdown).toContain("60,234");
@@ -75,7 +76,7 @@ describe("기능 지도 내려받기 문서", () => {
     const markdown = buildDocumentMarkdown(document);
     expect(markdown).toContain("# ToonStudio feature map");
     expect(markdown).toContain("Personal KRW 9,900/month (20GB)");
-    expect(markdown).toContain("42 theme packs");
+    expect(markdown).toContain("49 theme packs");
   });
 });
 

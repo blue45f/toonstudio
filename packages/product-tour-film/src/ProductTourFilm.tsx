@@ -118,7 +118,7 @@ export const PRODUCT_TOUR_FILM_CHAPTERS: readonly ProductTourFilmChapter[] = [
     end: 300,
     kicker: "05 · BUILD IN 3D",
     title: "포즈와 카메라, 공간을\n장면 설계의 도구로.",
-    body: "캐릭터 포즈와 배경, 카메라 구도를 3D로 탐색하고 현재 컷의 2D 제작으로 다시 연결합니다. 배경은 테마 팩 42개와 배치할 수 있는 에셋 14,928개, 프리셋 9개로 빠르게 시작합니다.",
+    body: "캐릭터 포즈와 배경, 카메라 구도를 3D로 탐색하고 현재 컷의 2D 제작으로 다시 연결합니다. 배경은 테마 팩 49개와 배치할 수 있는 에셋 1,929개로 빠르게 시작합니다.",
     beats: ["캐릭터 · 포즈", "배경 · 공간", "카메라 · 컷 전환"],
     assets: [capture("brand/product-tour/05-3d.png")],
     route: "/studio/bg3d",
