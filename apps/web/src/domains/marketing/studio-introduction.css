@@ -92,15 +92,9 @@
     animation-iteration-count: 1 !important;
   }
 }
+/* 홈 바탕은 한 색. 빛 번짐(원형 그라디언트)을 깔지 않는다. */
 [data-creator-home][data-creator-experience].creator-home.creator-experience.creator-flagship {
-  --prism-warm: var(--color-accent);
-  --prism-violet: color-mix(in oklch, var(--color-accent) 70%, var(--color-accent-2, var(--color-accent)));
-  --prism-sky: var(--color-accent-2, var(--color-accent));
-  background:
-    radial-gradient(ellipse 900px 660px at 90% 120px, color-mix(in oklch, var(--prism-violet) 22%, transparent), transparent 75%),
-    radial-gradient(ellipse 780px 700px at -10% 340px, color-mix(in oklch, var(--prism-warm) 12%, transparent), transparent 70%),
-    radial-gradient(ellipse 850px 780px at 95% 2200px, color-mix(in oklch, var(--prism-sky) 10%, transparent), transparent 80%),
-    var(--cf-paper);
+  background: var(--cf-paper);
 }
 .creator-home.creator-experience.creator-flagship,
 html[data-theme="dark"] .creator-home.creator-experience.creator-flagship {

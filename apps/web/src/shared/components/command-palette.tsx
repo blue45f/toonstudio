@@ -8,7 +8,7 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import { CommandPaletteAiIntentSection, CommandPaletteAiQuickWorkflows } from "./ai-assist/CommandPaletteAiIntentSection";
 import { dispatchPaletteAiIntent, dispatchPalettePipelineHandoff, resolveAiIntentPreviewItem } from "./ai-assist/command-palette-ai-intent";
 import { PALETTE_COMMANDS, PALETTE_MODE_TABS, palettePagesForLocale, PALETTE_STUDIO_TOOLS } from "./command-palette-data";
-import { CommandPaletteCommandsGroup, CommandPaletteSpectrumRibbon, CommandPaletteStudioToolsGroup } from "./command-palette-competitor-ui";
+import { CommandPaletteCommandsGroup, CommandPaletteStudioToolsGroup } from "./command-palette-competitor-ui";
 import { CommandPaletteFooter, CommandPaletteLeadSections, CommandPaletteModeTabs, CommandPaletteSearchContext, CommandPaletteTailSections, type PaletteShortcutEntry } from "./command-palette-list-sections";
 import "./command-palette-motion.css";
 import { CommandPalettePreview } from "./command-palette-preview";
@@ -639,8 +639,7 @@ export function CommandPalette({
         data-slot="dialog-overlay"
         aria-hidden="true"
         onClick={() => { playSfx("close"); onOpenChange(false); }}
-        className="absolute inset-0 bg-scrim/75 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] transition-opacity motion-reduce:transition-none"
-        style={{ animation: "fade-up 0.18s ease-out" }}
+        className="command-palette-scrim absolute inset-0 bg-scrim/75 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]"
       />
 
       <Command
@@ -652,9 +651,8 @@ export function CommandPalette({
         onValueChange={setActiveValue}
         label={t("command.palette.label")}
         onKeyDown={handleKeyDown}
-        className="pf-popup-open command-palette-spring-enter command-palette-surface relative flex max-h-[calc(100dvh-1.5rem)] min-w-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel sm:max-h-[calc(100dvh-12dvh)]"
+        className="pf-popup-open command-palette-surface relative flex max-h-[calc(100dvh-1.5rem)] min-w-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel sm:max-h-[calc(100dvh-12dvh)]"
       >
-        <CommandPaletteSpectrumRibbon />
         <div className="command-palette-search-row flex shrink-0 items-center gap-2 border-b border-line px-3 py-2 sm:px-4">
           <Search size={18} className="text-accent shrink-0" aria-hidden="true" />
           {activePrefix && (

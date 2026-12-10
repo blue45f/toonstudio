@@ -6,14 +6,16 @@ import { ensureCutsLabels } from "@/domains/cuts/cuts-labels";
 import { ensureNewsletterLabels } from "@/domains/newsletter/newsletter-labels";
 import { ensureCharacterChatLabels } from "@/domains/character-chat/character-chat-labels";
 import { shouldAppRouterOwnDocumentTitle } from "./app-route-title-ownership";
-import { CREATOR_RESOURCE_TITLES } from "./creator-resource-titles";
+import { CREATOR_RESOURCE_TITLE_PAIRS } from "./creator-resource-titles";
+import type { RouteTitlePair } from "./creator-resource-titles";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { decodePathSegment } from "@/shared/lib/decode-path-segment";
 import { resolveSiteRouteAuthority } from "@/shared/lib/site-route-authority";
 import { canonicalSitePath } from "@/shared/lib/site-route-metadata";
 import { isStudioRoutePathname } from "@/domains/creator/studio-workspace-route";
-import { PRODUCT_IDENTITY, resolveProductLocale, type ProductLocale } from "@/shared/lib/product-identity";
+import { PRODUCT_IDENTITY, resolveProductLocale } from "@/shared/lib/product-identity";
+import type { ProductLocale } from "@/shared/lib/product-identity";
 
 ensureCutsLabels();
 ensureNewsletterLabels();
@@ -101,7 +103,7 @@ export const STATIC_TITLES: Record<string, string> = {
   "/showcase": "route.create",
   "/publish": "route.serialCenter",
   "/showcase/reviews": "route.create",
-  "/studio": "route.studio",
+  "/studio": "route.myWork",
   "/shaper": "route.shaper",
   "/me": "route.me",
   "/fortune": "route.fortune",
@@ -110,10 +112,20 @@ export const STATIC_TITLES: Record<string, string> = {
 
 type Translator = ReturnType<typeof useT>;
 
+/** 표에 없는 동적 경로의 제목 쌍. 경로 표와 같은 이름을 쓴다. */
+const TEAM_JOIN_TITLE: RouteTitlePair = ["팀 합류", "Join a team"];
+const TEAM_PEOPLE_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/team/people"]!;
+const TEAM_RECRUITING_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/team/recruiting"]!;
+const COLLABORATE_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/collaborate"]!;
+const MESSAGES_TITLE: RouteTitlePair = ["메시지", "Messages"];
+const ACCOUNT_TITLE: RouteTitlePair = ["계정", "Account"];
+
 export function resolveRouteTitle(pathname: string, t: Translator, productLocale?: ProductLocale): string {
   const canonicalPath = canonicalSitePath(pathname);
   if (canonicalPath === "/" || canonicalPath === "/about/studio") return productLocale ? PRODUCT_IDENTITY[productLocale].seoTitle : `${t("app.name")} · ${t("home.creatorTitle")}`;
-  if (Object.hasOwn(CREATOR_RESOURCE_TITLES, canonicalPath)) return CREATOR_RESOURCE_TITLES[canonicalPath];
+  // 언어를 모르면(번역기만 받은 호출) 한국어 제목을 쓴다.
+  const pick = (title: RouteTitlePair) => title[productLocale === "en" ? 1 : 0];
+  if (Object.hasOwn(CREATOR_RESOURCE_TITLE_PAIRS, canonicalPath)) return pick(CREATOR_RESOURCE_TITLE_PAIRS[canonicalPath]!);
   const authority = resolveSiteRouteAuthority(canonicalPath);
   if (authority) return t(authority.titleKey);
   if (canonicalPath in STATIC_TITLES) {
@@ -124,15 +136,15 @@ export function resolveRouteTitle(pathname: string, t: Translator, productLocale
   if (canonicalPath.startsWith("/author/")) return decodePathSegment(canonicalPath.slice(8));
   if (canonicalPath.startsWith("/pencafe/")) return `${decodePathSegment(canonicalPath.slice(9))} ${t("route.pencafeSuffix")}`;
   // 합류 시트는 초대 링크로 처음 온 사람의 화면이라 관리자 화면과 제목을 나눈다.
-  if (canonicalPath === "/team/people/join") return "팀 합류";
-  if (canonicalPath.startsWith("/team/people")) return "사람·권한 관리";
-  if (canonicalPath.startsWith("/team/recruiting")) return "인재·지원 관리";
-  if (canonicalPath.startsWith("/collaborate/")) return "구인·의뢰";
+  if (canonicalPath === "/team/people/join") return pick(TEAM_JOIN_TITLE);
+  if (canonicalPath.startsWith("/team/people")) return pick(TEAM_PEOPLE_TITLE);
+  if (canonicalPath.startsWith("/team/recruiting")) return pick(TEAM_RECRUITING_TITLE);
+  if (canonicalPath.startsWith("/collaborate/")) return pick(COLLABORATE_TITLE);
   if (canonicalPath.startsWith("/community/")) return t("route.community");
   if (canonicalPath.startsWith("/market/")) return t("route.market");
   if (canonicalPath.startsWith("/showcase/")) return t("route.create");
-  if (canonicalPath.startsWith("/messages")) return "메시지";
-  if (canonicalPath.startsWith("/auth/")) return "계정";
+  if (canonicalPath.startsWith("/messages")) return pick(MESSAGES_TITLE);
+  if (canonicalPath.startsWith("/auth/")) return pick(ACCOUNT_TITLE);
   if (canonicalPath.startsWith("/production/workspaces/")) return t("route.production");
   if (canonicalPath.startsWith("/production/review/")) return t("route.production");
   if (canonicalPath.startsWith("/admin/")) return t("route.admin");

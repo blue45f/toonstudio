@@ -382,12 +382,17 @@ describe("기본 그리기 화면의 세션 선택과 도구함", () => {
     expect(css).not.toContain("translateY(");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
     expect(css).not.toMatch(/\brgba?\s*\(/u);
-    // 전역 누름은 독립 속성 `scale`도 쓰므로(atelier-motion) 에디터 안에서는 transform과 scale을 함께 끈다.
-    expect(css).toContain('[data-studio-editor="true"] button:active:not([data-studio-allow-press-feedback="true"]){transform:none!important;scale:none!important}');
+    // 전역 누름은 독립 속성 `scale`도 쓰므로(atelier-motion) 에디터 안에서는 단추·접이식 머리·탭·링크 모두 transform과 scale을 끈다.
+    // 예외 속성(data-studio-allow-press-feedback)도 두지 않는다: 에디터 크롬은 누름 축소가 없다.
+    expect(css).toContain('[data-studio-editor="true"] :is(button,summary,[role="tab"],a):active{transform:none!important;scale:none!important}');
+    expect(css).toContain('[data-studio-editor="true"] :is(summary,[role="tab"]){transition-property:background-color,border-color,color,opacity,box-shadow}');
+    expect(css).not.toContain("data-studio-allow-press-feedback");
+    expect(css).not.toMatch(/:active[^{]*\{[^}]*scale\(/u);
     expect(css).toContain("flex:0 0 48px");
-    // 고정 도구의 선택 표시는 레일과 같다(강조색 채움 + on-accent 글리프·막대). 예전 2px 강조색 막대만 쓰던 표현은 없앴다.
+    // 고정 도구·레일의 선택 표시는 한 겹(강조색 채움 + on-accent 글리프)이다. 채움 위에 막대를 겹쳐 그리지 않는다.
     expect(css).toContain("#studio-app-shell .studio-drawing-pinned-tools [data-studio-rail-tool-id][aria-pressed=true]{\n  background:var(--color-accent)!important;color:var(--color-on-accent)!important;\n}");
-    expect(css).toContain("border-inline-start:3px solid var(--color-on-accent)");
+    expect(css).toContain("#studio-app-shell .studio-drawing-clarity-rail .studio-drawing-clarity-tools>[data-studio-rail-tool-id][aria-pressed=true]::before{content:none}");
+    expect(css).not.toContain("border-inline-start:3px solid");
     expect(css).not.toContain("border-inline-start:2px solid var(--color-accent)");
   });
 

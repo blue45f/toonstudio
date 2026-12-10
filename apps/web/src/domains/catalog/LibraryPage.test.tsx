@@ -28,6 +28,7 @@ vi.mock("@/domains/engagement/public/engagement-store", () => ({
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
   useBilingualI18nRevision: () => undefined,
   useBilingual: () => (ko: string, en: string) => mocks.locale === "en" ? en : ko,
+  getActiveI18nLocale: () => mocks.locale,
   translateCurrentStaticSourceText: mocks.translate,
 }));
 vi.mock("@/shared/components/library-view", () => ({
@@ -100,14 +101,26 @@ describe("콘텐츠 우선 개인 서재", () => {
     expect(mocks.library).toHaveBeenCalledTimes(1);
   });
 
-  it("로그인·로그아웃 뒤에도 계정과 브라우저 저장 범위를 구분한다", () => {
+  it("로그인·로그아웃 뒤에도 저장 위치 도식(판 + 이름표)과 경고 한 줄로 계정·브라우저 몫을 구분한다", () => {
     mocks.userId = "member";
     const view = renderPage();
-    expect(screen.getByText("서재·평가·컬렉션은 계정에 동기화돼요. 감상 일기와 이 기기 관찰 이력은 현재 브라우저에 저장돼요.")).toBeTruthy();
+    let diagram = screen.getByRole("figure", { name: "저장 위치" });
+    expect(diagram.closest("header")).not.toBeNull();
+    expect(within(diagram).getByText("로그인됨")).toBeTruthy();
+    expect(diagram.querySelector("g[data-lit]")).not.toBeNull();
+    expect(within(diagram).getByText("서재 · 평가 · 컬렉션").closest("li")?.hasAttribute("data-pending")).toBe(false);
+    expect(within(diagram).getByText("감상 일기 · 기기 기록")).toBeTruthy();
+    expect(screen.getByText("감상 일기와 이 기기 관찰 이력은 현재 브라우저에 저장돼요.")).toBeTruthy();
     mocks.userId = null;
     view.rerender(<MemoryRouter><LibraryPage /></MemoryRouter>);
-    expect(screen.getByText(/비로그인 상태에서는/)).toBeTruthy();
-    expect(screen.queryByText(/^서재·평가·컬렉션은 계정에 동기화돼요/)).toBeNull();
+    diagram = screen.getByRole("figure", { name: "저장 위치" });
+    expect(within(diagram).getByText("로그인 안 됨")).toBeTruthy();
+    expect(within(diagram).queryByText("로그인됨")).toBeNull();
+    expect(diagram.querySelector("g[data-lit]")).toBeNull();
+    // 로그인 전에는 계정 몫도 이 브라우저 칸에 있다.
+    expect(within(diagram).getByText("서재 · 평가 · 컬렉션 · 감상 일기 · 기기 기록")).toBeTruthy();
+    expect(screen.getByText(/비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장/)).toBeTruthy();
+    expect(screen.queryByText(/^감상 일기와 이 기기 관찰 이력은/)).toBeNull();
   });
 
   it.each(["shelf", "rated", "diary", "alerts", "taste", "collections"])("%s 쿼리와 감상 일기 연결을 기존 LibraryView에 그대로 전달한다", (tab) => {

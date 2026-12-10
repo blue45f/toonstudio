@@ -358,6 +358,9 @@ describe("FortunePage 화면별 표현 컴포넌트 분리 경계 (Round 6)", ()
       "당신의 운세를 해석해줄 캐릭터 에이전트를 고르세요"
     );
     expect(screen.getByText("행운 가득한 하루")).toBeTruthy();
+    // 캐릭터 카드의 출처 표기는 대문자 변환 없이 원래 표기 그대로 보인다.
+    const originLabel = screen.getByText(sampleChar.origin);
+    expect(originLabel.className.split(/\s+/u)).not.toContain("uppercase");
 
     fireEvent.click(screen.getByRole("button", { name: "이 운세 기록 삭제" }));
     expect(onRemoveFromHistory).toHaveBeenCalledWith("hist-1");
@@ -542,7 +545,10 @@ describe("FortunePage 화면별 표현 컴포넌트 분리 경계 (Round 6)", ()
       </MemoryRouter>
     );
 
-    expect(headingRef.current?.textContent).toContain("READING PRESCRIPTION");
+    // 결과 머리는 영어 대문자 머리표 대신 도구의 한국어 이름(번역 함수 경유)이다.
+    expect(headingRef.current?.textContent).toBe("독서 처방");
+    expect(headingRef.current?.className).not.toContain("uppercase");
+    expect(document.body.textContent).not.toContain("Prescribed by");
     expect(screen.getByText(/불안과 조급함/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /공유·저장/ }));

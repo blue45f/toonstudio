@@ -187,7 +187,7 @@ export const COMPETITOR_GAP_INTERNALIZATION_ITEMS: readonly CompetitorGapInterna
     benchmarkPeers: "크몽(Kmong), 위시켓, Upwork, BOOTH, Gumroad, Patreon, 포스타입(Postype)",
     severity: "P0",
     currentStatus: "missing",
-    honestGapKo: "DB 스키마(monetization_plan, creator_campaign, revenue_ledger)와 UI(글로벌 소싱 광장, /market, 3컷 트라이얼 영수증)는 구현되어 있으나 실제 PG·크로스보더 에스크로 결제·정산이 연결되어 있지 않음. 광장 아바타 역시 시드 쇼케이스(isSeedShowcase) 중심이라 실제 외주 계약·에스크로 보호·원천징수(3.3%)·글로벌 VAT 정산·창작자 팬 멤버십 결제가 ToonStudio 내부에서 완결되지 못함.",
+    honestGapKo: "DB 스키마(monetization_plan, creator_campaign, revenue_ledger)와 UI(구인 광장, /market, 3컷 트라이얼 영수증)는 구현되어 있으나 실제 PG·크로스보더 에스크로 결제·정산이 연결되어 있지 않음. 구인 광장은 모집·자리 배치와 이 기기에 저장되는 진행 단계(지시서·3컷 시안·SHA-256 확인 영수증)까지만 다루고 대금은 당사자끼리 직접 정산해 실제 외주 계약·에스크로 보호·원천징수(3.3%)·글로벌 VAT 정산·창작자 팬 멤버십 결제가 ToonStudio 내부에서 완결되지 못함.",
     internalizationPlanKo: "P0: 1) 국내 토스페이먼츠/포트원(에스크로·3.3% 원천징수 정산) 및 글로벌 Stripe Connect/Wise 어댑터를 apps/api revenue_ledger 상태 머신(pending->escrow_held->trial_verified->paid)과 직접 연결한다. 2) MmorpgRecruitmentPlazaPanel의 SHA-256 마일스톤 영수증을 3컷 트라이얼 승인 시 자동 에스크로 릴리스 트리거로 승격하고, 실제 온보딩된 어시스턴트 인증 프로필과 실거래 리뷰 원장을 분리 표기한다. 3) /market 디지털 에셋 및 creator_campaign 팬 멤버십 결제 시 Rights BOM 라이선스 키와 자동 정산 리포트를 발급한다.",
   },
   {
@@ -207,8 +207,8 @@ export const COMPETITOR_GAP_INTERNALIZATION_ITEMS: readonly CompetitorGapInterna
     benchmarkPeers: "ZEP(젭), Gather, Discord, SyncSketch, Frame.io, ShotGrid(Flow Production Tracking), Linear",
     severity: "P1",
     currentStatus: "partial",
-    honestGapKo: "PlazaSpatialFloorCanvas는 단일 브라우저 내 BroadcastChannel과 REST/SSE 텍스트 채팅 기반으로 동작해 원격 팀원 간 실시간 WebSocket 아바타 동기화·WebRTC 근접 음성/화면공유가 불가능함. 또한 핀 리뷰(StudioDagTimelineAndCutPatchPanel)는 정적 스냅샷 비교 수준이라 SyncSketch/Frame.io처럼 다중 참여자가 동시에 캔버스·애니매틱 위에 라이브 드로잉 오버로 디렉팅하는 실시간 세션이 없고, 14일 마감 병목 플래너도 단일 회차 계산기에 머물러 ShotGrid·Linear처럼 다수 회차·다인 어시스턴트 의존성 보드와 알림 웹훅을 통합 관리하지 못함.",
-    internalizationPlanKo: "P1: 1) PlazaSpatialFloorCanvas의 BroadcastChannel을 Yjs Awareness/WebSocket 멀티유저 룸 상태와 LiveKit 기반 WebRTC 근접 음성·화면공유 채널로 확장하고, 오프라인/게스트 환경에서는 기존 로컬 모드로 자동 폴백한다. 2) 무설치 핀 리뷰에 WebSocket 커서 동기화 + 임시 그리스펜슬 라이브 드로잉 오버 레이어 + 애니매틱 타임라인 프레임 스냅 마커를 추가한다. 3) serialization-buffer-planner.ts를 다중 회차·다중 어시스턴트 칸반/간트 의존성 모델로 확장하고 Discord/Slack 웹훅으로 마감 14일·7일 병목 경보를 푸시한다.",
+    honestGapKo: "구인 광장(/collaborate?view=plaza)은 서버의 모집·내 상태·대화를 REST와 SSE 스트림으로 받아 6개 분야 칸에 보여 준다. 다른 사람의 걷는 위치는 서버 계약에 없어 분야 칸의 자리로만 보이고, 근접 음성·화면 공유는 없다. 또한 핀 리뷰(StudioDagTimelineAndCutPatchPanel)는 정적 스냅샷 비교 수준이라 SyncSketch/Frame.io처럼 다중 참여자가 동시에 캔버스·애니매틱 위에 라이브 드로잉 오버로 디렉팅하는 실시간 세션이 없고, 14일 마감 병목 플래너도 단일 회차 계산기에 머물러 ShotGrid·Linear처럼 다수 회차·다인 어시스턴트 의존성 보드와 알림 웹훅을 통합 관리하지 못함.",
+    internalizationPlanKo: "P1: 1) 서버 광장 계약에 걷는 위치(presence 좌표) 사건을 더해 다른 사람의 움직임을 실제 사건으로 보이고, 그 위에 LiveKit 기반 WebRTC 근접 음성·화면공유 채널을 붙인다. 오프라인/게스트 환경에서는 지금처럼 분야 칸 자리로 보인다. 2) 무설치 핀 리뷰에 WebSocket 커서 동기화 + 임시 그리스펜슬 라이브 드로잉 오버 레이어 + 애니매틱 타임라인 프레임 스냅 마커를 추가한다. 3) serialization-buffer-planner.ts를 다중 회차·다중 어시스턴트 칸반/간트 의존성 모델로 확장하고 Discord/Slack 웹훅으로 마감 14일·7일 병목 경보를 푸시한다.",
   },
   {
     id: "gap-korean-webfont-supply-and-offline-font-bundle",

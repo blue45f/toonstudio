@@ -2,5 +2,7 @@
   "app.name": "ТоунСтудио",
   "app.brandBeta": "Бета-сервис  данные и функции могут измениться",
   "app.loading": "Загрузка",
-  "app.skipToContent": "Перейти к основному содержимому"
+  "app.skipToContent": "Перейти к основному содержимому",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

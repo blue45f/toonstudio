@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowLeft, ArrowRight, Boxes, Check, ClipboardCheck, Compass, Cpu, Download, FileText, LayoutGrid, Link2, Network, Palette, PanelsTopLeft, Presentation, Save, Search, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Boxes, Check, ClipboardCheck, Cpu, Download, FileText, LayoutGrid, Link2, Network, Palette, PanelsTopLeft, Presentation, Save, Search, type LucideIcon } from "lucide-react";
 
 import { DocumentToneSurface } from "./document-tone-surface";
 import { AboutSectionNav } from "./AboutSectionNav";
@@ -15,6 +15,7 @@ import {
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { HeroBlock } from "@/shared/components/layout";
+import { FootageLoop } from "@/shared/components/manuscript/footage/FootageLoop";
 import { Container } from "@/shared/components/section";
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -74,30 +75,13 @@ function WorkflowStagePanel({ stage, index, api }: {
     focusStageTitle(target.id);
   };
   return (
-    <article id={`workflow-stage-${index + 1}`} className={`grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-center lg:gap-10 ${INTRO_SCROLL_MARGIN} ${clip ? "relative isolate" : ""}`}>
-      {clip ? (
-        <>
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            aria-hidden="true"
-            tabIndex={-1}
-            src={clip.src}
-            width={clip.width}
-            height={clip.height}
-            className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40 motion-reduce:hidden"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 -z-10 bg-gradient-to-br from-panel/85 via-panel/70 to-panel/45"
-          />
-        </>
-      ) : null}
+    <article id={`workflow-stage-${index + 1}`} className={`grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-center lg:gap-10 ${INTRO_SCROLL_MARGIN}`}>
       <div className="relative min-w-0 lg:order-2">
-        <WorkflowIllustration kind={stage.art} decorative sizes="(max-width: 1023px) calc(100vw - 32px), 24rem" />
+        {clip ? (
+          <FootageLoop clip={clip.clip} label={clip.clip.label} plate="vermilion" mountPolicy="in-view" />
+        ) : (
+          <WorkflowIllustration kind={stage.art} decorative sizes="(max-width: 1023px) calc(100vw - 32px), 24rem" />
+        )}
       </div>
       <div className="relative min-w-0">
         <p className="flex items-center gap-2 text-sm font-bold text-accent">
@@ -129,12 +113,6 @@ function WorkflowStagePanel({ stage, index, api }: {
             </button>
           ) : null}
         </div>
-        {clip ? (
-          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-scrim/45 px-2.5 py-1 text-xs font-bold text-on-scrim">
-            <Compass size={13} aria-hidden="true" />
-            {bi("생성형 AI 배경 영상", "AI-generated backdrop")}
-          </span>
-        ) : null}
       </div>
     </article>
   );

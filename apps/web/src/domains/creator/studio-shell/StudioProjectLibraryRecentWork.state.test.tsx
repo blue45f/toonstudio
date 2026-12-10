@@ -99,13 +99,13 @@ describe("개인 활동에 따른 작업 홈", () => {
     expect(document.querySelectorAll("[data-studio-library-primary-action]")).toHaveLength(0);
     expect(screen.queryByRole("link", { name: "새 작업" })).toBeNull();
     expect(screen.queryByText("개인 작업은 아직 없어요. 아래 예제를 열어 체험할 수 있어요.")).toBeNull();
-    // 맨 위는 그리기·가져오기이고, 다른 시작과 실습은 직접 접이를 열어 접근한다.
+    // 맨 위는 그리기·가져오기이고, 다른 방법으로 시작과 실습은 직접 접이를 열어 접근한다.
     // 예제 원고는 목록의 예제 카드가 연다. 같은 곳으로 가는 '예제로 해 보기' 링크를 맨 위에 또 두지 않는다.
     const firstWork = screen.getByRole("region", { name: "첫 원고를 펼쳐요" });
     expect(within(firstWork).getByRole("link", { name: "바로 그리기" }).getAttribute("data-studio-library-quick-draw")).toBe("true");
-    fireEvent.click(within(firstWork).getByText("다른 시작", { exact: true }));
+    fireEvent.click(within(firstWork).getByText("다른 방법으로 시작", { exact: true }));
     expect(within(firstWork).getByRole("link", { name: "실습 과정으로 배우기" }).getAttribute("href")).toBe("/learn/studio");
-    expect(Array.from(firstWork.querySelectorAll("a"), (link) => link.textContent)).toEqual(["바로 그리기", "파일 가져오기", "다른 방법으로 시작", "실습 과정으로 배우기"]);
+    expect(Array.from(firstWork.querySelectorAll("a"), (link) => link.textContent)).toEqual(["바로 그리기", "파일 가져오기", "시작 방법 모두 보기", "실습 과정으로 배우기"]);
     expect(Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href]"), (link) => link.getAttribute("href")).some((href) => href?.includes(`/studio/p/${EXAMPLE_PROJECT_ID}/`))).toBe(true);
     expect(firstWork.closest('[data-studio-home-bento="true"]')).not.toBeNull();
     // 형식 카드 넷과 '샘플로 가볍게 연습하기'는 예제 링크와 겹치므로 이 상태에서는 두지 않는다.
@@ -207,9 +207,9 @@ describe("개인 활동에 따른 작업 홈", () => {
     seedProject("user-named-sample", "샘플이라는 이름의 나의 작품");
     show(true);
     expect(screen.getByRole("region", { name: "최근 작업 빠른 이어하기" }).textContent).toContain("샘플이라는 이름의 나의 작품");
-    const toolbox = screen.getByText("작업 도구", { exact: true }).closest("details");
+    const toolbox = screen.getByText("도구 모음", { exact: true }).closest("details");
     expect(toolbox?.open).toBe(false);
-    fireEvent.click(within(toolbox!).getByText("작업 도구", { exact: true }));
+    fireEvent.click(within(toolbox!).getByText("도구 모음", { exact: true }));
     const starts = screen.getByRole("navigation", { name: "작업 시작 방식" });
     expect(starts.closest("details")).toBe(toolbox);
     expect(within(starts).getAllByRole("link")).toHaveLength(4);

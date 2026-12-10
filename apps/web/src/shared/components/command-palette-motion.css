@@ -1,43 +1,43 @@
-@keyframes command-palette-spring {
-  0% {
+/* 키보드(⌘K·F1·/)로 열면 애니메이션 없이 바로 뜬다. 포인터로 열 때만 넘침 없이 150ms 들어온다.
+   입력 방식은 command-palette-input-modality.ts가 <html data-input-modality>에 적는다. */
+@keyframes command-palette-enter {
+  from {
     opacity: 0;
-    transform: translateY(10px) scale(0.965);
+    transform: scale(0.98);
   }
-  70% {
+  to {
     opacity: 1;
-    transform: translateY(-1px) scale(1.006);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 
-@keyframes command-spectrum-shift {
-  0% {
-    background-position: 0% 50%;
+@keyframes command-palette-scrim-enter {
+  from {
+    opacity: 0;
   }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-@keyframes command-alias-shimmer {
-  0% {
-    opacity: 0.72;
-    transform: translateY(4px) scale(0.96);
-  }
-  100% {
+  to {
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
-.command-palette-spring-enter {
-  animation: command-palette-spring 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+/* 위치 상자(Dialog.Content)는 공통 대화상자 진입을 받지 않는다 — 배경막까지 함께 밀려 올라오지 않게. */
+[role="dialog"].command-palette-positioner[data-slot="dialog-positioner"] {
+  animation: none;
+}
+
+.command-palette-surface {
+  transform-origin: 50% 0;
+  animation: command-palette-enter var(--motion-fast, 150ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+.command-palette-scrim {
+  animation: command-palette-scrim-enter var(--motion-fast, 150ms) ease-out both;
+}
+
+/* 키보드로 열면 길이만 0으로 줄인다. 이름(animation: none)을 떼면 다음 클릭·탭에서 입력 방식이
+   pointer로 바뀔 때 이름이 다시 붙어 이미 떠 있는 팔레트가 처음부터 다시 들어온다. */
+:root[data-input-modality="keyboard"] :is(.command-palette-surface, .command-palette-scrim) {
+  animation-duration: 0s;
 }
 
 .command-palette-alias-hit {
@@ -58,7 +58,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .command-palette-spring-enter {
+  .command-palette-surface,
+  .command-palette-scrim {
     animation: none;
   }
 }

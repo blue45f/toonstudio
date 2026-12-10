@@ -1,7 +1,7 @@
 {
   "name": "툰스튜디오 · ToonStudio",
   "short_name": "툰스튜디오",
-  "description": "기획부터 연재까지. 대본·콘티·2D·3D·소재·파일·협업·검수를 하나의 프로젝트에서 연결하는 올인원 웹툰 제작 스튜디오.",
+  "description": "기획부터 연재까지, 한 프로젝트에서. 대본·콘티·2D·3D·소재·파일·협업·검수를 이어 가는 브라우저 웹툰 작업실.",
   "lang": "ko-KR",
   "categories": ["productivity", "graphics_design", "entertainment"],
   "id": "/",
@@ -125,14 +125,14 @@
       "sizes": "1280x820",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "툰스튜디오 올인원 웹툰 제작 홈 (데스크톱)"
+      "label": "툰스튜디오 홈 화면 (데스크톱)"
     },
     {
       "src": "/screenshot-narrow.png",
       "sizes": "585x1266",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "툰스튜디오 올인원 웹툰 제작 홈 (모바일)"
+      "label": "툰스튜디오 홈 화면 (모바일)"
     }
   ]
 }

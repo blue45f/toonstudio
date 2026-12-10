@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "Beta pakalpojums — dati un funkcijas var mainīties",
   "app.loading": "Ielādē",
-  "app.skipToContent": "Pāriet uz galveno saturu"
+  "app.skipToContent": "Pāriet uz galveno saturu",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

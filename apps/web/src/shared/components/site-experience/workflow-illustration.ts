@@ -1,81 +1,90 @@
+import type { ManuscriptArtId } from '@/shared/components/manuscript/art/manuscript-art-catalog.generated';
+
 export const WORKFLOW_VISUALS = [
   'plan', 'storyboard', 'create', 'spatial', 'pose', 'character', 'motion', 'world', 'brushes',
   'collaborate', 'review', 'publish', 'assets', 'learn', 'ai', 'recovery', 'rights', 'community',
   'comic-preview', 'story-preview', 'character-preview', 'scene-preview', 'motion-preview', 'storyboard-preview',
 ] as const;
 export type WorkflowVisual = (typeof WORKFLOW_VISUALS)[number];
-export const WORKFLOW_ART_ROOT = '/brand/workflow-20260928';
+export const WORKFLOW_ART_ROOT = '/brand/manuscript-cards';
 
-/** 실제 작업 결과가 아니라 각 도구가 무엇을 하는지 설명하는 브랜드 이미지다. */
+/**
+ * 각 도구가 무엇을 하는지 보여 주는 별색 인쇄 원고 그림(종이·먹·별색 하나, `scripts/generate-manuscript-cards.mjs`)의 설명이다.
+ * 사람 대신 도구·원고·물건을 그린다. `fallback` 은 예전 래스터 대체 그림 이름으로, 아직 그것을 쓰는 화면을 위해 남긴다.
+ */
 export const WORKFLOW_VISUAL_COPY: Readonly<Record<WorkflowVisual, { ko: string; en: string; fallback: string }>> = {
-  plan: { ko: '인물과 장면 카드로 이야기를 구성하는 모습', en: 'Character and scene cards form a story', fallback: 'storyboard' },
-  storyboard: { ko: '대본을 순서가 있는 장면과 컷으로 나누는 모습', en: 'A script becomes ordered scenes and storyboard panels', fallback: 'storyboard' },
-  create: { ko: '펜으로 세로 웹툰 원고를 그리는 모습', en: 'A pen draws a vertical webtoon manuscript', fallback: 'hero' },
-  spatial: { ko: '입체 거리와 카메라로 원고의 배경 구도를 잡는 모습', en: 'A miniature street and camera frame a scene', fallback: 'background-city' },
-  pose: { ko: '관절이 있는 인체 모형으로 동작과 자세를 조정하는 모습', en: 'An articulated mannequin helps adjust a character pose', fallback: 'hero' },
-  character: { ko: '같은 인물의 앞·옆·뒷모습을 나란히 비교하는 캐릭터 시트', en: 'A character sheet compares front, side and back views of the same person', fallback: 'luna' },
-  motion: { ko: '연속된 세 장면에서 인물의 움직임이 이어지는 모습', en: 'A character moves across three consecutive animation frames', fallback: 'project-romance' },
-  world: { ko: '지도 위의 마을과 장소를 연결해 이야기의 세계를 구성하는 모습', en: 'Places on an illustrated map form the world of a story', fallback: 'background-city' },
-  brushes: { ko: '서로 다른 붓과 펜으로 다양한 선과 질감을 그리는 모습', en: 'Different brushes and pens create varied lines and textures', fallback: 'materials' },
-  collaborate: { ko: '두 창작자가 함께 원고의 컷을 구성하는 모습', en: 'Two creators arrange comic panels together', fallback: 'materials' },
-  review: { ko: '원고의 수정 위치에 의견을 남기고 수정본을 검토하는 모습', en: 'Annotations identify changes before a revised panel is reviewed', fallback: 'canvas-noir' },
-  publish: { ko: '완성 원고를 휴대전화에서 미리 보고 내보내는 모습', en: 'Finished panels are previewed on a phone before export', fallback: 'project-romance' },
-  assets: { ko: '브러시·캐릭터·배경 소재를 골라 원고에 추가하는 모습', en: 'Brushes, characters and backgrounds are selected for a manuscript', fallback: 'materials' },
-  learn: { ko: '단계별 예제와 완성 원고를 비교하며 제작 방법을 익히는 모습', en: 'Step-by-step examples are compared with finished artwork', fallback: 'background-classroom' },
-  ai: { ko: '창작 도우미가 제안한 여러 후보 중 사용자가 하나를 선택하는 모습', en: 'The creator chooses one of several assistant suggestions', fallback: 'luna' },
-  recovery: { ko: '시간순으로 남은 이전 원고 버전에서 작업을 복구하는 모습', en: 'A previous manuscript version is selected for recovery', fallback: 'canvas-noir' },
-  rights: { ko: '원고와 사용 권리 확인서를 함께 점검하는 모습', en: 'A manuscript and its usage-rights checklist are inspected together', fallback: 'materials' },
-  community: { ko: '여러 창작자의 작품을 모아 보고 의견을 나누는 모습', en: 'Creators browse a gallery and exchange feedback', fallback: 'project-romance' },
-  'comic-preview': { ko: '그리기로 만들 수 있는 웹툰 한 컷 예시', en: 'Example of a finished webtoon panel you can draw', fallback: 'hero' },
-  'story-preview': { ko: '인물·배경·사건을 그림 카드로 정리한 이야기 노트 예시', en: 'Example story notebook with character, setting and plot cards', fallback: 'storyboard' },
-  'character-preview': { ko: '같은 인물의 모습과 표정을 정리한 캐릭터 시트 예시', en: 'Example character sheet with poses and expressions', fallback: 'luna' },
-  'scene-preview': { ko: '웹툰 배경으로 구성할 수 있는 작은 동네 예시', en: 'Example miniature neighborhood for a webtoon background', fallback: 'background-city' },
-  'motion-preview': { ko: '연속된 그림으로 손을 흔드는 동작을 표현한 모션 예시', en: 'Example motion sequence of a character waving', fallback: 'project-romance' },
-  'storyboard-preview': { ko: '이야기의 흐름을 여섯 컷으로 나눈 콘티 예시', en: 'Example storyboard showing a story across six panels', fallback: 'storyboard' },
+  plan: { ko: '줄글이 화살표를 따라 세 컷 콘티가 되는 장면', en: 'Prose lines turning into a three-panel storyboard', fallback: 'storyboard' },
+  storyboard: { ko: '번호를 단 여섯 칸 콘티와 읽는 차례 표시', en: 'A numbered six-panel storyboard with reading order', fallback: 'storyboard' },
+  create: { ko: '붓이 먹을 튀기며 원고 세 칸을 채우는 장면', en: 'A brush splashing ink to fill three panels', fallback: 'hero' },
+  spatial: { ko: '소실점이 보이는 거리와 자전거·우산, 카메라 틀', en: 'A street in perspective with a bicycle, an umbrella and a camera frame', fallback: 'background-city' },
+  pose: { ko: '옷걸이에 걸린 재킷의 앞·옆·뒤 시트', en: 'A jacket on a hanger shown from front, side and back', fallback: 'hero' },
+  character: { ko: '옷걸이에 걸린 재킷의 앞·옆·뒤 시트', en: 'A jacket on a hanger shown from front, side and back', fallback: 'luna' },
+  motion: { ko: '매달린 간판이 세 칸에서 흔들리는 연속 컷', en: 'A hanging sign swinging across three panels', fallback: 'project-romance' },
+  world: { ko: '접힌 지도 위 장소 핀 셋과 점선 길', en: 'A folded map with three place pins and a dotted route', fallback: 'background-city' },
+  brushes: { ko: '굵기가 다른 먹 획 세 줄과 G펜·붓', en: 'Three ink strokes of different weights with a nib pen and a brush', fallback: 'materials' },
+  collaborate: { ko: '원고 한 장 위 커서 둘과 넘겨주는 화살표, 교정 핀', en: 'Two cursors on one page with a hand-off arrow and a review pin', fallback: 'materials' },
+  review: { ko: '교정 부호가 표시된 원고와 승인 도장', en: 'A proof page with correction marks and an approval stamp', fallback: 'canvas-noir' },
+  publish: { ko: '긴 세로 원고가 회차로 잘려 폰 화면에 들어가는 장면', en: 'A long vertical page cut into episodes sliding into a phone', fallback: 'project-romance' },
+  assets: { ko: '서랍 속 말풍선 견본·톤 카드·배경 칸이 원고로 옮겨지는 장면', en: 'Balloon samples, tone cards and backgrounds moving from a drawer onto a page', fallback: 'materials' },
+  learn: { ko: '파랑 밑그림 컷이 먹 펜 선 컷으로 바뀌는 장면', en: 'A blue pencil sketch turning into an inked panel', fallback: 'background-classroom' },
+  ai: { ko: '생각 풍선 속 후보 셋 중 하나에 찍힌 도장', en: 'Three candidate sketches in thought balloons, one stamped', fallback: 'luna' },
+  recovery: { ko: '시간순으로 겹친 원고 넷과 되감기 화살표, 고른 판의 핀', en: 'Four stacked versions with a rewind arrow and a pin on the chosen one', fallback: 'canvas-noir' },
+  rights: { ko: '원고 옆 사용권 확인서의 체크 칸 셋과 확인 도장', en: 'A license sheet with three checked boxes and a stamp beside a page', fallback: 'materials' },
+  community: { ko: '표지 칸이 걸린 벽과 의견 말풍선 셋', en: 'A wall of cover panels with three comment balloons', fallback: 'project-romance' },
+  'comic-preview': { ko: '펜이 컷 안에 굵은 먹 획을 긋는 원고 한 장', en: 'A pen laying a bold ink stroke across a panel', fallback: 'hero' },
+  'story-preview': { ko: '줄글이 화살표를 따라 세 컷 콘티가 되는 장면', en: 'Prose lines turning into a three-panel storyboard', fallback: 'storyboard' },
+  'character-preview': { ko: '옷걸이에 걸린 재킷의 앞·옆·뒤 시트', en: 'A jacket on a hanger shown from front, side and back', fallback: 'luna' },
+  'scene-preview': { ko: '소실점이 보이는 거리와 자전거·우산, 카메라 틀', en: 'A street in perspective with a bicycle, an umbrella and a camera frame', fallback: 'background-city' },
+  'motion-preview': { ko: '매달린 간판이 세 칸에서 흔들리는 연속 컷', en: 'A hanging sign swinging across three panels', fallback: 'project-romance' },
+  'storyboard-preview': { ko: '번호를 단 여섯 칸 콘티와 읽는 차례 표시', en: 'A numbered six-panel storyboard with reading order', fallback: 'storyboard' },
 };
 
-export function workflowIllustrationSource(kind: WorkflowVisual, width: 320 | 640 | 960 = 640): string {
-  const legacyKind: Partial<Record<WorkflowVisual, WorkflowVisual>> = {
-    spatial: 'create', pose: 'create', character: 'create', motion: 'publish', world: 'plan', brushes: 'assets',
-    'comic-preview': 'create', 'story-preview': 'plan', 'character-preview': 'create',
-    'scene-preview': 'create', 'motion-preview': 'publish', 'storyboard-preview': 'storyboard',
-  };
-  const sourceKind = legacyKind[kind] ?? kind;
-  return `${WORKFLOW_ART_ROOT}/${sourceKind}-${width}.webp`;
-}
+export type WorkflowArtOrientation = 'wide' | 'tall';
 
-export function workflowIllustrationSources(kind: WorkflowVisual): string {
-  return ([320, 640, 960] as const).map((width) => `${workflowIllustrationSource(kind, width)} ${width}w`).join(', ');
-}
-
-/** 한 번 받은 그림판을 여러 기능에서 공유한다. 크롭은 표시 계층에서만 처리한다. */
-export const WORKFLOW_ATLAS_ART: Readonly<Record<WorkflowVisual, {
-  readonly src: string;
-  readonly column: 0 | 1 | 2;
-  readonly row: 0 | 1;
-}>> = {
-  plan: { src: '/brand/workflow/atelier-workflow.webp', column: 0, row: 0 },
-  storyboard: { src: '/brand/workflow/atelier-creation-tools.webp', column: 1, row: 1 },
-  create: { src: '/brand/workflow/atelier-workflow.webp', column: 1, row: 0 },
-  spatial: { src: '/brand/workflow/atelier-workflow.webp', column: 2, row: 0 },
-  pose: { src: '/brand/workflow/atelier-creation-tools.webp', column: 0, row: 0 },
-  character: { src: '/brand/workflow/atelier-creation-tools.webp', column: 1, row: 0 },
-  motion: { src: '/brand/workflow/atelier-creation-tools.webp', column: 2, row: 0 },
-  world: { src: '/brand/workflow/atelier-creation-tools.webp', column: 0, row: 1 },
-  brushes: { src: '/brand/workflow/atelier-creation-tools.webp', column: 2, row: 1 },
-  assets: { src: '/brand/workflow/atelier-workflow.webp', column: 0, row: 1 },
-  collaborate: { src: '/brand/workflow/atelier-workflow.webp', column: 1, row: 1 },
-  publish: { src: '/brand/workflow/atelier-workflow.webp', column: 2, row: 1 },
-  learn: { src: '/brand/workflow/atelier-guidance.webp', column: 0, row: 0 },
-  community: { src: '/brand/workflow/atelier-guidance.webp', column: 1, row: 0 },
-  recovery: { src: '/brand/workflow/atelier-guidance.webp', column: 2, row: 0 },
-  rights: { src: '/brand/workflow/atelier-guidance.webp', column: 0, row: 1 },
-  ai: { src: '/brand/workflow/atelier-guidance.webp', column: 1, row: 1 },
-  review: { src: '/brand/workflow/atelier-guidance.webp', column: 2, row: 1 },
-  'comic-preview': { src: '/brand/workflow/atelier-outcomes.webp', column: 0, row: 0 },
-  'story-preview': { src: '/brand/workflow/atelier-outcomes.webp', column: 1, row: 0 },
-  'character-preview': { src: '/brand/workflow/atelier-outcomes.webp', column: 2, row: 0 },
-  'scene-preview': { src: '/brand/workflow/atelier-outcomes.webp', column: 0, row: 1 },
-  'motion-preview': { src: '/brand/workflow/atelier-outcomes.webp', column: 1, row: 1 },
-  'storyboard-preview': { src: '/brand/workflow/atelier-outcomes.webp', column: 2, row: 1 },
+/**
+ * 종류 → 원고 그림 id(`shared/components/manuscript/art` 그림 목록). 뜻이 같은 종류는 같은 그림을 나눠 쓴다.
+ * 모든 종류가 원고 그림을 가진다 — 생성형 아틀라스·폭별 래스터는 더 쓰지 않는다(파일은 지우지 않음).
+ */
+export const WORKFLOW_MANUSCRIPT_ART: Readonly<Record<WorkflowVisual, { readonly file: ManuscriptArtId }>> = {
+  'comic-preview': { file: 'draw' },
+  create: { file: 'create' },
+  'story-preview': { file: 'story-board' },
+  plan: { file: 'story-board' },
+  'storyboard-preview': { file: 'panel-plan' },
+  storyboard: { file: 'panel-plan' },
+  'character-preview': { file: 'character-turnaround' },
+  character: { file: 'character-turnaround' },
+  pose: { file: 'character-turnaround' },
+  'scene-preview': { file: 'street-scene' },
+  spatial: { file: 'street-scene' },
+  'motion-preview': { file: 'motion-frames' },
+  motion: { file: 'motion-frames' },
+  learn: { file: 'sketch-to-ink' },
+  world: { file: 'world-map' },
+  brushes: { file: 'brush-swatch' },
+  collaborate: { file: 'two-cursors' },
+  review: { file: 'proof-marks' },
+  publish: { file: 'release-slices' },
+  assets: { file: 'asset-drawer' },
+  ai: { file: 'three-candidates' },
+  recovery: { file: 'version-stack' },
+  rights: { file: 'rights-stamp' },
+  community: { file: 'gallery-wall' },
 };
+
+/** 종류의 원고 그림 SVG 주소(가로형 4:3 · 세로형 3:4). */
+export function workflowManuscriptArtSource(kind: WorkflowVisual, orientation: WorkflowArtOrientation = 'wide'): string {
+  return `${WORKFLOW_ART_ROOT}/${WORKFLOW_MANUSCRIPT_ART[kind].file}-${orientation}.svg`;
+}
+
+/**
+ * 예전 폭별 래스터 자리(`<img src srcset>`)에도 원고 그림을 준다. 벡터라 폭 인자는 받기만 하고 같은 가로형 SVG 하나를 돌려준다.
+ */
+export function workflowIllustrationSource(kind: WorkflowVisual, _width: 320 | 640 | 960 = 640): string {
+  return workflowManuscriptArtSource(kind, 'wide');
+}
+
+/** SVG 한 장이라 폭별 후보가 없다. */
+export function workflowIllustrationSources(_kind: WorkflowVisual): string | undefined {
+  return undefined;
+}

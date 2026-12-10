@@ -1,21 +1,14 @@
 .workflow-illustration { position: relative; display: block; width: 100%; min-width: 0; aspect-ratio: 8 / 5; overflow: hidden; border-radius: 12px; background: transparent; container-type: size; }
-/* 가로·세로 중 짧은 축에 맞춰 512px 정사각 셀의 비율을 모든 카드에서 유지한다. */
-.workflow-illustration__viewport { position: absolute; inset: 0; display: block; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); margin: auto; aspect-ratio: 1; overflow: hidden; }
-.workflow-illustration__viewport > img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.workflow-illustration__viewport > .workflow-illustration__atlas { position: absolute; width: 300%; height: 200%; max-width: none; left: calc(var(--workflow-art-column) * -100%); top: calc(var(--workflow-art-row) * -100%); object-fit: fill; }
-/* 빈 상태의 아틀라스 셀을 이미지 자체에서 잘라 본문 영역까지 이미지 상자가 뻗지 않게 한다. */
-@supports (object-view-box: inset(0)) {
-  [data-actionable-empty-state] .workflow-illustration__viewport > .workflow-illustration__atlas {
-    width: 100%; height: 100%; left: 0; top: 0;
-    object-view-box: inset(calc(var(--workflow-art-row) * 50%) calc((2 - var(--workflow-art-column)) * 100% / 3) calc((1 - var(--workflow-art-row)) * 50%) calc(var(--workflow-art-column) * 100% / 3));
-  }
-}
-.workflow-illustration[data-artwork-fallback="true"] .workflow-illustration__viewport { width: 100%; height: 100%; aspect-ratio: auto; }
-.workflow-illustration[data-artwork-fallback="true"] img { object-fit: cover; }
+.workflow-illustration__viewport { position: absolute; inset: 0; display: flex; width: 100%; height: 100%; overflow: hidden; }
+/* 원고 그림(SVG + 이름표 층)은 칸 안에서 그림 비율 그대로 가운데 놓는다. 시트 바깥은 투명이라 자르지 않는다. */
+.workflow-illustration__viewport > .ms-art { width: min(100cqw, calc(100cqh * var(--ms-art-ratio, 1.3333))); margin: auto; }
+/* 작은 칸(240px 미만)에서는 이름표가 그림을 덮으므로 그림만 남긴다. */
+@container (max-width: 239px) { .workflow-illustration .ms-labels { display: none; } }
 @media (forced-colors: active) { .workflow-illustration { border: 2px solid CanvasText; } }
 @media print { .workflow-illustration { break-inside: avoid; } }
 
-.site-artwork[data-artwork-collection="workflow-20260928"] > img { object-fit: cover; background: var(--color-card); }
+/* 원고 그림 시트는 자르지 않는다(시트 바깥이 투명). */
+.site-artwork[data-artwork-collection="workflow-20260928"] > img { object-fit: contain; background: transparent; }
 .workspace-task-purpose > .workspace-task-illustration { flex: 0 0 112px; width: 112px; border-radius: 9px; }
 .workspace-task-purpose > p { flex: 1; }
 .cf-intent-card-media .workflow-illustration { height: 100%; border: 0; border-radius: inherit; }
@@ -26,7 +19,6 @@
 }
 
 .public-site-next__art > .workflow-illustration { height: 100%; border: 0; border-radius: inherit; }
-.public-site-next__art > .workflow-illustration > img { width: 100%; height: 100%; object-fit: contain; }
 
 /* 원본과 대체 아트가 모두 없을 때 깨진 이미지 아이콘 대신 크기를 유지한다. */
 .workflow-illustration img[hidden], .workflow-illustration__viewport[hidden] { display: none; }

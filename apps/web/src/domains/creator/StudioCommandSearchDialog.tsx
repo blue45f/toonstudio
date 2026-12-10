@@ -552,7 +552,7 @@ export function StudioCommandSearchDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl motion-safe:animate-[command-palette-spring_0.24s_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
+        className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl"
       >
         <div className="flex items-center gap-2 border-b border-line px-3">
           <Search

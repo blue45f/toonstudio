@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BRUSH_PRESETS } from "../studio-brush";
 
 import { filterStudioBrushCatalogItems, studioBrushCatalogItemById, STUDIO_LIBRARY_PAINT_BRUSH_CATALOG_ITEMS } from "./studio-brush-catalog";
-import { STUDIO_BRUSH_DISCOVERY } from "./studio-brush-discovery";
+import { STUDIO_BRUSH_DISCOVERY, studioBrushDisplayName } from "./studio-brush-discovery";
 import { STUDIO_SUB_TOOL_PALETTE_CATEGORIES } from "./studio-sub-tool-palette-data";
 
 describe("brush discovery without destructive catalogue migration", () => {
@@ -51,5 +51,15 @@ describe("brush discovery without destructive catalogue migration", () => {
   it("retains global intent search from material tabs and never crosses an operation boundary", () => {
     expect(filterStudioBrushCatalogItems({ category: "watercolor", query: "ＧＰＥＮ" }).map((item) => item.id)).toContain("gpen");
     expect(filterStudioBrushCatalogItems({ operation: "erase", query: "gpen" })).toEqual([]);
+  });
+});
+
+describe("영어 화면의 기본 브러시 이름", () => {
+  const bt = (_ko: string, en: string) => en;
+  it("기본 이름은 영어로 보이고, 사용자가 바꾼 이름은 그대로 둔다", () => {
+    expect(studioBrushDisplayName("pen", "매끈한 펜", bt)).toBe("Smooth pen");
+    expect(studioBrushDisplayName("pen", "내 펜", bt)).toBe("내 펜");
+    expect(studioBrushDisplayName(undefined, "매끈한 펜", bt)).toBe("매끈한 펜");
+    for (const [id, entry] of Object.entries(STUDIO_BRUSH_DISCOVERY)) expect(entry.nameEn, id).toMatch(/^[\x20-\x7e]+$/u);
   });
 });

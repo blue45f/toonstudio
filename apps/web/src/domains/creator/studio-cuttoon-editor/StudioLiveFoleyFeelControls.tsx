@@ -69,7 +69,7 @@ function formatNibVfxModeShort(
   bt: (ko: string, en: string) => string,
 ): string {
   if (mode === "vivid") return bt("생생함", "Vivid");
-  if (mode === "off") return bt("꺼짐", "Off");
+  if (mode === "off") return bt("끔", "Off");
   return bt("은은함", "Subtle");
 }
 
@@ -78,7 +78,7 @@ function formatTactileReliefShort(
   bt: (ko: string, en: string) => string,
 ): string {
   if (mode === "vivid") return bt("강조", "Vivid");
-  if (mode === "off") return bt("꺼짐", "Off");
+  if (mode === "off") return bt("끔", "Off");
   return bt("입체", "Sculpted");
 }
 
@@ -136,12 +136,10 @@ export function StudioLiveFoleyFeelControls({
             foley.prewarmContextFromGesture();
             foley.triggerUiMicroFoley("tool-switch", { intensity01: next.preset === "lively-asmr" ? 0.95 : 0.72 });
           }
-          onPushCue?.("F", bt("필기음", "Foley"), formatFoleyPresetShort(next.preset, bt));
+          onPushCue?.("F", bt("필기음", "Sound"), formatFoleyPresetShort(next.preset, bt));
         }}
-        title={bt(
-          "누를 때마다 종이 필기음이 차분함, 생생함, 무음 순서로 바뀌어요",
-          "Cycle paper sound (Quiet → Vivid → Muted)",
-        )}
+        data-tooltip={bt("필기음", "Drawing sound")}
+        data-tooltip-description={bt("누를 때마다 차분함·생생함·무음으로 바뀌어요.", "Each press steps Quiet, Vivid, Muted.")}
       >
         {foleyState.preset === "silent-focus" ? (
           <VolumeX size={17} aria-hidden />
@@ -151,7 +149,7 @@ export function StudioLiveFoleyFeelControls({
           <Volume1 size={17} aria-hidden />
         )}
         <span>
-          <span className="studio-drawing-ergonomics-compact-prefix">{`${bt("필기음", "Foley")} · `}</span>
+          <span className="studio-drawing-ergonomics-compact-prefix">{`${bt("필기음", "Sound")} · `}</span>
           {foleyShort}
         </span>
       </button>
@@ -167,10 +165,8 @@ export function StudioLiveFoleyFeelControls({
           const next = cycleLiveNibVfxMode();
           onPushCue?.("V", bt("펜촉 효과", "Nib feel"), formatNibVfxModeShort(next, bt));
         }}
-        title={bt(
-          "누를 때마다 펜촉 필기감이 은은함, 생생함, 꺼짐 순서로 바뀌어요",
-          "Cycle nib tactile effect (Subtle → Vivid → Off)",
-        )}
+        data-tooltip={bt("펜촉 효과", "Nib feel")}
+        data-tooltip-description={bt("누를 때마다 은은함·생생함·끔으로 바뀌어요.", "Each press steps Subtle, Vivid, Off.")}
       >
         <PenTool size={17} aria-hidden />
         <span>{`${bt("펜촉 효과", "Nib feel")} · ${nibVfxShort}`}</span>
@@ -188,10 +184,8 @@ export function StudioLiveFoleyFeelControls({
           clearStudioDynamicCoverageCommittedCache();
           onPushCue?.("T", bt("실물 질감", "Tactile relief"), formatTactileReliefShort(next, bt));
         }}
-        title={bt(
-          "누를 때마다 2.5D 브러시 질감 셰이딩이 입체, 강조, 꺼짐 순서로 바뀌어요",
-          "Cycle 2.5D physical brush relief shading (Sculpted → Vivid → Off)",
-        )}
+        data-tooltip={bt("실물 질감", "Tactile")}
+        data-tooltip-description={bt("누를 때마다 입체·강조·끔으로 바뀌어요.", "Each press steps Sculpted, Vivid, Off.")}
       >
         <Brush size={17} aria-hidden />
         <span>{`${bt("실물 질감", "Tactile")} · ${tactileReliefShort}`}</span>
@@ -213,7 +207,8 @@ export function StudioLiveFoleyFeelControls({
             nextOpen ? bt("열림", "Open") : bt("닫힘", "Closed"),
           );
         }}
-        title={bt("엔진 연결 상태와 진단 보기", "View engine connection and diagnostics")}
+        data-tooltip={bt("엔진 상태", "Engine status")}
+        data-tooltip-description={bt("그리기 엔진 연결과 진단을 봐요.", "Shows drawing engine connection and diagnostics.")}
       >
         <Cpu size={17} aria-hidden />
         <span>{bt("엔진 상태", "Engine status")}</span>
@@ -233,14 +228,8 @@ export function StudioLiveFoleyFeelControls({
             const next = cycleStudioPressureCurvePreset();
             onPushCue?.("P", bt("필압 감도", "Pressure feel"), formatPressureCurveShort(next, bt));
           }}
-          title={
-            blocked && blockedReason
-              ? blockedReason
-              : bt(
-                  "누를 때마다 필압 감도가 표준, 가볍게, 강하게 순서로 바뀌어요",
-                  "Cycle pen pressure feel (Standard → Soft → Firm)",
-                )
-          }
+          data-tooltip={bt("필압 감도", "Pressure")}
+          data-tooltip-description={blocked ? undefined : bt("누를 때마다 표준·가볍게·강하게로 바뀌어요.", "Each press steps Standard, Soft, Firm.")}
         >
           <Gauge size={17} aria-hidden />
           <span>{`${bt("필압 감도", "Pressure")} · ${pressureShort}`}</span>

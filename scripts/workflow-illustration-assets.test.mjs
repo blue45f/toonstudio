@@ -40,4 +40,10 @@ describe('제작 흐름 일러스트의 출처·변형·전송 예산', () => {
     expect(hashes.size).toBe(36);
     expect(total).toBeLessThan(1_500_000);
   });
+  it('생성형 래스터는 지우지 않고 남기되, 설명 그림 표는 더 이상 가리키지 않는다(원고 그림으로 교체)', () => {
+    const table = readFileSync('apps/web/src/shared/components/site-experience/workflow-illustration.ts', 'utf8');
+    expect(table).not.toContain('workflow-20260928');
+    expect(table).not.toMatch(/atelier-(guidance|workflow|creation-tools|outcomes)/u);
+    expect(table).toContain("'/brand/manuscript-cards'");
+  });
 });

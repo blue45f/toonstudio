@@ -1,0 +1,163 @@
+@import "../../../../app/styles/print-tokens.css";
+
+/*
+ * 별색 인쇄 원고 부품의 바탕 클래스(ms-). 종이·먹·판 값은 print-tokens.css 의 고정값이라 두 테마에서 같다.
+ * 판 색은 면(background·fill)에만, 선·글자·테두리는 먹. 종이 밖 조작 요소(다시 그리기)는 UI 토큰을 따른다.
+ */
+
+/* ── 무대 ── */
+.ms-stage { position: relative; }
+.ms-stage__replay {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--site-control-radius, 0.625rem);
+  background: var(--color-panel);
+  color: var(--color-fg-2);
+  transition: color 150ms var(--ease-out, ease-out), border-color 150ms var(--ease-out, ease-out);
+}
+.ms-stage__replay:hover { color: var(--color-fg); border-color: var(--color-fg-3); }
+.ms-stage__replay:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* ── 그림 한 장(SVG + 이름표 층) ── */
+.ms-art { position: relative; display: block; }
+.ms-art > svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* ── 종이 시트 ── */
+.ms-sheet { position: relative; margin: 0; color: var(--print-ink); isolation: isolate; }
+.ms-sheet__back {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--print-paper-back);
+  border: 1.4px solid color-mix(in oklab, var(--print-ink) 50%, transparent);
+  translate: 10px 7px;
+  rotate: var(--ms-back-tilt, 1.2deg);
+}
+.ms-sheet__paper {
+  position: relative;
+  background: var(--print-paper);
+  border: 1.4px solid color-mix(in oklab, var(--print-ink) 50%, transparent);
+  rotate: var(--ms-tilt, 0deg);
+}
+.ms-sheet[data-variant="sheet"] > .ms-sheet__paper { padding: var(--ms-sheet-pad, clamp(1rem, 3.2vw, 2rem)); }
+.ms-sheet[data-variant="plate"] > .ms-sheet__paper { padding: var(--ms-sheet-pad, clamp(0.75rem, 2.4vw, 1.5rem)); }
+.ms-sheet[data-variant="frame"] > .ms-sheet__paper { padding: var(--ms-sheet-pad, 0.5rem); }
+.ms-sheet[data-tilt] { --ms-back-tilt: 2.4deg; }
+
+/* 재단선: 안쪽 판 모서리 네 곳, 바깥으로 10px 비켜 16px 선 둘. */
+.ms-crop { position: absolute; inset: 0.875rem; pointer-events: none; }
+.ms-crop > i { position: absolute; width: 1rem; height: 1rem; }
+.ms-crop > i::before,
+.ms-crop > i::after { content: ""; position: absolute; background: color-mix(in oklab, var(--print-ink) 45%, transparent); }
+.ms-crop > i::before { width: 1rem; height: 1px; top: 0; }
+.ms-crop > i::after { width: 1px; height: 1rem; left: 0; }
+.ms-crop > i[data-corner="tl"] { top: 0; left: -0.625rem; }
+.ms-crop > i[data-corner="tr"] { top: 0; right: -0.625rem; }
+.ms-crop > i[data-corner="tr"]::after { left: auto; right: 0; }
+.ms-crop > i[data-corner="bl"] { bottom: 0; left: -0.625rem; }
+.ms-crop > i[data-corner="bl"]::before { top: auto; bottom: 0; }
+.ms-crop > i[data-corner="br"] { bottom: 0; right: -0.625rem; }
+.ms-crop > i[data-corner="br"]::before { top: auto; bottom: 0; }
+.ms-crop > i[data-corner="br"]::after { left: auto; right: 0; }
+.ms-crop > i:is([data-corner="tl"], [data-corner="tr"]) { translate: 0 -0.625rem; }
+.ms-crop > i:is([data-corner="bl"], [data-corner="br"]) { translate: 0 0.625rem; }
+.ms-target { position: absolute; left: 50%; width: 1.375rem; height: 1.375rem; translate: -50% 0; pointer-events: none; }
+.ms-target[data-edge="top"] { top: 0.25rem; }
+.ms-target[data-edge="bottom"] { bottom: 0.25rem; }
+.ms-target > svg { display: block; width: 100%; height: 100%; }
+
+/* ── 이름표 층(언제나 0°) ── */
+.ms-labels { position: absolute; inset: 0; pointer-events: none; }
+.ms-label {
+  position: absolute;
+  max-inline-size: var(--ms-label-max, 14ch);
+  color: var(--print-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  -webkit-text-stroke: 6px var(--print-paper);
+  paint-order: stroke fill;
+}
+.ms-label[data-tone="head"] { font-size: 0.875rem; font-weight: 700; }
+.ms-label a { pointer-events: auto; color: inherit; text-decoration: underline; text-decoration-color: var(--print-ink); text-underline-offset: 3px; }
+@media (min-width: 768px) {
+  .ms-label { font-size: 0.875rem; }
+  .ms-label[data-tone="head"] { font-size: 1rem; }
+}
+
+/* ── 말풍선 ── */
+.ms-balloon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 4.5rem;
+  padding: 0.75em 1.25em;
+  color: var(--print-ink);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+.ms-balloon[data-kind="narration"] { padding: 0.5em 0.875em; font-weight: 600; }
+.ms-balloon[data-kind="shout"] { padding: 1.1em 1.6em; }
+.ms-balloon[data-kind="think"] { padding: 1em 1.5em; }
+.ms-balloon__shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ms-balloon__text { position: relative; z-index: 1; }
+
+/* ── 효과음 ── */
+/* 뜻 낱말은 한 줄로 두고 줄지 않는다. 칸이 좁으면 낱말이 효과음 아래 줄로 내려간다(flex-wrap). */
+.ms-sfx { display: inline-flex; flex-wrap: wrap; align-items: flex-end; gap: 0.25rem 0.375rem; color: inherit; }
+.ms-sfx > svg { display: block; height: var(--ms-sfx-size, 3rem); width: auto; overflow: visible; }
+.ms-sfx__meaning { flex-shrink: 0; font-size: 0.75rem; font-weight: 700; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; padding-bottom: 0.25rem; }
+
+/* ── 도장: 이중 테두리 + 짧은 낱말, 테두리·낱말은 언제나 먹 ── */
+.ms-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border: 2px solid var(--print-ink);
+  outline: 1px solid var(--print-ink);
+  outline-offset: -5px;
+  border-radius: 0.25rem;
+  background: var(--print-paper);
+  color: var(--print-ink);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  rotate: var(--ms-stamp-rotate, -5deg);
+  white-space: nowrap;
+}
+.ms-stamp[data-size="sm"] { padding: 0.2rem 0.5rem; font-size: 0.6875rem; outline-offset: -4px; }
+.ms-stamp[data-tone="plate"] { background: var(--print-plate); }
+
+/* ── 상태 글리프 ── */
+.ms-mark { display: inline-flex; align-items: center; gap: 0.375rem; color: inherit; --ms-mark-knock: var(--color-canvas); }
+.ms-sheet .ms-mark { --ms-mark-knock: var(--print-paper); }
+.ms-mark > svg { flex: none; display: block; }
+
+/* ── 망점 ↔ 빗금(강제 색·높은 대비·인쇄) ── */
+.ms-hatch { display: none; }
+@media (forced-colors: active), (prefers-contrast: more), print {
+  .ms-dot { display: none; }
+  .ms-hatch { display: inline; }
+}
+@media (forced-colors: active) {
+  .ms-sheet__paper, .ms-sheet__back { background: Canvas; border-color: CanvasText; }
+  .ms-sheet, .ms-label, .ms-balloon, .ms-stamp { color: CanvasText; forced-color-adjust: none; }
+  .ms-stamp { background: Canvas; border-color: CanvasText; outline-color: CanvasText; }
+  .ms-label { -webkit-text-stroke-color: Canvas; }
+  .ms-hatch-line { stroke: CanvasText; }
+  .ms-hatch--ink { fill: CanvasText; }
+  .ms-crop > i::before, .ms-crop > i::after { background: CanvasText; }
+}
+
+/* 말풍선 판 그림자: 같은 윤곽을 오른쪽 아래로 비켜 찍은 면. */
+.ms-balloon__shape--shade { translate: 4px 5px; }

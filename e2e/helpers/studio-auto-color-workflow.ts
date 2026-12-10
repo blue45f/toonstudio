@@ -77,7 +77,7 @@ export async function closeInspector(page: Page): Promise<void> {
 async function closeExport(page: Page): Promise<void> {
   const panel = page.locator('[data-studio-export-menu-panel="true"]').filter({ visible: true });
   if (!await panel.count()) return;
-  await activate(panel.getByRole("button", { name: "출력 설정 닫기", exact: true }));
+  await activate(panel.getByRole("button", { name: "닫기", exact: true }));
   await expect(panel).toHaveCount(0, { timeout: 10_000 });
 }
 async function closeProjectTools(page: Page): Promise<void> {

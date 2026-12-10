@@ -15,7 +15,7 @@ function restoreExportFocus(trigger: HTMLElement | null) {
   target?.focus({ preventScroll: true });
 }
 
-/** 기존 출력 패널에 기존 원고 캡처·내보내기 명령을 그대로 전달한다. */
+/** 기존 내보내기 시트에 원고 캡처·내보내기 명령을 그대로 전달한다. 닫기는 시트 머리의 X 하나다. */
 export function StudioDrawingClarityExport({ session: s, triggerRef }: {
   readonly session: StudioCuttoonEditorViewSession;
   readonly triggerRef: RefObject<HTMLElement | null>;
@@ -45,7 +45,7 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
     document.addEventListener("keydown", escape); document.addEventListener("pointerdown", outside);
     return () => { observer?.disconnect(); document.removeEventListener("keydown", escape); document.removeEventListener("pointerdown", outside); };
   }, [setExportMenuOpen, triggerRef]);
-  return createPortal(<div role="dialog" aria-modal="false" aria-label={bt("출력 설정", "Export settings")}><Suspense fallback={<div role="status" className="fixed right-3 top-20 z-[100] rounded-xl border border-line bg-panel p-4 text-sm text-fg">{bt("출력 설정을 여는 중…", "Opening export settings…")}</div>}>
+  return createPortal(<div role="dialog" aria-modal="false" aria-label={bt("내보내기", "Export")}><Suspense fallback={<div role="status" className="fixed right-3 top-20 z-[100] rounded-xl border border-line bg-panel p-4 text-sm text-fg">{bt("내보내기를 여는 중…", "Opening export…")}</div>}>
     <ExportPanel canvasWidth={CANVAS_W} canvasHeight={s.canvasH} exportScale={s.exportScale}
       exportFormat={s.exportFormat} exportTransparent={s.exportTransparent} exportPresetId={s.exportPresetId}
       watermark={s.watermark} isExporting={s.isExporting || promoBusy || imageBusy} exportTitle={s.title}
@@ -62,9 +62,6 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
       onRequestCloseAndReturn={() => {
         setExportMenuOpen(false); restoreExportFocus(triggerRef.current);
       }}
-      renderPrimaryExport={() => <button type="button" className="studio-drawing-clarity-button w-full" onClick={() => {
-        setExportMenuOpen(false); restoreExportFocus(triggerRef.current);
-      }}>{bt("출력 설정 닫기", "Close export settings")}</button>}
       renderAdditionalExports={(context) => (
         <Suspense fallback={null}>
           <ImageLayerExportSection context={context} pageId={s.activePage.id} elements={s.activePage.elements}

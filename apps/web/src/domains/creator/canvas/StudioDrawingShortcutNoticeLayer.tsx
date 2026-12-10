@@ -1,5 +1,5 @@
 import { Shapes } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { localizeText } from "./studio-canvas-viewport-primitives";
 
@@ -30,6 +30,18 @@ export function StudioDrawingShortcutNoticeLayer({
     noticeStore.getSnapshot,
   );
   const notice = hasAutosave ? null : snapshot;
+  // 단축키 안내는 누른 순간 그대로 뜬다(등장 0ms). 사라질 때만 150ms 동안 옅어진다.
+  const [previous, setPrevious] = useState(notice);
+  const [leaving, setLeaving] = useState<typeof notice>(null);
+  if (notice !== previous) {
+    setPrevious(notice);
+    setLeaving(notice ? null : previous);
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setLeaving(null), 150);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
 
   return (
     <div
@@ -46,14 +58,24 @@ export function StudioDrawingShortcutNoticeLayer({
       {notice ? (
         <span
           key={notice.id}
-          className="mx-3 block max-w-[min(28rem,calc(100vw-1.5rem))] whitespace-normal rounded-lg border border-line bg-panel/95 px-3 py-1.5 text-center text-xs font-semibold leading-relaxed text-fg shadow-lg backdrop-blur motion-safe:animate-fade-up"
+          data-studio-shortcut-notice="shown"
+          className="mx-3 block max-w-[min(28rem,calc(100vw-1.5rem))] whitespace-normal rounded-lg border border-line bg-panel px-3 py-1.5 text-center text-xs font-semibold leading-relaxed text-fg shadow-[var(--elevation-2)]"
         >
           {notice.message}
         </span>
+      ) : leaving ? (
+        <span
+          key={leaving.id}
+          aria-hidden="true"
+          data-studio-shortcut-notice="leaving"
+          className="studio-shortcut-notice-leaving mx-3 block max-w-[min(28rem,calc(100vw-1.5rem))] whitespace-normal rounded-lg border border-line bg-panel px-3 py-1.5 text-center text-xs font-semibold leading-relaxed text-fg shadow-[var(--elevation-2)] motion-reduce:hidden"
+        >
+          {leaving.message}
+        </span>
       ) : null}
-      {quickShapeActive && tool === "draw" && drawMode === "pen" && !notice ? (
-        <span className="mx-3 inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-panel/95 px-3 py-1 text-center text-xs font-semibold text-accent shadow-lg backdrop-blur">
-          <Shapes size={12} aria-hidden />
+      {quickShapeActive && tool === "draw" && drawMode === "pen" && !notice && !leaving ? (
+        <span className="mx-3 inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1 text-center text-xs font-semibold text-fg shadow-[var(--elevation-2)]">
+          <Shapes size={12} className="text-accent" aria-hidden />
           {localizeText(t, "스마트 도형: 선, 원, 네모 등을 그리고 손을 떼면 다듬어요. 잠시 멈추면 미리보기가 떠요.", "studio.quickShape.notice")}
         </span>
       ) : null}

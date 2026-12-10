@@ -201,9 +201,13 @@ export function MyStoryAskStage({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs leading-[1.55] text-fg-3">
           <p id={hintId}>
             {bt(
-              "비워 두고 넘어가도 돼요. 빈 칸은 초안에도 빈칸으로 남아요. Ctrl+Enter로도 넘어갈 수 있어요.",
-              "You can leave it empty; it stays blank in the draft. Ctrl+Enter also moves on.",
+              "비워 두고 넘어가도 돼요. 빈 칸은 초안에도 빈칸으로 남아요.",
+              "You can leave it empty; it stays blank in the draft.",
             )}
+            {/* 단축키 안내는 키보드가 있는 기기에만. 손가락으로 쓰는 폰에서는 숨긴다. */}
+            <span data-my-story-shortcut-hint="" className="pointer-coarse:hidden">
+              {bt(" Ctrl+Enter로도 넘어갈 수 있어요.", " Ctrl+Enter also moves on.")}
+            </span>
           </p>
           <p id={countId} className="tabular-nums">{Array.from(answer).length} / {MY_STORY_ANSWER_MAX_LENGTH}</p>
         </div>

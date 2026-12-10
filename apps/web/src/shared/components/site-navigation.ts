@@ -140,7 +140,7 @@ export const SITE_NAVIGATION_ITEMS = {
   // siteNavigationGroupForPath("/") === "personal" 계약은 그대로 유지된다.
   // 푸터는 브랜드 링크가 "/"를 이미 소유해 이 항목을 렌더링에서 제외하므로(유지),
   // 이 구분이 실제로 보이는 곳은 디렉터리 표면과 공개 셸 1차 내비다.
-  home: item("home", "/", Home, "사이트 홈", "Site home", "작품 탐색과 서비스 소개", "Discover stories and explore the service", true, "reference", "primary"),
+  home: item("home", "/", Home, "사이트 홈", "Site home", "작품 찾기와 서비스 소개", "Discover works and the service", true, "reference", "primary"),
   production: primaryItem("production", "production", Workflow, true, "destination", "contextual", "project"),
   // 작품 시작의 정문은 /create 시작 시트 하나다. /studio/new는 시트에서
   // "새 작품"을 골랐을 때 닿는 2단계 생성 양식이라 내비가 직접 가리키지 않는다.

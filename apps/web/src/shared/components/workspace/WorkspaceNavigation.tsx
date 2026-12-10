@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type Ref, type RefObject } from "react";
-import { ArrowRight, ChevronDown, Palette } from "lucide-react";
+import { Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type Ref, type RefObject } from "react";
+import { ArrowRight, ChevronDown, Info, Palette } from "lucide-react";
 import { useLocation } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { cx } from "@/shared/lib/cx";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useI18n } from "@/shared/lib/i18n";
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
 
@@ -14,6 +15,8 @@ import {
   siteNavigationText,
   type SiteNavigationItem,
 } from "../site-navigation";
+import { SITE_MOBILE_BOTTOM_TABS, siteMobileBottomTabIdForPath, useSiteTabInputModality } from "../site-header-mobile-tabs";
+import { requestSiteBetaNotice, useSiteBetaNoticeRequest } from "../site-header-beta-notice-store";
 import {
   CREATOR_JOURNEY_STAGES,
   accentToneChipClasses,
@@ -32,6 +35,14 @@ import {
  * 넓은 화면에서만 별도 "제작 바로가기" 묶음으로 이어 붙인다.
  * 이름은 단일 지도(SITE_NAVIGATION_ITEMS)의 정본 라벨을 그대로 쓴다.
  */
+// 말풍선 본체는 요청이 생긴 뒤에만 받는다(머리와 같은 지연 청크). 정적으로 끌면 모든 방문자의 첫 로드에 실린다.
+const SiteBetaNoticeHost = lazyRetry(
+  () => import("../site-header-beta-notice").then((mod) => ({
+    default: mod.SiteBetaNoticeHost,
+  })),
+  "WorkspaceSiteBetaNoticeHost",
+);
+
 const WORKSPACE_SHORTCUTS: readonly SiteNavigationItem[] = [
   {
     ...SITE_NAVIGATION_ITEMS.make,
@@ -60,19 +71,13 @@ const WORKSPACE_SHORTCUTS: readonly SiteNavigationItem[] = [
 ];
 
 /**
- * 폰 하단 탭은 공개 셸(site-header-mobile-nav)과 한 벌이다: 홈 · 만들기 · 내 작업 · 더보기.
+ * 폰 하단 탭은 공개 셸(site-header-mobile-nav)과 한 벌이다: 홈 · 만들기 · 내 작업 · 더보기(같은 목록·같은 현재 칸 판정).
  * 다섯 개 주 목적지(데스크톱 레일)는 그대로 두고, 767px 이하 렌더만 이 네 칸으로 바꾼다.
+ * 작품 찾기는 더보기 판·⌘K에서 닿는다.
  */
-const WORKSPACE_MOBILE_TABS: readonly SiteNavigationItem[] = [
-  SITE_NAVIGATION_ITEMS.home,
-  SITE_NAVIGATION_ITEMS.explore,
-  SITE_NAVIGATION_ITEMS.make,
-  SITE_NAVIGATION_ITEMS.studio,
-  SITE_NAVIGATION_ITEMS.allMenu,
-];
+const WORKSPACE_MOBILE_TABS: readonly SiteNavigationItem[] = SITE_MOBILE_BOTTOM_TABS;
 const MOBILE_TAB_LABELS: Readonly<Record<string, { readonly ko: string; readonly en: string }>> = {
   home: { ko: "홈", en: "Home" },
-  explore: { ko: "탐색", en: "Discover" },
   make: { ko: "만들기", en: "Create" },
   "all-menu": { ko: "더보기", en: "More" },
 };
@@ -207,18 +212,12 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
     : autoSelected;
   const detailsOpen = shortcutsExpanded || shortcutActive !== null;
   const mobileTabs = useMediaQuery("(max-width: 767px)");
+  const betaNotice = useSiteBetaNoticeRequest();
+  useSiteTabInputModality();
   const primaryItems = mobileTabs ? WORKSPACE_MOBILE_TABS : TOONSTUDIO_PRIMARY_NAVIGATION;
-  // 폰 탭의 현재 위치(5열 하단 탭): 홈(/), 작품 탐색(explore 그룹), 만들기(/create), 내 작업(/studio·/production),
-  // 그 외 보조 경로(작업 홈·창작자 지원·자동화·내 정보 등)는 더보기.
-  const mobilePath = canonicalSitePath(pathname);
-  const inMyWork = ["/studio", "/production"].some((prefix) => mobilePath === prefix || mobilePath.startsWith(`${prefix}/`));
-  const current = !mobileTabs ? selected
-    : mobilePath === "/" ? "home"
-      : autoSelected === "explore" ? "explore"
-        : mobilePath === "/create" ? "make"
-          // 폰에는 제작 바로가기 묶음이 없으므로 바로가기가 물린 주 메뉴 판정(autoSelected)을 그대로 쓴다.
-          : autoSelected === "studio" && inMyWork ? "studio"
-            : "all-menu";
+  // 폰 탭의 현재 칸은 공개 셸과 같은 규칙이다: 홈(/), 만들기(/create·새 작품 양식), 내 작업(/studio·/production 아래), 그 밖은 더보기.
+  const current = !mobileTabs ? selected : siteMobileBottomTabIdForPath(pathname) ?? "all-menu";
+  const mobileTabIndex = mobileTabs ? WORKSPACE_MOBILE_TABS.findIndex((item) => item.id === current) : -1;
   const ink = useWorkspaceRailInk(railRef, shortcutActive, selected, detailsOpen);
 
   return (
@@ -235,7 +234,10 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
         data-workspace-mobile-tabs={mobileTabs ? "true" : undefined}
         data-site-mobile-utilities={onOpenMenu ? "available" : undefined}
         aria-label={isKo ? "주 메뉴" : "Main navigation"}
+        style={mobileTabs ? { "--tab-index": Math.max(0, mobileTabIndex) } as CSSProperties : undefined}
       >
+        {/* 현재 칸 위의 잉크 선 하나(공개 셸 하단 탭과 같은 자리·같은 움직임). */}
+        {mobileTabs ? <span aria-hidden="true" className="workspace-nav-tab-ink" data-visible={mobileTabIndex >= 0 ? "true" : undefined} /> : null}
         {primaryItems.map((item) => {
           const Icon = item.icon;
           const entryRole = resolveShellJourneySummary(item.href);
@@ -380,6 +382,23 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
           <ArrowRight size={12} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3" />
         </Link>
       </section>
+      {/* 작업공간 머리에는 BETA 칩이 없다. 넓은 화면은 레일에서, 폰은 더보기 판에서 베타 안내를 다시 연다. */}
+      {mobileTabs ? null : (
+        <button
+          type="button"
+          className="workspace-beta-notice-entry"
+          data-site-beta-entry="true"
+          onClick={(event) => requestSiteBetaNotice(event.currentTarget, { instant: event.detail === 0 })}
+        >
+          <Info size={17} strokeWidth={1.6} aria-hidden="true" />
+          <span>{isKo ? "베타 안내" : "Beta notice"}</span>
+        </button>
+      )}
+      {betaNotice ? (
+        <Suspense fallback={null}>
+          <SiteBetaNoticeHost />
+        </Suspense>
+      ) : null}
       <span
         className="workspace-nav-ink"
         aria-hidden="true"

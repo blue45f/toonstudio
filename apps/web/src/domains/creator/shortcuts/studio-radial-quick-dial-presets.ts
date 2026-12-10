@@ -236,7 +236,7 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     id: "cycle-stabilizer",
     labelKo: "손떨림 보정 순환",
     shortLabelKo: "보정",
-    hintKo: "손떨림 보정을 꺼짐, 약함, 표준, 강함 순서로 바꿔요.",
+    hintKo: "손떨림 보정을 끔, 약함, 표준, 강함 순서로 바꿔요.",
     iconKey: "stabilizer",
     defaultShortcut: "Alt+S",
     recommendedContexts: ["inking", "drawing"],

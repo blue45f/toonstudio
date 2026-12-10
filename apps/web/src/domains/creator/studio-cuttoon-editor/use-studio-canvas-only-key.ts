@@ -2,8 +2,11 @@ import { useEffect, useRef } from "react";
 
 import { matchStudioShortcut } from "../studio-app-settings";
 
-/** 이 안에 초점이 있으면 키를 글자·메뉴 조작으로 남겨 둔다. 캔버스는 페이지 단축키가 이미 처리한다. */
-const SKIP_TARGET = 'input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], [role="listbox"], [data-studio-canvas-viewport]';
+/**
+ * 이 안에 초점이 있으면 키를 글자·메뉴 조작으로 남겨 둔다. 캔버스는 페이지 단축키가 이미 처리한다.
+ * 메뉴 막대(`role=menubar`)의 항목도 메뉴 조작이라 건너뛴다(`메뉴` 팝오버 항목이 이 안에 있다).
+ */
+const SKIP_TARGET = 'input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], [role="menubar"], [role="listbox"], [data-studio-canvas-viewport]';
 
 /**
  * `캔버스만 보기`(기본 키 `` ` ``)를 크롬이 보일 때 어디서든 켠다.

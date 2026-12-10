@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { readStudioProjectDocuments } from "./studio-project-document-store";
 import { readStudioProjectLibrary } from "./studio-project-library-store";
-import { createStudioProjectWithInitialDocument } from "./studio-project-creation";
+import { createStudioProjectWithInitialDocument, defaultStudioDocumentTitle } from "./studio-project-creation";
 
 class MemoryStorage {
   readonly values = new Map<string, string>();
@@ -91,5 +91,17 @@ describe("createStudioProjectWithInitialDocument", () => {
     })).toThrow("dimensions");
 
     expect(readStudioProjectLibrary(storage).projects).toEqual([]);
+  });
+});
+
+describe("새 문서 기본 이름", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("화면 언어를 따른다(한국어·언어 미정은 '작업 문서', 그 밖은 'draft')", () => {
+    vi.stubGlobal("document", { documentElement: { lang: "" } });
+    expect(defaultStudioDocumentTitle("새 웹툰")).toBe("새 웹툰 작업 문서");
+    vi.stubGlobal("document", { documentElement: { lang: "ko-KR" } });
+    expect(defaultStudioDocumentTitle("새 웹툰")).toBe("새 웹툰 작업 문서");
+    vi.stubGlobal("document", { documentElement: { lang: "en" } });
+    expect(defaultStudioDocumentTitle("New webtoon")).toBe("New webtoon draft");
   });
 });

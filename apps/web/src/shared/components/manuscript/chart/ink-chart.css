@@ -1,0 +1,113 @@
+/*
+ * 도표 판(ink-chart-) — 종이 판 위의 먹 글자·먹 윤곽, 판 색은 망점 면에만.
+ * 값 글자는 Space Grotesk 고정폭 13px. 판 너비 520px 미만이면 이름표가 막대 위로 올라간다(그리는 쪽에서 계산).
+ */
+
+.ink-chart { --ink-chart-num: var(--font-display, "Space Grotesk"), var(--font-sans, sans-serif); }
+.ink-chart .ms-sheet__paper { display: flex; flex-direction: column; gap: 0.625rem; }
+.ink-chart__stamp { position: absolute; top: 0.625rem; right: 0.875rem; z-index: 2; }
+.ink-chart__slug {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: color-mix(in oklab, var(--print-ink) 62%, var(--print-paper));
+}
+.ink-chart__title {
+  margin: 0;
+  padding-right: 4.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  word-break: keep-all;
+  color: var(--print-ink);
+}
+.ink-chart__body { min-width: 0; }
+
+/* 표로 보기: 접힌 진짜 표. 여는 단추는 44px. */
+.ink-chart__table { border-top: 1px solid color-mix(in oklab, var(--print-ink) 22%, transparent); }
+.ink-chart__table-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem 0 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--print-ink);
+  cursor: pointer;
+}
+.ink-chart__table-toggle:focus-visible { outline: 2px solid var(--print-ink); outline-offset: 2px; border-radius: 2px; }
+.ink-chart__table table { width: 100%; margin-bottom: 0.25rem; border-collapse: collapse; font-size: 0.8125rem; color: var(--print-ink); }
+.ink-chart__table :is(th, td) { padding: 0.375rem 0.5rem; text-align: left; border-bottom: 1px solid color-mix(in oklab, var(--print-ink) 14%, transparent); }
+.ink-chart__table thead th { font-weight: 700; border-bottom-color: var(--print-ink); }
+.ink-chart__table td { font-family: var(--ink-chart-num); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* ── 작은 배수 막대 ── */
+.ink-bars, .ink-split { width: 100%; min-width: 0; color: var(--print-ink); }
+.ink-bars > svg, .ink-split__art > svg { display: block; overflow: visible; }
+.ink-bars text, .ink-split text { dominant-baseline: central; fill: currentColor; font-size: 13px; }
+.ink-bars__head { font-weight: 700; dominant-baseline: auto; }
+.ink-bars__cat { fill-opacity: 0.74; }
+.ink-bars__cat[data-strong] { fill-opacity: 1; font-weight: 700; }
+.ink-bars__axis { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.ink-bars__bar[data-strong] { stroke: currentColor; stroke-width: 1; }
+.ink-bars__val { font-family: var(--ink-chart-num); font-variant-numeric: tabular-nums; font-weight: 600; }
+.ink-bars__ring { fill: none; stroke: currentColor; stroke-width: 1.5; opacity: 0; }
+.ink-bars__mark { outline: none; }
+.ink-bars__mark:focus-visible .ink-bars__ring { opacity: 1; }
+.ink-bars__note path { fill: var(--print-paper); stroke: currentColor; stroke-width: 1.2; }
+.ink-bars__note text { font-size: 12px; font-weight: 600; }
+.ink-bars__colhead { font-size: 12px; fill-opacity: 0.74; dominant-baseline: auto; }
+.ink-bars__colhead[data-strong] { fill-opacity: 1; font-weight: 700; }
+.ink-bars__underline { fill: none; stroke: currentColor; stroke-width: 2; }
+.ink-bars__yes { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ink-bars__no { fill: none; stroke: currentColor; stroke-opacity: 0.45; stroke-width: 1; }
+.ink-bars__dash { fill: none; stroke: currentColor; stroke-opacity: 0.6; stroke-width: 1.4; }
+
+/* ── 분할 막대 ── */
+.ink-split { display: flex; flex-direction: column; gap: 0.5rem; }
+.ink-split__art { position: relative; }
+.ink-split__hero { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; }
+.ink-split__hero-num { font-family: var(--ink-chart-num); font-size: 2.125rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.ink-split__hero-label { font-size: 0.8125rem; opacity: 0.74; }
+.ink-split__row { font-weight: 600; fill-opacity: 0.8; }
+.ink-split__seg[data-fill="plate"] .ink-split__face { stroke: currentColor; stroke-width: 1; }
+.ink-split__in { font-weight: 700; font-family: var(--ink-chart-num), var(--font-sans, sans-serif); font-variant-numeric: tabular-nums; }
+.ink-split__in[data-on="ink"] { fill: var(--print-paper); }
+.ink-split__in[data-on="dots"] { paint-order: stroke; stroke: var(--print-paper); stroke-width: 3px; stroke-linejoin: round; }
+.ink-split__out text { font-size: 12px; }
+.ink-split__swatch { stroke: currentColor; stroke-width: 0.8; }
+.ink-split__stamp { position: absolute; z-index: 2; pointer-events: none; }
+.ink-split[data-bare] .ink-split__in { font-size: 12px; }
+/* 판 밖에 홀로 놓인 띠(장르 띠)는 종이 띠 한 장 위에 찍는다 — 어두운 테마에서도 먹이 보인다. */
+.ink-split[data-bare] {
+  padding: 3px;
+  background: var(--print-paper);
+  border: 1px solid color-mix(in oklab, var(--print-ink) 50%, transparent);
+  border-radius: 2px;
+}
+
+/* ── 가는 분할 띠(카드 가장자리) ── */
+.ink-tape { display: flex; gap: 2px; width: 100%; background: var(--print-paper); }
+.ink-tape > i { flex: 1 1 0; min-width: 0; }
+.ink-tape > i[data-fill="ink"] { background: var(--print-ink); }
+.ink-tape > i[data-fill="plate"] { background: var(--print-plate); }
+.ink-tape > i[data-fill="tint"] { background: color-mix(in oklab, var(--print-plate) 42%, var(--print-paper)); }
+.ink-tape > i[data-active] { box-shadow: inset 0 -2px 0 var(--print-ink); }
+
+/* 강제 색: 먹 = 글자색, 종이 = 바탕. 망점은 ms-core.css 가 빗금 두 종으로 바꾼다. */
+@media (forced-colors: active) {
+  .ink-bars, .ink-split { forced-color-adjust: none; color: CanvasText; }
+  .ink-bars__note path { fill: Canvas; }
+  .ink-split[data-bare] { background: Canvas; border-color: CanvasText; }
+  .ink-tape { forced-color-adjust: none; background: Canvas; }
+  .ink-tape > i[data-fill="ink"] { background: CanvasText; }
+  .ink-tape > i:is([data-fill="plate"], [data-fill="tint"]) { background: repeating-linear-gradient(45deg, CanvasText 0 1px, Canvas 1px 4px); }
+  .ink-tape > i[data-fill="tint"] { background: repeating-linear-gradient(-45deg, CanvasText 0 1px, Canvas 1px 7px); }
+  .ink-split__in[data-on="ink"] { fill: Canvas; }
+  .ink-split__in[data-on="dots"] { stroke: Canvas; }
+  .ink-chart__table-toggle:focus-visible { outline-color: Highlight; }
+}

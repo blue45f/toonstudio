@@ -2,5 +2,7 @@
   "app.name": "ტონსტუდია",
   "app.brandBeta": "ბეტა სერვისი  მონაცემები და მახასიათებლები შეიძლება შეიცვალოს",
   "app.loading": "დატვირთვა",
-  "app.skipToContent": "მთავარ შიგთავსზე გადასვლა"
+  "app.skipToContent": "მთავარ შიგთავსზე გადასვლა",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

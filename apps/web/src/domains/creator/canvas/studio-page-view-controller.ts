@@ -81,6 +81,37 @@ export function beginStudioFitTween(host: HTMLElement | null | undefined, wrap: 
   observer.observe(host);
 }
 
+/**
+ * 맞춤 계열(너비 맞춤·원고 전체 보기 ⌘0·화면 리셋·캔버스만 보기 진입)의 배율 상한.
+ * 맞춤은 원고를 화면에 담는 동작이라 확대하지 않는다: 화면이 원고보다 넓으면 100%로 두고, 좁으면 줄인다.
+ * 사용자가 직접 확대하는 경로(휠·핀치·+·선택 영역으로 확대)는 이 상한을 쓰지 않는다.
+ */
+export const STUDIO_FIT_MAXIMUM_SCALE = 1;
+
+export interface StudioPageFitInput {
+  /** `width`: 폭만 맞춘다(세로로 긴 웹툰 원고). `viewport`: 가로·세로 모두 화면 안에 담는다. */
+  readonly kind: "width" | "viewport";
+  readonly viewportWidth: number;
+  readonly viewportHeight: number;
+  readonly documentWidth: number;
+  readonly documentHeight: number;
+  readonly rotation?: number;
+}
+
+/** 맞춤 계열이 모두 지나는 배율 계산. 상한은 {@link STUDIO_FIT_MAXIMUM_SCALE}. */
+export function resolveStudioPageFitScale(input: StudioPageFitInput): number {
+  return input.kind === "width"
+    ? fitStudioViewToWidth(input.viewportWidth, input.documentWidth, STUDIO_FIT_MAXIMUM_SCALE)
+    : fitStudioViewToViewport(
+        input.viewportWidth,
+        input.viewportHeight,
+        input.documentWidth,
+        input.documentHeight,
+        STUDIO_FIT_MAXIMUM_SCALE,
+        input.rotation ?? 0,
+      );
+}
+
 export interface UseStudioPageViewControlsOptions {
   readonly viewTransformSuppressed: boolean;
   readonly viewTransformSuppressedRef: MutableRefObject<boolean>;
@@ -167,26 +198,32 @@ export function useStudioPageViewControls({
   function fitCanvasToWidth() {
     if (viewTransformSuppressed || zoomLockedRef.current) return;
     const wrap = wrapRef.current;
-    const maximumScale = isFullscreen || maximized || mobileImmersive || canvasOnlyMode ? 4 : 2.5;
     beginStudioFitTween(zoomHostRef?.current, wrap);
-    if (wrap) setScale(fitStudioViewToWidth(wrap.clientWidth, studioViewDocumentWidth, maximumScale));
+    if (wrap) {
+      setScale(resolveStudioPageFitScale({
+        kind: "width",
+        viewportWidth: wrap.clientWidth,
+        viewportHeight: wrap.clientHeight,
+        documentWidth: studioViewDocumentWidth,
+        documentHeight: canvasH,
+      }));
+    }
     setZoom(1);
   }
 
   function fitCanvasToViewport() {
     if (viewTransformSuppressed || zoomLockedRef.current) return;
     const wrap = wrapRef.current;
-    const maximumScale = isFullscreen || maximized || mobileImmersive || canvasOnlyMode ? 4 : 2.5;
     beginStudioFitTween(zoomHostRef?.current, wrap);
     if (wrap) {
-      setScale(fitStudioViewToViewport(
-        wrap.clientWidth,
-        wrap.clientHeight,
-        CANVAS_W,
-        canvasH,
-        maximumScale,
-        canvasRotation,
-      ));
+      setScale(resolveStudioPageFitScale({
+        kind: "viewport",
+        viewportWidth: wrap.clientWidth,
+        viewportHeight: wrap.clientHeight,
+        documentWidth: CANVAS_W,
+        documentHeight: canvasH,
+        rotation: canvasRotation,
+      }));
       wrap.scrollLeft = 0;
       wrap.scrollTop = 0;
     }
@@ -217,8 +254,13 @@ export function useStudioPageViewControls({
     if (viewTransformSuppressed || zoomLockedRef.current) return;
     const wrap = wrapRef.current;
     if (wrap) {
-      const maximumScale = isFullscreen || maximized || mobileImmersive || canvasOnlyMode ? 4 : 2.5;
-      setScale(fitStudioViewToWidth(wrap.clientWidth, CANVAS_W, maximumScale));
+      setScale(resolveStudioPageFitScale({
+        kind: "width",
+        viewportWidth: wrap.clientWidth,
+        viewportHeight: wrap.clientHeight,
+        documentWidth: CANVAS_W,
+        documentHeight: canvasH,
+      }));
       wrap.scrollLeft = 0;
       wrap.scrollTop = 0;
     }

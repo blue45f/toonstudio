@@ -191,10 +191,10 @@ export function StudioInspectorAsideShell({
           inert={isMobile && mobileSheet !== "props" ? true : undefined}
           className={cn(
             "flex min-h-0 flex-col gap-2 overscroll-contain [scrollbar-gutter:stable]",
-            "fixed inset-x-0 bottom-0 z-[60] overflow-y-auto rounded-t-3xl border border-line bg-panel p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-[transform,height,max-height] duration-300 ease-out motion-reduce:transition-none",
+            "fixed inset-x-0 bottom-0 z-[60] overflow-y-auto rounded-t-3xl border border-line bg-panel p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-[transform,height,max-height] ease-[var(--ease-drawer)] motion-reduce:transition-none [:root[data-input-modality=keyboard]_&]:transition-none",
             "lg:static lg:z-auto lg:max-h-none lg:min-h-0 lg:flex-none lg:self-stretch lg:overflow-y-auto lg:rounded-none lg:border lg:border-y-0 lg:border-line lg:bg-panel/50 lg:p-2 lg:shadow-none lg:transition-none lg:translate-y-0",
             inspectorDockSide === "left" ? "lg:border-l-0" : "lg:border-r-0",
-            mobileSheet === "props" ? "translate-y-0" : "translate-y-full",
+            mobileSheet === "props" ? "translate-y-0 duration-300" : "translate-y-full duration-200",
             desktopDetached && "lg:h-full lg:w-full lg:flex-1 lg:self-auto lg:border-0 lg:bg-transparent lg:p-0",
             !visibleRightPanelOpen && "lg:hidden",
             inspectorDrawing &&

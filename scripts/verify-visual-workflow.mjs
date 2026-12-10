@@ -31,7 +31,7 @@ try {
     for (let index = 0; index < 6; index += 1) {
       const card = cards.nth(index), image = card.locator('img');
       await image.scrollIntoViewIfNeeded();
-      await expect.poll(() => image.evaluate((element) => element.complete && element.naturalWidth > 0 && element.currentSrc.includes("/brand/workflow-20260928/") && element.getBoundingClientRect().height >= 90)).toBe(true);
+      await expect.poll(() => image.evaluate((element) => element.complete && element.naturalWidth > 0 && element.currentSrc.includes("/brand/manuscript-cards/") && element.getBoundingClientRect().height >= 90)).toBe(true);
       const imageLink = card.locator('.cf-step-image-link');
       await expect(imageLink).toHaveAttribute('href', routes[index]);
       await imageLink.click({ trial: true });

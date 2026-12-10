@@ -71,7 +71,7 @@ export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, co
   }}>
     <summary>
       <Shapes size={20} aria-hidden="true" />
-      <span>{bt("도구", "Tools")}</span>
+      <span>{bt("다른 도구로 시작", "Start with other tools")}</span>
       <ChevronDown size={18} aria-hidden="true" />
     </summary>
     {activated ? <div className="create-start-toolbox-body">

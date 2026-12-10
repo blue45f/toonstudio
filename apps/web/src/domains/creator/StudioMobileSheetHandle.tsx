@@ -94,7 +94,7 @@ export function StudioMobileSheetHandle({
     >
       <span
         aria-hidden
-        className="h-1 w-10 rounded-full bg-line-strong shadow-[0_1px_0_oklch(0.97_0.01_85/0.05)] transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-fg-3 group-focus-visible:w-12 group-focus-visible:bg-accent motion-reduce:transition-none"
+        className="h-1 w-10 rounded-full bg-line-strong shadow-[0_1px_0_color-mix(in_oklch,var(--color-fg)_5%,transparent)] transition-[scale,background-color] duration-150 ease-out group-hover:scale-x-[1.2] group-hover:bg-fg-3 group-focus-visible:scale-x-[1.2] group-focus-visible:bg-accent motion-reduce:transition-none"
       />
     </button>
   );

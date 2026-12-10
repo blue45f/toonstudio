@@ -7,6 +7,7 @@ import { StudioDraftSaveCenter } from "../StudioDraftSaveCenter";
 import { createStudioOpfsMemoryFileSystem, isStudioOpfsError } from "../studio-opfs-filesystem";
 import { resetStudioReliabilityStatus } from "../studio-reliability-status-store";
 import { StudioMenubarStatusSlots } from "../studio-shell/StudioMenubarStatusSlots";
+import { requestStudioSessionSelfCheck } from "./StudioEnduranceGuardChip";
 import {
   createDefaultHistoryOpfsSpillStore,
   createGpuResourceLeakTracker,
@@ -603,7 +604,62 @@ describe("StudioEnduranceGuardChip", () => {
     expect(trigger.getAttribute("data-endurance-compact")).toBe("true");
     expect(trigger.className).toContain("w-11");
     expect(trigger.className).toContain("min-h-11");
+    // 의도된 변경: 캔버스만 보기에서는 정상('안정')인 떠 있는 진단을 폭과 상관없이 띄우지 않는다
+    // (예전에는 md 이상에서 보여 배율 묶음 첫 단추를 덮었다). 이상이 생기면 배율 묶음 위로 올라가 뜬다.
+    const guard = trigger.closest("[data-studio-endurance-guard]");
+    expect(guard?.getAttribute("data-endurance-status")).toBe("healthy");
+    expect(guard?.className.split(/\s+/u)).toContain("hidden");
+    expect(guard?.className).not.toContain("md:inline-flex");
+    expect(guard?.className).toContain("bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4rem)]");
     // 기존 저장 상태 칩도 정상 동작한다.
     expect(screen.getByRole("button", { name: /^저장 상태:/u })).not.toBeNull();
+  });
+
+  it("숨은 정상 칩도 칩 밖의 자가 진단 요청으로 창이 열리고 초점이 창 안으로 간다", () => {
+    render(<StudioEnduranceGuardChip tracker={createGpuResourceLeakTracker()} historyStore={createHistoryOpfsSpillStore({ sessionId: "self-check-request" })} canvasOnlyMode />);
+    const guard = document.querySelector("[data-studio-endurance-guard]");
+    expect(guard?.className.split(/\s+/u)).toContain("hidden");
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    act(() => { requestStudioSessionSelfCheck(); });
+
+    const dialog = screen.getByRole("dialog");
+    expect(guard?.className.split(/\s+/u)).not.toContain("hidden");
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("세션 자가 진단 닫기");
+  });
+
+  it("캔버스만 보기 밖 데스크톱에서는 정상이어도 떠 있는 진단이 남아 진단·GPU 캐시 정리로 갈 수 있다", () => {
+    // 메뉴바 자리가 없는 편집기에서는 이 칩이 진단 대화상자로 가는 유일한 길이다. md 이상에서는 숨기지 않는다.
+    render(<StudioEnduranceGuardChip tracker={createGpuResourceLeakTracker()} historyStore={createHistoryOpfsSpillStore({ sessionId: "desktop-healthy" })} />);
+    const trigger = screen.getByRole("button", { name: /^세션 자가 진단:/u });
+    const guard = trigger.closest("[data-studio-endurance-guard]");
+    expect(guard?.getAttribute("data-endurance-status")).toBe("healthy");
+    expect(guard?.getAttribute("data-studio-endurance-placement")).toBe("floating");
+    const classes = guard?.className.split(/\s+/u) ?? [];
+    expect(classes).toContain("hidden");
+    expect(classes).toContain("md:inline-flex");
+    expect(guard?.className).toContain("bottom-[max(0.75rem,env(safe-area-inset-bottom))]");
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "장시간 세션 자가 진단" });
+    expect(within(dialog).getByRole("button", { name: /미사용 GPU 캐시 정리/u })).not.toBeNull();
+  });
+
+  it("이상이 있으면 떠 있는 진단을 보이고, 영어 화면에서는 접근 이름도 영어다", async () => {
+    const tracker = createGpuResourceLeakTracker();
+    tracker.recordFrameSample(26); // ~38 fps → 주의
+    const { useI18n } = await import("@/shared/lib/i18n-core");
+    const previous = useI18n.getState().lang;
+    act(() => { useI18n.getState().setLang("en"); });
+    try {
+      render(<StudioEnduranceGuardChip tracker={tracker} historyStore={createHistoryOpfsSpillStore({ sessionId: "warn-en" })} canvasOnlyMode />);
+      const trigger = screen.getByRole("button", { name: /^Session self-check:/u });
+      const guard = trigger.closest("[data-studio-endurance-guard]");
+      expect(guard?.getAttribute("data-endurance-status")).toBe("warning");
+      expect(guard?.className.split(/\s+/u)).not.toContain("hidden");
+      expect(trigger.getAttribute("aria-label")).not.toMatch(/[가-힣]/u);
+    } finally {
+      act(() => { useI18n.getState().setLang(previous); });
+    }
   });
 });

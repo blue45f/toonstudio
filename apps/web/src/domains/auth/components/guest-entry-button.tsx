@@ -21,20 +21,17 @@ function GuestEntryVisual({
   className,
   variant,
   label,
-  hint,
   onClick,
 }: {
   readonly className?: string;
   readonly variant: "primary" | "ghost";
   readonly label: string;
-  readonly hint: string;
   readonly onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${label} — ${hint}`}
       className={cn(
         "group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold outline-none transition-[background-color,border-color,box-shadow,transform] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]",
         variant === "primary"
@@ -49,9 +46,6 @@ function GuestEntryVisual({
         className="transition-transform group-hover:translate-x-0.5"
       />
       <span>{label}</span>
-      {variant === "ghost" && (
-        <span className="text-xs font-normal text-fg-3">· {hint}</span>
-      )}
     </button>
   );
 }
@@ -63,11 +57,9 @@ function RouterGuestEntry({
   className,
   variant,
   label,
-  hint,
 }: Required<Pick<GuestEntryButtonProps, "next" | "variant">> &
   Pick<GuestEntryButtonProps, "onDone" | "className"> & {
     readonly label: string;
-    readonly hint: string;
   }) {
   const navigate = useNavigate();
   return (
@@ -75,7 +67,6 @@ function RouterGuestEntry({
       className={className}
       variant={variant}
       label={label}
-      hint={hint}
       onClick={() => {
         startGuestSession();
         onDone?.();
@@ -95,18 +86,15 @@ function PlainGuestEntry({
   className,
   variant,
   label,
-  hint,
 }: Required<Pick<GuestEntryButtonProps, "next" | "variant">> &
   Pick<GuestEntryButtonProps, "onDone" | "className"> & {
     readonly label: string;
-    readonly hint: string;
   }) {
   return (
     <GuestEntryVisual
       className={className}
       variant={variant}
       label={label}
-      hint={hint}
       onClick={() => {
         startGuestSession();
         onDone?.();
@@ -135,13 +123,9 @@ export function GuestEntryButton({
   variant = "ghost",
 }: GuestEntryButtonProps) {
   const inRouter = useInRouterContext();
-  const label = translateBilingualPair(SCOPE, "게스트로 시작하기", "Continue as guest");
-  const hint = translateBilingualPair(
-    SCOPE,
-    "로그인 없이 둘러보기",
-    "Explore without signing in",
-  );
-  const shared = { next, onDone, className, variant, label, hint };
+  // "게스트로 시작하기 · 로그인 없이 둘러보기"는 같은 말을 두 번 했다. 하는 일을 그대로 부르는 한 마디만 쓴다.
+  const label = translateBilingualPair(SCOPE, "로그인 없이 둘러보기", "Explore without signing in");
+  const shared = { next, onDone, className, variant, label };
   return inRouter
     ? <RouterGuestEntry {...shared} />
     : <PlainGuestEntry {...shared} />;

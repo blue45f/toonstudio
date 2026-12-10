@@ -292,8 +292,8 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
         if (Array.isArray(data) && data.length > 0) setCharacters(data);
       })
       .catch((err) => {
-        // 정적 폴백이 이미 있으므로 사용자에겐 에러를 띄우지 않는다(콘솔에만 기록).
-        console.error("캐릭터 정보 API 로드 실패 — 내장 정적 목록 사용:", err);
+        // 정적 폴백이 이미 있어 처리된 실패다 — 사용자 화면과 콘솔 오류 없이 경고로만 남긴다.
+        console.warn("캐릭터 정보 API 로드 실패 — 내장 정적 목록 사용:", err);
         setCharacters((prev) => (prev.length > 0 ? prev : getCharacters()));
       });
   };

@@ -118,7 +118,7 @@ export function AccessibilityPage() {
     <PageShell surfaceKind="legal">
       <header className="max-w-3xl">
         <p className="eyebrow text-accent">{copy.eyebrow}</p>
-        <h1 className="mt-3 text-pretty font-display text-[clamp(2rem,6vw,4.1rem)] font-bold leading-[1] tracking-[-0.05em] text-fg">{copy.title}</h1>
+        <h1 className="mt-3 text-balance break-keep font-sans text-[clamp(2rem,6vw,3.25rem)] font-bold leading-[1.1] tracking-[-0.045em] text-fg">{copy.title}</h1>
         <p className="mt-4 text-sm leading-7 text-fg-2 sm:text-base">{copy.body}</p>
       </header>
 

@@ -1,7 +1,8 @@
 /**
  * 모집 올리기 폼(맥락 칸 안, 모달 아님). 서버가 빈 값을 조용히 채우지 않게 제목 2자·금액 5,000원을 여기서 막고,
  * 장르는 "정하지 않음"이면 빈 값으로 보낸다. 스튜디오 이름 칸은 두지 않는다(데이터 쪽이 올리는 사람의 표시 이름을 보낸다).
- * 선택 옵션으로 구인·의뢰 게시판(`/collaborate`)에도 정식 공고를 함께 등록할 수 있다.
+ * 선택 옵션으로 구인·의뢰 게시판(`/collaborate`)에도 정식 공고를 함께 등록할 수 있다. 맨 윗줄은 그 선택에 따라 올라가는 곳을 말한다.
+ * 게시판 등록이 실패하면 광장에도 올리지 않고 폼을 연 채 그 자리에 알린다(반만 올라간 채 조용히 넘어가지 않는다).
  */
 
 import { Minus, Plus } from "lucide-react";
@@ -54,6 +55,7 @@ export function PlazaPostComposer(props: PlazaPostComposerProps) {
   const [workMode, setWorkMode] = useState<CollaborationMode>("remote");
   const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false);
+  const [boardFailed, setBoardFailed] = useState(false);
 
   const titleShort = title.trim().length < 2;
   const rateLow = !Number.isFinite(rate) || rate < PLAZA_RATE_MIN;
@@ -65,6 +67,7 @@ export function PlazaPostComposer(props: PlazaPostComposerProps) {
     setTried(true);
     if (titleShort || rateLow || roleCode === null || offline || sending) return;
     setSending(true);
+    setBoardFailed(false);
     try {
       const cleanTitle = title.trim();
       const roundedRate = Math.round(rate);
@@ -78,6 +81,10 @@ export function PlazaPostComposer(props: PlazaPostComposerProps) {
           urgent,
           workMode,
         });
+        if (collaborationPostId === null) {
+          setBoardFailed(true);
+          return;
+        }
       }
       await props.onSubmit({
         title: cleanTitle,
@@ -101,7 +108,7 @@ export function PlazaPostComposer(props: PlazaPostComposerProps) {
 
   return (
     <form className="flex flex-col gap-4 p-3 [word-break:keep-all]" onSubmit={submit} noValidate data-plaza-composer>
-      <p className="text-sm text-fg-2">{pc("compose.only")}</p>
+      <p className="text-sm text-fg-2" data-plaza-compose-where>{pc(syncBoard ? "compose.onlyBoard" : "compose.only")}</p>
       <div className={field}>
         <label htmlFor={`${ids}-title`} className={labelCls}>{pc("compose.title")}</label>
         <input
@@ -169,18 +176,22 @@ export function PlazaPostComposer(props: PlazaPostComposerProps) {
       </label>
 
       {/* 정식 구인·의뢰 게시판 동시 등록 옵션 */}
-      <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas p-3">
+      <div className="flex flex-col gap-1 border-t border-line pt-3">
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-fg">
           <input
             type="checkbox"
             data-testid="plaza-sync-board-checkbox"
             checked={syncBoard}
-            onChange={(event) => setSyncBoard(event.target.checked)}
+            onChange={(event) => {
+              setSyncBoard(event.target.checked);
+              setBoardFailed(false);
+            }}
             className="size-5 accent-[var(--color-fg)]"
           />
           <span>{pc("board.syncLabel")}</span>
         </label>
         <p className="text-xs text-fg-3">{pc("board.syncHint")}</p>
+        {boardFailed ? <p className={errorCls} role="alert">{pc("board.syncFail")}</p> : null}
         {syncBoard ? (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <label htmlFor={`${ids}-workmode`} className="text-xs font-medium text-fg-2">
@@ -202,7 +213,7 @@ export function PlazaPostComposer(props: PlazaPostComposerProps) {
 
       <p className="text-sm text-fg-3">{pc("money")}</p>
       {offline ? <p className="text-sm text-fg-2">{pc("live.offline")}</p> : null}
-      <div className="sticky bottom-[calc(var(--site-bottom-tabs-height,0px)+8px)] flex gap-2 bg-canvas py-1 lg:static lg:bg-transparent">
+      <div className="sticky bottom-[calc(var(--site-bottom-tabs-height,0px)+8px)] flex gap-2 bg-canvas py-1 lg:bottom-0 lg:bg-panel lg:py-3">
         <button
           type="submit"
           aria-disabled={offline || sending}

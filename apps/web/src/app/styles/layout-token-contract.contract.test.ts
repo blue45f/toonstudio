@@ -659,7 +659,8 @@ describe("브레이크포인트 표준 경계 계약 (BP)", () => {
     expect(publicShell).not.toMatch(/@media \(width >= 1024px\)\s*\{\s*\.site-header__primary/u);
     expect(mobileNavigation).toContain(`min-[${navigationDesktop}px]:hidden`);
     expect(mobileNavigation).toContain("isMobileViewport && !hideBottomTabs");
-    expect(siteHeader).toContain(`backdrop-blur-xl min-[${navigationDesktop}px]:hidden`);
+    // 하단 탭 자리표시 면도 불투명 bg-panel이다(유리 없음). 같은 1180px 경계에서 숨는다.
+    expect(siteHeader).toContain(`bg-panel min-[${navigationDesktop}px]:hidden`);
     expect(siteMenu).toContain(`@media (min-width: ${navigationDesktop}px)`);
     for (const sheet of [sitewide, mobileFirstShell]) {
       expect(sheet).toContain(`@media (max-width: ${navigationMobile}px)`);

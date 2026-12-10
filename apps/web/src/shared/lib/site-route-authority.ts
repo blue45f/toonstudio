@@ -158,7 +158,7 @@ export const SITE_ROUTE_AUTHORITIES = Object.freeze([
   route({
     id: "studio-character-onboarding",
     path: "/onboarding/character",
-    titleKey: "route.studio",
+    titleKey: "route.characterOnboarding",
     label: { ko: "캐릭터 선택", en: "Choose character" },
     description: { ko: "서비스와 가상스튜디오에서 사용할 내 캐릭터 선택", en: "Choose your identity for the service and virtual studio" },
     purpose: "create",
@@ -307,7 +307,7 @@ export const SITE_ROUTE_AUTHORITIES = Object.freeze([
   route({
     id: "studio-home",
     path: "/studio",
-    titleKey: "route.studio",
+    titleKey: "route.myWork",
     label: { ko: "내 작업", en: "My work" },
     description: {
       ko: "최근 작품·공유 작업·복구 항목을 한곳에서",

@@ -124,6 +124,33 @@ describe("exclusive panel mutex and responsive layout rules", () => {
     expect(viewSrc).toContain("const clarityMobileChrome = Boolean(clarity?.active && isMobile && !isTablet);");
   });
 
+  it("캔버스만 보기는 폭과 상관없이 떠 있는 묶음을 걷고(저장은 실패·오프라인만), 태블릿 쉬는 화면에는 기기 안내 알약이 없다", () => {
+    // 폰 전용이던 숨김 규칙과 같은 뜻을 데스크톱·태블릿 가로에도 준다(미디어 조건 없는 규칙).
+    const ruleStart = tabletCss.indexOf("html[data-studio-canvas-only=true] :is(");
+    const canvasOnlyRule = ruleStart < 0 ? "" : tabletCss.slice(ruleStart, tabletCss.indexOf("){display:none}", ruleStart) + 15);
+    expect(canvasOnlyRule).not.toBe("");
+    for (const target of [
+      '[data-studio-shell-floating-target="document-tools"]',
+      '[data-studio-endurance-guard][data-endurance-status="healthy"]',
+      '[data-studio-shell-view-options="true"]:not(:has([aria-expanded="true"]))',
+      '[data-studio-mobile-full-edit-notice][data-studio-mobile-notice-compact="true"]',
+      '[data-studio-draft-save-phase="local-only"]',
+      '[data-studio-draft-save-phase="saved"]',
+    ]) expect(canvasOnlyRule).toContain(target);
+    for (const keep of ["offline", "server-risk", "local-risk", "blocked", "load-risk"]) {
+      expect(canvasOnlyRule).not.toContain(`[data-studio-draft-save-phase="${keep}"]`);
+    }
+    expect(tabletCss).toContain('html[data-studio-canvas-only=true] [data-studio-selection-command-reserve="true"]{visibility:hidden}');
+    expect(tabletCss).toContain('html:has(#studio-app-shell[data-studio-drawing-clarity-tablet=true]) [data-studio-mobile-full-edit-notice][data-studio-mobile-notice-compact="true"]{display:none}');
+  });
+
+  it("태블릿에서 캔버스만 보기로 시작해도 펜 질문을 붙인다(셸 속성이 아니라 태블릿 셸 판정으로 마운트)", () => {
+    // 캔버스만 보기에서는 clarity.active가 꺼져 data-studio-drawing-clarity-tablet이 빠진다. 펜 질문이 그 값에 묶이면 묻지 못했다.
+    expect(viewSrc).toContain("const clarityPenPromptMounted = Boolean(clarity?.available && tabletShell);");
+    expect(viewSrc).toMatch(/\{clarityPenPromptMounted \? <Suspense fallback=\{null\}><StudioDrawingTabletPenPrompt /u);
+    expect(viewSrc).not.toMatch(/\{clarityTablet \? <Suspense fallback=\{null\}><StudioDrawingTabletPenPrompt /u);
+  });
+
   it("태블릿 셸은 44px 조작을 지키고, 이상 없는 세션 진단·혼자일 때의 '함께 작업' 칩을 캔버스 위에 띄우지 않는다", () => {
     expect(tabletCss).toMatch(/\[data-studio-drawing-clarity-tablet=true\] :is\(\.studio-drawing-clarity-header,\.studio-drawing-clarity-context-row,\.studio-drawing-clarity-rail\) :is\(button,\[role=button\],summary,select\)\{\s*min-height:44px;\s*min-width:44px;/u);
     expect(tabletCss).toContain("[data-studio-drawing-clarity-tablet=true] [data-studio-endurance-guard][data-endurance-status=healthy]{display:none}");

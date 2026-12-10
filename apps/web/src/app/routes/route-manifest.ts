@@ -140,7 +140,7 @@ export const appRoutes: AppRouteMeta[] = [
   { path: "/creators", label: "route.creators", canonicalSurfaceId: "community", surfaceRole: "창작자 — 창작자 디렉터리 표면", tier: "contextual", stage: "discover" },
   { path: "/messages", label: "route.messages", canonicalSurfaceId: "community", surfaceRole: "메시지 — 이용자끼리 대화를 주고받는 표면", tier: "contextual", stage: "discover" },
   // 제작
-  { path: "/studio", label: "route.studio", canonicalSurfaceId: "create", surfaceRole: "스튜디오 허브 — 작품 제작의 정본 입구", tier: "primary", stage: "produce" },
+  { path: "/studio", label: "route.myWork", canonicalSurfaceId: "create", surfaceRole: "스튜디오 허브 — 작품 제작의 정본 입구", tier: "primary", stage: "produce" },
   { path: "/studio/new", label: "route.studioNew", canonicalSurfaceId: "create", surfaceRole: "새 작품 — 작품 만들기를 시작하는 표면", tier: "contextual", stage: "produce" },
   { path: "/studio/import", label: "route.studioImport", canonicalSurfaceId: "create", surfaceRole: "가져오기 — 외부 원고를 불러오는 표면", tier: "contextual", stage: "produce" },
   { path: "/studio/templates", label: "route.studioTemplates", canonicalSurfaceId: "create", surfaceRole: "템플릿 — 제작 템플릿을 고르는 표면", tier: "contextual", stage: "produce" },

@@ -5,7 +5,7 @@ import "./studio-host-status-i18n";
 import { hostErrorText } from "./status-i18n/studio-host-reason-i18n";
 import { resolveStudioShortcutAnnouncement } from "./status-i18n/studio-producer-error-i18n-shortcut";
 import { resolveStudioVectorFillPlanFailure, resolveStudioVectorReferenceErrorFromCause } from "./status-i18n/studio-producer-error-i18n-vector";
-import { formatI18nTemplate, getActiveI18nLocale, translateBilingualValueForActiveLocale, translateCurrentStaticSourceText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { getActiveI18nLocale, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useUserAi, userAiLegacySettings } from "@/shared/ai/user-ai-store";
 import { applyStudioTaskWorkspace, studioTaskWorkspaceId } from "./studio-task-workspace";
 import { readStudioLocalCanvasSeed, studioLocalCanvasSeedPage } from "./studio-local-canvas-seed";
@@ -15150,7 +15150,7 @@ const puppetWarpArmed =
         planned = planStudioComicNativePageInsertion({ pages, afterPageId: activePage.id,
           items: layoutForApply.items, nextCanvasH: layoutForApply.nextCanvasH, allocateId: uid,
           textAiProvenance: scenarioResult.textAiProvenance });
-      } catch (cause) { setScenarioError(cause instanceof Error ? cause.message : "새 원고 페이지를 준비하지 못했어요."); return false; }
+      } catch (cause) { setScenarioError(cause instanceof Error ? cause.message : t("studio.hostStatus.scenarioNewPagePrepareFailed", "새 원고 페이지를 준비하지 못했어요.")); return false; }
       if (!commitPages(planned.pages)) {
         setScenarioError(t("studio.hostStatus.scenarioNewPageApplyFailed", "새 페이지에 시나리오를 적용하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
         return false;
@@ -19808,7 +19808,7 @@ function clearSelectionForEdit() {
     );
   }
 
-  // 모바일 한 손 모드에서 퀵 메뉴 트리거 자체를 DOM 순서로 좌/우 끝에 옮긴다.
+  // 모바일 한 손 모드에서 엄지 메뉴 트리거 자체를 DOM 순서로 좌/우 끝에 옮긴다.
   // flex-row-reverse를 쓰지 않아 보이는 순서와 키보드/스위치 제어 순서가 항상 일치한다.
   // useMemo: 모바일 독 memo 자식 prop 안정성 — 클로저가 stable setter만 사용한다.
   const mobileQuickActionsButton: ReactNode = useMemo(() => (
@@ -19824,7 +19824,7 @@ function clearSelectionForEdit() {
       }}
       aria-haspopup="menu"
       aria-expanded={quickActionsOpen}
-      aria-label={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioCuttoonEditorHost", "ko", "퀵 메뉴 · {v0} 엄지 위치"), { v0: String(workspaceControlSide === "left" ? "왼쪽" : "오른쪽") })}
+      aria-label={workspaceControlSide === "left" ? bi("엄지 메뉴 · 왼쪽", "Thumb menu · Left") : bi("엄지 메뉴 · 오른쪽", "Thumb menu · Right")}
       className={mobileBarBtn(quickActionsOpen)}
     >
       <Command
@@ -19833,7 +19833,7 @@ function clearSelectionForEdit() {
         aria-hidden
         className={studioChromeIconClass({ tone: "default" })}
       />
-      <span>{translateCurrentStaticSourceText("domains.creator.StudioCuttoonEditorHost", "ko", "퀵 메뉴")}</span>
+      <span>{bi("엄지 메뉴", "Thumb menu")}</span>
     </button>
   ), [openStudioQuickActionsAt, quickActionsOpen, workspaceControlSide]);
 
@@ -22747,7 +22747,7 @@ function clearSelectionForEdit() {
           <Suspense fallback={aiSuperSuiteOpen ? (
             <div className="fixed inset-0 z-[120] grid place-items-center bg-bg/80 p-4 backdrop-blur-sm" role="status">
               <div className="rounded-xl border border-line bg-panel px-4 py-3 text-sm font-semibold text-fg shadow-xl">
-                {translateCurrentStaticSourceText("domains.creator.StudioCuttoonEditorHost", "ko", "AI 웹툰 레시피 도구를 여는 중…")}<button type="button" className="ml-3 min-h-11 rounded-lg border border-line px-3" onClick={() => setAiSuperSuiteOpen(false)}>{translateCurrentStaticSourceText("domains.creator.StudioCuttoonEditorHost", "ko", "열기 취소")}</button>
+                {bi("AI 웹툰 레시피 도구를 여는 중…", "Opening AI webtoon recipe tools…")}<button type="button" className="ml-3 min-h-11 rounded-lg border border-line px-3" onClick={() => setAiSuperSuiteOpen(false)}>{bi("열기 취소", "Cancel opening")}</button>
               </div>
             </div>
           ) : null}>

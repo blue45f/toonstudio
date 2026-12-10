@@ -1,11 +1,14 @@
 /**
  * 작업대 머리 줄. 보이는 제목 없이 연결 상태 글로 시작한다(제목은 바로 위 보기 전환 줄이 이미 말한다).
  * "실시간"은 스트림이 붙어 있고 서버 값이 새로울 때(live)만 나온다.
+ * [⋯] 메뉴: 예시 · 광장 명소 넷(바닥의 명소와 같은 일 — 키보드·낭독기 길) · 수업 보드. 열면 첫 항목에 초점, 위·아래 화살표로 옮긴다.
  */
 
 import { MoreHorizontal } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
 
+import { PlazaLandmarkMenuItems } from "./avatar/PlazaLandmarkMenuItems";
 import { usePlazaCopy } from "./plaza-copy";
 import type { PlazaLiveness } from "./plaza-types";
 
@@ -43,6 +46,11 @@ function LivenessMark({ liveness }: { readonly liveness: PlazaLiveness }) {
   return null;
 }
 
+/** 화면 폭에 따라 숨는 항목(예시는 넓은 화면에서 머리 줄에 있다)은 건너뛴다. */
+function visibleMenuItems(menu: HTMLElement | null): HTMLElement[] {
+  return [...(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])].filter((item) => getComputedStyle(item).display !== "none");
+}
+
 function useLoadingPhase(liveness: PlazaLiveness): "hidden" | "loading" | "slow" {
   const [phase, setPhase] = useState<"hidden" | "loading" | "slow">("hidden");
   useEffect(() => {
@@ -67,8 +75,34 @@ export function PlazaStatusLine(props: PlazaStatusLineProps) {
   const menuRootRef = useRef<HTMLDivElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
+  const menuRef = useRef<HTMLDivElement>(null);
+  const items = () => visibleMenuItems(menuRef.current);
+  const closeMenu = (returnFocus: boolean) => {
+    setMenuOpen(false);
+    if (returnFocus) menuTriggerRef.current?.focus({ preventScroll: true });
+  };
+  const onMenuKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      closeMenu(true);
+      return;
+    }
+    const list = items();
+    if (list.length === 0) return;
+    const index = list.indexOf(document.activeElement as HTMLElement);
+    let next = -1;
+    if (event.key === "ArrowDown") next = (index + 1) % list.length;
+    else if (event.key === "ArrowUp") next = (index + list.length - 1) % list.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = list.length - 1;
+    if (next < 0) return;
+    event.preventDefault();
+    list[next].focus();
+  };
+
   useEffect(() => {
     if (!menuOpen) return undefined;
+    visibleMenuItems(menuRef.current)[0]?.focus({ preventScroll: true });
     const onDown = (event: PointerEvent) => {
       if (menuRootRef.current && !menuRootRef.current.contains(event.target as Node)) setMenuOpen(false);
     };
@@ -117,16 +151,19 @@ export function PlazaStatusLine(props: PlazaStatusLineProps) {
         {menuOpen ? (
           <div
             id={menuId}
+            ref={menuRef}
             role="menu"
             tabIndex={-1}
-            className="absolute right-0 top-full z-20 mt-1 flex min-w-48 flex-col rounded-xl border border-line bg-raised p-1 shadow-[var(--elevation-2)]"
-            onKeyDown={(event) => { if (event.key === "Escape") setMenuOpen(false); }}
+            className="absolute right-0 top-full z-20 mt-1 flex min-w-52 flex-col rounded-xl border border-line bg-raised p-1 shadow-[var(--elevation-2)]"
+            onKeyDown={onMenuKey}
           >
             {props.showExampleButton ? (
               <button type="button" role="menuitem" className="min-h-11 rounded-lg px-3 text-left text-sm text-fg hover:bg-card md:hidden" onClick={() => { setMenuOpen(false); props.onExampleOn(); }}>
                 {pc("ex.on")}
               </button>
             ) : null}
+            <PlazaLandmarkMenuItems onDone={() => closeMenu(true)} />
+            <div role="separator" className="mx-2 my-1 border-t border-line" />
             <button type="button" role="menuitem" className="min-h-11 rounded-lg px-3 text-left text-sm text-fg hover:bg-card" onClick={() => {
               // 사라질 메뉴 항목 대신 남는 단추를 모달의 초점 복귀 지점으로 삼는다.
               menuTriggerRef.current?.focus({ preventScroll: true });

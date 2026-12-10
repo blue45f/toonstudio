@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowRight, Heart } from "lucide-react";
 import { fortuneKstDate } from "@toonstudio/core/fortune";
+import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { FortuneSceneArt } from "./FortuneSceneArt";
 import { fortuneStatusText } from "./fortune-status-i18n";
@@ -14,11 +15,6 @@ import { getTarotArtPath } from "./tarot-art";
 import { TarotMotif } from "./TarotMotif";
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 
-// 착지 히어로(FortuneLunaHero)의 루나 패널과 같은 무보라 안료 문법(마리골드 72° · 코럴 28° · 코발트 245°)을 쓴다.
-const COMPANION_GRADIENT = "linear-gradient(135deg, oklch(0.84 0.14 72), oklch(0.70 0.17 28))";
-const CTA_GRADIENT = "linear-gradient(90deg, oklch(0.82 0.15 72), oklch(0.72 0.16 42))";
-const CTA_INK = "oklch(0.16 0.02 60)";
-
 const ELEMENT_ORDER: readonly { key: string; ko: string; hanja: string }[] = [
   { key: "wood", ko: "목", hanja: "木" },
   { key: "fire", ko: "화", hanja: "火" },
@@ -27,12 +23,15 @@ const ELEMENT_ORDER: readonly { key: string; ko: string; hanja: string }[] = [
   { key: "water", ko: "수", hanja: "水" },
 ];
 
+// 달 모양은 밝은 면(청록 안료)과 그늘 면(올림 면) 두 토큰만으로 그린다.
+const MOON_LIT = "var(--spectrum-pigment-collab)";
+const MOON_SHADE = "var(--color-raised)";
 const MOON_PHASES: readonly { label: string; shade: string }[] = [
-  { label: "초승달", shade: "radial-gradient(circle at 78% 50%, oklch(0.87 0.13 172) 0 34%, oklch(0.36 0.03 235) 36% 100%)" },
-  { label: "상현달", shade: "linear-gradient(90deg, oklch(0.38 0.03 235) 0 50%, oklch(0.88 0.12 172) 50% 100%)" },
-  { label: "보름달", shade: "radial-gradient(circle at 38% 34%, oklch(0.95 0.1 172), oklch(0.8 0.14 200))" },
-  { label: "하현달", shade: "linear-gradient(90deg, oklch(0.88 0.12 172) 0 50%, oklch(0.38 0.03 235) 50% 100%)" },
-  { label: "그믐달", shade: "radial-gradient(circle at 22% 50%, oklch(0.87 0.13 172) 0 34%, oklch(0.36 0.03 235) 36% 100%)" },
+  { label: "초승달", shade: `radial-gradient(circle at 78% 50%, ${MOON_LIT} 0 34%, ${MOON_SHADE} 36% 100%)` },
+  { label: "상현달", shade: `linear-gradient(90deg, ${MOON_SHADE} 0 50%, ${MOON_LIT} 50% 100%)` },
+  { label: "보름달", shade: MOON_LIT },
+  { label: "하현달", shade: `linear-gradient(90deg, ${MOON_LIT} 0 50%, ${MOON_SHADE} 50% 100%)` },
+  { label: "그믐달", shade: `radial-gradient(circle at 22% 50%, ${MOON_LIT} 0 34%, ${MOON_SHADE} 36% 100%)` },
 ];
 
 function kstMonthDay(date: string): string {
@@ -62,12 +61,12 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
           />
         )}
         {!showArt && (
-          <div aria-hidden className="absolute right-6 top-1/2 -translate-y-1/2" style={{ color: accent, filter: `drop-shadow(0 4px 18px ${accent})` }}>
+          <div aria-hidden className="absolute right-6 top-1/2 -translate-y-1/2" style={{ color: accent }}>
             <TarotMotif id={visual.motif} size={96} strokeWidth={1.25} />
           </div>
         )}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-scrim/90 via-scrim/45 to-transparent p-4 pt-12">
-          <span className="block text-xs font-bold uppercase tracking-wide" style={{ color: accent }}>
+          <span className="block text-xs font-bold" style={{ color: accent }}>
             {card.nameEn}
           </span>
           <span className="mt-0.5 block font-serif text-lg font-extrabold text-on-scrim">
@@ -80,7 +79,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
   if (kind === "today-sun") {
     return (
       <div className="relative flex h-full min-h-44 flex-col items-center justify-center gap-3 overflow-hidden bg-panel/30 p-6">
-        <div aria-hidden className="h-20 w-20 rounded-full" style={{ background: "radial-gradient(circle at 36% 32%, oklch(0.95 0.12 90), oklch(0.78 0.16 55))", boxShadow: "0 0 44px oklch(0.8 0.15 70 / 0.45)" }} />
+        <div aria-hidden className="h-20 w-20 rounded-full bg-[var(--spectrum-pigment-character)]" />
         <p className="text-center">
           <span className="block text-xs font-bold tracking-wide text-fg-3">오늘</span>
           <span className="mt-0.5 block font-serif text-xl font-extrabold text-fg">{kstMonthDay(today)}</span>
@@ -103,7 +102,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
   if (kind === "year-grid") {
     return (
       <div className="flex h-full min-h-44 flex-col items-center justify-center gap-3 bg-panel/30 p-6">
-        <span className="text-xs font-bold uppercase tracking-wide text-fg-3">{today.slice(0, 4)} · 열두 달</span>
+        <span className="text-xs font-bold text-fg-3">{today.slice(0, 4)} · 열두 달</span>
         <div aria-hidden className="grid grid-cols-4 gap-2">
           {Array.from({ length: 12 }, (_, i) => (
             <span key={i} className={cn("rounded-lg px-3 py-1.5 text-center text-xs font-bold", i + 1 === Number(today.slice(5, 7)) ? "bg-accent-soft text-accent ring-1 ring-accent/40" : "bg-raised/70 text-fg-2")}>
@@ -150,7 +149,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
       <div className="relative flex h-full min-h-44 flex-col items-center justify-center gap-3 overflow-hidden bg-panel/30 p-6">
         <div aria-hidden className="relative h-24 w-44">
           <span className="absolute left-2 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full border-2 border-accent/70" />
-          <span className="absolute right-2 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full border-2" style={{ borderColor: "oklch(0.76 0.15 72 / 0.85)" }} />
+          <span className="absolute right-2 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full border-2" style={{ borderColor: "var(--spectrum-pigment-character)" }} />
           <Heart aria-hidden className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-accent" size={22} fill="currentColor" />
         </div>
         <p className="text-xs font-semibold text-fg-3">나의 기운 × 상대의 기운</p>
@@ -162,9 +161,9 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
     <div className="flex h-full min-h-44 flex-col items-center justify-center gap-3 bg-panel/30 p-6">
       <div aria-hidden className="flex items-end gap-2.5">
         {[
-          { height: "h-24", bg: "linear-gradient(180deg, oklch(0.7 0.15 172), oklch(0.5 0.1 200))" },
-          { height: "h-28", bg: "linear-gradient(180deg, oklch(0.70 0.13 245), oklch(0.48 0.11 245))" },
-          { height: "h-20", bg: "linear-gradient(180deg, oklch(0.78 0.15 55), oklch(0.58 0.12 60))" },
+          { height: "h-24", bg: "var(--spectrum-pigment-collab)" },
+          { height: "h-28", bg: "var(--spectrum-pigment-3d)" },
+          { height: "h-20", bg: "var(--spectrum-pigment-character)" },
         ].map((book, i) => (
           <span key={i} className={cn("flex w-11 flex-col items-center gap-1.5 rounded-t-md px-1.5 pt-3", book.height)} style={{ background: book.bg }}>
             <span className="h-0.5 w-full rounded bg-on-scrim/50" />
@@ -193,8 +192,8 @@ const TOOL_STAGE_THEME: Record<FortuneTab, FortuneSceneTheme> = {
 
 /**
  * 도구 하위 라우트(/fortune/<tool>)의 첫 장면 — 관측소 장면(FortuneSceneArt)을
- * 전폭 무대로 깔고, 그 위에 루나 패널(유리 섬)과 도구 비주얼(섬)을 얹는다.
- * 카피·말풍선·CTA는 전부 장면 위에 종속된다 (웨이브 20 무대 구도 교체).
+ * 전폭 무대로 깔고, 그 위에 루나 패널과 도구 비주얼을 불투명한 면으로 얹는다.
+ * 카피·말풍선·시작 단추는 전부 장면 위에 종속된다.
  *
  * 입력은 본문 폼 한 곳에서만 받는다: 히어로와 본문은 동시에 마운트돼 있어
  * 히어로에서 프로필 스토어에 저장해도 본문 폼의 초기값(마운트 시점 값)이
@@ -238,18 +237,12 @@ export function FortuneToolHero({ tab }: { tab: FortuneTab }) {
       </div>
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(100deg,oklch(0.14_0.02_225/0.62)_0%,oklch(0.14_0.02_225/0.24)_48%,transparent_75%),linear-gradient(to_top,oklch(0.14_0.02_225/0.52)_0%,transparent_44%)]"
+        className="absolute inset-0 bg-gradient-to-r from-scrim/60 via-scrim/25 to-transparent"
       />
       <div className="relative mx-auto grid w-full max-w-[1180px] grid-cols-1 gap-5 px-4 py-10 sm:px-6 lg:min-h-[460px] lg:grid-cols-[400px_minmax(0,1fr)] lg:py-12">
-        {/* 왼쪽: 루나 패널 — 도구 말풍선·저장 상태·시작 CTA (장면 위 유리 섬) */}
-        <div className="flex flex-col gap-4 rounded-3xl border border-line bg-panel p-6 shadow-md">
-          <div className="flex items-center gap-3">
-            <span aria-hidden className="h-12 w-12 shrink-0 rounded-full" style={{ background: COMPANION_GRADIENT }} />
-            <div>
-              <h2 id="fortune-tool-hero-title" className="font-bold text-fg">루나 · {meta.labelKo}</h2>
-              <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">{meta.heroEn}</p>
-            </div>
-          </div>
+        {/* 왼쪽: 루나 패널 — 도구 말풍선·저장 상태·시작 단추 (장면 위 불투명 면) */}
+        <div className="flex flex-col gap-4 rounded-2xl border border-line bg-panel p-6">
+          <h2 id="fortune-tool-hero-title" className="text-lg font-bold text-fg">루나 · {meta.labelKo}</h2>
           <p className="rounded-2xl rounded-tl-md bg-accent-soft/75 px-4 py-3 leading-relaxed text-fg-2">
             {content.bubble}
           </p>
@@ -261,8 +254,7 @@ export function FortuneToolHero({ tab }: { tab: FortuneTab }) {
           <button
             type="button"
             onClick={scrollToToolStart}
-            className="mt-auto flex w-full items-center justify-center gap-1.5 rounded-xl py-3 font-bold transition-transform hover:-translate-y-0.5"
-            style={{ background: CTA_GRADIENT, color: CTA_INK }}
+            className={buttonClass({ size: "lg", className: "mt-auto w-full gap-1.5 font-bold" })}
           >
             {content.ctaLabel} <ArrowRight size={16} />
           </button>
@@ -273,8 +265,8 @@ export function FortuneToolHero({ tab }: { tab: FortuneTab }) {
           </p>
         </div>
 
-        {/* 오른쪽: 도구 대표 비주얼 + 한 줄 설명 (장면 위 섬) */}
-        <div className="flex flex-col overflow-hidden rounded-3xl border border-line bg-panel shadow-md">
+        {/* 오른쪽: 도구 대표 비주얼 + 한 줄 설명 (장면 위 불투명 면) */}
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-line bg-panel">
           <div className="min-h-44 flex-1">
             <ToolVisual kind={content.visual} tab={tab} />
           </div>

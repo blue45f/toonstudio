@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "Layanan beta  data dan fitur mungkin berubah",
   "app.loading": "Pengisian",
-  "app.skipToContent": "Lewati ke konten utama"
+  "app.skipToContent": "Lewati ke konten utama",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

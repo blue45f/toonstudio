@@ -102,7 +102,7 @@
   "studio.toolsCompanion.tool.threeDBackground": "3D 배경",
   "studio.toolsCompanion.surfaceTab": "화면",
   "studio.toolsCompanion.surfaceTools.focusPrimary": "기본 탭 앞으로",
-  "studio.toolsCompanion.surfaceTools.toggleCanvas": "캔버스만 토글",
+  "studio.toolsCompanion.surfaceTools.toggleCanvas": "캔버스만 보기 켜기·끄기",
   "studio.toolsCompanion.surfaceTools.reconnect": "스튜디오 다시 연결",
   "studio.toolsCompanion.layoutSettings.title": "창 배치 설정",
   "studio.toolsCompanion.layoutSettings.expand": "펼치기",

@@ -47,6 +47,7 @@ describe("mobile route density contract", () => {
   it("reserves safe mobile space for global overlays and keeps four purposes with every other destination reachable", () => {
     const floating = source("./FloatingControls.tsx");
     const beta = source("../../domains/creator/StudioBetaNoticeGate.tsx");
+    const betaBubble = source("./site-header-beta-notice.tsx");
     const shell = source("./public-site-shell.css");
     const mobileNavigation = source("./site-header-mobile-nav.tsx");
     const menuDestinations = source("./SiteMenuDestinations.tsx");
@@ -58,10 +59,10 @@ describe("mobile route density contract", () => {
     // 휴대폰 ⚙ 묶음은 고정 9rem 대신 실제 하단 탭 높이에서 계산한 기준선 위에 놓인다.
     expect(floating).toContain("max-md:bottom-[var(--site-float-base)]");
     expect(floating).not.toContain("calc(9rem+env(safe-area-inset-bottom))");
-    // 베타 안내는 하단 탐색 안전 영역과 실제 연결 알림 높이 중 더 큰 값 위에 놓인다.
-    expect(beta).toContain("bottom-[max(calc(5.75rem+env(safe-area-inset-bottom)),var(--service-status-overlay-clearance,0px))]");
-    expect(beta).toContain("md:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))]");
-    expect(beta).toContain('data-studio-beta-notice-mode="compact"');
+    // 베타 안내는 하단 엄지 영역을 쓰지 않는다: 머리(또는 작업공간 윗줄) 바로 아래에 붙는 말풍선 하나다.
+    expect(beta).not.toMatch(/bottom-\[/u);
+    expect(betaBubble).not.toMatch(/bottom-\[/u);
+    expect(betaBubble).toContain('const ANCHOR_SELECTOR = \'[data-site-chrome="header"], .workspace-topbar');
     // 헤더 아래 두 번째 탐색 줄은 주 메뉴와 선택 표시가 겹쳐 제거했다(모바일은 하단 탭이 같은 역할).
     expect(shell).not.toContain(".public-site-journey");
     const purposes = [
@@ -81,7 +82,7 @@ describe("mobile route density contract", () => {
     expect(menuDestinations).toContain('href={`/sitemap/${group.id}`}');
     expect(menuDestinations).toContain("const results = searchSiteMenu(query)");
     expect(menuDestinations).toContain('type="search"');
-    expect(mobileNavigation).toContain("SITE_NAVIGATION_ITEMS.allMenu");
+    expect(source("./site-header-mobile-tabs.ts")).toContain("SITE_NAVIGATION_ITEMS.allMenu");
     expect(SITE_NAVIGATION_ITEMS.allMenu.href).toBe("/sitemap");
     // 2026-11-18 메뉴 개편은 목적 행과 검색 결과를 분리했다. 각 행과 모바일 바로가기의 터치 크기를 고정한다.
     expect(menuStyles).toMatch(/\.site-menu-task\s*\{[^}]*min-height:\s*48px/u);
@@ -95,12 +96,9 @@ describe("mobile route density contract", () => {
     ].map((item) => item.href));
     for (const item of Object.values(SITE_NAVIGATION_ITEMS)) expect(reachable.has(item.href), item.id).toBe(true);
     // 하단 탭 그리드는 탭 수에 맞는 균등 열과 최소 폭 0을 유지해 좁은 화면의 넘침을 막는다.
-    expect(mobileNavigation).toMatch(/const mobileTabs\s*=\s*\[\.\.\.mobileSiteTabsForPath\(pathname\),\s*SITE_NAVIGATION_ITEMS\.allMenu\]/u);
-    const tabGridColumns = mobileNavigation.match(/"site-bottom-tabs__grid[^"]*"\s*,\s*mobileTabs\.length\s*===\s*5\s*\?\s*"([^"]+)"\s*:\s*"([^"]+)"/u)?.slice(1);
-    expect(tabGridColumns).toEqual([
-      "grid-cols-[repeat(5,minmax(0,1fr))]",
-      "grid-cols-[repeat(4,minmax(0,1fr))]",
-    ]);
+    // 두 셸이 같은 네 칸 목록(홈·만들기·내 작업·더보기)을 쓰고, 칸 수에 맞는 균등 열과 최소 폭 0으로 좁은 화면 넘침을 막는다.
+    expect(mobileNavigation).toMatch(/const mobileTabs\s*=\s*SITE_MOBILE_BOTTOM_TABS;/u);
+    expect(mobileNavigation).toMatch(/className="site-bottom-tabs__grid [^"]*grid-cols-\[repeat\(4,minmax\(0,1fr\)\)\]/u);
     const mobileTabLinkClasses = mobileNavigation.match(/"site-bottom-tabs__link\s+([^"]*)"/u)?.[1]?.split(/\s+/u) ?? [];
     expect(mobileTabLinkClasses).toEqual(expect.arrayContaining(["min-h-[3.75rem]", "min-w-0", "overflow-hidden"]));
     expect(mobileNavigation).toContain('className="min-w-0 max-w-full truncate text-xs leading-tight"');

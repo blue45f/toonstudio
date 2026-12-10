@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AccessibleTooltipLayer } from "./AccessibleTooltipLayer";
 import { SiteHeader } from "./site-header";
+import { resetSiteBetaNoticeForTest } from "./site-header-beta-notice-store";
 import { SiteExperienceContext } from "./site-experience/site-experience-context";
 import type { ExperienceMode } from "./site-experience/site-experience-model";
 
@@ -54,6 +55,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetSiteBetaNoticeForTest();
   useUi.getState().closeCommandPalette();
   vi.unstubAllGlobals();
 });
@@ -188,7 +190,7 @@ describe("단일 창작 헤더", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "전체 메뉴" })).toBeNull());
   });
 
-  it("주 메뉴 1차 표시는 글자 링크만 두고 브랜드 옆에 에디토리얼 BETA 배지를 표시한다", () => {
+  it("주 메뉴 1차 표시는 글자 링크만 두고 브랜드 옆 BETA 칩은 베타 안내를 여는 단추다", () => {
     const { container } = render(<HeaderWithAppearance />);
     const header = screen.getByRole("banner");
     const betaBadge = container.querySelector(".site-header__beta");
@@ -196,10 +198,16 @@ describe("단일 창작 헤더", () => {
     expect(betaBadge?.textContent).toBe("BETA");
     expect(betaBadge?.getAttribute("data-site-brand-beta")).toBe("true");
     expect(within(header).getByText("BETA")).toBe(betaBadge);
-    const brand = within(header).getByRole("link", { name: /Toon\s*Studio BETA/u });
+    // 칩은 링크 안이 아니라 링크 옆의 단추다(접근 이름 '베타 안내', 44px 누름 영역).
+    const betaTrigger = within(header).getByRole("button", { name: "베타 안내" });
+    expect(betaTrigger.contains(betaBadge)).toBe(true);
+    expect(betaTrigger.closest("a")).toBeNull();
+    expect(betaTrigger.getAttribute("aria-expanded")).toBe("false");
+    const brand = within(header).getByRole("link", { name: /^Toon\s*Studio/u });
+    expect(brand.textContent).not.toContain("BETA");
     expect(brand.getAttribute("href")).toBe("/");
     const descriptionId = brand.getAttribute("aria-describedby");
-    expect(descriptionId && document.getElementById(descriptionId)?.textContent).toBe("작품 탐색과 서비스 소개");
+    expect(descriptionId && document.getElementById(descriptionId)?.textContent).toBe("작품 찾기와 서비스 소개");
     const navigation = within(header).getByRole("navigation", { name: "주요 메뉴" });
     // 패널이 있는 목적지도 1차 표시에는 펼침 표시(chevron) 하나만 둔다.
     for (const name of ["내 작업", "작품 찾기", "배우기"]) {
@@ -215,6 +223,20 @@ describe("단일 창작 헤더", () => {
     const studioMenu = within(navigation).getByRole("link", { name: "내 작업" }).parentElement?.querySelector("ul");
     expect(studioMenu?.querySelector('a[href="/studio/space"]')).toBeNull();
     expect(navigation.querySelector('a[data-navigation-entry="virtual-studio"]')).toBe(virtualStudioLink);
+  });
+
+  it("BETA 칩을 누르면 베타 안내 말풍선이 열리고, Esc로 닫으면 칩으로 초점이 돌아온다", async () => {
+    render(<HeaderWithAppearance pathname="/discover" />);
+    const chip = screen.getByRole("button", { name: "베타 안내" });
+    chip.focus();
+    fireEvent.click(chip);
+    const region = await screen.findByRole("region", { name: "툰스튜디오는 현재 베타 테스트 중이에요" });
+    expect(region.getAttribute("data-site-beta-notice")).toBe("true");
+    expect(chip.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("region", { name: "툰스튜디오는 현재 베타 테스트 중이에요" })).toBeNull());
+    expect(document.activeElement).toBe(chip);
+    expect(chip.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("탐색과 배우기 드롭다운은 필요한 곳에만 두고 canonical 목적지로 연결한다", () => {
@@ -236,6 +258,22 @@ describe("단일 창작 헤더", () => {
 
     // 커뮤니티·소재 찾기 패널은 머리줄에 두지 않는다(전체 메뉴 시트의 나누기·키우기 묶음에 같은 목적지가 있다).
     expect(navigation.querySelector('a[href="/community"], a[href="/market"], a[href="/reviews"]')).toBeNull();
+  });
+
+  it("Tab으로 초점만 옮겨서는 하위 메뉴가 열리지 않는다(↓·Enter·포인터로만 연다)", () => {
+    render(<HeaderWithAppearance pathname="/" />);
+    const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
+    const explore = within(navigation).getByRole("link", { name: "작품 찾기" });
+    const panel = explore.parentElement?.querySelector(".site-header__panel");
+    if (!panel) throw new Error("작품 찾기 하위 메뉴가 없습니다.");
+
+    act(() => explore.focus());
+    fireEvent.focus(explore);
+    expect(explore.getAttribute("aria-expanded"), "초점이 지나가기만 해도 열리면 Tab이 하위 링크를 모두 거친다").toBe("false");
+    expect(panel.hasAttribute("inert")).toBe(true);
+
+    fireEvent.keyDown(explore, { key: "ArrowDown" });
+    expect(explore.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("Escape로 닫힌 하위 메뉴를 ArrowDown으로 다시 열고 첫 링크에 초점을 준다", () => {

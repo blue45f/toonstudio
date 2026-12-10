@@ -1,0 +1,3 @@
+/* 원고 그림 한 장 — 그림 비율 상자(.ms-art) 안을 img 가 꽉 채우고 이름표 층이 같은 상자에 겹친다. */
+.ms-art[data-manuscript-art] { aspect-ratio: var(--ms-art-aspect, 4 / 3); }
+.ms-art[data-manuscript-art] > img { display: block; width: 100%; height: 100%; }

@@ -162,7 +162,8 @@ export class PlazaFloorEngine {
       this.placed = true;
     }
     this.applyScale();
-    this.camY = centeredCamera(this.motion.y, this.cameraFrame());
+    // 한눈 보기(가로형·세로형 [전체 보기])는 applyScale이 남는 높이를 위아래 반씩 나누고 카메라를 0에 둔다. 따라가기만 나를 가운데로.
+    if (this.following()) this.camY = centeredCamera(this.motion.y, this.cameraFrame());
     this.writeDom();
     this.publish();
   }
@@ -171,7 +172,7 @@ export class PlazaFloorEngine {
     if (!this.world || this.world.layout !== "portrait" || mode === this.mode) return;
     this.mode = mode;
     this.applyScale();
-    this.camY = centeredCamera(this.motion.y, this.cameraFrame());
+    if (this.following()) this.camY = centeredCamera(this.motion.y, this.cameraFrame());
     this.writeDom();
     this.publish();
   }

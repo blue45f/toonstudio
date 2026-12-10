@@ -2,5 +2,7 @@
   "app.name": "툰스튜디오",
   "app.brandBeta": "베타 서비스라 데이터와 기능이 바뀔 수 있어요",
   "app.loading": "불러오는 중",
-  "app.skipToContent": "본문으로 건너뛰기"
+  "app.skipToContent": "본문으로 건너뛰기",
+  "app.watchShortcut.label": "스마트워치 연결 바로가기",
+  "app.watchShortcut.open": "워치 화면 열기"
 }

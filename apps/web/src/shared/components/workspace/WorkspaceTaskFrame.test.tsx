@@ -86,6 +86,20 @@ describe("common task frame", () => {
     expect(mount).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["ko", "/studio/new", "/create", "시작 방법", "시작 방법으로 돌아가기"],
+    ["en", "/studio/new", "/create", "Start options", "Start options — Back to start options"],
+    ["ko", "/studio/import", "/studio", "프로젝트", "프로젝트 목록으로 돌아가기"],
+    ["en", "/studio/import", "/studio", "Projects", "Projects — Back to projects"],
+  ] as const)("%s %s 집중 머리 ←는 %s로 가고 보이는 이름으로 시작하는 음성 이름을 쓴다", (locale, path, href, visible, name) => {
+    useI18n.getState().setLang(locale);
+    render(<MemoryRouter initialEntries={[path]}><WorkspaceTaskFrame route={workspaceTaskRoute(path)}><div /></WorkspaceTaskFrame></MemoryRouter>);
+    const back = screen.getByRole("link", { name });
+    expect(back.getAttribute("href")).toBe(href);
+    expect(back.textContent).toBe(visible);
+    expect(name.startsWith(visible)).toBe(true);
+  });
+
   it("keeps the full workspace navigation for library-style task pages", () => {
     const result = render(
       <MemoryRouter initialEntries={["/studio/assets"]}>
@@ -98,6 +112,19 @@ describe("common task frame", () => {
     expect(result.container.querySelector('[data-workspace-surface="task"]')).toBeTruthy();
     expect(screen.getByRole("link", { name: value => value.replace(/\s/gu, "") === "ToonStudio홈" }).getAttribute("href")).toMatch(/^\/home(?:\?|$)/u);
     expect(screen.getAllByRole("navigation", { name: "주 메뉴" })).toHaveLength(1);
+  });
+
+  it("위치 줄이 도구 줄보다 DOM에서 앞서 Tab 순서가 화면 순서(왼쪽 위치 → 오른쪽 도구)와 같다", async () => {
+    const { container } = render(<MemoryRouter initialEntries={["/studio/assets"]}>
+      <WorkspaceTaskFrame route={workspaceTaskRoute("/studio/assets")} campusControls={<button type="button">도구</button>}><div>Assets</div></WorkspaceTaskFrame>
+    </MemoryRouter>);
+    await screen.findByText("공간 안내");
+    const journey = container.querySelector("[data-role-journey-bar]") as HTMLElement;
+    const toolbar = container.querySelector(".campus-toolbar") as HTMLElement;
+    expect(journey).toBeTruthy();
+    expect(toolbar).toBeTruthy();
+    // 자리는 CSS grid 가 정하므로 DOM 순서만 화면 순서와 맞으면 된다.
+    expect(journey.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

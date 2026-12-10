@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "Beta-palvelun  tiedot ja ominaisuudet voivat muuttua",
   "app.loading": "Ladataan",
-  "app.skipToContent": "Siirry pääsisältöön"
+  "app.skipToContent": "Siirry pääsisältöön",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

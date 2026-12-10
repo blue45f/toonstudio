@@ -51,9 +51,13 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
   const [recoveryVisible, setRecoveryVisible] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  // 몰입형은 모든 폭에서 한 줄로 접고, 일반 화면은 휴대폰 폭(<640px)에서만 설명을 접는다.
+  // 몰입형은 모든 폭에서 한 줄로 접고, 학습 본문 흐름 안내는 휴대폰 폭(<640px)에서만 설명을 접는다.
+  // 일반 화면 왼쪽 아래에 떠 있는 알림은 본문 카드를 가리지 않게 모든 폭에서 접힌 한 줄(제목·펼치기·닫기)로
+  // 시작하고, 펼치면 설명과 재확인·상태 자세히가 나온다(알림 내용·노출 조건은 그대로다).
   const collapsed = !detailsExpanded;
   const compact = immersive && collapsed;
+  const floating = !immersive && !pageInline;
+  const floatingCollapsed = floating && collapsed;
   const bannerRef = useRef<HTMLDivElement>(null);
   const visible = !dismissed && (state.status === "degraded" || recoveryVisible);
   // 거의 전체 화면을 쓰는 모달이 상태 자리를 내주면 떠 있는 배너 대신 그 자리에 한 줄 칩으로 들어간다.
@@ -107,6 +111,13 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
     : detail
       ? bt("일부 온라인 기능을 잠시 쓸 수 없어요.", "Some online features are temporarily unavailable.")
       : bt("온라인 연결 상태를 다시 확인하고 있어요.", "Rechecking the online connection.");
+  // 접힌 떠 있는 알림은 제목이 유일한 정보다. 휴대폰 폭의 좁은 글 칸(단추 두 개 옆)에서도
+  // 두 줄 안에 서술어까지 보이도록 짧은 제목을 쓴다(펼치면 위 제목과 설명이 전부 보인다).
+  const collapsedTitle = recovered
+    ? title
+    : detail
+      ? bt("일부 온라인 기능이 제한돼요.", "Some features are limited.")
+      : bt("온라인 연결을 확인하고 있어요.", "Checking the connection.");
   const description = recovered
     ? bt("대기 중인 저장과 동기화를 순서대로 다시 확인해요.", "Pending saves and sync are being rechecked in order.")
     : detail
@@ -141,15 +152,14 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
       data-service-degraded-banner={recovered ? "recovered" : "degraded"}
       data-service-status-placement={pageInline ? "page-inline" : undefined}
       className={cn(
-        "border px-3 py-2.5 text-sm shadow-lg",
-        recovered
-          ? "border-good/35 bg-panel text-good"
-          : "border-warn/40 bg-panel text-fg",
+        // 떠 있는 면: 불투명 면 + 선 하나 + 그림자 하나. 경고는 아이콘 색이 맡는다.
+        "border border-line px-3 py-2.5 text-sm shadow-[var(--elevation-2)]",
+        recovered ? "bg-panel text-good" : "bg-panel text-fg",
         pageInline
-          ? "mx-auto my-2 w-[calc(100%_-_2rem)] max-w-[var(--site-content-max,82.5rem)] rounded-2xl"
+          ? "mx-auto my-2 w-[calc(100%_-_2rem)] max-w-[var(--site-content-max,82.5rem)] rounded-lg"
           : immersive
-          ? "pointer-events-none fixed left-1/2 bottom-[calc(max(5.5rem,var(--immersive-dock-clearance,0px),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem))+env(safe-area-inset-bottom))] z-[90] w-[min(46rem,calc(100vw-1rem))] -translate-x-1/2 rounded-2xl border bg-panel md:left-4 md:bottom-4 md:w-auto md:max-w-[34rem] md:translate-x-0"
-          : "fixed bottom-[calc(var(--site-bottom-tabs-height,0px)+0.75rem)] left-3 z-[65] max-w-[min(34rem,calc(100vw-4.5rem))] rounded-2xl md:bottom-4 md:left-4",
+          ? "pointer-events-none fixed left-1/2 bottom-[calc(max(5.5rem,var(--immersive-dock-clearance,0px),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem))+env(safe-area-inset-bottom))] z-[90] w-[min(46rem,calc(100vw-1rem))] -translate-x-1/2 rounded-lg border bg-panel md:left-4 md:bottom-4 md:w-auto md:max-w-[34rem] md:translate-x-0"
+          : "fixed bottom-[calc(var(--site-bottom-tabs-height,0px)+0.75rem)] left-3 z-[65] max-w-[min(34rem,calc(100vw-4.5rem))] rounded-lg md:bottom-4 md:left-4",
       )}
     >
       <div className={cn("mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-3 gap-y-2",
@@ -158,8 +168,9 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
           ? <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
           : <AlertTriangle className="size-5 shrink-0 text-warn" aria-hidden="true" />}
         <div className="min-w-0 flex-1 break-keep [word-break:keep-all] sm:min-w-[12rem]">
-          <p className="font-bold">{title}</p>
-          <p hidden={compact} className={cn("mt-0.5 text-xs leading-relaxed text-fg-2", !immersive && collapsed && "max-sm:hidden")}>{description}</p>
+          {/* 접힌 한 줄에서는 짧은 제목을 두 줄까지만 — 다른 언어의 긴 번역도 단추 높이를 넘지 않게(펼치면 전부 보인다). */}
+          <p className={cn("font-bold", floatingCollapsed && "line-clamp-2")}>{floatingCollapsed ? collapsedTitle : title}</p>
+          <p hidden={compact || floatingCollapsed} className={cn("mt-0.5 text-xs leading-relaxed text-fg-2", pageInline && collapsed && "max-sm:hidden")}>{description}</p>
         </div>
         <button
           type="button"
@@ -168,7 +179,7 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
             : bt("서비스 상태 알림 접기", "Collapse the service status notice")}
           aria-expanded={!collapsed}
           onClick={() => setDetailsExpanded((expanded) => !expanded)}
-          className={cn("grid size-11 shrink-0 place-items-center rounded-xl border border-current/20", !immersive && "sm:hidden", immersive && "pointer-events-auto")}
+          className={cn("grid size-11 shrink-0 place-items-center rounded-md border border-line text-fg-2 hover:bg-raised hover:text-fg", pageInline && "sm:hidden", immersive && "pointer-events-auto")}
         >
           {collapsed ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
         </button>
@@ -176,18 +187,20 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
           type="button"
           onClick={() => setDismissed(true)}
           aria-label={bt("알림 닫기", "Dismiss notice")}
-          className={cn("grid size-11 shrink-0 place-items-center rounded-xl border border-line text-fg-2 hover:bg-raised hover:text-fg sm:order-last", !immersive && "max-sm:ml-auto", immersive && "max-sm:justify-self-end pointer-events-auto")}
+          className={cn("grid size-11 shrink-0 place-items-center rounded-md border border-line text-fg-2 hover:bg-raised hover:text-fg", !floating && "sm:order-last", !immersive && "max-sm:ml-auto", immersive && "max-sm:justify-self-end pointer-events-auto")}
         >
           <X size={16} aria-hidden="true" />
         </button>
         {!recovered ? (
-          <div className={cn("ml-auto flex shrink-0 items-center gap-2 max-sm:ml-0 max-sm:grid max-sm:w-full max-sm:grid-cols-2",
+          <div hidden={floatingCollapsed} className={cn("ml-auto flex shrink-0 items-center gap-2 max-sm:ml-0 max-sm:grid max-sm:w-full max-sm:grid-cols-2",
+            // 떠 있는 알림을 펼치면 조작은 제목 줄(펼치기·닫기) 아래 한 줄로 내린다.
+            floating && "sm:w-full sm:justify-end",
             immersive && "pointer-events-auto max-sm:col-span-2") }>
             <button
               type="button"
               onClick={requestServiceCapabilityRefresh}
               disabled={state.checking}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-warn/40 px-3 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none disabled:opacity-50 max-sm:justify-center"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line px-3 text-xs font-bold text-fg transition-[background-color,border-color,color] duration-150 enabled:hover:bg-raised motion-reduce:transition-none disabled:opacity-50 max-sm:justify-center"
             >
               <RefreshCw
                 className={cn("size-3.5", state.checking && "animate-spin motion-reduce:animate-none")}
@@ -197,7 +210,8 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
             </button>
             <Link
               href="/status"
-              className="inline-flex min-h-11 items-center rounded-xl bg-fg px-3 text-xs font-bold text-canvas transition-[background-color,color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none max-sm:justify-center"
+              // 상태 알림은 화면의 주 행동과 다투지 않도록 채움이 아닌 테두리형 단추만 쓴다.
+              className="inline-flex min-h-11 items-center rounded-md border border-line px-3 text-xs font-bold text-fg transition-[background-color,color] duration-150 hover:bg-raised motion-reduce:transition-none max-sm:justify-center"
             >
               {bt("상태 자세히", "Status details")}
             </Link>

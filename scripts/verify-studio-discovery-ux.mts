@@ -65,7 +65,7 @@ async function assertNoOverflow(page: Page) {
 }
 
 async function acknowledgeStudioBetaNoticeIfPresent(page: Page): Promise<boolean> {
-  const notice = page.locator('[data-studio-beta-notice="true"]');
+  const notice = page.locator('[data-site-beta-notice="true"]');
   const visible = await notice
     .waitFor({ state: "visible", timeout: 10_000 })
     .then(() => true)
@@ -73,7 +73,7 @@ async function acknowledgeStudioBetaNoticeIfPresent(page: Page): Promise<boolean
   if (!visible) return false;
 
   const acknowledge = notice.locator(
-    '[data-studio-beta-notice-acknowledge="true"]',
+    '[data-site-beta-notice-acknowledge="true"]',
   );
   try {
     await acknowledge.click({ timeout: 30_000, noWaitAfter: true });

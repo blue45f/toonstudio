@@ -54,7 +54,7 @@ function fixture({ mode = "clarity", entryError, categoryError, exportError, dow
   });
   const panel = Object.assign(control(() => state.panel, undefined, expected => calls.push("panel-" + expected)), {
     getByRole: (role: string, options: unknown) => {
-      expect(role).toBe("button"); expect(options).toEqual({ name: "현재 페이지 PNG 다운로드", exact: true });
+      expect(role).toBe("button"); expect(options).toEqual({ name: "PNG로 내려받기", exact: true });
       return control(() => state.panel, download);
     },
   });

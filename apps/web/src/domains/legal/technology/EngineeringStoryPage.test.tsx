@@ -76,8 +76,8 @@ describe("제작 스토리", () => {
     expect(imageGuideSummary.tagName).toBe("SUMMARY");
     fireEvent.click(imageGuideSummary);
     expect(imageGuide.open).toBe(true);
-    const heroArt = within(imageGuide).getByRole("img", { name: /^(펜으로 세로 웹툰 원고를 그리는 모습|A pen draws a vertical webtoon manuscript)$/u });
-    expect(heroArt.getAttribute("src")).toBe("/brand/workflow-20260928/create-640.webp");
+    const heroArt = within(imageGuide).getByRole("img", { name: /^(붓이 먹을 튀기며 원고 세 칸을 채우는 장면|A brush splashing ink to fill three panels)$/u });
+    expect(heroArt.getAttribute("src")).toBe("/brand/manuscript-cards/create-wide.svg");
 
     const pager = screen.getByRole("navigation", { name: /기술 문서 이어보기|Continue through/u });
     expect(within(pager).getByRole("link", { name: /다음 글.*플레이북|Next article.*Playbook/u }).getAttribute("href"))

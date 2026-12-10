@@ -30,7 +30,7 @@ async function fileBytes(download: Download, info: TestInfo, name: string): Prom
 async function closeVisibleTools(page: Page, mobile: boolean): Promise<void> {
   const panel = page.locator('[data-studio-export-menu-panel="true"]').filter({ visible: true });
   if (await panel.count()) {
-    const close = panel.getByRole("button", { name: "출력 패널 닫기", exact: true }).filter({ visible: true });
+    const close = panel.getByRole("button", { name: "닫기", exact: true }).filter({ visible: true });
     if (await close.count()) await activate(close, mobile);
     else await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0, { timeout: 10_000 });

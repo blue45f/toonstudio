@@ -1,5 +1,8 @@
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
+import { useRoutePlate } from "@/shared/components/manuscript/core/route-plate";
+import { BrokenPanelGlyph } from "@/shared/components/manuscript/states/BrokenPanelGlyph";
+import { SpotGlyph } from "@/shared/components/manuscript/states/SpotGlyph";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { ErrorCopy } from "@/shared/language/error-pattern";
 import { useT } from "@/shared/lib/i18n";
@@ -7,6 +10,7 @@ import { cn } from "@/shared/lib/utils";
 
 // 데이터 로드 실패 시 페이지들이 공통으로 쓰는 에러 안내 + 재시도 블록.
 // role="alert"로 등장 시점에 스크린리더에 실패를 즉시 공지한다.
+// 빨간 면 대신 끊긴 컷 글리프가 "끊겼다"를 모양으로 말한다. 받은 문구는 고치지 않고 그대로 보인다.
 // 새 표면은 원인+다음 행동이 강제되는 GuidedErrorState를 쓴다 (shared/language/error-pattern).
 export function ErrorState({
   title,
@@ -29,29 +33,36 @@ export function ErrorState({
   className?: string;
 }) {
   const t = useT();
+  const plate = useRoutePlate();
 
   return (
     <div
       data-slot="error-state"
       className={cn(
-        "rounded-2xl border border-bad/40 bg-bad/12 p-12 text-center",
+        "grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-1 rounded-2xl border border-line bg-panel p-5 text-left sm:p-6 [&>:not(svg)]:col-start-2",
         className
       )}
       role="alert"
     >
-      <AlertTriangle size={24} className="mx-auto mb-3 text-bad" />
-      <p className="text-sm font-medium text-fg">{title}</p>
-      {/* 틴트된 에러 표면 위에서 본문 대비 확보 — fg-3은 이 배경에서 흐릿함 → fg-2 */}
-      <p className="mt-1 text-sm text-fg-2">{cause ?? message ?? t("common.loading.empty")}</p>
-      {dataSafetyNote ? <p className="mt-1 text-sm text-fg-2">{dataSafetyNote}</p> : null}
-      {nextStep ? <p className="mt-2 text-sm font-medium text-fg">{nextStep}</p> : null}
+      <BrokenPanelGlyph size={64} plate={plate} className="row-span-5 max-sm:w-12" />
+      <p className="text-base font-semibold text-fg [word-break:keep-all]">{title}</p>
+      <p className="text-sm text-fg-2 [word-break:keep-all]">{cause ?? message ?? t("common.loading.empty")}</p>
+      {dataSafetyNote ? (
+        <p className="flex items-start gap-1.5 text-sm text-fg-2 [word-break:keep-all]">
+          <span aria-hidden="true" className="mt-0.5 inline-flex text-fg-3">
+            <SpotGlyph id="feature-auth" size={20} />
+          </span>
+          {dataSafetyNote}
+        </p>
+      ) : null}
+      {nextStep ? <p className="mt-1 text-sm font-medium text-fg [word-break:keep-all]">{nextStep}</p> : null}
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 min-h-11 gap-1.5" })}
+          className={buttonClass({ size: "sm", variant: "outline", className: "mt-3 min-h-11 gap-1.5 justify-self-start" })}
         >
-          <RefreshCw size={14} />
+          <RefreshCw size={14} aria-hidden="true" />
           {t("common.retry.short")}
         </button>
       )}

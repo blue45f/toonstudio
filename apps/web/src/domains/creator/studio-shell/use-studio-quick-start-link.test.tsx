@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readStudioProjectDocuments } from "../studio-project-document-store";
 import { readStudioProjectLibrary } from "../studio-project-library-store";
+import { STUDIO_EDITOR_ENTRY_MODALITY_KEY } from "../studio-router/routes/studio-editor-opening-state";
+import { STUDIO_ENTRY_INK_COVER_MS } from "./studio-quick-start-entry-ink";
 import { useStudioQuickStartLink } from "./use-studio-quick-start-link";
 
 function Harness() {
@@ -31,7 +33,10 @@ const settle = async () => {
 
 const entryInk = () => document.querySelector("[data-studio-entry-ink]");
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+});
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -87,6 +92,30 @@ describe("useStudioQuickStartLink", () => {
     expect(screen.getByLabelText("location").textContent).toContain("/studio/p/");
   });
 
+  it("편집기가 덮개를 걷는 방식을 고를 수 있게 진입 방식(포인터·키보드)을 남긴다", async () => {
+    const view = mount();
+    fireEvent.click(link(), { detail: 1, clientX: 40, clientY: 40 });
+    expect(window.sessionStorage.getItem(STUDIO_EDITOR_ENTRY_MODALITY_KEY)).toBe("pointer");
+    await settle();
+    view.unmount();
+    window.sessionStorage.clear();
+    mount();
+    // 링크에서 Enter를 누르면 브라우저는 detail 0인 클릭을 보낸다.
+    fireEvent.click(link(), { detail: 0 });
+    expect(window.sessionStorage.getItem(STUDIO_EDITOR_ENTRY_MODALITY_KEY)).toBe("keyboard");
+    await settle();
+    expect(screen.getByLabelText("location").textContent).toContain("/studio/p/");
+  });
+
+  it("세션 저장소를 쓸 수 없어도 그대로 넘어간다", async () => {
+    const blocked = { getItem: () => null, removeItem: () => undefined, setItem: () => { throw new DOMException("blocked", "SecurityError"); } };
+    vi.spyOn(window, "sessionStorage", "get").mockReturnValue(blocked as unknown as Storage);
+    mount();
+    fireEvent.click(link(), { detail: 0 });
+    await settle();
+    expect(screen.getByLabelText("location").textContent).toContain("/studio/p/");
+  });
+
   it("키보드로 누르면 번짐 없이 바로 넘어간다", async () => {
     mount();
     fireEvent.click(link(), { detail: 0 });
@@ -95,20 +124,22 @@ describe("useStudioQuickStartLink", () => {
     expect(screen.getByLabelText("location").textContent).toContain("/studio/p/");
   });
 
-  it("손가락·마우스로 누르면 누른 자리에서 잉크가 번지고, 다 덮인 뒤에 넘어간다", async () => {
+  it("손가락·마우스로 누르면 누른 자리에서 잉크가 번지고, 덮기를 기다리지 않고 이동을 함께 시작한다", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
     mount();
     fireEvent.click(link(), { detail: 1, clientX: 120, clientY: 300 });
     const ink = entryInk();
     expect(ink).not.toBeNull();
     expect(ink?.getAttribute("aria-hidden")).toBe("true");
+    // 번짐은 누른 자리를 중심으로 한 원(clip-path)으로 넓어진다.
+    const blot = ink?.querySelector<HTMLElement>("[data-studio-entry-ink-blot]");
+    expect(blot?.style.getPropertyValue("--studio-entry-ink-x")).toBe("120px");
+    expect(blot?.style.getPropertyValue("--studio-entry-ink-y")).toBe("300px");
+    expect(STUDIO_ENTRY_INK_COVER_MS).toBe(240);
     await settle();
-    // 작품은 이미 만들어졌지만, 잉크가 덮기 전에는 화면을 바꾸지 않는다.
+    // 잉크가 아직 번지는 중인데 작품은 만들어졌고 이동도 이미 시작됐다 — 잉크가 기다림을 더하지 않는다.
     expect(projects()).toHaveLength(1);
-    expect(screen.getByLabelText("location").textContent).toBe("/");
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(400);
-    });
+    expect(entryInk()).not.toBeNull();
     expect(screen.getByLabelText("location").textContent).toContain("/studio/p/");
   });
 
@@ -169,12 +200,17 @@ describe("useStudioQuickStartLink", () => {
     expect(clearTimer).toHaveBeenCalledWith(giveUpId);
   });
 
-  it("링크가 화면에서 사라지면 잉크도 함께 걷는다", async () => {
+  it("링크가 화면에서 사라져도 번지던 잉크는 다 덮은 뒤에 걷는다", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
     const view = mount();
     fireEvent.click(link(), { detail: 1, clientX: 120, clientY: 300 });
     expect(entryInk()).not.toBeNull();
     view.unmount();
+    // 번지다 툭 끊기지 않는다.
+    expect(entryInk()).not.toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STUDIO_ENTRY_INK_COVER_MS);
+    });
     expect(entryInk()).toBeNull();
   });
 

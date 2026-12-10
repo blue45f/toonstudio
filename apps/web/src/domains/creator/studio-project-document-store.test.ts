@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   archiveStudioProjectDocument,
@@ -48,6 +48,36 @@ describe("Studio project document store", () => {
     expect(studioProjectDocumentHref(document)).toBe(
       `/studio/p/series-alpha/d/${encodeURIComponent(document.id)}?workspace=comic`,
     );
+  });
+
+  describe("first document title follows the screen language", () => {
+    afterEach(() => { vi.unstubAllGlobals(); });
+    const english = () => vi.stubGlobal("document", { documentElement: { lang: "en" } });
+
+    it("names a new English document without a Korean tail, so export file names follow", () => {
+      english();
+      expect(ensureInitialStudioProjectDocument(new MemoryStorage(), {
+        projectId: "series-en", projectTitle: "New webtoon", projectKind: "illustration", createdAt: AT,
+      }).title).toBe("New webtoon draft");
+      expect(ensureInitialStudioProjectDocument(new MemoryStorage(), {
+        projectId: "series-en-webtoon", projectTitle: "New webtoon", projectKind: "webtoon", createdAt: AT,
+      }).title).toBe("EP01 draft");
+      expect(ensureInitialStudioProjectDocument(new MemoryStorage(), {
+        projectId: "series-en-slides", projectTitle: "Deck", projectKind: "slides", createdAt: AT,
+      }).title).toBe("Slides");
+    });
+
+    it("keeps the Korean name in Korean and never renames an already stored document", () => {
+      vi.stubGlobal("document", { documentElement: { lang: "ko" } });
+      const storage = new MemoryStorage();
+      expect(ensureInitialStudioProjectDocument(storage, {
+        projectId: "series-ko", projectTitle: "작품 B", projectKind: "illustration", createdAt: AT,
+      }).title).toBe("작품 B 작업 문서");
+      english();
+      expect(ensureInitialStudioProjectDocument(storage, {
+        projectId: "series-ko", projectTitle: "작품 B", projectKind: "illustration", createdAt: AT,
+      }).title).toBe("작품 B 작업 문서");
+    });
   });
 
   it("stores the print DPI on the document and reads legacy documents as unspecified", () => {

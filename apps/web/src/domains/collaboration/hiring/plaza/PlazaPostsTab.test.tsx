@@ -7,6 +7,11 @@ import type { PlazaPostsTabProps } from "./PlazaPostsTab";
 import { fakePost } from "./plaza-shell.test-fixtures";
 import { resetPlazaStore, usePlazaStore } from "./plaza-store";
 
+const publishMock = vi.hoisted(() => vi.fn<(input: unknown) => Promise<string | null>>(() => Promise.resolve(null)));
+vi.mock("./use-plaza-board-bridge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./use-plaza-board-bridge")>()),
+  publishPlazaOpeningToBoard: publishMock,
+}));
 vi.mock("./PlazaProgress", () => ({ PlazaProgress: () => <div data-testid="plaza-progress" /> }));
 vi.mock("./PlazaRolePicker", () => ({
   PlazaRolePicker: (props: { onChange: (code: string) => void }) => (
@@ -75,7 +80,7 @@ describe("PlazaPostsTab", () => {
   it("폼: 제목 1자·금액 4,000원은 막고, 장르 '정하지 않음'은 빈 값으로 보낸다", async () => {
     const { props } = renderTab({ primaryId: "post-submit" });
     act(() => usePlazaStore.getState().openComposer(null));
-    expect(screen.getByText("광장에만 올라가요. 공고 게시판과는 따로예요.")).toBeTruthy();
+    expect(screen.getByText("광장에 올라가요")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("제목"), { target: { value: "가" } });
     fireEvent.change(screen.getByLabelText("컷당 금액"), { target: { value: "4000" } });
     fireEvent.click(screen.getByText("pick-role"));
@@ -109,5 +114,35 @@ describe("PlazaPostsTab", () => {
   it("서버가 응답하지 않으면 빈 문구를 섞지 않는다", () => {
     renderTab({ posts: [], liveness: "down" });
     expect(screen.queryByText("아직 올라온 모집이 없어요.")).toBeNull();
+  });
+
+  it("폼 맨 윗줄은 게시판 함께 올리기 선택에 따라 올라가는 곳을 말한다(한 화면에서 정반대 말 0)", () => {
+    renderTab({ primaryId: "post-submit" });
+    act(() => usePlazaStore.getState().openComposer(null));
+    const where = () => document.querySelector("[data-plaza-compose-where]")?.textContent;
+    expect(where()).toBe("광장에 올라가요");
+    fireEvent.click(screen.getByTestId("plaza-sync-board-checkbox"));
+    expect(where()).toBe("광장과 공고 게시판에 함께 올라가요");
+    expect(document.body.textContent).not.toContain("공고 게시판과는 따로예요");
+  });
+
+  it("게시판에 올리지 못하면 광장에도 올리지 않고 그 자리에서 알린다(반만 올라간 채 조용히 넘어가지 않는다)", async () => {
+    publishMock.mockResolvedValueOnce(null);
+    const { props } = renderTab({ primaryId: "post-submit" });
+    act(() => usePlazaStore.getState().openComposer(null));
+    fireEvent.change(screen.getByLabelText("제목"), { target: { value: "로판 원고 꾸미기" } });
+    fireEvent.click(screen.getByText("pick-role"));
+    fireEvent.click(screen.getByTestId("plaza-sync-board-checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "모집 올리기" }));
+    const alert = await screen.findByRole("alert", {}, { timeout: 5000 });
+    expect(alert.textContent).toContain("공고 게시판에 올리지 못했어요");
+    expect(publishMock).toHaveBeenCalledTimes(1);
+    expect(props.onPost).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-plaza-composer]")).not.toBeNull();
+
+    publishMock.mockResolvedValueOnce("board-1");
+    fireEvent.click(screen.getByRole("button", { name: "모집 올리기" }));
+    await waitFor(() => expect(props.onPost).toHaveBeenCalledTimes(1), { timeout: 5000 });
+    expect(props.onPost).toHaveBeenCalledWith(expect.objectContaining({ collaborationPostId: "board-1" }));
   });
 });

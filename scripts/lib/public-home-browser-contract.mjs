@@ -56,14 +56,41 @@ export async function assertPublicHomeStage(page) {
 }
 
 /**
- * 멈춤 계약(움직임을 켠 방문자 전용): 멈춤을 누르면 진행 막대와 무대가 그 자리에 서고, 장면 하나 길이보다
- * 오래 기다려도 장면이 넘어가지 않는다. 다시 누르면 이어서 돈다. 진행 막대의 animation 단축 속성이
+ * 넓은 화면(1024px 이상) 제목 계약: 제목 글자는 크게 두되, 줄마다 글자 끝이 원고(맨 위 종이의 왼쪽 모서리)
+ * 시작선보다 2rem 넘게 앞에서 끝난다. 제목이 원고에 닿지 않게 하려고 글자를 줄이던 회귀(85px → 56~63px)를 막는다.
+ */
+export async function assertPublicHomeTitleClearsSheet(page) {
+  const layout = await page.evaluate(() => {
+    const title = document.querySelector(".home-reel__title");
+    const lines = [...(title?.querySelectorAll(".home-reel__line > span") ?? [])].map((line) => {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      return range.getBoundingClientRect().right;
+    });
+    const papers = [...document.querySelectorAll(".home-reel-desk > use")]
+      .map((element) => element.getBoundingClientRect())
+      .filter((box) => box.width > 100);
+    return {
+      wide: innerWidth >= 1024,
+      fontSize: title ? Number.parseFloat(getComputedStyle(title).fontSize) : 0,
+      lineEnd: Math.max(...lines),
+      sheetStart: Math.min(...papers.map((box) => box.left)),
+    };
+  });
+  if (!layout.wide) return;
+  assert(layout.fontSize >= 68, `넓은 화면 제목은 68px 이상이다: ${layout.fontSize}px`);
+  assert(layout.sheetStart - layout.lineEnd >= 32,
+    `제목 줄 끝(${Math.round(layout.lineEnd)})이 원고 시작선(${Math.round(layout.sheetStart)})보다 2rem 넘게 앞에서 끝나야 한다`);
+}
+
+/**
+ * 멈춤 계약(움직임을 켠 방문자 전용): 첫 방문의 "첫 획"은 1장면을 한 번 그리고 끝 그림에서 선다.
+ * 재생을 눌러야 장면이 이어서 돌고, 다시 누르면 진행 막대와 무대가 그 자리에 서서 장면 하나 길이보다
+ * 오래 기다려도 넘어가지 않는다. 또 누르면 이어서 돈다. 진행 막대의 animation 단축 속성이
  * 멈춤 규칙을 덮어 장면이 몰래 넘어가던 회귀를 막는다.
  */
 export async function assertPublicHomeReelPause(page, { holdMs = 7000 } = {}) {
   const reel = page.locator(".home-reel");
-  await expect(reel).toHaveAttribute("data-reel-auto", "true");
-  await expect(reel).toHaveAttribute("data-reel-running", "true", { timeout: 15000 });
   const snapshot = () => page.evaluate(() => {
     const root = document.querySelector(".home-reel");
     const fill = document.querySelector('.home-reel__scene[data-state="active"] .home-reel__fill')?.getAnimations()[0];
@@ -75,10 +102,17 @@ export async function assertPublicHomeReelPause(page, { holdMs = 7000 } = {}) {
       stageRunning: stage.filter((animation) => animation.playState === "running").length,
     };
   });
-  const pause = page.locator(".home-reel__pause");
-  await pause.click();
-  await expect(pause).toHaveAttribute("aria-pressed", "true");
+  const toggle = page.locator(".home-reel__pause");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(reel).toHaveAttribute("data-reel-auto", "true");
+  await expect(reel).toHaveAttribute("data-reel-running", "true", { timeout: 15000 });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await expect(reel).toHaveAttribute("data-reel-running", "false");
+  // 속성이 바뀐 뒤 멈춤 규칙이 스타일에 반영될 한 프레임을 기다린 다음 잰다.
+  await page.waitForTimeout(150);
   const before = await snapshot();
   await page.waitForTimeout(holdMs);
   const after = await snapshot();
@@ -86,8 +120,8 @@ export async function assertPublicHomeReelPause(page, { holdMs = 7000 } = {}) {
   assert.equal(after.fill, "paused", "멈춘 동안 진행 막대는 paused다");
   assert.equal(after.fillTime, before.fillTime, "멈춘 동안 진행 막대가 차오르지 않는다");
   assert.equal(after.stageRunning, 0, "멈춘 동안 무대 애니메이션은 돌지 않는다");
-  await pause.click();
-  await expect(pause).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await expect(reel).toHaveAttribute("data-reel-running", "true");
 }
 
@@ -104,6 +138,7 @@ export async function assertPublicCreatorHome(page) {
   await expect(page.locator('[data-workspace-surface="home"]')).toHaveCount(0);
   await assertPublicHomeVideoBudget(page);
   await assertPublicHomeStage(page);
+  await assertPublicHomeTitleClearsSheet(page);
   await assertPublicSiteNavigation(page, "/");
   assert.deepEqual(await dashboard.locator("[data-home-band]").evaluateAll((bands) => bands.map((band) => band.getAttribute("data-home-band"))),
     PUBLIC_HOME_BANDS, "홈은 히어로·시작·10초 체험·증거·마지막 밴드 순서다");

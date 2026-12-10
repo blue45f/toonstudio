@@ -1,6 +1,8 @@
 import { Command } from "cmdk";
 import { Compass, CornerDownLeft } from "lucide-react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 import { COMPETITOR_VENDOR_LABELS } from "./command-palette-competitor-aliases";
 
 import type {
@@ -34,11 +36,12 @@ export function CommandPaletteBeginnerQuickStart({
 }: {
   onRunTool: (toolId: string) => void;
 }) {
+  const bi = useBilingual("command-palette");
   return (
     <div data-slot="command-palette-beginner-quickstart" className="px-3 pb-2 pt-1">
       <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-fg-3 break-keep">
         <Compass size={12} className="text-accent" aria-hidden="true" />
-        <span>처음이라면 바로 시작 · CSP·포토샵·스케치업·프로크리에이트 용어도 그대로 검색</span>
+        <span>{bi("다른 앱에서 쓰던 이름으로도 찾을 수 있어요", "Search by the names you used in other apps")}</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {BEGINNER_QUICK_ACTIONS.map((item, index) => (
@@ -46,8 +49,7 @@ export function CommandPaletteBeginnerQuickStart({
             key={item.toolId}
             type="button"
             onClick={() => onRunTool(item.toolId)}
-            style={{ animationDelay: `${index * 28}ms` }}
-            className={`min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg break-keep transition-[transform,border-color,background-color] duration-150 hover:border-accent/60 hover:bg-raised active:scale-[0.97] motion-safe:animate-[command-alias-shimmer_0.22s_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+            className={`min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg break-keep transition-[transform,border-color,background-color] duration-150 hover:border-accent/60 hover:bg-raised active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
               index < 3 ? "inline-flex" : "hidden sm:inline-flex"
             }`}
           >
@@ -61,30 +63,13 @@ export function CommandPaletteBeginnerQuickStart({
   );
 }
 
-export function CommandPaletteSpectrumRibbon() {
-  return (
-    <div
-      aria-hidden="true"
-      data-slot="command-palette-spectrum-ribbon"
-      className="h-[3px] w-full shrink-0 bg-[linear-gradient(90deg,var(--color-accent),var(--color-cool),var(--color-good),var(--color-warn),var(--color-accent-2))] bg-[length:200%_100%] motion-safe:animate-[command-spectrum-shift_7s_ease-in-out_infinite] motion-reduce:animate-none"
-    />
-  );
-}
-
-export function CompetitorAliasChip({
-  alias,
-  staggerIndex = 0,
-}: {
-  alias: PaletteCompetitorAlias;
-  staggerIndex?: number;
-}) {
+export function CompetitorAliasChip({ alias }: { alias: PaletteCompetitorAlias }) {
   const vendorLabel = COMPETITOR_VENDOR_LABELS[alias.vendor];
   return (
     <span
       data-competitor-vendor={alias.vendor}
       data-competitor-term={alias.term}
-      style={{ animationDelay: `${Math.min(staggerIndex, 6) * 28}ms` }}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tracking-tight break-keep motion-safe:animate-[command-alias-shimmer_0.22s_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none ${VENDOR_BADGE_CLASSES[alias.vendor]}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tracking-tight break-keep ${VENDOR_BADGE_CLASSES[alias.vendor]}`}
     >
       <span>{vendorLabel}</span>
       <span aria-hidden="true" className="opacity-65">·</span>
@@ -177,7 +162,7 @@ export function CommandPaletteStudioToolsGroup({
         </div>
       }
     >
-      {tools.map((tool, index) => {
+      {tools.map((tool) => {
         const Icon = tool.icon;
         const matchedAlias = aliasMatchById.get(tool.id);
         return (
@@ -197,7 +182,7 @@ export function CommandPaletteStudioToolsGroup({
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-medium text-fg break-keep">{tool.name}</span>
                 {matchedAlias ? (
-                  <CompetitorAliasChip alias={matchedAlias} staggerIndex={index} />
+                  <CompetitorAliasChip alias={matchedAlias} />
                 ) : null}
               </div>
               <p className="truncate text-xs text-fg-3">{tool.tip}</p>

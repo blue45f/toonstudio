@@ -35,7 +35,7 @@ describe("Inspector color history lifecycle", () => {
 
   it("retains a registered painting color after closing and reopening its actual palette and owner", async () => {
     const f = fixture(); const view = f.render();
-    const toggle = screen.getByRole("button", { name: "히스토리 (CSP)" });
+    const toggle = screen.getByRole("button", { name: "최근 색" });
     fireEvent.click(toggle);
     await screen.findByRole("button", { name: "#445566 색상 선택" });
     fireEvent.click(screen.getByRole("button", { name: "등록" }));
@@ -46,7 +46,7 @@ describe("Inspector color history lifecycle", () => {
     expect(screen.getByRole("button", { name: "#123456 색상 선택" })).toBeTruthy();
     await waitFor(() => expect(f.values.get("recent-colors")).toBe('["#123456","#445566"]'));
     view.unmount(); f.render();
-    fireEvent.click(screen.getByRole("button", { name: "히스토리 (CSP)" }));
+    fireEvent.click(screen.getByRole("button", { name: "최근 색" }));
     await screen.findByRole("button", { name: "#123456 색상 선택" });
     expect(f.unavailable).not.toHaveBeenCalled();
   });
@@ -55,19 +55,19 @@ describe("Inspector color history lifecycle", () => {
     const f = fixture(); f.render();
     fireEvent.change(screen.getByLabelText("사용자 정의 색상 선택"), { target: { value: "#765432" } });
     await waitFor(() => expect(f.values.get("recent-colors")).toBe('["#765432","#445566"]'));
-    fireEvent.click(screen.getByRole("button", { name: "히스토리 (CSP)" }));
+    fireEvent.click(screen.getByRole("button", { name: "최근 색" }));
     expect(screen.getByRole("button", { name: "#765432 색상 선택" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "#445566 색상 선택" })).toBeTruthy();
   });
 
   it("shows shared recent-color updates while open and after another palette returns", async () => {
     const f = fixture(); f.render();
-    const toggle = screen.getByRole("button", { name: "히스토리 (CSP)" });
+    const toggle = screen.getByRole("button", { name: "최근 색" });
     fireEvent.click(toggle);
     await screen.findByRole("button", { name: "#445566 색상 선택" });
     fireEvent.click(screen.getByRole("button", { name: "색상 선택기에서 변경" }));
     expect(screen.getByRole("button", { name: "#abcdef 색상 선택" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "근사색 (CSP)" }));
+    fireEvent.click(screen.getByRole("button", { name: "근사색" }));
     expect(screen.queryByText("컬러 히스토리 (Color History)")).toBeNull();
     fireEvent.click(toggle);
     expect(screen.getByRole("button", { name: "#abcdef 색상 선택" })).toBeTruthy();
@@ -76,7 +76,7 @@ describe("Inspector color history lifecycle", () => {
 
   it("persists clear across palette and owner remount, then remembers only a new selected color", async () => {
     const f = fixture(); const view = f.render();
-    const toggle = screen.getByRole("button", { name: "히스토리 (CSP)" });
+    const toggle = screen.getByRole("button", { name: "최근 색" });
     fireEvent.click(toggle);
     await screen.findByRole("button", { name: "#445566 색상 선택" });
     fireEvent.click(screen.getByRole("button", { name: "히스토리 전체 지우기" }));
@@ -85,7 +85,7 @@ describe("Inspector color history lifecycle", () => {
     expect(screen.queryByRole("button", { name: "#445566 색상 선택" })).toBeNull();
     await waitFor(() => expect(f.values.get("recent-colors")).toBe("[]"));
     view.unmount(); f.render();
-    fireEvent.click(screen.getByRole("button", { name: "히스토리 (CSP)" }));
+    fireEvent.click(screen.getByRole("button", { name: "최근 색" }));
     await act(async () => { await f.repository.loadRecentColors(); });
     expect(screen.queryByRole("button", { name: "#445566 색상 선택" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "색상 선택기에서 변경" }));

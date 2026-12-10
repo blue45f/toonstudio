@@ -77,8 +77,8 @@ describe("StudioProjectLibraryPage", () => {
     const first = render(<MemoryRouter initialEntries={["/studio"]}><StudioProjectLibraryPage /></MemoryRouter>);
     const firstWork = screen.getByRole("region", { name: /첫 원고를 펼쳐요|Your first manuscript/u });
     expect(within(firstWork).getByRole("link", { name: /^바로 그리기|^Start drawing/u })).toBeTruthy();
-    fireEvent.click(within(firstWork).getByText(/^다른 시작$|^More ways to start$/u));
-    expect(within(firstWork).getByRole("link", { name: /^다른 방법으로 시작$|^Other ways to start$/u }).getAttribute("href")).toBe("/create");
+    fireEvent.click(within(firstWork).getByText(/^다른 방법으로 시작$|^Other ways to start$/u));
+    expect(within(firstWork).getByRole("link", { name: /^시작 방법 모두 보기$|^See every way to start$/u }).getAttribute("href")).toBe("/create");
     expect(screen.queryByRole("link", { name: /^새 작업$|^New work$/u })).toBeNull();
     expect(screen.queryByText(/^저장·관리$|^Storage & management$/u)).toBeNull();
     first.unmount();
@@ -163,7 +163,7 @@ describe("StudioProjectLibraryPage", () => {
     expect(container.querySelector("[data-studio-creator-lobby]")).toBeNull();
     const firstWork = screen.getByRole("region", { name: /첫 원고를 펼쳐요|Your first manuscript/u });
     expect(title.compareDocumentPosition(firstWork) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(within(firstWork).getByText(/^다른 시작$|^More ways to start$/u));
+    fireEvent.click(within(firstWork).getByText(/^다른 방법으로 시작$|^Other ways to start$/u));
     const practice = within(firstWork).getByRole("link", { name: /실습 과정으로 배우기|Learn with practice lessons/u });
     expect(practice.getAttribute("href")).toBe("/learn/studio");
     // 강조 채움은 '바로 그리기' 하나다.

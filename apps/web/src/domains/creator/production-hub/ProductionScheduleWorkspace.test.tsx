@@ -378,4 +378,25 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
     expect(searchInput.value).toBe("특집");
     expect(sortSelect.value).toBe("hours-desc");
   });
+  it("흐름 보기: 선행 작업을 화살표로 이은 원고 칸과 '견본' 도장을 그리고 마감을 꼬리표로 단다", () => {
+    render(
+      <ProductionScheduleWorkspace
+        aggregate={createProductionDemoProject()}
+        execute={vi.fn().mockResolvedValue(undefined)}
+        canEdit
+      />,
+    );
+    const flowButton = screen.getByRole("button", { name: "흐름" });
+    expect(flowButton.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(flowButton);
+    expect(flowButton.getAttribute("aria-pressed")).toBe("true");
+    const figure = screen.getByRole("figure", { name: "작업 흐름 — 선행 작업 순서" });
+    const nodes = within(figure).getAllByRole("listitem");
+    expect(nodes.length).toBeGreaterThan(1);
+    // 샘플 프로젝트라 '견본' 도장.
+    expect(figure.textContent).toContain("견본");
+    // 선행이 있는 작업은 화면 낭독용으로 선행 이름을 읽힌다.
+    expect(nodes.some((node) => /선행:/u.test(node.textContent ?? ""))).toBe(true);
+    expect(figure.querySelectorAll("path.sf-edge").length).toBeGreaterThan(0);
+  });
 });

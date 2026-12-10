@@ -281,17 +281,27 @@ describe("HelpCenterPage", () => {
     expect(navigation.textContent).not.toContain("legacyUi.");
   });
 
-  it("기본 화면에서 5단계 웹툰 완성 공정 로드맵을 표시하고 검색 중에는 숨긴다", () => {
+  it("기본 화면에서 5단계 웹툰 완성 공정을 콘티 띠(번호·이름 칸 링크)로 표시하고 검색 중에는 숨긴다", () => {
     renderHelp();
     const roadmap = screen.getByTestId("help-center-pipeline-roadmap");
-    const links = within(roadmap).getAllByRole("link", { name: /공정 가이드 보기/u });
+    const strip = within(roadmap).getByRole("list", { name: "5단계 웹툰 완성 공정" });
+    const links = within(strip).getAllByRole("link");
     expect(links).toHaveLength(5);
+    expect(links.map((link) => link.textContent?.trim())).toEqual(["01 기획·콘티", "02 3D/배경", "03 작화/채색", "04 식자/오디오", "05 검수/출고"]);
     expect(links[0]?.getAttribute("href")).toBe("/studio/manual/episode-flow");
     expect(links[4]?.getAttribute("href")).toBe("/studio/manual/export");
+    // 칸마다 단계 글리프(장식)를 그린다 — 이름은 이름표가 말한다.
+    expect(roadmap.querySelectorAll("svg[data-glyph][aria-hidden='true']")).toHaveLength(5);
 
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "말풍선" } });
     expect(screen.queryByTestId("help-center-pipeline-roadmap")).toBeNull();
   });
 
+  it("머리말(eyebrow)로 제목·빵부스러기와 같은 '도움말'을 되풀이하지 않는다", () => {
+    renderHelp();
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.closest("header")?.querySelector("p.eyebrow")).toBeNull();
+    expect(heading.textContent).toBe("막힌 곳을 풀고, 다음 컷으로.");
+  });
 });
 

@@ -7,6 +7,9 @@ import { useApp, useHydrated } from "@/shared/lib/store";
 import { toast } from "@/shared/lib/toast-store";
 import { cn } from "@/shared/lib/utils";
 import { useCelebrate } from "@/shared/hooks/use-celebrate";
+import { CelebrateBurst } from "@/shared/components/manuscript/states/CelebrateBurst";
+import { useCelebrateBurst } from "@/shared/components/manuscript/states/use-celebrate-burst";
+import { useRoutePlate } from "@/shared/components/manuscript/core/route-plate";
 
 export function BookmarkButton({
   titleId,
@@ -21,6 +24,8 @@ export function BookmarkButton({
   const state = useApp((s) => s.reads[titleId]);
   const setRead = useApp((s) => s.setRead);
   const celebrate = useCelebrate();
+  const burst = useCelebrateBurst();
+  const plate = useRoutePlate();
   const t = useT();
   // 담기 성공 1회성 플립 — 키를 올려 재트리거(연타 시에도 매번 새 애니메이션).
   const [flipKey, setFlipKey] = useState(0);
@@ -38,19 +43,21 @@ export function BookmarkButton({
         const next = active ? null : "want";
         setRead(titleId, next);
         if (next) {
-          // 담기 성공 축하 — 아이콘 3D 플립 + 파티클 + pop + 햅틱. 해제는 조용히.
+          // 담기 성공 축하 — 아이콘 플립 + 효과선·"착" 도장 한 컷 + pop + 햅틱. 해제는 조용히.
           setFlipKey((k) => k + 1);
-          celebrate(e.currentTarget, { chars: ["📚", "🔖", "💖"], count: 12, spread: 0.8, sfx: "pop" });
+          burst.fire(e.currentTarget);
+          // 요소 없이 부르면 소리·진동만 낸다(입자는 그리지 않는다).
+          celebrate(null, { sfx: "pop" });
         }
         toast(next ? t("toast.bookmarkAdded") : t("toast.bookmarkRemoved"), {
           tone: next ? "success" : "default",
         });
       }}
       className={cn(
-        "grid min-h-11 min-w-11 place-items-center rounded-lg border backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] transition-[background-color,border-color,color,transform] duration-150 ease-out-expo active:scale-90 motion-reduce:transition-none motion-reduce:transform-none",
+        "relative grid min-h-11 min-w-11 place-items-center rounded-lg border transition-[background-color,border-color,color,transform] duration-150 ease-out-expo active:scale-90 motion-reduce:transition-none motion-reduce:transform-none",
         active
           ? "border-accent/40 bg-accent text-on-accent"
-          : "border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.58)] text-[oklch(0.95_0.01_85/0.86)] hover:bg-[oklch(0.22_0.012_68/0.72)] hover:text-fg",
+          : "border-line-strong bg-panel text-fg-2 hover:bg-raised hover:text-fg",
         className
       )}
       style={{ width: Math.max(44, size + 16), height: Math.max(44, size + 16) }}
@@ -62,6 +69,7 @@ export function BookmarkButton({
         className={cn(active && "fill-on-accent", flipKey > 0 && active && "pf-flip-pop")}
         strokeWidth={2}
       />
+      {burst.shot ? <CelebrateBurst key={burst.shot.key} sfx="chak" origin={burst.shot.origin} plate={plate} /> : null}
     </button>
   );
 }

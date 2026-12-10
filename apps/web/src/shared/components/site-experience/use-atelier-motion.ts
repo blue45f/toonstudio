@@ -9,7 +9,17 @@ export interface AtelierMotionOptions {
   readonly honorDefaultCalm?: boolean;
 }
 
-/** No animation work offscreen, in a hidden tab, or against a motion preference. */
+/** 데이터 절약을 켠 방문자(Save-Data)인지. 지원하지 않는 브라우저는 false다. */
+function prefersSaveData() {
+  if (typeof navigator === "undefined") return false;
+  const connection = (navigator as Navigator & { readonly connection?: { readonly saveData?: boolean } }).connection;
+  return connection?.saveData === true;
+}
+
+/**
+ * No animation work offscreen, in a hidden tab, or against a motion preference.
+ * `saveData`는 알려 주기만 한다. 저절로 시작하는 연출을 끌지는 부르는 쪽이 정한다(누른 재생은 막지 않는다).
+ */
 export function useAtelierMotion(options?: AtelierMotionOptions) {
   const hostRef = useRef<HTMLDivElement>(null);
   const settings = useSiteExperience();
@@ -17,6 +27,7 @@ export function useAtelierMotion(options?: AtelierMotionOptions) {
   const [foreground, setForeground] = useState(() => typeof document !== "undefined" && document.visibilityState !== "hidden");
   const [reduced, setReduced] = useState(() => typeof window === "undefined" || typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [paused, setPaused] = useState(false);
+  const [saveData] = useState(prefersSaveData);
   useEffect(() => {
     const host = hostRef.current;
     if (!host || typeof IntersectionObserver === "undefined") return;
@@ -42,5 +53,5 @@ export function useAtelierMotion(options?: AtelierMotionOptions) {
   const calm = settings?.mode === "calm"
     && (options?.honorDefaultCalm !== false || settings.modeChosen !== false);
   const motionAllowed = !reduced && !calm;
-  return { hostRef, running: motionAllowed && visible && foreground && !paused, motionAllowed, paused, setPaused };
+  return { hostRef, running: motionAllowed && visible && foreground && !paused, motionAllowed, paused, setPaused, saveData };
 }

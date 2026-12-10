@@ -139,6 +139,9 @@ export function PlazaTalkTab({ posts, selectedPostId, actor, liveness, streamEve
   const [deviceOpen, setDeviceOpen] = useState(false);
 
   const talk = usePlazaMessages({ partyId, streamEvents, includeExamples: exampleMode });
+  // 연결 상태는 셸의 상태 줄 하나가 말한다. 광장이 불러오는 중·응답 없음·오프라인이면 대화 탭은 따로 상태 글을 내지 않는다
+  // (입력 줄이 보낼 수 없는 이유를 한 번 말한다). 광장은 멀쩡한데 대화만 못 불러왔을 때만 여기서 [다시 시도].
+  const shellHealthy = liveness === "live" || liveness === "polling" || liveness === "stale";
 
   const personBySpeakerKey = useMemo(() => {
     const map = new Map<string, PlazaPerson>();
@@ -207,8 +210,7 @@ export function PlazaTalkTab({ posts, selectedPostId, actor, liveness, streamEve
       ) : null}
 
       {talk.atLimit ? <p className="text-xs text-fg-3">{pc("talk.limit")}</p> : null}
-      {talk.status === "loading" && talk.messages.length === 0 ? <p className="text-sm text-fg-2">{pc("live.loading")}</p> : null}
-      {talk.status === "error" ? (
+      {talk.status === "error" && shellHealthy ? (
         <p className="flex flex-wrap items-center gap-2 text-sm text-fg-2" role="alert">
           {pc("err.server")}
           <button type="button" className={`${SMALL_BUTTON} border border-line text-fg hover:bg-card`} onClick={talk.reload}>
@@ -216,7 +218,7 @@ export function PlazaTalkTab({ posts, selectedPostId, actor, liveness, streamEve
           </button>
         </p>
       ) : null}
-      {talk.status === "ready" && talk.messages.length === 0 ? <p className="text-sm text-fg-2">{pc("talk.empty")}</p> : null}
+      {talk.status === "ready" && shellHealthy && talk.messages.length === 0 ? <p className="text-sm text-fg-2">{pc("talk.empty")}</p> : null}
       {talk.messages.length > 0 ? (
         <ol aria-label={pc("tab.talk")} className="flex flex-col divide-y divide-line">
           {talk.messages.map((message) => (

@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import {
   Bookmark,
   ChevronDown,
   Compass,
+  Ellipsis,
   Film,
+  Info,
   MessageSquare,
   Package,
   PenTool,
@@ -24,6 +26,7 @@ import {
   type ContextualSubNavItem,
 } from "@/shared/navigation/webtoon-platform-router-ux-model";
 import { resolveSiteArtCardMetaForSubNavGroup } from "./site-experience/site-art-card-meta";
+import { useUnderlineTrack } from "./ui/segmented-underline-track";
 
 import "./site-contextual-subnav.css";
 import "./site-experience/site-art-ui.css";
@@ -87,60 +90,46 @@ export function SiteContextualSubNav({
   const lang = useI18n((state) => state.lang);
   const isKo = lang.toLowerCase().startsWith("ko");
   const primaryListRef = useRef<HTMLUListElement>(null);
-  const [inkRect, setInkRect] = useState<{ x: number; y: number; width: number } | null>(null);
+  const moreRef = useRef<HTMLDetailsElement>(null);
 
   const group = groupOverride ?? resolveContextualSubNavForPath(pathname);
   const currentSearchString = pathnameOverride?.includes("?")
     ? pathnameOverride.slice(pathnameOverride.indexOf("?"))
     : pathname === canonicalSitePath(currentPathname) ? currentSearch : "";
 
-  useLayoutEffect(() => {
-    const list = primaryListRef.current;
-    if (!list || typeof window === "undefined") {
-      setInkRect(null);
-      return undefined;
-    }
-    const measure = () => {
-      const active = list.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!active || active.getClientRects().length === 0) {
-        setInkRect(null);
-        return;
-      }
-      if (list.scrollWidth > list.clientWidth + 4) {
-        const targetScrollLeft = Math.max(
-          0,
-          Math.round(active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2),
-        );
-        if (Math.abs(list.scrollLeft - targetScrollLeft) > 8) {
-          list.scrollLeft = targetScrollLeft;
-        }
-      }
-      const listBox = list.getBoundingClientRect();
-      const activeBox = active.getBoundingClientRect();
-      const inset = Math.min(10, Math.round(activeBox.width * 0.14));
-      const width = Math.max(12, Math.round(activeBox.width - inset * 2));
-      const x = Math.round(activeBox.left - listBox.left + list.scrollLeft + inset);
-      const y = Math.round(activeBox.bottom - listBox.top - 3);
-      setInkRect((prev) =>
-        prev && prev.x === x && prev.y === y && prev.width === width
-          ? prev
-          : { x, y, width },
-      );
+  // 현재 항목이 가로 스크롤 밖에 있으면 줄 안으로 데려오고, 잘린 쪽 끝에 흐림을 단다.
+  useUnderlineTrack(primaryListRef, '[aria-current="page"]', `${group?.id ?? ""}${pathname}${currentSearchString}${lang}`);
+
+  useEffect(() => {
+    const more = moreRef.current;
+    if (!more || typeof document === "undefined") return undefined;
+    // 떠 있는 더보기 면은 바깥을 누르면 닫힌다.
+    const onPointerDown = (event: PointerEvent) => {
+      if (more.open && event.target instanceof Node && !more.contains(event.target)) more.open = false;
     };
-    measure();
-    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
-    observer?.observe(list);
-    window.addEventListener("resize", measure);
+    // Esc는 펼친 면 안 어디에 초점이 있든 닫고 여는 단추로 초점을 돌려준다.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing || !more.open) return;
+      more.open = false;
+      more.querySelector("summary")?.focus();
+      event.stopPropagation();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    more.addEventListener("keydown", onKeyDown);
     return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", measure);
+      document.removeEventListener("pointerdown", onPointerDown);
+      more.removeEventListener("keydown", onKeyDown);
     };
-  }, [group?.id, pathname, currentSearchString, isKo]);
+  }, [group?.id, pathname, currentSearchString]);
 
   if (!group) return null;
 
   const title = isKo ? group.koTitle : group.enTitle;
-  const style = { "--subnav-accent": SUBNAV_GROUP_ACCENT_VARS[group.id] ?? group.accentToken } as CSSProperties;
+  // 줄에 보이는 이름은 한 낱말(첫 마디)만: "커뮤니티 · 갤러리 · 홍보" → "커뮤니티". 전체 이름은 nav 이름에 남긴다.
+  const shortTitle = title.split(" · ")[0] ?? title;
+  const style = {
+    "--subnav-hub-pigment": SUBNAV_GROUP_ACCENT_VARS[group.id] ?? group.accentToken,
+  } as CSSProperties;
   const nbCard = resolveSiteArtCardMetaForSubNavGroup(group.id);
   const simplicity = resolvePageSimplicityProfile(group.id);
   const goalCopy = isKo ? simplicity.koPrimaryGoal : simplicity.enPrimaryGoal;
@@ -170,9 +159,9 @@ export function SiteContextualSubNav({
     </li>
   );
 
-  const moreSummaryLabel = overflowItems.length > 0
-    ? isKo ? `더보기 +${overflowItems.length}` : `More +${overflowItems.length}`
-    : isKo ? "화면 안내" : "Guide";
+  const hasOverflow = overflowItems.length > 0;
+  const moreLabel = hasOverflow ? (isKo ? "더보기" : "More") : isKo ? "화면 안내" : "Guide";
+  const MoreIcon = hasOverflow ? Ellipsis : Info;
 
   return (
     <nav
@@ -185,43 +174,33 @@ export function SiteContextualSubNav({
       style={style}
     >
       <div className="site-contextual-subnav__ribbon">
-        <span className="site-contextual-subnav__hub-chip" aria-hidden="true">
-          <HubIcon size={14} strokeWidth={1.75} className="site-contextual-subnav__icon" />
-          <span className="site-contextual-subnav__hub-title">{title}</span>
+        <span className="site-contextual-subnav__hub-chip" aria-hidden="true" title={title}>
+          <HubIcon size={16} strokeWidth={1.75} className="site-contextual-subnav__icon" />
+          <span className="site-contextual-subnav__hub-title">{shortTitle}</span>
         </span>
-        <div className="relative min-w-0 flex-1">
-          <ul
-            ref={primaryListRef}
-            className="site-contextual-subnav__list site-contextual-subnav__list--primary min-w-0"
-            data-ink-active={inkRect ? "true" : undefined}
-          >
-            {primaryItems.map(renderItem)}
-          </ul>
-          <span
-            aria-hidden="true"
-            className="site-contextual-subnav__ink"
-            style={
-              inkRect
-                ? ({
-                    "--subnav-ink-x": `${inkRect.x}px`,
-                    "--subnav-ink-y": `${inkRect.y}px`,
-                    "--subnav-ink-w": String(inkRect.width),
-                    opacity: 1,
-                  } as CSSProperties)
-                : ({ opacity: 0 } as CSSProperties)
-            }
-          />
-        </div>
-        <details key={`${pathname}${search.toString()}`} className="site-contextual-subnav__more shrink-0">
-          <summary className="min-h-11">
-            <span>{moreSummaryLabel}</span>
-            <ChevronDown size={14} aria-hidden="true" />
+        <ul
+          ref={primaryListRef}
+          className="site-contextual-subnav__list site-contextual-subnav__list--primary"
+        >
+          {primaryItems.map(renderItem)}
+        </ul>
+        <details
+          key={`${pathname}${search.toString()}`}
+          ref={moreRef}
+          className="site-contextual-subnav__more"
+        >
+          <summary className="min-h-11 min-w-11">
+            <MoreIcon size={16} strokeWidth={1.75} aria-hidden="true" className="site-contextual-subnav__more-icon" />
+            <span className="site-contextual-subnav__more-label">{moreLabel}</span>
+            {hasOverflow ? <span className="site-contextual-subnav__more-count">+{overflowItems.length}</span> : null}
+            <ChevronDown size={14} aria-hidden="true" className="site-contextual-subnav__more-chevron" />
           </summary>
           <div className="site-contextual-subnav__additional">
             <p data-testid="site-ux-simplicity-pill" className="text-xs leading-5 text-fg-2">
-              <span className="font-semibold">{simplicityBadge}</span>{" · "}{goalCopy}
+              <span className="block font-semibold text-fg">{simplicityBadge}</span>
+              {goalCopy}
             </p>
-            {overflowItems.length > 0 ? (
+            {hasOverflow ? (
               <ul className="site-contextual-subnav__list site-contextual-subnav__list--overflow">
                 {overflowItems.map(renderItem)}
               </ul>

@@ -13,10 +13,15 @@ const PROOF_ICONS: Readonly<Record<HomeProofId, typeof Globe2>> = {
   psd: Layers,
 };
 
+/**
+ * 실제 편집기 화면을 잘라 낸 세 조각(dev 서버의 예제 원고를 2배 밀도로 찍어 자름, 폰 폭에서도 글자가 읽힌다).
+ * 원고 그리기 = 도구 막대와 캔버스, 팀과 검수하기 = 원고에 꽂은 의견 핀과 그 댓글, 완성본 내보내기 = 파일 형식.
+ * width·height는 그림 파일의 픽셀 크기(CSS 크기의 2배)다.
+ */
 const PRODUCT_STEPS = [
-  { id: "draw", image: "03-draw.png", icon: PenLine, ko: "원고 그리기", en: "Draw your pages" },
-  { id: "review", image: "07-production.png", icon: ClipboardCheck, ko: "팀과 검수하기", en: "Review with your team" },
-  { id: "export", image: "09-publish.png", icon: FileOutput, ko: "완성본 내보내기", en: "Export the final pages" },
+  { id: "draw", image: "proof-draw.webp", width: 1484, height: 1274, icon: PenLine, ko: "원고 그리기", en: "Draw your pages" },
+  { id: "review", image: "proof-review.webp", width: 800, height: 600, icon: ClipboardCheck, ko: "팀과 검수하기", en: "Review with your team" },
+  { id: "export", image: "proof-export.webp", width: 680, height: 510, icon: FileOutput, ko: "완성본 내보내기", en: "Export the final pages" },
 ] as const;
 
 /** C 밴드 — 실제 작업 화면과 사용 전에 알아둘 세 가지. */
@@ -31,16 +36,17 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
           <span className="hb-line"><span>{bi("웹툰은 이렇게 완성돼요", "See how a webtoon comes together")}</span></span>
         </h2>
       </div>
-      <p className="hb-product-caption">{bi("툰스튜디오 실제 작업 화면", "Actual ToonStudio screens")}</p>
+      <p className="hb-product-caption">{bi("툰스튜디오 편집기 화면 일부(예제 원고)", "Parts of the ToonStudio editor (sample pages)")}</p>
       <ol className="hb-product-steps" data-home-product-steps>
-        {PRODUCT_STEPS.map(({ id, image, icon: Icon, ko, en }, index) => (
+        {PRODUCT_STEPS.map(({ id, image, width, height, icon: Icon, ko, en }) => (
           <li key={id} className="hb-product-step" data-home-product-step={id}>
-            <img src={`/brand/product-tour/${image}`} alt="" width={1440} height={1000} loading="lazy" decoding="async" />
-            <div className="hb-product-step-label">
-              <Icon size={20} aria-hidden="true" />
-              <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+            <span className="hb-product-shot">
+              <img src={`/brand/home/${image}`} alt="" width={width} height={height} loading="lazy" decoding="async" />
+            </span>
+            <span className="hb-product-step-label">
+              <Icon size={18} aria-hidden="true" />
               <strong>{bi(ko, en)}</strong>
-            </div>
+            </span>
           </li>
         ))}
       </ol>

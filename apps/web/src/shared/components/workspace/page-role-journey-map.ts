@@ -401,11 +401,11 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
       nextStep("/studio", "원고 캔버스에서 사용", "Draw with asset", "브러시·소재 바로 캔버스에 적용", "Paint directly in studio", "creation"),
     ]),
   pageRole("/hub", 4, "market", ["둘러보기", "Explore"],
-    ["작품 탐색, 마켓, 학습으로 빠르게 갈라지는 작업 공간 갈림길", "Jump quickly between discovery, asset market and learning"],
+    ["작품 찾기, 마켓, 학습으로 빠르게 갈라지는 작업 공간 갈림길", "Jump quickly between discovering works, the asset market and learning"],
     ["작업 중 참고 자료나 소재, 강좌를 찾으러 나갈 때 쓰는 중간 관문이에요", "Fast launchpad for references, assets and tutorials"],
     [
       nextStep("/market", "마켓", "Asset market", "3D 배경, 브러시, 효과 소재 탐색", "Browse 3D & brush assets", "market"),
-      nextStep("/discover", "작품 탐색", "Discover stories", "장르·취향별 작품 찾아보기", "Browse stories by taste", "market"),
+      nextStep("/discover", "작품 찾기", "Discover works", "장르·취향별 작품 찾아보기", "Browse stories by taste", "market"),
       nextStep("/learn", "단계별 배우기", "Learn", "첫 3컷부터 3D·분업까지 학습", "Follow guided tutorials", "market"),
     ]),
   pageRole("/discover", 4, "market", ["작품 찾기", "Discover works"],
@@ -578,7 +578,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
       nextStep("/support", "고객센터 · 복구 진단", "Support & recovery", "진단 정보 복사·비공개 문의", "Run diagnostics & private chat", "support"),
       nextStep("/learn", "기초부터 배우기", "Learn basics", "첫 3컷 튜토리얼로 차근차근 익히기", "Follow beginner tutorials", "market"),
     ]),
-  pageRole("/my", 5, "support", ["내 정보", "My account"],
+  pageRole("/my", 5, "support", ["내 공간", "My space"],
     ["내 작품과 활동 기록, 프로필, 멤버십, 계정 상태를 관리하는 화면", "Manage your profile, activity history, membership and account"],
     ["계정·프로필 중심 공간이에요(작업 시작은 /home, 환경 조정은 /settings)", "Profile & account hub — distinct from /home and /settings"],
     [

@@ -1,5 +1,6 @@
 /*
- * 공개 홈 히어로 아래 네 밴드 — 프리즘 다중 안료 + 3D 입체 쇼케이스 무대.
+ * 공개 홈 히어로 아래 네 밴드 — 한 색 바탕 위에 원고 재료(재단선·망점·잘라 낸 실제 화면)로 리듬을 준다.
+ * 빛 번짐(원형 그라디언트)·색 그림자 없음. 안료는 저장소 토큰(--spectrum-pigment-*)만.
  * 원시 hex/rgb/hsl 및 보라색(270~320°) 사용 금지. GPU 합성 속성만 전이.
  */
 
@@ -9,10 +10,10 @@
   --hb-soft: color-mix(in oklch, var(--hb-on) 76%, transparent);
   --hb-faint: color-mix(in oklch, var(--hb-on) 16%, transparent);
   --hb-raise: color-mix(in oklch, var(--hb-on) 7%, var(--hb-shade));
-  --hb-pigment-draw: oklch(0.735 0.175 32);
-  --hb-pigment-story: oklch(0.8 0.16 72);
-  --hb-pigment-together: oklch(0.77 0.155 162);
-  --hb-pigment-cobalt: oklch(0.755 0.145 238);
+  --hb-pigment-draw: var(--spectrum-pigment-draw);
+  --hb-pigment-story: var(--spectrum-pigment-character);
+  --hb-pigment-together: var(--spectrum-pigment-market);
+  --hb-pigment-cobalt: var(--spectrum-pigment-3d);
   --hb-gutter: var(--home-vivid-gutter, 1rem);
   --hb-content-max: calc(var(--site-content-max, var(--layout-content-standard, 82.5rem)) - 2 * var(--hb-gutter));
   --hb-ease: var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
@@ -20,11 +21,7 @@
   inline-size: 100%;
   margin: 0;
   padding-block-end: clamp(1.5rem, 4vw, 3.5rem);
-  background:
-    radial-gradient(64rem 36rem at 12% 14%, color-mix(in oklch, var(--hb-pigment-draw) 11%, transparent), transparent 64%),
-    radial-gradient(60rem 36rem at 88% 52%, color-mix(in oklch, var(--hb-pigment-cobalt) 10%, transparent), transparent 64%),
-    radial-gradient(56rem 34rem at 50% 92%, color-mix(in oklch, var(--hb-pigment-together) 10%, transparent), transparent 66%),
-    var(--hb-shade);
+  background: var(--hb-shade);
   color: var(--hb-on);
 }
 
@@ -34,10 +31,6 @@
   --hb-soft: var(--color-fg-2);
   --hb-faint: var(--color-line);
   --hb-raise: var(--color-panel);
-  --hb-pigment-draw: oklch(0.51 0.175 32);
-  --hb-pigment-story: oklch(0.52 0.14 68);
-  --hb-pigment-together: oklch(0.47 0.135 158);
-  --hb-pigment-cobalt: oklch(0.48 0.145 238);
 }
 
 .hb-band {
@@ -45,6 +38,22 @@
   inline-size: min(100% - 2 * var(--hb-gutter), var(--hb-content-max));
   margin-inline: auto;
   padding-block: clamp(2.75rem, 7vw, 6rem) 0;
+}
+
+/* 밴드 사이의 재단선: 양 끝 재단 표시(ㄱ자) + 가는 점선. 원고 종이의 가장자리를 빌린 구분이다. */
+.hb-band:not(.hb-finale)::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: clamp(1rem, 2.5vw, 2rem);
+  block-size: 0.875rem;
+  background:
+    linear-gradient(var(--hb-faint), var(--hb-faint)) left top / 0.875rem 1px no-repeat,
+    linear-gradient(var(--hb-faint), var(--hb-faint)) left top / 1px 0.875rem no-repeat,
+    linear-gradient(var(--hb-faint), var(--hb-faint)) right top / 0.875rem 1px no-repeat,
+    linear-gradient(var(--hb-faint), var(--hb-faint)) right top / 1px 0.875rem no-repeat,
+    repeating-linear-gradient(to right, var(--hb-faint) 0 0.375rem, transparent 0.375rem 0.75rem) 1.5rem top / calc(100% - 3rem) 1px no-repeat;
+  pointer-events: none;
 }
 
 /* ---------- 제목: 크고 짧게, 줄 단위 마스크 리빌 ---------- */
@@ -61,7 +70,7 @@
   text-wrap: balance;
 }
 
-.hb-line { display: block; overflow: hidden; padding-block-end: 0.08em; }
+.hb-line { display: block; padding-block-end: 0.08em; }
 .hb-line > span { display: block; }
 .hb-line--accent > span { color: var(--hb-pigment-draw); }
 
@@ -74,17 +83,20 @@
   word-break: keep-all;
 }
 
-/* 밴드가 처음 화면에 들어올 때 한 번: 제목 줄이 아래에서 올라오고, 카드는 차례로 떠오른다. */
-.hb-band[data-reveal="pending"] .hb-line > span { translate: 0 108%; }
-.hb-band[data-reveal="pending"] .hb-rise { opacity: 0; translate: 0 1.25rem; }
-.hb-band[data-reveal="shown"] .hb-line > span { transition: translate 420ms var(--hb-ease); }
+/*
+ * 밴드가 처음 화면에 들어올 때 한 번: 이미 보이는 상태에서 8px 올라와 자리를 잡는다.
+ * 투명에서 시작하지 않으므로 빠르게 내려도 빈 화면이 없다.
+ */
+.hb-band[data-reveal="pending"] .hb-line > span { translate: 0 0.5rem; }
+.hb-band[data-reveal="pending"] .hb-rise { translate: 0 0.5rem; }
+.hb-band[data-reveal="shown"] .hb-line > span { transition: translate 360ms var(--hb-ease); }
 .hb-band[data-reveal="shown"] .hb-line--accent > span { transition-delay: 60ms; }
 .hb-band[data-reveal="shown"] .hb-rise {
-  transition: opacity 320ms var(--hb-ease), translate 400ms var(--hb-ease);
+  transition: translate 360ms var(--hb-ease);
   transition-delay: calc(120ms + var(--hb-i, 0) * 50ms);
 }
 
-/* ---------- A. 어떻게 시작할까요 (3색 도메인 안료 + 3D 호버 리프트) ---------- */
+/* ---------- A. 어떻게 시작할까요 (한 색 면 + 원고 썸네일, 주인공은 주홍 테두리) ---------- */
 .reference-dashboard .hb-start-grid {
   display: grid;
   gap: 0.875rem;
@@ -113,12 +125,9 @@
   min-block-size: 5.75rem;
   padding: 0.8rem 1rem 0.8rem 0.8rem;
   overflow: hidden;
-  border: 1px solid color-mix(in oklch, var(--card-pigment) 38%, var(--hb-faint));
-  border-radius: 1.375rem;
-  background:
-    radial-gradient(120% 120% at 0% 0%, color-mix(in oklch, var(--card-pigment) 18%, transparent), transparent 62%),
-    var(--hb-raise);
-  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--hb-on) 12%, transparent);
+  border: 1px solid var(--hb-faint);
+  border-radius: 1rem;
+  background: var(--hb-raise);
   color: var(--hb-on);
   text-decoration: none;
   touch-action: manipulation;
@@ -126,8 +135,7 @@
   transition:
     scale 140ms var(--hb-ease),
     translate 220ms var(--hb-ease),
-    border-color 180ms ease,
-    box-shadow 220ms var(--hb-ease);
+    border-color 180ms ease;
 }
 
 .hb-start-card:active { scale: 0.98; }
@@ -137,11 +145,10 @@
   outline-offset: 3px;
 }
 
-/* 주인공 "바로 그리기": 폰에서는 버밀리온 강조 카드 */
+/* 주인공 "바로 그리기": 히어로와 같은 행동이라 채움 면 대신 주홍 테두리로만 강조한다(채움 단추는 히어로 하나). */
 .hb-start-item[data-lead="true"] .hb-start-card {
-  border-color: color-mix(in oklch, var(--hb-on) 24%, var(--color-accent));
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  border-color: var(--color-accent);
+  border-width: 2px;
 }
 
 .hb-start-art {
@@ -149,7 +156,7 @@
   display: block;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 0.95rem;
+  border-radius: 0.625rem;
   background: var(--hb-shade);
 }
 
@@ -183,17 +190,12 @@
   overflow-wrap: anywhere;
 }
 
+/* 갈래 이름은 알약 대신 제목 위의 작은 글자(색 없이). */
 .hb-start-copy > .hb-start-destination {
   justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  padding: 0.18rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in oklch, currentColor 26%, transparent);
-  background: color-mix(in oklch, currentColor 10%, transparent);
-  color: currentColor;
-  font-size: 0.75rem;
-  font-weight: 750;
+  color: var(--hb-soft);
+  font-size: 0.8125rem;
+  font-weight: 650;
   line-height: 1.25;
 }
 
@@ -210,7 +212,7 @@
 }
 
 .hb-start-item[data-lead="true"] .hb-start-arrow {
-  background: color-mix(in oklch, var(--color-on-accent) 16%, transparent);
+  background: var(--color-accent);
   color: var(--color-on-accent);
 }
 
@@ -248,22 +250,12 @@
     block-size: 100%;
     min-block-size: 13.5rem;
     padding: clamp(1.35rem, 2.5vw, 2.15rem);
-    border-color: color-mix(in oklch, var(--card-pigment) 48%, var(--hb-faint));
-    border-radius: 1.625rem;
-    background:
-      radial-gradient(95% 95% at 0% 100%, color-mix(in oklch, var(--card-pigment) 24%, transparent), transparent 64%),
-      var(--hb-shade);
+    border-radius: 1rem;
+    background: var(--hb-shade);
     color: var(--hb-on);
-    box-shadow:
-      inset 0 1.5px 0 color-mix(in oklch, var(--card-pigment) 62%, transparent),
-      0 22px 46px -24px color-mix(in oklch, var(--hb-shade) 88%, transparent);
   }
 
-  .hb-start-copy > .hb-start-destination {
-    border-color: color-mix(in oklch, var(--card-pigment) 64%, transparent);
-    background: color-mix(in oklch, var(--card-pigment) 22%, var(--hb-shade));
-    color: var(--hb-on);
-  }
+  .reference-dashboard .hb-start-item[data-lead="true"] .hb-start-card { border-color: var(--color-accent); }
 
   .hb-start-art {
     position: absolute;
@@ -304,8 +296,8 @@
     inset-inline-end: clamp(1.25rem, 2.4vw, 2rem);
     inline-size: 3.125rem;
     block-size: 3.125rem;
-    border: 1px solid color-mix(in oklch, var(--card-pigment) 62%, transparent);
-    background: color-mix(in oklch, var(--card-pigment) 28%, var(--hb-shade));
+    border: 1px solid var(--hb-faint);
+    background: var(--hb-shade);
     color: var(--hb-on);
   }
 
@@ -318,12 +310,10 @@
 
 @media (hover: hover) and (pointer: fine) {
   .hb-start-card:hover {
-    translate: 0 -4px;
-    border-color: var(--card-pigment);
-    box-shadow:
-      inset 0 1.5px 0 var(--card-pigment),
-      0 26px 52px -20px color-mix(in oklch, var(--card-pigment) 32%, var(--hb-shade));
+    translate: 0 -3px;
+    border-color: color-mix(in oklch, var(--hb-on) 42%, transparent);
   }
+  .hb-start-item[data-lead="true"] .hb-start-card:hover { border-color: var(--color-accent); }
   .hb-start-card:hover .hb-start-art img { transform: scale(1.055) rotate(-0.6deg); }
   .hb-start-card:hover .hb-start-arrow { translate: 4px 0; }
 }
@@ -358,7 +348,7 @@
   .hb-try .hb-head { margin-block-end: 0; }
 }
 
-/* ---------- C. 실제 작업 화면(3D 모니터 프레임)과 증거 세 줄 ---------- */
+/* ---------- C. 실제 편집기 화면을 크게 잘라 낸 세 조각과 증거 세 줄 ---------- */
 .hb-product-caption {
   margin-block: -0.5rem 1.125rem;
   color: var(--hb-soft);
@@ -366,94 +356,84 @@
   word-break: keep-all;
 }
 
+/* 폰: 가로로 넘기는 한 줄(scroll-snap). 화면 끝까지 흘러 넘겨 볼 수 있다는 것이 보인다. */
 .reference-dashboard .hb-product-steps {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(0.875rem, 2vw, 1.5rem);
-  margin: 0 0 clamp(2rem, 4vw, 3.25rem);
-  padding: 0;
+  display: flex;
+  gap: 0.875rem;
+  margin: 0 calc(-1 * var(--hb-gutter)) clamp(2rem, 4vw, 3.25rem);
+  padding: 0 var(--hb-gutter) 0.5rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--hb-gutter);
   list-style: none;
 }
 
 .hb-product-step {
-  --step-pigment: var(--hb-pigment-draw);
-  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-rows: auto auto;
+  gap: 0.625rem;
+  inline-size: min(84vw, 22rem);
   min-inline-size: 0;
-  overflow: hidden;
-  border: 1px solid color-mix(in oklch, var(--step-pigment) 44%, var(--hb-faint));
-  border-radius: clamp(0.875rem, 2vw, 1.375rem);
-  background:
-    radial-gradient(100% 90% at 50% 100%, color-mix(in oklch, var(--step-pigment) 16%, transparent), transparent 68%),
-    var(--hb-raise);
-  box-shadow:
-    inset 0 1.5px 0 var(--atelier-pigment-edge, color-mix(in oklch, var(--step-pigment) 78%, transparent)),
-    0 28px 54px -22px color-mix(in oklch, var(--hb-shade) 94%, transparent);
-  transition:
-    translate var(--atelier-motion-short, 220ms) var(--hb-ease),
-    border-color var(--atelier-motion-short, 180ms) ease,
-    box-shadow var(--atelier-motion-short, 220ms) var(--hb-ease);
+  scroll-snap-align: start;
 }
 
-/* 실제 작업 창 상단 안료 헤어라인 */
-.hb-product-step::before {
-  content: "";
+/* 조각 상자의 크기는 상자(비율·그리드 높이)가 정하고, 그림은 그 상자를 빈틈없이 덮는다.
+   그림을 흐름에서 빼야 그리드가 늘린 큰 조각 높이까지 채우고 object-position도 듣는다. */
+.hb-product-shot {
+  position: relative;
   display: block;
-  block-size: 0.25rem;
-  background: color-mix(in oklch, var(--step-pigment) 68%, var(--hb-shade));
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--hb-faint);
+  border-radius: 0.875rem;
+  background: var(--hb-raise);
 }
 
-.hb-product-step[data-home-product-step="draw"] { --step-pigment: var(--hb-pigment-draw); }
-.hb-product-step[data-home-product-step="review"] { --step-pigment: var(--hb-pigment-together); }
-.hb-product-step[data-home-product-step="export"] { --step-pigment: var(--hb-pigment-cobalt); }
-
-@media (hover: hover) and (pointer: fine) {
-  .hb-product-step:hover {
-    translate: 0 -4px;
-    border-color: var(--step-pigment);
-    box-shadow:
-      inset 0 1.5px 0 var(--step-pigment),
-      0 32px 60px -22px color-mix(in oklch, var(--step-pigment) 26%, var(--hb-shade));
-  }
-}
-
-.hb-product-step > img {
+/* 홈 공용 규칙(.creator-home … img { block-size: auto })보다 앞서야 그림이 상자 높이를 받는다. */
+.reference-dashboard .hb-product-step .hb-product-shot > img {
+  position: absolute;
+  inset: 0;
   display: block;
   inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 36 / 25;
-  border-block-end: 1px solid var(--hb-faint);
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 0% 0%;
 }
 
 .hb-product-step-label {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.55rem;
-  padding: 0.85rem clamp(0.75rem, 1.8vw, 1.25rem);
+  gap: 0.5rem;
   color: var(--hb-on);
   font-size: 0.9375rem;
-  font-weight: 600;
   line-height: 1.45;
   word-break: keep-all;
 }
 
 .hb-product-step-label > svg {
   flex: none;
-  color: var(--step-pigment);
+  color: var(--hb-soft);
 }
 
-.hb-product-step-label > span {
-  padding: 0.12rem 0.45rem;
-  border-radius: 999px;
-  background: color-mix(in oklch, var(--step-pigment) 22%, var(--hb-shade));
-  color: var(--hb-on);
-  font-size: 0.75rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
+/* 넓은 화면: 큰 조각 하나(원고 그리기)와 작은 조각 둘의 비대칭 배치. */
 @media (min-width: 768px) {
-  .reference-dashboard .hb-product-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .reference-dashboard .hb-product-steps {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .hb-product-step { inline-size: auto; }
+  .hb-product-step[data-home-product-step="draw"] {
+    grid-row: 1 / span 2;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .hb-product-step[data-home-product-step="draw"] .hb-product-shot { aspect-ratio: auto; min-block-size: 18rem; }
+  .hb-product-step:not([data-home-product-step="draw"]) .hb-product-shot { aspect-ratio: 16 / 10; }
 }
 
 .reference-dashboard .hb-proof-list {
@@ -471,9 +451,8 @@
   align-items: center;
   gap: 0.25rem 1rem;
   padding: clamp(1rem, 2.2vw, 1.35rem) clamp(1rem, 2.4vw, 1.5rem);
-  border-radius: 1.125rem;
-  border: 1px solid color-mix(in oklch, var(--proof-pigment) 32%, var(--hb-faint));
-  border-inline-start: 3px solid var(--proof-pigment);
+  border-radius: 1rem;
+  border: 1px solid var(--hb-faint);
   background: var(--hb-raise);
 }
 
@@ -516,10 +495,9 @@
   padding: clamp(1.75rem, 5vw, 4rem);
   padding-block-start: calc(15rem + clamp(1rem, 4vw, 2rem));
   overflow: hidden;
-  border-radius: 1.875rem;
-  border: 1px solid color-mix(in oklch, var(--hb-pigment-draw) 38%, var(--hb-faint));
+  border-radius: 1rem;
+  border: 1px solid var(--hb-faint);
   background: var(--hb-shade);
-  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--hb-on) 12%, transparent);
 }
 
 .hb-finale-art { position: absolute; inset: 0 0 auto; z-index: -1; block-size: 16rem; }
@@ -535,7 +513,8 @@
 @media (min-width: 768px) {
   .hb-finale { padding-block-start: clamp(1.75rem, 5vw, 4rem); }
   .hb-finale-art { inset: 0 0 0 auto; inline-size: 50%; block-size: auto; }
-  .reference-dashboard .hb-finale-art picture > img { object-position: 0% 0%; }
+  /* 마무리 그림은 휴대폰을 가운데에 두고 원고 더미가 양옆을 채운다. 오른쪽 절반 상자에 가운데 기준으로 잘라 넣는다. */
+  .reference-dashboard .hb-finale-art picture > img { object-position: 50% 0%; }
   .hb-finale-art::after { background: linear-gradient(to right, var(--hb-shade) 0%, transparent 18%); }
   .hb-finale .hb-finale-copy { max-inline-size: 48%; }
 }
@@ -558,13 +537,10 @@
   gap: 0.625rem;
   min-block-size: 3.5rem;
   padding-inline: 1.85rem;
-  border-radius: 1rem;
-  border: 1px solid color-mix(in oklch, var(--hb-on) 18%, var(--color-accent));
+  border-radius: var(--site-control-radius, 0.625rem);
+  border: 1px solid transparent;
   background: var(--color-accent);
   color: var(--color-on-accent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklch, var(--hb-on) 26%, transparent),
-    0 14px 32px -12px color-mix(in oklch, var(--color-accent) 58%, transparent);
   font-size: 1.125rem;
   font-weight: 700;
   touch-action: manipulation;
@@ -574,14 +550,14 @@
     background-color 140ms ease;
 }
 
-.hb-finale-start:active { scale: 0.975; }
+.hb-finale-start:active { scale: 0.97; }
 .hb-finale-start > svg { transition: translate 200ms var(--hb-ease); }
 
 .reference-dashboard .hb-finale-next {
   display: inline-flex;
   align-items: center;
   min-block-size: 2.75rem;
-  margin-inline: auto;
+  margin-inline: 0;
   color: var(--hb-on);
   font-size: 1rem;
   text-decoration: underline;
@@ -597,12 +573,10 @@
 
 @media (min-width: 768px) {
   .reference-dashboard .hb-finale-start { flex: 0 0 auto; }
-  .reference-dashboard .hb-finale-next { margin-inline: 0; }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .reference-dashboard .hb-finale-start:hover {
-    translate: 0 -2px;
     background: color-mix(in oklch, var(--color-accent) 90%, var(--color-on-accent));
   }
   .hb-finale-start:hover > svg { translate: 3px 0; }
@@ -624,17 +598,12 @@
     margin-block-start: 2rem;
     padding: 1.25rem;
     padding-block-start: 14.5rem;
-    border-radius: 1.375rem;
   }
   .hb-finale-copy {
     gap: 1rem;
   }
   .hb-finale-actions {
     gap: 0.5rem;
-  }
-  .reference-dashboard .hb-finale-next {
-    inline-size: 100%;
-    justify-content: center;
   }
 }
 
@@ -645,29 +614,23 @@
   .hb-start-card,
   .hb-start-art img,
   .hb-start-arrow,
-  .hb-product-step,
   .hb-finale-start,
   .hb-finale-start > svg { transition: none; translate: none; }
   .hb-start-card:active,
   .hb-finale-start:active { scale: none; }
 }
 
-:root[data-design-theme="contrast"] .hb-try-stage,
-:root[data-design-theme="contrast"] .hb-product-step,
 :root[data-design-theme="contrast"] .hb-start-card,
-:root[data-design-theme="contrast"] .hb-finale,
-:root[data-design-theme="contrast"] .hb-finale-start {
-  box-shadow: none;
-}
+:root[data-design-theme="contrast"] .hb-product-shot,
+:root[data-design-theme="contrast"] .hb-finale { border-color: var(--hb-on); }
 
 @media (forced-colors: active) {
   .hb-try-stage,
   .hb-start-card,
-  .hb-product-step,
+  .hb-product-shot,
   .hb-proof-item,
   .hb-finale,
   .hb-finale-start { border: 1px solid CanvasText; box-shadow: none; }
-  .hb-product-step::before { display: none; }
   .hb-start-art::after,
   .hb-finale-art::after { background: none; }
 }

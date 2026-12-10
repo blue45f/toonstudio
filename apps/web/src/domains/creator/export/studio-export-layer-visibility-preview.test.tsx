@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioRasterExportOrchestration } from "../render/studio-raster-export-orchestration-runtime";
@@ -194,7 +194,7 @@ describe("Item 29 — 출력 미리보기와 결과의 레이어 가시성·배�
     expect(jpgTrans.fillRectStyles).toEqual(["#1e293b"]);
   });
 
-  it("StudioExportBasicOptions에 activePage를 전달하면 숨김 제외 개수·편집 오버레이 제외·투명 체크보드 상태를 표시한다", () => {
+  it("StudioExportBasicOptions에 activePage를 전달하면 접힌 썸네일 한 줄로 시작하고, 펼치면 숨김 제외 개수·안내선 제외·투명 체크보드 상태를 쉬운 말로 보여준다", () => {
     const page = createSyntheticVisibilityPage();
     const view = render(
       <StudioExportBasicOptions
@@ -213,15 +213,21 @@ describe("Item 29 — 출력 미리보기와 결과의 레이어 가시성·배�
         setExportPresetId={vi.fn()}
         setWatermark={vi.fn()}
         onCopyToClipboard={vi.fn()}
-        onDownloadCurrentPage={vi.fn()}
       />,
     );
 
     const preview = screen.getByTestId("studio-export-composite-preview");
     expect(preview.getAttribute("data-effective-transparent")).toBe("true");
-    expect(preview.textContent).toContain("숨김 레이어 2개 제외");
-    expect(preview.textContent).toContain("편집 오버레이 제외");
-    expect(preview.textContent).toContain("투명 배경 (알파 0)");
+    const toggle = screen.getByRole("button", { name: /내보낼 모습/u });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(preview.querySelector('[data-testid="studio-export-preview-canvas"]')?.closest("button")).toBe(toggle);
+    expect(preview.textContent).toContain("투명 배경");
+    expect(preview.textContent).not.toMatch(/#[0-9a-f]{3,6}|알파|오버레이/iu);
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(preview.querySelector('[data-testid="studio-export-preview-canvas"]')?.closest("button")).toBeNull();
+    expect(preview.textContent).toContain("숨김 레이어 2개는 빼요");
+    expect(preview.textContent).toContain("안내선은 빼고 내보내요");
 
     view.rerender(
       <StudioExportBasicOptions
@@ -240,12 +246,11 @@ describe("Item 29 — 출력 미리보기와 결과의 레이어 가시성·배�
         setExportPresetId={vi.fn()}
         setWatermark={vi.fn()}
         onCopyToClipboard={vi.fn()}
-        onDownloadCurrentPage={vi.fn()}
       />,
     );
 
     expect(preview.getAttribute("data-effective-transparent")).toBe("false");
-    expect(preview.textContent).toContain("JPG 불투명 배경 유지");
+    expect(preview.textContent).toContain("그라데이션 배경");
   });
 
   it("투명 내보내기 호환 캡처에서 .bg와 .paper-grain을 모두 숨긴 뒤 복원하고, 다중 페이지 스트립도 투명도를 유지한다", async () => {

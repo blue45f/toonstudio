@@ -41,6 +41,11 @@ function renderBanner(immersive: boolean, pathname = "/") {
   );
 }
 
+/** 일반 화면의 떠 있는 알림은 접힌 한 줄로 시작하므로, 조작부를 쓰려면 먼저 펼친다. */
+function expandFloating(name = "서비스 상태 알림 펼치기") {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.state = {
@@ -72,6 +77,10 @@ describe.each([false, true])("ServiceDegradedBanner immersive=%s", (immersive) =
     expect(status.textContent).toContain("클라우드 저장");
     expect(status.textContent).toContain("로컬 편집은 계속할 수 있어요");
 
+    if (!immersive) {
+      expect(screen.queryByRole("button", { name: "다시 확인" })).toBeNull();
+      expandFloating();
+    }
     fireEvent.click(screen.getByRole("button", { name: "다시 확인" }));
     expect(mocks.refresh).toHaveBeenCalledOnce();
     expect(screen.getByRole("link", { name: "상태 자세히" }).getAttribute("href"))
@@ -138,6 +147,7 @@ it("일반 문서 흐름의 알림은 클릭 차단 방식을 바꾸지 않는�
   renderBanner(false);
   const status = screen.getByRole("status");
   expect(status.className).not.toContain("pointer-events-none");
+  expandFloating();
   expect(screen.getByRole("button", { name: "다시 확인" }).parentElement?.className)
     .not.toContain("pointer-events-auto");
 });
@@ -272,8 +282,12 @@ it("단일 요청 실패만으로 커뮤니티·저장·협업 전체가 제한�
   mocks.state = { ...mocks.state, report: null };
   renderBanner(false);
   const status = screen.getByRole("status");
-  expect(status.textContent).toContain("온라인 연결 상태를 다시 확인하고 있어요");
+  // 접힌 한 줄은 짧은 재확인 제목, 펼치면 전체 제목 — 어느 쪽도 "기능이 제한됐다"고 말하지 않는다.
+  expect(status.textContent).toContain("온라인 연결을 확인하고 있어요");
   expect(status.textContent).not.toContain("커뮤니티·클라우드 저장·협업·게시");
+  expect(status.textContent).not.toContain("일부 온라인 기능이 제한돼요");
+  expandFloating();
+  expect(status.textContent).toContain("온라인 연결 상태를 다시 확인하고 있어요");
   expect(status.textContent).not.toContain("일부 온라인 기능을 잠시 쓸 수 없어요");
   expect(screen.getByRole("button", { name: "다시 확인" })).toBeTruthy();
 });
@@ -329,29 +343,67 @@ describe("절전 해제 안내", () => {
   });
 });
 
-describe("일반 화면 알림의 휴대폰 접힘", () => {
-  it("설명은 휴대폰 폭에서만 접혀 있고, 토글로 펼치거나 접는다", () => {
+describe("일반 화면 떠 있는 알림의 접힘", () => {
+  it("모든 폭에서 접힌 한 줄(제목·펼치기·닫기)로 시작해 본문 카드를 덜 가리고, 펼치면 설명과 조작이 나온다", () => {
     renderBanner(false);
     const description = screen.getByText(/로컬 편집은 계속할 수 있어요/);
-    // 넓은 화면에서는 항상 보이므로 hidden 속성이 아니라 휴대폰 폭 CSS로만 접는다.
-    expect(description.hidden).toBe(false);
-    expect(description.className).toContain("max-sm:hidden");
+    // 휴대폰 폭 CSS가 아니라 상태로 접는다 — 넓은 화면에서도 첫 화면 본문을 가리지 않는다.
+    expect(description.hidden).toBe(true);
+    expect(screen.queryByRole("button", { name: "다시 확인" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "상태 자세히" })).toBeNull();
+    expect(screen.getByRole("button", { name: "알림 닫기" })).toBeTruthy();
 
     const expand = screen.getByRole("button", { name: "서비스 상태 알림 펼치기" });
-    expect(expand.className).toContain("sm:hidden");
+    expect(expand.className).not.toContain("sm:hidden");
     expect(expand.getAttribute("aria-expanded")).toBe("false");
 
     fireEvent.click(expand);
-    expect(description.className).not.toContain("max-sm:hidden");
+    expect(description.hidden).toBe(false);
+    expect(screen.getByRole("button", { name: "다시 확인" })).toBeTruthy();
     const collapse = screen.getByRole("button", { name: "서비스 상태 알림 접기" });
     expect(collapse.getAttribute("aria-expanded")).toBe("true");
 
     fireEvent.click(collapse);
-    expect(description.className).toContain("max-sm:hidden");
+    expect(description.hidden).toBe(true);
+    expect(screen.queryByRole("button", { name: "다시 확인" })).toBeNull();
+  });
+
+  it("접힌 제목은 짧은 한 문장이고(장애·재확인), 몰입형과 학습 본문 흐름은 전체 제목을 그대로 쓴다", () => {
+    const view = renderBanner(false);
+    expect(screen.getByText("일부 온라인 기능이 제한돼요.")).toBeTruthy();
+    view.unmount();
+
+    mocks.state = { ...mocks.state, report: { status: "degraded", capabilities: availableCapabilities } };
+    const rechecking = renderBanner(false);
+    expect(screen.getByText("온라인 연결을 확인하고 있어요.")).toBeTruthy();
+    rechecking.unmount();
+
+    mocks.state = { ...mocks.state, report: { status: "degraded", capabilities: { ...availableCapabilities, serverAi: "unavailable" } } };
+    const immersive = renderBanner(true);
+    expect(screen.getByText("일부 온라인 기능을 잠시 쓸 수 없어요.")).toBeTruthy();
+    immersive.unmount();
+    renderBanner(false, "/learn/direction");
+    expect(screen.getByText("일부 온라인 기능을 잠시 쓸 수 없어요.")).toBeTruthy();
+  });
+
+  it("상태 자세히는 화면의 주 행동과 다투지 않는 테두리형이고 면은 불투명 면 + 선 + 그림자 하나다", () => {
+    renderBanner(false);
+    const status = screen.getByRole("status");
+    const classes = status.className.split(" ");
+    expect(classes).toContain("bg-panel");
+    expect(classes).toContain("border-line");
+    expect(classes).toContain("shadow-[var(--elevation-2)]");
+    expandFloating();
+    const details = screen.getByRole("link", { name: "상태 자세히" }).className.split(" ");
+    expect(details).toContain("border");
+    expect(details).toContain("border-line");
+    expect(details).not.toContain("bg-fg");
+    expect(details.some((name) => name.includes("scale-"))).toBe(false);
   });
 
   it("조작 버튼 두 개는 휴대폰에서 한 줄 전체 폭 두 칸으로 놓인다", () => {
     renderBanner(false);
+    expandFloating();
     const actions = screen.getByRole("button", { name: "다시 확인" }).parentElement;
     expect(actions?.className).toContain("max-sm:grid-cols-2");
     expect(actions?.className).toContain("max-sm:w-full");
@@ -366,6 +418,7 @@ describe("영어 화면", () => {
   it("장애 안내와 기능 이름, 조작 버튼을 영어로 보여 준다", () => {
     useI18n.getState().setLang("en");
     renderBanner(false);
+    expandFloating("Expand the service status notice");
     const status = screen.getByRole("status");
 
     expect(status.textContent).toContain("Some online features are temporarily unavailable.");
@@ -373,6 +426,18 @@ describe("영어 화면", () => {
     expect(status.textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByRole("button", { name: "Check again" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Status details" }).getAttribute("href")).toBe("/status");
+  });
+
+  it("접힌 떠 있는 알림은 좁은 폭에서도 서술어까지 보이는 짧은 제목을 쓰고, 펼치면 전체 제목으로 돌아간다", () => {
+    useI18n.getState().setLang("en");
+    renderBanner(false);
+    const heading = screen.getByText("Some features are limited.");
+    expect(heading.className).toContain("line-clamp-2");
+    expect(screen.queryByText("Some online features are temporarily unavailable.")).toBeNull();
+
+    expandFloating("Expand the service status notice");
+    expect(screen.getByText("Some online features are temporarily unavailable.")).toBeTruthy();
+    expect(screen.queryByText("Some features are limited.")).toBeNull();
   });
 
   it("연결 준비 안내도 영어로 보여 준다", () => {

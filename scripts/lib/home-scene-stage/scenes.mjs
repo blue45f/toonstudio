@@ -130,11 +130,17 @@ export function sceneDraw({ still = false, key = "s1" } = {}) {
   // C칸: 중심이 칸 오른쪽 아래 밖에 있는 집중선
   const focusC = `<g clip-path="url(#${key}-C)"><g${s.anim("a-rush", { d: "1800ms", t: "300ms" })} style="transform-origin:1010px 990px">${panelFocus({ cx: 1010, cy: 990, r0: 230, count: 46, seed: 31, wide: 26 })}</g></g>`;
   const sw = s.stroke(S1.swoosh, { w: 34, at: 150, dur: 650, ease: EASE_PEN, under: 9, nib: true, opts: { tin: 0.07, tout: 0.4, wob: 0.12, ph: 0.15, skew: 0.18 } });
+  // A칸 왼쪽 위: 말풍선 하나와 손글씨 대사 한 줄. 끝 그림이 "웹툰 원고"로 읽히게 한다(획 사이를 비켜 앉는다).
+  // 무대에만 둔다. 무대는 화면 언어로 대사를 바꿔 넣지만, 정적 카드(still)는 로그인·소개 화면도 같은 파일을 써서
+  // 영어 화면에 한글 대사가 남는다.
+  const say = balloon({ cx: 300, cy: 168, rx: 196, ry: 84, tip: [92, 300], spread: 0.22, w: 6.5, heavy: 2.3, ph: 1.1, bend: 0.12, step: 40 });
+  const sayLine = `<text class="t-script a-stamp" x="300" y="188" text-anchor="middle" style="font-size:58px;${st({ d: "3600ms", t: "160ms" })}">좋아, 간다!</text>`;
+  const sayG = `<g class="a-pop" style="${st({ d: "3320ms", t: "420ms" })};transform-origin:92px 300px"><path class="knock" d="${say.fill}" stroke-width="10"/><path class="ink" fill-rule="evenodd" d="${say.outline}"/>${sayLine}</g>`;
   const body = [
     still ? "" : pencil,
     toneA, beta, hatchG, focusC,
     frame(A, 820, 300), frame(B, 1060, 260), frame(C, 1280, 280),
-    sw, still ? "" : burst(),
+    sw, still ? "" : sayG, still ? "" : burst(),
   ].join("");
   return { svg: `${svgOpen("draw")}<defs>${s.defs.join("")}</defs>${body}</svg>`, defs: s.defs.join(""), body };
 }
@@ -268,7 +274,11 @@ export function sceneStory() {
 }
 
 /* ------------------------------------------------------------------ 4. 완성 */
-export function sceneFinish() {
+/**
+ * scrollY: 휴대폰 화면 속 원고 줄이 끝에 멈추는 위치. from: 이 칸부터만 싣는다(화면 밖으로 밀려난 칸은 빼도 끝 그림이 같다).
+ * 무대는 기본값(2칸 "여기야!"가 위에 보이는 끝 그림), 마무리 밴드 그림은 3·4칸("…")만 보이게 더 내린다.
+ */
+export function sceneFinish({ scrollY = -470, from = 0 } = {}) {
   const s = new Scene("s4");
   // 뒤에 깔리는 원고는 2장면 SVG를 끝 프레임 상태로 그대로 남겨 쓴다(data-backdrop). 같은 그림을 두 번 싣지 않는다.
   // 휴대폰(지금의 1.6배): 화면 안은 세로 원고 한 줄
@@ -296,14 +306,14 @@ export function sceneFinish() {
     + `<path class="balloon-fill" d="${b4.fill}"/>` + [-40, 0, 40].map((dx) => `<circle class="ink" cx="${f(SX + SW / 2 + dx)}" cy="${p4.y + 154}" r="9"/>`).join("");
   const arts = [art1, art2, art3, art4];
   const join = ["translate(30px,-90px)", "translate(-40px,-30px)", "translate(30px,50px)", "translate(-24px,120px)"];
-  const strip = panels.map((p, i) => `<g class="a-from" style="${st({ from: join[i], to: "none", d: `${520 + i * 80}ms`, t: "700ms", e: "var(--ease-out-expo)" })}"><rect class="paper" x="${SX}" y="${p.y}" width="${SW}" height="${p.h}"/><g clip-path="url(#s4-p${i})">${arts[i]}</g><rect class="panel-rule" x="${SX}" y="${p.y}" width="${SW}" height="${p.h}"/></g>`).join("");
+  const strip = panels.map((p, i) => `<g class="a-from" style="${st({ from: join[i], to: "none", d: `${520 + i * 80}ms`, t: "700ms", e: "var(--ease-out-expo)" })}"><rect class="paper" x="${SX}" y="${p.y}" width="${SW}" height="${p.h}"/><g clip-path="url(#s4-p${i})">${arts[i]}</g><rect class="panel-rule" x="${SX}" y="${p.y}" width="${SW}" height="${p.h}"/></g>`).slice(from).join("");
   const body = [
     // 폰 배치(폰 화면에서는 CSS가 위로 올려 아래쪽을 보이게 한다) → 등장 → 기울기
     `<g class="phone-place"><g class="a-rise" style="${st({ from: "translate(0px,140px)", d: "80ms", t: "620ms", e: "var(--ease-out-expo)" })}"><g transform="rotate(4 ${PX + PW / 2} ${PY + PH / 2})">`,
     `<rect x="${PX + 30}" y="${PY + 34}" width="${PW}" height="${PH}" rx="${R}" fill="url(#tone-shadow)"/>`,
     `<rect class="phone" x="${PX}" y="${PY}" width="${PW}" height="${PH}" rx="${R}"/>`,
     `<rect class="paper" x="${PX + IN}" y="${PY + IN}" width="${PW - IN * 2}" height="${PH - IN * 2}" rx="${R - IN}"/>`,
-    `<g clip-path="url(#s4-screen)"><g class="a-from" style="${st({ from: "translate(0px,0px)", to: "translate(0px,-470px)", d: "1500ms", t: "1700ms", e: "cubic-bezier(.45,0,.2,1)" })};transform:var(--to)">${strip}</g></g>`,
+    `<g clip-path="url(#s4-screen)"><g class="a-from" style="${st({ from: "translate(0px,0px)", to: `translate(0px,${scrollY}px)`, d: "1500ms", t: "1700ms", e: "cubic-bezier(.45,0,.2,1)" })};transform:var(--to)">${strip}</g></g>`,
     `</g></g></g>`,
     burst(),
   ].join("");

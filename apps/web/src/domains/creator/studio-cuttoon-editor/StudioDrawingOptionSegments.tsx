@@ -1,6 +1,6 @@
-import { Cpu } from "lucide-react";
+import { ChevronDown, Cpu } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -16,10 +16,7 @@ import {
   subscribeStudioRebelleEnvironment,
   type StudioMetallicFoilId,
 } from "../brush/studio-rebelle-physics-store";
-import {
-  RebelleLightAnglePreviewSvg,
-  RebelleMetallicFoilPreviewBadge,
-} from "../brush/StudioRebelleVisualWidgets";
+import { RebelleLightAnglePreviewSvg } from "../brush/StudioRebelleVisualWidgets";
 import type { StudioTactileReliefMode } from "../brush/studio-tactile-physical-relief-runtime";
 import type { PressureCurvePresetId } from "../drawing/studio-pressure-curve-and-colordrop";
 import {
@@ -40,6 +37,8 @@ import type { StudioFoleyPresetId } from "./studio-live-stroke-foley-bridge";
 import { getLiveNibVfxMode, setLiveNibVfxMode, subscribeLiveNibVfxMode } from "./studio-live-nib-vfx-bridge";
 import type { NibTactileVfxMode } from "./studio-live-nib-vfx-bridge";
 
+import "./StudioDrawingOptionSegments.css";
+
 interface StudioOptionSegment<T extends string> {
   readonly value: T;
   readonly label: string;
@@ -57,9 +56,12 @@ function StudioOptionSegmentGroup<T extends string>({
   onChange,
   disabled = false,
   describedBy,
+  addon,
 }: {
   readonly id: string;
   readonly label: string;
+  /** 이름 칸 아래 작은 그림(광원 방향·박 색). 접근 이름에는 넣지 않는다. */
+  readonly addon?: ReactNode;
   readonly value: T;
   readonly segments: readonly StudioOptionSegment<T>[];
   readonly onChange: (next: T) => void;
@@ -85,7 +87,10 @@ function StudioOptionSegmentGroup<T extends string>({
   };
   return (
     <div className="studio-drawing-option-segments" data-studio-option-segments={id}>
-      <span id={labelId} className="studio-drawing-option-segments-label">{label}</span>
+      <div className="studio-drawing-option-segments-head">
+        <span id={labelId} className="studio-drawing-option-segments-label">{label}</span>
+        {addon ? <span aria-hidden="true" className="studio-drawing-option-segments-addon">{addon}</span> : null}
+      </div>
       <div role="radiogroup" aria-labelledby={labelId} aria-describedby={describedBy} aria-disabled={disabled || undefined} className="studio-drawing-option-segments-row">
         {segments.map((segment, index) => {
           const checked = index === selectedIndex;
@@ -125,6 +130,7 @@ export function StudioDrawingOptionSegments({
   symmetry,
   onSymmetry,
   onPushCue,
+  drawMode = "pen",
 }: {
   readonly blocked: boolean;
   readonly blockedReasonId?: string;
@@ -135,6 +141,8 @@ export function StudioDrawingOptionSegments({
   readonly symmetry?: string;
   readonly onSymmetry?: (next: StudioDrawingErgonomicsSymmetryType) => void;
   readonly onPushCue?: (keycap: string, label: string, value?: string) => void;
+  /** 손에 든 도구. 그 도구에 해당하는 줄을 위에 둔다(지우개는 필기음·펜촉 효과를 아래로). */
+  readonly drawMode?: string;
 }) {
   const bt = useBilingual("studio.drawingClarity");
   const [foley, setFoley] = useState<StudioFoleyPresetId>(() => getLiveFoleyState().preset);
@@ -155,14 +163,44 @@ export function StudioDrawingOptionSegments({
     value,
     label: value === "silent-focus" ? bt("무음", "Muted") : value === "lively-asmr" ? bt("생생함", "Vivid") : bt("차분함", "Quiet"),
   }));
+  const feelRows = (
+    <>
+      <StudioOptionSegmentGroup<StudioFoleyPresetId>
+        id="foley"
+        label={bt("필기음", "Sound")}
+        value={foley}
+        segments={foleySegments}
+        onChange={(next) => {
+          const state = setLiveFoleyPreset(next);
+          if (!state.muted && next !== "silent-focus") {
+            const controller = getStudioLiveStrokeFoleyController();
+            controller.prewarmContextFromGesture();
+            controller.triggerUiMicroFoley("tool-switch", { intensity01: next === "lively-asmr" ? 0.95 : 0.72 });
+          }
+          onPushCue?.("F", bt("필기음", "Sound"), foleySegments.find((segment) => segment.value === next)?.label);
+        }}
+      />
+      <StudioOptionSegmentGroup<NibTactileVfxMode>
+        id="nib-vfx"
+        label={bt("펜촉 효과", "Nib feel")}
+        value={nib}
+        segments={[
+          { value: "off", label: bt("끔", "Off") },
+          { value: "subtle", label: bt("은은함", "Subtle") },
+          { value: "vivid", label: bt("생생함", "Vivid") },
+        ]}
+        onChange={(next) => { setLiveNibVfxMode(next); }}
+      />
+    </>
+  );
   return (
-    <div className="studio-drawing-option-segments-stack" data-studio-option-segments-stack="true">
+    <div className="studio-drawing-option-segments-stack" data-studio-option-segments-stack="true" data-studio-option-tool={drawMode}>
       <StudioOptionSegmentGroup
         id="stabilizer"
         label={bt("손떨림 보정", "Stabilizer")}
         value={String(Math.max(0, Math.min(3, Math.round(stabilizer))))}
         segments={[
-          { value: "0", label: bt("꺼짐", "Off") },
+          { value: "0", label: bt("끔", "Off") },
           { value: "1", label: bt("약함", "Low") },
           { value: "2", label: bt("표준", "Std") },
           { value: "3", label: bt("강함", "High") },
@@ -194,52 +232,29 @@ export function StudioDrawingOptionSegments({
           { value: "vertical", label: bt("좌우", "Left/right") },
           { value: "horizontal", label: bt("상하", "Up/down") },
           { value: "radial", label: bt("방사", "Radial") },
-          { value: "kaleidoscope", label: bt("만화경", "Kaleido") },
+          { value: "kaleidoscope", label: bt("만화경", "Kaleidoscope") },
           { value: "silk", label: bt("실크", "Silk") },
         ]}
         onChange={onSymmetry}
       /> : null}
-      <StudioOptionSegmentGroup<StudioFoleyPresetId>
-        id="foley"
-        label={bt("필기음", "Sound")}
-        value={foley}
-        segments={foleySegments}
-        onChange={(next) => {
-          const state = setLiveFoleyPreset(next);
-          if (!state.muted && next !== "silent-focus") {
-            const controller = getStudioLiveStrokeFoleyController();
-            controller.prewarmContextFromGesture();
-            controller.triggerUiMicroFoley("tool-switch", { intensity01: next === "lively-asmr" ? 0.95 : 0.72 });
-          }
-          onPushCue?.("F", bt("필기음", "Sound"), foleySegments.find((segment) => segment.value === next)?.label);
-        }}
-      />
-      <StudioOptionSegmentGroup<NibTactileVfxMode>
-        id="nib-vfx"
-        label={bt("펜촉 효과", "Nib feel")}
-        value={nib}
-        segments={[
-          { value: "off", label: bt("끔", "Off") },
-          { value: "subtle", label: bt("은은함", "Subtle") },
-          { value: "vivid", label: bt("생생함", "Vivid") },
-        ]}
-        onChange={(next) => { setLiveNibVfxMode(next); }}
-      />
-      <StudioOptionSegmentGroup<StudioTactileReliefMode>
-        id="tactile"
-        label={bt("실물 질감", "Tactile")}
-        value={tactile}
-        segments={[
-          { value: "off", label: bt("끔", "Off") },
-          { value: "sculpted", label: bt("입체", "Sculpted") },
-          { value: "vivid", label: bt("강조", "Vivid") },
-        ]}
-        onChange={(next) => {
-          setStudioTactileReliefMode(next);
-          clearStudioDynamicCoverageCommittedCache();
-        }}
-      />
-      <StudioDrawingLightingAndMetallicSegments />
+      {drawMode === "eraser" ? null : feelRows}
+      <StudioDrawingMaterialFold tactileRow={(
+        <StudioOptionSegmentGroup<StudioTactileReliefMode>
+          id="tactile"
+          label={bt("실물 질감", "Tactile")}
+          value={tactile}
+          segments={[
+            { value: "off", label: bt("끔", "Off") },
+            { value: "sculpted", label: bt("입체", "Sculpted") },
+            { value: "vivid", label: bt("강조", "Vivid") },
+          ]}
+          onChange={(next) => {
+            setStudioTactileReliefMode(next);
+            clearStudioDynamicCoverageCommittedCache();
+          }}
+        />
+      )} tactileOn={tactile !== "off"} />
+      {drawMode === "eraser" ? feelRows : null}
     </div>
   );
 }
@@ -252,7 +267,20 @@ const LIGHT_PRESET_ANGLES: Readonly<Record<LightAnglePresetId, { az: number; el:
   rim: { az: 60, el: 22 },
 };
 
-function StudioDrawingLightingAndMetallicSegments() {
+/** 박 종류별 작은 색 견본(이름 칸 아래). 저장소 의미 토큰만 쓴다. */
+const FOIL_SWATCH_CLASS: Readonly<Record<StudioMetallicFoilId, string>> = {
+  none: "border-line bg-panel",
+  gold: "border-warn bg-warn",
+  silver: "border-line-strong bg-fg-3",
+  emerald: "border-good bg-good",
+  "rose-gold": "border-bad bg-bad",
+};
+
+/**
+ * 재질·광원(실물 질감·실물 광원·메탈릭 박)은 접힘 하나로 모은다. 닫힌 머리에 켜진 개수를 보이고,
+ * 펼치면 다른 줄과 같은 이름 | 값 두 칸 격자로 그린다. 값과 동작은 그대로다.
+ */
+function StudioDrawingMaterialFold({ tactileRow, tactileOn }: { readonly tactileRow: ReactNode; readonly tactileOn: boolean }) {
   const bt = useBilingual("studio.drawingClarity");
   const [rebelleEnv, setRebelleEnv] = useState(() => getStudioRebelleEnvironment());
   useEffect(() => subscribeStudioRebelleEnvironment(() => setRebelleEnv(getStudioRebelleEnvironment())), []);
@@ -261,46 +289,52 @@ function StudioDrawingLightingAndMetallicSegments() {
       : Math.abs(rebelleEnv.lightAzimuthDeg - -45) < 25 ? "top-right"
         : rebelleEnv.lightAzimuthDeg > 0 ? "rim"
           : "top-left";
+  const activeCount = (tactileOn ? 1 : 0) + (rebelleEnv.metallicPigment !== "none" ? 1 : 0);
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <RebelleLightAnglePreviewSvg
-        azimuthDeg={rebelleEnv.lightAzimuthDeg}
-        elevationDeg={rebelleEnv.lightElevationDeg}
-      />
-      <StudioOptionSegmentGroup<LightAnglePresetId>
-        id="light-angle"
-        label={bt("실물 광원", "Light")}
-        value={currentPreset}
-        segments={[
-          { value: "top-left", label: bt("좌상", "Left") },
-          { value: "top", label: bt("상단", "Top") },
-          { value: "top-right", label: bt("우상", "Right") },
-          { value: "rim", label: bt("역광", "Rim") },
-        ]}
-        onChange={(preset) => {
-          const { az, el } = LIGHT_PRESET_ANGLES[preset];
-          setStudioRebelleEnvironment({ lightAzimuthDeg: az, lightElevationDeg: el });
-          clearStudioDynamicCoverageCommittedCache();
-        }}
-      />
-      <StudioOptionSegmentGroup<StudioMetallicFoilId>
-        id="metallic-pigment"
-        label={bt("메탈릭 박", "Foil")}
-        value={rebelleEnv.metallicPigment}
-        segments={[
-          { value: "none", label: bt("일반", "None") },
-          { value: "gold", label: bt("금박", "Gold") },
-          { value: "silver", label: bt("은박", "Silver") },
-          { value: "emerald", label: bt("에메랄드", "Emerald") },
-          { value: "rose-gold", label: bt("로즈골드", "Rose") },
-        ]}
-        onChange={(next) => {
-          setStudioRebelleEnvironment({ metallicPigment: next });
-          clearStudioDynamicCoverageCommittedCache();
-        }}
-      />
-      <RebelleMetallicFoilPreviewBadge foil={rebelleEnv.metallicPigment} />
-    </div>
+    <details className="studio-drawing-option-material" data-studio-option-material="true">
+      <summary aria-label={activeCount > 0 ? bt(`재질 · ${activeCount}개 켜짐`, `Material · ${activeCount} on`) : bt("재질", "Material")}>
+        <span>{bt("재질", "Material")}</span>
+        {activeCount > 0 ? <span className="studio-drawing-option-material-count" data-studio-option-material-count={activeCount}>{activeCount}</span> : null}
+        <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" className="studio-drawing-option-material-chevron" />
+      </summary>
+      <div className="studio-drawing-option-material-body">
+        {tactileRow}
+        <StudioOptionSegmentGroup<LightAnglePresetId>
+          id="light-angle"
+          label={bt("실물 광원", "Light")}
+          addon={<RebelleLightAnglePreviewSvg azimuthDeg={rebelleEnv.lightAzimuthDeg} elevationDeg={rebelleEnv.lightElevationDeg} />}
+          value={currentPreset}
+          segments={[
+            { value: "top-left", label: bt("좌상", "Left") },
+            { value: "top", label: bt("상단", "Top") },
+            { value: "top-right", label: bt("우상", "Right") },
+            { value: "rim", label: bt("역광", "Rim") },
+          ]}
+          onChange={(preset) => {
+            const { az, el } = LIGHT_PRESET_ANGLES[preset];
+            setStudioRebelleEnvironment({ lightAzimuthDeg: az, lightElevationDeg: el });
+            clearStudioDynamicCoverageCommittedCache();
+          }}
+        />
+        <StudioOptionSegmentGroup<StudioMetallicFoilId>
+          id="metallic-pigment"
+          label={bt("메탈릭 박", "Foil")}
+          addon={<span className={`studio-drawing-option-foil-swatch ${FOIL_SWATCH_CLASS[rebelleEnv.metallicPigment]}`} data-foil-id={rebelleEnv.metallicPigment} />}
+          value={rebelleEnv.metallicPigment}
+          segments={[
+            { value: "none", label: bt("끔", "Off") },
+            { value: "gold", label: bt("금박", "Gold") },
+            { value: "silver", label: bt("은박", "Silver") },
+            { value: "emerald", label: bt("에메랄드", "Emerald") },
+            { value: "rose-gold", label: bt("로즈골드", "Rose") },
+          ]}
+          onChange={(next) => {
+            setStudioRebelleEnvironment({ metallicPigment: next });
+            clearStudioDynamicCoverageCommittedCache();
+          }}
+        />
+      </div>
+    </details>
   );
 }
 

@@ -137,3 +137,23 @@
   .studio-drawing-document-stages .studio-drawing-row-popover-item[aria-pressed="true"],
   .studio-drawing-document-density button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
+
+/* 저장 점: saving → saved는 색이 180ms에 걸쳐 바뀐다. 사용자가 직접 '지금 저장'(또는 ⌘/Ctrl+S)을 눌렀을 때만
+   점이 한 번 커졌다 돌아온다(StudioDrawingClarityBarSaveConfirm이 html에 표시를 단다). 움직임 줄이기에서는 색만. */
+.studio-drawing-save-dot { transition: background-color 180ms ease-out, border-color 180ms ease-out; }
+@keyframes studio-save-dot-confirm { 0% { scale: 1; } 45% { scale: 1.35; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-studio-manual-save="armed"] .studio-drawing-save-dot[data-state="saved"] { animation: studio-save-dot-confirm 240ms cubic-bezier(0.23, 1, 0.32, 1) 1; }
+}
+
+/* 폰 '원고 정보' 시트: 포인터로 열면 아래에서 280ms 동안 올라온다. 키보드로 열거나 움직임 줄이기면 바로 뜬다.
+   키보드에서는 길이만 0으로 줄인다(이름을 떼었다 붙이면 연 뒤 입력 방식이 바뀔 때 시트가 다시 올라온다). */
+@keyframes studio-document-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .studio-drawing-dialog.studio-drawing-task-dialog[data-studio-drawing-task="document"][open] {
+    animation: studio-document-sheet-in 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  :root[data-input-modality="keyboard"] .studio-drawing-dialog.studio-drawing-task-dialog[data-studio-drawing-task="document"][open] {
+    animation-duration: 0s;
+  }
+}

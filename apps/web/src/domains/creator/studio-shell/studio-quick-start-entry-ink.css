@@ -1,7 +1,8 @@
 /*
  * "바로 그리기"를 손가락·마우스로 누르면 누른 자리에서 잉크가 번져 화면을 덮고, 그 뒤에 캔버스가 열린다.
  * 눌렀다는 확인을 즉시 주고, 문서가 바뀌는 사이를 한 장면으로 잇기 위한 것이다.
- * 번짐은 transform 하나로만 움직인다. 색은 테마 바탕색을 쓴다(에디터가 같은 바탕에서 뜬다).
+ * 번짐은 clip-path 원 하나로만 움직이고, 이동 준비는 번지는 동안 함께 진행한다(잉크가 기다림을 더하지 않는다).
+ * 색은 테마 바탕색을 쓴다(에디터가 같은 바탕에서 뜬다).
  */
 [data-studio-entry-ink] {
   position: fixed;
@@ -15,14 +16,15 @@
 
 [data-studio-entry-ink-blot] {
   position: absolute;
-  border-radius: 50%;
+  inset: 0;
   background: var(--color-bg);
-  transform: scale(0);
-  transition: transform 320ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
-  will-change: transform;
+  clip-path: circle(0 at var(--studio-entry-ink-x, 50%) var(--studio-entry-ink-y, 50%));
+  transition: clip-path 240ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
 }
 
-[data-studio-entry-ink][data-covering="true"] [data-studio-entry-ink-blot] { transform: scale(1); }
+[data-studio-entry-ink][data-covering="true"] [data-studio-entry-ink-blot] {
+  clip-path: circle(var(--studio-entry-ink-r, 150vmax) at var(--studio-entry-ink-x, 50%) var(--studio-entry-ink-y, 50%));
+}
 
 /* 문서를 받는 데 1초 가까이 걸리면 그때 한 줄을 보여 준다. */
 [data-studio-entry-ink-label] {

@@ -1,9 +1,10 @@
 /**
- * 구인 광장 가상 스튜디오 무대 동기화 훅.
- * - 로컬 저장소(`toonstudio.plaza.stagePrefs`)에 무대 보기·배경 테마·내 캐릭터·머리 위 간판·효과음 설정을 보존한다.
- * - SSE 스트림(`plaza.message_posted`, `plaza.emote_triggered`, `plaza.party_created`)과 다중 탭 `BroadcastChannel`을 결합해
- *   아바타 머리 위 말풍선, 감정 이펙트, 광장 전광판 티커, 동시 보행 피어를 끊김 없이 갱신한다.
- * - 영감의 분수대 버프, 모닥불 커피 건배, 오늘의 작화 궁합 캡슐 상호작용을 처리한다.
+ * 구인 광장 무대 층 훅. 사실만 그린다.
+ * - 무대 보기·바탕 무늬·내 캐릭터·머리 위 간판·효과음은 이 기기(`toonstudio.plaza.stagePrefs`)에 둔다.
+ * - 다른 사람의 말풍선·반응·새 모집 전광판은 서버 스트림 사건(`plaza.message_posted`·`plaza.emote_triggered`·`plaza.party_created`)으로만 보인다.
+ * - 같은 브라우저의 다른 탭은 사람이 아니다: 세지 않고, "내 다른 탭" 흐린 표지로만 넘긴다(좌표만 오간다).
+ * - 외침은 보내지 않고 대화 탭 초안에 넣는다. 전송은 대화 탭의 범위를 말하는 단추 한 곳에서만 한다.
+ * - 간판·캐릭터는 내 상태가 켜져 있을 때 서버에 올리고(걷는 좌표는 보내지 않는다), 실패는 무대 알림으로 보인다.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -14,6 +15,7 @@ import { requestAuthModalOpen } from "@/shared/lib/auth-modal-intent";
 
 import { usePlazaCopy } from "../plaza-copy";
 import { PLAZA_STORAGE_KEYS, readPlazaStorage, writePlazaStorage } from "../plaza-local-store";
+import { usePlazaStore } from "../plaza-store";
 import type {
   PlazaActor,
   PlazaAvatarArchetypeId,
@@ -28,22 +30,21 @@ import type {
 } from "../plaza-types";
 
 import {
-  FORTUNE_COPY_KEYS,
   PLAZA_AVATAR_ARCHETYPES,
   PLAZA_EMOTE_SPECS,
+  PLAZA_REQUEST_TIP_KEYS,
   PLAZA_STAGE_THEMES,
   normalizeSpeakerKey,
   resolveArchetypeForRole,
-  type LiveWalkingPeer,
+  type PlazaOtherTab,
 } from "./plaza-avatar-catalog";
+import { resetPlazaStageStore, revealPlazaPane, runPlazaLandmark, usePlazaStageStore } from "./plaza-stage-store";
+import { useOtherTabMarkers } from "./use-plaza-other-tabs";
 
-const STAGE_CHANNEL_NAME = "toonstudio-recruitment-plaza-stage";
 const SPEECH_TTL_MS = 9_000;
 const EMOTE_TTL_MS = 5_000;
 const TICKER_TTL_MS = 12_000;
-const PEER_TTL_MS = 45_000;
-const FOUNTAIN_BUFF_SEC = 45;
-const MOVE_THROTTLE_MS = 120;
+const STREAM_FRESH_MS = 20_000;
 
 export const SELF_SPEAKER_KEY = "__self__";
 
@@ -68,49 +69,24 @@ function readStagePrefs(): StoredStagePrefs {
   if (!raw || typeof raw !== "object") return DEFAULT_PREFS;
   const rec = raw as Record<string, unknown>;
   const visualMode: PlazaVisualMode = rec.visualMode === "blueprint" ? "blueprint" : "studio";
-  const themeId = PLAZA_STAGE_THEMES.some((t) => t.id === rec.themeId)
-    ? (rec.themeId as PlazaStageThemeId)
-    : "creator-plaza";
-  const archetypeId = PLAZA_AVATAR_ARCHETYPES.some((a) => a.id === rec.archetypeId)
-    ? (rec.archetypeId as PlazaAvatarArchetypeId)
-    : null;
+  const themeId = PLAZA_STAGE_THEMES.some((t) => t.id === rec.themeId) ? (rec.themeId as PlazaStageThemeId) : "creator-plaza";
+  const archetypeId = PLAZA_AVATAR_ARCHETYPES.some((a) => a.id === rec.archetypeId) ? (rec.archetypeId as PlazaAvatarArchetypeId) : null;
   const headline = typeof rec.headline === "string" ? rec.headline.trim().slice(0, 48) : "";
   const soundEnabled = rec.soundEnabled === true;
   return { visualMode, themeId, archetypeId, headline, soundEnabled };
 }
 
-type StageBroadcastPacket =
-  | {
-      readonly kind: "move";
-      readonly peerId: string;
-      readonly name: string;
-      readonly archetypeId: PlazaAvatarArchetypeId;
-      readonly x: number;
-      readonly y: number;
-      readonly facing: PlazaFacing;
-      readonly headline: string;
-      readonly emoteId?: PlazaEmoteId;
-    }
-  | {
-      readonly kind: "bubble";
-      readonly peerId: string;
-      readonly senderName: string;
-      readonly text: string;
-    }
-  | {
-      readonly kind: "emote";
-      readonly peerId: string;
-      readonly senderName: string;
-      readonly emoteId: PlazaEmoteId;
-    }
-  | {
-      readonly kind: "leave";
-      readonly peerId: string;
-    };
-
 let lastChimeAtMs = 0;
 
-/** 사용자가 효과음을 직접 켰을 때만 짧은 무해성 화음 피드백을 재생한다. */
+async function releaseAudio(ctx: AudioContext): Promise<void> {
+  try {
+    if (ctx.state !== "closed") await ctx.close();
+  } catch {
+    // 이미 닫혔거나 브라우저가 닫기를 막은 경우. 사용자 동작과 무관한 정리라 알릴 것이 없다.
+  }
+}
+
+/** 사용자가 효과음을 직접 켰을 때만 짧은 화음을 낸다. */
 function playGentleChime(enabled: boolean, baseHz: number): void {
   if (!enabled || typeof window === "undefined") return;
   const nowMs = Date.now();
@@ -131,13 +107,9 @@ function playGentleChime(enabled: boolean, baseHz: number): void {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.19);
-    window.setTimeout(() => {
-      if (ctx.state !== "closed") {
-        void ctx.close().catch(() => undefined);
-      }
-    }, 260);
+    window.setTimeout(() => void releaseAudio(ctx), 260);
   } catch {
-    // 오디오 컨텍스트가 제한된 환경에서는 조용히 건너뛴다.
+    // 오디오가 막힌 환경에서는 소리 없이 넘어간다(효과음은 꾸밈이다).
   }
 }
 
@@ -167,8 +139,12 @@ export interface UsePlazaLiveStageOptions {
   readonly liveness: PlazaLiveness;
   readonly activeZone: PlazaZoneId | null;
   readonly streamEvents: readonly EcosystemStreamEvent[];
-  readonly onOpenInterviewRoom?: () => void;
+  /** 대화 탭 초안 넣기(보내지 않는다). 셸이 범위 낭독·탭 줄 스크롤까지 한다. */
+  readonly onDraftToTalk?: (text: string) => void;
+  /** 예전 이름. onDraftToTalk가 없을 때만 쓴다. */
   readonly onShareFortuneToChat?: (text: string) => void;
+  /** 예전 계약. 면접실은 이제 앱 라우터 링크로 가므로 부르지 않는다. */
+  readonly onOpenInterviewRoom?: () => void;
 }
 
 export interface PlazaLiveStageState {
@@ -177,13 +153,16 @@ export interface PlazaLiveStageState {
   readonly archetypeId: PlazaAvatarArchetypeId;
   readonly headline: string;
   readonly soundEnabled: boolean;
+  /** 예전 분수대 꾸밈 시간. 이제 늘 0이다(셸의 aura 값이 따라 꺼진다). */
   readonly fountainBuffSecLeft: number;
-  readonly campfireCheers: number;
+  /** 무대 알림 한 줄(반응·간판 저장 실패). */
   readonly stageToast: string | null;
   readonly latestTicker: PlazaStageTickerItem | null;
+  /** 작업 요청 팁 카드(예전 이름 그대로). */
   readonly fortuneOpen: boolean;
   readonly fortuneIndex: number;
-  readonly peers: readonly LiveWalkingPeer[];
+  /** 같은 브라우저의 내 다른 탭 표지. 사람이 아니다. */
+  readonly peers: readonly PlazaOtherTab[];
   readonly speechBySpeaker: ReadonlyMap<string, SpeechBubbleEntry>;
   readonly emotesBySpeaker: ReadonlyMap<string, EmoteBurstEntry>;
   readonly setVisualMode: (mode: PlazaVisualMode) => void;
@@ -192,45 +171,65 @@ export interface PlazaLiveStageState {
   readonly setHeadline: (headline: string) => void;
   readonly toggleSound: () => void;
   readonly triggerEmote: (emoteId: PlazaEmoteId) => void;
+  /** 외침 문장을 대화 탭 초안에 넣는다(보내지 않는다). 손님은 로그인부터. */
+  readonly draftShout: (text: string) => void;
+  /** draftShout과 같다(셸 HUD prop 이름 호환). */
   readonly sendQuickBubble: (text: string) => void;
-  readonly interactLandmark: (id: PlazaLandmarkId) => void;
+  readonly interactLandmark: (id: PlazaLandmarkId, origin?: Element | null) => void;
   readonly dismissTicker: () => void;
   readonly redrawFortune: () => void;
   readonly closeFortune: () => void;
   readonly shareFortuneToChat: () => void;
+  readonly retryAppearance: () => void;
   readonly broadcastSelfMove: (x: number, y: number, facing: PlazaFacing) => void;
 }
 
+/** 서버 상태 값(plaza-presence-adapter와 같은 대응). 이 훅이 어댑터 전체를 끌어오지 않게 여기 둔다. */
+function serverAvailability(availability: NonNullable<PlazaSelf["availability"]>): "urgent-sub-ready" | "online-ready" | "busy" {
+  return availability === "now" ? "urgent-sub-ready" : availability === "with-notice" ? "online-ready" : "busy";
+}
+
+function readyToPublish(actor: PlazaActor, self: PlazaSelf, liveness: PlazaLiveness): boolean {
+  return Boolean(
+    actor.userId && self.visible && self.roleCode && self.availability && self.cutRateKrw && self.tools.length > 0 &&
+      liveness !== "offline" && liveness !== "down" && liveness !== "loading",
+  );
+}
+
 export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveStageState {
-  const { actor, self, liveness, activeZone, streamEvents, onOpenInterviewRoom, onShareFortuneToChat } = options;
+  const { actor, self, liveness, activeZone, streamEvents, onDraftToTalk, onShareFortuneToChat } = options;
   const { pc } = usePlazaCopy();
   const [prefs, setPrefs] = useState<StoredStagePrefs>(readStagePrefs);
-  const [fountainBuffUntilMs, setFountainBuffUntilMs] = useState<number>(0);
-  const [nowSecTick, setNowSecTick] = useState<number>(() => Date.now());
-  const [campfireCheers, setCampfireCheers] = useState<number>(0);
-  const [stageToast, setStageToast] = useState<string | null>(null);
   const [latestTicker, setLatestTicker] = useState<PlazaStageTickerItem | null>(null);
-  const [fortuneOpen, setFortuneOpen] = useState<boolean>(false);
-  const [fortuneIndex, setFortuneIndex] = useState<number>(0);
-  const [peers, setPeers] = useState<readonly LiveWalkingPeer[]>([]);
   const [speechMap, setSpeechMap] = useState<ReadonlyMap<string, SpeechBubbleEntry>>(() => new Map());
   const [emoteMap, setEmoteMap] = useState<ReadonlyMap<string, EmoteBurstEntry>>(() => new Map());
-
-  const peerIdRef = useRef<string>("");
-  const channelRef = useRef<BroadcastChannel | null>(null);
+  const tipOpen = usePlazaStageStore((s) => s.tipOpen);
+  const tipIndex = usePlazaStageStore((s) => s.tipIndex);
+  const notice = usePlazaStageStore((s) => s.notice);
+  const appearanceRetry = usePlazaStageStore((s) => s.appearanceRetry);
   const seenEventIdsRef = useRef<Set<string> | null>(null);
-  const lastMoveSentRef = useRef<number>(0);
-  const lastPosRef = useRef<{ x: number; y: number; facing: PlazaFacing }>({ x: 600, y: 400, facing: "down" });
+  const publishedRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
+  const { otherTabs, broadcastSelfMove } = useOtherTabMarkers();
 
-  const resolvedArchetype = useMemo(
-    () => resolveArchetypeForRole(self.roleCode, prefs.archetypeId ?? undefined),
-    [self.roleCode, prefs.archetypeId],
-  );
-
+  const resolvedArchetype = useMemo(() => resolveArchetypeForRole(self.roleCode, prefs.archetypeId ?? undefined), [self.roleCode, prefs.archetypeId]);
   const selfDisplayName = useMemo(
     () => actor.displayName?.trim() || (actor.userId ? pc("self.fallbackName", { id: actor.userId.slice(0, 4) }) : pc("token.me")),
     [actor.displayName, actor.userId, pc],
   );
+  const draftToTalk = onDraftToTalk ?? onShareFortuneToChat;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      resetPlazaStageStore();
+    };
+  }, []);
+
+  useEffect(() => {
+    usePlazaStageStore.getState().setGuest(!actor.userId);
+  }, [actor.userId]);
 
   const updatePrefs = useCallback((patch: Partial<StoredStagePrefs>) => {
     setPrefs((prev) => {
@@ -240,15 +239,13 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
     });
   }, []);
 
-  const recordBubble = useCallback((keys: readonly string[], senderName: string, text: string, ttlMs = SPEECH_TTL_MS) => {
+  const recordBubble = useCallback((keys: readonly string[], senderName: string, text: string) => {
     const clean = text.trim();
     if (!clean) return;
-    const expiresAtMs = Date.now() + ttlMs;
+    const expiresAtMs = Date.now() + SPEECH_TTL_MS;
     setSpeechMap((prev) => {
       const next = new Map(prev);
-      for (const k of keys) {
-        if (k) next.set(k, { text: clean, senderName, expiresAtMs });
-      }
+      for (const k of keys) if (k) next.set(k, { text: clean, senderName, expiresAtMs });
       return next;
     });
   }, []);
@@ -257,122 +254,24 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
     const expiresAtMs = Date.now() + EMOTE_TTL_MS;
     setEmoteMap((prev) => {
       const next = new Map(prev);
-      for (const k of keys) {
-        if (k) next.set(k, { emoteId, expiresAtMs });
-      }
+      for (const k of keys) if (k) next.set(k, { emoteId, expiresAtMs });
       return next;
     });
   }, []);
 
-  // 만료된 말풍선·이모트·전광판·다중 탭 피어 및 분수대 오라 타이머 정리
+  // 만료된 말풍선·반응·전광판 정리
   useEffect(() => {
-    const hasExpiring =
-      fountainBuffUntilMs > Date.now() ||
-      latestTicker !== null ||
-      speechMap.size > 0 ||
-      emoteMap.size > 0 ||
-      peers.length > 0;
-    if (!hasExpiring) return undefined;
+    if (latestTicker === null && speechMap.size === 0 && emoteMap.size === 0) return undefined;
     const timer = window.setInterval(() => {
       const now = Date.now();
-      setNowSecTick(now);
       setLatestTicker((prev) => (prev && prev.expiresAtMs <= now ? null : prev));
-      setSpeechMap((prev) => {
-        if (prev.size === 0) return prev;
-        let changed = false;
-        const next = new Map<string, SpeechBubbleEntry>();
-        for (const [k, v] of prev) {
-          if (v.expiresAtMs > now) next.set(k, v);
-          else changed = true;
-        }
-        return changed ? next : prev;
-      });
-      setEmoteMap((prev) => {
-        if (prev.size === 0) return prev;
-        let changed = false;
-        const next = new Map<string, EmoteBurstEntry>();
-        for (const [k, v] of prev) {
-          if (v.expiresAtMs > now) next.set(k, v);
-          else changed = true;
-        }
-        return changed ? next : prev;
-      });
-      setPeers((prev) => {
-        if (prev.length === 0) return prev;
-        const kept = prev.filter((p) => now - p.updatedAtMs <= PEER_TTL_MS);
-        return kept.length === prev.length ? prev : kept;
-      });
+      setSpeechMap((prev) => pruneExpired(prev, now));
+      setEmoteMap((prev) => pruneExpired(prev, now));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [fountainBuffUntilMs, latestTicker, speechMap.size, emoteMap.size, peers.length]);
+  }, [latestTicker, speechMap.size, emoteMap.size]);
 
-  // 다중 탭 BroadcastChannel 연결
-  useEffect(() => {
-    if (typeof BroadcastChannel === "undefined") return undefined;
-    let channel: BroadcastChannel;
-    try {
-      channel = new BroadcastChannel(STAGE_CHANNEL_NAME);
-    } catch {
-      return undefined;
-    }
-    if (!peerIdRef.current) {
-      peerIdRef.current = `plaza-peer-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-    }
-    const localPeerId = peerIdRef.current;
-    channelRef.current = channel;
-
-    const onMessage = (event: MessageEvent<StageBroadcastPacket>) => {
-      const pkt = event.data;
-      if (!pkt || typeof pkt !== "object" || pkt.peerId === localPeerId) return;
-      if (pkt.kind === "leave") {
-        setPeers((prev) => prev.filter((item) => item.peerId !== pkt.peerId));
-        return;
-      }
-      if (pkt.kind === "move") {
-        const peer: LiveWalkingPeer = {
-          peerId: pkt.peerId,
-          name: pkt.name || "Creator",
-          archetypeId: pkt.archetypeId,
-          x: pkt.x,
-          y: pkt.y,
-          facing: pkt.facing,
-          ...(pkt.headline ? { headline: pkt.headline } : {}),
-          ...(pkt.emoteId ? { emoteId: pkt.emoteId } : {}),
-          updatedAtMs: Date.now(),
-        };
-        setPeers((prev) => [...prev.filter((item) => item.peerId !== peer.peerId), peer]);
-        return;
-      }
-      if (pkt.kind === "bubble") {
-        recordBubble([pkt.peerId, normalizeSpeakerKey(pkt.senderName)], pkt.senderName, pkt.text);
-        setLatestTicker({
-          id: `peer-bubble-${Date.now()}`,
-          kind: "shout",
-          senderName: pkt.senderName,
-          text: pkt.text,
-          expiresAtMs: Date.now() + TICKER_TTL_MS,
-        });
-        return;
-      }
-      if (pkt.kind === "emote") {
-        recordEmote([pkt.peerId, normalizeSpeakerKey(pkt.senderName)], pkt.emoteId);
-      }
-    };
-
-    channel.addEventListener("message", onMessage);
-    return () => {
-      try {
-        channel.postMessage({ kind: "leave", peerId: localPeerId } satisfies StageBroadcastPacket);
-      } catch {
-        // 닫힌 채널 무시
-      }
-      channel.removeEventListener("message", onMessage);
-      channel.close();
-      channelRef.current = null;
-    };
-  }, [recordBubble, recordEmote]);
-
-  // SSE 스트림 사건(plaza.message_posted, plaza.emote_triggered, plaza.party_created) → 말풍선·이모트·전광판 연동
+  // 서버 스트림 사건 → 말풍선·반응·전광판(처음 받은 묶음은 지난 일이라 건너뛴다)
   useEffect(() => {
     if (seenEventIdsRef.current === null) {
       seenEventIdsRef.current = new Set(streamEvents.map((e) => e.id));
@@ -390,218 +289,127 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
       if (!ev || seen.has(ev.id)) continue;
       seen.add(ev.id);
       const createdMs = typeof ev.createdAt === "string" ? Date.parse(ev.createdAt) : Number.NaN;
-      if (Number.isFinite(createdMs) && nowMs - createdMs > 20_000) continue;
+      if (Number.isFinite(createdMs) && nowMs - createdMs > STREAM_FRESH_MS) continue;
       if (ev.type === "plaza.message_posted") {
         const senderName = typeof ev.payload.senderName === "string" ? ev.payload.senderName.trim() : "";
         const text = typeof ev.payload.text === "string" ? ev.payload.text.trim() : "";
-        if (text) {
-          const keys = [normalizeSpeakerKey(senderName)];
-          if (senderName && normalizeSpeakerKey(senderName) === normalizeSpeakerKey(selfDisplayName)) {
-            keys.push(SELF_SPEAKER_KEY);
-          }
-          recordBubble(keys, senderName, text);
-          setLatestTicker({
-            id: ev.id,
-            kind: "shout",
-            senderName,
-            text,
-            expiresAtMs: nowMs + TICKER_TTL_MS,
-          });
-        }
+        if (!text) continue;
+        const keys = [normalizeSpeakerKey(senderName)];
+        if (senderName && normalizeSpeakerKey(senderName) === normalizeSpeakerKey(selfDisplayName)) keys.push(SELF_SPEAKER_KEY);
+        recordBubble(keys, senderName, text);
+        setLatestTicker({ id: ev.id, kind: "shout", senderName, text, expiresAtMs: nowMs + TICKER_TTL_MS });
       } else if (ev.type === "plaza.emote_triggered") {
         const senderId = typeof ev.payload.senderId === "string" ? ev.payload.senderId : "";
         const senderName = typeof ev.payload.senderName === "string" ? ev.payload.senderName.trim() : "";
         const emoteId = typeof ev.payload.emoteId === "string" ? ev.payload.emoteId : "";
-        if (PLAZA_EMOTE_SPECS.some((s) => s.id === emoteId)) {
-          const validEmote = emoteId as PlazaEmoteId;
-          const keys = [senderId, normalizeSpeakerKey(senderName)];
-          if (actor.userId && senderId === actor.userId) keys.push(SELF_SPEAKER_KEY);
-          recordEmote(keys, validEmote);
-        }
+        if (!PLAZA_EMOTE_SPECS.some((spec) => spec.id === emoteId)) continue;
+        const keys = [senderId, normalizeSpeakerKey(senderName)];
+        if (actor.userId && senderId === actor.userId) keys.push(SELF_SPEAKER_KEY);
+        recordEmote(keys, emoteId as PlazaEmoteId);
       } else if (ev.type === "plaza.party_created") {
         const partyId = typeof ev.payload.partyId === "string" ? ev.payload.partyId : undefined;
         const title = typeof ev.payload.title === "string" ? ev.payload.title.trim() : "";
-        if (title) {
-          setLatestTicker({
-            id: ev.id,
-            kind: "post",
-            ...(partyId ? { postId: partyId } : {}),
-            text: title,
-            expiresAtMs: nowMs + TICKER_TTL_MS,
-          });
-        }
+        if (title) setLatestTicker({ id: ev.id, kind: "post", ...(partyId ? { postId: partyId } : {}), text: title, expiresAtMs: nowMs + TICKER_TTL_MS });
       }
     }
   }, [streamEvents, selfDisplayName, actor.userId, recordBubble, recordEmote]);
 
-  const broadcastSelfMove = useCallback(
-    (x: number, y: number, facing: PlazaFacing) => {
-      lastPosRef.current = { x, y, facing };
-      const now = Date.now();
-      if (now - lastMoveSentRef.current < MOVE_THROTTLE_MS) return;
-      lastMoveSentRef.current = now;
-      const ch = channelRef.current;
-      const peerId = peerIdRef.current;
-      if (!ch || !peerId) return;
-      const selfEmote = emoteMap.get(SELF_SPEAKER_KEY)?.emoteId;
-      try {
-        ch.postMessage({
-          kind: "move",
-          peerId,
-          name: selfDisplayName,
-          archetypeId: resolvedArchetype,
-          x: Math.round(x),
-          y: Math.round(y),
-          facing,
-          headline: prefs.headline,
-          ...(selfEmote ? { emoteId: selfEmote } : {}),
-        } satisfies StageBroadcastPacket);
-      } catch {
-        // 전송 실패 무시
-      }
-    },
-    [selfDisplayName, resolvedArchetype, prefs.headline, emoteMap],
-  );
+  // 간판·캐릭터 올리기: 내 상태가 켜져 있을 때만, 바뀐 값을 한 번. 걷는 좌표는 보내지 않는다.
+  useEffect(() => {
+    if (!readyToPublish(actor, self, liveness) || !actor.userId || !self.roleCode || !self.availability || !self.cutRateKrw) return;
+    const customized = prefs.headline !== "" || prefs.archetypeId !== null;
+    if (publishedRef.current === null && !customized && appearanceRetry === 0) return;
+    const key = `${actor.userId}|${resolvedArchetype}|${prefs.headline}|${appearanceRetry}`;
+    if (publishedRef.current === key) return;
+    publishedRef.current = key;
+    studioEcosystemClient
+      .upsertPlazaPresence({
+        userId: actor.userId,
+        nickname: selfDisplayName,
+        roleCode: self.roleCode,
+        availability: serverAvailability(self.availability),
+        tools: [...self.tools],
+        cutRateKrw: self.cutRateKrw,
+        avatarArchetype: resolvedArchetype,
+        headline: prefs.headline,
+      })
+      .then(
+        () => {
+          if (mountedRef.current) usePlazaStageStore.getState().clearNotice("appearance");
+        },
+        () => {
+          if (!mountedRef.current) return;
+          usePlazaStageStore.getState().showNotice({ kind: "appearance", text: pc("hud.appearanceFailed") });
+        },
+      );
+  }, [actor, self, liveness, prefs.headline, prefs.archetypeId, resolvedArchetype, selfDisplayName, appearanceRetry, pc]);
 
   const triggerEmote = useCallback(
     (emoteId: PlazaEmoteId) => {
       recordEmote([SELF_SPEAKER_KEY, actor.userId ?? "", normalizeSpeakerKey(selfDisplayName)], emoteId);
       playGentleChime(prefs.soundEnabled, 523.25);
-      const ch = channelRef.current;
-      const peerId = peerIdRef.current;
-      if (ch && peerId) {
-        try {
-          ch.postMessage({ kind: "emote", peerId, senderName: selfDisplayName, emoteId } satisfies StageBroadcastPacket);
-        } catch {
-          // 무시
-        }
+      const store = usePlazaStageStore.getState();
+      // 손님은 반응 팝오버에 "이 화면에만 보여요"가 늘 적혀 있으므로 따로 알리지 않는다.
+      if (!actor.userId) return;
+      if (liveness === "offline" || liveness === "down") {
+        store.showNotice({ kind: "reaction", text: pc("hud.reactOffline") });
+        return;
       }
-      if (actor.userId && liveness !== "offline" && liveness !== "down") {
-        void studioEcosystemClient
-          .triggerPlazaEmote({
-            senderId: actor.userId,
-            senderName: selfDisplayName,
-            emoteId,
-            zoneId: activeZone,
-          })
-          .catch(() => undefined);
-      }
+      studioEcosystemClient.triggerPlazaEmote({ senderId: actor.userId, senderName: selfDisplayName, emoteId, zoneId: activeZone }).then(
+        () => {
+          if (mountedRef.current) usePlazaStageStore.getState().clearNotice("reaction");
+        },
+        () => {
+          if (mountedRef.current) usePlazaStageStore.getState().showNotice({ kind: "reaction", text: pc("hud.reactFailed") });
+        },
+      );
     },
-    [actor.userId, selfDisplayName, activeZone, liveness, prefs.soundEnabled, recordEmote],
+    [actor.userId, selfDisplayName, activeZone, liveness, prefs.soundEnabled, recordEmote, pc],
   );
 
-  const sendQuickBubble = useCallback(
+  const draftShout = useCallback(
     (rawText: string) => {
       const clean = rawText.trim().slice(0, 140);
       if (clean.length < 2) return;
-      recordBubble([SELF_SPEAKER_KEY, actor.userId ?? "", normalizeSpeakerKey(selfDisplayName)], selfDisplayName, clean);
-      playGentleChime(prefs.soundEnabled, 659.25);
-      const ch = channelRef.current;
-      const peerId = peerIdRef.current;
-      if (ch && peerId) {
-        try {
-          ch.postMessage({ kind: "bubble", peerId, senderName: selfDisplayName, text: clean } satisfies StageBroadcastPacket);
-        } catch {
-          // 무시
-        }
-      }
       if (!actor.userId) {
         requestAuthModalOpen({ reason: "protected-action", source: "plaza-talk" });
         return;
       }
-      if (liveness !== "offline" && liveness !== "down") {
-        void studioEcosystemClient
-          .postPlazaMessage({
-            partyId: null,
-            senderName: selfDisplayName,
-            text: clean,
-          })
-          .catch(() => undefined);
+      if (draftToTalk) {
+        draftToTalk(clean);
+        return;
       }
+      usePlazaStore.getState().setTalkDraft({ text: clean, targetId: null, targetProvenance: null });
+      revealPlazaPane(null, false);
     },
-    [actor.userId, selfDisplayName, liveness, prefs.soundEnabled, recordBubble],
-  );
-
-  const setHeadline = useCallback(
-    (nextHeadline: string) => {
-      const clean = nextHeadline.trim().slice(0, 48);
-      updatePrefs({ headline: clean });
-      const { x, y, facing } = lastPosRef.current;
-      if (actor.userId && self.visible && self.roleCode && self.availability && self.cutRateKrw && liveness !== "offline") {
-        void studioEcosystemClient
-          .upsertPlazaPresence({
-            userId: actor.userId,
-            nickname: selfDisplayName,
-            roleCode: self.roleCode,
-            availability:
-              self.availability === "now"
-                ? "urgent-sub-ready"
-                : self.availability === "with-notice"
-                  ? "online-ready"
-                  : "busy",
-            tools: [...self.tools],
-            cutRateKrw: self.cutRateKrw,
-            avatarArchetype: resolvedArchetype,
-            headline: clean,
-            floorX: Math.round(x),
-            floorY: Math.round(y),
-            facing,
-          })
-          .catch(() => undefined);
-      }
-    },
-    [actor.userId, self, selfDisplayName, resolvedArchetype, liveness, updatePrefs],
+    [actor.userId, draftToTalk],
   );
 
   const interactLandmark = useCallback(
-    (id: PlazaLandmarkId) => {
-      if (id === "inspiration-fountain") {
-        const until = Date.now() + FOUNTAIN_BUFF_SEC * 1000;
-        setFountainBuffUntilMs(until);
-        setNowSecTick(Date.now());
-        triggerEmote("sparkle-focus");
-        setStageToast(pc("landmark.fountainToast"));
-        return;
-      }
-      if (id === "campfire-coffee") {
-        setCampfireCheers((prev) => {
-          const next = prev + 1;
-          setStageToast(pc("landmark.campfireToast", { n: next }));
-          return next;
-        });
-        triggerEmote("coffee-cheers");
-        return;
-      }
-      if (id === "fortune-capsule") {
-        setFortuneIndex((prev) => (prev + 1) % FORTUNE_COPY_KEYS.length);
-        setFortuneOpen(true);
-        playGentleChime(prefs.soundEnabled, 783.99);
-        return;
-      }
-      if (id === "interview-conservatory") {
-        onOpenInterviewRoom?.();
-      }
+    (id: PlazaLandmarkId, origin?: Element | null) => {
+      runPlazaLandmark(id, origin ?? null);
+      if (id === "fortune-capsule") playGentleChime(prefs.soundEnabled, 783.99);
     },
-    [pc, prefs.soundEnabled, triggerEmote, onOpenInterviewRoom],
+    [prefs.soundEnabled],
   );
 
-  const dismissTicker = useCallback(() => setLatestTicker(null), []);
+  const shareFortuneToChat = useCallback(() => {
+    const store = usePlazaStageStore.getState();
+    const key = PLAZA_REQUEST_TIP_KEYS[store.tipIndex % PLAZA_REQUEST_TIP_KEYS.length];
+    store.closeTip();
+    const text = pc(key);
+    if (draftToTalk) draftToTalk(text);
+    else usePlazaStore.getState().setTalkDraft({ text, targetId: null, targetProvenance: null });
+  }, [pc, draftToTalk]);
 
   const redrawFortune = useCallback(() => {
-    setFortuneIndex((prev) => (prev + 1) % FORTUNE_COPY_KEYS.length);
+    usePlazaStageStore.getState().nextTip();
     playGentleChime(prefs.soundEnabled, 783.99);
   }, [prefs.soundEnabled]);
 
-  const closeFortune = useCallback(() => setFortuneOpen(false), []);
-
-  const shareFortuneToChat = useCallback(() => {
-    const key = FORTUNE_COPY_KEYS[fortuneIndex % FORTUNE_COPY_KEYS.length];
-    const text = pc(key);
-    setFortuneOpen(false);
-    onShareFortuneToChat?.(text);
-  }, [fortuneIndex, pc, onShareFortuneToChat]);
-
-  const fountainBuffSecLeft = Math.max(0, Math.ceil((fountainBuffUntilMs - nowSecTick) / 1000));
+  const closeFortune = useCallback(() => usePlazaStageStore.getState().closeTip(), []);
+  const dismissTicker = useCallback(() => setLatestTicker(null), []);
+  const retryAppearance = useCallback(() => usePlazaStageStore.getState().retryAppearance(), []);
 
   return {
     visualMode: prefs.visualMode,
@@ -609,27 +417,39 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
     archetypeId: resolvedArchetype,
     headline: prefs.headline,
     soundEnabled: prefs.soundEnabled,
-    fountainBuffSecLeft,
-    campfireCheers,
-    stageToast,
+    fountainBuffSecLeft: 0,
+    stageToast: notice?.text ?? null,
     latestTicker,
-    fortuneOpen,
-    fortuneIndex,
-    peers,
+    fortuneOpen: tipOpen,
+    fortuneIndex: tipIndex,
+    peers: otherTabs,
     speechBySpeaker: speechMap,
     emotesBySpeaker: emoteMap,
     setVisualMode: (visualMode) => updatePrefs({ visualMode }),
     setThemeId: (themeId) => updatePrefs({ themeId }),
     setArchetypeId: (archetypeId) => updatePrefs({ archetypeId }),
-    setHeadline,
+    setHeadline: (headline) => updatePrefs({ headline: headline.trim().slice(0, 48) }),
     toggleSound: () => updatePrefs({ soundEnabled: !prefs.soundEnabled }),
     triggerEmote,
-    sendQuickBubble,
+    draftShout,
+    sendQuickBubble: draftShout,
     interactLandmark,
     dismissTicker,
     redrawFortune,
     closeFortune,
     shareFortuneToChat,
+    retryAppearance,
     broadcastSelfMove,
   };
+}
+
+function pruneExpired<T extends { readonly expiresAtMs: number }>(prev: ReadonlyMap<string, T>, now: number): ReadonlyMap<string, T> {
+  if (prev.size === 0) return prev;
+  let changed = false;
+  const next = new Map<string, T>();
+  for (const [k, v] of prev) {
+    if (v.expiresAtMs > now) next.set(k, v);
+    else changed = true;
+  }
+  return changed ? next : prev;
 }

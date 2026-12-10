@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "Servei beta — les dades i les funcions poden canviar",
   "app.loading": "S'està carregant",
-  "app.skipToContent": "Vés al contingut principal"
+  "app.skipToContent": "Vés al contingut principal",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

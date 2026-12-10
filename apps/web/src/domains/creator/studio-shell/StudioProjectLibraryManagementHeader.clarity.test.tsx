@@ -74,21 +74,21 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     header.unmount();
     const { container } = showHeader("/studio", true);
     const firstWork = screen.getByRole("region", { name: "첫 원고를 펼쳐요" });
-    fireEvent.click(within(firstWork).getByText("다른 시작", { exact: true }));
-    expect(within(firstWork).getByRole("link", { name: "다른 방법으로 시작" }).getAttribute("href")).toBe("/create");
+    fireEvent.click(within(firstWork).getByText("다른 방법으로 시작", { exact: true }));
+    expect(within(firstWork).getByRole("link", { name: "시작 방법 모두 보기" }).getAttribute("href")).toBe("/create");
     expect(screen.queryByRole("link", { name: "작업 복구" })).toBeNull();
     expect(container.textContent).not.toMatch(/OPFS|SQLite|1초|오른쪽 규격/u);
   });
 
-  it("빈 작업실은 예시 결과와 그리기·가져오기를 보여 주고 다른 시작은 접어 둔다", () => {
+  it("빈 작업실은 예시 결과와 그리기·가져오기를 보여 주고 다른 방법으로 시작은 접어 둔다", () => {
     const { container } = showHeader("/studio", true);
     expect(container.querySelector('[data-studio-bento-resume="true"]')).toBeNull();
     // 새 기기에서는 예시를 보여 주고, 그리기 링크는 JS 없이도 /create로 이동한다.
     // 형식 카드 넷·샘플 접이는 그리지 않는다. 같은 시작 방법이 /create에 모두 있고 '다른 방법으로 시작'이 그리로 간다.
     const firstWork = screen.getByRole("region", { name: "첫 원고를 펼쳐요" });
     expect(within(firstWork).getByRole("link", { name: "바로 그리기" }).getAttribute("href")).toBe("/create");
-    fireEvent.click(within(firstWork).getByText("다른 시작", { exact: true }));
-    expect(within(firstWork).getByRole("link", { name: "다른 방법으로 시작" }).getAttribute("href")).toBe("/create");
+    fireEvent.click(within(firstWork).getByText("다른 방법으로 시작", { exact: true }));
+    expect(within(firstWork).getByRole("link", { name: "시작 방법 모두 보기" }).getAttribute("href")).toBe("/create");
     expect(within(firstWork).getByText("예시 결과")).toBeTruthy();
     expect(within(firstWork).getByRole("link", { name: "파일 가져오기" }).getAttribute("href")).toBe("/studio/import");
     expect(firstWork.querySelector(".studio-vivid-eyebrow")).toBeNull();
@@ -98,7 +98,7 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     expect(container.querySelector('[data-studio-dialogue-sample-disclosure="true"]')).toBeNull();
   });
 
-  it("이어 갈 작품이 있으면 새 작업 4종과 샘플 연습을 원고 뒤의 작업 도구에 접어 둔다", () => {
+  it("이어 갈 작품이 있으면 새 작업 4종과 샘플 연습을 원고 뒤의 도구 모음에 접어 둔다", () => {
     createStudioProject(window.localStorage, { id: "returning", title: "이어 갈 작품", kind: "webtoon", createdAt: "2026-11-11T00:00:00.000Z" });
     const { container } = showHeader("/studio", true);
     expect(container.querySelector('[data-studio-first-work="true"]')).toBeNull();
@@ -106,7 +106,10 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     expect(toolbox?.open).toBe(false);
     const recent = screen.getByRole("region", { name: "최근 작업 빠른 이어하기" });
     expect(recent.compareDocumentPosition(toolbox!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(screen.getByText("작업 도구", { exact: true }));
+    // 도구 진입은 "도구 모음" 하나다. 단계별 도구 찾기도 그 안에 들어 있다.
+    expect(container.querySelector('[data-studio-library-workflow-drawer="true"]')?.parentElement?.closest("details")).toBe(toolbox);
+    expect(screen.queryByText(/^(작업 도구|제작 도구 둘러보기)$/u)).toBeNull();
+    fireEvent.click(screen.getByText("도구 모음", { exact: true }));
     const quickStart = screen.getByRole("region", { name: "빠른 작업 시작" });
     expect(within(quickStart).getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["새 작업"]);
     expect(quickStart.querySelector(".studio-vivid-eyebrow")).toBeNull();
@@ -168,7 +171,7 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     fireEvent.click(within(recent).getByText("관리", { exact: true }));
     expect(within(recent).getByRole("link", { name: "작품 단계" }).getAttribute("href")).toBe(`/studio/p/${project.id}/overview`);
     expect(container.querySelector('[data-studio-home-bento="true"]')).toBeTruthy();
-    fireEvent.click(screen.getByText("작업 도구", { exact: true }));
+    fireEvent.click(screen.getByText("도구 모음", { exact: true }));
     expect(screen.getByRole("navigation", { name: "작업 시작 방식" }).closest("details")?.open).toBe(true);
     // 작품이 적고 보관함·휴지통이 비어 있으면 저장·관리 접이는 아직 두지 않는다.
     expect(container.querySelectorAll("details[data-studio-library-secondary-drawer='true']")).toHaveLength(0);
@@ -291,7 +294,7 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
 
     const toolbox = container.querySelector<HTMLDetailsElement>('[data-studio-specialty-tools="true"]');
     expect(toolbox?.open).toBe(false);
-    fireEvent.click(screen.getByText("작업 도구", { exact: true }));
+    fireEvent.click(screen.getByText("도구 모음", { exact: true }));
     expect(toolbox?.open).toBe(true);
     expect(container.querySelector('[data-studio-specialty-quick-launch="true"]')).toBeTruthy();
     const fastStart = within(screen.getByRole("region", { name: "빠른 작업 시작" })).getByRole("navigation", { name: "작업 시작 방식" });
@@ -310,9 +313,9 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     expect(styleDrawer?.open).toBe(true);
     const hub = await screen.findByTestId("personal-style-quick-hub", undefined, { timeout: 10_000 });
     expect(hub.textContent).toContain("화풍 연동 작품");
-    fireEvent.click(screen.getByText("작업 도구", { exact: true }));
+    fireEvent.click(screen.getByText("도구 모음", { exact: true }));
     expect(toolbox?.open).toBe(false);
-    fireEvent.click(screen.getByText("작업 도구", { exact: true }));
+    fireEvent.click(screen.getByText("도구 모음", { exact: true }));
     expect(screen.getByTestId("personal-style-quick-hub")).toBe(hub);
   });
 

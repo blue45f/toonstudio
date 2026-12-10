@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpRight, ChevronDown, Search } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioDrawingToolDiagram } from "./StudioDrawingToolDiagram";
@@ -62,7 +62,9 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
     if (taskId) { lastTask.current = taskId; heading.current?.focus(); }
     else if (lastTask.current) root.current?.querySelector<HTMLButtonElement>(`[data-drawing-task-category="${lastTask.current}"]`)?.focus();
   }, [taskId]);
-  return <div ref={root} data-studio-drawing-task-browser="true">
+  // 칸 그림은 장식이라 강조색 대신 중립 선 한 색으로 그린다(강조색은 행동 하나에만).
+  const diagramTone = { "--studio-diagram-accent": "var(--color-fg-2)", "--studio-diagram-soft": "var(--color-control-fill)" } as CSSProperties;
+  return <div ref={root} data-studio-drawing-task-browser="true" style={diagramTone}>
     {!active && (quick.length > 0 || quickNode) ? <div role="group" aria-label={bt("자주 쓰는 작업", "Frequent actions")}
       className="studio-drawing-task-quick-row" data-studio-more-quick-row="true">
       {quick.map(({ icon: Icon, ...action }) => <button key={action.id} type="button" data-studio-more-quick={action.id}
@@ -76,7 +78,7 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
         <StudioMobileQuickModeSlot className="flex min-w-0 empty:hidden" /></span> : null}
     </div> : null}
     {!active && <label className="studio-drawing-task-search"><Search size={19} aria-hidden />
-      <input type="search" aria-label={bt("원고 명령 검색", "Search draft commands")}
+      <input type="search" aria-label={bt("원고 명령 검색", "Search draft commands")} style={{ minHeight: 44 }}
         placeholder={bt("도구 또는 필터 이름 검색", "Find a tool or filter")} value={query} onChange={event => setQuery(event.target.value)} />
     </label>}
     {active ? <>

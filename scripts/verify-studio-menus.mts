@@ -237,7 +237,7 @@ export const CATALOGUE_GROUPS: readonly CatalogueGroup[] = [
       "슈퍼심플 레이아웃",
       "전체 레이아웃",
       "패널 접어 넓게",
-      "캔버스만",
+      "캔버스만 보기", // 한국어 메뉴 사전 studio.mainMenu.item.view.canvas-only
       "템플릿 · 소재", // 한국어 메뉴 사전 studio.mainMenu.item.insert.template (쉬운 말 정비로 "에셋" → "소재")
       "참고 이미지 창",
       "멀티 디스플레이 작업공간…",
@@ -478,14 +478,14 @@ function log(msg: string) {
 }
 
 export async function dismissOverlays(page: Page) {
-  const betaNotice = page.locator('[data-studio-beta-notice="true"]');
+  const betaNotice = page.locator('[data-site-beta-notice="true"]');
   const betaNoticeVisible = await betaNotice
     .waitFor({ state: "visible", timeout: 10_000 })
     .then(() => true)
     .catch(() => false);
   if (betaNoticeVisible) {
     const acknowledge = betaNotice.locator(
-      '[data-studio-beta-notice-acknowledge="true"]',
+      '[data-site-beta-notice-acknowledge="true"]',
     );
     try {
       await acknowledge.click({ timeout: 30_000, noWaitAfter: true });

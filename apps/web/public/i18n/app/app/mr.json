@@ -2,5 +2,7 @@
   "app.name": "टूनस्टुडिओ",
   "app.brandBeta": "बीटा सेवा  डेटा आणि वैशिष्ट्ये बदलू शकतात",
   "app.loading": "लोड",
-  "app.skipToContent": "मुख्य मजकुराकडे जा"
+  "app.skipToContent": "मुख्य मजकुराकडे जा",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

@@ -114,8 +114,8 @@ describe("가이드 UX 직관성·사용성·조작성·복잡도 진단 카드"
     }
 
     // 5. 공용 셸·오버레이 WebKit backdrop-filter 페어링 및 장식 pulse 축소
+    // 사이트 머리·하단 탭은 유리를 쓰지 않는 불투명 면이라(site-header.tsx) 페어링 대상이 아니다.
     const backdropFiles = [
-      "apps/web/src/shared/components/site-header.tsx",
       "apps/web/src/shared/components/bookmark-button.tsx",
       "apps/web/src/shared/components/toast-host.tsx",
       "apps/web/src/shared/components/compare-view-picker.tsx",

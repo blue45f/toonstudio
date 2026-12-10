@@ -1,6 +1,8 @@
 import { Command } from "cmdk";
 import { ArrowRight, CornerDownLeft, Sparkles, Workflow } from "lucide-react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 import {
   STUDIO_FEATURE_NODES,
   composeIntentContextPrompt,
@@ -110,6 +112,7 @@ export function CommandPaletteAiQuickWorkflows({
   readonly onSelectWorkflow: (match: StudioIntentRouteMatch) => void;
   readonly onSelectPipelineHandoff?: (handoff: StudioPipelineHandoffAction) => void;
 }) {
+  const bi = useBilingual("command-palette");
   return (
     <div
       data-testid="command-palette-ai-quick-workflows"
@@ -155,7 +158,7 @@ export function CommandPaletteAiQuickWorkflows({
         <div data-testid="command-palette-pipeline-handoffs">
           <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-fg-2">
             <Workflow size={12} className="text-accent" aria-hidden="true" />
-            <span>5단계 공정 원클릭 핸드오프 · 콘티 → 3D/배경 → 작화 → 식자 → 출고</span>
+            <span>{bi("콘티부터 출고까지 다음 단계로 넘기기", "Move on to the next step, from storyboard to delivery")}</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {STUDIO_PIPELINE_HANDOFF_ACTIONS.map((handoff) => (

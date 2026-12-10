@@ -41,8 +41,8 @@ describe("Studio brush browser beta admission", () => {
   });
 
   it("베타 안내의 안정된 선택자와 정상 닫기, 후속 안내 순서 및 가시성 재검사를 보존한다", () => {
-    expect(readiness).toContain('page.locator(\'[data-studio-beta-notice="true"]\')');
-    expect(readiness).toContain('[data-studio-beta-notice-acknowledge="true"]');
+    expect(readiness).toContain('page.locator(\'[data-site-beta-notice="true"]\')');
+    expect(readiness).toContain('[data-site-beta-notice-acknowledge="true"]');
     expect(readiness).toContain("await close.click({ timeout: Math.min(1_000, remaining) })");
     expect(readiness).not.toMatch(/force:\s*true/u);
     const beta = readiness.indexOf("{ surface: beta,");

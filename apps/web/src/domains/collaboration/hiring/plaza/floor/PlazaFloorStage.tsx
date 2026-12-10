@@ -1,14 +1,14 @@
 /**
- * 걸어 다니는 2D 광장 바닥. 가상 스튜디오 일러스트 월드·전신 아바타(스튜디오 모드)와 원고 도면 6칸(도면 모드)을 지원한다.
+ * 걸어 다니는 2D 광장 바닥. 캐릭터 보기(전신 캐릭터)와 원고 도면 보기(얼굴 없는 도장) 둘 다 같은 6칸 위에 그린다.
+ * 전광판·"예시" 표지는 바닥 그림 위가 아니라 무대 아래 띠(PlazaStageFooter)에 둔다.
  * 위치는 엔진 안 숫자이고 화면에는 transform만 쓴다. React는 엔진의 이산 스냅숏(칸·카드·걷는 중)만 받는다.
  * 루트 test id는 무대 크기가 0이어도 늘 렌더한다(그때는 배치·rAF 없음).
  */
 
-import { LocateFixed, Maximize2, Megaphone, X } from "lucide-react";
+import { LocateFixed, Maximize2 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef } from "react";
 
 import { PlazaFortuneModalCard } from "../avatar/PlazaFortuneModalCard";
-import { normalizeSpeakerKey } from "../avatar/plaza-avatar-catalog";
 import type { PlazaLiveStageState } from "../avatar/use-plaza-live-stage";
 import { visibleAxes } from "../plaza-fit";
 import { availabilityCopyKey, usePlazaCopy } from "../plaza-copy";
@@ -16,7 +16,7 @@ import { usePlazaStore } from "../plaza-store";
 import type { PlazaWalkRequest } from "../plaza-store";
 import type { InviteGate, PlazaData, PlazaFit, PlazaLiveness, PlazaPerson, PlazaPost, PlazaPrimaryId, PlazaSelf, PlazaZoneId } from "../plaza-types";
 
-import { PlazaFloorEmpty, PlazaFloorExampleMarker } from "./PlazaFloorEmpty";
+import { PlazaFloorEmpty } from "./PlazaFloorEmpty";
 import { PlazaFloorLayer } from "./PlazaFloorLayer";
 import { PlazaFloorStageCard } from "./PlazaFloorStageCard";
 import { floorWorld } from "./plaza-floor-world";
@@ -194,26 +194,6 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
   const showEmpty = Boolean(world) && serverEmpty && !props.exampleMode && KNOWN_LIVENESS.has(props.liveness);
   const portrait = snapshot.layout === "portrait";
   const showLabels = !(portrait && snapshot.mode === "fit");
-  const ticker = liveStage?.visualMode === "studio" ? liveStage.latestTicker : null;
-
-  const handleTickerJump = () => {
-    if (!ticker) return;
-    if (ticker.kind === "post" && ticker.postId) {
-      props.onSelectPost(ticker.postId);
-      usePlazaStore.getState().requestWalkTo({ postId: ticker.postId });
-      liveStage?.dismissTicker();
-      return;
-    }
-    if (ticker.senderName) {
-      const key = normalizeSpeakerKey(ticker.senderName);
-      const matched = people.find((p) => normalizeSpeakerKey(p.name) === key);
-      if (matched) {
-        engine.openPersonCard(matched.id, "pointer", true);
-      }
-    }
-    liveStage?.dismissTicker();
-  };
-
   return (
     <>
       <div
@@ -228,7 +208,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
         onPointerDown={(event) => {
           input.onPointerDown(event);
           const target = event.target instanceof Element ? event.target : null;
-          if (event.button === 0 && event.isPrimary && !target?.closest("button, a, input, [data-plaza-card], [data-testid='plaza-fortune-card'], [data-testid='plaza-live-ticker']")) {
+          if (event.button === 0 && event.isPrimary && !target?.closest("button, a, input, [data-plaza-card], [data-testid='plaza-fortune-card']")) {
             // 뒤따르는 mousedown의 초점 이동만 막고 터치 스크롤은 유지한다.
             if (event.pointerType === "mouse") event.preventDefault();
             keyboardRef.current?.focus({ preventScroll: true });
@@ -256,36 +236,6 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
         <p id={helpId} className="sr-only">
           {pc("stage.help")}
         </p>
-
-        {/* 광장 무대 상단 전광판 티커 (신규 모집 · 실시간 외침 알림 + 1클릭 걸어가기) */}
-        {ticker ? (
-          <div
-            data-testid="plaza-live-ticker"
-            className="absolute left-2.5 top-2.5 z-[7] flex max-w-[min(420px,calc(100%-4.5rem))] items-center gap-1.5 rounded-full border border-accent/65 bg-raised/95 pl-3 pr-1.5 py-1 text-xs text-fg shadow-[var(--elevation-1)]"
-          >
-            <Megaphone className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate font-medium" data-user-content="true">
-              {ticker.kind === "post"
-                ? pc("ticker.postOpened", { title: ticker.text })
-                : pc("ticker.shout", { name: ticker.senderName || pc("talk.noName"), text: ticker.text })}
-            </span>
-            <button
-              type="button"
-              onClick={handleTickerJump}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line-strong bg-canvas px-2.5 text-xs font-semibold text-fg hover:border-accent hover:text-accent"
-            >
-              {pc("ticker.go")}
-            </button>
-            <button
-              type="button"
-              aria-label={pc("ticker.dismiss")}
-              onClick={() => liveStage?.dismissTicker()}
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-2 hover:text-fg"
-            >
-              <X className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        ) : null}
 
         {world && seats ? (
           <PlazaFloorLayer
@@ -341,7 +291,6 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
           />
         ) : null}
         {showEmpty ? <PlazaFloorEmpty x={snapshot.stageW / 2} y={snapshot.stageH / 2 - 32} onExampleOn={props.onExampleOn} /> : null}
-        {props.exampleMode ? <PlazaFloorExampleMarker /> : null}
         {portrait ? (
           <button
             type="button"

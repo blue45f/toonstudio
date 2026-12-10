@@ -26,8 +26,8 @@ async function expectNoHorizontalOverflow(page: Page) {
 
 // 인증·문서 저장소·서버 응답은 모의하지 않는다. 새 브라우저의 기기 저장 경로를 사용한다.
 test.beforeEach(async ({ page }) => {
-  await page.addLocatorHandler(page.locator('[data-studio-beta-notice="true"]'), async (notice) => {
-    await notice.locator('[data-studio-beta-notice-acknowledge="true"]').click();
+  await page.addLocatorHandler(page.locator('[data-site-beta-notice="true"]'), async (notice) => {
+    await notice.locator('[data-site-beta-notice-acknowledge="true"]').click();
     await expect(notice).toBeHidden();
   });
 });
@@ -177,7 +177,7 @@ async function downloadPagePackage(page: Page, testInfo: TestInfo, name: string,
 async function downloadCurrentPng(page: Page, testInfo: TestInfo, name: string) {
   await page.getByRole("button", { name: "내보내기 옵션", exact: true }).click();
   const panel = page.locator('[data-studio-export-menu-panel="true"]');
-  await expect(panel.getByRole("heading", { name: "이미지로 저장", exact: true })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "내보내기", exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "PNG", exact: true }).click();
   await panel.getByRole("button", { name: "1×", exact: true }).click();
   const size = await panel.getByText(/^\d+ × \d+ px$/u).textContent();
@@ -185,7 +185,7 @@ async function downloadCurrentPng(page: Page, testInfo: TestInfo, name: string) 
   if (!dimensions) throw new Error("내보내기 창에 저장할 이미지 크기가 표시되지 않았습니다.");
   await capture(page, testInfo, name + "-menu");
   const pending = page.waitForEvent("download");
-  await panel.getByRole("button", { name: "현재 페이지 PNG 다운로드", exact: true }).click();
+  await panel.getByRole("button", { name: "PNG로 내려받기", exact: true }).click();
   const download = await pending;
   expect(await download.failure()).toBeNull();
   expect(download.suggestedFilename()).toMatch(/\.png$/u);

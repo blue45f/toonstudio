@@ -111,8 +111,10 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
     }
     expect(clarityCss).toContain("--studio-jewel-ink");
     expect(clarityCss).toContain("calc(var(--studio-jewel-radius-outer) - var(--studio-jewel-padding))");
-    expect(clarityCss).toContain("inset 0 1px 0 color-mix(in oklch");
-    expect(clarityCss).toContain("border-inline-start:3px solid var(--studio-jewel-ink)");
+    // 장식 광택 림 대신 의미 토큰만: 원시 oklch 리터럴로 단추에 색을 입히지 않는다.
+    expect(clarityCss).not.toMatch(/oklch\(0\.\d+ 0\.\d+ \d+\)/u);
+    // 손에 든 도구 표시는 채움 한 겹이다(채움 + 안쪽 막대 두 겹을 걷었다).
+    expect(clarityCss).not.toContain("border-inline-start:3px solid var(--studio-jewel-ink)");
 
     // 2) 그리기 중 상단 고정 바 깜빡임 없이 터치만 잠그고 캔버스 위 플로팅 HUD만 자동 후퇴(Breathing Auto-Recede) + prefers-reduced-motion 대응
     expect(clarityCss).toContain('#studio-app-shell[data-studio-stroke-active="true"]');
@@ -136,7 +138,7 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
       expect(css, `${label} transition-all 금지`).not.toContain("transition-all");
     }
 
-    // 5) backdrop-filter 선언마다 동일한 값의 -webkit-backdrop-filter 쌍 존재 검증
+    // 5) 에디터 크롬은 유리를 쓰지 않는다: backdrop-filter는 none뿐이고 -webkit- 쌍이 같은 값이다.
     const standardBackdropMatches = [
       ...jewelCss.matchAll(/(?<!-webkit-)backdrop-filter:\s*([^;]+);/gu),
     ].map((match) => match[1]?.trim());
@@ -144,7 +146,9 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
       ...jewelCss.matchAll(/-webkit-backdrop-filter:\s*([^;]+);/gu),
     ].map((match) => match[1]?.trim());
     expect(standardBackdropMatches.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(standardBackdropMatches)).toEqual(new Set(["none"]));
     expect(webkitBackdropMatches).toEqual(standardBackdropMatches);
+    expect(jewelCss).not.toMatch(/blur\(/u);
 
     // 6) 신규·수정 TSX 위생 검증 (transition-all / <Sparkles> / sub-12px 0건)
     for (const tsxPath of [
@@ -197,7 +201,7 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
     expect(screen.getByText("두께 13px")).toBeTruthy();
   });
 
-  it("Zen 캔버스 집중 모드 토글과 Escape 복귀가 셸 속성·세션 콜백을 동기화한다", () => {
+  it("캔버스만 보기 토글과 Escape 복귀가 셸 속성·세션 콜백을 동기화한다", () => {
     const setCanvasOnlyMode = vi.fn();
 
     function ZenHarness() {
@@ -218,7 +222,7 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
 
     render(<ZenHarness />);
     const shell = document.getElementById("studio-app-shell");
-    const zenBtn = screen.getByRole("button", { name: "화면 넓게 · Zen 캔버스 집중 모드 켜기" });
+    const zenBtn = screen.getByRole("button", { name: "캔버스만 보기 켜기" });
     expect(zenBtn.getAttribute("aria-pressed")).toBe("false");
     expect(shell?.hasAttribute("data-studio-zen-focus")).toBe(false);
 
@@ -248,11 +252,13 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
       }),
     ).toBe(6);
 
+    // 도형 스냅은 세션의 실제 값(quickShapeActive)으로 센다(예전엔 지역 기본값 켬이었다).
     const session = createErgonomicsSession({
       stabilizer: 2,
       canvasFlipH: true,
       symmetryType: "vertical",
       showWebtoonGuides: true,
+      quickShapeActive: true,
     });
 
     const { rerender } = render(

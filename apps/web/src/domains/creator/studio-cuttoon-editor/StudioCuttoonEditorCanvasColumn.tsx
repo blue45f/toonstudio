@@ -5,10 +5,12 @@
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { Suspense, useState } from "react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioBrushHud } from "../brush/StudioBrushHud";
 import { isStudioBrushCursorMode } from "../canvas/studio-canvas-cursor";
 import { StudioCanvasViewport } from "../canvas/StudioCanvasViewport";
+import { STUDIO_FIT_MAXIMUM_SCALE } from "../canvas/studio-page-view-controller";
 import { CANVAS_W } from "../studio-assets";
 import { StudioCommentThreadPopover, StudioPointCommentComposer, StudioCanvasRulerBars } from "../studio-page-lazy-ui";
 import { STUDIO_TRANSIENT_PEN_INK_SURFACE_ENABLED } from "../studio-page-shell-runtime";
@@ -127,18 +129,21 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
     studioRasterHandoffBaseKey, studioRasterVisibleDocumentRect,
   } = s;
 
+  const bt = useBilingual("studio.characterQuickBar");
   const [charBarManual, setCharBarManual] = useState(false);
   const [charDismissKey, setCharDismissKey] = useState<string | null>(null);
 
   const bibleChars = characterBible?.characters ?? [];
   const charElActive = isCharacterEl(selected, bibleChars);
+  // 캐릭터 요소를 골랐거나 이 페이지에 캐릭터가 있을 때만 단추를 띄운다(빈 원고에는 없음 — 메뉴 3D·F1로 닿는다).
+  const charAvailable = charElActive || elements.some((el) => isCharacterEl(el, bibleChars));
   const selKey = selected?.id ?? "__canvas_char__";
-  const charBarActive = !isExporting && !canvasOnlyMode && (charBarManual || (charElActive && charDismissKey !== selKey));
+  const charBarActive = !isExporting && !canvasOnlyMode && charAvailable && (charBarManual || (charElActive && charDismissKey !== selKey));
   return (
           <div
             id="studio-canvas-workspace"
             role="region"
-            aria-label="캔버스 작업영역"
+            aria-label={bt("캔버스 작업영역", "Canvas workspace")}
             tabIndex={-1}
             className={cn(
               "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
@@ -366,7 +371,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           quickShapeActive={quickShapeActive}
           remixId={remixId}
           saving={saving}
-          scale={scale} setScale={s.setScale} autoFitMaximumScale={s.isFullscreen || s.maximized || s.mobileImmersive || s.canvasOnlyMode ? 4 : 1}
+          scale={scale} setScale={s.setScale} autoFitMaximumScale={STUDIO_FIT_MAXIMUM_SCALE}
           selected={selected}
           selectedId={selectedId}
           setAppSettingsInitialTab={setAppSettingsInitialTab}
@@ -586,7 +591,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
             s.commitPixelSelectionState(null, "clear");
           }}
         />
-        {!isExporting && !canvasOnlyMode ? (
+        {!isExporting && !canvasOnlyMode && charAvailable ? (
           <div data-studio-shortcut-boundary="true" className={cn("pointer-events-none absolute right-3 z-[35] flex max-w-[calc(100%-1.5rem)] flex-col items-end gap-2", showRulers ? "top-7" : "top-3")}>
             <button
               type="button"
@@ -602,10 +607,10 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
               }}
               className={cn(
                 "pointer-events-auto inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-sm [word-break:keep-all] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                charBarActive ? "border-accent bg-accent text-on-accent" : "border-line bg-panel/95 text-fg hover:bg-raised",
+                charBarActive ? "border-accent bg-panel text-fg" : "border-line bg-panel/95 text-fg hover:bg-raised",
               )}
             >
-              <span>{charBarActive ? "캐릭터 퀵바 닫기" : "캐릭터 퀵바"}</span>
+              <span>{charBarActive ? bt("캐릭터 표정·포즈 닫기", "Close character pose & expression") : bt("캐릭터 표정·포즈", "Character pose & expression")}</span>
             </button>
             {charBarActive ? (
               <div id="studio-canvas-character-quickbar-host" className="pointer-events-auto max-w-full">

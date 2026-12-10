@@ -90,7 +90,10 @@ describe("StudioPage view integration contract", () => {
     expect(viewportSource).toContain("useStudioCanvasAutoScale({");
     expect(viewportSource).toContain("documentWidth: props.canvasRotation === 90 || props.canvasRotation === 270 ? props.canvasH : CANVAS_W");
     expect(viewportSource).toContain("setScale: props.setScale");
-    expect(canvasColumnSource).toContain("setScale={s.setScale} autoFitMaximumScale={s.isFullscreen || s.maximized || s.mobileImmersive || s.canvasOnlyMode ? 4 : 1}");
+    // 맞춤 계열은 한 상수(상한 1 = 100%)를 쓴다: 캔버스만 보기·전체 화면·몰입에서도 자동 맞춤이 원고를 키우지 않는다.
+    expect(canvasColumnSource).toContain("setScale={s.setScale} autoFitMaximumScale={STUDIO_FIT_MAXIMUM_SCALE}");
+    expect(canvasColumnSource).toMatch(/import \{ STUDIO_FIT_MAXIMUM_SCALE \} from "\.\.\/canvas\/studio-page-view-controller";/u);
+    expect(canvasColumnSource).not.toMatch(/autoFitMaximumScale=\{[^}]*\? 4 : 1\}/u);
     expect(autoScaleSource).toContain("const currentDocumentWidth = documentWidthRef.current");
     expect(autoScaleSource).toContain("[maximumScale, setScale, wrapRef]");
     expect(source).not.toContain("w / studioViewDocumentWidthRef.current");
@@ -102,17 +105,24 @@ describe("StudioPage view integration contract", () => {
     expect(leftToolRailSource).toContain('"data-studio-view-tool-trigger": "rotate"');
   });
 
+  // 의도된 변경: 캔버스만 보기의 배율 묶음은 알약·유리(rounded-full + backdrop-blur)를 걷고 불투명 면 하나가 됐다.
   it("keeps the legacy canvas zoom cluster out of the full editor dock", () => {
     expect(canvasControlsSource).toContain(
-      '"absolute bottom-3 left-3 z-30 hidden items-center gap-1 rounded-full',
+      '"absolute bottom-3 left-3 z-30 hidden items-center gap-1 rounded-lg border border-line bg-panel p-1 shadow-[var(--elevation-2)]"',
     );
     expect(canvasControlsSource).toContain('canvasOnlyMode && "lg:flex"');
+    const canvasOnlyZoomSource = readFileSync(new URL("./canvas/StudioCanvasControls.tsx", import.meta.url), "utf8");
+    expect(canvasOnlyZoomSource).not.toMatch(/backdrop-blur|rounded-full/u);
     expect(viewportSource).not.toContain('"absolute bottom-3 left-3 z-30 hidden lg:flex');
   });
 
-  it("keeps localized actual-pixel and input-mode controls in the canvas-only cluster", () => {
-    expect(canvasControlsSource).toContain("<StudioViewInputModeControls");
+  // 의도된 변경: 캔버스만 보기에는 −·%·+만 남는다. 휠 방식 단추는 복원한 화면(보기 HUD)에서 바꾸고,
+  // 배율 잠금은 잠겨 있을 때만 '잠금 해제' 하나로 보인다(−·+가 왜 안 되는지 보여야 한다).
+  it("keeps localized actual-pixel control and shows the zoom-lock release only while locked", () => {
+    const stageHudSource = readFileSync(new URL("./canvas/StudioCanvasStageHud.tsx", import.meta.url), "utf8");
     expect(canvasControlsSource).toContain('"studio.canvas.actualPixelAria"');
+    expect(canvasControlsSource).toMatch(/\{zoomLocked \? \([\s\S]*?"studio\.canvas\.zoomLock\.unlock"[\s\S]*?setZoomLocked\(false\)/u);
+    expect(stageHudSource).toContain("<StudioViewInputModeControls");
   });
 
   it("loads the optional view HUD only after a zoom or rotate intent", () => {

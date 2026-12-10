@@ -73,10 +73,36 @@ describe("WorkspaceHomeRoute", () => {
     expect(screen.queryByText("Workspace dashboard")).toBeNull();
     expect(screen.queryByText("Front door")).toBeNull();
     expect(
-      screen.getByRole("heading", { name: "창작 공간에 오신 것을 환영해요" }),
+      screen.getByRole("heading", { name: "지금 바로 그릴 수 있어요" }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "로그인하기" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /게스트로 시작하기/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "로그인 없이 둘러보기" })).toBeTruthy();
+  });
+
+  it("makes drawing the one filled primary action and keeps sign-in as an outline button", () => {
+    renderWithSession(visitorSession, "/home");
+    const gate = screen.getByRole("heading", { name: "지금 바로 그릴 수 있어요" }).closest("section");
+    const draw = screen.getByRole("link", { name: "바로 그리기" });
+    expect(draw.getAttribute("href")).toBe("/create");
+    expect(draw.className).toContain("bg-accent");
+    const signIn = screen.getByRole("button", { name: "로그인하기" });
+    expect(signIn.className).not.toContain("bg-accent");
+    expect(signIn.className).toContain("border-line-strong");
+    // 채움 강조는 그리기 하나뿐이다.
+    expect(gate?.querySelectorAll(".bg-accent")).toHaveLength(1);
+    // 폰에서는 카드가 화면 아래에 붙어 주 행동이 엄지 영역에 온다. 넓은 화면은 가운데.
+    expect(gate?.className.split(/\s+/u)).toEqual(expect.arrayContaining(["items-end", "sm:items-center", "min-h-dvh"]));
+  });
+
+  it("offers to continue the latest work on this device instead of a new drawing", async () => {
+    const { createStudioProject } = await import("../studio-project-library-store");
+    createStudioProject(window.localStorage, { id: "local-work", title: "골목의 고양이", kind: "webtoon" });
+    renderWithSession(visitorSession, "/home");
+    const resume = await screen.findByRole("link", { name: "이어서 그리기" });
+    expect(resume.getAttribute("href")).toContain("/studio/p/local-work/");
+    expect(screen.getByRole("heading", { name: "이 기기에 그리던 작품이 있어요" })).toBeTruthy();
+    expect(screen.getByText("골목의 고양이")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "바로 그리기" })).toBeNull();
   });
 
   it("gives the header-less gate its own exits and no decorative art or kicker", () => {
@@ -88,7 +114,7 @@ describe("WorkspaceHomeRoute", () => {
     for (const link of within(exits).getAllByRole("link")) {
       expect(link.className.split(/\s+/u)).toEqual(expect.arrayContaining(["min-h-11", "min-w-11"]));
     }
-    const gate = screen.getByRole("heading", { name: "창작 공간에 오신 것을 환영해요" }).closest("section");
+    const gate = screen.getByRole("heading", { name: "지금 바로 그릴 수 있어요" }).closest("section");
     expect(gate?.querySelector("img, picture")).toBeNull();
     expect(gate?.textContent).not.toContain("TOONSTUDIO");
   });
@@ -103,7 +129,7 @@ describe("WorkspaceHomeRoute", () => {
 
   it("guest entry button starts a guest session and enters the workspace", () => {
     renderWithSession(visitorSession, "/home");
-    fireEvent.click(screen.getByRole("button", { name: /게스트로 시작하기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "로그인 없이 둘러보기" }));
     expect(getGuestIdentity()).not.toBeNull();
     expect(screen.getByRole("heading", { name: "Workspace dashboard" })).toBeTruthy();
   });

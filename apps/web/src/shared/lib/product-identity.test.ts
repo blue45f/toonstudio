@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PRODUCT_IDENTITY, PRODUCT_START_DESTINATIONS, resolveProductLocale } from "./product-identity";
 
 describe("product identity", () => {
-  it("defines one all-in-one promise in Korean and English", () => {
+  it("defines one plain promise in Korean and English", () => {
     for (const locale of ["ko", "en"] as const) {
       const copy = PRODUCT_IDENTITY[locale];
       expect(copy.brand.length).toBeGreaterThan(0);
@@ -13,8 +13,18 @@ describe("product identity", () => {
       expect(copy.seoTitle.length).toBeGreaterThan(10);
       expect(copy.seoDescription.length).toBeGreaterThan(40);
     }
-    expect(PRODUCT_IDENTITY.ko.category).toContain("올인원");
-    expect(PRODUCT_IDENTITY.ko.headline.join(" ")).toContain("기획부터 연재까지");
+    expect(PRODUCT_IDENTITY.ko.headline.join(" ")).toBe("기획부터 연재까지, 한 프로젝트에서.");
+    expect(PRODUCT_IDENTITY.en.headline.join(" ")).toBe("From planning to publishing, in one project.");
+    expect(PRODUCT_IDENTITY.ko.seoTitle).toBe("툰스튜디오 · 브라우저에서 그리는 웹툰 작업실");
+    expect(PRODUCT_IDENTITY.en.seoTitle).toBe("ToonStudio · A webtoon studio in your browser");
+  });
+
+  it("keeps hype and unproven real-time claims out of the identity copy", () => {
+    const copy = JSON.stringify(PRODUCT_IDENTITY);
+    for (const hype of ["올인원", "모든 것을 한곳에서", "실시간", "차세대", "혁신"]) {
+      expect(copy).not.toContain(hype);
+    }
+    expect(copy).not.toMatch(/all-in-one|real-time|whole webtoon in one place/iu);
   });
 
   it("offers task-first destinations without duplicate routes", () => {
