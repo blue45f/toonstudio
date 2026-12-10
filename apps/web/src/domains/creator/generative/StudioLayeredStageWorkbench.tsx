@@ -1,4 +1,4 @@
-import { Brush, Download, FileUp, Image, Info, Network, Palette, PenTool, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
+import { Brush, Download, FileUp, Image, Info, Palette, PenTool, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 import {
@@ -22,8 +22,6 @@ import { useApp } from "@/shared/lib/store";
 import { StudioDetailSection } from "../components/StudioDetailSection";
 
 import {
-  BALLOON_SAFE_ZONE_LABELS_KO,
-  BALLOON_SAFE_ZONE_LAYOUTS,
   balloonSafeZoneShortBadgeKo,
   type BalloonSafeZoneMaskLayout,
 } from "../ai/studio-comfy-balloon-safezone-mask";
@@ -57,7 +55,7 @@ import {
   serializeLayerComfyRecipeManifestJson,
   type LayerComfyRecipeMap,
 } from "./layered-stage-comfy-recipe-store";
-import { LayeredStageCollabAndGuideControls } from "./LayeredStageCollabAndGuideControls";
+import { LayeredStageCollabAndGuideControls, LayeredStageControlNetGuideActions } from "./LayeredStageCollabAndGuideControls";
 import { LayeredStageComfyRecipeCard } from "./LayeredStageComfyRecipeCard";
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import {
@@ -568,28 +566,8 @@ function LayeredStageWorkspace({ actorId, documentId, onActivityChange, incoming
               />
             </div>
           </StudioDetailSection>
-          <select
-            aria-label={bt("ControlNet 가이드 말풍선 안전영역 마스크", "Balloon safe-zone mask for ControlNet guide")}
-            data-testid="layered-balloon-safezone-select"
-            value={balloonSafeZoneLayout}
-            disabled={documentState.hydrating}
-            onChange={(event) => setBalloonSafeZoneLayout(event.target.value as BalloonSafeZoneMaskLayout)}
-            className="min-h-11 rounded-xl border border-line bg-panel px-2.5 text-xs font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
-          >
-            {BALLOON_SAFE_ZONE_LAYOUTS.map((opt) => (
-              <option key={opt} value={opt}>{BALLOON_SAFE_ZONE_LABELS_KO[opt]}</option>
-            ))}
-          </select>
-          <button
-            type="button"
-            data-testid="layered-send-layer-to-controlnet-btn"
-            className={cn(BUTTON, "border-accent/45 text-accent")}
-            disabled={documentState.hydrating}
-            onClick={sendActiveLayerToControlNet}
-          >
-            <Network size={14} aria-hidden="true" />
-            {bt("현재 레이어 → ControlNet 가이드", "Send layer to ControlNet guide")}
-          </button>
+          <LayeredStageControlNetGuideActions layout={balloonSafeZoneLayout} disabled={documentState.hydrating}
+            buttonClass={BUTTON} onChangeLayout={setBalloonSafeZoneLayout} onSend={sendActiveLayerToControlNet} />
         </div>
       </header>
       {illustrationOpen && <Suspense fallback={<p role="status">{bt("작화 도구 여는 중…", "Loading illustration tools…")}</p>}>

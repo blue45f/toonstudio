@@ -1,11 +1,15 @@
-import { Compass, Download, FileCode2, FileUp, ShieldCheck } from "lucide-react";
+import { Compass, Download, FileCode2, FileUp, Network, ShieldCheck } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type JSX } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { captureLayeredStageStorageGuard } from "./layered-stage-storage-authority";
 
-import type { BalloonSafeZoneMaskLayout } from "../ai/studio-comfy-balloon-safezone-mask";
+import {
+  BALLOON_SAFE_ZONE_LABELS_KO,
+  BALLOON_SAFE_ZONE_LAYOUTS,
+  type BalloonSafeZoneMaskLayout,
+} from "../ai/studio-comfy-balloon-safezone-mask";
 import { stage2dPerspectiveComfyGuide } from "../ai/studio-comfy-perspective-guide-bridge";
 import type {
   PerspectiveAuxiliaryGuideKind,
@@ -37,6 +41,35 @@ export type PerspectiveGuidePresetOptionId =
   | "two-point-concentric"
   | "two-point-radial"
   | "two-point-fisheye";
+
+export function LayeredStageControlNetGuideActions({ layout, disabled, buttonClass, onChangeLayout, onSend }: {
+  readonly layout: BalloonSafeZoneMaskLayout;
+  readonly disabled: boolean;
+  readonly buttonClass: string;
+  readonly onChangeLayout: (layout: BalloonSafeZoneMaskLayout) => void;
+  readonly onSend: () => void;
+}) {
+  const bt = useBilingual("StudioLayeredStageWorkbench");
+  return <>
+    <select
+      aria-label={bt("ControlNet 가이드 말풍선 안전영역 마스크", "Balloon safe-zone mask for ControlNet guide")}
+      data-testid="layered-balloon-safezone-select"
+      value={layout}
+      disabled={disabled}
+      onChange={(event) => onChangeLayout(event.target.value as BalloonSafeZoneMaskLayout)}
+      className="min-h-11 rounded-xl border border-line bg-panel px-2.5 text-xs font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
+    >
+      {BALLOON_SAFE_ZONE_LAYOUTS.map((option) => (
+        <option key={option} value={option}>{BALLOON_SAFE_ZONE_LABELS_KO[option]}</option>
+      ))}
+    </select>
+    <button type="button" data-testid="layered-send-layer-to-controlnet-btn"
+      className={cn(buttonClass, "border-accent/45 text-accent")} disabled={disabled} onClick={onSend}>
+      <Network size={14} aria-hidden="true" />
+      {bt("현재 레이어 → ControlNet 가이드", "Send layer to ControlNet guide")}
+    </button>
+  </>;
+}
 
 const PERSPECTIVE_PRESET_OPTIONS: ReadonlyArray<{
   readonly id: PerspectiveGuidePresetOptionId;
