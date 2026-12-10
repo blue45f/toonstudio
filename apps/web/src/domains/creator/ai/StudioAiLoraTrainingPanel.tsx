@@ -15,13 +15,15 @@
  * 그대로 담당한다.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ImagePlus, Layers, Loader2, Play, Compass, TriangleAlert, X } from "lucide-react";
 
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 import { STUDIO_LORA_TRAINING_COPY } from "./studio-lora-training-i18n";
+import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
+import { saveAcceptedIllustrationGeneration } from "../illustration/illustration-fal-receipts";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
 import { StudioLoraJobList } from "./StudioLoraJobList";
 import { useStudioLoraJobs } from "./use-studio-lora-jobs";
@@ -35,6 +37,8 @@ import {
   STUDIO_LORA_MAX_TRAINING_IMAGES, STUDIO_LORA_MIN_TRAINING_IMAGES,
   type StudioArtistLineWeight, type StudioArtistPaletteMood, type StudioArtistShadingMode, type StudioLoraJobKind,
 } from "./studio-lora-training";
+
+const ReceiptPanel = lazy(() => import("../illustration/IllustrationReceiptPanel").then(module => ({ default: module.IllustrationReceiptPanel })));
 
 function text(source: string): string {
   return translateCurrentStaticSourceText("domains.creator.ai.StudioAiLoraTrainingPanel", "ko", source);
@@ -166,17 +170,29 @@ export function StudioAiLoraTrainingPanel({
   };
 
   const runGeneration = async () => {
-    if (!generationJob?.loraFileUrl || !isUsableStudioLoraModel(generationJob) || !scope || operation.current) return;
+    if (!generationJob?.loraFileUrl || !isUsableStudioLoraModel(generationJob) || !scope || operation.current
+      || currentStudioLoraAccountScope() !== scope) return;
     const prompt = buildStudioLoraGenerationPrompt(generationJob, generationPrompt);
     if (!prompt) { setError(text("만들 장면을 프롬프트로 입력해 주세요.")); return; }
     setError(null); setNotice(null); setGenerated(null); setGenerationBusy(true);
     const controller = new AbortController(); operation.current = controller; acceptedGeneration.current = null;
     const requestFingerprint = fingerprint;
     const apiKey = loadStudioFalApiKey();
+    const actorId = getAuthUserId();
     try {
       const result = await generateStudioLoraImage({ ...deps, signal: controller.signal }, apiKey, {
         prompt, loraFileUrl: generationJob.loraFileUrl,
-      }, { onSubmitted: (submission) => { if (operation.current === controller) acceptedGeneration.current = { submission, apiKey }; } });
+      }, { onSubmitted: (submission) => {
+        if (operation.current === controller) acceptedGeneration.current = { submission, apiKey };
+        if (actorId) {
+          try { saveAcceptedIllustrationGeneration(actorId, scope, submission.requestId, requestFingerprint); }
+          catch {
+            if (operation.current === controller && currentStudioLoraAccountScope() === scope) {
+              setNotice(bt("생성은 접수됐지만 기기에 기록을 저장하지 못했어요. fal 요청 ID", "Generation was accepted, but its receipt could not be saved. fal request ID") + " " + submission.requestId);
+            }
+          }
+        }
+      } });
       if (controller.signal.aborted || operation.current !== controller || currentFingerprint.current !== requestFingerprint || currentStudioLoraAccountScope() !== scope) return;
       if (!result.ok) { setError(result.error); return; }
       setGenerated({ url: result.data.imageUrl, width: result.data.width ?? 1024, height: result.data.height ?? 1024, fingerprint: requestFingerprint });
@@ -432,6 +448,9 @@ export function StudioAiLoraTrainingPanel({
               <Compass className="h-3.5 w-3.5 text-accent" aria-hidden />
               {text("학습 모델로 생성")}
             </h5>
+            {scope && getAuthUserId() && <Suspense fallback={null}>
+              <ReceiptPanel key={fingerprint} locked={busy !== null} />
+            </Suspense>}
             {completedJobs.length === 0 ? (
               <p className="mt-1 text-xs leading-5 text-fg-3" role="status">
                 {text(
