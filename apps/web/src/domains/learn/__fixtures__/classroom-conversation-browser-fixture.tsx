@@ -9,11 +9,7 @@ import { useI18n } from "@/shared/lib/i18n-core";
 import { useTheme } from "@/shared/lib/theme";
 import { EducationConversationSection } from "../EducationConversationSection";
 import { EducationConversationShareDialog } from "../EducationConversationShareDialog";
-import { useEducationConversationActor } from "../education-conversation-scope";
-
-import "@/app/styles/globals.css";
-import "@/app/styles/design-themes.css";
-import "@/app/styles/unified-theme-contract.css";
+import { getEducationConversationActor, useEducationConversationActor } from "../education-conversation-scope";
 
 type FixtureActor = "student" | "teacher" | "other-student";
 const accounts = {
@@ -34,6 +30,14 @@ async function switchActor(actor: FixtureActor): Promise<void> {
   });
   if (!response.ok) throw new Error("교실 UI 검증 계정을 전환하지 못했어요.");
   persistSession({ user: { ...accounts[actor], role: "user" }, token: null });
+  if (getAuthUserId() !== accounts[actor].id) throw new Error("실제 인증 상태에 검증 계정이 반영되지 않았어요.");
+}
+
+function actorIdFromSnapshot(snapshot: string): string | null {
+  const value: unknown = JSON.parse(snapshot);
+  const actorId: unknown = Array.isArray(value) ? value[0] : undefined;
+  if (actorId !== null && typeof actorId !== "string") throw new Error("실제 교실 인증 구독 값이 올바르지 않아요.");
+  return actorId;
 }
 
 declare global {
@@ -41,12 +45,15 @@ declare global {
     classroomConversationBrowserFixture?: {
       readonly switchActor: typeof switchActor;
       readonly receipts: () => readonly { readonly actorId: string | null; readonly conversationId: string }[];
+      readonly authState: () => { readonly userId: string | null; readonly actor: string };
     };
   }
 }
 
-function ClassroomConversationBrowserFixture() {
-  useEducationConversationActor();
+export function ClassroomConversationBrowserFixture() {
+  // 구독 결과를 렌더 데이터로 사용해 Compiler가 별도의 전역 getter 값을 캐시하지 않게 한다.
+  const actor = useEducationConversationActor();
+  const actorId = actorIdFromSnapshot(actor);
   const [sharingActor, setSharingActor] = useState<string | null>(null);
   const [receiptCount, setReceiptCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -56,9 +63,7 @@ function ClassroomConversationBrowserFixture() {
     receipts.push({ actorId: getAuthUserId(), conversationId: conversation.id });
     setReceiptCount(receipts.length);
   }, []);
-  const actorId = getAuthUserId();
-
-  return <main className="mx-auto min-w-0 max-w-3xl p-4 text-fg [word-break:keep-all]" data-testid="classroom-conversation-fixture">
+  return <main className="mx-auto min-w-0 max-w-3xl p-4 text-fg [word-break:keep-all]" data-testid="classroom-conversation-fixture" data-auth-scope={actor}>
     <h1 className="text-xl font-semibold">교실 대화 공유 화면 검증</h1>
     <p className="my-3 text-sm leading-6 text-fg-2">실제 제품 컴포넌트와 인증 상태를 사용합니다. 이 화면의 학교·계정·대화와 API 응답은 브라우저 검증 fixture이며 운영 서버·PostgreSQL 검증 결과가 아닙니다.</p>
     <nav aria-label="검증 계정 선택" className="flex flex-wrap gap-2">
@@ -95,7 +100,11 @@ if (requestedTheme !== "light" && requestedTheme !== "dark" && requestedTheme !=
 useI18n.getState().setLang("ko");
 useTheme.getState().setPreference(requestedTheme);
 await switchActor("student");
-window.classroomConversationBrowserFixture = { switchActor, receipts: () => receipts.map((receipt) => ({ ...receipt })) };
+window.classroomConversationBrowserFixture = {
+  switchActor,
+  receipts: () => receipts.map((receipt) => ({ ...receipt })),
+  authState: () => ({ userId: getAuthUserId(), actor: getEducationConversationActor() }),
+};
 const root = document.getElementById("root");
 if (!root) throw new Error("교실 브라우저 fixture의 루트를 찾지 못했어요.");
 createRoot(root).render(<ClassroomConversationBrowserFixture />);

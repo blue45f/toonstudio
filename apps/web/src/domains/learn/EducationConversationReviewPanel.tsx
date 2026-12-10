@@ -30,16 +30,24 @@ export function EducationConversationReviewPanel({ classId, actor }: { readonly 
     rejected: bt("반려", "Returned"), revoked: bt("공유 철회", "Withdrawn"),
   })[status];
 
-  const refresh = useCallback(async (nextCursor?: string) => {
+  const refresh = useCallback(async (nextCursor?: string, previousRole?: ClassroomConversationViewerRole | null) => {
     if (!isCurrent() || writing.current || document.visibilityState === "hidden") return;
     const ticket = ++sequence.current;
     const operation = request();
-    setBusy(true); setError(null); setDetail(null); setNotice(null);
+    setBusy(true); setError(null); setDetail(null); setReason(""); setNotice(null);
     if (!nextCursor) { setRows([]); setRole(null); setCursor(null); }
     try {
-      const result = await fetchEducationConversations(classId, nextCursor, operation.signal);
+      let result = await fetchEducationConversations(classId, nextCursor, operation.signal);
+      if (!isCurrent() || sequence.current !== ticket) return;
+      // 권한이 바뀌면 이전 역할의 목록과 커서를 모두 버린 뒤 처음부터 다시 읽는다.
+      const append = Boolean(nextCursor) && previousRole === result.role;
+      if (nextCursor && !append) {
+        setRows([]); setRole(null); setCursor(null);
+        result = await fetchEducationConversations(classId, undefined, operation.signal);
+      }
       if (isCurrent() && sequence.current === ticket) {
-        setRows((previous) => nextCursor ? [...previous.filter((row) => !result.items.some((item) => item.id === row.id)), ...result.items] : result.items);
+        const items = result.items;
+        setRows((previous) => append ? [...previous.filter((row) => !items.some((item) => item.id === row.id)), ...items] : items);
         setRole(result.role); setCursor(result.nextCursor);
       }
     } catch (cause) {
@@ -106,7 +114,11 @@ export function EducationConversationReviewPanel({ classId, actor }: { readonly 
         ? await revokeEducationConversation(classId, current.id, operation.signal)
         : input?.ok ? await reviewEducationConversation(classId, current.id, input.value, operation.signal) : null;
       if (result && isCurrent() && sequence.current === ticket) {
-        setRows((previous) => previous.map((row) => row.id === result.conversation.id ? result.conversation : row));
+        const { id: changedId, status, revision, title, messageCount, reviewReason, reviewedBy, reviewedAt, revokedAt, updatedAt } = result.conversation;
+        setRows((previous) => previous.map((row) => row.id === changedId
+          ? { ...row, status, revision, title, messageCount, reviewReason, reviewedBy, reviewedAt, revokedAt, updatedAt }
+          : row));
+        setReason("");
         setNotice(action === "revoke" ? bt("공유를 철회하고 서버의 대화 내용을 삭제했어요.", "Sharing was withdrawn and the stored content deleted.") : bt("검토 결과를 저장했어요.", "Review decision saved."));
       }
     } catch (cause) {
@@ -121,7 +133,7 @@ export function EducationConversationReviewPanel({ classId, actor }: { readonly 
     }
   }
 
-  return <div className="mt-4 grid min-w-0 gap-3" aria-labelledby={`${id}-title`}>
+  return <section className="mt-4 grid min-w-0 gap-3" aria-labelledby={`${id}-title`}>
     <h4 id={`${id}-title`} className="font-semibold">{bt("학생이 선택해 공유한 대화", "Conversations explicitly shared by students")}</h4>
     <p className="text-sm text-fg-2">{bt("교사의 검토는 학생이 제출한 사본에만 적용돼요. 학생이 공유를 철회하거나 반에서 나가면 교사는 해당 사본을 다시 볼 수 없어요.", "Review decisions apply only to submitted copies. Teachers lose access when a student withdraws sharing or leaves the class.")}</p>
     <button type="button" className={`${controlClass} justify-self-start`} disabled={busy} onClick={() => { void refresh(); }}>{bt("공유 목록 새로 불러오기", "Reload submissions")}</button>
@@ -132,15 +144,17 @@ export function EducationConversationReviewPanel({ classId, actor }: { readonly 
     <ul className="grid min-w-0 gap-2">
       {rows.map((row) => <li key={row.id} className="grid min-w-0 gap-2 rounded-xl border border-line bg-panel p-3">
         <div className="min-w-0 text-sm"><strong className="[overflow-wrap:anywhere]">{row.status === "revoked" ? bt("철회한 대화", "Withdrawn conversation") : row.title}</strong> · {statusLabel(row.status)}
+          {role === "instructor" ? <p id={`${id}-student-${row.id}`} className="text-fg-2 [overflow-wrap:anywhere]">{bt("제출 학생: ", "Submitted by: ")}{row.studentId}</p> : null}
           <p className="text-fg-2">{new Date(row.createdAt).toLocaleString()} · {row.messageCount}{bt("개 메시지", " messages")}</p>
           {row.reviewReason ? <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{bt("검토 사유: ", "Review feedback: ")}{row.reviewReason}</p> : null}
         </div>
-        {row.status !== "revoked" ? <button type="button" className={`${controlClass} justify-self-start`} disabled={busy} onClick={() => { void open(row); }}>{bt("대화 사본 열기", "Open submitted copy")}</button> : null}
+        {row.status !== "revoked" ? <button type="button" className={`${controlClass} justify-self-start`} aria-describedby={role === "instructor" ? `${id}-student-${row.id}` : undefined} disabled={busy} onClick={() => { void open(row); }}>{bt("대화 사본 열기", "Open submitted copy")}</button> : null}
       </li>)}
     </ul>
-    {cursor ? <button type="button" className={`${controlClass} justify-self-start`} disabled={busy} onClick={() => { void refresh(cursor); }}>{bt("이전 공유 더 보기", "Load earlier submissions")}</button> : null}
+    {cursor ? <button type="button" className={`${controlClass} justify-self-start`} disabled={busy} onClick={() => { void refresh(cursor, role); }}>{bt("이전 공유 더 보기", "Load earlier submissions")}</button> : null}
     {detail ? <section className="grid min-w-0 gap-3 rounded-xl border border-line bg-raised p-3" aria-label={bt("공유 대화 상세", "Submission details")}>
       <h5 className="font-semibold [overflow-wrap:anywhere]">{detail.title}</h5>
+      {role === "instructor" ? <p className="text-sm text-fg-2 [overflow-wrap:anywhere]">{bt("제출 학생: ", "Submitted by: ")}{detail.studentId}</p> : null}
       <EducationConversationMessages messages={detail.messages} />
       {detail.studentId === getAuthUserId() ? <button type="button" className={`${controlClass} justify-self-start`} disabled={busy} onClick={() => { void change("revoke"); }}>{bt("공유 철회 및 사본 삭제", "Withdraw and delete this copy")}</button> : null}
       {role === "instructor" && detail.studentId !== getAuthUserId() ? <>
@@ -153,5 +167,5 @@ export function EducationConversationReviewPanel({ classId, actor }: { readonly 
         </div>
       </> : null}
     </section> : null}
-  </div>;
+  </section>;
 }
