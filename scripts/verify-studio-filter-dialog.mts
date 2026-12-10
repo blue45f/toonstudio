@@ -40,18 +40,18 @@ import { parseStudioWorkspaceRoute } from "../apps/web/src/domains/creator/studi
 import { canonicalImageElementIds } from "./lib/studio-canonical-image-identity";
 import {
   readStudioCollaborationUndoDepth, selectStudioCollaborationPen,
-  waitForStudioCollaborationDocumentLane, waitForStudioCollaborationUndoDepth,
+  waitForStudioCollaborationUndoDepth,
 } from "./lib/studio-collaboration-readiness";
 import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
 import { verifyStudioServiceStatusAccess } from "./lib/studio-drawing-readiness-service-status";
 import { assertStudioFilterCanonicalEvidence, assertStudioFilterCanonicalUnchanged, assertStudioFilterRecoveryUnchanged } from "./lib/studio-filter-canonical-evidence";
-import { studioFilterComparisonBandHeight, studioFilterDocumentClip } from "./lib/studio-filter-comparison-region";
+import { studioFilterComparisonBandSize, studioFilterDocumentClip } from "./lib/studio-filter-comparison-region";
 import { installStudioFilterConnectionFault } from "./lib/studio-filter-connection-fault";
 import {
   nudgeFirstParameterSlider, prepareStudioFilterGalleryForVerification,
-  STUDIO_FILTER_TARGET_DESCRIPTION, studioFilterDialogSurface, studioFilterTargetFromDescription,
+  STUDIO_FILTER_TARGET_DESCRIPTION, studioFilterDialogSurface, studioFilterSurveyLabels, studioFilterTargetFromDescription,
 } from "./lib/studio-filter-dialog-surface";
-import { prepareFilterMenuWorkspace } from "./lib/studio-filter-menu-workspace";
+import { prepareFilterMenuWorkspace, waitForCanonicalFilterDocument } from "./lib/studio-filter-menu-workspace";
 import {
   measureStudioFilterResponsiveLayout, studioFilterResponsiveLayoutIssues, waitForStudioFilterLayoutSettled,
   type StudioFilterResponsiveLayout,
@@ -103,34 +103,14 @@ if (!Number.isSafeInteger(STABILITY_ROUNDS) || STABILITY_ROUNDS < 1 || STABILITY
   throw new RangeError("TOONSPECTRUM_FILTER_DIALOG_ROUNDS must be an integer from 1 to 20");
 }
 
-/**
- * Menu rows that open a different surface than the pixel-filter dialog:
- * the last-filter re-open (needs a prior draft) and the two adjustment-layer
- * rows that open inspector panels instead of StudioFilterDialog.
- */
-const NON_DIALOG_MENU_LABELS = new Set([
-  "마지막 필터…",
-  "마지막 필터 다시 열기",
-  "레이어 보정 · 레벨",
-  "레이어 보정 · 톤 커브",
-]);
-
 async function collectFilterMenuLabels(page: Page): Promise<string[]> {
   const menu = await openStudioMainMenu(page, "filter");
-  const items = menu.getByRole("menuitem");
-  const count = await items.count();
-  const labels: string[] = [];
-  for (let index = 0; index < count; index += 1) {
-    // textContent concatenates the ⌘⇧n chord with no separating space
-    // ("가우시안 블러⌘⇧1"); the accessible name keeps one, so strip from ⌘.
-    const rawLabel = (await items.nth(index).textContent())?.trim() ?? "";
-    const label = rawLabel.replace(/⌘[\s\S]*$/u, "").trim();
-    if (label && !NON_DIALOG_MENU_LABELS.has(label)) labels.push(label);
-  }
-  await page.keyboard.press("Escape").catch(() => undefined);
-  await page.waitForTimeout(200);
-  invariant(labels.length > 0, "필터 메뉴에서 항목을 하나도 수집하지 못했습니다");
-  return labels;
+  const rows = await menu.getByRole("menuitem").evaluateAll(items => items.map(item => ({
+    id: item.getAttribute("data-studio-menu-item-id") ?? "",
+    label: item.querySelector("[data-studio-main-menu-item-label]")?.textContent?.trim() ?? "",
+  })));
+  await page.keyboard.press("Escape");
+  return studioFilterSurveyLabels(rows);
 }
 
 interface PixelDiff {
@@ -363,9 +343,9 @@ async function compareScreenshotPixels(
   first: Buffer,
   second: Buffer,
   channelTolerance = 2,
-  comparisonHeight: number | null = null,
+  comparisonSize?: { width: number; height: number },
 ): Promise<PixelDiff> {
-  return page.evaluate(async ({ firstBase64, secondBase64, tolerance, requestedHeight }) => {
+  return page.evaluate(async ({ firstBase64, secondBase64, tolerance, requestedSize }) => {
     const [firstResponse, secondResponse] = await Promise.all([
       fetch(`data:image/png;base64,${firstBase64}`),
       fetch(`data:image/png;base64,${secondBase64}`),
@@ -387,15 +367,16 @@ async function compareScreenshotPixels(
       return { changedPixels: firstCanvas.width * firstCanvas.height,
         totalPixels: firstCanvas.width * firstCanvas.height, maxChannelDelta: 255 };
     }
-    const height = requestedHeight ?? firstCanvas.height;
-    if (!Number.isInteger(height) || height < 1 || height > firstCanvas.height || height > secondCanvas.height) {
+    const { width, height } = requestedSize ?? firstCanvas;
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1
+      || width > firstCanvas.width || height > firstCanvas.height) {
       firstBitmap.close();
       secondBitmap.close();
-      throw new Error("필터 비교 픽셀 높이가 캡처 범위를 벗어났습니다.");
+      throw new Error("필터 비교 픽셀 크기가 캡처 범위를 벗어났습니다.");
     }
-    const a = firstContext.getImageData(0, 0, firstCanvas.width, height).data;
-    const b = secondContext.getImageData(0, 0, secondCanvas.width, height).data;
-    const totalPixels = firstCanvas.width * height;
+    const a = firstContext.getImageData(0, 0, width, height).data;
+    const b = secondContext.getImageData(0, 0, width, height).data;
+    const totalPixels = width * height;
     firstBitmap.close();
     secondBitmap.close();
     if (a.length !== b.length || firstCanvas.width !== secondCanvas.width) {
@@ -416,7 +397,7 @@ async function compareScreenshotPixels(
     firstBase64: first.toString("base64"),
     secondBase64: second.toString("base64"),
     tolerance: channelTolerance,
-    requestedHeight: comparisonHeight,
+    requestedSize: comparisonSize,
   });
 }
 
@@ -505,6 +486,14 @@ function buildTestPng(width: number, height: number, palette: "blue-red" | "gree
         raw[px + 1] = 30;
         raw[px + 2] = inSquare ? 40 : 160;
       }
+      // 빛줄기·광원 효과에 실제 밝은 입력을 주고 두 팔레트의 바탕과 중앙 사각형은 유지한다.
+      if (x > width * 0.19 && x < width * 0.44 && y > height * 0.15 && y < height * 0.44) {
+        raw[px] = 235;
+        raw[px + 1] = 220;
+        raw[px + 2] = 185;
+      }
+      // 미세 점은 경계를 보존하는 표면 블러와 선명화에도 측정 가능한 원본 질감을 제공한다.
+      if (x % 8 < 2 && y % 8 < 2) raw[px + 1] = raw[px + 1]! + 35;
       raw[px + 3] = 255;
     }
   }
@@ -549,13 +538,13 @@ async function placeTestImage(
   page: Page,
   painted?: { clip: { x: number; y: number; width: number; height: number }; baseline: Buffer },
 ): Promise<void> {
+  if (AUTHENTICATED) await waitForCanonicalFilterDocument(page);
   // 메뉴 클릭 재시도(최대 45초)보다 오래 기다리고, 그 사이 거절돼도 미처리 거부로 프로세스가 죽지 않게 한다.
   const chooserPromise = page.waitForEvent("filechooser", { timeout: 60_000 });
   chooserPromise.catch(() => undefined);
   const menu = await openStudioMainMenu(page, "layer");
   await clickEnabledMenuItem(page, menu, "이미지…");
   const chooser = await chooserPromise;
-  if (AUTHENTICATED) await waitForStudioCollaborationDocumentLane(page, new Set(["synced"]));
   // 인증 정본 문서의 캔버스에는 같은 파랑·빨강 이미지가 이미 있을 수 있다. 그 위에 같은 픽셀을 넣으면
   // 삽입 전후 변화가 0이 되어 "그려지지 않음"으로 잘못 판정한다. 삽입 검증은 구별되는 색을 쓴다.
   await chooser.setFiles({
@@ -688,17 +677,21 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
       const editorRoute = parseStudioWorkspaceRoute(editorLocation);
       invariant(editorLocation.origin === origin && editorRoute.valid && editorRoute.workId === fixture.workId,
         `${phase}: 저장하려는 원고와 실제 편집기 식별자가 다릅니다 (${editorLocation.pathname})`);
-      const responsePromise = page.waitForResponse((response) => response.url() === endpoint
-        && response.request().method() === "PATCH", { timeout: 60_000 });
-      await page.getByRole("button", { name: "공동 저장", exact: true }).click();
-      const response = await responsePromise;
+      const file = await openStudioMainMenu(page, "file");
+      const [response] = await Promise.all([
+        page.waitForResponse((reply) => reply.url() === endpoint && reply.request().method() === "PATCH", { timeout: 60_000 }),
+        menuItemByLabel(file, "공동 저장").click(),
+      ]);
       invariant(response.ok(), `${phase}: 실제 정본 저장 실패 (${response.status()}): ${await response.text()}`);
       const request = response.request().postDataJSON();
       const readback = await context.request.get(endpoint, { headers: fixture.headers });
       invariant(readback.ok(), `${phase}: 정본 읽기 실패 (${readback.status()})`);
       const saved = await readback.json();
       invariant(saved.workId === fixture.workId, `${phase}: 독립 정본 조회의 원고 식별자가 다릅니다`);
-      await page.waitForFunction(() => document.querySelector<HTMLButtonElement>('button[aria-label="공동 저장"]')?.disabled === false);
+      const savedMenu = await openStudioMainMenu(page, "file");
+      await menuItemByLabel(savedMenu, "공동 저장").click({ trial: true });
+      await page.keyboard.press("Escape");
+      await savedMenu.waitFor({ state: "hidden" });
       invariant(page.url() === editorUrl, `${phase}: 공동 저장 뒤 실제 편집기 경로가 바뀌었습니다 (${editorUrl} → ${page.url()})`);
       canonicalCheckpoints.push(assertStudioFilterCanonicalEvidence({ phase, request, source: saved,
         previousRevision: canonicalCheckpoints.at(-1)?.revision ?? fixture.initialSaved.revision, expectedPages }));
@@ -761,7 +754,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
 
     if (AUTHENTICATED) {
       // 캔버스가 보이는 것과 서버의 공동 편집 원고가 준비된 것은 별개다.
-      await waitForStudioCollaborationDocumentLane(page, new Set(["synced"]));
+      await waitForCanonicalFilterDocument(page);
     }
     // 프로젝트 메뉴 진입을 확인한다. 명령 뒤 닫히는 Clarity 패널은 각 명령에서 다시 준비한다.
     const openedMenuWorkspace = await prepareFilterMenuWorkspace(page);
@@ -837,8 +830,9 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
       assertStudioFilterRecoveryUnchanged(beforeDisconnection, beforeDisconnection, originalPages);
       for (const filterCase of FILTER_CASES) {
         if (connectionFault.evidence().disconnected) connectionFault.reconnect();
-        await waitForStudioCollaborationDocumentLane(page, new Set(["synced"]));
+        await waitForCanonicalFilterDocument(page);
         await selectCanonicalImage();
+        const selectedOriginal = await screenshotDocumentPixels(page, await currentDocumentClip());
         const result: FilterCaseResult = { ...filterCase, ok: false, openMs: null, applyMs: null,
           target: "image", diff: null, undoDiff: null };
         results.push(result);
@@ -854,7 +848,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         // 끊기는 경합을 실제로 재현하여 미리보기와 별개인 저장 권한 경계를 검증한다.
         await connectionFault.disconnect();
         await page.waitForFunction(() => ["retrying", "offline-queued"].includes(
-          document.querySelector('[data-studio-presence-dock="true"]')?.getAttribute("data-studio-sync-phase") ?? ""
+          document.querySelector("[data-studio-operation-sync-phase]")?.getAttribute("data-studio-operation-sync-phase") ?? ""
         ), undefined, { timeout: 20_000 });
         log(`${filterCase.label}: 미리보기 후 QA WebSocket과 재연결을 차단했습니다`);
         const appliedAt = Date.now();
@@ -882,7 +876,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         const alignedClip = studioFilterDocumentClip(clip, baselineStage, deniedStage);
         const restoredDeadline = Date.now() + 10_000;
         do {
-          result.undoDiff = await compareScreenshotPixels(page, baseline, await screenshotDocumentPixels(page, alignedClip).then((bytes) => { writeFileSync(join(SCRATCH, "studio-filter-dialog-denial-restored.png"), bytes); return bytes; }));
+          result.undoDiff = await compareScreenshotPixels(page, selectedOriginal, await screenshotDocumentPixels(page, alignedClip).then((bytes) => { writeFileSync(join(SCRATCH, "studio-filter-dialog-denial-restored.png"), bytes); return bytes; }));
           if (result.undoDiff.changedPixels <= result.undoDiff.totalPixels * 0.002) break;
           await page.waitForTimeout(150);
         } while (Date.now() < restoredDeadline);
@@ -894,7 +888,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
           return after && Math.abs(after.x - before.x) < 0.5 && Math.abs(after.y - before.y) < 0.5
             && Math.abs(after.width - before.width) < 0.5 && Math.abs(after.height - before.height) < 0.5;
         }, baselineStage);
-        const dismissedDiff = await compareScreenshotPixels(page, baseline, await screenshotDocumentPixels(page, clip));
+        const dismissedDiff = await compareScreenshotPixels(page, selectedOriginal, await screenshotDocumentPixels(page, clip));
         invariant(dismissedDiff.changedPixels <= dismissedDiff.totalPixels * 0.002,
           `${filterCase.label}: 오류를 닫은 뒤 원래 화면 영역의 원본 픽셀이 달라졌습니다`);
         const afterDismiss = await readDurableStudioAutosaveDocument(page, autosaveKey);
@@ -936,6 +930,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
       results.push(result);
       try {
         if (AUTHENTICATED) await selectCanonicalImage();
+        const caseOriginal = AUTHENTICATED ? await captureFilterPixels() : baseline;
         const openStartedAt = Date.now();
         const menu = await openStudioMainMenu(page, "filter");
         await menuItemByLabel(menu, filterCase.label).click({ timeout: 5_000 });
@@ -970,11 +965,11 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         // 뒤 케이스까지 연쇄 실패했다. 기준(0.5%)을 만족할 때까지 상한(15초) 안에서 다시 캡처한다.
         const applyRenderDeadline = Date.now() + 15_000;
         let after = await captureFilterPixels();
-        result.diff = await compareScreenshotPixels(page, baseline, after);
+        result.diff = await compareScreenshotPixels(page, caseOriginal, after);
         while (result.diff.changedPixels <= result.diff.totalPixels * 0.005 && Date.now() < applyRenderDeadline) {
           await page.waitForTimeout(300);
           after = await captureFilterPixels();
-          result.diff = await compareScreenshotPixels(page, baseline, after);
+          result.diff = await compareScreenshotPixels(page, caseOriginal, after);
         }
         invariant(
           result.diff.changedPixels > result.diff.totalPixels * 0.005,
@@ -983,7 +978,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         );
 
         if (beforeApply) {
-          const previewDiff = await compareScreenshotPixels(page, baseline, beforeApply);
+          const previewDiff = await compareScreenshotPixels(page, caseOriginal, beforeApply);
           log(
             `${filterCase.label}: preview already differed from baseline: `
               + `${previewDiff.changedPixels}/${previewDiff.totalPixels}`,
@@ -1006,7 +1001,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         `${filterCase.label}: undo changed the original saved page data`);
         await saveCanonicalCheckpoint(`${filterCase.label}:round-${result.round}:undo`, originalPages);
         result.persistedUndoRestored = true;
-        result.undoDiff = await compareScreenshotPixels(page, baseline, restored);
+        result.undoDiff = await compareScreenshotPixels(page, caseOriginal, restored);
         invariant(
           result.undoDiff.changedPixels <= result.undoDiff.totalPixels * 0.002,
           `${filterCase.label}: 실행취소 후 기본 상태로 복원되지 않았습니다 `
@@ -1024,7 +1019,8 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         log(`${filterCase.label}: FAILED — ${result.failure}`);
         await page.screenshot({ path: join(SCRATCH, `studio-filter-failure-${index}.png`) })
           .catch(() => undefined);
-        // Recover to a known state so later cases still run from the baseline document.
+        // 실제 정본의 적용·복원이 실패하면 다음 필터의 출발 원고를 보장할 수 없다.
+        if (AUTHENTICATED) throw error;
         await page.keyboard.press("Escape").catch(() => undefined);
         await page.waitForTimeout(300);
       }
@@ -1086,18 +1082,11 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
             + `(${after.x},${after.y},${after.width}x${after.height} in ${viewport.width}x${viewport.height})`,
         );
 
-        // 2) Holding 원본 비교 returns the canvas to the untouched page, and releasing brings the
-        //    filtered preview back. A toggle that stuck would silently apply the wrong pixels.
-        //
-        // Judged on a band the dialog does NOT cover. Diffing the whole evidence clip counted the
-        // scrim and the panel just dragged into it, which is how an earlier version of this check
-        // reported "필터가 남아 있습니다" on a run where the canvas had fully reverted — the residual
-        // was the dialog, not filter pixels.
-        // 배너·폰트가 패널 높이를 바꿔도 원본과 이후 캡처의 같은 픽셀을 비교한다.
-        // 실제 패널/그림자를 제외한 120px 이상의 띠가 없으면 여전히 실패한다.
-        const compareHeight = studioFilterComparisonBandHeight(compareClip, after);
+        // 원본 비교를 누르면 원고가 복원되고, 놓으면 필터 미리보기가 다시 나타나야 한다.
+        // 세 캡처 모두 대화상자와 그림자 밖의 같은 원고 영역에서 비교한다.
+        const compareSize = studioFilterComparisonBandSize(compareClip, after);
         const previewing = await screenshotClipped(page, compareClip);
-        const previewDiff = await compareScreenshotPixels(page, beforeOpenBand, previewing, 2, compareHeight);
+        const previewDiff = await compareScreenshotPixels(page, beforeOpenBand, previewing, 2, compareSize);
         invariant(
           previewDiff.changedPixels > previewDiff.totalPixels * 0.001,
           `미리보기가 캔버스를 바꾸지 않아 비교 대상이 없습니다 `
@@ -1113,11 +1102,11 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         await page.mouse.down();
         await page.waitForTimeout(700);
         const held = await screenshotClipped(page, compareClip);
-        const heldDiff = await compareScreenshotPixels(page, beforeOpenBand, held, 2, compareHeight);
+        const heldDiff = await compareScreenshotPixels(page, beforeOpenBand, held, 2, compareSize);
         await page.mouse.up();
         await page.waitForTimeout(700);
         const released = await screenshotClipped(page, compareClip);
-        const releasedDiff = await compareScreenshotPixels(page, beforeOpenBand, released, 2, compareHeight);
+        const releasedDiff = await compareScreenshotPixels(page, beforeOpenBand, released, 2, compareSize);
         invariant(
           heldDiff.changedPixels < previewDiff.changedPixels * 0.2,
           `원본 비교를 누르고 있는 동안에도 필터가 남아 있습니다 `

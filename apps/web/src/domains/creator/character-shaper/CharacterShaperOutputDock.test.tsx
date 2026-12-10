@@ -308,6 +308,26 @@ describe("CharacterShaperOutputDock", () => {
     expect(h.handleInsert).toHaveBeenCalledTimes(1);
   });
 
+  it("미리보기 안내는 아래 카드의 포인터 입력을 통과시킨다", () => {
+    renderDock({ binding: makeBinding({ previewEntryId: "hair:ponytail" }) });
+    const notice = screen.getByText(/후보 미리보기 중/u);
+    expect(notice.closest(".pointer-events-none")).not.toBeNull();
+  });
+
+  it("독립 작업실에서 캔버스로 이동하는 링크는 안내 위에서 클릭할 수 있다", () => {
+    const original = window.location.href;
+    try {
+      window.history.replaceState(null, "", "/character");
+      renderDock();
+      fireEvent.click(screen.getByRole("button", { name: "캔버스에 추가" }));
+      const link = screen.getByRole("link", { name: "2D 원고로 이동" });
+      expect(link.getAttribute("href")).toBe("/studio");
+      expect(link.closest(".pointer-events-none")).toBeNull();
+    } finally {
+      window.history.replaceState(null, "", original);
+    }
+  });
+
   it("blocks the insert while the runtime is capturing", () => {
     const { h } = renderDock({ h: makeHost({ isCapturing: true }) });
     const insert = screen.getByRole("button", { name: "캔버스에 추가" }) as HTMLButtonElement;
@@ -478,7 +498,9 @@ describe("CharacterShaperOutputDock", () => {
     const { h } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "PNG 저장" }));
     await waitFor(() => expect(captureStudioVrmRgbaCooperatively).toHaveBeenCalledOnce());
-    fireEvent.click(screen.getByRole("button", { name: "내보내기 취소" }));
+    const cancel = screen.getByRole("button", { name: "내보내기 취소" });
+    expect(cancel.closest(".pointer-events-none")).toBeNull();
+    fireEvent.click(cancel);
     expect(h.captureOperationRef.current).toBe("export");
     await act(async () => { finish(new Uint8ClampedArray(4)); });
     expect(encodeStudioVrmCapturePngBlob).not.toHaveBeenCalled();

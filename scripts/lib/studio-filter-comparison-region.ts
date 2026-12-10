@@ -14,23 +14,29 @@ export function studioFilterDocumentClip(clip: ComparisonRect, original: Compari
   return { ...clip, x: clip.x + current.x - original.x, y: clip.y + current.y - original.y };
 }
 
-/** 드래그된 패널과 그림자를 제외하되 원본·미리보기의 동일한 상단 픽셀만 비교한다. */
-export function studioFilterComparisonBandHeight(band: ComparisonRect, panel: ComparisonRect): number {
+/** 우하단으로 옮긴 패널과 그림자를 피하면서 같은 원본 픽셀을 최대한 많이 비교한다. */
+export function studioFilterComparisonBandSize(band: ComparisonRect, panel: ComparisonRect): Pick<ComparisonRect, "width" | "height"> {
   for (const rect of [band, panel]) {
     if (![rect.x, rect.y, rect.width, rect.height].every(Number.isFinite)
       || rect.width <= 0 || rect.height <= 0) {
       throw new Error("필터 비교 영역의 실제 화면 좌표가 유효하지 않습니다.");
     }
   }
-  const shadowGap = 12;
-  const separatedHorizontally = panel.x - shadowGap >= band.x + band.width
-    || panel.x + panel.width + shadowGap <= band.x;
-  const panelAbove = panel.y + panel.height + shadowGap <= band.y;
-  const height = separatedHorizontally || panelAbove
-    ? Math.floor(band.height)
-    : Math.min(Math.floor(band.height), Math.floor(panel.y - band.y - shadowGap));
-  if (height < 120) {
-    throw new Error("다이얼로그를 제외한 필터 비교 영역이 120px보다 작습니다. 실제 드래그 위치를 확인하세요.");
+  // shadow-2xl(0 25px 50px -12px)의 블러 꼬리까지 패널 가장자리에서 제외한다.
+  const shadowGap = 90;
+  const width = Math.floor(band.width);
+  const height = Math.floor(band.height);
+  const minSide = 120;
+  if (width >= minSide && height >= minSide) {
+    if (panel.x + panel.width + shadowGap <= band.x || panel.y + panel.height + shadowGap <= band.y) {
+      return { width, height };
+    }
+    const leftWidth = Math.min(width, Math.floor(panel.x - shadowGap - band.x));
+    const topHeight = Math.min(height, Math.floor(panel.y - shadowGap - band.y));
+    if (leftWidth >= minSide && (topHeight < minSide || leftWidth * height >= width * topHeight)) {
+      return { width: leftWidth, height };
+    }
+    if (topHeight >= minSide) return { width, height: topHeight };
   }
-  return height;
+  throw new Error("다이얼로그를 제외한 필터 비교 영역이 120px보다 작습니다. 실제 드래그 위치를 확인하세요.");
 }

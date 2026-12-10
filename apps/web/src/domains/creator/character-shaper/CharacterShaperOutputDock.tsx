@@ -725,7 +725,10 @@ export function CharacterShaperOutputDock({
 
       {projectFile ? <CharacterShaperProjectFileStatus control={projectFile} showBubble={!sheetOpen && statusLine === null} /> : null}
       {statusLine ? (
-        <div className="absolute inset-x-2 bottom-full z-30 mb-2 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel/95 px-3 py-2 shadow-lg">
+        <div className={cn(
+          "absolute inset-x-2 bottom-full z-30 mb-2 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel/95 px-3 py-2 shadow-lg",
+          !exportBusy && !standaloneHandoffReady && "pointer-events-none",
+        )}>
           {/* Export feedback must not resize the camera between successive PNG/PSD captures. */}
           <p
             role="status"

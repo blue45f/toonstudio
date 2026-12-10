@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { studioFilterComparisonBandHeight, studioFilterDocumentClip } from "./studio-filter-comparison-region";
+import { studioFilterComparisonBandSize, studioFilterDocumentClip } from "./studio-filter-comparison-region";
 
 const band = { x: 100, y: 503, width: 600, height: 180 };
 const panel = { x: 500, y: 678.390625, width: 300, height: 310 };
@@ -22,29 +22,33 @@ describe("상태 안내가 이동한 뒤 문서 픽셀 좌표", () => {
 });
 
 describe("필터 비교 띠의 실제 가림 제외", () => {
-  it("패널이 기존 180px 띠를 일부 가려도 같은 상단 163px만 비교한다", () => {
-    expect(studioFilterComparisonBandHeight(band, panel)).toBe(163);
-    expect(band.y + studioFilterComparisonBandHeight(band, panel)).toBeLessThan(panel.y - 12);
+  it("패널 위보다 왼쪽에 넓은 원고 영역이 남으면 왼쪽의 전체 높이를 보존한다", () => {
+    expect(studioFilterComparisonBandSize(band, panel)).toEqual({ width: 310, height: 180 });
   });
-  it("패널 아래 공간이 충분하면 원래 비교 범위를 줄이지 않는다", () => {
-    expect(studioFilterComparisonBandHeight(band, { ...panel, y: 800 })).toBe(180);
+  it("실제 1440px 캡처에서 원본 비교 버튼을 눌러도 남는 그림자를 제외한다", () => {
+    const clip = { x: 434, y: 351, width: 605, height: 180 };
+    const parked = { x: 884, y: 490.5, width: 544, height: 597.5 };
+    const size = studioFilterComparisonBandSize(clip, parked);
+    expect(size).toEqual({ width: 360, height: 180 });
+    expect(clip.x + size.width).toBeLessThan(857); // 실제 그림자의 가장 왼쪽 픽셀
   });
-  it.each([{ ...panel, x: 730 }, { ...panel, x: -300 }, { ...panel, y: 100 }])(
+  it("위쪽이 더 넓으면 전체 폭의 원본을 비교한다", () => {
+    expect(studioFilterComparisonBandSize(band, { ...panel, x: 200, y: 750 })).toEqual({ width: 600, height: 157 });
+  });
+  it.each([{ ...panel, y: 800 }, { ...panel, x: 800 }, { ...panel, x: -300 }, { ...panel, y: 50 }])(
     "비교 띠를 가리지 않는 패널 %j는 전체 원본을 유지한다",
-    (rect) => { expect(studioFilterComparisonBandHeight(band, rect)).toBe(180); },
+    (rect) => { expect(studioFilterComparisonBandSize(band, rect)).toEqual({ width: 600, height: 180 }); },
   );
-  it("비교할 픽셀이 충분하지 않으면 빈 영역으로 성공 처리하지 않는다", () => {
-    expect(() => studioFilterComparisonBandHeight(band, { ...panel, y: 550 })).toThrow("120px");
-  });
-  it("119px로 줄어든 비교는 거부하고 120px 이상의 실제 픽셀을 요구한다", () => {
-    expect(() => studioFilterComparisonBandHeight(band, { ...panel, y: band.y + 12 + 119.9 })).toThrow("120px");
-    expect(studioFilterComparisonBandHeight(band, { ...panel, y: band.y + 12 + 120 })).toBe(120);
+  it("양쪽 모두 120px 공간이 없으면 비교를 거부한다", () => {
+    const parked = { ...panel, x: 300, y: band.y + 90 + 119.9 };
+    expect(() => studioFilterComparisonBandSize(band, parked)).toThrow("120px");
+    expect(studioFilterComparisonBandSize(band, { ...parked, y: band.y + 90 + 120 })).toEqual({ width: 600, height: 120 });
   });
   it("패널이 옆에 있어도 원본 띠 자체가 120px보다 작으면 거절한다", () => {
-    expect(() => studioFilterComparisonBandHeight({ ...band, height: 119 }, { ...panel, x: 730 })).toThrow("120px");
+    expect(() => studioFilterComparisonBandSize({ ...band, height: 119 }, { ...panel, x: 800 })).toThrow("120px");
   });
   it.each([{ ...panel, y: NaN }, { ...panel, width: 0 }, { ...panel, height: -1 }])(
     "손상된 화면 좌표 %j를 거부한다",
-    (rect) => { expect(() => studioFilterComparisonBandHeight(band, rect)).toThrow("화면 좌표"); },
+    (rect) => { expect(() => studioFilterComparisonBandSize(band, rect)).toThrow("화면 좌표"); },
   );
 });

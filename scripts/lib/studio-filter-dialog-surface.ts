@@ -1,8 +1,26 @@
+import { STUDIO_FILTER_ALL_KINDS } from "../../apps/web/src/domains/creator/filter/studio-filter-pack-registry";
+
 import type { Locator, Page } from "playwright";
 
 const GALLERY_LABEL = "필터 갤러리…";
 const SLIDER_NUDGE_STEPS = 15;
 export const STUDIO_FILTER_TARGET_DESCRIPTION = /비파괴 필터로 적용(?:합니다|해요)|효과 스택을 비파괴로 저장(?:합니다|해요)|합성 레이어로 만들고|선택한 레이어에만 효과를 적용(?:합니다|해요)/u;
+
+/** 캔버스와 효과가 함께 보이는 메뉴에서도 실제 필터와 갤러리 전체를 한 번씩 요구한다. */
+export function studioFilterSurveyLabels(rows: ReadonlyArray<{ id: string; label: string }>): string[] {
+  const expected = new Set<string>(["filter-gallery", ...STUDIO_FILTER_ALL_KINDS]);
+  const found = new Set<string>();
+  const labels: string[] = [];
+  for (const { id, label } of rows) {
+    if (!expected.has(id)) continue;
+    if (found.has(id) || !label) throw new Error(`필터 메뉴 항목의 이름과 고유성을 확인하세요: ${id}`);
+    found.add(id);
+    labels.push(label);
+  }
+  const missing = [...expected].filter(id => !found.has(id));
+  if (missing.length) throw new Error(`필터 메뉴에서 찾지 못한 항목: ${missing.join(", ")}`);
+  return labels;
+}
 
 /** 메뉴의 실제 세션 종류와 같은 대화상자를 기다린다. */
 export function studioFilterDialogSurface(label?: string) {

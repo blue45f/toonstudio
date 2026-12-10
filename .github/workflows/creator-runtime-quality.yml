@@ -97,8 +97,8 @@ jobs:
           retention-days: 7
   integration:
     runs-on: ubuntu-24.04
-    # 전체 타입 샤드가 45분에 중단된 실행과 후속 프로덕션 빌드 시간을 반영한다.
-    timeout-minutes: 75
+    # 캐시 없이 전체 타입 샤드를 검사한 뒤 프로덕션 번들을 생성할 시간을 확보한다.
+    timeout-minutes: 180
     env:
       NODE_OPTIONS: --max-old-space-size=12288
     steps:
@@ -120,6 +120,9 @@ jobs:
           pnpm run audit:licenses
       - name: 전체 타입 검사와 빌드 입력 기록
         id: types
+        env:
+          # 12MiB 샤드가 메모리 한도로 재시도됐을 때 성공한 절반 크기로 시작한다.
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '6291456'
         run: |
           set -euo pipefail
           node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
