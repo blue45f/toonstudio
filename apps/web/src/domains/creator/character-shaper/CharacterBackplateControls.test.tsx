@@ -48,7 +48,7 @@ function Harness({ h }: { readonly h: Host }) {
     <div data-character-shaper-stage="true">
       <CharacterBackplateLayer backplate={backplate} framing={DEFAULT_CHARACTER_OUTPUT_FRAMING} />
       <section data-testid="viewport"><canvas data-testid="gl" /></section>
-      <CharacterBackplateControls backplate={backplate} h={h} />
+      <CharacterBackplateControls backplate={backplate} h={h} framing={DEFAULT_CHARACTER_OUTPUT_FRAMING} />
     </div>
   );
 }
@@ -241,6 +241,7 @@ describe("연결 컷 백플레이트", () => {
     const hidden: boolean[] = [];
     const characterNode = {
       shown: true,
+      getParent: () => null,
       getAttr: (key: string) => key === "studioElementId" ? "cut-1" : undefined,
       visible(value?: boolean) { if (value !== undefined) { this.shown = value; } return this.shown; },
     };
