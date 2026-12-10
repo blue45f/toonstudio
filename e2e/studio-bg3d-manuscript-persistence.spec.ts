@@ -152,6 +152,11 @@ for (const device of [
           .map(bytes => `sha256:${createHash("sha256").update(bytes).digest("hex")}`));
         for (const pass of saved.passes) expect(archivedPngHashes.has(pass.pngSha256), pass.bg3dLtRole).toBe(true);
         await selectStudioLayerThroughNavigator(reopened, saved.anchorId);
+        const sheet = reopened.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+        if (await sheet.isVisible()) {
+          await sheet.locator('[data-inspector-control-id="panel.chrome.close"]').click();
+          await expect(sheet).toBeHidden();
+        }
         const editor = await openBackgroundEditor(reopened);
         await expect(editor.getByRole("button", { name: "3D 배경 업데이트", exact: true })).toBeVisible({ timeout: 60_000 });
         await selectBg3dUiTask(editor, "layers");
