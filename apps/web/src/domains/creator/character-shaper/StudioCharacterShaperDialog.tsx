@@ -555,7 +555,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         <CharacterBackplateLayer backplate={backplate} framing={outputFraming} />
         <StudioVrmPoserViewport h={h} presentation="shaper" />
         <CharacterShaperCompositionGuide framing={outputFraming} />
-        <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} hidden={paintActive} />
+        <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} framing={outputFraming} hidden={paintActive} />
       </div>
       {!paintActive && !touchLandscape ? (
         <CharacterShaperViewportHud h={h} binding={binding} onInsertLtLayers={onInsertLtLayers} compact={layout === "mobile"}

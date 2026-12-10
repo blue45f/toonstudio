@@ -3,6 +3,8 @@
  * 투시 맞춤(소실선 · 수평선 → 카메라)과 발 위치 지정을 한 곳에 둔다.
  *
  * 카메라는 뷰포트 API(`readCamera` / `restoreCamera`)로만 바꾼다. 캐릭터 문서 · 장면 문서는 바꾸지 않는다.
+ * 투시선은 배경이 놓인 사각형(레이어와 같은 `resolveBackplateDisplayRect`)에 기대 창 크기 · 방향이 바뀌어도 그림 위
+ * 같은 자리를 가리키고, 카메라 계산에는 그때의 표면 픽셀로 바꿔 넘긴다.
  */
 import { Footprints, ImagePlus, Images, MonitorUp, ScanLine, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -10,17 +12,19 @@ import { Vector3 } from "three";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { applyBackplatePerspectiveToCamera, placeBackplateCharacterOnGround } from "./backplate-camera";
+import { resolveBackplateDisplayRect } from "./backplate-frame";
 import {
   backplateFovToLensMm,
   solveOnePointBackplatePerspective,
   solveTwoPointBackplatePerspective,
 } from "./backplate-perspective";
 import { useBackplateSurface } from "./backplate-surface";
-import { DEFAULT_PERSPECTIVE_LINES, perspectiveLinesInPixels } from "./backplate-perspective-lines";
+import { DEFAULT_PERSPECTIVE_LINES, perspectiveLinesInPixels, perspectiveMarksFromPixels } from "./backplate-perspective-lines";
 import { CharacterPerspectiveOverlay } from "./CharacterPerspectiveOverlay";
 
-import type { BackplatePerspectiveSolve, BackplatePoint, BackplateSurfaceSize } from "./backplate-perspective";
-import type { PerspectiveLineKey, PerspectiveLines, PerspectiveMode } from "./backplate-perspective-lines";
+import type { BackplatePoint, BackplateSurfaceSize } from "./backplate-perspective";
+import type { PerspectiveLineKey, PerspectiveLines, PerspectiveMode, PerspectiveSolvedMarks } from "./backplate-perspective-lines";
+import type { CharacterOutputFraming } from "./character-shaper-framing";
 import type { CharacterBackplateCameraHost, CharacterBackplateController } from "./useCharacterBackplate";
 import type { ChangeEvent, DragEvent } from "react";
 
@@ -33,8 +37,6 @@ const BUTTON = cn(
 );
 const ACTIVE = "border-accent/60 bg-accent-soft text-accent";
 
-type Solved = Extract<BackplatePerspectiveSolve, { ok: true }>;
-
 function firstImage(list: DataTransferItemList | null | undefined, files: FileList | null | undefined): File | null {
   for (const file of Array.from(files ?? [])) if (file.type.startsWith("image/")) return file;
   for (const item of Array.from(list ?? [])) {
@@ -43,9 +45,11 @@ function firstImage(list: DataTransferItemList | null | undefined, files: FileLi
   return null;
 }
 
-export function CharacterBackplateControls({ backplate, h, hidden = false }: {
+export function CharacterBackplateControls({ backplate, h, framing, hidden = false }: {
   readonly backplate: CharacterBackplateController;
   readonly h: CharacterBackplateCameraHost;
+  /** 배경 레이어와 같은 출력 구도. 투시선이 기대는 배경 사각형을 같은 계산으로 얻는다. */
+  readonly framing: CharacterOutputFraming;
   readonly hidden?: boolean;
 }) {
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -60,9 +64,12 @@ export function CharacterBackplateControls({ backplate, h, hidden = false }: {
   const [lensMm, setLensMm] = useState(35);
   const [editing, setEditing] = useState(false);
   const [footPick, setFootPick] = useState(false);
-  const [solved, setSolved] = useState<Solved | null>(null);
+  const [solved, setSolved] = useState<PerspectiveSolvedMarks | null>(null);
   const [message, setMessage] = useState<{ readonly tone: "good" | "bad"; readonly text: string } | null>(null);
-  const { source, visible, opacity, outline, notice, windowStatus, loadImage } = backplate;
+  const { source, visible, opacity, outline, notice, windowStatus, loadImage, cutAspect, sourceSize } = backplate;
+  const anchor = surface ? resolveBackplateDisplayRect({
+    surfaceWidth: surface.width, surfaceHeight: surface.height, cutAspect, aspect: framing.aspect, sourceSize,
+  }) : null;
   const cameraBusy = Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing) || h.status !== "ready";
 
   // 셰이퍼의 Esc 가 패널을 닫으면(패널이 사라져 포커스를 잃으면) 여는 버튼으로 포커스를 돌려준다.
@@ -92,11 +99,11 @@ export function CharacterBackplateControls({ backplate, h, hidden = false }: {
     const api = h.viewportApiRef?.current;
     const current = api?.readCamera() ?? null;
     const surfaceSize = size();
-    if (!api || !current || !surfaceSize) {
+    if (!api || !current || !surfaceSize || !anchor) {
       setMessage({ tone: "bad", text: "3D 카메라가 아직 준비되지 않았어요." });
       return;
     }
-    const pixel = perspectiveLinesInPixels(lines, surfaceSize);
+    const pixel = perspectiveLinesInPixels(lines, surfaceSize, anchor);
     const solve = mode === "two-point"
       ? solveTwoPointBackplatePerspective({ size: surfaceSize, first: [pixel.a0, pixel.a1], second: [pixel.b0, pixel.b1] })
       : solveOnePointBackplatePerspective({ size: surfaceSize, horizon: pixel.horizon, lensMm });
@@ -106,7 +113,7 @@ export function CharacterBackplateControls({ backplate, h, hidden = false }: {
       return;
     }
     api.restoreCamera(applyBackplatePerspectiveToCamera(current, solve));
-    setSolved(solve);
+    setSolved(perspectiveMarksFromPixels(solve, anchor, surfaceSize));
     const lens = Math.round(backplateFovToLensMm(solve.fovDeg));
     setMessage({
       tone: "good",
@@ -163,8 +170,8 @@ export function CharacterBackplateControls({ backplate, h, hidden = false }: {
 
   return (
     <div ref={anchorRef} className="contents" data-character-backplate-controls="true">
-      {surface && !hidden ? (
-        <CharacterPerspectiveOverlay surface={surface} lines={lines} mode={mode} editing={editing}
+      {surface && anchor && !hidden ? (
+        <CharacterPerspectiveOverlay surface={surface} anchor={anchor} lines={lines} mode={mode} editing={editing}
           footPick={footPick} solved={open || editing ? solved : null} onMove={moveHandle} onFoot={placeFoot} />
       ) : null}
       {hidden ? null : (
