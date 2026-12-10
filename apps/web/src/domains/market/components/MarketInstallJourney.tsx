@@ -122,9 +122,6 @@ export function MarketInstallJourney({
           <h2 id="market-install-journey-heading" className="text-xs font-bold text-fg">
             실제 다운로드·설치 흐름
           </h2>
-          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            내 소재에 추가하면 Studio로 이동해 다운로드·설치·적용이 자동으로 이어져요. 아래에서 각 단계의 상태를 확인할 수 있어요.
-          </p>
         </div>
         <span className="shrink-0 rounded-full border border-good/30 bg-good/10 px-2 py-0.5 text-xs font-bold text-good">
           해시 검증

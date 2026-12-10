@@ -6,7 +6,7 @@ import {
   Compass,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import type { MarketplaceCommerceQuote } from "@toonstudio/core/commerce";
@@ -24,11 +24,19 @@ import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
 import { marketStudioResourceHref } from "../models/market-studio-handoff";
 
 import type { MarketStudioHandoff } from "../models/market-studio-handoff";
-import { pointPriceForKrw, useAssetPointsStore } from "@/domains/account/public/asset-points";
+import {
+  ownedResourceIds,
+  pointPriceForKrw,
+  useAssetPointsStore,
+  useCurrentOwnerAssetPointEvents,
+} from "@/domains/account/public/asset-points";
+import { getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
+import { getAuthUserId, useSession } from "@/domains/auth/public/session/auth-session-store";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
+import { useApp } from "@/shared/lib/store";
 
 interface MarketAcquisitionModalProps {
   open: boolean;
@@ -47,17 +55,41 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
-export function MarketAcquisitionModal({
-  open,
+export function MarketAcquisitionModal(props: MarketAcquisitionModalProps) {
+  const session = useSession();
+  const ownerId = session.ready && session.status === "authenticated"
+    ? session.data.user.id ?? null
+    : null;
+  const sessionRevision = getAuthSessionRevision();
+  // 같은 상품이라도 계정·세션·작업 대상이 바뀌면 견적과 동의를 재사용하지 않는다.
+  const identity = JSON.stringify([
+    props.record.id, props.record.resourceVersion, props.record.manifestHash,
+    props.studioHandoff.href, session.ready, session.status, ownerId, sessionRevision,
+  ]);
+  return props.open ? (
+    <MarketAcquisitionSessionModal
+      key={identity}
+      {...props}
+      ownerId={ownerId}
+      sessionRevision={sessionRevision}
+    />
+  ) : null;
+}
+
+function MarketAcquisitionSessionModal({
   onClose,
   record,
   studioHandoff,
   onAcquiredSuccess,
-}: MarketAcquisitionModalProps) {
+  ownerId,
+  sessionRevision,
+}: MarketAcquisitionModalProps & { readonly ownerId: string | null; readonly sessionRevision: number }) {
   const t = useT();
   const navigate = useNavigate();
-  const { acquireResource } = useMarketLibrary();
+  const { acquireResource, acquireResourceWithOutcome, verifyResourceAcquisition } = useMarketLibrary();
+  const pointEvents = useCurrentOwnerAssetPointEvents();
   const acquisitionAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,63 +99,59 @@ export function MarketAcquisitionModal({
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [acquisition, setAcquisition] =
     useState<ResolvedMarketAcquisitionRecord | null>(null);
+  const sessionCurrent = useCallback(() =>
+    getAuthUserId() === ownerId && getAuthSessionRevision() === sessionRevision,
+  [ownerId, sessionRevision]);
+  const active = useCallback((controller?: AbortController) =>
+    mountedRef.current && sessionCurrent()
+    && (!controller || (!controller.signal.aborted && acquisitionAbortRef.current === controller)),
+  [sessionCurrent]);
 
   useEffect(() => {
-    acquisitionAbortRef.current?.abort();
-    acquisitionAbortRef.current = null;
-    setAgreed(false);
-    setSubmitting(false);
-    setError(null);
-    setVersionNotice(null);
-    setQuote(null);
-    setQuoteLoading(false);
-    setQuoteError(null);
-    setAcquisition(null);
-
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       acquisitionAbortRef.current?.abort();
       acquisitionAbortRef.current = null;
     };
-  }, [open, record.id]);
+  }, []);
 
   useEffect(() => {
-    if (!open) return;
     const controller = new AbortController();
     const resourceId = acquisition?.record.id ?? record.id;
     setQuoteLoading(true);
     setQuoteError(null);
     void getMarketplaceCommerceQuote(resourceId, controller.signal)
       .then((next) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || !active()) return;
         setQuote(next);
         setQuoteError(null);
       })
       .catch(() => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || !active()) return;
         setQuote(null);
         setQuoteError(t("market.acquisition.quoteLoadFailed", "가격과 결제 정책을 불러오지 못했어요. 네트워크를 확인한 뒤 다시 열어 주세요."));
       })
       .finally(() => {
-        if (!controller.signal.aborted) setQuoteLoading(false);
+        if (!controller.signal.aborted && active()) setQuoteLoading(false);
       });
     return () => controller.abort();
-  }, [acquisition?.record.id, open, record.id, t]);
-
-  if (!open) return null;
+  }, [acquisition?.record.id, active, record.id, t]);
 
   const activeRecord = acquisition?.record ?? record;
+  const pointSpendRecorded = ownedResourceIds(pointEvents).has(activeRecord.id);
   const kind = marketKindMeta(activeRecord.kind);
   const license = marketLicenseMeta(activeRecord.license);
   const closeModal = () => {
+    mountedRef.current = false;
     acquisitionAbortRef.current?.abort();
     acquisitionAbortRef.current = null;
     onClose();
   };
 
   const handleAcquire = async () => {
-    if (!agreed || submitting) return;
+    if (!agreed || submitting || acquisitionAbortRef.current || !active() || pointSpendRecorded) return;
 
-    acquisitionAbortRef.current?.abort();
     const controller = new AbortController();
     acquisitionAbortRef.current = controller;
     setSubmitting(true);
@@ -133,10 +161,7 @@ export function MarketAcquisitionModal({
       const resolved = await resolveCurrentMarketAcquisitionRecord(activeRecord, {
         signal: controller.signal,
       });
-      if (
-        controller.signal.aborted
-        || acquisitionAbortRef.current !== controller
-      ) return;
+      if (!active(controller)) return;
 
       const retainedResolution = acquisition?.redirectedToCurrentHead
         ? {
@@ -159,6 +184,7 @@ export function MarketAcquisitionModal({
         resolved.record.id,
         controller.signal,
       );
+      if (!active(controller)) return;
       setQuote(currentQuote);
       setQuoteError(null);
       if (currentQuote.checkoutRequired) {
@@ -166,9 +192,8 @@ export function MarketAcquisitionModal({
           setError("현재 유료 운영 중이지만 결제 공급자 설정이 아직 준비되지 않았어요.");
           return;
         }
-        acquisitionAbortRef.current = null;
-        onClose();
-        navigate("/market/checkout/" + encodeURIComponent(resolved.record.id));
+        closeModal();
+        if (sessionCurrent()) navigate("/market/checkout/" + encodeURIComponent(resolved.record.id));
         return;
       }
 
@@ -176,10 +201,7 @@ export function MarketAcquisitionModal({
         resolved.record,
         resolved.target.logicalPackId,
       );
-      if (
-        controller.signal.aborted
-        || acquisitionAbortRef.current !== controller
-      ) return;
+      if (!active(controller)) return;
       if (!acquired) {
         setError(
           t("market.acquisition.addFailed", "내 소재에 추가하지 못했어요. 아직 계정에 보관되지 않았어요. 네트워크와 로그인 상태를 확인한 뒤 다시 시도해 주세요."),
@@ -190,18 +212,17 @@ export function MarketAcquisitionModal({
       setAcquisition(retainedResolution);
       setVersionNotice(null);
       onAcquiredSuccess?.();
-      continueToStudio(resolved.record);
+      continueToStudio(resolved.record, controller);
     } catch (caught) {
       if (
-        controller.signal.aborted
-        || acquisitionAbortRef.current !== controller
+        !active(controller)
         || isAbortError(caught)
       ) return;
       setError(caught instanceof Error && caught.message.trim()
         ? caught.message
         : marketStatusText("market.status.acquisition.addFailed", "내 소재에 추가하지 못했어요. 현재 소재는 계정에 보관되지 않았어요."));
     } finally {
-      if (acquisitionAbortRef.current === controller) {
+      if (active(controller)) {
         acquisitionAbortRef.current = null;
         setSubmitting(false);
       }
@@ -210,26 +231,29 @@ export function MarketAcquisitionModal({
 
   /**
    * 포인트 구매 사가: 최신 릴리스·가격 재확인 → 포인트 차감 → 서버 보관 확정.
-   * 보관 확정이 실패하면 차감을 환불 이벤트로 되돌린다(성공으로 포장하지 않는다).
+   * 명시적 서버 거절은 원래 차감을 복원하고, 응답 미확인은 읽기로만 복구한다.
    */
   const handlePointPurchase = async () => {
-    if (!agreed || submitting) return;
+    const walletCurrent = () => Boolean(ownerId) && useApp.getState().userId === ownerId;
+    if (!agreed || submitting || acquisitionAbortRef.current || !active() || !walletCurrent() || pointSpendRecorded) return;
 
-    acquisitionAbortRef.current?.abort();
     const controller = new AbortController();
     acquisitionAbortRef.current = controller;
     setSubmitting(true);
     setError(null);
 
-    let spendEventId: string | null = null;
+    let refundSpend: (() => boolean) | null = null;
+    let acquisitionRequested = false;
+    const refundIssuedSpend = () => {
+      const refund = refundSpend;
+      refundSpend = null;
+      return refund?.() ?? false;
+    };
     try {
       const resolved = await resolveCurrentMarketAcquisitionRecord(activeRecord, {
         signal: controller.signal,
       });
-      if (
-        controller.signal.aborted
-        || acquisitionAbortRef.current !== controller
-      ) return;
+      if (!active(controller) || !walletCurrent()) return;
 
       const retainedResolution = acquisition?.redirectedToCurrentHead
         ? {
@@ -252,6 +276,7 @@ export function MarketAcquisitionModal({
         resolved.record.id,
         controller.signal,
       );
+      if (!active(controller) || !walletCurrent()) return;
       setQuote(currentQuote);
       setQuoteError(null);
       if (!currentQuote.checkoutRequired) {
@@ -259,7 +284,7 @@ export function MarketAcquisitionModal({
         return;
       }
 
-      const spend = useAssetPointsStore.getState().spendForResource({
+      const spend = useAssetPointsStore.getState().spendForResourceWithRefund({
         resourceId: resolved.record.id,
         resourceName: resolved.record.name,
         pointPrice: pointPriceForKrw(currentQuote.amount),
@@ -272,38 +297,84 @@ export function MarketAcquisitionModal({
         );
         return;
       }
-      spendEventId = spend.eventId;
+      refundSpend = spend.refund;
+      if (!active(controller) || !walletCurrent()) {
+        refundIssuedSpend();
+        return;
+      }
 
-      const acquired = await acquireResource(
+      acquisitionRequested = true;
+      const outcome = await acquireResourceWithOutcome(
         resolved.record,
         resolved.target.logicalPackId,
       );
-      if (!acquired) {
-        useAssetPointsStore.getState().refundSpend(spendEventId);
+      if (outcome.state === "rejected") {
+        const refunded = refundIssuedSpend();
+        if (!active(controller)) return;
         setError(
-          t("market.acquisition.addFailedRefunded", "내 소재에 추가하지 못해 차감한 포인트를 되돌렸어요. 네트워크와 로그인 상태를 확인한 뒤 다시 시도해 주세요."),
+          refunded
+            ? t("market.acquisition.addFailedRefunded", "내 소재에 추가하지 못해 차감한 포인트를 되돌렸어요. 네트워크와 로그인 상태를 확인한 뒤 다시 시도해 주세요.")
+            : t("market.acquisition.pointRefundUnconfirmed", "소재 보관과 포인트 복원을 확인하지 못했어요. 다시 구매하기 전에 포인트 내역과 내 소재를 확인해 주세요."),
         );
         return;
       }
 
+      refundSpend = null;
+      if (!active(controller)) return;
+      if (outcome.state === "unknown") {
+        setError(t("market.acquisition.pointAcquisitionUnknown", "소재 보관 결과를 아직 확인하지 못했어요. 포인트를 다시 차감하거나 구매를 재접수하지 않아요. 내 소재 보관 확인으로 이어서 확인해 주세요."));
+        return;
+      }
+      if (!outcome.current) return;
       setAcquisition(retainedResolution);
       setVersionNotice(null);
       onAcquiredSuccess?.();
-      continueToStudio(resolved.record);
+      continueToStudio(resolved.record, controller);
     } catch (caught) {
-      if (spendEventId) {
-        useAssetPointsStore.getState().refundSpend(spendEventId);
-      }
+      const hadSpend = refundSpend !== null;
+      const refunded = acquisitionRequested ? false : refundIssuedSpend();
+      if (acquisitionRequested) refundSpend = null;
       if (
-        controller.signal.aborted
-        || acquisitionAbortRef.current !== controller
+        !active(controller)
         || isAbortError(caught)
       ) return;
-      setError(caught instanceof Error && caught.message.trim()
-        ? caught.message
-        : marketStatusText("market.status.acquisition.purchaseFailed", "포인트 구매를 마치지 못했어요. 차감한 포인트는 되돌렸어요."));
+      setError(acquisitionRequested
+        ? t("market.acquisition.pointAcquisitionUnknown", "소재 보관 결과를 아직 확인하지 못했어요. 포인트를 다시 차감하거나 구매를 재접수하지 않아요. 내 소재 보관 확인으로 이어서 확인해 주세요.")
+        : hadSpend && !refunded
+        ? t("market.acquisition.pointRefundUnconfirmed", "소재 보관과 포인트 복원을 확인하지 못했어요. 다시 구매하기 전에 포인트 내역과 내 소재를 확인해 주세요.")
+        : caught instanceof Error && caught.message.trim()
+          ? caught.message
+          : refunded
+            ? marketStatusText("market.status.acquisition.purchaseFailed", "포인트 구매를 마치지 못했어요. 차감한 포인트는 되돌렸어요.")
+            : t("market.acquisition.pointPurchaseFailed", "포인트 구매를 마치지 못했어요. 네트워크와 로그인 상태를 확인해 주세요."));
     } finally {
-      if (acquisitionAbortRef.current === controller) {
+      if (active(controller)) {
+        acquisitionAbortRef.current = null;
+        setSubmitting(false);
+      }
+    }
+  };
+
+  const handleVerifyPointAcquisition = async () => {
+    if (!pointSpendRecorded || submitting || acquisitionAbortRef.current || !active()
+      || !ownerId || useApp.getState().userId !== ownerId) return;
+    const controller = new AbortController();
+    acquisitionAbortRef.current = controller;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const outcome = await verifyResourceAcquisition(activeRecord);
+      if (!active(controller)) return;
+      if (outcome.state === "confirmed" && outcome.current) {
+        onAcquiredSuccess?.();
+        continueToStudio(activeRecord, controller);
+      } else {
+        setError(t("market.acquisition.pointAcquisitionPending", "이 계정의 소재 보관을 아직 확인하지 못했어요. 포인트 사용 내역을 유지하고 추가 구매는 진행하지 않아요. 잠시 후 보관 상태를 다시 확인해 주세요."));
+      }
+    } catch {
+      if (active(controller)) setError(t("market.acquisition.pointAcquisitionPending", "이 계정의 소재 보관을 아직 확인하지 못했어요. 포인트 사용 내역을 유지하고 추가 구매는 진행하지 않아요. 잠시 후 보관 상태를 다시 확인해 주세요."));
+    } finally {
+      if (active(controller)) {
         acquisitionAbortRef.current = null;
         setSubmitting(false);
       }
@@ -311,17 +382,19 @@ export function MarketAcquisitionModal({
   };
 
   /**
-   * 획득→적용 원자화(MKT-05): 보관이 성공하면 별도 클릭 없이 곧바로 Studio로 이어진다.
-   * Studio 딥링크가 그 정확한 릴리스를 다운로드·검증·설치/삽입까지 자동으로 수행하므로
-   * 사용자는 에디터에서 바로 쓸 수 있다. 보관만 원하는 경로는 상세 화면의
-   * 계정 라이브러리 액션이 따로 제공한다.
+   * 보관이 성공하면 같은 작업의 Studio 인계로 이어진다.
+   * 설치·카탈로그 선택·장면 배치는 소재 종류별 완료 증거로 따로 판정한다.
    * 핸드오프가 만들어진 레코드와 획득한 레코드가 같으면 캠퍼스 문서 대상이 담긴
    * studioHandoff.href를 그대로 써서 작업 중이던 프로젝트에 장착하고,
    * 현재 공개 버전으로 바뀐 경우에만 그 릴리스 기준으로 href를 다시 만든다.
    */
-  const continueToStudio = (acquiredRecord: CreatorMarketplaceResourceRecord) => {
-    acquisitionAbortRef.current = null;
-    onClose();
+  const continueToStudio = (
+    acquiredRecord: CreatorMarketplaceResourceRecord,
+    controller: AbortController,
+  ) => {
+    if (!active(controller)) return;
+    closeModal();
+    if (!sessionCurrent()) return;
     navigate(
       acquiredRecord.id === record.id
         ? studioHandoff.href
@@ -372,7 +445,7 @@ export function MarketAcquisitionModal({
             <span className="flex size-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">1</span>
             <span>서버에서 같은 패키지의 현재 공개 릴리스와 제작자·종류·안정 식별자를 확인해요.</span>
             <span className="flex size-5 items-center justify-center rounded-full bg-raised text-xs font-bold text-fg">2</span>
-            <span>현재 릴리스를 내 계정에 보관하면 곧바로 Studio로 이동해 그 정확한 버전을 설치·적용해요. 별도의 설치 단계는 없어요.</span>
+            <span>{studioHandoff.summary}</span>
           </div>
 
           <div className="space-y-2 rounded-xl border border-good/40 bg-good/10 p-3.5">
@@ -405,14 +478,15 @@ export function MarketAcquisitionModal({
             </div>
           </div>
 
-          {quote?.checkoutRequired && !quoteLoading ? (
+          {(quote?.checkoutRequired || pointSpendRecorded) && !quoteLoading ? (
             <MarketPointPurchaseOption
               resourceId={activeRecord.id}
               resourceName={activeRecord.name}
-              krwAmount={quote.amount}
+              krwAmount={quote?.amount ?? 0}
               agreed={agreed}
               submitting={submitting}
               onPurchase={() => void handlePointPurchase()}
+              onVerifyAcquisition={() => void handleVerifyPointAcquisition()}
             />
           ) : null}
 
@@ -438,7 +512,7 @@ export function MarketAcquisitionModal({
               className="mt-0.5 rounded border-line text-accent focus:ring-accent"
             />
             <span className="text-xs leading-relaxed">
-              표시된 라이선스와 출처 조건을 확인했어요. 이 소재를 내 계정에 보관하고, 받는 즉시 Studio에 설치·적용하겠어요.
+              {t("market.acquisition.consentHandoff", "표시된 라이선스와 출처 조건을 확인했어요. 이 소재를 내 계정에 보관하고 Studio에서 이어서 사용할게요.")}
             </span>
           </label>
 
@@ -464,6 +538,7 @@ export function MarketAcquisitionModal({
                 !agreed
                 || submitting
                 || quoteLoading
+                || pointSpendRecorded
                 || Boolean(quote?.checkoutRequired && !quote.checkoutEnabled)
               }
               aria-busy={submitting || undefined}

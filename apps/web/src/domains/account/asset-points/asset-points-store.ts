@@ -46,17 +46,25 @@ export type SpendResult =
   | { readonly ok: true; readonly eventId: string }
   | { readonly ok: false; readonly reason: SpendRejection };
 
+interface ResourceSpendInput {
+  readonly resourceId: string;
+  readonly resourceName: string;
+  readonly pointPrice: number;
+  readonly now?: Date;
+}
+
+type RefundableSpendResult =
+  | { readonly ok: true; readonly eventId: string; readonly refund: (now?: Date) => boolean }
+  | { readonly ok: false; readonly reason: SpendRejection };
+
 interface AssetPointsState {
   readonly events: readonly AssetPointEvent[];
   readonly nextSeq: number;
 
   earn: (activityKey: string, sourceRef: string, now?: Date) => EarnResult;
-  spendForResource: (input: {
-    readonly resourceId: string;
-    readonly resourceName: string;
-    readonly pointPrice: number;
-    readonly now?: Date;
-  }) => SpendResult;
+  spendForResource: (input: ResourceSpendInput) => SpendResult;
+  /** 비동기 구매 실패 시 계정이 바뀌어도 방금 발행한 차감만 되돌리는 메모리 영수증. */
+  spendForResourceWithRefund: (input: ResourceSpendInput) => RefundableSpendResult;
   /** 구매 확정이 실패했을 때 spend를 되돌린다. 이미 환불했으면 false. */
   refundSpend: (spendEventId: string, now?: Date) => boolean;
   /** 소유자 개념 도입 전의 미귀속 레거시 이벤트를 현재 계정 소유로 확정한다. */
@@ -146,6 +154,45 @@ export const useAssetPointsStore = create<AssetPointsState>()(
           nextSeq: state.nextSeq + 1,
         });
         return { ok: true, eventId: event.id };
+      },
+
+      spendForResourceWithRefund: (input) => {
+        const ownerId = currentOwnerId();
+        const now = input.now ?? new Date();
+        const result = get().spendForResource({ ...input, now });
+        if (!result.ok) return result;
+        const issued = createSpendEvent({
+          id: result.eventId,
+          resourceId: input.resourceId,
+          resourceName: input.resourceName,
+          pointPrice: input.pointPrice,
+          now,
+          ownerId: ownerId ?? undefined,
+        });
+        // 호출자가 소유자·금액을 다시 지정할 수 없다. 저장된 차감의 내용도 대조한다.
+        return {
+          ...result,
+          refund: (refundedAt = new Date()) => {
+            const state = get();
+            const spend = state.events.find((event) =>
+              event.id === issued.id && event.kind === "spend"
+              && event.ownerId === issued.ownerId && event.amount === issued.amount
+              && event.resourceId === issued.resourceId && event.resourceName === issued.resourceName
+              && event.occurredAt === issued.occurredAt,
+            );
+            if (!spend || state.events.some((event) =>
+              event.kind === "spend_refund" && event.spendEventId === issued.id
+              && event.ownerId === issued.ownerId,
+            )) return false;
+            const refund = createSpendRefundEvent({
+              id: nextEventId(state.nextSeq),
+              spend,
+              now: refundedAt,
+            });
+            set({ events: trimEvents([...state.events, refund]), nextSeq: state.nextSeq + 1 });
+            return true;
+          },
+        };
       },
 
       refundSpend: (spendEventId, now = new Date()) => {
