@@ -60,8 +60,8 @@ function RouteState() {
   return <output data-testid="route-state">{useLocation().search}</output>;
 }
 
-function mount() {
-  const renderScope = (ownerId: string, projectId: string) => <MemoryRouter initialEntries={["/studio/generate?view=tools&tool=image-create&id=manuscript-a"]}>
+function mount(initialTool = "image-create") {
+  const renderScope = (ownerId: string, projectId: string) => <MemoryRouter initialEntries={[`/studio/generate?view=tools&tool=${initialTool}&id=manuscript-a`]}>
     <RouteState />
     <CreativeMediaWorkbench ownerId={ownerId} projectId={projectId} onVideo={vi.fn()} onLayer={vi.fn()} />
   </MemoryRouter>;
@@ -80,7 +80,11 @@ describe("저장된 이미지 설명을 현재 제작 초안에 추가", () => {
   it("고른 설명만 이미지 초안에 덧붙이고 포커스를 옮기며 다른 도구의 글도 보존한다", async () => {
     mount();
     fireEvent.change(prompt(), { target: { value: original } });
+    const workbench = screen.getByTestId("creative-media-workbench");
+    const route = screen.getByTestId("route-state").textContent;
     fireEvent.click(screen.getByRole("button", { name: /^영상 만들기/u }));
+    expect(screen.getByTestId("creative-media-workbench")).toBe(workbench);
+    expect(screen.getByTestId("route-state").textContent).toBe(route);
     fireEvent.change(prompt(), { target: { value: "영상 초안" } });
     openResults();
     await screen.findByText(selected);
@@ -88,11 +92,23 @@ describe("저장된 이미지 설명을 현재 제작 초안에 추가", () => {
     addSelected();
     expect(prompt().value).toBe(original + "\n\n" + selected);
     expect(document.activeElement).toBe(prompt());
-    expect(screen.getByTestId("route-state").textContent).toContain("tool=image-create");
-    expect(screen.getByTestId("route-state").textContent).toContain("id=manuscript-a");
+    expect(screen.getByRole("button", { name: /^이미지 만들기/u, pressed: true })).toBeTruthy();
+    expect(screen.getByTestId("route-state").textContent).toBe(route);
     expect(fixture.start).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /^영상 만들기/u }));
     expect(prompt().value).toBe("영상 초안");
+  });
+
+  it("설명 추출 도구로 직접 들어와도 같은 작업실에서 이미지 초안을 연다", async () => {
+    mount("visual-prompt");
+    expect(screen.getByRole("heading", { name: "이미지 설명 추출" })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "만들고 싶은 장면" })).toBeNull();
+    openResults();
+    await screen.findByText(selected);
+    addSelected();
+    expect(prompt().value).toBe(selected);
+    expect(document.activeElement).toBe(prompt());
+    expect(screen.getByRole("heading", { name: "이미지 만들기" })).toBeTruthy();
   });
 
   it("이미지 초안에 설명을 더하면 기존 동의가 해제되고 새 동의 뒤에만 현재 요청을 보낸다", async () => {
