@@ -1,3 +1,5 @@
+import type { StudioBg3dDistanceLineFields, StudioBg3dDistanceToneFields } from "../contracts/studio-bg3d-distance-style";
+import type { StudioBg3dSkpInteractionState } from "../contracts/studio-bg3d-skp-interaction-state";
 /**
  * Studio BG3D 씬 문서 타입·기본값 — 엔진 중립 문서 스키마(v3)의 타입, 한도 상수,
  * 기본 설정 묶음과 예산 오류 계약. 정규화·마이그레이션 로직(studio-bg3d-scene-document)이
@@ -88,6 +90,12 @@ export interface StudioBg3dTransform {
   readonly scale: StudioBg3dVec3;
 }
 
+export interface StudioBg3dMaterialUvTransform {
+  readonly scale: readonly [number, number];
+  readonly offset: readonly [number, number];
+  readonly rotationDegrees: number;
+}
+
 /** Engine-neutral per-instance material adjustments; source textures remain asset-owned. */
 export interface StudioBg3dMaterialOverride {
   readonly colorMode: StudioBg3dMaterialColorMode;
@@ -102,6 +110,7 @@ export interface StudioBg3dMaterialOverride {
   readonly doubleSided: boolean;
   /** Optional CC0 2K PBR surface material catalog ID for real-time multi-channel texture binding. */
   readonly surfaceMaterialId?: string;
+  readonly uvTransform?: StudioBg3dMaterialUvTransform;
 }
 
 /** UV 좌표 쌍 [u, v]. 둘 다 0..1, 원점은 텍스처 왼쪽 아래(Three UV 관례). */
@@ -213,6 +222,8 @@ export interface StudioBg3dConstraintLayer {
 }
 
 export interface StudioBg3dCameraSettings {
+  /** 수평 시선·세계 Y축과 Orbit의 수직 회전 잠금을 유지한다. 부재는 기존 카메라다. */
+  readonly twoPointLocked?: boolean;
   readonly position: StudioBg3dVec3;
   readonly target: StudioBg3dVec3;
   readonly fovDegrees: number;
@@ -228,6 +239,8 @@ export interface StudioBg3dCameraSettings {
 }
 
 export interface StudioBg3dRenderSettings {
+  readonly sectionPlanes?: readonly import("../contracts/studio-bg3d-section-planes").StudioBg3dSectionPlane[];
+  readonly effects?: import("../contracts/studio-bg3d-render-effects").StudioBg3dRenderEffects | null;
   readonly antialias: boolean;
   readonly shadows: boolean;
   readonly exposure: number;
@@ -236,6 +249,7 @@ export interface StudioBg3dRenderSettings {
 }
 
 export interface StudioBg3dBackgroundSettings {
+  readonly backplate?: import("../contracts/studio-bg3d-scenery-settings").StudioBg3dBackplateSettings | null;
   readonly mode: StudioBg3dBackgroundMode;
   readonly color: string;
   readonly skyPresetId: StudioBg3dSkyPresetId;
@@ -256,6 +270,8 @@ export interface StudioBg3dDirectionalLightSettings {
 }
 
 export interface StudioBg3dLightingSettings {
+  readonly localLights?: readonly import("../contracts/studio-bg3d-local-lights").StudioBg3dLocalLight[];
+  readonly solar?: import("../contracts/studio-bg3d-scenery-settings").StudioBg3dSolarSettings | null;
   readonly ambientColor: string;
   readonly ambientIntensity: number;
   readonly key: StudioBg3dDirectionalLightSettings;
@@ -280,7 +296,7 @@ export interface StudioBg3dQualityProfiles {
   readonly mobile: StudioBg3dQualityProfile;
 }
 
-export interface StudioBg3dLineOutputSettings {
+export interface StudioBg3dLineOutputSettings extends StudioBg3dDistanceLineFields {
   readonly enabled: boolean;
   readonly layerType: StudioBg3dLineLayerType;
   readonly color: string;
@@ -311,7 +327,7 @@ export interface StudioBg3dLineOutputSettings {
   readonly interiorSuppressionStrength?: number;
 }
 
-export interface StudioBg3dToneOutputSettings {
+export interface StudioBg3dToneOutputSettings extends StudioBg3dDistanceToneFields {
   readonly mode: StudioBg3dToneMode;
   readonly type: StudioBg3dToneOutputType;
   readonly pattern: StudioBg3dTonePattern;
@@ -332,6 +348,7 @@ export interface StudioBg3dSixPassLtSettings {
 }
 
 export interface StudioBg3dOutputSettings {
+  readonly objectScope?: import("../contracts/studio-bg3d-output-object-scope").StudioBg3dOutputObjectScope | null;
   readonly transparentBackground: boolean;
   readonly exportHeight: number;
   /**
@@ -514,6 +531,10 @@ export interface StudioBg3dNodeOrganization {
   readonly componentRef?: StudioBg3dComponentRef;
   /** 절차 재질 참조(읽기 단계: 받아들여 보존만 한다). 프리미티브 노드만 가진다 — 모델 노드의 값은 정규화가 버린다. */
   readonly surface?: StudioBg3dSurfaceRef;
+  /** 모델의 원본 메시 슬롯과 공유 재질 연결. 없는 레거시 노드는 키를 추가하지 않는다. */
+  readonly materialSlots?: readonly import("../contracts/studio-bg3d-material-slots").StudioBg3dMaterialSlotBinding[];
+  /** 카메라를 향하는 객체 표시 방향. 없으면 정본의 고정 회전 그대로다. */
+  readonly billboard?: "upright" | "camera";
 }
 
 /**
@@ -562,6 +583,7 @@ export interface StudioBg3dPrimitiveNode extends StudioBg3dSceneNodeBase {
 export interface StudioBg3dModelNode extends StudioBg3dSceneNodeBase {
   readonly kind: "model";
   readonly attachmentId: string;
+  readonly skpInteractions?: StudioBg3dSkpInteractionState;
   readonly materialOverride?: StudioBg3dMaterialOverride;
   /**
    * 표면 직접 그리기 2단계(GLB 텍스처 페인트) 획. Optional — 페인트가 없는 기존 문서와
@@ -582,6 +604,7 @@ export type StudioBg3dSceneNode = StudioBg3dPrimitiveNode | StudioBg3dModelNode;
  * Array order is the canonical storyboard order.
  */
 export interface StudioBg3dShotCameraOverride {
+  readonly twoPointLocked?: boolean;
   readonly position?: StudioBg3dVec3;
   readonly target?: StudioBg3dVec3;
   readonly fovDegrees?: number;
@@ -594,6 +617,8 @@ export interface StudioBg3dShotCameraOverride {
 }
 
 export interface StudioBg3dShotRenderOverride {
+  readonly sectionPlanes?: readonly import("../contracts/studio-bg3d-section-planes").StudioBg3dSectionPlane[];
+  readonly effects?: import("../contracts/studio-bg3d-render-effects").StudioBg3dRenderEffects | null;
   readonly antialias?: boolean;
   readonly shadows?: boolean;
   readonly exposure?: number;
@@ -602,6 +627,7 @@ export interface StudioBg3dShotRenderOverride {
 }
 
 export interface StudioBg3dShotBackgroundOverride {
+  readonly backplate?: import("../contracts/studio-bg3d-scenery-settings").StudioBg3dBackplateSettings | null;
   readonly mode?: StudioBg3dBackgroundMode;
   readonly color?: string;
   readonly skyPresetId?: StudioBg3dSkyPresetId;
@@ -620,13 +646,15 @@ export interface StudioBg3dShotDirectionalLightOverride {
 }
 
 export interface StudioBg3dShotLightingOverride {
+  readonly localLights?: readonly import("../contracts/studio-bg3d-local-lights").StudioBg3dLocalLight[];
+  readonly solar?: import("../contracts/studio-bg3d-scenery-settings").StudioBg3dSolarSettings | null;
   readonly ambientColor?: string;
   readonly ambientIntensity?: number;
   readonly key?: StudioBg3dShotDirectionalLightOverride;
   readonly fill?: StudioBg3dShotDirectionalLightOverride;
 }
 
-export interface StudioBg3dShotLineOutputOverride {
+export interface StudioBg3dShotLineOutputOverride extends StudioBg3dDistanceLineFields {
   readonly enabled?: boolean;
   readonly layerType?: StudioBg3dLineLayerType;
   readonly color?: string;
@@ -647,7 +675,7 @@ export interface StudioBg3dShotLineOutputOverride {
   readonly interiorSuppressionStrength?: number;
 }
 
-export interface StudioBg3dShotToneOutputOverride {
+export interface StudioBg3dShotToneOutputOverride extends StudioBg3dDistanceToneFields {
   readonly mode?: StudioBg3dToneMode;
   readonly type?: StudioBg3dToneOutputType;
   readonly pattern?: StudioBg3dTonePattern;
@@ -659,8 +687,11 @@ export interface StudioBg3dShotToneOutputOverride {
 
 /** Partial line/tone export state (LT) for one storyboard shot. */
 export interface StudioBg3dShotOutputOverride {
+  readonly objectScope?: import("../contracts/studio-bg3d-output-object-scope").StudioBg3dOutputObjectScope | null;
   readonly transparentBackground?: boolean;
   readonly exportHeight?: number;
+  /** 누락은 이전 컷의 상속, null은 이 컷이 기록한 자동(뷰포트) 비율이다. */
+  readonly exportAspectRatio?: number | null;
   readonly line?: StudioBg3dShotLineOutputOverride;
   readonly tone?: StudioBg3dShotToneOutputOverride;
   readonly sixPassLt?: StudioBg3dSixPassLtSettings;
@@ -713,4 +744,6 @@ export interface StudioBg3dSceneDocument {
   readonly sceneRecipe?: StudioBg3dSceneRecipeEnvelope;
   /** 측정 가이드와 표시 단위. 없는 기존 v3 문서는 이 키를 생성하지 않아 저장 바이트를 보존한다. */
   readonly measurements?: StudioBg3dMeasurementDocument;
+  /** 공유 재질 편집 정본. GPU 객체·저장소 ID는 포함하지 않는다. */
+  readonly materialEditing?: import("../contracts/studio-bg3d-material-editing").StudioBg3dMaterialEditing;
 }

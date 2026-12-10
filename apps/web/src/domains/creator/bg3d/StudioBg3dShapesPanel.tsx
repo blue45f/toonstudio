@@ -1,3 +1,4 @@
+import { StudioBg3dModelMaterialPanel } from "./StudioBg3dModelMaterialPanel";
 import { useState } from "react";
 
 import {
@@ -96,7 +97,7 @@ interface StudioBg3dShapesPanelContext {
   readonly duplicateSelectedCustomModel: () => void;
   readonly deleteSelectedCustomModel: () => void;
   readonly updateCustomModelTransform: (id: string, patch: Partial<Pick<BgCustomModelInstance, "position" | "rotation" | "scale">>, options?: { readonly snap?: boolean; }) => void;
-  readonly updateCustomModelMaterial: (id: string, update: StudioBg3dMaterialOverride | null | ((current: StudioBg3dMaterialOverride) => StudioBg3dMaterialOverride)) => void;
+  readonly updateCustomModelMaterial: (id: string, update: StudioBg3dMaterialOverride | null | ((current: StudioBg3dMaterialOverride) => StudioBg3dMaterialOverride), atomic?: boolean) => void;
   readonly DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE: StudioBg3dMaterialOverride;
   readonly selectedSemanticMaterials: StudioBg3dSemanticMaterialClassificationResult | null;
   readonly selectedCharacterPassPlan: import( "./studio-bg3d-semantic-materials").StudioBg3dSemanticRenderPassResult | null;
@@ -227,7 +228,6 @@ export function StudioBg3dShapesPanel({
     deleteSelectedCustomModel,
     updateCustomModelTransform,
     updateCustomModelMaterial,
-    DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE,
     selectedSemanticMaterials,
     selectedCharacterPassPlan,
     selectedBackgroundPassPlan,
@@ -803,123 +803,9 @@ export function StudioBg3dShapesPanel({
                         }}
                       />
 
-                      <div className="space-y-2 rounded-xl border border-line bg-card/55 p-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <label className="flex items-center gap-2 text-xs font-semibold text-fg-2">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(selectedCustomModel.materialOverride)}
-                              onChange={(event) => updateCustomModelMaterial(
-                                selectedCustomModel.id,
-                                event.target.checked ? { ...DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE } : null,
-                              )}
-                            />
-                            인스턴스 재질 편집
-                          </label>
-                          {selectedCustomModel.materialOverride ? (
-                            <button
-                              type="button"
-                              className="text-xs font-semibold text-accent hover:underline"
-                              onClick={() => updateCustomModelMaterial(selectedCustomModel.id, null)}
-                            >
-                              원본 복원
-                            </button>
-                          ) : null}
-                        </div>
-
-                        {selectedCustomModel.materialOverride ? (
-                          <div className="space-y-2 border-t border-line/70 pt-2">
-                            <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2 text-xs text-fg-3">
-                              색상 방식
-                              <select
-                                className="h-8 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
-                                value={selectedCustomModel.materialOverride.colorMode}
-                                onChange={(event) => updateCustomModelMaterial(
-                                  selectedCustomModel.id,
-                                  (current) => ({
-                                    ...current,
-                                    colorMode: event.target.value as StudioBg3dMaterialOverride["colorMode"],
-                                  }),
-                                )}
-                              >
-                                <option value="original">원본</option>
-                                <option value="multiply">곱하기</option>
-                                <option value="replace">교체</option>
-                              </select>
-                            </label>
-                            <label className="grid grid-cols-[4.5rem_2.75rem_1fr] items-center gap-2 text-xs text-fg-3">
-                              재질 색
-                              <input
-                                type="color"
-                                className="h-8 w-11 cursor-pointer rounded border border-line bg-panel"
-                                disabled={selectedCustomModel.materialOverride.colorMode === "original"}
-                                value={selectedCustomModel.materialOverride.color}
-                                onChange={(event) => updateCustomModelMaterial(
-                                  selectedCustomModel.id,
-                                  (current) => ({ ...current, color: event.target.value }),
-                                )}
-                              />
-                              <input
-                                aria-label="재질 색상 혼합 강도"
-                                type="range"
-                                min="0"
-                                max="1"
-                                step="0.01"
-                                disabled={selectedCustomModel.materialOverride.colorMode === "original"}
-                                value={selectedCustomModel.materialOverride.colorStrength}
-                                onChange={(event) => updateCustomModelMaterial(
-                                  selectedCustomModel.id,
-                                  (current) => ({ ...current, colorStrength: Number(event.target.value) }),
-                                )}
-                              />
-                            </label>
-                            <label className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-xs text-fg-3">
-                              불투명도
-                              <input
-                                type="range"
-                                min="0"
-                                max="1"
-                                step="0.01"
-                                value={selectedCustomModel.materialOverride.opacityMultiplier}
-                                onChange={(event) => updateCustomModelMaterial(
-                                  selectedCustomModel.id,
-                                  (current) => ({ ...current, opacityMultiplier: Number(event.target.value) }),
-                                )}
-                              />
-                              <span className="text-right tabular-nums text-fg-2">
-                                {Math.round(selectedCustomModel.materialOverride.opacityMultiplier * 100)}%
-                              </span>
-                            </label>
-                            <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-fg-2">
-                              <label className="flex items-center gap-1.5">
-                                <input
-                                  type="checkbox"
-                                  checked={selectedCustomModel.materialOverride.wireframe}
-                                  onChange={(event) => updateCustomModelMaterial(
-                                    selectedCustomModel.id,
-                                    (current) => ({ ...current, wireframe: event.target.checked }),
-                                  )}
-                                />
-                                와이어프레임
-                              </label>
-                              <label className="flex items-center gap-1.5">
-                                <input
-                                  type="checkbox"
-                                  checked={selectedCustomModel.materialOverride.doubleSided}
-                                  onChange={(event) => updateCustomModelMaterial(
-                                    selectedCustomModel.id,
-                                    (current) => ({ ...current, doubleSided: event.target.checked }),
-                                  )}
-                                />
-                                양면 렌더링
-                              </label>
-                            </div>
-                          </div>
-                        ) : (
-                          <p className="text-xs leading-relaxed text-fg-3">
-                            원본 재질과 텍스처는 보존한 채 이 배치에만 색, 투명도, 와이어 설정을 적용해요.
-                          </p>
-                        )}
+                      <div className="space-y-2">
+                        <StudioBg3dModelMaterialPanel key={selectedCustomModel.id} override={selectedCustomModel.materialOverride}
+                          disabled={selectedIsLocked} onChange={(update, atomic) => updateCustomModelMaterial(selectedCustomModel.id, update, atomic)} />
                         <StudioBg3dSurfaceLookBar disabled={selectedIsLocked} color={selectedCustomModel.materialOverride?.color ?? "#ffffff"} materialId={selectedCustomModel.materialOverride?.surfaceMaterialId ?? null} onSelectMaterial={(_entry, override) => { updateCustomModelMaterial(selectedCustomModel.id, override); }} onApplyLook={(look) => { updateCustomModelMaterial(selectedCustomModel.id, (current) => ({ ...current, color: look.color, colorMode: "replace", ...(look.materialId ? { surfaceMaterialId: look.materialId } : {}) })); }} />
                       </div>
 

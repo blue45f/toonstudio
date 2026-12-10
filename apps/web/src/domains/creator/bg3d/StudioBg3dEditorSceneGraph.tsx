@@ -1,9 +1,11 @@
 /* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import { StudioBg3dObjectClipboardPreview } from "./StudioBg3dObjectClipboardPreview";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import * as R from "./studio-bg3d-editor-runtime-bindings";
+import { StudioBg3dSmartPlacementPreview } from "./StudioBg3dSmartPlacementPreview";
 import {
   resolveStudioBg3dMinimumOrbitDistance,
 } from "./studio-bg3d-camera-application";
@@ -12,6 +14,14 @@ import { CaptureBridge } from "./StudioBg3dCaptureBridge";
 import { StudioBg3dInferenceController } from "./StudioBg3dInferenceController";
 import { StudioBg3dInferenceOverlay } from "./StudioBg3dInferenceOverlay";
 import { StudioBg3dHdriEnvironment } from "./StudioBg3dHdriEnvironment";
+import { StudioBg3dBackplate } from "./StudioBg3dBackplate";
+import { StudioBg3dLocalLights } from "./StudioBg3dLocalLights";
+import { StudioBg3dOutputScope } from "./StudioBg3dOutputScope";
+import { StudioBg3dSectionPlanes } from "./StudioBg3dSectionPlanes";
+import { StudioBg3dSectionPointer } from "./StudioBg3dSectionPointer";
+import { StudioBg3dDollyZoomPointer } from "./StudioBg3dDollyZoomPointer";
+import { StudioBg3dSectionGizmo } from "./StudioBg3dSectionGizmo";
+import { StudioBg3dRenderEffects } from "./StudioBg3dRenderEffects";
 import { StudioBg3dCaptureEnvironmentAuthority } from "./StudioBg3dCaptureEnvironmentAuthority";
 import { createStudioBg3dCaptureEnvironmentIntent } from "./studio-bg3d-capture-environment-intent";
 import {
@@ -307,6 +317,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
         key={id}
         instance={instance}
         cachedRoot={R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, instance.modelId, h.engineRuntime?.plan?.backend)?.root}
+        materialRendering={h.materialEditor?.rendering}
         animations={R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, instance.modelId, h.engineRuntime?.plan?.backend)?.animations ?? EMPTY_THREE_ANIMATION_CLIPS}
         selected={selectedIds.has(id)}
         capturing={isCapturing}
@@ -314,7 +325,12 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
         targetFps={deviceQuality.targetFps}
         lodBias={deviceQuality.lodBias}
         onSelect={selectSceneEntity}
-        onSurfacePick={handleSurfaceSnapPick}
+        onSurfacePick={(entityId, event) => h.materialEditor?.pickSurface(entityId, event) || handleSurfaceSnapPick(entityId, event)}
+        onComponentInteract={(entityId, object) => {
+          const handled = Boolean(h.skpInteractions?.pick(entityId, object));
+          if (handled) selectSceneEntity(entityId, false);
+          return handled;
+        }}
         onSurfacePreview={
           measurementActive ? handleMeasurementSurfacePreview : undefined
         }
@@ -360,8 +376,10 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
     || (captureBackgroundSnapshot ? captureBackgroundSnapshot.transparent : transparentInsert);
   const clearViewportTransparent =
     immersiveStagePlan?.mode === "immersive-ar" || renderedTransparentBackground;
+  const backplateActive = Boolean(renderedBackgroundSettings.backplate?.enabled && !clearViewportTransparent);
   const sceneContent = (
     <Fragment>
+      {h.objectClipboard?.preview ? <StudioBg3dObjectClipboardPreview key={h.objectClipboard.preview.id} preview={h.objectClipboard.preview} geometryPool={primitiveGeometryPool} /> : null}
       <StudioBg3dThreeRenderSettingsController render={sceneBaseDocument.render} />
       <SkyClearColorController
         clearColor={clearViewportTransparent
@@ -369,13 +387,13 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
           : getSkyPreset(renderedSkyPresetId).clearColor}
         alpha={renderedTransparentBackground ? 0 : (immersiveStagePlan?.mode === "immersive-ar" ? 0 : 1)}
       />
-      <StudioBg3dCaptureEnvironmentAuthority intent={createStudioBg3dCaptureEnvironmentIntent({ settings: renderedEnvironmentSettings, fileTier: hdriFileTier, skyPresetId: renderedSkyPresetId, panoramaRotationDegrees: renderedPanoramaRotation, immersiveAr: immersiveStagePlan?.mode === "immersive-ar", ...(renderedTransparentBackground ? { transparentBackground: true } : {}) })}>
+      <StudioBg3dCaptureEnvironmentAuthority intent={createStudioBg3dCaptureEnvironmentIntent({ settings: renderedEnvironmentSettings, fileTier: hdriFileTier, skyPresetId: renderedSkyPresetId, panoramaRotationDegrees: renderedPanoramaRotation, immersiveAr: immersiveStagePlan?.mode === "immersive-ar", backplate: renderedBackgroundSettings.backplate, backplateColor: renderedBackgroundSettings.color, localLights: sceneBaseDocument.lighting.localLights, renderEffects: sceneBaseDocument.render.effects, objectScope: sceneBaseDocument.output.objectScope, sectionPlanes: sceneBaseDocument.render.sectionPlanes, ...(renderedTransparentBackground ? { transparentBackground: true } : {}) })}>
       {immersiveStagePlan?.mode !== "immersive-ar" ? (
         <Fragment>
           <StudioBg3dScenePanorama
             presetId={renderedSkyPresetId}
             rotationDegrees={renderedPanoramaRotation}
-            environmentOwner={hdriEnvironmentActive ? "hdri" : "panorama"} backgroundOwner={hdriEnvironmentActive && renderedEnvironmentSettings.useAsBackground ? "hdri" : "panorama"}
+            environmentOwner={hdriEnvironmentActive ? "hdri" : "panorama"} backgroundOwner={backplateActive ? "backplate" : hdriEnvironmentActive && renderedEnvironmentSettings.useAsBackground ? "hdri" : "panorama"}
             transparentBackground={renderedTransparentBackground}
           />
           <StudioBg3dSceneFog background={renderedBackgroundSettings} />
@@ -384,8 +402,13 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
         <StudioBg3dHdriEnvironment
           settings={renderedEnvironmentSettings}
           fileTier={hdriFileTier} enabled={immersiveStagePlan?.mode !== "immersive-ar"}
-          transparentBackground={renderedTransparentBackground}
+          transparentBackground={renderedTransparentBackground || backplateActive}
         />
+        <StudioBg3dBackplate settings={renderedBackgroundSettings.backplate} color={renderedBackgroundSettings.color} onError={setError} />
+        <StudioBg3dOutputScope settings={sceneBaseDocument.output.objectScope} />
+        <StudioBg3dLocalLights lights={sceneBaseDocument.lighting.localLights} shadows={deviceQuality.shadows && sceneBaseDocument.render.shadows} shadowMapSize={deviceQuality.shadowMapSize} onError={setError} />
+        <StudioBg3dRenderEffects settings={sceneBaseDocument.render.effects} onError={setError} />
+        <StudioBg3dSectionPlanes planes={h.sectionAuthoring.previewPlanes ?? sceneBaseDocument.render.sectionPlanes} transient={h.sectionAuthoring.ports.editor?.dragging} points={h.sectionAuthoring.points} onStatus={h.sectionAuthoring.onStatus} />
       </StudioBg3dCaptureEnvironmentAuthority>
       <ambientLight
         color={sceneBaseDocument.lighting.ambientColor}
@@ -410,13 +433,16 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
         radius={1.25}
       />
       <BgGroundHelper visible={!immersiveSceneActive && !lineArtPreview && !isCapturing} />
-      {!immersiveSceneActive ? <BgSectionPlaneController state={sectionPlane} /> : null}
+      {!immersiveSceneActive && !effectiveIsQuadView && h.dollyZoom ? <StudioBg3dDollyZoomPointer dollyZoom={h.dollyZoom} objectsRef={primitiveObjectsRef} viewportRef={mainViewTrackRef} planes={sceneBaseDocument.render.sectionPlanes ?? []} /> : null}
+      {!immersiveSceneActive ? <StudioBg3dSectionPointer active={Boolean(h.sectionAuthoring.ports.pick) && !effectiveIsQuadView} floor={h.sectionAuthoring.ports.pick?.mode === "three-points"} objectsRef={primitiveObjectsRef} viewportRef={mainViewTrackRef} planes={sceneBaseDocument.render.sectionPlanes ?? []} onPoint={h.sectionAuthoring.onPoint} onCancel={h.sectionAuthoring.cancelPick} /> : null}
+      {h.sectionAuthoring.active && !h.sectionAuthoring.ports.pick && h.sectionAuthoring.selectedPlane && !isCapturing && !immersiveSceneActive && !effectiveIsQuadView ? (
+        <StudioBg3dSectionGizmo plane={h.sectionAuthoring.selectedPlane} mode={h.sectionAuthoring.ports.editor.mode} transform={h.sectionAuthoring.transform} orbitRef={h.mainOrbitControlsRef}
+          restoreOrbitAllowed={() => !h.cameraLensInteractionLocked() && !h.cameraNavigation?.state.restoring && !h.immersiveSceneActive && !h.placementActive && !h.measurementActive} />
+      ) : null}
       {!immersiveSceneActive ? (
         <StudioBg3dWallCutawayController
           cutawayConfig={h.wallCutawayConfig ?? DEFAULT_BG3D_WALL_CUTAWAY_CONFIG}
-          sectionPlane={sectionPlane}
           target={sceneBaseDocument.camera.target}
-          onSummaryChange={h.setSectionCapSummary}
         />
       ) : null}
       <BgScaleGuide visible={!immersiveSceneActive && scaleGuideVisible && !isCapturing} />
@@ -446,6 +472,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
       {!immersiveSceneActive && placementSession.phase === "preview" && placementPreviewAsset ? (
         <BgPlacementPreview asset={placementPreviewAsset} preview={placementSession} />
       ) : null}
+      {!immersiveSceneActive && h.selectedSmartPlacementPreview ? <StudioBg3dSmartPlacementPreview preview={h.selectedSmartPlacementPreview} /> : null}
       {staticModelBatches.map((batch: any) => (
         <BgCustomModelInstanceBatch
           key={`${batch.modelId}:${batch.key}`}
@@ -470,6 +497,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
       !surfaceSnapArmed &&
       !measurementActive &&
       !placementActive &&
+              !h.sectionAuthoring.active && !h.dollyZoom?.active &&
       firstSelectedId &&
       !selectedIsLocked &&
       effectivelyVisibleLayerIds.has(firstSelectedId) &&
@@ -589,6 +617,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
         !surfaceSnapArmed &&
         !measurementActive &&
         !placementActive &&
+                !h.sectionAuthoring.active && !h.dollyZoom?.active &&
         !firstSelectedId &&
         effectiveSelectedSharedCharacter ? (
         <StudioBg3dSharedCharacterGizmoBridge
@@ -697,7 +726,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
       enabled={
         !immersiveSceneActive
         && !isTransforming
-        && !isCapturing
+        && !isCapturing && !h.cameraNavigation?.state.restoring && !h.dollyZoom?.active
         && !placementActive
         && !measurementActive
       }

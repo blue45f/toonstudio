@@ -65,6 +65,11 @@ export interface StudioBg3dProductionBatchRuntime {
  * create a second store or bypass undo/redo, capture locks, or AI consent gates.
  */
 export interface StudioBg3dProSuiteRuntimeValue {
+  readonly outputStyle?: import("./studio-bg3d-output-style-ports").StudioBg3dOutputStylePorts;
+  readonly outputPreview?: import("./studio-bg3d-output-preview").StudioBg3dOutputPreviewPorts;
+  readonly outputPreviewActive?: boolean;
+  readonly renderEffects?: import("./studio-bg3d-render-effects-ports").StudioBg3dRenderEffectsPorts;
+  readonly dollyZoom?: import("./useStudioBg3dDollyZoom").StudioBg3dDollyZoom;
   readonly inplaceTools?: Scene3dInplaceToolsBridge;
   readonly disabled: boolean;
   /** 문서·사용자별 설정 보관 키. 안정된 저장 문서에서만 제공한다. */

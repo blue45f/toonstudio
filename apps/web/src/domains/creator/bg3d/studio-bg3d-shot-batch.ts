@@ -1,3 +1,5 @@
+import { freezePublicRenderPlan } from "./studio-bg3d-shot-batch-public-freeze";
+import { STUDIO_BG3D_SHOT_FRAMING_PROFILE, copyStudioBg3dShotAspect, hasValidStudioBg3dShotFraming, resolveStudioBg3dFrozenShotAspect, type StudioBg3dShotFramingProfile } from "./studio-bg3d-shot-framing-contract";
 import { verifyStudioBg3dShotBatchPublicRenderDigest } from "./studio-bg3d-shot-batch-public-digest";
 import { isStudioBg3dShotBatchNumberInRange, isStudioBg3dShotBatchIntegerInRange, STUDIO_BG3D_SHOT_BATCH_MAX_DIMENSION } from "./studio-bg3d-shot-batch-limits";
 import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "./studio-bg3d-lt-render";
@@ -113,6 +115,7 @@ export interface StudioBg3dShotBatchPublicRenderImplementation {
 }
 
 export interface StudioBg3dShotBatchPublicCaptureProfile {
+  readonly framingProfileId?: StudioBg3dShotFramingProfile;
   readonly exportAspectRatio?: number;
   readonly profileId: string;
   readonly ltPipelineId: string;
@@ -134,6 +137,7 @@ export interface StudioBg3dShotBatchPublicArtifactProfiles {
 }
 
 export interface StudioBg3dShotBatchPublicFrozenCaptureSpec {
+  readonly exportAspectRatio?: number | null;
   readonly width: number;
   readonly height: number;
   readonly requestedHeight: number;
@@ -385,24 +389,6 @@ function artifactPass(image: StudioBg3dShotBatchImage): StudioBg3dShotBatchPass 
   return image.pass ?? image.output ?? "beauty";
 }
 
-function freezePublicRenderPlan(
-  plan: StudioBg3dShotBatchPublicRenderPlan,
-): StudioBg3dShotBatchPublicRenderPlan {
-  Object.freeze(plan.implementation);
-  Object.freeze(plan.captureProfile);
-  Object.freeze(plan.artifactProfiles);
-  Object.freeze(plan.artifactRequests);
-  Object.freeze(plan.passes);
-  for (const shot of plan.shots) {
-    Object.freeze(shot.capture.background);
-    Object.freeze(shot.capture);
-    for (const file of shot.files) Object.freeze(file);
-    Object.freeze(shot.files);
-    Object.freeze(shot);
-  }
-  Object.freeze(plan.shots);
-  return Object.freeze(plan);
-}
 
 function snapshotPublicRenderPlan(
   value: unknown,
@@ -460,10 +446,12 @@ function snapshotPublicRenderPlan(
       "textureScale",
       "lodBias",
       ...(plan.captureProfile?.exportAspectRatio === undefined ? [] : ["exportAspectRatio"]),
+      ...(plan.captureProfile?.framingProfileId === undefined ? [] : ["framingProfileId"]),
     ]) ||
     (plan.captureProfile.exportAspectRatio !== undefined && (
       !Number.isFinite(plan.captureProfile.exportAspectRatio) || plan.captureProfile.exportAspectRatio <= 0 || plan.captureProfile.exportAspectRatio > 32
     )) ||
+    (plan.captureProfile.framingProfileId !== undefined && plan.captureProfile.framingProfileId !== STUDIO_BG3D_SHOT_FRAMING_PROFILE) ||
     !PROFILE_ID_PATTERN.test(plan.captureProfile.profileId) ||
     !PROFILE_ID_PATTERN.test(plan.captureProfile.ltPipelineId) ||
     !PROFILE_ID_PATTERN.test(plan.captureProfile.pngEncodingId) ||
@@ -527,7 +515,9 @@ function snapshotPublicRenderPlan(
       !isStudioBg3dShotBatchIntegerInRange(shot.shotIndex, 1, plan.shots.length) ||
       shotIds.has(shot.shotId) ||
       shotIndexes.has(shot.shotIndex) ||
+      !hasValidStudioBg3dShotFraming(plan.captureProfile, shot.capture) ||
       !hasExactKeys(shot.capture, [
+        ...(plan.captureProfile.framingProfileId === undefined ? [] : ["exportAspectRatio"]),
         "width",
         "height",
         "requestedHeight",
@@ -566,7 +556,7 @@ function snapshotPublicRenderPlan(
       throw new StudioBg3dShotBatchArchiveError("publicPlanFrozenShotInvalid", "type");
     }
     const resolvedSize = resolveStudioBg3dShotCaptureSize({
-      exportAspectRatio: plan.captureProfile.exportAspectRatio,
+      exportAspectRatio: resolveStudioBg3dFrozenShotAspect(plan.captureProfile, shot.capture),
       sourceWidth: plan.captureProfile.sourceWidth,
       sourceHeight: plan.captureProfile.sourceHeight,
       requestedHeight: shot.capture.requestedHeight,
@@ -620,6 +610,7 @@ function snapshotPublicRenderPlan(
       shotName: shot.shotName,
       shotIndex: shot.shotIndex,
       capture: {
+        ...copyStudioBg3dShotAspect(shot.capture),
         width: shot.capture.width,
         height: shot.capture.height,
         requestedHeight: shot.capture.requestedHeight,
@@ -669,6 +660,7 @@ function snapshotPublicRenderPlan(
       deviceProfile: plan.captureProfile.deviceProfile,
       textureScale: plan.captureProfile.textureScale,
       lodBias: plan.captureProfile.lodBias,
+      ...(plan.captureProfile.framingProfileId === undefined ? {} : { framingProfileId: plan.captureProfile.framingProfileId }),
       ...(plan.captureProfile.exportAspectRatio === undefined ? {} : { exportAspectRatio: plan.captureProfile.exportAspectRatio }),
     },
     artifactProfiles: {
@@ -747,6 +739,7 @@ export async function projectStudioBg3dShotBatchPlanForPublicArchive(
       deviceProfile: verifiedPlan.captureOwner.deviceProfile,
       textureScale: verifiedPlan.captureOwner.textureScale,
       lodBias: verifiedPlan.captureOwner.lodBias,
+      ...(verifiedPlan.captureOwner.framingProfileId === undefined ? {} : { framingProfileId: verifiedPlan.captureOwner.framingProfileId }),
       ...(verifiedPlan.captureOwner.exportAspectRatio === undefined ? {} : { exportAspectRatio: verifiedPlan.captureOwner.exportAspectRatio }),
     },
     artifactProfiles: {
@@ -765,6 +758,7 @@ export async function projectStudioBg3dShotBatchPlanForPublicArchive(
       shotName: shot.shotName,
       shotIndex: shot.shotIndex,
       capture: {
+        ...copyStudioBg3dShotAspect(shot.capture),
         width: shot.capture.width,
         height: shot.capture.height,
         requestedHeight: shot.capture.requestedHeight,

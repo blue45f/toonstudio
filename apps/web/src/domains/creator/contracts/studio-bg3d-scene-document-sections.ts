@@ -1,6 +1,12 @@
+import { parseStudioBg3dSectionPlanes } from "./studio-bg3d-section-planes";
+import { assertStudioBg3dPerspectiveLockOverride, readStudioBg3dPerspectiveLockField } from "./studio-bg3d-camera-perspective-lock";
+import { readStudioBg3dDistanceLineFields, readStudioBg3dDistanceToneFields } from "./studio-bg3d-distance-style";
 /**
  * Studio BG3D 씬 문서의 루트 섹션(카메라·렌더·배경·조명·품질·출력·예산) 및 컷 오버라이드 정규화.
  */
+import { parseStudioBg3dLocalLights } from "./studio-bg3d-local-lights";
+import { parseStudioBg3dRenderEffects } from "./studio-bg3d-render-effects";
+import { parseStudioBg3dOutputObjectScope } from "./studio-bg3d-output-object-scope";
 import {
   STUDIO_BG3D_CAMERA_DEFAULT_NEAR_CLIP,
   STUDIO_BG3D_CAMERA_DEFAULT_UP,
@@ -12,7 +18,8 @@ import {
   resolveStudioBg3dCameraUpVector,
 } from "./studio-bg3d-camera-orientation";
 import { normalizeStudioBg3dEnvironmentSettings } from "./studio-bg3d-environment-settings";
-import { normalizeStudioBg3dOutput } from "./studio-bg3d-output-settings";
+import { parseStudioBg3dBackplateSettings, parseStudioBg3dSolarSettings } from "./studio-bg3d-scenery-settings";
+import { normalizeStudioBg3dCaptureAspectRatio, normalizeStudioBg3dOutput } from "./studio-bg3d-output-settings";
 import {
   STUDIO_BG3D_INTERIOR_SUPPRESSION_DEFAULT_STRENGTH,
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
@@ -71,6 +78,7 @@ const TONE_PATTERN_SET = new Set<string>(["dot", "line", "crosshatch", "noise"])
 export function normalizeCamera(value: unknown): StudioBg3dCameraSettings {
   const hasCameraRecord = isRecord(value);
   const candidate = hasCameraRecord ? value : {};
+  const lock = readStudioBg3dPerspectiveLockField(candidate);
   let position = normalizedVec3(
     candidate.position,
     DEFAULT_STUDIO_BG3D_CAMERA_POSITION,
@@ -129,12 +137,25 @@ export function normalizeCamera(value: unknown): StudioBg3dCameraSettings {
       : resolveStudioBg3dCameraUpVector({ position, target, up: normalizedUp });
     result.up = [...resolvedUp] as StudioBg3dVec3;
   }
+  if (lock.twoPointLocked !== undefined) {
+    // 정사영으로 전환하는 명시적 시점은 수평 원근 잠금을 해제한다.
+    const enabled = lock.twoPointLocked && result.projection !== "orthographic";
+    result.twoPointLocked = enabled;
+    if (enabled) {
+      if (Math.hypot(position[0] - target[0], position[2] - target[2]) < 0.01) throw new TypeError("정수직 시점에서는 2점 투시를 유지할 수 없어요. 잠금을 해제한 뒤 시점을 바꿔 주세요.");
+      // Orbit의 pi/2 계산에서 생기는 ulp 차이는 저장 계약을 바꾸지 않는다.
+      if (Math.abs(position[1] - target[1]) > 1e-6) result.target = [target[0], position[1], target[2]];
+      result.up = [0, 1, 0];
+    }
+  }
   return result as unknown as StudioBg3dCameraSettings;
 }
 
 export function normalizeRender(value: unknown): StudioBg3dRenderSettings {
   const candidate = isRecord(value) ? value : {};
   return {
+    ...(hasOwn(candidate, "sectionPlanes") ? { sectionPlanes: parseStudioBg3dSectionPlanes(candidate.sectionPlanes) } : {}),
+    ...(hasOwn(candidate, "effects") ? { effects: parseStudioBg3dRenderEffects(candidate.effects) } : {}),
     antialias: normalizedBoolean(candidate.antialias, true),
     shadows: normalizedBoolean(candidate.shadows, true),
     exposure: boundedNumber(candidate.exposure, 1, 0.1, 8),
@@ -157,6 +178,7 @@ export function normalizeBackground(value: unknown): StudioBg3dBackgroundSetting
     // parser reject them. The render/UI boundary repairs ordering without breaking stored scenes.
     fogNear: boundedNumber(candidate.fogNear, 10, 0, MAX_WORLD_COORDINATE),
     fogFar: boundedNumber(candidate.fogFar, 50, 0, MAX_WORLD_COORDINATE * 2),
+    ...(hasOwn(candidate, "backplate") ? { backplate: parseStudioBg3dBackplateSettings(candidate.backplate) } : {}),
   };
 }
 
@@ -181,6 +203,8 @@ export function normalizeLighting(value: unknown): StudioBg3dLightingSettings {
     key: normalizeDirectionalLight(candidate.key, DEFAULT_STUDIO_BG3D_RAW_DOCUMENT.lighting.key),
     fill: normalizeDirectionalLight(candidate.fill, DEFAULT_STUDIO_BG3D_RAW_DOCUMENT.lighting.fill),
     environment: normalizeStudioBg3dEnvironmentSettings(candidate.environment),
+    ...(hasOwn(candidate, "solar") ? { solar: parseStudioBg3dSolarSettings(candidate.solar) } : {}),
+    ...(hasOwn(candidate, "localLights") ? { localLights: parseStudioBg3dLocalLights(candidate.localLights) } : {}),
   };
 }
 
@@ -251,7 +275,7 @@ function normalizeLineFields(value: unknown, onlyPresent: boolean): Record<strin
       delete result.interiorSuppressionStrength;
     }
   }
-  return result;
+  return { ...result, ...readStudioBg3dDistanceLineFields(source) };
 }
 
 /** 엄격 비교용: 정규화가 쓰지 않는 꺼짐·기본 표기(false, 의미 없는 강도, 기본 강도)의 억제 필드는 없는 것과 같다. 틀린 값은 남긴다. */
@@ -282,7 +306,7 @@ export const normalizeOutput = (value: unknown): StudioBg3dOutputSettings =>
 
 export function normalizeShotCameraOverride(value: unknown): StudioBg3dShotCameraOverride {
   const candidate = isRecord(value) ? value : {};
-  const result: Record<string, unknown> = { ...readStudioBg3dOrthographicHeightField(candidate) };
+  const result: Record<string, unknown> = { ...readStudioBg3dOrthographicHeightField(candidate), ...readStudioBg3dPerspectiveLockField(candidate) };
   if (hasOwn(candidate, "position")) {
     result.position = normalizedVec3(
       candidate.position,
@@ -338,12 +362,15 @@ export function normalizeShotCameraOverride(value: unknown): StudioBg3dShotCamer
       : normalizedUp;
     result.up = [...resolvedUp] as StudioBg3dVec3;
   }
+  assertStudioBg3dPerspectiveLockOverride(result as StudioBg3dShotCameraOverride);
   return result as StudioBg3dShotCameraOverride;
 }
 
 export function normalizeShotRenderOverride(value: unknown): StudioBg3dShotRenderOverride {
   const candidate = isRecord(value) ? value : {};
   const result: Record<string, unknown> = {};
+  if (hasOwn(candidate, "sectionPlanes")) result.sectionPlanes = parseStudioBg3dSectionPlanes(candidate.sectionPlanes);
+  if (hasOwn(candidate, "effects")) result.effects = parseStudioBg3dRenderEffects(candidate.effects);
   if (hasOwn(candidate, "antialias")) {
     result.antialias = normalizedBoolean(candidate.antialias, true);
   }
@@ -363,6 +390,7 @@ export function normalizeShotRenderOverride(value: unknown): StudioBg3dShotRende
 export function normalizeShotBackgroundOverride(value: unknown): StudioBg3dShotBackgroundOverride {
   const candidate = isRecord(value) ? value : {};
   const result: Record<string, unknown> = {};
+  if (hasOwn(candidate, "backplate")) result.backplate = parseStudioBg3dBackplateSettings(candidate.backplate);
   if (hasOwn(candidate, "mode")) {
     result.mode = normalizedEnum(candidate.mode, BACKGROUND_MODE_SET, "sky-preset");
   }
@@ -410,6 +438,8 @@ function normalizeShotDirectionalLightOverride(
 export function normalizeShotLightingOverride(value: unknown): StudioBg3dShotLightingOverride {
   const candidate = isRecord(value) ? value : {};
   const result: Record<string, unknown> = {};
+  if (hasOwn(candidate, "solar")) result.solar = parseStudioBg3dSolarSettings(candidate.solar);
+  if (hasOwn(candidate, "localLights")) result.localLights = parseStudioBg3dLocalLights(candidate.localLights);
   if (hasOwn(candidate, "ambientColor")) {
     result.ambientColor = normalizedColor(candidate.ambientColor, "#ffffff");
   }
@@ -455,12 +485,14 @@ function normalizeShotToneOutputOverride(value: unknown): StudioBg3dShotToneOutp
   if (hasOwn(candidate, "angleDegrees")) {
     result.angleDegrees = boundedNumber(candidate.angleDegrees, 45, -180, 180);
   }
-  return result as StudioBg3dShotToneOutputOverride;
+  return { ...result, ...readStudioBg3dDistanceToneFields(candidate) };
 }
 
 export function normalizeShotOutputOverride(value: unknown): StudioBg3dShotOutputOverride {
   const candidate = isRecord(value) ? value : {};
   const result: Record<string, unknown> = {};
+  if (hasOwn(candidate, "objectScope")) result.objectScope = parseStudioBg3dOutputObjectScope(candidate.objectScope);
+  if (hasOwn(candidate, "exportAspectRatio")) result.exportAspectRatio = normalizeStudioBg3dCaptureAspectRatio(candidate.exportAspectRatio);
   if (hasOwn(candidate, "transparentBackground")) {
     result.transparentBackground = normalizedBoolean(candidate.transparentBackground, false);
   }

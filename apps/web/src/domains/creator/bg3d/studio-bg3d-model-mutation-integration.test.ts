@@ -141,12 +141,12 @@ describe("Studio BG3D model placement and persistent deletion integration", () =
       "function publishPlacementSession(",
     );
     const commit = sourceBetween(
-      "function commitCustomModelPlacement(",
+      "commitInstance(asset, transform) {",
       "async function addCustomModelToScene(",
     );
     const upload = sourceBetweenIn(
       modelImportActionsSource,
-      "async function handleUploadModelFiles(",
+      "async function importModelFiles(",
       "async function handleDeleteModelFromLibrary(",
     );
     const template = sourceBetween(

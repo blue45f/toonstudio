@@ -16,6 +16,7 @@ import {
   type StudioLegacyBg3dSceneDocumentParser,
 } from "./studio-scene3d-shot-version-validator";
 import { failBudget } from "./studio-bg3d-scene-document-constants";
+import { normalizeStudioBg3dMaterialSlots } from "./studio-bg3d-material-slots";
 
 import type {
   StudioBg3dComponentRef,
@@ -362,10 +363,13 @@ export function normalizeStudioBg3dNodeOrganization(
   const tags = normalizeStudioBg3dTags(node.tags, "node", overflow);
   const componentRef = normalizeStudioBg3dComponentRef(node.componentRef);
   const surface = node.kind === "primitive" ? normalizeStudioBg3dSurfaceRef(node.surface) : undefined;
+  const materialSlots = node.kind === "model" ? normalizeStudioBg3dMaterialSlots(node.materialSlots) : undefined;
   return {
     ...(tags.length > 0 ? { tags } : {}),
     ...(componentRef ? { componentRef } : {}),
     ...(surface ? { surface } : {}),
+    ...(materialSlots ? { materialSlots } : {}),
+    ...(node.billboard === "upright" || node.billboard === "camera" ? { billboard: node.billboard } : {}),
   };
 }
 

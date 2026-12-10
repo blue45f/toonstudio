@@ -77,13 +77,13 @@ export interface StudioBg3dTwoPointPerspectiveResult {
  * 만들면 원래 타깃은 화면 중심에서 tanθ/tan(fov/2) NDC만큼 이동한다. three의
  * setViewOffset(F, F, sx·F, sy·F, F, F)는 서브창을 이미지 좌표(+y 아래)로 sy만큼 옮기므로,
  * 타깃이 화면 위쪽(Δy>0)에 있으면 sy<0(창을 위로)이어야 타깃이 프레임 안으로 돌아온다.
- * NDC 1 = 프레임 절반이라 shift 비율은 NDC 값의 ½: sy = −tanθ / (2·tan(fov/2)).
+ * NDC 1 = 프레임 절반이다. 기존 시프트와 줌을 포함하면 sy' = sy − zoom·tanθ / (2·tan(fov/2)).
  * 부호·크기는 실제 THREE.PerspectiveCamera 투영으로 회귀 테스트한다(studio-bg3d-lens.test.ts).
  *
  * 수평 거리가 0(정수직 시점)이면 보정이 정의되지 않아 null — 호출부는 조용히 무시하면 된다.
  */
 export function computeStudioBg3dTwoPointPerspective(
-  view: Pick<StudioBg3dCameraSettings, "position" | "target" | "fovDegrees">,
+  view: Pick<StudioBg3dCameraSettings, "position" | "target" | "fovDegrees"> & Partial<Pick<StudioBg3dCameraSettings, "zoom" | "lensShift">>,
 ): StudioBg3dTwoPointPerspectiveResult | null {
   const [px, py, pz] = view.position;
   const [tx, ty, tz] = view.target;
@@ -93,7 +93,9 @@ export function computeStudioBg3dTwoPointPerspective(
   const tanPitch = deltaY / horizontalDistance;
   const tanHalfFov = Math.tan((view.fovDegrees * Math.PI) / 360);
   if (!Number.isFinite(tanHalfFov) || tanHalfFov < 1e-6) return null;
-  const lensShiftY = -tanPitch / (2 * tanHalfFov);
+  const zoom = view.zoom ?? 1;
+  if (!Number.isFinite(zoom) || zoom <= 0) return null;
+  const lensShiftY = (view.lensShift?.[1] ?? 0) - zoom * tanPitch / (2 * tanHalfFov);
   if (!Number.isFinite(lensShiftY)) return null;
   return {
     target: [tx, py, tz],

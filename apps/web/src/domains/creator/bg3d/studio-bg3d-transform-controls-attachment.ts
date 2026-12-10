@@ -1,6 +1,7 @@
 import { Scene, type Object3D } from "three";
 
 import { isStudioBg3dViewportControlTarget } from "./studio-bg3d-camera-application";
+import { isStudioBg3dReservedKeyEvent } from "./studio-bg3d-scene-keyboard";
 
 import type { TransformControls } from "three-stdlib";
 
@@ -68,6 +69,7 @@ export interface StudioBg3dInterruptibleTransformControls {
 export interface StudioBg3dTransformControlsInterruptionHandlers {
   readonly onBeforeCancel?: () => void;
   readonly onDragCancel?: () => void;
+  readonly cancelOnEscape?: () => boolean;
 }
 
 /**
@@ -137,6 +139,10 @@ export function watchStudioBg3dTransformControlsInterruption(
   const onWindowBlur = () => {
     cancelActiveDrag();
   };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !handlers.cancelOnEscape?.() || isStudioBg3dReservedKeyEvent(event)) return;
+    if (cancelActiveDrag()) { event.preventDefault(); event.stopPropagation(); }
+  };
   const onVisibilityChange = () => {
     if (ownerDocument?.visibilityState === "hidden") {
       cancelActiveDrag();
@@ -150,6 +156,7 @@ export function watchStudioBg3dTransformControlsInterruption(
   ownerDocument?.addEventListener("pointermove", onPointerMoveGuard, true);
   ownerDocument?.addEventListener("visibilitychange", onVisibilityChange);
   ownerWindow?.addEventListener("blur", onWindowBlur);
+  ownerWindow?.addEventListener("keydown", onKeyDown, true);
 
   return () => {
     domElement?.removeEventListener("pointerdown", onPointerDown, true);
@@ -159,6 +166,7 @@ export function watchStudioBg3dTransformControlsInterruption(
     ownerDocument?.removeEventListener("pointermove", onPointerMoveGuard, true);
     ownerDocument?.removeEventListener("visibilitychange", onVisibilityChange);
     ownerWindow?.removeEventListener("blur", onWindowBlur);
+    ownerWindow?.removeEventListener("keydown", onKeyDown, true);
     cancelActiveDrag();
   };
 }

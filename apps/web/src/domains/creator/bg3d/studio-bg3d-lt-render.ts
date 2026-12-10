@@ -1,3 +1,7 @@
+import { isStudioBg3dDistanceLineFields, isStudioBg3dDistanceToneFields } from "../contracts/studio-bg3d-distance-style";
+import { isStudioBg3dDepthProjection } from "./studio-bg3d-depth-projection";
+import { assertStudioBg3dDistanceRaster, interpolateStudioBg3dDistance, studioBg3dLtPixelMeters, type StudioBg3dDistanceRaster } from "./studio-bg3d-lt-distance-style";
+import { studioBg3dToneNeedsDepth } from "./studio-bg3d-line-output-rules";
 import { assertStudioBg3dRasterWindow } from "./studio-bg3d-tile-plan";
 import type { StudioBg3dRasterWindow } from "./studio-bg3d-tile-plan";
 import {
@@ -45,7 +49,7 @@ export const STUDIO_BG3D_LT_RENDER_MAX_PIXELS = STUDIO_BG3D_LT_DEPTH_EDGE_MAX_PI
 
 export type { StudioBg3dLtRasterLayerRole } from "../scene-3d/studio-3d-insert-contract";
 
-export interface StudioBg3dLtRasterInput {
+export interface StudioBg3dLtRasterInput extends StudioBg3dDistanceRaster {
   /** Optional bounded tile origin; pattern phase and scale-aware thresholds use the whole frame. */
   readonly window?: StudioBg3dRasterWindow;
   readonly width: number;
@@ -102,7 +106,7 @@ export interface StudioBg3dLtRenderResult {
   readonly sixPassLtVersion?: 1;
 }
 
-interface ValidatedInput {
+interface ValidatedInput extends StudioBg3dDistanceRaster {
   readonly window?: StudioBg3dRasterWindow;
   readonly width: number;
   readonly height: number;
@@ -200,13 +204,16 @@ function validateInput(input: StudioBg3dLtRasterInput): ValidatedInput {
     assertStudioBg3dRasterWindow(window);
     if (window.width !== shape.width || window.height !== shape.height) throw new RangeError("LT tile and raster dimensions differ.");
   }
-  return { ...shape, ...(depth ? { depth } : {}), ...(normalRgba ? { normalRgba } : {}), ...(window ? { window } : {}) };
+  if (input.depthProjection !== undefined && (!depth || !isStudioBg3dDepthProjection(input.depthProjection))) throw new TypeError("잘못된 깊이 카메라 정보예요.");
+  return { ...shape, ...(input.depthProjection ? { depthProjection: input.depthProjection } : {}),
+    ...(input.linearDepth ? { linearDepth: input.linearDepth, linearDepthNearMeters: input.linearDepthNearMeters, linearDepthFarMeters: input.linearDepthFarMeters } : {}), ...(depth ? { depth } : {}), ...(normalRgba ? { normalRgba } : {}), ...(window ? { window } : {}) };
 }
 
 function validateLineSettings(line: StudioBg3dLineOutputSettings): void {
   if (typeof line !== "object" || line === null) {
     throw new TypeError("LT line settings must be an object.");
   }
+  if (!isStudioBg3dDistanceLineFields({ ...line })) throw new RangeError("거리 선 설정이 올바르지 않아요.");
   assertBoolean(line.enabled, "line.enabled");
   if (!LINE_LAYER_TYPE_SET.has(line.layerType)) {
     throw new RangeError("line.layerType must be raster or vector.");
@@ -240,6 +247,7 @@ function validateToneSettings(tone: StudioBg3dToneOutputSettings): void {
   if (typeof tone !== "object" || tone === null) {
     throw new TypeError("LT tone settings must be an object.");
   }
+  if (!isStudioBg3dDistanceToneFields({ ...tone })) throw new RangeError("거리 톤 설정이 올바르지 않아요.");
   if (!TONE_MODE_SET.has(tone.mode)) {
     throw new RangeError("tone.mode is not supported.");
   }
@@ -366,10 +374,12 @@ function patternRank(
   y: number,
   period: number,
   cosine: number,
-  sine: number
+  sine: number,
+  waveAmount = 0
 ): number {
   const horizontal = (x + 0.5) * cosine + (y + 0.5) * sine;
-  const vertical = -(x + 0.5) * sine + (y + 0.5) * cosine;
+  const vertical = -(x + 0.5) * sine + (y + 0.5) * cosine
+    + Math.sin(horizontal * Math.PI / (period * 2)) * waveAmount * period * 0.5;
   const u = fractional(horizontal / period);
   const v = fractional(vertical / period);
   const lineU = Math.min(1, Math.abs(u - 0.5) * 2);
@@ -392,8 +402,7 @@ function renderFillLayer(
   const angle = (tone.angleDegrees * Math.PI) / 180;
   const cosine = Math.cos(angle);
   const sine = Math.sin(angle);
-  const period = Math.min(256, Math.max(2, 600 / tone.frequency));
-  const antialiasWidth = Math.min(0.2, Math.max(0.03, 1 / period));
+  const fixedPeriod = Math.min(256, Math.max(2, 600 / tone.frequency));
   let hasTone = false;
 
   for (let y = 0; y < input.height; y += 1) {
@@ -437,9 +446,13 @@ function renderFillLayer(
 
       let coverage = 1 - gray;
       if (tone.mode === "screentone") coverage = Math.pow(coverage, 0.85);
-      const rank = patternRank(tone.pattern, x + (input.window?.x ?? 0), y + (input.window?.y ?? 0), period, cosine, sine);
+      const density = tone.distanceDensity;
+      const period = density ? Math.min(256, Math.max(2, 600 / interpolateStudioBg3dDistance(
+        density.nearFrequency, density.farFrequency, studioBg3dLtPixelMeters(input, index), density.referenceMeters))) : fixedPeriod;
+      const antialiasWidth = Math.min(0.2, Math.max(0.03, 1 / period));
+      const rank = patternRank(tone.pattern, x + (input.window?.x ?? 0), y + (input.window?.y ?? 0), period, cosine, sine, tone.waveAmount);
       const ink = clamp01((coverage - rank) / antialiasWidth + 0.5);
-      const alpha = Math.round(sourceAlpha * tone.opacity * ink);
+      const alpha = Math.round(sourceAlpha * tone.opacity * (tone.inkStrength ?? 1) * ink);
       if (alpha < 1) continue;
       data[offset + 3] = alpha;
       hasTone = true;
@@ -448,6 +461,13 @@ function renderFillLayer(
   return hasTone
     ? { role: tone.type === "color" ? "color" : "tone", width: input.width, height: input.height, data }
     : null;
+}
+
+/** 캡처 전·타일 초기화 때 픽셀 버퍼를 만들지 않고 동일한 설정 계약을 확인한다. */
+export function validateStudioBg3dLtRenderSettings(settings: StudioBg3dLtRenderSettings): void {
+  if (typeof settings !== "object" || settings === null) throw new TypeError("LT render settings must be an object.");
+  validateLineSettings(settings.line);
+  validateToneSettings(settings.tone);
 }
 
 /**
@@ -462,9 +482,11 @@ export function renderStudioBg3dLtLayers(
     throw new TypeError("LT render settings must be an object.");
   }
   const rawInput = validateInput(rasterInput);
-  validateLineSettings(settings.line);
-  validateToneSettings(settings.tone);
+  validateStudioBg3dLtRenderSettings(settings);
   if (settings.sixPassLt !== undefined) assertStudioBg3dSixPassLtInput(rasterInput, settings.sixPassLt);
+  if ((settings.line.enabled && settings.line.distanceWidth) || studioBg3dToneNeedsDepth(settings.tone)) {
+    assertStudioBg3dDistanceRaster(rawInput, rawInput.pixelCount);
+  }
   let input = rawInput;
   if (settings.cleanPlateSmoothing) {
     const r = Math.max(1, Math.min(8, Math.round(settings.cleanPlateRadiusPx ?? 2)));
@@ -481,7 +503,7 @@ export function renderStudioBg3dLtLayers(
 
   if (settings.line.enabled && settings.line.strength > 0) {
     const color = parseColor(settings.line.color);
-    if (settings.useWasmAcceleratedPasses && input.depth && input.normalRgba) {
+    if (settings.useWasmAcceleratedPasses && !settings.line.distanceWidth && !settings.line.widthReferenceHeight && input.depth && input.normalRgba) {
       const normXyz = new Float32Array(input.pixelCount * 3);
       for (let i = 0; i < input.pixelCount; i += 1) {
         normXyz[i * 3] = (input.normalRgba[i * 4]! / 255) * 2 - 1;
@@ -500,7 +522,7 @@ export function renderStudioBg3dLtLayers(
         textureLayer = inkLayerFromResponse("texture-line", responses.texture, input, color);
       }
     }
-    if (settings.useWasmAcceleratedPasses && settings.line.textureLineEnabled && !textureLayer) {
+    if (settings.useWasmAcceleratedPasses && !settings.line.distanceWidth && !settings.line.widthReferenceHeight && settings.line.textureLineEnabled && !textureLayer) {
       const gray = new Uint8Array(input.pixelCount);
       for (let i = 0; i < input.pixelCount; i += 1) gray[i] = Math.round(luminance[i]! * 255);
       const hair = tryWasmHairlineDarkRidgeBinarizeU8(gray, input.width, input.height, 140, 14);
@@ -516,6 +538,7 @@ export function renderStudioBg3dLtLayers(
   let fillLayer: StudioBg3dLtRasterLayer | null = null;
   if (
     settings.useWasmAcceleratedPasses
+    && !settings.tone.distanceDensity && !settings.tone.waveAmount && (settings.tone.inkStrength ?? 1) === 1
     && settings.tone.type === "pattern"
     && settings.tone.mode === "screentone"
     && settings.tone.pattern !== "noise"

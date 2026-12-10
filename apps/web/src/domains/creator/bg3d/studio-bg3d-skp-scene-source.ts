@@ -10,7 +10,8 @@ export type StudioBg3dSkpSceneSourceReason =
 
 const LEGACY_GEOMETRY_AUTHORITY = "openskp-1.3.0/buildScene+toonstudio-unit-override";
 const CURRENT_GEOMETRY_AUTHORITY = `openskp-${STUDIO_BG3D_OPENSKP_VERSION}/buildScene+toonstudio-unit-override` as const;
-type GeometryAuthority = typeof LEGACY_GEOMETRY_AUTHORITY | typeof CURRENT_GEOMETRY_AUTHORITY;
+export const STUDIO_BG3D_SKP_INSTANCED_GEOMETRY_AUTHORITY = `openskp-${STUDIO_BG3D_OPENSKP_VERSION}/buildInstancedScene+toonstudio-unit-override` as const;
+type GeometryAuthority = typeof LEGACY_GEOMETRY_AUTHORITY | typeof CURRENT_GEOMETRY_AUTHORITY | typeof STUDIO_BG3D_SKP_INSTANCED_GEOMETRY_AUTHORITY;
 
 export type StudioBg3dSkpGeometryTransform =
   | {
@@ -102,7 +103,7 @@ function readTransform(value: unknown): StudioBg3dSkpGeometryTransform | null {
     ? { status: "unknown", reason: "legacy-not-recorded" } : null;
   if (!fields(value, ["status", "authority", "sourceUnit", "sourceUpAxis", "outputUnit", "outputUpAxis", "axisMapping", "appliedUnit", "unitScaleFactor", "userSelectedUnit", "metersPerSourceUnit"])
     || value.status !== "known"
-    || (value.authority !== LEGACY_GEOMETRY_AUTHORITY && value.authority !== CURRENT_GEOMETRY_AUTHORITY)
+    || (value.authority !== LEGACY_GEOMETRY_AUTHORITY && value.authority !== CURRENT_GEOMETRY_AUTHORITY && value.authority !== STUDIO_BG3D_SKP_INSTANCED_GEOMETRY_AUTHORITY)
     || value.sourceUnit !== "inch" || value.sourceUpAxis !== "z" || value.outputUnit !== "meter" || value.outputUpAxis !== "y"
     || value.axisMapping !== "x,z,-y" || !isStudioBg3dSkpUnit(value.appliedUnit) || typeof value.userSelectedUnit !== "boolean") return null;
   if (value.appliedUnit !== "inch" && !value.userSelectedUnit) return null;

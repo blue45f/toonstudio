@@ -24,6 +24,8 @@ export const STUDIO_BG3D_SKP_WARNING_CODES = [
   "hidden-instances-included",
   "hidden-instances-excluded",
   "hidden-tags-included",
+  "hierarchy-preserved",
+  "hidden-visibility-preserved",
   "metadata-unavailable",
   "main-thread-fallback",
 ] as const;

@@ -1,3 +1,5 @@
+import { readStudioBg3dDistanceToneFields } from "./studio-bg3d-distance-style";
+import { parseStudioBg3dOutputObjectScope } from "./studio-bg3d-output-object-scope";
 import { parseStudioBg3dSixPassLtSettings } from "./studio-bg3d-six-pass-settings";
 import type { StudioBg3dLineOutputSettings, StudioBg3dOutputSettings } from "../bg3d/studio-bg3d-scene-document-types";
 
@@ -63,6 +65,7 @@ export function normalizeStudioBg3dOutput(value: unknown, normalizeLine: (value:
   const sixPassLt = hasOwn(candidate, "sixPassLt") ? parseStudioBg3dSixPassLtSettings(candidate.sixPassLt) : undefined;
   if (sixPassLt === null) throw new TypeError("6패스 LT 설정이 손상됐어요.");
   return {
+    ...(hasOwn(candidate, "objectScope") ? { objectScope: parseStudioBg3dOutputObjectScope(candidate.objectScope) } : {}),
     transparentBackground: normalizedBoolean(candidate.transparentBackground, false),
     exportHeight: boundedInteger(candidate.exportHeight, 640, 256, 4096),
     ...(exportAspectRatio === null ? {} : { exportAspectRatio }),
@@ -75,6 +78,7 @@ export function normalizeStudioBg3dOutput(value: unknown, normalizeLine: (value:
       opacity: boundedNumber(tone.opacity, 1, 0, 1),
       frequency: boundedNumber(tone.frequency, 60, 1, 200),
       angleDegrees: boundedNumber(tone.angleDegrees, 45, -180, 180),
+      ...readStudioBg3dDistanceToneFields(tone),
     },
     ...(sixPassLt ? { sixPassLt } : {}),
   };

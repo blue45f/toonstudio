@@ -155,6 +155,10 @@ export function describeStudioBg3dSkpWarning(warning: StudioBg3dSkpReportWarning
         return `SketchUp에서 숨긴 컴포넌트·그룹 ${number}개가 결과에 포함될 수 있어요. 필요 없으면 SketchUp에서 삭제한 뒤 다시 저장해 주세요.`;
       case "hidden-tags-included":
         return `숨긴 태그 ${number}개${names}의 형상이 결과에 포함될 수 있어요. 필요 없으면 SketchUp에서 삭제한 뒤 다시 저장해 주세요.`;
+      case "hierarchy-preserved":
+        return `컴포넌트·그룹 ${number}개 노드의 계층과 공유 형상을 보존했어요.`;
+      case "hidden-visibility-preserved":
+        return `숨긴 컴포넌트·태그 ${number}개 노드를 보존하고 툰스튜디오에서 원래 숨김 상태로 표시해요.`;
       case "metadata-unavailable":
         return detail === "large-file"
           ? "파일이 커서 컴포넌트, 태그, 장면 이름 읽기를 건너뛰었어요."

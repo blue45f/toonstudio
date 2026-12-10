@@ -43,7 +43,7 @@ export type {
   StudioBg3dGlbVerificationFailure, StudioBg3dGlbVerificationFailureCode, StudioBg3dGlbVerificationRequest,
   StudioBg3dGlbVerificationResult, StudioBg3dGlbVerificationSuccess, StudioBg3dJointAimConstraint,
   StudioBg3dJointPoseOverride, StudioBg3dLegacyMigrationOptions, StudioBg3dLightingSettings, StudioBg3dLineLayerType,
-  StudioBg3dLineOutputSettings, StudioBg3dMaterialColorMode, StudioBg3dMaterialOverride, StudioBg3dModelAttachment,
+  StudioBg3dLineOutputSettings, StudioBg3dMaterialColorMode, StudioBg3dMaterialOverride, StudioBg3dMaterialUvTransform, StudioBg3dModelAttachment,
   StudioBg3dModelNode, StudioBg3dMorphLayer, StudioBg3dNodeOrganization, StudioBg3dComponentRef, StudioBg3dSceneMeta,
   StudioBg3dMorphWeightOverride, StudioBg3dOutputSettings, StudioBg3dSixPassLtSettings, StudioBg3dParsedGlbMetrics,
   StudioBg3dPoseLayer, StudioBg3dPostParseBudgetRequest, StudioBg3dPrimitiveKind, StudioBg3dPrimitiveNode,

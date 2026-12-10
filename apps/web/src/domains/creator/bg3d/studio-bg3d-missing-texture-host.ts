@@ -50,6 +50,7 @@ export interface StudioBg3dMissingTexturePorts {
   >;
   readonly notice: { readonly tone: "info" | "error" | "success"; readonly message: string } | null;
   readonly busy: boolean;
+  readonly isWorking: () => boolean;
   readonly onSelectInstance: (instanceId: string) => void;
   readonly onToggleFallbackPreview: (instanceId: string, slotKey: string) => void;
   readonly onRelinkSlotFile: (
@@ -76,6 +77,7 @@ export interface StudioBg3dMissingTextureHostInput {
   readonly modelRootCacheRef: { readonly current: Map<string, ModelRootCacheEntry> };
   readonly materialBackend: StudioBg3dMaterialBackend;
   readonly busy: boolean;
+  readonly isBlocked?: () => boolean;
   readonly ensureModelRootCached: (
     modelId: string,
     session: StudioBg3dModalSession,
@@ -102,6 +104,13 @@ function disposeAllOverrides(
 export function useStudioBg3dMissingTextureHost(
   host: StudioBg3dMissingTextureHostInput,
 ): StudioBg3dMissingTexturePorts {
+  const latestHostRef = useRef(host);
+  latestHostRef.current = host;
+  const isBlocked = () => Boolean(latestHostRef.current.busy || latestHostRef.current.isBlocked?.());
+  const workingRef = useRef(0);
+  const [pendingOperations, setPendingOperations] = useState(0);
+  const beginWork = () => { workingRef.current += 1; setPendingOperations(workingRef.current); };
+  const finishWork = () => { workingRef.current -= 1; setPendingOperations(workingRef.current); };
   const [overridesByInstanceId, setOverridesByInstanceId] = useState<
     ReadonlyMap<string, StudioBg3dInstanceMissingTextureState>
   >(() => new Map());
@@ -202,12 +211,15 @@ export function useStudioBg3dMissingTextureHost(
     items,
     overridesByInstanceId,
     notice,
-    busy: host.busy,
+    busy: host.busy || pendingOperations > 0,
+    isWorking: () => workingRef.current > 0,
     onSelectInstance: (instanceId: string) => {
+      if (isBlocked()) return;
       host.setSelectedSharedCharacterElementId?.(null);
       host.setSelectedIds(new Set([instanceId]));
     },
     onToggleFallbackPreview: (instanceId: string, slotKey: string) => {
+      if (isBlocked()) return;
       setOverridesByInstanceId((previous) => {
         const next = new Map(previous);
         const currentInstance = next.get(instanceId) ?? {};
@@ -230,10 +242,12 @@ export function useStudioBg3dMissingTextureHost(
       slotSummaryLabel: string,
       file: File,
     ) => {
+      if (isBlocked() || workingRef.current > 0) return;
       const session = host.modalAssetSessionRef.current;
+      beginWork();
       try {
         const texture = await decodeStudioBg3dRelinkTextureFile(file, slot);
-        if (session && !host.isModalAssetSessionCurrent(session)) {
+        if (isBlocked() || host.modalAssetSessionRef.current !== session || (session && !host.isModalAssetSessionCurrent(session))) {
           disposeStudioBg3dRelinkedTexture(texture);
           return;
         }
@@ -266,6 +280,8 @@ export function useStudioBg3dMissingTextureHost(
               ? error.message
               : "선택한 이미지를 연결하지 못했어요. PNG·JPG·WebP 파일로 다시 시도해 주세요.",
         });
+      } finally {
+        finishWork();
       }
     },
     onClearSlotRelink: (
@@ -273,6 +289,7 @@ export function useStudioBg3dMissingTextureHost(
       slotKey: string,
       slotSummaryLabel: string,
     ) => {
+      if (isBlocked()) return;
       setOverridesByInstanceId((previous) => {
         const currentInstance = previous.get(instanceId);
         const existing = currentInstance?.[slotKey];
@@ -296,9 +313,10 @@ export function useStudioBg3dMissingTextureHost(
     },
     onRetryOriginalSource: async (modelId: string, instanceLabel: string) => {
       const session = host.modalAssetSessionRef.current;
-      if (!session || !host.isModalAssetSessionCurrent(session) || host.busy) return;
-      if (retryingModelIds.has(modelId)) return;
+      if (!session || !host.isModalAssetSessionCurrent(session) || isBlocked()) return;
+      if (workingRef.current > 0 || retryingModelIds.has(modelId)) return;
 
+      beginWork();
       setRetryingModelIds((prev) => new Set([...prev, modelId]));
       const cache = host.modelRootCacheRef.current;
       const previousEntries = new Map<string, ModelRootCacheEntry>();
@@ -316,15 +334,18 @@ export function useStudioBg3dMissingTextureHost(
             readonly throwIfRevoked: () => void;
           }) => {
             lease.throwIfRevoked();
+            if (isBlocked()) throw new Error("장면 작업이 시작돼 텍스처 복구를 중단했어요.");
             await host.ensureModelRootCached(
               modelId,
               session,
-              lease.isCurrent,
+              () => lease.isCurrent() && !isBlocked(),
               lease.signal,
             );
             lease.throwIfRevoked();
+            if (isBlocked()) throw new Error("장면 작업이 시작돼 텍스처 복구를 중단했어요.");
           },
           () => {
+            if (isBlocked()) throw new Error("장면 작업이 시작돼 텍스처 복구를 중단했어요.");
             const reloaded = readStudioBg3dModelCacheEntry(
               cache,
               modelId,
@@ -365,6 +386,7 @@ export function useStudioBg3dMissingTextureHost(
           message: `${instanceLabel} 원본을 다시 불러오지 못해 현재 대체 미리보기를 그대로 유지했어요.`,
         });
       } finally {
+        finishWork();
         setRetryingModelIds((prev) => {
           const next = new Set(prev);
           next.delete(modelId);

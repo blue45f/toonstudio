@@ -1,3 +1,4 @@
+import { StudioBg3dModelFacing } from "./StudioBg3dModelFacing";
 /* eslint-disable shadcn/no-raw-colors -- R3F 장면 노드(지면 원반·눈금 안내·라인아트 채움과 선)의 색은 three.js 재질 데이터이지 CSS 색이 아니라 UI 토큰 대상이 아니다. 예외 원장: docs/SHADCN_RAW_COLORS_EXCEPTIONS.md */
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
@@ -30,6 +31,7 @@ import {
 } from "./studio-bg3d-camera-orientation";
 import { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
 import { readStudioBg3dCameraOrthographicHeight } from "./studio-bg3d-orthographic-frustum";
+import { readStudioBg3dPerspectiveLock, releaseStudioBg3dPerspectiveOrbit, synchronizeStudioBg3dPerspectiveOrbit, type StudioBg3dPerspectiveOrbit } from "./studio-bg3d-perspective-lock";
 import { resolveStudioBg3dPrimitiveCc0PbrSpread } from "./studio-bg3d-cc0-pbr-texture-loader";
 import { updateStudioBg3dStandardMaterialShaderTopology } from "./studio-bg3d-material-shader-topology";
 import { CAMERA_PRESETS, DEFAULT_CAMERA_TARGET } from "./studio-bg3d-editor-derivations";
@@ -118,13 +120,22 @@ export function SkyClearColorController({
   return null;
 }
 
-type OrbitLike = { object?: THREE.Camera; target?: THREE.Vector3; update?: () => void } | null;
+type OrbitLike = StudioBg3dPerspectiveOrbit & { object?: THREE.Camera; target?: THREE.Vector3; update?: () => void } | null;
 
 /* Owns imperative camera/control updates so rerenders never reset the user's Orbit target. */
 export function BgViewportController({ onReady, viewportElementRef }: { onReady: (api: BgViewportApi | null) => void; viewportElementRef?: RefObject<HTMLElement | null> }) {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as OrbitLike;
   const viewportSize = useThree((s) => s.size);
+  // 포털은 같은 크기도 새 객체로 게시한다. 크기 갱신을 카메라/controls 소유자 교체로 취급하지 않는다.
+  const viewportSizeRef = useRef(viewportSize);
+  viewportSizeRef.current = viewportSize;
+  useLayoutEffect(() => {
+    if (controls?.object !== camera) return;
+    synchronizeStudioBg3dPerspectiveOrbit(camera, controls);
+    return () => releaseStudioBg3dPerspectiveOrbit(camera, controls);
+  }, [camera, controls]);
+  useFrame(() => { if (controls?.object === camera) synchronizeStudioBg3dPerspectiveOrbit(camera, controls); }, -2);
 
   useEffect(() => {
     // Drei가 새 카메라의 controls를 등록하기 전에는 복원 pending을 소비하지 않는다.
@@ -135,7 +146,7 @@ export function BgViewportController({ onReady, viewportElementRef }: { onReady:
     const readViewportSize = () => {
       const rect = viewportElementRef?.current?.getBoundingClientRect();
       return rect && Number.isFinite(rect.width) && Number.isFinite(rect.height) && rect.width > 0 && rect.height > 0
-        ? rect : viewportSize;
+        ? rect : viewportSizeRef.current;
     };
     const readView = (): StudioBg3dCameraSettings => {
       const target = controls?.target ?? new THREE.Vector3(...DEFAULT_CAMERA_TARGET);
@@ -154,10 +165,12 @@ export function BgViewportController({ onReady, viewportElementRef }: { onReady:
           ] as const
         : null;
       const orthographicHeight = readStudioBg3dCameraOrthographicHeight(camera);
+      const twoPointLocked = readStudioBg3dPerspectiveLock(camera);
       return {
         position,
         target: targetTuple,
         fovDegrees,
+        ...(twoPointLocked !== undefined ? { twoPointLocked } : {}),
         projection: camera instanceof THREE.OrthographicCamera ? "orthographic" : "perspective",
         zoom: camera.zoom,
         ...(orthographicHeight !== undefined ? { orthographicHeight } : {}),
@@ -184,6 +197,7 @@ export function BgViewportController({ onReady, viewportElementRef }: { onReady:
         if (!up) return false;
         return applyStudioBg3dViewToThreeCamera(camera, controls, {
           ...currentView,
+          twoPointLocked: false,
           position: preset.position,
           target: preset.target,
           up,
@@ -228,7 +242,7 @@ export function BgViewportController({ onReady, viewportElementRef }: { onReady:
       },
     });
     return () => onReady(null);
-  }, [camera, controls, onReady, viewportElementRef, viewportSize]);
+  }, [camera, controls, onReady, viewportElementRef]);
 
   return null;
 }
@@ -322,9 +336,9 @@ export function BgPlacementPreview({
   preview: StudioBg3dPlacementPreviewState;
 }) {
   const safeSize = asset.size.map((value) => (
-    Number.isFinite(value) ? Math.max(0.08, Math.abs(value)) : 0.08
+    Number.isFinite(value) ? Math.max(0.008, Math.abs(value) * preview.placement.scaleFactor) : 0.008
   )) as [number, number, number];
-  const halfHeight = safeSize[1] / 2;
+  const halfHeight = safeSize[1] / 2 + 0.01;
   const { worldNormal, worldPosition, yawDegrees } = preview.placement;
   const normal = new THREE.Vector3(...worldNormal).normalize();
   const orientation = new THREE.Quaternion()
@@ -521,31 +535,8 @@ export function BgPrimitiveMesh({ prim, geometryPool, lineArt, showEdges, select
 
   const visible = isBgObjectVisible(prim);
 
-  return (
-    <group
-      ref={groupRef}
-      position={prim.position}
-      rotation={prim.rotation}
-      scale={prim.scale}
-      userData={{
-        studioBg3dEntityId: prim.id,
-        studioBg3dEntityKind: "primitive",
-        studioBg3dSelected: selected,
-      }}
-      visible={visible}
-      {...(visible ? {
-        onClick: (e: ThreeEvent<MouseEvent>) => {
-          e.stopPropagation();
-          if (onSurfacePick(prim.id, e)) return;
-          onSelect(prim.id, e.shiftKey || e.metaKey || e.ctrlKey);
-        },
-        onPointerMove: (event: ThreeEvent<PointerEvent>) => {
-          onSurfacePreview?.(event);
-          if (event.buttons > 0) handlePaintPointer?.("move")(event);
-        },
-        ...(handlePaintPointer ? { onPointerDown: handlePaintPointer("down"), onPointerUp: handlePaintPointer("up") } : {}),
-      } : {})}
-    >
+  const presentation = (
+    <>
       <mesh geometry={geometry} castShadow receiveShadow>
         {lineArt ? (
           <meshBasicMaterial color="#ffffff" polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
@@ -582,6 +573,35 @@ export function BgPrimitiveMesh({ prim, geometryPool, lineArt, showEdges, select
           />
         </lineSegments>
       ) : null}
+    </>
+  );
+
+  return (
+    <group
+      ref={groupRef}
+      position={prim.position}
+      rotation={prim.rotation}
+      scale={prim.scale}
+      userData={{
+        studioBg3dEntityId: prim.id,
+        studioBg3dEntityKind: "primitive",
+        studioBg3dSelected: selected,
+      }}
+      visible={visible}
+      {...(visible ? {
+        onClick: (e: ThreeEvent<MouseEvent>) => {
+          e.stopPropagation();
+          if (onSurfacePick(prim.id, e)) return;
+          onSelect(prim.id, e.shiftKey || e.metaKey || e.ctrlKey);
+        },
+        onPointerMove: (event: ThreeEvent<PointerEvent>) => {
+          onSurfacePreview?.(event);
+          if (event.buttons > 0) handlePaintPointer?.("move")(event);
+        },
+        ...(handlePaintPointer ? { onPointerDown: handlePaintPointer("down"), onPointerUp: handlePaintPointer("up") } : {}),
+      } : {})}
+    >
+      {prim.billboard ? <StudioBg3dModelFacing mode={prim.billboard}>{presentation}</StudioBg3dModelFacing> : presentation}
       {children}
     </group>
   );

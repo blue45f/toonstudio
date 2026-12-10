@@ -153,6 +153,8 @@ describe("모델 배치 호스트 ↔ 추론 서비스", () => {
     const h: Record<string, unknown> = {
       placementSessionRef: { current: begun.state },
       setPlacementSession: (state: unknown) => published.push(state),
+      placementPreviewAsset: { modelId: "storage-1", name: "배치 모델", size: [1, 1, 1], localInsertionPoint: [0, 0, 0] },
+      setError: vi.fn(),
       transitionStudioBg3dPlacementSession,
       ...(inferPlacementTarget ? { inferPlacementTarget } : {}),
     };

@@ -4,6 +4,8 @@
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import * as R from "./studio-bg3d-editor-runtime-bindings";
+import { patchStudioBg3dLtStyle } from "./studio-bg3d-lt-style-edit";
+import { captureStudioBg3dLtStylePreview, type StudioBg3dLtStylePreviewHost } from "./studio-bg3d-lt-style-preview";
 import type { StudioBg3dSixPassLtSettings } from "./studio-bg3d-scene-document-types";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { studioBg3dDocumentRequiresSixPassReader } from "../contracts/studio-bg3d-six-pass-settings";
@@ -528,34 +530,39 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
     setError(null);
     return true;
   };
-  function updateLtLineSettings(patch: Partial<StudioBg3dLineOutputSettings>) {
-    setSceneBaseDocument((current: StudioBg3dSceneDocument) => {
-      const candidate: StudioBg3dSceneDocument = {
-        ...current,
-        output: {
-          ...current.output,
-          line: { ...current.output.line, ...patch },
-        },
-      };
-      return canonicalSceneDocument(candidate) ?? current;
-    });
-    setError(null);
+  function commitLtStyle(patch: { readonly line?: Partial<StudioBg3dLineOutputSettings>; readonly tone?: Partial<StudioBg3dToneOutputSettings> }) {
+    if (captureInFlightRef.current || h.isRestoringScene || isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)) return;
+    const next = patchStudioBg3dLtStyle(sceneBaseDocument, patch);
+    if (JSON.stringify(next.output) === JSON.stringify(sceneBaseDocument.output)) return;
+    commitImmediateHistoryTransition(primitives, customModels, next, undefined, { label: "선·톤 설정", source: "inspector" });
+    setSceneBaseDocument(next); setError(null);
   }
+  function updateLtLineSettings(patch: Partial<StudioBg3dLineOutputSettings>) { commitLtStyle({ line: patch }); }
   h.updateLtLineSettings = updateLtLineSettings;
-  function updateLtToneSettings(patch: Partial<StudioBg3dToneOutputSettings>) {
-    setSceneBaseDocument((current: StudioBg3dSceneDocument) => {
-      const candidate: StudioBg3dSceneDocument = {
-        ...current,
-        output: {
-          ...current.output,
-          tone: { ...current.output.tone, ...patch },
-        },
-      };
-      return canonicalSceneDocument(candidate) ?? current;
-    });
-    setError(null);
-  }
+  function updateLtToneSettings(patch: Partial<StudioBg3dToneOutputSettings>) { commitLtStyle({ tone: patch }); }
   h.updateLtToneSettings = updateLtToneSettings;
+  const ltStylePreview: StudioBg3dLtStylePreviewHost = {
+    readViewKey: () => JSON.stringify(viewportApiRef.current?.readView() ?? sceneBaseDocument.camera),
+    readReferenceHeight: () => viewportBoxSize?.height || 640,
+    render: (document, signal) => {
+      const session = modalAssetSessionRef.current;
+      return captureStudioBg3dLtStylePreview({ document, signal, readCapture: () => captureRef.current,
+        isActive: () => componentActiveRef.current && modalAssetSessionRef.current === session,
+        waitForPaint: waitForStudioBg3dPaintFrame,
+        acquire: () => {
+          if (captureInFlightRef.current || h.isRestoringScene || isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)) return null;
+          const previous = lineArtPreview;
+          captureInFlightRef.current = true; setLineArtPreview(false); setIsCapturing(true);
+          return () => {
+            if (modalAssetSessionRef.current !== session) return;
+            captureInFlightRef.current = false;
+            if (componentActiveRef.current) { setLineArtPreview(previous); setIsCapturing(false); }
+          };
+        },
+      });
+    },
+  };
+  h.ltStylePreview = ltStylePreview;
   function updateLtExportHeight(exportHeight: number) {
     setSceneBaseDocument((current: StudioBg3dSceneDocument) => {
       const candidate: StudioBg3dSceneDocument = {

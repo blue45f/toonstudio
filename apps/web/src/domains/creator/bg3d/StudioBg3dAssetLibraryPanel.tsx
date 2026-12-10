@@ -60,7 +60,7 @@ const MODEL_FILE_ACCEPT =
   ".glb,.gltf,.obj,.fbx,.dae,.stl,.ply,.3ds,.skp,.mtl,.bin,.png,.jpg,.jpeg,.webp,model/gltf-binary,model/gltf+json,model/obj,model/stl";
 
 const CONTROL_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 type AssetFilter = "all" | "usable" | "review";
 type AssetClassification = "character" | "creature" | "prop";
@@ -342,7 +342,7 @@ export function StudioBg3dAssetLibraryPanel({
         ref={fileInputRef}
         accept={MODEL_FILE_ACCEPT}
         aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dAssetLibraryPanel", "ko", "3D 모델 및 연결 파일 선택")}
-        className="sr-only"
+        hidden
         multiple
         type="file"
         onChange={(event) => {
@@ -373,7 +373,7 @@ export function StudioBg3dAssetLibraryPanel({
           : t("studio.bg3dPanelStatus.assetLibrary.importModels", "3D 모델 및 연결 파일 가져오기")}
       </button>
       <details className="group mt-2 rounded-xl border border-line bg-card/60 open:bg-card">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-bold text-fg marker:content-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-bold text-fg marker:content-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           <ShieldCheck size={14} className="shrink-0 text-accent" aria-hidden />
           <span className="min-w-0 flex-1 truncate">이용 권리 기록</span>
           <span className="max-w-[60%] shrink truncate text-xs font-semibold text-fg-3" title={rightsHeader}>
@@ -424,13 +424,13 @@ export function StudioBg3dAssetLibraryPanel({
                 maxLength={160}
                 placeholder="예: ACON3D 구매 라이선스"
                 aria-invalid={!trimmedLicenseName || undefined}
-                className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 onChange={(event) => setLicenseName(event.target.value)}
               />
             </label>
           ) : null}
 
-          <label className="mt-2 flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 sm:min-h-9">
+          <label className="mt-2 flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2">
             <input
               type="checkbox"
               checked={rightsStatus !== "unknown" && commercialUse}
@@ -440,7 +440,7 @@ export function StudioBg3dAssetLibraryPanel({
             />
             상업 작품에 사용할 수 있음
           </label>
-          <label className="mt-1.5 flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 sm:min-h-9">
+          <label className="mt-1.5 flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2">
             <input
               type="checkbox"
               checked={attributionRequired}
@@ -458,7 +458,7 @@ export function StudioBg3dAssetLibraryPanel({
                 maxLength={160}
                 placeholder="예: 모델 제작자 · 라이선스명"
                 aria-invalid={!trimmedAttribution || undefined}
-                className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 onChange={(event) => setAttribution(event.target.value)}
               />
             </label>
@@ -538,7 +538,7 @@ export function StudioBg3dAssetLibraryPanel({
           aria-controls={MODEL_RESULTS_ID}
           placeholder={t("studio.bg3dScene.library.searchPlaceholder", "모델 이름, 형식, 컴포넌트, 태그, 장면 이름 검색…")}
           spellCheck={false}
-          className="min-h-11 w-full rounded-lg border border-line bg-card py-1.5 pl-8 pr-2 text-xs text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+          className="min-h-11 w-full rounded-lg border border-line bg-card py-1.5 pl-8 pr-2 text-xs text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onChange={(event) => {
             setQuery(event.target.value);
             setVisibleCount(ASSET_BATCH_SIZE);
@@ -554,7 +554,7 @@ export function StudioBg3dAssetLibraryPanel({
             aria-pressed={filter === option.id}
             aria-controls={MODEL_RESULTS_ID}
             className={cx(
-              "min-h-11 rounded-lg border px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
+              "min-h-11 rounded-lg border px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               filter === option.id
                 ? "border-accent/55 bg-accent-soft text-accent"
                 : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -577,7 +577,7 @@ export function StudioBg3dAssetLibraryPanel({
             aria-pressed={classificationFilter === option.id}
             aria-controls={MODEL_RESULTS_ID}
             className={cx(
-              "min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
+              "min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               classificationFilter === option.id
                 ? "border-accent/55 bg-accent-soft text-accent"
                 : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",

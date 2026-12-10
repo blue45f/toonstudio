@@ -3,7 +3,9 @@
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
+import { updateStudioBg3dModelMaterial, type StudioBg3dModelMaterialUpdate } from "./studio-bg3d-model-material-edit";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
+import { useStudioBg3dOutputObjectRegistry } from "./useStudioBg3dOutputObjectRegistry";
 import type { BgCustomModelInstance, BgPrimitive, StudioBg3dAnimationPlayback, StudioBg3dCameraSettings, StudioBg3dConstraintLayer, StudioBg3dMaterialOverride, StudioBg3dMorphLayer, StudioBg3dPoseLayer } from "./studio-bg3d-editor-runtime-bindings";
 import { ensureStudio3dGradeHistory, pushStudio3dGradeCommand } from "./studio-bg3d-grade-history-bridge";
 import { captureStudio3dPlatesFromAdapter } from "./studio-bg3d-grade-plates-production";
@@ -439,26 +441,18 @@ export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
   ) {
     if (!isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0])) return;
     if (typeof patchOrField === "string" && (typeof optionsOrAxis !== "number" || typeof axisValue !== "number" || !Number.isFinite(axisValue))) return;
-    setCustomModels((prev: BgCustomModelInstance[]) => {
-      const nextModels = applyBgCustomModelTransformUpdate(prev, id, patchOrField, optionsOrAxis, axisValue, snapSettings);
-      if (physicsRuntimeSourceRef.current) {
-        physicsRuntimeSourceRef.current = { ...physicsRuntimeSourceRef.current, customModels: nextModels };
-      }
-      return nextModels;
-    });
+    setCustomModels((prev: BgCustomModelInstance[]) =>
+      applyBgCustomModelTransformUpdate(prev, id, patchOrField, optionsOrAxis, axisValue, snapSettings),
+    );
   }
   h.updateCustomModelTransform = updateCustomModelTransform;
-  function updateCustomModelMaterial(
-    id: string,
-    update: StudioBg3dMaterialOverride | null | ((current: StudioBg3dMaterialOverride) => StudioBg3dMaterialOverride),
-  ) {
-    setCustomModels((prev: BgCustomModelInstance[]) => prev.map((model: BgCustomModelInstance) => {
-      if (model.id !== id) return model;
-      if (update === null) return { ...model, materialOverride: undefined };
-      const current = model.materialOverride ?? DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE;
-      const materialOverride = typeof update === "function" ? update(current) : update;
-      return { ...model, materialOverride: { ...materialOverride } };
-    }));
+  function updateCustomModelMaterial(id: string, update: StudioBg3dModelMaterialUpdate, atomic = false) {
+    if (!isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0]) || captureInFlightRef.current || h.cameraLensInteractionLocked?.()) return;
+    const live = physicsRuntimeSourceRef.current;
+    const next = updateStudioBg3dModelMaterial(live, id, update);
+    if (!next) return;
+    if (atomic) commitImmediateHistoryTransition(live.primitives, next, live.document);
+    replaceCanonicalDocumentState({ customModels: next });
   }
   h.updateCustomModelMaterial = updateCustomModelMaterial;
   function updateCustomModelAnimation(
@@ -949,12 +943,5 @@ export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
     }
   }
   h.focusSelectedEntity = focusSelectedEntity;
-  const registerPrimitiveRef = useCallback((id: string, obj: R.THREE.Group | null) => {
-    const current = primitiveObjectsRef.current.get(id) ?? null;
-    if (current === obj) return;
-    if (obj) primitiveObjectsRef.current.set(id, obj);
-    else primitiveObjectsRef.current.delete(id);
-    setRefTick((n: number) => n + 1);
-  }, [primitiveObjectsRef, setRefTick]);
-  h.registerPrimitiveRef = registerPrimitiveRef;
+  h.registerPrimitiveRef = useStudioBg3dOutputObjectRegistry(primitiveObjectsRef, setRefTick);
 }

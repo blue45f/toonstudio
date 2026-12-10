@@ -13,9 +13,9 @@
 
 import { StudioBg3dSkpParseError } from "./studio-bg3d-skp-contract";
 
-export interface StudioBg3dSkpPrimitive {
+export interface StudioBg3dSkpPrimitive<Positions extends Float32Array | Float64Array = Float32Array> {
   /** [x, y, z, ...] 미터·Y-up */
-  readonly positions: Float32Array;
+  readonly positions: Positions;
   readonly normals: Float32Array;
   /** [u, v, ...] */
   readonly uvs: Float32Array;
@@ -34,7 +34,7 @@ function invalidGeometry(message: string): StudioBg3dSkpParseError {
 }
 
 /** 프리미티브의 배열 길이와 인덱스 범위를 검증하고 정점 수를 돌려준다. */
-export function validateStudioBg3dSkpPrimitive(primitive: StudioBg3dSkpPrimitive): number {
+export function validateStudioBg3dSkpPrimitive(primitive: StudioBg3dSkpPrimitive<Float32Array | Float64Array>): number {
   const { positions, normals, uvs, indices, materialIndex } = primitive;
   if (!Number.isSafeInteger(materialIndex) || materialIndex < 0) {
     throw invalidGeometry("변환 결과의 재질 번호가 올바르지 않아요.");

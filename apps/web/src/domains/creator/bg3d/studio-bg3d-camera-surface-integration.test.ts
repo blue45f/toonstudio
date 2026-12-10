@@ -75,7 +75,8 @@ describe("Studio BG3D Camera vNext and surface snap integration", () => {
     ]);
     expect(finish).toContain("cameraLensGestureLatestViewRef.current = null");
     expect(finish).toContain("commitCameraLensView(beforeView, nextDocument)");
-    expect(source).toContain("if (cameraLensGestureBeforeViewRef.current) return;");
+    expect(source).toContain("scheduleStudioBg3dSceneHistoryCheckpoint({");
+    expect(source).toContain("isBlocked: () => captureInFlightRef.current || Boolean(cameraLensGestureBeforeViewRef.current)");
     expect(source.match(/onChangeEnd=\{finishCameraLensGesture\}/gu)).toHaveLength(3);
     expect(source).toContain("onPointerUp={onChangeEnd}");
     expect(source).toContain("{ preserveBeforeCamera: true }");
@@ -84,7 +85,7 @@ describe("Studio BG3D Camera vNext and surface snap integration", () => {
   it("fits the eligible selection through the live projection and records one camera command", () => {
     const fit = sourceBetween(
       "function focusSelectedEntity()",
-      "const registerPrimitiveRef",
+      "h.focusSelectedEntity = focusSelectedEntity",
     );
     const commit = sourceBetween(
       "function commitCameraViewCommand(",
@@ -112,15 +113,12 @@ describe("Studio BG3D Camera vNext and surface snap integration", () => {
   });
 
   it("keeps primitive ref registration stable across React commits", () => {
-    const registration = sourceBetween(
-      "const registerPrimitiveRef = useCallback(",
-      "h.registerPrimitiveRef = registerPrimitiveRef",
-    );
-
-    expect(registration).toContain("const current = primitiveObjectsRef.current.get(id) ?? null");
-    expect(registration).toContain("if (current === obj) return");
-    expect(registration).toContain("setRefTick((n: number) => n + 1)");
-    expect(registration).toContain("}, [primitiveObjectsRef, setRefTick])");
+    const registration = readFileSync(new URL("./useStudioBg3dOutputObjectRegistry.ts", import.meta.url), "utf8");
+    expect(source).toContain("h.registerPrimitiveRef = useStudioBg3dOutputObjectRegistry(primitiveObjectsRef, setRefTick)");
+    expect(registration).toContain("return useCallback(");
+    expect(registration).toContain("if ((objectsRef.current.get(id) ?? null) === object) return");
+    expect(registration).toContain("notify((revision) => revision + 1)");
+    expect(registration).toContain("}, [objectsRef, notify])");
   });
 
   it("routes every zoom button through one projection-aware, undoable command", () => {
@@ -213,7 +211,8 @@ describe("Studio BG3D Camera vNext and surface snap integration", () => {
 
   it("consumes armed surface clicks before normal selection for all render paths", () => {
     expect(source.match(/if \(onSurfacePick\([^\n]+\)\) return;/gu)).toHaveLength(3);
-    expect(source.match(/onSurfacePick=\{handleSurfaceSnapPick\}/gu)).toHaveLength(3);
+    expect(source.match(/onSurfacePick=\{handleSurfaceSnapPick\}/gu)).toHaveLength(2);
+    expect(source).toContain("onSurfacePick={(entityId, event) => h.materialEditor?.pickSurface(entityId, event) || handleSurfaceSnapPick(entityId, event)}");
     expect(source).toContain("if (surfaceSnapArmedRef.current)");
     expect(source).toContain("붙일 수 있는 3D 객체의 표면을 클릭해 주세요.");
   });

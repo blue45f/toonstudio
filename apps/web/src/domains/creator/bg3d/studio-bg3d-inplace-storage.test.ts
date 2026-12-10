@@ -24,6 +24,7 @@ import type { StudioBg3dKtx2Renderer } from "./studio-bg3d-ktx2-renderer-runtime
 import type { StudioBg3dResolvedDeviceQuality } from "./studio-bg3d-device-quality";
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 import { studioBg3dModelCacheKey, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
+import { createStudioBg3dImplicitMaterialDefinition } from "../contracts/studio-bg3d-material-editing";
 
 const seam = vi.hoisted(() => ({
   save: vi.fn(),
@@ -237,6 +238,17 @@ function fixture(sourceRestriction?: StudioBg3dModelSourceRestrictionV1, backend
 }
 beforeEach(() => vi.clearAllMocks());
 describe("existing BG3D storage/history derivative bridge", () => {
+  it.each(["shared", "slot"])("%s 표면 재질을 쓰는 모델은 원본 바이트 교체 전에 거부한다", (mode) => {
+    const f = fixture(), live = f.context.live.current, model = live.customModels[0]; if (!model) throw new Error("모델 없음");
+    const definition = createStudioBg3dImplicitMaterialDefinition({ attachmentHash: sourceHash, materialKey: "gltf:0" });
+    f.context.live.current = { ...live, document: { ...live.document, materialEditing: { version: 1, definitions: [definition] } },
+      customModels: live.customModels.map((item) => item.id === model.id && mode === "slot" ? { ...item,
+        materialSlots: [{ surfaceId: "mesh:0:slot:0", materialId: definition.id }] } : item) };
+    expect(() => readStudioBg3dInplaceSelection(f.context)).toThrow(/재질/);
+    expect(seam.save).not.toHaveBeenCalled(); expect(seam.admit).not.toHaveBeenCalled();
+    f.context.live.current = live;
+    expect(() => readStudioBg3dInplaceSelection(f.context)).not.toThrow();
+  });
   it("service-only 출처도 가공·적용하되 실제 제한 receipt를 파생 저장에 넘긴다", async () => {
     const f = fixture({ version: 1, modelFileExport: "service-only", origin: null, parent: null });
     const prepared = await f.prepare();

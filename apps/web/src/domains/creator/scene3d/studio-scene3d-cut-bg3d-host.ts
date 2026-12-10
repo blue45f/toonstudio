@@ -56,6 +56,7 @@ export interface StudioScene3dCutBg3dEditorHost {
     current: StudioScene3dCutAssetPreparation["cache"];
   };
   readonly viewportHostRef?: { readonly current: HTMLElement | null };
+  readonly recoveryQuality?: { readonly active: boolean };
   readonly physicsRuntimeSourceRef?: {
     readonly current: { readonly revision: number };
   };
@@ -405,7 +406,8 @@ export function createStudioScene3dCutBg3dHost(
             signal,
             quality: resolveDeviceQuality(
               document,
-              h.viewportHostRef?.current ?? null
+              h.viewportHostRef?.current ?? null,
+              "edit", h.recoveryQuality?.active === true,
             ),
             renderer: modelRenderer, materialBackend,
             cache: h.modelRootCacheRef.current,

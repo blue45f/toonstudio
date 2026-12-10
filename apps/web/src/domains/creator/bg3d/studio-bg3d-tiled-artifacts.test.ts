@@ -58,7 +58,8 @@ function cut(
       y * rect.width * 4,
     );
   }
-  return { width: rect.width, height: rect.height, rgba, depth, normalRgba };
+  return { width: rect.width, height: rect.height, rgba, depth, normalRgba,
+    ...(full.depthProjection ? { depthProjection: full.depthProjection } : {}) };
 }
 async function decode(png: Blob) {
   const bytes = Buffer.from(await png.arrayBuffer());
@@ -93,6 +94,35 @@ async function decode(png: Blob) {
   return { width, height, rgba };
 }
 describe("streaming row PNG", () => {
+  it.each([2, 8])("거리 선·톤과 화면 기준 폭 %spx를 작은 타일로 PNG 인코딩해도 전체 프레임과 같은 픽셀을 만든다", async (widthPx) => {
+    const full: StudioBg3dCapturedRaster = { ...fixture(231, 193),
+      depthProjection: { kind: "orthographic", nearMeters: 0, farMeters: 100 } };
+    const defaults = createDefaultStudioBg3dSceneDocument().output;
+    const settings = {
+      line: { ...defaults.line, enabled: true, widthPx, smoothing: 1, depthEnabled: true,
+        depthOutlineOnly: false, textureLineEnabled: true, textureLineStrength: 1,
+        interiorSuppressionEnabled: true, interiorSuppressionStrength: 0.4,
+        widthReferenceHeight: 64, distanceWidth: { nearPx: 8, farPx: 1, referenceMeters: 60 } },
+      tone: { ...defaults.tone, mode: "screentone" as const, type: "pattern" as const,
+        angleDegrees: 37, waveAmount: 0.6, inkStrength: 0.8,
+        distanceDensity: { nearFrequency: 120, farFrequency: 30, referenceMeters: 70 } },
+    };
+    const expected = renderStudioBg3dLtLayers(full, settings);
+    const processor = new StudioBg3dTiledArtifactProcessor({
+      width: full.width, height: full.height, tileWidth: 53, bandHeight: 37,
+      passes: ["main-line", "texture-line", "tone"], settings,
+    });
+    for (const tile of processor.plan.tiles) await processor.append(tile.index, cut(full, tile.capture));
+    const result = await processor.finish();
+    expect(result.images).toHaveLength(expected.layers.length);
+    for (const image of result.images) {
+      const layer = expected.layers.find((candidate) => candidate.role === image.pass);
+      if (!layer) throw new Error(`${image.pass} 전체 프레임 없음`);
+      const actual = await decode(image.png);
+      expect(actual.rgba, image.pass).toEqual(new Uint8Array(layer.data));
+    }
+  });
+
   it("encodes top-down RGBA across independent bands with correct straight alpha", async () => {
     const input = fixture(51, 37);
     const writer = new StudioBg3dStreamingPng(51, 37);

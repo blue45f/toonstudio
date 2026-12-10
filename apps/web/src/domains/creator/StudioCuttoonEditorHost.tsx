@@ -254,16 +254,8 @@ import {
   type StudioAssetFavoriteState,
 } from "./studio-asset-favorites";
 import { studioTransferCanInsert, studioTransferHasFiles } from "./studio-asset-transfer";
-import {
-  clearStudioDropIndicator,
-  handleStudioCanvasDragLeave,
-  handleStudioCanvasDragOver,
-  placeStudioCanvasDroppedImages,
-  planStudioCanvasMultiFileDrop,
-  runStudioCanvasDropImport,
-  studioCanvasDropUnsupportedMessage,
-  type StudioCanvasDropImportPlan,
-} from "./canvas/studio-canvas-drop-import";
+import { clearStudioDropIndicator, handleStudioCanvasDragLeave, handleStudioCanvasDragOver } from "./canvas/studio-canvas-drop-feedback";
+import type { StudioCanvasDropImportPlan } from "./canvas/studio-canvas-drop-import";
 import {
   EFFECT_EMOJIS,
   filterAssetsByLabel,
@@ -6724,7 +6716,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }
 
   /** 캔버스에 놓은 작업·3D·VRM 파일은 지연 로드 경계를 지키며 알맞은 핸들러로 넘긴다. */
-  const importDroppedStudioDocument = (plan: StudioCanvasDropImportPlan) => runStudioCanvasDropImport(
+  const importDroppedStudioDocument = (plan: StudioCanvasDropImportPlan, runImport: typeof import("./canvas/studio-canvas-drop-import").runStudioCanvasDropImport) => runImport(
     plan,
     { psd: handleImportPsd, interchange: handleImportInterchangeArchive, brushPack: handleBrushPackImportFromMenu,
       scene3d: () => { setBg3dInitialDataUrl(undefined); setBg3dInitialScene(undefined); setBg3dInitialElementId(undefined); setBg3dOpen(true); },
@@ -6763,16 +6755,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         return;
       }
     }
-    const multiDropPlan = hasFiles && !assetData && !insertData ? planStudioCanvasMultiFileDrop(droppedFiles) : null;
-    if (multiDropPlan?.primaryImport) {
-      importDroppedStudioDocument({ kind: "import", target: multiDropPlan.primaryImport.target, file: multiDropPlan.primaryImport.file });
-      return;
-    }
-    if (multiDropPlan && multiDropPlan.images.length === 0) {
-      setError(multiDropPlan.errorMessage ?? studioCanvasDropUnsupportedMessage());
-      return;
-    }
-
     const dropStagePoint = () => {
       const rect = wrap.getBoundingClientRect();
       const pointer = projectStudioClientPointToDocument(cx, cy)
@@ -6811,15 +6793,27 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       return addEl({ ...placed, ...(isAnimatedGif ? { isAnimatedGif: true } : {}), ...elementPatch });
     };
 
-    // 1) 외부 이미지 파일 드롭(단일·다중) — 확장자·크기 검증을 통과한 이미지를 차례로 배치.
-    if (multiDropPlan && multiDropPlan.images.length > 0) {
-      const targetPageId = activePage.id, targetMasterEditMode = masterEditMode;
-      await placeStudioCanvasDroppedImages(multiDropPlan.images, multiDropPlan.rejected.length, dropStagePoint(), {
-        loadImage: (file) => loadStudioCanvasImageFile(file),
-        isScopeCurrent: () => isStudioPasteScopeCurrent({ mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current, targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current }),
-        placeAt: ({ src, width, height, isAnimatedGif }, point) => placeAt(src, width, height, isAnimatedGif, undefined, point),
-        setNotice: setStatusNotice, setError, fallbackErrorMessage: t("studio.hostStatus.imageAddFailed", "이미지를 추가하지 못했어요."),
-      });
+    if (hasFiles && !assetData) {
+      const targetPageId = activePage.id, targetMasterEditMode = masterEditMode, point = dropStagePoint();
+      const isScopeCurrent = () => isStudioPasteScopeCurrent({ mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current, targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current });
+      const runtime = await import("./canvas/studio-canvas-drop-import").catch(() => null);
+      if (!isScopeCurrent()) return;
+      if (!runtime) {
+        setError(t("studio.hostStatus.dropImportUnavailable", "파일 가져오기를 열지 못했어요. 다시 놓아 주세요."));
+        return;
+      }
+      const plan = runtime.planStudioCanvasMultiFileDrop(droppedFiles);
+      if (plan.primaryImport) {
+        importDroppedStudioDocument({ kind: "import", ...plan.primaryImport }, runtime.runStudioCanvasDropImport);
+      } else if (!plan.images.length) {
+        setError(plan.errorMessage ?? runtime.studioCanvasDropUnsupportedMessage());
+      } else {
+        await runtime.placeStudioCanvasDroppedImages(plan.images, plan.rejected.length, point, {
+          loadImage: (file) => loadStudioCanvasImageFile(file), isScopeCurrent,
+          placeAt: ({ src, width, height, isAnimatedGif }, target) => placeAt(src, width, height, isAnimatedGif, undefined, target),
+          setNotice: setStatusNotice, setError, fallbackErrorMessage: t("studio.hostStatus.imageAddFailed", "이미지를 추가하지 못했어요."),
+        });
+      }
       return;
     }
 

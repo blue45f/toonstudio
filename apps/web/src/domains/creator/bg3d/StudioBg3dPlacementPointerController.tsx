@@ -10,8 +10,9 @@ import {
   isStudioBg3dPointInCameraDepth,
 } from "./studio-bg3d-camera-application";
 import { STUDIO_BG3D_PLACEMENT_MAX_WORLD_COORDINATE } from "./studio-bg3d-placement-session";
+import { beginStudioBg3dPlacementNormalDrag, resolveStudioBg3dPlacementNormalDrag, type StudioBg3dPlacementNormalDrag } from "./studio-bg3d-placement-normal-drag";
 
-import type { StudioBg3dPlacementPointerTarget } from "./studio-bg3d-placement-session";
+import type { StudioBg3dPlacementPointerTarget, StudioBg3dPlacementPose } from "./studio-bg3d-placement-session";
 
 /** Set this on preview meshes, handles, grids, and other helpers that must never receive placement. */
 export const STUDIO_BG3D_PLACEMENT_RAYCAST_IGNORE_USER_DATA_KEY =
@@ -31,9 +32,12 @@ export interface StudioBg3dPlacementPointerControllerProps {
   /** Only canonical scene model/primitive roots belong in this registry. */
   readonly objectsRef: StudioBg3dPlacementObjectsRef;
   readonly onMove: (target: StudioBg3dPlacementPointerTarget, shiftKey: boolean) => void;
-  readonly onCommit: (target: StudioBg3dPlacementPointerTarget, shiftKey: boolean) => void;
+  readonly onCommit: (target: StudioBg3dPlacementPointerTarget, shiftKey: boolean, repeat: boolean) => void;
   readonly onCancel: () => void;
   readonly onRotate: (direction: StudioBg3dPlacementRotationDirection) => void;
+  readonly onScale?: (factor: number) => void;
+  readonly readPlacement?: () => StudioBg3dPlacementPose | null;
+  readonly excludedNodeIds?: ReadonlySet<string>;
 }
 
 export interface StudioBg3dPlacementViewportRect {
@@ -49,6 +53,7 @@ export interface StudioBg3dPlacementPointerRaycastInput {
   readonly clientY: number;
   readonly objects: ReadonlyMap<string, THREE.Object3D>;
   readonly rect: StudioBg3dPlacementViewportRect;
+  readonly excludedNodeIds?: ReadonlySet<string>;
 }
 
 export interface StudioBg3dPlacementRaycastScratch {
@@ -58,6 +63,7 @@ export interface StudioBg3dPlacementRaycastScratch {
   readonly raycaster: THREE.Raycaster;
   readonly roots: THREE.Object3D[];
   readonly rootSet: Set<THREE.Object3D>;
+  readonly excludedSet: Set<THREE.Object3D>;
 }
 
 export function createStudioBg3dPlacementRaycastScratch(): StudioBg3dPlacementRaycastScratch {
@@ -68,6 +74,7 @@ export function createStudioBg3dPlacementRaycastScratch(): StudioBg3dPlacementRa
     raycaster: new THREE.Raycaster(),
     roots: [],
     rootSet: new Set<THREE.Object3D>(),
+    excludedSet: new Set<THREE.Object3D>(),
   };
 }
 
@@ -103,7 +110,9 @@ function isSupportedSurfaceObject(object: THREE.Object3D): boolean {
 function findEligibleMappedRoot(
   object: THREE.Object3D,
   roots: ReadonlySet<THREE.Object3D>,
+  excluded: ReadonlySet<THREE.Object3D>,
 ): THREE.Object3D | null {
+  for (let ancestor: THREE.Object3D | null = object; ancestor; ancestor = ancestor.parent) if (excluded.has(ancestor)) return null;
   let current: THREE.Object3D | null = object;
   while (current) {
     if (!current.visible || isRaycastIgnored(current)) return null;
@@ -116,10 +125,13 @@ function findEligibleMappedRoot(
 function prepareRaycastRoots(
   objects: ReadonlyMap<string, THREE.Object3D>,
   scratch: StudioBg3dPlacementRaycastScratch,
+  excludedNodeIds?: ReadonlySet<string>,
 ): void {
   scratch.roots.length = 0;
   scratch.rootSet.clear();
-  for (const object of objects.values()) {
+  scratch.excludedSet.clear();
+  for (const [id, object] of objects) {
+    if (excludedNodeIds?.has(id)) { scratch.excludedSet.add(object); continue; }
     if (!object?.isObject3D || scratch.rootSet.has(object) || !isVisibleRaycastRoot(object)) continue;
     scratch.rootSet.add(object);
     scratch.roots.push(object);
@@ -166,28 +178,14 @@ export function resolveStudioBg3dPlacementPointerTarget(
   input: StudioBg3dPlacementPointerRaycastInput,
   scratch = createStudioBg3dPlacementRaycastScratch(),
 ): StudioBg3dPlacementPointerTarget | null {
-  const pointer = readNormalizedPointer(input, scratch.normalizedPointer);
   const camera = input.camera;
-  if (
-    !pointer ||
-    !camera?.isCamera ||
-    !finiteMatrix(camera.matrixWorld) ||
-    !finiteMatrix(camera.projectionMatrix)
-  ) return null;
-
-  try {
-    scratch.raycaster.setFromCamera(pointer, camera);
-  } catch {
-    return null;
-  }
-  if (!hasFiniteRay(scratch.raycaster.ray)) return null;
-
-  prepareRaycastRoots(input.objects, scratch);
+  if (!resolveStudioBg3dPlacementPointerRay(input, scratch)) return null;
+  prepareRaycastRoots(input.objects, scratch, input.excludedNodeIds);
   scratch.intersections.length = 0;
   try {
     scratch.raycaster.intersectObjects(scratch.roots, true, scratch.intersections);
     for (const intersection of scratch.intersections) {
-      if (!findEligibleMappedRoot(intersection.object, scratch.rootSet)) continue;
+      if (!findEligibleMappedRoot(intersection.object, scratch.rootSet, scratch.excludedSet)) continue;
       if (!isSupportedSurfaceObject(intersection.object)) continue;
       if (!isStudioBg3dPointInCameraDepth(camera, intersection.point)) continue;
 
@@ -219,6 +217,17 @@ export function resolveStudioBg3dPlacementPointerTarget(
   });
 }
 
+export function resolveStudioBg3dPlacementPointerRay(
+  input: Pick<StudioBg3dPlacementPointerRaycastInput, "camera" | "clientX" | "clientY" | "rect">,
+  scratch = createStudioBg3dPlacementRaycastScratch(),
+): THREE.Ray | null {
+  const pointer = readNormalizedPointer(input, scratch.normalizedPointer), camera = input.camera;
+  if (!pointer || !camera?.isCamera || !finiteMatrix(camera.matrixWorld) || !finiteMatrix(camera.projectionMatrix)) return null;
+  try { scratch.raycaster.setFromCamera(pointer, camera); }
+  catch { return null; }
+  return hasFiniteRay(scratch.raycaster.ray) ? scratch.raycaster.ray : null;
+}
+
 function blockPlacementPointerDown(event: PointerEvent): void {
   if (event.cancelable) event.preventDefault();
   event.stopPropagation();
@@ -236,6 +245,9 @@ export function StudioBg3dPlacementPointerController({
   onCommit,
   onCancel,
   onRotate,
+  onScale,
+  readPlacement,
+  excludedNodeIds,
 }: StudioBg3dPlacementPointerControllerProps) {
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
@@ -246,6 +258,9 @@ export function StudioBg3dPlacementPointerController({
   const emitCommit = useEffectEvent(onCommit);
   const emitCancel = useEffectEvent(onCancel);
   const emitRotate = useEffectEvent(onRotate);
+  const emitScale = useEffectEvent((factor: number) => onScale?.(factor));
+  const readPose = useEffectEvent(() => readPlacement?.() ?? null);
+  const canScale = onScale !== undefined, hasPoseReader = readPlacement !== undefined;
 
   useEffect(() => {
     if (!active || !canvas?.addEventListener) return undefined;
@@ -254,16 +269,25 @@ export function StudioBg3dPlacementPointerController({
     if (!ownerWindow) return undefined;
 
     let disposed = false;
+    let normalDrag: StudioBg3dPlacementNormalDrag | null = null, rotationWheel = 0;
     const scratch = createStudioBg3dPlacementRaycastScratch();
-    const readTarget = (event: PointerEvent): StudioBg3dPlacementPointerTarget | null => {
+    const readTarget = (event: Pick<PointerEvent, "clientX" | "clientY" | "shiftKey">): StudioBg3dPlacementPointerTarget | null => {
       const objects = objectsRef.current;
       if (disposed || !objects) return null;
+      const rect = canvas.getBoundingClientRect();
+      if (event.shiftKey && hasPoseReader) {
+        const ray = resolveStudioBg3dPlacementPointerRay({ camera, clientX: event.clientX, clientY: event.clientY, rect }, scratch), placement = readPose();
+        if (!ray || !placement) return null;
+        normalDrag ??= beginStudioBg3dPlacementNormalDrag({ placement, ray, camera, clientY: event.clientY, viewportHeight: rect.height });
+        return normalDrag ? resolveStudioBg3dPlacementNormalDrag(normalDrag, ray, event.clientY) : null;
+      }
+      normalDrag = null;
       return resolveStudioBg3dPlacementPointerTarget({
         camera,
         clientX: event.clientX,
         clientY: event.clientY,
         objects,
-        rect: canvas.getBoundingClientRect(),
+        rect, excludedNodeIds,
       }, scratch);
     };
     const handlePointerMove = (event: PointerEvent) => {
@@ -282,10 +306,26 @@ export function StudioBg3dPlacementPointerController({
       const target = readTarget(event);
       if (!target) return;
       if (event.pointerType === "touch") emitMove(target, event.shiftKey);
-      else emitCommit(target, event.shiftKey);
+      else emitCommit(target, event.shiftKey, event.ctrlKey && !event.metaKey && !event.altKey);
+    };
+    const handleWheel = (event: WheelEvent) => {
+      if (disposed || event.defaultPrevented || event.metaKey || event.shiftKey || event.altKey === event.ctrlKey
+        || isStudioBg3dViewportControlTarget(event.target) || (event.ctrlKey && !canScale)) return;
+      const focused = canvas.ownerDocument.activeElement;
+      if (focused?.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-studio-shortcut-boundary="true"]')) return;
+      const rect = canvas.getBoundingClientRect();
+      if (!resolveStudioBg3dPlacementPointerRay({ camera, clientX: event.clientX, clientY: event.clientY, rect }, scratch)) return;
+      const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1);
+      if (!Number.isFinite(pixels) || pixels === 0) return;
+      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+      if (event.ctrlKey) { emitScale(Math.exp(-Math.max(-400, Math.min(400, pixels)) * 0.0015)); return; }
+      rotationWheel += Math.max(-400, Math.min(400, pixels));
+      const steps = Math.trunc(rotationWheel / 100); rotationWheel -= steps * 100;
+      for (let i = 0; i < Math.abs(steps); i++) emitRotate(steps > 0 ? "clockwise" : "counter-clockwise");
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (disposed || isStudioBg3dReservedKeyEvent(event)) return;
+      if (event.key === "Shift" && !event.repeat) normalDrag = null;
       if (event.key === "Escape") {
         if (event.repeat) return;
         event.preventDefault();
@@ -309,20 +349,26 @@ export function StudioBg3dPlacementPointerController({
       event.stopPropagation();
       emitRotate(direction);
     };
+    const handleKeyUp = (event: KeyboardEvent) => { if (event.key === "Shift") normalDrag = null; };
 
     pointerEventTarget.addEventListener("pointermove", handlePointerMove, { capture: true, passive: true });
     pointerEventTarget.addEventListener("pointerdown", handlePointerDown, { capture: true, passive: false });
+    pointerEventTarget.addEventListener("wheel", handleWheel, { capture: true, passive: false });
     ownerWindow.addEventListener("keydown", handleKeyDown, true);
+    ownerWindow.addEventListener("keyup", handleKeyUp, true);
     return () => {
       disposed = true;
       pointerEventTarget.removeEventListener("pointermove", handlePointerMove, true);
       pointerEventTarget.removeEventListener("pointerdown", handlePointerDown, true);
+      pointerEventTarget.removeEventListener("wheel", handleWheel, true);
       ownerWindow.removeEventListener("keydown", handleKeyDown, true);
+      ownerWindow.removeEventListener("keyup", handleKeyUp, true);
       scratch.intersections.length = 0;
       scratch.roots.length = 0;
       scratch.rootSet.clear();
+      scratch.excludedSet.clear();
     };
-  }, [active, camera, canvas, connectedEventTarget, objectsRef]);
+  }, [active, camera, canvas, connectedEventTarget, objectsRef, excludedNodeIds, hasPoseReader, canScale]);
 
   return null;
 }

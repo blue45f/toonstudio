@@ -208,6 +208,9 @@ export function applyStudioBg3dGlbTexturePaint(
       texture.offset.copy(originalMap.offset);
       texture.center.copy(originalMap.center);
       texture.rotation = originalMap.rotation;
+      texture.channel = originalMap.channel;
+      texture.matrixAutoUpdate = originalMap.matrixAutoUpdate;
+      texture.matrix.copy(originalMap.matrix);
       texture.anisotropy = originalMap.anisotropy;
       paintedTextures.push(texture);
       touchedMaterials.push({ material, originalMap });

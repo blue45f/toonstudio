@@ -1,8 +1,8 @@
 import { captureStudioBg3dRaster } from "./studio-bg3d-capture-adapter";
+import { observeStudioBg3dCaptureSubmission } from "./studio-bg3d-capture-submission";
 import { acquireStudioBg3dCaptureEnvironmentForAdapter } from "./studio-bg3d-capture-environment-adapter";
 import { attachStudioBg3dCaptureEnvironmentReceipt } from "./studio-bg3d-capture-environment-receipt";
 import {
-  createStudioBg3dTilePlan,
   STUDIO_BG3D_TILE_PROFILE,
 } from "./studio-bg3d-tile-plan";
 import { validateStudioBg3dTiledOptions } from "./studio-bg3d-tiled-artifact-contract";
@@ -90,7 +90,7 @@ export async function buildStudioBg3dTiledImages(input: {
   readonly timeoutMs?: number;
 }): Promise<StudioBg3dTiledArtifactResult> {
   if (input.signal?.aborted) throw aborted();
-  const { options } = validateStudioBg3dTiledOptions({
+  const { options, plan } = validateStudioBg3dTiledOptions({
     ...input.options,
     includeDepth: input.includeDepth,
     includeNormals: input.includeNormals,
@@ -98,7 +98,6 @@ export async function buildStudioBg3dTiledImages(input: {
   // Snapshot canonical setting records; queued UI edits must not change an output's meaning.
   const ownedOptions = structuredClone(options);
   const background = { ...input.background };
-  const plan = createStudioBg3dTilePlan(ownedOptions);
   if (!input.adapter.createTiledCapture)
     throw new Error("This renderer does not support exact tiled capture.");
   const environmentReady = acquireStudioBg3dCaptureEnvironmentForAdapter(input.adapter, input);
@@ -124,7 +123,6 @@ export async function buildStudioBg3dTiledImages(input: {
     stopped = true;
     worker?.terminate();
     closeWait?.(aborted());
-    session.dispose();
   };
   input.signal?.addEventListener("abort", abort, { once: true });
   const checkpoint = async () => {
@@ -234,9 +232,10 @@ export async function buildStudioBg3dTiledImages(input: {
     );
     for (const tile of plan.tiles) {
       await checkpoint();
+      const submission = observeStudioBg3dCaptureSubmission(request => session.capture(request, tile.capture));
       const adapter: StudioBg3dCaptureAdapter = {
         ...input.adapter,
-        capture: (request) => session.capture(request, tile.capture),
+        capture: submission.capture,
       };
       const raster = await captureStudioBg3dRaster(
         adapter,
@@ -248,7 +247,7 @@ export async function buildStudioBg3dTiledImages(input: {
           ...(input.includeNormals ? { includeNormals: true } : {}),
         },
         { signal: input.signal, timeoutMs: deadline },
-      );
+      ).finally(submission.wait);
       await checkpoint();
       const transfers = [
         raster.rgba.buffer,

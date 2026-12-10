@@ -65,6 +65,7 @@ export interface StudioBg3dGlbTexturePaintHostInput {
   readonly setCustomModels: Dispatch<SetStateAction<BgCustomModelInstance[]>>;
   /** 선택 모델의 캐시된 원본 루트(내보내기 원본 텍스처 조회용). 없으면 null. */
   readonly cachedRoot: unknown | null;
+  readonly isBlocked?: () => boolean;
 }
 
 const INVALID_PAINTABILITY = (): StudioBg3dGlbPaintability =>
@@ -86,6 +87,8 @@ export function useStudioBg3dGlbTexturePaintHost(
   brushRef.current = brush;
   const setCustomModelsRef = useRef(input.setCustomModels);
   setCustomModelsRef.current = input.setCustomModels;
+  const isBlockedRef = useRef(input.isBlocked);
+  isBlockedRef.current = input.isBlocked;
 
   const instanceId = input.instance?.id ?? null;
   const modelId = input.instance?.modelId ?? null;
@@ -138,8 +141,9 @@ export function useStudioBg3dGlbTexturePaintHost(
       sessionRef.current = new StudioBg3dGlbTexturePaintSession({
         brush: brushRef.current,
         onCommitStroke: (targetKey, stroke) => {
+          if (isBlockedRef.current?.()) return;
           setCustomModelsRef.current((previous) =>
-            previous.map((model) => {
+            isBlockedRef.current?.() ? previous : previous.map((model) => {
               if (model.id !== id) return model;
               const next = appendStudioBg3dGlbPaintStroke(
                 model.modelTexturePaint ?? null,
@@ -185,8 +189,9 @@ export function useStudioBg3dGlbTexturePaintHost(
   }, [input.cachedRoot, effectiveTarget]);
 
   const onPaintChange = (id: string, paint: StudioBg3dModelTexturePaint | null) => {
+    if (isBlockedRef.current?.()) return;
     input.setCustomModels((previous) =>
-      previous.map((model) => {
+      isBlockedRef.current?.() ? previous : previous.map((model) => {
         if (model.id !== id) return model;
         return paint
           ? { ...model, modelTexturePaint: paint }
@@ -199,6 +204,7 @@ export function useStudioBg3dGlbTexturePaintHost(
     paintActive && input.instance && paintability?.status === "paintable"
       ? (id: string, event: unknown, phase: StudioBg3dGlbPaintPointerPhase) => {
           if (id !== instanceIdRef.current) return;
+          if (isBlockedRef.current?.()) { sessionRef.current?.cancel(); return; }
           ensureSession(id).handlePointer(phase, event);
         }
       : undefined;
@@ -207,7 +213,7 @@ export function useStudioBg3dGlbTexturePaintHost(
     instance: input.instance,
     paintability,
     paintActive,
-    onPaintActiveChange: setPaintActive,
+    onPaintActiveChange: (active) => { if (!active || !isBlockedRef.current?.()) setPaintActive(active); },
     brush,
     onBrushChange: setBrush,
     activeTargetKey: effectiveTarget?.targetKey ?? null,

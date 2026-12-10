@@ -12,7 +12,11 @@ const MESSAGES: Readonly<Record<StudioBg3dSceneGlbGraphErrorCode, string>> = {
   "build-failed": "현재 표시 장면의 독립 GLB 그래프를 만들지 못했어요.",
 };
 export class StudioBg3dSceneGlbGraphError extends Error {
-  constructor(readonly code: StudioBg3dSceneGlbGraphErrorCode, readonly nodeIds: readonly string[] = [], readonly reason?: string) { super(MESSAGES[code]); }
+  constructor(readonly code: StudioBg3dSceneGlbGraphErrorCode, readonly nodeIds: readonly string[] = [], readonly reason?: string) {
+    super(reason === "billboard-nonuniform-parent-shear"
+      ? "카메라를 향하는 모델의 축별 배율을 GLB 회전으로 보존할 수 없어요. 모델과 부모의 배율을 모든 축에서 같게 맞추거나 표시 방향을 고정해 주세요."
+      : MESSAGES[code]);
+  }
 }
 export function assertSceneGlbActive(signal?: AbortSignal): void {
   if (signal?.aborted) throw new StudioBg3dSceneGlbGraphError("aborted");

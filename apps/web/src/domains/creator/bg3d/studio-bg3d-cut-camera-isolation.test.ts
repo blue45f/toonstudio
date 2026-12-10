@@ -158,8 +158,8 @@ describe("studio-bg3d-cut-camera-isolation — 공유 배경 3컷 카메라 격�
     };
 
     // [검증 단계 A] 저장 전: 2·3컷 카메라 값 불변
-    expect(mutatedDoc.shots?.find((s) => s.id === "cut-2")?.camera).toEqual(cut2InitialCam);
-    expect(mutatedDoc.shots?.find((s) => s.id === "cut-3")?.camera).toEqual(cut3InitialCam);
+    expect(mutatedDoc.shots?.find((s) => s.id === "cut-2")?.camera).toEqual({ ...cut2InitialCam, twoPointLocked: false });
+    expect(mutatedDoc.shots?.find((s) => s.id === "cut-3")?.camera).toEqual({ ...cut3InitialCam, twoPointLocked: false });
 
     // [검증 단계 B] 컷 전환 직후: applyStudioBg3dShot으로 2·3컷 전환 시 원본 구도 유지
     expect(applyStudioBg3dShot(mutatedDoc, "cut-2")?.camera).toEqual(cut2InitialCam);

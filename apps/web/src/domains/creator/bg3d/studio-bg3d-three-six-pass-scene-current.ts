@@ -78,7 +78,9 @@ export function createStudioBg3dThreeSixPassSceneGuard(scene: THREE.Scene, rende
     });
     for (const material of materials) {
       values.push(material);
-      record(material, new Set(["_listeners", "uniformsNeedUpdate"]));
+      // Three는 양면 BLEND를 앞·뒤로 그릴 때 side를 복원하면서도 셰이더 version을 올린다.
+      // 실제 표면 입력은 계속 비교하되 이 렌더 파생 카운터를 사용자 편집으로 오인하지 않는다.
+      record(material, new Set(["_listeners", "uniformsNeedUpdate", "version"]));
     }
     for (const texture of textures) {
       values.push(texture, texture.version, texture.source, texture.source.version);

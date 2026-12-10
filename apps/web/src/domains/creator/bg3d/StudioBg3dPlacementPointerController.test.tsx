@@ -64,6 +64,7 @@ function makePointerEvent(
     readonly isPrimary?: boolean;
     readonly pointerType?: string;
     readonly shiftKey?: boolean;
+    readonly ctrlKey?: boolean;
   } = {},
 ): PointerEvent {
   const event = new MouseEvent(type, {
@@ -73,6 +74,7 @@ function makePointerEvent(
     clientX: overrides.clientX ?? 110,
     clientY: overrides.clientY ?? 70,
     shiftKey: overrides.shiftKey ?? false,
+    ctrlKey: overrides.ctrlKey ?? false,
   });
   Object.defineProperties(event, {
     isPrimary: { configurable: true, value: overrides.isPrimary ?? true },
@@ -114,6 +116,13 @@ afterEach(() => {
 });
 
 describe("Studio BG3D placement raycast", () => {
+  it("선택한 자식은 등록된 부모의 재귀 raycast에서도 제외해 자기 표면에 달라붙지 않는다", () => {
+    const parent = new THREE.Group(), selected = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial());
+    selected.position.y = 1; parent.add(selected); parent.updateWorldMatrix(true, true);
+    const target = resolveStudioBg3dPlacementPointerTarget({ camera: makeCamera(), clientX: 110, clientY: 70,
+      objects: new Map<string, THREE.Object3D>([["parent", parent], ["selected", selected]]), excludedNodeIds: new Set(["selected"]), rect: VIEWPORT_RECT });
+    expect(target).toEqual({ floorPoint: [0, 0] }); selected.geometry.dispose(); selected.material.dispose();
+  });
   it("prefers the closest actual mapped model surface and returns a normalized world normal", () => {
     const root = new THREE.Group();
     const mesh = new THREE.Mesh(
@@ -252,6 +261,46 @@ describe("Studio BG3D placement raycast", () => {
   });
 });
 
+describe("스마트 배치의 수정키 포인터 입력", () => {
+  const canvas = () => { const value = document.querySelector("canvas"); if (!value) throw new Error("캔버스 누락"); return value; };
+  const wheel = (options: WheelEventInit = {}) => new WheelEvent("wheel", { deltaY: 100, clientX: 110, clientY: 70, bubbles: true, cancelable: true, ...options });
+
+  it("활성 뷰포트 Alt 휠은 회전, Ctrl 휠은 양수 배율만 전달하며 일반 스크롤은 그대로 둔다", () => {
+    const onScale = vi.fn(), onRotate = vi.fn(); renderController({ onScale, onRotate });
+    const rotate = wheel({ altKey: true }), scale = wheel({ ctrlKey: true }), ordinary = wheel();
+    canvas().dispatchEvent(rotate); canvas().dispatchEvent(scale); canvas().dispatchEvent(ordinary);
+    expect(rotate.defaultPrevented).toBe(true); expect(scale.defaultPrevented).toBe(true); expect(ordinary.defaultPrevented).toBe(false);
+    expect(onRotate).toHaveBeenCalledExactlyOnceWith("clockwise"); expect(onScale).toHaveBeenCalledExactlyOnceWith(Math.exp(-0.15));
+    for (const options of [{ shiftKey: true }, { ctrlKey: true, altKey: true }, { metaKey: true }, { ctrlKey: true, clientX: 0 }]) {
+      const event = wheel(options); canvas().dispatchEvent(event); expect(event.defaultPrevented).toBe(false);
+    }
+    expect(onScale).toHaveBeenCalledOnce(); expect(onRotate).toHaveBeenCalledOnce();
+  });
+
+  it("입력기·중첩 편집기 및 비활성 뷰포트의 Ctrl 휠을 브라우저에 남긴다", () => {
+    const onScale = vi.fn(), mounted = renderController({ onScale });
+    const input = document.createElement("input"), editable = document.createElement("div"), boundary = document.createElement("div");
+    editable.setAttribute("contenteditable", ""); editable.tabIndex = 0; boundary.dataset.studioShortcutBoundary = "true"; boundary.tabIndex = 0;
+    for (const element of [input, editable, boundary]) {
+      document.body.append(element); element.focus(); const event = wheel({ ctrlKey: true }); canvas().dispatchEvent(event); expect(event.defaultPrevented).toBe(false);
+    }
+    expect(onScale).not.toHaveBeenCalled();
+    mounted.rendered.rerender(<StudioBg3dPlacementPointerController {...mounted.props} active={false} />);
+    const inactive = wheel({ ctrlKey: true }); canvas().dispatchEvent(inactive); expect(inactive.defaultPrevented).toBe(false);
+  });
+
+  it("Ctrl 클릭의 반복 요청과 Shift 법선 이동을 실제 포인터에서 전달한다", () => {
+    const onCommit = vi.fn<StudioBg3dPlacementPointerControllerProps["onCommit"]>(), onMove = vi.fn<StudioBg3dPlacementPointerControllerProps["onMove"]>();
+    renderController({ onCommit, onMove, readPlacement: () => ({ targetKind: "surface", worldPosition: [1, 2, 3], worldNormal: [1, 0, 0], yawDegrees: 0, scaleFactor: 1, axisLock: "none" }) });
+    canvas().dispatchEvent(makePointerEvent("pointerdown", { ctrlKey: true }));
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith({ floorPoint: [0, 0] }, false, true);
+    canvas().dispatchEvent(makePointerEvent("pointermove", { shiftKey: true }));
+    canvas().dispatchEvent(makePointerEvent("pointermove", { shiftKey: true, clientX: 150 }));
+    const hit = onMove.mock.calls[1]?.[0].surfaceHit; expect(hit?.point[0]).toBeGreaterThan(1);
+    expect(hit?.point.slice(1)).toEqual([2, 3]); expect(hit?.normal).toEqual([1, 0, 0]);
+  });
+});
+
 describe("StudioBg3dPlacementPointerController", () => {
   it("commits from the connected R3F event source when the canvas is pointer-transparent", () => {
     const onCommit = vi.fn();
@@ -346,7 +395,7 @@ describe("StudioBg3dPlacementPointerController", () => {
     renderController({ onCommit, onMove });
 
     expect(canvas.dispatchEvent(makePointerEvent("pointerdown", { pointerType: "pen" }))).toBe(false);
-    expect(onCommit).toHaveBeenCalledExactlyOnceWith({ floorPoint: [0, 0] }, false);
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith({ floorPoint: [0, 0] }, false, false);
     expect(onMove).not.toHaveBeenCalled();
   });
 

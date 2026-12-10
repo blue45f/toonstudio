@@ -1,17 +1,16 @@
 import {
   Archive,
-  CheckSquare,
   Cpu,
   Download,
   Layers,
   Loader2,
-  Square,
   TriangleAlert,
 } from "lucide-react";
 import { useMemo } from "react";
 
 import { studioBg3dClassNames as cx } from "./studio-bg3d-editor-ui";
 import { StudioBg3dPsdOutputNotice } from "./StudioBg3dPsdOutputNotice";
+import { StudioBg3dProductionPassSelector } from "./StudioBg3dProductionPassSelector";
 import {
   STUDIO_BG3D_DEFERRED_ARTIFACT_PASSES,
   STUDIO_BG3D_PRODUCTION_BATCH_PRESETS,
@@ -88,10 +87,6 @@ export function StudioBg3dProductionMultiPassExporterPanel({
   const selectedShotIds = useMemo(
     () => new Set(batch.selectedShotIds),
     [batch.selectedShotIds],
-  );
-  const selectedPasses = useMemo(
-    () => new Set(batch.selectedPasses),
-    [batch.selectedPasses],
   );
   const startDisabledReason = resolveStartDisabledReason(disabled, batch);
   const interactionLocked = disabled || batch.isRendering;
@@ -213,37 +208,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
           </span>
           <span className="text-xs text-fg-3">검증된 배치 경로</span>
         </div>
-        <div className="grid grid-cols-2 gap-1.5">
-          {batch.availablePasses.map((pass) => {
-            const checked = selectedPasses.has(pass);
-            return (
-              <label
-                key={pass}
-                className={cx(
-                  "flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-2 text-xs font-semibold transition-colors",
-                  checked
-                    ? "border-accent/55 bg-accent-soft text-accent"
-                    : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
-                  interactionLocked && "cursor-not-allowed opacity-45",
-                )}
-              >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={interactionLocked}
-                  onChange={(event) => batch.setPassSelected(pass, event.target.checked)}
-                  className="sr-only"
-                />
-                {checked ? (
-                  <CheckSquare className="size-3.5 shrink-0" aria-hidden />
-                ) : (
-                  <Square className="size-3.5 shrink-0" aria-hidden />
-                )}
-                <span>{batch.passLabels[pass]}</span>
-              </label>
-            );
-          })}
-        </div>
+        <StudioBg3dProductionPassSelector batch={batch} locked={interactionLocked} />
       </section>
 
       <section className="grid gap-2 rounded-xl border border-line bg-card/70 p-2.5" aria-label="멀티패스 출력 옵션">

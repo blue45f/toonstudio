@@ -1,3 +1,6 @@
+"use no memo";
+
+// h는 참조를 유지한 채 선택·재질 묶음을 갱신하므로 내부 연결부까지 매 렌더에서 읽는다.
 /**
  * StudioBg3dGlbTexturePaintMount — 표면 그리기 패널의 사이드바 마운트 (D4, 2026-10-23 프리미티브 위임 추가).
  *
@@ -20,6 +23,10 @@ import {
   studioBg3dClassNames as cx,
 } from "./studio-bg3d-editor-ui";
 import { StudioBg3dGlbTexturePaintPanel } from "./StudioBg3dGlbTexturePaintPanel";
+import { StudioBg3dMaterialPanel } from "./StudioBg3dMaterialPanel";
+import type { StudioBg3dMaterialEditor } from "./useStudioBg3dMaterialEditor";
+import type { StudioBg3dModelFacingEditor } from "./useStudioBg3dModelFacingEditor";
+import { StudioBg3dModelFacingPanel } from "./StudioBg3dModelFacingPanel";
 import { StudioBg3dSurfacePaintMount, type StudioBg3dSurfacePaintMountHost } from "./StudioBg3dSurfacePaintMount";
 import {
   loadStudioBg3dModelLibraryModule,
@@ -36,6 +43,8 @@ import type { StudioBg3dGlbTexturePaintHostBag } from "./useStudioBg3dGlbTexture
 
 export interface StudioBg3dGlbTexturePaintMountHost extends StudioBg3dSurfacePaintMountHost {
   readonly glbTexturePaint?: StudioBg3dGlbTexturePaintHostBag;
+  readonly materialEditor?: StudioBg3dMaterialEditor;
+  readonly modelFacingEditor?: StudioBg3dModelFacingEditor;
   readonly hideOnTab?: (tab: string) => boolean;
   /** 파일 가져오기 경로(검증·저장·장면 배치·선택). 없으면 머리 모델 불러오기는 안내만 한다. */
   readonly importMarketplaceModelFiles?: (
@@ -53,6 +62,8 @@ export function StudioBg3dGlbTexturePaintMount({
     <>
       <StudioBg3dSurfacePaintMount h={h} />
       <StudioBg3dHeadPaintModelSection h={h} />
+      {h.materialEditor ? <StudioBg3dMaterialPanel editor={h.materialEditor} hidden={h.hideOnTab?.("models") ?? false} /> : null}
+      {h.modelFacingEditor ? <StudioBg3dModelFacingPanel editor={h.modelFacingEditor} hidden={(h.hideOnTab?.("models") ?? false) && (h.hideOnTab?.("shapes") ?? false)} /> : null}
       <StudioBg3dGlbModelPaintSection h={h} />
     </>
   );

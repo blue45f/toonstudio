@@ -1,7 +1,7 @@
 /**
  * 단면 절단 평면(Section Plane)과 가림 벽 자동 투명화(Wall Cutaway)의 통합 조율 브리지.
  * `studio-bg3d-section-plane-caps.ts`의 `clipMeshBySectionPlane`과
- * `coordinateSectionPlanesWithCutaway`를 실시간 3D 뷰포트 및 UI 배지에 연결한다.
+ * 실제 입력 메시가 있을 때만 기하 통계를 만든다. 뷰포트는 정본 section runtime을 사용한다.
  */
 
 import {
@@ -16,8 +16,6 @@ import {
   type SectionableSolidMesh,
 } from "./studio-bg3d-section-plane-caps";
 import {
-  evaluateCameraWallCutaway,
-  type Bg3dCutawayCameraInput,
   type Bg3dWallCutawayConfig,
   type Bg3dWallCutawayEvaluation,
 } from "./studio-bg3d-wall-cutaway-runtime";
@@ -33,36 +31,16 @@ export interface StudioBg3dSectionCapSummary {
   readonly capAreaM2: number;
 }
 
-const REFERENCE_CAP_HALF_EXTENT = 1.5;
-
-function createUnitReferenceBoxTriangles(halfExtent: number): SectionableSolidMesh {
-  const s = halfExtent;
-  const positions = new Float32Array([
-    -s, 0, -s, s, 0, -s, s, 2 * s, -s, -s, 2 * s, -s,
-    -s, 0, s, s, 0, s, s, 2 * s, s, -s, 2 * s, s,
-  ]);
-  const indices = new Uint32Array([
-    0, 2, 1, 0, 3, 2,
-    4, 5, 6, 4, 6, 7,
-    0, 4, 7, 0, 7, 3,
-    1, 2, 6, 1, 6, 5,
-    3, 7, 6, 3, 6, 2,
-    0, 1, 5, 0, 5, 4,
-  ]);
-  return { positions, indices };
-}
-
 /**
  * 활성 단면 평면(Section Plane)과 가림 벽 자동 투명화(Wall Cutaway)를
- * 충돌 없이 공존하도록 조율하고 닫힌 단면 캡(Solid Cap) 기하 통계를 산출한다.
+ * 실제 평가 결과와 입력 메시에서만 조율한다. 참조 상자로 장면의 채움을 대신하지 않는다.
  */
 export function evaluateStudioBg3dSectionCapCoordination(
   sectionPlane: StudioBg3dSectionPlaneState,
   cutawayConfig: Bg3dWallCutawayConfig,
   options: {
     readonly cutawayEvaluation?: Bg3dWallCutawayEvaluation | null;
-    readonly camera?: Bg3dCutawayCameraInput | null;
-    readonly referenceHalfExtent?: number;
+    readonly mesh?: SectionableSolidMesh;
   } = {},
 ): {
   readonly summary: StudioBg3dSectionCapSummary;
@@ -71,18 +49,7 @@ export function evaluateStudioBg3dSectionCapCoordination(
   readonly capIndices: Uint32Array | null;
 } {
   const equation = computeStudioBg3dSectionPlane(sectionPlane);
-  const halfExtent = options.referenceHalfExtent ?? REFERENCE_CAP_HALF_EXTENT;
-
-  const effectiveCutawayEvaluation: Bg3dWallCutawayEvaluation | null =
-    options.cutawayEvaluation !== undefined
-      ? options.cutawayEvaluation
-      : cutawayConfig.enabled
-        ? evaluateCameraWallCutaway({
-            camera: options.camera ?? { position: [0, 1.6, 5.2], target: [0, 1.2, 0] },
-            room: { center: [0, halfExtent, 0], size: [halfExtent * 2, halfExtent * 2, halfExtent * 2] },
-            config: cutawayConfig,
-          })
-        : null;
+  const effectiveCutawayEvaluation = options.cutawayEvaluation ?? null;
 
   const sectionSpecs: Bg3dSectionPlane[] = equation
     ? [
@@ -106,12 +73,12 @@ export function evaluateStudioBg3dSectionCapCoordination(
 
   const coordinated = coordinateSectionPlanesWithCutaway(sectionSpecs, effectiveCutawayEvaluation);
 
-  if (!equation || coordinated.activeSectionPlanes.length === 0) {
+  if (!equation || coordinated.activeSectionPlanes.length === 0 || !options.mesh) {
     return {
       summary: {
-        enabled: false,
+        enabled: Boolean(equation),
         cutawayEnabled: cutawayConfig.enabled,
-        activeSectionPlaneCount: 0,
+        activeSectionPlaneCount: coordinated.activeSectionPlanes.length,
         cutawayHiddenWallCount: coordinated.shadowPreservingWallRoles.length,
         effectiveRenderStrategy: coordinated.effectiveRenderStrategy,
         capLoopCount: 0,
@@ -124,11 +91,9 @@ export function evaluateStudioBg3dSectionCapCoordination(
     };
   }
 
-  const primaryPlane = coordinated.activeSectionPlanes[0]!;
-  const clipped = clipMeshBySectionPlane(
-    createUnitReferenceBoxTriangles(halfExtent),
-    primaryPlane,
-  );
+  const primaryPlane = coordinated.activeSectionPlanes[0];
+  if (!primaryPlane) throw new Error("단면 평면을 확인하지 못했어요.");
+  const clipped = clipMeshBySectionPlane(options.mesh, primaryPlane);
 
   return {
     summary: {

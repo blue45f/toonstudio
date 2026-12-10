@@ -264,7 +264,7 @@
 }
 [data-character-hud-label] { display: none; }
 /* 배경 배치와 고급 포저도 같은 패널·도구 톤을 공유하되 카메라/도킹 레이아웃은 유지한다. */
-[data-studio-3d-reference] [data-bg3d-workspace-header] { background: linear-gradient(115deg, var(--color-canvas), var(--color-panel)); }
+[data-studio-bg3d-workspace][data-studio-3d-reference] [data-bg3d-workspace-header] { background: var(--color-panel); }
 [data-studio-3d-reference] [data-studio-bg3d-workspace-layout] { background: var(--color-canvas); }
 [data-studio-3d-reference] :is(#bg3d-panel-body, #vrm-panel-body) { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
 [data-studio-3d-reference] :is([role="tablist"] > button, [data-bg3d-viewport-control]) { border-radius: 9px; }

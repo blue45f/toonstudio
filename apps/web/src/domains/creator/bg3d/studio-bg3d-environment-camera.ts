@@ -27,6 +27,7 @@ export function frameStudioBg3dEnvironmentCamera(
   if (up.lengthSq() < 1e-10) return null;
   return {
     ...before,
+    ...(before.twoPointLocked !== undefined ? { twoPointLocked: false } : {}),
     position: position.toArray(),
     target: target.toArray(),
     up: up.normalize().toArray(),

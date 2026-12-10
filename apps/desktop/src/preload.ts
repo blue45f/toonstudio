@@ -6,6 +6,8 @@
  */
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 
+import type { DesktopWindowOpacityStatus } from "./window-opacity.js";
+
 export interface DesktopUpdateStatus {
   state:
     | "checking"
@@ -25,6 +27,15 @@ export interface DesktopCheckResult {
 }
 
 const api = {
+  getWindowOpacity: (): Promise<DesktopWindowOpacityStatus> =>
+    ipcRenderer.invoke("desktop:get-window-opacity") as Promise<DesktopWindowOpacityStatus>,
+  setWindowOpacity: (opacity: number): Promise<DesktopWindowOpacityStatus> =>
+    ipcRenderer.invoke("desktop:set-window-opacity", opacity) as Promise<DesktopWindowOpacityStatus>,
+  onWindowOpacityChanged: (listener: (status: DesktopWindowOpacityStatus) => void): (() => void) => {
+    const handler = (_event: IpcRendererEvent, status: DesktopWindowOpacityStatus): void => { listener(status); };
+    ipcRenderer.on("desktop:window-opacity-changed", handler);
+    return () => { ipcRenderer.removeListener("desktop:window-opacity-changed", handler); };
+  },
   getAppVersion: (): Promise<string> =>
     ipcRenderer.invoke("desktop:app-version") as Promise<string>,
   reloadApp: (): Promise<void> =>

@@ -7,10 +7,11 @@ import { assertStudioSixPassActorCoverage } from "./studio-bg3d-six-pass-cast";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-bg3d-capture-document-environment";
 import { assertStudioBg3dCaptureEnvironmentCurrent } from "./studio-bg3d-capture-environment-receipt";
-import type { StudioBackground3DInsertResult, StudioBg3dLtRenderSettings, StudioBg3dMagicBabylonBackend, StudioBg3dMagicSelectionSnapshot, StudioBg3dSceneDocument } from "./studio-bg3d-editor-runtime-bindings";
+import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission";
+import type { StudioBackground3DInsertResult, StudioBg3dLtRenderSettings, StudioBg3dMagicBabylonBackend, StudioBg3dMagicSelectionSnapshot, StudioBg3dSceneDocument } from "./studio-bg3d-editor-runtime-bindings"; import { hasStudioBg3dRenderEffects } from "../contracts/studio-bg3d-render-effects";
 import { bakeStudioBg3dTagVisibilityIntoDocument } from "./studio-bg3d-hierarchy";
 import { resolveStudioBg3dInsertQualityPlan } from "./studio-bg3d-insert-quality-policy";
-import { studioBg3dLineNeedsDepth } from "./studio-bg3d-line-output-rules";
+import { studioBg3dLineNeedsDepth, studioBg3dToneNeedsDepth } from "./studio-bg3d-line-output-rules";
 import { clearStudioBg3dUnappliedDraft } from "./studio-bg3d-draft-session";
 import { recoverStudioBg3dCaptureOrRethrow, resolveEffectiveBg3dLtSettings, resolveStudioBg3dInsertFailureMessage } from "./studio-bg3d-fallback-raster";
 
@@ -53,7 +54,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
     PanoramaRotationNumberField, Vec3Field, StudioBg3dDestructiveMutationGuard,
     deriveStudioBg3dGlbValidationPolicy, resolveStudioBg3dDeviceQuality,
     acquireStudioBg3dCaptureAdapterAfterViewTransition, CAMERA_PRESETS, canonicalSceneDocument,
-    captureStudioBg3dRaster, collectDeviceSignals, createStudioBg3dHistorySnapshot,
+    collectDeviceSignals, createStudioBg3dHistorySnapshot,
     createStudioBg3dShotId, degToRad, describeStudioBg3dPhysicsStatus, eulerDegreesToQuaternion,
     formatBg3dSunTime, generateLtUserPresetId, getStudioBg3dCaptureSourceSize,
     loadStudioBg3dThreeWebglCaptureRuntime, ltTonePreviewStyle, ltUserPresetFailureMessage,
@@ -331,7 +332,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
   async function handleInsert() {
     const lineOverride = pendingInsertLineOverride;
     pendingInsertLineOverride = null;
-    if (placementActive || placementSessionRef?.current?.phase === "preview") return;
+    if (placementActive || placementSessionRef?.current?.phase === "preview" || h.objectClipboard?.busy || h.objectClipboard?.preview || h.dollyZoom?.isActive()) return;
     if (h.sceneBaseDocument.output.sixPassLt && h.sixPassLtUnavailableReason) { setError(h.sixPassLtUnavailableReason); return; }
     if (h.sceneBaseDocument.output.sixPassLt && (customModels.length > 0)) { setError("6패스 묶음 v1은 기본 도형 장면만 저장할 수 있어요. 외부 모델 원본 보관은 아직 지원하지 않아요."); return; }
     if (
@@ -535,6 +536,8 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
           adapted.document.camera,
           captureFrame,
         );
+      const pinnedCut = ltSettingsSnapshot.sixPassLt && adapted.document.pinnedVersionedCut?.source.linkedVrm ? adapted.document.pinnedVersionedCut : undefined;
+      if (pinnedCut && !h.frozenCut) throw new Error("고정한 배우의 원본을 불러온 뒤 6패스를 만들 수 있어요.");
       // Apply a camera view offset only for crop frames and fail closed if it cannot be acquired.
       const releaseCaptureFrameViewOffset = applyStudioBg3dCaptureFrameViewOffset(
         captureRef.current.adapter === captureAdapter ? captureRef.current.camera : null,
@@ -544,14 +547,12 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       if (!releaseCaptureFrameViewOffset) {
         throw new Error("LT capture frame could not be applied to the live camera.");
       }
-      const pinnedCut = ltSettingsSnapshot.sixPassLt && adapted.document.pinnedVersionedCut?.source.linkedVrm ? adapted.document.pinnedVersionedCut : undefined;
-      if (pinnedCut && !h.frozenCut) throw new Error("고정한 배우의 원본을 불러온 뒤 6패스를 만들 수 있어요.");
       const captureBackgroundRequest = studioBg3dCaptureBackgroundRequestFromSnapshot(backgroundSnapshot);
-      const captured = await captureStudioBg3dRaster(captureAdapter, {
+      const captured = await captureStudioBg3dRasterSettled(captureAdapter, {
         width: captureSize.width,
         height: captureSize.height,
         background: studioBg3dCaptureBackgroundRequestFromSnapshot(backgroundSnapshot),
-        includeDepth: Boolean(ltSettingsSnapshot.sixPassLt) || studioBg3dLineNeedsDepth(ltSettingsSnapshot.line),
+        includeDepth: Boolean(ltSettingsSnapshot.sixPassLt) || studioBg3dLineNeedsDepth(ltSettingsSnapshot.line) || studioBg3dToneNeedsDepth(ltSettingsSnapshot.tone),
         ...(ltSettingsSnapshot.sixPassLt ? { includeSixPass: true } : {}),
         ...(pinnedCut ? { measureFrozenCast: true } : {}),
         ...(captureAdapter.normalProfile && ltSettingsSnapshot.line.depthEnabled && !ltSettingsSnapshot.line.depthOutlineOnly
@@ -560,7 +561,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         .catch((err) => recoverStudioBg3dCaptureOrRethrow(err, {
           viewportHost: viewportHostRef.current, width: captureSize.width, height: captureSize.height,
           background: captureBackgroundRequest, aborted: insertController.signal.aborted,
-          sixPassLocked: Boolean(pinnedCut || ltSettingsSnapshot.sixPassLt),
+          sixPassLocked: Boolean(pinnedCut || ltSettingsSnapshot.sixPassLt || ltSettingsSnapshot.line.distanceWidth || studioBg3dToneNeedsDepth(ltSettingsSnapshot.tone)), effectsLocked: hasStudioBg3dRenderEffects(adapted.document.render.effects), objectScopeLocked: adapted.document.output.objectScope != null, sectionLocked: adapted.document.render.sectionPlanes?.some((plane: import("../contracts/studio-bg3d-section-planes").StudioBg3dSectionPlane) => plane.enabled),
         }))
         // 성공·실패·취소 어느 쪽이든 라이브 카메라를 원래 view 창으로 되돌린다(멱등).
         .finally(releaseCaptureFrameViewOffset);
@@ -569,8 +570,8 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       const ltRenderInput = Object.freeze({
         width: captured.width,
         height: captured.height,
-        rgba: captured.rgba,
-        ...(captured.depth ? { depth: captured.depth } : {}),
+        rgba: captured.unprocessedRgba ?? captured.rgba,
+        ...(captured.depth ? { depth: captured.depth } : {}), ...(captured.depthProjection ? { depthProjection: captured.depthProjection } : {}),
         ...(captured.normalRgba ? { normalRgba: captured.normalRgba } : {}),
         ...(captured.flatColorRgba ? { flatColorRgba: captured.flatColorRgba } : {}),
         ...(captured.shadowRgba ? { shadowRgba: captured.shadowRgba } : {}),

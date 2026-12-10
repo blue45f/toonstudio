@@ -60,6 +60,7 @@ export function inspectStudioBg3dSixPassArchiveSceneBytes(bytes: Uint8Array): vo
   const scene = parseStudioBg3dSceneDocument(text);
   if (!scene || scene.version !== 4 || !scene.output.sixPassLt) fail("장면 v4와 6패스 설정이 필요해요.");
   if (scene.attachments.length > 0) fail("원본 모델 본문이 입장하지 않은 장면은 자기완결 묶음으로 내보낼 수 없어요.");
+  if (scene.background.backplate || scene.shots?.some((shot) => shot.background?.backplate)) fail("이미지 배경의 원본을 포함한 6패스 묶음 아카이브는 아직 지원하지 않아요. 일반 프로젝트 아카이브로 저장해 주세요.");
 }
 
 function verifyScene(reference: BundleArchiveReference, bytes: Uint8Array): void {

@@ -16,6 +16,9 @@ import { StudioBg3dTaskNavigation } from "./StudioBg3dTaskNavigation";
 import { StudioBg3dEditorSidebarExtras } from "./StudioBg3dEditorSidebarExtras";
 import { StudioBg3dGlbTexturePaintMount } from "./StudioBg3dGlbTexturePaintMount";
 import { StudioBg3dMissingTexturePanel } from "./StudioBg3dMissingTexturePanel";
+import { StudioBg3dSkpInteractionPanel } from "./StudioBg3dSkpInteractionPanel";
+import { StudioBg3dSidebarOutputTools } from "./StudioBg3dSidebarOutputTools";
+import { StudioBg3dDesktopWindowOpacity } from "./StudioBg3dDesktopWindowOpacity";
 import { useStudioBg3dWebglContextState } from "./useStudioBg3dWebglContextState";
 import { listOfferedStudio3dCommands } from "./studio-bg3d-grade-plates";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
@@ -435,6 +438,8 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
               className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-5"
             >
               {open ? <StudioBg3dMissingTexturePanel ports={h.missingTextures} /> : null}
+              {open && activePanelTab === "models" ? <StudioBg3dSkpInteractionPanel ports={h.skpInteractions} /> : null}
+              {open ? <StudioBg3dDesktopWindowOpacity /> : null}
               {open ? (
                 <StudioBg3dShapesPanel
                   hidden={hideOnTab("shapes")}
@@ -734,6 +739,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
             <StudioBg3dEditorSidebarExtras h={h} />
             <StudioBg3dGlbTexturePaintMount h={h} />
             </div>
+            {open ? <StudioBg3dSidebarOutputTools outputScope={h.outputScope} clipboard={h.objectClipboard} /> : null}
             <StudioBg3dActionFooter
               webglContextState={webglContextState}
               onChooseSixPass={(enabled) => h.updateSixPassLt(enabled ? DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS : null)}
@@ -752,7 +758,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
               }}
               sharedStageUpdateBlockedReason={sharedStageUpdateBlockedReason}
               onOpenSharedStage={() => setActivePanelTab("layers")}
-              error={error} outputUnavailableReason={placementActive
+              error={error} outputUnavailableReason={placementActive || h.objectClipboard?.busy || h.objectClipboard?.preview
                 ? bt("장면에서 배치를 확정하거나 배치 도구에서 취소한 뒤 계속하세요.", "Finish the placement in the scene or cancel it from the placement controls to continue.")
                 : h.sixPassLtInsertUnavailableReason}
               saveNotice={librarySaveNotice}
@@ -761,7 +767,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
               saveDisabled={
                 (primitives.length === 0 && customModels.length === 0)
                 || isCapturing
-                || placementActive
+                || placementActive || h.objectClipboard?.busy || Boolean(h.objectClipboard?.preview)
                 || insertBlocked
                 || immersiveSceneActive
               }
@@ -773,7 +779,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                 sharedCharacterCaptureElementIds.length === 0 &&
                 !mayApplyEmptySharedStageMutation
               ) || isCapturing
-                || placementActive
+                || placementActive || h.objectClipboard?.busy || Boolean(h.objectClipboard?.preview)
                 || insertBlocked
                 || immersiveSceneActive
                 || sharedStageUpdateBlockedReason !== null || Boolean(h.sixPassLtInsertUnavailableReason)}

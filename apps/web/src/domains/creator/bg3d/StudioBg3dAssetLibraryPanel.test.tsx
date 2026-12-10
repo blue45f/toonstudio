@@ -206,7 +206,7 @@ describe("StudioBg3dAssetLibraryPanel", () => {
     expect(screen.getByText("표시 5/5개 · 데스크톱 기준")).toBeTruthy();
     expect(screen.getByText("분류 전 모델")).toBeTruthy();
     expect(characterFilter.className).toContain("min-h-11");
-    expect(characterFilter.className).toContain("sm:min-h-9");
+    expect(characterFilter.className).not.toContain("sm:min-h-9");
     expect(characterFilter.className).toContain("focus-visible:outline");
     expect(characterFilter.getAttribute("aria-controls")).toBe("bg3d-model-library-results");
 

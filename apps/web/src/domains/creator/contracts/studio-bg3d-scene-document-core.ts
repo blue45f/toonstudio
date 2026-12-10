@@ -2,6 +2,7 @@
  * Studio BG3D 씬 문서의 현행 버전(v3/v4) 정규화·엄격 파싱·직렬화·기본 문서 생성 코어.
  */
 import { StudioBg3dCameraHeightValidationError } from "./studio-bg3d-camera-orientation";
+import { normalizeStudioBg3dMaterialEditing } from "./studio-bg3d-material-editing";
 import { normalizeStudioBg3dSceneOptionalFields } from "./studio-bg3d-hierarchy";
 import {
   STUDIO_BG3D_SCENE_DOCUMENT_KIND,
@@ -72,6 +73,7 @@ export function normalizeDecodedCurrentDocument(
     const activeShotId = normalizedId(value.activeShotId);
     const optionalFields = normalizeStudioBg3dSceneOptionalFields(value, rootMode, parseStudioBg3dSceneDocument);
     if (!optionalFields) return null;
+    const materialEditing = normalizeStudioBg3dMaterialEditing(value.materialEditing, nodes, attachments);
     const normalized: StudioBg3dSceneDocument = {
       kind: STUDIO_BG3D_SCENE_DOCUMENT_KIND,
       version: studioBg3dDocumentRequiresSixPassReader(value)
@@ -89,6 +91,7 @@ export function normalizeDecodedCurrentDocument(
       ...(shots ? { shots } : {}),
       ...(activeShotId && shotIds.has(activeShotId) ? { activeShotId } : {}),
       ...optionalFields,
+      ...(materialEditing ? { materialEditing } : {}),
     };
     if (canonicalDocumentByteLength(normalized) > STUDIO_BG3D_SCENE_DOCUMENT_MAX_BYTES) {
       failBudget("document-byte-budget-exceeded");

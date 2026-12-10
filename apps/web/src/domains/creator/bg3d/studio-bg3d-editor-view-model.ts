@@ -1,5 +1,6 @@
 /* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import { useStudioBg3dViewportQuality } from "./useStudioBg3dViewportQuality";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -263,7 +264,9 @@ export function bindStudioBg3dEditorViewModel(h: Record<string, any>) {
   );
   const [captureBackgroundSnapshot, setCaptureBackgroundSnapshot] =
     useState<StudioBg3dCaptureBackgroundSnapshot | null>(null);
-  const [deviceSignals, setDeviceSignals] = useState<StudioBg3dDeviceSignals>(() => collectDeviceSignals());
+  const { deviceSignals, setDeviceSignals, deviceQuality } = useStudioBg3dViewportQuality({
+    document: sceneBaseDocument, isCapturing, recoveryCeiling: h.recoveryQuality?.active === true,
+  });
   const skyPresetId = sceneBaseDocument.background.skyPresetId;
   const insertBackgroundIntent = resolveStudioBg3dInsertBackgroundFromDocument({
     transparentBackground: sceneBaseDocument.output.transparentBackground,
@@ -272,18 +275,13 @@ export function bindStudioBg3dEditorViewModel(h: Record<string, any>) {
   const transparentInsert = insertBackgroundIntent.ok
     ? insertBackgroundIntent.plan.transparent
     : false;
-  const deviceQuality = resolveStudioBg3dDeviceQuality({
-    document: sceneBaseDocument,
-    mode: isCapturing ? "capture" : "edit",
-    signals: deviceSignals,
-  });
   // Next-generation engine admission. The plan owns which renderer the R3F Canvas builds, so it is
   // resolved beside device quality rather than inside the viewport, where a late decision would
   // remount the canvas after the scene had already been hydrated.
   const engineRuntime = useStudioBg3dEngineRuntime({
     enabled: open,
     deviceProfile: deviceQuality.profile,
-    antialias: sceneBaseDocument.render.antialias,
+    antialias: deviceQuality.antialias,
     saveData: deviceSignals.saveData,
     deviceMemoryGb: deviceSignals.deviceMemoryGb,
     observedWebglOnlyFeatures: {

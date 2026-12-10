@@ -1,6 +1,6 @@
-import { studioBg3dLineNeedsDepth } from "./studio-bg3d-line-output-rules";
+import { studioBg3dLineNeedsDepth, studioBg3dToneNeedsDepth } from "./studio-bg3d-line-output-rules";
 
-import type { StudioBg3dLineOutputSettings } from "./studio-bg3d-scene-document-types";
+import type { StudioBg3dLineOutputSettings, StudioBg3dToneOutputSettings } from "./studio-bg3d-scene-document-types";
 
 /** Lightweight pass catalog shared by the editor controls and the deferred production runtime. */
 export const STUDIO_BG3D_SHOT_BATCH_PASSES = Object.freeze([
@@ -36,9 +36,10 @@ export const STUDIO_BG3D_SHOT_BATCH_PASS_LABELS: Readonly<
 export function studioBg3dShotBatchNeedsDepth(
   line: Pick<
     StudioBg3dLineOutputSettings,
-    "depthEnabled" | "interiorSuppressionEnabled" | "interiorSuppressionStrength"
+    "depthEnabled" | "interiorSuppressionEnabled" | "interiorSuppressionStrength" | "distanceWidth"
   >,
   passes: readonly StudioBg3dShotBatchPass[],
+  tone?: Pick<StudioBg3dToneOutputSettings, "mode" | "type" | "distanceDensity">,
 ): boolean {
-  return studioBg3dLineNeedsDepth(line) || passes.includes("depth") || passes.includes("normal");
+  return studioBg3dLineNeedsDepth(line) || Boolean(tone && studioBg3dToneNeedsDepth(tone)) || passes.includes("depth") || passes.includes("normal");
 }

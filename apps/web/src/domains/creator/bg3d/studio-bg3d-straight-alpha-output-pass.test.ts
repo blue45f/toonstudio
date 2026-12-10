@@ -32,4 +32,12 @@ describe("Studio BG3D straight-alpha output pass", () => {
 
     expect(disposeMaterial).toHaveBeenCalledOnce();
   });
+
+  it("canvas 표시만 색 공간 변환 뒤 alpha를 다시 곱하며 RGBA8 출력은 직선 alpha다", () => {
+    const canvas = createStudioBg3dStraightAlphaOutputPass({ premultiplyOutput: true }), capture = createStudioBg3dStraightAlphaOutputPass();
+    const shader = canvas.material.fragmentShader;
+    expect(shader.lastIndexOf("gl_FragColor.rgb *= gl_FragColor.a;")).toBeGreaterThan(shader.indexOf("// color space"));
+    expect(capture.material.fragmentShader).not.toContain("gl_FragColor.rgb *= gl_FragColor.a;");
+    canvas.material.dispose(); capture.material.dispose();
+  });
 });

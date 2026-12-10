@@ -9,9 +9,9 @@
  * 어디서 여는지만 알려 준다(실수로 놓았다가 작업이 바뀌는 일을 막는다).
  */
 
-import type { ChangeEvent, DragEvent } from "react";
+import type { ChangeEvent } from "react";
 
-import { studioTransferCanInsert, studioTransferHasFiles } from "../studio-asset-transfer";
+import { PSD_EXTENSIONS, SCENE_3D_EXTENSIONS, CHARACTER_VRM_EXTENSIONS, MOTION_VRMA_EXTENSIONS, INTERCHANGE_EXTENSIONS } from "./studio-canvas-drop-feedback";
 import { createStudioFileChangeEvent } from "../studio-cuttoon-editor/studio-synthetic-file-change-event";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
@@ -99,11 +99,6 @@ export const STUDIO_CANVAS_DROP_MAX_IMAGE_BATCH_BYTES = 48 * 1024 * 1024;
 const IMAGE_EXTENSIONS: ReadonlySet<string> = new Set([
   "png", "jpg", "jpeg", "webp", "svg", "gif", "bmp", "dib", "tga", "icb", "vda", "vst", "ppm", "pam", "qoi", "tif", "tiff",
 ]);
-const PSD_EXTENSIONS: ReadonlySet<string> = new Set(["psd"]);
-const SCENE_3D_EXTENSIONS: ReadonlySet<string> = new Set(["glb", "gltf", "obj", "skp"]);
-const CHARACTER_VRM_EXTENSIONS: ReadonlySet<string> = new Set(["vrm"]);
-const MOTION_VRMA_EXTENSIONS: ReadonlySet<string> = new Set(["vrma"]);
-const INTERCHANGE_EXTENSIONS: ReadonlySet<string> = new Set(["ora", "cbz", "will", "clip"]);
 const BRUSH_PACK_EXTENSIONS: ReadonlySet<string> = new Set(["abr", "myb", "kpp", "sut", "sutg", "bundle"]);
 const PROJECT_BACKUP_EXTENSIONS: ReadonlySet<string> = new Set(["toonstudio", "json", "zip"]);
 
@@ -173,23 +168,6 @@ export const studioCanvasDropUnsupportedMessage = (): string => translateBilingu
   "이 파일은 캔버스에 놓을 수 없어요. 이미지(PNG·JPEG·WebP·SVG·GIF·BMP·TGA·TIFF), 문서(PSD·ORA·CBZ·WILL·CLIP), 3D 배경(.glb·.gltf·.obj·.skp), 캐릭터(.vrm·.vrma), 브러시 팩(.abr·.myb·.kpp·.sut·.sutg·.bundle)을 놓아 주세요.",
   "This file can't be dropped on the canvas. Drop an image (PNG, JPEG, WebP, SVG, GIF, BMP, TGA, TIFF), a document (PSD, ORA, CBZ, WILL, CLIP), a 3D scene (.glb, .gltf, .obj, .skp), a character/motion (.vrm, .vrma), or a brush pack (.abr, .myb, .kpp, .sut, .sutg, .bundle).",
 );
-
-const upperList = (extensions: ReadonlySet<string>): string => [...extensions].map((ext) => ext.toUpperCase()).join("·");
-
-/**
- * 끌어 오는 동안 놓을 수 없는 파일이면 바로 보여 줄 짧은 안내. 형식 목록은 위 확장자 집합에서 만든다
- * (이미지 확장자는 길어서 '이미지'로 묶는다).
- */
-export const studioCanvasDropRejectHint = (): string => {
-  const documents = [...PSD_EXTENSIONS, ...INTERCHANGE_EXTENSIONS].map((ext) => ext.toUpperCase()).join("·");
-  const scene = upperList(SCENE_3D_EXTENSIONS);
-  const character = upperList(new Set([...CHARACTER_VRM_EXTENSIONS, ...MOTION_VRMA_EXTENSIONS]));
-  return translateBilingualPair(
-    COPY_SCOPE,
-    `이 형식은 놓을 수 없어요 · 이미지, ${documents}, 3D(${scene}), ${character}, 브러시 팩`,
-    `This file type can't be dropped · images, ${documents}, 3D (${scene}), ${character}, brush packs`,
-  );
-};
 
 export const studioCanvasDropEmptyFileMessage = (): string => translateBilingualPair(
   COPY_SCOPE,
@@ -441,30 +419,6 @@ export function clearStudioCanvasPending3dDrops(): void {
   pending3dDrops.clear();
 }
 
-/** 끌어 오는 동안(파일 이름은 보이지 않는다) 작업·3D·VRM 파일일 수 있는 형식 표시. */
-const DOCUMENT_TRANSFER_TYPES: ReadonlySet<string> = new Set([
-  "application/zip", "application/x-zip-compressed", "application/vnd.comicbook+zip",
-  "application/vnd.toonstudio.will-v1-bounded+zip", "application/x-photoshop", "application/octet-stream",
-  "image/vnd.adobe.photoshop", "model/gltf-binary", "model/gltf+json", "model/obj", "model/vrm",
-  "application/vnd.sketchup.skp",
-]);
-
-interface StudioCanvasTransferItemLike {
-  readonly kind?: string;
-  readonly type?: string;
-}
-
-export function studioTransferMayCarryCanvasDocument(
-  items: ArrayLike<StudioCanvasTransferItemLike> | null | undefined,
-): boolean {
-  if (!items) return false;
-  for (let index = 0; index < items.length; index += 1) {
-    const item = items[index];
-    if (item?.kind === "file" && DOCUMENT_TRANSFER_TYPES.has((item.type ?? "").toLowerCase())) return true;
-  }
-  return false;
-}
-
 export type StudioCanvasDropImportPlan = Extract<StudioCanvasFileDropPlan, { readonly kind: "import" }>;
 
 export interface StudioCanvasDropImportHandlers {
@@ -545,39 +499,6 @@ export function dispatchStudioCanvasFileDrop(
   return plan.kind !== "none";
 }
 
-export function clearStudioDropIndicator(target: EventTarget | null): void {
-  if (!(target instanceof HTMLElement)) return;
-  delete target.dataset.studioAssetDropActive;
-  target.style.removeProperty("--studio-asset-drop-x");
-  target.style.removeProperty("--studio-asset-drop-y");
-}
-
-export function handleStudioCanvasDragOver(e: DragEvent): void {
-  const canInsert = studioTransferCanInsert(e.dataTransfer)
-    || studioTransferMayCarryCanvasDocument(e.dataTransfer.items);
-  if (!canInsert && !studioTransferHasFiles(e.dataTransfer)) return;
-  e.preventDefault();
-  e.dataTransfer.dropEffect = canInsert ? "copy" : "none";
-  const target = e.currentTarget;
-  if (!(target instanceof HTMLElement)) return;
-  if (!canInsert) {
-    // 놓을 수 없는 파일: 놓기 전에 이유를 보이게 한다(표시는 데이터셋만 바꿔 React 렌더 0).
-    clearStudioDropIndicator(target);
-    target.dataset.studioAssetDropActive = "reject";
-    return;
-  }
-  const rect = target.getBoundingClientRect();
-  target.dataset.studioAssetDropActive = "true";
-  target.style.setProperty("--studio-asset-drop-x", `${e.clientX - rect.left + target.scrollLeft}px`);
-  target.style.setProperty("--studio-asset-drop-y", `${e.clientY - rect.top + target.scrollTop}px`);
-}
-
-export function handleStudioCanvasDragLeave(e: DragEvent): void {
-  const nextTarget = e.relatedTarget;
-  if (nextTarget instanceof Node && e.currentTarget.contains(nextTarget)) return;
-  clearStudioDropIndicator(e.currentTarget);
-}
-
 /** 검증된 다중 이미지 드롭 배치를 좌표를 조금씩 어긋나게 차례로 배치한다. */
 export async function placeStudioCanvasDroppedImages<TLoaded extends { readonly src: string; readonly width: number; readonly height: number; readonly isAnimatedGif?: boolean }>(
   images: readonly File[],
@@ -608,3 +529,5 @@ export async function placeStudioCanvasDroppedImages<TLoaded extends { readonly 
     ops.setError(err instanceof Error ? err.message : ops.fallbackErrorMessage);
   }
 }
+
+export { clearStudioDropIndicator, handleStudioCanvasDragLeave, handleStudioCanvasDragOver, studioCanvasDropRejectHint, studioTransferMayCarryCanvasDocument } from "./studio-canvas-drop-feedback";

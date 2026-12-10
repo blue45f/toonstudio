@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dMobileViewportToolbar, type StudioBg3dMobileViewportToolbarProps } from "./StudioBg3dMobileViewportToolbar";
 
+import { createStudioBg3dMobileViewportControls } from "./studio-bg3d-mobile-viewport-controls";
+
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+
 
 afterEach(cleanup);
 
@@ -97,4 +100,29 @@ describe("모바일 3D 장면 이력 도구", () => {
     expect(props.onUndo).not.toHaveBeenCalled();
     expect(props.onRedo).not.toHaveBeenCalled();
   });
+});
+
+it.each([
+  { physicsInteractionLocked: true }, { placementActive: true }, { isCapturing: true },
+  { isRestoringScene: true }, { isBatchRenderingShots: true }, { objectClipboard: { busy: true } },
+])("배경 장면 작업 %j 중 이력 도구를 잠그고 종료 뒤 복구한다", lock => {
+  const host = {
+    canUndo: true, canRedo: true, doUndo: vi.fn(), doRedo: vi.fn(),
+    physicsInteractionLocked: false, placementActive: false, isCapturing: false,
+    isRestoringScene: false, isBatchRenderingShots: false,
+  };
+  const props = createProps();
+  const view = render(<StudioBg3dMobileViewportToolbar {...props} {...createStudioBg3dMobileViewportControls(host)} />);
+  fireEvent.click(view.getByRole("button", { name: "뷰포트 추가 도구" }));
+  view.rerender(<StudioBg3dMobileViewportToolbar {...props} {...createStudioBg3dMobileViewportControls({ ...host, ...lock })} />);
+  for (const name of ["장면 실행 취소", "장면 다시 실행"]) {
+    const control = view.getByRole("button", { name });
+    expect(control).toHaveProperty("disabled", true);
+    fireEvent.click(control);
+  }
+  expect(host.doUndo).not.toHaveBeenCalled();
+  expect(host.doRedo).not.toHaveBeenCalled();
+  view.rerender(<StudioBg3dMobileViewportToolbar {...props} {...createStudioBg3dMobileViewportControls(host)} />);
+  fireEvent.click(view.getByRole("button", { name: "장면 실행 취소" }));
+  expect(host.doUndo).toHaveBeenCalledOnce();
 });

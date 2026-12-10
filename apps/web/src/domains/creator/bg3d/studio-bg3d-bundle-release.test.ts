@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getBuildFixedStudioBg3dBundleRelease, getStudioBg3dBundleReleaseCompletionBinding,
   requireStudioBg3dBundleRelease } from "./studio-bg3d-bundle-release";
 import { releaseCompletionRequestNonce, releaseFixture } from "./studio-bg3d-bundle-release.test-fixture";
-import { findStudioBg3dBundleAsset, getStudioBg3dBundleThemePacksPublicationRevision, loadStudioBg3dBundleDeployAvailability,
+import { findStudioBg3dBundleAsset, getLoadedStudioBg3dBundleThemePacks, getStudioBg3dBundleThemePacksPublicationRevision, loadStudioBg3dBundleDeployAvailability,
   loadStudioBg3dBundleThemePacks, parseStudioBg3dBundleThemePacks, resetStudioBg3dBundleThemePacksCache,
   STUDIO_BG3D_BUNDLE_THEME_PACKS_URL, STUDIO_BG3D_BUNDLE_DEPLOY_INDEX_URL } from "./studio-bg3d-bundle-theme-packs";
 
@@ -18,6 +18,13 @@ function expectCompletionRequest(input: unknown, completion: { readonly url: str
   const url = String(input);
   expect(releaseCompletionRequestNonce(url, completion.url)).not.toBeNull();
   return url;
+}
+
+function deferredResponse() {
+  let resolve: (value: Response) => void = () => { throw new Error("응답 준비 전입니다."); };
+  let reject: (reason: Error) => void = () => { throw new Error("응답 준비 전입니다."); };
+  const promise = new Promise<Response>((accept, fail) => { resolve = accept; reject = fail; });
+  return { promise, resolve, reject };
 }
 
 beforeEach(() => {
@@ -161,6 +168,151 @@ describe("빌드에 고정한 번들 catalog/index 원문 결합", () => {
     resetStudioBg3dBundleThemePacksCache();
     await loadStudioBg3dBundleThemePacks();
     expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
+  it.each(["첫", "후속"] as const)("공유 요청의 %s 소비자 취소는 다른 소비자·원문 전송·검증 캐시를 취소하지 않는다", async consumer => {
+    const fixture = releaseFixture(), response = deferredResponse();
+    const firstController = new AbortController(), secondController = new AbortController();
+    const aborted = consumer === "첫" ? firstController : secondController;
+    const active = consumer === "첫" ? secondController : firstController;
+    const abortedAdd = vi.spyOn(aborted.signal, "addEventListener");
+    const abortedRemove = vi.spyOn(aborted.signal, "removeEventListener");
+    const activeAdd = vi.spyOn(active.signal, "addEventListener");
+    const activeRemove = vi.spyOn(active.signal, "removeEventListener");
+    const fetcher = vi.fn(async () => response.promise);
+    vi.stubGlobal("fetch", fetcher);
+    const first = loadStudioBg3dBundleThemePacks({ signal: firstController.signal });
+    const second = loadStudioBg3dBundleThemePacks({ signal: secondController.signal });
+    const cancelled = consumer === "첫" ? first : second;
+    const continued = consumer === "첫" ? second : first;
+    const revision = getStudioBg3dBundleThemePacksPublicationRevision();
+    const reason = new DOMException("패널을 닫았어요.", "AbortError");
+    const cancelledOutcome = expect(cancelled).rejects.toBe(reason);
+    aborted.abort(reason);
+    await cancelledOutcome;
+    expect(getStudioBg3dBundleThemePacksPublicationRevision()).toBe(revision);
+    expect(fetcher).toHaveBeenCalledExactlyOnceWith(fixture.release.catalog.url, expect.objectContaining({ signal: undefined }));
+    expect(abortedRemove).toHaveBeenCalledWith("abort", abortedAdd.mock.calls[0]?.[1]);
+    response.resolve(fixture.response("catalog"));
+    const accepted = await continued;
+    expect(activeRemove).toHaveBeenCalledWith("abort", activeAdd.mock.calls[0]?.[1]);
+    const acceptedRevision = getStudioBg3dBundleThemePacksPublicationRevision();
+    expect(await loadStudioBg3dBundleThemePacks()).toBe(accepted);
+    expect(getStudioBg3dBundleThemePacksPublicationRevision()).toBe(acceptedRevision);
+    expect(findStudioBg3dBundleAsset(accepted.assets[0]?.id ?? "")).toBe(accepted.assets[0]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("소비자가 모두 떠난 뒤 검증을 마친 고정 원문도 다음 패널에서 재사용한다", async () => {
+    const fixture = releaseFixture(), response = deferredResponse();
+    const controller = new AbortController();
+    const fetcher = vi.fn(async () => response.promise);
+    vi.stubGlobal("fetch", fetcher);
+    const pending = loadStudioBg3dBundleThemePacks({ signal: controller.signal });
+    const outcome = expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    controller.abort();
+    await outcome;
+    response.resolve(fixture.response("catalog"));
+    await vi.waitFor(() => expect(getLoadedStudioBg3dBundleThemePacks()).not.toBeNull());
+    const published = getLoadedStudioBg3dBundleThemePacks();
+    expect(await loadStudioBg3dBundleThemePacks()).toBe(published);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("소비자 취소 뒤의 늦은 전송 실패를 처리하고 다음 패널은 정상 재시도한다", async () => {
+    const fixture = releaseFixture(), response = deferredResponse();
+    const controller = new AbortController();
+    const remove = vi.spyOn(controller.signal, "removeEventListener");
+    const fetcher = vi.fn().mockReturnValueOnce(response.promise).mockImplementation(async () => fixture.response("catalog"));
+    vi.stubGlobal("fetch", fetcher);
+    const pending = loadStudioBg3dBundleThemePacks({ signal: controller.signal });
+    const outcome = expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    controller.abort();
+    await outcome;
+    const revision = getStudioBg3dBundleThemePacksPublicationRevision();
+    response.reject(new Error("늦은 연결 실패"));
+    await vi.waitFor(() => expect(getStudioBg3dBundleThemePacksPublicationRevision()).toBeGreaterThan(revision));
+    expect(getLoadedStudioBg3dBundleThemePacks()).toBeNull();
+    expect(remove).toHaveBeenCalled();
+    const retry = await loadStudioBg3dBundleThemePacks();
+    expect(findStudioBg3dBundleAsset("cbv1-ingest-fixture-nature-leaf")).toBe(retry.assets[0]);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["HTTP", "SHA"] as const)("살아 있는 공유 소비자에게 %s 오류를 그대로 전달하고 재시도를 허용한다", async failure => {
+    const fixture = releaseFixture(), controller = new AbortController();
+    const add = vi.spyOn(controller.signal, "addEventListener");
+    const remove = vi.spyOn(controller.signal, "removeEventListener");
+    const broken = failure === "HTTP" ? new Response(null, { status: 404 })
+      : fixture.response("catalog", fixture.catalogText.replace("합성 자연", "변조 자연"));
+    const fetcher = vi.fn().mockResolvedValueOnce(broken).mockImplementation(async () => fixture.response("catalog"));
+    vi.stubGlobal("fetch", fetcher);
+    await expect(loadStudioBg3dBundleThemePacks({ signal: controller.signal })).rejects
+      .toThrow(failure === "HTTP" ? "불러오지 못했어요" : "SHA");
+    expect(remove).toHaveBeenCalledWith("abort", add.mock.calls[0]?.[1]);
+    expect(getLoadedStudioBg3dBundleThemePacks()).toBeNull();
+    expect((await loadStudioBg3dBundleThemePacks()).assets).toHaveLength(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("이미 취소된 소비자는 진행 중 요청과 검증된 발행을 바꾸거나 다시 가져오지 않는다", async () => {
+    const fixture = releaseFixture(), response = deferredResponse();
+    const fetcher = vi.fn(async () => response.promise);
+    vi.stubGlobal("fetch", fetcher);
+    const first = loadStudioBg3dBundleThemePacks();
+    const controller = new AbortController();
+    controller.abort();
+    const pendingRevision = getStudioBg3dBundleThemePacksPublicationRevision();
+    await expect(loadStudioBg3dBundleThemePacks({ signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
+    expect(getStudioBg3dBundleThemePacksPublicationRevision()).toBe(pendingRevision);
+    response.resolve(fixture.response("catalog"));
+    const accepted = await first;
+    const revision = getStudioBg3dBundleThemePacksPublicationRevision();
+    // 이미 취소된 요청의 잘못된 URL도 정상 발행 캐시를 초기화하지 않아야 한다.
+    await expect(loadStudioBg3dBundleThemePacks({ signal: controller.signal, release: fixture.release,
+      url: "/different-catalog.json" })).rejects.toMatchObject({ name: "AbortError" });
+    expect(getLoadedStudioBg3dBundleThemePacks()).toBe(accepted);
+    expect(getStudioBg3dBundleThemePacksPublicationRevision()).toBe(revision);
+    expect(await loadStudioBg3dBundleThemePacks()).toBe(accepted);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["success", "failure"] as const)("소비자가 떠난 이전 요청의 늦은 %s는 새 발행을 바꾸지 않는다", async completion => {
+    const older = releaseFixture(), newer = releaseFixture("b".repeat(64)), response = deferredResponse();
+    const controller = new AbortController();
+    const fetcher = vi.fn(async () => response.promise);
+    vi.stubGlobal("fetch", fetcher);
+    const first = loadStudioBg3dBundleThemePacks({ signal: controller.signal });
+    const outcome = expect(first).rejects.toMatchObject({ name: "AbortError" });
+    controller.abort();
+    await outcome;
+    // 종료를 기다릴 관찰자는 원래 공유 요청에 합류한 뒤, 새 발행을 선택한다.
+    const observer = loadStudioBg3dBundleThemePacks();
+    const observed = observer.then(data => data, (error: unknown) => error);
+    const accepted = await loadStudioBg3dBundleThemePacks({ release: newer.release, fetcher: async () => newer.response("catalog") });
+    const revision = getStudioBg3dBundleThemePacksPublicationRevision();
+    if (completion === "success") response.resolve(older.response("catalog"));
+    else response.reject(new Error("이전 원문 실패"));
+    await observed;
+    expect(getLoadedStudioBg3dBundleThemePacks()).toBe(accepted);
+    expect(getStudioBg3dBundleThemePacksPublicationRevision()).toBe(revision);
+    expect(findStudioBg3dBundleAsset("cbv1-ingest-fixture-nature-leaf")?.sha256).toBe(`sha256:${"b".repeat(64)}`);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("주입 fetcher의 고정 원문 요청은 호출자 signal을 계속 사용하고 늦은 취소 응답을 게시하지 않는다", async () => {
+    const fixture = releaseFixture(), response = deferredResponse(), controller = new AbortController();
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      expect(init?.signal).toBe(controller.signal);
+      return response.promise;
+    });
+    const pending = loadStudioBg3dBundleThemePacks({ signal: controller.signal, fetcher });
+    const outcome = expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    controller.abort();
+    response.resolve(fixture.response("catalog"));
+    await outcome;
+    expect(getLoadedStudioBg3dBundleThemePacks()).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it("검증 캐시로 이전 선택에 복귀한 뒤 같은 후속 발행을 다시 요청해도 오래된 promise에 합치지 않는다", async () => {

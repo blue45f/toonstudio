@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { captureStudioBg3dRaster } from "./studio-bg3d-capture-adapter";
 import { captureStudioBg3dThreeDepth } from "./studio-bg3d-lt-three-depth";
+import { createStudioBg3dSkpInteractionController } from "./studio-bg3d-skp-interaction-runtime";
+import { STUDIO_BG3D_SKP_NODE_SOURCE_KEY } from "./studio-bg3d-skp-node-source";
+import { registerStudioBg3dOutputObject, registerStudioBg3dOutputObjectScope } from "./studio-bg3d-output-object-scope";
+import { markStudioBg3dEditedSurfaceMaterial } from "./studio-bg3d-material-capture-policy";
 import {
   createStudioBg3dThreeWebglCaptureAdapter,
   registerStudioBg3dCaptureExcludedObject,
@@ -27,6 +31,8 @@ function deferred<T>() {
 
 interface FixtureOptions {
   readonly readback?: Promise<THREE.TypedArray>;
+  readonly getContext?: (() => { getContextAttributes?: () => WebGLContextAttributes | null } | null) | undefined;
+  readonly capabilities?: { readonly isWebGL2?: boolean; readonly maxSamples?: number | undefined };
 }
 
 function fixture(options: FixtureOptions = {}) {
@@ -57,6 +63,8 @@ function fixture(options: FixtureOptions = {}) {
     toneMappingExposure: 1.25,
     xr: { enabled: true },
     shadowMap: { autoUpdate: false, needsUpdate: false },
+    getContext: options.getContext,
+    capabilities: options.capabilities,
     getRenderTarget: vi.fn(() => renderTarget),
     getActiveCubeFace: vi.fn(() => activeCubeFace),
     getActiveMipmapLevel: vi.fn(() => activeMipmapLevel),
@@ -143,6 +151,46 @@ afterEach(() => {
 });
 
 describe("Three WebGL Studio 3D capture adapter", () => {
+  it.each([false, true])("일반·타일 beauty/깊이/노멀 draw가 같은 객체 범위를 쓰고 뷰포트를 복원한다: %s", async (tiled) => {
+    const f = fixture(), selected = new THREE.Group(), excluded = new THREE.Group();
+    const a = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()), b = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    selected.add(a); excluded.add(b); f.scene.add(selected, excluded);
+    b.material.alphaHash = true; markStudioBg3dEditedSurfaceMaterial(b.material);
+    registerStudioBg3dOutputObject(selected, "selected"); registerStudioBg3dOutputObject(excluded, "excluded");
+    registerStudioBg3dOutputObjectScope(f.scene, { mode: "selected", nodeIds: ["selected"] });
+    const draws: boolean[][] = [];
+    vi.mocked(f.renderer.render).mockImplementation((scene) => { if (scene === f.scene) draws.push([a.visible, b.visible]); });
+    captureDepthMock.mockImplementation(async () => { draws.push([a.visible, b.visible]); return new Float32Array(4).fill(0.5); });
+    const request = { width: 2, height: 2, includeDepth: true, includeNormals: true, background: { color: "#ffffff", alpha: 0 } };
+    if (tiled) {
+      const session = f.adapter.createTiledCapture?.(); if (!session) throw new Error("타일 연결 없음");
+      try { await session.capture(request, { fullWidth: 4, fullHeight: 4, x: 0, y: 0, width: 2, height: 2 }); } finally { session.dispose(); }
+    } else await f.adapter.capture(request);
+    expect(draws.length).toBeGreaterThanOrEqual(3); expect(draws.every((draw) => draw[0] === true && draw[1] === false)).toBe(true);
+    expect(a.visible).toBe(true); expect(b.visible).toBe(true); expectLiveRendererStateRestored(f);
+    registerStudioBg3dOutputObjectScope(f.scene, { mode: "selected", nodeIds: ["excluded"] });
+    await expect(f.adapter.capture(request)).rejects.toThrow(); expect(b.visible).toBe(true);
+  });
+
+  it.each([false, true])("단일·타일 출력은 동작 중간 프레임 대신 확정된 구성요소 단계로 시작한다: %s", async (tiled) => {
+    const f = fixture(), root = new THREE.Group(), part = new THREE.Group();
+    part.userData[STUDIO_BG3D_SKP_NODE_SOURCE_KEY] = { version: 1, path: "0.1", definitionName: "문", guid: "", tag: "", hidden: false,
+      properties: { onclick: 'ANIMATESLOW("RotZ",0,90)', rotz: "0" } };
+    root.add(part); f.scene.add(root);
+    const controller = createStudioBg3dSkpInteractionController(root);
+    controller.setState({ version: 1, components: [{ path: "0.1", clicks: 1 }] }, true); controller.tick(0.1);
+    const target = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+    expect(part.quaternion.angleTo(target)).toBeGreaterThan(0.1);
+    if (tiled) {
+      const session = f.adapter.createTiledCapture?.(); if (!session) throw new Error("타일 출력 연결 없음");
+      expect(part.quaternion.angleTo(target)).toBeLessThan(1e-7); session.dispose();
+    } else {
+      vi.mocked(f.renderer.render).mockImplementation(() => { expect(part.quaternion.angleTo(target)).toBeLessThan(1e-7); });
+      await f.adapter.capture({ width: 2, height: 2, includeDepth: false, background: { color: "#ffffff", alpha: 1 } });
+    }
+    expect(controller.tick(1)).toBe(false); controller.dispose();
+  });
+
   it("uses GPU render targets, normalizes bottom-up readback, and never needs a 2D canvas", async () => {
     const f = fixture();
     const targetDispose = vi.spyOn(THREE.WebGLRenderTarget.prototype, "dispose");
@@ -227,6 +275,7 @@ describe("Three WebGL Studio 3D capture adapter", () => {
     const colorReadback = deferred<THREE.TypedArray>();
     const depthReadback = deferred<Float32Array>();
     const f = fixture({ readback: colorReadback.promise });
+    const depthProjection = { kind: "perspective" as const, nearMeters: f.camera.near, farMeters: f.camera.far };
     const visibleHelper = new THREE.Group();
     registerStudioBg3dCaptureExcludedObject(visibleHelper);
     const alreadyHiddenHelper = new THREE.Group();
@@ -280,10 +329,12 @@ describe("Three WebGL Studio 3D capture adapter", () => {
     expect(importedLookingNode.visible).toBe(true);
     expect(beautyOnlyContactShadow.visible).toBe(true);
 
+    // GPU fence를 기다리는 동안 live 카메라가 바뀌어도 픽셀의 원래 깊이 해석을 유지한다.
+    f.camera.near = 1; f.camera.far = 5000; f.camera.updateProjectionMatrix();
     colorReadback.resolve(f.bottomUpRgba);
     const depth = Float32Array.from([0, 0.25, 0.75, 1]);
     depthReadback.resolve(depth);
-    await expect(pending).resolves.toMatchObject({ depth });
+    await expect(pending).resolves.toMatchObject({ depth, depthProjection });
   });
 
   it("restores state and disposes both temporary targets when color or depth readback fails", async () => {
@@ -367,9 +418,9 @@ describe("WebGL HDR capture compatibility", () => {
   });
 
   it("clears transparent captures to black alpha 0 with NearestFilter and WebGL2 MSAA to prevent halo and edge blur", async () => {
-    const f = fixture();
-    Object.defineProperty(f.renderer, "capabilities", {
-      value: { isWebGL2: true, maxSamples: 8 },
+    const f = fixture({
+      capabilities: { isWebGL2: true, maxSamples: 8 },
+      getContext: () => ({ getContextAttributes: () => ({ antialias: true }) }),
     });
 
     await f.adapter.capture({
@@ -393,6 +444,70 @@ describe("WebGL HDR capture compatibility", () => {
     expect(clearCalls[0]).toEqual({ color: 0x000000, alpha: 0 });
     expect(clearCalls[1]).toEqual({ color: 0x000000, alpha: 0 });
     expectLiveRendererStateRestored(f);
+  });
+});
+
+describe("캡처 MSAA의 실제 컨텍스트 권위", () => {
+  it.each([
+    { antialias: true, maxSamples: 8, expected: 4 },
+    { antialias: true, maxSamples: 2, expected: 2 },
+    { antialias: false, maxSamples: 8, expected: 0 },
+    { antialias: true, maxSamples: 0, expected: 0 },
+    { antialias: true, maxSamples: -1, expected: 0 },
+    { antialias: true, maxSamples: 1.5, expected: 0 },
+    { antialias: true, maxSamples: NaN, expected: 0 },
+    { antialias: true, maxSamples: Infinity, expected: 0 },
+    { antialias: true, maxSamples: undefined, expected: 0 },
+  ])("실제 AA=$antialias, 기기 한도=$maxSamples이면 scene samples=$expected", async ({ antialias, maxSamples, expected }) => {
+    const f = fixture({ capabilities: { isWebGL2: true, maxSamples },
+      getContext: () => ({ getContextAttributes: () => ({ antialias }) }) });
+    // Three의 공개 계약에 없는 동명 필드는 실제 컨텍스트와 반대로 설정해도 신뢰하지 않는다.
+    Object.defineProperty(f.renderer, "antialias", { value: !antialias });
+    await f.adapter.capture({ width: 2, height: 2, includeDepth: false, background: { color: "#ffffff", alpha: 0 } });
+    const sceneTarget = vi.mocked(f.renderer.setRenderTarget).mock.calls[0]?.[0];
+    expect(sceneTarget).toBeInstanceOf(THREE.WebGLRenderTarget);
+    expect(sceneTarget?.samples).toBe(expected);
+    expect(vi.mocked(f.renderer.readRenderTargetPixelsAsync).mock.calls[0]?.[0].samples).toBe(0);
+    expectLiveRendererStateRestored(f);
+  });
+
+  it.each<{ name: string; getContext: FixtureOptions["getContext"] }>([
+    { name: "이전 가짜 renderer에 getContext 없음", getContext: undefined },
+    { name: "컨텍스트 없음", getContext: () => null },
+    { name: "속성 조회 함수 없음", getContext: () => ({}) },
+    { name: "소실된 컨텍스트의 null 속성", getContext: () => ({ getContextAttributes: () => null }) },
+    { name: "AA 속성 없음", getContext: () => ({ getContextAttributes: () => ({}) }) },
+    { name: "컨텍스트 조회 실패", getContext: () => { throw new Error("컨텍스트 조회 실패"); } },
+    { name: "속성 조회 실패", getContext: () => ({ getContextAttributes: () => { throw new Error("속성 조회 실패"); } }) },
+  ])("$name이면 임의 renderer.antialias=true여도 MSAA를 끈다", async ({ getContext }) => {
+    const f = fixture({ capabilities: { isWebGL2: true, maxSamples: 8 }, getContext });
+    Object.defineProperty(f.renderer, "antialias", { value: true });
+    await f.adapter.capture({ width: 2, height: 2, includeDepth: false, background: { color: "#ffffff", alpha: 0 } });
+    expect(vi.mocked(f.renderer.setRenderTarget).mock.calls[0]?.[0]?.samples).toBe(0);
+    expectLiveRendererStateRestored(f);
+  });
+
+  it.each(["single", "tiled", "six-pass"])("%s 제출마다 현재 컨텍스트 AA를 다시 확인하고 출력 target은 단일 샘플을 유지한다", async (mode) => {
+    let antialias = true;
+    const f = fixture({ capabilities: { isWebGL2: true, maxSamples: 8 },
+      getContext: () => ({ getContextAttributes: () => ({ antialias }) }) });
+    captureDepthMock.mockResolvedValue(new Float32Array(4));
+    const session = mode === "tiled" ? f.adapter.createTiledCapture?.() : undefined;
+    if (mode === "tiled" && !session) throw new Error("타일 출력 연결 없음");
+    try {
+      for (const enabled of [true, false]) {
+        antialias = enabled;
+        vi.mocked(f.renderer.setRenderTarget).mockClear();
+        vi.mocked(f.renderer.readRenderTargetPixelsAsync).mockClear();
+        const request = { width: 2, height: 2, includeDepth: mode === "six-pass", includeSixPass: mode === "six-pass",
+          background: { color: "#ffffff", alpha: 0 } };
+        if (session) await session.capture(request, { fullWidth: 4, fullHeight: 4, x: 0, y: 0, width: 2, height: 2 });
+        else await f.adapter.capture(request);
+        expect(vi.mocked(f.renderer.setRenderTarget).mock.calls[0]?.[0]?.samples).toBe(enabled ? 4 : 0);
+        for (const [outputTarget] of vi.mocked(f.renderer.readRenderTargetPixelsAsync).mock.calls) expect(outputTarget.samples).toBe(0);
+        expectLiveRendererStateRestored(f);
+      }
+    } finally { session?.dispose(); }
   });
 });
 

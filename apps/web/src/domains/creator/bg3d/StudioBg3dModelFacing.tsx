@@ -1,0 +1,21 @@
+import { useFrame, useThree } from "@react-three/fiber";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import type * as THREE from "three";
+import { registerStudioBg3dBillboard, updateStudioBg3dBillboard, type StudioBg3dBillboardMode } from "./studio-bg3d-billboard";
+import { studioBg3dImageCharacterFoot } from "./studio-bg3d-image-character-source";
+
+/** 변환 핸들과 이력이 읽는 부모 group은 두고 표시용 자식만 회전한다. */
+export function StudioBg3dModelFacing({ mode, root, children }: {
+  readonly mode?: StudioBg3dBillboardMode; readonly root?: THREE.Object3D | null; readonly children: ReactNode;
+}) {
+  const ref = useRef<THREE.Group>(null), camera = useThree((state) => state.camera), invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(() => {
+    const group = ref.current;
+    if (!group || !mode || root === null) return;
+    const release = registerStudioBg3dBillboard(group, mode, root ? studioBg3dImageCharacterFoot(root) : undefined);
+    try { updateStudioBg3dBillboard(group, camera); invalidate(); } catch (error) { release(); throw error; }
+    return release;
+  }, [camera, invalidate, mode, root]);
+  useFrame(({ camera: current }) => { if (ref.current && mode) updateStudioBg3dBillboard(ref.current, current); }, -1);
+  return <group ref={ref}>{children}</group>;
+}

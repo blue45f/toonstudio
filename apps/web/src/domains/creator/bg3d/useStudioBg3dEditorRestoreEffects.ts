@@ -6,9 +6,9 @@
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import {
   clearStudioBg3dCommandHistory,
-  commitStudioBg3dDebouncedHistory,
   resetStudioBg3dCommandHistory,
 } from "./studio-bg3d-history-command-adapter";
+import { scheduleStudioBg3dSceneHistoryCheckpoint } from "./studio-bg3d-scene-history-checkpoint";
 import { createStudioBg3dInitialRestoreState } from "./studio-bg3d-initial-restore-state";
 
 export function useStudioBg3dEditorRestoreEffects(h: Record<string, any>) {
@@ -374,7 +374,7 @@ export function useStudioBg3dEditorRestoreEffects(h: Record<string, any>) {
           modelLoadPendingRef.current.clear();
           attachmentByStorageModelIdRef.current.clear();
           storageModelIdByAttachmentIdRef.current.clear();
-          const quality = resolveDeviceQuality(liveDocument, viewportHostRef.current);
+          const quality = resolveDeviceQuality(liveDocument, viewportHostRef.current, "edit", h.recoveryQuality?.active === true);
           let cumulativeUsedBytes = 0;
           for (const attachment of liveDocument.attachments) {
             if (!isRebuildCurrent()) return;
@@ -493,7 +493,7 @@ export function useStudioBg3dEditorRestoreEffects(h: Record<string, any>) {
           ? null
           : restoredDocument.camera;
 
-        const quality = resolveDeviceQuality(restoredDocument, viewportHostRef.current);
+        const quality = resolveDeviceQuality(restoredDocument, viewportHostRef.current, "edit", h.recoveryQuality?.active === true);
         let cumulativeUsedBytes = 0;
         let recoveryFailed = false;
         const deletedAttachmentIds = new Set<string>();
@@ -605,7 +605,7 @@ export function useStudioBg3dEditorRestoreEffects(h: Record<string, any>) {
 
       let recoveryFailed = false;
       if (nextModels.length > 0) {
-        const quality = resolveDeviceQuality(DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, viewportHostRef.current);
+        const quality = resolveDeviceQuality(DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, viewportHostRef.current, "edit", h.recoveryQuality?.active === true);
         const uniqueStorageIds = [...new Set<string>(nextModels.map((model: any) => model.modelId))];
         for (const storageId of uniqueStorageIds) {
           if (!isCurrent()) return;
@@ -662,44 +662,14 @@ export function useStudioBg3dEditorRestoreEffects(h: Record<string, any>) {
     };
   }, [open, initialDataUrl, initialScene, modelRenderer]);
 
-  // 편집이 멈추면(디바운스) scene snapshots unify edits but exclude transient Orbit views.
+  // 촬영의 임시 컷은 제외하고 편집이 멈춘 뒤 기존 문서 실행 취소를 기록한다.
   useEffect(() => {
-    if (isRestoringScene || isBatchRenderingShots) return;
-    if (isTransforming) return;
-    const timer = setTimeout(() => {
-      // Range gestures own an explicit before/after camera transaction. Let that transaction
-      // publish one exact history entry instead of rebasing its pre-gesture camera away here.
-      if (cameraLensGestureBeforeViewRef.current) return;
-      // LT light/background gestures dual-write as bg3d.grade.* on pointer-up; skip debounce.
-      if (h.ltGradeDocumentGestureRef?.current) return;
-      // 캡처 트랜잭션 중에는 카메라 view 창이 캡처 프레임으로 잠깐 잡혀 있다. 그 순간의 라이브
-      // 시점을 히스토리에 적으면 렌즈 시프트가 크롭 값으로 오염되므로 문서 카메라를 쓴다.
-      const liveView = captureInFlightRef.current
-        ? sceneBaseDocument.camera
-        : viewportApiRef.current?.readView() ?? sceneBaseDocument.camera;
-      const snap = createStudioBg3dHistorySnapshot({
-        primitives,
-        customModels,
-        document: studioBg3dHistoryDocumentAtView(sceneBaseDocument, liveView),
-      });
-      const current = historyCommandTimelineRef.current?.readState()
-        ?? historyRef.current[historyIndexRef.current]
-        ?? snap;
-      // Orbit is intentionally not a high-frequency history command. Rebase the current state's
-      // existing entry and its pending edit onto the same sampled view so unrelated undo never
-      // jumps back to an old document camera. The typed timeline owns equality, bounded retention,
-      // redo invalidation and legacy-ref projection from this point forward.
-      const rebasedCurrent = {
-        ...current,
-        document: studioBg3dHistoryDocumentAtView(current.document, liveView),
-      };
-      const receipt = commitStudioBg3dDebouncedHistory(commandHistoryRefs, {
-        rebasedCurrent,
-        next: snap,
-      });
-      setCanUndo(receipt.canUndo);
-      setCanRedo(receipt.canRedo);
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [customModels, isBatchRenderingShots, isRestoringScene, isTransforming, primitives, sceneBaseDocument]);
+    if (isRestoringScene || isBatchRenderingShots || isCapturing || isTransforming) return;
+    return scheduleStudioBg3dSceneHistoryCheckpoint({
+      refs: commandHistoryRefs, scene: { primitives, customModels, document: sceneBaseDocument },
+      isBlocked: () => captureInFlightRef.current || Boolean(cameraLensGestureBeforeViewRef.current) || Boolean(h.ltGradeDocumentGestureRef?.current),
+      readView: () => viewportApiRef.current?.readView() ?? null,
+      onCommit: receipt => { setCanUndo(receipt.canUndo); setCanRedo(receipt.canRedo); },
+    });
+  }, [customModels, isBatchRenderingShots, isCapturing, isRestoringScene, isTransforming, primitives, sceneBaseDocument]);
 }

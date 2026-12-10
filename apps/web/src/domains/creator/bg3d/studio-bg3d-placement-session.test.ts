@@ -81,71 +81,39 @@ describe("Studio BG3D placement session", () => {
     });
   });
 
-  it("updates pointer previews without emitting history and keeps a Shift dominant-axis lock", () => {
-    const initial = begin({
-      surfaceHit: null,
-      floorPoint: [0, 0],
-    });
-    expect(initial.ok && initial.state.phase === "preview").toBe(true);
-    const preview = initial.state as StudioBg3dPlacementPreviewState;
-
-    const firstMove = transitionStudioBg3dPlacementSession(preview, {
-      type: "pointer-move",
-      placementToken: "placement-1",
-      shiftKey: true,
-      surfaceHit: { point: [6, 2, 3], normal: [0, 0, 4] },
-    });
-    expect(firstMove).toMatchObject({ ok: true, commitPlan: null });
-    expect(firstMove.state).toMatchObject({
-      phase: "preview",
-      placement: {
-        targetKind: "surface",
-        worldPosition: [6, 2, 0],
-        worldNormal: [0, 0, 1],
-        axisLock: "world-x",
-      },
-    });
-    expect(preview.placement.worldPosition).toEqual([0, 0, 0]);
-
-    const retainedLock = transitionStudioBg3dPlacementSession(firstMove.state, {
-      type: "pointer-move",
-      placementToken: "placement-1",
-      shiftKey: true,
-      surfaceHit: { point: [1, 5, 9], normal: [0, 1, 0] },
-    });
-    expect(retainedLock.state).toMatchObject({
-      phase: "preview",
-      placement: { worldPosition: [1, 5, 0], axisLock: "world-x" },
-    });
-
-    const released = transitionStudioBg3dPlacementSession(retainedLock.state, {
-      type: "pointer-move",
-      placementToken: "placement-1",
-      shiftKey: false,
-      surfaceHit: { point: [1, 5, 9], normal: [0, 1, 0] },
-    });
-    expect(released.state).toMatchObject({
-      phase: "preview",
-      placement: { worldPosition: [1, 5, 9], axisLock: "none" },
-    });
+  it("Shift는 처음 닿은 면의 법선과 접선을 고정하고 수직 거리만 바꾼다", () => {
+    const initial = begin({ surfaceHit: { point: [1, 2, 3], normal: [0, 0, 1] } });
+    if (!initial.ok || initial.state.phase !== "preview") throw new Error("미리보기 누락");
+    const moved = transitionStudioBg3dPlacementSession(initial.state, { type: "pointer-move", placementToken: "placement-1", shiftKey: true,
+      surfaceHit: { point: [6, 5, 9], normal: [0, 1, 0] } });
+    expect(moved).toMatchObject({ ok: true, commitPlan: null, state: { phase: "preview", placement: {
+      worldPosition: [1, 2, 9], worldNormal: [0, 0, 1], axisLock: "surface-normal" } } });
+    const retained = transitionStudioBg3dPlacementSession(moved.state, { type: "pointer-move", placementToken: "placement-1", shiftKey: true,
+      surfaceHit: { point: [50, -4, 6], normal: [1, 0, 0] } });
+    expect(retained.state).toMatchObject({ placement: { worldPosition: [1, 2, 6], worldNormal: [0, 0, 1], axisLock: "surface-normal" }, anchorWorldPosition: [1, 2, 3] });
+    const released = transitionStudioBg3dPlacementSession(retained.state, { type: "pointer-move", placementToken: "placement-1", shiftKey: false,
+      surfaceHit: { point: [1, 5, 9], normal: [0, 1, 0] } });
+    expect(released.state).toMatchObject({ placement: { worldPosition: [1, 5, 9], worldNormal: [0, 1, 0], axisLock: "none" }, anchorWorldPosition: [1, 5, 9] });
+    expect(initial.state.placement.worldPosition).toEqual([1, 2, 3]);
   });
 
-  it("chooses the world Z axis when Shift movement is Z-dominant", () => {
+  it("바닥에서 Shift를 누르면 XZ를 유지하고 Y만 바꾼다", () => {
     const initial = begin({ surfaceHit: null, floorPoint: [2, 3] });
-    const moved = transitionStudioBg3dPlacementSession(initial.state, {
-      type: "pointer-move",
-      placementToken: "placement-1",
-      shiftKey: true,
-      floorPoint: [4, 11],
-    });
+    const moved = transitionStudioBg3dPlacementSession(initial.state, { type: "pointer-move", placementToken: "placement-1", shiftKey: true,
+      surfaceHit: { point: [4, 11, 9], normal: [1, 0, 0] } });
+    expect(moved.state).toMatchObject({ placement: { targetKind: "floor", worldPosition: [2, 11, 3], worldNormal: [0, 1, 0], axisLock: "surface-normal" } });
+  });
 
-    expect(moved.state).toMatchObject({
-      phase: "preview",
-      placement: {
-        worldPosition: [2, 0, 11],
-        axisLock: "world-z",
-      },
-    });
+  it("양수 배율만 받아 면 접촉점과 법선을 유지하고 예산 양 끝에서 제한한다", () => {
+    const original = previewState();
+    const scaled = transitionStudioBg3dPlacementSession(original, { type: "scale", placementToken: "placement-1", factor: 2 });
+    expect(scaled.state).toMatchObject({ placement: { scaleFactor: 2, worldPosition: [1, 2, 3], worldNormal: [0, 1, 0] } });
+    for (const factor of [0, -1, NaN, Infinity]) {
+      const invalid = transitionStudioBg3dPlacementSession(original, { type: "scale", placementToken: "placement-1", factor });
+      expect(invalid).toMatchObject({ ok: false, reason: "invalid-input" }); expect(invalid.state).toBe(original);
+    }
+    expect(transitionStudioBg3dPlacementSession(original, { type: "scale", placementToken: "placement-1", factor: 1e10 }).state).toMatchObject({ placement: { scaleFactor: 1000 } });
+    expect(transitionStudioBg3dPlacementSession(original, { type: "scale", placementToken: "placement-1", factor: 1e-10 }).state).toMatchObject({ placement: { scaleFactor: 0.001 } });
   });
 
   it("normalizes yaw after default and custom rotation steps", () => {
@@ -231,11 +199,11 @@ describe("Studio BG3D placement session", () => {
     });
   });
 
-  it.each(["pointer-move", "rotate", "click-commit", "escape"] as const)(
+  it.each(["pointer-move", "rotate", "scale", "click-commit", "escape"] as const)(
     "rejects a stale token for %s without changing state",
     (type) => {
       const preview = previewState();
-      const event = type === "pointer-move"
+      const event: StudioBg3dPlacementSessionEvent = type === "pointer-move"
         ? {
             type,
             placementToken: "stale-placement",
@@ -244,7 +212,9 @@ describe("Studio BG3D placement session", () => {
           }
         : type === "rotate"
           ? { type, placementToken: "stale-placement", direction: "clockwise" as const }
-          : { type, placementToken: "stale-placement" };
+          : type === "scale" ? { type: "scale", placementToken: "stale-placement", factor: 2 }
+          : type === "click-commit" ? { type: "click-commit", placementToken: "stale-placement" }
+          : { type: "escape", placementToken: "stale-placement" };
       const result = transitionStudioBg3dPlacementSession(preview, event);
 
       expect(result).toEqual({

@@ -211,7 +211,7 @@ export function StudioBg3dMeasurementPanel({
             aria-checked={document.unit === option.id}
             disabled={disabled}
             className={cx(
-              "min-h-10 rounded-md text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-8",
+              "min-h-11 rounded-md text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
               document.unit === option.id
                 ? "bg-accent text-on-accent"
                 : "text-fg-3 hover:bg-raised hover:text-fg",

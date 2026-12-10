@@ -36,14 +36,9 @@ const quadRender = vi.hoisted(() => vi.fn());
 const quadDispose = vi.hoisted(() => vi.fn());
 
 vi.mock("three/webgpu", () => ({
-  MeshBasicNodeMaterial: class {
-    name = "";
-    blending = 0;
-    toneMapped = true;
-    transparent = false;
-    fog = true;
-    colorNode: unknown = null;
-    dispose = vi.fn();
+  MeshBasicNodeMaterial: class extends THREE.MeshBasicMaterial {
+    override colorNode: THREE.MeshBasicMaterial["colorNode"] = null;
+    override dispose = vi.fn();
   },
   NodeMaterial: class {
     name = "";

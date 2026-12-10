@@ -90,6 +90,7 @@ export function applyStudio3dLightingSettings(
     lighting: {
       ...scene.lighting,
       ...patch,
+      ...(!Object.hasOwn(patch, "solar") && patch.key && scene.lighting.solar ? { solar: null } : {}),
       ...(patch.key ? { key: { ...scene.lighting.key, ...patch.key } } : {}),
       ...(patch.fill ? { fill: { ...scene.lighting.fill, ...patch.fill } } : {}),
     },

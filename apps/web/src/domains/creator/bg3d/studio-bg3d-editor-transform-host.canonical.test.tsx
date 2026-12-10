@@ -1,0 +1,188 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { useRef, useState } from "react";
+import type { Group } from "three";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
+import { attachStudioBg3dEditorTransformHost } from "./studio-bg3d-editor-transform-host";
+import {
+  resetStudioBg3dCommandHistory,
+  stepStudioBg3dCommandHistory,
+  type StudioBg3dHistoryCommandRefs,
+} from "./studio-bg3d-history-command-adapter";
+import { DEFAULT_STUDIO_BG3D_SNAP_SETTINGS } from "./studio-bg3d-object-ops";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { scheduleStudioBg3dSceneHistoryCheckpoint } from "./studio-bg3d-scene-history-checkpoint";
+import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDocumentState";
+
+// 큰 에디터 배럴 대신 변환 경로가 실제 소비하는 순수 구현만 제공한다. 정본 훅은 교체하지 않는다.
+vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
+  const { applyStudioBg3dSnapToTransform, isBgObjectTransformBlocked } = await import("./studio-bg3d-object-ops");
+  return { applyStudioBg3dSnapToTransform, isBgObjectTransformBlocked };
+});
+
+type TransformAction = (
+  id: string,
+  patchOrField: Partial<Pick<BgCustomModelInstance, "position" | "rotation" | "scale">> | "position" | "rotation" | "scale",
+  optionsOrAxis?: { readonly snap?: boolean } | 0 | 1 | 2,
+  axisValue?: number,
+) => void;
+interface TransformHost extends Record<string, unknown> {
+  updateCustomModelTransform?: TransformAction;
+  getCustomModels?: () => BgCustomModelInstance[];
+  getSelectedCustomModel?: () => BgCustomModelInstance | null;
+}
+interface EditorOptions {
+  readonly open: boolean;
+  readonly rendererReady: boolean;
+  readonly isRestoringScene: boolean;
+  readonly dollyActive: boolean;
+  readonly snap: boolean;
+}
+
+function importedModel(): BgCustomModelInstance {
+  return { id: "imported-image-instance", modelId: "private-image-model", name: "이미지 캐릭터",
+    position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true, locked: false };
+}
+function transform(host: TransformHost, ...args: Parameters<TransformAction>) {
+  const update = host.updateCustomModelTransform;
+  if (!update) throw new Error("실제 모델 변환 액션을 연결하지 못했습니다.");
+  update(...args);
+}
+function liveModels(host: TransformHost) {
+  const read = host.getCustomModels;
+  if (!read) throw new Error("모델 정본 조회 포트를 연결하지 못했습니다.");
+  return read();
+}
+function selectedModel(host: TransformHost) {
+  const read = host.getSelectedCustomModel;
+  if (!read) throw new Error("선택 모델 조회 포트를 연결하지 못했습니다.");
+  return read();
+}
+
+function fixture(options: Partial<EditorOptions> = {}) {
+  const model = importedModel();
+  const immediateHistory = vi.fn();
+  const initialProps: EditorOptions = { open: true, rendererReady: true, isRestoringScene: false,
+    dollyActive: false, snap: false, ...options };
+  const view = renderHook((props: EditorOptions) => {
+    const canonical = useStudioBg3dCanonicalDocumentState({ initialDocument: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT });
+    const objects = useRef(new Map<string, Group>());
+    const selected = useRef(new Set([model.id]));
+    const [, setRefTick] = useState(0);
+    const host: TransformHost = {
+      ...canonical, open: props.open, modelRenderer: props.rendererReady ? {} : null,
+      isRestoringScene: props.isRestoringScene, dollyZoom: { isActive: () => props.dollyActive },
+      physicsRuntimeSourceRef: canonical.liveSceneRef, primitiveObjectsRef: objects,
+      selectedIdsRef: selected, selectedIds: selected.current, setRefTick,
+      snapSettings: { ...DEFAULT_STUDIO_BG3D_SNAP_SETTINGS, enabled: props.snap },
+      commitImmediateHistoryTransition: immediateHistory,
+    };
+    attachStudioBg3dEditorTransformHost(host);
+    return { canonical, host };
+  }, { initialProps });
+  act(() => { view.result.current.canonical.replaceCanonicalDocumentState({ customModels: [model] }); });
+  return { ...view, model, immediateHistory };
+}
+
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+describe("모델 변환 호스트와 실제 정본 훅의 게시 경계", () => {
+  it("같은 이벤트의 연속 변환을 즉시 조회와 React 모델 배열에 같은 revision으로 게시한다", () => {
+    const { result, model, immediateHistory } = fixture();
+    const before = result.current.canonical.liveSceneRef.current;
+    act(() => {
+      const host = result.current.host;
+      transform(host, model.id, { position: [2.1, 0.5, -3] }, { snap: false });
+      expect(liveModels(host)[0]?.position).toEqual([2.1, 0.5, -3]);
+      expect(selectedModel(host)?.id).toBe(model.id);
+      expect(result.current.canonical.liveSceneRef.current.revision).toBe(before.revision + 1);
+      transform(host, model.id, { scale: [2, 3, 1] });
+      expect(selectedModel(host)?.scale).toEqual([2, 3, 1]);
+    });
+    const state = result.current.canonical;
+    expect(state.customModels).toBe(state.liveSceneRef.current.customModels);
+    expect(state.canonicalRevision).toBe(before.revision + 2);
+    expect(state.customModels[0]).toMatchObject({ modelId: model.modelId, position: [2.1, 0.5, -3], scale: [2, 3, 1] });
+    expect(before.customModels[0]?.position).toEqual([0, 0, 0]);
+    expect(before.customModels[0]?.scale).toEqual([1, 1, 1]);
+    expect(immediateHistory).not.toHaveBeenCalled();
+  });
+
+  it("기존 축별 배치 호출도 앞선 변환을 보존하며 렌더링할 모델 상태를 갱신한다", () => {
+    const { result, model } = fixture({ snap: true });
+    const revision = result.current.canonical.canonicalRevision;
+    act(() => {
+      transform(result.current.host, model.id, "position", 0, 1.13);
+      transform(result.current.host, model.id, "position", 2, -2.27);
+      transform(result.current.host, model.id, "rotation", 1, 0.2);
+    });
+    expect(result.current.canonical.customModels[0]).toMatchObject({ position: [1.13, 0, -2.27], rotation: [0, 0.2, 0] });
+    expect(result.current.canonical.canonicalRevision).toBe(revision + 3);
+    expect(liveModels(result.current.host)).toBe(result.current.canonical.customModels);
+  });
+
+  it("패치 방식의 스냅과 명시적인 스냅 해제 동작을 보존한다", () => {
+    const { result, model } = fixture({ snap: true });
+    act(() => { transform(result.current.host, model.id, { position: [1.13, 0.12, -2.27] }); });
+    expect(result.current.canonical.customModels[0]?.position).toEqual([1.25, 0, -2.25]);
+    act(() => { transform(result.current.host, model.id, { position: [1.13, 0.12, -2.27] }, { snap: false }); });
+    expect(result.current.canonical.customModels[0]?.position).toEqual([1.13, 0.12, -2.27]);
+  });
+
+  const unavailable: readonly { readonly label: string; readonly options: Partial<EditorOptions> }[] = [
+    { label: "닫힌 편집기", options: { open: false } },
+    { label: "렌더러 준비 전", options: { rendererReady: false } },
+    { label: "장면 복원 중", options: { isRestoringScene: true } },
+    { label: "돌리 줌 중", options: { dollyActive: true } },
+  ];
+  it.each(unavailable)("$label에는 정본과 렌더 모델을 변경하지 않는다", ({ options }) => {
+    const { result, model } = fixture(options);
+    const before = result.current.canonical.liveSceneRef.current;
+    act(() => { transform(result.current.host, model.id, { position: [4, 5, 6] }); });
+    expect(result.current.canonical.liveSceneRef.current).toBe(before);
+    expect(result.current.canonical.customModels).toBe(before.customModels);
+    expect(result.current.canonical.canonicalRevision).toBe(before.revision);
+  });
+
+  it("렌더 모델의 연속 편집을 실제 400ms 이력으로 기록하고 한 번씩 undo와 redo한다", () => {
+    vi.useFakeTimers();
+    const { result, model, immediateHistory } = fixture();
+    const refs: StudioBg3dHistoryCommandRefs = { historyRef: { current: [] }, historyIndexRef: { current: -1 },
+      historyCommandTimelineRef: { current: null } };
+    resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(result.current.canonical.liveSceneRef.current));
+    act(() => {
+      transform(result.current.host, model.id, { position: [4, 2, 1] });
+      transform(result.current.host, model.id, "scale", 1, 2);
+    });
+    const rendered = result.current.canonical;
+    const onCommit = vi.fn();
+    scheduleStudioBg3dSceneHistoryCheckpoint({ refs,
+      scene: { primitives: rendered.primitives, customModels: rendered.customModels, document: rendered.sceneBaseDocument },
+      isBlocked: () => false, readView: () => null, onCommit });
+    act(() => { vi.advanceTimersByTime(399); });
+    expect(refs.historyRef.current).toHaveLength(1);
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(onCommit).toHaveBeenCalledOnce();
+    expect(refs.historyRef.current).toHaveLength(2);
+    expect(immediateHistory).not.toHaveBeenCalled();
+
+    const undo = stepStudioBg3dCommandHistory(refs, "undo");
+    if (!undo) throw new Error("변환 실행 취소 이력이 없습니다.");
+    act(() => { result.current.canonical.replaceCanonicalDocumentState(undo.state); });
+    expect(result.current.canonical.customModels[0]).toMatchObject({ id: model.id, position: [0, 0, 0], scale: [1, 1, 1] });
+    expect(result.current.canonical.canonicalRevision).toBe(rendered.canonicalRevision + 1);
+    expect(refs.historyCommandTimelineRef.current?.canUndo).toBe(false);
+
+    const redo = stepStudioBg3dCommandHistory(refs, "redo");
+    if (!redo) throw new Error("변환 다시 실행 이력이 없습니다.");
+    act(() => { result.current.canonical.replaceCanonicalDocumentState(redo.state); });
+    expect(result.current.canonical.customModels[0]).toMatchObject({ id: model.id, position: [4, 2, 1], scale: [1, 2, 1] });
+    expect(result.current.canonical.customModels).toBe(result.current.canonical.liveSceneRef.current.customModels);
+    expect(result.current.canonical.canonicalRevision).toBe(rendered.canonicalRevision + 2);
+    expect(refs.historyCommandTimelineRef.current?.canRedo).toBe(false);
+  });
+});

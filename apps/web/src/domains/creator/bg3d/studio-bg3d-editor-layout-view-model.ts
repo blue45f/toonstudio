@@ -10,6 +10,7 @@ import { resolveStudioBg3dFocusSelection } from "./studio-bg3d-camera-selection"
 import { isStudioBg3dTagHidden, projectStudioBg3dTagVisibility, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
 import { resolveStudioBg3dStableEntityLabels } from "./studio-bg3d-instance-naming";
 import { hasStudioBg3dMissingTextures } from "./studio-bg3d-glb-missing-textures";
+import { hasStudioBg3dSkpInteractiveSource } from "./studio-bg3d-skp-interaction-runtime";
 
 export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
   const {
@@ -243,7 +244,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
     handleDeleteModelFromLibrary,
     // 파일 분할 때 목록에서 빠져 ReferenceError 를 던지던 식별자들(런타임 값 위치) — 복구.
     canPlaceSelectedModelRecipe, centerGroundSelectionDisabledReason, groundSelectionDisabledReason, magicLayerEffectivelyVisibleIds, sharedStageUpdateBlockedReason, transformSpace,
-    captureBackgroundSnapshot, immersiveStagePlan, placementPreviewAsset, sceneRecoveryError,
+    captureBackgroundSnapshot, immersiveStagePlan, sceneRecoveryError,
     webXrController, webXrSessionState, engineRuntime,
   } = { ...R, ...h } as typeof R & Record<string, any>;
 
@@ -360,7 +361,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
           deletingModelId !== null || isSavingTemplate
         ? "3D 장면 또는 모델 작업이 끝난 뒤 줄자를 사용해 주세요."
         : physicsInteractionLocked || isTransforming ||
-            (placementSession.phase === "preview" && placementPreviewAsset !== null)
+            placementSession.phase === "preview"
           ? "배치, 물리, 변형 작업이 끝난 뒤 줄자를 사용해 주세요."
           : null;
   const focusSelection = resolveStudioBg3dFocusSelection({
@@ -478,7 +479,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
     (preset: any) => preset.id === ltCaptureAspectPresetId,
   )?.label ?? `${(ltExportAspectRatio ?? 1).toFixed(2)} : 1`;
   const placementActive =
-    placementSession.phase === "preview" && placementPreviewAsset !== null;
+    placementSession.phase === "preview";
   const immersiveSceneActive = immersiveStagePlan !== null;
   const immersiveTransitionActive = webXrSessionState.status === "requesting"
     || webXrSessionState.status === "presenting"
@@ -504,9 +505,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
   const currentFocalLengthMm = Math.round(
     studioBg3dFovDegreesToFocalLength(sceneBaseDocument.camera.fovDegrees),
   );
-  const twoPointPerspectiveActive =
-    isStudioBg3dTwoPointPerspectiveActive(sceneBaseDocument.camera) &&
-    Math.abs(readStudioBg3dCameraDutchRollDegrees(sceneBaseDocument.camera)) < 0.5;
+  const twoPointPerspectiveActive = sceneBaseDocument.camera.twoPointLocked === true;
   const sunLightState = resolveStudioBg3dSunLightState(sunRigConfig.timeOfDayHours);
   const selectedSky = getSkyPreset(skyPresetId);
   const panoramaRotation = normalizePanoramaRotationDegrees(
@@ -540,8 +539,9 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
   for (const model of renderCustomModels) {
     const cacheEntry = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, model.modelId, h.engineRuntime?.plan?.backend);
     if (
-      !cacheEntry || unbatchableModelIds.has(model.modelId) || !isBgObjectVisible(model) ||
+      !cacheEntry || model.billboard !== undefined || sceneBaseDocument.output.objectScope != null || activePanelTab === "models" || sceneBaseDocument.materialEditing !== undefined || unbatchableModelIds.has(model.modelId) || !isBgObjectVisible(model) ||
       hasStudioBg3dMissingTextures(cacheEntry.root) ||
+      model.skpInteractions !== undefined || hasStudioBg3dSkpInteractiveSource(cacheEntry.root) ||
       shouldRenderStudioBg3dPrimitiveEditLineArtIndividually(cacheEntry.root, lineArtPreview) ||
       selectedIds.has(model.id) || (sceneHierarchy.parentById.get(model.id) ?? null) !== null ||
       (sceneHierarchy.childrenByParent.get(model.id)?.length ?? 0) > 0 ||

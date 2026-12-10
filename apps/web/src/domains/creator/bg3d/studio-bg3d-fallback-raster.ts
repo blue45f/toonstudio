@@ -1,7 +1,11 @@
+import { StudioBg3dSectionCaptureError } from "./studio-bg3d-section-capture";
+import { StudioBg3dRenderEffectsError } from "./studio-bg3d-render-effects-registry";
+import { StudioBg3dOutputScopeError } from "./studio-bg3d-output-object-scope";
 import type { StudioBg3dCapturedRaster } from "./studio-bg3d-capture-adapter";
 import type { StudioBg3dLtRenderSettings } from "./studio-bg3d-editor-runtime-bindings";
 import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "./studio-bg3d-lt-render";
 import { StudioBg3dLtRenderWorkerError } from "./studio-bg3d-lt-render-worker-client";
+import { StudioBg3dMaterialCaptureError } from "./studio-bg3d-material-errors";
 
 export interface CaptureStudioBg3dFallbackCanvasRasterInput {
   readonly viewportHost: HTMLElement | null;
@@ -121,6 +125,10 @@ export function resolveStudioBg3dInsertFailureMessage(
   insertPhase: string,
   preferLinkedVrmMessage: boolean,
 ): string {
+  if (insertFailure instanceof StudioBg3dMaterialCaptureError) return insertFailure.message;
+  if (insertFailure instanceof StudioBg3dSectionCaptureError) return insertFailure.message;
+  if (insertFailure instanceof StudioBg3dRenderEffectsError) return insertFailure.message;
+  if (insertFailure instanceof StudioBg3dOutputScopeError) return insertFailure.message;
   if (preferLinkedVrmMessage && insertFailure instanceof Error) return insertFailure.message;
   if (insertPhase === "magic-object-id") {
     return "선택 객체를 같은 프레임에서 안전하게 분리하지 못했어요. 원근 카메라·단색 배경·선택 상태를 확인하고 다시 시도해 주세요.";
@@ -148,13 +156,17 @@ export function recoverStudioBg3dCaptureOrRethrow(
   input: CaptureStudioBg3dFallbackCanvasRasterInput & {
     readonly aborted: boolean;
     readonly sixPassLocked: boolean;
+    readonly effectsLocked?: boolean;
+    readonly objectScopeLocked?: boolean;
+    readonly sectionLocked?: boolean;
   },
 ): StudioBg3dCapturedRaster {
   const isAbortOrTimeout =
     input.aborted ||
     (primaryCaptureError instanceof Error &&
       (primaryCaptureError.name === "AbortError" || primaryCaptureError.name === "TimeoutError"));
-  if (isAbortOrTimeout || input.sixPassLocked) throw primaryCaptureError;
+  if (isAbortOrTimeout || input.sixPassLocked || input.effectsLocked || input.objectScopeLocked || input.sectionLocked || primaryCaptureError instanceof StudioBg3dSectionCaptureError || primaryCaptureError instanceof StudioBg3dMaterialCaptureError
+    || primaryCaptureError instanceof StudioBg3dRenderEffectsError || primaryCaptureError instanceof StudioBg3dOutputScopeError) throw primaryCaptureError;
   return captureStudioBg3dFallbackCanvasRaster(input);
 }
 

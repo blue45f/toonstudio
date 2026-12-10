@@ -1,3 +1,4 @@
+import { hasStudioBg3dRenderEffects } from "../contracts/studio-bg3d-render-effects";
 /**
  * Scene graph construction, material overrides, lighting/shadows, and deadline-bounded
  * normal / stable-ID capture passes for Studio BG3D Babylon capture.
@@ -301,6 +302,10 @@ export async function populateScene(
   readonly objectIdRenderables: readonly StudioBg3dBabylonStableIdRenderable[];
   readonly shadowCasters: readonly AbstractMesh[];
 }> {
+  if (plan.document.materialEditing || plan.document.nodes.some((node) => node.billboard || node.materialOverride?.uvTransform)) throw captureError("unsupported-artifact");
+  if (plan.document.nodes.some((node) => node.kind === "model" && node.skpInteractions)) {
+    throw captureError("unsupported-scene-feature", new Error("구성요소 상태 조작은 Three 렌더러에서 출력해 주세요."));
+  }
   const rootById = createNodeRoots(plan.document, scene);
   const assetByAttachmentId = new Map(
     plan.assets.map((asset) => [asset.attachmentId, asset]),
@@ -409,8 +414,12 @@ export function setupScenePresentation(
   scene.useRightHandedSystem = true;
   scene.autoClear = true;
   scene.autoClearDepthAndStencil = true;
+  if (document.output.objectScope) throw captureError("unsupported-scene-feature", new Error("객체 범위를 지정한 출력은 Three 렌더러에서 실행해 주세요."));
   const transparent =
     document.output.transparentBackground || document.background.mode === "transparent";
+  if (document.background.backplate?.enabled && !transparent) throw captureError("unsupported-scene-feature", new Error("이미지 배경이 있는 출력은 WebGL에서 실행해 주세요."));
+  if (document.render.sectionPlanes?.some((plane) => plane.enabled)) throw captureError("unsupported-scene-feature", new Error("단면 컷이 있는 출력은 WebGL에서 실행해 주세요."));
+  if (hasStudioBg3dRenderEffects(document.render.effects)) throw captureError("unsupported-scene-feature", new Error("화면 효과가 있는 출력은 WebGL에서 실행해 주세요."));
   const clearColor = document.background.mode === "color"
     ? document.background.color
     : document.background.skyPresetId === "blank"
@@ -447,6 +456,7 @@ export function setupLightingAndShadows(
   scene: Scene,
   shadowCasters: readonly AbstractMesh[],
 ): void {
+  if (document.lighting.localLights?.some((light) => light.enabled)) throw captureError("unsupported-scene-feature", new Error("지역 조명이 있는 출력은 WebGL에서 실행해 주세요."));
   const ambient = new HemisphericLight(
     "studio-ambient",
     Vector3.Up(),

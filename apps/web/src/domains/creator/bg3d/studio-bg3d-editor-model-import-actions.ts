@@ -1,3 +1,5 @@
+import { applyStudioBg3dImageCharacterDefaults, readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
+import { StudioBg3dPersonalMaterialSourceInUseError } from "./studio-bg3d-model-delete-receipt";
 import {
   createBgCustomModelInstance,
   StudioBg3dThreeOperationError,
@@ -117,6 +119,7 @@ export interface StudioBg3dModelImportActionsContext {
   readonly modelRenderer: StudioBg3dKtx2Renderer | null;
   readonly materialBackend?: StudioBg3dMaterialBackend;
   readonly isMaterialBackendCurrent?: () => boolean;
+  readonly isSceneEditBlocked?: () => boolean;
   readonly sceneBaseDocument: StudioBg3dSceneDocument;
 
   readonly setCustomModels: Dispatch<SetStateAction<BgCustomModelInstance[]>>;
@@ -201,6 +204,7 @@ export function createStudioBg3dModelImportActions(
     modelRenderer,
     materialBackend,
     isMaterialBackendCurrent,
+    isSceneEditBlocked,
     modelRootCacheRef,
     physicsRuntimeSourceRef,
     replaceCanonicalDocumentState,
@@ -237,8 +241,9 @@ export function createStudioBg3dModelImportActions(
     signal?: AbortSignal,
     catalogMount?: StudioBg3dCatalogMount,
   ): Promise<boolean> {
-    if (rawFiles.length === 0 || signal?.aborted || isMaterialBackendCurrent?.() === false) return false;
+    if (rawFiles.length === 0 || signal?.aborted || isSceneEditBlocked?.() || isMaterialBackendCurrent?.() === false) return false;
     const { files, hadVrm } = await prepareStageModelFilesWithVrmSupport(rawFiles);
+    if (isSceneEditBlocked?.()) return false;
     if (placementSessionRef.current.phase === "preview") cancelCustomModelPlacement();
     const session = modalAssetSessionRef.current;
     if (!session || !isModalAssetSessionCurrent(session)) return false;
@@ -254,7 +259,7 @@ export function createStudioBg3dModelImportActions(
     modelImportUiOwners.set(modelImportAbortRef, importController);
     const ownsImportUi = () => modelImportUiOwners.get(modelImportAbortRef) === importController
       && isModalAssetSessionCurrent(session);
-    const isImportCurrent = () => ownsImportUi() && isMaterialBackendCurrent?.() !== false
+    const isImportCurrent = () => ownsImportUi() && !isSceneEditBlocked?.() && isMaterialBackendCurrent?.() !== false
       && !importController.signal.aborted && signal?.aborted !== true;
     const assertImportCurrent = () => {
       if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError();
@@ -442,8 +447,8 @@ export function createStudioBg3dModelImportActions(
                 classification: genericModelClassifications.get(record.id) ?? null,
               },
             );
-            const mount = sourceFormat === "glb" ? catalogMount : undefined;
-            const attachment: StudioBg3dModelAttachment = sourceFormat === "skp" || (mount && !existing)
+            let mount = sourceFormat === "glb" ? catalogMount : undefined;
+            let attachment: StudioBg3dModelAttachment = sourceFormat === "skp" || (mount && !existing)
               ? { ...workflowAttachment, metricPolicy: "authored-metres" } : workflowAttachment;
             const cached = await admitAndCacheModel({
               record,
@@ -462,10 +467,12 @@ export function createStudioBg3dModelImportActions(
             // 취소를 무시한 decoder가 늦게 끝나도 소유 캐시 정리 전에 장면으로 전달하지 않는다.
             lease.throwIfRevoked();
             assertImportCurrent();
+            const imageSource = readStudioBg3dImageCharacterSource(cached.root);
+            if (imageSource) { mount ??= "floor"; attachment = { ...attachment, metricPolicy: "authored-metres" }; }
             const instance = createBgCustomModelInstance(record.id, liveModels.length + index,
-              resolveStudioBg3dMetricPlacementScale(sourceFormat === "skp" ? attachment : {}, cached));
+              resolveStudioBg3dMetricPlacementScale(sourceFormat === "skp" || imageSource ? attachment : {}, cached));
             const placedRaw = linkStudioBg3dSkpPlacement(
-              mount ? placeStudioBg3dCatalogFurniture(instance, cached, mount) : instance,
+              applyStudioBg3dImageCharacterDefaults(mount ? placeStudioBg3dCatalogFurniture(instance, cached, mount) : instance, cached.root),
               plannedSkpSourcePaths[index] == null ? null : { contentHash: record.contentHash, name: record.name },
             );
             stagedPlacements.push(nameNewStudioBg3dCustomModel(placedRaw, record.name, {
@@ -556,10 +563,6 @@ export function createStudioBg3dModelImportActions(
           }
           if (placements.length > 0) {
             const nextCustomModels = [...current.customModels, ...placements];
-            physicsRuntimeSourceRef.current = {
-              ...current,
-              customModels: nextCustomModels,
-            };
             ctx.commitImmediateHistoryTransition(current.primitives, nextCustomModels, current.document, current, {
               commandId: "studio.bg3d.model.import", label: "3D 모델 가져오기", source: "menu",
             });
@@ -582,7 +585,7 @@ export function createStudioBg3dModelImportActions(
         setError(skpFailureMessage);
         return false;
       }
-      if (fallbackPolicy && await tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade({
+      const fallbackPlaced = fallbackPolicy && await tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade({
         ctx,
         cause: importFailure,
         canonicalInputs: canonicalInputsForSessionFallback,
@@ -594,7 +597,12 @@ export function createStudioBg3dModelImportActions(
         catalogMount,
         isImportCurrent,
         uploadOwnedCacheEntries,
-      })) {
+      }).catch((error: unknown) => {
+        if (!isImportCurrent()) return false;
+        throw error;
+      });
+      if (!isImportCurrent()) return false;
+      if (fallbackPlaced) {
         uploadCommitted = true;
         sessionFallbackUsed = true;
         setError(null);
@@ -659,7 +667,7 @@ export function createStudioBg3dModelImportActions(
   }
   async function handleDeleteModelFromLibrary(id: string) {
     const session = modalAssetSessionRef.current;
-    if (!session || !isModalAssetSessionCurrent(session)) return;
+    if (!session || !isModalAssetSessionCurrent(session) || isSceneEditBlocked?.()) return;
     if (isRestoringScene || sceneRestoreAbortRef.current !== null) {
       setError("장면을 복원하는 중에는 모델을 삭제할 수 없어요. 복원이 끝난 뒤 다시 시도해 주세요.");
       return;
@@ -678,7 +686,7 @@ export function createStudioBg3dModelImportActions(
       }
       return;
     }
-    if (!isModalAssetSessionCurrent(session)) return;
+    if (!isModalAssetSessionCurrent(session) || isSceneEditBlocked?.()) return;
     if (captureInFlightRef.current || sceneRestoreAbortRef.current !== null) {
       setError("렌더링 또는 장면 복원이 진행 중이에요. 작업이 끝난 뒤 삭제해 주세요.");
       return;
@@ -688,7 +696,7 @@ export function createStudioBg3dModelImportActions(
       setError("다른 변경 작업이 진행 중이라 삭제를 시작하지 않았어요. 잠시 후 다시 시도해 주세요.");
       return;
     }
-    let removalPreflightFailed = false;
+    let removalPreflightFailed: string | null = null;
     let deletionCommitted = false;
     setDeletingModelId(id);
     setError(null);
@@ -706,7 +714,7 @@ export function createStudioBg3dModelImportActions(
               deleteStoredBg3dModel(storageModelId, { signal: lease.signal }),
           });
           if (!plan.ok) {
-            removalPreflightFailed = true;
+            removalPreflightFailed = plan.reason === "material-source-in-use" ? "다른 표면에서 이 원본의 재질을 사용하고 있어 삭제하지 않았어요. 해당 표면의 재질을 먼저 바꿔 주세요." : "자식 객체의 월드 변환을 보존할 수 없어 모델 원본 삭제를 시작하지 않았어요.";
             throw new Error("scene-removal-preflight-failed");
           }
           deletionCommitted = true;
@@ -771,14 +779,14 @@ export function createStudioBg3dModelImportActions(
           setError("3D 모델 원본 삭제는 완료했지만 보관함 목록을 새로고침하지 못했어요. 보관함을 다시 열어 주세요.");
         });
       }
-    } catch {
+    } catch (cause) {
       if (!isModalAssetSessionCurrent(session)) return;
       if (deletionCommitted) {
         setModelLibrary((current) => current.filter((entry) => entry.id !== id));
         setModelLibraryStatus("degraded");
       }
-      setError(removalPreflightFailed
-        ? "자식 객체의 월드 변환을 보존할 수 없어 모델 원본 삭제를 시작하지 않았어요."
+      setError(cause instanceof StudioBg3dPersonalMaterialSourceInUseError ? cause.message : removalPreflightFailed
+        ? removalPreflightFailed
         : deletionCommitted
           ? "3D 모델 원본은 삭제했지만 장면 동기화를 완료하지 못했어요. 보관함을 다시 열어 상태를 확인해 주세요."
           : "3D 모델을 삭제하지 못했어요. 원본을 유지했어요. 잠시 후 다시 시도해 주세요.");

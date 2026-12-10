@@ -7,21 +7,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioMToonMaterial } from "../mesh-materials/studio-mtoon-webgl-runtime";
 import type { StudioBg3dEditableThreeClone } from "../studio-background-3d-model";
 import { BgCustomModelMesh } from "./StudioBg3dCustomModelMesh";
+import { beginStudioBg3dBillboardCapture } from "./studio-bg3d-billboard";
 
 type CloneFactory = typeof import("../studio-background-3d-model")["createStudioBg3dEditableThreeClone"];
 interface FrameState { readonly clock: { readonly elapsedTime: number }; readonly camera: THREE.PerspectiveCamera; readonly size: { readonly width: number; readonly height: number } }
 type Frame = (state: FrameState, delta: number) => void;
-const f = vi.hoisted(() => ({ clone: vi.fn<CloneFactory>(), frames: new Set<Frame>() }));
+const f = vi.hoisted(() => ({ clone: vi.fn<CloneFactory>(), frames: new Set<Frame>(), groups: new Set<THREE.Group>() }));
 vi.mock("../studio-background-3d-model", async (load) => ({ ...await load<typeof import("../studio-background-3d-model")>(), createStudioBg3dEditableThreeClone: f.clone }));
 vi.mock("@react-three/fiber", async () => {
-  const { useLayoutEffect } = await import("react");
-  return { useFrame: (callback: Frame) => { useLayoutEffect(() => { f.frames.add(callback); return () => { f.frames.delete(callback); }; }, [callback]); } };
+  const { useLayoutEffect } = await import("react"), three = await import("three");
+  const state = { camera: new three.PerspectiveCamera(), invalidate: vi.fn() };
+  return { useThree: <Value,>(selector: (current: typeof state) => Value) => selector(state),
+    useFrame: (callback: Frame) => { useLayoutEffect(() => { f.frames.add(callback); return () => { f.frames.delete(callback); }; }, [callback]); } };
 });
 /** DOM lifecycle와 실제 Three 객체를 연결한다. Fiber renderer·GPU compile 증거는 아니다. */
 vi.mock("react/jsx-dev-runtime", async (load) => {
   const actual = await load<typeof import("react/jsx-dev-runtime")>(), react = await import("react"), three = await import("three");
   function GroupHost({ forwardedRef, children }: { readonly forwardedRef: Ref<THREE.Group> | undefined; readonly children: ReactNode }) {
     const [group] = react.useState(() => new three.Group()); react.useImperativeHandle(forwardedRef, () => group);
+    react.useLayoutEffect(() => { f.groups.add(group); return () => { f.groups.delete(group); }; }, [group]);
     return actual.jsxDEV("div", { children }, undefined, false, undefined, undefined);
   }
   const jsxDEV: typeof actual.jsxDEV = (type, props, key, isStaticChildren, source, self) => {
@@ -54,10 +58,10 @@ function body(clone: StudioBg3dEditableThreeClone): StudioMToonMaterial {
   const mesh = clone.root.children[0]; if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof StudioMToonMaterial)) throw new Error("actual instance 재질이 없습니다.");
   return mesh.material;
 }
-function mount(root: THREE.Group) {
+function mount(root: THREE.Group, billboard?: "camera") {
   const status = vi.fn();
   const element = (cachedRoot: THREE.Group) => <BgCustomModelMesh
-    instance={{ id: "placement", modelId: "model", position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] }} cachedRoot={cachedRoot}
+    instance={{ id: "placement", modelId: "model", position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], ...(billboard ? { billboard } : {}) }} cachedRoot={cachedRoot}
     animations={[]} selected={false} capturing={false} targetFps={30} lodBias={1} onSelect={vi.fn()} onSurfacePick={() => false}
     registerRef={vi.fn()} registerAnimationTime={vi.fn()} registerRigBake={vi.fn()} onAnimationComplete={vi.fn()} onCloneStatus={status}
   />;
@@ -68,6 +72,23 @@ async function finish(pending: PromiseWithResolvers<StudioBg3dEditableThreeClone
 }
 
 describe("actual BG3D component의 MToon 인스턴스 수명", () => {
+  it("실제 모델 컴포넌트의 표시 group을 등록하고 frame·캡처 카메라를 적용한 뒤 unmount에서 해제한다", async () => {
+    const source = fixture(), clone = await actualClone(source.root), pending = Promise.withResolvers<StudioBg3dEditableThreeClone>();
+    f.clone.mockReturnValue(pending.promise);
+    const host = mount(source.root, "camera"); await finish(pending, clone);
+    const display = [...f.groups].find(group => !group.matrixAutoUpdate);
+    if (!display) throw new Error("실제 표시 방향 group이 등록되지 않았어요.");
+    const camera = new THREE.PerspectiveCamera(); camera.position.set(4, 2, 6); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true);
+    act(() => { f.frames.forEach(frame => frame({ clock: { elapsedTime: 1 }, camera, size: { width: 100, height: 100 } }, 0.1)); });
+    const viewport = display.matrix.clone(); expect(viewport.equals(new THREE.Matrix4())).toBe(false);
+    const scene = new THREE.Scene(); scene.add(display);
+    const capture = new THREE.PerspectiveCamera(); capture.position.set(-4, 1, 2); capture.lookAt(0, 0, 0); capture.updateMatrixWorld(true);
+    const restore = beginStudioBg3dBillboardCapture(scene, capture); expect(display.matrix.equals(viewport)).toBe(false);
+    restore(); expect(display.matrix.equals(viewport)).toBe(true);
+    host.view.unmount(); expect(display.matrixAutoUpdate).toBe(true); expect(display.matrix.equals(new THREE.Matrix4())).toBe(true);
+    beginStudioBg3dBillboardCapture(scene, capture)(); expect(display.matrix.equals(new THREE.Matrix4())).toBe(true);
+  });
+
   it("골격 animation이 없어도 매 frame delta를 instance 재질에만 전달하고 unmount하면 갱신·소유 자원을 정리한다", async () => {
     const source = fixture(), clone = await actualClone(source.root), sibling = await actualClone(source.root);
     const pending = Promise.withResolvers<StudioBg3dEditableThreeClone>(); f.clone.mockReturnValue(pending.promise);

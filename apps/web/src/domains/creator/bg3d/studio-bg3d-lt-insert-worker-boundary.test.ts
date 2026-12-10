@@ -33,12 +33,13 @@ describe("Studio BG3D interactive LT Worker boundary", () => {
       "// 선택된 것이 도형(primitives)인지",
     );
     const snapshot = insert.indexOf("const ltSettingsSnapshot: StudioBg3dLtRenderSettings");
-    const capture = insert.indexOf("const captured = await captureStudioBg3dRaster(");
+    const capture = insert.indexOf("const captured = await captureStudioBg3dRasterSettled(");
     const worker = insert.indexOf("await renderStudioBg3dLtLayersInWorker(");
     const encode = insert.indexOf("const encoded = encodeStudioBg3dLtLayers(rendered.layers)");
     const publish = insert.indexOf("const accepted = await onInsert({");
 
     expect(editorSource).toContain('from "./studio-bg3d-lt-render-worker-client"');
+    expect(editorSource).toContain('import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission"');
     expect(snapshot).toBeGreaterThanOrEqual(0);
     expect(capture).toBeGreaterThan(snapshot);
     expect(worker).toBeGreaterThan(capture);
@@ -77,7 +78,7 @@ describe("Studio BG3D interactive LT Worker boundary", () => {
       "function invalidateModalAssetSession(): void",
       "const handleViewportReady",
     );
-    const capture = insert.indexOf("const captured = await captureStudioBg3dRaster(");
+    const capture = insert.indexOf("const captured = await captureStudioBg3dRasterSettled(");
     const worker = insert.indexOf("await renderStudioBg3dLtLayersInWorker(");
     const encode = insert.indexOf("const encoded = encodeStudioBg3dLtLayers(rendered.layers)");
     const publish = insert.indexOf("const accepted = await onInsert({");
@@ -193,12 +194,23 @@ describe("Studio BG3D interactive LT Worker boundary", () => {
 it("threads paired geometry normals through the actual insert and batch output paths", () => {
   const insert = readFileSync(new URL("./studio-bg3d-editor-insert-host.ts", import.meta.url), "utf8");
   const batch = readFileSync(new URL("./studio-bg3d-shot-batch-export-run.ts", import.meta.url), "utf8");
+  const framed = readFileSync(new URL("./studio-bg3d-framed-batch-capture.ts", import.meta.url), "utf8");
   const artifact = readFileSync(new URL("./studio-bg3d-shot-artifact-pipeline.ts", import.meta.url), "utf8");
+  const captureInput = readFileSync(new URL("./studio-bg3d-lt-capture-input.ts", import.meta.url), "utf8");
   expect(insert).toContain("captureAdapter.normalProfile");
   expect(insert).toContain("!ltSettingsSnapshot.line.depthOutlineOnly");
   expect(insert).toContain("{ includeNormals: true }");
   expect(insert).toContain("{ normalRgba: captured.normalRgba }");
-  expect(batch).toContain("captureAdapter.normalProfile && shot.capture.includeDepth");
-  expect(batch).toContain("!applied.output.line.depthOutlineOnly");
-  expect(artifact).toContain("{ normalRgba: input.captured.normalRgba }");
+  expect(batch).toContain("const framed = await captureStudioBg3dFramedBatchShot({");
+  expect(batch).toContain("runtime: shotBatchRuntime, adapter: captureAdapter");
+  expect(batch).toContain("owner: batchPlan.captureOwner, shot, output: applied.output");
+  expect(batch).toContain("captured = framed.captured; tiledArtifacts = framed.tiledArtifacts;");
+  expect(framed).toContain("adapter.normalProfile && shot.capture.includeDepth");
+  expect(framed).toContain("!output.line.depthOutlineOnly");
+  expect(framed).toContain("includeNormals, signal, expectedEnvironmentFingerprint");
+  expect(framed).toContain("...(includeNormals ? { includeNormals: true } : {})");
+  expect(artifact).toContain('import { studioBg3dLtInputFromCapture } from "./studio-bg3d-lt-capture-input"');
+  expect(artifact).toContain("const ltRenderInput = studioBg3dLtInputFromCapture(input.captured)");
+  expect(artifact).toContain("dependencies.renderLtInWorker(\n    ltRenderInput,");
+  expect(captureInput).toContain("...(captured.normalRgba ? { normalRgba: captured.normalRgba } : {})");
 });

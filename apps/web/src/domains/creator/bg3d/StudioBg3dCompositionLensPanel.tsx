@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StudioBg3dDollyZoomControls } from "./StudioBg3dDollyZoomControls";
 
 import { STUDIO_BG3D_CONTROL_BUTTON, studioBg3dClassNames as cx } from "./studio-bg3d-editor-ui";
 import { STUDIO_BG3D_COMPOSITION_LENSES } from "./studio-bg3d-lens-composition";
@@ -43,6 +44,7 @@ export function StudioBg3dCompositionLensPanel({ disabled = false }: { readonly 
           );
         })}
       </div>
+      {runtime?.dollyZoom ? <StudioBg3dDollyZoomControls dollyZoom={runtime.dollyZoom} /> : null}
       {compositionError && <p role="alert" className="text-xs leading-relaxed text-warn">{compositionError}</p>}
       <p className="text-xs leading-relaxed text-fg-3">크기 유지는 초점 지점 깊이를 기준으로 해요. 앞뒤에 떨어진 인물과 배경의 크기는 원근에 따라 달라져요.</p>
       {runtime?.sceneSummary && <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
