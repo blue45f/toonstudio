@@ -272,7 +272,7 @@ describe("PostgreSQL integration test runner", () => {
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/customer-support/customer-support.repository.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("scripts/production-release-compatibility.integration.test.mjs");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/production-collaboration/production-auth-http.integration.test.ts");
-    expect(new Set(POSTGRES_INTEGRATION_SUITES)).toHaveProperty("size", 46);
+    expect(new Set(POSTGRES_INTEGRATION_SUITES)).toHaveProperty("size", 48);
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/admin/admin-schema.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/studio-project-graph/studio-project-graph-conflict.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/studio-project-graph/studio-project-graph-review-race.integration.test.ts");
