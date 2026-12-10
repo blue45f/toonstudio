@@ -672,7 +672,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_MEDIA: readonly EngineeringAtlasEntr
         ...sampleSource([
           ["interface Chapter { readonly start: number; readonly end: number; readonly name: string }"],
           [""],
-          ["/** 292 → PT9M18S, 24 → PT24S (ISO 8601 기간) */"],
+          ["/** 558 → PT9M18S, 24 → PT24S (ISO 8601 기간) */"],
           ["export function isoDuration(totalSeconds: number): string {"],
           ["  const hours = Math.floor(totalSeconds / 3600);"],
           ["  const minutes = Math.floor((totalSeconds % 3600) / 60);"],
