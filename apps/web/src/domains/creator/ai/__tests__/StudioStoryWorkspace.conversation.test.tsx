@@ -31,7 +31,7 @@ function openConversation() { fireEvent.click(screen.getByText("이야기 설정
 function prompt(value: string) { fireEvent.change(screen.getByLabelText("생성 요청"), { target: { value } }); }
 function expectBody(value: string) { expect(screen.getByLabelText("스토리 본문")).toHaveProperty("value", value); }
 
-describe("스토리 이어 쓰기와 본문 버전", () => {
+describe("스토리 추가 질문·수정 대화·버전", () => {
   it("계속 작성은 새 문단만 검토하고 직접 고친 문단을 끝에 붙이며 이전 버전과 편집한 컷을 유지한다", async () => {
     const original = "비가 그쳤다.\n";
     const generate = vi.fn<(request: StoryGenerationRequest) => Promise<string>>().mockResolvedValue("비가 그쳤다.\n\n기차가 왔다.");
@@ -51,6 +51,7 @@ describe("스토리 이어 쓰기와 본문 버전", () => {
     fireEvent.change(review, { target: { value: "기차가 역으로 들어왔다." } });
     fireEvent.click(screen.getByRole("button", { name: "본문 끝에 추가" }));
     expectBody("비가 그쳤다.\n\n기차가 역으로 들어왔다.");
+    expect(screen.getByLabelText("제작 방식 공개")).toHaveProperty("value", "ai_assisted");
     expect(screen.getByLabelText("C#1 컷 지문 편집")).toHaveProperty("value", "직접 편집한 컷");
     expect(transfer.hasAttribute("disabled")).toBe(true);
     expect(screen.queryByLabelText("이어 쓸 문단 검토")).toBeNull();
@@ -61,11 +62,12 @@ describe("스토리 이어 쓰기와 본문 버전", () => {
     expect(transfer.hasAttribute("disabled")).toBe(false);
   });
 
-  it("이어 쓰기 검토를 닫고 대화에서 다시 연 뒤 기록을 지워도 SQLite에서 추가 방식을 복원한다", async () => {
+  it("이어 쓰기 검토를 닫고 대화에서 다시 연 뒤 기록을 지워도 SQLite에서 추가 방식과 작품 연결을 복원한다", async () => {
     const scope = "continuation-reopen";
     const key = storyWorkspaceStorageKey(scope); if (!key) throw new Error("저장 키가 없습니다.");
+    const cloudBinding = { actorId: "user-a", workId: "work-a", revision: 3 };
     const original = "[C#1] 역에 도착했다.";
-    storage.seed(scope, createStoryWorkspaceDocument(original));
+    storage.seed(scope, { ...createStoryWorkspaceDocument(original), cloudBinding });
     const view = render(<StudioStoryWorkspace workspaceId={scope} onGenerateStory={async () => "문이 열렸다."} />);
     await waitFor(() => expectBody(original));
     openConversation(); prompt("기차 안쪽을 보여 주세요.");
@@ -88,7 +90,7 @@ describe("스토리 이어 쓰기와 본문 버전", () => {
     expectBody(original + "\n-----\n출입문이 열렸다.");
     fireEvent.click(screen.getByRole("button", { name: "지금 저장" }));
     await screen.findByText("이 브라우저에 저장됨");
-    expect((await storage.store.read(key)).document).toMatchObject({ conversation: [], bodyRevision: 1,
+    expect((await storage.store.read(key)).document).toMatchObject({ cloudBinding, conversation: [], bodyRevision: 1,
       generatedText: "", generatedBasisRevision: null, revisions: [{ reason: "ai", body: original }] });
   });
 
@@ -126,9 +128,6 @@ describe("스토리 이어 쓰기와 본문 버전", () => {
     expectBody("첫 문장");
   });
 
-});
-
-describe("스토리 추가 질문·수정 대화·버전", () => {
   it("추가 질문은 본문을 바꾸지 않고 다음 요청에 실제 대화를 넘긴다", async () => {
     const generate = vi.fn<(request: StoryGenerationRequest) => Promise<string>>().mockResolvedValue("갈등을 먼저 보여 주세요.");
     render(<StudioStoryWorkspace scriptInput="작성자의 원문" onGenerateStory={generate} />);

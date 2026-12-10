@@ -100,7 +100,7 @@ export function StudioStoryConversation({ story, onUpdate, onGenerate }: {
     </details>
     <details className="rounded border border-line p-2">
       <summary className="min-h-11 cursor-pointer font-semibold">{t("studio.story.revisions", "본문 버전과 복원")}</summary>
-      <p className="text-xs text-fg-3">{t("studio.story.revisionHelp", "수정안 적용·버전 복원 전 본문과 직접 보관한 본문을 최근 10개까지 남깁니다. 대화와 설정은 복원 시 유지합니다.")}</p>
+      <p className="text-xs text-fg-3">{t("studio.story.revisionHelp", "수정안 적용·버전 복원 전 본문과 직접 보관한 본문을 최근 10개까지 남깁니다. 표지·대화·설정은 복원 시 유지합니다.")}</p>
       <button type="button" className={buttonClass} disabled={!story.canvasText.trim()} onClick={() => {
         try { onUpdate({ revisions: recordStoryRevision(latest.current, "manual") }); } catch (caught) { failure(caught); }
       }}>{t("studio.story.saveRevision", "현재 본문 버전 보관")}</button>

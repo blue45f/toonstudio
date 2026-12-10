@@ -1,3 +1,5 @@
+import { CREATOR_STORY_MAX_BODY_CHARS } from "@toonstudio/contracts/creator-story-document";
+
 import {
   assertStoryWorkspaceBudget, STORY_CONVERSATION_MAX_TURNS, STORY_REVISION_MAX_COUNT,
   type StoryConversationIntent, type StoryConversationTurn, type StoryRevision, type StoryWorkspaceDocument,
@@ -16,8 +18,7 @@ export function storyContinuationText(body: string, response: string): string {
 }
 
 export function storyProposalForTurn(turn: Pick<StoryConversationTurn, "intent" | "response" | "basisRevision">): Partial<StoryWorkspaceDocument> {
-  if (turn.intent === "question") return {};
-  return {
+  return turn.intent === "question" ? {} : {
     generatedText: turn.response, generatedBasisRevision: turn.basisRevision,
     generatedMode: turn.intent === "continue" ? "append" : "replace",
   };
@@ -65,7 +66,7 @@ export function applyStoryProposal(document: StoryWorkspaceDocument): Partial<St
     const lineBreak = original.endsWith("\n") ? "" : "\n";
     const separator = needsCutBreak ? lineBreak + "-----\n" : original.endsWith("\n\n") ? "" : lineBreak + "\n";
     canvasText = original + separator + paragraph;
-    if (canvasText.length > 200_000) throw new Error("이어 쓴 본문이 200,000자를 넘습니다. 검토 중인 문단을 줄여 주세요.");
+    if (canvasText.length > CREATOR_STORY_MAX_BODY_CHARS) throw new Error("이어 쓴 본문이 200,000자를 넘습니다. 검토 중인 문단을 줄여 주세요.");
   }
   const patch: Partial<StoryWorkspaceDocument> = { canvasText, revisions: recordStoryRevision(document, "ai"),
     generatedText: "", generatedBasisRevision: null, generatedMode: "replace",
