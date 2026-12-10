@@ -40,6 +40,7 @@ async function fixture() {
   };
   vi.spyOn(repositories, "getStudioBg3dMaterialLibraryRepository").mockReturnValue(repository);
   const saveSource = vi.spyOn(sourceStorage, "saveStudioBg3dPersonalMaterialSource").mockImplementation(async (repo, input, _policy, operation) => { await repo.save(input, operation); });
+  if (!f.host.deviceQuality) throw new Error("개인 재질 검증에는 기기 품질 설정이 필요해요.");
   const input: Input = { context, selected, disabled: false, isEditorBusy: () => false,
     runtime: { renderer: null, quality: f.host.deviceQuality, cache: f.cache, attachments: f.attachments, storageIds: f.reverse, notify: vi.fn() } };
   const view = renderHook(({ value }: { value: Input }) => useStudioBg3dPersonalMaterials(value), { initialProps: { value: input } });

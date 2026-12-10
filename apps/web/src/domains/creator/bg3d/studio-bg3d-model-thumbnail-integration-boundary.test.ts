@@ -107,7 +107,8 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
     expectInOrder(upload, [
       "modelImportUiOwners.set(modelImportAbortRef, importController)",
       "const ownsImportUi = () =>",
-      "const isImportCurrent = () => ownsImportUi() && isMaterialBackendCurrent?.() !== false",
+      "const isImportCurrent = () => ownsImportUi() && !isSceneEditBlocked?.() && isMaterialBackendCurrent?.() !== false",
+      "&& !importController.signal.aborted && signal?.aborted !== true",
       'modelImportRuntime = await import("./studio-bg3d-model-import")',
       "if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError()",
       "if (importController.signal.aborted)",
@@ -228,7 +229,7 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
     expectInOrder(remove, [
       "const thumbnailLeaseReleased = invalidateModelThumbnailCaptures()",
       "if (thumbnailLeaseReleased) await thumbnailLeaseReleased",
-      "if (!isModalAssetSessionCurrent(session)) return",
+      "if (!isModalAssetSessionCurrent(session) || isSceneEditBlocked?.()) return",
       "if (captureInFlightRef.current || sceneRestoreAbortRef.current !== null)",
       "preflightAndDeleteStudioBg3dPersistedModel({",
     ]);

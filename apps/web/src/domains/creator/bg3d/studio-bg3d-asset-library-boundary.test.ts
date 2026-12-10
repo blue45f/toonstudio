@@ -84,6 +84,7 @@ describe("Studio BG3D asset-library ownership boundary", () => {
       "react",
       "./StudioBg3dAssetLibraryPanel",
       "./StudioBg3dBlenderImportPanel",
+      "./StudioBg3dImageCharacterPanel",
       "./StudioBg3dAuthoredEnvironmentCyclesPanel",
       "./StudioBg3dBundleThemePackPanel",
       "./StudioBg3dEssentialPosePropPanel",

@@ -81,8 +81,9 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   const effectiveEditorProps = props.open && restoredDraft
     ? { ...props, initialScene: restoredDraft.document }
     : props;
-  const h = useStudioBg3dEditorState(effectiveEditorProps);
-  h.recoveryQuality = useStudioBg3dRecoveryQuality(currentDraftOpenKey);
+  const h = Object.assign(useStudioBg3dEditorState(effectiveEditorProps), {
+    recoveryQuality: useStudioBg3dRecoveryQuality(currentDraftOpenKey),
+  });
   h.unappliedDraftEligible = unappliedDraftEligible;
   const appliedDraftPreviewKeyRef = R.useRef<string | null>(null);
   R.useEffect(() => {
@@ -298,7 +299,10 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     isAvailable: (ownedPlacementId) => h.open && !h.isTransforming && !h.physicsInteractionLocked && !h.isRestoringScene && !h.isUploadingModel && !h.isCapturing && !h.isBatchRenderingShots
       && !h.captureInFlightRef.current && !h.sceneRestoreAbortRef.current && !h.modelImportAbortRef.current
       && !h.destructiveMutationGuardRef.current.blocksClose && !isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current)
-      && canUseStudioBg3dClipboardPointerTools(h, ownedPlacementId) && !h.immersiveSceneActive && !h.effectiveIsQuadView
+      && canUseStudioBg3dClipboardPointerTools({
+        measurementActive: h.measurementActive, inferencePointerToolActive: h.inferencePointerToolActive,
+        placementSessionRef: h.placementSessionRef,
+      }, ownedPlacementId) && !h.immersiveSceneActive && !h.effectiveIsQuadView
       && Boolean(h.modelRenderer) && !h.sectionAuthoring?.active && !h.dollyZoom?.isActive()
       && !glbTexturePaint.paintActive && !primitiveTexturePaint.paintActive && h.materialEditor.mode === "none",
     isSessionCurrent: h.isModalAssetSessionCurrent, replace: h.replaceCanonicalDocumentState, commitHistory: h.commitImmediateHistoryTransition,
