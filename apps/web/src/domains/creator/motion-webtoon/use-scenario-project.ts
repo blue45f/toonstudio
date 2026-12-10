@@ -22,14 +22,18 @@ import {
   loadSavedScenarioDraft,
   saveScenarioDraft,
   type SavedScenarioDraft,
+  type ScenarioDraftStorageReceipt,
 } from "./scenario-node-storage";
 
 import { useScenarioDeviceScope, type ScenarioDeviceGuard } from "./scenario-device-store";
+import { restoreScenarioRecoveryCandidate, preserveActiveScenarioDraft, type ScenarioRecoveryPreview } from "./scenario-storage-recovery";
+import { savedScenarioDraftSchema } from "./scenario-storage-contract";
 
 const defaultApi = createScenarioNodeApiClient();
 const LOCAL_SAVE_FAILED = "기기 저장을 완료하지 못했어요. 현재 편집본은 유지했으며 서버 저장 또는 JSON 다운로드로 보관해 주세요.";
 const RECOVERED_PENDING_DRAFT = "이 계정의 저장 미확정 편집본을 복구했어요. 기기 저장 확인 전까지 현재 원고를 유지해요.";
 type PendingDraft = { readonly draft: SavedScenarioDraft; readonly warning: string | null };
+type UnconfirmedLocalWrite = { readonly draft: SavedScenarioDraft; readonly before: ScenarioDraftStorageReceipt | null };
 
 export function useScenarioProject(
   actorId: string | null,
@@ -47,6 +51,8 @@ export function useScenarioProject(
   const persistNeeded = useRef(false);
   const hydrated = useRef(actorId === null);
   const persistQueue = useRef<Promise<void> | null>(null);
+  const storageReceipt = useRef<ScenarioDraftStorageReceipt | null>(null);
+  const unconfirmedWrite = useRef<UnconfirmedLocalWrite | null>(null);
   const queuedSnapshots = useRef(new Set<SavedScenarioDraft>());
   // 화면 수명 안의 복구 후보이며, SQLite 확인 전에는 저장 성공으로 취급하지 않는다.
   const pendingDrafts = useRef(new Map<string | null, PendingDraft>());
@@ -70,10 +76,29 @@ export function useScenarioProject(
     if (!actorId || !hydrated.current || !valid() || queuedSnapshots.current.has(snapshot)) return;
     const issuedSnapshots = queuedSnapshots.current;
     issuedSnapshots.add(snapshot);
+    const confirm = async (issued: UnconfirmedLocalWrite): Promise<{ readonly settled: boolean; readonly committed: boolean }> => {
+      const observed = await loadSavedScenarioDraft(actorId, valid);
+      if (!valid() || observed.warning || observed.blocked || !observed.receipt) return { settled: false, committed: false };
+      const committed = JSON.stringify(observed.draft) === JSON.stringify(savedScenarioDraftSchema.parse(issued.draft));
+      const unchanged = observed.receipt.raw === (issued.before?.raw ?? null);
+      if (!committed && !unchanged) return { settled: false, committed: false };
+      storageReceipt.current = observed.receipt;
+      if (unconfirmedWrite.current === issued) unconfirmedWrite.current = null;
+      return { settled: true, committed };
+    };
     const write = async (): Promise<void> => {
       if (!valid()) return;
-      let saved: boolean;
-      try { saved = await saveScenarioDraft(actorId, snapshot, valid); }
+      let saved = false;
+      try {
+        // ACK와 확인 읽기가 모두 실패했어도 마지막으로 제출한 원고만 대조한다. 다른 탭의 새 원고는 채택하지 않는다.
+        const unresolved = unconfirmedWrite.current;
+        if (!unresolved || (await confirm(unresolved)).settled) {
+          const issued = { draft: snapshot, before: storageReceipt.current };
+          unconfirmedWrite.current = issued;
+          await saveScenarioDraft(actorId, snapshot, valid, issued.before);
+          saved = (await confirm(issued)).committed;
+        }
+      }
       catch { saved = false; }
       if (!valid() || current.current !== snapshot) return;
       if (saved) {
@@ -102,6 +127,8 @@ export function useScenarioProject(
     const recovered = pendingDrafts.current.get(actorId);
     writerId.current = recovered?.draft.writerId ?? crypto.randomUUID();
     persistQueue.current = null;
+    storageReceipt.current = null;
+    unconfirmedWrite.current = null;
     queuedSnapshots.current = new Set();
     if (actor.current !== actorId) {
       actor.current = actorId;
@@ -119,6 +146,13 @@ export function useScenarioProject(
       void (async () => {
         const loaded = await loadSavedScenarioDraft(actorId, stillCurrent);
         if (!stillCurrent() || current.current !== before) return;
+        storageReceipt.current = loaded.receipt;
+        if (loaded.blocked) {
+          if (!recovered) { current.current = loaded.draft; setDraft(loaded.draft); }
+          setLocalWarning(loaded.warning);
+          hydrated.current = false;
+          return;
+        }
         if (recovered) {
           // 이전 세대의 ACK를 새 화면에 적용하지 않고, 현재 세대의 실제 읽기로만 완료를 확인한다.
           if (!loaded.warning && JSON.stringify(loaded.draft) === JSON.stringify(recovered.draft)) {
@@ -128,11 +162,27 @@ export function useScenarioProject(
           } else if (loaded.warning) setLocalWarning(`${RECOVERED_PENDING_DRAFT} ${loaded.warning}`);
         } else if (loaded.warning) setLocalWarning(loaded.warning);
         else {
-          const claimed = await claimScenarioDraft(actorId, loaded.draft, writerId.current, stillCurrent);
+          const claimed = await claimScenarioDraft(actorId, loaded.draft, writerId.current, stillCurrent, loaded.receipt);
           if (!stillCurrent() || current.current !== before) return;
           current.current = { ...loaded.draft, writerId: writerId.current };
           setDraft(current.current);
-          setLocalWarning(claimed ? null : "복구본의 쓰기 소유를 확인하지 못했어요. 현재 원고를 보존하고 저장할 때 다시 확인해요.");
+          if (!claimed) {
+            setLocalWarning("다른 화면이 원고를 먼저 인수했어요. 현재 본문을 보존했으니 기기 저장을 다시 확인해 주세요.");
+            hydrated.current = false;
+            return;
+          }
+          if (loaded.receipt?.raw !== null) {
+            const acknowledged = await loadSavedScenarioDraft(actorId, stillCurrent);
+            if (!stillCurrent()) return;
+            if (acknowledged.warning || acknowledged.blocked || JSON.stringify(acknowledged.draft)
+              !== JSON.stringify(savedScenarioDraftSchema.parse(current.current))) {
+              setLocalWarning("원고의 쓰기 소유가 바뀌었어요. 현재 본문을 보존하고 편집을 멈췄어요.");
+              hydrated.current = false;
+              return;
+            }
+            storageReceipt.current = acknowledged.receipt;
+          }
+          setLocalWarning(null);
         }
         if (stillCurrent()) hydrated.current = true;
       })().catch(() => {
@@ -153,6 +203,32 @@ export function useScenarioProject(
     if (persistNeeded.current && actorId && !hydrating) queueLocalSave(current.current, captureDeviceScope());
   }, [actorId, draft, hydrating, captureDeviceScope, queueLocalSave]);
 
+  const restoreDevice = async (preview: ScenarioRecoveryPreview): Promise<ScenarioNodeGraphDocument | null> => {
+    const valid = captureDeviceScope();
+    if (!actorId || !valid() || pending.current || hydrating) return null;
+    if (persistNeeded.current) { setLocalWarning("현재 편집본의 저장을 먼저 확인하거나 JSON으로 내려받아 주세요. 복구 원본은 보존돼요."); return null; }
+    const before = current.current;
+    const stillCurrent = () => valid() && current.current === before;
+    hydrated.current = false; setHydrating(true);
+    try {
+      const restored = await restoreScenarioRecoveryCandidate(actorId, preview, writerId.current, stillCurrent);
+      if (!stillCurrent()) return null;
+      const acknowledged = await loadSavedScenarioDraft(actorId, valid);
+      if (!stillCurrent()) return null;
+      if (acknowledged.warning || acknowledged.blocked || JSON.stringify(acknowledged.draft) !== JSON.stringify(restored)) {
+        throw new Error("복구한 원고의 저장 상태가 바뀌었어요. 현재 편집과 복구 사본은 보존했어요.");
+      }
+      storageReceipt.current = acknowledged.receipt;
+      current.current = restored; setDraft(restored);
+      persistNeeded.current = false; pendingDrafts.current.delete(actorId);
+      hydrated.current = true; setLocalWarning(null); setError(null);
+      return restored.graph;
+    } catch (cause) {
+      if (valid()) setLocalWarning(cause instanceof Error ? cause.message : "원고 복구를 확인하지 못했어요. 두 원본을 보존했어요.");
+      return null;
+    } finally { if (valid()) setHydrating(false); }
+  };
+
   const importLegacy = async (): Promise<boolean> => {
     const valid = captureDeviceScope();
     if (!actorId || !hydrated.current || pending.current || !valid()) return false;
@@ -169,9 +245,16 @@ export function useScenarioProject(
       const loaded = await loadSavedScenarioDraft(actorId, valid);
       if (!valid() || current.current !== before) return false;
       if (loaded.warning) { setLocalWarning(loaded.warning); return false; }
-      const claimed = await claimScenarioDraft(actorId, loaded.draft, writerId.current, valid);
+      const claimed = await claimScenarioDraft(actorId, loaded.draft, writerId.current, valid, loaded.receipt);
       if (!valid() || current.current !== before) return false;
       if (!claimed) { setLocalWarning("가져온 원고의 저장 상태를 확인하지 못했어요. 현재 본문은 보존했으며 기기 저장을 다시 확인해 주세요."); return false; }
+      const acknowledged = await loadSavedScenarioDraft(actorId, valid);
+      if (!valid() || current.current !== before) return false;
+      if (acknowledged.warning || acknowledged.blocked || JSON.stringify(acknowledged.draft)
+        !== JSON.stringify(savedScenarioDraftSchema.parse({ ...loaded.draft, writerId: writerId.current }))) {
+        setLocalWarning("가져온 원고를 다른 화면이 변경했어요. 현재 본문을 보존했어요."); return false;
+      }
+      storageReceipt.current = acknowledged.receipt;
       current.current = { ...loaded.draft, writerId: writerId.current };
       setDraft(current.current); setLocalWarning(null);
       canResume = true;
@@ -252,6 +335,10 @@ export function useScenarioProject(
   const edit = (graph: ScenarioNodeGraphDocument): boolean => {
     if (!captureDeviceScope()()) return false;
     if (!hydrated.current) { setError("기기 원고를 읽는 동안에는 편집을 잠시 기다려 주세요."); return false; }
+    if (actorId && graph.projectId !== current.current.graph.projectId && persistNeeded.current) {
+      setError("현재 기기 원고의 저장을 확인한 뒤 다른 작품으로 바꿔 주세요.");
+      return false;
+    }
     const parsed = scenarioNodeGraphDocumentSchema.safeParse(graph);
     if (!parsed.success) {
       setError(
@@ -350,12 +437,23 @@ export function useScenarioProject(
   ): Promise<ScenarioNodeGraphDocument | null> => {
     const valid = captureDeviceScope();
     const before = current.current;
+    if (persistQueue.current) await persistQueue.current;
+    if (!valid()) return null;
+    if (current.current !== before) { setError("불러오는 동안 원고가 바뀌어 현재 편집본을 유지했어요."); return null; }
+    if (persistNeeded.current) { setError("현재 원고의 기기 저장을 확인한 뒤 다른 작품을 열어 주세요."); return null; }
     const response = await run((signal) => api.load(projectId, signal));
     if (!response || !valid()) return null;
     if (current.current !== before) {
       setError("불러오는 동안 원고가 바뀌어 현재 편집본을 유지했어요.");
       return null;
     }
+    try {
+      if (actorId) await preserveActiveScenarioDraft(actorId, () => valid() && current.current === before);
+    } catch (cause) {
+      if (valid()) setError(cause instanceof Error ? cause.message : "현재 원고의 복구 사본을 보관하지 못했어요.");
+      return null;
+    }
+    if (!valid() || current.current !== before) return null;
     publish({
       version: 1,
       graph: response.graph,
@@ -393,6 +491,7 @@ export function useScenarioProject(
     refresh,
     cancel,
     importLegacy,
+    restoreDevice,
     retryLocal: () => {
       if (!captureDeviceScope()()) return;
       if (persistNeeded.current && hydrated.current) queueLocalSave(current.current, captureDeviceScope());

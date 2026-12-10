@@ -5,11 +5,12 @@ import {
   validateWorkbenchLayers,
   type WorkbenchDocumentState,
 } from "./layered-stage-canvas-engine";
-import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb, WorkbenchStorageConflictError } from "./layered-stage-storage-and-psd";
+import { deserializeWorkbench, loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb, serializeWorkbench, WorkbenchStorageConflictError } from "./layered-stage-storage-and-psd";
 import { boundedDocumentHistory, validateCharacterImages } from "./layered-stage-document-memory";
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import { captureLayeredStageStorageGuard } from "./layered-stage-storage-authority";
 import { isStudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
+import type { LayeredStageRecoveryPreview } from "./layered-stage-storage-recovery";
 
 interface DocumentSnapshot {
   readonly document: WorkbenchDocumentState;
@@ -147,16 +148,22 @@ export function useLayeredStageDocument(actorId: string | null) {
     validateWorkbenchLayers(document.layers);
     validateCharacterImages(document.characters);
     assertWorkbenchLayeredExportFits(document);
+    const importedSnapshot = deserializeWorkbench(serializeWorkbench(document, document.lastSavedAtIso ?? new Date().toISOString()));
+    const currentSnapshot = deserializeWorkbench(serializeWorkbench(issued.document, issued.document.lastSavedAtIso ?? new Date().toISOString()));
     importingRef.current = true;
     setImporting(true);
     let committed = false;
     const task = saveQueue.current.catch(() => undefined).then(async () => {
       guard.assertCurrent();
-      const saved = await saveWorkbenchToLocalDb(document, actorId, storageRevision.current, guard);
+      const { layeredStageSqliteStorage } = await import("./layered-stage-sqlite-storage");
+      guard.assertCurrent();
+      await layeredStageSqliteStorage.archiveDocument(currentSnapshot, actorId, guard);
+      guard.assertCurrent();
+      const saved = await saveWorkbenchToLocalDb(importedSnapshot, actorId, storageRevision.current, guard);
       committed = true;
       guard.assertCurrent();
       storageRevision.current = saved.storageRevision;
-      transition({ type: "replace", document: { ...document, storageRevision: saved.storageRevision, lastSavedAtIso: saved.savedAtIso },
+      transition({ type: "replace", document: { ...importedSnapshot, storageRevision: saved.storageRevision, lastSavedAtIso: saved.savedAtIso },
         expectedRevision, identity: crypto.randomUUID() });
       setSavedRevision(current.current.revision);
       setStorageError(null);
@@ -175,10 +182,50 @@ export function useLayeredStageDocument(actorId: string | null) {
     }
   };
 
+  const restoreRecovery = async (preview: LayeredStageRecoveryPreview, expectedRevision: number, identity: string): Promise<void> => {
+    if (hydrating || importingRef.current) throw new Error("진행 중인 저장이 끝난 뒤 보존된 원고를 확인해 주세요.");
+    const issued = current.current;
+    const guard = captureLayeredStageStorageGuard(() => {
+      if (!mounted.current || current.current !== issued || issued.identity !== identity || issued.revision !== expectedRevision
+        || preview.document.documentId !== issued.document.documentId) {
+        throw new Error("원고를 확인하는 동안 현재 작업이 바뀌어 복원을 중단했어요. 현재 편집은 보존돼요.");
+      }
+    });
+    guard.assertCurrent();
+    const currentSnapshot = deserializeWorkbench(serializeWorkbench(issued.document, issued.document.lastSavedAtIso ?? new Date().toISOString()));
+    const restoredSnapshot = deserializeWorkbench(serializeWorkbench(preview.document, preview.document.lastSavedAtIso ?? new Date().toISOString()));
+    const capturedPreview = { ...preview, candidate: { ...preview.candidate }, document: restoredSnapshot };
+    importingRef.current = true;
+    setImporting(true);
+    const task = saveQueue.current.catch(() => undefined).then(async () => {
+      guard.assertCurrent();
+      const { layeredStageSqliteStorage } = await import("./layered-stage-sqlite-storage");
+      guard.assertCurrent();
+      const saved = await layeredStageSqliteStorage.restoreRecovery(capturedPreview, actorId, guard, currentSnapshot);
+      guard.assertCurrent();
+      storageRevision.current = saved.storageRevision;
+      transition({ type: "replace", document: { ...saved.document, storageRevision: saved.storageRevision, lastSavedAtIso: saved.savedAtIso },
+        expectedRevision, identity: crypto.randomUUID() });
+      setSavedRevision(current.current.revision);
+      setLoadFailed(false);
+      setSaveConflict(false);
+      setStorageError(null);
+    });
+    saveQueue.current = task;
+    try { await task; }
+    catch (cause) {
+      if (mounted.current) { setSaveConflict(true); setStorageError(saveFailureMessage(cause)); }
+      throw cause;
+    } finally {
+      importingRef.current = false;
+      if (mounted.current) setImporting(false);
+    }
+  };
+
   return {
     document: state.document, documentIdentity: state.identity, revision: state.revision, canUndo: state.history.length > 0,
     isCurrentDocument: (identity: string) => current.current.identity === identity,
-    hydrating, loadFailed, storageError, importing, importDocument,
+    hydrating, loadFailed, storageError, importing, importDocument, restoreRecovery,
     saved: !hydrating && !storageError && savedRevision === state.revision,
     edit: (update: (document: WorkbenchDocumentState) => WorkbenchDocumentState) => transition({ type: "edit", update }),
     replace: (document: WorkbenchDocumentState, expectedRevision: number) =>

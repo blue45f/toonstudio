@@ -11,6 +11,7 @@ const namespace = "studio-scenario-node-drafts";
 const key = (actor: string) => `ts_scenario_node_graph_doc:${encodeURIComponent(actor)}`;
 const draft = (title = "보존 원고"): SavedScenarioDraft => ({ version: 1, graph: { ...defaultScenarioGraph(), title }, revision: 3, dirty: true });
 const rawDraft = (actor: string) => scenarioTestDatabase().kvGet(namespace, scenarioDeviceKey(actor));
+const receipt = async (actor = "a") => (await loadSavedScenarioDraft(actor)).receipt;
 const tone = () => {
   const first = DEFAULT_TONE_STYLE_PROFILES[0];
   if (!first) throw new Error("기본 문체 프로필이 필요해요.");
@@ -24,7 +25,8 @@ describe("Scenario 계정별 SQLite 원고 복구본", () => {
     const source = draft();
     localStorage.setItem("ts_scenario_node_graph_doc", JSON.stringify(source));
     expect(await saveScenarioDraft("actor:a", source)).toBe(true);
-    expect(await loadSavedScenarioDraft("actor:a")).toEqual({ draft: source, warning: null });
+    expect(await loadSavedScenarioDraft("actor:a")).toEqual({ draft: source, warning: null,
+      receipt: { actorId: "actor:a", raw: await rawDraft("actor:a"), current: expect.any(Function) } });
     expect((await loadSavedScenarioDraft("actor:b")).draft.graph.projectId).not.toBe(source.graph.projectId);
     expect(localStorage.getItem("ts_scenario_node_graph_doc")).toBe(JSON.stringify(source));
     expect(await saveScenarioDraft(null, source)).toBe(false);
@@ -41,7 +43,7 @@ describe("Scenario 계정별 SQLite 원고 복구본", () => {
     expect(deviceCompareAndSet).not.toHaveBeenCalled();
     expect(await importLegacyScenarioDraft("a")).toBe(true);
     expect((await loadSavedScenarioDraft("a")).draft).toEqual(source);
-    expect(await saveScenarioDraft("a", { ...source, graph: { ...source.graph, title: "새 원고" } })).toBe(true);
+    expect(await saveScenarioDraft("a", { ...source, graph: { ...source.graph, title: "새 원고" } }, undefined, await receipt())).toBe(true);
     expect(await importLegacyScenarioDraft("a")).toBe(false);
     expect(write).not.toHaveBeenCalled(); expect(remove).not.toHaveBeenCalled();
     expect(localStorage.getItem(key("a"))).toBe(JSON.stringify(source));
@@ -53,7 +55,7 @@ describe("Scenario 계정별 SQLite 원고 복구본", () => {
     await importLegacyScenarioDraft("a");
     expect((await loadSavedScenarioDraft("a")).warning).toContain("보존");
     const replacement = draft("새 편집본");
-    expect(await saveScenarioDraft("a", replacement)).toBe(true);
+    expect(await saveScenarioDraft("a", replacement, undefined, await receipt())).toBe(true);
     const raw = await rawDraft("a");
     expect(raw).not.toBeNull();
     expect(JSON.parse(raw ?? "{}")).toMatchObject({ unreadableRaw: corrupt, draftRaw: JSON.stringify(replacement) });
@@ -67,7 +69,7 @@ describe("Scenario 계정별 SQLite 원고 복구본", () => {
     localStorage.setItem(key("a"), "second-unreadable-original");
     await importLegacyScenarioDraft("a");
     const before = await rawDraft("a");
-    expect(await saveScenarioDraft("a", draft("현재 편집본"))).toBe(false);
+    expect(await saveScenarioDraft("a", draft("현재 편집본"), undefined, await receipt())).toBe(false);
     expect(await rawDraft("a")).toBe(before);
     expect(localStorage.getItem(key("a"))).toBe("second-unreadable-original");
   });
@@ -77,7 +79,7 @@ describe("Scenario 계정별 SQLite 원고 복구본", () => {
     await importLegacyScenarioDraft("a");
     const before = await rawDraft("a");
     deviceCompareAndSet.mockRejectedValueOnce(new DOMException("full", "QuotaExceededError"));
-    expect(await saveScenarioDraft("a", draft())).toBe(false);
+    expect(await saveScenarioDraft("a", draft(), undefined, await receipt())).toBe(false);
     expect(await rawDraft("a")).toBe(before);
   });
 
@@ -85,7 +87,7 @@ describe("Scenario 계정별 SQLite 원고 복구본", () => {
     const original = draft("이전 원고");
     expect(await saveScenarioDraft("a", original)).toBe(true);
     deviceCompareAndSet.mockRejectedValueOnce(new Error("write failed"));
-    expect(await saveScenarioDraft("a", draft("새 원고"))).toBe(false);
+    expect(await saveScenarioDraft("a", draft("새 원고"), undefined, await receipt())).toBe(false);
     expect((await loadSavedScenarioDraft("a")).draft).toEqual(original);
   });
 
@@ -105,28 +107,31 @@ describe("Scenario 계정별 SQLite 원고 복구본", () => {
     const newer = { ...draft("최근 편집"), revision: 4, writerId: "first-tab" };
     expect(await saveScenarioDraft("a", newer)).toBe(true);
     const stale = { ...newer, revision: 3, graph: { ...newer.graph, title: "오래된 탭 편집" } };
-    expect(await saveScenarioDraft("a", stale)).toBe(false);
+    expect(await saveScenarioDraft("a", stale, undefined, await receipt())).toBe(false);
     expect((await loadSavedScenarioDraft("a")).draft).toEqual(newer);
   });
 
-  it("다른 writer는 미저장 원고를 덮지 않고 clean 원고만 이어 저장한다", async () => {
+  it("다른 writer는 clean 원고도 자동으로 덮지 않고 명시 인수 후에만 저장한다", async () => {
     const first = { ...draft("첫 탭 미저장 편집"), writerId: "first-tab" };
     const second = { ...first, writerId: "second-tab", graph: { ...first.graph, title: "둘째 탭 편집" } };
     expect(await saveScenarioDraft("a", first)).toBe(true);
-    expect(await saveScenarioDraft("a", second)).toBe(false);
+    expect(await saveScenarioDraft("a", second, undefined, await receipt())).toBe(false);
     expect((await loadSavedScenarioDraft("a")).draft).toEqual(first);
-    expect(await saveScenarioDraft("a", { ...first, dirty: false })).toBe(true);
-    expect(await saveScenarioDraft("a", second)).toBe(true);
+    expect(await saveScenarioDraft("a", { ...first, dirty: false }, undefined, await receipt())).toBe(true);
+    expect(await saveScenarioDraft("a", second, undefined, await receipt())).toBe(false);
+    const clean = await loadSavedScenarioDraft("a");
+    expect(await claimScenarioDraft("a", clean.draft, "second-tab", undefined, clean.receipt)).toBe(true);
+    expect(await saveScenarioDraft("a", second, undefined, await receipt())).toBe(true);
   });
 
   it("읽었던 내용이 같은 탭만 복구본 소유를 인수한다", async () => {
     const original = { ...draft(), writerId: "previous-tab" };
     expect(await saveScenarioDraft("a", original)).toBe(true);
-    expect(await claimScenarioDraft("a", original, "reopened-tab")).toBe(true);
+    expect(await claimScenarioDraft("a", original, "reopened-tab", undefined, await receipt())).toBe(true);
     expect((await loadSavedScenarioDraft("a")).draft).toEqual({ ...original, writerId: "reopened-tab" });
     const edited = { ...original, writerId: "reopened-tab", graph: { ...original.graph, title: "새 편집" } };
-    await saveScenarioDraft("a", edited);
-    expect(await claimScenarioDraft("a", original, "stale-tab")).toBe(false);
+    await saveScenarioDraft("a", edited, undefined, await receipt());
+    expect(await claimScenarioDraft("a", original, "stale-tab", undefined, await receipt())).toBe(false);
     expect((await loadSavedScenarioDraft("a")).draft).toEqual(edited);
   });
 
@@ -134,10 +139,10 @@ describe("Scenario 계정별 SQLite 원고 복구본", () => {
     const original = { ...draft(), writerId: "previous-tab" };
     await saveScenarioDraft("a", original);
     deviceCompareAndSet.mockRejectedValueOnce(new Error("write failed"));
-    expect(await claimScenarioDraft("a", original, "reopened-tab")).toBe(false);
+    expect(await claimScenarioDraft("a", original, "reopened-tab", undefined, await receipt())).toBe(false);
     expect((await loadSavedScenarioDraft("a")).draft).toEqual(original);
     await scenarioTestDatabase().kvSet(namespace, scenarioDeviceKey("a"), "{unreadable-ledger");
-    expect(await claimScenarioDraft("a", original, "reopened-tab")).toBe(false);
+    expect(await claimScenarioDraft("a", original, "reopened-tab", undefined, await receipt())).toBe(false);
     expect(await rawDraft("a")).toBe("{unreadable-ledger");
   });
 
@@ -145,8 +150,9 @@ describe("Scenario 계정별 SQLite 원고 복구본", () => {
     const original = { ...draft(), writerId: "same-writer" };
     await saveScenarioDraft("a", original);
     await expect(saveScenarioDraft("a", { ...original, revision: NaN })).rejects.toThrow();
+    const expected = await receipt();
     const outcomes = await Promise.all(["첫 편집", "둘째 편집"].map((title) =>
-      saveScenarioDraft("a", { ...original, graph: { ...original.graph, title } })));
+      saveScenarioDraft("a", { ...original, graph: { ...original.graph, title } }, undefined, expected)));
     expect(outcomes.filter(Boolean)).toHaveLength(1);
     expect((await loadSavedScenarioDraft("a")).draft.graph.title).toBe(outcomes[0] ? "첫 편집" : "둘째 편집");
   });

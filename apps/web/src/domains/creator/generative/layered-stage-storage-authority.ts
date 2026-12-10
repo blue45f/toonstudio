@@ -43,5 +43,8 @@ export function withLayeredStageStorageLock<T>(key: string, work: () => Promise<
   if (typeof navigator === "undefined" || !navigator.locks) {
     return Promise.reject(new Error("원고 자동 저장 잠금을 사용할 수 없어요. PSD로 원고를 보관해 주세요."));
   }
-  return navigator.locks.request(`toonstudio:layered-stage:${key}`, work);
+  const locks = navigator.locks;
+  // 전체 스냅샷 writer와 같은 잠금을 먼저 잡는다. 구형 탭의 원문·참조 정리와 이관이 겹치지 않는다.
+  return locks.request(`studio-layered-artwork:${key}`, () =>
+    locks.request(`toonstudio:layered-stage:${key}`, work));
 }

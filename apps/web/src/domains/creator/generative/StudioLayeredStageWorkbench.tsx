@@ -50,6 +50,7 @@ import { LayeredStageCharacterSheetPanel, type CharacterSheetSubmission } from "
 import {
   importDocumentComfyRecipeSidecarJson,
   loadDocumentLayerRecipes,
+  mergeLayerComfyRecipeMapsWithoutLoss,
   saveLayerComfyRecipe,
   serializeDocumentComfyRecipeSidecarJson,
   serializeLayerComfyRecipeManifestJson,
@@ -57,6 +58,7 @@ import {
 } from "./layered-stage-comfy-recipe-store";
 import { LayeredStageCollabAndGuideControls } from "./LayeredStageCollabAndGuideControls";
 import { LayeredStageComfyRecipeCard } from "./LayeredStageComfyRecipeCard";
+import { LayeredStageStorageRecoveryControls } from "./LayeredStageStorageRecoveryControls";
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import {
   activeLayerControlNetGuideDataUrl, assertGeneratedAssetDecodes, assetReference, exportWorkbenchPng, generatedAssetBlob, layerFromGeneratedAsset, layerFromLocalImage, layerFromRoundtripDataUrl, regionReference,
@@ -126,16 +128,20 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
   const [balloonSafeZoneLayout, setBalloonSafeZoneLayout] = useState<BalloonSafeZoneMaskLayout>("none");
   const [layerRecipes, setLayerRecipes] = useState<LayerComfyRecipeMap>({});
   const [recipesLoading, setRecipesLoading] = useState(true);
+  const restoreRecipes = (recipes: LayerComfyRecipeMap) => {
+    documentState.edit((previous) => ({ ...previous, layerRecipes: recipes }));
+    setLayerRecipes(recipes);
+  };
   useEffect(() => {
     let cancelled = false;
-    setLayerRecipes({}); setRecipesLoading(true);
-    void loadDocumentLayerRecipes(actorId, doc.documentId).then((recipes) => {
+    setLayerRecipes(doc.layerRecipes ?? {}); setRecipesLoading(true);
+    void loadDocumentLayerRecipes(actorId, doc.documentId, doc.layerRecipes).then((recipes) => {
       if (!cancelled) setLayerRecipes(recipes);
     }).catch((cause: unknown) => {
       if (!cancelled) setLocalError(cause instanceof Error ? cause.message : "레시피를 읽지 못했어요.");
     }).finally(() => { if (!cancelled) setRecipesLoading(false); });
     return () => { cancelled = true; };
-  }, [actorId, doc.documentId, documentIdentity]);
+  }, [actorId, doc.documentId, doc.layerRecipes, documentIdentity]);
   const [incomingConti, setIncomingConti] = useState(() => readStagedContiForLayeredStage(actorId));
   useEffect(() => subscribeContiForLayeredStage(actorId, setIncomingConti), [actorId]);
   const [preparing, setPreparing] = useState(false);
@@ -441,9 +447,10 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
       targetLayers: doc.layers.map((l) => ({ id: l.id, name: l.name, ...(l.kind === "raster" ? { stage: l.stage } : {}) })),
       rawJson,
       assertCurrent: guard.assertCurrent,
+      embeddedRecipes: layerRecipes,
     });
     guard.assertCurrent();
-    setLayerRecipes(imported.nextRecipes);
+    restoreRecipes(imported.nextRecipes);
     setNotice(bt(`사이드카 레시피 ${imported.importedCount}건을 검증 후 복원했어요.`, `Restored ${imported.importedCount} sidecar recipe(s).`));
   });
   const selectStage = (stage: LayeredDrawingStage) => edit((previous) => ({
@@ -538,7 +545,7 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
                 hydrating={documentState.hydrating}
                 buttonClass={BUTTON}
                 onDownloadBlob={download}
-                onRestoreRecipes={setLayerRecipes}
+                onRestoreRecipes={restoreRecipes}
                 onSelectColorHex={setSelectedColorHex}
                 onNotice={(msg) => { setLocalError(null); setNotice(msg); }}
                 onError={(msg) => setLocalError(msg)}
@@ -572,7 +579,10 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
       <LayeredStageLegacyImportControls actorId={actorId} documentId={doc.documentId}
         documentIdentity={documentIdentity} revision={documentState.revision}
         disabled={locked || documentState.loadFailed || !documentState.canRetryLoad} buttonClass={BUTTON}
-        onImportDocument={documentState.importDocument} onRestoreRecipes={setLayerRecipes} />
+        embeddedRecipes={layerRecipes} onImportDocument={documentState.importDocument} onRestoreRecipes={restoreRecipes} />
+      <LayeredStageStorageRecoveryControls actorId={actorId} documentId={doc.documentId}
+        documentIdentity={documentIdentity} revision={documentState.revision} disabled={locked} buttonClass={BUTTON}
+        onRestore={documentState.restoreRecovery} onDownloadBlob={download} />
       {documentState.storageError ? <div role="alert" className="mt-3 rounded-xl border border-bad/40 p-3 text-xs text-fg">
         <p>{documentState.storageError}</p>
         <button type="button" className={cn(BUTTON, "mt-2")} disabled={locked || !documentState.canRetryLoad} onClick={documentState.retryStorage}>
@@ -604,14 +614,17 @@ function LayeredStageWorkspace({ actorId, onActivityChange }: WorkbenchProps & {
             assertWorkbenchLayeredExportFits(doc, [
               { kind: "raster", name: layer.name, width: layer.width, height: layer.height },
             ]);
-            documentState.edit((previous) => ({ ...previous, activeStage: targetStage, activeLayerId: layer.id, layers: insertGeneratedStageLayers(previous.layers, [layer]) }));
+            const nextRecipes = packet.recipeSnapshot
+              ? mergeLayerComfyRecipeMapsWithoutLoss(layerRecipes, { [layer.id]: packet.recipeSnapshot }) : layerRecipes;
+            documentState.edit((previous) => ({ ...previous, activeStage: targetStage, activeLayerId: layer.id,
+              layers: insertGeneratedStageLayers(previous.layers, [layer]), layerRecipes: nextRecipes }));
             if (packet.recipeSnapshot) {
               const guard = captureLayeredStageStorageGuard(() => {
                 if (!documentState.isCurrentDocument(documentIdentity)) throw new Error("현재 원고가 바뀌어 레시피 저장을 중단했어요.");
               });
-              const recipes = await saveLayerComfyRecipe(actorId, doc.documentId, layer.id, packet.recipeSnapshot, guard);
+              const recipes = await saveLayerComfyRecipe(actorId, doc.documentId, layer.id, packet.recipeSnapshot, guard, layerRecipes);
               guard.assertCurrent();
-              setLayerRecipes(recipes);
+              restoreRecipes(recipes);
             }
             clearStagedContiForLayeredStage(actorId);
             setIncomingConti(null);

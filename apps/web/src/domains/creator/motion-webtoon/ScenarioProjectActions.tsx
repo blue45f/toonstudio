@@ -22,6 +22,8 @@ import {
 
 import type { CutProvenanceSummary } from "./motion-webtoon-model";
 import type { useScenarioProject } from "./use-scenario-project";
+import { ScenarioDeviceRecoveryPanel } from "./ScenarioDeviceRecoveryPanel";
+import type { ScenarioRecoveryPreview } from "./scenario-storage-recovery";
 
 export interface AppliedSeasonScenarioEpisodePayload {
   readonly graph: ScenarioNodeGraphDocument;
@@ -40,6 +42,8 @@ interface Props {
   readonly onImport: (file: File) => void;
   readonly onCopy: () => void;
   readonly onOpenProject: (id: string) => void;
+  readonly onRestoreDevice?: (preview: ScenarioRecoveryPreview) => Promise<ScenarioNodeGraphDocument | null>;
+  readonly onDeviceRestored?: (graph: ScenarioNodeGraphDocument) => void;
   readonly onImportFreshIdeasSeed?: (seed: PendingScenarioGraphSeedPayload) => void;
   readonly onSendToFreshIdeas?: () => void;
   readonly currentSnapshot?: {
@@ -62,6 +66,8 @@ export function ScenarioProjectActions({
   onImport,
   onCopy,
   onOpenProject,
+  onRestoreDevice,
+  onDeviceRestored,
   onImportFreshIdeasSeed,
   onSendToFreshIdeas,
   currentSnapshot,
@@ -362,6 +368,8 @@ export function ScenarioProjectActions({
         </div>
         <p className="text-xs text-fg-2">{bt("이 계정의 최근 작업은 기기에서 복구하고, 여러 작품은 서버에 보관해요.", "The latest local draft and saved server projects belong to this account.")}</p>
       </StudioDetailSection> : null}
+      {actorId && onRestoreDevice && onDeviceRestored ? <ScenarioDeviceRecoveryPanel actorId={actorId} disabled={busy}
+        onRestore={onRestoreDevice} onRestored={onDeviceRestored} /> : null}
       {project.localWarning ? <p role="alert" className="text-xs text-bad">{project.localWarning}</p> : null}
       {project.error ? <p role="alert" className="text-xs text-bad">{project.error}</p> : null}
     </div>
