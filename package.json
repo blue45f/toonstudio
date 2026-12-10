@@ -510,7 +510,6 @@
     "fake-indexeddb": "6.2.9",
     "globals": "^17.15.0",
     "gltf-validator": "2.0.0-dev.3.10",
-    "husky": "^9.1.7",
     "jsdom": "^29.1.1",
     "knip": "^6.51.1",
     "lint-staged": "^17.6.3",
