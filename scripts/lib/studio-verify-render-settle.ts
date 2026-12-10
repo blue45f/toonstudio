@@ -103,18 +103,20 @@ export async function clickAndWaitForRenderer(page: Page, target: Locator): Prom
 }
 
 /**
- * 캔버스 메뉴의 플랫폼 규격 행을 눌러 "결과"를 기다린다: 문서 너비·높이가 목표값이 되거나(적용) 거절 안내가
- * 뜰 때까지. 결과가 끝내 없어도 여기서는 던지지 않는다. 호출자가 너비·높이·안내·URL을 읽어 판정한다.
- * 마지막에는 재렌더가 끝나 다음 입력과 URL 읽기가 밀리지 않도록 메인 스레드가 잠잠해지기를 기다린다.
+ * 플랫폼 규격을 고르면 프로젝트 도구가 인스펙터를 숨길 수 있다. 재렌더가 끝난 뒤 캔버스 설정을 다시 표시하고,
+ * 목표 너비·높이 또는 거절 안내를 기다린다. 호출자가 표시된 치수·안내·URL을 읽어 최종 판정한다.
  */
 export async function selectCanvasResizeRow(
   page: Page,
   row: Locator,
   expected: { readonly width: number; readonly height: number },
   authorityMessage: string,
+  revealCanvasSize: () => Promise<void>,
 ): Promise<void> {
   await row.waitFor({ state: "visible", timeout: TARGET_APPEAR_TIMEOUT_MS });
   await row.click({ timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS, noWaitAfter: true });
+  await waitForRendererQuiet(page);
+  await revealCanvasSize();
   await page.waitForFunction(
     ({ width, height, message }) =>
       [...document.querySelectorAll(`span[data-studio-document-width="${width}"][aria-label="높이 ${height}px"]`)]
@@ -123,5 +125,4 @@ export async function selectCanvasResizeRow(
     { ...expected, message: authorityMessage },
     { timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS },
   ).catch(() => undefined);
-  await waitForRendererQuiet(page);
 }
