@@ -1,3 +1,4 @@
+import { isStudioProceduralSvgReference, parseStudioProceduralSvgSource, studioProceduralSvgSourceUri } from "@toonstudio/contracts/studio-procedural-svg";
 import { hasValidStudioLegacyPigmentArchiveStroke, parseStudioLegacyPigmentArchive, STUDIO_LEGACY_PIGMENT_ARCHIVE_STROKE_VERSION } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import { assertStudioAutoColorLayerPairElement } from "@toonstudio/contracts/studio-auto-color-layer-pair";
 import { STUDIO_CRDT_BG3D_IMAGE_KEYS, validateStudioCrdtBg3dImageReference } from "./studio-crdt-bg3d-image-reference";
@@ -347,6 +348,15 @@ export function studioElementToCrdtSceneElement(
     if (typeof source.frameClipId !== "string" || !source.frameClipId || source.frameClipId.length > 160 || /\p{Cc}/u.test(source.frameClipId)) throw new Error("원고 컷 클립 ID가 올바르지 않아요.");
     props.frameClipId = source.frameClipId;
   }
+  const procedural = element.type === "image" && source.proceduralSvg !== undefined;
+  if (procedural) {
+    const parsed = parseStudioProceduralSvgSource(source.proceduralSvg);
+    if (!parsed || source.bg3dLtBundleReference !== undefined) throw new Error("벡터 편집 원본이 올바르지 않아요.");
+    const value = jsonValue(parsed);
+    if (value === undefined) throw new Error("벡터 편집 원본을 직렬화할 수 없어요.");
+    props.proceduralSvg = value;
+    props.src = studioProceduralSvgSourceUri(element.id);
+  }
   const bundle = element.type === "image" && source.bg3dLtBundleReference !== undefined;
   if (bundle) {
     for (const key of STUDIO_CRDT_BG3D_IMAGE_KEYS) {
@@ -354,7 +364,7 @@ export function studioElementToCrdtSceneElement(
     }
     validateStudioCrdtBg3dImageReference(props);
   }
-  if (bundle || isStudioCrdtAdmittedWorkAssetElement(element)) {
+  if (procedural || bundle || isStudioCrdtAdmittedWorkAssetElement(element)) {
     for (const key of STUDIO_WORK_ASSET_REFERENCE_EDIT_KEYS) {
       const normalized = jsonValue(source[key]);
       if (normalized !== undefined) props[key] = normalized;
@@ -407,7 +417,7 @@ export function studioCrdtElementToSceneElement<
   record: StudioCrdtSceneElementRecord,
   referenceSource?: TElement
 ): StudioCrdtCompatibleSceneElement | TElement {
-  if (record.payload.type === "reference") {
+  if (record.payload.type === "reference" && !isStudioProceduralSvgReference(record.payload.props, record.id)) {
     const elementType = record.payload.props.elementType;
     if (
       !referenceSource || referenceSource.id !== record.id ||

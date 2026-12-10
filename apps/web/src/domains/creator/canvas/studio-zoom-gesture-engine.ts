@@ -57,6 +57,7 @@ export type StudioZoomGestureStep = (
 
 /** 문서 기하 — 정착 앵커 투영이 렌더 시점 값을 그대로 본다(매 렌더 재설치). */
 interface StudioZoomGestureGeometry {
+  readonly canvasW?: number;
   readonly canvasH: number;
   readonly canvasFlipH: boolean;
   readonly canvasRotation: StudioViewRotation;
@@ -101,7 +102,7 @@ function installStudioZoomGestureHandlers(
     settleZoomGestureRef,
     stepZoomGestureRef,
   } = refs;
-  const { canvasH, canvasFlipH, canvasRotation, studioViewDocumentWidth } = geometry;
+  const { canvasH, canvasW = CANVAS_W, canvasFlipH, canvasRotation, studioViewDocumentWidth } = geometry;
   settleZoomGestureRef.current = () => {
     const gesture = zoomGestureRef.current;
     zoomGestureRef.current = null;
@@ -121,7 +122,7 @@ function installStudioZoomGestureHandlers(
     const effBase = gesture.baseWidth / studioViewDocumentWidth;
     const documentPoint = effBase > 0
       ? projectStudioViewPointToDocument({
-          documentWidth: CANVAS_W,
+          documentWidth: canvasW,
           documentHeight: canvasH,
           canvasFlipH,
           canvasRotation,
@@ -155,7 +156,7 @@ function installStudioZoomGestureHandlers(
       }
       const wrapRect = wrap.getBoundingClientRect();
       const projected = projectStudioDocumentPointToView({
-        documentWidth: CANVAS_W,
+        documentWidth: canvasW,
         documentHeight: canvasH,
         canvasFlipH,
         canvasRotation,
@@ -254,7 +255,7 @@ function settleStudioZoomViewAfterRender(
   geometry: StudioZoomGestureGeometry,
 ): void {
   const { wrapRef, zoomHostRef, zoomGestureRef, zoomSettleAnchorRef } = refs;
-  const { canvasH, canvasFlipH, canvasRotation, studioViewDocumentWidth } = geometry;
+  const { canvasH, canvasW = CANVAS_W, canvasFlipH, canvasRotation, studioViewDocumentWidth } = geometry;
   const gesture = zoomGestureRef.current;
   if (gesture) {
     zoomGestureRef.current = null;
@@ -275,7 +276,7 @@ function settleStudioZoomViewAfterRender(
   if (!(effNow > 0)) return;
   const wrapRect = wrap.getBoundingClientRect();
   const projected = projectStudioDocumentPointToView({
-    documentWidth: CANVAS_W,
+    documentWidth: canvasW,
     documentHeight: canvasH,
     canvasFlipH,
     canvasRotation,
@@ -303,6 +304,7 @@ function releaseStudioZoomGestureOnUnmount(
  * ownership checks keep compiler-provably stable identities.
  */
 export interface StudioZoomGestureEngineContext extends StudioZoomGestureRefs {
+  readonly canvasW?: number;
   readonly canvasH: number;
   readonly canvasFlipH: boolean;
   readonly canvasRotation: StudioViewRotation;
@@ -331,7 +333,7 @@ export function useStudioZoomGestureEngine(
   ctx: StudioZoomGestureEngineContext,
 ): StudioZoomGestureEngine {
   const {
-    canvasH,
+    canvasH, canvasW = CANVAS_W,
     canvasFlipH,
     canvasRotation,
     studioViewDocumentWidth,
@@ -364,18 +366,18 @@ export function useStudioZoomGestureEngine(
         settleZoomGestureRef,
         stepZoomGestureRef,
       },
-      { canvasH, canvasFlipH, canvasRotation, studioViewDocumentWidth },
+      { canvasH, canvasW, canvasFlipH, canvasRotation, studioViewDocumentWidth },
       setZoom,
     );
   });
   useLayoutEffect(() => {
     settleStudioZoomViewAfterRender(
       { wrapRef, zoomHostRef, zoomGestureRef, zoomSettleAnchorRef },
-      { canvasH, canvasFlipH, canvasRotation, studioViewDocumentWidth },
+      { canvasH, canvasW, canvasFlipH, canvasRotation, studioViewDocumentWidth },
     );
   }, [
     canvasFlipH,
-    canvasH,
+    canvasH, canvasW,
     canvasRotation,
     studioViewDocumentWidth,
     wrapRef,

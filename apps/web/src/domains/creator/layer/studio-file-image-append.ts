@@ -1,3 +1,4 @@
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { StudioEditorMutationTicket } from "../studio-editor-scope";
 import type { El, FrameEl } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
@@ -25,6 +26,7 @@ export function resolveStudioFileImageAppend(input: {
     // 파일을 읽는 동안 다른 레이어가 바뀌어도 시작한 페이지와 배치 기준은 같아야 한다.
     const frame = originalFrame && currentPage.elements.find(element => element.id === originalFrame.id);
     if (currentPage.canvasH === originalPage.canvasH
+      && studioPageCanvasWidth(currentPage) === studioPageCanvasWidth(originalPage)
       && (!originalFrame || (frame?.type === "frame" && frame.x === originalFrame.x && frame.y === originalFrame.y
         && frame.width === originalFrame.width && frame.height === originalFrame.height))) {
       // 계정·원고·접근 권한은 파일 선택 시점의 값으로 검사한다.

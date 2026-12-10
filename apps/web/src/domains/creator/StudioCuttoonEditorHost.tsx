@@ -1,3 +1,7 @@
+import { createStudioAuthoringSourceCommands } from "./lettering/studio-authoring-source-commands";
+import { insertStudioEditableFrame, withStudioProceduralSvgSource, type StudioEditableFrameBuilder } from "./lettering/studio-authoring-insertion";
+import type { StudioSmartEditorAsset } from "./lettering/studio-smart-editor-insertion";
+import type { StudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
 import { useStudioMobileSheetTransition } from "./studio-cuttoon-editor/runtime/useStudioMobileSheetTransition";
 import { enterStudioSelectionTransform } from "./studio-transform-entry";
 import { preloadStudioAssetToolPopoverBody } from "./studio-tool-belt-lazy-ui";
@@ -237,7 +241,6 @@ import type {
 } from "./studio-colordrop-gesture";
 import type { StudioAdvancedRuler } from "./studio-advanced-ruler-document";
 import type { StudioAdvancedRulerSnapState } from "./studio-advanced-ruler-snap";
-
 import {
   clampGlobalFrameIndex,
   hasTrack,
@@ -262,7 +265,6 @@ import {
   type StudioCanvasDropImportPlan,
 } from "./canvas/studio-canvas-drop-import";
 import {
-  CANVAS_W,
   EFFECT_EMOJIS,
   filterAssetsByLabel,
   type BubbleVariant,
@@ -309,7 +311,8 @@ import {
   installStudioCanvasWheelInput,
 } from "./canvas/studio-canvas-viewport-input";
 import { recordStudioHotPathRender } from "./canvas/studio-canvas-shared-runtime";
-import { clampStudioCanvasHeight } from "./canvas/studio-canvas-size";
+import { resolveStudioCanvasPresetSize } from "./canvas/studio-canvas-size";
+import { applyStudioPageCanvasSize, studioPageCanvasWidth, studioPageCanvasSizeError, type StudioPageCanvasSize } from "./canvas/studio-page-canvas-size";
 import { studioPostCorrectionRunsDuringPointerContact, type StudioCausalPostCorrectionState } from "./studio-causal-post-correction";
 import {
   normalizeStudioCharacterBible,
@@ -539,12 +542,10 @@ import {
   studioLivingInkSupportsElement,
   yieldStudioPixelEditMainThread,
 } from "./studio-legacy-editor-runtime-helpers";
-
 import {
   studioLinked3dPassDestructiveEditReason,
   studioLinked3dPassSourceReplacementReason,
 } from "./studio-linked-3d-raster-edit-policy";
-
 import type { StudioLiquifyMode } from "./studio-liquify-contract";
 import { type StudioLiquifyPointerSession } from "./studio-liquify-pointer";
 import {
@@ -620,7 +621,6 @@ import {
 } from "./studio-macro-recorder";
 import {
   computeMagicResize,
-  presetCanvasSize,
   MAGIC_RESIZE_DEFAULT_STRATEGY,
   type MagicResizePreset,
   type MagicResizeStrategy,
@@ -952,7 +952,6 @@ import type {
   StudioServerAiProviderPreference,
   StudioServerAiStatus,
 } from "./studio-server-ai-client";
-
 import {
   resolveStudioShared3dStageBundleIdForElement,
   type StudioShared3dStageDccSource,
@@ -1161,7 +1160,6 @@ import type {
 } from "./render/studio-webgpu-live-stroke-plan";
 import type { StudioGpuStroke } from "./render/studio-webgpu-stroke";
 import type { StudioBg3dAiMethodReferenceCapture } from "./scene-3d/studio-3d-ai-reference-handoff";
-
 import type { AdvancedFillMaskLike } from "./studio-advanced-fill";
 import type { StudioAdvancedFillPreview } from "./studio-advanced-fill-preview";
 import type { StudioAsset } from "./studio-asset-library";
@@ -1485,7 +1483,6 @@ import {
   runStudioMutationScopeResetEffect,
   runStudioViewRestoreEffect,
 } from "./studio-cuttoon-edit/studio-host-wave6-ui-effects-and-resize-helpers";
-
 import type { LegacyStudioEditorAdapterProps } from "./studio-legacy-editor-adapter";
 
 const bi = <T,>(ko: T, en: T): T => translateBilingualValueForActiveLocale("StudioCuttoonEditorHost", ko, en);
@@ -2233,7 +2230,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   );
   const bg = activePage.bg;
   const bgGrad = activePage.bgGrad;
-  const canvasH = activePage.canvasH;
+  const canvasH = activePage.canvasH; const canvasW = studioPageCanvasWidth(activePage);
   const paperGrainKind: PaperGrainKind = normalizeStudioPaperSurfaceSettings(
     activePage.paperSurface,
   ).kind;
@@ -2368,8 +2365,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   };
   const setCanvasH = (newH: number | ((prev: number) => number)) => {
     const raw = typeof newH === "function" ? newH(activePage.canvasH) : newH;
-    updateActivePage({ canvasH: clampStudioCanvasHeight(raw) });
+    return applyStudioArtboardSize({ width: canvasW, height: raw });
   };
+  function applyStudioArtboardSize(size: StudioPageCanvasSize): boolean {
+    return applyStudioPageCanvasSize({ page: activePage, size, disabled: masterEditMode || activePageMutationLocked || canvasEditingGestureIsOwned(), commit: (patch) => commit(elements, patch), reportError: setError });
+  }
   const setPaperGrainKind = (kind: PaperGrainKind) => {
     const plan = planStudioPaperSurfaceApply({
       kind,
@@ -2477,10 +2477,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       colorPreviewBeforeGrayscaleRef.current = colorBlindPreview;
     }
   }, [colorBlindPreview]);
-
   // 그리드 스냅 상태
   const [snapEnabled, setSnapEnabled] = useState(() => appSettings.grids.snapToPixelGrid);
-
   const [showGrid, setShowGrid] = useState(() => appSettings.grids.showPixelGrid);
   const [gridSize, setGridSize] = useState(() => appSettings.grids.pixelGridSize);
   const [showRulers, setShowRulers] = useState(() => appSettings.grids.showCanvasRulers);
@@ -2677,7 +2675,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     writerRoomOpen,
     writerRoom,
     characterBible,
-    canvasWidth: CANVAS_W,
+    canvasWidth: canvasW,
   });
   const [pageReviewOpen, setPageReviewOpen] = useState(false);
   const [commentsOpen, setCommentsOpenState] = useState(false);
@@ -2993,7 +2991,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const quickAccessPersistenceWarningRef = useRef(false);
   quickAccessOwnerScopeRef.current = currentWorkspaceOwnerScope;
   quickAccessIntegrationRef.current = quickAccessIntegration;
-
   const {
     changeStudioQuickAccessState,
     resetStudioQuickAccessPersonalKit,
@@ -3009,7 +3006,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setState: setQuickAccessState,
     onStatus: announceDrawingShortcut,
   });
-
   function loadStudioQuickAccessIntegration(): Promise<StudioQuickAccessIntegrationModule> {
     if (!quickAccessRuntimeLoadRef.current) {
       quickAccessRuntimeLoadRef.current = import("./studio-quick-access-integration")
@@ -3020,7 +3016,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     }
     return quickAccessRuntimeLoadRef.current;
   }
-
   function showLoadedStudioQuickAccessPalette(): void {
     setQuickActionsOpen(false);
     setMobileSheet(null);
@@ -3028,7 +3023,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setColorWheelOpen(false);
     setQuickAccessPaletteOpen(true);
   }
-
   async function openStudioQuickAccessPalette(): Promise<void> {
     await runStudioOpenQuickAccessPalette({
       currentWorkspaceOwnerScope, quickAccessIntegration, quickAccessState,
@@ -3040,7 +3034,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       loadFailedMessage: t("studio.hostStatus.quickAccessLoadFailed", "빠른 액세스를 불러오지 못했어요. 다시 시도해 주세요"),
     });
   }
-
   function toggleStudioQuickAccessPalette(): void {
     if (quickAccessPaletteOpen) {
       setQuickAccessPaletteOpen(false);
@@ -3048,7 +3041,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     }
     void openStudioQuickAccessPalette();
   }
-
   useEffect(() => {
     runStudioQuickAccessScopeResetEffect({
       quickAccessLoadedOwnerScopeRef, currentWorkspaceOwnerScope, quickAccessLoadEpochRef,
@@ -3303,7 +3295,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   visibleLeftPanelOpenRef.current = visibleLeftPanelOpen;
   visibleRightPanelOpenRef.current = visibleRightPanelOpen;
   presentationPanelsHiddenRef.current = presentationPanelsHidden;
-
   const { setLeftPanelOpenWithOverride, setRightPanelOpenWithOverride } =
     useStudioWorkspacePanelOpenOverrides({
       canvasWidePanelRestoreRef,
@@ -3314,7 +3305,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       setLeftPanelOpen,
       setRightPanelOpen,
     });
-
   const toggleCanvasWideMode = useCallback(() => {
     runStudioToggleCanvasWideMode({
       presentationPanelsHiddenRef, leftPanelOpenRef, rightPanelOpenRef, visibleLeftPanelOpenRef,
@@ -3341,14 +3331,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     drawingPaletteDraggingRef.current = next;
     setDrawingPaletteDragging(next);
   }
-
   function cancelDrawingPaletteDrag() {
     if (!drawingPaletteDraggingRef.current) return;
     drawingPaletteDraggingRef.current = false;
     setDrawingPaletteDragging(false);
     setDrawingPaletteCancelEpoch((current) => current + 1);
   }
-
   const viewportPanelMemory = useStudioViewportPanelMemory({
     viewportWidth: viewportPanelBounds.viewportWidth, ownerScope: currentWorkspaceOwnerScope,
     initialDesktop: initialWorkspaceDeviceLayout.desktop, initialDrawingPalettes: workspaceState.liveLayout.drawingPalettes,
@@ -3357,7 +3345,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setLeftPanelOpenWithOverride, setRightPanelOpenWithOverride, leftResizeSetWidthRef, rightResizeSetWidthRef,
     setDrawingPaletteLayout, cancelDrawingPaletteDrag,
   });
-
   const liveWorkspaceLayout = useMemo(
     () =>
       captureStudioWorkspaceDeviceLayout(
@@ -3379,7 +3366,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const liveWorkspaceLayoutRef = useRef(liveWorkspaceLayout);
   workspacePersistenceRef.current = workspacePersistence;
   liveWorkspaceLayoutRef.current = liveWorkspaceLayout;
-
   function applyStudioWorkspaceLayout(
     layout: StudioWorkspaceLayout,
     workspaceId?: StudioWorkspaceId,
@@ -3468,16 +3454,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const clipHydrationGenerationRef = useRef(0);
   const clipMutationGenerationRef = useRef(0);
   const clipMutationTailRef = useRef<Promise<void>>(Promise.resolve());
-
   function replaceSavedClips(next: StudioClip[]): void {
     clipsRef.current = next;
     setClips(next);
   }
-
   useEffect(() => {
     if (pageGradeActive) setPageGradePanelOpen(true);
   }, [pageGradeActive]);
-
   // 템플릿 및 여백 관리 상태
   const [currentTemplate, setCurrentTemplate] = useState<TemplateSpec | null>(null);
   const [panelGutter, setPanelGutterState] = useState(24);
@@ -3485,7 +3468,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     markStudioDocumentChanged, onAcceptedMutation: invalidatePendingRetainedRedo,
   });
   const [panelSplitRatio, setPanelSplitRatio] = useState(50);
-
   // 우클릭 컨텍스트 메뉴 상태
   const [contextMenu, setContextMenu] = useState<{
     visible: boolean;
@@ -3493,7 +3475,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     y: number;
     elId: string | null;
   }>({ visible: false, x: 0, y: 0, elId: null });
-
   // 미니맵 스크롤 정보 상태. 여기 있는 값은 **정착된** 뷰포트다 — 팬/스크롤 프레임마다
   // 갱신되는 살아 있는 좌표는 아래 scrollViewportStore 가 들고 있고, 프레임 정확도가 필요한
   // 구독자(룰러 바·미니맵 뷰포트 박스)만 그 스토어를 본다. 줌 제스처가 틱마다 setZoom 을
@@ -3517,7 +3498,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   useEffect(() => {
     recordStudioHotPathRender("studio:editor");
   });
-
   // 임시저장 복구 여부 상태
   const [hasAutosave, setHasAutosave] = useState(false);
   const [autosaveChecked, setAutosaveChecked] = useState(false);
@@ -4902,7 +4882,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const drawingShortcutStateRef = useRef({ tool, drawMode, strokeWidth, brushOpacity, brushEnginePrograms });
   drawingShortcutStateRef.current = { tool, drawMode, strokeWidth, brushOpacity, brushEnginePrograms };
   const [symmetryType, setSymmetryType] = useState<"none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval">("none");
-  const [symmetryCenterX, setSymmetryCenterX] = useState<number>(() => CANVAS_W / 2);
+  const [symmetryCenterX, setSymmetryCenterX] = useState<number>(() => canvasW / 2);
   const [symmetryCenterY, setSymmetryCenterY] = useState<number>(540);
   const [symmetryRadialCount, setSymmetryRadialCount] = useState<number>(6);
   function prepareStudioSymmetryForBrush(brushId: unknown) {
@@ -4936,7 +4916,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
 
   const defaultedDrawingAssistDocument = useMemo(() => {
     const normalized = normalizeStudioDrawingAssistDocument(activePage.drawingAssist, {
-      canvasWidth: CANVAS_W,
+      canvasWidth: canvasW,
       canvasHeight: canvasH,
     });
     return activePage.drawingAssist === undefined && appSettings.grids.showIsometricOnDraw
@@ -4945,7 +4925,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           isometric: { ...normalized.isometric, active: true },
         }
       : normalized;
-  }, [activePage.drawingAssist, appSettings.grids.showIsometricOnDraw, canvasH]);
+  }, [activePage.drawingAssist, appSettings.grids.showIsometricOnDraw, canvasH, canvasW]);
   const [drawingAssistPreview, setDrawingAssistPreview] = useState<{
     pageId: string;
     source: StudioDrawingAssistDocument | undefined;
@@ -4959,12 +4939,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       pageId: activePage.id,
       source: activePage.drawingAssist,
       fallback: defaultedDrawingAssistDocument,
-      viewport: { canvasWidth: CANVAS_W, canvasHeight: canvasH },
+      viewport: { canvasWidth: canvasW, canvasHeight: canvasH },
     }),
     [
       activePage.drawingAssist,
       activePage.id,
-      canvasH,
+      canvasH, canvasW,
       defaultedDrawingAssistDocument,
       drawingAssistPreview,
     ]
@@ -4994,7 +4974,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     drawingPerspectiveGuide?.enabled
       ? buildPerspectiveGridSegments({
           guide: drawingPerspectiveGuide.guide,
-          canvas: { width: CANVAS_W, height: canvasH },
+          canvas: { width: canvasW, height: canvasH },
         })
       : [];
   const drawingPerspectiveGuideVanishingPoints =
@@ -5810,7 +5790,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const publishPackagePlan: StudioPublishPackagePlan | null = buildStudioPublishPackagePlan({
     open: publishPackageOpen,
     pages,
-    canvasWidth: CANVAS_W,
+    canvasWidth: canvasW,
     currentPageId,
     title,
     episodeTitle: writerRoom.stages["episode-outline"].title || title,
@@ -5903,7 +5883,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [scale, setScale] = useState(1);
   const studioViewDocumentWidth = canvasRotation === 90 || canvasRotation === 270
     ? canvasH
-    : CANVAS_W;
+    : canvasW;
 
   // 휠·핀치 줌 제스처 엔진 — canvas/studio-zoom-gesture-engine 훅으로 추출. 틱은 ref 와 CSS
   // transform 만 만지고 정착 시 한 번만 setZoom 하는 제로 렌더 핫패스 계약이 훅 안에 그대로 있다.
@@ -5921,7 +5901,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const settleZoomGestureRef = useRef<() => void>(() => {});
   const stepZoomGestureRef = useRef<StudioZoomGestureStep>(() => {});
   const { zoom, setZoom, zoomLocked, setZoomLocked } = useStudioZoomGestureEngine({
-    canvasH,
+    canvasH, canvasW,
     canvasFlipH,
     canvasRotation,
     studioViewDocumentWidth,
@@ -6029,7 +6009,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   useEffect(() => {
     updateScrollPosRef.current();
   }, [
-    canvasH,
+    canvasH, canvasW,
     effScale,
     visibleLeftPanelOpen,
     visibleRightPanelOpen,
@@ -6171,7 +6151,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     // 위의 hasAutosave 가 계속 보호하고, 여기서는 현재 편집 세대가 권위일 때만 tombstone 한다.
     const hasMeaningfulAutosaveContent = studioProjectSnapshotHasMeaningfulContent(
       buildCurrentStudioProjectFileSnapshot(durablePages, "content-check"),
-      { canvasWidth: CANVAS_W }
+      { canvasWidth: canvasW }
     );
     let hasExistingAutosaveAuthority = studioEmptyAutosaveNeedsTombstone({ generation: studioLifecycleDurableGenerationRef.current, pendingFingerprint: studioLifecycleDurablePendingFingerprintRef.current }, studioRevisionProjectGenerationRef.current);
     if (!hasMeaningfulAutosaveContent && !hasExistingAutosaveAuthority) {
@@ -6386,7 +6366,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     clearTimeout(timer);
     busyRetry.dispose();
   };
-  }, [
+  }, [canvasW,
     autosaveDocumentLeadership,
     autosaveDocumentLeaseRef,
     autosaveOpfsSessionRef,
@@ -6672,14 +6652,14 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     onWrapMouseDown, onWrapMouseMove, onWrapMouseUp, onMinimapClick, onMinimapKeyDown,
   } = buildStudioWrapPanAndMinimapHandlers({
     isSpacePressed, tool, isPanning, setIsPanning, wrapRef, panStartRef,
-    flushScrollViewportCommitRef, canvasH, canvasFlipH, canvasRotation, effScale, updateScrollPos,
+    flushScrollViewportCommitRef, canvasH, canvasW, canvasFlipH, canvasRotation, effScale, updateScrollPos,
   });
 
   function projectStudioClientPointToDocument(clientX: number, clientY: number) {
     const host = zoomHostRef.current;
     if (!host) return null;
     return projectStudioHostClientPointToDocument({
-      clientX, clientY, hostRect: host.getBoundingClientRect(), canvasHeight: canvasH, canvasFlipH, canvasRotation,
+      clientX, clientY, hostRect: host.getBoundingClientRect(), canvasWidth: canvasW, canvasHeight: canvasH, canvasFlipH, canvasRotation,
     });
   }
 
@@ -6688,7 +6668,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     const wrap = wrapRef.current;
     if (!host || !wrap) return null;
     return resolveStudioHostVisibleCanvasPlacement({
-      canvasHeight: canvasH, canvasFlipH, canvasRotation,
+      canvasWidth: canvasW, canvasHeight: canvasH, canvasFlipH, canvasRotation,
       hostRect: host.getBoundingClientRect(), viewportRect: wrap.getBoundingClientRect(),
     });
   }
@@ -6699,7 +6679,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     placement: CanvasImagePlacement;
   } {
     return resolveStudioHostCanvasInsertionTarget({
-      selected, canvasHeight: canvasH, activePageId: activePage.id, masterEditMode,
+      selected, canvasWidth: canvasW, canvasHeight: canvasH, activePageId: activePage.id, masterEditMode,
       getVisiblePlacement: currentVisibleCanvasPlacement,
     });
   }
@@ -6799,10 +6779,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       const rect = wrap.getBoundingClientRect();
       const pointer = projectStudioClientPointToDocument(cx, cy)
         ?? projectStudioViewPointToDocument({
-          documentWidth: CANVAS_W, documentHeight: canvasH, canvasFlipH, canvasRotation,
+          documentWidth: canvasW, documentHeight: canvasH, canvasFlipH, canvasRotation,
           x: (cx - rect.left + wrap.scrollLeft) / effScale, y: (cy - rect.top + wrap.scrollTop) / effScale,
         });
-      return resolveStudioInsertTarget({ documentWidth: CANVAS_W, documentHeight: canvasH, pointer }).anchor;
+      return resolveStudioInsertTarget({ documentWidth: canvasW, documentHeight: canvasH, pointer }).anchor;
     };
 
     if (insertData) {
@@ -6826,8 +6806,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     ) => {
       const { x, y } = fixedPoint ?? dropStagePoint();
       const placed = createCanvasImageElement({
-        id: uid(), src, canvasWidth: CANVAS_W, canvasHeight: canvasH, sourceWidth: width, sourceHeight: height,
-        placement: { anchor: { x, y }, bounds: { x: 0, y: 0, width: CANVAS_W, height: canvasH }, inset: 40 },
+        id: uid(), src, canvasWidth: canvasW, canvasHeight: canvasH, sourceWidth: width, sourceHeight: height,
+        placement: { anchor: { x, y }, bounds: { x: 0, y: 0, width: canvasW, height: canvasH }, inset: 40 },
       });
       setError(null);
       return addEl({ ...placed, ...(isAnimatedGif ? { isAnimatedGif: true } : {}), ...elementPatch });
@@ -7069,7 +7049,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     const route = hokusaiLiveProviderRef.current.admitStroke({
       brushId: element.brush ?? "pen",
       catalogId: element.brushCatalogId,
-      documentWidth: CANVAS_W,
+      documentWidth: canvasW,
       documentHeight: canvasH,
       firstX: element.points[0] ?? 0,
       firstY: element.points[1] ?? 0,
@@ -7416,7 +7396,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       || !color
     ) return false;
     if (pendingStrokeCommitsRef.current && !flushPendingStrokeCommitsRef.current()) return false;
-    const fieldScale = config.fieldWidth / CANVAS_W;
+    const fieldScale = config.fieldWidth / canvasW;
     const scope = studioLivingInkEffectiveScope(
       livingInkScope,
       livingInkSelectionAvailable(),
@@ -7513,7 +7493,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       return;
     }
     const freshPlan = planStudioLivingInkProductExecutionConfig({
-      documentWidth: CANVAS_W,
+      documentWidth: canvasW,
       documentHeight: canvasH,
       material: livingInkMaterial,
       seed: studioHokusaiStrokeSeed({ id: activePage.id } as DrawEl),
@@ -7649,7 +7629,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     };
   }, [
     activePage.id,
-    canvasH,
+    canvasH, canvasW,
     livingInkCanonicalSrc,
     livingInkMaterial,
     livingInkPhysicalModeEnabled,
@@ -8055,7 +8035,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       strokes: webGpuPreviewStrokes,
       committedElementIds: [],
       draftElementId: null,
-      documentWidth: CANVAS_W,
+      documentWidth: canvasW,
       documentHeight: canvasH,
       viewport: webGpuViewportSurface,
     }));
@@ -10228,9 +10208,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   useLayoutEffect(() => {
     runStudioViewRestoreEffect({
       viewTransformSuppressed, captureSuppressedViewRef, wrapRef,
-      activePageId: activePage.id, canvasH, updateScrollPosRef,
+      activePageId: activePage.id, canvasH, canvasW, updateScrollPosRef,
     });
-  }, [activePage.id, canvasH, viewTransformSuppressed]);
+  }, [activePage.id, canvasH, canvasW, viewTransformSuppressed]);
   useLayoutEffect(() => {
     if (
       studioProjectDocumentSessionScopeRef.current
@@ -10282,17 +10262,17 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // 스테이지를 문서 전체로 되돌릴 때 필요한 기하. 동반 창(navigator) 캡처처럼 의존성 없는
   // useCallback 안에서 캡처하는 경로가 현재 문서 크기·표시 배율을 읽어야 하므로 ref 로 보관한다.
   const stageDocumentGeometryRef = useRef({
-    documentWidth: CANVAS_W,
+    documentWidth: canvasW,
     documentHeight: canvasH,
     effectiveScale: effScale,
   });
   useEffect(() => {
     stageDocumentGeometryRef.current = {
-      documentWidth: CANVAS_W,
+      documentWidth: canvasW,
       documentHeight: canvasH,
       effectiveScale: effScale,
     };
-  }, [canvasH, effScale]);
+  }, [canvasH, canvasW, effScale]);
   // 내보내기 옵션(배율·포맷·투명 배경) — 다운로드 버튼 옆 팝오버에서 조정.
   // 배율은 플랫폼 규격(폭 690·800·1440…)에 맞추면 소수가 될 수 있어 number로 둔다.
   const [exportScale, setExportScale] = useState<number>(2);
@@ -11004,11 +10984,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   );
   const studioCanvasCommentPins = useMemo(
     () => deriveStudioCanvasCommentPins({
-      openThreads: studioOpenCanvasThreads, pageId: activePage.id, canvasWidth: CANVAS_W, canvasHeight: canvasH,
+      openThreads: studioOpenCanvasThreads, pageId: activePage.id, canvasWidth: canvasW, canvasHeight: canvasH,
       boundsByElementId: studioCanvasCommentBounds, unreadThreadIds: studioTeamUnreadCommentIdSet,
       anchorOptions: studioCommentAnchorOptions,
     }),
-    [studioOpenCanvasThreads, activePage.id, canvasH, studioCanvasCommentBounds, studioCommentAnchorOptions, studioTeamUnreadCommentIdSet]
+    [studioOpenCanvasThreads, activePage.id, canvasH, canvasW, studioCanvasCommentBounds, studioCommentAnchorOptions, studioTeamUnreadCommentIdSet]
   );
   const studioCommentPinReanchorableThreadIds = useMemo(
     () => deriveStudioCommentPinReanchorableIds({
@@ -12775,7 +12755,7 @@ const puppetWarpArmed =
     webGpuCanvasHandleRef,
   });
   const drawingPractice = useStudioDrawingPracticeRuntime({
-    traceRequested: tracePracticeRequested, activePage, currentPageId, assets, assetsLoaded, assetsLoading, masterEditMode, activePageMutationLocked, canvasWidth: CANVAS_W, readCurrentPages: () => pagesHistoryRef.current[pagesHiRef.current] ?? pages,
+    traceRequested: tracePracticeRequested, activePage, currentPageId, assets, assetsLoaded, assetsLoading, masterEditMode, activePageMutationLocked, canvasWidth: canvasW, readCurrentPages: () => pagesHistoryRef.current[pagesHiRef.current] ?? pages,
     readCurrentPageId: () => currentPageIdRef.current, readAssets: () => assetsRef.current, replaceAssets: replaceStudioAssets, setAssetsLoaded, loadAssets: () => { void loadAssetsList(); }, markDocumentChanged: markStudioDocumentChanged, commitPages, setError,
     preloadReferencePanel: preloadStudioReferencePanel, setReferencePanelOpen, clearSelection: () => setSelectedId(null), activateDrawTool: () => setTool("draw"), announce: announceDrawingShortcut,
   });
@@ -12872,7 +12852,7 @@ const puppetWarpArmed =
           const plan = rasterRuntime.planRasterDrawPromotion({
             element: strokeEl,
             pageId: batch.pageId,
-            documentWidth: CANVAS_W,
+            documentWidth: canvasW,
             documentHeight: canvasH,
           });
           if (!plan) continue;
@@ -13128,17 +13108,15 @@ const puppetWarpArmed =
     maybeRecordMacroFromPatch(patch);
     return true;
   }
-  // 매직 리사이즈 — 프리셋을 누르면 폭(CANVAS_W)은 그대로 두고 높이만 목표 비율로 바꾼 뒤,
-  // studio-magic-resize로 요소 배열을 재배치한다. commit()의 2번째 인자(extraPatch)로 canvasH를
-  // 함께 넘겨 "요소 갱신 + 캔버스 높이 변경"을 단일 undo 스텝으로 원자적 커밋한다(레이어 삭제 시
-  // elements+animTimeline을 함께 커밋하는 기존 관례와 동일 패턴).
-  function applyMagicResizePreset(preset: MagicResizePreset) {
-    if (masterEditMode) return; // 문서 마스터는 페이지별 canvasH 개념이 없어 대상 밖.
-    const from = { width: CANVAS_W, height: canvasH };
-    const to = presetCanvasSize(preset, CANVAS_W);
-    if (to.height === canvasH) return; // 이미 같은 높이 — 빈 undo 스텝을 만들지 않는다.
+  // 내용 맞춤은 별도의 명시적 재배치 명령이며 대지 직접 편집은 원고 좌표를 유지한다.
+  function applyMagicResizePreset(preset: MagicResizePreset): boolean {
+    if (masterEditMode || activePageMutationLocked || canvasEditingGestureIsOwned()) return false;
+    const from = { width: canvasW, height: canvasH };
+    const to = resolveStudioCanvasPresetSize(preset, canvasW);
+    const error = studioPageCanvasSizeError(to); if (error) { setError(error); return false; }
+    if (to.width === canvasW && to.height === canvasH) return true;
     const nextElements = computeMagicResize(elements, from, to, magicResizeStrategy);
-    commit(nextElements as El[], { canvasH: to.height });
+    return commit(nextElements as El[], { canvasW: to.width, canvasH: to.height });
   }
   // 캔버스 제스처를 가로채는 도구는 여기서 한 번에 해제한다. 새 도구는 이 경계를
   // 먼저 호출해야 하며, 미적용 advanced-fill preview는 의도적으로 보존한다.
@@ -13401,7 +13379,7 @@ const puppetWarpArmed =
   function readStageInDocumentView<T>(stage: Konva.Stage, read: () => T, capturePixelRatio = 1): T {
     return readStudioStageInDocumentView(
       stage,
-      { documentWidth: CANVAS_W, documentHeight: canvasH, effectiveScale: effScale, capturePixelRatio },
+      { documentWidth: canvasW, documentHeight: canvasH, effectiveScale: effScale, capturePixelRatio },
       read
     );
   }
@@ -13422,7 +13400,7 @@ const puppetWarpArmed =
     const box =
       existing && existing.type === "image"
         ? { x: existing.x, y: existing.y, width: existing.width, height: existing.height, rotation: existing.rotation }
-        : placeBrandKitLogo(CANVAS_W, canvasH, kit.logo.width, kit.logo.height);
+        : placeBrandKitLogo(canvasW, canvasH, kit.logo.width, kit.logo.height);
     const logoEl: El = { id: BRAND_KIT_LOGO_MASTER_ID, type: "image", src: kit.logo.dataUrl, ...box };
     setMaster(withMasterElements(master, [...master.elements.filter((e) => e.id !== BRAND_KIT_LOGO_MASTER_ID), logoEl]));
     setSharedDocumentNotice(null);
@@ -13636,7 +13614,7 @@ const puppetWarpArmed =
     const element = createCanvasImageElement({
       id: uid(),
       src,
-      canvasWidth: CANVAS_W,
+      canvasWidth: canvasW,
       canvasHeight: canvasH,
       sourceWidth: width,
       sourceHeight: height,
@@ -13730,7 +13708,7 @@ const puppetWarpArmed =
       let element = createCanvasImageElement({
         id: uid(),
         src,
-        canvasWidth: CANVAS_W,
+        canvasWidth: canvasW,
         canvasHeight: canvasH,
         sourceWidth: asset.width,
         sourceHeight: asset.height,
@@ -13778,7 +13756,7 @@ const puppetWarpArmed =
     const base = createCanvasImageElement({
       id: uid(),
       src: dataUrl,
-      canvasWidth: CANVAS_W,
+      canvasWidth: canvasW,
       canvasHeight: canvasH,
       sourceWidth: width,
       sourceHeight: height,
@@ -13895,7 +13873,21 @@ const puppetWarpArmed =
   // (z-순서 맨 뒤)에 병합 patch를 적용하고 나머지는 제거해 단일 undo로 커밋한다. theme는 문서
   // 전역 webtoonTheme(모든 말풍선이 이 값으로 렌더). polygon-clipping 로드가 비동기라 await 뒤
   // 커밋 티켓으로 세션 도중 변경을 방어한다(bake 계열과 동일 관례).
+  const studioAuthoringCommands = createStudioAuthoringSourceCommands({
+    getSnapshot: () => {
+      const page = (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find((candidate) => candidate.id === currentPageIdRef.current);
+      return { pageId: currentPageIdRef.current, elements: page?.elements ?? activeElementsRef.current, groups: page?.groups ?? [],
+        selectedIds: marqueeIdsRef.current.length ? marqueeIdsRef.current : selectedIdRef.current ? [selectedIdRef.current] : [] };
+    },
+    captureTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
+    canMutate: () => !masterEditModeRef.current && !collaborationAccessRef.current.locked && !activeSurfaceReviewLockedRef.current && !documentSaveInFlightRef.current,
+    isDrawing: canvasEditingGestureIsOwned, commit, setError,
+    select: (id) => { setSelectedId(id); setMarqueeIds([]); },
+  });
   async function mergeSelectedBubbles() {
+    if (elements.some((element) => marqueeIds.includes(element.id) && element.type === "image" && element.proceduralSvg)) {
+      await studioAuthoringCommands.mergeSelected(); return;
+    }
     await runStudioMergeSelectedBubbles({
       activeSurfaceReviewLocked, marqueeIds, elements, webtoonTheme,
       captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
@@ -14644,7 +14636,7 @@ const puppetWarpArmed =
   }, []);
 
   function studioInsertState(): StudioPageInsertState {
-    return buildStudioInsertState({ elements, canvasH, selected, viewCenter: currentCanvasInsertionTarget().center });
+    return { ...buildStudioInsertState({ elements, canvasH, selected, viewCenter: currentCanvasInsertionTarget().center }), canvasW };
   }
   // 새 요소를 놓을 중심: 선택 컷 → 현재 보이는 캔버스 → 문서 중앙 순서.
   function spawnCenter(
@@ -14663,14 +14655,14 @@ const puppetWarpArmed =
     const [x, y] = at
       ? [at.x, at.y]
       : viewportSpawnCenter(
-      state.canvasW ?? CANVAS_W,
+      state.canvasW ?? canvasW,
       state.canvasH,
       selectedRect,
       state.viewCenter
     );
     return footprint
       ? clampCanvasPlacementCenter(
-          state.canvasW ?? CANVAS_W,
+          state.canvasW ?? canvasW,
           state.canvasH,
           { x, y },
           footprint
@@ -14802,7 +14794,7 @@ const puppetWarpArmed =
     const el = createStudio2dCanvasImage(bg, {
       id: uid(),
       src,
-      canvasWidth: CANVAS_W,
+      canvasWidth: canvasW,
       canvasHeight: canvasH,
     });
     if (!commit([el, ...elements])) return false;
@@ -15191,7 +15183,7 @@ const puppetWarpArmed =
       if (!targetPage) return;
       const noteEl: El = {
         id: uid(), type: "text", text,
-        x: Math.round(CANVAS_W / 2) - 130, y: Math.round(targetPage.canvasH / 2) - 70,
+        x: Math.round(studioPageCanvasWidth(targetPage) / 2) - 130, y: Math.round(targetPage.canvasH / 2) - 70,
         width: 260, fontSize: 16, fill: color, rotation: 0,
       };
       commitPages(
@@ -15299,7 +15291,7 @@ const puppetWarpArmed =
   }
 
   function addFrame() {
-    runStudioAddFrame({ elements, groups, canvasH, updateActivePage, setSelectedId, setTool });
+    runStudioAddFrame({ elements, groups, canvasH, canvasW, updateActivePage, setSelectedId, setTool });
   }
   // 사선 2분할 컷 — 기울어진 분할선으로 두 패널을 깐다(역동적 만화 연출).
   function addDiagonalSplit() {
@@ -15654,23 +15646,31 @@ const puppetWarpArmed =
     markStudioDocumentChanged,
   });
 
-  function addCatalogElement(item: { svg: string; width: number; height: number; label: string }): boolean {
+  function addCatalogElement(item: StudioSmartEditorAsset): boolean {
     const accepted = addEl(
-      createCanvasImageElement({
+      withStudioProceduralSvgSource(createCanvasImageElement({
         id: uid(),
         src: svgToDataUrl(item.svg),
-        canvasWidth: CANVAS_W,
+        canvasWidth: canvasW,
         canvasHeight: canvasH,
         sourceWidth: item.width,
         sourceHeight: item.height,
         horizontalInset: 100,
         placement: nextAssetInsertionPlacement(),
-      })
+      }), item)
     );
     if (accepted) setMenu(null);
     return accepted;
   }
 
+  function addEditableFrame(source: StudioEditableFrameSource, buildFrame: StudioEditableFrameBuilder): boolean {
+    if (pendingStrokeCommitsRef.current && !flushPendingStrokeCommitsRef.current()) return false;
+    const page = (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find((candidate) => candidate.id === currentPageIdRef.current);
+    if (!page) return false;
+    return insertStudioEditableFrame({ source, elements: page.elements, groups: page.groups ?? [], allocateId: uid,
+      center: currentCanvasInsertionTarget().center, disabled: masterEditModeRef.current || activePageMutationLocked || canvasEditingGestureIsOwned(),
+      commit, setError, select: (id) => { setSelectedId(id); setMarqueeIds([]); activatePrimaryCanvasTool("select"); setMenu(null); } }, buildFrame);
+  }
   /** Elements 3D object rail / canvas drop → production BG3D or VRM with one-shot seed. */
   function openStudioObjectInsert(request: {
     readonly openTarget: "bg3d-editor" | "vrm-poser" | "bg3d-templates";
@@ -16751,7 +16751,7 @@ const puppetWarpArmed =
       ?? activeElementsRef.current;
     return {
       pageId: currentPage?.id ?? currentPageIdRef.current,
-      width: CANVAS_W,
+      width: studioPageCanvasWidth(fillSourcePage ?? currentPage ?? activePage),
       height: fillSourcePage?.canvasH ?? currentPage?.canvasH ?? canvasH,
       elements: fillElements,
       allowBlankPage: !fillElements.some((element) => element.type === "image"),
@@ -17546,7 +17546,7 @@ const puppetWarpArmed =
       const anchor = {
         type: "point" as const,
         pageId: activePage.id,
-        x: Math.min(1, Math.max(0, pos.x / CANVAS_W)),
+        x: Math.min(1, Math.max(0, pos.x / canvasW)),
         y: Math.min(1, Math.max(0, pos.y / canvasH)),
       };
       const clientPoint = getClientPointFromKonvaEvent(e.evt) ?? {
@@ -18887,7 +18887,7 @@ function clearSelectionForEdit() {
     const targetPage = currentPages.find((page) => page.id === currentPageIdRef.current) ?? activePage;
     const context = rasterRuntime.createStudioEditablePageRasterContext({
       page: targetPage,
-      canvasWidth: CANVAS_W,
+      canvasWidth: canvasW,
       masterElements: masterRenderElsRef.current,
       localHiddenElementIds: localHiddenElementIdsRef.current,
       theme: webtoonTheme,
@@ -19327,7 +19327,7 @@ function clearSelectionForEdit() {
   const createAdjustmentLayer = useStudioAdjustmentLayerCommands({
     getElements: () => (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find((page) => page.id === currentPageIdRef.current)?.elements ?? elements,
     prepare: () => !pendingStrokeCommitsRef.current || flushPendingStrokeCommitsRef.current(),
-    width: CANVAS_W, height: canvasH, commit, isDrawing: canvasEditingGestureIsOwned,
+    width: canvasW, height: canvasH, commit, isDrawing: canvasEditingGestureIsOwned,
     canMutate: () => !masterEditMode && !collaborationAccessRef.current.locked && !activeSurfaceReviewLocked,
     select: (id) => { setSelectedId(id); setMarqueeIds([]); activatePrimaryCanvasTool("select"); },
     closeMenu: () => setMenu(null), setError,
@@ -19931,7 +19931,7 @@ function clearSelectionForEdit() {
     return runStudioExportCurrentPageToSvg({
       ensureSharedDocumentAvailableForExport,
       sharedDocRequiredError: hostErrorText("studio.hostError.sharedDocRequiredSvg", "공동 문서를 불러온 뒤 SVG로 내보낼 수 있어요."),
-      elements, canvasH, bg, bgGrad, exportTransparent, groups, webtoonTheme,
+      elements, canvasH, canvasW, bg, bgGrad, exportTransparent, groups, webtoonTheme,
     });
   }
 
@@ -19961,7 +19961,7 @@ function clearSelectionForEdit() {
       (element): element is DrawEl =>
         element.type === "draw" && !isEffectivelyHidden(element, pageGroups),
     );
-    const snapshot = { width: CANVAS_W, height: canvasH, title, elements: drawElements };
+    const snapshot = { width: canvasW, height: canvasH, title, elements: drawElements };
     const { exportStudioPageToWillV1 } = await loadStudioWillExportModule();
     return exportStudioPageToWillV1(snapshot);
   }
@@ -19990,7 +19990,7 @@ function clearSelectionForEdit() {
       return await exportPagePsd(
         stage,
         visible as unknown as PsdExportEl[],
-        CANVAS_W,
+        studioPageCanvasWidth(capturedPage),
         capturedPage.canvasH,
         effScale,
         {
@@ -20057,7 +20057,7 @@ function clearSelectionForEdit() {
     editorMountedRef, studioRevisionProjectGenerationRef, drawingRef, pendingStrokeCommitsRef, flushPendingStrokeCommitsRef,
     available: loggedIn && workHydrated && !sourceHydrationPending && !documentReloadRequired
       && !collaborationReadOnly && !workHydrationFailed && !workHydrationUnsupportedFormat,
-    getSnapshot: currentStudioProjectSnapshot, canvasWidth: CANVAS_W, scopedAvailable: loggedIn && workHydrated && !sourceHydrationPending && !documentReloadRequired && !workHydrationFailed && !workHydrationUnsupportedFormat,
+    getSnapshot: currentStudioProjectSnapshot, canvasWidth: canvasW, scopedAvailable: loggedIn && workHydrated && !sourceHydrationPending && !documentReloadRequired && !workHydrationFailed && !workHydrationUnsupportedFormat,
     isDurableMask: (surfaceId) => (studioCrdtDocumentRef.current?.getRasterOperationLog(surfaceId) ?? null) !== null,
     save: (status) => handleSave(status, { preserveEditor: true }),
     captureAll: () => handleCapturePagesForPreset("all"),
@@ -20585,7 +20585,7 @@ function clearSelectionForEdit() {
   const webGpuViewportSurface = useMemo(
     () => canvasRotation === 0
       ? planStudioWebGpuViewportSurface({
-          documentWidth: CANVAS_W,
+          documentWidth: canvasW,
           documentHeight: canvasH,
           documentScale: effScale,
           scrollLeft: scrollPos.left,
@@ -20597,7 +20597,7 @@ function clearSelectionForEdit() {
       : null,
     [
       canvasFlipH,
-      canvasH,
+      canvasH, canvasW,
       canvasRotation,
       effScale,
       scrollPos.height,
@@ -20614,7 +20614,7 @@ function clearSelectionForEdit() {
       strokes: webGpuPreviewStrokes,
       committedElementIds: [],
       draftElementId: null,
-      documentWidth: CANVAS_W,
+      documentWidth: canvasW,
       documentHeight: canvasH,
       viewport: webGpuViewportSurface,
     });
@@ -20663,13 +20663,13 @@ function clearSelectionForEdit() {
     enabled: STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED,
     projectVisibleDocumentRect: () => studioRasterVisibleDocumentRectFromViewport({
       viewport: webGpuViewportSurface,
-      documentWidth: CANVAS_W,
+      documentWidth: canvasW,
       documentHeight: canvasH,
       documentScale: effScale,
     }),
     createHandoffBaseKey: () => createStudioRasterHandoffBaseKey({
       pageId: activePage.id,
-      documentWidth: CANVAS_W,
+      documentWidth: canvasW,
       documentHeight: canvasH,
       elements: studioRasterOverlayElements,
       gates: studioRasterHandoffGates,
@@ -20718,7 +20718,7 @@ function clearSelectionForEdit() {
       activeSurfaceReviewLocked, elements, groups, commit, setSelectedId,
       announceDrawingShortcut, setTimelinePlaying,
       forwarded: {
-        ...studioLayerCompHandlers,
+        ...studioLayerCompHandlers, applyStudioAuthoringSource: studioAuthoringCommands.applySource,
         activateCanvasTool: activatePrimaryCanvasTool, activatePixelSelectionToolFromInspector,
         applyBuiltInBrushPreset, addAdvancedRuler, duplicateAdvancedRuler, addBubbleShapePointFromInspector, addFilterMask,
         addLayerGroup, addLayerMask, createLayerMaskFromSelection, addVanishingPointHandler,
@@ -20766,7 +20766,7 @@ function clearSelectionForEdit() {
       captureStudioMutationTicket, canApplyStudioMutation, editorMountedRef,
       documentSaveInFlightRef, collaborationAccessRef, activeSurfaceReviewLockedRef,
       drawingRef, pendingStrokeCommitsRef, pagesHistoryRef, pagesHiRef,
-      currentPageIdRef, masterEditModeRef, documentWidth: CANVAS_W,
+      currentPageIdRef, masterEditModeRef, documentWidth: canvasW,
       commit, setSelectedId, announceDrawingShortcut,
     }),
     applyBrushDefaultRestoreTransaction,
@@ -20806,7 +20806,7 @@ function clearSelectionForEdit() {
     addBgScene,
     addBubble,
     addBuiltinRasterAsset,
-    addCatalogElement,
+    addCatalogElement, addEditableFrame,
     openStudioObjectInsert,
     addDiagonalSplit,
     addDialogueBubbles,
@@ -20829,7 +20829,7 @@ function clearSelectionForEdit() {
     applyBrandKitFont,
     applyBrandKitLogo,
     applyCollage,
-    applyMagicResizePreset,
+    applyMagicResizePreset, applyStudioArtboardSize,
     applyPanelLayout,
     applyStudioBackgroundFill,
     applyTemplate,
@@ -20932,7 +20932,7 @@ function clearSelectionForEdit() {
   const insertCharacterLtLayers = useStudioCharacterLtInsert(() => ({
       openedPageId: poserMutationPageIdRef.current, currentPageId: currentPageIdRef.current,
       ticket: poserMutationTicketRef.current, admit: canApplyStudioMutation, locked: pageEditLocked || masterEditMode,
-      canvas: () => ({ canvasWidth: CANVAS_W, canvasHeight: canvasH, placement: nextAssetInsertionPlacement(), uid }),
+      canvas: () => ({ canvasWidth: canvasW, canvasHeight: canvasH, placement: nextAssetInsertionPlacement(), uid }),
       commit: (pair, pageId) => {
         if (!commit([...activeElementsRef.current, ...pair], undefined, pageId)) return false;
         setSelectedId(pair[1].id); setTool("select");
@@ -21207,7 +21207,7 @@ function clearSelectionForEdit() {
         pngSha256: presentation.pngSha256,
         routeKey,
         pageId: activePage.id,
-        documentWidth: CANVAS_W,
+        documentWidth: canvasW,
         documentHeight: canvasH,
         config,
         journal: work.journal,
@@ -21679,7 +21679,7 @@ function clearSelectionForEdit() {
       cancelStudioPointCommentComposer={cancelStudioPointCommentComposer}
       canvasFlipH={canvasFlipH}
       canvasGuides={canvasGuides}
-      canvasH={canvasH} canvasStartGuideReady={projectBackupUnavailableReason === null} importWorkspaceReady={studioAuthReady}
+      canvasH={canvasH} applyStudioArtboardSize={applyStudioArtboardSize} canvasStartGuideReady={projectBackupUnavailableReason === null} importWorkspaceReady={studioAuthReady}
       canvasInteractionBlocked={canvasInteractionBlocked}
       canvasOnlyMode={canvasOnlyMode}
       canvasRotation={canvasRotation}
@@ -22740,7 +22740,7 @@ function clearSelectionForEdit() {
         <StudioWebtoonAssistantModal
           open={webtoonAssistantOpen}
           onClose={() => setWebtoonAssistantOpen(false)}
-          canvasWidth={CANVAS_W} canvasHeight={canvasH}
+          canvasWidth={canvasW} canvasHeight={canvasH}
           protectedRegions={webtoonAssistantDocumentAnalysis.protectedRegions}
           panels={webtoonAssistantDocumentAnalysis.panels}
           pages={pages} currentPageId={currentPageId} onCommitPages={commitPages}
@@ -22756,7 +22756,7 @@ function clearSelectionForEdit() {
             <StudioAiSuperSuiteModal open={aiSuperSuiteOpen} onClose={() => setAiSuperSuiteOpen(false)}
               onApplyPrompt={(prompt) => { setAiBgPrompt(prompt); setAiAssistTool("background"); setAiSuperSuiteOpen(false); }}
               onApplyDirectorBundle={(view, session) => runStudioApplyOneLineDirectorBundle({
-                view, session, canvasWidth: CANVAS_W, pages, pagesHistoryRef, pagesHiRef, currentPageId, currentPageIdRef,
+                view, session, canvasWidth: canvasW, pages, pagesHistoryRef, pagesHiRef, currentPageId, currentPageIdRef,
                 activePageMutationLocked, masterEditMode, markStudioDocumentChanged, commitPages, setSelectedId, setTool,
                 setStatusNotice, announceDrawingShortcut, setError, setAiSuperSuiteOpen,
               })}

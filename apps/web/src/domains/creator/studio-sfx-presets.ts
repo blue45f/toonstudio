@@ -47,6 +47,8 @@ export interface SfxPreset {
   id: string;
   label: string;
   category: SfxCategory;
+  /** 원고 편집기에서 쓰는 분위기 필터. 기존 프리셋과 저장된 ID는 유지한다. */
+  mood?: string;
   text: string;
   keywords?: readonly string[];
   style: SfxStyle;
@@ -113,7 +115,7 @@ export const SFX_LIBRARY: SfxPreset[] = [
   { id: "sfx-kkyak", label: "꺄악", category: "emotion", text: "꺄악!", keywords: ["scream", "excited", "비명"], style: { ...EMOTION, rotation: -11 } },
   { id: "sfx-huljjeok", label: "훌쩍", category: "emotion", text: "훌쩍", keywords: ["cry", "sad", "울음"], style: { ...EMOTION, fill: "#86c6ef", gradientColorStart: "#d9efff", gradientColorEnd: "#5ba8dc", rotation: 0 } },
   { id: "sfx-haa", label: "하아", category: "emotion", text: "하아…", keywords: ["sigh", "breath", "한숨"], style: { ...EMOTION, fill: "#c0b8cc", gradientColorStart: "#ece7f1", gradientColorEnd: "#9588a5", rotation: 0 } },
-  { id: "sfx-hehe", label: "헤헤", category: "emotion", text: "헤헤", keywords: ["laugh", "smile", "웃음"], style: { ...EMOTION, fill: "#ffb5cb", rotation: 5 } },
+  { id: "sfx-hehe", label: "헤헤", category: "emotion", text: "헤헤", keywords: ["laugh", "laughter", "smile", "웃음"], style: { ...EMOTION, fill: "#ffb5cb", rotation: 5 } },
 ];
 
 const SFX_DEFAULT_FONT_SIZE = 64;
@@ -255,4 +257,21 @@ export const WEBTOON_SFX_10_LIBRARY: readonly WebtoonSfx10Preset[] = Object.free
 
 export function webtoonSfxByCategory10(category: WebtoonSfx10CategoryId): readonly WebtoonSfx10Preset[] {
   return WEBTOON_SFX_10_LIBRARY.filter((item) => item.category10 === category);
+}
+
+const categoryByMood: Record<WebtoonSfx10CategoryId, SfxCategory> = {
+  love: "emotion", quiet: "silence", loud: "impact", surprise: "tension",
+  anger: "emotion", sadness: "emotion", laughter: "emotion", action: "motion",
+  object: "ambient", combat: "impact",
+};
+
+/** 간편 만화와 같은 글자·스타일을 사용하되 캔버스에 편집 가능한 텍스트로 삽입한다. */
+export function editorSfxPresets(): SfxPreset[] {
+  const extra = WEBTOON_SFX_10_CATEGORIES.flatMap(({ id, labelKo }) =>
+    webtoonSfxByCategory10(id).map((item): SfxPreset => ({
+      id: item.id, text: item.text, label: item.labelKo, style: item.style,
+      mood: labelKo, category: categoryByMood[id], keywords: [labelKo, id],
+    })),
+  );
+  return [...SFX_LIBRARY, ...extra];
 }

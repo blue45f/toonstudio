@@ -680,7 +680,7 @@ export function StudioInspectorDrawingSection({
                     symmetryRadialCount={symmetryRadialCount}
                     symmetryCenterX={symmetryCenterX}
                     symmetryCenterY={symmetryCenterY}
-                    canvasH={canvasH}
+                    canvasH={canvasH} canvasW={model.canvasW}
                     setSymmetryType={setSymmetryType}
                     setSymmetryRadialCount={setSymmetryRadialCount}
                     setSymmetryCenterX={setSymmetryCenterX}
@@ -692,7 +692,7 @@ export function StudioInspectorDrawingSection({
                   vanishingPoints={vanishingPoints}
                   perspectiveEyeLevelY={perspectiveEyeLevelY}
                   perspectiveLockHorizon={perspectiveLockHorizon}
-                  canvasH={canvasH}
+                  canvasH={canvasH} canvasW={model.canvasW}
                   drawingAssistControlsDisabled={drawingAssistControlsDisabled}
                   drawingAssistDisabledReason={drawingAssistDisabledReason}
                   isometricGridActive={isometricGridActive}

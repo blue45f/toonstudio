@@ -1,3 +1,5 @@
+import { isStudioProceduralSvgReference } from "@toonstudio/contracts/studio-procedural-svg";
+import { isStudioFramePolygonPoints, parseStudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
 import { STUDIO_CRDT_BG3D_IMAGE_KEYS, validateStudioCrdtBg3dImageReference } from "./studio-crdt-bg3d-image-reference";
 import { parseStudioPsdSource } from "../export/studio-psd-source";
 import { parseStudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
@@ -145,7 +147,7 @@ export const STUDIO_CRDT_SCENE_ELEMENT_KEYS_BY_TYPE: Record<
   frame: new Set([
     ...COMMON_SCENE_ELEMENT_KEYS,
     "x", "y", "width", "height", "bg", "bgColor", "stroke", "strokeWidth", "dashStyle",
-    "storyBeat", "aiProvenance", "points", "bundleSourceCredit",
+    "storyBeat", "aiProvenance", "points", "editableFrame", "bundleSourceCredit",
   ]),
   focusLines: new Set([
     ...COMMON_SCENE_ELEMENT_KEYS,
@@ -159,7 +161,7 @@ export const STUDIO_CRDT_SCENE_ELEMENT_KEYS_BY_TYPE: Record<
   ]),
   reference: new Set([
     "elementType",
-    ...STUDIO_CRDT_BG3D_IMAGE_KEYS,
+    ...STUDIO_CRDT_BG3D_IMAGE_KEYS, "proceduralSvg",
     ...STUDIO_WORK_ASSET_REFERENCE_EDIT_KEYS,
     ...STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS,
   ]),
@@ -334,7 +336,9 @@ export function validateStudioCrdtSceneElementPayload(
     props,
   });
   if (payload.type === "reference") {
-    validateStudioCrdtBg3dImageReference(props);
+    if (Object.hasOwn(props, "proceduralSvg")) {
+      if (!isStudioProceduralSvgReference(props)) throw new Error("벡터 편집 원본 참조가 올바르지 않아요.");
+    } else validateStudioCrdtBg3dImageReference(props);
     if (!isLegacyStudioCrdtReferenceType(props.elementType)) {
       throw new Error("참조 요소의 원본 타입이 올바르지 않아요.");
     }
@@ -453,11 +457,12 @@ export function validateStudioCrdtSceneElementPayload(
   if ("lineCount" in props && (!Number.isInteger(props.lineCount) || (props.lineCount as number) < 1)) {
     throw new Error("장면 효과선 개수가 올바르지 않아요.");
   }
+  if ("editableFrame" in props && (payload.type !== "frame" || !parseStudioEditableFrameSource(props.editableFrame) || !isStudioFramePolygonPoints(props.points))) throw new Error("가변 컷 원본이 올바르지 않아요.");
   for (const key of ["points", "customShapePoints"] as const) {
     if (!(key in props)) continue;
     const values = props[key];
     if (!Array.isArray(values) || values.length % 2 !== 0 ||
-      (key === "points" ? values.length !== 8 : values.length < 6) ||
+      (key === "points" ? !isStudioFramePolygonPoints(values) : values.length < 6) ||
       values.some((value) => typeof value !== "number" || !Number.isFinite(value) ||
         Math.abs(value) > MAX_COORDINATE)) {
       throw new Error(`장면 요소의 ${key} 좌표가 올바르지 않아요.`);

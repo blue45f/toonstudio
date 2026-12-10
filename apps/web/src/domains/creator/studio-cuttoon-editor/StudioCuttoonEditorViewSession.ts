@@ -17,4 +17,5 @@ export type StudioCuttoonEditorViewSession =
     toggleCanvasFlipX?: () => void;
     zoomReset?: () => void;
     clearPolyLassoDraft?: () => void;
+    applyStudioArtboardSize?: (size: { width: number; height: number }) => boolean;
   };

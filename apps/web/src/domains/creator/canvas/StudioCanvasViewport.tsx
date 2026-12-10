@@ -2,7 +2,7 @@ import { memo, Suspense, useCallback, useId } from "react";
 import { StudioDocumentViewAreaGuide } from "../studio-page-lazy-ui";
 import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideContext";
 
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "./studio-page-canvas-size";
 import { studioUiDensityAllows } from "../studio-ui-density";
 import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { StudioColorBlindFilterDefs } from "../StudioColorBlindPreview";
@@ -46,10 +46,11 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
   ...rest
 }: StudioCanvasViewportProps) {
   const props: StudioCanvasViewportProps = { zoomHostRef, ...rest };
+  const canvasW = studioPageCanvasWidth(props.activePage);
   const documentGuide = useStudioDocumentGuide();
   useStudioCanvasAutoScale({
     wrapRef: props.wrapRef,
-    documentWidth: props.canvasRotation === 90 || props.canvasRotation === 270 ? props.canvasH : CANVAS_W,
+    documentWidth: props.canvasRotation === 90 || props.canvasRotation === 270 ? props.canvasH : canvasW,
     maximumScale: props.autoFitMaximumScale,
     setScale: props.setScale,
   });
@@ -281,7 +282,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
         canvasOnlyMode && "overflow-hidden",
         mobileImmersive && "overflow-hidden"
       )}
-      data-studio-logical-w={CANVAS_W}
+      data-studio-logical-w={canvasW}
     >
       <StudioCanvasStatusRail
         activeGroupName={activeCanvasGroupName}

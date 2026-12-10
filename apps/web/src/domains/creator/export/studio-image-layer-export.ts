@@ -1,4 +1,4 @@
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { isEffectivelyHidden } from "../studio-layers";
 import { buildStudioPackageArchiveBlob, STUDIO_PACKAGE_ARCHIVE_LIMITS, type StudioPackageArchiveEntry } from "../studio-package-archive";
 import { createStudioDownloadFileName, dedupeStudioDownloadFileNames } from "./studio-download-file-name";
@@ -112,7 +112,7 @@ export async function exportStudioImageLayerAssets(
   check();
   if (!entries.length) throw new StudioImageLayerExportError(issues[0]?.reason ?? "출력할 수 있는 이미지가 없어요.");
   const manifest = {
-    schema: "toonstudio.image-layer-png/v1", pageId: input.page.id, width: CANVAS_W, height: input.page.canvasH,
+    schema: "toonstudio.image-layer-png/v1", pageId: input.page.id, width: studioPageCanvasWidth(input.page), height: input.page.canvasH,
     ordering: "back-to-front", scope: "current-page-images-including-hidden",
     totalCount: layers.length, exportedCount: entries.length, failedCount: issues.length,
     layers: manifestEntries,

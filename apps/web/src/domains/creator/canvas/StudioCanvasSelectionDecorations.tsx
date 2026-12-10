@@ -50,6 +50,7 @@ export interface StudioCanvasSelectionDecorationsContext {
   readonly cancelCanvasSelectionResize: () => void;
   /** Bumped when Escape/pointer-cancel cancels the gesture outside the proxy's own Konva events. */
   readonly canvasSelectionResizeCancelSignal: number;
+  readonly canvasW?: number;
   readonly canvasH: number;
   readonly canvasSelectionEls: readonly El[];
   readonly commitCanvasSelectionResize: (
@@ -85,7 +86,7 @@ export function renderStudioCanvasSelectionDecorations({
   beginCanvasSelectionResize,
   cancelCanvasSelectionResize,
   canvasSelectionResizeCancelSignal,
-  canvasH,
+  canvasH, canvasW = CANVAS_W,
   canvasSelectionEls,
   commitCanvasSelectionResize,
   completeSelectionGroup,
@@ -169,7 +170,7 @@ export function renderStudioCanvasSelectionDecorations({
             multiSelectionBounds.y - pad - badgeHeight - 4 / effScale;
           const badgeX = Math.min(
             Math.max(multiSelectionBounds.x - pad, badgeInset),
-            Math.max(badgeInset, CANVAS_W - badgeWidth - badgeInset)
+            Math.max(badgeInset, canvasW - badgeWidth - badgeInset)
           );
           const badgeY =
             preferredBadgeY >= badgeInset

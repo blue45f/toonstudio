@@ -11,6 +11,7 @@ import { StudioCompanionRoute } from "./routes/StudioCompanionRoute";
 import { StudioEditorRoute } from "./routes/StudioEditorRoute";
 import { StudioProductionRoute } from "./routes/StudioProductionRoute";
 import { StudioPublishRoute } from "./routes/StudioPublishRoute";
+import { StudioStoriesRoute } from "./routes/StudioStoriesRoute";
 import { StudioStoryworldRoute } from "./routes/StudioStoryworldRoute";
 import { StudioWorkAssetsRoute } from "./routes/StudioWorkAssetsRoute";
 import { resolveStudioRoute } from "./studio-route-manifest";
@@ -78,6 +79,8 @@ export function StudioRouter() {
           onOpenStudio={() => navigate(resolution.editorHref)}
         />
       );
+    case "stories":
+      return <StudioStoriesRoute key={resolution.lifecycleKey} workId={resolution.workId} remixSourceWorkId={resolution.remixSourceWorkId} />;
     case "storyworld":
       return (
         <StudioStoryworldRoute

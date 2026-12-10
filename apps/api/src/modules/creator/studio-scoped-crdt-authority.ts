@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { studioAuthoringCrdtRequiredReaders } from "./studio-authoring-reader";
 import { materializeStudioAuthoringFromCrdt, readStudioCrdtScopedRecords, type StudioCrdtAuthoringMaterializeInput } from "@toonstudio/contracts/studio-crdt-authoring";
 import { readStudioCrdtRasterDocument, STUDIO_CRDT_RASTER_ROOT_NAMES } from "@toonstudio/contracts/studio-crdt-raster-document-contract";
 import { hasValidStudioCrdtRootSchema } from "./studio-crdt-root-schema";
@@ -136,6 +137,6 @@ export async function loadStudioScopedCrdtAuthority(transaction: DrizzleStudioCr
     const references = await loadStudioScopedCrdtReferenceSources(transaction, workId, baseline, [doc]);
     const authority = projectStudioScopedCrdtAuthority(doc, baseline, references);
     const serverSequence = current.updates.at(-1)?.sequence ?? current.snapshot?.compactedSequence ?? BigInt(0);
-    return { ...authority, serverSequence };
+    return { ...authority, serverSequence, requiredAuthoringReaderCapabilities: studioAuthoringCrdtRequiredReaders(doc) };
   } finally { doc.destroy(); }
 }

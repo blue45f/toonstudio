@@ -39,7 +39,7 @@ interface StudioInspectorSymmetrySectionProps {
   symmetryRadialCount: number;
   symmetryCenterX: number;
   symmetryCenterY: number;
-  canvasH: number;
+  canvasH: number; canvasW?: number;
   setSymmetryType: (value: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval") => void;
   setSymmetryRadialCount: import("react").Dispatch<import("react").SetStateAction<number>>;
   setSymmetryCenterX: import("react").Dispatch<import("react").SetStateAction<number>>;
@@ -47,7 +47,7 @@ interface StudioInspectorSymmetrySectionProps {
 }
 
 export function StudioInspectorSymmetrySection({
-  symmetryType, symmetryRadialCount, symmetryCenterX, symmetryCenterY, canvasH,
+  symmetryType, symmetryRadialCount, symmetryCenterX, symmetryCenterY, canvasH, canvasW = CANVAS_W,
   setSymmetryType, setSymmetryRadialCount, setSymmetryCenterX, setSymmetryCenterY,
 }: StudioInspectorSymmetrySectionProps) {
   const t = useT();
@@ -120,7 +120,7 @@ export function StudioInspectorSymmetrySection({
 
             <button
               type="button"
-              onClick={() => { setSymmetryCenterX(CANVAS_W / 2); setSymmetryCenterY(canvasH / 2); }}
+              onClick={() => { setSymmetryCenterX(canvasW / 2); setSymmetryCenterY(canvasH / 2); }}
               className="w-full rounded border border-line bg-card py-1 text-xs font-semibold text-fg-2 hover:bg-raised transition-colors cursor-pointer"
             >
               대칭축 중앙 정렬
@@ -137,7 +137,7 @@ interface StudioInspectorRulersSectionProps {
   vanishingPoints: VanishingPoint[];
   perspectiveEyeLevelY: number | null;
   perspectiveLockHorizon: boolean;
-  canvasH: number;
+  canvasH: number; canvasW?: number;
   drawingAssistControlsDisabled: boolean;
   drawingAssistDisabledReason?: string | null;
   isometricGridActive: boolean;
@@ -184,7 +184,7 @@ interface StudioInspectorRulersSectionProps {
 }
 
 export function StudioInspectorRulersSection({
-  perspectiveRulerActive, vanishingPoints, perspectiveEyeLevelY, perspectiveLockHorizon, canvasH,
+  perspectiveRulerActive, vanishingPoints, perspectiveEyeLevelY, perspectiveLockHorizon, canvasH, canvasW = CANVAS_W,
   drawingAssistControlsDisabled, drawingAssistDisabledReason,
   isometricGridActive, isometricAngleDeg, isometricCellSize, isometricOriginX, isometricOriginY,
   advancedRulers, groups,
@@ -215,7 +215,7 @@ export function StudioInspectorRulersSection({
 
   const handleSyncFrom3dCamera = useCallback(
     (rig: StudioSyncedPerspectiveRig) => {
-      onPerspectiveGuideChange?.(perspectiveGuideStateFromSyncedRig(rig, { width: CANVAS_W, height: canvasH }));
+      onPerspectiveGuideChange?.(perspectiveGuideStateFromSyncedRig(rig, { width: canvasW, height: canvasH }));
       if (onSyncFrom3dCamera) { onSyncFrom3dCamera(rig); return; }
       pendingRigRef.current = applyPerspectiveRigToRulerHandlers(
         rig,
@@ -228,7 +228,7 @@ export function StudioInspectorRulersSection({
       );
     },
     [
-      onPerspectiveGuideChange, onSyncFrom3dCamera, canvasH, perspectiveRulerActive, vanishingPoints,
+      onPerspectiveGuideChange, onSyncFrom3dCamera, canvasH, canvasW, perspectiveRulerActive, vanishingPoints,
       setPerspectiveRulerActive, setPerspectiveLockHorizon, setPerspectiveEyeLevelY,
       addVanishingPointHandler, removeVanishingPointHandler, moveVanishingPointById,
     ],
@@ -236,11 +236,11 @@ export function StudioInspectorRulersSection({
 
   useEffect(() => {
     if (!camera3dSource || !perspectiveRulerActive || drawingAssistControlsDisabled) return;
-    const synced = project3dCameraRigIfChanged(camera3dSource, { width: CANVAS_W, height: canvasH }, lastCameraSigRef.current);
+    const synced = project3dCameraRigIfChanged(camera3dSource, { width: canvasW, height: canvasH }, lastCameraSigRef.current);
     if (!synced) return;
     lastCameraSigRef.current = synced.signature;
     handleSyncFrom3dCamera(synced.rig);
-  }, [camera3dSource, perspectiveRulerActive, drawingAssistControlsDisabled, canvasH, handleSyncFrom3dCamera]);
+  }, [camera3dSource, perspectiveRulerActive, drawingAssistControlsDisabled, canvasH, canvasW, handleSyncFrom3dCamera]);
 
   const resolvedVectorStrokes = vectorStrokes ?? fallbackVectorStrokes;
   const handleVectorStrokesChange = useCallback(
@@ -251,7 +251,7 @@ export function StudioInspectorRulersSection({
   const handleTogglePerspectiveActive = () => {
     const nextActive = !perspectiveRulerActive;
     setPerspectiveRulerActive(nextActive);
-    if (!nextActive) onPerspectiveGuideChange?.(createDisabledPerspectiveGuideState({ width: CANVAS_W, height: canvasH }));
+    if (!nextActive) onPerspectiveGuideChange?.(createDisabledPerspectiveGuideState({ width: canvasW, height: canvasH }));
   };
 
   return (
@@ -259,7 +259,7 @@ export function StudioInspectorRulersSection({
       <Suspense fallback={null}>
         <StudioPerspectivePanel
           active={perspectiveRulerActive} points={vanishingPoints} eyeLevelY={perspectiveEyeLevelY}
-          lockHorizon={perspectiveLockHorizon} canvasWidth={CANVAS_W} canvasHeight={canvasH}
+          lockHorizon={perspectiveLockHorizon} canvasWidth={canvasW} canvasHeight={canvasH}
           disabled={drawingAssistControlsDisabled} disabledReason={drawingAssistDisabledReason ?? undefined}
           onToggleActive={handleTogglePerspectiveActive} onAddPoint={addVanishingPointHandler}
           onRemovePoint={removeVanishingPointHandler} onPreviewPoint={previewVanishingPointById}
@@ -282,7 +282,7 @@ export function StudioInspectorRulersSection({
       </Suspense>
       <Suspense fallback={null}>
         <StudioAdvancedRulerPanel
-          document={advancedRulers} groups={groups} canvasWidth={CANVAS_W} canvasHeight={canvasH}
+          document={advancedRulers} groups={groups} canvasWidth={canvasW} canvasHeight={canvasH}
           disabled={drawingAssistControlsDisabled} disabledReason={drawingAssistDisabledReason ?? undefined}
           onAdd={addAdvancedRuler} onDuplicate={duplicateAdvancedRuler} onPatch={patchAdvancedRuler} onRemove={removeAdvancedRuler}
           onSelect={selectAdvancedRuler} onSetActiveSnap={setActiveAdvancedRuler}

@@ -1,3 +1,4 @@
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { Suspense, useId, useMemo } from "react";
 
 import { StudioBlendModeListbox } from "./StudioBlendModeListbox";
@@ -51,6 +52,8 @@ import type { StudioInspectorTabA11y } from "./studio-inspector-tab-a11y";
 
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+
+const StudioAuthoringSourceInspector = lazyRetry(() => import("./inspector/StudioAuthoringSourceInspector").then((module) => ({ default: module.StudioAuthoringSourceInspector })), "StudioAuthoringSourceInspector");
 
 export function StudioInspectorSelectionSection({
   model,
@@ -203,6 +206,9 @@ export function StudioInspectorSelectionSection({
                 <p className="mb-2 text-xs font-semibold text-fg-3">선택한 요소</p>
                 <Suspense fallback={<StudioPanelLoading label={tPanelLoading("studio.canvas.panelLoading.workPanel", "작업 패널을 여는 중...")} />}>
 
+              {((selected.type === "image" && selected.proceduralSvg) || (selected.type === "frame" && selected.editableFrame)) && (
+                <StudioAuthoringSourceInspector element={selected} pageId={currentPageId} disabled={inspectorInteractionPolicy.selection.disabled} onApply={model.applyStudioAuthoringSource} />
+              )}
               {selected.type === "draw" && (
                 <StudioInspectorShapeSection
                   selected={selected}

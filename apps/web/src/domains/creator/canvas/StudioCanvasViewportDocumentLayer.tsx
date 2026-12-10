@@ -1,4 +1,4 @@
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "./studio-page-canvas-size";
 import { buildStudioLiveAdjustmentRenderTree, isStudioLiveAdjustment, studioLiveAdjustmentRenderRevision, studioLiveAdjustmentObjectRevision, type StudioLiveAdjustmentRenderTree } from "../studio-live-adjustment";
 import { resolveStudioCanvasRenderElements } from "../studio-blend-preview";
 import { isAdjustmentEl } from "../layer/studio-adjustment-element-guard";
@@ -882,14 +882,14 @@ export function StudioCanvasViewportDocumentLayer({
                     node.kind === "adjustment" && node.isolatedSource, maskPrefix));
                   if (node.kind === "group") return <Fragment key={node.id}>{children}</Fragment>;
                   if (node.kind === "adjustment-el") return <StudioAdjustmentElLazyBoundary key={node.id} element={node.element}
-                    pixelRatio={Math.max(1, effScale * (globalThis.devicePixelRatio || 1))} width={CANVAS_W} height={activePage.canvasH}
+                    pixelRatio={Math.max(1, effScale * (globalThis.devicePixelRatio || 1))} width={studioPageCanvasWidth(activePage)} height={activePage.canvasH}
                     cacheKey={`${studioLiveAdjustmentRenderRevision(node)}:${adjustmentContextRevision}`}>{children}</StudioAdjustmentElLazyBoundary>;
                   return <StudioLiveAdjustmentGroup key={node.id} element={node.element}
                     instanceId={maskPrefix ? `${maskPrefix}${node.id}` : undefined}
                     asMask={Boolean(maskPrefix)}
                     pixelRatio={Math.max(1, effScale * (globalThis.devicePixelRatio || 1))}
                     composite={neutralizeComposite ? "source-over" : node.composite}
-                    width={CANVAS_W} height={activePage.canvasH} sourceIds={node.children.map((child) => child.id)}
+                    width={studioPageCanvasWidth(activePage)} height={activePage.canvasH} sourceIds={node.children.map((child) => child.id)}
                     cacheKey={`${studioLiveAdjustmentRenderRevision(node)}:${adjustmentContextRevision}`}>
                     {children}
                   </StudioLiveAdjustmentGroup>;

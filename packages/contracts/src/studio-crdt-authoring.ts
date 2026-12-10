@@ -2,6 +2,7 @@ import { isAdmittedStudioCrdtProjectionAsset, isStudioCrdtProjectionTopologyRefe
 import { createStudioCrdtPageReconciler, type StudioCrdtCompatibleElement, type StudioCrdtCompatibleOrderedPage, type StudioCrdtAuthoringSceneRecord, type StudioCrdtAuthoringPageRecord, type StudioCrdtAuthoringGroupRecord } from "./studio-crdt-authoring/page-reconcile";
 import { decodeValidatedStudioCrdtAuthoring, authoringId, authoringRecord, type StudioCrdtDecodedStroke } from "./studio-crdt-authoring/raw-reader";
 import { readValidatedStudioCrdtSharedStagePages, validatedStudioSharedStageOverlay } from "./studio-crdt-authoring/shared-stage-projection";
+import { isStudioProceduralSvgReference } from "./studio-procedural-svg";
 import { STUDIO_WORK_ASSET_TYPES } from "./studio-work-asset-contract";
 
 import type * as Y from "yjs";
@@ -58,15 +59,17 @@ function baselinePages(baseline: unknown): { document: Record<string, unknown>; 
 /**
  * 최신 durable Y를 원래 Authoring 원고에 반영한다. 픽셀 의미 검증을 대신하지 않는다.
  * 순서·삭제·unset·원본 자산 보존은 Web과 같은 공용 병합 알고리즘을 사용한다.
- * body가 없는 활성 참조는 삭제하거나 빈 객체로 바꾸지 않고 호출 전체를 거절한다.
+ * 자체 생성 벡터는 검증된 파라미터가 원본이다. 다른 활성 참조의 본문 누락은 거절한다.
  */
 export function materializeStudioAuthoringFromCrdt(input: StudioCrdtAuthoringMaterializeInput): unknown {
   const { document, pages, sources } = baselinePages(input.baseline), records = decodeValidatedStudioCrdtAuthoring(input.doc);
   for (const record of records.sceneElements) {
     if (record.deleted || record.payload.type !== "reference") continue;
     const source = input.referenceSources?.get(record.id) ?? sources.get(record.id);
+    const procedural = isStudioProceduralSvgReference(record.payload.props, record.id);
+    if (procedural && !source) continue;
     if (!source || source.type !== record.payload.props.elementType) throw new Error("활성 원고 자산의 원본 본문을 불러올 수 없어요.");
-    if (!isStudioCrdtProjectionTopologyReference(record.payload) && !isAdmittedStudioCrdtProjectionAsset(source)) throw new Error("활성 원고 자산의 승인된 원본을 확인할 수 없어요.");
+    if (!procedural && !isStudioCrdtProjectionTopologyReference(record.payload) && !isAdmittedStudioCrdtProjectionAsset(source)) throw new Error("활성 원고 자산의 승인된 원본을 확인할 수 없어요.");
   }
   const stages = new Map(readValidatedStudioCrdtSharedStagePages(input.doc).map((entry) => [entry.pageId, entry]));
   const pageRecords = records.pages.map((record) => {
@@ -86,7 +89,8 @@ export function readStudioCrdtScopedRecords(input: StudioCrdtAuthoringMaterializ
   }));
   for (const record of records.sceneElements) {
     const source = input.referenceSources?.get(record.id) ?? sources.get(record.id), reference = record.payload.type === "reference";
-    const unresolved = reference && (!source || source.type !== record.payload.props.elementType);
+    const procedural = reference && isStudioProceduralSvgReference(record.payload.props, record.id);
+    const unresolved = reference && !procedural && (!source || source.type !== record.payload.props.elementType);
     const value = unresolved ? { ...record.payload.props, id: record.id, type: String(record.payload.props.elementType),
       ...(record.layerId !== "page-root" ? { groupId: record.layerId } : {}) } : projectStudioCrdtSceneElement(record, source);
     result.push({ kind: "element", id: record.id, pageId: record.pageId, layerId: record.layerId, deleted: record.deleted, value,

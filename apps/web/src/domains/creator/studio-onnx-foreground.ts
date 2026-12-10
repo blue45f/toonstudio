@@ -95,10 +95,17 @@ function assertDecodedDimensions(width: number, height: number): void {
   }
 }
 
-function loadImageElement(
+async function loadImageElement(
   src: string,
   signal?: AbortSignal,
 ): Promise<StudioOnnxForegroundImage> {
+  if (src.startsWith("procedural-svg:")) {
+    const { loadPixelEditImage } = await import("./canvas/studio-canvas-image-io");
+    const image = await loadPixelEditImage(src, signal);
+    const width = image.naturalWidth || image.width, height = image.naturalHeight || image.height;
+    assertDecodedDimensions(width, height);
+    return Object.freeze({ image, width, height });
+  }
   return new Promise((resolve, reject) => {
     const image = new globalThis.Image();
     let settled = false;

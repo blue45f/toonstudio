@@ -107,7 +107,7 @@ export function useStudioInspectorAsideModel(
     brush,
     bubbleAnchorPickActive,
     bubbleShapeEditActive,
-    canvasH,
+    canvasH, canvasW = CANVAS_W,
     collaborationDocumentLocked,
     colorRangePickActive,
     cropBusy,
@@ -297,7 +297,7 @@ export function useStudioInspectorAsideModel(
   const rasterPreparationSummary = useMemo(() => {
     if (inspectorDrawing || inspectorLayout.primary !== "properties") return null;
     return summarizeStudioRasterPreparationSources({
-      width: CANVAS_W,
+      width: canvasW,
       height: canvasH,
       elements,
       groups,
@@ -309,7 +309,7 @@ export function useStudioInspectorAsideModel(
   }, [
     bg,
     bgGrad,
-    canvasH,
+    canvasH, canvasW,
     elements,
     groups,
     hasAuthoredPageBackground,

@@ -1,3 +1,4 @@
+import { isStudioProceduralSvgReference, parseStudioProceduralSvgSource, parseStudioProceduralSvgSourceUri } from "@toonstudio/contracts/studio-procedural-svg";
 import * as Y from "yjs";
 
 import {
@@ -83,7 +84,7 @@ export const STUDIO_CRDT_SCENE_KEYS_BY_TYPE = {
   frame: new Set([
     ...STUDIO_CRDT_COMMON_SCENE_KEYS,
     "x", "y", "width", "height", "bg", "bgColor", "stroke", "strokeWidth", "dashStyle",
-    "storyBeat", "aiProvenance", "points", "bundleSourceCredit",
+    "storyBeat", "aiProvenance", "points", "editableFrame", "bundleSourceCredit",
   ]),
   focusLines: new Set([
     ...STUDIO_CRDT_COMMON_SCENE_KEYS,
@@ -99,7 +100,7 @@ export const STUDIO_CRDT_SCENE_KEYS_BY_TYPE = {
   reference: new Set([
     "elementType",
     ...STUDIO_WORK_ASSET_REFERENCE_EDIT_KEYS,
-    ...STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS, ...STUDIO_BG3D_IMAGE_PROPERTIES,
+    ...STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS, ...STUDIO_BG3D_IMAGE_PROPERTIES, "proceduralSvg",
   ]),
 } as const;
 
@@ -184,6 +185,8 @@ export function isValidStudioWorkAssetReferenceCandidate(
   property: string,
   value: unknown
 ): boolean {
+  if (property === "proceduralSvg") return parseStudioProceduralSvgSource(value) !== null;
+  if (property === "src" && parseStudioProceduralSvgSourceUri(value) !== null) return true;
   const bg3d = isValidStudioBg3dImageReferenceCandidate(property, value);
   if (bg3d !== undefined) return bg3d;
   if (property === "elementType") {
@@ -222,6 +225,8 @@ export function hasValidStudioWorkAssetReferenceProps(
   id: string,
   props: Record<string, unknown>
 ): boolean {
+  const procedural = Object.hasOwn(props, "proceduralSvg");
+  if (procedural && !isStudioProceduralSvgReference(props, id)) return false;
   const bg3d = hasValidStudioBg3dImageReferenceProps(id, props);
   if (bg3d !== undefined) return bg3d;
   if (hasTopologyStudioCrdtReferenceProps(props)) return true;
@@ -237,6 +242,7 @@ export function hasValidStudioWorkAssetReferenceProps(
     return false;
   }
   const editProps: Record<string, unknown> = { ...referenceProps };
+  if (procedural) { delete editProps.proceduralSvg; delete editProps.src; delete editProps.blendMode; }
   for (const key of STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS) delete editProps[key];
   return typeof elementType === "string" && STUDIO_WORK_ASSET_TYPE_SET.has(elementType) &&
     StudioWorkAssetElementSchema.safeParse({

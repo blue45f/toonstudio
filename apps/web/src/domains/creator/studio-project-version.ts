@@ -1,6 +1,7 @@
+import { studioAuthoringDocumentReaders } from "@toonstudio/contracts/studio-authoring-reader";
 import type { STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 /** 저장된 편집 기능에 필요한 최소 reader. 렌더러를 로드하지 않는다. */
-export type StudioProjectFileVersion = 2 | 3 | 4 | 5 | 6;
+export type StudioProjectFileVersion = 2 | 3 | 4 | 5 | 6 | 7;
 
 // 작은 버전 계약은 런타임 의존성 없이 유지하고 공유 계약의 키 추가·삭제는 타입 검사로 감지한다.
 const PRESERVED_DRAW_METADATA_KEYS = Object.keys({
@@ -62,6 +63,7 @@ export function minimumStudioProjectFileVersion(
   pages: readonly unknown[],
   master: unknown,
 ): StudioProjectFileVersion {
+  if (studioAuthoringDocumentReaders({ pages, master }).length > 0) return 7;
   if (pages.some((page) => isRecord(page) && requiresPreservedDrawMetadataReader(page.elements))
     || (isRecord(master) && requiresPreservedDrawMetadataReader(master.elements))) return 6;
   if (hasStudioSixPassBundleProjectContent(pages, master)) return 5;
@@ -78,6 +80,7 @@ export function resolveStudioProjectFileVersion(
   pages: readonly unknown[], master: unknown, storedVersion?: unknown,
 ): StudioProjectFileVersion {
   const minimum = minimumStudioProjectFileVersion(pages, master);
+  if (storedVersion === 7 || minimum === 7) return 7;
   if (storedVersion === 6 || minimum === 6) return 6;
   if (storedVersion === 5 || minimum === 5) return 5;
   if (storedVersion === 4 || minimum === 4) return 4;

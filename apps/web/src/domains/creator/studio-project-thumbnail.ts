@@ -28,8 +28,8 @@
  */
 
 import { parseStudioWorkAssetSourceUri } from "@/shared/lib/studio-work-asset-contract";
-
 import { CANVAS_W } from "./studio-assets";
+import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import { canvasToBlob } from "./export/studio-export";
 import {
   isDefaultPageGrade,
@@ -499,7 +499,7 @@ function normalizeThumbnailPage(value: unknown, fallbackId: string): ThumbPageLi
     elements,
     bg: typeof page.bg === "string" && page.bg.trim() ? page.bg : "#ffffff",
     bgGrad: rawGradient.length >= 2 ? rawGradient.slice(0, 2) : null,
-    canvasH,
+    canvasH, ...(page.canvasW === undefined ? {} : { canvasW: studioPageCanvasWidth(page) }),
     grade: page.grade,
   };
 }
@@ -531,7 +531,7 @@ export function studioProjectThumbnailFingerprint(page: ThumbPageLike): string {
     id: page.id,
     bg: page.bg,
     bgGrad: page.bgGrad,
-    canvasH: page.canvasH,
+    canvasH: page.canvasH, ...(page.canvasW === undefined ? {} : { canvasW: studioPageCanvasWidth(page) }),
     grade: isDefaultPageGrade(grade) ? null : grade,
     elements: page.elements,
   })));
@@ -684,8 +684,8 @@ function serializeThumbImageNode(node: ThumbImageNode): string {
 }
 
 /** 출력 캔버스(가로 배너)에 들어갈 만큼만 위에서 잘라 본다 — 커버가 보여 주는 영역과 같다. */
-export function studioProjectThumbnailCropHeight(canvasH: number): number {
-  const full = Math.ceil(CANVAS_W * STUDIO_PROJECT_THUMBNAIL_HEIGHT / STUDIO_PROJECT_THUMBNAIL_WIDTH);
+export function studioProjectThumbnailCropHeight(canvasH: number, canvasW: number = CANVAS_W): number {
+  const full = Math.ceil(canvasW * STUDIO_PROJECT_THUMBNAIL_HEIGHT / STUDIO_PROJECT_THUMBNAIL_WIDTH);
   return Math.max(1, Math.min(canvasH, full));
 }
 
@@ -694,9 +694,9 @@ export function studioProjectThumbnailCropHeight(canvasH: number): number {
  * 기본 래스터라이저는 이 문자열을 Image로 그려 캔버스에 굽는다.
  */
 export function buildStudioProjectThumbnailSvg(page: ThumbPageLike): string {
-  const { nodes } = buildThumbNodes(page);
+  const { nodes } = buildThumbNodes(page); const canvasW = studioPageCanvasWidth(page);
   const canvasH = page.canvasH > 0 ? page.canvasH : 1080;
-  const cropHeight = studioProjectThumbnailCropHeight(canvasH);
+  const cropHeight = studioProjectThumbnailCropHeight(canvasH, canvasW);
   const grade = normalizePageGrade(page.grade as Partial<PageGrade> | undefined);
   const gradeFilter = isDefaultPageGrade(grade) ? null : pageGradeToCssFilter(grade);
   const hasGradient = Array.isArray(page.bgGrad) && page.bgGrad.length >= 2;
@@ -707,10 +707,10 @@ export function buildStudioProjectThumbnailSvg(page: ThumbPageLike): string {
       + `<stop offset="1" stop-color="${escapeXml(page.bgGrad?.[1] ?? "#ffffff")}"/>`
       + `</linearGradient></defs>`
     : "";
-  const background = `<rect x="0" y="0" width="${CANVAS_W}" height="${num(canvasH)}" fill="${escapeXml(hasGradient ? `url(#${gradientId})` : page.bg)}"/>`;
+  const background = `<rect x="0" y="0" width="${canvasW}" height="${num(canvasH)}" fill="${escapeXml(hasGradient ? `url(#${gradientId})` : page.bg)}"/>`;
   const body = nodes.map(serializeThumbNode).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS_W}" height="${num(cropHeight)}"`
-    + ` viewBox="0 0 ${CANVAS_W} ${num(cropHeight)}"${gradeFilter ? ` style="filter:${escapeXml(gradeFilter)}"` : ""}>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasW}" height="${num(cropHeight)}"`
+    + ` viewBox="0 0 ${canvasW} ${num(cropHeight)}"${gradeFilter ? ` style="filter:${escapeXml(gradeFilter)}"` : ""}>`
     + `${defs}${background}${body}</svg>`;
 }
 

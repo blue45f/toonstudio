@@ -17,7 +17,22 @@ describe("Studio route manifest", () => {
   });
 
   it("declares one owner for each Studio route family", () => {
-    expect(new Set(STUDIO_ROUTE_MANIFEST.map((route) => route.kind)).size).toBe(9);
+    expect([...new Set(STUDIO_ROUTE_MANIFEST.map((route) => route.kind))].sort()).toEqual([
+      "assets",
+      "companion",
+      "composition",
+      "editor",
+      "lift3d",
+      "placeholder",
+      "production",
+      "publish",
+      "stories",
+      "storyworld",
+    ]);
+    expect(STUDIO_ROUTE_MANIFEST.find((route) => route.kind === "stories")).toMatchObject({
+      id: "studio-stories",
+      ownsDocumentTitle: true,
+    });
     expect(new Set(STUDIO_ROUTE_MANIFEST.map((route) => route.id)).size).toBe(
       STUDIO_ROUTE_MANIFEST.length,
     );

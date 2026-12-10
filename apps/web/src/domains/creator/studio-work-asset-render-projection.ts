@@ -1,3 +1,4 @@
+import { isStudioProceduralSvgReference } from "@toonstudio/contracts/studio-procedural-svg";
 
 import type { StudioWorkAssetReference } from "./studio-work-asset-client";
 import type { StudioWorkAssetHydrationState } from "./studio-work-asset-hydrator";
@@ -132,6 +133,7 @@ export function collectStudioWorkAssetSceneReferences(
       record.payload.type !== "reference" ||
       !isWorkAssetType(elementType) ||
       isStudioCrdtProjectionTopologyReference(record.payload) ||
+      isStudioProceduralSvgReference(record.payload.props, record.id) ||
       isStudioCrdtBg3dImageReferenceForElement(record.id, record.payload.props)
     ) {
       continue;

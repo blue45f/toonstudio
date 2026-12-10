@@ -17,7 +17,7 @@ import {
   strokeSampleDistanceForScale,
   type NormalizedCalligraphyStylusInput,
 } from "../studio-brush";
-import { normalizeStudioBrushCatalogIdentityMetadata, type DrawEl } from "../studio-element-model";
+import type { DrawEl } from "../studio-element-model";
 import {
   resolveStudioCausalInkInputPlan,
   type StudioCausalInkInputPlan,
@@ -32,7 +32,7 @@ import {
   STUDIO_PIXEL_PENCIL_MIN_STROKE_WIDTH,
   STUDIO_PIXEL_PENCIL_RENDER_MODE,
 } from "../studio-pixel-pencil";
-
+import { normalizeStudioBrushCatalogIdentityMetadata } from "./studio-brush-catalog-identity";
 import { studioBrushBlendFromSettings } from "./studio-brush-composite-settings";
 import { normalizeStudioMaterialPointerPressure } from "./studio-brush-velocity-pressure";
 import { isStudioBrushEraserAliasId } from "./studio-brush-alias-profile";

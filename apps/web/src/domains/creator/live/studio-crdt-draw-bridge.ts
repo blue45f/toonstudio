@@ -21,7 +21,7 @@ import {
   isStudioStrokePaintModelCompatible,
   type StudioStrokePaintModel,
 } from "../brush/studio-stroke-paint-model";
-import { normalizeStudioBrushCatalogIdentityMetadata } from "../studio-element-model";
+import { normalizeStudioBrushCatalogIdentityMetadata } from "../brush/studio-brush-catalog-identity";
 import {
   isStudioMaterialMinimumDiameterRatio,
   isStudioMaterialPressureModel,

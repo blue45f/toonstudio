@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useApp } from "@/shared/lib/store";
-import { createStoryStorageFixture, storyTestKey } from "../__fixtures__/story-workspace-storage-fixture";
+import { createStoryStorageDocument, createStoryStorageFixture, storyTestKey } from "../__fixtures__/story-workspace-storage-fixture";
 import { createStoryWorkspaceCloseController, StoryClosingAcknowledgementError } from "../story-workspace-close";
 import { createStoryWorkspaceDocument } from "../story-workspace-document";
 import { STORY_RECOVERY_NAMESPACE, STORY_WORKSPACE_NAMESPACE, type StoryStorageReceipt } from "../story-workspace-storage";
@@ -27,6 +27,15 @@ function fixture() {
 }
 
 describe("스토리 화면을 닫을 때의 저장 수명", () => {
+  it("닫기 저장과 재개도 표지·비공개 기록·서버 연결을 잃지 않는다", async () => {
+    const h = fixture();
+    const first = await h.store.read(h.key);
+    const document = createStoryStorageDocument("닫기 직전 본문", "story-close-user");
+    await h.scheduleClosingStoryWrite(h.key, document, first.receipt, current, Promise.resolve(first.receipt));
+    expect(await h.awaitClosingStoryWrite(h.key, current)).toBeNull();
+    expect((await h.store.read(h.key)).document).toEqual(document);
+  });
+
   it("진행 중 저장이 끝난 최종 영수증으로 닫기 직전 편집을 저장한다", async () => {
     const h = fixture();
     const first = await h.store.read(h.key);

@@ -18,7 +18,7 @@ import {
   STUDIO_BRUSH_CATALOG_ID_MAX_LENGTH,
   STUDIO_BRUSH_CATALOG_NAME_MAX_LENGTH,
   normalizeStudioBrushCatalogIdentityMetadata,
-} from "../studio-element-model";
+} from "../brush/studio-brush-catalog-identity";
 import {
   isStudioMaterialMinimumDiameterRatio,
   isStudioMaterialPressureModel,
