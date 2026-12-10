@@ -7,6 +7,7 @@
  * - 클릭 한 번으로 구도와 조명 무드를 전환하면 SVG 프리뷰와 컷 상태에 즉시 반영된다.
  */
 import { Camera, SunMedium } from "lucide-react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   PLOTR_EXPRESSION_LOCK_META,
   type PlotrCharacterBibleProfile,
@@ -287,6 +288,7 @@ export function PlotrVisualCutPreviewCard({
   onChangeFraming,
   onChangeLightingMood,
 }: PlotrVisualCutPreviewCardProps) {
+  const bt = useBilingual("studio.story.previewIntent");
   const framing = inferCutCameraFraming(cut);
   const framingMeta = PLOTR_CAMERA_FRAMING_PRESETS[framing];
   const moodId = inferCutLightingMood(cut, worldSettingNote, docMood);
@@ -354,7 +356,10 @@ export function PlotrVisualCutPreviewCard({
       data-mood={moodId}
       className="space-y-2"
     >
-      <div
+      <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">{cut.generatedImage
+        ? bt("구도와 조명은 다음 컷 생성에 적용돼요.", "Framing and lighting apply when you generate the panel again.")
+        : bt("구도 미리보기", "Composition preview")}</p>
+      {cut.generatedImage ? null : <div
         className="plotr-visual-frame relative overflow-hidden rounded-xl"
         style={{
           borderWidth: cut.panelBorderEnabled
@@ -546,7 +551,7 @@ export function PlotrVisualCutPreviewCard({
             </g>
           ) : null}
         </svg>
-      </div>
+      </div>}
 
       {/* 원클릭 구도 비주얼 카드 4종 + 조명 무드 스와치 카드 4종 */}
       {cut.durationSec !== undefined || cut.cameraMoveCue || cut.subtitleTimingLabel ? (

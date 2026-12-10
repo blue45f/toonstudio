@@ -122,7 +122,9 @@ function resolveBeginnerGuideStep(doc: PlotrDocumentState): {
       messageKo: "‘대본을 컷으로 나누기’를 누르면 장면, 대사, 카메라가 컷 카드로 자동 정리돼요.",
     };
   }
-  const emptyAssets = doc.assets.filter((a) => !a.visualNote.trim()).length;
+  const emptyAssets = doc.assets.filter((asset) =>
+    !asset.visualNote.trim() && !asset.referenceImageDataUrl && !asset.generatedImage
+  ).length;
   if (emptyAssets > 0) {
     return {
       stepLabel: "3단계 · 인물·소품 고정",
@@ -138,7 +140,7 @@ function resolveBeginnerGuideStep(doc: PlotrDocumentState): {
   }
   return {
     stepLabel: "5단계 · 원고 인계 준비 완료",
-    messageKo: "글콘티(.txt)를 내려받거나 ‘회차 줄거리에 반영하기’로 바로 2D 원고 작업에 넘기세요.",
+    messageKo: "제작 파일을 내려받거나 기존 원고를 선택해 이미지와 대사를 2D 편집기로 넘기세요.",
   };
 }
 

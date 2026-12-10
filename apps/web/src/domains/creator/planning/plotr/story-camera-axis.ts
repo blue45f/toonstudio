@@ -11,7 +11,8 @@ function geometry(blocking: StoryThreeDBlockingState) {
 /** 배우 축을 기준으로 한 카메라 반구. 각도 부호나 화면 좌우로 추정하지 않는다. */
 export function storyCameraSide(blocking: StoryThreeDBlockingState): PlotrCameraSide {
   const { dx, dz, side } = geometry(blocking);
-  if (dx * dx + dz * dz <= 0.0001 || Math.abs(side) <= 0.01) return "center";
+  const axisLength = Math.hypot(dx, dz);
+  if (axisLength <= 0.01 || Math.abs(side / axisLength) <= 1 / 64) return "center";
   return side > 0 ? "right" : "left";
 }
 
@@ -20,8 +21,9 @@ export function crossesStoryCameraAxis(previous: StoryThreeDBlockingState, curre
     const other = current.actors[index];
     return !other || actor.id !== other.id || Math.abs(actor.x - other.x) > 0.0001 || Math.abs(actor.z - other.z) > 0.0001;
   })) return false;
-  const a = geometry(previous), b = geometry(current);
-  return a.dx * a.dx + a.dz * a.dz > 0.0001 && a.side * b.side < -0.0001;
+  const before = storyCameraSide(previous);
+  const after = storyCameraSide(current);
+  return before !== "center" && after !== "center" && before !== after;
 }
 
 export function reflectStoryCameraAxis(blocking: StoryThreeDBlockingState): StoryThreeDBlockingState {
