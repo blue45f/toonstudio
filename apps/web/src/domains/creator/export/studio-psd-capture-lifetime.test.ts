@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { PageState } from "../studio-page-state";
 
 // Execute the product's small Host orchestration directly, without mounting the entire GPU editor.
@@ -30,9 +31,9 @@ function deferred<T>() {
 
 describe("product PSD capture lifetime and canonical metadata", () => {
   it.each(["resolve", "reject"] as const)("holds capture mode through every layer until the PSD operation %ss", async (result) => {
-    const activePage: PageState = { id: "A", elements: [], canvasH: 1080, bg: "#ffffff", bgGrad: null };
+    const activePage: PageState = { id: "A", elements: [], canvasW: 720, canvasH: 1080, bg: "#ffffff", bgGrad: null };
     const capturedPage: PageState = {
-      ...activePage, canvasH: 1440, bg: "#123456",
+      ...activePage, canvasW: 1080, canvasH: 1440, bg: "#123456",
       elements: [{ id: "accepted", type: "draw", mode: "pen", kind: "freehand", brush: "pencil", points: [10, 10, 20, 30], stroke: "#ff00ff", strokeWidth: 8 }],
     };
     const layerWork = deferred<unknown>();
@@ -48,17 +49,18 @@ describe("product PSD capture lifetime and canonical metadata", () => {
         onReady(capturedPage); return "ready-stage";
       },
       EMPTY_LAYER_GROUPS: [], isEffectivelyHidden: () => false,
-      CANVAS_W: 720, canvasH: 1080, effScale: 1, exportScale: 2, bg: "#ffffff", bgGrad: null,
+      studioPageCanvasWidth, effScale: 1, exportScale: 2,
     };
     const run = new Function(...Object.keys(context), `${executable}; return exportCurrentPageToPsd;`)(
       ...Object.values(context),
     ) as () => Promise<unknown>;
     const operation = run();
-    await started.promise;
+    // 내보내기 모듈을 호출하기 전에 실패하면 30초 타임아웃 대신 실제 오류를 보고한다.
+    await Promise.race([started.promise, operation]);
 
     expect(context.setIsExporting.mock.calls).toEqual([[true]]);
     expect(context.setMasterEditMode.mock.calls).toEqual([[false]]);
-    expect(exportPagePsd).toHaveBeenCalledWith("ready-stage", capturedPage.elements, 720, 1440, 1, {
+    expect(exportPagePsd).toHaveBeenCalledWith("ready-stage", capturedPage.elements, 1080, 1440, 1, {
       scale: 2, background: { color: "#123456", gradient: null },
       groups: [], pageGrade: undefined,
     });
