@@ -486,6 +486,14 @@ function buildTestPng(width: number, height: number, palette: "blue-red" | "gree
         raw[px + 1] = 30;
         raw[px + 2] = inSquare ? 40 : 160;
       }
+      // 빛줄기·광원 효과에 실제 밝은 입력을 주고 두 팔레트의 바탕과 중앙 사각형은 유지한다.
+      if (x > width * 0.19 && x < width * 0.44 && y > height * 0.15 && y < height * 0.44) {
+        raw[px] = 235;
+        raw[px + 1] = 220;
+        raw[px + 2] = 185;
+      }
+      // 미세 점은 경계를 보존하는 표면 블러와 선명화에도 측정 가능한 원본 질감을 제공한다.
+      if (x % 8 < 2 && y % 8 < 2) raw[px + 1] = raw[px + 1]! + 35;
       raw[px + 3] = 255;
     }
   }
@@ -1011,7 +1019,8 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         log(`${filterCase.label}: FAILED — ${result.failure}`);
         await page.screenshot({ path: join(SCRATCH, `studio-filter-failure-${index}.png`) })
           .catch(() => undefined);
-        // Recover to a known state so later cases still run from the baseline document.
+        // 실제 정본의 적용·복원이 실패하면 다음 필터의 출발 원고를 보장할 수 없다.
+        if (AUTHENTICATED) throw error;
         await page.keyboard.press("Escape").catch(() => undefined);
         await page.waitForTimeout(300);
       }
