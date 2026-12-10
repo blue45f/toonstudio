@@ -1,7 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { buffer } from "node:stream/consumers";
 
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
+import { parseStudioBg3dSixPassArtifactSourceUri } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
+import { unzipSync } from "fflate";
 
 import { openStudioAllTools, openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
 import { openStudioMainMenu, selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
@@ -31,15 +33,23 @@ async function openBackgroundEditor(page: Page): Promise<Locator> {
   return dialog;
 }
 
-async function exportLayers(page: Page): Promise<readonly Layer[]> {
+async function readBackup(page: Page, kind: "json" | "archive"): Promise<Download> {
   const menu = await openStudioMainMenu(page, "file");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    menu.locator('[data-studio-menu-item-id="export-json"]').press("Enter"),
+    menu.locator(`[data-studio-menu-item-id="export-${kind}"]`).press("Enter"),
   ]);
+  return download;
+}
+
+async function readDownload(download: Download): Promise<Buffer> {
   const stream = await download.createReadStream();
   if (!stream) throw new Error("원고 백업 파일을 읽지 못했어요.");
-  const manuscript = JSON.parse((await buffer(stream)).toString("utf8")) as {
+  return buffer(stream);
+}
+
+async function exportLayers(page: Page): Promise<readonly Layer[]> {
+  const manuscript = JSON.parse((await readDownload(await readBackup(page, "json"))).toString("utf8")) as {
     readonly payload: { readonly data: { readonly pagesList: readonly { readonly elements: readonly Layer[] }[] } };
   };
   return manuscript.payload.data.pagesList.flatMap(({ elements }) => elements);
@@ -56,9 +66,12 @@ function snapshotBundle(layers: readonly Layer[]) {
   return {
     anchorId: anchor.id,
     scene: anchor.bg3dScene,
-    passes: passes.map(({ src, ...layer }) => {
-      if (!src?.startsWith("data:image/png;base64,")) throw new Error(`출력 레이어 ${layer.id}에 PNG 데이터가 없어요.`);
-      return { ...layer, pngSha256: createHash("sha256").update(src).digest("hex") };
+    passes: passes.map(layer => {
+      const pngSha256 = layer.bg3dLtRole === "main-line"
+        ? /^studio-opfs-cas:(sha256:[a-f0-9]{64})$/u.exec(layer.src ?? "")?.[1]
+        : parseStudioBg3dSixPassArtifactSourceUri(layer.src);
+      if (!pngSha256) throw new Error(`${layer.bg3dLtRole} 레이어에 검증할 PNG 보관 주소가 없어요.`);
+      return { ...layer, pngSha256 };
     }),
   };
 }
@@ -80,11 +93,11 @@ for (const device of [
       const route = `/studio/draft/bg3d-persistence-${randomUUID()}?workspace=draw`;
       const ready = '[data-studio-canvas-input-state="ready"]';
       const diagnostics = [];
-      const prepare = async (current: Page) => {
+      const prepare = async (current: Page, manuscriptPath = route) => {
         const record = attachBg3dEditorUiDiagnostics(current);
         diagnostics.push(record);
         await prepareBg3dEditorUiEnvironment(current, origin, record);
-        await current.goto(route, { waitUntil: "domcontentloaded" });
+        await current.goto(manuscriptPath, { waitUntil: "domcontentloaded" });
         await current.locator(ready).filter({ visible: true }).first().waitFor({ timeout: 120_000 });
       };
 
@@ -124,13 +137,20 @@ for (const device of [
       });
 
       const saved = snapshotBundle(await exportLayers(page));
+      const manuscriptUrl = page.url();
       await test.step("기기 저장 후 새 페이지에서 여섯 레이어와 3D 원본 복원", async () => {
         await page.keyboard.press("ControlOrMeta+s");
         await page.locator('[data-studio-save-dot-state="saved"]').first().waitFor({ state: "attached", timeout: 60_000 });
         await page.close();
         const reopened = await context.newPage();
-        await prepare(reopened);
+        await prepare(reopened, manuscriptUrl);
         expect(snapshotBundle(await exportLayers(reopened))).toEqual(saved);
+        const files = unzipSync(await readDownload(await readBackup(reopened, "archive")));
+        const pngSignature = Buffer.from("89504e470d0a1a0a", "hex");
+        const archivedPngHashes = new Set(Object.values(files)
+          .filter(bytes => Buffer.from(bytes.subarray(0, pngSignature.length)).equals(pngSignature))
+          .map(bytes => `sha256:${createHash("sha256").update(bytes).digest("hex")}`));
+        for (const pass of saved.passes) expect(archivedPngHashes.has(pass.pngSha256), pass.bg3dLtRole).toBe(true);
         await selectStudioLayerThroughNavigator(reopened, saved.anchorId);
         const editor = await openBackgroundEditor(reopened);
         await expect(editor.getByRole("button", { name: "3D 배경 업데이트", exact: true })).toBeVisible({ timeout: 60_000 });
