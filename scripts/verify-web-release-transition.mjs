@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
   auditLiveRelease, buildLocalRelease, captureLiveRelease, normalizeReleaseBaseUrl,
-  RELEASE_SCHEMA, verifyWebReleaseTransition,
+  RELEASE_SCHEMA, stageRetainedWebAssets, verifyWebReleaseTransition,
 } from "./lib/web-release-transition.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -31,22 +31,22 @@ function readSnapshot(filename) {
 export async function runWebReleaseCheck(argv) {
   const { positionals, values } = parseArgs({ args: argv, allowPositionals: true, options: {
     dist: { type: "string", default: "dist" }, sha: { type: "string" },
-    snapshot: { type: "string" }, report: { type: "string" },
+    snapshot: { type: "string" }, report: { type: "string" }, "previous-dist": { type: "string" },
     "previous-sha": { type: "string" }, "base-url": { type: "string", default: "https://www.toonstudio.cloud" },
     "timeout-ms": { type: "string", default: "20000" }, help: { type: "boolean" },
   } });
   if (values.help) {
-    console.log("사용법: node scripts/verify-web-release-transition.mjs capture|verify --dist dist --sha <40자리 SHA> --snapshot artifacts/cloud-deploy/web-before.json --report artifacts/cloud-deploy/web-transition.json\n운영 읽기 점검: node scripts/verify-web-release-transition.mjs audit --report artifacts/cloud-deploy/web-audit.json\n상대 경로는 저장소 루트 기준이다. 실제 배포·원고 쓰기·브라우저 동작은 실행하지 않는다.");
+    console.log("사용법: node scripts/verify-web-release-transition.mjs capture|stage|preview|verify --dist dist --sha <40자리 SHA> --snapshot artifacts/cloud-deploy/web-before.json --report artifacts/cloud-deploy/web-transition.json\nstage는 --previous-dist에 이전 빌드 보관본 경로가 필요합니다.\n배포 전 preview는 --base-url에 loopback 주소가 필요합니다.\n운영 읽기 점검: node scripts/verify-web-release-transition.mjs audit --report artifacts/cloud-deploy/web-audit.json\n상대 경로는 저장소 루트 기준이다. 실제 배포·원고 쓰기·브라우저 동작은 실행하지 않는다.");
     return 0;
   }
   const operation = positionals[0];
-  if (positionals.length !== 1 || !["capture", "verify", "audit"].includes(operation) || !values.report) {
-    throw new Error("capture|verify|audit와 --report 경로가 필요합니다. --help로 사용법을 확인하세요.");
+  if (positionals.length !== 1 || !["capture", "stage", "preview", "verify", "audit"].includes(operation) || !values.report) {
+    throw new Error("capture|stage|preview|verify|audit와 --report 경로가 필요합니다. --help로 사용법을 확인하세요.");
   }
   const reportPath = resolve(ROOT, values.report);
   const snapshotPath = values.snapshot ? resolve(ROOT, values.snapshot) : null;
   if (snapshotPath === reportPath) throw new Error("snapshot과 report는 다른 파일이어야 합니다.");
-  let result = { schema: RELEASE_SCHEMA, scope: "public-http-release-transition", operation, ok: false,
+  let result = { schema: RELEASE_SCHEMA, scope: operation === "stage" ? "local-release-staged-assets" : operation === "preview" ? "local-http-release-preview" : "public-http-release-transition", operation, ok: false,
     browserVerified: false, fullStudioVerified: false, checkedAt: new Date().toISOString(), checks: [] };
   try {
     const baseUrl = normalizeReleaseBaseUrl(values["base-url"]);
@@ -54,7 +54,7 @@ export async function runWebReleaseCheck(argv) {
     if (operation === "audit") {
       result = { ...result, ...await auditLiveRelease(options) };
     } else {
-      if (!snapshotPath) throw new Error("capture와 verify에는 --snapshot이 필요합니다.");
+      if (!snapshotPath) throw new Error("capture·stage·preview·verify에는 --snapshot이 필요합니다.");
       const target = buildLocalRelease({ distDirectory: resolve(ROOT, values.dist), releaseSha: values.sha });
       if (operation === "capture") {
         const previous = await captureLiveRelease({ ...options, expectedSha: values["previous-sha"], targetSha: target.releaseSha });
@@ -66,7 +66,13 @@ export async function runWebReleaseCheck(argv) {
       } else {
         const previous = readSnapshot(snapshotPath);
         if (JSON.stringify(previous.target) !== JSON.stringify(target)) throw new Error("배포 전 검사 이후 로컬 산출물이 변경됐습니다. 다시 빌드·검사하세요.");
-        result = { ...result, ...await verifyWebReleaseTransition({ ...options, previous, target }) };
+        if (operation === "stage") {
+          if (!values["previous-dist"]) throw new Error("stage에는 --previous-dist가 필요합니다.");
+          const staged = stageRetainedWebAssets({ previous, target, previousDist: resolve(ROOT, values["previous-dist"]), distDirectory: resolve(ROOT, values.dist) });
+          result = { ...result, ok: true, previousReleaseSha: previous.releaseSha, targetReleaseSha: target.releaseSha, ...staged };
+        } else {
+          result = { ...result, ...await verifyWebReleaseTransition({ ...options, previous, target, preview: operation === "preview" }) };
+        }
       }
     }
   } catch (error) {

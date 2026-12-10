@@ -297,7 +297,7 @@ jobs:
       - name: Verify QA classification and failure exit codes before installing dependencies
         run: node --test scripts/lib/qa-page-state.test.mjs scripts/qa-studio-cross-browser-soak.test.mjs
       - name: 수동 배포의 CI 승인·실행 추적 계약
-        run: node --test scripts/pre-push-order.test.mjs scripts/release-required-ci.test.mjs scripts/dispatch-cloud-workflow.test.mjs scripts/web-release-transition.test.mjs scripts/web-release-transition-cli.test.mjs scripts/web-release-deploy-gates.test.mjs scripts/verify-studio-service-worker-deploy-boundary.test.mjs scripts/verify-studio-service-worker-update-flow.test.mjs
+        run: node --test scripts/prepare-git-hooks.test.mjs scripts/pre-push-order.test.mjs scripts/release-required-ci.test.mjs scripts/dispatch-cloud-workflow.test.mjs scripts/web-release-transition.test.mjs scripts/web-release-transition-cli.test.mjs scripts/web-release-deploy-gates.test.mjs scripts/verify-studio-service-worker-deploy-boundary.test.mjs scripts/verify-studio-service-worker-update-flow.test.mjs
       - name: Verify deduplicated PR workflow policy
         run: python3 scripts/verify-pr-workflow-fanout.py
       # 의존성 설치 전에 끝나는 파일 크기 래칫: 새 파일 줄 수 상한, 기록된 초과 파일 증가 금지, 새 @ts-nocheck 금지(상한 값은 기준선 한 곳에만 둔다).
@@ -341,14 +341,36 @@ jobs:
         with:
           path: node_modules/.cache/typecheck-shards/report.json
           key: ${{ steps.typecheck-shards-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.typecheck-shards-key.outputs.key }}-partial-
       - name: Typecheck application, API and realtime worker
+        id: application-typecheck
         env:
           # 3MiB 약 70묶음 추산과 worker 48~75초·후속 검증 비용을 반영하고 전체 문맥은 유지한다.
           # 16GiB 러너에서는 resolveRuntimeExecutionBudget이 안전 상한 내에서 워커 힙·샤드 예산을 자동 확장한다.
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: |
           set -euo pipefail
-          pnpm run typecheck
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            # 전체 검사를 실패로 종료하되, 잡 시간 제한 전에 확인을 끝낸 샤드만 보존한다.
+            timeout --kill-after=15s 80m pnpm run typecheck || {
+              result=$?
+              if [[ "$result" == 124 ]] && node --input-type=module -e '
+                import { readFileSync } from "node:fs";
+                try {
+                  const report = JSON.parse(readFileSync("node_modules/.cache/typecheck-shards/report.json", "utf8"));
+                  const count = report.phases?.semantic?.checkedFiles;
+                  process.exit(report.scope === "full" && report.complete === false
+                    && !report.failure && Number.isInteger(count) && count > 0 ? 0 : 1);
+                } catch { process.exit(1); }
+              '; then
+                echo "resume_available=true" >> "$GITHUB_OUTPUT"
+              fi
+              exit "$result"
+            }
+          else
+            pnpm run typecheck
+          fi
           pnpm run typecheck:cloudflare-realtime
       - name: 독립 관리자 타입과 CI·QA 기록 기능 검증
         run: |
@@ -379,6 +401,13 @@ jobs:
         with:
           path: node_modules/.cache/typecheck-shards/report.json
           key: ${{ steps.typecheck-shards-key.outputs.key }}
+
+      - name: Save incomplete typecheck checkpoint after the main run time budget
+        if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.application-typecheck.outputs.resume_available == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules/.cache/typecheck-shards/report.json
+          key: ${{ steps.typecheck-shards-key.outputs.key }}-partial-${{ github.run_id }}-${{ github.run_attempt }}
 
   static:
     name: Core regression shard / ${{ matrix.shard }}
