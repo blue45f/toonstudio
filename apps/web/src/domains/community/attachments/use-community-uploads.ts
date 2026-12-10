@@ -31,6 +31,7 @@ export function useCommunityUploads(options: UploadOptions) {
   const [policyRevision, setPolicyRevision] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<readonly string[]>([]);
+  const [editingCaption, setEditingCaption] = useState(false);
   const expiry = useCommunityAttachmentExpiry(options.attachments);
   const active = useRef(true);
   const latest = useRef(options);
@@ -106,20 +107,22 @@ export function useCommunityUploads(options: UploadOptions) {
     }
   }
 
-  function select(files: FileList | readonly File[] | null): void {
-    if (!files || !enabled || !slug || available !== true || !current()) return;
+  function select(files: FileList | readonly File[] | null): boolean {
+    if (!files || !enabled || !slug || available !== true || !current()) return false;
     const selected = Array.from(files);
+    if (selected.length === 0) return false;
     if (selected.length + latest.current.attachments.length + pending.current.size > COMMUNITY_ATTACHMENT_MAX_COUNT) {
-      setError(bi("영상·문서는 합쳐서 최대 3개까지 첨부할 수 있어요.", "Attach up to three videos and documents in total.")); return;
+      setError(bi("영상·문서는 합쳐서 최대 3개까지 첨부할 수 있어요.", "Attach up to three videos and documents in total.")); return false;
     }
     try { for (const file of selected) communityFileMetadata(file); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : bi("파일 형식을 확인해 주세요.", "Check the file type.")); return; }
+    catch (caught) { setError(caught instanceof Error ? caught.message : bi("파일 형식을 확인해 주세요.", "Check the file type.")); return false; }
     setError(null);
     const queue = selected.map((file) => {
       const job: CommunityUploadJob = { key: crypto.randomUUID(), file, state: "uploading" };
       update(job); return job;
     });
     void (async () => { for (const job of queue) await upload(job); })();
+    return true;
   }
 
   async function cancelJob(key: string): Promise<void> {
@@ -156,9 +159,9 @@ export function useCommunityUploads(options: UploadOptions) {
   }
 
   function canSubmit(): boolean {
-    return pending.current.size === 0 && removingIds.current.size === 0 && latest.current.attachments.every((file) => Date.parse(file.expiresAt) > Date.now());
+    return !editingCaption && pending.current.size === 0 && removingIds.current.size === 0 && latest.current.attachments.every((file) => Date.parse(file.expiresAt) > Date.now());
   }
-  return { jobs, available, error, removing, expiry, select, cancelJob, retry, remove, canSubmit,
-    blocked: jobs.length > 0 || removing.length > 0 || expiry.expiredIds.length > 0 || (options.attachments.length > 0 && !expiry.checked),
+  return { jobs, available, error, removing, expiry, editingCaption, setEditingCaption, select, cancelJob, retry, remove, canSubmit,
+    blocked: editingCaption || jobs.length > 0 || removing.length > 0 || expiry.expiredIds.length > 0 || (options.attachments.length > 0 && !expiry.checked),
     checkAvailability: () => setPolicyRevision((value) => value + 1) };
 }

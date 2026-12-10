@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useFanCafeComposerDraft } from "../components/use-fan-cafe-composer-draft";
 import { fanCafeDraftStorageKey } from "../components/fan-cafe-composer-draft";
 import { canApplyIncomingFanCafeDraft } from "../components/fan-cafe-incoming-draft-model";
+import { CommunityAttachmentComposer } from "./CommunityAttachmentComposer";
+import { videoDescription } from "./community-video-description";
 import { useCommunityUploads } from "./use-community-uploads";
 
 const mocks = vi.hoisted(() => ({ actor: "actor-a", policy: vi.fn(), intent: vi.fn(), upload: vi.fn(), cancel: vi.fn() }));
-vi.mock("../components/community-draft-scope", () => ({ getCommunityActorKey: () => mocks.actor }));
+vi.mock("../components/community-draft-scope", () => ({ getCommunityActorKey: () => mocks.actor, useCommunityActorKey: () => mocks.actor }));
 vi.mock("./community-attachment-api", () => ({ communityAttachmentPolicy: mocks.policy, createCommunityAttachmentIntent: mocks.intent,
   uploadCommunityAttachment: mocks.upload, cancelCommunityAttachment: mocks.cancel, communityFileMetadata: () => ({}) }));
 const id = "43a6a920-0af3-4d84-bdc0-38b00d0060f3";
@@ -23,6 +26,65 @@ beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); mocks.actor = "acto
   mocks.policy.mockResolvedValue(true); mocks.intent.mockResolvedValue({ attachmentId: id, expiresAt: ready.expiresAt });
   mocks.upload.mockResolvedValue(ready); mocks.cancel.mockResolvedValue(undefined); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+const clip = { ...ready, fileName: "수업.webm", contentType: "video/webm" as const };
+
+function Editor({ userId }: { readonly userId: string }) {
+  const { draft, uploads } = useDraft(userId);
+  return <MemoryRouter>
+    <button type="button" onClick={() => { draft.setText("첫 줄\n줄바꿈"); draft.setAttachments([clip]); }}>영상 선택</button>
+    {draft.pendingDraft && <button type="button" onClick={draft.applyPendingDraft}>복원</button>}
+    <textarea readOnly aria-label="게시글" value={draft.text} />
+    <CommunityAttachmentComposer text={draft.text} onTextChange={draft.setText} disabled={false}
+      files={draft.attachments} uploads={uploads} />
+  </MemoryRouter>;
+}
+
+describe("그룹 영상 설명 원고", () => {
+  it("자막 검토 중에는 제출과 추가 원고 적용을 막고 검토가 끝나면 다시 허용한다", async () => {
+    const view = renderHook(() => useDraft());
+    await waitFor(() => expect(view.result.current.uploads.available).toBe(true));
+    act(() => view.result.current.uploads.setEditingCaption(true));
+    expect(view.result.current.uploads.canSubmit()).toBe(false);
+    expect(view.result.current.uploads.blocked).toBe(true);
+    act(() => view.result.current.uploads.setEditingCaption(false));
+    expect(view.result.current.uploads.canSubmit()).toBe(true);
+    expect(view.result.current.uploads.blocked).toBe(false);
+  });
+
+  it("작성한 설명을 본문과 함께 복원하고 계정이 바뀌면 감춘다", async () => {
+    const view = render(<Editor key="a" userId="user-a" />);
+    await screen.findByText("영상에 자막 넣기");
+    expect(screen.getByLabelText("영상·문서 선택").getAttribute("accept")?.split(",")).toContain(".vtt");
+    fireEvent.click(screen.getByText("영상 선택"));
+    fireEvent.click(screen.getByText("영상 설명 작성"));
+    fireEvent.change(screen.getByLabelText("수업.webm 영상 설명"), { target: { value: "두 손을 흔든다" } });
+    expect(screen.getByLabelText<HTMLTextAreaElement>("게시글").value).toBe("첫 줄\n줄바꿈\n[영상 설명] 수업.webm | 두 손을 흔든다");
+    mocks.actor = "actor-b";
+    view.rerender(<Editor key="b" userId="user-b" />);
+    await screen.findByText("영상에 자막 넣기");
+    expect(screen.queryByLabelText("수업.webm 영상 설명")).toBeNull();
+    expect(screen.queryByText("복원")).toBeNull();
+    mocks.actor = "actor-a";
+    view.rerender(<Editor key="a" userId="user-a" />);
+    fireEvent.click(await screen.findByText("복원"));
+    expect(screen.getByDisplayValue("두 손을 흔든다")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("수업.webm 영상 설명"), { target: { value: "" } });
+    expect(screen.getByLabelText<HTMLTextAreaElement>("게시글").value).toBe("첫 줄\n줄바꿈");
+    await screen.findByText("영상에 자막 넣기");
+  });
+
+  it("중복 파일명은 연결하지 않고 원문과 길이 제한은 보존한다", () => {
+    expect(videoDescription(clip.fileName, [clip, clip], "본문")).toBeNull();
+    const long = "글".repeat(1199);
+    expect(videoDescription(clip.fileName, [clip], long)?.withValue("설명")).toBe(long);
+    const original = "  첫 줄\r\n둘째 줄\n";
+    const full = videoDescription(clip.fileName, [clip], original, false)?.withValue("장면") ?? "";
+    expect(full).toBe(original + "\n[Video description] 수업.webm | 장면");
+    expect(videoDescription(clip.fileName, [clip], full)?.withValue("")).toBe(original);
+    expect(videoDescription(clip.fileName, [clip], full)?.withValue("다른\n줄")).toBe(full);
+  });
+});
 
 describe("첨부 작성기의 원문·계정·그룹 보존", () => {
   it("준비 완료 파일만 초안에 넣고 바이트나 blob URL을 기기에 저장하지 않는다", async () => {

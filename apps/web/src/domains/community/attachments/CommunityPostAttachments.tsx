@@ -6,6 +6,7 @@ import { getCommunityActorKey, useCommunityActorKey } from "../components/commun
 import { useCommunityRefreshRevision, useCommunityVisibilityKey } from "../use-community-visibility";
 import { communityAttachmentSize } from "./community-attachment-format";
 import { readCommunityAttachment } from "./community-attachment-api";
+import { videoDescription } from "./community-video-description";
 import { parseCommunityCaptions, videoCaptionFile, type CommunityCaptions } from "./community-video-captions";
 import type { FanCafePost } from "@/shared/lib/types";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
@@ -32,12 +33,14 @@ export function CommunityPostAttachments({ post }: { readonly post: FanCafePost 
     {files.map((file) => {
       const sidecar = videoCaptionFile(file, files);
       return <AttachmentItem key={JSON.stringify([actorKey, visibility, revision, post.id, file, sidecar])}
-        actorKey={actorKey} postId={post.id} file={file} sidecar={sidecar} />;
+        actorKey={actorKey} postId={post.id} file={file} sidecar={sidecar}
+        description={file.contentType.startsWith("video/") ? videoDescription(file.fileName, files, post.text)?.value.trim() : undefined} />;
     })}
   </ul>;
 }
 
-function AttachmentItem({ actorKey, postId, file, sidecar }: {
+function AttachmentItem({ actorKey, postId, file, sidecar, description }: {
+  readonly description: string | undefined;
   readonly actorKey: string;
   readonly postId: string;
   readonly file: CommunityAttachment;
@@ -62,6 +65,7 @@ function AttachmentItem({ actorKey, postId, file, sidecar }: {
     if (node) { node.defaultMuted = true; node.muted = true; }
   }, []);
   const previewDescription = useId();
+  const descriptionId = useId();
   const active = useRef(true);
   const request = useRef<AbortController | null>(null);
   const urls = useRef(new Set<string>());
@@ -148,10 +152,14 @@ function AttachmentItem({ actorKey, postId, file, sidecar }: {
           <Download size={14} aria-hidden="true" />{bi("다운로드", "Download")}</button>
       </div>
     </div>
+    {description && <details className="mt-2 rounded-lg bg-canvas px-3 text-xs leading-relaxed text-fg">
+      <summary className="min-h-11 cursor-pointer py-3 font-medium">{bi("영상 설명 읽기", "Read video description")}</summary>
+      <p id={descriptionId} className="pb-3 text-sm [word-break:keep-all] [overflow-wrap:anywhere]">{description}</p>
+    </details>}
     {busy && <div className="flex items-center gap-2"><p role="status" className="text-xs text-fg-3">{bi("파일을 불러오는 중…", "Loading file…")}</p>
       <button type="button" onClick={() => request.current?.abort()} className="min-h-11 rounded-lg px-3 text-xs text-fg-2">{bi("중단", "Stop")}</button></div>}
     {videoUrl && <div className="mt-2 space-y-2"><video ref={attachPlayer} muted playsInline disableRemotePlayback disablePictureInPicture preload="metadata" src={videoUrl}
-      aria-label={`${file.fileName} · ${bi("무음 미리보기", "Silent preview")}`} aria-describedby={previewDescription}
+      aria-label={`${file.fileName} · ${bi("무음 미리보기", "Silent preview")}`} aria-describedby={description ? [previewDescription, descriptionId].join(" ") : previewDescription}
       className="max-h-96 w-full rounded-lg bg-canvas" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
       onError={() => setError(bi("이 브라우저에서 재생할 수 없어요. 다운로드해서 확인해 주세요.", "This browser cannot play the video. Download it to view it."))}>
       {captions && <track ref={attachCaptions} default kind="captions" srcLang="und" label={bi("첨부 자막", "Attached captions")}
