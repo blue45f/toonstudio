@@ -9,7 +9,7 @@ import { openStudioAllTools, openStudioBg3dProfessionalMode } from "../scripts/l
 import { openStudioMainMenu, selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
 import { attachBg3dEditorUiDiagnostics, prepareBg3dEditorUiEnvironment } from "./helpers/studio-bg3d-editor-ui-environment.mjs";
-import { addBg3dUiPrimitive, openBg3dUiCamera } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
+import { addBg3dUiPrimitive, openBg3dUiCamera, selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 
 type Layer = {
   readonly id: string;
@@ -92,7 +92,7 @@ for (const device of [
       expect(["127.0.0.1", "localhost"]).toContain(new URL(origin).hostname);
       const route = `/studio/draft/bg3d-persistence-${randomUUID()}?workspace=draw`;
       const ready = '[data-studio-canvas-input-state="ready"]';
-      const diagnostics = [];
+      const diagnostics: ReturnType<typeof attachBg3dEditorUiDiagnostics>[] = [];
       const prepare = async (current: Page, manuscriptPath = route) => {
         const record = attachBg3dEditorUiDiagnostics(current);
         diagnostics.push(record);
@@ -154,8 +154,10 @@ for (const device of [
         await selectStudioLayerThroughNavigator(reopened, saved.anchorId);
         const editor = await openBackgroundEditor(reopened);
         await expect(editor.getByRole("button", { name: "3D 배경 업데이트", exact: true })).toBeVisible({ timeout: 60_000 });
-        await expect(editor.getByTestId("studio-bg3d-viewport").locator(`[data-studio-bg3d-node-id="${primitiveId}"]`).first())
-          .toBeAttached({ timeout: 60_000 });
+        await selectBg3dUiTask(editor, "layers");
+        await expect(editor.locator(`[data-studio-bg3d-node-id="${primitiveId}"]`).filter({ visible: true }).first())
+          .toBeVisible({ timeout: 30_000 });
+        await expect(editor.getByTestId("studio-bg3d-viewport").locator("canvas").first()).toBeVisible();
         await reopened.screenshot({ path: info.outputPath("reopened.png") });
       });
       expect(diagnostics.flatMap(record => record.pageErrors)).toEqual([]);
