@@ -4,7 +4,7 @@ import type { IncomingGeneratedVideo } from "./GeneratedClipEditor";
 import { MotionJobRow } from "./motion-production-job-row";
 import { downloadMotionOriginal } from "./motion-production-original";
 import { useOptionalMotionProductionRuntime, type MotionProductionRuntime } from "./motion-production-context";
-import { loadMotionWorkflowDefinition, type MotionWorkflowRequest } from "./motion-workflow-editor";
+import type { MotionWorkflowRequest } from "./motion-workflow-editor";
 import { motionWorkflowExportSource, motionWorkflowJobForNode, motionWorkflowPathFingerprint, motionWorkflowSourceAssetId,
   prepareMotionWorkflowExecution, supportsMotionWorkflowExecution, type MotionWorkflowExecutionState } from "./motion-workflow-execution";
 import { createMotionWorkflowSubmission, verifyMotionWorkflowPreparation } from "./motion-workflow-submission";
@@ -14,6 +14,8 @@ const FIELD = "min-h-11 min-w-0 w-full rounded-xl border border-line bg-card px-
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 interface Props {
   readonly graph: MotionWorkflowDocument; readonly dirty: boolean;
+  readonly busy: boolean;
+  readonly captureStored: () => () => Promise<MotionWorkflowDocument | null>;
   readonly plan: MotionWorkflowExecutionPlan | null; readonly selected?: MotionWorkflowNode;
   readonly onPrepare: (request: MotionWorkflowRequest) => void;
   readonly onGenerated?: (original: IncomingGeneratedVideo) => void;
@@ -23,14 +25,14 @@ export function MotionWorkflowExecutionPanel(props: Props) {
   const runtime = useOptionalMotionProductionRuntime();
   return runtime ? <ExecutionSession key={JSON.stringify([runtime.scope, runtime.connectionRevision])} {...props} runtime={runtime} /> : null;
 }
-function ExecutionSession({ graph, dirty, plan, selected, onPrepare, onGenerated, onSourceSelected, runtime }: Props & { readonly runtime: MotionProductionRuntime }) {
+function ExecutionSession({ graph, dirty, busy: saving, captureStored, plan, selected, onPrepare, onGenerated, onSourceSelected, runtime }: Props & { readonly runtime: MotionProductionRuntime }) {
   const t = useBilingual("studio.motion.workflow.execution"); const id = useId();
-  const draft = useRef({ graph, dirty }); draft.current = { graph, dirty };
+  const draft = useRef({ graph, dirty, saving }); draft.current = { graph, dirty, saving };
   const mounted = useRef(true); const inFlight = useRef(false);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [notice, setNotice] = useState("");
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const current = () => mounted.current && runtime.current();
-  const blocked = busy || runtime.state.busy;
+  const blocked = busy || saving || runtime.state.busy;
   const state: MotionWorkflowExecutionState | null = runtime.scope && runtime.referencesReady
     ? { scope: runtime.scope, jobs: runtime.state.jobs, references: runtime.references } : null;
   const report = (cause: unknown) => { if (current()) setError(cause instanceof Error
@@ -44,11 +46,12 @@ function ExecutionSession({ graph, dirty, plan, selected, onPrepare, onGenerated
   };
   const prepare = (nodeId: string) => runLocal(async () => {
     if (!runtime.scope || !runtime.manager || draft.current.dirty) throw new Error("현재 흐름을 저장한 뒤 실행할 단계를 준비해 주세요.");
+    const stored = captureStored();
     const latest = await runtime.readWorkflowState();
     if (!current()) return;
     const preparation = prepareMotionWorkflowExecution(draft.current.graph, nodeId, latest);
     const boundary = { scope: runtime.scope, preparation, current, draft: () => draft.current,
-      stored: () => loadMotionWorkflowDefinition(window.localStorage, runtime.ownerId, runtime.projectId),
+      stored,
       readState: runtime.readWorkflowState, original: runtime.manager.original, bind: runtime.bindWorkflowReference };
     await verifyMotionWorkflowPreparation(boundary);
     if (!current() || runtime.manager.getSnapshot().busy) return;
@@ -64,7 +67,7 @@ function ExecutionSession({ graph, dirty, plan, selected, onPrepare, onGenerated
     const job = latest.jobs.find((entry) => entry.id === jobId && entry.scope === runtime.scope && entry.kind === "video" && entry.state === "completed");
     if (!job) throw new Error("같은 제작 계정에 보관한 영상 원본을 선택해 주세요.");
     const original = await runtime.manager.original(job.id);
-    if (!current() || draft.current.graph !== captured) return;
+    if (!current() || draft.current.saving || draft.current.graph !== captured) return;
     if (!original) throw new Error("선택한 원본을 확인하지 못했어요.");
     onSourceSelected(nodeId, motionWorkflowSourceAssetId(job.id));
     setNotice(job.recovered ? t("복구한 원본을 직접 선택했어요. 원래 생성 입력과의 일치는 미확인입니다. 흐름을 저장해 주세요.", "You selected a recovered original. Its original generation inputs are unverified. Save the workflow.")

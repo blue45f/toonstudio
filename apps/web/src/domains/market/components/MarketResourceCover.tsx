@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { CREATOR_MARKETPLACE_PROCEDURAL_RECIPE_PREFIX } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 
 import { marketKindMeta } from "../models/market-kind";
 import {
   brushPreviewData,
   filterPreviewData,
+  marketProceduralPreviewSource,
   marketSceneReferenceImage,
   palettePreviewColors,
   recipePreviewData,
@@ -103,6 +105,7 @@ function TemplateCardArtwork({ templateId }: { readonly templateId: string }) {
 export function MarketResourceCover({ record }: { readonly record: CreatorMarketplaceResourceRecord }) {
   const t = useBilingual("MarketResourceCover");
   const [filterBgFailed, setFilterBgFailed] = useState(false);
+  const [failedPreview, setFailedPreview] = useState<string | null>(null);
   const kind = marketKindMeta(record.kind);
   const paletteColors = palettePreviewColors(record);
   const brushPreviews = brushPreviewData(record);
@@ -198,6 +201,21 @@ export function MarketResourceCover({ record }: { readonly record: CreatorMarket
       ) : null}
 
       {record.kind === "3d-preset" && recipe ? (() => {
+        if (recipe.recipeId.startsWith(CREATOR_MARKETPLACE_PROCEDURAL_RECIPE_PREFIX)) {
+          const src = marketProceduralPreviewSource(recipe);
+          if (src && failedPreview !== src) {
+            return <div className="absolute inset-0 overflow-hidden bg-panel">
+              <img src={src} alt="" loading="lazy" decoding="async" width={640} height={480}
+                className="size-full object-contain" onError={() => setFailedPreview(src)} />
+              <span className="absolute bottom-2 right-2 rounded border border-line bg-canvas px-2 py-1 text-xs font-semibold text-fg">
+                {t("구성 미리보기", "Composition preview")}
+              </span>
+            </div>;
+          }
+          return <span className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm font-medium text-fg-2 [word-break:keep-all]">
+            {t("3D 장면 · Studio에서 확인", "3D scene · View in Studio")}
+          </span>;
+        }
         const referenceImage = marketSceneReferenceImage(recipe.recipeId);
         return referenceImage ? (
           <div aria-hidden="true" className="absolute inset-0 overflow-hidden">

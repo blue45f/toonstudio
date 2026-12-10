@@ -57,7 +57,7 @@ export function ActionableEmptyState({
         {art !== "none" ? <WorkflowIllustration kind={EMPTY_STATE_ART[art]} decorative className="!w-32 shrink-0 sm:!w-40" /> : <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2">
           <Icon size={21} aria-hidden="true" />
         </span>}
-        <div className="min-w-0 flex-1">
+        <div className="relative min-w-0 flex-1 bg-panel">
           <h2 className="text-lg font-bold text-fg">{title}</h2>
           <p className="mt-1.5 max-w-xl text-sm leading-6 text-fg-2 [word-break:keep-all]">{description}</p>
           {children ? <div className="mt-4">{children}</div> : null}

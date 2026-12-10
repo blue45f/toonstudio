@@ -243,8 +243,10 @@ describe("PostgreSQL integration test runner", () => {
     ).toBe("true");
   });
 
-  it("등록된 PostgreSQL 통합 스위트 46개를 한 번씩 직렬 실행한다", () => {
-    expect(POSTGRES_INTEGRATION_SUITES).toHaveLength(46);
+  it("등록된 PostgreSQL 통합 스위트 48개를 한 번씩 직렬 실행한다", () => {
+    expect(POSTGRES_INTEGRATION_SUITES).toHaveLength(48);
+    expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/education/education-conversation.integration.test.ts");
+    expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/community/community-attachment.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/community/community-member-visibility.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/community/community-post-reactions.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/me/me-character-canon.integration.test.ts");

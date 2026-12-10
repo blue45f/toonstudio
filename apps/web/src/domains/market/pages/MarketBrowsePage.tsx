@@ -29,6 +29,7 @@ import { MarketRecentlyViewedStrip } from "../components/MarketRecentlyViewedStr
 import { MarketViewToggle } from "../components/MarketViewToggle";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketSentenceSearch } from "../components/MarketSentenceSearch";
+import { MarketAiRecommendations } from "../components/MarketAiRecommendations";
 import { MARKET_COMPARE_MAX_ITEMS, useMarketCompare } from "../hooks/use-market-compare";
 import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketSearchHistory } from "../hooks/use-market-search-history";
@@ -671,6 +672,8 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 </div>
 
                 <MarketSentenceSearch onApply={applySentenceFilters} />
+                <MarketAiRecommendations filters={parsedUrlQuery.values}
+                  disabled={hasInvalidQuery || Boolean(query.hideAcquired || query.excludeTerms?.length)} />
               </section>
 
               {hasActiveFilters ? (

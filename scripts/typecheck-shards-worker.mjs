@@ -2,11 +2,13 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { freemem, totalmem } from "node:os";
 import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { getHeapStatistics } from "node:v8";
 
-import { resolveWorkerRecycleThresholds } from "./lib/typecheck-memory-budget.mjs";
+import { evaluateWorkerMemoryHeadroom, resolveWorkerRecycleThresholds } from "./lib/typecheck-memory-budget.mjs";
 
 const require = createRequire(import.meta.url);
 let cachedTypeScript = null;
@@ -314,6 +316,19 @@ function exceedsMemoryThresholds(memoryUsage, thresholds) {
     && (memoryUsage.rss > thresholds.maxRssBytes || memoryUsage.heapUsed > thresholds.maxHeapUsedBytes));
 }
 
+function readMemoryResources() {
+  const heap = getHeapStatistics();
+  return {
+    heapSizeLimitBytes: heap.heap_size_limit,
+    heapAvailableBytes: heap.total_available_size,
+    heapUsedBytes: heap.used_heap_size,
+    processAvailableBytes: process.availableMemory?.(),
+    hostAvailableBytes: freemem(),
+    hostTotalBytes: totalmem(),
+    processLimitBytes: process.constrainedMemory?.(),
+  };
+}
+
 /**
  * 한 워커 프로세스 안에서 `loadFullProgram()`을 최초 1회만 호출해 전체 AST/바인더를 유지하고,
  * 여러 샤드를 순차 검사한다. `verify-snapshot`과 입력 fingerprint 대조는 매번 디스크 기준으로 검증한다.
@@ -323,6 +338,7 @@ export function createPersistentWorkerSession({
   verifySnapshot = verifyProgramInputsSnapshot,
   getMemoryUsage = () => process.memoryUsage(),
   getPeakRssBytes = () => process.resourceUsage().maxRSS * 1024,
+  getMemoryResources = readMemoryResources,
   collectGarbage = typeof globalThis.gc === "function" ? () => globalThis.gc() : null,
 } = {}) {
   let cached = null;
@@ -336,6 +352,7 @@ export function createPersistentWorkerSession({
       const resolvedProject = resolve(job.project);
       const resolvedCwd = resolve(job.cwd);
       let memoryCollection = null;
+      let memoryResources;
       const memSnapshot = () => {
         const readUsage = () => {
           const usage = getMemoryUsage();
@@ -356,6 +373,15 @@ export function createPersistentWorkerSession({
           if (Number.isFinite(after.rss) && after.rss > 0
             && Number.isFinite(after.heapUsed) && after.heapUsed >= 0) {
             memoryCollection = { attempted: true, status: "collected", before, after };
+            if (exceedsMemoryThresholds(after, job.recycleThresholds)) {
+              try {
+                memoryResources = getMemoryResources();
+                if (memoryResources && typeof memoryResources.then === "function") {
+                  void Promise.resolve(memoryResources).catch(() => {});
+                  memoryResources = null;
+                }
+              } catch { memoryResources = null; }
+            }
             return after;
           }
           memoryCollection.status = "invalid-measurement";
@@ -379,6 +405,7 @@ export function createPersistentWorkerSession({
           peakRssBytes: getPeakRssBytes(),
           memoryUsage,
           ...(memoryCollection ? { memoryCollection } : {}),
+          ...(memoryResources !== undefined ? { memoryResources } : {}),
           reusedProgram: false,
         };
       }
@@ -409,6 +436,7 @@ export function createPersistentWorkerSession({
         peakRssBytes: getPeakRssBytes(),
         memoryUsage,
         ...(memoryCollection ? { memoryCollection } : {}),
+        ...(memoryResources !== undefined ? { memoryResources } : {}),
         reusedProgram,
       };
     },
@@ -460,9 +488,9 @@ export function createWorkerRunner(options, scratch) {
   };
 }
 
-export function spawnPersistentWorkerClient(options) {
+export function spawnPersistentWorkerClient(options, { spawnProcess = spawn } = {}) {
   const cwd = options.cwd ?? WORKER_DEFAULT_CWD;
-  const child = spawn(process.execPath, [`--max-old-space-size=${options.heapMb}`, "--expose-gc", WORKER_SCRIPT_PATH, "--persistent"], {
+  const child = spawnProcess(process.execPath, [`--max-old-space-size=${options.heapMb}`, "--expose-gc", WORKER_SCRIPT_PATH, "--persistent"], {
     cwd,
     env: { ...process.env, NODE_OPTIONS: withoutHeapOption(process.env.NODE_OPTIONS) },
     stdio: ["pipe", "pipe", "pipe"],
@@ -508,7 +536,7 @@ export function spawnPersistentWorkerClient(options) {
   });
   child.stdin.on("error", () => {});
   child.on("error", (error) => {
-    closed = true;
+    // spawn·kill 오류만으로 살아 있는 프로세스의 종료를 확인할 수 없다.
     finishPending({ failed: true, memoryFailure: false, exit: null, signal: null, message: error.message });
   });
   child.on("close", (code, signal) => {
@@ -533,7 +561,7 @@ export function spawnPersistentWorkerClient(options) {
       await new Promise((resolveClose) => {
         const timer = setTimeout(() => {
           if (!closed) child.kill("SIGKILL");
-          resolveClose();
+          // kill 요청 뒤에도 실제 close 영수증까지 live worker로 계산한다.
         }, 500);
         timer.unref?.();
         child.once("close", () => {
@@ -579,10 +607,10 @@ export function createPersistentWorkerPool(
         return created;
       })();
       const wasReused = client.jobsCompleted > 0;
-      const result = await client.run({ ...job, recycleThresholds });
+      let result = await client.run({ ...job, recycleThresholds });
       if (result.failed) {
-        liveClients.delete(client);
         await client.kill();
+        liveClients.delete(client);
         if (wasReused && (job.phase === "semantic" || job.phase === "verify-snapshot")) {
           onProgress(`재사용 워커 중단(${result.signal ?? result.exit ?? "error"})으로 단일 샤드 새 워커 재시도: ${job.files?.length ?? 1}개`);
           return singleShot(job);
@@ -590,16 +618,31 @@ export function createPersistentWorkerPool(
         return result;
       }
       client.jobsCompleted += 1;
+      const softExceeded = exceedsMemory(result);
+      const headroom = softExceeded ? evaluateWorkerMemoryHeadroom({
+        memoryUsage: result.memoryUsage, resources: result.memoryResources,
+        collection: result.memoryCollection,
+        workerConcurrency: liveClients.size === 1 ? (options.workerConcurrency ?? 1) : liveClients.size,
+      }) : null;
+      const recycle = softExceeded && !headroom.reuse;
+      if (headroom) result = { ...result, memoryHeadroom: headroom };
       if (result.memoryCollection?.attempted) {
         const { before, after, status } = result.memoryCollection;
         const describe = (usage) => `RSS ${(usage.rss / 1024 ** 3).toFixed(2)}GiB · heap ${(usage.heapUsed / 1024 ** 3).toFixed(2)}GiB`;
-        onProgress(`워커 GC(${status}): ${describe(before)} → ${after ? describe(after) : "수거 후 측정 불가"} · 같은 한도로 ${exceedsMemory(result) ? "재활용" : "재사용"}합니다.`);
+        const decision = headroom?.reuse ? "실측 여유로 재사용" : `같은 한도로 ${recycle ? "재활용" : "재사용"}`;
+        onProgress(`워커 GC(${status}): ${describe(before)} → ${after ? describe(after) : "수거 후 측정 불가"} · ${decision}합니다.`);
       }
-      if (exceedsMemory(result)) {
+      if (headroom) {
+        const gib = (bytes) => `${(bytes / 1024 ** 3).toFixed(2)}GiB`;
+        const details = headroom.heapSizeLimitBytes === undefined ? "추가 여유 확인 불가"
+          : `V8 여유 ${gib(headroom.heapHeadroomBytes)}/${gib(headroom.heapReserveBytes)} 이상 필요 · 실제 힙 한도 ${gib(headroom.heapSizeLimitBytes)} · 가용 ${gib(headroom.availableMemoryBytes)}/${gib(headroom.availableReserveBytes)} 이상 필요(process ${gib(headroom.processAvailableBytes)}, host ${gib(headroom.hostAvailableBytes)}) · RSS ${gib(headroom.rssBytes)}/${gib(headroom.rssLimitBytes)} 이하 필요`;
+        onProgress(`워커 GC 후 여유 판단: ${headroom.reuse ? "재사용" : "재활용"}(${headroom.reason}) · ${details} · 프로세스 한도 원시 ${headroom.processLimitType}:${headroom.processLimitValue} (${headroom.processLimitKind})`);
+      }
+      if (recycle) {
         const { rss, heapUsed } = result.memoryUsage;
         onProgress(`워커 메모리 임계치 초과(RSS ${(rss / 1024 ** 3).toFixed(2)}GiB · heap ${(heapUsed / 1024 ** 3).toFixed(2)}GiB)로 다음 샤드 전 워커를 재활용합니다.`);
-        liveClients.delete(client);
         await client.close();
+        liveClients.delete(client);
       } else {
         idleClients.push(client);
       }
@@ -607,9 +650,11 @@ export function createPersistentWorkerPool(
     },
     async closeAll() {
       const targets = [...liveClients];
-      liveClients.clear();
       idleClients.length = 0;
-      await Promise.allSettled(targets.map((client) => client.close()));
+      await Promise.allSettled(targets.map(async (client) => {
+        await client.close();
+        liveClients.delete(client);
+      }));
     },
   };
 }

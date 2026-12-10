@@ -34,7 +34,7 @@
     {
       "scene": 5,
       "title": "제작 도구",
-      "markupSha256": "28292f320061be10a1e6a1613130cdc2f9abdadd6836fa0ed78f68f813472fc8"
+      "markupSha256": "f212452a5744020373912d5b091098f94d2717d226f05466cf407a46e513c3bc"
     },
     {
       "scene": 6,
@@ -139,7 +139,7 @@
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-a.tsx",
-      "sha256": "9c3ad52c0e3503e2a0a3897c4e4c8cf44744b126f106dfb811b50ce64c7b5436"
+      "sha256": "77e35230480f7398f82c2862268c7fd33894dc737c0c6e4480fe527d2b695d61"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-b.tsx",
@@ -162,7 +162,7 @@
       "sha256": "a52a3ac18c5b6af7a5f76099a071a57188eec5d9577c2420c945ffdafc4db980"
     }
   ],
-  "sourceSha256": "6dd632f32c1eacc277e0917335817987e2e3015bb8812a692a7eb4adc19ad3a3",
+  "sourceSha256": "5e6f60459b6b0cb91b89a1b08b5ad05121dd2a38c44e4ede5aaf9bb368f1a709",
   "scenes": [
     {
       "scene": 1,

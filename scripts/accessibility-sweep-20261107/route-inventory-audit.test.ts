@@ -115,15 +115,15 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
     },
   );
 
-  it("현재 라우트 전체(선언 365건, 구체 확장 509건, 와일드카드 위임 5건)를 누락 없이 인벤토리화한다", async () => {
+  it("현재 라우트 전체(선언 367건, 구체 확장 511건, 와일드카드 위임 5건)를 누락 없이 인벤토리화한다", async () => {
     const report = await auditSitewideRouteInventory(REPO_ROOT);
 
-    // 기존 363개 선언에 creator-story-tools와 community-participate가 추가됐다.
-    expect(report.counts.appRouteDeclarations).toBe(365);
+    // 기존 365개 선언에 community-creation-share와 market-cart가 추가됐다.
+    expect(report.counts.appRouteDeclarations).toBe(367);
     // Studio 정본의 /studio/canvas/poser와 캐릭터 호환 주소를 포함하고 중복은 제거한다.
     // MCP·CLI 안내는 편집기 와일드카드와 별개인 /studio/mcp 앱 라우트로 포함한다.
-    // 기존 491개 URL + 앱 경로 2개 + 연출 수업 14개 + 연출 실습·학습 과정 각 1개.
-    expect(report.counts.expandedRoutes).toBe(509);
+    // 기존 509개 URL에 공유 초안과 장바구니의 실제 앱 경로 2개를 더한다.
+    expect(report.counts.expandedRoutes).toBe(511);
     expect(report.counts.wildcardExclusions).toBe(5);
     expect(report.counts.studioRegistrationsAndAliases).toBe(58);
     expect(report.counts.studioManifestRoutes).toBeGreaterThanOrEqual(45);
@@ -154,8 +154,8 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
       expect(fs.statSync(path.join(REPO_ROOT, source)).isFile()).toBe(true);
     }
 
-    expect(report.allExpandedRoutes).toHaveLength(509);
-    expect(new Set(report.allExpandedRoutes).size).toBe(509);
+    expect(report.allExpandedRoutes).toHaveLength(511);
+    expect(new Set(report.allExpandedRoutes).size).toBe(511);
 
     for (const route of report.allExpandedRoutes) {
       expect(route.startsWith("/")).toBe(true);
@@ -179,7 +179,9 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
     expect(report.allExpandedRoutes).toContain("/tech");
     expect(report.allExpandedRoutes).toContain("/community");
     expect(report.allExpandedRoutes).toContain("/community/participate");
+    expect(report.allExpandedRoutes).toContain("/community/share");
     expect(report.allExpandedRoutes).toContain("/market");
+    expect(report.allExpandedRoutes).toContain("/market/cart");
     expect(report.allExpandedRoutes).toContain("/learn");
     expect(report.allExpandedRoutes).toContain("/learn/direction");
     expect(report.allExpandedRoutes).toContain("/learn/paths/direction-practice");
@@ -196,6 +198,24 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
     expect(report.allExpandedRoutes).toContain("/brush-lab");
     expect(report.allExpandedRoutes).toContain("/shaper");
     expect(report.allExpandedRoutes).toContain("/admin/overview");
+  });
+
+  it.each([
+    ["community-creation-share", "/community/share", "community.routes.tsx", "communityRoutes"],
+    ["market-cart", "/market/cart", "market.routes.tsx", "marketRoutes"],
+  ])("%s는 실제 앱 선언의 출처와 함께 빠짐없이 수집한다", async (id, routePath, filename, symbol) => {
+    const inventory = await collectAuditRouteInventory(REPO_ROOT);
+    expect(inventory.entries.filter((entry) => entry.path === routePath)).toEqual([{
+      path: routePath,
+      usesPlaceholder: false,
+      sources: [expect.objectContaining({
+        source: `apps/web/src/app/routes/groups/${filename}`,
+        symbol,
+        kind: "app-route",
+        id,
+        pattern: routePath,
+      })],
+    }]);
   });
 
   it("별도 배열에 선언한 연출 수업 14개의 URL·원본 출처를 모두 수집한다", async () => {

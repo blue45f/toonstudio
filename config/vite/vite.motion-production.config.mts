@@ -16,7 +16,7 @@ export default defineConfig({
     { find: "@/domains/auth/public/session/auth-session-state", replacement: fixture("motion-fixture-auth.ts") },
     { find: "@/platform/api-error", replacement: fixture("motion-fixture-api-error.ts") },
     { find: "@/platform/api", replacement: fixture("motion-fixture-api.ts") },
-    { find: /^\.\/motion-production-store$/, replacement: fixture("motion-fixture-store.ts") },
+    { find: /^\.\/(?:motion-production-store|motion-workflow-storage)$/, replacement: fixture("motion-fixture-store.ts") },
     { find: "@toonstudio/contracts/sha256-portable", replacement: path.join(root, "packages/contracts/src/sha256-portable.ts") },
     { find: "@", replacement: path.join(root, "apps/web/src") },
   ] },

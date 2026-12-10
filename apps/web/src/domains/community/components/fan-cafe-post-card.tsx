@@ -8,6 +8,7 @@ import { countReplies } from "./fan-cafe-tree-utils";
 import { KIND_LABEL } from "./fan-cafe-utils";
 import { MemberBlockButton } from "./member-block-button";
 import { useCommunityAuthorHidden } from "../use-community-visibility";
+import { CommunityPostAttachments } from "../attachments/CommunityPostAttachments";
 
 import type { FanCafePost } from "@/shared/lib/types";
 
@@ -107,6 +108,7 @@ export default function FanPostCard({
 
       <FanPostCardArt title={post.title} images={post.images} />
       <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2">{post.text}</p>
+      <CommunityPostAttachments post={post} />
 
       {post.tags.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-1.5">

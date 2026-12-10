@@ -71,6 +71,10 @@ describe("네이티브 영상 제작 UI", () => {
     await connect();
     const prompt = screen.getByLabelText("장면·움직임 설명 *");
     expect(prompt instanceof HTMLTextAreaElement && prompt.disabled).toBe(true);
+    const director = screen.getByTestId("apply-motion-director-prompt-btn");
+    expect(director instanceof HTMLButtonElement && director.disabled).toBe(true);
+    fireEvent.click(director);
+    expect(prompt instanceof HTMLTextAreaElement && prompt.value).toBe("저장한 지시");
     expect(mocks.start).not.toHaveBeenCalled(); expect(beforeSubmit).not.toHaveBeenCalled();
     const cost = screen.getByRole("checkbox", { name: "선택한 생성 비용이 내 PixVerse API 계정에 청구될 수 있음을 확인했어요." });
     fireEvent.click(cost); fireEvent.click(screen.getByRole("button", { name: "이 설정으로 한 번 생성" }));
@@ -78,6 +82,7 @@ describe("네이티브 영상 제작 UI", () => {
     await waitFor(() => expect(cost instanceof HTMLInputElement && cost.checked).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "흐름 연결을 풀고 직접 제작" }));
     expect(prompt instanceof HTMLTextAreaElement && prompt.disabled).toBe(false);
+    expect(director instanceof HTMLButtonElement && director.disabled).toBe(false);
     fireEvent.change(prompt, { target: { value: "직접 변경" } }); fireEvent.click(cost);
     fireEvent.click(screen.getByRole("button", { name: "이 설정으로 한 번 생성" }));
     await waitFor(() => expect(mocks.start).toHaveBeenLastCalledWith(expect.objectContaining({ beforeSubmit: undefined, payload: expect.objectContaining({ prompt: "직접 변경" }) })));

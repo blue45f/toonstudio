@@ -10,6 +10,7 @@ import { useMotionProductionRuntime, useOptionalMotionProductionRuntime } from "
 import { MotionJobRow } from "./motion-production-job-row";
 import { downloadMotionOriginal } from "./motion-production-original";
 import type { MotionWorkflowRequest } from "./motion-workflow-editor";
+import { MotionDirectorAssistantCard } from "./MotionDirectorAssistantCard";
 
 const FIELD = "min-h-11 min-w-0 w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
@@ -158,6 +159,19 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
     </details>
     {workflowExecution && <div role="status" className="space-y-2 rounded-2xl border border-line bg-card p-3 text-sm"><p>{t("흐름에 연결된 단계", "Linked workflow step")}: {workflowExecution.label}</p><p className="text-fg-2">{t("지시와 원본은 저장한 흐름에 고정돼 있어요. 추가 설정과 비용을 확인한 뒤 실행하세요. 흐름이 바뀌면 다시 준비해야 해요.", "Prompt and source are bound to the saved workflow. Review the remaining settings and cost. Prepare again if the workflow changes.")}</p><button type="button" className={BUTTON} disabled={busy} onClick={() => { setWorkflowExecution(undefined); setConfirmed(false); }}>{t("흐름 연결을 풀고 직접 제작", "Unlink and create manually")}</button></div>}
     <div role="group" aria-label={t("제작 방식", "Production operation")} className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">{MOTION_OPERATIONS.map((item) => <button type="button" key={item.id} aria-pressed={operation === item.id} disabled={busy} onClick={() => select(item.id)} className={BUTTON + (operation === item.id ? " border-accent bg-accent/10" : "")}>{t(item.ko, item.en)}</button>)}</div>
+    {definition.fields.some((f) => ["prompt", "restyle_prompt", "sound_effect_content"].includes(f.name)) ? (
+      <MotionDirectorAssistantCard
+        operation={operation}
+        hasStartAndEndKeyframes={Boolean(fields.first_frame_img?.trim() && fields.last_frame_img?.trim())}
+        busy={busy || Boolean(workflowExecution)}
+        onApplyCompiledPrompt={(compiled) => {
+          const target = ["prompt", "restyle_prompt", "sound_effect_content"].find((name) =>
+            definition.fields.some((f) => f.name === name),
+          );
+          if (target && !workflowExecution?.lockedFields.includes(target)) change(target, compiled);
+        }}
+      />
+    ) : null}
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">{definition.fields.map((field) => <div key={field.name} className={"min-h-11 min-w-0 space-y-1 text-sm text-fg-2" + (field.type === "text" && field.name.includes("prompt") || field.type === "json" ? " sm:col-span-2" : "")}>
       <label htmlFor={id + "-" + field.name} className={field.type === "boolean" ? "inline-flex min-h-11 items-center" : "block"}>{t(field.ko, field.en)}{field.required ? " *" : ""}</label>
       {field.type === "boolean" ? <input id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className="ml-3 h-5 w-5 align-middle" type="checkbox" checked={fields[field.name] === "true"} disabled={busy || workflowExecution?.lockedFields.includes(field.name)} onChange={(event) => change(field.name, String(event.target.checked))} />

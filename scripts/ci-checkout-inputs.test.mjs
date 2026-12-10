@@ -184,6 +184,44 @@ test("접근성 체크아웃은 화면·글꼴·브랜드 영상과 검증 소�
   }
 });
 
+test("Creative 화면은 실제 공간 배경 PNG만 최초 체크아웃하고 다른 대형 자산 제외를 유지한다", async () => {
+  const workflow = parse(await fs.readFile(path.join(root, ".github/workflows/creative-workspace.yml"), "utf8"));
+  const checkout = workflow.jobs["creative-workspace"].steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+  assert.equal(checkout.with.filter, "blob:none");
+  assert.equal(checkout.with["sparse-checkout-cone-mode"], false);
+  const css = await fs.readFile(path.join(root, "apps/web/src/shared/components/workspace/workspace-visual-v3.css"), "utf8");
+  const background = css.match(/:root\[data-campus-district="academy"\]\{[^\n]*--workspace-scene-art:url\('([^']+)'\)/u)?.[1];
+  assert(background, "Creative 공간이 실제로 렌더링하는 배경 URL이 필요합니다.");
+  const retained = ["scripts/creative-workspace-browser.mjs", `apps/web/public${background}`];
+  const omitted = [
+    `apps/web/public${background.replace("background.png", "other.png")}`,
+    "apps/web/public/assets/studio/other/background.png",
+    "apps/web/public/assets/studio/other/texture.webp",
+    "apps/web/public/assets/3d/texture.png", "apps/web/public/scene.glb", "apps/web/public/avatar.vrm",
+  ];
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "creative-checkout-"));
+  const git = (...args) => execFileSync("git", args, {
+    cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: fixtureGitEnvironment(directory),
+  }).trim();
+  try {
+    git("init", "--quiet");
+    for (const file of [...retained, ...omitted]) {
+      await fs.mkdir(path.dirname(path.join(directory, file)), { recursive: true });
+      await fs.writeFile(path.join(directory, file), "fixture\n");
+    }
+    git("add", "--all");
+    const tree = git("write-tree");
+    git("config", "core.sparseCheckout", "true");
+    git("config", "core.sparseCheckoutCone", "false");
+    await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), checkout.with["sparse-checkout"]);
+    git("read-tree", "-mu", tree);
+    for (const file of retained) assert((await fs.stat(path.join(directory, file))).isFile(), file);
+    for (const file of omitted) await assert.rejects(fs.access(path.join(directory, file)), { code: "ENOENT" });
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본을 최초 체크아웃한다", async () => {
   const workflow = await fs.readFile(path.join(root, ".github/workflows/ci.yml"), "utf8");
   const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));

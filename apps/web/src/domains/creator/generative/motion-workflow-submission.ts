@@ -9,15 +9,17 @@ export interface MotionWorkflowSubmissionBoundary {
   readonly preparation: MotionWorkflowExecutionPreparation;
   readonly current: () => boolean;
   readonly draft: () => { readonly graph: MotionWorkflowDocument; readonly dirty: boolean };
-  readonly stored: () => MotionWorkflowDocument | null;
+  readonly stored: () => Promise<MotionWorkflowDocument | null>;
   readonly readState: () => Promise<MotionWorkflowExecutionState>;
   /** 기존 manager.original이 계정·작업·CAS 바이트를 검증한 결과만 전달한다. */
   readonly original: (id: string) => Promise<IncomingGeneratedVideo | null>;
   readonly bind: (reference: MotionWorkflowJobReference) => Promise<void>;
 }
-function assertCurrent(boundary: MotionWorkflowSubmissionBoundary): MotionWorkflowDocument {
+async function assertCurrent(boundary: MotionWorkflowSubmissionBoundary): Promise<MotionWorkflowDocument> {
   if (!boundary.current()) throw new DOMException("Aborted", "AbortError");
-  const { graph, dirty } = boundary.draft(); const saved = boundary.stored();
+  const saved = await boundary.stored();
+  if (!boundary.current()) throw new DOMException("Aborted", "AbortError");
+  const { graph, dirty } = boundary.draft();
   const expected = boundary.preparation.reference;
   if (dirty || !saved || graph.id !== expected.workflowId || saved.id !== expected.workflowId
     || motionWorkflowPathFingerprint(graph, expected.nodeId) !== expected.definitionFingerprint
@@ -27,7 +29,7 @@ function assertCurrent(boundary: MotionWorkflowSubmissionBoundary): MotionWorkfl
   return graph;
 }
 async function assertCurrentInputs(boundary: MotionWorkflowSubmissionBoundary) {
-  const state = await boundary.readState(); const graph = assertCurrent(boundary);
+  const state = await boundary.readState(); const graph = await assertCurrent(boundary);
   if (state.scope !== boundary.scope) throw new Error("다른 계정이나 작품의 실행 기록이에요.");
   const fresh = prepareMotionWorkflowExecution(graph, boundary.preparation.reference.nodeId, state);
   if (JSON.stringify(fresh.reference) !== JSON.stringify(boundary.preparation.reference)) {
@@ -35,10 +37,10 @@ async function assertCurrentInputs(boundary: MotionWorkflowSubmissionBoundary) {
   }
 }
 export async function verifyMotionWorkflowPreparation(boundary: MotionWorkflowSubmissionBoundary): Promise<void> {
-  assertCurrent(boundary);
+  await assertCurrent(boundary);
   await assertCurrentInputs(boundary);
   for (const source of boundary.preparation.sources) {
-    const original = await boundary.original(source.id); assertCurrent(boundary);
+    const original = await boundary.original(source.id); await assertCurrent(boundary);
     if (!original || original.id !== source.id) throw new Error("다음 단계에 전달할 보관 원본을 검증하지 못했어요.");
   }
   await assertCurrentInputs(boundary);
@@ -50,6 +52,6 @@ export function createMotionWorkflowSubmission(boundary: MotionWorkflowSubmissio
     assertMotionWorkflowSubmission(boundary.preparation, job);
     await verifyMotionWorkflowPreparation(boundary);
     await boundary.bind({ ...boundary.preparation.reference, jobId: job.id, jobFingerprint: job.fingerprint });
-    assertCurrent(boundary);
+    await assertCurrent(boundary);
   };
 }

@@ -1,4 +1,4 @@
-import { Copy, Download, Layers, Plus, RefreshCw } from "lucide-react";
+import { Copy, Download, Layers, PenTool, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -15,6 +15,7 @@ interface Props {
   readonly onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring") => void;
   readonly onLayers?: CreativeLayersHandoff | undefined;
   readonly transferKey?: string | undefined;
+  readonly onLineart?: ((artifact: CreativeArtifact) => void) | undefined;
 }
 
 function downloadCreativeArtifact(artifact: CreativeArtifact): void {
@@ -74,7 +75,7 @@ function ArtifactText({ artifact }: { readonly artifact: CreativeArtifact }) {
   </div>;
 }
 
-export function CreativeArtifactGallery({ artifacts, originId, onReuse, onVideo, onLayer, onLayers, transferKey }: Props) {
+export function CreativeArtifactGallery({ artifacts, originId, onReuse, onVideo, onLayer, onLayers, transferKey, onLineart }: Props) {
   const bt = useBilingual("studio.creative.outputs");
   return <div className="min-w-0 space-y-4">
     {artifacts.some((artifact) => artifact.layerIndex !== undefined) ? <CreativeLayerTransferActions key={JSON.stringify([originId, transferKey])} artifacts={artifacts} onLayers={onLayers} /> : null}
@@ -87,7 +88,9 @@ export function CreativeArtifactGallery({ artifacts, originId, onReuse, onVideo,
       {artifact.kind === "video" ? <button type="button" className={CREATIVE_BUTTON} onClick={() => onVideo(artifact, originId)}><Plus size={15} aria-hidden="true" />{bt("영상 편집기로", "Open in video editor")}</button> : artifact.kind === "image" ? <>
         <button type="button" className={CREATIVE_BUTTON} onClick={() => onLayer(artifact, "lineart")}><Layers size={15} aria-hidden="true" />{bt("선화 작업실로", "Continue as line art")}</button>
         <button type="button" className={CREATIVE_BUTTON} onClick={() => onLayer(artifact, "coloring")}><Layers size={15} aria-hidden="true" />{bt("채색 작업실로", "Continue as color")}</button>
+        <button type="button" className={CREATIVE_BUTTON} disabled={!onLineart} onClick={() => onLineart?.(artifact)}><PenTool size={15} aria-hidden="true" />{bt("편집 가능한 선화로 보내기", "Send for editable line art tracing")}</button>
       </> : null}
     </div>
+    {artifact.kind === "image" ? <p className="text-xs leading-5 text-fg-3">{onLineart ? bt("기존 원고를 고른 뒤 현재 페이지에서 단색 선화로 트레이싱해요.", "Choose an existing manuscript, then trace single-color line art on its current page.") : bt("선화 전달은 로그인한 계정에서 사용할 수 있어요. 원본은 다운로드할 수 있어요.", "Sign in to hand off line art. The original remains available to download.")}</p> : null}
   </li>)}</ul></div>;
 }

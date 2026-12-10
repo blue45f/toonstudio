@@ -181,6 +181,10 @@ export async function runMotionWorkflow({ page, base, fixtureModule, result, cap
   await production.getByRole("button", { name: "키 사용", exact: true }).click();
   await page.getByRole("tab", { name: "제작 흐름", exact: true }).click();
   const workflow = page.getByRole("region", { name: "제작 흐름", exact: true });
+  await workflow.getByRole("button", { name: "이전 기기 저장본 가져오기", exact: true }).click();
+  await workflow.getByText("가져올 이전 기기 저장본이 없어요.", { exact: true }).waitFor();
+  const empty = await readMotionState(page);
+  assert.equal(empty.graph, null); assert.equal(empty.revision, null);
   const firstPrompt = "합성 검증: 비 내리는 창가에서 인물이 손을 흔든다.";
   const nextPrompt = "합성 검증: 비 내리는 창가에서 카메라가 천천히 다가간다.";
   await workflow.getByLabel("흐름 제목", { exact: true }).fill("합성 계정의 단계 연결 검증");
@@ -200,6 +204,9 @@ export async function runMotionWorkflow({ page, base, fixtureModule, result, cap
   assert.equal(await cost.isChecked(), false); assert.equal(await submit.isDisabled(), true);
   assert.equal(boundary.evidence.requests.length, 0);
   const ready = await readMotionState(page); assert.equal(ready.jobs.length, 0); assert.equal(ready.references.length, 0);
+  assert.ok(ready.revision);
+  assert.equal(ready.graph.nodes.find((node) => node.kind === "prompt")?.text, firstPrompt);
+  assert.equal(await production.getByTestId("apply-motion-director-prompt-btn").isDisabled(), true);
   await capture(page, result, "motion-step-prepared", '[data-testid="motion-production-panel"]');
   await page.getByRole("tab", { name: "제작 흐름", exact: true }).click(); await description.fill(nextPrompt);
   await page.getByRole("tab", { name: "바로 제작", exact: true }).click();
@@ -209,6 +216,7 @@ export async function runMotionWorkflow({ page, base, fixtureModule, result, cap
   const rejectionNotice = await rejectionAlert.innerText();
   assert.equal(rejectionNotice, "흐름 연결을 확인하지 못해 생성 요청을 보내지 않았어요. 흐름을 저장하고 원본을 확인한 뒤 다시 준비해 주세요.");
   const rejected = await readMotionState(page);
+  assert.equal(rejected.revision, ready.revision); assert.deepEqual(rejected.graph, ready.graph);
   assert.equal(boundary.evidence.requests.length, 0); assert.equal(rejected.jobs.length, 1); assert.equal(rejected.jobs[0].state, "rejected"); assert.equal(rejected.references.length, 0);
   await capture(page, result, "motion-stale-preparation", '[data-testid="motion-production-panel"]');
   await page.getByRole("tab", { name: "제작 흐름", exact: true }).click();
@@ -242,6 +250,9 @@ export async function runMotionWorkflow({ page, base, fixtureModule, result, cap
   assert.ok(ledgerObservation.reads.every((read) => !read.error), "실제 원장의 반복 조회 오류를 보고서에서 확인해 주세요.");
   const accepted = stableReads[0]; assert.ok(accepted);
   for (const snapshot of stableReads) assert.deepEqual(snapshot, accepted, "접수 후 직렬로 세 번 읽은 원장·흐름 참조가 같아야 합니다.");
+  assert.ok(accepted.revision); assert.notEqual(accepted.revision, ready.revision);
+  assert.equal(accepted.graph.id, ready.graph.id);
+  assert.equal(accepted.graph.nodes.find((node) => node.kind === "prompt")?.text, nextPrompt);
   const job = accepted.jobs.find((value) => value.providerId === RECEIPT_ID);
   assert.ok(job, "대기 UI 표시 뒤 실제 원장에 합성 접수 ID가 있어야 합니다."); assert.equal(job.state, "queued");
   assert.equal(accepted.jobs.length, rejected.jobs.length + 1);

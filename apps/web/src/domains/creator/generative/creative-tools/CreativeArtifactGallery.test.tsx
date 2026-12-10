@@ -23,7 +23,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(copyText).mockResolvedValue(true);
 });
-afterEach(() => { cleanup(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("같은 이름의 설명 결과를 교체할 때의 비동기 상태", () => {
   it("새 설명을 읽는 동안 이전 설명을 숨기고 이전 내용을 복사하지 못하게 한다", async () => {
@@ -74,5 +74,26 @@ describe("같은 이름의 설명 결과를 교체할 때의 비동기 상태", 
     fireEvent.click(screen.getByRole("button", { name: "설명 복사" }));
     await screen.findByRole("button", { name: "복사됨" });
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("실제 이미지 결과의 명시적 선화 전달", () => {
+  const artifact: CreativeArtifact = { kind: "image", name: "generated.png", blob: new Blob(["source"], { type: "image/png" }) };
+  beforeEach(() => {
+    vi.stubGlobal("URL", class extends URL { static createObjectURL() { return "blob:gallery-fixture"; } static revokeObjectURL() {} });
+  });
+  it("선화 전달 action은 원본 Blob을 넘기고 기존 작업실·영상 command를 실행하지 않는다", () => {
+    const trace = vi.fn(); const layer = vi.fn(); const video = vi.fn();
+    render(<CreativeArtifactGallery artifacts={[artifact]} originId="job" onReuse={vi.fn()} onVideo={video} onLayer={layer} onLineart={trace} />);
+    expect(trace).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button", { name: "편집 가능한 선화로 보내기" }));
+    expect(trace).toHaveBeenCalledExactlyOnceWith(artifact); expect(layer).not.toHaveBeenCalled(); expect(video).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "다운로드" })).toHaveProperty("disabled", false);
+    expect(screen.getByText(/단색 선화로 트레이싱/u)).toBeTruthy();
+  });
+  it("계정 전달 권한이 없으면 action만 비활성화하고 원본 다운로드를 유지한다", () => {
+    render(gallery(artifact));
+    expect(screen.getByRole("button", { name: "편집 가능한 선화로 보내기" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "다운로드" })).toHaveProperty("disabled", false);
+    expect(screen.getByText(/로그인한 계정/u)).toBeTruthy();
   });
 });

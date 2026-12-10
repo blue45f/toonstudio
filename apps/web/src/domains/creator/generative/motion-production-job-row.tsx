@@ -24,4 +24,3 @@ export function MotionJobRow({ job, manager, busy, handleOriginal, allowEditor =
     {job.state === "submission-unknown" && !job.providerId && <div className="min-w-0 space-y-2"><p className="text-sm leading-6 text-fg-2">{t("같은 요청을 자동으로 다시 보내지 않습니다. 공급자 계정에서 접수 여부와 이 입력의 작업 ID를 확인한 뒤 복구하세요.", "This request is never automatically resubmitted. Confirm acceptance and the matching task ID in your provider account before recovery.")}</p><label htmlFor={id} className="block text-sm">{t("복구할 작업 ID", "Task ID to recover")}<input id={id} className={FIELD + " mt-1"} value={recoverId} inputMode="numeric" maxLength={20} disabled={busy} onChange={(event) => setRecoverId(event.target.value)} /></label><button type="button" className={BUTTON} disabled={busy || !motionResourceIdSchema.safeParse(recoverId).success} onClick={() => void manager.recover(job.id, recoverId)}>{t("ID로 기록 복구", "Recover record by ID")}</button></div>}
   </li>;
 }
-

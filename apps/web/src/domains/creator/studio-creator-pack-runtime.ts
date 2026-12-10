@@ -1,4 +1,4 @@
-
+import { validateStudioMarketplaceProceduralPack } from "./bg3d/studio-marketplace-procedural-reference";
 import {
   STUDIO_BG3D_PROCEDURAL_STARTER_PACK,
   STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID,
@@ -341,7 +341,7 @@ function validateRuntimeDescriptor(pack: StudioCreatorPackDefinition): string[] 
   return issues;
 }
 
-function validateBuiltinEntry(entry: StudioCreatorPackEntry): string[] {
+function validateBuiltinEntry(pack: StudioCreatorPackDefinition, entry: StudioCreatorPackEntry): string[] {
   if (entry.delivery.mode !== "builtin-ref") return [];
   if (entry.kind === "template") {
     const prefix = "studio-scene-template:";
@@ -359,7 +359,7 @@ function validateBuiltinEntry(entry: StudioCreatorPackEntry): string[] {
   if (entry.kind === "3d-preset") {
     return entry.delivery.runtimeRef === STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID
       ? []
-      : ["알 수 없는 내장 3D 팩 참조예요."];
+      : validateStudioMarketplaceProceduralPack(pack, entry);
   }
   return ["이 종류는 builtin-ref 설치를 지원하지 않아요."];
 }
@@ -378,7 +378,7 @@ export function validateStudioCreatorPack(
     }
     issues.push(...contractIssues(pack, entry).map((issue) => `${entry.name}: ${issue}`));
     if (entry.delivery.mode === "builtin-ref") {
-      issues.push(...validateBuiltinEntry(entry).map((issue) => `${entry.name}: ${issue}`));
+      issues.push(...validateBuiltinEntry(pack, entry).map((issue) => `${entry.name}: ${issue}`));
       continue;
     }
     const definition = entry.delivery.definition;

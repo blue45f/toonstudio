@@ -1,7 +1,9 @@
 import { getUserAiSnapshot, subscribeUserAi } from "@/shared/ai/user-ai-store";
 import { userAiJson } from "@/shared/ai/user-ai-transport";
+import { protectUserAiTransmission } from "@/shared/ai/ai-data-transfer-policy";
+import { assertFreeAiConnection } from "@/shared/ai/free-ai-policy";
 import { isOpenAiGptImageModel, normalizeOpenAiLegacyImageBody, normalizeOpenAiLegacyImageForm } from "@/shared/ai/openai-model-compat";
-import type { UserAiConfiguration, UserAiResolvedConnection } from "@/shared/ai/user-ai-types";
+import { validateUserAiBaseUrl, validateUserAiPath, type UserAiConfiguration, type UserAiResolvedConnection } from "@/shared/ai/user-ai-types";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { abortOnStudioComicAuthScopeChange, captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../../ai/studio-comic-auth-scope";
 import { studioPersonalImageRoutes } from "../../ai/studio-ai-personal-image-route";
@@ -11,10 +13,11 @@ import {
   prepareStudioAiRoleReferences, STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS,
   type StudioAiResolvedImageReference,
 } from "../../ai/studio-ai-reference-images";
-import { CREATIVE_LIMITS } from "./creative-workspace-model";
+import { CREATIVE_GENERATION_METADATA_LIMITS, CREATIVE_LIMITS } from "./creative-workspace-model";
 
 const text = (ko: string, en: string) => translateBilingualPair("CreativeGeneration", ko, en);
 export const CREATIVE_REFERENCE_LIMIT = 6;
+export const CREATIVE_COMPARISON_LIMIT = 4;
 export const CREATIVE_PROMPT_LIMIT = CREATIVE_LIMITS.promptCharacters;
 // 과금 후 받은 원본은 보관함 상한보다 커도 안전한 디코드 범위에서 내려받을 수 있게 유지한다.
 const IMAGE_PIXEL_LIMIT = 32 * 1024 * 1024;
@@ -34,6 +37,13 @@ export interface CreativeGeneratedAsset {
 export interface CreativeGenerationCandidate extends CreativeGeneratedAsset {
   readonly id: string;
   readonly ordinal: number;
+  /** 한도를 넘은 응답 모델 ID는 잘라서 출처처럼 기록하지 않고 비워 둔다. */
+  readonly modelMetadataOmitted?: true;
+  readonly comparison?: {
+    readonly routeId: string;
+    readonly routeLabel: string;
+    readonly requestedModel: string;
+  };
 }
 /** 생성 원본을 축소하거나 버리지 않고 보관함에 저장 가능한 크기만 구분한다. */
 export function creativeCandidateFitsBoard(image: Pick<CreativeGeneratedAsset, "width" | "height">): boolean {
@@ -55,6 +65,20 @@ export interface CreativeGenerationOutcome {
   readonly status: "completed" | "failed" | "cancelled";
   readonly candidates: readonly CreativeGenerationCandidate[];
   readonly error?: string;
+}
+export interface CreativeComparisonRequest extends Omit<CreativeGenerationRequest, "routeId" | "count"> {
+  readonly routeIds: readonly string[];
+}
+export interface CreativeComparisonRoute {
+  readonly routeId: string;
+  readonly label: string;
+  readonly model: string;
+  readonly status: "pending" | "running" | "completed" | "failed" | "cancelled" | "not-run";
+  readonly candidateId?: string;
+  readonly error?: string;
+}
+export interface CreativeComparisonOutcome extends CreativeGenerationOutcome {
+  readonly routes: readonly CreativeComparisonRoute[];
 }
 export interface CreativeImageCapabilities {
   readonly referenceLimit: number;
@@ -95,15 +119,16 @@ function validateRaster(dataUrl: string): { blob: Blob; mimeType: "image/png" | 
   return { blob, mimeType: inspected.data.mimeType };
 }
 
-/** 출력도 실제 디코딩해 크기를 읽는다. 요청 크기를 출력의 실제 크기처럼 기록하지 않는다. */
-export async function decodeCreativeImage(dataUrl: string, signal?: AbortSignal): Promise<{ width: number; height: number }> {
+interface DecodedCreativeRaster { readonly blob: Blob; readonly width: number; readonly height: number }
+/** 서명·실제 크기를 확인한 같은 Blob을 참조 전송에서도 사용한다. */
+async function decodeCreativeRaster(dataUrl: string, signal?: AbortSignal): Promise<DecodedCreativeRaster> {
   assertNotAborted(signal);
   const { blob, mimeType } = validateRaster(dataUrl);
   if (!await matchesStudioAiReferenceImageSignature(blob, mimeType)) {
     throw new Error(text("이미지 파일 내용이 형식과 일치하지 않아요.", "Image bytes do not match their declared format."));
   }
   assertNotAborted(signal);
-  return new Promise((resolve, reject) => {
+  const dimensions = await new Promise<{ width: number; height: number }>((resolve, reject) => {
     const image = new Image();
     let settled = false;
     const finish = (error?: Error) => {
@@ -131,6 +156,13 @@ export async function decodeCreativeImage(dataUrl: string, signal?: AbortSignal)
     if (signal?.aborted) { abort(); return; }
     image.src = dataUrl;
   });
+  return { blob, ...dimensions };
+}
+
+/** 출력도 실제 디코딩해 크기를 읽는다. 요청 크기를 출력의 실제 크기처럼 기록하지 않는다. */
+export async function decodeCreativeImage(dataUrl: string, signal?: AbortSignal): Promise<{ width: number; height: number }> {
+  const { width, height } = await decodeCreativeRaster(dataUrl, signal);
+  return { width, height };
 }
 
 export async function readCreativeReferenceFile(file: File, signal?: AbortSignal): Promise<string> {
@@ -165,11 +197,14 @@ export async function readCreativeReferenceFile(file: File, signal?: AbortSignal
   return dataUrl;
 }
 
-async function referenceForm(
+interface PreparedCreativeReferences {
+  readonly prompt: string;
+  readonly images: readonly { readonly blob: Blob; readonly filename: string }[];
+}
+async function prepareReferencePayload(
   request: CreativeGenerationRequest,
-  model: string,
   signal: AbortSignal,
-): Promise<FormData> {
+): Promise<PreparedCreativeReferences> {
   const prepared = prepareStudioAiRoleReferences(request.references);
   if (!prepared.ok) throw new Error(prepared.error);
   if (prepared.data.length !== request.references.length) {
@@ -200,27 +235,32 @@ async function referenceForm(
   if (totalBytes > STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxTotalDecodedBytes) {
     throw new Error(text("참조 이미지의 합계는 50MB를 넘을 수 없어요.", "Reference images must total no more than 50 MB."));
   }
-  const form = new FormData();
+  const images: { readonly blob: Blob; readonly filename: string }[] = [];
   for (const [index, binding] of ordered.entries()) {
     assertNotAborted(signal);
     const reference = referencesById.get(binding.referenceId);
     if (!reference) throw new Error(text("참조 연결을 확인할 수 없어요.", "A reference binding is missing."));
-    await decodeCreativeImage(reference.dataUrl, signal);
+    const { blob } = await decodeCreativeRaster(reference.dataUrl, signal);
     assertNotAborted(signal);
-    const { blob } = validateRaster(reference.dataUrl);
     const extension = blob.type === "image/jpeg" ? "jpg" : blob.type === "image/webp" ? "webp" : "png";
-    form.append("image[]", blob, String(index + 1) + "-" + binding.role + "." + extension);
+    images.push(Object.freeze({ blob, filename: String(index + 1) + "-" + binding.role + "." + extension }));
   }
+  return Object.freeze({ prompt, images: Object.freeze(images) });
+}
+
+function referenceForm(prepared: PreparedCreativeReferences, model: string, aspect: CreativeImageAspect): FormData {
+  const form = new FormData();
+  for (const { blob, filename } of prepared.images) form.append("image[]", blob, filename);
   form.set("model", model);
-  form.set("prompt", prompt);
+  form.set("prompt", prepared.prompt);
   form.set("n", "1");
-  const size = creativeImageCapabilities(model).sizes[request.aspect];
+  const size = creativeImageCapabilities(model).sizes[aspect];
   if (size) form.set("size", size);
   normalizeOpenAiLegacyImageForm(model, form);
   return form;
 }
 
-function imageResponse(response: unknown, fallbackModel: string): { dataUrl: string; model: string } {
+function imageResponse(response: unknown, fallbackModel: string): { dataUrl: string; model: string; modelMetadataOmitted?: true } {
   if (!response || typeof response !== "object" || !("data" in response) || !Array.isArray(response.data)) {
     throw new Error(text("응답에 이미지가 없어요.", "The response contains no image."));
   }
@@ -238,8 +278,116 @@ function imageResponse(response: unknown, fallbackModel: string): { dataUrl: str
       : prefix.startsWith("RIFF") && prefix.slice(8, 12) === "WEBP" ? "image/webp" : null;
   if (!mime) throw new Error(text("지원하지 않는 이미지 응답이에요.", "The returned image format is unsupported."));
   const model = "model" in response && typeof response.model === "string" && response.model.trim()
-    ? response.model.trim().slice(0, 200) : fallbackModel;
-  return { dataUrl: "data:" + mime + ";base64," + b64, model };
+    ? response.model.trim() : fallbackModel.trim();
+  const dataUrl = "data:" + mime + ";base64," + b64;
+  return model.length <= CREATIVE_GENERATION_METADATA_LIMITS.model
+    ? { dataUrl, model } : { dataUrl, model: "", modelMetadataOmitted: true };
+}
+
+/** 여러 요청도 같은 계정과 설정에서 시작하고 끝내며 호출 사이의 변경을 허용하지 않는다. */
+function createGenerationScope(signal?: AbortSignal) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener("abort", abort, { once: true });
+  if (signal?.aborted) abort();
+  const auth = captureStudioComicAuthScope();
+  const snapshot = getUserAiSnapshot();
+  const stopAuthWatch = abortOnStudioComicAuthScopeChange(auth, controller);
+  const stopSettingsWatch = subscribeUserAi(() => { if (getUserAiSnapshot().revision !== snapshot.revision) abort(); });
+  const isCancelled = () => controller.signal.aborted || !studioComicAuthScopeIsCurrent(auth)
+    || getUserAiSnapshot().revision !== snapshot.revision;
+  const current = () => {
+    if (isCancelled()) abort();
+    assertNotAborted(controller.signal);
+  };
+  let references: Promise<PreparedCreativeReferences> | null = null;
+  return {
+    snapshot, signal: controller.signal, current, isCancelled,
+    // 한 작업의 입력은 고정되어 있다. 모델별 FormData는 불변 Blob을 공유하며 다시 디코딩하지 않는다.
+    references: (request: CreativeGenerationRequest) => {
+      current(); references ??= prepareReferencePayload(request, controller.signal); return references;
+    },
+    dispose: () => { references = null; signal?.removeEventListener("abort", abort); stopAuthWatch(); stopSettingsWatch(); },
+  };
+}
+type GenerationScope = ReturnType<typeof createGenerationScope>;
+interface PreparedGeneration {
+  readonly connection: UserAiResolvedConnection;
+  readonly path: string;
+  readonly body: unknown;
+  readonly provider: string;
+  readonly prompt: string;
+  readonly count: number;
+}
+
+/** 실제 전송과 같은 입력·경로·비용·개인정보 검증을 요청을 보내기 전에 마친다. */
+async function prepareGeneration(
+  request: CreativeGenerationRequest,
+  connection: UserAiResolvedConnection,
+  scope: GenerationScope,
+): Promise<PreparedGeneration> {
+  scope.current();
+  if (!request.prompt.trim() || request.prompt.length > CREATIVE_PROMPT_LIMIT
+    || !Number.isSafeInteger(request.count) || request.count < 1 || request.count > 4) {
+    throw new Error(text("지시문과 후보 수(1~4개)를 확인하세요.", "Check the prompt and candidate count (1–4)."));
+  }
+  if (!["auto", "square", "portrait", "landscape"].includes(request.aspect) || request.seed !== undefined) {
+    throw new Error(text("현재 연결은 이 비율 또는 시드 설정을 지원하지 않아요.", "This aspect ratio or seed setting is not supported."));
+  }
+  if (!connection.imageModel.trim() || connection.imageModel.trim().length > CREATIVE_GENERATION_METADATA_LIMITS.model) {
+    throw new Error(text("이미지 모델 ID가 저장 가능한 길이를 넘었어요. AI 설정의 모델을 확인하세요.", "The image model ID exceeds the supported metadata limit. Check the model in AI settings."));
+  }
+  const capabilities = creativeImageCapabilities(connection.imageModel);
+  if (!Array.isArray(request.references) || request.references.length > capabilities.referenceLimit) {
+    throw new Error(text("현재 모델은 이 참조 구성을 지원하지 않아요. 이미지 모델이나 참조를 바꾸세요.", "This model does not support these references. Change the model or references."));
+  }
+  if (request.aspect !== "auto" && !capabilities.sizes[request.aspect]) {
+    throw new Error(text("현재 모델에서 확인된 이미지 크기가 아니에요.", "This image size has not been verified for the selected model."));
+  }
+  const provider = new URL(validateUserAiBaseUrl(connection.baseUrl)).hostname;
+  if (provider.length > CREATIVE_GENERATION_METADATA_LIMITS.provider) {
+    throw new Error(text("이미지 제공자 주소가 저장 가능한 길이를 넘었어요. AI 설정을 확인하세요.", "The image provider hostname exceeds the supported metadata limit. Check AI settings."));
+  }
+  const path = validateUserAiPath(request.references.length ? connection.imageEditPath : connection.imageGenerationPath);
+  assertFreeAiConnection(connection, "image");
+  const captured = { ...request, prompt: request.prompt.trim(), references: request.references.map(reference => ({ ...reference })) };
+  const body = captured.references.length
+    ? referenceForm(await scope.references(captured), connection.imageModel, captured.aspect)
+    : normalizeOpenAiLegacyImageBody(connection.imageModel, {
+      model: connection.imageModel, prompt: captured.prompt, n: 1, response_format: "b64_json",
+      ...(capabilities.sizes[captured.aspect] ? { size: capabilities.sizes[captured.aspect] } : {}),
+    });
+  scope.current();
+  return { connection, path, body: protectUserAiTransmission(connection, path, "POST", body, {}), provider, prompt: captured.prompt, count: captured.count };
+}
+
+async function requestCandidate(
+  prepared: PreparedGeneration,
+  scope: GenerationScope,
+  batchId: string,
+  ordinal: number,
+): Promise<CreativeGenerationCandidate> {
+  scope.current();
+  const { connection } = prepared;
+  const response = await userAiJson("image", prepared.path, prepared.body,
+    { connection, connectionId: connection.id, revision: scope.snapshot.revision, signal: scope.signal });
+  scope.current();
+  const result = imageResponse(response, connection.imageModel);
+  const dimensions = await decodeCreativeImage(result.dataUrl, scope.signal);
+  scope.current();
+  return {
+    id: batchId + "-" + String(ordinal), ordinal,
+    dataUrl: result.dataUrl, ...dimensions, provider: prepared.provider, model: result.model, prompt: prepared.prompt,
+    ...(result.modelMetadataOmitted ? { modelMetadataOmitted: true as const } : {}),
+    name: prepared.prompt.slice(0, 60) + " · " + String(ordinal),
+  };
+}
+function generationError(error: unknown): string {
+  return error instanceof Error ? error.message
+    : text("이미지 생성에 실패했어요. 설정을 확인하고 다시 시도하세요.", "Image generation failed. Check settings and try again.");
+}
+class CreativeComparisonProgressError extends Error {
+  constructor(cause: unknown) { super(generationError(cause), { cause }); this.name = "CreativeComparisonProgressError"; }
 }
 
 /** 한 후보당 현재 경로를 한 번만 호출한다. 실패·취소 뒤 후보나 다른 공급자를 자동 호출하지 않는다. */
@@ -248,73 +396,103 @@ export async function generateCreativeCandidates(
   options: { readonly signal?: AbortSignal; readonly onCandidate?: (candidate: CreativeGenerationCandidate) => void } = {},
 ): Promise<CreativeGenerationOutcome> {
   const candidates: CreativeGenerationCandidate[] = [];
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  options.signal?.addEventListener("abort", abort, { once: true });
-  if (options.signal?.aborted) abort();
-  const auth = captureStudioComicAuthScope();
-  const snapshot = getUserAiSnapshot();
-  const stopAuthWatch = abortOnStudioComicAuthScopeChange(auth, controller);
-  const stopSettingsWatch = subscribeUserAi(() => { if (getUserAiSnapshot().revision !== snapshot.revision) abort(); });
-  const current = () => {
-    if (!studioComicAuthScopeIsCurrent(auth) || getUserAiSnapshot().revision !== snapshot.revision) abort();
-    assertNotAborted(controller.signal);
-  };
+  const scope = createGenerationScope(options.signal);
   try {
-    current();
-    if (!request.prompt.trim() || request.prompt.length > CREATIVE_PROMPT_LIMIT
-      || !Number.isSafeInteger(request.count) || request.count < 1 || request.count > 4) {
-      throw new Error(text("지시문과 후보 수(1~4개)를 확인하세요.", "Check the prompt and candidate count (1–4)."));
-    }
-    if (!["auto", "square", "portrait", "landscape"].includes(request.aspect) || request.seed !== undefined) {
-      throw new Error(text("현재 연결은 이 비율 또는 시드 설정을 지원하지 않아요.", "This aspect ratio or seed setting is not supported."));
-    }
-    const selected = creativeGenerationRoutes(snapshot.configuration).find(route => route.routeId === request.routeId);
+    scope.current();
+    const selected = creativeGenerationRoutes(scope.snapshot.configuration).find(route => route.routeId === request.routeId);
     if (!selected) throw new Error(text("사용 가능한 이미지 AI가 없어요. AI 설정을 확인하세요.", "No image AI is available. Check AI settings."));
-    const connection = structuredClone(selected);
-    const capabilities = creativeImageCapabilities(connection.imageModel);
-    if (!Array.isArray(request.references) || request.references.length > capabilities.referenceLimit) {
-      throw new Error(text("현재 모델은 이 참조 구성을 지원하지 않아요. 이미지 모델이나 참조를 바꾸세요.", "This model does not support these references. Change the model or references."));
-    }
-    if (request.aspect !== "auto" && !capabilities.sizes[request.aspect]) {
-      throw new Error(text("현재 모델에서 확인된 이미지 크기가 아니에요.", "This image size has not been verified for the selected model."));
-    }
-    const references = request.references.map(reference => ({ ...reference }));
-    const captured = { ...request, prompt: request.prompt.trim(), references };
-    const body = references.length
-      ? await referenceForm(captured, connection.imageModel, controller.signal)
-      : normalizeOpenAiLegacyImageBody(connection.imageModel, {
-        model: connection.imageModel, prompt: captured.prompt, n: 1, response_format: "b64_json",
-        ...(capabilities.sizes[captured.aspect] ? { size: capabilities.sizes[captured.aspect] } : {}),
-      });
-    current();
-    const provider = new URL(connection.baseUrl).hostname;
+    const prepared = await prepareGeneration(request, structuredClone(selected), scope);
     const batchId = crypto.randomUUID();
-    for (let index = 0; index < captured.count; index += 1) {
-      current();
-      const response = await userAiJson("image", references.length ? connection.imageEditPath : connection.imageGenerationPath,
-        body, { connection, connectionId: connection.id, revision: snapshot.revision, signal: controller.signal });
-      current();
-      const result = imageResponse(response, connection.imageModel);
-      const dimensions = await decodeCreativeImage(result.dataUrl, controller.signal);
-      current();
-      const candidate: CreativeGenerationCandidate = {
-        id: batchId + "-" + String(index + 1), ordinal: index + 1,
-        dataUrl: result.dataUrl, ...dimensions, provider, model: result.model, prompt: captured.prompt,
-        name: captured.prompt.slice(0, 60) + " · " + String(index + 1),
-      };
+    for (let index = 0; index < prepared.count; index += 1) {
+      const candidate = await requestCandidate(prepared, scope, batchId, index + 1);
       candidates.push(candidate);
       options.onCandidate?.(candidate);
     }
     return { status: "completed", candidates };
   } catch (error) {
-    if (controller.signal.aborted || !studioComicAuthScopeIsCurrent(auth)) return { status: "cancelled", candidates };
-    return { status: "failed", candidates, error: error instanceof Error
-      ? error.message : text("이미지 생성에 실패했어요. 설정을 확인하고 다시 시도하세요.", "Image generation failed. Check settings and try again.") };
+    if (scope.isCancelled()) return { status: "cancelled", candidates };
+    return { status: "failed", candidates, error: generationError(error) };
   } finally {
-    options.signal?.removeEventListener("abort", abort);
-    stopAuthWatch();
-    stopSettingsWatch();
+    scope.dispose();
+  }
+}
+
+/** 사용자가 고른 경로만 모두 검증한 뒤 하나씩 호출한다. 실패한 다음 경로는 실행하지 않는다. */
+export async function compareCreativeCandidates(
+  request: CreativeComparisonRequest,
+  options: {
+    readonly signal?: AbortSignal;
+    readonly onCandidate?: (candidate: CreativeGenerationCandidate) => void;
+    readonly onProgress?: (routes: readonly CreativeComparisonRoute[]) => void;
+  } = {},
+): Promise<CreativeComparisonOutcome> {
+  const candidates: CreativeGenerationCandidate[] = [];
+  const scope = createGenerationScope(options.signal);
+  let routes: CreativeComparisonRoute[] = [];
+  let activeIndex: number | null = null;
+  let observer = options.onProgress;
+  const publish = (): CreativeComparisonProgressError | null => {
+    if (!observer) return null;
+    try { observer(routes.map(route => ({ ...route }))); return null; }
+    catch (cause) { observer = undefined; return new CreativeComparisonProgressError(cause); }
+  };
+  const requireProgress = () => { const error = publish(); if (error) throw error; };
+  try {
+    if (!Array.isArray(request.routeIds) || request.routeIds.length < 2 || request.routeIds.length > CREATIVE_COMPARISON_LIMIT
+      || request.routeIds.some(routeId => typeof routeId !== "string" || !routeId.trim() || routeId.length > 512)
+      || new Set(request.routeIds).size !== request.routeIds.length) {
+      throw new Error(text("비교할 모델을 중복 없이 2~4개 선택하세요.", "Select 2–4 different model routes to compare."));
+    }
+    const routeIds = [...request.routeIds];
+    const available = creativeGenerationRoutes(scope.snapshot.configuration);
+    const connections = routeIds.map(routeId => {
+      const selected = available.find(route => route.routeId === routeId);
+      return selected ? structuredClone(selected) : undefined;
+    });
+    routes = routeIds.map((routeId, index) => ({
+      routeId, label: connections[index]?.label ?? text("사용할 수 없는 모델", "Unavailable model"),
+      model: connections[index]?.imageModel ?? "", status: "pending",
+    }));
+    // 콜백이나 디코딩 대기 중 원본 요청이 바뀌어도 비교 입력은 달라지지 않는다.
+    const captured = { ...request, references: Array.isArray(request.references) ? request.references.map(reference => ({ ...reference })) : request.references };
+    requireProgress(); scope.current();
+    const prepared: PreparedGeneration[] = [];
+    for (const [index, routeId] of routeIds.entries()) {
+      activeIndex = index;
+      scope.current();
+      const connection = connections[index];
+      if (!connection) throw new Error(text("선택한 이미지 모델을 사용할 수 없어요. AI 설정을 확인하세요.", "A selected image model is unavailable. Check AI settings."));
+      prepared.push(await prepareGeneration({ ...captured, routeId, count: 1 }, connection, scope));
+    }
+    activeIndex = null;
+    const batchId = crypto.randomUUID();
+    for (const [index, item] of prepared.entries()) {
+      scope.current(); activeIndex = index;
+      routes = routes.map((route, position) => position === index ? { ...route, status: "running" } : route);
+      requireProgress(); scope.current();
+      const result = await requestCandidate(item, scope, batchId, index + 1);
+      const candidate: CreativeGenerationCandidate = { ...result, comparison: {
+        routeId: item.connection.routeId, routeLabel: item.connection.label, requestedModel: item.connection.imageModel,
+      } };
+      candidates.push(candidate);
+      routes = routes.map((route, position) => position === index ? { ...route, status: "completed", candidateId: candidate.id } : route);
+      options.onCandidate?.(candidate);
+      requireProgress(); activeIndex = null;
+    }
+    scope.current();
+    return { status: "completed", candidates, routes };
+  } catch (error) {
+    const stopped = !(error instanceof CreativeComparisonProgressError) && scope.isCancelled();
+    const message = generationError(error);
+    routes = routes.map((route, index) => route.status === "completed" ? route : index === activeIndex
+      ? { ...route, status: stopped ? "cancelled" : "failed", ...(stopped ? {} : { error: message }) }
+      : { ...route, status: "not-run" });
+    // 실패한 관찰자는 다시 부르지 않는다. 오류 상태 알림에서 처음 실패해도 결과는 반환한다.
+    const observerError = publish();
+    return { status: observerError ? "failed" : stopped ? "cancelled" : "failed", candidates, routes,
+      ...(observerError ? { error: observerError.message } : stopped ? {} : { error: message }) };
+  } finally {
+    scope.dispose();
   }
 }
 

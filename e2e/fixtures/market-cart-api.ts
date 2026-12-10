@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 import { createHash } from "node:crypto";
 
 import { creatorMarketplaceStudioPackId } from "../../apps/web/src/shared/lib/creator-marketplace-package-identity";

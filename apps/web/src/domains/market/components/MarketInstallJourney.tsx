@@ -32,6 +32,7 @@ function actionTitle(
   if (handoff.mode === "open-template-catalog") return "템플릿 카탈로그 열기";
   if (handoff.mode === "open-3d-background-catalog") return "3D 배경 카탈로그 열기";
   if (handoff.mode === "open-3d-asset-library") return "3D 소재 라이브러리 열기";
+  if (handoff.mode === "prepare-3d-scene") return handoff.actionLabel;
   if (snapshot.state === "update-available") {
     return `기기 설치를 v${record.resourceVersion}로 업데이트`;
   }

@@ -42,7 +42,7 @@ export const MARKET_BROWSER_BOUNDARY_SCENARIOS = Object.freeze([
 export const MARKET_BROWSER_VISUAL_SCENARIO = "원본 마켓의 장바구니·정렬·상세 화면과 키보드 동작을 확인한다";
 export const MARKET_BROWSER_VISUAL_STATES = Object.freeze(["cart", "helpful-catalog", "resource-detail"]);
 export const MARKET_BROWSER_STATE_SCENARIO = "장바구니 오류·재시도·결제 중지·빈 상태의 접근성을 확인한다";
-export const MARKET_BROWSER_CART_STATES = Object.freeze(["cart-quote-error", "cart-checkout-disabled", "cart-empty"]);
+export const MARKET_BROWSER_CART_STATES = Object.freeze(["cart-quote-error", "cart-checkout-disabled", "cart-empty", "cart-empty-readable"]);
 
 const FUNCTIONAL_FILE = "market-cart.spec.ts";
 const BOUNDARY_FILE = "market-cart-boundaries.spec.ts";

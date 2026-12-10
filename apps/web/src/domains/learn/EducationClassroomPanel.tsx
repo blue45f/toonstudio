@@ -27,6 +27,7 @@ import {
   type RubricAxisId,
 } from "./classroom-critique-catalog";
 import { EducationPortfolioExportSection } from "./EducationPortfolioExportSection";
+import { EducationConversationSection } from "./EducationConversationSection";
 import { FiveAxisRubricVisualizer } from "./LearnVisualDiagrams";
 import {
   parseClassroomPlan,
@@ -409,6 +410,7 @@ export function EducationClassroomPanel({
       className="academy-education-classroom"
       aria-labelledby="academy-education-classroom-title"
     >
+      <EducationConversationSection classId={classId} />
       <div className="mb-3 flex items-center gap-3 rounded-xl border border-line bg-panel p-2.5">
         <img
           src="/brand/illustrated-20260928/background-classroom-640.webp"

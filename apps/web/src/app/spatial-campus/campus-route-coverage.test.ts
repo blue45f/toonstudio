@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { STUDIO_ROUTE_REGISTRY } from "@/domains/creator/studio-route-registry";
-import { CAMPUS_ROUTE_DISTRICTS, campusBinding, campusProtectedSearch } from "@/shared/lib/spatial-campus/campus-bindings";
+import { CAMPUS_ROUTE_DISTRICTS, campusBinding, campusOwnsFrame, campusProtectedSearch } from "@/shared/lib/spatial-campus/campus-bindings";
 import { CAMPUS_DISTRICTS } from "@/shared/lib/spatial-campus/campus-model";
 
 const directory = fileURLToPath(new URL("../routes/groups/", import.meta.url));
@@ -51,12 +51,24 @@ describe("campus route authority coverage", () => {
     expect(campusBinding("community-participate", "/community/participate"))
       .toEqual({ routeId: "community-participate", districtId: "gallery", surface: "room", private: false });
   });
-  it("covers all fourteen market routes without inventing checkout capability", () => {
+  it("마켓 경로 15개를 모두 분류하고 결제와 개인 장바구니의 보호를 유지한다", () => {
     const market = routes.filter((route) => route.id.startsWith("market-"));
-    expect(market).toHaveLength(14);
+    expect(market).toHaveLength(15);
     for (const route of market) expect(campusBinding(route.id, route.path)?.districtId).toBe("market");
     expect(campusBinding("market-checkout", "/market/checkout/item")?.surface).toBe("protected");
     expect(campusBinding("market-orders", "/market/orders")?.surface).toBe("protected");
+    expect(campusBinding("market-cart", "/market/cart")?.surface).toBe("protected");
+  });
+  it.each([
+    ["community-creation-share", "/community/share", "gallery"],
+    ["market-cart", "/market/cart", "market"],
+  ] as const)("%s의 개인 상태는 공개 캠퍼스 방과 분리한다", (id, pathname, districtId) => {
+    expect(routes.find((route) => route.id === id)).toEqual({ id, path: pathname });
+    const expected = { routeId: id, districtId, surface: "protected", private: true };
+    expect(campusBinding(id, pathname)).toEqual(expected);
+    expect(campusBinding(id, pathname.toUpperCase())).toEqual(expected);
+    expect(campusBinding(id, pathname, "?shareToken=private-token")).toEqual(expected);
+    expect(campusOwnsFrame(campusBinding(id, pathname))).toBe(false);
   });
   it("does not turn an unknown future route into a fake plaza page", () => {
     expect(campusBinding("future-unregistered", "/unknown")).toBeNull();
@@ -114,14 +126,18 @@ describe("campus route authority coverage", () => {
     expect(campusBinding("engagement-taste-onboarding", "/onboarding/taste")?.surface).toBe("protected");
   });
   it.each([
-    ["team-people-detail", "/team/people/workspace-1"],
-    ["production-project-overview", "/production/project/project-1"],
-    ["creator-studio-home", "/studio"],
-    ["account-messages", "/messages"],
-    ["collaboration-workspace", "/collaborate/workspace"],
-    ["community-promote-moderation", "/community/promote/moderation"],
-  ])("대소문자 별칭도 %s의 가림·보호 경계를 유지한다", (id, pathname) => {
-    expect(campusBinding(id, pathname.toUpperCase())).toEqual(campusBinding(id, pathname));
+    ["team-people-detail", "/team/people/workspace-1", true],
+    ["production-project-overview", "/production/project/project-1", true],
+    ["creator-studio-home", "/studio", true],
+    ["account-messages", "/messages", true],
+    ["collaboration-workspace", "/collaborate/workspace", true],
+    ["community-promote-moderation", "/community/promote/moderation", false],
+    ["community-post", "/community/post/studio", false],
+    ["community-post", "/community/post/production", false],
+  ] as const)("대소문자 별칭도 %s의 가림·보호 경계를 유지한다", (id, pathname, privateRoute) => {
+    const binding = campusBinding(id, pathname);
+    expect(binding).toMatchObject({ private: privateRoute });
+    expect(campusBinding(id, pathname.toUpperCase())).toEqual(binding);
   });
   it.each(["token", "shareToken", "reviewToken", "presentationToken", "invite", "credential", "code", "state"])("isolates %s before showing any world or return target", (key) => {
     expect(campusProtectedSearch(`?${key}=secret`)).toBe(true);

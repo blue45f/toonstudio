@@ -1,7 +1,7 @@
 import { MOTION_OPERATIONS, type MotionJob, type MotionOperation } from "./motion-production-contract";
 import {
   importMotionWorkflow, invalidateMotionWorkflowFrom, planMotionWorkflowExecution,
-  serializeMotionWorkflow, validateMotionWorkflow,
+  validateMotionWorkflow,
   type MotionWorkflowDocument, type MotionWorkflowNode,
 } from "./motion-workflow";
 
@@ -18,7 +18,7 @@ export interface MotionWorkflowRequest extends MotionWorkflowPreparation {
     readonly beforeSubmit: (job: MotionJob) => Promise<void>;
   };
 }
-export type MotionWorkflowDefinitionStorage = Pick<Storage, "getItem" | "setItem">;
+export type MotionWorkflowDefinitionStorage = Pick<Storage, "getItem">;
 export const MOTION_WORKFLOW_NODE_KINDS = ["prompt", "image", "video", "audio", "generate", "edit", "export"] as const;
 
 export function createMotionWorkflow(): MotionWorkflowDocument {
@@ -85,18 +85,11 @@ export function motionWorkflowStorageKey(ownerId: string, projectId: string): st
   return "toonstudio.motion-workflow:" + JSON.stringify([ownerId, projectId]);
 }
 
-/** 읽기 실패 시 호출자가 새 초안을 보여 주더라도 기존 저장값을 덮어쓰지 않는다. */
+/** 사용자가 명시적으로 가져오는 이전 기기 저장본만 읽는다. 제품 초기 로드와 저장은 SQLite를 사용한다. */
 export function loadMotionWorkflowDefinition(storage: MotionWorkflowDefinitionStorage, ownerId: string, projectId: string): MotionWorkflowDocument | null {
   const key = motionWorkflowStorageKey(ownerId, projectId);
   let raw: string | null;
   try { raw = storage.getItem(key); }
   catch { throw new Error("이 브라우저의 제작 흐름 저장 공간을 읽지 못했어요."); }
   return raw === null ? null : importMotionWorkflow(raw);
-}
-
-export function saveMotionWorkflowDefinition(storage: MotionWorkflowDefinitionStorage, ownerId: string, projectId: string, graph: unknown): void {
-  const key = motionWorkflowStorageKey(ownerId, projectId);
-  const raw = serializeMotionWorkflow(graph);
-  try { storage.setItem(key, raw); if (storage.getItem(key) !== raw) throw new Error("저장한 흐름이 달라요."); }
-  catch { throw new Error("제작 흐름을 저장하지 못했어요. 저장 공간을 확인하거나 JSON 파일로 내보내 주세요."); }
 }

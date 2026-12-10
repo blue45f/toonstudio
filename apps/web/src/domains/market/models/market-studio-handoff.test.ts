@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildCreatorMarketplaceProceduralRecord, CREATOR_MARKETPLACE_PROCEDURAL_RECIPES } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 
 import {
   marketStudioHandoff,
@@ -13,6 +14,19 @@ import type { CreatorMarketplaceResourceKind } from "@/shared/lib/creator-market
 const RESOURCE_ID = "10000000-0000-4000-8000-000000000001";
 
 describe("market Studio handoff", () => {
+  it.each(CREATOR_MARKETPLACE_PROCEDURAL_RECIPES)("$key: 승인된 단일 소재의 장면 준비와 컷 삽입을 구분한다", (recipe) => {
+    const record = buildCreatorMarketplaceProceduralRecord(recipe);
+    const handoff = marketStudioHandoff(record, "installed-current");
+    expect(handoff.mode).toBe("prepare-3d-scene");
+    expect(handoff.actionLabel).toBe("Studio에서 3D 장면 준비");
+    expect(handoff.summary).toContain("독립 3D 장면");
+    expect(handoff.completionEvidence).toContain("별도 상태");
+    expect(handoff.href).toContain(`installMarketResource=${recipe.releaseId}`);
+  });
+  it("승인된 ID여도 다른 종류의 상품을 장면으로 안내하지 않는다", () => {
+    expect(marketStudioHandoff({ id: CREATOR_MARKETPLACE_PROCEDURAL_RECIPES[0]!.releaseId, kind: "brush", resourceVersion: "1.0.0" }).mode)
+      .toBe("install-tool-pack");
+  });
   it("uses the exact installer query and a public-only return receipt", () => {
     const href = new URL(marketStudioResourceHref(RESOURCE_ID), "https://example.test");
     expect(href.pathname).toBe("/studio");

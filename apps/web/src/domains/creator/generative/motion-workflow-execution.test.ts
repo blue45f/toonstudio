@@ -123,7 +123,7 @@ function boundaryFixture() {
   const readState = vi.fn(async () => f.state);
   const original = vi.fn(async () => ({ id: f.job.id, blob: new Blob(["original"]), name: "original.mp4" }));
   const bind = vi.fn(async (_reference: MotionWorkflowJobReference) => undefined);
-  const boundary: MotionWorkflowSubmissionBoundary = { scope, preparation, current: () => current, draft: () => ({ graph, dirty }), stored: () => saved, readState, original, bind };
+  const boundary: MotionWorkflowSubmissionBoundary = { scope, preparation, current: () => current, draft: () => ({ graph, dirty }), stored: async () => saved, readState, original, bind };
   const job = makeJob("extend", { ...preparation.fields }, { state: "submission-unknown", providerId: undefined, artifact: undefined });
   return { ...f, preparation, boundary, bind, original, readState, submitted: job,
     change: (next: MotionWorkflowDocument) => { graph = next; }, changeSaved: (next: MotionWorkflowDocument) => { saved = next; },
@@ -134,6 +134,27 @@ describe("전송 직전의 흐름과 원본 재검증", () => {
     const f = boundaryFixture(); await createMotionWorkflowSubmission(f.boundary)(f.submitted);
     expect(f.original).toHaveBeenCalledWith(f.job.id); expect(f.readState).toHaveBeenCalledTimes(2);
     expect(f.bind).toHaveBeenCalledWith(reference(f.preparation, f.submitted));
+  });
+  it.each(["edit", "logout"])("저장소 재조회 도중 %s 상태가 바뀌면 원본·참조에 접근하지 않는다", async (change) => {
+    const f = boundaryFixture();
+    const stored = async () => {
+      const saved = await f.boundary.stored();
+      if (change === "edit") f.unsaved(); else f.leave();
+      return saved;
+    };
+    const submitted = createMotionWorkflowSubmission({ ...f.boundary, stored })(f.submitted);
+    if (change === "edit") await expect(submitted).rejects.toThrow("흐름");
+    else await expect(submitted).rejects.toMatchObject({ name: "AbortError" });
+    expect(f.original).not.toHaveBeenCalled(); expect(f.bind).not.toHaveBeenCalled();
+  });
+  it("참조 저장 뒤 SQLite 재조회가 실패하면 전송을 허용하지 않는다", async () => {
+    const f = boundaryFixture();
+    const stored = async () => {
+      if (f.bind.mock.calls.length) throw new Error("저장소 읽기 실패");
+      return f.boundary.stored();
+    };
+    await expect(createMotionWorkflowSubmission({ ...f.boundary, stored })(f.submitted)).rejects.toThrow("저장소 읽기 실패");
+    expect(f.bind).toHaveBeenCalledOnce();
   });
   it.each(["dirty", "missing", "changed", "stored-changed"])("%s 흐름은 참조 저장 전에 중단한다", async (reason) => {
     const f = boundaryFixture();

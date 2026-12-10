@@ -7,6 +7,12 @@ import { MembershipOperationsModule } from "../membership-operations/membership-
 
 import { CommunityController } from "./community.controller";
 import { CommunityService } from "./community.service";
+import { communityAttachmentStorageProvider } from "../../platform/adapters/private-object-storage/community-attachments/community-attachment-storage.factory";
+import { CommunityAttachmentAccess } from "./community-attachment-access";
+import { CommunityAttachmentController } from "./community-attachment.controller";
+import { CommunityAttachmentUploadAdmissionInterceptor, CommunityAttachmentUploadGuard } from "./community-attachment-http";
+import { communityAttachmentRepositoryProvider } from "./community-attachment.repository";
+import { CommunityAttachmentService } from "./community-attachment.service";
 
 @Module({
   imports: [
@@ -15,7 +21,9 @@ import { CommunityService } from "./community.service";
     MembershipWalletModule,
     MembershipOperationsModule,
   ],
-  controllers: [CommunityController],
-  providers: [CommunityService],
+  controllers: [CommunityController, CommunityAttachmentController],
+  providers: [CommunityService, CommunityAttachmentService, CommunityAttachmentAccess,
+    communityAttachmentRepositoryProvider, communityAttachmentStorageProvider,
+    CommunityAttachmentUploadGuard, CommunityAttachmentUploadAdmissionInterceptor],
 })
 export class CommunityModule {}
