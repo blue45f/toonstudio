@@ -226,10 +226,12 @@ apps/web/src/domains/creator/StudioWriterRoomPanel.test.tsx
 apps/web/src/domains/creator/a11y/use-studio-window-keyboard-focus.test.tsx
 apps/web/src/domains/creator/ai/StudioAiProvenancePanel.test.tsx
 apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.test.tsx
+apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.conversation.test.tsx
 apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.lifecycle.test.tsx
 apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.test.tsx
 apps/web/src/domains/creator/ai/__tests__/story-workspace-close.test.ts
 apps/web/src/domains/creator/ai/__tests__/story-workspace-storage.test.ts
+apps/web/src/domains/creator/ai/__tests__/story-workspace-ai.test.ts
 apps/web/src/domains/creator/ai/__tests__/useStoryWorkspace.test.tsx
 apps/web/src/domains/creator/ai/canon/bundled-canon-avatars.test.ts
 apps/web/src/domains/creator/ai/studio-ai-client.test.ts
@@ -299,6 +301,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dSceneNodes.hidden-pick.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneOutliner.organization.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSkpImportPanel.sidecar.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dStoryCamera.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dStoryCutsPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.cut-aspect.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.lens.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.test.tsx
@@ -658,6 +661,7 @@ apps/web/src/domains/creator/layer
 apps/web/src/domains/creator/layer/studio-layer-lift-mediapipe-inference.test.ts
 apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.structure.test.tsx
 apps/web/src/domains/creator/lettering/StudioDictationMicButton.test.tsx
+apps/web/src/domains/creator/lettering/StudioSfxPicker.test.tsx
 apps/web/src/domains/creator/lettering/StudioTranslationCharacterCardSection.test.tsx
 apps/web/src/domains/creator/lettering/studio-dialogue-translate-qa-snapshot.test.ts
 apps/web/src/domains/creator/lettering/studio-localization-qa-character.test.ts
@@ -793,6 +797,7 @@ apps/web/src/domains/creator/review-production
 apps/web/src/domains/creator/review-resolution
 apps/web/src/domains/creator/review-task-completion
 apps/web/src/domains/creator/scene-3d/StudioMannequinPoserHandPose.test.tsx
+apps/web/src/domains/creator/scene-3d/story-scene-cues.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding-status-text.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-hand-pose-adapter.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-hand-tracking.test.ts

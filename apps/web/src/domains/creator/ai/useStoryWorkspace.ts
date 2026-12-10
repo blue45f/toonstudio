@@ -244,7 +244,10 @@ export function createStoryWorkspaceController(options: ControllerOptions) {
     repairStorage: () => state.code === "corrupt" ? recoverStorage() : Promise.resolve(false),
     update(patch: Partial<StoryWorkspaceDocument>) {
       if (!current()) return;
-      emit({ document: { ...state.document, ...patch, updatedAt: new Date().toISOString() }, dirty: true, hasLocalEdits: true });
+      const bodyChanged = patch.canvasText !== undefined && patch.canvasText !== state.document.canvasText;
+      const bodyRevision = state.document.bodyRevision + Number(bodyChanged);
+      emit({ document: { ...state.document, ...patch, bodyRevision, updatedAt: new Date().toISOString() },
+        dirty: true, hasLocalEdits: true });
     },
     importDocument(raw: string) {
       const document = parseStoryWorkspaceDocument(raw); if (!current()) return;

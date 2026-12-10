@@ -2,13 +2,16 @@ import { Download, Save, Scissors, Upload } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import {
-  addTgConceptInstance, buildTgToTdExportPackage, compileTgConceptsToPrompt,
+  addTgConceptInstance, buildTgToTdExportPackage,
   exportTgStoryDocument, generateTgPlotSuggestionAndQuestions, recommendTgConceptValue,
   resetTgSplitCutDescription, splitTgStoryIntoCuts, TG_CONCEPT_FIELD_SPECS,
   TG_STARTER_PROMPT_SAMPLES, TG_SUPPORTED_FONTS, updateTgSplitCutDescription,
   type TgAgentCategory, type TgConceptEntryInstance, type TgFileType, type TgToTdExportPackage,
 } from "./story-cut-splitter-suite";
 import { STORY_BACKUP_MAX_BYTES, serializeStoryCuts } from "./story-workspace-document";
+import type { StoryConversationIntent, StoryConversationTurn } from "./story-workspace-document";
+import { StudioStoryConversation } from "./StudioStoryConversation";
+import { storySceneHref } from "../scene-3d/story-scene-cues";
 import { useStoryWorkspace } from "./useStoryWorkspace";
 import { StudioStoryRecovery } from "./StudioStoryRecovery";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
@@ -23,6 +26,8 @@ export interface StoryGenerationRequest {
   readonly concepts: readonly TgConceptEntryInstance[];
   readonly canvasText: string;
   readonly signal: AbortSignal;
+  readonly intent?: StoryConversationIntent;
+  readonly conversation?: readonly StoryConversationTurn[];
 }
 
 export interface StudioStoryWorkspaceProps {
@@ -74,21 +79,18 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
   const { document: story, update } = workspace;
   const [fileType, setFileType] = useState<TgFileType>("Html");
   const [busy, setBusy] = useState(false);
-  const [generating, setGenerating] = useState(false);
   const [transferring, setTransferring] = useState(false);
   const transferInFlight = useRef(false);
-  const generation = useRef<AbortController | null>(null);
   const lifetime = useRef({ active: true, epoch: 0 });
   const importSequence = useRef(0);
   const latestDocument = useRef(story);
   latestDocument.current = story;
-  const latestDocumentGeneration = useRef(workspace.documentGeneration);
-  latestDocumentGeneration.current = workspace.documentGeneration;
   const [notice, setNotice] = useState<{ readonly error: boolean; readonly text: string } | null>(null);
   const staleCuts = story.canvasText !== story.splitSourceText;
   const scenePackage = useMemo(() => buildTgToTdExportPackage(story.id, story.title, story.cuts), [story.id, story.title, story.cuts]);
   const localIdea = useMemo(() => generateTgPlotSuggestionAndQuestions(story.agentCategory, story.canvasText, story.concepts), [story.agentCategory, story.canvasText, story.concepts]);
   const canTransfer = story.cuts.length > 0 && !staleCuts;
+  const stageHref = canTransfer ? storySceneHref(scenePackage.cuts) : null;
 
   useEffect(() => { onTextChange?.(story.canvasText); }, [onTextChange, story.canvasText]);
   useEffect(() => {
@@ -98,7 +100,6 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
     return () => {
       activeLifetime.active = false;
       activeLifetime.epoch += 1;
-      generation.current?.abort();
     };
   }, []);
 
@@ -143,7 +144,6 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
     try {
       if (!await backupDocument() || !scope.isDocumentCurrent()) return;
       if (latestDocument.current !== expectedDocument) throw new Error(t("studio.story.reloadChanged", "백업 중 편집 내용이 바뀌었습니다. 최신 원고를 보존했으니 다시 백업해 주세요."));
-      generation.current?.abort(); setGenerating(false);
       await workspace.reloadStoredDocument();
     } catch (error) { if (scope.isCurrent()) showFailure(error); }
     finally { if (scope.isCurrent()) setBusy(false); }
@@ -164,33 +164,8 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
         throw new Error(t("studio.story.importChanged", "백업을 읽는 동안 본문이나 설정이 바뀌었습니다. 현재 편집을 보존했습니다. 백업을 다시 선택해 주세요."));
       }
       workspace.importDocument(raw);
-      generation.current?.abort();
-      setGenerating(false);
       setNotice({ error: false, text: t("studio.story.imported", "백업을 불러왔습니다. 본문과 편집한 컷을 확인해 주세요.") });
     } catch (error) { if (isLatest()) showFailure(error); }
-  };
-
-  const requestGeneration = async () => {
-    if (!onGenerateStory || !story.prompt.trim() || generating) return;
-    const controller = new AbortController();
-    const documentGeneration = workspace.documentGeneration;
-    const scope = captureOperationScope();
-    generation.current = controller;
-    setGenerating(true);
-    setNotice(null);
-    try {
-      const output = await onGenerateStory({
-        prompt: `${compileTgConceptsToPrompt(story.agentCategory, story.concepts)}\n\n${story.prompt}`,
-        agentCategory: story.agentCategory, concepts: story.concepts, canvasText: story.canvasText, signal: controller.signal,
-      });
-      if (controller.signal.aborted || !scope.isDocumentCurrent() || latestDocumentGeneration.current !== documentGeneration) return;
-      if (!output.trim()) throw new Error(t("studio.story.emptyGeneration", "생성된 본문이 없습니다. 요청을 바꾸어 다시 시도해 주세요."));
-      update({ generatedText: output });
-      setNotice({ error: false, text: t("studio.story.generated", "생성 결과를 확인한 뒤 본문에 적용해 주세요.") });
-    } catch (error) {
-      if (!controller.signal.aborted && scope.isDocumentCurrent() && latestDocumentGeneration.current === documentGeneration) showFailure(error);
-    }
-    finally { if (generation.current === controller && !controller.signal.aborted) setGenerating(false); }
   };
 
   const addConcept = (fieldId: string) => {
@@ -267,7 +242,7 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
         </div>
       )}
 
-      <StudioStoryRecovery workspace={workspace} onReplaced={() => { generation.current?.abort(); setGenerating(false); }} download={async (raw) => {
+      <StudioStoryRecovery workspace={workspace} download={async (raw) => {
         const scope = captureOperationScope();
         try { await downloadFile(raw, "text/plain;charset=utf-8", "story-recovery.txt", scope.isDocumentCurrent); }
         catch (error) { if (scope.isDocumentCurrent()) showFailure(error); }
@@ -307,15 +282,8 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
           <div className="flex flex-wrap gap-1">
             {TG_STARTER_PROMPT_SAMPLES.filter((sample) => sample.agentCategory === story.agentCategory).map((sample) => <button key={sample.id} type="button" className={buttonClass} onClick={() => update({ prompt: sample.promptText })}>{t("studio.story.sample", { title: sample.titleKo }, "예시: {title}")}</button>)}
           </div>
-          <div className="flex gap-1">
-            <button type="button" className={primaryClass} disabled={generating || !story.prompt.trim()} onClick={() => { void requestGeneration(); }}>{generating ? t("studio.story.generating", "생성 중…") : t("studio.story.generate", "AI 스토리 생성")}</button>
-            {generating && <button type="button" className={buttonClass} onClick={() => { generation.current?.abort(); setGenerating(false); }}>{t("studio.story.cancelGeneration", "생성 취소")}</button>}
-          </div>
-          {story.generatedText && <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-generated`}>{t("studio.story.generationResult", "생성 결과 검토")}</label>
-            <textarea id={`${id}-generated`} className={fieldClass} rows={6} value={story.generatedText} onChange={(event) => update({ generatedText: event.target.value })} />
-            <button type="button" className={buttonClass} onClick={() => update({ canvasText: story.generatedText })}>{t("studio.story.useGenerated", "검토한 결과로 본문 바꾸기")}</button>
-          </div>}
+          <StudioStoryConversation key={workspace.documentGeneration} story={story} onUpdate={update}
+            onGenerate={onGenerateStory} fieldClass={fieldClass} buttonClass={buttonClass} primaryClass={primaryClass} />
           <p className="rounded bg-accent-soft/30 p-2"><strong>{t("studio.story.localIdea", "로컬 전개 아이디어: ")}</strong>{localIdea.plotSuggestion}</p>
         </div>
       </details>
@@ -346,7 +314,12 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
         <div className="flex flex-wrap gap-1">
           {onApplyScript && <button type="button" data-testid="tg-apply-split-cuts-to-storyboard-btn" disabled={!canTransfer || transferring} className={primaryClass} onClick={() => { void transfer("script"); }}>{t("studio.story.applyToScript", "편집한 컷을 콘티 대본에 적용")}</button>}
           {onOpenScenes && <button type="button" className={primaryClass} disabled={!canTransfer || transferring} onClick={() => { void transfer("scenes"); }}>{t("studio.story.openScenes", "스토리보드 컷 만들기")}</button>}
+          {stageHref && <a className={primaryClass} data-testid="story-open-3d-cuts" href={stageHref} target="_blank" rel="noopener noreferrer">
+            {t("studio.story.open3dCuts", "3D에서 컷 연출 열기 ↗")}
+          </a>}
         </div>
+        {stageHref && <p className="text-xs text-fg-2">{t("studio.story.sceneCues", "새 탭에서 컷별 카메라·인물·배경·조명을 적용하세요. 원문과 이름은 전달하지 않습니다.")}</p>}
+        {canTransfer && !stageHref && <p role="status">{t("studio.story.sceneLimit", "3D 연출은 빈 지문 없이 1~60컷까지 열 수 있습니다.")}</p>}
       </section>
 
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-line p-2">

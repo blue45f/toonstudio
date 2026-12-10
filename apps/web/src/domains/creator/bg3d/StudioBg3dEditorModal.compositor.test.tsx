@@ -85,6 +85,23 @@ function renderModal(h: StudioBg3dEditorModalHost) {
 }
 
 describe("BG3D modal compositor boundary", () => {
+  it("유효한 스토리 컷만 카메라 세부 탭으로 열고 통합 화면으로 돌아갈 수 있다", () => {
+    const href = window.location.href;
+    try {
+      window.history.replaceState(null, "", "/studio/bg3d#story-cues-v1=999999999");
+      const invalid = renderModal(host());
+      expect(screen.getByTestId("mock-scene-assistant")).toBeDefined();
+      invalid.unmount();
+      window.history.replaceState(null, "", "/studio/bg3d#story-cues-v1=220121241");
+      renderModal(host());
+      expect(screen.getByRole("dialog", { name: "정밀 3D 편집" })).toBeDefined();
+      fireEvent.click(screen.getByTestId("unified-stage-return-streamlined-btn"));
+      expect(screen.getByTestId("unified-inspector-stage-shot").getAttribute("aria-pressed")).toBe("true");
+    } finally {
+      window.history.replaceState(null, "", href);
+    }
+  });
+
   it("콘티 링크는 기본 모드를 유지하고 적용을 누른 시점의 카메라를 렌즈 명령으로 갱신한다", () => {
     const source = render(
       <StoryThreeDBlockingStrip activeCut={null} actorALabel="주인공" actorBLabel="친구" onApplyBlocking={vi.fn()} />,
