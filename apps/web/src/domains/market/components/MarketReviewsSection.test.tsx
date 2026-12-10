@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketReviewsSection } from "./MarketReviewsSection";
 
@@ -18,7 +19,13 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn().mockResolvedValue(undefined),
   saveReview: vi.fn().mockResolvedValue(undefined),
   toggleReviewHelpful: vi.fn().mockResolvedValue(undefined),
+  verifiedPurchase: vi.fn<() => boolean | undefined>(() => undefined),
 }));
+
+vi.mock("@/domains/auth/public/session/auth-session-store", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/domains/auth/public/session/auth-session-store")>();
+  return { ...original, getAuthUserId: () => "viewer-1" };
+});
 
 vi.mock("../hooks/use-market-social", () => ({
   useMarketSocial: () => ({
@@ -53,6 +60,7 @@ vi.mock("../hooks/use-market-social", () => ({
           qualification: "studio",
           sourceResourceVersion: "2.1.0",
           installedResourceVersion: "2.1.0",
+          verifiedPurchase: mocks.verifiedPurchase(),
           helpfulCount: 7,
           helpfulByViewer: false,
           isMine: false,
@@ -101,6 +109,27 @@ const session = {
 };
 
 describe("MarketReviewsSection", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.verifiedPurchase.mockReturnValue(undefined);
+  });
+  afterEach(cleanup);
+
+  it("서버가 실제 유료 구매를 확인한 후기만 구매 인증을 표시한다", () => {
+    mocks.verifiedPurchase.mockReturnValue(true);
+    render(<SessionContext.Provider value={session}><MarketReviewsSection resourceId="11111111-1111-4111-8111-111111111111" /></SessionContext.Provider>);
+    expect(screen.getByText("유료 구매 인증")).toBeDefined();
+    expect(screen.getByTitle("취소·환불되지 않은 유료 결제 내역을 확인했어요.")).toBeDefined();
+    expect(screen.getAllByText(/Studio 설치 확인/).length).toBeGreaterThan(0);
+  });
+
+  it.each([false, undefined])("인증이 %s이면 소장·설치 자격을 구매 인증으로 오인하지 않는다", (verifiedPurchase) => {
+    mocks.verifiedPurchase.mockReturnValue(verifiedPurchase);
+    render(<SessionContext.Provider value={session}><MarketReviewsSection resourceId="11111111-1111-4111-8111-111111111111" /></SessionContext.Provider>);
+    expect(screen.queryByText("유료 구매 인증")).toBeNull();
+    expect(screen.getAllByText(/Studio 설치 확인/).length).toBeGreaterThan(0);
+  });
+
   it("renders a Studio-confirmed review and saves a qualified evaluation", async () => {
     render(
       <SessionContext.Provider value={session}>

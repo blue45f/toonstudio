@@ -6,41 +6,49 @@ import { join } from "node:path";
 import test from "node:test";
 
 import {
-  assessMarketBrowserReport, MARKET_BROWSER_FUNCTIONAL_SCENARIOS,
-  MARKET_BROWSER_PROJECTS, MARKET_BROWSER_VISUAL_SCENARIO, MARKET_BROWSER_VISUAL_STATES, runMarketBrowser,
+  assessMarketBrowserReport, MARKET_BROWSER_BOUNDARY_SCENARIOS, MARKET_BROWSER_CART_STATES,
+  MARKET_BROWSER_FUNCTIONAL_SCENARIOS, MARKET_BROWSER_PROJECTS, MARKET_BROWSER_STATE_SCENARIO,
+  MARKET_BROWSER_VISUAL_SCENARIO, MARKET_BROWSER_VISUAL_STATES, runMarketBrowser,
 } from "./market-cart-browser.mjs";
 
-function visualAttachments(projectName) {
+function visualAttachments(projectName, states) {
   const [device, theme] = projectName.split("-");
   const viewport = device === "desktop" ? { width: 1440, height: 900 } : { width: 375, height: 812 };
-  return MARKET_BROWSER_VISUAL_STATES.flatMap((label) => [
+  return states.flatMap((label) => [
     { name: label, contentType: "image/png", path: `/evidence/${projectName}/${label}.png` },
     { name: label + "-facts", contentType: "application/json", body: Buffer.from(JSON.stringify({ theme, viewport })).toString("base64") },
   ]);
 }
 
 function completedReport() {
-  const result = (projectName, visual = false) => ({ projectName, expectedStatus: "passed", status: "expected",
-    results: [{ status: "passed", retry: 0, errors: [], attachments: visual ? visualAttachments(projectName) : [] }] });
-  return { errors: [], stats: { expected: 21, skipped: 0, unexpected: 0, flaky: 0 }, suites: [
+  const result = (projectName, states = []) => ({ projectName, expectedStatus: "passed", status: "expected",
+    results: [{ status: "passed", retry: 0, errors: [], attachments: visualAttachments(projectName, states) }] });
+  return { errors: [], stats: { expected: 35, skipped: 0, unexpected: 0, flaky: 0 }, suites: [
     { file: "market-cart.visual.spec.ts", specs: [{ ok: true, title: MARKET_BROWSER_VISUAL_SCENARIO,
-      tests: MARKET_BROWSER_PROJECTS.map((name) => result(name, true)) }] },
+      tests: MARKET_BROWSER_PROJECTS.map((name) => result(name, MARKET_BROWSER_VISUAL_STATES)) }] },
     { file: "market-cart.spec.ts", suites: [{ specs: MARKET_BROWSER_FUNCTIONAL_SCENARIOS.map((title) => ({
       ok: true, title, tests: [result("desktop-light")],
     })) }] },
+    { file: "market-cart-boundaries.spec.ts", specs: MARKET_BROWSER_BOUNDARY_SCENARIOS.map((title) => ({
+      ok: true, title, tests: [result("desktop-light")],
+    })) },
+    { file: "market-cart.states.spec.ts", specs: [{ ok: true, title: MARKET_BROWSER_STATE_SCENARIO,
+      tests: MARKET_BROWSER_PROJECTS.map((name) => result(name, MARKET_BROWSER_CART_STATES)) }] },
   ] };
 }
 
 const functionalSpecs = (report) => report.suites[1].suites[0].specs;
+const boundarySpecs = (report) => report.suites[2].specs;
 const visualSpec = (report) => report.suites[0].specs[0];
+const stateSpec = (report) => report.suites[3].specs[0];
 
 test("6개 화면 프로필과 기능 검사 전부 통과한 보고서만 승인한다", () => {
   const result = assessMarketBrowserReport(completedReport());
   assert.equal(result.passed, true);
-  assert.equal(result.testCount, 21);
-  assert.equal(result.functionalCount, 15);
-  assert.equal(result.visualStateCount, 18);
-  assert.deepEqual(result.projects.map((project) => project.tests), [16, 1, 1, 1, 1, 1]);
+  assert.equal(result.testCount, 35);
+  assert.equal(result.functionalCount, 23);
+  assert.equal(result.visualStateCount, 36);
+  assert.deepEqual(result.projects.map((project) => project.tests), [25, 2, 2, 2, 2, 2]);
 });
 
 test("실제 testDir 상대 경로와 저장소 상대 경로를 같은 필수 파일로 식별한다", () => {
@@ -60,15 +68,62 @@ test("15개 필수 기능 중 어느 하나라도 빠지면 실패한다", () =>
   for (const title of MARKET_BROWSER_FUNCTIONAL_SCENARIOS) {
     const report = completedReport();
     report.suites[1].suites[0].specs = functionalSpecs(report).filter((spec) => spec.title !== title);
-    report.stats.expected = 20;
+    report.stats.expected = 34;
     const result = assessMarketBrowserReport(report);
     assert.equal(result.passed, false, title);
     assert.ok(result.failures.some((message) => message.includes(title) && message.includes("누락")));
   }
 });
 
+test("가격·계정·저장 경계 8개 중 어느 하나라도 빠지면 실패한다", () => {
+  for (const title of MARKET_BROWSER_BOUNDARY_SCENARIOS) {
+    const report = completedReport();
+    report.suites[2].specs = boundarySpecs(report).filter((spec) => spec.title !== title);
+    report.stats.expected = 34;
+    const result = assessMarketBrowserReport(report);
+    assert.equal(result.functionalCount, 22);
+    assert.equal(result.passed, false, title);
+    assert.ok(result.failures.some((message) => message.includes(title) && message.includes("누락")));
+  }
+});
+
+test("기존 21개 성공만 남은 보고서는 새 경계·상태 검증의 성공으로 승인하지 않는다", () => {
+  const report = completedReport();
+  report.suites = report.suites.slice(0, 2);
+  report.stats.expected = 21;
+  const result = assessMarketBrowserReport(report);
+  assert.equal(result.testCount, 21);
+  assert.equal(result.functionalCount, 15);
+  assert.equal(result.visualStateCount, 18);
+  assert.equal(result.passed, false);
+});
+
+test("새 경계 검사의 총수를 유지한 제목 중복도 거절한다", () => {
+  const report = completedReport();
+  boundarySpecs(report)[1].title = boundarySpecs(report)[0].title;
+  assert.equal(assessMarketBrowserReport(report).passed, false);
+});
+
+test("새 경계·상태 검사의 건너뛰기와 재시도 성공도 거절한다", () => {
+  for (const select of [
+    (report) => boundarySpecs(report)[0].tests[0],
+    (report) => stateSpec(report).tests[0],
+  ]) {
+    for (const alter of [
+      (entry) => { entry.results[0].status = "skipped"; },
+      (entry) => { entry.results[0].retry = 1; },
+      (entry) => { entry.results.unshift({ status: "failed", retry: 0, errors: [] }); },
+    ]) {
+      const report = completedReport();
+      alter(select(report));
+      assert.equal(assessMarketBrowserReport(report).passed, false);
+    }
+  }
+});
+
 test("손상된 견적·HTTP 오류 7개가 빠진 이전 8개 기준 보고서를 거절한다", () => {
   const report = completedReport();
+  report.suites = report.suites.slice(0, 2);
   report.suites[1].suites[0].specs = functionalSpecs(report).filter((spec) => !/^(손상된 견적|상세 HTTP)/u.test(spec.title));
   report.stats.expected = 14;
   const result = assessMarketBrowserReport(report);
@@ -85,7 +140,7 @@ test("필수 기능을 다른 제목의 중복으로 바꿔 총 검사 수를 �
 test("필수 기능을 모두 실행했어도 같은 제목의 추가 실행을 허용하지 않는다", () => {
   const report = completedReport();
   functionalSpecs(report).push(structuredClone(functionalSpecs(report)[0]));
-  report.stats.expected = 22;
+  report.stats.expected = 36;
   assert.equal(assessMarketBrowserReport(report).passed, false);
 });
 
@@ -93,11 +148,32 @@ test("여섯 시각 프로필 각각의 필수 검사 누락을 거절한다", (
   for (const projectName of MARKET_BROWSER_PROJECTS) {
     const report = completedReport();
     visualSpec(report).tests = visualSpec(report).tests.filter((entry) => entry.projectName !== projectName);
-    report.stats.expected = 20;
+    report.stats.expected = 34;
     const result = assessMarketBrowserReport(report);
     assert.equal(result.passed, false, projectName);
     assert.ok(result.failures.some((message) => message.startsWith(projectName + ":")));
   }
+});
+
+test("오류·결제 중지·빈 상태도 여섯 프로필의 실행을 각각 요구한다", () => {
+  for (const projectName of MARKET_BROWSER_PROJECTS) {
+    const report = completedReport();
+    stateSpec(report).tests = stateSpec(report).tests.filter((entry) => entry.projectName !== projectName);
+    report.stats.expected = 34;
+    const result = assessMarketBrowserReport(report);
+    assert.equal(result.passed, false, projectName);
+    assert.ok(result.failures.some((message) => message.startsWith(projectName + ":")
+      && message.includes(MARKET_BROWSER_STATE_SCENARIO)));
+  }
+});
+
+test("상태 프로필 하나를 중복 실행해 같은 총수를 채워도 실패한다", () => {
+  const report = completedReport();
+  stateSpec(report).tests[5].projectName = "desktop-light";
+  const result = assessMarketBrowserReport(report);
+  assert.equal(result.passed, false);
+  assert.ok(result.failures.some((message) => message.startsWith("mobile-contrast:")
+    && message.includes(MARKET_BROWSER_STATE_SCENARIO)));
 });
 
 test("시각 프로필 누락과 중복은 총 테스트 수와 관계없이 실패한다", () => {
@@ -108,25 +184,29 @@ test("시각 프로필 누락과 중복은 총 테스트 수와 관계없이 실
   assert.ok(result.failures.some((message) => message.startsWith("mobile-contrast:")));
 });
 
-test("21개 검사가 passed여도 시각 캡처 전에 조기 종료한 결과는 거절한다", () => {
+test("35개 검사가 passed여도 시각 캡처 전에 조기 종료한 결과는 거절한다", () => {
   const report = completedReport();
-  for (const entry of visualSpec(report).tests) entry.results[0].attachments = [];
+  for (const spec of [visualSpec(report), stateSpec(report)]) {
+    for (const entry of spec.tests) entry.results[0].attachments = [];
+  }
   const result = assessMarketBrowserReport(report);
-  assert.equal(result.testCount, 21);
+  assert.equal(result.testCount, 35);
   assert.equal(result.visualStateCount, 0);
   assert.equal(result.passed, false);
 });
 
 test("각 프로필·상태의 PNG 또는 facts 중 한쪽이라도 빠지면 실패한다", () => {
-  for (let profile = 0; profile < MARKET_BROWSER_PROJECTS.length; profile += 1) {
-    for (const label of MARKET_BROWSER_VISUAL_STATES) {
-      for (const name of [label, label + "-facts"]) {
-        const report = completedReport();
-        const entry = visualSpec(report).tests[profile].results[0];
-        entry.attachments = entry.attachments.filter((attachment) => attachment.name !== name);
-        const result = assessMarketBrowserReport(report);
-        assert.equal(result.passed, false, MARKET_BROWSER_PROJECTS[profile] + ": " + name);
-        assert.equal(result.visualStateCount, 17);
+  for (const [select, states] of [[visualSpec, MARKET_BROWSER_VISUAL_STATES], [stateSpec, MARKET_BROWSER_CART_STATES]]) {
+    for (let profile = 0; profile < MARKET_BROWSER_PROJECTS.length; profile += 1) {
+      for (const label of states) {
+        for (const name of [label, label + "-facts"]) {
+          const report = completedReport();
+          const entry = select(report).tests[profile].results[0];
+          entry.attachments = entry.attachments.filter((attachment) => attachment.name !== name);
+          const result = assessMarketBrowserReport(report);
+          assert.equal(result.passed, false, MARKET_BROWSER_PROJECTS[profile] + ": " + name);
+          assert.equal(result.visualStateCount, 35);
+        }
       }
     }
   }
@@ -140,13 +220,17 @@ test("마지막 상세 화면을 남기지 않은 조기 종료를 거절한다"
 });
 
 test("같은 이름의 PNG나 facts 첨부가 중복되면 실패한다", () => {
-  for (const name of ["cart", "cart-facts"]) {
-    const report = completedReport();
-    const attachments = visualSpec(report).tests[0].results[0].attachments;
-    attachments.push(structuredClone(attachments.find((entry) => entry.name === name)));
-    const result = assessMarketBrowserReport(report);
-    assert.equal(result.passed, false);
-    assert.ok(result.failures.some((message) => message.includes("cart") && message.includes("중복")));
+  for (const [select, states] of [[visualSpec, MARKET_BROWSER_VISUAL_STATES], [stateSpec, MARKET_BROWSER_CART_STATES]]) {
+    for (const label of states) {
+      for (const name of [label, label + "-facts"]) {
+        const report = completedReport();
+        const attachments = select(report).tests[0].results[0].attachments;
+        attachments.push(structuredClone(attachments.find((entry) => entry.name === name)));
+        const result = assessMarketBrowserReport(report);
+        assert.equal(result.passed, false);
+        assert.ok(result.failures.some((message) => message.includes(label) && message.includes("중복")));
+      }
+    }
   }
 });
 
@@ -195,17 +279,21 @@ test("필수 증거 외의 진단·trace 첨부는 허용한다", () => {
 
 test("기능 파일을 실행하지 않은 화면 검사만으로 완료 처리하지 않는다", () => {
   const report = completedReport();
-  report.suites.pop();
-  report.stats.expected = 6;
+  report.suites = [report.suites[0], report.suites[3]];
+  report.stats.expected = 12;
   assert.equal(assessMarketBrowserReport(report).passed, false);
 });
 
 for (const [name, alter] of [
   ["다른 시각 시나리오", (report) => { visualSpec(report).title = "빈 화면만 열기"; }],
   ["다른 기능 시나리오", (report) => { functionalSpecs(report)[0].title = "장바구니 제목만 확인"; }],
+  ["다른 경계 시나리오", (report) => { boundarySpecs(report)[0].title = "기존 가격을 다시 표시"; }],
+  ["다른 상태 시나리오", (report) => { stateSpec(report).title = "정상 상태만 표시"; }],
   ["이름 접미사만 같은 파일", (report) => { report.suites[1].file = "copied-market-cart.spec.ts"; }],
   ["다른 폴더의 같은 파일명", (report) => { report.suites[1].file = "unrelated/market-cart.spec.ts"; }],
   ["기능을 다른 정상 프로필로 이동", (report) => { functionalSpecs(report)[0].tests[0].projectName = "mobile-light"; }],
+  ["경계를 다른 정상 프로필로 이동", (report) => { boundarySpecs(report)[0].tests[0].projectName = "mobile-light"; }],
+  ["경계를 원래 기능 파일로 이동", (report) => { report.suites[2].file = "market-cart.spec.ts"; }],
   ["미등록 프로필", (report) => { visualSpec(report).tests[0].projectName = "chromium"; }],
 ]) {
   test(`필수 검사 조합 변경을 거절한다: ${name}`, () => {
@@ -277,10 +365,10 @@ test("불완전한 JSON 구조와 결과 없는 spec을 실패로 판정한다",
 });
 
 test("완료 집계 누락과 결과에 맞지 않는 skip·실패·flaky 집계를 거절한다", () => {
-  for (const stats of [undefined, { expected: 20, skipped: 0, unexpected: 0, flaky: 0 },
-    { expected: 21, skipped: 1, unexpected: 0, flaky: 0 },
-    { expected: 21, skipped: 0, unexpected: 1, flaky: 0 },
-    { expected: 21, skipped: 0, unexpected: 0, flaky: 1 }]) {
+  for (const stats of [undefined, { expected: 34, skipped: 0, unexpected: 0, flaky: 0 },
+    { expected: 35, skipped: 1, unexpected: 0, flaky: 0 },
+    { expected: 35, skipped: 0, unexpected: 1, flaky: 0 },
+    { expected: 35, skipped: 0, unexpected: 0, flaky: 1 }]) {
     const report = completedReport();
     report.stats = stats;
     assert.equal(assessMarketBrowserReport(report).passed, false);

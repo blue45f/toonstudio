@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Pencil } from "lucide-react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -135,14 +135,16 @@ describe("Grand Atelier V4 Wave 1 — 3번 드로잉 & 4번 협업 통합 검증
     const dialog = await screen.findByTestId("studio-share-invite-dialog");
     expect(dialog).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("초대할 이메일 또는 @아이디"), {
-      target: { value: "@jinho.line" },
-    });
-    fireEvent.click(screen.getByTestId("studio-share-send-invite"));
-    expect(screen.getByText("@jinho.line")).toBeTruthy();
-
-    fireEvent.keyDown(dialog, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "팀원과 권한 관리" }));
+    expect(session.setTeamPanelOpen).toHaveBeenCalledExactlyOnceWith(true);
     expect(screen.queryByTestId("studio-share-invite-dialog")).toBeNull();
+
+    fireEvent.click(shareBtn);
+    const reopenedDialog = await screen.findByTestId("studio-share-invite-dialog");
+    fireEvent.keyDown(reopenedDialog, { key: "Escape" });
+    expect(screen.queryByTestId("studio-share-invite-dialog")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(shareBtn));
+    expect(session.setTeamPanelOpen).toHaveBeenCalledTimes(1);
   });
 
   it("4번 협업: 5대 핵심 축(초대·4대 직무 RBAC·컷 점유 따라가기·핀 검수·안전 복원)이 유기적으로 동작한다", () => {

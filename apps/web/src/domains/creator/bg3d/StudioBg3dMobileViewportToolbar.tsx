@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { cn } from "@/shared/lib/utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioBg3dMobileViewportToolbarProps {
   readonly transformMode: "translate" | "rotate" | "scale";
@@ -11,6 +12,10 @@ export interface StudioBg3dMobileViewportToolbarProps {
   readonly compositionGuideActive: boolean;
   readonly isQuadView: boolean;
   readonly controlsDisabled: boolean;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  readonly onUndo: () => void;
+  readonly onRedo: () => void;
   readonly groundDisabledReason: string | null;
   readonly focusDisabledReason: string | null;
   readonly onSelectTransformMode: (mode: "translate" | "rotate" | "scale") => void;
@@ -31,7 +36,7 @@ const MODE_OPTIONS: readonly { readonly id: "translate" | "rotate" | "scale"; re
 ];
 
 /**
- * 640px 미만 모바일 뷰포트 전용 캔버스 외부 1행 컴팩트 툴바 + 최대 6개 보조 팝오버.
+ * 640px 미만 모바일 뷰포트 전용 캔버스 외부 1행 컴팩트 툴바 + 장면 이력을 포함한 최대 8개 보조 도구.
  */
 export function StudioBg3dMobileViewportToolbar({
   transformMode,
@@ -41,6 +46,10 @@ export function StudioBg3dMobileViewportToolbar({
   compositionGuideActive,
   isQuadView,
   controlsDisabled,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
   groundDisabledReason,
   focusDisabledReason,
   onSelectTransformMode,
@@ -53,6 +62,7 @@ export function StudioBg3dMobileViewportToolbar({
   onCycleCompositionGuide,
   onToggleQuadView,
 }: StudioBg3dMobileViewportToolbarProps) {
+  const bt = useBilingual("StudioBg3dMobileViewportToolbar");
   const [moreOpen, setMoreOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -166,6 +176,26 @@ export function StudioBg3dMobileViewportToolbar({
           data-testid="bg3d-mobile-viewport-more-popover"
           className="absolute right-0 bottom-[calc(100%+0.4rem)] z-40 grid w-[min(90vw,18rem)] grid-cols-2 gap-1.5 rounded-2xl border border-line bg-panel p-2 shadow-xl focus:outline-none"
         >
+          {[
+            { id: "undo", label: bt("장면 실행 취소", "Undo scene change"), available: canUndo, run: onUndo },
+            { id: "redo", label: bt("장면 다시 실행", "Redo scene change"), available: canRedo, run: onRedo },
+          ].map((action) => (
+            <button
+              key={action.id}
+              type="button"
+              aria-label={action.label}
+              data-testid={`bg3d-mobile-scene-${action.id}`}
+              disabled={controlsDisabled || !action.available}
+              className={cn(btnBase, "min-w-11")}
+              onClick={() => {
+                action.run();
+                setMoreOpen(false);
+                triggerRef.current?.focus();
+              }}
+            >
+              {action.label}
+            </button>
+          ))}
           <button
             type="button"
             aria-pressed={transformSpace === "local"}

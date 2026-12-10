@@ -785,7 +785,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
               </div>
             </div>
             {!immersiveSceneActive && !placementActive ? (
-              <StudioBg3dMobileViewportToolbar
+              <StudioBg3dMobileViewportToolbar canUndo={canUndo} canRedo={canRedo} onUndo={doUndo} onRedo={doRedo}
                 transformMode={transformMode}
                 transformSpace={transformSpace}
                 lineArtPreview={Boolean(lineArtPreview)}

@@ -16,10 +16,15 @@ on:
       - apps/web/src/**/*.css
       - apps/web/src/shared/lib/creator-marketplace*
       - apps/web/src/shared/lib/theme*
+      - apps/web/src/platform/api*.ts
+      - apps/web/src/platform/runtime-api-base.ts
+      - apps/web/src/platform/use-api-resource*
       - apps/web/vite.config.ts
       - apps/web/config/**
       - apps/api/src/modules/creator-marketplace/**
+      - apps/api/src/modules/commerce/**
       - packages/contracts/src/creator-marketplace*
+      - packages/core/src/commerce*
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -36,10 +41,15 @@ on:
       - apps/web/src/**/*.css
       - apps/web/src/shared/lib/creator-marketplace*
       - apps/web/src/shared/lib/theme*
+      - apps/web/src/platform/api*.ts
+      - apps/web/src/platform/runtime-api-base.ts
+      - apps/web/src/platform/use-api-resource*
       - apps/web/vite.config.ts
       - apps/web/config/**
       - apps/api/src/modules/creator-marketplace/**
+      - apps/api/src/modules/commerce/**
       - packages/contracts/src/creator-marketplace*
+      - packages/core/src/commerce*
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -112,13 +122,14 @@ jobs:
         run: pnpm --filter . install --frozen-lockfile --prefer-offline
       - name: 브라우저 보고서 판정 회귀 검사
         run: node --test scripts/market-cart-browser.test.mjs scripts/market-cart-contrast-proof.test.mjs
-      - name: 장바구니·상세·내비·목록 정렬 회귀 검사
+      - name: 장바구니·견적·상세·내비·목록 정렬 회귀 검사
         run: >-
           pnpm exec vitest run
           apps/web/src/domains/market/hooks/use-market-cart.test.ts
           apps/web/src/domains/market/components/MarketCartButton.test.tsx
           apps/web/src/domains/market/components/MarketCartResource.test.tsx
           apps/web/src/domains/market/pages/MarketCartPage.test.tsx
+          apps/web/src/domains/market/pages/MarketCheckoutPage.test.tsx
           apps/web/src/domains/market/components/MarketNavHeader.test.tsx
           apps/web/src/domains/market/components/MarketResourceDetailArticle.test.tsx
           apps/web/src/domains/market/pages/MarketResourceDetailPage.test.tsx

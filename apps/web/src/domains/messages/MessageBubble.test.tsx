@@ -39,6 +39,28 @@ function renderBubble(message: MessagingMessage) {
 afterEach(cleanup);
 
 describe("메시지 말풍선", () => {
+  it("본문의 UUID 소재 경로 전체 줄만 안전한 내부 링크로 만든다", () => {
+    const id = "123e4567-e89b-42d3-a456-426614174001";
+    const source = `/market/resource/${id.toUpperCase()}`;
+    renderBubble({ ...BASE, body: `소재 문의입니다.\n${source}\n이용 조건을 알려 주세요.` });
+    const link = screen.getByRole("link", { name: source });
+    expect(link.getAttribute("href")).toBe(`/market/resource/${id}`);
+    expect(link.className).toContain("min-h-11");
+  });
+
+  it.each([
+    "문의: /market/resource/123e4567-e89b-42d3-a456-426614174001",
+    "/market/resource/123e4567-e89b-42d3-a456-426614174001?next=/messages",
+    "/market/resource/123e4567-e89b-42d3-a456-426614174001-extra",
+    "https://example.invalid/market/resource/123e4567-e89b-42d3-a456-426614174001",
+    "/market/resource/123e4567-e89b-42d3-a456-426614174001 확인",
+    "<a href='/market/resource/123e4567-e89b-42d3-a456-426614174001'>소재</a>",
+  ])("일반 본문·외부 주소·유사 경로를 자동 링크나 HTML로 처리하지 않는다: %s", (body) => {
+    const { container } = renderBubble({ ...BASE, body });
+    expect(container.querySelector("a")).toBeNull();
+    expect(container.textContent).toContain(body);
+  });
+
   it("상대 메시지 옆에 상대의 실물 아바타를 보여준다", () => {
     const { container } = renderBubble(BASE);
     const img = container.querySelector("img");

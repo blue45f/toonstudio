@@ -219,6 +219,11 @@ function databaseNameFromUrl(url) {
   return databaseName;
 }
 
+/**
+ * @param {unknown} rawDatabaseUrl
+ * @param {{ allowRemoteTestDatabase?: boolean, environment?: NodeJS.ProcessEnv }} [options]
+ * @returns {Readonly<{ databaseName: string, loopback: boolean }>}
+ */
 export function validatePostgresIntegrationUrl( // NOSONAR javascript:S3776
   rawDatabaseUrl,
   { allowRemoteTestDatabase = false, environment = process.env } = {},

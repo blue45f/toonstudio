@@ -212,8 +212,8 @@ export const TECH_ARCHITECTURE_CARDS: readonly TechArchitectureCard[] = [
     title: bi("Remotion 웹툰 애니매틱 · 쇼츠 결정론적 렌더링", "Remotion Webtoon Animatics & Deterministic Shorts"),
     subtitle: bi("같은 React 컴포지션으로 브라우저 <Player>와 Headless MP4를 동시에", "One React composition powers both live browser <Player> and Headless MP4"),
     whyInteresting: bi(
-      "웹툰 컷·말풍선·자막·카메라 패닝을 타임라인 영상 편집기가 아니라 순수 React 함수(`frame => JSX`)로 선언해요. 코드 수정 즉시 16:9·9:16·1:1 포맷과 자막 VTT가 결정론적으로 재생성돼요. 예비 사용자용 4분 52초 제품 투어(/product-tour)와 달리, 이 탭은 개발자가 컴포지션 코드를 직접 읽고 레시피로 재사용하는 기술 검증 표면입니다.",
-      "Declares comic panels, captions and camera pans as pure React functions (`frame => JSX`), generating 16:9, 9:16, 1:1 MP4s and VTT subtitles deterministically. Unlike the 4m 52s prospect-facing product tour at /product-tour, this tab is a developer surface for reading the composition code and reusing it as recipes.",
+      "웹툰 컷·말풍선·자막·카메라 패닝을 타임라인 영상 편집기가 아니라 순수 React 함수(`frame => JSX`)로 선언해요. 코드 수정 즉시 16:9·9:16·1:1 포맷과 자막 VTT가 결정론적으로 재생성돼요. 예비 사용자용 9분 18초 제품 투어(/product-tour)와 달리, 이 탭은 개발자가 컴포지션 코드를 직접 읽고 레시피로 재사용하는 기술 검증 표면입니다.",
+      "Declares comic panels, captions and camera pans as pure React functions (`frame => JSX`), generating 16:9, 9:16, 1:1 MP4s and VTT subtitles deterministically. Unlike the 9m 18s prospect-facing product tour at /product-tour, this tab is a developer surface for reading the composition code and reusing it as recipes.",
     ),
     status: "current",
     stackTags: ["Remotion 4", "@remotion/player", "React 19", "Headless H.264"],

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MessageRequestPage } from "./MessageRequestPage";
 
 const mocks = vi.hoisted(() => ({
+  owner: null as string | null,
   session: {
     current: {
       data: null as unknown,
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
+  getAuthUserId: () => mocks.owner,
   useSession: () => mocks.session.current,
 }));
 
@@ -42,6 +44,7 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 }));
 
 function setSession(status: "authenticated" | "unauthenticated") {
+  mocks.owner = status === "authenticated" ? "me" : null;
   mocks.session.current = {
     data: status === "authenticated" ? { user: { id: "me", name: "나" } } : null,
     ready: true,

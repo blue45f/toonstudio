@@ -1,0 +1,74 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  getCreatorMarketplaceSocialPage,
+  upsertCreatorMarketplaceReview,
+} from "./creator-marketplace-social-client";
+
+import { CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE } from "@/shared/lib/creator-marketplace-social-contract";
+import { CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE } from "@/shared/lib/creator-marketplace-review-photo-contract";
+
+const mocks = vi.hoisted(() => ({
+  get: vi.fn(),
+  put: vi.fn(),
+  toApiError: vi.fn(async (error: unknown, fallback: string) => new Error(fallback, { cause: error })),
+}));
+
+vi.mock("@/platform/api", () => ({ api: { get: mocks.get, put: mocks.put }, toApiError: mocks.toApiError }));
+
+const resourceId = "11111111-1111-4111-8111-111111111111";
+
+function page(verifiedPurchase?: unknown) {
+  return {
+    resourceId, publisherId: "publisher-one", packageId: "official/3d-asset/room", resourceVersion: "2.0.0",
+    comments: [],
+    reviews: [{
+      id: "review-one", resourceId,
+      author: { id: "reviewer-one", name: "구매 작가", avatar: null, badge: "library-member" },
+      rating: 5, title: "배경 컷에 활용했어요", content: "제작에 잘 작동합니다.", roleTag: null, tags: [],
+      qualification: "library", sourceResourceVersion: "1.0.0", installedResourceVersion: null,
+      helpfulCount: 0, helpfulByViewer: false, isMine: false, canDelete: false,
+      createdAt: "2026-12-01T00:00:00.000Z",
+      ...(verifiedPurchase === undefined ? {} : { verifiedPurchase }),
+    }],
+    stats: { average: 5, totalCount: 1, recommendPercentage: 100, distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 1 } },
+    viewer: {
+      authenticated: false, libraryMembership: "none", studioVerificationSupported: true, studioInstallVerified: false,
+      canComment: false, canReview: false, reviewQualification: "none", reviewRequirement: "login", myReviewId: null,
+    },
+    totalCommentCount: 0, generatedAt: "2026-12-01T01:00:00.000Z", truncated: { comments: false, reviews: false },
+  };
+}
+
+describe("마켓 소셜 클라이언트의 구매 인증 호환", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("GET의 표준 Accept만 확장하고 구형 서버 응답도 읽는다", async () => {
+    mocks.get.mockResolvedValue(page());
+    const signal = new AbortController().signal;
+    const result = await getCreatorMarketplaceSocialPage(resourceId, signal);
+    expect(mocks.get).toHaveBeenCalledWith(`/creator/marketplace/resources/${resourceId}/social`, {
+      signal,
+      headers: { Accept: `${CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json` },
+    });
+    expect(result.reviews[0]).not.toHaveProperty("verifiedPurchase");
+  });
+
+  it.each([true, false])("서버 인증 값 %s를 수정 없이 읽는다", async (verifiedPurchase) => {
+    mocks.get.mockResolvedValue(page(verifiedPurchase));
+    expect((await getCreatorMarketplaceSocialPage(resourceId)).reviews[0]?.verifiedPurchase).toBe(verifiedPurchase);
+  });
+
+  it("잘못된 인증 타입을 화면의 신뢰 배지로 바꾸지 않는다", async () => {
+    mocks.get.mockResolvedValue(page("true"));
+    await expect(getCreatorMarketplaceSocialPage(resourceId)).rejects.toThrow("마켓 댓글과 리뷰를 불러오지 못했어요.");
+  });
+
+  it("후기 저장은 기존 입력·응답 계약을 유지한다", async () => {
+    mocks.put.mockResolvedValue(page());
+    const input = { rating: 5, title: "리뷰", content: "내용", roleTag: "", tags: [] };
+    const result = await upsertCreatorMarketplaceReview(resourceId, input);
+    expect(mocks.put).toHaveBeenCalledWith(`/creator/marketplace/resources/${resourceId}/review`, input, { signal: undefined });
+    expect(result.reviews[0]).not.toHaveProperty("verifiedPurchase");
+  });
+});

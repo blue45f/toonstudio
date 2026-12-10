@@ -17,6 +17,14 @@ const repositorySource = readFileSync(
   new URL("./creator-marketplace.repository.ts", import.meta.url),
   "utf8"
 );
+const catalogRepositorySource = readFileSync(
+  new URL("./creator-marketplace-catalog-repository.ts", import.meta.url),
+  "utf8"
+);
+const listOrderSource = readFileSync(
+  new URL("./creator-marketplace-list-order.ts", import.meta.url),
+  "utf8"
+);
 const filtersSource = readFileSync(new URL("./creator-marketplace.repository-filters.ts", import.meta.url), "utf8");
 const controllerSource = readFileSync(
   new URL("./creator-marketplace.controller.ts", import.meta.url),
@@ -108,14 +116,23 @@ describe("creator marketplace distributed persistence boundary", () => {
   });
 
   it("uses a deterministic relevance keyset without inventing popularity", () => {
-    expect(repositorySource).toContain("relevanceScoreExpression");
-    expect(repositorySource).toContain("then 1200 else 0");
-    expect(repositorySource).toContain("then 800 else 0");
-    expect(repositorySource).toContain("desc(relevanceScore)");
-    expect(repositorySource).toContain("input.cursor.relevanceScore");
-    expect(repositorySource).toContain("desc(creatorMarketplaceResources.createdAt)");
-    expect(repositorySource).toContain("desc(creatorMarketplaceResources.id)");
-    expect(repositorySource).not.toMatch(/installCount|rating|popularityScore/u);
+    expect(repositorySource).toContain('from "./creator-marketplace-catalog-repository"');
+    expect(repositorySource).toContain("buildCreatorMarketplaceCatalogListOrder(input)");
+    expect(repositorySource).toContain("if (cursorBoundary) filters.push(cursorBoundary)");
+    expect(repositorySource).toContain(".orderBy(...orderBy)");
+    expect(catalogRepositorySource).toContain('from "./creator-marketplace-list-order"');
+    expect(catalogRepositorySource).toContain("...buildCreatorMarketplaceListOrder(input, sortValue)");
+    expect(listOrderSource).toContain("relevanceScore = relevanceScoreExpression(input.search)");
+    expect(listOrderSource).toContain("then 1200 else 0");
+    expect(listOrderSource).toContain("then 800 else 0");
+    expect(listOrderSource).toContain("desc(relevanceScore)");
+    expect(listOrderSource).toContain("const cursor = input.cursor");
+    expect(listOrderSource).toContain("lt(relevanceScore, cursor.relevanceScore)");
+    expect(listOrderSource).toContain("eq(relevanceScore, cursor.relevanceScore)");
+    expect(listOrderSource).toContain("desc(creatorMarketplaceResources.createdAt)");
+    expect(listOrderSource).toContain("desc(creatorMarketplaceResources.id)");
+    expect(repositorySource + catalogRepositorySource + listOrderSource)
+      .not.toMatch(/installCount|rating|popularityScore/u);
   });
 
   it("keeps anonymous public search ungated instead of persisting a spoofable identity", () => {

@@ -132,7 +132,7 @@ const AUDIENCE_HREFS = AUDIENCES.map((item) => item.href);
 
 /** 영상으로 먼저 보고 싶은 사람을 위한 두 편. 포스터는 저장소에 이미 있는 자산이다. */
 const EXPLORE_FILMS = [
-  { href: "/product-tour", poster: "/brand/toonstudio-product-tour-poster.jpg", time: "4:52", ko: { title: "4분 52초 제품 투어", meta: "챕터 10개, 한국어와 영어 자막" }, en: { title: "4-minute 52-second product tour", meta: "10 chapters · KO/EN captions" } },
+  { href: "/product-tour", poster: "/brand/toonstudio-product-tour-poster.jpg", time: "9:18", ko: { title: "9분 18초 제품 투어", meta: "챕터 10개, 한국어와 영어 자막" }, en: { title: "9-minute 18-second product tour", meta: "10 chapters · KO/EN captions" } },
   { href: "/brand-film", poster: "/brand/toonstudio-film-poster.jpg", time: "0:24", ko: { title: "24초 브랜드 필름", meta: "창작 흐름을 짧게" }, en: { title: "24-second brand film", meta: "The creative flow, in brief" } },
 ] as const;
 
@@ -238,7 +238,7 @@ export function AboutPage() {
           actions={(
             <IntroActions
               primary={{ href: "/studio/new", label: bi("새 작품 시작하기", "Start a new work") }}
-              secondary={{ href: "/product-tour", label: bi("4분 52초 제품 투어 보기", "Watch the 4-minute 52-second tour"), icon: CirclePlay }}
+              secondary={{ href: "/product-tour", label: bi("9분 18초 제품 투어 보기", "Watch the 9-minute 18-second tour"), icon: CirclePlay }}
             />
           )}
           media={(

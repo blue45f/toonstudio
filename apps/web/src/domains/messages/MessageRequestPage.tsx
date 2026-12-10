@@ -7,11 +7,11 @@ import {
   ShieldCheck,
   Compass,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
-import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import { getAuthUserId, useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getApiErrorMessage } from "@/platform/api";
@@ -27,6 +27,7 @@ import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "./message-status-i18n";
+import { readMarketMessageRequestDraft } from "./public/message-request-draft";
 
 const CATEGORY_OPTIONS: ReadonlyArray<{
   value: MessagingRequestCategory;
@@ -103,11 +104,12 @@ function buildStarterTemplates(
   }
 }
 
-export function MessageRequestPage() {
+function MessageRequestForm() {
   useDocumentTitle("새 메시지 요청 · ToonStudio");
   const t = useT();
   const bt = useBilingual("domains.messages.MessageRequestPage");
   const session = useSession();
+  const senderId = session.status === "authenticated" ? session.data.user.id ?? null : null;
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const recipientId = searchParams.get("to")?.trim() ?? "";
@@ -115,6 +117,7 @@ export function MessageRequestPage() {
   const linkedContextType = contextType(searchParams.get("contextType"));
   const linkedContextId = searchParams.get("contextId")?.trim() || undefined;
   const linkedContextLabel = searchParams.get("contextLabel")?.trim() || undefined;
+  const marketDraft = readMarketMessageRequestDraft(searchParams);
 
   const defaultCategory: MessagingRequestCategory =
     linkedContextType === "work"
@@ -126,10 +129,17 @@ export function MessageRequestPage() {
   const [category, setCategory] = useState<MessagingRequestCategory>(() =>
     isRequestCategory(categoryParam) ? categoryParam : defaultCategory,
   );
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => marketDraft ? bt(
+    `안녕하세요. 아래 마켓 소재의 이용 조건과 호환성에 대해 문의드립니다.\n${marketDraft.href}\n\n문의 내용: `,
+    `Hello, I have a question about the terms and compatibility of this marketplace material.\n${marketDraft.href}\n\nMy question: `,
+  ) : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sessionCheckTimedOut, setSessionCheckTimedOut] = useState(false);
+  const pendingSubmit = useRef<symbol | null>(null);
+
+  // 이미 보낸 요청을 취소하지 않고, 떠난 초안의 완료 응답이 다음 화면을 바꾸지 않게 한다.
+  useEffect(() => () => { pendingSubmit.current = null; }, []);
 
   const templates = useMemo(
     () => buildStarterTemplates(category, recipientName, linkedContextLabel),
@@ -152,7 +162,10 @@ export function MessageRequestPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const normalized = text.trim();
-    if (!recipientId || !normalized || busy) return;
+    if (!senderId || getAuthUserId() !== senderId || !recipientId || !normalized || busy || pendingSubmit.current !== null) return;
+    const requestIdentity = Symbol("message-request-submit");
+    pendingSubmit.current = requestIdentity;
+    const active = () => pendingSubmit.current === requestIdentity && getAuthUserId() === senderId;
     setBusy(true);
     setError(null);
     try {
@@ -164,11 +177,16 @@ export function MessageRequestPage() {
         contextId: linkedContextId,
         contextLabel: linkedContextLabel,
       });
-      navigate(`/messages/${encodeURIComponent(result.thread.id)}`, { replace: true });
+      if (active()) navigate(`/messages/${encodeURIComponent(result.thread.id)}`, { replace: true });
     } catch (requestError) {
-      setError(await getApiErrorMessage(requestError, t("messages.status.request.sendFailed", "메시지 요청을 보내지 못했어요.")));
+      if (!active()) return;
+      const message = await getApiErrorMessage(requestError, t("messages.status.request.sendFailed", "메시지 요청을 보내지 못했어요."));
+      if (active()) setError(message);
     } finally {
-      setBusy(false);
+      if (active()) {
+        pendingSubmit.current = null;
+        setBusy(false);
+      }
     }
   }
 
@@ -249,6 +267,10 @@ export function MessageRequestPage() {
     );
   }
 
+  if (recipientId === session.data.user.id) {
+    return <Container size="prose" className="py-16 sm:py-24"><p role="alert" className="text-sm text-fg [word-break:keep-all]">{bt("자신에게 메시지 요청을 보낼 수 없어요.", "You cannot send a message request to yourself.")}</p><Link href="/messages" className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11" })}>{bt("메시지함으로", "Back to messages")}</Link></Container>;
+  }
+
   return (
     <Container size="prose" className="py-8 sm:py-12">
       <Link href={`/u/${encodeURIComponent(recipientId)}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 hover:text-fg">
@@ -262,7 +284,13 @@ export function MessageRequestPage() {
           <p className="mt-2 text-sm leading-relaxed text-fg-2">
             상대가 수락하기 전에는 이 첫 메시지 한 건만 전달돼요.
           </p>
-          {linkedContextLabel && (
+          {marketDraft ? (
+            <div className="mt-4 rounded-xl border border-line bg-card/80 px-4 py-3 text-sm [word-break:keep-all]">
+              <p className="text-fg-2">{bt("문의할 마켓 소재", "Marketplace material for this inquiry")}</p>
+              <Link href={marketDraft.href} className="mt-1 inline-flex min-h-11 min-w-0 max-w-full items-center break-words font-semibold text-accent underline-offset-2 hover:underline [overflow-wrap:anywhere]">{marketDraft.resourceName}</Link>
+              <p className="mt-1 text-xs leading-5 text-fg-2">{bt("초안을 검토한 뒤 요청 보내기를 눌러 주세요. 수신 설정이나 차단 관계에 따라 전송이 제한될 수 있어요.", "Review the draft before sending. Recipient preferences or blocks may prevent delivery.")}</p>
+            </div>
+          ) : linkedContextLabel && (
             <div className="mt-4 rounded-xl border border-line bg-card/80 px-4 py-3 text-sm">
               <span className="text-fg-2">연결된 {linkedContextType === "project" ? "프로젝트" : "작품"}</span>
               <strong className="ml-2 text-fg">{linkedContextLabel}</strong>
@@ -397,4 +425,13 @@ export function MessageRequestPage() {
       </section>
     </Container>
   );
+}
+
+/** 계정·수신자·연결 소재가 바뀔 때만 새 초안을 만든다. 카테고리 변경은 작성문을 유지한다. */
+export function MessageRequestPage() {
+  const session = useSession();
+  const [params] = useSearchParams();
+  const owner = session.status === "authenticated" ? session.data.user.id : null;
+  const identity = JSON.stringify([owner, params.get("to"), params.get("contextType"), params.get("contextId"), params.get("source"), params.get("marketResourceId")]);
+  return <MessageRequestForm key={identity} />;
 }

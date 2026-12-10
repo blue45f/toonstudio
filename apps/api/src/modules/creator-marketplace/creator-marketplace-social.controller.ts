@@ -10,6 +10,7 @@ import {
   Param,
   Post,
   Put,
+  Res,
 } from "@nestjs/common";
 
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
@@ -22,6 +23,10 @@ import {
   UpsertCreatorMarketplaceSocialReviewDto,
 } from "./creator-marketplace-social.dto";
 import { CreatorMarketplaceSocialService } from "./creator-marketplace-social.service";
+import {
+  marketplaceSocialRepresentation,
+  type MarketplaceSocialResponseHeaders,
+} from "./creator-marketplace-social-representation";
 
 function requireUserId(userId: string | undefined): string {
   if (!userId) throw new ForbiddenException("로그인이 필요해요.");
@@ -40,9 +45,15 @@ export class CreatorMarketplaceSocialController {
   async page(
     @Param(new ZodValidationPipe(CreatorMarketplaceSocialResourceParamsDto))
     params: CreatorMarketplaceSocialResourceParamsDto,
+    @Res({ passthrough: true }) response: MarketplaceSocialResponseHeaders,
+    @Headers("accept") accept?: string,
     @Headers("x-user-id") userId?: string,
   ) {
-    return this.socialService.page(params.id, userId ?? null);
+    return this.socialService.page(
+      params.id,
+      userId ?? null,
+      marketplaceSocialRepresentation(accept, response),
+    );
   }
 
   @Post("/:id/comments")

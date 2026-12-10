@@ -392,6 +392,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
       destination("/market/seller", "포인트 판매·공동구매", "Point sales & group buys", "활동 포인트로 창작자 리스팅을 사고파고 공동구매로 함께 확정", "Buy and sell creator listings with activity points, or confirm together through group buys"),
       destination("/market/library", "내 소재", "My assets", "획득한 리소스 관리", "Manage acquired resources"),
       destination("/market/orders", "구매·주문 내역", "Orders", "소재 주문과 구매 내역 확인", "Review asset orders and purchase history"),
+      destination("/market/cart", "소재 장바구니", "Asset cart", "담아 둔 소재를 확인하고 구매 이어가기", "Review saved cart items and continue purchasing"),
       destination("/market/wishlist", "찜한 소재", "Saved assets", "나중에 사용할 리소스", "Keep resources for later"),
       destination("/market/compare", "소재 비교", "Compare assets", "후보 리소스의 차이 비교", "Compare shortlisted resources"),
     ],
@@ -474,7 +475,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
     items: [
       destination("/community/participate", "독자·작가 참여", "Reader & creator participation", "독서·창작 경험을 나누고 참여 소식 신청", "Share reading and creative experiences or sign up for participation updates"),
       destination("/community/cafes", "회원 카페", "Member cafés", "작품, 창작자, 장르, 스터디 소모임", "Member clubs around works, creators, genres and study"),
-      destination("/community/participate", "독자·작가 참여", "Reader & creator participation", "독자·작가 경험을 나누거나 참여 소식 신청", "Share your experience as a reader or creator, or sign up for participation updates"),
+      destination("/community/share", "창작물 공유", "Share creative work", "완성한 작품과 창작 과정을 커뮤니티에 공유", "Share finished works and creative processes with the community"),
       destination("/feedback", "제보·제안", "Feedback", "버그, 아이디어, 기능 요청", "Report bugs and suggest ideas or features"),
       destination("/fortune/today", "오늘의 운세", "Today's fortune", "오늘 하루의 종합 운세 기운", "Your overall fortune energy for today"),
       destination("/fortune/monthly", "월간 운세", "Monthly fortune", "이번 달의 흐름과 테마", "The flow and themes of this month"),
@@ -495,7 +496,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
       en: "Understand ToonStudio through its film, workflow and engineering story",
     },
     items: [
-      destination("/product-tour", "툰스튜디오 전체 제품 투어", "ToonStudio full product tour", "4분 52초 장편 영상으로 제품 화면 캡처와 개념 도해를 따라가며 전체 제작 흐름 이해", "Understand the full production journey through a 4m 52s tour of product captures and concept illustrations"),
+      destination("/product-tour", "툰스튜디오 전체 제품 투어", "ToonStudio full product tour", "9분 18초 장편 영상으로 제품 화면 캡처와 개념 도해를 따라가며 전체 제작 흐름 이해", "Understand the full production journey through a 9m 18s tour of product captures and concept illustrations"),
       destination("/brand-film", "툰스튜디오 홍보영상", "ToonStudio brand film", "24초 브랜드 필름으로 핵심 제작 경험 빠르게 보기", "Watch the 24-second brand film for a quick product overview"),
       destination("/promo-library", "홍보 영상 자료실", "Promo video library", "홍보에 쓴 생성형 AI 영상 204편을 카테고리별로 모아 미리 보고 원본을 내려받는 자료실", "Preview and download the library of 204 AI-generated promo clips, organized by category"),
       destination("/features", "기능 한눈에 보기", "Features at a glance", "툰스튜디오의 모든 기능을 카테고리별로 한눈에 확인", "Browse every ToonStudio feature by category at a glance"),

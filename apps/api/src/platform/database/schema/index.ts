@@ -56,3 +56,5 @@ export * from "./corporate-billing.schema";
 export * from "./team-subscription.schema";
 export * from "./education.schema";
 export * from "./corporate-quotation.schema";
+
+export * from "../creator-marketplace-review-attachment.schema";

@@ -13,12 +13,12 @@ const output = resolve(root, process.env.MARKET_BROWSER_OUTPUT || "artifacts/mar
 const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH?.trim();
 const desktop = { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false };
 const mobile = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true };
-const visual = ["market-cart.visual.spec.ts"];
+const visual = ["market-cart.visual.spec.ts", "market-cart.states.spec.ts"];
 
 // 실제 앱의 라우트·CSS를 확인한다. API 응답은 각 테스트의 명시적 loopback fixture가 소유한다.
 export default defineConfig({
   testDir: resolve(root, "e2e"),
-  testMatch: ["market-cart.spec.ts", ...visual],
+  testMatch: ["market-cart.spec.ts", "market-cart-boundaries.spec.ts", ...visual],
   outputDir: join(output, "test-results"),
   fullyParallel: false,
   forbidOnly: true,

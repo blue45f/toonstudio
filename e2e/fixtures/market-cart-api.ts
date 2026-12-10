@@ -57,7 +57,7 @@ export interface MarketCartFixtureRequest {
   readonly pathname: string;
   readonly userId: string | null;
   status: number | null;
-  injectedFailure: "detail-status" | "quote-override" | "account-change-abort" | null;
+  injectedFailure: "detail-status" | "quote-status" | "quote-override" | "account-change-abort" | null;
   reason: string | null;
   held: boolean;
   responseObserved: boolean;
@@ -177,6 +177,7 @@ export async function installMarketCartApi(
   const requestEntries = new WeakMap<BrowserRequest, MarketCartFixtureRequest>();
   const heads = new Map<string, string>();
   const detailStatuses = new Map<string, number>();
+  const quoteStatuses = new Map<string, number>();
   const quoteOverrides = new Map<string, Readonly<Record<string, unknown>>>();
   const quoteHolds = new Map<string, QuoteHold>();
   let userId: string | null = null;
@@ -197,7 +198,7 @@ export async function installMarketCartApi(
 
   function isExpectedResponse(response: BrowserResponse): boolean {
     const entry = requestEntries.get(response.request());
-    if (!entry || entry.injectedFailure !== "detail-status"
+    if (!entry || (entry.injectedFailure !== "detail-status" && entry.injectedFailure !== "quote-status")
       || entry.status === null || entry.status < 400
       || response.status() !== entry.status || response.url() !== entry.url) return false;
     entry.responseObserved = true;
@@ -222,7 +223,7 @@ export async function installMarketCartApi(
     if (!match) return false;
     const status = Number(match[1]);
     const entry = expectedFailures.find((candidate) =>
-      candidate.injectedFailure === "detail-status"
+      (candidate.injectedFailure === "detail-status" || candidate.injectedFailure === "quote-status")
       && candidate.responseObserved && candidate.url === url && candidate.status === status);
     if (!entry) return false;
     expectEvent(entry, "console-http-error");
@@ -442,6 +443,10 @@ export async function installMarketCartApi(
       const quoteMatch = /^\/api\/commerce\/market\/([^/]+)\/quote$/u.exec(url.pathname);
       if (quoteMatch?.[1]) {
         const record = requireRecord(decodeURIComponent(quoteMatch[1]));
+        // 지연 응답도 요청 당시 가격·권한을 유지해야 이전 계정 응답 무효화를 검사할 수 있다.
+        const payload = { ...quote(record), ...quoteOverrides.get(record.id) };
+        const overridden = quoteOverrides.has(record.id);
+        const status = quoteStatuses.get(record.id) ?? 200;
         const hold = quoteHolds.get(record.id);
         if (hold && hold.request === null) {
           activeHold = hold;
@@ -451,13 +456,19 @@ export async function installMarketCartApi(
           await hold.gate.promise;
           if (isExpectedRequestFailure(request)) return;
         }
-        const override = quoteOverrides.get(record.id);
-        if (override) {
+        if (status !== 200) {
+          entry.injectedFailure = "quote-status";
+          entry.reason = "검증에서 지정한 견적 응답 HTTP " + String(status);
+          expectEvent(entry, "injected-http-status");
+          await respond(route, entry, { error: "검증용 견적 조회 실패", fixture: true }, status);
+          return;
+        }
+        if (overridden) {
           entry.injectedFailure = "quote-override";
           entry.reason = "검증에서 명시적으로 지정한 견적 응답";
           expectEvent(entry, "injected-payload");
         }
-        await respond(route, entry, { ...quote(record), ...override });
+        await respond(route, entry, payload);
         return;
       }
       const targetPrefix = LIBRARY_BASE + "/acquisition-target/";
@@ -518,6 +529,14 @@ export async function installMarketCartApi(
       requireRecord(id);
       if (Object.keys(patch).length === 0) quoteOverrides.delete(id);
       else quoteOverrides.set(id, { ...patch });
+    },
+    setQuoteStatus(id: string, status: number): void {
+      requireRecord(id);
+      if (status !== 200 && (!Number.isInteger(status) || status < 400 || status > 599)) {
+        throw new Error("검증 견적 응답은 200 또는 400~599 상태만 지정할 수 있습니다.");
+      }
+      if (status === 200) quoteStatuses.delete(id);
+      else quoteStatuses.set(id, status);
     },
     setDetailStatus(id: string, status: number): void {
       requireRecord(id);

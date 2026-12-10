@@ -29,14 +29,28 @@ export const MARKET_BROWSER_FUNCTIONAL_SCENARIOS = Object.freeze([
   "브라우저 저장 실패를 성공으로 표시하지 않고 기존 항목을 보존한다",
   "도움 반응 정렬은 URL·API·카드 순서에 반영되고 이전 커서를 버린다",
 ]);
+export const MARKET_BROWSER_BOUNDARY_SCENARIOS = Object.freeze([
+  "장바구니에서 견적 화면으로 이동할 때 변경된 유료 가격을 다시 조회한다",
+  "장바구니에서 견적 화면으로 이동할 때 무료 전환을 다시 조회한다",
+  "장바구니에서 견적 화면으로 이동할 때 계정의 기존 이용 권한을 다시 조회한다",
+  "같은 상품의 견적 화면에서 계정을 바꾸면 가격과 구매 동의를 즉시 초기화한다",
+  "같은 상품에서 이전 계정의 지연 견적은 새 계정의 견적을 덮어쓰지 않는다",
+  "견적 HTTP 503 뒤 재시도하면 변경된 가격을 새로 읽고 거래를 시작하지 않는다",
+  "저장소 읽기 거절 중에는 원본 ID를 지키고 권한 복구 후 다시 읽는다",
+  "잘못된 저장 항목은 화면에서 격리하고 다음 담기에는 ID만 저장한다",
+]);
 export const MARKET_BROWSER_VISUAL_SCENARIO = "원본 마켓의 장바구니·정렬·상세 화면과 키보드 동작을 확인한다";
 export const MARKET_BROWSER_VISUAL_STATES = Object.freeze(["cart", "helpful-catalog", "resource-detail"]);
+export const MARKET_BROWSER_STATE_SCENARIO = "장바구니 오류·재시도·결제 중지·빈 상태의 접근성을 확인한다";
+export const MARKET_BROWSER_CART_STATES = Object.freeze(["cart-quote-error", "cart-checkout-disabled", "cart-empty"]);
 
 const FUNCTIONAL_FILE = "market-cart.spec.ts";
+const BOUNDARY_FILE = "market-cart-boundaries.spec.ts";
 const VISUAL_FILE = "market-cart.visual.spec.ts";
+const STATES_FILE = "market-cart.states.spec.ts";
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-function assessVisualAttachments(projectName, result, failures) {
+function assessVisualAttachments(projectName, result, states, failures) {
   if (!isRecord(result) || !Array.isArray(result.attachments)) {
     failures.push(`${projectName}: 화면 증거 attachment 배열이 없습니다.`);
     return 0;
@@ -44,7 +58,7 @@ function assessVisualAttachments(projectName, result, failures) {
   const [device, theme] = projectName.split("-");
   const viewport = device === "desktop" ? { width: 1440, height: 900 } : { width: 375, height: 812 };
   let stateCount = 0;
-  for (const label of MARKET_BROWSER_VISUAL_STATES) {
+  for (const label of states) {
     const images = result.attachments.filter((entry) => isRecord(entry) && entry.name === label);
     const facts = result.attachments.filter((entry) => isRecord(entry) && entry.name === label + "-facts");
     if (images.length !== 1 || facts.length !== 1) {
@@ -111,7 +125,9 @@ export function assessMarketBrowserReport(report) {
   if (array(input.errors, "errors").length > 0) failures.push("Playwright 시작 또는 실행 오류가 있습니다.");
   const required = [
     ...MARKET_BROWSER_FUNCTIONAL_SCENARIOS.map((title) => ["desktop-light", FUNCTIONAL_FILE, title]),
+    ...MARKET_BROWSER_BOUNDARY_SCENARIOS.map((title) => ["desktop-light", BOUNDARY_FILE, title]),
     ...MARKET_BROWSER_PROJECTS.map((name) => [name, VISUAL_FILE, MARKET_BROWSER_VISUAL_SCENARIO]),
+    ...MARKET_BROWSER_PROJECTS.map((name) => [name, STATES_FILE, MARKET_BROWSER_STATE_SCENARIO]),
   ];
   const counts = new Map(required.map((identity) => [JSON.stringify(identity), 0]));
   let visualStateCount = 0;
@@ -127,7 +143,11 @@ export function assessMarketBrowserReport(report) {
     }
     if (test.file === VISUAL_FILE && test.title === MARKET_BROWSER_VISUAL_SCENARIO
       && MARKET_BROWSER_PROJECTS.includes(test.projectName)) {
-      visualStateCount += assessVisualAttachments(test.projectName, result, failures);
+      visualStateCount += assessVisualAttachments(test.projectName, result, MARKET_BROWSER_VISUAL_STATES, failures);
+    }
+    if (test.file === STATES_FILE && test.title === MARKET_BROWSER_STATE_SCENARIO
+      && MARKET_BROWSER_PROJECTS.includes(test.projectName)) {
+      visualStateCount += assessVisualAttachments(test.projectName, result, MARKET_BROWSER_CART_STATES, failures);
     }
   }
   for (const identity of required) {
@@ -138,7 +158,8 @@ export function assessMarketBrowserReport(report) {
     || input.stats.unexpected !== 0 || input.stats.flaky !== 0) {
     failures.push("보고서의 완료 집계가 실제 통과 결과와 일치하지 않습니다.");
   }
-  const functional = tests.filter((test) => test.projectName === "desktop-light" && test.file === FUNCTIONAL_FILE);
+  const functional = tests.filter((test) => test.projectName === "desktop-light"
+    && (test.file === FUNCTIONAL_FILE || test.file === BOUNDARY_FILE));
   return { passed: failures.length === 0, testCount: tests.length, functionalCount: functional.length, visualStateCount,
     projects: MARKET_BROWSER_PROJECTS.map((name) => ({ name, tests: tests.filter((test) => test.projectName === name).length })), failures };
 }

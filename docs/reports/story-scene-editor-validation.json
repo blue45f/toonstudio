@@ -1,0 +1,118 @@
+{
+  "formatVersion": 1,
+  "status": "migration",
+  "recordedAt": "2026-12-09T23:21:32.190611+00:00",
+  "scope": "기준 커밋에 변경된 코드·CI 파일 11개를 적용한 Mac 작업본 검증. 원격의 전체 커밋·운영 배포 검증과 구분한다.",
+  "testedBaseSha": "38af8b176097f6dcf4376d1f00e650393534861a",
+  "localSourceCommit": "d8457197e167d9bec111f38a26b3855cc3d38a08",
+  "verifiedSourceFileHashes": {
+    ".github/workflows/studio-ai-comic-director-complete.yml": "af5683c5ac67fc84d884d98b3230f9568870f4b7a8579183eb9f166627c0b127",
+    "apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.tsx": "5d4fc9e60c5246411286f41a5eba9dc65654f1115960f80b5ec6ae0d416c861e",
+    "apps/web/src/domains/creator/ai/StudioAiSuperSuitePopover.integration.test.tsx": "71dca9a9b580b4e2f03e730f290b3975f9ad6d697f11a148d562b7d7180ad12a",
+    "apps/web/src/domains/creator/bg3d/StudioBg3dEditorViewport.tsx": "741bc978324189f061cef527a29f3234debc0e84a4c3af7c6bcfb169e8ec0813",
+    "apps/web/src/domains/creator/bg3d/StudioBg3dMobileViewportToolbar.test.tsx": "d7d6048cb689c5f4b0b1cdd82dca0279aafb49a5ad8975c5c07b7f9906fa0fef",
+    "apps/web/src/domains/creator/bg3d/StudioBg3dMobileViewportToolbar.tsx": "93f5b6dc4f7f867a9275c820db6a4545eca9498c6d792a83919f2f34e877b2f0",
+    "apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx": "11c5d0a4d6d1bca45c75f498a01c701c108c67a5c634a02da893fa6bedeeebb6",
+    "apps/web/src/domains/creator/lettering/StudioSmartBubbleCharacterPanel.tsx": "4f481919332b7668d0ecc18b6a8d1f2f7c0b5b8d4993ccaa42d01e0a0b9e3f0e",
+    "apps/web/src/domains/creator/production-hub/GrandAtelierWave1.test.tsx": "214d0049d298b9e15b9386688c5f22c3500dbc990e7b2d6c7118854507218c2a",
+    "apps/web/src/domains/creator/studio-cuttoon-editor/StudioShareAndInviteDialog.test.tsx": "627f9406262f0eec527a48fb059a546e28a7b404b250191e8f38de8ab230499d",
+    "apps/web/src/domains/creator/studio-cuttoon-editor/StudioShareAndInviteDialog.tsx": "6437a76ae85a574b18a9c4b1aab87764278b5031c6714ecbeffd63924cf63eef"
+  },
+  "dependencyFileHashes": {
+    "pnpm-lock.yaml": "8a2eee45a4aa224bc460b7c38e42229e9f5abf89b62512a53b9e2eb3e0590308",
+    "package.json": "2e1bf97320750cb0b8ea64ceb4b553dce574bc0ee44f2257e03884c12a1b39c3",
+    "pnpm-workspace.yaml": "6abb2b57259e1f91c84f44060a6bc31356d550d11dedf162a06c4d0ada1a413a"
+  },
+  "harness": {
+    "command": [
+      "pnpm",
+      "harness:verify",
+      "--base=38af8b176097f6dcf4376d1f00e650393534861a"
+    ],
+    "exitCode": 0,
+    "typeCheckedFiles": 13477,
+    "typeDiagnostics": 0,
+    "testFiles": 4,
+    "passedTests": 27,
+    "actualWorkerHeapMb": 10496,
+    "workerConcurrency": 1
+  },
+  "relatedRegressions": {
+    "exitCode": 0,
+    "additionalDistinctFiles": 37,
+    "passedTests": 307,
+    "failed": 0,
+    "pending": 0,
+    "exactCollectionMatches": true
+  },
+  "combined": {
+    "distinctTestFiles": 41,
+    "passedTests": 334,
+    "failedTests": 0,
+    "pendingTests": 0,
+    "fileList": [
+      "apps/api/src/modules/studio-ai/studio-ai-comic-director.contract.test.ts",
+      "apps/web/src/domains/creator/StudioScenarioAutoLayoutPanel.test.tsx",
+      "apps/web/src/domains/creator/ai/StudioAiComicDirectorPanel.test.tsx",
+      "apps/web/src/domains/creator/ai/StudioAiEpisodeProductionGateway.test.tsx",
+      "apps/web/src/domains/creator/ai/StudioAiEpisodeProductionModal.test.tsx",
+      "apps/web/src/domains/creator/ai/StudioAiProductionLaunchpad.test.tsx",
+      "apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.test.tsx",
+      "apps/web/src/domains/creator/ai/StudioAiSuperSuitePopover.integration.test.tsx",
+      "apps/web/src/domains/creator/ai/StudioAiToolPopoverBody.production.test.ts",
+      "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.lifecycle.test.tsx",
+      "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.test.tsx",
+      "apps/web/src/domains/creator/ai/__tests__/creator-plus-suite.test.tsx",
+      "apps/web/src/domains/creator/ai/__tests__/story-document-export.test.ts",
+      "apps/web/src/domains/creator/ai/__tests__/story-workspace-ai.test.ts",
+      "apps/web/src/domains/creator/ai/__tests__/useStoryCanvasConnection.test.tsx",
+      "apps/web/src/domains/creator/ai/studio-ai-comic-composer-handoff.test.ts",
+      "apps/web/src/domains/creator/ai/studio-ai-comic-composer-intent.test.ts",
+      "apps/web/src/domains/creator/ai/studio-ai-comic-director-media.test.ts",
+      "apps/web/src/domains/creator/ai/studio-ai-comic-director-session.test.ts",
+      "apps/web/src/domains/creator/ai/studio-ai-comic-director.test.ts",
+      "apps/web/src/domains/creator/ai/studio-scenario-candidate-workflow.test.ts",
+      "apps/web/src/domains/creator/ai/studio-scenario-image-generation.test.ts",
+      "apps/web/src/domains/creator/bg3d/Studio3dCharacterStudioInspectorPanel.test.tsx",
+      "apps/web/src/domains/creator/bg3d/StudioBg3dAdvancedWorkbenchHub.test.tsx",
+      "apps/web/src/domains/creator/bg3d/StudioBg3dCharacterShotPanel.test.tsx",
+      "apps/web/src/domains/creator/bg3d/StudioBg3dMobileViewportToolbar.test.tsx",
+      "apps/web/src/domains/creator/bg3d/StudioBg3dShaperCharacterStudioPanel.test.tsx",
+      "apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.lens.test.tsx",
+      "apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx",
+      "apps/web/src/domains/creator/bg3d/studio-bg3d-character-composition.test.ts",
+      "apps/web/src/domains/creator/bg3d/studio-bg3d-workbench-insertion.test.ts",
+      "apps/web/src/domains/creator/lettering/__tests__/StudioSmartBubbleCharacterPanel.insertion.test.tsx",
+      "apps/web/src/domains/creator/lettering/__tests__/studio-smart-editor-insertion.test.ts",
+      "apps/web/src/domains/creator/lettering/__tests__/studio-smart-editor-magic-suite.test.tsx",
+      "apps/web/src/domains/creator/production-hub/GrandAtelierWave1.test.tsx",
+      "apps/web/src/domains/creator/studio-cuttoon-edit/storyboard-story-import.test.ts",
+      "apps/web/src/domains/creator/studio-cuttoon-editor/StudioScenarioCandidateDesk.test.tsx",
+      "apps/web/src/domains/creator/studio-cuttoon-editor/StudioShareAndInviteDialog.test.tsx",
+      "apps/web/src/domains/creator/studio-router/studio-ai-comic-director-route.test.ts",
+      "apps/web/src/domains/creator/studio-shell/episode-authoring-document.test.tsx",
+      "apps/web/src/domains/creator/studio-shell/tooning-plus-allinone.test.tsx"
+    ]
+  },
+  "integrity": {
+    "sourceAndLockfileUnchangedDuringVerification": true,
+    "sourceHashesMatchCommittedFiles": true,
+    "documentationUpdatedAfterVerification": true
+  },
+  "productionBuild": {
+    "executed": false,
+    "status": "공식 메모리 예산 부족으로 재실행 보류",
+    "requestedHeapMb": 12288,
+    "officialPreflightHeapMb": 8576,
+    "availableGiB": 10.533798217773438,
+    "actualChildHeapMb": null,
+    "policyModified": false,
+    "previousExactBaseBuildSignal": "SIGABRT",
+    "previousSignalCauseEstablished": false
+  },
+  "studioBundleGate": {
+    "executed": false,
+    "reason": "제품 빌드 미완료"
+  },
+  "remoteValidation": "게시된 새 PR의 CI 결과에서 별도 확인해야 한다."
+}
