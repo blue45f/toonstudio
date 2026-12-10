@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { MemoryRouter } from "react-router-dom";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FortuneReading } from "@toonstudio/core/fortune";
+import { FORTUNE_EXPERIENCES, type FortuneReading } from "@toonstudio/core/fortune";
 import { CampusContext, type CampusContextValue } from "@/shared/components/spatial-campus/campus-context";
 import { campusDistrict } from "@/shared/lib/spatial-campus/campus-model";
 import { FortuneObservatory } from "./FortuneObservatory";
@@ -47,6 +47,14 @@ function Observatory({ mode = "scene" }: { mode?: CampusContextValue["mode"] }) 
 beforeEach(() => { actor.reset(); localStorage.clear(); sessionStorage.clear(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe("observatory campus adapter", () => {
+  it("운세 카드의 제목·설명·분류를 보이는 순서 그대로 단추 이름으로 읽는다", () => {
+    render(<MemoryRouter initialEntries={["/fortune"]}><FortuneObservatory /></MemoryRouter>);
+    const cards = screen.getByRole("region", { name: "오늘은 무엇이 궁금한가요?", exact: true });
+    for (const { title, subtitle, group } of FORTUNE_EXPERIENCES) {
+      expect(within(cards).getByRole("button", { name: `${title} ${subtitle} ${group}`, exact: true })).toBeTruthy();
+    }
+  });
+
   it("preserves private inputs across presentation changes without persisting them", () => {
     const view = render(<Observatory />);
     const input = screen.getByRole("textbox", { name: /기억나는 꿈의 장면/ });
