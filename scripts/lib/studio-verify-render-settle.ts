@@ -103,23 +103,24 @@ export async function clickAndWaitForRenderer(page: Page, target: Locator): Prom
 }
 
 /**
- * 캔버스 메뉴의 플랫폼 규격 행을 눌러 "결과"를 기다린다: 문서 높이 표시가 목표값이 되거나(적용) 거절 안내가
- * 뜰 때까지. 결과가 끝내 없어도 여기서는 던지지 않는다. 호출자가 높이·안내·URL 을 읽어 판정한다.
+ * 캔버스 메뉴의 플랫폼 규격 행을 눌러 "결과"를 기다린다: 문서 너비·높이가 목표값이 되거나(적용) 거절 안내가
+ * 뜰 때까지. 결과가 끝내 없어도 여기서는 던지지 않는다. 호출자가 너비·높이·안내·URL을 읽어 판정한다.
  * 마지막에는 재렌더가 끝나 다음 입력과 URL 읽기가 밀리지 않도록 메인 스레드가 잠잠해지기를 기다린다.
  */
 export async function selectCanvasResizeRow(
   page: Page,
   row: Locator,
-  expectedHeight: number,
+  expected: { readonly width: number; readonly height: number },
   authorityMessage: string,
 ): Promise<void> {
   await row.waitFor({ state: "visible", timeout: TARGET_APPEAR_TIMEOUT_MS });
   await row.click({ timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS, noWaitAfter: true });
   await page.waitForFunction(
-    ({ height, message }) =>
-      Boolean(document.querySelector(`span[aria-label="높이 ${height}px"]`))
+    ({ width, height, message }) =>
+      [...document.querySelectorAll(`span[data-studio-document-width="${width}"][aria-label="높이 ${height}px"]`)]
+        .some((node) => node.textContent?.trim() === String(height) && node.getClientRects().length > 0)
       || [...document.querySelectorAll('[role="alert"]')].some((alert) => alert.textContent?.includes(message)),
-    { height: expectedHeight, message: authorityMessage },
+    { ...expected, message: authorityMessage },
     { timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS },
   ).catch(() => undefined);
   await waitForRendererQuiet(page);
