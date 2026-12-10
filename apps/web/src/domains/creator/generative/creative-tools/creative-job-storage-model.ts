@@ -19,7 +19,7 @@ export function creativeJobScopeKey(scope: string): string {
 }
 export const terminalCreativeJob = (state: CreativeJobSummary["state"]) => ["completed", "failed", "cancelled"].includes(state);
 export class CreativeJobStorageError extends Error {
-  constructor(readonly code: "conflict" | "corrupt" | "unverified" | "unsupported", message: string) { super(message); this.name = "CreativeJobStorageError"; }
+  constructor(readonly code: "conflict" | "corrupt" | "unverified" | "unsupported" | "legacy-check-required", message: string) { super(message); this.name = "CreativeJobStorageError"; }
 }
 export const corruptCreativeJobs = () => new CreativeJobStorageError("corrupt", jobText("보관한 작업 원본을 확인하지 못했어요. 기존 기록은 보존했습니다.", "The saved originals could not be verified. Existing records were retained."));
 export const creativeJobConflict = () => new CreativeJobStorageError("conflict", jobText("다른 탭에서 작업 기록이 바뀌었어요. 다시 읽고 확인해 주세요.", "Another tab changed the job records. Reload and check them."));
@@ -66,13 +66,18 @@ const artifactSchema = artifactFields.extend({ blob: z.custom<Blob>((value) => t
 export const storedCreativeArtifactSchema = artifactFields.extend({ ref: creativeJobRefSchema }).strict();
 export const storedCreativeJobRecordSchema = z.object({
   fingerprint: z.string().regex(/^[a-f0-9]{64}$/u), job: storedCreativeJobSchema, artifacts: z.array(storedCreativeArtifactSchema).max(32),
+  legacyRecoverySignature: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
 }).strict();
 export type StoredCreativeJobRecord = z.infer<typeof storedCreativeJobRecordSchema>;
 export const creativeJobRevisionSchema = z.object({
   schemaVersion: z.literal(1), scope: z.string().max(1024), revision: z.string().uuid(), savedAt: z.string().datetime(),
   legacyImported: z.boolean(), jobs: z.array(storedCreativeJobRecordSchema).max(CREATIVE_JOB_LIMITS.jobs),
+  legacyChecked: z.boolean().optional(), legacySourceSignature: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
 }).strict();
 export type CreativeJobRevision = z.infer<typeof creativeJobRevisionSchema>;
+export function creativeJobLegacyChecked(value: CreativeJobRevision | null): boolean {
+  return value?.legacyChecked === true || value?.legacyImported === true;
+}
 export const creativeJobHeadSchema = z.object({
   schemaVersion: z.literal(1), scope: z.string().max(1024), revision: z.string().uuid(), digest: z.string().regex(/^[a-f0-9]{64}$/u), previousRevision: z.string().uuid().optional(),
 }).strict();
@@ -84,8 +89,10 @@ export function retainedCreativeJobBytes(records: readonly StoredCreativeJobReco
 export function validateCreativeJobRecords(records: readonly StoredCreativeJobRecord[]): void {
   const ids = records.map((record) => record.job.id); const requests = records.flatMap((record) => record.job.providerRequestId ? [record.job.providerRequestId] : []);
   const active = records.filter((record) => !terminalCreativeJob(record.job.state));
-  if (records.length > CREATIVE_JOB_LIMITS.jobs || new Set(ids).size !== ids.length || new Set(requests).size !== requests.length || active.length > 1
-    || retainedCreativeJobBytes(records) + (active.length ? CREATIVE_JOB_LIMITS.resultBytes : 0) > CREATIVE_JOB_LIMITS.scopeBytes) throw corruptCreativeJobs();
+  // 이미 존재하던 current·legacy 작업 각 1개만 함께 회수한다. 일반 접수의 복수 active는 계속 거절한다.
+  const legacyRecoveryPair = active.length === 2 && active.filter((record) => record.legacyRecoverySignature !== undefined).length === 1;
+  if (records.length > CREATIVE_JOB_LIMITS.jobs || new Set(ids).size !== ids.length || new Set(requests).size !== requests.length || active.length > 1 && !legacyRecoveryPair
+    || retainedCreativeJobBytes(records) + active.length * CREATIVE_JOB_LIMITS.resultBytes > CREATIVE_JOB_LIMITS.scopeBytes) throw corruptCreativeJobs();
   for (const record of records) {
     const kind = record.job.operation === "visual-prompt" ? "text" : record.job.operation.startsWith("video-") || record.job.operation === "avatar" ? "video" : "image";
     if (record.artifacts.length !== record.job.artifactCount || new Set(record.job.request.references.map((reference) => reference.id)).size !== record.job.request.references.length
@@ -151,5 +158,5 @@ export async function parseLegacyCreativeJobs(input: unknown, scope: string, gua
   }
   if (active > 1 || bytes + (active ? CREATIVE_JOB_LIMITS.resultBytes : 0) > CREATIVE_JOB_LIMITS.scopeBytes) throw corruptCreativeJobs();
   const signature = await creativeJobDigest(new TextEncoder().encode(JSON.stringify(signatures.sort((a, b) => a.job.id.localeCompare(b.job.id)))));
-  assertCreativeJobCurrent(guard); return { records, signature };
+  assertCreativeJobCurrent(guard); return { records, signature, bytes };
 }

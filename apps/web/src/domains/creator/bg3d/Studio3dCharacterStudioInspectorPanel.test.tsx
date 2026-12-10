@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Studio3dCharacterStudioInspectorPanel } from "./Studio3dCharacterStudioInspectorPanel";
+import { createStudioCharacterCompositionDraft } from "./studio-bg3d-character-composition";
 import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
 
 beforeEach(() => window.localStorage.clear());
@@ -109,6 +110,43 @@ describe("장면 연결 캐릭터 인스펙터", () => {
     expect(screen.getByRole("button", { name: "북마크 저장" })).toHaveProperty("disabled", true);
     expect(screen.getByRole("alert").textContent).toContain("덮어쓰기를 막기 위해");
     expect(window.localStorage.getItem(key)).toBe("broken-json");
+  });
+
+  it("20개 북마크 한도를 넘기지 않고 복원한 설정의 원고 필드를 저장하지 않는다", () => {
+    const scope = "writer/work";
+    const key = "toonstudio.character-composition-presets:" + encodeURIComponent(scope);
+    const draft = createStudioCharacterCompositionDraft();
+    const entries = Array.from({ length: 19 }, (_, index) => ({ id: "preset-" + index, name: "설정 " + index,
+      draft: { ...draft, manuscript: "원고를 북마크에 넣지 않음" }, manuscript: "원고를 북마크에 넣지 않음" }));
+    localStorage.setItem(key, JSON.stringify(entries));
+    const insert = vi.fn<StudioBg3dInsertScenePrimitives>(() => true);
+    render(<Studio3dCharacterStudioInspectorPanel bookmarkScope={scope} onInsertScenePrimitives={insert} />);
+    const load = screen.getAllByRole("button", { name: "불러오기" })[0];
+    if (!load) throw new Error("복원할 북마크가 없습니다.");
+    fireEvent.click(load);
+    fireEvent.change(screen.getByLabelText("북마크 이름"), { target: { value: "마지막 설정" } });
+    fireEvent.click(screen.getByRole("button", { name: "북마크 저장" }));
+    const raw = localStorage.getItem(key);
+    expect(raw).not.toBeNull();
+    expect(raw).not.toContain("원고를 북마크에 넣지 않음");
+    expect(screen.getAllByRole("button", { name: "불러오기" })).toHaveLength(20);
+    expect(screen.getByRole("button", { name: "북마크 저장" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "북마크 저장" }));
+    expect(localStorage.getItem(key)).toBe(raw);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it.each(["count", "bytes"] as const)("%s 한도를 넘는 북마크 원본은 유지하고 저장을 차단한다", (limit) => {
+    const key = "toonstudio.character-composition-presets:writer";
+    const draft = createStudioCharacterCompositionDraft();
+    const raw = limit === "count"
+      ? JSON.stringify(Array.from({ length: 21 }, (_, index) => ({ id: "preset-" + index, name: "설정", draft })))
+      : "[" + " ".repeat(200_000) + "]";
+    localStorage.setItem(key, raw);
+    render(<Studio3dCharacterStudioInspectorPanel bookmarkScope="writer" />);
+    fireEvent.change(screen.getByLabelText("북마크 이름"), { target: { value: "새 설정" } });
+    expect(screen.getByRole("button", { name: "북마크 저장" })).toHaveProperty("disabled", true);
+    expect(localStorage.getItem(key)).toBe(raw);
   });
 
   it("저장 문서 scope가 없으면 설정을 디스크에 남기지 않는다", () => {

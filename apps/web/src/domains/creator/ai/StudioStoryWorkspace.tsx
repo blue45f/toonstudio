@@ -10,6 +10,7 @@ import {
 } from "./story-cut-splitter-suite";
 import { STORY_BACKUP_MAX_BYTES, serializeStoryCuts } from "./story-workspace-document";
 import { useStoryWorkspace } from "./useStoryWorkspace";
+import { StudioStoryRecovery } from "./StudioStoryRecovery";
 
 import { useT } from "@/shared/lib/i18n";
 
@@ -73,6 +74,8 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
   const importSequence = useRef(0);
   const latestDocument = useRef(story);
   latestDocument.current = story;
+  const latestDocumentGeneration = useRef(workspace.documentGeneration);
+  latestDocumentGeneration.current = workspace.documentGeneration;
   const [notice, setNotice] = useState<{ readonly error: boolean; readonly text: string } | null>(null);
   const staleCuts = story.canvasText !== story.splitSourceText;
   const scenePackage = useMemo(() => buildTgToTdExportPackage(story.id, story.title, story.cuts), [story.id, story.title, story.cuts]);
@@ -147,6 +150,8 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
   const requestGeneration = async () => {
     if (!onGenerateStory || !story.prompt.trim() || generating) return;
     const controller = new AbortController();
+    const documentGeneration = workspace.documentGeneration;
+    const scope = captureOperationScope();
     generation.current = controller;
     setGenerating(true);
     setNotice(null);
@@ -155,11 +160,13 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
         prompt: `${compileTgConceptsToPrompt(story.agentCategory, story.concepts)}\n\n${story.prompt}`,
         agentCategory: story.agentCategory, concepts: story.concepts, canvasText: story.canvasText, signal: controller.signal,
       });
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || !scope.isDocumentCurrent() || latestDocumentGeneration.current !== documentGeneration) return;
       if (!output.trim()) throw new Error(t("studio.story.emptyGeneration", "생성된 본문이 없습니다. 요청을 바꾸어 다시 시도해 주세요."));
       update({ generatedText: output });
       setNotice({ error: false, text: t("studio.story.generated", "생성 결과를 확인한 뒤 본문에 적용해 주세요.") });
-    } catch (error) { if (!controller.signal.aborted) showFailure(error); }
+    } catch (error) {
+      if (!controller.signal.aborted && scope.isDocumentCurrent() && latestDocumentGeneration.current === documentGeneration) showFailure(error);
+    }
     finally { if (generation.current === controller && !controller.signal.aborted) setGenerating(false); }
   };
 
@@ -209,12 +216,14 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
             <option value="movie">{t("studio.story.movie", "영화 시나리오")}</option>
           </select>
         </label>
-        <button type="button" className={buttonClass} disabled={!workspace.key || workspace.blocked} onClick={() => workspace.saveNow()}>
+        <button type="button" className={buttonClass} disabled={!workspace.key || workspace.blocked || workspace.loading || workspace.saving} onClick={() => { void workspace.saveNow(); }}>
           <Save size={13} aria-hidden />{t("studio.story.save", "지금 저장")}
         </button>
       </div>
       <p className="text-xs text-fg-3" role="status">
         {!workspace.key ? t("studio.story.sessionOnly", "임시 작업입니다. 다시 열려면 스토리 백업을 다운로드하세요.")
+          : workspace.loading ? t("studio.story.loadingStorage", "저장한 스토리를 확인하고 있습니다…")
+          : workspace.saving ? t("studio.story.savingStorage", "스토리를 저장하고 있습니다…")
           : workspace.blocked ? t("studio.story.saveBlocked", "자동 저장이 중지되었습니다. 기존 저장 내용을 보존하고 있습니다.")
             : workspace.dirty ? t("studio.story.savePending", "이 브라우저에 자동 저장 대기 중…")
               : t("studio.story.saved", "이 브라우저에 저장됨")}
@@ -228,10 +237,17 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
               void downloadFile(workspace.recoveryRaw ?? "", "text/plain;charset=utf-8", "story-recovery.txt", scope.isDocumentCurrent)
                 .catch((error: unknown) => { if (scope.isDocumentCurrent()) showFailure(error); });
             }}>{t("studio.story.downloadRecovery", "기존 저장 원본 다운로드")}</button>}
-            <button type="button" className={buttonClass} onClick={() => workspace.recoverStorage()}>{t("studio.story.recoverStorage", "기존 원본을 별도 보존하고 현재 문서 저장")}</button>
+            <button type="button" className={buttonClass} disabled={!workspace.receipt || workspace.loading || workspace.saving} onClick={() => { void workspace.recoverStorage(); }}>{t("studio.story.recoverStorage", "기존 원본을 별도 보존하고 현재 문서 저장")}</button>
+            <button type="button" className={buttonClass} disabled={workspace.loading || workspace.saving} onClick={() => { void workspace.retryStorage(); }}>{t("studio.story.retryStorage", "저장소 다시 확인")}</button>
           </div>
         </div>
       )}
+
+      <StudioStoryRecovery workspace={workspace} onReplaced={() => { generation.current?.abort(); setGenerating(false); }} download={async (raw) => {
+        const scope = captureOperationScope();
+        try { await downloadFile(raw, "text/plain;charset=utf-8", "story-recovery.txt", scope.isDocumentCurrent); }
+        catch (error) { if (scope.isDocumentCurrent()) showFailure(error); }
+      }} />
 
       <details className="rounded-lg border border-line p-2">
         <summary className="min-h-11 cursor-pointer font-semibold">{t("studio.story.details", "이야기 설정과 생성 요청")}</summary>

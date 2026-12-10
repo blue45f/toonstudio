@@ -4,7 +4,7 @@ import { createStarterEasyComicProject } from "./easy-comic-director";
 import { createEasyComicLibraryController, type EasyComicLibraryController } from "./easy-comic-project-controller";
 import { readEasyComicLibrary, type EasyComicLibraryStorage } from "./easy-comic-project-library";
 import {
-  createEasyComicRecoveryRepository, type EasyComicRecoveryRepository, type EasyComicRecoveryStorage,
+  createEasyComicRecoveryRepository, easyComicRecoveryRepository, type EasyComicRecoveryRepository, type EasyComicRecoveryStorage,
 } from "./easy-comic-project-recovery";
 
 const controllers: EasyComicLibraryController[] = [];
@@ -19,6 +19,8 @@ afterEach(async () => {
     }
   }
   repositories.length = 0;
+  sessionStorage.clear();
+  localStorage.clear();
 });
 function recovery(storage: EasyComicRecoveryStorage | null = null) {
   const repository = createEasyComicRecoveryRepository(() => storage);
@@ -53,6 +55,22 @@ async function ready(storage: EasyComicLibraryStorage, repository: EasyComicReco
 }
 
 describe("쉬운 만화의 미저장 복구 초안", () => {
+  it("제품 기본 복구 포트는 계정별 sessionStorage만 사용하고 저장 revision을 확정하지 않는다", () => {
+    const repository = easyComicRecoveryRepository();
+    repositories.push(repository);
+    const key = "toonstudio:easy-comic:recovery:v1:actor:writer";
+    localStorage.setItem("preserved-document", "원래 정본은 보존");
+    const project = createStarterEasyComicProject();
+    const record = repository.write({ ownerId: "writer", project, folder: "미저장", revision: null });
+    expect(sessionStorage.getItem(key)).toBe(record.raw);
+    expect(localStorage.getItem(key)).toBeNull();
+    expect(localStorage.getItem("preserved-document")).toBe("원래 정본은 보존");
+    const reopened = recovery(sessionStorage);
+    expect(reopened.read("writer")?.draft).toEqual({ ownerId: "writer", project, folder: "미저장", revision: null });
+    expect(reopened.read("another")).toBeNull();
+    expect(reopened.read(null)).toBeNull();
+  });
+
   it("SQLite 저장 실패 후 SPA 화면을 떠나 다시 열어도 마지막 대사·제목·폴더를 보존한다", async () => {
     const disk = primary();
     const session = memorySession();

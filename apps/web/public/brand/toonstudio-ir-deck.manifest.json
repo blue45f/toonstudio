@@ -6,7 +6,7 @@
   "sources": [
     {
       "path": "apps/web/src/domains/marketing/ir-pitch-data.ts",
-      "sha256": "f5541dea7f1a64b2f63b102b4d5381c9f12f8ac2edc096cbea0b733e367c2fba"
+      "sha256": "6d0f3b2177df850e77ca3d4fe5966879c7d445e4218c3db99f7e9a3aeefe0f9d"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scene-data.ts",
@@ -14,7 +14,7 @@
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-a.tsx",
-      "sha256": "9c3ad52c0e3503e2a0a3897c4e4c8cf44744b126f106dfb811b50ce64c7b5436"
+      "sha256": "77e35230480f7398f82c2862268c7fd33894dc737c0c6e4480fe527d2b695d61"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-b.tsx",
@@ -26,7 +26,7 @@
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-content.ts",
-      "sha256": "8848812ec038a704307edf41e9889e942e206887c2aa821daf9349b8a14916ba"
+      "sha256": "1dc335e8185b6195066e7551a8998b02c1003370be1dd9cf88114ec96eec5711"
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-asset.generated.ts",
@@ -34,7 +34,7 @@
     },
     {
       "path": "tools/media/ir-present/narration.ko.json",
-      "sha256": "cfb355568ab9bbb1570c4809021dfcc4cf5cade55ecb26516734afe17e76ad68"
+      "sha256": "38b4ee63f221cfd32255abd7ace9af6d100279ccda3202a268edeee72aefb693"
     },
     {
       "path": "apps/web/public/brand/product-tour/03-draw.png",
@@ -60,17 +60,17 @@
   "outputs": [
     {
       "file": "toonstudio-ir-deck.pptx",
-      "sha256": "74b78a1c0bfec58d1545f94374d91ba0f79e412cd47a7c42d456108e4613362c",
-      "bytes": 569416
+      "sha256": "2e22e9001c5fedd0a14484b6ef5db10c14acd1114aa57066425822dd705c1017",
+      "bytes": 569400
     },
     {
       "file": "toonstudio-ir-deck.pdf",
-      "sha256": "ffee4c0764f98a35a70cb2d77ef378f390edeb5f4241858e19795b879f62ffba",
-      "bytes": 1102776
+      "sha256": "a06321e268bc05bb7f37821ab048cd249ed0a32a6c9227ba0e7d4358ad27f7a8",
+      "bytes": 1102754
     }
   ],
   "tour": {
-    "durationSeconds": 292,
+    "durationSeconds": 558,
     "chapterCount": 10,
     "conceptChapters": [
       4,

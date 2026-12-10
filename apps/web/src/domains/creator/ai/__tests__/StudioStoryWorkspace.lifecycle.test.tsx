@@ -4,11 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStoryWorkspace } from "../StudioStoryWorkspace";
 import type { TgExportedFilePayload } from "../story-cut-splitter-suite";
-import { createStoryWorkspaceDocument } from "../story-workspace-document";
+import { createStoryWorkspaceDocument, storyWorkspaceStorageKey } from "../story-workspace-document";
+import { createStoryStorageFixture } from "../__fixtures__/story-workspace-storage-fixture";
 
-const { encodeDocument, download } = vi.hoisted(() => ({ encodeDocument: vi.fn(), download: vi.fn() }));
+const { encodeDocument, download, acquireDatabase } = vi.hoisted(() => ({ encodeDocument: vi.fn(), download: vi.fn(), acquireDatabase: vi.fn() }));
+vi.mock("../story-workspace-storage", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../story-workspace-storage")>();
+  return { ...original, storyWorkspaceStorage: original.createStoryWorkspaceStorage({ openDatabase: () => acquireDatabase() }) };
+});
 vi.mock("../story-document-export", () => ({ encodeStoryDocument: encodeDocument }));
 vi.mock("../../export/studio-export", () => ({ downloadBlob: download }));
+vi.mock("../../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: acquireDatabase }));
+let storage = createStoryStorageFixture();
 
 function deferred<T>() {
   let finish: ((value: T) => void) | undefined;
@@ -34,7 +41,11 @@ const filePayload: TgExportedFilePayload = {
   byteLength: 2, mimeType: "text/plain;charset=utf-8", hasUtf8Bom: false,
 };
 
-beforeEach(() => { localStorage.clear(); encodeDocument.mockReset(); download.mockReset(); });
+beforeEach(() => {
+  localStorage.clear(); encodeDocument.mockReset(); download.mockReset();
+  storage = createStoryStorageFixture();
+  acquireDatabase.mockResolvedValue(storage.database);
+});
 afterEach(cleanup);
 
 describe("스토리 파일 작업의 문서 수명", () => {
@@ -121,5 +132,28 @@ describe("스토리 파일 작업의 문서 수명", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expectBody("현재 문서");
     expect(screen.getByRole("button", { name: "스토리보드 컷 만들기" }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("같은 ID의 이전 초안을 복원한 뒤 늦게 온 AI 응답을 새 본문에 저장하지 않는다", async () => {
+    const response = deferred<string>();
+    let signal: AbortSignal | undefined;
+    const generate = vi.fn((request: { signal: AbortSignal }) => { signal = request.signal; return response.promise; });
+    const key = storyWorkspaceStorageKey("user-a:restored");
+    if (!key) throw new Error("복원 저장 범위가 없습니다.");
+    const original = createStoryWorkspaceDocument("작성 중인 원고");
+    storage.seed("user-a:restored", original);
+    render(<StudioStoryWorkspace workspaceId="user-a:restored" scriptInput="작성 중인 원고" onGenerateStory={generate} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "지금 저장" }).hasAttribute("disabled")).toBe(false));
+    fireEvent.click(screen.getByText("이야기 설정과 생성 요청"));
+    fireEvent.change(screen.getByLabelText("생성 요청"), { target: { value: "이전 문서의 다음 부분" } });
+    fireEvent.click(screen.getByRole("button", { name: "AI 스토리 생성" }));
+    expect(generate).toHaveBeenCalledOnce();
+    localStorage.setItem(key, JSON.stringify({ ...original, canvasText: "복원한 문서" }));
+    fireEvent.click(screen.getByRole("button", { name: "이전 브라우저 초안 가져오기" }));
+    await waitFor(() => expectBody("복원한 문서"));
+    expect(signal?.aborted).toBe(true);
+    await act(async () => { response.resolve("이전 문서의 늦은 응답"); });
+    expect(screen.queryByLabelText("생성 결과 검토")).toBeNull();
+    expectBody("복원한 문서");
   });
 });

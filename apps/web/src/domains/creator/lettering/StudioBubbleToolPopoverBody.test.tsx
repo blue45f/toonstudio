@@ -10,7 +10,16 @@ function containsNestedButton(html: string): boolean {
 }
 
 function toolBelt(dialogueScript = ""): StudioToolBeltContentProps {
+  const activePage: StudioToolBeltContentProps["activePage"] = {
+    id: "bubble-library-page", elements: [], bg: "white", bgGrad: null, canvasH: 1200,
+  };
   return {
+    activePage,
+    elements: activePage.elements,
+    selected: null,
+    activeSurfaceReviewLocked: false,
+    pageEditLocked: false,
+    collaborationDocumentLocked: false,
     dialogueScript,
     setDialogueBatchOpen: vi.fn(),
     setDialogueScript: vi.fn(),
@@ -18,6 +27,7 @@ function toolBelt(dialogueScript = ""): StudioToolBeltContentProps {
     setMenu: vi.fn(),
     stableHandlers: {
       addBubble: vi.fn(),
+      addCatalogElement: vi.fn(() => true),
       addDialogueBubbles: vi.fn(),
       openFeatureTutorial: vi.fn(),
     },

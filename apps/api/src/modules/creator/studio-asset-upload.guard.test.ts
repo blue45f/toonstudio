@@ -45,11 +45,13 @@ const MULTER_INTERCEPTORS: ReadonlySet<string> = new Set([
   "FileFieldsInterceptor",
   "AnyFilesInterceptor",
 ]);
-// 셋 모두 studio-asset-upload.guard.ts 의 requireAuthenticatedUploadRequest 로 로그인부터 확인한다.
+// Studio 가드는 공통 helper로, 마켓 사진 가드는 자체 검사로 로그인부터 확인한다.
+// 마켓 가드의 인증 순서는 creator-marketplace-review-attachment-http.test.ts에서 검증한다.
 const PRE_MULTER_AUTH_GUARDS: ReadonlySet<string> = new Set([
   "AuthenticatedUploadGuard",
   "StudioWorkAssetUploadGuard",
   "StudioRasterAssetUploadGuard",
+  "MarketplaceReviewAttachmentUploadGuard",
 ]);
 
 const ADMIN_CAPTURE_ROUTE =
@@ -141,6 +143,7 @@ describe("멀티파트 업로드 라우트의 Multer 이전 인증 가드", () =
         "modules/production-collaboration/production-integration.controller.ts#ProductionIntegrationController.createDocumensoEnvelope",
         "modules/studio-chunked-upload/studio-chunked-upload.controller.ts#StudioChunkedUploadController.putChunk",
         "modules/studio-project-graph/studio-review-preview-producer.controller.ts#StudioReviewPreviewProducerController.upload",
+        "modules/creator-marketplace/creator-marketplace-review-attachment.controller.ts#CreatorMarketplaceReviewAttachmentController.upload",
       ]),
     );
   });
