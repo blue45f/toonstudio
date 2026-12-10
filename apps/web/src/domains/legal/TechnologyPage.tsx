@@ -343,11 +343,11 @@ export function TechnologyPage() {
                 <span className="absolute inset-0 grid place-items-center">
                   <span className="grid size-12 place-items-center rounded-full bg-canvas/85 text-fg"><Play size={20} fill="currentColor" aria-hidden="true" /></span>
                 </span>
-                <span className="absolute bottom-2 right-2 rounded-md bg-canvas/80 px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg">4:52</span>
+                <span className="absolute bottom-2 right-2 rounded-md bg-canvas/80 px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg">9:18</span>
               </span>
               <span className="flex items-center justify-between gap-3 p-3.5">
                 <span className="min-w-0">
-                  <span className="block break-keep font-bold text-fg">{bi("4분 52초 제품 투어", "4-minute 52-second product tour")}</span>
+                  <span className="block break-keep font-bold text-fg">{bi("9분 18초 제품 투어", "9-minute 18-second product tour")}</span>
                   <span className="mt-0.5 block break-keep text-sm text-fg-2">{bi("챕터 10개, 한국어와 영어 자막 · 짧은 하이라이트 포함", "10 chapters · KO/EN captions")}</span>
                 </span>
                 <ArrowRight size={17} className="shrink-0 text-accent transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />

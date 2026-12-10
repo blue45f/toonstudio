@@ -636,7 +636,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-product-tour",
     href: "/product-tour",
     title: "전체 제품 투어 영상",
-    subtitle: "4분 52초 장편 영상으로 살펴보는 전체 제작 흐름",
+    subtitle: "9분 18초 장편 영상으로 살펴보는 전체 제작 흐름",
     icon: Film,
     category: "main",
     keywords: ["제품 투어", "소개 영상", "투어", "product tour", "walkthrough"],

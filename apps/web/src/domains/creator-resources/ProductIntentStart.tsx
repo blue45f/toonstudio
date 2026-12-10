@@ -64,9 +64,9 @@ const COPY = {
     fallback: "내 프로젝트에서 이어가기",
     fallbackBody: "최근 작품, 공유 작업과 복구할 초안을 한곳에서 확인하세요.",
     all: "모든 프로젝트 보기",
-    watch: "4분 52초로 ToonStudio 전체 이해하기",
+    watch: "9분 18초로 ToonStudio 전체 이해하기",
     watchBody: "실제 제품 화면을 따라 기획·드로잉·3D·협업·검토·게시 준비까지 10개 챕터로 자세히 살펴보세요.",
-    filmLabel: "FULL PRODUCT TOUR · 04:52",
+    filmLabel: "FULL PRODUCT TOUR · 09:18",
   },
   en: {
     eyebrow: "Choose what you want to do",
@@ -79,7 +79,7 @@ const COPY = {
     all: "See all projects",
     watch: "Understand all of ToonStudio in 4m52s",
     watchBody: "Follow real product screens across ten chapters covering planning, drawing, 3D, collaboration, review and publishing preparation.",
-    filmLabel: "FULL PRODUCT TOUR · 04:52",
+    filmLabel: "FULL PRODUCT TOUR · 09:18",
   },
 } as const;
 

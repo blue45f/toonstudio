@@ -49,7 +49,7 @@ function pathnameOf(href: string): string {
 
 describe("long-form product tour contracts", () => {
   it("keeps the walkthrough tight and chaptered", () => {
-    expect(PRODUCT_TOUR.duration).toBe(292);
+    expect(PRODUCT_TOUR.duration).toBe(558);
     expect(PRODUCT_TOUR.chapters).toHaveLength(10);
     expect(PRODUCT_TOUR.chapters[0].start).toBe(0);
     expect(PRODUCT_TOUR.chapters.at(-1)?.end).toBe(PRODUCT_TOUR.duration);
@@ -79,7 +79,7 @@ describe("long-form product tour contracts", () => {
     expect(homeFinale).toContain('serviceFlowNext("home")');
     expect(homeContent).toContain('{ id: "tour", href: "/product-tour"');
     expect(aboutSource).toContain('href: "/product-tour"');
-    expect(aboutSource).toContain("4분 52초 제품 투어 보기");
+    expect(aboutSource).toContain("9분 18초 제품 투어 보기");
   });
 
   it("uses video metadata, chapter navigation and actual product surfaces", () => {
@@ -87,10 +87,10 @@ describe("long-form product tour contracts", () => {
     const playerSource = readFileSync(PLAYER_SOURCE, "utf8");
 
     expect(pageSource).toContain('"@type": "VideoObject"');
-    // 재생 시간(PT4M52S)은 문자열을 손으로 적지 않고 PRODUCT_TOUR.duration(292초)에서 계산한다 — 영상을 다시 렌더하면 함께 바뀐다.
+    // 재생 시간(PT9M18S)은 문자열을 손으로 적지 않고 PRODUCT_TOUR.duration(558초)에서 계산한다 — 영상을 다시 렌더하면 함께 바뀐다.
     expect(pageSource).toContain("duration: productTourIsoDuration(PRODUCT_TOUR.duration)");
-    expect(pageSource).not.toContain('"PT4M52S"');
-    expect(productTourIsoDuration(PRODUCT_TOUR.duration)).toBe("PT4M52S");
+    expect(pageSource).not.toContain('"PT9M18S"');
+    expect(productTourIsoDuration(PRODUCT_TOUR.duration)).toBe("PT9M18S");
     expect(pageSource).toContain("product-tour-page__journey-grid");
     expect(pageSource).toContain("controllerRef={playerController}");
     expect(pageSource).toContain("chapter.feature.href");
@@ -195,8 +195,8 @@ describe("long-form product tour contracts", () => {
     const rootSource = readFileSync(REMOTION_ROOT, "utf8");
 
     expect(bridgeSource).toContain("@toonstudio/product-tour-film");
-    // 다음 렌더에서 필름 패키지도 292초로 맞춰야 한다(아직 558초라 이 검사는 실패한다).
-    expect(filmSource).toContain("PRODUCT_TOUR_DURATION_SECONDS = 292");
+    // 필름 패키지도 실제 렌더(558초)와 같은 길이를 쓴다.
+    expect(filmSource).toContain("PRODUCT_TOUR_DURATION_SECONDS = 558");
     expect(filmSource).toContain("PRODUCT_TOUR_FPS = 30");
     expect(rootSource).toContain('id="ToonStudioProductTour"');
     expect(rootSource).toContain("PRODUCT_TOUR_DURATION_SECONDS * PRODUCT_TOUR_FPS");
@@ -236,7 +236,7 @@ describe("long-form product tour contracts", () => {
 
     expect(manifest).toEqual(PRODUCT_TOUR_RUNTIME_AUDIO);
     expect(manifest.version).toBe(1);
-    expect(manifest.duration).toBe(292);
+    expect(manifest.duration).toBe(558);
     expect(manifest.cues).toHaveLength(30);
     expect(manifest.narration.src).toMatch(/\?v=[a-f0-9]{16}$/u);
     expect(manifest.bgm.src).toMatch(/\?v=[a-f0-9]{16}$/u);
@@ -280,6 +280,13 @@ describe("long-form product tour contracts", () => {
       expect(cueLines).toHaveLength(30);
       // 마지막 큐 시작 시각: 9분 18초 리빌드 정본(30번째 큐)은 00:09:10.000에 시작한다.
       expect(captions).toContain("00:09:10.000");
+      // 자막 큐 시작 시각은 런타임 오디오 큐와 일치해야 한다(재생 중 자막·음성 동기화).
+      const cueStarts = cueLines.map((line) => {
+        const match = /^(\d\d):(\d\d):(\d\d)\.(\d\d\d) --> /u.exec(line);
+        if (!match) throw new Error(`자막 큐 시작 시각을 읽을 수 없습니다: ${line}`);
+        return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) + Number(match[4]) / 1000;
+      });
+      expect(cueStarts).toEqual(PRODUCT_TOUR_RUNTIME_AUDIO.cues.map((cue) => cue.start));
     }
   });
 
@@ -367,7 +374,7 @@ describe("product tour: technology links and the 'how it was made' note", () => 
     // 노트는 다음 단계 버튼 뒤, 기술·발표 자료 이어 보기 앞에 둔다. 읽기 순서: 다음 → 만든 방법 → 더 깊은 자료.
     expect(page.indexOf("<ServiceFlowNext")).toBeLessThan(page.indexOf("<ProductTourMadeNote />"));
     expect(page.indexOf("<ProductTourMadeNote />")).toBeLessThan(page.indexOf("<ServiceStoryJourney"));
-    // 영어 대문자 장식 머리표("PRODUCT TOUR · 4:52")는 그리지 않는다. 재생 시간은 제목이 말로 읽히는 형태로 말한다.
+    // 영어 대문자 장식 머리표("PRODUCT TOUR · 9:18")는 그리지 않는다. 재생 시간은 제목이 말로 읽히는 형태로 말한다.
     expect(page).not.toContain("copy.eyebrow");
     expect(page).not.toContain("ProductTourIntroBackdrop");
   });

@@ -288,7 +288,7 @@ export function EngineeringVideosPage() {
             <ArrowRight size={15} aria-hidden="true" />
           </Link>
           <p className="text-xs leading-5 text-fg-3">
-            {bi("4:52 · 30fps · 합성 내레이션과 자막 포함", "4:52 · 30fps · synthesized narration with captions")}
+            {bi("9:18 · 30fps · 합성 내레이션과 자막 포함", "9:18 · 30fps · synthesized narration with captions")}
           </p>
         </div>
       </section>

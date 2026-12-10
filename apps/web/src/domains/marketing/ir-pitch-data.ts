@@ -61,6 +61,31 @@ export const LANDSCAPE = [
   { ko: { category: "AI 보조", tools: "내 작품을 모르는 생성형 AI" }, en: { category: "AI assist", tools: "Generative AI that knows nothing about your work" } },
 ] as const;
 
+/** 이름난 전문 드로잉 툴의 원산지 — 공식 점유율 통계가 없어 구조로 어림잡은 내용이며, 국산 전문 드로잉 툴은 없다. */
+export const MARKET_DRAWING_TOOLS = [
+  { ko: { tool: "클립스튜디오", origin: "일본(셀시스)" }, en: { tool: "Clip Studio", origin: "Japan (Celsys)" } },
+  { ko: { tool: "포토샵", origin: "미국" }, en: { tool: "Photoshop", origin: "United States" } },
+  { ko: { tool: "프로크리에이트", origin: "호주" }, en: { tool: "Procreate", origin: "Australia" } },
+  { ko: { tool: "메디방 · 이비스", origin: "일본" }, en: { tool: "MediBang · ibis", origin: "Japan" } },
+  { ko: { tool: "국산 전문 드로잉 툴", origin: "없음" }, en: { tool: "Korean professional drawing tool", origin: "None" } },
+] as const;
+
+export const MARKET_LEAD = {
+  ko: "그런데 정작 웹툰 종주국인 한국에서 제작 표준은 일본 셀시스의 클립스튜디오예요(누적 5,000만 부 — 2025년 4월 공식 발표, 구독 ARR 46억 엔 초과). 이름난 전문 드로잉 툴을 놓고 보면 전부 외산이고, 국산 전문 드로잉 툴은 없어요.",
+  en: "And yet, in Korea — the home of webtoons — the production standard is Japan's Clip Studio by Celsys (50 million copies cumulative, officially announced April 2025; subscription ARR above JPY 4.6 billion). Line up the well-known professional drawing tools and they are all foreign; there is no Korean professional drawing tool.",
+} as const;
+
+export const MARKET_GAP = {
+  ko: "공식 점유율 통계가 따로 없어 구조로 어림잡은 수치지만, 전문 드로잉 코어는 사실상 전부 외산이고 국산은 0%에 가깝습니다. 국산 도구는 협업이나 소재 같은 주변에 머물러 있고, 기획부터 연재까지 잇는 제작 중심은 비어 있어요. ToonStudio가 들어가려는 자리가 여기입니다.",
+  en: "There are no official share statistics, so this is a structural estimate — but the pro drawing core is effectively all foreign, and the Korean share is close to zero. Korean tools stay around the edges, in collaboration and assets, while the production core from planning to release sits empty. That is exactly where ToonStudio aims to be.",
+} as const;
+
+/** 왜 웹툰인가 — 두 가지 이유. */
+export const WHY_WEBTOON = [
+  { ko: "웹툰 제작 툴 시장은 클립스튜디오가 거의 독과점하고 있어, 클립스튜디오 하나와 경쟁할 수 있으면 어느 정도 시장 경쟁력을 확보할 수 있다고 봅니다.", en: "The webtoon production-tool market is almost a Clip Studio monopoly, so competing with Clip Studio alone can secure market competitiveness." },
+  { ko: "웹툰은 분업화가 잘 된 산업이라 툴과 플랫폼의 사용성이 들어가기 좋습니다.", en: "Webtoons are a well-divided industry, so a tool and platform fit naturally into its workflow." },
+] as const;
+
 export const FLOW_STEPS = [
   { ko: "기획", en: "Plan" },
   { ko: "대본", en: "Script" },

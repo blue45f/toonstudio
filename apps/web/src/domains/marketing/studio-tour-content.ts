@@ -186,5 +186,5 @@ export const STUDIO_SUPPORT_TILES = [
 export const STUDIO_DEPTH_LINKS = [
   { href: "/about/workflow", ko: "제작 과정 일곱 단계", en: "The seven production stages" },
   { href: "/about/principles", ko: "제품 원칙 12가지", en: "Twelve product principles" },
-  { href: "/product-tour", ko: "4분 52초 제품 투어", en: "4-minute 52-second product tour" },
+  { href: "/product-tour", ko: "9분 18초 제품 투어", en: "9-minute 18-second product tour" },
 ] as const;
