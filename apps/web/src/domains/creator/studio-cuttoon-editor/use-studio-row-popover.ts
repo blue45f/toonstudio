@@ -1,5 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 
+import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
+
 const FOCUSABLE = 'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],[tabindex]:not([tabindex="-1"])';
 
 function focusablesIn(root: ParentNode): HTMLElement[] {
@@ -22,13 +24,17 @@ function nextFocusableAfter(trigger: HTMLElement, skip: readonly (HTMLElement | 
  * 연 버튼에서 Tab → 첫 항목, 첫 항목에서 Shift+Tab → 연 버튼, 마지막 항목에서 Tab → 닫고 연 버튼 다음 조작.
  * 초점이 다른 방법으로 팝오버·연 버튼 밖으로 나가면 닫는다.
  * `alsoInside`: 팝오버가 다시 띄운 다른 포털(예: 메뉴의 하위 메뉴)도 안쪽으로 본다.
+ * `escapeWithinSurface`: 연 버튼과 패널에서 시작한 Escape만 문서 단축키보다 먼저 처리한다.
  */
 export function useStudioRowPopoverDismiss(
   open: boolean,
   close: () => void,
   refs: readonly RefObject<HTMLElement | null>[],
   returnFocus: () => HTMLElement | null,
-  alsoInside?: (target: Element) => boolean,
+  { alsoInside, escapeWithinSurface = false }: {
+    readonly alsoInside?: (target: Element) => boolean;
+    readonly escapeWithinSurface?: boolean;
+  } = {},
 ): void {
   const closeRef = useRef(close);
   const refsRef = useRef(refs);
@@ -54,12 +60,20 @@ export function useStudioRowPopoverDismiss(
       if (inside(event.target)) return;
       closeRef.current();
     }, { capture: true, signal: controller.signal });
-    document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || isImeKeyboardEvent(event) || event.defaultPrevented) return;
       event.preventDefault();
+      if (escapeWithinSurface) event.stopPropagation();
       closeRef.current();
       returnFocusRef.current()?.focus({ preventScroll: true });
-    }, { signal: controller.signal });
+    };
+    if (escapeWithinSurface) {
+      for (const ref of refsRef.current) {
+        ref.current?.addEventListener("keydown", dismissOnEscape, { signal: controller.signal });
+      }
+    } else {
+      document.addEventListener("keydown", dismissOnEscape, { signal: controller.signal });
+    }
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Tab" || event.isComposing || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       const trigger = returnFocusRef.current();
@@ -85,7 +99,7 @@ export function useStudioRowPopoverDismiss(
       closeRef.current();
     }, { signal: controller.signal });
     return () => controller.abort();
-  }, [open]);
+  }, [open, escapeWithinSurface]);
 }
 
 export interface StudioRowPopoverAnchor {
