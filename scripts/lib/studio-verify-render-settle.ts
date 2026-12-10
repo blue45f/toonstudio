@@ -24,6 +24,8 @@
  * 결과(문서 높이·거절 안내)·URL·실행취소 판정은 그대로이고, 기다리는 방법만 바뀐다. 현재 드로잉 유지와 한 번의 실행취소 복원
  * 계약은 느슨해지지 않는다. 눌러야 할 항목이 없으면 짧은 대기 뒤에 바로 실패한다(느린 입력 확인 예산을 쓰지 않는다).
  */
+import { canvasHeightSnapshotMatches, type CanvasSize } from "./studio-verify-canvas-dimensions";
+
 import type { Locator, Page } from "playwright";
 
 /** 입력 확인·결과 대기·잠잠해짐 대기에 각각 쓰는 상한. 정상 흐름은 일부만 쓰고 실패할 때만 소진한다. */
@@ -126,4 +128,16 @@ export async function selectCanvasResizeRow(
     { ...expected, message: authorityMessage },
     { timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS },
   ).catch(() => undefined);
+}
+
+/** 원본 치수와 인스펙터의 한국어 레이블 및 숫자를 대조한다. */
+export async function assertDisplayedCanvasSize(page: Page, { width, height }: CanvasSize): Promise<void> {
+  const indicator = page.locator(`span[data-studio-document-width="${width}"][aria-label="높이 ${height}px"]:visible`).first();
+  await indicator.waitFor({ state: "visible", timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS });
+  const snapshot = await indicator.evaluate((element) => ({
+    text: element.textContent ?? "", label: element.getAttribute("aria-label"),
+  }));
+  if (!canvasHeightSnapshotMatches(snapshot, height)) {
+    throw new Error(`인스펙터 치수 표시 불일치 (${width} × ${height}): ${JSON.stringify(snapshot)}`);
+  }
 }

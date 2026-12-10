@@ -35,17 +35,14 @@ import { assertRailTools } from "./lib/studio-menu-verifier-rail";
 import { closeStudioMenuVerifierDropdown, closeStudioMenuVerifierProject, prepareStudioMenuVerifierSurface, studioMenuVerifierRail } from "./lib/studio-menu-verifier-surface";
 import { openStudioExportPanel, runStudioClarityAction, showStudioProjectWindowTools, visibleStudioControl, waitForStudioShellHydration } from "./lib/studio-shell-interactions";
 import {
-  canvasHeightSnapshotMatches,
-  classifyStudioCanvasResizeResult,
-  KAKAO_CANVAS_SIZE,
-  NAVER_CANVAS_SIZE,
-  parseStudioLogicalCanvasSize,
-  sameCanvasSize,
-  STUDIO_LOGICAL_CANVAS_SELECTOR,
-  type CanvasSize,
+  classifyStudioCanvasResizeResult, KAKAO_CANVAS_SIZE, NAVER_CANVAS_SIZE, parseStudioLogicalCanvasSize,
+  sameCanvasSize, STUDIO_LOGICAL_CANVAS_SELECTOR, type CanvasSize,
 } from "./lib/studio-verify-canvas-dimensions";
 import { findFreePort, spawnVitePreview, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
-import { STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS, clickAndWaitForRenderer, selectCanvasResizeRow, waitForRendererQuiet } from "./lib/studio-verify-render-settle";
+import {
+  assertDisplayedCanvasSize, clickAndWaitForRenderer, selectCanvasResizeRow,
+  STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS, waitForRendererQuiet,
+} from "./lib/studio-verify-render-settle";
 
 import type { StudioMainMenuCompositeGroupId } from "../apps/web/src/domains/creator/studio-main-menu-presentation";
 import type { ChildProcess } from "node:child_process";
@@ -1053,16 +1050,6 @@ export async function assertCurrentCanvasPlatformResize(
     await clickAndWaitForRenderer(page, menu.locator('[data-studio-menu-item-id="canvas-settings"]'));
     await heightIndicator.waitFor({ state: "visible", timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS });
   };
-  const assertDisplayedSize = async ({ width, height }: CanvasSize) => {
-    const indicator = page.locator(`span[data-studio-document-width="${width}"][aria-label="높이 ${height}px"]:visible`).first();
-    await indicator.waitFor({ state: "visible", timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS });
-    const snapshot = await indicator.evaluate((element) => ({
-      text: element.textContent ?? "", label: element.getAttribute("aria-label"),
-    }));
-    if (!canvasHeightSnapshotMatches(snapshot, height)) {
-      throw new Error(`인스펙터 치수 표시 불일치 (${width} × ${height}): ${JSON.stringify(snapshot)}`);
-    }
-  };
   const authorityAlert = page.getByRole("alert").filter({ hasText: CANVAS_RESIZE_AUTHORITY_MESSAGE });
   const applyPreset = async (itemId: string, expected: CanvasSize) => {
     const previous = await readCanvasSize();
@@ -1089,7 +1076,7 @@ export async function assertCurrentCanvasPlatformResize(
       log(`  ${itemId}: 예상 규격 ${JSON.stringify(expected)}, 실제 표시 ${JSON.stringify(actual)}`);
       log(`  resize notices: ${JSON.stringify(await page.locator('[role="alert"], [role="status"]').allTextContents())}`);
     } else {
-      await assertDisplayedSize(outcome === "applied" ? expected : previous);
+      await assertDisplayedCanvasSize(page, outcome === "applied" ? expected : previous);
     }
     return outcome;
   };
@@ -1107,7 +1094,7 @@ export async function assertCurrentCanvasPlatformResize(
     const original = await readCanvasSize();
     if (!original) throw new Error("검증 시작 캔버스 크기가 없음");
     await ensureCanvasSizeVisible();
-    await assertDisplayedSize(original);
+    await assertDisplayedCanvasSize(page, original);
     const naverResult = await applyPreset("apply-webtoon-naver", NAVER_CANVAS_SIZE);
     if (naverResult === "denied") {
       if (await applyPreset("apply-webtoon-kakao", KAKAO_CANVAS_SIZE) !== "denied") {
@@ -1139,7 +1126,7 @@ export async function assertCurrentCanvasPlatformResize(
     await page.locator(`[data-studio-logical-w="${width}"][data-studio-logical-h="${height}"]:visible`).first()
       .waitFor({ state: "visible", timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS });
     await ensureCanvasSizeVisible();
-    await assertDisplayedSize(NAVER_CANVAS_SIZE);
+    await assertDisplayedCanvasSize(page, NAVER_CANVAS_SIZE);
     if (!sameCanvasSize(await readCanvasSize(), NAVER_CANVAS_SIZE) || page.url() !== drawingUrl) {
       failures.push("플랫폼 규격 변경을 한 번의 실행취소로 복원하지 못함");
     }
