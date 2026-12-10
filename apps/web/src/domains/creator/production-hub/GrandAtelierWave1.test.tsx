@@ -124,7 +124,10 @@ describe("Grand Atelier V4 Wave 1 — 3번 드로잉 & 4번 협업 통합 검증
 
     expect(document.querySelector('[data-studio-clarity-omnibox="true"]')).not.toBeNull();
     // 간단히: 수정이력은 제목 팝오버의 '저장 기록'으로 옮겼다. 공유는 보이는 글자 '함께'를 이름 앞에 둔다.
-    fireEvent.click(screen.getByRole("button", { name: "문서 메뉴: 12화 Grand Atelier 테스트 원고 아직 저장 전" }));
+    const documentMenu = screen.getByRole("button", { name: "문서 메뉴: 12화 Grand Atelier 테스트 원고 아직 저장 전" });
+    expect(documentMenu.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(documentMenu);
+    expect(documentMenu.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "저장 기록" }));
     expect(session.setHistoryPanelOpen).toHaveBeenCalledWith(true);
 
