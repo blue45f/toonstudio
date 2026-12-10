@@ -32,4 +32,23 @@ describe("스토리 AI 요청", () => {
     await expect(generateStoryWorkspaceText({ ...request(), signal: controller.signal })).rejects.toThrow("취소");
     expect(complete).not.toHaveBeenCalled();
   });
+
+  it("추가 질문은 이전 대화를 포함하되 본문 전체 수정과 구분해 요청한다", async () => {
+    complete.mockResolvedValue({ ok: true, data: { content: "추가 답변", model: "configured-model", provider: "user" } });
+    await generateStoryWorkspaceText({ ...request("그 이유는 무엇인가요?"), intent: "question", conversation: [
+      { id: "turn-a", intent: "question", prompt: "이전 질문", response: "이전 답변", basisRevision: 0, createdAt: "2026-12-10T00:00:00.000Z" },
+    ] });
+    expect(complete).toHaveBeenCalledWith(expect.objectContaining({ system: expect.stringContaining("추가 질문"),
+      user: expect.stringContaining("이전 답변") }), expect.any(AbortSignal));
+  });
+
+  it("이전 대화가 길어도 현재 요청과 본문은 자르지 않는다", async () => {
+    complete.mockResolvedValue({ ok: true, data: { content: "답변", model: "configured-model", provider: "user" } });
+    await generateStoryWorkspaceText({ ...request("현재 요청을 보존해 주세요"), conversation: [
+      { id: "turn-a", intent: "question", prompt: "아주 오래된 질문", response: "기록".repeat(16_000), basisRevision: 0, createdAt: "2026-12-10T00:00:00.000Z" },
+    ] });
+    expect(complete).toHaveBeenCalledWith(expect.objectContaining({
+      user: "현재 요청을 보존해 주세요\n\n[현재 본문]\n기존 원고",
+    }), expect.any(AbortSignal));
+  });
 });

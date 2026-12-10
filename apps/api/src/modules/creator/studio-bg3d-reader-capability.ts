@@ -1,3 +1,4 @@
+import { STUDIO_AUTHORING_READER_CAPABILITIES } from "@toonstudio/contracts/studio-authoring-reader";
 import { z } from "zod";
 import { HttpException } from "@nestjs/common";
 import { STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
@@ -14,7 +15,9 @@ export const StudioBg3dReaderCapabilitiesSchema = z.array(z.string().regex(/^[a-
 export class StudioBg3dReaderUpgradeRequiredError extends Error {
   readonly requiredReaderCapabilities: readonly string[];
   constructor(required: readonly string[] = [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY]) {
-    super(required.includes(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY)
+    super(STUDIO_AUTHORING_READER_CAPABILITIES.some((capability) => required.includes(capability))
+      ? "이 원고의 벡터 원본과 대지 정보를 읽을 수 있는 앱으로 업데이트해 주세요."
+      : required.includes(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY)
       ? "이 원고의 보존된 획 편집 정보를 읽을 수 있는 앱으로 업데이트해 주세요."
       : "이 원고의 보존된 6패스를 읽을 수 있는 앱으로 업데이트해 주세요.");
     this.requiredReaderCapabilities = [...required]; this.name = "StudioBg3dReaderUpgradeRequiredError";
@@ -38,5 +41,5 @@ export function isStudioBg3dReaderUpgradeRequired(error: unknown): boolean {
   if (!(error instanceof HttpException)) return false;
   const response = error.getResponse();
   return response !== null && typeof response === "object" && "code" in response
-    && ["studio_bg3d_reader_upgrade_required", "studio_legacy_pigment_archive_reader_upgrade_required"].includes(String(response.code));
+    && ["studio_bg3d_reader_upgrade_required", "studio_legacy_pigment_archive_reader_upgrade_required", "studio_authoring_reader_upgrade_required"].includes(String(response.code));
 }

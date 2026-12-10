@@ -335,6 +335,16 @@ async function preloadAssetSource(
   linked3dPassAuthority: StudioLinked3dPassCasAuthority | undefined,
   signal?: AbortSignal,
 ): Promise<void> {
+  if (source.startsWith("procedural-svg:")) {
+    const { acquireStudioRasterSourceLease } = await import("./render/studio-raster-source-lease");
+    const lease = await acquireStudioRasterSourceLease(source, { consumer: "studio-capture-readiness", signal });
+    try {
+      throwIfAborted(signal);
+      if (lease.kind !== "procedural-svg") throw new Error("invalid-procedural-svg-lease");
+      await preloadImage(lease.src, signal);
+    } finally { lease.release(); }
+    return;
+  }
   if (!source.startsWith(STUDIO_LINKED_3D_PASS_LOCATOR_NAMESPACE) && !source.startsWith("bg3d-lt-artifact:")) {
     await preloadImage(source, signal);
     return;

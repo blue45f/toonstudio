@@ -1,5 +1,4 @@
-/* Extracted render tree from StudioCuttoonEditor.
- * Session props are an `any` bag matching the original editor closure. */
+/* StudioCuttoonEditor의 형식화된 세션으로 구성한 렌더 트리. */
 "use no memo";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
@@ -15,6 +14,7 @@ import { LazyStudioMenubarContent } from "../studio-page-modal-lazy-boundaries";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useI18n } from "@/shared/lib/i18n";
 import { StudioToolBeltContent } from "../StudioToolBeltContent";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { StudioToolHintTarget } from "../StudioToolHint";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
@@ -339,7 +339,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
             activePageLabel={studioMenubarActivePageLabel}
           activeToolbarGroup={activeToolbarGroup}
           aiProvenance={aiProvenance}
-          canvasH={canvasH}
+          canvasH={canvasH} canvasW={studioPageCanvasWidth(activePage)}
           characterBible={characterBible}
           collaborationDocumentLocked={collaborationDocumentLocked}
           collaborationLockMessage={collaborationLockMessage}

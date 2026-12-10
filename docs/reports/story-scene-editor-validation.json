@@ -114,5 +114,3701 @@
     "executed": false,
     "reason": "제품 빌드 미완료"
   },
-  "remoteValidation": "게시된 새 PR의 CI 결과에서 별도 확인해야 한다."
+  "remoteValidation": "게시된 새 PR의 CI 결과에서 별도 확인해야 한다.",
+  "continuations": [
+    {
+      "id": "story-scene-editor-completion",
+      "status": "migration",
+      "timeZone": "Asia/Seoul",
+      "recordedAt": null,
+      "scope": "기준 main f82에 통합한 잔여 Story·에디터·3D 제작 기능. 각 실행은 당시 스냅샷의 결과이며 최신 추출 이후 최종 게이트 완료를 대신하지 않는다.",
+      "implementationStartSha": "227919985f8553d6b10f17049a392afceb0fedb9",
+      "integration": {
+        "baseMainSha": "f82fb1c7c8adbc656d55438e1a1d5f3b2429eafc",
+        "baseHeadConfirmedBy": "git rev-parse HEAD",
+        "taskChangedFileCount": 181,
+        "taskChangedFileCountEvidence": "현재 로컬 변경 경로 181개, docs 4개 제외 소스 177개. 스크립트 최초 추가본 f474 지문은 Mac staging 전에 일치했지만, lint 수정 후 최신 1eda 지문은 Mac 비교 대기.",
+        "testedCommitSha": null,
+        "testedTreeSha": null,
+        "sourceManifestPath": null,
+        "sourceManifestSha256": null,
+        "sourceHashesMatchFinalCommit": null,
+        "dependenciesUnchangedDuringFinalVerification": null,
+        "note": "main 기준 SHA와 아직 커밋되지 않은 통합 작업 스냅샷을 구분한다. 이전 실행을 f82 최신 결과로 재표기하지 않는다.",
+        "workingTreeSourceSnapshot": {
+          "status": "historical-cross-environment-snapshot-matched",
+          "baseHeadSha": "f82fb1c7c8adbc656d55438e1a1d5f3b2429eafc",
+          "changedPathCount": 180,
+          "excludedDocumentPaths": [
+            "docs/reports/editor-document-contract-gaps.md",
+            "docs/reports/story-scene-editor-authoring.md",
+            "docs/reports/story-scene-editor-completion.md",
+            "docs/reports/story-scene-editor-validation.json"
+          ],
+          "sourcePathCount": 176,
+          "deletedSourcePathCount": 0,
+          "sha256": "933b4e68eec6d8025058d614ffb0705e43c0fec19d76377219191e0f2949c9d5",
+          "matchesTestedMacSnapshot": true,
+          "matchesFinalCommit": null,
+          "canonicalRule": {
+            "pathSet": "union(git diff --name-only -z HEAD, git ls-files --others --exclude-standard -z)",
+            "excludePrefix": "docs/",
+            "rowOrder": "Python sorted() over unique repo-relative paths",
+            "rowShape": "[relativePath, sha256(fileBytes).hexdigest() | null]",
+            "deletedPathHash": null,
+            "symlinkContent": "os.readlink(path).encode(\"utf-8\")",
+            "serialization": "json.dumps(rows, ensure_ascii=False, separators=(\",\", \":\")).encode(\"utf-8\")",
+            "sortKeys": false,
+            "sortKeysNote": "행과 최상위 값 모두 배열이므로 객체 키 정렬 없음.",
+            "trailingNewline": false,
+            "digestAlgorithm": "SHA256"
+          },
+          "rows": [
+            [
+              "apps/api/src/modules/creator/community-publishing-surface.ts",
+              "0041df931804e9a8848896c2ba2b000a8a8a9c990b93bfeb3ff0bd84e8a2da7d"
+            ],
+            [
+              "apps/api/src/modules/creator/creator-story-publication-visibility.test.ts",
+              "e845a72e949e73f38646a4145b2671df9a4140f8d8acffb6b5bbc8926e09bb96"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-authoring-reader.ts",
+              "48229d651ac657f0dd8817bef89764997d5bc9ef09a8fc9f0cb3ce0304e19282"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-authoring-rest-gate.test.ts",
+              "802bc0c34ef8ababb9123711bc8dbce0232caf30031045d97081db5fadb23221"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-authoring-root-schema.test.ts",
+              "8d26fcda3cb12bacb5065c6867e43565fc493aeb00b5dc28a07b0cd39f5188e1"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-authoring-scoped-rest.test.ts",
+              "907cb44c6e2dd747a65a776c60b7af1290b87265d6d415f56ed73f04d9eb2f81"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-bg3d-reader-capability.ts",
+              "c2d684c11363fff0265e97d422d72c1a237b07ce1f577e4ae5223f02e6aaebba"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-crdt-root-schema-page-metadata.ts",
+              "579874e4a6cc407bc72851e0ca4e5e48a86df62b6f5252ea26b9cd68bcb8bcff"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-crdt-root-schema-scene-work-asset.ts",
+              "e0a6c7d4444a0e6290442e0d3a970db012b39d6274f5fde537e91ded5028149d"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-crdt-root-schema.ts",
+              "32478c7870aab0c2ac7c358b9afd3ff25a603e200b0a7d1c0826988cffb17296"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-crdt.service.ts",
+              "7e787b2bebefd109cf305195c9a52464f3bd5a18ee20abbaaef3c34883a7d2c3"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-legacy-pigment-archive-admission.ts",
+              "a5d11edde429f1a2ad03e75f3f3dab8759d14fe2bde4c55db5d10a47ee87bf52"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-legacy-pigment-archive-rest-gate.ts",
+              "f1e388902f3b357fe47550973b19dda597a619e07efc6c8e1e00d6688997afde"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-scoped-crdt-authority.ts",
+              "54bdf6b054a18b424773d4023f3d7863578958952955fcfbb3375de3143e37be"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-scoped-write-rest.ts",
+              "2697131af5112c405bce02a471b4778a0a3daa795327f0906abb6027349c549f"
+            ],
+            [
+              "apps/api/src/server/creator-doc-visibility.ts",
+              "8b4e50ef122463d3066d3b20412c41d39d01a10b14e28fcf3da916354cf9b8bd"
+            ],
+            [
+              "apps/api/src/server/creator-story-document-policy.test.ts",
+              "351529e167ba470db9604cebc289d6a161d70f5d80cfb263f5427c1a1e111b6a"
+            ],
+            [
+              "apps/api/src/server/creator-story-document-policy.ts",
+              "0614e23547373531db8f208f9a303a9e6dc3f8fdc375ba16a4a292df2dcf8a70"
+            ],
+            [
+              "apps/api/src/server/creator/works.ts",
+              "79373a440967cbf31b29c21a7c02741cd4d3bbdcec93a492c1aef9520b284b1f"
+            ],
+            [
+              "apps/web/src/app/routes/route-stage-design.ts",
+              "83bc4c56264b29aac51732973921207de60810e49f5a56a2539709864a864551"
+            ],
+            [
+              "apps/web/src/domains/creator/CreateWorkPage.tsx",
+              "d4d65e59baaa5fd89751d35c51dbfa9e980295a4011a097b717c9ad3ddb94218"
+            ],
+            [
+              "apps/web/src/domains/creator/PublishedWorkReader.tsx",
+              "b4e30052b06e31fe4a07de07838fe83ab3b2829ef64db75728f2751e44d74722"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+              "d51dfe703eb2d5bba4c830f08d011b3f24224b918d1e4c4f5b71a238c1c53ae3"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioInspectorAsideShell.tsx",
+              "7bafb58c802a9e47e52e2e650b90630f1a81d13dfbd881a7655a6d85227f58f4"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioInspectorAsideTypes.ts",
+              "41088f16de7674ae2f7da1412fb6e3182e215daa95addd2150a61c5d4346efbe"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioInspectorCanvasControls.tsx",
+              "98c9910cd9369177566cc7838664808d4081deadd71adcbf7be3da91516d8e62"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioInspectorDrawingSection.tsx",
+              "02da68431db576cb8c5bec9c03237e631d8c42627987296606945b75822a242c"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioInspectorRulersSection.tsx",
+              "de2e17027825beb793b9b3a6d37538a04dfa3f882af57514c53f418f62e9bdd4"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioInspectorSelectionSection.tsx",
+              "658293e0a30215b53c5f4f92fe44dc4914f94a8feb00712f02181baf31c68718"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioKonvaImageNode.tsx",
+              "5a69a0195be33323599c61551af526d611215f23346fbbea23451ce2711d2878"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioMenubarContent.tsx",
+              "605b901a08307f8748732a7f2ca03c8350f15c0d177d1ba1f1547d44cfdbb927"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioMinimapViewportBox.tsx",
+              "b564a7af374177505718a8853b97e67f5ac4f5ed1743f3ddc0e4f64dbc44f0b8"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioPageThumbnails.tsx",
+              "f10b3fa068a9a9772d65a1343ae1599fb432061ce7682a8d32be785b8491ccd0"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioSceneToolPopoverBody.tsx",
+              "e614db9cf3c11e933a0834eab8f1f7f948ed25097b2bf9f32be17b349de58811"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioThreeDPreviewPanelStack.tsx",
+              "76927b8a47b3ac2612e7ae357dabca149019ea602609952ad6f5c1b2fae1a2b2"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioToolBeltContent.tsx",
+              "0d1e06b54f18c439d9f3e39c61c872476f796533aa7d370f47d7a5ce69c0aa9d"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/StudioStoryConversation.tsx",
+              "82d2cd5d1814a921d91b9a8a27b84477f6a5041e7f50116e7a8e5f3671f14321"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/StudioStoryCover.tsx",
+              "849d2f11fb62590566d5fbefbb852f085845e96132f291e49128c3e00405fc03"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/StudioStoryPublication.tsx",
+              "af7bb5fea6ff0bf9ba93f88ba780a4fea2053eeef298ff17817a67073f607bb6"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/StudioStoryWorkspace.tsx",
+              "30c1708ca718ea60f96e8406463d65481f9ec301e3678ca1315600854d7ea908"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.conversation.test.tsx",
+              "8bb3016a02acc70662a79a570a8019f863513378d1b918ac35778e924b4c265c"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.cover.test.tsx",
+              "28a6a81604cf255ed8e0ec53ebdab74b7c788472d0cfe775937b16f4429e7221"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.publication.test.tsx",
+              "b531c405820206a07520ab4f0234952cb8e1d543e8028a4e5e41a67ef04ee805"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-ai.test.ts",
+              "ab7ec90a92028cab950c291f6c5a6df1bb56a33d7a80e9bfe0232a1a710b429f"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-backup.test.ts",
+              "2ea95d3536dcb98e95811d2b569c68a530cc370884d43879c55e2f26b12a7723"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-cloud-cache.test.ts",
+              "b8290a4761b28437fc9a6b40b492df1287d523d99610c67270d98718137ef838"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-cover.test.ts",
+              "2e3aa240ac75786b832be828c95c9f2ef60561ba3eefd0ac0011dbc788de1b46"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-document.test.ts",
+              "9d6b439b3c1651301211854a2039f029c7e1439781a8f9615451655629a74222"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-publication.test.ts",
+              "f71bee3e8aa23b6523b8ce1ff92c04c43ff761bce9f82a71d94e4a09e9c66881"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-test-fixtures.ts",
+              "a54c653dbf112ca96a8ffb5b46318bd60d6a9f8918b2106bc90a699a72859b76"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-ai.ts",
+              "034132ace2e6029c6721df49d112bcfce0c21e9c258fe5da35dd235db1bf3ca5"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-backup.ts",
+              "55f2d1cf7ad53c33a9486525259afc40dd15a98f9f7a7c5ac0f4c48629f4b131"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-cloud-cache.ts",
+              "06ba6632c1df9ac05a7cc03d8ad0802047458ddd0d957bc9de06ad838fc2a721"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-conversation.ts",
+              "71d787419eaceaf60fa717920ee98e280e374f9d1df2a4c29832e4312bdab668"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-cover.ts",
+              "7254a8f0a55eb750cc01983e0d2f6ad2529619ff93252b185b2e564b4076efcd"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-document.ts",
+              "44eefdd3b305de4839e9f29fe25b4c470094cea4f963e96fbd87388e1dffa883"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-publication.ts",
+              "40433ff5bb75738242a6549aa94b982e3605292433f4f2fc24b51e98062aebff"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-ui.ts",
+              "c113c96ccb67db7e19510f104f2d7207a851a3380b4bbec19544f2f93f0fda97"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/useStoryPublication.ts",
+              "d96226433a1e0a5f4b0a0cf25cd94a00043eebc6bf49a7553d835227c38a51f1"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/useStoryWorkspace.ts",
+              "0a3870fb1a5c4586e2b7eae30421b58d1cf4c7d6598a5865d903b6d54b03efcd"
+            ],
+            [
+              "apps/web/src/domains/creator/brush/studio-brush-catalog-identity.ts",
+              "62622478209e20c6c317a53993238d488e91d9cf7ce5736ad656946e2a061d7f"
+            ],
+            [
+              "apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.ts",
+              "671a8f596645c48c6c43ebb94b4f078b6faa7a2ec9bab6866c07f4191b0d3adf"
+            ],
+            [
+              "apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan.ts",
+              "8311e9e0b9a60de1248a41bdc6cd3eb57f60d572f668d7f59d800de9dedce4f4"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasDimensionsForm.test.tsx",
+              "7cda5d27af4092d399818866a2d2ed5852fb0ee39e36897f2fb35e5afd458d3c"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasDimensionsForm.tsx",
+              "909547380c53e73fa407dcaf3c64827bf80937584e841e8595488f8d5a014809"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasResizer.tsx",
+              "6e3237334dd2cd52ed154ec8ba090a67f918a71c7bd55d09e2cb225f8770857d"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasSelectionDecorations.tsx",
+              "f60f0302409bedad64162f0db3fcab934c9e0cdb466f6cbd20078cfb4567e646"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasViewport.tsx",
+              "7ac79196d46908f0676b63d88d8f639fda935b4062d7e9f7b29a6656df286ef6"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasViewportDocumentLayer.tsx",
+              "1b221f31e60379be7b59702465e120b04ad061bab745d03a1cac6a79be083447"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasViewportDomOverlays.tsx",
+              "6c0ca6fa8614b9b29720e1e13fd60858abec5c65ed646e8114a45577d9380347"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasViewportStageHost.tsx",
+              "2b0963f4b7b2933817d49df72838b9ad685e30371d55148980dee681ab118371"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasViewportToolLayers.tsx",
+              "fbd61d10adf510433d249e5349b6c0e884b5efe98f90f50dfa307c061ec07a76"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioRadianceExportButton.tsx",
+              "8bf5cc41fa17b387300d4a0c918c17b9d4336b0536e219ebb09f7811a12b464e"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-canvas-image-io.ts",
+              "ae089ffcc576211aa7d7294f68f7361a22ed05b5459ef9d6c88901558733de65"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-canvas-size.ts",
+              "67da5e4110c3242e655a1ec0d291f59966cb4b72c92262c4b3297a6753a77665"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-canvas-viewport-interaction.ts",
+              "c67f53a80c7cf51d01de27cc3685659fb7b4576c31c5b87859fb978ece9fedb4"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-canvas-viewport-live-surfaces.ts",
+              "ad9e5d5a03156e5cd40da973ca6843ed9ffb5cdc9ce1ea9a89e2a1149ccb86fc"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-page-canvas-size.test.ts",
+              "b8e0ca4d313c78ac139ba1ae5c7dbb077685c246ee4e0a22b73b15115ecddc60"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-page-canvas-size.ts",
+              "81b16d8ee920ed84bfa159fe0f6d493abf2f953c780179f1950a86da2d24a697"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-page-view-controller.ts",
+              "f43b8ec8d83f44086a6f603c92056aa924fb16e60efb8b3f6355e5769467c524"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-zoom-gesture-engine.ts",
+              "478ba6ec15a7eca5f34534f501091b7e80a3d492afae1ce264e4a3fc535cb2e4"
+            ],
+            [
+              "apps/web/src/domains/creator/comic/studio-panel-knife-pointer.ts",
+              "c9dacd5f17135066a84aa79b9319be42c6df866a20c8c71d22629095e0030235"
+            ],
+            [
+              "apps/web/src/domains/creator/export/studio-image-layer-export.ts",
+              "99954ff60cab65233245c1596641793efd85bc9f683d55374370affaae07ac13"
+            ],
+            [
+              "apps/web/src/domains/creator/export/studio-image-layer-raster.ts",
+              "6d1853713d955bd5980b12a16b27401e69ab902a0045869ac98676d6c44951ec"
+            ],
+            [
+              "apps/web/src/domains/creator/export/studio-image-layer-source.ts",
+              "c6025c39a9d6cf679cd86be184a6dc9ed76e85f9fee0cfdd088265b671ed308e"
+            ],
+            [
+              "apps/web/src/domains/creator/export/studio-interchange-import.ts",
+              "258d89e6aa77012f1689ea5196737095915548a60dbab76fa263a57b1959bec6"
+            ],
+            [
+              "apps/web/src/domains/creator/export/studio-page-canvas-export.test.ts",
+              "feae7f785258a663e6a9d13f4efb0dd56defc93f8d0947f9881f30e887818362"
+            ],
+            [
+              "apps/web/src/domains/creator/inspector/StudioAuthoringSourceInspector.tsx",
+              "d63f7d2362aa9c7b3af275937f54aa8623edfa833b3993205be5b1e50a7a1f84"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.tsx",
+              "5328a40ab5de30d225d7b39b5a7d556c1805e5ec9dd2a4cdc5e5af3db3e93cf8"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/StudioEditableFrameSourceEditor.tsx",
+              "344577fd1923223a2716abaf704fcd2bad40f087d6ee5606d1a076ad3f7ea433"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/StudioProceduralBubbleControls.tsx",
+              "81a5a8ab226040a29c03c19b6b7b894f5673cf4b2bf3e419e82b513b1f1ce8ed"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/StudioProceduralSvgSourceEditor.tsx",
+              "c750fee2732c8b60c01dd5c9916efbf75f57bde437c277c18415e9472c755d81"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/StudioSmartBubbleCharacterPanel.tsx",
+              "62db1f3a52eed39ccaac956084647e7dfbb2611a3e8c28c4d3f91a3f21e5740d"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/__tests__/StudioEditableFrameSourceEditor.test.tsx",
+              "4ef2520ccb05ce429a9270ff051f1a8a3f9968986bfbda4890a36a1fd4ec2197"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/__tests__/StudioProceduralSvgSourceEditor.test.tsx",
+              "02615a7736efda30cb611a464966917fc227b7c42b6fcd03cad6458888b2fc8d"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/__tests__/StudioSmartBubbleCharacterPanel.insertion.test.tsx",
+              "657eb33ba65f30a3357a2cf315e70896b25b20e731a09608038985750dccdad6"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/__tests__/studio-authoring-source-commands.test.ts",
+              "31e6399d857e8fdfc49e43114eccee942f762e66b6bc32b6577eeb9bb426dbbd"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/__tests__/studio-editable-frame-builder.test.ts",
+              "1934f1f65ead2fb98a3a2189f936e9fb5082a3f0d014376bc687525813af37fb"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/__tests__/studio-procedural-svg-source.test.ts",
+              "1b724c59bbf5423b02e8ff153d00b810ce3bf806692b5a04c6f6f07a10f7d6c5"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-authoring-insertion.test.ts",
+              "9b2153e4e74f89abe6045c3f938af3e92ad4bf35cff6480e3e7db80e20bcb58e"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-authoring-insertion.ts",
+              "c5a1aa966313a075ea7b3ef520a46014af3e09f02ed26be10a603d6fc348093c"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-authoring-source-commands.ts",
+              "6a006f0d6a8f84b652f13c5ad9ba0ff10d138070e68ee9d43fd49f9293d44079"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-editable-frame-builder.ts",
+              "d531e35c2e3efb321acc25794dfd050f3a91dbcf13bd53de74b1d0a086eb53d5"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-procedural-svg-render.ts",
+              "81a20d41c30ce9d4d9d234c8a388e2051ca48f1f246b4fe2da9ba59f5e1baf52"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-procedural-svg-selection.ts",
+              "ebdfc14a9feb19be5846099fa929cc245423488870aaf1f8b187892e32bc8fa5"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-procedural-svg-transform.ts",
+              "1358f62c961252403b05efd3a3c0a8d0e18170fc1a81779cb8be1fb7e8e07b4f"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-smart-character-svg.ts",
+              "54b7a9a66b7e7ae30f42f1fcc70702a8bfbb41729196228dc5db2cc613dee896"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-smart-editor-insertion.ts",
+              "9c55089b0c23cc0377457533c4188e4087326b1aff3c4d04d09687fe6d3c5ee6"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-authoring-source-sync.test.ts",
+              "70fd1639e76f1676e20b438be4f17eeae98a7cd99a38dc09575dc7ec2e492b05"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-crdt-bg3d-reader-fence.ts",
+              "df078138984124c75b1636f1a437dacf04799abe611e0395233ceaf96b8bc33f"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-crdt-document-payload.ts",
+              "3e3f5103a2b1d8c6bcbec9f223f5a2640cd1ec66191bbe7bb18f9a25a63de1ab"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-crdt-draw-bridge.ts",
+              "c7f9c82180b1fe642751df4d1c08cf972fb4dc704bb090bf77a71d391b749009"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-crdt-page-bridge.ts",
+              "d9cabbafaf549509190d6836c3ee913dc278fad85278f9f13d01a6d6ce4a26cc"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-crdt-page-payload.ts",
+              "15464d972edb7b0b17b116daa751a055be396d91c8f2b0b515a8e5caa311cd0b"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-crdt-scene-schema.ts",
+              "bec4b891b5cf2bc9f26b8de5822e3e823cafdae2a6890b3dd9fad0e36e103228"
+            ],
+            [
+              "apps/web/src/domains/creator/page/studio-page-management-controller.ts",
+              "81d5a984dd7e07fdad7913523eb765abbceea4f6dbf2fcd2fd66cbf6feb7523a"
+            ],
+            [
+              "apps/web/src/domains/creator/publishing/PublishedStoryBody.test.tsx",
+              "aa77bc08c672f82412bb02f893feb8aa69c39c97bfe62db2cc93b96fd3a15816"
+            ],
+            [
+              "apps/web/src/domains/creator/publishing/PublishedStoryBody.tsx",
+              "1263f4404415aad651a0020be956cd0e2587d111d2a2f83fabc76811e26a8f24"
+            ],
+            [
+              "apps/web/src/domains/creator/reader-preview/StudioDocumentViewAreaGuide.tsx",
+              "2e9013b835486ed65d46b58dca3edb5cc7c8a66587ece4544971232377cb43df"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-procedural-svg-consumers.test.ts",
+              "69770b16aa5ce98b8e8e04c7678a885db5b9824e70cfa38a4eb157784b033f3d"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-procedural-svg-source.test.ts",
+              "8df679af607eada4cabb1bdfa3232c8a55408d7957bfdd0ba9ad81bb67618c90"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-procedural-svg-source.ts",
+              "03bbf0d79edd638b1cf26873619fdf852594c7bb466c1890cdf501f6848f2c7a"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-raster-export-orchestration-runtime.ts",
+              "55e43cca4dfae70807e14cb002f5d5995912bdc622ef8efd31c8875a2593f1d3"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-raster-source-lease.ts",
+              "0451db60177b45825c7f5e34bee0ff247b0c2c8a16d73bb25d3a5de0d30300d2"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-raster-source-projection.ts",
+              "e93b5f231284bc10dcd759f91b61352721c50bda1190471e86aebfd18b067bf1"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-skia-document-export.ts",
+              "6dbd6577dbaefdb9b86d114c32c05174cc27f0c7d9dfee652ad04c3b7cc88511"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-skia-document-plan.ts",
+              "56e59628e9b8ee17d828f1454825ceb444fd84e448b815affb8f7e11b9cfda05"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-skia-specialist-raster-contract.ts",
+              "2413a789160c29d8e4d25845f0679f3e916840e1d2343bfb177b96b67de5c462"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-autosave.ts",
+              "8a3d46a62c6d728cb0241bafd8bea2132de9d9e279d285a4bf8520f0e0ca5794"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-bg-remove.ts",
+              "3dc8d671d523c6fdfb363a1bfbcd1f6d934c61925af22e25b05274ef63473d9a"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-capture-readiness.ts",
+              "da414baca8fd96c895ce3932cc40559613f004d3009e670bf29ffde2c5be76ad"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-view-and-resize-helpers.ts",
+              "7f04651c5e5dab87008b3551b6481e33531b58bb26ad01fb23d57265e4f9ad20"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave5-project-save-export-helpers.ts",
+              "3acbb4f053c80428f30f4a0a4206d2a536d31c5a1bbda15cf30c03a275461aff"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-content-insert-helpers.ts",
+              "ac215f2714c91b0f30ad36d56e8303ceac0f4f6089b1e00430455c8c3bf745f1"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-ui-effects-and-resize-helpers.ts",
+              "4c100e72bff60bb207c84f253a5f98049f52ca6c9c921127c1891028e987fb4d"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorCanvasColumn.tsx",
+              "5a56f74f18d9d4ca1c807a1668d0c6a6a263bc83b2f22dd459ef803ea383e598"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx",
+              "e0f6c9802deafd7e0d3391c7163238404a862ac984d8f5260384c6040818c33d"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorInspectorColumn.tsx",
+              "13fe3db9ace0ad7800b8db17660e09432177a81f54e2c7388eaabe055089ae26"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorViewSession.ts",
+              "f87731e67bfb9b5461c664070eb694bd507e4202ab8f2fe2af0349d079e84f3a"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityExport.tsx",
+              "5212069475f98154d9abdb3a71f8c55e031b219c8d1f5f9fe4102858dbcb6602"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit.ts",
+              "08c7504ebb66eb04ec4aa846e520adc54e7b61e74757a2bd34a80ef47c79bc00"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/studio-procedural-source-transition.test.ts",
+              "1402a75f66aa53d6180cc947692843876b6e7c93271d9fd02612c4cb31ceed40"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/studio-procedural-source-transition.ts",
+              "b3db14e4f0ca01bfd5fc55824d9a7a1355b523b1730c98c46f48db6c92fbbca1"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/studio-tool-belt-content-types.ts",
+              "5c338931b7e3e56070ca002e7959b99a17ebd3ee97a6803a76f9c13cebf2e84c"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-element-model.ts",
+              "1c5d78b539a4cfe219f67e487a447ee9fe6864a69ba85765a62df57077be102b"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-line-cleanup.ts",
+              "b2766c909af3c9b579bfdedb1e7c21354d6f0e2d0ccbc1c7bcfe1a26483b1ff0"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-onnx-foreground.ts",
+              "7fb4ea40c669cce7db7063b519150422af39bc6f0fc1c7eb9e1ca5d228d51c76"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-page-state.ts",
+              "85dcb37ef83ce2fb86bab45ad7d0ebbc638da7970ad7bd28a303e5fbd7e2ed39"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-page-thumbs.ts",
+              "8c0fd1c6f47bd6966a94149943b08e80304f4e4308e16af57208c88b8ac0af2d"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-page-tool-transition-boundary.test.ts",
+              "b625b5db773fe5f78032e14e69829874d78b0bd840a3fa3d583cd00b2146e3ab"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-pages.ts",
+              "6d89ae266588903e4765b76d35682047e894953c776133f055eb93bae6730424"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-project-document.ts",
+              "13f73b4d4bd477369b410bb333088d6b50461d3063c6d0a233db10f5bd00e798"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-project-file.ts",
+              "dbcebfe6e73c6b76b09095490ef537a9f2e5d6cb997413c7ecb30663e799fcb4"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-project-snapshot.ts",
+              "2651b7251f8e81c7688cf6607a6febbf2bd672e062d1093d40401068ab04b60d"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-project-thumbnail.ts",
+              "a66e3ca625daced4d592e7858f548d807bfd797d6b82e8f8184ea1a7c6c82e16"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-project-version.ts",
+              "3147a842ec84d9f83d41815bd8773dab4eea264d95eb485fa41529a7bfd3663c"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-router/StudioRouter.tsx",
+              "fd6d36b764d582f805695e59f3f709d7746657079baa6099dfa9c972430e2647"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-router/routes/StudioStoriesRoute.tsx",
+              "7d4500edcfa5c86a55fc72c079a4408e7e2d815b761f2d00d550a6ba6f98b3ff"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-router/studio-route-manifest.test.ts",
+              "7e32f54bc39b671910e20fc1b56b35d6b67bda6fb7cae939b285a9530fe1a05e"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-router/studio-route-manifest.ts",
+              "e64d9e42d593e062b65c291aef8cfe9a1ff3abd82148a5bd9945e87d92e7d615"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-router/studio-stories-route.test.ts",
+              "a3a5567e072d8cda33b695dfcd878f8836888175fe59a149686666893d553341"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-tool-belt-content-boundary.test.ts",
+              "77260c571bbd326afbd081fe45c0e5320b8ca137204cddd8c3c204a47951cb09"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-work-asset-render-projection.ts",
+              "b97b75088fd02775243ea6713201c0f73353b9feca029fad5a907e30ab5d55bc"
+            ],
+            [
+              "apps/web/src/domains/creator/use-studio-raster-source-presentation.ts",
+              "0cf5a0c6094053c7ff11f5471e53470f7f34aa70e1610cf479daab823d58a66a"
+            ],
+            [
+              "apps/web/src/domains/creator/useStudioInspectorAsideModel.ts",
+              "278443c1828a102d7f979f3db8c2db92f121d02f4cb20ecf60d0d08420c5ac06"
+            ],
+            [
+              "apps/web/src/platform/studio-reader-capabilities.ts",
+              "fa84a193400e62eb68df20372a665e65ea6b6b1f752555175bea352d1f9e756e"
+            ],
+            [
+              "packages/contracts/package.json",
+              "24672d9ac1f6456953abee17893ff3d0b615c1f07b2bc05eac1781feaf928986"
+            ],
+            [
+              "packages/contracts/src/creator-story-document.ts",
+              "0638da791cf611a78eac27139419c3254edcb7514d5ca7be377c0085e6d5ae13"
+            ],
+            [
+              "packages/contracts/src/studio-authoring-geometry.ts",
+              "0795565dc02a39cdc73eba8373b29e6aabbdeade0ec3e7e1e8c7e59f58b313f2"
+            ],
+            [
+              "packages/contracts/src/studio-authoring-reader.ts",
+              "0b95b5eec2d8e530ad9710271925d909813bf21823572e3b263376194af65b2b"
+            ],
+            [
+              "packages/contracts/src/studio-crdt-authoring.ts",
+              "43a8e304704ca5087b90de147753318678cf38d1ef7b07061ce8f7d5f41cf4e5"
+            ],
+            [
+              "packages/contracts/src/studio-crdt-authoring/element-projection.ts",
+              "8964fd574729b5d55fc665cec4eee1afa7580caab326e6fe5068d41add0927e3"
+            ],
+            [
+              "packages/contracts/src/studio-crdt-authoring/page-reconcile.ts",
+              "704f2082964ba0bbcce60f8dbec7802a984cebfd466439826f5707fdb349d251"
+            ],
+            [
+              "packages/contracts/src/studio-procedural-svg.ts",
+              "80fb65967fcf3cb7cac41a7af89b0874660c04e11f4b1e5793696174c93fbb15"
+            ],
+            [
+              "scripts/studio-authoring-browser-smoke.mjs",
+              "6e038f9dd5b8e6db0a03f11a2e284b974a0394d930564610e065271bae9d7987"
+            ],
+            [
+              "scripts/studio-scene-artifact-smoke.mjs",
+              "b7066ff5f7ac8b0f1547a8f04772f75e1efc8731685b30bf517f34dfe1fd31eb"
+            ]
+          ],
+          "comparisonEvidence": {
+            "kind": "integrator-direct-mac-file-read-handoff",
+            "sourcePathCount": 176,
+            "macSha256": "933b4e68eec6d8025058d614ffb0705e43c0fec19d76377219191e0f2949c9d5",
+            "currentWorkingTreesMatch": true,
+            "beforeCommit": true,
+            "recordedAt": null,
+            "scope": "제품 검사 스크립트 추가 이전 두 작업본의 비문서 176개 경로 일치. 최신 177개 전체 경로·과거 모든 실행·최종 커밋 일치로 확대하지 않는다."
+          },
+          "snapshotRole": "before-product-smoke-script-was-added",
+          "supersededBySourceChange": "scripts/studio-authoring-product-smoke.mts"
+        },
+        "latestWorkingTreeSourceSnapshot": {
+          "status": "cloud-only-pending-mac-comparison",
+          "changedPathCount": 181,
+          "sourcePathCount": 177,
+          "excludedDocumentPaths": [
+            "docs/reports/editor-document-contract-gaps.md",
+            "docs/reports/story-scene-editor-authoring.md",
+            "docs/reports/story-scene-editor-completion.md",
+            "docs/reports/story-scene-editor-validation.json"
+          ],
+          "sha256": "1edacad5e7fabccc5a302904e7ff2bd9d138f39e4cd99d034e65059d72ee2ef6",
+          "matchesTestedMacSnapshot": null,
+          "matchesFinalCommit": null,
+          "addedSinceHistoricalSnapshot": [
+            {
+              "path": "scripts/studio-authoring-product-smoke.mts",
+              "sha256": "4cc0424722f890a1ed4fb25ec3a380d6d922ce28443d0932fe0e23ee2d583b38"
+            }
+          ],
+          "historicalMatchedSourcePathCount": 176,
+          "historicalMatchedSha256": "933b4e68eec6d8025058d614ffb0705e43c0fec19d76377219191e0f2949c9d5",
+          "note": "미사용 helper/type 제거 및 스크립트 기본 root 해석 수정 후 현재 Cloud 소스. 수정본 Mac 전달·재해시 대기. 이전 f474 지문 일치는 sourceSnapshotHistory에 보존.",
+          "rows": [
+            [
+              "apps/api/src/modules/creator/community-publishing-surface.ts",
+              "0041df931804e9a8848896c2ba2b000a8a8a9c990b93bfeb3ff0bd84e8a2da7d"
+            ],
+            [
+              "apps/api/src/modules/creator/creator-story-publication-visibility.test.ts",
+              "e845a72e949e73f38646a4145b2671df9a4140f8d8acffb6b5bbc8926e09bb96"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-authoring-reader.ts",
+              "48229d651ac657f0dd8817bef89764997d5bc9ef09a8fc9f0cb3ce0304e19282"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-authoring-rest-gate.test.ts",
+              "802bc0c34ef8ababb9123711bc8dbce0232caf30031045d97081db5fadb23221"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-authoring-root-schema.test.ts",
+              "8d26fcda3cb12bacb5065c6867e43565fc493aeb00b5dc28a07b0cd39f5188e1"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-authoring-scoped-rest.test.ts",
+              "907cb44c6e2dd747a65a776c60b7af1290b87265d6d415f56ed73f04d9eb2f81"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-bg3d-reader-capability.ts",
+              "c2d684c11363fff0265e97d422d72c1a237b07ce1f577e4ae5223f02e6aaebba"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-crdt-root-schema-page-metadata.ts",
+              "579874e4a6cc407bc72851e0ca4e5e48a86df62b6f5252ea26b9cd68bcb8bcff"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-crdt-root-schema-scene-work-asset.ts",
+              "e0a6c7d4444a0e6290442e0d3a970db012b39d6274f5fde537e91ded5028149d"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-crdt-root-schema.ts",
+              "32478c7870aab0c2ac7c358b9afd3ff25a603e200b0a7d1c0826988cffb17296"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-crdt.service.ts",
+              "7e787b2bebefd109cf305195c9a52464f3bd5a18ee20abbaaef3c34883a7d2c3"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-legacy-pigment-archive-admission.ts",
+              "a5d11edde429f1a2ad03e75f3f3dab8759d14fe2bde4c55db5d10a47ee87bf52"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-legacy-pigment-archive-rest-gate.ts",
+              "f1e388902f3b357fe47550973b19dda597a619e07efc6c8e1e00d6688997afde"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-scoped-crdt-authority.ts",
+              "54bdf6b054a18b424773d4023f3d7863578958952955fcfbb3375de3143e37be"
+            ],
+            [
+              "apps/api/src/modules/creator/studio-scoped-write-rest.ts",
+              "2697131af5112c405bce02a471b4778a0a3daa795327f0906abb6027349c549f"
+            ],
+            [
+              "apps/api/src/server/creator-doc-visibility.ts",
+              "8b4e50ef122463d3066d3b20412c41d39d01a10b14e28fcf3da916354cf9b8bd"
+            ],
+            [
+              "apps/api/src/server/creator-story-document-policy.test.ts",
+              "351529e167ba470db9604cebc289d6a161d70f5d80cfb263f5427c1a1e111b6a"
+            ],
+            [
+              "apps/api/src/server/creator-story-document-policy.ts",
+              "0614e23547373531db8f208f9a303a9e6dc3f8fdc375ba16a4a292df2dcf8a70"
+            ],
+            [
+              "apps/api/src/server/creator/works.ts",
+              "79373a440967cbf31b29c21a7c02741cd4d3bbdcec93a492c1aef9520b284b1f"
+            ],
+            [
+              "apps/web/src/app/routes/route-stage-design.ts",
+              "83bc4c56264b29aac51732973921207de60810e49f5a56a2539709864a864551"
+            ],
+            [
+              "apps/web/src/domains/creator/CreateWorkPage.tsx",
+              "d4d65e59baaa5fd89751d35c51dbfa9e980295a4011a097b717c9ad3ddb94218"
+            ],
+            [
+              "apps/web/src/domains/creator/PublishedWorkReader.tsx",
+              "b4e30052b06e31fe4a07de07838fe83ab3b2829ef64db75728f2751e44d74722"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+              "d51dfe703eb2d5bba4c830f08d011b3f24224b918d1e4c4f5b71a238c1c53ae3"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioInspectorAsideShell.tsx",
+              "7bafb58c802a9e47e52e2e650b90630f1a81d13dfbd881a7655a6d85227f58f4"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioInspectorAsideTypes.ts",
+              "41088f16de7674ae2f7da1412fb6e3182e215daa95addd2150a61c5d4346efbe"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioInspectorCanvasControls.tsx",
+              "98c9910cd9369177566cc7838664808d4081deadd71adcbf7be3da91516d8e62"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioInspectorDrawingSection.tsx",
+              "02da68431db576cb8c5bec9c03237e631d8c42627987296606945b75822a242c"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioInspectorRulersSection.tsx",
+              "de2e17027825beb793b9b3a6d37538a04dfa3f882af57514c53f418f62e9bdd4"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioInspectorSelectionSection.tsx",
+              "658293e0a30215b53c5f4f92fe44dc4914f94a8feb00712f02181baf31c68718"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioKonvaImageNode.tsx",
+              "5a69a0195be33323599c61551af526d611215f23346fbbea23451ce2711d2878"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioMenubarContent.tsx",
+              "605b901a08307f8748732a7f2ca03c8350f15c0d177d1ba1f1547d44cfdbb927"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioMinimapViewportBox.tsx",
+              "b564a7af374177505718a8853b97e67f5ac4f5ed1743f3ddc0e4f64dbc44f0b8"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioPageThumbnails.tsx",
+              "f10b3fa068a9a9772d65a1343ae1599fb432061ce7682a8d32be785b8491ccd0"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioSceneToolPopoverBody.tsx",
+              "e614db9cf3c11e933a0834eab8f1f7f948ed25097b2bf9f32be17b349de58811"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioThreeDPreviewPanelStack.tsx",
+              "76927b8a47b3ac2612e7ae357dabca149019ea602609952ad6f5c1b2fae1a2b2"
+            ],
+            [
+              "apps/web/src/domains/creator/StudioToolBeltContent.tsx",
+              "0d1e06b54f18c439d9f3e39c61c872476f796533aa7d370f47d7a5ce69c0aa9d"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/StudioStoryConversation.tsx",
+              "82d2cd5d1814a921d91b9a8a27b84477f6a5041e7f50116e7a8e5f3671f14321"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/StudioStoryCover.tsx",
+              "849d2f11fb62590566d5fbefbb852f085845e96132f291e49128c3e00405fc03"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/StudioStoryPublication.tsx",
+              "af7bb5fea6ff0bf9ba93f88ba780a4fea2053eeef298ff17817a67073f607bb6"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/StudioStoryWorkspace.tsx",
+              "30c1708ca718ea60f96e8406463d65481f9ec301e3678ca1315600854d7ea908"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.conversation.test.tsx",
+              "8bb3016a02acc70662a79a570a8019f863513378d1b918ac35778e924b4c265c"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.cover.test.tsx",
+              "28a6a81604cf255ed8e0ec53ebdab74b7c788472d0cfe775937b16f4429e7221"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.publication.test.tsx",
+              "b531c405820206a07520ab4f0234952cb8e1d543e8028a4e5e41a67ef04ee805"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-ai.test.ts",
+              "ab7ec90a92028cab950c291f6c5a6df1bb56a33d7a80e9bfe0232a1a710b429f"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-backup.test.ts",
+              "2ea95d3536dcb98e95811d2b569c68a530cc370884d43879c55e2f26b12a7723"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-cloud-cache.test.ts",
+              "b8290a4761b28437fc9a6b40b492df1287d523d99610c67270d98718137ef838"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-cover.test.ts",
+              "2e3aa240ac75786b832be828c95c9f2ef60561ba3eefd0ac0011dbc788de1b46"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-document.test.ts",
+              "9d6b439b3c1651301211854a2039f029c7e1439781a8f9615451655629a74222"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-publication.test.ts",
+              "f71bee3e8aa23b6523b8ce1ff92c04c43ff761bce9f82a71d94e4a09e9c66881"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/__tests__/story-workspace-test-fixtures.ts",
+              "a54c653dbf112ca96a8ffb5b46318bd60d6a9f8918b2106bc90a699a72859b76"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-ai.ts",
+              "034132ace2e6029c6721df49d112bcfce0c21e9c258fe5da35dd235db1bf3ca5"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-backup.ts",
+              "55f2d1cf7ad53c33a9486525259afc40dd15a98f9f7a7c5ac0f4c48629f4b131"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-cloud-cache.ts",
+              "06ba6632c1df9ac05a7cc03d8ad0802047458ddd0d957bc9de06ad838fc2a721"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-conversation.ts",
+              "71d787419eaceaf60fa717920ee98e280e374f9d1df2a4c29832e4312bdab668"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-cover.ts",
+              "7254a8f0a55eb750cc01983e0d2f6ad2529619ff93252b185b2e564b4076efcd"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-document.ts",
+              "44eefdd3b305de4839e9f29fe25b4c470094cea4f963e96fbd87388e1dffa883"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-publication.ts",
+              "40433ff5bb75738242a6549aa94b982e3605292433f4f2fc24b51e98062aebff"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/story-workspace-ui.ts",
+              "c113c96ccb67db7e19510f104f2d7207a851a3380b4bbec19544f2f93f0fda97"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/useStoryPublication.ts",
+              "d96226433a1e0a5f4b0a0cf25cd94a00043eebc6bf49a7553d835227c38a51f1"
+            ],
+            [
+              "apps/web/src/domains/creator/ai/useStoryWorkspace.ts",
+              "0a3870fb1a5c4586e2b7eae30421b58d1cf4c7d6598a5865d903b6d54b03efcd"
+            ],
+            [
+              "apps/web/src/domains/creator/brush/studio-brush-catalog-identity.ts",
+              "62622478209e20c6c317a53993238d488e91d9cf7ce5736ad656946e2a061d7f"
+            ],
+            [
+              "apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.ts",
+              "671a8f596645c48c6c43ebb94b4f078b6faa7a2ec9bab6866c07f4191b0d3adf"
+            ],
+            [
+              "apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan.ts",
+              "8311e9e0b9a60de1248a41bdc6cd3eb57f60d572f668d7f59d800de9dedce4f4"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasDimensionsForm.test.tsx",
+              "7cda5d27af4092d399818866a2d2ed5852fb0ee39e36897f2fb35e5afd458d3c"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasDimensionsForm.tsx",
+              "909547380c53e73fa407dcaf3c64827bf80937584e841e8595488f8d5a014809"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasResizer.tsx",
+              "6e3237334dd2cd52ed154ec8ba090a67f918a71c7bd55d09e2cb225f8770857d"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasSelectionDecorations.tsx",
+              "f60f0302409bedad64162f0db3fcab934c9e0cdb466f6cbd20078cfb4567e646"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasViewport.tsx",
+              "7ac79196d46908f0676b63d88d8f639fda935b4062d7e9f7b29a6656df286ef6"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasViewportDocumentLayer.tsx",
+              "1b221f31e60379be7b59702465e120b04ad061bab745d03a1cac6a79be083447"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasViewportDomOverlays.tsx",
+              "6c0ca6fa8614b9b29720e1e13fd60858abec5c65ed646e8114a45577d9380347"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasViewportStageHost.tsx",
+              "2b0963f4b7b2933817d49df72838b9ad685e30371d55148980dee681ab118371"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioCanvasViewportToolLayers.tsx",
+              "fbd61d10adf510433d249e5349b6c0e884b5efe98f90f50dfa307c061ec07a76"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/StudioRadianceExportButton.tsx",
+              "8bf5cc41fa17b387300d4a0c918c17b9d4336b0536e219ebb09f7811a12b464e"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-canvas-image-io.ts",
+              "ae089ffcc576211aa7d7294f68f7361a22ed05b5459ef9d6c88901558733de65"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-canvas-size.ts",
+              "67da5e4110c3242e655a1ec0d291f59966cb4b72c92262c4b3297a6753a77665"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-canvas-viewport-interaction.ts",
+              "c67f53a80c7cf51d01de27cc3685659fb7b4576c31c5b87859fb978ece9fedb4"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-canvas-viewport-live-surfaces.ts",
+              "ad9e5d5a03156e5cd40da973ca6843ed9ffb5cdc9ce1ea9a89e2a1149ccb86fc"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-page-canvas-size.test.ts",
+              "b8e0ca4d313c78ac139ba1ae5c7dbb077685c246ee4e0a22b73b15115ecddc60"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-page-canvas-size.ts",
+              "81b16d8ee920ed84bfa159fe0f6d493abf2f953c780179f1950a86da2d24a697"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-page-view-controller.ts",
+              "f43b8ec8d83f44086a6f603c92056aa924fb16e60efb8b3f6355e5769467c524"
+            ],
+            [
+              "apps/web/src/domains/creator/canvas/studio-zoom-gesture-engine.ts",
+              "478ba6ec15a7eca5f34534f501091b7e80a3d492afae1ce264e4a3fc535cb2e4"
+            ],
+            [
+              "apps/web/src/domains/creator/comic/studio-panel-knife-pointer.ts",
+              "c9dacd5f17135066a84aa79b9319be42c6df866a20c8c71d22629095e0030235"
+            ],
+            [
+              "apps/web/src/domains/creator/export/studio-image-layer-export.ts",
+              "99954ff60cab65233245c1596641793efd85bc9f683d55374370affaae07ac13"
+            ],
+            [
+              "apps/web/src/domains/creator/export/studio-image-layer-raster.ts",
+              "6d1853713d955bd5980b12a16b27401e69ab902a0045869ac98676d6c44951ec"
+            ],
+            [
+              "apps/web/src/domains/creator/export/studio-image-layer-source.ts",
+              "c6025c39a9d6cf679cd86be184a6dc9ed76e85f9fee0cfdd088265b671ed308e"
+            ],
+            [
+              "apps/web/src/domains/creator/export/studio-interchange-import.ts",
+              "258d89e6aa77012f1689ea5196737095915548a60dbab76fa263a57b1959bec6"
+            ],
+            [
+              "apps/web/src/domains/creator/export/studio-page-canvas-export.test.ts",
+              "feae7f785258a663e6a9d13f4efb0dd56defc93f8d0947f9881f30e887818362"
+            ],
+            [
+              "apps/web/src/domains/creator/inspector/StudioAuthoringSourceInspector.tsx",
+              "d63f7d2362aa9c7b3af275937f54aa8623edfa833b3993205be5b1e50a7a1f84"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.tsx",
+              "5328a40ab5de30d225d7b39b5a7d556c1805e5ec9dd2a4cdc5e5af3db3e93cf8"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/StudioEditableFrameSourceEditor.tsx",
+              "344577fd1923223a2716abaf704fcd2bad40f087d6ee5606d1a076ad3f7ea433"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/StudioProceduralBubbleControls.tsx",
+              "81a5a8ab226040a29c03c19b6b7b894f5673cf4b2bf3e419e82b513b1f1ce8ed"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/StudioProceduralSvgSourceEditor.tsx",
+              "c750fee2732c8b60c01dd5c9916efbf75f57bde437c277c18415e9472c755d81"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/StudioSmartBubbleCharacterPanel.tsx",
+              "62db1f3a52eed39ccaac956084647e7dfbb2611a3e8c28c4d3f91a3f21e5740d"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/__tests__/StudioEditableFrameSourceEditor.test.tsx",
+              "4ef2520ccb05ce429a9270ff051f1a8a3f9968986bfbda4890a36a1fd4ec2197"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/__tests__/StudioProceduralSvgSourceEditor.test.tsx",
+              "02615a7736efda30cb611a464966917fc227b7c42b6fcd03cad6458888b2fc8d"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/__tests__/StudioSmartBubbleCharacterPanel.insertion.test.tsx",
+              "657eb33ba65f30a3357a2cf315e70896b25b20e731a09608038985750dccdad6"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/__tests__/studio-authoring-source-commands.test.ts",
+              "31e6399d857e8fdfc49e43114eccee942f762e66b6bc32b6577eeb9bb426dbbd"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/__tests__/studio-editable-frame-builder.test.ts",
+              "1934f1f65ead2fb98a3a2189f936e9fb5082a3f0d014376bc687525813af37fb"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/__tests__/studio-procedural-svg-source.test.ts",
+              "1b724c59bbf5423b02e8ff153d00b810ce3bf806692b5a04c6f6f07a10f7d6c5"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-authoring-insertion.test.ts",
+              "9b2153e4e74f89abe6045c3f938af3e92ad4bf35cff6480e3e7db80e20bcb58e"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-authoring-insertion.ts",
+              "c5a1aa966313a075ea7b3ef520a46014af3e09f02ed26be10a603d6fc348093c"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-authoring-source-commands.ts",
+              "6a006f0d6a8f84b652f13c5ad9ba0ff10d138070e68ee9d43fd49f9293d44079"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-editable-frame-builder.ts",
+              "d531e35c2e3efb321acc25794dfd050f3a91dbcf13bd53de74b1d0a086eb53d5"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-procedural-svg-render.ts",
+              "81a20d41c30ce9d4d9d234c8a388e2051ca48f1f246b4fe2da9ba59f5e1baf52"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-procedural-svg-selection.ts",
+              "ebdfc14a9feb19be5846099fa929cc245423488870aaf1f8b187892e32bc8fa5"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-procedural-svg-transform.ts",
+              "1358f62c961252403b05efd3a3c0a8d0e18170fc1a81779cb8be1fb7e8e07b4f"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-smart-character-svg.ts",
+              "54b7a9a66b7e7ae30f42f1fcc70702a8bfbb41729196228dc5db2cc613dee896"
+            ],
+            [
+              "apps/web/src/domains/creator/lettering/studio-smart-editor-insertion.ts",
+              "9c55089b0c23cc0377457533c4188e4087326b1aff3c4d04d09687fe6d3c5ee6"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-authoring-source-sync.test.ts",
+              "70fd1639e76f1676e20b438be4f17eeae98a7cd99a38dc09575dc7ec2e492b05"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-crdt-bg3d-reader-fence.ts",
+              "df078138984124c75b1636f1a437dacf04799abe611e0395233ceaf96b8bc33f"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-crdt-document-payload.ts",
+              "3e3f5103a2b1d8c6bcbec9f223f5a2640cd1ec66191bbe7bb18f9a25a63de1ab"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-crdt-draw-bridge.ts",
+              "c7f9c82180b1fe642751df4d1c08cf972fb4dc704bb090bf77a71d391b749009"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-crdt-page-bridge.ts",
+              "d9cabbafaf549509190d6836c3ee913dc278fad85278f9f13d01a6d6ce4a26cc"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-crdt-page-payload.ts",
+              "15464d972edb7b0b17b116daa751a055be396d91c8f2b0b515a8e5caa311cd0b"
+            ],
+            [
+              "apps/web/src/domains/creator/live/studio-crdt-scene-schema.ts",
+              "bec4b891b5cf2bc9f26b8de5822e3e823cafdae2a6890b3dd9fad0e36e103228"
+            ],
+            [
+              "apps/web/src/domains/creator/page/studio-page-management-controller.ts",
+              "81d5a984dd7e07fdad7913523eb765abbceea4f6dbf2fcd2fd66cbf6feb7523a"
+            ],
+            [
+              "apps/web/src/domains/creator/publishing/PublishedStoryBody.test.tsx",
+              "aa77bc08c672f82412bb02f893feb8aa69c39c97bfe62db2cc93b96fd3a15816"
+            ],
+            [
+              "apps/web/src/domains/creator/publishing/PublishedStoryBody.tsx",
+              "1263f4404415aad651a0020be956cd0e2587d111d2a2f83fabc76811e26a8f24"
+            ],
+            [
+              "apps/web/src/domains/creator/reader-preview/StudioDocumentViewAreaGuide.tsx",
+              "2e9013b835486ed65d46b58dca3edb5cc7c8a66587ece4544971232377cb43df"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-procedural-svg-consumers.test.ts",
+              "69770b16aa5ce98b8e8e04c7678a885db5b9824e70cfa38a4eb157784b033f3d"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-procedural-svg-source.test.ts",
+              "8df679af607eada4cabb1bdfa3232c8a55408d7957bfdd0ba9ad81bb67618c90"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-procedural-svg-source.ts",
+              "03bbf0d79edd638b1cf26873619fdf852594c7bb466c1890cdf501f6848f2c7a"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-raster-export-orchestration-runtime.ts",
+              "55e43cca4dfae70807e14cb002f5d5995912bdc622ef8efd31c8875a2593f1d3"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-raster-source-lease.ts",
+              "0451db60177b45825c7f5e34bee0ff247b0c2c8a16d73bb25d3a5de0d30300d2"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-raster-source-projection.ts",
+              "e93b5f231284bc10dcd759f91b61352721c50bda1190471e86aebfd18b067bf1"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-skia-document-export.ts",
+              "6dbd6577dbaefdb9b86d114c32c05174cc27f0c7d9dfee652ad04c3b7cc88511"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-skia-document-plan.ts",
+              "56e59628e9b8ee17d828f1454825ceb444fd84e448b815affb8f7e11b9cfda05"
+            ],
+            [
+              "apps/web/src/domains/creator/render/studio-skia-specialist-raster-contract.ts",
+              "2413a789160c29d8e4d25845f0679f3e916840e1d2343bfb177b96b67de5c462"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-autosave.ts",
+              "8a3d46a62c6d728cb0241bafd8bea2132de9d9e279d285a4bf8520f0e0ca5794"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-bg-remove.ts",
+              "3dc8d671d523c6fdfb363a1bfbcd1f6d934c61925af22e25b05274ef63473d9a"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-capture-readiness.ts",
+              "da414baca8fd96c895ce3932cc40559613f004d3009e670bf29ffde2c5be76ad"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-view-and-resize-helpers.ts",
+              "7f04651c5e5dab87008b3551b6481e33531b58bb26ad01fb23d57265e4f9ad20"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave5-project-save-export-helpers.ts",
+              "3acbb4f053c80428f30f4a0a4206d2a536d31c5a1bbda15cf30c03a275461aff"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-content-insert-helpers.ts",
+              "ac215f2714c91b0f30ad36d56e8303ceac0f4f6089b1e00430455c8c3bf745f1"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-ui-effects-and-resize-helpers.ts",
+              "4c100e72bff60bb207c84f253a5f98049f52ca6c9c921127c1891028e987fb4d"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorCanvasColumn.tsx",
+              "5a56f74f18d9d4ca1c807a1668d0c6a6a263bc83b2f22dd459ef803ea383e598"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx",
+              "e0f6c9802deafd7e0d3391c7163238404a862ac984d8f5260384c6040818c33d"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorInspectorColumn.tsx",
+              "13fe3db9ace0ad7800b8db17660e09432177a81f54e2c7388eaabe055089ae26"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorViewSession.ts",
+              "f87731e67bfb9b5461c664070eb694bd507e4202ab8f2fe2af0349d079e84f3a"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityExport.tsx",
+              "5212069475f98154d9abdb3a71f8c55e031b219c8d1f5f9fe4102858dbcb6602"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit.ts",
+              "08c7504ebb66eb04ec4aa846e520adc54e7b61e74757a2bd34a80ef47c79bc00"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/studio-procedural-source-transition.test.ts",
+              "1402a75f66aa53d6180cc947692843876b6e7c93271d9fd02612c4cb31ceed40"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/studio-procedural-source-transition.ts",
+              "b3db14e4f0ca01bfd5fc55824d9a7a1355b523b1730c98c46f48db6c92fbbca1"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-cuttoon-editor/studio-tool-belt-content-types.ts",
+              "5c338931b7e3e56070ca002e7959b99a17ebd3ee97a6803a76f9c13cebf2e84c"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-element-model.ts",
+              "1c5d78b539a4cfe219f67e487a447ee9fe6864a69ba85765a62df57077be102b"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-line-cleanup.ts",
+              "b2766c909af3c9b579bfdedb1e7c21354d6f0e2d0ccbc1c7bcfe1a26483b1ff0"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-onnx-foreground.ts",
+              "7fb4ea40c669cce7db7063b519150422af39bc6f0fc1c7eb9e1ca5d228d51c76"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-page-state.ts",
+              "85dcb37ef83ce2fb86bab45ad7d0ebbc638da7970ad7bd28a303e5fbd7e2ed39"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-page-thumbs.ts",
+              "8c0fd1c6f47bd6966a94149943b08e80304f4e4308e16af57208c88b8ac0af2d"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-page-tool-transition-boundary.test.ts",
+              "b625b5db773fe5f78032e14e69829874d78b0bd840a3fa3d583cd00b2146e3ab"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-pages.ts",
+              "6d89ae266588903e4765b76d35682047e894953c776133f055eb93bae6730424"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-project-document.ts",
+              "13f73b4d4bd477369b410bb333088d6b50461d3063c6d0a233db10f5bd00e798"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-project-file.ts",
+              "dbcebfe6e73c6b76b09095490ef537a9f2e5d6cb997413c7ecb30663e799fcb4"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-project-snapshot.ts",
+              "2651b7251f8e81c7688cf6607a6febbf2bd672e062d1093d40401068ab04b60d"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-project-thumbnail.ts",
+              "a66e3ca625daced4d592e7858f548d807bfd797d6b82e8f8184ea1a7c6c82e16"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-project-version.ts",
+              "3147a842ec84d9f83d41815bd8773dab4eea264d95eb485fa41529a7bfd3663c"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-router/StudioRouter.tsx",
+              "fd6d36b764d582f805695e59f3f709d7746657079baa6099dfa9c972430e2647"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-router/routes/StudioStoriesRoute.tsx",
+              "7d4500edcfa5c86a55fc72c079a4408e7e2d815b761f2d00d550a6ba6f98b3ff"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-router/studio-route-manifest.test.ts",
+              "7e32f54bc39b671910e20fc1b56b35d6b67bda6fb7cae939b285a9530fe1a05e"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-router/studio-route-manifest.ts",
+              "e64d9e42d593e062b65c291aef8cfe9a1ff3abd82148a5bd9945e87d92e7d615"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-router/studio-stories-route.test.ts",
+              "a3a5567e072d8cda33b695dfcd878f8836888175fe59a149686666893d553341"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-tool-belt-content-boundary.test.ts",
+              "77260c571bbd326afbd081fe45c0e5320b8ca137204cddd8c3c204a47951cb09"
+            ],
+            [
+              "apps/web/src/domains/creator/studio-work-asset-render-projection.ts",
+              "b97b75088fd02775243ea6713201c0f73353b9feca029fad5a907e30ab5d55bc"
+            ],
+            [
+              "apps/web/src/domains/creator/use-studio-raster-source-presentation.ts",
+              "0cf5a0c6094053c7ff11f5471e53470f7f34aa70e1610cf479daab823d58a66a"
+            ],
+            [
+              "apps/web/src/domains/creator/useStudioInspectorAsideModel.ts",
+              "278443c1828a102d7f979f3db8c2db92f121d02f4cb20ecf60d0d08420c5ac06"
+            ],
+            [
+              "apps/web/src/platform/studio-reader-capabilities.ts",
+              "fa84a193400e62eb68df20372a665e65ea6b6b1f752555175bea352d1f9e756e"
+            ],
+            [
+              "packages/contracts/package.json",
+              "24672d9ac1f6456953abee17893ff3d0b615c1f07b2bc05eac1781feaf928986"
+            ],
+            [
+              "packages/contracts/src/creator-story-document.ts",
+              "0638da791cf611a78eac27139419c3254edcb7514d5ca7be377c0085e6d5ae13"
+            ],
+            [
+              "packages/contracts/src/studio-authoring-geometry.ts",
+              "0795565dc02a39cdc73eba8373b29e6aabbdeade0ec3e7e1e8c7e59f58b313f2"
+            ],
+            [
+              "packages/contracts/src/studio-authoring-reader.ts",
+              "0b95b5eec2d8e530ad9710271925d909813bf21823572e3b263376194af65b2b"
+            ],
+            [
+              "packages/contracts/src/studio-crdt-authoring.ts",
+              "43a8e304704ca5087b90de147753318678cf38d1ef7b07061ce8f7d5f41cf4e5"
+            ],
+            [
+              "packages/contracts/src/studio-crdt-authoring/element-projection.ts",
+              "8964fd574729b5d55fc665cec4eee1afa7580caab326e6fe5068d41add0927e3"
+            ],
+            [
+              "packages/contracts/src/studio-crdt-authoring/page-reconcile.ts",
+              "704f2082964ba0bbcce60f8dbec7802a984cebfd466439826f5707fdb349d251"
+            ],
+            [
+              "packages/contracts/src/studio-procedural-svg.ts",
+              "80fb65967fcf3cb7cac41a7af89b0874660c04e11f4b1e5793696174c93fbb15"
+            ],
+            [
+              "scripts/studio-authoring-browser-smoke.mjs",
+              "6e038f9dd5b8e6db0a03f11a2e284b974a0394d930564610e065271bae9d7987"
+            ],
+            [
+              "scripts/studio-authoring-product-smoke.mts",
+              "4cc0424722f890a1ed4fb25ec3a380d6d922ce28443d0932fe0e23ee2d583b38"
+            ],
+            [
+              "scripts/studio-scene-artifact-smoke.mjs",
+              "b7066ff5f7ac8b0f1547a8f04772f75e1efc8731685b30bf517f34dfe1fd31eb"
+            ]
+          ],
+          "sourceRowsPath": "/workspace/scratch/8e303f8c9282/authoring-latest-source-fingerprint.json",
+          "sourceRowsFileSha256": "6b87a9ca627a0d5970bb7d3c1c67cb06606997244fb557aa280a6533726a6641",
+          "canonicalRuleSource": "integration.workingTreeSourceSnapshot.canonicalRule",
+          "lastMatchedSnapshotId": "product-smoke-first-copy-177"
+        },
+        "sourceSnapshotHistory": [
+          {
+            "status": "historical-cross-environment-snapshot-matched",
+            "changedPathCount": 181,
+            "sourcePathCount": 177,
+            "excludedDocumentPaths": [
+              "docs/reports/editor-document-contract-gaps.md",
+              "docs/reports/story-scene-editor-authoring.md",
+              "docs/reports/story-scene-editor-completion.md",
+              "docs/reports/story-scene-editor-validation.json"
+            ],
+            "sha256": "f47453c8d7e778966033bccb9b17aa5f8bea52d0876258d93112218cef6b26e4",
+            "matchesTestedMacSnapshot": true,
+            "matchesFinalCommit": null,
+            "addedSinceHistoricalSnapshot": [
+              {
+                "path": "scripts/studio-authoring-product-smoke.mts",
+                "sha256": "4b2a9ec3ac6f96a385dbe2871513f60a15514fb1a0c270406dcff8cb7f99c516"
+              }
+            ],
+            "historicalMatchedSourcePathCount": 176,
+            "historicalMatchedSha256": "933b4e68eec6d8025058d614ffb0705e43c0fec19d76377219191e0f2949c9d5",
+            "note": "181개 경로 Mac 전달 후 staging 이전 직접 읽기에서 177개 비문서 경로 지문 일치. 이후 스크립트 lint 수정으로 최신 소스 지문과 구분한다.",
+            "rows": [
+              [
+                "apps/api/src/modules/creator/community-publishing-surface.ts",
+                "0041df931804e9a8848896c2ba2b000a8a8a9c990b93bfeb3ff0bd84e8a2da7d"
+              ],
+              [
+                "apps/api/src/modules/creator/creator-story-publication-visibility.test.ts",
+                "e845a72e949e73f38646a4145b2671df9a4140f8d8acffb6b5bbc8926e09bb96"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-authoring-reader.ts",
+                "48229d651ac657f0dd8817bef89764997d5bc9ef09a8fc9f0cb3ce0304e19282"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-authoring-rest-gate.test.ts",
+                "802bc0c34ef8ababb9123711bc8dbce0232caf30031045d97081db5fadb23221"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-authoring-root-schema.test.ts",
+                "8d26fcda3cb12bacb5065c6867e43565fc493aeb00b5dc28a07b0cd39f5188e1"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-authoring-scoped-rest.test.ts",
+                "907cb44c6e2dd747a65a776c60b7af1290b87265d6d415f56ed73f04d9eb2f81"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-bg3d-reader-capability.ts",
+                "c2d684c11363fff0265e97d422d72c1a237b07ce1f577e4ae5223f02e6aaebba"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-crdt-root-schema-page-metadata.ts",
+                "579874e4a6cc407bc72851e0ca4e5e48a86df62b6f5252ea26b9cd68bcb8bcff"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-crdt-root-schema-scene-work-asset.ts",
+                "e0a6c7d4444a0e6290442e0d3a970db012b39d6274f5fde537e91ded5028149d"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-crdt-root-schema.ts",
+                "32478c7870aab0c2ac7c358b9afd3ff25a603e200b0a7d1c0826988cffb17296"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-crdt.service.ts",
+                "7e787b2bebefd109cf305195c9a52464f3bd5a18ee20abbaaef3c34883a7d2c3"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-legacy-pigment-archive-admission.ts",
+                "a5d11edde429f1a2ad03e75f3f3dab8759d14fe2bde4c55db5d10a47ee87bf52"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-legacy-pigment-archive-rest-gate.ts",
+                "f1e388902f3b357fe47550973b19dda597a619e07efc6c8e1e00d6688997afde"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-scoped-crdt-authority.ts",
+                "54bdf6b054a18b424773d4023f3d7863578958952955fcfbb3375de3143e37be"
+              ],
+              [
+                "apps/api/src/modules/creator/studio-scoped-write-rest.ts",
+                "2697131af5112c405bce02a471b4778a0a3daa795327f0906abb6027349c549f"
+              ],
+              [
+                "apps/api/src/server/creator-doc-visibility.ts",
+                "8b4e50ef122463d3066d3b20412c41d39d01a10b14e28fcf3da916354cf9b8bd"
+              ],
+              [
+                "apps/api/src/server/creator-story-document-policy.test.ts",
+                "351529e167ba470db9604cebc289d6a161d70f5d80cfb263f5427c1a1e111b6a"
+              ],
+              [
+                "apps/api/src/server/creator-story-document-policy.ts",
+                "0614e23547373531db8f208f9a303a9e6dc3f8fdc375ba16a4a292df2dcf8a70"
+              ],
+              [
+                "apps/api/src/server/creator/works.ts",
+                "79373a440967cbf31b29c21a7c02741cd4d3bbdcec93a492c1aef9520b284b1f"
+              ],
+              [
+                "apps/web/src/app/routes/route-stage-design.ts",
+                "83bc4c56264b29aac51732973921207de60810e49f5a56a2539709864a864551"
+              ],
+              [
+                "apps/web/src/domains/creator/CreateWorkPage.tsx",
+                "d4d65e59baaa5fd89751d35c51dbfa9e980295a4011a097b717c9ad3ddb94218"
+              ],
+              [
+                "apps/web/src/domains/creator/PublishedWorkReader.tsx",
+                "b4e30052b06e31fe4a07de07838fe83ab3b2829ef64db75728f2751e44d74722"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+                "d51dfe703eb2d5bba4c830f08d011b3f24224b918d1e4c4f5b71a238c1c53ae3"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioInspectorAsideShell.tsx",
+                "7bafb58c802a9e47e52e2e650b90630f1a81d13dfbd881a7655a6d85227f58f4"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioInspectorAsideTypes.ts",
+                "41088f16de7674ae2f7da1412fb6e3182e215daa95addd2150a61c5d4346efbe"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioInspectorCanvasControls.tsx",
+                "98c9910cd9369177566cc7838664808d4081deadd71adcbf7be3da91516d8e62"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioInspectorDrawingSection.tsx",
+                "02da68431db576cb8c5bec9c03237e631d8c42627987296606945b75822a242c"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioInspectorRulersSection.tsx",
+                "de2e17027825beb793b9b3a6d37538a04dfa3f882af57514c53f418f62e9bdd4"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioInspectorSelectionSection.tsx",
+                "658293e0a30215b53c5f4f92fe44dc4914f94a8feb00712f02181baf31c68718"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioKonvaImageNode.tsx",
+                "5a69a0195be33323599c61551af526d611215f23346fbbea23451ce2711d2878"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioMenubarContent.tsx",
+                "605b901a08307f8748732a7f2ca03c8350f15c0d177d1ba1f1547d44cfdbb927"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioMinimapViewportBox.tsx",
+                "b564a7af374177505718a8853b97e67f5ac4f5ed1743f3ddc0e4f64dbc44f0b8"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioPageThumbnails.tsx",
+                "f10b3fa068a9a9772d65a1343ae1599fb432061ce7682a8d32be785b8491ccd0"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioSceneToolPopoverBody.tsx",
+                "e614db9cf3c11e933a0834eab8f1f7f948ed25097b2bf9f32be17b349de58811"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioThreeDPreviewPanelStack.tsx",
+                "76927b8a47b3ac2612e7ae357dabca149019ea602609952ad6f5c1b2fae1a2b2"
+              ],
+              [
+                "apps/web/src/domains/creator/StudioToolBeltContent.tsx",
+                "0d1e06b54f18c439d9f3e39c61c872476f796533aa7d370f47d7a5ce69c0aa9d"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/StudioStoryConversation.tsx",
+                "82d2cd5d1814a921d91b9a8a27b84477f6a5041e7f50116e7a8e5f3671f14321"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/StudioStoryCover.tsx",
+                "849d2f11fb62590566d5fbefbb852f085845e96132f291e49128c3e00405fc03"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/StudioStoryPublication.tsx",
+                "af7bb5fea6ff0bf9ba93f88ba780a4fea2053eeef298ff17817a67073f607bb6"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/StudioStoryWorkspace.tsx",
+                "30c1708ca718ea60f96e8406463d65481f9ec301e3678ca1315600854d7ea908"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.conversation.test.tsx",
+                "8bb3016a02acc70662a79a570a8019f863513378d1b918ac35778e924b4c265c"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.cover.test.tsx",
+                "28a6a81604cf255ed8e0ec53ebdab74b7c788472d0cfe775937b16f4429e7221"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.publication.test.tsx",
+                "b531c405820206a07520ab4f0234952cb8e1d543e8028a4e5e41a67ef04ee805"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/__tests__/story-workspace-ai.test.ts",
+                "ab7ec90a92028cab950c291f6c5a6df1bb56a33d7a80e9bfe0232a1a710b429f"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/__tests__/story-workspace-backup.test.ts",
+                "2ea95d3536dcb98e95811d2b569c68a530cc370884d43879c55e2f26b12a7723"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/__tests__/story-workspace-cloud-cache.test.ts",
+                "b8290a4761b28437fc9a6b40b492df1287d523d99610c67270d98718137ef838"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/__tests__/story-workspace-cover.test.ts",
+                "2e3aa240ac75786b832be828c95c9f2ef60561ba3eefd0ac0011dbc788de1b46"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/__tests__/story-workspace-document.test.ts",
+                "9d6b439b3c1651301211854a2039f029c7e1439781a8f9615451655629a74222"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/__tests__/story-workspace-publication.test.ts",
+                "f71bee3e8aa23b6523b8ce1ff92c04c43ff761bce9f82a71d94e4a09e9c66881"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/__tests__/story-workspace-test-fixtures.ts",
+                "a54c653dbf112ca96a8ffb5b46318bd60d6a9f8918b2106bc90a699a72859b76"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/story-workspace-ai.ts",
+                "034132ace2e6029c6721df49d112bcfce0c21e9c258fe5da35dd235db1bf3ca5"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/story-workspace-backup.ts",
+                "55f2d1cf7ad53c33a9486525259afc40dd15a98f9f7a7c5ac0f4c48629f4b131"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/story-workspace-cloud-cache.ts",
+                "06ba6632c1df9ac05a7cc03d8ad0802047458ddd0d957bc9de06ad838fc2a721"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/story-workspace-conversation.ts",
+                "71d787419eaceaf60fa717920ee98e280e374f9d1df2a4c29832e4312bdab668"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/story-workspace-cover.ts",
+                "7254a8f0a55eb750cc01983e0d2f6ad2529619ff93252b185b2e564b4076efcd"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/story-workspace-document.ts",
+                "44eefdd3b305de4839e9f29fe25b4c470094cea4f963e96fbd87388e1dffa883"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/story-workspace-publication.ts",
+                "40433ff5bb75738242a6549aa94b982e3605292433f4f2fc24b51e98062aebff"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/story-workspace-ui.ts",
+                "c113c96ccb67db7e19510f104f2d7207a851a3380b4bbec19544f2f93f0fda97"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/useStoryPublication.ts",
+                "d96226433a1e0a5f4b0a0cf25cd94a00043eebc6bf49a7553d835227c38a51f1"
+              ],
+              [
+                "apps/web/src/domains/creator/ai/useStoryWorkspace.ts",
+                "0a3870fb1a5c4586e2b7eae30421b58d1cf4c7d6598a5865d903b6d54b03efcd"
+              ],
+              [
+                "apps/web/src/domains/creator/brush/studio-brush-catalog-identity.ts",
+                "62622478209e20c6c317a53993238d488e91d9cf7ce5736ad656946e2a061d7f"
+              ],
+              [
+                "apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.ts",
+                "671a8f596645c48c6c43ebb94b4f078b6faa7a2ec9bab6866c07f4191b0d3adf"
+              ],
+              [
+                "apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan.ts",
+                "8311e9e0b9a60de1248a41bdc6cd3eb57f60d572f668d7f59d800de9dedce4f4"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/StudioCanvasDimensionsForm.test.tsx",
+                "7cda5d27af4092d399818866a2d2ed5852fb0ee39e36897f2fb35e5afd458d3c"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/StudioCanvasDimensionsForm.tsx",
+                "909547380c53e73fa407dcaf3c64827bf80937584e841e8595488f8d5a014809"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/StudioCanvasResizer.tsx",
+                "6e3237334dd2cd52ed154ec8ba090a67f918a71c7bd55d09e2cb225f8770857d"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/StudioCanvasSelectionDecorations.tsx",
+                "f60f0302409bedad64162f0db3fcab934c9e0cdb466f6cbd20078cfb4567e646"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/StudioCanvasViewport.tsx",
+                "7ac79196d46908f0676b63d88d8f639fda935b4062d7e9f7b29a6656df286ef6"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/StudioCanvasViewportDocumentLayer.tsx",
+                "1b221f31e60379be7b59702465e120b04ad061bab745d03a1cac6a79be083447"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/StudioCanvasViewportDomOverlays.tsx",
+                "6c0ca6fa8614b9b29720e1e13fd60858abec5c65ed646e8114a45577d9380347"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/StudioCanvasViewportStageHost.tsx",
+                "2b0963f4b7b2933817d49df72838b9ad685e30371d55148980dee681ab118371"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/StudioCanvasViewportToolLayers.tsx",
+                "fbd61d10adf510433d249e5349b6c0e884b5efe98f90f50dfa307c061ec07a76"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/StudioRadianceExportButton.tsx",
+                "8bf5cc41fa17b387300d4a0c918c17b9d4336b0536e219ebb09f7811a12b464e"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/studio-canvas-image-io.ts",
+                "ae089ffcc576211aa7d7294f68f7361a22ed05b5459ef9d6c88901558733de65"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/studio-canvas-size.ts",
+                "67da5e4110c3242e655a1ec0d291f59966cb4b72c92262c4b3297a6753a77665"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/studio-canvas-viewport-interaction.ts",
+                "c67f53a80c7cf51d01de27cc3685659fb7b4576c31c5b87859fb978ece9fedb4"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/studio-canvas-viewport-live-surfaces.ts",
+                "ad9e5d5a03156e5cd40da973ca6843ed9ffb5cdc9ce1ea9a89e2a1149ccb86fc"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/studio-page-canvas-size.test.ts",
+                "b8e0ca4d313c78ac139ba1ae5c7dbb077685c246ee4e0a22b73b15115ecddc60"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/studio-page-canvas-size.ts",
+                "81b16d8ee920ed84bfa159fe0f6d493abf2f953c780179f1950a86da2d24a697"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/studio-page-view-controller.ts",
+                "f43b8ec8d83f44086a6f603c92056aa924fb16e60efb8b3f6355e5769467c524"
+              ],
+              [
+                "apps/web/src/domains/creator/canvas/studio-zoom-gesture-engine.ts",
+                "478ba6ec15a7eca5f34534f501091b7e80a3d492afae1ce264e4a3fc535cb2e4"
+              ],
+              [
+                "apps/web/src/domains/creator/comic/studio-panel-knife-pointer.ts",
+                "c9dacd5f17135066a84aa79b9319be42c6df866a20c8c71d22629095e0030235"
+              ],
+              [
+                "apps/web/src/domains/creator/export/studio-image-layer-export.ts",
+                "99954ff60cab65233245c1596641793efd85bc9f683d55374370affaae07ac13"
+              ],
+              [
+                "apps/web/src/domains/creator/export/studio-image-layer-raster.ts",
+                "6d1853713d955bd5980b12a16b27401e69ab902a0045869ac98676d6c44951ec"
+              ],
+              [
+                "apps/web/src/domains/creator/export/studio-image-layer-source.ts",
+                "c6025c39a9d6cf679cd86be184a6dc9ed76e85f9fee0cfdd088265b671ed308e"
+              ],
+              [
+                "apps/web/src/domains/creator/export/studio-interchange-import.ts",
+                "258d89e6aa77012f1689ea5196737095915548a60dbab76fa263a57b1959bec6"
+              ],
+              [
+                "apps/web/src/domains/creator/export/studio-page-canvas-export.test.ts",
+                "feae7f785258a663e6a9d13f4efb0dd56defc93f8d0947f9881f30e887818362"
+              ],
+              [
+                "apps/web/src/domains/creator/inspector/StudioAuthoringSourceInspector.tsx",
+                "d63f7d2362aa9c7b3af275937f54aa8623edfa833b3993205be5b1e50a7a1f84"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.tsx",
+                "5328a40ab5de30d225d7b39b5a7d556c1805e5ec9dd2a4cdc5e5af3db3e93cf8"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/StudioEditableFrameSourceEditor.tsx",
+                "344577fd1923223a2716abaf704fcd2bad40f087d6ee5606d1a076ad3f7ea433"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/StudioProceduralBubbleControls.tsx",
+                "81a5a8ab226040a29c03c19b6b7b894f5673cf4b2bf3e419e82b513b1f1ce8ed"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/StudioProceduralSvgSourceEditor.tsx",
+                "c750fee2732c8b60c01dd5c9916efbf75f57bde437c277c18415e9472c755d81"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/StudioSmartBubbleCharacterPanel.tsx",
+                "62db1f3a52eed39ccaac956084647e7dfbb2611a3e8c28c4d3f91a3f21e5740d"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/__tests__/StudioEditableFrameSourceEditor.test.tsx",
+                "4ef2520ccb05ce429a9270ff051f1a8a3f9968986bfbda4890a36a1fd4ec2197"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/__tests__/StudioProceduralSvgSourceEditor.test.tsx",
+                "02615a7736efda30cb611a464966917fc227b7c42b6fcd03cad6458888b2fc8d"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/__tests__/StudioSmartBubbleCharacterPanel.insertion.test.tsx",
+                "657eb33ba65f30a3357a2cf315e70896b25b20e731a09608038985750dccdad6"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/__tests__/studio-authoring-source-commands.test.ts",
+                "31e6399d857e8fdfc49e43114eccee942f762e66b6bc32b6577eeb9bb426dbbd"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/__tests__/studio-editable-frame-builder.test.ts",
+                "1934f1f65ead2fb98a3a2189f936e9fb5082a3f0d014376bc687525813af37fb"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/__tests__/studio-procedural-svg-source.test.ts",
+                "1b724c59bbf5423b02e8ff153d00b810ce3bf806692b5a04c6f6f07a10f7d6c5"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/studio-authoring-insertion.test.ts",
+                "9b2153e4e74f89abe6045c3f938af3e92ad4bf35cff6480e3e7db80e20bcb58e"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/studio-authoring-insertion.ts",
+                "c5a1aa966313a075ea7b3ef520a46014af3e09f02ed26be10a603d6fc348093c"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/studio-authoring-source-commands.ts",
+                "6a006f0d6a8f84b652f13c5ad9ba0ff10d138070e68ee9d43fd49f9293d44079"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/studio-editable-frame-builder.ts",
+                "d531e35c2e3efb321acc25794dfd050f3a91dbcf13bd53de74b1d0a086eb53d5"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/studio-procedural-svg-render.ts",
+                "81a20d41c30ce9d4d9d234c8a388e2051ca48f1f246b4fe2da9ba59f5e1baf52"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/studio-procedural-svg-selection.ts",
+                "ebdfc14a9feb19be5846099fa929cc245423488870aaf1f8b187892e32bc8fa5"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/studio-procedural-svg-transform.ts",
+                "1358f62c961252403b05efd3a3c0a8d0e18170fc1a81779cb8be1fb7e8e07b4f"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/studio-smart-character-svg.ts",
+                "54b7a9a66b7e7ae30f42f1fcc70702a8bfbb41729196228dc5db2cc613dee896"
+              ],
+              [
+                "apps/web/src/domains/creator/lettering/studio-smart-editor-insertion.ts",
+                "9c55089b0c23cc0377457533c4188e4087326b1aff3c4d04d09687fe6d3c5ee6"
+              ],
+              [
+                "apps/web/src/domains/creator/live/studio-authoring-source-sync.test.ts",
+                "70fd1639e76f1676e20b438be4f17eeae98a7cd99a38dc09575dc7ec2e492b05"
+              ],
+              [
+                "apps/web/src/domains/creator/live/studio-crdt-bg3d-reader-fence.ts",
+                "df078138984124c75b1636f1a437dacf04799abe611e0395233ceaf96b8bc33f"
+              ],
+              [
+                "apps/web/src/domains/creator/live/studio-crdt-document-payload.ts",
+                "3e3f5103a2b1d8c6bcbec9f223f5a2640cd1ec66191bbe7bb18f9a25a63de1ab"
+              ],
+              [
+                "apps/web/src/domains/creator/live/studio-crdt-draw-bridge.ts",
+                "c7f9c82180b1fe642751df4d1c08cf972fb4dc704bb090bf77a71d391b749009"
+              ],
+              [
+                "apps/web/src/domains/creator/live/studio-crdt-page-bridge.ts",
+                "d9cabbafaf549509190d6836c3ee913dc278fad85278f9f13d01a6d6ce4a26cc"
+              ],
+              [
+                "apps/web/src/domains/creator/live/studio-crdt-page-payload.ts",
+                "15464d972edb7b0b17b116daa751a055be396d91c8f2b0b515a8e5caa311cd0b"
+              ],
+              [
+                "apps/web/src/domains/creator/live/studio-crdt-scene-schema.ts",
+                "bec4b891b5cf2bc9f26b8de5822e3e823cafdae2a6890b3dd9fad0e36e103228"
+              ],
+              [
+                "apps/web/src/domains/creator/page/studio-page-management-controller.ts",
+                "81d5a984dd7e07fdad7913523eb765abbceea4f6dbf2fcd2fd66cbf6feb7523a"
+              ],
+              [
+                "apps/web/src/domains/creator/publishing/PublishedStoryBody.test.tsx",
+                "aa77bc08c672f82412bb02f893feb8aa69c39c97bfe62db2cc93b96fd3a15816"
+              ],
+              [
+                "apps/web/src/domains/creator/publishing/PublishedStoryBody.tsx",
+                "1263f4404415aad651a0020be956cd0e2587d111d2a2f83fabc76811e26a8f24"
+              ],
+              [
+                "apps/web/src/domains/creator/reader-preview/StudioDocumentViewAreaGuide.tsx",
+                "2e9013b835486ed65d46b58dca3edb5cc7c8a66587ece4544971232377cb43df"
+              ],
+              [
+                "apps/web/src/domains/creator/render/studio-procedural-svg-consumers.test.ts",
+                "69770b16aa5ce98b8e8e04c7678a885db5b9824e70cfa38a4eb157784b033f3d"
+              ],
+              [
+                "apps/web/src/domains/creator/render/studio-procedural-svg-source.test.ts",
+                "8df679af607eada4cabb1bdfa3232c8a55408d7957bfdd0ba9ad81bb67618c90"
+              ],
+              [
+                "apps/web/src/domains/creator/render/studio-procedural-svg-source.ts",
+                "03bbf0d79edd638b1cf26873619fdf852594c7bb466c1890cdf501f6848f2c7a"
+              ],
+              [
+                "apps/web/src/domains/creator/render/studio-raster-export-orchestration-runtime.ts",
+                "55e43cca4dfae70807e14cb002f5d5995912bdc622ef8efd31c8875a2593f1d3"
+              ],
+              [
+                "apps/web/src/domains/creator/render/studio-raster-source-lease.ts",
+                "0451db60177b45825c7f5e34bee0ff247b0c2c8a16d73bb25d3a5de0d30300d2"
+              ],
+              [
+                "apps/web/src/domains/creator/render/studio-raster-source-projection.ts",
+                "e93b5f231284bc10dcd759f91b61352721c50bda1190471e86aebfd18b067bf1"
+              ],
+              [
+                "apps/web/src/domains/creator/render/studio-skia-document-export.ts",
+                "6dbd6577dbaefdb9b86d114c32c05174cc27f0c7d9dfee652ad04c3b7cc88511"
+              ],
+              [
+                "apps/web/src/domains/creator/render/studio-skia-document-plan.ts",
+                "56e59628e9b8ee17d828f1454825ceb444fd84e448b815affb8f7e11b9cfda05"
+              ],
+              [
+                "apps/web/src/domains/creator/render/studio-skia-specialist-raster-contract.ts",
+                "2413a789160c29d8e4d25845f0679f3e916840e1d2343bfb177b96b67de5c462"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-autosave.ts",
+                "8a3d46a62c6d728cb0241bafd8bea2132de9d9e279d285a4bf8520f0e0ca5794"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-bg-remove.ts",
+                "3dc8d671d523c6fdfb363a1bfbcd1f6d934c61925af22e25b05274ef63473d9a"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-capture-readiness.ts",
+                "da414baca8fd96c895ce3932cc40559613f004d3009e670bf29ffde2c5be76ad"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-view-and-resize-helpers.ts",
+                "7f04651c5e5dab87008b3551b6481e33531b58bb26ad01fb23d57265e4f9ad20"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave5-project-save-export-helpers.ts",
+                "3acbb4f053c80428f30f4a0a4206d2a536d31c5a1bbda15cf30c03a275461aff"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-content-insert-helpers.ts",
+                "ac215f2714c91b0f30ad36d56e8303ceac0f4f6089b1e00430455c8c3bf745f1"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-ui-effects-and-resize-helpers.ts",
+                "4c100e72bff60bb207c84f253a5f98049f52ca6c9c921127c1891028e987fb4d"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorCanvasColumn.tsx",
+                "5a56f74f18d9d4ca1c807a1668d0c6a6a263bc83b2f22dd459ef803ea383e598"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx",
+                "e0f6c9802deafd7e0d3391c7163238404a862ac984d8f5260384c6040818c33d"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorInspectorColumn.tsx",
+                "13fe3db9ace0ad7800b8db17660e09432177a81f54e2c7388eaabe055089ae26"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorViewSession.ts",
+                "f87731e67bfb9b5461c664070eb694bd507e4202ab8f2fe2af0349d079e84f3a"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityExport.tsx",
+                "5212069475f98154d9abdb3a71f8c55e031b219c8d1f5f9fe4102858dbcb6602"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit.ts",
+                "08c7504ebb66eb04ec4aa846e520adc54e7b61e74757a2bd34a80ef47c79bc00"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-editor/studio-procedural-source-transition.test.ts",
+                "1402a75f66aa53d6180cc947692843876b6e7c93271d9fd02612c4cb31ceed40"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-editor/studio-procedural-source-transition.ts",
+                "b3db14e4f0ca01bfd5fc55824d9a7a1355b523b1730c98c46f48db6c92fbbca1"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-cuttoon-editor/studio-tool-belt-content-types.ts",
+                "5c338931b7e3e56070ca002e7959b99a17ebd3ee97a6803a76f9c13cebf2e84c"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-element-model.ts",
+                "1c5d78b539a4cfe219f67e487a447ee9fe6864a69ba85765a62df57077be102b"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-line-cleanup.ts",
+                "b2766c909af3c9b579bfdedb1e7c21354d6f0e2d0ccbc1c7bcfe1a26483b1ff0"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-onnx-foreground.ts",
+                "7fb4ea40c669cce7db7063b519150422af39bc6f0fc1c7eb9e1ca5d228d51c76"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-page-state.ts",
+                "85dcb37ef83ce2fb86bab45ad7d0ebbc638da7970ad7bd28a303e5fbd7e2ed39"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-page-thumbs.ts",
+                "8c0fd1c6f47bd6966a94149943b08e80304f4e4308e16af57208c88b8ac0af2d"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-page-tool-transition-boundary.test.ts",
+                "b625b5db773fe5f78032e14e69829874d78b0bd840a3fa3d583cd00b2146e3ab"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-pages.ts",
+                "6d89ae266588903e4765b76d35682047e894953c776133f055eb93bae6730424"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-project-document.ts",
+                "13f73b4d4bd477369b410bb333088d6b50461d3063c6d0a233db10f5bd00e798"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-project-file.ts",
+                "dbcebfe6e73c6b76b09095490ef537a9f2e5d6cb997413c7ecb30663e799fcb4"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-project-snapshot.ts",
+                "2651b7251f8e81c7688cf6607a6febbf2bd672e062d1093d40401068ab04b60d"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-project-thumbnail.ts",
+                "a66e3ca625daced4d592e7858f548d807bfd797d6b82e8f8184ea1a7c6c82e16"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-project-version.ts",
+                "3147a842ec84d9f83d41815bd8773dab4eea264d95eb485fa41529a7bfd3663c"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-router/StudioRouter.tsx",
+                "fd6d36b764d582f805695e59f3f709d7746657079baa6099dfa9c972430e2647"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-router/routes/StudioStoriesRoute.tsx",
+                "7d4500edcfa5c86a55fc72c079a4408e7e2d815b761f2d00d550a6ba6f98b3ff"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-router/studio-route-manifest.test.ts",
+                "7e32f54bc39b671910e20fc1b56b35d6b67bda6fb7cae939b285a9530fe1a05e"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-router/studio-route-manifest.ts",
+                "e64d9e42d593e062b65c291aef8cfe9a1ff3abd82148a5bd9945e87d92e7d615"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-router/studio-stories-route.test.ts",
+                "a3a5567e072d8cda33b695dfcd878f8836888175fe59a149686666893d553341"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-tool-belt-content-boundary.test.ts",
+                "77260c571bbd326afbd081fe45c0e5320b8ca137204cddd8c3c204a47951cb09"
+              ],
+              [
+                "apps/web/src/domains/creator/studio-work-asset-render-projection.ts",
+                "b97b75088fd02775243ea6713201c0f73353b9feca029fad5a907e30ab5d55bc"
+              ],
+              [
+                "apps/web/src/domains/creator/use-studio-raster-source-presentation.ts",
+                "0cf5a0c6094053c7ff11f5471e53470f7f34aa70e1610cf479daab823d58a66a"
+              ],
+              [
+                "apps/web/src/domains/creator/useStudioInspectorAsideModel.ts",
+                "278443c1828a102d7f979f3db8c2db92f121d02f4cb20ecf60d0d08420c5ac06"
+              ],
+              [
+                "apps/web/src/platform/studio-reader-capabilities.ts",
+                "fa84a193400e62eb68df20372a665e65ea6b6b1f752555175bea352d1f9e756e"
+              ],
+              [
+                "packages/contracts/package.json",
+                "24672d9ac1f6456953abee17893ff3d0b615c1f07b2bc05eac1781feaf928986"
+              ],
+              [
+                "packages/contracts/src/creator-story-document.ts",
+                "0638da791cf611a78eac27139419c3254edcb7514d5ca7be377c0085e6d5ae13"
+              ],
+              [
+                "packages/contracts/src/studio-authoring-geometry.ts",
+                "0795565dc02a39cdc73eba8373b29e6aabbdeade0ec3e7e1e8c7e59f58b313f2"
+              ],
+              [
+                "packages/contracts/src/studio-authoring-reader.ts",
+                "0b95b5eec2d8e530ad9710271925d909813bf21823572e3b263376194af65b2b"
+              ],
+              [
+                "packages/contracts/src/studio-crdt-authoring.ts",
+                "43a8e304704ca5087b90de147753318678cf38d1ef7b07061ce8f7d5f41cf4e5"
+              ],
+              [
+                "packages/contracts/src/studio-crdt-authoring/element-projection.ts",
+                "8964fd574729b5d55fc665cec4eee1afa7580caab326e6fe5068d41add0927e3"
+              ],
+              [
+                "packages/contracts/src/studio-crdt-authoring/page-reconcile.ts",
+                "704f2082964ba0bbcce60f8dbec7802a984cebfd466439826f5707fdb349d251"
+              ],
+              [
+                "packages/contracts/src/studio-procedural-svg.ts",
+                "80fb65967fcf3cb7cac41a7af89b0874660c04e11f4b1e5793696174c93fbb15"
+              ],
+              [
+                "scripts/studio-authoring-browser-smoke.mjs",
+                "6e038f9dd5b8e6db0a03f11a2e284b974a0394d930564610e065271bae9d7987"
+              ],
+              [
+                "scripts/studio-authoring-product-smoke.mts",
+                "4b2a9ec3ac6f96a385dbe2871513f60a15514fb1a0c270406dcff8cb7f99c516"
+              ],
+              [
+                "scripts/studio-scene-artifact-smoke.mjs",
+                "b7066ff5f7ac8b0f1547a8f04772f75e1efc8731685b30bf517f34dfe1fd31eb"
+              ]
+            ],
+            "sourceRowsPath": "/workspace/scratch/8e303f8c9282/authoring-latest-source-fingerprint.json",
+            "sourceRowsFileSha256": "46d14f228156071e7825d4e7125e500e8c6d335ddabc68239e977ddce942e125",
+            "canonicalRuleSource": "integration.workingTreeSourceSnapshot.canonicalRule",
+            "id": "product-smoke-first-copy-177",
+            "snapshotRole": "before-normal-commit-lint-fix",
+            "comparisonEvidence": {
+              "kind": "integrator-direct-mac-file-read-handoff",
+              "pid": 12403,
+              "transferredPathCount": 181,
+              "sourcePathCount": 177,
+              "macSha256": "f47453c8d7e778966033bccb9b17aa5f8bea52d0876258d93112218cef6b26e4",
+              "currentWorkingTreesMatchAtThatCheckpoint": true,
+              "beforeStaging": true,
+              "beforeCommit": true
+            }
+          }
+        ]
+      },
+      "historicalRecordPreservation": {
+        "path": "docs/reports/story-scene-editor-validation.json",
+        "gitObjectSource": "f82fb1c7c8adbc656d55438e1a1d5f3b2429eafc:docs/reports/story-scene-editor-validation.json",
+        "originalFileSha256": "24a1286a555e183e86218346ec5d499c842c182577bb5d68595e9d8ea882073f",
+        "existingTopLevelFieldsPreserved": true,
+        "existingCombinedDistinctTestFiles": 41,
+        "existingCombinedPassedTests": 334,
+        "aggregateWithContinuation": false
+      },
+      "testRuns": [
+        {
+          "id": "initial-authoring-regressions",
+          "status": "passed",
+          "testFiles": 19,
+          "totalTests": 195,
+          "passedTests": 195,
+          "failedTests": 0,
+          "pendingTests": null,
+          "skippedTests": null,
+          "exitCode": null,
+          "durationSeconds": null,
+          "command": null,
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "sourceScope": "후속 Stories 및 이미지 소비자 수정 전 스냅샷",
+          "evidence": {
+            "kind": "existing-report-summary",
+            "path": "docs/reports/story-scene-editor-completion.md",
+            "rawRunLogReviewedInThisPreparation": false
+          },
+          "overlapWithOtherRuns": "possible",
+          "aggregateAllowed": false
+        },
+        {
+          "id": "story-server-scene-regressions-first",
+          "status": "failed",
+          "testFiles": 27,
+          "totalTests": 209,
+          "passedTests": 207,
+          "failedTests": 2,
+          "pendingTests": null,
+          "skippedTests": null,
+          "exitCode": null,
+          "durationSeconds": null,
+          "command": null,
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "failureSummary": [
+            "새 테스트의 frame fixture",
+            "오류 문구 기대값"
+          ],
+          "evidence": {
+            "kind": "existing-report-summary",
+            "path": "docs/reports/story-scene-editor-completion.md",
+            "rawRunLogReviewedInThisPreparation": false
+          },
+          "aggregateAllowed": false,
+          "firstFailureRetained": true
+        },
+        {
+          "id": "fixed-files-and-image-consumers-rerun",
+          "status": "passed",
+          "testFiles": 9,
+          "totalTests": 88,
+          "passedTests": 88,
+          "failedTests": 0,
+          "pendingTests": null,
+          "skippedTests": null,
+          "exitCode": null,
+          "durationSeconds": null,
+          "command": null,
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "resolvesFailuresFrom": "story-server-scene-regressions-first",
+          "reportedResolvedFailureCount": 2,
+          "sourceScope": "수정 파일·Skia·개별 이미지 소비자. 앞선 실패 2개가 포함된 파일 재실행",
+          "fullOriginal27FileRunRepeated": false,
+          "evidence": {
+            "kind": "existing-report-summary",
+            "path": "docs/reports/story-scene-editor-completion.md",
+            "rawRunLogReviewedInThisPreparation": false
+          },
+          "aggregateAllowed": false
+        },
+        {
+          "id": "api-story-boundaries-first",
+          "status": "failed",
+          "testFiles": 5,
+          "totalTests": 46,
+          "passedTests": 45,
+          "failedTests": 1,
+          "pendingTests": null,
+          "skippedTests": null,
+          "exitCode": null,
+          "durationSeconds": null,
+          "command": null,
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "sourceScope": "API 경계와 Stories 집중 실행. scoped 검사에서 실제 공유 projection 버그를 발견했다.",
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null
+          },
+          "aggregateAllowed": false,
+          "failureKind": "shared-projection-runtime-bug",
+          "failureSummary": [
+            "scoped 경계의 실제 공유 projection 불일치"
+          ],
+          "firstFailureRetained": true,
+          "passingSubsets": [
+            {
+              "name": "Stories publication",
+              "passedTests": 13
+            },
+            {
+              "name": "Stories lifecycle",
+              "passedTests": 9
+            }
+          ],
+          "subsetCountsIncludedInPassedTests": true
+        },
+        {
+          "id": "api-boundaries-after-projection-fix",
+          "status": "passed",
+          "testFiles": 3,
+          "totalTests": 29,
+          "passedTests": 29,
+          "failedTests": 0,
+          "pendingTests": null,
+          "skippedTests": null,
+          "exitCode": null,
+          "durationSeconds": null,
+          "command": null,
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "sourceScope": "공유 projection 수정 후 REST·scoped·초기 Story 링크 공개 visibility 경계 재실행",
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null
+          },
+          "aggregateAllowed": false,
+          "groups": [
+            {
+              "name": "REST",
+              "passedTests": 14
+            },
+            {
+              "name": "scoped",
+              "passedTests": 12
+            },
+            {
+              "name": "visibility",
+              "passedTests": 3
+            }
+          ],
+          "resolvesFailuresFrom": "api-story-boundaries-first",
+          "reportedResolvedFailureCount": 1,
+          "liveProductionAccountPublishVerified": false
+        },
+        {
+          "id": "lazy-route-regressions-first",
+          "status": "failed",
+          "testFiles": 9,
+          "totalTests": 149,
+          "passedTests": 148,
+          "failedTests": 1,
+          "pendingTests": null,
+          "skippedTests": null,
+          "exitCode": null,
+          "durationSeconds": null,
+          "command": null,
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "sourceScope": "지연 로딩과 실제 라우트 resolver 회귀",
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null
+          },
+          "aggregateAllowed": false,
+          "failureSummary": [
+            "studio-route-manifest.test.ts의 route family 기대값 9개가 새 Stories를 포함한 실제 10개와 불일치"
+          ],
+          "firstFailureRetained": true,
+          "fix": {
+            "applied": true,
+            "path": "apps/web/src/domains/creator/studio-router/studio-route-manifest.test.ts",
+            "description": "명시적 family 목록에 Stories를 포함하고 새 owner를 검증. 기존 unique ID 검사 유지.",
+            "rerunStatus": "passed-for-manifest-scope",
+            "resolvedByRunId": "structure-route-regressions-first",
+            "rerunPassedTests": 50,
+            "fullOriginal149TestRunRepeated": false
+          }
+        },
+        {
+          "id": "structure-route-regressions-first",
+          "status": "failed",
+          "testFiles": 9,
+          "totalTests": 198,
+          "passedTests": 197,
+          "failedTests": 1,
+          "pendingTests": null,
+          "skippedTests": null,
+          "exitCode": null,
+          "durationSeconds": null,
+          "command": null,
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "sourceScope": "후속 구조·라우트 검사. 다른 8파일 통과, 수정된 manifest 50개 포함.",
+          "passingTestFiles": 8,
+          "passingSubsets": [
+            {
+              "name": "studio-route-manifest",
+              "passedTests": 50
+            }
+          ],
+          "subsetCountsIncludedInPassedTests": true,
+          "failureSummary": [
+            "포인터 경계 테스트가 예전 CANVAS_W 소스 기대값을 사용하여 현재 페이지 크기 바인딩과 불일치"
+          ],
+          "failureKind": "obsolete-source-boundary-expectation",
+          "firstFailureRetained": true,
+          "fix": {
+            "applied": true,
+            "description": "실제 페이지 바인딩과 실행 순서를 검증하도록 fixture 수정",
+            "rerunStatus": "passed",
+            "resolvedByRunId": "pointer-boundary-final"
+          },
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null,
+            "receiptBasename": null,
+            "receiptBasenameSuffix": null
+          },
+          "aggregateAllowed": false
+        },
+        {
+          "id": "pointer-boundary-final",
+          "status": "passed",
+          "testFiles": 1,
+          "totalTests": 2,
+          "passedTests": 2,
+          "failedTests": 0,
+          "pendingTests": null,
+          "skippedTests": null,
+          "exitCode": null,
+          "durationSeconds": 8.0,
+          "command": null,
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "sourceScope": "실제 페이지 크기 바인딩 및 실행 순서의 포인터 경계 회귀",
+          "resolvesFailuresFrom": "structure-route-regressions-first",
+          "reportedResolvedFailureCount": 1,
+          "fullOriginal198TestRunRepeated": false,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null,
+            "receiptBasename": null,
+            "receiptBasenameSuffix": "pointer-boundary-final.log"
+          },
+          "aggregateAllowed": false
+        }
+      ],
+      "browserRuns": [
+        {
+          "id": "authoring-panels-browser",
+          "status": "passed",
+          "executionKind": "real-browser-component-and-engine-harness",
+          "commandTemplate": [
+            "STUDIO_BROWSER_EXECUTABLE=/path/to/chrome",
+            "node",
+            "scripts/studio-authoring-browser-smoke.mjs"
+          ],
+          "profiles": [
+            {
+              "name": "desktop",
+              "width": 1440,
+              "height": 900
+            },
+            {
+              "name": "mobile",
+              "width": 375,
+              "height": 812
+            }
+          ],
+          "observedFlow": [
+            "표지·본문 저장 및 새로고침",
+            "질문과 수정안 명시 적용",
+            "본문 버전 복원",
+            "스토리 백업과 재열기",
+            "벡터 재편집과 Paper 합집합",
+            "v7 프로젝트 왕복",
+            "실제 SVG Worker 출력"
+          ],
+          "reportedQuality": {
+            "horizontalOverflowPx": 0,
+            "brokenImages": 0,
+            "checkedControlsMinimumSizePx": 44,
+            "consoleErrors": 0,
+            "failedRequests": 0,
+            "screenshotsReviewed": true,
+            "fullProductContrastAuditCompleted": false
+          },
+          "aiResponseMode": "fixed-local-response",
+          "livePaidAiCalls": false,
+          "liveAuthenticatedPublicationCalls": false,
+          "fullHostVerified": false,
+          "artifactReportPath": "artifacts/studio-authoring/browser-smoke.json",
+          "artifactManifestSha256": null,
+          "rawArtifactReviewedInThisPreparation": false,
+          "evidence": {
+            "kind": "existing-report-summary",
+            "path": "docs/reports/story-scene-editor-completion.md",
+            "rawRunLogReviewedInThisPreparation": false
+          },
+          "sourceScopeReviewedFrom": "scripts/studio-authoring-browser-smoke.mjs",
+          "latestIntegratedSnapshotRerunConfirmed": false
+        },
+        {
+          "id": "scene-engine-artifacts",
+          "status": "passed",
+          "executionKind": "real-three-webgl2-capture-and-worker-file-roundtrip",
+          "commandTemplate": [
+            "STUDIO_CHROME_PATH=/path/to/chrome",
+            "node",
+            "scripts/studio-scene-artifact-smoke.mjs"
+          ],
+          "dimensions": {
+            "width": 320,
+            "height": 180
+          },
+          "pngFiles": [
+            "beauty.png",
+            "lt-composite.png",
+            "color.png",
+            "main-line.png",
+            "depth.png"
+          ],
+          "psd": {
+            "file": "scene.psd",
+            "count": 1,
+            "layerCount": 3,
+            "reopened": true,
+            "allLayersReportedPixelDifference": 0
+          },
+          "reportedPixelDifferences": {
+            "beautyPngRoundtrip": 0,
+            "poseRestore": 0,
+            "cameraBookmarkRestore": 0
+          },
+          "pixelComparisonScope": "beauty PNG와 모든 PSD 레이어 및 포즈·카메라 복원. 나머지 4 PNG는 생성·디코딩과 크기 검증이며 전 패스 픽셀 동일성을 주장하지 않는다.",
+          "engineScope": "실제 Three 캡처 adapter, LT/PNG/PSD Worker, 브라우저 PNG 디코딩, ag-psd 재열기",
+          "fullHostVerified": false,
+          "actualAccountSceneSaveRestoreVerified": false,
+          "originalServiceEquivalenceVerified": false,
+          "artifactReportPath": "artifacts/studio-scene-artifacts/scene-artifacts.json",
+          "artifactManifestSha256": null,
+          "rawArtifactReviewedInThisPreparation": false,
+          "evidence": {
+            "kind": "existing-report-summary",
+            "path": "docs/reports/story-scene-editor-completion.md",
+            "rawRunLogReviewedInThisPreparation": false
+          },
+          "sourceScopeReviewedFrom": "scripts/studio-scene-artifact-smoke.mjs",
+          "latestIntegratedSnapshotRerunConfirmed": false
+        },
+        {
+          "id": "authoring-panels-contrast-followup",
+          "status": "passed",
+          "executionKind": "real-browser-panels-and-color-contrast-audit",
+          "commandTemplate": [
+            "STUDIO_BROWSER_EXECUTABLE=/path/to/chrome",
+            "node",
+            "scripts/studio-authoring-browser-smoke.mjs"
+          ],
+          "profiles": [
+            {
+              "name": "desktop",
+              "width": 1440,
+              "height": 900
+            },
+            {
+              "name": "mobile",
+              "width": 375,
+              "height": 812
+            }
+          ],
+          "observedFlow": [
+            "표지·본문 저장 및 새로고침",
+            "질문과 수정안 명시 적용",
+            "본문 버전 복원",
+            "스토리 백업과 재열기",
+            "벡터 재편집과 Paper 합집합",
+            "v7 프로젝트 왕복",
+            "실제 SVG Worker 출력"
+          ],
+          "reportedQuality": {
+            "horizontalOverflowPx": 0,
+            "brokenImages": 0,
+            "checkedControlsMinimumSizePx": 44,
+            "consoleErrors": 0,
+            "failedRequests": 0,
+            "screenshotsReviewed": true,
+            "fullProductContrastAuditCompleted": false,
+            "panelContrastAuditCompleted": true
+          },
+          "aiResponseMode": "fixed-local-response",
+          "livePaidAiCalls": false,
+          "liveAuthenticatedPublicationCalls": false,
+          "fullHostVerified": false,
+          "artifactReportPath": "artifacts/studio-authoring/browser-smoke.json",
+          "artifactManifestSha256": null,
+          "rawArtifactReviewedInThisPreparation": false,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null
+          },
+          "sourceScopeReviewedFrom": "scripts/studio-authoring-browser-smoke.mjs",
+          "latestIntegratedSnapshotRerunConfirmed": false,
+          "themeContrastMatrix": {
+            "viewports": [
+              {
+                "name": "desktop",
+                "width": 1440,
+                "height": 900
+              },
+              {
+                "name": "mobile",
+                "width": 375,
+                "height": 812
+              }
+            ],
+            "themes": [
+              "dark",
+              "light"
+            ],
+            "prefersContrast": [
+              "no-preference",
+              "more"
+            ],
+            "settingCount": 8
+          },
+          "workflowProfileCount": 2,
+          "contrastAudit": {
+            "rule": "color-contrast",
+            "passedNodeCounts": {
+              "story": 51,
+              "editor": 39
+            },
+            "manualNativeSelectCountReported": 8,
+            "nativeSelectMinimumContrastRatioReported": 16.0247,
+            "nativeSelectRatioPrecision": "rounded-to-4-decimals",
+            "manualReviewUnresolvedCount": 0,
+            "automaticIncompleteCount": null,
+            "automaticIncompleteRewrittenAsZero": false,
+            "allAxeRulesAudited": false,
+            "fullProductAccessibilityAuditCompleted": false
+          },
+          "postFinalTypeExtractionRerunConfirmed": false,
+          "measurementScopeNote": "이전 대비 실행의 측정값이다. browser-final2의 최신 네이티브 select 측정값으로 재사용하지 않는다."
+        },
+        {
+          "id": "authoring-browser-final2",
+          "status": "passed",
+          "durationSeconds": 35.08,
+          "exitCode": null,
+          "executionKind": "real-browser-ui-source-commands-and-worker-harness",
+          "sourceScope": "모든 런타임 수정 후 실제 제작 UI·소스 command·Worker를 사용하는 검사 화면",
+          "profiles": [
+            {
+              "name": "desktop",
+              "width": 1440,
+              "height": 900
+            },
+            {
+              "name": "mobile",
+              "width": 375,
+              "height": 812
+            }
+          ],
+          "themeContrastMatrix": {
+            "viewports": [
+              {
+                "name": "desktop",
+                "width": 1440,
+                "height": 900
+              },
+              {
+                "name": "mobile",
+                "width": 375,
+                "height": 812
+              }
+            ],
+            "themes": [
+              "dark",
+              "light"
+            ],
+            "prefersContrast": [
+              "no-preference",
+              "more"
+            ],
+            "settingCount": 8
+          },
+          "workflowProfileCount": 2,
+          "commandTemplate": [
+            "STUDIO_BROWSER_EXECUTABLE=/path/to/chrome",
+            "node",
+            "scripts/studio-authoring-browser-smoke.mjs"
+          ],
+          "postAllRuntimeChangesRerunConfirmed": true,
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "aiResponseMode": "fixed-local-response",
+          "livePaidAiCalls": false,
+          "liveAuthenticatedPublicationCalls": false,
+          "fullHostVerified": false,
+          "fullProductAccessibilityAuditCompleted": false,
+          "contrastAudit": {
+            "rule": "color-contrast",
+            "reportedMatrixStatus": "passed",
+            "allAxeRulesAudited": false,
+            "latestNativeSelectRawMeasurementReviewStatus": "passed",
+            "nativeSelectMinimumContrastRatioReported": 16.024703087632705,
+            "passedNodeCounts": {
+              "story": 51,
+              "editor": 39
+            },
+            "automaticIncompleteCount": null,
+            "manualReviewUnresolvedCount": 0,
+            "historicalMeasurementRunId": "authoring-panels-contrast-followup",
+            "historicalMinimumAppliedToThisRun": false,
+            "surfaces": [
+              "story",
+              "editor"
+            ],
+            "violationsInEverySetting": [],
+            "unresolvedInEverySetting": [],
+            "manualReviewScope": "각 뷰포트·테마·대비 설정의 네이티브 select 수동 보완",
+            "distinctNativeSelectCount": null,
+            "measurementSource": "통합 담당자가 browser-final2 실제 원시 보고서를 다시 읽어 확인"
+          },
+          "artifactReportPath": "artifacts/studio-authoring/browser-smoke.json",
+          "artifactManifestSha256": null,
+          "rawArtifactReviewedInThisDocumentationUpdate": false,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null,
+            "receiptBasename": null,
+            "receiptBasenameSuffix": "browser-final2.log"
+          },
+          "reportedQuality": {
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "failedRequests": 0
+          },
+          "latestRawReportReReadByIntegrator": true
+        }
+      ],
+      "finalVerification": {
+        "integratedHarness": {
+          "status": "failed",
+          "command": null,
+          "exitCode": 2,
+          "typeCheckedInputs": null,
+          "typeDiagnostics": null,
+          "testFiles": null,
+          "passedTests": null,
+          "failedTests": null,
+          "evidencePath": null,
+          "note": "final5는 선행 gate 통과 후 전체 Web 타입 preflight SIGABRT로 exit 2. 별도 8GiB Web 재시도도 exit 2이고 해당 명령 체인의 API는 미실행이다. 전체 API 타입은 독립 실행해 통과했지만, 하네스 전체 및 후속 변경 단위 검사 완료를 뜻하지 않는다.",
+          "lastAttemptRunId": "normalharness-final5",
+          "durationSeconds": 251.05,
+          "followupStatus": "pending"
+        },
+        "apiFocusedTests": {
+          "status": "passed",
+          "initialPlannedTestCount": 24,
+          "actualTestFiles": 3,
+          "actualTotalTests": 29,
+          "passedTests": 29,
+          "failedTests": 0,
+          "exitCode": null,
+          "command": null,
+          "evidencePath": null,
+          "runId": "api-boundaries-after-projection-fix",
+          "note": "첫 5파일 46개 실행은 45통과·1실패. 후속 별도 3파일 29개는 통과했다. final5 하네스에서 타입 실패 뒤 예정된 API 검사가 실행됐다는 뜻은 아니며 서로 합산하지 않는다."
+        },
+        "fullTypeChecks": {
+          "status": "pending",
+          "scope": "full-web and full-api",
+          "command": "TOONSTUDIO_TYPECHECK_AUTO_TUNE=0 TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES=2097152 pnpm run typecheck:web --heap-mb 8192 --worker-concurrency 1",
+          "completedInputs": null,
+          "diagnostics": null,
+          "exitCode": 2,
+          "evidencePath": null,
+          "note": "전체 Web 타입의 8GiB 단일 worker 재시도는 471.99초·exit 2·SIGABRT. API는 그 체인에서 실행되지 않았고 별도 전체 typecheck가 3개 tsconfig를 69.02초·exit 0으로 통과했다. Web 및 통합 전체 타입 통과는 미확인.",
+          "lastAttemptRunId": "full-web-type-explicit-retry",
+          "executionState": "web-aborted-api-independent-passed",
+          "lastCompletedAttemptRunId": "full-web-type-explicit-retry",
+          "lastAttemptExitCodeScope": "full-web-type-explicit-retry",
+          "web": {
+            "status": "pending",
+            "lastAttemptStatus": "aborted",
+            "runId": "full-web-type-explicit-retry",
+            "durationSeconds": 471.99,
+            "exitCode": 2,
+            "signal": "SIGABRT"
+          },
+          "api": {
+            "status": "passed",
+            "runId": "full-api-type-independent",
+            "durationSeconds": 69.02,
+            "exitCode": 0,
+            "tsconfigCount": 3
+          },
+          "possibleNextRetry": {
+            "status": "planned-not-started",
+            "requestedHeapGiB": 12,
+            "command": null,
+            "dependsOn": "normal-push-after-source-transfer",
+            "note": "다른 타입 worker가 없는 상태를 관찰했다. 정상 push 단계에 12GiB 재시도를 계획하며 아직 시작하지 않았다. 기존 프로세스 중단을 위한 승인은 필요하지 않은 상태다.",
+            "otherTypeWorkerObserved": false,
+            "priorWorkerInterruptionRequired": false
+          }
+        },
+        "productionBuild": {
+          "status": "passed",
+          "command": "pnpm run build:bundle",
+          "exitCode": 0,
+          "failedStage": null,
+          "signal": null,
+          "viteReached": true,
+          "actualChildHeapMb": null,
+          "evidencePath": null,
+          "runId": "production-build-bundle-final",
+          "durationSeconds": 483.56,
+          "evidenceBasename": "story-scene-authoring-build-receipt.json",
+          "fullWebTypeSuccessImplied": false,
+          "note": "명시된 production bundle 명령의 결과. 전체 Web 타입 또는 정상 하네스 성공으로 확대하지 않는다."
+        },
+        "studioBundleGate": {
+          "status": "passed",
+          "command": "pnpm run check:studio-bundle",
+          "exitCode": 0,
+          "buildManifestSha256": null,
+          "evidencePath": null,
+          "runId": "studio-bundle-final",
+          "durationSeconds": 0.96,
+          "structuralChecks": "passed",
+          "evidenceBasename": "story-scene-authoring-build-receipt.json",
+          "baselineSizeRatchetEnabled": false,
+          "baselineSizeRatchetChangedByThisTask": false,
+          "referenceThresholdsExceeded": 15,
+          "referenceThresholdMetricCount": 25,
+          "allReferenceSizeThresholdsSatisfied": false
+        },
+        "sourceIntegrity": {
+          "status": "pending",
+          "beforeManifestSha256": null,
+          "afterManifestSha256": null,
+          "lockfileUnchanged": null,
+          "sourceUnchangedDuringVerification": null,
+          "localSourceSnapshotSha256": "1edacad5e7fabccc5a302904e7ff2bd9d138f39e4cd99d034e65059d72ee2ef6",
+          "note": "176개 초기 일치와 177개 f474 Mac staging 이전 일치를 보존한다. lint 수정 후 현재 177개 1eda 소스의 Mac 재비교·최종 커밋·전체 검사 기간 lock 불변성은 미확인.",
+          "currentCrossEnvironmentTaskSourcesMatch": null,
+          "latestSourcePathCount": 177,
+          "latestComparisonStatus": "cloud-only-pending-mac-comparison",
+          "historicalMatchedSourcePathCount": 176,
+          "historicalMatchedSourceSnapshotSha256": "933b4e68eec6d8025058d614ffb0705e43c0fec19d76377219191e0f2949c9d5",
+          "lastMatchedSourcePathCount": 177,
+          "lastMatchedSourceSnapshotSha256": "f47453c8d7e778966033bccb9b17aa5f8bea52d0876258d93112218cef6b26e4",
+          "lastMatchedSnapshotId": "product-smoke-first-copy-177"
+        },
+        "lazyRouteTests": {
+          "status": "passed",
+          "lastAttemptRunId": "structure-route-regressions-first",
+          "fixApplied": true,
+          "command": null,
+          "exitCode": null,
+          "rerunPassedTests": 50,
+          "evidencePath": null,
+          "scope": "수정된 studio-route-manifest 50개 재실행",
+          "fullOriginal149TestRunRepeated": false,
+          "note": "manifest 50개는 구조 실행의 197개 통과에 포함된다. 그 구조 실행은 별도 포인터 기대값 1개 실패가 있었고 후속 포인터 2개 재실행이 통과했다."
+        },
+        "eagerGraph": {
+          "status": "passed",
+          "lastMeasuredRunId": "eager-final-measurement",
+          "totalStaticSourceBytes": 18370549,
+          "allowedTotalBytes": 18377723,
+          "radianceIntentMeasuredReductionBytes": 0,
+          "postModelAndToolbeltExtractionStatus": "passed",
+          "nextMeasurementBytes": 18370549,
+          "command": null,
+          "exitCode": 0,
+          "evidencePath": null,
+          "modules": 1739,
+          "marginBytes": 7174,
+          "lazyInvalidated": 0,
+          "opaqueDynamic": 0,
+          "durationMs": 6894,
+          "evidenceBasename": "story-scene-authoring-eager-final-measurement.json",
+          "note": "이전 Radiance 의도 로딩 실측 감소량 0B 및 49,796B 초과 실패는 eagerGraphRuns에 보존한다."
+        },
+        "productRoutes": {
+          "status": "passed-limited-smoke",
+          "fullHostVerified": false,
+          "command": null,
+          "evidencePath": "/Users/hjunkim/Documents/Codex/story-scene-production-route-evidence-final/result.json",
+          "note": "실제 제품 Host의 로컬 Story 보존·백업, Canvas 리사이저 요약, BG3D 준비를 2뷰포트에서 검증. 원시 오류·HTTP·abort 기록 보존. 서버·전체 Host 기능·픽셀 정확성·원본 동등성은 미검증.",
+          "runId": "production-routes-final",
+          "frontendOutcome": "passed-limited-smoke",
+          "serverOutcome": "not-verified",
+          "actualProductHostEntered": true,
+          "exitCode": 0,
+          "durationSeconds": 35.41,
+          "caseCount": 6,
+          "passedSteps": 22,
+          "ownedBrowserClosed": true,
+          "evidenceSha256": "d5302ba5b0ce94ec94522a4c21ec9a467e07b262e87b37c1eec682b7ec09cf76"
+        },
+        "authoringBrowser": {
+          "status": "passed",
+          "runId": "authoring-browser-final2",
+          "durationSeconds": 35.08,
+          "workflowProfiles": 2,
+          "themeContrastSettings": 8,
+          "nativeSelectRawMeasurementReviewStatus": "passed",
+          "fullHostVerified": false,
+          "nativeSelectMinimumContrastRatioReported": 16.024703087632705
+        },
+        "fullApiTypeChecks": {
+          "status": "passed",
+          "runId": "full-api-type-independent",
+          "command": "NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @webtoon-nest/api run typecheck",
+          "exitCode": 0,
+          "durationSeconds": 69.02,
+          "tsconfigCount": 3,
+          "evidenceBasename": "story-scene-authoring-api-types-independent-receipt.json"
+        }
+      },
+      "originalServiceComparison": {
+        "publicReaObservation": "이전 authoring 보고서의 성공한 공개 서비스 관찰을 유지한다.",
+        "authenticatedEditorsObserved": false,
+        "currentConnectionStatus": "REA 6.9 도움말 정상. CDP 63456 exact-origin 조회가 provider_unavailable/endpoint_unreachable로 실패하여 target/window와 인증 내부 화면을 확보하지 못함. 로그인 상태는 판단하지 않음.",
+        "connectionLimits": "작업용 CDP 연결 불가 및 originating browser context 오류는 해당 경로에 한정한다.",
+        "fullFeatureEquivalenceClaimed": false,
+        "evidencePath": "docs/reports/story-scene-editor-authoring.md",
+        "latestTitleTargetLookup": {
+          "provider": "CoreGraphics",
+          "titleTarget": "Tooning",
+          "matchedTargets": 0,
+          "authenticatedStateInferenceAllowed": false,
+          "authenticatedState": null,
+          "note": "제목 대상 조회에서 일치 대상을 찾지 못한 결과만 기록한다. 로그인·로그아웃 여부를 입증하지 않는다."
+        },
+        "latestReaReadOnlyCheckRunId": "rea-exact-origin-followup"
+      },
+      "remoteState": {
+        "branch": null,
+        "headSha": null,
+        "draftPrNumber": null,
+        "draftPrUrl": null,
+        "ciCore": null,
+        "ciVerify": null,
+        "merged": null,
+        "mergeSha": null,
+        "deployed": false,
+        "productionSmokeCompleted": false,
+        "note": "정상 커밋 첫 시도는 새 검사 스크립트 lint 1건으로 거절되었다. lint-staged 복구와 소스 수정 후 다음 정상 커밋·push·PR를 기다리며 아직 새 커밋 SHA나 원격 성공을 기록하지 않는다.",
+        "commitStatus": "pending",
+        "pushStatus": "pending",
+        "prStatus": "pending",
+        "lastCommitAttemptRunId": "normal-commit-first-attempt"
+      },
+      "remainingVerification": [
+        "전체 Web 타입의 완료 결과: 8GiB 단일 worker 재시도도 whole-program/preflight SIGABRT로 중단",
+        "final5 중단 뒤 실행되지 않은 변경 단위 검사와 최종 정상 하네스 완료",
+        "커밋 lint 수정 후 최신 177개 1eda 소스의 Cloud/Mac 일치와 최종 커밋·lock 무결성",
+        "제한적 제품 smoke를 넘어선 전체 Host의 계정·서버 저장·출력·협업 동선",
+        "실제 계정의 서버 저장·릴리스 게시·표지 저장소·복구·팀 권한",
+        "원본 서비스 인증 화면과 기능 동등성 대조",
+        "정상 커밋·원격 체크포인트·PR·CI·운영 반영"
+      ],
+      "aggregationPolicy": "각 실행의 195, 209 중 207통과·2실패, 88 재실행, 46 중 45통과·1실패, 29 재실행, 149 중 148통과·1실패, 198 중 197통과·1실패, 2 재실행 및 이전 334를 합산하지 않는다. Stories 13+9는 45통과의 부분집합이고 manifest 50은 후속 197통과의 부분집합이다. 같은 스냅샷의 실제 수집 목록으로 중복 제거를 입증한 경우에만 별도 합계를 기록한다.",
+      "updatedOn": "2026-12-10",
+      "typeRuns": [
+        {
+          "id": "full-type-cancelled",
+          "status": "cancelled",
+          "durationSeconds": 324.59,
+          "exitCode": 143,
+          "command": null,
+          "completedInputs": null,
+          "diagnostics": null,
+          "completed": false,
+          "signal": null,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null
+          },
+          "note": "취소된 실행은 검사 완료 결과가 없다. 통과 또는 진단 0으로 기록하지 않는다."
+        },
+        {
+          "id": "full-web-type-harness-final5",
+          "status": "aborted",
+          "parentRunId": "normalharness-final5",
+          "completed": false,
+          "completedInputs": null,
+          "diagnostics": null,
+          "exitCode": null,
+          "signal": "SIGABRT",
+          "stage": "full-program-preflight",
+          "diagnosticsEmitted": false,
+          "autoTuneEnabled": true,
+          "actualChildHeapMb": 3904,
+          "maxSourceBytes": 2097152,
+          "durationSeconds": null,
+          "command": null,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null,
+            "receiptBasename": null,
+            "receiptBasenameSuffix": "harness-final5"
+          },
+          "note": "251.05초와 exit 2는 하네스 전체 값이다. 이 타입 자식 프로세스의 완료 진단이나 별도 종료 코드로 사용하지 않는다."
+        },
+        {
+          "id": "full-web-type-explicit-retry",
+          "status": "aborted",
+          "completed": false,
+          "command": "TOONSTUDIO_TYPECHECK_AUTO_TUNE=0 TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES=2097152 pnpm run typecheck:web --heap-mb 8192 --worker-concurrency 1",
+          "environment": {
+            "TOONSTUDIO_TYPECHECK_AUTO_TUNE": "0",
+            "TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES": "2097152"
+          },
+          "requestedHeapMb": 8192,
+          "requestedWorkerConcurrency": 1,
+          "requestedMaxSourceBytes": 2097152,
+          "completedInputs": null,
+          "diagnostics": null,
+          "exitCode": 2,
+          "durationSeconds": 471.99,
+          "actualChildHeapMb": null,
+          "signal": "SIGABRT",
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null,
+            "receiptBasename": "story-scene-authoring-full-types-final-receipt.json",
+            "logBasename": "story-scene-authoring-full-web-types.log"
+          },
+          "nextPlannedCheck": {
+            "scope": "full-api-typecheck",
+            "status": "not-run",
+            "executionOrder": "after-web-type-retry",
+            "command": null,
+            "reason": "preceding-web-type-command-exited-2",
+            "independentFollowupRunId": "full-api-type-independent"
+          },
+          "note": "명시적 8GiB heap·단일 worker 재시도도 whole-program/preflight에서 SIGABRT. 완료 타입 결과가 없으며 같은 체인의 후속 API 검사는 실행되지 않았다. 별도 API 통과 기록과 구분한다.",
+          "stage": "whole-program-preflight",
+          "processFinished": true
+        },
+        {
+          "id": "full-api-type-independent",
+          "status": "passed",
+          "completed": true,
+          "exitCode": 0,
+          "durationSeconds": 69.02,
+          "command": "NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @webtoon-nest/api run typecheck",
+          "environment": {
+            "NODE_OPTIONS": "--max-old-space-size=2048"
+          },
+          "requestedHeapMb": 2048,
+          "executionMode": "independent-of-failed-web-command-chain",
+          "tsconfigCount": 3,
+          "scopes": [
+            {
+              "name": "API",
+              "status": "passed"
+            },
+            {
+              "name": "browser work sessions",
+              "status": "passed"
+            },
+            {
+              "name": "Postgres tools",
+              "status": "passed"
+            }
+          ],
+          "completedInputs": null,
+          "diagnostics": null,
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null,
+            "receiptBasename": "story-scene-authoring-api-types-independent-receipt.json",
+            "logBasename": "story-scene-authoring-api-types-independent.log"
+          },
+          "note": "전체 API typecheck가 사용하는 3개 tsconfig 모두 통과. Web 실패 뒤 같은 체인에서 자동 실행된 것이 아니라 독립 실행한 결과."
+        }
+      ],
+      "eagerGraphRuns": [
+        {
+          "id": "eager-after-radiance-intent",
+          "status": "failed",
+          "totalStaticSourceBytes": 18427519,
+          "allowedTotalBytes": 18377723,
+          "excessBytes": 49796,
+          "radianceIntentMeasuredReductionBytes": 0,
+          "command": null,
+          "exitCode": null,
+          "sourceManifestSha256": null,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null
+          },
+          "note": "이전 실패 당시 측정. Radiance 의도 로딩의 실측 감소량 0B는 유지하며, 이후 타입 추출의 최종 재측정은 별도 eager-final-measurement 실행으로 기록한다."
+        },
+        {
+          "id": "eager-final-measurement",
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 6894,
+          "modules": 1739,
+          "totalStaticSourceBytes": 18370549,
+          "allowedTotalBytes": 18377723,
+          "marginBytes": 7174,
+          "lazyInvalidated": 0,
+          "opaqueDynamic": 0,
+          "command": null,
+          "reportedCommandOption": "--json",
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null,
+            "receiptBasename": "story-scene-authoring-eager-final-measurement.json",
+            "receiptBasenameSuffix": null
+          },
+          "note": "model·ToolBelt 타입 추출 후 실제 JSON 측정 결과. 기준선 상향이나 예상 파일 크기를 통과 근거로 사용하지 않는다."
+        }
+      ],
+      "harnessRuns": [
+        {
+          "id": "normalharness-final5",
+          "status": "failed",
+          "exitCode": 2,
+          "durationSeconds": 251.05,
+          "command": null,
+          "baseMainSha": "f82fb1c7c8adbc656d55438e1a1d5f3b2429eafc",
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "passedGates": {
+            "lint": {
+              "status": "passed",
+              "checkedFiles": 175
+            },
+            "secretlint": {
+              "status": "passed"
+            },
+            "documentationAndLayout": {
+              "status": "passed",
+              "creatorRootFileCount": 2507
+            },
+            "sourceFileSizeLimits": {
+              "status": "passed"
+            },
+            "eagerGraph": {
+              "status": "passed"
+            },
+            "architecture": {
+              "status": "passed"
+            },
+            "derivedIsolation": {
+              "status": "passed"
+            }
+          },
+          "failedStage": "full-web-type-full-program-preflight",
+          "typeRunId": "full-web-type-harness-final5",
+          "notRunFollowingFailure": [
+            "full-api-typecheck",
+            "changed-unit-tests"
+          ],
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null,
+            "receiptBasename": null,
+            "receiptBasenameSuffix": "harness-final5"
+          },
+          "note": "하네스 전체는 exit 2. 앞 단계 통과를 전체 타입 또는 전체 하네스 통과로 확대하지 않는다."
+        }
+      ],
+      "buildRuns": [
+        {
+          "id": "production-build-bundle-final",
+          "status": "passed",
+          "command": "pnpm run build:bundle",
+          "exitCode": 0,
+          "durationSeconds": 483.56,
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null,
+            "receiptBasename": "story-scene-authoring-build-receipt.json",
+            "logBasename": null
+          },
+          "fullWebTypeSuccessImplied": false,
+          "integratedHarnessSuccessImplied": false,
+          "note": "production bundle 빌드 명령의 성공. 전체 Web 타입 preflight는 별도로 중단되었고 정상 하네스 전체 통과를 주장하지 않는다."
+        }
+      ],
+      "bundleRuns": [
+        {
+          "id": "studio-bundle-final",
+          "status": "passed",
+          "command": "pnpm run check:studio-bundle",
+          "exitCode": 0,
+          "durationSeconds": 0.96,
+          "structuralChecks": "passed",
+          "telemetry": {
+            "sizeUnit": "KiB",
+            "aggregationBetweenRowsAllowed": false,
+            "bundles": [
+              {
+                "name": "Studio",
+                "chunks": 545,
+                "rawKiB": 7538.6,
+                "gzipKiB": 2502.4
+              },
+              {
+                "name": "StudioPage",
+                "chunks": null,
+                "rawKiB": 2473.0,
+                "gzipKiB": 766.8
+              },
+              {
+                "name": "afterApp",
+                "chunks": 491,
+                "rawKiB": 6478.6,
+                "gzipKiB": 2150.7
+              },
+              {
+                "name": "app",
+                "chunks": 54,
+                "rawKiB": 1060.0,
+                "gzipKiB": 351.7
+              }
+            ],
+            "referenceThresholds": {
+              "reportedMetricCount": 25,
+              "exceededReferenceCount": 15
+            },
+            "baselineComparison": {
+              "within": 27,
+              "improved": 7,
+              "regressed": 0,
+              "unbaselined": 0
+            },
+            "baselineSizeRatchet": {
+              "enabled": false,
+              "preExistingRepositoryConfiguration": true,
+              "disabledByThisTask": false
+            },
+            "historicalRuntimeEager": {
+              "referenceDate": "2026-10-01",
+              "measuredInThisRun": false,
+              "usedAsNewMeasurement": false,
+              "note": "출력에 포함된 과거 runtime eager 자료를 이번 실행의 실제 측정으로 주장하지 않는다."
+            }
+          },
+          "testedCommitSha": null,
+          "sourceManifestSha256": null,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null,
+            "receiptBasename": "story-scene-authoring-build-receipt.json",
+            "logBasename": null
+          },
+          "allReferenceSizeThresholdsSatisfied": false,
+          "note": "구조 검사 통과. 저장소의 기존 size ratchet 비활성 상태를 변경하지 않았으며 참조 초과 telemetry 15/25를 통과 결과와 함께 보존한다."
+        }
+      ],
+      "productRouteRuns": [
+        {
+          "id": "production-routes-first",
+          "status": "failed",
+          "pid": 85870,
+          "exitCode": 1,
+          "durationSeconds": 34.05,
+          "executionKind": "production-route-browser-smoke",
+          "caseCount": 6,
+          "observed": {
+            "allRoutesOpened": true,
+            "horizontalOverflowPx": 0,
+            "brokenImages": 0,
+            "stories": {
+              "viewports": [
+                "desktop",
+                "mobile"
+              ],
+              "localSave": "passed",
+              "reloadRestore": "passed",
+              "v2Backup": "passed"
+            },
+            "bg3d": {
+              "webGpuReady": true,
+              "canvasSizes": [
+                {
+                  "viewport": "desktop",
+                  "width": 963,
+                  "height": 682
+                },
+                {
+                  "viewport": "mobile",
+                  "width": 339,
+                  "height": 522
+                }
+              ],
+              "fullHostExportVerified": false
+            },
+            "canvas": {
+              "caseCount": 2,
+              "pageResize": "not-exercised",
+              "reason": "Harness queried controls before recovery/readiness finished; does not establish a product resize failure."
+            }
+          },
+          "runtimeErrorSummary": [
+            {
+              "path": "/api/health/capabilities",
+              "method": "GET",
+              "responseStatus": 404,
+              "occurrenceScope": "once per case and one additional response for each Stories reload"
+            },
+            {
+              "path": "/api/studio-realtime/tickets",
+              "method": "POST",
+              "responseStatus": 404,
+              "occurrenceScope": "additional response in each of the two BG3D cases"
+            }
+          ],
+          "rawRuntimeErrors": null,
+          "rawRuntimeErrorPreservationRequired": true,
+          "rawRuntimeErrorArtifactPath": null,
+          "evidence": {
+            "kind": "integrator-execution-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null
+          },
+          "aggregateWithOtherRuns": false,
+          "firstFailureRetained": true,
+          "note": "최초 6개 라우트 실행의 실제 관찰은 보존한다. Canvas 크기 변경은 readiness 이전 조회로 실행하지 못했으며 제품 resize 오류로 단정하지 않는다."
+        },
+        {
+          "id": "production-routes-final",
+          "status": "passed-limited-smoke",
+          "pid": 96839,
+          "exitCode": 0,
+          "durationSeconds": 35.41,
+          "readinessAwaited": true,
+          "canvasWorkflow": [
+            "layers",
+            "page",
+            "background surface"
+          ],
+          "runtimeErrorPolicy": {
+            "rawRuntimeErrorsRetained": true,
+            "staticPreviewOnlyClassificationRequiresExactLocalOriginMethodPathAnd404Response": true,
+            "classificationMustMatchCorrespondingConsoleError": true,
+            "allowedRoutes": [
+              {
+                "method": "GET",
+                "path": "/api/health/capabilities",
+                "responseStatus": 404
+              },
+              {
+                "method": "POST",
+                "path": "/api/studio-realtime/tickets",
+                "responseStatus": 404
+              }
+            ],
+            "anyOtherFrontendErrorFails": true
+          },
+          "frontendOutcome": "passed-limited-smoke",
+          "serverOutcome": "not-verified",
+          "ownedBrowserClosed": true,
+          "executionKind": "actual-product-routes-on-static-production-preview",
+          "caseCount": 6,
+          "steps": {
+            "total": 22,
+            "passed": 22,
+            "failed": 0
+          },
+          "profiles": [
+            {
+              "name": "desktop",
+              "width": 1440,
+              "height": 900
+            },
+            {
+              "name": "mobile",
+              "width": 375,
+              "height": 812
+            }
+          ],
+          "surfaces": [
+            "stories",
+            "canvas",
+            "bg3d"
+          ],
+          "horizontalOverflowPx": 0,
+          "brokenImages": 0,
+          "actualProductHostEntered": true,
+          "fullHostFeatureCoverageVerified": false,
+          "reportedUtcInterval": {
+            "startedTime": "05:35:41.276Z",
+            "finishedTime": "05:36:16.217Z",
+            "date": null,
+            "note": "전달된 UTC 시각만 보존. 프로세스 실행 시간 35.41초와 구분한다."
+          },
+          "stories": {
+            "viewports": [
+              "desktop",
+              "mobile"
+            ],
+            "localSave": "passed",
+            "reloadTitlePreserved": true,
+            "reloadBodyPreserved": true,
+            "v2JsonBackupBodyVerified": true,
+            "cloudBinding": null,
+            "authenticatedServerSaveVerified": false
+          },
+          "canvas": {
+            "viewports": [
+              "desktop",
+              "mobile"
+            ],
+            "resizeSummaryAssertion": "1920×1080 · 16:9",
+            "assertionStatus": "passed",
+            "desktopEntry": "레이어 버튼",
+            "mobileEntry": [
+              "더보기",
+              "레이어 속성 보기"
+            ],
+            "sharedFlow": [
+              "페이지",
+              "배경 종이 질감",
+              "리사이저"
+            ],
+            "actualHostUiFlowUsed": true,
+            "allCanvasSizesAndToolsVerified": false
+          },
+          "bg3d": {
+            "webGpuReady": true,
+            "canvasSizes": [
+              {
+                "viewport": "desktop",
+                "width": 963,
+                "height": 682
+              },
+              {
+                "viewport": "mobile",
+                "width": 339,
+                "height": 522
+              }
+            ],
+            "pixelCorrectnessVerified": false,
+            "hostExportWorkflowVerified": false,
+            "actualAccountSceneSaveRestoreVerified": false
+          },
+          "runtimeEvidence": {
+            "caseOrdering": "원시 결과 JSON의 케이스 순서",
+            "rawRuntimeErrorCounts": [
+              2,
+              4,
+              3,
+              2,
+              4,
+              3
+            ],
+            "rawRuntimeErrorsPreserved": true,
+            "rawRuntimeErrorsArtifactPath": "/Users/hjunkim/Documents/Codex/story-scene-production-route-evidence-final/result.json",
+            "allRawRuntimeErrorsClassifiedStaticPreviewOnly": true,
+            "frontendErrorsByCase": [
+              [],
+              [],
+              [],
+              [],
+              [],
+              []
+            ],
+            "droppedRuntimeErrors": 0,
+            "httpStatusAndConsoleRecordsPreserved": true,
+            "otherHttp404Observations": [
+              "analytics",
+              "AI status"
+            ],
+            "otherHttp404RecordsPreserved": true,
+            "requestAbortCounts": [
+              201,
+              345,
+              362,
+              205,
+              349,
+              349
+            ],
+            "requestAbortsPreserved": true,
+            "abortHandling": "공유 collector의 기존 새로고침·컨텍스트 종료 규칙. 요청 중단을 삭제하거나 요청 실패가 없었다고 주장하지 않는다.",
+            "allErrorsZeroClaimed": false
+          },
+          "evidence": {
+            "kind": "integrator-actual-receipt-handoff",
+            "receiptPath": "/Users/hjunkim/Documents/Codex/story-scene-production-route-evidence-final/result.json",
+            "receiptSha256": "d5302ba5b0ce94ec94522a4c21ec9a467e07b262e87b37c1eec682b7ec09cf76",
+            "rawRunLogReviewedInThisDocumentationUpdate": false
+          },
+          "script": {
+            "path": "scripts/studio-authoring-product-smoke.mts",
+            "sha256": "4b2a9ec3ac6f96a385dbe2871513f60a15514fb1a0c270406dcff8cb7f99c516",
+            "executedBodyPreserved": true,
+            "repositoryCopyDifference": "검토 초안 header를 설명으로 변경",
+            "latestRepositoryCopyMacTransferVerified": true,
+            "transferScopeNote": "이 기록의 최초 저장본 4b2 SHA는 Mac에 전달되었다. 이후 수정본 4cc SHA의 전달 상태는 sourceAfterExecution에서 별도로 기록한다."
+          },
+          "resolvesLimitedSmokeFailuresFrom": "production-routes-first",
+          "aggregateWithOtherRuns": false,
+          "note": "원시 runtime/HTTP/console/abort 기록은 보존한다. 정확한 로컬 origin·method·path와 실제 404 응답에 대응하는 오류만 static preview 항목으로 분류. 다른 frontend 오류는 실패 조건이며 실서버는 미검증이다.",
+          "sourceAfterExecution": {
+            "scope": "product-smoke-script-only",
+            "fix": {
+              "path": "scripts/studio-authoring-product-smoke.mts",
+              "oldSha256": "4b2a9ec3ac6f96a385dbe2871513f60a15514fb1a0c270406dcff8cb7f99c516",
+              "newSha256": "4cc0424722f890a1ed4fb25ec3a380d6d922ce28443d0932fe0e23ee2d583b38",
+              "changes": [
+                "미사용 clickVisible helper 제거",
+                "미사용 Locator type 제거",
+                "기본 저장소 root를 process.cwd()에서 import.meta.url 기준으로 변경"
+              ],
+              "scriptInstructionsRespected": "scripts/AGENTS.md",
+              "executedSmokeUsedExplicitRootEnvironment": true,
+              "latestModifiedScriptRerunVerified": false
+            },
+            "latestRepositoryCopyMacTransferVerified": false,
+            "historicalResultRewrittenAsNewExecution": false
+          }
+        }
+      ],
+      "originalServiceObservationRuns": [
+        {
+          "id": "rea-exact-origin-followup",
+          "version": "6.9",
+          "helpCommand": "passed",
+          "targetOrigin": "https://plus.tooning.io",
+          "cdpPort": 63456,
+          "exitCode": 1,
+          "status": "blocked",
+          "reportedErrors": [
+            "provider_unavailable",
+            "endpoint_unreachable"
+          ],
+          "tooningMarkedMainChromeProcessMatches": 0,
+          "targetId": null,
+          "windowId": null,
+          "authenticatedEditorsObserved": false,
+          "authenticatedState": null,
+          "loggedOutInferenceAllowed": false,
+          "otherSession9224Accessed": false,
+          "otherProfilesAccessed": false,
+          "cookiesAccessed": false,
+          "fullFeatureEquivalenceClaimed": false,
+          "evidence": {
+            "kind": "scene-validation-agent-readonly-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null
+          }
+        }
+      ],
+      "commitRuns": [
+        {
+          "id": "normal-commit-first-attempt",
+          "status": "rejected",
+          "exitCode": 1,
+          "durationSeconds": 24.66,
+          "command": null,
+          "normalHooksEnabled": true,
+          "hookBypassUsed": false,
+          "failure": {
+            "tool": "eslint",
+            "rule": "no-unused-vars",
+            "count": 1,
+            "symbol": "clickVisible",
+            "path": "scripts/studio-authoring-product-smoke.mts",
+            "scope": "new-product-smoke-script",
+            "existingProductRuntimeBug": false
+          },
+          "lintStagedOriginalStateRestored": true,
+          "fixApplied": {
+            "path": "scripts/studio-authoring-product-smoke.mts",
+            "oldSha256": "4b2a9ec3ac6f96a385dbe2871513f60a15514fb1a0c270406dcff8cb7f99c516",
+            "newSha256": "4cc0424722f890a1ed4fb25ec3a380d6d922ce28443d0932fe0e23ee2d583b38",
+            "changes": [
+              "미사용 clickVisible helper 제거",
+              "미사용 Locator type 제거",
+              "기본 저장소 root를 process.cwd()에서 import.meta.url 기준으로 변경"
+            ],
+            "scriptInstructionsRespected": "scripts/AGENTS.md",
+            "executedSmokeUsedExplicitRootEnvironment": true,
+            "latestModifiedScriptRerunVerified": false
+          },
+          "retryStatus": "pending",
+          "commitSha": null,
+          "evidence": {
+            "kind": "integrator-normal-commit-handoff",
+            "rawRunLogReviewedInThisDocumentationUpdate": false,
+            "receiptPath": null,
+            "logBasename": "story-scene-authoring-normal-commit-attempt1.log",
+            "receiptBasename": "story-scene-authoring-normal-commit-attempt1-receipt.json",
+            "originalLogsAlsoPreserved": true
+          },
+          "firstFailureRetained": true,
+          "nextAttemptEvidencePolicy": "attempt2 별도 로그·영수증; 아직 성공 결과 없음"
+        }
+      ]
+    }
+  ]
 }

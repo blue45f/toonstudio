@@ -2,6 +2,7 @@ import { assertStudioAutoColorLayerPairElement } from "../studio-auto-color-laye
 import { parseStudioBg3dSixPassBundleImageReference } from "../studio-bg3d-six-pass-reference";
 import { STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS, isStudioFilterMaskReferenceProps } from "../studio-filter-mask-surface-contract";
 import { parseStudioLegacyPigmentArchive, STUDIO_LEGACY_PIGMENT_ARCHIVE_STROKE_VERSION, STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS } from "../studio-legacy-pigment-archive";
+import { isStudioProceduralSvgReference, parseStudioProceduralSvgSource, studioProceduralSvgRenderUri } from "../studio-procedural-svg";
 import { STUDIO_WORK_ASSET_REFERENCE_EDIT_KEYS, STUDIO_WORK_ASSET_TYPES, parseStudioWorkAssetSourceUri, studioWorkAssetSourceUri } from "../studio-work-asset-contract";
 
 import type { StudioCrdtCompatibleElement, StudioCrdtAuthoringSceneRecord, StudioCrdtAuthoringGroupRecord } from "./page-reconcile";
@@ -78,6 +79,8 @@ export function projectStudioCrdtSceneElement(record: StudioCrdtAuthoringSceneRe
   if (record.payload.type !== "reference") return { id: record.id, type: record.payload.type, ...record.payload.props,
     ...(!record.payload.props.groupId && record.layerId !== "page-root" ? { groupId: record.layerId } : {}) };
   const elementType = record.payload.props.elementType;
+  const procedural = isStudioProceduralSvgReference(record.payload.props, record.id);
+  if (procedural && !referenceSource) referenceSource = { id: record.id, type: "image" };
   if (!referenceSource || referenceSource.id !== record.id || referenceSource.type !== elementType) fail("자산 원본 본문을 확인할 수 없어요.");
   const referenceProps = { ...record.payload.props }; delete referenceProps.elementType; delete referenceProps.bundleSourceCredit;
   const topology = isStudioCrdtProjectionTopologyReference(record.payload);
@@ -85,7 +88,11 @@ export function projectStudioCrdtSceneElement(record: StudioCrdtAuthoringSceneRe
   const bg3d = parseStudioBg3dSixPassBundleImageReference(referenceProps.bg3dLtBundleReference);
   if (bg3d && (referenceSource.type !== "image" || bg3d.elementId !== record.id)) fail("6패스 요소 참조가 달라요.");
   if (!topology) {
-    if (!bg3d) {
+    if (procedural) {
+      const source = parseStudioProceduralSvgSource(referenceProps.proceduralSvg);
+      if (!source) fail("벡터 편집 원본이 올바르지 않아요.");
+      result.src = studioProceduralSvgRenderUri(source);
+    } else if (!bg3d) {
       if (!(STUDIO_WORK_ASSET_TYPES as readonly string[]).includes(referenceSource.type)) fail("지원하지 않는 자산 참조예요.");
       result.src = studioWorkAssetSourceUri({ assetId: record.id, elementType: referenceSource.type as typeof STUDIO_WORK_ASSET_TYPES[number] });
     }

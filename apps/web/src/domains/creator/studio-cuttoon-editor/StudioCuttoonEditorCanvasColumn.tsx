@@ -9,7 +9,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioBrushHud } from "../brush/StudioBrushHud";
 import { isStudioBrushCursorMode } from "../canvas/studio-canvas-cursor";
 import { StudioCanvasViewport } from "../canvas/StudioCanvasViewport";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { StudioCommentThreadPopover, StudioPointCommentComposer, StudioCanvasRulerBars } from "../studio-page-lazy-ui";
 import { STUDIO_TRANSIENT_PEN_INK_SURFACE_ENABLED } from "../studio-page-shell-runtime";
 import { StudioScrollViewportSubscriber } from "../StudioScrollViewportSubscriber";
@@ -198,7 +198,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
                     scale={effScale}
                     scrollLeft={viewport.left}
                     scrollTop={viewport.top}
-                    canvasWidth={CANVAS_W}
+                    canvasWidth={studioPageCanvasWidth(activePage)}
                     canvasHeight={canvasH}
                     guides={canvasGuides}
                     onAddGuide={(axis, pos) => {

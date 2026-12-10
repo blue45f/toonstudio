@@ -1,4 +1,6 @@
 import type { StudioAutoColorLayerPair } from "@toonstudio/contracts/studio-auto-color-layer-pair";
+import type { StudioProceduralSvgSource } from "@toonstudio/contracts/studio-procedural-svg";
+import type { StudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
 import type { StudioLegacyPigmentArchive } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import type { StudioNormalLightingDocument, StudioNormalLightingAttachment } from "./shading/studio-normal-lighting-document";
 import type { StudioSavedSelectionLibrary } from "./studio-saved-selections";
@@ -11,6 +13,7 @@ import type {
   StudioBg3dLtRenderMode,
 } from "./bg3d/studio-bg3d-lt-layer-plan";
 import type { StudioBg3dSceneDocument } from "./bg3d/studio-bg3d-scene-document";
+import type { StudioBrushCatalogIdentityMetadata } from "./brush/studio-brush-catalog-identity";
 import type { NormalizedStudioBrushDynamicsSettings } from "./brush/studio-brush-dynamics";
 import type { StudioBrushEngineProgramSet } from "./brush/studio-brush-engine-program-set";
 import type { StudioStampBrushTuning } from "./brush/studio-brush-stamp-engine";
@@ -93,6 +96,8 @@ import type { StudioFilterMaskSurfaceId } from "@/shared/lib/studio-filter-mask-
 import type { StudioInkInputContract } from "@/shared/lib/studio-ink-input-contract";
 
 export interface ImageEl {
+  /** 출력 SVG와 별도로 보관하는 재편집·협업용 생성 원본. */
+  proceduralSvg?: StudioProceduralSvgSource;
   /** 여섯 본문·원본 장면을 봉인한 immutable 묶음의 역할 결박. */
   bg3dLtBundleReference?: StudioBg3dSixPassBundleImageReference;
   /** 검증된 번들 렌더의 출처·원장 권리·콘텐츠 해시를 문서와 함께 보존한다. */
@@ -402,6 +407,8 @@ export interface BubbleEl {
 }
 
 export interface FrameEl {
+  /** 다각형 표본을 다시 편집할 때 사용하는 꼭짓점·반경. */
+  editableFrame?: StudioEditableFrameSource;
   bundleSourceCredit?: StudioBundleSourceCredit;
   id: string;
   type: "frame";
@@ -441,56 +448,12 @@ export interface StickerEl {
   skewY?: number; // 세로 기울임(도) — studio-skew 직렬화 규약. 미설정=0.
 }
 
-export const STUDIO_BRUSH_CATALOG_ID_MAX_LENGTH = 160;
-export const STUDIO_BRUSH_CATALOG_NAME_MAX_LENGTH = 120;
-
-export interface StudioBrushCatalogIdentityMetadata {
-  /** 선택한 카탈로그 항목의 안정적인 ID. 실제 렌더러는 계속 `brush`를 사용한다. */
-  brushCatalogId?: string;
-  /** 카탈로그가 사라져도 inspector에서 표시할 수 있는 선택 당시의 이름. */
-  brushCatalogName?: string;
-}
-
-function boundedStudioBrushCatalogText(
-  value: unknown,
-  maximum: number
-): string | undefined {
-  if (typeof value !== "string") return undefined;
-  let safeText = "";
-  for (const character of value) {
-    const codePoint = character.codePointAt(0) ?? 0;
-    safeText += codePoint <= 31 || (codePoint >= 127 && codePoint <= 159) ? " " : character;
-  }
-  const sanitized = safeText.trim();
-  if (!sanitized) return undefined;
-  if (sanitized.length <= maximum) return sanitized;
-  const truncated = sanitized.slice(0, maximum);
-  // UTF-16 길이 한도를 지키되 surrogate pair 중간에서 자르지 않는다.
-  const tail = truncated.charCodeAt(truncated.length - 1);
-  return tail >= 0xd800 && tail <= 0xdbff ? truncated.slice(0, -1) : truncated;
-}
-
-/**
- * 브러시 카탈로그 identity를 문서·협업 메타데이터에 안전한 문자열로 정규화한다.
- * 이 값은 inspector/reselect 전용이며 stroke의 픽셀 결과에는 관여하지 않는다.
- */
-export function normalizeStudioBrushCatalogIdentityMetadata(
-  raw: unknown
-): StudioBrushCatalogIdentityMetadata {
-  const source = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
-  const brushCatalogId = boundedStudioBrushCatalogText(
-    source.brushCatalogId,
-    STUDIO_BRUSH_CATALOG_ID_MAX_LENGTH
-  );
-  const brushCatalogName = boundedStudioBrushCatalogText(
-    source.brushCatalogName,
-    STUDIO_BRUSH_CATALOG_NAME_MAX_LENGTH
-  );
-  return {
-    ...(brushCatalogId ? { brushCatalogId } : {}),
-    ...(brushCatalogName ? { brushCatalogName } : {}),
-  };
-}
+export {
+  STUDIO_BRUSH_CATALOG_ID_MAX_LENGTH,
+  STUDIO_BRUSH_CATALOG_NAME_MAX_LENGTH,
+  normalizeStudioBrushCatalogIdentityMetadata,
+} from "./brush/studio-brush-catalog-identity";
+export type { StudioBrushCatalogIdentityMetadata } from "./brush/studio-brush-catalog-identity";
 
 export interface DrawEl extends StudioBrushCatalogIdentityMetadata, StudioElementLayerMetadata {
   /** 외부 혼색 원본의 식별자·그룹·순서·숨김 상태를 명시 전환 이전대로 복원한다. */

@@ -13,6 +13,7 @@ interface StoryState {
   readonly error: string;
   readonly recoveryRaw: string | null;
   readonly persistedRaw: string | null;
+  readonly generation: number;
 }
 
 function errorMessage(error: unknown): string {
@@ -24,11 +25,11 @@ function readStory(key: string | null, initialText: string): StoryState {
   try {
     raw = key && typeof window !== "undefined" ? window.localStorage.getItem(key) : null;
     return {
-      document: raw === null ? createStoryWorkspaceDocument(initialText) : parseStoryWorkspaceDocument(raw),
-      dirty: raw === null, blocked: false, error: "", recoveryRaw: null, persistedRaw: raw,
+      document: raw === null ? createStoryWorkspaceDocument(initialText) : parseStoryWorkspaceDocument(raw, { trustedLocalBinding: true }),
+      dirty: raw === null, blocked: false, error: "", recoveryRaw: null, persistedRaw: raw, generation: 0,
     };
   } catch (error) {
-    return { document: createStoryWorkspaceDocument(initialText), dirty: true, blocked: true, error: errorMessage(error), recoveryRaw: raw, persistedRaw: raw };
+    return { document: createStoryWorkspaceDocument(initialText), dirty: true, blocked: true, error: errorMessage(error), recoveryRaw: raw, persistedRaw: raw, generation: 0 };
   }
 }
 
@@ -72,13 +73,25 @@ export function useStoryWorkspace(workspaceId: string | undefined, initialText: 
   }, [saveNow]);
 
   const update = useCallback((patch: Partial<StoryWorkspaceDocument>) => {
-    setState((current) => ({ ...current, dirty: true, document: { ...current.document, ...patch, updatedAt: new Date().toISOString() } }));
+    setState((current) => {
+      const bodyChanged = patch.canvasText !== undefined && patch.canvasText !== current.document.canvasText;
+      if (bodyChanged && current.document.bodyRevision >= Number.MAX_SAFE_INTEGER) {
+        return { ...current, error: "본문 버전 한도에 도달했습니다. 백업을 내려받고 새 스토리로 시작해 주세요." };
+      }
+      return { ...current, dirty: true, document: { ...current.document, ...patch,
+        bodyRevision: current.document.bodyRevision + (bodyChanged ? 1 : 0), updatedAt: new Date().toISOString() } };
+    });
+  }, []);
+
+  const replaceDocument = useCallback((document: StoryWorkspaceDocument) => {
+    setState((current) => ({ ...current, dirty: true, generation: current.generation + 1,
+      document: { ...document, updatedAt: new Date().toISOString() } }));
   }, []);
 
   const importDocument = useCallback((raw: string) => {
     const document = parseStoryWorkspaceDocument(raw);
-    setState((current) => ({ ...current, dirty: true, document: { ...document, updatedAt: new Date().toISOString() } }));
-  }, []);
+    replaceDocument(document);
+  }, [replaceDocument]);
 
   const recoverStorage = useCallback((): boolean => {
     if (!key) return false;
@@ -96,5 +109,5 @@ export function useStoryWorkspace(workspaceId: string | undefined, initialText: 
     }
   }, [key]);
 
-  return { ...state, key, update, importDocument, saveNow, recoverStorage };
+  return { ...state, key, update, replaceDocument, importDocument, saveNow, recoverStorage };
 }

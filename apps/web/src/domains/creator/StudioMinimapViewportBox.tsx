@@ -15,6 +15,7 @@ import type { StudioScrollViewportStore } from "./studio-scroll-viewport-store";
 
 export interface StudioMinimapViewportBoxProps {
   readonly store: StudioScrollViewportStore;
+  readonly canvasWidth?: number;
   readonly canvasHeight: number;
   readonly effScale: number;
   readonly canvasFlipH: boolean;
@@ -23,6 +24,7 @@ export interface StudioMinimapViewportBoxProps {
 
 export function StudioMinimapViewportBox({
   store,
+  canvasWidth = CANVAS_W,
   canvasHeight,
   effScale,
   canvasFlipH,
@@ -31,7 +33,7 @@ export function StudioMinimapViewportBox({
   const viewport = useStudioScrollViewport(store);
   if (!(viewport.scrollWidth > 0) || !(effScale > 0) || !(canvasHeight > 0)) return null;
   const rect = projectStudioViewRectToDocumentRect({
-    documentWidth: CANVAS_W,
+    documentWidth: canvasWidth,
     documentHeight: canvasHeight,
     canvasFlipH,
     canvasRotation,
@@ -44,9 +46,9 @@ export function StudioMinimapViewportBox({
     <div
       className="pointer-events-none absolute rounded-[2px] border border-accent shadow-[0_0_0_240px_oklch(0.1_0.01_70/0.35)]"
       style={{
-        left: `${(rect.x / CANVAS_W) * 100}%`,
+        left: `${(rect.x / canvasWidth) * 100}%`,
         top: `${(rect.y / canvasHeight) * 100}%`,
-        width: `${(rect.width / CANVAS_W) * 100}%`,
+        width: `${(rect.width / canvasWidth) * 100}%`,
         height: `${(rect.height / canvasHeight) * 100}%`,
       }}
     />

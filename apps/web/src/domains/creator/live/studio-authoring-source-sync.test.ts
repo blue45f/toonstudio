@@ -1,0 +1,96 @@
+import { describe, expect, it, vi } from "vitest";
+import { assertStudioAuthoringDocument } from "@toonstudio/contracts/studio-authoring-reader";
+import { parseStudioProceduralSvgRenderUri, studioProceduralSvgRenderUri } from "@toonstudio/contracts/studio-procedural-svg";
+import { createDefaultEdProceduralBubbleParams } from "../lettering/studio-smart-editor-magic-suite";
+import { buildSmartEditorBubbleAsset } from "../lettering/studio-smart-editor-insertion";
+import { StudioCrdtDocument } from "./studio-crdt-document";
+import { asStudioCrdtDocumentHost } from "./studio-crdt-document-host";
+import { publishStudioCrdtSceneGraphDiff } from "./studio-crdt-scene-publisher";
+import { reconcileStudioCrdtSceneGraphPages, studioCrdtElementToSceneElement } from "./studio-crdt-page-bridge";
+import { applyStudioCrdtBg3dReaderUpdate, studioCrdtBg3dReaderMetadata, studioCrdtPeerSyncResponse } from "./studio-crdt-bg3d-reader-fence";
+import { STUDIO_CRDT_PROTOCOL_VERSION } from "./studio-crdt-protocol";
+import type { ImageEl } from "../studio-element-model";
+
+const CAPS = ["procedural-svg.v1", "authoring-geometry.v1"];
+function pages(width = 1920, bubbleWidth = 240) {
+  const asset = buildSmartEditorBubbleAsset({ ...createDefaultEdProceduralBubbleParams(), width: bubbleWidth });
+  if (!asset.proceduralSvg) throw new Error("원본이 없습니다.");
+  const image: ImageEl = { id: "editable-bubble", type: "image", x: 120, y: 80, width: 320, height: 200,
+    rotation: 12, flipped: true, src: studioProceduralSvgRenderUri(asset.proceduralSvg), proceduralSvg: asset.proceduralSvg };
+  return [{ id: "page-a", bg: "#ffffff", bgGrad: null, canvasW: width, canvasH: 1080, elements: [image] }];
+}
+function apply(source: StudioCrdtDocument, target: StudioCrdtDocument): void {
+  const bytes = source.encodeStateAsUpdate(target.encodeStateVector());
+  applyStudioCrdtBg3dReaderUpdate(target, bytes, studioCrdtBg3dReaderMetadata(source), "work-a", false,
+    { isActive: () => true, apply: () => target.applyUpdate(bytes) });
+}
+
+describe("편집 원본과 가로 대지의 실제 CRDT 전달", () => {
+  it("참조 파일이 없는 새 참여자도 SVG 원본과 1920×1080 페이지를 복원한다", () => {
+    const author = new StudioCrdtDocument(), peer = new StudioCrdtDocument();
+    try {
+      const original = pages();
+      publishStudioCrdtSceneGraphDiff(author, [], original);
+      apply(author, peer);
+      const restored = reconcileStudioCrdtSceneGraphPages([], [], peer.getSceneElements(), peer.getPages()).pages;
+      expect(restored[0]).toMatchObject({ canvasW: 1920, canvasH: 1080 });
+      expect(restored[0]?.elements).toEqual(original[0]?.elements);
+      expect(() => assertStudioAuthoringDocument({ pagesList: restored })).not.toThrow();
+      const record = peer.getSceneElements()[0];
+      if (!record) throw new Error("전달된 원본이 없습니다.");
+      expect(record.payload.props.src).toBe("procedural-svg://editable-bubble");
+      expect(studioCrdtElementToSceneElement(record)).toEqual(original[0]?.elements[0]);
+    } finally { author.destroy(); peer.destroy(); }
+  });
+  it("원본 수정과 undo에 해당하는 역변경을 전달하고 삭제 이력에도 reader 요구를 보존한다", () => {
+    const author = new StudioCrdtDocument(), peer = new StudioCrdtDocument();
+    try {
+      const first = pages(), edited = pages(1080, 360);
+      publishStudioCrdtSceneGraphDiff(author, [], first); apply(author, peer);
+      publishStudioCrdtSceneGraphDiff(author, first, edited); apply(author, peer);
+      let result = reconcileStudioCrdtSceneGraphPages([], [], peer.getSceneElements(), peer.getPages()).pages;
+      expect(result[0]).toMatchObject({ canvasW: 1080 });
+      const changed = result[0]?.elements[0];
+      expect(changed && "src" in changed ? parseStudioProceduralSvgRenderUri(changed.src) : null).toMatchObject({ params: { width: 360 } });
+      publishStudioCrdtSceneGraphDiff(author, edited, first); apply(author, peer);
+      result = reconcileStudioCrdtSceneGraphPages([], [], peer.getSceneElements(), peer.getPages()).pages;
+      expect(result[0]?.elements).toEqual(first[0]?.elements);
+      publishStudioCrdtSceneGraphDiff(author, first, first.map((page) => ({ ...page, elements: [] }))); apply(author, peer);
+      expect(peer.getSceneElements()).toHaveLength(0);
+      expect(studioCrdtBg3dReaderMetadata(peer).requiredReaderCapabilities).toEqual(CAPS);
+    } finally { author.destroy(); peer.destroy(); }
+  });
+  it("지원하지 않는 peer에게 본문을 보내지 않고 요구 메타가 없는 수신을 적용 전에 거절한다", () => {
+    const author = new StudioCrdtDocument(), peer = new StudioCrdtDocument();
+    try {
+      publishStudioCrdtSceneGraphDiff(author, [], pages());
+      const meta = studioCrdtBg3dReaderMetadata(author);
+      expect(meta.requiredReaderCapabilities).toEqual(CAPS); expect(meta).not.toHaveProperty("artifactScope");
+      expect(studioCrdtPeerSyncResponse({ document: author, workId: "work-a", transferId: "transfer", sequence: 1,
+        request: { protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION, workId: "work-a", requestId: "old-reader", stateVector: "AA==", readerCapabilities: ["bg3d-sixpass-bundle.v1"] } })).toBeNull();
+      const applyUpdate = vi.fn(() => peer.applyUpdate(author.encodeStateAsUpdate()));
+      expect(() => applyStudioCrdtBg3dReaderUpdate(peer, author.encodeStateAsUpdate(), {}, "work-a", true,
+        { isActive: () => true, apply: applyUpdate })).toThrow(/최신 편집기/);
+      expect(applyUpdate).not.toHaveBeenCalled(); expect(peer.getPages()).toEqual([]);
+    } finally { author.destroy(); peer.destroy(); }
+  });
+  it("부모보다 먼저 도착한 원본 변경도 복원과 중계에서 요구 capability를 유지한다", () => {
+    const author = new StudioCrdtDocument(), receiver = new StudioCrdtDocument();
+    try {
+      const before = pages(); publishStudioCrdtSceneGraphDiff(author, [], before);
+      const parent = author.encodeStateAsUpdate(), vector = author.encodeStateVector();
+      publishStudioCrdtSceneGraphDiff(author, before, pages(1920, 360));
+      const child = author.encodeStateAsUpdate(vector), meta = studioCrdtBg3dReaderMetadata(author);
+      applyStudioCrdtBg3dReaderUpdate(receiver, child, meta, "work-a", false,
+        { isActive: () => true, apply: () => receiver.applyUpdate(child) });
+      expect(asStudioCrdtDocumentHost(receiver).doc.store.pendingStructs).not.toBeNull();
+      expect(studioCrdtBg3dReaderMetadata(receiver).requiredReaderCapabilities).toEqual(CAPS);
+      expect(() => applyStudioCrdtBg3dReaderUpdate(receiver, parent, {}, "work-a", true,
+        { isActive: () => true, apply: () => receiver.applyUpdate(parent) })).toThrow();
+      applyStudioCrdtBg3dReaderUpdate(receiver, parent, meta, "work-a", false,
+        { isActive: () => true, apply: () => receiver.applyUpdate(parent) });
+      expect(asStudioCrdtDocumentHost(receiver).doc.store.pendingStructs).toBeNull();
+      expect(receiver.getSceneElements()[0]?.payload.props.proceduralSvg).toMatchObject({ params: { width: 360 } });
+    } finally { author.destroy(); receiver.destroy(); }
+  });
+});

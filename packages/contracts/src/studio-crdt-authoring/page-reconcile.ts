@@ -1,10 +1,11 @@
 import { parseStudioBg3dSixPassBundleImageReference } from "../studio-bg3d-six-pass-reference";
+import { isStudioProceduralSvgReference } from "../studio-procedural-svg";
 /** 브라우저와 서버가 같은 순서·삭제·원본 자산 보존 규칙을 사용한다. 의미 검증은 각 admission 경계가 소유한다. */
 export interface StudioCrdtCompatibleElement { id: string; type: string }
 export interface StudioCrdtCompatibleLayerGroup { id: string; name: string; hidden?: boolean; locked?: boolean; collapsed?: boolean }
 export interface StudioCrdtCompatibleOrderedPage<T extends StudioCrdtCompatibleElement> {
   id: string; elements: T[]; groups?: StudioCrdtCompatibleLayerGroup[];
-  layerComps?: unknown; colorProof?: unknown;
+  layerComps?: unknown; colorProof?: unknown; canvasW?: number;
 }
 export interface StudioCrdtAuthoringRecord { id: string; pageId: string; layerId: string; deleted: boolean; orderIndex: number; payload: object }
 export interface StudioCrdtAuthoringSceneRecord extends StudioCrdtAuthoringRecord {
@@ -277,6 +278,7 @@ function reconcileStudioCrdtSceneGraphPages<
     // An absent synchronized preset field is authoritative too, including remote removal.
     if (!Object.hasOwn(record.payload.props, "layerComps")) delete materialized.layerComps;
     if (!Object.hasOwn(record.payload.props, "colorProof")) delete materialized.colorProof;
+    if (!Object.hasOwn(record.payload.props, "canvasW")) delete materialized.canvasW;
     // Shared Stage state deliberately lives outside the bounded page envelope. A retained
     // inactive sidecar is authoritative too: it must remove a stale local connection instead of
     // allowing the source snapshot's optional property to survive the spread above.
@@ -426,6 +428,7 @@ function reconcileStudioCrdtSceneGraphPages<
         : null;
     const topologyReference = record.payload.type === "reference" &&
       isStudioCrdtTopologyReferencePayload(record.payload);
+    const procedural = isStudioProceduralSvgReference(record.payload.props, record.id);
     const currentBundleRef = parseStudioBg3dSixPassBundleImageReference(record.payload.props.bg3dLtBundleReference);
     const localBundleRef = localSource ? parseStudioBg3dSixPassBundleImageReference(Reflect.get(localSource.element, "bg3dLtBundleReference")) : null;
     const exactLocalBundle = currentBundleRef && localBundleRef && currentBundleRef.elementId === record.id
@@ -436,7 +439,7 @@ function reconcileStudioCrdtSceneGraphPages<
       localSource?.element.id === record.id && localSource.element.type === expectedReferenceType &&
       (topologyReference || (
         STUDIO_WORK_ASSET_TYPE_SET.has(expectedReferenceType) &&
-        (currentBundleRef ? exactLocalBundle : isStudioCrdtAdmittedWorkAssetElement(localSource.element))
+        (procedural || (currentBundleRef ? exactLocalBundle : isStudioCrdtAdmittedWorkAssetElement(localSource.element)))
       ))
         ? localSource
         : undefined;
@@ -470,7 +473,7 @@ function reconcileStudioCrdtSceneGraphPages<
     if (authoritative && record.deleted) continue;
     if (
       authoritative && record.payload.type === "reference" &&
-      (!source || source.element.type !== record.payload.props.elementType)
+      !procedural && (!source || source.element.type !== record.payload.props.elementType)
     ) {
       // A topology-only record cannot invent or replace an asset payload. Keep the ID managed so
       // a mismatched stale snapshot is removed, but fail closed until project hydration supplies

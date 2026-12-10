@@ -32,7 +32,7 @@ import type {
   StudioRenderSurfaceAuthority,
 } from "../render/StudioRenderSurface";
 import { hasNoStudioCanvasOverlayPreview } from "../studio-blend-preview";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "./studio-page-canvas-size";
 import { studioCanonicalDryMediaEligibilityFailure } from "../studio-canonical-vnext-dry-media-eligibility";
 import { containingPanel } from "../studio-element-geometry";
 import { isEffectivelyHidden } from "../studio-layers";
@@ -70,8 +70,8 @@ export function studioSkiaSelectionKeepsExactSurface(
   const selected = elements.find((element) => element.id === selectedId);
   return selected?.type === "draw" && isStudioSkiaDocumentElement(selected);
 }
-
 export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportProps) {
+  const canvasW = studioPageCanvasWidth(props.activePage);
   const {
     activePage,
     advancedFillPreview,
@@ -409,7 +409,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
       hokusaiSurfaceTop,
       effScale,
       dpr,
-      CANVAS_W,
+      canvasW,
       canvasH,
     ].join(":");
     setLivingInkOverlaySurface({
@@ -421,21 +421,21 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
         scaleX: effScale,
         scaleY: effScale,
         devicePixelRatio: dpr,
-        documentWidth: CANVAS_W,
+        documentWidth: canvasW,
         documentHeight: canvasH,
       },
     });
     // Dependency updates can be caused by an ordinary parent render (for example clearing the
     // selected canonical image when a Water stroke begins). Do not publish a transient null
     // surface from effect cleanup: the next layout effect often registers the exact same canvas
-    // and key, but that momentary teardown would fail-close the already admitted pointer route.
-    // A genuinely unavailable surface is cleared by the guarded branch above, while editor
+    // and key. A momentary teardown would reject the admitted pointer route. An unavailable surface
+    // is cleared above, while editor
     // unmount disposes the coordinator and renderer at the owning StudioPage boundary.
     return undefined;
   }, [
     activePage.id,
     canvasFlipH,
-    canvasH,
+    canvasH, canvasW,
     canvasRotation,
     effScale,
     hokusaiSurfaceHeight,
@@ -463,7 +463,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
   const stageClipArmedRef = useRef(false);
   const stageClipArmed = resolveStudioStageViewportClipArmed(
     studioStageBackingPixels({
-      documentWidth: CANVAS_W,
+      documentWidth: canvasW,
       documentHeight: canvasH,
       scale: effScale,
       devicePixelRatio: stageDevicePixelRatio,
@@ -474,7 +474,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     stageClipArmedRef.current = stageClipArmed;
   }, [stageClipArmed]);
   const stageViewLayout = planStudioCanvasStageLayout({
-    documentWidth: CANVAS_W,
+    documentWidth: canvasW,
     documentHeight: canvasH,
     scale: effScale,
     canvasFlipH,
@@ -607,7 +607,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     () => Object.freeze({
       pageId: activePage.id,
       projectGeneration: studioRevisionProjectGeneration ?? 0,
-      documentHeight: canvasH,
+      documentHeight: canvasH, documentWidth: canvasW,
       elements: velloDocumentElements,
       cameraScaleX: velloSceneDocumentTransform.scaleX,
       cameraScaleY: velloSceneDocumentTransform.scaleY,
@@ -619,7 +619,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     }),
     [
       activePage.id,
-      canvasH,
+      canvasH, canvasW,
       studioRevisionProjectGeneration,
       velloDocumentElements,
       velloSceneDocumentTransform.rotation,
@@ -749,7 +749,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
   const canonicalDryMediaLayoutKey = webGpuViewportSurface
     ? [
         activePage.id,
-        CANVAS_W,
+        canvasW,
         canvasH,
         webGpuViewportSurface.surface.left,
         webGpuViewportSurface.surface.top,

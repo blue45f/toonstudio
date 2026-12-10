@@ -2,15 +2,22 @@ import { Download, Save, Scissors, Upload } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import {
-  addTgConceptInstance, buildTgToTdExportPackage, compileTgConceptsToPrompt,
+  addTgConceptInstance, buildTgToTdExportPackage,
   exportTgStoryDocument, generateTgPlotSuggestionAndQuestions, recommendTgConceptValue,
   resetTgSplitCutDescription, splitTgStoryIntoCuts, TG_CONCEPT_FIELD_SPECS,
   TG_STARTER_PROMPT_SAMPLES, TG_SUPPORTED_FONTS, updateTgSplitCutDescription,
   type TgAgentCategory, type TgConceptEntryInstance, type TgFileType, type TgToTdExportPackage,
 } from "./story-cut-splitter-suite";
-import { STORY_BACKUP_MAX_BYTES, serializeStoryCuts } from "./story-workspace-document";
+import { STORY_BACKUP_MAX_BYTES, serializeStoryCuts, type StoryConversationIntent, type StoryConversationTurn } from "./story-workspace-document";
+import { createPortableStoryBackup } from "./story-workspace-backup";
+import { StudioStoryCover } from "./StudioStoryCover";
+import { StudioStoryConversation } from "./StudioStoryConversation";
+import { StudioStoryPublication } from "./StudioStoryPublication";
+import { STORY_FIELD_CLASS as fieldClass, STORY_BUTTON_CLASS as buttonClass, STORY_PRIMARY_CLASS as primaryClass } from "./story-workspace-ui";
+import { useStoryPublication, type StorySavedWork } from "./useStoryPublication";
 import { useStoryWorkspace } from "./useStoryWorkspace";
 
+import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useT } from "@/shared/lib/i18n";
 
 export interface StoryGenerationRequest {
@@ -19,6 +26,8 @@ export interface StoryGenerationRequest {
   readonly concepts: readonly TgConceptEntryInstance[];
   readonly canvasText: string;
   readonly signal: AbortSignal;
+  readonly intent?: StoryConversationIntent;
+  readonly conversation?: readonly StoryConversationTurn[];
 }
 
 export interface StudioStoryWorkspaceProps {
@@ -28,11 +37,13 @@ export interface StudioStoryWorkspaceProps {
   readonly onOpenScenes?: (story: TgToTdExportPackage) => boolean | Promise<boolean>;
   readonly onGenerateStory?: (request: StoryGenerationRequest) => Promise<string>;
   readonly onTextChange?: (text: string) => void;
+  readonly actorId?: string | null;
+  readonly authReady?: boolean;
+  readonly workId?: string;
+  readonly remixWorkId?: string;
+  readonly onWorkSaved?: (work: StorySavedWork) => void;
 }
 
-const fieldClass = "min-h-11 min-w-0 w-full rounded border border-line bg-field px-2 py-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
-const buttonClass = "inline-flex min-h-11 min-w-11 items-center gap-1 rounded border border-line bg-raised px-2 py-1 text-xs font-semibold text-fg-2 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
-const primaryClass = `${buttonClass} border-accent bg-accent-soft text-accent`;
 const exportFormats: readonly TgFileType[] = ["PDF", "Docx", "Html", "Txt"];
 
 async function downloadFile(content: Uint8Array | string, mimeType: string, fileName: string, canDownload: () => boolean): Promise<boolean> {
@@ -55,24 +66,30 @@ function describeError(error: unknown): string {
 
 /** 프로젝트가 바뀌면 별도 상태를 읽는다. 임시 작업은 같은 탭 안에서만 유지한다. */
 export function StudioStoryWorkspace(props: StudioStoryWorkspaceProps): ReactElement {
-  return <StoryWorkspaceContent key={props.workspaceId?.trim() || "session"} {...props} />;
+  const session = useSession();
+  const authReady = props.authReady ?? (props.actorId === undefined ? session.ready : true);
+  const actorId = props.actorId === undefined ? session.data?.user?.id ?? null : props.actorId;
+  const key = JSON.stringify([props.workspaceId?.trim() || "session", actorId, props.workId, props.remixWorkId]);
+  return <StoryWorkspaceContent key={key} {...props} actorId={actorId} authReady={authReady} />;
 }
 
-function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, onOpenScenes, onGenerateStory = generateStory, onTextChange }: StudioStoryWorkspaceProps): ReactElement {
+function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, onOpenScenes, onGenerateStory = generateStory, onTextChange,
+  actorId = null, authReady = false, workId, remixWorkId, onWorkSaved }: StudioStoryWorkspaceProps): ReactElement {
   const t = useT();
   const id = useId();
   const workspace = useStoryWorkspace(workspaceId, scriptInput);
   const { document: story, update } = workspace;
+  const publication = useStoryPublication({ workspace, actorId, authReady, workId, remixWorkId, onWorkSaved });
   const [fileType, setFileType] = useState<TgFileType>("Html");
   const [busy, setBusy] = useState(false);
-  const [generating, setGenerating] = useState(false);
   const [transferring, setTransferring] = useState(false);
   const transferInFlight = useRef(false);
-  const generation = useRef<AbortController | null>(null);
   const lifetime = useRef({ active: true, epoch: 0 });
   const importSequence = useRef(0);
   const latestDocument = useRef(story);
   latestDocument.current = story;
+  const latestGeneration = useRef(workspace.generation);
+  latestGeneration.current = workspace.generation;
   const [notice, setNotice] = useState<{ readonly error: boolean; readonly text: string } | null>(null);
   const staleCuts = story.canvasText !== story.splitSourceText;
   const scenePackage = useMemo(() => buildTgToTdExportPackage(story.id, story.title, story.cuts), [story.id, story.title, story.cuts]);
@@ -87,15 +104,15 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
     return () => {
       activeLifetime.active = false;
       activeLifetime.epoch += 1;
-      generation.current?.abort();
     };
   }, []);
 
   const captureOperationScope = () => {
     const epoch = lifetime.current.epoch;
     const documentId = story.id;
+    const documentGeneration = workspace.generation;
     const isCurrent = () => lifetime.current.active && lifetime.current.epoch === epoch;
-    return { isCurrent, isDocumentCurrent: () => isCurrent() && latestDocument.current.id === documentId };
+    return { isCurrent, isDocumentCurrent: () => isCurrent() && latestDocument.current.id === documentId && latestGeneration.current === documentGeneration };
   };
 
   const showFailure = (error: unknown) => setNotice({ error: true, text: describeError(error) });
@@ -117,8 +134,9 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
     const scope = captureOperationScope();
     setNotice(null);
     try {
-      if (await downloadFile(JSON.stringify(story, null, 2), "application/json;charset=utf-8", "story.toonstory.json", scope.isDocumentCurrent)) {
-        setNotice({ error: false, text: t("studio.story.backupStarted", "본문·설정·편집한 컷이 담긴 백업 다운로드를 시작했습니다.") });
+      const raw = await createPortableStoryBackup(story, scope.isDocumentCurrent);
+      if (raw && await downloadFile(raw, "application/json;charset=utf-8", "story.toonstory.json", scope.isDocumentCurrent)) {
+        setNotice({ error: false, text: t("studio.story.backupStarted", "본문·표지·설정·편집한 컷·대화·본문 버전이 담긴 백업 다운로드를 시작했습니다.") });
       }
     } catch (error) { if (scope.isDocumentCurrent()) showFailure(error); }
   };
@@ -138,29 +156,8 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
         throw new Error(t("studio.story.importChanged", "백업을 읽는 동안 본문이나 설정이 바뀌었습니다. 현재 편집을 보존했습니다. 백업을 다시 선택해 주세요."));
       }
       workspace.importDocument(raw);
-      generation.current?.abort();
-      setGenerating(false);
       setNotice({ error: false, text: t("studio.story.imported", "백업을 불러왔습니다. 본문과 편집한 컷을 확인해 주세요.") });
     } catch (error) { if (isLatest()) showFailure(error); }
-  };
-
-  const requestGeneration = async () => {
-    if (!onGenerateStory || !story.prompt.trim() || generating) return;
-    const controller = new AbortController();
-    generation.current = controller;
-    setGenerating(true);
-    setNotice(null);
-    try {
-      const output = await onGenerateStory({
-        prompt: `${compileTgConceptsToPrompt(story.agentCategory, story.concepts)}\n\n${story.prompt}`,
-        agentCategory: story.agentCategory, concepts: story.concepts, canvasText: story.canvasText, signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
-      if (!output.trim()) throw new Error(t("studio.story.emptyGeneration", "생성된 본문이 없습니다. 요청을 바꾸어 다시 시도해 주세요."));
-      update({ generatedText: output });
-      setNotice({ error: false, text: t("studio.story.generated", "생성 결과를 확인한 뒤 본문에 적용해 주세요.") });
-    } catch (error) { if (!controller.signal.aborted) showFailure(error); }
-    finally { if (generation.current === controller && !controller.signal.aborted) setGenerating(false); }
   };
 
   const addConcept = (fieldId: string) => {
@@ -191,12 +188,18 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
     }
   };
 
+  if (publication.entryState !== "ready") return <div className="flex min-w-0 flex-col gap-3 [word-break:keep-all]" data-testid="tooning-pillar-tg">
+    <StudioStoryPublication publication={publication} actorId={actorId} authReady={authReady} provenance={story.provenance} onProvenanceChange={(provenance) => update({ provenance })} />
+    <button type="button" className={buttonClass} onClick={() => { void backupDocument(); }}>{t("studio.story.backup", "스토리 백업")}</button>
+    {notice && <p role={notice.error ? "alert" : "status"}>{notice.text}</p>}
+  </div>;
+
   return (
     <div className="flex min-w-0 flex-col gap-3 [word-break:keep-all]" data-testid="tooning-pillar-tg">
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-48 flex-1" htmlFor={`${id}-title`}>
           {t("studio.story.title", "작품 제목")}
-          <input id={`${id}-title`} className={fieldClass} value={story.title} onChange={(event) => update({ title: event.target.value })} />
+          <input id={`${id}-title`} className={fieldClass} maxLength={120} value={story.title} onChange={(event) => update({ title: event.target.value })} />
         </label>
         <label htmlFor={`${id}-mode`}>
           {t("studio.story.mode", "작품 형식")}
@@ -232,6 +235,13 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
           </div>
         </div>
       )}
+      {!workspace.blocked && workspace.error && <p role="alert" className="text-danger">{workspace.error}</p>}
+
+      <StudioStoryCover key={`${story.id}:${workspace.generation}:cover`} story={story} onUpdate={update} />
+      <StudioStoryPublication key={`${story.id}:${workspace.generation}:publication`} publication={publication} actorId={actorId} authReady={authReady} provenance={story.provenance} onProvenanceChange={(provenance) => update({ provenance })} />
+      {story.remixSource && <p className="rounded border border-line p-2">
+        {t("studio.story.remixSource", { title: story.remixSource.title, author: story.remixSource.authorName }, "참조한 원작: {title} · {author}")}
+      </p>}
 
       <details className="rounded-lg border border-line p-2">
         <summary className="min-h-11 cursor-pointer font-semibold">{t("studio.story.details", "이야기 설정과 생성 요청")}</summary>
@@ -263,19 +273,11 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
             );
           })}
           <label htmlFor={`${id}-prompt`}>{t("studio.story.prompt", "생성 요청")}</label>
-          <textarea id={`${id}-prompt`} className={fieldClass} rows={3} value={story.prompt} onChange={(event) => update({ prompt: event.target.value })} />
+          <textarea id={`${id}-prompt`} className={fieldClass} rows={3} maxLength={6000} value={story.prompt} onChange={(event) => update({ prompt: event.target.value })} />
           <div className="flex flex-wrap gap-1">
             {TG_STARTER_PROMPT_SAMPLES.filter((sample) => sample.agentCategory === story.agentCategory).map((sample) => <button key={sample.id} type="button" className={buttonClass} onClick={() => update({ prompt: sample.promptText })}>{t("studio.story.sample", { title: sample.titleKo }, "예시: {title}")}</button>)}
           </div>
-          <div className="flex gap-1">
-            <button type="button" className={primaryClass} disabled={generating || !story.prompt.trim()} onClick={() => { void requestGeneration(); }}>{generating ? t("studio.story.generating", "생성 중…") : t("studio.story.generate", "AI 스토리 생성")}</button>
-            {generating && <button type="button" className={buttonClass} onClick={() => { generation.current?.abort(); setGenerating(false); }}>{t("studio.story.cancelGeneration", "생성 취소")}</button>}
-          </div>
-          {story.generatedText && <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-generated`}>{t("studio.story.generationResult", "생성 결과 검토")}</label>
-            <textarea id={`${id}-generated`} className={fieldClass} rows={6} value={story.generatedText} onChange={(event) => update({ generatedText: event.target.value })} />
-            <button type="button" className={buttonClass} onClick={() => update({ canvasText: story.generatedText })}>{t("studio.story.useGenerated", "검토한 결과로 본문 바꾸기")}</button>
-          </div>}
+          <StudioStoryConversation key={`${story.id}:${workspace.generation}:conversation`} story={story} onUpdate={update} onGenerate={onGenerateStory} />
           <p className="rounded bg-accent-soft/30 p-2"><strong>{t("studio.story.localIdea", "로컬 전개 아이디어: ")}</strong>{localIdea.plotSuggestion}</p>
         </div>
       </details>

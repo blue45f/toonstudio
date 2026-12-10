@@ -588,10 +588,11 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
       .map((group) => group.id)
   );
   const marqueeBubbleCount = marqueeSelectedEls.filter((el) => el.type === "bubble").length;
-  const showBubbleMerge = marqueeBubbleCount >= BUBBLE_MERGE_MIN_COUNT;
-  const bubbleMergeReason = showBubbleMerge
-    ? bubbleMergeUnavailableReason(marqueeSelectedEls)
-    : null;
+  const proceduralCount = marqueeSelectedEls.filter((element) => element.type === "image" && (element.proceduralSvg?.kind === "bubble" || element.proceduralSvg?.kind === "merged-bubble")).length;
+  const showBubbleMerge = marqueeBubbleCount >= BUBBLE_MERGE_MIN_COUNT || proceduralCount >= 2;
+  const bubbleMergeReason = proceduralCount > 0
+    ? proceduralCount !== marqueeSelectedEls.length ? "맞춤 말풍선끼리 선택해 주세요." : proceduralCount > 5 ? "맞춤 말풍선은 2~5개를 선택해 주세요." : null
+    : showBubbleMerge ? bubbleMergeUnavailableReason(marqueeSelectedEls) : null;
   const zoomOutAtLimit = stepStudioViewZoom(zoom, -1) === zoom;
   const zoomInAtLimit = stepStudioViewZoom(zoom, 1) === zoom;
   const zoomLockedReason = zoomLocked

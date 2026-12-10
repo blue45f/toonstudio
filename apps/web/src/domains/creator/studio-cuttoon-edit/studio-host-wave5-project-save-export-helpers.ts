@@ -24,9 +24,10 @@ import {
 } from "../save-first/studio-save-profile";
 import { readStudioSubmissions } from "../save-first/studio-submission-store";
 import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { StudioEditorMutationTicket } from "../studio-editor-scope";
 import type { Tool } from "../studio-editor-tool-model";
-import type { DrawEl, El } from "../studio-element-model";
+import type { DrawEl, El, ImageEl } from "../studio-element-model";
 import type { StudioEmeresLibraryItem } from "../studio-emeres-library";
 import { uid } from "../studio-id";
 import { createCanvasImageElement, type CanvasImagePlacement } from "../studio-image-placement";
@@ -179,11 +180,12 @@ export async function runStudioSaveLocalProjectFile({
 
 export async function runStudioExportCurrentPageToSvg({
   ensureSharedDocumentAvailableForExport, sharedDocRequiredError,
-  elements, canvasH, bg, bgGrad, exportTransparent, groups, webtoonTheme,
+  elements, canvasH, canvasW = CANVAS_W, bg, bgGrad, exportTransparent, groups, webtoonTheme,
 }: {
   readonly ensureSharedDocumentAvailableForExport: () => boolean;
   readonly sharedDocRequiredError: string;
   readonly elements: readonly El[];
+  readonly canvasW?: number;
   readonly canvasH: number;
   readonly bg: string;
   readonly bgGrad: string[] | null;
@@ -197,22 +199,32 @@ export async function runStudioExportCurrentPageToSvg({
   const [
     { runStudioSvgExportWorker },
     { projectStudioLinked3dRasterSourcesForPortableExport },
+    { withStudioRasterSourceProjection },
   ] = await Promise.all([
     loadStudioSvgExportWorkerClientModule(),
     import("../studio-linked-3d-portable-raster-projection"),
+    import("../render/studio-raster-source-projection"),
   ]);
   const portableElements = await projectStudioLinked3dRasterSourcesForPortableExport(elements);
-  const { result } = await runStudioSvgExportWorker({
-    width: CANVAS_W,
-    height: canvasH,
-    bg,
-    bgGrad,
-    transparentBg: exportTransparent,
-    elements: portableElements as unknown as readonly SvgExportEl[],
-    groups,
-    theme: webtoonTheme,
+  return withStudioRasterSourceProjection({
+    values: portableElements.filter((element): element is ImageEl => element.type === "image"),
+    consumer: "studio-portable-svg-export",
+    run: async (images) => {
+      if (!ensureSharedDocumentAvailableForExport()) throw new Error(sharedDocRequiredError);
+      const byId = new Map(images.map((image) => [image.id, image]));
+      const { result } = await runStudioSvgExportWorker({
+        width: canvasW,
+        height: canvasH,
+        bg,
+        bgGrad,
+        transparentBg: exportTransparent,
+        elements: portableElements.map((element) => byId.get(element.id) ?? element) as unknown as readonly SvgExportEl[],
+        groups,
+        theme: webtoonTheme,
+      });
+      return result;
+    },
   });
-  return result;
 }
 
 export async function runStudioExportCurrentPageToVectorPdf({
@@ -240,7 +252,7 @@ export async function runStudioExportCurrentPageToVectorPdf({
   const { exportStudioCurrentPageVectorPdf } = await import("../export/studio-vector-pdf-product");
   return exportStudioCurrentPageVectorPdf({
     canvas,
-    logicalWidth: CANVAS_W,
+    logicalWidth: studioPageCanvasWidth(activePage),
     logicalHeight: activePage.canvasH,
     title,
     drawElements,
@@ -442,7 +454,7 @@ export async function runStudioPickImageFile({
       ...createCanvasImageElement({
         id: uid(),
         src,
-        canvasWidth: CANVAS_W,
+        canvasWidth: studioPageCanvasWidth(activePage),
         canvasHeight: canvasH,
         sourceWidth: width,
         sourceHeight: height,
@@ -483,7 +495,7 @@ export async function runStudioCaptureTimelapseStep({
   setPagesHi(historyIndex);
   setCurrentPageId(targetPage.id);
   const stage = await captureReadyStageForHistoryPage(targetPage, historyIndex);
-  const pixelRatio = targetWidth / CANVAS_W / effScale;
+  const pixelRatio = targetWidth / studioPageCanvasWidth(targetPage) / effScale;
   const canvas = stage.toCanvas({ pixelRatio });
   return { source: canvas, width: canvas.width, height: canvas.height };
 }
