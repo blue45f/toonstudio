@@ -32,6 +32,7 @@ import {
   type StageCrowdDensityId,
   type StageTimeOfDayId,
 } from "./stage-3d-bg-character-compositor";
+import { Stage3dActionForeshorteningSection } from "./Stage3dActionForeshorteningSection";
 import { LT_DEPTH_PRESET_LIST } from "../lt-convert/studio-lt-depth-attenuation";
 
 export interface Studio3dBgCharacterCompositorPanelProps {
@@ -529,6 +530,13 @@ export function Studio3dBgCharacterCompositorPanel({
           ))}
         </div>
       </div>
+
+      <Stage3dActionForeshorteningSection
+        state={state}
+        background={background}
+        framing={framing}
+        harmony={harmony}
+      />
 
       {/* ── 점진적 공개: 상세 설정 (<details>) ─────────────────────────────── */}
       <details
