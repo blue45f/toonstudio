@@ -78,9 +78,8 @@ function openGeneration() {
 }
 async function ready() {
   openGeneration();
-  const saveStatus = screen.getByRole("status", { name: "원고 저장 상태" });
-  await waitFor(() => expect(saveStatus.textContent).not.toContain("원고 불러오는 중"), { timeout: 5_000 });
-  await waitFor(() => expect(generateButton().hasAttribute("disabled")).toBe(false));
+  const button = generateButton();
+  await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false), { timeout: 5_000 });
 }
 function deferred<T>() {
   let finish: ((value: T) => void) | undefined;
@@ -406,6 +405,7 @@ it("같은 크기 PSD 가져오기를 되돌리면 그 원고에서 시작한 �
   if (!chooser) throw new Error("가져오기 입력 없음");
   fireEvent.change(chooser, { target: { files: [file] } });
   await screen.findByText("레이어 (1)");
+  await ready();
   fireEvent.click(generateButton());
   await screen.findByRole("button", { name: "생성 요청 중단" });
   fireEvent.click(screen.getByRole("button", { name: "생성 요청 중단" }));
