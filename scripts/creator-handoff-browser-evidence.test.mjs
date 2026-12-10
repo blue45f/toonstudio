@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash, webcrypto } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import vm from "node:vm";
@@ -228,7 +228,12 @@ test("실제 CI sparse pattern은 필수 배경 PNG 한 개를 포함하고 형�
     "apps/web/public/assets/studio/other/large.bin", "apps/web/public/assets/3d/large.glb", "apps/web/public/models/large.vrm",
     "artifacts/report.json", "docs/report.md", "tests/benchmarks/results/result.json"];
   const folder = mkdtempSync(join(tmpdir(), "creator-sparse-checkout-"));
-  const git = (args, input) => execFileSync("git", args, { cwd: folder, input, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+  // 푸시 훅이 넘긴 작업 트리와 인덱스가 임시 저장소에 섞이지 않도록 한다.
+  const isolated = {
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_"))),
+    GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: devNull,
+  };
+  const git = (args, input) => execFileSync("git", args, { cwd: folder, env: isolated, input, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
   try {
     git(["init", "--quiet"]);
     for (const file of [...included, ...excluded]) { const target = join(folder, file); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, "local fixture\n"); }
