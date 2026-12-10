@@ -97,6 +97,7 @@ export class R2CommunityAttachmentStorage implements CommunityAttachmentStorageP
 
   async upload(objectValue: CommunityAttachmentObject, bytes: Uint8Array, leaseExpiresAtEpochMs: number): Promise<void> {
     const object = this.validate(objectValue);
+    if (bytes.byteLength > this.config.maximumAssetBytes) throw new CommunityAttachmentStorageError("invalid_object");
     if (!Number.isSafeInteger(leaseExpiresAtEpochMs) || leaseExpiresAtEpochMs <= this.runtime.now()) {
       throw new CommunityAttachmentStorageError("timeout");
     }

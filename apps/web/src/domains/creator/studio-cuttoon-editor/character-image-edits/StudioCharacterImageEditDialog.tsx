@@ -157,8 +157,8 @@ export function StudioCharacterImageEditDialog({ host, basis, onClose }: StudioC
       {error ? <p role="alert" className="rounded-xl border border-line bg-card p-3 text-sm text-fg">{error}</p> : null}
       {notice ? <p role="status" className="text-sm text-fg-2">{notice}</p> : null}
       <footer className="flex flex-wrap gap-2">
-        {busy ? <button type="button" className={BUTTON} onClick={cancel}>{bt("생성 중지", "Stop generation")}</button>
-          : <button type="button" className={BUTTON} disabled={!source || !route || !valid} onClick={() => { void generate(); }}>{result ? bt("다시 생성", "Generate again") : bt("수정 미리보기 생성", "Generate edit preview")}</button>}
+        <button type="button" className={BUTTON} disabled={busy || !source || !route || !valid} onClick={() => { void generate(); }}>{result ? bt("다시 생성", "Generate again") : bt("수정 미리보기 생성", "Generate edit preview")}</button>
+        {busy ? <button type="button" className={BUTTON} onClick={cancel}>{bt("생성 중지", "Stop generation")}</button> : null}
         <button type="button" className={cn(BUTTON, "border-accent bg-accent text-on-accent hover:opacity-90")} disabled={!result || busy || !valid} onClick={apply}>{bt("원본 보관하고 적용", "Keep original and apply")}</button>
         {result ? <button type="button" className={BUTTON} onClick={onClose}>{bt("결과 버리기", "Discard result")}</button> : null}
       </footer>

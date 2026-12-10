@@ -33,6 +33,15 @@ function responseFor(object: CommunityAttachmentObject, body = bytes) {
 afterEach(() => vi.useRealTimers());
 
 describe("community-only R2 object adapter", () => {
+  it("운영 파일 크기 상한이 더 작으면 admission과 PUT 전에 거절한다", async () => {
+    const fetcher = vi.fn();
+    const admission = { assertUploadAllowed: vi.fn(async () => undefined) };
+    const storage = new R2CommunityAttachmentStorage({ ...config, maximumAssetBytes: 3 }, { fetch: fetcher, now }, admission);
+    const object = storage.reference(randomUUID(), digest, bytes.byteLength, "text/plain");
+    await expect(storage.upload(object, bytes, now() + 120_000)).rejects.toBeInstanceOf(CommunityAttachmentStorageError);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(admission.assertUploadAllowed).not.toHaveBeenCalled();
+  });
   it("작업 sha256 namespace 대신 첨부 UUID별 prefix를 서명하고 private no-store로 쓴다", async () => {
     const fetcher = vi.fn(async (_input: string | URL | Request, _init?: RequestInit) => new Response(null, { status: 200 }));
     const admission = { assertUploadAllowed: vi.fn(async () => undefined) };

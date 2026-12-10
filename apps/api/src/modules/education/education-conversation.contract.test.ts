@@ -35,7 +35,7 @@ describe("교실 대화 사본 계약", () => {
     expect(parseClassroomConversationMessages(Array.from({ length: 51 }, (_, id) => make(id, 1))).ok).toBe(false);
     expect(parseClassroomConversationMessages(Array.from({ length: 6 }, (_, id) => make(id, 4000))).ok).toBe(true);
   });
-  it.each(["잘린\ud800", "잘린\udc00", "NUL\u0000본문"])("DB에 직렬화할 수 없는 문자열을 거절한다", (content) => {
+  it.each(["잘린\ud800", "잘린\udc00", "NUL\u0000본문", "제어\u0001문자"])("DB 계약에 맞지 않는 문자열을 거절한다", (content) => {
     expect(parseClassroomConversationMessages([{ ...valid().messages[0], content }]).ok).toBe(false);
   });
   it("이모지·줄바꿈·태그 문자열은 텍스트로 보존한다", () => {
@@ -43,8 +43,16 @@ describe("교실 대화 사본 계약", () => {
     const result = parseClassroomConversationMessages([{ ...valid().messages[0], content }]);
     expect(result.ok && result.value[0]?.content).toBe(content);
   });
-  it.each(["", "x", "a".repeat(101)])("부적절한 제목을 거절한다", (title) => {
+  it.each(["", "x", "😀", "a".repeat(101)])("부적절한 제목을 거절한다", (title) => {
     expect(parseClassroomConversationCreateInput({ ...valid(), title }).ok).toBe(false);
+  });
+  it("두 이모지 제목과 개수·본문 상한의 정상 문자열은 DB 크기 안에 들어간다", () => {
+    expect(parseClassroomConversationCreateInput({ ...valid(), title: "😀😀" }).ok).toBe(true);
+    const messages = Array.from({ length: 50 }, (_, index) => ({ id: `${index}`.padEnd(100, "가"), role: "user", speaker: "가".repeat(80), content: '"'.repeat(480) }));
+    const parsed = parseClassroomConversationMessages(messages);
+    expect(parsed.ok).toBe(true);
+    // PostgreSQL JSONB 출력은 구분자에 공백을 더한다. 최대 메시지 수의 모든 구분자 여유도 포함한다.
+    expect(Buffer.byteLength(JSON.stringify(messages)) + 50 * 10).toBeLessThan(200_000);
   });
   it("승인은 빈 사유를 허용하지만 반려는 사유가 필요하다", () => {
     expect(parseClassroomConversationReviewInput({ revision: 1, status: "approved", reason: "" }).ok).toBe(true);

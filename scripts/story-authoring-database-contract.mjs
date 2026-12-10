@@ -35,8 +35,9 @@ GRANT UPDATE (${mutable.map((column) => `"${column}"`).join(", ")}) ON TABLE pub
 DROP POLICY IF EXISTS story_authoring_api ON public.${name};
 CREATE POLICY story_authoring_api ON public.${name} FOR ALL TO "${role}" USING (true) WITH CHECK (true);
 `).join("\n");
-  // 기존 교육 쓰기 권한은 유지하고 새 저장소의 SQL 권한 재검사에 필요한 읽기만 보장한다.
-  return `BEGIN;\n${tables}\nGRANT SELECT ON TABLE ${EDUCATION_READS.map((name) => `public.${name}`).join(", ")} TO "${role}";\nCOMMIT;`;
+  // FOR SHARE는 SELECT뿐 아니라 한 열의 UPDATE 권한도 필요하다. 기존 교육 쓰기 권한은 유지한다.
+  const locks = EDUCATION_READS.map((name) => `GRANT UPDATE ("updatedAt") ON TABLE public.${name} TO "${role}";`).join("\n");
+  return `BEGIN;\n${tables}\nGRANT SELECT ON TABLE ${EDUCATION_READS.map((name) => `public.${name}`).join(", ")} TO "${role}";\n${locks}\nCOMMIT;`;
 }
 
 export function buildStoryAuthoringCapabilitySql(value) {
@@ -74,7 +75,8 @@ BEGIN
       )
   ) THEN RAISE EXCEPTION '교실 대화·보드 파일의 런타임 권한 또는 RLS 정책이 불완전합니다'; END IF;
   IF EXISTS (SELECT 1 FROM unnest(ARRAY[${EDUCATION_READS.map((name) => `'${name}'`).join(",")}]) AS required(name)
-    WHERE NOT pg_catalog.has_table_privilege('${role}', 'public.' || required.name, 'SELECT'))
-  THEN RAISE EXCEPTION '교실 대화 권한 재검사용 테이블을 읽을 수 없습니다'; END IF;
+    WHERE NOT pg_catalog.has_table_privilege('${role}', 'public.' || required.name, 'SELECT')
+      OR NOT pg_catalog.has_any_column_privilege('${role}', 'public.' || required.name, 'UPDATE'))
+  THEN RAISE EXCEPTION '교실 대화 권한 재검사용 테이블을 읽고 잠글 수 없습니다'; END IF;
 END $story_authoring_capability$;`;
 }

@@ -76,11 +76,11 @@ function hasOnlyKeys(value: Record<string, unknown>, keys: readonly string[]): b
   return Object.keys(value).every((key) => keys.includes(key));
 }
 
-/** PostgreSQL JSONB가 받지 못하는 NUL·잘린 UTF-16을 저장 전에 거절한다. */
+/** JSONB가 받지 못하는 UTF-16과 본문에 필요 없는 제어 문자를 저장 전에 거절한다. */
 function isDatabaseText(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index);
-    if (code === 0 || (code >= 0xdc00 && code <= 0xdfff)) return false;
+    if ((code < 32 && code !== 9 && code !== 10 && code !== 13) || (code >= 0xdc00 && code <= 0xdfff)) return false;
     if (code < 0xd800 || code > 0xdbff) continue;
     const next = value.charCodeAt(index + 1);
     if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
@@ -91,7 +91,7 @@ function isDatabaseText(value: string): boolean {
 
 function boundedText(value: unknown, maximum: number, minimum = 1): value is string {
   return typeof value === "string" && value.length <= maximum
-    && value.trim().length >= minimum && isDatabaseText(value);
+    && Array.from(value.trim()).length >= minimum && isDatabaseText(value);
 }
 
 export function parseClassroomConversationMessages(
