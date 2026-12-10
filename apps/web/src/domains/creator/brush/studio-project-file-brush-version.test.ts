@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
-import { parseStudioAutosave, serializeStudioAutosave, serializeStudioAutosaveBackup, type StudioAutosavePayload } from "../studio-autosave";
+import {
+  assertStudioAutosaveReaderSupported,
+  parseStudioAutosave,
+  serializeStudioAutosave,
+  serializeStudioAutosaveBackup,
+  StudioAutosaveUnsupportedVersionError,
+  type StudioAutosavePayload,
+} from "../studio-autosave";
 
 const V4_PIPELINE = "causal-deposit-v4-taper-spacing";
 const stroke = (pipeline: string) => ({
@@ -9,12 +16,12 @@ const stroke = (pipeline: string) => ({
   brushDynamics: { version: 1, depositPipeline: pipeline, seed: 123, spacingRatio: 0.2048 },
 });
 const page = (elements: unknown[]) => ({ id: "page-1", elements, bg: "#fff", bgGrad: null, canvasH: 900 });
-const project = (elements: unknown[]) => ({ version: 2, title: "Saved pencil", pagesList: [page(elements)] });
+const project = (elements: unknown[]) => ({ version: 2 as const, title: "Saved pencil", pagesList: [page(elements)] });
 
 describe("project file reader version for tapered station spacing", () => {
-  it("retains the new reader version in private autosave and rejects unknown future recovery data", () => {
+  it("stores tapered strokes in the V3 private autosave and public backup formats", () => {
     const element = stroke(V4_PIPELINE);
-    const source: StudioAutosavePayload = { ...project([element]), version: 2, savedAt: "2026-09-08T00:00:00.000Z" };
+    const source: StudioAutosavePayload = { ...project([element]), savedAt: "2026-09-08T00:00:00.000Z" };
     const saved = serializeStudioAutosave(source);
     expect(JSON.parse(saved).version).toBe(3);
     expect(JSON.parse(saved).pagesList).toBeUndefined();
@@ -24,7 +31,6 @@ describe("project file reader version for tapered station spacing", () => {
     const backup = JSON.parse(serializeStudioAutosaveBackup(source));
     expect(backup.version).toBe(3);
     expect(parseStudioProjectFile(backup).pagesList[0].elements).toEqual([element]);
-    expect(parseStudioAutosave(JSON.stringify({ ...source, version: 7 }))).toBeNull();
   });
   it("exports a new V4 stroke with its V3 file envelope without changing the stored stroke", () => {
     const element = stroke(V4_PIPELINE);
@@ -68,8 +74,51 @@ describe("project file reader version for tapered station spacing", () => {
     expect(JSON.parse(serializeStudioProjectFile(project([historicalStroke, shape]))).version).toBe(2);
   });
 
-  it("retains an explicit supported V3 envelope and rejects unknown file versions", () => {
+  it("retains an explicit supported V3 version even without tapered strokes", () => {
     expect(parseStudioProjectFile({ ...project([]), version: 3 }).version).toBe(3);
-    expect(() => parseStudioProjectFile({ ...project([stroke(V4_PIPELINE)]), version: 7 })).toThrow(/프로젝트/);
+  });
+
+  it("writes and reopens V7 when the document uses a per-page canvas width", () => {
+    const currentPage = { ...page([stroke(V4_PIPELINE)]), canvasW: 1080 };
+    const source: StudioAutosavePayload = {
+      ...project([]),
+      pagesList: [currentPage],
+      savedAt: "2026-09-08T00:00:00.000Z",
+    };
+    const expected = { version: 7, pagesList: [currentPage] };
+    const saved = JSON.parse(serializeStudioProjectFile(source));
+    expect(saved).toMatchObject(expected);
+    expect(parseStudioProjectFile(saved)).toMatchObject(expected);
+
+    const autosave = serializeStudioAutosave(source);
+    const envelope = JSON.parse(autosave);
+    expect(envelope).toMatchObject({
+      kind: "studio-authoring-geometry-autosave",
+      version: 7,
+      payload: expected,
+    });
+    expect(envelope).not.toHaveProperty("pagesList");
+    expect(parseStudioAutosave(autosave)).toMatchObject(expected);
+
+    const backup = JSON.parse(serializeStudioAutosaveBackup(source));
+    expect(backup).toMatchObject(expected);
+    expect(parseStudioProjectFile(backup)).toMatchObject(expected);
+  });
+
+  it("rejects V8 project files and autosaves without recovering them as older documents", () => {
+    const future = { ...project([stroke(V4_PIPELINE)]), version: 8 };
+    expect(() => parseStudioProjectFile(future)).toThrow(/프로젝트/);
+    expect(() => serializeStudioProjectFile(future)).toThrow(/프로젝트/);
+
+    const current = { ...future, version: 7 };
+    for (const candidate of [
+      future,
+      { kind: "studio-authoring-geometry-autosave", version: 8, payload: current },
+      { kind: "studio-authoring-geometry-autosave", version: 7, payload: future },
+    ]) {
+      const raw = JSON.stringify(candidate);
+      expect(parseStudioAutosave(raw)).toBeNull();
+      expect(() => assertStudioAutosaveReaderSupported(raw)).toThrow(StudioAutosaveUnsupportedVersionError);
+    }
   });
 });
