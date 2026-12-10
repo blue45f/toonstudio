@@ -91,6 +91,11 @@ export function useCharacterBackplate(h: CharacterBackplateHostView) {
   const [outline, setOutline] = useState(false);
   const [notice, setNotice] = useState<{ readonly tone: "info" | "bad"; readonly text: string } | null>(null);
   const [windowStatus, setWindowStatus] = useState<StudioLocalScreenShareStatus>("idle");
+  /** 창 영상의 픽셀 크기. 영상 요소가 메타데이터를 읽으면 레이어가 채운다. */
+  const [windowSize, setWindowSize] = useState<{ readonly width: number; readonly height: number } | null>(null);
+  /** 프레임 안에 비율을 지켜 담을 원천 크기(레이어와 투시선이 함께 쓴다). 컷은 컷 프레임을 그대로 채운다. */
+  const sourceSize = source?.kind === "image" ? { width: source.width, height: source.height }
+    : source?.kind === "window" ? windowSize : null;
   const [panelOpen, setPanelOpen] = useState(false);
   /** 셰이퍼의 Esc 처리기가 먼저 부른다: 패널이 열려 있으면 패널만 닫고 true. */
   const closePanel = () => {
@@ -202,7 +207,7 @@ export function useCharacterBackplate(h: CharacterBackplateHostView) {
 
   return {
     source, visible, setVisible, opacity, setOpacity, outline, setOutline, notice, setNotice,
-    cutAspect, cutAvailable, windowStatus, loadCut, loadImage, startWindow, stopWindow, clear,
+    cutAspect, cutAvailable, windowStatus, sourceSize, setWindowSize, loadCut, loadImage, startWindow, stopWindow, clear,
     panelOpen, setPanelOpen, closePanel,
   };
 }

@@ -56,6 +56,23 @@ export function containBackplateInFrame(
   };
 }
 
+/**
+ * 백플레이트가 실제로 놓이는 사각형(캔버스 정규화 좌표). 컷과 크기를 아직 모르는 창은 프레임을 그대로 채우고,
+ * 이미지 · 창은 비율을 유지해 담는다. 배경이 없어도 그 자리(출력 프레임)를 돌려줘 투시선이 늘 같은 사각형에 기댄다.
+ */
+export function resolveBackplateDisplayRect(input: {
+  readonly surfaceWidth: number;
+  readonly surfaceHeight: number;
+  readonly cutAspect: number | null;
+  readonly aspect: CharacterOutputAspect;
+  /** 원천 픽셀 크기. 컷 · 크기를 모르는 창 · 배경 없음은 null. */
+  readonly sourceSize: { readonly width: number; readonly height: number } | null;
+}): CharacterFrameRect {
+  const frame = resolveBackplateOutputFrame(input);
+  const size = input.sourceSize;
+  return size ? containBackplateInFrame(frame, input.surfaceWidth, input.surfaceHeight, size.width, size.height) : frame;
+}
+
 export interface BackplateRgba {
   readonly width: number;
   readonly height: number;
