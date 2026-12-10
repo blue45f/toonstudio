@@ -1,11 +1,13 @@
 import type { Page } from "playwright";
 
 export const CHARACTER_SHAPER_DIALOG = '[data-character-shaper="true"]';
-const CAMERA_SELECT_NAMES = ["부위·방향 확대 검사", "카메라 렌즈 초점거리", "카메라 조작 방식", "시선 추적 모드"];
+const CAMERA_SELECT_NAMES = ["부위·방향 확대 검사", "카메라 조작 방식", "시선 추적 모드"];
+/** 렌즈는 선택 상자가 아니라 초점거리를 보여 주는 알약 버튼이다(누르면 렌즈 창이 열린다). */
+const CAMERA_LENS_TOGGLE = '[data-testid="shaper-camera-lens-toggle"]';
 
 /** Outer overflow:hidden can hide broken children without increasing document.scrollWidth. */
 export async function mobileChromeBounds(page: Page, exportOpen: boolean, cameraExtrasOpen: boolean) {
-  return page.evaluate(({ dialogSelector, exportOpen, cameraExtrasOpen, expectedSelects }) => {
+  return page.evaluate(({ dialogSelector, exportOpen, cameraExtrasOpen, expectedSelects, lensToggleSelector }) => {
     const root = document.querySelector<HTMLElement>(`${dialogSelector} [data-character-shaper-surface]`);
     if (!root) throw new Error("character dialog surface missing");
     const frame = root.getBoundingClientRect();
@@ -17,7 +19,7 @@ export async function mobileChromeBounds(page: Page, exportOpen: boolean, camera
       ...(exportOpen ? ["[data-character-export-sheet] select"] : [
         '[aria-label="뷰포트 보기 설정"] button',
         '[data-testid="shaper-camera-extras-toggle"]',
-        ...(cameraExtrasOpen ? ["[data-character-camera-selects] select"] : []),
+        ...(cameraExtrasOpen ? ["[data-character-camera-selects] select", lensToggleSelector] : []),
         "[data-character-quality-trigger]",
       ]),
     ];
@@ -87,7 +89,7 @@ export async function mobileChromeBounds(page: Page, exportOpen: boolean, camera
       }
     }
     return { width: innerWidth, exportOpen, cameraExtrasOpen, controls, cameraBarBottom: barBounds?.bottom, canvasTop: canvasBounds?.top, canvasHeight: canvasBounds?.height, violations };
-  }, { dialogSelector: CHARACTER_SHAPER_DIALOG, exportOpen, cameraExtrasOpen, expectedSelects: CAMERA_SELECT_NAMES });
+  }, { dialogSelector: CHARACTER_SHAPER_DIALOG, exportOpen, cameraExtrasOpen, expectedSelects: CAMERA_SELECT_NAMES, lensToggleSelector: CAMERA_LENS_TOGGLE });
 }
 
 /** 실제 캔버스 바깥에 카메라 도구 공간을 예약하는지 안정된 resize 뒤에 확인한다. */
@@ -96,7 +98,7 @@ export async function cameraChromeBounds(page: Page, layout: "desktop" | "tablet
     document.querySelector(dialogSelector)?.getAttribute("data-character-shaper-layout") === layout,
   { dialogSelector: CHARACTER_SHAPER_DIALOG, layout });
   await page.waitForTimeout(300);
-  return page.evaluate(async ({ dialogSelector, expectedSelects }) => {
+  return page.evaluate(async ({ dialogSelector, expectedSelects, lensToggleSelector }) => {
     const root = document.querySelector<HTMLElement>(dialogSelector);
     const bars = root?.querySelectorAll<HTMLElement>("[data-character-shaper-camera-bar]");
     const bar = bars?.item(0);
@@ -117,8 +119,10 @@ export async function cameraChromeBounds(page: Page, layout: "desktop" | "tablet
     const canvasBounds = canvas.getBoundingClientRect();
     const cameraButtons = root.querySelectorAll<HTMLElement>('[aria-label="카메라 프리셋"] button');
     const cameraSelects = root.querySelectorAll<HTMLElement>("[data-character-camera-selects] select");
+    const lensToggles = root.querySelectorAll<HTMLElement>(lensToggleSelector);
     const violations: string[] = [];
-    const controls = [...cameraButtons, ...cameraSelects].map((control) => {
+    if (lensToggles.length !== 1) violations.push("렌즈 초점거리 버튼이 없거나 중복되었습니다.");
+    const controls = [...cameraButtons, ...cameraSelects, ...lensToggles].map((control) => {
       const bounds = control.getBoundingClientRect();
       if (!bar.contains(control)) violations.push("카메라 조작 도구가 예약된 bar 바깥에 있습니다.");
       return { name: control.getAttribute("aria-label") || control.textContent?.trim() || control.tagName,
@@ -141,5 +145,5 @@ export async function cameraChromeBounds(page: Page, layout: "desktop" | "tablet
     return { width: innerWidth, layout: root.getAttribute("data-character-shaper-layout"),
       cameraBarBottom: barBounds.bottom, canvasTop: canvasBounds.top,
       canvasWidth: canvasBounds.width, canvasHeight: canvasBounds.height, controls, violations };
-  }, { dialogSelector: CHARACTER_SHAPER_DIALOG, expectedSelects: CAMERA_SELECT_NAMES });
+  }, { dialogSelector: CHARACTER_SHAPER_DIALOG, expectedSelects: CAMERA_SELECT_NAMES, lensToggleSelector: CAMERA_LENS_TOGGLE });
 }

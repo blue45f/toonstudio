@@ -68,7 +68,7 @@ export function CharacterBackplateControls({ backplate, h, framing, hidden = fal
   const [message, setMessage] = useState<{ readonly tone: "good" | "bad"; readonly text: string } | null>(null);
   const { source, visible, opacity, outline, notice, windowStatus, loadImage, cutAspect, sourceSize } = backplate;
   const anchor = surface ? resolveBackplateDisplayRect({
-    surfaceWidth: surface.width, surfaceHeight: surface.height, cutAspect, aspect: framing.aspect, sourceSize,
+    surfaceWidth: surface.width, surfaceHeight: surface.height, cutAspect, aspect: framing.aspect, pixels: framing.pixels, sourceSize,
   }) : null;
   const cameraBusy = Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing) || h.status !== "ready";
 
