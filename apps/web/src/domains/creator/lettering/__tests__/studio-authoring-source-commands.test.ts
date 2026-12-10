@@ -14,7 +14,7 @@ vi.mock("../studio-procedural-svg-render", () => ({ buildStudioProceduralSvgAsse
 vi.mock("../studio-procedural-svg-selection", () => ({ planStudioSelectedProceduralBubbleMerge: vi.fn() }));
 const renderSource = vi.mocked(buildStudioProceduralSvgAsset);
 const mergePlan = vi.mocked(planStudioSelectedProceduralBubbleMerge);
-const source: StudioProceduralSvgSource = { version: 1, generatorVersion: 1, kind: "bubble",
+const source: Extract<StudioProceduralSvgSource, { kind: "bubble" }> = { version: 1, generatorVersion: 1, kind: "bubble",
   params: createDefaultEdProceduralBubbleParams("SelfTalk") };
 const changed: StudioProceduralSvgSource = { ...source, params: { ...source.params, normalLength: 65 } };
 const asset = buildSmartEditorBubbleAsset(changed.params);

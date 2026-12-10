@@ -10,6 +10,7 @@ import { reconcileStudioCrdtSceneGraphPages, studioCrdtElementToSceneElement } f
 import { applyStudioCrdtBg3dReaderUpdate, studioCrdtBg3dReaderMetadata, studioCrdtPeerSyncResponse } from "./studio-crdt-bg3d-reader-fence";
 import { STUDIO_CRDT_PROTOCOL_VERSION } from "./studio-crdt-protocol";
 import type { ImageEl } from "../studio-element-model";
+import type { PageState } from "../studio-page-state";
 
 const CAPS = ["procedural-svg.v1", "authoring-geometry.v1"];
 function pages(width = 1920, bubbleWidth = 240) {
@@ -24,6 +25,10 @@ function apply(source: StudioCrdtDocument, target: StudioCrdtDocument): void {
   applyStudioCrdtBg3dReaderUpdate(target, bytes, studioCrdtBg3dReaderMetadata(source), "work-a", false,
     { isActive: () => true, apply: () => target.applyUpdate(bytes) });
 }
+function restorePages(document: StudioCrdtDocument): PageState[] {
+  const baseline: PageState[] = [];
+  return reconcileStudioCrdtSceneGraphPages(baseline, [], document.getSceneElements(), document.getPages()).pages;
+}
 
 describe("편집 원본과 가로 대지의 실제 CRDT 전달", () => {
   it("참조 파일이 없는 새 참여자도 SVG 원본과 1920×1080 페이지를 복원한다", () => {
@@ -32,7 +37,7 @@ describe("편집 원본과 가로 대지의 실제 CRDT 전달", () => {
       const original = pages();
       publishStudioCrdtSceneGraphDiff(author, [], original);
       apply(author, peer);
-      const restored = reconcileStudioCrdtSceneGraphPages([], [], peer.getSceneElements(), peer.getPages()).pages;
+      const restored = restorePages(peer);
       expect(restored[0]).toMatchObject({ canvasW: 1920, canvasH: 1080 });
       expect(restored[0]?.elements).toEqual(original[0]?.elements);
       expect(() => assertStudioAuthoringDocument({ pagesList: restored })).not.toThrow();
@@ -48,12 +53,12 @@ describe("편집 원본과 가로 대지의 실제 CRDT 전달", () => {
       const first = pages(), edited = pages(1080, 360);
       publishStudioCrdtSceneGraphDiff(author, [], first); apply(author, peer);
       publishStudioCrdtSceneGraphDiff(author, first, edited); apply(author, peer);
-      let result = reconcileStudioCrdtSceneGraphPages([], [], peer.getSceneElements(), peer.getPages()).pages;
+      let result = restorePages(peer);
       expect(result[0]).toMatchObject({ canvasW: 1080 });
       const changed = result[0]?.elements[0];
       expect(changed && "src" in changed ? parseStudioProceduralSvgRenderUri(changed.src) : null).toMatchObject({ params: { width: 360 } });
       publishStudioCrdtSceneGraphDiff(author, edited, first); apply(author, peer);
-      result = reconcileStudioCrdtSceneGraphPages([], [], peer.getSceneElements(), peer.getPages()).pages;
+      result = restorePages(peer);
       expect(result[0]?.elements).toEqual(first[0]?.elements);
       publishStudioCrdtSceneGraphDiff(author, first, first.map((page) => ({ ...page, elements: [] }))); apply(author, peer);
       expect(peer.getSceneElements()).toHaveLength(0);

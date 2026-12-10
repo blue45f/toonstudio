@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { studioProceduralSvgRenderUri } from "@toonstudio/contracts/studio-procedural-svg";
 import { buildSmartEditorBubbleAsset } from "../lettering/studio-smart-editor-insertion";
 import { createDefaultEdProceduralBubbleParams } from "../lettering/studio-smart-editor-magic-suite";
-import type { ImageEl } from "../studio-element-model";
+import type { El } from "../studio-element-model";
 import { normalizeStudioProceduralSourceTransition, normalizeStudioProceduralDocumentTransition, studioAuthoringDocumentError } from "./studio-procedural-source-transition";
 
-function original(): ImageEl {
+function original(): Extract<El, { type: "image" }> {
   const asset = buildSmartEditorBubbleAsset(createDefaultEdProceduralBubbleParams());
   if (!asset.proceduralSvg) throw new Error("원본이 없습니다.");
   return { id: "source-a", type: "image", x: 20, y: 30, width: 240, height: 140, rotation: 12,

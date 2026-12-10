@@ -7,7 +7,7 @@ import type { LayerGroup } from "../studio-layers";
 
 export type StudioEditableFrameBuilder = typeof import("./studio-editable-frame-builder").buildStudioEditableFrame;
 
-export function withStudioProceduralSvgSource(element: ImageEl, asset: StudioSmartEditorAsset): ImageEl {
+export function withStudioProceduralSvgSource(element: ImageEl, asset: StudioSmartEditorAsset): Extract<El, { type: "image" }> {
   if (!asset.proceduralSvg) return element;
   const source = parseStudioProceduralSvgSource(asset.proceduralSvg);
   if (!source) throw new Error("벡터 편집 원본을 확인하지 못했어요.");
