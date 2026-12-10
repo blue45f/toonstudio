@@ -1,0 +1,1196 @@
+{
+  "schema": "toonstudio.tripo-prop-pack/1",
+  "status": "current",
+  "createdAt": "2026-12-03",
+  "description": "AI-generated, texture-painted VRM props with new stable prop IDs. Each GLB is re-framed so its contact point (head seat, grip centre or resting base) sits at the origin, in metres, +Y up and +Z front.",
+  "units": "metres",
+  "upAxis": "+Y",
+  "forwardAxis": "+Z",
+  "generator": {
+    "service": "Tripo Studio",
+    "operation": "text_to_model",
+    "plan": "paid subscription",
+    "family": "smart_mesh",
+    "modelVersion": "Nexus-v2.0-20260801",
+    "access": "Tripo Studio MCP connector on the repository owner's account"
+  },
+  "credits": {
+    "note": "Tripo Studio MCP does not report credit deductions; the pre-spend estimate for these 12 generations was 360–600 credits against an 800-credit cap."
+  },
+  "rights": {
+    "owner": "ToonStudio repository rights holder (see repository LICENSE)",
+    "basis": "Tripo Terms of User Agreement (last updated 2025-07-11) §5.2.2: paid-plan users hold the rights in the outputs they generate, including commercial use; generated on the repository owner's paid Tripo Studio subscription. §5.2.1 (free-plan outputs) does not apply.",
+    "license": "LicenseRef-ToonStudio-Proprietary",
+    "aiGenerated": true,
+    "commercialUse": true,
+    "attributionRequired": false,
+    "thirdPartyRedistribution": false,
+    "notCc0": true
+  },
+  "processing": {
+    "tools": [
+      "glTF-Transform 4.5.1",
+      "sharp 0.35.5 (libwebp)"
+    ],
+    "processedAt": "2026-12-03",
+    "texture": "base colour only, 2048² → 1024² WebP (EXT_texture_webp, quality 85)",
+    "geometry": "EXT_meshopt_compression decoded; KHR_mesh_quantization re-applied (int16 positions/normals, uint16 texcoords)",
+    "material": "single material, metallic 0, roughness 1, double-sided, no emissive, extras.toonspectrum_tintable = false",
+    "provenance": "asset.extras.provenance (schema toonstudio.tripo-prop-provenance/1) in every GLB"
+  },
+  "assets": [
+    {
+      "id": "gat",
+      "file": "tripo_gat.glb",
+      "label": "갓",
+      "en": "Korean gat (horsehair brimmed hat)",
+      "slot": "head",
+      "bytes": 144976,
+      "sha256": "ef0e426308c331dadbbb7889275d5e7efce7940888d0738c87f0ae3b74300135",
+      "triangles": 3749,
+      "vertices": 2661,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.19968,
+          -0.03452,
+          -0.19828
+        ],
+        [
+          0.19968,
+          0.13442,
+          0.19828
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "rotation": [],
+        "scale": 0.333,
+        "translation": [
+          0,
+          0.04995,
+          0
+        ],
+        "pinRotated": [
+          0,
+          -0.15,
+          0
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fixes": [
+        "widened the brim radially (raw radius 0.27–0.5 → 0.27–0.6) for the wide gat silhouette",
+        "uniform scale 0.333",
+        "translated by [0, 0.04995, 0] m so the contact point sits at the origin",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Tripo Studio",
+        "plan": "paid subscription",
+        "operation": "text_to_model",
+        "family": "smart_mesh",
+        "modelVersion": "Nexus-v2.0-20260801",
+        "settings": {
+          "texture": true,
+          "textureQuality": "standard",
+          "pbr": false,
+          "quad": false,
+          "faceLimit": 4000,
+          "symmetry": true
+        },
+        "taskId": "01a23b9c-dfac-7587-8cff-b6feccbd0a2b",
+        "modelId": "01a23b9d-81fe-739b-be55-99f5166bdcff",
+        "generatedAt": "2026-12-03",
+        "sha256": "e95249f5246dc35c0331d4a4bb41f47ab7d7bad5d8bdf0f9b9fb0b6259f85b7a",
+        "bytes": 790604,
+        "format": "glb (EXT_meshopt_compression, KHR_mesh_quantization)",
+        "prompt": "A traditional Korean gat hat: a wide flat round brim and a tall cylindrical crown with a flat top, all in matte black finely woven horsehair texture, no chin strap. Stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "Chromium WebGL (375×812, 단독·Sample·Shion VRM 착용 렌더)",
+        "notes": "단독 정면·후면과 Sample·Shion VRM의 기본 자세에서 부착 위치, 텍스처, 전신 표시를 확인했습니다."
+      }
+    },
+    {
+      "id": "binyeo",
+      "file": "tripo_binyeo.glb",
+      "label": "비녀",
+      "en": "Korean binyeo hairpin",
+      "slot": "head",
+      "bytes": 144472,
+      "sha256": "f33b988d986579d879f3313d2bccb4c0db98201c9d2decc57936d256337d6290",
+      "triangles": 3220,
+      "vertices": 2304,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.12467,
+          -0.02697,
+          -0.01493
+        ],
+        [
+          0.12922,
+          0.0308,
+          0.01048
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "rotation": [
+          {
+            "basis": {
+              "x": [
+                0.27741,
+                0.71653,
+                0.64002
+              ],
+              "y": [
+                -0.7287,
+                0.59107,
+                -0.34588
+              ],
+              "z": [
+                -0.62612,
+                -0.37041,
+                0.68612
+              ]
+            }
+          }
+        ],
+        "scale": 0.19,
+        "translation": [
+          0.00768,
+          -0.00234,
+          -0.00328
+        ],
+        "pinRotated": [
+          -0.04045,
+          0.01231,
+          0.01726
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fixes": [
+        "rotated so the pin axis runs along +X with the flower ornament at +X and its decorated face looking back (−Z)",
+        "uniform scale 0.19",
+        "translated by [0.00768, -0.00234, -0.00328] m so the contact point sits at the origin",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Tripo Studio",
+        "plan": "paid subscription",
+        "operation": "text_to_model",
+        "family": "smart_mesh",
+        "modelVersion": "Nexus-v2.0-20260801",
+        "settings": {
+          "texture": true,
+          "textureQuality": "standard",
+          "pbr": false,
+          "quad": false,
+          "faceLimit": 3000,
+          "symmetry": false
+        },
+        "taskId": "01a23b9c-e1c9-7cda-92b0-2e1176bac0ec",
+        "modelId": "01a23b9d-4559-78a8-9611-5c7596b31b62",
+        "generatedAt": "2026-12-03",
+        "sha256": "6d40c1b4668dec533af2e0535a6dda1520b3b886af5652ae230d901a80da6956",
+        "bytes": 697880,
+        "format": "glb (EXT_meshopt_compression, KHR_mesh_quantization)",
+        "prompt": "A traditional Korean binyeo hairpin: one long slender straight pin in polished gold, with a small round plum blossom ornament with a jade green bead at one end, the other end gently tapered. Stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "Chromium WebGL (800×800, 단독·Sample·Shion VRM 착용 렌더)",
+        "notes": "단독 정면·후면과 Sample·Shion VRM의 기본 자세에서 부착 위치, 텍스처, 전신 표시를 확인했습니다."
+      }
+    },
+    {
+      "id": "tiara",
+      "file": "tripo_tiara.glb",
+      "label": "티아라",
+      "en": "jewelled tiara",
+      "slot": "head",
+      "bytes": 286644,
+      "sha256": "26b4608c5a239b8efa9d1449e850439071b67bc3fbd11d754fa439f36025da42",
+      "triangles": 6216,
+      "vertices": 4645,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.10495,
+          -0.03423,
+          -0.07373
+        ],
+        [
+          0.10495,
+          0.10983,
+          0.08633
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "rotation": [
+          {
+            "axis": "y",
+            "deg": -90
+          }
+        ],
+        "scale": 0.21,
+        "translation": [
+          0,
+          0.0378,
+          0.0063
+        ],
+        "pinRotated": [
+          0,
+          -0.18,
+          -0.03
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fixes": [
+        "rotated -90° about Y",
+        "uniform scale 0.21",
+        "translated by [0, 0.0378, 0.0063] m so the contact point sits at the origin",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Tripo Studio",
+        "plan": "paid subscription",
+        "operation": "text_to_model",
+        "family": "smart_mesh",
+        "modelVersion": "Nexus-v2.0-20260801",
+        "settings": {
+          "texture": true,
+          "textureQuality": "standard",
+          "pbr": false,
+          "quad": false,
+          "faceLimit": 6000,
+          "symmetry": true
+        },
+        "taskId": "01a23b98-5b29-7c45-bece-f2e0d8f73a35",
+        "modelId": "01a23b98-d4fd-7b0d-9ab8-ba3a352c549d",
+        "generatedAt": "2026-12-03",
+        "sha256": "d0df2b040959b8dc490d09c23968c5e26efc5bd8ae75fab440c2e95b6eeb73fb",
+        "bytes": 1172816,
+        "format": "glb (EXT_meshopt_compression, KHR_mesh_quantization)",
+        "prompt": "A small princess tiara: a slim silver band with an arched front crest, five pale pink gems and small swirl ornaments, worn on top of the head. Stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "Chromium WebGL (800×800, 단독·Sample·Shion VRM 착용 렌더)",
+        "notes": "단독 정면·후면과 Sample·Shion VRM의 기본 자세에서 부착 위치, 텍스처, 전신 표시를 확인했습니다."
+      }
+    },
+    {
+      "id": "strawHat",
+      "file": "tripo_straw_hat.glb",
+      "label": "밀짚모자",
+      "en": "straw sun hat",
+      "slot": "head",
+      "bytes": 175592,
+      "sha256": "058e35798b4b674a44a11cc91efa6e16b6fb98d6f4e96fe6ec9abe3d5129f8e0",
+      "triangles": 4281,
+      "vertices": 4127,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.20707,
+          -0.02301,
+          -0.1999
+        ],
+        [
+          0.20702,
+          0.0842,
+          0.1999
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "rotation": [
+          {
+            "axis": "z",
+            "deg": 18.15
+          }
+        ],
+        "scale": 0.4,
+        "translation": [
+          -0.008,
+          0.008,
+          0
+        ],
+        "pinRotated": [
+          0.02,
+          -0.02,
+          0
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fixes": [
+        "rotated +18.15° about Z",
+        "uniform scale 0.4",
+        "translated by [-0.008, 0.008, 0] m so the contact point sits at the origin",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)",
+        "repaired 64 branching edges, removing 68 overlapping or non-continuous faces; retained source UVs and texture"
+      ],
+      "source": {
+        "service": "Tripo Studio",
+        "plan": "paid subscription",
+        "operation": "text_to_model",
+        "family": "smart_mesh",
+        "modelVersion": "Nexus-v2.0-20260801",
+        "settings": {
+          "texture": true,
+          "textureQuality": "standard",
+          "pbr": false,
+          "quad": false,
+          "faceLimit": 5000,
+          "symmetry": true
+        },
+        "taskId": "01a23b9e-b467-71b0-b449-9b402d92461e",
+        "modelId": "01a23ba0-0202-7d97-8702-ab82e28c7f19",
+        "generatedAt": "2026-12-03",
+        "sha256": "3201548ff821f73ec673d1430556b656443ee683c085fc8c8ebdbe9fd6f07e4b",
+        "bytes": 719228,
+        "format": "glb (EXT_meshopt_compression, KHR_mesh_quantization)",
+        "prompt": "A summer straw hat: a wide round brim and a rounded crown woven from light golden straw, with a red ribbon band around the base of the crown. Stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "Chromium WebGL (375×812, 단독·Sample·Shion VRM 착용 렌더)",
+        "notes": "단독 정면·후면과 Sample·Shion VRM의 기본 자세에서 부착 위치, 텍스처, 전신 표시를 확인했습니다."
+      }
+    },
+    {
+      "id": "gradCap",
+      "file": "tripo_grad_cap.glb",
+      "label": "학사모",
+      "en": "graduation mortarboard cap",
+      "slot": "head",
+      "bytes": 47912,
+      "sha256": "a66ff0e6afca622181eedd1da2fcd3143237f9be3a983177ced2cd4bd1536bd3",
+      "triangles": 824,
+      "vertices": 739,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.15229,
+          -0.02155,
+          -0.15992
+        ],
+        [
+          0.16529,
+          0.10034,
+          0.15992
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "rotation": [
+          {
+            "axis": "z",
+            "deg": -13
+          },
+          {
+            "axis": "y",
+            "deg": 180
+          }
+        ],
+        "scale": 0.32,
+        "translation": [
+          0.032,
+          0.0256,
+          0
+        ],
+        "pinRotated": [
+          -0.1,
+          -0.08,
+          0
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fixes": [
+        "rotated -13° about Z, then +180° about Y",
+        "cut away the stand-in head below the cap rim (1300 triangles) and levelled the rim edge",
+        "uniform scale 0.32",
+        "translated by [0.032, 0.0256, 0] m so the contact point sits at the origin",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)",
+        "removed the remaining stand-in head and ornaments below the board, anchored the tassel cord to the board, and set the cap hem at the contact origin"
+      ],
+      "source": {
+        "service": "Tripo Studio",
+        "plan": "paid subscription",
+        "operation": "text_to_model",
+        "family": "smart_mesh",
+        "modelVersion": "Nexus-v2.0-20260801",
+        "settings": {
+          "texture": true,
+          "textureQuality": "standard",
+          "pbr": false,
+          "quad": false,
+          "faceLimit": 3000,
+          "symmetry": false
+        },
+        "taskId": "01a23b9e-b6bc-77c4-99ad-5563a4099178",
+        "modelId": "01a23b9f-564c-7e1b-9faa-30f276f05cf8",
+        "generatedAt": "2026-12-03",
+        "sha256": "8a07f200c9781e3131fe1bdafb0c55caa850a01a885a1542cecc1eff3b089dc5",
+        "bytes": 356092,
+        "format": "glb (EXT_meshopt_compression, KHR_mesh_quantization)",
+        "prompt": "A graduation cap (mortarboard): a flat square black board on top of a round black skullcap, a small button at the center of the board, and a short gold tassel hanging down over one side. Stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "Chromium WebGL (800×800, 단독·Sample·Shion VRM 착용 렌더)",
+        "notes": "단독 정면·후면과 Sample·Shion VRM의 기본 자세에서 부착 위치, 텍스처, 전신 표시를 확인했습니다.술끈이 모자 판에 연결되고 잔여 형상이 앞머리를 가리지 않는지 확인했습니다."
+      }
+    },
+    {
+      "id": "bunnyEars",
+      "file": "tripo_bunny_ear_headband.glb",
+      "label": "토끼 귀 머리띠",
+      "en": "bunny-ear headband",
+      "slot": "head",
+      "bytes": 177976,
+      "sha256": "5e415836aee10ffa1ebd6afdce6f3d9ccabe1f1fd838bb0b1384d2903e7110b1",
+      "triangles": 5277,
+      "vertices": 3240,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.12665,
+          -0.12386,
+          -0.05601
+        ],
+        [
+          0.12665,
+          0.16371,
+          0.02433
+        ]
+      ],
+      "contactAnchor": {
+        "id": "surface",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "rotation": [
+          {
+            "axis": "y",
+            "deg": -90
+          }
+        ],
+        "scale": 0.36,
+        "translation": [
+          0,
+          -0.0162,
+          -0.01584
+        ],
+        "pinRotated": [
+          0,
+          0.045,
+          0.044
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fixes": [
+        "shortened everything below raw y -0.191 ×0.35 along Y (the band reached below the ears; its ends now stop near eye level)",
+        "rotated -90° about Y",
+        "uniform scale 0.36",
+        "translated by [0, -0.0162, -0.01584] m so the contact point sits at the origin",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Tripo Studio",
+        "plan": "paid subscription",
+        "operation": "text_to_model",
+        "family": "smart_mesh",
+        "modelVersion": "Nexus-v2.0-20260801",
+        "settings": {
+          "texture": true,
+          "textureQuality": "standard",
+          "pbr": false,
+          "quad": false,
+          "faceLimit": 5000,
+          "symmetry": true
+        },
+        "taskId": "01a23ba0-44a9-75a4-bbcd-cd3f136308da",
+        "modelId": "01a23ba0-d68d-722d-b79a-7f4ca1644cb7",
+        "generatedAt": "2026-12-03",
+        "sha256": "4e12b07491655457663b7ac567d2344e966e7a28246d89585c4421e7a03ba172",
+        "bytes": 718272,
+        "format": "glb (EXT_meshopt_compression, KHR_mesh_quantization)",
+        "prompt": "A bunny ear headband: a thin pastel pink headband arc with two tall upright white rabbit ears with pink inner ears standing on top. Stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "Chromium WebGL (375×812, 단독·Sample·Shion VRM 착용 렌더)",
+        "notes": "단독 정면·후면과 Sample·Shion VRM의 기본 자세에서 부착 위치, 텍스처, 전신 표시를 확인했습니다."
+      }
+    },
+    {
+      "id": "rose",
+      "file": "tripo_long_stem_rose.glb",
+      "label": "장미 한 송이",
+      "en": "long-stem rose",
+      "slot": "hand",
+      "bytes": 156516,
+      "sha256": "b07817745e5d761ed91485ab586f0fd7f3e6f303b06b4d0fcf404f5346f2b5a0",
+      "triangles": 4199,
+      "vertices": 4319,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.03786,
+          -0.21554,
+          -0.03885
+        ],
+        [
+          0.04234,
+          0.06638,
+          0.04217
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          -0.08,
+          0
+        ]
+      },
+      "transform": {
+        "rotation": [],
+        "scale": 0.083,
+        "translation": [
+          0.00224,
+          0.0249,
+          0.00166
+        ],
+        "pinRotated": [
+          -0.027,
+          -0.3,
+          -0.02
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fixes": [
+        "lengthened the stem below raw y -0.3 ×13 and moved the leaf 0.488 (raw) down the new stem",
+        "uniform scale 0.083",
+        "translated by [0.00224, 0.0249, 0.00166] m so the contact point sits at the origin",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)",
+        "repaired 25 branching edges, removing 24 overlapping or non-continuous faces; retained source UVs and texture"
+      ],
+      "source": {
+        "service": "Tripo Studio",
+        "plan": "paid subscription",
+        "operation": "text_to_model",
+        "family": "smart_mesh",
+        "modelVersion": "Nexus-v2.0-20260801",
+        "settings": {
+          "texture": true,
+          "textureQuality": "standard",
+          "pbr": false,
+          "quad": false,
+          "faceLimit": 5000,
+          "symmetry": false
+        },
+        "taskId": "01a23ba0-47a2-72a4-b21a-f519adc74957",
+        "modelId": "01a23ba0-de30-76d3-9240-9e4c06dd465e",
+        "generatedAt": "2026-12-03",
+        "sha256": "b66dcd5976962d2b765c8d5c38accebaba4b1212528e528780497b40e32143e7",
+        "bytes": 510860,
+        "format": "glb (EXT_meshopt_compression, KHR_mesh_quantization)",
+        "prompt": "A single long-stemmed red rose: one blooming red rose head with layered petals, a straight green stem with two leaves. Stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "Chromium WebGL (800×800, 단독·Sample·Shion VRM 착용 렌더)",
+        "notes": "단독 정면·후면과 Sample·Shion VRM의 기본 자세에서 부착 위치, 텍스처, 전신 표시를 확인했습니다."
+      }
+    },
+    {
+      "id": "giftBox",
+      "file": "tripo_gift_box.glb",
+      "label": "선물 상자",
+      "en": "wrapped gift box",
+      "slot": "hand",
+      "bytes": 172964,
+      "sha256": "07f1da877ab56a60a82dc5091d2487dcf0508945265fc43ca2ebd5bd19340582",
+      "triangles": 3682,
+      "vertices": 3149,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.07974,
+          -0.00055,
+          -0.07905
+        ],
+        [
+          0.07974,
+          0.19935,
+          0.08062
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "rotation": [],
+        "scale": 0.2,
+        "translation": [
+          0,
+          0.0994,
+          0
+        ],
+        "pinRotated": [
+          0,
+          -0.497,
+          0
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fixes": [
+        "uniform scale 0.2",
+        "translated by [0, 0.0994, 0] m so the contact point sits at the origin",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)"
+      ],
+      "source": {
+        "service": "Tripo Studio",
+        "plan": "paid subscription",
+        "operation": "text_to_model",
+        "family": "smart_mesh",
+        "modelVersion": "Nexus-v2.0-20260801",
+        "settings": {
+          "texture": true,
+          "textureQuality": "standard",
+          "pbr": false,
+          "quad": false,
+          "faceLimit": 4000,
+          "symmetry": true
+        },
+        "taskId": "01a23b98-5d1d-7cba-bf84-9a4f7e1cac80",
+        "modelId": "01a23b98-f7f5-74ee-9e47-38fd659d8eec",
+        "generatedAt": "2026-12-03",
+        "sha256": "a89a830d289e9e9b59fa3a5e199437828ec4aac64f8299fc82b90f57738b6140",
+        "bytes": 728940,
+        "format": "glb (EXT_meshopt_compression, KHR_mesh_quantization)",
+        "prompt": "A small hand-held gift box, cube shaped, wrapped in pastel mint paper with a red satin ribbon crossing on all sides and a big bow on top. Stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "Chromium WebGL (375×812, 단독·Sample·Shion VRM 착용 렌더)",
+        "notes": "단독 정면·후면과 Sample·Shion VRM의 기본 자세에서 부착 위치, 텍스처, 전신 표시를 확인했습니다."
+      }
+    },
+    {
+      "id": "briefcase",
+      "file": "tripo_briefcase.glb",
+      "label": "서류 가방",
+      "en": "leather briefcase",
+      "slot": "hand",
+      "bytes": 129300,
+      "sha256": "64cf9e5ae21f3b40ae8eb1937f8704ccc1b09510b40b96c9c9047d717bd88510",
+      "triangles": 3007,
+      "vertices": 3257,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.1999,
+          -0.32074,
+          -0.03915
+        ],
+        [
+          0.1999,
+          0.00874,
+          0.07355
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "rotation": [
+          {
+            "axis": "y",
+            "deg": -90
+          }
+        ],
+        "scale": 0.4,
+        "translation": [
+          0,
+          -0.156,
+          0.0172
+        ],
+        "pinRotated": [
+          0,
+          0.39,
+          -0.043
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fixes": [
+        "rotated -90° about Y",
+        "uniform scale 0.4",
+        "translated by [0, -0.156, 0.0172] m so the contact point sits at the origin",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)",
+        "repaired 12 branching edges, removing 10 overlapping or non-continuous faces; retained source UVs and texture"
+      ],
+      "source": {
+        "service": "Tripo Studio",
+        "plan": "paid subscription",
+        "operation": "text_to_model",
+        "family": "smart_mesh",
+        "modelVersion": "Nexus-v2.0-20260801",
+        "settings": {
+          "texture": true,
+          "textureQuality": "standard",
+          "pbr": false,
+          "quad": false,
+          "faceLimit": 3000,
+          "symmetry": true
+        },
+        "taskId": "01a23ba1-f181-799a-8246-39bfa937612c",
+        "modelId": "01a23ba2-abc1-7268-a6b4-7d7abe89eabf",
+        "generatedAt": "2026-12-03",
+        "sha256": "527725824913328bb6fe2680f02c72f0cba8efcf958914c9b9b0b2ef0a21f075",
+        "bytes": 514144,
+        "format": "glb (EXT_meshopt_compression, KHR_mesh_quantization)",
+        "prompt": "A slim business briefcase: a dark brown leather rectangular case with rounded edges, a single carry handle on the top edge, two gold clasps on the front. Stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "Chromium WebGL (800×800, 단독·Sample·Shion VRM 착용 렌더)",
+        "notes": "단독 정면·후면과 Sample·Shion VRM의 기본 자세에서 부착 위치, 텍스처, 전신 표시를 확인했습니다."
+      }
+    },
+    {
+      "id": "shoppingBag",
+      "file": "tripo_shopping_bag.glb",
+      "label": "쇼핑백",
+      "en": "paper shopping bag",
+      "slot": "hand",
+      "bytes": 124900,
+      "sha256": "493dc17e22eedb6d3bc67276083ac2c754ebfea0e3adaef2db445a0e7e1e57da",
+      "triangles": 2976,
+      "vertices": 3719,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.14858,
+          -0.4115,
+          -0.09301
+        ],
+        [
+          0.14858,
+          0.0083,
+          0.09301
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "rotation": [
+          {
+            "axis": "y",
+            "deg": -90
+          }
+        ],
+        "scale": 0.42,
+        "translation": [
+          0,
+          -0.2016,
+          0
+        ],
+        "pinRotated": [
+          0,
+          0.48,
+          0
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fixes": [
+        "rotated -90° about Y",
+        "uniform scale 0.42",
+        "translated by [0, -0.2016, 0] m so the contact point sits at the origin",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)",
+        "repaired 2 branching edges, removing 10 overlapping or non-continuous faces; retained source UVs and texture"
+      ],
+      "source": {
+        "service": "Tripo Studio",
+        "plan": "paid subscription",
+        "operation": "text_to_model",
+        "family": "smart_mesh",
+        "modelVersion": "Nexus-v2.0-20260801",
+        "settings": {
+          "texture": true,
+          "textureQuality": "standard",
+          "pbr": false,
+          "quad": false,
+          "faceLimit": 3000,
+          "symmetry": true
+        },
+        "taskId": "01a23ba1-f3cb-7207-be93-4db583db87d8",
+        "modelId": "01a23ba2-c8c9-712a-90c0-69de9ddf2a18",
+        "generatedAt": "2026-12-03",
+        "sha256": "4f6187759bb42f9ed3e78106a75c07a73dedfd1bd6a349825ef8789c13495760",
+        "bytes": 480320,
+        "format": "glb (EXT_meshopt_compression, KHR_mesh_quantization)",
+        "prompt": "A paper shopping bag: an upright rectangular bag in pastel pink paper with a folded top edge and two loop rope handles rising from the top. Stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "Chromium WebGL (375×812, 단독·Sample·Shion VRM 착용 렌더)",
+        "notes": "단독 정면·후면과 Sample·Shion VRM의 기본 자세에서 부착 위치, 텍스처, 전신 표시를 확인했습니다."
+      }
+    },
+    {
+      "id": "archeryBow",
+      "file": "tripo_recurve_bow.glb",
+      "label": "활",
+      "en": "recurve bow",
+      "slot": "hand",
+      "bytes": 269316,
+      "sha256": "e682af7422c37a0512088f8cf3fba3c36623d3da3380c3734f48788f4b12b991",
+      "triangles": 4168,
+      "vertices": 5572,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.02835,
+          -0.48373,
+          -0.22733
+        ],
+        [
+          0.0549,
+          0.61573,
+          0.08311
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0.007,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "rotation": [
+          {
+            "axis": "y",
+            "deg": -90
+          }
+        ],
+        "scale": 1.1,
+        "translation": [
+          0.0165,
+          0.066,
+          -0.132
+        ],
+        "pinRotated": [
+          -0.015,
+          -0.06,
+          0.12
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fixes": [
+        "removed 4 detached component(s) (318 triangles)",
+        "rotated -90° about Y",
+        "uniform scale 1.1",
+        "translated by [0.0165, 0.066, -0.132] m so the contact point sits at the origin",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)",
+        "repaired 2 branching edges, removing 1 overlapping or non-continuous faces; retained source UVs and texture"
+      ],
+      "source": {
+        "service": "Tripo Studio",
+        "plan": "paid subscription",
+        "operation": "text_to_model",
+        "family": "smart_mesh",
+        "modelVersion": "Nexus-v2.0-20260801",
+        "settings": {
+          "texture": true,
+          "textureQuality": "standard",
+          "pbr": false,
+          "quad": false,
+          "faceLimit": 4000,
+          "symmetry": false
+        },
+        "taskId": "01a23ba3-a84e-71b8-b0a6-41470e141275",
+        "modelId": "01a23ba4-4a80-733f-baf7-02ee5ce1db3e",
+        "generatedAt": "2026-12-03",
+        "sha256": "f2faaa07b29fce5dd81d62d361c1bfc577139671f2256ca166be5d733fa9c528",
+        "bytes": 1059712,
+        "format": "glb (EXT_meshopt_compression, KHR_mesh_quantization)",
+        "prompt": "A wooden archery recurve bow held upright: one curved light brown wooden bow with a dark leather-wrapped grip in the middle, gently recurved tips, and a thin taut string connecting both tips, no arrow. Stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "Chromium WebGL (800×800, 단독·Sample·Shion VRM 착용 렌더)",
+        "notes": "단독 정면·후면과 Sample·Shion VRM의 기본 자세에서 부착 위치, 텍스처, 전신 표시를 확인했습니다.기본 자세에서 활이 세로로 놓이고 활줄이 팔 바깥으로 지나가는 것을 확인했습니다."
+      }
+    },
+    {
+      "id": "teddyBear",
+      "file": "tripo_teddy_bear.glb",
+      "label": "곰 인형",
+      "en": "teddy bear",
+      "slot": "hand",
+      "bytes": 202468,
+      "sha256": "c0feae20b33eed306c4a295eb416a944477aeb3d38da0449b9bcd4fd887d3195",
+      "triangles": 5219,
+      "vertices": 4975,
+      "texture": {
+        "width": 1024,
+        "height": 1024,
+        "mimeType": "image/webp"
+      },
+      "bounds": [
+        [
+          -0.09464,
+          6e-05,
+          -0.09401
+        ],
+        [
+          0.09464,
+          0.25994,
+          0.09401
+        ]
+      ],
+      "contactAnchor": {
+        "id": "primary",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "transform": {
+        "rotation": [
+          {
+            "axis": "y",
+            "deg": -90
+          }
+        ],
+        "scale": 0.26,
+        "translation": [
+          0,
+          0.13,
+          0
+        ],
+        "pinRotated": [
+          0,
+          -0.5,
+          0
+        ],
+        "pinTarget": [
+          0,
+          0,
+          0
+        ]
+      },
+      "fixes": [
+        "rotated -90° about Y",
+        "uniform scale 0.26",
+        "translated by [0, 0.13, 0] m so the contact point sits at the origin",
+        "base colour texture 2048x2048 image/jpeg → 1024x1024 image/webp (quality 85)",
+        "KHR_mesh_quantization (positions int16, normals int16, texcoords uint16)",
+        "repaired 4 branching edges, removing 4 overlapping or non-continuous faces; retained source UVs and texture"
+      ],
+      "source": {
+        "service": "Tripo Studio",
+        "plan": "paid subscription",
+        "operation": "text_to_model",
+        "family": "smart_mesh",
+        "modelVersion": "Nexus-v2.0-20260801",
+        "settings": {
+          "texture": true,
+          "textureQuality": "standard",
+          "pbr": false,
+          "quad": false,
+          "faceLimit": 5000,
+          "symmetry": true
+        },
+        "taskId": "01a23ba3-aa49-7d15-872f-fb65021412e2",
+        "modelId": "01a23ba4-6d8f-753e-8561-7e17d4f52554",
+        "generatedAt": "2026-12-03",
+        "sha256": "bffd0dd826b729eead6912979eaff620387b5779da3de24f2af5c346f576587a",
+        "bytes": 670860,
+        "format": "glb (EXT_meshopt_compression, KHR_mesh_quantization)",
+        "prompt": "A small plush teddy bear toy sitting upright: soft light brown fabric, round head with small round ears, black button eyes and nose, a red ribbon bow around the neck. Stylized Korean webtoon anime prop, clean readable silhouette, slightly chunky proportions readable at character scale, single solid object centered at origin, no base, no floor, no text, no logo, no characters. Flat cel-shade friendly color blocks, uniform albedo, no baked lighting, no shadows, no highlights."
+      },
+      "qa": {
+        "verdict": "selectable",
+        "checkedAt": "2026-12-10",
+        "method": "Chromium WebGL (375×812, 단독·Sample·Shion VRM 착용 렌더)",
+        "notes": "단독 정면·후면과 Sample·Shion VRM의 기본 자세에서 부착 위치, 텍스처, 전신 표시를 확인했습니다."
+      }
+    }
+  ]
+}

@@ -238,6 +238,13 @@ describe("머리 소품의 face/bone socket 의미 계약", () => {
     "hairpin_painted_v1",
     "blender_tactical_helmet",
     "blender_wizard_hat",
+    // Tripo 채색 소품 팩: 머리 뼈 기준이며 실제 자리는 머리 표면 실측 소켓이 정한다.
+    "gat",
+    "binyeo",
+    "tiara",
+    "strawHat",
+    "gradCap",
+    "bunnyEars",
   ] as const;
   // 저장된 문서에 남아 있는 원본 ID는 신규 목록에서 빠져도 개정과 같은 소켓 의미를 유지한다.
   const LEGACY_FACE_WEAR_IDS = ["blender_fox_mask", "faceMask", "eyepatch", "goggles"] as const;

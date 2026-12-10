@@ -116,6 +116,21 @@ export const PAINTED_PROP_GLTF_URLS = Object.freeze({
   quiver: "/assets/3d/meshy-painted-v1/painted_arrow_quiver.glb",
 } as const satisfies Readonly<Partial<Record<OriginalVrmPropId, PropGltfAssetUrl>>>);
 
+const TRIPO_PROP_GLTF_URLS: Readonly<Record<string, PropGltfAssetUrl>> = Object.freeze({
+  gat: "/assets/3d/tripo_gat.glb",
+  binyeo: "/assets/3d/tripo_binyeo.glb",
+  tiara: "/assets/3d/tripo_tiara.glb",
+  strawHat: "/assets/3d/tripo_straw_hat.glb",
+  gradCap: "/assets/3d/tripo_grad_cap.glb",
+  bunnyEars: "/assets/3d/tripo_bunny_ear_headband.glb",
+  rose: "/assets/3d/tripo_long_stem_rose.glb",
+  giftBox: "/assets/3d/tripo_gift_box.glb",
+  briefcase: "/assets/3d/tripo_briefcase.glb",
+  shoppingBag: "/assets/3d/tripo_shopping_bag.glb",
+  archeryBow: "/assets/3d/tripo_recurve_bow.glb",
+  teddyBear: "/assets/3d/tripo_teddy_bear.glb",
+});
+
 type PaintedPropOriginalId = keyof typeof PAINTED_PROP_GLTF_URLS;
 export type PaintedPropRevisionId = `${PaintedPropOriginalId}_painted_v1`;
 
@@ -149,10 +164,10 @@ export function paintedVrmPropRevisionId(id: string): string {
 
 /**
  * 생성 AI로 만든 에셋을 쓰는 소품 ID인지 알려 준다. 채색 팩은 26종 모두 Meshy AI 산출물이다(팩 폴더
- * painted-prop-manifest.json의 `rights.aiGenerated`). 권리·출처를 요약하는 화면이 "AI 생성"으로 알리는 근거다.
+ * painted-prop-manifest.json의 `rights.aiGenerated`). Tripo 소품 12종도 별도 팩에서 같은 표시를 쓴다. 권리·출처를 요약하는 화면이 "AI 생성"으로 알리는 근거다.
  */
 export function isAiGeneratedVrmPropId(id: string): boolean {
-  return paintedVrmPropOriginalId(id) !== id;
+  return paintedVrmPropOriginalId(id) !== id || Object.hasOwn(TRIPO_PROP_GLTF_URLS, id);
 }
 
 /** 원본 정의의 부착 본·앵커·그립·맞춤 프로필을 물려받는 채색 개정 정의. 채색 개정이 없으면 undefined. */
@@ -171,6 +186,6 @@ export function paintedPropRevision(def: PropDef): PropDef | undefined {
 const PROCEDURAL_PROP_GEOMETRY_SOURCE = Object.freeze({ kind: "procedural" } as const);
 
 export function geometrySourceForPropId(id: string): PropGeometrySource {
-  const url = (BLENDER_PROP_GLTF_URLS as Readonly<Record<string, PropGltfAssetUrl>>)[id];
+  const url = (BLENDER_PROP_GLTF_URLS as Readonly<Record<string, PropGltfAssetUrl>>)[id] ?? TRIPO_PROP_GLTF_URLS[id];
   return url ? Object.freeze({ kind: "gltf" as const, url }) : PROCEDURAL_PROP_GEOMETRY_SOURCE;
 }
