@@ -160,6 +160,10 @@ export function StudioKonvaTextNode({
   if (shapeLayout) {
     const fontFamily = el.font ?? "Pretendard, sans-serif";
     const fontStyle = el.fontStyle ?? "bold";
+    const gradient = el.fillType === "gradient"
+      ? el.gradient ?? legacyTextGradientToSpec(el.gradientColorStart, el.gradientColorEnd, el.gradientDirection)
+      : null;
+    const shadowEnabled = !!el.shadowColor && (el.shadowOpacity ?? 0) > 0;
     return (
       <KGroup
         studioElementId={el.id}
@@ -173,24 +177,36 @@ export function StudioKonvaTextNode({
         {...interactionProps}
         draggable={false}
       >
-        {shapeLayout.lines.map((line, index) => (
-          <KText
-            key={`${line.y}-${index}`}
-            text={line.text}
-            x={line.x - shapeLayout.originX}
-            y={line.y - shapeLayout.originY}
-            width={Math.max(1, line.width)}
-            wrap="none"
-            fontSize={el.fontSize}
-            fill={el.fillType === "gradient" ? undefined : el.fill}
-            stroke={el.stroke}
-            strokeWidth={el.strokeWidth ?? 0}
-            fillAfterStrokeEnabled={el.paintOrder !== "fill"}
-            fontFamily={fontFamily}
-            fontStyle={fontStyle}
-            letterSpacing={letterSpacingForWrap}
-          />
-        ))}
+        {shapeLayout.lines.map((line, index) => {
+          const x = line.x - shapeLayout.originX;
+          const y = line.y - shapeLayout.originY;
+          return (
+            <KText
+              key={`${line.y}-${index}`}
+              text={line.text}
+              x={x}
+              y={y}
+              width={Math.max(1, line.width)}
+              wrap="none"
+              fontSize={el.fontSize}
+              fill={gradient ? undefined : el.fill}
+              {...konvaGradientProps(gradient, { x: -x, y: -y, width: shapeLayout.width, height: shapeLayout.height })}
+              stroke={el.stroke}
+              strokeWidth={el.strokeWidth ?? 0}
+              fillAfterStrokeEnabled={el.paintOrder !== "fill"}
+              lineJoin="round"
+              fontFamily={fontFamily}
+              fontStyle={fontStyle}
+              letterSpacing={letterSpacingForWrap}
+              shadowColor={el.shadowColor}
+              shadowBlur={el.shadowBlur}
+              shadowOffsetX={el.shadowOffsetX}
+              shadowOffsetY={el.shadowOffsetY}
+              shadowOpacity={el.shadowOpacity}
+              shadowEnabled={shadowEnabled}
+            />
+          );
+        })}
       </KGroup>
     );
   }
