@@ -45,7 +45,7 @@ import {
 import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
 import { verifyStudioServiceStatusAccess } from "./lib/studio-drawing-readiness-service-status";
 import { assertStudioFilterCanonicalEvidence, assertStudioFilterCanonicalUnchanged, assertStudioFilterRecoveryUnchanged } from "./lib/studio-filter-canonical-evidence";
-import { studioFilterComparisonBandHeight, studioFilterDocumentClip } from "./lib/studio-filter-comparison-region";
+import { studioFilterComparisonBandSize, studioFilterDocumentClip } from "./lib/studio-filter-comparison-region";
 import { installStudioFilterConnectionFault } from "./lib/studio-filter-connection-fault";
 import {
   nudgeFirstParameterSlider, prepareStudioFilterGalleryForVerification,
@@ -363,9 +363,9 @@ async function compareScreenshotPixels(
   first: Buffer,
   second: Buffer,
   channelTolerance = 2,
-  comparisonHeight: number | null = null,
+  comparisonSize?: { width: number; height: number },
 ): Promise<PixelDiff> {
-  return page.evaluate(async ({ firstBase64, secondBase64, tolerance, requestedHeight }) => {
+  return page.evaluate(async ({ firstBase64, secondBase64, tolerance, requestedSize }) => {
     const [firstResponse, secondResponse] = await Promise.all([
       fetch(`data:image/png;base64,${firstBase64}`),
       fetch(`data:image/png;base64,${secondBase64}`),
@@ -387,15 +387,16 @@ async function compareScreenshotPixels(
       return { changedPixels: firstCanvas.width * firstCanvas.height,
         totalPixels: firstCanvas.width * firstCanvas.height, maxChannelDelta: 255 };
     }
-    const height = requestedHeight ?? firstCanvas.height;
-    if (!Number.isInteger(height) || height < 1 || height > firstCanvas.height || height > secondCanvas.height) {
+    const { width, height } = requestedSize ?? firstCanvas;
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1
+      || width > firstCanvas.width || height > firstCanvas.height) {
       firstBitmap.close();
       secondBitmap.close();
-      throw new Error("필터 비교 픽셀 높이가 캡처 범위를 벗어났습니다.");
+      throw new Error("필터 비교 픽셀 크기가 캡처 범위를 벗어났습니다.");
     }
-    const a = firstContext.getImageData(0, 0, firstCanvas.width, height).data;
-    const b = secondContext.getImageData(0, 0, secondCanvas.width, height).data;
-    const totalPixels = firstCanvas.width * height;
+    const a = firstContext.getImageData(0, 0, width, height).data;
+    const b = secondContext.getImageData(0, 0, width, height).data;
+    const totalPixels = width * height;
     firstBitmap.close();
     secondBitmap.close();
     if (a.length !== b.length || firstCanvas.width !== secondCanvas.width) {
@@ -416,7 +417,7 @@ async function compareScreenshotPixels(
     firstBase64: first.toString("base64"),
     secondBase64: second.toString("base64"),
     tolerance: channelTolerance,
-    requestedHeight: comparisonHeight,
+    requestedSize: comparisonSize,
   });
 }
 
@@ -1094,10 +1095,10 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         // reported "필터가 남아 있습니다" on a run where the canvas had fully reverted — the residual
         // was the dialog, not filter pixels.
         // 배너·폰트가 패널 높이를 바꿔도 원본과 이후 캡처의 같은 픽셀을 비교한다.
-        // 실제 패널/그림자를 제외한 120px 이상의 띠가 없으면 여전히 실패한다.
-        const compareHeight = studioFilterComparisonBandHeight(compareClip, after);
+        // 패널 그림자 밖에 폭과 높이가 모두 120px 이상인 원고 영역이 있어야 한다.
+        const compareSize = studioFilterComparisonBandSize(compareClip, after);
         const previewing = await screenshotClipped(page, compareClip);
-        const previewDiff = await compareScreenshotPixels(page, beforeOpenBand, previewing, 2, compareHeight);
+        const previewDiff = await compareScreenshotPixels(page, beforeOpenBand, previewing, 2, compareSize);
         invariant(
           previewDiff.changedPixels > previewDiff.totalPixels * 0.001,
           `미리보기가 캔버스를 바꾸지 않아 비교 대상이 없습니다 `
@@ -1113,11 +1114,11 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         await page.mouse.down();
         await page.waitForTimeout(700);
         const held = await screenshotClipped(page, compareClip);
-        const heldDiff = await compareScreenshotPixels(page, beforeOpenBand, held, 2, compareHeight);
+        const heldDiff = await compareScreenshotPixels(page, beforeOpenBand, held, 2, compareSize);
         await page.mouse.up();
         await page.waitForTimeout(700);
         const released = await screenshotClipped(page, compareClip);
-        const releasedDiff = await compareScreenshotPixels(page, beforeOpenBand, released, 2, compareHeight);
+        const releasedDiff = await compareScreenshotPixels(page, beforeOpenBand, released, 2, compareSize);
         invariant(
           heldDiff.changedPixels < previewDiff.changedPixels * 0.2,
           `원본 비교를 누르고 있는 동안에도 필터가 남아 있습니다 `
