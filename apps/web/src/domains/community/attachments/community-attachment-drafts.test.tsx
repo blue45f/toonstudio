@@ -99,10 +99,18 @@ describe("첨부 작성기의 원문·계정·그룹 보존", () => {
     vi.useFakeTimers(); const now = Date.parse("2026-12-10T10:00:00.000Z"); vi.setSystemTime(now);
     const view = renderHook(() => useDraft());
     act(() => view.result.current.draft.setAttachments([{ ...ready, expiresAt: new Date(now + 120_000).toISOString() }]));
-    await act(async () => { await vi.advanceTimersByTimeAsync(0); }); expect(view.result.current.uploads.blocked).toBe(false);
+    // 초안 저장(800ms)과 jsdom 저장소 알림까지 먼저 마쳐 만료 시계와 별도로 확인한다.
+    // 저장 전 unmount하면 초안 보호를 위해 cleanup에서 localStorage를 즉시 쓰게 된다.
+    await act(async () => { await vi.advanceTimersByTimeAsync(801); });
+    expect(localStorage.getItem(fanCafeDraftStorageKey("user-a", "cafe", "group-a"))).toContain(id);
+    expect(view.result.current.uploads.available).toBe(true); expect(view.result.current.uploads.blocked).toBe(false);
+    expect(vi.getTimerCount()).toBe(1);
     vi.setSystemTime(now + 121_000);
-    act(() => window.dispatchEvent(new Event("focus")));
+    act(() => { window.dispatchEvent(new Event("focus")); });
     expect(view.result.current.uploads.blocked).toBe(true); expect(view.result.current.uploads.canSubmit()).toBe(false);
-    view.unmount(); expect(vi.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+    // abort/finally와 React의 정상적인 종료 작업까지 마친 뒤에도 예약이 없어야 한다.
+    await act(async () => { view.unmount(); });
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

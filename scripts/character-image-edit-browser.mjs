@@ -17,7 +17,17 @@ import { measureStoryPixelContrast } from "./story-image-export-contrast.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = resolve(process.env.CHARACTER_IMAGE_EDIT_BROWSER_OUTPUT || join(root, "artifacts/character-image-edit-browser", String(Date.now())));
 const fixtureFile = "apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/__fixtures__/character-image-edit-browser-fixture.tsx";
-const fixtureModule = "/src/domains/creator/studio-cuttoon-editor/character-image-edits/__fixtures__/character-image-edit-browser-fixture.tsx";
+const fixtureRuntimeFile = "apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/__fixtures__/character-image-edit-browser-runtime.ts";
+const fixtureViewModule = "/src/domains/creator/studio-cuttoon-editor/character-image-edits/__fixtures__/character-image-edit-browser-fixture.tsx";
+const fixtureModule = "/src/domains/creator/studio-cuttoon-editor/character-image-edits/__fixtures__/character-image-edit-browser-runtime.ts";
+// 제품 main과 같은 CSS 순서를 DEV 진입점이 소유한다. domains 모듈이 app 계층을 역참조하지 않는다.
+const productStyles = [
+  ...["globals", "studio-overlay-stacking", "design-themes", "sitewide-visual-ux", "mobile-first-shell", "unified-theme-contract",
+    "product-journey-readability", "reference-visual-system", "atelier-motion", "ink-motion", "atelier-depth-stages", "spectrum-editorial-theme",
+    "responsive-device-harmony"].map((name) => `/src/app/styles/${name}.css`),
+  "/src/shared/styles/studio-route.css",
+];
+const styleImports = productStyles.map((path) => `import ${JSON.stringify(path)};`).join("\n");
 const entryPath = "/__character-image-edit-browser";
 const providerUrl = "https://api.openai.com/v1/images/edits";
 const scopeSelector = '[data-testid="character-image-edit-fixture"]';
@@ -34,13 +44,12 @@ const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const pngBytes = (dataUrl) => { assert.match(dataUrl, /^data:image\/png;base64,/u); return Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64"); };
 const clean = (message) => String(message).replace(/Bearer\s+[^\s"']+/giu, "Bearer [redacted]").slice(0, 1800);
 const log = (message) => console.log(`[character-image-browser] ${message}`);
-const trackedSources = [fixtureFile, "scripts/character-image-edit-browser.mjs", "scripts/story-image-export-contrast.mjs",
+const trackedSources = [fixtureFile, fixtureRuntimeFile, "scripts/character-image-edit-browser.mjs", "scripts/story-image-export-contrast.mjs",
   ...["StudioCharacterQuickControls.tsx", "StudioCharacterImageEditDialog.tsx", "character-image-edit-runtime.ts", "character-image-edit-plan.ts", "character-image-edit-frame.ts"]
     .map((file) => "apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/" + file),
   "apps/web/src/domains/creator/comic/StudioCharacterInlineQuickBar.tsx", "apps/web/src/domains/creator/studio-project-file.ts",
   "apps/web/src/domains/creator/generative/creative-image-engine.ts", "apps/web/src/shared/ai/user-ai-store.ts",
-  "apps/web/src/domains/auth/public/session/auth-session-state.ts", "apps/web/src/app/styles/globals.css",
-  "apps/web/src/app/styles/design-themes.css", "apps/web/src/app/styles/unified-theme-contract.css"];
+  "apps/web/src/domains/auth/public/session/auth-session-state.ts", ...productStyles.map((path) => "apps/web" + path)];
 const sourceHashes = async () => Object.fromEntries(await Promise.all(trackedSources.map(async (file) => [file, hash(await readFile(join(root, file)))])));
 const report = {
   startedAt: new Date().toISOString(), entryPath, matrixComplete: selected.length === 6,
@@ -408,7 +417,7 @@ try {
         vite.middlewares.use(entryPath, async (request, response, next) => {
           try {
             if (request.method !== "GET") { response.statusCode = 405; response.end(); return; }
-            const html = await vite.transformIndexHtml(entryPath, `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>캐릭터 그림 수정 검증</title></head><body class="bg-canvas text-fg"><div id="root"></div><script type="module">import {mountCharacterImageEditBrowserFixture} from "${fixtureModule}";mountCharacterImageEditBrowserFixture();</script></body></html>`);
+            const html = await vite.transformIndexHtml(entryPath, `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>캐릭터 그림 수정 검증</title></head><body class="bg-canvas text-fg"><div id="root"></div><script type="module">${styleImports}\nimport {CharacterImageEditBrowserFixture} from "${fixtureViewModule}";import {mountCharacterImageEditBrowserFixture} from "${fixtureModule}";mountCharacterImageEditBrowserFixture(CharacterImageEditBrowserFixture);</script></body></html>`);
             response.setHeader("Content-Type", "text/html; charset=utf-8"); response.setHeader("Cache-Control", "no-store"); response.end(html);
           } catch (error) { next(error); }
         });

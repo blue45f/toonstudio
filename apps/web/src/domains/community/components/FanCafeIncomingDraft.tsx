@@ -3,6 +3,7 @@ import { ArrowDownToLine, Check, X } from "lucide-react";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { FAN_CAFE_POST_TEXT_MAX_LENGTH, FAN_CAFE_POST_TITLE_MAX_LENGTH } from "./fan-cafe-constants";
 import { isValidIncomingFanCafeDraft, type IncomingFanCafeDraft } from "./fan-cafe-incoming-draft-model";
+import { BoardManuscriptTools } from "./BoardManuscriptTools";
 
 const bi = (ko: string, en: string) => translateBilingualValueForActiveLocale("creationShare", ko, en);
 const fieldClass = "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
@@ -46,6 +47,7 @@ export function FanCafeIncomingDraft({ incoming, blocked, applied, onApply, onCh
           aria-label={bi("공유할 본문", "Text to share")} aria-describedby={countId + "-text"} onChange={(event) => edit({ text: event.target.value })} />
         <span id={countId + "-text"} className="block text-xs text-fg-2">{text.length} / {FAN_CAFE_POST_TEXT_MAX_LENGTH}</span>
       </label>
+      <BoardManuscriptTools text={text} onChange={(next) => edit({ text: next })} />
       {images.length > 0 && <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {images.map((image, index) => <div key={index} className="min-w-0 rounded-xl border border-line p-2">
           <img src={image} alt={bi("공유 이미지", "Image to share") + " " + (index + 1)} className="max-h-48 w-full object-contain" />
