@@ -39,9 +39,9 @@ describe("security advisory audit coverage", () => {
       .toThrow("Security advisory exceptions are not permitted");
   });
 
-  it("enforces Dependabot (#113, #114, #116~#119, #124, #127) and CodeQL (#131~#171) hardening invariants on the repository", () => {
+  it("enforces Dependabot (#113, #114, #116~#119, #124, #127, #153~#157) and CodeQL (#131~#171) hardening invariants on the repository", () => {
     expect(verifyCodeScanningAndDependabotHardening()).toEqual({
-      verifiedOverrides: 6,
+      verifiedOverrides: 8,
       brandFilmZodVersion: "4.6.7",
     });
   });
