@@ -20,6 +20,9 @@ import {
 import { downloadCreativeImage, readCreativeImageFile, type CreativeImageInput } from "./creative-image-files";
 import { CREATIVE_IMAGE_HISTORY_LIMITS, creativeImageHistoryStore } from "./creative-image-history";
 import { creativeImagePendingStore, type CreativeImagePendingLease } from "./creative-image-pending";
+import { ModelerImageHandoffNotice } from "../ai-assist/ModelerImageHandoffNotice";
+import { sameModelerImageHandoffScope, type ModelerImageHandoffScope } from "../ai-assist/modeler-image-handoff";
+import { currentModelerImageHandoffScope, useModelerImageHandoffScope } from "../ai-assist/use-modeler-image-handoff-scope";
 
 const FIELD = "min-h-11 w-full min-w-0 rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
@@ -54,10 +57,12 @@ export interface StudioCreativeImageWorkspaceProps {
 
 /** 계정·작품 변경 시 요청과 미리보기의 소유자를 같은 렌더에서 분리한다. */
 export function StudioCreativeImageWorkspace(props: StudioCreativeImageWorkspaceProps) {
-  return <CreativeImageWorkspace key={JSON.stringify([props.ownerId, props.projectId])} {...props} />;
+  const authScope = useModelerImageHandoffScope(props.projectId);
+  const sessionScope = { ...authScope, ownerId: props.ownerId };
+  return <CreativeImageWorkspace key={JSON.stringify(sessionScope)} {...props} sessionScope={sessionScope} />;
 }
 
-function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCreativeImageWorkspaceProps) {
+function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScope }: StudioCreativeImageWorkspaceProps & { readonly sessionScope: ModelerImageHandoffScope }) {
   const bt = useBilingual("StudioCreativeImageWorkspace");
   const uid = useId();
   const { configuration, revision } = useUserAi();
@@ -143,11 +148,15 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
     return () => { current = false; };
   }, []);
   useEffect(() => {
-    if (!busy && !unsaved) return;
-    const protect = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    // 미저장 결과는 pending store가 ACK까지 보호한다. 화면은 실제 요청만 보호해
+    // 저장 ACK 뒤 다음 렌더까지 이전 unsaved 상태로 경고가 남는 일을 막는다.
+    const protect = (event: BeforeUnloadEvent) => {
+      if (!controller.current) return;
+      event.preventDefault(); event.returnValue = "";
+    };
     window.addEventListener("beforeunload", protect);
     return () => window.removeEventListener("beforeunload", protect);
-  }, [busy, unsaved]);
+  }, []);
 
   const makeRequest = (): CreativeImageRequest => ({
     operation, prompt, size, batchCount,
@@ -214,7 +223,8 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
       });
       if (alive.current) setNotice(summary.cancelled
         ? bt("중단했어요. 저장된 결과는 보관함에 남아 있어요.", "Stopped. Saved results remain in your library.")
-        : bt("이미지를 만들고 저장했어요.", "Images created and saved."));
+        : summary.completed > 0 ? bt("이미지를 만들고 저장했어요.", "Images created and saved.")
+          : bt("완료된 생성 결과를 확인하지 못했어요. 작업 상태를 확인해 주세요.", "No completed generation result was confirmed. Check the job status."));
     } catch (cause) {
       if (alive.current) setError(cause instanceof Error ? cause.message : bt("이미지 작업을 완료하지 못했어요.", "Could not finish the image request."));
     } finally {
@@ -258,6 +268,11 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo }: StudioCre
       {busy || unsaved ? <span className={cn(BUTTON, "opacity-60")} aria-disabled="true">{bt("이미지 AI 연결", "Connect image AI")}</span>
         : <Link to="/settings/ai" className={BUTTON}>{bt("이미지 AI 연결", "Connect image AI")}<ArrowRight size={16} aria-hidden="true" /></Link>}
     </header>
+    <ModelerImageHandoffNotice scope={sessionScope} locked={locked || unsaved} hasExistingInput={Boolean(prompt.trim() || source || references.length || operation !== "generate")}
+      inputFingerprint={JSON.stringify([operation, prompt, size, inputRevision.current, source?.name, source?.resultId, references.map(({ id, role, label, guidance }) => [id, role, label, guidance])])} onApply={(handoff) => {
+        if (!alive.current || controller.current || locked || unsaved || !sameModelerImageHandoffScope(sessionScope, currentModelerImageHandoffScope(projectId))) return false;
+        setOperation("generate"); setPrompt(handoff.prompt); setSize(handoff.size); setError(null); return true;
+      }} />
     {!route ? <p role="status" className="rounded-xl border border-line bg-panel p-4 text-sm text-fg-2">{bt("AI 설정에서 이미지 생성에 사용할 연결을 선택해 주세요. 저장한 이미지와 파일 작업은 계속 사용할 수 있어요.", "Choose an image connection in AI settings. Your saved images and file tools remain available.")}</p> : null}
     {historyError ? <div role="alert" className="rounded-xl border border-bad/40 p-4 text-sm text-fg"><p>{historyError}</p>
       <button type="button" className={cn(BUTTON, "mt-2")} onClick={() => setLoadAttempt((value) => value + 1)}>{bt("보관함 다시 열기", "Retry library")}</button></div> : null}
