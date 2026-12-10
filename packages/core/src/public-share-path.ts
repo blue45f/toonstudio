@@ -14,7 +14,9 @@ export type PublicShareRoute =
 const MAX_PATH_LENGTH = 512;
 const MAX_SEGMENT_LENGTH = 160;
 const RESERVED_CREATE_SEGMENTS = new Set(["challenges", "promo", "series"]);
-const RESERVED_COLLABORATION_SEGMENTS = new Set(["new", "moderation"]);
+const RESERVED_COLLABORATION_SEGMENTS = new Set([
+  "new", "moderation", "positions", "gallery", "workspace",
+]);
 const RESERVED_PROMOTION_SEGMENTS = new Set(["new", "moderation"]);
 
 function hasControlCharacter(value: string): boolean {
@@ -45,6 +47,22 @@ function decodeSegment(value: string): string | null {
 
 function encoded(value: string): string {
   return encodeURIComponent(value);
+}
+
+/** 목록·작업공간 경로가 상세 글 ID로 해석되지 않도록 서버와 앱이 같은 예약어를 쓴다. */
+export function isReservedPublicSharePath(pathname: string): boolean {
+  const segments = pathname.split("/").slice(1);
+  if (segments.length === 2) {
+    const value = decodeSegment(segments[1]);
+    if (value === null) return false;
+    if (segments[0] === "create") return RESERVED_CREATE_SEGMENTS.has(value);
+    if (segments[0] === "collaborate") return RESERVED_COLLABORATION_SEGMENTS.has(value);
+  }
+  if (segments.length === 3 && segments[0] === "community" && segments[1] === "promote") {
+    const value = decodeSegment(segments[2]);
+    return value !== null && RESERVED_PROMOTION_SEGMENTS.has(value);
+  }
+  return false;
 }
 
 /**

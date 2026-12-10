@@ -1,4 +1,4 @@
-import { parsePublicSharePath } from "../../../packages/core/src/public-share-path";
+import { isReservedPublicSharePath, parsePublicSharePath } from "../../../packages/core/src/public-share-path";
 
 function hasExactlyOneEncodedSegment(
   pathname: string,
@@ -11,20 +11,17 @@ function hasExactlyOneEncodedSegment(
 
 function isCreatorWorkOgPath(pathname: string): boolean {
   if (!hasExactlyOneEncodedSegment(pathname, "/create/")) return false;
-  const segment = pathname.slice("/create/".length);
-  return segment !== "challenges" && segment !== "promo";
+  return !isReservedPublicSharePath(pathname);
 }
 
 function isCollaborationOgPath(pathname: string): boolean {
   if (!hasExactlyOneEncodedSegment(pathname, "/collaborate/")) return false;
-  const segment = pathname.slice("/collaborate/".length);
-  return segment !== "new" && segment !== "moderation";
+  return !isReservedPublicSharePath(pathname);
 }
 
 function isPromotionOgPath(pathname: string): boolean {
   if (!hasExactlyOneEncodedSegment(pathname, "/community/promote/")) return false;
-  const segment = pathname.slice("/community/promote/".length);
-  return segment !== "new" && segment !== "moderation";
+  return !isReservedPublicSharePath(pathname);
 }
 
 export function isOgPagePath(pathname: string): boolean {

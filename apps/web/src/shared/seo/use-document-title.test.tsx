@@ -86,6 +86,19 @@ describe("useDocumentTitle", () => {
 });
 
 describe("useRouteSeoPolicy", () => {
+  it("초기 canonical이 없어도 정본 하나를 만들고 페이지 이동 시 갱신한다", () => {
+    installHeadFixtures();
+    document.querySelector('link[rel="canonical"]')?.remove();
+    const view = render(<PolicyProbe path="/collaborate/positions" />);
+    expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href"))
+      .toBe("https://www.toonstudio.cloud/collaborate/positions");
+    view.rerender(<PolicyProbe path="/tour" />);
+    expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href"))
+      .toBe("https://www.toonstudio.cloud/product-tour");
+  });
+
   it("canonicalizes aliases and applies the route robots policy", () => {
     installHeadFixtures();
     render(<PolicyProbe path="/shaper" />);
