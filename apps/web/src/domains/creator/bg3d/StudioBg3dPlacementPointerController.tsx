@@ -20,6 +20,7 @@ export const STUDIO_BG3D_PLACEMENT_RAYCAST_IGNORE_USER_DATA_KEY =
 
 const STUDIO_BG3D_FLOOR_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const STUDIO_BG3D_MIN_RAY_DIRECTION_LENGTH_SQUARED = 1e-12;
+const STUDIO_BG3D_PLACEMENT_KEYBOARD_SCALE_STEP = 1.1;
 
 export type StudioBg3dPlacementRotationDirection = "clockwise" | "counter-clockwise";
 
@@ -338,6 +339,20 @@ export function StudioBg3dPlacementPointerController({
         event.ctrlKey ||
         event.altKey
       ) return;
+
+      if (canScale) {
+        const factor = event.code === "Equal" || event.code === "NumpadAdd"
+          ? STUDIO_BG3D_PLACEMENT_KEYBOARD_SCALE_STEP
+          : event.code === "Minus" || event.code === "NumpadSubtract"
+            ? 1 / STUDIO_BG3D_PLACEMENT_KEYBOARD_SCALE_STEP
+            : null;
+        if (factor !== null) {
+          event.preventDefault();
+          event.stopPropagation();
+          emitScale(factor);
+          return;
+        }
+      }
 
       const direction = event.code === "BracketLeft"
         ? "counter-clockwise"

@@ -289,6 +289,43 @@ describe("스마트 배치의 수정키 포인터 입력", () => {
     const inactive = wheel({ ctrlKey: true }); canvas().dispatchEvent(inactive); expect(inactive.defaultPrevented).toBe(false);
   });
 
+  it("활성 배치에서 +·−와 숫자패드 키를 크기 버튼과 같은 배율로 처리한다", () => {
+    const onScale = vi.fn();
+    renderController({ onScale });
+    const keys = [
+      { code: "Equal", key: "=" },
+      { code: "Equal", key: "+", shiftKey: true },
+      { code: "Minus", key: "-" },
+      { code: "NumpadAdd", key: "+" },
+      { code: "NumpadSubtract", key: "-", repeat: true },
+    ];
+    for (const key of keys) {
+      expect(canvas().dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...key }))).toBe(false);
+    }
+    expect(onScale.mock.calls).toEqual([[1.1], [1.1], [1 / 1.1], [1.1], [1 / 1.1]]);
+  });
+
+  it("배치 크기 키가 브라우저 단축키, 이미 처리된 키, 비활성 배치의 입력을 가로채지 않는다", () => {
+    const onScale = vi.fn();
+    const mounted = renderController();
+    const key = (options: KeyboardEventInit = {}) =>
+      new KeyboardEvent("keydown", { code: "Equal", key: "+", bubbles: true, cancelable: true, ...options });
+    expect(canvas().dispatchEvent(key())).toBe(true);
+
+    mounted.rendered.rerender(<StudioBg3dPlacementPointerController {...mounted.props} onScale={onScale} />);
+    for (const options of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { isComposing: true }]) {
+      expect(canvas().dispatchEvent(key(options))).toBe(true);
+    }
+    const handled = key();
+    handled.preventDefault();
+    canvas().dispatchEvent(handled);
+    expect(onScale).not.toHaveBeenCalled();
+
+    mounted.rendered.rerender(<StudioBg3dPlacementPointerController {...mounted.props} onScale={onScale} active={false} />);
+    expect(canvas().dispatchEvent(key())).toBe(true);
+    expect(onScale).not.toHaveBeenCalled();
+  });
+
   it("Ctrl 클릭의 반복 요청과 Shift 법선 이동을 실제 포인터에서 전달한다", () => {
     const onCommit = vi.fn<StudioBg3dPlacementPointerControllerProps["onCommit"]>(), onMove = vi.fn<StudioBg3dPlacementPointerControllerProps["onMove"]>();
     renderController({ onCommit, onMove, readPlacement: () => ({ targetKind: "surface", worldPosition: [1, 2, 3], worldNormal: [1, 0, 0], yawDegrees: 0, scaleFactor: 1, axisLock: "none" }) });
@@ -465,18 +502,22 @@ describe("StudioBg3dPlacementPointerController", () => {
     expect(onCancel).toHaveBeenCalledOnce();
   });
 
-  it("중첩 도구·입력기·텍스트 편집이 배치 취소와 회전 키를 먼저 받는다", () => {
+  it("중첩 도구·입력기·텍스트 편집이 배치 취소, 회전, 크기 조절 키를 먼저 받는다", () => {
     const onCancel = vi.fn();
     const onRotate = vi.fn();
-    renderController({ onCancel, onRotate });
+    const onScale = vi.fn();
+    renderController({ onCancel, onRotate, onScale });
     const dialog = document.createElement("div");
     dialog.dataset.studioShortcutBoundary = "true";
     const button = document.createElement("button");
     dialog.append(button);
     const input = document.createElement("input");
-    document.body.append(dialog, input);
-    for (const target of [button, input]) {
-      for (const [key, code] of [["Escape", "Escape"], ["]", "BracketRight"]]) {
+    const editable = document.createElement("div");
+    editable.setAttribute("contenteditable", "true");
+    document.body.append(dialog, input, editable);
+    for (const target of [button, input, editable]) {
+      target.focus();
+      for (const [key, code] of [["Escape", "Escape"], ["]", "BracketRight"], ["+", "Equal"], ["-", "NumpadSubtract"]]) {
         const event = new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true });
         expect(target.dispatchEvent(event)).toBe(true);
       }
@@ -484,6 +525,7 @@ describe("StudioBg3dPlacementPointerController", () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", isComposing: true }));
     expect(onCancel).not.toHaveBeenCalled();
     expect(onRotate).not.toHaveBeenCalled();
+    expect(onScale).not.toHaveBeenCalled();
   });
 
   it("reads the latest callbacks and object map without rebuilding stale event closures", () => {
