@@ -61,6 +61,13 @@ import { useLearningProgress } from "./use-learning-progress";
 import "./learning-hub.css";
 import "./learning-home-classroom.css";
 
+const LazySentencePractice = lazyRetry(
+  () => import("./SentencePractice").then((m) => ({ default: m.SentencePractice })),
+  "SentencePractice",
+);
+const PRACTICE_LABEL = defineBilingualText("learnHome", "sentencePractice", "문장 연습 · 글쓰기, 읽기, 타자, 빈칸 퀴즈", "Sentence practice · Write, read, type and complete the blanks");
+const PRACTICE_OPENING = defineBilingualText("learnHome", "sentencePracticeOpening", "문장 연습을 여는 중…", "Opening sentence practice…");
+
 const LazyCreatorMentorChatPanel = lazyRetry(
   () => import("@/domains/creator-mentor-chat/public/creator-mentor-chat-panel").then((m) => ({ default: m.CreatorMentorChatPanel })),
   "CreatorMentorChatPanel",
@@ -141,6 +148,7 @@ export function LearningHome() {
   const [profileWarning, setProfileWarning] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
   const [mentorChatOpen, setMentorChatOpen] = useState(false);
+  const [practiceMounted, setPracticeMounted] = useState(false);
   const [planOpen, setPlanOpen] = useState(hash === "#learn-plan");
 
   useEffect(() => { document.title = "배우기 · 툰스튜디오"; }, []);
@@ -433,6 +441,20 @@ export function LearningHome() {
           </div>
         </section>
         <SiteArtSurfaceSpotlight cardId="nb-learn-academy" compact className="mt-6 pb-4" />
+      </details>
+
+      <details
+        className="learn-classroom-roadmap"
+        onToggle={(event) => { if (event.currentTarget.open) setPracticeMounted(true); }}
+      >
+        <summary className="learn-roadmap-summary min-h-11 [word-break:keep-all]" onClick={() => setPracticeMounted(true)}>
+          {t(PRACTICE_LABEL)}
+        </summary>
+        {practiceMounted && (
+          <Suspense fallback={<p role="status">{t(PRACTICE_OPENING)}</p>}>
+            <LazySentencePractice />
+          </Suspense>
+        )}
       </details>
 
       <details

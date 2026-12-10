@@ -7,8 +7,13 @@
  * "섞는 방식"(`studio-wet-mix-model`)처럼 탭 안 메모리 상태 하나이고 문서·브러시 스냅샷에 저장하지 않는다. 패널이 바꾸고,
  * 호스트는 획을 Worker 로 보낼 때 `getStudioWetMixTextureSettings()` 로 `WetMixSettings` 필드를 만들어 담는다. 기본값은
  * 기존 혼색(물감 소모 0.06, 희석·결·흐림 0)과 바이트가 같다. React 를 가져오지 않으므로 Worker 번들에 섞여도 가볍다.
+ *
+ * 선택은 "섞는 방식"과 같은 키로 브라우저에 기억한다(`studio-wet-mix-preference-storage`). 값을 처음 읽을 때 저장된 선택을 한 번
+ * 불러와 아래 0..1 자르기를 거친 값만 받아들이고(숫자가 아닌 항목은 기본값), 바뀔 때 저장한다. 모듈을 평가할 때는 저장소에 닿지
+ * 않는다. 저장소가 없는 곳(Worker·막힌 브라우저)에서는 메모리 상태만 쓴다 — Worker 는 요청에 담겨 온 값만 쓴다.
  */
 import type { WetMixSettings } from "./studio-wet-mix";
+import { readStudioWetMixStoredTexture, writeStudioWetMixStoredTexture } from "./studio-wet-mix-preference-storage";
 import { getPhysicalMediaBridgeRuntime, preloadPhysicalMediaBridgeRuntime, resolveRecommendedEnhancementsForBrushId } from "./studio-watercolor-and-bristle-enhancements";
 
 export interface StudioWetMixTexture {
@@ -38,27 +43,58 @@ export const STUDIO_WET_MIX_DEFAULT_LOAD_DEPLETION = 0.06;
 const unit = (value: unknown, fallback: number): number =>
   typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
 
+/** `base` 에 `patch` 를 얹은 선택. 값은 0..1 로 자르고 숫자가 아닌 항목은 `base` 값을 둔다. 달라진 항목이 없으면 `base` 자신이다. */
+function patched(
+  base: StudioWetMixTexture,
+  patch: Readonly<Partial<Record<(typeof KEYS)[number], unknown>>>,
+): StudioWetMixTexture {
+  const next: StudioWetMixTexture = Object.freeze({
+    dilution: unit(patch.dilution, base.dilution),
+    charge: unit(patch.charge, base.charge),
+    grade: unit(patch.grade, base.grade),
+    blur: unit(patch.blur, base.blur),
+    blurJitter: unit(patch.blurJitter, base.blurJitter),
+    wetnessJitter: unit(patch.wetnessJitter, base.wetnessJitter),
+  });
+  return KEYS.every((key) => next[key] === base[key]) ? base : next;
+}
+
 let current: StudioWetMixTexture = STUDIO_WET_MIX_TEXTURE_DEFAULT;
+let hydrated = false;
 const listeners = new Set<() => void>();
+
+/**
+ * 저장된 선택을 한 번만 불러온다. 기본값 위에 얹으므로 빠졌거나 숫자가 아닌 항목은 기본값이고, 기본값과 같으면 기본 객체를
+ * 그대로 둔다. 첫 읽기 안에서 일어나므로 구독자에게는 알리지 않는다(그 전에 다른 값을 본 구독자가 없다).
+ */
+function ensureHydrated(): void {
+  if (hydrated) return;
+  hydrated = true;
+  const stored = readStudioWetMixStoredTexture();
+  if (stored) current = patched(STUDIO_WET_MIX_TEXTURE_DEFAULT, stored);
+}
 
 /** 지금 선택(안정 스냅샷 — useSyncExternalStore 의 getSnapshot 으로 쓴다). */
 export function getStudioWetMixTexturePreference(): StudioWetMixTexture {
+  ensureHydrated();
   return current;
 }
 
-/** 일부만 바꾼다. 값은 0..1 로 자르고, 숫자가 아니면 그 항목은 그대로 둔다. 바뀐 경우에만 구독자에게 알린다. */
-export function setStudioWetMixTexturePreference(patch: Partial<StudioWetMixTexture>): StudioWetMixTexture {
-  const next: StudioWetMixTexture = Object.freeze({
-    dilution: unit(patch.dilution, current.dilution),
-    charge: unit(patch.charge, current.charge),
-    grade: unit(patch.grade, current.grade),
-    blur: unit(patch.blur, current.blur),
-    blurJitter: unit(patch.blurJitter, current.blurJitter),
-    wetnessJitter: unit(patch.wetnessJitter, current.wetnessJitter),
-  });
-  if (KEYS.every((key) => next[key] === current[key])) return current;
+/** 선택을 바꿔 저장하고 구독자에게 알린다. 저장이 어떻게 끝나든 알림은 간다 — 구독하는 화면이 메모리 선택과 어긋나지 않는다. */
+function commit(next: StudioWetMixTexture): void {
   current = next;
-  for (const listener of listeners) listener();
+  try {
+    writeStudioWetMixStoredTexture(next);
+  } finally {
+    for (const listener of listeners) listener();
+  }
+}
+
+/** 일부만 바꾼다. 값은 0..1 로 자르고, 숫자가 아니면 그 항목은 그대로 둔다. 바뀐 경우에만 저장하고 구독자에게 알린다. */
+export function setStudioWetMixTexturePreference(patch: Partial<StudioWetMixTexture>): StudioWetMixTexture {
+  ensureHydrated();
+  const next = patched(current, patch);
+  if (next !== current) commit(next);
   return current;
 }
 
@@ -69,11 +105,10 @@ export function subscribeStudioWetMixTexturePreference(listener: () => void): ()
   };
 }
 
-/** 시험·세션 초기화용: 기본값으로 되돌린다. */
+/** 시험·세션 초기화용: 기본값으로 되돌린다(저장된 선택도 기본값이 된다). */
 export function resetStudioWetMixTexturePreference(): void {
-  if (current === STUDIO_WET_MIX_TEXTURE_DEFAULT) return;
-  current = STUDIO_WET_MIX_TEXTURE_DEFAULT;
-  for (const listener of listeners) listener();
+  ensureHydrated();
+  if (current !== STUDIO_WET_MIX_TEXTURE_DEFAULT) commit(STUDIO_WET_MIX_TEXTURE_DEFAULT);
 }
 
 type StudioWetMixTextureSettings = Required<
@@ -97,7 +132,7 @@ export function studioWetMixTextureSettings(texture: StudioWetMixTexture): Studi
 
 /** 호스트용: 지금 선택을 혼색 코어 설정으로. */
 export function getStudioWetMixTextureSettings(): StudioWetMixTextureSettings {
-  return studioWetMixTextureSettings(current);
+  return studioWetMixTextureSettings(getStudioWetMixTexturePreference());
 }
 
 /**

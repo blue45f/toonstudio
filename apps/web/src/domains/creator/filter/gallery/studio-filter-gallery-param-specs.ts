@@ -2,12 +2,15 @@
  * 필터 갤러리 매개변수 명세 만들기·읽기. 스케치·텍스처·스타일화 커널이 같이 쓴다.
  *
  * 읽기 함수는 명세의 min/max/default 를 그대로 numberParam·stringParam·booleanParam·colorParam 에 넘겨 화면 명세와
- * 커널이 서로 다른 범위를 쓰는 일을 막는다.
+ * 커널이 서로 다른 범위를 쓰는 일을 막는다. 조건부 표시(visibleWhen) 규칙을 붙이는 함수와 그 판정도 여기 두고, 판정은
+ * 대화상자가 컨트롤을 그릴 때 쓴다.
  */
 import { booleanParam, colorParam, numberParam, stringParam } from "./studio-filter-gallery-kernel-utils";
 import { clipStudioFilterGalleryText } from "./studio-filter-gallery-types";
 
-import type { StudioFilterGalleryParamSpec, StudioFilterGalleryParams } from "./studio-filter-gallery-types";
+import type {
+  StudioFilterGalleryParamSpec, StudioFilterGalleryParamVisibility, StudioFilterGalleryParams,
+} from "./studio-filter-gallery-types";
 
 export type Rgb = readonly [number, number, number];
 export type SliderSpec = Extract<StudioFilterGalleryParamSpec, { readonly control: "slider" }>;
@@ -21,6 +24,7 @@ export interface SelectSpec<T extends string> {
   readonly control: "select";
   readonly options: readonly Option<T>[];
   readonly default: T;
+  readonly visibleWhen?: StudioFilterGalleryParamVisibility;
 }
 
 /** 정수 단계(step 1) 슬라이더 명세. suffix 는 값 뒤에 붙는 단위(예: "%")다. */
@@ -48,6 +52,38 @@ export const paramColor = (key: string, label: string, value: string): ColorSpec
 /** 한 줄 글자 입력 명세. maxLength 는 받을 수 있는 최대 글자 수(코드 포인트)다. */
 export const paramText = (key: string, label: string, value: string, maxLength: number): TextSpec =>
   ({ key, label, control: "text", default: value, maxLength });
+
+/** 명세에 조건부 표시 규칙을 붙인다: 같은 효과의 매개변수 key(선택·토글)의 지금 값이 equals 중 하나일 때만 이 컨트롤을 보인다. */
+export function paramVisibleWhen<S extends { readonly key: string }>(
+  spec: S,
+  key: string,
+  ...equals: readonly (string | boolean)[]
+): S & { readonly visibleWhen: StudioFilterGalleryParamVisibility } {
+  return { ...spec, visibleWhen: { key, equals } };
+}
+
+/**
+ * 조건부 표시(visibleWhen) 판정: 이 명세의 컨트롤을 지금 매개변수에서 보일지 답한다. 화면 표시에만 쓴다.
+ *
+ * 규칙이 없으면 늘 보인다. 기준 매개변수는 같은 효과의 명세(specs)에서 찾아 커널과 같은 규칙으로 읽으므로, 저장된 값이 없거나
+ * 틀리면(형식이 다르거나 선택지 밖) 기본값으로 판단한다. 기준 키가 명세에 없거나 선택·토글이 아니면 숨기지 않는다(잘못 적은 규칙
+ * 때문에 컨트롤이 영영 사라지지 않게). 기준 컨트롤 자신의 규칙은 따라가지 않는 한 단계 규칙이다.
+ */
+export function isStudioFilterGalleryParamVisible(
+  spec: StudioFilterGalleryParamSpec,
+  specs: readonly StudioFilterGalleryParamSpec[],
+  params: StudioFilterGalleryParams,
+): boolean {
+  const rule = spec.visibleWhen;
+  if (!rule) return true;
+  const controller = specs.find((candidate) => candidate.key === rule.key);
+  if (controller?.control === "toggle") return rule.equals.includes(booleanParam(params, controller.key, controller.default));
+  if (controller?.control === "select") {
+    const values = controller.options.map((option) => option.value);
+    return rule.equals.includes(stringParam(params, controller.key, values, controller.default));
+  }
+  return true;
+}
 
 /** 슬라이더 값을 명세 범위로 잘라 읽는다(숫자가 아니면 기본값). */
 export const readSlider = (params: StudioFilterGalleryParams, spec: SliderSpec): number =>

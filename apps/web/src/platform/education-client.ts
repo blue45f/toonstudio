@@ -252,6 +252,20 @@ export async function createEducationClassInvite(
   );
 }
 
+export type StudentInvite = { invite: EducationClassInvite; code: string };
+
+export function issueStudentInvites(classId: string, count: number, signal: AbortSignal) {
+  return api.post<{ items: readonly StudentInvite[] }>(
+    `/education/classes/${encodeURIComponent(classId)}/invites/students`, { count }, { signal },
+  );
+}
+
+export function revokeClassInvite(classId: string, id: string, signal: AbortSignal) {
+  return api.post<{ invite: EducationClassInvite }>(
+    `/education/classes/${encodeURIComponent(classId)}/invites/${encodeURIComponent(id)}/revoke`, {}, { signal },
+  );
+}
+
 export async function fetchEducationClassInvites(
   classId: string,
 ): Promise<{ items: readonly EducationClassInvite[] }> {

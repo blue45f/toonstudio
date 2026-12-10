@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { clampStudioVrmJointRotation } from "./studio-vrm-joint-limits";
+import { paintedVrmPropOriginalId } from "./studio-vrm-prop-assets";
 
 export type StudioVrmRefinerVec3 = readonly [number, number, number];
 export type StudioVrmRefinerSide = "left" | "right";
@@ -492,7 +493,8 @@ const CROWN_COMPRESSION_PROFILES: Readonly<Record<string, readonly [number, numb
 });
 
 export function resolveStudioVrmHeadwearCrownCompression(propId: string, bone: string, propScale = 1): StudioVrmHeadwearCrownCompression {
-  const profile = bone === "head" ? CROWN_COMPRESSION_PROFILES[propId] : undefined;
+  // 채색 개정은 원본 모자의 눌림 프로필을 물려받는다.
+  const profile = bone === "head" ? CROWN_COMPRESSION_PROFILES[paintedVrmPropOriginalId(propId)] : undefined;
   if (!profile) return Object.freeze({ active: false, compressionFactor: 0, crownCeilingScale: 1, affectedLatitudeMin: 1 });
   const compressionFactor = clamp01(profile[0] * clamp(1 / Math.max(0.7, finiteOr(propScale, 1)), 0.72, 1.15));
   return Object.freeze({ active: compressionFactor > 0.01, compressionFactor, crownCeilingScale: 1 - compressionFactor * 0.14, affectedLatitudeMin: profile[1] });

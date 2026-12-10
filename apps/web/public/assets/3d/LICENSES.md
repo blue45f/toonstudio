@@ -140,4 +140,55 @@ ToonStudio은 위 8개 원본 배경 오브젝트 모델과 썸네일 렌더(`ki
 [V11 라이선스 원장](../../studio-assets/kitbash-v11/LICENSES.md), 바이트·SHA-256은
 [V11 제작 출처](../../studio-assets/kitbash-v11/provenance.json)를 참조한다.
 
+## ToonStudio 채색 텍스처 소품 팩 (`meshy-painted-v1/painted_*.glb`)
 
+- 상태: current (2026-12-03 생성·후처리, 2026-12-10 개정 ID로 통합)
+- 위치: GLB 26개와 출처 매니페스트를 `meshy-painted-v1/` 폴더에 함께 둡니다. `assets/3d` 바로 아래의 GLB는 CC0 원본 소품 카탈로그에 등록하는 파일이므로 이 팩과 섞지 않습니다.
+- 생성: Meshy AI Text to 3D API(유료 플랜). 미리보기는 `meshy-t2.5` 스마트 토폴로지(목표 약 8,000 삼각형), 리파인은 `meshy-7` 텍스처(2K, PBR 끔)로 만들었습니다.
+- 권리: Meshy 이용약관에 따라 유료 플랜에서 생성한 결과물은 생성한 사용자에게 귀속됩니다. 아래 26개 GLB는 저장소 권리자의 소유물이며 저장소 [LICENSE](../../../../../LICENSE)의 조건을 따릅니다. 이 문서의 다른 팩과 달리 **CC0 1.0이 아니며**, 제3자에게 재배포 권한을 주지 않습니다.
+- 정책: [3D 웹툰 다양성 프로그램 문서](../../../../../docs/studio/3d-webtoon-diversity-program-20261023.md) 5절 1원칙(2026-12-03 저장소 권리자 결정)의 생성 AI 산출물 반입 조건(권리자 계정 유료 플랜 생성 · 약관상 결과물 귀속 · 파일별 출처 기록 · CC0 아님 표기)을 따라 통합했습니다.
+- 출처 기록: 파일별 Meshy 작업(Task) ID, 원본 GLB의 SHA-256과 바이트 수, 생성일, 프롬프트, 적용한 회전·배율·이동, 수정 내역, 시각 QA 판정은 [meshy-painted-v1/painted-prop-manifest.json](meshy-painted-v1/painted-prop-manifest.json)에 남깁니다. 같은 생성·권리 요약은 각 GLB의 `asset.extras.provenance`에도 들어 있습니다. GLB에 든 `propId`는 원본 소품 ID이며 매니페스트의 `basePropId`와 같습니다. AI 생성 식별 정보와 메타데이터는 지우지 않습니다.
+- 같은 생성 작업을 쓰는 팩: 검·마법봉·노트북·방패·고양이 귀·고글 6종의 Meshy 작업 ID는 통합 3D 스테이지 소품 팩(`apps/web/public/models/meshy-mcp/`, `studio-stage-mcp-prop-catalog.ts`의 `meshyTaskId`)에도 나옵니다. 같은 생성 결과를 팩마다 따로 후처리한 별개 파일이며, 스테이지 팩의 권리·출처 기록은 이 절이 다루지 않습니다.
+
+품질 문제로 신규 선택에서 격리한 절차형 소품 26종에 채색 개정을 추가합니다. 개정은 원본 ID 뒤에 `_painted_v1`을 붙인 새 직렬화 ID(예: `sword_painted_v1`)로만 내놓고, 원본 ID의 절차형 지오메트리·기본 색상·신규 선택 격리는 그대로 둡니다. 그래서 원본 ID로 저장된 문서를 열면 소품이 원래 모양과 색 그대로 보이고, 소품 패널·요소 패널·캐릭터 셰이퍼에서 새로 고르면 소품 인스턴스에 개정 ID가 기록됩니다. 캐릭터 셰이퍼가 미리보기 취소·실행 취소·다시 실행·비교·초기화로 떼어 낸 소품을 다시 붙일 때도 개정을 붙이므로, 원본 ID로 저장된 소품은 그 과정을 거치면 채색 개정으로 바뀝니다. 캐릭터 셰이퍼의 항목 ID(`accessory:crown` 등)는 원본 ID 기준 그대로이며, 적용할 때 개정을 고릅니다. 개정은 원본의 부착 본, 앵커, 그립 프로필, 양손 IK 접점, 머리 표면 안착 프로필을 물려받습니다. 그에 맞게 모델을 원본과 같은 로컬 좌표(+Y 위, +Z 앞, 미터)와 크기에 맞추고, 손 소품은 모든 손 앵커가 손잡이 표면에서 3cm 안에 오도록 배치했습니다. 텍스처에 색이 이미 칠해져 있으므로 재질에 `toonspectrum_tintable: false`를 기록해 카탈로그 색상 틴트를 곱하지 않으며, 개정 26종의 기본 색상(`defaultColor`)은 `null`입니다. GLB의 노드·재질 이름(`painted_<파일명>` 등)은 내보내기 이름일 뿐이므로 런타임이 불러올 때 지웁니다. 소품은 캐릭터 장면 안의 본에 붙는데, 이름이 남으면 사용자 색·헤어 교체·원본 의상 수집·눈 하이라이트가 머리핀을 헤어로, 안대를 홍채로, 고양이 귀를 피부로 읽기 때문입니다. 머리핀만은 절차형 막대(+X) 방향 대신 꽃이 머리 옆면 바깥을 보도록 돌렸습니다. 절차형 막대는 V2 머리 표면 소켓에서 머리 밖으로 튀어나오고, 눕힌 꽃은 머리카락에 묻혔기 때문입니다.
+
+우산(`umbrella`)은 함께 생성해 시각 QA를 거쳤지만 반입하지 않았습니다. 우산은 펼친 우산 절차형 모델(`studio-vrm-open-umbrella.ts`)을 쓰고 대기 자세 문제로 신규 선택 격리를 유지합니다. 매니페스트의 시각 QA 기록에 적힌 27종에는 이 우산이 포함됩니다.
+
+후처리는 저장소 밖의 결정적 스크립트로 2026-12-03에 실행했습니다.
+
+- 길이가 0이거나 NaN인 정점 법선만 인접 면 법선으로 교체했습니다(꽃관 153, 부채 24, 꽃다발 12, 마법봉 6, 어쿠스틱 기타 4, 작은 날개 3, 검 2).
+- 떠 있는 조각을 지웠습니다(엘프 귀 아래 받침 원반 566 삼각형, 횃불 불꽃 위 불티 2개 56 삼각형).
+- 노트북은 키캡 79개를 각자의 키캡 색으로 평탄화해 글자 같은 자국을 없앴습니다. 왼쪽 팜레스트의 어두운 삼각형은 텍스처가 아니라 위쪽 면과 겹친 채 아래로 감긴 중복 삼각형 10개였으므로 지우고, 평평한 상판 면에 곧은 법선을 주었습니다.
+- 꽃관 꽃잎에 번진 컨셉 배경의 하늘색 텍셀을 같은 꽃 조각의 색으로 바꿨습니다.
+- 엘프 귀는 왼쪽 귀 하나를 Y축 +65° 돌려 머리 옆면에 붙이고 X축 거울 복사로 오른쪽 귀를 만들었습니다.
+- 머리에 쓰는 소품은 번들 VRM의 머리 윤곽에 맞췄습니다. 고글은 렌즈 뒤 끈 고리를 늘려 성인 머리를 감싸게 했고, 귀마개는 두 컵을 벌리고 머리띠를 올려 머리 옆면과 정수리에 묻히지 않게 했습니다. 고양이 귀 머리띠는 턱까지 내려오던 띠 끝을 귀 높이에서 안쪽으로 말리도록 줄였고, 의료 마스크는 눈이 아니라 코와 입을 덮도록 내렸습니다.
+- 베이스 컬러 텍스처를 2048²에서 1024² WebP(`EXT_texture_webp`, 품질 85)로 줄이고 `KHR_mesh_quantization`으로 저장했습니다. 프롭 로더가 디코더 없이 읽도록 `EXT_meshopt_compression`은 쓰지 않습니다. 26개 모두 Khronos glTF Validator 오류·경고 0건입니다.
+
+| 파일 | 소품 ID(개정) | 기준 크기(m, X × Y × Z) | 삼각형 | 용량 | 신규 선택 |
+| --- | --- | --- | --- | --- | --- |
+| `painted_longsword.glb` | `sword_painted_v1` (검 · 채색형) | 0.14 × 0.76 × 0.04 | 7,793 | 276 KB | 가능 |
+| `painted_wizard_staff.glb` | `staff_painted_v1` (지팡이 · 채색형) | 0.24 × 0.77 × 0.07 | 6,308 | 307 KB | 가능 |
+| `painted_folding_fan.glb` | `fan_painted_v1` (부채 · 채색형) | 0.32 × 0.21 × 0.01 | 5,747 | 308 KB | 가능 |
+| `painted_rose_bouquet.glb` | `bouquet_painted_v1` (꽃다발 · 채색형) | 0.16 × 0.25 × 0.15 | 5,683 | 299 KB | 가능 |
+| `painted_flute.glb` | `flute_painted_v1` (플루트 · 채색형) | 0.04 × 0.48 × 0.04 | 3,753 | 141 KB | 가능 |
+| `painted_star_wand.glb` | `wand_painted_v1` (마법봉 · 채색형) | 0.14 × 0.36 × 0.04 | 4,188 | 191 KB | 가능 |
+| `painted_laptop.glb` | `laptop_painted_v1` (노트북 · 채색형) | 0.22 × 0.15 × 0.20 | 5,056 | 169 KB | 가능 |
+| `painted_round_shield.glb` | `shield_painted_v1` (방패 · 채색형) | 0.24 × 0.28 × 0.07 | 6,983 | 282 KB | 가능 |
+| `painted_torch.glb` | `torch_painted_v1` (횃불 · 채색형) | 0.10 × 0.48 × 0.07 | 5,142 | 231 KB | 가능 |
+| `painted_dinner_plate.glb` | `plate_painted_v1` (접시 · 채색형) | 0.19 × 0.01 × 0.19 | 3,170 | 78 KB | 가능 |
+| `painted_pistol.glb` | `gun_painted_v1` (권총 · 채색형) | 0.06 × 0.13 × 0.19 | 5,108 | 165 KB | 가능 |
+| `painted_crown.glb` | `crown_painted_v1` (왕관 · 채색형) | 0.14 × 0.08 × 0.14 | 8,018 | 301 KB | 가능 |
+| `painted_surgical_cap.glb` | `surgicalCap_painted_v1` (수술 모자 · 채색형) | 0.20 × 0.21 × 0.21 | 4,199 | 108 KB | 가능 |
+| `painted_face_mask.glb` | `faceMask_painted_v1` (의료 마스크 · 채색형) | 0.19 × 0.11 × 0.03 | 4,036 | 99 KB | 가능 |
+| `painted_flower_crown.glb` | `flowerCrown_painted_v1` (꽃관 · 채색형) | 0.22 × 0.05 × 0.21 | 5,326 | 412 KB | 가능 |
+| `painted_cat_ear_headband.glb` | `catEars_painted_v1` (고양이 귀 · 채색형) | 0.24 × 0.15 × 0.01 | 4,206 | 116 KB | 가능 |
+| `painted_elf_ears.glb` | `elfEars_painted_v1` (엘프 귀 · 채색형) | 0.24 × 0.10 × 0.05 | 5,180 | 113 KB | 가능 |
+| `painted_crescent_horns.glb` | `horns_painted_v1` (뿔 · 채색형) | 0.16 × 0.10 × 0.02 | 4,098 | 115 KB | 가능 |
+| `painted_eyepatch.glb` | `eyepatch_painted_v1` (안대 · 채색형) | 0.11 × 0.05 × 0.02 | 3,063 | 146 KB | 가능 |
+| `painted_earmuffs.glb` | `earmuffs_painted_v1` (귀마개 · 채색형) | 0.40 × 0.28 × 0.17 | 5,262 | 164 KB | 가능 |
+| `painted_flower_hairpin.glb` | `hairpin_painted_v1` (머리핀 · 채색형) | 0.01 × 0.06 × 0.04 | 2,917 | 117 KB | 가능 |
+| `painted_goggles.glb` | `goggles_painted_v1` (고글 · 채색형) | 0.19 × 0.07 × 0.31 | 6,310 | 219 KB | 가능 |
+| `painted_feather_wings.glb` | `wings_painted_v1` (날개 · 채색형) | 0.80 × 0.22 × 0.07 | 10,123 | 362 KB | 가능 |
+| `painted_membrane_wings.glb` | `backwing_painted_v1` (작은 날개 · 채색형) | 0.38 × 0.13 × 0.04 | 9,510 | 288 KB | 가능 |
+| `painted_acoustic_guitar.glb` | `guitar_painted_v1` (기타 · 채색형) | 0.17 × 0.49 × 0.05 | 8,664 | 247 KB | 가능 |
+| `painted_arrow_quiver.glb` | `quiver_painted_v1` (화살통 · 채색형) | 0.13 × 0.38 × 0.07 | 6,129 | 257 KB | 가능 |

@@ -4,6 +4,7 @@ import { COMMUNITY_ATTACHMENT_MAX_COUNT, type CommunityUploadedAttachment } from
 
 import type { useCommunityUploads } from "./use-community-uploads";
 import { communityAttachmentSize } from "./community-attachment-format";
+import { videoCaptionFile } from "./community-video-captions";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 const bi = (ko: string, en: string) => translateBilingualValueForActiveLocale("CommunityAttachments", ko, en);
@@ -13,6 +14,7 @@ export function CommunityAttachmentComposer({ files, uploads, disabled }: {
   readonly disabled: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const hasCaptions = files.some((file) => Boolean(videoCaptionFile(file, files)));
   return <section className="space-y-2 rounded-xl border border-line bg-raised/35 p-3" aria-label={bi("영상·문서 첨부", "Video and document attachments")}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-xs font-semibold text-fg">{bi("영상·문서", "Videos and documents")}</span>
@@ -27,6 +29,18 @@ export function CommunityAttachmentComposer({ files, uploads, disabled }: {
     </div>
     <p className="text-xs leading-relaxed text-fg-3">{bi("ToonStudio 정책 · 최대 3개. 영상 MP4·WebM 16 MiB, PDF 4 MiB, UTF-8 TXT·MD 1 MiB/개. 미게시 파일은 24시간 보관해요.",
       "ToonStudio policy: up to 3 files. MP4/WebM: 16 MiB, PDF: 4 MiB, UTF-8 TXT/MD: 1 MiB each. Unposted files expire after 24 hours.")}</p>
+    {uploads.available && <details className="text-xs leading-relaxed text-fg-2 [word-break:keep-all] [overflow-wrap:anywhere]">
+      <summary className="min-h-11 cursor-pointer py-3 font-medium">{bi("영상에 자막 넣기", "Add video captions")}</summary>
+      <p>{bi("영상 이름을 맞춰 UTF-8 WebVTT 자막을 TXT로 함께 올려 주세요. 예를 들어 수업.webm에는 수업.vtt.txt를 첨부해요. 자막도 파일 한 개로 계산해요.",
+        "Upload UTF-8 WebVTT as a matching TXT file. For example, pair class.webm with class.vtt.txt. Captions count as one attachment.")}</p>
+      <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-canvas p-2 text-fg">{bi("WEBVTT\n\n00:00.000 --> 00:03.000\n[종이 울린다] 수업을 시작해요.",
+        "WEBVTT\n\n00:00.000 --> 00:03.000\n[Bell rings] Let's start the lesson.")}</pre>
+    </details>}
+    {hasCaptions && <p role="status" className="text-xs text-fg-2">{bi("영상과 자막 이름이 일치해요. 게시 후 미리보기에서 자막을 확인해 주세요.",
+      "The video and caption names match. Check the captions in the preview after posting.")}</p>}
+    {!hasCaptions && files.some((file) => /\.vtt\.txt$/iu.test(file.fileName)) && <p role="status" className="text-xs text-fg-2">
+      {bi("같은 이름의 영상과 자막을 하나씩 첨부하면 자막을 표시할 수 있어요.", "For captions, attach one video and one caption file with matching names.")}
+    </p>}
     {uploads.available === null && <p role="status" className="text-xs text-fg-3">{bi("첨부 기능을 확인하고 있어요…", "Checking attachment availability…")}</p>}
     {uploads.available === false && <div className="flex flex-wrap items-center gap-2">
       <p role="status" className="text-xs text-fg-3">{bi("지금은 파일을 첨부할 수 없어요.", "File uploads are currently unavailable.")}</p>

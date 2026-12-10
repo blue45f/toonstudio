@@ -312,11 +312,28 @@ test("GC 후 실제 여유: 누락·비정상·모순·GC 미완료·다중 워�
   for (const workerConcurrency of [0, 2, Number.NaN]) assert.equal(headroomDecision({ workerConcurrency }).reuse, false);
 });
 
+function assertWorkerMemoryResources(resources, headroom) {
+  assert.deepEqual(Object.keys(resources).sort(), Object.keys(BOUND_RESOURCES).sort());
+  const raw = resources.processLimitBytes;
+  const unlimited = raw === Number((1n << 64n) - 1n);
+  assert.equal(headroom.processLimitType, "number");
+  assert.equal(headroom.processLimitValue, String(raw));
+  assert.equal(headroom.processLimitKind, unlimited ? "libuv-unlimited" : raw === 0 ? "zero" : "reported");
+  assert.equal(headroom.processLimitBytes, unlimited ? 0 : raw);
+  // 프로세스 한도만 정규화한 뒤 검사한다. 나머지 실측값에는 무제한 표현이 없다.
+  for (const [field, value] of Object.entries({ ...resources, processLimitBytes: headroom.processLimitBytes })) {
+    assert.ok(Number.isSafeInteger(value) && value >= 0, field + " 측정값이 올바르지 않습니다.");
+  }
+  assert.ok(resources.heapSizeLimitBytes > resources.heapUsedBytes);
+}
+
 test("libuv UINT64_MAX 무제한 표현은 물리 상한을 적용하고 나머지 메모리 경계를 보존한다", () => {
   const unlimited = Number((1n << 64n) - 1n);
   assert.equal(Number.isSafeInteger(unlimited), false);
   const resources = { ...BOUND_RESOURCES, processLimitBytes: unlimited };
   const decision = headroomDecision({ resources });
+  assertWorkerMemoryResources(resources, headroomDecision({ resources, workerConcurrency: 2 }));
+  assert.throws(() => assertWorkerMemoryResources({ ...resources, hostTotalBytes: unlimited }, decision), /hostTotalBytes/u);
   assert.equal(decision.reuse, true);
   assert.equal(decision.processLimitKind, "libuv-unlimited");
   assert.equal(decision.processLimitType, "number");
@@ -334,6 +351,7 @@ test("libuv UINT64_MAX 무제한 표현은 물리 상한을 적용하고 나머�
   assert.equal(headroomDecision({ resources: { ...resources, processLimitBytes: 12 * GIB } }).reuse, false);
   for (const processLimitBytes of [2 ** 63, unlimited - 4096, unlimited + 4096]) {
     const invalid = headroomDecision({ resources: { ...resources, processLimitBytes } });
+    assert.throws(() => assertWorkerMemoryResources({ ...resources, processLimitBytes }, invalid), /processLimitBytes/u);
     assert.equal(invalid.reuse, false);
     assert.match(invalid.reason, /processLimitBytes/u);
     assert.equal(invalid.processLimitValue, String(processLimitBytes));
@@ -772,8 +790,7 @@ test("실제 영속 Worker는 기본 실행 인자로 동기 GC를 노출하고 
       assert.deepEqual(result.memoryUsage, after);
       assert.equal(result.reusedProgram, false);
       assert.equal(result.memoryHeadroom.reason, "단일 워커 아님");
-      for (const value of Object.values(result.memoryResources)) assert(Number.isSafeInteger(value) && value >= 0);
-      assert(result.memoryResources.heapSizeLimitBytes > result.memoryResources.heapUsedBytes);
+      assertWorkerMemoryResources(result.memoryResources, result.memoryHeadroom);
     }
   } finally {
     await pool.closeAll();

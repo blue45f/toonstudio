@@ -137,6 +137,47 @@ describe("wearable visual-quality selection policy", () => {
     },
   );
 
+  it.each(["sword", "bouquet", "crown", "faceMask", "wings"])(
+    "keeps a saved procedural %s tinted and editable while adding only its painted revision",
+    (oldId) => {
+      const definition = propDefById(oldId)!;
+      const painted = propDefById(`${oldId}_painted_v1`)!;
+      const saved = { version: 1, items: [{ uid: `saved-${oldId}`, propId: oldId, bone: definition.defaultBone, position: [0.12, -0.04, 0.08], rotationDeg: [10, 20, 30], scale: 0.9, color: "#346789" }] };
+      const restored = parseVrmProps(saved).items;
+      const { container, onAdd, onUpdate, onRemove } = renderPanel(restored);
+      expect(screen.getByRole("heading", { name: `${definition.label} 편집` })).not.toBeNull();
+      expect(screen.getByRole("note", { name: "소품 품질 안내" }).textContent).toContain("기존 장면");
+      // 절차형 원본은 저장한 색을 그대로 보여 주고 계속 바꿀 수 있다.
+      const color = screen.getByLabelText(`${definition.label} 색상`) as HTMLInputElement;
+      expect(color.value).toBe("#346789");
+      fireEvent.change(color, { target: { value: "#aa5500" } });
+      expect(onUpdate).toHaveBeenCalledExactlyOnceWith(`saved-${oldId}`, { color: "#aa5500" });
+      const edited = { ...restored[0]!, ...onUpdate.mock.calls[0]![1] };
+      expect(parseVrmProps(serializeVrmProps([edited])).items).toEqual([{ ...restored[0], color: "#aa5500" }]);
+      expect(edited.propId).toBe(oldId);
+      expect(onRemove).not.toHaveBeenCalled();
+      const details = container.querySelector("details");
+      if (!details) throw new Error("Expected the actual prop catalogue");
+      details.open = true;
+      fireEvent.change(screen.getByRole("searchbox", { name: "소품 검색" }), { target: { value: definition.label } });
+      expect(screen.queryByRole("button", { name: `${definition.label} 추가. ${definition.hint}` })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: `${painted.label} 추가. ${painted.hint}` }));
+      expect(onAdd).toHaveBeenCalledExactlyOnceWith(`${oldId}_painted_v1`);
+    },
+  );
+
+  it("edits a painted revision as a fixed-material prop without a quality notice", () => {
+    const item = createPropInstance("crown_painted_v1", "painted-crown")!;
+    expect(item).toMatchObject({ propId: "crown_painted_v1", color: null });
+    const { onUpdate } = renderPanel([item]);
+    const label = propDefById("crown_painted_v1")!.label;
+    expect(screen.getByRole("heading", { name: `${label} 편집` })).not.toBeNull();
+    expect(screen.queryByRole("note", { name: "소품 품질 안내" })).toBeNull();
+    expect(screen.queryByLabelText(`${label} 색상`)).toBeNull();
+    expect(screen.getByText("이 소품은 고정 재질을 사용해요.")).not.toBeNull();
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+
   it("keeps saved quarantined items and their transforms intact and editable", () => {
     const item = createPropInstance("sword", "saved-sword")!;
     item.position = [0.12, -0.04, 0.08];
