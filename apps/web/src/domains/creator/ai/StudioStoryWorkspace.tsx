@@ -17,7 +17,7 @@ import { STORY_FIELD_CLASS as fieldClass, STORY_BUTTON_CLASS as buttonClass, STO
 import { useStoryPublication, type StorySavedWork } from "./useStoryPublication";
 import { useStoryWorkspace } from "./useStoryWorkspace";
 import { StudioStoryStorageStatus } from "./StudioStoryStorageStatus";
-import { storySceneHref } from "../story-scene-cues";
+import { storySceneHref } from "../scene-3d/story-scene-cues";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";

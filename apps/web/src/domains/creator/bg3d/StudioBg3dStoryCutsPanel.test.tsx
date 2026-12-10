@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n-core";
-import type { StorySceneCue } from "../story-scene-cues";
+import type { StorySceneCue } from "../scene-3d/story-scene-cues";
 import * as builders from "./studio-bg3d-story-cues";
 import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
 import {

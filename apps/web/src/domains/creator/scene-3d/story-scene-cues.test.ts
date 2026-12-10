@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildTgToTdExportPackage, splitTgStoryIntoCuts } from "./ai/story-cut-splitter-suite";
+import { buildTgToTdExportPackage, splitTgStoryIntoCuts } from "../ai/story-cut-splitter-suite";
 import { parseStorySceneHash, storySceneHref } from "./story-scene-cues";
-import { buildStoryBackdrop, buildStoryCamera, buildStoryCast, buildStoryLighting } from "./bg3d/studio-bg3d-story-cues";
+import { buildStoryBackdrop, buildStoryCamera, buildStoryCast, buildStoryLighting } from "../bg3d/studio-bg3d-story-cues";
 
 function source(text: string) {
   return buildTgToTdExportPackage("private-work-a", "초안 제목", splitTgStoryIntoCuts(text).cuts).cuts;

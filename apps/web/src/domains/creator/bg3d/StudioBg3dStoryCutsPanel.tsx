@@ -7,7 +7,7 @@ import {
   TD_CAMERA_POSITION_SPECS,
   TD_SHOT_SIZE_SPECS,
 } from "../scene-3d/studio-3d-character-studio-suite";
-import type { StorySceneCue } from "../story-scene-cues";
+import type { StorySceneCue } from "../scene-3d/story-scene-cues";
 import type {
   StudioBg3dCameraSettings,
   StudioBg3dLightingSettings,

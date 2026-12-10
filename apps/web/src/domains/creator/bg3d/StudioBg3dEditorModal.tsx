@@ -66,7 +66,7 @@ import {
   type Bg3dWallCutawayConfig,
 } from "./studio-bg3d-wall-cutaway-runtime";
 import type { StudioBg3dExperienceMode } from "./StudioBackground3DTypes";
-import { readStorySceneCues } from "../story-scene-cues";
+import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 
 interface StudioBg3dShotBatchProgress {
   readonly stage: "render" | "contact" | "archive";

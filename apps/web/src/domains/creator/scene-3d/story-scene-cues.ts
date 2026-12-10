@@ -1,4 +1,4 @@
-import type { TgLinkedTdCutSpec } from "./ai/story-cut-splitter-suite";
+import type { TgLinkedTdCutSpec } from "../ai/story-cut-splitter-suite";
 
 // v1은 서로 다른 탭 사이에서 연출 값만 전달한다. 항목 순서는 저장 형식의 일부다.
 const shots = ["ExtremeCloseUp", "CloseUpShot", "BustShot", "WaistShot", "KneeShot", "FullShot", "LongShot"] as const;

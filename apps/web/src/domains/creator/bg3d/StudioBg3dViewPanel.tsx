@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { readStorySceneCues } from "../story-scene-cues";
+import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import {
   StudioBg3dProSuiteRuntimeContext,
   type StudioBg3dProSuiteRuntimeValue,

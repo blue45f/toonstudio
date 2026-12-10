@@ -32,7 +32,7 @@ import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
 import { StudioBg3dActionFooter } from "./StudioBg3dActionFooter";
 import { useStudioBg3dWebglContextState } from "./useStudioBg3dWebglContextState";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
-import { readStorySceneCues } from "../story-scene-cues";
+import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import {
   placeCharacterShaperHandoffOnBg3dHost,
   readPendingCharacterShaperHandoff,
