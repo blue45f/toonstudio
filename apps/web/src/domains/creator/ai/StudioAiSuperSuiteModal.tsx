@@ -273,9 +273,11 @@ export function StudioAiSuperSuiteModal({
 
   if (!open || typeof document === "undefined") return null;
 
+  // body 포털의 조작이 부모 툴바의 window 바깥 클릭 처리로 Gateway를 닫지 않게 한다.
   const content = (
     <div
       data-studio-ai-super-suite-overlay="true"
+      onPointerDown={(event) => event.stopPropagation()}
       className="fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-4"
     >
       {/* 스크림은 다이얼로그의 형제다 — 다이얼로그 자신이 스크림을 겸하면 포커스 격리가 자기를 가둔다. */}
