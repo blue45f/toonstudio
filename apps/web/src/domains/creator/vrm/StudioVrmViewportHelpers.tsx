@@ -20,6 +20,7 @@ import {
   pauseStudioVrmCaptureOrbit,
   type OrbitLike,
   type CaptureState,
+  type StudioVrmCameraRestoreOptions,
   type ViewportApi,
 } from "./StudioVrmPoserTypes";
 
@@ -65,8 +66,8 @@ export function ViewportController({ onReady }: { onReady: (api: ViewportApi | n
           far: camera.far,
         };
       },
-      restoreCamera: (settings: StudioVrmCameraSettings) => {
-        restorePerspectiveCamera(camera, controls, settings, invalidate);
+      restoreCamera: (settings: StudioVrmCameraSettings, options?: StudioVrmCameraRestoreOptions) => {
+        restorePerspectiveCamera(camera, controls, settings, invalidate, options);
       },
     });
     return () => {

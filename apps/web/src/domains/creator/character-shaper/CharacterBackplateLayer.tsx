@@ -136,12 +136,12 @@ export function CharacterBackplateLayer({ backplate, framing }: {
   const rect = useMemo(() => {
     if (!surface || !source) return null;
     const frame = resolveBackplateOutputFrame({
-      surfaceWidth: surface.width, surfaceHeight: surface.height, cutAspect, aspect: framing.aspect,
+      surfaceWidth: surface.width, surfaceHeight: surface.height, cutAspect, aspect: framing.aspect, pixels: framing.pixels,
     });
     if (source.kind === "cut") return frame;
     const size = source.kind === "window" ? videoSize : sourceSize(source, null);
     return size ? containBackplateInFrame(frame, surface.width, surface.height, size.width, size.height) : frame;
-  }, [surface, source, cutAspect, framing.aspect, videoSize]);
+  }, [surface, source, cutAspect, framing.aspect, framing.pixels, videoSize]);
 
   return (
     <div

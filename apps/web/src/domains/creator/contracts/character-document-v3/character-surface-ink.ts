@@ -34,7 +34,14 @@ export interface CharacterSurfaceInkStyle {
   readonly cap: "round" | "square";
   readonly join: "round" | "bevel";
   readonly frontFacesOnly: boolean;
+  /**
+   * 색의 출처(G03). `"outline"` 이면 화풍 · 피부 설정의 외곽선 색을 따라가고, 그 색이 없을 때만 `color` 를 쓴다.
+   * 없거나 `"fixed"` 면 `color` 그대로다. 예전 획은 이 필드가 없다.
+   */
+  readonly colorSource?: CharacterSurfaceInkColorSource;
 }
+
+export type CharacterSurfaceInkColorSource = "fixed" | "outline";
 
 export interface CharacterSurfaceInkStroke {
   readonly strokeId: string;
@@ -45,6 +52,11 @@ export interface CharacterSurfaceInkStroke {
   readonly status: "valid" | "needs-reprojection" | "orphaned";
   /** 그릴 때 맞은 파츠(G12). 없으면 범위 없음 — 예전 획은 이 필드가 없다. */
   readonly partScope?: CharacterSurfaceInkPartScope;
+  /**
+   * 대칭 그리기로 함께 생긴 짝의 식별자(G03). 같은 값을 가진 획은 원본과 거울 둘뿐이고, 지우기 · 편집은 둘에 함께
+   * 적용한다. 예전 획과 대칭 없이 그린 획은 이 필드가 없다.
+   */
+  readonly pairId?: string;
 }
 
 export interface CharacterSurfaceInkLayer {
@@ -256,12 +268,24 @@ export function resampleCharacterInkPositions(
   return Object.freeze(result);
 }
 
-function widthAt(style: CharacterSurfaceInkStyle, anchor: CharacterSurfaceInkAnchor, index: number, count: number): number {
-  const progress = count <= 1 ? 0 : index / (count - 1);
+/**
+ * 획 진행도(0 시작 · 1 끝)와 필압에서 나온 굵기 배율. 양끝 테이퍼와 필압 응답만 담고 `baseWidth` · 표면점 `width` 는
+ * 곱하지 않는다. 리본과 스타일 미리보기 글리프가 같은 모양을 쓴다.
+ */
+export function characterSurfaceInkWidthFactor(
+  style: Pick<CharacterSurfaceInkStyle, "taperStart" | "taperEnd" | "pressureWidth">,
+  progress: number,
+  pressure: number,
+): number {
   const start = style.taperStart <= 0 ? 1 : clamp(progress / style.taperStart, 0, 1);
   const end = style.taperEnd <= 0 ? 1 : clamp((1 - progress) / style.taperEnd, 0, 1);
-  const pressure = 1 + (clamp(anchor.pressure, 0, 1) - 0.5) * 2 * clamp(style.pressureWidth, 0, 1);
-  return Math.max(0.00001, anchor.width * style.baseWidth * start * end * pressure);
+  const response = 1 + (clamp(pressure, 0, 1) - 0.5) * 2 * clamp(style.pressureWidth, 0, 1);
+  return start * end * response;
+}
+
+function widthAt(style: CharacterSurfaceInkStyle, anchor: CharacterSurfaceInkAnchor, index: number, count: number): number {
+  const progress = count <= 1 ? 0 : index / (count - 1);
+  return Math.max(0.00001, anchor.width * style.baseWidth * characterSurfaceInkWidthFactor(style, progress, anchor.pressure));
 }
 
 function pushVector3(target: number[], value: CharacterInkVector3): void {
@@ -362,6 +386,35 @@ export function markCharacterSurfaceInkTopology(
 const CHARACTER_SURFACE_INK_MAX_LAYERS = 32;
 const CHARACTER_SURFACE_INK_MAX_STROKES = 2_000;
 const CHARACTER_SURFACE_INK_MAX_ANCHORS = 100_000;
+/** 짝 식별자: 영문 · 숫자로 시작하는 1~128자(`:` `_` `.` `-` 허용). 파일 이름 · 경로 문자를 막는다. */
+const CHARACTER_SURFACE_INK_PAIR_ID = /^[A-Za-z0-9][A-Za-z0-9:_.-]{0,127}$/u;
+
+export function isCharacterSurfaceInkPairId(value: unknown): value is string {
+  return typeof value === "string" && CHARACTER_SURFACE_INK_PAIR_ID.test(value);
+}
+
+/** 짝 식별자 형식과 짝마다 두 획 이하인지 센다. 어긋나면 이유, 맞으면 null. */
+export function characterSurfaceInkPairIssue(
+  layers: readonly { readonly strokes: readonly { readonly pairId?: unknown }[] }[],
+): string | null {
+  const counts = new Map<string, number>();
+  for (const layer of layers) {
+    for (const stroke of layer.strokes) {
+      if (stroke.pairId === undefined) continue;
+      if (!isCharacterSurfaceInkPairId(stroke.pairId)) return "3D 펜선 대칭 짝 식별자가 올바르지 않아요.";
+      const count = (counts.get(stroke.pairId) ?? 0) + 1;
+      if (count > 2) return "3D 펜선 대칭 짝에 획이 너무 많아요.";
+      counts.set(stroke.pairId, count);
+    }
+  }
+  return null;
+}
+
+function sanitizedSurfaceInkStyle(style: CharacterSurfaceInkStyle): CharacterSurfaceInkStyle {
+  // 색 출처는 보조 정보다. 모르는 값이면 고정 색(필드 없음)으로 읽는다.
+  const { colorSource, ...rest } = style;
+  return Object.freeze(colorSource === "fixed" || colorSource === "outline" ? { ...rest, colorSource } : rest);
+}
 
 function finiteTuple(value: readonly number[], tupleLength: number): boolean {
   return value.length === tupleLength && value.every(Number.isFinite);
@@ -460,11 +513,14 @@ export function validateCharacterSurfaceInkDocument(
       return Object.freeze({
         ...rest,
         ...(partScope ? { partScope } : {}),
-        style: Object.freeze({ ...stroke.style }),
+        style: sanitizedSurfaceInkStyle(stroke.style),
         anchors: Object.freeze(anchors),
       });
     });
     return Object.freeze({ ...layer, strokes: Object.freeze(strokes) });
   });
+  // 대칭 짝은 지우기 · 편집이 두 획에 함께 걸리는 계약이다. 형식이 틀리거나 셋 이상이 묶이면 문서를 받지 않는다.
+  const pairIssue = characterSurfaceInkPairIssue(layers);
+  if (pairIssue) throw new Error(pairIssue);
   return Object.freeze({ version: 1, layers: Object.freeze(layers) });
 }

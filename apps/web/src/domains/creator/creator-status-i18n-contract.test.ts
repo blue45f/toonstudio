@@ -69,6 +69,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * 표시 정본은 studio.shadingLineArt.* (shading/studio-shading-lineart-i18n 등록) 키(studio-shading-lineart-i18n 계약과 짝).
  * 14차 등록 (REA 11 AI 작업 바로가기, 2026-12-01): ai/StudioAiGenerationQueuePanel·StudioAiGenerationQueueGateway 2파일.
  * 표시 정본은 studio.aiQueue.* (ai/studio-ai-queue-route-i18n 등록) 키(studio-ai-queue-route-i18n 계약과 짝).
+ * 15차 등록 (G08 렌즈·정확한 출력 크기, 2026-12-03): character-shaper/CharacterCameraLensControl·
+ * CharacterOutputSizeControls·use-character-output-size-issue 3파일. 표시 정본은 useBilingual 쌍이다.
  * 파일 크기 래칫 기준선 파일 3개(StudioInspectorImageToolsSection·
  * StudioBg3dEditorSidebarExtras·StudioLift3dPage)는 훅 대신
  * StudioPanelLoading의 labelKey/labelFallback 소품으로 키를 경유한다.
@@ -352,6 +354,8 @@ const GUARDED_FILES = [
   "catalog/StudioSceneTemplateBrowser.tsx",
   "character-platform/ui/CharacterCanonicalPartsPanel.tsx",
   "character-platform/ui/CharacterPlatformWorkbench.tsx",
+  "character-shaper/CharacterCameraLensControl.tsx",
+  "character-shaper/CharacterOutputSizeControls.tsx",
   "character-shaper/CharacterShaperBlenderPackage.tsx",
   "character-shaper/CharacterShaperOutputDock.tsx",
   "character-shaper/CharacterShaperShelf.tsx",
@@ -359,6 +363,7 @@ const GUARDED_FILES = [
   "character-shaper/CharacterShaperViewportHud.tsx",
   "character-shaper/StudioCharacterShaperDialog.tsx",
   "character-shaper/StudioStcGuidedFlowPanel.tsx",
+  "character-shaper/use-character-output-size-issue.ts",
   "color/StudioColorEditor.tsx",
   "color/StudioColorHistoryPanel.tsx",
   "color/StudioColorProofContext.tsx",

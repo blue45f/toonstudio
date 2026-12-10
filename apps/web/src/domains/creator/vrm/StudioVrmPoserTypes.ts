@@ -283,11 +283,17 @@ export function pauseStudioVrmCaptureOrbit(controls: OrbitLike): () => void {
   };
 }
 
+export type StudioVrmCameraRestoreOptions = {
+  /** 궤도 조작의 최소·최대 거리를 넓혀 복원한 거리가 잘리지 않게 한다(렌즈 돌리 줌처럼 거리를 일부러 바꿀 때). */
+  readonly fitOrbitDistance?: boolean;
+};
+
 export function restorePerspectiveCamera(
   camera: THREE.Camera,
   controls: OrbitLike,
   settings: StudioVrmCameraSettings,
-  invalidate: () => void
+  invalidate: () => void,
+  options: StudioVrmCameraRestoreOptions = {},
 ): void {
   if (camera.type !== "PerspectiveCamera") return;
   const perspective = camera as THREE.PerspectiveCamera;
@@ -302,6 +308,13 @@ export function restorePerspectiveCamera(
   if (controls?.target) {
     controls.target.set(settings.target[0], settings.target[1], settings.target[2]);
   }
+  if (options.fitOrbitDistance && controls) {
+    const distance = perspective.position.distanceTo(new THREE.Vector3(...settings.target));
+    if (Number.isFinite(distance) && distance > 0) {
+      if (typeof controls.minDistance === "number") controls.minDistance = Math.min(controls.minDistance, distance * 0.999);
+      if (typeof controls.maxDistance === "number") controls.maxDistance = Math.max(controls.maxDistance, distance * 1.001);
+    }
+  }
   controls?.update?.();
   invalidate();
 }
@@ -310,7 +323,7 @@ export type ViewportApi = {
   pauseOrbit?: () => () => void;
   zoomBy: (factor: number) => void;
   readCamera: () => StudioVrmCameraSettings | null;
-  restoreCamera: (settings: StudioVrmCameraSettings) => void;
+  restoreCamera: (settings: StudioVrmCameraSettings, options?: StudioVrmCameraRestoreOptions) => void;
 };
 
 export type StudioVrmBroadcastCameraLease = Readonly<{

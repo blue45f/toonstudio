@@ -1,4 +1,4 @@
-import { createEmptyCharacterSurfaceInkDocument } from "./character-surface-ink";
+import { characterSurfaceInkPairIssue, createEmptyCharacterSurfaceInkDocument } from "./character-surface-ink";
 
 import type { CharacterSurfaceInkDocument } from "./character-surface-ink";
 
@@ -108,6 +108,9 @@ export function parseCharacterSurfaceInkDocument(raw: string | null): CharacterS
     }
   }
   if (strokes > MAX_STROKES || anchors > MAX_ANCHORS) throw new Error("3D 펜선 데이터가 안전 한도를 넘었어요.");
+  // G03 대칭 짝: 계약 검증과 같은 규칙으로 읽는 단계에서 막아, 저장된 문서가 이후 모든 편집을 막지 않게 한다.
+  const pairIssue = characterSurfaceInkPairIssue(document.layers as readonly { readonly strokes: readonly { readonly pairId?: unknown }[] }[]);
+  if (pairIssue) throw new Error(pairIssue);
   return document as unknown as CharacterSurfaceInkDocument;
 }
 

@@ -148,7 +148,7 @@ export function classifyCharacterInkMeshPart(mesh: Mesh, triangleIndex?: number)
 }
 
 /** 메시 로컬 → 모델 좌표. 스킨 메시는 바인드 행렬, 일반 메시는 모델 루트 기준 월드 행렬(얼굴 기준점과 같은 규약). */
-function modelMatrixFor(root: Object3D | null, mesh: Mesh): Matrix4 {
+export function characterInkModelMatrix(root: Object3D | null, mesh: Mesh): Matrix4 {
   if (mesh instanceof SkinnedMesh) return mesh.bindMatrix.clone();
   mesh.updateWorldMatrix(true, false);
   if (!root) return mesh.matrixWorld.clone();
@@ -224,7 +224,7 @@ function measureFaceFrame(vrm: StudioVrmHeadMeasureTarget | null | undefined, to
 
 export function createCharacterInkPartContext(vrm: StudioVrmHeadMeasureTarget | null | undefined): CharacterInkPartContext {
   const root = vrm?.scene ?? null;
-  const modelMatrix = (mesh: Mesh) => modelMatrixFor(root, mesh);
+  const modelMatrix = (mesh: Mesh) => characterInkModelMatrix(root, mesh);
   return Object.freeze({ frame: measureFaceFrame(vrm, modelMatrix), modelMatrix });
 }
 

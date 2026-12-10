@@ -41,6 +41,9 @@ interface CharacterShaperSessionSettings {
   readonly setGazeOffset: Dispatch<SetStateAction<CharacterShaperGazeOffset>>;
   readonly shaperMaterial: ShaperMtoonMaterialSettings;
   readonly setShaperMaterial: Dispatch<SetStateAction<ShaperMtoonMaterialSettings>>;
+  /** 렌즈를 바꿀 때 카메라를 앞뒤로 옮겨 피사체 화면 크기를 유지한다. 초점거리 자체는 카메라 화각이 정본이라 따로 두지 않는다. */
+  readonly lensKeepSubjectSize: boolean;
+  readonly setLensKeepSubjectSize: Dispatch<SetStateAction<boolean>>;
 }
 
 export const CharacterShaperSettingsContext = createContext<CharacterShaperSessionSettings | null>(null);
@@ -64,5 +67,15 @@ export function useCharacterShaperMaterialSettings() {
   return {
     shaperMaterial: shared?.shaperMaterial ?? local,
     setShaperMaterial: shared?.setShaperMaterial ?? setLocal,
+  };
+}
+
+/** 작업실 밖(단독 카메라 막대)에서도 렌즈 유지 설정을 쓸 수 있게 지역 상태로 대신한다. */
+export function useCharacterShaperLensSettings() {
+  const shared = useCharacterShaperSessionSettings();
+  const [local, setLocal] = useState(true);
+  return {
+    keepSubjectSize: shared?.lensKeepSubjectSize ?? local,
+    setKeepSubjectSize: shared?.setLensKeepSubjectSize ?? setLocal,
   };
 }

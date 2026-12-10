@@ -34,7 +34,7 @@ import { CharacterCanonicalPartsPanel } from "./CharacterCanonicalPartsPanel";
 import { CharacterPresetListSection, CharacterPresetSaveSection } from "./CharacterPresetLibraryPanel";
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 import { computeShaperRealTabletWidthMultiplier } from "../surface-ink/character-shaper-barycentric-pen-line";
-import { characterFramedExportSize } from "../../character-shaper/character-shaper-framing";
+import { characterOutputUsesWholeViewport, planCharacterOutputCapture } from "../../character-shaper/character-output-size";
 import { boundCharacterSemanticCaptureSize } from "../../character-shaper/character-shaper-semantic-psd";
 import { roundExportSize } from "../../vrm/studio-vrm-poser-helpers";
 import { CharacterOutlineControls } from "./CharacterOutlineControls";
@@ -228,9 +228,12 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
 
   const captureCanvas = h.captureRef?.current?.gl?.domElement as HTMLCanvasElement | undefined;
   const captureRect = captureCanvas?.getBoundingClientRect();
-  const displaySize = !captureCanvas ? { width: 2048, height: 2048 } : framing.aspect === "viewport" ? roundExportSize(captureCanvas)
+  const displaySize = !captureCanvas ? { width: 2048, height: 2048 } : characterOutputUsesWholeViewport(framing) ? roundExportSize(captureCanvas)
     : { width: captureRect?.width || captureCanvas.width, height: captureRect?.height || captureCanvas.height };
-  const requestedSize = characterFramedExportSize(Math.max(1, displaySize.width), Math.max(1, displaySize.height), exportEdge, framing.aspect);
+  // 정확한 픽셀 크기를 정했으면 그 크기, 아니면 긴 변 기준 크기다. PSD 한도를 넘는 정확한 크기는 내보내기에서 이유와 함께 멈춘다.
+  const requestedSize = planCharacterOutputCapture({
+    display: { width: Math.max(1, displaySize.width), height: Math.max(1, displaySize.height) }, framing, edge: exportEdge,
+  }).size;
   const exportSize = boundCharacterSemanticCaptureSize(requestedSize.width, requestedSize.height);
   const psdPreflight = useMemo(() => createCharacterExportPreflight({
     format: "psd",

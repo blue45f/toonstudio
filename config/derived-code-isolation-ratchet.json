@@ -3,7 +3,7 @@
   "note": "scripts/check-derived-code-isolation.mjs 의 기준선이다. 금지 목록은 scripts/lib/derived-code-isolation-policy.mjs 에 있다. derivedImports 는 바이너리 유래 export 를 가져오는 제품 파일, markers 는 파일별 표기 수다. 이 값은 늘릴 수 없고 정리한 뒤 `node scripts/check-derived-code-isolation.mjs --tighten` 으로만 낮춘다.",
   "policyRef": "docs/reports/shaper-cleanroom-gap-analysis-2026-11-30.md (G07)",
   "totals": {
-    "derivedImports": 28,
+    "derivedImports": 27,
     "binaryTokens": 58,
     "analysisMarkers": 41,
     "brandTexts": 24
@@ -20,8 +20,7 @@
     ],
     "apps/web/src/domains/creator/character-shaper/character-shaper-custom-quality.ts": [
       "apps/web/src/domains/creator/character-shaper/CharacterShaperCameraControls.tsx",
-      "apps/web/src/domains/creator/character-shaper/CharacterShaperPoseSection.tsx",
-      "apps/web/src/domains/creator/character-shaper/StudioVroidShaperProPanel.tsx"
+      "apps/web/src/domains/creator/character-shaper/CharacterShaperPoseSection.tsx"
     ],
     "apps/web/src/domains/creator/character-shaper/character-shaper-gen3d-bridge.ts": [
       "apps/web/src/domains/creator/character-shaper/CharacterShaperBlenderPackage.tsx",
