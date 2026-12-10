@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDefaultStudioBg3dSceneDocument, normalizeStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS } from "../contracts/studio-bg3d-six-pass-settings";
-import { minimumStudioProjectFileVersion } from "../studio-project-version";
+import { minimumStudioProjectFileVersion } from "../save-first/studio-project-reader-version";
 import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
 import { buildStudioProjectDocumentSaveArtifact, parseStudioProjectDocument } from "../studio-project-document";
 import { parseStudioAutosave, serializeStudioAutosave, readStudioAutosave, writeStudioLifecycleAutosave, StudioAutosaveUnsupportedVersionError } from "../studio-autosave";
