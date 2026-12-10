@@ -31,6 +31,13 @@ export async function verifyBoard(page, key, result, output, capture) {
   await expect(feed.getByRole("checkbox", { name: "친구의 글" })).toHaveCount(0);
   await allMine.check();
   await expect(feed.getByRole("checkbox", { checked: true })).toHaveCount(3);
+  // 체크박스 자동 스크롤 뒤에도 전체 화면과 axe의 좌표 원점을 일치시킨다.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await capture(page, key, "board", result);
 
   for (const format of ["json", "txt"]) {

@@ -30,6 +30,11 @@ on:
       - scripts/character-image-edit-browser.mjs
       - scripts/community-attachments-browser.mjs
       - scripts/lib/community-board-browser.mjs
+      - scripts/story-camera-browser.mjs
+      - apps/web/src/domains/creator/bg3d/StudioBg3dStoryCamera*
+      - apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal*
+      - apps/web/src/domains/creator/bg3d/studio-bg3d-story-camera.ts
+      - apps/web/src/domains/creator/planning/plotr/StoryThreeDBlockingStrip.tsx
       - apps/web/src/platform/education-client.ts
       - scripts/story-image-export-contrast.mjs
       - package.json
@@ -62,6 +67,11 @@ on:
       - scripts/character-image-edit-browser.mjs
       - scripts/community-attachments-browser.mjs
       - scripts/lib/community-board-browser.mjs
+      - scripts/story-camera-browser.mjs
+      - apps/web/src/domains/creator/bg3d/StudioBg3dStoryCamera*
+      - apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal*
+      - apps/web/src/domains/creator/bg3d/studio-bg3d-story-camera.ts
+      - apps/web/src/domains/creator/planning/plotr/StoryThreeDBlockingStrip.tsx
       - apps/web/src/platform/education-client.ts
       - scripts/story-image-export-contrast.mjs
       - package.json
@@ -154,6 +164,18 @@ jobs:
         env:
           COMMUNITY_ATTACHMENTS_BROWSER_OUTPUT: artifacts/community-attachments-browser
         run: node scripts/community-attachments-browser.mjs
+      - name: 콘티 카메라 적용·닫기 6조건 검증
+        if: ${{ !cancelled() && steps.browser-runtime.outcome == 'success' }}
+        env:
+          STORY_CAMERA_BROWSER_OUTPUT: artifacts/story-camera-browser
+        run: node scripts/story-camera-browser.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: story-camera-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/story-camera-browser
+          retention-days: 7
+          if-no-files-found: warn
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

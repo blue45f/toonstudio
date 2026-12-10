@@ -175,6 +175,21 @@ function standardMenuFixture(mode: "compact" | "inline", duplicate = false) {
 afterEach(() => { vi.restoreAllMocks(); document.body.replaceChildren(); document.onkeydown = null; });
 
 describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
+  it("간단히 화면에서 더보기 없이 현재 헤더의 레이어 버튼을 누른다", async () => {
+    const { page } = standardMenuFixture("compact");
+    const header = document.querySelector<HTMLElement>('[data-studio-editor="true"]:not([hidden])');
+    if (!header) throw new Error("현재 편집기가 없습니다.");
+    const button = document.createElement("button");
+    button.dataset.studioClarityLayersBtn = "true";
+    const openLayers = vi.fn();
+    button.onclick = openLayers;
+    header.append(button);
+
+    await runStudioClarityAction(page, "layers", 1_000);
+
+    expect(openLayers).toHaveBeenCalledOnce();
+  });
+
   it("접힌 모든 원고 도구를 실제 summary 클릭으로 열고 원래 분류·창 명령을 실행한다", async () => {
     const { page, state, timings } = fixture({ collapsed: true });
     const disclosure = document.querySelector<HTMLDetailsElement>("details.studio-drawing-all-tools")!;
