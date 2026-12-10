@@ -10,10 +10,14 @@
  * 함수가 여기 있으면 다시 Worker 클라이언트를 import해 순환 참조가 된다).
  */
 
+import { mixKm7SpectralSrgb8Into } from "./render/studio-webgpu-km7-spectral-core";
 import { tryWasmSmudgeStrokeInPlace } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 // 픽셀 공간(원본 자연 해상도) 좌표 — SelPoint(정규화 0..1)와는 다른 개념이니 재사용 금지.
 export type SmudgePixelPoint = { x: number; y: number };
+
+/** 색 섞기 방식 — "rgb" 는 기존 RGBA 보간, "pigment" 는 자체 7밴드 Kubelka–Munk 물감 혼색. */
+export type SmudgeMixModel = "rgb" | "pigment";
 
 export const SMUDGE_RADIUS_RANGE = { min: 8, max: 120, step: 1 } as const; // 캔버스 표시 px
 // SELECTION_BRUSH_RADIUS_DEFAULT 와 동일값(다른 픽셀 브러시류와 첫 느낌 통일).
@@ -100,6 +104,11 @@ export interface SmudgeStrokeOptions {
   readonly fingerPaintAmount?: number;
   /** 도장(dab) 1개당 손가락 끝 전경색 감쇠율(0..1). 기본 0.18(획이 진행될수록 순수 스머지로 자연 감쇠). */
   readonly fingerPaintDecay?: number;
+  /**
+   * 색 섞기 방식. 생략·"rgb" 는 기존 경로(WASM 빠른 경로 포함) 그대로다. "pigment" 는 JS 루프에서
+   * 뚜렷이 다른 두 색을 물감처럼 섞는다(파랑 + 노랑 = 초록). 알파 결과는 두 방식이 같다.
+   */
+  readonly mixModel?: SmudgeMixModel;
 }
 
 function clamp01(v: number): number {
@@ -143,6 +152,42 @@ export function smudgeBrushWeight(
   return u * u;
 }
 
+const SMUDGE_PIGMENT_SCRATCH = new Float64Array(3);
+
+/**
+ * 물감 혼색 한 픽셀. 두 색이 모두 보이고(알파 > 엡실론) 한 채널이라도 8(0..255) 넘게 다르면 dest 색을
+ * 7밴드 KM 혼색으로 바꾸고 true 를 돌려준다. 아니면 그대로 두고 false 를 돌려줘 기존 보간을 쓰게 한다.
+ * 소스 물감 비율 f = srcA·amount / (destA·(1 − amount) + srcA·amount) 는 기존 식이 색에 주는 가중치와 같다.
+ */
+function mixSmudgePigment(
+  data: Uint8ClampedArray,
+  destIdx: number,
+  snapshot: Uint8ClampedArray,
+  srcIdx: number,
+  destAlpha: number,
+  srcAlpha: number,
+  amount: number,
+): boolean {
+  if (destAlpha <= SMUDGE_PREMULTIPLY_EPSILON || srcAlpha <= SMUDGE_PREMULTIPLY_EPSILON) return false;
+  const destR = data[destIdx]!;
+  const destG = data[destIdx + 1]!;
+  const destB = data[destIdx + 2]!;
+  const srcR = snapshot[srcIdx]!;
+  const srcG = snapshot[srcIdx + 1]!;
+  const srcB = snapshot[srcIdx + 2]!;
+  if (Math.abs(destR - srcR) <= 8 && Math.abs(destG - srcG) <= 8 && Math.abs(destB - srcB) <= 8) return false;
+  const paint = srcAlpha * amount;
+  mixKm7SpectralSrgb8Into(
+    destR, destG, destB, srcR, srcG, srcB,
+    paint / (destAlpha * (1 - amount) + paint),
+    SMUDGE_PIGMENT_SCRATCH,
+  );
+  data[destIdx] = SMUDGE_PIGMENT_SCRATCH[0]!;
+  data[destIdx + 1] = SMUDGE_PIGMENT_SCRATCH[1]!;
+  data[destIdx + 2] = SMUDGE_PIGMENT_SCRATCH[2]!;
+  return true;
+}
+
 /**
  * 문지르기 코어 — data(RGBA Uint8ClampedArray, w*h*4)를 제자리에서 변형하고 같은 참조를 반환한다
  * (scanFloodRegionMask 관례와 동일 — 호출부가 imageData.data 를 그대로 넘기고 그대로 쓴다).
@@ -159,6 +204,9 @@ export function smudgeBrushWeight(
  *   3) dest = lerp(현재 dest 색, 스냅샷된 소스 색, strength * smudgeBrushWeight(...)) — r/g/b/a 4채널 모두.
  * 다음 스텝은 이전 스텝이 써 놓은 값을 다시 소스로 읽을 수 있어(제자리 누적), 드래그가 길어질수록
  * 색이 꼬리에서 머리로 밀려나가는 핑거페인팅 효과가 만들어진다.
+ *
+ * options.mixModel 이 "pigment" 면 3)의 색(r/g/b)만 mixSmudgePigment 조건에 맞는 픽셀에서 물감 혼색으로
+ * 바꾼다. 2)의 손끝 색 주입과 알파는 방식과 무관하게 기존 식 그대로다.
  */
 export function smudgeStroke(
   data: Uint8ClampedArray,
@@ -181,6 +229,8 @@ export function smudgeStroke(
   if (resampled.length < 2) return data; // 리샘플 후 점이 하나뿐(정지 탭 등)이면 문지를 방향이 없다.
 
   const hardness = options?.hardness;
+  // Rust 커널에는 물감 혼색이 없어 "pigment" 는 WASM 빠른 경로를 건너뛰고 JS 루프로 계산한다.
+  const pigment = options?.mixModel === "pigment";
   const fingerColor = options?.fingerPaintColor;
   const fingerAmount0 = fingerColor ? clamp01(options?.fingerPaintAmount ?? 0) : 0;
   const fingerDecay = clamp01(options?.fingerPaintDecay ?? 0.18);
@@ -190,6 +240,7 @@ export function smudgeStroke(
   const fingerA = fingerColor ? clampByte(fingerColor.a ?? 255) : 255;
 
   if (
+    !pigment &&
     Number.isInteger(w) &&
     Number.isInteger(h) &&
     data.length >= w * h * 4 &&
@@ -298,7 +349,10 @@ export function smudgeStroke(
         const destAlpha = data[destIdx + 3]! / 255;
         const srcAlpha = snapshot[srcIdx + 3]! / 255;
         const outAlpha = destAlpha + (srcAlpha - destAlpha) * amount;
-        if (outAlpha > SMUDGE_PREMULTIPLY_EPSILON) {
+        if (
+          outAlpha > SMUDGE_PREMULTIPLY_EPSILON &&
+          !(pigment && mixSmudgePigment(data, destIdx, snapshot, srcIdx, destAlpha, srcAlpha, amount))
+        ) {
           const inverse = 1 / outAlpha;
           for (let channel = 0; channel < 3; channel += 1) {
             const destPremultiplied = data[destIdx + channel]! * destAlpha;

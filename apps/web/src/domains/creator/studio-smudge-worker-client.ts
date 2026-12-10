@@ -1,7 +1,9 @@
+import { isStudioSmudgeMixModel } from "./brush/studio-smudge-mix-settings";
 import { createStudioAbortableSerialQueue } from "./studio-abortable-serial-queue";
 import { smudgeStroke } from "./studio-smudge";
 import {
   STUDIO_SMUDGE_WORKER_PROTOCOL_VERSION,
+  studioSmudgeRequestStrokeOptions,
   studioSmudgeRequestTransfers,
   type StudioSmudgeWorkerResponseMessage,
   type StudioSmudgeWorkerRunMessage,
@@ -88,7 +90,7 @@ function boundedTimeout(value: number | undefined, fallback: number): number {
 }
 
 function cloneSafeRequest(request: StudioSmudgeWorkerRunRequest): StudioSmudgeWorkerRunRequest {
-  const { data, w, h, points, radiusPx, strength } = request;
+  const { data, w, h, points, radiusPx, strength, hardness, mixModel } = request;
   if (
     !(data instanceof Uint8ClampedArray)
     || !Number.isSafeInteger(w)
@@ -114,6 +116,12 @@ function cloneSafeRequest(request: StudioSmudgeWorkerRunRequest): StudioSmudgeWo
   if (!Number.isFinite(strength) || strength < 0 || strength > 1) {
     throw new RangeError("문지르기 강도가 올바르지 않아요.");
   }
+  if (hardness !== undefined && (!Number.isFinite(hardness) || hardness < 0 || hardness > 1)) {
+    throw new RangeError("문지르기 가장자리 단단함이 올바르지 않아요.");
+  }
+  if (mixModel !== undefined && !isStudioSmudgeMixModel(mixModel)) {
+    throw new TypeError("문지르기 색 섞기 방식이 올바르지 않아요.");
+  }
   const transferable = data.buffer instanceof ArrayBuffer
     && data.byteOffset === 0
     && data.byteLength === data.buffer.byteLength
@@ -123,6 +131,7 @@ function cloneSafeRequest(request: StudioSmudgeWorkerRunRequest): StudioSmudgeWo
   // postMessage time; caller-owned points can be reused while this request is queued. Project
   // only protocol fields so UI helpers cannot produce DataCloneError at the transfer boundary.
   // Dedicated pixel buffers retain the existing ownership-transfer contract.
+  // 선택 항목은 값이 있을 때만 싣는다 — 두 항목이 없는 요청은 이전과 같은 모양으로 전송된다.
   return {
     data: transferable,
     w,
@@ -130,6 +139,8 @@ function cloneSafeRequest(request: StudioSmudgeWorkerRunRequest): StudioSmudgeWo
     points: points.map(({ x, y }) => ({ x, y })),
     radiusPx,
     strength,
+    ...(hardness === undefined ? {} : { hardness }),
+    ...(mixModel === undefined ? {} : { mixModel }),
   };
 }
 
@@ -143,7 +154,10 @@ function runSmudgeDirect(
       "문지르기 Worker를 사용할 수 없어 직접 계산 안전 상한을 초과한 이미지를 중단했어요.",
     );
   }
-  const data = smudgeStroke(request.data, request.w, request.h, request.points, request.radiusPx, request.strength);
+  const data = smudgeStroke(
+    request.data, request.w, request.h, request.points, request.radiusPx, request.strength,
+    studioSmudgeRequestStrokeOptions(request),
+  );
   throwIfAborted(signal);
   return { execution: "direct", data };
 }

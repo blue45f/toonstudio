@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { smudgeStroke } from "../studio-smudge";
+import { smudgeStroke, type SmudgeMixModel, type SmudgeStrokeOptions } from "../studio-smudge";
 import {
   disposeStudioSmudgeModuleWorker,
   runStudioSmudgeWorker,
@@ -293,5 +293,120 @@ describe("runStudioSmudgeWorker", () => {
     await expect(recovered).resolves.toMatchObject({ execution: "worker" });
     expect(WorkerConstructor).toHaveBeenCalledTimes(2);
     expect(recoveredWorker!.terminateCount).toBe(0);
+  });
+});
+
+/** 받은 요청을 기록하고 픽셀을 그대로 돌려주는 Worker 대역(전송 직전 요청 모양을 본다). */
+class RecordingWorker implements StudioSmudgeWorkerLike {
+  onmessage: StudioSmudgeWorkerLike["onmessage"] = null;
+  onerror: StudioSmudgeWorkerLike["onerror"] = null;
+  readonly requests: StudioSmudgeWorkerRunRequest[] = [];
+
+  constructor() {
+    queueMicrotask(() => this.onmessage?.({
+      data: { type: "studio-smudge/ready", version: 1 },
+    } as MessageEvent<StudioSmudgeWorkerResponseMessage>));
+  }
+
+  postMessage(message: StudioSmudgeWorkerRunMessage, transfer: Transferable[]): void {
+    const received = structuredClone(message, { transfer });
+    this.requests.push(received.request);
+    const response: StudioSmudgeWorkerSuccessMessage = {
+      type: "studio-smudge/success",
+      version: 1,
+      data: received.request.data,
+    };
+    this.onmessage?.({ data: response } as MessageEvent<StudioSmudgeWorkerResponseMessage>);
+  }
+
+  terminate(): void {
+    // 일회용 대역이라 정리할 것이 없다.
+  }
+}
+
+async function postedRequest(input: StudioSmudgeWorkerRunRequest): Promise<StudioSmudgeWorkerRunRequest> {
+  const worker = new RecordingWorker();
+  await runStudioSmudgeWorker(input, { workerFactory: () => worker });
+  expect(worker.requests).toHaveLength(1);
+  return worker.requests[0]!;
+}
+
+function directPixels(options?: SmudgeStrokeOptions): number[] {
+  const { data, w, h, points, radiusPx, strength } = request();
+  return Array.from(smudgeStroke(data, w, h, points, radiusPx, strength, options));
+}
+
+describe("runStudioSmudgeWorker — 가장자리 단단함·색 섞기 방식", () => {
+  const LEGACY_KEYS = ["data", "h", "points", "radiusPx", "strength", "w"];
+
+  it("두 항목을 Worker 요청에 그대로 싣는다", async () => {
+    const posted = await postedRequest({ ...request(), hardness: 0.6, mixModel: "pigment" });
+    expect(posted.hardness).toBe(0.6);
+    expect(posted.mixModel).toBe("pigment");
+    expect(Object.keys(posted).toSorted()).toEqual([...LEGACY_KEYS, "hardness", "mixModel"].toSorted());
+  });
+
+  it("단단함 0 과 rgb 방식도 값이 있으면 빠뜨리지 않는다", async () => {
+    const posted = await postedRequest({ ...request(), hardness: 0, mixModel: "rgb" });
+    expect(posted.hardness).toBe(0);
+    expect(posted.mixModel).toBe("rgb");
+  });
+
+  it("두 항목이 없거나 undefined 인 요청은 예전과 같은 항목만 보낸다", async () => {
+    expect(Object.keys(await postedRequest(request())).toSorted()).toEqual(LEGACY_KEYS);
+    expect(Object.keys(await postedRequest({ ...request(), hardness: undefined, mixModel: undefined })).toSorted())
+      .toEqual(LEGACY_KEYS);
+  });
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, -0.1, 1.5])(
+    "0..1 을 벗어난 단단함 %s 은 Worker 를 만들기 전에 거절하고 픽셀 버퍼를 넘기지 않는다",
+    async (hardness) => {
+      const input = { ...request(), hardness };
+      const workerFactory = vi.fn(() => new RecordingWorker());
+      await expect(runStudioSmudgeWorker(input, { workerFactory })).rejects.toMatchObject({
+        name: "RangeError",
+        message: "문지르기 가장자리 단단함이 올바르지 않아요.",
+      });
+      await expect(runStudioSmudgeWorker(input, { executionMode: "direct" })).rejects.toThrow(/가장자리 단단함/u);
+      expect(workerFactory).not.toHaveBeenCalled();
+      expect(input.data.byteLength).toBe(input.w * input.h * 4);
+    },
+  );
+
+  it("목록에 없는 색 섞기 방식은 거절한다", async () => {
+    const unknownModel: string = "oil";
+    const input = { ...request(), mixModel: unknownModel as SmudgeMixModel };
+    const workerFactory = vi.fn(() => new RecordingWorker());
+    await expect(runStudioSmudgeWorker(input, { workerFactory })).rejects.toMatchObject({
+      name: "TypeError",
+      message: "문지르기 색 섞기 방식이 올바르지 않아요.",
+    });
+    await expect(runStudioSmudgeWorker(input, { executionMode: "direct" })).rejects.toThrow(/색 섞기 방식/u);
+    expect(workerFactory).not.toHaveBeenCalled();
+    expect(input.data.byteLength).toBe(input.w * input.h * 4);
+  });
+
+  it("단단함의 양 끝값 0 과 1 은 받는다", async () => {
+    await expect(runStudioSmudgeWorker({ ...request(), hardness: 0 }, { executionMode: "direct" }))
+      .resolves.toMatchObject({ execution: "direct" });
+    await expect(runStudioSmudgeWorker({ ...request(), hardness: 1 }, { executionMode: "direct" }))
+      .resolves.toMatchObject({ execution: "direct" });
+  });
+
+  it("직접 실행도 두 항목을 smudgeStroke 옵션으로 쓴다", async () => {
+    const both = { hardness: 0.6, mixModel: "pigment" } as const;
+    const result = await runStudioSmudgeWorker({ ...request(), ...both }, { executionMode: "direct" });
+    const pixels = Array.from(result.data);
+    expect(pixels).toEqual(directPixels(both));
+    // 직접 실행이 한 항목이라도 떨어뜨리면 아래 셋 중 하나와 같아진다.
+    expect(pixels).not.toEqual(directPixels());
+    expect(pixels).not.toEqual(directPixels({ hardness: 0.6 }));
+    expect(pixels).not.toEqual(directPixels({ mixModel: "pigment" }));
+
+    const hardnessOnly = await runStudioSmudgeWorker({ ...request(), hardness: 0.6 }, { executionMode: "direct" });
+    expect(Array.from(hardnessOnly.data)).toEqual(directPixels({ hardness: 0.6 }));
+    const pigmentOnly = await runStudioSmudgeWorker({ ...request(), mixModel: "pigment" }, { executionMode: "direct" });
+    expect(Array.from(pigmentOnly.data)).toEqual(directPixels({ mixModel: "pigment" }));
+    expect(directPixels({ hardness: 0.6 })).not.toEqual(directPixels({ mixModel: "pigment" }));
   });
 });

@@ -1,6 +1,7 @@
 import { smudgeStroke } from "./studio-smudge";
 import {
   STUDIO_SMUDGE_WORKER_PROTOCOL_VERSION,
+  studioSmudgeRequestStrokeOptions,
   studioSmudgeSuccessTransfers,
   type StudioSmudgeWorkerFailureMessage,
   type StudioSmudgeWorkerResponseMessage,
@@ -38,7 +39,9 @@ workerScope.onmessage = (event) => {
 
   try {
     const { data, w, h, points, radiusPx, strength } = message.request;
-    const result = smudgeStroke(data, w, h, points, radiusPx, strength);
+    const result = smudgeStroke(
+      data, w, h, points, radiusPx, strength, studioSmudgeRequestStrokeOptions(message.request),
+    );
     const response: StudioSmudgeWorkerSuccessMessage = {
       type: "studio-smudge/success",
       version: STUDIO_SMUDGE_WORKER_PROTOCOL_VERSION,
