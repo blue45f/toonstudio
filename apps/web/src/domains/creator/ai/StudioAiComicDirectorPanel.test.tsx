@@ -159,6 +159,35 @@ afterEach(() => {
 });
 
 describe("StudioAiComicDirectorPanel", () => {
+  it("텍스트 AI 연결 없이 번호 원고 가져오기를 실행한다", () => {
+    const onGenerate = vi.fn();
+    render(<StudioAiComicDirectorPanel {...props({
+      textConfigured: false,
+      preview: null,
+      storyText: "Page 1\nPanel 1\nDialogue: 서하: 여기에 있어.",
+      error: "네트워크 연결을 확인해 주세요.",
+      onGenerate,
+    })} />);
+
+    const action = screen.getByRole("button", { name: "번호 원고 가져오기" });
+    expect(action.hasAttribute("disabled")).toBe(false);
+    expect(screen.queryByRole("combobox", { name: /컷 수/u })).toBeNull();
+    fireEvent.click(action);
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(onGenerate).toHaveBeenCalledTimes(2);
+  });
+
+  it("텍스트 AI 연결이 없으면 일반 이야기에서 실행과 재시도를 모두 막는다", () => {
+    render(<StudioAiComicDirectorPanel {...props({
+      textConfigured: false,
+      preview: null,
+      error: "네트워크 연결을 확인해 주세요.",
+    })} />);
+
+    expect(screen.getByRole("button", { name: "컷 구성 만들기" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByRole("button", { name: "다시 시도" })).toBeNull();
+  });
+
   it.each(["selected", "matched"] as const)("%s 캐논 적용 한도 실패를 실제 컷 연출 화면에 알리고 후보와 승인을 보존한다", async (mode) => {
     const originalAuth = useApp.getState();
     useApp.setState({ userId: null, sessionToken: null, authGeneration: originalAuth.authGeneration + 1 });
