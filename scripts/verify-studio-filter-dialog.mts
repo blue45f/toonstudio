@@ -1087,15 +1087,8 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
             + `(${after.x},${after.y},${after.width}x${after.height} in ${viewport.width}x${viewport.height})`,
         );
 
-        // 2) Holding 원본 비교 returns the canvas to the untouched page, and releasing brings the
-        //    filtered preview back. A toggle that stuck would silently apply the wrong pixels.
-        //
-        // Judged on a band the dialog does NOT cover. Diffing the whole evidence clip counted the
-        // scrim and the panel just dragged into it, which is how an earlier version of this check
-        // reported "필터가 남아 있습니다" on a run where the canvas had fully reverted — the residual
-        // was the dialog, not filter pixels.
-        // 배너·폰트가 패널 높이를 바꿔도 원본과 이후 캡처의 같은 픽셀을 비교한다.
-        // 패널 그림자 밖에 폭과 높이가 모두 120px 이상인 원고 영역이 있어야 한다.
+        // 원본 비교를 누르면 원고가 복원되고, 놓으면 필터 미리보기가 다시 나타나야 한다.
+        // 세 캡처 모두 대화상자와 그림자 밖의 같은 원고 영역에서 비교한다.
         const compareSize = studioFilterComparisonBandSize(compareClip, after);
         const previewing = await screenshotClipped(page, compareClip);
         const previewDiff = await compareScreenshotPixels(page, beforeOpenBand, previewing, 2, compareSize);
