@@ -286,7 +286,7 @@ test("새 캔버스의 잉크·Undo·Redo를 다운로드로 확인하고 다시
   await expect(surface).toHaveAttribute("data-studio-skia-phase", "presented");
   const redoneImage = await downloadCurrentPng(page, testInfo, "drawing-redone");
   expect(redoneImage.pixelDigest).toBe(firstImage.pixelDigest);
-  await expect(page.locator("[data-studio-save-status-bar]")).toContainText("이 기기에 저장됨");
+  await expect(page.locator("[data-studio-save-status-bar]")).toHaveAttribute("data-save-state", "saved");
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL((url) => url.pathname === documentPath && url.searchParams.get("uiMode") === "basic");
   await expect(page.locator('[data-studio-editor="true"]')).toBeVisible({ timeout: 60_000 });
