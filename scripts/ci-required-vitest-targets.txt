@@ -659,6 +659,7 @@ apps/web/src/domains/creator/layer
 apps/web/src/domains/creator/layer/studio-layer-lift-mediapipe-inference.test.ts
 apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.structure.test.tsx
 apps/web/src/domains/creator/lettering/StudioDictationMicButton.test.tsx
+apps/web/src/domains/creator/lettering/StudioSfxPicker.test.tsx
 apps/web/src/domains/creator/lettering/StudioTranslationCharacterCardSection.test.tsx
 apps/web/src/domains/creator/lettering/studio-dialogue-translate-qa-snapshot.test.ts
 apps/web/src/domains/creator/lettering/studio-localization-qa-character.test.ts
