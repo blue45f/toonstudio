@@ -9,6 +9,7 @@ export const CLOUDFLARE_OVERSIZED_ASSET_IGNORE_PATTERNS = [
   "assets/ort-wasm-simd-threaded.jsep-*.wasm",
   "assets/ort-wasm-simd-threaded.asyncify-*.wasm",
   "assets/tag2pix-*.onnx",
+  "assets/whisper-base-decoder-merged-q8-*.onnx",
   "assets/studio/cc0-20260906/assets/polyhaven-modular-street-seating/modular_street_seating.glb",
   "brand/toonstudio-product-tour.mp4",
 ] as const;
@@ -191,6 +192,8 @@ const ORT_JSEP_WASM_PATH_PATTERN =
 const ORT_ASYNCIFY_WASM_PATH_PATTERN =
   /^\/assets\/ort-wasm-simd-threaded\.asyncify-[A-Za-z0-9_-]+\.wasm$/u;
 const TAG2PIX_MODEL_PATH_PATTERN = /^\/assets\/tag2pix-[A-Za-z0-9_-]+\.onnx$/u;
+// 모션 웹툰 기기 안 전사의 Whisper base 디코더(53,693,315 B). 25 MiB를 넘어 Tag2Pix처럼 R2에서만 서빙한다.
+const WHISPER_BASE_DECODER_PATH_PATTERN = /^\/assets\/whisper-base-decoder-merged-q8-[A-Za-z0-9_-]+\.onnx$/u;
 
 export function cloudflareLargeAssetDescriptor(
   pathname: string,
@@ -207,7 +210,7 @@ export function cloudflareLargeAssetDescriptor(
   if (ORT_JSEP_WASM_PATH_PATTERN.test(pathname) || ORT_ASYNCIFY_WASM_PATH_PATTERN.test(pathname)) {
     return { contentType: "application/wasm" };
   }
-  if (TAG2PIX_MODEL_PATH_PATTERN.test(pathname)) {
+  if (TAG2PIX_MODEL_PATH_PATTERN.test(pathname) || WHISPER_BASE_DECODER_PATH_PATTERN.test(pathname)) {
     return { contentType: "application/octet-stream" };
   }
   if (pathname === CLOUDFLARE_BUNDLE_V2_INDEX_PATH) {
@@ -286,6 +289,9 @@ export function supportsCloudflareStaticSidecar(pathname: string): boolean {
   // compressed Static Assets copy cannot exist. R2 is its only authority, the
   // same arrangement the product tour video already uses.
   if (TAG2PIX_MODEL_PATH_PATTERN.test(pathname)) return false;
+  // Whisper base 디코더는 int8 가중치라 잘 압축되지 않아 Brotli 사본도 25 MiB를 넘을 가능성이 높다(미측정).
+  // R2가 유일한 원본이다. 사본을 허용하면 prepare 스크립트가 25 MiB를 넘는 사본에서 배포를 멈출 수 있다.
+  if (WHISPER_BASE_DECODER_PATH_PATTERN.test(pathname)) return false;
   // bundle-v2도 R2가 유일한 원본이다. dist에 우연히 섞여도 sidecar를 만들지
   // 않는다 (배포는 plan-creator-bundle-deploy.mjs 경로로만 한다).
   if (pathname.startsWith(CLOUDFLARE_BUNDLE_V2_PATH_PREFIX)) return false;

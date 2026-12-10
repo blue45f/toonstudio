@@ -71,7 +71,7 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
       { id: "onnx", label: t("ONNX Runtime", "ONNX Runtime"), sub: t("채색·배경·선·업스케일", "Color, cutout, upscale"), tone: "ai", at: [2, 0] },
       { id: "mediapipe", label: t("MediaPipe", "MediaPipe"), sub: t("웹캠 자세·배경 분리", "Webcam pose, cutout"), tone: "ai", at: [2, 1] },
       { id: "opencv", label: t("OpenCV.js", "OpenCV.js"), sub: t("윤곽선 → 벡터 변환", "Contours to vectors"), tone: "ai", at: [2, 2] },
-      { id: "transformers", label: t("Transformers.js", "Transformers.js"), sub: t("검색어 번역(모델 필요)", "Search translation"), tone: "ai", at: [2, 3] },
+      { id: "transformers", label: t("Transformers.js", "Transformers.js"), sub: t("오디오 전사·검색어 번역", "Audio transcription, translation"), tone: "ai", at: [2, 3] },
       { id: "local", label: t("이 기기에서 계산", "Computed here"), sub: t("서버 AI 비용 0", "No server AI cost"), tone: "good", at: [4, 2] },
       { id: "approval", label: t("유료 키 승인", "Paid-key consent"), sub: t("허락한 뒤에만", "Only if allowed"), tone: "warn", at: [0, 4] },
       { id: "route", label: t("무료 AI 공급자 길", "Free provider route"), sub: t("허용 목록 → 하루 예산", "Allowlist, then budget"), tone: "server", at: [1, 4] },
@@ -100,8 +100,8 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
       package: "onnxruntime-web",
       oneLine: t("AI 모델 파일을 서버 없이 내 기기에서 실행하는 엔진", "An engine that runs AI model files on your own device, no server needed"),
       usedFor: t(
-        "채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환, 클릭 물체 선택, 말풍선 글자 읽기, 명암 AI 입체를 기기 안 모델 파일 11개로 처리합니다. 그림은 서버로 나가지 않습니다(번역할 때는 읽은 글자만 보냅니다).",
-        "Handles colorizing, cutout, line extraction from photos, 4x upscaling, anime-style conversion, click-to-select objects, balloon text reading and AI depth for auto shading with eleven on-device model files. The drawing never goes to a server (for translation, only the recognized text is sent).",
+        "배경 제거, 사진에서 선 추출, 4배 확대, 애니풍 변환, 클릭 물체 선택, 말풍선 글자 읽기, 명암 AI 입체, 오디오 전사를 기기 안 모델 파일 11개로 처리합니다. 그림은 서버로 나가지 않습니다(번역은 읽은 글자만 보냅니다).",
+        "Handles cutout, line extraction from photos, 4x upscaling, anime-style conversion, click-to-select objects, balloon text reading, AI depth for auto shading and audio transcription with eleven on-device model files. The drawing never goes to a server (for translation, only the recognized text is sent).",
       ),
       why: t(
         "그림 한 장을 받아 한 장을 돌려주는 작은 모델은 기기에서 돌려 서버 GPU 비용과 업로드를 없앴습니다. 배포본 라이선스가 MIT, BSD-3-Clause, Apache-2.0인 모델을 골랐고(학습 데이터 출처는 모델별 LICENSE.md에 기록), 크기, 속도, 품질 한계는 받아들였습니다.",
@@ -112,8 +112,8 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
         "Server GPU inference sends the drawing to a server and leaves the GPU bill with the operator (speed was not compared in this repository). So large language and diffusion models are left to the cloud route (your own key).",
       ),
       cost: t(
-        "첫 사용 때 런타임 WASM 약 29.5MB와 모델(가장 큰 깊이 추정 모델 19.1MB)을 내려받습니다. 비상업 Tag2Pix·Paprika 가중치는 상용 번들에서 제외되어 클라우드 채색·BYO 경로로 동작하며, WebGPU가 안 되면 느린 WASM(CPU)으로 넘어갑니다.",
-        "On first use it downloads about 29.5 MB of runtime WASM and the model (largest bundled model is 19.1 MB for depth estimation). Non-commercial Tag2Pix and Paprika weights were removed from the bundle, leaving cloud/BYO routes, and without WebGPU it falls back to slower WASM on the CPU.",
+        "첫 사용 때 런타임 WASM 약 29.5MB와 모델(가장 큰 Whisper base 디코더 53.7MB)을 내려받습니다. 비상업 Tag2Pix·Paprika 가중치는 상용 번들에서 제외되어 클라우드 채색·BYO 경로로 동작하며, WebGPU가 안 되면 느린 WASM(CPU)으로 넘어갑니다.",
+        "On first use it downloads about 29.5 MB of runtime WASM and the model (the largest bundled model file is the 53.7 MB Whisper base decoder). Non-commercial Tag2Pix and Paprika weights were removed from the bundle, leaving cloud/BYO routes, and without WebGPU it falls back to slower WASM on the CPU.",
       ),
       paths: [
         `${CREATOR}/studio-onnx-inference-provider.ts`,
@@ -192,18 +192,22 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
       package: "@huggingface/transformers",
       oneLine: t("작은 AI 모델을 브라우저에서 돌리는 허깅페이스의 JavaScript 라이브러리", "Hugging Face's JavaScript library for running small AI models in the browser"),
       usedFor: t(
-        "리서치 데스크에서 한글 검색어를 영어로 옮기는 번역 모델(OPUS-MT)을 기기 안에서 돌립니다. 모델이 없으면 사전과 원문으로 검색합니다.",
-        "Runs the translation model (OPUS-MT) that turns Korean search terms into English on the device in the research desk. Without the model, search falls back to a dictionary and the original text.",
+        "모션 웹툰 자막 패널의 오디오 전사(Whisper base)와 리서치 데스크의 한글 검색어 번역(OPUS-MT)을 기기 안에서 돌립니다. 번역 모델이 없으면 사전과 원문으로 검색합니다.",
+        "Runs audio transcription (Whisper base) in the motion-webtoon caption panel and Korean search-term translation (OPUS-MT) in the research desk on the device. Without the translation model, search falls back to a dictionary and the original text.",
       ),
       why: t(
-        "번역 API에 검색어를 보내지 않고 서버 AI 비용도 쓰지 않으려는 요구에 맞습니다. 모델은 8비트 양자화본(약 123MB)을 우리 서버에서만 받게 하고, 운영 CSP 때문에 원격 모델 다운로드는 껐습니다.",
-        "It meets the need to avoid sending search terms to a translation API and to spend no server AI cost. The 8-bit quantized model (about 123 MB) is fetched only from our own server, and remote model downloads are off because of the production CSP.",
+        "오디오와 검색어를 외부 API에 보내지 않고 서버 AI 비용도 쓰지 않으려는 요구에 맞습니다. Whisper 모델 파일 7개(79.7MB)는 저장소에 있고 길이와 SHA-256을 확인한 뒤에만 씁니다. 번역 모델은 8비트 양자화본(약 123MB)을 우리 서버에서만 받게 하고, 운영 CSP 때문에 원격 모델 다운로드는 껐습니다.",
+        "It meets the need to avoid sending audio or search terms to an outside API and to spend no server AI cost. The seven Whisper model files (79.7 MB) live in the repository and are used only after their length and SHA-256 are checked. The 8-bit quantized translation model (about 123 MB) is fetched only from our own server, and remote model downloads are off because of the production CSP.",
       ),
       cost: t(
-        "모델 파일은 저장소에 없어 배포 때 따로 두어야 켜집니다. 배치 스크립트를 찾지 못해 실제 배포에서 켜졌는지 확인하지 못했고, 운영 CSP가 번역 런타임을 막을 수 있어 스테이징 확인이 남았습니다.",
-        "The model files are not in the repository and must be placed at deploy time to switch it on. We found no placement script, so whether it is on in the real deployment is unverified, and a staging check remains for a possible CSP block.",
+        "Whisper는 첫 실행 때 모델 79.7MB(25 MiB를 넘는 디코더는 R2)와 엔진 약 29.5MB를 받습니다. 번역 모델은 저장소에 없어 배포 때 따로 두어야 켜지는데, 배치 스크립트를 찾지 못해 켜졌는지 확인하지 못했고 운영 CSP가 번역 런타임을 막을 수 있어 스테이징 확인이 남았습니다.",
+        "Whisper downloads the 79.7 MB model (the decoder, over 25 MiB, comes from R2) and about 29.5 MB of engine on first run. The translation model is not in the repository and must be placed at deploy time to switch on; we found no placement script, so whether it is on is unverified, and a staging check remains for a possible CSP block of the translation runtime.",
       ),
-      paths: [`${RESOURCES}/research-query-mt.ts`, `${RESOURCES}/research-query-translation.ts`],
+      paths: [
+        `${CREATOR}/motion-webtoon/on-device-asr/motion-webtoon-whisper-runtime-assets.ts`,
+        `${RESOURCES}/research-query-mt.ts`,
+        `${RESOURCES}/research-query-translation.ts`,
+      ],
       license: "Apache-2.0",
       status: "configured",
       mapRowId: "transformers-js",

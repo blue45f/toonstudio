@@ -605,7 +605,7 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     expect(nextgen).toContain("27종");
     expect(nextgen).toContain("3개");
 
-    // 아키텍처: Worker 가 먼저 받는 경로 59개(3D 엔진 무대 제거 cfb9c3fa 로 27개가 됐고, R2 미디어 이관으로 28개, Studio WASM R2 CAS 로 1개, 검색 범위 색인·Turborepo 캐시 경로로 3개가 늘었다), 오픈소스 117개. 고쳐 쓴 의존성(pnpm 패치·포크)은 개수를 슬라이드에 쓰지 않는다.
+    // 아키텍처: Worker 가 먼저 받는 경로 60개(3D 엔진 무대 제거 cfb9c3fa 로 27개가 됐고, R2 미디어 이관으로 28개, Studio WASM R2 CAS 로 1개, 검색 범위 색인·Turborepo 캐시 경로로 3개, Whisper base 디코더 R2 전용 배치로 1개가 늘었다), 오픈소스 117개. 고쳐 쓴 의존성(pnpm 패치·포크)은 개수를 슬라이드에 쓰지 않는다.
     const staticConfig = read("deploy/cloudflare-static/wrangler.jsonc");
     const workerFirst = /"run_worker_first":\s*\[([^\]]*)\]/u.exec(staticConfig)?.[1] ?? "";
     expect(workerFirst.match(/"[^"]+"/gu)).toHaveLength(59);
