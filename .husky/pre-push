@@ -4,30 +4,6 @@
 # 전체 Web/API 타입 검사가 포함되므로 실행 시간은 코드 규모와 환경에 따라 달라진다.
 set -e
 
-if ! command -v pnpm >/dev/null 2>&1; then
-  REAL_HOME="$HOME"
-  case "$REAL_HOME" in
-    *"/.gemini/"*)
-      REAL_HOME="$(dscl . -read /Users/"$(id -un)" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
-      [ -z "$REAL_HOME" ] && REAL_HOME="/Users/$(id -un)"
-      ;;
-  esac
-  if [ -d "$REAL_HOME/.nvm/versions/node" ]; then
-    for _d in $(ls -d "$REAL_HOME/.nvm/versions/node"/*/bin 2>/dev/null | sort -V); do
-      PATH="$_d:$PATH"
-    done
-  fi
-  PATH="$REAL_HOME/Library/pnpm:$REAL_HOME/.local/share/pnpm:/opt/homebrew/bin:/usr/local/bin:$PATH"
-  export PATH
-  if ! command -v pnpm >/dev/null 2>&1 && command -v corepack >/dev/null 2>&1; then
-    corepack enable pnpm >/dev/null 2>&1 || true
-  fi
-fi
-
-if ! command -v pnpm >/dev/null 2>&1; then
-  echo "pre-push: pnpm 을 찾지 못했습니다. corepack(또는 nvm)으로 pnpm 을 설치하거나," >&2
-  echo "          GUI 클라이언트라면 ~/.config/husky/init.sh 에 PATH 를 설정하세요." >&2
-  exit 127
-fi
+. "$(dirname "$0")/../scripts/lib/git-hook-path.sh"
 
 exec pnpm run harness:verify --pre-push
