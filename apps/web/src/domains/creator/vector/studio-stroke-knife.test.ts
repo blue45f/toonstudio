@@ -69,4 +69,18 @@ describe("polylineCutParameter", () => {
     expect(closedShapeOutlinePoints("polygon", [0, 0, 40, 30])?.length).toBe(14);
     expect(closedShapeOutlinePoints("star", [0, 0, 40, 40])?.length).toBe(22);
   });
+
+  it("저장된 별과 다각형의 윤곽은 도형 렌더러와 같은 범위와 기본값을 쓴다", () => {
+    const points = [10, 20, 110, 120];
+    const star = closedShapeOutlinePoints("star", points, { starPoints: 99, starInnerRatio: 10 });
+    expect(star).toEqual(closedShapeOutlinePoints("star", points, { starPoints: 12, starInnerRatio: 0.9 }));
+    expect(star).toHaveLength(50);
+    expect(closedShapeOutlinePoints("polygon", points, { polygonSides: 99 })).toHaveLength(26);
+    expect(closedShapeOutlinePoints("star", points, { starPoints: Number.NaN })).toEqual(
+      closedShapeOutlinePoints("star", points),
+    );
+    expect(closedShapeOutlinePoints("polygon", points, { polygonSides: Number.POSITIVE_INFINITY })).toEqual(
+      closedShapeOutlinePoints("polygon", points),
+    );
+  });
 });
