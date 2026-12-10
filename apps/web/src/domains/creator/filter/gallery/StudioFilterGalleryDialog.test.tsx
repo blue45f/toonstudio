@@ -400,3 +400,38 @@ describe("필터 갤러리 실행 취소·다시 실행(Procreate Undo the last 
     expect(undoButton().disabled).toBe(true);
   });
 });
+
+describe("필터 갤러리 조건부 표시(visibleWhen)", () => {
+  it("기준 값을 바꾸면 숨은 칸이 나타나고, 다시 숨겨도 넣어 둔 값은 스택에 남는다", () => {
+    const { onApply } = renderDialog();
+    fireEvent.click(effectButton("그라데이션 칠하기"));
+    // 처음에는 모양이 직선이고 중간 마디가 꺼져 있어 타원 비율과 중간 마디의 칸이 없다.
+    expect(screen.queryByLabelText("타원 비율")).toBeNull();
+    expect(screen.queryByLabelText("중간 위치")).toBeNull();
+    expect(screen.queryByLabelText("중간 색")).toBeNull();
+    fireEvent.change(screen.getByLabelText("모양"), { target: { value: "ellipse" } });
+    fireEvent.change(screen.getByLabelText("타원 비율"), { target: { value: "30" } });
+    fireEvent.click(screen.getByLabelText("중간 마디"));
+    fireEvent.change(screen.getByLabelText("중간 위치"), { target: { value: "40" } });
+    expect(screen.getByLabelText("중간 색")).toBeTruthy();
+    // 다른 중간 마디의 칸은 그 마디를 켜야 나온다.
+    expect(screen.queryByLabelText("중간 위치 2")).toBeNull();
+    // 기준 값을 되돌리면 다시 숨고, 또 켜면 넣어 둔 값이 그대로 보인다.
+    fireEvent.change(screen.getByLabelText("모양"), { target: { value: "circle" } });
+    expect(screen.queryByLabelText("타원 비율")).toBeNull();
+    fireEvent.click(screen.getByLabelText("중간 마디"));
+    expect(screen.queryByLabelText("중간 위치")).toBeNull();
+    fireEvent.click(screen.getByLabelText("중간 마디"));
+    expect((screen.getByLabelText("중간 위치") as HTMLInputElement).value).toBe("40");
+    fireEvent.click(screen.getByLabelText("중간 마디"));
+    // "그라데이션만 남기기"는 합성 방식을 쓰지 않아 그 칸을 숨긴다.
+    expect(screen.getByLabelText("합성 방식")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("칠 범위"), { target: { value: "replace" } });
+    expect(screen.queryByLabelText("합성 방식")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    expect(onApply.mock.calls[0]![0].filterGallery.entries[0]).toMatchObject({
+      id: "render.gradient",
+      params: { shape: "circle", aspect: 30, middle: false, middlePosition: 40, coverage: "replace", blend: "replace" },
+    });
+  });
+});

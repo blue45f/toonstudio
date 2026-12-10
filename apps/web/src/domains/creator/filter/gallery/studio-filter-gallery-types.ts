@@ -57,6 +57,16 @@ export const STUDIO_FILTER_GALLERY_CATEGORY_LABELS: Readonly<Record<StudioFilter
 export type StudioFilterGalleryParamValue = number | string | boolean;
 export type StudioFilterGalleryParams = Readonly<Record<string, StudioFilterGalleryParamValue>>;
 
+/**
+ * 조건부 표시 규칙: 같은 효과의 매개변수 `key`(선택 또는 토글)의 지금 값이 `equals` 중 하나일 때만 이 컨트롤을 보인다.
+ * 화면 표시만 정하는 자료다(함수 없음). 숨은 매개변수의 값은 그대로 저장되고, 커널(apply)은 이 규칙을 보지 않는다.
+ * 판정은 studio-filter-gallery-param-specs 의 isStudioFilterGalleryParamVisible 이 한다.
+ */
+export interface StudioFilterGalleryParamVisibility {
+  readonly key: string;
+  readonly equals: readonly (string | boolean)[];
+}
+
 export type StudioFilterGalleryParamSpec =
   | {
     readonly key: string;
@@ -67,6 +77,7 @@ export type StudioFilterGalleryParamSpec =
     readonly step: number;
     readonly default: number;
     readonly suffix?: string;
+    readonly visibleWhen?: StudioFilterGalleryParamVisibility;
   }
   | {
     readonly key: string;
@@ -74,9 +85,22 @@ export type StudioFilterGalleryParamSpec =
     readonly control: "select";
     readonly options: readonly { readonly value: string; readonly label: string }[];
     readonly default: string;
+    readonly visibleWhen?: StudioFilterGalleryParamVisibility;
   }
-  | { readonly key: string; readonly label: string; readonly control: "color"; readonly default: string }
-  | { readonly key: string; readonly label: string; readonly control: "toggle"; readonly default: boolean }
+  | {
+    readonly key: string;
+    readonly label: string;
+    readonly control: "color";
+    readonly default: string;
+    readonly visibleWhen?: StudioFilterGalleryParamVisibility;
+  }
+  | {
+    readonly key: string;
+    readonly label: string;
+    readonly control: "toggle";
+    readonly default: boolean;
+    readonly visibleWhen?: StudioFilterGalleryParamVisibility;
+  }
   | {
     readonly key: string;
     readonly label: string;
@@ -84,6 +108,7 @@ export type StudioFilterGalleryParamSpec =
     readonly default: string;
     /** 받을 수 있는 최대 글자 수(코드 포인트). 넘으면 잘라서 저장한다. */
     readonly maxLength: number;
+    readonly visibleWhen?: StudioFilterGalleryParamVisibility;
   };
 
 /**
