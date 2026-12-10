@@ -4,6 +4,7 @@ import {
   PackageCheck,
   Palette,
   PenTool,
+  ReceiptText,
   RefreshCw,
   ShieldCheck,
   Star,
@@ -26,6 +27,7 @@ import { cn } from "@/shared/lib/utils";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import Link from "@/shared/navigation/router-link";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 interface MarketReviewsSectionProps {
   resourceId: string;
@@ -116,6 +118,19 @@ function QualificationBadge({
   ) : (
     <span className="inline-flex items-center gap-1 rounded-md border border-cool/30 bg-cool/10 px-2 py-1 text-xs font-semibold text-cool">
       <PackageCheck className="size-3" aria-hidden="true" /> 계정 소장 확인
+    </span>
+  );
+}
+
+function VerifiedPurchaseBadge() {
+  const t = useBilingual("MarketReviewsSection");
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-xs font-semibold text-fg [word-break:keep-all]"
+      title={t("취소·환불되지 않은 유료 결제 내역을 확인했어요.", "Confirmed a paid purchase with no cancellation or refund.")}
+    >
+      <ReceiptText className="size-3 shrink-0" aria-hidden="true" />
+      {t("유료 구매 인증", "Verified paid purchase")}
     </span>
   );
 }
@@ -465,7 +480,10 @@ export function MarketReviewsSection({ resourceId }: MarketReviewsSectionProps) 
                 ) : null}
               </div>
             </div>
-            <div className="mt-3"><QualificationBadge qualification={review.qualification} installedVersion={review.installedResourceVersion} /></div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <QualificationBadge qualification={review.qualification} installedVersion={review.installedResourceVersion} />
+              {review.verifiedPurchase === true ? <VerifiedPurchaseBadge /> : null}
+            </div>
             <h3 className="mt-3 text-sm font-bold text-fg">{review.title}</h3>
             <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-fg-2">{review.content}</p>
             {review.tags.length ? (

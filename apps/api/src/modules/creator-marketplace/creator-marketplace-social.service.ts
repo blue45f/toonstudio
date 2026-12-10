@@ -22,10 +22,7 @@ import {
   CREATOR_MARKETPLACE_SOCIAL_COMMENT_MAX_CHARACTERS,
   CREATOR_MARKETPLACE_SOCIAL_COMMENT_PAGE_SIZE,
   CREATOR_MARKETPLACE_SOCIAL_MAX_TAGS,
-  CREATOR_MARKETPLACE_SOCIAL_REVIEW_MAX_CHARACTERS,
   CREATOR_MARKETPLACE_SOCIAL_REVIEW_PAGE_SIZE,
-  CREATOR_MARKETPLACE_SOCIAL_REVIEW_TITLE_MAX_CHARACTERS,
-  CREATOR_MARKETPLACE_SOCIAL_ROLE_MAX_CHARACTERS,
   CREATOR_MARKETPLACE_SOCIAL_TAG_MAX_CHARACTERS,
   CreatorMarketplaceSocialPageSchema,
 } from "@toonstudio/contracts/creator-marketplace-social-contract";
@@ -41,6 +38,15 @@ import { isAdminUser } from "../../server/app-config";
 
 import { CreatorMarketplaceService } from "./creator-marketplace.service";
 import { creatorMarketplaceCatalogSocialKey } from "./creator-marketplace-catalog-metrics";
+import { loadVerifiedMarketplaceReviewAuthors } from "./creator-marketplace-review-purchase";
+import type { MarketplaceSocialRepresentation } from "./creator-marketplace-social-representation";
+import {
+  boundedText,
+  nullableBoundedText,
+  parseStoredReview,
+  serializeReview,
+  type ReviewEligibility,
+} from "./creator-marketplace-social-review-payload";
 
 import type { CreatorMarketplaceResourceRecord } from "@toonstudio/contracts/creator-marketplace-resource-contract";
 import type {
@@ -48,12 +54,9 @@ import type {
   CreatorMarketplaceSocialAuthor,
   CreatorMarketplaceSocialAuthorBadge,
   CreatorMarketplaceSocialPage,
-  CreatorMarketplaceSocialReviewQualification,
   UpsertCreatorMarketplaceSocialReview,
 } from "@toonstudio/contracts/creator-marketplace-social-contract";
 
-const MARKET_REVIEW_STORAGE_SCHEMA = "toonstudio.market-review.v2";
-const LEGACY_MARKET_REVIEW_STORAGE_SCHEMA = "toonstudio.market-review.v1";
 const STUDIO_CONFIRMABLE_KINDS = new Set<string>(
   CREATOR_MARKETPLACE_STUDIO_CONFIRMABLE_KINDS,
 );
@@ -65,25 +68,10 @@ interface SocialUserRow {
   readonly avatarColor: string | null;
 }
 
-interface StoredMarketReviewPayload {
-  readonly schema: typeof MARKET_REVIEW_STORAGE_SCHEMA;
-  readonly title: string;
-  readonly content: string;
-  readonly roleTag: string | null;
-  readonly qualification: CreatorMarketplaceSocialReviewQualification;
-  readonly sourceResourceVersion: string;
-  readonly installedResourceVersion: string | null;
-}
-
 interface MembershipEvidence {
   readonly membership: "active" | "archived";
   readonly studioInstallVerified: boolean;
   readonly lastConfirmedResourceVersion: string | null;
-}
-
-interface ReviewEligibility {
-  readonly qualification: CreatorMarketplaceSocialReviewQualification;
-  readonly installedResourceVersion: string | null;
 }
 
 function studioVerificationSupported(
@@ -100,22 +88,6 @@ function isoDate(value: Date | null | undefined): string {
   return (value ?? new Date()).toISOString();
 }
 
-function boundedText(
-  value: unknown,
-  fallback: string,
-  maximum: number,
-): string {
-  if (typeof value !== "string") return fallback;
-  const normalized = value.trim();
-  return normalized ? normalized.slice(0, maximum) : fallback;
-}
-
-function nullableBoundedText(value: unknown, maximum: number): string | null {
-  if (typeof value !== "string") return null;
-  const normalized = value.trim();
-  return normalized ? normalized.slice(0, maximum) : null;
-}
-
 function normalizedTags(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const unique = new Set<string>();
@@ -130,120 +102,6 @@ function normalizedTags(value: unknown): string[] {
     if (unique.size >= CREATOR_MARKETPLACE_SOCIAL_MAX_TAGS) break;
   }
   return [...unique];
-}
-
-function fallbackReviewQualification(
-  evidence: MembershipEvidence | undefined,
-): ReviewEligibility {
-  if (
-    evidence?.studioInstallVerified
-    && evidence.lastConfirmedResourceVersion
-  ) {
-    return {
-      qualification: "studio",
-      installedResourceVersion: evidence.lastConfirmedResourceVersion,
-    };
-  }
-  return {
-    qualification: "library",
-    installedResourceVersion: null,
-  };
-}
-
-function serializeReview(
-  input: UpsertCreatorMarketplaceSocialReview,
-  resource: CreatorMarketplaceResourceRecord,
-  eligibility: ReviewEligibility,
-): string {
-  const payload: StoredMarketReviewPayload = {
-    schema: MARKET_REVIEW_STORAGE_SCHEMA,
-    title: input.title,
-    content: input.content,
-    roleTag: input.roleTag || null,
-    qualification: eligibility.qualification,
-    sourceResourceVersion: resource.resourceVersion,
-    installedResourceVersion: eligibility.installedResourceVersion,
-  };
-  return JSON.stringify(payload);
-}
-
-function parseStoredReview(
-  value: string,
-  resource: CreatorMarketplaceResourceRecord,
-  evidence: MembershipEvidence | undefined,
-): StoredMarketReviewPayload {
-  const fallbackEligibility = fallbackReviewQualification(evidence);
-  try {
-    const parsed = JSON.parse(value) as Record<string, unknown>;
-    const title = boundedText(
-      parsed.title,
-      "Studio 활용 리뷰",
-      CREATOR_MARKETPLACE_SOCIAL_REVIEW_TITLE_MAX_CHARACTERS,
-    );
-    const content = boundedText(
-      parsed.content,
-      "작성된 리뷰 내용이 없어요.",
-      CREATOR_MARKETPLACE_SOCIAL_REVIEW_MAX_CHARACTERS,
-    );
-    const roleTag = nullableBoundedText(
-      parsed.roleTag,
-      CREATOR_MARKETPLACE_SOCIAL_ROLE_MAX_CHARACTERS,
-    );
-
-    if (parsed.schema === MARKET_REVIEW_STORAGE_SCHEMA) {
-      const qualification = parsed.qualification === "studio"
-        && typeof parsed.installedResourceVersion === "string"
-        && parsed.installedResourceVersion.trim()
-        ? "studio"
-        : "library";
-      return {
-        schema: MARKET_REVIEW_STORAGE_SCHEMA,
-        title,
-        content,
-        roleTag,
-        qualification,
-        sourceResourceVersion: boundedText(
-          parsed.sourceResourceVersion,
-          resource.resourceVersion,
-          40,
-        ),
-        installedResourceVersion: qualification === "studio"
-          ? boundedText(
-              parsed.installedResourceVersion,
-              resource.resourceVersion,
-              40,
-            )
-          : null,
-      };
-    }
-
-    if (parsed.schema === LEGACY_MARKET_REVIEW_STORAGE_SCHEMA) {
-      return {
-        schema: MARKET_REVIEW_STORAGE_SCHEMA,
-        title,
-        content,
-        roleTag,
-        qualification: fallbackEligibility.qualification,
-        sourceResourceVersion: resource.resourceVersion,
-        installedResourceVersion: fallbackEligibility.installedResourceVersion,
-      };
-    }
-  } catch {
-    // Older or malformed rows remain readable as a plain review body.
-  }
-  return {
-    schema: MARKET_REVIEW_STORAGE_SCHEMA,
-    title: "Studio 활용 리뷰",
-    content: boundedText(
-      value,
-      "작성된 리뷰 내용이 없어요.",
-      CREATOR_MARKETPLACE_SOCIAL_REVIEW_MAX_CHARACTERS,
-    ),
-    roleTag: null,
-    qualification: fallbackEligibility.qualification,
-    sourceResourceVersion: resource.resourceVersion,
-    installedResourceVersion: fallbackEligibility.installedResourceVersion,
-  };
 }
 
 function authorBadge(
@@ -370,6 +228,7 @@ export class CreatorMarketplaceSocialService {
   async page(
     resourceId: string,
     viewerId: string | null,
+    representation: MarketplaceSocialRepresentation = {},
   ): Promise<CreatorMarketplaceSocialPage> {
     const resource = await this.visibleResource(resourceId);
     const key = socialKey(resource);
@@ -491,7 +350,15 @@ export class CreatorMarketplaceSocialService {
       ...reviewRows.map((row) => row.userId),
       ...(viewerId ? [viewerId] : []),
     ]);
-    const evidence = await this.membershipEvidence(resource, authorIds);
+    const [evidence, verifiedPurchasers] = await Promise.all([
+      this.membershipEvidence(resource, authorIds),
+      representation.includePurchaseVerification
+        ? loadVerifiedMarketplaceReviewAuthors({
+            publisherId: resource.publisher.id,
+            packageId: resource.packageId,
+          }, reviewRows.map((row) => row.userId))
+        : Promise.resolve(new Set<string>()),
+    ]);
     const interactionIds = uniqueStrings([
       ...commentRows.map((row) => row.id),
       ...reviewRows.map((row) => row.id),
@@ -595,6 +462,9 @@ export class CreatorMarketplaceSocialService {
           qualification: payload.qualification,
           sourceResourceVersion: payload.sourceResourceVersion,
           installedResourceVersion: payload.installedResourceVersion,
+          ...(representation.includePurchaseVerification
+            ? { verifiedPurchase: verifiedPurchasers.has(row.userId) }
+            : {}),
           helpfulCount: likeCounts.get(row.id) ?? 0,
           helpfulByViewer: viewerLikes.has(row.id),
           isMine: row.userId === viewerId,

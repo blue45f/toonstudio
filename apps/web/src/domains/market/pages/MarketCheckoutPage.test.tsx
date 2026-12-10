@@ -22,6 +22,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: api.session,
+  getAuthUserId: () => api.session().status === "authenticated" ? api.session().data.user.id ?? null : null,
 }));
 vi.mock("../commerce-api", () => ({
   getMarketplaceCommerceQuote: api.getQuote,
@@ -51,6 +52,17 @@ vi.mock("../components/MarketNavHeader", () => ({
 }));
 
 const RESOURCE_ID = "resource-123";
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
+}
+
+function switchAccount() {
+  api.session.mockReturnValue({ data: { user: { id: "user-2" } }, ready: true, status: "authenticated" });
+}
 
 function record() {
   return {
@@ -304,6 +316,134 @@ describe("MarketCheckoutPage 조회 실패 복구", () => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe("MarketCheckoutPage 계정 소유권 경계", () => {
+  it("인증된 계정끼리 전환해도 견적·동의·준비 주문을 새로 시작한다", async () => {
+    api.createOrder.mockResolvedValue(order(4900, "mock"));
+    api.getQuote.mockResolvedValueOnce(quote()).mockResolvedValue(quote(9900));
+    const page = render(view());
+    await acceptTermsAndPrepare();
+    await screen.findByRole("button", { name: "개발용 모의 결제 승인" });
+    switchAccount();
+    page.rerender(view());
+    expect(await screen.findByRole("checkbox")).toHaveProperty("checked", false);
+    expect(screen.getByText("₩9,900")).toBeTruthy();
+    expect(screen.queryByText("₩4,900")).toBeNull();
+    expect(screen.queryByRole("button", { name: "개발용 모의 결제 승인" })).toBeNull();
+    expect(api.getQuote).toHaveBeenCalledTimes(2);
+    expect(api.confirmPayment).not.toHaveBeenCalled();
+  });
+
+  it.each(["resolve", "reject"] as const)("이전 계정 주문의 늦은 %s가 새 계정의 준비 상태를 변경하지 않는다", async (outcome) => {
+    const previous = deferred<ReturnType<typeof order>>();
+    const current = deferred<ReturnType<typeof order>>();
+    api.createOrder.mockReturnValueOnce(previous.promise).mockReturnValueOnce(current.promise);
+    api.getQuote.mockResolvedValueOnce(quote()).mockResolvedValue(quote(9900));
+    const page = render(view());
+    await acceptTermsAndPrepare();
+    switchAccount();
+    page.rerender(view());
+    await acceptTermsAndPrepare();
+    await act(async () => {
+      if (outcome === "resolve") previous.resolve(order());
+      else previous.reject(new Error("이전 계정 주문 오류"));
+    });
+    expect(screen.getByRole("button", { name: "결제 준비 중…" })).toHaveProperty("disabled", true);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(api.loadToss).not.toHaveBeenCalled();
+    expect(api.getApiErrorMessage).not.toHaveBeenCalled();
+    await act(async () => current.resolve(order(9900, "mock")));
+    expect(await screen.findByRole("button", { name: "개발용 모의 결제 승인" })).toHaveProperty("disabled", false);
+    expect(api.confirmPayment).not.toHaveBeenCalled();
+  });
+
+  it("계정 변경 직후 React 렌더 전에도 이전 결제창을 열지 않는다", async () => {
+    const { factory, widgets } = tossFactory();
+    api.loadToss.mockResolvedValue(factory);
+    api.createOrder.mockResolvedValue(order());
+    render(view());
+    await acceptTermsAndPrepare();
+    const pay = await screen.findByRole("button", { name: /결제하기/ });
+    await waitFor(() => expect(pay).toHaveProperty("disabled", false));
+    switchAccount();
+    fireEvent.click(pay);
+    expect(widgets.requestPayment).not.toHaveBeenCalled();
+    expect(api.confirmPayment).not.toHaveBeenCalled();
+  });
+
+  it.each(["target", "record"] as const)("무료 획득의 %s 조회 중 계정이 바뀌면 다음 획득 요청을 중지한다", async (phase) => {
+    const pending = deferred<unknown>();
+    api.getQuote.mockResolvedValue(quote(0, { checkoutRequired: false, operationMode: "free" }));
+    if (phase === "target") api.resolveTarget.mockReturnValueOnce(pending.promise);
+    else {
+      api.resolveTarget.mockResolvedValue({ state: "available", currentHead: { id: "next-release" }, logicalPackId: "community:abc" });
+      api.getResource.mockReturnValueOnce(pending.promise);
+    }
+    const page = render(view());
+    fireEvent.click(await screen.findByRole("button", { name: "무료로 내 소재에 추가" }));
+    if (phase === "record") await waitFor(() => expect(api.getResource).toHaveBeenCalledTimes(1));
+    switchAccount();
+    page.rerender(view());
+    await screen.findByRole("button", { name: "무료로 내 소재에 추가" });
+    await act(async () => pending.resolve(phase === "target"
+      ? { state: "available", currentHead: { id: RESOURCE_ID }, logicalPackId: "community:abc" }
+      : { ...record(), id: "next-release" }));
+    expect(api.acquire).not.toHaveBeenCalled();
+    expect(screen.queryByRole("heading", { name: "구매 및 내 소재 추가가 완료됐어요" })).toBeNull();
+    expect(screen.getByRole("button", { name: "무료로 내 소재에 추가" })).toHaveProperty("disabled", false);
+  });
+
+  it("이전 계정의 결제 승인 응답으로 현재 계정의 내 소재에 추가하지 않는다", async () => {
+    const pending = deferred<{ receiptUrl: string }>();
+    api.createOrder.mockResolvedValue(order(4900, "mock"));
+    api.confirmPayment.mockReturnValueOnce(pending.promise);
+    const page = render(view());
+    await acceptTermsAndPrepare();
+    fireEvent.click(await screen.findByRole("button", { name: "개발용 모의 결제 승인" }));
+    switchAccount();
+    page.rerender(view());
+    await screen.findByRole("checkbox");
+    await act(async () => pending.resolve({ receiptUrl: "/synthetic-receipt" }));
+    expect(api.resolveTarget).not.toHaveBeenCalled();
+    expect(api.acquire).not.toHaveBeenCalled();
+    expect(screen.queryByRole("heading", { name: "구매 및 내 소재 추가가 완료됐어요" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "영수증 보기" })).toBeNull();
+  });
+
+  it("오류 문구 조회 중 계정이 바뀌면 새 결제 화면에 이전 오류를 표시하지 않는다", async () => {
+    const pending = deferred<string>();
+    api.createOrder.mockRejectedValueOnce(new Error("주문 오류"));
+    api.getApiErrorMessage.mockReturnValueOnce(pending.promise);
+    const page = render(view());
+    await acceptTermsAndPrepare();
+    await waitFor(() => expect(api.getApiErrorMessage).toHaveBeenCalledTimes(1));
+    switchAccount();
+    page.rerender(view());
+    await screen.findByRole("checkbox");
+    await act(async () => pending.resolve("이전 계정 오류"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("checkbox")).toHaveProperty("checked", false);
+  });
+
+  it("계정마다 별도 SDK 렌더 대상을 사용해 이전 위젯이 새 계정의 DOM을 찾지 못한다", async () => {
+    const first = tossFactory();
+    const second = tossFactory();
+    api.loadToss.mockResolvedValueOnce(first.factory).mockResolvedValueOnce(second.factory);
+    api.createOrder.mockResolvedValue(order());
+    const page = render(view());
+    await acceptTermsAndPrepare();
+    await waitFor(() => expect(first.widgets.renderAgreement).toHaveBeenCalledTimes(1));
+    const oldSelector = first.widgets.renderPaymentMethods.mock.calls[0]?.[0]?.selector;
+    switchAccount();
+    page.rerender(view());
+    await acceptTermsAndPrepare();
+    await waitFor(() => expect(second.widgets.renderAgreement).toHaveBeenCalledTimes(1));
+    const nextSelector = second.widgets.renderPaymentMethods.mock.calls[0]?.[0]?.selector;
+    expect(nextSelector).not.toBe(oldSelector);
+    expect(document.querySelector(oldSelector)).toBeNull();
+    expect(document.querySelector(nextSelector)).not.toBeNull();
+  });
 });
 
 describe("MarketCheckoutPage payment guards", () => {

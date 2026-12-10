@@ -9,6 +9,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { MessageRequestPage } from "./MessageRequestPage";
 
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
+  getAuthUserId: () => "me",
   useSession: () => ({
     data: { user: { id: "me", name: "나" } },
     ready: true,

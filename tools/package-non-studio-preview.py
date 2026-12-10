@@ -52,8 +52,8 @@ CREATE_MOOD_SPRITES = (
 )
 
 
-def is_redundant_admin_locale(flat: Path, selected: set[Path]) -> bool:
-    # 관리자 로더는 <namespace>/<locale>.json을 요청한다. 합본에만 있는 값이나 충돌은 보존한다.
+def is_redundant_flat_locale(flat: Path, selected: set[Path]) -> bool:
+    # 앱·관리자 로더는 <namespace>/<locale>.json을 요청한다. 합본에만 있는 값이나 충돌은 보존한다.
     if not re.fullmatch(r"[a-z]{2,3}(?:-[a-z0-9]+)*\.json", flat.name):
         return False
     parts = [path for path in flat.parent.glob(f"*/{flat.name}") if path in selected]
@@ -104,9 +104,10 @@ def select_preview_files(root: Path) -> set[Path]:
         path = root / directory
         if path.is_dir():
             files.update(item for item in path.rglob("*.json") if item.stat().st_size < 8_000_000)
-    for flat in (root / "i18n" / "admin").glob("*.json"):
-        if flat in files and is_redundant_admin_locale(flat, files):
-            files.remove(flat)
+    for owner in ("app", "admin"):
+        for flat in (root / "i18n" / owner).glob("*.json"):
+            if flat in files and is_redundant_flat_locale(flat, files):
+                files.remove(flat)
     return files
 
 

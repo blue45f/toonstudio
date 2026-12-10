@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CreateCreatorMarketplaceSocialCommentSchema,
   CreatorMarketplaceSocialPageSchema,
+  CreatorMarketplaceSocialReviewSchema,
   CreatorMarketplaceSocialViewerSchema,
   UpsertCreatorMarketplaceSocialReviewSchema,
 } from "./creator-marketplace-social-contract";
@@ -41,6 +42,33 @@ function pageFixture() {
 }
 
 describe("creator marketplace social contract", () => {
+  const review = {
+    id: "review-one", resourceId: RESOURCE_ID,
+    author: { id: "reviewer-one", name: "작가", avatar: null, badge: "library-member" },
+    rating: 5, title: "후기", content: "소재를 사용했어요.", roleTag: null, tags: [],
+    qualification: "library", sourceResourceVersion: "2.1.0", installedResourceVersion: null,
+    helpfulCount: 0, helpfulByViewer: false, isMine: false, canDelete: false,
+    createdAt: "2026-12-01T00:00:00.000Z",
+  };
+
+  it("구형 후기와 opt-in 구매 인증 응답을 모두 허용한다", () => {
+    expect(CreatorMarketplaceSocialReviewSchema.parse(review)).not.toHaveProperty("verifiedPurchase");
+    for (const verifiedPurchase of [true, false]) {
+      expect(CreatorMarketplaceSocialReviewSchema.parse({ ...review, verifiedPurchase }).verifiedPurchase)
+        .toBe(verifiedPurchase);
+    }
+    expect(CreatorMarketplaceSocialReviewSchema.safeParse({ ...review, verifiedPurchase: "true" }).success)
+      .toBe(false);
+  });
+
+  it("작성자가 구매 인증을 입력하거나 서버 내부 결제 증거를 보내는 것을 거부한다", () => {
+    const input = { rating: 5, title: "후기", content: "소재를 사용했어요." };
+    expect(UpsertCreatorMarketplaceSocialReviewSchema.safeParse({ ...input, verifiedPurchase: true }).success)
+      .toBe(false);
+    expect(CreatorMarketplaceSocialReviewSchema.safeParse({ ...review, sourceOrderId: "private-order" }).success)
+      .toBe(false);
+  });
+
   it("normalizes account-authored comment and review inputs", () => {
     expect(CreateCreatorMarketplaceSocialCommentSchema.parse({
       content: "  실제 Studio에서 잘 적용됐습니다.  ",

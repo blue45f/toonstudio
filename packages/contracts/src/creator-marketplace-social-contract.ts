@@ -8,6 +8,8 @@ export const CREATOR_MARKETPLACE_SOCIAL_TAG_MAX_CHARACTERS = 24;
 export const CREATOR_MARKETPLACE_SOCIAL_MAX_TAGS = 5;
 export const CREATOR_MARKETPLACE_SOCIAL_COMMENT_PAGE_SIZE = 200;
 export const CREATOR_MARKETPLACE_SOCIAL_REVIEW_PAGE_SIZE = 100;
+export const CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE =
+  "application/vnd.toonstudio.market-social.purchase-verification+json";
 
 const CreatorMarketplaceSocialIdentifierSchema = z
   .string()
@@ -89,6 +91,7 @@ export const CreatorMarketplaceSocialReviewSchema = z
     qualification: CreatorMarketplaceSocialReviewQualificationSchema,
     sourceResourceVersion: CreatorMarketplaceSocialVersionSchema,
     installedResourceVersion: CreatorMarketplaceSocialVersionSchema.nullable(),
+    verifiedPurchase: z.boolean().optional(),
     helpfulCount: z.number().int().min(0),
     helpfulByViewer: z.boolean(),
     isMine: z.boolean(),
