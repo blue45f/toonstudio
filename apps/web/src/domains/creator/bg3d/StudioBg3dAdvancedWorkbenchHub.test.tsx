@@ -261,7 +261,7 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
     expect(live.customModels.find(({ id }) => id === modelId)).toBe(model);
   });
 
-  it("18종의 스페셜리스트 탭을 모두 렌더링하고 탭 전환 시 각 도메인 엔진 UI가 정상 마운트된다", () => {
+  it("워크벤치 탭을 전환하면 분야별 도구가 열린다", () => {
     render(<StudioBg3dAdvancedWorkbenchHub />);
 
     expect(screen.getByTestId("bg3d-advanced-workbench-hub")).toBeTruthy();
@@ -277,8 +277,10 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
 
     // 정본 포트가 없는 단독 workbench는 효과 편집을 준비 상태로 표시한다.
     fireEvent.click(screen.getByTestId("bg3d-workbench-tab-postprocess-vfx"));
-    expect(screen.getByTestId("bg3d-render-effects-panel")).toBeTruthy();
-    expect(screen.getByLabelText("블룸 켜기")).toHaveProperty("disabled", true);
+    const effects = within(screen.getByTestId("bg3d-render-effects-panel"));
+    fireEvent.click(effects.getByText("심도·블룸·색 보정"));
+    expect(effects.getByRole("status").textContent).toBe("현재 장면의 화면 효과 편집기를 준비 중이에요.");
+    expect(effects.getByRole("checkbox", { name: "블룸 켜기" })).toHaveProperty("disabled", true);
 
     // matcap-studio 탭 전환 및 VRM MToon LT 선화 프리셋 선택 검증
     fireEvent.click(screen.getByTestId("bg3d-workbench-tab-matcap-studio"));
