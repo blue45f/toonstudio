@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 
 /** page.evaluate 안에서만 실행한다. 기본 제품 저장소를 열며 공급자 생성은 호출하지 않는다. */
 async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
+  const moduleBase = new URL("/src/domains/creator/generative/", location.href);
   const [jobsModule, managerModule, requestModule, motionModule, editorModule, graphModule] = await Promise.all([
-    import("/src/domains/creator/generative/creative-tools/creative-job-store.ts"),
-    import("/src/domains/creator/generative/creative-tools/creative-job-manager.ts"),
-    import("/src/domains/creator/generative/creative-tools/creative-provider-request.ts"),
-    import("/src/domains/creator/generative/motion-workflow-storage.ts"),
-    import("/src/domains/creator/generative/motion-workflow-editor.ts"),
-    import("/src/domains/creator/generative/motion-workflow.ts"),
+    import(new URL("creative-tools/creative-job-store.ts", moduleBase).href),
+    import(new URL("creative-tools/creative-job-manager.ts", moduleBase).href),
+    import(new URL("creative-tools/creative-provider-request.ts", moduleBase).href),
+    import(new URL("motion-workflow-storage.ts", moduleBase).href),
+    import(new URL("motion-workflow-editor.ts", moduleBase).href),
+    import(new URL("motion-workflow.ts", moduleBase).href),
   ]);
   const check = (condition, message) => { if (!condition) throw new Error("브라우저 저장 검증: " + message); };
   const digest = async (bytes) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
@@ -37,8 +38,19 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
     const jobId = crypto.randomUUID();
     const now = new Date().toISOString();
     const requestFingerprint = requestModule.creativeRequestFingerprint(request);
-    await jobs.prepare(scope, { id: jobId, operation: request.operation, prompt, request,
-      state: "prepared", artifactCount: 0, createdAt: now, updatedAt: now });
+    const pendingJob = { id: jobId, operation: request.operation, prompt, request,
+      state: "prepared", artifactCount: 0, createdAt: now, updatedAt: now };
+    check(await jobs.isLegacyImportAvailable(scope), "새 범위에서 이전 작업 확인이 생략됐습니다.");
+    let uncheckedRejected = false;
+    try { await jobs.prepare(scope, pendingJob); }
+    catch (cause) {
+      if (!(cause instanceof Error) || cause.code !== "legacy-check-required") throw cause;
+      uncheckedRejected = true;
+    }
+    check(uncheckedRejected && (await jobs.list(scope)).length === 0, "이전 작업 확인 전에 새 접수가 저장됐습니다.");
+    const legacy = await jobs.importLegacy(scope);
+    check(legacy.imported === 0 && legacy.found === false, "새 범위의 이전 작업 확인 결과가 다릅니다.");
+    await jobs.prepare(scope, pendingJob);
     const prepared = await jobs.get(scope, jobId);
     check(prepared.state === "prepared" && !prepared.providerRequestId && prepared.request.references[0]?.dataUrl === sourceData,
       "준비 상태의 실제 입력 원본을 복원하지 못했습니다.");
@@ -66,6 +78,7 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
     check(performance.timeOrigin !== expected.documentTimeOrigin, "새 문서로 reload한 뒤 복원을 확인해야 합니다.");
   }
   check(sourceSha256 === expected.sourceSha256 && bytes.byteLength === expected.bytes, "검증 PNG 원본이 바뀌었습니다.");
+  check(!await jobs.isLegacyImportAvailable(expected.scope), "이전 작업 확인 상태가 저장·복원되지 않았습니다.");
   const summaries = await jobs.list(expected.scope);
   check(summaries.length === 1 && summaries[0].id === expected.jobId && summaries[0].state === "completed",
     "완료 작업 목록이 보존되지 않았습니다.");
@@ -104,7 +117,7 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
   await jobs.close();
   check((await motion.load(expected.motionScope))?.revision === expected.motionRevision, "작업 저장소 종료가 공용 SQLite를 닫았습니다.");
   return { receipt: expected, artifactSha256, checks: {
-    metadataOnlyList: true, exactInputDataUrl: true, requestFingerprintVerified: true, artifactBytesVerified: true,
+    legacyCheckRequired: true, legacyCheckPersisted: true, metadataOnlyList: true, exactInputDataUrl: true, requestFingerprintVerified: true, artifactBytesVerified: true,
     accountProjectKeyIsolation: true, motionRevisionVerified: true, staleMotionRevisionRejected: true, sharedDatabaseStillOpen: true,
   } };
 }
