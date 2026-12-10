@@ -10,6 +10,7 @@ on:
       - apps/web/src/domains/creator/ai-assist/**
       - apps/web/src/domains/market/components/MarketAcquisition*
       - apps/web/src/domains/market/components/MarketPointPurchaseOption*
+      - apps/web/src/domains/market/components/MarketReviewCuration*
       - apps/web/src/domains/market/hooks/use-market-library*
       - apps/web/src/domains/account/asset-points/**
       - packages/studio-format-gateway/src/layered-psd*
@@ -30,6 +31,7 @@ on:
       - apps/web/src/domains/creator/ai-assist/**
       - apps/web/src/domains/market/components/MarketAcquisition*
       - apps/web/src/domains/market/components/MarketPointPurchaseOption*
+      - apps/web/src/domains/market/components/MarketReviewCuration*
       - apps/web/src/domains/market/hooks/use-market-library*
       - apps/web/src/domains/account/asset-points/**
       - packages/studio-format-gateway/src/layered-psd*
@@ -104,6 +106,7 @@ jobs:
           apps/web/src/domains/creator/ai-assist/StudioWebtoonModelerImageGenPanel.test.tsx
           apps/web/src/domains/market/components/MarketAcquisitionModal.scope.test.tsx
           apps/web/src/domains/market/components/MarketPointPurchaseOption.test.tsx
+          apps/web/src/domains/market/components/MarketReviewCurationControl.test.tsx
           apps/web/src/domains/market/hooks/use-market-library
           apps/web/src/domains/account/asset-points/asset-points-store.test.ts
           packages/studio-format-gateway/src/__tests__/layered-psd
