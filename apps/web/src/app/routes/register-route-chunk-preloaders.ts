@@ -1,3 +1,4 @@
+import { resolveStudioRoute } from "@/domains/creator/studio-router/studio-route-manifest";
 import {
   preloadRouteChunkForHref,
   registerRouteChunkLoaders,
@@ -82,7 +83,9 @@ export function scheduleIdleRouteChunkPreload(options?: {
   const pumpNext = () => {
     if (cancelled || queue.length === 0) return;
     const nextHref = queue.shift();
-    if (nextHref) preloadRouteChunkForHref(nextHref);
+    // 원고 편집 중에는 게시 의도가 있을 때만 선택적 일정 엔진을 내려받는다.
+    const deferPublish = nextHref === "/studio/publish" && resolveStudioRoute(window.location).kind === "editor";
+    if (nextHref && !deferPublish) preloadRouteChunkForHref(nextHref);
     if (queue.length === 0) return;
     if (typeof idleWin.requestIdleCallback === "function") {
       idleId = idleWin.requestIdleCallback(pumpNext, { timeout: 1_500 });
