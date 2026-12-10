@@ -9,10 +9,11 @@ import { MarketNavHeader } from "../components/MarketNavHeader";
 import { marketCartStorageKey } from "../hooks/use-market-cart";
 import { MarketCartPage } from "./MarketCartPage";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 const auth = vi.hoisted((): { userId: string | null; listeners: Set<() => void> } => ({ userId: null, listeners: new Set() }));
 const renderedRow = vi.hoisted(() => vi.fn());
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({ getAuthUserId: () => auth.userId, listeners: auth.listeners }));
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 vi.mock("../hooks/use-market-wishlist", () => ({ useMarketWishlist: () => ({ wishlistCount: 0 }) }));
 vi.mock("../hooks/use-market-compare", () => ({ useMarketCompare: () => ({ compareCount: 0 }) }));
@@ -25,7 +26,12 @@ vi.mock("../components/MarketCartResource", () => ({
 
 const id = (index: number) => `123e4567-e89b-42d3-a456-${String(index).padStart(12, "0")}`;
 function mount() { return render(<MemoryRouter initialEntries={["/market/cart"]}><MarketCartPage /></MemoryRouter>); }
-beforeEach(() => { localStorage.clear(); auth.userId = null; renderedRow.mockClear(); });
+beforeEach(() => {
+  localStorage.clear();
+  useI18n.getState().setLang("ko");
+  auth.userId = null;
+  renderedRow.mockClear();
+});
 afterEach(() => { cleanup(); vi.restoreAllMocks(); auth.listeners.clear(); });
 
 describe("상품별 장바구니 화면", () => {

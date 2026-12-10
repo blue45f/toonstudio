@@ -11,6 +11,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketAcquisitionModal } from "./MarketAcquisitionModal";
+import type { useMarketLibrary } from "../hooks/use-market-library";
 import {
   marketStudioHandoff,
   marketStudioResourceHref,
@@ -21,18 +22,21 @@ import {
   ownedResourceIds,
   useAssetPointsStore,
 } from "@/domains/account/public/asset-points";
+import { emitSession, SessionContext } from "@/domains/auth/public/session/auth-session-store";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { useApp } from "@/shared/lib/store";
 
 const mocks = vi.hoisted(() => ({
-  acquireResource: vi.fn(),
+  acquireResourceWithOutcome: vi.fn<ReturnType<typeof useMarketLibrary>["acquireResourceWithOutcome"]>(),
   getQuote: vi.fn(),
   navigate: vi.fn(),
   resolveCurrent: vi.fn(),
 }));
 
 vi.mock("../hooks/use-market-library", () => ({
-  useMarketLibrary: () => ({ acquireResource: mocks.acquireResource }),
+  useMarketLibrary: () => ({
+    acquireResourceWithOutcome: mocks.acquireResourceWithOutcome,
+  }),
 }));
 
 vi.mock("../models/market-acquisition-target", () => ({
@@ -55,6 +59,7 @@ const UUID_PREFIX = ["123e4567", "e89b", "42d3", "a456", "4266141742"].join("-")
 const RESOURCE_ID = `${UUID_PREFIX}01`;
 const PUBLISHER_ID = `${UUID_PREFIX}03`;
 const LOGICAL_PACK_ID = `community:${"b".repeat(64)}`;
+const session = { user: { id: "user-1" }, token: null };
 
 const paidRecord: CreatorMarketplaceResourceRecord = {
   schemaVersion: 1,
@@ -93,30 +98,37 @@ const target = {
 };
 
 function renderModal() {
-  return render(
+  const onAcquiredSuccess = vi.fn();
+  render(
     <MemoryRouter>
-      <MarketAcquisitionModal
-        open
-        onClose={vi.fn()}
-        record={paidRecord}
-        studioHandoff={marketStudioHandoff(paidRecord)}
-      />
+      <SessionContext.Provider value={{ data: session, ready: true, status: "authenticated", update: async () => session }}>
+        <MarketAcquisitionModal
+          open
+          onClose={vi.fn()}
+          onAcquiredSuccess={onAcquiredSuccess}
+          record={paidRecord}
+          studioHandoff={marketStudioHandoff(paidRecord)}
+        />
+      </SessionContext.Provider>
     </MemoryRouter>,
   );
+  return onAcquiredSuccess;
 }
 
 async function agreeAndBuyWithPoints() {
   await screen.findByText("유료 운영 테스트 정책");
   const pointButton = await screen.findByRole("button", { name: /포인트 10P로 구매/ });
+  expect(pointButton).toHaveProperty("disabled", true);
   fireEvent.click(screen.getByRole("checkbox"));
-  await waitFor(() => expect((pointButton as HTMLButtonElement).disabled).toBe(false));
+  await waitFor(() => expect(pointButton).toHaveProperty("disabled", false));
   fireEvent.click(pointButton);
 }
 
 describe("MarketAcquisitionModal 포인트 구매", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    useApp.setState({ userId: "user-1" });
+    emitSession(session);
+    useApp.setState({ userId: session.user.id });
     useAssetPointsStore.getState().resetForTests();
     // 로그인 보너스 10P 적립 — 500원 상품의 포인트 가격(10P)과 같다.
     const earned = useAssetPointsStore.getState().earn("auth.login.daily", "login:test");
@@ -149,13 +161,14 @@ describe("MarketAcquisitionModal 포인트 구매", () => {
   });
 
   afterEach(() => {
+    emitSession(null);
     useApp.setState({ userId: null });
     vi.restoreAllMocks();
   });
 
   it("포인트를 차감하고 보관까지 확정되면 곧바로 Studio로 이어진다", async () => {
-    mocks.acquireResource.mockResolvedValue(true);
-    renderModal();
+    mocks.acquireResourceWithOutcome.mockResolvedValue({ state: "confirmed", current: true });
+    const onAcquiredSuccess = renderModal();
     await agreeAndBuyWithPoints();
 
     // 획득→적용 원자화: 완료 화면에서 멈추지 않고 Studio 딥링크로 이동한다.
@@ -163,24 +176,29 @@ describe("MarketAcquisitionModal 포인트 구매", () => {
     expect(mocks.navigate).toHaveBeenCalledWith(
       marketStudioResourceHref(RESOURCE_ID),
     );
-    expect(screen.queryByText("내 에셋에 안전하게 보관했습니다")).toBeNull();
-    expect(mocks.acquireResource).toHaveBeenCalledWith(paidRecord, LOGICAL_PACK_ID);
+    expect(onAcquiredSuccess).toHaveBeenCalledTimes(1);
+    expect(mocks.acquireResourceWithOutcome).toHaveBeenCalledExactlyOnceWith(paidRecord, LOGICAL_PACK_ID);
     const { events } = useAssetPointsStore.getState();
     expect(computeBalance(events, new Date())).toBe(0);
     expect(ownedResourceIds(events).has(RESOURCE_ID)).toBe(true);
   });
 
-  it("보관 확정이 실패하면 차감한 포인트를 환불하고 완료로 처리하지 않는다", async () => {
-    mocks.acquireResource.mockResolvedValue(false);
-    renderModal();
+  it("보관이 명시적으로 거절되면 차감한 포인트를 환불하고 완료로 처리하지 않는다", async () => {
+    mocks.acquireResourceWithOutcome.mockResolvedValue({ state: "rejected" });
+    const onAcquiredSuccess = renderModal();
     await agreeAndBuyWithPoints();
 
-    await screen.findByText(/차감한 포인트를 되돌렸어요/);
-    expect(screen.queryByText("내 에셋에 안전하게 보관했습니다")).toBeNull();
+    expect((await screen.findByRole("alert")).textContent).toContain("차감한 포인트를 되돌렸어요");
+    expect(onAcquiredSuccess).not.toHaveBeenCalled();
+    expect(mocks.acquireResourceWithOutcome).toHaveBeenCalledExactlyOnceWith(paidRecord, LOGICAL_PACK_ID);
     expect(mocks.navigate).not.toHaveBeenCalled();
     const { events } = useAssetPointsStore.getState();
     expect(computeBalance(events, new Date())).toBe(10);
     expect(ownedResourceIds(events).has(RESOURCE_ID)).toBe(false);
-    expect(events.some((event) => event.kind === "spend_refund")).toBe(true);
+    const spend = events.find((event) => event.kind === "spend");
+    expect(spend).toMatchObject({ resourceId: RESOURCE_ID, amount: 10 });
+    expect(events.filter((event) => event.kind === "spend_refund")).toMatchObject([
+      { spendEventId: spend?.id, amount: 10 },
+    ]);
   });
 });

@@ -16,7 +16,10 @@ const session = vi.hoisted(() => ({
   discardPending: vi.fn(),
 }));
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => session.actor }));
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock(import("@/shared/lib/i18n-bilingual-copy"), async (importOriginal) => ({
+  ...await importOriginal(),
+  useBilingual: () => (ko: string) => ko,
+}));
 vi.mock("./use-layered-stage-generation", () => ({
   useLayeredStageGeneration: () => ({ busy: session.processing, discardPending: session.discardPending }),
 }));

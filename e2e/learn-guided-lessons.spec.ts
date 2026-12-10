@@ -13,10 +13,18 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("lesson detail exposes an outcome, stage navigation, progress requirements and adjacent lessons", async ({ page }) => {
+  // CI의 첫 직접 요청은 Vite가 학습 모듈을 처음 변환하는 시간까지 기다린다.
+  test.setTimeout(210_000);
   const lesson = LESSONS[1];
-  await page.goto(`/learn/lessons/${lesson.id}`);
+  const lessonPath = `/learn/lessons/${lesson.id}`;
+  const response = await page.goto(lessonPath, { waitUntil: "commit" });
+  expect(response?.status()).toBe(200);
+  await expect(page).toHaveURL(lessonPath);
 
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(lesson.title);
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText(lesson.title, { timeout: 180_000 });
+  await expect(heading).toBeVisible();
+  await expect(page).toHaveTitle(`${lesson.title} · 툰스튜디오`);
   const goal = page.getByRole("region", { name: "이번에 만들 결과", exact: true });
   await expect(goal.getByRole("heading", { name: "이번에 만들 결과", exact: true })).toBeVisible();
   await expect(goal.getByText(getLessonMeta(lesson.id).outcome, { exact: true })).toBeVisible();
@@ -24,7 +32,7 @@ test("lesson detail exposes an outcome, stage navigation, progress requirements 
 
   const steps = page.getByRole("navigation", { name: "수업 단계", exact: true });
   await expect(steps).toBeVisible();
-  await expect(steps.getByRole("button")).toHaveCount(3);
+  await expect(steps.getByRole("button")).toHaveCount(4);
   await expect(steps.getByRole("button", { name: "목표", exact: true })).toHaveAttribute("aria-current", "step");
   await goal.getByRole("button", { name: "한 과제 시작 →", exact: true }).click();
   await expect(steps.getByRole("button", { name: "한 과제", exact: true })).toHaveAttribute("aria-current", "step");
@@ -39,18 +47,25 @@ test("lesson detail exposes an outcome, stage navigation, progress requirements 
   await expect(page).toHaveURL(/lesson-step=check/u);
   await expect(check.getByRole("heading", { name: "확인 퀴즈", exact: true })).toBeVisible();
   await expect(page.locator(`[id="${lesson.id}-quiz"]`)).toBeVisible();
-  await expect(check.getByRole("checkbox")).toHaveCount(lesson.checks.length);
-  for (const checkbox of await check.getByRole("checkbox").all()) await expect(checkbox).not.toBeChecked();
+  const checks = check.getByRole("checkbox");
+  await expect(checks).toHaveCount(lesson.checks.length);
+  for (const checkbox of await checks.all()) await expect(checkbox).not.toBeChecked();
   await expect(check.getByRole("radio")).toHaveCount(lesson.quiz.options.length);
   for (const option of await check.getByRole("radio").all()) await expect(option).not.toBeChecked();
   await expect(check.getByRole("button", { name: "이 강좌 학습 완료", exact: true })).toBeDisabled();
   const records = await openLessonDisclosure(page, /^강좌 정보와 이 기기 기록$/u);
   await expect(records.getByRole("progressbar", { name: `${lesson.title} 자가 점검 진행률`, exact: true })).toHaveAttribute("value", "0");
 
-  // 종전 목차의 모든 개념·실습·퀴즈는 단계와 선택 자료를 통해 여전히 접근할 수 있다.
-  await page.getByRole("button", { name: "개념·용어·출처 선택 자료", exact: true }).click();
+  await checks.first().check();
+
+  // 참고 자료를 키보드로 열고 뒤로 가도 자가 확인 상태를 이어 간다.
+  const referenceTrigger = page.getByRole("button", { name: "개념·용어·출처 선택 자료", exact: true });
+  await referenceTrigger.press("Enter");
+  await expect(page).toHaveURL(/lesson-step=reference$/u);
+  await expect(steps.getByRole("button", { name: "참고 자료", exact: true })).toHaveAttribute("aria-current", "step");
   const reference = page.getByRole("region", { name: "개념·용어·출처", exact: true });
   await expect(reference).toBeVisible();
+  await expect(reference.getByRole("heading", { name: "개념·용어·출처", exact: true })).toBeFocused();
   await expect(reference.locator(".learn-prose")).toHaveCount(lesson.sections.length);
   for (const [index, section] of lesson.sections.entries()) {
     const concept = reference.locator(`[id="${lesson.id}-concept-${index + 1}"]`);
@@ -59,9 +74,13 @@ test("lesson detail exposes an outcome, stage navigation, progress requirements 
   }
   await expect(page.getByRole("navigation", { name: "이전·다음 강좌" }).getByRole("link")).toHaveCount(2);
   await page.goBack();
+  await expect(page).toHaveURL(/lesson-step=check$/u);
   await expect(steps.getByRole("button", { name: "자가 확인", exact: true })).toHaveAttribute("aria-current", "step");
-  await expect(page.getByRole("button", { name: "개념·용어·출처 선택 자료", exact: true })).toBeFocused();
+  await expect(referenceTrigger).toBeFocused();
   await expect(check).toBeVisible();
+  await expect(checks).toHaveCount(lesson.checks.length);
+  await expect(check.getByRole("checkbox", { checked: true })).toHaveCount(1);
+  await expect(checks.first()).toBeChecked();
 });
 
 test("lesson requirements update immediately and completion remains explicitly gated", async ({ page }) => {
@@ -142,13 +161,11 @@ test("guided lesson layout keeps its landmarks and document width on a phone vie
   await expect(page.getByRole("main")).toBeVisible();
   const steps = page.getByRole("navigation", { name: "수업 단계", exact: true });
   await expect(steps).toBeVisible();
-  await expect(steps.getByRole("button")).toHaveCount(3);
-  for (const step of ["목표", "한 과제", "자가 확인"] as const) {
+  await expect(steps.getByRole("button")).toHaveCount(4);
+  for (const step of ["목표", "한 과제", "자가 확인", "참고 자료"] as const) {
     await selectLessonStep(page, step);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
-  await page.getByRole("button", { name: "개념·용어·출처 선택 자료", exact: true }).click();
-  await expect(page.getByRole("region", { name: "개념·용어·출처", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "공식 참고 자료", exact: true })).toBeVisible();
   await expect(await openLessonNotes(page)).toBeVisible();
   await expect(page.getByRole("navigation", { name: "이전·다음 강좌" })).toBeVisible();

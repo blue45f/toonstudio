@@ -73,12 +73,7 @@ export function StudioRouter() {
         />
       );
     case "production":
-      return (
-        <StudioProductionRoute
-          surface={resolution.surface}
-          onOpenStudio={() => navigate(resolution.editorHref)}
-        />
-      );
+      return <StudioProductionRoute resolution={resolution} />;
     case "stories":
       return <StudioStoriesRoute key={resolution.lifecycleKey} workId={resolution.workId} remixSourceWorkId={resolution.remixSourceWorkId} />;
     case "storyworld":

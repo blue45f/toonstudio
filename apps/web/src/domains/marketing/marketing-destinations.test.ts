@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -68,10 +70,20 @@ function declaredRoutePatterns(): Set<string> {
   // /studio/* 아래 편집기 화면은 스튜디오 라우터가 작업 공간 이름으로 해석한다.
   const surfaces = read(STUDIO_WORKSPACE_ROUTE).match(/STUDIO_2D_WORKSPACE_SURFACES = \[([\s\S]*?)\]/u)?.[1] ?? "";
   for (const match of surfaces.matchAll(/"([a-z0-9-]+)"/gu)) patterns.add(`/studio/${match[1]}`);
-  // 스튜디오 라우트 매니페스트가 정본으로 선언한 평문 경로(괄호·매개변수 없는
-  // "/studio/..." 리터럴)는 그 자체로 목적지다. publish만 있던 특수 처리를
-  // 일반화한 것 — lift3d·storyworld·assets도 매니페스트 정본 경로다.
-  for (const match of read(STUDIO_ROUTE_MANIFEST).matchAll(/"(\/studio\/[a-z0-9\-/]+)"/gu)) patterns.add(match[1] ?? "");
+  // 매니페스트의 고정 경로와 선택적 작품 범위가 있는 경로를 읽는다.
+  for (const [, pattern] of read(STUDIO_ROUTE_MANIFEST).matchAll(/\bpattern:\s*"(\/studio\/[^"]+)"/gu)) {
+    if (/^\/studio\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/u.test(pattern)) {
+      patterns.add(pattern);
+      continue;
+    }
+    const scoped = /^\/studio\/\(([^()]+)\)\?\/?([a-z0-9-]+)$/u.exec(pattern);
+    if (!scoped) continue;
+    const [, scopes, surface] = scoped;
+    const prefixes = scopes.split("|").map((scope) => scope.replace(/\/$/u, ""));
+    if (!prefixes.every((prefix) => /^(?:work|remix)\/:[a-zA-Z]+$/u.test(prefix))) continue;
+    patterns.add(`/studio/${surface}`);
+    for (const prefix of prefixes) patterns.add(`/studio/${prefix}/${surface}`);
+  }
   // 모든 경로를 받아 주는 catch-all은 “존재하는 화면”의 근거가 될 수 없다.
   patterns.delete("*");
   patterns.delete("/studio/*");
@@ -108,6 +120,15 @@ describe("마케팅·소개 페이지의 내부 목적지", () => {
       expect(matchers.some((matcher) => matcher.test(route)), route).toBe(true);
     }
     expect(destinations.length).toBeGreaterThan(100);
+  });
+
+  it("세계관 랩은 초안·작품·리믹스 경로에서 열리고 정의 밖의 경로는 거른다", () => {
+    for (const route of ["/studio/storyworld", "/studio/work/work-1/storyworld", "/studio/remix/source-1/storyworld"]) {
+      expect(matchers.some((matcher) => matcher.test(route)), route).toBe(true);
+    }
+    for (const route of ["/studio/storyworld/missing", "/studio/work/work-1/storyworld/missing"]) {
+      expect(matchers.some((matcher) => matcher.test(route)), route).toBe(false);
+    }
   });
 
   it("모든 내부 링크가 실제 화면으로 이어진다(404 금지)", () => {
