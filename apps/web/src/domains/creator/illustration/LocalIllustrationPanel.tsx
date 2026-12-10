@@ -3,6 +3,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { creativeTool } from "../generative/creative-tools/creative-tool-catalog";
 import type { RegionRectBounds, WorkbenchDocumentState, WorkbenchLayer } from "../generative/layered-stage-canvas-engine";
 import { runLocalIllustrationOperation, type LocalIllustrationResult } from "./illustration-local-operations";
+import { IllustrationReceiptPanel } from "./IllustrationReceiptPanel";
 import { assertIllustrationDimensions } from "./illustration-raster";
 import { captureIllustrationSource, prepareIllustrationLayers } from "./illustration-workbench-bridge";
 
@@ -67,6 +68,7 @@ export default function LocalIllustrationPanel({ artwork, region, locked, onAppl
     }
   }
 
+  const recoveryTarget: RegionRectBounds = selectionOnly ? region : { kind: "rect", x: 0, y: 0, width: artwork.canvasWidth, height: artwork.canvasHeight };
   return <fieldset disabled={locked || busy} aria-busy={busy} className="my-3 flex flex-wrap items-center gap-3 rounded-xl border border-line p-3 text-sm">
     <legend>{bt("기기에서 작화", "On-device illustration")}</legend>
     <label>{bt("입력", "Source")} <select className="min-h-11" value={selectionOnly ? "region" : "canvas"}
@@ -90,5 +92,10 @@ export default function LocalIllustrationPanel({ artwork, region, locked, onAppl
       {tool === "upscale" && <a className="inline-flex min-h-11 items-center" download="upscaled.png" href={preview.result.layers[0]?.dataUrl}>{bt("확대한 PNG 저장", "Download enlarged PNG")}</a>}
       <button className="min-h-11 px-3" type="button" onClick={() => void process(true)}>{bt("원고에 새 레이어로 적용", "Apply as new layers")}</button>
     </div>}
+    <IllustrationReceiptPanel key={JSON.stringify(recoveryTarget)} locked={locked || busy}
+      onApply={async (image, guard) => {
+        const layers = await prepareIllustrationLayers(artwork, { layers: [image], model: "fal" }, recoveryTarget, image.name, guard.signal);
+        guard.assertCurrent(); onApply(layers);
+      }} />
   </fieldset>;
 }
