@@ -123,13 +123,16 @@ export async function captureStudioBg3dShotThumbnails(input: {
       const frame = resolveStudioBg3dCaptureFrame({ viewportWidth: sourceSize.width, viewportHeight: sourceSize.height, aspectRatio: applied.output.exportAspectRatio });
       if (!frame) throw new Error("컷 미리보기 프레임을 계산하지 못했어요.");
       const size = studioBg3dShotThumbnailSize(frame.aspectRatio);
+      const viewportProjection = camera.projectionMatrix.clone();
       const releaseFrame = applyStudioBg3dCaptureFrameViewOffset(camera, frame, sourceSize);
       if (!releaseFrame) throw new Error("출력 구도를 실제 카메라에 적용하지 못했어요.");
       const projection = camera.projectionMatrix.clone(), viewKey = JSON.stringify(viewport.readView());
       const windowKey = JSON.stringify("view" in camera ? camera.view : null);
       const ownsFrame = () => ports.isCurrent() && ports.readScene() === owned && ports.readViewport() === viewport
         && ports.readCapture().adapter === adapter && ports.readCapture().camera === camera
-        && camera.projectionMatrix.equals(projection) && JSON.stringify(viewport.readView()) === viewKey
+        // 크롭이 없으면 React가 GPU 대기 중 카메라를 원래 CSS 뷰포트 비율로 갱신할 수 있다.
+        && (camera.projectionMatrix.equals(projection) || (frame.fit === "exact" && camera.projectionMatrix.equals(viewportProjection)))
+        && JSON.stringify(viewport.readView()) === viewKey
         && JSON.stringify("view" in camera ? camera.view : null) === windowKey;
       const submission = observeStudioBg3dCaptureSettlement(adapter);
       let raster: StudioBg3dCapturedRaster;

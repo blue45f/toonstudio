@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PerspectiveCamera } from "three";
 import { captureStudioBg3dOutputPreview } from "./studio-bg3d-output-preview-capture";
 import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
 import { renderStudioBg3dLtLayers } from "./studio-bg3d-lt-render";
@@ -22,11 +23,11 @@ function deferred<Value>() {
   return { promise, resolve };
 }
 
-function fixture(options: { readonly normals?: boolean; readonly environment?: boolean; readonly sixPass?: boolean; readonly recoveryCeiling?: boolean } = {}) {
+function fixture(options: { readonly normals?: boolean; readonly environment?: boolean; readonly sixPass?: boolean; readonly recoveryCeiling?: boolean; readonly aspectRatio?: number } = {}) {
   const f = createShotThumbnailFixture(), originalAdapter = f.ports.readCapture().adapter;
   if (!originalAdapter) throw new Error("회귀 캡처 adapter가 없어요.");
   const base = f.original.document;
-  f.ports.replaceScene({ document: { ...base, output: { ...base.output, exportAspectRatio: 9 / 16,
+  f.ports.replaceScene({ document: { ...base, output: { ...base.output, exportAspectRatio: options.aspectRatio ?? 9 / 16,
     line: { ...base.output.line, enabled: true, textureLineEnabled: true, textureLineStrength: 0.5 },
     tone: { ...base.output.tone, mode: "cel", type: "color", opacity: 0.8 },
     ...(options.sixPass ? { sixPassLt: DEFAULT_STUDIO_BG3D_SIX_PASS_LT } : {}),
@@ -122,6 +123,26 @@ describe("현재 구도 출력 미리보기의 캡처·권한·복원", () => {
     expect(f.sourceSize).toEqual({ width: 2400, height: 1350 }); expect(result.isCurrent()).toBe(true);
     f.sourceSize.width += 1; expect(result.isCurrent()).toBe(false);
     expect(f.f.release).toHaveBeenCalledOnce(); expect(f.f.ports.readScene()).toBe(f.before);
+  });
+
+  it("크롭 없이 촬영한 GPU 결과는 편집기의 CSS 카메라 비율이 복원돼도 사용할 수 있다", async () => {
+    const f = fixture({ aspectRatio: 16 / 9 }), camera = f.f.readCamera();
+    const capture = f.capture.getMockImplementation();
+    if (!(camera instanceof PerspectiveCamera) || !capture) throw new Error("회귀 카메라나 촬영 구현이 없어요.");
+    const cssAspect = 1600.5 / 900;
+    camera.aspect = cssAspect;
+    camera.updateProjectionMatrix();
+    f.capture.mockImplementation(async request => {
+      expect(camera.aspect).toBe(16 / 9);
+      const image = await capture(request);
+      camera.aspect = cssAspect;
+      camera.updateProjectionMatrix();
+      return image;
+    });
+    const result = await f.request();
+    expect(result.isCurrent()).toBe(true);
+    expect(camera.aspect).toBe(cssAspect);
+    expect(f.f.ports.readScene()).toBe(f.before);
   });
 
   it("정상 캡처의 환경 게시가 없으면 GPU를 제출하지 않는다", async () => {

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PerspectiveCamera } from "three";
 import { captureStudioBg3dShotThumbnails, studioBg3dShotThumbnailSize, type StudioBg3dShotThumbnailCapturePorts } from "./studio-bg3d-shot-thumbnail-capture";
 import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
 import { serializeStudioBg3dSceneDocument, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
@@ -177,6 +178,27 @@ describe("실제 카메라와 캡처 경계를 사용하는 컷 썸네일", () =
     expect(r.fixture.presentation.at(-1)).toEqual({ capturing: false, background: null });
     expect(r.fixture.release).toHaveBeenCalledOnce(); expect(r.fixture.isLeased()).toBe(false);
     expect(r.artifacts).toHaveLength(outcome === "success" ? 1 : 0);
+  });
+
+  it("크롭 없는 컷은 GPU 대기 중 CSS 비율로 복귀해도 썸네일을 게시한다", async () => {
+    const r = request(), camera = r.fixture.readCamera(), document = r.fixture.original.document;
+    if (!(camera instanceof PerspectiveCamera)) throw new Error("회귀 카메라가 원근 투영이 아니에요.");
+    const cssAspect = 1600.5 / 900;
+    camera.aspect = cssAspect;
+    camera.updateProjectionMatrix();
+    const readCanonical = () => ({ ...document, shots: document.shots?.map(shot => shot.id === "portrait"
+      ? { ...shot, output: { ...shot.output, exportAspectRatio: 16 / 9 } } : shot) });
+    const submission = holdSubmission(r);
+    const pending = captureStudioBg3dShotThumbnails({ ...r.input, ports: { ...r.input.ports, readCanonical }, shotIds: ["portrait"] });
+    await submission.started;
+    expect(camera.aspect).toBe(16 / 9);
+    camera.aspect = cssAspect;
+    camera.updateProjectionMatrix();
+    submission.completion.resolve();
+    await expect(pending).resolves.toMatchObject({ completed: 1 });
+    expect(r.artifacts).toHaveLength(1);
+    expect(camera.aspect).toBe(cssAspect);
+    expect(r.fixture.ports.readScene().document).toBe(document);
   });
 
   it.each(["environment", "character"] as const)("GPU 대기 중 %s 권위가 바뀌면 완료한 raster도 게시하지 않는다", async owner => {

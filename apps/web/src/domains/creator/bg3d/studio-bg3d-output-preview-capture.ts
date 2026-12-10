@@ -85,7 +85,11 @@ export async function captureStudioBg3dOutputPreview(input: {
     if (!releaseFrame) throw new Error("현재 카메라에 미리보기 출력 구도를 적용할 수 없어요.");
     let expectedWindow = cameraWindowKey(camera);
     expectedViewKey = JSON.stringify(viewport.readView());
-    ownsWindow = () => cameraWindowKey(camera) === expectedWindow;
+    ownsWindow = () => {
+      const currentWindow = cameraWindowKey(camera);
+      // 크롭이 없으면 GPU 대기 중 원래 CSS 뷰포트 비율로 돌아갈 수 있다.
+      return currentWindow === expectedWindow || (frame.fit === "exact" && currentWindow === originalWindow);
+    };
     restoreFrame = () => {
       if (!ownsWindow()) throw new Error("촬영 중 카메라 출력 창이 바뀌어 이전 창으로 덮어쓰지 않았어요. 현재 구도를 확인해 주세요.");
       releaseFrame(); expectedWindow = originalWindow; expectedViewKey = viewKey;
