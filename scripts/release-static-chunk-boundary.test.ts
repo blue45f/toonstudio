@@ -30,6 +30,9 @@ function assertArchiveLoadOrder(source: string) {
     .find((node) => node.name?.text === "runStudioSaveLocalProjectFile");
   const guarded = action?.body?.statements.find(ts.isTryStatement);
   if (!action || !guarded?.catchClause) throw new Error("프로젝트 저장 작업의 오류 처리 경계가 없습니다.");
+  if (!guarded.catchClause.variableDeclaration || guarded.catchClause.block.statements.length === 0) {
+    throw new Error("프로젝트 저장 오류를 받아 처리하는 catch 본문이 필요합니다.");
+  }
   const tryBlock = guarded.tryBlock;
   const flags = ts.getCombinedModifierFlags(action);
   expect(flags & ts.ModifierFlags.Export).toBeTruthy();
@@ -152,6 +155,8 @@ describe("release static chunk isolation", () => {
       save(`${picker} await Promise.all([${load}, await writeStudioProjectPackageToTarget()]); ${snapshot}`),
       `import * as archive from "${archiveModule}";\n${direct}`,
       direct.replace("catch (cause)", "finally"),
+      direct.replace("catch (cause) { report(cause); }", "catch {}"),
+      direct.replace("catch (cause) { report(cause); }", "catch (cause) {}"),
     ]) expect(() => assertArchiveLoadOrder(invalid), invalid).toThrow();
   });
 
