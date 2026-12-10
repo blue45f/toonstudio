@@ -37,11 +37,13 @@ export class OgController {
         readMarketResource: (identifier) => this.marketplace.getById(identifier),
       },
     });
-    response.status(200);
+    response.status(page.status);
     response.setHeader("Content-Type", "text/html; charset=utf-8");
     response.setHeader("Cache-Control", page.cacheControl);
+    response.vary("User-Agent");
     response.setHeader("X-ToonStudio-OG-Source", `render-core:${page.source}`);
     if (page.robots) response.setHeader("X-Robots-Tag", page.robots);
+    if (page.status === 503) response.setHeader("Retry-After", "60");
     response.send(page.html);
   }
 }

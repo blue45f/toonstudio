@@ -14,6 +14,8 @@ import {
   publicShareImageUrl,
 } from "@toonstudio/contracts/public-share-policy";
 
+import { readPublicOgMetadata as read } from "./og-read";
+
 export type PublicOgMetadata = Readonly<{
   title: string;
   description: string;
@@ -114,18 +116,6 @@ function page(
     cacheControl: input.cacheControl ?? MUTABLE,
     structuredData: schema(input.schemaType ?? "WebPage", name, description, url),
   };
-}
-
-async function read(
-  reader: ((value: string) => unknown | Promise<unknown>) | undefined,
-  value: string,
-): Promise<unknown> {
-  if (!reader) return null;
-  try {
-    return await reader(value);
-  } catch {
-    return null;
-  }
 }
 
 function staticPage(origin: string, kind: "ranking" | "play"): PublicOgPage {

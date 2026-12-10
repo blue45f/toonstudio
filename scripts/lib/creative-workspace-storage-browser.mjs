@@ -37,6 +37,7 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
     const scope = managerModule.creativeJobScope(ownerId, projectId, fixtureKey);
     const motionScope = { ownerId, projectId };
     check((await jobs.list(scope)).length === 0, "새 작업 범위가 비어 있지 않습니다.");
+    check((await jobs.isLegacyImportAvailable(scope)) === true, "새 작업 범위의 이전 작업 확인 상태가 올바르지 않습니다.");
     const legacy = await jobs.importLegacy(scope);
     check(legacy.imported === 0 && legacy.found === false && !(await jobs.isLegacyImportAvailable(scope)),
       "새 fixture 범위의 이전 작업 확인 영수증을 보존하지 못했습니다.");
@@ -95,6 +96,7 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
   } else {
     check(performance.timeOrigin !== expected.documentTimeOrigin, "새 문서로 reload한 뒤 복원을 확인해야 합니다.");
   }
+  check((await jobs.isLegacyImportAvailable(expected.scope)) === false, "이전 작업 확인 영수증이 보존되지 않았습니다.");
   check(sourceSha256 === expected.sourceSha256 && bytes.byteLength === expected.bytes, "검증 PNG 원본이 바뀌었습니다.");
   const summaries = await jobs.list(expected.scope);
   check(!(await jobs.isLegacyImportAvailable(expected.scope)), "이전 작업 확인 영수증이 reload 뒤 유지되지 않았습니다.");
@@ -173,7 +175,7 @@ async function probeCreativeStorage({ sourceData, profileKey, receipt }) {
   check((await storyStore.read(storyKey, currentDocument)).receipt.storageRevision === latestStory.receipt.storageRevision,
     "작업 저장소 종료가 스토리의 공용 SQLite 연결을 닫았습니다.");
   return { receipt: expected, artifactSha256, storyHeadAfterConflictRevision: latestStory.receipt.storageRevision, checks: {
-    metadataOnlyList: true, exactInputDataUrl: true, requestFingerprintVerified: true, artifactBytesVerified: true,
+    legacyCheckVerified: true, metadataOnlyList: true, exactInputDataUrl: true, requestFingerprintVerified: true, artifactBytesVerified: true,
     accountProjectKeyIsolation: true, motionRevisionVerified: true, staleMotionRevisionRejected: true, sharedDatabaseStillOpen: true,
     storyRevisionVerified: true, storyExactDocumentVerified: true, storyWorkspaceIsolation: true, staleStoryRevisionRejected: true,
   } };

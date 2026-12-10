@@ -3,6 +3,13 @@
 .workflow-illustration__viewport { position: absolute; inset: 0; display: block; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); margin: auto; aspect-ratio: 1; overflow: hidden; }
 .workflow-illustration__viewport > img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .workflow-illustration__viewport > .workflow-illustration__atlas { position: absolute; width: 300%; height: 200%; max-width: none; left: calc(var(--workflow-art-column) * -100%); top: calc(var(--workflow-art-row) * -100%); object-fit: fill; }
+/* 빈 상태의 아틀라스 셀을 이미지 자체에서 잘라 본문 영역까지 이미지 상자가 뻗지 않게 한다. */
+@supports (object-view-box: inset(0)) {
+  [data-actionable-empty-state] .workflow-illustration__viewport > .workflow-illustration__atlas {
+    width: 100%; height: 100%; left: 0; top: 0;
+    object-view-box: inset(calc(var(--workflow-art-row) * 50%) calc((2 - var(--workflow-art-column)) * 100% / 3) calc((1 - var(--workflow-art-row)) * 50%) calc(var(--workflow-art-column) * 100% / 3));
+  }
+}
 .workflow-illustration[data-artwork-fallback="true"] .workflow-illustration__viewport { width: 100%; height: 100%; aspect-ratio: auto; }
 .workflow-illustration[data-artwork-fallback="true"] img { object-fit: cover; }
 @media (forced-colors: active) { .workflow-illustration { border: 2px solid CanvasText; } }

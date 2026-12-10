@@ -4,7 +4,7 @@
 - 기준일: 2026-12-10 (한국 시각)
 - 조사 대상: Adobe Firefly 웹앱과 Adobe 공식 공개 도움말·API 문서
 - 최초 구현 기반: 870b574896c296ad09012ff099d083c00e500c72
-- 후속 통합 기준 main: 0fe3b4e153fcc1b85b998ffb9c5bf82048e98c7b
+- 후속 통합 기준 main: 5f45d082f7fef8175a846aa210520dacf68ecfbb
 - 진입점: /studio/generate?view=creative
 - 소유 경로: apps/web/src/domains/creator/generative/creative-workspace/
 - 소스 상태: [PR #3437](https://github.com/blue45f/toonstudio/pull/3437), [#3445](https://github.com/blue45f/toonstudio/pull/3445), [#3449](https://github.com/blue45f/toonstudio/pull/3449), [#3454](https://github.com/blue45f/toonstudio/pull/3454)이 main에 병합됐다. #3454의 최종 source는 353b908ca3463952f00cb4bfb48d5ac999f1be36, 병합은 a661be50dd3b84142e88596dd37012a442794481이다. 후속 스토리 저장·저장 경계·선화 전달·Graph AI 노드 수정은 [PR #3470](https://github.com/blue45f/toonstudio/pull/3470)에서 통합 검증 중이며 정확한 원격 SHA와 CI 결과를 별도로 기록한다. 운영 배포와 공급자 실호출은 완료하지 않았다.

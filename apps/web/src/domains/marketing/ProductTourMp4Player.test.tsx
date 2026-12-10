@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProductTourMp4Player } from "./ProductTourMp4Player";
+import { PRODUCT_TOUR } from "./product-tour-content";
 
 const { suspendBgmForContext, resumeBgmForContext } = vi.hoisted(() => ({
   suspendBgmForContext: vi.fn(),
@@ -27,7 +28,7 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
   vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(1);
-  vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(558);
+  vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(PRODUCT_TOUR.duration);
 });
 
 afterEach(() => {
@@ -130,7 +131,11 @@ describe("ProductTourMp4Player", () => {
     });
     expect(container.querySelector('[role="alert"]')?.textContent).toContain("현재 위치에서 다시 시도");
   });
-  it("호환 MP4가 페이지 타임라인(292초)을 넘기면 그 지점에서 멈춘다", () => {
+  it.each([0, 8])("더 긴 호환 MP4는 정본 투어 끝을 %s초 넘긴 시점에 멈춘다", (overshoot) => {
+    // 오래된 긴 MP4를 명시적으로 재현한다. 정본 영상 길이와 같은 기본 fixture로는
+    // 타임라인 초과 방어 분기를 실행할 수 없다.
+    vi.spyOn(HTMLMediaElement.prototype, "duration", "get")
+      .mockReturnValue(PRODUCT_TOUR.duration + 30);
     const { container } = renderPlayer("ko");
     fireEvent.click(container.querySelector<HTMLButtonElement>(".product-tour-player__poster")!);
     const video = container.querySelector<HTMLVideoElement>("video")!;
@@ -138,14 +143,26 @@ describe("ProductTourMp4Player", () => {
     // 포스터 클릭은 자동 재생으로 시작하므로 loadedMetadata 직후에는 멈추지 않는다.
     expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled();
 
-    video.currentTime = 291;
+    video.currentTime = PRODUCT_TOUR.duration - 1 / PRODUCT_TOUR.fps;
     fireEvent.timeUpdate(video);
     expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled();
 
-    video.currentTime = 300;
+    video.currentTime = PRODUCT_TOUR.duration + overshoot;
     fireEvent.timeUpdate(video);
     expect(HTMLMediaElement.prototype.pause).toHaveBeenCalledTimes(1);
     fireEvent.pause(video);
+    expect(resumeBgmForContext).toHaveBeenCalledWith("product-tour-video");
+  });
+
+  it("정본 길이와 같은 MP4는 브라우저의 자연 종료에 맡긴다", () => {
+    const { container } = renderPlayer("ko");
+    fireEvent.click(container.querySelector<HTMLButtonElement>(".product-tour-player__poster")!);
+    const video = container.querySelector<HTMLVideoElement>("video")!;
+    fireEvent.loadedMetadata(video);
+    video.currentTime = PRODUCT_TOUR.duration;
+    fireEvent.timeUpdate(video);
+    expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled();
+    fireEvent.ended(video);
     expect(resumeBgmForContext).toHaveBeenCalledWith("product-tour-video");
   });
 
