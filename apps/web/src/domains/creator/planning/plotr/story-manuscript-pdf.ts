@@ -2,7 +2,7 @@ import type * as PdfJs from "pdfjs-dist";
 import PdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
   assertManuscriptImportActive, ManuscriptImportError, MAX_MANUSCRIPT_CHARACTERS,
-  MAX_MANUSCRIPT_PDF_PAGES, validateManuscriptText,
+  MAX_MANUSCRIPT_PDF_PAGES, validateManuscriptText, type StoryPdfScanControls, type StoryPdfScanReview,
 } from "./story-manuscript-import";
 
 let pdfjsPromise: Promise<typeof PdfJs> | undefined;
@@ -14,12 +14,26 @@ function loadPdfjs(): Promise<typeof PdfJs> {
   return pdfjsPromise;
 }
 
-/** PDF.js의 읽기 순서·줄 끝·문자 간격을 유지한다. 이미지 OCR은 수행하지 않는다. */
-export async function extractStoryPdfText(bytes: Uint8Array, signal: AbortSignal): Promise<string> {
+/** 검토 중에는 PDF 워커·이미지 버퍼를 유지하지 않는다. */
+export async function extractStoryPdfText(
+  bytes: Uint8Array, signal: AbortSignal, scans?: StoryPdfScanControls,
+): Promise<string> {
+  const result = await readPdf(bytes, signal, scans);
+  assertManuscriptImportActive(signal);
+  if (typeof result === "string") return result;
+  if (!scans) throw new ManuscriptImportError("ocr-unavailable");
+  const reviewed = await scans.review(result);
+  assertManuscriptImportActive(signal);
+  return validateManuscriptText(reviewed, true);
+}
+
+async function readPdf(
+  bytes: Uint8Array, signal: AbortSignal, scans?: StoryPdfScanControls,
+): Promise<string | StoryPdfScanReview> {
   assertManuscriptImportActive(signal);
   const pdfjs = await loadPdfjs();
   assertManuscriptImportActive(signal);
-  const task = pdfjs.getDocument({ data: bytes.slice(), stopAtErrors: true });
+  const task = pdfjs.getDocument({ data: bytes.slice(), stopAtErrors: true, canvasMaxAreaInBytes: 16 * 1024 * 1024 });
   let destroyed: Promise<void> | undefined;
   const destroy = () => { destroyed ??= task.destroy(); return destroyed; };
   const abort = () => {
@@ -32,19 +46,22 @@ export async function extractStoryPdfText(bytes: Uint8Array, signal: AbortSignal
     const document = await task.promise;
     assertManuscriptImportActive(signal);
     if (document.numPages > MAX_MANUSCRIPT_PDF_PAGES) throw new ManuscriptImportError("pages");
-    const parts: string[] = [];
-    let length = 0;
-    const append = (text: string) => {
-      length += text.length;
-      if (length > MAX_MANUSCRIPT_CHARACTERS) throw new ManuscriptImportError("length");
-      parts.push(text);
-    };
+    const pages: string[] = [];
+    const scannedPages: number[] = [];
+    let length = Math.max(0, document.numPages - 1) * 2;
     for (let index = 1; index <= document.numPages; index += 1) {
       assertManuscriptImportActive(signal);
       const page = await document.getPage(index);
       try {
+        assertManuscriptImportActive(signal);
         const content = await page.getTextContent();
         assertManuscriptImportActive(signal);
+        const parts: string[] = [];
+        const append = (text: string) => {
+          length += text.length;
+          if (length > MAX_MANUSCRIPT_CHARACTERS) throw new ManuscriptImportError("length");
+          parts.push(text);
+        };
         let previous: { end: number; baseline: number; height: number; lineEnd: boolean } | undefined;
         for (const item of content.items) {
           if (!("str" in item)) continue;
@@ -57,10 +74,37 @@ export async function extractStoryPdfText(bytes: Uint8Array, signal: AbortSignal
           if (item.hasEOL) append("\n");
           previous = { end: x + item.width, baseline: y, height: item.height, lineEnd: item.hasEOL };
         }
-        if (index < document.numPages) append("\n\n");
+        const text = parts.join("");
+        if (!text.trim()) scannedPages.push(index);
+        pages.push(text);
       } finally { page.cleanup(); }
     }
-    return validateManuscriptText(parts.join(""), true);
+    if (!scans || !scannedPages.length) return validateManuscriptText(pages.join("\n\n"), true);
+    const choice = await scans.choose(scannedPages, scannedPages.length < pages.length);
+    assertManuscriptImportActive(signal);
+    if (choice === "text-only") return validateManuscriptText(pages.join("\n\n"), true);
+    const { readScannedPage } = await import("./story-pdf-scan").catch(() => {
+      throw new ManuscriptImportError("ocr-unavailable");
+    });
+    const unreadPages: number[] = [];
+    const uncertainPages: number[] = [];
+    for (const index of scannedPages) {
+      assertManuscriptImportActive(signal);
+      scans.progress(index, document.numPages);
+      const page = await document.getPage(index);
+      try {
+        const result = await readScannedPage(page, signal);
+        assertManuscriptImportActive(signal);
+        if (!result.text) unreadPages.push(index);
+        else if (result.uncertain) uncertainPages.push(index);
+        length += result.text.length - pages[index - 1].length;
+        if (length > MAX_MANUSCRIPT_CHARACTERS) throw new ManuscriptImportError("length");
+        pages[index - 1] = result.text;
+      } finally { page.cleanup(); }
+    }
+    const text = pages.join("\n\n");
+    if (!text.trim()) throw new ManuscriptImportError("ocr-empty");
+    return { text: validateManuscriptText(text, true), scannedPages, unreadPages, uncertainPages };
   } catch (cause) {
     assertManuscriptImportActive(signal);
     if (cause instanceof ManuscriptImportError) throw cause;

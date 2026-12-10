@@ -4,6 +4,7 @@ import { startWebCodecsVideoExport, type WebCodecsVideoExportDeps } from "../../
 import { assertGeneratedVideoActive, generatedVideoDelay, openGeneratedVideo, seekGeneratedVideoFrame } from "../generated-video-media";
 import { CREATIVE_INPUT_LIMITS, assertCreativeReferenceTotal, creativeBlobDataUrl, creativeCanvasPng, creativeReferenceBlob, decodeCreativeImage, readCreativeReference } from "./creative-input";
 import type { CreativeReference } from "./creative-provider-schema";
+import { assertMaskTravel, maskOffsetAt, normalizeMaskPixels } from "./creative-video-mask-motion";
 import { CREATIVE_VIDEO_MASK_LIMITS, creativeVideoMaskFrameIsSelected, inspectCreativeVideoMaskSource, planCreativeVideoMask, type CreativeVideoMaskRange } from "./creative-video-mask-plan";
 
 const t = (ko: string, en: string) => translateBilingualPair("studio.creative.videoMask", ko, en);
@@ -67,14 +68,8 @@ export async function createCreativeVideoMask(source: CreativeReference, area: C
     const context = canvas.getContext("2d", { alpha: false });
     if (!maskContext || !context) throw new Error(t("이 브라우저에서 영상 마스크 캔버스를 열 수 없어요.", "This browser cannot open the video mask canvas."));
     maskContext.drawImage(maskImage, 0, 0);
-    const pixels = maskContext.getImageData(0, 0, plan.width, plan.height); let selected = false;
-    for (let offset = 0; offset < pixels.data.length; offset += 4) {
-      const red = pixels.data[offset] ?? 0;
-      if (red !== pixels.data[offset + 1] || red !== pixels.data[offset + 2] || pixels.data[offset + 3] !== 255) throw new Error(t("직접 그린 불투명 흑백 마스크만 사용할 수 있어요. 영역을 다시 그려 주세요.", "Use an opaque grayscale mask drawn in the editor. Draw the region again."));
-      const value = red >= 128 ? 255 : 0; selected ||= value === 255;
-      pixels.data[offset] = value; pixels.data[offset + 1] = value; pixels.data[offset + 2] = value;
-    }
-    if (!selected) throw new Error(t("수정할 영역을 한 곳 이상 그려 주세요.", "Draw at least one region to edit."));
+    const pixels = maskContext.getImageData(0, 0, plan.width, plan.height);
+    assertMaskTravel(normalizeMaskPixels(pixels), plan.positions);
     maskContext.putImageData(pixels, 0, 0); maskImage.removeAttribute("src"); maskImage = null;
     const times = new Map(plan.timeline.frames.map((frame) => [frame.timestampUs, frame.durationUs]));
     const encodedTimes = new Set<number>(); let bytes = 0;
@@ -96,7 +91,10 @@ export async function createCreativeVideoMask(source: CreativeReference, area: C
         assertGeneratedVideoActive(work.signal);
         if (frame.index % 8 === 0) await generatedVideoDelay(0, work.signal);
         context.fillStyle = "#000000"; context.fillRect(0, 0, plan.width, plan.height);
-        if (creativeVideoMaskFrameIsSelected(plan, frame.timestampUs)) context.drawImage(maskCanvas, 0, 0);
+        if (creativeVideoMaskFrameIsSelected(plan, frame.timestampUs)) {
+          const offset = maskOffsetAt(plan.positions, frame.timestampUs);
+          context.drawImage(maskCanvas, offset.x, offset.y);
+        }
         return new VideoFrame(canvas, { timestamp: frame.timestampUs, duration: frame.durationUs });
       },
       yieldToUi: () => generatedVideoDelay(0, work.signal),

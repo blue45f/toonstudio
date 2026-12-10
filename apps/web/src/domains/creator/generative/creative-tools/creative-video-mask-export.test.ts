@@ -22,7 +22,8 @@ let duplicate = false; let chunkBytes = 8;
 const encoders: TestEncoder[] = [];
 function contextFixture() {
   const context = {
-    selected: false, fillStyle: "", fillRect: vi.fn(() => { context.selected = false; }), drawImage: vi.fn(() => { context.selected = true; }),
+    selected: false, fillStyle: "", fillRect: vi.fn(() => { context.selected = false; }),
+    drawImage: vi.fn((_image: CanvasImageSource, _x: number, _y: number) => { context.selected = true; }),
     getImageData: vi.fn(() => ({ data: new Uint8ClampedArray(inputPixels), width: 4, height: 2 })), putImageData: vi.fn(),
   };
   return context;
@@ -97,6 +98,24 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("기존 영상 인코더로 만드는 로컬 흑백 마스크", () => {
+  it("흰 영역을 위치 사이에서 원본 픽셀 단위로 옮기고 구간 밖 프레임은 전부 검게 둔다", async () => {
+    inputPixels.fill(0);
+    for (let index = 3; index < inputPixels.length; index += 4) inputPixels[index] = 255;
+    inputPixels.fill(255, 0, 4);
+    const positions = [{ timeUs: 30_000, x: 0, y: 0 }, { timeUs: 53_334, x: 2, y: 1 }];
+    await createCreativeVideoMask(source, area, { ...range, positions }, new AbortController().signal);
+    const outputContext = [...contexts.values()].find((value) => value.fillRect.mock.calls.length);
+    expect(outputContext?.drawImage.mock.calls.map(([, x, y]) => [x, y])).toEqual([[0, 0], [1, 1], [2, 1]]);
+    expect(frames.map(({ timestamp, selected }) => [timestamp, selected])).toEqual([
+      [0, false], [30_000, true], [41_667, true], [53_334, true], [70_000, false], [83_333, false],
+    ]);
+  });
+  it("실제 흰 영역의 한 픽셀이라도 원본 밖으로 잘리면 접수용 파일을 만들지 않는다", async () => {
+    await expect(createCreativeVideoMask(source, area, {
+      ...range, positions: [{ timeUs: 30_000, x: 1, y: 0 }],
+    }, new AbortController().signal)).rejects.toThrow("화면 밖");
+    expect(encoders).toHaveLength(0); expect(mocks.read).not.toHaveBeenCalled();
+  });
   it("선택 구간에만 마스크를 그려 원본 크기의 무음 WebM을 만들고 실제 메타데이터 검사 후 반환한다", async () => {
     const progress = vi.fn(); const result = await createCreativeVideoMask(source, area, range, new AbortController().signal, progress);
     expect(result).toEqual({ ...output, role: "mask" });

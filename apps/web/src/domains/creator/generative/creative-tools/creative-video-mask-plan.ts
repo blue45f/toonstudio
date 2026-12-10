@@ -2,6 +2,7 @@ import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { planConstantRateTimeline, type StudioVideoTimeline } from "../../studio-webcodecs-timeline";
 import { CREATIVE_INPUT_LIMITS, creativeReferenceByteLength } from "./creative-input";
 import type { CreativeReference } from "./creative-provider-schema";
+import { validateMaskPositions, type MaskPosition } from "./creative-video-mask-motion";
 
 const t = (ko: string, en: string) => translateBilingualPair("studio.creative.videoMask", ko, en);
 export const CREATIVE_VIDEO_MASK_LIMITS = Object.freeze({
@@ -9,11 +10,16 @@ export const CREATIVE_VIDEO_MASK_LIMITS = Object.freeze({
   encodedBytes: 8 * 1024 * 1024, workingBytes: 256 * 1024 * 1024,
   encoderQueue: 2, codecDescriptionBytes: 64 * 1024, timeoutMs: 60_000,
 });
-export interface CreativeVideoMaskRange { readonly startSec: number; readonly endSec: number; }
+export interface CreativeVideoMaskRange {
+  readonly startSec: number;
+  readonly endSec: number;
+  readonly positions?: readonly MaskPosition[];
+}
 export interface CreativeVideoMaskSource { readonly width: number; readonly height: number; readonly durationSec: number; readonly bytes: number; }
 export interface CreativeVideoMaskPlan extends CreativeVideoMaskSource {
   readonly startUs: number;
   readonly endUs: number;
+  readonly positions: readonly MaskPosition[];
   readonly timeline: StudioVideoTimeline;
 }
 
@@ -37,7 +43,7 @@ export function inspectCreativeVideoMaskSource(source: CreativeReference): Creat
   return { width, height, durationSec, bytes };
 }
 
-/** 기존 24fps 타임라인에 선택 경계만 추가해 구간 밖의 흰 프레임을 만들지 않는다. */
+/** 기존 24fps 타임라인에 선택 경계와 위치 변경 시각을 추가한다. */
 export function planCreativeVideoMask(source: CreativeReference, range: CreativeVideoMaskRange): CreativeVideoMaskPlan {
   const verified = inspectCreativeVideoMaskSource(source);
   const durationUs = Math.round(verified.durationSec * 1_000_000);
@@ -48,14 +54,17 @@ export function planCreativeVideoMask(source: CreativeReference, range: Creative
     throw new RangeError(t("수정 구간의 시작과 끝을 원본 안에서 0.001초 이상 간격으로 선택해 주세요.", "Choose a source interval at least 0.001 seconds long, with its start before its end."));
   }
   const base = planConstantRateTimeline({ frameCount: Math.ceil(verified.durationSec * CREATIVE_VIDEO_MASK_LIMITS.fps), fps: CREATIVE_VIDEO_MASK_LIMITS.fps });
-  const times = [...new Set([0, startUs, endUs, durationUs, ...base.frames.map((frame) => frame.timestampUs).filter((time) => time < durationUs)])].sort((a, b) => a - b);
+  validateMaskPositions(range.positions ?? [], startUs, endUs);
+  const positions = (range.positions ?? []).map(({ timeUs, x, y }) => ({ timeUs, x, y }));
+  const times = [...new Set([0, startUs, endUs, durationUs, ...positions.map((point) => point.timeUs),
+    ...base.frames.map((frame) => frame.timestampUs).filter((time) => time < durationUs)])].sort((a, b) => a - b);
   const frames = times.slice(0, -1).map((timestampUs, index) => ({
     index, sourceIndex: index, timestampUs, durationUs: (times[index + 1] ?? durationUs) - timestampUs,
     // 1µs WebM 시간 단위에서는 24fps 간격이 블록의 상대시간 범위를 넘는다.
     // 각 프레임을 독립 키프레임으로 만들어 분할된 클러스터도 안전하게 탐색한다.
     keyFrame: true,
   }));
-  return { ...verified, startUs, endUs, timeline: { ...base, frames, durationUs } };
+  return { ...verified, startUs, endUs, positions, timeline: { ...base, frames, durationUs } };
 }
 
 export function creativeVideoMaskFrameIsSelected(plan: Pick<CreativeVideoMaskPlan, "startUs" | "endUs">, timestampUs: number): boolean {

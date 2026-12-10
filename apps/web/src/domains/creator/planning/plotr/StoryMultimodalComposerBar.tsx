@@ -1,7 +1,7 @@
 /**
  * 멀티모달 원고/참조 이미지 첨부 및 브라우저 기본 음성 입력·낭독 컴포저 바.
  *
- * - `.txt` / `.md` / 텍스트 PDF: 기존 원고 백업·교체가 성공한 뒤 적용 결과를 알린다.
+ * - `.txt` / `.md` / PDF(스캔 쪽은 기기 인식·검토 후 적용): 기존 원고 백업·교체가 성공한 뒤 적용 결과를 알린다.
  * - `.png` / `.jpg` / `.webp` 파일: DataURL을 읽고 오프스크린 캔버스(또는 결정론 폴백)로
  *   대표 OKLCH 스와치를 추출해 인물·배경·소품 일관성 소재로 즉시 등록한다.
  * - 브라우저 내장 SpeechRecognition(ko-KR / en-US) 받아쓰기 + speechSynthesis 대사 읽어주기(₩0).
@@ -19,6 +19,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useGeneratedVideoWorkAuthority } from "../../generative/use-generated-video-work-authority";
 import type { GeneratedVideoProjectScope } from "../../generative/generated-video-project";
 import { manuscriptImportErrorText, readStoryManuscript } from "./story-manuscript-import";
+import { StoryPdfScanPanel } from "./StoryPdfScanPanel";
+import { useStoryPdfScans } from "./use-story-pdf-scans";
 import type { PlotrAssetCategory } from "./plotr-types";
 import { getSpeechRecognitionCtor, hasSpeechSynthesisSupport, type BrowserSpeechRecognition } from "./story-browser-speech";
 import {
@@ -123,6 +125,7 @@ export function StoryMultimodalComposerBar({
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [feedbackKo, setFeedbackKo] = useState<string | null>(null);
+  const scans = useStoryPdfScans(setFeedbackKo);
   const [lastSwatch, setLastSwatch] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const captureAuthority = useGeneratedVideoWorkAuthority(attachmentScope, fileWork, (controller) => {
@@ -160,7 +163,7 @@ export function StoryMultimodalComposerBar({
     let applying = false;
     try {
       if (lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".pdf") || file.type.startsWith("text/") || file.type === "application/pdf") {
-        const text = await readStoryManuscript(file, pending.signal);
+        const text = await readStoryManuscript(file, pending.signal, scans.controls(pending.signal));
         if (!current()) return;
         applying = true;
         setFeedbackKo(t("이전 원고를 보관하고 적용하는 중이에요.", "Preserving the previous manuscript and applying the import."));
@@ -411,6 +414,7 @@ export function StoryMultimodalComposerBar({
           {feedbackKo}
         </p>
       ) : null}
+      {scans.step && <StoryPdfScanPanel key={scans.step.kind} step={scans.step} onCancel={cancelImport} />}
     </div>
   );
 }

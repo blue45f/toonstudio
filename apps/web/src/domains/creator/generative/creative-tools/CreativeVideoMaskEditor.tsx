@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { CreativeMaskEditor } from "./CreativeMaskEditor";
+import { CreativeMaskMovement, MaskMotionOverlay, type MaskMovement } from "./CreativeMaskMovement";
 import { CREATIVE_BUTTON, CREATIVE_FIELD } from "./CreativeToolOptions";
 import type { CreativeReference } from "./creative-provider-schema";
 import { inspectCreativeVideoMaskSource, planCreativeVideoMask } from "./creative-video-mask-plan";
@@ -24,7 +25,9 @@ function CreativeVideoMaskSession({ source, disabled = false, onMaskChange }: Om
   const [frame, setFrame] = useState<CreativeReference | null>(null);
   const [area, setArea] = useState<CreativeReference | null>(null);
   const [mask, setMask] = useState<CreativeReference | null>(null);
-  const [work, setWork] = useState<"frame" | "encode" | null>(null);
+  const [work, setWork] = useState<"frame" | "encode" | "inspect" | "track" | null>(null);
+  const [anchorUs, setAnchorUs] = useState(0);
+  const [movement, setMovement] = useState<MaskMovement | null>(null);
   const [progress, setProgress] = useState(0); const [error, setError] = useState(""); const [notice, setNotice] = useState("");
   const controller = useRef<AbortController | null>(null); const video = useRef<HTMLVideoElement>(null);
   const currentSource = useRef(source); currentSource.current = source;
@@ -33,7 +36,7 @@ function CreativeVideoMaskSession({ source, disabled = false, onMaskChange }: Om
   const invalidate = useCallback(() => {
     controller.current?.abort(); controller.current = null; setWork(null); setMask(null); setError(""); setNotice(""); callback.current(null);
   }, []);
-  const updateArea = useCallback((next: CreativeReference | null) => { invalidate(); setArea(next); }, [invalidate]);
+  const updateArea = useCallback((next: CreativeReference | null) => { invalidate(); setMovement(null); setArea(next); }, [invalidate]);
   const sourceError = useMemo(() => {
     try { inspectCreativeVideoMaskSource(source); return ""; } catch (cause) { return cause instanceof Error ? cause.message : String(cause); }
   }, [source]);
@@ -42,18 +45,52 @@ function CreativeVideoMaskSession({ source, disabled = false, onMaskChange }: Om
     try { planCreativeVideoMask(source, { startSec, endSec }); return ""; } catch (cause) { return cause instanceof Error ? cause.message : String(cause); }
   }, [source, sourceError, startSec, endSec]);
   const locked = disabled || work !== null;
+  const startUs = Math.ceil(startSec * 1_000_000);
+  const endUs = Math.floor(endSec * 1_000_000);
+  const timeUs = Math.round(frameTime * 1_000_000);
+  const anchorInside = anchorUs >= startUs && anchorUs < endUs;
+  function seek(time: number) {
+    setFrameTime(time);
+    if (video.current && Number.isFinite(time) && time >= 0 && time < (source.durationSec ?? 0)) {
+      video.current.pause(); video.current.currentTime = time;
+    }
+  }
+
+  async function positionMask() {
+    if (locked || !area || sourceError || rangeError || !anchorInside) return;
+    video.current?.pause();
+    invalidate();
+    const next = new AbortController(); controller.current = next;
+    setWork(movement ? "track" : "inspect"); setProgress(0);
+    try {
+      const { inspectMaskTravel, trackMaskPositions } = await import("./creative-video-mask-tracking");
+      if (next.signal.aborted) return;
+      const travel = movement?.travel ?? await inspectMaskTravel(source, area, next.signal);
+      if (next.signal.aborted) return;
+      const result = movement
+        ? await trackMaskPositions(source, area, { startSec, endSec }, anchorUs, travel, next.signal, (ratio) => {
+          if (!next.signal.aborted && controller.current === next) setProgress(ratio);
+        })
+        : { positions: [{ timeUs: anchorUs, x: 0, y: 0 }] };
+      if (next.signal.aborted || controller.current !== next || currentSource.current !== source) return;
+      setMovement({ ...result, travel }); seek(anchorUs / 1_000_000);
+      video.current?.scrollIntoView?.({ block: "center" });
+    } catch (cause) {
+      if (!next.signal.aborted && controller.current === next) setError(cause instanceof Error ? cause.message : String(cause));
+    } finally { if (controller.current === next) { controller.current = null; setWork(null); } }
+  }
 
   async function captureFrame() {
     if (locked || sourceError) return;
     video.current?.pause();
-    invalidate(); setFrame(null); setArea(null);
+    invalidate(); setFrame(null); setArea(null); setMovement(null);
     const next = new AbortController(); controller.current = next; setWork("frame");
     try {
       const { captureCreativeVideoMaskFrame } = await import("./creative-video-mask-export");
       if (next.signal.aborted) return;
       const result = await captureCreativeVideoMaskFrame(source, frameTime, next.signal);
       if (next.signal.aborted || controller.current !== next || currentSource.current !== source) return;
-      setFrame(result);
+      setAnchorUs(timeUs); setFrame(result);
     } catch (cause) { if (!next.signal.aborted && controller.current === next) setError(cause instanceof Error ? cause.message : String(cause)); }
     finally { if (controller.current === next) { controller.current = null; setWork(null); } }
   }
@@ -64,7 +101,8 @@ function CreativeVideoMaskSession({ source, disabled = false, onMaskChange }: Om
     try {
       const { createCreativeVideoMask } = await import("./creative-video-mask-export");
       if (next.signal.aborted) return;
-      const result = await createCreativeVideoMask(source, area, { startSec, endSec }, next.signal, (ratio) => {
+      const range = movement ? { startSec, endSec, positions: movement.positions } : { startSec, endSec };
+      const result = await createCreativeVideoMask(source, area, range, next.signal, (ratio) => {
         if (!next.signal.aborted && controller.current === next) setProgress(ratio);
       });
       if (next.signal.aborted || controller.current !== next || currentSource.current !== source) return;
@@ -75,31 +113,39 @@ function CreativeVideoMaskSession({ source, disabled = false, onMaskChange }: Om
 
   return <section aria-labelledby={`${id}-title`} className="min-w-0 space-y-3 rounded-2xl border border-line bg-panel p-3 text-fg">
     <h3 id={`${id}-title`} className="text-base font-semibold">{t("영상 구간·영역 마스크 만들기", "Create a video interval and region mask")}</h3>
-    <p className="text-sm leading-6 text-fg-2">{t("원본은 그대로 두고 같은 크기·길이의 무음 흑백 마스크를 이 브라우저에서 만들어요. 선택 구간의 흰 영역만 수정하도록 요청하며, 영역 위치는 구간 내내 고정돼요. 움직이는 물체를 자동으로 추적하지 않아요.", "Create a silent black-and-white mask in this browser with the source dimensions and duration. White regions request edits during the selected interval. The region stays fixed; moving objects are not tracked.")}</p>
+    <p className="text-sm leading-6 text-fg-2">{t("원본과 같은 크기·길이의 무음 흑백 마스크를 만들어요. 선택 구간의 흰 영역만 수정을 요청해요. 영역을 그린 뒤 위치를 고정하거나 이동을 설정할 수 있어요.", "Create a silent black-and-white mask at the original size and duration. Only white regions in the interval request edits. Keep the area fixed or set its motion after drawing.")}</p>
     {sourceError ? <p role="status" className="text-sm leading-6 text-fg-2">{sourceError}</p> : <>
-      <video ref={video} src={source.dataUrl} controls muted playsInline preload="metadata" aria-label={t("영역 선택 원본 영상", "Source video for region selection")} className="max-h-80 w-full rounded-xl bg-black" onTimeUpdate={(event) => {
+      <div className="relative isolate mx-auto overflow-hidden rounded-xl bg-black" style={movement ? { maxWidth: 320 * (source.width ?? 1) / (source.height ?? 1) } : undefined}>
+      <video ref={video} src={source.dataUrl} controls muted playsInline preload="metadata" aria-label={t("영역 선택 원본 영상", "Source video for region selection")} className="block max-h-80 w-full rounded-xl bg-black" onTimeUpdate={(event) => {
         const time = event.currentTarget.currentTime;
-        if (!locked && Number.isFinite(time)) setFrameTime(Math.min(time, Math.max(0, (source.durationSec ?? 0) - 0.001)));
+        if (!locked && Number.isFinite(time)) setFrameTime(Math.min(time, Math.max(0, (source.durationSec ?? 0) - 0.000001)));
       }} />
+      {movement && area ? <MaskMotionOverlay video={video} area={area} movement={movement} timeUs={timeUs} startUs={startUs} endUs={endUs} /> : null}
+      </div>
+      {movement ? <CreativeMaskMovement movement={movement} timeUs={timeUs} startUs={startUs} endUs={endUs} locked={locked}
+        onSeek={seek} onEdit={(next) => { invalidate(); setMovement(next); }} onTrack={() => void positionMask()} /> : null}
       <fieldset disabled={locked} className="grid gap-3 sm:grid-cols-2">
         <legend className="mb-2 text-sm font-semibold">{t("수정 요청 구간", "Requested edit interval")}</legend>
-        <label className="grid gap-1 text-xs text-fg-2">{t("시작 (초)", "Start (seconds)")}<input type="number" min={0} max={source.durationSec} step="any" value={startSec} onChange={(event) => { invalidate(); setStartSec(Number(event.target.value)); }} className={CREATIVE_FIELD} /></label>
-        <label className="grid gap-1 text-xs text-fg-2">{t("끝 (초)", "End (seconds)")}<input type="number" min={0} max={source.durationSec} step="any" value={endSec} onChange={(event) => { invalidate(); setEndSec(Number(event.target.value)); }} className={CREATIVE_FIELD} /></label>
+        <label className="grid gap-1 text-xs text-fg-2">{t("시작 (초)", "Start (seconds)")}<input type="number" min={0} max={source.durationSec} step="any" value={startSec} onChange={(event) => { invalidate(); setMovement(null); setStartSec(Number(event.target.value)); }} className={CREATIVE_FIELD} /></label>
+        <label className="grid gap-1 text-xs text-fg-2">{t("끝 (초)", "End (seconds)")}<input type="number" min={0} max={source.durationSec} step="any" value={endSec} onChange={(event) => { invalidate(); setMovement(null); setEndSec(Number(event.target.value)); }} className={CREATIVE_FIELD} /></label>
       </fieldset>
       {rangeError ? <p role="alert" className="text-sm leading-6 text-fg">{rangeError}</p> : null}
       <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
-        <label className="grid gap-1 text-xs text-fg-2">{t("영역 선택 기준 시각 (초)", "Region reference time (seconds)")}<input type="number" min={0} max={Math.max(0, (source.durationSec ?? 0) - 0.001)} step="any" value={frameTime} disabled={locked} className={CREATIVE_FIELD} onChange={(event) => {
-          const next = Number(event.target.value); setFrameTime(next);
-          if (video.current && Number.isFinite(next) && next >= 0 && next < (source.durationSec ?? 0)) { video.current.pause(); video.current.currentTime = next; }
-        }} /></label>
+        <label className="grid gap-1 text-xs text-fg-2">{t("영역 선택 기준 시각 (초)", "Region reference time (seconds)")}<input type="number" min={0} max={Math.max(0, (source.durationSec ?? 0) - 0.000001)} step="any" value={frameTime} disabled={locked} className={CREATIVE_FIELD} onChange={(event) => seek(Number(event.target.value))} /></label>
         <button type="button" className={CREATIVE_BUTTON} disabled={locked} onClick={() => void captureFrame()}>{t("이 프레임에서 영역 선택", "Select a region on this frame")}</button>
       </div>
       {frame ? <CreativeMaskEditor source={frame} onMaskChange={updateArea} disabled={locked} allowRectangle /> : null}
+      {area && !rangeError && !anchorInside ? <p className="text-sm text-fg-2">{t("이동을 설정하려면 수정 구간 안의 프레임에서 영역을 선택해 주세요.", "To set motion, select an area on a frame inside the edit interval.")}</p> : null}
+      {movement ? <p className="text-sm text-fg-2">{t("영역이나 수정 구간을 바꾸면 저장한 위치가 초기화돼요.", "Changing the shape or interval clears its positions.")}</p> : null}
       <div className="flex flex-wrap gap-2">
+        {area && !movement && anchorInside ? <button type="button" className={CREATIVE_BUTTON} disabled={locked || Boolean(rangeError)} onClick={() => void positionMask()}>{t("영역 이동 설정", "Set region motion")}</button> : null}
         <button type="button" className={CREATIVE_BUTTON} disabled={locked || !area || Boolean(rangeError)} onClick={() => void generateMask()}>{t("영상 마스크 만들기", "Create video mask")}</button>
         {work ? <button type="button" className={CREATIVE_BUTTON} onClick={() => { invalidate(); setNotice(t("마스크 만들기를 취소했어요. 원본 영상은 그대로예요.", "Mask creation was cancelled. The source video is unchanged.")); }}>{t("마스크 만들기 취소", "Cancel mask creation")}</button> : null}
       </div>
-      {work ? <p role="status" className="text-sm text-fg-2">{work === "frame" ? t("기준 프레임을 읽고 있어요…", "Reading the reference frame…") : t(`영상 마스크를 만들고 있어요… ${Math.round(progress * 100)}%`, `Creating the video mask… ${Math.round(progress * 100)}%`)}</p> : null}
+    {work ? <p role="status" className="text-sm text-fg-2">{work === "frame" ? t("기준 프레임을 읽고 있어요…", "Reading the reference frame…")
+      : work === "inspect" ? t("선택 영역을 확인하고 있어요…", "Checking the selection…")
+      : work === "track" ? t("선택 영역의 이동을 추적하고 있어요…", "Tracking movement…")
+      : t("영상 마스크를 만들고 있어요…", "Creating the video mask…")} {work === "encode" || work === "track" ? Math.round(progress * 100) + "%" : ""}</p> : null}
       {mask ? <div className="space-y-2 rounded-xl border border-line p-3">
         <video src={mask.dataUrl} controls muted playsInline preload="metadata" aria-label={t("전송할 흑백 영상 마스크", "Black-and-white video mask to send")} className="max-h-64 w-full rounded-lg bg-black" />
         <p className="text-xs text-fg-2">{mask.width} × {mask.height} · {mask.durationSec?.toFixed(3)}{t("초", "s")}</p>
