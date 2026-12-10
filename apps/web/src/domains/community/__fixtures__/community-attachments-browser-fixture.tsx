@@ -5,6 +5,8 @@ import { CommunityAttachmentComposer } from "../attachments/CommunityAttachmentC
 import { CommunityPostAttachments } from "../attachments/CommunityPostAttachments";
 import { useCommunityUploads } from "../attachments/use-community-uploads";
 import { useCommunityActorKey } from "../components/community-draft-scope";
+import { BoardPostLink } from "../components/BoardPostLink";
+import { BoardManuscriptTools } from "../components/BoardManuscriptTools";
 import { useFanCafeComposerDraft } from "../components/use-fan-cafe-composer-draft";
 import { useFanCafePostSubmission } from "../components/use-fan-cafe-post-submission";
 import { actorIdFromSnapshot, actors, recordCreatedPost, switchActor } from "./community-attachments-browser-runtime";
@@ -33,6 +35,7 @@ export function CommunityAttachmentBrowserComposer({ actorKey, setPosts }: { rea
     <label className="block space-y-1 text-sm text-fg"><span>게시물 본문</span>
       <textarea value={draft.text} maxLength={1200} onChange={(event) => draft.setText(event.currentTarget.value)}
         className="min-h-32 w-full min-w-0 resize-y rounded-lg border border-line bg-canvas p-3 text-fg" /></label>
+    <BoardManuscriptTools text={draft.text} onChange={draft.setText} />
     <CommunityAttachmentComposer files={draft.attachments} uploads={uploads} disabled={submission.isSubmittingPost || Boolean(draft.pendingDraft)} />
     <output aria-label="게시 준비 완료 파일 수" data-testid="ready-attachment-count" className="block text-sm text-fg-2">{draft.attachments.length}</output>
     <button type="button" className={`${button} bg-accent text-on-accent`} disabled={!draft.title.trim() || !draft.text.trim() || uploads.blocked || submission.isSubmittingPost}
@@ -60,6 +63,7 @@ export function CommunityAttachmentsBrowserFixture() {
       <h2 id="fixture-posts-title" className="font-semibold">게시된 첨부</h2>
       {posts.map((post) => <article key={post.id} className="min-w-0 rounded-xl border border-line bg-panel p-4">
         <h3 className="break-words font-semibold">{post.title}</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm text-fg-2">{post.text}</p>
+        {post.author.id === userId && <BoardPostLink postId={post.id} />}
         <CommunityPostAttachments post={post} />
       </article>)}
     </section>

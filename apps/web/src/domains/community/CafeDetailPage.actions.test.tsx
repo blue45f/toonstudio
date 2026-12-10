@@ -90,6 +90,26 @@ afterEach(() => {
 });
 
 describe("CafeDetailPage discovery links, rules tools & share gating", () => {
+  it("쿠키 인증 계정이 바뀌면 이전 그룹 정보를 지우고 권한을 다시 확인한다", async () => {
+    const initial = { ...mocks.state };
+    const view = () => <MemoryRouter initialEntries={["/community/cafes/fantasy-writers"]}>
+      <Routes><Route path="/community/cafes/:slug" element={<CafeDetailPage />} /></Routes>
+    </MemoryRouter>;
+    try {
+      mocks.state.sessionToken = null;
+      mocks.raw.mockResolvedValueOnce({ status: 200, ok: true, json: async () => ({ ...publicCafeWithRules, visibility: "private" }) })
+        .mockResolvedValueOnce({ status: 404, ok: false });
+      const page = render(view());
+      const heading = await screen.findByRole("heading", { level: 1 });
+      expect(heading.textContent).toContain(publicCafeWithRules.name);
+      mocks.state.userId = "other-user";
+      page.rerender(view());
+      expect(document.body.contains(heading)).toBe(false);
+      await waitFor(() => expect(mocks.raw).toHaveBeenCalledTimes(2));
+      expect(screen.queryByTestId("fan-cafe-panel")).toBeNull();
+    } finally { Object.assign(mocks.state, initial); }
+  });
+
   it("links genre and tags to /community/cafes filters, toggles >4 rules, and copies URL & rules summary", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });

@@ -33,7 +33,7 @@ if (selectedTheme && !themes.includes(selectedTheme)) throw new Error("검증 th
 const requestedProfiles = profiles.filter((profile) => (!selectedProfile || profile.name === selectedProfile) && (!selectedTheme || profile.theme === selectedTheme));
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const report = {
-  scope: "실제 CommunityAttachmentComposer/useCommunityUploads/useFanCafeComposerDraft/useFanCafePostSubmission/CommunityPostAttachments, 제품 CSS, 인증 스토어",
+  scope: "실제 BoardManuscriptTools/BoardPostLink/CommunityAttachmentComposer/useCommunityUploads/useFanCafeComposerDraft/useFanCafePostSubmission/CommunityPostAttachments, 제품 CSS, 인증 스토어. 클립보드는 대역.",
   audioScope: "실제 원본 바이트는 변경하지 않습니다. 웹 영상은 무음 미리보기이며 원본 소리 재생은 다운로드 경로입니다.",
   captionReview: {
     rule: "video-caption", wcag: "SC 1.2.2", reviewOutcome: "fixture-only-inapplicable",
@@ -206,6 +206,8 @@ async function runProfile(profile) {
   const context = await browser.newContext({ viewport: { width: profile.width, height: profile.height }, locale: "ko-KR", reducedMotion: "reduce",
     colorScheme: profile.theme === "light" ? "light" : "dark", isMobile: profile.name === "mobile", hasTouch: profile.name === "mobile", serviceWorkers: "block", acceptDownloads: true });
   await context.addInitScript(() => {
+    // 테스트 중 운영체제 클립보드를 건드리지 않고 전달된 URL만 관찰한다.
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (value) => { window.boardLinkCapture = value; } } });
     const create = URL.createObjectURL.bind(URL); const revoke = URL.revokeObjectURL.bind(URL);
     const record = { created: [], revoked: [], active: new Set() }; window.communityAttachmentObjectUrls = record;
     URL.createObjectURL = (blob) => { const url = create(blob); record.created.push({ url, type: blob.type, bytes: blob.size }); record.active.add(url); return url; };
@@ -236,6 +238,18 @@ async function runProfile(profile) {
     const composer = page.getByTestId("attachment-composer"); await expect(composer.getByRole("button", { name: "파일 선택", exact: true })).toBeEnabled();
     const title = "첨부와 함께 보존할 수업 원고"; const text = "업로드가 실패해도 이 원고는 남아야 합니다.\n줄바꿈과 두 번째 문장도 보존합니다.";
     await composer.getByLabel("게시물 제목", { exact: true }).fill(title); await composer.getByLabel("게시물 본문", { exact: true }).fill(text);
+    await composer.getByRole("button", { name: "작품 소개 양식 추가" }).click();
+    const withIntro = await composer.getByLabel("게시물 본문").inputValue();
+    assert.ok(withIntro.includes("AI 활용 과정:") && withIntro.endsWith(text));
+    const exportEvent = page.waitForEvent("download");
+    await composer.getByRole("button", { name: "본문 TXT 저장" }).click();
+    const manuscript = await exportEvent;
+    const exportedPath = join(output, `${key}-manuscript.txt`);
+    await manuscript.saveAs(exportedPath); assert.equal(await manuscript.failure(), null);
+    assert.equal(await readFile(exportedPath, "utf8"), withIntro);
+    result.actions.push({ action: "manuscript-export", exactText: true });
+    await composer.getByRole("button", { name: "빈 소개 양식 빼기" }).click();
+    await expect(composer.getByLabel("게시물 본문")).toHaveValue(text);
     await capture(page, key, "compose", result);
     const docName = `${"수업_".repeat(20)}자료.md`; const document = Buffer.from("# 수업 자료\r\n선택한 원문과 줄바꿈을 보존합니다.\r\n", "utf8");
     await composer.getByLabel("영상·문서 선택", { exact: true }).setInputFiles({ name: docName, mimeType: "text/markdown", buffer: document });
@@ -251,6 +265,12 @@ async function runProfile(profile) {
     await capture(page, key, "ready-to-publish", result);
     await composer.getByRole("button", { name: "그룹에 게시", exact: true }).click();
     const published = page.getByTestId("published-attachments"); await expect(published.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    const linkButton = published.getByRole("button", { name: "보드 글 링크 복사", exact: true });
+    await linkButton.click();
+    await expect(published.getByText("글 링크를 복사했어요.", { exact: true })).toBeVisible();
+    const copied = await page.evaluate(() => window.boardLinkCapture);
+    assert.equal(copied, `${origin}/community/post/${[...fixture.posts.keys()][0]}`);
+    result.actions.push({ action: "board-post-link", canonicalOnly: true, clipboard: "fixture" });
     await expect(composer.getByLabel("게시물 본문")).toHaveValue(""); await expect(published.getByText(text, { exact: true })).toBeVisible();
     const documentItem = published.getByRole("listitem").filter({ hasText: docName });
     const downloadEvent = page.waitForEvent("download"); await documentItem.getByRole("button", { name: "다운로드", exact: true }).click();
@@ -311,6 +331,7 @@ async function runProfile(profile) {
     await page.getByRole("button", { name: "계정 B로 전환", exact: true }).click(); await expect(page.getByTestId("fixture-actor")).toContainText(actors.b);
     await expect(page.getByRole("button", { name: "계정 B로 전환", exact: true })).toHaveAttribute("aria-pressed", "true");
     assert.equal(await page.evaluate(() => window.communityAttachmentsBrowserFixture.actorId()), actors.b);
+    await expect(linkButton).toHaveCount(0);
     await expect(published.locator("video")).toHaveCount(0);
     await page.waitForFunction((previous) => previous.every((url) => !window.communityAttachmentObjectUrls.active.has(url)), before);
     await expect(composer.getByLabel("게시물 본문")).toHaveValue(""); await expect(composer.getByTestId("ready-attachment-count")).toHaveText("0");
