@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 
 import { openStudioLocalDatabase, type StudioSqliteApiHandle } from "../../studio-local-database";
-import { requireStudioAtomicKeyValueDatabase, type StudioAtomicKeyValueDatabase } from "../../storage/studio-local-conditional-writes";
+import { requireStudioAtomicKeyValueDatabase, requireStudioEnumerableKeyValueDatabase, type StudioAtomicKeyValueDatabase } from "../../storage/studio-local-conditional-writes";
 import * as databaseRuntime from "../../studio-local-database-runtime";
 
 let sqlite: StudioSqliteApiHandle;
@@ -27,6 +27,8 @@ beforeEach(async () => {
   vi.spyOn(databaseRuntime, "resetFailedStudioLocalDatabaseOwnership").mockResolvedValue(false);
   vi.spyOn(databaseRuntime, "acquireStudioLocalDatabase").mockImplementation(async () => ({
     ...scenarioTestDatabase(), kvGet: deviceRead, kvCompareAndSet: deviceCompareAndSet,
+    kvList: (namespace: string, options?: import("../../storage/studio-local-conditional-writes").StudioKeyValueListOptions) =>
+      requireStudioEnumerableKeyValueDatabase(scenarioTestDatabase()).kvList(namespace, options),
   }));
 });
 

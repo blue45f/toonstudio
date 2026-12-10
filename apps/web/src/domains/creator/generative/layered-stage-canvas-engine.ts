@@ -5,6 +5,7 @@ import type {
   LayeredStageGeneratedAsset,
 } from "@toonstudio/contracts/layered-stage-pipeline";
 import { LAYERED_PSD_LIMITS, type LayeredPsdBlendMode } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
+import type { LayerComfyRecipeMap } from "./layered-stage-comfy-recipe-store";
 
 export interface RegionRectBounds {
   readonly kind: "rect";
@@ -55,6 +56,8 @@ export interface RegisteredCharacterSheetEntry {
 export interface WorkbenchDocumentState {
   readonly documentId: string;
   readonly storageRevision?: string;
+  /** 전체 스냅샷에서 함께 보존한 provenance다. 별도 레시피와 충돌하면 자동 덮어쓰지 않는다. */
+  readonly layerRecipes?: LayerComfyRecipeMap;
   readonly title: string;
   readonly canvasWidth: number;
   readonly canvasHeight: number;

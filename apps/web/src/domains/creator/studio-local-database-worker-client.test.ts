@@ -140,6 +140,30 @@ describe("Studio local database Worker client", () => {
     await expect(conflict).resolves.toBe(false);
   });
 
+  it("원고 목록의 접두사·페이지 범위를 그대로 전달하고 원문을 반환한다", async () => {
+    const worker = new FakeWorker();
+    const database = createStudioLocalDatabaseWorkerProxy({ workerFactory: () => worker });
+    const options = { prefix: '["account-a",', limit: 200, afterKey: '["account-a","first"]' };
+    const pending = database.kvList("documents", options);
+    worker.succeed(1, undefined);
+    await flushMicrotasks();
+    expect(worker.posted[1]).toMatchObject({ kind: "call", method: "kvList", args: ["documents", options] });
+    const rows = [{ key: '["account-a","next"]', value: " 원문\n그대로 " }];
+    worker.succeed(2, rows);
+    await expect(pending).resolves.toEqual(rows);
+  });
+
+  it("목록 읽기 중 Worker가 닫혀도 저장 결과 불명확 오류로 분류하지 않는다", async () => {
+    const worker = new FakeWorker();
+    const database = createStudioLocalDatabaseWorkerProxy({ workerFactory: () => worker });
+    const pending = database.kvList("documents");
+    worker.succeed(1, undefined);
+    await flushMicrotasks();
+    worker.crash();
+    await expect(pending).rejects.toBeInstanceOf(StudioLocalDatabaseWorkerClientError);
+    await expect(pending).rejects.not.toBeInstanceOf(StudioLocalDatabaseCommitOutcomeUnknownError);
+  });
+
   it("조건부 쓰기 ACK를 잃으면 확정 실패 대신 결과 불명확 오류를 반환한다", async () => {
     const worker = new FakeWorker();
     const database = createStudioLocalDatabaseWorkerProxy({ workerFactory: () => worker });

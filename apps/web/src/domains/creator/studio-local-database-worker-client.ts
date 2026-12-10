@@ -504,6 +504,7 @@ function createClientPair(
   const session = new StudioLocalDatabaseWorkerSession(options);
   const database = {
     kvGet: (namespace, key) => session.call("kvGet", namespace, key),
+    kvList: (namespace, options) => session.call("kvList", namespace, options),
     kvCompareAndSet: (namespace, key, expected, next) =>
       session.call("kvCompareAndSet", namespace, key, expected, next),
     kvSet: (namespace, key, value) => session.call("kvSet", namespace, key, value),

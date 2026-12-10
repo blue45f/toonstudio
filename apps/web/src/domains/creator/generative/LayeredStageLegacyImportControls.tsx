@@ -13,6 +13,7 @@ interface Props {
   readonly revision: number;
   readonly disabled: boolean;
   readonly buttonClass: string;
+  readonly embeddedRecipes?: LayerComfyRecipeMap;
   readonly onImportDocument: (document: WorkbenchDocumentState, revision: number, identity: string) => Promise<void>;
   readonly onRestoreRecipes: (recipes: LayerComfyRecipeMap) => void;
 }
@@ -86,7 +87,7 @@ export function LayeredStageLegacyImportControls(props: Props) {
       assertScope(scope, auth, true);
     } else {
       const recipes = await mergeDocumentLayerRecipes(scope.actorId, scope.documentId, preview.recipes,
-        { assertCurrent: () => assertScope(scope, auth) });
+        { assertCurrent: () => assertScope(scope, auth) }, scope.embeddedRecipes);
       assertScope(scope, auth);
       current.current.onRestoreRecipes(recipes);
     }
@@ -108,7 +109,7 @@ export function LayeredStageLegacyImportControls(props: Props) {
           : `${Object.keys(preview.recipes).length}${bt("개 레이어 레시피", " layer recipes")}`}</p>
         <p>{preview.kind === "document"
           ? bt("확인하면 현재 원고를 이 사본으로 교체해 저장해요. 현재 원고는 실행 취소로 되돌릴 수 있어요.", "Confirm to replace and save the current document with this copy. Undo preserves the previous document.")
-          : bt("확인하면 현재 문서의 레시피에 합쳐 저장해요. 같은 레이어의 레시피는 가져온 값으로 바뀌어요.", "Confirm to merge these recipes into the current document. Imported recipes replace matching layers.")}</p>
+          : bt("확인하면 현재 문서의 레시피에 합쳐 저장해요. 같은 레이어의 값이 다르면 양쪽 원본을 보존하고 가져오기를 멈춰요.", "Confirm to merge these recipes. Conflicting layer recipes stop the import and both originals are preserved.")}</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={props.buttonClass} disabled={props.disabled || busy} onClick={apply}>
             {bt("확인 후 가져와 저장", "Confirm import and save")}</button>
