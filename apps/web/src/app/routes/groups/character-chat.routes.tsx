@@ -1,7 +1,6 @@
 import { defineAppRoutes } from "../app-route-definition";
 
-import { withRouteBreadcrumb } from "@/app/components/breadcrumb";
-import { resolveBreadcrumbTrail } from "@/app/routes/route-breadcrumb";
+import { withPageBreadcrumb } from "@/app/components/page-breadcrumb";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const CharacterChatPage = lazyRetry(
@@ -18,6 +17,6 @@ export const characterChatRoutes = defineAppRoutes([
   {
     id: "character-chat-manage",
     path: "/character-chat/manage",
-    element: withRouteBreadcrumb(resolveBreadcrumbTrail("/character-chat/manage"), <CharacterChatManagePage />),
+    element: withPageBreadcrumb("/character-chat/manage", <CharacterChatManagePage />),
   },
 ]);

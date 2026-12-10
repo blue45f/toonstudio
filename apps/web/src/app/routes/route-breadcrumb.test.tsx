@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { appRoutes } from "./groups/app-routes";
 import { resolveBreadcrumbTrail } from "./route-breadcrumb";
 import { AppBreadcrumb, withRouteBreadcrumb } from "../components/breadcrumb";
+import { withPageBreadcrumb } from "../components/page-breadcrumb";
 
 afterEach(cleanup);
 
@@ -74,6 +75,15 @@ describe("AppBreadcrumb", () => {
     const { container } = render(<MemoryRouter>{wrapped}</MemoryRouter>);
     expect(container.querySelector("nav")).not.toBeNull();
     expect(container.querySelector("[data-page]")).not.toBeNull();
+  });
+
+  it("loads the route breadcrumb without delaying or remounting the page", async () => {
+    const content = withPageBreadcrumb("/market/browse", <main>본문</main>);
+    render(<MemoryRouter>{content}</MemoryRouter>);
+    const page = screen.getByRole("main");
+    const navigation = await screen.findByRole("navigation", { name: "현재 위치" });
+    expect(navigation.querySelector('[aria-current="page"]')?.textContent).toBe("둘러보기");
+    expect(screen.getByRole("main")).toBe(page);
   });
 
   it("withRouteBreadcrumb passes the element through when no trail is curated", () => {
