@@ -134,19 +134,33 @@ test("search supports mobile filters, saved-only and list controls during an out
   await field.fill("두번째 검색");
   // Let the real query navigation settle before checking modal focus restoration.
   await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("두번째 검색");
-  const toggle = page.getByRole("button", { name: "필터", exact: true });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  // 열린 시트가 배경을 접근성 트리에서 숨기므로, 호출 버튼의 상태만 includeHidden으로 읽는다.
+  const toggle = page.getByRole("button", { name: "필터", exact: true, includeHidden: true });
+  const background = page.locator("#root");
+  await expect(background).toHaveJSProperty("inert", false);
+  await expect(background).not.toHaveAttribute("aria-hidden", "true");
+  const previousAriaHidden = await background.getAttribute("aria-hidden");
   const filters = page.getByRole("dialog", { name: "필터", exact: true });
-  await expect(filters).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(filters).toBeHidden();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(toggle).toBeFocused();
-  await toggle.click();
-  await filters.getByRole("button", { name: /결과 보기$/u }).click();
-  await expect(filters).toBeHidden();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  for (const closeWith of ["Escape", "닫기", "결과 보기"]) {
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(filters).toBeVisible();
+    await expect(filters).toHaveAttribute("aria-modal", "true");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(background).toHaveJSProperty("inert", true);
+    await expect(background).toHaveAttribute("aria-hidden", "true");
+    await expect(page.getByRole("button", { name: "필터", exact: true })).toHaveCount(0);
+    if (closeWith === "Escape") await page.keyboard.press("Escape");
+    else if (closeWith === "결과 보기") await filters.getByRole("button", { name: /결과 보기$/u }).click();
+    else await filters.getByRole("button", { name: closeWith, exact: true }).click();
+    await expect(filters).toBeHidden();
+    await expect(background).toHaveJSProperty("inert", false);
+    if (previousAriaHidden === null) await expect(background).not.toHaveAttribute("aria-hidden");
+    else await expect(background).toHaveAttribute("aria-hidden", previousAriaHidden);
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toBeFocused();
+  }
   const saved = page.getByRole("button", { name: "내 찜만", exact: true });
   await saved.click(); await expect(saved).toHaveAttribute("aria-pressed", "true");
   await saved.click(); await expect(saved).toHaveAttribute("aria-pressed", "false");
