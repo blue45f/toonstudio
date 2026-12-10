@@ -1,10 +1,10 @@
 // @vitest-environment node
-import { IDBFactory, IDBObjectStore as MemoryObjectStore } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCreativeJobManager, creativeJobScope } from "./creative-job-manager";
 import { createCreativeJobStore } from "./creative-job-store";
+import { creativeJobStorageFixture } from "./test-fixtures/creative-job-storage";
 import type { CreativeArtifact, CreativeRequest } from "./creative-provider-schema";
-import { cancelCreativeTool, type downloadCreativeTool, type pollCreativeTool, type submitCreativeTool } from "./creative-provider";
+import { cancelCreativeTool, creativeRequestFingerprint, type downloadCreativeTool, type pollCreativeTool, type submitCreativeTool } from "./creative-provider";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ translateBilingualPair: (_scope: string, ko: string) => ko }));
 
@@ -27,7 +27,8 @@ function harness() {
   let submissions = 0;
   const ownerId = "owner-" + number;
   const projectId = "project";
-  const storeOptions = { indexedDB: new IDBFactory(), databaseName: "creative-manager-test-" + number };
+  const storage = creativeJobStorageFixture();
+  const storeOptions = storage.options;
   const store = createCreativeJobStore(storeOptions);
   const submit = vi.fn<typeof submitCreativeTool>(async () => "remote-request-" + number + "-" + ++submissions);
   const poll = vi.fn<typeof pollCreativeTool>(async () => "running");
@@ -37,7 +38,7 @@ function harness() {
     ownerId, projectId, key: () => key, store, submit, poll, cancelProvider, download,
     newId: () => "00000000-0000-4000-8000-" + String(++sequence).padStart(12, "0"),
   });
-  return { manager, store, storeOptions, submit, poll, cancelProvider, download, ownerId, projectId,
+  return { manager, store, storeOptions, storage, submit, poll, cancelProvider, download, ownerId, projectId,
     key: () => key, scope: () => creativeJobScope(ownerId, projectId, key), setKey(value: string) { key = value; } };
 }
 function firstId(h: ReturnType<typeof harness>) {
@@ -53,12 +54,46 @@ function secondManager(h: ReturnType<typeof harness>) {
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("창작 작업 접수와 복구", () => {
+  it("가져오기는 미확정 상태를 보존하며 생성·조회·취소 요청을 자동으로 보내지 않는다", async () => {
+    const h = harness(); const request = { ...input(), costConfirmed: false };
+    const job = { id: "00000000-0000-4000-8000-999999999999", operation: request.operation, prompt: request.prompt, request,
+      state: "submission-unknown", artifactCount: 0, createdAt: "2026-12-10T00:00:00.000Z", updatedAt: "2026-12-10T00:00:00.000Z" };
+    h.storage.readLegacy.mockResolvedValue([{ version: 1, key: JSON.stringify([h.scope(), job.id]), scope: h.scope(), job, artifacts: [], fingerprint: creativeRequestFingerprint(request) }]);
+    await h.manager.initialize(); expect(h.storage.readLegacy).not.toHaveBeenCalled();
+    expect(await h.manager.importLegacy()).toBe(1); expect(h.manager.getSnapshot().jobs[0]?.state).toBe("submission-unknown");
+    expect(h.manager.getSnapshot().legacyImportAvailable).toBe(false);
+    for (const network of [h.submit, h.poll, h.cancelProvider, h.download]) expect(network).not.toHaveBeenCalled();
+    h.manager.dispose();
+  });
+
+  it("상태 새로고침은 입력 원본을 다시 복원하지 않고 유료 접수 전에는 fingerprint를 대조한다", async () => {
+    const h = harness(); await h.manager.initialize(); await h.manager.start(input()); const jobId = firstId(h);
+    const originalGet = h.store.get.bind(h.store);
+    const get = vi.spyOn(h.store, "get"); const bytes = vi.spyOn(h.storage.cas, "get");
+    await h.manager.refresh(jobId); expect(get).not.toHaveBeenCalled(); expect(bytes).not.toHaveBeenCalled();
+    await h.store.update(h.scope(), jobId, { state: "failed", updatedAt: "2026-12-10T00:00:00.000Z" });
+    get.mockImplementation(async (...args) => { const saved = await originalGet(...args); return { ...saved, request: { ...saved.request, prompt: "변경된 입력" } }; });
+    expect(await h.manager.start(input())).toBeNull(); expect(h.submit).toHaveBeenCalledTimes(1);
+    expect(h.manager.getSnapshot().error).toContain("보관한 원본 입력이 달라"); h.manager.dispose();
+  });
+
+  it("가져오기 도중 키를 바꾸면 어느 범위에도 이전 기록을 확정하지 않는다", async () => {
+    const h = harness(); const delayed = deferred<unknown[] | null>(); h.storage.readLegacy.mockReturnValue(delayed.promise);
+    await h.manager.initialize(); const oldScope = h.scope(); const importing = h.manager.importLegacy();
+    const rejected = expect(importing).rejects.toThrow();
+    await vi.waitFor(() => expect(h.storage.readLegacy).toHaveBeenCalledOnce());
+    h.setKey("different-import-key"); await h.manager.initialize(); delayed.resolve([]); await rejected;
+    expect(await h.store.isLegacyImportAvailable(oldScope)).toBe(true); expect(await h.store.list(h.scope())).toEqual([]);
+    expect(h.submit).not.toHaveBeenCalled(); h.manager.dispose();
+  });
+
   it("원본·미확정 상태를 저장한 뒤 단 한 번 접수하고 비용 동의는 원장에 남기지 않는다", async () => {
     const h = harness(); await h.manager.initialize();
     h.submit.mockImplementation(async (submitted) => {
       const [saved] = await h.store.list(h.scope());
       expect(saved?.state).toBe("submission-unknown");
-      expect(saved?.request.costConfirmed).toBe(false);
+      if (!saved) throw new Error("fixture 누락");
+      expect((await h.store.get(h.scope(), saved.id)).request.costConfirmed).toBe(false);
       expect(submitted.costConfirmed).toBe(true);
       return "accepted-request";
     });
@@ -69,7 +104,9 @@ describe("창작 작업 접수와 복구", () => {
     expect(records[0]?.state).toBe("queued");
     expect(records[0]?.providerRequestId).toBe("accepted-request");
     expect(JSON.stringify(records)).not.toContain(h.key());
-    expect(records[0]?.request.costConfirmed).toBe(false);
+    if (!jobId) throw new Error("fixture 누락");
+    expect((await h.store.get(h.scope(), jobId)).request.costConfirmed).toBe(false);
+    expect(records[0]).not.toHaveProperty("request");
     h.manager.dispose(); await h.store.close();
   });
 
@@ -77,7 +114,7 @@ describe("창작 작업 접수와 복구", () => {
     const h = harness(); await h.manager.initialize();
     expect(await h.manager.start({ ...input(), costConfirmed: false })).toBeNull();
     expect(h.submit).not.toHaveBeenCalled();
-    vi.spyOn(MemoryObjectStore.prototype, "put").mockImplementationOnce(() => { throw new DOMException("quota", "QuotaExceededError"); });
+    h.storage.kv.compareAndSet.mockRejectedValueOnce(new DOMException("quota", "QuotaExceededError"));
     expect(await h.manager.start(input())).toBeNull();
     expect(h.submit).not.toHaveBeenCalled();
     expect(h.manager.getSnapshot().error).toContain("quota");
@@ -96,6 +133,25 @@ describe("창작 작업 접수와 복구", () => {
     expect(h.submit).not.toHaveBeenCalled();
     expect((await h.store.list(h.scope()))[0]?.state).toBe("prepared");
     h.manager.dispose(); await h.store.close();
+  });
+
+  it("미확정 head CAS 직후 화면이 닫히면 저장 기록은 남기고 유료 접수는 시작하지 않는다", async () => {
+    const h = harness(); await h.manager.initialize(); const scope = h.scope();
+    const write = h.storage.kv.compareAndSet.getMockImplementation(); if (!write) throw new Error("fixture 누락");
+    let commits = 0; let committedHead: string | null = null;
+    h.storage.kv.compareAndSet.mockImplementation(async (key, expected, next) => {
+      const committed = await write(key, expected, next);
+      if (key === h.storage.currentKey(scope) && committed && ++commits === 2) {
+        committedHead = next; h.manager.dispose();
+      }
+      return committed;
+    });
+    expect(await h.manager.start(input())).toBeNull(); expect(commits).toBe(2);
+    expect(committedHead).not.toBeNull(); expect(h.storage.values.get(h.storage.currentKey(scope))).toBe(committedHead);
+    const [saved] = await h.store.list(scope);
+    expect(saved?.state).toBe("submission-unknown"); expect(saved?.providerRequestId).toBeUndefined();
+    expect(h.submit).not.toHaveBeenCalled(); expect(h.poll).not.toHaveBeenCalled();
+    await h.store.close();
   });
 
   it("접수 응답 유실을 재제출하지 않고 수동 요청 ID로만 복구한다", async () => {
@@ -262,7 +318,7 @@ describe("창작 작업 접수와 복구", () => {
     h.poll.mockResolvedValue("failed"); await h.manager.refresh(jobId);
     expect(h.manager.getSnapshot().jobs[0]?.state).toBe("failed");
     expect(h.manager.getSnapshot().jobs[0]?.error).not.toBe("");
-    expect(h.manager.getSnapshot().jobs[0]?.request.costConfirmed).toBe(false);
+    expect((await h.store.get(h.scope(), firstId(h))).request.costConfirmed).toBe(false);
     expect(h.cancelProvider).toHaveBeenCalledTimes(1);
     expect(h.download).not.toHaveBeenCalled();
     expect(await h.manager.start(input())).not.toBeNull();
@@ -283,7 +339,7 @@ describe("창작 작업 접수와 복구", () => {
     expect(h.manager.getSnapshot().jobs).toEqual([]);
     h.setKey(firstKey); await h.manager.initialize();
     expect(h.manager.getSnapshot().jobs[0]?.providerRequestId).toBe("old-scope-request");
-    expect(h.manager.getSnapshot().jobs[0]?.request.costConfirmed).toBe(false);
+    expect((await h.store.get(h.scope(), firstId(h))).request.costConfirmed).toBe(false);
     expect(h.submit).toHaveBeenCalledTimes(1);
     h.manager.dispose(); await h.store.close();
   });

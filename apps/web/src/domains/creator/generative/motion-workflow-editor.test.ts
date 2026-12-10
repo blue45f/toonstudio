@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   canPrepareMotionWorkflowNode, changedMotionWorkflowNodes, createMotionWorkflow, createMotionWorkflowNode,
-  loadMotionWorkflowDefinition, motionWorkflowStorageKey, prepareMotionWorkflowNode, saveMotionWorkflowDefinition,
+  loadMotionWorkflowDefinition, motionWorkflowStorageKey, prepareMotionWorkflowNode,
   type MotionWorkflowDefinitionStorage,
 } from "./motion-workflow-editor";
 import { serializeMotionWorkflow, validateMotionWorkflow } from "./motion-workflow";
@@ -10,7 +10,6 @@ function memoryStorage() {
   const values = new Map<string, string>();
   const storage: MotionWorkflowDefinitionStorage = {
     getItem: vi.fn((key: string) => values.get(key) ?? null),
-    setItem: vi.fn((key: string, value: string) => { values.set(key, value); }),
   };
   return { values, storage };
 }
@@ -74,48 +73,48 @@ describe("제작 흐름의 워크벤치 준비", () => {
   });
 });
 
-describe("계정·작품별 흐름 정의 저장", () => {
-  it("계정과 작품이 다르면 다른 키로 저장하고 명시적으로 저장한 정의만 복원한다", () => {
-    const { storage } = memoryStorage();
+describe("이전 기기 흐름 정의의 명시적 읽기", () => {
+  it("계정과 작품이 일치하는 이전 정의만 읽고 원문을 보존한다", () => {
+    const { values, storage } = memoryStorage();
     const first = createMotionWorkflow(); const second = { ...createMotionWorkflow(), title: "두 번째 작품" };
-    saveMotionWorkflowDefinition(storage, "owner-a", "project-a", first);
-    saveMotionWorkflowDefinition(storage, "owner-a", "project-b", second);
+    values.set(motionWorkflowStorageKey("owner-a", "project-a"), serializeMotionWorkflow(first));
+    values.set(motionWorkflowStorageKey("owner-a", "project-b"), serializeMotionWorkflow(second));
+    const before = [...values];
     expect(loadMotionWorkflowDefinition(storage, "owner-a", "project-a")).toEqual(first);
     expect(loadMotionWorkflowDefinition(storage, "owner-a", "project-b")).toEqual(second);
     expect(loadMotionWorkflowDefinition(storage, "owner-b", "project-a")).toBeNull();
     expect(motionWorkflowStorageKey("a:b", "c")).not.toBe(motionWorkflowStorageKey("a", "b:c"));
+    expect([...values]).toEqual(before);
   });
 
   it("깨진 저장 문서를 읽다가 실패해도 자동으로 지우거나 덮어쓰지 않는다", () => {
     const { values, storage } = memoryStorage(); const key = motionWorkflowStorageKey("owner", "project");
     values.set(key, "{damaged");
     expect(() => loadMotionWorkflowDefinition(storage, "owner", "project")).toThrow("JSON");
-    expect(storage.setItem).not.toHaveBeenCalled();
     expect(values.get(key)).toBe("{damaged");
   });
 
-  it("자격증명 필드와 잘못된 그래프를 저장 전에 거절한다", () => {
-    const { storage } = memoryStorage();
-    expect(() => saveMotionWorkflowDefinition(storage, "owner", "project", { ...createMotionWorkflow(), credentials: {} })).toThrow();
+  it("이전 저장본에 섞인 자격증명 필드와 잘못된 그래프를 거절하고 원문을 남긴다", () => {
+    const { values, storage } = memoryStorage(); const key = motionWorkflowStorageKey("owner", "project");
+    const unsupported = JSON.stringify({ ...createMotionWorkflow(), credentials: {} }); values.set(key, unsupported);
+    expect(() => loadMotionWorkflowDefinition(storage, "owner", "project")).toThrow();
+    expect(values.get(key)).toBe(unsupported);
     const graph = createMotionWorkflow();
     graph.edges.push({ id: "cycle", from: "motion", to: "motion", input: "video" });
-    expect(() => saveMotionWorkflowDefinition(storage, "owner", "project", graph)).toThrow("순환");
-    expect(storage.setItem).not.toHaveBeenCalled();
+    const invalid = JSON.stringify(graph); values.set(key, invalid);
+    expect(() => loadMotionWorkflowDefinition(storage, "owner", "project")).toThrow("순환");
+    expect(values.get(key)).toBe(invalid);
   });
 
-  it("저장 공간 읽기와 쓰기 실패를 사용자에게 전달한다", () => {
-    const graph = createMotionWorkflow();
-    const unreadable: MotionWorkflowDefinitionStorage = { getItem: () => { throw new Error("blocked"); }, setItem: vi.fn() };
-    const full: MotionWorkflowDefinitionStorage = { getItem: () => serializeMotionWorkflow(graph), setItem: () => { throw new Error("full"); } };
+  it("이전 저장 공간의 읽기 실패를 빈 문서로 숨기지 않는다", () => {
+    const unreadable: MotionWorkflowDefinitionStorage = { getItem: () => { throw new Error("blocked"); } };
     expect(() => loadMotionWorkflowDefinition(unreadable, "owner", "project")).toThrow("읽지 못했어요");
-    expect(() => saveMotionWorkflowDefinition(full, "owner", "project", graph)).toThrow("저장하지 못했어요");
   });
 
-  it("비어 있거나 과도하게 긴 계정·작품 범위로 저장하지 않는다", () => {
+  it("비어 있거나 과도하게 긴 계정·작품 범위로 이전 저장본을 읽지 않는다", () => {
     const { storage } = memoryStorage();
-    expect(() => saveMotionWorkflowDefinition(storage, "", "project", createMotionWorkflow())).toThrow("계정과 작품");
+    expect(() => loadMotionWorkflowDefinition(storage, "", "project")).toThrow("계정과 작품");
     expect(() => loadMotionWorkflowDefinition(storage, "owner", "x".repeat(201))).toThrow("계정과 작품");
     expect(storage.getItem).not.toHaveBeenCalled();
-    expect(storage.setItem).not.toHaveBeenCalled();
   });
 });
