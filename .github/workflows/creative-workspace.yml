@@ -12,6 +12,8 @@ on:
       - apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts
       - apps/web/src/shared/lib/site-background-music*.ts
       - scripts/creative-workspace-browser.mjs
+      - scripts/lib/creative-workspace-feature-browser.mjs
+      - scripts/lib/creative-workspace-storage-browser.mjs
       - scripts/lib/studio-preview-navigation-settlement*.ts
       - package.json
       - pnpm-lock.yaml
@@ -25,6 +27,8 @@ on:
       - apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts
       - apps/web/src/shared/lib/site-background-music*.ts
       - scripts/creative-workspace-browser.mjs
+      - scripts/lib/creative-workspace-feature-browser.mjs
+      - scripts/lib/creative-workspace-storage-browser.mjs
       - scripts/lib/studio-preview-navigation-settlement*.ts
       - package.json
       - pnpm-lock.yaml
@@ -74,6 +78,8 @@ jobs:
         run: pnpm --filter . install --frozen-lockfile --prefer-offline
       - name: 생성·픽셀 편집·저장·보드·레시피 회귀 검사
         run: pnpm exec vitest run apps/web/src/domains/creator/generative/creative-workspace apps/web/src/domains/creator/generative/StudioGenerativePage.test.tsx apps/web/src/domains/creator/generative/StudioGenerativePage.export.test.tsx apps/web/src/domains/creator/generative/use-media-inference.test.tsx apps/web/src/domains/creator/generative/StudioCreativeImageWorkspace.test.tsx apps/web/src/shared/lib/site-background-music.test.ts apps/web/src/app/routes/route-stage-generative-lifecycle.test.tsx scripts/lib/studio-preview-navigation-settlement.test.ts --maxWorkers=2
+      - name: 마스크·원본 보관·영상 제작 흐름 회귀 검사
+        run: pnpm exec vitest run apps/web/src/domains/creator/generative/creative-tools apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx apps/web/src/domains/creator/generative/MotionWorkflowPanel.test.tsx apps/web/src/domains/creator/generative/motion-workflow-editor.test.ts apps/web/src/domains/creator/generative/motion-workflow-storage.test.ts --maxWorkers=2
       - name: 고정된 Chromium 실행 환경 준비
         run: pnpm exec playwright install --with-deps chromium --only-shell
       - name: 실제 생성 경로의 데스크톱·모바일·세 가지 테마 검증

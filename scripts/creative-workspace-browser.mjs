@@ -11,6 +11,8 @@ import { createServer } from "vite";
 import AxeBuilder from "@axe-core/playwright";
 import { installStudioOfflinePreviewFixture } from "./lib/studio-offline-preview-fixture.mjs";
 import { observeStudioPreviewNavigationRequests } from "./lib/studio-preview-navigation-settlement.ts";
+import { verifyCreativeComparisonControls, verifyCreativeMaskControls } from "./lib/creative-workspace-feature-browser.mjs";
+import { prepareCreativeStorageBrowser, verifyCreativeStorageBrowser } from "./lib/creative-workspace-storage-browser.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = resolve(process.env.CREATIVE_BROWSER_OUTPUT || join(root, "artifacts/creative-workspace-browser"));
@@ -32,22 +34,23 @@ let server;
 let browser;
 const log = (message) => console.log(`[creative-browser] ${message}`);
 
-async function capture(page, name, state, result) {
+async function capture(page, name, state, result, scopeSelector = '[data-testid="creative-workspace"]') {
   await page.evaluate(async () => { await document.fonts.ready; await new Promise((done) => requestAnimationFrame(done)); });
-  const workspace = page.getByTestId("creative-workspace");
+  const workspace = page.locator(scopeSelector);
   await workspace.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => [...document.images].filter((node) => {
     const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 && !node.closest("[hidden]");
   }).every((node) => node.complete), undefined, { timeout: 20000 });
-  const facts = await page.evaluate(() => {
-    const scope = document.querySelector('[data-testid="creative-workspace"]');
+  const facts = await page.evaluate((selector) => {
+    const scope = document.querySelector(selector);
     const visible = (node) => { const rect = node.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 && !node.closest("[hidden]"); };
     const bounds = (node) => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height }; };
     const controls = [...scope.querySelectorAll("button,input,select,textarea,summary,a[href]")].map((node) => {
-      // 연결된 label도 실제 클릭 영역이다. 화면 읽기용 파일 input의 1px 크기와 구분해 기록한다.
+      // label과 input 가운데 실제로 더 넓게 누를 수 있는 한 영역을 사용한다. 떨어진 두 영역을 합산하지 않는다.
       const label = node.matches("input[type=checkbox],input[type=radio],input[type=file]")
         ? [...node.labels].find(visible) : null;
-      return { node, target: label || node };
+      const edge = (target) => { const rect = bounds(target); return Math.min(rect.width, rect.height); };
+      return { node, target: label && (!visible(node) || edge(label) > edge(node)) ? label : node };
     }).filter(({ target }) => visible(target));
     const touchTargets = controls.map(({ node, target }) => ({ tag: node.tagName, type: node.getAttribute("type"),
       text: (node.getAttribute("aria-label") || target.textContent || node.getAttribute("type") || "").trim().slice(0, 90),
@@ -57,10 +60,10 @@ async function capture(page, name, state, result) {
       brokenImages: [...document.images].filter(visible).filter((image) => !image.complete || image.naturalWidth === 0).map((image) => image.alt),
       touchTargets, smallTargets: touchTargets.filter(({ targetBounds }) => targetBounds.width < 43.5 || targetBounds.height < 43.5),
       wordBreak: getComputedStyle(scope).wordBreak };
-  });
+  }, scopeSelector);
   const screenshot = `${name}-${state}.png`;
   await page.screenshot({ path: join(output, screenshot), fullPage: true });
-  const axe = await new AxeBuilder({ page }).include('[data-testid="creative-workspace"]').withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  const axe = await new AxeBuilder({ page }).include(scopeSelector).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   result.states.push({ state, screenshot, ...facts,
     unresolved: axe.incomplete.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })),
     violations: axe.violations.map(({ id, impact, description, nodes }) => ({ id, impact, description, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })) });
@@ -178,6 +181,7 @@ async function runProfile(profile) {
     result.runtime = await page.evaluate(() => ({ secureContext: isSecureContext, isolated: crossOriginIsolated, opfs: typeof navigator.storage?.getDirectory === "function", theme: document.documentElement.dataset.designTheme }));
     assert.equal(result.runtime.theme, profile.theme, "요청한 화면 테마가 실제로 적용되어야 합니다.");
     await capture(page, profileKey, "generate", result);
+    await verifyCreativeComparisonControls(page, workspace, capture, profileKey, result);
 
     const editTab = workspace.getByRole("tab", { name: "편집", exact: true });
     await workspace.getByRole("tab", { name: "생성", exact: true }).focus();
@@ -235,11 +239,14 @@ async function runProfile(profile) {
     assert.equal(before.items.find((item) => item.kind === "note").x, 33);
     assert.equal(before.items.find((item) => item.kind === "note").comments[0].text, "로컬 저장과 복원 확인");
     await capture(page, profileKey, "board", result);
+    phase = "storage-before-reload";
+    const storageReceipt = await prepareCreativeStorageBrowser(page, { sourceData, profileKey });
     // 검사기의 reload가 진행 중인 자산 요청을 끊지 않게 실제 종료를 기다린다. 실패는 그대로 기록한다.
     phase = "board-before-reload";
     await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
     phase = "board-reload";
     await page.reload({ waitUntil: "domcontentloaded" }); await workspace.waitFor(); await ready(workspace);
+    result.actions.push(await verifyCreativeStorageBrowser(page, { sourceData, receipt: storageReceipt }));
     const after = JSON.parse((await download(page, workspace.getByRole("button", { name: "보드 내보내기", exact: true }), `${profileKey}-board-restored.json`)).toString());
     assert.deepEqual(after, before);
     result.actions.push({ action: "board-image-note-shape-comment-keyboard-and-reload", assets: after.assets.length, items: after.items.length, exactReloadMatch: true });
@@ -257,6 +264,8 @@ async function runProfile(profile) {
     assert.equal(recipePng.readUInt32BE(16), 320); assert.equal(recipePng.readUInt32BE(20), 160);
     result.actions.push({ action: "recipe-actual-raster-download", width: 320, height: 160, sha256: sha256(recipePng) });
     await capture(page, profileKey, "recipes", result);
+    phase = "mask-edit";
+    await verifyCreativeMaskControls(page, sourceBytes, capture, profileKey, result, output);
     phase = "profile-before-close";
     await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
     result.functionalPass = true;
