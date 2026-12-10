@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,13 +8,14 @@ import { StudioRouter } from "./StudioRouter";
 
 /**
  * The canonical redirect must happen at render time: no studio frame — not even
- * a Suspense fallback — may mount under a legacy alias URL, and location.state
+ * the opening cover or a Suspense fallback — may mount under a legacy alias URL. location.state
  * (studioWorkspaceReturn v1 receipt, linked-3D recovery notice) must survive
  * the replace navigation untouched.
  */
 const probe = vi.hoisted(() => ({
   editorHrefs: [] as string[],
   fallbackHrefs: [] as string[],
+  openingCoverHrefs: [] as string[],
 }));
 
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
@@ -34,6 +35,19 @@ vi.mock("../StudioLazySurfaceFallback", async () => {
     return <output data-testid="route-loading">{label}</output>;
   }
   return { StudioPanelLoading: StudioRouteLoading, StudioRouteLoading };
+});
+
+vi.mock("./routes/StudioEditorOpeningCover", async (importOriginal) => {
+  const { StudioEditorOpeningCover: OpeningCover } =
+    await importOriginal<typeof import("./routes/StudioEditorOpeningCover")>();
+  const { useLocation: useRouterLocation } = await import("react-router-dom");
+  return {
+    StudioEditorOpeningCover: () => {
+      const location = useRouterLocation();
+      probe.openingCoverHrefs.push(`${location.pathname}${location.search}`);
+      return <OpeningCover />;
+    },
+  };
 });
 
 vi.mock("../studio-legacy-editor-adapter", async () => {
@@ -62,8 +76,13 @@ vi.mock("../StudioToolsCompanionPage", () => ({
 }));
 
 vi.mock("../studio-production/StudioProductionHubPage", () => ({
-  StudioProductionHubPage: ({ surface }: { readonly surface: string }) => (
-    <div data-testid="production-surface" data-surface={surface} />
+  StudioProductionHubPage: ({ surface, onOpenStudio }: {
+    readonly surface: string;
+    readonly onOpenStudio: () => void;
+  }) => (
+    <div data-testid="production-surface" data-surface={surface}>
+      <button type="button" onClick={onOpenStudio}>편집기 열기</button>
+    </div>
   ),
 }));
 
@@ -121,6 +140,7 @@ const linked3dRecoveryState = Object.freeze({
 beforeEach(() => {
   probe.editorHrefs.length = 0;
   probe.fallbackHrefs.length = 0;
+  probe.openingCoverHrefs.length = 0;
   observedLocations.length = 0;
 });
 
@@ -141,7 +161,7 @@ describe("StudioRouter canonical redirect", () => {
     expect(finalLocation?.state).toBe(workspaceReturnState);
 
     const canonicalHref = "/studio/work/work-1/canvas?room=team-a";
-    expect(probe.fallbackHrefs.length).toBeGreaterThan(0);
+    expect([...new Set(probe.openingCoverHrefs)]).toEqual([canonicalHref]);
     expect(probe.fallbackHrefs).toEqual(
       probe.fallbackHrefs.map(() => canonicalHref),
     );
@@ -163,6 +183,7 @@ describe("StudioRouter canonical redirect", () => {
     expect(finalLocation?.pathname).toBe("/studio/remix/source-1/canvas");
     expect(finalLocation?.search).toBe("");
     expect(finalLocation?.state).toBe(linked3dRecoveryState);
+    expect(probe.openingCoverHrefs).not.toContain("/studio?remix=source-1");
     expect(probe.fallbackHrefs).not.toContain("/studio?remix=source-1");
     expect(probe.editorHrefs).not.toContain("/studio?remix=source-1");
   });
@@ -243,7 +264,7 @@ describe("StudioRouter canonical redirect", () => {
     expect(finalLocation?.state).toBe(workspaceReturnState);
   });
 
-  it("renders the production command center route without mounting the editor", async () => {
+  it("keeps the editor unmounted until opening it from the production command center", async () => {
     renderStudioShell({
       pathname: "/studio/work/work-1/review",
       state: workspaceReturnState,
@@ -255,6 +276,11 @@ describe("StudioRouter canonical redirect", () => {
     const finalLocation = observedLocations.at(-1);
     expect(finalLocation?.pathname).toBe("/studio/work/work-1/review");
     expect(finalLocation?.state).toBe(workspaceReturnState);
+
+    fireEvent.click(screen.getByRole("button", { name: "편집기 열기" }));
+    const editor = await screen.findByTestId("editor-surface");
+    expect(editor.dataset.workId).toBe("work-1");
+    expect(observedLocations.at(-1)?.pathname).toBe("/studio/work/work-1/canvas");
   });
 
   it("renders a canonical URL in place without navigating and keeps its state", async () => {

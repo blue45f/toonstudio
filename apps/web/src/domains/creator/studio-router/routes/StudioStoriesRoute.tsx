@@ -20,11 +20,11 @@ export function StudioStoriesRoute({ workId, remixSourceWorkId }: {
   useDocumentTitle(`${title} · ToonStudio`);
   const workspaceId = actorId && workId && !remixSourceWorkId ? storyServerWorkspaceId(actorId, workId)
     : JSON.stringify(["stories", actorId ?? "guest", workId ?? null, remixSourceWorkId ?? null]);
-  return <main className="min-w-0 p-3 [word-break:keep-all] sm:p-6">
+  return <div className="min-w-0 p-3 [word-break:keep-all] sm:p-6">
     <h1 className="mb-4 text-xl font-bold text-fg">{title}</h1>
     <Suspense fallback={<StudioRouteLoading label={t("studio.story.workspace.loading", "스토리를 여는 중…")} />}>
       <StudioStoryWorkspace key={workspaceId} workspaceId={workspaceId} actorId={actorId} authReady={session.ready}
         workId={workId ?? undefined} remixWorkId={remixSourceWorkId ?? undefined} />
     </Suspense>
-  </main>;
+  </div>;
 }

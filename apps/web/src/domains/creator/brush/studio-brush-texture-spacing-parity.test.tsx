@@ -73,17 +73,27 @@ describe("P1-09 브러시 텍스처·간격 확대 불변성 및 긴 획 비교 
     );
 
     const card = screen.getByRole("region", { name: "브러시 텍스처·간격 비교 샘플" });
-    expect(card.textContent).toContain("확대 오차 0.0px");
-    expect(card.textContent).toContain("28% 상한으로 자동 보정");
+    expect(within(card).getByLabelText("도식 간격").textContent).toBe("28%");
+    const warning = within(card).getByRole("status", { name: "" });
+    expect(warning.textContent).toBe("질감이 끊기지 않도록 도식 간격을 28%로 제한해요.");
+    expect(warning.closest("details")).toBeNull();
+    const inspection = within(card).getByText("확대·계산 보기");
+    expect(inspection.closest("details")?.open).toBe(false);
 
+    fireEvent.click(inspection);
+    expect(inspection.closest("details")?.open).toBe(true);
     const tablist = within(card).getByRole("tablist", { name: "텍스처·간격 비교 샘플 배율" });
+    const panel = within(card).getByRole("tabpanel");
+    expect(panel.textContent).toContain("확대 오차 0.0px");
+    expect(within(panel).getByRole("img", { name: "100% 기준 간격 도식" })).toBeTruthy();
     fireEvent.click(within(tablist).getByRole("tab", { name: "250% 확대" }));
-    expect(within(card).getByRole("img", { name: "250% 확대 브러시 질감 비교 샘플" })).toBeTruthy();
+    expect(within(panel).getByRole("img", { name: "250% 확대 간격 도식" })).toBeTruthy();
 
     fireEvent.click(within(tablist).getByRole("tab", { name: "긴 획 끝단" }));
-    expect(within(card).getByRole("img", { name: "긴 획 끝단 브러시 질감 비교 샘플" })).toBeTruthy();
+    expect(within(panel).getByRole("img", { name: "긴 획 끝단 간격 도식" })).toBeTruthy();
+    expect(onSpacingRatioChange).not.toHaveBeenCalled();
 
     fireEvent.click(within(card).getByRole("button", { name: "촘촘 10%" }));
-    expect(onSpacingRatioChange).toHaveBeenCalledWith(0.1);
+    expect(onSpacingRatioChange).toHaveBeenCalledExactlyOnceWith(0.1);
   });
 });

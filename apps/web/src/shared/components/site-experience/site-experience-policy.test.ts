@@ -108,10 +108,17 @@ describe("라우터에 없는 경로(404)", () => {
   });
 
   it("라우터에 있는 개인 화면은 그대로 여정 안내를 받는다", () => {
-    for (const pathname of ["/library", "/settings/ai", "/notifications", "/me"]) {
+    for (const pathname of ["/settings/ai", "/notifications", "/me"]) {
       expect(isKnownRouteRoot(pathname), pathname).toBe(true);
       expect(supportsRoutePurposeScene(pathname), pathname).toBe(true);
     }
+  });
+
+  it.each(["/library", "/play"])("자체 작업 머리가 있는 캠퍼스 화면 %s에 공통 여정 안내를 덧붙이지 않는다", (pathname) => {
+    const notFound = matchRoutes(appRoutes, pathname)?.at(-1)?.route.id === "not-found";
+    expect(notFound).toBe(false);
+    expect(isKnownRouteRoot(pathname)).toBe(true);
+    expect(supportsRoutePurposeScene(pathname, { notFound })).toBe(false);
   });
 
   // 첫 마디는 라우터에 있지만 하위 경로가 없는 깊은 404. 라우터 일치 결과(notFound)로만 가려낼 수 있다.
@@ -121,7 +128,7 @@ describe("라우터에 없는 경로(404)", () => {
   });
 
   it("라우터가 실제 화면으로 그린 경로는 notFound가 아니고 여정 안내를 그대로 받는다", () => {
-    for (const pathname of ["/library", "/settings/ai", "/notifications"]) {
+    for (const pathname of ["/settings/ai", "/notifications"]) {
       const notFound = matchRoutes(appRoutes, pathname)?.at(-1)?.route.id === "not-found";
       expect(notFound, pathname).toBe(false);
       expect(supportsRoutePurposeScene(pathname, { notFound }), pathname).toBe(true);

@@ -33,7 +33,7 @@ jobs:
       - name: Preserve validated assistant baseline and all existing test expectations
         run: |
           # Refresh these only after the complete assistant regression and focused lint jobs pass.
-          test "$(git hash-object apps/web/src/domains/creator/assistant/StudioWebtoonAssistantContent.tsx)" = 34cd81a44f6a719dc93e74e1d841a55b1d5c8dc5
+          test "$(git hash-object apps/web/src/domains/creator/assistant/StudioWebtoonAssistantContent.tsx)" = 8cf4e73f13d6ba3b12172dd1592a4a89217cf25f
           sed 's@from "./StudioWebtoonAssistantContent"@from "./StudioWebtoonAssistantModal"@' apps/web/src/domains/creator/assistant/StudioWebtoonAssistantModal.test.tsx | git hash-object --stdin | grep -Fx ec8ec6811888bb6f15f295827ce8ea053ecf5d63
       - name: Original assistant features, loading lifecycle and existing boundary tests
         run: >-
