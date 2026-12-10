@@ -21,4 +21,4 @@ export {
   planStudioRasterRetouchRegion,
   translateStudioRasterRetouchPoints,
 } from "./render/studio-raster-retouch-region";
-export { smudgeStrokeImage } from "./studio-smudge-browser";
+export { getStudioSmudgeStrokeMixOptions, smudgeStrokeImage } from "./studio-smudge-browser";

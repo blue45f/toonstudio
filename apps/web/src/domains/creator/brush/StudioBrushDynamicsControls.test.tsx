@@ -1,14 +1,23 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   normalizeStudioBrushDynamicsSettings,
   studioBrushDynamicsPresetSettings,
+  type NormalizedStudioBrushDynamicsSettings,
 } from "./studio-brush-dynamics";
-import { findStudioBrushDynamicsMapping } from "./studio-brush-dynamics-editor";
+import { findStudioBrushDynamicsMapping, updateStudioBrushDynamicsGrain } from "./studio-brush-dynamics-editor";
+import { STUDIO_BRUSH_GRAIN_MOVEMENT_I18N_KO } from "./studio-brush-grain-movement-i18n";
+import { STUDIO_BRUSH_GRAIN_TEXTURE_I18N_KO } from "./studio-brush-grain-texture-i18n";
+import {
+  resolveNormalizedStudioBrushGrainAlphaMultiplierAt,
+  type NormalizedStudioBrushGrainSettings,
+  type StudioBrushGrainSettings,
+} from "./studio-brush-material-dynamics";
 import {
   STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_EN,
   STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_KO,
@@ -327,5 +336,138 @@ describe("advanced brush material controls", () => {
     const symmetric = onSettingsChange.mock.calls.at(-1)?.[0];
     expect(symmetric.colorDynamics.valueJitter).toBeCloseTo(0.2, 9);
     expect(symmetric.colorDynamics).not.toHaveProperty("valueJitterBalance");
+  });
+});
+
+describe("종이 결 무늬의 질감 진하기와 질감 섹션", () => {
+  type SettingsListener = (next: NormalizedStudioBrushDynamicsSettings) => void;
+  const TEXTURE = STUDIO_BRUSH_GRAIN_TEXTURE_I18N_KO;
+
+  function grainBrush(grain: StudioBrushGrainSettings): NormalizedStudioBrushDynamicsSettings {
+    return updateStudioBrushDynamicsGrain(studioBrushDynamicsPresetSettings("ink-particle"), {
+      space: "canvas-fixed", amount: 0.6, scale: 3, contrast: 0.8, seed: 7, movement: 0, source: null, texture: null,
+      ...grain,
+    });
+  }
+
+  function GrainHost({ initial, onSettingsChange }: { initial: NormalizedStudioBrushDynamicsSettings; onSettingsChange: SettingsListener }) {
+    const [settings, setSettings] = useState(initial);
+    return (
+      <StudioBrushGrainControls
+        settings={settings}
+        onSettingsChange={(next) => {
+          onSettingsChange(next);
+          setSettings(next);
+        }}
+      />
+    );
+  }
+
+  /** 설정을 상태로 쥔 호스트에 올린다. grainNow 는 마지막으로 올라간 그레인 설정이다. */
+  function setup(grain: StudioBrushGrainSettings) {
+    const onSettingsChange = vi.fn<SettingsListener>();
+    render(<GrainHost initial={grainBrush(grain)} onSettingsChange={onSettingsChange} />);
+    const grainNow = (): NormalizedStudioBrushGrainSettings => {
+      const call = onSettingsChange.mock.calls.at(-1);
+      if (!call) throw new Error("onSettingsChange 가 불리지 않았습니다.");
+      return call[0].grain;
+    };
+    return { onSettingsChange, grainNow };
+  }
+
+  const strengthSlider = () => screen.getByLabelText<HTMLInputElement>("질감 진하기");
+  const modeSelect = () => screen.getByLabelText<HTMLSelectElement>(TEXTURE["studio.brushGrainTexture.mode"]);
+  /** 첫 번째 종이 질감(절차적 노이즈 다음 단추). */
+  const firstPaper = () => within(screen.getByRole("radiogroup", { name: "그레인 소스" })).getAllByRole("radio")[1];
+  /** 고정 씨앗·고정 격자에서 샘플러가 내는 그레인 배수 64개. */
+  const samples = (grain: NormalizedStudioBrushGrainSettings): number[] => Array.from({ length: 64 }, (_, index) =>
+    resolveNormalizedStudioBrushGrainAlphaMultiplierAt((index % 8) * 3.7 + 0.4, Math.floor(index / 8) * 2.9 + 0.8, 0, 0, 77, grain));
+
+  it("부드러운 질감을 켠 뒤에도 질감 진하기가 그림을 바꾼다", () => {
+    const { grainNow } = setup({});
+    fireEvent.click(screen.getByLabelText(TEXTURE["studio.brushGrainTexture.soft"]));
+    const ticked = grainNow();
+    expect(ticked).toMatchObject({ amount: 0.6, texture: { mode: "multiply", depth: 0.6, soft: true } });
+
+    fireEvent.change(strengthSlider(), { target: { value: "0.2" } });
+    const moved = grainNow();
+    // 예전 화면은 amount 만 0.2 로 쓰고, 샘플러가 읽는 texture.depth 는 0.6 인 채였다.
+    expect(moved).toMatchObject({ amount: 0.2, texture: { mode: "multiply", depth: 0.2, soft: true } });
+    expect(strengthSlider().value).toBe("0.2");
+    // 요약 칩과 슬라이더 값 표시가 같은 수를 보인다.
+    expect(screen.getAllByText("20%")).toHaveLength(2);
+    const before = samples(ticked);
+    const after = samples(moved);
+    expect(after.filter((value, index) => value > before[index] + 0.05).length).toBeGreaterThan(8);
+  });
+
+  it("amount 와 깊이가 어긋난 저장본은 섹션 깊이를 진하기로 보이고, 보기만 해서는 고치지 않는다", () => {
+    const { onSettingsChange, grainNow } = setup({ amount: 0.3, texture: { mode: "multiply", depth: 0.5, soft: true } });
+    expect(strengthSlider().value).toBe("0.5");
+    expect(screen.getAllByText("50%")).toHaveLength(2);
+    expect(screen.queryByText("30%")).toBeNull();
+    expect(onSettingsChange).not.toHaveBeenCalled();
+
+    // 섹션과 무관한 조절은 두 값을 건드리지 않는다.
+    fireEvent.change(screen.getByLabelText("질감 크기"), { target: { value: "5" } });
+    expect(grainNow()).toMatchObject({ amount: 0.3, scale: 5, texture: { depth: 0.5, soft: true } });
+  });
+
+  it("질감 섹션 조절은 그레인 움직임 바로 뒤에 정해진 순서로 놓인다", () => {
+    setup({});
+    const grid = strengthSlider().closest("label")?.parentElement;
+    if (!grid) throw new Error("질감 조절 그리드를 찾지 못했습니다.");
+    expect(Array.from(grid.querySelectorAll("input, select"), (control) => control.getAttribute("aria-label"))).toEqual([
+      "질감 진하기",
+      "질감 크기",
+      "질감 선명도(대비)",
+      STUDIO_BRUSH_GRAIN_MOVEMENT_I18N_KO["studio.brushGrain.movement"],
+      TEXTURE["studio.brushGrainTexture.mode"],
+      TEXTURE["studio.brushGrainTexture.depthJitter"],
+      TEXTURE["studio.brushGrainTexture.minimumDepth"],
+      TEXTURE["studio.brushGrainTexture.invert"],
+      "부드러운 질감",
+      "지우개에서 질감 반전",
+    ]);
+  });
+
+  it("높이 계열 방식에서는 질감 진하기가 0 까지 내려가지 않는다", () => {
+    const { grainNow } = setup({});
+    expect(strengthSlider().min).toBe("0");
+    fireEvent.change(modeSelect(), { target: { value: "height" } });
+    expect(grainNow()).toMatchObject({ amount: 0.6, texture: { mode: "height", depth: 0.6 } });
+    expect(strengthSlider().min).toBe("0.01");
+
+    fireEvent.change(strengthSlider(), { target: { value: "0" } });
+    expect(grainNow()).toMatchObject({ amount: 0.01, texture: { mode: "height", depth: 0.01 } });
+    expect(screen.getAllByText("1%")).toHaveLength(2);
+    expect(screen.queryByText("꺼짐")).toBeNull();
+
+    fireEvent.change(modeSelect(), { target: { value: "subtract" } });
+    expect(strengthSlider().min).toBe("0");
+    fireEvent.change(strengthSlider(), { target: { value: "0" } });
+    expect(grainNow()).toMatchObject({ amount: 0, texture: { mode: "subtract", depth: 0 } });
+    expect(screen.getByText("꺼짐")).toBeTruthy();
+  });
+
+  it("종이 질감을 고르면 꺼진 그레인을 켜되, 섹션이 있으면 amount 와 깊이를 함께 켠다", () => {
+    const cases: readonly { grain: StudioBrushGrainSettings; expected: object }[] = [
+      // 섹션 없는 꺼진 브러시: 예전 화면과 같다.
+      { grain: { amount: 0 }, expected: { amount: 0.5 } },
+      { grain: { amount: 0, texture: { mode: "subtract", depth: 0 } }, expected: { amount: 0.5, texture: { mode: "subtract", depth: 0.5 } } },
+      // 예전 화면에서 amount 만 0 으로 내린 브러시: 섹션에 남은 진하기로 켠다.
+      { grain: { amount: 0, texture: { mode: "multiply", depth: 0.8, soft: true } }, expected: { amount: 0.8, texture: { depth: 0.8, soft: true } } },
+      // 켜져 있는 브러시는 진하기를 건드리지 않는다.
+      { grain: { amount: 0.3 }, expected: { amount: 0.3 } },
+      { grain: { amount: 0.6, texture: { mode: "height", depth: 0.6 } }, expected: { amount: 0.6, texture: { mode: "height", depth: 0.6 } } },
+    ];
+    for (const { grain, expected } of cases) {
+      const { grainNow } = setup(grain);
+      fireEvent.click(firstPaper());
+      expect(grainNow().source).toBeDefined();
+      expect(grainNow()).toMatchObject(expected);
+      expect("texture" in grainNow()).toBe("texture" in expected);
+      cleanup();
+    }
   });
 });

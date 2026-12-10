@@ -8,12 +8,15 @@
  * 같은 선택의 Dilution(희석 → 코어 solventDilution)·Charge(물감 양 → 도장당 소모)·Grade(결 깊이 → paperGrainDepth)와, 이 설정들이
  * Worker 요청 복사(`runStudioRetouchWorker` 의 cloneSafeRequest)를 거쳐도 빠지지 않는지도 본다. 처음 넣을 때 흐림 세 값이 그
  * 복사에서 빠져 실제 화면에서는 적용되지 않았다.
+ *
+ * 선택을 브라우저에 기억하는 부분(다시 열면 이어지는지, 저장된 값이 이상하면 어떻게 되는지)은 맨 아래 묶음에서 본다.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { runStudioRetouchWorker } from "../studio-retouch-worker-client";
 import { assertStudioRetouchWorkerRequest } from "../studio-retouch-worker-protocol";
 import { wetMixStroke, type WetMixSettings } from "./studio-wet-mix";
+import { STUDIO_WET_MIX_PREFERENCE_STORAGE_KEY } from "./studio-wet-mix-preference-storage";
 import {
   getStudioWetMixTexturePreference,
   getStudioWetMixTextureSettings,
@@ -176,5 +179,200 @@ describe("혼색 물감 흐림·무작위 · Worker 요청 검증", () => {
     expect(() => assertStudioRetouchWorkerRequest(request({ blur: 0.5, blurJitter: 1, wetnessJitter: 0 }))).not.toThrow();
     expect(() => assertStudioRetouchWorkerRequest(request({ blur: 2 }))).toThrow();
     expect(() => assertStudioRetouchWorkerRequest(request({ wetnessJitter: -0.1 }))).toThrow();
+  });
+});
+
+describe("혼색 물감 다루기 · 브라우저에 기억하는 선택", () => {
+  const KEY = STUDIO_WET_MIX_PREFERENCE_STORAGE_KEY;
+  const DEFAULT_VALUES = { dilution: 0, charge: 0.5, grade: 0, blur: 0, blurJitter: 0, wetnessJitter: 0 };
+  const record = (texture: unknown, extra: Record<string, unknown> = {}): string => JSON.stringify({ version: 1, ...extra, texture });
+
+  /** window.localStorage 자리에 메모리 저장소를 놓는다. 시험 환경(node)에는 window 가 없으므로 이 묶음 안에서만 저장소가 있다. */
+  function stubBrowserStorage(initial?: string) {
+    const items = new Map<string, string>(initial === undefined ? [] : [[KEY, initial]]);
+    const storage = {
+      getItem: vi.fn((key: string): string | null => items.get(key) ?? null),
+      setItem: vi.fn((key: string, value: string): void => { items.set(key, value); }),
+    };
+    vi.stubGlobal("window", { localStorage: storage });
+    return { storage, raw: (): string | undefined => items.get(KEY) };
+  }
+
+  /** 모듈을 새로 평가한다 — 저장소는 그대로 두고 탭을 다시 연 것과 같다. */
+  async function reopen() {
+    vi.resetModules();
+    return import("./studio-wet-mix-texture");
+  }
+
+  afterEach(() => {
+    vi.doUnmock("./studio-wet-mix-preference-storage");
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("바꾼 값을 여섯 항목 모두 저장하고, 다시 열면 패널을 열지 않아도 호스트가 그 값으로 획을 보낸다", async () => {
+    const browser = stubBrowserStorage();
+    const first = await reopen();
+    expect(first.getStudioWetMixTexturePreference()).toBe(first.STUDIO_WET_MIX_TEXTURE_DEFAULT);
+    expect(browser.storage.setItem).not.toHaveBeenCalled();
+
+    first.setStudioWetMixTexturePreference({ blur: 0.4, charge: 0.8 });
+    expect(browser.raw()).toBe(record({ ...DEFAULT_VALUES, charge: 0.8, blur: 0.4 }));
+
+    const second = await reopen();
+    // 다시 연 뒤 처음 부르는 것이 호스트의 설정 읽기여도 저장된 값이 나온다.
+    const settings = second.getStudioWetMixTextureSettings();
+    expect(settings).toMatchObject({ solventDilution: 0, paperGrainDepth: 0, blur: 0.4, blurJitter: 0, wetnessJitter: 0 });
+    expect(settings.loadDepletion).toBeCloseTo(0.0096, 12); // 0.06 × ((1 − 0.8) ÷ 0.5)²
+    const restored = second.getStudioWetMixTexturePreference();
+    expect(restored).toEqual({ ...DEFAULT_VALUES, charge: 0.8, blur: 0.4 });
+    expect(Object.isFrozen(restored)).toBe(true);
+    expect(second.getStudioWetMixTexturePreference()).toBe(restored);
+  });
+
+  it("저장된 선택은 한 번만 읽고, 불러올 때는 구독자에게 알리지도 다시 쓰지도 않는다", async () => {
+    const browser = stubBrowserStorage(record({ ...DEFAULT_VALUES, grade: 0.7 }));
+    const texture = await reopen();
+    const listener = vi.fn();
+    texture.subscribeStudioWetMixTexturePreference(listener);
+    expect(browser.storage.getItem).not.toHaveBeenCalled();
+
+    expect(texture.getStudioWetMixTexturePreference().grade).toBe(0.7);
+    expect(texture.getStudioWetMixTextureSettings().paperGrainDepth).toBe(0.7);
+    expect(browser.storage.getItem).toHaveBeenCalledTimes(1);
+    expect(browser.storage.getItem).toHaveBeenCalledWith(KEY);
+    expect(browser.storage.setItem).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("저장된 값은 0~1 로 자르고, 숫자가 아니거나 빠진 항목은 기본값이며, 모르는 항목은 버린다", async () => {
+    stubBrowserStorage(record({ dilution: -1, charge: "0.9", grade: null, blur: 2, wetnessJitter: 0.25, softness: 1 }));
+    const texture = await reopen();
+    const restored = texture.getStudioWetMixTexturePreference();
+    expect(restored).toEqual({ dilution: 0, charge: 0.5, grade: 0, blur: 1, blurJitter: 0, wetnessJitter: 0.25 });
+    expect(Object.keys(restored)).toEqual(["dilution", "charge", "grade", "blur", "blurJitter", "wetnessJitter"]);
+  });
+
+  it.each([
+    ["기본값과 같은 값", record(DEFAULT_VALUES)],
+    ["빈 객체", record({})],
+    ["숫자가 하나도 없는 객체", record({ blur: "0.4", charge: [0.8] })],
+    ["객체가 아닌 값", record("soft")],
+    ["질감이 빠진 기록", '{"version":1,"mixModel":"ryb"}'],
+    ["깨진 JSON", '{"version":1,"texture":{"blur":0.4}'],
+    ["다른 버전", '{"version":2,"texture":{"blur":0.4}}'],
+  ])("저장된 것이 %s 이면 조용히 기본 선택 그대로 시작하고, 읽기만으로는 기록을 고치지 않는다", async (_label, stored) => {
+    const browser = stubBrowserStorage(stored);
+    const texture = await reopen();
+    expect(texture.getStudioWetMixTexturePreference()).toBe(texture.STUDIO_WET_MIX_TEXTURE_DEFAULT);
+    expect(texture.getStudioWetMixTextureSettings()).toEqual({
+      loadDepletion: 0.06, solventDilution: 0, paperGrainDepth: 0, blur: 0, blurJitter: 0, wetnessJitter: 0,
+    });
+    expect(browser.raw()).toBe(stored);
+  });
+
+  it("값을 읽기 전에 일부만 바꿔도 저장된 선택 위에 얹는다", async () => {
+    const browser = stubBrowserStorage(record({ ...DEFAULT_VALUES, blur: 0.4 }));
+    const texture = await reopen();
+    const listener = vi.fn();
+    texture.subscribeStudioWetMixTexturePreference(listener);
+
+    // 저장된 값과 같은 값으로는 바뀐 것이 없다.
+    texture.setStudioWetMixTexturePreference({ blur: 0.4 });
+    expect(listener).not.toHaveBeenCalled();
+    expect(browser.storage.setItem).not.toHaveBeenCalled();
+
+    expect(texture.setStudioWetMixTexturePreference({ grade: 0.2 })).toEqual({ ...DEFAULT_VALUES, blur: 0.4, grade: 0.2 });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(browser.raw()).toBe(record({ ...DEFAULT_VALUES, grade: 0.2, blur: 0.4 }));
+  });
+
+  it("값을 읽기 전에 되돌려도 저장된 선택이 기본값이 되고, 다시 열어도 기본값이다", async () => {
+    const browser = stubBrowserStorage(record({ ...DEFAULT_VALUES, blur: 0.4 }));
+    const texture = await reopen();
+    const listener = vi.fn();
+    texture.subscribeStudioWetMixTexturePreference(listener);
+
+    texture.resetStudioWetMixTexturePreference();
+    expect(texture.getStudioWetMixTexturePreference()).toBe(texture.STUDIO_WET_MIX_TEXTURE_DEFAULT);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(browser.raw()).toBe(record(DEFAULT_VALUES));
+
+    const reopened = await reopen();
+    expect(reopened.getStudioWetMixTexturePreference()).toBe(reopened.STUDIO_WET_MIX_TEXTURE_DEFAULT);
+  });
+
+  it("읽기·쓰기에서 예외를 던지는 저장소는 무시하고 메모리 상태로 움직인다", async () => {
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: () => { throw new DOMException("blocked", "SecurityError"); },
+        setItem: () => { throw new DOMException("full", "QuotaExceededError"); },
+      },
+    });
+    const texture = await reopen();
+    const listener = vi.fn();
+    texture.subscribeStudioWetMixTexturePreference(listener);
+    expect(texture.getStudioWetMixTexturePreference()).toBe(texture.STUDIO_WET_MIX_TEXTURE_DEFAULT);
+    expect(texture.setStudioWetMixTexturePreference({ blur: 0.4 })).toEqual({ ...DEFAULT_VALUES, blur: 0.4 });
+    expect(texture.getStudioWetMixTextureSettings().blur).toBe(0.4);
+    texture.resetStudioWetMixTexturePreference();
+    expect(texture.getStudioWetMixTexturePreference()).toBe(texture.STUDIO_WET_MIX_TEXTURE_DEFAULT);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it.each<[string, Record<string, number>, (texture: Awaited<ReturnType<typeof reopen>>) => void]>([
+    ["값을 바꾸면", { ...DEFAULT_VALUES, grade: 0.2, blur: 0.4 }, (texture) => { texture.setStudioWetMixTexturePreference({ grade: 0.2 }); }],
+    ["기본값으로 되돌리면", DEFAULT_VALUES, (texture) => { texture.resetStudioWetMixTexturePreference(); }],
+  ])("저장된 기록의 섞는 방식 자리에 다시 쓸 수 없는 값이 있어도, %s 예외 없이 바뀌고 알리고 저장한다", async (_label, expected, change) => {
+    // 읽을 수는 있지만 다시 직렬화하지는 못할 만큼 깊게 중첩된 배열(손으로 고친 기록이나 같은 출처의 다른 스크립트가 남길 수 있다).
+    const browser = stubBrowserStorage(`{"version":1,"mixModel":${"[".repeat(100_000)}${"]".repeat(100_000)},"texture":{"blur":0.4}}`);
+    const texture = await reopen();
+    const listener = vi.fn();
+    texture.subscribeStudioWetMixTexturePreference(listener);
+    expect(texture.getStudioWetMixTexturePreference()).toEqual({ ...DEFAULT_VALUES, blur: 0.4 });
+
+    change(texture);
+    expect(texture.getStudioWetMixTexturePreference()).toEqual(expected);
+    expect(listener).toHaveBeenCalledTimes(1);
+    // 옮길 수 없는 섞는 방식은 버리고 질감만 남긴다.
+    expect(browser.raw()).toBe(record(expected));
+    expect((await reopen()).getStudioWetMixTexturePreference()).toEqual(expected);
+  });
+
+  it("저장 계층이 예외를 던져도 값을 바꾸거나 되돌리면 구독자에게 알린다 — 화면이 메모리 선택과 어긋나지 않는다", async () => {
+    vi.doMock("./studio-wet-mix-preference-storage", () => ({
+      readStudioWetMixStoredTexture: (): undefined => undefined,
+      writeStudioWetMixStoredTexture: (): boolean => { throw new Error("저장 계층 오류"); },
+    }));
+    const texture = await reopen();
+    const listener = vi.fn();
+    texture.subscribeStudioWetMixTexturePreference(listener);
+
+    // 저장 계층의 오류는 숨기지 않고 그대로 나오지만, 그 전에 알림은 간다.
+    expect(() => texture.setStudioWetMixTexturePreference({ blur: 0.4 })).toThrow("저장 계층 오류");
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(texture.getStudioWetMixTexturePreference()).toEqual({ ...DEFAULT_VALUES, blur: 0.4 });
+
+    expect(() => texture.resetStudioWetMixTexturePreference()).toThrow("저장 계층 오류");
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(texture.getStudioWetMixTexturePreference()).toBe(texture.STUDIO_WET_MIX_TEXTURE_DEFAULT);
+  });
+
+  it("섞는 방식과 키 하나를 함께 쓰고, 서로의 선택을 지우지 않는다", async () => {
+    const browser = stubBrowserStorage();
+    vi.resetModules();
+    const model = await import("./studio-wet-mix-model");
+    const texture = await import("./studio-wet-mix-texture");
+    model.setStudioWetMixModelPreference("ryb");
+    texture.setStudioWetMixTexturePreference({ blur: 0.4 });
+    model.setStudioWetMixModelPreference("spectral-wgm");
+    expect(browser.raw()).toBe(record({ ...DEFAULT_VALUES, blur: 0.4 }, { mixModel: "spectral-wgm" }));
+    expect(browser.storage.setItem.mock.calls.every(([key]) => key === KEY)).toBe(true);
+
+    vi.resetModules();
+    const reopenedModel = await import("./studio-wet-mix-model");
+    const reopenedTexture = await import("./studio-wet-mix-texture");
+    expect(reopenedModel.getStudioWetMixModelPreference()).toBe("spectral-wgm");
+    expect(reopenedTexture.getStudioWetMixTexturePreference()).toEqual({ ...DEFAULT_VALUES, blur: 0.4 });
   });
 });

@@ -51,11 +51,15 @@ export async function runStudioSmudgeStroke({
   setSmudgeBusy(true);
   try {
     const { smudgeStrokeImage } = await loadStudioPixelEditBrushRuntime();
+    // 위 줄은 경계 시험이 글자 그대로 고정하므로, 같은(이미 불러온) 런타임에서 설정 읽기를 따로 꺼낸다.
+    const { getStudioSmudgeStrokeMixOptions } = await loadStudioPixelEditBrushRuntime();
     const radiusNorm = smudgeRadius / Math.max(1, target.width);
     const src = await smudgeStrokeImage(target.src, points, radiusNorm, smudgeStrength / 100, {
       flipX: target.flipped,
       flipY: target.flippedY,
       signal: controller.signal,
+      // 패널이 고른 색 섞기·가장자리 단단함(기본값이면 빈 객체라 이전과 같은 요청이다).
+      ...getStudioSmudgeStrokeMixOptions(),
     });
     if (!canApplyStudioMutation(mutationTicket)) return;
     if (src !== target.src && !isLatestLayerContentMutationLocked(target.id)) {

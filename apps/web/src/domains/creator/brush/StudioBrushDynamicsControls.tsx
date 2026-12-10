@@ -19,9 +19,11 @@ import {
 } from "./studio-brush-dynamics-editor";
 import { STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO } from "./studio-brush-dynamics-source-i18n";
 import { STUDIO_BRUSH_COLOR_JITTER_I18N_KO } from "./studio-brush-color-jitter-i18n";
+import { studioBrushGrainTextureEditPatch, studioBrushGrainTextureEnablePatch, studioBrushGrainTextureMinimumStrength, studioBrushGrainTextureStrength } from "./studio-brush-grain-texture-edit";
 import { STUDIO_BRUSH_TAPER_I18N_KO } from "./studio-brush-taper-i18n";
 import { CompactRange } from "./StudioBrushCompactRange";
 import { StudioBrushGrainMovementRange } from "./StudioBrushGrainMovementRange";
+import { StudioBrushGrainTextureSection } from "./StudioBrushGrainTextureSection";
 import { StudioBrushStrokeInputFilterControls } from "./StudioBrushStrokeInputFilterControls";
 import {
   studioBrushValueJitterFromLightnessDarkness,
@@ -529,6 +531,8 @@ export function StudioBrushGrainControls({
   onSettingsChange,
 }: StudioBrushDynamicsControlsProps) {
   const grainActive = settings.grain.amount > 0;
+  // 질감 섹션이 있으면 샘플러가 쓰는 세기는 texture.depth 라, 진하기는 amount 와 함께 도우미로 읽고 쓴다.
+  const strength = studioBrushGrainTextureStrength(settings.grain);
   // 소스 목록은 베이크 메모이즈를 공유한다 — 첫 렌더에서만 10종 타일을 굽는다.
   const grainSources = useMemo(() => listStudioBrushGrainSourcesV1(), []);
   const selectedGrainSource = findStudioBrushGrainSourceEntryV1(settings.grain.source);
@@ -543,7 +547,7 @@ export function StudioBrushGrainControls({
           </span>
         </span>
         <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs tabular-nums text-fg-3">
-          {grainActive ? `${Math.round(settings.grain.amount * 100)}%` : "꺼짐"}
+          {grainActive ? `${Math.round(strength * 100)}%` : "꺼짐"}
         </span>
         <ChevronDown
           size={14}
@@ -613,7 +617,7 @@ export function StudioBrushGrainControls({
                   updateStudioBrushDynamicsGrain(settings, {
                     source: entry.source,
                     // 질감을 골랐는데 강도 0이라 아무것도 안 보이는 마찰을 막는다.
-                    ...(settings.grain.amount > 0 ? {} : { amount: 0.5 }),
+                    ...studioBrushGrainTextureEnablePatch(settings.grain),
                   })
                 )}
                 className={cn(
@@ -634,18 +638,11 @@ export function StudioBrushGrainControls({
           ) : null}
         </div>
         <div className="grid gap-1.5 sm:grid-cols-2">
-          <CompactRange label="질감 진하기" value={settings.grain.amount} min={0} max={1} step={0.01} display={`${Math.round(settings.grain.amount * 100)}%`} onChange={(amount) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, { amount }))} />
+          <CompactRange label="질감 진하기" value={strength} min={studioBrushGrainTextureMinimumStrength(settings.grain)} max={1} step={0.01} display={`${Math.round(strength * 100)}%`} onChange={(next) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, studioBrushGrainTextureEditPatch(settings.grain, { strength: next })))} />
           <CompactRange label="질감 크기" value={settings.grain.scale} min={0.25} max={512} step={0.25} display={`${Math.round(settings.grain.scale * 100) / 100}px`} onChange={(scale) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, { scale }))} />
           <CompactRange label="질감 선명도(대비)" value={settings.grain.contrast} min={0} max={1} step={0.01} display={`${Math.round(settings.grain.contrast * 100)}%`} onChange={(contrast) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, { contrast }))} />
           <StudioBrushGrainMovementRange settings={settings} onSettingsChange={onSettingsChange} />
-          <label className="col-span-2 flex min-h-11 items-center gap-2 text-xs font-semibold text-fg-2">
-            <input type="checkbox" aria-label="부드러운 질감" checked={settings.grain.texture?.soft === true} onChange={(event) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, { texture: { ...(settings.grain.texture ?? { mode: "multiply", depth: settings.grain.amount || 0.5 }), soft: event.target.checked } }))} />
-            부드러운 질감
-          </label>
-          <label className="col-span-2 flex min-h-11 items-center gap-2 text-xs font-semibold text-fg-2">
-            <input type="checkbox" aria-label="지우개에서 질감 반전" checked={settings.grain.texture?.invertForEraser === true} onChange={(event) => onSettingsChange(updateStudioBrushDynamicsGrain(settings, { texture: { ...(settings.grain.texture ?? { mode: "multiply", depth: settings.grain.amount || 0.5 }), invertForEraser: event.target.checked } }))} />
-            지우개에서 질감 반전
-          </label>
+          <StudioBrushGrainTextureSection settings={settings} onSettingsChange={onSettingsChange} />
         </div>
       </div>
     </details>
