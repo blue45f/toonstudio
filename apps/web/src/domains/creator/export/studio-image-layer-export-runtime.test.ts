@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createStudioImageExportViewScopeTracker } from "./studio-image-export-view-scope";
 import type { PageState } from "../studio-page-state";
 import { runStudioImageLayerExport, type StudioImageLayerExportRuntimeInput } from "./studio-image-layer-export-runtime";
 
@@ -6,6 +7,7 @@ const page: PageState = { id: "page", elements: [], canvasH: 500, bg: "#fff", bg
 function host(): StudioImageLayerExportRuntimeInput {
   return {
     title: "원고", selectedId: "selected", masterEditMode: false,
+    viewScope: createStudioImageExportViewScopeTracker().capture(() => true),
     ensureSharedDocumentAvailableForExport: vi.fn(() => true),
     preparePage: vi.fn(async () => ({ page, assertCurrent: vi.fn() })),
     preserveStudioViewBeforeCapture: vi.fn(), setSelectedId: vi.fn(),

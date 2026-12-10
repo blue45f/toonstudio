@@ -1,4 +1,4 @@
-import { STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../inspector/studio-inspector-image-tool-channel";
+import { registerStudioImageToolRequest, STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../inspector/studio-inspector-image-tool-channel";
 
 /**
  * 그림 레이어 AI 지우기·채우기·넓히기 대화 상자를 여는 요청(REA 8회차).
@@ -49,6 +49,7 @@ const listeners = new Set<() => void>();
 
 function setPending(next: StudioFreeLayerEditPendingRequest | null): void {
   pending = next;
+  if (next) registerStudioImageToolRequest(next);
   for (const listener of listeners) listener();
 }
 
@@ -75,14 +76,15 @@ export function takeStudioFreeLayerEditRequest(now = Date.now()): StudioFreeLaye
 export function requestStudioFreeLayerEdit(
   mode: StudioFreeLayerEditMode,
   now = Date.now(),
+  options: { readonly wakeInspector?: boolean } = {},
 ): { readonly outcome: StudioFreeLayerEditOpenOutcome; readonly reason?: string } {
   setPending({ mode, at: now });
   if (typeof window === "undefined") return { outcome: "unhandled" };
   const detail: StudioFreeLayerEditOpenDetail = { mode };
   window.dispatchEvent(new CustomEvent<StudioFreeLayerEditOpenDetail>(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, { detail }));
   let outcome = detail.outcome ?? "unhandled";
-  if (outcome === "opened") wakeStudioImageToolInspector({ primary: "properties", image: "quick" });
-  else if (outcome !== "unsupported" && wakeStudioImageToolInspector() && outcome === "unhandled") outcome = "opening";
+  if (options.wakeInspector !== false && outcome === "opened") wakeStudioImageToolInspector({ primary: "properties", image: "quick" });
+  else if (options.wakeInspector !== false && outcome !== "unsupported" && wakeStudioImageToolInspector() && outcome === "unhandled") outcome = "opening";
   if (outcome === "unsupported") setPending(null);
   return detail.reason ? { outcome, reason: detail.reason } : { outcome };
 }

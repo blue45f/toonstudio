@@ -1,3 +1,4 @@
+import { createStudioImageExportViewScopeTracker, type StudioImageExportViewScope } from "../export/studio-image-export-view-scope";
 import { runStudioImageLayerExport } from "../export/studio-image-layer-export-runtime";
 import type { StudioImageLayerExportOptions, StudioImageLayerExportResult } from "../export/studio-image-layer-export-contract";
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
@@ -48,6 +49,8 @@ export interface StudioRasterExportOrchestrationInput {
   readonly masterElements?: readonly El[];
   readonly getMasterElements?: () => readonly El[];
   readonly getDocumentGeneration?: () => number;
+  readonly getImageExportScopeKey?: () => string;
+  readonly imageExportViewScope?: StudioImageExportViewScope;
   readonly captureSkiaDocumentForExport?: typeof import(
     "./studio-skia-document-export"
   )["captureStudioSkiaDocumentForExport"];
@@ -108,7 +111,7 @@ export function createStudioRasterExportOrchestration({
   pages,
   masterElements = [],
   getMasterElements,
-  getDocumentGeneration,
+  getDocumentGeneration, getImageExportScopeKey, imageExportViewScope,
   captureSkiaDocumentForExport,
   currentPageId,
   selectedId,
@@ -699,11 +702,16 @@ export function createStudioRasterExportOrchestration({
   }
 
   return {
-    exportCurrentPageImageAssets: (options) => runStudioImageLayerExport({
-      title, sourceWorkId, selectedId, masterEditMode, ensureSharedDocumentAvailableForExport,
-      preparePage: () => capturePage(activePage), preserveStudioViewBeforeCapture,
-      setSelectedId, setMasterEditMode, setIsExporting,
-    }, options),
+    exportCurrentPageImageAssets: (options) => {
+      const viewScope = imageExportViewScope ?? createStudioImageExportViewScopeTracker(
+        getImageExportScopeKey ?? (() => JSON.stringify([sourceWorkId, currentPageId])),
+      ).capture(() => true);
+      return runStudioImageLayerExport({
+        title, sourceWorkId, selectedId, masterEditMode, ensureSharedDocumentAvailableForExport,
+        preparePage: () => capturePage(activePage), preserveStudioViewBeforeCapture,
+        setSelectedId, setMasterEditMode, setIsExporting, viewScope,
+      }, options);
+    },
     handleExportPresetSlices,
     handleDownload,
     exportCurrentPageToRasterInterchange,

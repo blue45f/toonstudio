@@ -1,4 +1,4 @@
-import { STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../inspector/studio-inspector-image-tool-channel";
+import { registerStudioImageToolRequest, STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COPY, wakeStudioImageToolInspector } from "../inspector/studio-inspector-image-tool-channel";
 
 /**
  * 그림 레이어 "채우기·선화" 탭의 선화 정리·자동 채색 힌트를 여는 요청(REA 8 studio-free-image-layer-edit-request.ts·
@@ -51,6 +51,7 @@ const listeners = new Set<() => void>();
 
 function setPending(next: StudioImageFillToolPendingRequest | null): void {
   pending = next;
+  if (next) registerStudioImageToolRequest(next);
   for (const listener of listeners) listener();
   if (!next) return;
   // 아무도 꺼내지 않은 요청(그림을 고르지 않음·듣는 곳 없음)은 60초가 지나면 지운다.
@@ -83,14 +84,15 @@ export function takeStudioImageFillToolRequest(tool: StudioImageFillTool, now = 
 export function requestStudioImageFillToolOpen(
   tool: StudioImageFillTool,
   now = Date.now(),
+  options: { readonly wakeInspector?: boolean } = {},
 ): { readonly outcome: StudioImageFillToolOpenOutcome; readonly reason?: string } {
   setPending({ tool, at: now });
   if (typeof window === "undefined") return { outcome: "unhandled" };
   const detail: StudioImageFillToolOpenDetail = { tool };
   window.dispatchEvent(new CustomEvent<StudioImageFillToolOpenDetail>(STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, { detail }));
   let outcome = detail.outcome ?? "unhandled";
-  if (outcome === "opened") wakeStudioImageToolInspector({ primary: "properties", image: tool === "reference-palette" ? "quick" : "fill" });
-  else if (outcome !== "unsupported" && wakeStudioImageToolInspector() && outcome === "unhandled") outcome = "opening";
+  if (options.wakeInspector !== false && outcome === "opened") wakeStudioImageToolInspector({ primary: "properties", image: tool === "reference-palette" ? "quick" : "fill" });
+  else if (options.wakeInspector !== false && outcome !== "unsupported" && wakeStudioImageToolInspector() && outcome === "unhandled") outcome = "opening";
   if (outcome === "unsupported") setPending(null);
   return detail.reason ? { outcome, reason: detail.reason } : { outcome };
 }

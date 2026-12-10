@@ -1,6 +1,6 @@
-import { useStudioInspectorImageToolRequests } from "./inspector/useStudioInspectorImageToolRequests";
 import { useEffect, useMemo, useState } from "react";
 
+import { useStudioInspectorImageToolRequests } from "./inspector/useStudioInspectorImageToolRequests";
 import { adjustStudioBrushSize } from "./brush/studio-draw-ux";
 import {
   STUDIO_SUB_TOOL_PALETTE_DEFAULT_CATEGORY_ID,
@@ -58,6 +58,7 @@ export type StudioInspectorAsideModel = StudioInspectorAsideProps &
       import("react").SetStateAction<boolean>
     >;
     activeImageInspectorTab: StudioImageInspectorSection | null;
+    requestedImageTool: StudioImageInspectorSection | null;
     imageInspectorRouteWithoutImageSelection: boolean;
     inspectorTransientState: StudioInspectorTransientState;
     inspectorTransientOwners: ReturnType<typeof studioInspectorTransientOwners>;
@@ -524,12 +525,12 @@ export function useStudioInspectorAsideModel(
     };
   }, [inspectorLayout, changeInspectorLayout]);
 
-  useStudioInspectorImageToolRequests({
+  const requestedImageTool = useStudioInspectorImageToolRequests({
     selected, masterEditMode, groups, reviewLocked: activeSurfaceReviewLocked,
     collaborationLocked: collaborationDocumentLocked, readable: Boolean(selectedReadableImageSource),
-    workAssetReason: selectedWorkAssetDestructiveEditReason, drawing: inspectorDrawing,
-    panelOpen: visibleRightPanelOpen, layout: inspectorLayout, filterAvailable: rasterAvailability("filter").entry.enabled,
-    setTool, setRightPanelOpen, changeInspectorLayout, announce: announceDrawingShortcut,
+    workAssetReason: selectedWorkAssetDestructiveEditReason, filterAvailable: rasterAvailability("filter").entry.enabled,
+    drawing: inspectorDrawing, panelOpen: visibleRightPanelOpen, layout: inspectorLayout,
+    setTool, setRightPanelOpen, changeInspectorLayout, onAnnounce: announceDrawingShortcut,
   });
 
   const shouldMountImageInspectorTab = (tab: StudioImageInspectorSection) =>
@@ -565,6 +566,7 @@ export function useStudioInspectorAsideModel(
     unselectedImageToolsVisible,
     setUnselectedImageToolsVisible,
     activeImageInspectorTab,
+    requestedImageTool,
     imageInspectorRouteWithoutImageSelection,
     inspectorTransientState,
     inspectorTransientOwners,

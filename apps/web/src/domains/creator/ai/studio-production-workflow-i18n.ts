@@ -23,6 +23,8 @@ const COPY: ReadonlyArray<readonly [string, string, string]> = [
   ["lighting", "광원·노멀맵 편집", "Edit lights and normal map"],
   ["retouch", "영역 지우기·보완", "Erase and retouch an area"],
   ["lightingOpened", "선택한 그림의 광원·노멀맵 편집을 열었어요.", "Opened light and normal-map editing for the selected image."],
+  ["selectImage", "캔버스에서 그림 레이어를 먼저 골라 주세요. 고른 뒤 이 도구를 다시 눌러 주세요.", "Select an image layer on the canvas, then choose this tool again."],
+  ["openingInspector", "그림 도구 패널을 여는 중이에요.", "Opening the image tools panel."],
   ["masterEdit", "마스터 편집을 끝내면 사용할 수 있어요.", "Finish editing the master page to use these tools."],
 ];
 

@@ -209,7 +209,7 @@ describe("Studio ToolBelt content module boundary", () => {
     expect(toolBelt.source).not.toContain('"use no memo"');
   });
 
-  it("preserves all 81 stable handlers without key drift", () => {
+  it("preserves all 82 stable handlers including the image inspector route", () => {
     const page = moduleShape("./StudioCuttoonEditorHost.tsx");
     const toolBelt = moduleShape("./StudioToolBeltContent.tsx");
     const handlerNames = propertyNames(
@@ -233,9 +233,10 @@ describe("Studio ToolBelt content module boundary", () => {
     // 81 = 80 + 로컬 3D 소재 삽입 시 현재 권한과 컷을 확인하는 핸들러.
     // 개수는 변경을 알아차리게 하는 래칫이고, 계약 본체는 선언된 핸들러와 호스트가 배선한 핸들러가
     // 정확히 같다는 아래 동등 단언이다.
-    expect(handlerNames).toHaveLength(81);
-    expect(wiredHandlerNames).toHaveLength(81);
+    expect(handlerNames).toHaveLength(82);
+    expect(wiredHandlerNames).toHaveLength(82);
     expect(wiredHandlerNames).toEqual(handlerNames);
+    expect(handlerNames).toContain("openInspectorRoute");
     expect(handlerNames).toContain("onSavedLocalAsset");
     expect(handlerNames).toContain("insertSavedBg3dMaterial");
     expect(handlerNames).toContain("cancelSuggestDialogueLines");

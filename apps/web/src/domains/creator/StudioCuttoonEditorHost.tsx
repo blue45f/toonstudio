@@ -503,6 +503,7 @@ import {
   type StudioInspectorLayout,
   type StudioInspectorRoute,
 } from "./studio-inspector-layout";
+import { openStudioInspectorRouteSurface } from "./studio-inspector-route-open";
 import { resolveStudioInteractiveThreeDSurfaceAdmission } from "./studio-interactive-3d-surface";
 import { clampIsometricCellSize, setStudioGuideLattice, STUDIO_GUIDE_LATTICE_EVENT, studioGuideLatticeForDocument, type IsometricAxisRay, type StudioGuideLattice } from "./studio-isometric-grid";
 import type { ImageFilterFields } from "./render/studio-konva-filter-fields";
@@ -3107,15 +3108,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     route: StudioInspectorRoute,
     mobileSheetTarget: StudioMobileSheet | null = isMobile ? "props" : null
   ) {
-    const returnToSelection = document.activeElement instanceof HTMLElement
-      && document.activeElement.matches('[data-studio-selection-properties-trigger="true"]');
-    selectInspectorRoute(route);
-    setRightPanelOpenWithOverride(true);
-    if (mobileSheetTarget !== null) {
-      scheduleMobileSheet(mobileSheetTarget, () => {
-        if (mobileSheetTarget === "props") mobileInspectorSelectionReturnFocusRef.current = returnToSelection;
-      });
-    }
+    openStudioInspectorRouteSurface({
+      editor: studioRootRef.current, route, mobileSheetTarget, selectRoute: selectInspectorRoute,
+      setRightPanelOpen: setRightPanelOpenWithOverride, scheduleMobileSheet,
+      setSelectionReturnFocus: (value) => { mobileInspectorSelectionReturnFocusRef.current = value; },
+    });
   }
   // 데스크톱으로 넘어가면 열린 바텀시트를 닫아 다시 모바일로 줄였을 때 시트가 떠 있지 않게 한다.
   useEffect(() => {
@@ -19838,7 +19835,7 @@ function clearSelectionForEdit() {
   ), [openStudioQuickActionsAt, quickActionsOpen, workspaceControlSide]);
 
   const rasterExportOrchestration = useStudioRasterExportOrchestration({
-    activePage, pages, masterElements: master.elements, getMasterElements: () => captureCommitRef.current.master.elements, getDocumentGeneration: () => studioRevisionProjectGenerationRef.current, currentPageId,
+    activePage, pages, masterElements: master.elements, getMasterElements: () => captureCommitRef.current.master.elements, getDocumentGeneration: () => studioRevisionProjectGenerationRef.current, getImageExportScopeKey: () => JSON.stringify([autosaveKey, currentPageIdRef.current, collaborationAccessRef.current.accessGeneration, studioProjectDocumentSessionScopeRef.current]), currentPageId,
     masterEditMode,
     exportTransparent,
     exportFormat,
@@ -20854,7 +20851,7 @@ function clearSelectionForEdit() {
     onShareAsset,
     onUploadAsset, onSavedLocalAsset: () => { void loadAssetsList(); },
     onUseSharedAsset,
-    openFeatureTutorial,
+    openFeatureTutorial, openInspectorRoute,
     pendingTextAiProviderContext,
     redo,
     rememberColor,

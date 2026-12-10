@@ -20,6 +20,7 @@ import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status
 import { StudioCuttoonEditorSessionDialogs } from "./StudioCuttoonEditorSessionDialogs";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
+import { useStudioCompactInspectorOpen } from "../studio-inspector-route-open";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "./studio-cinematic-canvas-v4.css";
@@ -37,6 +38,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
   const isTablet = useIsTablet();
   const phoneMobile = s.isMobile && !isTablet;
   const clarity = useStudioDrawingClarity(), compact = clarity?.active === true && !phoneMobile;
+  useStudioCompactInspectorOpen(s.studioRootRef, compact, clarity);
   const [pinnedToolHost, setPinnedToolHost] = useState<HTMLDivElement | null>(null);
   const compactViewport = useMediaQuery("(max-width: 1279px)");
   const [compactBrushPanelWidth, setCompactBrushPanelWidth] = useState(224);

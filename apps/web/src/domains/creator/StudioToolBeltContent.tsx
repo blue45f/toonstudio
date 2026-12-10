@@ -225,6 +225,7 @@ export interface StudioToolBeltContentHandlers {
   onUploadAsset: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
   onUseSharedAsset: (asset: SharedAssetCatalogItem) => Promise<void>;
   openFeatureTutorial: (tutorialId?: string | null) => void;
+  openInspectorRoute: (route: import("./studio-inspector-layout").StudioInspectorRoute) => void;
   pendingTextAiProviderContext: () => import( "./ai/studio-ai-provenance-recorder").StudioAiOperationProviderContext;
   redo: () => void;
   rememberColor: (c: string) => void;

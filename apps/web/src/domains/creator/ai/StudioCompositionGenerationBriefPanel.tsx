@@ -79,7 +79,7 @@ const COPY = Object.freeze({
 
 const SECTION_CLASS = "space-y-2 text-xs text-fg-2";
 const TITLE_CLASS = "flex flex-wrap items-center gap-1.5 text-sm font-bold text-fg";
-const ACTION_CLASS = buttonClass({ size: "sm", variant: "outline", className: "text-xs" });
+const ACTION_CLASS = buttonClass({ size: "sm", variant: "outline", className: "min-h-11 min-w-11 whitespace-normal text-xs" });
 
 export function StudioCompositionGenerationBriefPanel(
   props: StudioCompositionGenerationBriefPanelProps,
