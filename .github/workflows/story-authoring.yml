@@ -79,8 +79,11 @@ jobs:
     env:
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
-      - name: 브라우저 저장 경로 설정
-        run: printf 'PLAYWRIGHT_BROWSERS_PATH=%s/story-authoring-browsers\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: 실행기 임시 브라우저 경로 준비
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'PLAYWRIGHT_BROWSERS_PATH=%s/story-authoring-browsers\n' "${RUNNER_TEMP:?실행기 임시 경로가 없습니다.}" >> "${GITHUB_ENV:?GitHub 환경변수 파일이 없습니다.}"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
