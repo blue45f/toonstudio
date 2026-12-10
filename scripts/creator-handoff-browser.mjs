@@ -17,7 +17,8 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 import AxeBuilder from "@axe-core/playwright";
 import { installStudioOfflinePreviewFixture } from "./lib/studio-offline-preview-fixture.mjs";
-import { installWorkflowBoundary, runModelerHandoff, runMotionWorkflow } from "./lib/creator-handoff-workflow-browser.mjs";
+import { installWorkflowBoundary, readWorkflowLibraryState, runModelerHandoff, runMotionWorkflow } from "./lib/creator-handoff-workflow-browser.mjs";
+import { classifyControlOverlaps, classifyLibraryPassiveCleanup } from "./lib/creator-handoff-browser-evidence.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const fixtureFile = join(root, "e2e/fixtures/creator-handoff-browser.tsx");
@@ -90,17 +91,25 @@ async function timeout(promise, message, milliseconds = 30000) {
 function installObservation() {
   const workers = []; const encoders = []; const bitmaps = []; let sequence = 0;
   const libraryRequests = []; const libraryLifecycle = [];
+  const documentId = crypto.randomUUID();
   const stamp = () => ({ at: Date.now(), readyState: document.readyState, visibility: document.visibilityState });
   const nativeFetch = window.fetch;
   window.fetch = function observedFetch(...args) {
     const [input, init] = args;
+    // 제품 apiFetch의 문자열 URL과 평범한 data init만 관찰한다. getter나 Request를 먼저 읽지 않는다.
+    if (typeof input !== "string" || init != null && Object.getPrototypeOf(init) !== Object.prototype) return Reflect.apply(nativeFetch, this, args);
+    const method = init == null ? undefined : Object.getOwnPropertyDescriptor(init, "method");
+    const signalProperty = init == null ? undefined : Object.getOwnPropertyDescriptor(init, "signal");
+    if (method && !("value" in method) || signalProperty && !("value" in signalProperty)) return Reflect.apply(nativeFetch, this, args);
+    if (signalProperty?.value != null && !(signalProperty.value instanceof AbortSignal)) return Reflect.apply(nativeFetch, this, args);
     let url;
-    try { url = new URL(input instanceof Request ? input.url : String(input), location.href); }
+    try { url = new URL(input, location.href); }
     catch { return Reflect.apply(nativeFetch, this, args); }
     if (url.origin !== location.origin || !["/api/me", "/api/me/merge"].includes(url.pathname)) return Reflect.apply(nativeFetch, this, args);
-    const entry = { id: libraryRequests.length + 1, path: url.pathname, method: init?.method ?? (input instanceof Request ? input.method : "GET"), started: stamp() };
+    const entry = { id: libraryRequests.length + 1, path: url.pathname, method: method?.value ?? "GET", hasQuery: Boolean(url.search),
+      documentId, documentPath: location.pathname, documentProjectId: new URL(location.href).searchParams.get("projectId"), inputKind: "string-with-data-init", started: stamp() };
     libraryRequests.push(entry);
-    const signal = init?.signal ?? (input instanceof Request ? input.signal : null);
+    const signal = signalProperty?.value;
     const observeAbort = () => { entry.abort = { ...stamp(), name: signal?.reason?.name ?? null, stack: new Error("서재 요청 AbortSignal 관찰").stack }; };
     if (signal?.aborted) observeAbort(); else signal?.addEventListener("abort", observeAbort, { once: true });
     // 원래 fetch·signal·응답을 그대로 전달하고 취소 원인만 관찰한다.
@@ -132,7 +141,7 @@ function installObservation() {
       const close = bitmap.close.bind(bitmap); bitmap.close = () => { entry.closed = true; close(); }; return bitmap;
     });
   }
-  window.creatorHandoffObservation = { library: () => ({ requests: libraryRequests, lifecycle: libraryLifecycle }), snapshot: () => ({
+  window.creatorHandoffObservation = { library: () => ({ documentId, requests: libraryRequests, lifecycle: libraryLifecycle }), snapshot: () => ({
     workers: workers.map((worker) => ({ ...worker })), encoders: encoders.map((encoder) => ({ state: encoder.state })), bitmaps: bitmaps.map((bitmap) => ({ ...bitmap })),
     nativeWorker: true, nativeVideoEncoder: typeof window.VideoEncoder === "function",
   }) };
@@ -279,29 +288,67 @@ async function capture(page, result, state, selector) {
     const scope = document.querySelector(scopeSelector); if (!scope) throw new Error("검증 화면 범위가 없습니다.");
     const visible = (node) => { const rect = node.getBoundingClientRect();
       return rect.width > 1 && rect.height > 1 && node.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && !node.closest("[hidden]"); };
+    const bounds = (box) => ({ left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height });
+    const clippingAncestors = (target) => {
+      const branch = []; for (let node = target; node; node = node.parentElement) branch.push({ node, style: getComputedStyle(node) });
+      return branch.slice(1).flatMap(({ node, style }, index) => {
+        const clipsX = /^(auto|scroll|hidden|clip)$/u.test(style.overflowX); const clipsY = /^(auto|scroll|hidden|clip)$/u.test(style.overflowY);
+        if (!clipsX && !clipsY) return [];
+        const rect = node.getBoundingClientRect(); let scaleX = 1; let scaleY = 1; let geometrySupported = true;
+        for (const ancestor of branch.slice(index + 1)) {
+          if (ancestor.style.perspective !== "none" || !["1", "normal", ""].includes(ancestor.style.zoom)) geometrySupported = false;
+          if (!["none", ""].includes(ancestor.style.scale) || !["none", ""].includes(ancestor.style.rotate) || !["none", ""].includes(ancestor.style.offsetPath)) geometrySupported = false;
+          if (ancestor.style.transform === "none") continue;
+          const matrix = new DOMMatrixReadOnly(ancestor.style.transform);
+          if (!matrix.is2D || matrix.b !== 0 || matrix.c !== 0 || matrix.a <= 0 || matrix.d <= 0) geometrySupported = false;
+          else { scaleX *= matrix.a; scaleY *= matrix.d; }
+        }
+        const positioned = branch.slice(0, index + 1).some((entry) => ["fixed", "absolute"].includes(entry.style.position));
+        const viewport = node === document.documentElement || node === document.body || node === document.scrollingElement;
+        const nonzeroClipMargin = (style.overflowX === "clip" || style.overflowY === "clip") && !/^(0|0px)$/u.test(style.overflowClipMargin);
+        const reason = viewport ? "document-viewport-not-clipped-for-full-page" : positioned ? "positioned-descendant-containing-block-unproven"
+          : !geometrySupported ? "transform-or-zoom-geometry-unproven" : nonzeroClipMargin ? "overflow-clip-margin-unproven" : "overflow-client-box";
+        const applied = reason === "overflow-client-box" && node.clientWidth > 0 && node.clientHeight > 0;
+        const left = rect.left + node.clientLeft * scaleX; const top = rect.top + node.clientTop * scaleY;
+        return [{ tag: node.tagName.toLowerCase(), id: node.id || null, className: node.className, overflowX: style.overflowX, overflowY: style.overflowY,
+          position: style.position, transform: style.transform, scale: style.scale, rotate: style.rotate, translate: style.translate, offsetPath: style.offsetPath,
+          rect: bounds(rect), clientLeft: node.clientLeft, clientTop: node.clientTop,
+          clientWidth: node.clientWidth, clientHeight: node.clientHeight, scaleX, scaleY,
+          clientBox: { left, top, right: left + node.clientWidth * scaleX, bottom: top + node.clientHeight * scaleY },
+          scrollLeft: node.scrollLeft, scrollTop: node.scrollTop, scrollWidth: node.scrollWidth, scrollHeight: node.scrollHeight,
+          appliedX: applied && clipsX, appliedY: applied && clipsY, reason }];
+      });
+    };
     const seen = new Set();
     const controls = [...scope.querySelectorAll("button,input,select,textarea,summary,a[href]")].flatMap((node) => {
       const label = node.matches("input[type=checkbox],input[type=radio],input[type=file]") ? [...(node.labels || [])].find(visible) : null;
       const target = label || node; if (!visible(target) || seen.has(target)) return []; seen.add(target);
       const rect = target.getBoundingClientRect();
+      const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      const centerInViewport = center.x >= 0 && center.y >= 0 && center.x < innerWidth && center.y < innerHeight;
+      const hit = centerInViewport ? document.elementFromPoint(center.x, center.y) : null;
       return [{ target, node, text: (node.getAttribute("aria-label") || target.textContent || node.getAttribute("type") || "").trim().slice(0, 100),
         width: rect.width, height: rect.height, left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom,
+        rawRect: bounds(rect), clippingAncestors: clippingAncestors(target),
+        rawCenterHit: { ...center, inViewport: centerInViewport, hitTarget: hit ? target === hit || target.contains(hit) : null,
+          topElement: hit ? { tag: hit.tagName.toLowerCase(), id: hit.id || null, className: hit.className } : null },
         source: target === node ? "control" : "associated-label" }];
     });
-    const overlaps = [];
-    controls.forEach((one, index) => controls.slice(index + 1).forEach((two) => {
+    const rawOverlaps = [];
+    controls.forEach((one, index) => controls.slice(index + 1).forEach((two, offset) => {
       if (one.target.contains(two.target) || two.target.contains(one.target)) return;
       const width = Math.min(one.right, two.right) - Math.max(one.left, two.left);
       const height = Math.min(one.bottom, two.bottom) - Math.max(one.top, two.top);
-      if (width > 1 && height > 1) overlaps.push({ first: one.text, second: two.text, width, height });
+      if (width > 1 && height > 1) rawOverlaps.push({ first: one.text, second: two.text, firstIndex: index, secondIndex: index + offset + 1, width, height });
     }));
-    const targets = controls.map(({ text, width, height, left, top, right, bottom, source }) => ({ text, width, height, left, top, right, bottom, source }));
+    const targets = controls.map((control) => Object.fromEntries(Object.entries(control).filter(([key]) => key !== "target" && key !== "node")));
     return { theme: document.documentElement.dataset.designTheme, overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
       wordBreak: getComputedStyle(scope).wordBreak, touchTargets: targets,
-      smallTargets: targets.filter((target) => target.width < 43.5 || target.height < 43.5), overlaps,
+      smallTargets: targets.filter((target) => target.width < 43.5 || target.height < 43.5), rawOverlaps,
       brokenImages: [...document.images].filter(visible).filter((image) => !image.complete || image.naturalWidth === 0).map((image) => image.alt),
       clippedButtons: controls.filter(({ node }) => node.tagName === "BUTTON" && node.scrollWidth > node.clientWidth + 1).map(({ text }) => text) };
   }, selector);
+  Object.assign(facts, classifyControlOverlaps(facts.touchTargets, facts.rawOverlaps));
   const screenshot = `${result.key}-${state}.png`;
   result.capturePhase.operation = "screenshot";
   await page.screenshot({ path: join(output, screenshot), fullPage: true });
@@ -354,15 +401,17 @@ async function runProfile(profile) {
     return requestRoute.fallback();
   });
   const fixture = await installStudioOfflinePreviewFixture(context, base);
-  const workflowBoundary = await installWorkflowBoundary(context, base, result);
   let closingContext = false; let lastNetworkActivity = Date.now();
   const pendingRequests = new Set(); const requestEntries = new WeakMap();
+  const workflowBoundary = await installWorkflowBoundary(context, base, result, (request) => requestEntries.get(request)?.id ?? null);
   const fixturePaths = new Set(["/api/health/capabilities", "/api/auth/session", "/api/studio-realtime/tickets", "/api/me", "/api/me/merge", "/api/studio-ai/media/status", "/api/studio-ai/motion/requests"]);
   const phase = () => ({ at: Date.now(), step: result.activePhase ?? null, capture: result.capturePhase ? { ...result.capturePhase } : null });
   const documentPath = (request) => { try { return new URL(request.frame().url()).pathname; } catch { return null; } };
+  const documentProjectId = (request) => { try { return new URL(request.frame().url()).searchParams.get("projectId"); } catch { return null; } };
   context.on("request", (request) => {
     const url = new URL(request.url()); if (url.origin !== base || !fixturePaths.has(url.pathname)) return;
-    const entry = { id: result.requestLedger.length + 1, path: url.pathname, method: request.method(), hasQuery: Boolean(url.search), documentPath: documentPath(request), started: phase() };
+    const entry = { id: result.requestLedger.length + 1, path: url.pathname, method: request.method(), hasQuery: Boolean(url.search), documentPath: documentPath(request),
+      documentProjectId: documentProjectId(request), started: phase() };
     result.requestLedger.push(entry); requestEntries.set(request, entry); pendingRequests.add(request); lastNetworkActivity = Date.now();
   });
   context.on("response", (response) => { const entry = requestEntries.get(response.request()); if (entry) entry.response = { ...phase(), status: response.status() }; });
@@ -406,7 +455,8 @@ async function runProfile(profile) {
   page.on("pageerror", (error) => result.pageErrors.push(error.stack || error.message));
   page.on("crash", () => { result.rendererCrash = true; });
   page.on("response", (response) => { if (response.status() >= 400) result.failedResponses.push({ url: response.url(), path: new URL(response.url()).pathname, method: response.request().method(), status: response.status() }); });
-  page.on("requestfailed", (request) => result.failedRequests.push({ path: new URL(request.url()).pathname, method: request.method(), documentPath: documentPath(request), error: request.failure()?.errorText, expected: expectedAborts.get(request) ?? null, ...phase() }));
+  page.on("requestfailed", (request) => result.failedRequests.push({ requestId: requestEntries.get(request)?.id ?? null,
+    path: new URL(request.url()).pathname, method: request.method(), documentPath: documentPath(request), error: request.failure()?.errorText, expected: expectedAborts.get(request) ?? null, ...phase() }));
   page.on("worker", (worker) => { const entry = { url: worker.url(), closed: false }; const closed = deferred();
     result.dedicatedWorkers.push(entry); workerClosures.push({ entry, closed: closed.promise });
     worker.on("close", () => { entry.closed = true; closed.resolve(); }); });
@@ -511,7 +561,10 @@ async function runProfile(profile) {
     try { await drainFixtureRequests(); }
     catch (error) { result.fixtureDrain.error = error.stack || String(error); result.fixtureDrain.pendingIds = [...pendingRequests].map((request) => requestEntries.get(request)?.id); }
     if (!page.isClosed()) {
-      try { result.libraryBrowserObservation = await page.evaluate(() => window.creatorHandoffObservation?.library()); }
+      try {
+        result.libraryBrowserObservation = await page.evaluate(() => window.creatorHandoffObservation?.library());
+        result.libraryFinalState = await readWorkflowLibraryState(page);
+      }
       catch (error) { result.libraryObservationError = error.stack || String(error); }
     }
     result.activePhase = "profile-cleanup"; closingContext = true;
@@ -522,9 +575,16 @@ async function runProfile(profile) {
     result.expectedOfflineResponses = result.failedResponses.filter((entry) => entry.status === 401 && fixture.responses.some((expected) => expected.url === entry.url && expected.method === entry.method && expected.status === entry.status)
       && !fixture.unexpectedResponses.some((unexpected) => unexpected.url === entry.url));
     result.unexpectedResponses = result.failedResponses.filter((entry) => !result.expectedOfflineResponses.includes(entry));
+    result.libraryCleanupClassification = classifyLibraryPassiveCleanup(result);
+    if (result.libraryCleanupClassification.matched) {
+      // 원시 error·expected·시각은 유지한다. 모든 근거가 일치한 requestId 한 건에만 별도 주석을 붙인다.
+      const failure = result.failedRequests.find((entry) => entry.requestId === result.libraryCleanupClassification.requestId);
+      failure.expectedLifecycleCancellation = { kind: result.libraryCleanupClassification.kind, requestId: failure.requestId,
+        replayRequestId: result.libraryCleanupClassification.replayRequestId, rawFailurePreserved: true };
+    }
     result.strictErrorsZero = !result.setupError && !result.rendererCrash && !result.unexpectedPageClosure && !result.unexpectedContextClosure && !result.fixtureDrain.error
       && !result.pageErrors.length && !result.unexpectedConsole.length && !result.unexpectedResponses.length
-      && !result.failedRequests.some((entry) => !entry.expected) && !result.blockedRequests.length && !fixture.unexpectedResponses.length
+      && !result.failedRequests.some((entry) => !entry.expected && !entry.expectedLifecycleCancellation) && !result.blockedRequests.length && !fixture.unexpectedResponses.length
       && !result.warnings.some((entry) => /fake worker/iu.test(entry.message));
     result.passed = result.strictErrorsZero && result.checks.length === 11 && result.checks.every((check) => check.passed) && result.states.every((state) => state.passed);
     await flush();

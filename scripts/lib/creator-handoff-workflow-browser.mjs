@@ -13,7 +13,7 @@ const emptyLibraryBody = (value) => value !== null && typeof value === "object" 
 const readMotionState = (page) => page.evaluate(({ owner, project, key }) => window.creatorWorkflowBrowser.readMotionState(owner, project, key), { owner: OWNER, project: PROJECT, key: KEY });
 
 /** 정확히 지정한 합성 세션과 한 번의 접수 응답만 제공한다. 외부 제공자에게 요청하지 않는다. */
-export async function installWorkflowBoundary(context, base, result) {
+export async function installWorkflowBoundary(context, base, result, requestId) {
   const evidence = { mode: "synthetic-account-empty-library-and-one-motion-receipt", accountId: OWNER, realAuthentication: false, providerCalled: false,
     realCharge: false, requests: [], receiptErrors: [], sessionResponses: 0, offlineInferenceResponses: 0, libraryResponses: [], libraryErrors: [] };
   result.workflowBoundary = evidence;
@@ -38,15 +38,18 @@ export async function installWorkflowBoundary(context, base, result) {
         assert.ok(document.origin === base && document.pathname === "/studio/generate" && document.searchParams.get("projectId") === PROJECT, "합성 모션 작품의 초기화여야 합니다.");
         assert.ok(!url.search && request.method() === (merge ? "POST" : "GET"), "서재 fixture의 경로·메서드·쿼리가 다릅니다.");
         assert.ok(!request.headers().authorization && !request.headers()["x-user-id"], "실제 인증 헤더는 서재 fixture에서 사용할 수 없습니다.");
-        const owner = await request.frame().evaluate(() => JSON.parse(sessionStorage.getItem("toonstudio-auth-session") ?? "null")?.user?.id);
-        assert.ok(owner === OWNER, "지정한 합성 계정의 초기화여야 합니다.");
+        const identity = await request.frame().evaluate(() => ({ owner: JSON.parse(sessionStorage.getItem("toonstudio-auth-session") ?? "null")?.user?.id,
+          documentId: window.creatorHandoffObservation?.library().documentId }));
+        assert.ok(identity.owner === OWNER, "지정한 합성 계정의 초기화여야 합니다.");
         if (merge) {
           assert.ok(/^application\/json(?:\s*;|$)/iu.test(request.headers()["content-type"] ?? ""), "빈 서재 병합은 JSON 요청이어야 합니다.");
           assert.ok((request.postDataBuffer()?.byteLength ?? Infinity) <= 2048 && emptyLibraryBody(request.postDataJSON()), "StoreSync의 정확한 빈 서재 여섯 항목만 병합합니다.");
         } else assert.equal(request.postData(), null, "서재 조회에는 요청 본문이 없어야 합니다.");
         // StoreSync의 HydratePayload 계약을 사용한다. 실제 계정 서재나 서버 병합을 검증하지 않는다.
         const body = { profile: { id: OWNER, name: user.name, image: null, avatar: null, email: null, bio: null, status: "active" }, ...EMPTY_LIBRARY, collectionIdMap: {} };
-        evidence.libraryResponses.push({ path: url.pathname, method: request.method(), accountId: OWNER, empty: true, serverCalled: false, ...(merge ? { body: EMPTY_LIBRARY } : {}) });
+        evidence.libraryResponses.push({ requestId: requestId(request), path: url.pathname, method: request.method(), hasQuery: Boolean(url.search),
+          documentPath: document.pathname, documentProjectId: document.searchParams.get("projectId"), documentId: identity.documentId,
+          accountId: identity.owner, noRealAuthHeaders: true, empty: true, serverCalled: false, ...(merge ? { body: request.postDataJSON() } : {}) });
         return route.fulfill({ status: 200, contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(body) });
       } catch (error) {
         evidence.libraryErrors.push(error.stack || String(error));
@@ -85,6 +88,24 @@ export async function installWorkflowBoundary(context, base, result) {
     },
     allowOneReceipt(prompt) { expectedPrompt = prompt; },
   };
+}
+
+/** 사용자 데이터를 복사하지 않고 실제 저장본의 소유권과 빈 서재 개수만 읽는다. */
+export async function readWorkflowLibraryState(page) {
+  return page.evaluate((owner) => {
+    const state = JSON.parse(localStorage.getItem("toonstudio-store") ?? "null")?.state;
+    const session = JSON.parse(sessionStorage.getItem("toonstudio-auth-session") ?? "null");
+    const safeOwner = (value) => value === owner || value === null ? value : "unexpected-or-missing-owner";
+    const sliceCounts = Object.fromEntries(["ratings", "reads", "subscriptions", "reviews", "likedReviews", "collections"].map((key) => {
+      const value = state?.[key];
+      const valid = key === "collections" ? Array.isArray(value) : value !== null && typeof value === "object" && !Array.isArray(value);
+      return [key, valid ? Object.keys(value).length : null];
+    }));
+    return { documentPath: location.pathname, documentProjectId: new URL(location.href).searchParams.get("projectId"),
+      documentId: window.creatorHandoffObservation?.library().documentId, sessionOwnerId: safeOwner(session?.user?.id),
+      libraryOwnerId: safeOwner(state?.libraryOwnerId), libraryMergeOwnerId: safeOwner(state?.libraryMergeOwnerId),
+      authTokenPresent: Boolean(session?.token), sliceCounts, collectionOutboxCount: Array.isArray(state?.collectionOutbox) ? state.collectionOutbox.length : null };
+  }, OWNER);
 }
 
 export async function runModelerHandoff({ page, base, fixtureModule, result, capture, png }) {
