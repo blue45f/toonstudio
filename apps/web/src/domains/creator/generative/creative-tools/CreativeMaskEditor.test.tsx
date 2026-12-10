@@ -127,4 +127,27 @@ describe("원본 좌표로 그리는 로컬 마스크", () => {
     await act(async () => { delayed.resolve(new Blob(["fixture"], { type: "image/png" })); await delayed.promise; });
     expect(signal?.aborted).toBe(true); expect(ownedImage.getAttribute("src")).toBeNull(); expect(change).toHaveBeenCalledTimes(count);
   });
+  it("사각형 선택도 같은 원본 좌표의 흑백 PNG로 내보내고 키보드로 두 모서리를 지정한다", async () => {
+    const change = vi.fn(); render(<CreativeMaskEditor source={source} onMaskChange={change} allowRectangle />);
+    await screen.findByText("1200 × 800픽셀 · 선택 횟수 0"); const target = canvas();
+    fireEvent.click(screen.getByRole("button", { name: "사각형" })); stroke(target);
+    await waitFor(() => expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ role: "mask" })));
+    const outputCanvas = mocks.encode.mock.calls[0]?.[0]; const output = outputCanvas ? contexts.get(outputCanvas) : undefined;
+    expect(output?.fills).toEqual([{ color: "#000000", bounds: [0, 0, 1200, 800] }, { color: "#ffffff", bounds: [300, 200, 300, 200] }]);
+    expect(output?.context.arc).not.toHaveBeenCalled();
+    fireEvent.keyDown(target, { key: " " });
+    expect(change).toHaveBeenLastCalledWith(null);
+    fireEvent.keyDown(target, { key: "ArrowRight" }); fireEvent.keyDown(target, { key: "ArrowDown" }); fireEvent.keyDown(target, { key: " " });
+    await screen.findByText("1200 × 800픽셀 · 선택 횟수 2");
+    await waitFor(() => expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ role: "mask" })));
+    const secondCanvas = mocks.encode.mock.calls[1]?.[0]; const second = secondCanvas ? contexts.get(secondCanvas) : undefined;
+    expect(second?.fills.at(-1)).toEqual({ color: "#ffffff", bounds: [600, 400, 12, 12] });
+  });
+  it("면적 없는 사각형 클릭은 전체 검정 마스크를 제출하지 않는다", async () => {
+    const change = vi.fn(); render(<CreativeMaskEditor source={source} onMaskChange={change} allowRectangle />);
+    await screen.findByText("1200 × 800픽셀 · 선택 횟수 0"); const target = canvas();
+    fireEvent.click(screen.getByRole("button", { name: "사각형" }));
+    fireEvent.pointerDown(target, { button: 0, pointerId: 1, clientX: 85, clientY: 70 }); fireEvent.pointerUp(target, { pointerId: 1 });
+    expect(change).toHaveBeenLastCalledWith(null); expect(mocks.encode).not.toHaveBeenCalled();
+  });
 });
