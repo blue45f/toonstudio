@@ -147,6 +147,14 @@ export function paintedVrmPropRevisionId(id: string): string {
   return isPaintedPropOriginalId(id) ? `${id}${PAINTED_REVISION_SUFFIX}` : id;
 }
 
+/**
+ * 생성 AI로 만든 에셋을 쓰는 소품 ID인지 알려 준다. 채색 팩은 26종 모두 Meshy AI 산출물이다(팩 폴더
+ * painted-prop-manifest.json의 `rights.aiGenerated`). 권리·출처를 요약하는 화면이 "AI 생성"으로 알리는 근거다.
+ */
+export function isAiGeneratedVrmPropId(id: string): boolean {
+  return paintedVrmPropOriginalId(id) !== id;
+}
+
 /** 원본 정의의 부착 본·앵커·그립·맞춤 프로필을 물려받는 채색 개정 정의. 채색 개정이 없으면 undefined. */
 export function paintedPropRevision(def: PropDef): PropDef | undefined {
   if (!isPaintedPropOriginalId(def.id)) return undefined;

@@ -8,6 +8,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
 
 import { analyzeCharacterEyeHighlightRig } from "../character-platform/runtime/character-eye-highlight-surfaces";
+import { listStudioObjectInsertItems } from "../studio-object-insert-catalog";
 
 import { countDetectedVrmHairMeshes } from "./StudioVrmAvatarForge";
 import { collectStudioVrmCostumeMeshes } from "./studio-vrm-costume-runtime";
@@ -499,6 +500,13 @@ describe("채색 텍스처 소품 팩", () => {
       expect(isStudioVrmPropSelectable(asset.basePropId), asset.basePropId).toBe(false);
       expect(studioVrmPropQualityNotice(asset.basePropId), asset.basePropId).not.toBeNull();
     }
+  });
+
+  it("매니페스트가 AI 생성이라고 밝힌 26종만 3D 삽입 목록에서 생성 AI 에셋으로 표시한다", () => {
+    expect(manifest.rights.aiGenerated).toBe(true);
+    const flagged = listStudioObjectInsertItems().filter((item) => item.aiGenerated);
+    expect(flagged.map((item) => item.sourceId).sort()).toEqual(manifest.assets.map(({ id }) => id).sort());
+    expect(flagged.every((item) => item.kind === "vrm-prop" && item.assetUrl?.startsWith(`${PACK_URL}/`))).toBe(true);
   });
 
   it("브라우저 요청은 커밋된 바이트의 해시로 내용 주소화된다", () => {
