@@ -56,6 +56,7 @@ export function createStudioProductAssetCasStore(options: StudioProductAssetCasO
     fs: options.fs,
     estimator: options.estimator ?? null,
     freshReads: true,
+    validateNewOwnerRefs: true,
     // 잠금이 없어도 기존 바이트는 읽을 수 있지만 어떤 mutation도 무잠금으로 실행하지 않는다.
     mutationRunExclusive: mutationLock(manager),
   });

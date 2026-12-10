@@ -6,6 +6,7 @@ import {
   type StudioAssetCasLockManager,
 } from "./studio-asset-cas-runtime";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
+import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
 
 import type { StudioOpfsFileSystem } from "../studio-opfs-filesystem";
 
@@ -68,10 +69,78 @@ function pausedIndexFileSystem() {
 
 const bytes = (value: string) => new TextEncoder().encode(value);
 const exclusive = { mode: "exclusive" } as const;
+const missingHash = `sha256:${"0".repeat(64)}`;
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("공유 OPFS CAS의 제품 잠금과 최신 색인 읽기", () => {
+  it.each(["색인 누락", "파일 누락", "파일 잘림"] as const)("%s 상태의 새 참조를 거부하고 이전 색인을 보존한다", async (fault) => {
+    const fs = createStudioOpfsMemoryFileSystem();
+    const { manager } = locksFixture();
+    const store = createStudioProductAssetCasStore({ fs, lockManager: manager });
+    const previous = await store.put(bytes("이전 원고"));
+    const incoming = await store.put(bytes("새 원고의 픽셀"));
+    await store.setOwnerRefs("document", [previous.ref.hash]);
+    if (fault === "파일 누락") await fs.remove(incoming.entry.path);
+    if (fault === "파일 잘림") await fs.write(incoming.entry.path, Uint8Array.of(1));
+    const invalid = fault === "색인 누락" ? missingHash : incoming.ref.hash;
+    const before = fs.snapshot();
+
+    await expect(store.setOwnerRefs("document", [previous.ref.hash, invalid])).rejects.toMatchObject({ code: "INTEGRITY_FAILED" });
+    expect(await store.ownerRefs("document")).toEqual([previous.ref.hash]);
+    expect(fs.snapshot()).toEqual(before);
+  });
+
+  it("이미 보호 중인 누락 참조는 같은 문서와 지정한 복구 사본에서만 이어받는다", async () => {
+    const fs = createStudioOpfsMemoryFileSystem();
+    await createStudioOpfsAssetStore({ fs }).setOwnerRefs("legacy-document", [missingHash]);
+    const store = createStudioProductAssetCasStore({ fs, lockManager: locksFixture().manager });
+    await expect(store.setOwnerRefs("unrelated", [missingHash])).rejects.toMatchObject({ code: "INTEGRITY_FAILED" });
+    const next = await store.put(bytes("새 원본"));
+    await store.setOwnerRefs("legacy-document", [missingHash, next.ref.hash]);
+    await store.setOwnerRefs("recovery", [missingHash, next.ref.hash], { retainFromOwner: "legacy-document" });
+    expect(await store.ownerRefs("recovery")).toEqual([missingHash, next.ref.hash]);
+    await store.setOwnerRefs("legacy-document", []);
+    expect(await store.ownerRefs("recovery")).toEqual([missingHash, next.ref.hash]);
+  });
+
+  it("파일 확인과 참조 저장 사이에 다른 인스턴스의 회수가 끼어들지 못한다", async () => {
+    const disk = createStudioOpfsMemoryFileSystem();
+    const entered = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    let observedPath: string | undefined;
+    const fs: StudioOpfsFileSystem = {
+      ...disk,
+      async size(path) {
+        if (path === observedPath) {
+          observedPath = undefined;
+          entered.resolve();
+          await resume.promise;
+        }
+        return disk.size(path);
+      },
+    };
+    const locks = locksFixture();
+    const first = createStudioProductAssetCasStore({ fs, lockManager: locks.manager });
+    const second = createStudioProductAssetCasStore({ fs, lockManager: locks.manager });
+    const saved = await first.put(bytes("회수 경계의 원본"));
+    observedPath = saved.entry.path;
+    const requested = locks.count(STUDIO_ASSET_CAS_INDEX_LOCK_NAME);
+    const pin = first.setOwnerRefs("document", [saved.ref.hash]);
+    const checkedBeforePublish = await Promise.race([entered.promise.then(() => true), pin.then(() => false)]);
+    try {
+      expect(checkedBeforePublish).toBe(true);
+      const sweep = second.sweep({ graceMs: 0 });
+      await locks.waitForRequests(STUDIO_ASSET_CAS_INDEX_LOCK_NAME, requested + 2);
+      resume.resolve();
+      await pin;
+      expect((await sweep).removed).toEqual([]);
+      expect(await second.get(saved.ref.hash, { verify: true })).toEqual(bytes("회수 경계의 원본"));
+    } finally {
+      resume.resolve();
+    }
+  });
+
   it("이미 읽은 인스턴스도 다른 탭이 추가하거나 삭제한 바이트와 원장을 즉시 확인한다", async () => {
     const fs = createStudioOpfsMemoryFileSystem();
     const { manager } = locksFixture();
