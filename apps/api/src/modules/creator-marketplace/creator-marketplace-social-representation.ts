@@ -1,4 +1,5 @@
 import { CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE } from "@toonstudio/contracts/creator-marketplace-review-attachment-contract";
+import { CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE } from "@toonstudio/contracts/creator-marketplace-review-curation-contract";
 import {
   CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE,
 } from "@toonstudio/contracts/creator-marketplace-social-contract";
@@ -11,6 +12,7 @@ export interface MarketplaceSocialResponseHeaders {
 export interface MarketplaceSocialRepresentation {
   readonly includePurchaseVerification?: boolean;
   readonly includeReviewPhotos?: boolean;
+  readonly includeReviewCuration?: boolean;
 }
 
 function acceptsRepresentation(accept: string | undefined, expectedMediaType: string): boolean {
@@ -42,5 +44,6 @@ export function marketplaceSocialRepresentation(
   return {
     includePurchaseVerification: acceptsRepresentation(accept, CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE),
     ...(acceptsRepresentation(accept, CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE) ? { includeReviewPhotos: true } : {}),
+    ...(acceptsRepresentation(accept, CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE) ? { includeReviewCuration: true } : {}),
   };
 }

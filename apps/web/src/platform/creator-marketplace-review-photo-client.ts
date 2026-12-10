@@ -1,4 +1,5 @@
 import { api, apiPath, toApiError, WRITE_TIMEOUT_MS } from "@/platform/api";
+import { CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE } from "@/shared/lib/creator-marketplace-review-curation-contract";
 import {
   CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE,
   CreateCreatorMarketplaceReviewAttachmentIntentSchema,
@@ -88,7 +89,7 @@ export async function getMarketplacePhotoReviewPage(
         signal,
         params: { cursor, limit: 12 },
         headers: {
-          Accept: `${CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json`,
+          Accept: `${CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json`,
         },
       },
     ));

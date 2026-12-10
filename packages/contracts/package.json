@@ -681,6 +681,11 @@
       "types": "./src/creator-marketplace-review-photo-page.ts",
       "import": "./src/creator-marketplace-review-photo-page.ts",
       "default": "./src/creator-marketplace-review-photo-page.ts"
+    },
+    "./creator-marketplace-review-curation-contract": {
+      "types": "./src/creator-marketplace-review-curation-contract.ts",
+      "import": "./src/creator-marketplace-review-curation-contract.ts",
+      "default": "./src/creator-marketplace-review-curation-contract.ts"
     }
   },
   "dependencies": {

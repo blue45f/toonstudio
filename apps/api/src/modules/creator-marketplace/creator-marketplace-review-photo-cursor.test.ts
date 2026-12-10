@@ -39,4 +39,19 @@ describe("marketplace photo review cursor", () => {
     const value = encodeMarketplacePhotoCursor(key, anchor, new Date(0).toISOString());
     expect(parseMarketplacePhotoCursor(value, key)?.createdAt).toBe(new Date(0).toISOString());
   });
+
+  it.each([0, 1, 2])("운영자 배치 우선순위 %i를 별도 버전으로 유지하며 정렬 모드 혼용을 거부한다", (priority) => {
+    const value = encodeMarketplacePhotoCursor(key, anchor, date, priority);
+    expect(parseMarketplacePhotoCursor(value, key, true)).toMatchObject({ v: 2, anchor, createdAt: date, priority });
+    expect(() => parseMarketplacePhotoCursor(value, key)).toThrow(BadRequestException);
+    expect(() => parseMarketplacePhotoCursor(encodeMarketplacePhotoCursor(key, anchor, date), key, true)).toThrow(BadRequestException);
+  });
+
+  it("순위 경계의 잘못된 타입·범위와 비공개 필드를 거절한다", () => {
+    const valid = parseMarketplacePhotoCursor(encodeMarketplacePhotoCursor(key, anchor, date, 1), key, true);
+    for (const patch of [{ priority: -1 }, { priority: 3 }, { priority: "0" }, { reason: "private" }]) {
+      const value = Buffer.from(JSON.stringify({ ...valid, ...patch })).toString("base64url");
+      expect(() => parseMarketplacePhotoCursor(value, key, true)).toThrow(BadRequestException);
+    }
+  });
 });

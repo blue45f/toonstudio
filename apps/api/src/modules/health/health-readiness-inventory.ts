@@ -80,6 +80,8 @@ export const REQUIRED_DATABASE_RELATIONS = [
   "creator_marketplace_resource_report",
   "creator_marketplace_resource_report_gate",
   "creator_marketplace_review_attachment",
+  "creator_marketplace_review_curation",
+  "creator_marketplace_review_curation_audit",
   "creator_portfolio_entry",
   "creator_profile",
   "creator_promotion_bookmark",

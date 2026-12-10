@@ -4,7 +4,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import { expect, test } from "vitest";
 
 import { EXPECTED_POST_BASELINE_RELATIONS } from "./lib/production-db-migrations-readiness.fixture.mjs";
-
 import { runOnpodLedgerInspectWithClient } from "./onpod-additive-migrations.mjs";
 
 import {
@@ -57,7 +56,7 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(161);
+  expect(manifest).toHaveLength(162);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
@@ -72,6 +71,7 @@ test("manifest lists every numbered SQL migration exactly once in order", () => 
     "0159_character_canon_library",
     "0160_comic_world_library",
     "0161_marketplace_review_attachment",
+    "0162_marketplace_review_curation",
   ]);
   expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(manifest.length);
 });

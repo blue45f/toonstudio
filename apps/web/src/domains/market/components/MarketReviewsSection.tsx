@@ -19,6 +19,9 @@ import { useMarketReviewPhotoDraft } from "../hooks/use-market-review-photo-draf
 import { marketStudioResourceHref } from "../models/market-studio-handoff";
 import { MarketReviewPhotoFields } from "./MarketReviewPhotoFields";
 import { MarketReviewPhotos } from "./MarketReviewPhotos";
+import { MarketReviewCurationBadge, MarketReviewCurationControl } from "./MarketReviewCurationControl";
+import { getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
+import { creatorMarketplaceReviewPlacementPriority } from "@/shared/lib/creator-marketplace-review-curation-contract";
 
 import type {
   CreatorMarketplaceSocialAuthorBadge,
@@ -144,6 +147,9 @@ function sortReviews(
   sort: ReviewSort,
 ): CreatorMarketplaceSocialReview[] {
   return [...reviews].sort((left, right) => {
+    const placement = creatorMarketplaceReviewPlacementPriority(left.curation?.placement ?? "normal")
+      - creatorMarketplaceReviewPlacementPriority(right.curation?.placement ?? "normal");
+    if (placement) return placement;
     if (sort === "rating") {
       return right.rating - left.rating
         || right.helpfulCount - left.helpfulCount
@@ -212,6 +218,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
     distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 },
   };
   const viewer = social.data?.viewer;
+  const curationSupported = viewer?.canCurateReviews !== undefined;
   const pending = social.pendingAction !== null;
 
   function openEditor(): void {
@@ -502,6 +509,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
         </div>
       </div>
 
+      {curationSupported ? <p className="mt-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">{bt("운영자가 지정한 추천·하단 배치를 우선하고, 같은 배치에서는 선택한 순서를 적용해요.", "Team-selected featured and last placements take priority. The selected order applies within each placement.")}</p> : null}
       {photoOnly ? <div className="mt-3 space-y-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">
         {!photoSupported ? <div role="alert" className="rounded-lg border border-warn/40 bg-warn/10 p-3">
           <p>{bt("지금 포토 후기를 불러올 수 없어요. 다시 확인하거나 일반 후기를 확인해 주세요.", "Photo reviews are unavailable. Check again or return to all reviews.")}</p>
@@ -511,7 +519,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
             <button type="button" onClick={() => setPhotoOnly(false)} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 [word-break:keep-all]" })}>{bt("일반 후기로 돌아가기", "Return to all reviews")}</button>
           </div>
         </div> : <>
-          <p>{bt("전체 공개 후기에서 사진이 포함된 후기를 최신순으로 불러와요.", "Photo reviews are loaded newest first from all public reviews.")}{photoReviews.loaded ? ` ${bt(`전체 ${photoReviews.totalCount}개 · ${photoReviews.items.length}개 표시`, `${photoReviews.items.length} of ${photoReviews.totalCount} shown`)}` : ""}</p>
+          <p>{curationSupported ? bt("전체 공개 후기에서 사진을 불러와요. 같은 배치의 포토 후기는 최신순이에요.", "Photos are loaded from all public reviews, newest first within each placement.") : bt("전체 공개 후기에서 사진이 포함된 후기를 최신순으로 불러와요.", "Photo reviews are loaded newest first from all public reviews.")}{photoReviews.loaded ? ` ${bt(`전체 ${photoReviews.totalCount}개 · ${photoReviews.items.length}개 표시`, `${photoReviews.items.length} of ${photoReviews.totalCount} shown`)}` : ""}</p>
           {photoReviews.error ? <div role="alert">{photoReviews.error}<button type="button" onClick={() => void (photoReviews.nextCursor ? photoReviews.loadMore() : photoReviews.refresh())} className="ml-2 inline-flex min-h-11 items-center font-semibold text-accent underline">{bt("다시 시도", "Try again")}</button></div> : null}
         </>}
       </div> : null}
@@ -549,10 +557,12 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <QualificationBadge qualification={review.qualification} installedVersion={review.installedResourceVersion} />
               {review.verifiedPurchase === true ? <VerifiedPurchaseBadge /> : null}
+              <MarketReviewCurationBadge curation={review.curation} />
             </div>
             <h3 className="mt-3 text-sm font-bold text-fg">{review.title}</h3>
             <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-fg-2">{review.content}</p>
             <MarketReviewPhotos resourceId={resourceId} attachments={review.attachments ?? []} />
+            {viewer?.canCurateReviews && ownerId ? <MarketReviewCurationControl key={JSON.stringify([review.id, ownerId, getAuthSessionRevision()])} reviewId={review.id} ownerId={ownerId} onChanged={refreshReviews} /> : null}
             {review.tags.length ? (
               <ul className="mt-2.5 flex flex-wrap gap-1">{review.tags.map((tag) => <li key={tag} className="rounded bg-raised/80 px-1.5 py-0.5 text-xs text-fg-3">#{tag}</li>)}</ul>
             ) : null}

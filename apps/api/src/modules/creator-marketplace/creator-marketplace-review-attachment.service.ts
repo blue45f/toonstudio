@@ -36,6 +36,7 @@ import {
 } from "./creator-marketplace-review-attachment-policy";
 import { prepareMarketplaceReviewImage, type MarketplaceReviewUploadFile } from "./creator-marketplace-review-image";
 import { loadMarketplacePhotoReviewRows } from "./creator-marketplace-review-photo-query";
+import { loadCreatorMarketplaceReviewCurations } from "./creator-marketplace-review-curation-query";
 import { loadVerifiedMarketplaceReviewAuthors } from "./creator-marketplace-review-purchase";
 import type { MarketplaceSocialRepresentation } from "./creator-marketplace-social-representation";
 
@@ -195,9 +196,9 @@ export class CreatorMarketplaceReviewAttachmentService implements OnModuleInit, 
     await this.requireAvailable();
     const query = CreatorMarketplacePhotoReviewListQuerySchema.parse(queryValue);
     const resource = await this.marketplace.getById(resourceId);
-    const page = await loadMarketplacePhotoReviewRows(this.scope(resource), query);
+    const page = await loadMarketplacePhotoReviewRows(this.scope(resource), { ...query, curated: representation.includeReviewCuration === true });
     const reviewIds = page.rows.map((row) => row.id);
-    const [photos, evidence, verifiedPurchasers, counts, viewerReactions] = await Promise.all([
+    const [photos, evidence, verifiedPurchasers, counts, viewerReactions, curations] = await Promise.all([
       this.repository.publicForReviews(this.scope(resource), reviewIds),
       loadMarketplaceReviewMembership(resource, page.rows.map((row) => row.userId)),
       representation.includePurchaseVerification
@@ -207,6 +208,7 @@ export class CreatorMarketplaceReviewAttachmentService implements OnModuleInit, 
         .from(reviewLikes).where(inArray(reviewLikes.reviewId, reviewIds)).groupBy(reviewLikes.reviewId) : Promise.resolve([]),
       viewerId && reviewIds.length ? db.select({ id: reviewLikes.reviewId }).from(reviewLikes)
         .where(and(eq(reviewLikes.userId, viewerId), inArray(reviewLikes.reviewId, reviewIds))) : Promise.resolve([]),
+      representation.includeReviewCuration ? loadCreatorMarketplaceReviewCurations(reviewIds) : Promise.resolve(null),
     ]);
     const likeCounts = new Map(counts.map((row) => [row.id, Number(row.count)]));
     const viewerLikes = new Set(viewerReactions.map((row) => row.id));
@@ -216,9 +218,9 @@ export class CreatorMarketplaceReviewAttachmentService implements OnModuleInit, 
         const imageList = photos.get(row.id);
         // 조회 사이에 삭제/비공개가 된 후기는 다시 공개하지 않는다. 커서는 선택된 원래 경계를 유지한다.
         return imageList?.length ? [{
-          review: marketplaceReviewFromRow(row, {
+          review: { ...marketplaceReviewFromRow(row, {
             resourceId, resource, viewerId, evidence, representation, verifiedPurchasers, likeCounts, viewerLikes,
-          }),
+          }), ...(curations ? { curation: curations.get(row.id) ?? { placement: "normal", revision: 0 } } : {}) },
           attachments: imageList,
         }] : [];
       }),

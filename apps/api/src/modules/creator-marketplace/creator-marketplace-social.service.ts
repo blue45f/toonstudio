@@ -37,6 +37,7 @@ import {
   marketplaceReviewFromRow, socialKey, studioVerificationSupported, uniqueStrings,
 } from "./creator-marketplace-review-context";
 import { loadVerifiedMarketplaceReviewAuthors } from "./creator-marketplace-review-purchase";
+import { creatorMarketplaceReviewCurationPrioritySql, loadCreatorMarketplaceReviewCurations } from "./creator-marketplace-review-curation-query";
 import type { MarketplaceSocialRepresentation } from "./creator-marketplace-social-representation";
 import {
   boundedText,
@@ -124,7 +125,7 @@ export class CreatorMarketplaceSocialService {
           eq(reviews.titleId, key),
           eq(reviews.hidden, false),
         ))
-        .orderBy(desc(reviews.createdAt), desc(reviews.id))
+        .orderBy(...(representation.includeReviewCuration ? [asc(creatorMarketplaceReviewCurationPrioritySql(reviews.id))] : []), desc(reviews.createdAt), desc(reviews.id))
         .limit(reviewLimit + 1),
       viewerId
         ? db
@@ -190,7 +191,7 @@ export class CreatorMarketplaceSocialService {
       ...reviewRows.map((row) => row.userId),
       ...(viewerId ? [viewerId] : []),
     ]);
-    const [evidence, verifiedPurchasers, photoProjection] = await Promise.all([
+    const [evidence, verifiedPurchasers, photoProjection, curations] = await Promise.all([
       loadMarketplaceReviewMembership(resource, authorIds),
       representation.includePurchaseVerification
         ? loadVerifiedMarketplaceReviewAuthors({
@@ -200,6 +201,9 @@ export class CreatorMarketplaceSocialService {
         : Promise.resolve(new Set<string>()),
       representation.includeReviewPhotos
         ? this.photos.loadForReviews(resource, reviewRows.map((row) => row.id))
+        : Promise.resolve(null),
+      representation.includeReviewCuration
+        ? loadCreatorMarketplaceReviewCurations(reviewRows.map((row) => row.id))
         : Promise.resolve(null),
     ]);
     const interactionIds = uniqueStrings([
@@ -292,6 +296,7 @@ export class CreatorMarketplaceSocialService {
           resourceId, resource, evidence, viewerId, representation, verifiedPurchasers, likeCounts, viewerLikes,
         }),
         ...(photoProjection?.enabled ? { attachments: photoProjection.attachments.get(row.id) ?? [] } : {}),
+        ...(curations ? { curation: curations.get(row.id) ?? { placement: "normal", revision: 0 } } : {}),
       })),
       ...(representation.includeReviewPhotos ? { reviewPhotos: { enabled: photoProjection?.enabled === true } } : {}),
       stats: {
@@ -315,6 +320,7 @@ export class CreatorMarketplaceSocialService {
         studioInstallVerified: viewerEvidence?.studioInstallVerified ?? false,
         canComment: Boolean(viewerId),
         canReview: reviewRequirement === "none",
+        ...(representation.includeReviewCuration ? { canCurateReviews: viewerIsAdmin } : {}),
         reviewQualification,
         reviewRequirement,
         myReviewId: myReviewRow?.id ?? null,

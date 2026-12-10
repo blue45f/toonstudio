@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE } from "@toonstudio/contracts/creator-marketplace-review-curation-contract";
 import { CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE } from "@toonstudio/contracts/creator-marketplace-review-attachment-contract";
 import {
   CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE,
@@ -7,6 +8,7 @@ import {
 import { marketplaceSocialRepresentation } from "./creator-marketplace-social-representation";
 
 const mediaType = CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE;
+const curationMediaType = CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE;
 
 function response(previous?: string | readonly string[]) {
   return {
@@ -16,6 +18,16 @@ function response(previous?: string | readonly string[]) {
 }
 
 describe("마켓 소셜 구매 인증 표현 협상", () => {
+  it.each([undefined, "application/json", "*/*", `${curationMediaType};q=0`, `${curationMediaType};q=bad`])("%s는 운영자 배치 확장도 암시적으로 허용하지 않는다", (accept) => {
+    expect(marketplaceSocialRepresentation(accept, response()).includeReviewCuration).toBeUndefined();
+  });
+
+  it("운영자 배치와 구매 인증을 개별 협상하며 기존 Vary를 유지한다", () => {
+    const headers = response("Origin");
+    expect(marketplaceSocialRepresentation(`${curationMediaType};q=0.7, application/json`, headers)).toEqual({ includePurchaseVerification: false, includeReviewCuration: true });
+    expect(headers.setHeader).toHaveBeenCalledWith("Vary", "Origin, Accept");
+    expect(marketplaceSocialRepresentation(`${curationMediaType};q=0, ${mediaType}`, response())).toEqual({ includePurchaseVerification: true });
+  });
   it.each([undefined, "application/json", "*/*", "application/*", `${mediaType};q=0`, `${mediaType};q=0.000`, `${mediaType};q=bad`, `${mediaType};q=2`, `${mediaType};q=1;q=0`, `${mediaType}-other`])(
     "%s는 새 인증 필드를 명시적으로 허용하지 않는다", (accept) => {
       expect(marketplaceSocialRepresentation(accept, response())).toEqual({ includePurchaseVerification: false });
