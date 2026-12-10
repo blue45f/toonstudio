@@ -14999,7 +14999,7 @@ const puppetWarpArmed =
     const { runStudioExecuteGenerateScenario } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
     await runStudioExecuteGenerateScenario({
       collaborationAccessRef, scenarioAbortControllerRef, captureStudioMutationTicket,
-      masterEditMode, scenarioStoryText, scenarioBusy, scenarioCancelRef, beginScenarioRequest,
+      masterEditMode, scenarioStoryText, textConfigured: textAiConfigured, scenarioBusy, scenarioCancelRef, beginScenarioRequest,
       finishScenarioRequest, setScenarioBusy, setScenarioError, setScenarioProgress,
       setScenarioStageLabel, characterBible, pendingTextAiProviderContext,
       beginTrackedStudioAiOperation, settleTrackedTextAiOperation, scenarioSceneCountHint,
@@ -15094,9 +15094,9 @@ const puppetWarpArmed =
     setScenarioRegeneratingIndex,
   });
 
-  // 텍스트 장면 구성은 생성형 이미지 고지 대상이 아니며 서버 Z.ai/DeepSeek transport도 사용할 수 있다.
+  // 번호 원고 가져오기와 일반 이야기의 텍스트 AI 구성은 이미지 생성과 분리한다.
   function onGenerateScenario() {
-    if (masterEditMode || scenarioBusy || scenarioRegeneratingIndex !== null || !textAiConfigured) return;
+    if (masterEditMode || scenarioBusy || scenarioRegeneratingIndex !== null) return;
     if (!scenarioStoryText.trim()) return;
     void executeGenerateScenario();
   }

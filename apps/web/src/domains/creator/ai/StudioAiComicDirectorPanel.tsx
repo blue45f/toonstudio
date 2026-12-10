@@ -5,7 +5,8 @@ import type { StudioComicEditorContext } from "./studio-comic-session-context";
 import { useApp } from "@/shared/lib/store";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 import { StudioDirectorMaskEditor } from "./StudioDirectorMaskEditor";
-import { formatI18nTemplate, translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy"; import { r5CreatorStatusText } from "../r5-cat1-status-i18n";
+import { formatI18nTemplate, translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy"; import { r5CreatorStatusText } from "../r5-cat1-status-i18n";
+import { parseStudioComicScript, STUDIO_COMIC_SCRIPT_LIMITS } from "./studio-comic-script-import";
 import {
   ChevronRight,
   Clapperboard,
@@ -83,7 +84,7 @@ import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import { cn } from "@/shared/lib/utils";
 
-const STORY_TEXT_MAX = 12_000;
+const STORY_TEXT_MAX = STUDIO_COMIC_SCRIPT_LIMITS.characters;
 const STAGES: readonly {
   readonly id: StudioAiComicDirectorStage;
   readonly number: string;
@@ -278,6 +279,12 @@ function DirectorReviewSession({
     open, sessionId, comicContext, baseDocumentRevision, storyText, items, stage, busy: generationBusy, jobs: localJobs, imageReferences: imageReferenceDocument,
   });
   const busy = generationBusy || reviewBlocked;
+  const bt = useBilingual("StudioAiComicDirectorPanel");
+  const isNumberedScript = useMemo(() => storyText.length <= STORY_TEXT_MAX
+    && parseStudioComicScript(storyText).kind !== "plain", [storyText]);
+  const canStartScenario = !busy && mediaBusy === null && Boolean(storyText.trim());
+  const canPrepareScenario = canStartScenario && !session.cover
+    && storyText.length <= STORY_TEXT_MAX && (textConfigured || isNumberedScript);
   const operationIdRef = useRef(uid("apply"));
   const applyPendingRef = useRef(false);
   const [applyRejected, setApplyRejected] = useState(false);
@@ -676,7 +683,19 @@ function DirectorReviewSession({
                   <div className="mb-2 flex items-start justify-between gap-2"><div><h3 className="text-sm font-bold">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "이야기와 제작 기준")}</h3><p className="text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "이미지 비용이 발생하기 전에 대본과 반복 기준을 정해요.")}</p></div><span className="rounded-full border border-line bg-card px-2 py-1 text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "이미지 생성 없음")}</span></div>
                   <label className="block text-xs font-semibold text-fg-2" htmlFor="comic-director-story">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "이야기 또는 회차 대본")}</label>
                   <textarea id="comic-director-story" value={storyText} onChange={(event) => onStoryTextChange(event.target.value)} disabled={busy} rows={8} className="mt-1 w-full resize-y rounded-xl border border-line bg-card px-3 py-2 text-sm leading-relaxed outline-none focus:border-accent disabled:opacity-60" />
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-3"><span>{storyText.length.toLocaleString("ko-KR")} / {STORY_TEXT_MAX.toLocaleString("ko-KR")}{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "자")}</span><label className="ml-auto flex items-center gap-1.5">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "컷 수")}<select value={sceneCountHint ?? ""} onChange={(event) => onSceneCountHintChange(event.target.value ? Number(event.target.value) : undefined)} disabled={busy} className="min-h-11 rounded-lg border border-line bg-card px-2"><option value="">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "자동")}</option>{Array.from({ length: 9 }, (_, index) => index + 2).map((count) => <option key={count} value={count}>{count}{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "컷")}</option>)}</select></label><button type="button" onClick={onGenerate} disabled={!textConfigured || busy || mediaBusy !== null || !storyText.trim() || storyText.length > STORY_TEXT_MAX || Boolean(session.cover)} className="min-h-11 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent disabled:opacity-45"><Compass size={13} className="mr-1 inline" aria-hidden />{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "컷 구성 만들기")}</button></div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-3">
+                    <span className="mr-auto">{storyText.length.toLocaleString("ko-KR")} / {STORY_TEXT_MAX.toLocaleString("ko-KR")}{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "자")}</span>
+                    {!isNumberedScript && <label className="flex items-center gap-1.5">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "컷 수")}
+                      <select value={sceneCountHint ?? ""} onChange={(event) => onSceneCountHintChange(event.target.value ? Number(event.target.value) : undefined)} disabled={busy} className="min-h-11 rounded-lg border border-line bg-card px-2">
+                        <option value="">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "자동")}</option>
+                        {Array.from({ length: 9 }, (_, index) => index + 2).map((count) => <option key={count} value={count}>{count}{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "컷")}</option>)}
+                      </select>
+                    </label>}
+                    <button type="button" onClick={onGenerate} disabled={!canPrepareScenario} className="min-h-11 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent disabled:opacity-45">
+                      <Compass size={13} className="mr-1 inline" aria-hidden />
+                      {isNumberedScript ? bt("번호 원고 가져오기", "Import numbered script") : translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "컷 구성 만들기")}
+                    </button>
+                  </div>
                 </section>
                 <section>
                   <h3 className="text-xs font-bold">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "작품 바이블 · AI 이미지 참조 팩")}</h3>
@@ -751,7 +770,7 @@ function DirectorReviewSession({
           <div className="border-t border-line bg-panel px-3 py-2">
             <AiRecoveryNotice
               message={error}
-              onRetry={!busy && mediaBusy === null && storyText.trim() ? (session.cover ? generateSelected : onGenerate) : undefined}
+              onRetry={session.cover && canStartScenario ? generateSelected : canPrepareScenario ? onGenerate : undefined}
               compact
             />
           </div>
