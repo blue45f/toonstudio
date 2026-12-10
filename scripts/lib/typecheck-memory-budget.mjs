@@ -266,7 +266,8 @@ function resolveCoreMemoryBudget(options, env, memory) {
   }
 
   const { total, available, processAvailable, processLimit } = memory;
-  const unlimited = processLimit === 0 || processLimit === LIBUV_UNCONSTRAINED_MEMORY_BYTES;
+  // Node의 0은 제한을 알 수 없을 때도 반환한다.
+  const unlimited = processLimit === LIBUV_UNCONSTRAINED_MEMORY_BYTES;
   const validHost = Number.isSafeInteger(total) && total > 0;
   const finiteLimit = Number.isSafeInteger(processLimit) && processLimit > 0;
   const capacity = Math.min(validHost ? total : Infinity, finiteLimit ? processLimit : Infinity);
