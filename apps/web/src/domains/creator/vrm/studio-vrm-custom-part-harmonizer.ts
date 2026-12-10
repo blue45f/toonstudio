@@ -75,6 +75,9 @@ function convertPbrMaterialToMToon(
   const mtoon = patchStudioVrmMToonVertexColorShader(new MToonMaterial({
     color: litColor,
     map: std.map ?? undefined,
+    // 칠해진 베이스 컬러 텍스처는 음영 곱 텍스처로도 넣어야 그림자 쪽이 단색 음영색으로 뭉개지지 않는다
+    // (garment-region 재질과 같은 툰 호환 규칙).
+    shadeMultiplyTexture: std.map ?? undefined,
     normalMap: std.normalMap ?? undefined,
     normalScale: std.normalScale ? std.normalScale.clone() : new THREE.Vector2(1, 1),
     alphaTest: std.alphaTest ?? 0,

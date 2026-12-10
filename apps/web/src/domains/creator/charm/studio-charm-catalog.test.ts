@@ -108,6 +108,28 @@ describe("권리 정보는 원본에서 그대로 온다", () => {
     expect(resolution.descriptor.action).toEqual({ type: "raster-asset", asset });
   });
 
+  it("3D 항목은 원본 삽입 항목이 생성 AI 에셋이라고 밝힌 것만 AI 생성으로 표시한다", () => {
+    const items = listStudioObjectInsertItems();
+    expect(items.some((item) => item.aiGenerated)).toBe(true);
+    for (const item of items) {
+      const resolution = catalog.resolve(createStudioCharmId("object", item.id));
+      expect(resolution.status, item.id).toBe("ready");
+      if (resolution.status !== "ready") continue;
+      expect(resolution.descriptor.rights, item.id).toMatchObject({
+        origin: "toonstudio-3d",
+        licenseId: null,
+        aiGenerated: item.aiGenerated === true,
+        attributionRequired: false,
+      });
+    }
+    const summaryOf = (itemId: string): string => {
+      const resolution = catalog.resolve(createStudioCharmId("object", itemId));
+      return resolution.status === "ready" ? resolution.descriptor.rights.summary : "";
+    };
+    expect(summaryOf("obj-prop-sword_painted_v1")).toContain("AI");
+    expect(summaryOf("obj-prop-mic")).toBe("ToonStudio 내장 3D 도형·소품·씬 템플릿이에요. 3D 도구에서 열어 편집해요.");
+  });
+
   it("내 소재는 기록된 권리를 그대로 요약하고, 없으면 확인이 필요하다고 정직하게 말한다", () => {
     const library = [
       {

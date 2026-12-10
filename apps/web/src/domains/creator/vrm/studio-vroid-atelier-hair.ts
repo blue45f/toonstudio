@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
 import {
   STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY,
   createStudioVrmHairMToonMaterials,
@@ -493,6 +494,9 @@ export function buildVroidHairGroupMeshBundle(
     vrm.scene.traverse((node) => {
       const mesh = node as THREE.Mesh;
       if (!mesh.isMesh || mesh.userData.vroidHairGroup || node.name.startsWith("vroid-hair")) return;
+      // 본에 붙인 소품·의상(`prop:`·`wardrobe:` 아래)은 원본 헤어가 아니다. 머리핀 외곽선
+      // (`hairpin_painted_v1:outline`)처럼 소품 ID가 이름에 들어 있어도 숨기지 않는다.
+      if (isStudioAuthoredAttachment(mesh)) return;
       if (!ORIGINAL_HAIR_MESH_PATTERN.test(mesh.name)) return;
       if (mesh.visible) {
         hiddenOriginals.push({ mesh, prevVisible: mesh.visible });
