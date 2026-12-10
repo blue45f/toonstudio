@@ -52,7 +52,7 @@ export function resolveStudioMultiTextStyle(
   const sizes = targets.map(fontSizeOf);
   const fills = targets.map(fillOf);
   const sizeMixed = new Set(sizes).size > 1;
-  const fillMixed = new Set(fills).size > 1;
+  const fillMixed = new Set(fills).size > 1 || targets.some((element) => element.type === "text" && element.fillType === "gradient");
   return {
     targets,
     fontSize: sizes[0] ?? null,
@@ -94,9 +94,10 @@ export function applyStudioMultiTextFill(
   let changed = false;
   const next = elements.map((element) => {
     if (!selected.has(element.id) || !isTextStyleElement(element) || isLocked(element)) return element;
-    if (fillOf(element) === (normalizeHexColor(nextFill) ?? nextFill.trim().toLowerCase())) return element;
+    const sameColor = fillOf(element) === (normalizeHexColor(nextFill) ?? nextFill.trim().toLowerCase());
+    if (sameColor && (element.type !== "text" || element.fillType !== "gradient")) return element;
     changed = true;
-    if (element.type === "text") return { ...element, fill: nextFill };
+    if (element.type === "text") return { ...element, fill: nextFill, fillType: "solid" as const };
     return { ...element, textFill: nextFill };
   });
   return changed ? next : [...elements];
