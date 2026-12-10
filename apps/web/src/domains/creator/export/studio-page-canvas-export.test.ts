@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runStudioExportCurrentPageToSvg, runStudioExportCurrentPageToVectorPdf } from "../studio-cuttoon-edit/studio-host-wave5-project-save-export-helpers";
-import type { ImageEl } from "../studio-element-model";
+import { layoutTextInShape, readShapeFlowOutline, textWithShapeFlow } from "../lettering/studio-text-shape-flow";
+import type { DrawEl, El, ImageEl, TextEl } from "../studio-element-model";
+import { konvaGradientProps, legacyTextGradientToSpec } from "../studio-gradient-engine";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
 import { exportPageToSvg, type SvgExportPageInput } from "./studio-svg-export";
 import { studioImageLayerExportPage } from "./studio-image-layer-raster";
 
@@ -72,6 +75,41 @@ describe("페이지 실제 크기와 편집 원본의 출력 투영", () => {
     const { canvasW: _width, ...legacyInput } = input;
     const result = await runStudioExportCurrentPageToSvg({ ...legacyInput, elements: [] });
     expect(result.svg).toContain('viewBox="0 0 720 1080"');
+  });
+
+  it("저장한 도형 글자의 채우기 순서와 Canvas 그라데이션 좌표를 실제 SVG에 보존한다", async () => {
+    const shape: DrawEl = {
+      id: "triangle", type: "draw", kind: "triangle", points: [10, 20, 210, 220], stroke: "#111111", strokeWidth: 1,
+    };
+    const text: TextEl = {
+      id: "caption", type: "text", flowShapeId: shape.id, text: "첫 줄\n둘째 줄", x: 20, y: 30, width: 50,
+      rotation: 0, fontSize: 12, fill: "#ee0000", stroke: "#0000ee", strokeWidth: 3, paintOrder: "fill",
+      fillType: "gradient", gradientColorStart: "#ee0000", gradientColorEnd: "#00ee00", gradientDirection: "horizontal",
+    };
+    const elements = [shape, text];
+    const saved = serializeStudioProjectFile({ version: 2, pagesList: [{ id: "page", elements, bg: "#fff", bgGrad: null, canvasH: 1080 }] });
+    const [reopened] = parseStudioProjectFile(JSON.parse(saved)).pagesList;
+    if (!reopened) throw new Error("저장한 페이지를 열지 못했어요.");
+    const restoredElements = reopened.elements as El[];
+    expect(restoredElements).toEqual(elements);
+
+    const outline = readShapeFlowOutline(textWithShapeFlow(text, elements));
+    const layout = outline && layoutTextInShape(text.text, outline, text.fontSize);
+    if (!layout) throw new Error("삼각형 조판을 준비하지 못했어요.");
+    expect(Math.max(...layout.lines.map((line) => line.width))).toBeLessThan(layout.width);
+    const gradient = legacyTextGradientToSpec(text.gradientColorStart, text.gradientColorEnd, text.gradientDirection);
+    const canvas = konvaGradientProps(gradient, { x: 0, y: 0, width: layout.width, height: layout.height });
+
+    const result = await runStudioExportCurrentPageToSvg({ ...input, elements: restoredElements });
+    const xml = new DOMParser().parseFromString(result.svg, "image/svg+xml");
+    expect(xml.querySelector("parsererror")).toBeNull();
+    const rows = [...xml.querySelectorAll("text")];
+    expect(rows.map((row) => row.textContent)).toEqual(layout.lines.map((line) => line.text));
+    const fill = xml.querySelector("linearGradient");
+    expect(fill?.getAttribute("gradientUnits")).toBe("userSpaceOnUse");
+    expect(Number(fill?.getAttribute("x2"))).toBeCloseTo(canvas.fillLinearGradientEndPoint?.x ?? Number.NaN, 2);
+    expect(rows.map((row) => row.getAttribute("fill"))).toEqual(rows.map(() => `url(#${fill?.id})`));
+    expect(rows.map((row) => row.getAttribute("paint-order"))).toEqual(layout.lines.map(() => "fill"));
   });
 
   it("VectorPDF가 캡처한 실제 페이지의 논리 치수를 받는다", async () => {
