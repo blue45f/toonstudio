@@ -241,8 +241,8 @@ describe("연결 컷 백플레이트", () => {
     const hidden: boolean[] = [];
     const characterNode = {
       shown: true,
-      getParent: () => null,
       getAttr: (key: string) => key === "studioElementId" ? "cut-1" : undefined,
+      getParent: () => null,
       visible(value?: boolean) { if (value !== undefined) { this.shown = value; } return this.shown; },
     };
     const layout = { width: 720, height: 1280, x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
