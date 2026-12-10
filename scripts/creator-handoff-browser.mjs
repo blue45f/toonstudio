@@ -104,11 +104,7 @@ function installObservation() {
     const observeAbort = () => { entry.abort = { ...stamp(), name: signal?.reason?.name ?? null, stack: new Error("서재 요청 AbortSignal 관찰").stack }; };
     if (signal?.aborted) observeAbort(); else signal?.addEventListener("abort", observeAbort, { once: true });
     // 원래 fetch·signal·응답을 그대로 전달하고 취소 원인만 관찰한다.
-    const pending = Reflect.apply(nativeFetch, this, args);
-    void pending.then((response) => { entry.response = { ...stamp(), status: response.status }; }, (error) => {
-      entry.failure = { ...stamp(), name: error?.name ?? null, message: String(error?.message ?? error) };
-    });
-    return pending;
+    return Reflect.apply(nativeFetch, this, args);
   };
   for (const name of ["beforeunload", "pagehide", "focus", "visibilitychange"]) {
     const target = name === "visibilitychange" ? document : window;
