@@ -10,6 +10,7 @@ import { inspectStudioBg3dSkpSourceSelection } from "./studio-bg3d-skp-source-re
 import { createStudioBg3dWorkbenchHostPorts } from "./studio-bg3d-workbench-host-ports";
 import { createDefaultStudioBg3dSceneDocument, normalizeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 
+import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dSkpSceneSource } from "./studio-bg3d-skp-scene-source";
 import type { StudioBg3dThreeHierarchyEntity } from "./studio-bg3d-three-hierarchy";
@@ -42,7 +43,14 @@ function fixture(source = availableSource()) {
     selectedIdsRef: { current: new Set([model.id]) }, selectedIds: new Set([model.id]),
     physicsRuntimeSourceRef: { current: { primitives, customModels: models } },
     modelRootCacheRef: { current: new Map([[studioBg3dModelCacheKey(model.modelId, "webgl"), { root, runtimeVariant: studioBg3dModelRuntimeVariant("webgl"), record: { id: model.modelId } }]]) },
-    viewportApiRef: { current: { readView: () => camera } },
+    viewportApiRef: { current: {
+      readView: () => camera,
+      readFramingState: () => null,
+      zoomBy: vi.fn(() => false),
+      applyPreset: vi.fn(() => false),
+      applyView: vi.fn(() => false),
+      focusOn: vi.fn(),
+    } satisfies BgViewportApi },
     cameraLensInteractionLocked: vi.fn(() => false), updateCameraLens: commit,
   };
   const page = source.manifest.pages.items.find(({ parallel }) => parallel);
