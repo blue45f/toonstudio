@@ -258,6 +258,9 @@ describe("MarketCheckoutPage 조회 실패 복구", () => {
     { reason: "잘못된 이용 권한", patch: { alreadyEntitled: "false", checkoutRequired: false } },
     { reason: "잘못된 결제 가능 여부", patch: { checkoutEnabled: "false" } },
     { reason: "배열이 아닌 결제 수단", patch: { paymentMethods: "card" } },
+    { reason: "지원하지 않는 결제 수단을 섞은", patch: { paymentMethods: ["card", "unknown"] } },
+    { reason: "객체의 상속 속성을 결제 수단으로 보낸", patch: { paymentMethods: ["toString"] } },
+    { reason: "결제 수단을 중복으로 보낸", patch: { paymentMethods: ["card", "card"] } },
     { reason: "객체로 전달된 정책 안내", patch: { policyNotice: { text: "정책 안내" } } },
   ])("$reason 견적은 결제·획득·CSV를 차단하고 다시 조회한 금액에 새 동의를 요구한다", async ({ patch }) => {
     api.getQuote.mockResolvedValueOnce(quote(4900, patch)).mockResolvedValue(quote(7900));
