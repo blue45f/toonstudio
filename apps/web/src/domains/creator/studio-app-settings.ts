@@ -25,6 +25,7 @@ import {
   normalizeStudioUiDensityMode,
   type StudioUiDensityMode,
 } from "./studio-ui-density";
+import { formatMissingTranslationKey } from "@/shared/lib/i18n-core";
 
 export const STUDIO_APP_SETTINGS_STORAGE_KEY = "toonstudio-studio-app-settings:v1";
 
@@ -722,15 +723,20 @@ const STUDIO_APP_SETTINGS_TAB_LABEL_KEYS: Record<StudioAppSettingsTab, string> =
   other: "studio.settings.tabs.other",
 };
 
+/** 번역이 없으면 화면용 번역기는 키를 영문처럼 다듬어 돌려준다. 그때도 작성한 한국어 이름을 쓴다. */
+function translatedSettingsLabel(labelKey: string, label: string, t?: (key: string) => string): string {
+  if (!t) return label;
+  const translated = t(labelKey);
+  return translated === labelKey || translated === formatMissingTranslationKey(labelKey) ? label : translated;
+}
+
 export function studioRailToolLabel(
   id: StudioRailToolId,
   t?: (key: string) => string
 ): string {
   const tool = STUDIO_RAIL_TOOL_CATALOG.find((toolItem) => toolItem.id === id);
   if (!tool) return id;
-  if (!t) return tool.label;
-  const translated = t(tool.labelKey);
-  return translated === tool.labelKey ? tool.label : translated;
+  return translatedSettingsLabel(tool.labelKey, tool.label, t);
 }
 
 export function studioShortcutActionLabel(
@@ -739,9 +745,7 @@ export function studioShortcutActionLabel(
 ): string {
   const action = STUDIO_SHORTCUT_ACTIONS.find((item) => item.id === actionId);
   if (!action) return actionId;
-  if (!t) return action.label;
-  const translated = t(action.labelKey);
-  return translated === action.labelKey ? action.label : translated;
+  return translatedSettingsLabel(action.labelKey, action.label, t);
 }
 
 export const STUDIO_PIXEL_GRID_SIZE_OPTIONS = PIXEL_GRID_SIZES;
