@@ -64,7 +64,7 @@ DB 통합 suite는 정규 `scripts/run-postgres-integration-tests.mjs` 목록에
 
 생성 요청은 같은 본문·멱등키로만 복구하며 처리 중 작업은 GET으로 조회한다. 조회 요청 자체가 응답하지 않는 시간까지 포함해 10분이 지나면 요청을 중단하고 같은 키로 다시 확인할 수 있게 한다. 전달된 asset ID를 기준으로 중복 레이어를 방지하고, 캐릭터 피드백은 선택하지 않은 기존 구도를 보존한다. 생성 중단·계정 변경 후 늦은 결과는 적용하지 않는다. 같은 크기라도 PSD 전체 교체, 그 가져오기를 되돌리는 작업, 읽기 실패 후 다른 저장본 복구는 문서 세대를 바꿔 이전 pending 영수증을 해제한다. 일반 레이어 편집과 같은 문서 안의 되돌리기는 세대를 유지한다. 영역 이미지와 캐릭터 시트는 실제 브라우저 디코더가 바이트와 크기를 확인한 뒤에만 원고에 반영한다. 디코딩하거나 원고에 적용하다 실패하면 이미 받은 결과를 재사용해 로컬 적용을 다시 시도하며 제공자를 재호출하지 않는다. 부분 전달 이미지는 원고에 반영하면서 실패를 표시하고, 서버 결과를 저장하지 못했거나 원고에 적용하지 못한 경우에도 전달 이미지 파일을 개별 저장할 수 있다.
 
-PSD·PSB는 8비트 RGB 래스터와 폴더를 지원한다. 화면의 위→아래 순서, 원래 폴더 계층·숨김·불투명도·레이어 위치를 보존한다. 폴더 이동은 자식 전체를 함께 옮긴다. 마스크·클리핑·효과·텍스트·스마트 객체, 포함된 ICC 색상 프로필 및 명시적으로 색상 태그를 제거한 입력은 거절한다. 원본 앱에서 호환 사본을 준비해야 한다. PNG는 현재 원고를 새 표면에 합성하므로 선택 영역 테두리·브러시 미리보기·전후 비교 UI가 출력 파일에 들어가지 않는다.
+PSD·PSB는 8비트 RGB 래스터와 폴더를 지원한다. 화면의 위→아래 순서, 원래 폴더 계층·숨김·불투명도·레이어 위치를 보존한다. 폴더 이동은 자식 전체를 함께 옮긴다. 마스크·클리핑·효과·텍스트·스마트 객체, 아래에서 허용한 프로필 외의 ICC 및 명시적으로 색상 태그를 제거한 입력은 거절한다. 이러한 입력은 원본 앱에서 호환 사본을 준비해야 한다. PNG는 현재 원고를 새 표면에 합성하므로 선택 영역 테두리·브러시 미리보기·전후 비교 UI가 출력 파일에 들어가지 않는다.
 
 상한은 파일 128MiB, 한 변 16,384px, 캔버스 16,777,216픽셀, 전체 래스터 33,554,432픽셀, 레이어·폴더 512개, 깊이 32단계다. 압축 채널·자원 블록·중첩 합성 작업량도 검사한다. 편집을 수락하기 전에 압축하지 않은 PSB의 채널·병합 미리보기·메타데이터를 포함한 정확한 파일 크기를 계산하므로, 큰 빈 레이어의 픽셀 버퍼를 만들기 전에도 128MiB 초과를 거절한다. 브라우저에서 PNG/JPEG/WebP를 디코딩하기 전에 기존 엄격한 이미지 검사기를 사용하고, 실제 이미지 크기·MIME·바이트를 확인한다. 되돌리기는 공유 버퍼를 중복 계산하지 않으며 현재 문서와 이력에 보관하는 픽셀 버퍼·이미지 문자열의 메모리 예산을 192MiB로 제한한다.
 
@@ -74,3 +74,15 @@ PSD·PSB는 8비트 RGB 래스터와 폴더를 지원한다. 화면의 위→아
 pnpm exec vitest run apps/web/src/domains/creator/generative/StudioLayeredStageWorkbench.test.tsx apps/web/src/domains/creator/generative/layered-stage-document.test.ts apps/web/src/domains/creator/generative/layered-stage-image-assets.test.ts apps/web/src/domains/creator/generative/layered-stage-api.test.ts apps/web/src/domains/creator/generative/use-layered-stage-document.test.tsx apps/web/src/domains/creator/generative/use-layered-stage-generation.test.tsx --maxWorkers=1
 pnpm exec playwright test --config config/playwright/playwright.layered-stage.config.ts
 ```
+
+### 외부 편집기에서 PSD 왕복 검증
+
+GIMP 3.0.4가 저장한 8비트 RGB PSD의 내장 sRGB 프로필을 지원한다. 672바이트 중 생성 시각 12바이트는 유효한 날짜·시간인지 검사하고 나머지는 기준 프로필과 완전히 일치해야 한다. 이 조건을 만족하고 레이어가 있을 때만 전역 마스크 길이 필드가 통째로 생략된 PSD를 허용한다. 필드 일부만 남았거나 실제 마스크가 있으면 거절한다. PSB의 ICC 처리 기준은 그대로다. 가져올 때 sRGB 픽셀 값을 그대로 쓰며, ToonStudio에서 다시 내보낼 때 원본 ICC 메타데이터를 첨부하지 않는다. 원본 파일은 별도로 보관한다.
+
+GIMP 3.0.4의 `gimp-console`과 Python 플러그인이 있는 환경에서 다음 명령을 실행한다. 스크립트는 임시 디렉터리에 합성한 PNG 두 장만 사용하고 검증 후 해당 디렉터리를 지운다.
+
+```sh
+node --import tsx scripts/verify-layered-psd-interop.mjs
+```
+
+검증 대상은 13×9 픽셀에서 위·아래 순서를 바꾼 두 문서다. GIMP가 읽은 한글·이모지 이름과 RGBA, 재저장 후 ToonStudio에서 읽은 레이어 순서·가시성·불투명도·위치·픽셀이 원본과 일치해야 한다. 최상단 한 픽셀을 바꿔 저장한 사본은 그 픽셀에만 변경을 허용한다. 2026-12-11 검증에서 두 문서 모두 레이어 RGBA는 정확히 일치했다. 편집 전 합성 미리보기는 각각 468개 채널 값 중 RGB 값 하나가 2단계 달랐고 알파는 모두 같았다. 이 표본에서 차이가 커지면 검증이 실패한다. Photoshop 및 다른 프로필·편집기의 호환성은 별도 검증 대상이다.

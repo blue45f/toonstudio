@@ -1,12 +1,12 @@
 /**
  * 마켓 구매 모달의 포인트 결제 사가 테스트 —
- * 차감→보관 확정 성공 시 완료 처리, 보관 실패 시 포인트 환불을 검증한다.
+ * 차감→보관 확정 성공 시 완료 처리, 거절 시 환불과 미확정 시 재차감 없는 복구를 검증한다.
  * 지갑 스토어와 인증 스토어는 실제 모듈을 쓴다.
  */
 
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -28,6 +28,7 @@ import { useApp } from "@/shared/lib/store";
 
 const mocks = vi.hoisted(() => ({
   acquireResourceWithOutcome: vi.fn<ReturnType<typeof useMarketLibrary>["acquireResourceWithOutcome"]>(),
+  verifyResourceAcquisition: vi.fn<ReturnType<typeof useMarketLibrary>["verifyResourceAcquisition"]>(),
   getQuote: vi.fn(),
   navigate: vi.fn(),
   resolveCurrent: vi.fn(),
@@ -36,6 +37,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../hooks/use-market-library", () => ({
   useMarketLibrary: () => ({
     acquireResourceWithOutcome: mocks.acquireResourceWithOutcome,
+    verifyResourceAcquisition: mocks.verifyResourceAcquisition,
   }),
 }));
 
@@ -161,6 +163,8 @@ describe("MarketAcquisitionModal 포인트 구매", () => {
   });
 
   afterEach(() => {
+    cleanup();
+    useAssetPointsStore.getState().resetForTests();
     emitSession(null);
     useApp.setState({ userId: null });
     vi.restoreAllMocks();
@@ -200,5 +204,45 @@ describe("MarketAcquisitionModal 포인트 구매", () => {
     expect(events.filter((event) => event.kind === "spend_refund")).toMatchObject([
       { spendEventId: spend?.id, amount: 10 },
     ]);
+  });
+
+  it("보관이 미확정이면 모달을 다시 열어도 포인트 재차감 없이 조회로만 복구한다", async () => {
+    mocks.acquireResourceWithOutcome.mockResolvedValue({ state: "unknown" });
+    mocks.verifyResourceAcquisition
+      .mockResolvedValueOnce({ state: "unknown" })
+      .mockResolvedValueOnce({ state: "confirmed", current: true });
+    const firstSuccess = renderModal();
+    await agreeAndBuyWithPoints();
+
+    expect((await screen.findByRole("alert")).textContent).toContain("보관 결과를 아직 확인하지 못했어요");
+    expect(firstSuccess).not.toHaveBeenCalled();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    const spent = structuredClone(useAssetPointsStore.getState().events);
+    expect(computeBalance(spent, new Date())).toBe(0);
+    expect(spent.filter((event) => event.kind === "spend")).toMatchObject([
+      { resourceId: RESOURCE_ID, amount: 10 },
+    ]);
+    expect(spent.some((event) => event.kind === "spend_refund")).toBe(false);
+
+    cleanup();
+    const onAcquiredSuccess = renderModal();
+    const verify = await screen.findByRole("button", { name: "내 소재 보관 확인" });
+    expect(screen.queryByRole("button", { name: /포인트 10P로 구매/ })).toBeNull();
+    fireEvent.click(verify);
+    expect((await screen.findByRole("alert")).textContent).toContain("추가 구매는 진행하지 않아요");
+    expect(mocks.verifyResourceAcquisition).toHaveBeenCalledExactlyOnceWith(paidRecord);
+    expect(useAssetPointsStore.getState().events).toEqual(spent);
+    expect(onAcquiredSuccess).not.toHaveBeenCalled();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "내 소재 보관 확인" }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
+    expect(mocks.navigate).toHaveBeenCalledWith(marketStudioResourceHref(RESOURCE_ID));
+    expect(onAcquiredSuccess).toHaveBeenCalledTimes(1);
+    expect(firstSuccess).not.toHaveBeenCalled();
+    expect(mocks.verifyResourceAcquisition).toHaveBeenCalledTimes(2);
+    expect(mocks.verifyResourceAcquisition).toHaveBeenLastCalledWith(paidRecord);
+    expect(mocks.acquireResourceWithOutcome).toHaveBeenCalledExactlyOnceWith(paidRecord, LOGICAL_PACK_ID);
+    expect(useAssetPointsStore.getState().events).toEqual(spent);
   });
 });

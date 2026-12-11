@@ -287,6 +287,52 @@ describe("시각 제작 흐름", () => {
 });
 
 describe("저장한 흐름의 단계 연결", () => {
+  it("연속 실행은 각 단계 확인 뒤에만 시작하고 탭을 떠나면 승인을 해제한다", async () => {
+    const { repository } = fixture();
+    const graph = createMotionWorkflow();
+    graph.nodes.splice(2, 0, { id: "scale", kind: "edit", label: "선명화", media: "video", operation: "upscale" });
+    graph.edges = graph.edges.filter((edge) => edge.to !== "output");
+    graph.edges.push({ id: "motion-to-scale", from: "motion", to: "scale", input: "source" },
+      { id: "scale-to-output", from: "scale", to: "output", input: "source" });
+    await repository.save(scope, graph, null);
+    const apiKey = "fixture-not-a-real-key";
+    const jobScope = motionScope(scope.ownerId, scope.projectId, apiKey);
+    const manager = createMotionProductionManager({ ownerId: scope.ownerId, scope: jobScope, apiKey, isCurrent: () => true });
+    const state = { ready: true, busy: false, jobs: [], error: "" };
+    vi.spyOn(manager, "getSnapshot").mockReturnValue(state);
+    const accepted = deferred<void>();
+    const start = vi.spyOn(manager, "start").mockImplementation(() => accepted.promise);
+    const runtime: MotionProductionRuntime = {
+      ...scope, apiKey, setApiKey: vi.fn(), connectionRevision: 1, scope: jobScope, manager, state,
+      references: [], referencesReady: true, referencesError: "", current: () => true,
+      readWorkflowState: async () => ({ scope: jobScope, jobs: [], references: [] }),
+      bindWorkflowReference: vi.fn(), refresh: async () => undefined,
+    };
+    render(<div role="tabpanel"><MotionProductionContext.Provider value={runtime}>
+      <MotionWorkflowPanel {...scope} onPrepare={vi.fn()} repository={repository} />
+    </MotionProductionContext.Provider></div>);
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "선택 경로 계획" }));
+    fireEvent.click(screen.getByRole("button", { name: "연속 실행 검토" }));
+    const run = await screen.findByRole("button", { name: "승인한 순서로 실행" });
+    expect(screen.getByText("신규 유료 요청 상한 · 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "1단계 비용 승인" }));
+    expect(run.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: "2단계 비용 승인" }));
+    expect(start).not.toHaveBeenCalled();
+    fireEvent.click(run);
+    await waitFor(() => expect(start).toHaveBeenCalledOnce());
+    const tab = screen.getByRole("tabpanel");
+    tab.hidden = true;
+    await waitFor(() => expect(start.mock.calls[0]?.[0].signal?.aborted).toBe(true));
+    await act(async () => { accepted.resolve(); await accepted.promise; });
+    tab.hidden = false;
+    expect(await screen.findByText(/연속 실행을 중지했어요/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "연속 실행 검토" }));
+    expect((await screen.findByRole("button", { name: "승인한 순서로 실행" })).hasAttribute("disabled")).toBe(true);
+    expect(start).toHaveBeenCalledOnce();
+  });
+
   it.each(["same", "new-revision"])("기기 저장본과 별개로 계정·작품의 원래 저장 버전만 전송한다 · %s", async (version) => {
     const { repository } = fixture();
     const graph = createMotionWorkflow();

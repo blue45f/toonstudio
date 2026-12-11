@@ -20,6 +20,7 @@ import {
   type DubbingVoiceToneId,
   type MultilingualDubbingPack,
 } from "./motion-interactive-director";
+import { MotionDubbingTranslation, type MotionDubbingTranslationProps } from "./MotionDubbingTranslation";
 import { serializeDubbingCuesToSubRipSrt } from "./scenario-node-to-motion-bridge";
 
 export interface MotionDubbingCueSheetTabProps {
@@ -31,6 +32,7 @@ export interface MotionDubbingCueSheetTabProps {
   readonly dubbingPack: MultilingualDubbingPack;
   readonly previewSnapshot: DubbingPreviewControllerSnapshot;
   readonly btnClass: string;
+  readonly onTranslate: MotionDubbingTranslationProps["onTranslate"];
   readonly onChangeLocale: (locale: DubbingLocale) => void;
   readonly onChangeVoiceTone: (tone: DubbingVoiceToneId | "auto") => void;
   readonly onChangeRate: (rate: number) => void;
@@ -144,6 +146,11 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
           </div>
         </div>
       </div>
+
+      {dubbingLocale !== "ko" && (
+        <MotionDubbingTranslation key={dubbingLocale} locale={dubbingLocale} isKo={isKo}
+          btnClass={btnClass} dubbingPack={dubbingPack} onTranslate={props.onTranslate} />
+      )}
 
       <div className="grid min-w-0 gap-2 sm:grid-cols-3" data-ink-stagger="panel">
         {activeProviders.map((provider) => (

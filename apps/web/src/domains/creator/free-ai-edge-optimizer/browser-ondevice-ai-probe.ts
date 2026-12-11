@@ -31,7 +31,7 @@ export interface BrowserLanguageModelApi {
 }
 
 export interface BrowserTranslatorInstance {
-  translate(input: string): Promise<string>;
+  translate(input: string, options?: { readonly signal?: AbortSignal }): Promise<string>;
   destroy?: () => void;
 }
 
@@ -44,6 +44,7 @@ export interface BrowserTranslatorApi {
   create(options: {
     readonly sourceLanguage: string;
     readonly targetLanguage: string;
+    readonly signal?: AbortSignal;
   }): Promise<BrowserTranslatorInstance>;
 }
 

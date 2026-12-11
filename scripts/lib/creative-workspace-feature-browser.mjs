@@ -65,7 +65,15 @@ export async function verifyCreativeMaskControls(page, sourceBytes, capture, pro
   await canvas.waitFor();
   const element = await canvas.elementHandle();
   assert.ok(element);
-  const pixel = () => canvas.evaluate(node => Array.from(node.getContext("2d").getImageData(160, 80, 1, 1).data));
+  // 미리보기 캔버스를 직접 반복해서 읽으면 Chromium이 합성 방식을 바꿀 수 있다.
+  // 별도 1픽셀 캔버스로 원본을 복사해 실행 취소 전후의 RGBA를 같은 조건에서 비교한다.
+  const pixel = () => canvas.evaluate((node) => {
+    const probe = document.createElement("canvas");
+    probe.width = 1; probe.height = 1;
+    const context = probe.getContext("2d", { willReadFrequently: true });
+    context.drawImage(node, 160, 80, 1, 1, 0, 0, 1, 1);
+    return Array.from(context.getImageData(0, 0, 1, 1).data);
+  });
   try {
     await page.waitForFunction(node => node.width === 320 && node.height === 160, element);
     const original = await pixel();
