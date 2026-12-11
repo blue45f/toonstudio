@@ -57,8 +57,11 @@
   position:relative;isolation:isolate;overflow-x:clip;
   background:var(--color-canvas);
 }
-.workspace-shell::before,.workspace-focused-shell::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:linear-gradient(90deg,oklch(0.14 0.02 265 / 0.92) 0%,oklch(0.14 0.02 265 / 0.62) 46%,oklch(0.14 0.02 265 / 0.22) 100%),var(--workspace-scene-art);background-size:cover;background-position:center;opacity:0;filter:saturate(1.12) contrast(1.03);mask-image:linear-gradient(to bottom,oklch(0 0 0) 0%,oklch(0 0 0 / 0.76) 54%,transparent 100%)}
+.workspace-shell::before,.workspace-focused-shell::before{content:none;position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:linear-gradient(90deg,oklch(0.14 0.02 265 / 0.92) 0%,oklch(0.14 0.02 265 / 0.62) 46%,oklch(0.14 0.02 265 / 0.22) 100%),var(--workspace-scene-art);background-size:cover;background-position:center;opacity:0;filter:saturate(1.12) contrast(1.03);mask-image:linear-gradient(to bottom,oklch(0 0 0) 0%,oklch(0 0 0 / 0.76) 54%,transparent 100%)}
 /* S3-18 "조용한 스펙터클": 씬 아트 전경 배경은 기본 끔이며 opt-in 때만 정적 노출한다. */
+:root:not([data-workspace-scene-art="on"]) .workspace-shell::before,
+.workspace-focused-shell::before{--workspace-scene-art:none;background-image:none!important}
+:root[data-workspace-scene-art="on"] .workspace-shell::before{content:""}
 :root[data-workspace-scene-art="on"] .workspace-shell::before{opacity:.2}
 .workspace-shell::after,.workspace-focused-shell::after{display:none}
 
