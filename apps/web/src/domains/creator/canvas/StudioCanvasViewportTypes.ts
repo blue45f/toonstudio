@@ -389,6 +389,7 @@ export interface StudioCanvasViewportProps {
   healCloneSourceAnchor: SelPoint | null;
   healCloneSourceCursorRef: StudioReadonlyRef<StudioCircleNodeLike | null>;
   healCloneTool: HealCloneMode | null;
+  autoColorScribbleCanvasArmed: boolean;
   historyBrushArmed: boolean;
   historyBrushCursorRef: StudioReadonlyRef<StudioCircleNodeLike | null>;
   historyBrushDragPreview: { points: SelPoint[]; } | null;
@@ -648,6 +649,7 @@ export interface StudioCanvasViewportDocumentLayerProps {
   groupMovementBlockedIds: ReadonlySet<string>;
   groups: StudioCanvasViewportProps["groups"];
   healCloneArmed: StudioCanvasViewportProps["healCloneArmed"];
+  autoColorScribbleCanvasArmed: StudioCanvasViewportProps["autoColorScribbleCanvasArmed"];
   historyBrushArmed: StudioCanvasViewportProps["historyBrushArmed"];
   isCanvasGroupDragActive: StudioCanvasViewportHandlers["isCanvasGroupDragActive"];
   isExporting: StudioCanvasViewportProps["isExporting"];

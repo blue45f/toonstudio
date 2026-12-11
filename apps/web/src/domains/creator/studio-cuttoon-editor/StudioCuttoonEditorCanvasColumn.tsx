@@ -203,6 +203,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           activeServerAiProviderLabel={activeServerAiProviderLabel}
           advancedFillActive={advancedFillActive}
           advancedFillArmed={advancedFillArmed}
+          autoColorScribbleCanvasArmed={s.autoColorScribbleCanvasArmed}
           advancedFillBusy={advancedFillBusy}
           advancedFillPreview={advancedFillPreview}
           advancedRulers={advancedRulers}

@@ -61,6 +61,7 @@ export function StudioCanvasViewportDocumentLayer({
   activeSurfaceReviewLocked,
   advancedFillArmed,
   advancedFillPreview,
+  autoColorScribbleCanvasArmed,
   animTimeline,
   bubbleShapeArmed,
   bubbleShapeDraft,
@@ -127,7 +128,7 @@ export function StudioCanvasViewportDocumentLayer({
 }: StudioCanvasViewportDocumentLayerProps) {
                 const selectionEnabled = canSelectStudioCanvasElement({
                   activeSurfaceReviewLocked, canvasInteractionBlocked, commentPinArmed,
-                  tool, advancedFillArmed, pixelToolArmed,
+                  tool, advancedFillArmed, autoColorScribbleCanvasArmed, pixelToolArmed,
                   cropArmed, panelSplitArmed, nodeEditArmed, smudgeArmed, dodgeBurnArmed,
                   wetMixArmed, liquifyArmed, healCloneArmed, layerMaskPaintArmed,
                   filterMaskPaintArmed, quickMaskArmed, historyBrushArmed, bubbleShapeArmed,
@@ -232,6 +233,7 @@ export function StudioCanvasViewportDocumentLayer({
                   !topLevelGroupMovementBlocked &&
                   !selectedUnitMovementBlocked &&
                   !advancedFillArmed &&
+                  !autoColorScribbleCanvasArmed &&
                   !pixelToolArmed &&
                   !cropArmed &&
                   !panelSplitArmed &&
