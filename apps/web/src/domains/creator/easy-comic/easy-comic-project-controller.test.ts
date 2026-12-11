@@ -121,6 +121,25 @@ describe("쉬운 만화 저장·복원 컨트롤러", () => {
     expect(controller.getSnapshot().project.title).toBe("보존할 현재 작품");
   });
 
+  it("최근 작품 ID 기록에 실패하면 현재 작품을 유지하고 재시도 뒤 같은 판본을 복원한다", async () => {
+    const { storage } = memory();
+    const controller = await ready(storage);
+    expect(await controller.save()).toBe(true);
+    const first = controller.getSnapshot();
+    expect(await controller.newProject()).toBe(true);
+    const second = controller.getSnapshot();
+    const originalWrite = storage.setItem;
+    storage.setItem = () => { throw Error("저장 공간 없음"); };
+    expect(await controller.openProject(first.project.id)).toBe(false);
+    expect(controller.getSnapshot()).toMatchObject({ project: second.project, revision: second.revision,
+      dirty: false, switching: false, error: "unavailable" });
+    storage.setItem = originalWrite;
+    expect(await controller.openProject(first.project.id)).toBe(true);
+    const restored = await ready(storage);
+    expect(restored.getSnapshot()).toMatchObject({ project: first.project, revision: first.revision,
+      entries: second.entries, dirty: false, error: null });
+  });
+
   it("다른 작품을 열기 전 저장 실패가 나면 현재 미저장 편집을 그대로 둔다", async () => {
     const { storage } = memory();
     const controller = await ready(storage);

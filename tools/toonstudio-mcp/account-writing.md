@@ -127,3 +127,46 @@ pnpm exec vitest run apps/api/src/modules/studio-ai/studio-ai-credit-limit.test.
 
 검증은 fetch·지갑·DB 트랜잭션 대역으로 실행한다. 실제 계정 자료를 쓰거나 유료 추론을 호출하지 않는다.
 운영 배포·실제 세션 공급·실제 제공자·정산 통합 확인은 별도 검증 상태로 남긴다.
+
+## 선택 기능인 캐릭터와 만화 그림 제작
+
+`--account --illustrations`를 함께 켜면 7개 도구가 추가되어 총 62개가 된다.
+`--local-ai`도 켜면 64개다. 계정 연결 없이 쓰던 기본 모드와 플러그인의 권한은 그대로다.
+서버는 Node.js 24와 설치된 공용 계약을 사용한다. 실제 실행에는 기존 계정 인증과 쓰기 가능한
+개인용 상태 파일 경로가 필요하다. 토큰이나 원고를 클라이언트 설정에 적어 두지 않는다.
+
+| 도구 | 사용 조건과 결과 |
+| --- | --- |
+| `studio.comic.list_archetypes` | 로컬 정본에서 50개 캐릭터 유형의 말투와 연출을 조회한다. 정본이 없는 설치본은 오류를 반환한다. |
+| `studio.account.get_usage` | `refreshBenefits: true`로 멤버십 갱신을 요청하면 이용 상품과 사용 가능·예약·당일 잔여 크레딧을 보여 준다. 멤버십 화면처럼 지급과 만료가 정산될 수 있다. |
+| `studio.account.list_characters` | 본인 계정의 캐릭터 정보와 이 기기에 보관된 초상화 목록을 확인한다. |
+| `studio.account.create_character` | 이름·외모·화풍으로 참조 초상화 한 장을 만든다. 계정에 있는 기존 캐릭터 설정은 바뀌지 않는다. |
+| `studio.account.create_comic` | 제목·언어·화풍과 검토한 대본을 받아 페이지당 한 장씩 순서대로 요청한다. 1~5쪽, 쪽마다 1,200자 이내이며 조합한 프롬프트는 2,000자 이내다. |
+| `studio.account.list_my_comics` | 로그인한 사용자가 이 기기에 보관한 최근 만화를 10건까지 확인한다. 다른 기기의 작품이나 웹 편집 세션은 포함하지 않는다. |
+| `studio.account.get_comic` | 목록의 64자리 `id`를 `comicId`로 전달하면 검증한 페이지 파일의 상대 경로·형식·크기·해시를 받는다. |
+
+### 원고를 전송하지 않고 확인하는 방법
+
+저장소 최상위에서 다음 명령을 실행한다. 이 예시는 계정 조회나 이미지 생성을 하지 않는다.
+
+```sh
+node tools/toonstudio-mcp/cli.mjs call studio.account.create_comic \
+  --account --illustrations --dry-run --state-file "$HOME/.toonstudio/studio.json" \
+  --json '{"operationId":"manuscript-preview-0001","title":"등대의 편지","pages":["안개 속에서 불이 켜진다.","편지를 든 선장이 배에서 내린다."],"language":"ko","artStyleId":"manga-monochrome","allowImageTransmission":true,"maxCredits":0}'
+```
+
+`prepared`와 `aiExecuted: false`는 입력 형식만 확인했다는 뜻이다. 설정을 내보낼 때 두 옵션과
+`--dry-run`을 함께 주면 클라이언트에 등록한 서버도 모의 실행으로 유지된다.
+
+### 실제 생성과 복구
+
+1. 필요한 경우 집필 도구로 원고를 작성하고 페이지별로 검토한다. 원고 작성에 쓰는 텍스트 모델의 비용 승인은 별개다.
+2. `studio.comic.list_styles`의 화풍과 언어를 선택한다. 실제 전송 전 전송처·권리·개인정보·장수와 무료 한도 사용을 확인한다.
+   요청마다 새 `operationId`를 정하고 사용자가 동의한 경우에만 `allowImageTransmission: true`와 `maxCredits: 0`을 사용한다.
+   모델 상태와 무학습 조건을 확인하지 못하면 실행을 거절한다. 이 경로에서는 유료 대체 모델을 호출하지 않는다.
+3. 모든 페이지가 검증되고 저장되어야 성공이다. 기기의 상태 파일 폴더를 기준으로 `fileName`을 찾는다.
+   원본 PNG 또는 JPEG와 메타데이터를 계정별로 분리한다. 한 페이지는 하나의 생성 이미지이며,
+   개별 컷과 대사를 수정하려면 웹의 코믹 제작 작업실을 이용한다. 생성 글자와 장면 간 일관성은 직접 검토한다.
+4. 일부 요청이 실패하면 확인한 생성 장수를 검사한다. 앞선 페이지가 무료 한도를 사용했을 수 있다.
+   미완성 묶음을 완성본으로 표시하지 않는다. 결과가 불명확하면 새 ID로 다시 보내지 말고 보관 목록과 영수증부터 확인한다.
+   원고나 인증 값은 로그에 남기지 않는다. 제목과 그림은 개인 파일이므로 상태 파일과 함께 보호한다.

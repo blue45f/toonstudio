@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Download, FolderOpen, ImagePlus, LayoutDashboard, LoaderCircle, Network, Paintbrush, Redo2, RefreshCw, Search, Star, Trash2, Undo2 } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { CreativeGenerationForm } from "./CreativeGenerationForm";
 import { CreativeImageEditor } from "./CreativeImageEditor";
 import { CreativeRecipeEditor } from "./CreativeRecipeEditor";
 import { CreativeBoard } from "./CreativeBoard";
+import { prepareIncomingBoardImage, verifyCreativeBoardImage, withIncomingBoardImage, type IncomingBoardImage } from "./creative-board-handoff";
 import {
   addCreativeAsset, CREATIVE_BOARD_FILE_BYTE_LIMIT, createCreativeBoardItem, creativeImageBytes, creativeScopeKey, downloadCreativeFile, emptyCreativeWorkspace,
   mergeCreativeWorkspace, parseCreativeWorkspace, workspaceText, type CreativeScope, type CreativeWorkspace, type IncomingCreativeAsset,
@@ -18,32 +19,86 @@ const INPUT = "min-h-11 min-w-0 rounded-xl border border-line bg-panel px-3 py-2
 const BOARD_FILE_LIMIT_MIB = CREATIVE_BOARD_FILE_BYTE_LIMIT / (1024 * 1024);
 const TABS = ["create", "edit", "board", "recipes", "library"] as const;
 type Tab = typeof TABS[number];
-interface Props { scope: CreativeScope; repository?: CreativeWorkspaceRepository }
+interface Props {
+  scope: CreativeScope;
+  repository?: CreativeWorkspaceRepository;
+  incomingImage?: IncomingBoardImage | undefined;
+  onImageHandled?: ((id: string) => void) | undefined;
+}
+
 async function verifyImportedImages(value: CreativeWorkspace, signal: AbortSignal): Promise<void> {
   for (const asset of value.assets) {
     signal.throwIfAborted();
-    const image = creativeImageBytes(asset.dataUrl);
-    if (typeof createImageBitmap !== "function") throw new Error(workspaceText("이 브라우저에서는 보드 이미지를 검증할 수 없어요. 최신 브라우저에서 다시 열어 주세요.", "This browser cannot verify board images. Open the file in a current browser."));
-    try {
-      const bitmap = await createImageBitmap(new Blob([image.bytes], { type: image.mime }), { imageOrientation: "none" });
-      try {
-        signal.throwIfAborted();
-        if (bitmap.width !== asset.width || bitmap.height !== asset.height) throw new Error("Image dimensions do not match the board.");
-      } finally { bitmap.close(); }
-    } catch (cause) {
-      signal.throwIfAborted();
-      throw new Error(workspaceText("가져온 이미지를 열 수 없어요. 보드 파일의 원본을 확인해 주세요.", "An imported image could not be decoded. Check the originals in the board file."), { cause });
-    }
+    await verifyCreativeBoardImage(creativeImageBytes(asset.dataUrl), asset, signal);
   }
 }
-/** 생성·편집 결과는 별도 자산으로 보관하며 원고의 document authority를 직접 수정하지 않는다. */
-export function StudioCreativeWorkspace({ scope, repository = creativeWorkspaceRepository }: Props) {
-  const scopeKey = creativeScopeKey(scope);
-  return <CreativeWorkspaceSession key={scopeKey} scope={scope} repository={repository} />;
+
+function IncomingImageBanner({ image, disabled, onAccept, onDismiss }: {
+  readonly image: IncomingBoardImage;
+  readonly disabled: boolean;
+  readonly onAccept: (asset: IncomingCreativeAsset, signal: AbortSignal) => Promise<void>;
+  readonly onDismiss: () => void;
+}) {
+  const bt = useBilingual("StudioCreativeWorkspace.incoming");
+  const controller = useRef<AbortController | null>(null);
+  const { id, blob, name, prompt, model, provider } = image;
+  const source = useMemo(() => ({ id, blob, name, prompt, model, provider }), [id, blob, name, prompt, model, provider]);
+  const [result, setResult] = useState<{ source: IncomingBoardImage; asset?: IncomingCreativeAsset; error?: string }>();
+  const verified = result?.source === source ? result.asset : undefined;
+  const validationError = result?.source === source ? result.error : undefined;
+  const submitting = useRef(false);
+  const [saving, setSaving] = useState(false);
+  useLayoutEffect(() => {
+    const task = new AbortController();
+    controller.current = task;
+    void prepareIncomingBoardImage(source, task.signal).then((asset) => {
+      if (!task.signal.aborted) setResult({ source, asset });
+    }).catch((cause: unknown) => {
+      if (!task.signal.aborted) {
+        setResult({ source, error: cause instanceof Error ? cause.message : workspaceText("원본을 확인하지 못했어요.", "The original could not be verified.") });
+      }
+    });
+    return () => { task.abort(); };
+  }, [source]);
+  const accept = async () => {
+    const signal = controller.current?.signal;
+    if (!verified || disabled || submitting.current || !signal || signal.aborted) return;
+    submitting.current = true;
+    setSaving(true);
+    try { await onAccept(verified, signal); }
+    finally { submitting.current = false; setSaving(false); }
+  };
+  return <section aria-label={bt("제작 도구에서 보낸 이미지", "Image from creative tools")} className="grid min-w-0 gap-3 rounded-2xl border border-line bg-panel p-4">
+    <div className="flex flex-wrap items-center gap-3">
+      {verified ? <img src={verified.dataUrl} alt={verified.name} className="size-20 rounded-xl bg-card object-contain" /> : null}
+      <div className="min-w-0 flex-1 space-y-1 text-sm text-fg">
+        <h3 className="font-semibold">{bt("이 이미지를 보드에 추가할까요?", "Add this image to your board?")}</h3>
+        <p className="[overflow-wrap:anywhere]">{name}</p>
+        {verified ? <p className="text-xs leading-5 text-fg-2">{verified.width} × {verified.height} · {bt("원본은 보관함에도 저장돼요.", "The original will also be saved in the library.")}</p>
+          : validationError ? <p role="alert" className="text-sm [overflow-wrap:anywhere]">{validationError}</p>
+            : <p role="status">{bt("원본 이미지 확인 중…", "Checking the original image…")}</p>}
+      </div>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className={BUTTON} disabled={disabled || !verified} onClick={() => void accept()}>{bt("원본과 함께 보드에 추가", "Add image and original to board")}</button>
+      <button type="button" className={BUTTON} disabled={saving} onClick={() => {
+        if (submitting.current) return;
+        controller.current?.abort();
+        onDismiss();
+      }}>{bt("전달 취소", "Dismiss image")}</button>
+    </div>
+  </section>;
 }
-function CreativeWorkspaceSession({ scope, repository }: Required<Props>) {
+/** 생성·편집 결과는 별도 자산으로 보관하며 원고의 document authority를 직접 수정하지 않는다. */
+export function StudioCreativeWorkspace({ scope, repository = creativeWorkspaceRepository, incomingImage, onImageHandled }: Props) {
+  const scopeKey = creativeScopeKey(scope);
+  return <CreativeWorkspaceSession key={scopeKey} scope={scope} repository={repository} incomingImage={incomingImage} onImageHandled={onImageHandled} />;
+}
+function CreativeWorkspaceSession({ scope, repository, incomingImage, onImageHandled }: Props & { repository: CreativeWorkspaceRepository }) {
   const bt = useBilingual("StudioCreativeWorkspace"); const formId = useId();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const [handledId, setHandledId] = useState<string | null>(null);
   const workspaceLink = (view: "layers" | "media") => { const query = new URLSearchParams(searchParams); query.set("view", view); return "/studio/generate?" + query.toString(); };
   const selectedScope = useMemo(() => ({ ownerId: scope.ownerId, projectId: scope.projectId }), [scope.ownerId, scope.projectId]);
   const [tab, setTab] = useState<Tab>("create"); const [visited, setVisited] = useState<Tab[]>(["create"]);
@@ -68,14 +123,16 @@ function CreativeWorkspaceSession({ scope, repository }: Required<Props>) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [selectedScope, repository, reload]);
-  const commit = useCallback(async (input: CreativeWorkspace, mode: "edit" | "undo" | "redo" = "edit") => {
+  const commit = useCallback(async (input: CreativeWorkspace, mode: "edit" | "undo" | "redo" = "edit", handoff?: AbortSignal) => {
     const controller = lifetime.current;
     if (!ready || !controller || controller.signal.aborted) throw new Error(bt("보관함을 불러온 뒤 저장할 수 있어요.", "Load the library before saving."));
     if (busyRef.current) throw new Error(bt("현재 저장이 끝난 뒤 다시 시도해 주세요.", "Wait for the current save to finish."));
     const next = parseCreativeWorkspace(input); const before = valueRef.current;
     busyRef.current = true; setBusy(true); setError(""); setNotice("");
     try {
-      const receipt = await repository.save(selectedScope, next, revision.current, controller.signal);
+      const signal = handoff ? AbortSignal.any([controller.signal, handoff]) : controller.signal;
+      signal.throwIfAborted();
+      const receipt = await repository.save(selectedScope, next, revision.current, signal);
       controller.signal.throwIfAborted();
       revision.current = receipt.revision;
       if (mode === "edit") { history.current = [...history.current, before].slice(-24); future.current = []; }
@@ -84,7 +141,7 @@ function CreativeWorkspaceSession({ scope, repository }: Required<Props>) {
       valueRef.current = next; setValue(next); setHistoryVersion((previous) => previous + 1);
       setNotice(receipt.cleanupPending ? bt("저장됐어요. 이전 파일 정리는 다음에 다시 확인해요.", "Saved. Previous-file cleanup needs a later check.") : bt("이 기기에 저장됐어요.", "Saved on this device."));
     } catch (cause) {
-      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : bt("저장하지 못했어요. 원본을 보존했어요.", "Saving failed. Originals were retained."));
+      if (!controller.signal.aborted && !handoff?.aborted) setError(cause instanceof Error ? cause.message : bt("저장하지 못했어요. 원본을 보존했어요.", "Saving failed. Originals were retained."));
       throw cause;
     } finally { busyRef.current = false; if (!controller.signal.aborted) setBusy(false); }
   }, [ready, repository, selectedScope, bt]);
@@ -153,6 +210,23 @@ function CreativeWorkspaceSession({ scope, repository }: Required<Props>) {
     {error ? <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-fg">
       <p className="min-w-0 flex-1 break-words">{error}</p><button type="button" className={BUTTON} disabled={busy || loading} onClick={() => setReload((previous) => previous + 1)}><RefreshCw size={16} />{bt("저장본 다시 읽기", "Reload saved board")}</button>
     </div> : null}
+    {incomingImage && incomingImage.id !== handledId && (!searchParams.has("view") || searchParams.get("view") === "creative") ?
+      <IncomingImageBanner key={JSON.stringify([incomingImage.id, location.key, reload])} image={incomingImage} disabled={busy || !ready || importing}
+        onDismiss={() => { setHandledId(incomingImage.id); onImageHandled?.(incomingImage.id); }}
+        onAccept={async (asset, signal) => {
+          if (signal.aborted || busyRef.current || importTask.current) return;
+          try {
+            await commit(withIncomingBoardImage(valueRef.current, asset), "edit", signal);
+          } catch (cause) {
+            if (!signal.aborted) setError(cause instanceof Error ? cause.message : bt("원본을 보드에 저장하지 못했어요.", "The original could not be saved to the board."));
+            return;
+          }
+          // 저장소가 이미 완료한 작업은 화면을 옮겼더라도 중복 제출하지 않는다.
+          setHandledId(incomingImage.id);
+          if (signal.aborted) return;
+          selectTab("board");
+          onImageHandled?.(incomingImage.id);
+        }} /> : null}
     <div role="tablist" aria-label={bt("창작 도구", "Creative tools")} className="grid grid-cols-5 gap-1 rounded-2xl bg-panel p-1 sm:gap-2 sm:p-2">
       {TABS.map((name, index) => { const Icon = icons[name]; return <button key={name} type="button" id={formId + "-" + name} role="tab" aria-selected={tab === name} aria-controls={formId + "-" + name + "-panel"} tabIndex={tab === name ? 0 : -1}
         onClick={() => selectTab(name)} onKeyDown={(event) => {

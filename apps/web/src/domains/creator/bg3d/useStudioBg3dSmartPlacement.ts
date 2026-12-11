@@ -84,10 +84,11 @@ export function useStudioBg3dSmartPlacement(input: StudioBg3dSmartPlacementInput
     const scope = input.scopeRef.current;
     if (!input.open || !viewport || !scope) return;
     const handlers = createStudioBg3dSmartPlacementInput({ viewport, scope, active: () => live.current.sessionRef.current.phase === "preview", begin: () => beginRef.current() });
-    viewport.addEventListener("pointerenter", handlers.enter); viewport.addEventListener("pointerleave", handlers.leave);
     window.addEventListener("pointerdown", handlers.pointerdown, true); window.addEventListener("keydown", handlers.keydown, true);
-    return () => { viewport.removeEventListener("pointerenter", handlers.enter); viewport.removeEventListener("pointerleave", handlers.leave);
-      window.removeEventListener("pointerdown", handlers.pointerdown, true); window.removeEventListener("keydown", handlers.keydown, true); };
+    return () => {
+      window.removeEventListener("pointerdown", handlers.pointerdown, true);
+      window.removeEventListener("keydown", handlers.keydown, true);
+    };
   }, [input.open, input.scopeRef, viewport]);
   return { controller, preview, beginSelection, viewportLabel: bt("3D 배경 조작 뷰포트", "3D background editing viewport"),
     disabledReason: input.blockedReason ?? (input.selectionBlocked?.()

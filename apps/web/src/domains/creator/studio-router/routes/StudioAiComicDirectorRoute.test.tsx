@@ -2,7 +2,7 @@
 import "../../planning/__tests__/planning-device-database";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { useApp } from "@/shared/lib/store";
 import { createStudioAiComicDirectorSession } from "../../ai/studio-ai-comic-director-session";
 import { readDirectorDeviceDraft, writeDirectorDeviceDraft } from "../../ai/studio-director-device-draft";
@@ -22,6 +22,7 @@ it("검토한 컷을 추가하면 연출 단계에서 저장된 페이지와 대
   const existing = { ...initial, imageDataUrl: png, approvedImageCandidateId: "approved-cut", approvalRevision: 2 };
   const seed = { ...createStudioAiComicDirectorSession({ id, storyText, scenes: [existing] }), stage: "brief" as const };
   const { userId, authGeneration, sessionToken } = useApp.getState();
+  const requests = vi.spyOn(globalThis, "fetch");
   useApp.setState({ userId: null, authGeneration: authGeneration + 1, sessionToken: null });
   const open = () => render(<MemoryRouter initialEntries={[pathname]}><StudioAiComicDirectorRoute resolution={resolution} /></MemoryRouter>);
   try {
@@ -57,7 +58,14 @@ it("검토한 컷을 추가하면 연출 단계에서 저장된 페이지와 대
     await waitFor(() => expect(back.hasAttribute("disabled")).toBe(false));
     fireEvent.click(back);
     expect((await screen.findByLabelText<HTMLTextAreaElement>("이야기 또는 회차 대본")).value).toBe(storyText);
+    // 게스트의 기기 원고를 열거나 다시 불러올 때 인증 전용 세션을 조회·생성하면 안 된다.
+    const sessionRequests = requests.mock.calls.filter(([input]) => {
+      const url = typeof input === "string" ? input : "url" in input ? input.url : input.href;
+      return new URL(url, "https://www.toonstudio.cloud").pathname.startsWith("/api/studio-ai/comic-director/sessions");
+    });
+    expect(sessionRequests).toHaveLength(0);
   } finally {
+    requests.mockRestore();
     cleanup();
     useApp.setState({ userId, authGeneration, sessionToken });
   }

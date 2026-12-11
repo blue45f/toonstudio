@@ -9,6 +9,7 @@ export interface EasyComicLibraryEntry {
   readonly folder: string;
   readonly revision: number;
   readonly updatedAt: string;
+  readonly appliedHandoffIds?: readonly string[];
 }
 export interface EasyComicLibrary {
   readonly version: 1;
@@ -84,12 +85,17 @@ export function parseEasyComicLibrary(raw: string | null): EasyComicLibrary {
   }
   const entries = document.entries.map((value): EasyComicLibraryEntry => {
     const entry = easyComicRecord(value);
-    if (Object.keys(entry).some(key => !["project", "folder", "revision", "updatedAt"].includes(key))
+    if (Object.keys(entry).some(key => !["project", "folder", "revision", "updatedAt", "appliedHandoffIds"].includes(key))
       || typeof entry.revision !== "number" || !Number.isSafeInteger(entry.revision) || entry.revision < 1
       || typeof entry.updatedAt !== "string" || entry.updatedAt.length > 40 || !Number.isFinite(Date.parse(entry.updatedAt))) {
       throw new EasyComicLibraryError("invalid");
     }
+    const receipts = entry.appliedHandoffIds;
+    if (receipts !== undefined && (!Array.isArray(receipts) || receipts.length > 2_000
+      || receipts.some(item => typeof item !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/u.test(item))
+      || new Set(receipts).size !== receipts.length)) throw new EasyComicLibraryError("invalid");
     return {
+      ...(receipts === undefined ? {} : { appliedHandoffIds: receipts.map(item => easyComicText(item, 128, false)) }),
       project: validateEasyComicProject(entry.project), folder: easyComicText(entry.folder, 80),
       revision: entry.revision, updatedAt: entry.updatedAt,
     };
@@ -121,10 +127,42 @@ export function readEasyComicLibrary(
   });
 }
 
+async function write(
+  target: EasyComicLibraryStorage, key: string, library: EasyComicLibrary, canAccess: () => boolean,
+): Promise<void> {
+  const raw = JSON.stringify(library);
+  if (raw.length > DOCUMENT_LIMIT) throw new EasyComicLibraryError("too-large");
+  assertCurrent(canAccess);
+  try {
+    await target.setItem(key, raw);
+    if (await target.getItem(key) !== raw) throw new EasyComicLibraryError("unavailable");
+  } catch { throw new EasyComicLibraryError("unavailable"); }
+  assertCurrent(canAccess);
+}
+
+/** 같은 잠금 안에서 최신 작품을 읽고 마지막으로 연 작품 ID만 바꾼다. 대기 중인 그림의 원본 판본은 유지한다. */
+export function activateEasyComicProject(
+  actorId: string | null, id: string, canAccess: () => boolean, storage?: EasyComicLibraryStorage,
+): Promise<{ readonly library: EasyComicLibrary; readonly entry: EasyComicLibraryEntry }> {
+  const key = easyComicLibraryKey(actorId);
+  return transaction(key, canAccess, async () => {
+    const target = await resolveStorage(storage);
+    assertCurrent(canAccess);
+    const previous = await read(target, key);
+    assertCurrent(canAccess);
+    const entry = previous.entries.find(item => item.project.id === id);
+    if (!entry) throw new EasyComicLibraryError("invalid");
+    if (previous.activeProjectId === id) return { library: previous, entry };
+    const library = { ...previous, activeProjectId: id };
+    await write(target, key, library, canAccess);
+    return { library, entry };
+  });
+}
+
 /** 한 작품만 병합하며 읽기 시점의 revision 충돌을 거절한다. 탭 간 원자성은 Web Locks가 있을 때 보장한다. */
 export function saveEasyComicProject(
   actorId: string | null, project: EasyComicProject, folder: string, expectedRevision: number | null,
-  canAccess: () => boolean, storage?: EasyComicLibraryStorage,
+  canAccess: () => boolean, storage?: EasyComicLibraryStorage, appliedHandoffId?: string,
 ): Promise<{ readonly library: EasyComicLibrary; readonly entry: EasyComicLibraryEntry }> {
   const key = easyComicLibraryKey(actorId);
   return transaction(key, canAccess, async () => {
@@ -139,21 +177,22 @@ export function saveEasyComicProject(
     if (!existing && previous.entries.length >= EASY_COMIC_LIBRARY_LIMIT) throw new EasyComicLibraryError("full");
     const revision = (existing?.revision ?? 0) + 1;
     if (!Number.isSafeInteger(revision)) throw new EasyComicLibraryError("invalid");
+    // 반환 그림과 적용 영수증은 같은 SQLite 값에 한 번만 기록한다. 실행 취소 뒤에도 영수증은 남는다.
+    const receipts = existing?.appliedHandoffIds ?? [];
+    if (appliedHandoffId !== undefined && (!existing || receipts.includes(appliedHandoffId)
+      || receipts.length >= 2_000 || !validated.panels.some(panel => panel.artwork?.handoffId === appliedHandoffId))) {
+      throw new EasyComicLibraryError("invalid");
+    }
+    const nextReceipts = appliedHandoffId === undefined ? receipts : [...receipts, appliedHandoffId];
     const entry: EasyComicLibraryEntry = {
+      ...(nextReceipts.length ? { appliedHandoffIds: nextReceipts } : {}),
       project: validated, folder: normalizedFolder, revision, updatedAt: new Date().toISOString(),
     };
     const library: EasyComicLibrary = {
       version: 1, activeProjectId: validated.id,
       entries: [entry, ...previous.entries.filter(item => item.project.id !== validated.id)],
     };
-    const raw = JSON.stringify(library);
-    if (raw.length > DOCUMENT_LIMIT) throw new EasyComicLibraryError("too-large");
-    assertCurrent(canAccess);
-    try {
-      await target.setItem(key, raw);
-      if (await target.getItem(key) !== raw) throw new EasyComicLibraryError("unavailable");
-    } catch { throw new EasyComicLibraryError("unavailable"); }
-    assertCurrent(canAccess);
+    await write(target, key, library, canAccess);
     return { library, entry };
   });
 }

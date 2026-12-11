@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type Dispatch, type RefObject, type SetStateAction } from "react";
 import type { Camera } from "three";
 import { applyOrDeferStudioBg3dHistoryCamera } from "./studio-bg3d-camera-history-transition";
 import { StudioBg3dCameraNavigationController } from "./studio-bg3d-camera-navigation-controller";
@@ -22,19 +22,38 @@ interface StudioBg3dCameraNavigationInput {
   readonly viewportHostRef: RefObject<HTMLElement | null>;
   readonly document: StudioBg3dSceneDocument;
   readonly setDocument: Dispatch<SetStateAction<StudioBg3dSceneDocument>>;
-  readonly previewLens: (patch: (view: StudioBg3dCameraSettings) => Partial<StudioBg3dCameraSettings>) => void;
+  readonly revision: number;
+  readonly sourceRef: RefObject<{ readonly revision: number; readonly document: StudioBg3dSceneDocument }>;
+  readonly sessionRef: RefObject<unknown>;
+  readonly commitPan: (before: StudioBg3dCameraSettings, next: StudioBg3dSceneDocument) => boolean;
   readonly finishLens: () => void;
   readonly setError: (message: string | null) => void;
 }
 
 export function useStudioBg3dCameraNavigation(input: StudioBg3dCameraNavigationInput) {
   const live = useRef(input); live.current = input;
+  const mounted = useRef(false);
   const [bindings] = useState(() => {
     const unavailable = () => {
       const h = live.current, engine = h.captureRef.current.adapter?.engineId;
       return !h.open || h.quadView || h.immersive || (engine !== undefined && engine !== "three");
     };
-    const blocked = () => unavailable() || live.current.busy || live.current.captureInFlightRef.current || Boolean(live.current.isBlocked?.());
+    const blocked = () => {
+      const h = live.current, scene = h.sourceRef.current;
+      return !mounted.current || unavailable() || h.busy || h.captureInFlightRef.current || Boolean(h.isBlocked?.())
+        || h.document !== scene.document || h.revision !== scene.revision;
+    };
+    const captureOwner = () => {
+      const h = live.current, source = h.sourceRef.current, session = h.sessionRef.current;
+      const viewport = h.viewportRef.current, camera = h.captureRef.current.camera;
+      if (!viewport || !camera || blocked() || h.pendingCameraRef.current) return null;
+      return () => {
+        const next = live.current;
+        return mounted.current && next.sessionKey === h.sessionKey && next.sessionRef.current === session
+          && next.sourceRef.current === source && next.viewportRef.current === viewport
+          && next.captureRef.current.camera === camera && next.pendingCameraRef.current === null;
+      };
+    };
     const readView = () => {
       if (live.current.pendingCameraRef.current !== null) return null;
       const viewport = live.current.viewportRef.current, view = viewport?.readView(); if (!view) return null;
@@ -42,7 +61,7 @@ export function useStudioBg3dCameraNavigation(input: StudioBg3dCameraNavigationI
       return height === undefined ? view : { ...view, orthographicHeight: height };
     };
     const controller = new StudioBg3dCameraNavigationController({
-      blocked, readView, readShotScope: () => live.current.document,
+      blocked, readView, captureOwner, readShotScope: () => live.current.sourceRef.current.document,
       apply(view) {
         if (blocked()) return false;
         const h = live.current, bytes = serializeStudioBg3dSceneDocument({ ...h.document, camera: view });
@@ -50,7 +69,18 @@ export function useStudioBg3dCameraNavigation(input: StudioBg3dCameraNavigationI
         if (!next) { h.setError("이전 카메라 구도를 정본에 안전하게 복원하지 못했어요."); return false; }
         h.setDocument(next); applyOrDeferStudioBg3dHistoryCamera(h.viewportRef.current, h.pendingCameraRef, next.camera); return true;
       },
-      preview: view => { if (!blocked()) live.current.previewLens(() => view); },
+      // 지도 입력은 포인터를 놓기 전까지 렌즈 타이머나 문서 이력을 만들지 않는다.
+      preview(view) {
+        const h = live.current;
+        return !h.captureInFlightRef.current && !h.pendingCameraRef.current && h.viewportRef.current?.applyView(view) === true;
+      },
+      commitPan(before, view) {
+        const owns = captureOwner();
+        if (!owns) return false;
+        const h = live.current, bytes = serializeStudioBg3dSceneDocument({ ...h.document, camera: view });
+        const next = bytes === null ? null : parseStudioBg3dSceneDocument(bytes);
+        return !!next && owns() && !blocked() && h.commitPan(before, next);
+      },
       finishPreview: () => live.current.finishLens(),
       reportError: message => live.current.setError(message),
     });
@@ -63,7 +93,17 @@ export function useStudioBg3dCameraNavigation(input: StudioBg3dCameraNavigationI
     };
   });
   const state = useSyncExternalStore(bindings.controller.subscribe, bindings.controller.getSnapshot, bindings.controller.getSnapshot);
-  useEffect(() => { bindings.controller.reset(); }, [bindings, input.open, input.sessionKey]);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    bindings.controller.reset();
+    return () => {
+      bindings.controller.endPan(true);
+      mounted.current = false;
+    };
+  }, [bindings, input.open, input.sessionKey]);
+  useLayoutEffect(() => {
+    if (bindings.blocked()) bindings.controller.endPan(true);
+  }, [bindings, input.busy, input.open, input.document, input.revision, input.quadView, input.immersive]);
   useEffect(() => {
     if (!input.open) return;
     const handlers = createStudioBg3dCameraNavigationInput({

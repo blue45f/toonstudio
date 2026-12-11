@@ -1,4 +1,4 @@
-import { expect, test, type Download, type Page } from "@playwright/test";
+import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
 import { layeredStageCharacterSheetRequestSchema, regionGenerationRequestSchema } from "@toonstudio/contracts/layered-stage-pipeline";
 import { decodeLayeredPsdOrPsb, encodeLayeredPsdOrPsb } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
 
@@ -50,6 +50,11 @@ async function bytesFromDownload(download: Download): Promise<Uint8Array> {
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));
   return new Uint8Array(Buffer.concat(chunks));
 }
+async function showExportControls(workbench: Locator) {
+  const button = workbench.getByRole("button", { name: "레이어 PSD", exact: true });
+  if (!(await button.isVisible())) await workbench.getByText("내보내기", { exact: true }).click();
+  await expect(button).toBeVisible();
+}
 async function overflow(page: Page) {
   expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
 }
@@ -63,6 +68,7 @@ test("실제 이미지 계약과 브러시·PSD·PNG·계정 저장을 데스크
   await page.goto("/studio/generate", { waitUntil: "domcontentloaded" });
   const workbench = page.locator("[data-layered-stage-workbench]");
   await expect(workbench).toBeVisible();
+  await workbench.getByText("AI로 이어 그리기", { exact: true }).click();
   const generate = workbench.getByRole("button", { name: /선화\+채색 동시/u });
   await expect(generate).toBeEnabled();
   await overflow(page);
@@ -80,17 +86,18 @@ test("실제 이미지 계약과 브러시·PSD·PNG·계정 저장을 데스크
   })).toBe(true);
   await page.mouse.up();
   await generate.click();
-  await expect(workbench.getByText("분리 레이어 (6)")).toBeVisible();
+  await expect(workbench.getByText("레이어 (6)")).toBeVisible();
   expect(requests[0]).not.toHaveProperty("planAtGeneration");
   expect(requests[0]).not.toHaveProperty("userId");
-  await workbench.getByText("대화 한마디로 새 캐릭터 시트 만들기", { exact: true }).click();
+  await workbench.getByText("새 캐릭터", { exact: true }).click();
   await workbench.getByLabel("새 캐릭터 이름").fill("엘리아");
   await workbench.getByLabel("새 캐릭터 외형과 성격 설명").fill("금빛 머리와 황실 기사단 제복");
   await workbench.getByRole("button", { name: "3구도 시트 생성", exact: true }).click();
   await expect(workbench.getByText("엘리아 · 6/6 이미지 전달")).toBeVisible();
   await expect(workbench.getByRole("img")).toHaveCount(6);
+  await showExportControls(workbench);
   const [psdDownload] = await Promise.all([
-    page.waitForEvent("download"), workbench.getByRole("button", { name: "레이어 PSD 내보내기", exact: true }).click(),
+    page.waitForEvent("download"), workbench.getByRole("button", { name: "레이어 PSD", exact: true }).click(),
   ]);
   const psd = decodeLayeredPsdOrPsb(await bytesFromDownload(psdDownload));
   expect(psd.canvasWidth).toBe(512);
@@ -130,10 +137,11 @@ test("실제 이미지 계약과 브러시·PSD·PNG·계정 저장을 데스크
   expect(pixels.finalArt).toEqual([255, 0, 0, 255]);
   await expect(workbench.getByRole("status", { name: "원고 저장 상태" })).toContainText("자동 저장됨");
   await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(workbench.getByText("분리 레이어 (6)")).toBeVisible();
+  await expect(workbench.getByText("레이어 (6)")).toBeVisible();
   await expect(workbench.getByText("엘리아 · 6/6 이미지 전달")).toBeVisible();
+  await showExportControls(workbench);
   const [restoredDownload] = await Promise.all([
-    page.waitForEvent("download"), workbench.getByRole("button", { name: "레이어 PSD 내보내기", exact: true }).click(),
+    page.waitForEvent("download"), workbench.getByRole("button", { name: "레이어 PSD", exact: true }).click(),
   ]);
   const restored = decodeLayeredPsdOrPsb(await bytesFromDownload(restoredDownload));
   const restoredSketch = restored.layers.find((layer) => layer.kind === "raster" && layer.name === "스케치");
@@ -155,8 +163,9 @@ test("가져온 폴더·가시성·순서는 화면과 다시 저장한 PSD에�
   await fixtureApi(page, { configured: false });
   await page.goto("/studio/generate");
   const workbench = page.locator("[data-layered-stage-workbench]");
+  await workbench.getByText("AI로 이어 그리기", { exact: true }).click();
   await expect(workbench.getByRole("button", { name: /선화\+채색 동시/u })).toBeDisabled();
-  await expect(workbench.getByRole("button", { name: "원고·PSD 가져오기", exact: true })).toBeEnabled();
+  await expect(workbench.getByRole("button", { name: "가져오기", exact: true })).toBeEnabled();
   const input = encodeLayeredPsdOrPsb({ format: "psd", canvasWidth: 3, canvasHeight: 2, layers: [
     { kind: "folder", id: "folder", name: "숨김 스케치", visible: false, opacity: 0.5, children: [
       { kind: "raster", id: "inside", name: "폴더 안 선화", visible: true, opacity: 1, x: 1, y: 0, width: 1, height: 1,
@@ -166,13 +175,14 @@ test("가져온 폴더·가시성·순서는 화면과 다시 저장한 PSD에�
       rgba: Uint8Array.from([0, 0, 255, 255]) },
   ] });
   const [fileChooser] = await Promise.all([
-    page.waitForEvent("filechooser"), workbench.getByRole("button", { name: "원고·PSD 가져오기", exact: true }).click(),
+    page.waitForEvent("filechooser"), workbench.getByRole("button", { name: "가져오기", exact: true }).click(),
   ]);
   await fileChooser.setFiles({ name: "폴더-원고.psd", mimeType: "application/octet-stream", buffer: Buffer.from(input) });
-  await expect(workbench.getByText("분리 레이어 (2)")).toBeVisible();
+  await expect(workbench.getByText("레이어 (2)")).toBeVisible();
   await expect(workbench.getByRole("listitem")).toHaveCount(3);
+  await showExportControls(workbench);
   const [download] = await Promise.all([
-    page.waitForEvent("download"), workbench.getByRole("button", { name: "레이어 PSD 내보내기", exact: true }).click(),
+    page.waitForEvent("download"), workbench.getByRole("button", { name: "레이어 PSD", exact: true }).click(),
   ]);
   const result = decodeLayeredPsdOrPsb(await bytesFromDownload(download));
   expect(result.layers.map((layer) => layer.name)).toEqual(["숨김 스케치", "폴더 안 선화", "배경 아래"]);
@@ -304,29 +314,45 @@ test("기기 작화의 분리·명암 결과를 명시 적용한 뒤 개별 PNG�
 });
 
 test("같은 계정의 두 탭은 서로의 편집을 덮지 않고 충돌 원고도 PSD로 보관한다", async ({ page }) => {
+  test.setTimeout(240_000);
   await fixtureApi(page);
-  await page.goto("/studio/generate");
+  await page.goto("/studio/generate", { waitUntil: "domcontentloaded" });
   const first = page.locator("[data-layered-stage-workbench]");
+  // 개발 모듈을 처음 불러오는 시간과 실제 자동 저장 확인 시간을 분리한다.
+  await expect(first).toBeVisible({ timeout: 120_000 });
   await expect(first.getByRole("status", { name: "원고 저장 상태" })).toContainText("자동 저장됨");
   const secondPage = await page.context().newPage();
   try {
     await fixtureApi(secondPage);
-    await secondPage.goto("/studio/generate");
+    await secondPage.goto("/studio/generate", { waitUntil: "domcontentloaded" });
     const second = secondPage.locator("[data-layered-stage-workbench]");
+    await expect(second).toBeVisible({ timeout: 120_000 });
+    // OPFS는 한 탭만 소유한다. 두 번째 탭이 락을 빼앗거나 빈 원고를 저장해서는 안 된다.
+    await expect(second.getByText(/다른 탭이 원고 저장소를 사용 중이에요/u)).toBeVisible();
+    await expect(first.getByRole("status", { name: "원고 저장 상태" })).toContainText("자동 저장됨");
+    // 첫 편집본을 열어 둔 채 실제 세션 종료 경로로 저장소만 양도해, 이후의 오래된 편집본도 검증한다.
+    await page.evaluate(async () => {
+      const url = "/src/domains/creator/studio-local-database-runtime.ts";
+      const runtime: typeof import("../apps/web/src/domains/creator/studio-local-database-runtime") = await import(url);
+      await runtime.closeStudioLocalDatabaseRuntime();
+    });
+    await second.getByRole("button", { name: "저장소 다시 확인", exact: true }).click();
     await expect(second.getByRole("status", { name: "원고 저장 상태" })).toContainText("자동 저장됨");
     await second.getByRole("button", { name: "새 레이어", exact: true }).click();
     await second.getByRole("button", { name: "새 레이어", exact: true }).click();
-    await expect(second.getByText("분리 레이어 (6)")).toBeVisible();
+    await expect(second.getByText("레이어 (6)")).toBeVisible();
     await expect(second.getByRole("status", { name: "원고 저장 상태" })).toContainText("자동 저장됨");
+    await secondPage.close();
     await first.getByRole("button", { name: "새 레이어", exact: true }).click();
     await expect(first.getByText(/다른 탭에서 원고가 바뀌어 자동 저장을 멈췄어요/u)).toBeVisible();
-    await expect(first.getByText("분리 레이어 (5)")).toBeVisible();
+    await expect(first.getByText("레이어 (5)")).toBeVisible();
     await expect(first.getByRole("button", { name: "저장소 다시 확인", exact: true })).toBeDisabled();
+    await showExportControls(first);
     const [download] = await Promise.all([
-      page.waitForEvent("download"), first.getByRole("button", { name: "레이어 PSD 내보내기", exact: true }).click(),
+      page.waitForEvent("download"), first.getByRole("button", { name: "레이어 PSD", exact: true }).click(),
     ]);
     expect(decodeLayeredPsdOrPsb(await bytesFromDownload(download)).layers).toHaveLength(5);
     await page.reload();
-    await expect(first.getByText("분리 레이어 (6)")).toBeVisible();
-  } finally { await secondPage.close(); }
+    await expect(first.getByText("레이어 (6)")).toBeVisible();
+  } finally { if (!secondPage.isClosed()) await secondPage.close(); }
 });

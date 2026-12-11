@@ -13,10 +13,7 @@ import {
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
-import type {
-  CommercePaymentMethod,
-  MarketplaceCommerceQuote,
-} from "@toonstudio/core/commerce";
+import type { MarketplaceCommerceQuote } from "@toonstudio/core/commerce";
 import type { TossWidgets } from "@/platform/toss-payments-sdk";
 
 import {
@@ -30,7 +27,7 @@ import { MarketResourceCover } from "../components/MarketResourceCover";
 import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { marketLicenseMeta } from "../models/market-kind";
-import { isMarketQuoteForRecord } from "../models/market-quote";
+import { isMarketQuoteForRecord, paymentMethodLabel } from "../models/market-quote";
 
 import { getAuthUserId, useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
@@ -46,22 +43,6 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { loadTossPaymentsSdk } from "@/platform/toss-payments-sdk";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 import { buildCheckoutQuoteCsv } from "./market-checkout-quote-csv";
-
-type BilingualFn = (ko: string, en: string) => string;
-
-function paymentMethodLabel(method: CommercePaymentMethod, t: BilingualFn): string {
-  switch (method) {
-    case "card": return t("신용·체크카드", "Credit/debit card");
-    case "apple_pay": return "Apple Pay";
-    case "samsung_pay": return "Samsung Pay";
-    case "naver_pay": return t("네이버페이", "Naver Pay");
-    case "kakao_pay": return t("카카오페이", "Kakao Pay");
-    case "toss_pay": return t("토스페이", "Toss Pay");
-    case "bank_transfer": return t("계좌이체", "Bank transfer");
-    case "virtual_account": return t("가상계좌", "Virtual account");
-    case "mobile": return t("휴대폰 결제", "Mobile payment");
-  }
-}
 
 function formatKrw(value: number): string {
   return new Intl.NumberFormat("ko-KR", {

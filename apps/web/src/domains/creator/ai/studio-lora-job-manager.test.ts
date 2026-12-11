@@ -17,10 +17,13 @@ const input: StudioLoraTrainingInput = {
 
 class MemoryStorage implements StudioLoraJobStorage {
   readonly data = new Map<string, string>();
-  writes = 0;
+  readonly writes: { readonly key: string; readonly value: string }[] = [];
   failWrites = false;
   getItem(key: string) { return this.data.get(key) ?? null; }
-  setItem(key: string, value: string) { if (this.failWrites) throw new Error("fixture quota"); this.data.set(key, value); this.writes++; }
+  setItem(key: string, value: string) {
+    if (this.failWrites) throw new Error("fixture quota");
+    this.data.set(key, value); this.writes.push({ key, value });
+  }
 }
 
 function scope(key = apiKey, user = "fixture-user"): string {
@@ -206,11 +209,11 @@ describe("학습 작업 원장과 비동기 경계", () => {
     const completed = readStudioLoraJobSnapshot(storage, scope()).jobs;
     expect(completed[0]).toMatchObject({ status: "completed", lifecycle: null,
       loraFileUrl: "https://cdn.example/model.safetensors", resultVerifiedAt: new Date(now()).toISOString() });
-    const writes = storage.writes;
+    const writes = storage.writes.length;
     status.resolve(json({ status: "IN_PROGRESS" })); await pending;
     expect(readStudioLoraJobSnapshot(storage, scope()).jobs).toEqual(completed);
     expect(older.getSnapshot().jobs).toEqual(completed);
-    expect(storage.writes).toBe(writes);
+    expect(storage.writes).toHaveLength(writes);
     expect(olderProvider.submissions()).toHaveLength(1); expect(newerProvider.submissions()).toHaveLength(0);
     older.dispose(); newer.dispose();
   });
@@ -226,13 +229,13 @@ describe("학습 작업 원장과 비동기 경계", () => {
     expect(newer.getSnapshot().jobs[0]?.status).toBe("completed");
     newer.remove(id);
     expect(readStudioLoraJobSnapshot(storage, scope()).jobs).toEqual([]);
-    const writes = storage.writes;
+    const writes = storage.writes.length;
     status.resolve(json({ status: "COMPLETED" })); await pending;
     expect(olderProvider.calls.at(-1)).toEqual({ url: requestUrl, method: "GET" });
     expect(readStudioLoraJobSnapshot(storage, scope()).jobs).toEqual([]);
     expect(older.getSnapshot().jobs).toEqual([]);
     expect(storage.getItem(studioLoraJobsStorageKey(scope()))).toBe("[]");
-    expect(storage.writes).toBe(writes);
+    expect(storage.writes).toHaveLength(writes);
     expect(olderProvider.submissions()).toHaveLength(1); expect(newerProvider.submissions()).toHaveLength(0);
     older.dispose(); newer.dispose();
   });
@@ -247,10 +250,10 @@ describe("학습 작업 원장과 비동기 경계", () => {
     await newer.refresh(id);
     const currentJob = readStudioLoraJobSnapshot(storage, scope()).jobs;
     expect(currentJob[0]).toMatchObject({ status: "training", updatedAt: new Date(now()).toISOString() });
-    const writes = storage.writes;
+    const writes = storage.writes.length;
     status.resolve(json({ status: "IN_QUEUE" })); await pending;
     expect(readStudioLoraJobSnapshot(storage, scope()).jobs).toEqual(currentJob);
-    expect(storage.writes).toBe(writes);
+    expect(storage.writes).toHaveLength(writes);
     older.dispose(); newer.dispose();
   });
 

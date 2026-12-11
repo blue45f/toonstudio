@@ -6,13 +6,13 @@ type CreativeToolAction =
   | { readonly kind: "provider"; readonly operation: CreativeOperation; readonly instruction?: string }
   | { readonly kind: "resize" }
   | { readonly kind: "link"; readonly href: string }
-  | { readonly kind: "unavailable"; readonly reason: CreativeCopy };
+  | { readonly kind: "panorama" | "clay" };
 export interface CreativeTool {
   readonly id: string; readonly category: CreativeCategory;
   readonly title: CreativeCopy; readonly description: CreativeCopy; readonly action: CreativeToolAction;
 }
 
-/** 도구 목록은 실행기·레시피·기존 작업실·미지원 기능을 구분하며 완료율을 나타내지 않는다. */
+/** 도구 목록은 실행기·레시피·기존 작업실·기기 내 처리을 구분하며 완료율을 나타내지 않는다. */
 export const CREATIVE_TOOLS: readonly CreativeTool[] = [
   {"id":"smart-edit","category":"image","title":{"ko":"부분 편집","en":"Smart edit"},"description":{"ko":"칠한 영역을 원하는 모습으로 수정해요.","en":"Paint the region you want to change."},"action":{"kind":"provider","operation":"image-inpaint"}},
   {"id":"creative-upscale","category":"image","title":{"ko":"선명하게","en":"Creative upscale"},"description":{"ko":"디테일을 보강하며 이미지를 확대해요.","en":"Enlarge an image with generative detail."},"action":{"kind":"provider","operation":"image-upscale"}},
@@ -23,7 +23,7 @@ export const CREATIVE_TOOLS: readonly CreativeTool[] = [
   {"id":"video-create","category":"video","title":{"ko":"영상 만들기","en":"Create video"},"description":{"ko":"참조 자료나 시작·끝 프레임으로 생성해요.","en":"Generate with references or first and last frames."},"action":{"kind":"provider","operation":"video-reference"}},
   {"id":"video-extend","category":"video","title":{"ko":"영상 연장","en":"Extend video"},"description":{"ko":"원본 뒤에 이어지는 새 장면을 만들어요.","en":"Generate a continuation of a source clip."},"action":{"kind":"provider","operation":"video-extend"}},
   {"id":"video-reframe","category":"video","title":{"ko":"영상 화면 맞추기","en":"Reframe video"},"description":{"ko":"편집기에서 비율·여백·출력 크기를 맞춰요.","en":"Set aspect, padding and output size in the editor."},"action":{"kind":"link","href":"/studio/generate?view=media#creative-video-editor"}},
-  {"id":"video-dubbing","category":"video","title":{"ko":"영상 더빙","en":"Video dubbing"},"description":{"ko":"영상과 녹음한 음성의 입 모양을 맞춰요.","en":"Synchronize a video to your recorded audio."},"action":{"kind":"provider","operation":"video-lipsync"}},
+  {"id":"video-dubbing","category":"video","title":{"ko":"영상 더빙","en":"Video dubbing"},"description":{"ko":"녹음하거나 대사를 번역해 음성을 만들고, 원본 영상의 입 모양에 맞춰요.","en":"Record or translate and synthesize dialogue, then sync it with the video."},"action":{"kind":"provider","operation":"video-lipsync"}},
   {"id":"avatar-create","category":"video","title":{"ko":"말하는 캐릭터","en":"Create avatar"},"description":{"ko":"캐릭터 이미지와 음성으로 발화 영상을 만들어요.","en":"Animate a character image with your audio."},"action":{"kind":"provider","operation":"avatar"}},
   {"id":"image-create","category":"image","title":{"ko":"이미지 만들기","en":"Create image"},"description":{"ko":"설명을 이미지로 만들고 후보를 비교해요.","en":"Turn a prompt into images and compare variations."},"action":{"kind":"provider","operation":"image-generate"}},
   {"id":"background-remove","category":"image","title":{"ko":"배경 제거","en":"Remove background"},"description":{"ko":"피사체를 남긴 투명 이미지를 만들어요.","en":"Create a transparent cutout of the subject."},"action":{"kind":"provider","operation":"image-remove-background"}},
@@ -41,10 +41,10 @@ export const CREATIVE_TOOLS: readonly CreativeTool[] = [
   {"id":"product-swap","category":"marketing","title":{"ko":"상품 교체","en":"Product swap"},"description":{"ko":"장면과 교체할 상품을 참조로 넣어요.","en":"Provide the scene and replacement product."},"action":{"kind":"provider","operation":"image-edit","instruction":"Image 1 is the scene. Image 2 is the replacement product. Replace the scene's product with the exact product from Image 2, matching lighting and perspective. Preserve the surrounding scene as closely as possible."}},
   {"id":"camera-angles","category":"camera","title":{"ko":"시점 바꾸기","en":"Explore angles"},"description":{"ko":"참조 장면의 새로운 시점을 생성해요.","en":"Generate another viewpoint of a reference scene."},"action":{"kind":"provider","operation":"image-edit","instruction":"Generate the requested new camera view of Image 1. Keep subject identity and scene elements consistent, applying the requested viewpoint."}},
   {"id":"relight","category":"camera","title":{"ko":"조명 바꾸기","en":"Relight"},"description":{"ko":"참조 장면의 조명과 분위기를 다시 만들어요.","en":"Reimagine lighting and mood in a scene."},"action":{"kind":"provider","operation":"image-edit","instruction":"Relight Image 1 using the lighting direction, color and mood supplied below. Preserve subject identity, composition and geometry. Change lighting rather than redesigning the scene."}},
-  {"id":"panorama","category":"camera","title":{"ko":"파노라마","en":"Panorama"},"description":{"ko":"회전하며 볼 수 있는 전방위 장면을 만들어요.","en":"Create a scene for panoramic viewing."},"action":{"kind":"unavailable","reason":{"ko":"전방위 출력의 연속성과 이음새를 검증하는 생성 엔진이 아직 연결되지 않았어요.","en":"A generator with validated panoramic continuity is not connected yet."}}},
+  {"id":"panorama","category":"camera","title":{"ko":"파노라마","en":"Panorama"},"description":{"ko":"2:1 사진이나 여섯 방향의 정사각형 사진에서 전경과 원하는 시점을 PNG로 뽑아요.","en":"Export a panorama and individual views from a 2:1 photo or six cube faces."},"action":{"kind":"panorama"}},
   {"id":"director-console","category":"camera","title":{"ko":"3D 연출","en":"3D direction"},"description":{"ko":"3D 구도를 잡아 생성용 이미지로 준비해요.","en":"Prepare a 3D camera composition as a reference."},"action":{"kind":"link","href":"/studio/generate?view=media&mode=render-to-2d"}},
   {"id":"motion-capture","category":"camera","title":{"ko":"동작 캡처","en":"Motion capture"},"description":{"ko":"포즈 작업실의 캐릭터 동작 도구로 이동해요.","en":"Open character motion tools in the pose workspace."},"action":{"kind":"link","href":"/studio/poser"}},
-  {"id":"clay-renderer","category":"camera","title":{"ko":"클레이 렌더","en":"Clay render"},"description":{"ko":"단순한 3D 렌더 영상을 참조로 사용해요.","en":"Use simplified 3D renders as motion references."},"action":{"kind":"unavailable","reason":{"ko":"클레이 영상 렌더와 외부 DCC 플러그인은 아직 연결되지 않았어요. 이미 만든 렌더 영상은 영상 만들기의 참조로 넣을 수 있어요.","en":"Clay rendering and external DCC plugins are not connected. Existing renders can be used as video references."}}},
+  {"id":"clay-renderer","category":"camera","title":{"ko":"클레이 렌더","en":"Clay render"},"description":{"ko":"GLB 모델의 조명과 구도를 정해 이미지나 회전 영상으로 저장해요.","en":"Light and frame a GLB model, then render a still or a turntable video."},"action":{"kind":"clay"}},
 ];
 
 export const CREATIVE_CATEGORIES: readonly { readonly id: CreativeCategory | "all"; readonly title: CreativeCopy }[] = [

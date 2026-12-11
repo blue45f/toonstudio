@@ -58,13 +58,15 @@ function parseFlagValue(args, flag) {
   return eqArg ? eqArg.slice(eqPrefix.length) : undefined;
 }
 
-function buildClientMcpConfig(client, { stateFile, apiUrl, localAi, account }) {
+function buildClientMcpConfig(client, { stateFile, apiUrl, localAi, account, illustrations, dryRun }) {
   const serverScript = join(MCP_PACKAGE_DIR, "server.mjs");
   const resolvedState = stateFile || ".cache/toonstudio-mcp-state.json";
   const serverArgs = [serverScript, "--state-file", resolvedState];
   if (apiUrl) serverArgs.push("--api-url", apiUrl);
   if (localAi) serverArgs.push("--local-ai");
   if (account) serverArgs.push("--account");
+  if (illustrations) serverArgs.push("--illustrations");
+  if (illustrations && dryRun) serverArgs.push("--dry-run");
 
   const safeEnv = { TOONSTUDIO_ZERO_BILL_GUARD: "1" };
 
@@ -261,9 +263,11 @@ export function runToonStudioCli(argv, options = {}) {
   const localAi = rest.includes("--local-ai");
   const localTextHost = localAi ? createLocalTextHost({ env, stateFile, dryRun, fetchImpl: options.fetchImpl }) : null;
   const account = rest.includes("--account");
+  const illustrations = rest.includes("--illustrations");
+  if (illustrations && !account) return { exitCode: 1, output: "삽화 도구는 --account와 함께 켜 주세요." };
   if (account && explicitApiUrl) return { exitCode: 1, output: "계정 MCP는 고정 HTTPS 원본만 사용하므로 --api-url과 함께 실행할 수 없어요." };
-  const accountHost = account ? createAccountHost({ env, stateFile, dryRun, fetchImpl: options.fetchImpl }) : null;
-  const runtime = { stateFile, apiUrl, env, localTextHost, accountHost, remoteAiEnabled: Boolean(explicitApiUrl), dryRun };
+  const accountHost = account ? createAccountHost({ env, stateFile, illustrations, dryRun, fetchImpl: options.fetchImpl }) : null;
+  const runtime = { stateFile, apiUrl, env, localTextHost, accountHost, illustrations, remoteAiEnabled: Boolean(explicitApiUrl), dryRun };
   const engine = createToonStudioMcpEngine(runtime);
 
   if (command === "mcp") {
@@ -369,6 +373,7 @@ export function runToonStudioCli(argv, options = {}) {
       preflightVerdict: preflightRes.result.structuredContent.verdict,
       stateFileConfigured: Boolean(stateFile),
       apiUrlConfigured: Boolean(apiUrl),
+      ...(illustrations ? { illustrationMode: { enabled: true, storage: "local-device", maxCredits: 0, imageTransmissionConsentRequired: true } } : {}),
       ...(account ? { accountMode: { enabled: true, accountVerified: false, maxCreditsRequired: true } } : {}),
     };
     return { exitCode: report.ok ? 0 : 1, output: JSON.stringify(report, null, 2) };
@@ -391,7 +396,7 @@ export function runToonStudioCli(argv, options = {}) {
         ),
       };
     }
-    const config = buildClientMcpConfig(client, { stateFile, apiUrl: account ? undefined : apiUrl, localAi, account });
+    const config = buildClientMcpConfig(client, { stateFile, apiUrl: account ? undefined : apiUrl, localAi, account, illustrations, dryRun });
     return { exitCode: 0, output: JSON.stringify(config, null, 2) };
   }
 
@@ -644,6 +649,7 @@ export function runToonStudioCli(argv, options = {}) {
       "  draw-demo                                                         CLI 드로잉·말풍선·VFX SVG 생성 데모",
       "  mcp [--state-file <p>] [--api-url <u>]                            JSON-RPC 2.0 MCP stdio 서버 실행",
       "  --account                                                        고정 HTTPS 계정 API 8종 활성화; 서명 세션은 환경변수로만 전달",
+      "  --illustrations                                                  --account와 함께 계정 한도·그림 제작과 기기 보관 도구 7종 활성화",
       "  --local-ai                                                       별도 로컬 모델 실행 도구 2종 활성화",
     ].join("\n"),
   };

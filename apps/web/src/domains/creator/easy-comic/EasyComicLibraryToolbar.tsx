@@ -2,7 +2,7 @@ import { CopyPlus, FileUp, FolderOpen, Plus, Redo2, Save, Undo2 } from "lucide-r
 import { useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { EasyComicLibraryController, EasyComicLibrarySnapshot } from "./easy-comic-project-controller";
-import { EASY_COMIC_IMPORT_LIMIT } from "./easy-comic-project-schema";
+import { EASY_COMIC_PORTABLE_FILE_LIMIT } from "./easy-comic-project-schema";
 
 const CONTROL = "min-h-11 min-w-0 rounded-xl border border-line bg-panel px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -40,8 +40,8 @@ export function EasyComicLibraryToolbar({ controller, state, externalBusy = fals
   const importFile = async (file: File | undefined) => {
     if (!file) return;
     setFileError("");
-    if (file.size > EASY_COMIC_IMPORT_LIMIT) {
-      setFileError(bt("1MB 이하의 작품 JSON 파일을 선택해 주세요.", "Choose a project JSON file no larger than 1 MB."));
+    if (file.size > EASY_COMIC_PORTABLE_FILE_LIMIT) {
+      setFileError(bt("64MB 이하의 작품 JSON 파일을 선택해 주세요.", "Choose a project JSON file no larger than 64 MB."));
       return;
     }
     setReadingFile(true);

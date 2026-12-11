@@ -1,351 +1,192 @@
-import { Check, CloudRain, Compass, Sun, Wind } from "lucide-react";
-import { useEffect, useState, useId, useMemo, type PointerEvent } from "react";
+import { Check, Compass, Sun } from "lucide-react";
+import { useId, type KeyboardEvent, type PointerEvent } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import {
-  Studio3DAtmosphereEngine,
-  type Studio3DAtmospherePreset,
-  type WeatherPresetId,
-} from "../scene-3d/studio-3d-atmosphere-weather";
-import {
-  DEFAULT_HEIGHT_FOG_PARAMS,
-  computeCameraFollowingLightDirection,
-  computeExponentialHeightFogFactor,
-} from "../scene-3d/studio-3d-feature-pack-2026";
+import { Studio3DAtmosphereEngine } from "../scene-3d/studio-3d-atmosphere-weather";
+import { resolveStudioBg3dAtmospherePreset } from "./studio-bg3d-atmosphere-command";
+import type { StudioBg3dAtmospherePorts } from "./studio-bg3d-atmosphere-ports";
+import { projectStudioBg3dAtmosphereSun, readStudioBg3dAtmosphereCompass,
+  STUDIO_BG3D_ATMOSPHERE_COMPASS_SIZE as COMPASS_SIZE, STUDIO_BG3D_ATMOSPHERE_COMPASS_CENTER as COMPASS_CENTER,
+  STUDIO_BG3D_ATMOSPHERE_COMPASS_RADIUS as COMPASS_RADIUS } from "./studio-bg3d-atmosphere-compass";
+import { useStudioBg3dAtmosphereInput } from "./useStudioBg3dAtmosphereInput";
 
 export interface StudioBg3dAtmospherePanelProps {
-  readonly currentPresetId?: WeatherPresetId;
-  readonly onPresetChange?: (preset: Studio3DAtmospherePreset) => void;
-  readonly onSunAngleChange?: (azimuthDeg: number, elevationDeg: number) => void;
-  readonly liveSceneBound?: boolean;
+  readonly ports?: StudioBg3dAtmospherePorts;
   readonly disabled?: boolean;
 }
 
-const COMPASS_SIZE = 104;
-const COMPASS_CENTER = COMPASS_SIZE / 2;
-const COMPASS_RADIUS = 38;
-
+const RANGE_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]);
 const QUICK_SUN_DIRECTIONS = [
-  { id: "morning", labelKo: "아침 동", labelEn: "East", azimuth: 90, elevation: 24 },
-  { id: "noon", labelKo: "정오 남", labelEn: "South", azimuth: 180, elevation: 62 },
-  { id: "sunset", labelKo: "노을 서", labelEn: "West", azimuth: 270, elevation: 14 },
-  { id: "backlight", labelKo: "역광 북", labelEn: "North", azimuth: 0, elevation: 18 },
+  { id: "morning", labelKo: "아침 동", labelEn: "East", azimuthDeg: 90, elevationDeg: 24 },
+  { id: "noon", labelKo: "정오 남", labelEn: "South", azimuthDeg: 180, elevationDeg: 62 },
+  { id: "sunset", labelKo: "노을 서", labelEn: "West", azimuthDeg: 270, elevationDeg: 14 },
+  { id: "backlight", labelKo: "역광 북", labelEn: "North", azimuthDeg: 0, elevationDeg: 18 },
 ] as const;
 
-/**
- * 하늘·기상과 태양 방위·고도 컴퍼스 제어 패널.
- * `liveSceneBound`가 켜지면 현재 3D 장면에 즉시 연결되고, 기본값은 계획 미리보기로 동작한다.
- */
-export function StudioBg3dAtmospherePanel({
-  currentPresetId = "golden-hour",
-  onPresetChange,
-  onSunAngleChange,
-  liveSceneBound = false,
-  disabled = false,
-}: StudioBg3dAtmospherePanelProps) {
+/** 실제 정본 포트가 준비됐을 때만 조명·거리 안개를 변경한다. 임시 입력을 성공 상태로 표시하지 않는다. */
+export function StudioBg3dAtmospherePanel({ ports, disabled = false }: StudioBg3dAtmospherePanelProps) {
   const bt = useBilingual("StudioBg3dAtmospherePanel");
   const idPrefix = useId();
-  const [selectedId, setSelectedId] = useState<WeatherPresetId>(currentPresetId);
-  const [azimuth, setAzimuth] = useState(45);
-  const [elevation, setElevation] = useState(30);
-
-  // 외부에서 전달한 기준 프리셋을 미리보기 선택에 반영한다.
-  useEffect(() => {
-    setSelectedId(currentPresetId);
-  }, [currentPresetId]);
-
-  const presets = Studio3DAtmosphereEngine.getAllPresets();
-  const activePreset = Studio3DAtmosphereEngine.getPreset(selectedId);
-
-  const heightFogFactor = useMemo(
-    () =>
-      computeExponentialHeightFogFactor(
-        [0, 1.2, -12],
-        [0, 1.6, 5],
-        {
-          ...DEFAULT_HEIGHT_FOG_PARAMS,
-          colorHex: activePreset.fog.colorHex,
-          density: Math.max(0.02, activePreset.fog.density * 2.5),
-        },
-      ),
-    [activePreset.fog.colorHex, activePreset.fog.density],
-  );
-
-  const cameraLightDir = useMemo(
-    () =>
-      computeCameraFollowingLightDirection(
-        [0, 1.6, 5],
-        [0, 1.4, 0],
-        { azimuthDeg: azimuth - 45, elevationDeg: Math.max(10, elevation) },
-      ),
-    [azimuth, elevation],
-  );
-
-  const handleSelectPreset = (presetId: WeatherPresetId) => {
-    setSelectedId(presetId);
-    const p = Studio3DAtmosphereEngine.getPreset(presetId);
-    onPresetChange?.(p);
+  const input = useStudioBg3dAtmosphereInput(ports, disabled);
+  const document = ports?.document;
+  const selectedId = document ? resolveStudioBg3dAtmospherePreset(document) : null;
+  const selectedPreset = Studio3DAtmosphereEngine.getAllPresets().find(({ id }) => id === selectedId);
+  const { azimuthDeg: azimuth, elevationDeg: elevation } = input.sun;
+  const describeReason = (reason: string) => {
+    if (reason === "invalid-document") return bt("현재 장면을 온전히 읽을 수 없어 기상 설정을 변경할 수 없어요.", "The current scene could not be read completely, so atmosphere changes are unavailable.");
+    if (reason === "busy") return bt("진행 중인 편집·복원·출력을 마친 뒤 기상 설정을 변경하세요.", "Finish the current edit, restore or capture before changing the atmosphere.");
+    if (reason === "camera-preview") return bt("카메라 조작을 마치고 돌리 줌을 종료한 뒤 변경하세요.", "Finish the camera gesture and exit Dolly Zoom before changing the atmosphere.");
+    if (reason === "scene-changed") return bt("장면이나 편집 세션이 바뀌어 이전 입력을 적용하지 않았어요.", "The scene or editing session changed, so the earlier input was discarded.");
+    if (reason === "invalid-command") return bt("이 설정값을 장면에 안전하게 저장할 수 없어요.", "These settings cannot be saved safely to the scene.");
+    if (reason === "commit-rejected") return bt("현재 장면에 변경을 반영하지 못했어요. 장면을 확인한 뒤 다시 시도하세요.", "The change could not be applied to the current scene. Check the scene and try again.");
+    return bt("현재 장면을 편집할 수 있을 때 기상 설정을 사용할 수 있어요.", "Atmosphere controls become available when the current scene is ready to edit.");
   };
-
-  const handleElevationChange = (newElevation: number) => {
-    setElevation(newElevation);
-    onSunAngleChange?.(azimuth, newElevation);
-  };
-
-  const handleAzimuthChange = (newAzimuth: number) => {
-    setAzimuth(newAzimuth);
-    onSunAngleChange?.(newAzimuth, elevation);
-  };
-
-  const handleCompassPointer = (event: PointerEvent<SVGSVGElement>) => {
-    if (disabled) return;
-    if (event.type === "pointermove" && event.buttons === 0) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const dx = event.clientX - (rect.left + rect.width / 2);
-    const dy = event.clientY - (rect.top + rect.height / 2);
-    const rawDeg = (Math.atan2(dx, -dy) * 180) / Math.PI;
-    const nextAzimuth = Math.round(((rawDeg + 360) % 360) / 5) * 5 % 360;
-    const radialNorm = Math.min(1, Math.hypot(dx, dy) / (rect.width / 2));
-    const nextElevation = Math.max(-10, Math.min(90, Math.round(90 - radialNorm * 95)));
-    setAzimuth(nextAzimuth);
-    setElevation(nextElevation);
-    onSunAngleChange?.(nextAzimuth, nextElevation);
-  };
-
-  const sunRad = ((azimuth - 90) * Math.PI) / 180;
-  const sunDistance = COMPASS_RADIUS * Math.max(0.15, Math.min(1, (90 - Math.max(0, elevation)) / 90));
-  const sunX = COMPASS_CENTER + Math.cos(sunRad) * sunDistance;
-  const sunY = COMPASS_CENTER + Math.sin(sunRad) * sunDistance;
-
+  const reason = disabled ? "busy" : ports?.blockedReason ?? (!ports?.available ? "unavailable" : null);
+  const descriptionId = `${idPrefix}-description`;
+  const reasonId = `${idPrefix}-reason`;
   const elevationId = `${idPrefix}-elevation`;
   const azimuthId = `${idPrefix}-azimuth`;
   const titleId = `${idPrefix}-title`;
+  const sunPoint = projectStudioBg3dAtmosphereSun(input.sun);
+  const handleCompassPointer = (event: PointerEvent<SVGSVGElement>) => {
+    if (input.locked || event.isPrimary === false || (event.type === "pointermove" && !input.drafting)) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    if (event.type === "pointerdown") {
+      if (event.button !== 0 || !input.begin(event.pointerId)) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    const sun = readStudioBg3dAtmosphereCompass({ x: (event.clientX - rect.left) * COMPASS_SIZE / rect.width,
+      y: (event.clientY - rect.top) * COMPASS_SIZE / rect.height }, azimuth);
+    if (sun) input.update(sun, event.pointerId);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (RANGE_KEYS.has(event.key) && !input.begin()) event.preventDefault();
+  };
+  const onKeyUp = (event: KeyboardEvent<HTMLInputElement>) => { if (RANGE_KEYS.has(event.key)) input.finish(); };
+  const rangeEvents = {
+    onPointerDown: (event: PointerEvent<HTMLInputElement>) => {
+      if (event.button !== 0 || event.isPrimary === false || !input.begin(event.pointerId)) { event.preventDefault(); return; }
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    },
+    onPointerUp: (event: PointerEvent<HTMLInputElement>) => input.finish(event.pointerId),
+    onPointerCancel: (event: PointerEvent<HTMLInputElement>) => input.cancelPointer(event.pointerId),
+    onLostPointerCapture: (event: PointerEvent<HTMLInputElement>) => input.cancelPointer(event.pointerId),
+    onBlur: input.cancel, onKeyDown, onKeyUp,
+  };
 
   return (
-    <div
-      className="flex flex-col gap-3 p-3 text-xs text-fg"
-      data-testid="bg3d-atmosphere-panel"
-      aria-labelledby={titleId}
-    >
+    <div className="flex min-w-0 flex-col gap-3 p-3 text-xs text-fg [word-break:keep-all]"
+      data-testid="bg3d-atmosphere-panel" role="region" aria-labelledby={titleId}>
       <div>
         <span id={titleId} className="mb-1 block text-xs font-semibold text-fg">
-          {bt("하늘·기상 설정 미리보기 (12종)", "Sky and weather preview (12 presets)")}
+          {bt("하늘·기상 조명 (12종)", "Sky and weather lighting (12 presets)")}
         </span>
-        <p className="mb-2 text-xs leading-relaxed text-fg-3">
-          {liveSceneBound
-            ? bt(
-                "선택한 시간대 스와치와 태양 방위가 현재 3D 장면 조명·안개에 즉시 반영돼요.",
-                "Selected sky swatches and sun angles apply live to the active 3D scene lighting and fog.",
-              )
-            : bt(
-                "색상, 안개, 태양 값을 살펴보는 미리보기예요. 현재 3D 장면에는 적용하거나 저장하지 않아요.",
-                "Preview color, fog and sun settings. These controls do not apply or save changes to the current 3D scene.",
-              )}
+        <p id={descriptionId} className="mb-2 text-xs leading-relaxed text-fg-2">
+          {bt("조명·배경색·거리 안개·노출을 현재 장면과 컷에 저장해요. 비·눈·구름·오로라·높이 안개는 적용하지 않아요.",
+            "Save lighting, background color, distance fog and exposure to this scene and shot. Rain, snow, clouds, aurora and height fog are not applied.")}
         </p>
-        <div
-          className="grid grid-cols-2 gap-1.5 sm:grid-cols-3"
-          role="group"
-          aria-label="3D 하늘 및 기상 분위기 프리셋"
-        >
-          {presets.map((p) => {
-            const selected = selectedId === p.id;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                disabled={disabled}
-                onClick={() => handleSelectPreset(p.id)}
-                title={`${p.name} — ${p.description}`}
-                aria-pressed={selected}
-                className={`flex min-h-11 min-w-0 flex-col items-stretch gap-1.5 rounded-[var(--atelier-radius-inner,10px)] border p-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 ${
-                  selected
-                    ? "border-accent bg-accent-soft text-fg shadow-[var(--atelier-active-bevel)]"
-                    : "border-line bg-card text-fg shadow-[var(--atelier-specular-top)] hover:border-line-strong hover:bg-raised"
-                }`}
-              >
-                <span
-                  className="h-8 w-full rounded-md border border-line/60"
-                  style={{
-                    background: `linear-gradient(180deg, ${p.lighting.ambientSkyColorHex} 0%, ${p.lighting.sunColorHex} 48%, ${p.fog.colorHex} 100%)`,
-                  }}
-                  aria-hidden
-                />
-                <span className="flex min-w-0 items-center justify-between gap-1.5">
-                  <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold">
-                    {p.precipitation.kind !== "none" ? (
-                      <CloudRain className="h-3.5 w-3.5 shrink-0 text-accent" />
-                    ) : (
-                      <Sun className="h-3.5 w-3.5 shrink-0 text-warn" />
-                    )}
-                    <span className="truncate">{p.name}</span>
-                  </span>
-                  {selected ? (
-                    <Check className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
-                  ) : null}
+        {reason ? <p id={reasonId} role="status" className="mb-2 text-xs leading-relaxed text-fg-2">{describeReason(reason)}</p> : null}
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3" role="group"
+          aria-label={bt("3D 조명과 거리 안개 프리셋", "3D lighting and distance fog presets")}>
+          {Studio3DAtmosphereEngine.getAllPresets().map((preset) => (
+            <button key={preset.id} type="button" disabled={input.locked}
+              onClick={() => input.apply({ kind: "preset", id: preset.id })}
+              title={bt(`${preset.name}의 조명·배경색·거리 안개 적용`, `Apply lighting, background color and distance fog from ${preset.name}`)}
+              aria-describedby={`${descriptionId}${reason ? ` ${reasonId}` : ""}`}
+              aria-pressed={selectedId === preset.id} data-testid={`bg3d-atmosphere-preset-${preset.id}`}
+              className={`flex min-h-11 min-w-11 flex-col items-stretch gap-1.5 rounded-[var(--atelier-radius-inner,10px)] border p-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 ${selectedId === preset.id
+                ? "border-accent bg-accent-soft text-fg shadow-[var(--atelier-active-bevel)]"
+                : "border-line bg-card text-fg shadow-[var(--atelier-specular-top)] hover:border-line-strong hover:bg-raised"}`}>
+              <span className="h-8 w-full rounded-md border border-line/60" aria-hidden
+                style={{ background: `linear-gradient(180deg, ${preset.lighting.ambientSkyColorHex} 0%, ${preset.lighting.sunColorHex} 48%, ${preset.fog.colorHex} 100%)` }} />
+              <span className="flex min-w-0 items-start justify-between gap-1.5">
+                <span className="flex min-w-0 items-start gap-1.5 text-xs font-semibold">
+                  <Sun className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+                  <span>{preset.name}</span>
                 </span>
-                <span className="line-clamp-1 text-xs text-fg-3">
-                  {p.description}
-                </span>
-              </button>
-            );
-          })}
+                {selectedId === preset.id ? <Check className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden /> : null}
+              </span>
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Active Atmosphere Detail Overview */}
-      <div className="flex flex-col gap-2 rounded-[var(--atelier-radius-inner,10px)] border border-line bg-card p-2.5 shadow-[var(--atelier-specular-top)]">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-fg-2">조명 & 강수 상태</span>
-          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
-            {activePreset.name}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="text-fg-3">태양광 색상:</span>
-            <span
-              className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-line"
-              style={{ backgroundColor: activePreset.lighting.sunColorHex }}
-            />
-            <span className="font-mono tabular-nums">{activePreset.lighting.sunColorHex}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-fg-3">안개 색상:</span>
-            <span
-              className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-line"
-              style={{ backgroundColor: activePreset.fog.colorHex }}
-            />
-            <span className="font-mono tabular-nums">{activePreset.fog.colorHex}</span>
-          </div>
-        </div>
-
-        {activePreset.precipitation.kind !== "none" && (
-          <div className="flex items-center gap-1.5 rounded-lg bg-raised px-2 py-1.5 text-xs text-fg-2">
-            <Wind className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
-            <span className="tabular-nums">
-              강수 파티클: {activePreset.precipitation.kind} ({activePreset.precipitation.particleCount}개, 낙하 속도 {activePreset.precipitation.dropSpeed}m/s)
-            </span>
-          </div>
-        )}
-
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-1.5 text-xs text-fg-3 tabular-nums"
-          data-testid="bg3d-atmosphere-height-fog-readout"
-        >
-          <span>높이 기반 안개 감쇠율: {(heightFogFactor * 100).toFixed(1)}%</span>
-          <span className="font-mono">
-            카메라 추적광: ({cameraLightDir[0].toFixed(2)}, {cameraLightDir[1].toFixed(2)},{" "}
-            {cameraLightDir[2].toFixed(2)})
-          </span>
+      <div className="flex min-w-0 flex-col gap-2 rounded-[var(--atelier-radius-inner,10px)] border border-line bg-card p-2.5 shadow-[var(--atelier-specular-top)]"
+        data-testid="bg3d-atmosphere-scene-readout">
+        <span className="text-xs font-semibold text-fg-2">
+          {selectedPreset?.name ?? bt("현재 장면 설정", "Current scene settings")}
+        </span>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-fg-2">
+          <span>{bt("태양광", "Sunlight")}: <span className="font-mono">{document?.lighting.key.color ?? "—"}</span></span>
+          <span>{bt("안개색", "Fog color")}: <span className="font-mono">{document?.background.fogColor ?? "—"}</span></span>
+          <span>{bt("거리 안개", "Distance fog")}: {document?.background.fogEnabled
+            ? `${document.background.fogNear ?? 10}–${document.background.fogFar ?? 50}` : bt("꺼짐", "Off")}</span>
+          <span>{bt("노출", "Exposure")}: {document?.render.exposure ?? "—"}</span>
         </div>
       </div>
 
-      {/* Sun/Moon Compass Dial & Sliders */}
-      <div className="flex flex-col gap-2.5 rounded-[var(--atelier-radius-inner,10px)] border border-line bg-card p-2.5 shadow-[var(--atelier-specular-top)]">
-        <div className="flex items-center justify-between gap-1.5 text-xs font-semibold text-fg-2">
-          <span className="inline-flex items-center gap-1.5">
-            <Compass className="h-3.5 w-3.5 text-accent" aria-hidden />
-            <span>{bt("태양 고도·방위각 미리보기", "Sun elevation and azimuth preview")}</span>
-          </span>
-          <span className="font-mono text-xs text-fg-3 tabular-nums">
-            {azimuth}° / {elevation}°
-          </span>
+      <div className="flex min-w-0 flex-col gap-2.5 rounded-[var(--atelier-radius-inner,10px)] border border-line bg-card p-2.5 shadow-[var(--atelier-specular-top)]">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-semibold text-fg-2">
+          <span className="inline-flex items-center gap-1.5"><Compass className="h-3.5 w-3.5" aria-hidden />
+            {bt("태양 고도·방위각", "Sun elevation and azimuth")}</span>
+          <span className="font-mono text-xs tabular-nums">{azimuth.toFixed(1)}° / {elevation.toFixed(1)}°</span>
         </div>
-
+        <p className="text-xs leading-relaxed text-fg-2">
+          {bt("태양 값을 조절한 뒤 놓으면 한 번 적용해요. Esc 또는 초점 이동으로 취소해요.", "Release to apply the sun adjustment once. Press Esc or move focus to cancel.")}
+        </p>
         <div className="flex flex-wrap items-center gap-3">
-          <svg
-            width={COMPASS_SIZE}
-            height={COMPASS_SIZE}
-            viewBox={`0 0 ${COMPASS_SIZE} ${COMPASS_SIZE}`}
-            role="img"
-            aria-label={bt(
-              `태양 방위 컴퍼스: 방위각 ${azimuth}도, 고도 ${elevation}도`,
-              `Sun azimuth compass: azimuth ${azimuth} degrees, elevation ${elevation} degrees`,
-            )}
-            data-testid="bg3d-atmosphere-sun-compass"
-            onPointerDown={handleCompassPointer}
-            onPointerMove={handleCompassPointer}
-            className={cnCompass(disabled)}
-          >
+          <svg width={COMPASS_SIZE} height={COMPASS_SIZE} viewBox={`0 0 ${COMPASS_SIZE} ${COMPASS_SIZE}`}
+            role="img" aria-label={bt(`태양 방위 컴퍼스: 방위각 ${azimuth.toFixed(1)}도, 고도 ${elevation.toFixed(1)}도`,
+              `Sun compass: azimuth ${azimuth.toFixed(1)} degrees, elevation ${elevation.toFixed(1)} degrees`)}
+            aria-describedby={reason ? reasonId : descriptionId} data-testid="bg3d-atmosphere-sun-compass"
+            onPointerDown={handleCompassPointer} onPointerMove={handleCompassPointer}
+            onPointerUp={(event) => input.finish(event.pointerId)}
+            onPointerCancel={(event) => input.cancelPointer(event.pointerId)} onLostPointerCapture={(event) => input.cancelPointer(event.pointerId)}
+            className={`shrink-0 touch-none select-none ${input.locked ? "cursor-not-allowed opacity-45" : "cursor-crosshair"}`}>
             <circle cx={COMPASS_CENTER} cy={COMPASS_CENTER} r={COMPASS_RADIUS} className="fill-panel stroke-line-strong" strokeWidth={1.2} />
-            <circle cx={COMPASS_CENTER} cy={COMPASS_CENTER} r={COMPASS_RADIUS * 0.55} className="fill-none stroke-line" strokeDasharray="3 3" strokeWidth={1} />
-            <line x1={COMPASS_CENTER} y1={COMPASS_CENTER - COMPASS_RADIUS} x2={COMPASS_CENTER} y2={COMPASS_CENTER + COMPASS_RADIUS} className="stroke-line" strokeWidth={0.8} />
-            <line x1={COMPASS_CENTER - COMPASS_RADIUS} y1={COMPASS_CENTER} x2={COMPASS_CENTER + COMPASS_RADIUS} y2={COMPASS_CENTER} className="stroke-line" strokeWidth={0.8} />
-            <line x1={COMPASS_CENTER} y1={COMPASS_CENTER} x2={sunX} y2={sunY} className="stroke-accent" strokeWidth={1.6} />
-            <circle cx={sunX} cy={sunY} r={5.5} className="fill-accent stroke-panel" strokeWidth={1.5} />
-            <text x={COMPASS_CENTER} y={11} textAnchor="middle" className="fill-fg-3 text-xs font-semibold">N</text>
-            <text x={COMPASS_SIZE - 8} y={COMPASS_CENTER + 4} textAnchor="middle" className="fill-fg-3 text-xs font-semibold">E</text>
-            <text x={COMPASS_CENTER} y={COMPASS_SIZE - 3} textAnchor="middle" className="fill-fg-3 text-xs font-semibold">S</text>
-            <text x={8} y={COMPASS_CENTER + 4} textAnchor="middle" className="fill-fg-3 text-xs font-semibold">W</text>
+            <circle cx={COMPASS_CENTER} cy={COMPASS_CENTER} r={COMPASS_RADIUS / 2} className="fill-none stroke-line" strokeDasharray="3 3" />
+            <line x1={COMPASS_CENTER} y1={COMPASS_CENTER - COMPASS_RADIUS} x2={COMPASS_CENTER} y2={COMPASS_CENTER + COMPASS_RADIUS} className="stroke-line" />
+            <line x1={COMPASS_CENTER - COMPASS_RADIUS} y1={COMPASS_CENTER} x2={COMPASS_CENTER + COMPASS_RADIUS} y2={COMPASS_CENTER} className="stroke-line" />
+            <line x1={COMPASS_CENTER} y1={COMPASS_CENTER} x2={sunPoint.x} y2={sunPoint.y} className="stroke-accent" strokeWidth={1.6} />
+            <circle cx={sunPoint.x} cy={sunPoint.y} r={5.5} className="fill-accent stroke-panel" strokeWidth={1.5}
+              data-testid="bg3d-atmosphere-sun-knob" />
+            <text x={COMPASS_CENTER} y={11} textAnchor="middle" className="fill-fg-2 text-xs font-semibold">N</text>
+            <text x={COMPASS_SIZE - 8} y={COMPASS_CENTER + 4} textAnchor="middle" className="fill-fg-2 text-xs font-semibold">E</text>
+            <text x={COMPASS_CENTER} y={COMPASS_SIZE - 3} textAnchor="middle" className="fill-fg-2 text-xs font-semibold">S</text>
+            <text x={8} y={COMPASS_CENTER + 4} textAnchor="middle" className="fill-fg-2 text-xs font-semibold">W</text>
           </svg>
-
-          <div className="grid flex-1 grid-cols-2 gap-1.5">
-            {QUICK_SUN_DIRECTIONS.map((dir) => (
-              <button
-                key={dir.id}
-                type="button"
-                disabled={disabled}
-                onClick={() => {
-                  setAzimuth(dir.azimuth);
-                  setElevation(dir.elevation);
-                  onSunAngleChange?.(dir.azimuth, dir.elevation);
-                }}
-                className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-medium text-fg-2 transition-colors hover:border-accent hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                {bt(dir.labelKo, dir.labelEn)}
+          <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
+            {QUICK_SUN_DIRECTIONS.map((direction) => (
+              <button key={direction.id} type="button" disabled={input.locked}
+                aria-describedby={reason ? reasonId : descriptionId}
+                onClick={() => input.apply({ kind: "sun", azimuthDeg: direction.azimuthDeg, elevationDeg: direction.elevationDeg })}
+                className="min-h-11 min-w-11 rounded-lg border border-line bg-panel px-2 text-xs font-medium text-fg-2 transition-colors hover:border-accent hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45">
+                {bt(direction.labelKo, direction.labelEn)}
               </button>
             ))}
           </div>
         </div>
-
         <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between">
-            <label htmlFor={elevationId} className="text-xs text-fg-3">
-              태양 고도 (Elevation)
-            </label>
-            <span className="font-mono text-xs tabular-nums">{elevation}°</span>
-          </div>
-          <input
-            id={elevationId}
-            type="range"
-            min={-10}
-            max={90}
-            step={1}
-            value={elevation}
-            disabled={disabled}
-            onChange={(e) => handleElevationChange(Number(e.target.value))}
-            className="accent-accent"
-          />
+          <label htmlFor={elevationId} className="text-xs text-fg-2">{bt("태양 고도 (Elevation)", "Sun elevation")}</label>
+          <input id={elevationId} type="range" min={-90} max={90} step={1} value={Number(elevation.toFixed(6))} disabled={input.locked}
+            aria-describedby={reason ? reasonId : descriptionId} {...rangeEvents}
+            onChange={(event) => input.updateRange({ elevationDeg: Number(event.target.value) })}
+            className="h-11 min-h-11 w-full min-w-11 accent-accent" />
         </div>
-
         <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between">
-            <label htmlFor={azimuthId} className="text-xs text-fg-3">
-              태양 방위각 (Azimuth)
-            </label>
-            <span className="font-mono text-xs tabular-nums">{azimuth}°</span>
-          </div>
-          <input
-            id={azimuthId}
-            type="range"
-            min={0}
-            max={360}
-            step={5}
-            value={azimuth}
-            disabled={disabled}
-            onChange={(e) => handleAzimuthChange(Number(e.target.value))}
-            className="accent-accent"
-          />
+          <label htmlFor={azimuthId} className="text-xs text-fg-2">{bt("태양 방위각 (Azimuth)", "Sun azimuth")}</label>
+          <input id={azimuthId} type="range" min={0} max={360} step={5} value={Number(azimuth.toFixed(6))} disabled={input.locked}
+            aria-describedby={reason ? reasonId : descriptionId} {...rangeEvents}
+            onChange={(event) => input.updateRange({ azimuthDeg: Number(event.target.value) })}
+            className="h-11 min-h-11 w-full min-w-11 accent-accent" />
         </div>
       </div>
+      {input.result?.ok === false ? <p role="alert" className="text-xs leading-relaxed text-fg">{describeReason(input.result.reason)}</p> : null}
+      {input.result?.ok === true ? <p role="status" className="text-xs leading-relaxed text-fg-2">
+        {input.result.changed ? bt("기상 조명을 현재 장면과 컷에 반영했어요.", "Atmosphere lighting was saved to this scene and shot.")
+          : bt("현재 장면과 같은 설정이에요.", "These settings already match the current scene.")}
+      </p> : null}
     </div>
   );
-}
-
-function cnCompass(disabled: boolean): string {
-  return disabled
-    ? "shrink-0 cursor-not-allowed opacity-45"
-    : "shrink-0 cursor-crosshair touch-none select-none";
 }
