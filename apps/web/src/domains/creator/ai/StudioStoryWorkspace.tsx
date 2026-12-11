@@ -11,6 +11,7 @@ import {
 import { STORY_BACKUP_MAX_BYTES, serializeStoryCuts, type StoryConversationIntent, type StoryConversationTurn } from "./story-workspace-document";
 import { createPortableStoryBackup } from "./story-workspace-backup";
 import { StudioStoryCover } from "./StudioStoryCover";
+import { StudioStoryCanvases } from "./StudioStoryCanvases";
 import { StudioStoryConversation } from "./StudioStoryConversation";
 import { StudioStoryPublication } from "./StudioStoryPublication";
 import { STORY_FIELD_CLASS as fieldClass, STORY_BUTTON_CLASS as buttonClass, STORY_PRIMARY_CLASS as primaryClass } from "./story-workspace-ui";
@@ -121,7 +122,9 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
     const documentGeneration = workspace.getDocumentGeneration();
     const auth = captureStudioComicAuthScope();
     const isCurrent = () => lifetime.current.active && lifetime.current.epoch === epoch && studioComicAuthScopeIsCurrent(auth);
-    return { isCurrent, isDocumentCurrent: () => isCurrent() && workspace.getDocument().id === documentId && workspace.getDocumentGeneration() === documentGeneration };
+    const canvases = workspace.getDocument().canvases;
+    return { isCurrent, isDocumentCurrent: () => isCurrent() && workspace.getDocument().id === documentId
+      && workspace.getDocument().canvases === canvases && workspace.getDocumentGeneration() === documentGeneration };
   };
 
   const showFailure = (error: unknown) => setNotice({ error: true, text: describeError(error) });
@@ -213,6 +216,7 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
   };
 
   const storageStatus = <>
+    {workspace.editError && <p role="alert" className="rounded-lg border border-bad p-2 text-sm text-bad">{workspace.editError}</p>}
     <StudioStoryStorageStatus workspace={workspace} onReplaced={() => {
       setNotice(null); publication.retryLoad();
     }} download={async (raw) => {
@@ -257,6 +261,9 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
       </div>
       {storageStatus}
 
+      <StudioStoryCanvases key={`${story.id}:${workspace.documentGeneration}:canvases`} document={story}
+        disabled={busy || transferring || publication.busy || workspace.loading || workspace.blocked}
+        edit={(action) => { workspace.editCanvas(story, action); setNotice(null); }} />
       <StudioStoryCover key={`${story.id}:${workspace.documentGeneration}:cover`} story={story} onUpdate={update} />
       <StudioStoryPublication key={`${story.id}:${workspace.documentGeneration}:publication`} publication={publication} actorId={actorId} authReady={authReady} provenance={story.provenance} onProvenanceChange={(provenance) => update({ provenance })} />
       {story.remixSource && <p className="rounded border border-line p-2">
@@ -297,7 +304,11 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
           <div className="flex flex-wrap gap-1">
             {TG_STARTER_PROMPT_SAMPLES.filter((sample) => sample.agentCategory === story.agentCategory).map((sample) => <button key={sample.id} type="button" className={buttonClass} onClick={() => update({ prompt: sample.promptText })}>{t("studio.story.sample", { title: sample.titleKo }, "예시: {title}")}</button>)}
           </div>
-          <StudioStoryConversation key={`${story.id}:${workspace.documentGeneration}:conversation:${conversationEpoch}`} story={story} onUpdate={update} onGenerate={onGenerateStory} />
+          <StudioStoryConversation key={`${story.id}:${workspace.documentGeneration}:conversation:${conversationEpoch}:${story.canvases?.activeId ?? "main"}`}
+            story={story} onUpdate={(patch) => {
+              if (workspace.getDocumentGeneration() === workspace.documentGeneration
+                && (workspace.getDocument().canvases?.activeId ?? "main") === (story.canvases?.activeId ?? "main")) update(patch);
+            }} onGenerate={onGenerateStory} />
           <p className="rounded bg-accent-soft/30 p-2"><strong>{t("studio.story.localIdea", "로컬 전개 아이디어: ")}</strong>{localIdea.plotSuggestion}</p>
         </div>
       </details>

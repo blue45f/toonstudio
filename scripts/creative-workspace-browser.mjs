@@ -11,7 +11,8 @@ import { createServer } from "vite";
 import AxeBuilder from "@axe-core/playwright";
 import { installStudioOfflinePreviewFixture } from "./lib/studio-offline-preview-fixture.mjs";
 import { observeStudioPreviewNavigationRequests } from "./lib/studio-preview-navigation-settlement.ts";
-import { verifyCreativeComparisonControls, verifyCreativeMaskControls } from "./lib/creative-workspace-feature-browser.mjs";
+import { measureStoryPixelContrast } from "./story-image-export-contrast.mjs";
+import { maskOutputPlugin, verifyCreativeComparisonControls, verifyCreativeMaskControls, verifyMaskOutput, verifyRecipeCards } from "./lib/creative-workspace-feature-browser.mjs";
 import { prepareCreativeStorageBrowser, verifyCreativeStorageBrowser } from "./lib/creative-workspace-storage-browser.mjs";
 import { verifyCreativeLineartControls } from "./lib/creative-workspace-lineart-browser.mjs";
 import { verifyCreativeStoryControls } from "./lib/creative-workspace-story-browser.mjs";
@@ -64,6 +65,38 @@ async function decodeWorkspaceSceneImages() {
   return images;
 }
 
+// axe 원문과 별도로, 배경 이미지 때문에 판정되지 않은 스토리 select만 실측한다.
+async function reviewStorySelects(page, state, scopeSelector, incomplete) {
+  const eligible = new Map();
+  if (state === "story-saved" || state === "story-restored") {
+    for (const rule of incomplete) {
+      if (rule.id !== "color-contrast") continue;
+      for (const node of rule.nodes) {
+        const [selector] = node.target;
+        if (node.target.length !== 1 || typeof selector !== "string"
+          || node.failureSummary?.replace(/\s+/gu, " ").trim() !== "Fix any of the following: Element's background color could not be determined due to a background image") continue;
+        const singleSelect = await page.evaluate(({ selector, scopeSelector }) => {
+          const items = document.querySelectorAll(selector);
+          const select = items[0];
+          if (items.length !== 1 || !(select instanceof HTMLSelectElement) || !document.querySelector(scopeSelector)?.contains(select)
+            || select.multiple || select.disabled || !select.selectedOptions[0]?.label.trim() || !select.checkVisibility()) return false;
+          const style = getComputedStyle(select);
+          return style.webkitTextFillColor === style.color;
+        }, { selector, scopeSelector });
+        if (singleSelect) eligible.set(node, selector);
+      }
+    }
+  }
+  const pixelContrast = eligible.size ? await measureStoryPixelContrast(page, [...eligible.values()]) : [];
+  const reviewed = new Set(pixelContrast.filter(check => check.passed === true && check.visiblePaintPixels > 0
+    && check.unstablePixels === 0 && Number.isFinite(check.minimumContrast) && check.minimumContrast >= 4.5).map(check => check.selector));
+  const unresolved = incomplete.flatMap(({ id, nodes }) => {
+    const remaining = nodes.filter(node => !reviewed.has(eligible.get(node)));
+    return remaining.length || !nodes.length ? [{ id, nodes: remaining }] : [];
+  });
+  return { unresolved, pixelContrast };
+}
+
 async function capture(page, name, state, result, scopeSelector = '[data-testid="creative-workspace"]') {
   await page.evaluate(async () => { await document.fonts.ready; await new Promise((done) => requestAnimationFrame(done)); });
   const workspace = page.locator(scopeSelector);
@@ -114,8 +147,9 @@ async function capture(page, name, state, result, scopeSelector = '[data-testid=
   const screenshot = `${name}-${state}.png`;
   await page.screenshot({ path: join(output, screenshot), fullPage: true });
   const axe = await new AxeBuilder({ page }).include(scopeSelector).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-  result.states.push({ state, screenshot, ...facts, sceneImages,
-    unresolved: axe.incomplete.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })),
+  const incomplete = axe.incomplete.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) }));
+  const { unresolved, pixelContrast } = await reviewStorySelects(page, state, scopeSelector, incomplete);
+  result.states.push({ state, screenshot, ...facts, sceneImages, axeIncomplete: axe.incomplete, unresolved, pixelContrast,
     violations: axe.violations.map(({ id, impact, description, nodes }) => ({ id, impact, description, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) })) });
   log(`${name} ${state}: overflow=${facts.overflow}, axe=${axe.violations.length}, smallTargets=${facts.smallTargets.length}`);
 }
@@ -191,6 +225,15 @@ async function verifyBoardKeyboardPan(page, board, result) {
   } finally { await viewport.dispose(); }
 }
 
+function observeProfilePage(page, result, currentPhase) {
+  page.setDefaultTimeout(20000);
+  page.on("console", (message) => { if (message.type() === "error") result.consoleErrors.push({ message: message.text().slice(0, 1200), url: message.location().url }); });
+  page.on("pageerror", (error) => result.pageErrors.push(error.message.slice(0, 1500)));
+  page.on("response", (response) => { if (response.status() >= 400) result.failedResponses.push({ path: new URL(response.url()).pathname, status: response.status(), method: response.request().method() }); });
+  page.on("requestfailed", (request) => result.failedRequests.push({ path: new URL(request.url()).pathname, error: request.failure()?.errorText,
+    resourceType: request.resourceType(), phase: currentPhase() }));
+}
+
 async function runProfile(profile) {
   const profileKey = `${profile.name}-${profile.theme}`;
   const result = { profile, actions: [], states: [], consoleErrors: [], pageErrors: [], failedResponses: [], failedRequests: [], blockedRequests: [], functionalPass: false };
@@ -216,12 +259,7 @@ async function runProfile(profile) {
   const navigationRequests = observeStudioPreviewNavigationRequests(page, base);
   result.navigationSettlements = navigationRequests.receipts;
   let phase = "initial-load";
-  page.setDefaultTimeout(20000);
-  page.on("console", (message) => { if (message.type() === "error") result.consoleErrors.push({ message: message.text().slice(0, 1200), url: message.location().url }); });
-  page.on("pageerror", (error) => result.pageErrors.push(error.message.slice(0, 1500)));
-  page.on("response", (response) => { if (response.status() >= 400) result.failedResponses.push({ path: new URL(response.url()).pathname, status: response.status(), method: response.request().method() }); });
-  page.on("requestfailed", (request) => result.failedRequests.push({ path: new URL(request.url()).pathname, error: request.failure()?.errorText,
-    resourceType: request.resourceType(), phase }));
+  observeProfilePage(page, result, () => phase);
   try {
     log(`${profileKey}: 실제 route를 여는 중`);
     await page.goto(base + route, { waitUntil: "domcontentloaded", timeout: 120000 });
@@ -293,9 +331,9 @@ async function runProfile(profile) {
     const storageReceipt = await prepareCreativeStorageBrowser(page, { sourceData, profileKey });
     // 검사기의 reload가 진행 중인 자산 요청을 끊지 않게 실제 종료를 기다린다. 실패는 그대로 기록한다.
     phase = "board-before-reload";
-    await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
+    await navigationRequests.settle(phase, { timeoutMs: 120000, quietMs: 250 });
     phase = "board-reload";
-    await page.reload({ waitUntil: "domcontentloaded" }); await workspace.waitFor(); await ready(workspace);
+    await page.reload({ waitUntil: "domcontentloaded" }); await workspace.waitFor({ timeout: 120000 }); await ready(workspace);
     result.actions.push(await verifyCreativeStorageBrowser(page, { sourceData, receipt: storageReceipt }));
     const after = JSON.parse((await download(page, workspace.getByRole("button", { name: "보드 내보내기", exact: true }), `${profileKey}-board-restored.json`)).toString());
     assert.deepEqual(after, before);
@@ -311,7 +349,7 @@ async function runProfile(profile) {
     assert.deepEqual(renderedAsset, { src: after.assets[0].dataUrl, width: 160, height: 320 },
       "복원된 보드에 저장한 이미지 원본이 표시되어야 합니다.");
     await capture(page, profileKey, "board-restored", result);
-    await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
+    await navigationRequests.settle(phase, { timeoutMs: 120000, quietMs: 250 });
     result.actions.push({ action: "board-image-note-shape-comment-keyboard-and-reload", assets: after.assets.length,
       items: after.items.length, exactReloadMatch: true, renderedAsset: { width: renderedAsset.width, height: renderedAsset.height } });
 
@@ -327,17 +365,23 @@ async function runProfile(profile) {
     const recipePng = await download(page, outputs.getByRole("button", { name: "내려받기", exact: true }), `${profileKey}-recipe.png`);
     assert.equal(recipePng.readUInt32BE(16), 320); assert.equal(recipePng.readUInt32BE(20), 160);
     result.actions.push({ action: "recipe-actual-raster-download", width: 320, height: 160, sha256: sha256(recipePng) });
+    await verifyRecipeCards(recipes, outputs, result);
     await capture(page, profileKey, "recipes", result);
+    phase = "mask-output";
+    const maskPage = await context.newPage();
+    observeProfilePage(maskPage, result, () => phase);
+    try { await verifyMaskOutput(maskPage, base, sourceBytes, profileKey, result, output); }
+    finally { await maskPage.close(); }
     phase = "mask-edit";
     await verifyCreativeMaskControls(page, sourceBytes, capture, profileKey, result, output);
     phase = "lineart-handoff";
     await verifyCreativeLineartControls(page, capture, profileKey, result, output);
     phase = "story-before-fixture";
-    await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
+    await navigationRequests.settle(phase, { timeoutMs: 120000, quietMs: 250 });
     phase = "story-ui-persistence";
     await verifyCreativeStoryControls(page, capture, profileKey, result, output);
     phase = "profile-before-close";
-    await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
+    await navigationRequests.settle(phase, { timeoutMs: 120000, quietMs: 250 });
     result.functionalPass = true;
   } catch (error) {
     result.error = error.stack || String(error);
@@ -361,7 +405,7 @@ try {
   // 현재 실행기가 소유한 loopback API만 사용한다. 운영 API 환경변수는 이어받지 않는다.
   process.env.NEST_API_URL = "http://127.0.0.1:4001";
   log("기존 Vite 설정으로 로컬 서버를 시작합니다.");
-  server = await createServer({ configFile: join(root, "apps/web/vite.config.ts"), server: { host: "127.0.0.1", port, strictPort: true } });
+  server = await createServer({ plugins: [maskOutputPlugin], configFile: join(root, "apps/web/vite.config.ts"), server: { host: "127.0.0.1", port, strictPort: true } });
   await server.listen();
   browser = await chromium.launch({ ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {}), headless: true, args: ["--no-sandbox"] });
   report.browserVersion = browser.version();

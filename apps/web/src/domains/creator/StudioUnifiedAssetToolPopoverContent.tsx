@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { assetWorkspaceText as bi } from "./asset-workspace/studio-unified-asset-workspace-model";
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 
 import { STUDIO_RASTER_ASSETS } from "./render/studio-raster-assets";
@@ -28,6 +31,11 @@ import {
 } from "./studio-unified-asset-catalog";
 
 import type { StudioToolBeltContentProps } from "./StudioToolBeltContent";
+
+const StudioProductionAssets = lazyRetry(
+  () => import("./asset-workspace/StudioProductionAssets").then(module => ({ default: module.StudioProductionAssets })),
+  "StudioProductionAssets",
+);
 
 const INSERT_REVIEW_LOCKED_MESSAGE =
   "이 페이지는 검토 잠금 상태예요. 잠금을 해제한 뒤 항목을 삽입해 주세요.";
@@ -223,12 +231,23 @@ export function StudioUnifiedAssetToolPopoverContent({
     ],
     localAssets: toolBelt.assets,
   }).map(decorateStudioGenerated2dAsset);
+  const begin = toolBelt.stableHandlers.beginSourceInsert;
   const initialView = toolBelt.assetTab === "community" ? "library" : "discover";
 
   return (
     <>
       <StudioUnifiedAssetWorkspace
         initialView={initialView}
+        productionContent={begin ? (
+          <Suspense fallback={<p role="status">{bi("보관함 여는 중…", "Opening library…")}</p>}>
+            <StudioProductionAssets
+              key={JSON.stringify([toolBelt.activePage.id, toolBelt.masterEditMode])}
+              begin={begin}
+              locked={toolBelt.activeSurfaceReviewLocked || toolBelt.pageEditLocked || toolBelt.collaborationDocumentLocked}
+              onDone={() => toolBelt.setMenu(null)}
+            />
+          </Suspense>
+        ) : undefined}
         items={items}
         legacyContent={<StudioAssetLegacyPanel toolBelt={toolBelt} />}
         selectionPlacementAvailable={selectionBounds !== null}

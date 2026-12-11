@@ -12,6 +12,7 @@ import { summarizeStudioBg3dProductionScene } from "./studio-bg3d-production-wor
 import { composeStudioBg3dLens } from "./studio-bg3d-lens-composition";
 import { StudioBg3dSpatialStoryboardLauncher } from "./StudioBg3dSpatialStoryboardLauncher";
 
+import { useApp } from "@/shared/lib/store";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import "../studio-bg3d-panel-status-i18n";
@@ -19,6 +20,8 @@ import { StudioBg3dSceneSnapshotPanel } from "./StudioBg3dSceneSnapshotPanel";
 import { StudioBg3dSceneryPanel } from "./StudioBg3dSceneryPanel";
 import { StudioBg3dRenderEffectsPanel } from "./StudioBg3dRenderEffectsPanel";
 import { StudioBg3dStoryCutsPanel } from "./StudioBg3dStoryCutsPanel";
+import { StudioBg3dStoryGallery } from "./StudioBg3dStoryGallery";
+import { useStoryRenderInputs } from "./useStoryRenderInputs";
 import { StudioBg3dViewPanel as StudioBg3dViewPanelContent } from "./StudioBg3dViewPanelContent";
 
 import type { StudioBg3dSceneSnapshotPorts } from "./studio-bg3d-scene-snapshot-ports";
@@ -192,7 +195,7 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
 
   return (
     <StudioBg3dProSuiteRuntimeContext.Provider value={runtime}>
-      {storyCuts && !props.hidden ? (
+      {storyCuts ? <div hidden={props.hidden}>
         <StudioBg3dStoryCutsPanel
           cuts={storyCuts}
           disabled={disabled}
@@ -200,7 +203,10 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
           onApplyCamera={(camera) => !disabled && context.updateCameraLens((live) => ({ ...live, ...camera }))}
           onApplyLighting={(patch) => { if (!disabled) context.updateLightingSettings(patch); }}
         />
-      ) : null}
+      </div> : <div hidden={props.hidden || context.viewEditorSection !== "camera"}>
+        <StandaloneRenderInputs disabled={disabled} />
+        <StudioBg3dStoryGallery disabled={disabled} />
+      </div>}
       {props.sceneSnapshotPorts ? (
         <StudioBg3dSceneSnapshotPanel
           ports={props.sceneSnapshotPorts}
@@ -233,4 +239,14 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
       />
     </StudioBg3dProSuiteRuntimeContext.Provider>
   );
+}
+
+function StandaloneRenderInputs({ disabled }: { readonly disabled: boolean }) {
+  const generation = useApp(s => s.authGeneration);
+  const owner = useApp(s => s.userId);
+  return <SingleRenderInput key={JSON.stringify([owner, generation])} disabled={disabled} />;
+}
+
+function SingleRenderInput({ disabled }: { readonly disabled: boolean }) {
+  return useStoryRenderInputs(1, disabled, true).controls;
 }

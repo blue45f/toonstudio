@@ -81,7 +81,8 @@ export function CreativeMaskEditor({ source, onMaskChange, disabled = false, all
       if (loadController.signal.aborted || epoch !== generation.current || currentSource.current !== source) { image.removeAttribute("src"); return; }
       ownedImage = image; imageRef.current = image;
       const target = canvasRef.current; const context = target?.getContext("2d");
-      if (!target || !context || !layer.getContext("2d")) throw new Error("캔버스를 열 수 없어요.");
+      // 선택 영역은 매번 픽셀을 읽는다. 첫 생성부터 읽기용 캔버스를 사용해 재생 중 래스터 경계가 달라지지 않게 한다.
+      if (!target || !context || !layer.getContext("2d", { willReadFrequently: true })) throw new Error("캔버스를 열 수 없어요.");
       target.width = image.naturalWidth; target.height = image.naturalHeight;
       layer.width = target.width; layer.height = target.height;
       context.drawImage(image, 0, 0, target.width, target.height);

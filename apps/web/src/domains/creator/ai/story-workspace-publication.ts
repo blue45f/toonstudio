@@ -3,7 +3,7 @@ import { parseCreatorStoryDocument, type CreatorStoryDocument } from "@toonstudi
 import { resolveCreatorPublicationReaderPolicy } from "../creator-publication-reader";
 import { creatorWorkHref } from "../publishing/showcase-links";
 import { isStoredStoryCover } from "./story-workspace-cover";
-import { createStoryWorkspaceDocument, type StoryCloudBinding, type StoryWorkspaceDocument } from "./story-workspace-document";
+import { assertStoryWorkspaceBudget, createStoryWorkspaceDocument, type StoryCloudBinding, type StoryWorkspaceDocument } from "./story-workspace-document";
 
 import type { CreateWorkInput, UpdateWorkInput, WorkDetail, WorkSummary } from "@/platform/creator-client";
 import { canShareCreatorWork } from "@/shared/lib/public-share-policy";
@@ -25,7 +25,7 @@ export function storyPublicationDocument(document: StoryWorkspaceDocument): Crea
 }
 
 export function storyPublicationInputKey(document: StoryWorkspaceDocument): string {
-  return JSON.stringify([document.title, document.canvasText, document.bodyRevision,
+  return JSON.stringify([document.canvases?.activeId ?? "main", document.title, document.canvasText, document.bodyRevision,
     document.agentCategory, document.font, document.cover, document.remixSource?.workId, document.provenance]);
 }
 
@@ -102,6 +102,9 @@ export function storyDocumentFromWork(work: WorkDetail, actorId: string | null, 
 export async function saveStoryDraft(document: StoryWorkspaceDocument, actorId: string, scope: StoryOperationScope): Promise<WorkSummary> {
   if (!actorId) throw new Error("로그인한 뒤 서버에 저장할 수 있습니다.");
   scope.assertCurrent();
+  // 최초 서버 저장에서 아직 모르는 작품 ID는 스키마상 최장 이스케이프 길이까지 예약한다.
+  assertStoryWorkspaceBudget({ ...document, updatedAt: new Date().toISOString(),
+    cloudBinding: { actorId, workId: document.cloudBinding?.workId ?? "\u0000".repeat(128), revision: Number.MAX_SAFE_INTEGER } });
   const { createWork, getWork, updateWork } = await import("@/platform/creator-client");
   scope.assertCurrent();
   const binding = document.cloudBinding;

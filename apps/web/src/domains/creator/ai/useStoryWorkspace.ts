@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import { useApp } from "@/shared/lib/store";
 import { TG_AUTOSAVE_DEBOUNCE_MS } from "./story-cut-splitter-suite";
-import { createStoryWorkspaceDocument, parseStoryWorkspaceDocument, storyWorkspaceStorageKey, type StoryWorkspaceDocument } from "./story-workspace-document";
+import { assertStoryWorkspaceBudget, createStoryEditBudgetGuard, createStoryWorkspaceDocument, parseStoryWorkspaceDocument, storyWorkspaceStorageKey, type StoryWorkspaceDocument } from "./story-workspace-document";
 import { storyWorkspaceStorage, StoryStorageConflictError, StoryStorageUnverifiedError,
   type StoryStorageReceipt, type StoryStorageSnapshot, type StoryRecoveryEntry } from "./story-workspace-storage";
 import { acknowledgeClosingStoryWrite, awaitClosingStoryWrite, scheduleClosingStoryWrite, StoryClosingAcknowledgementError } from "./story-workspace-close";
 import { studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
+import { editStoryCanvas, type StoryCanvasAction } from "./story-workspace-canvases";
 
 export interface StoryWorkspaceState {
   readonly document: StoryWorkspaceDocument;
@@ -18,6 +19,7 @@ export interface StoryWorkspaceState {
   readonly loading: boolean;
   readonly saving: boolean;
   readonly error: string;
+  readonly editError?: string;
   readonly code: "unavailable" | "corrupt" | "conflict" | "unverified" | "scope-changed" | null;
   readonly recoveryRaw: string | null;
   readonly receipt: StoryStorageReceipt | null;
@@ -54,6 +56,7 @@ function preservePending(key: string, owner: symbol, state: StoryWorkspaceState)
 /** 한 계정·문서 수명이 상태와 비동기 queue를 함께 소유한다. 저장 정본은 영수증 기반 SQLite 하나다. */
 export function createStoryWorkspaceController(options: ControllerOptions) {
   const key = storyWorkspaceStorageKey(options.workspaceId);
+  const checkEditBudget = createStoryEditBudgetGuard();
   // 서버 응답을 기다리는 빈 문서를 먼저 저장하면 다음 진입에서 실제 로컬 원고로 오인한다.
   const emptyServerPlaceholder = options.awaitServerDocument === true && options.initialText === "" && !options.restored;
   let state: StoryWorkspaceState = options.restored ? { ...options.restored, loading: Boolean(key), saving: false } : {
@@ -90,7 +93,7 @@ export function createStoryWorkspaceController(options: ControllerOptions) {
     const dirty = !replace && state.document !== captured && !sameDocument(state.document, snapshot.document);
     emit({ receipt: snapshot.receipt, attempted: null, loading: false, saving: false, dirty, hasLocalEdits: dirty,
       blocked: false, needsChoice: false, code: null, error: "", recoveryRaw: null,
-      ...(replace && snapshot.document ? { document: snapshot.document, documentGeneration: state.documentGeneration + 1 } : {}) });
+      ...(replace && snapshot.document ? { document: snapshot.document, editError: "", documentGeneration: state.documentGeneration + 1 } : {}) });
   };
 
   async function load(): Promise<boolean> {
@@ -222,7 +225,7 @@ export function createStoryWorkspaceController(options: ControllerOptions) {
       await acknowledgeClosingStoryWrite(key, snapshot.receipt, alive);
       if (!alive()) return false;
       loaded = true;
-      emit({ document: snapshot.document ?? createStoryWorkspaceDocument(options.initialText), documentGeneration: state.documentGeneration + 1,
+      emit({ document: snapshot.document ?? createStoryWorkspaceDocument(options.initialText), editError: "", documentGeneration: state.documentGeneration + 1,
         receipt: snapshot.receipt, attempted: null, dirty: snapshot.document === null, hasLocalEdits: false,
         loading: false, saving: false, blocked: false, needsChoice: false, error: "", code: null, recoveryRaw: null });
       return true;
@@ -232,7 +235,9 @@ export function createStoryWorkspaceController(options: ControllerOptions) {
 
   function replaceDocument(document: StoryWorkspaceDocument) {
     if (!current()) return;
-    emit({ document: { ...document, updatedAt: new Date().toISOString() }, documentGeneration: state.documentGeneration + 1,
+    const next = { ...document, updatedAt: new Date().toISOString() };
+    assertStoryWorkspaceBudget(next);
+    emit({ document: next, editError: "", documentGeneration: state.documentGeneration + 1,
       dirty: true, hasLocalEdits: true });
   }
 
@@ -259,6 +264,14 @@ export function createStoryWorkspaceController(options: ControllerOptions) {
     activate() { active = true; options.onState?.(state); }, dispose, close,
     load, saveNow, recoverStorage, importLegacy, restoreEntry, loadRecovery, retryStorage, reloadStoredDocument,
     repairStorage: () => state.code === "corrupt" ? recoverStorage() : Promise.resolve(false),
+    editCanvas(expected: StoryWorkspaceDocument, action: StoryCanvasAction) {
+      if (!current() || state.blocked || state.loading || replacing || state.document !== expected) {
+        throw new Error("원고나 저장 상태가 바뀌었습니다. 현재 캔버스를 확인하고 다시 시도해 주세요.");
+      }
+      // 작품 자체를 교체하지 않으므로 기존 서버 저장 영수증과 캔버스별 본문 버전을 유지한다.
+      const document = editStoryCanvas(state.document, action);
+      if (document !== expected) emit({ document, editError: "", dirty: true, hasLocalEdits: true });
+    },
     update(patch: Partial<StoryWorkspaceDocument>) {
       if (!current()) return;
       const bodyChanged = patch.canvasText !== undefined && patch.canvasText !== state.document.canvasText;
@@ -266,8 +279,15 @@ export function createStoryWorkspaceController(options: ControllerOptions) {
         emit({ error: "본문 버전 한도에 도달했습니다. 백업을 내려받고 새 스토리로 시작해 주세요." });
         return;
       }
-      emit({ document: { ...state.document, ...patch, bodyRevision: state.document.bodyRevision + (bodyChanged ? 1 : 0),
-        updatedAt: new Date().toISOString() }, dirty: true, hasLocalEdits: true });
+      const next = { ...state.document, ...patch, bodyRevision: state.document.bodyRevision + (bodyChanged ? 1 : 0),
+        updatedAt: new Date().toISOString() };
+      try { checkEditBudget(next); }
+      catch (cause) {
+        emit({ editError: "방금 변경을 적용하지 못했습니다. " + errorMessage(cause) });
+        if (patch.cloudBinding) throw new Error("서버에는 저장됐지만 8MB 한도로 연결 정보를 보관하지 못했습니다. 백업 후 작품 목록에서 최신 원고를 열어 주세요.", { cause });
+        return;
+      }
+      emit({ document: next, editError: "", dirty: true, hasLocalEdits: true });
     },
     importDocument(raw: string) {
       replaceDocument(parseStoryWorkspaceDocument(raw));
@@ -311,6 +331,7 @@ export function useStoryWorkspace(workspaceId: string | undefined, initialText: 
     window.addEventListener("pagehide", flush); return () => window.removeEventListener("pagehide", flush);
   }, [controller]);
   return { ...state, key: controller.key, update: controller.update, importDocument: controller.importDocument,
+    editCanvas: controller.editCanvas,
     getDocument: controller.getDocument, getDocumentGeneration: controller.getDocumentGeneration,
     canReplaceInitialDocument: controller.canReplaceInitialDocument, replaceDocument: controller.replaceDocument,
     saveNow: controller.saveNow, recoverStorage: controller.recoverStorage, importLegacy: controller.importLegacy,

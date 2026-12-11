@@ -118,6 +118,7 @@ export type FxPickerSection =
   | "overlay";
 
 export interface StudioToolBeltContentHandlers {
+  beginSourceInsert?: import("../asset-workspace/studio-source-insertion").BeginStudioSourceInsert;
   insertSavedBg3dMaterial?: import("./studio-saved-bg3d-insertion").InsertSavedBg3dMaterial;
   onSavedLocalAsset?: (asset: StudioAsset) => void;
   /**

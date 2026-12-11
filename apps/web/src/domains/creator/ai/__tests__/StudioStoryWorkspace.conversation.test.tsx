@@ -32,6 +32,55 @@ function prompt(value: string) { fireEvent.change(screen.getByLabelText("생성 
 function expectBody(value: string) { expect(screen.getByLabelText("스토리 본문")).toHaveProperty("value", value); }
 
 describe("스토리 추가 질문·수정 대화·버전", () => {
+  it("캔버스별 편집 컷을 전달하고 이름과 휴지통을 SQLite에서 복원한다", async () => {
+    const scope = "canvas-reopen";
+    const apply = vi.fn();
+    storage.seed(scope, createStoryWorkspaceDocument("첫 원고"));
+    const view = render(<StudioStoryWorkspace workspaceId={scope} onApplyScript={apply} />);
+    await waitFor(() => expectBody("첫 원고"));
+    const cut = () => screen.getByLabelText("C#1 컷 지문 편집");
+    const select = () => screen.getByLabelText("현재 캔버스");
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    fireEvent.change(cut(), { target: { value: "직접 고친 컷" } });
+    click("캔버스 복제");
+    const copy = select();
+    if (!(copy instanceof HTMLSelectElement)) throw new Error("캔버스 선택기가 없습니다.");
+    const copyId = copy.value;
+    expect(copyId).not.toBe("main");
+    expect(cut()).toHaveProperty("value", "직접 고친 컷");
+    fireEvent.change(cut(), { target: { value: "복사본의 컷" } });
+    fireEvent.change(select(), { target: { value: "main" } });
+    fireEvent.click(screen.getByTestId("tg-apply-split-cuts-to-storyboard-btn"));
+    expect(apply).toHaveBeenCalledWith("[C#1] 직접 고친 컷");
+    fireEvent.click(screen.getByText(/^이름 변경 · 휴지통/u));
+    fireEvent.change(screen.getByLabelText("캔버스 이름"), { target: { value: "초고" } });
+    click("이름 변경"); click("휴지통으로 이동");
+    expect(cut()).toHaveProperty("value", "복사본의 컷");
+    click("지금 저장");
+    await screen.findByText("이 브라우저에 저장됨");
+    view.unmount();
+    render(<StudioStoryWorkspace workspaceId={scope} />);
+    await waitFor(() => expect(select()).toHaveProperty("value", copyId));
+    fireEvent.click(screen.getByText(/^이름 변경 · 휴지통/u));
+    click("초고 복구");
+    fireEvent.change(select(), { target: { value: "main" } });
+    expect(cut()).toHaveProperty("value", "직접 고친 컷");
+  });
+
+  it("작성 도중 새 캔버스로 이동하면 이전 요청의 답변이 섞이지 않는다", async () => {
+    const pending = deferredStoryResult<string>();
+    render(<StudioStoryWorkspace scriptInput="원래 문장" onGenerateStory={() => pending.promise} />);
+    openConversation();
+    fireEvent.click(screen.getByRole("button", { name: "계속 작성" }));
+    fireEvent.click(screen.getByRole("button", { name: "새 캔버스" }));
+    await act(async () => { pending.resolve("늦은 문단"); });
+    expectBody("");
+    expect(screen.queryByLabelText("이어 쓸 문단 검토")).toBeNull();
+    fireEvent.change(screen.getByLabelText("현재 캔버스"), { target: { value: "main" } });
+    expectBody("원래 문장");
+    expect(screen.queryByLabelText("이어 쓸 문단 검토")).toBeNull();
+  });
+
   it("계속 작성은 새 문단만 검토하고 직접 고친 문단을 끝에 붙이며 이전 버전과 편집한 컷을 유지한다", async () => {
     const original = "비가 그쳤다.\n";
     const generate = vi.fn<(request: StoryGenerationRequest) => Promise<string>>().mockResolvedValue("비가 그쳤다.\n\n기차가 왔다.");
