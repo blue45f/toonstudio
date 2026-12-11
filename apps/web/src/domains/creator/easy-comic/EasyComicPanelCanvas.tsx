@@ -19,6 +19,7 @@ import {
 import { getEasyComicVfxPreset } from "./easy-comic-vfx";
 
 export interface EasyComicPanelCanvasProps {
+  readonly assetDataUrls?: Readonly<Record<string, string>>;
   readonly panels: readonly EasyComicPanel[];
   readonly characters: readonly EasyComicCharacter[];
   readonly formatId: EasyComicFormatId;
@@ -42,6 +43,7 @@ interface DragState {
 const NUDGE_STEP = 14;
 
 interface EasyComicPanelTileProps {
+  readonly assetDataUrls?: Readonly<Record<string, string>>;
   readonly panel: EasyComicPanel;
   readonly index: number;
   readonly characters: readonly EasyComicCharacter[];
@@ -62,6 +64,7 @@ interface EasyComicPanelTileProps {
 
 /** 패널별 SVG 인코딩·말풍선 배치를 메모이즈해 말풍선 드래그 시 비선택 컷의 불필요한 SVG 재렌더를 방지한다. */
 const EasyComicPanelTile = memo(function EasyComicPanelTile({
+  assetDataUrls,
   panel,
   index,
   characters,
@@ -79,9 +82,9 @@ const EasyComicPanelTile = memo(function EasyComicPanelTile({
   const vfxIntensity = panel.vfxIntensity ?? 65;
   const vfxPreset = getEasyComicVfxPreset(vfxId);
   const svgDataUrl = useMemo(() => {
-    const svgMarkup = renderComicPanelSvg(panel, characters, formatId, index + 1);
+    const svgMarkup = renderComicPanelSvg(panel, characters, formatId, index + 1, { assetDataUrls });
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
-  }, [panel, characters, formatId, index]);
+  }, [panel, characters, formatId, index, assetDataUrls]);
   const bubbleLayout = useMemo(
     () => computeSmartBubbleLayout(panel.bubble, panel.shotAngle, panelWidth, panelHeight),
     [panel.bubble, panel.shotAngle, panelWidth, panelHeight],
@@ -196,6 +199,7 @@ const EasyComicPanelTile = memo(function EasyComicPanelTile({
 });
 
 export function EasyComicPanelCanvas({
+  assetDataUrls,
   panels,
   characters,
   formatId,
@@ -273,6 +277,7 @@ export function EasyComicPanelCanvas({
         {panels.map((panel, index) => (
           <EasyComicPanelTile
             key={panel.id}
+            assetDataUrls={assetDataUrls}
             panel={panel}
             index={index}
             characters={characters}

@@ -49,7 +49,7 @@
 #studio-app-shell[data-studio-drawing-clarity-mobile=true]:not(:lang(ko)) [data-studio-connection-notice-summary] > * { white-space: normal; overflow-wrap: anywhere; }
 
 /* 두 상태 문구가 있을 때 저장 아이콘을 제목 줄에 두어 안내 너비를 확보한다. */
-.studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1 {
+.studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1:not(.sr-only) {
   padding-inline-start: 19px;
 }
 
@@ -102,7 +102,7 @@
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] > span:not([data-studio-connection-notice-summary]) {
     line-height: 1.2;
   }
-  .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1 {
+  .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1:not(.sr-only) {
     font-size: 12px;
     line-height: 1.2;
   }
@@ -401,7 +401,7 @@ html:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-insp
 
 @media (min-width: 251px) and (max-width: 360px) and (max-height: 700px) {
   /* 아이콘은 제목 줄에서 읽고, 저장 결과와 오프라인 안내에는 한 줄의 폭을 모두 준다. */
-  .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title h1 { padding-inline-start: 19px; }
+  .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title h1:not(.sr-only) { padding-inline-start: 19px; }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] {
     display: block;
     position: relative;

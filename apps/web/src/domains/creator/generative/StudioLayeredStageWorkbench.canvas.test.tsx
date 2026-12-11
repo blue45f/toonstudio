@@ -75,7 +75,8 @@ afterEach(() => {
 });
 async function ready() {
   render(<StudioLayeredStageWorkbench />);
-  await waitFor(() => expect(screen.getByRole("button", { name: "새 레이어" }).hasAttribute("disabled")).toBe(false));
+  const newLayer = screen.getByRole("button", { name: "새 레이어" });
+  await waitFor(() => expect(newLayer.hasAttribute("disabled")).toBe(false));
   const canvas = screen.getByLabelText("4단계 웹툰 레이어 작화 캔버스") as HTMLCanvasElement;
   vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
     x: 0, y: 0, left: 0, top: 0, width: 64, height: 64, right: 64, bottom: 64, toJSON: () => ({}),

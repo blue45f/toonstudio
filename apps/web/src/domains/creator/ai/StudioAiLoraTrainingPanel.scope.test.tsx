@@ -33,7 +33,12 @@ describe("LoRA 패널의 계정 전환 후 지연 접수", () => {
     view.rerender(renderPanel(5));
     state.scope = "account-a"; state.manager = { start: vi.fn(async () => false), stopWaiting: vi.fn() };
     view.rerender(renderPanel(5));
-    fireEvent.click(screen.getByRole("button", { name: /선택한 이미지 담기/ }));
+    // 범위 변경 때 이전 네 장은 비운다. 돌아온 관리자에 새로 담은 다섯 장을 늦은 접수로 지우면 안 된다.
+    expect(screen.queryByAltText("학습 이미지 1")).toBeNull();
+    for (const seed of [5, 6, 7, 8, 9]) {
+      view.rerender(renderPanel(seed));
+      fireEvent.click(screen.getByRole("button", { name: /선택한 이미지 담기/ }));
+    }
     expect(screen.getByText(/학습 이미지 5장/)).toBeTruthy();
     await act(async () => { finish(true); await pending; });
     expect(screen.getByText(/학습 이미지 5장/)).toBeTruthy();
