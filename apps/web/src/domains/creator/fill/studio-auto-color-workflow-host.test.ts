@@ -21,7 +21,7 @@ function prepared(background = true): StudioAutoColorWorkflowPrepared {
   return { sourceImage, plan: planStudioAutoColorHints({ image: sourceImage, seeds: [{ id: "seed", x: 0, y: 0, color: [200, 50, 20, 255] }] }),
     backgroundSeeds: [], backgroundStatus: background ? "separated" : "disabled" };
 }
-function harness() {
+function harness(projectCommit: (elements: El[]) => El[] = elements => elements) {
   const route = parseStudioWorkspaceRoute({ pathname: "/studio/canvas" });
   if (!route.valid) throw new Error("fixture 경로 오류");
   const source = layer("source"), initial = [source, layer("character"), layer("hint-background", { hidden: true })];
@@ -30,7 +30,9 @@ function harness() {
   let scopeKey = "document/page", toolKey = "select", sequence = 0;
   let model: StudioAutoColorLayerPairHostModel;
   const commit = vi.fn((elements: El[]) => {
-    history.push(model.elements.slice()); model = { ...model, elements, selected: elements.find(value => value.id === model.selected?.id) ?? null };
+    history.push(model.elements.slice());
+    const projected = projectCommit(elements);
+    model = { ...model, elements: projected, selected: projected.find(value => value.id === model.selected?.id) ?? null };
     return true;
   });
   const setSelectedId = vi.fn((value: string | null | ((previous: string | null) => string | null)) => {
@@ -82,6 +84,19 @@ describe("실제 로컬 채색 host의 세 결과 원자 적용과 소유권", (
     expect(h.model.elements).toEqual(before);
     expect(h.host.begin(recipe, owned)).toBeNull();
   });
+  it("문서 투영의 미분류 레이어와 소유권을 맞추고 이후 폴더 변경은 감지한다", async () => {
+    // The canonical page projection omits groupId for an ungrouped element.
+    const h = harness(elements => elements.map(({ groupId, ...element }) =>
+      groupId === undefined ? element : { ...element, groupId }));
+    const owned = await applyFirst(h);
+    const first = owned.outputs[0];
+    if (!first) throw new Error("출력 없음");
+    expect(h.host.begin(recipe, owned)).not.toBeNull();
+    h.change(first.id, { groupId: "moved" });
+    expect(h.host.begin(recipe, owned)).toBeNull();
+    expect(h.commit).toHaveBeenCalledOnce();
+  });
+
   it("새 hint src는 새 basis에 캡처하고 본인이 만든 결과 ID만 재사용하여 쌓이지 않게 교체한다", async () => {
     const h = harness(), owned = await applyFirst(h), ids = owned.outputs.map(value => value.id);
     h.change("character", { src: "data:image/png;base64,bmV3" });
