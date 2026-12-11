@@ -128,8 +128,8 @@ export function compileSpatialMindmapBranchToConti(options: {
 
   const summaryKo =
     cutDrafts.length > 0
-      ? `선택 분기 노드 ${cutDrafts.length}개를 Plotr 대본 · 콘티 초안으로 컴파일했어요.`
-      : "컴파일할 노드가 없어요. 먼저 장면 카드를 추가해 주세요.";
+      ? `장면 카드 ${cutDrafts.length}개로 대본과 콘티 초안을 만들었어요.`
+      : "먼저 장면 카드를 추가해 주세요.";
 
   return {
     rootNodeId: options.selectedNodeId,

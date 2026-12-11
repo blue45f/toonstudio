@@ -1,10 +1,10 @@
 /**
- * ToonStudio vs 경쟁사 6종 UI/UX 10대 축 정량 벤치마크 루브릭 정본.
+ * ToonStudio vs 경쟁사 5종 UI/UX 10대 축 정량 벤치마크 루브릭 정본.
  *
  * - 평가 총점: 100점 (10대 축 × 10점).
  * - ToonStudio 점수는 이 파일에 하드코딩하지 않고 `ux-competitor-benchmark-scanners.mjs`가
  *   저장소 소스·CSS·컴포넌트·번들 진입 그래프·검증 스크립트를 직접 실측해 계산한다.
- * - 경쟁사 6종 기준선은 설문·추정 NPS 등 허구 수치를 배제하고, 각 제품의 공개 문서와
+ * - 경쟁사 5종 기준선은 설문·추정 NPS 등 허구 수치를 배제하고, 각 제품의 공개 문서와
  *   배포 구조에서 확인 가능한 구조적 능력 기준선(public-structural-rubric)으로 투명하게 기록한다.
  */
 
@@ -298,56 +298,6 @@ export const COMPETITOR_PROFILES = Object.freeze([
     }),
   },
   {
-    id: "plotr",
-    name: "Plotr",
-    shortName: "Plotr",
-    categoryKo: "웹툰·웹소설 스토리 플롯·캐릭터 기획 도구",
-    distributionModelKo: "클라우드 SaaS (무료/유료 플랜)",
-    measurementMode: "public-structural-rubric",
-    scores: Object.freeze({
-      "gnb-lnb-journey": {
-        score: 5.5,
-        rationaleKo: "기획·플롯 보드 중심 구조로 작화·3D·분업·마켓·고객지원 통합 5단계 여정 지도 범위 제한",
-      },
-      "mobile-thumb-ux": {
-        score: 5.0,
-        rationaleKo: "모바일 웹 열람·메모는 가능하나 하단 5탭 엄지 독과 모바일 원고 제작 UX 부재",
-      },
-      "multidevice-consistency": {
-        score: 6.0,
-        rationaleKo: "문서·카드 보드의 PC/태블릿 웹 일관성은 무난하나 작화/3D 작업대 멀티디바이스 전환 미지원",
-      },
-      "minimal-form-ai-autofill": {
-        score: 7.0,
-        rationaleKo: "한 줄 로그라인·캐릭터 설정 AI 보조가 간편하나 원고 출고·권리 BOM·분업 초대 워크플로 부재",
-      },
-      "oklch-spectrum-a11y": {
-        score: 6.0,
-        rationaleKo: "읽기 중심 깔끔한 카드 UI이나 OKLCH 5색 스펙트럼 토큰·고대비 접근성 가드 체계 제한",
-      },
-      "beginner-onboarding-ai-support": {
-        score: 6.0,
-        rationaleKo: "스토리 작성 시작은 쉬우나 60초 첫 1컷 드로잉·배경·말풍선 완성 온보딩 및 1:1 AI 고객센터 부재",
-      },
-      "all-in-one-creative-depth": {
-        score: 3.5,
-        rationaleKo: "스토리/플롯 기획 특화로 2D 드로잉·포토샵 프로·3D 씬 합성·자동 배경/군중 드로잉 미제공",
-      },
-      "studio-division-os": {
-        score: 3.0,
-        rationaleKo: "스토리 공유 중심이며 원고 컷 슬라이스·9직군 레이어 RBAC·AD 화풍 QA·정산·포렌식 워터마크 부재",
-      },
-      "initial-bundle-lazy-boundary": {
-        score: 8.0,
-        rationaleKo: "텍스트·카드 중심 경량 웹 앱으로 초기 로딩이 빠름",
-      },
-      "local-zero-cost-ai-guard": {
-        score: 4.5,
-        rationaleKo: "클라우드 SaaS로 로컬 ₩0 풀스택·오브젝트 스토리지 에뮬레이터·멀티 AI 과금 차단 가드 부재",
-      },
-    }),
-  },
-  {
     id: "procreate",
     name: "Procreate",
     shortName: "Procreate",
@@ -412,8 +362,8 @@ export function validateRubricIntegrity() {
   if (axisTotal !== TOTAL_MAX_SCORE) {
     errors.push(`평가 축 배점 합계가 ${TOTAL_MAX_SCORE}점이 아닙니다: ${axisTotal}`);
   }
-  if (COMPETITOR_PROFILES.length !== 6) {
-    errors.push(`경쟁사 기준선 개수가 6종이 아닙니다: ${COMPETITOR_PROFILES.length}`);
+  if (COMPETITOR_PROFILES.length !== 5) {
+    errors.push(`경쟁사 기준선 개수가 5종이 아닙니다: ${COMPETITOR_PROFILES.length}`);
   }
   for (const competitor of COMPETITOR_PROFILES) {
     for (const axis of UX_BENCHMARK_AXES) {

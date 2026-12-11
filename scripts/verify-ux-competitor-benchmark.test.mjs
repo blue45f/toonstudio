@@ -396,18 +396,19 @@ const WHITELISTS = {};
 }
 
 describe("ux-competitor-benchmark rubric & CSS helpers", () => {
-  it("10대 축 × 10점 = 100점과 경쟁사 6종 구조 기준선 정합성을 만족한다", () => {
+  it("10대 축 × 10점 = 100점과 경쟁사 5종 구조 기준선 정합성을 만족한다", () => {
     const check = validateRubricIntegrity();
     assert.equal(check.ok, true, check.errors.join("; "));
     assert.equal(UX_BENCHMARK_AXES.length, 10);
-    assert.equal(COMPETITOR_PROFILES.length, 6);
+    assert.equal(COMPETITOR_PROFILES.length, 5);
+    assert.doesNotMatch(JSON.stringify(COMPETITOR_PROFILES), /\bplotr\b|플로터/iu);
     assert.equal(
       UX_BENCHMARK_AXES.reduce((sum, axis) => sum + axis.maxScore, 0),
       TOTAL_MAX_SCORE,
     );
 
     const summary = summarizeCompetitorBaselines();
-    assert.equal(summary.competitors.length, 6);
+    assert.equal(summary.competitors.length, 5);
     for (const comp of summary.competitors) {
       assert.equal(comp.measurementMode, "public-structural-rubric");
       assert.ok(comp.totalScore > 0 && comp.totalScore < 95);
@@ -472,8 +473,8 @@ describe("ux-competitor-benchmark real repository scan", () => {
   it("실제 저장소에서 10대 축을 오류 없이 실측하고 Wave 7~13 완결 6축 만점 및 경쟁사 격차를 산출한다", () => {
     const report = evaluateUxCompetitorBenchmark({ minScore: 95 });
     assert.equal(report.toonStudio.axes.length, 10);
-    assert.equal(report.competitors.length, 6);
-    assert.equal(report.deltas.overall.length, 6);
+    assert.equal(report.competitors.length, 5);
+    assert.equal(report.deltas.overall.length, 5);
     assert.equal(report.deltas.beatsAllCompetitorsOverall, true);
 
     const byId = new Map(report.toonStudio.axes.map((axis) => [axis.axisId, axis]));

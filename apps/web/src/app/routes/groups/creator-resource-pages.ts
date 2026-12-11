@@ -1,209 +1,60 @@
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { lazyPage } from "./lazy-page";
 
-export const CatalogResearchPage = lazyRetry(
-  () => import("@/domains/creator-resources/CatalogResearchPage").then((m) => ({ default: m.CatalogResearchPage })),
-  "CatalogResearchPage",
-);
+export const CatalogResearchPage = lazyPage(() => import("@/domains/creator-resources/CatalogResearchPage"), "CatalogResearchPage");
 // /research 는 앱 계층 래퍼를 거쳐 문장 허브의 "AI로 다듬기"(선택 기능)를 주입받는다.
 export const CreatorHubPage = lazyRetry(
   () => import("./research-home-route").then((m) => ({ default: m.ResearchHomeRoute })),
   "CreatorHubPage",
 );
-export const NowPage = lazyRetry(
-  () => import("@/domains/creator-resources/NowPage").then((m) => ({ default: m.NowPage })),
-  "NowPage",
-);
-export const OpportunitiesPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpportunitiesPage })),
-  "OpportunitiesPage",
-);
-export const ReferenceAssetsPage = lazyRetry(
-  () => import("@/domains/creator-resources/ReferenceAssetsPage").then((m) => ({ default: m.ReferenceAssetsPage })),
-  "ReferenceAssetsPage",
-);
-export const MaterialAtlasPage = lazyRetry(
-  () => import("@/domains/creator-resources/MaterialAtlasPage").then((m) => ({ default: m.MaterialAtlasPage })),
-  "MaterialAtlasPage",
-);
-export const WorksPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.WorksPage })),
-  "WorksPage",
-);
-export const PolyHavenPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.PolyHavenPage })),
-  "PolyHavenPage",
-);
-export const AmbientCgPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.AmbientCgPage })),
-  "AmbientCgPage",
-);
-export const NasaImagesPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.NasaImagesPage })),
-  "NasaImagesPage",
-);
-export const VamCollectionsPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.VamCollectionsPage })),
-  "VamCollectionsPage",
-);
-export const RijksmuseumPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.RijksmuseumPage })),
-  "RijksmuseumPage",
-);
-export const GoogleFontsPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.GoogleFontsPage })),
-  "GoogleFontsPage",
-);
-export const GbifPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.GbifPage })),
-  "GbifPage",
-);
-export const MusicBrainzPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.MusicBrainzPage })),
-  "MusicBrainzPage",
-);
-export const InternetArchivePage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.InternetArchivePage })),
-  "InternetArchivePage",
-);
-export const MetWeatherPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.MetWeatherPage })),
-  "MetWeatherPage",
-);
-export const KoreanHeritagePage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.KoreanHeritagePage })),
-  "KoreanHeritagePage",
-);
-export const NeisSchoolPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.NeisSchoolPage })),
-  "NeisSchoolPage",
-);
-export const TourApiPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.TourApiPage })),
-  "TourApiPage",
-);
-export const KoreanDictionaryPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.KoreanDictionaryPage })),
-  "KoreanDictionaryPage",
-);
-export const SmithsonianPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.SmithsonianPage })),
-  "SmithsonianPage",
-);
-export const WikimediaInterestPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.WikimediaInterestPage })),
-  "WikimediaInterestPage",
-);
-export const EuropeanaPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.EuropeanaPage })),
-  "EuropeanaPage",
-);
-export const DplaPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.DplaPage })),
-  "DplaPage",
-);
-export const OpenDataLabPage = lazyRetry(
-  () => import("@/domains/creator-resources/OpenDataLabPage").then((m) => ({ default: m.OpenDataLabPage })),
-  "OpenDataLabPage",
-);
-export const OpenDataNasaPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataNasaPage })),
-  "OpenDataNasaPage",
-);
-export const OpenDataGbifPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataGbifPage })),
-  "OpenDataGbifPage",
-);
-export const OpenDataVamPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataVamPage })),
-  "OpenDataVamPage",
-);
-export const OpenDataMusicBrainzPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataMusicBrainzPage })),
-  "OpenDataMusicBrainzPage",
-);
-export const OpenDataInternetArchivePage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataInternetArchivePage })),
-  "OpenDataInternetArchivePage",
-);
-export const OpenDataSmithsonianPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataSmithsonianPage })),
-  "OpenDataSmithsonianPage",
-);
-export const OpenDataEuropeanaPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataEuropeanaPage })),
-  "OpenDataEuropeanaPage",
-);
-export const OpenDataDplaPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataDplaPage })),
-  "OpenDataDplaPage",
-);
-export const OpenDataKheritagePage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataKheritagePage })),
-  "OpenDataKheritagePage",
-);
-export const OpenDataTourApiPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataTourApiPage })),
-  "OpenDataTourApiPage",
-);
-export const OpenDataKoreanPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataKoreanPage })),
-  "OpenDataKoreanPage",
-);
-export const OpenDataWikimediaPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataWikimediaPage })),
-  "OpenDataWikimediaPage",
-);
-export const OpenDataAmbientCgPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataAmbientCgPage })),
-  "OpenDataAmbientCgPage",
-);
-export const OpenDataNeisPage = lazyRetry(
-  () => import("@/domains/creator-resources/ResourceSearchPage").then((m) => ({ default: m.OpenDataNeisPage })),
-  "OpenDataNeisPage",
-);
-export const GlobalBooksPage = lazyRetry(
-  () => import("@/domains/creator-resources/GlobalBooksPage").then((m) => ({ default: m.GlobalBooksPage })),
-  "GlobalBooksPage",
-);
+export const NowPage = lazyPage(() => import("@/domains/creator-resources/NowPage"), "NowPage");
+export const OpportunitiesPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpportunitiesPage");
+export const ReferenceAssetsPage = lazyPage(() => import("@/domains/creator-resources/ReferenceAssetsPage"), "ReferenceAssetsPage");
+export const MaterialAtlasPage = lazyPage(() => import("@/domains/creator-resources/MaterialAtlasPage"), "MaterialAtlasPage");
+export const WorksPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "WorksPage");
+export const PolyHavenPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "PolyHavenPage");
+export const AmbientCgPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "AmbientCgPage");
+export const NasaImagesPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "NasaImagesPage");
+export const VamCollectionsPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "VamCollectionsPage");
+export const RijksmuseumPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "RijksmuseumPage");
+export const GoogleFontsPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "GoogleFontsPage");
+export const GbifPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "GbifPage");
+export const MusicBrainzPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "MusicBrainzPage");
+export const InternetArchivePage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "InternetArchivePage");
+export const MetWeatherPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "MetWeatherPage");
+export const KoreanHeritagePage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "KoreanHeritagePage");
+export const NeisSchoolPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "NeisSchoolPage");
+export const TourApiPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "TourApiPage");
+export const KoreanDictionaryPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "KoreanDictionaryPage");
+export const SmithsonianPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "SmithsonianPage");
+export const WikimediaInterestPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "WikimediaInterestPage");
+export const EuropeanaPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "EuropeanaPage");
+export const DplaPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "DplaPage");
+export const OpenDataLabPage = lazyPage(() => import("@/domains/creator-resources/OpenDataLabPage"), "OpenDataLabPage");
+export const OpenDataNasaPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataNasaPage");
+export const OpenDataGbifPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataGbifPage");
+export const OpenDataVamPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataVamPage");
+export const OpenDataMusicBrainzPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataMusicBrainzPage");
+export const OpenDataInternetArchivePage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataInternetArchivePage");
+export const OpenDataSmithsonianPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataSmithsonianPage");
+export const OpenDataEuropeanaPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataEuropeanaPage");
+export const OpenDataDplaPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataDplaPage");
+export const OpenDataKheritagePage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataKheritagePage");
+export const OpenDataTourApiPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataTourApiPage");
+export const OpenDataKoreanPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataKoreanPage");
+export const OpenDataWikimediaPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataWikimediaPage");
+export const OpenDataAmbientCgPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataAmbientCgPage");
+export const OpenDataNeisPage = lazyPage(() => import("@/domains/creator-resources/ResourceSearchPage"), "OpenDataNeisPage");
+export const GlobalBooksPage = lazyPage(() => import("@/domains/creator-resources/GlobalBooksPage"), "GlobalBooksPage");
 // 제작 레시피는 학습 셸로 감싼 요소를 한 청크로 지연 로딩한다(셸이 학습 콘텐츠를 끌어오므로
 // 라우트 표가 셸을 정적으로 import하면 앱 진입 번들에 섞인다 — learn-recipes-route.tsx 참조).
-export const LearnRecipesRoute = lazyRetry(
-  () => import("./learn-recipes-route").then((m) => ({ default: m.LearnRecipesRoute })),
-  "LearnRecipesRoute",
-);
-export const StoryLabPage = lazyRetry(
-  () => import("@/domains/creator-resources/StoryLabPage").then((m) => ({ default: m.StoryLabPage })),
-  "StoryLabPage",
-);
-export const PublishingPage = lazyRetry(
-  () => import("@/domains/creator-resources/PublishingPage").then((m) => ({ default: m.PublishingPage })),
-  "PublishingPage",
-);
-export const OpenCreationPage = lazyRetry(
-  () => import("@/domains/creator-resources/OpenCreationPage").then((m) => ({ default: m.OpenCreationPage })),
-  "OpenCreationPage",
-);
-export const SourcesPage = lazyRetry(
-  () => import("@/domains/creator-resources/SourcesPage").then((m) => ({ default: m.SourcesPage })),
-  "SourcesPage",
-);
-export const ContentPacksPage = lazyRetry(
-  () => import("@/domains/creator-resources/ContentPacksPage").then((m) => ({ default: m.ContentPacksPage })),
-  "ContentPacksPage",
-);
-export const EducationHubPage = lazyRetry(
-  () => import("@/domains/creator-ecosystem/EducationHubPage").then((m) => ({ default: m.EducationHubPage })),
-  "EducationHubPage",
-);
-export const CollaborationHubPage = lazyRetry(
-  () => import("@/domains/creator-ecosystem/CollaborationHubPage").then((m) => ({ default: m.CollaborationHubPage })),
-  "CollaborationHubPage",
-);
-export const FandomCosplayPage = lazyRetry(
-  () => import("@/domains/creator-ecosystem/FandomCosplayPage").then((m) => ({ default: m.FandomCosplayPage })),
-  "FandomCosplayPage",
-);
-export const ComicLibraryPage = lazyRetry(
-  () => import("@/domains/creator-ecosystem/ComicLibraryPage").then((m) => ({ default: m.ComicLibraryPage })),
-  "ComicLibraryPage",
-);
+export const LearnRecipesRoute = lazyPage(() => import("./learn-recipes-route"), "LearnRecipesRoute");
+export const StoryLabPage = lazyPage(() => import("@/domains/creator-resources/StoryLabPage"), "StoryLabPage");
+export const PublishingPage = lazyPage(() => import("@/domains/creator-resources/PublishingPage"), "PublishingPage");
+export const OpenCreationPage = lazyPage(() => import("@/domains/creator-resources/OpenCreationPage"), "OpenCreationPage");
+export const SourcesPage = lazyPage(() => import("@/domains/creator-resources/SourcesPage"), "SourcesPage");
+export const ContentPacksPage = lazyPage(() => import("@/domains/creator-resources/ContentPacksPage"), "ContentPacksPage");
+export const EducationHubPage = lazyPage(() => import("@/domains/creator-ecosystem/EducationHubPage"), "EducationHubPage");
+export const CollaborationHubPage = lazyPage(() => import("@/domains/creator-ecosystem/CollaborationHubPage"), "CollaborationHubPage");
+export const FandomCosplayPage = lazyPage(() => import("@/domains/creator-ecosystem/FandomCosplayPage"), "FandomCosplayPage");
+export const ComicLibraryPage = lazyPage(() => import("@/domains/creator-ecosystem/ComicLibraryPage"), "ComicLibraryPage");

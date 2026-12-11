@@ -1,3 +1,4 @@
+import { runStoryImagePool } from "./story-image-pool";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PlotrDocumentState, StoryCutImage } from "./plotr-types";
 import { buildStoryAssetImageRequest, buildStoryCutImageRequest, storyAssetImage, storyImageFingerprint,
@@ -5,6 +6,8 @@ import { buildStoryAssetImageRequest, buildStoryCutImageRequest, storyAssetImage
 import { createStoryImageGenerator } from "./story-image-provider";
 import { isStoryRasterDataUrl } from "./story-image-model";
 import { storyImageText as t } from "./story-image-copy";
+
+export { runStoryImagePool } from "./story-image-pool";
 
 export type StoryImageJobState = "queued" | "running" | "completed" | "failed" | "cancelled";
 export interface StoryImageJobStatus {
@@ -24,14 +27,6 @@ const initialStatus: StoryImageGenerationStatus = { phase: "idle", jobs: [], mes
 const defaultGenerator = createStoryImageGenerator();
 const keyOf = (job: Pick<StoryImageJobStatus, "kind" | "id">) => `${job.kind}:${job.id}`;
 
-export async function runStoryImagePool<T>(items: readonly T[], work: (item: T) => Promise<void>, signal: AbortSignal): Promise<void> {
-  let index = 0;
-  await Promise.all(Array.from({ length: Math.min(3, items.length) }, async () => {
-    while (!signal.aborted) { const current = index++; if (current >= items.length) return;
-      const item = items[current]; if (item !== undefined) await work(item);
-    }
-  }));
-}
 function validResult(image: StoryCutImage, request: StoryImageRequest): boolean {
   return isStoryRasterDataUrl(image.dataUrl) && Number.isInteger(image.width) && Number.isInteger(image.height)
     && image.width > 0 && image.height > 0 && image.width <= 16_384 && image.height <= 16_384

@@ -2,6 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createEmptyPlotrDocument, createPlotrDocumentFromTemplate, clearPlotrMemoryStoreForTest, loadPlotrDocument, parsePlotrDocumentState, plotrStorageKey, savePlotrDocument, savePlotrDocumentIfUnchanged, storyDocumentDamagedRaw, storyDocumentIsUnsaved } from "./plotr-device-store";
+import { MAX_RETENTION_MS, isSnapshotExpired } from "./story-asset-snapshot-vault";
+import { STORY_IMAGE_TRASH_RETENTION_MS } from "./story-image-trash";
 import { readStoryDocumentBackup, saveStoryDocumentBackup } from "./story-document-history";
 import { storyDocumentContentKey, validateStoryDocument } from "./story-document-validation";
 import { parseScriptToPlotrCuts } from "./plotr-script-cut-engine";
@@ -295,5 +297,48 @@ describe("원고 인계의 저장 시점 원본·권한 검사", () => {
     expect(result.savedToDevice).toBe(true);
     expect((await loadPlotrDocument(original.projectId)).title).toBe(next.title);
     expect(storyDocumentIsUnsaved(original.projectId)).toBe(false);
+  });
+});
+
+describe("표시 이름을 바꾼 뒤의 기존 원고와 소재 복구", () => {
+  it("기존 키의 제목·컷 ID·대사·이미지·소재 연결을 수정·저장·재시작 후에도 유지한다", async () => {
+    const key = "toonstudio:plotr-atelier:v1:episode%2F1";
+    const project = "episode/1";
+    const base = createPlotrDocumentFromTemplate(project, "rofan");
+    const first = base.cuts[0];
+    const asset = base.assets[0];
+    if (!first || !asset) throw new Error("검증용 컷과 소재가 필요합니다.");
+    const title = "작가가 붙인 제목 · 플로터";
+    const image = {
+      dataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==",
+      width: 1, height: 1, model: "fixture", prompt: "보존할 이미지", inputFingerprint: "original",
+      createdAtIso: "2026-09-24T11:00:00.000Z",
+    };
+    const cut = { ...first, generatedImage: image, referencedAssetIds: [asset.id],
+      dialogues: [{ id: "dlg-1", speaker: "유진", text: "다녀올게.", kind: "speech" }] };
+    storage.data.set(key, JSON.stringify({ ...base, title, cuts: [cut, ...base.cuts.slice(1)] }));
+    expect(plotrStorageKey(project)).toBe(key);
+    const original = await loadPlotrDocument(project);
+    expect(original.title).toBe(title);
+    expect(storage.writes).toHaveLength(0);
+    const edited = original.cuts.map((entry) => entry.id === first.id ? { ...entry, cameraShot: "창가에서 본 장면" } : entry);
+    expect((await savePlotrDocument({ ...original, cuts: edited })).savedToDevice).toBe(true);
+    sessionStorage.clear();
+    clearPlotrMemoryStoreForTest();
+    const reopened = await loadPlotrDocument(project);
+    expect(reopened.title).toBe(title);
+    expect(reopened.cuts.map(({ id }) => id)).toEqual(base.cuts.map(({ id }) => id));
+    expect(reopened.cuts[0]).toMatchObject({ id: first.id, cameraShot: "창가에서 본 장면",
+      dialogues: cut.dialogues, generatedImage: image, referencedAssetIds: [asset.id] });
+    expect(reopened.assets[0]?.id).toBe(asset.id);
+    expect((await loadPlotrDocument("episode/2")).cuts).toHaveLength(0);
+  });
+
+  it("보관함의 복구 기간은 이미지 휴지통과 같고 만료 경계 전후를 구분한다", () => {
+    expect(MAX_RETENTION_MS).toBe(STORY_IMAGE_TRASH_RETENTION_MS);
+    const saved = "2026-10-01T00:00:00Z";
+    const boundary = Date.parse(saved) + MAX_RETENTION_MS;
+    expect(isSnapshotExpired(saved, boundary - 1)).toBe(false);
+    expect(isSnapshotExpired(saved, boundary + 1)).toBe(true);
   });
 });

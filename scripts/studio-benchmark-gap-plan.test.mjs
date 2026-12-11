@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import nodeTest from "node:test";
-import { test as vitestTest } from "vitest";
-
-const test = process.env.VITEST ? vitestTest : nodeTest;
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 import {
   DEFAULT_STUDIO_BENCHMARK_REGISTRY_PATHS,
@@ -225,7 +222,29 @@ test("multi-domain suites cover all matched lanes while keeping unknown focus te
   assert.deepEqual(product.unmappedFocus, ["quantum-banjo-resonance"]);
 });
 
-test("committed four registries map 100% of products and focus terms including storage-recovery and 4 webtoon apps", () => {
+test("별도 입력과 옛 레지스트리의 보류 항목이 제품 병합이나 과제 배정에 섞이지 않는다", () => {
+  const plan = buildStudioBenchmarkGapPlan({
+    campaign: CAMPAIGN,
+    registries: [
+      registry("legacy", [
+        { id: "plotr-ai" },
+        { id: "old", name: "Plotr Studio" },
+        { id: "translated", name: "플로터" },
+        { id: "other", watchUrl: "https://docs.PLOTR.studio./guide", focus: ["private-detail"] },
+        { id: "alias", officialUrl: "plotr.kr" },
+      ]),
+      registry("active", [
+        { id: "other", focus: ["vertical-scroll"] },
+        { id: "plottr", officialUrl: "https://plottr.example" },
+      ]),
+    ],
+  });
+  assert.deepEqual(plan.sourceRegistries.map((source) => source.productCount), [0, 2]);
+  assert.deepEqual(plan.products.map((item) => item.id).sort(), ["other", "plottr"]);
+  assert.doesNotMatch(JSON.stringify(plan), /private-detail|\bplotr\b|플로터/iu);
+});
+
+test("committed four registries map 100% of products and focus terms including storage-recovery and 3 webtoon apps", () => {
   const campaign = JSON.parse(
     fs.readFileSync("docs/automation/studio-seven-day-campaign.json", "utf8"),
   );
@@ -256,7 +275,8 @@ test("committed four registries map 100% of products and focus terms including s
     "every campaign lane must receive at least one benchmark assignment",
   );
 
-  for (const requiredId of ["plotr", "manyfast", "tooning-plus", "abler"]) {
+  assert.doesNotMatch(JSON.stringify(registries), /\bplotr\b|플로터/iu);
+  for (const requiredId of ["manyfast", "tooning-plus", "abler"]) {
     const product = plan.products.find((candidate) => candidate.id === requiredId);
     assert.ok(product, `missing required P0 app: ${requiredId}`);
     assert.equal(product.priority, "P0");
