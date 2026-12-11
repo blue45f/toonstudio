@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -12,7 +12,7 @@ const { test } = process.env.VITEST ? await import("vitest") : await import("nod
 const sha = "a".repeat(40), tree = "b".repeat(40);
 function fingerprint() {
   return {
-    source: { repository: "blue45f/toonstudio", sha, tree, extraInputsClean: true, eventName: "pull_request", ref: "refs/pull/1/merge",
+    source: { repository: "blue45f/toonstudio", sha, tree, extraInputsClean: true, generatedInputs: [], eventName: "pull_request", ref: "refs/pull/1/merge",
       pr: { number: 1, baseSha: "c".repeat(40), headSha: "d".repeat(40), baseRepository: "blue45f/toonstudio", headRepository: "fork/toonstudio" } },
     runtime: { platform: "linux", arch: "x64", imageOS: "ubuntu24", nodeVersion: "v24.1.0", pnpmVersion: "11.4.0", lockSha256: "e".repeat(64) },
     canonical: { ...CANONICAL_SETTINGS, commands: [...CANONICAL_COMMANDS] },
@@ -135,4 +135,36 @@ test("수집은 실제 HEAD·tree·clean 상태·lockfile·도구 버전을 확�
       }
     }
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("생성 원고 입력의 실제 바이트가 같을 때만 재사용하고, 알 수 없는 입력과 링크는 거절한다", () => {
+  const root = mkdtempSync(join(tmpdir(), "ci-typecheck-generated-"));
+  const folder = "apps/web/src/shared/components/manuscript/art";
+  const path = `${folder}/manuscript-art-catalog.generated.ts`;
+  const accepted = join(root, path);
+  const event = { number: 1, pull_request: { base: { sha: "c".repeat(40), repo: { full_name: "blue45f/toonstudio" } }, head: { sha: "d".repeat(40), repo: { full_name: "fork/toonstudio" } } } };
+  try {
+    writeFileSync(join(root, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+    mkdirSync(join(root, folder), { recursive: true });
+    writeFileSync(accepted, 'export const title = "first";');
+    const capture = (listed = path, ignored = true) => collectFingerprint({ root, env: environment(), event,
+      run: (command, args) => {
+        if (command === "pnpm") return "11.4.0";
+        if (args[0] === "ls-files") return args.includes("--ignored") === ignored ? `${listed}\0` : "";
+        if (args[0] === "status") return "";
+        return args[1] === "HEAD" ? sha : tree;
+      },
+    });
+    const first = capture();
+    assert.match(first.source.generatedInputs[0].sha256, /^[a-f0-9]{64}$/u);
+    writeFileSync(accepted, 'export const title = "second";');
+    assert.notDeepEqual(first.source.generatedInputs, capture().source.generatedInputs);
+    assert.throws(() => capture(`${folder}/other.generated.ts`), /추적되지 않은/u);
+    assert.throws(() => capture(path, false), /추적되지 않은/u);
+    rmSync(accepted);
+    symlinkSync(join(root, "pnpm-lock.yaml"), accepted);
+    assert.throws(() => capture(), /일반 파일/u);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

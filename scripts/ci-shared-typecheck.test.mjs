@@ -189,7 +189,7 @@ test("발행 경로·정본 컨텍스트를 확인하고 기존 파일과 심볼
     GITHUB_WORKFLOW_REF: repository + "/.github/workflows/ci.yml@" + ref,
   };
   const collect = () => ({
-    source: { repository, sha, tree: "b".repeat(40), extraInputsClean: true, eventName: "push", ref, pr: null },
+    source: { repository, sha, tree: "b".repeat(40), extraInputsClean: true, generatedInputs: [], eventName: "push", ref, pr: null },
     runtime: { platform: "linux", arch: "x64", imageOS: "ubuntu24", nodeVersion: "v24.22.1", pnpmVersion: "11.4.0", lockSha256: "c".repeat(64) },
     canonical: { ...CANONICAL_SETTINGS, commands: [...CANONICAL_COMMANDS] },
   });
