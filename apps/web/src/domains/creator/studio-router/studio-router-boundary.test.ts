@@ -119,11 +119,12 @@ describe("Studio router bundle boundaries", () => {
   });
 
   it("moves the DCC route/navigation half out of the legacy page into the workbench route", () => {
-    // DCC 주소와 반환 영수증은 워크벤치가 소유한다.
+    // DCC 주소와 반환 영수증은 워크벤치가 소유한다. 원고 주소의 세트장도 같은 원고 범위에서 열고 닫는다.
     for (const symbol of [
       "createStudioDccNavigationState",
       "studioCanvasHref",
-      "studioDccHref",
+      "studioCanvasReturnHref",
+      "studioDccNavigationHref",
       "studioWorkspaceReturnHref",
     ]) {
       expect(dccWorkbenchRouteSource).toContain(symbol);

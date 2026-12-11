@@ -3,7 +3,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   createStudioDccNavigationState,
   studioCanvasHref,
-  studioDccHref,
+  studioCanvasReturnHref,
+  studioDccNavigationHref,
   studioWorkspaceReturnHref,
   type StudioDccWorkbenchMode,
   type StudioWorkspaceRoute,
@@ -131,11 +132,14 @@ export function useStudioDccWorkbenchNavigation({
       navigate(-1);
       return;
     }
-    navigate(studioCanvasHref({
-      remixSourceWorkId: remixId,
-      search: location.search,
-      workId,
-    }), { replace: true });
+    // 원고에서 연 세트장은 같은 원고의 캔버스로 닫는다. 작품 주소로 바꾸면 원고 범위가 사라진다.
+    navigate(studioRoute.documentWorkspace !== null
+      ? studioCanvasReturnHref(studioRoute, location.search)
+      : studioCanvasHref({
+        remixSourceWorkId: remixId,
+        search: location.search,
+        workId,
+      }), { replace: true });
   };
 
   const openHybridDccWorkspace = (mode: StudioDccWorkbenchMode) => {
@@ -149,7 +153,7 @@ export function useStudioDccWorkbenchNavigation({
       return;
     }
     onCaptureReturnFocus();
-    navigate(studioDccHref({
+    navigate(studioDccNavigationHref(studioRoute, {
       mode,
       remixSourceWorkId: remixId,
       search: location.search,
@@ -177,7 +181,7 @@ export function useStudioDccWorkbenchNavigation({
 
   const setHybridDccWorkbenchMode = (mode: StudioDccWorkbenchMode) => {
     if (!dccRouteRequested || mode === studioRoute.dccMode) return;
-    navigate(studioDccHref({
+    navigate(studioDccNavigationHref(studioRoute, {
       mode,
       remixSourceWorkId: remixId,
       search: location.search,

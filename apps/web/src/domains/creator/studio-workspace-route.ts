@@ -442,6 +442,19 @@ export function studioDccHref({
   return `${studioDccPathname(workId, mode, remixSourceWorkId)}${workspaceQuery(search)}`;
 }
 
+/** 원고 주소에서는 같은 원고의 3D 작업 공간에서, 작품 주소에서는 작품의 3D 세트장 주소에서 연다. */
+export function studioDccNavigationHref(route: StudioWorkspaceRoute, input: StudioDccWorkspaceHrefInput): string {
+  if (route.documentWorkspace === null) return studioDccHref(input);
+  const params = queryParams(input.search);
+  setStudioDocument3dTool(params, "dcc");
+  params.set("dcc", input.mode);
+  return studioDocumentHref({
+    focus: params.get("focus"), language: params.get("language"), version: params.get("version"),
+    projectId: route.projectId, documentId: route.documentId, draftId: route.draftId,
+    workspace: "3d", search: params,
+  });
+}
+
 export function studioWorkspaceCanonicalHref(
   route: StudioWorkspaceRoute,
   search?: string | URLSearchParams,
@@ -455,10 +468,11 @@ export function studioWorkspaceCanonicalHref(
     params.delete("draft");
     params.delete("workspace");
     params.set("workspace", route.documentWorkspace);
-    if (route.documentWorkspace === "3d" && (route.surface === "poser" || route.surface === "character")) {
+    if (route.documentWorkspace === "3d" && (route.surface === "poser" || route.surface === "character" || route.surface === "dcc")) {
       setStudioDocument3dTool(params, route.surface);
+      if (route.surface === "dcc") params.set("dcc", route.dccMode ?? "model");
     } else {
-      params.delete("tool3d");
+      setStudioDocument3dTool(params, "canvas");
     }
     params.sort();
     const serialized = params.toString();
@@ -565,9 +579,12 @@ export function parseStudioWorkspaceRoute({
     return invalidStudioWorkspaceRoute("invalid-path");
   }
   if (documentRoute.kind === "document") {
+    const documentSurface = studioDocumentWorkspaceToLegacySurface(documentRoute.workspace, search);
+    const documentDccMode = queryParams(search).get("dcc");
     return Object.freeze({
       canonicalPathname: documentRoute.canonicalPathname,
-      dccMode: null,
+      dccMode: documentSurface !== "dcc" ? null
+        : documentDccMode !== null && isStudioDccWorkbenchMode(documentDccMode) ? documentDccMode : "model",
       documentId: documentRoute.documentId,
       documentWorkspace: documentRoute.workspace,
       draftId: documentRoute.draftId,
@@ -577,7 +594,7 @@ export function parseStudioWorkspaceRoute({
       presentation: "editor",
       projectId: documentRoute.projectId,
       remixSourceWorkId: null,
-      surface: studioDocumentWorkspaceToLegacySurface(documentRoute.workspace, search),
+      surface: documentSurface,
       valid: true,
       workId: documentRoute.documentId,
     });
