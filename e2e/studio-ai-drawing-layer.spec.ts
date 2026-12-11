@@ -90,6 +90,29 @@ async function assertVisibleUi(page: Page, dialog: Locator, info: TestInfo, name
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   await page.screenshot({ path: info.outputPath(name + "-controls.png") });
 }
+async function assertDrawingDialogContrast(page: Page, info: TestInfo, name: string): Promise<void> {
+  const selector = '[data-studio-ai-drawing-layer="true"]';
+  const contrast = await new AxeBuilder({ page }).include(selector).withRules(["color-contrast"]).analyze();
+  await info.attach(name + "-contrast", { body: JSON.stringify({ violations: contrast.violations, incomplete: contrast.incomplete }), contentType: "application/json" });
+  expect(contrast.violations).toEqual([]);
+  // A screenshot scroll can clip otherwise visible text at the sheet edge.
+  // Recheck only that indeterminate node fully in view; never ignore a contrast violation.
+  for (const node of contrast.incomplete.flatMap((result) => result.nodes)) {
+    const [target] = node.target;
+    expect(node.target).toHaveLength(1);
+    if (typeof target !== "string") throw new Error("Expected one contrast target inside the drawing dialog.");
+    expect(node.any.map((check) => check.data?.messageKey)).toEqual(["elmPartiallyObscured"]);
+    const locator = page.locator(target);
+    await expect(locator).toHaveCount(1);
+    expect(await locator.evaluate((element, dialogSelector) => element.closest(dialogSelector) !== null, selector)).toBe(true);
+    await locator.scrollIntoViewIfNeeded();
+    await expect(locator).toBeInViewport({ ratio: 1 });
+    const recheck = await new AxeBuilder({ page }).include(target).withRules(["color-contrast"]).analyze();
+    expect(recheck.violations).toEqual([]);
+    expect(recheck.incomplete).toEqual([]);
+    expect(recheck.passes.flatMap((result) => result.nodes)).toHaveLength(1);
+  }
+}
 async function runScope(page: Page, info: TestInfo, context: Awaited<ReturnType<typeof setup>>, mode: DrawingMode, scope: DrawingScope, preserve = false) {
   const { network, images, baseline, selectedId } = context, name = mode + "-" + scope + (preserve ? "-preserve" : "");
   await selectDrawingImage(page, selectedId);
@@ -134,9 +157,7 @@ async function runScope(page: Page, info: TestInfo, context: Awaited<ReturnType<
   await preview.scrollIntoViewIfNeeded(); await expect(preview).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath(name + "-preview.png") });
   await attachPng(info, name + "-preview-raster", previewSrc);
-  const contrast = await new AxeBuilder({ page }).include('[data-studio-ai-drawing-layer="true"]').withRules(["color-contrast"]).analyze();
-  await info.attach(name + "-contrast", { body: JSON.stringify({ violations: contrast.violations, incomplete: contrast.incomplete }), contentType: "application/json" });
-  expect(contrast.violations).toEqual([]); expect(contrast.incomplete).toEqual([]);
+  await assertDrawingDialogContrast(page, info, name);
   // 장수가 0이 되어도 이미 받은 미리보기의 로컬 적용은 유효하다.
   const apply = dialog.getByRole("button", { name: "새 레이어로 넣기", exact: true });
   await expect(apply).toBeEnabled();
