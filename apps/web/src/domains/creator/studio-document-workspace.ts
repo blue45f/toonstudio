@@ -121,7 +121,7 @@ export const STUDIO_DOCUMENT_WORKSPACES = [
 export type StudioDocumentWorkspaceDefinition =
   (typeof STUDIO_DOCUMENT_WORKSPACES)[number];
 export type StudioDocumentWorkspaceId = StudioDocumentWorkspaceDefinition["id"];
-export type StudioDocument3dTool = "poser" | "character";
+export type StudioDocument3dTool = "poser" | "character" | "dcc";
 export type StudioDocumentLegacySurface = StudioDocumentWorkspaceDefinition["legacySurface"] | StudioDocument3dTool;
 export type StudioDocumentRouteErrorCode =
   | "invalid-document-id"
@@ -306,12 +306,14 @@ function normalizedDocumentState(input: StudioDocumentHrefInput): {
 
 function readStudioDocument3dTool(params: URLSearchParams): StudioDocument3dTool | null {
   const tools = params.getAll("tool3d");
-  return tools.length === 1 && (tools[0] === "poser" || tools[0] === "character") ? tools[0] : null;
+  return tools.length === 1 && (tools[0] === "poser" || tools[0] === "character" || tools[0] === "dcc") ? tools[0] : null;
 }
 
+/** 3D 작업 공간의 도구를 기록한다. 3D 세트장(`dcc`)이 아니면 세트장 모드(`dcc`) 값도 지운다. */
 export function setStudioDocument3dTool(params: URLSearchParams, tool: StudioDocumentLegacySurface): void {
-  if (tool === "poser" || tool === "character") params.set("tool3d", tool);
+  if (tool === "poser" || tool === "character" || tool === "dcc") params.set("tool3d", tool);
   else params.delete("tool3d");
+  if (tool !== "dcc") params.delete("dcc");
 }
 
 function applyDocumentState(
@@ -381,9 +383,10 @@ export function studioLegacyEditorHref(input: StudioDocumentHrefInput): string {
   if (identity.projectId) params.set("project", identity.projectId);
   if (identity.draftId) params.set("draft", identity.draftId);
 
+  const surfaceSegment = legacySurface === "dcc" ? "3d/dcc" : legacySurface;
   const pathname = identity.documentId
-    ? `/studio/work/${encodeURIComponent(identity.documentId)}/${legacySurface}`
-    : legacySurface === "poser" ? "/studio/canvas/poser" : `/studio/${legacySurface}`;
+    ? `/studio/work/${encodeURIComponent(identity.documentId)}/${surfaceSegment}`
+    : legacySurface === "poser" ? "/studio/canvas/poser" : `/studio/${surfaceSegment}`;
   return serializedHref(pathname, params);
 }
 

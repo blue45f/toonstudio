@@ -20,7 +20,10 @@ import {
   STUDIO_APP_SETTINGS_TABS,
   STUDIO_RAIL_TOOL_CATALOG,
   STUDIO_SHORTCUT_ACTIONS,
+  studioRailToolLabel,
+  studioShortcutActionLabel,
 } from "../studio-app-settings";
+import { formatMissingTranslationKey } from "@/shared/lib/i18n-core";
 
 describe("studio-app-settings", () => {
   it("starts new users with the standard layout and a predictable core rail", () => {
@@ -364,5 +367,14 @@ describe("studio-app-settings", () => {
     expect(matchStudioShortcut("`", { code: "Backquote" })).toBe(true);
     expect(matchStudioShortcut("`", { key: "`" })).toBe(true);
     expect(matchStudioShortcut("Space", { code: "Space" })).toBe(true);
+  });
+
+  it("번역이 없는 도구·단축키는 키를 다듬은 영문 대신 작성한 한국어 이름을 보여 준다", () => {
+    // 화면용 번역기는 없는 키를 "Hybrid Dcc"처럼 다듬어 돌려준다(resolveTranslationForDisplay).
+    const displayT = (key: string) => formatMissingTranslationKey(key);
+    expect(studioRailToolLabel("hybrid-dcc", displayT)).toBe("외부 3D 편집 연결");
+    expect(studioShortcutActionLabel("correct-current-stroke", displayT)).toBe("현재 스트로크 교정");
+    expect(studioRailToolLabel("hybrid-dcc", (key) => key)).toBe("외부 3D 편집 연결");
+    expect(studioRailToolLabel("vrm3d", () => "3D Character Studio")).toBe("3D Character Studio");
   });
 });

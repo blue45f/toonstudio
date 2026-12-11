@@ -13,6 +13,7 @@ import {
   studioCanvasHref,
   studioCanvasReturnHref,
   studioDccHref,
+  studioDccNavigationHref,
   studioDocumentToolNavigation,
   studioRouteStageKey,
   studioVirtualSpaceLifecycleKey,
@@ -229,6 +230,44 @@ describe("studio workspace routes", () => {
     expect(studio2dSurfaceNavigationHref(route, "canvas", opened.search)).toBe(
       `${pathname}?focus=cut%3A8&language=ko&room=team-a&version=v2&workspace=draw`,
     );
+  });
+
+  it.each([
+    ["/studio/draft/draft-1"],
+    ["/studio/p/project-qa/d/doc-qa"],
+  ] as const)("%s에서 연 3D 세트장은 같은 원고의 3D 작업 공간에 머물고 원고 캔버스로 닫힌다", (pathname) => {
+    const search = "?workspace=draw&focus=cut%3A8&language=ko&room=team-a";
+    const canvas = parseStudioWorkspaceRoute({ pathname, search });
+    if (!canvas.valid) throw new Error("원고 경로");
+    const href = studioDccNavigationHref(canvas, { mode: "sculpt", search, workId: canvas.workId });
+    const opened = new URL(href, "https://toonstudio.test");
+    // 작품 주소(/studio/work/...)로 바꾸면 원고 범위가 사라져 편집기가 다른 문서로 다시 열린다.
+    expect(opened.pathname).toBe(pathname);
+    expect(opened.searchParams.get("workspace")).toBe("3d");
+    expect(opened.searchParams.get("tool3d")).toBe("dcc");
+    expect(opened.searchParams.get("dcc")).toBe("sculpt");
+    const route = parseStudioWorkspaceRoute(opened);
+    if (!route.valid) throw new Error("세트장 경로");
+    expect(route).toMatchObject({ surface: "dcc", dccMode: "sculpt", documentWorkspace: "3d", projectId: canvas.projectId, draftId: canvas.draftId });
+    expect(studioRouteStageKey(opened)).toBe(studioRouteStageKey({ pathname, search }));
+    expect(studioWorkspaceCanonicalHref(route, opened.search)).toBe(href);
+    const closed = new URL(studioCanvasReturnHref(route, opened.search), "https://toonstudio.test");
+    expect(closed.pathname).toBe(pathname);
+    expect(closed.searchParams.get("workspace")).toBe("draw");
+    expect(closed.searchParams.has("tool3d")).toBe(false);
+    expect(closed.searchParams.has("dcc")).toBe(false);
+  });
+
+  it("작품 주소의 3D 세트장 경로는 그대로 유지하고 모르는 원고 세트장 모드는 기본 모드로 맞춘다", () => {
+    const work = parseStudioWorkspaceRoute({ pathname: "/studio/work/work-1/canvas", search: "" });
+    if (!work.valid) throw new Error("작품 경로");
+    expect(studioDccNavigationHref(work, { mode: "model", search: "", workId: "work-1" })).toBe("/studio/work/work-1/3d/dcc/model");
+    const unknownMode = parseStudioWorkspaceRoute({ pathname: "/studio/draft/draft-1", search: "?workspace=3d&tool3d=dcc&dcc=unknown" });
+    expect(unknownMode).toMatchObject({ valid: true, surface: "dcc", dccMode: "model" });
+    const bg3d = parseStudioWorkspaceRoute({ pathname: "/studio/draft/draft-1", search: "?workspace=3d&dcc=sculpt" });
+    if (!bg3d.valid) throw new Error("배경 경로");
+    expect(bg3d).toMatchObject({ surface: "bg3d", dccMode: null });
+    expect(studioWorkspaceCanonicalHref(bg3d, "?workspace=3d&dcc=sculpt")).toBe("/studio/draft/draft-1?workspace=3d");
   });
 
   it.each([
