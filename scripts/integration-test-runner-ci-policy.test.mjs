@@ -173,7 +173,17 @@ describe("database integration runner CI policy", () => {
     // generation (apps/web/public/data/ is gitignored, so without it the bundle ships no catalog) and the
     // third-party notices plus CSP verification; the bundle-only build must get the same, or the
     // dist the browser gates drive is not the dist production serves.
-    expect(packageManifest.scripts?.prebuild).toBe("node scripts/verify-production-release-compatibility.mjs && node scripts/verify-workspace-package-links.mjs && node scripts/materialize-thorvg-wasm.mjs && pnpm catalog:gen && pnpm i18n:builtins:gen");
+    expect(packageManifest.scripts?.prebuild).toBe([
+      "node scripts/verify-production-release-compatibility.mjs",
+      "node scripts/verify-workspace-package-links.mjs",
+      "node scripts/materialize-thorvg-wasm.mjs",
+      "pnpm catalog:gen",
+      "pnpm ux:assets:gen",
+    ].join(" && "));
+    expect(packageManifest.scripts?.["ux:assets:gen"]?.split(" && ")).toContain("pnpm i18n:assets:materialize");
+    expect(packageManifest.scripts?.["i18n:assets:materialize"]).toBe(
+      "node scripts/sync-i18n-legacy-assets.mjs --materialize-flat && pnpm i18n:builtins:gen",
+    );
     expect(packageManifest.scripts?.["prebuild:bundle"]).toBe("pnpm run prebuild");
     expect(packageManifest.scripts?.["postbuild:bundle"]).toBe("pnpm run postbuild");
     expect(packageManifest.scripts?.postbuild).toContain(

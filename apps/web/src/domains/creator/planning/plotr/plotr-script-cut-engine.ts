@@ -13,7 +13,7 @@ import type {
   PlotrReverseShotWarning,
 } from "./plotr-types";
 
-import { parseStoryScriptBuckets } from "./story-script-parser";
+import { parseStoryScriptBuckets, summarizeStoryScriptCut } from "./story-script-parser";
 import { crossesStoryCameraAxis, reflectStoryCameraAxis } from "./story-camera-axis";
 
 export interface ParseScriptToCutsInput {
@@ -214,10 +214,7 @@ export function parseScriptToPlotrCuts(
     (input.worldSettingNote?.trim().slice(0, 18) || "주요 무대");
 
   const cuts: PlotrCutCard[] = buckets.map((bucket, idx) => {
-    const actionSummary =
-      bucket.actionParts.join(" ").trim() ||
-      bucket.dialogues[0]?.text ||
-      `${idx + 1}번 장면`;
+    const actionSummary = summarizeStoryScriptCut(bucket, idx);
     const combinedText = `${actionSummary} ${bucket.dialogues.map((d) => `${d.speaker} ${d.text}`).join(" ")}`;
     const matched = matchReferencedAssets(combinedText, assets);
     if (matched.locationName) lastLocation = matched.locationName;

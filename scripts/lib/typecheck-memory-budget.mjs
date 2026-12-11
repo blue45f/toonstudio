@@ -256,6 +256,52 @@ export function resolveAdaptiveTypecheckLimits({
   };
 }
 
+/** Core의 명시적인 두 번째 예산은 호스트와 cgroup 양쪽에서 워커와 OS 여유를 확보한 경우만 쓴다. */
+function resolveCoreMemoryBudget(options, env, memory) {
+  const maxHeapMb = Number(env.TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB);
+  const maxBytes = Number(env.TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES);
+  if (!Number.isSafeInteger(maxHeapMb) || maxHeapMb < MIN_SAFE_HEAP_MB
+    || !Number.isSafeInteger(maxBytes) || maxBytes < 1) {
+    throw new Error("Core의 고메모리 워커 힙(MiB)과 샤드 크기(바이트)를 양의 정수로 함께 지정해야 합니다.");
+  }
+
+  const { total, available, processAvailable, processLimit } = memory;
+  // Node의 0은 제한을 알 수 없을 때도 반환한다.
+  const unlimited = processLimit === LIBUV_UNCONSTRAINED_MEMORY_BYTES;
+  const validHost = Number.isSafeInteger(total) && total > 0;
+  const finiteLimit = Number.isSafeInteger(processLimit) && processLimit > 0;
+  const capacity = Math.min(validHost ? total : Infinity, finiteLimit ? processLimit : Infinity);
+  const hostFreeValid = Number.isSafeInteger(available) && available >= 0 && available <= total;
+  const processFreeValid = Number.isSafeInteger(processAvailable) && processAvailable >= 0
+    && processAvailable <= capacity;
+  const measured = validHost && (unlimited || finiteLimit) && hostFreeValid && processFreeValid;
+  const freeBytes = Math.min(capacity, hostFreeValid ? available : Infinity,
+    processFreeValid ? processAvailable : Infinity);
+  const safeHeapMb = Math.floor(freeBytes * FREE_MEMORY_HEADROOM_RATIO / MIB);
+  if (safeHeapMb < MIN_SAFE_HEAP_MB) {
+    throw new Error("Core 타입 검사 워커의 최소 힙을 확보할 수 없습니다. 실행기의 가용 메모리를 확인하세요.");
+  }
+
+  const coreMemory = {
+    capacityMb: validHost && (unlimited || finiteLimit) ? Math.floor(capacity / MIB) : null,
+    availableMb: measured ? Math.floor(freeBytes / MIB) : null,
+  };
+  // 실제 용량의 80%까지 쓰되 V8 외 메모리와 OS에 2GiB를 남긴다.
+  // 12GiB는 기본 타입 검사에서도 12MiB 이상의 샤드를 허용하는 힙 하한이다.
+  if (measured) {
+    const limitMb = Math.min(maxHeapMb, capacity * FREE_MEMORY_HEADROOM_RATIO / MIB, (freeBytes - 2 * GIB) / MIB);
+    const heapMb = Math.floor(limitMb / 64) * 64;
+    if (heapMb >= 12288) return { ...options, heapMb, maxBytes, coreMemory, tuningTier: "core-high-memory" };
+  }
+
+  // 기존 CI의 NODE_OPTIONS 확장(호스트의 72%)은 실제 cgroup과 가용량 안에서만 유지한다.
+  const parentHeapMb = parseNodeOptionsHeapMb(env.NODE_OPTIONS) ?? options.heapMb;
+  const standardHeapMb = measured && capacity >= 14 * GIB
+    ? Math.max(options.heapMb, Math.min(parentHeapMb, Math.floor((capacity / MIB) * 0.72)))
+    : options.heapMb;
+  return { ...options, heapMb: Math.min(standardHeapMb, safeHeapMb), coreMemory, tuningTier: "core-standard" };
+}
+
 /**
  * 호스트 물리 메모리(>= 14GiB), 가용 메모리(freemem), 부모 프로세스 NODE_OPTIONS(--max-old-space-size)를
  * 함께 고려해 워커 힙과 초기 샤드 바이트 예산을 안전 범위 안으로 조정한다.
@@ -269,6 +315,15 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
   const freeMemoryBytes = !hasRuntimeArg
     ? readHostAvailableMemoryBytes()
     : ("freeMemoryBytes" in runtime ? runtime.freeMemoryBytes : undefined);
+
+  if (isCi && (env.TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB !== undefined
+    || env.TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES !== undefined)) {
+    return resolveCoreMemoryBudget({ ...options, workerConcurrency: 1 }, env, {
+      total: totalMemoryBytes, available: freeMemoryBytes,
+      processLimit: hasRuntimeArg ? runtime.processLimitBytes : process.constrainedMemory?.(),
+      processAvailable: hasRuntimeArg ? runtime.processAvailableBytes : process.availableMemory?.(),
+    });
+  }
 
   const totalGiB = Number.isFinite(totalMemoryBytes) && totalMemoryBytes > 0
     ? totalMemoryBytes / GIB

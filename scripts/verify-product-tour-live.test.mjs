@@ -33,7 +33,7 @@ const healthy = {
   ],
   captionFound: true,
   chapterCount: 10,
-  frameAfterChapterSeek: 3545,
+  frameAfterChapterSeek: 6845,
 };
 
 describe("evaluateProductTourObservation", () => {

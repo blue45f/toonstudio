@@ -7,6 +7,7 @@ import {
   type StudioImageTraceWorkerRunMessage,
   type StudioImageTraceWorkerSuccessMessage,
 } from "./studio-image-trace-worker-protocol";
+import { setStudioWasmDrawingToolsAccelerationEnabled } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 interface StudioImageTraceWorkerScope {
   onmessage: ((event: MessageEvent<StudioImageTraceWorkerRunMessage>) => void) | null;
@@ -14,6 +15,9 @@ interface StudioImageTraceWorkerScope {
 }
 
 const workerScope = globalThis as unknown as StudioImageTraceWorkerScope;
+
+// 이 Worker는 순수 픽셀 연산 결과 한 건을 반환하면 종료되므로, 이번 계산에 쓰이지 않는 WASM 예열을 시작하지 않는다.
+setStudioWasmDrawingToolsAccelerationEnabled(false);
 
 workerScope.postMessage({
   type: "studio-image-trace/ready",

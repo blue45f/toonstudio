@@ -24,6 +24,8 @@
  * 결과(문서 높이·거절 안내)·URL·실행취소 판정은 그대로이고, 기다리는 방법만 바뀐다. 현재 드로잉 유지와 한 번의 실행취소 복원
  * 계약은 느슨해지지 않는다. 눌러야 할 항목이 없으면 짧은 대기 뒤에 바로 실패한다(느린 입력 확인 예산을 쓰지 않는다).
  */
+import { canvasHeightSnapshotMatches, type CanvasSize } from "./studio-verify-canvas-dimensions";
+
 import type { Locator, Page } from "playwright";
 
 /** 입력 확인·결과 대기·잠잠해짐 대기에 각각 쓰는 상한. 정상 흐름은 일부만 쓰고 실패할 때만 소진한다. */
@@ -103,25 +105,39 @@ export async function clickAndWaitForRenderer(page: Page, target: Locator): Prom
 }
 
 /**
- * 캔버스 메뉴의 플랫폼 규격 행을 눌러 "결과"를 기다린다: 문서 너비·높이가 목표값이 되거나(적용) 거절 안내가
- * 뜰 때까지. 결과가 끝내 없어도 여기서는 던지지 않는다. 호출자가 너비·높이·안내·URL을 읽어 판정한다.
- * 마지막에는 재렌더가 끝나 다음 입력과 URL 읽기가 밀리지 않도록 메인 스레드가 잠잠해지기를 기다린다.
+ * 플랫폼 규격을 고르면 프로젝트 도구가 인스펙터를 숨길 수 있다. 재렌더가 끝난 뒤 캔버스 설정을 다시 표시하고,
+ * 뷰포트 원본 치수가 목표에 도달하거나 거절 안내가 뜰 때까지 기다린다.
+ * 호출자는 원본 치수, 인스펙터 표시, 안내 및 URL을 확인한다.
  */
 export async function selectCanvasResizeRow(
   page: Page,
   row: Locator,
   expected: { readonly width: number; readonly height: number },
   authorityMessage: string,
+  revealCanvasSize: () => Promise<void>,
 ): Promise<void> {
   await row.waitFor({ state: "visible", timeout: TARGET_APPEAR_TIMEOUT_MS });
   await row.click({ timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS, noWaitAfter: true });
+  await waitForRendererQuiet(page);
+  await revealCanvasSize();
   await page.waitForFunction(
     ({ width, height, message }) =>
-      [...document.querySelectorAll(`span[data-studio-document-width="${width}"][aria-label="높이 ${height}px"]`)]
-        .some((node) => node.textContent?.trim() === String(height) && node.getClientRects().length > 0)
+      [...document.querySelectorAll(`[data-studio-logical-w="${width}"][data-studio-logical-h="${height}"]`)]
+        .some((node) => node.getClientRects().length > 0)
       || [...document.querySelectorAll('[role="alert"]')].some((alert) => alert.textContent?.includes(message)),
     { ...expected, message: authorityMessage },
     { timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS },
   ).catch(() => undefined);
-  await waitForRendererQuiet(page);
+}
+
+/** 원본 치수와 인스펙터의 한국어 레이블 및 숫자를 대조한다. */
+export async function assertDisplayedCanvasSize(page: Page, { width, height }: CanvasSize): Promise<void> {
+  const indicator = page.locator(`span[data-studio-document-width="${width}"][aria-label="높이 ${height}px"]:visible`).first();
+  await indicator.waitFor({ state: "visible", timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS });
+  const snapshot = await indicator.evaluate((element) => ({
+    text: element.textContent ?? "", label: element.getAttribute("aria-label"),
+  }));
+  if (!canvasHeightSnapshotMatches(snapshot, height)) {
+    throw new Error(`인스펙터 치수 표시 불일치 (${width} × ${height}): ${JSON.stringify(snapshot)}`);
+  }
 }

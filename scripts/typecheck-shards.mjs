@@ -664,6 +664,11 @@ export async function main(args = process.argv.slice(2)) {
     return 0;
   }
   const options = parsedOptions.list ? parsedOptions : resolveRuntimeExecutionBudget(parsedOptions);
+  if (options.coreMemory) {
+    const { capacityMb, availableMb } = options.coreMemory;
+    process.stdout.write(`[typecheck-shards] Core 워커 예산 ${options.tuningTier}: 힙 ${options.heapMb}MiB, 샤드 ${options.maxBytes / MIB}MiB`
+      + ` (워커 ${options.workerConcurrency}개, 시작 시 용량/가용 MiB ${capacityMb ?? "?"}/${availableMb ?? "?"})\n`);
+  }
   if (options.changedOnlyBypassedForCi) {
     process.stdout.write("[typecheck-shards] CI 환경에서는 --changed-only를 비활성화하고 전체 샤드 타입 검사를 수행합니다.\n");
   }

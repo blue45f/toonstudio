@@ -53,26 +53,64 @@ try {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     });
     await check(`single current navigation stays visible ${width}`, async () => {
-      await page.goto(`${origin}/community`, { waitUntil: 'domcontentloaded' });
       if (width < 768) {
+        await page.goto(`${origin}/community`, { waitUntil: 'domcontentloaded' });
         await assertPublicMobileNavigation(page, '/community');
         await page.screenshot({ path: `${output}/community-${width}.png`, animations: 'disabled', timeout: 20000 });
         return;
       }
-      // 현재 위치는 헤더 주 메뉴 한 곳에만 표시한다(두 번째 단계 탐색 줄 제거).
-      await expect(page.locator('.public-site-journey')).toHaveCount(0);
-      const active = page.getByRole('navigation', { name: '주요 메뉴', exact: true }).locator('.site-header__primary-link[aria-current]');
+      await page.goto(`${origin}/learn`, { waitUntil: 'domcontentloaded' });
+      const primary = page.getByRole('navigation', { name: '주요 메뉴', exact: true });
+      const active = primary.locator('.site-header__primary-link[aria-current]');
       await expect(active).toHaveCount(1);
-      await expect(active).toHaveAttribute('href', '/community');
+      await expect(active).toHaveAttribute('href', '/learn');
+
+      // 커뮤니티는 머리줄의 '전체 메뉴'에서 '함께 보기'를 펼쳐 들어간다.
+      const trigger = page.getByRole('banner').getByRole('button', { name: '전체 메뉴', exact: true });
+      const dialog = page.getByRole('dialog', { name: '전체 메뉴', exact: true });
+      const menu = dialog.getByRole('navigation', { name: '전체 서비스 메뉴', exact: true });
+      const group = menu.locator('details[data-menu-group="connect"]');
+      const summary = group.locator(':scope > summary');
+      const community = group.getByRole('link', { name: '커뮤니티', exact: true });
+      await trigger.press('Enter');
+      await expect(dialog).toBeVisible();
+      await expect(group).not.toHaveAttribute('open');
+      await expect(summary).toContainText('함께 보기');
+      await summary.press('Enter');
+      await expect(community).toBeVisible();
+      await expect(community).toHaveAttribute('href', '/community');
+      await community.press('Enter');
+      await expect(page).toHaveURL(`${origin}/community`);
+      await expect(dialog).toHaveCount(0);
+
+      // 현재 위치는 다시 연 전체 메뉴에 한 번 표시된다.
+      await expect(page.locator('.public-site-journey')).toHaveCount(0);
+      await expect(primary).toBeVisible();
+      await expect(active).toHaveCount(0);
+      await trigger.press('Enter');
+      await expect(dialog).toBeVisible();
+      await expect(menu.locator('details[data-current-group="true"]')).toHaveCount(1);
+      await expect(group).toHaveAttribute('data-current-group', 'true');
+      await expect(group).toHaveAttribute('open');
+      await expect(community).toBeVisible();
+      await expect(menu.locator('[aria-current]')).toHaveCount(1);
+      await expect(community).toHaveAttribute('aria-current', 'page');
+      await page.screenshot({ path: `${output}/community-${width}-all-menu.png`, animations: 'disabled', timeout: 20000 });
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(trigger).toBeFocused();
       await page.screenshot({ path: `${output}/community-${width}.png`, animations: 'disabled', timeout: 20000 });
     });
     await check(`search filter focus and 404 recovery ${width}`, async () => {
       await page.goto(`${origin}/__public-experience-not-found__`, { waitUntil: 'domcontentloaded' });
-      const form = page.getByRole('search', { name: '작품 검색으로 다시 시작' });
+      const form = page.getByRole('search', { name: '작품 검색', exact: true });
       await expect(form).toBeVisible();
-      await form.locator('input').fill('마법');
+      const query = '마법';
+      await form.getByRole('searchbox', { name: '작품 검색', exact: true }).fill(query);
       await form.getByRole('button', { name: '검색', exact: true }).click();
-      await expect(page).toHaveURL(/\/search\?q=/u);
+      await expect(page).toHaveURL((url) => url.pathname === '/search' && url.searchParams.get('q') === query);
+      // 전환 중 표시되는 '검색' 제목 대신 지연 로딩이 끝난 작품 검색 화면을 기다린다.
+      await expect(page.getByRole('heading', { name: '작품 검색', level: 1, exact: true })).toBeVisible({ timeout: 20000 });
       await expect(page.locator('main h1')).toHaveCount(1);
       const methods = page.locator('details.search-page-methods');
       await expect(methods).not.toHaveAttribute('open');

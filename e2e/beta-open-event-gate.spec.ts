@@ -32,18 +32,31 @@ test.describe("public-route marketing ownership", () => {
 
   test("keeps the beta event details reachable without a nested modal", async ({ page }) => {
     await page.goto("/events/beta-open");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("최대 1년");
+    await expect(page.getByRole("heading", {
+      level: 1,
+      name: "지금 가입하면 6개월 무료, 작품을 공개하면 1년까지.",
+      exact: true,
+    })).toBeVisible();
     await expect(page.locator(gateSelector)).toHaveCount(0);
+
+    await page.getByRole("link", { name: "혜택 자세히 보기", exact: true }).click();
+    await expect(page).toHaveURL(/\/events\/beta-open#benefits$/u);
+    const benefits = page.locator("#benefits");
+    await expect(benefits.getByRole("heading", { name: "베타 가입자는 가입일부터 6개월 무료", exact: true })).toBeVisible();
+    await expect(benefits.getByRole("heading", { name: "공개 창작자는 최대 1년 무료", exact: true })).toBeVisible();
+    await expect(benefits.getByText(/1개 이상 등록해 30일 이상 공개 상태로 유지하면 가입일부터 최대 1년 무료/u)).toBeVisible();
+    await expect(page.getByText(/6개월 혜택과 1년 혜택은 합산되지 않으며/u)).toBeVisible();
+    await expect(page.locator(gateSelector)).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 });
 
 test("journey fixture remains a no-op when the route has no marketing gate", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.addInitScript(() => {
-    (window as Window & { betaCloseClicks?: number }).betaCloseClicks = 0;
+    const tracked = Object.assign(window, { betaCloseClicks: 0 });
     document.addEventListener("click", (event) => {
       if ((event.target as Element | null)?.closest('[aria-label="베타 이벤트 닫기"]')) {
-        const tracked = window as Window & { betaCloseClicks: number };
         tracked.betaCloseClicks++;
       }
     }, true);
@@ -51,7 +64,7 @@ test("journey fixture remains a no-op when the route has no marketing gate", asy
   await page.goto("/search?q=검증");
   await page.getByRole("tab", { name: "리스트 보기", exact: true }).click();
   await expect(page.getByRole("tab", { name: "리스트 보기", exact: true })).toHaveAttribute("aria-selected", "true");
-  expect(await page.evaluate(() => (window as Window & { betaCloseClicks: number }).betaCloseClicks)).toBe(0);
+  expect(await page.evaluate(() => (window as Window & { betaCloseClicks?: number }).betaCloseClicks)).toBe(0);
   expect(await page.evaluate((key) => localStorage.getItem(key), seenKey)).toBeNull();
   await expect(page.locator(gateSelector)).toHaveCount(0);
 });

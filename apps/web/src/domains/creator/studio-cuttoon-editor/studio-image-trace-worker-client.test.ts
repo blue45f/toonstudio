@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { computeStudioImageTraceGridJob } from "../studio-image-trace-grid";
 import { studioImageTracePreset } from "../studio-image-trace";
@@ -11,6 +11,10 @@ import {
   type StudioImageTraceWorkerResponseMessage,
   type StudioImageTraceWorkerRunMessage,
 } from "../studio-image-trace-worker-protocol";
+import {
+  isStudioWasmDrawingToolsAccelerationEnabled,
+  setStudioWasmDrawingToolsAccelerationEnabled,
+} from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 function rgba(pixels: ReadonlyArray<readonly [number, number, number, number]>): Uint8ClampedArray {
   const data = new Uint8ClampedArray(pixels.length * 4);
@@ -123,6 +127,25 @@ describe("runStudioImageTraceWorker — direct 모드", () => {
 });
 
 describe("runStudioImageTraceWorker — worker 모드", () => {
+  it("일회성 Worker는 준비 응답 전에 확장 WASM 예열 경로를 끈다", async () => {
+    const previous = isStudioWasmDrawingToolsAccelerationEnabled();
+    const postMessage = vi.fn(() => {
+      expect(isStudioWasmDrawingToolsAccelerationEnabled()).toBe(false);
+    });
+    vi.stubGlobal("postMessage", postMessage);
+    vi.stubGlobal("onmessage", null);
+    try {
+      await import("../studio-image-trace.worker");
+      expect(postMessage).toHaveBeenCalledWith({
+        type: "studio-image-trace/ready",
+        version: STUDIO_IMAGE_TRACE_WORKER_PROTOCOL_VERSION,
+      }, []);
+    } finally {
+      setStudioWasmDrawingToolsAccelerationEnabled(previous);
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("ready 핸드셰이크 뒤에만 요청을 게시하고 결과가 direct 와 동등하다", async () => {
     const worker = new FakeTraceWorker();
     const request = sampleRequest();

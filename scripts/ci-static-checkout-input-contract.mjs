@@ -42,6 +42,7 @@ export function assertTrackedDocumentCheckoutContract(typecheckJob) {
 /** 최초 checkout의 입력 소유권과 문서 없는 preflight를 실제 Git projection으로 검증한다. */
 export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheckJob) {
   const asset = "/apps/web/public/assets/";
+  const bundleSnapshots = ["theme-packs.*.json", "deploy-index.*.json"].map((file) => `${asset}3d/environments/bundle-v1/${file}`);
   const foundationInputs = [
     "/apps/web/public/assets/3d/environments/bundle-v1/deploy-index.b90b58fd4c87e9fddb2e39a7f1cbeb75ce93f0bc19f4f1cc053ac696e55e377c.json",
     "/apps/web/public/assets/3d/environments/bundle-v1/theme-packs.e855c272c15db1f75a7a398c93f01c9ce6ff27342f2b10b2707e4daf9abe3ce4.json",
@@ -162,7 +163,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
       ...foundationDocumentInputs,
     ],
     "studio-editing": [],
-    "studio-3d": [`${asset}3d/environments/authored-v1/`],
+    "studio-3d": [`${asset}3d/environments/authored-v1/`, ...bundleSnapshots],
     "studio-character": ["Sendagaya_Shibu", "Sendagaya_Shino", "Sakurada_Fumiriya", "AliciaSolid", "Darkness_Shibu", "Jimmy", "Jennifer"].map((id) => `/apps/web/public/vrm/${id}.vrm`),
   };
   assert.equal(foundationInputs.length, 63);
@@ -179,8 +180,8 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assert.equal(foundationDocumentSet.size, 19);
   assert.ok(foundationDocumentInputs.every((path) => path.endsWith(".md") && !path.includes("*")), "문서 입력은 정확한 개별 Markdown 파일이어야 합니다.");
   assertTrackedDocumentInputs(foundationDocumentInputs, { cwd: repoRoot });
-  assert.deepEqual(Object.values(owned).map((paths) => paths.filter((path) => !heroSet.has(path) && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path)).length), [13, 91, 0, 1, 7]);
-  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 134, 0, 1, 7]);
+  assert.deepEqual(Object.values(owned).map((paths) => paths.filter((path) => !heroSet.has(path) && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path)).length), [13, 91, 0, 3, 7]);
+  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 134, 0, 3, 7]);
   const declarations = [...staticJob.matchAll(/\$\{\{ matrix\.shard == '([^']+)' && '([^']+)' \|\| '' \}\}/gu)];
   assert.match(staticJob, /persist-credentials: false/u);
   assert.match(staticJob, /sparse-checkout-cone-mode: false/u);
@@ -190,8 +191,8 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assert.ok(heroDeclarations.every((match) => match[1] === "studio-foundation"), "hero 모델은 foundation만 소유해야 합니다.");
   const routeVisualDeclarations = declarations.filter((match) => routeVisualSet.has(match[2]));
   const foundationDocumentDeclarations = declarations.filter((match) => foundationDocumentSet.has(match[2]));
-  assert.equal(originalDeclarations.length, 112, "기존 111개와 vibrant 스프라이트 디렉터리 1개 선언을 정확히 보존해야 합니다.");
-  assert.equal(new Set(originalDeclarations.map((match) => match[2])).size, 107, "기존 라이선스와 네 VRM의 shard 공유만 유지합니다.");
+  assert.equal(originalDeclarations.length, 114, "기존 112개 선언과 3D 번들 스냅샷 패턴 2개를 보존합니다.");
+  assert.equal(new Set(originalDeclarations.map((match) => match[2])).size, 109, "기존에 공유하던 라이선스·VRM과 두 스냅샷 패턴을 반영한 경로 수입니다.");
   assert.deepEqual(routeVisualDeclarations.map((match) => match[2]).sort(), [...routeVisualInputs].sort());
   assert.ok(routeVisualDeclarations.every((match) => match[1] === "studio-foundation"), "페이지 시각 입력은 foundation만 소유해야 합니다.");
   assert.deepEqual(foundationDocumentDeclarations.map((match) => match[2]).sort(), [...foundationDocumentInputs].sort());
@@ -199,11 +200,22 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   const atelierDeclarations = declarations.filter((match) => atelierSet.has(match[2]));
   assert.deepEqual(atelierDeclarations.map((match) => match[2]), atelierInputs, "Atelier 예제 아트는 정확히 한 번 선언합니다.");
   assert.ok(atelierDeclarations.every((match) => match[1] === "studio-foundation"), "Atelier 예제 아트는 foundation만 소유합니다.");
-  assert.equal(declarations.length, 155, "기존 111개와 vibrant 스프라이트 디렉터리 1개·hero VRM 9개·원본 PNG 14개·문서 19개·Atelier 디렉터리 1개 선언을 정확히 보존해야 합니다.");
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 150, "추가 스프라이트 디렉터리·VRM·PNG·문서는 기존 입력이나 다른 shard 선언과 중복하지 않습니다.");
+  assert.equal(declarations.length, 157, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 152, "공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }
+  // 모의 저장소의 sparse checkout에도 Git이 추적하는 실제 스냅샷 이름을 사용한다.
+  const projected = {
+    ...owned,
+    "studio-3d": owned["studio-3d"].flatMap((path) => {
+      if (!bundleSnapshots.includes(path)) return [path];
+      const tracked = spawnSync("git", ["ls-files", "--", `:(top,glob)${path.slice(1)}`], { cwd: repoRoot, encoding: "utf8" });
+      assert.equal(tracked.status, 0, tracked.stderr);
+      assert.ok(tracked.stdout.trim(), `Git에 번들 스냅샷이 없습니다: ${path}`);
+      return tracked.stdout.trim().split("\n").map((file) => `/${file}`);
+    }),
+  };
   const root = mkdtempSync(join(tmpdir(), "core-shard-initial-checkout-"));
   const env = fixtureGitEnvironment(root);
   const git = (...args) => {
@@ -223,7 +235,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   const unrelatedDocuments = ["docs/third-party/unrelated.md", "docs/adr/9999-unrelated.md", "docs/unrelated/large.bin"];
   try {
     git("init", "--quiet");
-    for (const file of [...commonManifests, ...Object.values(owned).flat().map(input), ...atelierThemeFiles, ...unrelated, ...unrelatedDocuments, "package.json"]) {
+    for (const file of [...commonManifests, ...Object.values(projected).flat().map(input), ...atelierThemeFiles, ...unrelated, ...unrelatedDocuments, "package.json"]) {
       mkdirSync(dirname(join(root, file)), { recursive: true });
       writeFileSync(join(root, file), "fixture\n");
     }
@@ -235,13 +247,13 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
       writeFileSync(join(root, ".git/info/sparse-checkout"), `${sparsePatterns(staticJob, { shard }).join("\n")}\n`);
       git("read-tree", "-mu", "HEAD");
       for (const file of commonManifests) assert.ok(existsSync(join(root, file)), `${shard}: 공통 메타데이터 누락 ${file}`);
-      for (const [owner, paths] of Object.entries(owned)) {
+      for (const [owner, paths] of Object.entries(projected)) {
         for (const path of paths) {
           // 3D 팩 전체에 속한 라이선스는 기존 팩 복원에도 포함되던 공통 입력이다.
           const sharedPackLicense = shard === "studio-3d" && path === `${asset}3d/environments/authored-v1/LICENSES.md`;
           // product가 기존에 소유한 전체 문서는 foundation의 개별 입력 추가 뒤에도 유지한다.
           const sharedProductDocument = shard === "product" && foundationDocumentSet.has(path);
-          const ownedByShard = owned[shard].includes(path);
+          const ownedByShard = projected[shard].includes(path);
           assert.equal(existsSync(join(root, input(path))), ownedByShard || sharedPackLicense || sharedProductDocument, `${shard}: ${owner} 입력 경계 ${path}`);
         }
       }

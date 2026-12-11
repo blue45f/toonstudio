@@ -36,22 +36,41 @@ describe("합성 포인터 이벤트 스트림 리플레이 예산(실기기 펜
         closeOpenStrokeBeforeDetach: closeOpen,
       });
 
-      expect(result.validation.valid, `seed=${seed} violations: ${result.validation.violations.join("; ")}`).toBe(true);
-      expect(result.validation.predictedInCanonicalCount, `seed=${seed}`).toBe(0);
-      if (closeOpen) {
-        expect(result.validation.downCount, `seed=${seed}`).toBe(result.validation.upCount);
-      } else {
-        expect(result.validation.downCount - result.validation.upCount).toBeGreaterThanOrEqual(0);
-        expect(result.validation.downCount - result.validation.upCount).toBeLessThanOrEqual(1);
+      // 측정 구간에서는 검증에 실패했을 때만 오류 메시지를 만든다.
+      const { valid, violations, predictedInCanonicalCount, downCount, upCount, strokes } = result.validation;
+      if (valid !== true) {
+        throw new Error(`seed=${seed} violations: ${violations.join("; ")}`);
       }
-      expect(result.activeElementListenersAfterDetach, `seed=${seed} el listeners`).toBe(0);
-      expect(result.activeWindowListenersAfterDetach, `seed=${seed} win listeners`).toBe(0);
-      expect(result.activeCapturedPointersAfterDetach, `seed=${seed} captures`).toBe(0);
-      expect(result.postDetachSampleCount, `seed=${seed} post-detach samples`).toBe(0);
-      expect(result.touchActionRestored, `seed=${seed} touchAction`).toBe(true);
+      if (predictedInCanonicalCount !== 0) {
+        throw new Error(`seed=${seed} predictedInCanonicalCount=${predictedInCanonicalCount}`);
+      }
+      const openCount = downCount - upCount;
+      if (closeOpen ? downCount !== upCount : !(openCount >= 0 && openCount <= 1)) {
+        throw new Error(`seed=${seed} closeOpen=${closeOpen} downCount=${downCount} upCount=${upCount}`);
+      }
+      const {
+        activeElementListenersAfterDetach,
+        activeWindowListenersAfterDetach,
+        activeCapturedPointersAfterDetach,
+        postDetachSampleCount,
+        touchActionRestored,
+      } = result;
+      if (
+        activeElementListenersAfterDetach !== 0 ||
+        activeWindowListenersAfterDetach !== 0 ||
+        activeCapturedPointersAfterDetach !== 0 ||
+        postDetachSampleCount !== 0 ||
+        touchActionRestored !== true
+      ) {
+        throw new Error(
+          `seed=${seed} after detach: elementListeners=${activeElementListenersAfterDetach} ` +
+            `windowListeners=${activeWindowListenersAfterDetach} captures=${activeCapturedPointersAfterDetach} ` +
+            `samples=${postDetachSampleCount} touchActionRestored=${touchActionRestored}`,
+        );
+      }
 
       // 각 완결된 획을 SpeedPressureSimulator + 단계 + InputPipeline에 통과시켜 유한성·단조성 확인
-      for (const stroke of result.validation.strokes) {
+      for (const stroke of strokes) {
         const lastSample = stroke[stroke.length - 1];
         if (!lastSample || lastSample.phase !== "up") {
           // 열린 채 detach된 획은 cancel(reset) 후 다음 획에 누수가 없는지 확인
@@ -74,14 +93,27 @@ describe("합성 포인터 이벤트 스트림 리플레이 예산(실기기 펜
         for (const seq of [pressured, stagedLazy, stagedPen, modeled]) {
           for (let i = 0; i < seq.length; i += 1) {
             const s = seq[i];
-            expect(Number.isFinite(s?.x), `seed=${seed}`).toBe(true);
-            expect(Number.isFinite(s?.y), `seed=${seed}`).toBe(true);
-            expect(Number.isFinite(s?.tMs), `seed=${seed}`).toBe(true);
-            expect(Number.isFinite(s?.pressure), `seed=${seed}`).toBe(true);
+            if (
+              !Number.isFinite(s?.x) ||
+              !Number.isFinite(s?.y) ||
+              !Number.isFinite(s?.tMs) ||
+              !Number.isFinite(s?.pressure)
+            ) {
+              throw new Error(
+                `seed=${seed} stroke=${totalStrokes} sample=${i} non-finite: ` +
+                  `x=${s?.x} y=${s?.y} tMs=${s?.tMs} pressure=${s?.pressure}`,
+              );
+            }
           }
         }
         for (let i = 1; i < modeled.length; i += 1) {
-          expect(modeled[i]?.tMs, `seed=${seed} modeled monotonic`).toBeGreaterThanOrEqual(modeled[i - 1]?.tMs ?? 0);
+          const previousTimeMs = modeled[i - 1]?.tMs ?? 0;
+          const timeMs = modeled[i]?.tMs;
+          if (timeMs === undefined || timeMs < previousTimeMs) {
+            throw new Error(
+              `seed=${seed} stroke=${totalStrokes} modeled sample=${i} tMs=${timeMs} < ${previousTimeMs}`,
+            );
+          }
         }
       }
     }

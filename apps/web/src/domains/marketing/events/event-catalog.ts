@@ -44,6 +44,8 @@ export interface MarketingEvent {
   readonly notices: readonly EventCopy[];
 }
 
+const BETA_OPEN_MINIMUM_PUBLIC_DAYS = 30;
+
 export const BETA_OPEN_EVENT: MarketingEvent = {
   id: "beta-open-2026",
   slug: "beta-open",
@@ -60,13 +62,13 @@ export const BETA_OPEN_EVENT: MarketingEvent = {
   },
   // 요약은 제목 바로 밑에 함께 나온다. 제목이 말한 숫자(6개월·1년)는 되풀이하지 않고 제목에 없는 조건만 적는다.
   summary: {
-    ko: "작품 1편 이상을 30일 넘게 공개해 두면 돼요. 두 혜택은 합산하지 않고, 저장공간·업로드·동시 처리에는 공정 사용 한도가 있어요.",
-    en: "Keep at least one work public for 30 days to qualify. The two benefits don't stack, and fair-use limits apply to storage, uploads, and concurrent processing.",
+    ko: `작품 1편 이상을 ${BETA_OPEN_MINIMUM_PUBLIC_DAYS}일 이상 공개해 두면 돼요. 두 혜택은 합산하지 않고, 저장공간·업로드·동시 처리에는 공정 사용 한도가 있어요.`,
+    en: `Keep one or more works public for at least ${BETA_OPEN_MINIMUM_PUBLIC_DAYS} days to qualify. The two benefits don't stack, and fair-use limits apply to storage, uploads, and concurrent processing.`,
   },
   signupFreeMonths: 6,
   publicCreatorFreeMonths: 12,
   minimumPublicContentCount: 1,
-  minimumPublicDays: 30,
+  minimumPublicDays: BETA_OPEN_MINIMUM_PUBLIC_DAYS,
   primaryCta: { ko: "가입하고 6개월 무료 받기", en: "Join for 6 months free" },
   secondaryCta: { ko: "바로 시작하기", en: "Start creating" },
   benefits: [
