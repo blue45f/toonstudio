@@ -19,12 +19,12 @@ const call = (name, args) => ({ jsonrpc: "2.0", id: 1, method: "tools/call", par
 
 test("기본 권한을 유지하고 명시한 두 옵션에서만 7종을 연결한다", () => {
   const list = (...args) => JSON.parse(runToonStudioCli(["list", ...args], { env: {} }).output);
-  assert.equal(list().length, 47);
-  assert.equal(list("--account").length, 55);
-  assert.equal(list(...flags,"--local-ai").length, 64);
+  assert.equal(list().length, 48);
+  assert.equal(list("--account").length, 56);
+  assert.equal(list(...flags,"--local-ai").length, 65);
   const tools = list(...flags);
-  assert.equal(tools.length, 62);
-  assert.equal(new Set(tools.map(tool => tool.name)).size, 62);
+  assert.equal(tools.length, 63);
+  assert.equal(new Set(tools.map(tool => tool.name)).size, 63);
   assert.deepEqual(tools.slice(-7).map(tool => tool.name), ["studio.comic.list_archetypes", "studio.account.get_usage",
     "studio.account.list_characters", "studio.account.create_character", "studio.account.create_comic",
     "studio.account.get_comic", "studio.account.list_my_comics"]);
