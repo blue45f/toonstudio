@@ -68,7 +68,7 @@ export function workflowStatus(page: Page): Locator {
 }
 export async function closeInspector(page: Page): Promise<void> {
   if ((page.viewportSize()?.width ?? 1440) >= 768) return;
-  const sheet = page.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+  const sheet = page.locator('#studio-inspector[data-studio-mobile-sheet="true"]:not([inert])');
   if (await sheet.count()) {
     await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
     await expect(sheet).toHaveCount(0, { timeout: 10_000 });
@@ -144,8 +144,17 @@ export async function importPng(page: Page, png: string, name: string): Promise<
   return current.slice("studio-layer-".length);
 }
 export async function openHints(page: Page): Promise<Locator> {
-  const hints = page.locator('[data-studio-auto-color-hints-panel="true"]').filter({ visible: true });
+  // Auto mode keeps the translated-away sheet mounted to own pending work.
+  // Playwright visibility alone includes it, but its controls are inert.
+  const hints = page.locator('[data-studio-auto-color-hints-panel="true"]:not([inert] *)').filter({ visible: true });
   if (!await hints.count()) {
+    const retainedSheet = page.locator('#studio-inspector[inert]');
+    if ((page.viewportSize()?.width ?? 1440) < 768 && await retainedSheet.count()) {
+      const mobileLayers = page.locator('[data-studio-mobile-editing-dock="true"]')
+        .getByRole("button", { name: "레이어 열기", exact: true });
+      await activate(mobileLayers);
+      await expect(page.locator('#studio-inspector[data-studio-mobile-sheet="true"]:not([inert])')).toHaveCount(1);
+    }
     await openStudioLayerNavigator(page, 30_000);
     await activate(page.locator('[data-studio-inspector-primary-tab="properties"]').filter({ visible: true }));
     await activate(page.getByRole("tab", { name: "채우기·선화", exact: true }).filter({ visible: true }));
