@@ -23,7 +23,7 @@ function visualAttachments(projectName, states) {
 function completedReport() {
   const result = (projectName, states = []) => ({ projectName, expectedStatus: "passed", status: "expected",
     results: [{ status: "passed", retry: 0, errors: [], attachments: visualAttachments(projectName, states) }] });
-  return { errors: [], stats: { expected: 35, skipped: 0, unexpected: 0, flaky: 0 }, suites: [
+  return { errors: [], stats: { expected: 36, skipped: 0, unexpected: 0, flaky: 0 }, suites: [
     { file: "market-cart.visual.spec.ts", specs: [{ ok: true, title: MARKET_BROWSER_VISUAL_SCENARIO,
       tests: MARKET_BROWSER_PROJECTS.map((name) => result(name, MARKET_BROWSER_VISUAL_STATES)) }] },
     { file: "market-cart.spec.ts", suites: [{ specs: MARKET_BROWSER_FUNCTIONAL_SCENARIOS.map((title) => ({
@@ -45,10 +45,10 @@ const stateSpec = (report) => report.suites[3].specs[0];
 test("6개 화면 프로필과 기능 검사 전부 통과한 보고서만 승인한다", () => {
   const result = assessMarketBrowserReport(completedReport());
   assert.equal(result.passed, true);
-  assert.equal(result.testCount, 35);
-  assert.equal(result.functionalCount, 23);
+  assert.equal(result.testCount, 36);
+  assert.equal(result.functionalCount, 24);
   assert.equal(result.visualStateCount, 42);
-  assert.deepEqual(result.projects.map((project) => project.tests), [25, 2, 2, 2, 2, 2]);
+  assert.deepEqual(result.projects.map((project) => project.tests), [26, 2, 2, 2, 2, 2]);
 });
 
 test("실제 testDir 상대 경로와 저장소 상대 경로를 같은 필수 파일로 식별한다", () => {
@@ -68,20 +68,20 @@ test("15개 필수 기능 중 어느 하나라도 빠지면 실패한다", () =>
   for (const title of MARKET_BROWSER_FUNCTIONAL_SCENARIOS) {
     const report = completedReport();
     report.suites[1].suites[0].specs = functionalSpecs(report).filter((spec) => spec.title !== title);
-    report.stats.expected = 34;
+    report.stats.expected = 35;
     const result = assessMarketBrowserReport(report);
     assert.equal(result.passed, false, title);
     assert.ok(result.failures.some((message) => message.includes(title) && message.includes("누락")));
   }
 });
 
-test("가격·계정·저장 경계 8개 중 어느 하나라도 빠지면 실패한다", () => {
+test("가격·계정·저장 경계 9개 중 어느 하나라도 빠지면 실패한다", () => {
   for (const title of MARKET_BROWSER_BOUNDARY_SCENARIOS) {
     const report = completedReport();
     report.suites[2].specs = boundarySpecs(report).filter((spec) => spec.title !== title);
-    report.stats.expected = 34;
+    report.stats.expected = 35;
     const result = assessMarketBrowserReport(report);
-    assert.equal(result.functionalCount, 22);
+    assert.equal(result.functionalCount, 23);
     assert.equal(result.passed, false, title);
     assert.ok(result.failures.some((message) => message.includes(title) && message.includes("누락")));
   }
@@ -104,14 +104,14 @@ test("새 경계 검사의 총수를 유지한 제목 중복도 거절한다", (
   assert.equal(assessMarketBrowserReport(report).passed, false);
 });
 
-test("기존 35개·36쌍 성공에도 스크롤 후 가독성 여섯 쌍이 없으면 거절한다", () => {
+test("기존 36개·36쌍 성공에도 스크롤 후 가독성 여섯 쌍이 없으면 거절한다", () => {
   const report = completedReport();
   for (const entry of stateSpec(report).tests) {
     entry.results[0].attachments = entry.results[0].attachments
       .filter((attachment) => !attachment.name.startsWith("cart-empty-readable"));
   }
   const result = assessMarketBrowserReport(report);
-  assert.equal(result.testCount, 35);
+  assert.equal(result.testCount, 36);
   assert.equal(result.visualStateCount, 36);
   assert.equal(result.passed, false);
   assert.equal(result.failures.filter((message) => message.includes("cart-empty-readable")).length, 6);
@@ -153,7 +153,7 @@ test("필수 기능을 다른 제목의 중복으로 바꿔 총 검사 수를 �
 test("필수 기능을 모두 실행했어도 같은 제목의 추가 실행을 허용하지 않는다", () => {
   const report = completedReport();
   functionalSpecs(report).push(structuredClone(functionalSpecs(report)[0]));
-  report.stats.expected = 36;
+  report.stats.expected = 37;
   assert.equal(assessMarketBrowserReport(report).passed, false);
 });
 
@@ -161,7 +161,7 @@ test("여섯 시각 프로필 각각의 필수 검사 누락을 거절한다", (
   for (const projectName of MARKET_BROWSER_PROJECTS) {
     const report = completedReport();
     visualSpec(report).tests = visualSpec(report).tests.filter((entry) => entry.projectName !== projectName);
-    report.stats.expected = 34;
+    report.stats.expected = 35;
     const result = assessMarketBrowserReport(report);
     assert.equal(result.passed, false, projectName);
     assert.ok(result.failures.some((message) => message.startsWith(projectName + ":")));
@@ -172,7 +172,7 @@ test("오류·결제 중지·빈 상태도 여섯 프로필의 실행을 각각 
   for (const projectName of MARKET_BROWSER_PROJECTS) {
     const report = completedReport();
     stateSpec(report).tests = stateSpec(report).tests.filter((entry) => entry.projectName !== projectName);
-    report.stats.expected = 34;
+    report.stats.expected = 35;
     const result = assessMarketBrowserReport(report);
     assert.equal(result.passed, false, projectName);
     assert.ok(result.failures.some((message) => message.startsWith(projectName + ":")
@@ -197,13 +197,13 @@ test("시각 프로필 누락과 중복은 총 테스트 수와 관계없이 실
   assert.ok(result.failures.some((message) => message.startsWith("mobile-contrast:")));
 });
 
-test("35개 검사가 passed여도 시각 캡처 전에 조기 종료한 결과는 거절한다", () => {
+test("36개 검사가 passed여도 시각 캡처 전에 조기 종료한 결과는 거절한다", () => {
   const report = completedReport();
   for (const spec of [visualSpec(report), stateSpec(report)]) {
     for (const entry of spec.tests) entry.results[0].attachments = [];
   }
   const result = assessMarketBrowserReport(report);
-  assert.equal(result.testCount, 35);
+  assert.equal(result.testCount, 36);
   assert.equal(result.visualStateCount, 0);
   assert.equal(result.passed, false);
 });
@@ -378,10 +378,10 @@ test("불완전한 JSON 구조와 결과 없는 spec을 실패로 판정한다",
 });
 
 test("완료 집계 누락과 결과에 맞지 않는 skip·실패·flaky 집계를 거절한다", () => {
-  for (const stats of [undefined, { expected: 34, skipped: 0, unexpected: 0, flaky: 0 },
-    { expected: 35, skipped: 1, unexpected: 0, flaky: 0 },
-    { expected: 35, skipped: 0, unexpected: 1, flaky: 0 },
-    { expected: 35, skipped: 0, unexpected: 0, flaky: 1 }]) {
+  for (const stats of [undefined, { expected: 35, skipped: 0, unexpected: 0, flaky: 0 },
+    { expected: 36, skipped: 1, unexpected: 0, flaky: 0 },
+    { expected: 36, skipped: 0, unexpected: 1, flaky: 0 },
+    { expected: 36, skipped: 0, unexpected: 0, flaky: 1 }]) {
     const report = completedReport();
     report.stats = stats;
     assert.equal(assessMarketBrowserReport(report).passed, false);
