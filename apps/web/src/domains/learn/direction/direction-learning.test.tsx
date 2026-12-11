@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DirectionExpressionLab } from "./DirectionExpressionLab";
 import { DirectionLearningPage } from "./DirectionLearningPage";
@@ -52,6 +52,8 @@ describe("연출 학습 동선", () => {
 
   it("학습 실제 라우트가 새 허브를 렌더하고 셸의 현재 목적지를 표시한다", async () => {
     render(<MemoryRouter initialEntries={["/learn/direction"]}><LearnPage /></MemoryRouter>);
+    // 실제 경로에서 시작한 동적 가져오기와 Suspense 렌더가 끝난 뒤 접근성 트리를 검사한다.
+    await act(async () => { await vi.dynamicImportSettled(); });
     expect(await screen.findByRole("heading", { level: 1, name: "눈으로 익히는 컷 연출" })).toBeTruthy();
     const link = document.querySelector('a[href="/learn/direction"][aria-current="page"]');
     expect(link).not.toBeNull();

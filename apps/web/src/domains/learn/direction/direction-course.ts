@@ -1,4 +1,5 @@
 import type { Lesson } from "../learning-model";
+import { DIRECTION_TERMS } from "./direction-terms";
 
 /**
  * 공개 연출 학습 화면의 기능 범위를 참고해 새로 작성한 수업이다.
@@ -12,7 +13,7 @@ export const DIRECTION_LESSON_IDS = [
   "direction-color", "direction-story",
 ] as const;
 
-export const DIRECTION_LESSONS: readonly Lesson[] = [
+const LESSON_CONTENT: readonly Lesson[] = [
   {
     id: "direction-reading", title: "읽는 순서를 눈으로 확인하기", track: "foundation", minutes: 10, lab: "pacing",
     summary: "같은 정보의 위치와 크기만 바꿔, 무엇을 먼저 알아차리는지 비교해요.",
@@ -210,3 +211,9 @@ export const DIRECTION_LESSONS: readonly Lesson[] = [
     terms: ["character-want", "character-need", "turning-point", "setup-payoff", "visual-motif"], sources: ["direction-reference", "academy"],
   },
 ];
+
+// 수업에서 먼저 접하는 용어의 순서를 지키고 사전에서 이 수업으로 오는 항목도 함께 제공한다.
+export const DIRECTION_LESSONS: readonly Lesson[] = LESSON_CONTENT.map((lesson) => ({
+  ...lesson,
+  terms: [...new Set([...lesson.terms, ...DIRECTION_TERMS.filter((term) => term.lesson === lesson.id).map((term) => term.id)])],
+}));
