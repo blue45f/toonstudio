@@ -127,6 +127,38 @@ test("같은 상품에서 이전 계정의 지연 견적은 새 계정의 견적
   }
 });
 
+test("모바일 결제 화면에서 다른 상품의 견적을 차단하고 키보드로 새 가격을 다시 조회한다", async ({ context, page, market }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const record = market.records.items[1];
+  if (!record) throw new Error("유료 소재 fixture가 필요합니다.");
+  await seedCarts(context, { [`account:${ALICE}`]: [record.id] });
+  await market.signIn(ALICE);
+  await openMarket(page, "/market/cart");
+  const row = cartRow(page, record.name);
+  await expect(row).toContainText("4,900");
+  market.api.setQuote(record.id, { productId: "another/package", amount: 0, checkoutRequired: false });
+  await row.getByRole("link", { name: "이 소재 결제하기", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/market/checkout/${record.id}$`, "u"));
+  const retry = page.getByRole("alert").getByRole("button", { name: "다시 시도", exact: true });
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /결제 준비|내 소재에 추가/u })).toHaveCount(0);
+  await expect(page.getByTestId("market-checkout-export-quote-csv")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await retry.focus();
+  await expect(retry).toBeFocused();
+  const bounds = await retry.boundingBox();
+  expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  expect(bounds?.width).toBeGreaterThanOrEqual(44);
+  market.api.setQuote(record.id, { amount: 7_900 });
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: /7,900 결제 준비$/u })).toBeDisabled();
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
+  await expect(page.getByTestId("market-checkout-export-quote-csv")).toBeVisible();
+  expect(await storedCart(page, `account:${ALICE}`)).toEqual([record.id]);
+  assertReadOnly(market.api.requests);
+});
+
 test("견적 HTTP 503 뒤 재시도하면 변경된 가격을 새로 읽고 거래를 시작하지 않는다", async ({ context, page, market }) => {
   const record = market.records.items[1];
   if (!record) throw new Error("유료 소재 fixture가 필요합니다.");

@@ -7,9 +7,9 @@ import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { resolveCurrentMarketAcquisitionRecord } from "../models/market-acquisition-target";
 import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
+import { isMarketQuoteForRecord } from "../models/market-quote";
 import { MarketAcquisitionModal } from "./MarketAcquisitionModal";
 import { MarketResourceCover } from "./MarketResourceCover";
-import { CREATOR_MARKETPLACE_CATALOG_MAX_PRICE_KRW } from "@toonstudio/contracts/creator-marketplace-resource-sorting";
 
 import type { MarketplaceCommerceQuote } from "@toonstudio/core/commerce";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
@@ -40,20 +40,6 @@ type Preparation = PreparationIdentity & (
     readonly updated: boolean;
   }
 );
-
-function validQuote(quote: MarketplaceCommerceQuote, record: CreatorMarketplaceResourceRecord): boolean {
-  return quote.resourceId === record.id
-    && quote.productType === "market-resource"
-    && quote.productId === `${record.publisher.id.trim()}/${record.packageId.trim()}`
-    && quote.currency === "KRW"
-    && Number.isSafeInteger(quote.amount)
-    && quote.amount >= 0 && quote.amount <= CREATOR_MARKETPLACE_CATALOG_MAX_PRICE_KRW
-    && typeof quote.alreadyEntitled === "boolean"
-    && typeof quote.checkoutEnabled === "boolean"
-    && (quote.operationMode === "free" || quote.operationMode === "paid")
-    && quote.checkoutRequired === (quote.operationMode === "paid" && quote.amount > 0 && !quote.alreadyEntitled)
-    && (quote.operationMode !== "free" || quote.amount === 0);
-}
 
 function CartAcquisition({ record, onClose }: {
   readonly record: CreatorMarketplaceResourceRecord;
@@ -89,7 +75,7 @@ export function MarketCartResource({ resourceId, ownerKey, onRemove }: MarketCar
         if (!active()) return;
         const quote = await getMarketplaceCommerceQuote(resolved.record.id, controller.signal);
         if (!active()) return;
-        if (!validQuote(quote, resolved.record)) throw new Error("Invalid marketplace quote");
+        if (!isMarketQuoteForRecord(quote, resolved.record)) throw new Error("Invalid marketplace quote");
         setPreparation({ ownerKey, source, attempt, status: "ready", record: resolved.record, quote, updated: resolved.redirectedToCurrentHead });
       })
       .catch(() => {
