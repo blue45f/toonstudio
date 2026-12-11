@@ -281,10 +281,10 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
             return (
               <div key={concept.instanceId} className="flex flex-col gap-1 rounded border border-line p-2">
                 <label htmlFor={`${id}-${concept.instanceId}`} className="font-semibold">{label}</label>
-                {field?.dropdownOptions && <select className={fieldClass} aria-label={t("studio.story.conceptChoice", { label }, "{label} 유형")} value={concept.selectedOption ?? ""} onChange={(event) => edit({ selectedOption: event.target.value })}>
+                {field?.dropdownOptions && <StudioStorySelect aria-label={t("studio.story.conceptChoice", { label }, "{label} 유형")} value={concept.selectedOption ?? ""} onChange={(event) => edit({ selectedOption: event.target.value })}>
                   <option value="">{t("studio.story.choose", "직접 설정")}</option>
                   {field.dropdownOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-                </select>}
+                </StudioStorySelect>}
                 <textarea id={`${id}-${concept.instanceId}`} className={fieldClass} rows={2} value={concept.inputText} onChange={(event) => edit({ inputText: event.target.value })} />
                 <div className="flex gap-1">
                   <button type="button" className={buttonClass} onClick={() => edit({ inputText: recommendTgConceptValue(concept.fieldId, concept.genderHint, story.concepts.length) })}>{t("studio.story.ideaExample", "예시 넣기")}</button>

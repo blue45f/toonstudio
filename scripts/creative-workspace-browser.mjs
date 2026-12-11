@@ -327,7 +327,21 @@ async function runProfile(profile) {
     const recipePng = await download(page, outputs.getByRole("button", { name: "내려받기", exact: true }), `${profileKey}-recipe.png`);
     assert.equal(recipePng.readUInt32BE(16), 320); assert.equal(recipePng.readUInt32BE(20), 160);
     result.actions.push({ action: "recipe-actual-raster-download", width: 320, height: 160, sha256: sha256(recipePng) });
+    const intermediates = recipes.locator("details").filter({ hasText: "완료한 중간 단계" });
+    assert.equal(await intermediates.evaluate((node) => node.open), false);
     await capture(page, profileKey, "recipes", result);
+    phase = "recipe-intermediates";
+    await intermediates.locator("summary").click();
+    assert.equal(await intermediates.evaluate((node) => node.open), true);
+    const preview = intermediates.getByRole("img", { name: / · step-1$/u });
+    await preview.waitFor({ state: "visible" });
+    const size = await preview.evaluate(async (image) => {
+      await image.decode();
+      return { width: image.naturalWidth, height: image.naturalHeight };
+    });
+    assert.deepEqual(size, { width: 320, height: 160 }, "회전 단계 미리보기와 내려받은 PNG의 크기가 같아야 합니다.");
+    result.actions.push({ action: "recipe-intermediate-preview", ...size });
+    await capture(page, profileKey, "recipe-intermediates", result);
     phase = "mask-edit";
     await verifyCreativeMaskControls(page, sourceBytes, capture, profileKey, result, output);
     phase = "lineart-handoff";
