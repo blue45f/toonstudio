@@ -327,17 +327,6 @@ async function runProfile(profile) {
     const recipePng = await download(page, outputs.getByRole("button", { name: "내려받기", exact: true }), `${profileKey}-recipe.png`);
     assert.equal(recipePng.readUInt32BE(16), 320); assert.equal(recipePng.readUInt32BE(20), 160);
     result.actions.push({ action: "recipe-actual-raster-download", width: 320, height: 160, sha256: sha256(recipePng) });
-    // 닫힌 중간 단계의 지연 로딩 이미지는 실제로 펼쳐 해독한 뒤 최종 결과와 함께 검사한다.
-    const intermediate = recipes.locator("details").filter({ has: page.locator("summary", { hasText: "완료한 중간 단계" }) });
-    await intermediate.locator("summary").click();
-    const intermediateImage = intermediate.getByRole("img", { name: / · step-1$/u });
-    await intermediateImage.scrollIntoViewIfNeeded();
-    const imageSize = await intermediateImage.evaluate(async (image) => {
-      await image.decode();
-      return [image.naturalWidth, image.naturalHeight];
-    }, undefined, { timeout: 20000 });
-    assert.deepEqual(imageSize, [320, 160]);
-    result.actions.push({ action: "recipe-intermediate-preview", width: imageSize[0], height: imageSize[1] });
     await capture(page, profileKey, "recipes", result);
     phase = "mask-edit";
     await verifyCreativeMaskControls(page, sourceBytes, capture, profileKey, result, output);

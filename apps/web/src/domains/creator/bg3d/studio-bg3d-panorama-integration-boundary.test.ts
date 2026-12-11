@@ -46,7 +46,9 @@ describe("Studio BG3D procedural panorama integration boundary", () => {
     expect(background3dSource).toContain("<StudioBg3dCaptureEnvironmentAuthority intent={createStudioBg3dCaptureEnvironmentIntent(");
     expect(background3dSource).toContain('fileTier={hdriFileTier} enabled={immersiveStagePlan?.mode !== "immersive-ar"}');
     expect(panoramaComponentSource).toContain("[backgroundOwner, environmentOwner, invalidate, presetId, rotationDegrees, scene]");
-    expect(background3dSource).toContain('backgroundOwner={hdriEnvironmentActive && renderedEnvironmentSettings.useAsBackground ? "hdri" : "panorama"}');
+    expect(background3dSource).toContain("const backplateActive = Boolean(renderedBackgroundSettings.backplate?.enabled && !clearViewportTransparent)");
+    expect(background3dSource).toContain('environmentOwner={hdriEnvironmentActive ? "hdri" : "panorama"}');
+    expect(background3dSource).toContain('backgroundOwner={backplateActive ? "backplate" : hdriEnvironmentActive && renderedEnvironmentSettings.useAsBackground ? "hdri" : "panorama"}');
     expect(panoramaComponentSource).toContain('ownsBackground: backgroundOwner === "panorama"');
     expect(viewStart).toBeGreaterThanOrEqual(0);
     expect(viewEnd).toBeGreaterThan(viewStart);
