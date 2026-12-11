@@ -3,7 +3,7 @@
  */
 import { extractConsistencyAssetsFromScript } from "./plotr-genre-templates";
 import { parseScriptToPlotrCuts } from "./plotr-script-cut-engine";
-import { crossesStoryCameraAxis, storyCameraSide } from "./story-camera-axis";
+import { compareStoryCameraAxis, storyCameraSide, type StoryCameraAxisComparison } from "./story-camera-axis";
 import type {
   PlotrCameraFramingId,
   PlotrCameraSide,
@@ -166,6 +166,7 @@ export interface DerivedThreeDBlockingSpec {
   readonly cameraSide: PlotrCameraSide;
   readonly framingPreset: PlotrCameraFramingId;
   readonly cameraShot: string;
+  readonly axisComparison: StoryCameraAxisComparison;
   readonly axisCrossedWarning: boolean;
 }
 
@@ -174,7 +175,7 @@ export function deriveBlockingToCutSpec(
   previousBlocking?: StoryThreeDBlockingState | null,
 ): DerivedThreeDBlockingSpec {
   const cameraSide = storyCameraSide(state);
-  const axisCrossedWarning = previousBlocking ? crossesStoryCameraAxis(previousBlocking, state) : false;
+  const axisComparison = compareStoryCameraAxis(previousBlocking, state);
   const framingPreset: PlotrCameraFramingId =
     state.cameraElevationDeg >= 22
       ? "high-angle"
@@ -200,6 +201,7 @@ export function deriveBlockingToCutSpec(
     cameraSide,
     framingPreset,
     cameraShot: `${lensKo} ${state.focalLengthMm}mm · ${angleKo} (${state.cameraAzimuthDeg}°)`,
-    axisCrossedWarning,
+    axisComparison,
+    axisCrossedWarning: axisComparison === "crossed",
   };
 }

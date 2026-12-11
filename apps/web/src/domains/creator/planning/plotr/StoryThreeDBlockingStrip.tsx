@@ -8,6 +8,7 @@
 import { Box, Camera, Check, ExternalLink, Move, PersonStanding } from "lucide-react";
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import type {
   PlotrCutCard,
@@ -31,6 +32,24 @@ const STAGE_W = 360;
 const STAGE_H = 180;
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+
+const AXIS_STATUS = {
+  unavailable: {
+    ko: "180° 축 비교 불가",
+    en: "180° axis comparison unavailable",
+    className: "bg-panel text-fg-2",
+  },
+  safe: {
+    ko: "180° 안전 반구",
+    en: "180° axis: same side",
+    className: "bg-accent-soft text-accent",
+  },
+  crossed: {
+    ko: "180° 축 교차 주의",
+    en: "180° axis crossing warning",
+    className: "bg-warn/15 text-warn",
+  },
+};
 
 const clampCoord = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, Math.round(value)));
@@ -88,6 +107,7 @@ export function StoryThreeDBlockingStrip({
   onApplyBlocking,
 }: StoryThreeDBlockingStripProps) {
   const inRouter = useInRouterContext();
+  const bt = useBilingual("studio.story.blockingAxis");
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [draggingActor, setDraggingActor] = useState<"actor-a" | "actor-b" | null>(null);
   const [selectedActor, setSelectedActor] = useState<"actor-a" | "actor-b">("actor-a");
@@ -109,6 +129,7 @@ export function StoryThreeDBlockingStrip({
     () => deriveBlockingToCutSpec(effectiveState, previousBlocking),
     [effectiveState, previousBlocking],
   );
+  const axisStatus = AXIS_STATUS[derived.axisComparison];
 
   const [actorA, actorB] = effectiveState.actors;
   const midX = (actorA.x + actorB.x) / 2;
@@ -315,9 +336,9 @@ export function StoryThreeDBlockingStrip({
               </span>
               <span
                 data-testid="story-3d-axis-status"
-                className={`rounded-md px-2 py-0.5 text-xs font-bold ${derived.axisCrossedWarning ? "bg-warn/15 text-warn" : "bg-accent-soft text-accent"}`}
+                className={`rounded-md px-2 py-0.5 text-xs font-bold [word-break:keep-all] ${axisStatus.className}`}
               >
-                {derived.axisCrossedWarning ? "180° 축 교차 주의" : "180° 안전 반구"}
+                {bt(axisStatus.ko, axisStatus.en)}
               </span>
             </div>
             {(
