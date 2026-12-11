@@ -8,6 +8,8 @@
  * 3) Studio 교차 출처 격리 경로(`/studio`, `/studio/character`)의 COOP/COEP 헤더
  *    (`Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: credentialless|require-corp`)
  *
+ * 4) --community-participation 지정 시 운영 웹을 통한 공개 접수 상태와 캐시 정책
+ *
  * 1건이라도 실패하면 종료 코드 1과 함께 즉시 실행 가능한 안전한 복구 명령만 출력한다.
  * (비밀값 출력 금지 · DB 비밀번호 회전이나 환경 전체 교체를 일으키는 명령은 출력하지 않음)
  */
@@ -24,6 +26,7 @@ export const DEFAULT_WORKER_NAME = "toonspectrum-web";
 export const DEFAULT_ONPOD_APP_NAME = ONPOD_CANONICAL_APP;
 export const DEFAULT_API_IMAGE_REPO = "ghcr.io/blue45f/toonspectrum-core-api";
 
+const PARTICIPATION_PATH = "/api/community/participation/status";
 const DEFAULT_TIMEOUT_MS = 15_000;
 const MAXIMUM_JSON_BYTES = 65_536;
 const RETRYABLE_HTTP_STATUSES = new Set([502, 503, 504]);
@@ -123,6 +126,7 @@ export function parsePostDeploySmokeArgs(argv) {
     timeoutMs: DEFAULT_TIMEOUT_MS,
     retries: 0,
     retryDelayMs: 2_000,
+    communityParticipation: false,
     json: false,
     help: false,
   };
@@ -131,6 +135,7 @@ export function parsePostDeploySmokeArgs(argv) {
     const arg = argv[index];
     if (arg === "--") continue;
     if (arg === "--help" || arg === "-h") { options.help = true; continue; }
+    if (arg === "--community-participation") { options.communityParticipation = true; continue; }
     if (arg === "--json") { options.json = true; continue; }
 
     const eqIndex = arg.indexOf("=");
@@ -258,7 +263,7 @@ async function readBoundedJsonBody(response, signal) {
   return { ok: false, errorCode: "INVALID_JSON", message: "응답에서 JSON 본문을 읽을 수 없습니다." };
 }
 
-async function fetchWithTimeout(fetchImpl, url, init, timeoutMs) {
+async function fetchWithTimeout(fetchImpl, url, init, timeoutMs, inspectResponse) {
   const controller = new AbortController();
   let timer;
   const timeoutPromise = new Promise((_, reject) => {
@@ -271,9 +276,12 @@ async function fetchWithTimeout(fetchImpl, url, init, timeoutMs) {
   });
   try {
     const response = await Promise.race([fetchImpl(url, { ...init, signal: controller.signal }), timeoutPromise]);
+    // 본문 검사까지 요청과 같은 제한 시간을 공유한다. 기존 호출자는 직접 스트림을 정리한다.
+    if (inspectResponse) return await Promise.race([inspectResponse(response, controller.signal), timeoutPromise]);
     return { response, controller };
   } finally {
     clearTimeout(timer);
+    if (inspectResponse) controller.abort();
   }
 }
 
@@ -362,11 +370,59 @@ async function probeApiHealthOnce({ apiUrl, path, expectedStatus, fetchImpl, tim
   }
 }
 
-async function probeApiHealthWithRetries(params) {
+async function probeCommunityParticipation({ webUrl, fetchImpl, timeoutMs }) {
+  const path = PARTICIPATION_PATH;
+  const target = webUrl + path;
+  const check = { kind: "community-participation", target, path, ok: false, status: null, errorCode: null, retryable: false };
+  const fail = (errorCode, message, retryable = false) => ({ ...check, errorCode, message: path + " " + message, retryable });
+  try {
+    return await fetchWithTimeout(fetchImpl, target, {
+      method: "GET", redirect: "manual", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer",
+      headers: { accept: "application/json", "user-agent": "toonstudio-post-deploy-smoke/1" },
+    }, timeoutMs, async (response, signal) => {
+      if (!Number.isInteger(response?.status)) return fail("INVALID_RESPONSE", "HTTP 응답 형식을 확인하세요.");
+      check.status = response.status;
+      const { status, headers } = response;
+      const reject = (code, message, retryable) => {
+        void cancelBodySafely(response);
+        return fail(code, message, retryable);
+      };
+      if (status >= 300 && status < 400) return reject("REDIRECT_NOT_ALLOWED", "리다이렉트가 없는 공개 API 경로를 확인하세요.");
+      if (getHeader(headers, "x-vercel-id") !== null) return reject("RETIRED_VERCEL_ORIGIN", "퇴역한 원점 연결을 확인하세요.");
+      if (status === 404) return reject("HTTP_404", "HTTP 404. 엣지 경로와 API 배포 버전을 확인하세요.");
+      if (status === 503) return reject("HTTP_503", "HTTP 503. API 준비 상태와 참여 테이블 적용 여부를 확인하세요.", true);
+      if (status !== 200) return reject(`HTTP_${status}`, `HTTP ${status} 응답을 받았습니다(예상 200).`, RETRYABLE_HTTP_STATUSES.has(status));
+      if (getHeader(headers, "content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+        return reject("UNEXPECTED_CONTENT_TYPE", "참여 상태는 application/json으로 응답해야 합니다.");
+      }
+      if (!getHeader(headers, "cache-control")?.split(",").some((part) => part.trim().toLowerCase() === "no-store")) {
+        return reject("MISSING_NO_STORE", "Cache-Control에 no-store가 필요합니다.");
+      }
+      if (Number(getHeader(headers, "content-length")) > MAXIMUM_JSON_BYTES) {
+        return reject("RESPONSE_TOO_LARGE", "참여 상태 응답 크기 한도를 초과했습니다.");
+      }
+      const parsed = await readBoundedJsonBody(response, signal);
+      if (!parsed.ok) return fail(parsed.errorCode, parsed.message, parsed.errorCode === "REQUEST_TIMEOUT");
+      // 의존성 설치 전에도 실행할 수 있게 공개 CommunityParticipationStatusSchema의 세 필드만 대조한다.
+      const body = parsed.value;
+      if (body?.available !== true || body.privacyVersion !== "2026-12-09"
+        || body.retentionDays !== 180 || Object.keys(body).length !== 3) {
+        return fail("UNEXPECTED_PARTICIPATION_PAYLOAD", "접수 가능 여부와 정책 버전, 180일 보관 계약을 확인하세요.");
+      }
+      return { ...check, ok: true, message: path + " HTTP 200 (접수 가능, 180일 보관, no-store)" };
+    });
+  } catch (error) {
+    return error?.code === "REQUEST_TIMEOUT"
+      ? fail("REQUEST_TIMEOUT", "참여 상태 조회 제한 시간을 초과했습니다.", true)
+      : fail("REQUEST_FAILED", "참여 상태 조회에 실패했습니다. 연결을 확인하세요.", true);
+  }
+}
+
+async function probeApiWithRetries(params, probe = probeApiHealthOnce) {
   let attempt = 0;
   while (true) {
     attempt += 1;
-    const result = await probeApiHealthOnce(params);
+    const result = await probe(params);
     if (result.ok || !result.retryable || attempt > params.retries) return { ...result, attempts: attempt };
     if (params.retryDelayMs > 0) await params.sleepImpl(params.retryDelayMs);
   }
@@ -465,6 +521,7 @@ export async function runProductionPostDeploySmoke({
   retries = 0,
   retryDelayMs = 2_000,
   sleepImpl = (delayMs) => new Promise((done) => setTimeout(done, delayMs)),
+  communityParticipation = false,
   spaRoutes = CORE_SPA_ROUTES,
 } = {}) {
   const normalizedWebUrl = validateHttpsOrigin(webUrl, "--web-url");
@@ -474,7 +531,7 @@ export async function runProductionPostDeploySmoke({
 
   const checks = [];
   for (const spec of CORE_API_HEALTH_CHECKS) {
-    checks.push(await probeApiHealthWithRetries({
+    checks.push(await probeApiWithRetries({
       apiUrl: normalizedApiUrl,
       path: spec.path,
       expectedStatus: spec.expectedStatus,
@@ -493,6 +550,12 @@ export async function runProductionPostDeploySmoke({
       fetchImpl,
       timeoutMs,
     }));
+  }
+
+  if (communityParticipation === true) {
+    checks.push(await probeApiWithRetries({
+      webUrl: normalizedWebUrl, fetchImpl, timeoutMs, retries, retryDelayMs, sleepImpl,
+    }, probeCommunityParticipation));
   }
 
   const failures = checks.filter((entry) => !entry.ok);
@@ -542,6 +605,7 @@ const USAGE_TEXT = [
   "  --timeout-ms <ms>                     요청별 제한 시간(1000~120000, 기본 15000)",
   "  --retries <n>                         API 502/503/504 재시도 횟수(0~12, 기본 0)",
   "  --retry-delay-ms <ms>                 재시도 대기 시간(0~30000, 기본 2000)",
+  "  --community-participation             웹 원점에서 참여 API 상태만 추가 조회(접수·철회 없음)",
   "  --json                                JSON 리포트 출력",
 ].join("\n");
 

@@ -152,6 +152,88 @@ describe("verify-production-post-deploy-smoke", () => {
     });
   });
 
+  describe("선택한 경우에만 공개 참여 상태를 조회한다", () => {
+    const path = "/api/community/participation/status";
+    const url = DEFAULT_WEB_URL + path;
+    const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "private, NO-STORE, max-age=0" };
+    const valid = { available: true, privacyVersion: "2026-12-09", retentionDays: 180 };
+    const ok = () => new Response(JSON.stringify(valid), { headers });
+    const probe = (response, options = {}) => runProductionPostDeploySmoke({
+      ...createHealthyFetch({ [url]: response }), communityParticipation: true, retryDelayMs: 0, ...options,
+    });
+
+    test("명시한 웹 원점에 인증 정보 없이 GET 한 번만 보내고 기본 여섯 검사도 유지한다", async () => {
+      const web = "https://web.example.org";
+      const { fetchImpl } = createHealthyFetch();
+      const calls = [];
+      const logs = [];
+      const code = await executePostDeploySmokeCli(["--community-participation", "--web-url", web, "--json"], {
+        fetchImpl: async (href, init) => {
+          calls.push({ href, init });
+          if (href === web + path) return ok();
+          return fetchImpl(href.replace(web, DEFAULT_WEB_URL), init);
+        },
+        log: (line) => logs.push(line),
+      });
+      assert.equal(code, 0);
+      assert.equal(calls.length, 7);
+      assert.ok(calls.every(({ init }) => init.method === "GET" && init.redirect === "manual" && !init.body));
+      const { init } = calls.find(({ href }) => href === web + path);
+      assert.equal(init.credentials, "omit");
+      assert.equal(init.cache, "no-store");
+      assert.deepEqual(Object.keys(init.headers).sort(), ["accept", "user-agent"]);
+      const report = JSON.parse(logs[0]);
+      assert.equal(report.passedCount, 7);
+      assert.equal(report.checks.at(-1).kind, "community-participation");
+      assert.equal(report.checks.at(-1).target, web + path);
+      assert.throws(() => parsePostDeploySmokeArgs(["--community-participation=false"]), SmokeUsageError);
+    });
+
+    test("404는 재시도 없이 종료 코드 1을 반환하고 503은 지정한 범위에서만 다시 확인한다", async () => {
+      const logs = [];
+      const { fetchImpl, requestedUrls } = createHealthyFetch({ [url]: () => new Response("private-error", { status: 404 }) });
+      const code = await executePostDeploySmokeCli(["--community-participation", "--json", "--retries=1"], {
+        fetchImpl, log: (line) => logs.push(line), sleepImpl: async () => undefined,
+      });
+      assert.equal(code, 1);
+      assert.equal(requestedUrls.filter((item) => item.url === url).length, 1);
+      assert.equal(JSON.parse(logs[0]).failures[0].errorCode, "HTTP_404");
+      assert.doesNotMatch(logs[0], /private-error/u);
+      const unavailable = () => new Response(null, { status: 503 });
+      assert.equal((await probe(unavailable)).failures[0].errorCode, "HTTP_503");
+      let count = 0;
+      const report = await probe(() => (++count === 1 ? unavailable() : ok()), { retries: 1 });
+      assert.equal(report.ok, true);
+      assert.equal(report.checks.at(-1).attempts, 2);
+    });
+
+    test("리다이렉트·HTML·캐시 가능 응답·정책 불일치와 과대 본문을 원문 노출 없이 거부한다", async () => {
+      const invalid = (changes) => new Response(JSON.stringify({ ...valid, ...changes }), { headers });
+      for (const [response, expected] of [
+        [new Response(null, { status: 302 }), "REDIRECT_NOT_ALLOWED"],
+        [new Response("<html>private-error</html>"), "UNEXPECTED_CONTENT_TYPE"],
+        [new Response(JSON.stringify(valid), { headers: { ...headers, "cache-control": "private, x-no-store" } }), "MISSING_NO_STORE"],
+        [new Response("private-error", { headers }), "INVALID_JSON"],
+        ...[{ available: false }, { privacyVersion: "old" }, { retentionDays: "180" }, { extra: "private-error" }]
+          .map((changes) => [invalid(changes), "UNEXPECTED_PARTICIPATION_PAYLOAD"]),
+        [new Response("가".repeat(23_000), { headers }), "RESPONSE_TOO_LARGE"],
+        [new Response("{}", { headers: { ...headers, "content-length": "65537" } }), "RESPONSE_TOO_LARGE"],
+      ]) {
+        const report = await probe(response);
+        assert.equal(report.failures[0].errorCode, expected);
+        assert.doesNotMatch(JSON.stringify(report), /private-error/u);
+      }
+    });
+
+    test("응답 헤더 뒤에 본문이 멈춰도 시간을 제한하고 스트림을 취소한다", async () => {
+      let cancelled = false;
+      const stream = new ReadableStream({ cancel() { cancelled = true; } });
+      const report = await probe(new Response(stream, { headers }), { timeoutMs: 50 });
+      assert.equal(report.failures[0].errorCode, "REQUEST_TIMEOUT");
+      assert.equal(cancelled, true);
+    });
+  });
+
   describe("COOP/COEP 누락 및 불일치 케이스", () => {
     test("/studio에서 Cross-Origin-Opener-Policy가 누락되면 종료 코드 1과 안전한 롤백 명령을 출력한다", async () => {
       const { fetchImpl } = createHealthyFetch({
@@ -369,6 +451,7 @@ describe("verify-production-post-deploy-smoke", () => {
       const helpRun = spawnSync(process.execPath, [SCRIPT_PATH, "--help"], { encoding: "utf8" });
       assert.equal(helpRun.status, 0);
       assert.match(helpRun.stdout, /--prev-worker-version/u);
+      assert.match(helpRun.stdout, /--community-participation/u);
 
       const badRun = spawnSync(process.execPath, [SCRIPT_PATH, "--prev-api-sha", "bad"], { encoding: "utf8" });
       assert.equal(badRun.status, 2);

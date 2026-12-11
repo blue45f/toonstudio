@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CommunityParticipationInput } from "@toonstudio/contracts/community-participation";
 
-import { httpStatus } from "@/platform/api";
+import { httpStatus, isAppApiError } from "@/platform/api";
 
 import { getParticipationStatus, submitParticipation } from "./participation-api";
 import { buildParticipationInput, emptyParticipationDraft, ParticipationDraftError, type ParticipationDraft, type ParticipationProblem } from "./participation-model";
@@ -67,19 +67,25 @@ export function useParticipation() {
   const addReceipt = useCallback((receipt: ParticipationLocalReceipt) => {
     return setReceipts(appendParticipationReceipt(receiptRef.current, receipt));
   }, [setReceipts]);
+  const reopenDraft = useCallback((role: ParticipationRole, submissionId: string) => {
+    if (pendingRef.current.get(role)?.submissionId !== submissionId) return;
+    pendingRef.current.delete(role);
+    confirmedBackupsRef.current.delete(submissionId);
+    setDrafts((previous) => ({ ...previous, [role]: { ...previous[role], storageConsent: false } }));
+  }, []);
   const removeReceipt = useCallback((submissionId: string) => {
     setReceipts(receiptRef.current.filter((receipt) => receipt.submissionId !== submissionId));
     for (const [role, pending] of pendingRef.current) {
       if (pending.submissionId !== submissionId) continue;
       requestRef.current.get(role)?.abort();
-      pendingRef.current.delete(role);
+      reopenDraft(role, submissionId);
     }
     setSubmissions((previous) => ({
       reader: previous.reader.submissionId === submissionId ? EMPTY_SUBMISSION : previous.reader,
       creator: previous.creator.submissionId === submissionId ? EMPTY_SUBMISSION : previous.creator,
       updates: previous.updates.submissionId === submissionId ? EMPTY_SUBMISSION : previous.updates,
     }));
-  }, [setReceipts]);
+  }, [reopenDraft, setReceipts]);
 
   const updateDraft = (role: ParticipationRole, update: (previous: ParticipationDraft) => ParticipationDraft) => {
     if (pendingRef.current.has(role)) return;
@@ -87,8 +93,17 @@ export function useParticipation() {
     setSubmissions((previous) => ({ ...previous, [role]: EMPTY_SUBMISSION }));
   };
 
+  const editAfterConflict = (role: ParticipationRole) => {
+    const submission = submissions[role];
+    const pending = pendingRef.current.get(role);
+    if (submission.problem !== "conflict" || !pending || pending.submissionId !== submission.submissionId || requestRef.current.has(role)) return;
+    // 원래 요청이 이미 저장됐을 수 있어 철회증은 남긴다. 새 번호는 사용자가 다시 제출할 때 발급한다.
+    reopenDraft(role, pending.submissionId);
+    setSubmissions((previous) => ({ ...previous, [role]: EMPTY_SUBMISSION }));
+  };
+
   const send = async (role: ParticipationRole) => {
-    if (requestRef.current.has(role)) return;
+    if (requestRef.current.has(role) || submissions[role].problem === "conflict") return;
     if (availability !== "available") {
       setSubmissions((previous) => ({ ...previous, [role]: { ...previous[role], phase: "failed", problem: "unavailable" } }));
       return;
@@ -117,6 +132,7 @@ export function useParticipation() {
       if (controller.signal.aborted) return;
       addReceipt(makeParticipationReceipt(input, receipt));
       pendingRef.current.delete(role);
+      confirmedBackupsRef.current.delete(input.submissionId);
       setDrafts((previous) => ({ ...previous, [role]: emptyParticipationDraft() }));
       setSubmissions((previous) => ({ ...previous, [role]: { phase: "accepted", pending: false, submissionId: input.submissionId, problem: null } }));
     } catch (error) {
@@ -125,13 +141,14 @@ export function useParticipation() {
       // 이번 요청의 입력 거부는 편집을 풀지만, 재시도 거부가 이전 요청의 미접수를 증명하지는 않는다.
       // 이전 전송이 이미 저장됐을 수 있으므로 재시도에서는 미확인 철회증을 유지한다.
       const rejected = status === 400 || status === 422;
+      const conflict = status === 409 && isAppApiError(error) && error.code === "participation_conflict";
       if (rejected) {
-        pendingRef.current.delete(role);
+        reopenDraft(role, input.submissionId);
         if (!retryingSubmission) setReceipts(receiptRef.current.filter((receipt) => receipt.submissionId !== input.submissionId));
       }
       setSubmissions((previous) => ({ ...previous, [role]: {
         phase: "failed", pending: !rejected, submissionId: rejected ? null : input.submissionId,
-        problem: rejected ? "invalid" : status === 429 ? "limited" : status === 409 ? "conflict" : "network",
+        problem: rejected ? "invalid" : status === 429 ? "limited" : conflict ? "conflict" : "network",
       } }));
     } finally {
       requestRef.current.delete(role);
@@ -145,7 +162,7 @@ export function useParticipation() {
   };
 
   return {
-    activeRole, setActiveRole, drafts, updateDraft, submissions, send, startFresh,
+    activeRole, setActiveRole, drafts, updateDraft, submissions, send, startFresh, editAfterConflict,
     availability, refreshAvailability: () => setStatusAttempt((value) => value + 1),
     receipts: receiptState.receipts, receiptStorageFailed: receiptState.failed, addReceipt, removeReceipt,
     confirmReceiptBackup: (submissionId: string, confirmed: boolean) => {

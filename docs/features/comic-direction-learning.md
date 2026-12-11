@@ -26,7 +26,7 @@
 | `/learn/records` | 기존 학습 기록의 백업·복원 |
 | `/community/participate` | 독자 10단계, 작가 9단계, 이메일 소식 신청, 접수 확인과 철회증 |
 
-학습 메뉴, 학습 홈의 다음 활동, 커뮤니티 빠른 안내, 경로 제목·탐색 경로에 실제 주소를 등록한다. 기존 강좌 36개에 새 14개가 합쳐져 50강이며, 학습 경로는 기존 12개에 연출 과정이 추가된다. 콘텐츠 수는 `learning-model.test.ts`, `learning-paths.test.ts`가 검증한다.
+전체 메뉴의 학습·기획에 있는 컷 연출 실습, 학습 메뉴, 학습 홈의 다음 활동, 커뮤니티 빠른 안내, 경로 제목·탐색 경로에 실제 주소를 등록한다. 기존 강좌 36개에 새 14개가 합쳐져 50강이며, 학습 경로는 기존 12개에 연출 과정이 추가된다. 콘텐츠 수는 `learning-model.test.ts`, `learning-paths.test.ts`가 검증한다.
 
 ## 강좌별 기능 대응
 
@@ -78,6 +78,7 @@
 | 제출 | `POST /api/community/participation`에 검토한 스냅샷을 보낸다. |
 | 성공 | 서버의 `accepted: true`와 일치하는 `receiptId`를 확인한 경우에만 접수 완료를 표시한다. |
 | 재시도 | 불명확한 네트워크 실패는 같은 ID·키·내용으로 재시도한다. 동일 요청은 한 접수로 처리하고 내용 충돌은 409를 반환한다. |
+| 번호 충돌 | 서버가 HTTP 409와 `participation_conflict`를 함께 반환하면 같은 번호의 재전송을 중지한다. 사용자가 답변 유지를 선택하면 기존 철회증과 답변을 보존하고 편집을 연다. 수집·보관에 다시 동의하고 제출한 시점에만 새 번호와 철회 키를 생성한다. |
 | 철회 | `POST /api/community/participation/withdraw`가 증표의 키를 확인한 뒤 원문을 지운다. 이미 철회된 ID를 재전송해도 응답이 부활하지 않는다. |
 | 운영 조회 | 인증된 관리자·운영자만 `GET /api/admin/community-participation`으로 기간 내 응답을 커서 페이지 단위로 조회한다. |
 
@@ -118,5 +119,7 @@ pnpm exec vitest run apps/web/src/domains/learn/direction apps/web/src/domains/l
 pnpm exec vitest run apps/api/src/modules/community-participation/community-participation.repository.integration.test.ts
 PLAYWRIGHT_CHANNEL='' TOONSPECTRUM_VITE_DISABLE_OPTIMIZE_DEPS=1 pnpm exec playwright test e2e/learning-direction.spec.ts
 ```
+
+운영 반영 뒤에는 저장소 루트에서 `node scripts/verify-production-post-deploy-smoke.mjs --community-participation --json`으로 기존 검사와 공개 웹의 참여 상태를 함께 확인한다. 공개 상태 요청은 인증 정보 없이 GET만 사용하며 설문을 접수하거나 철회하지 않는다. 참여 상태는 HTTP 200, 캐시 정책 `no-store`, `available: true`, 정책 버전 `2026-12-09`, 보관 기간 180일이 모두 일치해야 한다. 404가 반환되면 웹과 API 배포 버전 및 경로를, 503이면 서비스 준비 상태와 참여 테이블을 확인한다. 실패 시 [운영 배포 안내](../operations/ai-deployment-quickstart.md)의 복구 절차를 따른다.
 
 로컬 PostgreSQL 전용 시험은 `TEST_DATABASE_URL`이 없으면 건너뛰며, CI에서는 URL 누락을 실패로 처리한다. 필수 database job에서 실제 DB 시험을 실행하고 DB 없는 product shard에서는 분리한다. 브라우저 실행 파일이 없거나 연결이 실패하면 화면 검증 통과로 기록하지 않는다. 성공한 단위 시험을 실제 저장·화면·운영 배포의 증거로 대신하지 않는다.
