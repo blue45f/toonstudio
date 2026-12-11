@@ -58,11 +58,13 @@ function drawStudioWatermarkOnCanvas(
 }
 
 /** 내보내기와 AI 입력 준비는 같은 캡처 소유권을 공유한다. */
+const STUDIO_RASTER_EXPORT_BUSY = "다른 내보내기 작업이 끝난 뒤 다시 시도해 주세요.";
+
 export async function runStudioRasterExportExclusive<Result>(
   lock: StudioRasterExportIntentLock,
   operation: (ownsOperation: () => boolean) => Promise<Result>,
 ): Promise<Result> {
-  if (lock.current) throw new Error("다른 내보내기 작업이 끝난 뒤 다시 시도해 주세요.");
+  if (lock.current) throw new Error(STUDIO_RASTER_EXPORT_BUSY);
   lock.current = true;
   let active = true;
   try { return await operation(() => active); } finally { active = false; lock.current = false; }
@@ -74,13 +76,30 @@ export function createStudioAiCanvasCaptureIntent(
   loadCapture: () => Promise<Pick<typeof import("./render/studio-ai-input-capture"), "captureStudioAiInput">> =
     () => import("./render/studio-ai-input-capture"),
 ): StudioAiCanvasCaptureProvider {
-  return (request) => runStudioRasterExportExclusive(lock, async () => {
-    const input = getInput();
-    const current = () => getInput().activePage === input.activePage
-      && getInput().currentPageId === input.currentPageId && !getInput().masterEditMode;
-    const runtime = await loadCapture();
-    return runtime.captureStudioAiInput(input, request, current);
-  });
+  let active: { signal: AbortSignal; finished: Promise<unknown> } | null = null;
+  return async (request) => {
+    // 취소된 내 캡처의 정리가 끝나기 전에 같은 잠금을 다시 잡지 않는다.
+    // 활성 캡처나 별도 내보내기는 기존처럼 동시에 실행할 수 없다.
+    while (active?.signal.aborted && !request.signal.aborted) {
+      await active.finished;
+    }
+    if (request.signal.aborted) throw new DOMException("Capture cancelled", "AbortError");
+    if (active) throw new Error(STUDIO_RASTER_EXPORT_BUSY);
+    const operation = runStudioRasterExportExclusive(lock, async () => {
+      const input = getInput();
+      const current = () => getInput().activePage === input.activePage
+        && getInput().currentPageId === input.currentPageId && !getInput().masterEditMode;
+      const runtime = await loadCapture();
+      return runtime.captureStudioAiInput(input, request, current);
+    });
+    const owner = { signal: request.signal, finished: operation.then(() => undefined, () => undefined) };
+    active = owner;
+    try {
+      return await operation;
+    } finally {
+      if (active === owner) active = null;
+    }
+  };
 }
 
 export function createStudioRasterExportIntentController(
