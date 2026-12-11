@@ -29,7 +29,8 @@ export interface StudioBg3dOutputStyleHost {
   readonly webXrSessionState?: { readonly status: string };
   readonly cameraLensInteractionLocked?: () => boolean;
   readonly readCurrentCanonicalSceneForShot?: () => StudioBg3dSceneDocument | null;
-  readonly commitAppliedShot?: (before: StudioBg3dSceneDocument, after: StudioBg3dSceneDocument) => boolean;
+  readonly commitAppliedShot?: (before: StudioBg3dSceneDocument, after: StudioBg3dSceneDocument,
+    options?: { readonly preserveEditingState?: boolean }) => boolean;
 }
 
 export interface StudioBg3dOutputStylePorts {

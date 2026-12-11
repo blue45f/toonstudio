@@ -26,5 +26,6 @@ export function createStudioBg3dCaptureDocumentEnvironmentFingerprint(
     renderEffects: document.render?.effects,
     sectionPlanes: document.render?.sectionPlanes,
     ...(transparentBackground ? { transparentBackground: true } : {}),
+    ...(document.background.mode === "color" ? { backgroundColor: document.background.color } : {}),
   }).fingerprint;
 }

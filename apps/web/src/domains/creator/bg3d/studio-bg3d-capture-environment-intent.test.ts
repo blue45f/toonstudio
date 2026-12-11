@@ -1,3 +1,4 @@
+import { createStudioBg3dBackplateSettings } from "../contracts/studio-bg3d-scenery-settings";
 import { describe, expect, it } from "vitest";
 import { createStudioBg3dCaptureEnvironmentIntent } from "./studio-bg3d-capture-environment-intent";
 import type { StudioBg3dCaptureEnvironmentIntentInput } from "./studio-bg3d-capture-environment-intent";
@@ -61,5 +62,28 @@ describe("캡처 환경의 불변 요청", () => {
     expect(transparent.background).toBe("none");
     expect(transparent.transparentBackground).toBe(true);
     expect(transparent.fingerprint).not.toBe(opaque.fingerprint);
+  });
+
+  it("단색은 배경 슬롯만 맡고 색상마다 별도 fingerprint를 발행한다", () => {
+    const colored = createStudioBg3dCaptureEnvironmentIntent({ ...input,
+      settings: { ...input.settings, useAsBackground: true }, backgroundColor: "#ABCDEF" });
+    expect(colored).toMatchObject({ environment: "hdri", background: "color", backgroundColor: "#abcdef" });
+    expect(colored.settings.useAsBackground).toBe(true);
+    expect(createStudioBg3dCaptureEnvironmentIntent({ ...colored, backgroundColor: "#abcdef" }).fingerprint).toBe(colored.fingerprint);
+    expect(createStudioBg3dCaptureEnvironmentIntent({ ...colored, backgroundColor: "#112233" }).fingerprint).not.toBe(colored.fingerprint);
+    expect(createStudioBg3dCaptureEnvironmentIntent({ ...colored, transparentBackground: true }).background).toBe("none");
+    expect(createStudioBg3dCaptureEnvironmentIntent({ ...colored, immersiveAr: true }).background).toBe("none");
+    expect(() => createStudioBg3dCaptureEnvironmentIntent({ ...input, backgroundColor: "red" })).toThrow(TypeError);
+  });
+  it("배경 이미지가 단색과 HDRI보다 우선하고 투명 출력에서는 조명만 남긴다", () => {
+    const backplate = createStudioBg3dBackplateSettings({ hash: `sha256:${"1".repeat(64)}`, byteSize: 24, mime: "image/png", width: 4, height: 2 });
+    const configured = { ...input, settings: { ...input.settings, useAsBackground: true }, backplate, backgroundColor: "#123456" };
+    const visible = createStudioBg3dCaptureEnvironmentIntent(configured);
+    expect(visible).toMatchObject({ environment: "hdri", background: "backplate", backplate });
+    const transparent = createStudioBg3dCaptureEnvironmentIntent({ ...configured, transparentBackground: true });
+    expect(transparent).toMatchObject({ environment: "hdri", background: "none" });
+    expect(transparent.backplate).toBeUndefined();
+    expect(createStudioBg3dCaptureEnvironmentIntent(configured).fingerprint).toBe(visible.fingerprint);
+    expect(createStudioBg3dCaptureEnvironmentIntent({ ...configured, backplate: null }).background).toBe("color");
   });
 });

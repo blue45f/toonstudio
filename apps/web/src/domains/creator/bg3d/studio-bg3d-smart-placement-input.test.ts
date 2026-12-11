@@ -27,7 +27,19 @@ describe("선택 객체 스마트 배치의 키보드 소유권", () => {
   });
 
   it("시작이 거부되면 기본 Tab 탐색을 막지 않는다", () => {
-    const f = fixture(); f.begin.mockReturnValue(false); const event = tab(); f.viewport.dispatchEvent(event);
+    const f = fixture(); f.viewport.focus(); f.begin.mockReturnValue(false); const event = tab(); f.viewport.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false); expect(f.begin).toHaveBeenCalledOnce();
+  });
+
+  it("뷰포트 아래의 별도 키보드 조작과 초점이 없는 장면의 Tab은 가로채지 않는다", () => {
+    const f = fixture(), slider = document.createElement("div");
+    slider.setAttribute("role", "slider"); slider.tabIndex = 0; f.viewport.append(slider); slider.focus();
+    const sliderTab = tab(), staleTab = tab();
+    slider.dispatchEvent(sliderTab); f.viewport.dispatchEvent(staleTab);
+    expect(sliderTab.defaultPrevented).toBe(false); expect(staleTab.defaultPrevented).toBe(false);
+    expect(f.begin).not.toHaveBeenCalled();
+    f.canvas.tabIndex = -1; f.canvas.focus();
+    const canvasTab = tab(); f.canvas.dispatchEvent(canvasTab);
+    expect(canvasTab.defaultPrevented).toBe(true); expect(f.begin).toHaveBeenCalledOnce();
   });
 });

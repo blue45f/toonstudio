@@ -32,7 +32,8 @@ describe("돌리 줌 hook의 실제 수명과 렌더 전 잠금", () => {
       const navigation = useStudioBg3dCameraNavigation({ open: true, sessionKey: "first", busy: false, quadView: false, immersive: false,
         isBlocked: dolly.isActive, viewportRef: f.input.viewportRef, captureRef: f.input.captureRef, captureInFlightRef: { current: false },
         pendingCameraRef: f.pending, scopeRef: { current: null }, viewportHostRef: { current: null }, document: f.document(),
-        setDocument, previewLens: vi.fn(), finishLens: vi.fn(), setError: vi.fn() });
+        sourceRef: f.input.sourceRef, sessionRef: f.input.sessionRef, revision: f.input.revision,
+        setDocument, commitPan: f.commit, finishLens: vi.fn(), setError: vi.fn() });
       return { dolly, navigation };
     });
     act(() => {
@@ -69,5 +70,83 @@ describe("돌리 줌 hook의 실제 수명과 렌더 전 잠금", () => {
     const newCamera = { ...f.read(), fovDegrees: 81 }; f.viewport.applyView(newCamera);
     hook.rerender({ ...f.input, sessionKey: "second", sessionRef: { current: {} } });
     expect(f.read()).toEqual(newCamera); expect(hook.result.current.active).toBe(false); expect(f.commit).not.toHaveBeenCalled();
+  });
+});
+
+function navigationFixture() {
+  const f = fixture(), setDocument = vi.fn(), finishLens = vi.fn(), setError = vi.fn(), token = {};
+  const input: Parameters<typeof useStudioBg3dCameraNavigation>[0] = {
+    open: true, sessionKey: "first", busy: false, quadView: false, immersive: false,
+    viewportRef: f.input.viewportRef, captureRef: f.input.captureRef, captureInFlightRef: { current: false },
+    pendingCameraRef: f.pending, scopeRef: { current: null }, viewportHostRef: { current: null },
+    document: f.document(), revision: 0, sourceRef: f.input.sourceRef, sessionRef: f.input.sessionRef,
+    commitPan: f.commit, finishLens, setDocument, setError,
+  };
+  const hook = renderHook(useStudioBg3dCameraNavigation, { initialProps: input });
+  const controller = hook.result.current.controller;
+  const frames = () => { for (let i = 0; i < 5; i++) controller.observe(token, f.read(), i * 100); };
+  act(() => { controller.connect(token); frames(); });
+  return { ...f, controller, hook, input, setDocument, finishLens, setError, frames };
+}
+
+describe("지도 미리보기와 실제 카메라 이력의 소유권", () => {
+  it("드래그 중에는 정본을 쓰지 않고 놓을 때만 한 단계 확정한다", () => {
+    const f = navigationFixture(), before = f.document();
+    act(() => {
+      expect(f.controller.beginPan()).toBe(true);
+      expect(f.controller.previewPan({ ...f.read(), position: [3, 1, 8] })).toBe(true);
+      f.frames();
+      expect(f.controller.previewPan({ ...f.read(), position: [5, 1, 8] })).toBe(true);
+      f.frames();
+    });
+    expect(f.document()).toBe(before); expect(f.timeline.canUndo).toBe(false);
+    expect(f.setDocument).not.toHaveBeenCalled(); expect(f.finishLens).not.toHaveBeenCalled();
+    const final = f.read();
+    act(() => { f.controller.endPan(); f.controller.endPan(); });
+    expect(f.commit).toHaveBeenCalledOnce();
+    expect(f.timeline.undo().state.document.camera).toEqual(before.camera);
+    expect(f.timeline.canUndo).toBe(false);
+    expect(f.timeline.redo().state.document.camera).toEqual(final);
+  });
+
+  it.each(["cancel", "reject"] as const)("%s에서도 미확정 카메라를 복원하고 이력을 남기지 않는다", reason => {
+    const f = navigationFixture(), before = f.read();
+    f.rejectCommit(reason === "reject");
+    act(() => {
+      f.controller.beginPan(); f.controller.previewPan({ ...before, position: [4, 1, 8] });
+      f.controller.endPan(reason === "cancel");
+    });
+    expect(f.read()).toEqual(before); expect(f.timeline.canUndo).toBe(false);
+    expect(f.setError).toHaveBeenCalledTimes(reason === "reject" ? 1 : 0);
+  });
+
+  it.each(["source", "camera", "viewport", "session", "view"] as const)("%s 교체 뒤에는 취소나 확정이 새 소유자를 덮지 않는다", reason => {
+    const f = navigationFixture();
+    act(() => {
+      expect(f.controller.beginPan()).toBe(true);
+      expect(f.controller.previewPan({ ...f.read(), position: [4, 1, 8] })).toBe(true);
+    });
+    if (reason === "source") f.input.sourceRef.current = { ...f.input.sourceRef.current, revision: 1 };
+    if (reason === "session") f.input.sessionRef.current = {};
+    if (reason === "camera") f.input.captureRef.current = { ...f.input.captureRef.current, camera: new PerspectiveCamera() };
+    if (reason === "viewport") f.input.viewportRef.current = { ...f.viewport };
+    if (reason === "view") f.viewport.applyView({ ...f.read(), fovDegrees: 70 });
+    const current = f.read();
+    act(() => { f.controller.endPan(false); f.controller.endPan(true); });
+    expect(f.read()).toEqual(current); expect(f.commit).not.toHaveBeenCalled();
+  });
+
+  it.each(["before", "finishing"] as const)("정본 revision이 %s 시점에 바뀌면 이동과 이력 덮어쓰기를 거절한다", timing => {
+    const f = navigationFixture();
+    act(() => { f.viewport.applyView({ ...f.read(), fovDegrees: 65 }); f.frames(); });
+    expect(f.controller.getSnapshot().canBack).toBe(true);
+    const change = () => { f.input.sourceRef.current = { ...f.input.sourceRef.current, revision: 1 }; };
+    if (timing === "before") change(); else f.finishLens.mockImplementationOnce(change);
+    act(() => {
+      expect(f.controller.step(-1)).toBe(false);
+      expect(f.controller.beginPan()).toBe(false);
+      expect(f.controller.step(1)).toBe(false);
+    });
+    expect(f.setDocument).not.toHaveBeenCalled(); expect(f.read().fovDegrees).toBe(65);
   });
 });

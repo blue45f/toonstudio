@@ -2,11 +2,9 @@
 // 로드/PMREM 변환 IO만 대체한다. 실제 binding·slot owner·두 컴포넌트·registry를 함께 검증한다.
 import { act, cleanup, render } from "@testing-library/react";
 import { StrictMode, useLayoutEffect } from "react";
-import { DataTexture, Scene, Texture, WebGLRenderTarget } from "three";
+import { Color, DataTexture, Scene, Texture, WebGLRenderTarget } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { StudioBg3dCaptureEnvironmentAuthority } from "./StudioBg3dCaptureEnvironmentAuthority";
-import { StudioBg3dHdriEnvironment } from "./StudioBg3dHdriEnvironment";
-import { StudioBg3dScenePanorama } from "./StudioBg3dScenePanorama";
+import { StudioBg3dSceneEnvironment } from "./StudioBg3dSceneEnvironment";
 import { createStudioBg3dCaptureEnvironmentIntent } from "./studio-bg3d-capture-environment-intent";
 import { acquireStudioBg3dCaptureEnvironmentReceipt, StudioBg3dCaptureEnvironmentError } from "./studio-bg3d-capture-environment-receipt";
 import { installStudioBg3dWebglContextRecovery } from "./studio-bg3d-webgl-context-recovery";
@@ -33,14 +31,9 @@ function pendingSource() {
   releases.push(release); return { promise, release };
 }
 function Presentation({ intent, probe }: { intent: StudioBg3dCaptureEnvironmentIntent; probe?: () => void }) {
-  return <StudioBg3dCaptureEnvironmentAuthority intent={intent}>
-    {!intent.immersiveAr && <StudioBg3dScenePanorama presetId={intent.skyPresetId} rotationDegrees={intent.panoramaRotationDegrees}
-      environmentOwner={intent.environment === "hdri" ? "hdri" : "panorama"} backgroundOwner={intent.background === "hdri" ? "hdri" : "panorama"}
-      transparentBackground={intent.transparentBackground} />}
-    <StudioBg3dHdriEnvironment settings={intent.settings} fileTier={intent.fileTier} enabled={!intent.immersiveAr}
-      transparentBackground={intent.transparentBackground} />
+  return <StudioBg3dSceneEnvironment intent={intent}>
     {probe && <LayoutProbe probe={probe} />}
-  </StudioBg3dCaptureEnvironmentAuthority>;
+  </StudioBg3dSceneEnvironment>;
 }
 function LayoutProbe({ probe }: { probe: () => void }) { useLayoutEffect(probe, [probe]); return null; }
 function fixture() {
@@ -191,5 +184,63 @@ describe("실제 환경 생산자→registry 적용 권위", () => {
     receipt.assertCurrent();
     expect(f.scene.environment).not.toBeNull();
     expect(f.scene.background).toBeNull();
+  });
+
+  it.each(["hdri", "procedural"] as const)("정본 단색은 %s 배경을 대체하고 환경 조명과 유효한 영수증은 보존한다", async source => {
+    const f = fixture();
+    const settings = { ...BASE.settings, source, assetId: source === "hdri" ? BASE.settings.assetId : null, useAsBackground: true };
+    const original = createStudioBg3dCaptureEnvironmentIntent({ ...BASE, settings });
+    const view = render(<Presentation intent={original} />);
+    const before = await f.acquire();
+    expect(f.scene.background).toBeInstanceOf(Texture);
+    const colored = createStudioBg3dCaptureEnvironmentIntent({ ...BASE, settings, backgroundColor: "#345678" });
+    view.rerender(<Presentation intent={colored} />);
+    expect(() => before.assertCurrent()).toThrow();
+    const receipt = await f.acquire();
+    receipt.assertCurrent(colored.fingerprint);
+    expect(f.scene.background).toBeInstanceOf(Color);
+    expect(f.scene.background instanceof Color && f.scene.background.getHexString()).toBe("345678");
+    expect(f.scene.environment).toBeInstanceOf(Texture);
+    expect(f.scene.environmentIntensity).toBe(source === "hdri" ? settings.intensity : 1);
+    view.rerender(<Presentation intent={original} />);
+    expect(() => receipt.assertCurrent()).toThrow();
+    (await f.acquire()).assertCurrent(original.fingerprint);
+    expect(f.scene.background).toBeInstanceOf(Texture);
+  });
+
+  it("단색의 채널 값 변조와 외부 교체를 감지하고 unmount가 외부 배경을 덮지 않는다", async () => {
+    const f = fixture();
+    const intent = createStudioBg3dCaptureEnvironmentIntent({ ...BASE, backgroundColor: "#123456" });
+    const view = render(<Presentation intent={intent} />);
+    const receipt = await f.acquire();
+    const color = f.scene.background;
+    if (!(color instanceof Color)) throw new Error("실제 단색 배경이 설치되지 않았습니다.");
+    color.set("#654321");
+    expect(() => receipt.assertCurrent()).toThrow();
+    const external = new Color("#abcdef");
+    f.scene.background = external;
+    view.unmount();
+    expect(f.scene.background).toBe(external);
+  });
+
+  it("단색 변경은 새 영수증을 요구하며 투명 출력과 AR은 단색 슬롯을 해제한다", async () => {
+    const f = fixture();
+    const settings = { ...BASE.settings, source: "procedural" as const, assetId: null };
+    const input = { ...BASE, settings, backgroundColor: "#112233" };
+    const view = render(<Presentation intent={createStudioBg3dCaptureEnvironmentIntent(input)} />);
+    const before = await f.acquire();
+    const next = createStudioBg3dCaptureEnvironmentIntent({ ...input, backgroundColor: "#334455" });
+    view.rerender(<Presentation intent={next} />);
+    expect(() => before.assertCurrent()).toThrow();
+    (await f.acquire()).assertCurrent(next.fingerprint);
+    expect(f.scene.background instanceof Color && f.scene.background.getHexString()).toBe("334455");
+    view.rerender(<Presentation intent={createStudioBg3dCaptureEnvironmentIntent({ ...input, transparentBackground: true })} />);
+    (await f.acquire()).assertCurrent();
+    expect(f.scene.background).toBeNull();
+    expect(f.scene.environment).toBeInstanceOf(Texture);
+    view.rerender(<Presentation intent={createStudioBg3dCaptureEnvironmentIntent({ ...input, immersiveAr: true })} />);
+    (await f.acquire()).assertCurrent();
+    expect(f.scene.background).toBeNull();
+    expect(f.scene.environment).toBeNull();
   });
 });

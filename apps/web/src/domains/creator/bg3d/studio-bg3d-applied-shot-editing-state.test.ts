@@ -1,0 +1,112 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from "vitest";
+import type { BgPrimitive } from "../studio-background-3d-primitives";
+import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import { attachStudioBg3dEditorShotHost } from "./studio-bg3d-editor-shot-host";
+import { applyStudioBg3dAtmosphere } from "./studio-bg3d-atmosphere-command";
+import { createDefaultStudioBg3dSceneDocument, parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument, type StudioBg3dCameraSettings, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import { createStudioBg3dCaptureBackgroundSnapshot } from "./studio-bg3d-capture-background";
+import { adaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
+import type { StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
+
+function fixture() {
+  const primitives: BgPrimitive[] = [{ id: "hidden-box", kind: "box", position: [0, 0, 0], rotation: [0, 0, 0],
+    scale: [1, 1, 1], color: "#ffffff", visible: false }];
+  const customModels: BgCustomModelInstance[] = [];
+  const document = adaptStudioBg3dRuntimeToDocument({ primitives, customModels,
+    baseDocument: createDefaultStudioBg3dSceneDocument(), attachmentByStorageModelId: new Map() }).document;
+  const applyView = vi.fn(() => false);
+  const pending = { current: { ...document.camera, fovDegrees: 21 } as StudioBg3dCameraSettings | null };
+  const commitHistory = vi.fn((_primitives: readonly BgPrimitive[], _models: readonly BgCustomModelInstance[],
+    _document: StudioBg3dSceneDocument, _before: StudioBg3dHistorySnapshot,
+    _options?: { readonly preserveBeforeCamera?: boolean }) => {});
+  const setters = {
+    setPrimitives: vi.fn(), setCustomModels: vi.fn(), setSceneBaseDocument: vi.fn(), setLineArtPreview: vi.fn(),
+    setViewportHinted: vi.fn(), setSelectedIds: vi.fn<(value: (current: ReadonlySet<string>) => ReadonlySet<string>) => void>(), setError: vi.fn(),
+  };
+  const host: Record<string, unknown> = {
+    primitives, customModels, sceneBaseDocument: document, ...setters,
+    commitImmediateHistoryTransition: commitHistory,
+    viewportApiRef: { current: { applyView, readView: () => document.camera } },
+    pendingInitialCameraRef: pending,
+  };
+  attachStudioBg3dEditorShotHost(host);
+  const callback = host.commitAppliedShot;
+  if (typeof callback !== "function") throw new Error("실제 컷 적용 callback이 연결되지 않았습니다.");
+  const apply = (after: StudioBg3dSceneDocument, preserveEditingState?: boolean) => {
+    const result: unknown = Reflect.apply(callback, host, [document, after,
+      preserveEditingState === undefined ? undefined : { preserveEditingState }]);
+    return result;
+  };
+  return { document, primitives, customModels, pending, applyView, commitHistory, setters, apply };
+}
+
+describe("실제 컷 적용 callback의 편집 상태 보존", () => {
+  it("실제 투명 배경 체크박스 callback과 캡처·재열기를 거쳐도 기상 단색으로 돌아온다", () => {
+    const initial = applyStudioBg3dAtmosphere(createDefaultStudioBg3dSceneDocument(), { kind: "preset", id: "golden-hour" });
+    if (!initial) throw new Error("기상 장면 초기화 실패");
+    let document = initial;
+    const host: Record<string, unknown> = { sceneBaseDocument: initial, setError: vi.fn(),
+      setSceneBaseDocument: (update: StudioBg3dSceneDocument | ((current: StudioBg3dSceneDocument) => StudioBg3dSceneDocument)) => {
+        document = typeof update === "function" ? update(document) : update;
+      } };
+    attachStudioBg3dEditorShotHost(host);
+    const toggle = host.updateBackgroundTransparency;
+    if (typeof toggle !== "function") throw new Error("실제 투명 배경 callback이 없습니다.");
+    Reflect.apply(toggle, host, [true]);
+    expect(document.output.transparentBackground).toBe(true);
+    const snapshot = createStudioBg3dCaptureBackgroundSnapshot({ background: document.background, transparent: true });
+    const encoded = serializeStudioBg3dSceneDocument({ ...document, background: snapshot.background });
+    const reopened = encoded ? parseStudioBg3dSceneDocument(encoded) : null;
+    if (!reopened) throw new Error("투명 출력 장면 재열기 실패");
+    document = reopened;
+    expect(document.background.mode).toBe("color");
+    Reflect.apply(toggle, host, [false]);
+    expect(document.output.transparentBackground).toBe(false);
+    expect(document.background).toEqual(initial.background);
+  });
+
+  it("기상 설정은 문서·history만 바꾸고 카메라·미리보기·선택·객체 배열을 유지한다", () => {
+    const f = fixture();
+    const after = applyStudioBg3dAtmosphere(f.document, { kind: "preset", id: "golden-hour" });
+    if (!after) throw new Error("기상 변경 준비 실패");
+    const pending = f.pending.current;
+    expect(f.apply(after, true)).toBe(true);
+    expect(f.commitHistory).toHaveBeenCalledOnce();
+    expect(f.commitHistory.mock.calls[0]?.[0]).toBe(f.primitives);
+    expect(f.commitHistory.mock.calls[0]?.[1]).toBe(f.customModels);
+    expect(f.commitHistory.mock.calls[0]?.[4]).toEqual({ preserveBeforeCamera: true });
+    expect(f.setters.setSceneBaseDocument).toHaveBeenCalledWith(after);
+    for (const setter of [f.setters.setPrimitives, f.setters.setCustomModels, f.setters.setLineArtPreview,
+      f.setters.setViewportHinted, f.setters.setSelectedIds]) expect(setter).not.toHaveBeenCalled();
+    expect(f.applyView).not.toHaveBeenCalled();
+    expect(f.pending.current).toBe(pending);
+  });
+
+  it("기본 컷 적용은 기존 카메라·미리보기·표시·선택 복원 경로를 유지한다", () => {
+    const f = fixture(), after = { ...f.document, camera: { ...f.document.camera, fovDegrees: 55 } };
+    expect(f.apply(after)).toBe(true);
+    expect(f.commitHistory.mock.calls[0]?.[4]).toBeUndefined();
+    expect(f.setters.setPrimitives).toHaveBeenCalledOnce();
+    expect(f.setters.setCustomModels).toHaveBeenCalledOnce();
+    expect(f.setters.setLineArtPreview).toHaveBeenCalledWith(after.output.line.enabled);
+    expect(f.setters.setViewportHinted).toHaveBeenCalledWith(true);
+    expect(f.applyView).toHaveBeenCalledWith(after.camera);
+    expect(f.pending.current).toBe(after.camera);
+    const updateSelection = f.setters.setSelectedIds.mock.calls[0]?.[0];
+    if (!updateSelection) throw new Error("기존 컷 선택 복원 callback이 없습니다.");
+    expect([...updateSelection(new Set(["hidden-box"]))]).toEqual([]);
+  });
+
+  it.each(["camera", "nodes", "metadata", "shot"] as const)("%s도 바뀐 요청은 보존 옵션으로 적용하지 않는다", (kind) => {
+    const f = fixture();
+    const after = kind === "camera" ? { ...f.document, camera: { ...f.document.camera, fovDegrees: 55 } }
+      : kind === "nodes" ? { ...f.document, nodes: [] }
+      : kind === "metadata" ? { ...f.document, meta: { hiddenTags: ["Other"] } }
+      : { ...f.document, activeShotId: "another-shot" };
+    expect(f.apply(after, true)).toBe(false);
+    expect(f.commitHistory).not.toHaveBeenCalled();
+    expect(f.setters.setSceneBaseDocument).not.toHaveBeenCalled();
+    expect(f.setters.setError).toHaveBeenCalledOnce();
+  });
+});
