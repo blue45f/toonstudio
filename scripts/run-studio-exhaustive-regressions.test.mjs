@@ -63,13 +63,13 @@ function livingInkReport() {
   };
 }
 
-test("원래 source harness 8개와 presentation/LivingInk, DOM·CSS 50개를 정확히 실행한다", () => {
+test("원래 source harness 8개와 presentation/LivingInk, DOM·CSS 55개를 정확히 실행한다", () => {
   assert.deepEqual(SOURCE_GATE_IDS, [
     "gpu-committed-parity", "engine-webgpu-filter-parity", "canvaskit-quality-worker",
     "dynamic-dual-tip-webgpu", "dynamic-dual-tip-webgpu-v2", "engine-webgpu-textured-brush",
     "engine-webgpu-tile-provider", "engine-tile-storage-opfs-v2",
   ]);
-  assert.equal(EXPECTED_HELPER_TESTS, 50);
+  assert.equal(EXPECTED_HELPER_TESTS, 55);
   assert.equal(REGRESSION_GATES.length, 11);
   assert.equal(new Set(REGRESSION_GATES.map(gate => gate.id)).size, 11);
   assert.deepEqual(REGRESSION_GATES.slice(-2).map(gate => gate.id), ["engine-webgpu-presentation", "living-ink-execution"]);
@@ -110,9 +110,15 @@ test("helper·CSS의 실제 다섯 파일/표시 selector/실패 계약을 유�
 });
 
 test("UI report는 누락·추가·skip·retry·expected failure를 성공으로 승인하지 않는다", () => {
-  assert.equal(validateHelperReport(helperReport()), 50);
-  for (const count of [0, 49, 51]) assert.throws(() => validateHelperReport(helperReport(count)));
-  for (const [key, value] of [["unexpected", 1], ["flaky", 1], ["skipped", 1], ["expected", 49]]) {
+  assert.equal(validateHelperReport(helperReport()), 55);
+  for (const count of [0, 49, 50, 51, 54, 56]) {
+    const report = helperReport(count);
+    assert.throws(() => validateHelperReport(report));
+    report.stats.expected = EXPECTED_HELPER_TESTS;
+    assert.throws(() => validateHelperReport(report));
+  }
+  for (const [key, value] of [["unexpected", 1], ["flaky", 1], ["skipped", 1],
+    ["expected", 49], ["expected", 50], ["expected", 54], ["expected", 56]]) {
     const report = helperReport();
     report.stats[key] = value;
     assert.throws(() => validateHelperReport(report), key);
@@ -214,6 +220,19 @@ test("기본 회귀는 단일 표준 Linux 15분 job이며 PR·기본 수동 실
   for (const unrelated of ["README.md", "apps/api/src/main.ts", "scripts/verify-studio-marketplace.mts", ".github/workflows/ci.yml"]) {
     assert.equal(covers(unrelated), false, unrelated);
   }
+});
+
+test("기본 검사만 브랜드 MP4를 제외하고 production 후속 빌드는 영상까지 받는다", () => {
+  const checkoutRules = job => {
+    assert.match(job, /sparse-checkout-cone-mode: false/u);
+    const block = job.match(/^ {10}sparse-checkout: \|\n((?: {12}[^\n]+\n)+)/mu);
+    assert.ok(block, "checkout 입력 경로가 없습니다.");
+    return block[1].trim().split(/\n +/u);
+  };
+  const commonRules = ["/*", "!/apps/web/public/assets/", "!/apps/web/public/vrm/",
+    "!/artifacts/", "!/docs/", "!/tests/benchmarks/results/"];
+  assert.deepEqual(checkoutRules(focusedWorkflow), [...commonRules, "!/apps/web/public/brand/**/*.mp4"]);
+  assert.deepEqual(checkoutRules(workflow.slice(focusedWorkflow.length)), commonRules);
 });
 
 test("기존 required core와 nightly exhaustive의 실행 범위를 바꾸지 않는다", () => {

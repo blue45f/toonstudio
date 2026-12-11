@@ -22,6 +22,22 @@ describe("실제 화면 효과 편집 패널", () => {
     fireEvent.click(screen.getByRole("button", { name: "화면 효과 모두 끄기" })); expect(commit).toHaveBeenLastCalledWith(null);
     expect(screen.getByTestId("effects-json").textContent).toBe("null");
   });
+  it("발광 재질만 번짐은 블룸을 켠 뒤에만 편집하며 밝기 기준과 다른 효과를 보존한다", () => {
+    const commit = vi.fn(); const view = render(<Harness commit={commit} />);
+    fireEvent.click(screen.getByText("심도·블룸·색 보정"));
+    const selective = screen.getByLabelText("발광 재질만 번짐");
+    expect(selective.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByLabelText("블룸 켜기"));
+    fireEvent.click(selective);
+    expect(commit).toHaveBeenLastCalledWith({ ...DEFAULT, bloom: { ...DEFAULT.bloom, enabled: true, emissiveOnly: true } });
+    const threshold = screen.getByLabelText("빛 번짐 기준");
+    fireEvent.change(threshold, { target: { value: "0.05" } }); fireEvent.blur(threshold);
+    expect(commit).toHaveBeenLastCalledWith({ ...DEFAULT, bloom: { ...DEFAULT.bloom, enabled: true, emissiveOnly: true, threshold: 0.05 } });
+    view.rerender(<Harness disabled commit={commit} />);
+    expect(selective.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(selective);
+    expect(commit).toHaveBeenCalledTimes(3);
+  });
   it("빈 값·범위 밖 숫자는 기존 값으로 돌아가며 캡처 잠금 중에는 저장하지 않는다", () => {
     const commit = vi.fn(); const view = render(<Harness commit={commit} />);
     fireEvent.click(screen.getByText("심도·블룸·색 보정")); fireEvent.click(screen.getByLabelText("아웃포커싱 켜기"));

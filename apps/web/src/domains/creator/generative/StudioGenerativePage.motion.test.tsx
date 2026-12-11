@@ -87,7 +87,10 @@ vi.mock("./creative-tools/CreativeMediaWorkbench", () => ({
   },
 }));
 vi.mock("./creative-workspace/StudioCreativeWorkspace", () => ({
-  StudioCreativeWorkspace: () => <p>창작 작업실 내용</p>,
+  StudioCreativeWorkspace: ({ incomingImage, onImageHandled }: { incomingImage?: { id: string; name: string }; onImageHandled?: (id: string) => void }) => <>
+    <p>창작 작업실 내용</p>
+    {incomingImage && <button type="button" onClick={() => onImageHandled?.(incomingImage.id)}>{incomingImage.name} 보드 확인</button>}
+  </>,
 }));
 
 const SOURCE = "data:image/png;base64,QUFB";
@@ -144,6 +147,24 @@ beforeEach(() => {
 afterEach(() => { cleanup(); });
 
 describe("생성 실험실의 이미지 → 모션 전달", () => {
+  it("모션 이미지와 제작 도구가 같은 보드 대기열을 사용하며 늦은 콜백도 먼저 보낸 이미지를 지우지 않는다", async () => {
+    renderPage("/studio/generate?view=media&projectId=project-a");
+    await screen.findByTestId("motion-scope");
+    const send = currentMotion().onBoard;
+    const item = { id: "first", name: "원본.png", blob: new Blob(["first"], { type: "image/png" }) };
+    act(() => {
+      send?.(item);
+      expect(() => send?.({ ...item, id: "second", name: "늦은.png" })).toThrow("대기 중");
+    });
+    const finish = await screen.findByRole("button", { name: "원본.png 보드 확인" });
+    expect(currentMotion().boardPending).toBe(true);
+    fireEvent.click(finish);
+    await waitFor(() => expect(currentMotion().boardPending).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "작품 B로 이동" }));
+    await waitFor(() => expect(currentMotion().projectId).toBe("project-b"));
+    expect(() => send?.(item)).toThrow();
+    expect(screen.queryByRole("button", { name: "원본.png 보드 확인" })).toBeNull();
+  });
   it("다층 PSD를 현재 원고 작업실의 수신 제안으로 연결하고 작품 전환 때 폐기한다", async () => {
     renderPage("/studio/generate?view=tools&projectId=project-a");
     await screen.findByLabelText("제작 도구 편집 메모");

@@ -1,5 +1,9 @@
+import { Image, encodePng } from "image-js";
 import { describe, expect, it, vi } from "vitest";
 import type { StudioAiSettings } from "../ai/studio-ai-client";
+import { dataUrlToBlob } from "../ai/studio-ai-reference-images";
+import { decodeCreativeLayerPng } from "./creative-tools/creative-layer-png";
+import { creativeBytesDataUrl } from "./creative-workspace/creative-workspace-model";
 import {
   createCreativeImageRunner,
   creativeImageUsesRequestedSize,
@@ -198,5 +202,56 @@ describe("순차 생성과 부분 결과 보존", () => {
     await test.run(settings, editRequest, { signal: test.controller.signal, onResult: test.onResult });
     expect(editRequest.sourceDataUrl).toBe(PNG);
     expect(test.edit).toHaveBeenCalledWith(settings, PNG, expect.any(String), { signal: test.controller.signal });
+  });
+});
+
+describe("선택 영역 편집의 요청 및 보관 경계", () => {
+  const pair = (rgba: number[]) => creativeBytesDataUrl(encodePng(new Image(2, 1, {
+    colorModel: "RGBA", data: Uint8Array.from(rgba),
+  })), "image/png");
+  const original = pair([10, 55, 0, 0, 10, 11, 12, 255]);
+  const mask = pair([0, 0, 0, 255, 255, 255, 255, 255]);
+  const regionRequest = { ...request, operation: "edit" as const, sourceDataUrl: original, regionMaskDataUrl: mask };
+  const decode = async () => ({ width: 2, height: 1 });
+
+  it("편집 범위와 원본을 한 번 보내고 보호한 영역을 복원한 결과만 보관한다", async () => {
+    const edit = vi.fn<NonNullable<CreativeImageEngineDependencies["edit"]>>().mockResolvedValue({
+      ok: true, data: { dataUrl: pair([123, 0, 1, 255, 55, 66, 77, 128]) },
+    });
+    const test = fixture({ edit, decode });
+    const signal = test.controller.signal;
+    await expect(test.run(settings, regionRequest, { signal, onResult: test.onResult })).resolves.toEqual({ completed: 1, cancelled: false });
+    expect(edit).toHaveBeenCalledExactlyOnceWith(settings, original, expect.stringContaining("(1, 0) to (1, 0)"), { signal });
+    expect(edit.mock.calls[0]?.[2]).not.toContain(mask);
+    const result = test.results[0];
+    if (!result) throw new Error("편집 결과가 없어요.");
+    expect(result.userPrompt).toEqual(request.prompt);
+    const pixels = await decodeCreativeLayerPng(dataUrlToBlob(result.dataUrl), result, signal);
+    expect(Array.from(pixels)).toEqual([10, 55, 0, 0, 55, 66, 77, 128]);
+  });
+
+  it("빈 선택·손상된 마스크·다른 크기·새 이미지 요청의 마스크는 생성 전에 막는다", async () => {
+    const test = fixture({ decode });
+    const inputs = [
+      { ...regionRequest, regionMaskDataUrl: "" },
+      { ...regionRequest, regionMaskDataUrl: PNG },
+      { ...regionRequest, regionMaskDataUrl: "data:image/png;base64,eHl6" },
+      { ...regionRequest, regionMaskDataUrl: pair([0, 0, 0, 255, 0, 0, 0, 255]) },
+      { ...request, regionMaskDataUrl: mask },
+    ];
+    for (const input of inputs) {
+      await expect(test.run(settings, input, { signal: test.controller.signal, onResult: test.onResult })).rejects.toMatchObject({ completed: 0 });
+    }
+    expect(test.edit).not.toHaveBeenCalled();
+    expect(test.generate).not.toHaveBeenCalled();
+    expect(test.onResult).not.toHaveBeenCalled();
+  });
+
+  it("JSON 변환으로 보관 한도를 초과한 프롬프트는 생성 전에 막는다", async () => {
+    const test = fixture({ decode });
+    await expect(test.run(settings, { ...regionRequest, prompt: "장면" + String.fromCharCode(1).repeat(2000) },
+      { signal: test.controller.signal, onResult: test.onResult })).rejects.toMatchObject({ completed: 0 });
+    expect(test.edit).not.toHaveBeenCalled();
+    expect(test.onResult).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,79 @@
 import assert from "node:assert/strict";
 import { expect } from "@playwright/test";
 
+const MOBILE_WORKSPACE_LINKS = [
+  { name: /^(홈|Home)$/u, href: "/", destination: '[data-reference-dashboard="true"]' },
+  { name: /^(만들기|Create)$/u, href: "/create", destination: ".create-start-page h1" },
+  { name: /^(내 작업|My work)$/u, href: "/studio", destination: "main h1" },
+];
+const MORE_NAME = /^(더보기|More)$/u;
+const MOBILE_ROUTE_WAIT = { timeout: 15_000 };
+
+async function assertMobileWorkspaceNavigation(page, home, navigation) {
+  const homeUrl = new URL(page.url());
+  // 메뉴 청크가 준비된 뒤의 네 칸을 검사한다. 준비 전에는 더보기 칸에 링크 폴백이 보인다.
+  await expect(navigation).toHaveAttribute("data-site-mobile-utilities", "available", MOBILE_ROUTE_WAIT);
+  const tabs = navigation.locator(":scope > :is(a, button)");
+  await expect(tabs).toHaveText([...MOBILE_WORKSPACE_LINKS.map(({ name }) => name), MORE_NAME]);
+  await expect(navigation.getByRole("link")).toHaveCount(MOBILE_WORKSPACE_LINKS.length);
+  for (const tab of await tabs.all()) {
+    await expect(tab).toBeVisible();
+    await expect.poll(async () => {
+      const box = await tab.boundingBox();
+      return box ? Math.min(box.width, box.height) : 0;
+    }).toBeGreaterThanOrEqual(44);
+  }
+
+  // 메뉴가 열리면 배경이 inert가 되므로 같은 DOM 버튼을 계속 추적한다.
+  const menuTrigger = navigation.locator('button[data-navigation-entry="all-menu"][data-workspace-menu-trigger="true"]');
+  const menuPanel = page.getByRole("dialog", { name: /^(전체 메뉴|All menu)$/u });
+  await expect(menuTrigger).toHaveAccessibleName(MORE_NAME);
+  await expect(navigation.locator('[aria-current="page"]')).toHaveCount(1);
+  await expect(menuTrigger).toHaveAttribute("aria-current", "page");
+  await expect(menuTrigger).toHaveAttribute("aria-haspopup", "dialog");
+  await expect(menuTrigger).toHaveAttribute("aria-expanded", "false");
+  await menuTrigger.press("Enter");
+  await expect(menuPanel).toBeVisible();
+  await expect(menuTrigger).toHaveAttribute("aria-expanded", "true");
+  const menuId = await menuPanel.getAttribute("id");
+  assert(menuId, "전체 메뉴에 dialog ID가 있어야 합니다.");
+  await expect(menuTrigger).toHaveAttribute("aria-controls", menuId);
+  await expect.poll(() => menuPanel.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(menuPanel).toBeHidden();
+  await expect(menuTrigger).toHaveAttribute("aria-expanded", "false");
+  await expect(menuTrigger).toBeFocused();
+  await expect(page).toHaveURL(homeUrl.href);
+
+  const followAndReturn = async (link, href, destination) => {
+    await expect(link).toHaveAttribute("href", href);
+    await link.click();
+    await expect(page).toHaveURL(new URL(href, homeUrl).href);
+    // 주소가 먼저 바뀌어도 목적지 렌더링과 메뉴 닫힘까지 기다린 후 돌아간다.
+    await expect(page.locator(destination)).toBeVisible(MOBILE_ROUTE_WAIT);
+    await expect(home).toBeHidden();
+    await expect(menuPanel).toBeHidden();
+    await page.waitForLoadState("load");
+    await page.goBack({ waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL((url) => url.origin === homeUrl.origin && url.pathname === homeUrl.pathname);
+    await expect(navigation).toHaveAttribute("data-site-mobile-utilities", "available", MOBILE_ROUTE_WAIT);
+  };
+  for (const { name, href, destination } of MOBILE_WORKSPACE_LINKS) {
+    await followAndReturn(navigation.getByRole("link", { name }), href, destination);
+  }
+
+  // 작품 찾기는 더보기 안에서 묶음을 펼쳐 열 수 있다.
+  await menuTrigger.click();
+  const discoveryGroup = menuPanel.locator('details[data-menu-group="discover"]');
+  if (await discoveryGroup.getAttribute("open") === null) await discoveryGroup.locator(":scope > summary").click();
+  const discover = discoveryGroup.getByRole("link", { name: /^(작품 찾기|Discover)$/u });
+  await followAndReturn(discover, "/discover", "#discover-title");
+
+  await menuTrigger.click();
+  const directory = menuPanel.getByRole("link", { name: /^(전체 기능|All tools)$/u });
+  await followAndReturn(directory, "/sitemap/all", "#sitemap-directory");
+}
+
 /** Public UI contract: no dev-only imports, fake document storage, or production writes. */
 export async function assertStudioWorkspaceHome(page) {
   const home = page.locator('[data-workspace-surface="home"]');
@@ -12,32 +85,7 @@ export async function assertStudioWorkspaceHome(page) {
   const mobile = await page.evaluate(() => matchMedia("(max-width: 767px)").matches);
   await expect(home.locator("dialog[open]")).toHaveCount(0);
   if (mobile) {
-    // 정상 모바일은 메뉴 청크 준비를 기다린다. 링크 폴백만 보고 성공 처리하지 않는다.
-    await expect(mainNavigation).toHaveAttribute("data-site-mobile-utilities", "available");
-    await expect(navigation).toHaveCount(4);
-    assert.deepEqual(await navigation.evaluateAll((links) => links.map((link) => new URL(link.href).pathname)),
-      ["/", "/discover", "/create", "/studio"]);
-    const menuTrigger = mainNavigation.locator('button[data-navigation-entry="all-menu"][data-workspace-menu-trigger="true"]');
-    await expect(menuTrigger).toHaveAccessibleName(/^(더보기|More)$/u);
-    await expect(menuTrigger).toHaveAttribute("aria-haspopup", "dialog");
-    await expect(menuTrigger).toHaveAttribute("aria-expanded", "false");
-    await menuTrigger.click();
-    // 공통 전체 메뉴는 home 밖의 body 포털이며, 작업 도구의 native dialog와 별개다.
-    const menuPanel = page.locator('[data-site-menu-panel="true"][role="dialog"]');
-    await expect(menuPanel).toHaveCount(1);
-    await expect(menuPanel).toBeVisible();
-    await expect(menuPanel).toHaveAccessibleName(/\S/u);
-    await expect(menuTrigger).toHaveAttribute("aria-expanded", "true");
-    const menuId = await menuPanel.getAttribute("id");
-    assert(menuId, "Full menu must have a dialog ID");
-    await expect(menuTrigger).toHaveAttribute("aria-controls", menuId);
-    await expect(menuPanel.locator('a[href="/sitemap/all"]')).toBeVisible();
-    await expect.poll(() => menuPanel.evaluate((element) => element.contains(document.activeElement)),
-      { message: "Full menu must receive focus" }).toBe(true);
-    await page.keyboard.press("Escape");
-    await expect(menuPanel).toHaveCount(0);
-    await expect(menuTrigger).toHaveAttribute("aria-expanded", "false");
-    await expect(menuTrigger).toBeFocused();
+    await assertMobileWorkspaceNavigation(page, home, mainNavigation);
   } else {
     await expect(navigation).toHaveCount(5);
     assert.deepEqual(await navigation.evaluateAll((links) => links.map((link) => new URL(link.href).pathname)),

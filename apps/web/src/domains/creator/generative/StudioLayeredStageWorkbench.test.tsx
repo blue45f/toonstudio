@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
+import { MemoryRouter } from "react-router-dom";
 import { deviceRead, layeredTestDatabase, resetLayeredStageTestStorageMocks } from "./__tests__/layered-stage-storage-fixture";
 import { LAYERED_WORKBENCH_NAMESPACE } from "./layered-stage-storage-authority";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -531,4 +532,31 @@ it("작화 적용 도중 로그인하면 늦게 디코딩한 레이어를 두 �
     view.unmount();
     emitSession(null);
   }
+});
+
+it("빈 document 쿼리는 기본 원고를 복원하고 정상 컷 식별자는 독립적으로 저장한다", async () => {
+  const stored = createInitialWorkbenchState(2, 2);
+  const documentId = `easy-comic-cut-${crypto.randomUUID()}`;
+  await saveWorkbenchToLocalDb({ ...stored, layers: stored.layers.filter((layer) => layer.id === stored.activeLayerId) }, "actor-a");
+  await saveWorkbenchToLocalDb({ ...stored, documentId, layers: stored.layers.slice(0, 2) }, "actor-a");
+  const renderDocument = (id: string) => render(
+    <MemoryRouter initialEntries={[`/studio/generate?document=${id}`]}>
+      <StudioLayeredStageWorkbench />
+    </MemoryRouter>,
+  );
+
+  const defaultView = renderDocument("");
+  await screen.findByText("레이어 (1)");
+  await waitFor(() => expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).toContain("자동 저장됨"));
+  defaultView.unmount();
+
+  const panelView = renderDocument(documentId);
+  await screen.findByText("레이어 (2)");
+  await waitFor(() => expect(screen.getByRole("button", { name: "새 레이어" }).hasAttribute("disabled")).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "새 레이어" }));
+  await waitFor(() => expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).toContain("자동 저장됨"));
+  expect((await loadWorkbenchFromLocalDb("actor-a", documentId))?.layers).toHaveLength(3);
+  expect((await loadWorkbenchFromLocalDb("actor-a"))?.layers).toHaveLength(1);
+  expect(await loadWorkbenchFromLocalDb("actor-a", "")).toBeNull();
+  panelView.unmount();
 });

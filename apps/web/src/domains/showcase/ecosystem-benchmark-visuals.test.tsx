@@ -44,7 +44,6 @@ const REQUIRED_OFFICIAL_HOSTNAMES = [
   "escapemotions.com",
   "blender.org",
   "ibispaint.com",
-  "plotr.studio",
   "creco.so",
   "tooning.io",
   "gentoon.ai",
@@ -69,13 +68,14 @@ afterEach(() => {
   cleanup();
 });
 
-describe("생태계 25개 벤치마킹 사이트 데이터 정합성 · 도메인 순수성 · 기하 방어", () => {
-  it("25개 사이트의 공식 HTTPS URL, 순수 hostname 도출, 실존 구현 코드 경로와 KO/EN 사실 정합성을 검증한다", () => {
+describe("생태계 24개 벤치마킹 사이트 데이터 정합성 · 도메인 순수성 · 기하 방어", () => {
+  it("24개 사이트의 공식 HTTPS URL, 순수 hostname 도출, 실존 구현 코드 경로와 KO/EN 사실 정합성을 검증한다", () => {
     expect(ECOSYSTEM_BENCHMARK_VERIFIED_AT).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
-    expect(ECOSYSTEM_BENCHMARK_SITES).toHaveLength(25);
+    expect(ECOSYSTEM_BENCHMARK_SITES).toHaveLength(24);
+    expect(JSON.stringify([ECOSYSTEM_BENCHMARK_SITES, PIPELINE_HEATMAP_ROWS])).not.toMatch(/\bplotr\b|플로터/iu);
     expect(ECOSYSTEM_CATEGORIES).toHaveLength(6);
     expect(getSitesByCategory("drawing-desktop")).toHaveLength(6);
-    expect(getSitesByCategory("webtoon-saas")).toHaveLength(5);
+    expect(getSitesByCategory("webtoon-saas")).toHaveLength(4);
     expect(getSitesByCategory("virtual-office")).toHaveLength(5);
     expect(getSitesByCategory("spatial-3d-ai")).toHaveLength(4);
     expect(getSitesByCategory("p2p-remote-gpu")).toHaveLength(5);
@@ -129,7 +129,7 @@ describe("생태계 25개 벤치마킹 사이트 데이터 정합성 · 도메�
     expect(buildEcosystemRadarPolygon(nanGuarded).split(" ")).toHaveLength(6);
     expect(ECOSYSTEM_RADAR_AXES).toHaveLength(6);
     expect(EPISODE_PIPELINE_STAGES).toHaveLength(8);
-    expect(PIPELINE_HEATMAP_ROWS).toHaveLength(5);
+    expect(PIPELINE_HEATMAP_ROWS).toHaveLength(4);
     expect(P2P_GPU_COMPARISON_ENTRIES).toHaveLength(5);
 
     const productionFiles = [
@@ -226,11 +226,12 @@ describe("EcosystemBenchmarkVisualDeck — WAI-ARIA 키보드·포커스·SVG �
     expect(screen.getByTestId("ecosystem-p2p-svg").getAttribute("role")).toBe("img");
     expect(screen.getByTestId("p2p-row-toonstudio-p2p")).toBeTruthy();
 
-    // 25개 사이트 보드 외부 링크 rel + 새 창 힌트 + 교차 링크
+    // 24개 사이트 보드 외부 링크 rel + 새 창 힌트 + 교차 링크
     fireEvent.click(screen.getByTestId("ecosystem-deck-tab-site-board"));
-    const plotrLink = screen.getByTestId("ecosystem-site-url-plotr");
-    expect(plotrLink.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(plotrLink.textContent).toContain("새 창에서 열림");
+    expect(screen.queryByTestId("ecosystem-site-url-plotr")).toBeNull();
+    const reviewLink = screen.getByTestId("ecosystem-site-url-creco");
+    expect(reviewLink.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(reviewLink.textContent).toContain("새 창에서 열림");
     expect(screen.getByTestId("ecosystem-link-infrastructure").getAttribute("href")).toBe("/about/technology/infrastructure");
     expect(screen.getByTestId("ecosystem-link-devices").getAttribute("href")).toBe("/devices");
     expect(screen.getByTestId("ecosystem-link-guides").getAttribute("href")).toBe("/about/technology/guides");

@@ -1,4 +1,4 @@
-import { ArrowLeft, Download, Monitor, RefreshCw, WifiOff } from "lucide-react";
+import { Monitor, RefreshCw, WifiOff } from "lucide-react";
 import { useId } from "react";
 
 import type { ErrorAnalysis } from "@/platform/browser/runtime-error-classification";
@@ -53,10 +53,7 @@ export function RuntimeRecoveryPanel({ analysis, reloading, studio, onRetry, onB
         <h2 id={titleId} className="text-xl font-semibold leading-snug tracking-tight text-fg [overflow-wrap:anywhere] [word-break:keep-all] sm:text-2xl">{title}</h2>
         <p className="mt-3 max-w-prose text-sm leading-7 text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]">{description}</p>
         {reloading ? (
-          <div className="mt-6 space-y-3" aria-hidden="true">
-            <span className="skeleton block h-3 w-2/3 rounded motion-reduce:animate-none" />
-            <span className="skeleton block h-3 w-1/2 rounded motion-reduce:animate-none" />
-          </div>
+          <div className="skeleton mt-6 h-3 w-2/3 rounded motion-reduce:animate-none" aria-hidden="true" />
         ) : (
           <>
             {chunk ? <p className="mt-2 text-sm leading-6 text-fg-2">{analysis.requiresManualReload
@@ -67,13 +64,13 @@ export function RuntimeRecoveryPanel({ analysis, reloading, studio, onRetry, onB
               : bt("저장된 원고는 내 작업에서 다시 확인할 수 있어요.", "You can find saved manuscripts in My work.")}</p> : null}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {compatibility ? <button type="button" onClick={onBrowserHelp} className={`${ACTION_CLASS} bg-accent text-on-accent hover:bg-accent-2`}>
-                <Download size={17} aria-hidden="true" />{bt("브라우저 업데이트 안내 보기", "Browser update guide")}
+                {bt("브라우저 업데이트 안내 보기", "Browser update guide")}
               </button> : null}
               <button type="button" onClick={onRetry} className={`${ACTION_CLASS} ${compatibility ? "border border-line-strong bg-panel text-fg hover:bg-raised" : "bg-accent text-on-accent hover:bg-accent-2"}`}>
-                <RefreshCw size={17} aria-hidden="true" />{network ? bt("연결 재시도", "Retry connection") : chunk || compatibility ? bt("새로고침", "Refresh") : bt("다시 시도", "Try again")}
+                {network ? bt("연결 재시도", "Retry connection") : chunk || compatibility ? bt("새로고침", "Refresh") : bt("다시 시도", "Try again")}
               </button>
               <a href={studio ? "/studio" : "/"} className={`${ACTION_CLASS} border border-line bg-panel text-fg hover:bg-raised`}>
-                <ArrowLeft size={17} aria-hidden="true" />{studio ? bt("내 작업으로", "My work") : bt("홈으로", "Home")}
+                {studio ? bt("내 작업으로", "My work") : bt("홈으로", "Home")}
               </a>
             </div>
             {compatibility && analysis.details ? <details className="mt-6 border-t border-line pt-2 text-sm text-fg-2">

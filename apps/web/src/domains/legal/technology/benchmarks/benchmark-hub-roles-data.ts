@@ -1,7 +1,7 @@
 /**
  * 벤치마크 허브 직군별 추천 필터 및 11대 상호 비교 도메인 커버리지 카탈로그.
  *
- * - 모든 수치(11개 상호 비교 도메인, 96건 서비스 비교 프로필, 5종 세부 코드 스위트)는
+ * - 모든 수치(11개 상호 비교 도메인, 94건 서비스 비교 프로필, 5종 세부 코드 스위트)는
  *   실제 등록된 벤치마크 페이지와 데이터셋에서 직접 계산된다.
  */
 
@@ -139,11 +139,11 @@ export const BENCHMARK_PEER_DOMAIN_CATALOG: readonly BenchmarkPeerDomainEntry[] 
     id: "ai",
     path: "/about/technology/ai-benchmarks",
     label: { ko: "AI 보조 · 생성 · 권리", en: "AI Assist & Generation" },
-    summary: { ko: "웹툰·편집기·노드 AI와 오프라인 3D 공장 9종 대조", en: "9 webtoon, editor, node and 3D factory AI tools compared" },
-    serviceCount: 9,
+    summary: { ko: "웹툰·편집기·노드 AI와 오프라인 3D 공장 8종 대조", en: "8 webtoon, editor, node and 3D factory AI tools compared" },
+    serviceCount: 8,
     axisCount: 8,
     spectrumDomain: "character",
-    samplePeers: "Tooning AI · Gentoon · Plotr AI · CSP Assist · Firefly · ComfyUI",
+    samplePeers: "Tooning AI · Gentoon · CSP Assist · Firefly · ComfyUI",
     roleIds: ["solo", "writer", "line-color"],
     lifecycleStageIds: ["story-script", "qa-rights-bom"],
   },
@@ -175,11 +175,11 @@ export const BENCHMARK_PEER_DOMAIN_CATALOG: readonly BenchmarkPeerDomainEntry[] 
     id: "collab",
     path: "/about/technology/collab-benchmarks",
     label: { ko: "실시간 협업 · 핀 리뷰 · 이슈 관리", en: "Realtime Collab, Review & Issue Ops" },
-    summary: { ko: "세로 핀 검수·CRDT 동기화·분업 권한·회차 이슈 7종 비교", en: "7 vertical pin review, CRDT, division RBAC and issue-ops tools" },
-    serviceCount: 7,
+    summary: { ko: "세로 핀 검수·CRDT 동기화·분업 권한·회차 이슈 6종 비교", en: "6 vertical pin review, CRDT, division RBAC and issue-ops tools" },
+    serviceCount: 6,
     axisCount: 8,
     spectrumDomain: "collab",
-    samplePeers: "Creco · Figma · Frame.io · Notion/Plotr · ShotGrid · Google Drive",
+    samplePeers: "Creco · Figma · Frame.io · ShotGrid · Google Drive",
     roleIds: ["writer", "line-color", "pd-editor"],
     lifecycleStageIds: ["collab-plaza-sourcing", "qa-rights-bom", "delivery-serial-ops"],
   },

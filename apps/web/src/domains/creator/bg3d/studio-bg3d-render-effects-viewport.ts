@@ -46,7 +46,7 @@ export function mountStudioBg3dRenderEffectsViewport(renderer: WebGLRenderer, sc
         if (alpha === 0) renderer.setClearColor(0, 0);
         renderer.clear(true, true, false); acquired.original.call(renderer, scene, camera);
         const depthTexture = depth?.render(renderer, scene, camera, width, height);
-        const processed = effects.render(renderer, source, camera, settings, depthTexture ?? null);
+        const processed = effects.render(renderer, source, camera, settings, depthTexture ?? null, scene);
         renderer.setViewport(viewport); renderer.setScissor(scissor); renderer.setScissorTest(scissorTest);
         renderer.autoClear = false; output.render(renderer, source, processed, 0, false);
         failed = false; lastError = null;

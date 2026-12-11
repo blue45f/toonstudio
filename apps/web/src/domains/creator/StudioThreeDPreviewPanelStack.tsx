@@ -449,7 +449,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
 
   const backgroundEditor = bg3dOpen ? (
     <StudioBackground3D
-      documentCanvasSize={studioPageCanvasSize(activePage)}
+      documentCanvasSize={activePage ? studioPageCanvasSize(activePage) : undefined}
       open={bg3dOpen}
       initialDataUrl={bg3dInitialDataUrl}
       initialScene={bg3dInitialScene}

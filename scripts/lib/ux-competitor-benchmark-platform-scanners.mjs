@@ -193,7 +193,7 @@ export function scanAxis7AllInOneCreativeDepth(root) {
     }),
     makeCheck({
       id: "eight-ai-creative-suites",
-      labelKo: "8대 AI 크리에이티브 스위트(Canva·Figma·Tooning·Plotr·Firefly·CSP·Krita·네이버) 통합",
+      labelKo: "제작용 AI 도구와 편집 패널 연결",
       maxPoints: 2.5,
       earnedPoints: round1((aiSuitePresent.length / aiSuiteFiles.length) * 2.0 + (aiSuiteWired ? 0.5 : 0)),
       evidence: `files=${aiSuitePresent.length}/${aiSuiteFiles.length}, lazyWired=${aiSuiteWired}`,

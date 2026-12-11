@@ -74,7 +74,7 @@ interface WorkbenchTabMeta {
   readonly groupKo: string;
 }
 const STUDIO_BG3D_WORKBENCH_TABS: readonly WorkbenchTabMeta[] = Object.freeze([
-  { id: "atmosphere", labelKo: "기상·하늘 미리보기", groupKo: "환경·VFX" },
+  { id: "atmosphere", labelKo: "기상·하늘 조명", groupKo: "환경·VFX" },
   { id: "particle-vfx", labelKo: "파티클 VFX", groupKo: "환경·VFX" },
   { id: "postprocess-vfx", labelKo: "심도·블룸·색 보정", groupKo: "환경·VFX" },
   { id: "halftone-screentone", labelKo: "스크린톤·망점", groupKo: "셰이더·재질" },
@@ -198,6 +198,7 @@ export function StudioBg3dAdvancedWorkbenchHub({
   onExportCurrentSceneGlb,
   onApplySceneCamera,
   onSyncSceneLineArt,
+  atmospherePorts,
 }: StudioBg3dAdvancedWorkbenchHubProps) {
   const t = useT();
   const bt = useBilingual("StudioBg3dAdvancedWorkbenchHub");
@@ -210,7 +211,7 @@ export function StudioBg3dAdvancedWorkbenchHub({
     || onExecuteSelectionArray
     || onBeginPrimitiveEdit
     || onApplyPrimitiveEdit
-    || onExportCurrentSceneGlb,
+    || onExportCurrentSceneGlb || atmospherePorts?.available,
   );
   const [activeTab, setActiveTab] = useState<StudioBg3dWorkbenchTabId>(defaultTab);
   const [groupFilter, setGroupFilter] = useState<string>("전체");
@@ -501,8 +502,7 @@ export function StudioBg3dAdvancedWorkbenchHub({
         {activeTab === "atmosphere" ? (
           <StudioBg3dAtmospherePanel
             disabled={disabled}
-            onPresetChange={(preset) => setLastActionSummary(bt(`기상 미리보기: ${preset.name}`, `Weather preview: ${preset.name}`))}
-            onSunAngleChange={(az, el) => setLastActionSummary(bt(`태양 미리보기: 방위 ${az}° / 고도 ${el}°`, `Sun preview: azimuth ${az}° / elevation ${el}°`))}
+            ports={atmospherePorts}
           />
         ) : null}
 

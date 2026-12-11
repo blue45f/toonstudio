@@ -161,6 +161,62 @@ async function expectCanvasFacts(editor, expected) {
   } finally { await canvas.dispose(); }
 }
 
+async function verifyMarkup(page, editor, profileKey, result, unmarked) {
+  const click = (name) => editor.getByRole("button", { name, exact: true }).click();
+  await click("화살표·테두리");
+  await click("화살표");
+  for (const [name, value] of [["시작 X", 15], ["시작 Y", 60], ["끝 X", 120], ["끝 Y", 60], ["선 굵기(px)", 5]]) {
+    await editor.getByLabel(name, { exact: true }).fill(String(value));
+  }
+  await capture(page, profileKey, "markup-preview", result);
+  await click("표시 적용");
+  const save = (suffix) => download(page, editor.getByRole("button", { name: "PNG 다운로드", exact: true }),
+    `${profileKey}-markup-${suffix}.png`);
+  const marked = await save("applied");
+  const pixels = await page.evaluate(async (data) => {
+    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: "image/png" }));
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width; canvas.height = image.height;
+      const ctx = canvas.getContext("2d"); ctx.drawImage(image, 0, 0);
+      return [60, 80].map((y) => Array.from(ctx.getImageData(50, y, 1, 1).data));
+    } finally { image.close(); }
+  }, marked.toString("base64"));
+  assert.deepEqual(pixels, [[225, 29, 72, 255], [59, 130, 246, 255]]);
+  await click("되돌리기");
+  assert.equal(sha256(await save("undone")), sha256(unmarked));
+  await click("다시 실행");
+  assert.equal(sha256(await save("redone")), sha256(marked));
+  await click("되돌리기");
+  result.actions.push({ action: "markup-export-undo-redo", pixels, sha256: sha256(marked) });
+}
+
+async function verifyRecipeReuse(page, recipes, outputs, profileKey, result) {
+  await recipes.getByText("부분 그래프 재사용", { exact: true }).click();
+  await recipes.getByLabel("저장할 마지막 단계", { exact: true }).selectOption("step-1");
+  const fragment = await download(page, recipes.getByRole("button", { name: "부분 그래프 내려받기", exact: true }),
+    `${profileKey}-fragment.json`);
+  const nodes = JSON.parse(fragment.toString()).nodes;
+  assert.deepEqual(nodes.map((node) => node.kind), ["input", "transform", "output"]);
+  assert.equal(nodes[1].operation.kind, "rotate");
+  await recipes.getByLabel("부분 그래프 JSON", { exact: true }).fill(fragment.toString());
+  await recipes.getByLabel("삽입할 위치", { exact: true }).selectOption("output");
+  await recipes.getByRole("button", { name: "부분 그래프 삽입", exact: true }).click();
+  assert.equal(await recipes.getByLabel("입력 연결 4", { exact: true }).inputValue(), "part-1");
+  const results = outputs.getByRole("button", { name: "내려받기", exact: true });
+  assert.equal(await results.count(), 1);
+  await capture(page, profileKey, "recipe-reuse", result);
+  await recipes.getByRole("button", { name: "선택 이미지 실행", exact: true }).click();
+  await results.nth(1).waitFor();
+  const sizes = [];
+  for (const index of [0, 1]) {
+    const file = await download(page, results.nth(index), `${profileKey}-reused-${index}.png`);
+    sizes.push([file.readUInt32BE(16), file.readUInt32BE(20)]);
+  }
+  assert.deepEqual(sizes.sort((a, b) => a[0] - b[0]), [[160, 320], [320, 160]]);
+  result.actions.push({ action: "recipe-fragment-reuse", nodes: nodes.length, sizes });
+}
+
 async function verifyBoardKeyboardPan(page, board, result) {
   const canvas = board.getByRole("region", { name: "보드 캔버스", exact: true });
   const zoom = board.getByLabel("확대", { exact: true });
@@ -216,12 +272,24 @@ async function runProfile(profile) {
   const navigationRequests = observeStudioPreviewNavigationRequests(page, base);
   result.navigationSettlements = navigationRequests.receipts;
   let phase = "initial-load";
+  let documentEpoch = 0;
+  const start = new WeakMap();
+  result.sceneArtRequests = [];
+  page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) documentEpoch += 1; });
+  page.on("request", (request) => {
+    const receipt = { startPhase: phase, documentEpoch, startedAt: Date.now() };
+    start.set(request, receipt);
+    const path = new URL(request.url()).pathname;
+    if (request.resourceType() === "image" && path.startsWith("/assets/studio/generated-backgrounds/")) {
+      result.sceneArtRequests.push({ ...receipt, path });
+    }
+  });
   page.setDefaultTimeout(20000);
   page.on("console", (message) => { if (message.type() === "error") result.consoleErrors.push({ message: message.text().slice(0, 1200), url: message.location().url }); });
   page.on("pageerror", (error) => result.pageErrors.push(error.message.slice(0, 1500)));
   page.on("response", (response) => { if (response.status() >= 400) result.failedResponses.push({ path: new URL(response.url()).pathname, status: response.status(), method: response.request().method() }); });
   page.on("requestfailed", (request) => result.failedRequests.push({ path: new URL(request.url()).pathname, error: request.failure()?.errorText,
-    resourceType: request.resourceType(), phase }));
+    resourceType: request.resourceType(), ...start.get(request), phase, failedDocumentEpoch: documentEpoch }));
   try {
     log(`${profileKey}: 실제 route를 여는 중`);
     await page.goto(base + route, { waitUntil: "domcontentloaded", timeout: 120000 });
@@ -263,6 +331,7 @@ async function runProfile(profile) {
     await editor.getByRole("button", { name: "편집 결과 보기", exact: true }).click();
     await expectCanvasFacts(editor, { width: 160, height: 320, pixel: [59, 130, 246, 255] });
     result.actions.push({ action: "rotate-undo-redo-original-compare-png-export", originalSha256: sourceHash, exportedSha256: sha256(png), width: 160, height: 320 });
+    await verifyMarkup(page, editor, profileKey, result, png);
     await editor.getByRole("button", { name: "보드에 추가", exact: true }).click();
     await editor.getByRole("status").filter({ hasText: "편집 결과를 보드에 저장했어요." }).waitFor();
     await ready(workspace);
@@ -288,6 +357,16 @@ async function runProfile(profile) {
     assert.equal(before.assets.length, 1); assert.equal(before.items.length, 3);
     assert.equal(before.items.find((item) => item.kind === "note").x, 33);
     assert.equal(before.items.find((item) => item.kind === "note").comments[0].text, "로컬 저장과 복원 확인");
+    const search = board.getByRole("searchbox", { name: "보드 항목과 댓글 검색", exact: true });
+    await search.fill("로컬 저장과 복원 확인");
+    await board.getByRole("button", { name: "다음 검색 결과", exact: true }).click();
+    await board.getByText("일치하는 항목 1/1 · 댓글 1", { exact: true }).waitFor();
+    assert.equal(await board.getByLabel("내용", { exact: true }).inputValue(), "브라우저 검증 메모");
+    assert.equal(await board.locator("mark").textContent(), "로컬 저장과 복원 확인");
+    await board.getByRole("button", { name: "보드 검색어 지우기", exact: true }).click();
+    assert.equal(await search.inputValue(), "");
+    assert.equal(await board.getByLabel("X", { exact: true }).inputValue(), "33");
+    result.actions.push({ action: "board-search-comment", matched: 1, cleared: true, positionPreserved: true });
     await capture(page, profileKey, "board", result);
     phase = "storage-before-reload";
     const storageReceipt = await prepareCreativeStorageBrowser(page, { sourceData, profileKey });
@@ -295,8 +374,28 @@ async function runProfile(profile) {
     phase = "board-before-reload";
     await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
     phase = "board-reload";
-    await page.reload({ waitUntil: "domcontentloaded" }); await workspace.waitFor(); await ready(workspace);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    phase = "board-hydration";
+    await workspace.waitFor(); await ready(workspace);
+    phase = "board-after-hydration";
+    await navigationRequests.settle(phase, { timeoutMs: 20000, quietMs: 250 });
+    const scene = await page.evaluate(() => {
+      const shell = document.querySelector(".workspace-shell, .workspace-focused-shell");
+      const root = document.documentElement;
+      return { enabled: root.dataset.workspaceSceneArt === "on", district: root.dataset.campusDistrict,
+        shell: shell?.classList.contains("workspace-focused-shell") ? "focused" : shell ? "workspace" : null,
+        content: shell ? getComputedStyle(shell, "::before").content : null,
+        background: shell ? getComputedStyle(shell, "::before").backgroundImage : null };
+    });
+    result.actions.push({ action: "workspace-scene-art-after-reload", ...scene });
+    assert.equal(scene.enabled, false);
+    if (scene.shell) {
+      assert.equal(scene.content, "none", "꺼진 장면 배경은 가상 요소도 만들지 않습니다.");
+      assert.equal(scene.background, "none", "꺼진 장면 배경에는 테마의 이미지 URL도 적용되지 않습니다.");
+    }
+    phase = "storage-after-reload";
     result.actions.push(await verifyCreativeStorageBrowser(page, { sourceData, receipt: storageReceipt }));
+    phase = "board-export-restored";
     const after = JSON.parse((await download(page, workspace.getByRole("button", { name: "보드 내보내기", exact: true }), `${profileKey}-board-restored.json`)).toString());
     assert.deepEqual(after, before);
     // 새 문서에서 보드 탭을 실제로 열고, 저장한 이미지가 화면에서 디코딩 가능한지 확인한다.
@@ -327,7 +426,24 @@ async function runProfile(profile) {
     const recipePng = await download(page, outputs.getByRole("button", { name: "내려받기", exact: true }), `${profileKey}-recipe.png`);
     assert.equal(recipePng.readUInt32BE(16), 320); assert.equal(recipePng.readUInt32BE(20), 160);
     result.actions.push({ action: "recipe-actual-raster-download", width: 320, height: 160, sha256: sha256(recipePng) });
+    const intermediates = recipes.locator("details").filter({ hasText: "완료한 중간 단계" });
+    assert.equal(await intermediates.evaluate((node) => node.open), false);
     await capture(page, profileKey, "recipes", result);
+    phase = "recipe-intermediates";
+    await intermediates.locator("summary").click();
+    assert.equal(await intermediates.evaluate((node) => node.open), true);
+    const preview = intermediates.getByRole("img", { name: / · step-1$/u });
+    await preview.scrollIntoViewIfNeeded();
+    await preview.waitFor({ state: "visible" });
+    const size = await preview.evaluate(async (image) => {
+      await image.decode();
+      return { width: image.naturalWidth, height: image.naturalHeight };
+    });
+    assert.deepEqual(size, { width: 320, height: 160 }, "회전 단계 미리보기와 내려받은 PNG의 크기가 같아야 합니다.");
+    result.actions.push({ action: "recipe-intermediate-preview", ...size });
+    await capture(page, profileKey, "recipe-intermediates", result);
+    phase = "recipe-reuse";
+    await verifyRecipeReuse(page, recipes, outputs, profileKey, result);
     phase = "mask-edit";
     await verifyCreativeMaskControls(page, sourceBytes, capture, profileKey, result, output);
     phase = "lineart-handoff";
@@ -341,6 +457,13 @@ async function runProfile(profile) {
     result.functionalPass = true;
   } catch (error) {
     result.error = error.stack || String(error);
+    result.imageReadiness = await page.evaluate(() => [...document.images].map((image) => {
+      const rect = image.getBoundingClientRect();
+      return { alt: image.alt, loading: image.loading, complete: image.complete, naturalWidth: image.naturalWidth,
+        naturalHeight: image.naturalHeight, visible: image.checkVisibility({ visibilityProperty: true }),
+        rect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width, height: rect.height },
+        detailsOpen: image.closest("details")?.open ?? null };
+    })).catch((cause) => [{ diagnosticError: cause.message }]);
     log(`${profileKey} 실패: ${error.message}`);
     await page.screenshot({ path: join(output, `${profileKey}-failure.png`), fullPage: true }).catch((cause) => { result.screenshotError = cause.message; });
     result.visibleText = (await page.locator("body").innerText().catch(() => "본문을 읽지 못했어요.")).slice(0, 8000);

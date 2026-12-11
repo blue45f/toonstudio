@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { layeredTestDatabase } from "./__tests__/layered-stage-storage-fixture";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -15,8 +15,8 @@ import { StudioScenarioNodeWorkbench } from "../motion-webtoon/StudioScenarioNod
 import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
 import { getProductStudioPaletteSqliteRepository } from "../studio-palette-sqlite-repository";
 import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
-import { loadDocumentLayerRecipes, mergeDocumentLayerRecipes } from "./layered-stage-comfy-recipe-store";
-import { LayeredStageCollabAndGuideControls } from "./LayeredStageCollabAndGuideControls";
+import { loadDocumentLayerRecipes, mergeDocumentLayerRecipes, saveLayerComfyRecipe, type LayerComfyRecipeMap } from "./layered-stage-comfy-recipe-store";
+import { LayeredStageCollabAndGuideControls, type LayeredStageCollabAndGuideControlsProps } from "./LayeredStageCollabAndGuideControls";
 import { serializeStudioCollabPaletteRecipeBundleJson } from "./studio-collab-palette-recipe-bundle";
 
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({
@@ -89,6 +89,7 @@ describe("스튜디오 5대 고도화 실배선 UI 통합 테스트", () => {
     render(
       <LayeredStageCollabAndGuideControls
         actorId="ui-wave-tester"
+        documentIdentity="review-document"
         doc={doc}
         moodId="sunlit-station"
         selectedColorHex="#232128"
@@ -202,6 +203,7 @@ describe("스튜디오 5대 고도화 실배선 UI 통합 테스트", () => {
     const onError = vi.fn();
     render(<LayeredStageCollabAndGuideControls
       actorId={null}
+      documentIdentity="invalid-color-document"
       doc={createInitialWorkbenchState(512, 512)}
       moodId="sunlit-station"
       selectedColorHex="broken"
@@ -271,5 +273,199 @@ describe("스튜디오 5대 고도화 실배선 UI 통합 테스트", () => {
       screen.getByTestId("scenario-workbench-status").textContent,
     ).toContain("모션 더빙 SubRip(.srt) 자막");
     revokeSpy.mockRestore();
+  });
+});
+
+let restoreDocumentSequence = 0;
+
+function restoreBundleJson(recipe: LayerComfyRecipeMap[string]): string {
+  return serializeStudioCollabPaletteRecipeBundleJson({
+    documentId: "source-collab-document",
+    documentTitle: "공유 팔레트",
+    palette: { name: "공유 팔레트", colors: [{ name: "펜 잉크", hex: "#123456" }] },
+    layerRecipes: { "imported-layer": recipe },
+    commercialRightsLedger: [],
+  }).jsonText;
+}
+
+function restoreFixture() {
+  const seed = createInitialWorkbenchState(4, 4);
+  const doc = {
+    ...seed, activeLayerId: "imported-layer",
+    layers: seed.layers.map((layer) => layer.id === seed.activeLayerId ? { ...layer, id: "imported-layer" } : layer),
+    documentId: `deferred-restore-${++restoreDocumentSequence}`,
+  };
+  const recipe: LayerComfyRecipeMap[string] = {
+    templateId: "controlnet-ipadapter-hybrid",
+    seed: 101,
+    checkpointName: "test-checkpoint.safetensors",
+    controlNetName: "control_v11p_sd15_lineart",
+    guideImageName: "perspective-guide.png",
+    faceReferenceImageName: "face-reference.png",
+    wanUnetName: "",
+    promptFingerprint: "deferred-restore-prompt",
+    imageContentHash: "0123456789abcdef",
+    capturedAtIso: "2026-12-09T02:30:00.000Z",
+  };
+  const props: LayeredStageCollabAndGuideControlsProps = {
+    actorId: "restore-artist-a",
+    doc,
+    documentIdentity: `${doc.documentId}:initial`,
+    moodId: "sunlit-station",
+    selectedColorHex: "#232128",
+    balloonSafeZoneLayout: "none",
+    layerRecipes: {},
+    locked: false,
+    hydrating: false,
+    buttonClass: "btn",
+    onDownloadBlob: vi.fn(),
+    onRestoreRecipes: vi.fn(),
+    onSelectColorHex: vi.fn(),
+    onNotice: vi.fn(),
+    onError: vi.fn(),
+  };
+  const storageKey = `ts_layered_comfy_recipes:${encodeURIComponent(props.actorId ?? "guest")}:${encodeURIComponent(doc.documentId)}`;
+  return { props, recipe, storageKey, json: restoreBundleJson(recipe) };
+}
+
+function deferredBundleFile(name = "deferred.json") {
+  let resolveText: (text: string) => void = () => { throw new Error("파일 읽기가 준비되지 않았어요."); };
+  let rejectText: (cause: unknown) => void = () => { throw new Error("파일 읽기가 준비되지 않았어요."); };
+  const promise = new Promise<string>((resolve, reject) => { resolveText = resolve; rejectText = reject; });
+  const file = new File([], name, { type: "application/json" });
+  const read = vi.fn(() => promise);
+  Object.defineProperty(file, "text", { value: read });
+  return { file, promise, read, resolve: (text: string) => resolveText(text), reject: (cause: unknown) => rejectText(cause) };
+}
+
+function selectBundle(file: File): void {
+  fireEvent.change(screen.getByTestId("layered-import-collab-bundle-input"), { target: { files: [file] } });
+}
+
+describe("지연된 협업 번들 복원의 문서·계정·실행 경계", () => {
+  it.each([
+    "actor", "document", "identity", "lock", "hydrating", "unmount",
+    "actor-roundtrip", "document-roundtrip", "identity-roundtrip", "lock-roundtrip",
+  ] as const)("%s 전환 뒤 늦게 읽힌 번들은 저장·색상·상태를 바꾸지 않는다", async (change) => {
+    const f = restoreFixture();
+    const view = render(<LayeredStageCollabAndGuideControls {...f.props} />);
+    const reading = deferredBundleFile();
+    selectBundle(reading.file);
+    expect(reading.read).toHaveBeenCalledOnce();
+
+    if (change === "unmount") view.unmount();
+    else {
+      const next = change.startsWith("actor") ? { ...f.props, actorId: "restore-artist-b" }
+        : change.startsWith("document") ? { ...f.props, doc: { ...f.props.doc, documentId: `${f.props.doc.documentId}-next` }, documentIdentity: "next-document" }
+          : change.startsWith("identity") ? { ...f.props, documentIdentity: `${f.props.documentIdentity}:replaced` }
+            : change === "hydrating" ? { ...f.props, hydrating: true }
+              : { ...f.props, locked: true };
+      view.rerender(<LayeredStageCollabAndGuideControls {...next} />);
+      if (change.endsWith("-roundtrip")) view.rerender(<LayeredStageCollabAndGuideControls {...f.props} />);
+    }
+
+    await act(async () => { reading.resolve(f.json); await reading.promise; });
+
+    expect(localStorage.getItem(f.storageKey)).toBeNull();
+    expect(screen.queryByRole("region", { name: "가져올 협업 내용" })).toBeNull();
+    expect(await loadDocumentLayerRecipes(f.props.actorId, f.props.doc.documentId)).toEqual({});
+    expect(await loadDocumentLayerRecipes("restore-artist-b", f.props.doc.documentId)).toEqual({});
+    expect(await loadDocumentLayerRecipes(f.props.actorId, `${f.props.doc.documentId}-next`)).toEqual({});
+    expect(f.props.onRestoreRecipes).not.toHaveBeenCalled();
+    expect(f.props.onSelectColorHex).not.toHaveBeenCalled();
+    expect(f.props.onNotice).not.toHaveBeenCalled();
+    expect(f.props.onError).not.toHaveBeenCalled();
+  });
+
+  it("같은 원고를 편집하는 동안 추가된 최신 레시피를 보존하고 검토 뒤 일치 항목만 명시적으로 복원한다", async () => {
+    const f = restoreFixture();
+    const original = await saveLayerComfyRecipe(f.props.actorId, f.props.doc.documentId, "kept-layer", { ...f.recipe, seed: 201 });
+    const view = render(<LayeredStageCollabAndGuideControls {...f.props} layerRecipes={original} />);
+    const reading = deferredBundleFile();
+    selectBundle(reading.file);
+    const latest = await saveLayerComfyRecipe(f.props.actorId, f.props.doc.documentId, "late-layer", { ...f.recipe, seed: 202 });
+    view.rerender(<LayeredStageCollabAndGuideControls {...f.props}
+      doc={{ ...f.props.doc, title: "파일을 읽는 동안 편집한 원고" }} layerRecipes={latest} />);
+    await act(async () => { reading.resolve(f.json); await reading.promise; });
+    await screen.findByRole("region", { name: "가져올 협업 내용" });
+    expect(await loadDocumentLayerRecipes(f.props.actorId, f.props.doc.documentId)).toEqual(latest);
+    expect(f.props.onRestoreRecipes).not.toHaveBeenCalled();
+    expect(f.props.onSelectColorHex).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "첫 색을 펜에 적용" }));
+    fireEvent.click(screen.getByRole("button", { name: "일치하는 레시피 복원" }));
+    const expected = { ...latest, "imported-layer": f.recipe };
+    await waitFor(() => expect(f.props.onRestoreRecipes).toHaveBeenCalledOnce());
+    expect(f.props.onRestoreRecipes).toHaveBeenLastCalledWith(expected);
+    expect(await loadDocumentLayerRecipes(f.props.actorId, f.props.doc.documentId)).toEqual(expected);
+    expect(f.props.onSelectColorHex).toHaveBeenCalledWith("#123456");
+    expect(f.props.onError).not.toHaveBeenCalled();
+  });
+
+  it("검토 중 같은 레이어에 다른 레시피가 저장되면 새 기록을 덮어쓰지 않는다", async () => {
+    const f = restoreFixture();
+    render(<LayeredStageCollabAndGuideControls {...f.props} />);
+    const reading = deferredBundleFile();
+    selectBundle(reading.file);
+    const latest = await saveLayerComfyRecipe(f.props.actorId, f.props.doc.documentId, "imported-layer", { ...f.recipe, seed: 203 });
+    await act(async () => { reading.resolve(f.json); await reading.promise; });
+    fireEvent.click(await screen.findByRole("button", { name: "일치하는 레시피 복원" }));
+    await waitFor(() => expect(f.props.onError).toHaveBeenCalledWith(expect.stringMatching(/서로 다른/u)));
+    expect(f.props.onRestoreRecipes).not.toHaveBeenCalled();
+    expect(await loadDocumentLayerRecipes(f.props.actorId, f.props.doc.documentId)).toEqual(latest);
+  });
+
+  it("두 번째 선택 파일이 먼저 끝나면 첫 번째 파일의 늦은 완료는 덮어쓰지 않는다", async () => {
+    const f = restoreFixture();
+    render(<LayeredStageCollabAndGuideControls {...f.props} />);
+    const first = deferredBundleFile("first.json"), second = deferredBundleFile("second.json");
+    selectBundle(first.file);
+    selectBundle(second.file);
+    const latestRecipe = { ...f.recipe, seed: 303 };
+    await act(async () => { second.resolve(restoreBundleJson(latestRecipe)); await second.promise; });
+    await act(async () => { first.resolve(f.json); await first.promise; });
+
+    const expected = { "imported-layer": latestRecipe };
+    const restore = await screen.findByRole("button", { name: "일치하는 레시피 복원" });
+    expect(f.props.onNotice).toHaveBeenCalledOnce();
+    expect(f.props.onRestoreRecipes).not.toHaveBeenCalled();
+    fireEvent.click(restore);
+    await waitFor(() => expect(f.props.onRestoreRecipes).toHaveBeenCalledOnce());
+    expect(await loadDocumentLayerRecipes(f.props.actorId, f.props.doc.documentId)).toEqual(expected);
+    expect(f.props.onRestoreRecipes).toHaveBeenLastCalledWith(expected);
+    expect(f.props.onNotice).toHaveBeenCalledTimes(2);
+    expect(f.props.onError).not.toHaveBeenCalled();
+  });
+
+  it.each(["document", "unmount"] as const)("%s 전환 뒤 늦은 파일 읽기 실패는 이전 오류를 발표하지 않는다", async (change) => {
+    const f = restoreFixture();
+    const view = render(<LayeredStageCollabAndGuideControls {...f.props} />);
+    const reading = deferredBundleFile();
+    selectBundle(reading.file);
+    if (change === "unmount") view.unmount();
+    else view.rerender(<LayeredStageCollabAndGuideControls {...f.props} documentIdentity="replacement-document" />);
+    await act(async () => {
+      reading.reject(new Error("이전 파일을 읽지 못했어요."));
+      await reading.promise.catch(() => undefined);
+    });
+    expect(await loadDocumentLayerRecipes(f.props.actorId, f.props.doc.documentId)).toEqual({});
+    expect(f.props.onRestoreRecipes).not.toHaveBeenCalled();
+    expect(f.props.onSelectColorHex).not.toHaveBeenCalled();
+    expect(f.props.onNotice).not.toHaveBeenCalled();
+    expect(f.props.onError).not.toHaveBeenCalled();
+  });
+
+  it("현재 원고에서 시작한 파일 읽기 실패는 오류를 정상 안내한다", async () => {
+    const f = restoreFixture();
+    render(<LayeredStageCollabAndGuideControls {...f.props} />);
+    const reading = deferredBundleFile();
+    selectBundle(reading.file);
+    await act(async () => {
+      reading.reject(new Error("현재 파일을 읽지 못했어요."));
+      await reading.promise.catch(() => undefined);
+    });
+    expect(f.props.onError).toHaveBeenCalledOnce();
+    expect(f.props.onError).toHaveBeenCalledWith("현재 파일을 읽지 못했어요.");
+    expect(f.props.onRestoreRecipes).not.toHaveBeenCalled();
+    expect(await loadDocumentLayerRecipes(f.props.actorId, f.props.doc.documentId)).toEqual({});
   });
 });

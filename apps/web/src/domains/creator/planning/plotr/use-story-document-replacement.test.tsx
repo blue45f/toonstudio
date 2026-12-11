@@ -2,19 +2,12 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlotrDocumentState } from "./plotr-types";
+import { createEmptyPlotrDocument } from "./plotr-device-store";
 import { useStoryDocumentReplacement } from "./use-story-document-replacement";
 
 const backup = vi.hoisted(() => ({ save: vi.fn(), read: vi.fn() }));
 vi.mock("./story-document-history", () => ({ saveStoryDocumentBackup: backup.save, readStoryDocumentBackup: backup.read }));
-vi.mock("./story-document-validation", () => ({ storyDocumentContentKey: (document: PlotrDocumentState) => JSON.stringify(document) }));
-const original: PlotrDocumentState = {
-  schemaVersion: 1, projectId: "project-a", title: "기존 원고", templateId: null, format: "webtoon", inputMode: "script", rawScript: "원래 대본", assets: [], cuts: [], customStylePresets: [],
-  helper: { genre: "", targetReader: "", mood: "", scope: "oneshot", length: "short", trendTags: [], logline: "", worldSettingNote: "" },
-  artStyle: { presetId: "anime", labelKo: "화풍", lineWeight: 1, proportionStyle: "webtoon", coloringTone: "cel", textureGrain: 0, backgroundAtmosphere: "" },
-  panelBorderEnabled: true, panelBorderWidthPx: 3, scenes: [], sceneSnapshots: [], codexEntries: [],
-  subwayTimeline: { id: "timeline", title: "타임라인", tracks: [], events: [], mapPins: [] },
-  spatialBoard: { rootBoardId: "root", boards: {}, nodes: [], arrows: [] }, updatedAtIso: "2026-12-10T00:00:00Z",
-};
+const original = { ...createEmptyPlotrDocument("project-a"), rawScript: "원래 대본" };
 beforeEach(() => { backup.save.mockReset().mockResolvedValue(undefined); backup.read.mockReset().mockResolvedValue(original); });
 afterEach(cleanup);
 
@@ -47,7 +40,7 @@ describe("파일 적용과 원본 백업의 경계", () => {
     await act(async () => { finish?.(); expect(await result).toBe(false); });
     expect(commit).not.toHaveBeenCalled();
     current = true;
-    await act(async () => { expect(await hook.result.current.replace((before) => before, () => current)).toBe(true); });
+    await act(async () => { expect(await hook.result.current.replace((before) => ({ ...before, rawScript: "다시 불러온 대본" }), () => current)).toBe(true); });
   });
 
   it("시작 전에 무효한 대상은 백업도 변경도 하지 않는다", async () => {

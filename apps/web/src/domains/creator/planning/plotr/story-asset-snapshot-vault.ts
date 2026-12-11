@@ -3,12 +3,13 @@
  *
  * - 소재 외형 메모나 참조 이미지가 이미 존재하면 일괄 조립·가져오기에서 덮어쓰지 않는다.
  * - 외형을 수정하거나 비우기 직전의 원본 스냅샷을 30일간 보관해
- *   언제든 '원래 외형 복원' 1클릭으로 되돌릴 수 있게 한다.
+ *   저장에 성공한 경우 보관 기한 안에 복원을 지원한다. 원고에 포함된 사본은 별개다.
  * - 기기 내장 SQLite/OPFS 저장소를 우선 사용하고, 미지원 환경에서는
  *   세션 저장소와 메모리 캐시로 안전하게 폴백한다.
  */
 import { acquireStudioLocalDatabase } from "../../studio-local-database-runtime";
 
+// 이미지 휴지통과 같은 복구 기간을 유지한다. 원고 자체를 만료 처리하지 않는다.
 export const MAX_RETENTION_DAYS = 30;
 export const MAX_RETENTION_MS = MAX_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 

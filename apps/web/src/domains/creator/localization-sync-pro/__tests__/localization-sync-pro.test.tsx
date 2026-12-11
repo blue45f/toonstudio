@@ -34,6 +34,7 @@ import {
 } from "../mantra-letr-localization-engine";
 import {
   SYNC_STUDIO_SURFACES,
+  SYNC_SURFACE_DESCRIPTORS,
   addReviewCommentPin,
   computeAvatarDistance,
   computeRetryBackoffMs,
@@ -398,6 +399,7 @@ describe("T-036 · T-043 · 4대 스튜디오 오프라인 우선 동기화 브�
   it("23. 오프라인 중에도 Plotr·Tooning Plus·Character Chat·Virtual Studio 변경을 로컬에 즉시 기록한다", async () => {
     const store = createMemorySnapshotStore();
     const bridge = createOfflineFirstSyncBridge("proj-w10", { store, initialNetwork: "offline" });
+    expect(SYNC_SURFACE_DESCRIPTORS.plotr).toMatchObject({ id: "plotr", labelKo: "콘티 문서" });
 
     for (const surface of SYNC_STUDIO_SURFACES) {
       bridge.enqueueLocalMutation({ surface, entityId: "item-1", patch: { rev: 1, ok: true }, nowMs: 1000 });

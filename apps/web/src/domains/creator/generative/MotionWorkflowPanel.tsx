@@ -209,7 +209,7 @@ function MotionWorkflowSession({ ownerId, projectId, onPrepare, onGenerated, rep
   };
   return <section aria-label={t("제작 흐름", "Production workflow")} aria-busy={busy} className="min-w-0 space-y-5 rounded-3xl border border-line bg-panel p-4 text-fg [word-break:keep-all] sm:p-6">
     <header className="space-y-2"><h2 className="text-xl font-bold">{t("제작 흐름", "Production workflow")}</h2><p className="text-sm leading-6 text-fg-2">{t("장면 설명과 원본, 생성·편집·내보내기를 연결해 작업 순서를 설계합니다.", "Connect prompts, sources, generation, editing and export to plan your sequence.")}</p>
-      <p className="text-sm leading-6 text-fg-2">{t("전체 흐름 자동 실행은 아직 지원하지 않아요. 계획한 단계는 워크벤치에서 하나씩 확인하고 실행할 수 있어요.", "Automatic execution of the entire workflow is not available yet. Review and run each supported step in the workbench.")}</p></header>
+      <p className="text-sm leading-6 text-fg-2">{t("워크벤치에서 한 단계씩 실행하거나 글로 영상 만들기와 편집을 연결한 2~4단계를 저장한 뒤 연속 실행할 수 있어요.", "Run one step in the workbench or save a sequence of two to four steps from text generation to video edits and review it before running.")}</p></header>
     <div className="space-y-3 rounded-2xl border border-line bg-card p-3">
       <label htmlFor={id + "-title"} className="block text-sm font-semibold">{t("흐름 제목", "Workflow title")}<input id={id + "-title"} className={FIELD + " mt-1"} value={graph.title} maxLength={120} disabled={reading} onChange={(event) => change({ ...graph, title: event.target.value }, [])} /></label>
       <div className="flex flex-wrap gap-2"><button type="button" className={BUTTON} disabled={busy || !storageReady || !validation.ok} onClick={() => void save()}>{t("현재 흐름 저장", "Save current workflow")}</button>

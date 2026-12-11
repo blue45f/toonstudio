@@ -227,8 +227,6 @@ async function waitForStoredDocument(page, predicate, timeoutMs = 90000) {
 }
 
 async function runTrashWorkflow(page) {
-  const scope = await page.evaluate(() => window.storyWorkbenchFixture.trashScope);
-  report.trashScope = scope;
   const readDocument = () => page.evaluate(() => window.storyWorkbenchFixture.sqlDocument());
   const readArchive = () => page.evaluate(() => window.storyWorkbenchFixture.readTrash());
   const saved = () => page.locator('[data-testid="story-save-state"][data-state="saved"]').waitFor({ timeout: 90000 });
@@ -237,7 +235,10 @@ async function runTrashWorkflow(page) {
   const rows = archive.locator(":scope > div > ul > li");
   const preview = archive.getByRole("region", { name: "보관 원본 미리보기", exact: true });
   const openArchive = async () => { await summary.waitFor(); if (await archive.getAttribute("open") === null) await summary.click(); await rows.nth(3).waitFor(); };
+  // 네트워크가 유휴 상태가 되어도 SQLite 초기화와 첫 저장이 끝나지 않았을 수 있다.
   await saved();
+  const scope = await page.evaluate(() => window.storyWorkbenchFixture.trashScope);
+  report.trashScope = scope;
   const before = await readDocument(); const initial = await readArchive();
   const initialRuntime = await page.evaluate(() => window.storyWorkbenchFixture.runtime);
   const source = before.cuts[0];

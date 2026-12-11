@@ -26,6 +26,15 @@ export function registerStudioBg3dDepthExcludedObject(object: THREE.Object3D | n
 /** Temporarily hides registered viewport helpers while a renderer submits its capture passes. */
 export function hideStudioBg3dCaptureExcludedObjects(scene: THREE.Scene): () => void {
   const restoreScope = applyStudioBg3dOutputObjectScope(scene);
+  const restoreHelpers = hideStudioBg3dCaptureHelpers(scene);
+  return () => {
+    restoreHelpers();
+    restoreScope();
+  };
+}
+
+/** 라이브 마스크는 진행 중인 비동기 출력의 선택 범위를 새로 적용하지 않는다. */
+export function hideStudioBg3dCaptureHelpers(scene: THREE.Scene): () => void {
   const previousVisibility: Array<{ object: THREE.Object3D; visible: boolean }> = [];
   scene.traverse((object) => {
     if (!captureExcludedObjects.has(object)) return;
@@ -34,7 +43,6 @@ export function hideStudioBg3dCaptureExcludedObjects(scene: THREE.Scene): () => 
   });
   return () => {
     for (const { object, visible } of previousVisibility) object.visible = visible;
-    restoreScope();
   };
 }
 

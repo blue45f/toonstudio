@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { easyComicOriginSchema } from "../easy-comic/easy-comic-project-model";
 
 import {
   GENERATION_QUALITY_TIERS,
@@ -86,7 +87,7 @@ export function importLayeredPsdIntoWorkbench(
   validateWorkbenchLayers(layers);
   if (!active) throw new Error("가져올 레이어나 폴더가 없어요.");
   return {
-    ...previous, title: fileName.replace(/\.(psd|psb)$/iu, ""),
+    ...previous, easyComicOrigin: undefined, title: fileName.replace(/\.(psd|psb)$/iu, ""),
     canvasWidth: decoded.canvasWidth, canvasHeight: decoded.canvasHeight,
     layers, activeLayerId: active.id, activeStage: active.stage,
     lastSavedAtIso: null,
@@ -140,6 +141,7 @@ const serializedLayerSchema = z.discriminatedUnion("kind", [
 ]);
 const payloadSchema = z.object({
   version: z.literal(2),
+  easyComicOrigin: easyComicOriginSchema.optional(),
   layerRecipes: z.unknown().optional(),
   storageRevision: z.string().uuid().optional(),
   documentId: z.string().min(1).max(100),
@@ -166,6 +168,7 @@ export function serializeWorkbench(state: WorkbenchDocumentState, savedAt: strin
   validateWorkbenchDimensions(state.canvasWidth, state.canvasHeight);
   validateWorkbenchLayers(state.layers);
   validateCharacterImages(state.characters);
+  if (state.easyComicOrigin !== undefined) easyComicOriginSchema.parse(state.easyComicOrigin);
   return {
     ...state, version: 2 as const, lastSavedAtIso: savedAt,
     ...(state.layerRecipes === undefined ? {} : { layerRecipes: validateLayerComfyRecipeMap(state.layerRecipes) }),

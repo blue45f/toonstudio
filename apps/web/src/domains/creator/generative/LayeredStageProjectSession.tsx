@@ -1,15 +1,31 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useInRouterContext, useSearchParams } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { LayeredStageWorkbenchActivity } from "./StudioLayeredStageWorkbench";
 
 type Props = {
   readonly documentId: string;
   readonly onActivityChange?: ((activity: LayeredStageWorkbenchActivity) => void) | undefined;
-  readonly children: (active: string, pending: boolean, report: (activity: LayeredStageWorkbenchActivity) => void) => ReactNode;
+  readonly children: (active: string, pending: boolean, report: (activity: LayeredStageWorkbenchActivity) => void, comicHandoffId?: string) => ReactNode;
 };
 
+export function LayeredStageProjectSession(props: Props) {
+  return useInRouterContext() ? <RoutedSession {...props} /> : <DocumentSession {...props} />;
+}
+
+function RoutedSession(props: Props) {
+  const [params] = useSearchParams();
+  const requested = params.get("document");
+  const invalid = Boolean(requested && !/^easy-comic-cut-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/u.test(requested));
+  return <DocumentSession {...props} documentId={requested || props.documentId}
+    invalid={invalid} comicHandoffId={requested && !invalid ? params.get("comicHandoff") ?? undefined : undefined} />;
+}
+
 /** 같은 계정 안에서 주소가 바뀌어도 이전 원고의 저장·가져오기가 끝날 때까지 편집기를 보존한다. */
-export function LayeredStageProjectSession({ documentId, onActivityChange, children }: Props) {
+function DocumentSession({ documentId, onActivityChange, children, invalid, comicHandoffId }: Props & {
+  readonly invalid?: boolean;
+  readonly comicHandoffId?: string;
+}) {
   const bt = useBilingual("StudioLayeredStageWorkbench");
   const [active, setActive] = useState(documentId);
   const [busy, setBusy] = useState(false);
@@ -29,6 +45,7 @@ export function LayeredStageProjectSession({ documentId, onActivityChange, child
       setActive(documentId);
     }
   }, [documentId, pending, busy, failed]);
+  if (!pending && invalid) return <p role="alert">{bt("컷 전용 원고 주소가 올바르지 않아요.", "The panel document address is invalid.")}</p>;
   return <>
     {pending && <div role="status" className="mb-3 rounded-xl border border-line bg-card p-3 text-sm text-fg">
       {failed ? bt("이전 작품의 원고를 저장하지 못했어요. 아래 원고를 PSD로 보관하거나 저장을 다시 시도해 주세요.",
@@ -43,6 +60,6 @@ export function LayeredStageProjectSession({ documentId, onActivityChange, child
           }
         }}>{bt("저장하지 않고 작품 전환", "Switch without saving")}</button>}
     </div>}
-    {children(active, pending, report)}
+    {children(active, pending, report, pending ? undefined : comicHandoffId)}
   </>;
 }

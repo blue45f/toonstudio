@@ -15,6 +15,7 @@ const { validateBytes } = createRequire(import.meta.url)("gltf-validator") as {
 
 const directory = path.resolve("apps/web/public/assets/studio/cc0-20260906");
 const results: unknown[] = [];
+let verifiedModels = 0;
 for (const asset of STUDIO_MARKETPLACE_CC0_ASSETS) {
   const file = path.resolve(directory, asset.path);
   assert(file.startsWith(directory + path.sep));
@@ -34,8 +35,9 @@ for (const asset of STUDIO_MARKETPLACE_CC0_ASSETS) {
   assert(admission.ok, `${asset.id}: production mobile admission rejected`);
   const validation = await validateBytes(new Uint8Array(bytes), { uri: asset.path, maxIssues: 100 });
   assert.equal(validation.issues.numErrors, 0, `${asset.id}: invalid GLB`);
+  verifiedModels += 1;
   results.push({ id: asset.id, sha256: asset.sha256, admission: summarizeVerifiedGlbAdmission(admission), issues: validation.issues });
 }
 await mkdir("artifacts/market-cc0", { recursive: true });
-await writeFile("artifacts/market-cc0/verified-files.json", JSON.stringify({ checked: results.length, results }, null, 2));
-console.log(`Verified ${results.length} pinned files and six production-admitted GLB models.`);
+await writeFile("artifacts/market-cc0/verified-files.json", JSON.stringify({ checked: results.length, verifiedModels, results }, null, 2));
+console.log(`Verified ${results.length} pinned files and ${verifiedModels} production-admitted GLB models.`);

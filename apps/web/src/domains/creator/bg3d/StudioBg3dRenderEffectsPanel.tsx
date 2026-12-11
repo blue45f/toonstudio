@@ -46,6 +46,11 @@ export function StudioBg3dRenderEffectsPanel({ ports, disabled: locked = false }
       </section>
       <section className="space-y-2 border-t border-line pt-2">
         <Toggle label={bt("블룸 켜기", "Enable bloom")} checked={settings.bloom.enabled} disabled={disabled} onChange={(enabled) => update({ ...settings, bloom: { ...settings.bloom, enabled } })} />
+        <Toggle label={bt("발광 재질만 번짐", "Emissive materials only")} checked={settings.bloom.emissiveOnly === true}
+          disabled={disabled || !settings.bloom.enabled} onChange={(emissiveOnly) => update({ ...settings, bloom: { ...settings.bloom, emissiveOnly } })} />
+        {settings.bloom.enabled && settings.bloom.emissiveOnly ? (
+          <p className="text-xs leading-relaxed text-fg-2">{bt("재질의 발광색과 발광 맵에만 기준을 적용해요. 빛이 약하면 빛 번짐 기준을 낮춰 보세요.", "Only emission color and maps contribute. Lower the bloom threshold for dim lights.")}</p>
+        ) : null}
         <div className="grid grid-cols-2 gap-2">
           <NumberField key={`threshold:${settings.bloom.threshold}`} label={bt("빛 번짐 기준", "Bloom threshold")} value={settings.bloom.threshold} minimum={0} maximum={10} disabled={disabled || !settings.bloom.enabled} onCommit={(threshold) => update({ ...settings, bloom: { ...settings.bloom, threshold } })} />
           <NumberField key={`intensity:${settings.bloom.intensity}`} label={bt("블룸 세기", "Bloom intensity")} value={settings.bloom.intensity} minimum={0} maximum={3} disabled={disabled || !settings.bloom.enabled} onCommit={(intensity) => update({ ...settings, bloom: { ...settings.bloom, intensity } })} />

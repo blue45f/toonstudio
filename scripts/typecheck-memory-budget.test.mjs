@@ -42,12 +42,12 @@ const smallShards = { heapMb: 8192, maxBytes: 3 * MiB, explicitMaxBytes: true, w
 function coreBudget(memory, env = coreEnv) {
   return resolveRuntimeExecutionBudget(smallShards, {
     env, isCi: true, totalMemoryBytes: 16 * GiB, freeMemoryBytes: 15 * GiB,
-    processLimitBytes: 0, processAvailableBytes: 15 * GiB, ...memory,
+    processLimitBytes: Number((1n << 64n) - 1n), processAvailableBytes: 15 * GiB, ...memory,
   });
 }
 
 test("Core는 호스트와 프로세스 모두에 여유가 있을 때만 큰 단일 워커 예산을 사용한다", () => {
-  for (const processLimitBytes of [0, Number((1n << 64n) - 1n), 16 * GiB]) {
+  for (const processLimitBytes of [Number((1n << 64n) - 1n), 16 * GiB]) {
     const result = coreBudget({ processLimitBytes });
     assert.equal(result.tuningTier, "core-high-memory");
     assert.equal(result.heapMb, 12800);
@@ -90,7 +90,7 @@ test("Core는 작은 cgroup과 메모리 경합·불완전한 계측에서 기�
   for (const memory of [
     { processAvailableBytes: 14 * GiB - 1 }, { freeMemoryBytes: 14 * GiB - 1 },
     { processLimitBytes: 15 * GiB - 1, processAvailableBytes: 14 * GiB },
-    { processLimitBytes: undefined }, { processLimitBytes: Number.MAX_SAFE_INTEGER + 1 },
+    { processLimitBytes: 0 }, { processLimitBytes: undefined }, { processLimitBytes: Number.MAX_SAFE_INTEGER + 1 },
     { processAvailableBytes: Number.NaN }, { processAvailableBytes: 17 * GiB },
   ]) {
     const result = coreBudget(memory);

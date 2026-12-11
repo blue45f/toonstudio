@@ -720,7 +720,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
     plugins: () => [pigmentLicenseBoundaryPlugin("worker"), threeTslVrmCompatPlugin()],
   },
   optimizeDeps: {
-    // 브라우저 검증은 실제로 여는 편집기의 CommonJS 의존성만 미리 변환한다.
+    // 일반 개발은 이미지 설명 SDK 재탐색을 막고, 자동 탐색을 끈 검증은 편집기 의존성만 미리 변환한다.
     ...(process.env.TOONSPECTRUM_VITE_DISABLE_OPTIMIZE_DEPS === "1"
       ? {
           noDiscovery: true,
@@ -756,7 +756,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
             "ag-psd",
           ],
         }
-      : {}),
+      : { include: ["@anthropic-ai/sdk/helpers/zod"] }),
     // SQLite locates its WASM beside the ESM entry; prebundling loses that asset URL.
     exclude: ["opencascade.js", "@sqlite.org/sqlite-wasm"],
   },

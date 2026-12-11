@@ -265,6 +265,18 @@ function registryRecords(document) {
   return [];
 }
 
+// 보관한 자료나 별도 레지스트리를 불러와도 검토 중인 제품을 개발 과제에 넣지 않는다.
+function isHeldForReview(raw) {
+  const names = [raw?.id, raw?.slug, raw?.name].map(normalizeToken);
+  if (names.some((name) => /(?:^|-)(?:plotr|플로터)(?:-|$)/u.test(name))) return true;
+  return [raw?.officialUrl, raw?.watchUrl].some((input) => {
+    const address = cleanString(input);
+    if (!address) return false;
+    const url = URL.parse(address.includes("://") ? address : `https://${address}`);
+    return url !== null && /(?:^|\.)plotr\.(?:studio|kr)\.?$/iu.test(url.hostname);
+  });
+}
+
 function normalizeProduct(raw, registryId) {
   const id = normalizeToken(raw?.id || raw?.slug || raw?.name);
   if (!id) return null;
@@ -460,7 +472,7 @@ export function buildStudioBenchmarkGapPlan({ // NOSONAR javascript:S3776
       registry?.id || registry?.name || registry?.path || `registry-${registryMeta.length + 1}`,
     );
     const document = registry?.document ?? registry;
-    const records = registryRecords(document);
+    const records = registryRecords(document).filter((raw) => !isHeldForReview(raw));
     registryMeta.push({
       id: registryId,
       updatedAt: cleanString(document?.updatedAt),

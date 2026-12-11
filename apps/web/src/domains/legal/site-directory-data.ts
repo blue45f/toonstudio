@@ -335,12 +335,10 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
     id: "learning-planning",
     icon: BookOpen,
     label: { ko: "학습·기획", en: "Learning & planning" },
-    description: {
-      ko: "제작을 배우고 이야기, 연출, 진행 기록을 구체화",
-      en: "Learn production and shape stories, direction and progress",
-    },
+    description: { ko: "제작을 배우고 이야기, 연출, 진행 기록을 구체화", en: "Learn production and shape stories, direction and progress" },
     items: [
       destination("/learn", "웹툰 제작 강좌", "Creation courses", "기초부터 Studio 실습까지", "Learn from foundations to studio practice"),
+      destination("/learn/direction", "컷 연출 실습", "Panel direction practice", "샷·앵글·컷 간격을 바꿔 보며 스크롤 연출 익히기", "Explore shots, camera angles, panel spacing and vertical scrolling"),
       destination("/learn/glossary", "웹툰 용어 사전", "Creation glossary", "제작 용어와 예시 빠르게 찾기", "Find production terms and examples"),
       destination("/learn/studio", "Studio 실습 과정", "Studio practice", "배운 내용을 작업공간에서 따라 하기", "Practice lessons inside the workspace"),
       destination("/learn/contract-checklist", "웹툰 계약서 검토 체크리스트", "Webtoon contract checklist", "표준계약서 항목과 내 계약서를 하나씩 대조", "Compare your contract with the standard contract item by item"),
@@ -644,17 +642,17 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
       ),
       destination(
         "/about/technology/ai-benchmarks",
-        "AI 보조·생성 서비스 9종 상호 비교",
+        "AI 보조·생성 서비스 8종 상호 비교",
         "AI assist peer-to-peer benchmarks",
-        "Tooning Plus AI, Gentoon, Plotr AI, CSP AI Assist, Adobe Firefly, Midjourney/Niji, ComfyUI, Tripo/Meshy 2~4종 상호 비교",
-        "Interactive 2–4 peer benchmark across 9 webtoon and creative AI services",
+        "Tooning Plus AI, Gentoon, CSP AI Assist, Adobe Firefly, Midjourney/Niji, ComfyUI, Tripo/Meshy 2~4종 상호 비교",
+        "Interactive 2–4 peer benchmark across 8 webtoon and creative AI services",
       ),
       destination(
         "/about/technology/collab-benchmarks",
-        "실시간 협업·리뷰 서비스 7종 상호 비교",
+        "실시간 협업·리뷰 서비스 6종 상호 비교",
         "Collaboration peer-to-peer benchmarks",
-        "Creco, Figma, Frame.io, Notion/Plotr, ShotGrid/Kitsu, Google Drive 2~4종 상호 비교",
-        "Interactive 2–4 peer benchmark across 7 webtoon and media collaboration services",
+        "Creco, Figma, Frame.io, ShotGrid/Kitsu, Google Drive 2~4종 상호 비교",
+        "Interactive 2–4 peer benchmark across 6 webtoon and media collaboration services",
       ),
       destination(
         "/about/technology/market-benchmarks",

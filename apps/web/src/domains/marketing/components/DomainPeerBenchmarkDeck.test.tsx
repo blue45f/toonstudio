@@ -65,7 +65,7 @@ const PAGE_CASES = [
     dataset: AI_BENCHMARK_DATASET,
     Page: AiToolsBenchmarkPage,
     pageTestId: "ai-tools-benchmark-page",
-    defaultPeers: ["tooning-plus-ai", "gentoon", "plotr-ai", "adobe-firefly"],
+    defaultPeers: ["tooning-plus-ai", "gentoon", "clip-studio-ai", "adobe-firefly"],
     altPresetId: "image-control-trio",
     altPeers: ["midjourney-niji", "comfyui-controlnet", "adobe-firefly"],
     optionalPeerId: "toonstudio",
@@ -78,7 +78,7 @@ const PAGE_CASES = [
     pageTestId: "collab-tools-benchmark-page",
     defaultPeers: ["creco", "figma", "frame-io", "shotgrid-kitsu"],
     altPresetId: "webtoon-team-stack",
-    altPeers: ["creco", "notion-plotr", "google-drive"],
+    altPeers: ["creco", "google-drive"],
     optionalPeerId: "toonstudio",
   },
   {
@@ -177,6 +177,19 @@ afterEach(() => {
 });
 
 describe("10-domain peer-to-peer benchmark data integrity & craft hygiene", () => {
+  it("출처 검토 중인 서비스의 평가와 합산 점수를 제외하고 각 비교 조합의 참조를 유지한다", () => {
+    expect(AI_BENCHMARK_DATASET.services).toHaveLength(8);
+    expect(COLLAB_BENCHMARK_DATASET.services).toHaveLength(6);
+    for (const dataset of [AI_BENCHMARK_DATASET, COLLAB_BENCHMARK_DATASET]) {
+      expect(JSON.stringify(dataset)).not.toMatch(/\bplotr\b|플로터/iu);
+      const ids = new Set(dataset.services.map((service) => service.id));
+      for (const preset of dataset.presets) {
+        expect(new Set(preset.serviceIds).size).toBeGreaterThanOrEqual(2);
+        expect(preset.serviceIds.every((id) => ids.has(id))).toBe(true);
+      }
+    }
+  });
+
   it("verifies every cited codebase evidence path exists on disk across all 10 datasets and 6 engine metrics", () => {
     for (const dataset of ALL_DATASETS) {
       expect(dataset.presets.length).toBeGreaterThanOrEqual(3);

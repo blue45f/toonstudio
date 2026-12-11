@@ -335,7 +335,7 @@ export function StudioEpisodeFormatCompilerCard({
             />
             <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg">
               <input
-                type="checkbox"
+                type="checkbox" className="size-5 shrink-0"
                 checked={enableFallbackModel}
                 disabled={disabled}
                 onChange={(event) => setEnableFallbackModel(event.target.checked)}
@@ -344,7 +344,7 @@ export function StudioEpisodeFormatCompilerCard({
             </label>
             <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg">
               <input
-                type="checkbox"
+                type="checkbox" className="size-5 shrink-0"
                 checked={autoGenerateImages}
                 disabled={disabled}
                 onChange={(event) => setAutoGenerateImages(event.target.checked)}

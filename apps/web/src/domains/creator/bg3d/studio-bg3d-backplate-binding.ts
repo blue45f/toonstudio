@@ -3,6 +3,7 @@ import type { Scene, Texture, WebGLRenderer } from "three";
 import { parseStudioBg3dBackplateSettings, type StudioBg3dBackplateSettings } from "../contracts/studio-bg3d-scenery-settings";
 import { decodeStudioBg3dBackplateImage } from "./studio-bg3d-backplate-image";
 import { readStudioBg3dBackplateBytes } from "./studio-bg3d-backplate-storage";
+import { registerStudioBg3dBackgroundHook } from "./studio-bg3d-render-effects-background-hook";
 import { studioBg3dBackplateMatrix } from "./studio-bg3d-backplate-transform";
 import { claimStudioBg3dEnvironmentSlots } from "./studio-bg3d-environment-slot-owner";
 
@@ -34,6 +35,7 @@ export function mountStudioBg3dBackplate(scene: Scene, renderer: { readonly capa
     const frame = { width: viewport.z, height: viewport.w, view };
     texture.matrix.set(...studioBg3dBackplateMatrix(settings, frame));
   };
+  registerStudioBg3dBackgroundHook(before, previous);
   scene.onBeforeRender = before;
   const ready = (async () => {
     if (settings.asset.width + 2 > renderer.capabilities.maxTextureSize || settings.asset.height + 2 > renderer.capabilities.maxTextureSize) throw new TypeError("이 GPU에서 표시할 수 있는 배경 이미지 크기를 넘었어요. 이미지 크기를 줄여 주세요.");

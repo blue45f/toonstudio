@@ -55,7 +55,7 @@ const COPY = {
     radarNote: "각 축의 공개 스펙을 기준으로 작성한 자체 편집 추정 지수(0~100)입니다. 미실측 FPS나 속도 배수가 아니며, 현재 구현(실선)과 전환·확장/목표(점선) 및 타사 강점을 분리해 표시합니다.",
     radarGroupAria: "대표 벤치마킹 사이트 빠른 비교",
     radarQuickLabel: "대표 영역 빠른 비교",
-    radarAllSelectLabel: "전체 25개 사이트에서 선택",
+    radarAllSelectLabel: "전체 24개 사이트에서 선택",
     radarAxisCol: "6대 능력 축",
     radarStatusCol: "ToonStudio 상태",
     radarSvgRegionAria: "6축 능력 레이더 차트 스크롤 영역",
@@ -81,7 +81,7 @@ const COPY = {
     radarNote: "Editorial estimate (0-100) based on public specifications — not measured FPS or speed multipliers. Separates Current (solid) from In Progress/Target (dashed) and candid rival strengths.",
     radarGroupAria: "Quick comparison presets for representative sites",
     radarQuickLabel: "Quick domain presets",
-    radarAllSelectLabel: "Pick from all 25 sites",
+    radarAllSelectLabel: "Pick from all 24 sites",
     radarAxisCol: "6 Capability Axes",
     radarStatusCol: "ToonStudio Status",
     radarSvgRegionAria: "Scrollable 6-axis capability radar chart",
@@ -490,7 +490,7 @@ export function PipelineHeatmapChartView(props: { readonly locale: EcosystemLoca
         </ol>
       </div>
 
-      {/* 키보드·스크린 리더로 전 행(5종) × 전 단계(8단계) 도달 가능한 선택 컨트롤 */}
+      {/* 키보드·스크린 리더로 전 행(4종) × 전 단계(8단계) 도달 가능한 선택 컨트롤 */}
       <div className="eb-linen rounded-2xl p-3.5 space-y-2.5">
         <div className="flex flex-wrap gap-2" role="group" aria-label={copy.pipelineRowSelectAria}>
           {PIPELINE_HEATMAP_ROWS.map((row) => (

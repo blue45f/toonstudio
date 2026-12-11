@@ -2,7 +2,12 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "../../e2e",
-  testMatch: "studio-layered-stage-workbench.spec.ts",
+  testMatch: [
+    "studio-layered-stage-workbench.spec.ts",
+    "studio-illustration-tools.spec.ts",
+    "studio-illustration-request-recovery.spec.ts",
+    "studio-illustration-receipt-cancel.spec.ts",
+  ],
   outputDir: "../../test-results/layered-stage",
   timeout: 120_000,
   expect: { timeout: 20_000 },
@@ -18,6 +23,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
+    env: { TOONSPECTRUM_VITE_CACHE_DIR: ".qa/layered-stage-vite" },
     cwd: "../..",
     command: "pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port 5317 --strictPort",
     url: "http://127.0.0.1:5317/studio/generate",

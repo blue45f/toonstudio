@@ -143,3 +143,58 @@ describe("Comfy provenance의 SQLite 권위 저장", () => {
     expect(await loadDocumentLayerRecipes("actor-a", "doc")).toEqual({});
   });
 });
+
+describe("원고별 레시피의 영속화와 실패 시 원본 보존", () => {
+  const rawJson = serializeDocumentComfyRecipeSidecarJson({
+    documentId: "source-document", documentTitle: "원본 원고",
+    layers: [{ id: "old-layer", name: "선화", stage: "lineart" }],
+    recipes: { "old-layer": recipe }, exportedAtIso: "2026-12-09T02:00:00.000Z",
+  });
+  const importByName = () => importDocumentComfyRecipeSidecarJson({
+    actorId: "actor-a", targetDocumentId: "doc",
+    targetLayers: [{ id: "imported-layer", name: "선화", stage: "lineart" }], rawJson,
+  });
+
+  it("이름으로 복원한 레시피가 실제 SQLite 문서 키에 기록되고 재조회에서도 격리된다", async () => {
+    expect(await importByName()).toMatchObject({ importedCount: 1, matchedByNameCount: 1 });
+    const raw = await layeredTestDatabase().kvGet(LAYERED_RECIPE_NAMESPACE, key("actor-a"));
+    expect(JSON.parse(raw ?? "null")).toEqual({ "imported-layer": recipe });
+    deviceRead.mockClear();
+    expect(await loadDocumentLayerRecipes("actor-a", "doc")).toEqual({ "imported-layer": recipe });
+    expect(deviceRead).toHaveBeenCalledExactlyOnceWith(LAYERED_RECIPE_NAMESPACE, key("actor-a"));
+    expect(await loadDocumentLayerRecipes("actor-b", "doc")).toEqual({});
+    expect(await loadDocumentLayerRecipes("actor-a", "second")).toEqual({});
+  });
+
+  it.each([
+    { label: "잘린 JSON", raw: '{"old-layer":' },
+    { label: "잘못된 최상위 구조", raw: "[]" },
+    { label: "손상된 레시피", raw: JSON.stringify({ damaged: { seed: -1 } }) },
+    { label: "정상·손상 혼합", raw: JSON.stringify({ kept: recipe, damaged: { seed: -1 } }) },
+    { label: "읽기 한도 초과", raw: " ".repeat(512_001) },
+  ])("$label 원문과 다른 계정 자료는 읽기·추가·사이드카 복원 실패 뒤에도 그대로 남는다", async ({ raw }) => {
+    const db = layeredTestDatabase();
+    const other = JSON.stringify({ other: recipe });
+    await db.kvSet(LAYERED_RECIPE_NAMESPACE, key("actor-a"), raw);
+    await db.kvSet(LAYERED_RECIPE_NAMESPACE, key("actor-b"), other);
+    await expect(loadDocumentLayerRecipes("actor-a", "doc")).rejects.toThrow();
+    await expect(saveLayerComfyRecipe("actor-a", "doc", "new", recipe)).rejects.toThrow();
+    await expect(importByName()).rejects.toThrow();
+    expect(deviceCompareAndSet).not.toHaveBeenCalled();
+    expect(await db.kvGet(LAYERED_RECIPE_NAMESPACE, key("actor-a"))).toBe(raw);
+    expect(await db.kvGet(LAYERED_RECIPE_NAMESPACE, key("actor-b"))).toBe(other);
+  });
+
+  it.each(["quota", "conflict", "read"] as const)("%s 실패를 저장 성공으로 표시하지 않고 이전 원문을 다시 읽는다", async (failure) => {
+    await saveLayerComfyRecipe("actor-a", "doc", "previous", recipe);
+    const previous = await layeredTestDatabase().kvGet(LAYERED_RECIPE_NAMESPACE, key("actor-a"));
+    deviceCompareAndSet.mockClear();
+    if (failure === "quota") deviceCompareAndSet.mockRejectedValueOnce(new DOMException("할당량 초과", "QuotaExceededError"));
+    else if (failure === "conflict") deviceCompareAndSet.mockResolvedValueOnce(false);
+    else deviceRead.mockRejectedValueOnce(new Error("저장소 읽기 실패"));
+    await expect(saveLayerComfyRecipe("actor-a", "doc", "new", recipe)).rejects.toThrow();
+    expect(deviceCompareAndSet).toHaveBeenCalledTimes(failure === "read" ? 0 : 1);
+    expect(await layeredTestDatabase().kvGet(LAYERED_RECIPE_NAMESPACE, key("actor-a"))).toBe(previous);
+    expect(await loadDocumentLayerRecipes("actor-a", "doc")).toEqual({ previous: recipe });
+  });
+});

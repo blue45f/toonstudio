@@ -441,7 +441,17 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
   function commitAppliedShot(
     beforeDocument: StudioBg3dSceneDocument,
     appliedDocument: StudioBg3dSceneDocument,
+    options: { readonly preserveEditingState?: boolean } = {},
   ): boolean {
+    if (options.preserveEditingState && (
+      JSON.stringify(beforeDocument.camera) !== JSON.stringify(appliedDocument.camera)
+      || beforeDocument.activeShotId !== appliedDocument.activeShotId
+      || JSON.stringify(beforeDocument.nodes) !== JSON.stringify(appliedDocument.nodes)
+      || JSON.stringify(beforeDocument.meta) !== JSON.stringify(appliedDocument.meta)
+    )) {
+      setError("조명 설정과 함께 카메라나 객체가 바뀌어 현재 편집 상태를 보존할 수 없어요.");
+      return false;
+    }
     const projected = projectStudioBg3dShotVisibilityToRuntime(
       primitives,
       customModels,
@@ -452,27 +462,32 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
       return false;
     }
     commitImmediateHistoryTransition(
-      projected.primitives,
-      projected.customModels,
+      options.preserveEditingState ? primitives : projected.primitives,
+      options.preserveEditingState ? customModels : projected.customModels,
       appliedDocument,
       createStudioBg3dHistorySnapshot({
         primitives,
         customModels,
         document: beforeDocument,
       }),
+      options.preserveEditingState ? { preserveBeforeCamera: true } : undefined,
     );
-    setPrimitives(projected.primitives);
-    setCustomModels(projected.customModels);
-    setSceneBaseDocument(appliedDocument);
-    if (viewportApiRef.current?.applyView(appliedDocument.camera) !== true) {
-      // Projection changes replace the default R3F camera. The replacement controller consumes this
-      // only after its own target-reset effect has completed.
-      pendingInitialCameraRef.current = appliedDocument.camera;
+    if (!options.preserveEditingState) {
+      setPrimitives(projected.primitives);
+      setCustomModels(projected.customModels);
     }
-    setLineArtPreview(appliedDocument.output.line.enabled);
-    setViewportHinted(true);
-    const visibleIds = collectStudioBg3dEffectivelyVisibleEntityIds(appliedDocument.nodes);
-    setSelectedIds((current: ReadonlySet<string>) => new Set([...current].filter((id) => visibleIds.has(id))));
+    setSceneBaseDocument(appliedDocument);
+    if (!options.preserveEditingState) {
+      if (viewportApiRef.current?.applyView(appliedDocument.camera) !== true) {
+        // Projection changes replace the default R3F camera. The replacement controller consumes this
+        // only after its own target-reset effect has completed.
+        pendingInitialCameraRef.current = appliedDocument.camera;
+      }
+      setLineArtPreview(appliedDocument.output.line.enabled);
+      setViewportHinted(true);
+      const visibleIds = collectStudioBg3dEffectivelyVisibleEntityIds(appliedDocument.nodes);
+      setSelectedIds((current: ReadonlySet<string>) => new Set([...current].filter((id) => visibleIds.has(id))));
+    }
     setError(null);
     return true;
   }
@@ -599,7 +614,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
         ...current,
         background: {
           ...current.background,
-          mode: modeResult.plan.documentBackgroundMode,
+          mode: current.background.mode === "color" ? "color" : modeResult.plan.documentBackgroundMode,
         },
         output: {
           ...current.output,

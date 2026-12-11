@@ -182,6 +182,30 @@ afterEach(() => {
 });
 
 describe("Studio BG3D shot batch plan v2", () => {
+  it("컷별 단색과 투명도는 배치 계획·복구에 남고 하늘색으로 바뀐 캡처 요청은 거부한다", async () => {
+    const document = parseStudioBg3dSceneDocument(sourceRevisionForShots());
+    if (!document) throw new Error("시험용 컷 문서가 없습니다.");
+    const colors = ["#112233", "#334455", "#556677"];
+    const sourceRevision = serializeStudioBg3dSceneDocument({ ...document,
+      shots: document.shots?.map((shot, index) => ({ ...shot, background: {
+        mode: "color", color: colors[index], skyPresetId: "sunset",
+      } })),
+    });
+    if (!sourceRevision) throw new Error("단색 컷 문서를 저장하지 못했습니다.");
+    const input = options(SHOTS, { sourceRevision });
+    const result = await createStudioBg3dShotBatchPlan(SHOTS, input);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.plan.shots.map(shot => shot.capture.background)).toEqual([
+      { color: "#112233", alpha: 1 }, { color: "#334455", alpha: 0 }, { color: "#556677", alpha: 1 },
+    ]);
+    expect(await hydrateStudioBg3dShotBatchPlan(result.plan)).toEqual(result.plan);
+    const wrong = await createStudioBg3dShotBatchPlan(SHOTS, patchCaptureShot(input, 0, {
+      background: { color: "#f2b183", alpha: 1 },
+    }));
+    expect(wrong).toMatchObject({ ok: false, code: "invalid-capture", subcode: "backgroundMismatch" });
+  });
+
   it("runtime-freezes the canonical pass ordering used by every digest", () => {
     expect(Object.isFrozen(STUDIO_BG3D_SHOT_BATCH_PASSES)).toBe(true);
     expect(Reflect.set(STUDIO_BG3D_SHOT_BATCH_PASSES, 0, "depth")).toBe(false);

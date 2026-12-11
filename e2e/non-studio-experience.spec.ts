@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -7,6 +9,7 @@ import { capturePageEvidence } from "./helpers/capture-page-evidence";
 const ROOT = process.cwd();
 const routeDirectory = resolve(ROOT, "apps/web/src/app/routes/groups");
 const EXCLUDED = /^\/(?:studio|admin|make|shaper|brush-lab|music|creator-hub|publishing|auth)(?:\/|$)/u;
+const DRAW_APP_ALIAS = "/draw-app";
 const routes = [...new Set([...readdirSync(routeDirectory)
   .filter((name) => name.endsWith(".routes.tsx"))
   .flatMap((name) => [...readFileSync(resolve(routeDirectory, name), "utf8").matchAll(/path:\s*["']([^"']+)["']/gu)].map((match) => match[1]))
@@ -38,7 +41,7 @@ for (const width of [390, 1440]) {
       mode: "parallel",
       retries: process.env.CI ? 1 : 0,
     });
-    for (const path of routes) {
+    for (const path of routes.filter((path) => path !== DRAW_APP_ALIAS)) {
       test(`${path} remains navigable during API outage`, async ({ page }, testInfo) => {
         await page.setViewportSize({ width, height: 900 });
         await page.emulateMedia({ reducedMotion: "reduce" });
@@ -57,12 +60,66 @@ for (const width of [390, 1440]) {
         expect(errors, `${path}: errors after full-page rendering`).toEqual([]);
       });
     }
+
+    // 설치 별칭은 문서를 바꾼 뒤 스튜디오로 진입하므로 공개 페이지 전체 캡처 대신 도착 화면을 확인한다.
+    for (const { entrySuffix, expectedSuffix, name } of [
+      {
+        name: "default launch options",
+        entrySuffix: "",
+        expectedSuffix: "?drawingShell=app&uiMode=focus&startTool=draw&source=pwa",
+      },
+      {
+        name: "existing query and fragment",
+        entrySuffix: "?source=bookmark&uiMode=full&ref=inventory#launch",
+        expectedSuffix: "?source=bookmark&uiMode=full&ref=inventory&drawingShell=app&startTool=draw#launch",
+      },
+    ]) {
+      test(`${DRAW_APP_ALIAS} reaches Studio with ${name} during API outage`, async ({ page, baseURL }, testInfo) => {
+        await page.setViewportSize({ width, height: 900 });
+        const entry = `${DRAW_APP_ALIAS}${entrySuffix}`;
+        const studioURL = new URL(`/studio${expectedSuffix}`, baseURL);
+        studioURL.searchParams.sort();
+        const canvasURL = new URL(studioURL);
+        canvasURL.pathname = "/studio/canvas";
+        const studioEntries: string[] = [];
+        const errors: string[] = [];
+        page.on("pageerror", (error) => errors.push(error.message));
+        page.on("framenavigated", (frame) => {
+          if (frame !== page.mainFrame()) return;
+          const url = new URL(frame.url());
+          if (url.pathname !== "/studio") return;
+          url.searchParams.sort();
+          studioEntries.push(url.href);
+        });
+
+        await page.goto(entry, { waitUntil: "domcontentloaded" });
+        const main = page.getByRole("main");
+        const canvas = main.locator('[data-studio-editor="true"] [data-studio-canvas-viewport]').first();
+        await expect(canvas, `${entry}: rendered Studio canvas`).toBeVisible({ timeout: 60_000 });
+        await expect(page, `${entry}: canonical canvas URL`).toHaveURL((url) => {
+          // 도착한 스튜디오가 탭별 로컬 작업방을 추가할 수 있다.
+          url.searchParams.delete("room");
+          url.searchParams.sort();
+          return url.href === canvasURL.href;
+        });
+        expect(studioEntries[0], `${entry}: first Studio redirect`).toBe(studioURL.href);
+        await expect(main).toHaveCount(1);
+        const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2);
+        await testInfo.attach("route-result", {
+          body: JSON.stringify({ path: entry, width, redirect: studioEntries[0], finalURL: page.url(), errors, horizontalOverflow }),
+          contentType: "application/json",
+        });
+        expect(errors, `${entry}: uncaught errors`).toEqual([]);
+        expect(horizontalOverflow, `${entry}: horizontal overflow`).toBe(false);
+      });
+    }
   });
 }
 
 test("route inventory retains comprehensive coverage", () => {
   expect(routes.length).toBeGreaterThanOrEqual(65);
   expect(routes.some((path) => EXCLUDED.test(path))).toBe(false);
+  expect(routes).toContain(DRAW_APP_ALIAS);
 });
 
 test("public and workspace navigation connects references, research, discovery and showcase by real clicks", async ({ page }) => {

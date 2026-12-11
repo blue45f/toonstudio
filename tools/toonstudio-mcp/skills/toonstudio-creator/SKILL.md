@@ -1,6 +1,6 @@
 ---
 name: toonstudio-creator
-description: ToonStudio MCP 서버(47종 표준 툴)와 통합 CLI로 웹툰 기획·드로잉·3D/VRM·브러시 검수·분업·글로벌 외주·6대 플랫폼 프리플라이트·C2PA 저작권 증빙·OSMU IP 확장을 ₩0 무과금 안전 가드레일 안에서 자동화하는 공식 스킬입니다.
+description: ToonStudio MCP 서버(48종 표준 툴)와 통합 CLI로 웹툰 기획·드로잉·3D/VRM·브러시 검수·분업·글로벌 외주·6대 플랫폼 프리플라이트·C2PA 저작권 증빙·OSMU IP 확장을 ₩0 무과금 안전 가드레일 안에서 자동화하는 공식 스킬입니다.
 version: 2.4.0
 metadata:
   author: ToonStudio
@@ -26,7 +26,7 @@ metadata:
 작업 시작 전 환경 진단과 클라이언트 연동 JSON 생성은 다음 CLI 명령을 사용한다.
 
 ```sh
-# 1) 환경·빌드 산출물·47종 MCP 툴·플러그인 무결성 진단
+# 1) 환경·빌드 산출물·48종 MCP 툴·플러그인 무결성 진단
 node tools/toonstudio-mcp/cli.mjs doctor
 
 # 2) 클라이언트별 복붙 즉시 연동 JSON 생성
@@ -44,7 +44,9 @@ node tools/toonstudio-mcp/cli.mjs completion zsh
 node tools/toonstudio-mcp/cli.mjs verify-plugin tools/toonstudio-mcp/plugin.json
 ```
 
-## 3. 5단계 웹툰 창작 표준 워크플로 (47종 MCP 툴 매핑)
+제작 도구를 고를 때는 `studio.creative.plan`을 먼저 인자 없이 호출한다. 선택한 도구의 `toolId`, 종류별 개수 `inputs`, 설정 `options`로 다시 호출해 `nextInputs`와 `browser.path`를 확인한다. 이 단계에는 원본·주소·키·프롬프트를 넣지 않는다. 웹 제출은 별도이며 `browser.kind`가 `byok`이면 개인 Fal 연결을 통한 전송과 과금 가능성을 안내한다.
+
+## 3. 5단계 웹툰 창작 표준 워크플로 (48종 MCP 툴 매핑)
 
 ### 단계 1 — 기획 · 하이퍼 오토메이션
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-07",
-  "purpose": "Focused registry for domestic and international webtoon creation, drawing-assist, 3D production, localization, publishing, and creator-support products. Sources are first-party product pages and REA browser/AST evidence captures; implementation work must reproduce capabilities and workflows without copying proprietary assets, code, models, or trade dress.",
+  "updatedAt": "2026-12-11",
+  "purpose": "검토 중인 제품을 제외한 웹툰 제작 도구 목록입니다. 기존 관찰 기록은 출처 검토에만 사용하고 개발은 자체 사용자 요구와 권한이 확인된 자료를 바탕으로 진행합니다.",
   "products": [
     {
       "id": "snaptoon",
@@ -411,42 +411,6 @@
         "three-d-render"
       ],
       "implementationNotes": "Internalized in apps/web/src/domains/creator/manga-toolkit/higgsfield-mangaka-engine.ts and StudioHiggsfieldMangakaPanel.tsx with full 4-style config, 8 portal slice profiles, 6-character sheet lock, deterministic FNV-1a gap staging, safe slice intervals, WT-* QA validator, and SketchUp 3D background scene bridge."
-    },
-    {
-      "id": "plotr",
-      "name": "Plotr Studio",
-      "region": "KR-global",
-      "stage": "startup",
-      "category": "ai-webtoon-canvas-studio",
-      "officialUrl": "https://plotr.studio/",
-      "watchUrl": "https://plotr.studio/guide/canvas-basics/",
-      "priority": "P0",
-      "evidenceAsOf": "2026-12-07",
-      "reaEvidenceId": "ev_fcefe1dc67df92e05f7c4e2aa295258c892677bc5644c2e1aece2e9c69063d0a",
-      "focus": [
-        "selection-reactive-ai-canvas",
-        "mindmap-story-planning",
-        "camera-framing-cuts",
-        "temporal-consistency",
-        "three-layer-underpainting-marking",
-        "custom-style-lora",
-        "consistency-asset-strip",
-        "script-to-cuts",
-        "c2pa-provenance",
-        "layered-psd-export",
-        "auto-coloring",
-        "local-autosave-recovery"
-      ],
-      "laneHints": [
-        "structured-ai",
-        "layers-masks",
-        "asset-variants",
-        "comic-pages-panels",
-        "storyboard-camera-audio",
-        "import-export",
-        "storage-recovery"
-      ],
-      "implementationNotes": "Keep selection-reactive AI canvas controls contextual, isolate A~F underpainting beneath locked Multiply lineart, bind reusable character/location/prop consistency strips with mindmap-to-cuts continuity, C2PA provenance receipts, and custom style LoRA workflows."
     },
     {
       "id": "manyfast",

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  MOTION_OPERATION_CONTRACTS,
   MotionValidationError,
   motionResourceId,
   validateMotionRequest,
@@ -38,7 +39,7 @@ export interface MotionProviderResult {
 }
 export interface MotionUploadFile { bytes: Uint8Array; filename: string; mimeType: string; }
 export interface MotionCatalogOptions { page?: number; pageSize?: 10 | 20 | 50 | 100; }
-export type MotionProviderErrorCode = "PROVIDER_REJECTED" | "HTTP_ERROR" | "TRANSPORT_ERROR" | "INVALID_RESPONSE" | "RESPONSE_TOO_LARGE";
+export type MotionProviderErrorCode = "PROVIDER_REJECTED" | "HTTP_ERROR" | "TRANSPORT_ERROR" | "INVALID_RESPONSE" | "RESPONSE_TOO_LARGE" | "AUDIO_VERIFICATION_FAILED";
 export class MotionProviderError extends Error {
   constructor(
     readonly code: MotionProviderErrorCode,
@@ -148,7 +149,7 @@ export class MotionProviderClient {
   // 인증 정보는 요청마다 받고 인스턴스에 저장하지 않는다.
   constructor(private readonly fetchImpl: typeof fetch = fetch) {}
 
-  private async request(apiKey: string, method: "GET" | "POST", path: string, body?: string | FormData, upload = false): Promise<ProviderReply> {
+  private async request(apiKey: string, method: "GET" | "POST", path: string, body?: string | FormData, timeoutMs = 30000): Promise<ProviderReply> {
     const key = validKey(apiKey);
     if (!path.startsWith("/openapi/v2/") || path.startsWith("//") || path.includes("..") || path.includes("\\") ||
         Array.from(path).some((character) => character.charCodeAt(0) <= 0x20)) {
@@ -158,7 +159,7 @@ export class MotionProviderClient {
     const headers = new Headers({ "API-KEY": key, "Ai-trace-id": traceId, Accept: "application/json" });
     if (typeof body === "string") headers.set("Content-Type", "application/json");
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), upload ? 60000 : 30000);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     const mutation = method === "POST";
     try {
       // 고정 출처만 호출하고 리다이렉트·재시도를 금지한다. 타임아웃 전에 유료 작업이 접수될 수 있다.
@@ -190,13 +191,32 @@ export class MotionProviderClient {
     } finally { clearTimeout(timeout); }
   }
 
+  private async verifyAudio(apiKey: string, audioId: unknown, preflight: boolean): Promise<string> {
+    // 검증과 생성에 같은 소유자의 키와 음원 ID를 사용한다. 검증 실패 시 유료 요청은 아직 전송되지 않았다.
+    const path = MOTION_OPERATION_CONTRACTS["verify-audio"].path;
+    try {
+      const { resp, traceId } = await this.request(apiKey, "POST", path, JSON.stringify({ audio_media_id: audioId }), preflight ? 15000 : 30000);
+      if (Object.keys(resp).length !== 0) {
+        throw new MotionProviderError("INVALID_RESPONSE", "Unexpected audio verification result.", 502, traceId);
+      }
+      return traceId;
+    } catch (error) {
+      if (!preflight || !(error instanceof MotionProviderError)) throw error;
+      throw new MotionProviderError("AUDIO_VERIFICATION_FAILED", "Audio verification failed before submission.",
+        422, error.traceId, false, error.providerCode);
+    }
+  }
+
   async submit(apiKey: string, operation: unknown, payload: unknown): Promise<MotionProviderResult> {
     const request = validateMotionRequest(operation, payload);
-    const { resp, traceId } = await this.request(apiKey, "POST", request.path, JSON.stringify(request.payload));
-    if (request.resultKind === "verification") {
-      return { ...base("verification", traceId, "completed"), operation: request.operation,
-        data: { verified: true, audio_media_id: String(request.payload.audio_media_id) } };
+    if (request.resultKind === "verification" || request.operation === "vibe-mv") {
+      const traceId = await this.verifyAudio(apiKey, request.payload.audio_media_id, request.operation === "vibe-mv");
+      if (request.resultKind === "verification") {
+        return { ...base("verification", traceId, "completed"), operation: request.operation,
+          data: { verified: true, audio_media_id: String(request.payload.audio_media_id) } };
+      }
     }
+    const { resp, traceId } = await this.request(apiKey, "POST", request.path, JSON.stringify(request.payload));
     if (request.resultKind === "mask") {
       const keyframe = nonnegativeInteger(resp.keyframe_id);
       if (keyframe === undefined || !Array.isArray(resp.mask_info)) {
@@ -292,7 +312,7 @@ export class MotionProviderClient {
     copied.set(file.bytes);
     const form = new FormData();
     form.set(kind === "image" ? "image" : "file", new Blob([copied.buffer], { type: file.mimeType }), filename);
-    const { resp, traceId } = await this.request(apiKey, "POST", "/openapi/v2/" + kind + "/upload", form, true);
+    const { resp, traceId } = await this.request(apiKey, "POST", "/openapi/v2/" + kind + "/upload", form, 60000);
     const field = kind === "image" ? "img_id" : "media_id";
     const taskId = requiredId(resp[field], traceId, true);
     return { ...base("upload", traceId, "completed"), taskId, data: { [field]: taskId,

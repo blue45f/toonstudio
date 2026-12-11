@@ -1,5 +1,4 @@
 import {
-  DEFAULT_SHAPE_PARAMS,
   effectiveCornerRadius,
   normalizeShapeParams,
   polygonPathNodeLayoutInBounds,
@@ -229,13 +228,10 @@ export function closedShapeOutlinePoints(
     return outline;
   }
   if (kind === "triangle") return polygonOutline(bounds, 3);
-  if (kind === "polygon") return polygonOutline(bounds, options.polygonSides ?? DEFAULT_SHAPE_PARAMS.polygonSides);
+  if (kind === "polygon") return polygonOutline(bounds, normalizeShapeParams(options).polygonSides);
   if (kind === "star") {
-    return starOutline(
-      bounds,
-      options.starPoints ?? DEFAULT_SHAPE_PARAMS.starPoints,
-      options.starInnerRatio ?? DEFAULT_SHAPE_PARAMS.starInnerRatio,
-    );
+    const { starPoints, starInnerRatio } = normalizeShapeParams(options);
+    return starOutline(bounds, starPoints, starInnerRatio);
   }
   return null;
 }
