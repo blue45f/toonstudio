@@ -61,24 +61,22 @@ function fail(module, node, reason) {
 }
 
 /**
- * `SOURCE.map((item) => ({ ...item, 다른속성 }))`처럼 원소를 펼쳐 복사하고 id를 바꾸지 않는
- * 같은 모듈 상수 배열의 변환이면 원본 배열 이름을 돌려준다. 그 밖의 map은 정적 배열로 보지 않는다.
+ * 원본 상수 배열을 복사해 수업 용어만 보강하는 정적 형태만 허용한다.
+ * 속성 이름을 알 수 없는 계산식, 접근자, 추가 펼치기 등은 ID를 보존한다고 추정하지 않는다.
  */
 function idPreservingMapSource(module, node) {
   if (!ts.isCallExpression(node) || node.arguments.length !== 1) return null;
   const callee = node.expression;
   if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== "map" || !ts.isIdentifier(callee.expression)) return null;
   const mapper = unwrap(node.arguments[0]);
-  if (!ts.isArrowFunction(mapper) || mapper.parameters.length !== 1 || !ts.isIdentifier(mapper.parameters[0].name)) return null;
-  const parameter = mapper.parameters[0].name.text;
+  if (!ts.isArrowFunction(mapper) || mapper.parameters.length !== 1) return null;
+  const [parameter] = mapper.parameters;
+  if (!ts.isIdentifier(parameter.name) || parameter.dotDotDotToken || parameter.initializer) return null;
   const body = unwrap(mapper.body);
-  if (!ts.isObjectLiteralExpression(body)) return null;
-  const [first, ...rest] = body.properties;
-  if (!first || !ts.isSpreadAssignment(first) || !ts.isIdentifier(first.expression) || first.expression.text !== parameter) return null;
-  const overridesId = rest.some((entry) => ts.isSpreadAssignment(entry)
-    || ((ts.isPropertyAssignment(entry) || ts.isShorthandPropertyAssignment(entry))
-      && (ts.isIdentifier(entry.name) || ts.isStringLiteral(entry.name)) && entry.name.text === "id"));
-  if (overridesId) return null;
+  if (!ts.isObjectLiteralExpression(body) || body.properties.length !== 2) return null;
+  const [copy, terms] = body.properties;
+  if (!ts.isSpreadAssignment(copy) || !ts.isIdentifier(copy.expression) || copy.expression.text !== parameter.name.text) return null;
+  if (!ts.isPropertyAssignment(terms) || !ts.isIdentifier(terms.name) || terms.name.text !== "terms") return null;
   const sourceName = callee.expression.text;
   return module.constants.has(sourceName) && !module.imports.has(sourceName) ? sourceName : null;
 }
