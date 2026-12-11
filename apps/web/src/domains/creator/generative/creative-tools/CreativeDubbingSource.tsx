@@ -39,6 +39,16 @@ function pause(signal: AbortSignal): Promise<void> {
   });
 }
 
+/** 한 음성 전체에 대응하는 대본 한 개다. 문장별 시점은 추정하지 않는다. */
+function captionTrack(script: string, duration: number | undefined) {
+  if (!script.trim() || !duration || !Number.isFinite(duration) || duration <= 0 || duration > 120) return undefined;
+  const content = script.toWellFormed().replaceAll(String.fromCharCode(0), " ").replace(/\s+/gu, " ").trim()
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  if (!content) return undefined;
+  const end = new Date(Math.max(1, Math.round(duration * 1000))).toISOString().slice(11, 23);
+  return "data:text/vtt;charset=utf-8," + encodeURIComponent("WEBVTT\n\n00:00:00.000 --> " + end + "\n" + content + "\n");
+}
+
 export function CreativeDubbingSource(props: Props) {
   const location = useLocation();
   const [params] = useSearchParams();
@@ -60,6 +70,9 @@ function DubbingSession({ disabled, project, revision, scope, sourceVideo, sourc
   const previousVideo = useRef(sourceVideo?.id);
   const previousAudio = useRef(sourceAudio?.id);
   const audio = preview ?? sourceAudio;
+  const [caption, setCaption] = useState<{ audioId: string; script: string } | null>(null);
+  const transcript = audio && audio.id === caption?.audioId ? caption.script : "";
+  const track = captionTrack(transcript, audio?.durationSec);
   const [text, setText] = useState("");
   const [previous, setPrevious] = useState("");
   const [language, setLanguage] = useState<DubbingLanguage>("Korean");
@@ -115,7 +128,7 @@ function DubbingSession({ disabled, project, revision, scope, sourceVideo, sourc
     setConsent(null); setError(""); setMessage("");
     // 대본·녹음을 먼저 준비한 뒤 첫 영상을 추가할 수 있다. 원본을 교체하거나 빼면 초안을 분리한다.
     if (previousVideo.current !== undefined) {
-      setPreview(null); setText(""); setPrevious(""); setRecoveryId("");
+      setCaption(null); setPreview(null); setText(""); setPrevious(""); setRecoveryId("");
     }
     previousVideo.current = sourceVideo?.id;
   }, [sourceVideo?.id]);
@@ -172,7 +185,8 @@ function DubbingSession({ disabled, project, revision, scope, sourceVideo, sourc
     });
   }
 
-  function showPreview(next: CreativeReference) {
+  function showPreview(next: CreativeReference, script?: string) {
+    setCaption(script ? { audioId: next.id, script } : null);
     setPreview(next); setTake((value) => value + 1);
     setMessage(bt("새 음성을 위에서 들어보고 ‘이 음성 사용’을 선택하세요.", "Listen to the new preview above and choose Use this audio."));
   }
@@ -236,9 +250,11 @@ function DubbingSession({ disabled, project, revision, scope, sourceVideo, sourc
         if (result.state === "failed") {
           setError(bt("Fal에서 작업이 실패했어요. 과금 내역을 확인해 주세요.", "Fal reported a failed job. Check your billing history."));
         } else if (result.state === "transcribed") {
+          // 재조회한 작업과 현재 열려 있는 파일의 동일성은 보장되지 않는다.
+          if (action === "transcribe" && audio) setCaption({ audioId: audio.id, script: result.text });
           setPrevious(text); setText(result.text);
         } else if (result.state === "synthesized") {
-          showPreview(result.audio);
+          showPreview(result.audio, action === "synthesize" ? text.trim() : undefined);
         }
         await clearDubbingReceipt(slot, job);
         return;
@@ -276,7 +292,19 @@ function DubbingSession({ disabled, project, revision, scope, sourceVideo, sourc
         ? bt(`새 미리 듣기 ${take} · 적용 전`, `New preview ${take} · Not applied`)
         : bt("현재 입력 음성", "Current audio input")}</span>
       <span className="break-words text-sm font-medium text-fg">{audio.name} · {audio.durationSec?.toFixed(1)}{bt("초", "s")}</span>
-      <audio controls preload="metadata" className="h-11 w-full min-w-0" src={audio.dataUrl} aria-label={bt("더빙 음성 미리 듣기", "Preview dubbing audio")} />
+      <audio controls preload="metadata" className="h-11 w-full min-w-0" src={audio.dataUrl} aria-label={bt("더빙 음성 미리 듣기", "Preview dubbing audio")} aria-describedby={panelId + "-transcript"}>
+        <track key={track} kind="captions" label={bt("전체 대본", "Full script")} srcLang="und" src={track} default />
+      </audio>
+      <p id={panelId + "-transcript"} className={noteClass + " max-h-36 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]"}>
+        {transcript || bt("음성을 전사하거나 아래 대본을 입력해 자막으로 연결할 수 있어요.", "Transcribe the audio or attach the script below as captions.")}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={CREATIVE_BUTTON} disabled={locked || !text.trim() || text.trim() === transcript}
+          onClick={() => { setConsent(null); setCaption({ audioId: audio.id, script: text.trim() }); }}>
+          {bt("이 음성에 대본 연결", "Attach script to audio")}
+        </button>
+        {track && <a className={CREATIVE_BUTTON} href={track} download={audio.name + ".vtt"}>{bt("전체 대본 자막 저장", "Save full-script captions")}</a>}
+      </div>
       <div className="flex flex-wrap gap-2">
         {preview && preview.id !== sourceAudio?.id && <button type="button" className={CREATIVE_BUTTON} disabled={locked} onClick={() => { if (!locked && current()) { setConsent(null); setMessage(""); onAudio(preview); } }}>
           {bt("이 음성 사용", "Use this audio")}

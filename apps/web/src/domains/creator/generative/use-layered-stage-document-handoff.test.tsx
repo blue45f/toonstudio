@@ -110,6 +110,10 @@ it.each(["성공", "실패"])("첫 컷 디코딩 중 다른 원고를 요청하�
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   const gate = Promise.withResolvers<void>();
   const { id, packet, status, decode } = await prepareHandoff(gate.promise);
+  // 빈 원고의 자동 저장 시각에 따라 결과가 달라지지 않도록 먼저 저장한 판본을 기준으로 비교한다.
+  await saveWorkbenchToLocalDb({ ...createInitialWorkbenchState(2, 2), documentId: packet.documentId }, "actor-a");
+  const original = await loadWorkbenchFromLocalDb("actor-a", packet.documentId);
+  expect(original).not.toBeNull();
   const target = createInitialWorkbenchState(4, 4);
   await saveWorkbenchToLocalDb({
     ...target, layers: target.layers.map((layer, index) => index === 0 ? { ...layer, name: "다음 원고의 원본" } : layer),
@@ -138,7 +142,7 @@ it.each(["성공", "실패"])("첫 컷 디코딩 중 다른 원고를 요청하�
   if (result === "성공") {
     expect(saved?.easyComicOrigin).toEqual(packet.origin);
     expect(saved?.layers).toHaveLength(5);
-  } else expect(saved).toBeNull();
+  } else expect(saved).toEqual(original);
 });
 
 it("첫 컷 적용은 교체된 원고의 새 식별자로 저장을 확인하고 그때만 인계를 완료한다", async () => {
