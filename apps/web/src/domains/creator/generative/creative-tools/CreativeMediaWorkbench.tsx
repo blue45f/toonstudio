@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import type { IncomingBoardImage } from "../creative-workspace/creative-board-handoff";
 import { loadStudioFalApiKey } from "../../ai/studio-lora-fal";
 import { studioLoraAccountScope, subscribeStudioLoraConnection } from "../../ai/studio-lora-job-scope";
 import { studioLineartHandoffs } from "./creative-lineart-handoff";
@@ -21,7 +22,8 @@ import { CREATIVE_PROMPT_LIMIT, creativeReferenceAccept, creativeReferenceLimit 
 interface Props {
   readonly ownerId: string;
   readonly projectId: string;
-  readonly onVideo: (artifact: CreativeArtifact, originId: string) => void;
+  readonly onBoard?: ((image: IncomingBoardImage) => void) | undefined;
+  readonly onVideo: (artifact: CreativeArtifact, originId: string, local?: boolean) => void;
   readonly onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring", signal: AbortSignal) => Promise<void>;
   readonly onLayers?: CreativeLayersHandoff | undefined;
 }
@@ -41,6 +43,7 @@ export function CreativeMediaWorkbench(props: Props) {
 }
 
 function referenceForTool(tool: CreativeTool, reference: CreativeReference | null): CreativeReference | undefined {
+  if (tool.action.kind === "panorama" && reference?.kind === "image" && reference.height && reference.width === 2 * reference.height) return reference;
   if (!reference || (tool.action.kind !== "provider" && tool.action.kind !== "resize")) return undefined;
   const operation = tool.action.kind === "resize" ? "resize" : tool.action.operation;
   if (!creativeReferenceLimit(operation)) return undefined;
@@ -48,7 +51,7 @@ function referenceForTool(tool: CreativeTool, reference: CreativeReference | nul
   return creativeReferenceAccept(operation).split(",").includes(mime) ? reference : undefined;
 }
 
-function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer, onLayers }: Props & { readonly apiKey: string }) {
+function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onBoard, onVideo, onLayer, onLayers }: Props & { readonly apiKey: string }) {
   const bt = useBilingual("studio.creative.workbench");
   const location = useLocation();
   const currentLocation = useRef(location); currentLocation.current = location;
@@ -123,14 +126,14 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer
   }
   const isCurrentHandoff = (controller: AbortController, origin: typeof location) =>
     handoff.current === controller && !controller.signal.aborted && currentLocation.current === origin && apiKey === readKey();
-  async function reuse(artifact: CreativeArtifact) {
+  async function reuse(artifact: CreativeArtifact, local = false) {
     handoff.current?.abort(); const controller = new AbortController(); handoff.current = controller;
     const origin = location;
     setLocalError(""); setNotice("");
     try {
       const reference = await readCreativeReference(new File([artifact.blob], artifact.name, { type: artifact.blob.type }), "source", controller.signal);
       if (!isCurrentHandoff(controller, origin)) return;
-      setIncoming(reference); select(creativeTool(artifact.kind === "image" ? "image-recreate" : "video-extend"));
+      setIncoming(reference); select(creativeTool(artifact.kind === "image" ? "image-recreate" : local ? "video-create" : "video-extend"));
       setNotice(bt("결과를 참조로 연결했어요. 원하는 도구를 골라 이어서 만들 수 있어요.", "The result is now a reference. Choose a compatible tool to continue."));
     } catch (cause) { if (isCurrentHandoff(controller, origin)) setLocalError(cause instanceof Error ? cause.message : String(cause)); }
     finally { if (handoff.current === controller) handoff.current = null; }
@@ -156,6 +159,14 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer
       signal.removeEventListener("abort", abort);
       if (handoff.current === controller) handoff.current = null;
     }
+  }
+  function continueBoard(artifact: CreativeArtifact, prompt?: string, model?: string) {
+    if (!onBoard || artifact.kind !== "image" || apiKey !== readKey() || location !== currentLocation.current) return;
+    handoff.current?.abort();
+    setLocalError(""); setNotice("");
+    try {
+      onBoard({ id: crypto.randomUUID(), blob: artifact.blob, name: artifact.name, prompt, model, provider: model ? "fal" : undefined });
+    } catch (cause) { setLocalError(cause instanceof Error ? cause.message : String(cause)); }
   }
   function continueLineart(artifact: CreativeArtifact) {
     handoff.current?.abort(); setLocalError(""); setNotice("");
@@ -183,12 +194,12 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onVideo, onLayer
         <button type="button" className={CREATIVE_BUTTON} onClick={() => { studioLineartHandoffs.discard(pendingLineart.id, ownerId); lineartTransfer.current = null; setLineartId(null); }}>{bt("전달 취소", "Cancel handoff")}</button></div>
     </section> : null}
     <div className="grid min-w-0 gap-5 xl:grid-cols-2">
-      <CreativeToolComposer key={composerKey} tool={tool} prompt={prompts[composerKey] ?? ""}
+      <CreativeToolComposer key={composerKey} projectId={projectId} tool={tool} prompt={prompts[composerKey] ?? ""}
         onPromptChange={(prompt) => setPrompts((previous) => ({ ...previous, [composerKey]: prompt }))}
-        promptRef={tool.id === IMAGE_PROMPT_TOOL.id ? imagePromptInput : undefined} connected={Boolean(apiKey)} ready={snapshot.ready && !snapshot.legacyImportAvailable} busy={snapshot.busy} initialReference={initialReference} onStart={(request) => manager?.start(request) ?? Promise.resolve(null)} onLocalResult={(artifact) => { setLocalArtifact(artifact); setNotice(bt("이 기기에서 크기를 바꿨어요. 결과를 다운로드하거나 다음 작업으로 이어갈 수 있어요.", "Resized on this device. Download the result or continue to another tool.")); }} />
+        promptRef={tool.id === IMAGE_PROMPT_TOOL.id ? imagePromptInput : undefined} connected={Boolean(apiKey)} ready={snapshot.ready && !snapshot.legacyImportAvailable} busy={snapshot.busy} initialReference={initialReference} onStart={(request) => manager?.start(request) ?? Promise.resolve(null)} onLocalResult={(artifact) => { setLocalArtifact(artifact); setNotice(bt("이 기기에서 만들었어요. 결과를 다운로드하거나 다음 작업으로 이어갈 수 있어요.", "Created on this device. Download the result or continue to another tool.")); }} />
       <div className="min-w-0 space-y-5">
-        {localArtifact ? <section aria-label={bt("크기 변경 결과", "Resize output")} className="space-y-3 rounded-3xl border border-line bg-card p-4"><h2 className="text-lg font-bold text-fg">{bt("크기 변경 결과", "Resize output")}</h2><CreativeArtifactGallery artifacts={[localArtifact]} originId="local-resize" onReuse={(artifact) => void reuse(artifact)} onVideo={onVideo} onLayer={(artifact, stage) => void continueLayer(artifact, stage)} onLineart={lineartAction} /></section> : null}
-        {manager ? <CreativeJobHistory manager={manager} snapshot={snapshot} onReuse={(artifact) => void reuse(artifact)} onVideo={onVideo} onLayer={(artifact, stage) => void continueLayer(artifact, stage)} onLineart={lineartAction} onLayers={onLayers ? continueLayers : undefined} onUseDescription={useDescription} transferKey={location.key} /> : <section className="rounded-3xl border border-dashed border-line p-6"><h2 className="font-semibold text-fg">{bt("내 연결로 제작하기", "Create with your connection")}</h2><p className="mt-2 text-sm leading-6 text-fg-2">{bt("개인 Fal 키를 연결하면 AI 도구와 저장된 작업을 사용할 수 있어요. 이미지 크기 변경과 기존 작업실은 바로 열 수 있어요.", "Connect your Fal key to use AI tools and saved jobs. Image resizing and existing workspaces are available now.")}</p></section>}
+        {localArtifact ? <section aria-label={bt("기기에서 만든 결과", "Local output")} className="space-y-3 rounded-3xl border border-line bg-card p-4"><h2 className="text-lg font-bold text-fg">{bt("기기에서 만든 결과", "Local output")}</h2><CreativeArtifactGallery artifacts={[localArtifact]} originId="local-render" onBoard={onBoard ? continueBoard : undefined} onReuse={(artifact) => void reuse(artifact, true)} onVideo={(artifact, id) => onVideo(artifact, id, true)} onLayer={(artifact, stage) => void continueLayer(artifact, stage)} onLineart={lineartAction} /></section> : null}
+        {manager ? <CreativeJobHistory onBoard={onBoard ? continueBoard : undefined} manager={manager} snapshot={snapshot} onReuse={(artifact) => void reuse(artifact)} onVideo={onVideo} onLayer={(artifact, stage) => void continueLayer(artifact, stage)} onLineart={lineartAction} onLayers={onLayers ? continueLayers : undefined} onUseDescription={useDescription} transferKey={location.key} /> : <section className="rounded-3xl border border-dashed border-line p-6"><h2 className="font-semibold text-fg">{bt("내 연결로 제작하기", "Create with your connection")}</h2><p className="mt-2 text-sm leading-6 text-fg-2">{bt("개인 Fal 키를 연결하면 AI 도구와 저장된 작업을 사용할 수 있어요. 크기 변경, 파노라마, 클레이 렌더는 키 없이 사용할 수 있어요.", "Connect your Fal key to use AI tools and saved jobs. Resize images, project panoramas and render clay models without a key.")}</p></section>}
       </div>
     </div>
   </div>;
