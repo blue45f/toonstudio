@@ -54,9 +54,40 @@ export function regionStatus(panel: Locator): Locator {
   return panel.locator('[data-studio-shading-region-status="true"]');
 }
 
+export async function expandShadingMobileInspector(page: Page): Promise<void> {
+  if ((page.viewportSize()?.width ?? 1440) >= 768) return;
+  const size = page.locator('#studio-inspector[data-studio-mobile-sheet="true"] [data-studio-sheet-kind="props"][role="slider"]');
+  if (!await size.count()) return;
+  for (let index = 0; index < 2 && await size.getAttribute("aria-valuenow") !== "2"; index += 1) {
+    await size.press("ArrowUp");
+  }
+  await expect(size).toHaveAttribute("aria-valuenow", "2");
+}
+
+export async function decodedRasterIdentity(page: Page, bytes: Uint8Array) {
+  return page.evaluate(async input => {
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(input)], { type: "image/png" }));
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("PNG 분석 표면이 없습니다.");
+      context.drawImage(bitmap, 0, 0);
+      const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      const digest = await crypto.subtle.digest("SHA-256", Uint8Array.from(pixels));
+      return { width: bitmap.width, height: bitmap.height, digest: Array.from(new Uint8Array(digest)) };
+    } finally { bitmap.close(); }
+  }, Array.from(bytes));
+}
+
 export async function drawRegion(page: Page, panel: Locator, kind: "empty" | "rectangle" | "cancel"): Promise<void> {
   const surface = panel.getByRole("application", { name: "명암 적용 영역 선택", exact: true });
-  await surface.scrollIntoViewIfNeeded({ timeout: 10_000 });
+  const mobile = (page.viewportSize()?.width ?? 1440) < 768;
+  if (mobile) await expandShadingMobileInspector(page);
+  // A surface can intersect the viewport but still be occluded by the sticky
+  // mobile inspector header. Center it before checking the actual touch points.
+  await surface.evaluate(element => element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
   await expect(surface).toHaveAttribute("aria-disabled", "false");
   const bounds = await surface.boundingBox();
   if (!bounds || bounds.width < 100 || bounds.height < 75) throw new Error("실제 영역 선택 표면이 너무 작습니다.");
@@ -69,12 +100,12 @@ export async function drawRegion(page: Page, panel: Locator, kind: "empty" | "re
   });
   const first = points[0]; if (!first) throw new Error("라소 시작점이 없습니다.");
   for (const point of points) {
-    expect(await surface.evaluate((element, at) => {
+    const result = await surface.evaluate((element, at) => {
       const hit = document.elementFromPoint(at.x, at.y);
-      return hit === element;
-    }, point)).toBe(true);
+      return { ok: hit === element, hit: hit?.tagName, hitClass: hit?.getAttribute("class") };
+    }, point);
+    expect(result.ok, JSON.stringify({ point, bounds, ...result })).toBe(true);
   }
-  const mobile = (page.viewportSize()?.width ?? 1440) < 768;
   if (mobile) {
     const session = await page.context().newCDPSession(page);
     try {

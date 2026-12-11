@@ -10,11 +10,14 @@ import {
 } from "./studio-ai-drawing-layer-ui";
 import { historyDepth } from "./studio-auto-color-workflow";
 import { installGuestOfflineEnvironment } from "./studio-editor-a11y";
+import { verifyShadingContrast } from "./studio-shading-accessibility";
+import { expandShadingMobileInspector } from "./studio-shading-region";
 
 export const NORMAL_REFINEMENT_SIZE = { width: 96, height: 80 } as const;
 export const NORMAL_RECEIVED = "읽은 형태의 RGB 노멀맵을 받았어요. OpenGL · Y 위로 조명을 미리 보고 있어요.";
 export const NORMAL_RESTORED = "저장한 조명 설정과 편집 원본을 불러왔어요. 재적용하면 이전 조명 출력을 교체해요.";
-const normalModule = /\/studio-depth-normal-map(?:-[A-Za-z0-9_-]+)?\.(?:js|ts)(?:[?#]|$)/u;
+// Match the actual lazy converter module, not the eagerly imported -i18n chunk.
+const normalModule = /\/studio-depth-normal-map(?:\.ts|-[A-Za-z0-9_-]{8}\.js)(?:[?#]|$)/u;
 const execution = /\/(?:ai|studio-ai)(?:\/|$)|\/images\/|\/chat\/completions|\/responses|generate|colorize|train|relight/iu;
 
 /** 기존 게스트 오프라인 fixture만 사용한다. 정상 JS 응답의 내용은 바꾸지 않고 최초 도착만 늦춘다. */
@@ -28,7 +31,7 @@ export async function installNormalRefinementEnvironment(page: Page) {
   const expectedOstCancellations: typeof failedRequests = [];
   const offlineResponses = new Set<string>(), heldUrls: string[] = [];
   let release: () => void = () => undefined;
-  let holding = true, settled = false;
+  let holding = false, settled = false;
   const gate = new Promise<void>(resolve => { release = resolve; });
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => { if (message.type() === "error") consoleErrors.push({ text: message.text(), url: message.location().url }); });
@@ -76,6 +79,7 @@ export async function installNormalRefinementEnvironment(page: Page) {
   await page.route(normalModule, holdModule);
   return {
     heldUrls,
+    holdNextModule() { holding = true; },
     async waitHeld() { await expect.poll(() => heldUrls.length, { timeout: 30_000 }).toBe(1); },
     release() { holding = false; release(); },
     async waitSettled() { await expect.poll(() => settled, { timeout: 30_000 }).toBe(true); },
@@ -165,6 +169,7 @@ export async function normalRefinementBackup(page: Page, info: TestInfo, name: s
 }
 
 export async function auditNormalRefinementControls(page: Page, panel: Locator, info: TestInfo): Promise<void> {
+  await expandShadingMobileInspector(page);
   const group = panel.getByRole("group", { name: "노멀 생성 옵션", exact: true });
   await group.scrollIntoViewIfNeeded();
   await expect(group).toBeInViewport({ ratio: 1 });
@@ -174,11 +179,14 @@ export async function auditNormalRefinementControls(page: Page, panel: Locator, 
     expect(bounds?.width).toBeGreaterThanOrEqual(44); expect(bounds?.height).toBeGreaterThanOrEqual(44);
   }
   expect(await group.evaluate(element => getComputedStyle(element).wordBreak)).toBe("keep-all");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   const contrast = await new AxeBuilder({ page }).include('[data-testid="studio-shading-assist-wired-panel"] fieldset')
     .withRules(["color-contrast"]).analyze();
-  await info.attach("normal-refinement-contrast", { body: JSON.stringify({ violations: contrast.violations, incomplete: contrast.incomplete }), contentType: "application/json" });
-  expect(contrast.violations).toEqual([]); expect(contrast.incomplete).toEqual([]);
+  expect(contrast.violations).toEqual([]);
+  const measured = await verifyShadingContrast(page, contrast.incomplete);
+  await info.attach("normal-refinement-contrast", { body: JSON.stringify({
+    violations: contrast.violations, incomplete: contrast.incomplete, measured,
+  }), contentType: "application/json" });
   await page.screenshot({ path: info.outputPath("normal-refinement-options.png") });
 }
 
@@ -192,7 +200,7 @@ export async function transferNormalRefinement(page: Page, panel: Locator): Prom
   const preview = await drawingImageSrc(image);
   await expect.poll(() => image.evaluate(element => element instanceof HTMLImageElement
     ? { width: element.naturalWidth, height: element.naturalHeight } : null)).toEqual(NORMAL_REFINEMENT_SIZE);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   expect(await lighting.locator("img").evaluateAll(images => images.filter(image =>
     image instanceof HTMLImageElement && image.checkVisibility() && image.naturalWidth === 0).length)).toBe(0);
   return { panel: lighting, preview };
