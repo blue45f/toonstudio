@@ -154,7 +154,9 @@ async function runScope(page: Page, info: TestInfo, context: Awaited<ReturnType<
     expect(pixels.halfAlpha).toBeGreaterThan(20); expect(pixels.transparent).toBeGreaterThan(20);
     expect(pixels.opaque).toBe(0);
   }
-  await preview.scrollIntoViewIfNeeded(); await expect(preview).toBeInViewport({ ratio: 1 });
+  // Center the image rather than stopping on a fractional scroll edge.
+  await preview.evaluate((image) => image.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+  await expect(preview).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath(name + "-preview.png") });
   await attachPng(info, name + "-preview-raster", previewSrc);
   await assertDrawingDialogContrast(page, info, name);
