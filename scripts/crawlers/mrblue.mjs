@@ -13,6 +13,7 @@ import {
   norm,
   cleanTitle,
   decodeEntities,
+  stripTags,
   mapAge,
   sleep,
 } from "./_shared.mjs";
@@ -27,7 +28,7 @@ const LIST_URLS = [
   `${ORIGIN}/comic/genre/all`,
 ];
 
-// alt 텍스트의 후행 분류 태그 → 상태/성격. (cleanTitle 이 대괄호를 제거하므로 상태 판정용으로만 보존)
+// alt 텍스트의 후행 분류 태그로 상태를 추정하고 단행본 표시는 제목에도 별도로 보존한다.
 const STATUS_BY_TAG = {
   연재: "ongoing",
   스크롤: "ongoing",
@@ -93,13 +94,16 @@ const GENRE_TOKENS = new Set([
 ]);
 
 // 상세 페이지 og:description / keywords meta 로 synopsis·장르·작가를 보강(요청을 아끼기 위해 소수만).
-function parseDetailHtml(html, titleWords = []) {
+export function parseDetailHtml(html, titleWords = []) {
   if (!html) return null;
   const out = {};
 
   const desc = /<meta\s+property="og:description"\s+content="([^"]*)"/i.exec(html);
   if (desc) {
-    const s = decodeEntities(desc[1]).replace(/\s+/g, " ").trim();
+    // 메타 속성 내부에는 데이터 URI가 붙은 대형 이미지가 들어오기도 한다.
+    // 먼저 텍스트를 추출해야 400자 제한이 태그 중간을 자르지 않는다.
+    const decoded = decodeEntities(desc[1]);
+    const s = /<img\b/i.test(decoded) ? stripTags(decoded) : decoded.replace(/\s+/g, " ").trim();
     if (s.length >= 20) out.synopsis = s.slice(0, 400);
   }
 
@@ -147,6 +151,11 @@ function parseDetailHtml(html, titleWords = []) {
   return out;
 }
 
+export function mrblueTitle(raw) {
+  const title = cleanTitle(raw);
+  return /\[단행본\]/u.test(raw) ? `${title} [단행본]` : title;
+}
+
 export async function crawl() { // NOSONAR javascript:S3776
   // 1) 공개 목록 페이지들을 순차 수집(작은 sleep). 등장 순서 = 대략적 랭크.
   const seen = new Map(); // workId -> item(최초 등장 보존, 랭크 인덱스 포함)
@@ -181,7 +190,8 @@ export async function crawl() { // NOSONAR javascript:S3776
 
   // 3) row 구성.
   const rows = list.map((it, idx) => {
-    const realTitle = cleanTitle(it.altRaw); // 대괄호 분류 태그 제거
+    // 판본 표시를 교차 연결 키에도 보존해 같은 작가의 회차판과 합쳐지지 않게 한다.
+    const realTitle = mrblueTitle(it.altRaw);
     const det = enrich.get(it.workId);
     const adult = Boolean(det?.adult) || /\[성인\]|\[19\]/.test(it.altRaw);
 

@@ -21,6 +21,27 @@ describe("runtime catalog store", () => {
     });
   });
 
+  it("완전한 이미지 태그 뒤의 소개 문구는 유지한다", () => {
+    const item = makeTitle({ id: "mb-intro", synopsis: '<img src="data:image/jpeg;base64,aaaa"> 실제 소개' });
+    expect(replaceCatalogData([item])[0].synopsis).toBe("실제 소개");
+  });
+
+  it("미스터블루의 잘린 이미지 소개를 걸러내고 단행본과 회차판의 ID를 보존한다", () => {
+    const broken = '<img src="data:image/jpeg;base64,' + "x".repeat(400);
+    const titles = [
+      makeTitle({ id: "mb-C000079357", title: "같은 작품", synopsis: "정상적인 소개" }),
+      makeTitle({ id: "mb-C000079359", title: "같은 작품", synopsis: broken }),
+      makeTitle({ id: "mb-other", title: "다른 작품", synopsis: broken }),
+    ];
+    const next = replaceCatalogData(titles);
+    expect(next.map((item) => item.id)).toEqual(titles.map((item) => item.id));
+    expect(next.map((item) => item.title)).toEqual(["같은 작품 [단행본]", "같은 작품 [회차판]", "다른 작품"]);
+    expect(next[0].synopsis).toBe("정상적인 소개");
+    expect(next.every((item) => !item.synopsis.includes("base64"))).toBe(true);
+    expect(replaceCatalogData(next).map((item) => item.title)).toEqual(next.map((item) => item.title));
+    expect(titles[1].synopsis).toBe(broken);
+  });
+
   it("DB snapshot input이 비어 있어도 titles.ts seed 파일로 폴백하지 않는다", () => {
     const next = replaceCatalogData([], {
       source: "database-snapshot",

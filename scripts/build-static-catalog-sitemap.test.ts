@@ -12,7 +12,7 @@ import {
   TITLES,
 } from "../apps/web/src/shared/lib/server/catalog-store";
 
-import { runStaticCatalogBuild } from "./build-static-catalog";
+import { runStaticCatalogBuild, selectSitemapTitleSlugs } from "./build-static-catalog";
 
 import type { Title } from "../apps/web/src/shared/lib/types";
 
@@ -79,6 +79,9 @@ describe("실제 생성한 공개 사이트맵의 색인 계약", () => {
     // 두 slug는 실제 보고의 참조 페이지이며 나머지 메타데이터는 격리된 테스트 자료다.
     const titles = [
       eligible,
+      sampleTitle({ id: "mb-C000079357", slug: "mb-C000079357" }),
+      sampleTitle({ id: "mb-C000079359", slug: "mb-C000079359" }),
+      sampleTitle({ id: "rd-505107661", slug: "rd-505107661" }),
       sampleTitle({ id: "adult-a", slug: "nw-846883", ageRating: "19" }),
       sampleTitle({ id: "adult-b", slug: "nw-822640", ageRating: "19" }),
       sampleTitle({
@@ -147,10 +150,17 @@ describe("실제 생성한 공개 사이트맵의 색인 계약", () => {
     }
   });
 
+  it("대표작이 순위 밖이어도 한 자리만 쓰고 제외된 대표작은 되살리지 않는다", () => {
+    const ranked = ["mb-C000079359", "mb-C000079357", "other", "rd-505107661"].map((slug) => ({ slug }));
+    expect(selectSitemapTitleSlugs(ranked, 2)).toEqual(["rd-505107661", "other"]);
+    expect(selectSitemapTitleSlugs(ranked.slice(0, 3), 2)).toEqual(["other"]);
+  });
+
   it("성인 작품과 평점 없는 작품을 제외하고 공개 작품 slug를 한 번만 인코딩한다", () => {
     const titleUrls = sitemapFiles.get("/sitemaps/titles-1.xml");
     expect(titleUrls).toEqual([
       `${ORIGIN}/title/${encodeURIComponent(ELIGIBLE_SLUG)}`,
+      `${ORIGIN}/title/rd-505107661`,
       `${ORIGIN}/title/plain-work`,
     ]);
     for (const excluded of ["nw-846883", "nw-822640", "no-ratings"]) {

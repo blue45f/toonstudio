@@ -1,3 +1,5 @@
+import { catalogEditionLabel } from "../public-share-path";
+
 // cover-policy 는 process.env(COVER_IMAGE_POLICY) 만 읽는 순수 표지 정책이고 소비자가 이 스토어와
 // apps/api 표지 프록시뿐이라 같은 패키지 안에 있다(앱 트리로 climb 하지 않는다).
 import { applyCoverPolicy } from "./cover-policy";
@@ -157,13 +159,33 @@ function computeCrossPlatformPopularity(titles: Title[]): void {
   }
 }
 
+// 기존 스냅샷은 일부 소개를 이미지 태그 중간에서 잘라 저장했다.
+// 표지·리뷰·구독에 쓰는 판본별 ID와 이용 경로는 그대로 둔다.
+function restoreCatalogEdition(title: Title): Title {
+  if (!title.slug.startsWith("mb-")) return title;
+  const edition = catalogEditionLabel(title.slug);
+  const name = edition && !title.title.endsWith(`[${edition}]`)
+    ? `${title.title} [${edition}]`
+    : title.title;
+  const startsWithImage = /^\s*<img\b[^>]*data:image\//iu.test(title.synopsis);
+  let text = title.synopsis;
+  if (startsWithImage) {
+    const end = text.indexOf(">");
+    text = end < 0 ? "" : text.slice(end + 1).trim();
+  }
+  const synopsis = (startsWithImage && !text) || (edition && text?.endsWith(" · 미스터블루 공개 카탈로그 수집작."))
+    ? `${name} · 미스터블루 공개 카탈로그 수집작.`
+    : text;
+  return name === title.title && synopsis === title.synopsis ? title : { ...title, title: name, synopsis };
+}
+
 export function replaceCatalogData(
   incoming: unknown,
   metadata: Partial<Pick<CatalogState, "source" | "sourceVersion">> & {
     seedFallback?: boolean;
   } = {}
 ): Title[] {
-  const normalized = normalizeCatalog(incoming);
+  const normalized = normalizeCatalog(incoming).map(restoreCatalogEdition);
   applyCoverPolicy(normalized);
   computeCrossPlatformPopularity(normalized);
   TITLES_INTERNAL = normalized;

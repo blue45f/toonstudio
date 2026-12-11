@@ -6,6 +6,7 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { SITE_URL } from "@toonstudio/core/business";
+import { canonicalCatalogSlug } from "@toonstudio/core/public-share-path";
 import { ArrowRight, Bookmark, Eye, Heart, Layers, MapPin, MessageSquareText, PenLine, Star } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigationType, useParams } from "react-router-dom";
@@ -133,11 +134,10 @@ export function TitleDetailPage() {
   const metaDesc = buildTitleMetaDescription(t);
   useMetaDescription(metaDesc);
 
-  const canonicalPath = t?.slug
-    ? `/title/${encodeURIComponent(t.slug)}`
-    : slug
-      ? `/title/${encodeURIComponent(slug)}`
-      : "/explore";
+  const detailSlug = t?.slug || slug;
+  const canonicalPath = detailSlug
+    ? `/title/${encodeURIComponent(canonicalCatalogSlug(detailSlug))}`
+    : "/explore";
   const canonicalUrl = `${SITE_URL}${canonicalPath}`;
   const shareDescription = metaDesc || "웹툰과 웹소설 작품 정보, 작가, 장르와 감상 경로를 확인해 보세요.";
   usePageSocialMeta({
