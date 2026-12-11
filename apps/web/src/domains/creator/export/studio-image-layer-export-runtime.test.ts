@@ -30,6 +30,24 @@ describe("이미지 출력의 정본 호스트 장벽", () => {
     expect(h.setMasterEditMode).toHaveBeenLastCalledWith(false);
     expect(h.setIsExporting).toHaveBeenLastCalledWith(false);
   });
+  it.each([false, true])("채색 원본 묶음은 선택을 내려놓지 않는다 (실패: %s)", async (fails) => {
+    const h = host();
+    const exportStudioImageLayerAssets = vi.fn(async () => {
+      if (fails) throw new Error("묶음 출력 실패");
+      return result;
+    });
+    const execute = runStudioImageLayerExport(h, { kind: "autocolor" }, async () => ({ exportStudioImageLayerAssets }));
+    if (fails) await expect(execute).rejects.toThrow("묶음 출력 실패");
+    else await expect(execute).resolves.toBe(result);
+    expect(exportStudioImageLayerAssets).toHaveBeenCalledWith(expect.objectContaining({
+      kind: "autocolor", page, selectedId: "selected",
+    }));
+    expect(h.preparePage).toHaveBeenCalledOnce();
+    expect(h.setSelectedId).not.toHaveBeenCalled();
+    expect(h.setMasterEditMode).not.toHaveBeenCalled();
+    expect(h.setIsExporting).toHaveBeenNthCalledWith(1, true);
+    expect(h.setIsExporting).toHaveBeenNthCalledWith(2, false);
+  });
   it("준비 중 취소를 확인하고 내보내기를 실행하지 않는다", async () => {
     const h = host(); const controller = new AbortController();
     const load = vi.fn(async () => ({ exportStudioImageLayerAssets: vi.fn(async () => result) }));
