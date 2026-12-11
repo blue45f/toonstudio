@@ -11,7 +11,7 @@
  *   use-studio-copy-feedback   — await·타이머 정리·실패 상태까지 가진 복사(“복사됨”이 거짓말하지 않게)
  */
 import { Layers, Palette, X, Zap } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -212,7 +212,8 @@ export function StudioAiSuperSuiteModal({
   // ── 선택 상태 저장·복원 ──────────────────────────────────────────────────
   const saveArmedRef = useRef(false);
 
-  useEffect(() => {
+  // 지연 로드된 포털이 첫 입력을 받기 전에 저장된 선택을 복원한다.
+  useLayoutEffect(() => {
     const stored = loadStudioWorkbenchPrefs(studioWorkbenchPrefsStorage()).aiSuite;
     // prefs 는 "쓸 수 있는 문자열"까지만 보장한다. 카탈로그 소속은 화면이 직접 거른다.
     setActiveTab(pickStudioWorkbenchOption(stored.activeTab, AI_SUPER_SUITE_TAB_IDS, "style-filter"));
