@@ -644,17 +644,17 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
       ),
       destination(
         "/about/technology/ai-benchmarks",
-        "AI 보조·생성 서비스 9종 상호 비교",
+        "AI 보조·생성 서비스 8종 상호 비교",
         "AI assist peer-to-peer benchmarks",
-        "Tooning Plus AI, Gentoon, Plotr AI, CSP AI Assist, Adobe Firefly, Midjourney/Niji, ComfyUI, Tripo/Meshy 2~4종 상호 비교",
-        "Interactive 2–4 peer benchmark across 9 webtoon and creative AI services",
+        "Tooning Plus AI, Gentoon, CSP AI Assist, Adobe Firefly, Midjourney/Niji, ComfyUI, Tripo/Meshy 2~4종 상호 비교",
+        "Interactive 2–4 peer benchmark across 8 webtoon and creative AI services",
       ),
       destination(
         "/about/technology/collab-benchmarks",
-        "실시간 협업·리뷰 서비스 7종 상호 비교",
+        "실시간 협업·리뷰 서비스 6종 상호 비교",
         "Collaboration peer-to-peer benchmarks",
-        "Creco, Figma, Frame.io, Notion/Plotr, ShotGrid/Kitsu, Google Drive 2~4종 상호 비교",
-        "Interactive 2–4 peer benchmark across 7 webtoon and media collaboration services",
+        "Creco, Figma, Frame.io, ShotGrid/Kitsu, Google Drive 2~4종 상호 비교",
+        "Interactive 2–4 peer benchmark across 6 webtoon and media collaboration services",
       ),
       destination(
         "/about/technology/market-benchmarks",

@@ -363,10 +363,10 @@ export function resolveContextPromptMode(
   }
   return {
     mode: "compose-ref",
-    badgeKo: `${Math.max(2, totalSelected)}개 선택 · 참조 조합`,
-    labelKo: "다중 소재 참조 조합",
-    buttonLabelKo: "참조 조합 컷 만들기",
-    hintKo: `선택한 컷 ${selectedCutIds.length}개·소재 ${selectedAssetIds.length}개의 구도와 외형을 묶어 연결 컷을 만들어요.`,
+    badgeKo: `${totalSelected}개 선택 · 참조 조합`,
+    labelKo: totalSelected === 1 ? "소재로 컷 만들기" : "다중 소재 참조 조합",
+    buttonLabelKo: totalSelected === 1 ? "소재로 컷 만들기" : "참조 조합 컷 만들기",
+    hintKo: totalSelected === 1 ? "선택한 소재를 참조해 새 컷을 만들어요." : `선택한 컷 ${selectedCutIds.length}개·소재 ${selectedAssetIds.length}개의 구도와 외형을 묶어 연결 컷을 만들어요.`,
   };
 }
 

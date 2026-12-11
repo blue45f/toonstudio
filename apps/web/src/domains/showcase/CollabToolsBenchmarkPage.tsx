@@ -18,17 +18,17 @@ export interface CollabToolsBenchmarkPageProps {
 
 const META = {
   ko: {
-    docTitle: "웹툰·콘텐츠 실시간 협업·리뷰 서비스 7종 상호 비교 벤치마크 — ToonStudio",
+    docTitle: "웹툰·콘텐츠 실시간 협업·리뷰 서비스 6종 상호 비교 벤치마크 — ToonStudio",
     metaDescription:
-      "Creco(크레코), Figma, Frame.io, Notion / Plotr, ShotGrid / Kitsu, Google Drive를 웹툰 분업·핀 검수·버전 관리 8대 축으로 상호 비교합니다.",
+      "Creco(크레코), Figma, Frame.io, ShotGrid / Kitsu, Google Drive를 웹툰 분업·핀 검수·버전 관리 8대 축으로 상호 비교합니다.",
     copyLink: "비교 주소 복사",
     copied: "주소 복사됨",
     exportCsv: "협업 비교 CSV",
   },
   en: {
-    docTitle: "7 Webtoon & Content Collaboration Services Peer-to-Peer Benchmark — ToonStudio",
+    docTitle: "6 Webtoon & Content Collaboration Services Peer-to-Peer Benchmark — ToonStudio",
     metaDescription:
-      "Compare Creco, Figma, Frame.io, Notion / Plotr, ShotGrid / Kitsu and Google Drive side by side across 8 webtoon production and review axes.",
+      "Compare Creco, Figma, Frame.io, ShotGrid / Kitsu and Google Drive side by side across 8 webtoon production and review axes.",
     copyLink: "Copy page link",
     copied: "Link copied",
     exportCsv: "Export collab CSV",

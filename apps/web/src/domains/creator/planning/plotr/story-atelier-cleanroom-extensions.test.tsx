@@ -334,7 +334,19 @@ describe("스토리 아틀리에 클린룸 확장 6대 기능 + 비주얼 카드
     expect(screen.getByTestId("story-layered-bundle-preview").textContent).toContain("선화");
   });
 
-  it("신규 클린룸 모듈 전부 450줄 이하 · OKLCH 전용 · 무금지패턴 · 무경쟁사상표·무REA증거ID 가드레일을 준수한다", () => {
+  it("새 작업실의 제목과 접근성 이름이 일치하고 기본 화면에 외부 서비스명이 없다", async () => {
+    render(<MemoryRouter><PlotrStoryAtelierWorkbench projectId="story-label-check" /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
+    const name = "스토리·컷 콘티 작업실";
+    const studio = screen.getByRole("region", { name });
+    expect(studio.getAttribute("aria-labelledby")).toBe(screen.getByRole("heading", { name }).id);
+    const attributes = ["aria-label", "title", "alt", "placeholder"];
+    const labels = [studio, ...Array.from(studio.querySelectorAll("[aria-label], [title], [alt], [placeholder]"))]
+      .flatMap((element) => attributes.map((key) => element.getAttribute(key)));
+    expect([studio.textContent, ...labels].join(" ")).not.toMatch(/plotr|플로터/iu);
+  });
+
+  it("확장 모듈의 450줄 제한, OKLCH, 금지 패턴과 REA 식별자 규칙을 지킨다", () => {
     const newFiles = [
       "story-asset-snapshot-vault.ts",
       "story-atelier-presets-and-blocking.ts",

@@ -18,7 +18,7 @@ import {
   SlidersHorizontal,
   Wand2,
 } from "lucide-react";
-import { Suspense, lazy, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import type { EpisodePlanWithSynopsis } from "../studio-episode-synopsis";
@@ -150,6 +150,7 @@ export function PlotrStoryAtelierWorkbench({
   onApplyToEpisodePlan,
   storyboardHref = null,
 }: PlotrStoryAtelierWorkbenchProps) {
+  const headingId = useId();
   const story = useStoryDocument(projectId);
   const { document: doc, commit, read } = story;
   const actorId = useAuthActorId();
@@ -338,7 +339,7 @@ export function PlotrStoryAtelierWorkbench({
 
   return (
     <section
-      aria-label="플로터 스토리 아틀리에"
+      aria-labelledby={headingId}
       data-testid="plotr-story-atelier-workbench"
       data-mode={expertMode ? "expert" : "simple"}
       className="plotr-atelier-root text-fg [word-break:keep-all]"
@@ -352,8 +353,8 @@ export function PlotrStoryAtelierWorkbench({
         {/* 상단 헤더: 간편 모드(기본) ↔ 전문가 도구 원탭 전환 */}
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <h2 className="text-base font-bold tracking-tight text-fg">
-              스토리 · 컷 콘티 아틀리에
+            <h2 id={headingId} className="text-base font-bold tracking-tight text-fg">
+              스토리·컷 콘티 작업실
             </h2>
             <p className="text-xs leading-relaxed text-fg-2">
               한 줄 아이디어와 대본을 컷으로 나누고, 인물·배경 일관성을 고정해 원고로 바로 넘겨요.

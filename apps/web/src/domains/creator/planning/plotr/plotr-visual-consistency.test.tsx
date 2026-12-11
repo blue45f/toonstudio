@@ -208,6 +208,12 @@ describe("Plotr Wave 4 — 아이디어→4컷 비주얼 웹툰 & 캐릭터 일�
     expect(okRes.dataUrl).toBe("data:image/png;base64,PLOTR4CUT");
     expect(mockCtx.fillText).toHaveBeenCalled();
 
+    const untitled = renderVisualStoryboardToCanvas(mockCanvas, { ...doc, title: "   " });
+    expect(untitled.filename).toBe("storyboard-4cut.png");
+    expect(untitled.messageKo).toContain(untitled.filename);
+    const named = renderVisualStoryboardToCanvas(mockCanvas, { ...doc, title: "눈 내린 골목" });
+    expect(named.filename).toBe("눈-내린-골목-4cut.png");
+
     // 신규 옵셔널 필드가 없는 기존 스키마 v1 JSON도 100% 호환 복원된다.
     const legacyRaw = JSON.stringify({
       schemaVersion: 1,

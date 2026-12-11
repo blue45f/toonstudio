@@ -18,17 +18,17 @@ export interface AiToolsBenchmarkPageProps {
 
 const META = {
   ko: {
-    docTitle: "웹툰·창작 AI 보조·생성 서비스 9종 상호 비교 벤치마크 — ToonStudio",
+    docTitle: "웹툰·창작 AI 보조·생성 서비스 8종 상호 비교 벤치마크 — ToonStudio",
     metaDescription:
-      "Tooning Plus AI, Gentoon, Plotr AI, Clip Studio AI Assist, Adobe Firefly, Midjourney / Niji, ComfyUI / ControlNet, Tripo / Meshy를 8개 축으로 상호 비교합니다.",
+      "Tooning Plus AI, Gentoon, Clip Studio AI Assist, Adobe Firefly, Midjourney / Niji, ComfyUI / ControlNet, Tripo / Meshy를 8개 축으로 상호 비교합니다.",
     copyLink: "비교 주소 복사",
     copied: "주소 복사됨",
     exportCsv: "AI 비교 CSV",
   },
   en: {
-    docTitle: "9 Webtoon & Creative AI Assist Services Peer-to-Peer Benchmark — ToonStudio",
+    docTitle: "8 Webtoon & Creative AI Assist Services Peer-to-Peer Benchmark — ToonStudio",
     metaDescription:
-      "Compare Tooning Plus AI, Gentoon, Plotr AI, Clip Studio AI Assist, Adobe Firefly, Midjourney / Niji, ComfyUI / ControlNet and Tripo / Meshy side by side across 8 axes.",
+      "Compare Tooning Plus AI, Gentoon, Clip Studio AI Assist, Adobe Firefly, Midjourney / Niji, ComfyUI / ControlNet and Tripo / Meshy side by side across 8 axes.",
     copyLink: "Copy page link",
     copied: "Link copied",
     exportCsv: "Export AI CSV",

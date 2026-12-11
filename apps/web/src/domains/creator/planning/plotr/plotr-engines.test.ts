@@ -201,6 +201,9 @@ describe("Plotr 클린룸 스토리·컷·소재·배치 엔진", () => {
 
     expect(resolveContextPromptMode([]).mode).toBe("create");
     expect(resolveContextPromptMode(["c1"]).mode).toBe("edit");
+    expect(resolveContextPromptMode([], ["only"])).toMatchObject({
+      mode: "compose-ref", badgeKo: "1개 선택 · 참조 조합", labelKo: "소재로 컷 만들기",
+    });
     expect(resolveContextPromptMode(["c1", "c2"]).mode).toBe("compose-ref");
 
     const txt = exportPlotrTextConti(doc);

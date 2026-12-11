@@ -1,5 +1,5 @@
 /**
- * 생태계 25개 벤치마킹 사이트 정직 비교 + 4대 인터랙티브 SVG 시각화 데크.
+ * 생태계 24개 벤치마킹 사이트 정직 비교 + 4대 인터랙티브 SVG 시각화 데크.
  *
  * - WAI-ARIA 탭 패턴: ArrowLeft/Right/Up/Down + Home/End (수정키 가드 포함)
  * - 숨겨진 탭패널 DOM 마운트 유지 (`hidden={!isActive}`) + 런타임 `initialTab` 클램프
@@ -52,15 +52,15 @@ const DECK_TABS: readonly TabSpec[] = [
   { id: "radar", labelKo: "1. 6축 능력 레이더", labelEn: "1. 6-Axis Radar", shortHintKo: "경쟁사 1:1 중첩", shortHintEn: "1:1 Overlay" },
   { id: "pipeline", labelKo: "2. 8단계 파이프라인 히트맵", labelEn: "2. 8-Stage Heatmap", shortHintKo: "단절·파일 왕복 대조", shortHintEn: "Handoff Gaps" },
   { id: "p2p-gpu", labelKo: "3. P2P 개인 GPU 3축 비교", labelEn: "3. P2P Home GPU", shortHintKo: "보안·전송·안전핀", shortHintEn: "E2EE & Cap" },
-  { id: "site-board", labelKo: "4. 25개 벤치마킹 사이트 보드", labelEn: "4. 25 Benchmarked Sites", shortHintKo: "공식 도메인·상태 필터", shortHintEn: "Domains & Status" },
+  { id: "site-board", labelKo: "4. 24개 벤치마킹 사이트 보드", labelEn: "4. 24 Benchmarked Sites", shortHintKo: "공식 도메인·상태 필터", shortHintEn: "Domains & Status" },
 ];
 
 const COPY = {
   ko: {
-    eyebrow: `웹툰·창작 생태계 25종 비교 (${ECOSYSTEM_BENCHMARK_VERIFIED_AT})`,
-    title: "생태계 25개 벤치마킹 사이트 정직 비교 · 4대 인터랙티브 SVG 데크",
+    eyebrow: `웹툰·창작 생태계 24종 비교 (${ECOSYSTEM_BENCHMARK_VERIFIED_AT})`,
+    title: "생태계 24개 벤치마킹 사이트 정직 비교 · 4대 인터랙티브 SVG 데크",
     subtitle:
-      "드로잉·3D 데스크톱 6종과 웹툰 특화 SaaS·2D 가상 오피스·3D 모델링·P2P 원격 GPU 19종(총 25개 사이트)을 타사 강점·공백·ToonStudio 구현 상태별로 투명하게 대조합니다.",
+      "드로잉·3D 데스크톱 6종과 웹툰 특화 SaaS·2D 가상 오피스·3D 모델링·P2P 원격 GPU 18종(총 24개 사이트)을 타사 강점·공백·ToonStudio 구현 상태별로 투명하게 대조합니다.",
     tablistAria: "생태계 벤치마킹 4대 SVG 시각화 탭",
     statSites: "비교 대상 사이트",
     statAxes: "레이더 능력 축",
@@ -71,10 +71,10 @@ const COPY = {
       "현재 구현(Current), 전환·확장 중(In Progress), 타사 강점(Competitor Strength), 향후 목표(Target)를 섞지 않고 모든 사이트에 공식 도메인과 참조 저장소 코드를 병기합니다.",
   },
   en: {
-    eyebrow: `ECOSYSTEM BENCHMARK VISUAL DECK · 25 SITES (${ECOSYSTEM_BENCHMARK_VERIFIED_AT})`,
-    title: "25 Benchmarked Ecosystem Sites · 4 Interactive SVG Visuals",
+    eyebrow: `ECOSYSTEM BENCHMARK VISUAL DECK · 24 SITES (${ECOSYSTEM_BENCHMARK_VERIFIED_AT})`,
+    title: "24 Benchmarked Ecosystem Sites · 4 Interactive SVG Visuals",
     subtitle:
-      "Compare 6 established drawing/3D desktop suites plus 19 specialist sites across webtoon SaaS, 2D virtual offices, 3D/AI modeling and P2P remote GPUs with candid strengths and implementation status.",
+      "Compare 6 established drawing/3D desktop suites plus 18 specialist sites across webtoon SaaS, 2D virtual offices, 3D/AI modeling and P2P remote GPUs with candid strengths and implementation status.",
     tablistAria: "Four interactive ecosystem benchmark SVG tabs",
     statSites: "Benchmarked sites",
     statAxes: "Radar capability axes",

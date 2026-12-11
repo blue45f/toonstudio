@@ -161,6 +161,11 @@ function drawSilhouetteOnCanvas(
   ctx.fill();
 }
 
+function storyboardPngFilename(title: string): string {
+  const stem = (title.trim() || "storyboard").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-");
+  return `${stem}-4cut.png`;
+}
+
 /**
  * HTML5 Canvas 2D에 비주얼 4컷 콘티 시트를 직접 렌더링한다(브라우저 안전 가드 포함).
  */
@@ -169,7 +174,7 @@ export function renderVisualStoryboardToCanvas(
   doc: PlotrDocumentState,
   auditInput?: PlotrCharacterConsistencyAudit,
 ): PlotrCanvasExportResult {
-  const filename = `${(doc.title.trim() || "plotr-conti").replace(/[^가-힣A-Za-z0-9_-]+/gu, "-")}-4cut.png`;
+  const filename = storyboardPngFilename(doc.title);
   let ctx: CanvasRenderingContext2D | null = null;
   try {
     ctx = canvas.getContext("2d");
@@ -383,7 +388,7 @@ export function downloadVisualStoryboardPng(
     return {
       ok: false,
       renderedCutCount: 0,
-      filename: "plotr-conti-4cut.png",
+      filename: storyboardPngFilename(doc.title),
       dataUrl: null,
       messageKo: "브라우저 환경에서만 PNG 파일을 내려받을 수 있어요.",
     };

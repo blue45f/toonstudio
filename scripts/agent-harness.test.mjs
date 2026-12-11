@@ -179,3 +179,18 @@ test("푸시 전용 검증은 변경 범위를 줄이는 옵션과 섞이지 않
     assert.throws(() => parseCli(args), /--pre-push/u);
   }
 });
+
+test("이력 검토 자료를 개발 입력에서 분리하고 수집·비교 대상과 섞지 않는다", () => {
+  const rules = readFileSync(join(ROOT, "AGENTS.md"), "utf8");
+  assert.ok(rules.includes("docs/engineering/independent-development.md"));
+  const policy = readFileSync(join(ROOT, "docs/engineering/independent-development.md"), "utf8");
+  const list = policy.split("<!-- evidence:start -->")[1]?.split("<!-- evidence:end -->")[0] ?? "";
+  const paths = [...list.matchAll(/^- `(docs\/[^\x60\r\n]+)`$/gmu)].map((match) => match[1]);
+  assert.ok(paths.includes("docs/engineering/story-production-rea-receipt.json"));
+  assert.ok(paths.includes("docs/engineering/story-production-rea-audit.md"));
+  assert.equal(new Set(paths).size, paths.length);
+  for (const file of [".openwikiignore", ".cursorignore", ".geminiignore"]) {
+    const ignored = new Set(readFileSync(join(ROOT, file), "utf8").split(/\r?\n/u));
+    for (const path of paths) assert.ok(ignored.has(path), `${file} 제외 목록 누락 · ${path}`);
+  }
+});
