@@ -36,7 +36,7 @@
 | --- | --- | --- |
 | 이미지 생성·편집 | `StudioCreativeImageWorkspace`와 `creative-image-engine`의 생성·자유 수정·배경·조명·시점·화풍·제거 작업, 참조 이미지, 보관함 | 기존 이미지 선택을 영상 폼의 `image-to-video`와 프롬프트로 준비한다. PixVerse CLI의 모든 이미지 모델·옵션을 연결한 것은 아니다. |
 | 음성·음악·효과음 | `GeneratedVideoAudioLibrary`의 대사 합성, `MotionCustomVoiceLibrary`의 자기 목소리 관리, `StudioMusicPage`·`studio-music-core`의 음악 생성, 기존 효과음 클라이언트 | 공급자별 활성화·사용량·동의·식별자 경계를 유지한다. PixVerse 음성 ID와 기존 공급자의 ID를 서로 바꾸어 쓰지 않는다. |
-| 영상 편집·출력 | `GeneratedClipEditor`의 자막·트림·오디오 혼합, `GeneratedVideoSavedMusicPicker`의 저장 음악 선택, 파일 출력 | 새 모션 결과는 검증된 영상 원본으로 전달한다. 이미지 결과를 이미지 편집기로 직접 되돌리는 연결은 아직 없다. |
+| 영상 편집·출력 | `GeneratedClipEditor`의 자막·트림·오디오 혼합, `GeneratedVideoSavedMusicPicker`의 저장 음악 선택, 파일 출력 | 새 모션 결과는 검증된 영상 원본으로 전달한다. 검증한 이미지 결과는 **창작 보드로 보내기**로 전달한다. 보드에서 추가 또는 취소를 결정하며 기존 대기 이미지를 덮지 않는다. |
 | 그래프·배치 실행 | `StudioScenarioNodeWorkbench`, `ScenarioRuntimeWorkbench`, `scenario-comfy-batch-queue`의 시나리오·콘티 작업과 실제 컷 렌더 실행 | 새 모션 경로는 기존 `MotionProductionManager`·작업 원장·원본 저장소를 재사용한다. 텍스트 생성과 보관 영상의 연장·화면 확장·업스케일·화풍·효과음은 한 단계씩 실행하거나 2~4단계를 사전 검토·승인해 차례로 실행한다. 전체 DAG 자동 실행과 나머지 입력 해석은 아직 없다. |
 | 협업·팀·가상 공간 | `studio-crdt-document`·`StudioCuttoonEditorView`의 공동 편집, `StudioTeamPanel`, 가상 공간 저작·게시와 미니게임 | PixVerse Canvas·팀 동기화 및 생성형 World/Game 세션과 동등한 연결로 분류하지 않는다. |
 
@@ -79,7 +79,7 @@
 | 업로드 | 이미지·영상·오디오를 사용자 선택 파일로 전달. ToonStudio 경계에서 형식·시그니처·크기를 검증한 뒤 공급자의 이미지 또는 미디어 업로드 경로 사용 |
 | 상태 조회 | 영상은 `video_id`, 이미지는 `image_id`로 조회. 응답 식별자와 상태를 확인 |
 | 결과 수집 | 서버가 완료 상태를 다시 조회하고 허용한 CDN URL에서 원본 수집. 브라우저가 임의 URL을 다운로드 프록시에 지정할 수 없음 |
-| 기존 편집기 | 보관·검증을 마친 영상 원본을 `GeneratedClipEditor`로 전달 |
+| 기존 편집기 | 보관·검증을 마친 영상 원본을 `GeneratedClipEditor`로 전달. 이미지 효과 결과는 같은 작품의 창작 보드에 가져오기 후보로 전달 |
 
 관련 공식 문서: [템플릿 목록](https://docs.platform.pixverse.ai/get-effect-template-list-43051208e0.md), [TTS 음성 목록](https://docs.platform.pixverse.ai/get-tts-speaker-list-43051209e0.md), [스타일 목록](https://docs.platform.pixverse.ai/get-restyle-effect-list-43051210e0.md), [잔액](https://docs.platform.pixverse.ai/get-account-balance-13778057e0.md), [이미지 업로드](https://docs.platform.pixverse.ai/upload-image-13016631e0.md), [미디어 업로드](https://docs.platform.pixverse.ai/upload-media-video-and-audio-43051206e0.md), [영상 상태](https://docs.platform.pixverse.ai/query-task-status-43051212e0.md), [이미지 상태](https://docs.platform.pixverse.ai/get-image-generation-result-43150036e0.md).
 

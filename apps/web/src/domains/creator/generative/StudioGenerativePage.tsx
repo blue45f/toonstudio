@@ -148,6 +148,20 @@ export function StudioGenerativePage() {
   const currentMediaScope = useRef(mediaScope); currentMediaScope.current = mediaScope;
   const layerTransfer = useRef<AbortController | null>(null);
   const [incomingBoard, setIncomingBoard] = useState<(IncomingBoardImage & { readonly scope: string }) | undefined>();
+  // 같은 렌더에서 원본 읽기와 도구 전달이 연달아 끝나도 먼저 요청한 이미지를 보존한다.
+  const boardSlot = useRef<{ scope: string; id: string } | null>(null);
+  const sendToBoard = (item: IncomingBoardImage) => {
+    if (currentMediaScope.current !== mediaScope) throw new Error(bt("프로젝트가 바뀌어 전달을 멈췄어요.", "The project changed during handoff."));
+    if (boardSlot.current?.scope === mediaScope) throw new Error(bt("창작 작업실에서 대기 중인 이미지를 추가하거나 취소한 뒤 다시 보내 주세요.", "Add or dismiss the pending image in the creative workspace first."));
+    boardSlot.current = { scope: mediaScope, id: item.id };
+    setIncomingBoard({ ...item, scope: mediaScope });
+    selectWorkspace("creative");
+  };
+  const finishBoardImage = (id: string) => {
+    if (currentMediaScope.current !== mediaScope || boardSlot.current?.scope !== mediaScope || boardSlot.current.id !== id) return;
+    boardSlot.current = null;
+    setIncomingBoard(undefined);
+  };
   const [incomingPsd, setIncomingPsd] = useState<(IncomingLayeredPsd & { readonly scope: string }) | undefined>();
   useEffect(() => () => { layerTransfer.current?.abort(); }, [mediaScope]);
   const [incomingClip, setIncomingClip] = useState<(IncomingGeneratedVideo & { readonly scope: string }) | undefined>();
@@ -158,7 +172,7 @@ export function StudioGenerativePage() {
   const imageSequence = useRef(0);
   useEffect(() => {
     imageSequence.current += 1;
-    setImage(null); setImageReading(false); setMotionPreparation(undefined); setIncomingPsd(undefined); setIncomingBoard(undefined); setPreparedShots(null);
+    setImage(null); setImageReading(false); setMotionPreparation(undefined); setIncomingPsd(undefined); boardSlot.current = null; setIncomingBoard(undefined); setPreparedShots(null);
   }, [mediaScope]);
   const selectVideoProject = (projectId: string) => {
     imageSequence.current += 1; setImage(null); setIncomingClip(undefined);
@@ -352,7 +366,7 @@ export function StudioGenerativePage() {
         <div role="tabpanel" id={`${formId}-creative-panel`} aria-labelledby={`${formId}-creative-tab`} hidden={workspace !== "creative"} tabIndex={0}>
           {creativeVisited || workspace === "creative" ? <Suspense fallback={<p role="status" className="p-6 text-sm text-fg-2">{bt("창작 도구를 불러오는 중이에요.", "Loading creative tools.")}</p>}><StudioCreativeWorkspace key={mediaScope} scope={mediaProject}
             incomingImage={incomingBoard?.scope === mediaScope ? incomingBoard : undefined}
-            onImageHandled={(id) => setIncomingBoard((current) => current?.id === id ? undefined : current)} /></Suspense> : null}
+            onImageHandled={finishBoardImage} /></Suspense> : null}
         </div>
         <div role="tabpanel" id={`${formId}-images-panel`} aria-labelledby={`${formId}-images-tab`} hidden={workspace !== "images"} tabIndex={0}>
           {imagesOpened || workspace === "images" ? <Suspense fallback={<p role="status">{bt("이미지 작업공간을 여는 중이에요.", "Opening the image workspace.")}</p>}>
@@ -704,7 +718,8 @@ export function StudioGenerativePage() {
           {...(image && currentMotionPreparation?.id === "image-" + image.revision ? { imageDirection: currentMotionPreparation.prompt } : {})} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onProjectChange={selectVideoProject} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
         </div>
         <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("미디어 제작 도구를 여는 중이에요.", "Opening media production tools.")}</p>}>
-          <MotionProductionWorkspace key={`motion:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} preparation={currentMotionPreparation} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
+          <MotionProductionWorkspace key={`motion:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} preparation={currentMotionPreparation}
+            onBoard={sendToBoard} boardPending={incomingBoard?.scope === mediaScope} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
         </Suspense>
         <div id="creative-video-editor" className="scroll-mt-24"><GeneratedClipEditor key={mediaScope} scope={mediaProject} incoming={incomingClip?.scope === mediaScope ? incomingClip : undefined} onExportProgress={updateVideoExportProgress} /></div>
         </> : null}
@@ -719,12 +734,7 @@ export function StudioGenerativePage() {
                 setIncomingPsd({ id: crypto.randomUUID(), file, scope: mediaScope });
                 selectWorkspace("layers");
               }}
-              onBoard={(item) => {
-                if (currentMediaScope.current !== mediaScope) throw new Error(bt("프로젝트가 바뀌어 전달을 멈췄어요.", "The project changed during handoff."));
-                if (incomingBoard?.scope === mediaScope) throw new Error(bt("창작 작업실에서 대기 중인 이미지를 추가하거나 취소한 뒤 다시 보내 주세요.", "Add or dismiss the pending image in the creative workspace first."));
-                setIncomingBoard({ ...item, scope: mediaScope });
-                selectWorkspace("creative");
-              }}
+              onBoard={sendToBoard}
               onVideo={(artifact, originId, local) => {
                 setIncomingClip({ id: crypto.randomUUID(), blob: artifact.blob, name: artifact.name, scope: mediaScope, provenance: local ? { schemaVersion: 1, origin: "unknown", provider: "toonstudio-clay" } : { schemaVersion: 1, origin: "ai-generated", provider: "fal", providerRequestId: originId } });
                 selectWorkspace("media");

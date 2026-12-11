@@ -2,20 +2,22 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MotionProductionPanel } from "./MotionProductionPanel";
+import { motionScope } from "./motion-production-contract";
 
 const mocks = vi.hoisted(() => ({ initialize: vi.fn(), dispose: vi.fn(), start: vi.fn(), refresh: vi.fn(), recover: vi.fn(), collect: vi.fn(), original: vi.fn(), catalog: vi.fn(), utility: vi.fn(), file: vi.fn(), upload: vi.fn() }));
 const auth = vi.hoisted(() => ({ owner: "owner" }));
+const results = vi.hoisted(() => ({ jobs: [] as Array<{ id: string; scope: string; operation: string; state: string; kind: string; payload: Record<string, unknown> }> }));
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({ getAuthUserId: () => auth.owner, getAuthSessionRevision: () => 0, listeners: new Set() }));
 vi.mock("./motion-production-store", () => ({ motionProductionRepository: { list: async () => [], listWorkflowReferences: async () => [], bindWorkflowReference: async () => undefined } }));
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 vi.mock("./motion-production-manager", () => {
-  const snapshot = { ready: true, busy: false, jobs: [], error: "" };
+  const snapshot = { ready: true, busy: false, jobs: results.jobs, error: "" };
   return { MOTION_AUDIO_VERIFICATION_ERROR: "오디오 확인 실패", withMotionSubmissionLock: async <T,>(_scope: string, run: () => Promise<T>) => run(), createMotionProductionManager: () => ({ getSnapshot: () => snapshot, subscribe: () => () => undefined,
     initialize: mocks.initialize, dispose: mocks.dispose, start: mocks.start, refresh: mocks.refresh,
     recover: mocks.recover, collect: mocks.collect, original: mocks.original, stopWaiting: () => undefined }) };
 });
 vi.mock("./motion-production-client", () => ({ readMotionCatalog: mocks.catalog, submitMotionRequest: mocks.utility, motionFileData: mocks.file, uploadMotionInput: mocks.upload }));
-beforeEach(() => { auth.owner = "owner"; for (const mock of Object.values(mocks)) mock.mockReset().mockResolvedValue(undefined); });
+beforeEach(() => { auth.owner = "owner"; results.jobs.length = 0; for (const mock of Object.values(mocks)) mock.mockReset().mockResolvedValue(undefined); });
 afterEach(cleanup);
 async function connect() {
   fireEvent.change(screen.getByLabelText("API 키"), { target: { value: "fixture-not-a-real-key" } });
@@ -37,6 +39,36 @@ async function addSource(id: string, mime: string, name: string) {
 }
 
 describe("네이티브 영상 제작 UI", () => {
+  it("완료한 이미지의 원본을 명시적으로 보드에 보내며 영상 편집은 실행하지 않는다", async () => {
+    const scope = motionScope("owner", "project", "fixture-not-a-real-key");
+    const job = { id: "image-result", scope, operation: "image-template", kind: "image", state: "completed", payload: {} };
+    results.jobs.push(job, { ...job, id: "waiting", state: "queued" }, { ...job, id: "video-result", operation: "text-to-video", kind: "video" });
+    const original = { id: job.id, blob: new Blob(["image"], { type: "image/png" }), name: "result.png" };
+    mocks.original.mockResolvedValueOnce(original);
+    const onBoard = vi.fn(); const onGenerated = vi.fn();
+    render(<MotionProductionPanel ownerId="owner" projectId="project" image={null} onGenerated={onGenerated} onBoard={onBoard} />);
+    await connect(); expect(mocks.original).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "창작 보드로 보내기" }));
+    await waitFor(() => expect(onBoard).toHaveBeenCalledWith(expect.objectContaining({ blob: original.blob, name: original.name })));
+    expect(mocks.original).toHaveBeenCalledWith(job.id); expect(onGenerated).not.toHaveBeenCalled(); expect(mocks.start).not.toHaveBeenCalled();
+  });
+  it.each(["대기 중인 보드", "다른 작품", "다른 계정"])("원본을 읽는 동안 %s으로 바뀌면 보드로 전달하지 않는다", async (change) => {
+    const scope = motionScope("owner", "project", "fixture-not-a-real-key");
+    results.jobs.push({ id: "result", scope, operation: "image-template", kind: "image", state: "completed", payload: {} });
+    const original = { id: "result", blob: new Blob(["image"], { type: "image/png" }), name: "result.png" };
+    let complete: (value: typeof original) => void = () => undefined;
+    const pending = new Promise<typeof original>((resolve) => { complete = resolve; });
+    mocks.original.mockReturnValueOnce(pending);
+    const props = { ownerId: "owner", projectId: "project", image: null, onGenerated: vi.fn(), onBoard: vi.fn() };
+    const view = render(<MotionProductionPanel {...props} />); await connect();
+    fireEvent.click(screen.getByRole("button", { name: "창작 보드로 보내기" }));
+    expect(mocks.original).toHaveBeenCalledOnce();
+    if (change === "다른 계정") auth.owner = "other";
+    view.rerender(<MotionProductionPanel {...props} projectId={change === "다른 작품" ? "other" : "project"} boardPending={change === "대기 중인 보드"} />);
+    complete(original); await pending;
+    if (change === "대기 중인 보드") expect((await screen.findByRole("alert")).textContent).toContain("먼저 보낸 이미지");
+    expect(props.onBoard).not.toHaveBeenCalled(); expect(props.onGenerated).not.toHaveBeenCalled();
+  });
   it("뮤직비디오에 음악·인물·스타일 원본을 연결하고 미리 본 뒤 새 비용 확인으로만 접수한다", async () => {
     const prepared = "data:image/png;base64,prepared";
     render(<MotionProductionPanel ownerId="owner" projectId="project" image={prepared} onGenerated={() => undefined} />);

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import type { IncomingGeneratedVideo } from "./GeneratedClipEditor";
+import type { IncomingBoardImage } from "./creative-workspace/creative-board-handoff";
 import { MOTION_OPERATIONS, buildMotionPayload, initialMotionFields, motionOperation, motionScope, prepareMotionUpload, supportsMotionMultiClip, type MotionField, type MotionJob, type MotionOperation } from "./motion-production-contract";
 import { motionFileData, readMotionCatalog, submitMotionRequest, uploadMotionInput, type MotionCatalog, type MotionCatalogItem } from "./motion-production-client";
 import { MOTION_AUDIO_VERIFICATION_ERROR, withMotionSubmissionLock } from "./motion-production-manager";
@@ -22,6 +23,8 @@ interface MusicPreview {
 interface Props {
   readonly ownerId: string; readonly projectId: string; readonly image: string | null;
   readonly onGenerated: (value: IncomingGeneratedVideo) => void;
+  readonly onBoard?: (value: IncomingBoardImage) => void;
+  readonly boardPending?: boolean;
   readonly workflowRequest?: MotionWorkflowRequest;
 }
 /** 계정·작품 전환은 키와 입력 상태도 함께 분리한다. */
@@ -30,7 +33,7 @@ export function MotionProductionPanel(props: Props) {
   if (runtime?.ownerId === props.ownerId && runtime.projectId === props.projectId) return <MotionProductionSession key={JSON.stringify([props.ownerId, props.projectId])} {...props} />;
   return <MotionProductionRuntimeProvider ownerId={props.ownerId} projectId={props.projectId}><MotionProductionSession {...props} /></MotionProductionRuntimeProvider>;
 }
-function MotionProductionSession({ ownerId, projectId, image, onGenerated, workflowRequest }: Props) {
+function MotionProductionSession({ ownerId, projectId, image, onGenerated, onBoard, boardPending, workflowRequest }: Props) {
   const t = useBilingual("studio.motion.production"); const id = useId();
   const [keyDraft, setKeyDraft] = useState("");
   const runtime = useMotionProductionRuntime();
@@ -179,14 +182,28 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
     setWorkflowExecution(undefined); setOperation(next); setFields(values); setConfirmed(false); setUploadTarget(""); setUtilityResult(""); setMusicPreviews({}); setLocalError("");
     setNotice(t("선택한 항목을 입력했어요. 원본과 나머지 설정을 확인해 주세요.", "The selected item is ready. Review the source and remaining settings."));
   };
-  const handleOriginal = async (job: MotionJob, save: boolean) => {
-    if (!manager || busy) return;
-    const startedScope = scope; setLocalBusy(true);
+  const boardTarget = useRef({ onBoard, boardPending }); boardTarget.current = { onBoard, boardPending };
+  const handleOriginal = async (job: MotionJob, destination: "download" | "editor" | "board") => {
+    if (!manager || busy || !current(scope) || job.scope !== scope) return;
+    const startedScope = scope; setLocalBusy(true); setLocalError("");
     try {
       const original = await manager.original(job.id);
-      if (original && current(startedScope)) {
-        if (save || job.kind === "image") downloadMotionOriginal(original.blob, original.name);
-        else onGenerated(original);
+      if (!current(startedScope)) return;
+      if (!original || original.id !== job.id || !original.blob.type.startsWith(job.kind + "/")) throw new Error("원본이 저장 기록과 달라요.");
+      if (destination === "board" && job.kind === "image") {
+        // 원본을 읽는 사이 다른 도구에서 먼저 보낸 이미지를 덮어쓰지 않는다.
+        const target = boardTarget.current;
+        if (target.boardPending || !target.onBoard) {
+          setLocalError(t("먼저 보낸 이미지를 창작 보드에서 확인해 주세요.", "Review the pending image in the creative board first."));
+          return;
+        }
+        target.onBoard({ id: crypto.randomUUID(), blob: original.blob, name: original.name,
+          provider: original.provenance?.provider ?? "PixVerse",
+          ...(original.provenance?.model ? { model: original.provenance.model } : {}) });
+      } else if (destination === "download") {
+        downloadMotionOriginal(original.blob, original.name);
+      } else if (job.kind === "video") {
+        onGenerated(original);
       }
     } catch { if (current(startedScope)) setLocalError(t("저장 원본을 읽지 못했어요. 작업 기록을 다시 확인해 주세요.", "Could not read the saved original. Check the job record.")); }
     finally { if (current(startedScope)) setLocalBusy(false); }
@@ -300,7 +317,9 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
       </div>}
     </details>
     {state.ready && !state.jobs.length && <p className="text-sm text-fg-2">{t("이 작품에 저장된 제작 작업이 없어요.", "This project has no saved production jobs.")}</p>}
-    <ol className="min-w-0 space-y-3">{manager && [...state.jobs].reverse().map((job) => <MotionJobRow key={job.id} job={job} manager={manager} busy={busy} handleOriginal={(save) => void handleOriginal(job, save)} />)}</ol>
+    <ol className="min-w-0 space-y-3">{manager && [...state.jobs].reverse().map((job) => <MotionJobRow key={job.id} job={job} manager={manager} busy={busy}
+      handleOriginal={(save) => void handleOriginal(job, save ? "download" : "editor")}
+      boardPending={boardPending} sendToBoard={onBoard ? () => void handleOriginal(job, "board") : undefined} />)}</ol>
   </section>;
 }
 function MotionCatalogCard({ item, busy, onChoose }: { readonly item: MotionCatalogItem; readonly busy: boolean; readonly onChoose: () => void }) {
