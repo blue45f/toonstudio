@@ -23,6 +23,7 @@ import { localSpatialImage } from "../spatial-reader/spatial-book";
 import { hasConfiguredUserApiKey } from "./cloud-credit-media-adapter";
 import { CloudCreditPriorityPanel } from "./CloudCreditPriorityPanel";
 import { GeneratedClipEditor, type IncomingGeneratedVideo } from "./GeneratedClipEditor";
+import { creativeVideoStorySources, type GeneratedVideoStorySource } from "./generated-video-batch";
 import { GeneratedVideoProviderPanel } from "./GeneratedVideoProviderPanel";
 import {
   ASPECT_OPTIONS,
@@ -142,6 +143,8 @@ export function StudioGenerativePage() {
   const image = preparedImage?.scope === mediaScope ? preparedImage : null;
   const [motionPreparation, setMotionPreparation] = useState<(MotionWorkflowRequest & { readonly ownerId: string; readonly projectId: string; readonly scope: string }) | undefined>();
   const currentMotionPreparation = motionPreparation?.scope === mediaScope ? motionPreparation : undefined;
+  const [preparedShots, setPreparedShots] = useState<{ scope: string; sources: readonly GeneratedVideoStorySource[] } | null>(null);
+  const shotSources = preparedShots?.scope === mediaScope ? preparedShots.sources : undefined;
   const currentMediaScope = useRef(mediaScope); currentMediaScope.current = mediaScope;
   const layerTransfer = useRef<AbortController | null>(null);
   const [incomingBoard, setIncomingBoard] = useState<(IncomingBoardImage & { readonly scope: string }) | undefined>();
@@ -155,7 +158,7 @@ export function StudioGenerativePage() {
   const imageSequence = useRef(0);
   useEffect(() => {
     imageSequence.current += 1;
-    setImage(null); setImageReading(false); setMotionPreparation(undefined); setIncomingPsd(undefined); setIncomingBoard(undefined);
+    setImage(null); setImageReading(false); setMotionPreparation(undefined); setIncomingPsd(undefined); setIncomingBoard(undefined); setPreparedShots(null);
   }, [mediaScope]);
   const selectVideoProject = (projectId: string) => {
     imageSequence.current += 1; setImage(null); setIncomingClip(undefined);
@@ -231,6 +234,7 @@ export function StudioGenerativePage() {
     try {
       const source = await localSpatialImage(file, INPUT_IMAGE_EDGE);
       if (revision !== imageSequence.current) return;
+      setPreparedShots(null); setMotionPreparation(undefined);
       setImage({ scope: mediaScope, source, name: file.name, revision });
     } catch (cause) {
       if (revision !== imageSequence.current) return;
@@ -244,7 +248,7 @@ export function StudioGenerativePage() {
   const clearImage = () => {
     imageSequence.current += 1;
     setImageReading(false);
-    setImage(null);
+    setPreparedShots(null); setMotionPreparation(undefined); setImage(null);
   };
 
   const run = () => {
@@ -352,8 +356,15 @@ export function StudioGenerativePage() {
         </div>
         <div role="tabpanel" id={`${formId}-images-panel`} aria-labelledby={`${formId}-images-tab`} hidden={workspace !== "images"} tabIndex={0}>
           {imagesOpened || workspace === "images" ? <Suspense fallback={<p role="status">{bt("이미지 작업공간을 여는 중이에요.", "Opening the image workspace.")}</p>}>
-            <StudioCreativeImageWorkspace ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} onUseForVideo={(result) => {
-              if (active || inference.busy || imageReading) throw new Error(bt("진행 중인 영상 작업이 끝난 뒤 이미지를 가져와 주세요.", "Finish the current video task before importing an image."));
+            <StudioCreativeImageWorkspace ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} onUseBatch={(items) => {
+              if (mediaScope !== currentMediaScope.current || active || inference.busy || imageReading) throw new Error(bt("진행 중인 작업이나 작품 전환이 끝난 뒤 다시 시도해 주세요.", "Finish the current task or project switch first."));
+              const sources = creativeVideoStorySources(items);
+              setPreparedShots({ scope: mediaScope, sources });
+              selectWorkspace("media");
+              requestAnimationFrame(() => document.getElementById(formId + "-provider")?.focus());
+            }} onUseForVideo={(result) => {
+              if (mediaScope !== currentMediaScope.current || active || inference.busy || imageReading) throw new Error(bt("진행 중인 영상 작업이 끝난 뒤 이미지를 가져와 주세요.", "Finish the current video task before importing an image."));
+              setPreparedShots(null);
               const revision = ++imageSequence.current;
               setImage({ scope: mediaScope, source: result.dataUrl, name: "image-" + result.id, revision });
               setMotionPreparation({ ...mediaProject, scope: mediaScope, id: "image-" + revision, operation: "image-to-video", prompt: (result.userPrompt ?? result.prompt).slice(0, PROMPT_LIMIT) });
@@ -446,6 +457,7 @@ export function StudioGenerativePage() {
                   onCapture={(source) => {
                     const revision = ++imageSequence.current;
                     setImageReading(false);
+                    setPreparedShots(null); setMotionPreparation(undefined);
                     setImage({ scope: mediaScope, source, name: bt("3D 구도 캡처", "3D view capture"), revision });
                   }}
                   onSendToControlNet={(source) =>
@@ -686,7 +698,11 @@ export function StudioGenerativePage() {
           </section>
         </div>
 
-        <GeneratedVideoProviderPanel key={`provider:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onProjectChange={selectVideoProject} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
+        <div id={formId + "-provider"} tabIndex={-1} className="scroll-mt-24 focus-visible:outline-accent">
+        <GeneratedVideoProviderPanel key={`provider:${mediaScope}`}
+          {...(shotSources ? { shots: shotSources, onClearShots: () => setPreparedShots(null) } : {})}
+          {...(image && currentMotionPreparation?.id === "image-" + image.revision ? { imageDirection: currentMotionPreparation.prompt } : {})} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onProjectChange={selectVideoProject} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
+        </div>
         <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("미디어 제작 도구를 여는 중이에요.", "Opening media production tools.")}</p>}>
           <MotionProductionWorkspace key={`motion:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} preparation={currentMotionPreparation} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
         </Suspense>
@@ -763,4 +779,3 @@ function mediaErrorText(error: MediaInferenceError, bt: (ko: string, en: string)
       return bt("취소를 확인하지 못했어요.", "Couldn't confirm the cancellation.");
   }
 }
-

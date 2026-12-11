@@ -8,7 +8,8 @@ import { cn } from "@/shared/lib/utils";
 
 import { studioPersonalImageRoutes } from "../ai/studio-ai-personal-image-route";
 import type { StudioAiImageSize } from "../ai/studio-ai-client";
-import { inspectStudioAiReferenceImageDataUrl, STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS } from "../ai/studio-ai-reference-images";
+import { STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS } from "../ai/studio-ai-reference-images";
+import { STUDIO_AI_IMAGE_REFERENCE_LIMITS } from "../ai/studio-ai-image-reference-roles";
 import type { BrandKit } from "../studio-brand-kit";
 import { getProductStudioBrandKitSqliteRepository } from "../studio-brand-kit-sqlite-repository";
 import type { StudioNamedPalette } from "../studio-palette-library";
@@ -23,7 +24,14 @@ import { creativeImagePendingStore, type CreativeImagePendingLease } from "./cre
 import { ModelerImageHandoffNotice } from "../ai-assist/ModelerImageHandoffNotice";
 import { sameModelerImageHandoffScope, type ModelerImageHandoffScope } from "../ai-assist/modeler-image-handoff";
 import { currentModelerImageHandoffScope, useModelerImageHandoffScope } from "../ai-assist/use-modeler-image-handoff-scope";
+import { CreativeRegionEditor } from "./CreativeRegionEditor";
+import { CreativeShotPlanner } from "./CreativeShotPlanner";
 import { CreativeConceptBoardSection } from "./CreativeConceptBoardSection";
+import { downloadCreativeFile } from "./creative-workspace/creative-workspace-model";
+import {
+  REFERENCE_BUNDLE_BYTES, exportReferenceBundle, importReferenceBundle, referenceBytes,
+  savedReference, validateWorkspaceReferences, type WorkspaceReference,
+} from "./creative-reference-bundle";
 
 const FIELD = "min-h-11 w-full min-w-0 rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
@@ -43,16 +51,10 @@ const SIZES: readonly { id: StudioAiImageSize; ko: string; en: string }[] = [
   { id: "1792x1024", ko: "가로", en: "Landscape" },
 ];
 interface Candidate { readonly result: CreativeImageResult; readonly saved: boolean }
-function referenceBytes(references: readonly CreativeImageReference[]): number {
-  return references.reduce((total, reference) => {
-    const inspected = inspectStudioAiReferenceImageDataUrl(reference.dataUrl);
-    if (!inspected.ok) throw new Error(inspected.error);
-    return total + inspected.data.decodedBytes;
-  }, 0);
-}
 export interface StudioCreativeImageWorkspaceProps {
   readonly ownerId: string;
   readonly projectId: string;
+  readonly onUseBatch?: (items: readonly CreativeImageResult[]) => void;
   readonly onUseForVideo: (result: CreativeImageResult) => void;
 }
 
@@ -63,7 +65,7 @@ export function StudioCreativeImageWorkspace(props: StudioCreativeImageWorkspace
   return <CreativeImageWorkspace key={JSON.stringify(sessionScope)} {...props} sessionScope={sessionScope} />;
 }
 
-function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScope }: StudioCreativeImageWorkspaceProps & { readonly sessionScope: ModelerImageHandoffScope }) {
+function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, onUseBatch, sessionScope }: StudioCreativeImageWorkspaceProps & { readonly sessionScope: ModelerImageHandoffScope }) {
   const bt = useBilingual("StudioCreativeImageWorkspace");
   const uid = useId();
   const { configuration, revision } = useUserAi();
@@ -71,7 +73,9 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
   const [operation, setOperation] = useState<CreativeImageOperation>("generate");
   const [prompt, setPrompt] = useState("");
   const [source, setSource] = useState<CreativeImageInput | null>(null);
-  const [references, setReferences] = useState<CreativeImageReference[]>([]);
+  const [regionMask, setRegionMask] = useState<string | null>(null);
+  const [references, setReferences] = useState<WorkspaceReference[]>([]);
+  const [addRole, setAddRole] = useState<CreativeImageReference["role"]>("character");
   const [size, setSize] = useState<StudioAiImageSize>("1024x1024");
   const [sizeChosen, setSizeChosen] = useState(false);
   const [batchCount, setBatchCount] = useState(1);
@@ -96,12 +100,17 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
   const inputRevision = useRef(0);
   const sourceInput = useRef<HTMLInputElement>(null);
   const referenceInput = useRef<HTMLInputElement>(null);
+  const bundleInput = useRef<HTMLInputElement>(null);
   const storageInFlight = useRef(false);
   const pendingLease = useRef<CreativeImagePendingLease | null>(null);
   const selected = candidates.find((candidate) => candidate.result.id === selectedId) ?? candidates[0];
   const unsaved = candidates.some((candidate) => !candidate.saved);
   const locked = busy || reading || saving;
-  const savedCount = candidates.filter((candidate) => candidate.saved).length;
+  const savedImages = candidates.filter((candidate) => candidate.saved).map((candidate) => candidate.result);
+  const savedCount = savedImages.length;
+  const referencesFull = references.length >= STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxImages;
+  const canBundle = references.length > 0 && references.every((reference) => reference.saved);
+  const libraryLocked = locked || historyBusy || Boolean(historyError);
   const libraryFull = savedCount >= CREATIVE_IMAGE_HISTORY_LIMITS.maxResults;
   const batchExceedsCapacity = savedCount + batchCount > CREATIVE_IMAGE_HISTORY_LIMITS.maxResults;
   const kit = kits.find((item) => item.id === kitId);
@@ -163,15 +172,72 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
   const makeRequest = (): CreativeImageRequest => ({
     operation, prompt, size, batchCount,
     ...(needsSource && source ? { sourceDataUrl: source.dataUrl } : {}),
-    references: needsSource ? [] : references,
+    ...(needsSource && source && regionMask !== null ? { regionMaskDataUrl: regionMask } : {}),
+    references: needsSource ? [] : references.map(({ id, role, label, guidance, dataUrl }) => ({ id, role, label, guidance, dataUrl })),
     ...(kit ? { brand: { name: kit.name, colors, headingFont: kit.headingFont.slice(0, 160), bodyFont: kit.bodyFont.slice(0, 160), rules } } : {}),
   });
   const requestUsesSize = creativeImageUsesRequestedSize(makeRequest());
 
+  const checkSession = () => {
+    if (!sameModelerImageHandoffScope(sessionScope, currentModelerImageHandoffScope(projectId))) {
+      throw new Error(bt("로그인 정보가 바뀌어 현재 입력을 유지했어요.", "Your session changed. Current inputs were kept."));
+    }
+  };
+  const updateReferences = (next: WorkspaceReference[]) => {
+    try {
+      validateWorkspaceReferences(next);
+      setReferences(next); setError(null); setNotice(null);
+      return true;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : bt("참고 이미지를 확인해 주세요.", "Check the reference images."));
+      return false;
+    }
+  };
+  const addSelectedReference = () => {
+    if (!selected?.saved || needsSource || libraryLocked) return;
+    try {
+      checkSession();
+      const number = savedImages.indexOf(selected.result) + 1;
+      const reference = savedReference(selected.result, addRole, bt("보관함 이미지 " + number, "Library image " + number));
+      if (!updateReferences([...references, reference])) return;
+      setNotice(bt("선택한 결과를 참고 이미지에 추가했어요. 이름과 참고할 부분을 적어 주세요.", "Added the selected result. Name it and describe what to reference."));
+      document.getElementById(uid + "-references")?.focus();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : bt("선택한 결과를 확인해 주세요.", "Check the selected result.")); }
+  };
+  const exportBundle = () => {
+    if (libraryLocked || !canBundle) return;
+    try {
+      checkSession();
+      const raw = exportReferenceBundle({ ownerId, projectId }, references, savedImages);
+      downloadCreativeFile(new Blob([raw], { type: "application/json" }), "toonstudio-references.json");
+      setError(null);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : bt("참고 묶음을 내보내지 못했어요.", "Could not export the reference bundle.")); }
+  };
+  const importBundle = async (file: File) => {
+    if (libraryLocked || needsSource) return;
+    const ticket = ++inputRevision.current;
+    setReading(true); setError(null); setNotice(null);
+    try {
+      if (file.size > REFERENCE_BUNDLE_BYTES) throw new Error(bt("128KiB 이하의 참고 묶음을 선택해 주세요.", "Select a reference bundle up to 128 KiB."));
+      const raw = await file.text();
+      if (!alive.current || ticket !== inputRevision.current) return;
+      checkSession();
+      const next = importReferenceBundle(raw, { ownerId, projectId }, savedImages);
+      if (references.length && !window.confirm(bt("현재 참고 이미지와 지시를 이 묶음으로 바꿀까요?", "Replace the current references and guidance with this bundle?"))) return;
+      setReferences(next);
+      setNotice(bt("참고 묶음을 불러왔어요. 역할과 지시를 확인한 뒤 생성해 주세요.", "Reference bundle loaded. Review the roles and guidance before generating."));
+    } catch (cause) {
+      if (alive.current && ticket === inputRevision.current) setError(cause instanceof Error ? cause.message : bt("참고 묶음을 읽지 못했어요.", "Could not read the reference bundle."));
+    } finally { if (alive.current && ticket === inputRevision.current) setReading(false); }
+  };
+
   const upload = async (files: readonly File[], target: "source" | "references") => {
     if (locked || files.length === 0) return;
-    if (target === "references" && references.length + files.length > 16) {
+    if (target === "references" && references.length + files.length > STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxImages) {
       setError(bt("참고 이미지는 16장까지 넣을 수 있어요.", "You can add up to 16 reference images.")); return;
+    }
+    if (target === "references" && references.filter((item) => item.role === addRole).length + files.length > STUDIO_AI_IMAGE_REFERENCE_LIMITS.maxReferencesPerRole) {
+      setError(bt("한 역할에는 6장까지 넣을 수 있어요. 추가할 역할을 바꾸거나 파일을 줄여 주세요.", "Each role supports up to 6 images. Change the new reference role or choose fewer files.")); return;
     }
     const ticket = ++inputRevision.current;
     setReading(true); setError(null);
@@ -186,10 +252,10 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
       }
       if (target === "source") {
         const first = inputs[0];
-        if (first) { setSource(first); if (operation === "generate") setOperation("edit"); }
+        if (first) { setRegionMask(null); setSource(first); if (operation === "generate") setOperation("edit"); }
       } else {
-        setReferences((previous) => [...previous, ...inputs.map((input) => ({
-          id: crypto.randomUUID(), dataUrl: input.dataUrl, role: "character" as const, label: input.name.slice(0, 100), guidance: "",
+        updateReferences([...references, ...inputs.map((input) => ({
+          id: crypto.randomUUID(), dataUrl: input.dataUrl, role: addRole, label: input.name.slice(0, STUDIO_AI_IMAGE_REFERENCE_LIMITS.maxLabelLength), guidance: "",
         }))]);
       }
     } catch (cause) {
@@ -203,11 +269,14 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
     if (alive.current) setCandidates((previous) => previous.map((candidate) => candidate.result.id === result.id ? { result, saved: true } : candidate));
   };
   const run = async () => {
-    if (!route || controller.current || locked || unsaved || batchExceedsCapacity || historyBusy || historyError) return;
+    if (!route || controller.current || locked || unsaved || batchExceedsCapacity || historyBusy || historyError || (needsSource && (!source || regionMask === ""))) return;
     setError(null); setNotice(null);
     const request = makeRequest();
     let lease: CreativeImagePendingLease;
-    try { validateCreativeImageRequest(request); lease = creativeImagePendingStore.reserve({ ownerId, projectId }); }
+    try {
+      if (!needsSource && references.some((reference) => reference.saved)) checkSession();
+      validateCreativeImageRequest(request); lease = creativeImagePendingStore.reserve({ ownerId, projectId });
+    }
     catch (cause) { setError(cause instanceof Error ? cause.message : bt("입력을 확인해 주세요.", "Check the inputs.")); return; }
     pendingLease.current = lease;
     const active = new AbortController(); controller.current = active; setBusy(true);
@@ -246,13 +315,17 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
   };
   const removeCandidate = async (candidate: Candidate) => {
     if (locked || storageInFlight.current) return;
-    if (!window.confirm(bt("선택한 이미지를 보관함에서 지울까요? 필요한 이미지는 먼저 내려받아 주세요.", "Remove the selected image from this library? Download a copy first if you need it."))) return;
+    const inUse = references.some((reference) => reference.saved?.id === candidate.result.id);
+    if (!window.confirm(inUse
+      ? bt("보관함과 참고 이미지에서 지울까요? 이 원본을 쓰는 참고 묶음도 불러올 수 없게 돼요.", "Remove this image from the library and references? Bundles that use it will no longer load.")
+      : bt("선택한 이미지를 보관함에서 지울까요? 필요한 이미지는 먼저 내려받아 주세요.", "Remove the selected image from this library? Download a copy first if you need it."))) return;
     storageInFlight.current = true; setSaving(true); setError(null);
     try {
       if (candidate.saved) await creativeImageHistoryStore.remove({ ownerId, projectId }, candidate.result.id);
       creativeImagePendingStore.discard({ ownerId, projectId }, candidate.result.id);
       if (alive.current) {
         setCandidates((previous) => previous.filter((item) => item.result.id !== candidate.result.id));
+        if (inUse) setReferences((previous) => previous.filter((reference) => reference.saved?.id !== candidate.result.id));
         setSelectedId(null);
       }
     } catch (cause) { if (alive.current) setError(cause instanceof Error ? cause.message : bt("이미지를 지우지 못했어요.", "Could not remove the image.")); }
@@ -273,7 +346,7 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
     <ModelerImageHandoffNotice scope={sessionScope} locked={locked || unsaved} hasExistingInput={Boolean(prompt.trim() || source || references.length || operation !== "generate" || sizeChosen)}
       inputFingerprint={JSON.stringify([operation, prompt, size, inputRevision.current, source?.name, source?.resultId, references.map(({ id, role, label, guidance }) => [id, role, label, guidance])])} onApply={(handoff) => {
         if (!alive.current || controller.current || locked || unsaved || !sameModelerImageHandoffScope(sessionScope, currentModelerImageHandoffScope(projectId))) return false;
-        setOperation("generate"); setPrompt(handoff.prompt); setSize(handoff.size); setError(null); return true;
+        setRegionMask(null); setOperation("generate"); setPrompt(handoff.prompt); setSize(handoff.size); setError(null); return true;
       }} />
     {!route ? <p role="status" className="rounded-xl border border-line bg-panel p-4 text-sm text-fg-2">{bt("AI 설정에서 이미지 생성에 사용할 연결을 선택해 주세요. 저장한 이미지와 파일 작업은 계속 사용할 수 있어요.", "Choose an image connection in AI settings. Your saved images and file tools remain available.")}</p> : null}
     {historyError ? <div role="alert" className="rounded-xl border border-bad/40 p-4 text-sm text-fg"><p>{historyError}</p>
@@ -286,7 +359,7 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
       <div className="min-w-0 space-y-4 rounded-2xl border border-line bg-card p-4 sm:p-5">
         <label className="block text-sm font-semibold text-fg" htmlFor={uid + "-operation"}>{bt("작업", "Task")}</label>
         <select id={uid + "-operation"} className={FIELD} value={operation} disabled={locked} onChange={(event) => {
-          const choice = OPERATIONS.find((item) => item.id === event.target.value); if (choice) setOperation(choice.id);
+          const choice = OPERATIONS.find((item) => item.id === event.target.value); if (choice) { if (choice.id === "generate") setRegionMask(null); setOperation(choice.id); }
         }}>{OPERATIONS.map((item) => <option key={item.id} value={item.id}>{bt(item.ko, item.en)}</option>)}</select>
         <input ref={sourceInput} type="file" accept="image/png,image/jpeg,image/webp" hidden data-testid="creative-source-file" onChange={(event) => {
           const files = Array.from(event.target.files ?? []); event.currentTarget.value = ""; void upload(files.slice(0, 1), "source");
@@ -294,26 +367,55 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
         {needsSource ? <div className="space-y-2">
           <button type="button" className={cn(BUTTON, "w-full")} disabled={locked} onClick={() => sourceInput.current?.click()}><ImageIcon size={16} aria-hidden="true" />{bt(source ? "원본 바꾸기" : "수정할 이미지 선택", source ? "Replace source" : "Choose an image to edit")}</button>
           {source ? <figure className="rounded-xl border border-line bg-panel p-2"><img src={source.dataUrl} alt={bt("수정 전 원본", "Original before editing")} className="max-h-48 w-full rounded-lg object-contain" /><figcaption className="mt-2 truncate text-xs text-fg-2">{source.name} · {source.width}×{source.height}</figcaption></figure> : null}
-          <p className="text-xs leading-5 text-fg-2">{bt("전체 이미지에 자연어 수정을 요청해요. 변경 범위는 결과를 보고 확인해 주세요.", "Describe a whole-image edit. Review the result to check which areas changed.")}</p>
+          {source ? <CreativeRegionEditor source={source} disabled={locked} value={regionMask} onChange={setRegionMask} /> : null}
+          {regionMask === null ? <p className="text-xs leading-5 text-fg-2">{bt("전체 이미지에 자연어 수정을 요청해요. 변경 범위는 결과를 보고 확인해 주세요.", "Describe a whole-image edit. Review the result to check which areas changed.")}</p> : null}
         </div> : null}
         <label className="block text-sm font-semibold text-fg" htmlFor={uid + "-prompt"}>{needsSource ? bt("어떻게 바꿀까요?", "What should change?") : bt("무엇을 만들까요?", "What would you like to create?")}</label>
         <textarea id={uid + "-prompt"} value={prompt} onChange={(event) => setPrompt(event.target.value)} disabled={locked} maxLength={4000} rows={4}
           placeholder={bt("비 오는 밤, 작은 서점 앞에서 우산을 든 캐릭터", "A character with an umbrella outside a small bookshop on a rainy night")} className={cn(FIELD, "resize-y")} />
-        {!needsSource ? <fieldset disabled={locked} className="min-w-0 space-y-3">
+        {!needsSource ? <fieldset id={uid + "-references"} tabIndex={-1} disabled={locked} className="min-w-0 space-y-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           <legend className="mb-2 text-sm font-semibold text-fg">{bt("참고 이미지", "Visual references")} · {references.length}/16</legend>
           <input ref={referenceInput} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden data-testid="creative-reference-files" onChange={(event) => {
             const files = Array.from(event.target.files ?? []); event.currentTarget.value = ""; void upload(files, "references");
           }} />
-          {references.map((reference, index) => <div key={reference.id} className="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)_2.75rem] items-center gap-2">
-            <img src={reference.dataUrl} alt={reference.label} className="size-12 rounded-lg border border-line object-contain" />
+          {references.map((reference, index) => <div key={reference.id} className="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)_2.75rem] items-center gap-2 rounded-xl border border-line p-2">
+            <img src={reference.dataUrl} alt={reference.label || bt("참고 이미지 " + (index + 1), "Reference " + (index + 1))} className="size-12 rounded-lg border border-line object-contain" />
             <select aria-label={bt("참고 이미지 " + (index + 1) + " 역할", "Reference " + (index + 1) + " role")} className={FIELD} value={reference.role} onChange={(event) => {
               const role = ROLES.find((item) => item.id === event.target.value)?.id;
-              if (role) setReferences((previous) => previous.map((item) => item.id === reference.id ? { ...item, role } : item));
+              if (role) updateReferences(references.map((item) => item.id === reference.id ? { ...item, role } : item));
             }}>{ROLES.map((item) => <option key={item.id} value={item.id}>{bt(item.ko, item.en)}</option>)}</select>
-            <button type="button" className={BUTTON} aria-label={bt("참고 이미지 " + (index + 1) + " 빼기", "Remove reference " + (index + 1))} onClick={() => setReferences((previous) => previous.filter((item) => item.id !== reference.id))}><X size={16} aria-hidden="true" /></button>
+            <button type="button" className={BUTTON} aria-label={bt("참고 이미지 " + (index + 1) + " 빼기", "Remove reference " + (index + 1))} onClick={() => updateReferences(references.filter((item) => item.id !== reference.id))}><X size={16} aria-hidden="true" /></button>
+            <label className="col-span-3 space-y-1 text-xs text-fg-2"><span>{bt("이름", "Name")} · {reference.saved ? bt("보관함", "Library") : bt("파일·로고", "File or logo")}</span>
+              <input aria-label={bt("참고 이미지 " + (index + 1) + " 이름", "Reference " + (index + 1) + " name")} className={FIELD} value={reference.label}
+                maxLength={STUDIO_AI_IMAGE_REFERENCE_LIMITS.maxLabelLength} onChange={(event) => {
+                  const label = event.target.value;
+                  if (label.length <= STUDIO_AI_IMAGE_REFERENCE_LIMITS.maxLabelLength) setReferences((previous) => previous.map((item) => item.id === reference.id ? { ...item, label } : item));
+                }} /></label>
+            <label className="col-span-3 space-y-1 text-xs text-fg-2"><span>{bt("참고 지시", "Guidance")}</span>
+              <textarea aria-label={bt("참고 이미지 " + (index + 1) + " 지시", "Reference " + (index + 1) + " guidance")} className={FIELD} value={reference.guidance}
+                rows={2} placeholder={bt("어떤 특징을 살릴까요?", "Which features should be kept?")} maxLength={STUDIO_AI_IMAGE_REFERENCE_LIMITS.maxGuidanceLength}
+                onChange={(event) => {
+                  const guidance = event.target.value;
+                  if (guidance.length <= STUDIO_AI_IMAGE_REFERENCE_LIMITS.maxGuidanceLength) setReferences((previous) => previous.map((item) => item.id === reference.id ? { ...item, guidance } : item));
+                }} /></label>
           </div>)}
-          <button type="button" className={cn(BUTTON, "w-full")} disabled={locked || references.length >= 16} onClick={() => referenceInput.current?.click()}><Plus size={16} aria-hidden="true" />{bt("참고 이미지 넣기", "Add references")}</button>
-          <p className="text-xs leading-5 text-fg-2">{bt("역할마다 최대 6장 · PNG·JPEG·WebP · 장당 12MiB 이하. 공급자에 따라 더 적은 수만 지원할 수 있어요.", "Up to 6 per role · PNG, JPEG or WebP · 12 MiB per image. Your provider may support fewer references.")}</p>
+          <label className="block space-y-1 text-sm text-fg"><span>{bt("추가할 참고 이미지 역할", "Role for new references")}</span>
+            <select className={FIELD} value={addRole} disabled={referencesFull} onChange={(event) => {
+              const role = ROLES.find((item) => item.id === event.target.value)?.id;
+              if (role) setAddRole(role);
+            }}>{ROLES.map((item) => <option key={item.id} value={item.id}>{bt(item.ko, item.en)}</option>)}</select></label>
+          <button type="button" className={cn(BUTTON, "w-full")} disabled={locked || referencesFull} onClick={() => referenceInput.current?.click()}><Plus size={16} aria-hidden="true" />{bt("참고 이미지 넣기", "Add references")}</button>
+          <p className="text-xs leading-5 text-fg-2">{bt("역할마다 최대 6장 · PNG·JPEG·WebP · 장당 12MiB, 합계 50MiB 이하. 공급자에 따라 더 적은 수만 지원할 수 있어요.", "Up to 6 per role · PNG, JPEG or WebP · 12 MiB each, 50 MiB total. Your provider may support fewer references.")}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={BUTTON} disabled={libraryLocked || !canBundle} onClick={exportBundle}>{bt("참고 묶음 내보내기", "Export references")}</button>
+            <button type="button" className={BUTTON} disabled={libraryLocked} onClick={() => bundleInput.current?.click()}>{bt("참고 묶음 가져오기", "Import references")}</button>
+            <input ref={bundleInput} aria-label={bt("참고 묶음 파일", "Reference bundle file")} type="file" accept="application/json,.json" hidden onChange={(event) => {
+              const file = event.target.files?.[0]; event.currentTarget.value = ""; if (file) void importBundle(file);
+            }} />
+          </div>
+          <p className="text-xs leading-5 text-fg-2">{references.length && !canBundle
+            ? bt("직접 넣은 파일과 로고를 빼면 보관함 이미지로 묶음을 내보낼 수 있어요.", "Remove uploaded files and logos to export a bundle of library images.")
+            : bt("보관함에서 ‘참고 이미지로 추가’를 누르면 이름·역할·지시와 원본 연결을 JSON에 담을 수 있어요. 같은 계정과 작품에 원본이 있어야 다시 쓸 수 있어요.", "Use ‘Add as reference’ on a library result to export names, roles, guidance and links as JSON. Reuse requires the originals in this account and project.")}</p>
         </fieldset> : null}
         <details className="rounded-xl border border-line p-3">
           <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-fg"><Palette size={16} aria-hidden="true" />{bt("브랜드·작품 스타일", "Brand and visual style")}</summary>
@@ -327,11 +429,9 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
               <label className="block text-sm text-fg" htmlFor={uid + "-rules"}>{bt("함께 지킬 규칙", "Additional style rules")}</label>
               <textarea id={uid + "-rules"} rows={2} className={FIELD} maxLength={2000} value={rules} disabled={locked} onChange={(event) => setRules(event.target.value)} />
               <p className="text-xs leading-5 text-fg-2">{bt("팔레트와 글꼴을 생성 지시에 포함해요. 결과의 정확한 색과 글자는 확인 후 편집해 주세요.", "Palette and font choices are included in the instructions. Check exact colors and lettering in the result.")}</p>
-              {!needsSource && logo ? <button type="button" className={cn(BUTTON, "w-full")} disabled={locked || references.length >= 16} onClick={() => {
+              {!needsSource && logo ? <button type="button" className={cn(BUTTON, "w-full")} disabled={locked || referencesFull} onClick={() => {
                 try {
-                  const next: CreativeImageReference[] = [...references, { id: crypto.randomUUID(), role: "prop", dataUrl: logo.dataUrl, label: kit.name.slice(0, 80) + " logo", guidance: "Preserve the logo design." }];
-                  if (referenceBytes(next) > STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxTotalDecodedBytes) throw new Error(bt("로고를 포함한 참고 이미지 크기는 50MiB 이하여야 해요.", "References, including the logo, must total 50 MiB or less."));
-                  setReferences(next);
+                  updateReferences([...references, { id: crypto.randomUUID(), role: "prop", dataUrl: logo.dataUrl, label: kit.name.slice(0, 80) + " logo", guidance: "Preserve the logo design." }]);
                 } catch (cause) { setError(cause instanceof Error ? cause.message : bt("로고 이미지를 확인해 주세요.", "Check the logo image.")); }
               }}>{bt("로고를 참고 이미지로", "Use logo as a reference")}</button> : null}
             </> : null}
@@ -355,7 +455,7 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
         {!requestUsesSize ? <p className="text-xs leading-5 text-fg-2">{bt("참고 생성과 수정은 공급자가 반환한 실제 크기로 보관해요.", "Reference generations and edits are stored at the actual returned size.")}</p> : null}
         {batchExceedsCapacity && !libraryFull ? <p role="status" className="text-xs leading-5 text-fg-2">{bt("남은 보관 공간에 맞춰 후보 수를 줄여 주세요.", "Reduce the candidate count to fit the remaining library slots.")}</p> : null}
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={cn(BUTTON, "flex-1 bg-accent text-on-accent hover:bg-accent/90")} disabled={!route || locked || unsaved || batchExceedsCapacity || historyBusy || Boolean(historyError) || !prompt.trim() || (needsSource && !source)} onClick={() => void run()}>
+          <button type="button" className={cn(BUTTON, "flex-1 bg-accent text-on-accent hover:bg-accent/90")} disabled={!route || locked || unsaved || batchExceedsCapacity || historyBusy || Boolean(historyError) || !prompt.trim() || (needsSource && (!source || regionMask === ""))} onClick={() => void run()}>
             {busy ? <LoaderCircle className="animate-spin motion-reduce:animate-none" size={17} aria-hidden="true" /> : <Wand2 size={17} aria-hidden="true" />}{bt(busy ? "만드는 중" : "이미지 만들기", busy ? "Creating" : "Create image")}</button>
           {busy ? <button type="button" className={BUTTON} onClick={() => controller.current?.abort()}><Square size={16} aria-hidden="true" />{bt("중단", "Stop")}</button> : null}
         </div>
@@ -371,7 +471,10 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={BUTTON} onClick={() => download(selected.result)}><Download size={16} aria-hidden="true" />{bt("이미지 저장", "Download image")}</button>
             {!selected.saved ? <button type="button" className={BUTTON} disabled={locked} onClick={() => void retrySave(selected.result)}><RotateCcw size={16} aria-hidden="true" />{bt("보관함 저장 재시도", "Retry saving")}</button> : null}
+            {!needsSource ? <button type="button" className={BUTTON} disabled={libraryLocked || !selected.saved || referencesFull} onClick={addSelectedReference}>
+              <Plus size={16} aria-hidden="true" />{bt("참고 이미지로 추가", "Add as reference")}</button> : null}
             <button type="button" className={BUTTON} disabled={locked} onClick={() => {
+              setRegionMask(null);
               setSource({ dataUrl: selected.result.dataUrl, name: "image-" + selected.result.id, width: selected.result.width, height: selected.result.height, resultId: selected.result.id });
               setOperation("edit"); setPrompt(""); setNotice(bt("선택한 이미지를 수정 원본으로 가져왔어요.", "The selected image is now your editing source."));
               document.getElementById(uid + "-prompt")?.focus();
@@ -398,6 +501,10 @@ function CreativeImageWorkspace({ ownerId, projectId, onUseForVideo, sessionScop
             </button>)}
           </div>
         </section>
+        <CreativeShotPlanner ownerId={ownerId} projectId={projectId} selected={selected?.saved ? selected.result : null}
+          images={savedImages}
+          disabled={locked || historyBusy || Boolean(historyError) || unsaved} onUseForVideo={onUseForVideo}
+          {...(onUseBatch ? { onUseBatch } : {})} />
       </div>
     </div>
   </section>;
