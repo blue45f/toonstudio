@@ -50,8 +50,8 @@ describe("mapStudioDocumentPointToAutoColorSeed", () => {
 
   it("maps a free-rotation point through the inverse image transform", () => {
     const radians = Math.PI / 4;
-    const localX = 50;
-    const localY = 30;
+    const localX = 52.5;
+    const localY = 32.5;
     const sample = mapStudioDocumentPointToAutoColorSeed({
       documentX: FRAME.x + Math.cos(radians) * localX - Math.sin(radians) * localY,
       documentY: FRAME.y + Math.sin(radians) * localX + Math.cos(radians) * localY,
@@ -74,8 +74,8 @@ describe("mapStudioDocumentPointToAutoColorSeed", () => {
     });
     // The transformed local bottom-right corner maps to the opposite planner corner.
     expect(sample).not.toBeNull();
-    expect(sample!.x).toBeCloseTo(40 - 1e-6, 4);
-    expect(sample!.y).toBeCloseTo(20 - 1e-6, 4);
+    expect(sample!.x).toBe(39);
+    expect(sample!.y).toBe(19);
   });
 
   it("mirrors horizontal and vertical flips around the frame center", () => {
@@ -88,7 +88,7 @@ describe("mapStudioDocumentPointToAutoColorSeed", () => {
       pixelHeight: 20,
     });
     expect(hFlip).not.toBeNull();
-    expect(hFlip!.x).toBeCloseTo(40 - 1e-6, 4);
+    expect(hFlip!.x).toBe(39);
     expect(hFlip!.y).toBeCloseTo(10, 5);
 
     // Document point at top edge mid-width → after V-flip becomes bottom edge in planner.
@@ -101,7 +101,7 @@ describe("mapStudioDocumentPointToAutoColorSeed", () => {
     });
     expect(vFlip).not.toBeNull();
     expect(vFlip!.x).toBeCloseTo(20, 5);
-    expect(vFlip!.y).toBeCloseTo(20 - 1e-6, 4);
+    expect(vFlip!.y).toBe(19);
   });
 
   it("composes 180° rotation with the baked horizontal flip", () => {
@@ -114,7 +114,7 @@ describe("mapStudioDocumentPointToAutoColorSeed", () => {
     });
     expect(sample).not.toBeNull();
     expect(sample!.x).toBeCloseTo(0, 0);
-    expect(sample!.y).toBeCloseTo(20 - 1e-6, 4);
+    expect(sample!.y).toBe(19);
   });
 });
 
@@ -127,10 +127,10 @@ describe("studioAutoColorCanvasSeedId", () => {
 
 describe("sampleStudioAutoColorStrokeSeeds", () => {
   it("thins a freehand polyline by document min-distance and maps into planner pixels", () => {
-    // Dense points along the horizontal midline of the frame (y=100).
+    // Dense points offset half a source pixel from integer pixel boundaries.
     const documentPoints: number[] = [];
-    for (let x = 100; x <= 300; x += 2) {
-      documentPoints.push(x, 100);
+    for (let x = 102.5; x <= 300; x += 2) {
+      documentPoints.push(x, 102.5);
     }
     const samples = sampleStudioAutoColorStrokeSeeds({
       documentPoints,
@@ -139,15 +139,9 @@ describe("sampleStudioAutoColorStrokeSeeds", () => {
       pixelHeight: 20,
       minDistanceDoc: 20,
     });
-    expect(samples.length).toBeGreaterThan(1);
-    expect(samples.length).toBeLessThan(documentPoints.length / 2);
-    // First sample near left edge mid-height.
-    expect(samples[0]!.x).toBeCloseTo(0, 0);
-    expect(samples[0]!.y).toBeCloseTo(10, 0);
-    // Spacing roughly minDistanceDoc mapped into pixel space (20 doc / 200 frame * 40 px = 4).
-    for (let i = 1; i < samples.length; i += 1) {
-      expect(samples[i]!.x - samples[i - 1]!.x).toBeGreaterThanOrEqual(3.5);
-    }
+    // Twenty document pixels equal four source pixels. Quantization must not
+    // change the spacing decision, which happens in document coordinates.
+    expect(samples).toEqual(Array.from({ length: 10 }, (_, i) => ({ x: i * 4, y: 10 })));
   });
 
   it("drops points outside the image and respects maxSeeds", () => {

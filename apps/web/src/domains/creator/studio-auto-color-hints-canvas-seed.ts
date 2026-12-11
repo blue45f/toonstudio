@@ -37,7 +37,7 @@ function finite(value: unknown, fallback = Number.NaN): number {
 }
 
 /**
- * Convert a document-canvas pointer into image-local planner pixels.
+ * Convert a document-canvas pointer into integer image-local planner pixels.
  * Returns null when the hit is outside the image or the frame is not seedable.
  */
 export function mapStudioDocumentPointToAutoColorSeed(input: {
@@ -96,7 +96,7 @@ export function mapStudioDocumentPointToAutoColorSeed(input: {
     },
   });
   return mapped?.inside
-    ? { x: mapped.sourceX, y: mapped.sourceY }
+    ? { x: Math.floor(mapped.sourceX), y: Math.floor(mapped.sourceY) }
     : null;
 }
 
