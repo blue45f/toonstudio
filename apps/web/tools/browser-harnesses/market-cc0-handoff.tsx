@@ -21,11 +21,19 @@ export async function verifyMarketCc0BrowserCase(record: CreatorMarketplaceResou
   if (!asset) throw new Error("Unresolved source fixture");
   root ??= createRoot(document.getElementById("preview")!);
   root.render(<MarketCc0AssetPreview record={record} />);
-  await nextFrame(); await nextFrame();
-  const displayed = document.querySelector<HTMLImageElement>("[data-market-cc0-preview] img");
-  if (!displayed) throw new Error("Actual preview component did not render");
+  // React가 이전 소재를 표시하는 동안에는 그 이미지를 이번 결과로 인정하지 않는다.
+  const selector = `[data-market-cc0-preview="${CSS.escape(asset.id)}"] img`;
+  const deadline = performance.now() + 15_000;
+  let displayed = document.querySelector<HTMLImageElement>(selector);
+  while (!displayed && performance.now() < deadline) {
+    await nextFrame();
+    displayed = document.querySelector<HTMLImageElement>(selector);
+  }
+  if (!displayed) throw new Error(`Actual preview component did not render for ${asset.id}`);
   await displayed.decode();
-  if (!displayed.naturalWidth) throw new Error("Actual preview is empty");
+  if (!displayed.naturalWidth || document.querySelector(selector) !== displayed) {
+    throw new Error(`Actual preview is empty or stale for ${asset.id}`);
+  }
   disposeRender?.(); disposeRender = null;
   if (asset.kind !== "model") {
     const image = await createStudioCommunityAssetRecord(asset);

@@ -58,10 +58,11 @@ export function createMotionProductionManager(options: {
       } catch { emit({ ready: false, error: "제작 기록을 읽지 못했어요. 원본 기록을 보존한 채 다시 읽어 주세요." }); }
       finally { emit({ busy: false }); }
     },
-    async start(input: { operation: MotionOperation; payload: Record<string, unknown>; costConfirmed: boolean; beforeSubmit?: (job: MotionJob) => Promise<void> }) {
+    async start(input: { operation: MotionOperation; payload: Record<string, unknown>; costConfirmed: boolean; signal?: AbortSignal; beforeSubmit?: (job: MotionJob) => Promise<void> }) {
       if (!begin()) return;
       const submission: { prepared: MotionJob | null; received: MotionJob | null; sent: boolean; checkingWorkflow: boolean } = { prepared: null, received: null, sent: false, checkingWorkflow: false };
       try {
+        input.signal?.throwIfAborted();
         if (!input.costConfirmed) throw new Error("생성 비용 확인이 필요해요.");
         const definition = motionOperation(input.operation);
         if (definition.result === "data") throw new Error("입력 확인 작업은 생성 접수와 구분해 주세요.");
@@ -72,6 +73,7 @@ export function createMotionProductionManager(options: {
           if (existing.some((job) => job.state === "submission-unknown")) throw new Error("접수 결과를 확인하지 못한 이전 작업을 먼저 복구해 주세요.");
           const fingerprint = motionInputFingerprint(input.operation, payload);
           if (existing.some((job) => job.fingerprint === fingerprint && ["queued", "running", "ready"].includes(job.state))) throw new Error("동일한 입력의 작업이 이미 진행 중이에요.");
+          input.signal?.throwIfAborted();
           const createdAt = now();
           const job: MotionJob = { id: crypto.randomUUID(), scope: options.scope, operation: input.operation,
             kind, payload, fingerprint, state: "submission-unknown", createdAt, updatedAt: createdAt };
@@ -87,6 +89,8 @@ export function createMotionProductionManager(options: {
           await input.beforeSubmit?.(job);
           submission.checkingWorkflow = false;
           assertCurrent();
+          // 전송 직전까지만 중지한다. 이미 접수된 요청의 응답과 ID는 계속 저장한다.
+          input.signal?.throwIfAborted();
           submission.sent = true;
           const response = await (options.submit ?? submitMotionRequest)(job.operation, payload, options.apiKey, AbortSignal.timeout(60_000), true);
           if (response.kind === "data" || response.kind !== job.kind) throw new Error("생성 작업 접수 형식이 달라요.");

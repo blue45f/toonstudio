@@ -1,4 +1,5 @@
 /** 길이 구획을 벗어나지 않는 8비트 RGB PSD/PSB 레이어 디코더. */
+import { matchesBuiltinSrgbProfile } from "./layered-psd-srgb";
 import {
   FOURCC_TO_BLEND,
   LAYERED_PSD_LIMITS,
@@ -92,7 +93,8 @@ class Reader {
 }
 
 /** 리소스 경계를 확인하고 변환·보존하지 못하는 색상 프로필은 조용히 버리지 않는다. */
-function readImageResources(resources: Reader): { hasRealMergedData: boolean } {
+function readImageResources(resources: Reader, psb: boolean) {
+  let builtinSrgb = false;
   let hasRealMergedData = true;
   let count = 0;
   const ids = new Set<number>();
@@ -111,10 +113,13 @@ function readImageResources(resources: Reader): { hasRealMergedData: boolean } {
     const length = resources.u32();
     const data = resources.section(length);
     resources.skip(length % 2);
-    if (id === 1039)
-      unsupported(
-        "ICC 색상 프로필: sRGB로 변환한 뒤 프로필 없이 저장해 주세요."
-      );
+    if (id === 1039) {
+      if (psb || !matchesBuiltinSrgbProfile(data.bytes))
+        unsupported(
+          "ICC 색상 프로필: sRGB로 변환한 뒤 프로필 없이 저장해 주세요."
+        );
+      builtinSrgb = true;
+    }
     if (id === 1057) {
       if (data.u32() !== 1) unsupported("버전 정보 리소스 형식");
       const realMerged = data.u8();
@@ -131,7 +136,7 @@ function readImageResources(resources: Reader): { hasRealMergedData: boolean } {
       if (untagged === 1) unsupported("의도적으로 색상 프로필을 해제한 문서");
     }
   }
-  return { hasRealMergedData };
+  return { hasRealMergedData, builtinSrgb };
 }
 
 const MAC_ROMAN = new TextDecoder("macintosh");
@@ -470,8 +475,9 @@ export function decodeLayeredPsdOrPsb(
   if (reader.u16() !== 8 || reader.u16() !== 3)
     unsupported("8비트 RGB 이외의 색상 모드");
   if (reader.u32() !== 0) unsupported("색상 모드 데이터");
-  const { hasRealMergedData } = readImageResources(
-    reader.section(reader.u32())
+  const { hasRealMergedData, builtinSrgb } = readImageResources(
+    reader.section(reader.u32()),
+    psb
   );
   const maskSection = reader.section(reader.length(psb));
   const records: RawRecord[] = [];
@@ -488,8 +494,10 @@ export function decodeLayeredPsdOrPsb(
       for (let i = 0; i < count; i += 1)
         records.push(readRecord(layerData, psb));
     }
-    const globalMaskLength = maskSection.u32();
-    if (globalMaskLength !== 0) unsupported("전역 레이어 마스크");
+    // 확인한 내장 sRGB PSD는 레이어 구획에서 바로 끝날 수 있다.
+    // 일부만 남은 길이 필드(1~3바이트)는 기존대로 거절한다.
+    const omittedMask = builtinSrgb && records.length > 0 && maskSection.remaining === 0;
+    if (!omittedMask && maskSection.u32() !== 0) unsupported("전역 레이어 마스크");
     if (maskSection.remaining > 0) additionalInfo(maskSection, psb);
   }
   if ((channelCount === 4) !== hasMergedAlpha)

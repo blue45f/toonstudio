@@ -37,7 +37,7 @@
 | 이미지 생성·편집 | `StudioCreativeImageWorkspace`와 `creative-image-engine`의 생성·자유 수정·배경·조명·시점·화풍·제거 작업, 참조 이미지, 보관함 | 기존 이미지 선택을 영상 폼의 `image-to-video`와 프롬프트로 준비한다. PixVerse CLI의 모든 이미지 모델·옵션을 연결한 것은 아니다. |
 | 음성·음악·효과음 | `GeneratedVideoAudioLibrary`의 대사 합성, `MotionCustomVoiceLibrary`의 자기 목소리 관리, `StudioMusicPage`·`studio-music-core`의 음악 생성, 기존 효과음 클라이언트 | 공급자별 활성화·사용량·동의·식별자 경계를 유지한다. PixVerse 음성 ID와 기존 공급자의 ID를 서로 바꾸어 쓰지 않는다. |
 | 영상 편집·출력 | `GeneratedClipEditor`의 자막·트림·오디오 혼합, `GeneratedVideoSavedMusicPicker`의 저장 음악 선택, 파일 출력 | 새 모션 결과는 검증된 영상 원본으로 전달한다. 이미지 결과를 이미지 편집기로 직접 되돌리는 연결은 아직 없다. |
-| 그래프·배치 실행 | `StudioScenarioNodeWorkbench`, `ScenarioRuntimeWorkbench`, `scenario-comfy-batch-queue`의 시나리오·콘티 작업과 실제 컷 렌더 실행 | 새 모션 경로는 기존 `MotionProductionManager`·작업 원장·원본 저장소를 재사용한다. 텍스트 생성과 보관 영상의 연장·화면 확장·업스케일을 사용자가 단계마다 실행한다. 전체 DAG 자동 실행과 나머지 입력 해석은 아직 없다. |
+| 그래프·배치 실행 | `StudioScenarioNodeWorkbench`, `ScenarioRuntimeWorkbench`, `scenario-comfy-batch-queue`의 시나리오·콘티 작업과 실제 컷 렌더 실행 | 새 모션 경로는 기존 `MotionProductionManager`·작업 원장·원본 저장소를 재사용한다. 텍스트 생성과 보관 영상의 연장·화면 확장·업스케일은 한 단계씩 실행하거나 2~4단계를 사전 검토·승인해 차례로 실행한다. 전체 DAG 자동 실행과 나머지 입력 해석은 아직 없다. |
 | 협업·팀·가상 공간 | `studio-crdt-document`·`StudioCuttoonEditorView`의 공동 편집, `StudioTeamPanel`, 가상 공간 저작·게시와 미니게임 | PixVerse Canvas·팀 동기화 및 생성형 World/Game 세션과 동등한 연결로 분류하지 않는다. |
 
 기존 `dynamic-workflow-orchestrator`의 완료 보고서에는 로컬에서 정한 출력값도 포함된다. 그 상태를 실제 외부 생성·검증·게시가 수행됐다는 증거로 사용하지 않는다. 전체 그래프 실행 완료는 각 단계의 실제 접수와 검증된 산출물 전달로 확인해야 한다.
@@ -138,6 +138,12 @@
 
 영상 원본 노드에서는 같은 제작 범위의 완료 작업을 직접 선택할 수 있다. `motion-job:<작업 UUID>`는 로컬 작업 참조이며 공급자 ID로 그대로 보내지 않는다. 선택한 작업의 원본을 검증하고 기존 원장에서 해당 공급자 ID를 찾는다. 이미지·음성·마스크 등의 추가 연결을 현재 작업이 받지 않는 경우 이를 생략해 실행하지 않고 준비를 중단한다. 나머지 작업은 기존 단일 제작 폼에서 파일·참조·설정을 직접 확인하는 준비 동선을 유지한다.
 
+### 저장한 영상 경로 연속 실행
+
+[연속 실행](../../apps/web/src/domains/creator/generative/motion-workflow-chain.ts)은 저장한 흐름에서 글로 영상 만들기를 첫 단계로, 이어 만들기·화면 확장·선명화를 다음 1~3단계로 연결한 단일 경로에 적용한다. **선택 경로 계획 → 연속 실행 검토**에서 프롬프트·기본 설정과 신규 요청 상한을 확인하고 새 작업마다 비용을 승인한 뒤 **승인한 순서로 실행**을 눌러야 시작한다. 신규 유료 요청은 화면에서 승인한 건수 이내이며 최대 4건이다. 금액·크레딧 상한은 보장하지 않는다. 내보내기는 별도로 선택한다.
+
+기존 작업은 원장의 접수 ID로 조회하고 완료한 영상은 원본 해시를 검증한다. 아직 완료하지 않은 작업은 5초 간격으로 단계당 최대 120회 상태를 확인한다. **연속 실행 중지**, 탭 이탈, 계정·작품·키 전환, 저장 버전 불일치, 조회 한도 도달이나 검증 실패 시 추가 접수를 멈춘다. 이미 전송한 요청은 공급자에서 계속될 수 있고, 받은 ID는 원래 원장에 보존한다. 다시 검토하면 남은 신규 요청만 비용을 다시 확인한다. 승인 자체는 저장하지 않고 접수 불명, 수동 복구, 실패한 작업은 자동으로 재접수하지 않는다.
+
 ### 저장 계약과 전송 직전 확인
 
 [`motion-production-runtime.tsx`](../../apps/web/src/domains/creator/generative/motion-production-runtime.tsx)는 두 탭에서 실행기 하나를 공유한다. API 키는 메모리에만 두며 계정·작품·인증 세대와 키 교체 세대를 구분한다. 계정이나 키가 A→B→A로 바뀌어도 이전 비동기 조회가 새 연결의 참조를 덮어쓰지 않는다.
@@ -163,7 +169,7 @@
 | `clone-voice` | [공식 요청 스키마](https://docs.platform.pixverse.ai/create-custom-voice-43150037e0.md)에 `ErrCode`·`ErrMsg`·`Resp` 등 응답 필드가 있어 음성 입력 계약 확인 전 비활성화 |
 | `real-estate-agent` | [전용 워크플로 설명](https://docs.platform.pixverse.ai/one-click-real-estate-video-43051226e0.md)은 있으나 이번 작업에서 계정 권한·입출력 연결을 검증하지 않아 미연결 |
 | 독립 이미지·음악·음성 생성 | 웹·CLI의 별도 모델군과 인증·요청 계약을 이 OpenAPI 어댑터에 추가하지 않음 |
-| 전체 그래프 자동 실행 | 네 가지 지원 작업의 단계별 접수·복구·보관 원본 전달은 연결. 자동 연쇄 접수·전체 DAG 일괄 비용 승인·나머지 이미지·음성·마스크 입력 해석은 미구현 |
+| 전체 그래프 자동 실행 | 지원 영상의 2~4단계 직렬 실행·복구·원본 전달은 연결. 분기·병렬 실행, 전체 DAG 일괄 비용 승인, 금액 기반 상한, 이미지·음성·마스크 입력 해석은 미구현 |
 | 외부 Canvas·팀·게시 | 외부 프로젝트·팀 잠금·공유·커뮤니티 동기화 미구현 |
 | World·Game | 실시간 상호작용 세션·게임 생성·공유 계약 미연결 |
 | 공급자 작업 취소·서버 백그라운드 복구 | 취소 API와 지속 실행 작업자가 없음. 화면의 대기 중단을 공급자 취소로 해석하지 않음 |

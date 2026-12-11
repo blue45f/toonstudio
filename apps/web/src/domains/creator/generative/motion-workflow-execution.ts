@@ -50,7 +50,7 @@ export function supportsMotionWorkflowExecution(node: MotionWorkflowNode): boole
     || node.kind === "edit" && ["extend", "expand", "upscale"].includes(node.operation));
 }
 
-function executionDefinition(graph: MotionWorkflowDocument, nodeId: string) {
+export function motionWorkflowExecutionDefinition(graph: MotionWorkflowDocument, nodeId: string) {
   const plan = planMotionWorkflowExecution({ graph, targetNodeIds: [nodeId], userInitiated: true });
   const selected = plan.steps.find((step) => step.node.id === nodeId);
   if (!selected || !supportsMotionWorkflowExecution(selected.node)
@@ -96,8 +96,8 @@ function inputReference(nodeId: string, job: MotionJob): MotionWorkflowJobRefere
 function findNodeJob(graph: MotionWorkflowDocument, nodeId: string, state: MotionWorkflowExecutionState, visiting: Set<string>): MotionJob | null {
   if (visiting.has(nodeId)) return null;
   const next = new Set(visiting); next.add(nodeId);
-  let definition: ReturnType<typeof executionDefinition>;
-  try { definition = executionDefinition(graph, nodeId); } catch { return null; }
+  let definition: ReturnType<typeof motionWorkflowExecutionDefinition>;
+  try { definition = motionWorkflowExecutionDefinition(graph, nodeId); } catch { return null; }
   const reference = [...state.references].reverse().find((entry) => entry.workflowId === graph.id && entry.nodeId === nodeId
     && entry.definitionFingerprint === definition.definitionFingerprint);
   if (!reference) return null;
@@ -112,7 +112,7 @@ export function motionWorkflowJobForNode(graph: MotionWorkflowDocument, nodeId: 
   return findNodeJob(graph, nodeId, state, new Set());
 }
 export function prepareMotionWorkflowExecution(graph: MotionWorkflowDocument, nodeId: string, state: MotionWorkflowExecutionState): MotionWorkflowExecutionPreparation {
-  const definition = executionDefinition(graph, nodeId);
+  const definition = motionWorkflowExecutionDefinition(graph, nodeId);
   const source = definition.sourceId ? sourceJob(graph, definition.sourceId, state, new Set([nodeId])) : null;
   if (definition.sourceId && !source) throw new Error("앞 단계의 원본 저장을 먼저 확인해 주세요. 수동 ID로 복구한 결과는 영상 원본 단계에서 직접 선택해야 해요.");
   if (source?.providerId && !Number.isSafeInteger(Number(source.providerId))) throw new Error("이 공급자 작업 ID는 영상 편집 입력의 정확한 숫자 범위를 넘어요. 원본을 직접 업로드해 주세요.");

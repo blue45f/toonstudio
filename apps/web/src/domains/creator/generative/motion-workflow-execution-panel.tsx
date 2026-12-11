@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { IncomingGeneratedVideo } from "./GeneratedClipEditor";
+import { MotionWorkflowChain } from "./motion-workflow-chain-panel";
 import { MotionJobRow } from "./motion-production-job-row";
 import { downloadMotionOriginal } from "./motion-production-original";
 import { useOptionalMotionProductionRuntime, type MotionProductionRuntime } from "./motion-production-context";
@@ -98,6 +99,12 @@ function ExecutionSession({ graph, dirty, busy: saving, captureStored, plan, sel
     {runtime.scope && !runtime.referencesReady && !runtime.referencesError && <p role="status" className="text-sm">{t("실행 연결을 읽고 있어요.", "Reading execution links.")}</p>}
     {selected?.kind === "video" && <label htmlFor={id + "-source"} className="block text-sm">{t("이 영상 단계에 보관 원본 선택", "Choose a stored original for this video step")}<select id={id + "-source"} className={FIELD + " mt-1"} disabled={blocked || !runtime.scope || !storedVideos.length} value={storedVideos.some((job) => motionWorkflowSourceAssetId(job.id) === selected.assetId) ? selected.assetId.slice(11) : ""} onChange={(event) => { if (event.target.value) void selectStoredSource(event.target.value); }}><option value="">{t("검증한 영상 원본 선택", "Select a verified video original")}</option>{storedVideos.map((job) => <option key={job.id} value={job.id}>{job.providerId} · {job.operation}{job.recovered ? " · " + t("수동 복구 원본", "Recovered original") : ""}</option>)}</select></label>}
     {dirty && <p className="text-sm text-fg-2">{t("실행 연결을 준비하려면 현재 흐름을 먼저 저장해 주세요.", "Save the workflow before preparing a linked execution.")}</p>}
+    {plan && !dirty && !saving && runtime.scope && runtime.manager && plan.targetNodeIds[0]
+      && plan.submissionNodeIds.length >= 2 && plan.submissionNodeIds.length <= 4 && (
+      <MotionWorkflowChain key={plan.targetNodeIds[0]} graph={graph} target={plan.targetNodeIds[0]}
+        scope={runtime.scope} manager={runtime.manager} runtime={runtime} captureStored={captureStored}
+        disabled={blocked || !state || !runtime.state.ready} runLocal={runLocal} />
+    )}
     {plan && <div className="space-y-3">{plan.steps.filter((step) => step.node.kind === "generate" || step.node.kind === "edit" || step.node.kind === "export").map((step) => {
       const job = state ? motionWorkflowJobForNode(graph, step.node.id, state) : null;
       let exportSource: ReturnType<typeof motionWorkflowExportSource> | null = null;
