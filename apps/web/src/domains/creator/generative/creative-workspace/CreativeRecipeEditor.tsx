@@ -9,6 +9,7 @@ import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../.
 import { creativeCandidateFitsBoard } from "./creative-generation";
 import { creativeRecipeImageRoutes, runCreativeRecipeWithGeneration, validateCreativeRecipeModels } from "./creative-recipe-generation";
 import { creativeRecipeResults, sameCreativeRecipeResultOwner, type CreativeRecipeResultOwner, type CreativeRecipeResultScope, type CreativeRecipeRetainedStep } from "./creative-recipe-results";
+import { CreativeRecipeFragmentError, extractCreativeRecipeFragment, insertCreativeRecipeFragment, readCreativeRecipeFragment } from "./creative-recipe-fragment";
 import type { CreativeScope } from "./creative-workspace-model";
 import {
   CREATIVE_RECIPE_LIMITS, CreativeRecipeError, createCreativeRecipe, creativeRecipeRequestCount, executableCreativeRecipeNodes, parseCreativeRecipe,
@@ -61,6 +62,14 @@ function errorText(code: CreativeRecipeErrorCode | "transform-failed", bt: Bilin
     "observer-failed": ["진행 상태를 표시하지 못해 남은 작업을 멈췄어요. 받은 결과는 보존했어요.", "Progress could not be displayed, so remaining work stopped. Received results are retained."],
   };
   const message = messages[code]; return bt(message[0], message[1]);
+}
+function fragmentErrorText(cause: unknown, bt: Bilingual): string {
+  if (cause instanceof CreativeRecipeFragmentError) {
+    if (cause.reason === "limit") return bt("삽입 후 전체 단계가 32개를 넘어요. 기존 단계 수를 줄여 주세요.", "This would exceed the 32-step limit. Remove some steps first.");
+    if (cause.reason === "target") return bt("결과로 이어지는 단계를 선택해 주세요.", "Choose a step that leads to an output.");
+    return bt("변환 또는 AI 단계가 있는 한 갈래만 넣을 수 있어요. 연결이 끊긴 단계와 다른 결과를 제거해 주세요.", "Use one connected path with at least one transform or AI step. Remove disconnected steps and extra outputs.");
+  }
+  return errorText(cause instanceof CreativeRecipeError ? cause.code : "invalid-template", bt);
 }
 function nodeTitle(node: CreativeRecipeNode, bt: Bilingual): string {
   if (node.kind === "input") return bt("원본", "Source");
@@ -117,6 +126,63 @@ function OperationFields({ operation, onChange, disabled, bt }: {
   </div>;
 }
 
+function CreativeRecipeFragmentPanel({ recipe, targets, disabled, bt, onExport, onRead, onEdit, onInsert }: {
+  readonly recipe: CreativeRecipe; readonly targets: readonly CreativeRecipeNode[]; readonly disabled: boolean; readonly bt: Bilingual;
+  readonly onExport: (lastStep: string) => void;
+  readonly onRead: (file: File | undefined, receive: (text: string) => void) => void;
+  readonly onEdit: () => void;
+  readonly onInsert: (before: string, text: string) => void;
+}) {
+  const [last, setLast] = useState("");
+  const [before, setBefore] = useState("");
+  const [text, setText] = useState("");
+  const endpoints = recipe.nodes.filter((node) => node.kind === "transform" || node.kind === "ai-image");
+  const currentEnd = endpoints.some((node) => node.id === last) ? last : "";
+  const currentTarget = targets.some((node) => node.id === before) ? before : "";
+  const option = (node: CreativeRecipeNode) => <option key={node.id} value={node.id}>{nodeTitle(node, bt)} ({node.id})</option>;
+  let preview = ""; let error = "";
+  if (text.trim()) {
+    try {
+      const steps = readCreativeRecipeFragment(text);
+      preview = steps.map((node) => nodeTitle(node, bt)).join(" → ");
+    } catch (cause) { error = fragmentErrorText(cause, bt); }
+  }
+
+  return <details className="min-w-0 rounded-2xl border border-line p-4">
+    <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{bt("부분 그래프 재사용", "Reuse a subgraph")}</summary>
+    <fieldset disabled={disabled} className="mt-3 grid min-w-0 gap-3 text-sm">
+      <p className="leading-6 text-fg-2">{bt("원본부터 선택한 단계까지 저장해요. AI 지시문과 모델 선택도 파일에 들어갑니다.", "Save the path from the source through the selected step. This includes any AI prompts and model choices.")}</p>
+      <label className="grid min-w-0 gap-1">{bt("저장할 마지막 단계", "Last step to save")}
+        <select aria-label={bt("저장할 마지막 단계", "Last step to save")} className={FIELD} value={currentEnd} disabled={!endpoints.length} onChange={(event) => setLast(event.target.value)}>
+          <option value="">{endpoints.length ? bt("단계 선택", "Choose a step") : bt("변환이나 AI 단계를 먼저 추가하세요", "Add a transform or AI step first")}</option>
+          {endpoints.map(option)}
+        </select>
+      </label>
+      <button className={BUTTON} type="button" disabled={!currentEnd} onClick={() => onExport(currentEnd)}>{bt("부분 그래프 내려받기", "Download subgraph")}</button>
+      <label className="grid min-w-0 gap-1 border-t border-line pt-3">{bt("부분 그래프 파일 열기", "Open a subgraph file")}
+        <input type="file" accept=".json,application/json" className={FIELD} onChange={(event) => {
+          const file = event.currentTarget.files?.[0]; event.currentTarget.value = "";
+          if (file) { setText(""); onRead(file, setText); }
+        }} />
+      </label>
+      <label className="grid min-w-0 gap-1">{bt("부분 그래프 JSON", "Subgraph JSON")}
+        <textarea className={FIELD + " min-h-28 font-mono"} maxLength={CREATIVE_RECIPE_LIMITS.templateCharacters + 1} placeholder={bt("파일을 열거나 JSON을 붙여 넣으세요.", "Open a file or paste JSON.")}
+          value={text} onChange={(event) => { onEdit(); setText(event.target.value); }} />
+      </label>
+      {error ? <p role="alert">{error}</p> : null}
+      {preview ? <p role="status" className="leading-6">{preview}</p> : null}
+      <label className="grid min-w-0 gap-1">{bt("삽입할 위치", "Insert before")}
+        <select aria-label={bt("삽입할 위치", "Insert before")} className={FIELD} value={currentTarget} onChange={(event) => setBefore(event.target.value)}>
+          <option value="">{bt("이 단계 바로 앞에 삽입", "Choose the following step")}</option>
+          {targets.map(option)}
+        </select>
+      </label>
+      <button className={BUTTON} type="button" disabled={!currentTarget || !preview} onClick={() => onInsert(currentTarget, text)}>{bt("부분 그래프 삽입", "Insert subgraph")}</button>
+      <p className="leading-6 text-fg-2">{bt("삽입하면 선택한 단계의 입력만 바뀌어요. 실행 전에 지시문과 예상 요청 수를 확인하세요.", "Only the selected input is rewired. Check prompts and the request count before running.")}</p>
+    </fieldset>
+  </details>;
+}
+
 export function CreativeRecipeEditor({ assets, onSave, scope }: CreativeRecipeEditorProps) {
   const bt = useBilingual("creative.recipeEditor");
   const ai = useUserAi();
@@ -163,15 +229,18 @@ export function CreativeRecipeEditor({ assets, onSave, scope }: CreativeRecipeEd
     importSequence.current += 1;
   }, [assets, projectId]);
 
-  let validation = ""; let plannedRequests = 0;
-  try {
-    const plannedSteps = executableCreativeRecipeNodes(recipe).length * selected.length;
-    plannedRequests = creativeRecipeRequestCount(recipe, selected.length);
-    parseCreativeRecipe(recipe);
+  const checkPlan = (candidate: CreativeRecipe, plannedSteps: number) => {
+    parseCreativeRecipe(candidate);
     if (!scopeReady) throw new CreativeRecipeError("invalid-asset");
     const retained = busy ? 0 : creativeRecipeResults.capacity(resultScope, plannedSteps);
-    if (selected.length > 0) preflightCreativeRecipe(recipe, selected, retained);
-    try { validateCreativeRecipeModels(recipe, ai.configuration); } catch { throw new CreativeRecipeError("ai-unavailable"); }
+    if (selected.length > 0) preflightCreativeRecipe(candidate, selected, retained);
+    try { validateCreativeRecipeModels(candidate, ai.configuration); } catch { throw new CreativeRecipeError("ai-unavailable"); }
+  };
+  let validation = ""; let plannedRequests = 0; let executable: readonly CreativeRecipeNode[] = [];
+  try {
+    executable = executableCreativeRecipeNodes(recipe);
+    plannedRequests = creativeRecipeRequestCount(recipe, selected.length);
+    checkPlan(recipe, executable.length * selected.length);
   }
   catch (cause) { validation = errorText(cause instanceof CreativeRecipeError ? cause.code : "invalid-template", bt); }
 
@@ -223,23 +292,38 @@ export function CreativeRecipeEditor({ assets, onSave, scope }: CreativeRecipeEd
       } finally { lease.release(); if (active.current === pending) { active.current = null; if (alive.current) setBusy(false); } }
     } catch (cause) { if (alive.current && studioComicAuthScopeIsCurrent(authentication)) setError(errorText(cause instanceof CreativeRecipeError ? cause.code : plannedRequests ? "generation-failed" : "transform-failed", bt)); }
   };
-  const exportTemplate = () => {
+  const insertFragment = (before: string, text: string) => {
+    if (active.current || busy || saving || !scopeReady || !resultOwnerIsCurrent(owner)) return;
     try {
-      const value = serializeCreativeRecipe(recipe); const url = URL.createObjectURL(new Blob([value], { type: "application/json" }));
-      try { download(url, safeFilename(recipe.name, ".json")); } finally { setTimeout(() => URL.revokeObjectURL(url), 30_000); }
-      setNotice(bt("작업 순서·AI 지시문·모델 선택을 JSON으로 내보냈어요. 이미지와 API 키는 포함하지 않아요.", "Exported steps, AI prompts and model selections as JSON. Images and API keys are not included."));
+      const next = insertCreativeRecipeFragment(recipe, before, text);
+      checkPlan(next, executableCreativeRecipeNodes(next).length * selected.length);
+      updateRecipe(next);
+      setNotice(bt("부분 그래프를 삽입했어요. 아직 실행하지 않았어요.", "Subgraph inserted. No steps have run."));
+    } catch (cause) { setNotice(""); setError(fragmentErrorText(cause, bt)); }
+  };
+  const exportTemplate = (lastStep?: string) => {
+    if (active.current || busy || !scopeReady || !resultOwnerIsCurrent(owner)) return;
+    try {
+      const value = lastStep ? extractCreativeRecipeFragment(recipe, lastStep) : serializeCreativeRecipe(recipe); const url = URL.createObjectURL(new Blob([value], { type: "application/json" }));
+      try { download(url, safeFilename(recipe.name, lastStep ? "-subgraph.json" : ".json")); } finally { setTimeout(() => URL.revokeObjectURL(url), 30_000); }
+      setError(""); setNotice(bt("작업 순서·AI 지시문·모델 선택을 JSON으로 내보냈어요. 이미지와 API 키는 포함하지 않아요.", "Exported steps, AI prompts and model selections as JSON. Images and API keys are not included."));
     } catch (cause) { setError(errorText(cause instanceof CreativeRecipeError ? cause.code : "invalid-template", bt)); }
   };
   const applyTemplate = (text: string) => {
     try { const next = parseCreativeRecipeJson(text); updateRecipe(next); setTemplateText(text); setNotice(bt("템플릿을 불러왔어요. 원본 이미지를 선택해 실행하세요.", "Template loaded. Select source images and run it.")); }
     catch (cause) { setError(errorText(cause instanceof CreativeRecipeError ? cause.code : "invalid-template", bt)); }
   };
-  const importFile = async (file: File | undefined) => {
+  const importFile = async (file: File | undefined, receive: (text: string) => void = applyTemplate) => {
     if (!file || busy) return;
     const ticket = ++importSequence.current;
     const scope = captureStudioComicAuthScope();
     if (file.size > CREATIVE_RECIPE_LIMITS.templateBytes) { setError(errorText("invalid-template", bt)); return; }
-    try { const text = await file.text(); if (ticket === importSequence.current && !active.current && studioComicAuthScopeIsCurrent(scope)) applyTemplate(text); }
+    try {
+      const text = await file.text();
+      if (ticket !== importSequence.current || active.current || !studioComicAuthScopeIsCurrent(scope)) return;
+      if (text.length > CREATIVE_RECIPE_LIMITS.templateCharacters) { setError(errorText("invalid-template", bt)); return; }
+      setError(""); setNotice(""); receive(text);
+    }
     catch { if (ticket === importSequence.current && studioComicAuthScopeIsCurrent(scope)) setError(bt("템플릿 파일을 읽지 못했어요.", "Could not read the template file.")); }
   };
   const saveResult = async (step: RetainedStep) => {
@@ -328,6 +412,9 @@ export function CreativeRecipeEditor({ assets, onSave, scope }: CreativeRecipeEd
         const value = event.target.value; if (value === "rotate" || value === "flip" || value === "resize" || value === "adjust" || value === "output" || value === "ai-image") setAddedKind(value);
       }}>{(["rotate", "flip", "resize", "adjust", "ai-image", "output"] as const).map((kind) => <option key={kind} value={kind}>{operationTitle(kind, bt)}</option>)}</select></label><button type="button" className={BUTTON} disabled={recipe.nodes.length >= CREATIVE_RECIPE_LIMITS.nodes} onClick={addNode}>{bt("단계 추가", "Add step")}</button></div>
     </fieldset>
+    <CreativeRecipeFragmentPanel key={JSON.stringify([owner, projectId])} recipe={recipe} disabled={busy || saving !== null || !scopeReady}
+      targets={executable.filter((node) => node.kind !== "input")} onExport={exportTemplate} onRead={importFile}
+      onEdit={() => { importSequence.current += 1; setError(""); setNotice(""); }} onInsert={insertFragment} bt={bt} />
     {validation ? <p role="alert" className="rounded-xl border border-line bg-panel p-3 text-sm">{validation}</p> : null}
     {error ? <p role="alert" className="rounded-xl border border-line bg-panel p-3 text-sm">{error}</p> : null}
     <p className="text-sm leading-6 text-fg-2" role="status">{plannedRequests
@@ -351,7 +438,7 @@ export function CreativeRecipeEditor({ assets, onSave, scope }: CreativeRecipeEd
     {outputs.length ? <section className="grid gap-3" aria-label={bt("완료한 결과", "Completed outputs")}><h3 className="font-semibold">{bt("완료한 결과", "Completed outputs")}</h3>{resultCards(outputs)}</section> : null}
     {intermediates.length ? <details className="rounded-2xl border border-line p-3"><summary className="flex min-h-11 cursor-pointer items-center font-semibold">{bt("완료한 중간 단계", "Completed intermediate steps")} ({intermediates.length})</summary>{resultCards(intermediates)}</details> : null}
     <details className="min-w-0 rounded-2xl border border-line p-4"><summary className="flex min-h-11 cursor-pointer items-center font-semibold">{bt("작업 템플릿 저장·불러오기", "Save or load a recipe template")}</summary>
-      <div className="mt-3 grid gap-3"><button type="button" className={BUTTON} disabled={busy || Boolean(validation)} onClick={exportTemplate}>{bt("JSON 내려받기", "Download JSON")}</button>
+      <div className="mt-3 grid gap-3"><button type="button" className={BUTTON} disabled={busy || Boolean(validation)} onClick={() => exportTemplate()}>{bt("JSON 내려받기", "Download JSON")}</button>
         <label className="grid gap-1 text-sm">{bt("JSON 파일 불러오기", "Import JSON file")}<input className={FIELD} type="file" accept=".json,application/json" disabled={busy || saving !== null} onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ""; void importFile(file); }} /></label>
         <label className="grid gap-1 text-sm">{bt("템플릿 JSON", "Template JSON")}<textarea className={FIELD + " min-h-36 font-mono"} maxLength={CREATIVE_RECIPE_LIMITS.templateCharacters} disabled={busy || saving !== null} value={templateText} onChange={(event) => { importSequence.current += 1; setTemplateText(event.target.value); }} /></label>
         <button type="button" className={BUTTON} disabled={busy || saving !== null || !templateText.trim()} onClick={() => applyTemplate(templateText)}>{bt("JSON 적용", "Apply JSON")}</button>

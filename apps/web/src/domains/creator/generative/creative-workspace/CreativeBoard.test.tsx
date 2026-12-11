@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { useState } from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreativeBoard } from "./CreativeBoard";
 import type { CreativeWorkspace } from "./creative-workspace-model";
 
+const language = vi.hoisted(() => ({ english: false }));
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
-  useBilingual: () => (ko: string) => ko,
+  useBilingual: () => (ko: string, en: string) => language.english ? en : ko,
   translateBilingualPair: (_scope: string, ko: string) => ko,
 }));
 
@@ -37,6 +38,7 @@ function writeComment(value: string) { fireEvent.change(screen.getByLabelText("�
 function submitComment() { fireEvent.click(screen.getByRole("button", { name: "메모 추가" })); }
 
 beforeEach(() => {
+  language.english = false;
   vi.stubGlobal("ResizeObserver", class {
     observe = vi.fn();
     unobserve = vi.fn();
@@ -49,6 +51,118 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+describe("CreativeBoard의 항목과 댓글 검색", () => {
+  it("다른 이미지 위에 올린 항목도 글자 뒤를 채우고 색에 따라 글자 대비를 바꾼다", () => {
+    const initial = board();
+    const items = initial.items.map((item, index) => ({ ...item, color: index ? "#777777" : "#757575" }));
+    const { container } = render(<BoardHarness initial={{ ...initial, items }} onChange={async () => undefined} />);
+    const text = container.querySelectorAll<HTMLElement>("[data-board-item] p");
+    expect(text[0]?.style.backgroundColor).toBe("rgb(117, 117, 117)");
+    expect(text[0]?.style.color).toBe("rgb(255, 255, 255)");
+    expect(text[1]?.style.backgroundColor).toBe("rgb(119, 119, 119)");
+    expect(text[1]?.style.color).toBe("rgb(0, 0, 0)");
+  });
+
+  it("일치하는 항목을 한 번씩 순환하고 모든 댓글 일치 건수를 따로 표시하며 원본과 배치를 유지한다", () => {
+    const initial = board();
+    initial.items[0].text = "숲 Sunset";
+    initial.items[1].x = 820;
+    initial.items[1].comments = ["다른 의견", "SUNSET 색감", "sunset 구도"].map((text, index) => ({
+      id: String(index), text, createdAt: "2026-01-01T00:00:00.000Z",
+    }));
+    const snapshot = JSON.stringify(initial);
+    const onChange = vi.fn<Change>().mockResolvedValue(undefined);
+    render(<BoardHarness initial={initial} onChange={onChange} />);
+    const canvas = screen.getByRole("region", { name: "보드 캔버스" });
+    const search = screen.getByRole("searchbox", { name: "보드 항목과 댓글 검색" });
+    fireEvent.change(screen.getByLabelText("확대"), { target: { value: "2" } });
+    fireEvent.change(search, { target: { value: "  suNseT  " } });
+    expect(screen.getByRole("status").textContent).toBe("일치하는 항목 2 · 댓글 2");
+    expect(screen.queryByLabelText("내용")).toBeNull();
+    fireEvent.keyDown(search, { key: "Enter", isComposing: true });
+    expect(screen.queryByLabelText("내용")).toBeNull();
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "숲 Sunset");
+    fireEvent.click(screen.getByRole("button", { name: "다음 검색 결과" }));
+    expect(screen.getByRole("status").textContent).toBe("일치하는 항목 2/2 · 댓글 2");
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "둘째 메모");
+    expect(screen.getByText("SUNSET 색감").closest("mark")).toBeTruthy();
+    expect(screen.getByText("다른 의견").closest("mark")).toBeNull();
+    expect(canvas.scrollLeft).toBeGreaterThan(0);
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "숲 Sunset");
+    fireEvent.click(screen.getByRole("button", { name: "이전 검색 결과" }));
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "둘째 메모");
+    fireEvent.change(search, { target: { value: "숲".normalize("NFD") } });
+    fireEvent.keyDown(search, { key: "Enter", shiftKey: true });
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "숲 Sunset");
+    expect(screen.queryByRole("button", { name: /^둘째 메모/u })).toBeNull();
+    expect(within(canvas).getByText("둘째 메모")).toBeTruthy();
+    expect(canvas.querySelectorAll("[data-board-item]")).toHaveLength(2);
+    expect(JSON.stringify(initial)).toBe(snapshot);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("선택한 항목을 숨기지 않고 Shift 다중 선택과 미저장 초안을 지우기 이후에도 보존한다", async () => {
+    const onChange = vi.fn<Change>().mockRejectedValue(new Error("본문 저장 실패"));
+    render(<BoardHarness initial={board()} onChange={onChange} />);
+    select("first");
+    writeComment("미제출 댓글");
+    fireEvent.change(screen.getByLabelText("내용"), { target: { value: "복구할 내용" } });
+    await act(async () => { fireEvent.blur(screen.getByLabelText("내용")); });
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "둘째" } });
+    expect(screen.getByRole("status").textContent).toBe("일치하는 항목 1 · 댓글 0");
+    expect(screen.getByRole("button", { name: /첫 메모.*검색 밖의 선택 항목/u, pressed: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "둘째 메모" }), { shiftKey: true });
+    fireEvent.change(search, { target: { value: "미제출 댓글" } });
+    expect(screen.getByRole("status").textContent).toBe("일치하는 항목이나 댓글이 없어요.");
+    expect(screen.getByRole("button", { name: "다음 검색 결과" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "보드 검색어 지우기" }));
+    expect(search).toHaveProperty("value", "");
+    expect(document.activeElement).toBe(search);
+    expect(screen.getAllByRole("button", { pressed: true })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "왼쪽" })).toHaveProperty("disabled", false);
+    fireEvent.change(search, { target: { value: "메모" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    writeComment("둘째 초안");
+    fireEvent.keyDown(search, { key: "Enter", shiftKey: true });
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(search).toHaveProperty("value", "");
+    expect(screen.getByLabelText("내용")).toHaveProperty("value", "복구할 내용");
+    expect(screen.getByLabelText("메모 작성")).toHaveProperty("value", "미제출 댓글");
+    select("second");
+    expect(screen.getByLabelText("메모 작성")).toHaveProperty("value", "둘째 초안");
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it("영문 화면에서 검색 결과가 최신 저장본을 따르고 사라진 항목으로 이동하지 않는다", () => {
+    language.english = true;
+    const initial = board();
+    const onChange = vi.fn<Change>().mockResolvedValue(undefined);
+    const view = render(<CreativeBoard value={initial} busy={false} onChange={onChange} />);
+    const search = screen.getByRole("searchbox", { name: "Search board items and comments" });
+    fireEvent.change(search, { target: { value: "memo" } });
+    expect(screen.getByRole("status").textContent).toBe("No matching items or comments.");
+    const updated = board();
+    updated.items[0].text = "Memo";
+    view.rerender(<CreativeBoard value={updated} busy onChange={onChange} />);
+    expect(screen.getByRole("button", { name: "Next search result" })).toHaveProperty("disabled", true);
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.queryByLabelText("Content")).toBeNull();
+    view.rerender(<CreativeBoard value={updated} busy={false} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Previous search result" }));
+    expect(screen.getByLabelText("Content")).toHaveProperty("value", "Memo");
+    view.rerender(<CreativeBoard value={{ ...initial, items: [] }} busy={false} onChange={onChange} />);
+    expect(screen.getByRole("status").textContent).toBe("No matching items or comments.");
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.queryByLabelText("Content")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear board search" }));
+    expect(search).toHaveProperty("value", "");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
 
 describe("CreativeBoard의 댓글 초안 보존", () => {
   it("선택을 바꿔도 각 항목의 작성 중인 댓글을 분리해 보존한다", () => {

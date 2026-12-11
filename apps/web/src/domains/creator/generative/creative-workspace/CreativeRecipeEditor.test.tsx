@@ -142,3 +142,58 @@ describe("이미지 작업 그래프 실제 화면", () => {
   });
 });
 
+
+describe("부분 그래프 편집 화면", () => {
+  const fragment = JSON.stringify({ version: 1, name: "반전", nodes: [
+    { kind: "input", id: "source" },
+    { kind: "transform", id: "step-1", input: "source", operation: { kind: "flip", axis: "vertical" } },
+    { kind: "output", id: "output", input: "step-1" },
+  ] });
+  it("선택한 위치에 끼워 넣은 뒤 실행 버튼으로만 변환한다", async () => {
+    render(<CreativeRecipeEditor assets={[asset()]} />); addRotate();
+    fireEvent.click(screen.getByText("부분 그래프 재사용"));
+    fireEvent.change(screen.getByLabelText("부분 그래프 JSON"), { target: { value: fragment } });
+    const insert = screen.getByRole("button", { name: "부분 그래프 삽입" });
+    expect(insert).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByLabelText("삽입할 위치"), { target: { value: "output" } });
+    fireEvent.click(insert);
+    expect(screen.getByLabelText("입력 연결 3")).toHaveProperty("value", "step-1");
+    expect(screen.getByLabelText("입력 연결 4")).toHaveProperty("value", "part-1");
+    expect(screen.getByLabelText("작업 이름")).toHaveProperty("value", "이미지 작업");
+    expect(raster.apply).not.toHaveBeenCalled();
+    // 두 번째 변환은 앞에서 회전된 1 × 2 이미지를 읽는다.
+    raster.decode.mockResolvedValueOnce({ width: 2, height: 1, data: new Uint8ClampedArray(8) })
+      .mockResolvedValueOnce({ width: 1, height: 2, data: new Uint8ClampedArray(8) });
+    run(); await screen.findByText("모든 이미지 작업을 마쳤어요.");
+    expect(raster.apply.mock.calls.map((call) => call[1])).toEqual([{ type: "rotate", direction: "clockwise" }, { type: "flip", axis: "vertical" }]);
+  });
+  it("깨진 JSON과 픽셀 예산 초과는 현재 편집 중인 연결을 보존한다", () => {
+    render(<CreativeRecipeEditor assets={[asset()]} />);
+    fireEvent.click(screen.getByText("부분 그래프 재사용"));
+    fireEvent.change(screen.getByLabelText("삽입할 위치"), { target: { value: "output" } });
+    fireEvent.change(screen.getByLabelText("부분 그래프 JSON"), { target: { value: "[bad" } });
+    expect(screen.getByRole("alert").textContent).toContain("올바른 JSON");
+    const nodes = Array.from({ length: 4 }, (_, i) => ({ kind: "transform", id: "r" + i, input: i ? "r" + (i - 1) : "input", operation: { kind: "resize", width: 2048, height: 2048 } }));
+    fireEvent.change(screen.getByLabelText("부분 그래프 JSON"), { target: { value: JSON.stringify({
+      version: 1, name: "초과", nodes: [{ id: "input", kind: "input" }, ...nodes, { id: "out", kind: "output", input: "r3" }],
+    }) } });
+    fireEvent.click(screen.getByRole("button", { name: "부분 그래프 삽입" }));
+    expect(screen.getByRole("alert").textContent).toContain("보존할 이미지");
+    expect(screen.getByLabelText("입력 연결 2")).toHaveProperty("value", "source");
+    expect(screen.getByRole("button", { name: "선택 이미지 실행" })).toHaveProperty("disabled", false);
+  });
+  it("늦게 열린 파일이 붙여 넣은 JSON이나 다른 프로젝트의 초안을 바꾸지 않는다", async () => {
+    const sources = [asset()];
+    const editor = (projectId: string) => <CreativeRecipeEditor scope={{ ownerId: "fixture-owner", projectId }} assets={sources} />;
+    const view = render(editor("p1"));
+    fireEvent.click(screen.getByText("부분 그래프 재사용"));
+    const read = deferred<string>();
+    const file = new File(["late"], "late.json"); Object.defineProperty(file, "text", { value: () => read.promise });
+    fireEvent.change(screen.getByLabelText("부분 그래프 파일 열기"), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText("부분 그래프 JSON"), { target: { value: fragment } });
+    await act(async () => { read.resolve("{}"); await read.promise; });
+    expect(screen.getByLabelText("부분 그래프 JSON")).toHaveProperty("value", fragment);
+    view.rerender(editor("p2"));
+    expect(screen.getByLabelText("부분 그래프 JSON")).toHaveProperty("value", "");
+  });
+});

@@ -183,6 +183,24 @@ function imageAccounting(input: number | CreativeRecipeRetention) {
   };
 }
 
+/** 지정한 원본 크기를 기준으로 실행할 중간 단계의 픽셀 수만 합한다. */
+export function plannedCreativePixels(ordered: readonly CreativeRecipeNode[], width: number, height: number): number {
+  let plannedPixels = 0;
+  const sizes = new Map<string, { width: number; height: number }>();
+  for (const node of ordered) {
+    let size = { width, height };
+    if (node.kind !== "input") { const source = sizes.get(node.input); if (!source) fail("missing-input"); size = source; }
+    if (node.kind === "ai-image") size = { width: 1024, height: 1024 };
+    if (node.kind === "transform") {
+      if (node.operation.kind === "rotate") size = { width: size.height, height: size.width };
+      if (node.operation.kind === "resize") size = { width: node.operation.width, height: node.operation.height };
+    }
+    if (node.kind !== "input" && node.kind !== "output") plannedPixels += size.width * size.height;
+    sizes.set(node.id, size);
+  }
+  return plannedPixels;
+}
+
 /** 이전 실행의 고유 이미지와 이번 실행의 예상 중간 해상도를 첫 요청 전에 함께 검사한다. */
 export function preflightCreativeRecipe(recipe: CreativeRecipe, assets: readonly CreativeRecipeAsset[], retained: number | CreativeRecipeRetention = 0): readonly CreativeRecipeNode[] {
   const validated = parseCreativeRecipe(recipe); const ordered = executableCreativeRecipeNodes(validated);
@@ -195,18 +213,7 @@ export function preflightCreativeRecipe(recipe: CreativeRecipe, assets: readonly
     validateImage(asset, "invalid-asset");
     if (typeof asset.id !== "string" || !asset.id || asset.id.length > 240 || ids.has(asset.id)) fail("invalid-asset");
     ids.add(asset.id); usage.remember(asset);
-    const sizes = new Map<string, { width: number; height: number }>();
-    for (const node of ordered) {
-      let size = { width: asset.width, height: asset.height };
-      if (node.kind !== "input") { const source = sizes.get(node.input); if (!source) fail("missing-input"); size = source; }
-      if (node.kind === "ai-image") size = { width: 1024, height: 1024 };
-      if (node.kind === "transform") {
-        if (node.operation.kind === "rotate") size = { width: size.height, height: size.width };
-        if (node.operation.kind === "resize") size = { width: node.operation.width, height: node.operation.height };
-      }
-      if (node.kind !== "input" && node.kind !== "output") plannedPixels += size.width * size.height;
-      sizes.set(node.id, size);
-    }
+    plannedPixels += plannedCreativePixels(ordered, asset.width, asset.height);
   }
   if (usage.pixels + plannedPixels > usage.limits.pixels
     || usage.characters + (requests ? CREATIVE_RECIPE_LIMITS.generatedCharacters : 0) > usage.limits.characters) fail("budget");
