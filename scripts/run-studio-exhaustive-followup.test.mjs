@@ -326,7 +326,7 @@ test("남은5개는 각 원래 명령과 고정scope를 실행하고 진단 JSON
   assert.match(captured.text(), /"diagnostic":"preserved"/u);
 });
 
-test("레이아웃 후속은 50개 DOM·CSS 결과와 원래 연필·모바일 두 사례를 모두 보존한다", async t => {
+test("레이아웃 후속은 55개 DOM·CSS 결과와 원래 연필·모바일 두 사례를 모두 보존한다", async t => {
   const { directory, state } = readyState(t, "canvas-layout");
   let index = 0;
   await runCases(directory, state, { env: {}, run: async (command, args, options) => {
