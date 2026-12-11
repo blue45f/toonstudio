@@ -191,6 +191,7 @@ jobs:
             !/artifacts/
             !/docs/
             !/tests/benchmarks/results/
+            !/apps/web/public/brand/**/*.mp4
       - name: Initialize every expected result before setup
         run: node scripts/run-studio-exhaustive-regressions.mjs --init
       - name: Verify runner, gate count and cost contracts without dependencies

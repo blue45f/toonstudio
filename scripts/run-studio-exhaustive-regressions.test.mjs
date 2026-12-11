@@ -111,8 +111,14 @@ test("helper·CSS의 실제 다섯 파일/표시 selector/실패 계약을 유�
 
 test("UI report는 누락·추가·skip·retry·expected failure를 성공으로 승인하지 않는다", () => {
   assert.equal(validateHelperReport(helperReport()), 55);
-  for (const count of [0, 49, 50, 51, 54, 56]) assert.throws(() => validateHelperReport(helperReport(count)));
-  for (const [key, value] of [["unexpected", 1], ["flaky", 1], ["skipped", 1], ["expected", 54]]) {
+  for (const count of [0, 49, 50, 51, 54, 56]) {
+    const report = helperReport(count);
+    assert.throws(() => validateHelperReport(report));
+    report.stats.expected = EXPECTED_HELPER_TESTS;
+    assert.throws(() => validateHelperReport(report));
+  }
+  for (const [key, value] of [["unexpected", 1], ["flaky", 1], ["skipped", 1],
+    ["expected", 49], ["expected", 50], ["expected", 54], ["expected", 56]]) {
     const report = helperReport();
     report.stats[key] = value;
     assert.throws(() => validateHelperReport(report), key);
@@ -214,6 +220,19 @@ test("기본 회귀는 단일 표준 Linux 15분 job이며 PR·기본 수동 실
   for (const unrelated of ["README.md", "apps/api/src/main.ts", "scripts/verify-studio-marketplace.mts", ".github/workflows/ci.yml"]) {
     assert.equal(covers(unrelated), false, unrelated);
   }
+});
+
+test("기본 검사만 브랜드 MP4를 제외하고 production 후속 빌드는 영상까지 받는다", () => {
+  const checkoutRules = job => {
+    assert.match(job, /sparse-checkout-cone-mode: false/u);
+    const block = job.match(/^ {10}sparse-checkout: \|\n((?: {12}[^\n]+\n)+)/mu);
+    assert.ok(block, "checkout 입력 경로가 없습니다.");
+    return block[1].trim().split(/\n +/u);
+  };
+  const commonRules = ["/*", "!/apps/web/public/assets/", "!/apps/web/public/vrm/",
+    "!/artifacts/", "!/docs/", "!/tests/benchmarks/results/"];
+  assert.deepEqual(checkoutRules(focusedWorkflow), [...commonRules, "!/apps/web/public/brand/**/*.mp4"]);
+  assert.deepEqual(checkoutRules(workflow.slice(focusedWorkflow.length)), commonRules);
 });
 
 test("기존 required core와 nightly exhaustive의 실행 범위를 바꾸지 않는다", () => {

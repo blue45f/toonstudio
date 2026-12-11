@@ -216,14 +216,14 @@ export function studioWorkspaceDocumentIdentity(
     : `work:${encodeURIComponent(route.workId)}`;
 }
 
-/** 생성 화면의 탭과 도구를 바꿔도 같은 작업실의 입력과 진행 중 작업을 유지한다. */
+/** 집필은 도구만, 생성 화면은 탭과 도구를 바꿔도 진행 중인 작업을 유지한다. */
 export function studioGenerativeLifecycleKey(location: StudioWorkspaceLocationInput): string | null {
-  if (location.pathname !== "/studio/generate" && location.pathname !== "/studio/generate/") return null;
+  const writing = location.pathname === "/studio/story-tools" || location.pathname === "/studio/story-tools/";
+  if (!writing && location.pathname !== "/studio/generate" && location.pathname !== "/studio/generate/") return null;
   const params = queryParams(location.search);
-  params.delete("view");
+  if (!writing) params.delete("view");
   params.delete("tool");
-  const search = params.toString();
-  return search ? `${location.pathname}?${search}` : location.pathname;
+  return params.size ? `${location.pathname}?${params.toString()}` : location.pathname;
 }
 
 /** 가상 사무실의 장소 이동은 같은 경험을 유지하고 그 외 검색 조건은 상태를 분리한다. */
