@@ -1,15 +1,18 @@
 import { createMotionProductionRepository } from "../../src/domains/creator/generative/motion-production-store";
 import { createMotionWorkflowRepository } from "../../src/domains/creator/generative/motion-workflow-storage";
+import { createStudioOpfsAssetStore } from "../../src/domains/creator/studio-opfs-asset-store";
+import { createStudioOpfsMemoryFileSystem } from "../../src/domains/creator/studio-opfs-filesystem";
 
 // 실제 작업 기록·노드 참조·저장 버전 검증을 유지하고 브라우저 검증 탭의 데이터만 메모리에 둔다.
 const records = new Map<string, string>();
+const assets = createStudioOpfsAssetStore({ fs: createStudioOpfsMemoryFileSystem() });
 export const motionProductionRepository = createMotionProductionRepository({
   acquireMetadata: async () => ({
     get: async (key) => records.get(key) ?? null,
     set: async (key, value) => { records.set(key, value); },
     delete: async (key) => { records.delete(key); },
   }),
-  acquireAssets: async () => { throw new Error("실제 원본 저장은 별도 단위 테스트에서 검사합니다."); },
+  acquireAssets: async () => assets,
 });
 export type MotionProductionRepository = typeof motionProductionRepository;
 

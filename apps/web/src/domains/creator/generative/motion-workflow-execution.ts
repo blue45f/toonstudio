@@ -45,9 +45,13 @@ export function motionWorkflowPathFingerprint(graph: MotionWorkflowDocument, nod
     .map(({ from, to, input }) => [from, to, input]).sort((left, right) => JSON.stringify(left) < JSON.stringify(right) ? -1 : JSON.stringify(left) > JSON.stringify(right) ? 1 : 0);
   return sha256HexPortable(new TextEncoder().encode(JSON.stringify([graph.id, nodeId, nodes, edges])));
 }
-export function supportsMotionWorkflowExecution(node: MotionWorkflowNode): boolean {
+const linkedEdits = ["extend", "expand", "upscale", "restyle", "sound-effect"] as const satisfies readonly MotionOperation[];
+type LinkedOperationNode = Extract<MotionWorkflowNode, { kind: "generate" | "edit" }> & {
+  operation: "text-to-video" | typeof linkedEdits[number];
+};
+export function supportsMotionWorkflowExecution(node: MotionWorkflowNode): node is LinkedOperationNode {
   return (node.kind === "generate" || node.kind === "edit") && node.media === "video" && (node.kind === "generate" && node.operation === "text-to-video"
-    || node.kind === "edit" && ["extend", "expand", "upscale"].includes(node.operation));
+    || node.kind === "edit" && linkedEdits.some((operation) => node.operation === operation));
 }
 
 export function motionWorkflowExecutionDefinition(graph: MotionWorkflowDocument, nodeId: string) {
@@ -58,10 +62,10 @@ export function motionWorkflowExecutionDefinition(graph: MotionWorkflowDocument,
     throw new Error("이 단계의 원본 연결 실행은 아직 지원하지 않아요. 워크벤치에서 입력을 직접 준비해 주세요.");
   }
   const node = selected.node;
-  const operation: MotionOperation = node.operation === "text-to-video" ? "text-to-video" : node.operation === "extend" ? "extend"
-    : node.operation === "expand" ? "expand" : "upscale";
-  const needsPrompt = operation === "text-to-video" || operation === "extend";
-  const allowed = new Set(needsPrompt ? (node.kind === "edit" ? ["source", "prompt"] : ["prompt"]) : ["source"]);
+  const operation = node.operation;
+  const needsPrompt = operation === "text-to-video" || operation === "extend" || operation === "restyle";
+  const allowed = new Set(node.kind === "edit" ? ["source"] : []);
+  if (needsPrompt || operation === "sound-effect") allowed.add("prompt");
   if (Object.entries(selected.inputs).some(([port, values]) => values.length > 0 && !allowed.has(port))) {
     throw new Error("이 제작 방식이 받지 않는 이미지·음성·마스크 또는 지시가 연결돼 있어요. 입력을 생략하지 않고 실행을 중단했어요.");
   }
@@ -69,6 +73,8 @@ export function motionWorkflowExecutionDefinition(graph: MotionWorkflowDocument,
   const promptNode = graph.nodes.find((entry) => entry.id === promptId);
   const prompt = promptNode?.kind === "prompt" ? promptNode.text.trim() : "";
   if (needsPrompt && !prompt) throw new Error("이 단계를 실행하려면 장면 설명을 연결해 주세요.");
+  if (operation === "sound-effect" && Array.from(prompt).length > 2048) throw new Error("효과음 설명을 2,048자 이내로 줄여 주세요.");
+  if (prompt.includes("\u0000")) throw new Error("장면 설명에 사용할 수 없는 문자가 있어요.");
   const sourceId = node.kind === "edit" ? selected.inputs.source?.[0]?.nodeId : undefined;
   return { operation, prompt, sourceId, definitionFingerprint: motionWorkflowPathFingerprint(graph, nodeId) };
 }
@@ -116,8 +122,13 @@ export function prepareMotionWorkflowExecution(graph: MotionWorkflowDocument, no
   const source = definition.sourceId ? sourceJob(graph, definition.sourceId, state, new Set([nodeId])) : null;
   if (definition.sourceId && !source) throw new Error("앞 단계의 원본 저장을 먼저 확인해 주세요. 수동 ID로 복구한 결과는 영상 원본 단계에서 직접 선택해야 해요.");
   if (source?.providerId && !Number.isSafeInteger(Number(source.providerId))) throw new Error("이 공급자 작업 ID는 영상 편집 입력의 정확한 숫자 범위를 넘어요. 원본을 직접 업로드해 주세요.");
-  const needsPrompt = definition.operation === "text-to-video" || definition.operation === "extend";
-  const fields: Record<string, string> = { ...(needsPrompt ? { prompt: definition.prompt } : {}), ...(source ? { source_video_id: source.providerId ?? "", video_media_id: "" } : {}) };
+  const fields: Record<string, string> = source ? { source_video_id: source.providerId ?? "", video_media_id: "" } : {};
+  switch (definition.operation) {
+    case "text-to-video":
+    case "extend": fields.prompt = definition.prompt; break;
+    case "restyle": fields.restyle_prompt = definition.prompt; fields.restyle_id = ""; break;
+    case "sound-effect": fields.sound_effect_content = definition.prompt; break;
+  }
   // 긴 지시를 잘라 보내거나 지원하지 않는 설정으로 조용히 바꾸지 않는다.
   buildMotionPayload(definition.operation, { ...initialMotionFields(definition.operation), ...fields });
   return { operation: definition.operation, prompt: definition.prompt, fields, lockedFields: Object.keys(fields),
