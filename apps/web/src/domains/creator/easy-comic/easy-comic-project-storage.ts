@@ -17,8 +17,13 @@ const HANDOFFS = "handoffs";
 const key = (actorId: string | null, id: string) => JSON.stringify([actorId, id]);
 const assetIds = (project: EasyComicProject) => [...new Set(project.panels.flatMap((panel) => panel.artwork ? [panel.artwork.assetId] : []))];
 
+/** 그림 바이트와 전달 패킷을 둘 브라우저 저장소를 이 환경에서 쓸 수 있는지 알려 준다. */
+export function isEasyComicArtworkStorageAvailable(): boolean {
+  return typeof indexedDB !== "undefined";
+}
+
 async function openDatabase(): Promise<IDBDatabase> {
-  if (typeof indexedDB === "undefined") throw new Error("이 브라우저에서 작품 저장소를 사용할 수 없어요. JSON으로 작업을 보관해 주세요.");
+  if (!isEasyComicArtworkStorageAvailable()) throw new Error("이 브라우저에서 작품 저장소를 사용할 수 없어요. JSON으로 작업을 보관해 주세요.");
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE, 1);
     request.onupgradeneeded = () => {
