@@ -226,7 +226,11 @@ describe("기상 패널의 실제 정본 조작", () => {
   it("실제 launcher를 열고 Hub의 기상 탭에서 장면을 변경할 수 있다", async () => {
     const f = createAtmosphereFixture();
     const view = render(<StudioBg3dSpatialStoryboardLauncher {...createStudioBg3dWorkbenchHostPorts(f.host)} />);
-    fireEvent.click(screen.getByTestId("bg3d-advanced-workbench-launcher-toggle"));
+    // 실제 지연 모듈을 요청한 뒤 동일한 import가 끝날 때까지 기다린다.
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("bg3d-advanced-workbench-launcher-toggle"));
+      await import("./StudioBg3dAdvancedWorkbenchHub");
+    });
     fireEvent.click(await screen.findByTestId("bg3d-workbench-tab-atmosphere", {}, { timeout: 20_000 }));
     fireEvent.click(screen.getByTestId("bg3d-atmosphere-preset-golden-hour"));
     expect(f.commit).toHaveBeenCalledOnce();
