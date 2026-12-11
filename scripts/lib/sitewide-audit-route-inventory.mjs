@@ -60,13 +60,39 @@ function fail(module, node, reason) {
   throw new Error(`${module.filename}:${line}: ${reason}. 경로 권위와 감사 수집기를 확인하세요.`);
 }
 
-function arrayInitializer(module, name) {
+/**
+ * `SOURCE.map((item) => ({ ...item, 다른속성 }))`처럼 원소를 펼쳐 복사하고 id를 바꾸지 않는
+ * 같은 모듈 상수 배열의 변환이면 원본 배열 이름을 돌려준다. 그 밖의 map은 정적 배열로 보지 않는다.
+ */
+function idPreservingMapSource(module, node) {
+  if (!ts.isCallExpression(node) || node.arguments.length !== 1) return null;
+  const callee = node.expression;
+  if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== "map" || !ts.isIdentifier(callee.expression)) return null;
+  const mapper = unwrap(node.arguments[0]);
+  if (!ts.isArrowFunction(mapper) || mapper.parameters.length !== 1 || !ts.isIdentifier(mapper.parameters[0].name)) return null;
+  const parameter = mapper.parameters[0].name.text;
+  const body = unwrap(mapper.body);
+  if (!ts.isObjectLiteralExpression(body)) return null;
+  const [first, ...rest] = body.properties;
+  if (!first || !ts.isSpreadAssignment(first) || !ts.isIdentifier(first.expression) || first.expression.text !== parameter) return null;
+  const overridesId = rest.some((entry) => ts.isSpreadAssignment(entry)
+    || ((ts.isPropertyAssignment(entry) || ts.isShorthandPropertyAssignment(entry))
+      && (ts.isIdentifier(entry.name) || ts.isStringLiteral(entry.name)) && entry.name.text === "id"));
+  if (overridesId) return null;
+  const sourceName = callee.expression.text;
+  return module.constants.has(sourceName) && !module.imports.has(sourceName) ? sourceName : null;
+}
+
+function arrayInitializer(module, name, seen = new Set()) {
   let node = module.variables.get(name);
   if (!node) fail(module, module.source, `${name} 선언을 찾지 못했습니다`);
   node = unwrap(node);
   while (ts.isCallExpression(node) && ["Object.freeze", "defineAppRoutes"].includes(node.expression.getText(module.source))) {
     node = unwrap(node.arguments[0]);
   }
+  const mappedSource = idPreservingMapSource(module, node);
+  const visited = new Set([...seen, name]);
+  if (mappedSource && !visited.has(mappedSource)) return arrayInitializer(module, mappedSource, visited);
   if (!ts.isArrayLiteralExpression(node)) fail(module, node, `${name}의 정적 배열을 읽을 수 없습니다`);
   return node;
 }

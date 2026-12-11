@@ -208,3 +208,41 @@ test("하나의 URL로 모인 별칭도 출처를 보존하고 wildcard를 별�
   assert.equal(result.entries[0].sources.length, 2);
   assert.equal(result.excluded.length, 1);
 });
+
+test("원소를 펼쳐 id를 유지하는 같은 모듈 상수 map은 원본 배열의 수업 ID로 펼친다", async () => {
+  const courseFile = `${LEARN}direction/direction-course.ts`;
+  const inventory = await collectAuditRouteInventory("/unused", fixture({
+    [`${LEARN}learning-content.ts`]: 'import { DIRECTION_LESSONS } from "./direction/direction-course"; export const LESSONS = [...DIRECTION_LESSONS];',
+    [courseFile]: `
+      const LESSON_CONTENT: readonly Lesson[] = [{ id: "direction-reading", terms: ["a"] }, { id: "direction-shots", terms: [] }];
+      export const DIRECTION_LESSONS: readonly Lesson[] = LESSON_CONTENT.map((lesson) => ({
+        ...lesson,
+        terms: [...new Set([...lesson.terms, ...extraTerms(lesson.id)])],
+      }));
+      throw new Error("참조한 수업 모듈도 실행하면 안 됩니다");
+    `,
+  }));
+  for (const id of ["direction-reading", "direction-shots"]) {
+    const entry = inventory.entries.find((item) => item.path === `/learn/lessons/${id}`);
+    assert.ok(entry, id);
+    const declaration = entry.sources.find((item) => item.kind === "learning-content-id");
+    assert.equal(declaration.source, courseFile);
+    assert.equal(declaration.symbol, "DIRECTION_LESSONS");
+  }
+});
+
+test("id를 바꾸거나 원소를 펼치지 않는 map, 가변·자기 참조 원본은 정적 배열로 보지 않는다", async () => {
+  for (const declaration of [
+    'const base = [{ id: "a" }]; export const LESSONS = base.map((lesson) => ({ ...lesson, id: "changed" }));',
+    'const base = [{ id: "a" }]; export const LESSONS = base.map((lesson) => ({ ...lesson, ...override }));',
+    'const base = [{ id: "a" }]; export const LESSONS = base.map((lesson) => ({ id: lesson.id }));',
+    'const base = [{ id: "a" }]; export const LESSONS = base.map((lesson) => ({ ...other, ...lesson }));',
+    'let base = [{ id: "a" }]; export const LESSONS = base.map((lesson) => ({ ...lesson }));',
+    'export const LESSONS = LESSONS.map((lesson) => ({ ...lesson }));',
+    'const a = b.map((x) => ({ ...x })); const b = a.map((x) => ({ ...x })); export const LESSONS = [...a];',
+  ]) {
+    await assert.rejects(() => collectAuditRouteInventory("/unused", fixture({
+      [`${LEARN}learning-content.ts`]: declaration,
+    })), /경로 권위와 감사 수집기/u, declaration);
+  }
+});
