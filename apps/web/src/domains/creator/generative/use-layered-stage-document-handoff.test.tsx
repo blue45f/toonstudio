@@ -3,7 +3,7 @@ import { Blob as NodeBlob } from "node:buffer";
 import { webcrypto } from "node:crypto";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter } from "react-router-dom";
 import { deviceCompareAndSet } from "./__tests__/layered-stage-storage-fixture";
 import { afterEach, expect, it, vi } from "vitest";
 import { LAYERED_TEST_PNG } from "../../../../../../tests/fixtures/layered-stage";
@@ -12,12 +12,20 @@ import { createEasyComicArtworkAsset } from "../easy-comic/easy-comic-artwork-as
 import { createStarterEasyComicProject } from "../easy-comic/easy-comic-director";
 import { saveEasyComicProject, type EasyComicLibraryStorage } from "../easy-comic/easy-comic-project-library";
 import * as handoffs from "../easy-comic/easy-comic-project-storage";
-import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
+import { createInitialWorkbenchState, type WorkbenchRasterLayer } from "./layered-stage-canvas-engine";
 import * as images from "./layered-stage-image-assets";
 import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb } from "./layered-stage-storage-and-psd";
+import { StudioLayeredStageWorkbench } from "./StudioLayeredStageWorkbench";
 import { useLayeredStageDocument } from "./use-layered-stage-document";
 
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock(import("@/shared/lib/i18n-bilingual-copy"), async (importOriginal) => ({
+  ...await importOriginal(),
+  useBilingual: () => (ko: string) => ko,
+}));
+vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => "actor-a" }));
+vi.mock("./use-layered-stage-generation", () => ({
+  useLayeredStageGeneration: () => ({ busy: false, discardPending: vi.fn() }),
+}));
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -59,7 +67,7 @@ function HandoffHarness({ id }: { readonly id: string }) {
   </>;
 }
 
-async function readyHandoff() {
+async function prepareHandoff(decodeGate?: Promise<void>) {
   vi.stubGlobal("indexedDB", new IDBFactory());
   vi.stubGlobal("crypto", webcrypto);
   vi.stubGlobal("Blob", NodeBlob);
@@ -79,15 +87,59 @@ async function readyHandoff() {
     status: "pending", assetId: asset.id, createdAtIso: new Date().toISOString(),
   }, asset, { storage });
   // jsdom에 없는 이미지 디코더만 대체하고 실제 원고 교체, SQLite 저장과 전송 큐 갱신을 거친다.
-  vi.spyOn(images, "layerFromRoundtripDataUrl").mockResolvedValue({
+  const decoded: WorkbenchRasterLayer = {
     kind: "raster", id: "decoded", parentId: null, name: "원본", stage: "coloring", visible: true, opacity: 1,
     blendMode: "normal", x: 0, y: 0, width: 2, height: 2, rgba: new Uint8Array(16).fill(255), characterId: null, commercialRights: null,
+  };
+  const decode = vi.spyOn(images, "layerFromRoundtripDataUrl").mockImplementation(async () => {
+    await decodeGate;
+    return decoded;
   });
+  const status = async () => (await handoffs.readEasyComicArtworkHandoff("actor-a", id)).packet.status;
+  return { id, packet, status, decode };
+}
+
+async function readyHandoff() {
+  const { id, packet, status } = await prepareHandoff();
   render(<MemoryRouter><HandoffHarness id={id} /></MemoryRouter>);
   const apply = await screen.findByTestId("layered-easy-comic-apply");
-  const status = async () => (await handoffs.readEasyComicArtworkHandoff("actor-a", id)).packet.status;
   return { apply, packet, status };
 }
+
+it.each(["성공", "실패"])("첫 컷 디코딩 중 다른 원고를 요청하면 디코딩 %s 후 잠금을 풀고 전환한다", async (result) => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const gate = Promise.withResolvers<void>();
+  const { id, packet, status, decode } = await prepareHandoff(gate.promise);
+  const target = createInitialWorkbenchState(4, 4);
+  await saveWorkbenchToLocalDb({
+    ...target, layers: target.layers.map((layer, index) => index === 0 ? { ...layer, name: "다음 원고의 원본" } : layer),
+  }, "actor-a");
+  render(<MemoryRouter initialEntries={[`/studio?document=${packet.documentId}&comicHandoff=${id}`]}>
+    <Link to="/studio">다음 원고로</Link>
+    <StudioLayeredStageWorkbench />
+  </MemoryRouter>);
+  const apply = await screen.findByTestId("layered-easy-comic-apply");
+  await waitFor(() => expect(apply.hasAttribute("disabled")).toBe(false));
+  fireEvent.click(apply);
+  expect(decode).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("link", { name: "다음 원고로" }));
+  await screen.findByText("이전 작품의 작업이 끝나면 새 원고를 열어요.");
+  expect(screen.getByTestId("layered-easy-comic-apply")).toBe(apply);
+  expect(screen.queryByText("다음 원고의 원본")).toBeNull();
+  expect(await status()).toBe("pending");
+  await act(async () => {
+    if (result === "성공") gate.resolve();
+    else gate.reject(new Error("그림을 디코딩할 수 없어요."));
+  });
+  await screen.findByText("다음 원고의 원본");
+  expect(decode).toHaveBeenCalledTimes(1);
+  expect(await status()).toBe(result === "성공" ? "applied" : "pending");
+  const saved = await loadWorkbenchFromLocalDb("actor-a", packet.documentId);
+  if (result === "성공") {
+    expect(saved?.easyComicOrigin).toEqual(packet.origin);
+    expect(saved?.layers).toHaveLength(5);
+  } else expect(saved).toBeNull();
+});
 
 it("첫 컷 적용은 교체된 원고의 새 식별자로 저장을 확인하고 그때만 인계를 완료한다", async () => {
   const { apply, packet, status } = await readyHandoff();

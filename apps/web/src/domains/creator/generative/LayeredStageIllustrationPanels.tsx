@@ -42,7 +42,8 @@ export function LayeredStageIllustrationPanels(props: Props) {
     });
   };
   return <>
-    {handoffId || doc.easyComicOrigin ? <Suspense fallback={<p role="status">{bt("원고 인계 불러오는 중…", "Loading panel handoff…")}</p>}>
+    {/* 첫 그림을 디코딩하는 동안 주소가 바뀌어도 인계가 끝나고 작업 잠금을 풀 때까지 유지한다. */}
+    {handoffId || doc.easyComicOrigin || props.manuscriptBusy ? <Suspense fallback={<p role="status">{bt("원고 인계 불러오는 중…", "Loading panel handoff…")}</p>}>
       <EasyComicHandoff actorId={actorId} handoffId={handoffId} session={session}
         locked={editorBusy || props.illustrationBusy} onBusyChange={props.onManuscriptBusy} />
     </Suspense> : null}
