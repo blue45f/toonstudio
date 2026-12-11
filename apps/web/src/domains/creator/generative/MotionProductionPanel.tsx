@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import type { IncomingGeneratedVideo } from "./GeneratedClipEditor";
 import type { IncomingBoardImage } from "./creative-workspace/creative-board-handoff";
-import { MOTION_OPERATIONS, buildMotionPayload, initialMotionFields, motionOperation, motionScope, prepareMotionUpload, supportsMotionMultiClip, type MotionField, type MotionJob, type MotionOperation } from "./motion-production-contract";
+import { MOTION_OPERATIONS, buildMotionPayload, initialMotionFields, motionMusicCaptions, motionOperation, motionScope, prepareMotionUpload, supportsMotionMultiClip, type MotionField, type MotionJob, type MotionOperation } from "./motion-production-contract";
 import { motionFileData, readMotionCatalog, submitMotionRequest, uploadMotionInput, type MotionCatalog, type MotionCatalogItem } from "./motion-production-client";
 import { MOTION_AUDIO_VERIFICATION_ERROR, withMotionSubmissionLock } from "./motion-production-manager";
 import { MotionSavedMusicPicker } from "./MotionSavedMusicPicker";
@@ -45,6 +45,7 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, onBoa
   const [notice, setNotice] = useState(""); const [localBusy, setLocalBusy] = useState(false);
   const [utilityResult, setUtilityResult] = useState(""); const [uploadTarget, setUploadTarget] = useState("");
   const [musicPreviews, setMusicPreviews] = useState<Record<string, MusicPreview>>({});
+  const captions = useMemo(() => motionMusicCaptions(fields.lyric_text ?? "", fields.lyric_timestamp ?? ""), [fields.lyric_text, fields.lyric_timestamp]);
   const [catalog, setCatalog] = useState<"templates" | "speakers" | "restyles" | "balance">("templates");
   const [catalogResult, setCatalogResult] = useState<MotionCatalog | null>(null);
   const activeScope = useRef(scope); activeScope.current = scope;
@@ -219,7 +220,15 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, onBoa
         <button type="button" className={BUTTON + " self-end"} disabled={busy || !apiKey} onClick={() => { setApiKey(""); setKeyDraft(""); resetInputs(); }}>{t("연결 해제", "Disconnect")}</button></div>
     </details>
     {workflowExecution && <div role="status" className="space-y-2 rounded-2xl border border-line bg-card p-3 text-sm"><p>{t("흐름에 연결된 단계", "Linked workflow step")}: {workflowExecution.label}</p><p className="text-fg-2">{t("지시와 원본은 저장한 흐름에 고정돼 있어요. 추가 설정과 비용을 확인한 뒤 실행하세요. 흐름이 바뀌면 다시 준비해야 해요.", "Prompt and source are bound to the saved workflow. Review the remaining settings and cost. Prepare again if the workflow changes.")}</p><button type="button" className={BUTTON} disabled={busy} onClick={() => { setWorkflowExecution(undefined); setConfirmed(false); }}>{t("흐름 연결을 풀고 직접 제작", "Unlink and create manually")}</button></div>}
-    <div role="group" aria-label={t("제작 방식", "Production operation")} className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">{MOTION_OPERATIONS.map((item) => <button type="button" key={item.id} aria-pressed={operation === item.id} disabled={busy} onClick={() => select(item.id)} className={BUTTON + (operation === item.id ? " border-accent bg-accent/10" : "")}>{t(item.ko, item.en)}</button>)}</div>
+    <div role="group" aria-label={t("제작 방식", "Production operation")} className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      {MOTION_OPERATIONS.map((item) => <button type="button" key={item.id} aria-pressed={operation === item.id} disabled={busy}
+        onClick={() => select(item.id)} className={BUTTON + " gap-1 aria-pressed:border-accent aria-pressed:bg-accent/10"}>
+        {operation === item.id && <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 16 16" fill="none">
+          <path d="m3 8 3 3 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>}
+        {t(item.ko, item.en)}
+      </button>)}
+    </div>
     {operation !== "real-estate-agent" && definition.fields.some((f) => ["prompt", "restyle_prompt", "sound_effect_content"].includes(f.name)) ? (
       <MotionDirectorAssistantCard
         operation={operation}
@@ -248,7 +257,12 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, onBoa
           const isAudio = target.name === "audio_media_id";
           const label = isAudio ? t("음악 미리 듣기", "Music preview") : t(target.ko, target.en);
           return <figure key={target.name} className={"min-w-0 space-y-2 rounded-xl bg-card p-3" + (isAudio ? " sm:col-span-2" : "")}>
-            {isAudio ? <audio controls preload="metadata" aria-label={label} className="w-full" src={preview.data} />
+            {isAudio ? <>
+              <audio controls preload="metadata" aria-label={label} className="w-full" src={preview.data}>
+                <track key={captions.src} kind="captions" label={t("가사", "Lyrics")} srcLang="und" src={captions.src} default />
+              </audio>
+              {captions.text && <p className="max-h-32 overflow-auto whitespace-pre-wrap break-words text-sm">{captions.text}</p>}
+            </>
               : <img src={preview.data} alt={label} className="h-36 w-full rounded-lg object-contain" />}
             <figcaption className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="min-w-0 break-all">{label} · {preview.filename}</span>

@@ -61,8 +61,14 @@ try {
   const origin = `http://127.0.0.1:${address.port}`;
   serverLog += `미디어 제작 검증 서버: ${origin}\n`;
   const executablePath = process.env.MOTION_CHROMIUM_EXECUTABLE;
-  browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
+  // 메모리가 작은 로컬 검증기는 뷰포트마다 별도 프로세스를 쓴다. CI에서는 기본 Chromium 실행 옵션을 유지한다.
+  const singleProcess = Boolean(executablePath) && process.env.MOTION_CHROMIUM_SINGLE_PROCESS === "1";
   for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
+    browser ??= await chromium.launch({
+      headless: true,
+      ...(executablePath ? { executablePath } : {}),
+      ...(singleProcess ? { args: ["--disable-gpu", "--disable-dev-shm-usage", "--disable-extensions", "--single-process", "--no-zygote"] } : {}),
+    });
     const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
     const page = await context.newPage();
     page.on("pageerror", (error) => evidence.errors.push(error.message));
@@ -145,10 +151,11 @@ try {
     }, "/apps/web/src/domains/creator/generative/motion-production-client.ts");
     assert.deepEqual(decoder, { valid: "image/png", damagedRejected: true }, "이미지 디코더가 손상된 원본을 받아들였어요.");
     await context.close();
+    if (singleProcess) { await browser.close(); browser = undefined; }
   }
   assert.deepEqual(evidence.errors, [], "브라우저 또는 네트워크 오류가 있습니다.");
   evidence.status = "passed";
-  console.log(`미디어 제작 브라우저 검사 통과: ${evidence.screens.length}개 화면, 두 뷰포트의 명시 접수·실제 이미지 디코더 확인`);
+  console.log(`미디어 제작 브라우저 검사 통과: ${evidence.screens.length}개 화면, 두 뷰포트의 명시 접수·이미지 디코더와 데스크톱 영상 변환 확인`);
 } catch (error) {
   evidence.status = "failed";
   evidence.errors.push(error instanceof Error ? error.message : String(error));

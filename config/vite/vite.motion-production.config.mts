@@ -18,11 +18,11 @@ export default defineConfig({
       transform(source, id) {
         if (id !== path.join(root, "apps/web/src/app/styles/globals.css")) return;
         // 정본 스타일 규칙은 유지하고 이 검증 화면에 사용되는 유틸리티의 탐색 범위만 한정한다.
-        return source.replace('@import "tailwindcss";', [
-          '@import "tailwindcss" source(none);',
+        return [
+          source.replace('@import "tailwindcss";', '@import "tailwindcss" source(none);'),
           '@source "../../domains/creator/generative";',
           '@source "../../../tools/motion-production";',
-        ].join("\n"));
+        ].join("\n");
       },
     },
   ],
