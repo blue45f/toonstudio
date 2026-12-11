@@ -25,6 +25,7 @@ import {
 import { createProMediaMcpTools } from "./tools-pro-media.mjs";
 import { createLocalTextHost, createLocalTextMcpTools } from "./local-text-host.mjs";
 import { createStoryWritingMcpTools } from "./tools-story-writing.mjs";
+import { createIllustrationMcpTools } from "./illustration-tools.mjs";
 import { createAccountHost } from "./account-host.mjs";
 import { createAccountMcpTools } from "./account-tools.mjs";
 
@@ -585,6 +586,7 @@ export function createToonStudioMcpEngine(options = {}) {
     ...createLocalTextMcpTools(options.localTextHost, { dryRun: options.dryRun }),
     ...createStoryWritingMcpTools({ localTextHost: options.localTextHost, dryRun: options.dryRun }),
     ...createAccountMcpTools(options.accountHost, { dryRun: options.dryRun }),
+    ...createIllustrationMcpTools(options.accountHost, { illustrations: options.illustrations, dryRun: options.dryRun }),
   ];
 
   const toolMap = new Map(tools.map((t) => [t.name, t]));
@@ -757,6 +759,8 @@ if (isDirectEntrypoint(import.meta.url, process.argv[1])) {
   const dryRun = process.argv.includes("--dry-run");
   const localTextHost = process.argv.includes("--local-ai") ? createLocalTextHost({ stateFile, dryRun }) : null;
   if (process.argv.includes("--account") && apiIdx !== -1) throw new Error("계정 MCP는 --api-url 재정의를 허용하지 않아요.");
-  const accountHost = process.argv.includes("--account") ? createAccountHost({ stateFile, dryRun }) : null;
-  startStdioMcpServer({ stateFile, apiUrl, localTextHost, accountHost, remoteAiEnabled: apiIdx !== -1, dryRun });
+  const illustrations = process.argv.includes("--illustrations");
+  if (illustrations && !process.argv.includes("--account")) throw new Error("삽화 도구는 --account와 함께 켜 주세요.");
+  const accountHost = process.argv.includes("--account") ? createAccountHost({ stateFile, illustrations, dryRun }) : null;
+  startStdioMcpServer({ stateFile, apiUrl, localTextHost, accountHost, illustrations, remoteAiEnabled: apiIdx !== -1, dryRun });
 }
