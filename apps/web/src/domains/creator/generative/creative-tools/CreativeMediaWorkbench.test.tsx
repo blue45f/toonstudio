@@ -33,8 +33,10 @@ vi.mock("../../ai/studio-lora-job-scope", () => ({
 vi.mock("./creative-job-manager", () => ({ createCreativeJobManager: mocks.create }));
 vi.mock("./creative-input", () => ({ readCreativeReference: mocks.read }));
 vi.mock("./CreativeToolComposer", () => ({
-  CreativeToolComposer: ({ tool, connected, ready, initialReference }: { tool: CreativeTool; connected: boolean; ready: boolean; initialReference?: CreativeReference }) =>
-    <div data-testid="composer-state" data-tool={tool.id} data-connected={String(connected)} data-ready={String(ready)} data-reference={initialReference?.id ?? ""} />,
+  CreativeToolComposer: ({ tool, connected, ready, initialReference, onLocalResult }: { onLocalResult: (artifact: CreativeArtifact) => void; tool: CreativeTool; connected: boolean; ready: boolean; initialReference?: CreativeReference }) =>
+    <div data-testid="composer-state" data-tool={tool.id} data-connected={String(connected)} data-ready={String(ready)} data-reference={initialReference?.id ?? ""}>
+      <button type="button" onClick={() => onLocalResult({ kind: "video", name: "turn.webm", blob: new Blob(["turn"], { type: "video/webm" }) })}>회전 영상 출력</button>
+    </div>,
 }));
 vi.mock("./CreativeJobHistory", () => ({
   CreativeJobHistory: ({ onReuse, onLayer, onLayers, onLineart }: { onReuse: (artifact: CreativeArtifact) => void; onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring") => void; onLayers?: CreativeLayersHandoff; onLineart?: (artifact: CreativeArtifact) => void }) => <>
@@ -45,7 +47,11 @@ vi.mock("./CreativeJobHistory", () => ({
     <button type="button" disabled={!onLineart} onClick={() => onLineart?.({ blob: new Blob(["fixture"], { type: "image/png" }), name: "saved.png", kind: "image" })}>편집 가능한 선화로 보내기</button>
   </>,
 }));
-vi.mock("./CreativeArtifactGallery", () => ({ CreativeArtifactGallery: () => <div data-testid="local-result" /> }));
+vi.mock("./CreativeArtifactGallery", () => ({ CreativeArtifactGallery: ({ artifacts, onReuse, onVideo, originId }: { artifacts: CreativeArtifact[]; onReuse: (artifact: CreativeArtifact) => void; onVideo: (artifact: CreativeArtifact, originId: string) => void; originId: string }) =>
+  <div data-testid="local-result">{artifacts.map((item) => <div key={item.name}>
+    <button type="button" onClick={() => onReuse(item)}>로컬 참조 연결</button>
+    <button type="button" onClick={() => onVideo(item, originId)}>로컬 편집 연결</button>
+  </div>)}</div> }));
 
 const reference: CreativeReference = { id: "saved-source", name: "saved.png", kind: "image", role: "source", dataUrl: "data:image/png;base64,c2F2ZWQ=", width: 400, height: 200 };
 function deferred<T>() {
@@ -104,6 +110,19 @@ afterEach(() => {
 });
 
 describe("제작 작업실의 계정·프로젝트 범위와 지연 결과", () => {
+  it("로컬 회전 영상은 Fal 이력과 구분하고 영상 만들기의 참조로 보낸다", async () => {
+    mocks.key = "";
+    const { video } = mount();
+    selectTool("clay-renderer");
+    fireEvent.click(screen.getByText("회전 영상 출력"));
+    fireEvent.click(screen.getByText("로컬 편집 연결"));
+    expect(video).toHaveBeenCalledWith(expect.objectContaining({ name: "turn.webm" }), "local-render", true);
+    mocks.read.mockResolvedValue({ ...reference, kind: "video", dataUrl: "data:video/webm;base64,AAAA", durationSec: 3 });
+    fireEvent.click(screen.getByText("로컬 참조 연결"));
+    await waitFor(() => expect(screen.getByTestId("composer-state").getAttribute("data-tool")).toBe("video-create"));
+    expect(screen.getByTestId("composer-state").getAttribute("data-reference")).toBe(reference.id);
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
   it("현재 원장을 읽었더라도 이전 작업 확인 전에는 유료 폼을 준비 완료로 표시하지 않는다", () => {
     const create = mocks.create.getMockImplementation(); if (!create) throw new Error("fixture 누락");
     mocks.create.mockImplementation((options) => {
