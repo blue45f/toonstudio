@@ -1,4 +1,4 @@
-import { parsePublicSharePath } from "@toonstudio/core/public-share-path";
+import { canonicalCatalogSlug, parsePublicSharePath } from "@toonstudio/core/public-share-path";
 
 import { canonicalSitePath } from "./site-route-authority";
 
@@ -140,6 +140,13 @@ function isIndexableRoute(pathname: string): boolean {
  */
 export function resolveSeoRoutePolicy(pathname: string): SeoRoutePolicy {
   const authorityPath = canonicalSitePath(pathname);
+  if (authorityPath.startsWith("/title/")) {
+    const slug = authorityPath.slice("/title/".length);
+    const representative = canonicalCatalogSlug(slug);
+    if (representative !== slug) {
+      return { canonicalPath: `/title/${encodeURIComponent(representative)}`, robots: INDEX_ROBOTS, indexable: true };
+    }
+  }
   const publicShareRoute = parsePublicSharePath(authorityPath);
   const canonicalPath = publicShareRoute?.canonicalPath ?? authorityPath;
   if (isPrivateRoute(canonicalPath)) {

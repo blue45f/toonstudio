@@ -462,6 +462,18 @@ describe("검색 크롤러의 본문과 HTTP 색인 계약", () => {
     },
   );
 
+  it.each(["mb-C000079357", "mb-C000079359"])("판본 %s을 조회하되 검색 표준과 구조화 데이터는 대표작에 맞춘다", async (slug) => {
+    const readTitle = vi.fn().mockResolvedValue({ slug, title: "선택한 판본", synopsis: "이 판본의 소개" });
+    const page = await renderOgPage({ userAgent: crawler, query: { slug }, readers: { readTitle } });
+    expect(readTitle).toHaveBeenCalledExactlyOnceWith(slug);
+    expect(page.status).toBe(200);
+    expect(bodyHtml(page.html)).toContain("이 판본의 소개");
+    const url = "https://www.toonstudio.cloud/title/rd-505107661";
+    expect(page.html).toContain(`rel="canonical" href="${url}"`);
+    expect(page.html).toContain(`property="og:url" content="${url}"`);
+    expect(page.html).toContain(`"@id":"${url}#work"`);
+  });
+
   it("작품 ID 별칭으로 접근해도 카탈로그의 실제 slug를 표준 주소로 쓴다", async () => {
     const result = await renderOgPage({
       query: { slug: "internal-id" },

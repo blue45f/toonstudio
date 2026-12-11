@@ -11,6 +11,21 @@ export type PublicShareRoute =
   | { readonly kind: "collaboration"; readonly id: string; readonly canonicalPath: string }
   | { readonly kind: "promotion"; readonly id: string; readonly canonicalPath: string };
 
+// 2026-12-11 판본과 Search Console의 표준 주소를 대조한 작품만 묶는다.
+// 원본 slug는 열람·리뷰·결제 링크에 그대로 쓰며 제목 일치로 다른 작품을 추론하지 않는다.
+const catalogEditions = new Map<string, { edition: string; canonicalSlug: string }>([
+  ["mb-C000079357", { edition: "단행본", canonicalSlug: "rd-505107661" }],
+  ["mb-C000079359", { edition: "회차판", canonicalSlug: "rd-505107661" }],
+]);
+
+export function catalogEditionLabel(slug: string): string | undefined {
+  return catalogEditions.get(slug)?.edition;
+}
+
+export function canonicalCatalogSlug(slug: string): string {
+  return catalogEditions.get(slug)?.canonicalSlug ?? slug;
+}
+
 const MAX_PATH_LENGTH = 512;
 const MAX_SEGMENT_LENGTH = 160;
 export const RESERVED_CREATE_SEGMENTS: ReadonlySet<string> = new Set(["challenges", "promo", "series"]);

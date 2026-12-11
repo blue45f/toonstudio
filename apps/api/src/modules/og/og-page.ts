@@ -1,4 +1,5 @@
 import { getTitle } from "../../../../../packages/core/src/catalog";
+import { canonicalCatalogSlug } from "../../../../../packages/core/src/public-share-path";
 import { publicShareImageUrl } from "@toonstudio/contracts/public-share-policy";
 
 import {
@@ -396,8 +397,8 @@ async function renderTitle(
       : []),
   ].filter(Boolean).join(" · ");
   const description = subheading ? `${subheading} — ${synopsis}` : synopsis;
-  // 카탈로그는 id와 slug를 모두 찾지만 표준 주소는 브라우저·사이트맵과 같은 실제 slug다.
-  const canonicalSlug = canonicalTitleSlug(title.slug) ?? slug;
+  // 먼저 실제 판본을 조회한 다음 검색용 대표 주소만 웹과 동일하게 맞춘다.
+  const canonicalSlug = canonicalCatalogSlug(canonicalTitleSlug(title.slug) ?? slug);
   const url = `${origin}/title/${encodeURIComponent(canonicalSlug)}`;
   // HTML만 받는 크롤러에게도 작품 상세 화면과 같은 성인물 색인 제외 정책을 적용한다.
   const robots = title.ageRating === "19" ? NOINDEX_PRIVATE_ROBOTS : undefined;
