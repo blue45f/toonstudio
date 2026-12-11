@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { chmodSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { chmodSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
@@ -177,5 +178,30 @@ test("푸시 전용 검증은 변경 범위를 줄이는 옵션과 섞이지 않
     ["verify", "--pre-push", "--base=HEAD"],
   ]) {
     assert.throws(() => parseCli(args), /--pre-push/u);
+  }
+});
+
+test("이력 검토 자료를 개발 입력에서 분리하고 수집·비교 대상과 섞지 않는다", () => {
+  const rules = readFileSync(join(ROOT, "AGENTS.md"), "utf8");
+  assert.ok(rules.includes("docs/engineering/independent-development.md"));
+  const relative = "docs/engineering/independent-development.md";
+  const fullPath = join(ROOT, relative);
+  // CI에서 문서를 제외한 부분 체크아웃일 때만 같은 Git 인덱스의 문서를 검사한다.
+  const readPolicy = () => {
+    if (existsSync(fullPath)) return readFileSync(fullPath, "utf8");
+    const options = { cwd: ROOT, encoding: "utf8" };
+    const tracked = execFileSync("git", ["ls-files", "-t", "--", relative], options);
+    assert.equal(tracked.trim(), `S ${relative}`, "독립 개발 기준 문서가 없습니다.");
+    return execFileSync("git", ["show", `:${relative}`], options);
+  };
+  const policy = readPolicy();
+  const list = policy.split("<!-- evidence:start -->")[1]?.split("<!-- evidence:end -->")[0] ?? "";
+  const paths = [...list.matchAll(/^- `(docs\/[^\x60\r\n]+)`$/gmu)].map((match) => match[1]);
+  assert.ok(paths.includes("docs/engineering/story-production-rea-receipt.json"));
+  assert.ok(paths.includes("docs/engineering/story-production-rea-audit.md"));
+  assert.equal(new Set(paths).size, paths.length);
+  for (const file of [".openwikiignore", ".cursorignore", ".geminiignore"]) {
+    const ignored = new Set(readFileSync(join(ROOT, file), "utf8").split(/\r?\n/u));
+    for (const path of paths) assert.ok(ignored.has(path), `${file} 제외 목록 누락 · ${path}`);
   }
 });

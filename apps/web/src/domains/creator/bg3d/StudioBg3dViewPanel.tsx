@@ -230,6 +230,7 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
         onApplyPrimitiveEdit={props.onApplyPrimitiveEdit}
         sceneGlbExportUnavailableReason={props.sceneGlbExportUnavailableReason}
         onExportCurrentSceneGlb={props.onExportCurrentSceneGlb}
+        atmospherePorts={props.atmospherePorts}
       />
     </StudioBg3dProSuiteRuntimeContext.Provider>
   );

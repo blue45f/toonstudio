@@ -13,7 +13,7 @@ interface Props {
   readonly onCancel: (id: string) => Promise<void>;
   readonly onRecover: (id: string, requestId: string) => Promise<void>;
   readonly onRemove: (id: string) => void;
-  readonly onSelect: (id: string) => void;
+  readonly onSelect?: (id: string) => void;
 }
 
 const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-3 text-xs font-semibold text-fg hover:border-accent disabled:opacity-50";
@@ -60,7 +60,7 @@ function JobCard({ job, ...actions }: Omit<Props, "jobs"> & { readonly job: Stud
       {isStudioLoraPollingJob(job) || job.lifecycle === "preparing" ? <button type="button" className={BUTTON} disabled={working} onClick={() => void perform(() => actions.onCancel(job.id))}>{bt("학습 취소 요청", "Request cancellation")}</button> : null}
       {isUsableStudioLoraModel(job) && job.loraFileUrl ? <>
         <a className={BUTTON} href={job.loraFileUrl} target="_blank" rel="noopener noreferrer">{bt("LoRA 파일 열기", "Open LoRA file")}</a>
-        <button type="button" className={BUTTON} onClick={() => actions.onSelect(job.id)}>{bt("이 모델로 생성", "Use this model")}</button>
+        {actions.onSelect ? <button type="button" className={BUTTON} onClick={() => actions.onSelect?.(job.id)}>{bt("이 모델로 생성", "Use this model")}</button> : null}
       </> : null}
       {(job.status === "completed" || job.status === "failed") && job.lifecycle !== "unverified" ? <button type="button" className={BUTTON} aria-label={`${job.characterLabel} ${bt("학습 기록 지우기", "remove training record")}`} onClick={() => actions.onRemove(job.id)}>{bt("기록 지우기", "Remove record")}</button> : null}
     </div>

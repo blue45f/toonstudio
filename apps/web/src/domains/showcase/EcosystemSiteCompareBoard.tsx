@@ -1,5 +1,5 @@
 /**
- * 5개 영역 · 25개 검증 벤치마킹 사이트 필터형 비교 보드 컴포넌트.
+ * 5개 영역 · 24개 검증 벤치마킹 사이트 필터형 비교 보드 컴포넌트.
  *
  * - 영역 필터(전체 / 드로잉·3D 데스크톱 / 웹툰 특화 SaaS / 가상 오피스·협업 / 3D 모델링·AI 에셋 / P2P·원격 GPU)
  * - 구현 상태 필터(전체 / 현재 구현 / 전환·확장 중 / 향후 목표)
@@ -26,7 +26,7 @@ import Link from "@/shared/navigation/router-link";
 
 const BOARD_COPY = {
   ko: {
-    title: "5개 영역 · 25개 검증 벤치마킹 사이트 정직 비교 보드",
+    title: "5개 영역 · 24개 검증 벤치마킹 사이트 정직 비교 보드",
     note: "검증된 공식 도메인 URL, 타사 강점(정직 인정), 웹툰 제작 시 공백, ToonStudio 구현 상태를 분리해 기록합니다.",
     categoryAria: "벤치마킹 사이트 영역 필터",
     statusAria: "ToonStudio 구현 상태 필터",
@@ -43,7 +43,7 @@ const BOARD_COPY = {
     linkGuides: "엔지니어링 적용 가이드",
   },
   en: {
-    title: "5 Domains · 25 Verified Benchmark Sites Comparison Board",
+    title: "5 Domains · 24 Verified Benchmark Sites Comparison Board",
     note: "Each card separates verified official domain URL, candid competitor strength, webtoon production gap and ToonStudio implementation status.",
     categoryAria: "Filter benchmark sites by domain category",
     statusAria: "Filter benchmark sites by ToonStudio status",
@@ -151,7 +151,7 @@ export function EcosystemSiteBoardView(props: {
         </div>
       </div>
 
-      {/* 25개 검증 사이트 카드 그리드 */}
+      {/* 24개 검증 사이트 카드 그리드 */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {visibleSites.map((entry) => (
           <article

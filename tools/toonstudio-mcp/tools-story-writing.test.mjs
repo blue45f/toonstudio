@@ -125,16 +125,16 @@ async function copyStandaloneTools(t) {
   return { directory, toolDirectory };
 }
 
-test("단독 복사본은 47종 목록을 유지하고 계약 없는 준비·실행을 원문 노출 없이 거절한다", async (t) => {
+test("단독 복사본은 48종 목록을 유지하고 계약 없는 준비·실행을 원문 노출 없이 거절한다", async (t) => {
   const { directory, toolDirectory } = await copyStandaloneTools(t);
   const { createToonStudioMcpEngine } = await import(pathToFileURL(join(toolDirectory, "server.mjs")).href);
   const list = { jsonrpc: "2.0", id: 1, method: "tools/list" };
-  assert.equal(createToonStudioMcpEngine().handleJsonRpcRequest(list).result.tools.length, 47);
+  assert.equal(createToonStudioMcpEngine().handleJsonRpcRequest(list).result.tools.length, 48);
   let calls = 0;
   const engine = createToonStudioMcpEngine({ stateFile: join(directory, "state.json"),
     localTextHost: { generate: async () => { calls++; throw Error("unexpected-model-call"); } },
   });
-  assert.equal(engine.handleJsonRpcRequest(list).result.tools.length, 49);
+  assert.equal(engine.handleJsonRpcRequest(list).result.tools.length, 50);
   for (const [name, args] of [
     ["studio.story.list_presets", {}],
     ["studio.story.prepare_prompt", input],

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * ToonStudio vs 경쟁사 6종(Clip Studio Paint · Canva Magic Studio · Figma · Tooning · Plotr · Procreate)
+ * ToonStudio vs 경쟁사 5종(Clip Studio Paint · Canva Magic Studio · Figma · Tooning · Procreate)
  * 10대 축(총 100점) 실측 UI/UX 정량 벤치마크 스코어링 러너.
  *
  * - ToonStudio 점수는 저장소 소스·CSS·컴포넌트·번들 진입 그래프·테스트·검증 스크립트를 직접 스캔해 실측한다.
- * - 경쟁사 6종 기준선은 공개 공식 구조 지표(public-structural-rubric)로 투명하게 정의하며 허구 수치를 배제한다.
+ * - 경쟁사 5종 기준선은 공개 공식 구조 지표(public-structural-rubric)로 투명하게 정의하며 허구 수치를 배제한다.
  * - 95점 미만(또는 `--min-score <N>` 미만)이거나 경쟁사 대비 우위 미달 시 `BLOCKED` 판정과 함께
  *   구체적 개선 액션 목록을 콘솔 표 + JSON으로 출력하고 종료 코드 1을 반환한다.
  *
@@ -188,7 +188,7 @@ export function formatConsoleReport(report) {
 
   lines.push("================================================================================");
   lines.push(
-    `ToonStudio vs 경쟁사 6종 UI/UX 실측 벤치마크 [${report.verdict}] (${report.elapsedMs}ms)`,
+    `ToonStudio vs 경쟁사 ${report.competitors.length}종 UI/UX 실측 벤치마크 [${report.verdict}] (${report.elapsedMs}ms)`,
   );
   lines.push(
     `실측 총점: ${toonStudio.totalScore.toFixed(1)} / ${toonStudio.maxScore}  |  게이트 기준: >= ${report.minScore.toFixed(1)}  |  최상위 경쟁사(${deltas.highestCompetitor.name} ${deltas.highestCompetitor.totalScore.toFixed(1)}) 대비: ${formatDelta(deltas.deltaVsHighestCompetitor)}`,
@@ -204,7 +204,7 @@ export function formatConsoleReport(report) {
   }
 
   lines.push("");
-  lines.push("[1] 10대 실측 평가 축 & 경쟁사 6종 대비 점수표 (각 축 10점 만점)");
+  lines.push(`[1] 10대 실측 평가 축 & 경쟁사 ${report.competitors.length}종 대비 점수표 (각 축 10점 만점)`);
   const axisHeader = [
     padEndDisplay("축", 26),
     padStartDisplay("Toon", 6),
@@ -231,7 +231,7 @@ export function formatConsoleReport(report) {
   }
 
   lines.push("");
-  lines.push("[2] 경쟁사 6종 종합 점수 대비 격차(Delta)");
+  lines.push(`[2] 경쟁사 ${report.competitors.length}종 종합 점수 대비 격차(Delta)`);
   const compHeader = [
     padEndDisplay("경쟁 제품", 22),
     padStartDisplay("기준선", 8),
@@ -270,7 +270,7 @@ export function formatConsoleReport(report) {
   lines.push("");
   lines.push("[측정 투명성]");
   lines.push(`  - ToonStudio: ${report.methodology.toonStudio}`);
-  lines.push(`  - 경쟁사 6종: ${report.methodology.competitors}`);
+  lines.push(`  - 경쟁사 ${report.competitors.length}종: ${report.methodology.competitors}`);
   return lines.join("\n");
 }
 

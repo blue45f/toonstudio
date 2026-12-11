@@ -5,8 +5,9 @@ import { downloadBlob } from "../export/studio-export";
 import type { EasyComicProject } from "./easy-comic-catalog";
 import type { EasyComicLibraryController } from "./easy-comic-project-controller";
 
-export function EasyComicPdfExportButton({ project, controller, onStatus }: {
+export function EasyComicPdfExportButton({ project, controller, onStatus, assetDataUrls }: {
   readonly project: EasyComicProject;
+  readonly assetDataUrls?: Readonly<Record<string, string>>;
   readonly controller: EasyComicLibraryController;
   readonly onStatus: (message: string) => void;
 }) {
@@ -28,7 +29,7 @@ export function EasyComicPdfExportButton({ project, controller, onStatus }: {
     try {
       const { renderEasyComicPdf } = await import("./easy-comic-pdf-export");
       if (!current()) return;
-      const result = await renderEasyComicPdf(project, { canAccess: current, signal: request.signal });
+      const result = await renderEasyComicPdf(project, { canAccess: current, signal: request.signal, assetDataUrls });
       if (!current()) return;
       downloadBlob(result.blob, result.fileName);
       onStatus(bt(`전체 ${result.pageCount}컷을 한 컷씩 PDF ${result.pageCount}페이지에 저장했어요.`, `Saved all ${result.pageCount} panels as a ${result.pageCount}-page PDF, one panel per page.`));

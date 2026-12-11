@@ -83,7 +83,7 @@ describe("무한 팬/줌 마인드맵 공간 스토리보드", () => {
     expect(bezier.pathD).toContain(" C ");
   });
 
-  it("선택 노드로 1클릭 Plotr 콘티 / 대본 컴파일을 실행한다", () => {
+  it("선택한 카드에서 콘티를 만들고 대본과 컷 수를 보여준다", () => {
     const doc = createSeededSpatialDoc();
     const onCompile = vi.fn();
     render(<PlotrSpatialBoardView document={doc} onChange={vi.fn()} onCompileBranchToConti={onCompile} />);
@@ -91,13 +91,14 @@ describe("무한 팬/줌 마인드맵 공간 스토리보드", () => {
     const rootNodes = doc.nodes.filter((n) => n.boardId === doc.rootBoardId);
     const firstNode = rootNodes[0]!;
     fireEvent.click(screen.getByText(firstNode.titleKo));
-    fireEvent.click(screen.getByTestId("mindmap-compile-conti-btn"));
+    fireEvent.click(screen.getByRole("button", { name: `“${firstNode.titleKo}”에서 콘티 만들기` }));
 
     expect(onCompile).toHaveBeenCalledTimes(1);
     const compiled = onCompile.mock.calls[0]![0];
     expect(compiled.cutCount).toBeGreaterThanOrEqual(1);
     expect(compiled.compiledScript).toContain(firstNode.titleKo);
-    expect(screen.getByTestId("mindmap-compiled-preview")).toBeTruthy();
+    expect(screen.getByTestId("mindmap-compiled-preview").textContent).toContain(`대본 미리보기 · ${compiled.cutCount}컷`);
+    expect(screen.getByText(`장면 카드 ${compiled.cutCount}개로 대본과 콘티 초안을 만들었어요.`)).toBeTruthy();
 
     const pureCompiled = compileSpatialMindmapBranchToConti({
       nodes: rootNodes,

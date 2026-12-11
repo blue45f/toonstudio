@@ -18,7 +18,7 @@ export interface StudioBg3dInsertBackgroundPlan {
   /** True when the insert should cut out everything except scene subjects (alpha 0 clear). */
   readonly transparent: boolean;
   /** Document `background.mode` written for re-edit parity. */
-  readonly documentBackgroundMode: "transparent" | "sky-preset";
+  readonly documentBackgroundMode: "transparent" | "sky-preset" | "color";
   /** Capture request alpha: 0 subject-only, 1 opaque clear. */
   readonly captureAlpha: 0 | 1;
   /**
@@ -57,12 +57,13 @@ function failure(
 function planFromTransparent(
   transparent: boolean,
   clearColor: string | null,
+  backgroundMode?: unknown,
 ): StudioBg3dInsertBackgroundModeResult {
   return Object.freeze({
     ok: true,
     plan: Object.freeze({
       transparent,
-      documentBackgroundMode: transparent ? ("transparent" as const) : ("sky-preset" as const),
+      documentBackgroundMode: backgroundMode === "color" ? ("color" as const) : transparent ? ("transparent" as const) : ("sky-preset" as const),
       captureAlpha: transparent ? (0 as const) : (1 as const),
       suppressSceneBackground: transparent,
       clearColor,
@@ -89,6 +90,7 @@ function normalizeOptionalClearColor(
 export function resolveStudioBg3dInsertBackgroundMode(input: {
   readonly transparent: unknown;
   readonly clearColor?: unknown;
+  readonly backgroundMode?: unknown;
 }): StudioBg3dInsertBackgroundModeResult {
   if (!input || typeof input !== "object") {
     return failure("invalid-transparent");
@@ -96,9 +98,12 @@ export function resolveStudioBg3dInsertBackgroundMode(input: {
   if (typeof input.transparent !== "boolean") {
     return failure("invalid-transparent");
   }
+  if (input.backgroundMode !== undefined && (typeof input.backgroundMode !== "string" || !BACKGROUND_MODE_SET.has(input.backgroundMode))) {
+    return failure("invalid-background-mode");
+  }
   const clear = normalizeOptionalClearColor(input.clearColor);
   if (!clear.ok) return failure("invalid-clear-color");
-  return planFromTransparent(input.transparent, clear.value);
+  return planFromTransparent(input.transparent, clear.value, input.backgroundMode);
 }
 
 /**
@@ -132,7 +137,7 @@ export function resolveStudioBg3dInsertBackgroundFromDocument(input: {
 
   const transparent =
     input.transparentBackground === true || input.backgroundMode === "transparent";
-  return planFromTransparent(transparent, clear.value);
+  return planFromTransparent(transparent, clear.value, input.backgroundMode);
 }
 
 /** Portable capture-request fragment derived from an admitted plan + resolved clear color. */

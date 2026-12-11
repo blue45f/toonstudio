@@ -10,6 +10,7 @@ import type { CreativeArtifact } from "./creative-provider-schema";
 interface Props {
   readonly artifacts: readonly CreativeArtifact[];
   readonly originId: string;
+  readonly onBoard?: ((artifact: CreativeArtifact) => void) | undefined;
   readonly onReuse: (artifact: CreativeArtifact) => void;
   readonly onVideo: (artifact: CreativeArtifact, originId: string) => void;
   readonly onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring") => void;
@@ -80,7 +81,7 @@ function ArtifactText({ artifact, onUseDescription }: Pick<Props, "onUseDescript
   </div>;
 }
 
-export function CreativeArtifactGallery({ artifacts, originId, onReuse, onVideo, onLayer, onLayers, transferKey, onLineart, onUseDescription }: Props) {
+export function CreativeArtifactGallery({ artifacts, originId, onBoard, onReuse, onVideo, onLayer, onLayers, transferKey, onLineart, onUseDescription }: Props) {
   const bt = useBilingual("studio.creative.outputs");
   return <div className="min-w-0 space-y-4">
     {artifacts.some((artifact) => artifact.layerIndex !== undefined) ? <CreativeLayerTransferActions key={JSON.stringify([originId, transferKey])} artifacts={artifacts} onLayers={onLayers} /> : null}
@@ -91,6 +92,7 @@ export function CreativeArtifactGallery({ artifacts, originId, onReuse, onVideo,
       <button type="button" className={CREATIVE_BUTTON} onClick={() => downloadCreativeArtifact(artifact)}><Download size={15} aria-hidden="true" />{bt("다운로드", "Download")}</button>
       {artifact.kind !== "text" ? <button type="button" className={CREATIVE_BUTTON} onClick={() => onReuse(artifact)}><RefreshCw size={15} aria-hidden="true" />{bt("다음 작업의 참조로", "Use as a reference")}</button> : null}
       {artifact.kind === "video" ? <button type="button" className={CREATIVE_BUTTON} onClick={() => onVideo(artifact, originId)}><Plus size={15} aria-hidden="true" />{bt("영상 편집기로", "Open in video editor")}</button> : artifact.kind === "image" ? <>
+        {onBoard ? <button type="button" className={CREATIVE_BUTTON} onClick={() => onBoard(artifact)}><Plus size={15} aria-hidden="true" />{bt("창작 보드로", "Send to board")}</button> : null}
         <button type="button" className={CREATIVE_BUTTON} onClick={() => onLayer(artifact, "lineart")}><Layers size={15} aria-hidden="true" />{bt("선화 작업실로", "Continue as line art")}</button>
         <button type="button" className={CREATIVE_BUTTON} onClick={() => onLayer(artifact, "coloring")}><Layers size={15} aria-hidden="true" />{bt("채색 작업실로", "Continue as color")}</button>
         <button type="button" className={CREATIVE_BUTTON} disabled={!onLineart} onClick={() => onLineart?.(artifact)}><PenTool size={15} aria-hidden="true" />{bt("편집 가능한 선화로 보내기", "Send for editable line art tracing")}</button>

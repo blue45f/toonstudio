@@ -2,11 +2,11 @@ import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import type { EasyComicProject } from "./easy-comic-catalog";
 import { createStarterEasyComicProject } from "./easy-comic-director";
 import {
-  readEasyComicLibrary, retryEasyComicLibraryStorage, saveEasyComicProject,
+  activateEasyComicProject, readEasyComicLibrary, retryEasyComicLibraryStorage, saveEasyComicProject,
   type EasyComicLibraryEntry, type EasyComicLibraryStorage,
 } from "./easy-comic-project-library";
 import {
-  EasyComicLibraryError, parseEasyComicProjectJson, validateEasyComicProject,
+  EASY_COMIC_PORTABLE_FILE_LIMIT, EasyComicLibraryError, parseEasyComicProjectJson, validateEasyComicProject,
   type EasyComicLibraryErrorCode,
 } from "./easy-comic-project-schema";
 import {
@@ -29,6 +29,7 @@ export interface EasyComicLibrarySnapshot {
 interface HistoryEntry { readonly project: EasyComicProject; readonly folder: string }
 export interface EasyComicLibraryControllerOptions {
   readonly actorId: string | null;
+  readonly initialProjectId?: string;
   readonly isCurrent: () => boolean;
   readonly storage?: EasyComicLibraryStorage;
   readonly recovery?: EasyComicRecoveryRepository;
@@ -93,7 +94,9 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
       const library = await readEasyComicLibrary(options.actorId,
         () => available() && lifecycle === run, options.storage);
       if (!available() || lifecycle !== run) return;
-      const selected = library.entries.find(entry => entry.project.id === library.activeProjectId) ?? library.entries[0];
+      const selected = options.initialProjectId
+        ? library.entries.find(entry => entry.project.id === options.initialProjectId)
+        : library.entries.find(entry => entry.project.id === library.activeProjectId) ?? library.entries[0];
       const recovered = recoveryRecord?.draft;
       if (recovered) {
         const saved = library.entries.find(entry => entry.project.id === recovered.project.id);
@@ -107,6 +110,7 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
         }
         clearRecovery();
       }
+      if (options.initialProjectId && !selected) throw new EasyComicLibraryError("invalid");
       emit({
         phase: "ready", entries: library.entries, project: selected?.project ?? state.project,
         folder: selected?.folder ?? "", revision: selected?.revision ?? null,
@@ -235,13 +239,10 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
     emit({ switching: true });
     try {
       if (!await save() || !available()) return false;
-      const library = await readEasyComicLibrary(options.actorId, available, options.storage);
-      const entry = library.entries.find(item => item.project.id === id);
-      if (!entry || !available()) return false;
+      const { library, entry } = await activateEasyComicProject(options.actorId, id, available, options.storage);
+      if (!available()) return false;
       install(entry, library.entries);
-      // 마지막으로 연 작품도 복원 대상에 포함한다. 동일 작품이 바뀌면 revision 검사가 먼저 막는다.
-      emit({ dirty: true });
-      return await save();
+      return true;
     } catch (error) {
       if (available()) emit({ error: errorCode(error) });
       return false;
@@ -267,7 +268,36 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
     } finally { if (available()) emit({ switching: false }); }
   }
 
+  async function applyArtwork(handoffId: string, expected: EasyComicProject) {
+    if (!available() || state.phase !== "ready" || state.switching || state.project !== expected) {
+      throw new EasyComicLibraryError("auth-changed");
+    }
+    const run = lifecycle;
+    const current = () => available() && lifecycle === run && state.project === expected;
+    clearTimer();
+    emit({ switching: true });
+    try {
+      if (!await save() || !current() || state.revision === null) throw new EasyComicLibraryError(state.error ?? "conflict");
+      const { applyEasyComicArtworkResult } = await import("./easy-comic-project-storage");
+      if (!current()) throw new EasyComicLibraryError("auth-changed");
+      const result = await applyEasyComicArtworkResult(options.actorId, expected.id, handoffId, String(state.revision),
+        { canAccess: current, storage: options.storage });
+      if (!current()) throw new EasyComicLibraryError("auth-changed");
+      if (result.entry.revision !== state.revision) {
+        past = [...past, { project: expected, folder: state.folder }].slice(-40);
+        future = [];
+        serial += 1;
+        emit({ project: result.entry.project, folder: result.entry.folder, entries: result.library.entries,
+          revision: result.entry.revision, dirty: false, error: null });
+      }
+      return result.acknowledged;
+    } finally {
+      if (available() && lifecycle === run) emit({ switching: false });
+    }
+  }
+
   return {
+    actorId: options.actorId, artworkAccess: { canAccess: available, storage: options.storage }, applyArtwork,
     getSnapshot: () => state,
     isActive: available,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
@@ -287,8 +317,23 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
     }, state.folder, state.error !== "conflict"),
     async importJson(raw: string): Promise<boolean> {
       if (!available()) return false;
-      try { return await addProject(parseEasyComicProjectJson(raw), state.folder, true); }
-      catch (error) { if (available()) emit({ error: errorCode(error) }); return false; }
+      try {
+        if (raw.length > EASY_COMIC_PORTABLE_FILE_LIMIT) throw new EasyComicLibraryError("too-large");
+        let value: unknown;
+        try { value = JSON.parse(raw); } catch { throw new EasyComicLibraryError("invalid"); }
+        if (!value || typeof value !== "object" || !("schemaVersion" in value)) {
+          return await addProject(parseEasyComicProjectJson(raw), state.folder, true);
+        }
+        const before = state.project;
+        const run = lifecycle;
+        const current = () => available() && lifecycle === run && state.project === before && !state.switching;
+        const { importPortableEasyComicProject } = await import("./easy-comic-portable-project");
+        const { storeEasyComicImportAssets } = await import("./easy-comic-project-storage");
+        const imported = await importPortableEasyComicProject(raw).catch(() => { throw new EasyComicLibraryError("invalid"); });
+        if (!current()) return false;
+        await storeEasyComicImportAssets(options.actorId, imported.assets, { canAccess: current });
+        return current() && await addProject(imported.project, state.folder, true);
+      } catch (error) { if (available()) emit({ error: errorCode(error) }); return false; }
     },
   };
 }

@@ -400,4 +400,13 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/easy-comic/easy-comic-project-library.ts", "durable-storage-write", "easyComicLibraryKey(actorId)", 1, "Storage 모양의 포트지만 제품 기본값은 공통 SQLite의 studio-easy-comic-projects namespace이며 브라우저 KV로 폴백하지 않는다.", "easy-comic-storage-authority.test.ts가 기본 read/save와 DB 실패를 실제 제품 factory로 검증한다. 경계 검사는 라우트의 무주입 연결, 기본 SQLite 포트, 정확한 쓰기·키·횟수 변경을 거부한다."),
   allow("apps/web/src/domains/creator/easy-comic/easy-comic-project-recovery.ts", "durable-storage-write", "key", 1, "미저장 초안만 계정별 sessionStorage에 잠시 보관한다. SQLite 원장에 저장된 작품으로 해석하지 않으며 영구 localStorage 권한을 만들지 않는다.", "easy-comic-storage-authority.test.ts가 실제 singleton의 sessionStorage 전용 기록·명시적 정리·owner 불일치 원본 보존을 검증하고 경계 검사는 localStorage factory 치환을 거부한다."),
   allow("apps/web/src/domains/creator/bg3d/Studio3dCharacterStudioInspectorPanel.tsx", "local-storage-write", "presetKey(bookmarkScope)", 1, "계정·작품·페이지·요소에 한정한 캐릭터 설정 북마크이며 model/body/style/expression만 20개·200000자 이내로 저장한다. 원고·장면·카메라 정본은 담지 않는다.", "Studio3dCharacterStudioInspectorPanel.test.tsx가 네 범위의 격리·재열기, 실제 쓰기 확인, quota·무시된 쓰기에서 목록과 초안 보존 및 장면·카메라 명령 미호출을 검증한다."),
+  allow("apps/web/src/domains/creator/illustration/IllustrationToolsPanel.tsx", "local-storage-write", '"toonstudio:illustration:favorites:"+(props.actorId??"guest")', 1,
+    "작화 도구의 즐겨찾는 catalog ID 배열만 보관하는 기기 UI 설정이다. loadFavorites는 isIllustrationToolId에 없는 값을 제외하며 원고·이미지·prompt·모델·키·저장 영수증을 기록하지 않는다.",
+    "IllustrationToolsPanel.favorites.test.tsx가 실제 버튼의 정확한 키/ID 배열 쓰기, 재마운트 복원, 계정 전환, 임의 값 제외 및 quota 오류의 세션 상태/기존 원문 보존을 검증한다. 원고 적용 콜백은 실행하지 않는다."),
+  allow("apps/web/src/domains/creator/easy-comic/easy-comic-project-storage.ts", "indexeddb-open", '"toonstudio-easy-comic-db"', 1,
+    "컷 그림 바이트와 왕복 인계 패킷 두 종류만 계정별로 보관한다. 프로젝트·적용 영수증의 정본은 기존 SQLite 작품 보관함이다.",
+    "easy-comic-project-storage.test.ts와 studio-easy-comic-artwork-roundtrip.spec.ts에서 실제 그림 바이트, 계정 분리, 저장 중단 뒤 중복 적용 방지를 확인한다."),
+  allow("apps/web/src/domains/creator/easy-comic/easy-comic-project-storage.ts", "indexeddb-write", "put", 4,
+    "휴대용 작품의 이미지 추가 한 곳, 인계 그림과 패킷 추가 두 곳, 전송 확인 한 곳이다. SQLite 작품 보관함과 별도로 작품을 쓰지 않는다.",
+    "easy-comic-project-storage.test.ts의 인계·재열기·중복 거절과 저장소 경계 검사의 다른 소유자·키·호출 횟수 변경 거절로 범위를 고정한다."),
 ]);

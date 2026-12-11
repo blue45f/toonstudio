@@ -39,7 +39,10 @@ vi.mock("@/platform/creator-marketplace-client", () => ({
   getCreatorMarketplaceResource: api.getResource,
   resolveCreatorMarketplaceCloudLibraryAcquisitionTarget: api.resolveTarget,
 }));
-vi.mock("@/platform/api", () => ({ getApiErrorMessage: api.getApiErrorMessage }));
+vi.mock("@/platform/api", () => ({
+  getApiErrorMessage: api.getApiErrorMessage,
+  httpStatus: (error: { status?: number }) => error.status ?? null,
+}));
 vi.mock("@/platform/toss-payments-sdk", () => ({
   loadTossPaymentsSdk: api.loadToss,
 }));
@@ -71,14 +74,15 @@ function record() {
     kind: "brush",
     license: "toonstudio-standard",
     resourceVersion: "1.0.0",
-    publisher: { name: "테스트 작가" },
+    publisher: { id: "publisher-1", name: "테스트 작가" },
+    packageId: "product-1",
   };
 }
 
 function quote(amount = 4900, overrides: Record<string, unknown> = {}) {
   return {
     resourceId: RESOURCE_ID,
-    productId: "product-1",
+    productId: "publisher-1/product-1",
     productType: "market-resource",
     productName: "테스트 브러시",
     operationMode: "paid",
@@ -100,7 +104,7 @@ function order(amount = 4900, provider: "toss" | "mock" = "toss") {
   return {
     orderId: "order-1",
     productType: "market-resource",
-    productId: "product-1",
+    productId: "publisher-1/product-1",
     productName: "테스트 브러시",
     amount,
     balanceAmount: amount,
@@ -239,6 +243,79 @@ describe("MarketCheckoutPage 조회 실패 복구", () => {
     expect(api.getQuote).toHaveBeenCalledTimes(2);
     expect(api.reloadDetail).not.toHaveBeenCalled();
     expect(api.createOrder).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { reason: "다른 릴리스", patch: { resourceId: "other-release" } },
+    { reason: "다른 배급자", patch: { productId: "publisher-2/product-1" } },
+    { reason: "다른 패키지", patch: { productId: "publisher-1/product-2" } },
+    { reason: "다른 상품 유형", patch: { productType: "subscription" } },
+    { reason: "다른 통화", patch: { currency: "USD" } },
+    { reason: "음수 금액", patch: { amount: -1, checkoutRequired: false } },
+    { reason: "소수 금액", patch: { amount: 4900.5 } },
+    { reason: "유료 상품의 결제 생략", patch: { checkoutRequired: false } },
+    { reason: "유료 금액을 포함한 무료 정책", patch: { operationMode: "free", checkoutRequired: false } },
+    { reason: "잘못된 이용 권한", patch: { alreadyEntitled: "false", checkoutRequired: false } },
+    { reason: "잘못된 결제 가능 여부", patch: { checkoutEnabled: "false" } },
+    { reason: "배열이 아닌 결제 수단", patch: { paymentMethods: "card" } },
+    { reason: "지원하지 않는 결제 수단을 섞은", patch: { paymentMethods: ["card", "unknown"] } },
+    { reason: "객체의 상속 속성을 결제 수단으로 보낸", patch: { paymentMethods: ["toString"] } },
+    { reason: "결제 수단을 중복으로 보낸", patch: { paymentMethods: ["card", "card"] } },
+    { reason: "객체로 전달된 정책 안내", patch: { policyNotice: { text: "정책 안내" } } },
+  ])("$reason 견적은 결제·획득·CSV를 차단하고 다시 조회한 금액에 새 동의를 요구한다", async ({ patch }) => {
+    api.getQuote.mockResolvedValueOnce(quote(4900, patch)).mockResolvedValue(quote(7900));
+    render(view());
+
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: /결제 준비|내 소재에 추가/ })).toBeNull();
+    expect(screen.queryByTestId("market-checkout-export-quote-csv")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+
+    expect(await screen.findByText("₩7,900")).toBeTruthy();
+    expect(screen.getByRole("checkbox")).toHaveProperty("checked", false);
+    expect(screen.getByRole("button", { name: /결제 준비/ })).toHaveProperty("disabled", true);
+    expect(screen.getByTestId("market-checkout-export-quote-csv")).toBeTruthy();
+    expect(api.getQuote).toHaveBeenCalledTimes(2);
+    expect(api.reloadDetail).not.toHaveBeenCalled();
+    expect(api.createOrder).not.toHaveBeenCalled();
+    expect(api.confirmPayment).not.toHaveBeenCalled();
+    expect(api.loadToss).not.toHaveBeenCalled();
+    expect(api.acquire).not.toHaveBeenCalled();
+  });
+
+  it("서버 연결이 끊겨 저장된 상세가 반환되면 재조회 전까지 견적과 거래를 숨긴다", async () => {
+    api.detail.mockReturnValue({
+      record: record(), loading: false, notFound: false, error: null,
+      staleSavedAt: "2026-12-10T01:00:00Z", reload: api.reloadDetail,
+    });
+    api.getQuote.mockResolvedValue(quote());
+    const { rerender } = render(view());
+    const retry = await screen.findByRole("button", { name: "다시 시도" });
+    expect(screen.queryByTestId("market-checkout-export-quote-csv")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    fireEvent.click(retry);
+    expect(api.reloadDetail).toHaveBeenCalledOnce();
+    api.detail.mockReturnValue({ record: record(), loading: false, notFound: false, error: null, reload: api.reloadDetail });
+    rerender(view());
+    expect(await screen.findByRole("checkbox")).toHaveProperty("checked", false);
+    expect(api.createOrder).not.toHaveBeenCalled();
+  });
+
+  it("상품보다 먼저 받은 견적도 나중에 도착한 상품의 배급자와 대조한다", async () => {
+    api.detail.mockReturnValue({ record: null, loading: true, notFound: false, error: null, reload: api.reloadDetail });
+    const pending = deferred<ReturnType<typeof quote>>();
+    api.getQuote.mockReturnValueOnce(pending.promise);
+    const { rerender } = render(view());
+    await act(async () => { pending.resolve(quote(4900, { productId: "publisher-2/product-1" })); });
+    expect(screen.queryByTestId("market-checkout-export-quote-csv")).toBeNull();
+
+    api.detail.mockReturnValue({ record: record(), loading: false, notFound: false, error: null, reload: api.reloadDetail });
+    rerender(view());
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByTestId("market-checkout-export-quote-csv")).toBeNull();
+    expect(api.getQuote).toHaveBeenCalledTimes(1);
   });
 
   it("취소된 이전 견적 응답이 현재 견적을 덮어쓰지 않는다", async () => {
@@ -526,8 +603,58 @@ describe("MarketCheckoutPage payment guards", () => {
     // The mismatched order is discarded: no Toss SDK load, no payment window.
     expect(api.loadToss).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /결제하기/ })).toBeNull();
-    // The page falls back to the prepare step so the user can retry.
-    expect(screen.getByRole("button", { name: /결제 준비/ })).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: /결제 준비/ })).toBeNull();
+    expect(screen.queryByTestId("market-checkout-export-quote-csv")).toBeNull();
+    api.getQuote.mockResolvedValue(quote(9900));
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(await screen.findByRole("button", { name: /9,900 결제 준비/ })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("checkbox")).toHaveProperty("checked", false);
+    expect(api.createOrder).toHaveBeenCalledOnce();
+  });
+
+  it.each([{ productId: "another/package" }, { productType: "other" }, { currency: "USD" }])(
+    "금액이 같아도 주문의 상품이나 통화가 견적과 다르면 결제창을 열지 않는다 %o", async (patch) => {
+      api.getQuote.mockResolvedValue(quote());
+      api.createOrder.mockResolvedValue({ ...order(), ...patch });
+      render(view());
+      await acceptTermsAndPrepare();
+      expect((await screen.findByRole("alert")).textContent).toContain("주문 정보가 견적과 달라요");
+      expect(screen.queryByRole("checkbox")).toBeNull();
+      expect(api.loadToss).not.toHaveBeenCalled();
+      expect(api.confirmPayment).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["toss", "mock"] as const)("준비 뒤 동의를 철회하면 %s 결제를 시작하지 않는다", async (provider) => {
+    const { factory, widgets } = tossFactory();
+    api.getQuote.mockResolvedValue(quote());
+    api.createOrder.mockResolvedValue(order(4900, provider));
+    api.loadToss.mockResolvedValue(factory);
+    render(view());
+    await acceptTermsAndPrepare();
+    const pay = await screen.findByRole("button", { name: /결제하기|모의 결제 승인/ });
+    await waitFor(() => expect(pay).toHaveProperty("disabled", false));
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(pay).toHaveProperty("disabled", true);
+    fireEvent.click(pay);
+    expect(widgets.requestPayment).not.toHaveBeenCalled();
+    expect(api.confirmPayment).not.toHaveBeenCalled();
+  });
+
+  it("주문 준비 중 HTTP 409가 오면 동의를 지우고 무료 전환을 새로 확인한다", async () => {
+    api.getQuote.mockResolvedValueOnce(quote()).mockResolvedValue(quote(0, { operationMode: "free", checkoutRequired: false }));
+    api.createOrder.mockRejectedValue({ status: 409 });
+    render(view());
+    await acceptTermsAndPrepare();
+    const retry = await screen.findByRole("button", { name: "다시 시도" });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByTestId("market-checkout-export-quote-csv")).toBeNull();
+    fireEvent.click(retry);
+    expect(await screen.findByRole("button", { name: "무료로 내 소재에 추가" })).toBeTruthy();
+    expect(api.createOrder).toHaveBeenCalledOnce();
+    expect(api.loadToss).not.toHaveBeenCalled();
+    expect(api.acquire).not.toHaveBeenCalled();
   });
 
   it("prepares Toss widgets with the server-confirmed order amount", async () => {

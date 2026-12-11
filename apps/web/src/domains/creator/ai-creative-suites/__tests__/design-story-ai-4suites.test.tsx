@@ -539,7 +539,7 @@ describe("StudioDesignStoryAi4SuitesPanel UI · 접근성 · 지연 마운트 �
       expect.stringContaining("캔바 매직 디자인"),
       expect.stringContaining("피그마 AI 레이아웃"),
       expect.stringContaining("투닝 매직 컷툰"),
-      expect.stringContaining("플로터 AI 콘티"),
+      expect.stringContaining("대본으로 콘티 만들기"),
     ]);
 
     for (const tab of tabs) {
@@ -652,10 +652,10 @@ describe("StudioDesignStoryAi4SuitesPanel UI · 접근성 · 지연 마운트 �
     expect(screen.getAllByText(/표정·포즈: 반전 그림자 눈빛/u).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("29. 플로터 탭에서 페이지 Z-동선 전환과 6앵글 작화 흔들림 감지 토글이 동작한다", () => {
+  it("29. 대본 콘티 탭에서 페이지 Z-동선 전환과 6앵글 작화 흔들림 감지 토글이 동작한다", () => {
     render(<StudioDesignStoryAi4SuitesPanel />);
 
-    fireEvent.click(screen.getByRole("tab", { name: /플로터 AI 콘티/u }));
+    fireEvent.click(screen.getByRole("tab", { name: /대본으로 콘티 만들기/u }));
     const zFlowBtn = screen.getByRole("button", { name: "페이지 Z-동선" });
     fireEvent.click(zFlowBtn);
     expect(zFlowBtn.getAttribute("aria-pressed")).toBe("true");
@@ -679,7 +679,7 @@ describe("StudioDesignStoryAi4SuitesPanel UI · 접근성 · 지연 마운트 �
     expect(screen.getByRole("button", { name: /4대 스튜디오 랩 접기/u }).getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("31. 투닝·플로터 탭에서 원클릭 캔버스 컷 넣기와 모션 웹툰 열기 콜백이 실행된다", () => {
+  it("31. 투닝·대본 콘티 탭에서 원클릭 캔버스 컷 넣기와 모션 웹툰 열기 콜백이 실행된다", () => {
     const onInsertCanvasCuts = vi.fn();
     const onOpenMotionWebtoon = vi.fn();
 
@@ -697,10 +697,29 @@ describe("StudioDesignStoryAi4SuitesPanel UI · 접근성 · 지연 마운트 �
     fireEvent.click(screen.getByTestId("suite-tooning-open-motion-btn"));
     expect(onOpenMotionWebtoon).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("tab", { name: /플로터 AI 콘티/u }));
+    fireEvent.click(screen.getByRole("tab", { name: /대본으로 콘티 만들기/u }));
     fireEvent.click(screen.getByTestId("suite-plotr-insert-canvas-btn"));
     expect(onInsertCanvasCuts).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByTestId("suite-plotr-open-motion-btn"));
     expect(onOpenMotionWebtoon).toHaveBeenCalledTimes(2);
+    expect(onInsertCanvasCuts).toHaveBeenLastCalledWith(expect.objectContaining({ sourceLabelKo: "테스트 4대 랩" }));
+    expect(onOpenMotionWebtoon).toHaveBeenLastCalledWith(expect.objectContaining({ sourceTitleKo: "테스트 4대 랩" }));
+  });
+
+  it("제목이 없는 작품을 캔버스와 모션에 넘길 때 각각의 콘티 제목을 붙인다", () => {
+    const onInsertCanvasCuts = vi.fn();
+    const onOpenMotionWebtoon = vi.fn();
+    const { container } = render(
+      <StudioDesignStoryAi4SuitesPanel onInsertCanvasCuts={onInsertCanvasCuts} onOpenMotionWebtoon={onOpenMotionWebtoon} />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: /대본으로 콘티 만들기/u }));
+    expect(container.textContent).not.toMatch(/plotr|플로터/iu);
+    fireEvent.click(screen.getByTestId("suite-plotr-insert-canvas-btn"));
+    fireEvent.click(screen.getByTestId("suite-plotr-open-motion-btn"));
+    expect(onInsertCanvasCuts).toHaveBeenCalledWith(expect.objectContaining({ sourceLabelKo: "콘티 초안" }));
+    expect(onOpenMotionWebtoon).toHaveBeenCalledWith(expect.objectContaining({
+      sourceTitleKo: "모션 콘티",
+      episode: expect.objectContaining({ titleKo: "모션 콘티" }),
+    }));
   });
 });

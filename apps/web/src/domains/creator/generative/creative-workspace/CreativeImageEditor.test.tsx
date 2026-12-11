@@ -33,6 +33,84 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("로컬 이미지 편집 작업 흐름", () => {
+  it("이력을 채운 뒤에는 새 표시를 막고 저장과 되돌리기를 유지한다", async () => {
+    render(<CreativeImageEditor onSave={vi.fn()} />); openFile();
+    const flip = await screen.findByRole("button", { name: "좌우 반전" });
+    for (let i = 0; i < 24; i += 1) fireEvent.click(flip);
+    expect(isDisabled("화살표·테두리")).toBe(true);
+    expect(screen.getByText(/편집은 24단계까지/u)).toBeTruthy();
+    expect(isDisabled("PNG 다운로드")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    expect(isDisabled("화살표·테두리")).toBe(false);
+  });
+  it("좌표로 입력한 표시를 원본과 구분해 보드에 내보내고 회전과 함께 되돌린다", async () => {
+    const onSave = vi.fn(); render(<CreativeImageEditor onSave={onSave} />); openFile();
+    const button = (name: string) => screen.getByRole("button", { name });
+    await screen.findByRole("img", { name: "편집 결과 미리보기" });
+    fireEvent.click(button("화살표·테두리"));
+    expect(isDisabled("보드에 추가")).toBe(true);
+    expect(isDisabled("PNG 다운로드")).toBe(true);
+    fireEvent.click(button("직선"));
+    fireEvent.change(screen.getByLabelText("끝 X"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("선 색상"), { target: { value: "#ff0077" } });
+    expect(mocks.paint.mock.lastCall?.[1]).toEqual(source());
+    fireEvent.click(button("표시 적용"));
+    const marked = source();
+    for (let i = 0; i < 3; i += 1) marked.data.set([255, 0, 119, 255], i * 8);
+    expect(mocks.paint.mock.lastCall?.[1]).toEqual(marked);
+    fireEvent.click(button("90° 회전"));
+    fireEvent.click(button("되돌리기"));
+    expect(mocks.paint.mock.lastCall?.[1]).toEqual(marked);
+    fireEvent.click(button("되돌리기"));
+    expect(mocks.paint.mock.lastCall?.[1]).toEqual(source());
+    fireEvent.click(button("다시 실행"));
+    fireEvent.click(button("원본 비교"));
+    expect(isDisabled("화살표·테두리")).toBe(true);
+    expect(mocks.paint.mock.lastCall?.[1]).toEqual(source());
+    fireEvent.click(button("보드에 추가"));
+    await screen.findByText("편집 결과를 보드에 저장했어요.");
+    expect(mocks.encode).toHaveBeenCalledWith(marked);
+  });
+
+  it("무효한 사각형과 빈 값은 적용할 수 없고 Escape로 취소해도 이력은 유지된다", async () => {
+    render(<CreativeImageEditor />); openFile();
+    fireEvent.click(await screen.findByRole("button", { name: "화살표·테두리" }));
+    fireEvent.click(screen.getByRole("button", { name: "사각형" }));
+    const endX = screen.getByLabelText("끝 X");
+    for (const value of ["0", "2", "", "-1", "0.4"]) {
+      fireEvent.change(endX, { target: { value } });
+      expect(isDisabled("표시 적용")).toBe(true);
+    }
+    fireEvent.keyDown(endX, { key: "Escape" });
+    expect(screen.queryByLabelText("끝 X")).toBeNull();
+    expect(isDisabled("PNG 다운로드")).toBe(false);
+    expect(isDisabled("되돌리기")).toBe(true);
+    expect(mocks.paint.mock.lastCall?.[1]).toEqual(source());
+  });
+
+  it("포인터 취소는 이전 설정을 보존하고 마지막 좌표를 화면 경계에 맞춘다", async () => {
+    render(<CreativeImageEditor />); openFile();
+    fireEvent.click(await screen.findByRole("button", { name: "화살표·테두리" }));
+    const overlay = screen.getByRole("img", { name: "편집 결과 미리보기" }).nextElementSibling;
+    if (!(overlay instanceof SVGSVGElement)) throw new Error("표시 레이어가 없습니다.");
+    vi.spyOn(overlay, "getBoundingClientRect").mockReturnValue(new DOMRect(50, 50, 400, 300));
+    Object.defineProperty(overlay, "setPointerCapture", { value: vi.fn() });
+    const pointer = (type: string, clientX: number, clientY: number) => {
+      const event = new MouseEvent(type, { bubbles: true, clientX, clientY });
+      Object.assign(event, { pointerId: 12, isPrimary: true });
+      fireEvent(overlay, event);
+    };
+    pointer("pointerdown", 325, 275); pointer("pointermove", 175, 160); pointer("pointercancel", 175, 160);
+    expect(screen.getByLabelText("시작 X").getAttribute("value")).toBe("0");
+    pointer("pointerdown", 325, 275); pointer("pointermove", 265, 160); pointer("pointerup", -150, -50);
+    expect(screen.getByLabelText("시작 X").getAttribute("value")).toBe("1");
+    expect(screen.getByLabelText("시작 Y").getAttribute("value")).toBe("2");
+    expect(screen.getByLabelText("끝 X").getAttribute("value")).toBe("0");
+    expect(screen.getByLabelText("끝 Y").getAttribute("value")).toBe("0");
+    fireEvent.click(screen.getByRole("button", { name: "표시 적용" }));
+    expect(mocks.paint.mock.lastCall?.[1].data.slice(0, 4)).toEqual(new Uint8ClampedArray([225, 29, 72, 255]));
+  });
+
   it("입력 전에는 내보내거나 보드에 전달할 결과가 없다", () => {
     const onSave = vi.fn(); render(<CreativeImageEditor onSave={onSave} />);
     expect(screen.queryByRole("button", { name: "PNG 다운로드" })).toBeNull();

@@ -6015,7 +6015,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     language: params.get("language") ?? studioSaveLocale,
     sourceVersion: params.get("version"),
     resumeRequested: studioExactResumeRequested(location.search),
-    hydrated: studioExactResumeSourceReady({ sourceHydrated: workHydrated, sourceHydrationPending, remoteSource: Boolean(workId || remixId), autosaveChecked, hasAutosave, localDocumentLocked: collaborationDocumentLocked }),
+    hydrated: studioExactResumeSourceReady({ sourceHydrated: workHydrated, sourceHydrationPending, remoteSource: Boolean(workId || remixId), localRecoveryReady: initialRecoveryChecked && projectBackupUnavailableReason === null, localDocumentLocked: collaborationDocumentLocked }),
     pages,
     currentPageId,
     setCurrentPageId,

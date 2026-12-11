@@ -1,7 +1,7 @@
 /**
- * 생태계 전체 25개 벤치마킹 사이트 정직 비교 데이터 및 6축 레이더 기하 유틸리티.
+ * 생태계 전체 24개 벤치마킹 사이트 정직 비교 데이터 및 6축 레이더 기하 유틸리티.
  *
- * - 기존 드로잉·3D 데스크톱 6종 + 4대 확장 영역 19종(총 25개 공식 사이트) 수록
+ * - 기존 드로잉·3D 데스크톱 6종 + 4대 확장 영역 18종(총 24개 공식 사이트) 수록
  * - 현재 구현(current) / 전환·확장 중(in-progress) / 타사 강점(competitor-strength) / 향후 목표(target) 분리
  * - `officialDomain`은 `new URL(officialUrl).hostname`에서 자동 도출해 경로 혼입을 방지한다.
  */
@@ -97,9 +97,9 @@ export const ECOSYSTEM_STATUS_LABELS: Readonly<Record<EcosystemStatusKind, Bilin
 };
 
 export const ECOSYSTEM_CATEGORIES: readonly EcosystemCategoryMeta[] = [
-  { id: "all", label: bi("전체", "All"), summary: bi("5개 영역 25개 벤치마킹 사이트 통합 대조", "Compare all 25 benchmarked sites across 5 domains") },
+  { id: "all", label: bi("전체", "All"), summary: bi("5개 영역 24개 벤치마킹 사이트 통합 대조", "Compare all 24 benchmarked sites across 5 domains") },
   { id: "drawing-desktop", label: bi("드로잉·3D 데스크톱", "Drawing & 3D Desktop"), summary: bi("핵심 설치형 작화·회화·3D 6종", "6 established drawing & 3D suites") },
-  { id: "webtoon-saas", label: bi("웹툰 특화 SaaS", "Webtoon SaaS"), summary: bi("기획·검수·AI·배경 마켓 5종", "5 webtoon planning, review, AI & market platforms") },
+  { id: "webtoon-saas", label: bi("웹툰 특화 SaaS", "Webtoon SaaS"), summary: bi("검수·AI·배경 마켓 4종", "4 webtoon review, AI & market platforms") },
   { id: "virtual-office", label: bi("가상 오피스·협업", "Virtual Office & Collab"), summary: bi("2D 가상 오피스·캔버스·문서 5종", "5 virtual office & live collaboration suites") },
   { id: "spatial-3d-ai", label: bi("3D 모델링·AI 에셋", "3D Modeling & AI Assets"), summary: bi("CAD·건축 배경·AI 메시·웹 3D 4종", "4 CAD, architectural 3D, AI mesh & web 3D tools") },
   { id: "p2p-remote-gpu", label: bi("P2P·원격 GPU", "P2P & Remote GPU"), summary: bi("개인 GPU 분산 렌더·원격 스트림 5종", "5 peer render farms & remote GPU tools") },
@@ -231,17 +231,7 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     [82, 24, 28, 0, 22, 14],
   ),
 
-  // 2. 웹툰 특화 기획·검수·AI SaaS (5개)
-  buildSite(
-    "plotr", "PLOTR", "PLOTR", "webtoon-saas",
-    "https://plotr.studio", "current",
-    bi("웹툰·웹소설 작가 맞춤형 시놉시스·플롯 카드·인물 관계도·회차 구성 기획 인터페이스", "Dedicated Korean story-planning UX for synopses, plot cards, character charts and outlines"),
-    bi("기획 문서 완료 후 3D 배경·선화·채색·식자 단계는 외부 작화 툴로 수동 복사·전환 필요", "Requires manual copy-paste into external drawing/3D apps once script planning ends"),
-    bi("현재 구현: StoryBibleCrosslink·대사 일괄 패널·10단계 핸드오프를 캔버스와 동일 작업대에 직결", "Current: links StoryBible crosslinks, batch dialogue & 10-stage handoffs directly to the live canvas"),
-    "apps/web/src/domains/creator/StoryBibleCrosslinkPanel.tsx",
-    [0, 0, 84, 15, 0, 12],
-    "PLOTR (플로터)",
-  ),
+  // 2. 웹툰 특화 검수·AI SaaS (4개)
   buildSite(
     "creco", "CRECO", "CRECO", "webtoon-saas",
     "https://creco.so", "current",

@@ -152,7 +152,7 @@ export const DOMAIN_BENCHMARK_NAV_ITEMS: readonly DomainBenchmarkNavItem[] = [
     id: "ai",
     slug: "ai-benchmarks",
     label: { ko: "AI 보조·생성", en: "AI Assist" },
-    badge: { ko: "9종", en: "9 Peers" },
+    badge: { ko: "8종", en: "8 Peers" },
   },
   {
     id: "story",
@@ -170,7 +170,7 @@ export const DOMAIN_BENCHMARK_NAV_ITEMS: readonly DomainBenchmarkNavItem[] = [
     id: "collab",
     slug: "collab-benchmarks",
     label: { ko: "협업·리뷰", en: "Collab & Review" },
-    badge: { ko: "7종", en: "7 Peers" },
+    badge: { ko: "6종", en: "6 Peers" },
   },
   {
     id: "publish",

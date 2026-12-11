@@ -1,5 +1,5 @@
 /**
- * 실시간 협업·리뷰 서비스 7종 상호 비교 벤치마크 데이터 (`/about/technology/collab-benchmarks`).
+ * 실시간 협업·리뷰 서비스 6종 상호 비교 벤치마크 데이터 (`/about/technology/collab-benchmarks`).
  *
  * - 기본 프리셋은 실제 현업 협업·검수 도구 4종(Creco vs Figma vs Frame.io vs ShotGrid / Kitsu)을 직접 대조한다.
  * - ToonStudio는 선택 가능한 자체 포지션 피어로 분리한다.
@@ -17,12 +17,12 @@ export const COLLAB_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     en: "REALTIME COLLABORATION & REVIEW · PEER-TO-PEER",
   },
   title: {
-    ko: "웹툰·콘텐츠 실시간 협업·리뷰 서비스 7종 상호 비교",
-    en: "7 Webtoon & Content Collaboration Services Peer-to-Peer Benchmark",
+    ko: "웹툰·콘텐츠 실시간 협업·리뷰 서비스 6종 상호 비교",
+    en: "6 Webtoon & Content Collaboration Services Peer-to-Peer Benchmark",
   },
   subtitle: {
-    ko: "Creco(크레코), Figma, Frame.io, Notion / Plotr, ShotGrid / Kitsu, Google Drive를 웹툰 분업·핀 검수·버전 관리 8대 축으로 상호 비교합니다.",
-    en: "Compare Creco, Figma, Frame.io, Notion / Plotr, ShotGrid / Kitsu and Google Drive side by side across 8 webtoon production and review axes.",
+    ko: "Creco(크레코), Figma, Frame.io, ShotGrid / Kitsu, Google Drive를 웹툰 분업·핀 검수·버전 관리 8대 축으로 상호 비교합니다.",
+    en: "Compare Creco, Figma, Frame.io, ShotGrid / Kitsu and Google Drive side by side across 8 webtoon production and review axes.",
   },
   honestyBannerTitle: {
     ko: "공개 스펙 편집 지수 · 실무 조합 기준 및 Current/Target 경계",
@@ -185,36 +185,6 @@ export const COLLAB_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       },
     },
     {
-      id: "notion-plotr",
-      name: "Notion / Plotr",
-      shortName: "Notion/Plotr",
-      categoryId: "pipeline-pm",
-      roleBadge: { ko: "설정집·일정·대본 위키", en: "Lorebook, Script & Schedule" },
-      summary: {
-        ko: "회차 일정표, 캐릭터 설정 위키, 에피소드 대본을 유연한 데이터베이스로 묶는 문서 협업 조합입니다.",
-        en: "Flexible wiki and structured beat databases used for schedules, lorebooks and scripts.",
-      },
-      strengths: {
-        ko: "글 작가·PD·어시스턴트 간 설정 공유와 회차 체크리스트 구성이 빠르고 진입 장벽이 낮습니다.",
-        en: "Fast onboarding for writers, producers and assistants managing scripts and episode checklists.",
-      },
-      limits: {
-        ko: "고해상도 원고 좌표 핀 검수, 어니언 스킨 버전 대조, 대용량 바이너리 파일 관리는 취약합니다.",
-        en: "Lacks coordinate pin proofing, visual diff overlays and heavy binary asset versioning.",
-      },
-      bestPairing: {
-        ko: "시놉시스·설정집·일정 허브로 쓰고 원고 검수는 Creco 또는 ToonStudio와 병행",
-        en: "Series bible and schedule hub paired with visual review tools",
-      },
-      pricing: { ko: "무료 + 팀 좌석 구독", en: "Free + team seat plans" },
-      platform: { ko: "웹 · 데스크톱 · 모바일", en: "Web · Desktop · Mobile" },
-      officialUrl: "https://www.notion.so",
-      scores: {
-        "vertical-pin-review": 1, "crdt-realtime": 4, "version-compare": 1, "rbac-division": 3,
-        "schedule-tracking": 5, "offline-local-authority": 2, "large-file-handoff": 2, "team-onboarding-cost": 5,
-      },
-    },
-    {
       id: "shotgrid-kitsu",
       name: "ShotGrid / Kitsu",
       shortName: "ShotGrid/Kitsu",
@@ -316,9 +286,9 @@ export const COLLAB_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     },
     {
       id: "webtoon-team-stack",
-      label: { ko: "국내 웹툰 팀 기존 조합", en: "Typical Webtoon Stack" },
-      description: { ko: "Creco · Notion/Plotr · Google Drive", en: "Creco · Notion/Plotr · Google Drive" },
-      serviceIds: ["creco", "notion-plotr", "google-drive"],
+      label: { ko: "원고 검수와 파일 공유", en: "Manuscript Review & File Sharing" },
+      description: { ko: "Creco · Google Drive", en: "Creco · Google Drive" },
+      serviceIds: ["creco", "google-drive"],
     },
     {
       id: "visual-review-vs-self",

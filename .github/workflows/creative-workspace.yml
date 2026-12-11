@@ -6,9 +6,20 @@ on:
     branches: [main]
     paths:
       - .github/workflows/creative-workspace.yml
+      - playwright.config.ts
+      - e2e/studio-creative-lineart-durable.spec.ts
+      - e2e/helpers/studio-ai-drawing-layer-*.ts
+      - e2e/helpers/studio-editor-a11y.ts
+      - scripts/lib/studio-shell-interactions.ts
+      - scripts/lib/studio-verify-history-controls.mts
+      - scripts/lib/studio-verify-durable-autosave.mts
+      - scripts/lib/studio-offline-preview-fixture.mjs
       - apps/web/src/app/routes/route-stage-generative-lifecycle.test.tsx
       - apps/web/src/domains/creator/generative/**
       - apps/web/src/domains/creator/ai/*StoryWorkspace*
+      - apps/web/src/domains/creator/ai/StudioStoryPublication.tsx
+      - apps/web/src/domains/creator/ai/StudioStorySelect*.tsx
+      - apps/web/src/shared/components/workspace/workspace-visual-v3.css
       - apps/web/src/domains/creator/ai/story-workspace-*
       - apps/web/src/domains/creator/ai/__tests__/*StoryWorkspace*
       - apps/web/src/domains/creator/ai/__tests__/story-workspace-*
@@ -26,6 +37,10 @@ on:
       - apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorHosts.tsx
       - apps/web/src/domains/creator/export/studio-svg-export*
       - apps/web/src/domains/creator/studio-local-database*
+      - apps/web/src/domains/creator/studio-autosave*
+      - apps/web/src/domains/creator/studio-document-persistence-scope*
+      - apps/web/src/domains/creator/studio-workspace-route*
+      - apps/web/src/domains/creator/studio-local-document*
       - apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts
       - apps/web/src/shared/lib/site-background-music*.ts
       - scripts/creative-workspace-browser.mjs
@@ -41,9 +56,20 @@ on:
   pull_request:
     paths:
       - .github/workflows/creative-workspace.yml
+      - playwright.config.ts
+      - e2e/studio-creative-lineart-durable.spec.ts
+      - e2e/helpers/studio-ai-drawing-layer-*.ts
+      - e2e/helpers/studio-editor-a11y.ts
+      - scripts/lib/studio-shell-interactions.ts
+      - scripts/lib/studio-verify-history-controls.mts
+      - scripts/lib/studio-verify-durable-autosave.mts
+      - scripts/lib/studio-offline-preview-fixture.mjs
       - apps/web/src/app/routes/route-stage-generative-lifecycle.test.tsx
       - apps/web/src/domains/creator/generative/**
       - apps/web/src/domains/creator/ai/*StoryWorkspace*
+      - apps/web/src/domains/creator/ai/StudioStoryPublication.tsx
+      - apps/web/src/domains/creator/ai/StudioStorySelect*.tsx
+      - apps/web/src/shared/components/workspace/workspace-visual-v3.css
       - apps/web/src/domains/creator/ai/story-workspace-*
       - apps/web/src/domains/creator/ai/__tests__/*StoryWorkspace*
       - apps/web/src/domains/creator/ai/__tests__/story-workspace-*
@@ -61,6 +87,10 @@ on:
       - apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorHosts.tsx
       - apps/web/src/domains/creator/export/studio-svg-export*
       - apps/web/src/domains/creator/studio-local-database*
+      - apps/web/src/domains/creator/studio-autosave*
+      - apps/web/src/domains/creator/studio-document-persistence-scope*
+      - apps/web/src/domains/creator/studio-workspace-route*
+      - apps/web/src/domains/creator/studio-local-document*
       - apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts
       - apps/web/src/shared/lib/site-background-music*.ts
       - scripts/creative-workspace-browser.mjs
@@ -85,7 +115,7 @@ concurrency:
 jobs:
   creative-workspace:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
@@ -129,10 +159,30 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium --only-shell
       - name: 실제 생성 경로의 데스크톱·모바일·세 가지 테마 검증
         run: node scripts/creative-workspace-browser.mjs
+      - name: 실제 원고의 선화 편집·실행취소·영구 저장 검증
+        env:
+          PLAYWRIGHT_CHANNEL: ""
+          TOONSTUDIO_E2E_PREVIEW: "0"
+          STUDIO_BG3D_WEBGPU_GIZMO: "0"
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_HTML_OUTPUT_DIR: artifacts/creative-lineart-durable/html
+          PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/creative-lineart-durable/results.json
+        run: >-
+          pnpm exec playwright test
+          --config=playwright.config.ts
+          e2e/studio-creative-lineart-durable.spec.ts
+          --project=chromium
+          --workers=1
+          --retries=0
+          --trace=retain-on-failure
+          --reporter=list,json,html
+          --output=artifacts/creative-lineart-durable/test-results
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: creative-workspace-browser-${{ github.run_id }}-${{ github.run_attempt }}
-          path: artifacts/creative-workspace-browser
+          path: |
+            artifacts/creative-workspace-browser
+            artifacts/creative-lineart-durable
           retention-days: 7
           if-no-files-found: warn

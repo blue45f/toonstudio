@@ -1,5 +1,6 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
+import type { CreativeImageResult } from "./creative-image-engine";
 import type { PlotrDocumentState } from "../planning/plotr/plotr-types";
 import { GENERATED_VIDEO_BATCH_LIMIT, generatedVideoRequestFingerprint, readGeneratedVideoSourceImage,
   type GeneratedVideoProviderInput } from "./generated-video-provider";
@@ -25,6 +26,21 @@ export function generatedVideoStorySources(document: PlotrDocumentState): readon
     return [{ cutId: cut.id, label, image, prompt, selectionKey, unavailable }];
   });
 }
+/** 저장된 샷 순서를 유지한다. 같은 그림을 다른 연출로 다시 쓰는 경우는 별개의 장면이다. */
+export function creativeVideoStorySources(images: readonly Pick<CreativeImageResult, "id" | "userPrompt" | "dataUrl">[]): readonly GeneratedVideoStorySource[] {
+  if (images.length < 2 || images.length > GENERATED_VIDEO_BATCH_LIMIT) {
+    throw new RangeError(t("샷을 2~8개 선택해 주세요.", "Choose 2–8 shots."));
+  }
+  return images.map((entry, index) => {
+    const prompt = entry.userPrompt?.trim();
+    if (!prompt || prompt.length > 2000) throw new RangeError(t("각 장면에 2,000자 이내의 연출 지시가 필요해요.", "Give each shot a direction of up to 2,000 characters."));
+    readGeneratedVideoSourceImage(entry.dataUrl);
+    const cutId = "shot-" + (index + 1) + "-" + entry.id;
+    const label = t("장면 " + (index + 1), "Shot " + (index + 1));
+    return { cutId, label, image: entry.dataUrl, prompt, selectionKey: cutId, unavailable: "" };
+  });
+}
+
 export function generatedVideoBatchItems(
   sources: readonly GeneratedVideoStorySource[],
   settings: Omit<GeneratedVideoProviderInput, "image" | "prompt"> & { readonly prompt: string },

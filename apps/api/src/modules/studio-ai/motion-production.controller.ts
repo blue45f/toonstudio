@@ -50,6 +50,15 @@ async function providerCall<T>(run: () => Promise<T>): Promise<T> {
       throw new BadRequestException({ code: "MOTION_INPUT_INVALID", message: "선택한 기능의 입력 조건을 확인해 주세요.", retryable: false });
     }
     if (error instanceof MotionProviderError) {
+      if (error.code === "AUDIO_VERIFICATION_FAILED") {
+        throw new BadRequestException({
+          code: "MOTION_AUDIO_VERIFICATION_FAILED",
+          message: "오디오를 확인하지 못해 영상 생성 요청을 보내지 않았어요. 본인 계정의 오디오 ID와 파일을 확인해 주세요.",
+          retryable: false,
+          deliveryUnknown: false,
+          ...(error.providerCode === undefined ? {} : { providerCode: error.providerCode }),
+        });
+      }
       // 공급자 401은 사용자 키 문제다. ToonStudio 세션의 401로 바꾸지 않는다.
       const status = error.deliveryUnknown ? HttpStatus.BAD_GATEWAY
         : error.code === "PROVIDER_REJECTED" || (error.httpStatus >= 400 && error.httpStatus < 500)

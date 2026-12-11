@@ -139,8 +139,8 @@ export function StudioInfiniteMindmapViewport({
         >
           <Sparkles className="size-3.5" aria-hidden="true" />
           {selectedNodeTitle
-            ? `"${selectedNodeTitle}"로 Plotr 콘티 / 대본 컴파일`
-            : "선택 노드로 Plotr 콘티 / 대본 컴파일"}
+            ? `“${selectedNodeTitle}”에서 콘티 만들기`
+            : "선택한 아이디어로 콘티 만들기"}
         </button>
       </div>
 

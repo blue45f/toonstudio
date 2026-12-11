@@ -1,14 +1,14 @@
 # 제작 도구 기능 대응표와 관찰 근거
 
 - 상태: **migration** — 소스에 연결한 기능과 공개 서비스에서 관찰한 기능의 대응 기록. 운영 배포 또는 기능 동등성 완료 보고가 아니다.
-- 작성 기준일: **2026-12-10**, Asia/Seoul.
+- 공개 관찰 기준일은 **2026-12-10**, 후속 구현 점검일은 **2026-12-11**이다. 날짜는 Asia/Seoul 기준이다.
 - 진입점: `/studio/generate?view=tools`.
 - 공개 관찰 대상: [Dreamina 홈](https://dreamina.capcut.com/), [공개 도구 목록](https://dreamina.capcut.com/ai-tool/tools?lang=en).
-- 기계 판독용 근거: [creative-tools-observation.json](./creative-tools-observation.json).
+- 최초 관찰 시점의 기록은 다음 파일에 보존한다. [creative-tools-observation.json](./creative-tools-observation.json).
 
 ## 1. 현재 연결 범위
 
-공개 목록의 도구 31개를 카탈로그에 대응시켰다. 현재 분류는 **공급자 호출 카드 23개, 기기 내 크기 변경 1개, 기존 경로 링크 5개, 준비 중 2개**다. 공급자 카드 23개 중 10개는 다른 작업에 지시문을 덧붙이는 레시피다. 독립적인 공급자 실행 작업은 **14종**이며, 영상 만들기 카드 안에서 선택하는 첫·끝 프레임 실행을 포함한다. 카드 수와 실행기 수를 완료율이나 서로 다른 모델 수로 해석하지 않는다.
+공개 목록의 도구 31개를 카탈로그에 대응시켰다. 현재 분류는 **공급자 호출 카드 23개, 기기 내 처리 3개, 기존 경로 링크 5개**다. 공급자 카드 23개 중 10개는 다른 작업에 지시문을 덧붙이는 레시피다. 주 작업 원장에 등록한 공급자 실행 작업은 **14종**이며, 영상 만들기 카드 안에서 선택하는 첫·끝 프레임 실행을 포함한다. 카드 수와 실행기 수를 완료율이나 서로 다른 모델 수로 해석하지 않는다.
 
 이 구현은 공개 기능을 참고한 툰스튜디오 작업 흐름과 공식 Fal API 통합이다. 대상 서비스의 비공개 서버 구현, 모델 가중치, 학습 데이터, 계정 체계 또는 결과 품질을 확보하거나 복제한 것은 아니다. 모델 이름과 버전도 일부 다르다. 공개 JavaScript·AST 원문을 제품 코드로 가져오지 않았다.
 
@@ -18,9 +18,8 @@
 | --- | ---: | --- |
 | 공급자 직접 호출 카드 | 13 | 입력·접수·조회·파일 회수 코드를 UI에 연결. 실제 유료 생성 품질은 미검증 |
 | 공급자 레시피 카드 | 10 | 기존 실행 작업에 용도별 지시문과 일부 입력 조건을 추가. 전용 모델이나 독립 자동화 파이프라인이 아님 |
-| 기기 내 도구 | 1 | Canvas를 이용한 크기 변경과 PNG 출력. 외부 생성 API를 호출하지 않음 |
+| 기기 내 도구 | 3 | 크기 변경, 구면 투영, 정적 GLB 렌더. 각각 PNG로 출력하고 클레이 회전은 WebM도 지원 |
 | 기존 작업실 링크 | 5 | 기존 라우트 또는 하위 화면으로 이동. 대상 서비스의 같은 이름 기능 전체를 새로 구현한 상태가 아님 |
-| 준비 중 | 2 | 생성·렌더 실행기를 연결하지 않음. 화면에서 준비 중 사유 표시 |
 | 실행 operation | 14 | 위 카드와 별도로 센 공급자 작업 계약. 영상 만들기 카드의 두 실행 방식 포함 |
 
 ## 2. 공개 도구 31개의 대응
@@ -38,7 +37,7 @@
 | Create video | `video-create` / 영상 만들기 | 연결 · `video-reference` / `video-frames` | 참조 생성과 첫·끝 프레임 생성 선택. 공급자별 입력·해상도·길이 계약 적용 |
 | Extend video | `video-extend` / 영상 연장 | 연결 · `video-extend` | LTX의 후속 장면 생성. 원본 뒤의 실제 사건을 복구하는 기능은 아님 |
 | Reframe video | `video-reframe` / 영상 화면 맞추기 | 기존 경로 · `/studio/generate?view=media#creative-video-editor` | 기존 영상 편집기의 비율·여백·출력 크기 흐름. 새 생성형 영상 확장 엔진은 미연결 |
-| Video dubbing | `video-dubbing` / 영상 더빙 | 연결 · `video-lipsync` | 사용자가 제공한 음성에 입 모양 동기화. 번역·음성 합성·화자 보존을 포함한 자동 더빙 전체는 미구현 |
+| Video dubbing | `video-dubbing` / 영상 더빙 | 음성 준비 후 `video-lipsync` | 업로드·직접 녹음·영상에서 음성 추출, 선택적 전사·번역·음성 합성, 미리 듣기와 적용 후 립싱크. 원본 화자 복제, 다화자 분리 및 구간별 자동 정렬은 미지원 |
 | Create avatar | `avatar-create` / 말하는 캐릭터 | 연결 · `avatar` | 이미지와 제공 음성을 이용한 발화 영상. 실시간 아바타 세션은 미구현 |
 | Create image | `image-create` / 이미지 만들기 | 연결 · `image-generate` | Seedream 4.5 이미지 생성. 공개 페이지의 Seedream 5.5와 동일 버전이 아님 |
 | Remove BG | `background-remove` / 배경 제거 | 연결 · `image-remove-background` | Bria 배경 제거 결과 회수 |
@@ -56,10 +55,17 @@
 | Product swap | `product-swap` / 상품 교체 | 레시피 · `image-edit` | 장면과 교체 상품 이미지 두 장 이상을 요구. 픽셀 단위 상품 정합 보장은 없음 |
 | Angles | `camera-angles` / 시점 바꾸기 | 레시피 · `image-edit` | 새 시점을 텍스트로 요청. 보정된 3D 카메라나 일관된 다중 시점 출력은 미연결 |
 | Relight | `relight` / 조명 바꾸기 | 레시피 · `image-edit` | 조명 변경 지시. 물리 조명 파라미터·법선 기반 재조명 엔진은 미연결 |
-| Panorama | `panorama` / 파노라마 | **준비 중** | 전방위 연속성·이음새를 검증하는 생성 엔진 미연결 |
+| Panorama | `panorama` / 파노라마 | 기기 내 처리 | 2:1 등거리 원통 투영 사진 또는 정사각형 여섯 면을 열고 시선 방향·화각을 조절한다. 전경과 선택 시점을 PNG로 내보낸다. 임의의 사진을 자동으로 잇거나 텍스트에서 전경을 생성하지 않는다 |
 | 3D Director Console | `director-console` / 3D 연출 | 기존 경로 · `/studio/generate?view=media&mode=render-to-2d` | 기존 렌더 참조 흐름으로 이동. 대상 서비스의 전용 3D 연출 콘솔을 구현한 것은 아님 |
 | Motion capture | `motion-capture` / 동작 캡처 | 기존 경로 · `/studio/poser` | 기존 포즈 작업실로 이동. 이번 변경에 캡처 엔진·장치 연동 추가 없음 |
-| Clay renderer | `clay-renderer` / 클레이 렌더 | **준비 중** | 클레이 영상 렌더와 외부 DCC 플러그인 미연결. 이미 만든 영상은 다른 도구의 참조로 사용 가능 |
+| Clay renderer | `clay-renderer` / 클레이 렌더 | 기기 내 처리 | 단일 정적 GLB와 예제 조형물의 조명·재질·구도를 조절해 768×768 PNG 또는 회전 WebM을 만든다. 외부 DCC 플러그인, 스킨 및 모프 애니메이션은 지원하지 않는다 |
+
+### 2026-12-11 후속 구현과 검증 경계
+
+- **기기 내 처리**는 개인 키 없이 실행한다. [파노라마 투영](../../apps/web/src/domains/creator/generative/creative-tools/creative-panorama-projection.ts)은 큐브 맵 여섯 면과 구면 좌표를 변환한다. 각 면은 90° 화각을 전제로 한다. [클레이 렌더](../../apps/web/src/domains/creator/generative/creative-tools/CreativeClayRenderer.tsx)는 외부 파일을 참조하지 않는 32 MiB 이하의 정적 GLB를 사용한다. 회전 영상은 24 fps로 3·5·8초 중 하나를 고르며 오디오는 없다. WebGL 2와 호환되는 인코더가 필요하다. 회전 영상은 영상 편집기 또는 다중 참조 입력으로 보낸다.
+- [음성 준비](../../apps/web/src/domains/creator/generative/creative-tools/CreativeDubbingSource.tsx)에서 마이크 녹음·영상 음성 추출·미리 듣기는 로컬에서 처리한다. 전사는 [Fal Wizper](https://fal.ai/models/fal-ai/wizper/api), 번역은 사용자가 설정한 텍스트 AI, 합성은 [Fal MiniMax](https://fal.ai/models/fal-ai/minimax/speech-2.8-turbo/api)를 쓴다. 각 외부 작업과 최종 립싱크를 별도로 확인한다. 새 음성을 적용하면 앞서 확인한 립싱크 비용 동의를 해제한다. [더빙 접수 기록](../../apps/web/src/domains/creator/generative/creative-tools/creative-dubbing.ts)은 주 작업 원장의 14종과 별개다. 접수를 확인할 수 없는 요청을 자동 재전송하지 않는다.
+- [창작 보드](../../apps/web/src/domains/creator/generative/creative-workspace/StudioCreativeWorkspace.tsx)에서 이미지의 추가 또는 취소를 선택한다. 사용자·프로젝트·인증 세션에 맞는 보드에만 전달한다. 저장 실패 시 이전 보드가 유지되고, 추가를 확정하기 전의 대기는 페이지를 새로고침하면 사라진다. 이미지 한도는 12 MiB, 한 변 4,096 px, 전체 4,194,304 px이다. 초과한 결과는 제작 도구에서 먼저 줄인다.
+- 구현 검사에서는 투영 좌표, GLB 형식, 회전 영상 조립, 녹음 중단과 비용 확인, 보드의 저장 충돌을 구분한다. 그래픽 드라이버·브라우저 코덱·마이크 권한·외부 유료 모델의 실환경 결과는 별도 확인 대상이다.
 
 ## 3. 실제 공급자 실행 계약 14종
 
@@ -82,7 +88,7 @@
 | `visual-prompt` | 원본 이미지 | [Florence-2 Detailed Caption](https://fal.ai/models/fal-ai/florence-2-large/more-detailed-caption/api) | 일반 텍스트 |
 | `video-inpaint` | 원본 영상·동일 크기/길이 영상 마스크·설명 | [LTX 2.3 Video Inpaint](https://fal.ai/models/fal-ai/ltx-2.3-quality/inpaint/api) | 영상 |
 
-모든 큐 작업은 공식 접수·상태·취소·결과 API를 사용한다. 산출물은 허용된 HTTPS 호스트에서 API 키·쿠키 없이 내려받는다. 원본 참조와 산출물에 파일 형식·실제 바이트·용량 검사를 적용한다. 설명 결과는 `text/plain`, 64 KiB 이하, 유효한 UTF-8, 공백 이외의 내용이 있는 경우에만 보관하며 HTML로 실행하지 않는다. 구현 근거는 [공급자](../../apps/web/src/domains/creator/generative/creative-tools/creative-provider.ts)와 [전송 경계](../../apps/web/src/domains/creator/generative/creative-tools/creative-provider-transport.ts)다.
+주 작업 원장의 큐 작업은 공식 접수·상태·취소·결과 API를 사용한다. 음성 준비에서 대기를 중단해도 이미 접수된 외부 작업은 계속 처리될 수 있다. 산출물은 허용된 HTTPS 호스트에서 API 키·쿠키 없이 내려받는다. 원본 참조와 산출물에 파일 형식·실제 바이트·용량 검사를 적용한다. 설명 결과는 `text/plain`, 64 KiB 이하, 유효한 UTF-8, 공백 이외의 내용이 있는 경우에만 보관하며 HTML로 실행하지 않는다. 구현 근거는 [공급자](../../apps/web/src/domains/creator/generative/creative-tools/creative-provider.ts)와 [전송 경계](../../apps/web/src/domains/creator/generative/creative-tools/creative-provider-transport.ts)다.
 
 ## 4. 상위 작업실·모델·자산 기능과의 차이
 
@@ -90,15 +96,15 @@
 
 | 범주 | 현재 확인한 연결 | 부분 연결 또는 미구현 범위 |
 | --- | --- | --- |
-| Canvas | 기존 `/studio/canvas` 라우트와 생성형 제작의 선화·채색 작업실. 결과 이미지의 명시적 전달 버튼 연결 | 생성된 레이어 배열→PSD→기존 작화 원고의 새 폴더 추가를 연결. 사용자의 적용 확인과 저장 ACK 뒤 반영하며 기존 레이어·Undo·복구 사본을 보존. 외부 편집기 왕복과 대상 서비스 Canvas 전체 동등성은 별도 검증 |
+| Canvas | 제작 결과 이미지를 창작 보드·선화·채색에 전달. 분리 레이어를 PSD로 저장하거나 기존 작화 원고의 새 폴더에 추가 | 보드 추가와 레이어 적용은 각각 사용자 확인 후 처리한다. 외부 편집기 왕복과 대상 서비스의 전체 편집 동작은 별도 검증이 필요하다 |
 | AI Agent·다단계 생성 | 기존 `/studio/compose/:sessionId`의 AI 코믹 디렉터 표면과 사용자 주도의 결과 참조 재사용 | 14개 작업을 에이전트가 자동 계획·권한 확인·순차 실행하도록 등록한 연결은 이번 변경에 없음 |
-| Audio / Seed Audio 1.5 | 기존 `/studio/assets/audio` 오디오 소재 작업실. 새 아바타·립싱크 작업은 제공된 음성을 입력으로 사용 | 새 Seed Audio 1.5 어댑터, 텍스트 음성 합성, 자동 번역 더빙은 미연결. 음성 입력 지원을 음성 생성 엔진 확보로 표현하지 않음 |
+| Audio / Seed Audio 1.5 | 기존 오디오 소재 작업실과 로컬 녹음·음성 추출을 사용한다. 전사와 음성 합성은 개인 Fal 연결, 번역은 개인 텍스트 AI를 사용한다 | Seed Audio 1.5 자체 실행과 화자 보존형 자동 더빙은 지원하지 않는다 |
 | Marketing Studio | 상품·포스터·광고용 생성 레시피 | 캠페인 프로젝트, 판매 채널 게시, 승인·검수, 성과 측정 전체 흐름은 새로 연결하지 않음 |
 | Drama Studio | 기존 모션 웹툰·시나리오 노드 작업실 링크 | 새 작업 이력을 대본·장면·대사 전체 파이프라인으로 자동 동기화하지 않음 |
 | AI Image / Seedream 5.5 | 이미지 생성·편집·마스크·확장·배경 제거·확대·레이어 작업 연결 | 모델별 대체 구현이며 이미지 생성·편집은 Seedream 4.5. Seedream 5.5를 내재화했다는 의미가 아님 |
-| AI Video | 참조·첫/끝 프레임·연장·영상 마스크·아바타·립싱크와 기존 영상 편집기 전달 | 공급자별 별도 계약. 시간·영역 마스크 저작은 연결했으나 공개 서비스의 모든 모델 선택, 물체 추적, 자동 번역 더빙과 같은 범위는 아님 |
+| AI Video | 다중 참조·첫/끝 프레임·연장·구간 마스크와 추적·아바타·더빙 및 영상 편집기 전달 | 모델별 출력·동작 품질과 입 모양 동기화는 공급자에 의존한다. 화자를 보존하는 자동 더빙과 모든 모델의 동등성은 미확인이다 |
 | Assets & Elements / Generative sessions | 계정·프로젝트·키 지문별 기기 내 원본·작업 이력, 결과 다운로드·참조 재사용·편집기 전달 | 대상 서비스의 클라우드 자산, 공유 라이브러리, 협업 세션, 기기 간 동기화는 새로 구현하지 않음 |
-| MCP & CLI | 기존 `/studio/mcp` 안내 페이지 링크 | 이번 실행기들의 외부 MCP 도구 또는 CLI 명령 등록은 별도 작업. 카탈로그 링크를 새 프로토콜 지원 완료로 세지 않음 |
+| MCP & CLI | 기존 안내 페이지와 `studio.creative.plan` 제작 도구 조회 및 입력 계획 | 프로젝트 카탈로그를 읽어 브라우저 경로와 다음 입력을 제시한다. 첫·끝 프레임 모드는 해당 화면을 직접 연다. 원격 생성 제출·과금·파일 업로드는 수행하지 않는다 |
 
 기존 경로의 소스 근거는 [creator 라우트](../../apps/web/src/app/routes/groups/creator.routes.tsx), [Studio 라우트 명세](../../apps/web/src/domains/creator/studio-router/studio-route-manifest.ts), [경로 레지스트리](../../apps/web/src/domains/creator/studio-route-registry.ts)다. 결과 전달은 [결과 갤러리](../../apps/web/src/domains/creator/generative/creative-tools/CreativeArtifactGallery.tsx)와 생성형 제작 페이지에서 확인한다.
 
@@ -168,7 +174,7 @@ finding 1,100개는 분석 도구의 관찰 항목 수이며 취약점 수 또�
 | 폼·작업대 | 요청 경로, 비용 동의, 키·세션 변경, StrictMode, 결과 전달의 컴포넌트 검사 | 전체 앱의 모든 라우트·인증·런타임 연동 |
 | 타입 | 해당 소스와 의존성의 focused strict TypeScript 검사 | 저장소 전체 CI·번들·아키텍처 게이트 통과 |
 
-**남은 확인:** 실제 개인 계정의 유료 접수·완료·실패·취소와 결과 품질, 전체 CI와 하네스, 전체 앱의 데스크톱·모바일 실브라우저 검증, 실제 저장 용량·코덱·권한 차이, 운영 배포 후 스모크다. 카탈로그·mock 테스트·부분 렌더링만으로 이 확인들을 완료로 표시하지 않는다. Panorama와 Clay renderer의 준비 중 상태 및 상위 작업실의 부분 연결은 그대로 남는다.
+**남은 확인:** 실제 개인 계정의 유료 접수·완료·실패·취소와 결과 품질, 전체 CI와 하네스, 전체 앱의 데스크톱·모바일 실브라우저 검증, 실제 저장 용량·코덱·권한 차이, 운영 배포 후 스모크다. 카탈로그·mock 테스트·부분 렌더링만으로 이 확인들을 완료로 표시하지 않는다. 파노라마 투영과 클레이 렌더는 기기 내 도구이며 생성 모델과 외부 DCC 연동은 범위가 다르다.
 
 
 ## 레이어 인계와 영상 마스크의 추가 구현 경계

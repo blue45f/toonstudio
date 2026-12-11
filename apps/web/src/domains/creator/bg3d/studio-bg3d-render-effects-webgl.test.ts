@@ -23,6 +23,8 @@ vi.mock("three", async (original) => {
     private target: THREE.WebGLRenderTarget | null = null; private cube = 0; private mip = 0;
     private viewport = new three.Vector4(3, 5, 160, 90); private scissor = new three.Vector4(7, 9, 150, 80); private scissorTest = true;
     private clearColor = new three.Color("#123456"); private alpha = 0.25;
+    debug = { checkShaderErrors: false, onShaderError: null };
+    getContext = () => ({ isContextLost: () => false });
     getContextAttributes = () => ({ antialias: true, premultipliedAlpha: true });
     getRenderTarget = () => this.target; getActiveCubeFace = () => this.cube; getActiveMipmapLevel = () => this.mip;
     getViewport = (target: THREE.Vector4) => target.copy(this.viewport);
@@ -69,6 +71,40 @@ describe("WebGL 공통 효과 pipeline", () => {
     const dispose = vi.spyOn(output, "dispose"); effects.dispose(); effects.dispose(); expect(dispose).toHaveBeenCalledOnce();
     source.dispose(); depth.dispose();
   });
+  it("발광만 선택한 경우에만 별도 HDR 입력에 같은 심도를 적용하고 원래 화면에 한 번 합성한다", () => {
+    const renderer = new THREE.WebGLRenderer(), camera = new THREE.PerspectiveCamera(), scene = new THREE.Scene();
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ emissive: "red" }));
+    const source = new THREE.WebGLRenderTarget(64, 32, { samples: 4 }), depth = new THREE.DepthTexture(64, 32);
+    const effects = createStudioBg3dWebglRenderEffects(), original = mesh.material;
+    const settings = { ...ALL, bloom: { ...ALL.bloom, emissiveOnly: true } };
+    scene.add(mesh);
+    const draws: { name: string; input?: unknown; output?: THREE.Texture; depth?: unknown }[] = [];
+    vi.mocked(renderer.render).mockImplementation((object) => {
+      const target = renderer.getRenderTarget();
+      if (!target) throw Error("효과 입력 타깃 누락");
+      if (object === scene) {
+        expect(mesh.material).not.toBe(original);
+        expect(target).toMatchObject({ width: 64, height: 32, samples: 4, depthBuffer: true });
+        expect(target.texture.type).toBe(THREE.HalfFloatType);
+        draws.push({ name: "발광", output: target.texture });
+      } else {
+        const material = shader(object);
+        draws.push({ name: material.name, input: material.uniforms.tColor?.value, output: target.texture, depth: material.uniforms.tDepth?.value });
+      }
+    });
+    expect(() => effects.render(renderer, source, camera, settings, depth)).toThrow(/원본 장면/u);
+    expect(draws).toHaveLength(0);
+    const output = effects.render(renderer, source, camera, settings, depth, scene);
+    expect(mesh.material).toBe(original);
+    expect(draws.map((draw) => draw.name)).toEqual(["발광", "Studio depth of field", "Studio depth of field",
+      "Studio bloom blur", "Studio bloom blur", "Studio color and glow"]);
+    expect(draws[1]?.input).toBe(source.texture); expect(draws[2]?.input).toBe(draws[0]?.output);
+    expect(draws[1]?.depth).toBe(depth); expect(draws[2]?.depth).toBe(depth);
+    expect(draws[3]?.input).toBe(draws[2]?.output); expect(draws[4]?.input).toBe(draws[3]?.output);
+    expect(draws[5]?.input).toBe(draws[1]?.output); expect(draws[5]?.output).toBe(output.texture);
+    for (const draw of draws) expect(draw.input).not.toBe(draw.output);
+    effects.dispose(); source.dispose(); depth.dispose(); mesh.geometry.dispose(); original.dispose();
+  });
   it("HDR·XR·정투영 심도·크기 경계를 draw 전에 거부한다", () => {
     const renderer = new THREE.WebGLRenderer(), camera = new THREE.PerspectiveCamera();
     vi.mocked(renderer.extensions.has).mockReturnValue(false);
@@ -96,6 +132,33 @@ describe("실제 viewport render 연결과 복원", () => {
     const external = new THREE.WebGLRenderTarget(5, 7); renderer.setRenderTarget(external, 2, 3); const offscreen = state(renderer);
     renderer.render(scene, camera); expect(vi.mocked(original).mock.calls).toHaveLength(5); expect(state(renderer)).toEqual(offscreen);
     mounted.dispose(); expect(renderer.render).toBe(original); expect(mounted.isApplied()).toBe(false); external.dispose();
+  });
+  it("viewport와 실제 일반 캡처는 마스크를 한 번씩 그리고 원본 상태·LT 입력을 유지한다", async () => {
+    const renderer = new THREE.WebGLRenderer(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ emissive: "#ffee00" }));
+    scene.add(mesh);
+    const material = mesh.material, before = state(renderer), error = vi.fn();
+    const settings = { ...DEFAULT, bloom: { ...DEFAULT.bloom, enabled: true, emissiveOnly: true } };
+    const passes: string[] = [];
+    vi.mocked(renderer.render).mockImplementation((object) => {
+      if (object === scene) passes.push(mesh.material === material ? "원본" : "발광");
+    });
+    const mounted = mountStudioBg3dRenderEffectsViewport(renderer, scene, settings, error);
+    renderer.render(scene, camera);
+    expect(error).not.toHaveBeenCalled(); expect(state(renderer)).toEqual(before);
+    expect(passes).toEqual(["원본", "발광"]);
+    const registration = registerStudioBg3dRenderEffects(scene, settings);
+    const adapter = createStudioBg3dThreeWebglCaptureAdapter({ renderer, scene, camera });
+    let bytes = 0;
+    vi.mocked(renderer.readRenderTargetPixelsAsync).mockImplementation((_target, _x, _y, _w, _h, data) => {
+      if (!(data instanceof Uint8Array)) throw Error("RGBA8 읽기 누락");
+      data.set([++bytes, 0, 0, 255, 0, 0, 0, 0]); return Promise.resolve(data);
+    });
+    const raster = await captureStudioBg3dRaster(adapter, request);
+    expect(raster.unprocessedRgba?.[0]).toBe(1); expect(raster.rgba[0]).toBe(2);
+    expect(passes).toEqual(["원본", "발광", "원본", "발광"]);
+    expect(mesh.material).toBe(material); expect(state(renderer)).toEqual(before);
+    registration.dispose(); mounted.dispose(); mesh.geometry.dispose(); material.dispose();
   });
   it("효과 draw 실패도 상태를 복원하고 원본 화면으로 돌아가며 캡처 준비를 무효화한다", () => {
     const renderer = new THREE.WebGLRenderer(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), error = vi.fn();

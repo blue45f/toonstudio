@@ -1,5 +1,5 @@
 import { ImagePlus, LoaderCircle, Play, X } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState, type Ref } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type Ref } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -14,7 +14,12 @@ import type { CreativeTool } from "./creative-tool-catalog";
 import { CREATIVE_PROMPT_LIMIT, creativeReferenceAccept, creativeReferenceLimit, creativeReferenceRole, DEFAULT_CREATIVE_OPTIONS } from "./creative-tool-options";
 import { prepareCreativeToolRequest } from "./creative-tool-request";
 
+const CreativePanorama = lazy(() => import("./CreativePanorama").then(({ CreativePanorama }) => ({ default: CreativePanorama })));
+const CreativeClayRenderer = lazy(() => import("./CreativeClayRenderer").then(({ CreativeClayRenderer }) => ({ default: CreativeClayRenderer })));
+const CreativeDubbingSource = lazy(() => import("./CreativeDubbingSource").then(({ CreativeDubbingSource }) => ({ default: CreativeDubbingSource })));
+
 interface Props {
+  readonly projectId?: string | undefined;
   readonly tool: CreativeTool;
   readonly connected: boolean;
   readonly ready: boolean;
@@ -30,14 +35,14 @@ interface Props {
 export function CreativeToolComposer(props: Props) {
   const { tool, connected, ready, busy, prompt, onPromptChange, promptRef, initialReference, onStart, onLocalResult } = props;
   const bt = useBilingual("studio.creative.composer");
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const id = useId();
   const [references, setReferences] = useState<readonly CreativeReference[]>(initialReference ? [initialReference] : []);
   const [mask, setMask] = useState<{ readonly sourceId: string; readonly reference: CreativeReference } | null>(null);
   const [options, setOptions] = useState({ ...DEFAULT_CREATIVE_OPTIONS,
     size: tool.action.kind === "provider" && tool.action.operation === "image-edit" ? "auto_2K" as const : DEFAULT_CREATIVE_OPTIONS.size,
     numFrames: tool.action.kind === "provider" && tool.action.operation === "video-inpaint" && initialReference?.durationSec ? Math.round(initialReference.durationSec * DEFAULT_CREATIVE_OPTIONS.frameRate) : DEFAULT_CREATIVE_OPTIONS.numFrames });
-  const [frames, setFrames] = useState(false);
+  const frames = tool.id === "video-create" && searchParams.get("creativeMode") === "frames";
   const [confirmedPrompt, setConfirmedPrompt] = useState<string | null>(null);
   const costConfirmed = confirmedPrompt === prompt;
   const updateMask = useCallback((next: CreativeReference | null) => { setMask(next ? { sourceId: references[0]?.id ?? "", reference: next } : null); setConfirmedPrompt(null); }, [references]);
@@ -53,7 +58,9 @@ export function CreativeToolComposer(props: Props) {
     ? tool.id === "video-create" && frames ? "video-frames" : tool.action.operation
     : tool.action.kind === "resize" ? "resize" : null;
   const limit = operation ? creativeReferenceLimit(operation) : 0;
-  const disabled = reading || busy;
+  const [dubbingBusy, setDubbingBusy] = useState(false);
+  const disabled = reading || busy || dubbingBusy;
+  const loading = <p role="status" className="mt-4 text-sm text-fg-2">{bt("도구를 열고 있어요.", "Loading tool…")}</p>;
   const source = references[0]?.kind === "image" ? references[0] : null;
   const videoSource = references[0]?.kind === "video" ? references[0] : null;
   const needsPrompt = operation !== "resize" && operation !== "image-remove-background" && operation !== "video-lipsync" && operation !== "visual-prompt";
@@ -77,6 +84,9 @@ export function CreativeToolComposer(props: Props) {
       const added: CreativeReference[] = [];
       for (const file of files) {
         const reference = await readCreativeReference(file, "reference", nextController.signal);
+        if ((operation === "video-lipsync" || operation === "avatar") && [...references, ...added].some((item) => item.kind === reference.kind)) {
+          throw new Error(bt("화면과 음성은 각각 하나씩 넣어 주세요.", "Add one visual source and one audio track."));
+        }
         added.push({ ...reference, role: creativeReferenceRole(operation, reference.kind, references.length + added.length) });
         assertCreativeReferenceTotal([...references, ...added]);
       }
@@ -87,6 +97,31 @@ export function CreativeToolComposer(props: Props) {
     } catch (cause) {
       if (!nextController.signal.aborted) setError(cause instanceof Error ? cause.message : String(cause));
     } finally { if (!nextController.signal.aborted) setReading(false); }
+  }
+
+  function changeDirection(nextFrames: boolean) {
+    if (disabled || frames === nextFrames) return;
+    setReferences([]);
+    setMask(null);
+    setConfirmedPrompt(null);
+    setError("");
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (nextFrames) next.set("creativeMode", "frames");
+      else next.delete("creativeMode");
+      return next;
+    }, { replace: true });
+  }
+
+  function attachAudio(reference: CreativeReference) {
+    if (reference.kind !== "audio" || (operation !== "video-lipsync" && operation !== "avatar")) return;
+    const next = [...references.filter((item) => item.kind !== "audio"), { ...reference, role: "source" as const }];
+    setConfirmedPrompt(null);
+    try {
+      assertCreativeReferenceTotal(next);
+      setReferences(next);
+      setError("");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
   }
 
   async function run() {
@@ -115,15 +150,20 @@ export function CreativeToolComposer(props: Props) {
   return <section aria-labelledby={id + "-title"} className="min-w-0 rounded-3xl border border-line bg-card p-4 sm:p-5">
     <h2 id={id + "-title"} className="text-lg font-bold text-fg">{bt(tool.title.ko, tool.title.en)}</h2>
     <p className="mt-1 text-sm leading-6 text-fg-2">{bt(tool.description.ko, tool.description.en)}</p>
-    {tool.action.kind === "unavailable" ? <p role="status" className="mt-4 rounded-xl bg-panel p-4 text-sm leading-6 text-fg-2">{bt(tool.action.reason.ko, tool.action.reason.en)}</p>
+    {operation === "video-lipsync" || operation === "avatar" ? <Suspense fallback={loading}>
+      <CreativeDubbingSource projectId={props.projectId} sourceVideo={references.find((item) => item.kind === "video")}
+        sourceAudio={references.find((item) => item.kind === "audio")} onAudio={attachAudio} disabled={reading || busy} onBusyChange={setDubbingBusy} />
+    </Suspense> : null}
+    {tool.action.kind === "panorama" ? <Suspense fallback={loading}><CreativePanorama initialReference={initialReference} onLocalResult={onLocalResult} /></Suspense>
+      : tool.action.kind === "clay" ? <Suspense fallback={loading}><CreativeClayRenderer onLocalResult={onLocalResult} /></Suspense>
       : tool.action.kind === "link" ? <Link to={workspaceHref} className={CREATIVE_BUTTON + " mt-4"}>{bt("작업실 열기", "Open workspace")}</Link>
       : <form className="mt-4 grid gap-4" onChangeCapture={(event) => {
         if (!(event.target instanceof HTMLInputElement && event.target.name === "creative-cost-confirmation")) setConfirmedPrompt(null);
       }} onSubmit={(event) => { event.preventDefault(); void run(); }}>
         {tool.id === "video-create" ? <fieldset disabled={disabled} className="flex flex-wrap gap-2">
           <legend className="mb-2 text-xs font-semibold text-fg-2">{bt("연출 방식", "Direction mode")}</legend>
-          <button type="button" className={CREATIVE_BUTTON} aria-pressed={!frames} onClick={() => { setFrames(false); setReferences([]); setMask(null); setConfirmedPrompt(null); }}>{bt("참조로 만들기", "Use references")}</button>
-          <button type="button" className={CREATIVE_BUTTON} aria-pressed={frames} onClick={() => { setFrames(true); setReferences([]); setMask(null); setConfirmedPrompt(null); }}>{bt("첫·끝 프레임", "First and last frames")}</button>
+          <button type="button" className={CREATIVE_BUTTON} aria-pressed={!frames} onClick={() => changeDirection(false)}>{bt("참조로 만들기", "Use references")}</button>
+          <button type="button" className={CREATIVE_BUTTON} aria-pressed={frames} onClick={() => changeDirection(true)}>{bt("첫·끝 프레임", "First and last frames")}</button>
         </fieldset> : null}
         {operation && limit > 0 ? <div className="grid gap-3">
           <label htmlFor={id + "-files"} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-fg"><ImagePlus size={17} aria-hidden="true" />{bt("참조 파일", "Reference files")} · {references.length}/{limit}</label>
@@ -132,7 +172,7 @@ export function CreativeToolComposer(props: Props) {
           {operation === "video-inpaint" ? <p className="text-xs leading-5 text-fg-3">{bt("20초 이하 원본 영상을 넣은 뒤 아래에서 구간·영역 마스크를 만들거나, 같은 크기·길이의 외부 흑백 마스크 영상을 두 번째 파일로 추가해 주세요. 흰 부분은 수정, 검은 부분은 유지하도록 요청해요.", "Add a source clip up to 20s, then create an interval and region mask below or add a matching external black-and-white mask as the second file. White requests edits; black requests preservation.")}</p> : null}
           {operation === "video-reference" ? <p className="text-xs leading-5 text-fg-3">{bt("이미지 9개 · 영상 3개 · 오디오 3개, 합계 12개까지. 영상은 합계 2~15초, 오디오는 합계 15초까지예요. 설명에 @Image1, @Video1, @Audio1을 쓸 수 있어요.", "Up to 9 images, 3 videos and 3 audio files, 12 total. Videos total 2–15s; audio totals up to 15s. Reference @Image1, @Video1 or @Audio1 in your prompt.")}</p> : null}
           {operation === "avatar" ? <p className="text-xs text-fg-3">{bt("인물 이미지 한 장과 말소리 파일 하나를 추가해 주세요.", "Add one portrait and one speech audio file.")}</p> : null}
-          {operation === "video-lipsync" ? <p className="text-xs leading-5 text-fg-3">{bt("원본 영상과 완성된 대사 오디오를 추가해 주세요. 입 모양을 맞추며, 대사 번역·음성 생성은 포함하지 않아요.", "Add a video and finished dialogue audio. This aligns lip motion; it does not translate or generate speech.")}</p> : null}
+          {operation === "video-lipsync" ? <p className="text-xs leading-5 text-fg-3">{bt("원본 영상 한 개와 사용할 음성 한 개를 확인한 뒤 입 모양을 맞춰 주세요.", "Check your video and audio track before running lip sync.")}</p> : null}
           {references.length ? <ul className="grid gap-2 sm:grid-cols-2">{references.map((reference, index) => <li key={reference.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-line p-2">
             {reference.kind === "image" ? <img src={reference.dataUrl} alt="" className="size-14 rounded-lg object-cover" /> : <span className="rounded-lg bg-panel p-2 text-xs text-fg-2">{reference.kind === "video" ? bt("영상", "Video") : bt("소리", "Audio")}</span>}
             <span className="min-w-0 flex-1 truncate text-xs text-fg">{operation === "video-inpaint" ? index === 0 ? bt("원본 영상", "Source video") : bt("영상 마스크", "Video mask") : operation === "video-frames" ? index === 0 ? bt("첫 프레임", "First frame") : bt("끝 프레임", "Last frame") : `@${reference.kind === "image" ? "Image" : reference.kind === "video" ? "Video" : "Audio"}${references.slice(0, index + 1).filter((r) => r.kind === reference.kind).length}`}<br />{reference.name}</span>

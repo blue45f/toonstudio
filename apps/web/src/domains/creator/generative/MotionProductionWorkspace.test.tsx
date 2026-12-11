@@ -8,14 +8,16 @@ import type { MotionWorkflowRequest } from "./motion-workflow-editor";
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 vi.mock("./motion-workflow-storage", () => ({ motionWorkflowRepository: { load: async () => null } }));
 vi.mock("./MotionProductionPanel", () => ({
-  MotionProductionPanel: ({ ownerId, projectId, image, workflowRequest }: {
+  MotionProductionPanel: ({ ownerId, projectId, image, workflowRequest, onBoard, boardPending }: {
     readonly ownerId: string; readonly projectId: string; readonly image: string | null;
+    readonly onBoard?: (value: { id: string; name: string; blob: Blob }) => void; readonly boardPending?: boolean;
     readonly workflowRequest?: MotionWorkflowRequest;
   }) => {
     const [prompt, setPrompt] = useState("");
     useEffect(() => { setPrompt(workflowRequest?.prompt ?? ""); }, [workflowRequest]);
     return <div data-testid="prepared-workbench" data-owner={ownerId} data-project={projectId} data-image={image ?? ""}>
       {workflowRequest ? JSON.stringify(workflowRequest) : "준비 전"}
+      {onBoard && <button type="button" disabled={boardPending} onClick={() => onBoard({ id: "board", name: "original.png", blob: new Blob(["original"], { type: "image/png" }) })}>창작 보드로 보내기</button>}
       <input aria-label="준비된 제작 지시" value={prompt} onChange={(event) => setPrompt(event.target.value)} />
     </div>;
   },
@@ -28,6 +30,15 @@ async function ready() {
 }
 
 describe("제작 흐름과 워크벤치 연결", () => {
+  it("원본 전달과 보드의 대기 여부를 직접 제작 패널에 함께 전달한다", async () => {
+    const props = { ownerId: "owner", projectId: "project", image: null, onGenerated: vi.fn(), onBoard: vi.fn() };
+    const view = render(<MotionProductionWorkspace {...props} />);
+    const send = await screen.findByRole("button", { name: "창작 보드로 보내기" });
+    fireEvent.click(send);
+    expect(props.onBoard).toHaveBeenCalledWith(expect.objectContaining({ name: "original.png" }));
+    view.rerender(<MotionProductionWorkspace {...props} boardPending />);
+    expect(send).toHaveProperty("disabled", true); expect(props.onGenerated).not.toHaveBeenCalled();
+  });
   it("명시적 준비 클릭만 방식과 지시를 전달하고 API 요청을 보내지 않는다", async () => {
     const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
     render(<MotionProductionWorkspace ownerId="owner" projectId="project" image="data:image/png;base64,fixture" onGenerated={vi.fn()} />);

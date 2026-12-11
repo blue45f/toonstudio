@@ -1,10 +1,18 @@
 import { studioOwnedPreviewSessionEndpoint } from "./studio-collaboration-preview-session";
 
-/** 표시 숫자와 스크린리더 이름이 동일한 문서 높이를 말해야 한다. */
+/** 인스펙터에 표시된 높이와 한국어 레이블이 문서 높이와 일치해야 한다. */
 export function canvasHeightSnapshotMatches(
   snapshot: { text: string; label: string | null }, height: number,
 ): boolean {
   return snapshot.text.trim() === String(height) && snapshot.label === `높이 ${height}px`;
+}
+
+export const STUDIO_LOGICAL_CANVAS_SELECTOR = "[data-studio-logical-w][data-studio-logical-h]";
+
+export function parseStudioLogicalCanvasSize(width: string | null, height: string | null): CanvasSize | null {
+  const w = Number(width);
+  const h = Number(height);
+  return Number.isSafeInteger(w) && w > 0 && Number.isSafeInteger(h) && h > 0 ? { width: w, height: h } : null;
 }
 
 export type CanvasSize = { readonly width: number; readonly height: number };

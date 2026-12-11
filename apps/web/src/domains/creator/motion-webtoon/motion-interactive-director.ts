@@ -46,6 +46,7 @@ import {
   emotionToSceneMood,
   type DetectedEmotion,
 } from "./motion-webtoon-ai-director";
+import { checkedDubbingLine, type DubbingTranslations } from "./motion-dubbing-translation";
 import { formatCaptionTimestamp } from "./motion-webtoon-captions";
 import {
   clampCutDuration,
@@ -324,6 +325,7 @@ export interface TtsProviderHandoffProfile {
 }
 
 export interface MultilingualDubbingSheet {
+  readonly translationMode?: "browser";
   readonly locale: DubbingLocale;
   readonly localeLabel: string;
   readonly cues: readonly DubbingCueEntry[];
@@ -387,7 +389,11 @@ function escapeVtt(text: string): string {
 /** 회차 대사를 한/영/일 3개 언어 동기화 더빙 큐시트·WebVTT·무과금 TTS 라우팅 JSON으로 빌드한다. */
 export function buildMultilingualDubbingPack(
   episode: MotionEpisode,
-  options?: { readonly voiceToneOverride?: DubbingVoiceToneId | null; readonly rateMultiplier?: number },
+  options?: {
+    readonly voiceToneOverride?: DubbingVoiceToneId | null;
+    readonly rateMultiplier?: number;
+    readonly translations?: DubbingTranslations;
+  },
 ): MultilingualDubbingPack {
   const charactersById = new Map(episode.characters.map((character) => [character.id, character]));
   const toneMap = new Map(DUBBING_VOICE_TONE_PRESETS.map((preset) => [preset.id, preset]));
@@ -403,6 +409,7 @@ export function buildMultilingualDubbingPack(
 
   for (const locale of locales) {
     const cues: DubbingCueEntry[] = [];
+    const lines = locale === "ko" ? undefined : options?.translations?.[locale];
     let cursor = 0;
     episode.cuts.forEach((cut, cutIndex) => {
       const cutDuration = clampCutDuration(cut.direction.durationSeconds);
@@ -428,13 +435,20 @@ export function buildMultilingualDubbingPack(
         const character = charactersById.get(entry.dialogue.characterId);
         const toneId = options?.voiceToneOverride ?? presetIdToVoiceTone(character?.presetId, emotion);
         const preset = toneMap.get(toneId) ?? DUBBING_VOICE_TONE_PRESETS[0];
-        const localizedScript = adaptDialogueForLocale(entry.cleanText, locale);
+        const cueId = `${cut.id}:${entry.dialogue.id}`;
+        const translated = lines?.[cues.length];
+        if (lines && (!translated || translated.cueId !== cueId || translated.sourceText !== entry.cleanText)) {
+          throw new Error("더빙 번역과 원본 대사의 순서 또는 내용이 달라요.");
+        }
+        const localizedScript = translated
+          ? checkedDubbingLine(translated.text)
+          : adaptDialogueForLocale(entry.cleanText, locale);
         const speakerName = localizedSpeakerName(character?.nameKo ?? "", character?.nameEn ?? "", locale);
         const speakingRate = Math.round(preset.baseRate * LOCALE_RATE_SCALE[locale] * rateMultiplier * 100) / 100;
         const voiceToneLabel = locale === "ko" ? preset.labelKo : locale === "en" ? preset.labelEn : preset.labelJa;
 
         cues.push({
-          cueId: `${cut.id}:${entry.dialogue.id}`,
+          cueId,
           cutIndex,
           cutId: cut.id,
           dialogueId: entry.dialogue.id,
@@ -455,6 +469,7 @@ export function buildMultilingualDubbingPack(
       });
     });
 
+    if (lines && lines.length !== cues.length) throw new Error("더빙 번역의 대사 수가 달라요.");
     const vttBlocks = cues.map((cue) =>
       `${formatCaptionTimestamp(cue.startSeconds, ".")} --> ${formatCaptionTimestamp(cue.endSeconds, ".")} line:90%\n`
       + `<v ${escapeVtt(cue.speakerName)}>${escapeVtt(cue.localizedScript)}</v>`,
@@ -466,6 +481,7 @@ export function buildMultilingualDubbingPack(
     const voices = leadTone.providerVoices[locale];
 
     sheets[locale] = {
+      ...(lines ? { translationMode: "browser" as const } : {}),
       locale,
       localeLabel: LOCALE_LABELS[locale],
       cues,

@@ -316,7 +316,10 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
       || h.placementActive || h.measurementActive || h.sectionAuthoring.active || h.objectClipboard.busy || h.objectClipboard.preview || h.missingTextures.busy
       || h.effectiveIsQuadView || h.immersiveSceneActive || h.isUploadingModel || glbTexturePaint.paintActive || primitiveTexturePaint.paintActive || h.materialEditor.mode !== "none"),
     sourceRef: h.physicsRuntimeSourceRef, sessionRef: h.modalAssetSessionRef, viewportRef: h.viewportApiRef, captureRef: h.captureRef,
-    pendingCameraRef: h.pendingInitialCameraRef, onViewportReady: h.handleViewportReady,
+    pendingCameraRef: h.pendingInitialCameraRef, onViewportReady: (api) => {
+      if (api !== h.viewportApiRef.current) h.cameraNavigation?.controller.endPan(true);
+      h.handleViewportReady(api);
+    },
     isAvailable: () => !h.captureInFlightRef.current && !h.sceneRestoreAbortRef.current && !h.modelImportAbortRef.current
       && !h.destructiveMutationGuardRef.current.blocksClose && !h.cameraNavigation?.state.restoring && !h.missingTextures.isWorking()
       && !isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current) && h.isMaterialBackendCurrent(),
@@ -325,11 +328,14 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   });
   h.cameraNavigation = useStudioBg3dCameraNavigation({
     open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", quadView: Boolean(h.effectiveIsQuadView), immersive: Boolean(h.immersiveSceneActive),
-    isBlocked: () => Boolean(h.dollyZoom?.isActive()),
+    isBlocked: () => Boolean(h.dollyZoom?.isActive() || h.sceneRestoreAbortRef.current || h.modelImportAbortRef.current
+      || h.cameraLensGestureBeforeViewRef.current || h.destructiveMutationGuardRef.current.blocksClose
+      || h.placementSessionRef.current.phase === "preview" || isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current)),
     busy: h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming || h.placementActive || h.measurementActive || h.sectionAuthoring.busy || h.objectClipboard.busy || Boolean(h.objectClipboard.preview) || h.dollyZoom.active,
     viewportRef: h.viewportApiRef, captureRef: h.captureRef, captureInFlightRef: h.captureInFlightRef, pendingCameraRef: h.pendingInitialCameraRef,
     scopeRef: h.modalDialogRef, viewportHostRef: h.viewportHostRef, document: h.sceneBaseDocument, setDocument: h.setSceneBaseDocument,
-    previewLens: h.previewCameraLens, finishLens: h.finishCameraLensGesture, setError: h.setError,
+    sourceRef: h.physicsRuntimeSourceRef, revision: h.canonicalRevision, sessionRef: h.modalAssetSessionRef,
+    commitPan: h.commitCameraLensView, finishLens: h.finishCameraLensGesture, setError: h.setError,
   });
   h.shotThumbnails = useStudioBg3dShotThumbnails({
     open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", quadView: Boolean(h.effectiveIsQuadView), immersive: Boolean(h.immersiveSceneActive),

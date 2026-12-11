@@ -34,9 +34,15 @@ import {
 import { assertRailTools } from "./lib/studio-menu-verifier-rail";
 import { closeStudioMenuVerifierDropdown, closeStudioMenuVerifierProject, prepareStudioMenuVerifierSurface, studioMenuVerifierRail } from "./lib/studio-menu-verifier-surface";
 import { openStudioExportPanel, runStudioClarityAction, showStudioProjectWindowTools, visibleStudioControl, waitForStudioShellHydration } from "./lib/studio-shell-interactions";
-import { canvasHeightSnapshotMatches, classifyStudioCanvasResizeResult, KAKAO_CANVAS_SIZE, NAVER_CANVAS_SIZE, sameCanvasSize, type CanvasSize } from "./lib/studio-verify-canvas-dimensions";
+import {
+  classifyStudioCanvasResizeResult, KAKAO_CANVAS_SIZE, NAVER_CANVAS_SIZE, parseStudioLogicalCanvasSize,
+  sameCanvasSize, STUDIO_LOGICAL_CANVAS_SELECTOR, type CanvasSize,
+} from "./lib/studio-verify-canvas-dimensions";
 import { findFreePort, spawnVitePreview, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
-import { STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS, clickAndWaitForRenderer, selectCanvasResizeRow, waitForRendererQuiet } from "./lib/studio-verify-render-settle";
+import {
+  assertDisplayedCanvasSize, clickAndWaitForRenderer, selectCanvasResizeRow,
+  STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS, waitForRendererQuiet,
+} from "./lib/studio-verify-render-settle";
 
 import type { StudioMainMenuCompositeGroupId } from "../apps/web/src/domains/creator/studio-main-menu-presentation";
 import type { ChildProcess } from "node:child_process";
@@ -761,13 +767,20 @@ export async function assertChrome(page: Page): Promise<string[]> {
     {
       name: "다운로드",
       ok: async () => {
-        if (!menu.project) return page.getByRole("button", { name: /다운로드/ }).first().isVisible();
+        if (!menu.project) return page.getByRole("button", { name: /다운로드|내려받기/u }).first().isVisible();
         await closeStudioMenuVerifierProject(page);
         const panel = await openStudioExportPanel(page);
-        const download = await panel.getByRole("button", { name: /다운로드/ }).first().isVisible();
-        await page.keyboard.press("Escape");
-        await showStudioProjectWindowTools(page);
-        return download;
+        try {
+          await visibleStudioControl(
+            panel.locator('[data-studio-export-primary-action="true"]')
+              .getByRole("button", { name: "PNG로 내려받기", exact: true }),
+            "PNG로 내려받기", 5_000,
+          );
+          return true;
+        } finally {
+          await page.keyboard.press("Escape");
+          await showStudioProjectWindowTools(page);
+        }
       },
     },
     {
@@ -1021,28 +1034,17 @@ export async function assertCurrentCanvasPlatformResize(
   const { title: canvasMenuTitle } = await menuVerifierCatalogueTarget(page, "canvas");
   const { title: windowMenuTitle } = await menuVerifierCatalogueTarget(page, "window");
 
-  const heightIndicator = page.locator('span[data-studio-document-width][aria-label^="높이 "][aria-label$="px"]:visible').first();
+  const canvasHost = page.locator(`${STUDIO_LOGICAL_CANVAS_SELECTOR}:visible`).first();
   const readCanvasSize = async (): Promise<CanvasSize | null> => {
-    if (!(await heightIndicator.isVisible())) return null;
-    const snapshot = await heightIndicator.evaluate((element) => ({
-      text: element.textContent ?? "", label: element.getAttribute("aria-label"),
-      width: Number(element.getAttribute("data-studio-document-width")),
-    }));
-    const height = Number(snapshot.text.trim());
-    return Number.isSafeInteger(snapshot.width) && snapshot.width > 0 && Number.isSafeInteger(height)
-      && height > 0 && canvasHeightSnapshotMatches(snapshot, height) ? { width: snapshot.width, height } : null;
+    if (!(await canvasHost.isVisible())) return null;
+    const [width, height] = await canvasHost.evaluate((node) => [
+      node.getAttribute("data-studio-logical-w"), node.getAttribute("data-studio-logical-h"),
+    ]);
+    return parseStudioLogicalCanvasSize(width, height);
   };
-  const waitForSize = async ({ width, height }: CanvasSize): Promise<boolean> => {
-    try {
-      await page.locator(`span[data-studio-document-width="${width}"][aria-label="높이 ${height}px"]:visible`).first()
-        .waitFor({ state: "visible", timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS });
-      return sameCanvasSize(await readCanvasSize(), { width, height });
-    } catch {
-      log(`  ${width} × ${height} 검증 실패 — 실제 표시: ${JSON.stringify(await readCanvasSize())}`);
-      return false;
-    }
-  };
-  const openCanvasSettings = async () => {
+  const heightIndicator = page.locator('span[data-studio-document-width][aria-label^="높이 "][aria-label$="px"]:visible').first();
+  const ensureCanvasSizeVisible = async () => {
+    if (await heightIndicator.isVisible()) return;
     await openMainMenuGroup(page, canvasMenuTitle);
     const menu = page.locator(`[role="menu"][aria-label="${canvasMenuTitle}"]`);
     await clickAndWaitForRenderer(page, menu.locator('[data-studio-menu-item-id="canvas-settings"]'));
@@ -1059,16 +1061,22 @@ export async function assertCurrentCanvasPlatformResize(
     }
     await openMainMenuGroup(page, canvasMenuTitle);
     const menu = page.locator(`[role="menu"][aria-label="${canvasMenuTitle}"]`);
-    await selectCanvasResizeRow(page, menu.locator(`[data-studio-menu-item-id="${itemId}"]`), expected, CANVAS_RESIZE_AUTHORITY_MESSAGE);
+    await selectCanvasResizeRow(
+      page, menu.locator(`[data-studio-menu-item-id="${itemId}"]`), expected,
+      CANVAS_RESIZE_AUTHORITY_MESSAGE, ensureCanvasSizeVisible,
+    );
+    const actual = await readCanvasSize();
     const outcome = classifyStudioCanvasResizeResult({
-      expected, previous, actual: await readCanvasSize(),
+      expected, previous, actual,
       authorityAlertVisible: await authorityAlert.isVisible(),
       currentOrigin: new URL(page.url()).origin,
       ownedPreviewOrigin: options.ownedPreviewOrigin,
     });
     if (outcome === "failed") {
-      log(`  ${itemId}: 예상 규격 ${JSON.stringify(expected)}, 실제 표시 ${JSON.stringify(await readCanvasSize())}`);
+      log(`  ${itemId}: 예상 규격 ${JSON.stringify(expected)}, 실제 표시 ${JSON.stringify(actual)}`);
       log(`  resize notices: ${JSON.stringify(await page.locator('[role="alert"], [role="status"]').allTextContents())}`);
+    } else {
+      await assertDisplayedCanvasSize(page, outcome === "applied" ? expected : previous);
     }
     return outcome;
   };
@@ -1080,11 +1088,13 @@ export async function assertCurrentCanvasPlatformResize(
     await openMainMenuGroup(page, windowMenuTitle);
     await clickAndWaitForRenderer(page, page.locator(`[role="menu"][aria-label="${windowMenuTitle}"]`).locator('[data-studio-menu-item-id="density-full"]'));
 
-    if (!(await heightIndicator.isVisible().catch(() => false))) await openCanvasSettings();
+    await canvasHost.waitFor({ state: "visible" });
 
     const drawingUrl = page.url();
     const original = await readCanvasSize();
     if (!original) throw new Error("검증 시작 캔버스 크기가 없음");
+    await ensureCanvasSizeVisible();
+    await assertDisplayedCanvasSize(page, original);
     const naverResult = await applyPreset("apply-webtoon-naver", NAVER_CANVAS_SIZE);
     if (naverResult === "denied") {
       if (await applyPreset("apply-webtoon-kakao", KAKAO_CANVAS_SIZE) !== "denied") {
@@ -1112,8 +1122,12 @@ export async function assertCurrentCanvasPlatformResize(
     await captureMenuEvidence(page, evidenceDir, "canvas-kakao");
 
     await page.keyboard.press(process.platform === "darwin" ? "Meta+z" : "Control+z");
-    if (!(await heightIndicator.isVisible().catch(() => false))) await openCanvasSettings();
-    if (!(await waitForSize(NAVER_CANVAS_SIZE)) || page.url() !== drawingUrl) {
+    const { width, height } = NAVER_CANVAS_SIZE;
+    await page.locator(`[data-studio-logical-w="${width}"][data-studio-logical-h="${height}"]:visible`).first()
+      .waitFor({ state: "visible", timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS });
+    await ensureCanvasSizeVisible();
+    await assertDisplayedCanvasSize(page, NAVER_CANVAS_SIZE);
+    if (!sameCanvasSize(await readCanvasSize(), NAVER_CANVAS_SIZE) || page.url() !== drawingUrl) {
       failures.push("플랫폼 규격 변경을 한 번의 실행취소로 복원하지 못함");
     }
     await waitForRendererQuiet(page);

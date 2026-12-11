@@ -32,7 +32,7 @@ const PROBLEM_COPY = {
   unavailable: ["현재 접수 서버를 확인할 수 없어요. 서버 상태를 다시 확인한 뒤 보내 주세요.", "The submission service is unavailable. Check its status again before sending."],
   network: ["서버의 접수 확인을 받지 못했어요. 입력한 내용은 유지돼요. 중복 접수를 막기 위해 같은 내용으로 다시 요청합니다.", "The server has not confirmed receipt. Your input is still here. Retry sends the same request to prevent duplicate submissions."],
   limited: ["요청이 잠시 많아요. 잠시 후 같은 내용으로 재시도해 주세요.", "There are too many requests right now. Wait a moment, then retry the same submission."],
-  conflict: ["이 요청 번호의 접수 상태가 달라졌어요. 기존 철회증을 확인해 주세요. 입력 내용은 유지돼요.", "The state of this submission has changed. Check any existing receipt. Your input is still here."],
+  conflict: ["이미 사용했거나 철회된 접수 번호예요. 기존 철회증은 보관돼요. 새 번호로 작성하면 답변을 검토하고 다시 동의한 뒤 보낼 수 있어요.", "This number was used or withdrawn. Your original receipt will be kept. Review your answers and consent again before submitting with a new number."],
   receipt: ["안전하게 철회할 수 있도록 먼저 아래 철회증을 내려받아 주세요. 이 탭에 보관할 수 없어 이번 요청은 서버에 보내지 않았어요. 다운로드 목록에서 파일을 확인하고 ‘철회증 파일을 보관했어요’를 선택한 뒤 같은 내용으로 재시도할 수 있어요.", "Download the receipt below first so you can withdraw safely. This tab cannot save it, so this attempt has not been sent. Check your downloads list, confirm that you have saved the file, then retry the same submission."],
 } as const;
 
@@ -112,10 +112,13 @@ export function CommunityParticipationPage() {
                 onClick={() => changeDraft((previous) => ({ ...previous, step: Math.max(0, previous.step - 1) }))}><ArrowLeft size={16} aria-hidden="true" />{t("이전", "Back")}</button>}
               {!review && <button type="button" className={PARTICIPATION_BUTTON} disabled={submission.pending} onClick={() => changeDraft((previous) => skipParticipationQuestion(role, previous))}>{t("이 질문 건너뛰기", "Skip this question")}</button>}
             </div>
-            <button type="submit" className={PARTICIPATION_PRIMARY} disabled={submission.phase === "sending" || (review && model.availability !== "available")}>
+            {submission.problem === "conflict" ? <button key="edit-conflict" type="button" className={PARTICIPATION_PRIMARY}
+              onClick={() => { model.editAfterConflict(role); heading.current?.focus(); }}>
+              {t("답변을 유지하고 새 번호로 작성", "Keep answers and start a new submission")}
+            </button> : <button key="submit" type="submit" className={PARTICIPATION_PRIMARY} disabled={submission.phase === "sending" || (review && model.availability !== "available")}>
               {review ? submission.phase === "sending" ? t("서버 확인 중…", "Waiting for confirmation…") : submission.pending ? t("같은 내용으로 재시도", "Retry the same submission") : t("동의하고 보내기", "Agree and send") : t("다음", "Next")}
               {!review && <ArrowRight size={16} aria-hidden="true" />}
-            </button>
+            </button>}
           </div>
         </form>
       </>}

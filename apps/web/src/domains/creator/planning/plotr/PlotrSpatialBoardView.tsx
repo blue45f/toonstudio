@@ -546,7 +546,7 @@ export function PlotrSpatialBoardView({
           className="space-y-1.5 rounded-xl border border-line bg-card p-3 text-xs"
         >
           <div className="flex items-center justify-between font-semibold text-fg">
-            <span>컴파일된 Plotr 대본 · {compiledPreview.cutCount}컷</span>
+            <span>대본 미리보기 · {compiledPreview.cutCount}컷</span>
             <button
               type="button"
               onClick={() => setCompiledPreview(null)}

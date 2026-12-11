@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createPlotrDocumentFromTemplate } from "../planning/plotr/plotr-device-store";
-import { generatedVideoBatchItems, generatedVideoStorySources } from "./generated-video-batch";
+import { creativeVideoStorySources, generatedVideoBatchItems, generatedVideoStorySources } from "./generated-video-batch";
 import { generatedVideoRequestFingerprint } from "./generated-video-provider";
 
 const image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j+XcAAAAASUVORK5CYII=";
@@ -32,5 +32,24 @@ describe("실제 원고의 여러 생성 컷 입력", () => {
     const [item] = generatedVideoBatchItems(generatedVideoStorySources(document()), settings); if (!item) throw new Error("fixture 누락");
     expect(generatedVideoRequestFingerprint({ ...item.input, resolution: undefined })).toBe(generatedVideoRequestFingerprint(item.input));
     expect(generatedVideoRequestFingerprint({ ...item.input, resolution: "1080p" })).not.toBe(generatedVideoRequestFingerprint(item.input));
+  });
+});
+
+describe("이미지 보관함의 샷 구성", () => {
+  const first = { id: "one", dataUrl: image, userPrompt: "뒤로 물러나기" };
+  const second = { ...first, userPrompt: "고개 돌리기" };
+  it("한 원본의 다른 동작을 순서대로 넘기고 같은 지시의 중복 결제를 거절한다", () => {
+    const shots = creativeVideoStorySources([second, first]);
+    expect(shots.map((item) => item.cutId)).toEqual(["shot-1-one", "shot-2-one"]);
+    expect(generatedVideoBatchItems(shots, settings).map((item) => item.input.prompt))
+      .toEqual([second, first].map((item) => item.userPrompt + "\n\n" + settings.prompt));
+    expect(() => generatedVideoBatchItems(creativeVideoStorySources([first, first]), settings)).toThrow();
+  });
+  it("일괄 준비 전에 장면 수와 각 지시, 이미지 원본을 전부 검증한다", () => {
+    for (const items of [[first], Array.from({ length: 9 }, () => first), [first, { ...second, dataUrl: "file" }],
+      [first, { ...second, userPrompt: "  " }], [first, { ...second, userPrompt: "가".repeat(2001) }]]) {
+      expect(() => creativeVideoStorySources(items)).toThrow();
+    }
+    expect(creativeVideoStorySources(Array.from({ length: 8 }, (_, index) => ({ ...first, userPrompt: String(index) })))).toHaveLength(8);
   });
 });

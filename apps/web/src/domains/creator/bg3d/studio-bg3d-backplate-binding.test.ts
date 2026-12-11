@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CanvasTexture, Color, LinearFilter, PerspectiveCamera, Scene, Texture, Vector3, Vector4 } from "three";
 import { createStudioBg3dBackplateSettings } from "../contracts/studio-bg3d-scenery-settings";
 import { mountStudioBg3dBackplate } from "./studio-bg3d-backplate-binding";
+import { createStudioBg3dEmissiveMaterials } from "./studio-bg3d-emissive-materials";
 import { studioBg3dBackplateUv } from "./studio-bg3d-backplate-transform";
 
 const SETTINGS = createStudioBg3dBackplateSettings({ hash: `sha256:${"1".repeat(64)}`, byteSize: 24, mime: "image/png", width: 4, height: 2 });
@@ -32,6 +33,21 @@ describe("실제 Three 배경 슬롯의 이미지 수명·카메라 연결", () 
     expect(texture.minFilter).toBe(LinearFilter); expect(texture.generateMipmaps).toBe(false);
     binding.dispose(); binding.dispose(); expect(dispose).toHaveBeenCalledOnce(); expect(f.scene.background).toBe(old);
     expect(f.scene.onBeforeRender).toBe(previous); expect(f.canvases[0]).toMatchObject({ width: 0, height: 0 }); expect(f.closes[0]).toHaveBeenCalledOnce();
+  });
+  it("발광 마스크는 Studio 배경 이미지와 함께 쓰되 외부 렌더 훅이 섞이면 거절한다", async () => {
+    const f = fixture(), materials = createStudioBg3dEmissiveMaterials();
+    const binding = mountStudioBg3dBackplate(f.scene, f.renderer, SETTINGS, "#ffffff", f.error, f.read);
+    expect(await binding.ready).toBe(true);
+    const texture = binding.texture, matrix = texture?.matrix.clone();
+    const restore = materials.begin(f.scene, f.camera);
+    f.scene.background = null; f.draw();
+    expect(texture?.matrix).toEqual(matrix);
+    restore(); f.scene.background = texture; binding.dispose();
+    f.scene.onBeforeRender = vi.fn();
+    const nested = mountStudioBg3dBackplate(f.scene, f.renderer, SETTINGS, "#ffffff", f.error, f.read);
+    expect(await nested.ready).toBe(true);
+    expect(() => materials.begin(f.scene, f.camera)).toThrow(/사용자 정의/u);
+    nested.dispose(); materials.dispose();
   });
   it("카메라 viewOffset을 캡처 직전 읽어 중앙 crop·타일 행렬을 갱신한다", async () => {
     const f = fixture(); const settings = { ...SETTINGS, rotationDegrees: 27, flipX: true, offsetY: 0.2 };

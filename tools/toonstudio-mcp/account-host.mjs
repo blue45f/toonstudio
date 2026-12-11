@@ -63,7 +63,7 @@ async function readResponse(response) {
 
 /** 명시적인 계정 호스트만 세션을 읽는다. 토큰·API 주소는 도구 인자로 받지 않는다. */
 export function createAccountHost({ env = process.env, stateFile, dryRun = false, fetchImpl = globalThis.fetch,
-  ledgerFactory = createLocalTextLedger } = {}) {
+  ledgerFactory = createLocalTextLedger, illustrations = false } = {}) {
   const contracts = loadContracts();
   const inFlight = new Map();
   const completed = new Map();
@@ -125,7 +125,8 @@ export function createAccountHost({ env = process.env, stateFile, dryRun = false
         let code = "account_http_error";
         try {
           const error = await readResponse(response);
-          if (["studio_credit_limit_exceeded", "invalid_credit_limit", "credit_guard_unavailable", "credit_reservation_not_active", "credit_limit_unverified", "PAID_OPERATIONS_DISABLED", "OPENROUTER_TRANSMISSION_BLOCKED"].includes(error?.code)) code = error.code;
+          if (["studio_credit_limit_exceeded", "invalid_credit_limit", "credit_guard_unavailable", "credit_reservation_not_active", "credit_limit_unverified", "PAID_OPERATIONS_DISABLED", "OPENROUTER_TRANSMISSION_BLOCKED"].includes(error?.code)
+            || (path === "/api/studio-ai/images" && ["FREE_AI_IMAGE_UNAVAILABLE", "FREE_AI_IMAGE_POOL_EXHAUSTED", "FREE_AI_IMAGE_DAILY_LIMIT", "FREE_AI_IMAGE_REJECTED"].includes(error?.code))) code = error.code;
         } catch { /* 에러 본문은 출력·기록하지 않는다. */ }
         throw new AccountRequestError(code, response.status);
       }
@@ -175,8 +176,9 @@ export function createAccountHost({ env = process.env, stateFile, dryRun = false
   async function durable(scope, input, kind, run) {
     const inputDigest = digestLocalTextInput({ kind, input, ownerId: scope.ownerId, origin: ACCOUNT_API_ORIGIN });
     const key = `${scope.ownerId}:${input.operationId}`;
+    const inference = kind === "generate" || kind === "illustrate";
     const unknown = code => ({ ...failure(code, "unknown", "do_not_resend"),
-      execution: { status: "unknown", kind: kind === "generate" ? "account_model" : "none", aiExecuted: kind === "generate" ? null : false } });
+      execution: { status: "unknown", kind: inference ? "account_model" : "none", aiExecuted: inference ? null : false } });
     const pending = inFlight.get(key);
     if (pending) {
       if (pending.inputDigest !== inputDigest) return failure("operation_conflict");
@@ -206,8 +208,8 @@ export function createAccountHost({ env = process.env, stateFile, dryRun = false
       catch (cause) {
         const safe = cause instanceof AccountRequestError
           && ([400, 401, 403, 404, 413].includes(cause.httpStatus)
-            || (kind !== "generate" && cause.httpStatus === 422)
-            || (kind !== "generate" && cause.httpStatus === 409)
+            || (!inference && cause.httpStatus === 422)
+            || (!inference && cause.httpStatus === 409)
             || ["studio_credit_limit_exceeded", "invalid_credit_limit", "credit_guard_unavailable", "credit_reservation_not_active", "credit_limit_unverified", "credit_limit_not_supported"].includes(cause.code));
         const code = cause instanceof AccountRequestError ? cause.code : "account_outcome_unknown";
         result = { ...(safe ? failure(code, "failed", "new_operation_after_fix") : unknown(code)),
@@ -236,6 +238,27 @@ export function createAccountHost({ env = process.env, stateFile, dryRun = false
   }
 
   return {
+    // 기존 계정 도구와 독립 복사본은 그림 보관소나 캐논 계약을 읽지 않는다.
+    ...(illustrations === true ? require("./account-illustration.mjs").createAccountIllustrationHost({
+      contracts, stateFile, request, readAccount, mutate, validMutation, assertCurrent, failure, AccountRequestError,
+    }) : {}),
+    ...(illustrations === true ? {
+      getUsage(args = {}) {
+        if (!record(args) || args.refreshBenefits !== true) return Promise.resolve(failure("invalid_arguments"));
+        // 멤버십 화면과 같은 월 지급·만료 정산이 따를 수 있어 명시적으로 요청한 경우만 조회한다.
+        return readAccount(async scope => {
+          const detail = await request(scope, "/api/membership/overview");
+          const planId = detail?.membership?.planId;
+          const { available, reserved } = detail?.wallet?.studioCredits ?? {};
+          const remainingToday = detail?.creditCycle?.remainingToday;
+          if (typeof planId !== "string" || !SAFE_ID.test(planId)
+            || ![available, reserved, remainingToday].every(value => Number.isSafeInteger(value) && value >= 0)) {
+            throw new AccountRequestError("invalid_membership_summary");
+          }
+          return { planId, studioCredits: { available, reserved, remainingToday } };
+        }, args, ["refreshBenefits", "dryRun"]);
+      },
+    } : {}),
     status(args = {}) {
       return readAccount(async scope => ({ account: { id: scope.ownerId }, creditLimit: (await request(scope, "/api/studio-ai/status"))?.creditLimit ?? null }), args, ["dryRun"]);
     },

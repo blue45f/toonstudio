@@ -1,6 +1,6 @@
 export interface StudioBg3dRenderEffects {
   readonly dof: { readonly enabled: boolean; readonly focusDistance: number; readonly fStop: number; readonly maxBlurPx: number };
-  readonly bloom: { readonly enabled: boolean; readonly threshold: number; readonly intensity: number; readonly radiusPx: number };
+  readonly bloom: { readonly enabled: boolean; readonly emissiveOnly?: boolean; readonly threshold: number; readonly intensity: number; readonly radiusPx: number };
   readonly color: { readonly enabled: boolean; readonly brightness: number; readonly contrast: number; readonly saturation: number };
 }
 
@@ -36,11 +36,13 @@ export function parseStudioBg3dRenderEffects(value: unknown): StudioBg3dRenderEf
   if (value === null) return null;
   const r = record(value, ["dof", "bloom", "color"]);
   const dof = record(r.dof, ["enabled", "focusDistance", "fStop", "maxBlurPx"]);
-  const bloom = record(r.bloom, ["enabled", "threshold", "intensity", "radiusPx"]);
+  const hasEmissiveOnly = typeof r.bloom === "object" && r.bloom !== null && Object.hasOwn(r.bloom, "emissiveOnly");
+  const bloom = record(r.bloom, ["enabled", "threshold", "intensity", "radiusPx", ...(hasEmissiveOnly ? ["emissiveOnly"] : [])]);
   const color = record(r.color, ["enabled", "brightness", "contrast", "saturation"]);
   return Object.freeze({
     dof: Object.freeze({ enabled: enabled(dof.enabled), focusDistance: number(dof.focusDistance, 0.1, 1000), fStop: number(dof.fStop, 0.7, 64), maxBlurPx: number(dof.maxBlurPx, 0, 32) }),
-    bloom: Object.freeze({ enabled: enabled(bloom.enabled), threshold: number(bloom.threshold, 0, 10), intensity: number(bloom.intensity, 0, 3), radiusPx: number(bloom.radiusPx, 1, 32) }),
+    bloom: Object.freeze({ enabled: enabled(bloom.enabled), threshold: number(bloom.threshold, 0, 10), intensity: number(bloom.intensity, 0, 3), radiusPx: number(bloom.radiusPx, 1, 32),
+      ...(hasEmissiveOnly && enabled(bloom.emissiveOnly) ? { emissiveOnly: true } : {}) }),
     color: Object.freeze({ enabled: enabled(color.enabled), brightness: number(color.brightness, -2, 2), contrast: number(color.contrast, 0, 2), saturation: number(color.saturation, 0, 2) }),
   });
 }

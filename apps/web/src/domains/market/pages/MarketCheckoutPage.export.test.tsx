@@ -50,7 +50,8 @@ beforeEach(() => {
       kind: "brush",
       license: "toonstudio-standard",
       resourceVersion: "1.2.0",
-      publisher: { name: "공식 제작팀" },
+      packageId: "prod-777",
+      publisher: { id: "publisher-1", name: "공식 제작팀" },
     },
     loading: false,
     notFound: false,
@@ -59,7 +60,7 @@ beforeEach(() => {
   });
   api.getQuote.mockResolvedValue({
     resourceId: "res-777",
-    productId: "prod-777",
+    productId: "publisher-1/prod-777",
     productType: "market-resource",
     productName: "스튜디오 셰이더 팩",
     operationMode: "paid",
