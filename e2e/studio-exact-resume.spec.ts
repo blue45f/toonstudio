@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 
 import { serializeStudioAutosave, studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
 import {
@@ -256,4 +257,62 @@ test("Local My work resumes the exact document context and keeps it after return
   await expect(projectCard.getByText("최근 페이지 · 확대 160% · 선택 1개", { exact: true })).toBeVisible();
   await capturePageEvidence(page, testInfo, "studio-exact-resume-library-mobile");
   expect(pageErrors).toEqual([]);
+});
+
+test("Local My work preserves the exact position while the OPFS checkpoint read is delayed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/studio", { waitUntil: "domcontentloaded" });
+  const continueLink = page.getByRole("link", { name: "이어서 작업: 정확히 이어보는 작품", exact: true });
+  await expect(continueLink).toBeVisible();
+
+  const autosaveKey = studioAutosaveKey({ workId: DOCUMENT_ID });
+  const resumeKey = studioExactResumeStorageKey(PROJECT_ID, DOCUMENT_ID);
+  const documentDigest = createHash("sha256").update(autosaveKey).digest("hex").slice(0, 48);
+  const checkpointRead = await page.evaluateHandle(async (documentDirectory) => {
+    const root = await navigator.storage.getDirectory();
+    const autosaves = await root.getDirectoryHandle("toonstudio-studio-autosave-v3");
+    const journals = await autosaves.getDirectoryHandle("recovery-journals");
+    const journal = await journals.getDirectoryHandle(documentDirectory);
+    const prototype = FileSystemFileHandle.prototype;
+    const getFile = prototype.getFile;
+    const { promise, resolve } = Promise.withResolvers<void>();
+    let blocked = false;
+    prototype.getFile = async function () {
+      if (this.name.startsWith("cp-") && await journal.resolve(this) !== null) {
+        blocked = true;
+        await promise;
+      }
+      return getFile.call(this);
+    };
+    return {
+      isBlocked: () => blocked,
+      release: () => {
+        prototype.getFile = getFile;
+        resolve();
+      },
+    };
+  }, `autosave-${documentDigest}`);
+
+  try {
+    await continueLink.click();
+    await expect(page).toHaveURL(new RegExp(`/studio/p/${PROJECT_ID}/d/${DOCUMENT_ID}\\?`));
+    await expect.poll(() => checkpointRead.evaluate((read) => read.isBlocked())).toBe(true);
+    await expect(page.locator("[data-studio-canvas-input-state]")).toHaveAttribute(
+      "data-studio-canvas-input-state", "recovery-error",
+    );
+    expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), resumeKey))
+      .toMatchObject({ pageId: "page-2", zoom: 1.6, selectedElementIds: ["panel-page-2"] });
+  } finally {
+    await checkpointRead.evaluate((read) => read.release());
+    await checkpointRead.dispose();
+  }
+
+  await expect.poll(() => page.evaluate(() => (
+    (window as Window & { __studioExactResumeEvents?: unknown[] }).__studioExactResumeEvents?.at(-1)
+  ))).toMatchObject({ pageId: "page-2", zoom: 1.6, selectedElementIds: ["panel-page-2"] });
+  const saved = await readDurableStudioAutosaveDocument(page, autosaveKey);
+  expect(saved?.pagesList).toMatchObject([
+    { id: "page-1", elements: [{ id: "panel-page-1" }] },
+    { id: "page-2", elements: [{ id: "panel-page-2" }] },
+  ]);
 });
