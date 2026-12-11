@@ -71,6 +71,25 @@ function arrayInitializer(module, name) {
   return node;
 }
 
+/**
+ * `원본.map((항목) => ({ ...항목, 다른값 }))`처럼 각 항목의 ID를 그대로 두는 파생 배열이면 원본 배열 이름을 돌려준다.
+ * ID를 덮어쓰거나 모양이 다르면 null을 돌려주고 기존처럼 정적 배열을 요구한다.
+ */
+function idPreservingMapSource(module, name) {
+  const node = module.variables.get(name) && unwrap(module.variables.get(name));
+  if (!node || !ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return null;
+  const [mapper] = node.arguments;
+  const base = node.expression.expression;
+  if (node.expression.name.text !== "map" || !ts.isIdentifier(base) || !mapper || !ts.isArrowFunction(mapper)) return null;
+  const param = mapper.parameters[0]?.name;
+  const body = unwrap(mapper.body);
+  if (!param || !ts.isIdentifier(param) || !ts.isObjectLiteralExpression(body)) return null;
+  const [first, ...rest] = body.properties;
+  if (!first || !ts.isSpreadAssignment(first) || !ts.isIdentifier(first.expression) || first.expression.text !== param.text) return null;
+  if (rest.some((entry) => ts.isSpreadAssignment(entry) || entry.name?.getText(module.source) === "id")) return null;
+  return module.constants.has(base.text) ? base.text : null;
+}
+
 function provenance(module, node, symbol, kind, id, pattern) {
   return {
     source: module.filename,
@@ -142,7 +161,7 @@ export async function collectDeclaredAuditRoutes(repositoryRoot, {
     if (!module.constants.has(name)) fail(module, module.source, `${name} 배열이 정적 상수가 아닙니다`);
     active.add(key);
     try {
-      for (const entry of arrayInitializer(module, name).elements) {
+      for (const entry of arrayInitializer(module, idPreservingMapSource(module, name) ?? name).elements) {
         if (ts.isSpreadElement(entry)) {
           if (!ts.isIdentifier(entry.expression)) fail(module, entry, "라우트 spread가 정적 식별자가 아닙니다");
           const spreadName = entry.expression.text;
