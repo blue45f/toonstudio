@@ -78,6 +78,7 @@ test("프레임 영상과 참조 영상의 옵션·입력 조건과 실제 제�
   assert.equal(result.browser.externalTransmission, "on_submit");
   assert.equal(result.browser.billing, "possible");
   assert.equal(result.nextInputs.prompt, "required");
+  assert.equal(result.browser.path, "/studio/generate?view=tools&tool=video-create&creativeMode=frames");
   assert.equal(plan("video-create", { image: 1 }, {}, frames).ok, false);
   assert.equal(plan("video-create", { image: 2 }, { durationSec: 7 }, frames).ok, false);
   assert.equal(plan("video-create", { image: 2 }, { resolution: "1080p" }).ok, false);

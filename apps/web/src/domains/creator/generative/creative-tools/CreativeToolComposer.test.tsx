@@ -124,6 +124,24 @@ describe("제작 입력 화면의 유료 실행과 원본 연결", () => {
     expect(document.querySelector("form")).toBeNull();
     expect(start).not.toHaveBeenCalled();
   });
+  it("MCP 프레임 경로는 첫·끝 이미지를 구별하고 같은 방식 재선택 시 초안을 유지한다", async () => {
+    const { start } = mount("video-create", { route: "/studio/generate?view=tools&tool=video-create&creativeMode=frames&id=p1" });
+    expect(button("첫·끝 프레임").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(screen.getByLabelText(/참조 파일/, { selector: "input[type=file]" }), { target: { files: [
+      new File(["first"], "first.png", { type: "image/png" }), new File(["last"], "last.png", { type: "image/png" }),
+    ] } });
+    await screen.findByRole("button", { name: "last.png 제거" });
+    fireEvent.click(button("첫·끝 프레임"));
+    expect(button("first.png 제거")).toBeTruthy();
+    expect(button("last.png 제거")).toBeTruthy();
+    approve();
+    fireEvent.click(button("참조로 만들기"));
+    expect(button("참조로 만들기").getAttribute("aria-pressed")).toBe("true");
+    expect(approval().checked).toBe(false);
+    expect(screen.queryByText("last.png")).toBeNull();
+    expect(start).not.toHaveBeenCalled();
+  });
+
   it("아바타의 음성과 이미지는 파일 선택 순서와 관계없이 각각 source로 전달한다", async () => {
     const { start } = mount("avatar-create");
     fireEvent.change(screen.getByLabelText(/참조 파일/, { selector: "input[type=file]" }), { target: { files: [new File(["audio"], "speech.wav", { type: "audio/wav" }), new File(["image"], "portrait.png", { type: "image/png" })] } });
