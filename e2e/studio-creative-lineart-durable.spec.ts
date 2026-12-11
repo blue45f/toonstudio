@@ -175,7 +175,22 @@ async function installBoundary(page: Page, origin: string, specFile: string) {
     if (status >= 400) failedResponses.push({ requestId: receipt.requestId, method: receipt.method, url: response.url(), path: receipt.path,
       status, expectedOffline503: fixtureMatched && plan?.status === 503 });
   });
-  page.on("request", (request) => inFlight.set(request, requestReceipt(request).requestId));
+  const pendingModules = new Set<Request>();
+  let lastModuleActivity = 0;
+  const finishModule = (request: Request) => {
+    if (pendingModules.delete(request)) lastModuleActivity = performance.now();
+  };
+  page.on("request", (request) => {
+    const receipt = requestReceipt(request);
+    inFlight.set(request, receipt.requestId);
+    if (receipt.method === "GET" && new URL(receipt.url).origin === origin
+      && (request.resourceType() === "script" || request.resourceType() === "stylesheet" || /\.(?:[cm]?[jt]sx?|css)$/u.test(receipt.path))) {
+      pendingModules.add(request);
+      lastModuleActivity = performance.now();
+    }
+  });
+  page.on("requestfinished", finishModule);
+  page.on("requestfailed", finishModule);
   page.on("requestfinished", (request) => {
     const receipt = requestReceipt(request); receipt.finishedOrder = ++eventOrder;
     inFlight.delete(request); navigationAborts.delete(request);
@@ -349,7 +364,13 @@ async function installBoundary(page: Page, origin: string, specFile: string) {
           && !planned503AbortIds.has(failure.requestId) && !recoveredRequestIds.has(failure.requestId)) };
     },
     setPhase(next: string) { phase = next; },
-    beginNavigation(next: string) {
+    async beginNavigation(next: string) {
+      // 저장 직후에도 지연 import가 이어진다. 이전 문서의 모듈이 끝나고 후속 요청이
+      // 잦아든 뒤에만 이동한다. 실패한 요청은 기존 네트워크 검사에 그대로 남긴다.
+      await expect.poll(() => pendingModules.size === 0 && performance.now() - lastModuleActivity >= 750, {
+        timeout: 60_000, intervals: [100, 250, 500],
+        message: `${next} 전 편집기 모듈 로딩이 완료되어야 합니다.`,
+      }).toBe(true);
       phase = next; documentEpoch += 1;
       // 지금 진행 중인 이전 문서 요청만 기록한다. 탐색 이후 새 요청 실패는 면제하지 않는다.
       for (const request of inFlight.keys()) navigationAborts.set(request, next);
@@ -547,7 +568,7 @@ for (const profile of [{ name: "desktop", width: 1440, height: 900, mobile: fals
         expect(baseline.elements).toEqual([expect.objectContaining({ type: "image", id: expect.any(String) })]);
         network.setPhase("baseline-readback");
         evidence.baselineDurable = await expectDurable(page, key, baseline);
-        network.beginNavigation("to-tools");
+        await network.beginNavigation("to-tools");
         await page.goto("/studio/generate?view=tools", { waitUntil: "domcontentloaded" });
         const workbench = page.getByTestId("creative-media-workbench"); await expect(workbench).toBeVisible({ timeout: 120_000 });
         await expectSignedInOwner(page);
@@ -557,7 +578,9 @@ for (const profile of [{ name: "desktop", width: 1440, height: 900, mobile: fals
         await expect(workbench.getByLabel("가로", { exact: true })).toHaveValue("192");
         await workbench.getByLabel("가로", { exact: true }).fill("96"); await workbench.getByLabel("세로", { exact: true }).fill("72");
         await activateDrawingControl(workbench.getByRole("button", { name: "크기 바꾸기", exact: true }));
-        const output = workbench.getByRole("region", { name: "크기 변경 결과", exact: true }); await expect(output).toBeVisible();
+        const output = workbench.getByRole("region", { name: "기기에서 만든 결과", exact: true })
+          .getByRole("listitem").filter({ has: page.getByRole("img", { name: "explicit-lineart-fixture-resized.png", exact: true }) });
+        await expect(output).toBeVisible();
         const resized = await downloadBytes(page, output.getByRole("button", { name: "다운로드", exact: true }));
         const dimensions = await pngDimensions(page, resized); expect(dimensions).toEqual({ width: 96, height: 72 });
         await info.attach("lineart-source-192x144", { body: input, contentType: "image/png" });
@@ -613,7 +636,7 @@ for (const profile of [{ name: "desktop", width: 1440, height: 900, mobile: fals
         await drawingHistory(page, "redo"); expect((await drawingBackup(page, info, "07-node-redo.json")).elements).toEqual(edited.elements);
         network.setPhase("durable-readback"); const beforeReload = await expectDurable(page, key, edited);
         await info.attach("lineart-before-reload", { body: await page.screenshot(), contentType: "image/png" });
-        network.beginNavigation("reload");
+        await network.beginNavigation("reload");
         let reloadDialogs = 0;
         const acceptReload = async (dialog: import("@playwright/test").Dialog) => { expect(dialog.type()).toBe("beforeunload"); reloadDialogs += 1; await dialog.accept(); };
         page.on("dialog", acceptReload);
