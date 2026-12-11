@@ -103,8 +103,8 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
           en: "Flow text inside a shape",
         },
         detail: {
-          ko: "조판에서 닫힌 도형을 고르면 가로쓰기 글자가 그 도형 안에서 줄마다 폭이 바뀐다. 선과 화살표는 면이 없어 고를 수 없고, 세로쓰기와 루비는 그대로다.",
-          en: "Choosing a closed shape in typesetting flows horizontal text inside it, with each line as wide as the shape at that height. Lines and arrows have no interior, so they stay out. Vertical text and ruby stay as they are.",
+          ko: "조판에서 닫힌 도형을 고르면 가로쓰기 글자가 그 안에서 줄마다 폭을 맞춥니다. 넘치는 글자는 도형 아래에 이어지고 SVG로 내보내도 같은 배치가 유지됩니다. 선과 화살표는 선택할 수 없고, 세로쓰기와 루비는 기존 배치를 유지합니다.",
+          en: "Choose a closed shape to wrap horizontal text to its outline. Overflow continues below the shape, and SVG export preserves the layout. Lines and arrows cannot be selected; vertical text and ruby keep their existing layout.",
         },
       },
       {
