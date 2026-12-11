@@ -1,5 +1,5 @@
 import { Brush, Download, FileUp, Image, Info, Palette, PenTool, Plus, RotateCcw, SplitSquareHorizontal } from "lucide-react";
-import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 import {
   LAYERED_DRAWING_STAGES,
@@ -42,6 +42,7 @@ import {
   clampRegion, MAX_WORKBENCH_LAYER_PIXELS, MOOD_LIGHTING_PALETTES, paintStrokeOnLayer, STAGE_METADATA,
   type MoodLightingId, type RegionRectBounds, type RegisteredCharacterSheetEntry, type WorkbenchDocumentState, type WorkbenchRasterLayer,
 } from "./layered-stage-canvas-engine";
+import { LayeredStageIllustrationPanels } from "./LayeredStageIllustrationPanels";
 import { LayeredStageArtworkCanvas } from "./LayeredStageArtworkCanvas";
 import { layeredStageDragRegion, type LayeredStageCanvasGesture } from "./layered-stage-canvas-gesture";
 import { LayeredStageBrushInspector } from "./LayeredStageBrushInspector";
@@ -71,8 +72,6 @@ import { exportWorkbenchToLayeredPsd, importLayeredPsdIntoWorkbench } from "./la
 import { LayeredStageProjectSession } from "./LayeredStageProjectSession";
 import { layeredProjectDocumentId, useLayeredStageDocument } from "./use-layered-stage-document";
 import { useLayeredStageGeneration, type LayeredStageOperation } from "./use-layered-stage-generation";
-
-const LocalIllustrationPanel = lazy(() => import("../illustration/LocalIllustrationPanel"));
 
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const STAGE_ICONS = [Brush, PenTool, Palette, Image];
@@ -108,18 +107,20 @@ export function StudioLayeredStageWorkbench(props: WorkbenchProps = {}) {
   // 계정 변경·로그아웃은 보관 원고와 진행 중 요청을 같은 렌더에서 분리한다.
   const documentId = layeredProjectDocumentId(props.projectId);
   return <LayeredStageProjectSession key={JSON.stringify([actorId, authGeneration])} documentId={documentId} onActivityChange={props.onActivityChange}>
-    {(active, pending, report) => <LayeredStageWorkspace key={active} actorId={actorId} documentId={active}
-      {...props} onActivityChange={report} incomingPsd={pending ? undefined : props.incomingPsd} />}
+    {(active, pending, report, handoffId) => <LayeredStageWorkspace key={active} actorId={actorId} documentId={active} handoffId={handoffId}
+      {...props} onActivityChange={report} incomingPsd={pending || active !== documentId ? undefined : props.incomingPsd} />}
   </LayeredStageProjectSession>;
 }
 
-function LayeredStageWorkspace({ actorId, documentId, projectId, onActivityChange, incomingPsd, onDismissPsd }: WorkbenchProps & { readonly actorId: string | null; readonly documentId: string }) {
+function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onActivityChange, incomingPsd, onDismissPsd }: WorkbenchProps & { readonly actorId: string | null; readonly documentId: string; readonly handoffId?: string }) {
   const bt = useBilingual("StudioLayeredStageWorkbench");
   const uid = useId();
   const documentState = useLayeredStageDocument(actorId, documentId);
   const doc = documentState.document;
   const sessionRevision = getAuthSessionRevision();
-  const [illustrationOpen, setIllustrationOpen] = useState(false);
+  const [panel, setPanel] = useState<"local" | "tools" | null>(null);
+  const [illustrationBusy, setIllustrationBusy] = useState(false);
+  const [manuscriptBusy, setManuscriptBusy] = useState(false);
   const documentIdentity = documentState.documentIdentity;
   const previousDocumentIdentity = useRef(documentIdentity);
   const [tool, setTool] = useState<"ink-pen" | "eraser" | "region-select">("ink-pen");
@@ -145,6 +146,8 @@ function LayeredStageWorkspace({ actorId, documentId, projectId, onActivityChang
     setLayerRecipes(recipes);
   };
   useEffect(() => {
+    if (documentState.hydrating) return;
+    if (documentState.loadFailed) { setRecipesLoading(false); return; }
     let cancelled = false;
     setLayerRecipes(doc.layerRecipes ?? {}); setRecipesLoading(true);
     void loadDocumentLayerRecipes(actorId, doc.documentId, doc.layerRecipes).then((recipes) => {
@@ -153,7 +156,7 @@ function LayeredStageWorkspace({ actorId, documentId, projectId, onActivityChang
       if (!cancelled) setLocalError(cause instanceof Error ? cause.message : "레시피를 읽지 못했어요.");
     }).finally(() => { if (!cancelled) setRecipesLoading(false); });
     return () => { cancelled = true; };
-  }, [actorId, doc.documentId, doc.layerRecipes, documentIdentity]);
+  }, [actorId, doc.documentId, doc.layerRecipes, documentIdentity, documentState.hydrating, documentState.loadFailed]);
   const [incomingConti, setIncomingConti] = useState(() => readStagedContiForLayeredStage(actorId, documentId));
   useEffect(() => subscribeContiForLayeredStage(actorId, setIncomingConti, documentId), [actorId, documentId]);
   const [preparing, setPreparing] = useState(false);
@@ -236,14 +239,15 @@ function LayeredStageWorkspace({ actorId, documentId, projectId, onActivityChang
     discardPendingGeneration();
   }, [documentIdentity, discardPendingGeneration]);
   const saving = !documentState.hydrating && !documentState.saved && !documentState.storageError && documentState.revision > 0;
-  const processing = preparing || documentState.retryingStorage || documentState.importing || (!documentChanged && generation.busy);
+  const processing = preparing || illustrationBusy || manuscriptBusy || documentState.retryingStorage || documentState.importing || (!documentChanged && generation.busy);
   const operationError = documentChanged ? null : localError ?? generation.error ?? (generation.result?.failures.map((failure) => failure.message).join(" ") || null);
   const storageError = documentState.storageError;
   // 다른 제작 탭에서도 실제 진행·실패를 알린다. 저장·생성 권위와 재시도는 기존 훅에 둔다.
   useLayoutEffect(() => {
     onActivityChange?.({ documentIdentity, saving, processing, storageError, operationError });
   }, [documentIdentity, saving, processing, storageError, operationError, onActivityChange]);
-  const locked = documentState.hydrating || documentState.retryingStorage || documentState.importing || recipesLoading || generation.busy || preparing;
+  const editorBusy = documentState.hydrating || documentState.retryingStorage || documentState.importing || recipesLoading || generation.busy || preparing;
+  const locked = editorBusy || illustrationBusy || manuscriptBusy;
   const generationDisabledReason = !actorId ? bt("로그인하면 생성 서버를 사용할 수 있어요.", "Sign in to use image generation.")
     : generation.statusLoading ? bt("생성 서버 준비 상태를 확인 중이에요.", "Checking generation availability.")
       : generation.statusError ?? (!generation.status?.configured
@@ -536,9 +540,10 @@ function LayeredStageWorkspace({ actorId, documentId, projectId, onActivityChang
         <div className="flex flex-wrap gap-2">
           <input ref={fileInputRef} type="file" accept=".psd,.psb,image/png,image/jpeg,image/webp" hidden
             onChange={(event) => { const file = event.target.files?.[0]; if (file) importFile(file); event.currentTarget.value = ""; }} />
-          <button type="button" className={BUTTON} aria-expanded={illustrationOpen} onClick={() => setIllustrationOpen(open => !open)}>
-            {bt("기기에서 작화", "On-device illustration")}
-          </button>
+          <button type="button" className={BUTTON} disabled={illustrationBusy} aria-expanded={panel === "local"}
+            onClick={() => setPanel(panel === "local" ? null : "local")}>{bt("기기에서 작화", "On-device illustration")}</button>
+          <button type="button" className={BUTTON} disabled={illustrationBusy} aria-expanded={panel === "tools"}
+            onClick={() => setPanel(panel === "tools" ? null : "tools")}>{bt("작화 도구 15종", "15 illustration tools")}</button>
           <button type="button" className={BUTTON} disabled={locked} onClick={() => fileInputRef.current?.click()}>
             <FileUp size={16} aria-hidden="true" />{bt("가져오기", "Import")}</button>
           <StudioDetailSection title={bt("내보내기", "Export")} icon={<Download size={16} />} className="border-0">
@@ -550,7 +555,7 @@ function LayeredStageWorkspace({ actorId, documentId, projectId, onActivityChang
               <input ref={sidecarInputRef} data-testid="layered-import-recipe-sidecar-input" type="file" accept=".json,application/json" hidden onChange={(event) => { const f = event.target.files?.[0]; if (f) importRecipeSidecar(f); event.currentTarget.value = ""; }} />
               <button type="button" data-testid="layered-import-recipe-sidecar-btn" className={BUTTON} disabled={locked} onClick={() => sidecarInputRef.current?.click()}>{bt("사이드카 레시피 복원", "Restore recipe sidecar")}</button>
               <LayeredStageCollabAndGuideControls key={JSON.stringify([actorId, sessionRevision, documentIdentity])}
-                actorId={actorId}
+                actorId={actorId} documentIdentity={documentIdentity}
                 doc={doc}
                 moodId={moodId}
                 selectedColorHex={selectedColorHex}
@@ -571,15 +576,10 @@ function LayeredStageWorkspace({ actorId, documentId, projectId, onActivityChang
             buttonClass={BUTTON} onChangeLayout={setBalloonSafeZoneLayout} onSend={sendActiveLayerToControlNet} />
         </div>
       </header>
-      {illustrationOpen && <Suspense fallback={<p role="status">{bt("작화 도구 여는 중…", "Loading illustration tools…")}</p>}>
-        <LocalIllustrationPanel key={JSON.stringify([actorId, sessionRevision, documentIdentity, documentState.revision])}
-          artwork={doc} region={region} locked={locked || Boolean(documentState.storageError)}
-          onApply={layers => documentState.edit(previous => {
-            if (getAuthSessionRevision() !== sessionRevision || getAuthUserId() !== actorId
-              || !documentState.isCurrentDocument(documentIdentity, documentState.revision) || previous !== doc) throw new Error(bt("원고가 바뀌었어요.", "The artwork changed."));
-            return { ...previous, layers: [...layers, ...previous.layers], activeLayerId: layers.find(layer => layer.kind === "raster")?.id ?? previous.activeLayerId };
-          })} />
-      </Suspense>}
+      <LayeredStageIllustrationPanels actorId={actorId} sessionRevision={sessionRevision} session={documentState}
+        panel={panel} region={region} generation={generation} handoffId={handoffId} editorBusy={editorBusy}
+        illustrationBusy={illustrationBusy} onIllustrationBusy={setIllustrationBusy}
+        manuscriptBusy={manuscriptBusy} onManuscriptBusy={setManuscriptBusy} />
       <LayeredStageDocumentTransferControls actorId={actorId} documentState={documentState} locked={locked}
         buttonClass={BUTTON} layerRecipes={layerRecipes} onRestoreRecipes={restoreRecipes}
         incomingPsd={incomingPsd} onDismissPsd={onDismissPsd} onDownloadBlob={download} />

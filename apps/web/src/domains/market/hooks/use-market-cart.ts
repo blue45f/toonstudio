@@ -100,7 +100,9 @@ export function useMarketCart() {
     return true;
   }, [ownerKey]);
 
-  const reason = raw === null ? "storage" : failure?.ownerKey === ownerKey ? failure.reason : null;
+  const lastFailure = failure?.ownerKey === ownerKey ? failure.reason : null;
+  const reason = raw === null ? "storage"
+    : lastFailure === "limit" && resourceIds.length < MARKET_CART_MAX_ITEMS ? null : lastFailure;
   const storageError = reason === "storage"
     ? bt("장바구니를 저장하지 못했어요. 브라우저 저장 공간과 사이트 권한을 확인한 뒤 다시 시도해 주세요.", "Could not save the cart. Check browser storage and site permissions, then try again.")
     : reason === "limit"

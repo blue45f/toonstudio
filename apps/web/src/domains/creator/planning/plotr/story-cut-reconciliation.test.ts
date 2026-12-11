@@ -107,6 +107,25 @@ describe("원문 기반 컷 재분해의 식별자와 편집 보존", () => {
       cameraSide: parsed.cameraSide, cameraMoveCue: parsed.cameraMoveCue, compositionBrief: parsed.compositionBrief });
   });
 
+  it.each(["text", "structured", "missing"] as const)("같은 번호의 원문을 고쳐도 %s 기록의 수동 행동 요약은 보존한다", (sourceType) => {
+    const parse = (script: string) => parseScriptToPlotrCuts({ script, format: "webtoon", inputMode: "script" });
+    const [original, unchanged] = parse("[컷 7] 민지: 기다려.\n[컷 8] 창밖을 본다.");
+    const next = parse("[컷 7] 문이 닫힌다.\n[컷 8] 창밖을 본다.");
+    if (!original || !unchanged) throw new Error("컷 fixture가 필요해요.");
+    const scriptSource = sourceType === "structured"
+      ? { markerNumber: 7, actionSummary: original.actionSummary, dialogues: original.dialogues }
+      : sourceType === "text" ? original.scriptSource : undefined;
+    const generatedImage = image("old");
+    const edited = { ...original, scriptSource, actionSummary: "작가가 고친 행동", generatedImage };
+    const [result, preserved] = reconcileStoryCuts([edited, { ...unchanged, referenceCutIds: [edited.id] }], next);
+    expect(result).toMatchObject({ actionSummary: edited.actionSummary, sourceImages: [generatedImage], renderReady: false });
+    expect(result?.generatedImage).toBeUndefined();
+    expect(preserved?.referenceCutIds).toEqual([edited.id]);
+    if (scriptSource) {
+      expect(reconcileStoryCuts([{ ...original, scriptSource }, unchanged], next)[0]?.actionSummary).toBe("문이 닫힌다.");
+    }
+  });
+
   it("텍스트형 옛 컷의 카메라를 파싱값으로 확인할 수 없으면 기존 값을 유지한다", () => {
     const [original] = parseScriptToPlotrCuts({ script: "[컷 2] 하늘을 본다.\n민지: 여기야.", format: "webtoon", inputMode: "script" });
     const [parsed] = parseScriptToPlotrCuts({ script: "[컷 2] 손목이 떨린다.\n준: 저기야.", format: "ai-drama", inputMode: "script" });

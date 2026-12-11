@@ -12,6 +12,7 @@ export interface EasyComicPdfPage {
 }
 export interface EasyComicPdfOptions {
   readonly canAccess: () => boolean;
+  readonly assetDataUrls?: Readonly<Record<string, string>>;
   readonly signal?: AbortSignal;
   readonly rasterize?: (page: EasyComicPdfPage, signal?: AbortSignal) => Promise<PdfJpegPage>;
 }
@@ -23,12 +24,12 @@ function assertActive(options: EasyComicPdfOptions): void {
 }
 
 /** 한 컷을 한 페이지로 담아 긴 세로 원고를 종이 한 장 크기로 줄이지 않는다. */
-export function createEasyComicPdfPages(project: EasyComicProject): readonly EasyComicPdfPage[] {
+export function createEasyComicPdfPages(project: EasyComicProject, assetDataUrls: Readonly<Record<string, string>> = {}): readonly EasyComicPdfPage[] {
   const validated = validateEasyComicProject(project);
   const format = getEasyComicFormat(validated.formatId);
   return validated.panels.map((panel, index) => ({
     panelId: panel.id, index, width: format.panelWidth * 2, height: format.panelHeight * 2,
-    svg: renderComicPanelSvg(panel, validated.characters, validated.formatId, index + 1),
+    svg: renderComicPanelSvg(panel, validated.characters, validated.formatId, index + 1, { assetDataUrls }),
   }));
 }
 
@@ -78,7 +79,7 @@ async function rasterizePage(page: EasyComicPdfPage, signal?: AbortSignal): Prom
 /** 기존 PDF 라이터를 요청 시에만 읽는다. 렌더 실패 시 일부 컷만 담은 파일을 내보내지 않는다. */
 export async function renderEasyComicPdf(project: EasyComicProject, options: EasyComicPdfOptions): Promise<PdfRenderResult> {
   assertActive(options);
-  const descriptors = createEasyComicPdfPages(project);
+  const descriptors = createEasyComicPdfPages(project, options.assetDataUrls);
   const { buildPdfFromJpegPages, pdfExportFileName } = await import("../export/studio-pdf-export");
   assertActive(options);
   const pages: PdfJpegPage[] = [];

@@ -36,6 +36,11 @@ export type IllustrationFalQueryResult =
   | { readonly state: "completed"; readonly receipt: IllustrationFalReceiptRow; readonly result: IllustrationGenerationResult; readonly assertReceiptCurrent: () => void }
   | { readonly state: "queued" | "running" | "failed" | "cancelled" | "not-found"; readonly receipt: IllustrationFalReceiptRow };
 
+export interface IllustrationFalCancelResult {
+  readonly state: "cancelled" | "requested" | "completed" | "not-found";
+  readonly receipt: IllustrationFalReceiptRow;
+}
+
 interface RecoveryContext {
   readonly scope: IllustrationFalScopeGuard;
   readonly snapshot: IllustrationFalReceiptSnapshot;
@@ -132,6 +137,7 @@ export async function queryIllustrationFalReceipt(
     const completed = readStoredIllustrationFalReceipt(snapshot.storage, input.actorId, operationId);
     const assertReceiptCurrent = () => {
       if (completed.receipt.requestId !== requestId || completed.receipt.accountScope !== input.accountScope
+        || completed.receipt.modelId !== snapshot.receipt.modelId || completed.receipt.state !== "submitted"
         || completed.receipt.fingerprint !== snapshot.receipt.fingerprint || completed.receipt.recoveryState !== "completed"
         || completed.storage.getItem(completed.key) !== completed.raw) {
         throw new IllustrationFalQueueError("receipt-conflict", "접수 기록이 바뀌었어요. 현재 기록에서 결과를 다시 조회해 주세요.");
@@ -156,7 +162,7 @@ export async function cancelIllustrationFalReceipt(
   input: IllustrationFalRecoveryScope,
   target: Pick<IllustrationFalReceiptRow, "operationId" | "modelId" | "requestId">,
   deps: IllustrationFalRecoveryDependencies = {},
-): Promise<void> {
+): Promise<IllustrationFalCancelResult> {
   const context = startRecovery({ ...input, sessionRevision: input.sessionRevision ?? getAuthSessionRevision() }, target.operationId, deps);
   const { scope, snapshot, requestId } = context;
   try {
@@ -164,7 +170,14 @@ export async function cancelIllustrationFalReceipt(
     if (target.requestId !== requestId || target.modelId !== receipt.modelId) {
       throw new IllustrationFalQueueError("receipt-conflict", "접수 기록이 바뀌었어요. 현재 요청 ID를 확인해 주세요.");
     }
-    if (!canCancelIllustrationFalReceipt(receipt)) return;
+    if (!canCancelIllustrationFalReceipt(receipt)) {
+      const previous = receipt.recoveryState;
+      if (previous === "cancelled" || previous === "completed" || previous === "not-found" || previous === "cancel-requested") {
+        return { state: previous === "cancel-requested" ? "requested" : previous,
+          receipt: illustrationFalReceiptRow(receipt, input.accountScope) };
+      }
+      throw new IllustrationFalQueueError("previous-request-failed", "이미 종료된 요청은 다시 취소할 수 없어요.");
+    }
 
     const cancelUrl = illustrationFalQueueUrl(receipt.modelId, requestId, "result") + "/cancel";
     const fetchImpl: IllustrationFalFetch = async (url, init) => {
@@ -184,7 +197,8 @@ export async function cancelIllustrationFalReceipt(
     if (!outcome.ok) {
       throw new IllustrationFalQueueError(outcome.code, "fal 취소 결과를 확인하지 못했어요. 기존 결과 조회로 상태를 확인해 주세요.");
     }
-    recordIllustrationFalRecoveryState(snapshot, outcome.data === "requested" ? "cancel-requested" : outcome.data, scope);
+    const recorded = recordIllustrationFalRecoveryState(snapshot, outcome.data === "requested" ? "cancel-requested" : outcome.data, scope);
+    return { state: outcome.data, receipt: illustrationFalReceiptRow(recorded, input.accountScope) };
   } catch (error) { scope.assertCurrent(); throw error; }
   finally { scope.dispose(); }
 }

@@ -7,6 +7,7 @@ import {
   SITEMAP_DIRECTORY_ENTRIES,
   SITEMAP_EXTENDED_DESTINATION_GROUPS,
 } from "./site-directory-data";
+import { filterSiteDirectory } from "./site-directory-search";
 
 import {
   SITE_NAVIGATION_GROUPS,
@@ -76,6 +77,7 @@ const LEGACY_CROSS_DOMAIN_ALIASES = new Map([
 const NESTED_USER_FACING_DESTINATIONS = [
   "/learn",
   "/learn/contract-checklist",
+  "/learn/direction",
   "/learn/glossary",
   "/learn/records",
   "/learn/studio",
@@ -158,6 +160,15 @@ describe("site directory experience contracts", () => {
     ]);
 
     expect([...expectedDestinations].filter((href) => !directoryPaths.has(href)), `missing public directory destinations: ${[...expectedDestinations].filter((href) => !directoryPaths.has(href)).join(", ")}`).toEqual([]);
+  });
+
+  it("학습·기획의 컷 연출 실습을 한국어와 영어로 검색해 바로 연다", () => {
+    const learning = SITEMAP_EXTENDED_DESTINATION_GROUPS.find((group) => group.id === "learning-planning");
+    expect(learning?.items.map((item) => item.href)).toContain("/learn/direction");
+    for (const query of ["컷 연출 실습", "앵글 스크롤", "Panel direction practice", "camera angles"]) {
+      const results = filterSiteDirectory(SITEMAP_DIRECTORY_ENTRIES, query, { purpose: "learn" });
+      expect(results[0]?.href, query).toBe("/learn/direction");
+    }
   });
 
   it("keeps the first directory layer creator-first without losing discovery paths", () => {

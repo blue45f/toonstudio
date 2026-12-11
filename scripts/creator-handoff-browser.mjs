@@ -39,6 +39,7 @@ if (selectedTheme && !themes.includes(selectedTheme)) throw new Error("THEME은 
 const required = [fixtureFile, join(root, "apps/web/vite.config.ts"),
   join(root, "apps/web/src/domains/creator/planning/plotr/story-manuscript-pdf.ts"),
   join(root, "e2e/fixtures/creator-handoff-browser-tracking.ts"),
+  join(root, "e2e/fixtures/creator-handoff-browser-webm.ts"),
   join(root, "apps/web/src/domains/creator/generative/creative-tools/CreativeMaskMovement.tsx"),
   join(root, "apps/web/src/domains/creator/generative/creative-tools/creative-video-mask-motion.ts"),
   join(root, "apps/web/src/domains/creator/generative/creative-tools/creative-video-mask-tracking.ts"),
@@ -96,7 +97,7 @@ async function timeout(promise, message, milliseconds = 30000) {
 }
 
 function installObservation() {
-  const workers = []; const encoders = []; const bitmaps = []; let sequence = 0;
+  const workers = []; const encoders = []; const decoders = []; const bitmaps = []; let sequence = 0;
   const libraryRequests = []; const libraryLifecycle = [];
   const documentId = crypto.randomUUID();
   const stamp = () => ({ at: Date.now(), readyState: document.readyState, visibility: document.visibilityState });
@@ -141,6 +142,12 @@ function installObservation() {
       constructor(options) { super(options); encoders.push(this); }
     };
   }
+  if (typeof window.VideoDecoder === "function") {
+    const NativeDecoder = window.VideoDecoder;
+    window.VideoDecoder = class extends NativeDecoder {
+      constructor(options) { super(options); decoders.push(this); }
+    };
+  }
   if (typeof window.createImageBitmap === "function") {
     const nativeBitmap = window.createImageBitmap.bind(window);
     window.createImageBitmap = (...args) => nativeBitmap(...args).then((bitmap) => {
@@ -149,7 +156,8 @@ function installObservation() {
     });
   }
   window.creatorHandoffObservation = { library: () => ({ documentId, requests: libraryRequests, lifecycle: libraryLifecycle }), snapshot: () => ({
-    workers: workers.map((worker) => ({ ...worker })), encoders: encoders.map((encoder) => ({ state: encoder.state })), bitmaps: bitmaps.map((bitmap) => ({ ...bitmap })),
+    workers: workers.map((worker) => ({ ...worker })), encoders: encoders.map((encoder) => ({ state: encoder.state })),
+    decoders: decoders.map((decoder) => ({ state: decoder.state })), bitmaps: bitmaps.map((bitmap) => ({ ...bitmap })),
     nativeWorker: true, nativeVideoEncoder: typeof window.VideoEncoder === "function",
   }) };
 }
@@ -607,7 +615,11 @@ async function runProfile(profile) {
       await page.mouse.up();
       await button("영역 이동 설정").click();
       await button("이 기기에서 이동 추적").click();
-      const score = await ui.getByText(/최저 일치 점수/).innerText({ timeout: 70000 });
+      const scoreNotice = ui.getByText(/최저 일치 점수/);
+      const trackingError = ui.getByRole("alert").first();
+      await scoreNotice.or(trackingError).first().waitFor({ timeout: 70000 });
+      if (await trackingError.isVisible()) throw new Error(`이동 추적 실패: ${await trackingError.innerText()}`);
+      const score = await scoreNotice.innerText();
       const positions = await ui.locator("select option:not(:disabled)").evaluateAll((nodes) => nodes.map((node) => Number(node.value)));
       await button("영상 마스크 만들기").click();
       await page.waitForFunction(() => window.creatorHandoffBrowser.hasUiMask(), undefined, { timeout: 90000 });
@@ -629,7 +641,9 @@ async function runProfile(profile) {
     });
     await step("codec-resource-cleanup", async () => {
       const details = await page.evaluate(() => window.creatorHandoffObservation.snapshot());
-      return { ...details, passed: details.encoders.length >= 3 && details.encoders.every((encoder) => encoder.state === "closed") && details.bitmaps.length > 0 && details.bitmaps.every((bitmap) => bitmap.closed)
+      return { ...details, passed: details.encoders.length >= 3 && details.encoders.every((encoder) => encoder.state === "closed")
+        && details.decoders.length >= 3 && details.decoders.every((decoder) => decoder.state === "closed")
+        && details.bitmaps.length > 0 && details.bitmaps.every((bitmap) => bitmap.closed)
         && details.workers.filter((worker) => worker.url.includes("pdf.worker")).every((worker) => worker.terminated) };
     });
     await step("page-layer-proposal-apply", async () => {

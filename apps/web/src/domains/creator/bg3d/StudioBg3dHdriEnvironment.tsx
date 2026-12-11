@@ -22,6 +22,8 @@ export interface StudioBg3dHdriEnvironmentProps {
   readonly enabled?: boolean;
   /** 투명 배경 모드에서는 IBL 조명만 유지하고 scene.background에는 HDRI를 붙이지 않는다. */
   readonly transparentBackground?: boolean;
+  /** 정본 단색 배경이 보이는 배경을 맡을 때도 HDRI 환경 조명은 유지한다. */
+  readonly backgroundVisible?: boolean;
 }
 
 /**
@@ -37,6 +39,7 @@ export function StudioBg3dHdriEnvironment({
   fileTier = "2k",
   enabled = true,
   transparentBackground = false,
+  backgroundVisible = true,
 }: StudioBg3dHdriEnvironmentProps) {
   const scene = useThree((state) => state.scene);
   const gl = useThree((state) => state.gl);
@@ -48,7 +51,7 @@ export function StudioBg3dHdriEnvironment({
   const asset =
     enabled && settings.source === "hdri" ? getStudioBg3dHdriEnvironmentAsset(settings.assetId) : undefined;
   const url = asset ? resolveStudioBg3dHdriEnvironmentLocalUrl(asset, fileTier) : null;
-  const useAsBackground = settings.useAsBackground && !transparentBackground;
+  const useAsBackground = settings.useAsBackground && !transparentBackground && backgroundVisible;
 
   useEffect(() => {
     if (!("isWebGLRenderer" in gl) || gl.isWebGLRenderer !== true) return undefined;

@@ -35,6 +35,8 @@ export interface CreativeImageRequest {
   readonly operation: CreativeImageOperation;
   readonly prompt: string;
   readonly sourceDataUrl?: string;
+  /** 브라우저 합성에만 쓰는 원본 크기의 이진 PNG. 흰색으로 선택한 부분만 교체한다. */
+  readonly regionMaskDataUrl?: string;
   readonly references: readonly CreativeImageReference[];
   readonly size: StudioAiImageSize;
   readonly batchCount: number;
@@ -133,6 +135,13 @@ export function validateCreativeImageRequest(request: CreativeImageRequest): voi
     }
   }
   if (request.sourceDataUrl) inspectDataUrl(request.sourceDataUrl);
+  if (request.regionMaskDataUrl !== undefined) {
+    if (request.operation === "generate" || typeof request.regionMaskDataUrl !== "string"
+      || !request.regionMaskDataUrl.startsWith("data:image/png;base64,")) {
+      throw new Error(t("원본에서 수정할 영역을 선택해 주세요.", "Select an area on the source to edit."));
+    }
+    inspectDataUrl(request.regionMaskDataUrl);
+  }
   const seen = new Set<string>();
   for (const reference of request.references) {
     if (typeof reference.id !== "string" || seen.has(reference.id)
@@ -270,10 +279,24 @@ export function createCreativeImageRunner(dependencies: CreativeImageEngineDepen
         })) {
         throw new Error(t("AI 설정에서 사용할 이미지 연결을 선택해 주세요.", "Choose an image connection in AI settings."));
       }
-      const prompt = prepareCreativeImagePrompt(snapshot);
+      let prompt = prepareCreativeImagePrompt(snapshot);
       // 모든 입력을 먼저 검사한다. 잘못된 뒤쪽 참조 때문에 앞선 유료 요청만 발생하지 않게 한다.
-      const inputs = [...(snapshot.sourceDataUrl ? [snapshot.sourceDataUrl] : []), ...snapshot.references.map((reference) => reference.dataUrl)];
-      for (const input of inputs) { active(); await inspectCreativeImagePixels(input, signal, dependencies.decode); active(); }
+      const sourceSize = snapshot.sourceDataUrl
+        ? await inspectCreativeImagePixels(snapshot.sourceDataUrl, signal, dependencies.decode) : undefined;
+      active();
+      for (const input of snapshot.references) {
+        await inspectCreativeImagePixels(input.dataUrl, signal, dependencies.decode);
+        active();
+      }
+      const regionTools = snapshot.regionMaskDataUrl ? await import("./creative-region") : undefined;
+      active();
+      const region = regionTools && snapshot.sourceDataUrl && sourceSize && snapshot.regionMaskDataUrl
+        ? await regionTools.prepareCreativeRegion(snapshot.sourceDataUrl, snapshot.regionMaskDataUrl, sourceSize, signal)
+        : undefined;
+      if (region && regionTools) prompt += "\n\n" + regionTools.creativeRegionDirection(region);
+      if (prompt.length > 10_000) {
+        throw new Error(t("보관 가능한 길이에 맞춰 지시나 브랜드 규칙을 줄여 주세요.", "Shorten the instructions or brand rules so the full prompt can be saved."));
+      }
       for (let index = 0; index < snapshot.batchCount; index += 1) {
         active();
         const response = snapshot.operation === "generate"
@@ -283,7 +306,14 @@ export function createCreativeImageRunner(dependencies: CreativeImageEngineDepen
           : await edit(selectedSettings, snapshot.sourceDataUrl ?? "", prompt, { signal });
         active();
         if (!response.ok) throw new Error(response.error);
-        const pixels = await inspectCreativeImagePixels(response.data.dataUrl, signal, dependencies.decode);
+        let dataUrl = response.data.dataUrl;
+        let pixels = await inspectCreativeImagePixels(dataUrl, signal, dependencies.decode);
+        active();
+        if (region && regionTools) {
+          dataUrl = await regionTools.compositeCreativeRegion(region, { ...pixels, dataUrl }, signal);
+          active();
+          pixels = await inspectCreativeImagePixels(dataUrl, signal, dependencies.decode);
+        }
         active();
         const id = nextId();
         const createdAt = now();
@@ -291,7 +321,7 @@ export function createCreativeImageRunner(dependencies: CreativeImageEngineDepen
           throw new Error(t("결과 식별자와 생성 시간을 확인하지 못했어요.", "The result identifier or timestamp is invalid."));
         }
         const result: CreativeImageResult = {
-          id, dataUrl: response.data.dataUrl, prompt, userPrompt: snapshot.prompt, operation: snapshot.operation,
+          id, dataUrl, prompt, userPrompt: snapshot.prompt, operation: snapshot.operation,
           model: selectedSettings.imageModel,
           createdAt, width: pixels.width, height: pixels.height,
         };

@@ -14,6 +14,7 @@ import { useI18n } from "@/shared/lib/i18n";
 
 import { MotionBranchingPlotTab } from "./MotionBranchingPlotTab";
 import { MotionDubbingCueSheetTab } from "./MotionDubbingCueSheetTab";
+import type { DubbingTranslations } from "./motion-dubbing-translation";
 import {
   createDubbingVoicePreviewController,
   type DubbingPreviewControllerSnapshot,
@@ -104,13 +105,23 @@ export function MotionInteractiveDirectorPanel(
   );
 
   const audioPlan = useMemo(() => matchEpisodeAudioMoods(effectiveEpisode), [effectiveEpisode]);
+  const [localized, setLocalized] = useState<{
+    readonly episode: MotionEpisode;
+    readonly translations: DubbingTranslations;
+  } | null>(null);
+  const translations = localized?.episode === effectiveEpisode ? localized.translations : undefined;
+  if (localized && !translations) setLocalized(null);
+  useEffect(() => () => {
+    if (previewController.getSnapshot().status === "playing") previewController.stop();
+  }, [effectiveEpisode, previewController]);
   const dubbingPack = useMemo(
     () =>
       buildMultilingualDubbingPack(effectiveEpisode, {
         voiceToneOverride: voiceToneOverride === "auto" ? null : voiceToneOverride,
         rateMultiplier,
+        translations,
       }),
-    [effectiveEpisode, voiceToneOverride, rateMultiplier],
+    [effectiveEpisode, voiceToneOverride, rateMultiplier, translations],
   );
 
   const [graphState, setGraphState] = useState<{
@@ -481,6 +492,13 @@ export function MotionInteractiveDirectorPanel(
             dubbingPack={dubbingPack}
             previewSnapshot={previewSnapshot}
             btnClass={INTERACTIVE_BTN_BASE}
+            onTranslate={(locale, lines) => {
+              previewController.stop();
+              const next = { ...translations };
+              if (lines) next[locale] = lines;
+              else delete next[locale];
+              setLocalized({ episode: effectiveEpisode, translations: next });
+            }}
             onChangeLocale={(nextLocale) => {
               previewController.stop();
               setDubbingLocale(nextLocale);

@@ -20,6 +20,7 @@ const panoramaComponentSource = readFileSync(
   new URL("./StudioBg3dScenePanorama.tsx", import.meta.url),
   "utf8",
 );
+const environmentSource = readFileSync(new URL("./StudioBg3dSceneEnvironment.tsx", import.meta.url), "utf8");
 const panoramaSource = readFileSync(
   new URL("./studio-bg3d-procedural-panorama.ts", import.meta.url),
   "utf8",
@@ -42,11 +43,16 @@ describe("Studio BG3D procedural panorama integration boundary", () => {
     const tabTypeEnd = background3dSource.indexOf(";", tabTypeStart);
     const tabType = background3dSource.slice(tabTypeStart, tabTypeEnd);
 
-    expect(background3dSource).toContain("<StudioBg3dScenePanorama");
-    expect(background3dSource).toContain("<StudioBg3dCaptureEnvironmentAuthority intent={createStudioBg3dCaptureEnvironmentIntent(");
-    expect(background3dSource).toContain('fileTier={hdriFileTier} enabled={immersiveStagePlan?.mode !== "immersive-ar"}');
+    expect(background3dSource).toContain("<StudioBg3dSceneEnvironment intent={createStudioBg3dCaptureEnvironmentIntent(");
+    expect(environmentSource).toContain("<StudioBg3dCaptureEnvironmentAuthority intent={intent}>");
+    expect(environmentSource).toContain("<StudioBg3dScenePanorama");
+    expect(environmentSource).toContain("fileTier={intent.fileTier} enabled={!intent.immersiveAr}");
     expect(panoramaComponentSource).toContain("[backgroundOwner, environmentOwner, invalidate, presetId, rotationDegrees, scene]");
-    expect(background3dSource).toContain('backgroundOwner={hdriEnvironmentActive && renderedEnvironmentSettings.useAsBackground ? "hdri" : "panorama"}');
+    expect(background3dSource).toContain("backplate: renderedBackgroundSettings.backplate, backplateColor: renderedBackgroundSettings.color");
+    expect(environmentSource).toContain('environmentOwner={intent.environment === "hdri" ? "hdri" : "panorama"}');
+    expect(environmentSource).toContain('backgroundOwner={intent.background === "none" ? "panorama" : intent.background}');
+    expect(environmentSource).toContain('<StudioBg3dSolidBackground color={intent.backgroundColor} />');
+    expect(background3dSource).toContain('renderedBackgroundSettings.mode === "color" ? renderedBackgroundSettings.color : undefined');
     expect(panoramaComponentSource).toContain('ownsBackground: backgroundOwner === "panorama"');
     expect(viewStart).toBeGreaterThanOrEqual(0);
     expect(viewEnd).toBeGreaterThan(viewStart);

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { IncomingGeneratedVideo } from "./GeneratedClipEditor";
+import type { IncomingBoardImage } from "./creative-workspace/creative-board-handoff";
 import { MotionProductionPanel } from "./MotionProductionPanel";
 import { MotionWorkflowPanel } from "./MotionWorkflowPanel";
 import type { MotionWorkflowRequest } from "./motion-workflow-editor";
@@ -11,6 +12,8 @@ interface Props {
   readonly projectId: string;
   readonly image: string | null;
   readonly onGenerated: (value: IncomingGeneratedVideo) => void;
+  readonly onBoard?: (value: IncomingBoardImage) => void;
+  readonly boardPending?: boolean;
   readonly preparation?: MotionWorkflowRequest & { readonly ownerId: string; readonly projectId: string };
 }
 type WorkspaceTab = "production" | "workflow";
@@ -19,7 +22,7 @@ type WorkspaceTab = "production" | "workflow";
 export function MotionProductionWorkspace(props: Props) {
   return <MotionProductionRuntimeProvider ownerId={props.ownerId} projectId={props.projectId}><MotionProductionWorkspaceSession key={JSON.stringify([props.ownerId, props.projectId])} {...props} /></MotionProductionRuntimeProvider>;
 }
-function MotionProductionWorkspaceSession({ ownerId, projectId, image, onGenerated, preparation }: Props) {
+function MotionProductionWorkspaceSession({ ownerId, projectId, image, onGenerated, onBoard, boardPending, preparation }: Props) {
   const t = useBilingual("studio.motion.workspace"); const id = useId();
   const [tab, setTab] = useState<WorkspaceTab>("production");
   const [request, setRequest] = useState<MotionWorkflowRequest>();
@@ -53,7 +56,7 @@ function MotionProductionWorkspaceSession({ ownerId, projectId, image, onGenerat
       </button>)}
     </div>
     <div ref={workbench} role="tabpanel" id={id + "-panel-production"} aria-labelledby={id + "-tab-production"} hidden={tab !== "production"} tabIndex={-1} className="min-w-0 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
-      <MotionProductionPanel ownerId={ownerId} projectId={projectId} image={image} onGenerated={onGenerated} workflowRequest={request} />
+      <MotionProductionPanel ownerId={ownerId} projectId={projectId} image={image} onGenerated={onGenerated} onBoard={onBoard} boardPending={boardPending} workflowRequest={request} />
     </div>
     <div role="tabpanel" id={id + "-panel-workflow"} aria-labelledby={id + "-tab-workflow"} hidden={tab !== "workflow"} className="min-w-0">
       <MotionWorkflowPanel ownerId={ownerId} projectId={projectId} onGenerated={onGenerated} onPrepare={(next) => {

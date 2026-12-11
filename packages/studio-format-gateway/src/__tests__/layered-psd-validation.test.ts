@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -10,6 +12,7 @@ import {
   type LayeredPsdNodeInput,
   type LayeredPsdRasterInput,
 } from "../layered-psd-roundtrip";
+import { REFERENCE_SRGB_ICC } from "../layered-psd-srgb";
 
 function raster(
   id: string,
@@ -107,6 +110,7 @@ function fixture(
     records?: readonly FixtureRecord[];
     channels?: number;
     positiveLayerCount?: boolean;
+    globalMaskField?: readonly number[];
   } = {},
 ) {
   const psb = options.psb ?? false;
@@ -185,7 +189,7 @@ function fixture(
   const mask = new FixtureBytes();
   mask.length(layer.values.length, psb);
   mask.append(layer.values);
-  mask.u32(0);
+  mask.append(options.globalMaskField ?? [0, 0, 0, 0]);
   const file = new FixtureBytes();
   file.tag("8BPS");
   file.u16(psb ? 2 : 1);
@@ -324,6 +328,55 @@ describe("레이어 합성의 투명도·폴더·표시 순서", () => {
 });
 
 describe("이미지 리소스와 색상 프로필", () => {
+  function referenceProfile() {
+    const bytes = Uint8Array.from(atob(REFERENCE_SRGB_ICC), (c) => c.charCodeAt(0));
+    // 외부 편집기에서 생성한 672바이트 원본의 시각 정규화 해시와 독립 대조한다.
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe(
+      "c958f7e7ba93f003ec3f8f3623cfa4377c401334e09f463f6cc55189cc4c9cfc"
+    );
+    const date = new DataView(bytes.buffer, 24, 12);
+    [2024, 2, 29, 23, 59, 58].forEach((value, i) => date.setUint16(2 * i, value));
+    return bytes;
+  }
+  it("검증된 내장 sRGB PSD의 RLE와 전역 마스크 필드 전체 생략을 읽는다", () => {
+    const profile = resource(1039, [...referenceProfile()]);
+    const original = decodeLayeredPsdOrPsb(fixture({ rle: true }).bytes);
+    for (const globalMaskField of [[], [0, 0, 0, 0]]) {
+      const bytes = withResources(fixture({ rle: true, globalMaskField }).bytes, profile);
+      expect(decodeLayeredPsdOrPsb(bytes)).toEqual(original);
+    }
+  });
+  it("같은 이름의 다른 프로필·잘못된 시각·길이와 PSB, untagged를 계속 거절한다", () => {
+    const profile = referenceProfile();
+    for (const offset of [0, 16, 25, 30, 36, 128, 480, 552, 671]) {
+      const modified = profile.slice();
+      modified[offset] = modified[offset]! ^ 1;
+      expect(() => decodeLayeredPsdOrPsb(
+        withResources(fixture().bytes, resource(1039, [...modified]))
+      )).toThrow(/ICC 색상 프로필/);
+    }
+    const tag = resource(1039, [...profile]);
+    expect(() => decodeLayeredPsdOrPsb(withResources(
+      fixture().bytes, resource(1039, [...profile.slice(0, -1)])
+    ))).toThrow(/ICC 색상 프로필/);
+    expect(() => decodeLayeredPsdOrPsb(withResources(
+      fixture({ psb: true }).bytes, tag
+    ))).toThrow(/ICC 색상 프로필/);
+    expect(() => decodeLayeredPsdOrPsb(withResources(
+      fixture().bytes, [...tag, ...resource(1041, [1])]
+    ))).toThrow(/프로필을 해제/);
+  });
+  it("잘린 길이와 실제 전역 마스크, 일반 파일의 필드 누락은 허용하지 않는다", () => {
+    const tag = resource(1039, [...referenceProfile()]);
+    for (const globalMaskField of [[0], [0, 0], [0, 0, 0], [0, 0, 0, 1, 255]]) {
+      expect(() => decodeLayeredPsdOrPsb(
+        withResources(fixture({ globalMaskField }).bytes, tag)
+      )).toThrow(/구획|전역 레이어 마스크/);
+    }
+    expect(() => decodeLayeredPsdOrPsb(fixture({ globalMaskField: [] }).bytes)).toThrow(/구획/);
+    const bytes = withResources(fixture({ rle: true, globalMaskField: [] }).bytes, tag);
+    expect(() => decodeLayeredPsdOrPsb(bytes.subarray(0, -1))).toThrow();
+  });
   it("ICC와 의도적 untagged 지시를 조용히 제거하지 않고 거절한다", () => {
     const profile = new Uint8Array(132);
     new DataView(profile.buffer).setUint32(0, profile.length, false);

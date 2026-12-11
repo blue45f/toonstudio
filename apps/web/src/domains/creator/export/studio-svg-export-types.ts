@@ -68,6 +68,7 @@ export interface SvgTextElLike extends SvgElMeta, SkewFields {
   font?: string;
   stroke?: string;
   strokeWidth?: number;
+  paintOrder?: "fill" | "stroke";
   letterSpacing?: number;
   lineHeight?: number;
   vertical?: boolean;

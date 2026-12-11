@@ -38,7 +38,7 @@ const ALLOWED_OPTIONS: Record<CreativeOperation, readonly string[]> = {
   "video-reference": ["durationSec", "aspect", "resolution", "generateAudio"],
   "video-frames": ["durationSec", "aspect", "resolution", "generateAudio", "seed"],
   "video-extend": ["durationSec"],
-  avatar: [],
+  "avatar": [],
   "video-lipsync": [],
   "visual-prompt": [],
   "video-inpaint": ["frameRate", "numFrames", "videoStrength", "generateAudio", "seed"],

@@ -115,9 +115,15 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 11
   const typecheck = ci.slice(start, end);
   const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(typecheck, /^ {4}runs-on: ubuntu-24\.04$/mu);
-  assert.match(typecheck, /if \[\[ "\$GITHUB_EVENT_NAME" == push && "\$GITHUB_REF" == refs\/heads\/main \]\]; then/u);
+  const resumePolicy = typecheck.match(/^ {10}RESUME_TYPECHECK: >-\n((?: {12}[^\n]+\n)+)/mu)?.[1];
+  assert.equal(resumePolicy?.trim().replace(/\s+/gu, " "), [
+    "${{ (github.event_name == 'push' && github.ref == 'refs/heads/main')",
+    "|| (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}",
+  ].join(" "));
+  assert.match(typecheck, /if \[\[ "\$RESUME_TYPECHECK" == true \]\]; then/u);
   assert.match(typecheck, /timeout --kill-after=15s 80m pnpm run typecheck \|\| \{/u);
   assert.match(typecheck, /exit "\$result"\n {12}\}\n {10}else\n {12}pnpm run typecheck\n {10}fi\n {10}pnpm run typecheck:cloudflare-realtime\n/u);
+  assert.match(typecheck, /if: failure\(\) && steps\.application-typecheck\.outputs\.resume_available == 'true'/u);
   assert.match(typecheck, /- name: Enforce type-coverage ratchet \(typed identifier floor\)\n {8}run: pnpm run check:type-coverage\n/u);
   assert(typecheck.indexOf("pnpm run check:type-coverage") > typecheck.indexOf("pnpm run typecheck:cloudflare-realtime"));
   assert.equal(packageJson.scripts["check:type-coverage"], "type-coverage --at-least 95");
@@ -125,6 +131,8 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 11
   assert.doesNotMatch(typecheck, /continue-on-error|\|\|\s*true|set\s+\+e|--passWithNoTests/u);
   assert.match(typecheck, /^ {4}timeout-minutes: 110$/mu);
   assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'$/mu);
+  assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'$/mu);
+  assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'$/mu);
 });
 
 test("KAN-34 판정·종료 회귀를 설치 전 필수 Core 작업에 연결한다", () => {

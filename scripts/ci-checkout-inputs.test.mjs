@@ -301,6 +301,16 @@ test("편집 하네스는 전체 타입 검사에서 import하는 환경 JSON을
   }
 });
 
+test("ToonStudio 통합 검사는 Vitest 설정과 Vello 브라우저 모듈을 체크아웃한다", async () => {
+  const workflow = parse(await fs.readFile(path.join(root, ".github/workflows/toonstudio-integration.yml"), "utf8"));
+  const checkout = workflow.jobs.validate.steps.find((step) => step.name === "Checkout focused source tree");
+  assert(checkout, "통합 검증 체크아웃 단계가 있어야 합니다.");
+  const directories = checkout.with["sparse-checkout"].trim().split("\n");
+  for (const directory of ["apps/web/config", "crates/studio-engine-vello/pkg", "crates/studio-engine-vello/pkg-gpu"]) {
+    assert(directories.includes(directory), directory);
+  }
+});
+
 test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디오 캐릭터 원본과 미리보기를 최초 체크아웃한다", async () => {
   const workflow = await fs.readFile(path.join(root, ".github/workflows/toonstudio-session-goals.yml"), "utf8");
   const job = parse(workflow).jobs["focused-validation"];

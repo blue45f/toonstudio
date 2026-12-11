@@ -378,7 +378,12 @@ describe("Studio BG3D shot UI integration boundary", () => {
       transition.indexOf("api.applyView(input.view)"),
     );
     expect(source).toContain("onReady={h.dollyZoom?.onViewportReady ?? handleViewportReady}");
-    expect(source).toContain("pendingCameraRef: h.pendingInitialCameraRef, onViewportReady: h.handleViewportReady");
+    const handoff = source.slice(source.indexOf("pendingCameraRef: h.pendingInitialCameraRef, onViewportReady: (api) => {"));
+    expectInOrder(handoff, [
+      "pendingCameraRef: h.pendingInitialCameraRef, onViewportReady: (api) => {",
+      "if (api !== h.viewportApiRef.current) h.cameraNavigation?.controller.endPan(true)",
+      "h.handleViewportReady(api)",
+    ]);
     const dollyReady = dollyZoomSource.slice(dollyZoomSource.indexOf("const onViewportReady = useCallback("));
     expectInOrder(dollyReady, [
       "if (api !== live.current.viewportRef.current) controller.cancel()",

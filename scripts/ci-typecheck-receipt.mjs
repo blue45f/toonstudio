@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -9,6 +9,11 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SHA = /^[a-f0-9]{40}$/u;
 const POSITIVE = /^[1-9][0-9]*$/u;
 const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
+const MANUSCRIPT_ART_ROOT = "apps/web/src/shared/components/manuscript/art";
+const GENERATED_TYPE_INPUTS = new Set([
+  "inline/draw.generated.tsx", "inline/story-board.generated.tsx",
+  "manuscript-art-catalog.generated.ts", "manuscript-art-labels.generated.ts",
+].map((path) => `${MANUSCRIPT_ART_ROOT}/${path}`));
 export const WORKFLOW_PATH = ".github/workflows/ci.yml";
 export const CANONICAL_COMMANDS = Object.freeze([
   "pnpm run typecheck", "pnpm run typecheck:cloudflare-realtime", "pnpm run check:type-coverage",
@@ -28,6 +33,11 @@ function validateFingerprint(value) {
   const { source, runtime, canonical } = value;
   requireValue(source && REPOSITORY.test(source.repository) && SHA.test(source.sha) && SHA.test(source.tree), "저장소·SHA·tree 입력이 올바르지 않습니다.");
   requireValue(source.extraInputsClean === true, "추적되지 않은 타입 검사 입력 확인이 없습니다.");
+  const generated = source.generatedInputs;
+  requireValue(Array.isArray(generated) && generated.every((entry, index) =>
+    entry && GENERATED_TYPE_INPUTS.has(entry.path) && typeof entry.sha256 === "string"
+    && /^[a-f0-9]{64}$/u.test(entry.sha256)
+    && (index === 0 || generated[index - 1].path < entry.path)), "생성 타입 검사 입력 지문이 잘못되었습니다.");
   requireValue(["pull_request", "push", "merge_group", "workflow_dispatch"].includes(source.eventName)
     && typeof source.ref === "string" && source.ref.startsWith("refs/"), "이벤트·ref 입력이 올바르지 않습니다.");
   if (source.eventName === "pull_request") {
@@ -62,18 +72,28 @@ export function collectFingerprint({ root = ROOT, env = process.env, event = rea
     ":(top,glob)**/*.mts",
     ...["ts", "tsx", "mts", "cts", "json", "jsonc", "js", "jsx", "mjs", "cjs"].map((extension) => `:(top,glob)*.${extension}`),
     ":(exclude,glob)**/node_modules/**"];
+  const generated = new Set();
   for (const ignored of [false, true]) {
     const extra = output("git", ["ls-files", "--others", ...(ignored ? ["--ignored"] : []), "--exclude-standard", "-z", "--", ...pathspecs]);
-    requireValue(!extra.split("\0").some((path) => /\.(?:[cm]?[jt]sx?|jsonc?)$/u.test(path)),
-      "추적되지 않은 타입 검사 입력이 있어 결과를 재사용할 수 없습니다.");
+    for (const path of extra.split("\0").filter((item) => /\.(?:[cm]?[jt]sx?|jsonc?)$/u.test(item))) {
+      requireValue(ignored && GENERATED_TYPE_INPUTS.has(path),
+        "추적되지 않은 타입 검사 입력이 있어 결과를 재사용할 수 없습니다.");
+      generated.add(path);
+    }
   }
+  const generatedInputs = [...generated].sort().map((path) => {
+    const filename = join(root, path);
+    requireValue(lstatSync(filename).isFile() && realpathSync(filename) === join(realpathSync(root), path),
+      "생성 타입 검사 입력이 일반 파일이 아닙니다.");
+    return { path, sha256: createHash("sha256").update(readFileSync(filename)).digest("hex") };
+  });
   let lock;
   try { lock = readFileSync(join(root, "pnpm-lock.yaml")); }
   catch { throw new Error("lockfile을 읽지 못했습니다. 기존 타입 검사를 실행하세요."); }
   const pr = event.pull_request;
   const fingerprint = {
     source: {
-      repository: env.GITHUB_REPOSITORY, sha, tree: output("git", ["rev-parse", "HEAD^{tree}"]), extraInputsClean: true,
+      repository: env.GITHUB_REPOSITORY, sha, tree: output("git", ["rev-parse", "HEAD^{tree}"]), extraInputsClean: true, generatedInputs,
       eventName: env.GITHUB_EVENT_NAME, ref: env.GITHUB_REF,
       pr: env.GITHUB_EVENT_NAME === "pull_request" ? {
         number: event.number ?? pr?.number, baseSha: pr?.base?.sha, headSha: pr?.head?.sha,

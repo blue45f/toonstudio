@@ -83,7 +83,7 @@ export function StudioBg3dCaptureEnvironmentAuthority({ intent, children }: {
   const scene = useThree((state) => state.scene), gl = useThree((state) => state.gl);
   const [epoch, setEpoch] = useState(0);
   const { source, assetId, intensity, rotationDegrees, useAsBackground } = intent.settings;
-  const { fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr, transparentBackground, backplate, backplateColor } = intent;
+  const { fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr, transparentBackground, backplate, backplateColor, backgroundColor } = intent;
   const backplateJson = JSON.stringify(backplate ?? null);
   const localLightsJson = JSON.stringify(intent.localLights ?? null);
   const sectionsJson = JSON.stringify(intent.sectionPlanes ?? []);
@@ -97,7 +97,8 @@ export function StudioBg3dCaptureEnvironmentAuthority({ intent, children }: {
     objectScope: parseStudioBg3dOutputObjectScope(JSON.parse(objectScopeJson)),
     sectionPlanes: parseStudioBg3dSectionPlanes(JSON.parse(sectionsJson)),
     ...(transparentBackground ? { transparentBackground: true } : {}),
-  }), [source, assetId, intensity, rotationDegrees, useAsBackground, fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr, transparentBackground, backplateJson, backplateColor, localLightsJson, effectsJson, objectScopeJson, sectionsJson]);
+    ...(backgroundColor !== undefined ? { backgroundColor } : {}),
+  }), [source, assetId, intensity, rotationDegrees, useAsBackground, fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr, transparentBackground, backplateJson, backplateColor, backgroundColor, localLightsJson, effectsJson, objectScopeJson, sectionsJson]);
   const channel = useMemo(() => createChannel(scene, gl, stableIntent, epoch), [epoch, gl, stableIntent, scene]);
   useLayoutEffect(() => channel.activate(), [channel]);
   useLayoutEffect(() => {

@@ -655,6 +655,8 @@ describe("Studio browser-KV authority boundary", () => {
   });
   it("추가 검토한 생성·인계·제작 메모·배지·캐시 selector의 허용은 소유자·키·종류·호출 수를 넘지 않는다", () => {
     for (const relativePath of [
+      "easy-comic/easy-comic-project-storage.ts",
+      "illustration/IllustrationToolsPanel.tsx",
       "offline/studio-offline-owner-receipt.ts",
       "ai/studio-ai-generation-queue-store.ts",
       "bg3d/studio-bg3d-live-ink-bake-bridge.ts",

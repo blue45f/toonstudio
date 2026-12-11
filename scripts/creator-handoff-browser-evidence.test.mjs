@@ -6,6 +6,7 @@ import { devNull, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import vm from "node:vm";
+import { sampleFrameTimestamps } from "../e2e/fixtures/creator-handoff-browser-webm.ts";
 import { CREATOR_BACKGROUND_ASSET, classifyControlOverlaps, classifyLibraryPassiveCleanup, inspectPinnedPngResponse, inspectSyntheticLibraryRequestInput, paintedControlRect } from "./lib/creator-handoff-browser-evidence.mjs";
 
 const owner = "creator-handoff-synthetic-account";
@@ -267,4 +268,21 @@ test("관측 wrapper는 원래 fetch의 this·인자·Promise·throw를 보존�
   assert.equal(window.fetch("/api/me/merge", { method: "POST", signal: null }), outcome); await assert.rejects(outcome, (error) => error === rejected);
   thrown = new Error("native synchronous throw");
   assert.throws(() => window.fetch("/other", init), (error) => error === thrown);
+});
+
+
+test("마스크 판독은 변경 시각에 시작한 프레임을 고르고 직전 표시 프레임을 사용하지 않는다", () => {
+  const encodedTimestamps = [0, 500000, 1000000, 1500000, 1750000, 1916667];
+  assert.deepEqual(sampleFrameTimestamps(encodedTimestamps, [0.25, 1, 1.51, 1.76, 1.93], 2),
+    [0, 1000000, 1500000, 1750000, 1916667]);
+  assert.deepEqual(sampleFrameTimestamps(encodedTimestamps, [1.749999, 1.75], 2), [1500000, 1750000]);
+});
+
+test("마스크 판독은 시각이 중복되거나 역순인 프레임과 영상 밖의 요청을 거부한다", () => {
+  for (const timestamps of [[], [1, 1000000], [0, 1000000, 1000000], [0, 1000000, 999999]]) {
+    assert.throws(() => sampleFrameTimestamps(timestamps, [1], 2), /프레임 시각 순서/);
+  }
+  for (const time of [-0.1, 2, NaN]) {
+    assert.throws(() => sampleFrameTimestamps([0, 1000000], [time], 2), /영상 밖/);
+  }
 });

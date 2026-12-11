@@ -1,8 +1,8 @@
 /**
  * Plotr 일관성 소재 스트립(인물 · 배경 · 소품 3분류) 컴포넌트.
  *
- * - 빈 슬롯(+) 클릭 채우기, 이중 의미 ✕(채움→비움→삭제·되돌리기),
- *   다른 작품 소재 이름 병합 가져오기, 현재 컷 참조 토글(`소재 N 참조`)을 담당한다.
+ * - 빈 슬롯 채우기, 외형 비우기, 확인 후 삭제와 되돌리기,
+ *   다른 작품 소재 선택 가져오기, 현재 컷 참조 토글(`소재 N 참조`)을 담당한다.
  */
 import { Check, Lock, Plus, RotateCcw, Undo2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -40,6 +40,7 @@ export interface PlotrConsistencyAssetStripProps {
   readonly onUpdateDocument: (
     updater: (prev: PlotrDocumentState) => PlotrDocumentState,
     noticeKo?: string,
+    guard?: () => boolean,
   ) => void | boolean | Promise<void | boolean>;
 }
 
@@ -66,6 +67,7 @@ export function PlotrConsistencyAssetStrip({
   if (scope.current.ownerId !== ownerId || scope.current.projectId !== document.projectId || scope.current.sessionRevision !== sessionRevision) {
     scope.current = { ownerId, projectId: document.projectId, sessionRevision };
   }
+  const [deletePrompt, setDeletePrompt] = useState<{ scope: AssetEditScope; document: PlotrDocumentState; id: string } | null>(null);
   const [undoRecord, setUndoRecord] = useState<{ scope: AssetEditScope; deletion: StoryAssetDeletion } | null>(null);
   const undoDeletedAsset = undoRecord?.scope === scope.current ? undoRecord.deletion : null;
   const [workingScope, setWorkingScope] = useState<AssetEditScope | null>(null);
@@ -108,6 +110,7 @@ export function PlotrConsistencyAssetStrip({
       const applied = await onUpdateDocument(
         (previous) => isCurrent() && previous.projectId === startedScope.projectId ? updater(previous) : previous,
         notice,
+        isCurrent,
       );
       if (!isCurrent()) return;
       if (applied === false) {
@@ -121,9 +124,15 @@ export function PlotrConsistencyAssetStrip({
     }
   };
 
-  const handleRemoveOrClearAsset = (assetId: string) => {
+  const handleRemoveOrClearAsset = (assetId: string, intent: "clear" | "delete") => {
+    if (intent === "delete" && (deletePrompt?.scope !== scope.current || deletePrompt.document !== document || deletePrompt.id !== assetId)) return;
+    setDeletePrompt(null);
     let deletion: StoryAssetDeletion | null = null;
     void mutate((previous) => {
+      const target = previous.assets.find((asset) => asset.id === assetId);
+      if (previous !== document || !target || hasProtectedAssetAppearance(target) !== (intent === "clear")) {
+        throw new Error(t("소재나 컷이 바뀌었어요. 다시 확인해 주세요.", "Assets or cuts changed. Review them again."));
+      }
       const result = removeOrClearConsistencyAsset(previous.assets, assetId, previous.projectId);
       if (result.action === "noop") return previous;
       if (result.action === "deleted-asset") deletion = captureStoryAssetDeletion(previous, assetId, scope.current.ownerId);
@@ -182,7 +191,17 @@ export function PlotrConsistencyAssetStrip({
             <span>소재 추가</span>
           </button>
           <StoryAssetImageImport document={document} onChange={(next) => onUpdateDocument(() => next)} disabled={imageBusy} />
-          <StoryProjectAssetImport document={document} onChange={(next) => onUpdateDocument(() => next)} disabled={imageBusy} />
+          <StoryProjectAssetImport
+            key={sessionRevision}
+            document={document}
+            onChange={(next, guard) => onUpdateDocument((previous) => {
+              if (previous.projectId !== document.projectId || previous.assets !== document.assets || !guard()) {
+                throw new Error(t("현재 소재를 확인하고 다시 가져와 주세요.", "Review the current assets and retry the import."));
+              }
+              return { ...previous, assets: next.assets, updatedAtIso: next.updatedAtIso };
+            }, undefined, guard)}
+            disabled={imageBusy}
+          />
           {undoDeletedAsset ? (
             <button
               type="button"
@@ -279,6 +298,8 @@ export function PlotrConsistencyAssetStrip({
           filteredAssets.map((asset) => {
             const isProtected = hasProtectedAssetAppearance(asset);
             const isEmpty = !isProtected;
+            const confirmingDelete = isEmpty && deletePrompt?.scope === scope.current &&
+              deletePrompt.document === document && deletePrompt.id === asset.id;
             const isReferenced =
               primaryCut?.referencedAssetIds.includes(asset.id) ?? false;
             const isEditing = editingAssetId === asset.id;
@@ -373,12 +394,29 @@ export function PlotrConsistencyAssetStrip({
                       : "외형만 지워 빈 슬롯(+)으로 되돌리기"
                   }
                   data-testid={`plotr-asset-clear-${asset.id}`}
-                  onClick={() => handleRemoveOrClearAsset(asset.id)}
+                  disabled={imageBusy}
+                  aria-expanded={isEmpty ? confirmingDelete : undefined}
+                  onClick={() => {
+                    if (!isEmpty) handleRemoveOrClearAsset(asset.id, "clear");
+                    else setDeletePrompt(confirmingDelete ? null : { scope: scope.current, document, id: asset.id });
+                  }}
                   className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <X className="size-3.5" aria-hidden="true" />
                   <span>{isEmpty ? "삭제" : "비우기"}</span>
                 </button>
+                {confirmingDelete && (
+                  <div role="group" aria-label={t("소재 삭제 확인", "Confirm asset deletion")} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-line bg-panel p-2">
+                    <p className="min-w-0 break-words text-xs text-fg" role="status">
+                      {t(`‘${asset.name}’ 소재를 삭제할까요? 이 소재를 참조하는 컷 ${document.cuts.filter((cut) => cut.referencedAssetIds.includes(asset.id)).length}개의 연결도 해제돼요.`,
+                        `Delete “${asset.name}”? This also removes its links to ${document.cuts.filter((cut) => cut.referencedAssetIds.includes(asset.id)).length} cuts.`)}
+                    </p>
+                    <button type="button" className={`${BTN} border-line bg-card text-fg`} onClick={() => setDeletePrompt(null)}>{t("취소", "Cancel")}</button>
+                    <button type="button" disabled={imageBusy} className={`${BTN} border-line bg-card text-fg`} onClick={() => handleRemoveOrClearAsset(asset.id, "delete")}>
+                      {t("삭제 확인", "Confirm deletion")}
+                    </button>
+                  </div>
+                )}
                 {isEditing ? (
                   <div className="flex items-center gap-1">
                     <input

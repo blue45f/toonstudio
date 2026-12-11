@@ -261,9 +261,8 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   if (shapeLayout) {
     const shapeTransform = nodeTransform(shapeLayout.originX, shapeLayout.originY - raisedPx, el.rotation, el);
     const maxLineW = Math.max(1, ...shapeLayout.lines.map((line) => line.width));
-    const shapeHeight = shapeLayout.height;
     const fill = gradientSpec
-      ? gradientDef(ctx, gradientSpec, { x: 0, y: 0, width: maxLineW, height: shapeHeight }, { x: 0, y: 0 })
+      ? gradientDef(ctx, gradientSpec, { x: 0, y: 0, width: shapeLayout.width, height: shapeLayout.height }, { x: 0, y: 0 })
       : el.fill;
     const shapeBlock = shapeFlowTextBlockMarkup({
       layout: shapeLayout,
@@ -274,9 +273,10 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
       fill,
       stroke: el.stroke,
       strokeWidth: el.strokeWidth,
+      paintOrder: el.paintOrder,
       filter,
     });
-    return `<g${shapeTransform ? att("transform", shapeTransform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(shapeBlock, maxLineW, shapeHeight)}</g>`;
+    return `<g${shapeTransform ? att("transform", shapeTransform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${decorateBoxAndScale(shapeBlock, maxLineW, shapeLayout.height)}</g>`;
   }
 
   const shapeFlow = resolveStudioTextShapeFlow(el, !!rubySpans);

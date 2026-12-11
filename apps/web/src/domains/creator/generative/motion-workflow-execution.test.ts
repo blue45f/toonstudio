@@ -25,11 +25,11 @@ function makeJob(operation: MotionOperation, fields: Record<string, string>, ove
 function reference(preparation: MotionWorkflowExecutionPreparation, job: MotionJob): MotionWorkflowJobReference {
   return { ...preparation.reference, jobId: job.id, jobFingerprint: job.fingerprint };
 }
-function graphWithEdit(operation: "extend" | "expand" | "upscale" = "extend"): MotionWorkflowDocument {
+function graphWithEdit(operation: "extend" | "expand" | "upscale" | "restyle" | "sound-effect" = "extend"): MotionWorkflowDocument {
   const graph = createMotionWorkflow();
   return { ...graph, nodes: [...graph.nodes, { id: "edit", kind: "edit", label: "영상 다듬기", media: "video", operation }],
     edges: [...graph.edges.filter((edge) => edge.to !== "output"), { id: "source-edit", from: "motion", to: "edit", input: "source" },
-      ...(operation === "extend" ? [{ id: "prompt-edit", from: "scene", to: "edit", input: "prompt" as const }] : []),
+      ...(["extend", "restyle", "sound-effect"].includes(operation) ? [{ id: "prompt-edit", from: "scene", to: "edit", input: "prompt" as const }] : []),
       { id: "edit-output", from: "edit", to: "output", input: "source" }] };
 }
 function completedSource(graph = graphWithEdit()) {
@@ -55,12 +55,46 @@ describe("흐름의 입력과 기존 작업 연결", () => {
     const changed: MotionWorkflowDocument = { ...graph, nodes: graph.nodes.map((node) => node.kind === "prompt" ? { ...node, text: "달리는 인물" } : node) };
     expect(motionWorkflowPathFingerprint(changed, "edit")).not.toBe(before);
   });
-  it.each(["extend", "expand", "upscale"] as const)("%s에 완료 원본의 공급자 ID를 정확히 연결한다", (operation) => {
+  it.each(["extend", "expand", "upscale", "restyle", "sound-effect"] as const)("%s에 완료 원본의 공급자 ID를 정확히 연결한다", (operation) => {
     const f = completedSource(graphWithEdit(operation));
     const prepared = prepareMotionWorkflowExecution(f.graph, "edit", f.state);
     expect(prepared.fields).toMatchObject({ source_video_id: f.job.providerId, video_media_id: "" });
     expect(prepared.reference.inputJobs).toEqual([{ nodeId: "motion", jobId: f.job.id, jobFingerprint: f.job.fingerprint, artifactHash: f.job.artifact?.hash }]);
     expect(() => assertMotionWorkflowSubmission(prepared, makeJob(operation, { ...prepared.fields }))).not.toThrow();
+  });
+  it.each([["restyle", "restyle_prompt"], ["sound-effect", "sound_effect_content"]] as const)("%s의 전용 지시와 영상 입력을 승인 시 다시 확인한다", (operation, field) => {
+    const f = completedSource(graphWithEdit(operation));
+    const prepared = prepareMotionWorkflowExecution(f.graph, "edit", f.state);
+    expect(prepared.fields[field]).toBe(f.prepared.fields.prompt);
+    expect(prepared.fields).not.toHaveProperty("prompt");
+    const changed = makeJob(operation, { ...prepared.fields, [field]: "다른 지시" });
+    expect(() => assertMotionWorkflowSubmission(prepared, changed)).toThrow("실제 제작 입력");
+    const upload = makeJob(operation, { ...prepared.fields, source_video_id: "", video_media_id: "42" });
+    expect(() => assertMotionWorkflowSubmission(prepared, upload)).toThrow("실제 제작 입력");
+    if (operation === "restyle") {
+      const preset = makeJob(operation, { ...prepared.fields, restyle_id: "2", restyle_prompt: "" });
+      expect(() => assertMotionWorkflowSubmission(prepared, preset)).toThrow("실제 제작 입력");
+    }
+  });
+  it("화풍 지시 누락은 중단하고, 효과음은 설명 없이도 원본 소리를 유지한다", () => {
+    for (const operation of ["restyle", "sound-effect"] as const) {
+      const f = completedSource(graphWithEdit(operation));
+      const graph = { ...f.graph, edges: f.graph.edges.filter((edge) => edge.id !== "prompt-edit") };
+      if (operation === "restyle") {
+        expect(() => prepareMotionWorkflowExecution(graph, "edit", f.state)).toThrow("장면 설명");
+      } else {
+        const prepared = prepareMotionWorkflowExecution(graph, "edit", f.state);
+        expect(prepared.fields.sound_effect_content).toBe("");
+        const job = makeJob(operation, { ...prepared.fields });
+        expect(job.payload.original_sound_switch).toBe(true);
+        expect(() => assertMotionWorkflowSubmission(prepared, job)).not.toThrow();
+      }
+    }
+  });
+  it("효과음 설명이 너무 길면 자르지 않고 제출 준비를 중단한다", () => {
+    const original = graphWithEdit("sound-effect");
+    const f = completedSource({ ...original, nodes: original.nodes.map((node) => node.kind === "prompt" ? { ...node, text: "가".repeat(2049) } : node) });
+    expect(() => prepareMotionWorkflowExecution(f.graph, "edit", f.state)).toThrow("2,048");
   });
   it.each(["queued", "running", "ready", "submission-unknown"] as const)("%s 기록을 보관 원본으로 채택하지 않는다", (state) => {
     const f = completedSource();

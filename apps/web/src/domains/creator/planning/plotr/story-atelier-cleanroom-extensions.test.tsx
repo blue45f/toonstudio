@@ -26,6 +26,8 @@ import {
 import { parseScriptToPlotrCuts } from "./plotr-script-cut-engine";
 import { PLOTR_FORMAT_META } from "./plotr-types";
 import { generateFourCutWebtoonFromIdea } from "./plotr-visual-cut-renderer";
+import { PlotrCutStripAndAssetsPane } from "./PlotrCutStripAndAssetsPane";
+import { createStoryPromptCut } from "./story-prompt-cut";
 import { PlotrStoryAtelierWorkbench } from "./PlotrStoryAtelierWorkbench";
 import {
   MAX_RETENTION_DAYS,
@@ -334,7 +336,41 @@ describe("스토리 아틀리에 클린룸 확장 6대 기능 + 비주얼 카드
     expect(screen.getByTestId("story-layered-bundle-preview").textContent).toContain("선화");
   });
 
-  it("신규 클린룸 모듈 전부 450줄 이하 · OKLCH 전용 · 무금지패턴 · 무경쟁사상표·무REA증거ID 가드레일을 준수한다", () => {
+  it("선택한 두 컷의 공통 소재를 한 번만 세고 새 컷의 참조와 같은 개수를 표시한다", () => {
+    const doc = createPlotrDocumentFromTemplate("combined-references", "rofan");
+    const [a, b] = doc.assets;
+    const [first, second] = doc.cuts;
+    if (!a || !b || !first || !second) throw new Error("두 컷과 소재 두 개가 필요합니다.");
+    const cuts = [
+      { ...first, sceneTitle: "앞 장면", referencedAssetIds: [a.id] },
+      { ...second, sceneTitle: "뒷 장면", referencedAssetIds: [a.id, b.id] },
+    ];
+    const document = { ...doc, cuts };
+    render(<MemoryRouter><PlotrCutStripAndAssetsPane document={document} expertMode={false} onUpdateDocument={vi.fn()} /></MemoryRouter>);
+    expect(screen.getByText("1컷 선택 · 수정")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("뒷 장면 다중 선택 토글"));
+    expect(screen.getByText("4개 선택 · 참조 조합")).toBeTruthy();
+    expect(screen.getByText(/소재 2 참조 · 그림체/u)).toBeTruthy();
+    expect(createStoryPromptCut(document, "두 장면 연결", [first.id, second.id]).referencedAssetIds).toEqual([a.id, b.id]);
+    fireEvent.click(screen.getByLabelText("앞 장면 다중 선택 토글"));
+    fireEvent.click(screen.getByLabelText("뒷 장면 다중 선택 토글"));
+    expect(screen.getByText("0개 선택 · 생성")).toBeTruthy();
+    expect(screen.queryByText(/소재 \d+ 참조 · 그림체/u)).toBeNull();
+  });
+
+  it("새 작업실의 제목과 접근성 이름이 일치하고 기본 화면에 외부 서비스명이 없다", async () => {
+    render(<MemoryRouter><PlotrStoryAtelierWorkbench projectId="story-label-check" /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
+    const name = "스토리·컷 콘티 작업실";
+    const studio = screen.getByRole("region", { name });
+    expect(studio.getAttribute("aria-labelledby")).toBe(screen.getByRole("heading", { name }).id);
+    const attributes = ["aria-label", "title", "alt", "placeholder"];
+    const labels = [studio, ...Array.from(studio.querySelectorAll("[aria-label], [title], [alt], [placeholder]"))]
+      .flatMap((element) => attributes.map((key) => element.getAttribute(key)));
+    expect([studio.textContent, ...labels].join(" ")).not.toMatch(/plotr|플로터/iu);
+  });
+
+  it("확장 모듈의 450줄 제한, OKLCH, 금지 패턴과 REA 식별자 규칙을 지킨다", () => {
     const newFiles = [
       "story-asset-snapshot-vault.ts",
       "story-atelier-presets-and-blocking.ts",
@@ -345,6 +381,10 @@ describe("스토리 아틀리에 클린룸 확장 6대 기능 + 비주얼 카드
       "StoryThreeDBlockingStrip.tsx",
       "StoryVisualControlCards.tsx",
     ];
+    for (const file of [...newFiles, "plotr-consistency-and-batch.ts", "story-project-assets.ts"]) {
+      const code = readFileSync(resolve(__dirname, file), "utf8");
+      expect(code, file).not.toMatch(/\bev_[0-9a-f]{8,}|REA\s+관찰/u);
+    }
     for (const file of newFiles) {
       const src = readFileSync(resolve(__dirname, file), "utf8");
       expect(src.split("\n").length, file).toBeLessThanOrEqual(450);

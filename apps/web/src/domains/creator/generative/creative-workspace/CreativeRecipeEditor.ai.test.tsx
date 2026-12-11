@@ -284,3 +284,45 @@ describe("AI 그래프의 명시적 실행 화면", () => {
     expect(state.generate).toHaveBeenCalledOnce();
   });
 });
+
+describe("AI 부분 그래프의 명시적 삽입", () => {
+  it("선택한 AI 단계를 파일로 저장하고 다시 연결해도 실행 전에는 결제 요청을 보내지 않는다", async () => {
+    render(<CreativeRecipeEditor assets={[asset()]} />); addAi();
+    fireEvent.click(screen.getByText("부분 그래프 재사용"));
+    fireEvent.change(screen.getByLabelText("저장할 마지막 단계"), { target: { value: "step-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "부분 그래프 내려받기" }));
+    const blob = state.files[0]; if (!blob) throw new Error("부분 그래프 파일 없음");
+    const text = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsText(blob);
+    });
+    expect(text).not.toContain(route.apiKey);
+    expect(text).not.toContain(PNG);
+    expect(text).toContain(PROMPT);
+    const file = new File([blob], "subgraph.json"); Object.defineProperty(file, "text", { value: async () => text });
+    fireEvent.change(screen.getByLabelText("부분 그래프 파일 열기"), { target: { files: [file] } });
+    await waitFor(() => expect(screen.getByLabelText("부분 그래프 JSON")).toHaveProperty("value", text));
+    expect(screen.getByText(/예상 AI 요청: 최대 1회/u)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("삽입할 위치"), { target: { value: "output" } });
+    fireEvent.click(screen.getByRole("button", { name: "부분 그래프 삽입" }));
+    expect(screen.getByText(/예상 AI 요청: 최대 2회/u)).toBeTruthy();
+    expect(screen.getByLabelText("AI 지시문 3")).toHaveProperty("value", PROMPT);
+    expect(state.generate).not.toHaveBeenCalled();
+    runAi(2); await screen.findByText("모든 이미지 작업을 마쳤어요.");
+    expect(state.generate).toHaveBeenCalledTimes(2);
+  });
+  it("없는 모델을 넣으려 하면 원래 그래프와 연결을 그대로 유지한다", () => {
+    render(<CreativeRecipeEditor assets={[asset()]} />);
+    fireEvent.click(screen.getByText("부분 그래프 재사용"));
+    const text = JSON.stringify({ version: 1, name: "미연결", nodes: [
+      { kind: "input", id: "input" }, { kind: "ai-image", id: "gen", routeId: "unknown", prompt: PROMPT, input: "input" },
+      { kind: "output", id: "out", input: "gen" },
+    ] });
+    fireEvent.change(screen.getByLabelText("부분 그래프 JSON"), { target: { value: text } });
+    fireEvent.change(screen.getByLabelText("삽입할 위치"), { target: { value: "output" } });
+    fireEvent.click(screen.getByRole("button", { name: "부분 그래프 삽입" }));
+    expect(screen.getByRole("alert").textContent).toContain("모델");
+    expect(screen.getByLabelText("입력 연결 2")).toHaveProperty("value", "source");
+    expect(screen.getByRole("button", { name: "선택 이미지 실행" })).toHaveProperty("disabled", false);
+    expect(state.generate).not.toHaveBeenCalled();
+  });
+});

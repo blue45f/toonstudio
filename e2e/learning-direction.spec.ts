@@ -423,3 +423,53 @@ test("참여 접수 장애를 알리고 원본 답변으로 재시도하며 확�
   expect(submissions[0]?.contact).toBeUndefined();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+
+for (const viewport of VIEWPORTS) {
+  test(`${viewport.name}: 참여 번호 충돌 뒤 기존 답변을 검토하고 새 번호로만 보낸다`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    const requests: CommunityParticipationInput[] = [];
+    await page.route("**/api/community/participation**", async (route) => {
+      if (new URL(route.request().url()).pathname.endsWith("/status")) {
+        await route.fulfill({ status: 200, json: SERVICE_STATUS });
+        return;
+      }
+      const input = CommunityParticipationSchema.parse(route.request().postDataJSON());
+      requests.push(input);
+      await route.fulfill(requests.length === 1
+        ? { status: 409, json: { code: "participation_conflict", message: "이미 사용된 접수 번호예요." } }
+        : { status: 200, json: { accepted: true, receiptId: input.submissionId } });
+    });
+    await page.goto("/community/participate");
+    await page.getByRole("button", { name: "소식만 받기", exact: true }).click();
+    await page.getByLabel("연령대", { exact: true }).selectOption("18-29");
+    await page.getByRole("checkbox", { name: /연락 정보를 별도로 제공/u }).check();
+    const email = page.getByLabel("이메일", { exact: true });
+    await email.fill("draft@example.test");
+    const consent = page.getByRole("checkbox", { name: /위 항목의 수집·보관에 동의/u });
+    const send = page.getByRole("button", { name: "동의하고 보내기", exact: true });
+    await consent.check();
+    await send.click();
+    const resume = page.getByRole("button", { name: "답변을 유지하고 새 번호로 작성", exact: true });
+    await expect(resume).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("기존 철회증");
+    await expect(email).toBeDisabled();
+    await expect(page.getByText("접수 여부 미확인", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "같은 내용으로 재시도" })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await resume.click();
+    await expect(email).toBeEditable();
+    await expect(email).toHaveValue("draft@example.test");
+    await expect(consent).not.toBeChecked();
+    await expect(page.getByRole("heading", { name: "설문 없이 소식을 신청하세요" })).toBeFocused();
+    expect(requests).toHaveLength(1);
+    await consent.check();
+    await send.click();
+    await expect(page.getByRole("heading", { name: "서버에서 접수를 확인했어요" })).toBeVisible();
+    expect(requests).toHaveLength(2);
+    expect(requests[1]?.submissionId).not.toEqual(requests[0]?.submissionId);
+    expect(requests[1]?.withdrawalToken).not.toEqual(requests[0]?.withdrawalToken);
+    expect(requests[1]?.contact).toEqual(requests[0]?.contact);
+    await expect(page.getByText("접수 여부 미확인", { exact: true })).toBeVisible();
+    await expect(page.getByText("서버 접수 확인", { exact: true })).toBeVisible();
+  });
+}

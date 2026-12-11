@@ -16,15 +16,15 @@ const input = { operationId: "account-writing-0001", presetId: "story-idea", lan
 const credential = ["fixture", "signed", "session"].join(".");
 const rpc = (name, args) => ({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
 
-test("기본 47·로컬 49를 유지하고 명시 account 모드에만 8개를 추가한다", () => {
+test("기본 48·로컬 50개를 유지하고 명시 account 모드에만 8개를 추가한다", () => {
   const accountHost = createAccountHost({ env: {} });
   const localTextHost = { generate: () => { throw new Error("unexpected"); } };
-  assert.equal(createToonStudioMcpEngine().tools.length, 47);
-  assert.equal(createToonStudioMcpEngine({ localTextHost }).tools.length, 49);
+  assert.equal(createToonStudioMcpEngine().tools.length, 48);
+  assert.equal(createToonStudioMcpEngine({ localTextHost }).tools.length, 50);
   const account = createToonStudioMcpEngine({ accountHost });
-  assert.equal(account.tools.length, 55);
+  assert.equal(account.tools.length, 56);
   assert.equal(account.tools.filter(tool => tool.name.startsWith("studio.account.")).length, 8);
-  assert.equal(createToonStudioMcpEngine({ localTextHost, accountHost }).tools.length, 57);
+  assert.equal(createToonStudioMcpEngine({ localTextHost, accountHost }).tools.length, 58);
   assert.equal(createAccountMcpTools().length, 0);
 });
 
@@ -65,9 +65,9 @@ test("엔진 점검 모드는 account 읽기·쓰기에도 강제되고 AI 실�
 test("CLI 목록·설정 생성은 계정에 접속하지 않고 자격은 설정 JSON에 넣지 않는다", () => {
   let calls = 0;
   const options = { env: { TOONSTUDIO_ACCOUNT_SESSION_TOKEN: credential }, fetchImpl: async () => { calls++; throw new Error("unexpected"); } };
-  assert.equal(JSON.parse(runToonStudioCli(["list"], options).output).length, 47);
-  assert.equal(JSON.parse(runToonStudioCli(["list", "--account"], options).output).length, 55);
-  assert.equal(JSON.parse(runToonStudioCli(["list", "--account", "--local-ai"], options).output).length, 57);
+  assert.equal(JSON.parse(runToonStudioCli(["list"], options).output).length, 48);
+  assert.equal(JSON.parse(runToonStudioCli(["list", "--account"], options).output).length, 56);
+  assert.equal(JSON.parse(runToonStudioCli(["list", "--account", "--local-ai"], options).output).length, 58);
   for (const client of ["claude", "cursor", "gemini", "codex", "antigravity"]) {
     const result = runToonStudioCli(["mcp-config", "--client", client, "--account"], options);
     assert.equal(result.exitCode, 0);
@@ -97,9 +97,9 @@ test("독립 복사본은 기존 도구를 유지하고 공용 계정 계약이 
   let calls = 0;
   const host = createStandaloneHost({ env: { TOONSTUDIO_ACCOUNT_SESSION_TOKEN: credential },
     stateFile: join(directory, "state.json"), fetchImpl: async () => { calls++; throw new Error("unexpected"); } });
-  assert.equal(createStandaloneEngine().tools.length, 47);
+  assert.equal(createStandaloneEngine().tools.length, 48);
   const engine = createStandaloneEngine({ accountHost: host });
-  assert.equal(engine.tools.length, 55);
+  assert.equal(engine.tools.length, 56);
   for (const args of [{}, { dryRun: true }]) {
     const reply = await engine.handleJsonRpcRequest(rpc("studio.account.status", args));
     assert.equal(reply.result.structuredContent.error.code, "account_contract_unavailable");

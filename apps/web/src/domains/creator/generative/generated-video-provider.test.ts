@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cancelGeneratedVideoProvider, downloadGeneratedVideoProvider, generatedVideoProviderInput, generatedVideoQueueUrl, pollGeneratedVideoProvider, submitGeneratedVideoProvider, type GeneratedVideoProviderInput } from "./generated-video-provider";
+import { cancelGeneratedVideoProvider, downloadGeneratedVideoProvider, generatedVideoProviderInput, generatedVideoQueueUrl, pollGeneratedVideoProvider, readGeneratedVideoSourceImage, submitGeneratedVideoProvider, type GeneratedVideoProviderInput } from "./generated-video-provider";
 
 const input: GeneratedVideoProviderInput = { engine: "veo", image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j+XcAAAAASUVORK5CYII=", prompt: "카메라를 천천히 이동", durationSec: 6, generateAudio: true, aspect: "16:9", costConfirmed: true };
 const key = "synthetic-test-key";
@@ -107,5 +107,19 @@ describe("엔진별 실제 생성 해상도 계약", () => {
     expect(body).not.toHaveProperty("resolution");
     expect(() => generatedVideoProviderInput({ ...input, engine: "kling", resolution: "1080p" })).toThrow("해상도");
     expect(generatedVideoProviderInput(input).resolution).toBe("720p");
+  });
+});
+
+describe("장면 이미지 입력 검사", () => {
+  it("큰 원본은 반복 그룹의 호출 스택을 소모하지 않고 읽고 잘못된 패딩을 거절한다", () => {
+    const header = "data:image/png;base64,";
+    const body = btoa("\x89PNG\r\n\x1a\n" + "x".repeat(4 * 1024 * 1024));
+    const { bytes } = readGeneratedVideoSourceImage(header + body);
+    expect(bytes.length).toBe(4 * 1024 * 1024 + 8);
+    expect(bytes[0]).toBe(137);
+    expect(bytes.at(-1)).toBe(120);
+    for (const bad of ["", "iVBORw0KGgo", "iVBORw0KGgo=====", "iVBORw0KGg=Z", "iVBO Rw0KGgo"]) {
+      expect(() => readGeneratedVideoSourceImage(header + bad)).toThrow();
+    }
   });
 });

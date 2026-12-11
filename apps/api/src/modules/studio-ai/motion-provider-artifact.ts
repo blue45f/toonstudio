@@ -22,6 +22,21 @@ function ascii(bytes: Uint8Array, start: number, end: number): string {
   return String.fromCharCode(...bytes.subarray(start, end));
 }
 
+/** 원시 AAC의 ADTS 동기어·레이어·표본율 인덱스와 각 프레임 경계를 확인한다. */
+function isAdtsAudio(bytes: Uint8Array): boolean {
+  let offset = 0;
+  while (offset < bytes.length) {
+    if (offset + 7 > bytes.length || bytes[offset] !== 0xff || (bytes[offset + 1] & 0xf6) !== 0xf0) return false;
+    const frequencyIndex = (bytes[offset + 2] >> 2) & 15;
+    if (frequencyIndex > 12) return false;
+    const headerBytes = (bytes[offset + 1] & 1) === 1 ? 7 : 9;
+    const frameBytes = ((bytes[offset + 3] & 3) << 11) | (bytes[offset + 4] << 3) | (bytes[offset + 5] >> 5);
+    if (frameBytes <= headerBytes || offset + frameBytes > bytes.length) return false;
+    offset += frameBytes;
+  }
+  return offset > 0;
+}
+
 export function motionMediaMime(bytes: Uint8Array, kind: "image" | "video" | "audio"): string {
   if (bytes.length < 12) throw new BadRequestException({ code: "MOTION_MEDIA_INVALID", message: "미디어 파일의 서명을 확인하지 못했어요." });
   const png = [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => bytes[index] === value);
@@ -41,6 +56,7 @@ export function motionMediaMime(bytes: Uint8Array, kind: "image" | "video" | "au
   }
   if (kind === "audio") {
     if (riff && ascii(bytes, 8, 12) === "WAVE") return "audio/wav";
+    if (isAdtsAudio(bytes)) return "audio/aac";
     const mpegAudioFrame = bytes[0] === 255 && (bytes[1] & 224) === 224
       && (bytes[1] & 24) !== 8 && (bytes[1] & 6) !== 0;
     if (ascii(bytes, 0, 3) === "ID3" || mpegAudioFrame) return "audio/mpeg";
@@ -65,6 +81,7 @@ export function decodeMotionUpload(value: unknown, kind: "image" | "video" | "au
   }
   const mimeType = motionMediaMime(decoded, kind);
   const aliases: Record<string, readonly string[]> = {
+    "audio/aac": ["audio/aac", "audio/x-aac"],
     "audio/mpeg": ["audio/mp3", "audio/mpeg"], "audio/mp4": ["audio/mp4", "audio/x-m4a"],
     "audio/wav": ["audio/wav", "audio/x-wav"],
     "video/mp4": ["video/mp4", "video/quicktime"],

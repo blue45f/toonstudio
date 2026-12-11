@@ -12,8 +12,8 @@ function Harness({ navigation }: { readonly navigation: StudioBg3dCameraNavigati
   const state = useSyncExternalStore(navigation.controller.subscribe, navigation.controller.getSnapshot);
   return <StudioBg3dCameraNavigationPanel navigation={{ ...navigation, state }} />;
 }
-function pointer(type: string, clientX: number, clientY: number): Event {
-  return Object.assign(new MouseEvent(type, { button: 0, clientX, clientY, bubbles: true, cancelable: true }), { pointerId: 1, pointerType: "mouse" });
+function pointer(type: string, clientX: number, clientY: number, pointerId = 1): Event {
+  return Object.assign(new MouseEvent(type, { button: 0, clientX, clientY, bubbles: true, cancelable: true }), { pointerId, pointerType: "mouse" });
 }
 describe("키보드·터치로 사용할 수 있는 카메라 지도", () => {
   it("실제 지도 클릭/드래그와 화살표 이동을 같은 camera history로 기록하고 Esc는 복원한다", () => {
@@ -73,6 +73,32 @@ describe("키보드·터치로 사용할 수 있는 카메라 지도", () => {
     const unlock = screen.getByRole("button", { name: /미니맵 높이 고정 해제 · 3.00m/ });
     expect(unlock.getAttribute("aria-pressed")).toBe("true"); expect(unlock.className).toContain("min-h-11"); fireEvent.click(unlock);
     expect(f.controller.getSnapshot().mapHeight).toBeNull(); expect(mounted.container.querySelectorAll("svg rect")).toHaveLength(2);
+    mounted.unmount(); f.dispose();
+  });
+
+  it.each(["blur", "mode", "close", "footprints", "escape"] as const)("다른 포인터를 무시하고 %s 때 소유 포인터를 해제한다", reason => {
+    const f = createCameraNavigationFixture(); f.controller.connect(f.owner); f.frames();
+    const before = f.read(), release = vi.fn();
+    const mounted = render(<Harness navigation={f.navigation} />);
+    fireEvent.click(screen.getByRole("button", { name: "미니맵" }));
+    const map = screen.getByRole("button", { name: /카메라 위치 지도/ });
+    vi.spyOn(map, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 200, 200));
+    Object.assign(map, { setPointerCapture: vi.fn(), hasPointerCapture: () => true, releasePointerCapture: release });
+    fireEvent(map, pointer("pointerdown", 40, 50)); const preview = f.read();
+    expect(preview.position).not.toEqual(before.position);
+    for (const kind of ["pointerdown", "pointermove", "pointerup", "pointercancel", "lostpointercapture"]) {
+      fireEvent(map, pointer(kind, 130, 80, 2));
+    }
+    expect(f.read()).toEqual(preview); expect(release).not.toHaveBeenCalled();
+    if (reason === "blur") fireEvent.blur(window);
+    if (reason === "mode") fireEvent.change(screen.getByRole("combobox"), { target: { value: "height" } });
+    if (reason === "close") fireEvent.click(screen.getByRole("button", { name: "미니맵" }));
+    if (reason === "footprints") act(() => f.controller.setMap({ footprints: [], truncated: false }));
+    if (reason === "escape") fireEvent.keyDown(map, { key: "Escape" });
+    fireEvent(map, pointer("pointerup", 120, 90)); act(() => f.frames(200, 8));
+    expect(release).toHaveBeenCalledExactlyOnceWith(1);
+    expect(f.controller.getSnapshot().count).toBe(1);
+    f.read().position.forEach((value, i) => expect(value).toBeCloseTo(before.position[i], 10));
     mounted.unmount(); f.dispose();
   });
 });

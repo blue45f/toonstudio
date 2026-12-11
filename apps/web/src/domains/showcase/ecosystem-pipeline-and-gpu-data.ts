@@ -99,20 +99,6 @@ export const PIPELINE_HEATMAP_ROWS: readonly PipelineMatrixRow[] = [
     },
   },
   {
-    id: "webtoon-saas-row",
-    label: bi("PLOTR + CRECO + Tooning", "PLOTR + CRECO + Tooning"),
-    cells: {
-      plan: pc("competitor-strength", "웹툰 특화 플롯·시놉시스 기획 편의성", "Purpose-built webtoon plot & outline UX"),
-      stage3d: pc("in-progress", "템플릿 3D 조합(정밀 CAD·대용량 SKP 제한)", "Template 3D assembly (limited custom CAD/SKP)"),
-      draw: pc("handoff-gap", "프로 선화·분광 채색은 데스크톱 앱으로 이탈", "Pro lineart & spectral paint require desktop exit"),
-      letter: pc("in-progress", "간편 컷 식자 지원(다국어 레이어 왕복 제한)", "Quick template lettering (limited pro i18n)"),
-      review: pc("competitor-strength", "에이전시 PD 버전 비교·좌표 핀 검수 강점", "Strong agency PD version diff & pin review"),
-      office: pc("handoff-gap", "가상 오피스 상주 협업은 별도 툴 사용", "Requires separate virtual office tool"),
-      rights: pc("handoff-gap", "생성형 AI 활용 시 상업 권리 소명 수동 확인", "Manual copyright verification on generated art"),
-      export: pc("handoff-gap", "최종 고해상도·단행본 출고는 외부 툴 전환", "High-res & print export returns to desktop apps"),
-    },
-  },
-  {
     id: "office-collab-row",
     label: bi("Gather / ZEP + Figma + Notion", "Gather / ZEP + Figma + Notion"),
     cells: {

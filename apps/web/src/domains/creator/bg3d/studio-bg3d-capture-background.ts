@@ -31,6 +31,8 @@ export function createStudioBg3dCaptureBackgroundSnapshot(input: {
 }): StudioBg3dCaptureBackgroundSnapshot {
   const modeResult = resolveStudioBg3dInsertBackgroundMode({
     transparent: input.transparent,
+    backgroundMode: input.background.mode,
+    ...(input.background.mode === "color" ? { clearColor: input.background.color } : {}),
   });
   if (!modeResult.ok) {
     // Callers pass a typed boolean; failure here is a programmer contract break, not user input.
@@ -38,7 +40,7 @@ export function createStudioBg3dCaptureBackgroundSnapshot(input: {
   }
   const insertPlan = modeResult.plan;
   const preset = getSkyPreset(input.background.skyPresetId);
-  const clearColor = input.background.backplate?.enabled ? input.background.color : preset.clearColor;
+  const clearColor = input.background.backplate?.enabled ? input.background.color : insertPlan.clearColor ?? preset.clearColor;
   const panoramaRotation = normalizePanoramaRotationDegrees(input.background.panoramaRotation);
   const background = Object.freeze({
     ...input.background,

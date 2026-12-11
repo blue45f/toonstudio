@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createLogger, createServer } from "vite";
+import { verifyMotionWorkflowExport } from "./verify-motion-workflow-export.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(root, "artifacts/motion-production-browser");
@@ -59,8 +60,15 @@ try {
   assert.ok(address && typeof address !== "string", "미디어 제작 검증 서버의 주소를 확인하지 못했습니다.");
   const origin = `http://127.0.0.1:${address.port}`;
   serverLog += `미디어 제작 검증 서버: ${origin}\n`;
-  browser = await chromium.launch({ headless: true });
+  const executablePath = process.env.MOTION_CHROMIUM_EXECUTABLE;
+  // 메모리가 작은 로컬 검증기는 뷰포트마다 별도 프로세스를 쓴다. CI에서는 기본 Chromium 실행 옵션을 유지한다.
+  const singleProcess = Boolean(executablePath) && process.env.MOTION_CHROMIUM_SINGLE_PROCESS === "1";
   for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
+    browser ??= await chromium.launch({
+      headless: true,
+      ...(executablePath ? { executablePath } : {}),
+      ...(singleProcess ? { args: ["--disable-gpu", "--disable-dev-shm-usage", "--disable-extensions", "--single-process", "--no-zygote"] } : {}),
+    });
     const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
     const page = await context.newPage();
     page.on("pageerror", (error) => evidence.errors.push(error.message));
@@ -101,6 +109,14 @@ try {
     await checkScreen(page, `${viewport.width}-portrait-inputs`);
     await page.getByRole("button", { name: "참조로 영상", exact: true }).click();
     await checkScreen(page, `${viewport.width}-reference-inputs`);
+    await page.getByRole("button", { name: "뮤직비디오", exact: true }).click();
+    await expect(page.getByLabel("음악 ID *", { exact: true })).toBeVisible();
+    await checkScreen(page, `${viewport.width}-music-video`);
+    await expect(page.getByRole("button", { name: "내 음악 보관함 열기", exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: "부동산 투어", exact: true }).click();
+    await expect(page.getByLabel("매물 사진 목록 *", { exact: true })).toBeVisible();
+    await checkScreen(page, `${viewport.width}-property-tour`);
+    await expect(page.getByRole("button", { name: "이 설정으로 한 번 생성", exact: true })).toBeDisabled();
     await page.getByRole("tab", { name: "제작 흐름", exact: true }).click();
     const before = evidence.paidRequests;
     await page.getByRole("button", { name: "선택 경로 계획", exact: true }).click();
@@ -118,6 +134,10 @@ try {
     await expect(page.getByRole("heading", { name: / · 대기 중$/u })).toBeVisible();
     assert.equal(evidence.paidRequests, before + 1, "명시 실행 한 번에 요청이 여러 번 접수됐어요.");
     await expect(page.getByRole("button", { name: "이 설정으로 한 번 생성", exact: true })).toBeDisabled();
+    if (viewport.width === 1440) {
+      await verifyMotionWorkflowExport(page);
+      assert.equal(evidence.paidRequests, before + 1, "형식 변환이 새 생성 요청을 보내면 안 됩니다.");
+    }
     const decoder = await page.evaluate(async (modulePath) => {
       const module = await import(modulePath);
       const canvas = document.createElement("canvas"); canvas.width = 2; canvas.height = 2;
@@ -131,10 +151,11 @@ try {
     }, "/apps/web/src/domains/creator/generative/motion-production-client.ts");
     assert.deepEqual(decoder, { valid: "image/png", damagedRejected: true }, "이미지 디코더가 손상된 원본을 받아들였어요.");
     await context.close();
+    if (singleProcess) { await browser.close(); browser = undefined; }
   }
   assert.deepEqual(evidence.errors, [], "브라우저 또는 네트워크 오류가 있습니다.");
   evidence.status = "passed";
-  console.log(`미디어 제작 브라우저 검사 통과: ${evidence.screens.length}개 화면, 두 뷰포트의 명시 접수·실제 이미지 디코더 확인`);
+  console.log(`미디어 제작 브라우저 검사 통과: ${evidence.screens.length}개 화면, 두 뷰포트의 명시 접수·이미지 디코더와 데스크톱 영상 변환 확인`);
 } catch (error) {
   evidence.status = "failed";
   evidence.errors.push(error instanceof Error ? error.message : String(error));

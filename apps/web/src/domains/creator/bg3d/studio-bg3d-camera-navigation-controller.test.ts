@@ -19,12 +19,35 @@ describe("실제 카메라 이동 이력", () => {
     state.view?.position.forEach((value, i) => expect(value).toBeCloseTo(f.read().position[i], 10));
     expect(f.controls.enableDamping).toBe(true);
     expect(f.controller.step(-1, 5000)).toBe(true);
+    expect(f.controller.isSettledView(f.read())).toBe(false);
     expect(f.controller.getSnapshot().index).toBe(1); // 실제 복원을 확인하기 전에는 이동하지 않는다.
     f.frames(5016, 4); expect(f.controller.getSnapshot().index).toBe(0);
     f.read().position.forEach((value, i) => expect(value).toBeCloseTo(initial.position[i], 10));
     f.projection().forEach((value, i) => expect(value).toBeCloseTo(projection[i], 10));
     expect(f.controller.step(1, 5200)).toBe(true); f.frames(5216, 4);
     expect(f.controller.getSnapshot().index).toBe(1); expect(f.controller.getSnapshot().count).toBe(2);
+    f.dispose();
+  });
+
+  it("같은 구도에서 끝난 제스처도 감속 종료를 알리고 지도·연결·컷의 임시 상태는 확정하지 않는다", () => {
+    const f = createCameraNavigationFixture(), disconnect = f.controller.connect(f.owner);
+    const settled = () => f.controller.isSettledView(f.read());
+    expect(settled()).toBe(false);
+    f.frames(); expect(settled()).toBe(true);
+    expect(f.controller.isSettledView(f.read(), "other-shot")).toBe(false);
+    expect(f.controller.beginGesture()).toBe(true);
+    expect(settled()).toBe(false);
+    f.controller.endGesture();
+    const onChange = vi.fn(), unsubscribe = f.controller.subscribe(onChange);
+    f.frames(100, 2); expect(settled()).toBe(false);
+    f.frames(132, 2); expect(settled()).toBe(true);
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(f.controller.getSnapshot().count).toBe(1);
+    expect(f.controller.beginPan()).toBe(true);
+    f.frames(200, 6); expect(settled()).toBe(false);
+    f.controller.endPan(true); f.frames(320); expect(settled()).toBe(true);
+    f.setBlocked(true); expect(settled()).toBe(false);
+    f.setBlocked(false); unsubscribe(); disconnect(); expect(settled()).toBe(false);
     f.dispose();
   });
 
@@ -70,7 +93,21 @@ describe("실제 카메라 이동 이력", () => {
     f.controller.previewPan({ ...before, position: [10, 3, 10], target: [8, 1, 0] }); f.frames(100, 8);
     expect(f.controller.getSnapshot().count).toBe(1);
     f.controller.endPan(true); f.frames(250, 8);
-    expect(f.controller.getSnapshot().count).toBe(1); f.read().position.forEach((value, i) => expect(value).toBeCloseTo(before.position[i], 10)); expect(f.finish).toHaveBeenCalledTimes(1);
+    expect(f.controller.getSnapshot().count).toBe(1); f.read().position.forEach((value, i) => expect(value).toBeCloseTo(before.position[i], 10)); expect(f.finish).not.toHaveBeenCalled();
     f.controller.reset(); expect(f.controller.getSnapshot().count).toBe(0); expect(f.controller.getSnapshot().ready).toBe(false); f.dispose();
+  });
+
+  it("새 컷은 이전 높이와 윤곽을 버리며 이전 드래그의 취소가 다음 카메라를 복원하지 않는다", () => {
+    const f = createCameraNavigationFixture(), shots = [{ id: "a" }, { id: "b" }];
+    f.setShotScope({ activeShotId: "a", shots }); f.controller.connect(f.owner); f.frames();
+    f.controller.setMapHeight(3); f.controller.setMap({ footprints: [], truncated: false });
+    expect(f.controller.beginPan()).toBe(true);
+    f.controller.previewPan({ ...f.read(), position: [9, 3, 10] });
+    f.setShotScope({ activeShotId: "b", shots });
+    f.controller.endPan(true);
+    expect(f.read().position[0]).toBeCloseTo(9);
+    f.apply({ ...f.read(), position: [-3, 2, 5] }); f.frames(500);
+    expect(f.controller.getSnapshot()).toMatchObject({ mapHeight: null, map: null, activeShotId: "b", count: 1 });
+    f.dispose();
   });
 });

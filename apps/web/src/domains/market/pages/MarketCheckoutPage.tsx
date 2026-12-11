@@ -13,10 +13,7 @@ import {
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
-import type {
-  CommercePaymentMethod,
-  MarketplaceCommerceQuote,
-} from "@toonstudio/core/commerce";
+import type { MarketplaceCommerceQuote } from "@toonstudio/core/commerce";
 import type { TossWidgets } from "@/platform/toss-payments-sdk";
 
 import {
@@ -30,6 +27,7 @@ import { MarketResourceCover } from "../components/MarketResourceCover";
 import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { marketLicenseMeta } from "../models/market-kind";
+import { isMarketQuoteForRecord, paymentMethodLabel } from "../models/market-quote";
 
 import { getAuthUserId, useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
@@ -38,29 +36,13 @@ import {
   getCreatorMarketplaceResource,
   resolveCreatorMarketplaceCloudLibraryAcquisitionTarget,
 } from "@/platform/creator-marketplace-client";
-import { getApiErrorMessage } from "@/platform/api";
+import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { loadTossPaymentsSdk } from "@/platform/toss-payments-sdk";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 import { buildCheckoutQuoteCsv } from "./market-checkout-quote-csv";
-
-type BilingualFn = (ko: string, en: string) => string;
-
-function paymentMethodLabel(method: CommercePaymentMethod, t: BilingualFn): string {
-  switch (method) {
-    case "card": return t("신용·체크카드", "Credit/debit card");
-    case "apple_pay": return "Apple Pay";
-    case "samsung_pay": return "Samsung Pay";
-    case "naver_pay": return t("네이버페이", "Naver Pay");
-    case "kakao_pay": return t("카카오페이", "Kakao Pay");
-    case "toss_pay": return t("토스페이", "Toss Pay");
-    case "bank_transfer": return t("계좌이체", "Bank transfer");
-    case "virtual_account": return t("가상계좌", "Virtual account");
-    case "mobile": return t("휴대폰 결제", "Mobile payment");
-  }
-}
 
 function formatKrw(value: number): string {
   return new Intl.NumberFormat("ko-KR", {
@@ -88,11 +70,14 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
   const location = useLocation();
   const navigate = useNavigate();
   const { data: session, ready, status } = useSession();
-  const { record, loading: resourceLoading, notFound, error: resourceError, reload: reloadResource } = useMarketResourceDetail(id);
+  const { record: detail, loading: resourceLoading, notFound, error: resourceError, staleSavedAt, reload: reloadResource } = useMarketResourceDetail(id);
+  const record = !resourceLoading && !resourceError && !staleSavedAt && !notFound && detail?.id === id ? detail : null;
   const { acquireResource } = useMarketLibrary();
 
-  const [quote, setQuote] = useState<MarketplaceCommerceQuote | null>(null);
+  const quoteGeneration = useRef(0);
+  const [candidate, setQuote] = useState<MarketplaceCommerceQuote | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(true);
+  const quote = !quoteLoading && record && isMarketQuoteForRecord(candidate, record) ? candidate : null;
   const [accepted, setAccepted] = useState(false);
   const [order, setOrder] = useState<MarketCommerceOrder | null>(null);
   const [widgets, setWidgets] = useState<TossWidgets | null>(null);
@@ -135,7 +120,12 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
       return;
     }
     const controller = new AbortController();
+    quoteGeneration.current += 1;
     setQuoteLoading(true);
+    setQuote(null);
+    setAccepted(false);
+    setOrder(null);
+    setWidgets(null);
     setError(null);
     void getMarketplaceCommerceQuote(id, controller.signal)
       .then((nextQuote) => {
@@ -159,7 +149,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
   const reloadCheckoutInformation = () => {
     if (working || resourceLoading || quoteLoading) return;
     reloadResource();
-    if (!quote) reloadQuote();
+    if (!candidate || staleSavedAt) reloadQuote();
   };
 
   const copyCheckoutLink = async () => {
@@ -274,20 +264,31 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
   }, [active, authenticated, completeAcquisition, id, location.search, navigate, reportError, t]);
 
   const preparePayment = async () => {
-    if (!id || !authenticated || !active() || !accepted || working) return;
+    if (!id || !authenticated || !active() || !accepted || !quote?.checkoutRequired || !quote.checkoutEnabled || working) return;
+    const generation = quoteGeneration.current;
+    const current = () => active() && generation === quoteGeneration.current;
     setWorking(true);
     setError(null);
     try {
       const nextOrder = await createMarketplaceCommerceOrder(id, crypto.randomUUID());
-      if (!active()) return;
-      if (quote && nextOrder.amount !== quote.amount) {
+      if (!current()) return;
+      if (nextOrder.productId !== quote.productId || nextOrder.productType !== quote.productType
+        || nextOrder.currency !== quote.currency || nextOrder.amount !== quote.amount) {
+        setQuote(null);
+        setAccepted(false);
         setOrder(null);
-        throw new Error(
+        setWidgets(null);
+        if (nextOrder.amount === quote.amount || !Number.isSafeInteger(nextOrder.amount)) {
+          setError(t("주문 정보가 견적과 달라요. 다시 시도해 주세요.", "The order differs from the quote. Please try again."));
+          return;
+        }
+        setError(
           t(
             `서버에서 확인된 결제 금액(${formatKrw(nextOrder.amount)})이 화면에 표시된 금액(${formatKrw(quote.amount)})과 달라요. 잠시 후 다시 시도해 주세요.`,
             `The server-confirmed payment amount (${formatKrw(nextOrder.amount)}) differs from the quoted amount (${formatKrw(quote.amount)}). Please try again later.`,
           ),
         );
+        return;
       }
       setOrder(nextOrder);
       if (nextOrder.provider === "mock") {
@@ -298,37 +299,43 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
         throw new Error(t("결제 클라이언트 키가 준비되지 않았어요.", "The payment client key is not ready."));
       }
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      if (!active()) return;
+      if (!current()) return;
       const factory = await loadTossPaymentsSdk();
-      if (!active()) return;
+      if (!current()) return;
       const nextWidgets = factory(nextOrder.clientKey).widgets({
         customerKey: factory.ANONYMOUS,
       });
       await nextWidgets.setAmount({ currency: "KRW", value: nextOrder.amount });
-      if (!active()) return;
+      if (!current()) return;
       await nextWidgets.renderPaymentMethods({
         selector: `#${paymentMethodsId}`,
         variantKey: "DEFAULT",
       });
-      if (!active()) return;
+      if (!current()) return;
       await nextWidgets.renderAgreement({
         selector: `#${paymentAgreementId}`,
         variantKey: "AGREEMENT",
       });
-      if (!active()) return;
+      if (!current()) return;
       setWidgets(nextWidgets);
     } catch (caught) {
-      if (!active()) return;
+      if (!current()) return;
       setOrder(null);
       setWidgets(null);
-      await reportError(caught, t("결제 준비에 실패했어요.", "Failed to prepare the payment."));
+      // 공개 릴리스나 권한이 달라졌을 때 같은 동의로 주문 생성을 반복하지 않는다.
+      if (httpStatus(caught) === 409) {
+        setQuote(null);
+        setAccepted(false);
+      }
+      const message = await getApiErrorMessage(caught, t("결제 준비에 실패했어요.", "Failed to prepare the payment."));
+      if (current()) setError(message);
     } finally {
       if (active()) setWorking(false);
     }
   };
 
   const requestTossPayment = async () => {
-    if (!authenticated || !active() || !widgets || !order || working) return;
+    if (!authenticated || !active() || !accepted || !widgets || !order || working) return;
     setWorking(true);
     setError(null);
     try {
@@ -349,7 +356,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
   };
 
   const confirmMockPayment = async () => {
-    if (!authenticated || !active() || !order?.mockPaymentKey || working) return;
+    if (!authenticated || !active() || !accepted || !order?.mockPaymentKey || working) return;
     setWorking(true);
     setError(null);
     try {
@@ -369,7 +376,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
   };
 
   const acquireWithoutPayment = async () => {
-    if (!authenticated || !active() || working) return;
+    if (!authenticated || !active() || !quote || quote.checkoutRequired || working) return;
     setWorking(true);
     setError(null);
     try {
@@ -480,6 +487,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
               </p>
               <button
                 type="button"
+                disabled={working}
                 onClick={reloadQuote}
                 className={buttonClass({ variant: "outline", size: "sm", className: "mt-3 min-h-11" })}
               >
@@ -627,7 +635,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                       ) : order.provider === "mock" ? (
                         <button
                           type="button"
-                          disabled={working}
+                          disabled={!accepted || working}
                           onClick={() => void confirmMockPayment()}
                           className={buttonClass({
                             variant: "solid",
@@ -640,7 +648,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                       ) : (
                         <button
                           type="button"
-                          disabled={!widgets || working}
+                          disabled={!accepted || !widgets || working}
                           onClick={() => void requestTossPayment()}
                           className={buttonClass({
                             variant: "solid",

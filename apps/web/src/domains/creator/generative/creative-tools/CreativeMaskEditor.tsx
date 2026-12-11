@@ -81,7 +81,9 @@ export function CreativeMaskEditor({ source, onMaskChange, disabled = false, all
       if (loadController.signal.aborted || epoch !== generation.current || currentSource.current !== source) { image.removeAttribute("src"); return; }
       ownedImage = image; imageRef.current = image;
       const target = canvasRef.current; const context = target?.getContext("2d");
-      if (!target || !context || !layer.getContext("2d")) throw new Error("캔버스를 열 수 없어요.");
+      // 선택 레이어는 매 내보내기마다 픽셀을 읽는다. 최초 컨텍스트부터 읽기용으로 열어
+      // 반복 readback 뒤 렌더러가 바뀌면서 같은 획의 마스크 경계가 달라지는 일을 막는다.
+      if (!target || !context || !layer.getContext("2d", { willReadFrequently: true })) throw new Error("캔버스를 열 수 없어요.");
       target.width = image.naturalWidth; target.height = image.naturalHeight;
       layer.width = target.width; layer.height = target.height;
       context.drawImage(image, 0, 0, target.width, target.height);

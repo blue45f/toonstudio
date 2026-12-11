@@ -105,7 +105,7 @@ export function BenchmarkHubRoleExplorer(
 
   return (
     <div className="mt-8 space-y-8">
-      {/* 전체 벤치마크 커버리지 요약 스트립 (11대 상호 비교 · 96건 프로필 · 5종 코드 실측 · 20페이지) */}
+      {/* 전체 벤치마크 커버리지 요약 스트립 (11대 상호 비교 · 94건 프로필 · 5종 코드 실측 · 20페이지) */}
       <section
         aria-label={copy.coverageAria}
         data-testid="benchmark-total-coverage-strip"

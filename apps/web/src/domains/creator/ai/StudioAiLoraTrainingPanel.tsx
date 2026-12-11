@@ -15,7 +15,7 @@
  * 그대로 담당한다.
  */
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ImagePlus, Layers, Loader2, Play, Compass, TriangleAlert, X } from "lucide-react";
 
@@ -53,19 +53,23 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-export interface StudioAiLoraTrainingPanelProps {
+interface StudioAiLoraTrainingPanelBaseProps {
   /** 캔버스에서 현재 선택된 이미지의 data URL — 학습 세트에 담을 수 있다. */
   readonly selectedImageSrc: string | null;
-  /** 생성 결과를 캔버스에 넣는다. */
-  readonly onInsertImage: (dataUrl: string, width: number, height: number) => void;
   /** 테스트에서 목 fetch 등을 주입할 때만 쓴다. */
   readonly clientDeps?: StudioLoraClientDeps;
 }
+
+export type StudioAiLoraTrainingPanelProps = StudioAiLoraTrainingPanelBaseProps & (
+  | { readonly trainingOnly: true; readonly onInsertImage?: never }
+  | { readonly trainingOnly?: false; readonly onInsertImage: (dataUrl: string, width: number, height: number) => void }
+);
 
 export function StudioAiLoraTrainingPanel({
   selectedImageSrc,
   onInsertImage,
   clientDeps,
+  trainingOnly = false,
 }: StudioAiLoraTrainingPanelProps) {
   const deps = useMemo<StudioLoraClientDeps>(() => clientDeps ?? {}, [clientDeps]);
   const bt = useBilingual("StudioAiLoraTrainingPanel");
@@ -73,8 +77,7 @@ export function StudioAiLoraTrainingPanel({
   const training = useStudioLoraJobs(deps);
   const { jobs, configured, scope, manager } = training;
   const activeManager = useRef<typeof manager | null>(manager);
-  activeManager.current = manager;
-  useEffect(() => {
+  useLayoutEffect(() => {
     activeManager.current = manager;
     return () => {
       if (activeManager.current === manager) activeManager.current = null;
@@ -102,19 +105,28 @@ export function StudioAiLoraTrainingPanel({
   const completedJobs = useMemo(() => jobs.filter(isUsableStudioLoraModel), [jobs]);
   const generationJob = completedJobs.find((job) => job.id === generationJobId) ?? completedJobs[0] ?? null;
   const fingerprint = JSON.stringify([scope, generationJob?.id, generationJob?.loraFileUrl, generationPrompt]);
-  const currentFingerprint = useRef(fingerprint); currentFingerprint.current = fingerprint;
+  const currentFingerprint = useRef(fingerprint);
+  useLayoutEffect(() => { currentFingerprint.current = fingerprint; }, [fingerprint]);
   const visibleGenerated = generated?.fingerprint === fingerprint ? generated : null;
   const datasetValidation = useMemo(() => validateStudioStyleTrainingDataset({ images: trainingImages, kind, artistOwnershipConfirmed }), [trainingImages, kind, artistOwnershipConfirmed]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    setCharacterLabel(""); setTriggerWord(""); setTriggerEdited(false); setKind("character");
+    setLineWeight(DEFAULT_STUDIO_ARTIST_STYLE_TRAIT.lineWeight);
+    setShadingMode(DEFAULT_STUDIO_ARTIST_STYLE_TRAIT.shadingMode);
+    setPaletteMood(DEFAULT_STUDIO_ARTIST_STYLE_TRAIT.paletteMood);
+    setArtistOwnershipConfirmed(false); setTrainingImages([]); setRestoreId("");
+    setGenerationJobId(""); setGenerationPrompt(""); setError(null); setNotice(null);
     setGenerated(null); setGenerationBusy(false);
-    return () => { operation.current?.abort(); operation.current = null; };
+    return () => {
+      operation.current?.abort(); operation.current = null; acceptedGeneration.current = null;
+    };
   }, [scope]);
 
   const stopGeneration = async () => {
     operation.current?.abort(); operation.current = null; setGenerationBusy(false);
     const accepted = acceptedGeneration.current; acceptedGeneration.current = null;
-    if (!accepted) return;
+    if (!accepted || activeManager.current !== manager || currentStudioLoraAccountScope() !== scope) return;
     const stopped = await cancelStudioFalJob(deps, accepted.apiKey, {
       modelId: FAL_LORA_GENERATION_MODEL_ID, requestId: accepted.submission.requestId, cancelUrl: accepted.submission.cancelUrl,
     });
@@ -170,8 +182,8 @@ export function StudioAiLoraTrainingPanel({
   };
 
   const runGeneration = async () => {
-    if (!generationJob?.loraFileUrl || !isUsableStudioLoraModel(generationJob) || !scope || operation.current
-      || currentStudioLoraAccountScope() !== scope) return;
+    if (trainingOnly || !generationJob?.loraFileUrl || !isUsableStudioLoraModel(generationJob) || !scope
+      || currentStudioLoraAccountScope() !== scope || operation.current) return;
     const prompt = buildStudioLoraGenerationPrompt(generationJob, generationPrompt);
     if (!prompt) { setError(text("만들 장면을 프롬프트로 입력해 주세요.")); return; }
     setError(null); setNotice(null); setGenerated(null); setGenerationBusy(true);
@@ -200,7 +212,7 @@ export function StudioAiLoraTrainingPanel({
   };
 
   const insertGenerated = async () => {
-    if (!visibleGenerated || operation.current) return;
+    if (trainingOnly || !onInsertImage || !visibleGenerated || currentStudioLoraAccountScope() !== scope || operation.current) return;
     const result = visibleGenerated;
     const controller = new AbortController(); operation.current = controller; setGenerationBusy(true); setError(null);
     try {
@@ -441,9 +453,12 @@ export function StudioAiLoraTrainingPanel({
           </fieldset>
 
           <p className="mt-2 text-xs leading-5 text-fg-2">{bt("작업은 현재 ToonStudio 계정과 fal 키에 연결해 기기에 저장해요. 키를 다시 연결하면 접수된 작업을 조회해요. 개인 Creator Runtime 학습은 아직 연결하지 않았어요.", "Job records are stored on this device for the current ToonStudio account and fal key. Reconnect that key to check accepted jobs. Personal Creator Runtime training is not connected yet.")}</p>
-          <StudioLoraJobList jobs={jobs} onRefresh={manager.refresh} onCancel={manager.cancel} onRecover={manager.recover} onRemove={manager.remove} onSelect={setGenerationJobId} />
+          <StudioLoraJobList jobs={jobs} onRefresh={manager.refresh} onCancel={manager.cancel} onRecover={manager.recover} onRemove={manager.remove}
+            {...(trainingOnly ? {} : { onSelect: setGenerationJobId })} />
 
-          <div className="mt-3 border-t border-line pt-3">
+          {trainingOnly ? <p className="mt-3 text-xs leading-5 text-fg-2" role="status">
+            {bt("완료한 모델은 위 생성 모델에서 선택한 뒤 작화 실행으로 사용할 수 있어요.", "Select a completed model above, then run an illustration tool to use it.")}
+          </p> : <div className="mt-3 border-t border-line pt-3">
             <h5 className="flex items-center gap-1.5 text-[12px] font-bold text-fg">
               <Compass className="h-3.5 w-3.5 text-accent" aria-hidden />
               {text("학습 모델로 생성")}
@@ -517,7 +532,7 @@ export function StudioAiLoraTrainingPanel({
                 ) : null}
               </div>
             )}
-          </div>
+          </div>}
         </>
       )}
 

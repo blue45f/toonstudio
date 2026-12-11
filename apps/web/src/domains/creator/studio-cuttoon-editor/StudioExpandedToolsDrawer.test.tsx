@@ -112,13 +112,13 @@ describe("StudioExpandedToolsDrawer", () => {
 
     // 경쟁 툴 별칭 검색 ("Shaper", "Photoshop", "Blender", "Plotr", "Manyfast")은 100% 매칭 유지
     const searchInput = screen.getByTestId("expanded-tools-search-input");
-    for (const aliasQuery of ["Shaper", "Photoshop", "Blender", "Plotr", "Manyfast"]) {
+    for (const aliasQuery of ["Shaper", "Photoshop", "Blender", "Plotr", "플로터", "Manyfast"]) {
       fireEvent.change(searchInput, { target: { value: aliasQuery } });
       const matches = filterExpandedTools({ categoryId: "all", query: aliasQuery });
       expect(matches.length, aliasQuery).toBeGreaterThan(0);
-      expect(screen.getByTestId("expanded-tools-grid").querySelectorAll("button").length).toBe(
-        matches.length,
-      );
+      const results = screen.getByTestId("expanded-tools-grid");
+      expect(results.querySelectorAll("button").length).toBe(matches.length);
+      expect(results.textContent).not.toMatch(/plotr|플로터/iu);
     }
     expect(screen.getByTestId("expanded-tools-tab-all").getAttribute("aria-selected")).toBe("true");
     fireEvent.change(searchInput, { target: { value: "" } });

@@ -26,6 +26,15 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("같은 이름의 설명 결과를 교체할 때의 비동기 상태", () => {
+  it("이미지만 원본 Blob 그대로 창작 보드로 전달한다", () => {
+    vi.stubGlobal("URL", { createObjectURL: () => "blob:gallery", revokeObjectURL: vi.fn() });
+    const image: CreativeArtifact = { kind: "image", name: "frame.png", blob: new Blob(["frame"], { type: "image/png" }) };
+    const video: CreativeArtifact = { kind: "video", name: "turn.webm", blob: new Blob(["turn"], { type: "video/webm" }) };
+    const onBoard = vi.fn();
+    render(<CreativeArtifactGallery artifacts={[image, video]} originId="output" onReuse={vi.fn()} onVideo={vi.fn()} onLayer={vi.fn()} onBoard={onBoard} />);
+    fireEvent.click(screen.getByRole("button", { name: "창작 보드로" }));
+    expect(onBoard.mock.calls[0]?.[0]).toBe(image);
+  });
   it("새 설명을 읽는 동안 이전 설명을 숨기고 이전 내용을 복사하지 못하게 한다", async () => {
     const nextRead = Promise.withResolvers<string>();
     const view = render(gallery(textArtifact("첫 작업의 설명")));

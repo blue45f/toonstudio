@@ -114,16 +114,19 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
     expect(screen.getByLabelText("블룸 켜기")).toHaveProperty("disabled", true); fireEvent.click(screen.getByLabelText("블룸 켜기")); expect(change).toHaveBeenCalledOnce();
   });
 
-  it("기상·태양 값은 미리보기로 표시하고 실제 장면과 카메라 명령을 바꾸지 않는다", () => {
+  it("기상 저장 명령이 없는 호스트는 설정을 비활성화하고 장면과 카메라를 보존한다", () => {
     const { host, live } = materialHost();
     const before = JSON.stringify(live);
     const camera = vi.fn();
     render(<StudioBg3dAdvancedWorkbenchHub {...createStudioBg3dWorkbenchHostPorts(host)} onApplySceneCamera={camera} />);
-    expect(screen.getByText("현재 3D 장면에는 적용하거나 저장하지 않아요.", { exact: false })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /촉촉한 봄비/u }));
-    expect(screen.getByTestId("bg3d-workbench-last-action").textContent).toContain("기상 미리보기:");
-    fireEvent.change(screen.getByRole("slider", { name: /태양 고도/u }), { target: { value: "60" } });
-    expect(screen.getByTestId("bg3d-workbench-last-action").textContent).toContain("태양 미리보기:");
+    expect(screen.getByText("현재 장면을 편집할 수 있을 때 기상 설정을 사용할 수 있어요.")).toBeTruthy();
+    const preset = screen.getByRole("button", { name: /촉촉한 봄비/u });
+    expect(preset).toHaveProperty("disabled", true);
+    fireEvent.click(preset);
+    const sun = screen.getByRole("slider", { name: /태양 고도/u });
+    expect(sun).toHaveProperty("disabled", true);
+    fireEvent.change(sun, { target: { value: "60" } });
+    expect(screen.getByTestId("bg3d-workbench-last-action").textContent).toContain("도구를 선택하세요");
     expect(JSON.stringify(live)).toBe(before);
     expect(camera).not.toHaveBeenCalled();
   });
@@ -273,10 +276,11 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
     );
     expect(ALL_WORKBENCH_TAB_IDS).toHaveLength(19);
 
-    // 기본 탭: atmosphere (높이 안개 감쇠율 & 카메라 추적광 확인)
-    expect(screen.getByTestId("bg3d-atmosphere-height-fog-readout").textContent).toContain(
-      "높이 기반 안개 감쇠율",
+    // 실제 장면 명령이 없는 기상 패널은 정본 입력을 막는다.
+    expect(screen.getByTestId("bg3d-atmosphere-scene-readout").textContent).toContain(
+      "현재 장면 설정",
     );
+    expect((screen.getByTestId("bg3d-atmosphere-preset-golden-hour") as HTMLButtonElement).disabled).toBe(true);
 
     // 정본 포트가 없는 단독 workbench는 효과 편집을 준비 상태로 표시한다.
     fireEvent.click(screen.getByTestId("bg3d-workbench-tab-postprocess-vfx"));

@@ -61,7 +61,7 @@ export interface SyncSurfaceDescriptor {
 }
 
 export const SYNC_SURFACE_DESCRIPTORS: Readonly<Record<SyncStudioSurface, SyncSurfaceDescriptor>> = Object.freeze({
-  plotr: { id: "plotr", labelKo: "Plotr 스토리보드", summaryKo: "장면 비트·플롯 카드·에피소드 대본 동기화" },
+  plotr: { id: "plotr", labelKo: "콘티 문서", summaryKo: "장면 비트·플롯 카드·에피소드 대본 동기화" },
   "tooning-plus": { id: "tooning-plus", labelKo: "Tooning Plus 컷·식자", summaryKo: "웹툰 컷 레이아웃·말풍선·로컬 자산 스냅샷" },
   "character-chat": { id: "character-chat", labelKo: "Character Chat 인물 설정", summaryKo: "캐릭터 페르소나·대사 톤·호칭 규칙 메모리" },
   "virtual-studio": { id: "virtual-studio", labelKo: "Virtual Studio 협업 룸", summaryKo: "근접 합평 테이블·컷 포인터·코멘트 핀 상태" },

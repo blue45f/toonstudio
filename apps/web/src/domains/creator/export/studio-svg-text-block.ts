@@ -43,6 +43,7 @@ interface TextBlockOptions {
   fill: string; // 색 또는 url(#...)
   stroke?: string;
   strokeWidth?: number;
+  paintOrder?: "fill" | "stroke";
   filter?: string;
 }
 
@@ -63,7 +64,7 @@ export function textBlockMarkup(opts: TextBlockOptions): string {
     .join("");
   const strokeAttrs =
     opts.stroke && (opts.strokeWidth ?? 0) > 0
-      ? `${att("stroke", opts.stroke)}${att("stroke-width", opts.strokeWidth)} paint-order="stroke" stroke-linejoin="round"`
+      ? `${att("stroke", opts.stroke)}${att("stroke-width", opts.strokeWidth)} paint-order="${opts.paintOrder === "fill" ? "fill" : "stroke"}" stroke-linejoin="round"`
       : "";
   return (
     `<text xml:space="preserve" font-family="${escapeXml(opts.fontFamily)}" font-size="${fmt(opts.fontSize)}"` +
@@ -84,6 +85,7 @@ export function shapeFlowTextBlockMarkup(opts: {
   readonly fill: string;
   readonly stroke?: string;
   readonly strokeWidth?: number;
+  readonly paintOrder?: TextBlockOptions["paintOrder"];
   readonly filter?: string;
 }): string {
   return opts.layout.lines
@@ -102,6 +104,7 @@ export function shapeFlowTextBlockMarkup(opts: {
         fill: opts.fill,
         stroke: opts.stroke,
         strokeWidth: opts.strokeWidth,
+        paintOrder: opts.paintOrder,
         filter: opts.filter,
       }),
     )

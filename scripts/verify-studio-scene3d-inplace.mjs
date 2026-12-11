@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, extname } from "node:path";
+import { decodePng } from "image-js";
 import { chromium } from "playwright";
 import react from "@vitejs/plugin-react";
 import { createServer } from "vite";
@@ -179,11 +180,61 @@ try {
   await page
     .getByRole("button", { name: `${artifactName} 선택 객체에 적용`, exact: true })
     .waitFor({ timeout: 120000 });
+  // 다음 가공이나 LOD 선택이 현재 미리보기의 로더를 취소하기 전에 실제 첫 결과를 확인한다.
+  const firstArtifact = operation === "release" ? "release-lod-0.glb" : "lod-0.glb";
+  const expectedTextureRuntime = operation === "release" ? "ktx2-basis" : "standard";
+  const firstPreview = page.locator(`canvas[data-review-ready="true"][data-review-artifact="${firstArtifact}"]`);
+  const readFirstPreview = async (screenshot) => {
+    const preview = await firstPreview.evaluate(
+      (canvas) => ({
+        artifact: canvas.dataset.reviewArtifact,
+        textureRuntime: canvas.dataset.textureRuntime,
+      }),
+      undefined,
+      { timeout: 60000 },
+    );
+    if (preview.textureRuntime !== expectedTextureRuntime)
+      throw new Error(
+        `${firstArtifact} 미리보기(${screenshot})의 텍스처 런타임이 다릅니다. 예상 ${expectedTextureRuntime}, 실제 ${preview.textureRuntime}.`,
+      );
+    // 준비 표시 뒤에도 첫 프레임을 기다린다. 화면 밖의 캔버스는 스크롤한 뒤 그려진다.
+    await firstPreview.scrollIntoViewIfNeeded({ timeout: 60000 });
+    const frame = firstPreview.and(page.locator("[data-review-frame-count]"));
+    const png = await frame.screenshot({
+      path: join(output, screenshot),
+      scale: "css",
+      timeout: 60000,
+    });
+    const { width, height, channels, data } = decodePng(png);
+    const differsFrom = (pixel, background) =>
+      [0, 1, 2].some((channel) =>
+        Math.abs(data[pixel + channel] - data[background + channel]) > 8,
+      );
+    let renderedContentPixels = 0;
+    // 중앙에 놓인 구형 모델을 같은 행의 양쪽 배경과 비교해 테두리와 빈 화면을 제외한다.
+    for (let y = 40; y < height - 8; y++) {
+      const row = y * width;
+      const leftBackground = (row + 8) * channels;
+      const rightBackground = (row + width - 9) * channels;
+      for (let x = Math.ceil(width / 4); x < width * 0.75; x++) {
+        const pixel = (row + x) * channels;
+        if (differsFrom(pixel, leftBackground) && differsFrom(pixel, rightBackground))
+          renderedContentPixels++;
+      }
+    }
+    if (renderedContentPixels <= 500)
+      throw new Error(
+        `${firstArtifact} 미리보기(${screenshot})의 모델 픽셀이 부족합니다(${renderedContentPixels}px).`,
+      );
+    return { ...preview, renderedContentPixels, screenshot };
+  };
+  const initialPreviews = [await readFirstPreview("inplace-initial-preview.png")];
   let reusedBeforeApply = false;
   if (verifyReuse) {
     await page.getByRole("button", { name: operation === "release" ? "LOD+KTX2 릴리스 생성" : "LOD 3단계 생성", exact: true }).click();
     await page.getByText("검증된 가공 결과 재사용", { exact: false }).waitFor({ timeout: 120000 });
     await page.getByRole("button", { name: `${artifactName} 선택 객체에 적용`, exact: true }).waitFor({ timeout: 120000 });
+    initialPreviews.push(await readFirstPreview("inplace-reused-initial-preview.png"));
     reusedBeforeApply = true;
   }
   await page.getByRole("button", { name: /^미리보기$|^Preview$/ }).nth(2).click();
@@ -224,6 +275,7 @@ try {
     unchangedBeforeReview,
     unchangedAfterReview,
     reusedBeforeApply,
+    initialPreviews,
     applied,
     reopened,
     errors,

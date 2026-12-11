@@ -96,12 +96,26 @@ describe.each([false, true])("AI 팝오버와 실제 Suite 포털 · desktop=%s"
   it("포인터로 콘티 탭과 본문을 편집해도 부모를 유지하며 실제 바깥 클릭은 닫는다", async () => {
     const onOutsideDismiss = vi.fn();
     render(<AiPopoverOwner onOutsideDismiss={onOutsideDismiss} />);
-    const { launcher, dialog } = await openSuite();
+    const parentPopover = document.querySelector('[data-studio-tool-popover="ai-group"]');
+    expect(parentPopover).not.toBeNull();
+
+    // 지연 로드된 모달이 DOM에 붙는 첫 순간의 입력을 재현한다.
+    const firstCommit = Promise.withResolvers<HTMLElement>();
+    const observer = new MutationObserver(() => {
+      const dialog = screen.queryByTestId("studio-ai-super-suite-modal");
+      if (dialog) firstCommit.resolve(dialog);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    const opening = openSuite();
+    const dialog = await Promise.race([firstCommit.promise, opening.then(({ dialog }) => dialog)])
+      .finally(() => observer.disconnect());
     const director = within(dialog).getByRole("tab", { name: "콘티 자동 디렉터" });
     pointerClick(director);
 
     expect(screen.queryByTestId("studio-ai-super-suite-modal")).toBe(dialog);
+    expect(document.querySelector('[data-studio-tool-popover="ai-group"]')).toBe(parentPopover);
     expect(director.getAttribute("aria-selected")).toBe("true");
+    const { launcher } = await opening;
     const story = within(dialog).getByTestId("tooning-pillar-tg");
     const body = within(story).getByLabelText<HTMLTextAreaElement>("스토리 본문");
     fireEvent.pointerDown(body, { pointerType: "touch" });
