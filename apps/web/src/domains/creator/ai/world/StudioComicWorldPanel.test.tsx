@@ -63,6 +63,26 @@ describe("장소 자료실과 컷 선택 UI", () => {
     expect(onChange.mock.calls[1]?.[0]).toHaveProperty("worldPlaceSnapshot", undefined);
   });
 
+  it("구형 바이블과 자료실 장소의 ID가 같아도 명시 선택 전에는 연결하지 않는다", async () => {
+    const library = { ownerId: null, revision: 1, document: worldDocument };
+    const legacy = {
+      version: 1 as const, placeId: worldPlace.id, placeVersion: "v1", bibleRevision: 2,
+      name: "기존 역", description: "원본 장소 설정", contextRules: [], worldRules: [], referenceAssetIds: [],
+      rightsStatus: "allowed" as const, canSendToExternalProvider: true as const,
+    };
+    const onChange = vi.fn();
+    render(<StudioComicScenePlacePicker library={library} scene={{ imagePrompt: "원래 컷", worldPlaceSnapshot: legacy }} onChange={onChange} />);
+
+    expect(screen.getByText(/기존 역 · 원고에 저장된 장소/)).toBeTruthy();
+    expect(screen.getByRole<HTMLSelectElement>("combobox").value).toBe("");
+    expect(screen.queryByRole("button", { name: "최신 장소로 갱신" })).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: worldPlace.id } });
+    await waitFor(() => expect(onChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      worldPlaceSnapshot: expect.objectContaining({ ownerId: null, instanceId: worldPlace.instanceId }),
+    })));
+  });
+
   it("삭제 후 같은 id의 새 장소를 자동으로 사용하지 않는다", async () => {
     const state = { ownerId: null, revision: 1, document: worldDocument };
     const snapshot = await createStudioComicPlaceSnapshot(state, worldPlace.id); const onChange = vi.fn();

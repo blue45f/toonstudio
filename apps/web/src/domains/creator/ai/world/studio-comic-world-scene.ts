@@ -48,6 +48,24 @@ export function hydrateStudioComicPlaceSnapshot(value: unknown): StudioComicPlac
   return result.success ? result.data : null;
 }
 
+const legacyBiblePlaceSnapshotSchema = z.object({
+  version: z.literal(1), placeId: id.max(128), placeVersion: text(100),
+  bibleRevision: z.number().int().min(1), name: text(100).refine(value => value.trim().length > 0),
+  description: text(1_000), contextRules: z.array(text(240)).max(5), worldRules: z.array(text(240)).max(5),
+  referenceAssetIds: z.array(text(256)).max(6), rightsStatus: z.literal("allowed"),
+  canSendToExternalProvider: z.literal(true),
+}).strict();
+
+export type StudioComicScenePlaceSnapshot = StudioComicPlaceSnapshot | z.infer<typeof legacyBiblePlaceSnapshotSchema>;
+
+/** 구형 바이블 장소는 복원만 한다. 계정 자료실의 권한 근거로 삼지 않는다. */
+export function hydrateStudioComicScenePlaceSnapshot(value: unknown): StudioComicScenePlaceSnapshot | null {
+  const accountSnapshot = hydrateStudioComicPlaceSnapshot(value);
+  if (accountSnapshot) return accountSnapshot;
+  const legacySnapshot = legacyBiblePlaceSnapshotSchema.safeParse(value);
+  return legacySnapshot.success ? legacySnapshot.data : null;
+}
+
 export async function createStudioComicPlaceSnapshot(library: StudioComicWorldLibrary, placeId: string, signal?: AbortSignal): Promise<StudioComicPlaceSnapshot> {
   const place = library.document.places.find(item => item.id === placeId);
   if (!place || !canSendStudioComicWorldPlace(place)) throw new Error("사용 가능한 장소인지 권리와 외부 전송 설정을 확인해 주세요.");
@@ -113,6 +131,8 @@ export function stripStudioComicWorldPrompt(prompt: string): string {
 
 export function studioComicWorldScenePatch(scene: { readonly imagePrompt: string }, snapshot: StudioComicPlaceSnapshot | null) {
   const placePrompt = compileStudioComicWorldPrompt(snapshot, { version: 1, places: [], rules: [] });
-  return { imagePrompt: [stripStudioComicWorldPrompt(scene.imagePrompt), placePrompt].filter(Boolean).join("\n\n"),
+  const previous = stripStudioComicWorldPrompt(scene.imagePrompt)
+    .replace(/^\[TOONSTUDIO_WORLD_(PLACE|RULES)\]\n[\s\S]*?^\[\/TOONSTUDIO_WORLD_\1\](?:\n{0,2})/gmu, "").trim();
+  return { imagePrompt: [previous, placePrompt].filter(Boolean).join("\n\n"),
     worldPlaceSnapshot: snapshot ?? undefined, approvedImageCandidateId: undefined, approvalRevision: undefined };
 }

@@ -3,7 +3,7 @@ import type { StudioAiResolvedImageReference } from "../studio-ai-client";
 import { captureStudioComicAuthScope } from "../studio-comic-auth-scope";
 import type { StudioComicEditorContext } from "../studio-comic-session-context";
 import { prepareStudioComicWorldScene } from "./studio-comic-world-generation";
-import { stripStudioComicWorldPrompt } from "./studio-comic-world-scene";
+import { hydrateStudioComicScenePlaceSnapshot, stripStudioComicWorldPrompt } from "./studio-comic-world-scene";
 
 /** 저장된 원문은 유지하고 이번 요청에 쓸 현재 규칙·허용된 장소 참조만 조립한다. */
 export async function prepareStudioComicWorldImageRequest(input: {
@@ -19,8 +19,13 @@ export async function prepareStudioComicWorldImageRequest(input: {
   readonly worldReferenceIds: readonly string[];
 }> {
   const { panel, comicContext, signal } = input;
-  if (!comicContext && !panel.worldPlaceSnapshot) return { panel, references: input.references, worldReferenceIds: [] };
-  const world = await prepareStudioComicWorldScene(panel,
+  const snapshot = hydrateStudioComicScenePlaceSnapshot(panel.worldPlaceSnapshot);
+  if (panel.worldPlaceSnapshot !== undefined && !snapshot) {
+    throw new Error("컷의 장소 기록을 확인할 수 없어요. 현재 자료실에서 다시 선택해 주세요.");
+  }
+  const accountSnapshot = snapshot && "ownerId" in snapshot ? snapshot : undefined;
+  if (!comicContext && !accountSnapshot) return { panel, references: input.references, worldReferenceIds: [] };
+  const world = await prepareStudioComicWorldScene({ worldPlaceSnapshot: accountSnapshot },
     comicContext ? comicContext.deviceSession.actorId : captureStudioComicAuthScope().userId, signal, comicContext?.worldSelection);
   let references = world.reference ? [...input.references, world.reference] : input.references;
   if (world.reference && input.previewCharacterReference && !references.some(reference => reference.role === "character")) {

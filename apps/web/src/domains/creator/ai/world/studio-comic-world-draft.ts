@@ -37,8 +37,10 @@ export function studioComicWorldDraftFromScene(scene: ScenarioPreviewItem, index
     ? scene.imageCandidates?.filter(candidate => candidate.id === scene.selectedImageCandidateId) : undefined;
   const image = scene.selectedImageCandidateId ? selected?.length === 1 && selected[0]?.imageDataUrl === scene.imageDataUrl ? selected[0].imageDataUrl : null : scene.imageDataUrl;
   if (!image || !isAllowedImageDataUrl(image)) return null;
+  const snapshot = scene.worldPlaceSnapshot;
+  const accountSnapshot = snapshot && "ownerId" in snapshot ? snapshot : undefined;
   return { id: `panel:${index}:${scene.selectedImageCandidateId ?? "current"}`, name: scene.continuity?.location ?? "",
-    description: scene.worldPlaceSnapshot?.description ?? scene.imagePrompt,
+    description: snapshot?.description ?? scene.imagePrompt,
     originalText: scene.sourceScript?.text ?? [scene.summary, scene.imagePrompt, scene.dialogue].filter(Boolean).join("\n\n"),
-    referenceImage: image, aliases: scene.worldPlaceSnapshot?.aliases, visualAnchors: scene.worldPlaceSnapshot?.visualAnchors };
+    referenceImage: image, aliases: accountSnapshot?.aliases, visualAnchors: accountSnapshot?.visualAnchors };
 }

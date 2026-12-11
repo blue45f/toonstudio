@@ -17,7 +17,7 @@ import { layoutDialogueBubbles, parseDialogueScript, type DialogueBubbleSeed } f
 import { normalizeScenarioBeatType, type ScenarioBeatType } from "./studio-story-beats";
 
 import type { StudioComicScriptSource } from "./ai/studio-comic-script-source";
-import type { StudioComicPlaceSnapshot } from "./ai/world/studio-comic-world-scene";
+import type { StudioComicScenePlaceSnapshot } from "./ai/world/studio-comic-world-scene";
 import type { StudioComicCoverText } from "./ai/studio-comic-session-context";
 import type { StudioStoryBeat } from "./studio-continuity";
 import type { StudioPublishAiProvenance } from "./studio-publish-preflight";
@@ -31,7 +31,7 @@ const BUBBLE_BOTTOM_PAD = 32;
 export type ScenarioFrameRect = { x: number; y: number; width: number; height: number };
 
 export interface ScenarioSceneInput {
-  worldPlaceSnapshot?: StudioComicPlaceSnapshot;
+  worldPlaceSnapshot?: StudioComicScenePlaceSnapshot;
   sourceScript?: StudioComicScriptSource;
   comicArtStyleId?: string;
   coverText?: StudioComicCoverText;
@@ -141,7 +141,7 @@ export function scenarioPanelAspect(width: number, height: number): ScenarioPane
 }
 
 export interface ScenarioPanelSeed {
-  worldPlaceSnapshot?: StudioComicPlaceSnapshot;
+  worldPlaceSnapshot?: StudioComicScenePlaceSnapshot;
   sourceScript?: StudioComicScriptSource;
   comicArtStyleId?: string;
   coverText?: StudioComicCoverText;

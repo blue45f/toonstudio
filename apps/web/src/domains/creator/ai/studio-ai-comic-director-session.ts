@@ -1,6 +1,6 @@
 import { hydrateStudioComicPlanningProvenance } from "./studio-comic-planning-provenance";
 import { isStudioScenarioGenerationBatchId } from "./studio-scenario-candidate-workflow";
-import { hydrateStudioComicPlaceSnapshot } from "./world/studio-comic-world-scene";
+import { hydrateStudioComicScenePlaceSnapshot } from "./world/studio-comic-world-scene";
 import { hydrateStudioComicWorldSelection } from "./world/studio-comic-world-selection";
 import type { StudioComicWorldSelection } from "@toonstudio/contracts/studio-comic-world";
 import { hydrateStudioComicScriptSource } from "./studio-comic-script-source";
@@ -385,7 +385,7 @@ export function hydrateStudioAiComicDirectorSession(
       return generationBatchId !== undefined && !isStudioScenarioGenerationBatchId(generationBatchId);
     });
   })) return null;
-  if (Array.isArray(raw.scenes) && raw.scenes.some(scene => object(scene).worldPlaceSnapshot !== undefined && !hydrateStudioComicPlaceSnapshot(object(scene).worldPlaceSnapshot))) return null;
+  if (Array.isArray(raw.scenes) && raw.scenes.some(scene => object(scene).worldPlaceSnapshot !== undefined && !hydrateStudioComicScenePlaceSnapshot(object(scene).worldPlaceSnapshot))) return null;
   if (Array.isArray(raw.scenes) && raw.scenes.some(scene => object(scene).sourceScript !== undefined && !hydrateStudioComicScriptSource(object(scene).sourceScript))) return null;
   if (Array.isArray(raw.scenes) && raw.scenes.some(scene => object(scene).comicArtStyleId !== undefined && !findStudioComicArtStyle(object(scene).comicArtStyleId))) return null;
   const previousEpisodeContext = hydrateStudioPreviousEpisodeContext(raw.previousEpisodeContext);
