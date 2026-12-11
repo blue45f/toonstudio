@@ -164,6 +164,7 @@ apps/web/src/app/app-floating-controls-startup.test.ts
 apps/web/src/app/app-shell-skip-link-visibility.test.ts
 apps/web/src/app/i18n-source-coverage.test.ts
 apps/web/src/app/routes/branching-cuttoon-route.test.ts
+apps/web/src/app/routes/groups/community-participation-route.test.tsx
 apps/web/src/app/routes/groups/creator-brush-lab-route-contract.test.ts
 apps/web/src/app/routes/groups/creator-poser-document-lifecycle.test.tsx
 apps/web/src/app/routes/groups/learn-route.test.tsx
@@ -1229,6 +1230,7 @@ apps/web/src/domains/learn/learning-home-classroom.test.tsx
 apps/web/src/domains/learn/learning-model.test.ts
 apps/web/src/domains/learn/learning-paths.test.ts
 apps/web/src/domains/legal/CustomerSupportChat.test.tsx
+apps/web/src/domains/legal/SitemapPage.test.ts
 apps/web/src/domains/legal/SupportPage.test.tsx
 apps/web/src/domains/legal/technology/EngineeringLibrariesPage.test.tsx
 apps/web/src/domains/legal/technology/EngineeringLicensesPage.test.tsx
@@ -1465,6 +1467,7 @@ scripts/ux-audit/what-if.test.mjs
 scripts/verify-brand-icons.test.mjs
 scripts/verify-latent-pigment-browser.test.mjs
 scripts/verify-production-database-capabilities.test.mjs
+scripts/verify-production-post-deploy-smoke.test.mjs
 scripts/verify-render-core-origin.test.mjs
 scripts/verify-studio-3d-console.test.ts
 scripts/verify-studio-artist-journey.test.ts

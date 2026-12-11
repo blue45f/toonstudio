@@ -91,6 +91,72 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
     expect(screen.queryByRole("checkbox", { name: "철회증 파일을 보관했어요" })).toBeNull();
   });
 
+  it("응답 유실 후 접수 번호가 충돌하면 이전 철회증과 답변을 보존하고 다시 동의해야 새 번호로 보낸다", async () => {
+    vi.mocked(submitParticipation)
+      .mockRejectedValueOnce(new AppApiError("응답 유실", { kind: "timeout" }))
+      .mockRejectedValueOnce(new AppApiError("번호 충돌", { kind: "conflict", status: 409, code: "participation_conflict" }));
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "소식만 받기" }));
+    fireEvent.change(screen.getByLabelText("연령대"), { target: { value: "18-29" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /연락 정보를 별도로 제공/ }));
+    fireEvent.change(screen.getByLabelText("이메일"), { target: { value: "draft@example.test" } });
+    consentAndSend();
+    fireEvent.click(await screen.findByRole("button", { name: "같은 내용으로 재시도" }));
+    const resume = await screen.findByRole("button", { name: "답변을 유지하고 새 번호로 작성" });
+    const original = vi.mocked(submitParticipation).mock.calls.at(0)?.[0];
+    if (!original) throw new Error("첫 요청이 없어요.");
+    expect(vi.mocked(submitParticipation).mock.calls.at(1)?.[0]).toBe(original);
+    expect(screen.queryByRole("button", { name: "같은 내용으로 재시도" })).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("기존 철회증");
+    const form = resume.closest("form");
+    if (!form) throw new Error("참여 양식이 필요해요.");
+    fireEvent.submit(form);
+    expect(submitParticipation).toHaveBeenCalledTimes(2);
+    fireEvent.click(resume);
+    expect(screen.getByLabelText("이메일")).toHaveProperty("value", "draft@example.test");
+    expect(screen.getByRole("checkbox", { name: /위 항목의 수집·보관에 동의/ })).toHaveProperty("checked", false);
+    fireEvent.click(screen.getByRole("button", { name: "동의하고 보내기" }));
+    expect(submitParticipation).toHaveBeenCalledTimes(2);
+    consentAndSend();
+    await screen.findByRole("heading", { name: "서버에서 접수를 확인했어요" });
+    const next = vi.mocked(submitParticipation).mock.calls.at(2)?.[0];
+    if (!next) throw new Error("새 접수 요청이 없어요.");
+    expect(next.submissionId).not.toBe(original.submissionId);
+    expect(next.withdrawalToken).not.toBe(original.withdrawalToken);
+    expect(next.contact).toEqual(original.contact);
+    const saved = readParticipationReceipts().receipts;
+    expect(saved).toMatchObject([
+      { status: "pending", submissionId: original.submissionId, withdrawalToken: original.withdrawalToken },
+      { status: "accepted", submissionId: next.submissionId },
+    ]);
+    expect(JSON.stringify(saved)).not.toContain("draft@example.test");
+  });
+
+  it("번호가 충돌한 요청을 철회하면 보관 동의가 해제되고 자동 재전송하지 않는다", async () => {
+    vi.mocked(submitParticipation).mockRejectedValueOnce(new AppApiError("번호 충돌", { kind: "conflict", status: 409, code: "participation_conflict" }));
+    await renderPage(); openReader(); skipRemaining(); consentAndSend();
+    await screen.findByRole("button", { name: "답변을 유지하고 새 번호로 작성" });
+    fireEvent.click(screen.getByRole("button", { name: "참여 철회" }));
+    fireEvent.click(screen.getByRole("button", { name: "확인하고 철회" }));
+    await screen.findByText("서버가 참여 철회를 확인했어요.");
+    expect(readParticipationReceipts().receipts).toHaveLength(0);
+    expect(screen.getByRole("checkbox", { name: /위 항목의 수집·보관에 동의/ })).toHaveProperty("checked", false);
+    fireEvent.click(screen.getByRole("button", { name: "동의하고 보내기" }));
+    expect(submitParticipation).toHaveBeenCalledTimes(1);
+    consentAndSend();
+    await screen.findByRole("heading", { name: "서버에서 접수를 확인했어요" });
+    const [original, next] = vi.mocked(submitParticipation).mock.calls;
+    expect(next?.[0].submissionId).not.toBe(original?.[0].submissionId);
+  });
+
+  it("접수 번호 충돌이 확인되지 않은 409는 같은 요청으로만 재시도한다", async () => {
+    vi.mocked(submitParticipation).mockRejectedValueOnce(new AppApiError("일시 충돌", { kind: "conflict", status: 409, code: "unrelated" }));
+    await renderPage(); openReader(); skipRemaining(); consentAndSend();
+    fireEvent.click(await screen.findByRole("button", { name: "같은 내용으로 재시도" }));
+    await screen.findByRole("heading", { name: "서버에서 접수를 확인했어요" });
+    expect(vi.mocked(submitParticipation).mock.calls.at(1)?.[0]).toBe(vi.mocked(submitParticipation).mock.calls.at(0)?.[0]);
+  });
+
   it("503 뒤에는 성공을 표시하지 않고 닫았다가 돌아와도 같은 요청·철회키·내용으로만 재시도한다", async () => {
     vi.mocked(submitParticipation).mockRejectedValueOnce(new AppApiError("일시 중단", { kind: "capability_unavailable", status: 503 }));
     await renderPage(); openReader(); skipRemaining(); consentAndSend();
@@ -144,6 +210,7 @@ describe("참여 화면의 명시적 입력·접수·철회", () => {
     await screen.findByRole("alert");
     expect(readParticipationReceipts().receipts).toHaveLength(0);
     expect(screen.getByRole("checkbox", { name: /위 항목의 수집·보관에 동의/ }).hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("checkbox", { name: /위 항목의 수집·보관에 동의/ })).toHaveProperty("checked", false);
     expect(screen.queryByRole("heading", { name: "서버에서 접수를 확인했어요" })).toBeNull();
   });
 
