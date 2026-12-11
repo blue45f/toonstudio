@@ -29,6 +29,7 @@ describe("Studio local database Worker sqlite-wasm loader", () => {
 
     await expect(loadStudioLocalDatabaseWorkerSqlite({
       globalObject,
+      loadWasmUrl: async () => "/assets/sqlite3-test.wasm",
       loadModule: async () => ({ default: initializer }),
     })).resolves.toBe(api);
 
@@ -36,10 +37,62 @@ describe("Studio local database Worker sqlite-wasm loader", () => {
     expect(globalObject).not.toHaveProperty("sqlite3ApiConfig");
   });
 
+  it.each([
+    "/@fs/shared-dependencies/sqlite3.wasm",
+    "/toonstudio/assets/sqlite3-6dca8fb1.wasm",
+  ])("passes the Vite-resolved asset URL %s to the actual bootstrap", async (wasmUrl) => {
+    const globalObject: { sqlite3ApiConfig?: unknown } = {};
+    const api = {} as StudioSqliteApiHandle;
+    const initializer = vi.fn(async (
+      { locateFile }: { readonly locateFile: (filename: string) => string },
+    ) => {
+      expect(locateFile("sqlite3.wasm")).toBe(wasmUrl);
+      return api;
+    });
+
+    await expect(loadStudioLocalDatabaseWorkerSqlite({
+      globalObject,
+      loadWasmUrl: async () => wasmUrl,
+      loadModule: async () => ({ default: initializer }),
+    })).resolves.toBe(api);
+
+    expect(initializer).toHaveBeenCalledOnce();
+    expect(globalObject).not.toHaveProperty("sqlite3ApiConfig");
+  });
+
+  it("rejects an unexpected bootstrap asset and releases bootstrap ownership", async () => {
+    const globalObject: { sqlite3ApiConfig?: unknown } = {};
+    const api = {} as StudioSqliteApiHandle;
+    await expect(loadStudioLocalDatabaseWorkerSqlite({
+      globalObject,
+      loadWasmUrl: async () => "/assets/sqlite3-test.wasm",
+      loadModule: async () => ({
+        default: async ({ locateFile }) => {
+          locateFile("sqlite3-opfs-async-proxy.js");
+          return api;
+        },
+      }),
+    })).rejects.toThrow("Unexpected sqlite-wasm bootstrap asset: sqlite3-opfs-async-proxy.js");
+    expect(globalObject).not.toHaveProperty("sqlite3ApiConfig");
+  });
+
+  it("releases bootstrap ownership without initializing SQLite when the asset import fails", async () => {
+    const globalObject: { sqlite3ApiConfig?: unknown } = {};
+    const loadModule = vi.fn();
+    await expect(loadStudioLocalDatabaseWorkerSqlite({
+      globalObject,
+      loadModule,
+      loadWasmUrl: async () => { throw new Error("wasm asset import failed"); },
+    })).rejects.toThrow("wasm asset import failed");
+    expect(loadModule).not.toHaveBeenCalled();
+    expect(globalObject).not.toHaveProperty("sqlite3ApiConfig");
+  });
+
   it("clears bootstrap ownership after initialization failure", async () => {
     const globalObject: { sqlite3ApiConfig?: unknown } = {};
     await expect(loadStudioLocalDatabaseWorkerSqlite({
       globalObject,
+      loadWasmUrl: async () => "/assets/sqlite3-test.wasm",
       loadModule: async () => ({
         default: async () => {
           throw new Error("wasm initialization failed");
@@ -53,11 +106,13 @@ describe("Studio local database Worker sqlite-wasm loader", () => {
     const existing = { owner: "other-sqlite-initializer" };
     const globalObject: { sqlite3ApiConfig?: unknown } = { sqlite3ApiConfig: existing };
     const loadModule = vi.fn();
+    const loadWasmUrl = vi.fn();
 
-    await expect(loadStudioLocalDatabaseWorkerSqlite({ globalObject, loadModule }))
+    await expect(loadStudioLocalDatabaseWorkerSqlite({ globalObject, loadModule, loadWasmUrl }))
       .rejects.toThrow("already owned");
     expect(globalObject.sqlite3ApiConfig).toBe(existing);
     expect(loadModule).not.toHaveBeenCalled();
+    expect(loadWasmUrl).not.toHaveBeenCalled();
   });
 
   it("keeps SQLite and every unused proxy VFS inside the product DedicatedWorker", () => {
@@ -81,6 +136,7 @@ describe("Studio local database Worker sqlite-wasm loader", () => {
     expect(loaderSource).toContain('"opfs-vfs": true');
     expect(loaderSource).toContain('"opfs-wl": true');
     expect(loaderSource).toContain("wasmfsOpfsDir: false");
+    expect(loaderSource).toContain('import("@sqlite.org/sqlite-wasm/sqlite3.wasm?url")');
     expect(loaderSource).not.toContain('"opfs-sahpool": true');
     expect(runtimeSource).toContain("acquireStudioLocalDatabaseWorker");
     expect(runtimeSource).not.toContain("@sqlite.org/sqlite-wasm");

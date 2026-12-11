@@ -11,6 +11,7 @@ import { boundedDocumentHistory, retainedDocumentBytes, validateCharacterImages 
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import { captureLayeredStageStorageGuard } from "./layered-stage-storage-authority";
 import { isStudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
+import { studioLocalDatabaseOwnershipBusyUserMessage } from "../studio-local-database-ownership";
 import type { LayeredStageRecoveryPreview } from "./layered-stage-storage-recovery";
 
 interface DocumentSnapshot {
@@ -95,15 +96,30 @@ export function useLayeredStageDocument(actorId: string | null, documentId = "lo
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const storageRevision = useRef<string | null>(null);
+  const durableRevision = useRef(-1);
+  const blocked = useRef(false);
+  const blockWrites = useCallback(() => { blocked.current = true; setSaveConflict(true); }, []);
 
   useEffect(() => {
     let cancelled = false;
     const expected = current.current;
     setHydrating(true);
-    void loadWorkbenchFromLocalDb(actorId, documentId).then((restored) => {
+    const load = async () => {
+      // 명시적 재시도에서만 다른 탭과 경합해 실패한 연결을 풀고 다시 연다.
+      if (loadAttempt > 0) {
+        const { resetFailedStudioLocalDatabaseOwnership } = await import("../studio-local-database-runtime");
+        if (cancelled || current.current !== expected) return null;
+        await resetFailedStudioLocalDatabaseOwnership();
+        if (cancelled || current.current !== expected) return null;
+      }
+      return loadWorkbenchFromLocalDb(actorId, documentId);
+    };
+    void load().then((restored) => {
       if (cancelled) return;
       if (current.current !== expected) throw new Error("원고를 불러오는 동안 편집한 내용이 있어 현재 작업을 보존했어요. 파일로 보관한 뒤 다시 열어 주세요.");
       storageRevision.current = restored?.storageRevision ?? null;
+      blocked.current = false;
+      durableRevision.current = restored ? 0 : -1;
       setSaveConflict(false);
       if (restored) {
         transition({ type: "restore", document: restored, identity: crypto.randomUUID() });
@@ -114,45 +130,72 @@ export function useLayeredStageDocument(actorId: string | null, documentId = "lo
     }).catch((error: unknown) => {
       if (cancelled) return;
       setLoadFailed(true);
-      setStorageError(error instanceof Error ? error.message : "저장된 원고를 불러오지 못했어요.");
+      setStorageError(studioLocalDatabaseOwnershipBusyUserMessage(error,
+        "다른 탭이 원고 저장소를 사용 중이에요. 그 탭에서 저장을 마치고 닫은 뒤 이 탭에서 ‘저장소 다시 확인’을 눌러 주세요.")
+        ?? (error instanceof Error ? error.message : "저장된 원고를 불러오지 못했어요."));
     }).finally(() => {
       if (!cancelled) { setHydrating(false); setRetryingStorage(false); }
     });
     return () => { cancelled = true; };
   }, [actorId, documentId, loadAttempt, transition]);
 
+  // 자동 저장과 명시적 인계는 한 큐와 같은 SQLite CAS를 거친다. 같은 편집본은 같은 ACK를 쓴다.
+  const flush = useCallback(async (expectedRevision?: number) => {
+    const issued = current.current;
+    const guard = captureLayeredStageStorageGuard(() => {
+      if (!mounted.current || current.current !== issued || issued.document.documentId !== documentId
+        || expectedRevision !== undefined && issued.revision !== expectedRevision) {
+        throw new Error("저장할 원고가 바뀌어 인계를 멈췄어요. 최신 원고를 다시 저장해 주세요.");
+      }
+      if (hydrating || loadFailed || importingRef.current) throw new Error("원고를 불러온 뒤 다시 저장해 주세요.");
+      if (blocked.current) throw new WorkbenchStorageConflictError();
+    });
+    const operation = saveQueue.current.catch(() => undefined).then(async () => {
+      guard.assertCurrent();
+      if (durableRevision.current !== issued.revision || !storageRevision.current) {
+        const saved = await saveWorkbenchToLocalDb(issued.document, actorId, storageRevision.current, guard);
+        // ACK 직후 다른 편집이 도착해도 다음 쓰기는 실제 저장된 revision과 비교한다.
+        storageRevision.current = saved.storageRevision;
+        durableRevision.current = issued.revision;
+      }
+      guard.assertCurrent();
+      setSavedRevision(issued.revision);
+      setStorageError(null);
+      setRetryingStorage(false);
+      return { document: issued.document, identity: issued.identity, storageRevision: storageRevision.current, revision: issued.revision };
+    }).catch((error: unknown) => {
+      if (mounted.current) {
+        const conflict = error instanceof WorkbenchStorageConflictError || isStudioLocalDatabaseCommitOutcomeUnknownError(error);
+        if (conflict) blockWrites();
+        if (conflict || current.current === issued && !importingRef.current && (expectedRevision === undefined || expectedRevision === issued.revision)) {
+          setRetryingStorage(false);
+          setStorageError(saveFailureMessage(error));
+        }
+      }
+      throw error;
+    });
+    saveQueue.current = operation;
+    return operation;
+  }, [actorId, documentId, hydrating, loadFailed, blockWrites]);
+
   useEffect(() => {
     // 읽지 못한 원본을 빈 문서나 수정본으로 덮어쓰지 않는다.
     if (hydrating || loadFailed || saveConflict || importing || savedRevision === state.revision) return;
-    let active = true;
-    const guard = captureLayeredStageStorageGuard(() => {
-      if (!mounted.current || current.current.identity !== state.identity) throw new Error("원고 수명이 바뀌어 이전 자동 저장을 중단했어요.");
-    });
+    const guard = captureLayeredStageStorageGuard();
     const timer = globalThis.setTimeout(() => {
-      saveQueue.current = saveQueue.current.catch(() => undefined)
-        .then(() => saveWorkbenchToLocalDb(state.document, actorId, storageRevision.current, guard))
-        .then((saved) => {
-          storageRevision.current = saved.storageRevision;
-          if (!active) return;
-          setSavedRevision(state.revision);
-          setStorageError(null);
-          setRetryingStorage(false);
-        }).catch((error: unknown) => {
-          if (active) {
-            setRetryingStorage(false);
-            if (error instanceof WorkbenchStorageConflictError || isStudioLocalDatabaseCommitOutcomeUnknownError(error)) setSaveConflict(true);
-            setStorageError(saveFailureMessage(error));
-          }
-        });
+      try { guard.assertCurrent(); }
+      catch (error) { setRetryingStorage(false); setStorageError(saveFailureMessage(error)); return; }
+      void flush(state.revision).catch(() => undefined);
     }, 350);
-    return () => { active = false; globalThis.clearTimeout(timer); };
-  }, [actorId, hydrating, loadFailed, saveConflict, importing, savedRevision, state.document, state.identity, state.revision, saveAttempt]);
+    return () => globalThis.clearTimeout(timer);
+  }, [flush, hydrating, loadFailed, saveConflict, importing, savedRevision, state.revision, saveAttempt]);
 
   const importDocument = async (document: WorkbenchDocumentState, expectedRevision: number, identity: string, assertImportCurrent?: () => void): Promise<void> => {
     if (hydrating || loadFailed || saveConflict || importingRef.current) throw new Error("현재 저장 상태를 확인한 뒤 이전 원고를 가져와 주세요.");
     const issued = current.current;
     const guard = captureLayeredStageStorageGuard(() => {
       assertImportCurrent?.();
+      if (blocked.current) throw new WorkbenchStorageConflictError();
       if (!mounted.current || current.current !== issued || issued.identity !== identity || issued.revision !== expectedRevision
         || document.documentId !== issued.document.documentId) {
         throw new Error("원고를 확인하는 동안 현재 작업이 바뀌어 가져오기를 중단했어요. 현재 편집은 보존돼요.");
@@ -179,6 +222,7 @@ export function useLayeredStageDocument(actorId: string | null, documentId = "lo
       storageRevision.current = saved.storageRevision;
       transition({ type: "replace", document: { ...importedSnapshot, storageRevision: saved.storageRevision, lastSavedAtIso: saved.savedAtIso },
         expectedRevision, identity: crypto.randomUUID() });
+      durableRevision.current = current.current.revision;
       setSavedRevision(current.current.revision);
       setStorageError(null);
     });
@@ -189,7 +233,7 @@ export function useLayeredStageDocument(actorId: string | null, documentId = "lo
       const cancelledBeforeCommit = !committed && !unknownCommit
         && cause !== null && typeof cause === "object" && "name" in cause && cause.name === "AbortError";
       if (mounted.current && !cancelledBeforeCommit) {
-        if (committed || cause instanceof WorkbenchStorageConflictError || unknownCommit) setSaveConflict(true);
+        if (committed || cause instanceof WorkbenchStorageConflictError || unknownCommit) blockWrites();
         // 저장 ACK를 받은 뒤 화면 적용이 중단된 경우에는 취소를 저장 실패로 안내하지 않는다.
         setStorageError(committed
           ? "가져온 원고는 저장소에 보관됐지만 현재 화면에는 적용하지 못했어요. 덮어쓰기를 막도록 자동 저장을 멈췄어요. 현재 화면의 원고가 필요하면 PSD로 보관한 뒤 저장소를 다시 열어 주세요."
@@ -226,15 +270,17 @@ export function useLayeredStageDocument(actorId: string | null, documentId = "lo
       storageRevision.current = saved.storageRevision;
       transition({ type: "replace", document: { ...saved.document, storageRevision: saved.storageRevision, lastSavedAtIso: saved.savedAtIso },
         expectedRevision, identity: crypto.randomUUID() });
+      durableRevision.current = current.current.revision;
       setSavedRevision(current.current.revision);
       setLoadFailed(false);
+      blocked.current = false;
       setSaveConflict(false);
       setStorageError(null);
     });
     saveQueue.current = task;
     try { await task; }
     catch (cause) {
-      if (mounted.current) { setSaveConflict(true); setStorageError(saveFailureMessage(cause)); }
+      if (mounted.current) { blockWrites(); setStorageError(saveFailureMessage(cause)); }
       throw cause;
     } finally {
       importingRef.current = false;
@@ -242,11 +288,12 @@ export function useLayeredStageDocument(actorId: string | null, documentId = "lo
     }
   };
 
+  const isCurrentDocument = (identity: string, revision?: number) => mounted.current && current.current.identity === identity
+    && (revision === undefined || current.current.revision === revision);
   return {
     document: state.document, documentIdentity: state.identity, revision: state.revision, canUndo: state.history.length > 0,
     retainedBytes: retainedDocumentBytes([state.document, ...state.history.map((entry) => entry.document)]),
-    isCurrentDocument: (identity: string, revision?: number) => mounted.current && current.current.identity === identity
-      && (revision === undefined || current.current.revision === revision),
+    isCurrentDocument, isCurrentRevision: isCurrentDocument, flush,
     hydrating, loadFailed, storageError, retryingStorage, importing, importDocument, restoreRecovery,
     saved: !hydrating && !storageError && savedRevision === state.revision,
     edit: (update: (document: WorkbenchDocumentState) => WorkbenchDocumentState) => transition({ type: "edit", update }),
@@ -264,3 +311,5 @@ export function useLayeredStageDocument(actorId: string | null, documentId = "lo
     canRetryLoad: !saveConflict && (!loadFailed || state.revision === 0),
   };
 }
+
+export type LayeredStageDocumentSession = ReturnType<typeof useLayeredStageDocument>;

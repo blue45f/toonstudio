@@ -16,6 +16,7 @@ export class EasyComicLibraryError extends Error {
 }
 
 export const EASY_COMIC_IMPORT_LIMIT = 1_000_000;
+export const EASY_COMIC_PORTABLE_FILE_LIMIT = 64_000_000;
 const slots = ["left", "center", "right"] as const;
 const emotions = ["flutter", "shock", "anger", "comic", "tension", "warmth"] as const;
 const hairStyles = ["bob", "short", "long", "ponytail", "wavy", "spiky"] as const;
@@ -84,7 +85,13 @@ function cssFilter(value: unknown): string {
 function panel(value: unknown, characterIds: ReadonlySet<string>): EasyComicPanel {
   const raw = easyComicRecord(value);
   knownFields(raw, ["id", "caption", "backgroundId", "shotAngle", "cast", "bubble", "effect", "vfxId", "vfxIntensity",
-    "sfxText", "bgmMood", "emotion", "cssFilter", "filterValues"]);
+    "sfxText", "bgmMood", "emotion", "cssFilter", "filterValues", "artwork"]);
+  let artwork: EasyComicPanel["artwork"];
+  if (raw.artwork !== undefined) {
+    const ref = easyComicRecord(raw.artwork);
+    knownFields(ref, ["assetId", "sourceDocumentId", "handoffId"]);
+    artwork = { assetId: id(ref.assetId), sourceDocumentId: id(ref.sourceDocumentId), handoffId: id(ref.handoffId) };
+  }
   const cast = list(raw.cast, 0, 3).map(item => {
     const member = easyComicRecord(item);
     knownFields(member, ["characterId", "slot", "expression", "pose"]);
@@ -127,6 +134,7 @@ function panel(value: unknown, characterIds: ReadonlySet<string>): EasyComicPane
     ...(raw.vfxIntensity === undefined ? {} : { vfxIntensity: number(raw.vfxIntensity, 0, 100) }),
     ...(raw.cssFilter === undefined ? {} : { cssFilter: cssFilter(raw.cssFilter) }),
     ...(filterValues === undefined ? {} : { filterValues }),
+    ...(artwork === undefined ? {} : { artwork }),
   };
 }
 
@@ -156,5 +164,7 @@ export function parseEasyComicProjectJson(raw: string): EasyComicProject {
   const document = easyComicRecord(value);
   knownFields(document, ["schema", "exportedAt", "project"]);
   if (document.schema !== "toonstudio.easy-comic") throw new EasyComicLibraryError("invalid");
-  return validateEasyComicProject(document.project);
+  const project = validateEasyComicProject(document.project);
+  if (project.panels.some(panel => panel.artwork)) throw new EasyComicLibraryError("invalid");
+  return project;
 }

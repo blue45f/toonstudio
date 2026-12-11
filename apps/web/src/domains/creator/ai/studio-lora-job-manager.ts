@@ -106,6 +106,7 @@ export function createStudioLoraJobManager(options: {
     try { job = read().find((item) => item.id === id); }
     catch (error) { fail(error); return; }
     if (!job || isLegacyLocalStudioLoraJob(job) || (!verify && !isStudioLoraPollingJob(job))) return;
+    // 조회 중 같은 밀리초에 원장이 갱신되어도 완료·삭제·다른 요청의 상태를 되돌리지 않는다.
     const revision = JSON.stringify(job);
     const controller = new AbortController(); polling.set(id, controller);
     try {
@@ -113,7 +114,9 @@ export function createStudioLoraJobManager(options: {
       if (!current() || controller.signal.aborted) return;
       if (!result.ok) { emit({ error: result.error }); return; }
       update(id, (latest) => {
-        if (JSON.stringify(latest) !== revision || latest.lifecycle === "cancelled") return latest;
+        const terminal = latest.lifecycle === "cancelled"
+          || (latest.status === "completed" || latest.status === "failed") && latest.lifecycle !== "unverified";
+        if (terminal || JSON.stringify(latest) !== revision) return latest;
         const next = result.data.job;
         return latest.lifecycle === "cancel-requested" && next.status !== "completed" && next.status !== "failed"
           ? { ...next, lifecycle: "cancel-requested" } : next;
