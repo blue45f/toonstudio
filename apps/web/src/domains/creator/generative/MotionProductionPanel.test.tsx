@@ -92,6 +92,11 @@ describe("네이티브 영상 제작 UI", () => {
     expect(screen.getByRole("alert").textContent).toContain("목록");
     expect(mocks.upload).toHaveBeenCalledTimes(3);
     changeInput("음악 장르", "R&B"); changeInput("가사", "첫\n눈");
+    const captionTrack = () => screen.getByLabelText("음악 미리 듣기").querySelector("track")?.getAttribute("src") ?? "";
+    expect(decodeURIComponent(captionTrack())).toContain("첫 눈");
+    changeInput("단어별 가사 시간 (JSON)", JSON.stringify({ words: [{ word: "<첫눈>", start: 0.5, end: 1.75 }] }));
+    expect(decodeURIComponent(captionTrack())).toContain("00:00:00.500 --> 00:00:01.750\n&lt;첫눈&gt;");
+    changeInput("단어별 가사 시간 (JSON)", "");
     fireEvent.click(screen.getByLabelText("가사 자막 표시"));
     const run = screen.getByRole("button", { name: "이 설정으로 한 번 생성" });
     fireEvent.click(run); expect(mocks.start).not.toHaveBeenCalled();
