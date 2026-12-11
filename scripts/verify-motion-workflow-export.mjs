@@ -11,7 +11,7 @@ export async function verifyMotionWorkflowExport(page) {
   const source = artifact("workflow-source.mp4");
   const output = artifact("workflow-converted.webm");
   // Chromium 배포판의 H.264 지원 여부와 무관하게 재생 가능한 MP4 원본이다.
-  execFileSync("ffmpeg", ["-y", "-v", "error",
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-filter_complex_threads", "1",
     "-f", "lavfi", "-i", "color=c=red:s=160x90:r=24:d=0.25",
     "-f", "lavfi", "-i", "color=c=blue:s=160x90:r=24:d=0.25",
     "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0", "-an", "-c:v", "libvpx-vp9",
@@ -48,19 +48,19 @@ export async function verifyMotionWorkflowExport(page) {
   await button("현재 흐름 저장").click();
   await expect(page.getByText("현재 흐름을 이 기기의 계정·작품별 저장 공간에 보관했어요.", { exact: true })).toBeVisible();
   await button("선택 경로 계획").click();
-  const audio = page.getByLabel("변환할 영상의 소리", { exact: true });
+  const audio = page.getByRole("combobox", { name: "변환할 영상의 소리", exact: true });
   await expect(audio).toHaveValue("source");
   await audio.selectOption("silent");
-  await page.getByLabel("출력 화면 비율", { exact: true }).selectOption("1:1");
+  await page.getByRole("combobox", { name: "출력 화면 비율", exact: true }).selectOption("1:1");
   const [converted] = await Promise.all([page.waitForEvent("download"), button("WebM으로 변환해 내려받기").click()]);
   assert.equal(converted.suggestedFilename(), "toonstudio-" + jobId + ".webm");
   await converted.saveAs(output);
-  const streams = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-count_frames", "-show_streams", "-of", "json", output], { encoding: "utf8" })).streams;
+  const streams = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-threads", "1", "-count_frames", "-show_streams", "-of", "json", output], { encoding: "utf8" })).streams;
   assert.equal(streams.length, 1, "무음 요청에 다른 트랙이 들어갔어요.");
   const [video] = streams;
   assert.ok(["vp8", "vp9"].includes(video.codec_name), "WebM 영상 코덱이 아니에요.");
   assert.deepEqual([video.width, video.height, Number(video.nb_read_frames)], [720, 720, 12], "선택한 크기나 영상 길이가 달라요.");
-  const colors = execFileSync("ffmpeg", ["-v", "error", "-i", output, "-vf", "crop=8:8,scale=1:1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]);
+  const colors = execFileSync("ffmpeg", ["-v", "error", "-threads", "1", "-i", output, "-filter_threads", "1", "-vf", "crop=8:8,scale=1:1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]);
   assert.ok(colors[0] > 180 && colors[2] < 70 && colors.at(-3) < 70 && colors.at(-1) > 180, "영상 첫 장면과 마지막 장면이 원본과 달라요.");
   const [original] = await Promise.all([page.waitForEvent("download"), button("검증 원본 내려받기").click()]);
   assert.equal(original.suggestedFilename(), "motion-" + jobId + ".mp4");
