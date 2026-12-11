@@ -1,8 +1,4 @@
-/**
- * Plotr 일관성 소재 스트립(이중 의미 ✕ · 타 프로젝트 이름 병합 가져오기),
- * 프로젝트 그림체 8종+커스텀 DNA, 빈 컷 일괄 조립 큐(소재 선행 · 동시 3건 · Esc 중단),
- * 글콘티 TXT 내보내기 및 회차 기획/2D 원고 인계 패치 생성 엔진.
- */
+/** 콘티 소재의 원본 보존, 그림체, 빈 컷 조립과 원고 인계를 담당한다. */
 import type { EpisodePlanWithSynopsis } from "../studio-episode-synopsis";
 import type {
   PlotrArtStyleDna,
@@ -104,9 +100,8 @@ export function findArtStylePreset(presetId: PlotrArtStylePresetId): PlotrArtSty
 }
 
 /**
- * 플로터 '✕ 두 가지 의미' 규칙 (REA ev_261df530… 관찰):
- * - 외형 메모가 채워진 소재에서 ✕ 클릭 → 외형 메모만 비워 빈 슬롯(+)으로 되돌린다(소재 유지).
- * - 빈 슬롯(+)에서 ✕ 클릭 → 소재 자체를 목록에서 제거하고 되돌리기용 스냅샷을 반환한다.
+ * 외형을 비우면 컷에서 참조하는 소재 ID와 복원용 사본을 유지한다.
+ * 빈 소재의 삭제는 화면에서 연결 해제 범위를 확인한 뒤 요청한다.
  */
 export function removeOrClearConsistencyAsset(
   assets: readonly PlotrConsistencyAsset[],
@@ -235,64 +230,6 @@ export function restoreOriginalAssetAppearance(
           : item,
       ),
     ),
-  };
-}
-
-/**
- * 플로터 '다른 프로젝트에서 소재 가져오기' 병합 규칙 (REA ev_261df530… 관찰):
- * - 같은 이름의 소재가 이미 있고 비어 있으면 새 칸을 만들지 않고 그 슬롯을 채운다.
- * - 이미 외형 메모가 채워져 있으면 건너뛴다(기존 작업 보존).
- * - 없는 이름이면 새 소재 슬롯으로 추가한다.
- */
-export function mergeImportedConsistencyAssets(
-  current: readonly PlotrConsistencyAsset[],
-  incoming: readonly PlotrConsistencyAsset[],
-  sourceLabel: string,
-): {
-  readonly nextAssets: readonly PlotrConsistencyAsset[];
-  readonly filledExistingCount: number;
-  readonly addedNewCount: number;
-  readonly skippedFilledCount: number;
-} {
-  const copy = [...current];
-  let filledExistingCount = 0;
-  let addedNewCount = 0;
-  let skippedFilledCount = 0;
-
-  for (const candidate of incoming) {
-    const key = candidate.name.trim();
-    if (!key) continue;
-    const matchIdx = copy.findIndex((item) => item.name.trim() === key);
-    if (matchIdx >= 0) {
-      const existing = copy[matchIdx]!;
-      if (hasProtectedAssetAppearance(existing)) {
-        skippedFilledCount += 1;
-        continue;
-      }
-      copy[matchIdx] = Object.freeze({
-        ...existing,
-        visualNote: candidate.visualNote,
-        costumeOrMaterial: candidate.costumeOrMaterial || existing.costumeOrMaterial,
-        sourceProjectLabel: sourceLabel,
-      });
-      filledExistingCount += 1;
-    } else {
-      copy.push(
-        Object.freeze({
-          ...candidate,
-          id: `asset-imp-${copy.length + 1}-${candidate.category}`,
-          sourceProjectLabel: sourceLabel,
-        }),
-      );
-      addedNewCount += 1;
-    }
-  }
-
-  return {
-    nextAssets: Object.freeze(copy),
-    filledExistingCount,
-    addedNewCount,
-    skippedFilledCount,
   };
 }
 
