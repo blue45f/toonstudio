@@ -13,6 +13,7 @@ import { createPortableStoryBackup } from "./story-workspace-backup";
 import { StudioStoryCover } from "./StudioStoryCover";
 import { StudioStoryConversation } from "./StudioStoryConversation";
 import { StudioStoryPublication } from "./StudioStoryPublication";
+import { StudioStorySelect } from "./StudioStorySelect";
 import { STORY_FIELD_CLASS as fieldClass, STORY_BUTTON_CLASS as buttonClass, STORY_PRIMARY_CLASS as primaryClass } from "./story-workspace-ui";
 import { useStoryPublication, type StorySavedWork } from "./useStoryPublication";
 import { useStoryWorkspace } from "./useStoryWorkspace";
@@ -242,14 +243,14 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
         </label>
         <label htmlFor={`${id}-mode`}>
           {t("studio.story.mode", "작품 형식")}
-          <select id={`${id}-mode`} className={fieldClass} value={story.agentCategory} onChange={(event) => {
+          <StudioStorySelect id={`${id}-mode`} value={story.agentCategory} onChange={(event) => {
             const value = event.target.value;
             if (value === "webtoon" || value === "novel" || value === "movie") update({ agentCategory: value });
           }}>
             <option value="webtoon">{t("studio.story.webtoon", "웹툰")}</option>
             <option value="novel">{t("studio.story.novel", "웹소설")}</option>
             <option value="movie">{t("studio.story.movie", "영화 시나리오")}</option>
-          </select>
+          </StudioStorySelect>
         </label>
         <button type="button" className={buttonClass} disabled={!workspace.key || workspace.blocked || workspace.loading || workspace.saving} onClick={() => { void workspace.saveNow(); }}>
           <Save size={13} aria-hidden />{t("studio.story.save", "지금 저장")}
@@ -338,16 +339,16 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
 
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-line p-2">
         <label htmlFor={`${id}-font`}>{t("studio.story.font", "본문 글꼴")}
-          <select id={`${id}-font`} className={fieldClass} value={story.font} onChange={(event) => {
+          <StudioStorySelect id={`${id}-font`} value={story.font} onChange={(event) => {
             const font = TG_SUPPORTED_FONTS.find((item) => item === event.target.value);
             if (font) update({ font });
-          }}>{TG_SUPPORTED_FONTS.map((font) => <option key={font} value={font}>{font}</option>)}</select>
+          }}>{TG_SUPPORTED_FONTS.map((font) => <option key={font} value={font}>{font}</option>)}</StudioStorySelect>
         </label>
         <label htmlFor={`${id}-format`}>{t("studio.story.exportFormat", "내보내기 형식")}
-          <select id={`${id}-format`} className={fieldClass} value={fileType} onChange={(event) => {
+          <StudioStorySelect id={`${id}-format`} value={fileType} onChange={(event) => {
             const format = exportFormats.find((item) => item === event.target.value);
             if (format) setFileType(format);
-          }}>{exportFormats.map((format) => <option key={format} value={format}>{format}</option>)}</select>
+          }}>{exportFormats.map((format) => <option key={format} value={format}>{format}</option>)}</StudioStorySelect>
         </label>
         <button type="button" className={primaryClass} disabled={busy || !story.canvasText.trim()} onClick={() => { void exportDocument(); }}><Download size={13} aria-hidden />{busy ? t("studio.story.exporting", "파일 만드는 중…") : t("studio.story.exportBody", "본문 다운로드")}</button>
         <button type="button" className={buttonClass} onClick={() => { void backupDocument(); }}><Download size={13} aria-hidden />{t("studio.story.backup", "스토리 백업")}</button>
