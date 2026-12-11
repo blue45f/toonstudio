@@ -1,5 +1,5 @@
 export interface StoryToolCategory {
-  readonly id: "story-ideas" | "titles" | "character-names" | "original-characters" | "powers-abilities" | "places-locations" | "comic-scripts" | "dialogue";
+  readonly id: "story-ideas" | "titles" | "character-names" | "original-characters" | "powers-abilities" | "places-locations" | "comic-scripts" | "dialogue" | "comic-planning";
   readonly nameKo: string;
   readonly nameEn: string;
 }

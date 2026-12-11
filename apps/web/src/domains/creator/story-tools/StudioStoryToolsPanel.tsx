@@ -4,13 +4,13 @@ import { useApp } from "@/shared/lib/store";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../ai/studio-comic-auth-scope";
 import { reviewStudioComicStoryText, StudioComicDraftReviewError, type StudioComicDraftApplyMode } from "../ai/studio-comic-draft-review";
 import type { StudioAiComicDirectorSessionDocument } from "../ai/studio-ai-comic-director-session";
-import { StudioStoryToolsWorkspace } from "./StudioStoryToolsPage";
+import { StudioStoryToolsWorkspace, type InitialStoryTool } from "./StudioStoryToolsPage";
 import { createStoryToolRuntime } from "./story-tool-runtime";
 import type { StoryToolResult } from "./story-tool-history";
 import type { StoryToolRunner } from "./story-tool-runner";
 
 type Session = StudioAiComicDirectorSessionDocument;
-interface DraftTarget {
+interface DraftTarget extends InitialStoryTool {
   readonly session: Session;
   readonly disabled?: boolean;
   readonly onApply: (issued: Session, storyText: string) => boolean;
@@ -30,7 +30,7 @@ export function StudioStoryToolsPanel(props: DraftTarget) {
 }
 
 /** 기존 실행·기록·저장 재시도 경로를 쓰고, 결과를 만든 시점의 현재 대본만 별도로 기억한다. */
-export function StudioStoryToolsDraftPanel({ session, disabled, onApply, runner, signedIn, authScope }: DraftTarget & {
+export function StudioStoryToolsDraftPanel({ session, disabled, onApply, runner, signedIn, authScope, initialPresetId, initialValues }: DraftTarget & {
   readonly runner: StoryToolRunner; readonly signedIn: boolean; readonly authScope?: ReturnType<typeof captureStudioComicAuthScope>;
 }) {
   const bt = useBilingual("StudioStoryToolsPanel");
@@ -90,7 +90,8 @@ export function StudioStoryToolsDraftPanel({ session, disabled, onApply, runner,
   }
 
   return <div className="min-w-0 space-y-3 [word-break:keep-all] [overflow-wrap:anywhere]">
-    <StudioStoryToolsWorkspace runner={guardedRunner} signedIn={signedIn} embedded disabled={disabled} currentDraftAction={{
+    <StudioStoryToolsWorkspace runner={guardedRunner} signedIn={signedIn} embedded disabled={disabled}
+      initialPresetId={initialPresetId} initialValues={initialValues} currentDraftAction={{
       disabled: Boolean(disabled) || !sourceCurrent,
       onPreview: () => {
         if (disabled || busy || !sourceCurrent || !source || !studioComicAuthScopeIsCurrent(auth)) return;

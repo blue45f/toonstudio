@@ -107,6 +107,11 @@ const E = (
  */
 export const STUDIO_AI_PANEL_CONNECTION_REGISTRY: readonly StudioAiPanelConnectionEntry[] =
   Object.freeze([
+    E("comic-image", "만화 이미지·자동 톤", "StudioComicImageTools", "provider",
+      "승인된 이미지 연결에서 generateBackgroundImage 또는 generateImageWithRoleReferences 실행"),
+    E("comic-layout", "컷 구성·포즈", "ComicGuideEditor", "local", "기기 내 스케치와 포즈를 PNG로 저장"),
+    E("comic-paint", "콜라주·수동 톤·문자", "ComicPaintEditor", "local", "기기 내 Canvas에서 합성"),
+    E("comic-media", "영역 수정·레이어 분리·영상", "ComicMedia", "provider", "개인 Fal 연결에서 createCreativeJobManager 실행"),
     E("colorize", "AI 자동 채색", "StudioAiColorizePanel", "provider",
       "호스트 StudioCuttoonEditorHost.executeAiColorize → studio-ai-client.colorizeLineArt (사용자 이미지 API, BYOK). configured=false면 입력·버튼 비활성 + AiRecoveryNotice(not_configured)"),
     E("onnx-colorize", "기기 채색 (Tag2Pix)", "StudioOnnxColorizePanel", "local",

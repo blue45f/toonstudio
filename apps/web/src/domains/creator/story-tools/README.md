@@ -1,6 +1,8 @@
 # 집필 도구
 
-`/studio/story-tools`는 AI 창작 허브(`/studio/ai-lab`)와 Studio discovery registry에서 연결되는 lazy 화면이다. compose의 `StudioStoryToolsPanel.tsx`도 같은 작업 화면·실행기를 내장한다. 8분류 65개 작업과 17개 출력 언어의 정본은 `@toonstudio/contracts/studio-story-tool-{catalog,input,prompts}`이다. 웹과 MCP가 같은 입력 검증과 프롬프트를 사용한다.
+`/studio/story-tools`는 AI 창작 허브(`/studio/ai-lab`)와 Studio discovery registry에서 연결되는 lazy 화면이다. compose의 `StudioStoryToolsPanel.tsx`도 같은 작업 화면·실행기를 내장한다. 9분류 75개 작업과 17개 출력 언어의 정본은 `@toonstudio/contracts/studio-story-tool-{catalog,input,prompts}`이다. 웹과 MCP가 같은 입력 검증과 프롬프트를 사용한다.
+
+2026-12-11 작업본에서는 만화 기획안, 스토리 바이블, 등장인물 추출, 그림 지시문과 선물 대본 6종을 추가했다. 선물 대본은 청혼·첫 만남·반려동물 입양·생일·잠자리·졸업에 맞게 입력을 받아 네 컷 대본을 작성한다. 사진 등록과 편지 수집은 이 집필 기능에 포함되지 않는다. 내장 패널은 처음 열 때 `initialPresetId`와 해당 도구에 맞는 `initialValues`를 입력란에 채운다. 사용자가 생성을 누를 때까지 AI를 호출하지 않는다.
 
 기준일은 2026-12-09다. 이 문서의 연결·검증은 `feat/comic-creation-completion`의 기능 커밋 `adaf1decc9dded3e665ab2d872872838c4d045b0`과 현재 통합 작업에 대한 것이다. 원격 push·필수 CI·운영 배포 완료를 뜻하지 않는다. 전체 진행 상태는 [연결·검증 기록](../../../../../../docs/features/comic-creation-continuity.md)을 따른다.
 
@@ -45,7 +47,7 @@
 
 ## 검증 경계
 
-공용 계약 테스트는 65×17 조합과 잘못된 입력 거절을 확인한다. 웹 테스트는 취소, 인증 세대 전환, A→B→A 큐, 저장 실패·재시도, 원문 보존, 실제 route 연결을 다룬다.
+공용 계약 테스트는 75×17 조합과 잘못된 입력 거절을 확인한다. 웹 테스트는 취소, 인증 세대 전환, A→B→A 큐, 저장 실패·재시도, 원문 보존, 실제 route 연결을 다룬다.
 
 이번 재개에서 내장 패널·원고 작업대·검토 계약 3 suites / **28 tests**, 수정 8파일 ESLint가 통과했다. 인증 전달 정리 후 패널 12개도 재확인했으며 28개와 중복 합산하지 않는다. 최근 기록 복원 화면 11개, 원고 파서 59개, 제작 설정 9개, 장면 계약 26개, 기획 16개도 각 범위에서 통과했다.
 

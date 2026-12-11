@@ -100,7 +100,7 @@ describe("PersonalInferencePage AI hub", () => {
     expect(screen.getByRole("heading", { name: "AI로 할 수 있는 일 · 사용 조건" })).toBeTruthy();
     expect(screen.getByText("AI 창작 허브")).toBeTruthy();
     const creation = screen.getByRole("region", { name: "집필에서 코믹 제작까지" });
-    expect(within(creation).getByRole("link", { name: /집필 도구 65개 열기/u }).getAttribute("href")).toBe("/studio/story-tools");
+    expect(within(creation).getByRole("link", { name: /집필 도구 75개 열기/u }).getAttribute("href")).toBe("/studio/story-tools");
     expect(within(creation).getByRole("link", { name: /코믹 제작 시작/u }).getAttribute("href")).toBe("/studio/compose/new");
     expect(screen.getByText("단계별 AI 보조 도구")).toBeTruthy();
     expect(screen.getByText("지원 범위와 조건")).toBeTruthy();

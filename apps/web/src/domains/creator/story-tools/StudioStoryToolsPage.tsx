@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Container } from "@/shared/components/container";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -24,7 +24,25 @@ export function StudioStoryToolsPage() {
   return <StudioStoryToolsWorkspace key={`${userId ?? "guest"}:${authGeneration}`} runner={runner} signedIn={userId !== null} />;
 }
 
-export interface StudioStoryToolsWorkspaceProps {
+export interface InitialStoryTool {
+  readonly initialPresetId?: string | undefined;
+  readonly initialValues?: Readonly<Record<string, string>> | undefined;
+}
+
+/** 입력한 글은 그대로 보관하되 다른 도구의 필드나 숨겨진 값은 요청에 넣지 않는다. */
+function initialDrafts({ initialPresetId, initialValues }: InitialStoryTool): Record<string, Record<string, string>> {
+  const preset = getStoryToolDefinition(initialPresetId);
+  if (!preset || !initialValues) return {};
+  const values: Record<string, string> = {};
+  for (const field of preset.fields) {
+    if (!Object.hasOwn(initialValues, field.id)) continue;
+    const value = initialValues[field.id];
+    if (typeof value === "string") values[field.id] = value;
+  }
+  return { [preset.id]: values };
+}
+
+export interface StudioStoryToolsWorkspaceProps extends InitialStoryTool {
   readonly runner: StoryToolRunner;
   readonly signedIn: boolean;
   readonly embedded?: boolean;
@@ -33,17 +51,20 @@ export interface StudioStoryToolsWorkspaceProps {
 }
 
 /** 실제 런타임은 위 계정 경계에서 주입한다. 검증도 같은 양식과 결과 UI를 사용한다. */
-export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, disabled = false, currentDraftAction }: StudioStoryToolsWorkspaceProps) {
+export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, disabled = false, currentDraftAction,
+  initialPresetId, initialValues }: StudioStoryToolsWorkspaceProps) {
   const bt = useBilingual("StudioStoryToolsPage");
+  const pickerHeading = useId();
+  const historyHeading = useId();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [embeddedToolId, setEmbeddedToolId] = useState<string | null>(null);
-  const requestedId = embedded ? embeddedToolId : searchParams.get("tool");
+  const [embeddedToolId, setEmbeddedToolId] = useState<string | null>(initialPresetId ?? null);
+  const requestedId = embedded ? embeddedToolId : searchParams.get("tool") ?? initialPresetId;
   const definition = getStoryToolDefinition(requestedId) ?? STORY_TOOL_PRESETS[0]!;
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("all");
   const [language, setLanguage] = useState("ko");
-  const [drafts, setDrafts] = useState<Record<string, Record<string, string>>>({});
+  const [drafts, setDrafts] = useState(() => initialDrafts({ initialPresetId, initialValues }));
   const state = useSyncExternalStore(runner.subscribe, runner.getSnapshot, runner.getSnapshot);
   const values = drafts[definition.id] ?? {};
   const busy = disabled || state.phase === "generating" || state.composeSaving;
@@ -89,8 +110,9 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
         {!embedded && <nav aria-label={bt("집필 도구 이동", "Writing tool navigation")} className="flex flex-wrap gap-2">
           <Link href="/studio/ai-lab" className={retryClass}>{bt("AI 창작 허브", "AI creative hub")}</Link>
           <Link href="/studio/compose/new" className={retryClass}>{bt("코믹 제작 열기", "Open comic creator")}</Link>
+          <Link href="/studio/compose/new?tools=images" className={retryClass}>{bt("이미지·페이지 도구", "Image and page tools")}</Link>
         </nav>}
-        <p className="text-sm font-semibold text-fg-2">{bt("65가지 작업 · 17개 출력 언어", "65 writing tasks · 17 output languages")}</p>
+        <p className="text-sm font-semibold text-fg-2">{bt(`${STORY_TOOL_PRESETS.length}가지 작업 · ${STORY_TOOL_LANGUAGES.length}개 출력 언어`, `${STORY_TOOL_PRESETS.length} writing tasks · ${STORY_TOOL_LANGUAGES.length} output languages`)}</p>
         <Heading className={embedded ? "text-lg font-bold text-fg" : "text-3xl font-bold tracking-tight text-fg"}>{bt("집필 도구", "Writing tools")}</Heading>
         <p className="max-w-3xl text-sm leading-relaxed text-fg-2">{embedded
           ? bt("집필 결과를 검토한 뒤 현재 대본에 사용할 수 있어요. 생성은 현재 통합 AI 설정의 연결·비용 조건을 사용해요.", "Review a writing result before using it in the current manuscript. Generation follows your current unified AI connection and cost settings.")
@@ -99,8 +121,8 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
       </header>
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <div className="min-w-0 space-y-5">
-          <section aria-labelledby="story-tool-picker-heading" className="space-y-4 rounded-2xl border border-line bg-card p-4 sm:p-5">
-            <h2 id="story-tool-picker-heading" className="text-lg font-bold text-fg">{bt("작성할 도구 선택", "Choose a writing tool")}</h2>
+          <section aria-labelledby={pickerHeading} className="space-y-4 rounded-2xl border border-line bg-card p-4 sm:p-5">
+            <h2 id={pickerHeading} className="text-lg font-bold text-fg">{bt("작성할 도구 선택", "Choose a writing tool")}</h2>
             <label className="block space-y-1.5 text-sm font-semibold text-fg">
               <span>{bt("도구 검색", "Search tools")}</span>
               <input className={STORY_TOOL_CONTROL_CLASS} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -108,7 +130,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
             <label className="block space-y-1.5 text-sm font-semibold text-fg">
               <span>{bt("작업 분류", "Category")}</span>
               <select className={STORY_TOOL_CONTROL_CLASS} value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-                <option value="all">{bt("전체 65개", "All 65 tools")}</option>
+                <option value="all">{bt(`전체 ${STORY_TOOL_PRESETS.length}개`, `All ${STORY_TOOL_PRESETS.length} tools`)}</option>
                 {STORY_TOOL_CATEGORIES.map((category) => <option key={category.id} value={category.id}>
                   {bt(category.nameKo, category.nameEn)} ({STORY_TOOL_PRESETS.filter((preset) => preset.categoryId === category.id).length})
                 </option>)}
@@ -162,8 +184,8 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
           <StudioStoryToolResult key={state.result?.id ?? "empty"} state={state} runner={runner} currentDraftAction={currentDraftAction} onOpenComposer={() => {
             void runner.prepareCompose().then((href) => { if (href) navigate(href); });
           }} />
-          <section aria-labelledby="story-tool-history-heading" className="space-y-3 rounded-2xl border border-line bg-card p-4 sm:p-5">
-            <h2 id="story-tool-history-heading" className="text-lg font-bold text-fg">{bt("최근 생성 기록 10개", "Last 10 generated drafts")}</h2>
+          <section aria-labelledby={historyHeading} className="space-y-3 rounded-2xl border border-line bg-card p-4 sm:p-5">
+            <h2 id={historyHeading} className="text-lg font-bold text-fg">{bt("최근 생성 기록 10개", "Last 10 generated drafts")}</h2>
             <p className="text-xs leading-relaxed text-fg-2">{signedIn
               ? bt("이 기기에서 현재 계정별로 보관해요. 다른 계정이나 게스트 기록과 섞지 않아요.", "Saved on this device for the current account, separately from other accounts and guests.")
               : bt("게스트 기록은 이 기기에만 보관해요. 로그인한 계정으로 자동 이동하지 않아요.", "Guest history stays on this device and is not automatically moved into an account.")}</p>

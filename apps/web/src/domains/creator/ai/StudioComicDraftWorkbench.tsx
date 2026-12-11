@@ -15,6 +15,7 @@ import type { DirectorDraftPatch } from "./studio-director-draft-sync";
 type Session = StudioAiComicDirectorSessionDocument;
 const INPUT = "mt-1 min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent";
 const BUTTON = "min-h-11 rounded-lg border border-line bg-card px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
+const ComicImages = lazyRetry(() => import("../image-tools/StudioComicImageTools"), "StudioComicImageTools");
 const StoryToolsPanel = lazyRetry(() => import("../story-tools/StudioStoryToolsPanel").then(module => ({ default: module.StudioStoryToolsPanel })), "StudioStoryToolsPanel");
 
 export interface StudioComicDraftWorkbenchProps {
@@ -22,18 +23,21 @@ export interface StudioComicDraftWorkbenchProps {
   readonly disabled?: boolean;
   readonly onChange: (patch: DirectorDraftPatch) => void;
   readonly onApply: (issued: Session, plan: StudioComicDraftPlan, mode: StudioComicDraftApplyMode) => boolean;
+  readonly onComicUpdate?: (issued: Session, patch: DirectorDraftPatch) => boolean;
+  readonly openImages?: boolean;
   readonly onApplyStory?: (issued: Session, storyText: string) => boolean;
   readonly prepareWorldContext?: (signal: AbortSignal) => Promise<string>;
   readonly plan?: typeof planStudioComicDraft;
 }
 
 /** 실제 compose의 원고·설정과 검토 후보. 완료된 응답을 늦게 바뀐 원고에 덮어쓰지 않는다. */
-export function StudioComicDraftWorkbench({ session, disabled, onChange, onApply, onApplyStory, prepareWorldContext, plan = planStudioComicDraft }: StudioComicDraftWorkbenchProps) {
+export function StudioComicDraftWorkbench({ session, disabled, onChange, onApply, onApplyStory, onComicUpdate, openImages, prepareWorldContext, plan = planStudioComicDraft }: StudioComicDraftWorkbenchProps) {
   const bt = useBilingual("StudioComicDraftWorkbench");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [candidate, setCandidate] = useState<{ issued: Session; plan: StudioComicDraftPlan; auth: ReturnType<typeof captureStudioComicAuthScope> } | null>(null);
   const [applied, setApplied] = useState(false);
+  const [images, setImages] = useState(openImages ? "open" : "new");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [sceneCountHint, setSceneCountHint] = useState<number | undefined>(undefined);
   const request = useRef<AbortController | null>(null);
@@ -97,10 +101,18 @@ export function StudioComicDraftWorkbench({ session, disabled, onChange, onApply
         </select></label>
     </div>
     {onApplyStory && <div className="space-y-3">
-      <button type="button" className={BUTTON} disabled={disabled || busy} aria-expanded={toolsOpen} onClick={() => setToolsOpen(open => !open)}>{bt("집필 도구 65종", "65 writing tools")}</button>
+      <button type="button" className={BUTTON} disabled={disabled || busy} aria-expanded={toolsOpen} onClick={() => setToolsOpen(open => !open)}>{bt("집필 도구", "Writing tools")}</button>
       {toolsOpen && <Suspense fallback={<p role="status">{bt("집필 도구 여는 중…", "Opening writing tools…")}</p>}>
         <StoryToolsPanel session={session} disabled={disabled || busy} onApply={onApplyStory} />
       </Suspense>}
+    </div>}
+    {onComicUpdate && onApplyStory && <div className="grid min-w-0 gap-3">
+      <button type="button" className={BUTTON} aria-expanded={images==="open"} onClick={()=>setImages(images==="open"?"closed":"open")}>
+        {bt("만화 제작 도구", "Comic creation tools")}
+      </button>
+      {images!=="new" && <div hidden={images!=="open"} className="min-w-0"><Suspense fallback={<p role="status">{bt("도구 여는 중…","Opening tools…")}</p>}>
+        <ComicImages key={session.id} session={session} disabled={Boolean(busy||disabled)} onUpdate={onComicUpdate} onStory={onApplyStory}/>
+      </Suspense></div>}
     </div>}
     <StudioComicScriptEditor session={session} disabled={disabled || busy} onChange={storyText => edit({ storyText })}
       sceneCountHint={sceneCountHint} onSceneCountHintChange={value => { setSceneCountHint(value); setCandidate(null); setApplied(false); }} />
