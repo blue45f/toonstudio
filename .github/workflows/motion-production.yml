@@ -9,11 +9,13 @@ on:
       - 'apps/api/src/modules/studio-ai/studio-ai.module.ts'
       - 'apps/api/src/config/cors.ts'
       - 'apps/web/src/domains/creator/generative/motion-*.ts'
+      - 'apps/web/src/domains/creator/generative/motion-*.tsx'
       - 'apps/web/src/domains/creator/generative/Motion*.tsx'
       - 'apps/web/src/domains/creator/generative/StudioGenerativePage*.tsx'
       - 'apps/web/tools/motion-production/**'
       - 'config/vite/vite.motion-production.config.mts'
       - 'scripts/verify-motion-production-browser.mjs'
+      - 'scripts/verify-motion-workflow-export.mjs'
       - 'tests/integration/motion-production-contract.test.ts'
       - '.github/workflows/motion-production.yml'
 
@@ -47,19 +49,18 @@ jobs:
       - name: 모션 API와 제작 흐름 회귀 검사
         run: |
           pnpm exec vitest run \
-            apps/api/src/modules/studio-ai/motion-provider-contract.test.ts \
-            apps/api/src/modules/studio-ai/motion-provider-client.test.ts \
-            apps/api/src/modules/studio-ai/motion-provider-artifact.test.ts \
-            apps/api/src/modules/studio-ai/motion-production.controller.test.ts \
-            apps/web/src/domains/creator/generative/motion-production-client.test.ts \
-            apps/web/src/domains/creator/generative/motion-production-manager.test.ts \
-            apps/web/src/domains/creator/generative/motion-workflow.test.ts \
-            apps/web/src/domains/creator/generative/motion-workflow-editor.test.ts \
-            apps/web/src/domains/creator/generative/MotionProductionPanel.test.tsx \
-            apps/web/src/domains/creator/generative/MotionWorkflowPanel.test.tsx \
-            apps/web/src/domains/creator/generative/MotionProductionWorkspace.test.tsx \
+            apps/api/src/modules/studio-ai/motion-*.test.ts \
+            apps/web/src/domains/creator/generative/motion-*.test.ts \
+            apps/web/src/domains/creator/generative/motion-*.test.tsx \
+            apps/web/src/domains/creator/generative/Motion*.test.tsx \
             apps/web/src/domains/creator/generative/StudioGenerativePage.motion.test.tsx \
             tests/integration/motion-production-contract.test.ts
+      - name: 영상 변환·프레임 검사용 FFmpeg 준비
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+          fi
       - name: Chromium 준비
         run: pnpm exec playwright install chromium --with-deps
       - name: 데스크톱·모바일 컴포넌트 화면 검증

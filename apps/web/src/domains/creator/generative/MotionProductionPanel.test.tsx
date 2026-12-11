@@ -10,7 +10,7 @@ vi.mock("./motion-production-store", () => ({ motionProductionRepository: { list
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 vi.mock("./motion-production-manager", () => {
   const snapshot = { ready: true, busy: false, jobs: [], error: "" };
-  return { withMotionSubmissionLock: async <T,>(_scope: string, run: () => Promise<T>) => run(), createMotionProductionManager: () => ({ getSnapshot: () => snapshot, subscribe: () => () => undefined,
+  return { MOTION_AUDIO_VERIFICATION_ERROR: "오디오 확인 실패", withMotionSubmissionLock: async <T,>(_scope: string, run: () => Promise<T>) => run(), createMotionProductionManager: () => ({ getSnapshot: () => snapshot, subscribe: () => () => undefined,
     initialize: mocks.initialize, dispose: mocks.dispose, start: mocks.start, refresh: mocks.refresh,
     recover: mocks.recover, collect: mocks.collect, original: mocks.original, stopWaiting: () => undefined }) };
 });
@@ -22,8 +22,102 @@ async function connect() {
   fireEvent.click(screen.getByRole("button", { name: "키 사용" }));
   await waitFor(() => expect(mocks.initialize).toHaveBeenCalled());
 }
+const confirmCost = () => screen.getByRole("checkbox", { name: "선택한 생성 비용이 내 PixVerse API 계정에 청구될 수 있음을 확인했어요." });
+const changeInput = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const chooseDestination = (value: string) => changeInput("업로드할 입력", value);
+const sourceFile = () => screen.getByLabelText("원본 파일 · 8MiB 이하");
+async function addSource(id: string, mime: string, name: string) {
+  mocks.file.mockResolvedValueOnce("data:" + mime + ";base64,fixture");
+  mocks.upload.mockResolvedValueOnce({ id, kind: mime.split("/")[0] });
+  fireEvent.change(sourceFile(), { target: { files: [new File(["fixture"], name, { type: mime })] } });
+  await waitFor(() => {
+    expect(mocks.upload).toHaveBeenCalledWith(mime.split("/")[0], "data:" + mime + ";base64,fixture", name, "fixture-not-a-real-key", expect.any(AbortSignal));
+    const file = sourceFile(); expect(file instanceof HTMLInputElement && file.disabled).toBe(false);
+  });
+}
 
 describe("네이티브 영상 제작 UI", () => {
+  it("뮤직비디오에 음악·인물·스타일 원본을 연결하고 미리 본 뒤 새 비용 확인으로만 접수한다", async () => {
+    const prepared = "data:image/png;base64,prepared";
+    render(<MotionProductionPanel ownerId="owner" projectId="project" image={prepared} onGenerated={() => undefined} />);
+    await connect(); fireEvent.click(screen.getByRole("button", { name: "뮤직비디오" }));
+    expect(sourceFile().getAttribute("accept")).toContain("audio/aac");
+    expect(sourceFile().getAttribute("accept")).toContain("audio/x-m4a");
+    fireEvent.click(confirmCost());
+    await addSource("42", "audio/aac", "song.aac");
+    expect(screen.getByLabelText("음악 미리 듣기").getAttribute("src")).toBe("data:audio/aac;base64,fixture");
+    expect(screen.getByLabelText("음악 ID *")).toHaveProperty("value", "42");
+    expect(confirmCost()).toHaveProperty("checked", false);
+    chooseDestination("image_references");
+    await addSource("43", "image/jpeg", "portrait.jpg");
+    expect(screen.getByRole("img", { name: "인물 이미지" }).getAttribute("src")).toContain("image/jpeg");
+    chooseDestination("style_img_references");
+    mocks.upload.mockResolvedValueOnce({ id: "44", kind: "image" });
+    fireEvent.click(screen.getByRole("button", { name: "위에서 준비한 이미지 사용" }));
+    expect((await screen.findByRole("img", { name: "스타일 이미지" })).getAttribute("src")).toBe(prepared);
+    expect(screen.getByLabelText("영상 스타일")).toHaveProperty("value", "Custom");
+    fireEvent.click(screen.getByRole("button", { name: "위에서 준비한 이미지 사용" }));
+    expect(screen.getByRole("alert").textContent).toContain("목록");
+    expect(mocks.upload).toHaveBeenCalledTimes(3);
+    changeInput("음악 장르", "R&B"); changeInput("가사", "첫\n눈");
+    fireEvent.click(screen.getByLabelText("가사 자막 표시"));
+    const run = screen.getByRole("button", { name: "이 설정으로 한 번 생성" });
+    fireEvent.click(run); expect(mocks.start).not.toHaveBeenCalled();
+    fireEvent.click(confirmCost()); fireEvent.click(run);
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledOnce());
+    expect(mocks.start).toHaveBeenCalledWith(expect.objectContaining({ operation: "vibe-mv", costConfirmed: true, payload: {
+      audio_media_id: 42, image_references: [{ img_id: 43 }], style_img_references: [{ img_id: 44 }],
+      music_style: "R&B", mv_style: "Custom", lyric_text: "첫\n눈", aspect_ratio: "16:9", quality: "720p", caption_switch: true, lip_sync_switch: false,
+    } }));
+    await waitFor(() => expect(confirmCost()).toHaveProperty("checked", false));
+    changeInput("음악 ID *", "45");
+    expect(screen.queryByLabelText("음악 미리 듣기")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "스타일 이미지 연결 해제" }));
+    expect(screen.queryByRole("img", { name: "스타일 이미지" })).toBeNull();
+    expect(screen.getByLabelText("영상 스타일")).toHaveProperty("disabled", false);
+    fireEvent.click(screen.getByText("내 생성 계정 연결")); fireEvent.click(screen.getByRole("button", { name: "연결 해제" }));
+    expect(screen.queryByRole("img", { name: "인물 이미지" })).toBeNull();
+  });
+  it("참조 영상 두 개를 순서대로 추가하면 Omni·길이 0이 적용되고 추가 업로드는 막는다", async () => {
+    render(<MotionProductionPanel ownerId="owner" projectId="project" image={null} onGenerated={() => undefined} />);
+    await connect(); fireEvent.click(screen.getByRole("button", { name: "참조로 영상" }));
+    changeInput("장면·움직임 설명 *", "인물의 보폭을 맞춘다");
+    chooseDestination("video_references"); expect(sourceFile().getAttribute("accept")).toContain("video/quicktime");
+    await addSource("21", "video/quicktime", "first.mov"); await addSource("22", "video/mp4", "last.mp4");
+    expect(screen.getByLabelText("참조 방식")).toHaveProperty("value", "omni");
+    expect(screen.getByLabelText("영상 길이 (초) *")).toHaveProperty("value", "0");
+    expect(screen.getByLabelText("참조 영상 목록")).toHaveProperty("value", '[{"video_media_id":21},{"video_media_id":22}]');
+    fireEvent.change(sourceFile(), { target: { files: [new File(["fixture"], "extra.mp4", { type: "video/mp4" })] } });
+    expect(screen.getByRole("alert").textContent).toContain("목록");
+    expect(mocks.upload).toHaveBeenCalledTimes(2);
+    fireEvent.click(confirmCost()); fireEvent.click(screen.getByRole("button", { name: "이 설정으로 한 번 생성" }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.objectContaining({ payload: expect.objectContaining({ duration: 0, reference_mode: "omni", video_references: [{ video_media_id: 21 }, { video_media_id: 22 }] }) })));
+    changeInput("참조 영상 목록", "");
+    expect(screen.getByLabelText("영상 길이 (초) *")).toHaveProperty("value", "5");
+  });
+  it("부동산 투어에 순서대로 사진을 추가하고 화자를 고를 때 제작 방식과 사진 목록을 유지한다", async () => {
+    mocks.catalog.mockResolvedValueOnce({ kind: "speakers", page: 1, items: [{ id: "voice_us", name: "영어 음성" }], details: "{}" });
+    render(<MotionProductionPanel ownerId="owner" projectId="project" image={null} onGenerated={() => undefined} />);
+    await connect(); fireEvent.click(screen.getByRole("button", { name: "부동산 투어" }));
+    changeInput("매물 소개 *", "거실에서 강이 보이는 집");
+    for (const id of ["1", "2", "3", "4", "5"]) await addSource(id, "image/png", id + ".png");
+    fireEvent.click(screen.getByText("템플릿·화자·잔액 확인")); changeInput("조회할 목록", "speakers");
+    fireEvent.click(screen.getByRole("button", { name: "목록 조회" }));
+    fireEvent.click(await screen.findByRole("button", { name: "이 항목 사용" }));
+    expect(screen.getByLabelText("TTS 화자 ID *")).toHaveProperty("value", "voice_us");
+    fireEvent.click(confirmCost()); fireEvent.click(screen.getByRole("button", { name: "이 설정으로 한 번 생성" }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.objectContaining({ operation: "real-estate-agent", costConfirmed: true, payload: {
+      prompt: "거실에서 강이 보이는 집", lip_sync_tts_speaker_id: "voice_us", img_references: [1, 2, 3, 4, 5].map((img_id) => ({ img_id })),
+    } })));
+  });
+  it("글과 이미지의 모델을 바꾸면 지원하지 않는 여러 컷 선택을 해제한다", async () => {
+    render(<MotionProductionPanel ownerId="owner" projectId="project" image={null} onGenerated={() => undefined} />);
+    await connect(); fireEvent.click(screen.getByLabelText("여러 컷으로 생성"));
+    changeInput("생성 모델 *", "c1"); expect(screen.queryByLabelText("여러 컷으로 생성")).toBeNull();
+    changeInput("생성 모델 *", "v6-max"); expect(screen.getByLabelText("여러 컷으로 생성")).toHaveProperty("checked", false);
+    fireEvent.click(screen.getByRole("button", { name: "이미지 움직이기" })); changeInput("생성 모델 *", "v6-max");
+    expect(screen.queryByLabelText("여러 컷으로 생성")).toBeNull();
+  });
   it("키와 비용 확인이 없으면 생성할 수 없고 사용자 클릭 한 번만 전달한다", async () => {
     render(<MotionProductionPanel ownerId="owner" projectId="project" image={null} onGenerated={() => undefined} />);
     const submit = screen.getByRole("button", { name: "이 설정으로 한 번 생성" });

@@ -27,6 +27,7 @@ export function StudioBg3dSpatialStoryboardLauncher({
   onApplyPrimitiveEdit,
   sceneGlbExportUnavailableReason,
   onExportCurrentSceneGlb,
+  atmospherePorts,
 }: StudioBg3dWorkbenchHostPorts & {
   readonly hidden?: boolean;
   readonly disabled?: boolean;
@@ -90,6 +91,7 @@ export function StudioBg3dSpatialStoryboardLauncher({
               onApplyPrimitiveEdit={onApplyPrimitiveEdit}
               sceneGlbExportUnavailableReason={sceneGlbExportUnavailableReason}
               onExportCurrentSceneGlb={onExportCurrentSceneGlb}
+              atmospherePorts={atmospherePorts}
             />
           </Suspense>
         ) : null}

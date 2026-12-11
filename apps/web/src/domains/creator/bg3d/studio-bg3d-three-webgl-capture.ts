@@ -164,7 +164,7 @@ async function captureStudioBg3dThreeWebglColor(input: {
           unprocessedReadback = renderer.readRenderTargetPixelsAsync(outputTarget, 0, 0, request.width, request.height, unprocessedPacked);
         }
         const depthTexture = effectDepth?.render(renderer, scene, camera, request.width, request.height);
-        const processed = effects && activeEffects ? effects.render(renderer, sceneTarget, camera, activeEffects, depthTexture ?? null) : sceneTarget;
+        const processed = effects && activeEffects ? effects.render(renderer, sceneTarget, camera, activeEffects, depthTexture ?? null, scene) : sceneTarget;
         outputPass.render(renderer, outputTarget, processed, 0, false);
         readback = renderer.readRenderTargetPixelsAsync(
           outputTarget,

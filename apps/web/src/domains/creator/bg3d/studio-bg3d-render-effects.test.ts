@@ -22,6 +22,33 @@ describe("화면 효과 정본·컷·실행 취소", () => {
     expect(scene.render.effects).not.toBe(ACTIVE);
     expect(hasStudioBg3dRenderEffects(DEFAULT)).toBe(false); expect(hasStudioBg3dRenderEffects(ACTIVE)).toBe(true);
   });
+  it("발광 선택은 이전 문서 형식을 유지하며 컷·캡처 지문에만 새 의도를 구분한다", () => {
+    const legacy = withEffects();
+    expect(legacy.render.effects?.bloom).not.toHaveProperty("emissiveOnly");
+    expect(parseStudioBg3dRenderEffects({ ...ACTIVE, bloom: { ...ACTIVE.bloom, emissiveOnly: false } })).toEqual(ACTIVE);
+    const settings = { ...ACTIVE, bloom: { ...ACTIVE.bloom, emissiveOnly: true } };
+    const scene = withEffects(settings);
+    expect(scene.render.effects?.bloom.emissiveOnly).toBe(true);
+    expect(createStudioBg3dCaptureDocumentEnvironmentFingerprint(scene, "desktop"))
+      .not.toBe(createStudioBg3dCaptureDocumentEnvironmentFingerprint(legacy, "desktop"));
+    const captured = captureStudioBg3dShot(scene, { id: "glow", name: "발광만" });
+    if (!captured) throw Error("발광 컷 저장 실패");
+    const json = serializeStudioBg3dSceneDocument(captured);
+    if (!json) throw Error("발광 문서 직렬화 실패");
+    const reopened = parseStudioBg3dSceneDocument(json);
+    if (!reopened) throw Error("발광 문서 복원 실패");
+    expect(applyStudioBg3dShot({ ...reopened, render: legacy.render }, "glow")?.render.effects).toEqual(settings);
+    expect(hasStudioBg3dRenderEffects({ ...DEFAULT, bloom: { ...DEFAULT.bloom, emissiveOnly: true } })).toBe(false);
+  });
+  it("발광 선택은 boolean만 허용하고 접근자를 실행하지 않는다", () => {
+    const getter = vi.fn(() => true);
+    const invalid = Object.defineProperty({ ...DEFAULT.bloom }, "emissiveOnly", { enumerable: true, get: getter });
+    for (const bloom of [invalid, { ...DEFAULT.bloom, emissiveOnly: undefined }, { ...DEFAULT.bloom, emissiveOnly: 1 },
+      { ...DEFAULT.bloom, emissiveOnly: true, extra: true }]) {
+      expect(() => parseStudioBg3dRenderEffects({ ...DEFAULT, bloom })).toThrow(TypeError);
+    }
+    expect(getter).not.toHaveBeenCalled();
+  });
   it("새 꺼진 컷의 null은 현재 효과를 끄고 이전 부분 컷의 누락은 상속한다", () => {
     const saved = captureStudioBg3dShot(BASE, { id: "off", name: "효과 끔" }); if (!saved) throw Error("컷 저장 실패");
     expect(saved.shots?.[0]?.render?.effects).toBeNull();

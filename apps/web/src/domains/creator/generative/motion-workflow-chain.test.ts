@@ -22,7 +22,7 @@ function graphFor(operations = ["extend", "upscale"]): MotionWorkflowDocument {
     const id = "edit-" + index;
     graph.nodes.push({ id, kind: "edit", label: id, media: "video", operation });
     graph.edges.push({ id: "link-" + index, from: previous, to: id, input: "source" });
-    if (operation === "extend") graph.edges.push({ id: "prompt-" + index, from: "scene", to: id, input: "prompt" });
+    if (["extend", "restyle", "sound-effect"].includes(operation)) graph.edges.push({ id: "prompt-" + index, from: "scene", to: id, input: "prompt" });
     previous = id;
   }
   graph.edges.push({ id: "export", from: previous, to: "output", input: "source" });
@@ -90,6 +90,29 @@ describe("저장한 영상 경로의 단계별 승인과 연속 실행", () => {
     await expect(runMotionChain(f.boundary, { ...approved, maxSubmissions: 1 })).rejects.toThrow("건수");
     await expect(runMotionChain(f.boundary, { ...approved, maxSubmissions: 100 })).rejects.toThrow("건수");
     expect(f.records.size).toBe(0);
+  });
+
+  it("영상에서 화풍과 효과음으로 넘어갈 때 방금 검증한 결과만 차례로 사용한다", async () => {
+    const graph = graphFor(["restyle", "sound-effect"]);
+    const f = await fixture(graph);
+    const approval = f.approval(await f.review());
+    const done = expect(runMotionChain(f.boundary, approval)).resolves.toBe(3);
+    await vi.advanceTimersByTimeAsync(30_000);
+    await done;
+    const scene = graph.nodes.find((node) => node.kind === "prompt")?.text;
+    expect(f.submit.mock.calls.map(([operation]) => operation)).toEqual(["text-to-video", "restyle", "sound-effect"]);
+    expect(f.submit.mock.calls[1]?.[1]).toMatchObject({ source_video_id: 101, restyle_prompt: scene });
+    expect(f.submit.mock.calls[2]?.[1]).toMatchObject({ source_video_id: 102, sound_effect_content: scene, original_sound_switch: true });
+  });
+
+  it("뒤 단계 효과음 설명이 너무 길면 첫 생성도 접수하지 않는다", async () => {
+    const graph = graphFor(["sound-effect"]);
+    const scene = graph.nodes.find((node) => node.kind === "prompt");
+    if (!scene) throw new Error("장면 입력이 없어요.");
+    scene.text = "가".repeat(2049);
+    const f = await fixture(graph);
+    await expect(f.review()).rejects.toThrow("2,048");
+    expect(f.submit).not.toHaveBeenCalled();
   });
 
   it("4단계를 차례로 보관하고 다시 열면 기존 결과를 재사용한다", async () => {

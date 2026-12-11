@@ -22,13 +22,13 @@ export const MOTION_OPERATION_CONTRACTS = {
   "motion-control": { path: "/openapi/v2/video/mimic/generate", resultKind: "video" },
   "select-mask": { path: "/openapi/v2/video/mask/selection", resultKind: "mask" },
   "verify-audio": { path: "/openapi/v2/audio/verification", resultKind: "verification" },
+  "vibe-mv": { path: "/openapi/v2/video/music_mv_agent/generate", resultKind: "video" },
+  "real-estate-agent": { path: "/openapi/v2/video/agent/generate", resultKind: "video" },
 } as const;
 
 export const MOTION_DISABLED_OPERATIONS = {
   modify: "공개 문서에 Modify의 완전한 요청 스키마가 없어 계약 확인이 필요해요.",
-  "vibe-mv": "공개 문서의 오디오 크기, 가사 타임스탬프, 필수 이미지 조건이 서로 달라 확인이 필요해요.",
   "clone-voice": "공개 요청 스키마에 음성 입력 대신 응답 필드가 있어 계약 확인이 필요해요.",
-  "real-estate-agent": "계정별 계약 확인이 필요한 전용 워크플로예요.",
 } as const;
 
 export type MotionOperation = keyof typeof MOTION_OPERATION_CONTRACTS;
@@ -59,6 +59,14 @@ const MODERN_RATIOS = [...BASIC_RATIOS, "2:3", "3:2", "21:9"] as const;
 const SOURCE_FIELDS = ["source_video_id", "video_media_id"] as const;
 const GENERATION_FIELDS = ["model", "prompt", "duration", "quality", "seed", "webhook_id"] as const;
 const AUDIO_FIELDS = ["audio_media_id", "lip_sync_tts_speaker_id", "lip_sync_tts_content"] as const;
+const MUSIC_GENRES = [
+  "Pop", "Rock", "Hip Hop", "R&B", "Jazz", "Reggae", "Country", "Folk", "Electronic", "Classical",
+  "Soul", "Funk", "Metal", "Ambient", "Others",
+];
+const MUSIC_VIDEO_STYLES = [
+  "Custom", "Cinematic", "Lo-fi", "Dreamscape", "Woolen Felt", "Candy", "Golden Age", "Voxel", "Retro Game",
+  "Claymation", "Woodland Tale", "Impressionism", "Decadence", "Futuristic", "Chromatic Clash", "Holiday",
+];
 
 function invalid(field: string, message: string): never {
   throw new MotionValidationError(message, field);
@@ -167,6 +175,87 @@ function referenceName(p: Record<string, unknown>, seen: Set<string>): Record<st
   if (/[\s@]/u.test(name) || seen.has(name)) invalid("ref_name", "Reference names must be unique and contain no whitespace or @.");
   seen.add(name);
   return { ref_name: name };
+}
+
+function lyricTimestamps(value: unknown) {
+  const input = fields(value, ["words"], ["words"]);
+  let previousEnd = 0;
+  let characters = 0;
+  const words = array(input.words, "words", 5000).map((entry) => {
+    const { word, start, end } = fields(entry, ["word", "start", "end"], ["word", "start", "end"]);
+    // 실제 음원 길이는 공급자만 확인할 수 있으므로 여기서는 공개 상한 6분까지 검증한다.
+    if (typeof start !== "number" || typeof end !== "number" || !Number.isFinite(start) || !Number.isFinite(end)
+      || start < previousEnd || start >= end || end > 360) {
+      invalid("lyric_timestamp", "Expected sequential, non-overlapping intervals within 360 seconds.");
+    }
+    previousEnd = end;
+    const content = text(word, "word", 4999);
+    characters += Array.from(content).length;
+    if (characters >= 5000) invalid("lyric_timestamp", "Timed lyrics must contain fewer than 5000 characters.");
+    return { word: content, start, end };
+  });
+  return { words };
+}
+
+/** https://docs.platform.pixverse.ai/one-click-vibemv-44144151e0 의 권장 워크플로만 허용한다. */
+function musicVideo(value: unknown): Record<string, unknown> {
+  const p = fields(value, [
+    "mv_agent_type", "audio_media_id", "image_references", "style_img_references", "music_style", "mv_style",
+    "aspect_ratio", "quality", "lyric_text", "caption_switch", "lip_sync_switch", "lyric_timestamp",
+  ], ["audio_media_id"]);
+  const agentType = "vibe_mv_v3_custom";
+  if (own(p, "mv_agent_type")) enumeration(p.mv_agent_type, "mv_agent_type", [agentType]);
+  const out: Record<string, unknown> = { mv_agent_type: agentType, audio_media_id: numericId(p.audio_media_id, "audio_media_id") };
+  for (const [field, choices] of [["music_style", MUSIC_GENRES], ["mv_style", MUSIC_VIDEO_STYLES]] as const) {
+    if (!own(p, field)) continue;
+    const input = text(p[field], field, 64, true).trim().toLowerCase();
+    if (!input) continue;
+    const match = choices.find((choice) => choice.toLowerCase() === input);
+    if (!match) invalid(field, "Unsupported music video option.");
+    out[field] = match;
+  }
+  if (out.mv_style === "Custom" && !own(p, "image_references") && !own(p, "style_img_references")) {
+    invalid("image_references", "Custom style requires a character or style image.");
+  }
+  if (out.mv_style !== "Custom" && own(p, "style_img_references")) {
+    invalid("style_img_references", "Style references require the Custom style.");
+  }
+  for (const field of ["image_references", "style_img_references"]) {
+    if (!own(p, field)) continue;
+    const item = fields(array(p[field], field, 1)[0], ["img_id", "ref_name"], ["img_id"]);
+    const reference: Record<string, unknown> = { img_id: numericId(item.img_id, "img_id") };
+    if (own(item, "ref_name")) reference.ref_name = text(item.ref_name, "ref_name", 64);
+    out[field] = [reference];
+  }
+  if (own(p, "aspect_ratio")) out.aspect_ratio = enumeration(p.aspect_ratio, "aspect_ratio", BASIC_RATIOS);
+  if (own(p, "quality")) out.quality = enumeration(p.quality, "quality", ["720p", "1080p"]);
+  if (own(p, "lyric_text")) out.lyric_text = text(p.lyric_text, "lyric_text", 5000);
+  if (own(p, "lyric_timestamp")) out.lyric_timestamp = lyricTimestamps(p.lyric_timestamp);
+  optionalBoolean(p, out, "caption_switch");
+  optionalBoolean(p, out, "lip_sync_switch");
+  return out;
+}
+
+/**
+ * https://docs.platform.pixverse.ai/one-click-real-estate-video-43051226e0
+ * 수동 이미지 5장을 쓰는 영어 Pro 투어 예시로 한정한다. 별도 에이전트·매물 URL·복제용 음원은 받지 않는다.
+ * 사진 수와 소개문 길이는 이 작업 공간이 정한 입력 범위다.
+ */
+function propertyTour(value: unknown): Record<string, unknown> {
+  const keys = ["prompt", "img_references", "lip_sync_tts_speaker_id"];
+  const p = fields(value, keys, keys);
+  const prompt = text(p.prompt, "prompt", 2048);
+  if (/https?:\/\/|\bwww\./iu.test(prompt)) invalid("prompt", "Enter a property description without a listing URL.");
+  const references = array(p.img_references, "img_references", 5, 5).map((input) => {
+    const image = fields(input, ["img_id"], ["img_id"]);
+    return { img_id: numericId(image.img_id, "img_id") };
+  });
+  return {
+    agent_id: 419629433597950, model: "pro", mode: "property_tour", prompt, img_references: references,
+    language_code: "en-US", avatar_presence_level: "high", avatar: "Auto", lip_sync_switch: true,
+    lip_sync_tts_speaker_id: opaqueId(p.lip_sync_tts_speaker_id, "lip_sync_tts_speaker_id"),
+    aspect_ratio: "9:16", quality: "720p", bgm_switch: true, caption_switch: true,
+  };
 }
 
 export function validateMotionRequest(operation: unknown, value: unknown): ValidatedMotionRequest {
@@ -323,6 +412,8 @@ export function validateMotionRequest(operation: unknown, value: unknown): Valid
       out = { audio_media_id: numericId(p.audio_media_id, "audio_media_id") };
       break;
     }
+    case "vibe-mv": out = musicVideo(value); break;
+    case "real-estate-agent": out = propertyTour(value); break;
   }
   return { operation: op, path: contract.path, resultKind: contract.resultKind, payload: out };
 }

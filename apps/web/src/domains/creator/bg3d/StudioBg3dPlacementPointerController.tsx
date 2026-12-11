@@ -271,6 +271,13 @@ export function StudioBg3dPlacementPointerController({
 
     let disposed = false;
     let normalDrag: StudioBg3dPlacementNormalDrag | null = null, rotationWheel = 0;
+    // 트랙패드 핀치도 ctrlKey를 보낸다. 배치 중 직접 누른 왼쪽·오른쪽 Control만 인정한다.
+    const pressedControls = new Set<string>();
+    const clearModifiers = () => {
+      pressedControls.clear();
+      normalDrag = null;
+      rotationWheel = 0;
+    };
     const scratch = createStudioBg3dPlacementRaycastScratch();
     const readTarget = (event: Pick<PointerEvent, "clientX" | "clientY" | "shiftKey">): StudioBg3dPlacementPointerTarget | null => {
       const objects = objectsRef.current;
@@ -311,7 +318,8 @@ export function StudioBg3dPlacementPointerController({
     };
     const handleWheel = (event: WheelEvent) => {
       if (disposed || event.defaultPrevented || event.metaKey || event.shiftKey || event.altKey === event.ctrlKey
-        || isStudioBg3dViewportControlTarget(event.target) || (event.ctrlKey && !canScale)) return;
+        || isStudioBg3dViewportControlTarget(event.target)
+        || (event.ctrlKey && (!canScale || pressedControls.size === 0))) return;
       const focused = canvas.ownerDocument.activeElement;
       if (focused?.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-studio-shortcut-boundary="true"]')) return;
       const rect = canvas.getBoundingClientRect();
@@ -319,13 +327,21 @@ export function StudioBg3dPlacementPointerController({
       const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1);
       if (!Number.isFinite(pixels) || pixels === 0) return;
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
-      if (event.ctrlKey) { emitScale(Math.exp(-Math.max(-400, Math.min(400, pixels)) * 0.0015)); return; }
+      if (event.ctrlKey) {
+        rotationWheel = 0;
+        emitScale(Math.exp(-Math.max(-400, Math.min(400, pixels)) * 0.0015));
+        return;
+      }
       rotationWheel += Math.max(-400, Math.min(400, pixels));
       const steps = Math.trunc(rotationWheel / 100); rotationWheel -= steps * 100;
       for (let i = 0; i < Math.abs(steps); i++) emitRotate(steps > 0 ? "clockwise" : "counter-clockwise");
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (disposed || isStudioBg3dReservedKeyEvent(event)) return;
+      if (event.key === "Control") {
+        if (!event.repeat) pressedControls.add(event.code || "Control");
+        return;
+      }
       if (event.key === "Shift" && !event.repeat) normalDrag = null;
       if (event.key === "Escape") {
         if (event.repeat) return;
@@ -364,20 +380,27 @@ export function StudioBg3dPlacementPointerController({
       event.stopPropagation();
       emitRotate(direction);
     };
-    const handleKeyUp = (event: KeyboardEvent) => { if (event.key === "Shift") normalDrag = null; };
+    const handleKeyUp = (event: KeyboardEvent) => {
+      // 누른 뒤 입력란으로 초점이 옮겨갔거나 다른 도구가 이벤트를 처리했어도 해제한다.
+      if (event.key === "Control") pressedControls.delete(event.code || "Control");
+      if (event.key === "Shift") normalDrag = null;
+    };
 
     pointerEventTarget.addEventListener("pointermove", handlePointerMove, { capture: true, passive: true });
     pointerEventTarget.addEventListener("pointerdown", handlePointerDown, { capture: true, passive: false });
     pointerEventTarget.addEventListener("wheel", handleWheel, { capture: true, passive: false });
     ownerWindow.addEventListener("keydown", handleKeyDown, true);
     ownerWindow.addEventListener("keyup", handleKeyUp, true);
+    ownerWindow.addEventListener("blur", clearModifiers);
     return () => {
       disposed = true;
+      clearModifiers();
       pointerEventTarget.removeEventListener("pointermove", handlePointerMove, true);
       pointerEventTarget.removeEventListener("pointerdown", handlePointerDown, true);
       pointerEventTarget.removeEventListener("wheel", handleWheel, true);
       ownerWindow.removeEventListener("keydown", handleKeyDown, true);
       ownerWindow.removeEventListener("keyup", handleKeyUp, true);
+      ownerWindow.removeEventListener("blur", clearModifiers);
       scratch.intersections.length = 0;
       scratch.roots.length = 0;
       scratch.rootSet.clear();

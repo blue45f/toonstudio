@@ -1,10 +1,30 @@
-import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
-import { AlignCenter, AlignLeft, AlignStartVertical, ArrowDown, ArrowUp, Circle, Frame, MessageSquare, Plus, Square, StickyNote, Trash2 } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
+import { AlignCenter, AlignLeft, AlignStartVertical, ArrowDown, ArrowUp, ChevronDown, ChevronUp, Circle, Frame, MessageSquare, Plus, Square, StickyNote, Trash2, X } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { alignCreativeItems, createCreativeBoardItem, type CreativeBoardItem, type CreativeWorkspace } from "./creative-workspace-model";
 
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
 const INPUT = "min-h-11 w-full min-w-0 rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg";
+const searchText = (text: string) => text.normalize("NFC").toLowerCase();
+
+// 보드 색은 검증된 6자리 sRGB다. 밝기를 선형화한 뒤 대비가 더 큰 흑백을 선택한다.
+function boardTextColor(hex: string) {
+  const channel = (offset: number) => {
+    const s = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+  return (luminance + 0.05) ** 2 >= 0.0525 ? "#000000" : "#ffffff";
+}
+
+function revealRow(list: HTMLUListElement | null, index: number) {
+  const row = list?.children[index];
+  if (!list || !row) return;
+  const bounds = list.getBoundingClientRect();
+  const target = row.getBoundingClientRect();
+  if (target.top < bounds.top || target.bottom > bounds.bottom) list.scrollTop += target.top - bounds.top;
+}
+
 interface Props { value: CreativeWorkspace; busy: boolean; onChange: (next: CreativeWorkspace) => Promise<void> }
 export function CreativeBoard({ value, busy, onChange }: Props) {
   const bt = useBilingual("CreativeBoard"); const formId = useId();
@@ -17,6 +37,49 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
   const scale = Math.min(1, viewportWidth / 1200) * zoom;
   const selected = value.items.find((item) => selection.includes(item.id));
   const comment = selected ? commentDrafts.get(selected.id) ?? "" : "";
+  const search = useRef<HTMLInputElement>(null);
+  const itemList = useRef<HTMLUListElement>(null);
+  const commentList = useRef<HTMLUListElement>(null);
+  const [query, setQuery] = useState("");
+  const term = searchText(query.trim());
+  const shape = bt("도형", "Shape");
+  // 검색은 저장된 본문과 댓글만 읽고, 작성 중인 초안과 보드 배치는 그대로 둔다.
+  const matches = useMemo(() => {
+    const commentsByItem = new Map<string, Set<string>>();
+    let commentCount = 0;
+    if (term) for (const item of value.items) {
+      const comments = new Set(item.comments.filter((entry) => searchText(entry.text).includes(term)).map((entry) => entry.id));
+      if (comments.size || searchText(item.text || shape).includes(term)) {
+        commentsByItem.set(item.id, comments);
+        commentCount += comments.size;
+      }
+    }
+    return { commentsByItem, commentCount, ids: [...commentsByItem.keys()] };
+  }, [term, value.items, shape]);
+  // 정렬·삭제에 포함될 선택 항목이 필터 뒤에 숨지 않게 한다.
+  const rows = term ? value.items.filter((item) => matches.commentsByItem.has(item.id) || selection.includes(item.id)) : value.items;
+  const current = selected ? matches.ids.indexOf(selected.id) : -1;
+  const currentRow = current < 0 ? -1 : rows.findIndex((item) => item.id === selected?.id);
+  const matchedComments = selected && matches.commentsByItem.get(selected.id);
+  const firstComment = selected?.comments.findIndex((entry) => matchedComments?.has(entry.id)) ?? -1;
+  useEffect(() => {
+    if (currentRow >= 0) revealRow(itemList.current, currentRow);
+    if (firstComment >= 0) revealRow(commentList.current, firstComment);
+  }, [currentRow, firstComment, selected?.id, term]);
+  function goToMatch(direction: number) {
+    const count = matches.ids.length;
+    if (busy || !count) return;
+    const index = current < 0 ? (direction > 0 ? 0 : count - 1) : (current + direction + count) % count;
+    const item = value.items.find((entry) => entry.id === matches.ids[index]);
+    if (!item) return;
+    setSelection([item.id]);
+    const canvas = viewport.current;
+    if (canvas) {
+      canvas.scrollLeft = Math.max(0, (item.x + item.width / 2) * scale - canvas.clientWidth / 2);
+      canvas.scrollTop = Math.max(0, (item.y + item.height / 2) * scale - canvas.clientHeight / 2);
+    }
+  }
+  function clearSearch() { setQuery(""); search.current?.focus(); }
   useEffect(() => {
     const element = viewport.current; if (!element) return;
     const measure = () => setViewportWidth(Math.max(240, element.clientWidth));
@@ -88,10 +151,12 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
               style={{ position: "absolute", left: item.x + (offset?.dx ?? 0), top: item.y + (offset?.dy ?? 0), width: item.width, height: item.height,
                 touchAction: "none", userSelect: "none", cursor: busy ? "wait" : "move", overflow: "hidden",
                 background: item.kind === "image" ? "#ffffff" : item.kind === "frame" ? "transparent" : item.color,
-                color: "#111827", borderRadius: item.kind === "ellipse" ? "50%" : 8,
+                borderRadius: item.kind === "ellipse" ? "50%" : 8,
                 border: item.kind === "frame" ? "3px dashed " + item.color : "1px solid #64748b",
                 outline: selection.includes(item.id) ? "4px solid #2563eb" : undefined }}>
-              {asset ? <img alt="" src={asset.dataUrl} draggable={false} className="h-full w-full object-contain" /> : <p className="whitespace-pre-wrap break-words p-4 text-base font-semibold">{item.text}</p>}
+              {asset ? <img alt="" src={asset.dataUrl} draggable={false} className="h-full w-full object-contain" /> : item.text ?
+                <p className="w-fit max-w-full whitespace-pre-wrap break-words p-4 text-base font-semibold"
+                  style={{ backgroundColor: item.color, color: boardTextColor(item.color) }}>{item.text}</p> : null}
             </div>;
           })}
         </div>
@@ -101,6 +166,37 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
     <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-2">
         <h3 className="font-semibold text-fg">{bt("항목", "Items")}</h3>
+        <div className="min-w-0 space-y-2">
+          <label className="block text-sm font-semibold text-fg" htmlFor={formId + "-search"}>{bt("보드 항목과 댓글 검색", "Search board items and comments")}</label>
+          <div className="flex min-w-0 gap-2">
+            <input type="search" ref={search} id={formId + "-search"} className={INPUT} value={query}
+              aria-controls={formId + "-items"} maxLength={2000} onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === "Enter") { event.preventDefault(); goToMatch(event.shiftKey ? -1 : 1); }
+                if (event.key === "Escape" && query) { event.preventDefault(); clearSearch(); }
+              }} />
+            <button type="button" className={BUTTON} aria-label={bt("보드 검색어 지우기", "Clear board search")} disabled={!query} onClick={clearSearch}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <p role="status" className="flex-1 text-sm text-fg-2">
+              {term ? matches.ids.length ? <>
+                {bt("일치하는 항목", "Matching items")} {current >= 0 ? (current + 1) + "/" : ""}{matches.ids.length}
+                {" · "}{bt("댓글", "Comments")} {matches.commentCount}
+              </> : bt("일치하는 항목이나 댓글이 없어요.", "No matching items or comments.") : null}
+            </p>
+            {term ? <>
+              <button type="button" className={BUTTON} aria-label={bt("이전 검색 결과", "Previous search result")} disabled={busy || !matches.ids.length} onClick={() => goToMatch(-1)}>
+                <ChevronUp size={18} aria-hidden="true" />
+              </button>
+              <button type="button" className={BUTTON} aria-label={bt("다음 검색 결과", "Next search result")} disabled={busy || !matches.ids.length} onClick={() => goToMatch(1)}>
+                <ChevronDown size={18} aria-hidden="true" />
+              </button>
+            </> : null}
+          </div>
+        </div>
         <div className="flex flex-wrap gap-2">
           <button className={BUTTON} disabled={busy || selection.length < 2} onClick={() => void commit({ ...value, items: alignCreativeItems(value.items, selection, "left") })}><AlignLeft size={16} />{bt("왼쪽", "Left")}</button>
           <button className={BUTTON} disabled={busy || selection.length < 2} onClick={() => void commit({ ...value, items: alignCreativeItems(value.items, selection, "top") })}><AlignStartVertical size={16} />{bt("위쪽", "Top")}</button>
@@ -109,14 +205,18 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
           <button className={BUTTON} disabled={busy || !selection.length} onClick={() => order(false)}><ArrowDown size={16} />{bt("맨 뒤", "Back")}</button>
           <button className={BUTTON} disabled={busy || !selection.length} onClick={() => void commit({ ...value, items: value.items.filter((item) => !selection.includes(item.id)) })}><Trash2 size={16} />{bt("보드에서 빼기", "Remove from board")}</button>
         </div>
-        <ul className="grid max-h-72 gap-2 overflow-y-auto">
-          {value.items.map((item) => <li key={item.id}><button type="button" aria-pressed={selection.includes(item.id)} disabled={busy}
-            className={BUTTON + " w-full justify-start break-words text-left"} onClick={(event) => setSelection(event.shiftKey ? selection.includes(item.id) ? selection.filter((id) => id !== item.id) : [...selection, item.id] : [item.id])}
+        <ul ref={itemList} id={formId + "-items"} className="grid max-h-72 gap-2 overflow-y-auto">
+          {rows.map((item) => <li key={item.id} className="min-w-0"><button type="button" aria-pressed={selection.includes(item.id)} disabled={busy}
+            className={BUTTON + " w-full flex-wrap justify-start break-words text-left aria-pressed:border-accent aria-pressed:bg-accent-soft"} onClick={(event) => setSelection(event.shiftKey ? selection.includes(item.id) ? selection.filter((id) => id !== item.id) : [...selection, item.id] : [item.id])}
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
               event.preventDefault(); const step = event.shiftKey ? 10 : 1;
               update(item, { x: item.x + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0), y: item.y + (event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0) });
-            }}>{item.text || bt("도형", "Shape")}{item.comments.length ? " · " + item.comments.length : ""}</button></li>)}
+            }}>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{item.text || shape}{item.comments.length ? " · " + item.comments.length : ""}</span>
+            {term && !matches.commentsByItem.has(item.id) ? <span className="text-xs">{bt("검색 밖의 선택 항목", "Selected outside search")}</span> : null}
+            {matches.commentsByItem.get(item.id)?.size ? <span className="text-xs">{bt("일치하는 댓글", "Matching comments")} {matches.commentsByItem.get(item.id)?.size}</span> : null}
+          </button></li>)}
         </ul>
         {!value.items.length ? <p className="rounded-xl border border-dashed border-line p-5 text-sm text-fg-2">{bt("메모와 이미지를 모아 첫 보드를 만들어 보세요.", "Collect notes and images to start your board.")}</p> : null}
       </div>
@@ -135,7 +235,9 @@ export function CreativeBoard({ value, busy, onChange }: Props) {
         </div>
         <label className="flex min-h-11 items-center gap-3 text-sm text-fg" htmlFor={formId + "-color"}>{bt("색", "Color")}<input className="h-11 w-16" id={formId + "-color"} type="color" value={selected.color} disabled={busy} onChange={(event) => update(selected, { color: event.target.value })} /></label>
         <h4 className="flex items-center gap-2 text-sm font-semibold text-fg"><MessageSquare size={16} aria-hidden="true" />{bt("로컬 메모", "Local comments")}</h4>
-        <ul className="max-h-40 space-y-2 overflow-y-auto text-sm text-fg-2">{selected.comments.map((entry) => <li className="whitespace-pre-wrap break-words" key={entry.id}>{entry.text}</li>)}</ul>
+        <ul ref={commentList} className="max-h-40 space-y-2 overflow-y-auto text-sm text-fg-2">{selected.comments.map((entry) => <li className="whitespace-pre-wrap break-words" key={entry.id}>
+          {matchedComments?.has(entry.id) ? <mark className="rounded bg-accent-soft text-fg">{entry.text}</mark> : entry.text}
+        </li>)}</ul>
         <form className="flex min-w-0 gap-2" onSubmit={(event) => {
           event.preventDefault(); if (!comment.trim() || busy) return;
           const submitted = comment; const submittedId = selected.id;

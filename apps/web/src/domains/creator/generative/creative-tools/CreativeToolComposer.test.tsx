@@ -16,6 +16,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 vi.mock("./creative-provider", () => ({ creativeModel: (operation: string) => ({ id: operation, label: "검증용 실행기", docs: "https://fal.ai/models/fixture" }) }));
 vi.mock("./creative-input", () => ({ readCreativeReference: mocks.read, resizeCreativeImage: mocks.resize, assertCreativeReferenceTotal: mocks.total }));
+vi.mock("./CreativeDubbingSource", () => ({
+  CreativeDubbingSource: ({ sourceVideo, onAudio, onBusyChange }: { sourceVideo?: CreativeReference; onAudio: (ref: CreativeReference) => void; onBusyChange: (busy: boolean) => void }) =>
+    <div><button type="button" onClick={() => onAudio(audio)}>{sourceVideo?.name} 음성 적용</button>
+      <button type="button" onClick={() => onBusyChange(true)}>대사 녹음 시작</button>
+      <button type="button" onClick={() => onBusyChange(false)}>대사 녹음 중지</button></div>,
+}));
+vi.mock("./CreativePanorama", () => ({ CreativePanorama: ({ initialReference }: { initialReference?: CreativeReference }) => <div>파노라마 {initialReference?.name}</div> }));
+vi.mock("./CreativeClayRenderer", () => ({ CreativeClayRenderer: () => <div>클레이 렌더러 열림</div> }));
 vi.mock("./CreativeMaskEditor", () => ({
   CreativeMaskEditor: ({ source, onMaskChange, disabled }: {
     source: CreativeReference | null; onMaskChange: (mask: CreativeReference | null) => void; disabled?: boolean;
@@ -87,6 +95,34 @@ describe("제작 입력 화면의 유료 실행과 원본 연결", () => {
     expect(approval().checked).toBe(false); expect(button().disabled).toBe(true);
     approve(); fireEvent.change(screen.getByLabelText("만들고 싶은 장면"), { target: { value: "다른 장면" } });
     expect(approval().checked).toBe(false); expect(start).not.toHaveBeenCalled();
+  });
+  it("녹음 중 실행을 막고 적용한 새 음성은 다시 동의해야 원본과 함께 보낸다", async () => {
+    const { start } = mount("video-dubbing", { initialReference: video });
+    const apply = await screen.findByRole("button", { name: "original.mp4 음성 적용" });
+    approve();
+    fireEvent.click(button("대사 녹음 시작"));
+    expect(button().disabled).toBe(true);
+    fireEvent.click(button("대사 녹음 중지"));
+    fireEvent.click(apply);
+    expect(approval().checked).toBe(false);
+    expect(start).not.toHaveBeenCalled();
+    approve(); fireEvent.click(button());
+    await waitFor(() => expect(start).toHaveBeenCalledOnce());
+    expect(start.mock.calls[0]?.[0]).toMatchObject({ operation: "video-lipsync", references: [video, { ...audio, role: "source" }] });
+  });
+  it("영상 두 개를 잘못 선택해도 원래 영상과 사용 가능한 음성 자리를 유지한다", async () => {
+    mount("video-dubbing", { initialReference: video });
+    fireEvent.change(screen.getByLabelText(/참조 파일/, { selector: "input[type=file]" }), { target: { files: [new File(["second"], "second.mp4", { type: "video/mp4" })] } });
+    expect((await screen.findByRole("alert")).textContent).toContain("각각 하나씩");
+    fireEvent.click(await screen.findByRole("button", { name: "original.mp4 음성 적용" }));
+    expect(button("speech.wav 제거")).toBeTruthy();
+    expect(button("original.mp4 제거")).toBeTruthy();
+  });
+  it.each([["panorama", "파노라마 portrait.png"], ["clay-renderer", "클레이 렌더러 열림"]])("개인 키 없이 %s 로컬 편집기를 연다", async (tool, expected) => {
+    const { start } = mount(tool, { initialReference: image, connected: false });
+    expect(await screen.findByText(expected)).toBeTruthy();
+    expect(document.querySelector("form")).toBeNull();
+    expect(start).not.toHaveBeenCalled();
   });
   it("아바타의 음성과 이미지는 파일 선택 순서와 관계없이 각각 source로 전달한다", async () => {
     const { start } = mount("avatar-create");

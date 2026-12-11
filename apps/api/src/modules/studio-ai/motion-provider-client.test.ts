@@ -357,6 +357,114 @@ test("audio verification and empty mask selections return utility data without i
   assert.deepEqual(masked.data?.mask_info, []);
 });
 
+test("음악 영상은 로그인과 과금 확인, 올바른 입력이 모두 있어야 오디오 검증을 시작한다", async () => {
+  const { calls, client } = mockFetch([]);
+  const controller = new MotionProductionController(client);
+  const input = { operation: "vibe-mv", payload: { audio_media_id: 42 }, costConfirmed: true };
+  assert.ok(controller.capabilities().operations["vibe-mv"]);
+  await assert.rejects(() => controller.submit(undefined, KEY, input), (e: unknown) => e instanceof HttpException && e.getStatus() === 401);
+  await assert.rejects(() => controller.submit("owner", undefined, input), HttpException);
+  await assert.rejects(() => controller.submit("owner", KEY, { ...input, costConfirmed: false }), HttpException);
+  await assert.rejects(() => controller.submit("owner", KEY, { ...input, payload: { ...input.payload, mv_style: "Custom" } }), HttpException);
+  assert.equal(calls.length, 0);
+});
+
+test("같은 계정과 음원으로 사전 검증한 뒤 고유 요청 ID로 음악 영상을 한 번만 제출한다", async () => {
+  const { calls, client } = mockFetch([reply({}), reply({ video_id: 510, credits: 170 })]);
+  const payload = { audio_media_id: 42, lyric_text: "같이 걸어요", mv_style: "Holiday" };
+  const result = await client.submit(KEY, "vibe-mv", payload);
+  assert.deepEqual(calls.map((call) => call.url), [
+    "https://app-api.pixverse.ai/openapi/v2/audio/verification", "https://app-api.pixverse.ai/openapi/v2/video/music_mv_agent/generate",
+  ]);
+  for (const { init } of calls) {
+    assert.equal(init?.method, "POST");
+    assert.equal(init?.redirect, "manual");
+    assert.equal(new Headers(init?.headers).get("API-KEY"), KEY);
+  }
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { audio_media_id: 42 });
+  assert.deepEqual(JSON.parse(String(calls[1].init?.body)), { ...payload, mv_agent_type: "vibe_mv_v3_custom" });
+  assert.notEqual(result.traceId, new Headers(calls[0].init?.headers).get("Ai-trace-id"));
+  assert.equal(result.traceId, new Headers(calls[1].init?.headers).get("Ai-trace-id"));
+  assert.equal(result.kind, "video");
+  assert.equal(result.taskId, "510");
+  assert.equal(result.status, "accepted");
+  assert.equal(result.credits, 170);
+});
+
+test("다른 계정·검열 거절·모호한 검증 응답과 전송 오류는 생성 전에 중단하고 접수 불명으로 잠그지 않는다", async () => {
+  for (const failure of [reply(null, 500047), reply(null, 500063), reply(null, 987654), reply(null),
+    reply({ verified: false }), new Response("{}", { status: 503 }), new Error(KEY)]) {
+    const { calls, client } = mockFetch([failure]);
+    const controller = new MotionProductionController(client);
+    const input = { operation: "vibe-mv", payload: { audio_media_id: 42 }, costConfirmed: true };
+    await assert.rejects(() => controller.submit("owner", KEY, input), (error: unknown) => {
+      assert.ok(error instanceof HttpException);
+      assert.equal(error.getStatus(), 400);
+      const body = error.getResponse() as Record<string, unknown>;
+      assert.equal(body.code, "MOTION_AUDIO_VERIFICATION_FAILED");
+      assert.equal(body.deliveryUnknown, false);
+      assert.equal(body.retryable, false);
+      assert.ok(!JSON.stringify(body).includes(KEY));
+      return true;
+    });
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0].url.endsWith("/audio/verification"));
+  }
+});
+
+test("오디오 사전 검증 지연은 생성 없이 중단하며 검증 후 유료 호출의 타임아웃만 접수 불명이다", async () => {
+  vi.useFakeTimers();
+  try {
+    for (const verified of [false, true]) {
+      let calls = 0;
+      const client = new MotionProviderClient(async (_input, init) => {
+        calls += 1;
+        if (verified && calls === 1) return reply({});
+        return new Promise<Response>((_resolve, reject) => {
+          assert.ok(init?.signal);
+          init.signal.addEventListener("abort", () => reject(new Error(KEY)), { once: true });
+        });
+      });
+      const pending = rejectsCode(() => client.submit(KEY, "vibe-mv", { audio_media_id: 42 }),
+        verified ? "TRANSPORT_ERROR" : "AUDIO_VERIFICATION_FAILED", verified);
+      await vi.advanceTimersByTimeAsync(verified ? 30000 : 15000);
+      await pending;
+      assert.equal(calls, verified ? 2 : 1);
+    }
+  } finally { vi.useRealTimers(); }
+});
+
+test("검증 후 생성 요청이 명시적으로 거절되거나 작업 번호가 누락되어도 다시 제출하지 않는다", async () => {
+  for (const invalidResponse of [false, true]) {
+    const { calls, client } = mockFetch([reply({}), invalidResponse ? reply({}) : reply(null, 701020)]);
+    await rejectsCode(() => client.submit(KEY, "vibe-mv", { audio_media_id: 42 }),
+      invalidResponse ? "INVALID_RESPONSE" : "PROVIDER_REJECTED", invalidResponse);
+    assert.equal(calls.length, 2);
+  }
+});
+
+test("매물 투어는 비용 동의 후 수동 입력만 전송하고 반환된 영상 번호를 보존한다", async () => {
+  const { calls, client } = mockFetch([reply({ video_id: 611, credits: 160 })]);
+  const controller = new MotionProductionController(client);
+  const payload = { prompt: "A garden with a pond.", img_references: [1, 2, 3, 4, 5].map((img_id) => ({ img_id })),
+    lip_sync_tts_speaker_id: "api-user-tts-12" };
+  const body = { operation: "real-estate-agent", payload };
+  await assert.rejects(() => controller.submit("owner", KEY, body), HttpException);
+  await assert.rejects(() => controller.submit("owner", KEY, { ...body, costConfirmed: true,
+    payload: { ...payload, audio_media_id: 123 } }), HttpException);
+  assert.equal(calls.length, 0);
+  const result = await controller.submit("owner", KEY, { ...body, costConfirmed: true });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://app-api.pixverse.ai/openapi/v2/video/agent/generate");
+  const outgoing = JSON.parse(String(calls[0].init?.body)) as Record<string, unknown>;
+  assert.equal(outgoing.mode, "property_tour");
+  assert.equal(outgoing.language_code, "en-US");
+  assert.deepEqual(outgoing.img_references, payload.img_references);
+  assert.equal(result.kind, "video");
+  assert.ok("id" in result);
+  assert.equal(result.id, "611");
+});
+
 test.each(["1.5", "9007199254740991.1", "9007199254740992", 1.5, Number.MAX_SAFE_INTEGER + 1, -1])(
   "마스크 keyframe_id %s의 소수점과 정밀도 손실을 숨기지 않는다", async (keyframe) => {
     const { client } = mockFetch([reply({ keyframe_id: keyframe, mask_info: [] })]);

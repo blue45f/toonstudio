@@ -11,6 +11,8 @@ const fixture = (name: string) => path.join(root, "apps/web/tools/motion-product
 export default defineConfig({
   root,
   plugins: [react()],
+  cacheDir: path.join(root, "artifacts/motion-production-vite"),
+  optimizeDeps: { entries: [fixture("index.html")], include: ["react", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime", "zod"] },
   resolve: { alias: [
     { find: "@/shared/lib/i18n-bilingual-copy", replacement: fixture("motion-fixture-i18n.ts") },
     { find: "@/domains/auth/public/session/auth-session-state", replacement: fixture("motion-fixture-auth.ts") },

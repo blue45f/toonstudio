@@ -10,6 +10,7 @@ import type { CreativeImageInput } from "./creative-image-files";
 import type { CreativeImageScope } from "./creative-image-history";
 import { createCreativeImagePendingStore } from "./creative-image-pending";
 import { StudioCreativeImageWorkspace } from "./StudioCreativeImageWorkspace";
+import { exportReferenceBundle, savedReference } from "./creative-reference-bundle";
 import { modelerImageHandoffHref, prepareModelerImageHandoff, readModelerImageHandoff } from "../ai-assist/modeler-image-handoff";
 
 const mocks = vi.hoisted(() => ({
@@ -452,6 +453,100 @@ const handoffScope = () => ({ ownerId: "owner", projectId: "project", authGenera
 function pageWithBrief(href: string, ownerId = "owner", projectId = "project") {
   return <MemoryRouter initialEntries={[href]}><StudioCreativeImageWorkspace ownerId={ownerId} projectId={projectId} onUseForVideo={() => undefined} /></MemoryRouter>;
 }
+
+describe("보관함에서 참고 이미지 구성", () => {
+  const add = () => screen.getByRole("button", { name: "참고 이미지로 추가" });
+  const role = () => screen.getByLabelText("참고 이미지 1 역할");
+  const name = () => screen.getByLabelText("참고 이미지 1 이름");
+  const guidance = () => screen.getByLabelText("참고 이미지 1 지시");
+  const bundle = () => exportReferenceBundle({ ownerId: "owner", projectId: "project" }, [
+    savedReference(result, "style", "분필", "가벼운 선과 종이 질감"),
+  ], [result]);
+  function loadBundle(body: string | Promise<string>) {
+    const file = new File(["fixture"], "references.json", { type: "application/json" });
+    Object.defineProperty(file, "text", { value: async () => body });
+    fireEvent.change(screen.getByLabelText("참고 묶음 파일"), { target: { files: [file] } });
+  }
+
+  it("새 이미지 입력으로 선택 결과와 참고 지시만 보내고 보관함 원본을 유지한다", async () => {
+    mocks.list.mockResolvedValue([result]);
+    render(page()); await preparePrompt();
+    fireEvent.click(add());
+    fireEvent.change(role(), { target: { value: "method" } });
+    fireEvent.change(name(), { target: { value: "창가 구도" } });
+    fireEvent.change(guidance(), { target: { value: "인물을 화면 오른쪽에" } });
+    expect(screen.getByRole("button", { name: "참고 묶음 내보내기" })).toHaveProperty("disabled", false);
+    expect(mocks.run).not.toHaveBeenCalled();
+    fireEvent.click(createButton());
+    await waitFor(() => expect(mocks.run).toHaveBeenCalledTimes(1));
+    expect(mocks.run.mock.calls[0]?.[1].references).toEqual([{
+      id: expect.any(String), dataUrl: PNG, role: "method", label: "창가 구도", guidance: "인물을 화면 오른쪽에",
+    }]);
+    expect(result.userPrompt).toBe("작은 고양이");
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+
+  it("같은 역할의 중복 추가와 역할 변경을 차단하고 다른 역할의 지시는 보존한다", async () => {
+    mocks.list.mockResolvedValue([result]);
+    render(page()); await preparePrompt();
+    fireEvent.click(add()); fireEvent.click(add());
+    expect(screen.getByRole("alert").textContent).toContain("같은 역할");
+    expect(screen.queryByLabelText("참고 이미지 2 역할")).toBeNull();
+    fireEvent.change(screen.getByLabelText("추가할 참고 이미지 역할"), { target: { value: "style" } });
+    fireEvent.click(add());
+    const second = screen.getByLabelText("참고 이미지 2 역할");
+    fireEvent.change(second, { target: { value: "character" } });
+    expect(second).toHaveProperty("value", "style");
+    expect(role()).toHaveProperty("value", "character");
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+
+  it("묶음은 보관함 이미지로만 만들고, 유효성 확인과 교체 동의 뒤에만 현재 참고를 바꾼다", async () => {
+    mocks.list.mockResolvedValue([result]);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    render(page()); await preparePrompt();
+    fireEvent.change(screen.getByTestId("creative-reference-files"), { target: { files: [new File(["fixture"], "upload.png")] } });
+    await screen.findByLabelText("참고 이미지 1 이름");
+    expect(screen.getByRole("button", { name: "참고 묶음 내보내기" })).toHaveProperty("disabled", true);
+    loadBundle(bundle().replace(String(result.createdAt), "3"));
+    await screen.findByText(/보관함에서 참고 원본을 찾을 수 없어요/u);
+    expect(confirm).not.toHaveBeenCalled(); expect(name()).toHaveProperty("value", "reference.png");
+    loadBundle(bundle());
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(name()).toHaveProperty("value", "reference.png");
+    loadBundle(bundle());
+    await screen.findByText(/참고 묶음을 불러왔어요/u);
+    expect(role()).toHaveProperty("value", "style");
+    expect(name()).toHaveProperty("value", "분필");
+    expect(guidance()).toHaveProperty("value", "가벼운 선과 종이 질감");
+    expect(screen.getByLabelText("무엇을 만들까요?")).toHaveProperty("value", "작은 고양이");
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+
+  it("참고 묶음을 읽는 사이 로그인 상태가 바뀌면 적용과 생성 모두 중단한다", async () => {
+    mocks.list.mockResolvedValue([result]);
+    render(page()); await preparePrompt(); fireEvent.click(add());
+    const reading = deferred<string>();
+    loadBundle(reading.promise);
+    mocks.authSessionRevision += 1;
+    await act(async () => { reading.resolve(bundle()); await reading.promise; });
+    expect(screen.getByRole("alert").textContent).toContain("로그인 정보가 바뀌어");
+    expect(role()).toHaveProperty("value", "character");
+    fireEvent.click(createButton()); expect(mocks.run).not.toHaveBeenCalled();
+  });
+
+  it("보관함에서 원본을 지우는 데 성공했을 때만 연결한 참고 이미지도 뺀다", async () => {
+    mocks.list.mockResolvedValue([result]); mocks.remove.mockRejectedValueOnce(new Error("삭제 실패"));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(page()); await preparePrompt(); fireEvent.click(add());
+    const remove = () => screen.getByRole("button", { name: "보관함에서 지우기" });
+    fireEvent.click(remove()); await screen.findByText("삭제 실패");
+    expect(role()).toHaveProperty("value", "character");
+    fireEvent.click(remove());
+    await waitFor(() => expect(screen.queryByLabelText("참고 이미지 1 역할")).toBeNull());
+    expect(mocks.run).not.toHaveBeenCalled();
+  });
+});
 
 describe("모델러 설명을 기존 이미지 생성 입력에 적용", () => {
   it("실제 생성 결과가 없는 응답을 이미지 생성·저장 완료로 표시하지 않는다", async () => {

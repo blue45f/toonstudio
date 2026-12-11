@@ -13,6 +13,7 @@ import { createStudioBg3dWorkbenchInsertionFromHost, isStudioBg3dWorkbenchInsert
 import type { StudioBg3dApplySkpSourceCamera, StudioBg3dSkpCameraRestoreHost } from "./studio-bg3d-skp-camera-restore-types";
 import type { StudioBg3dPrimitiveEditPorts } from "./studio-bg3d-primitive-edit-ports";
 import { resolveStudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
+import { createStudioBg3dAtmospherePorts, type StudioBg3dAtmosphereHost, type StudioBg3dAtmospherePorts } from "./studio-bg3d-atmosphere-ports";
 
 import type { StudioBg3dSceneGlbExportPorts } from "./studio-bg3d-scene-glb-ports";
 import type { BgPrimitive } from "../studio-background-3d-metadata";
@@ -23,7 +24,7 @@ import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "./studio-bg3d-lt-render";
 import type { StudioBg3dResolvedDeviceQuality } from "./studio-bg3d-device-quality";
 import type { StudioBg3dShotOutputViewport } from "./StudioBg3dShotList";
 
-type StudioBg3dSurfaceMaterialHost = StudioBg3dSelectionArrayHost & StudioBg3dSkpCameraRestoreHost & StudioBg3dOutputStyleHost & {
+type StudioBg3dSurfaceMaterialHost = StudioBg3dSelectionArrayHost & StudioBg3dSkpCameraRestoreHost & StudioBg3dOutputStyleHost & StudioBg3dAtmosphereHost & {
   readonly outlinerController?: { readonly organization?: StudioBg3dOrganizationController };
   readonly roomBuilderSpec?: Bg3dV11RoomDimensions;
   readonly captureInFlightRef?: { readonly current: boolean };
@@ -73,6 +74,7 @@ function canApplySurfaceMaterial(host: StudioBg3dSurfaceMaterialHost, target: Su
 export interface StudioBg3dWorkbenchHostPorts extends StudioBg3dPrimitiveEditPorts, StudioBg3dSceneGlbExportPorts {
   readonly outputStyle?: StudioBg3dOutputStylePorts;
   readonly shotOutputViewport?: StudioBg3dShotOutputViewport;
+  readonly atmospherePorts?: StudioBg3dAtmospherePorts;
   readonly organization?: StudioBg3dOrganizationController;
   readonly roomDimensions?: Bg3dV11RoomDimensions;
   readonly selectedMaterialId?: string | null;
@@ -112,6 +114,7 @@ export function createStudioBg3dWorkbenchHostPorts(host: StudioBg3dSurfaceMateri
       height: viewportBoxSize?.height ?? deviceQuality.renderHeight,
       maxPixels: Math.min(deviceQuality.maxRenderPixels, STUDIO_BG3D_LT_RENDER_MAX_PIXELS),
     } : undefined,
+    atmospherePorts: createStudioBg3dAtmospherePorts(host),
     organization: host.outlinerController?.organization,
     roomDimensions: host.roomBuilderSpec,
     selectedMaterialId: selected?.entity.materialOverride?.surfaceMaterialId ?? null,

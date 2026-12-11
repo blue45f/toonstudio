@@ -134,6 +134,7 @@ const TOOL_GROUPS: readonly McpToolReferenceGroup[] = [
     domainKo: "웹툰 모델러 · IP 확장 · 세션",
     count: 3,
     tools: [
+      { name: "studio.creative.plan", summaryKo: "제작 도구 조회와 참조·출력 옵션 점검, 실행 전 입력 안내" },
       { name: "studio.modeler.compile_cut", summaryKo: "화풍·카메라·조명 기반 4패스 이미지 생성 프롬프트 컴파일" },
       { name: "studio.ip.evaluate_readiness", summaryKo: "연재 회차·권리 BOM 기반 2차 IP 확장 준비도 진단" },
       { name: "studio.session.snapshot", summaryKo: "현재 MCP 세션 전체 상태 JSON 스냅샷 반환" },

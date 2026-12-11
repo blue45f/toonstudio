@@ -8,6 +8,7 @@ import { useOptionalMotionProductionRuntime, type MotionProductionRuntime } from
 import type { MotionWorkflowRequest } from "./motion-workflow-editor";
 import { motionWorkflowExportSource, motionWorkflowJobForNode, motionWorkflowPathFingerprint, motionWorkflowSourceAssetId,
   prepareMotionWorkflowExecution, supportsMotionWorkflowExecution, type MotionWorkflowExecutionState } from "./motion-workflow-execution";
+import { MotionWorkflowExport } from "./motion-workflow-export";
 import { createMotionWorkflowSubmission, verifyMotionWorkflowPreparation } from "./motion-workflow-submission";
 import type { MotionWorkflowDocument, MotionWorkflowExecutionPlan, MotionWorkflowNode } from "./motion-workflow";
 
@@ -79,19 +80,20 @@ function ExecutionSession({ graph, dirty, busy: saving, captureStored, plan, sel
     const captured = draft.current.graph; const path = motionWorkflowPathFingerprint(captured, nodeId);
     const latest = await runtime.readWorkflowState();
     const job = exporting ? motionWorkflowExportSource(captured, nodeId, latest).job : motionWorkflowJobForNode(captured, nodeId, latest);
-    if (job?.id !== jobId) throw new Error("현재 흐름의 원본이 바뀌었어요. 실행 기록을 다시 확인해 주세요.");
+    if (!current() || latest.scope !== runtime.scope || job?.id !== jobId) throw new Error("현재 흐름의 원본이 바뀌었어요. 실행 기록을 다시 확인해 주세요.");
     const value = await runtime.manager.original(job.id);
     if (!current() || motionWorkflowPathFingerprint(draft.current.graph, nodeId) !== path) return;
     const after = await runtime.readWorkflowState();
     const stillLinked = exporting ? motionWorkflowExportSource(draft.current.graph, nodeId, after).job : motionWorkflowJobForNode(draft.current.graph, nodeId, after);
-    if (!current() || !value || stillLinked?.id !== jobId) throw new Error("현재 흐름에 연결된 원본을 확인하지 못했어요.");
+    if (!current() || after.scope !== runtime.scope || !value || value.id !== jobId || stillLinked?.id !== jobId
+      || stillLinked.artifact?.hash !== job.artifact?.hash || motionWorkflowPathFingerprint(draft.current.graph, nodeId) !== path) throw new Error("현재 흐름에 연결된 원본을 확인하지 못했어요.");
     if (save || !onGenerated) downloadMotionOriginal(value.blob, value.name); else onGenerated(value);
     setNotice(save ? t("보관한 원본 파일을 내보냈어요. 형식 변환은 하지 않았어요.", "Exported the stored original without format conversion.") : t("검증한 원본을 영상 편집기에 전달했어요.", "Sent the verified original to the video editor."));
   });
   const storedVideos = runtime.state.jobs.filter((job) => job.scope === runtime.scope && job.kind === "video" && job.state === "completed" && job.artifact);
   return <section aria-label={t("흐름 실행과 복구", "Workflow execution and recovery")} className="min-w-0 space-y-3 rounded-2xl border border-line p-3">
     <h3 className="text-sm font-semibold">{t("단계 실행 기록", "Step execution records")}</h3>
-    <p className="text-sm leading-6 text-fg-2">{t("텍스트 영상과 저장한 영상의 연장·화면 확장·선명화를 연결합니다. 각 단계는 비용을 확인한 뒤 실행하며, 다시 열어도 기존 작업을 재접수하지 않아요.", "Connect text generation and extend, expand or upscale stored videos. Each step needs cost confirmation. Reopening never resubmits existing jobs.")}</p>
+    <p className="text-sm leading-6 text-fg-2">{t("글로 영상을 만들고 저장한 영상에 연장·화면 확장·선명화·화풍 변경·효과음을 적용할 수 있어요. 생성과 편집은 단계마다 비용을 확인한 뒤 실행합니다. 다시 열어도 기존 작업을 재접수하지 않아요.", "Generate video from text, then extend, expand, upscale, restyle or add sound effects to saved videos. Review the cost of each generation or edit. Reopening never resubmits existing jobs.")}</p>
     {!runtime.scope ? <p role="status" className="text-sm">{t("바로 제작 탭에서 본인의 생성 계정을 연결하면 저장한 실행 기록을 읽을 수 있어요.", "Connect your generation account in Create now to read saved execution records.")}</p>
       : <button type="button" className={BUTTON} disabled={blocked} onClick={() => void runtime.refresh()}>{t("실행 기록 다시 읽기", "Reload execution records")}</button>}
     {runtime.referencesError && <p role="alert" className="text-sm">{t(runtime.referencesError, "Could not read execution links. Existing records are preserved. Reload to try again.")}</p>}
@@ -115,10 +117,14 @@ function ExecutionSession({ graph, dirty, busy: saving, captureStored, plan, sel
         {job && runtime.manager && <ul><MotionJobRow job={job} manager={runtime.manager} busy={blocked} allowEditor={Boolean(onGenerated)} handleOriginal={(save) => { void original(step.node.id, job.id, save); }} /></ul>}
         {job?.recovered && <p className="text-sm text-fg-2">{t("수동 ID 복구는 생성 입력 일치의 증거가 아니에요. 다음 단계에 사용하려면 보관 영상 원본 단계에서 직접 선택하세요.", "Manual ID recovery does not verify generation inputs. Select this stored original in a video source step before using it downstream.")}</p>}
         {!job && step.node.kind !== "export" && <p className="text-xs text-fg-2">{t("현재 경로와 원본에 일치하는 실행 기록이 없어요. 이전 작업은 바로 제작 탭에 보존돼 있어요.", "No execution matches the current path and sources. Previous jobs remain in Create now.")}</p>}
-        {step.node.kind === "export" && (exportSource ? <><p className="text-sm text-fg-2">{exportSource.formatMatches ? t("보관한 원본 형식이 계획과 일치해요.", "The original format matches the plan.") : t("계획한 형식으로 변환하지 않아요. 원본 형식으로 내려받거나 영상 편집기에서 내보내 주세요.", "Format conversion is unavailable here. Download the original or export from the video editor.")}</p><div className="flex flex-wrap gap-2"><button type="button" className={BUTTON} disabled={blocked} onClick={() => { if (exportSource) void original(step.node.id, exportSource.job.id, true, true); }}>{t("검증 원본 내려받기", "Download verified original")}</button>{onGenerated && <button type="button" className={BUTTON} disabled={blocked} onClick={() => { if (exportSource) void original(step.node.id, exportSource.job.id, false, true); }}>{t("영상 편집기로 전달", "Send to video editor")}</button>}</div></> : <p className="text-sm text-fg-2">{t("앞 단계의 원본 저장을 끝내면 실제 파일을 내보낼 수 있어요.", "Finish storing the upstream original before exporting its file.")}</p>)}
+        {step.node.kind === "export" && (exportSource ? <><p className="text-sm text-fg-2">{exportSource.formatMatches ? t("보관한 원본 형식이 계획과 일치해요.", "The original format matches the plan.") : t("계획한 형식이 보관 원본과 달라요. 변환하려면 흐름을 저장하고 출력 설정을 확인해 주세요.", "The planned format differs from the stored original. Save the workflow and review output settings to convert.")}</p>
+          {!exportSource.formatMatches && <MotionWorkflowExport key={JSON.stringify([graph.id, exportSource.job.id, exportSource.job.artifact?.hash, exportSource.requestedFormat])}
+            source={exportSource} nodeId={step.node.id} runtime={runtime} draft={() => draft.current} captureStored={captureStored}
+            blocked={blocked || dirty} runLocal={runLocal} onNotice={setNotice} />}
+          <div className="flex flex-wrap gap-2"><button type="button" className={BUTTON} disabled={blocked} onClick={() => { if (exportSource) void original(step.node.id, exportSource.job.id, true, true); }}>{t("검증 원본 내려받기", "Download verified original")}</button>{onGenerated && <button type="button" className={BUTTON} disabled={blocked} onClick={() => { if (exportSource) void original(step.node.id, exportSource.job.id, false, true); }}>{t("영상 편집기로 전달", "Send to video editor")}</button>}</div></> : <p className="text-sm text-fg-2">{t("앞 단계의 원본 저장을 끝내면 실제 파일을 내보낼 수 있어요.", "Finish storing the upstream original before exporting its file.")}</p>)}
       </div>;
     })}</div>}
     {error && <p role="alert" className="break-words text-sm">{error}</p>}
-    <p role="status" aria-live="polite" className="min-h-6 text-sm text-fg-2">{busy ? t("저장한 입력과 원본을 확인하고 있어요.", "Verifying stored inputs and originals.") : notice}</p>
+    <p role="status" aria-live="polite" className="min-h-6 text-sm text-fg-2">{busy ? t("저장한 입력과 원본을 처리하고 있어요.", "Processing stored inputs and originals.") : notice}</p>
   </section>;
 }

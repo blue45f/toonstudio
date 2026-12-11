@@ -93,6 +93,15 @@ describe("resolveStudioBg3dInsertBackgroundFromDocument", () => {
     });
   });
 
+  it("명시한 단색 모드는 불투명 삽입 계획과 문서 복원 양쪽에 남는다", () => {
+    const explicit = resolveStudioBg3dInsertBackgroundMode({ transparent: false, backgroundMode: "color", clearColor: "#AABBCC" });
+    const restored = resolveStudioBg3dInsertBackgroundFromDocument({ transparentBackground: false, backgroundMode: "color", clearColor: "#aabbcc" });
+    expect(explicit).toEqual(restored);
+    expect(restored).toMatchObject({ ok: true, plan: { documentBackgroundMode: "color", clearColor: "#aabbcc", captureAlpha: 1 } });
+    expect(resolveStudioBg3dInsertBackgroundMode({ transparent: false, backgroundMode: "unknown" }))
+      .toMatchObject({ ok: false, code: "invalid-background-mode" });
+  });
+
   it("fails closed on malformed document fields", () => {
     expect(
       resolveStudioBg3dInsertBackgroundFromDocument({ transparentBackground: "yes" }),

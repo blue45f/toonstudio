@@ -300,6 +300,8 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
 
       modal = await openModalPoser(page, info); api.setMode("hold"); await activate(generate());
       await expect.poll(() => api.requests.length, { timeout: 30_000 }).toBe(2);
+      // 스크롤 영역 밖의 버튼은 숨겨지므로 먼저 화면에 넣은 뒤 역할과 이름을 확인한다.
+      await modal.assist.locator("button").filter({ hasText: /^생성 취소$/u }).scrollIntoViewIfNeeded({ timeout: 10_000 });
       await activate(modal.assist.getByRole("button", { name: "생성 취소", exact: true }));
       await expect(modal.assist.getByRole("status").filter({ hasText: /생성을 취소했어요/u })).toBeVisible({ timeout: 15_000 });
       api.release(); await closeModal(modal.poser); expect(await projectElements(page)).toEqual(baseline);

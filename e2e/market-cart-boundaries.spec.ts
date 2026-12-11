@@ -101,11 +101,21 @@ test("같은 상품에서 이전 계정의 지연 견적은 새 계정의 견적
   context.on("requestfinished", observeSettlement);
   context.on("requestfailed", observeSettlement);
   try {
-    await cartRow(page, record.name).getByRole("link", { name: "이 소재 결제하기", exact: true }).click();
+    // 견적만 보류한다. 계정 전환으로 함께 시작된 상품 상세·보유 목록 조회까지 취소하지 않는다.
+    const finishedGet = (path: string) => page.waitForEvent("requestfinished", {
+      predicate: (request) => request.method() === "GET" && new URL(request.url()).pathname === path,
+      timeout: 10_000,
+    });
+    await Promise.all([
+      finishedGet(`/api/creator/marketplace/resources/${record.id}`),
+      finishedGet("/api/creator/marketplace/library"),
+      cartRow(page, record.name).getByRole("link", { name: "이 소재 결제하기", exact: true }).click(),
+    ]);
     await expect.poll(() => market.api.requests.filter((request) => request.held
       && request.userId === ALICE && request.pathname === quotePath).length,
     { message: "이전 계정의 지연 견적 요청이 시작돼야 합니다.", timeout: 10_000 }).toBe(1);
     expect(heldRequest).not.toBeNull();
+    expect(requestSettled).toBe(false);
     market.api.setQuote(record.id, { amount: 8_900 });
     await market.switchUser(page, BOB);
     await expect(page.getByRole("button", { name: /8,900 결제 준비$/u })).toBeDisabled();
