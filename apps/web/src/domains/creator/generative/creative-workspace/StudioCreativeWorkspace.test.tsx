@@ -256,6 +256,21 @@ describe("제작 도구에서 창작 보드로 원본 보내기", () => {
     expect(screen.getByTestId("board-assets").textContent).toBe("other.png,incoming.png");
     expect(handled).toHaveBeenCalledExactlyOnceWith("image-1");
   });
+  it("프로젝트를 옮긴 뒤 도착한 이전 원본은 닫고 새 프로젝트 원본만 추가한다", async () => {
+    const repo = repository(); const pending = deferred<ImageBitmap>(); const stale = bitmap();
+    vi.mocked(createImageBitmap).mockReturnValueOnce(pending.promise);
+    const { handled, change } = receive(repo); await ready();
+    const next = { ...SCOPE, projectId: "project-b" };
+    change(next, { ...incoming("image-2").image, name: "second.png" }); await ready(add);
+    await act(async () => { pending.resolve(stale); await pending.promise; });
+    expect(stale.close).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("img", { name: "incoming.png" })).toBeNull();
+    accept(); await ready();
+    expect(repo.save).toHaveBeenCalledTimes(1);
+    expect(repo.save.mock.calls[0]?.[0]).toEqual(next);
+    expect(repo.save.mock.calls[0]?.[1].assets.at(-1)?.name).toBe("second.png");
+    expect(handled).toHaveBeenCalledExactlyOnceWith("image-2");
+  });
   it("다른 도구로 이동하면 미완료 저장을 중단하고 화면 전환이나 완료 신호를 보내지 않는다", async () => {
     const repo = repository(); const pending = deferred<CreativeWorkspaceReceipt>(); repo.save.mockReturnValueOnce(pending.promise);
     const { handled } = receive(repo); await ready(add); accept();

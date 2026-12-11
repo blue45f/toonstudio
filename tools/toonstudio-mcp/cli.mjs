@@ -635,7 +635,7 @@ export function runToonStudioCli(argv, options = {}) {
   return {
     exitCode: 0,
     output: [
-      "ToonStudio CLI & MCP Bridge v2.4 (기본 47종 · 선택 로컬 49종 · 계정 모드 8종 추가)",
+      "ToonStudio CLI & MCP Bridge v2.4 (기본 48종 · 선택 로컬 50종 · 계정 모드 8종 추가)",
       "  list                                                              현재 명시적으로 켠 MCP 툴 목록 출력",
       "  quota                                                             무료 AI 공급자 안전 할당량(₩0) 조회 (키 미노출)",
       "  ai-modes                                                          14종 무과금 웹툰 AI 창작 보조 모드 목록 출력",
