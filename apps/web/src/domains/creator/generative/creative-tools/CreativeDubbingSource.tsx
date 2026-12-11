@@ -45,7 +45,7 @@ export function CreativeDubbingSource(props: Props) {
   const project = props.projectId || params.get("id") || params.get("projectId") || "local";
   const scope = useSyncExternalStore(subscribeStudioLoraConnection, currentStudioLoraAccountScope, serverScope);
   const { revision } = useUserAi();
-  const session = JSON.stringify([location.key, project, scope, revision, props.sourceVideo?.id]);
+  const session = JSON.stringify([location.key, project, scope, revision]);
   return <DubbingSession key={session} {...props} project={project} revision={revision} scope={scope} />;
 }
 
@@ -56,6 +56,9 @@ function DubbingSession({ disabled, project, revision, scope, sourceVideo, sourc
   const panelId = useId();
   const [expanded, setExpanded] = useState(false);
   const [preview, setPreview] = useState<CreativeReference | null>(null);
+  const [take, setTake] = useState(0);
+  const previousVideo = useRef(sourceVideo?.id);
+  const previousAudio = useRef(sourceAudio?.id);
   const audio = preview ?? sourceAudio;
   const [text, setText] = useState("");
   const [previous, setPrevious] = useState("");
@@ -106,7 +109,22 @@ function DubbingSession({ disabled, project, revision, scope, sourceVideo, sourc
       }
     };
   }, [refresh]);
-  useLayoutEffect(() => { setConsent(null); controller.current?.abort(); }, [sourceAudio?.id]);
+  useLayoutEffect(() => {
+    if (previousVideo.current === sourceVideo?.id) return;
+    controller.current?.abort();
+    setConsent(null); setError(""); setMessage("");
+    // 대본·녹음을 먼저 준비한 뒤 첫 영상을 추가할 수 있다. 원본을 교체하거나 빼면 초안을 분리한다.
+    if (previousVideo.current !== undefined) {
+      setPreview(null); setText(""); setPrevious(""); setRecoveryId("");
+    }
+    previousVideo.current = sourceVideo?.id;
+  }, [sourceVideo?.id]);
+  useLayoutEffect(() => {
+    if (previousAudio.current === sourceAudio?.id) return;
+    previousAudio.current = sourceAudio?.id;
+    setConsent(null); controller.current?.abort();
+    if (sourceAudio) setPreview((value) => value?.id === sourceAudio.id ? value : null);
+  }, [sourceAudio]);
   useLayoutEffect(() => { if (disabled) { setConsent(null); controller.current?.abort(); } }, [disabled]);
 
   const locked = disabled || step !== null;
@@ -154,17 +172,21 @@ function DubbingSession({ disabled, project, revision, scope, sourceVideo, sourc
     });
   }
 
+  function showPreview(next: CreativeReference) {
+    setPreview(next); setTake((value) => value + 1);
+    setMessage(bt("새 음성을 위에서 들어보고 ‘이 음성 사용’을 선택하세요.", "Listen to the new preview above and choose Use this audio."));
+  }
   function record() {
     run("record", async (signal, active) => {
       const next = await recordDubbingAudio(signal, (stop) => { if (active()) setStopRecording(() => stop); });
-      if (active()) setPreview(next);
+      if (active()) showPreview(next);
     });
   }
   function extract() {
     if (!sourceVideo) return;
     run("extract", async (signal, active) => {
       const next = await extractDubbingAudio(sourceVideo, signal);
-      if (active()) setPreview(next);
+      if (active()) showPreview(next);
     });
   }
   function translate() {
@@ -216,7 +238,7 @@ function DubbingSession({ disabled, project, revision, scope, sourceVideo, sourc
         } else if (result.state === "transcribed") {
           setPrevious(text); setText(result.text);
         } else if (result.state === "synthesized") {
-          setPreview(result.audio);
+          showPreview(result.audio);
         }
         await clearDubbingReceipt(slot, job);
         return;
@@ -250,14 +272,17 @@ function DubbingSession({ disabled, project, revision, scope, sourceVideo, sourc
       {sourceVideo && <button type="button" className={CREATIVE_BUTTON} disabled={locked} onClick={extract}>{bt("영상에서 음성 추출", "Extract audio from video")}</button>}
     </div>
     {audio && <div className="grid min-w-0 gap-2 rounded-xl border border-line bg-card p-3">
+      <span className="text-sm font-semibold text-accent">{preview && preview.id !== sourceAudio?.id
+        ? bt(`새 미리 듣기 ${take} · 적용 전`, `New preview ${take} · Not applied`)
+        : bt("현재 입력 음성", "Current audio input")}</span>
       <span className="break-words text-sm font-medium text-fg">{audio.name} · {audio.durationSec?.toFixed(1)}{bt("초", "s")}</span>
       <audio controls preload="metadata" className="h-11 w-full min-w-0" src={audio.dataUrl} aria-label={bt("더빙 음성 미리 듣기", "Preview dubbing audio")} />
       <div className="flex flex-wrap gap-2">
-        {preview && <button type="button" className={CREATIVE_BUTTON} disabled={locked || preview.id === sourceAudio?.id} onClick={() => { if (!locked && current()) { setConsent(null); onAudio(preview); } }}>
+        {preview && preview.id !== sourceAudio?.id && <button type="button" className={CREATIVE_BUTTON} disabled={locked} onClick={() => { if (!locked && current()) { setConsent(null); setMessage(""); onAudio(preview); } }}>
           {bt("이 음성 사용", "Use this audio")}
         </button>}
         <a className={CREATIVE_BUTTON} href={audio.dataUrl} download={audio.name}>{bt("음성 다운로드", "Download audio")}</a>
-        {preview && <button type="button" className={CREATIVE_BUTTON} disabled={locked} onClick={() => { setConsent(null); setPreview(null); }}>{bt("미리 듣기 닫기", "Close preview")}</button>}
+        {preview && preview.id !== sourceAudio?.id && <button type="button" className={CREATIVE_BUTTON} disabled={locked} onClick={() => { setConsent(null); setMessage(""); setPreview(null); }}>{bt("미리 듣기 닫기", "Close preview")}</button>}
       </div>
       {sourceVideo?.durationSec && audio.durationSec && Math.abs(sourceVideo.durationSec - audio.durationSec) > 0.1
         ? <p className={noteClass}>{bt("영상과 음성의 길이가 달라요. 립싱크 시 긴 쪽의 끝이 잘릴 수 있어요.", "Audio and video lengths differ. Lip sync may trim the longer track.")}</p> : null}

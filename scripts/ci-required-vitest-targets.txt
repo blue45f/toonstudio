@@ -760,10 +760,16 @@ apps/web/src/domains/creator/generative/creative-image-engine.test.ts
 apps/web/src/domains/creator/generative/creative-image-history.test.ts
 apps/web/src/domains/creator/generative/creative-image-pending.test.ts
 apps/web/src/domains/creator/generative/creative-tools/CreativeArtifactGallery.test.tsx
+apps/web/src/domains/creator/generative/creative-tools/CreativeClayRenderer.test.tsx
+apps/web/src/domains/creator/generative/creative-tools/CreativeDubbingSource.test.tsx
 apps/web/src/domains/creator/generative/creative-tools/CreativeJobHistory.test.tsx
 apps/web/src/domains/creator/generative/creative-tools/CreativeMaskEditor.test.tsx
 apps/web/src/domains/creator/generative/creative-tools/CreativeMediaWorkbench.test.tsx
+apps/web/src/domains/creator/generative/creative-tools/CreativePanorama.test.tsx
 apps/web/src/domains/creator/generative/creative-tools/CreativeToolComposer.test.tsx
+apps/web/src/domains/creator/generative/creative-tools/creative-clay-export.test.ts
+apps/web/src/domains/creator/generative/creative-tools/creative-clay-model.test.ts
+apps/web/src/domains/creator/generative/creative-tools/creative-dubbing.test.ts
 apps/web/src/domains/creator/generative/creative-tools/creative-input.test.ts
 apps/web/src/domains/creator/generative/creative-tools/creative-job-legacy-check.test.ts
 apps/web/src/domains/creator/generative/creative-tools/creative-job-legacy-reader.test.ts
@@ -772,6 +778,7 @@ apps/web/src/domains/creator/generative/creative-tools/creative-job-migration.te
 apps/web/src/domains/creator/generative/creative-tools/creative-job-store.test.ts
 apps/web/src/domains/creator/generative/creative-tools/creative-lineart-handoff.test.ts
 apps/web/src/domains/creator/generative/creative-tools/creative-lineart-trace.test.ts
+apps/web/src/domains/creator/generative/creative-tools/creative-panorama-projection.test.ts
 apps/web/src/domains/creator/generative/creative-tools/creative-provider.test.ts
 apps/web/src/domains/creator/generative/creative-tools/creative-tool-request.test.ts
 apps/web/src/domains/creator/generative/creative-workspace

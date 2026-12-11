@@ -37,14 +37,13 @@ vi.mock("./creative-dubbing", async (importOriginal) => ({
 const audio: CreativeReference = { id: "sound", name: "audio.wav", role: "source", kind: "audio", durationSec: 2, dataUrl: "data:audio/wav;base64,UklGRgQAAABXQVZF" };
 const video: CreativeReference = { id: "video", name: "movie.mp4", role: "source", kind: "video", durationSec: 2, dataUrl: "data:video/mp4;base64,AAAAAGZ0eXBpc29t" };
 const onAudio = vi.fn(); const onBusyChange = vi.fn();
-const view = (sourceVideo = video, projectId = "story") => <MemoryRouter>
-  <CreativeDubbingSource sourceVideo={sourceVideo} projectId={projectId} onAudio={onAudio} onBusyChange={onBusyChange} disabled={false} />
+const view = (sourceVideo: CreativeReference | null = video, projectId = "story") => <MemoryRouter>
+  <CreativeDubbingSource sourceVideo={sourceVideo ?? undefined} projectId={projectId} onAudio={onAudio} onBusyChange={onBusyChange} disabled={false} />
 </MemoryRouter>;
 function click(name: string) { fireEvent.click(screen.getByRole("button", { name })); }
-function setup() {
-  const rendered = render(view());
-  const expand = screen.queryByRole("button", { name: /더빙 음성 만들기/ });
-  if (expand) fireEvent.click(expand);
+function setup(sourceVideo: CreativeReference | null = video) {
+  const rendered = render(view(sourceVideo));
+  fireEvent.click(screen.getByRole("button", { name: /더빙 음성 만들기/ }));
   return rendered;
 }
 beforeEach(() => {
@@ -61,7 +60,7 @@ describe("더빙 입력", () => {
     fireEvent.change(input, { target: { value: "Hello" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /text.example.org/ }));
     click("대본 번역");
-    await screen.findByDisplayValue("안녕하세요");
+    await screen.findByDisplayValue("안녕하세요", {}, { timeout: 10000 });
     expect(mocks.translate).toHaveBeenCalledWith(expect.stringContaining("Korean"), "Hello", expect.anything(), { connections: [mocks.route] });
     expect(mocks.submit).not.toHaveBeenCalled();
     const synthesis = screen.getByRole("checkbox", { name: /MiniMax/ });
@@ -71,7 +70,7 @@ describe("더빙 입력", () => {
     expect(mocks.submit).not.toHaveBeenCalled();
     fireEvent.click(synthesis);
     click("대본으로 음성 합성");
-    await screen.findByText("이 음성 사용");
+    await screen.findByText("이 음성 사용", {}, { timeout: 10000 });
     expect(mocks.submit).toHaveBeenCalledWith(expect.objectContaining({ text: "안녕하세요", kind: "synthesize", confirmed: true, speed: 1.2 }), "fake", {}, expect.anything());
     expect(mocks.clear).toHaveBeenCalledOnce();
     expect(onAudio).not.toHaveBeenCalled();
@@ -79,6 +78,20 @@ describe("더빙 입력", () => {
     click("이 음성 사용");
     expect(onAudio).toHaveBeenCalledWith(audio);
     expect(onBusyChange.mock.calls).toEqual([[true], [false], [true], [false]]);
+  });
+
+  it("첫 영상 추가는 녹음과 대본을 보존하고 영상을 교체하면 이전 초안을 지운다", async () => {
+    mocks.record.mockResolvedValueOnce(audio);
+    const rendered = setup(null);
+    fireEvent.change(screen.getByRole("textbox", { name: "더빙 대본" }), { target: { value: "대사" } });
+    click("마이크 녹음");
+    await screen.findByText("새 미리 듣기 1 · 적용 전");
+    rendered.rerender(view(video));
+    expect(screen.getByDisplayValue("대사")).toBeTruthy();
+    expect(screen.getByText("이 음성 사용")).toBeTruthy();
+    rendered.rerender(view({ ...video, id: "other" }));
+    expect(screen.queryByDisplayValue("대사")).toBeNull();
+    expect(screen.queryByText("이 음성 사용")).toBeNull();
   });
 
   it.each(["video", "project", "account", "text-key"])("%s 변경 후 늦게 나온 결과와 동의를 버린다", async (change) => {

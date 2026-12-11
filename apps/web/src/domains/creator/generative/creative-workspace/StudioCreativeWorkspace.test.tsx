@@ -176,6 +176,100 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+describe("제작 도구에서 창작 보드로 원본 보내기", () => {
+  const add = "원본과 함께 보드에 추가";
+  function incoming(id = "image-1") {
+    const bytes = Uint8Array.from(atob(PNG.slice(PNG.indexOf(",") + 1)), (char) => char.charCodeAt(0));
+    const blob = new Blob([bytes.buffer], { type: "image/png" });
+    const read = vi.fn(async () => bytes.buffer);
+    Object.defineProperty(blob, "arrayBuffer", { value: read });
+    const image = { id, blob, name: "incoming.png", prompt: ORIGINAL.prompt, model: ORIGINAL.model, provider: ORIGINAL.provider };
+    return { image, read };
+  }
+  function receive(repo: CreativeWorkspaceRepository, image = incoming().image) {
+    const handled = vi.fn();
+    const tree = (scope: CreativeScope, item: typeof image) => <MemoryRouter initialEntries={["/studio/generate?view=creative&projectId=project-a"]}>
+      <StudioCreativeWorkspace repository={repo} scope={scope} incomingImage={item} onImageHandled={handled} />
+    </MemoryRouter>;
+    const view = render(tree(SCOPE, image));
+    return { handled, change: (scope: CreativeScope, item: typeof image) => view.rerender(tree(scope, item)) };
+  }
+  function accept() { fireEvent.click(screen.getByRole("button", { name: add })); }
+  it("원본을 확인한 뒤에만 한 번에 배치하고 저장이 끝나면 완료하며 한 번에 되돌린다", async () => {
+    const repo = repository(); const original = savedWithPlacements(); repo.load.mockResolvedValue(original);
+    const pending = deferred<CreativeWorkspaceReceipt>(); repo.save.mockReturnValueOnce(pending.promise);
+    const { handled } = receive(repo); await ready(add);
+    expect(screen.getByRole("img", { name: "incoming.png" }).getAttribute("src")).toBe(PNG);
+    expect(repo.save).not.toHaveBeenCalled();
+    accept(); accept();
+    expect(repo.save).toHaveBeenCalledTimes(1);
+    expect(handled).not.toHaveBeenCalled();
+    const call = repo.save.mock.calls[0];
+    expect(call?.[0]).toEqual(SCOPE); expect(call?.[2]).toBe(RECEIPT.revision);
+    const next = call?.[1];
+    expect(next?.assets.slice(0, -1)).toEqual(original.value.assets);
+    expect(next?.items.slice(0, -1)).toEqual(original.value.items);
+    expect(next?.assets.at(-1)).toMatchObject({ ...ORIGINAL, name: "incoming.png" });
+    expect(next?.items.at(-1)).toMatchObject({ kind: "image", assetId: next?.assets.at(-1)?.id });
+    await act(async () => { pending.resolve(NEXT_RECEIPT); await pending.promise; });
+    expect(handled).toHaveBeenCalledExactlyOnceWith("image-1");
+    expect(screen.queryByRole("button", { name: add })).toBeNull();
+    expect(screen.getByTestId("board-items").textContent).toBe("4");
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" })); await ready();
+    expect(repo.save.mock.calls[1]?.[1]).toEqual(original.value);
+    expect(repo.save.mock.calls[1]?.[2]).toBe(NEXT_RECEIPT.revision);
+  });
+  it("원본 검증 중 전달을 취소하면 늦게 열린 비트맵을 닫고 저장하지 않는다", async () => {
+    const repo = repository(); const pending = deferred<ImageBitmap>(); const late = bitmap();
+    vi.mocked(createImageBitmap).mockReturnValueOnce(pending.promise);
+    const { handled } = receive(repo); await ready();
+    expect(createImageBitmap).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "전달 취소" }));
+    await act(async () => { pending.resolve(late); await pending.promise; });
+    expect(late.close).toHaveBeenCalledTimes(1);
+    expect(handled).toHaveBeenCalledExactlyOnceWith("image-1");
+    expect(repo.save).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: add })).toBeNull();
+  });
+  it("실제 크기가 다르면 추가를 막고 다른 원본의 용량을 읽기 전에 확인한다", async () => {
+    const repo = repository(); const mismatch = bitmap(2, 1);
+    vi.mocked(createImageBitmap).mockResolvedValueOnce(mismatch);
+    const { handled, change } = receive(repo); await screen.findByRole("alert");
+    expect(mismatch.close).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: add })).toHaveProperty("disabled", true);
+    const { image, read } = incoming("image-2");
+    Object.defineProperty(image.blob, "size", { value: CREATIVE_LIMITS.imageBytes + 1 });
+    change(SCOPE, image);
+    expect((await screen.findByRole("alert")).textContent).toContain("12MiB");
+    expect(read).not.toHaveBeenCalled(); expect(handled).not.toHaveBeenCalled();
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+  it("저장 충돌 시 전달을 보류하고 최신 저장본을 다시 읽은 뒤 추가할 수 있다", async () => {
+    const repo = repository(); repo.save.mockRejectedValueOnce(new Error("보드 저장 충돌"));
+    const { handled } = receive(repo); await ready(add); accept();
+    expect((await screen.findByRole("alert")).textContent).toContain("보드 저장 충돌");
+    expect(handled).not.toHaveBeenCalled();
+    repo.load.mockResolvedValueOnce(saved("other.png"));
+    fireEvent.click(screen.getByRole("button", { name: "저장본 다시 읽기" }));
+    await ready(add); accept(); await ready();
+    expect(repo.save.mock.calls[1]?.[2]).toBe(RECEIPT.revision);
+    expect(screen.getByTestId("board-assets").textContent).toBe("other.png,incoming.png");
+    expect(handled).toHaveBeenCalledExactlyOnceWith("image-1");
+  });
+  it("다른 도구로 이동하면 미완료 저장을 중단하고 화면 전환이나 완료 신호를 보내지 않는다", async () => {
+    const repo = repository(); const pending = deferred<CreativeWorkspaceReceipt>(); repo.save.mockReturnValueOnce(pending.promise);
+    const { handled } = receive(repo); await ready(add); accept();
+    const signal = repo.save.mock.calls[0]?.[3];
+    fireEvent.click(screen.getByRole("link", { name: "영상·타임라인·3D" }));
+    await waitFor(() => expect(signal?.aborted).toBe(true));
+    await act(async () => { pending.reject(new Error("aborted")); await pending.promise.catch(() => undefined); });
+    expect(handled).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: add })).toBeNull();
+    expect(screen.getByRole("tab", { name: "보드" }).getAttribute("aria-selected")).toBe("false");
+  });
+});
+
 describe("창작 작업실 소비 경계", () => {
   it("헤더만 정상인 잘린 이미지의 디코드 실패는 현재 보드를 바꾸거나 저장하지 않는다", async () => {
     const repo = repository(); repo.load.mockResolvedValueOnce(saved());
