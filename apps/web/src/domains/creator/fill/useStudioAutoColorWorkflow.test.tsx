@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { useLayoutEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { El } from "../studio-element-model";
@@ -96,6 +96,30 @@ function mount(f: ReturnType<typeof fixture>) {
 }
 
 describe("명시한 자동 밑색 세션", () => {
+  it("부모가 문서 연결을 갱신하는 중에도 완료한 힌트를 한 번만 적용한다", async () => {
+    const f = fixture();
+    let ready = false;
+    function Panel({ port }: { port: StudioAutoColorWorkflowPort }) {
+      const [selection, onSelection] = useState(() => createStudioAutoColorWorkflowSelection(port));
+      const flow = useStudioAutoColorWorkflow({
+        port, selection, onSelection, getHints: f.getHints, onPrepared: f.onPrepared, onDisarm: f.onDisarm,
+      });
+      return <button type="button" data-automatic={flow.automatic} onClick={() => flow.setAutomatic(true)}>자동 적용</button>;
+    }
+    function Host({ revision }: { revision: number }) {
+      useLayoutEffect(() => { ready = true; return () => { ready = false; }; }, [revision]);
+      return <Panel port={{ ...f.port, begin: (...args) => ready ? f.begin(...args) : null }} />;
+    }
+    const view = render(<Host revision={0} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "자동 적용" })); });
+    expect(f.prepare).toHaveBeenCalledOnce();
+    expect(f.apply).not.toHaveBeenCalled();
+    f.complete();
+    view.rerender(<Host revision={1} />);
+    await waitFor(() => expect(f.apply).toHaveBeenCalledOnce());
+    expect(screen.getByRole("button", { name: "자동 적용" }).getAttribute("data-automatic")).toBe("true");
+  });
+
   it("자동은 기본 꺼짐이며 켠 뒤에도 pointerdown은 적용하지 않고 완료 획 한 번만 적용한다", async () => {
     const f = fixture(), view = mount(f);
     act(() => { f.complete(); view.rerender(); });
