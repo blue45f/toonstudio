@@ -288,10 +288,12 @@ function resolveCoreMemoryBudget(options, env, memory) {
   };
   // 실제 용량의 80%까지 쓰되 V8 외 메모리와 OS에 2GiB를 남긴다.
   // 12GiB는 기본 타입 검사에서도 12MiB 이상의 샤드를 허용하는 힙 하한이다.
-  if (measured) {
-    const limitMb = Math.min(maxHeapMb, capacity * FREE_MEMORY_HEADROOM_RATIO / MIB, (freeBytes - 2 * GIB) / MIB);
-    const heapMb = Math.floor(limitMb / 64) * 64;
-    if (heapMb >= 12288) return { ...options, heapMb, maxBytes, coreMemory, tuningTier: "core-high-memory" };
+  const measuredLimitMb = measured
+    ? Math.min(maxHeapMb, capacity * FREE_MEMORY_HEADROOM_RATIO / MIB, (freeBytes - 2 * GIB) / MIB)
+    : 0;
+  const measuredHeapMb = Math.floor(measuredLimitMb / 64) * 64;
+  if (measuredHeapMb >= 12288) {
+    return { ...options, heapMb: measuredHeapMb, maxBytes, coreMemory, tuningTier: "core-high-memory" };
   }
 
   // 기존 CI의 NODE_OPTIONS 확장(호스트의 72%)은 실제 cgroup과 가용량 안에서만 유지한다.
@@ -299,7 +301,9 @@ function resolveCoreMemoryBudget(options, env, memory) {
   const standardHeapMb = measured && capacity >= 14 * GIB
     ? Math.max(options.heapMb, Math.min(parentHeapMb, Math.floor((capacity / MIB) * 0.72)))
     : options.heapMb;
-  return { ...options, heapMb: Math.min(standardHeapMb, safeHeapMb), coreMemory, tuningTier: "core-standard" };
+  // Keep the narrow shards below 12 GiB without discarding measured, reserved heap headroom.
+  const heapMb = Math.max(Math.min(standardHeapMb, safeHeapMb), measuredHeapMb);
+  return { ...options, heapMb, coreMemory, tuningTier: "core-standard" };
 }
 
 /**

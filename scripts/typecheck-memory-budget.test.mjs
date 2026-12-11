@@ -82,6 +82,17 @@ test("Core는 실측 상한을 64MiB 단위로 내리고 힙 12GiB부터 큰 샤
   }
 });
 
+test("Core는 12GiB에 조금 못 미치는 실행기에서 검증된 힙을 유지하고 샤드만 작게 둔다", () => {
+  const available = 14269 * MiB;
+  const actualRunner = coreBudget({ totalMemoryBytes: 15701 * MiB, freeMemoryBytes: available,
+    processAvailableBytes: available });
+  assert.equal(actualRunner.tuningTier, "core-standard");
+  assert.equal(actualRunner.heapMb, 12160);
+  assert(actualRunner.heapMb * MiB + 2 * GiB <= available);
+  assert.equal(actualRunner.maxBytes, 3 * MiB);
+  assert.equal(actualRunner.workerConcurrency, 1);
+});
+
 test("Core는 작은 cgroup과 메모리 경합·불완전한 계측에서 기존 샤드 크기와 가용 힙 한도를 지킨다", () => {
   const restricted = coreBudget({ totalMemoryBytes: 64 * GiB, freeMemoryBytes: 60 * GiB,
     processLimitBytes: 8 * GiB, processAvailableBytes: 6 * GiB });
