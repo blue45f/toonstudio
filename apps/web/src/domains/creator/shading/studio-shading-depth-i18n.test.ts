@@ -21,6 +21,7 @@ const CONSUMERS: Readonly<Record<string, string>> = {
   preview: read("./StudioShadingPreview.tsx"),
   hook: read("./useStudioShadingDepth.ts"),
   panel: read("./StudioShadingAssistWiredPanel.tsx"),
+  messages: read("./studio-shading-assist-messages.ts"),
   request: read("./studio-shading-assist-open-request.ts"),
   modeBoundary: read("../studio-shell/StudioModeExperienceBoundary.tsx"),
   queueNotice: read("../ai/StudioAiQueueMovedSkillsNotice.tsx"),
