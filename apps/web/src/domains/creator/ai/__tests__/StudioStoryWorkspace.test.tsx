@@ -45,6 +45,15 @@ afterEach(async () => {
 });
 
 describe("스토리 작성 작업", () => {
+  it("스토리 선택 필드 다섯 개는 레이블이 연결된 네이티브 셀렉트를 유지한다", () => {
+    render(<StudioStoryWorkspace />);
+    for (const name of ["작품 형식", "제작 방식 공개", "게시 범위", "본문 글꼴", "내보내기 형식"]) {
+      const field = screen.getByRole("combobox", { name });
+      expect(field).toBeInstanceOf(HTMLSelectElement);
+      expect(field.hasAttribute("data-select-native")).toBe(true);
+    }
+  });
+
   it("편집한 컷을 3D로 넘길 때 연출 숫자만 링크에 넣고 본문이 바뀌면 링크를 숨긴다", () => {
     render(<StudioStoryWorkspace scriptInput={"비공개 지문.\n-----\n두 번째 지문."} />);
     const link = screen.getByRole("link", { name: /3D에서 컷 연출/ });
