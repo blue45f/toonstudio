@@ -98,13 +98,13 @@
 | --- | --- | --- |
 | Canvas | 제작 결과 이미지를 창작 보드·선화·채색에 전달. 분리 레이어를 PSD로 저장하거나 기존 작화 원고의 새 폴더에 추가 | 보드 추가와 레이어 적용은 각각 사용자 확인 후 처리한다. 외부 편집기 왕복과 대상 서비스의 전체 편집 동작은 별도 검증이 필요하다 |
 | AI Agent·다단계 생성 | 기존 `/studio/compose/:sessionId`의 AI 코믹 디렉터 표면과 사용자 주도의 결과 참조 재사용 | 14개 작업을 에이전트가 자동 계획·권한 확인·순차 실행하도록 등록한 연결은 이번 변경에 없음 |
-| Audio / Seed Audio 1.5 | 기존 `/studio/assets/audio` 오디오 소재 작업실. 새 아바타·립싱크 작업은 제공된 음성을 입력으로 사용 | 새 Seed Audio 1.5 어댑터, 텍스트 음성 합성, 자동 번역 더빙은 미연결. 음성 입력 지원을 음성 생성 엔진 확보로 표현하지 않음 |
+| Audio / Seed Audio 1.5 | 기존 오디오 소재 작업실과 로컬 녹음·음성 추출을 사용한다. 전사와 음성 합성은 개인 Fal 연결, 번역은 개인 텍스트 AI를 사용한다 | Seed Audio 1.5 자체 실행과 화자 보존형 자동 더빙은 지원하지 않는다 |
 | Marketing Studio | 상품·포스터·광고용 생성 레시피 | 캠페인 프로젝트, 판매 채널 게시, 승인·검수, 성과 측정 전체 흐름은 새로 연결하지 않음 |
 | Drama Studio | 기존 모션 웹툰·시나리오 노드 작업실 링크 | 새 작업 이력을 대본·장면·대사 전체 파이프라인으로 자동 동기화하지 않음 |
 | AI Image / Seedream 5.5 | 이미지 생성·편집·마스크·확장·배경 제거·확대·레이어 작업 연결 | 모델별 대체 구현이며 이미지 생성·편집은 Seedream 4.5. Seedream 5.5를 내재화했다는 의미가 아님 |
 | AI Video | 다중 참조·첫/끝 프레임·연장·구간 마스크와 추적·아바타·더빙 및 영상 편집기 전달 | 모델별 출력·동작 품질과 입 모양 동기화는 공급자에 의존한다. 화자를 보존하는 자동 더빙과 모든 모델의 동등성은 미확인이다 |
 | Assets & Elements / Generative sessions | 계정·프로젝트·키 지문별 기기 내 원본·작업 이력, 결과 다운로드·참조 재사용·편집기 전달 | 대상 서비스의 클라우드 자산, 공유 라이브러리, 협업 세션, 기기 간 동기화는 새로 구현하지 않음 |
-| MCP & CLI | 기존 안내 페이지와 `studio.creative.plan` 제작 도구 조회 및 입력 계획 | 프로젝트 카탈로그를 읽어 브라우저 경로와 다음 입력을 제시한다. 원격 생성 제출·과금·파일 업로드는 수행하지 않는다 |
+| MCP & CLI | 기존 안내 페이지와 `studio.creative.plan` 제작 도구 조회 및 입력 계획 | 프로젝트 카탈로그를 읽어 브라우저 경로와 다음 입력을 제시한다. 첫·끝 프레임 모드는 해당 화면을 직접 연다. 원격 생성 제출·과금·파일 업로드는 수행하지 않는다 |
 
 기존 경로의 소스 근거는 [creator 라우트](../../apps/web/src/app/routes/groups/creator.routes.tsx), [Studio 라우트 명세](../../apps/web/src/domains/creator/studio-router/studio-route-manifest.ts), [경로 레지스트리](../../apps/web/src/domains/creator/studio-route-registry.ts)다. 결과 전달은 [결과 갤러리](../../apps/web/src/domains/creator/generative/creative-tools/CreativeArtifactGallery.tsx)와 생성형 제작 페이지에서 확인한다.
 

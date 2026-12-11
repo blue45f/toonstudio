@@ -35,14 +35,14 @@ interface Props {
 export function CreativeToolComposer(props: Props) {
   const { tool, connected, ready, busy, prompt, onPromptChange, promptRef, initialReference, onStart, onLocalResult } = props;
   const bt = useBilingual("studio.creative.composer");
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const id = useId();
   const [references, setReferences] = useState<readonly CreativeReference[]>(initialReference ? [initialReference] : []);
   const [mask, setMask] = useState<{ readonly sourceId: string; readonly reference: CreativeReference } | null>(null);
   const [options, setOptions] = useState({ ...DEFAULT_CREATIVE_OPTIONS,
     size: tool.action.kind === "provider" && tool.action.operation === "image-edit" ? "auto_2K" as const : DEFAULT_CREATIVE_OPTIONS.size,
     numFrames: tool.action.kind === "provider" && tool.action.operation === "video-inpaint" && initialReference?.durationSec ? Math.round(initialReference.durationSec * DEFAULT_CREATIVE_OPTIONS.frameRate) : DEFAULT_CREATIVE_OPTIONS.numFrames });
-  const [frames, setFrames] = useState(false);
+  const frames = tool.id === "video-create" && searchParams.get("creativeMode") === "frames";
   const [confirmedPrompt, setConfirmedPrompt] = useState<string | null>(null);
   const costConfirmed = confirmedPrompt === prompt;
   const updateMask = useCallback((next: CreativeReference | null) => { setMask(next ? { sourceId: references[0]?.id ?? "", reference: next } : null); setConfirmedPrompt(null); }, [references]);
@@ -99,6 +99,20 @@ export function CreativeToolComposer(props: Props) {
     } finally { if (!nextController.signal.aborted) setReading(false); }
   }
 
+  function changeDirection(nextFrames: boolean) {
+    if (disabled || frames === nextFrames) return;
+    setReferences([]);
+    setMask(null);
+    setConfirmedPrompt(null);
+    setError("");
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (nextFrames) next.set("creativeMode", "frames");
+      else next.delete("creativeMode");
+      return next;
+    }, { replace: true });
+  }
+
   function attachAudio(reference: CreativeReference) {
     if (reference.kind !== "audio" || (operation !== "video-lipsync" && operation !== "avatar")) return;
     const next = [...references.filter((item) => item.kind !== "audio"), { ...reference, role: "source" as const }];
@@ -148,8 +162,8 @@ export function CreativeToolComposer(props: Props) {
       }} onSubmit={(event) => { event.preventDefault(); void run(); }}>
         {tool.id === "video-create" ? <fieldset disabled={disabled} className="flex flex-wrap gap-2">
           <legend className="mb-2 text-xs font-semibold text-fg-2">{bt("연출 방식", "Direction mode")}</legend>
-          <button type="button" className={CREATIVE_BUTTON} aria-pressed={!frames} onClick={() => { setFrames(false); setReferences([]); setMask(null); setConfirmedPrompt(null); }}>{bt("참조로 만들기", "Use references")}</button>
-          <button type="button" className={CREATIVE_BUTTON} aria-pressed={frames} onClick={() => { setFrames(true); setReferences([]); setMask(null); setConfirmedPrompt(null); }}>{bt("첫·끝 프레임", "First and last frames")}</button>
+          <button type="button" className={CREATIVE_BUTTON} aria-pressed={!frames} onClick={() => changeDirection(false)}>{bt("참조로 만들기", "Use references")}</button>
+          <button type="button" className={CREATIVE_BUTTON} aria-pressed={frames} onClick={() => changeDirection(true)}>{bt("첫·끝 프레임", "First and last frames")}</button>
         </fieldset> : null}
         {operation && limit > 0 ? <div className="grid gap-3">
           <label htmlFor={id + "-files"} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-fg"><ImagePlus size={17} aria-hidden="true" />{bt("참조 파일", "Reference files")} · {references.length}/{limit}</label>

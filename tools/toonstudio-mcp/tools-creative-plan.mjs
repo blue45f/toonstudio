@@ -185,7 +185,8 @@ export function createCreativePlanMcpTools() {
       const operation = args.mode === "frames" ? "video-frames" : tool.operation;
       const nextInputs = requirements(tool, operation, catalog.allowed[operation]);
       const browser = {
-        ...tool, operation, ...(tool.id === "video-create" ? { mode: args.mode ?? "reference" } : {}),
+        ...tool, operation, path: args.mode === "frames" ? tool.path + "&creativeMode=frames" : tool.path,
+        ...(tool.id === "video-create" ? { mode: args.mode ?? "reference" } : {}),
         ...(tool.kind === "byok"
           ? { provider: "fal", externalTransmission: "on_submit", billing: "possible",
             nextStep: "웹에서 자료와 옵션을 넣고 개인 Fal 연결과 전송 내용, 예상 비용을 직접 확인한 후 실행하세요." }

@@ -98,11 +98,13 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onBoard, onVideo
     }
   }, [tool.id]);
 
-  const select = (selected: CreativeTool) => {
+  const select = (selected: CreativeTool, resetDirection = false) => {
     focusImagePromptOnOpen.current = false;
     handoff.current?.abort();
     setLocalError(""); setNotice("");
-    setParams((previous) => { const next = new URLSearchParams(previous); next.set("view", "tools"); next.set("tool", selected.id); return next; }, { replace: true });
+    setParams((previous) => { const next = new URLSearchParams(previous); next.set("view", "tools"); next.set("tool", selected.id);
+      if (resetDirection || selected.id !== "video-create" || selected.id !== tool.id) next.delete("creativeMode");
+      return next; }, { replace: true });
   };
   function useDescription(description: string) {
     if (apiKey !== readKey() || currentLocation.current !== location) return;
@@ -133,7 +135,7 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onBoard, onVideo
     try {
       const reference = await readCreativeReference(new File([artifact.blob], artifact.name, { type: artifact.blob.type }), "source", controller.signal);
       if (!isCurrentHandoff(controller, origin)) return;
-      setIncoming(reference); select(creativeTool(artifact.kind === "image" ? "image-recreate" : local ? "video-create" : "video-extend"));
+      setIncoming(reference); select(creativeTool(artifact.kind === "image" ? "image-recreate" : local ? "video-create" : "video-extend"), true);
       setNotice(bt("결과를 참조로 연결했어요. 원하는 도구를 골라 이어서 만들 수 있어요.", "The result is now a reference. Choose a compatible tool to continue."));
     } catch (cause) { if (isCurrentHandoff(controller, origin)) setLocalError(cause instanceof Error ? cause.message : String(cause)); }
     finally { if (handoff.current === controller) handoff.current = null; }
@@ -178,8 +180,10 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onBoard, onVideo
   }
   const lineartAction = ownerId.trim() && ownerId !== "local" && projectId.trim() ? continueLineart : undefined;
   const pendingLineart = lineartId ? studioLineartHandoffs.get(lineartId, ownerId) : null;
-  const initialReference = referenceForTool(tool, incoming);
+  const frameMode = tool.id === "video-create" && params.get("creativeMode") === "frames";
+  const initialReference = referenceForTool(tool, frameMode && incoming?.kind !== "image" ? null : incoming);
   const composerKey = tool.id + ":" + (initialReference?.id ?? "new");
+  const sessionKey = frameMode ? composerKey + ":frames" : composerKey;
   return <div data-testid="creative-media-workbench" className="min-w-0 space-y-5 break-keep">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div><p className="text-xs font-semibold text-accent">{bt("제작 도구", "Creative tools")}</p><h2 className="mt-1 text-2xl font-bold text-fg">{bt("한 장에서 다음 장면으로", "From one frame to the next")}</h2></div>
@@ -194,7 +198,7 @@ function CreativeWorkbenchSession({ ownerId, projectId, apiKey, onBoard, onVideo
         <button type="button" className={CREATIVE_BUTTON} onClick={() => { studioLineartHandoffs.discard(pendingLineart.id, ownerId); lineartTransfer.current = null; setLineartId(null); }}>{bt("전달 취소", "Cancel handoff")}</button></div>
     </section> : null}
     <div className="grid min-w-0 gap-5 xl:grid-cols-2">
-      <CreativeToolComposer key={composerKey} projectId={projectId} tool={tool} prompt={prompts[composerKey] ?? ""}
+      <CreativeToolComposer key={sessionKey} projectId={projectId} tool={tool} prompt={prompts[composerKey] ?? ""}
         onPromptChange={(prompt) => setPrompts((previous) => ({ ...previous, [composerKey]: prompt }))}
         promptRef={tool.id === IMAGE_PROMPT_TOOL.id ? imagePromptInput : undefined} connected={Boolean(apiKey)} ready={snapshot.ready && !snapshot.legacyImportAvailable} busy={snapshot.busy} initialReference={initialReference} onStart={(request) => manager?.start(request) ?? Promise.resolve(null)} onLocalResult={(artifact) => { setLocalArtifact(artifact); setNotice(bt("이 기기에서 만들었어요. 결과를 다운로드하거나 다음 작업으로 이어갈 수 있어요.", "Created on this device. Download the result or continue to another tool.")); }} />
       <div className="min-w-0 space-y-5">
