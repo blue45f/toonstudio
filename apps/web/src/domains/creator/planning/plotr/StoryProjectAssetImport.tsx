@@ -6,7 +6,7 @@ import { listOpenStorySources, loadPlotrDocument, STUDIO_PLOTR_UPDATED_EVENT } f
 import type { PlotrDocumentState } from "./plotr-types";
 import { readStoryDocumentIndex, type StoryDocumentSource } from "./story-document-index";
 import { storyAssetImage } from "./story-image-generation";
-import { mergeStoryProjectAssets, storyAssetMatches } from "./story-project-assets";
+import { canFillStoryAsset, mergeStoryProjectAssets, storyAssetMatches } from "./story-project-assets";
 
 interface SourceProject {
   readonly id: string;
@@ -142,11 +142,16 @@ export function StoryProjectAssetImport({ document, onChange, disabled = false }
         if (match && choices?.get(asset.id) === "fill") fillTargets.set(asset.id, match.id);
       }
       const nextAssets = mergeStoryProjectAssets(current.assets, selected, fresh.title, fillTargets);
+      const changed = nextAssets.filter((asset, index) => asset !== current.assets[index]).length;
+      if (!changed) {
+        setNotice(bt("기존 소재에 새로 채울 정보가 없어요.", "There are no missing details to fill."));
+        return;
+      }
       const applied = await latest.current.onChange({ ...current, assets: nextAssets, updatedAtIso: new Date().toISOString() }, active);
       if (!active()) return;
       if (applied === false) throw new Error(bt("가져오지 못했어요. 현재 소재를 확인해 주세요.", "Import failed. Check the current assets."));
       setSource(null); setReview(null); setSelectedIds(new Set());
-      setNotice(bt(`${selected.length}개 소재를 가져왔어요. 기존 컷의 참조는 그대로예요.`, `Imported ${selected.length} assets. Existing cut references are unchanged.`));
+      setNotice(bt(`${changed}개 소재를 가져왔어요. 기존 컷의 참조는 그대로예요.`, `Imported ${changed} assets. Existing cut references are unchanged.`));
     } catch (cause) {
       if (active()) setError(cause instanceof Error ? cause.message : bt("소재 가져오기에 실패했어요.", "Asset import failed."));
     } finally {
@@ -190,7 +195,7 @@ export function StoryProjectAssetImport({ document, onChange, disabled = false }
               }}>
               <option value="">{bt("같은 이름의 소재 확인", "Review matching name")}</option>
               <option value="copy">{bt("이름에 번호를 붙여 별도 복사", "Copy with a numbered name")}</option>
-              {candidates.length === 1 && asset.name.trim() && <option value="fill">{bt("기존 소재의 빈 정보만 채우기", "Fill missing details only")}</option>}
+              {candidates.length === 1 && asset.name.trim() && canFillStoryAsset(existing, asset) && <option value="fill">{bt("기존 소재의 빈 정보만 채우기", "Fill missing details only")}</option>}
             </select>
           </label>
         </div>}

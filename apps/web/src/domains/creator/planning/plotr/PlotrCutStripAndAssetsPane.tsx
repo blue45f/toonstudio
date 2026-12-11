@@ -49,7 +49,7 @@ import { StoryImageGenerationStatus } from "./StoryImageGenerationStatus";
 import { StoryStyleReferencePanel } from "./StoryStyleReferencePanel";
 import { StoryColorControls } from "./StoryColorControls";
 import { StoryCutImagePreview } from "./StoryCutImagePreview";
-import { createStoryPromptCut } from "./story-prompt-cut";
+import { createStoryPromptCut, storyPromptReferences } from "./story-prompt-cut";
 import type { StoryCutImageOptions } from "./story-image-generation";
 import type { DerivedThreeDBlockingSpec } from "./story-atelier-presets-and-blocking";
 import {
@@ -102,13 +102,13 @@ export function PlotrCutStripAndAssetsPane({
     return document.cuts.find((c) => c.id === firstId) ?? document.cuts[0] ?? null;
   }, [document.cuts, validSelectedIds]);
 
-  const promptMode = useMemo(
-    () =>
-      resolveContextPromptMode(
-        validSelectedIds,
-        validSelectedIds.length >= 2 && primaryCut ? primaryCut.referencedAssetIds : [],
-      ),
-    [primaryCut, validSelectedIds],
+  const selectedAssetIds = useMemo(
+    () => storyPromptReferences(document.cuts, validSelectedIds).referencedAssetIds,
+    [document.cuts, validSelectedIds],
+  );
+  const promptMode = resolveContextPromptMode(
+    validSelectedIds,
+    validSelectedIds.length >= 2 ? selectedAssetIds : [],
   );
   const characterAssets = useMemo(
     () => document.assets.filter((asset) => asset.category === "character"),
@@ -206,7 +206,7 @@ export function PlotrCutStripAndAssetsPane({
     if (primaryCut?.generatedImage && !images.busy) void images.generateCut(primaryCut.id, { mode: "restyle" });
   };
   const emptyCutCount = document.cuts.filter((cut) => !cut.generatedImage).length;
-  const activeRefCount = primaryCut?.referencedAssetIds.length ?? 0;
+  const activeRefCount = selectedAssetIds.length;
 
   return (
     <div className="space-y-4">

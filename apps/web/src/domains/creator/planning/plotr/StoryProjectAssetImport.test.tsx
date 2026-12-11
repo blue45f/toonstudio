@@ -58,6 +58,21 @@ describe("저장된 다른 작품 소재 가져오기", () => {
     if (choice === "copy") expect(next.assets[1]).toMatchObject({ name: first.name + " (2)", referenceImageDataUrl: "source" });
   });
 
+  it("채울 정보가 없는 동명 소재에는 별도 복사만 제공하고 선택 전에는 적용하지 않는다", async () => {
+    const first = target.assets[0];
+    if (!first) throw new Error("fixture");
+    mock.load.mockResolvedValue({ ...source, assets: [{ ...first, id: "duplicate" }] });
+    const onChange = vi.fn();
+    render(<StoryProjectAssetImport document={{ ...target, assets: [first] }} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("원본 작품"), { target: { value: "source" } });
+    fireEvent.click(screen.getByRole("button", { name: "저장된 소재 불러오기" }));
+    const method = await screen.findByLabelText(first.name + " 처리 방법");
+    expect(method.querySelector('option[value="fill"]')).toBeNull();
+    expect(method.querySelector('option[value="copy"]')).toBeTruthy();
+    expect(screen.getByRole("button", { name: "선택한 1개 소재 가져오기" }).hasAttribute("disabled")).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("원본의 내용이 달라지면 다시 불러오도록 안내한다", async () => {
     const onChange = vi.fn();
     render(<StoryProjectAssetImport document={target} onChange={onChange} />);

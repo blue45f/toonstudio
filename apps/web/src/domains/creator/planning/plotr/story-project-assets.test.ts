@@ -22,8 +22,18 @@ describe("다른 프로젝트 소재의 이름 정규화와 원본 보존", () =
     const result = mergeStoryProjectAssets([existing], [incoming, location], "이웃 작품", new Map([[incoming.id, existing.id]]));
     expect(result).toHaveLength(2);
     expect(result[0]).toMatchObject({ id: existing.id, referenceImageDataUrl: existing.referenceImageDataUrl, costumeOrMaterial: "원래 의상" });
+    expect(result[0]).toBe(existing);
+    expect(result[0]?.sourceProjectLabel).toBeUndefined();
     expect(result[1]).toMatchObject({ name: "민지", category: "location" });
     expect(result[1]?.id).not.toBe(location.id);
+  });
+
+  it("공백만 추가되는 경우에는 가져온 작품의 이름을 출처로 기록하지 않는다", () => {
+    const existing = createAsset("character", "수현");
+    const incoming = { ...createAsset("character", "수현"), visualNote: "  ", costumeOrMaterial: "\t" };
+    const result = mergeStoryProjectAssets([existing], [incoming], "이전 작품", new Map([[incoming.id, existing.id]]));
+    expect(result[0]).toBe(existing);
+    expect(result[0]?.sourceProjectLabel).toBeUndefined();
   });
 
   it("같은 이름이나 같은 원본 ID만으로 합치지 않고 한 번에 가져오는 동명이인도 구분한다", () => {

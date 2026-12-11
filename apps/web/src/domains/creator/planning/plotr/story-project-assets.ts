@@ -18,6 +18,16 @@ export function storyAssetMatches(current: readonly PlotrConsistencyAsset[]) {
   return (asset: PlotrConsistencyAsset): readonly PlotrConsistencyAsset[] => byName.get(assetKey(asset)) ?? [];
 }
 
+/** 실제로 보완할 항목이 없으면 작업자의 원본과 출처를 그대로 둔다. */
+export function canFillStoryAsset(existing: PlotrConsistencyAsset, incoming: PlotrConsistencyAsset): boolean {
+  return Boolean(
+    (!existing.visualNote.trim() && incoming.visualNote.trim()) ||
+    (!existing.costumeOrMaterial.trim() && incoming.costumeOrMaterial.trim()) ||
+    (!existing.characterBible && incoming.characterBible) ||
+    (!storyAssetImage(existing) && storyAssetImage(incoming))
+  );
+}
+
 /** 원본 ID와 이번에 확인한 대상 ID가 짝지어진 경우에만 기존 소재의 빈 정보를 채운다. */
 export function mergeStoryProjectAssets(
   current: readonly PlotrConsistencyAsset[],
@@ -38,10 +48,11 @@ export function mergeStoryProjectAssets(
         throw new Error(t("기존 소재 하나에 원본 하나만 연결해 주세요. 소재가 바뀌었다면 다시 확인해 주세요.", "Choose one source per existing asset. Review any changed assets."));
       }
       filled.add(targetId);
+      if (!canFillStoryAsset(existing, asset)) continue;
       const hasImage = Boolean(storyAssetImage(existing));
       result[current.indexOf(existing)] = { ...existing,
-        visualNote: existing.visualNote.trim() ? existing.visualNote : asset.visualNote,
-        costumeOrMaterial: existing.costumeOrMaterial.trim() ? existing.costumeOrMaterial : asset.costumeOrMaterial,
+        visualNote: !existing.visualNote.trim() && asset.visualNote.trim() ? asset.visualNote : existing.visualNote,
+        costumeOrMaterial: !existing.costumeOrMaterial.trim() && asset.costumeOrMaterial.trim() ? asset.costumeOrMaterial : existing.costumeOrMaterial,
         characterBible: existing.characterBible ?? asset.characterBible,
         ...(!hasImage && storyAssetImage(asset) ? { referenceImageDataUrl: storyAssetImage(asset), generatedImage: asset.generatedImage } : {}),
         sourceProjectLabel: existing.sourceProjectLabel ?? sourceTitle,

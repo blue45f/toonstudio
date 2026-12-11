@@ -6,11 +6,11 @@ import {
   createBatchCutQueue,
   exportPlotrTextConti,
   findArtStylePreset,
-  mergeImportedConsistencyAssets,
   removeOrClearConsistencyAsset,
   resolveContextPromptMode,
   stepBatchCutQueue,
 } from "./plotr-consistency-and-batch";
+import { mergeStoryProjectAssets } from "./story-project-assets";
 import { createPlotrDocumentFromTemplate } from "./plotr-device-store";
 import {
   PLOTR_GENRE_TEMPLATES,
@@ -133,7 +133,7 @@ describe("Plotr 클린룸 스토리·컷·소재·배치 엔진", () => {
     expect(toggled[0]!.referencedAssetIds.includes(doc.assets[0]!.id)).toBe(!hadBefore);
   });
 
-  it("소재 이중 의미 ✕(비우기→삭제)와 타 프로젝트 이름 병합 가져오기 규칙을 준수한다", () => {
+  it("외형을 비울 때 참조할 ID를 보존하고 빈 소재만 삭제한다", () => {
     const doc = createPlotrDocumentFromTemplate("proj-assets", "rofan");
     const filled = doc.assets.find((a) => a.visualNote.trim().length > 0)!;
 
@@ -148,37 +148,23 @@ describe("Plotr 클린룸 스토리·컷·소재·배치 엔진", () => {
     expect(step2.action).toBe("deleted-asset");
     expect(step2.nextAssets).toHaveLength(doc.assets.length - 1);
 
-    // 이름 병합 가져오기: 빈 슬롯(은빛 회중시계)만 채우고 이미 채워진 카시안은 건너뛴다
-    const mergeResult = mergeImportedConsistencyAssets(
-      doc.assets,
-      [
-        {
-          id: "ext-1",
-          category: "prop",
-          name: "은빛 회중시계",
-          visualNote: "외부 프로젝트에서 불러온 시계 설명",
-          swatchOklch: "oklch(0.69 0.15 215)",
-          costumeOrMaterial: "은장",
-        },
-        {
-          id: "ext-2",
-          category: "character",
-          name: "카시안",
-          visualNote: "덮어쓰면 안 되는 설명",
-          swatchOklch: "oklch(0.58 0.15 255)",
-          costumeOrMaterial: "망토",
-        },
-      ],
-      "이전 시즌",
-    );
-    expect(mergeResult.filledExistingCount).toBe(1);
-    expect(mergeResult.skippedFilledCount).toBe(1);
-    expect(
-      mergeResult.nextAssets.find((a) => a.name === "은빛 회중시계")?.visualNote,
-    ).toBe("외부 프로젝트에서 불러온 시계 설명");
-    expect(
-      mergeResult.nextAssets.find((a) => a.name === "카시안")?.visualNote,
-    ).not.toBe("덮어쓰면 안 되는 설명");
+    expect(step1.removedAsset).toBe(filled);
+    expect(step2.nextAssets.some((asset) => asset.id === filled.id)).toBe(false);
+  });
+
+  it("동명 소품은 기본으로 분리하며 지정한 원본의 빈칸만 보완한다", () => {
+    const prop = {
+      id: "old", category: "prop", name: "나침반", visualNote: "", costumeOrMaterial: "구리",
+      swatchOklch: "oklch(0.69 0.15 215)",
+    } as const;
+    const incoming = { ...prop, id: "other", visualNote: "작은 흠집", costumeOrMaterial: "나무" };
+    const copies = mergeStoryProjectAssets([prop], [incoming], "이전 시즌");
+    expect(copies[0]).toBe(prop);
+    expect(copies[1]).toMatchObject({ name: "나침반 (2)", visualNote: "작은 흠집" });
+    const filled = mergeStoryProjectAssets([prop], [incoming], "이전 시즌", new Map([[incoming.id, prop.id]]));
+    expect(filled).toHaveLength(1);
+    expect(filled[0]).toMatchObject({ id: "old", visualNote: "작은 흠집", costumeOrMaterial: "구리" });
+    expect(prop.visualNote).toBe("");
   });
 
   it("빈 컷 일괄 조립 큐(소재 선행→3컷 배치→Esc 중단), 상황별 프롬프트 바, TXT 내보내기 및 회차 패치가 동작한다", () => {
