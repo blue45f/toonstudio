@@ -379,7 +379,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     setModelRenderer(gl);
                     if (gl.isWebGLRenderer) engineRuntime.observeWebGl2Renderer(gl);
                     applyStudioBg3dThreeRenderSettings(gl, sceneBaseDocument.render);
-                    gl.setClearColor(viewportTransparent ? "#000000" : getSkyPreset(renderedSkyPresetId).clearColor, viewportTransparent ? 0 : 1);
+                    gl.setClearColor(viewportTransparent ? "#000000" : renderedBackgroundSettings.mode === "color" ? renderedBackgroundSettings.color : getSkyPreset(renderedSkyPresetId).clearColor, viewportTransparent ? 0 : 1);
                   }}
                   onPointerMissed={(event: MouseEvent) => {
                     if (immersiveSceneActive) return;

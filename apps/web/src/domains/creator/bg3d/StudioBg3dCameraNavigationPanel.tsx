@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useLayoutEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { StudioBg3dDollyZoomControls } from "./StudioBg3dDollyZoomControls";
 import type { StudioBg3dDollyZoom } from "./useStudioBg3dDollyZoom";
 import { moveStudioBg3dCameraOnMinimap, pointStudioBg3dCameraOnMinimap, turnStudioBg3dCameraOnMinimap, resolveStudioBg3dMinimapFrame, type StudioBg3dMinimapFrame } from "./studio-bg3d-minimap-geometry";
@@ -13,10 +13,29 @@ export function StudioBg3dCameraNavigationPanel({ navigation, dollyZoom }: { rea
   const panelText = useStudioBg3dCameraNavigationText(), id = useId();
   const { controller, state } = navigation;
   const [mode, setMode] = useState<"top" | "height">("top"), [notice, setNotice] = useState("");
-  const drag = useRef<{ id: number; frame: StudioBg3dMinimapFrame; placed: StudioBg3dCameraSettings; x: number; y: number } | null>(null);
+  const drag = useRef<{ element: HTMLButtonElement; id: number; frame: StudioBg3dMinimapFrame; placed: StudioBg3dCameraSettings; x: number; y: number } | null>(null);
   const blocked = navigation.busy || navigation.unavailableReason !== null || !state.ready || state.restoring;
-  useEffect(() => () => { if (drag.current) { drag.current = null; controller.endPan(true); } }, [controller]);
-  useEffect(() => { if (blocked && drag.current) { drag.current = null; controller.endPan(true); } }, [blocked, controller]);
+  const finishDrag = useCallback((cancel: boolean) => {
+    const current = drag.current;
+    if (!current) return;
+    drag.current = null;
+    if (current.element.hasPointerCapture?.(current.id)) current.element.releasePointerCapture(current.id);
+    controller.endPan(cancel);
+  }, [controller]);
+  useLayoutEffect(() => {
+    const cancel = () => finishDrag(true);
+    const hide = () => { if (document.hidden) cancel(); };
+    window.addEventListener("blur", cancel);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("blur", cancel);
+      document.removeEventListener("visibilitychange", hide);
+      cancel();
+    };
+  }, [finishDrag]);
+  useLayoutEffect(() => {
+    if (blocked || !state.mapOpen || !controller.isPanning()) finishDrag(true);
+  }, [blocked, controller, finishDrag, state]);
   const view = state.view, frame = view ? drag.current?.frame ?? resolveStudioBg3dMinimapFrame(state.map, view) : null;
   const height = state.mapHeight ?? view?.position[1] ?? 0;
   const footprints = (state.map?.footprints ?? []).filter(item => mode === "top" || (item.min[1] <= height && item.max[1] >= height));
@@ -35,8 +54,7 @@ export function StudioBg3dCameraNavigationPanel({ navigation, dollyZoom }: { rea
   const endPointer = (event: PointerEvent<HTMLButtonElement>, cancel: boolean) => {
     if (drag.current?.id !== event.pointerId) return;
     if (!cancel) movePointer(event);
-    drag.current = null; controller.endPan(cancel);
-    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    finishDrag(cancel || blocked);
   };
   const position = (x: number, z: number) => frame ? [(x - frame.minX) / frame.span * 200, (z - frame.minZ) / frame.span * 200] : [0, 0];
   const eye = view ? position(view.position[0], view.position[2]) : [0, 0], target = view ? position(view.target[0], view.target[2]) : [0, 0];
@@ -54,21 +72,25 @@ export function StudioBg3dCameraNavigationPanel({ navigation, dollyZoom }: { rea
       <button type="button" aria-label={panelText("mapLabel")} disabled={blocked}
         className="aspect-square w-48 max-w-full touch-none overflow-hidden rounded-lg border border-line bg-card p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         onClick={event => {
-          if (event.detail !== 0 || blocked) return;
+          if (event.detail !== 0 || blocked || drag.current) return;
           const current = navigation.readLiveView(), x = frame.minX + frame.span / 2, z = frame.minZ + frame.span / 2;
           const next = current && moveStudioBg3dCameraOnMinimap(current, x, z);
           if (next && controller.beginPan()) { controller.previewPan(next); controller.endPan(); }
         }}
         onPointerDown={event => {
-          if (event.button !== 0 || blocked || !controller.beginPan()) return;
+          if (event.button !== 0 || drag.current || blocked || !controller.beginPan()) return;
           const before = navigation.readLiveView(), point = pointerPoint(event, frame);
           const placed = before && point && moveStudioBg3dCameraOnMinimap(before, point.x, point.z);
           if (!placed || !controller.previewPan(placed)) { controller.endPan(true); setNotice(panelText("range")); return; }
-          event.preventDefault(); event.stopPropagation(); event.currentTarget.focus(); event.currentTarget.setPointerCapture?.(event.pointerId);
-          drag.current = { id: event.pointerId, frame, placed, x: event.clientX, y: event.clientY }; setNotice("");
+          event.preventDefault(); event.stopPropagation(); event.currentTarget.focus();
+          drag.current = { element: event.currentTarget, id: event.pointerId, frame, placed, x: event.clientX, y: event.clientY };
+          try { event.currentTarget.setPointerCapture?.(event.pointerId); }
+          catch { finishDrag(true); setNotice(panelText("range")); return; }
+          setNotice("");
         }} onPointerMove={movePointer} onPointerUp={event => endPointer(event, false)} onPointerCancel={event => endPointer(event, true)} onLostPointerCapture={event => endPointer(event, true)}
+        onBlur={() => finishDrag(true)}
         onKeyDown={event => {
-          if (event.key === "Escape" && drag.current) { event.preventDefault(); event.stopPropagation(); drag.current = null; controller.endPan(true); return; }
+          if (event.key === "Escape" && drag.current) { event.preventDefault(); event.stopPropagation(); finishDrag(true); return; }
           if (blocked || drag.current || event.altKey || event.ctrlKey || event.metaKey) return;
           const direction = directions[event.key], turn = event.key.toLowerCase() === "q" ? -1 : event.key.toLowerCase() === "e" ? 1 : 0;
           const current = navigation.readLiveView(); if ((!direction && !turn) || !current) return;
@@ -88,11 +110,11 @@ export function StudioBg3dCameraNavigationPanel({ navigation, dollyZoom }: { rea
       </button>
       <div className="min-w-0 flex-1 basis-44 space-y-2">
         <label htmlFor={`${id}-mode`} className="block text-xs text-fg-2">{panelText("plane")}</label>
-        <select id={`${id}-mode`} className={`${button} w-full`} value={mode} disabled={blocked} onChange={event => setMode(event.target.value === "height" ? "height" : "top")}>
+        <select id={`${id}-mode`} className={`${button} w-full`} value={mode} disabled={blocked} onChange={event => { finishDrag(true); setMode(event.target.value === "height" ? "height" : "top"); }}>
           <option value="top">{panelText("top")}</option><option value="height">{panelText("height")} · {height.toFixed(2)}m</option>
         </select>
         {mode === "height" ? <button type="button" className={`${button} w-full`} aria-pressed={state.mapHeight !== null} disabled={blocked}
-          onClick={() => controller.setMapHeight(state.mapHeight === null ? navigation.readLiveView()?.position[1] ?? null : null)}>{panelText(state.mapHeight === null ? "lockHeight" : "unlockHeight")} · {height.toFixed(2)}m</button> : null}
+          onClick={() => { finishDrag(true); controller.setMapHeight(state.mapHeight === null ? navigation.readLiveView()?.position[1] ?? null : null); }}>{panelText(state.mapHeight === null ? "lockHeight" : "unlockHeight")} · {height.toFixed(2)}m</button> : null}
         <p className="text-xs leading-relaxed text-fg-2">{panelText("help")}</p>
         <p className="text-xs leading-relaxed text-fg-2">{panelText("outline")}</p>
         {state.map?.truncated ? <p className="text-xs text-fg-2">{panelText("limit")}</p> : null}

@@ -1,3 +1,4 @@
+import { createStudioBg3dTrackedViewportApi } from "./studio-bg3d-viewport-mutation";
 import { StudioBg3dModelFacing } from "./StudioBg3dModelFacing";
 /* eslint-disable shadcn/no-raw-colors -- R3F 장면 노드(지면 원반·눈금 안내·라인아트 채움과 선)의 색은 three.js 재질 데이터이지 CSS 색이 아니라 UI 토큰 대상이 아니다. 예외 원장: docs/SHADCN_RAW_COLORS_EXCEPTIONS.md */
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
@@ -179,7 +180,7 @@ export function BgViewportController({ onReady, viewportElementRef }: { onReady:
         ...(lensShift ? { lensShift } : {}),
       };
     };
-    onReady({
+    const tracked = createStudioBg3dTrackedViewportApi({
       zoomBy: (factor) => applyStudioBg3dProjectionAwareZoom(
         camera,
         controls,
@@ -241,6 +242,7 @@ export function BgViewportController({ onReady, viewportElementRef }: { onReady:
         }
       },
     });
+    onReady(tracked.api);
     return () => onReady(null);
   }, [camera, controls, onReady, viewportElementRef]);
 

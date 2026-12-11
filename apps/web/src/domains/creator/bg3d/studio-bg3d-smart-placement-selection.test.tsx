@@ -122,14 +122,23 @@ describe("선택 계층의 실제 정본 스마트 배치", () => {
     const first = document.createElement("div"), next = document.createElement("div"), firstCanvas = document.createElement("canvas"), nextCanvas = document.createElement("canvas");
     first.tabIndex = -1; next.tabIndex = -1; first.append(firstCanvas); next.append(nextCanvas);
     act(() => { scope.append(first); viewportRef.current = first; });
+    const bodyTab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    act(() => { first.dispatchEvent(new Event("pointerenter")); document.body.dispatchEvent(bodyTab); });
+    expect(bodyTab.defaultPrevented).toBe(false); expect(f.input.beforeBegin).not.toHaveBeenCalled();
     act(() => { firstCanvas.dispatchEvent(new MouseEvent("pointerdown", { button: 0, bubbles: true })); });
     expect(document.activeElement).toBe(first);
     const firstTab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
     act(() => { first.dispatchEvent(firstTab); }); expect(firstTab.defaultPrevented).toBe(true); expect(hook.result.current.controller.active).toBe(true);
     act(() => hook.result.current.controller.cancel());
-    const removeFirst = vi.spyOn(first, "removeEventListener");
     act(() => { viewportRef.current = null; first.remove(); scope.append(next); viewportRef.current = next; });
-    expect(removeFirst).toHaveBeenCalledWith("pointerenter", expect.any(Function)); expect(removeFirst).toHaveBeenCalledWith("pointerleave", expect.any(Function));
+    // 이전 DOM이 다시 붙어도 키보드와 포인터는 현재 등록된 뷰포트만 소유한다.
+    scope.append(first);
+    act(() => { firstCanvas.dispatchEvent(new MouseEvent("pointerdown", { button: 0, bubbles: true })); });
+    expect(document.activeElement).not.toBe(first);
+    first.focus();
+    const staleTab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    act(() => { first.dispatchEvent(staleTab); });
+    expect(staleTab.defaultPrevented).toBe(false); expect(hook.result.current.controller.active).toBe(false);
     act(() => { nextCanvas.dispatchEvent(new MouseEvent("pointerdown", { button: 0, bubbles: true })); });
     expect(document.activeElement).toBe(next);
     const nextTab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });

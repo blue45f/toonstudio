@@ -13,7 +13,6 @@ import { createStudioBg3dCameraMountUpdater } from "./studio-bg3d-camera-mount";
 import { CaptureBridge } from "./StudioBg3dCaptureBridge";
 import { StudioBg3dInferenceController } from "./StudioBg3dInferenceController";
 import { StudioBg3dInferenceOverlay } from "./StudioBg3dInferenceOverlay";
-import { StudioBg3dHdriEnvironment } from "./StudioBg3dHdriEnvironment";
 import { StudioBg3dBackplate } from "./StudioBg3dBackplate";
 import { StudioBg3dLocalLights } from "./StudioBg3dLocalLights";
 import { StudioBg3dOutputScope } from "./StudioBg3dOutputScope";
@@ -22,10 +21,9 @@ import { StudioBg3dSectionPointer } from "./StudioBg3dSectionPointer";
 import { StudioBg3dDollyZoomPointer } from "./StudioBg3dDollyZoomPointer";
 import { StudioBg3dSectionGizmo } from "./StudioBg3dSectionGizmo";
 import { StudioBg3dRenderEffects } from "./StudioBg3dRenderEffects";
-import { StudioBg3dCaptureEnvironmentAuthority } from "./StudioBg3dCaptureEnvironmentAuthority";
+import { StudioBg3dSceneEnvironment } from "./StudioBg3dSceneEnvironment";
 import { createStudioBg3dCaptureEnvironmentIntent } from "./studio-bg3d-capture-environment-intent";
 import {
-  isStudioBg3dHdriEnvironmentActive,
   resolveStudioBg3dEnvironmentSettings,
 } from "./studio-bg3d-hdri-environment";
 import { resolveStudioBg3dOrthographicPlanes } from "./studio-bg3d-orthographic-frustum";
@@ -129,7 +127,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
     StudioBg3dPhysicsTransport, StudioBg3dPlacementPointerController, StudioBg3dRoomBuilderPanel, StudioBg3dSceneFog,
     BgAdaptiveDprController, BgCustomModelInstanceBatch, BgCustomModelMesh, BgGroundHelper,
     BgPlacementPreview, BgPrimitiveMesh, BgScaleGuide, BgSectionPlaneController,
-    BgViewportController, SkyClearColorController, StudioBg3dThreeRenderSettingsController, StudioBg3dScenePanorama,
+    BgViewportController, SkyClearColorController, StudioBg3dThreeRenderSettingsController,
     StudioBg3dSceneTemplatePanel, StudioBg3dShapesPanel, StudioBg3dSharedCharacterSceneContent, StudioBg3dSharedCharacterStatusOverlay,
     StudioBg3dSharedStagePanel, StudioBg3dViewPanel, StudioBg3dImmersiveRenderBridge, StudioBg3dWebXrSessionBridge,
     StudioBg3dCaptureAdapter, StudioBg3dCaptureRequest, StudioBg3dImmersiveStagePlan, StudioBg3dImportProgress,
@@ -368,7 +366,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
     />
   );
   const renderedEnvironmentSettings = resolveStudioBg3dEnvironmentSettings(sceneBaseDocument.lighting);
-  const hdriEnvironmentActive = isStudioBg3dHdriEnvironmentActive(renderedEnvironmentSettings);
+  const renderedBackgroundColor = renderedBackgroundSettings.mode === "color" ? renderedBackgroundSettings.color : undefined;
   // 품질 프로파일 판정과 같은 기준: 모바일 프로파일이면 1k, 아니면 2k HDRI를 씁니다.
   const hdriFileTier = deviceQuality.profile === "mobile" ? "1k" : "2k";
   const renderedTransparentBackground =
@@ -376,7 +374,6 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
     || (captureBackgroundSnapshot ? captureBackgroundSnapshot.transparent : transparentInsert);
   const clearViewportTransparent =
     immersiveStagePlan?.mode === "immersive-ar" || renderedTransparentBackground;
-  const backplateActive = Boolean(renderedBackgroundSettings.backplate?.enabled && !clearViewportTransparent);
   const sceneContent = (
     <Fragment>
       {h.objectClipboard?.preview ? <StudioBg3dObjectClipboardPreview key={h.objectClipboard.preview.id} preview={h.objectClipboard.preview} geometryPool={primitiveGeometryPool} /> : null}
@@ -384,32 +381,24 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
       <SkyClearColorController
         clearColor={clearViewportTransparent
           ? "#000000"
-          : getSkyPreset(renderedSkyPresetId).clearColor}
+          : renderedBackgroundColor ?? getSkyPreset(renderedSkyPresetId).clearColor}
         alpha={renderedTransparentBackground ? 0 : (immersiveStagePlan?.mode === "immersive-ar" ? 0 : 1)}
       />
-      <StudioBg3dCaptureEnvironmentAuthority intent={createStudioBg3dCaptureEnvironmentIntent({ settings: renderedEnvironmentSettings, fileTier: hdriFileTier, skyPresetId: renderedSkyPresetId, panoramaRotationDegrees: renderedPanoramaRotation, immersiveAr: immersiveStagePlan?.mode === "immersive-ar", backplate: renderedBackgroundSettings.backplate, backplateColor: renderedBackgroundSettings.color, localLights: sceneBaseDocument.lighting.localLights, renderEffects: sceneBaseDocument.render.effects, objectScope: sceneBaseDocument.output.objectScope, sectionPlanes: sceneBaseDocument.render.sectionPlanes, ...(renderedTransparentBackground ? { transparentBackground: true } : {}) })}>
-      {immersiveStagePlan?.mode !== "immersive-ar" ? (
-        <Fragment>
-          <StudioBg3dScenePanorama
-            presetId={renderedSkyPresetId}
-            rotationDegrees={renderedPanoramaRotation}
-            environmentOwner={hdriEnvironmentActive ? "hdri" : "panorama"} backgroundOwner={backplateActive ? "backplate" : hdriEnvironmentActive && renderedEnvironmentSettings.useAsBackground ? "hdri" : "panorama"}
-            transparentBackground={renderedTransparentBackground}
-          />
-          <StudioBg3dSceneFog background={renderedBackgroundSettings} />
-        </Fragment>
-      ) : null}
-        <StudioBg3dHdriEnvironment
-          settings={renderedEnvironmentSettings}
-          fileTier={hdriFileTier} enabled={immersiveStagePlan?.mode !== "immersive-ar"}
-          transparentBackground={renderedTransparentBackground || backplateActive}
-        />
+      <StudioBg3dSceneEnvironment intent={createStudioBg3dCaptureEnvironmentIntent({ settings: renderedEnvironmentSettings,
+        fileTier: hdriFileTier, skyPresetId: renderedSkyPresetId, panoramaRotationDegrees: renderedPanoramaRotation,
+        immersiveAr: immersiveStagePlan?.mode === "immersive-ar", ...(renderedTransparentBackground ? { transparentBackground: true } : {}),
+        backplate: renderedBackgroundSettings.backplate, backplateColor: renderedBackgroundSettings.color,
+        localLights: sceneBaseDocument.lighting.localLights, renderEffects: sceneBaseDocument.render.effects,
+        objectScope: sceneBaseDocument.output.objectScope, sectionPlanes: sceneBaseDocument.render.sectionPlanes,
+        ...(renderedBackgroundColor !== undefined ? { backgroundColor: renderedBackgroundColor } : {}),
+      })}>
+        {immersiveStagePlan?.mode !== "immersive-ar" && <StudioBg3dSceneFog background={renderedBackgroundSettings} />}
         <StudioBg3dBackplate settings={renderedBackgroundSettings.backplate} color={renderedBackgroundSettings.color} onError={setError} />
         <StudioBg3dOutputScope settings={sceneBaseDocument.output.objectScope} />
         <StudioBg3dLocalLights lights={sceneBaseDocument.lighting.localLights} shadows={deviceQuality.shadows && sceneBaseDocument.render.shadows} shadowMapSize={deviceQuality.shadowMapSize} onError={setError} />
         <StudioBg3dRenderEffects settings={sceneBaseDocument.render.effects} onError={setError} />
         <StudioBg3dSectionPlanes planes={h.sectionAuthoring.previewPlanes ?? sceneBaseDocument.render.sectionPlanes} transient={h.sectionAuthoring.ports.editor?.dragging} points={h.sectionAuthoring.points} onStatus={h.sectionAuthoring.onStatus} />
-      </StudioBg3dCaptureEnvironmentAuthority>
+      </StudioBg3dSceneEnvironment>
       <ambientLight
         color={sceneBaseDocument.lighting.ambientColor}
         intensity={sceneBaseDocument.lighting.ambientIntensity}
