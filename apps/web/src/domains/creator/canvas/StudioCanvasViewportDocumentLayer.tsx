@@ -232,9 +232,7 @@ export function StudioCanvasViewportDocumentLayer({
                   !locked &&
                   !topLevelGroupMovementBlocked &&
                   !selectedUnitMovementBlocked &&
-                  !advancedFillArmed &&
-                  !autoColorScribbleCanvasArmed &&
-                  !pixelToolArmed &&
+                  !advancedFillArmed && !autoColorScribbleCanvasArmed && !pixelToolArmed &&
                   !cropArmed &&
                   !panelSplitArmed &&
                   !nodeEditArmed &&
