@@ -45,4 +45,20 @@ describe("미디어 원본 경계", () => {
     const adts = new Uint8Array(16); adts[0] = 255; adts[1] = 241;
     expect(() => motionMediaMime(adts, "audio")).toThrow();
   });
+  it("원시 AAC의 모든 ADTS 프레임과 MIME을 검증한다", () => {
+    // FFmpeg로 만든 44.1kHz 모노 무음 1프레임이다.
+    const frame = [255, 241, 80, 64, 1, 127, 252, 1, 24, 32, 7];
+    const bytes = Uint8Array.from([...frame, ...frame]);
+    const encode = (mime: string) => ({ data: "data:" + mime + ";base64," + Buffer.from(bytes).toString("base64"), name: "sample.aac" });
+    for (const mime of ["audio/aac", "audio/x-aac"]) {
+      expect(decodeMotionUpload(encode(mime), "audio")).toMatchObject({ bytes, mimeType: "audio/aac" });
+    }
+    expect(() => decodeMotionUpload(encode("audio/mpeg"), "audio")).toThrow();
+    expect(() => motionMediaMime(bytes.slice(0, -1), "audio")).toThrow();
+    for (const [index, value] of [[0, 0], [1, 243], [2, 124], [4, 0], [5, 255]]) {
+      const broken = bytes.slice();
+      broken[frame.length + index] = value;
+      expect(() => motionMediaMime(broken, "audio")).toThrow();
+    }
+  });
 });

@@ -2,9 +2,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import type { IncomingGeneratedVideo } from "./GeneratedClipEditor";
-import { MOTION_OPERATIONS, buildMotionPayload, initialMotionFields, motionOperation, motionScope, type MotionJob, type MotionOperation } from "./motion-production-contract";
+import { MOTION_OPERATIONS, buildMotionPayload, initialMotionFields, motionOperation, motionScope, prepareMotionUpload, supportsMotionMultiClip, type MotionField, type MotionJob, type MotionOperation } from "./motion-production-contract";
 import { motionFileData, readMotionCatalog, submitMotionRequest, uploadMotionInput, type MotionCatalog, type MotionCatalogItem } from "./motion-production-client";
-import { withMotionSubmissionLock } from "./motion-production-manager";
+import { MOTION_AUDIO_VERIFICATION_ERROR, withMotionSubmissionLock } from "./motion-production-manager";
+import { MotionSavedMusicPicker } from "./MotionSavedMusicPicker";
 import { MotionProductionRuntimeProvider } from "./motion-production-runtime";
 import { useMotionProductionRuntime, useOptionalMotionProductionRuntime } from "./motion-production-context";
 import { MotionJobRow } from "./motion-production-job-row";
@@ -14,7 +15,10 @@ import { MotionDirectorAssistantCard } from "./MotionDirectorAssistantCard";
 
 const FIELD = "min-h-11 min-w-0 w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
-const UPLOAD_FIELDS = new Set(["img_id", "first_frame_img", "last_frame_img", "video_media_id", "audio_media_id", "img_ids", "image_references"]);
+const UPLOAD_FIELDS = new Set(["img_id", "first_frame_img", "last_frame_img", "video_media_id", "audio_media_id", "img_ids", "img_references", "image_references", "style_img_references", "video_references"]);
+interface MusicPreview {
+  readonly data: string; readonly filename: string;
+}
 interface Props {
   readonly ownerId: string; readonly projectId: string; readonly image: string | null;
   readonly onGenerated: (value: IncomingGeneratedVideo) => void;
@@ -37,6 +41,7 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
   const [confirmed, setConfirmed] = useState(false); const [localError, setLocalError] = useState("");
   const [notice, setNotice] = useState(""); const [localBusy, setLocalBusy] = useState(false);
   const [utilityResult, setUtilityResult] = useState(""); const [uploadTarget, setUploadTarget] = useState("");
+  const [musicPreviews, setMusicPreviews] = useState<Record<string, MusicPreview>>({});
   const [catalog, setCatalog] = useState<"templates" | "speakers" | "restyles" | "balance">("templates");
   const [catalogResult, setCatalogResult] = useState<MotionCatalog | null>(null);
   const activeScope = useRef(scope); activeScope.current = scope;
@@ -53,45 +58,84 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
     const defaults = initialMotionFields(selected.id);
     const promptField = ["prompt", "restyle_prompt", "sound_effect_content", "lip_sync_tts_content"].map((name) => selected.fields.find((field) => field.name === name)).find((field) => field !== undefined);
     if (promptField) defaults[promptField.name] = workflowRequest.prompt.slice(0, promptField.maxLength ?? 5000);
-    setOperation(selected.id); setFields({ ...defaults, ...workflowRequest.execution?.fields }); setWorkflowExecution(workflowRequest.execution); setConfirmed(false); setUploadTarget(""); setUtilityResult("");
+    setOperation(selected.id); setFields({ ...defaults, ...workflowRequest.execution?.fields }); setWorkflowExecution(workflowRequest.execution); setConfirmed(false); setUploadTarget(""); setUtilityResult(""); setMusicPreviews({}); setLocalError("");
     setNotice(t("선택한 흐름의 입력을 준비했어요. 원본과 비용을 확인한 뒤 실행하세요.", "Workflow inputs are ready. Review the sources and cost before running."));
   }, [workflowRequest, busy, t]);
   const activeOperation = useRef(operation); activeOperation.current = operation;
   const definition = motionOperation(operation);
-  const targets = definition.fields.filter((field) => UPLOAD_FIELDS.has(field.name) && !workflowExecution?.lockedFields.includes(field.name));
+  const musicVideo = operation === "vibe-mv";
+  const usingVideoReference = operation === "reference-to-video" && Boolean(fields.video_references?.trim());
+  const generatedSource = definition.fields.some((field) => field.name === "source_video_id");
+  const locked = (name: string) => Boolean(workflowExecution?.lockedFields.includes(name))
+    || (usingVideoReference && ["duration", "reference_mode"].includes(name))
+    || (musicVideo && name === "mv_style" && Boolean(fields.style_img_references?.trim()))
+    || (name === "video_media_id" && Boolean(workflowExecution?.lockedFields.includes("source_video_id")));
+  const required = (field: MotionField) => field.required || field.name === "video_media_id" && !fields.source_video_id?.trim()
+    || operation === "reference-to-video" && field.name === "image_references" && !usingVideoReference
+    || operation === "video-template" && field.name === "img_id" && !fields.img_ids?.trim();
+  const targets = definition.fields.filter((field) => UPLOAD_FIELDS.has(field.name) && !locked(field.name));
   const chosenTarget = targets.some((field) => field.name === uploadTarget) ? uploadTarget : targets[0]?.name ?? "";
-  const uploadKind = chosenTarget === "video_media_id" ? "video" : chosenTarget === "audio_media_id" ? "audio" : "image";
+  const activeTarget = useRef(chosenTarget); activeTarget.current = chosenTarget;
+  const uploadKind = ["video_media_id", "video_references"].includes(chosenTarget) ? "video" : chosenTarget === "audio_media_id" ? "audio" : "image";
   const current = (startedScope: string | null) => mounted.current && startedScope !== null && activeScope.current === startedScope && getAuthUserId() === ownerId && runtime.current();
-  const change = (name: string, value: string) => { setFields((previous) => ({ ...previous, [name]: value })); setConfirmed(false); setLocalError(""); };
-  const select = (next: MotionOperation) => { setWorkflowExecution(undefined); setOperation(next); setFields(initialMotionFields(next)); setConfirmed(false); setUploadTarget(""); setUtilityResult(""); setLocalError(""); };
-  const resetInputs = () => { setWorkflowExecution(undefined); setFields(initialMotionFields(operation)); setUploadTarget(""); setUtilityResult(""); setCatalogResult(null); setNotice(""); setConfirmed(false); setLocalError(""); };
+  const change = (name: string, value: string, preview?: MusicPreview) => {
+    setFields((previous) => {
+      const next = { ...previous, [name]: value };
+      if (name === "video_references") {
+        if (value.trim()) { next.reference_mode = "omni"; next.duration = "0"; }
+        else if (previous.duration === "0") next.duration = initialMotionFields(operation).duration ?? "";
+      }
+      if (name === "style_img_references" && value.trim()) next.mv_style = "Custom";
+      if (name === "model" && !supportsMotionMultiClip(operation, value)) next.generate_multi_clip_switch = "";
+      return next;
+    });
+    if (musicVideo && UPLOAD_FIELDS.has(name)) setMusicPreviews((previous) => {
+      const next = { ...previous };
+      if (preview) next[name] = preview;
+      else delete next[name];
+      return next;
+    });
+    setConfirmed(false); setLocalError(""); setNotice("");
+  };
+  const select = (next: MotionOperation) => { setWorkflowExecution(undefined); setOperation(next); setFields(initialMotionFields(next)); setConfirmed(false); setUploadTarget(""); setUtilityResult(""); setMusicPreviews({}); setNotice(""); setLocalError(""); };
+  const resetInputs = () => { select(operation); setCatalogResult(null); };
   const connect = () => {
     try { motionScope(ownerId, projectId, keyDraft); if (apiKey && apiKey !== keyDraft.trim()) resetInputs(); setApiKey(keyDraft.trim()); setKeyDraft(""); setLocalError(""); setConfirmed(false); }
     catch { setLocalError(t("로그인한 계정의 API 키를 확인해 주세요.", "Check the API key for your signed-in account.")); }
   };
-  const receiveUpload = (target: string, uploadId: string) => {
-    if (target === "image_references" && BigInt(uploadId) > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("참조 이미지 ID가 지원하는 숫자 범위를 넘었어요.");
-    const value = target === "img_ids" ? JSON.stringify([uploadId]) : target === "image_references" ? JSON.stringify([{ img_id: Number(uploadId) }]) : uploadId;
-    change(target, value); setNotice(t("업로드한 원본 ID를 입력했어요.", "The uploaded source ID is ready."));
-  };
   const upload = async (file: File | null, prepared = false) => {
-    if (!scope || !chosenTarget || busy || !current(scope)) return;
+    if (!scope || !chosenTarget || busy || localQuery.current || !current(scope) || operation !== activeOperation.current || chosenTarget !== activeTarget.current) return;
     const startedScope = scope; const selectedOperation = operation; const target = chosenTarget;
-    const controller = new AbortController(); localQuery.current = controller; setLocalBusy(true); setLocalError("");
+    let receive: (id: string) => string;
+    try { receive = prepareMotionUpload(operation, target, fields[target] ?? ""); }
+    catch { setLocalError(t("목록 형식이나 개수를 확인해 주세요. 가득 찬 목록은 기존 원본을 지운 뒤 추가하세요.", "Check the list format and limit. Remove an existing source if the list is full.")); return; }
+    const controller = new AbortController(); localQuery.current = controller; setLocalBusy(true); setLocalError(""); setNotice(""); setConfirmed(false);
     try {
       const data = prepared ? image : file ? await motionFileData(file, controller.signal) : null;
       if (!data) throw new Error("원본이 없어요.");
-      if (!current(startedScope)) return;
-      const result = await uploadMotionInput(uploadKind, data, prepared ? (data.startsWith("data:image/jpeg") ? "source.jpg" : data.startsWith("data:image/webp") ? "source.webp" : "source.png") : file?.name ?? "source", apiKey, controller.signal);
-      if (current(startedScope) && selectedOperation === activeOperation.current) receiveUpload(target, result.id);
+      if (!current(startedScope) || controller.signal.aborted) return;
+      const filename = prepared ? (data.startsWith("data:image/jpeg") ? "source.jpg" : data.startsWith("data:image/webp") ? "source.webp" : "source.png") : file?.name ?? "source";
+      const result = await uploadMotionInput(uploadKind, data, filename, apiKey, controller.signal);
+      if (!current(startedScope) || selectedOperation !== activeOperation.current || controller.signal.aborted) return;
+      try {
+        change(target, receive(result.id), musicVideo ? { data, filename } : undefined);
+        setNotice(t("업로드한 원본 ID를 입력했어요.", "The uploaded source ID is ready."));
+      } catch { setLocalError(t("원본 ID를 숫자로 정확하게 입력할 수 없어요. 기존 목록을 유지했어요.", "The source ID cannot be represented exactly. The previous list is unchanged.")); }
     } catch { if (current(startedScope)) setLocalError(t("원본을 업로드하지 못했어요. 파일 형식·8MiB 한도·API 키를 확인해 주세요.", "Upload failed. Check the format, 8 MiB limit and API key.")); }
     finally { if (current(startedScope)) setLocalBusy(false); if (localQuery.current === controller) localQuery.current = null; }
   };
   const run = async () => {
     if (!scope || !manager || busy || localInFlight.current || !current(scope) || operation !== "verify-audio" && !confirmed) return;
     setLocalError(""); setNotice("");
+    let payload: Record<string, unknown>;
+    try { payload = buildMotionPayload(operation, fields); }
+    catch {
+      setLocalError(musicVideo ? t("음악 ID와 이미지 설정을 확인해 주세요. 단어별 가사 시간은 겹치지 않게 0~360초 안에서 입력하세요.", "Check the music ID and images. Timed words must be in order without overlap between 0 and 360 seconds.")
+        : operation === "real-estate-agent" ? t("사진 5장, 웹 주소 없는 매물 소개, 영어 화자 ID가 필요해요.", "Add five photos, a description without URLs and an English speaker ID.")
+          : t("필수 입력과 값의 형식을 확인해 주세요. 아직 요청을 보내지 않았어요.", "Check the required inputs and format. No request was sent."));
+      return;
+    }
     try {
-      const payload = buildMotionPayload(operation, fields);
       if (definition.result !== "data") { await manager.start({ operation, payload, costConfirmed: confirmed, beforeSubmit: workflowExecution?.beforeSubmit }); if (current(scope)) setConfirmed(false); return; }
       const startedScope = scope; const startedOperation = operation; const controller = new AbortController(); localQuery.current = controller; localInFlight.current = true; setLocalBusy(true);
       try {
@@ -119,7 +163,7 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
   const chooseCatalogItem = (item: MotionCatalogItem) => {
     if (!catalogResult || busy) return;
     const next: MotionOperation = catalogResult.kind === "templates" ? (operation === "image-template" ? operation : "video-template")
-      : catalogResult.kind === "speakers" ? (operation === "avatar" ? operation : "lip-sync") : "restyle";
+      : catalogResult.kind === "speakers" ? (operation === "avatar" || operation === "real-estate-agent" ? operation : "lip-sync") : "restyle";
     const values = { ...initialMotionFields(next), ...(next === operation ? fields : {}) };
     if (catalogResult.kind === "templates") {
       values.template_id = item.id;
@@ -130,9 +174,9 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
         if (supported) values.quality = supported;
         if (item.durations?.[0] !== undefined) values.duration = String(item.durations[0]);
       }
-    } else if (catalogResult.kind === "speakers") { values.lip_sync_tts_speaker_id = item.id; values.audio_media_id = ""; }
+    } else if (catalogResult.kind === "speakers") { values.lip_sync_tts_speaker_id = item.id; if (next !== "real-estate-agent") values.audio_media_id = ""; }
     else { values.restyle_id = item.id; values.restyle_prompt = ""; }
-    setWorkflowExecution(undefined); setOperation(next); setFields(values); setConfirmed(false); setUploadTarget(""); setUtilityResult(""); setLocalError("");
+    setWorkflowExecution(undefined); setOperation(next); setFields(values); setConfirmed(false); setUploadTarget(""); setUtilityResult(""); setMusicPreviews({}); setLocalError("");
     setNotice(t("선택한 항목을 입력했어요. 원본과 나머지 설정을 확인해 주세요.", "The selected item is ready. Review the source and remaining settings."));
   };
   const handleOriginal = async (job: MotionJob, save: boolean) => {
@@ -159,7 +203,7 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
     </details>
     {workflowExecution && <div role="status" className="space-y-2 rounded-2xl border border-line bg-card p-3 text-sm"><p>{t("흐름에 연결된 단계", "Linked workflow step")}: {workflowExecution.label}</p><p className="text-fg-2">{t("지시와 원본은 저장한 흐름에 고정돼 있어요. 추가 설정과 비용을 확인한 뒤 실행하세요. 흐름이 바뀌면 다시 준비해야 해요.", "Prompt and source are bound to the saved workflow. Review the remaining settings and cost. Prepare again if the workflow changes.")}</p><button type="button" className={BUTTON} disabled={busy} onClick={() => { setWorkflowExecution(undefined); setConfirmed(false); }}>{t("흐름 연결을 풀고 직접 제작", "Unlink and create manually")}</button></div>}
     <div role="group" aria-label={t("제작 방식", "Production operation")} className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">{MOTION_OPERATIONS.map((item) => <button type="button" key={item.id} aria-pressed={operation === item.id} disabled={busy} onClick={() => select(item.id)} className={BUTTON + (operation === item.id ? " border-accent bg-accent/10" : "")}>{t(item.ko, item.en)}</button>)}</div>
-    {definition.fields.some((f) => ["prompt", "restyle_prompt", "sound_effect_content"].includes(f.name)) ? (
+    {operation !== "real-estate-agent" && definition.fields.some((f) => ["prompt", "restyle_prompt", "sound_effect_content"].includes(f.name)) ? (
       <MotionDirectorAssistantCard
         operation={operation}
         hasStartAndEndKeyframes={Boolean(fields.first_frame_img?.trim() && fields.last_frame_img?.trim())}
@@ -172,26 +216,62 @@ function MotionProductionSession({ ownerId, projectId, image, onGenerated, workf
         }}
       />
     ) : null}
-    <div className="grid min-w-0 gap-3 sm:grid-cols-2">{definition.fields.map((field) => <div key={field.name} className={"min-h-11 min-w-0 space-y-1 text-sm text-fg-2" + (field.type === "text" && field.name.includes("prompt") || field.type === "json" ? " sm:col-span-2" : "")}>
-      <label htmlFor={id + "-" + field.name} className={field.type === "boolean" ? "inline-flex min-h-11 items-center" : "block"}>{t(field.ko, field.en)}{field.required ? " *" : ""}</label>
-      {field.type === "boolean" ? <input id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className="ml-3 h-5 w-5 align-middle" type="checkbox" checked={fields[field.name] === "true"} disabled={busy || workflowExecution?.lockedFields.includes(field.name)} onChange={(event) => change(field.name, String(event.target.checked))} />
-        : field.type === "select" ? <select id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className={FIELD} value={fields[field.name] ?? ""} disabled={busy || workflowExecution?.lockedFields.includes(field.name)} onChange={(event) => change(field.name, event.target.value)}>{field.choices?.map((choice) => <option key={choice} value={choice}>{choice}</option>)}</select>
-          : field.type === "json" || field.type === "text" && /prompt|content/u.test(field.name) ? <textarea id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className={FIELD + " min-h-24"} value={fields[field.name] ?? ""} maxLength={field.type === "json" ? 12_000 : field.maxLength ?? 5000} disabled={busy || workflowExecution?.lockedFields.includes(field.name)} onChange={(event) => change(field.name, event.target.value)} />
-            : <input id={id + "-" + field.name} aria-describedby={field.hint ? id + "-" + field.name + "-hint" : undefined} className={FIELD} inputMode={field.type === "number" ? "numeric" : "text"} value={fields[field.name] ?? ""} maxLength={field.type === "number" ? 16 : 1000} disabled={busy || workflowExecution?.lockedFields.includes(field.name)} onChange={(event) => change(field.name, event.target.value)} />}
-      {field.hint && <span id={id + "-" + field.name + "-hint"} className="block text-xs leading-5">{t(field.hint[0], field.hint[1])}</span>}
-    </div>)}</div>
-    {["extend", "expand", "upscale"].includes(operation) && <p className="text-sm text-fg-2">{t("두 종류의 영상 ID 중 하나만 입력하세요.", "Enter either the uploaded video ID or the generated video ID.")}</p>}
+    {musicVideo && <p className="text-sm leading-6 text-fg-2">{t("음악을 먼저 연결하세요. 필요하면 인물과 스타일 이미지를 한 장씩 추가할 수 있어요. 생성 전에 음악을 검증하고 음악 길이에 따라 비용이 청구될 수 있어요.", "Connect music first. You can add one character image and one style image. Audio is verified before generation. Charges can vary by track length.")}</p>}
+    {operation === "real-estate-agent" && <p className="text-sm leading-6 text-fg-2">{t("Pro 수동 투어 사용 권한을 확인하세요. 매물 사진 5장으로 9:16 세로 영상(720p)을 만듭니다. 자동 아바타와 미국 영어 음성, 입 모양 동기화, 배경 음악, 자막이 적용돼요.", "Check that your account supports Pro manual tours. Five photos produce a 9:16 video at 720p with an automatic avatar, US English narration, lip sync, music and captions.")}</p>}
+    {generatedSource && <p className="text-sm text-fg-2">{t("두 종류의 영상 ID 중 하나만 입력하세요.", "Enter either the uploaded video ID or the generated video ID.")}</p>}
     {["lip-sync", "avatar"].includes(operation) && <p className="text-sm text-fg-2">{t("음성 ID 또는 TTS 화자와 대사 중 한 방식을 사용하세요.", "Use either an audio ID or a TTS speaker and dialogue.")}</p>}
     {targets.length > 0 && <fieldset className="min-w-0 space-y-3 rounded-2xl border border-line p-3"><legend className="px-2 text-sm font-semibold">{t("원본 연결", "Connect source")}</legend>
       <label htmlFor={id + "-upload-target"} className="block text-sm">{t("업로드할 입력", "Upload destination")}<select id={id + "-upload-target"} className={FIELD + " mt-1"} value={chosenTarget} disabled={busy} onChange={(event) => setUploadTarget(event.target.value)}>{targets.map((field) => <option key={field.name} value={field.name}>{t(field.ko, field.en)}</option>)}</select></label>
-      <label htmlFor={id + "-file"} className="block text-sm">{t("원본 파일 · 8MiB 이하", "Source file · up to 8 MiB")}<input id={id + "-file"} className={FIELD + " mt-1"} type="file" accept={uploadKind === "image" ? "image/png,image/jpeg,image/webp" : uploadKind === "video" ? "video/mp4,video/webm" : "audio/mpeg,audio/wav,audio/x-wav,audio/mp4"} disabled={!apiKey || busy} onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void upload(file); event.currentTarget.value = ""; }} /></label>
+      <label htmlFor={id + "-file"} className="block text-sm">{t("원본 파일 · 8MiB 이하", "Source file · up to 8 MiB")}<input id={id + "-file"} className={FIELD + " mt-1"} type="file" accept={uploadKind === "image" ? "image/png,image/jpeg,image/webp" : uploadKind === "video" ? "video/mp4,video/quicktime,video/webm" : "audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,audio/aac,audio/x-aac"} disabled={!apiKey || busy} onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void upload(file); event.currentTarget.value = ""; }} /></label>
       {image && uploadKind === "image" && <button type="button" className={BUTTON} disabled={!apiKey || busy} onClick={() => void upload(null, true)}>{t("위에서 준비한 이미지 사용", "Use image prepared above")}</button>}
+      {chosenTarget === "audio_media_id" && <MotionSavedMusicPicker key={JSON.stringify([scope, operation])} projectId={projectId} disabled={!apiKey || busy} onUpload={upload} />}
+      {musicVideo && <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        {targets.map((target) => {
+          const preview = musicPreviews[target.name]; if (!preview) return null;
+          const isAudio = target.name === "audio_media_id";
+          const label = isAudio ? t("음악 미리 듣기", "Music preview") : t(target.ko, target.en);
+          return <figure key={target.name} className={"min-w-0 space-y-2 rounded-xl bg-card p-3" + (isAudio ? " sm:col-span-2" : "")}>
+            {isAudio ? <audio controls preload="metadata" aria-label={label} className="w-full" src={preview.data} />
+              : <img src={preview.data} alt={label} className="h-36 w-full rounded-lg object-contain" />}
+            <figcaption className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="min-w-0 break-all">{label} · {preview.filename}</span>
+              <button type="button" className={BUTTON} disabled={busy} onClick={() => change(target.name, "")}>{label} {t("연결 해제", "Remove")}</button>
+            </figcaption>
+          </figure>;
+        })}
+      </div>}
     </fieldset>}
+    <div className="grid min-w-0 gap-3 sm:grid-cols-2">{definition.fields.map((field) => {
+      if (field.name === "generate_multi_clip_switch" && !supportsMotionMultiClip(operation, fields.model)) return null;
+      const controlId = id + "-" + field.name;
+      const common = { id: controlId, "aria-describedby": field.hint ? controlId + "-hint" : undefined, disabled: busy || locked(field.name) };
+      const value = fields[field.name] ?? "";
+      const label = t(field.ko, field.en);
+      const multiline = field.type === "json" || field.type === "text" && /prompt|content|lyric_text/u.test(field.name);
+      const input = <>
+        <label htmlFor={controlId} className={field.type === "boolean" ? "inline-flex min-h-11 items-center" : "block"}>{label}{required(field) ? " *" : ""}</label>
+        {field.type === "boolean" ? <input {...common} className="ml-3 h-5 w-5 align-middle" type="checkbox" checked={value === "true"} onChange={(event) => change(field.name, String(event.target.checked))} />
+          : field.type === "select" ? <select {...common} className={FIELD} value={value} onChange={(event) => change(field.name, event.target.value)}>
+            {!field.required && <option value="">{t("자동", "Automatic")}</option>}
+            {field.choices?.map((choice) => <option key={choice} value={choice}>{choice}</option>)}</select>
+            : multiline ? <textarea {...common} className={FIELD + " min-h-24"} value={value} maxLength={field.maxLength ?? (field.type === "json" ? 12_000 : 5000)} onChange={(event) => change(field.name, event.target.value)} />
+              : <input {...common} className={FIELD} inputMode={field.type === "number" ? "numeric" : "text"} value={value} maxLength={field.type === "number" ? 16 : 1000} onChange={(event) => change(field.name, event.target.value)} />}
+        {field.hint && <span id={controlId + "-hint"} className="block text-xs leading-5">{t(field.hint[0], field.hint[1])}</span>}
+      </>;
+      if (musicVideo && field.type === "json") return <details key={field.name} className={"min-w-0 rounded-xl border border-line p-3 text-sm text-fg-2" + (field.name === "lyric_timestamp" ? " sm:col-span-2" : "")}>
+        <summary className="min-h-11 cursor-pointer py-2">{label} · {value ? t("입력됨", "Added") : t("직접 입력", "Enter manually")}</summary>
+        {field.name !== "lyric_timestamp" && <p className="mb-2 break-all text-xs">{t('한 장만 입력하세요. 예시 [{"img_id":12,"ref_name":"주인공"}]', 'Enter one image. Example [{"img_id":12,"ref_name":"Lead"}]')}</p>}
+        {input}
+      </details>;
+      return <div key={field.name} className={"min-h-11 min-w-0 space-y-1 text-sm text-fg-2" + (multiline ? " sm:col-span-2" : "")}>{input}</div>;
+    })}</div>
     {operation !== "verify-audio" && <label className="flex min-h-11 items-center gap-3 text-sm"><input className="h-5 w-5 shrink-0" type="checkbox" checked={confirmed} disabled={!apiKey || busy} onChange={(event) => setConfirmed(event.target.checked)} />{t("선택한 생성 비용이 내 PixVerse API 계정에 청구될 수 있음을 확인했어요.", "I confirm this generation may be billed to my PixVerse API account.")}</label>}
     <div className="flex flex-wrap gap-2"><button type="button" className={BUTTON} disabled={!scope || !state.ready || busy || operation !== "verify-audio" && !confirmed} onClick={() => void run()}>{definition.result === "data" ? t("입력 확인 실행", "Check input") : t("이 설정으로 한 번 생성", "Generate once with these settings")}</button>
       <button type="button" className={BUTTON} disabled={!manager || busy} onClick={() => void manager?.initialize()}>{t("작업 기록 다시 읽기", "Reload job records")}</button>
       {busy && <button type="button" className={BUTTON} onClick={() => { manager?.stopWaiting(); localQuery.current?.abort(); setNotice(t("조회·전송 대기를 중단합니다. 이미 접수한 생성은 공급자에서 계속될 수 있어요.", "Stops waiting. Generation already accepted by the provider may continue.")); }}>{t("기다림 중단", "Stop waiting")}</button>}</div>
-    {(state.error || localError) && <p role="alert" className="break-words rounded-xl border border-line bg-card p-3 text-sm">{localError || t(state.error, "Could not finish this action. An accepted request will not be submitted again. Check saved records and recover the provider task ID if needed.")}</p>}
+    {(state.error || localError) && <p role="alert" className="break-words rounded-xl border border-line bg-card p-3 text-sm">{localError || (state.error === MOTION_AUDIO_VERIFICATION_ERROR
+      ? t(state.error, "Audio verification failed before video submission. Check the audio file and its ID in your account.")
+      : t(state.error, "Could not finish this action. An accepted request will not be submitted again. Check saved records and recover the provider task ID if needed."))}</p>}
     <p role="status" aria-live="polite" className="min-h-6 text-sm text-fg-2">{busy ? t("요청과 원본 저장을 확인하고 있어요.", "Checking the request and original storage.") : notice || (apiKey && !state.ready ? t("저장 기록을 불러오고 있어요.", "Loading saved records.") : "")}</p>
     {utilityResult && <pre aria-label={t("입력 확인 결과", "Input check result")} className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-card p-3 text-xs">{utilityResult}</pre>}
     <details className="rounded-2xl border border-line p-3">

@@ -1,18 +1,18 @@
-# 모션 제작: 공개 API 연결과 네이티브 제작 흐름
+# 모션 제작과 영상 출력
 
 - 상태: `current` — 소스 구현과 이 작업에서 확인한 검증 기록. 운영 반영은 별도 검증이 필요하다.
-- 조사·검증 기준일: **2026-12-10**.
+- 2026-12-11에 확인한 공개 계약과 소스 기준이다.
 - 목표 상태: `target` — 별도 계약이 필요한 기능군과 전체 그래프 실행은 이 문서의 미구현 범위에 기록한다.
 
-현재 변경은 PixVerse 공개 OpenAPI를 사용자가 제공한 API 키로 호출하는 제작 작업 공간을 ToonStudio의 기존 생성 페이지와 클립 편집기에 연결한다. 활성 작업 18종, 카탈로그 4종, 업로드, 결과 조회·검증·보관, 제작 흐름의 설계와 폼 준비를 구현했다. 저장한 흐름에서 텍스트 영상 생성과 보관 영상의 연장·화면 확장·업스케일을 단계별로 준비하고, 기존 접수 기록을 복구하며, 검증한 원본을 내려받거나 편집기로 전달할 수 있다. **이 연결의 검증 범위는 아래에 적은 공개 작업과 로컬 회귀이며, PixVerse 웹·CLI 전체 기능의 동등성은 확인하지 않았다.**
+현재 변경은 PixVerse 공개 OpenAPI를 사용자가 제공한 API 키로 호출하는 제작 작업 공간을 ToonStudio의 기존 생성 페이지와 클립 편집기에 연결한다. 활성 작업 20종, 카탈로그 4종, 업로드, 결과 조회·검증·보관, 제작 흐름의 설계와 폼 준비를 구현했다. 저장한 흐름에서 텍스트 영상 생성과 보관 영상의 연장·화면 확장·업스케일·화풍 변경·효과음 생성을 단계별로 준비하고, 기존 접수 기록을 복구하며, 검증한 원본을 내려받거나 편집기로 전달할 수 있다. **이 연결의 검증 범위는 아래에 적은 공개 작업과 로컬 회귀이며, PixVerse 웹·CLI 전체 기능의 동등성은 확인하지 않았다.**
 
 ## 1. 조사 근거와 확인 범위
 
 공급자 계약의 기준은 [공개 OpenAPI 문서 색인](https://docs.platform.pixverse.ai/llms.txt), [인증·응답 구조](https://docs.platform.pixverse.ai/start-here-2394989m0.md), [모델 기능표](https://docs.platform.pixverse.ai/model-capability-map-2394982m0.md), 각 엔드포인트 문서다. 작업별 요청 필드와 결과 형식을 확인했으며, HTTP 성공과 업무 성공을 구분하는 `ErrCode` 규칙도 적용했다.
 
-웹·CLI 기능 조사는 [공식 CLI 저장소](https://github.com/PixVerseAI/cli), [명령 계약](https://github.com/PixVerseAI/cli/blob/main/capabilities.json), [패키지 정보](https://github.com/PixVerseAI/cli/blob/main/package.json), [공식 웹 화면](https://app.pixverse.ai/), [Agent Hub](https://app.pixverse.ai/cli)를 사용했다. 조사 시 CLI 패키지는 `1.4.29`이고 `capabilities.json`의 `commands` 배열에는 215개 항목이 있었다. 이 배열은 루트·부모·하위 명령을 함께 담으며, **215개의 독립 제작 기능을 뜻하지 않는다.**
+웹·CLI 기능 조사는 [공식 CLI 저장소](https://github.com/PixVerseAI/cli), [명령 계약](https://github.com/PixVerseAI/cli/blob/main/capabilities.json), [패키지 정보](https://github.com/PixVerseAI/cli/blob/main/package.json), [공식 웹 화면](https://app.pixverse.ai/), [Agent Hub](https://app.pixverse.ai/cli)를 사용했다. [명령별 대조표](./motion-command-coverage.md)에 명세의 213개 경로와 하위 명령이 없는 184개 경로를 구분했다.
 
-이 세션에는 REA 분석 도구가 노출되지 않았다. 공개 문서·공개 CLI 계약을 조회했으며 비공개 구현을 분석했다고 주장하지 않는다. 공개 웹의 렌더링 오류로 로그인 이후의 실제 제작 흐름을 체험하지 못했다. 유료 생성 요청도 실행하지 않았다.
+공개 CLI 전체 번들의 REA 정적 분석은 180초에 중단됐다. 관련 함수 5개에 한해 분석을 완료했다. 화면에 노출되지 않은 계정별 옵션과 유료 생성 결과는 미검증이다. 공개된 명령과 API 입출력 규격을 근거로 구현했고 외부 CLI 코드나 화면 자산은 포함하지 않았다.
 
 ### 웹·CLI와 공개 OpenAPI의 구분
 
@@ -21,8 +21,8 @@
 | 인증·계정 | CLI는 OAuth 장치 인증과 웹 계정 흐름을 사용하며, 공개 OpenAPI는 `API-KEY`와 요청별 `Ai-trace-id`를 사용한다. | ToonStudio 로그인 세션 + 사용자 API 키의 공개 OpenAPI 연결만 구현 |
 | 영상 모델 | CLI에는 PixVerse 외 Seedance·Kling·Veo 등 별도 모델 계약이 있다. 모델 식별자도 다를 수 있다. | 공개 계약에서 확인한 `v6-max`, `c1`, `v6`, `v5.6`, `v5`를 작업별로 제한 |
 | 이미지 | CLI에는 독립 이미지 생성 모델군과 참조·출력 옵션이 있다. | 공개 OpenAPI의 이미지 템플릿 생성·이미지 결과 조회만 이 경로에 연결 |
-| 오디오 | CLI에는 `create voice`, `create music` 등 독립 음성·음악 기능이 있다. | 오디오 업로드·검증과 영상용 음성·사운드 작업만 연결 |
-| Canvas·팀 | CLI 명령 계약에는 프로젝트, 노드, 게시, 팀 구성원 조회·노드 잠금 등의 계층 명령이 있다. | ToonStudio 자체 흐름의 설계·검증과 네 가지 영상 작업의 단계별 실행·복구를 연결. 외부 Canvas·팀 동기화는 미구현 |
+| 오디오 | CLI에는 `create voice`, `create music` 등 독립 음성·음악 기능이 있다. | 음원 보관함에서 명시적으로 선택한 파일을 업로드해 검증하고 뮤직비디오·입 모양 맞추기 등에 사용 |
+| Canvas·팀 | CLI 명령 계약에는 프로젝트, 노드, 게시, 팀 구성원 조회·노드 잠금 등의 계층 명령이 있다. | ToonStudio 자체 흐름의 설계·검증과 여섯 가지 영상 작업의 단계별 실행·복구를 연결. 외부 Canvas·팀 동기화는 미구현 |
 | World·Game | [공식 World 제품](https://world.pixverse.video/)과 [Game 소개](https://pixverse.ai/en/game)는 실시간 상호작용을 별도 제품 범위로 설명한다. | 공개 영상 생성 엔드포인트로 대체하지 않았으며 이번 연결에는 미포함 |
 | 커뮤니티·게시 | [공식 Game 화면](https://game.pixverse.ai/)과 웹에는 탐색·공유·게시 경험이 있다. | 이번 모션 연결에서 커뮤니티 조회·게시를 구현하지 않음 |
 
@@ -37,14 +37,14 @@
 | 이미지 생성·편집 | `StudioCreativeImageWorkspace`와 `creative-image-engine`의 생성·자유 수정·배경·조명·시점·화풍·제거 작업, 참조 이미지, 보관함 | 기존 이미지 선택을 영상 폼의 `image-to-video`와 프롬프트로 준비한다. PixVerse CLI의 모든 이미지 모델·옵션을 연결한 것은 아니다. |
 | 음성·음악·효과음 | `GeneratedVideoAudioLibrary`의 대사 합성, `MotionCustomVoiceLibrary`의 자기 목소리 관리, `StudioMusicPage`·`studio-music-core`의 음악 생성, 기존 효과음 클라이언트 | 공급자별 활성화·사용량·동의·식별자 경계를 유지한다. PixVerse 음성 ID와 기존 공급자의 ID를 서로 바꾸어 쓰지 않는다. |
 | 영상 편집·출력 | `GeneratedClipEditor`의 자막·트림·오디오 혼합, `GeneratedVideoSavedMusicPicker`의 저장 음악 선택, 파일 출력 | 새 모션 결과는 검증된 영상 원본으로 전달한다. 이미지 결과를 이미지 편집기로 직접 되돌리는 연결은 아직 없다. |
-| 그래프·배치 실행 | `StudioScenarioNodeWorkbench`, `ScenarioRuntimeWorkbench`, `scenario-comfy-batch-queue`의 시나리오·콘티 작업과 실제 컷 렌더 실행 | 새 모션 경로는 기존 `MotionProductionManager`·작업 원장·원본 저장소를 재사용한다. 텍스트 생성과 보관 영상의 연장·화면 확장·업스케일은 한 단계씩 실행하거나 2~4단계를 사전 검토·승인해 차례로 실행한다. 전체 DAG 자동 실행과 나머지 입력 해석은 아직 없다. |
+| 그래프·배치 실행 | `StudioScenarioNodeWorkbench`, `ScenarioRuntimeWorkbench`, `scenario-comfy-batch-queue`의 시나리오·콘티 작업과 실제 컷 렌더 실행 | 새 모션 경로는 기존 `MotionProductionManager`·작업 원장·원본 저장소를 재사용한다. 텍스트 생성과 보관 영상의 연장·화면 확장·업스케일·화풍·효과음은 한 단계씩 실행하거나 2~4단계를 사전 검토·승인해 차례로 실행한다. 전체 DAG 자동 실행과 나머지 입력 해석은 아직 없다. |
 | 협업·팀·가상 공간 | `studio-crdt-document`·`StudioCuttoonEditorView`의 공동 편집, `StudioTeamPanel`, 가상 공간 저작·게시와 미니게임 | PixVerse Canvas·팀 동기화 및 생성형 World/Game 세션과 동등한 연결로 분류하지 않는다. |
 
 기존 `dynamic-workflow-orchestrator`의 완료 보고서에는 로컬에서 정한 출력값도 포함된다. 그 상태를 실제 외부 생성·검증·게시가 수행됐다는 증거로 사용하지 않는다. 전체 그래프 실행 완료는 각 단계의 실제 접수와 검증된 산출물 전달로 확인해야 한다.
 
 ## 2. `current`: 활성 작업 계약
 
-아래 18개는 **작업 식별자 수**다. 영상 생성 경로를 공유하는 작업과 즉시 응답 유틸리티도 포함한다. 유틸리티라는 분류가 무료라는 뜻은 아니며 실제 과금은 공급자 계약을 따른다.
+아래 20개는 **작업 식별자 수**다. 영상 생성 경로를 공유하는 작업과 즉시 응답 유틸리티도 포함한다. 유틸리티라는 분류가 무료라는 뜻은 아니며 실제 과금은 공급자 계약을 따른다.
 
 | 작업 식별자 | 연결한 동작 | 주요 계약·제한 | 공식 근거 |
 | --- | --- | --- | --- |
@@ -66,6 +66,8 @@
 | `motion-control` | 참조 영상 동작 적용 | 영상 원본 하나와 대상 이미지. 1080p 제외 | [Motion Control](https://docs.platform.pixverse.ai/motion-control-mimic-43051224e0.md) |
 | `select-mask` | 영상 마스크 후보 조회 | 프레임·마스크 데이터의 즉시 응답. 생성 작업 ID를 만들지 않음 | [Select Video Mask](https://docs.platform.pixverse.ai/select-video-mask-43051221e0.md) |
 | `verify-audio` | 업로드 오디오 확인 | 성공 `Resp`는 빈 객체. 생성 작업 ID를 만들지 않음 | [Verify Uploaded Audio](https://docs.platform.pixverse.ai/verify-uploaded-audio-43051207e0.md) |
+| `vibe-mv` | 음악 영상 | 음원 검증을 먼저 완료한다. 가사·시간 정보·이미지 참조를 제한하고 `vibe_mv_v3_custom`만 사용 | [One-click VibeMV](https://docs.platform.pixverse.ai/one-click-vibemv-44144151e0) |
+| `real-estate-agent` | 사진 기반 부동산 투어 | 매물 사진 5장과 소개, 화자 ID. 공식 Pro 수동 예시의 세로 720p 영어 투어로 제한 | [부동산 영상](https://docs.platform.pixverse.ai/one-click-real-estate-video-43051226e0) |
 
 정적 입력 검증은 공급자의 계정 권한·미디어 처리 결과까지 보장하지 않는다. 영상 참조의 실제 합산 길이, 처리 가능한 코덱, 마스크와 원본의 관계 등은 해당 공식 계약과 공급자의 최종 검증을 따른다. 이를 통과한 실제 생성·화질·과금 결과는 이번 모의 테스트에서 확인하지 않았다.
 
@@ -88,6 +90,13 @@
 [`StudioGenerativePage`](../../apps/web/src/domains/creator/generative/StudioGenerativePage.tsx)는 계정·작품 범위의 [`MotionProductionWorkspace`](../../apps/web/src/domains/creator/generative/MotionProductionWorkspace.tsx)를 지연 로딩한다. 작업 공간의 바로 제작 탭은 [`MotionProductionPanel`](../../apps/web/src/domains/creator/generative/MotionProductionPanel.tsx), 제작 흐름 탭은 [`MotionWorkflowPanel`](../../apps/web/src/domains/creator/generative/MotionWorkflowPanel.tsx)에 연결한다. 보관한 원본은 기존 [`GeneratedClipEditor`](../../apps/web/src/domains/creator/generative/GeneratedClipEditor.tsx)에 전달한다.
 
 이미지 작업 공간에서 사용자가 **영상 원본으로 사용**을 누르면, 같은 계정·작품의 이미지와 프롬프트를 바로 제작 폼으로 전달한다. 준비 요청 ID를 한 번만 소비하여 사용자가 고친 입력이나 이후 그래프의 준비를 덮지 않는다. 계정·작품 전환 시 이전 이미지와 준비 요청을 비우고, 전환 전에 시작한 이미지 읽기는 새 작품에 반영하지 않는다. 이 동작은 원본 업로드나 유료 생성을 자동 실행하지 않는다.
+
+### 음악·영상 원본의 재사용
+
+- **바로 제작 → 뮤직비디오 → 내 음악 보관함 열기**에서 같은 계정의 저장 음원을 고른다. **선택한 음원 업로드**를 눌러야 외부로 전송된다. MP3·WAV는 최대 8MiB다. 보관함의 원본 해시가 있으면 대조하고 계정·작품·세션 전환 시 이전 선택을 폐기한다. 전송 파일명에는 곡 제목을 넣지 않는다.
+- 음원 사전 확인이 실패하면 생성 요청 전송을 중단한다. 음악 영상의 가사·시각은 공개 문서에 나온 제한된 형식만 받는다. 업로드를 완료해도 생성 비용 확인은 별도로 필요하다.
+- 생성한 영상 ID와 업로드한 미디어 ID는 한 번에 하나만 받는다. 참조 영상은 최대 두 개이며 V6 Omni에서 길이 0을 사용한다. 영상 템플릿의 여러 이미지 입력은 기존 순서를 보존한다.
+- 부동산 투어는 배경 음악·자막·자동 아바타 등 공개 예시의 설정을 사용한다. 외부 매물 주소 수집, 음성 복제 및 임의 에이전트 ID 입력은 지원하지 않는다. 전용 계정 권한과 실제 결과는 미확인이다.
 
 서버는 [`studio-ai.module.ts`](../../apps/api/src/modules/studio-ai/studio-ai.module.ts)에 등록된 [`MotionProductionController`](../../apps/api/src/modules/studio-ai/motion-production.controller.ts)를 사용한다. 컨트롤러 상대 경로는 `studio-ai/motion`이며 기능·작업 접수·상태·카탈로그·업로드·원본 수집 경로가 연결되어 있다. [`cors.ts`](../../apps/api/src/config/cors.ts)는 이 연결에 필요한 헤더를 다룬다. 새 패널을 만들기만 하고 실제 페이지·모듈에서 빠뜨린 상태는 아니다.
 
@@ -134,13 +143,15 @@
 | 장면 설명 → 영상 생성 | `text-to-video`의 프롬프트를 저장한 설명에 고정하고 기존 생성 폼에서 나머지 설정과 비용을 확인 | 공급자 완료 조회와 원본 바이트·형식·해시·보관 검증을 모두 마친 `completed` 영상만 후속 입력 가능 |
 | 보관 영상 + 장면 설명 → 연장 | `extend`의 `source_video_id`와 프롬프트를 현재 경로의 원본·설명에 고정 | 같은 계정·작품·키 범위의 완료 기록과 원본 CAS 재검증 |
 | 보관 영상 → 화면 확장·업스케일 | `expand`, `upscale`의 `source_video_id`를 검증한 완료 작업에 연결 | 같은 범위의 원본 검증. 숫자 입력에서 정확히 표현할 수 없는 공급자 ID는 자동 연결 거부 |
-| 검증한 영상 → 내보내기 | 실제 보관 원본 다운로드 또는 기존 `GeneratedClipEditor` 전달 | 계획의 출력 형식과 실제 원본 MIME을 비교하고 다르면 명시. 이 단계에서 형식 변환하지 않음 |
+| 보관 영상 + 화풍 설명 → 화풍 변경 | `restyle_prompt`에 설명을 고정하고 프리셋과 중복 입력 차단 | 원본과 설명의 변경 여부를 전송 직전에 재검증 |
+| 보관 영상 → 효과음 | 설명 선택 가능. 원본 소리는 기본 유지 | 설명이 2,048자를 넘으면 첫 단계 전 중단 |
+| 검증한 영상 → 내보내기 | 원본 다운로드·편집기 전달·MP4와 WebM 사이의 변환 | 형식이 다르면 화면 비율·해상도·소리 유지를 고르고 로컬에서 변환. 작업 중단·저장 버전 확인 및 원본 보존 |
 
 영상 원본 노드에서는 같은 제작 범위의 완료 작업을 직접 선택할 수 있다. `motion-job:<작업 UUID>`는 로컬 작업 참조이며 공급자 ID로 그대로 보내지 않는다. 선택한 작업의 원본을 검증하고 기존 원장에서 해당 공급자 ID를 찾는다. 이미지·음성·마스크 등의 추가 연결을 현재 작업이 받지 않는 경우 이를 생략해 실행하지 않고 준비를 중단한다. 나머지 작업은 기존 단일 제작 폼에서 파일·참조·설정을 직접 확인하는 준비 동선을 유지한다.
 
 ### 저장한 영상 경로 연속 실행
 
-[연속 실행](../../apps/web/src/domains/creator/generative/motion-workflow-chain.ts)은 저장한 흐름에서 글로 영상 만들기를 첫 단계로, 이어 만들기·화면 확장·선명화를 다음 1~3단계로 연결한 단일 경로에 적용한다. **선택 경로 계획 → 연속 실행 검토**에서 프롬프트·기본 설정과 신규 요청 상한을 확인하고 새 작업마다 비용을 승인한 뒤 **승인한 순서로 실행**을 눌러야 시작한다. 신규 유료 요청은 화면에서 승인한 건수 이내이며 최대 4건이다. 금액·크레딧 상한은 보장하지 않는다. 내보내기는 별도로 선택한다.
+[연속 실행](../../apps/web/src/domains/creator/generative/motion-workflow-chain.ts)은 저장한 흐름에서 글로 영상 만들기를 첫 단계로, 이어 만들기·화면 확장·선명화·화풍·효과음 중에서 선택한 작업을 다음 1~3단계로 연결한 단일 경로에 적용한다. **선택 경로 계획 → 연속 실행 검토**에서 프롬프트·기본 설정과 신규 요청 상한을 확인하고 새 작업마다 비용을 승인한 뒤 **승인한 순서로 실행**을 눌러야 시작한다. 신규 유료 요청은 화면에서 승인한 건수 이내이며 최대 4건이다. 금액·크레딧 상한은 보장하지 않는다. 내보내기는 별도로 선택한다.
 
 기존 작업은 원장의 접수 ID로 조회하고 완료한 영상은 원본 해시를 검증한다. 아직 완료하지 않은 작업은 5초 간격으로 단계당 최대 120회 상태를 확인한다. **연속 실행 중지**, 탭 이탈, 계정·작품·키 전환, 저장 버전 불일치, 조회 한도 도달이나 검증 실패 시 추가 접수를 멈춘다. 이미 전송한 요청은 공급자에서 계속될 수 있고, 받은 ID는 원래 원장에 보존한다. 다시 검토하면 남은 신규 요청만 비용을 다시 확인한다. 승인 자체는 저장하지 않고 접수 불명, 수동 복구, 실패한 작업은 자동으로 재접수하지 않는다.
 
@@ -165,9 +176,9 @@
 | 범위 | 현재 상태와 다음 확인 사항 |
 | --- | --- |
 | `modify` | 공개 색인에서 완전한 요청 스키마를 확인하지 못해 비활성화. 검증 가능한 공개 계약 필요 |
-| `vibe-mv` | [공식 문서](https://docs.platform.pixverse.ai/one-click-vibemv-44144151e0.md)에서 오디오 100 MB·15 MB 한도, 가사 시간의 문자열·객체 형식, 이미지 필수 여부가 충돌하여 비활성화 |
+| 음악 영상 추가 모드 | 생성기 전체 설정과 다른 버전, 앱 업로드 한도 초과 원본은 미지원 |
 | `clone-voice` | [공식 요청 스키마](https://docs.platform.pixverse.ai/create-custom-voice-43150037e0.md)에 `ErrCode`·`ErrMsg`·`Resp` 등 응답 필드가 있어 음성 입력 계약 확인 전 비활성화 |
-| `real-estate-agent` | [전용 워크플로 설명](https://docs.platform.pixverse.ai/one-click-real-estate-video-43051226e0.md)은 있으나 이번 작업에서 계정 권한·입출력 연결을 검증하지 않아 미연결 |
+| 부동산 영상 추가 모드 | 자동 주소 수집·음성 복제·그 외 스타일과 설정은 미연결 |
 | 독립 이미지·음악·음성 생성 | 웹·CLI의 별도 모델군과 인증·요청 계약을 이 OpenAPI 어댑터에 추가하지 않음 |
 | 전체 그래프 자동 실행 | 지원 영상의 2~4단계 직렬 실행·복구·원본 전달은 연결. 분기·병렬 실행, 전체 DAG 일괄 비용 승인, 금액 기반 상한, 이미지·음성·마스크 입력 해석은 미구현 |
 | 외부 Canvas·팀·게시 | 외부 프로젝트·팀 잠금·공유·커뮤니티 동기화 미구현 |
@@ -208,13 +219,13 @@ API 집중 검증에 사용한 `vitest.motion-api.config.ts`와 `tsconfig.motion
 
 ### 집중 워크플로
 
-[`.github/workflows/motion-production.yml`](../../.github/workflows/motion-production.yml)은 관련 PR 변경과 수동 실행에 대해 API 테스트 4개와 웹 모션 테스트 7개, 이미지→모션 페이지 연결 회귀, 웹·서버 입력 계약 통합 테스트를 실행한다. `MotionProductionPanel`, `MotionWorkflowPanel`, `MotionProductionWorkspace`의 컴포넌트 테스트와 `StudioGenerativePage.motion.test.tsx`를 포함한다. 수동 실행은 병합된 main에서도 같은 검사를 재현할 수 있도록 제공하며 배포를 실행하지 않는다. Node.js 24, 고정된 액션 SHA, 잠금 파일 기준 의존성 설치, 읽기 전용 저장소 권한을 사용한다. 배포 단계나 공급자 시크릿은 없다. 기존 `core`·`verify` 필수 게이트를 유지하며 전체 타입·번들 게이트를 중복 실행하거나 대체하지 않는다.
+[`.github/workflows/motion-production.yml`](../../.github/workflows/motion-production.yml)은 관련 PR 변경과 수동 실행에 대해 모션 API와 웹 모션 테스트, 이미지→모션 페이지 연결 회귀, 웹·서버 입력 계약 통합 테스트를 실행한다. `MotionProductionPanel`, `MotionWorkflowPanel`, `MotionProductionWorkspace`의 컴포넌트 테스트와 `StudioGenerativePage.motion.test.tsx`를 포함한다. 수동 실행은 병합된 main에서도 같은 검사를 재현할 수 있도록 제공하며 배포를 실행하지 않는다. Node.js 24, 고정된 액션 SHA, 잠금 파일 기준 의존성 설치, 읽기 전용 저장소 권한을 사용한다. 배포 단계나 공급자 시크릿은 없다. 기존 `core`·`verify` 필수 게이트를 유지하며 전체 타입·번들 게이트를 중복 실행하거나 대체하지 않는다.
 
 브라우저 단계는 [`verify-motion-production-browser.mjs`](../../scripts/verify-motion-production-browser.mjs)와 [`vite.motion-production.config.mts`](../../config/vite/vite.motion-production.config.mts), [`motion-production` 검증 페이지](../../apps/web/tools/motion-production/)를 사용한다. 실제 작업 공간 컴포넌트와 정본 CSS를 렌더링하되 인증·저장·API 경계는 모의 구현이다. 이 결과는 데스크톱·모바일의 컴포넌트 화면 증거이며 **전체 운영 사이트의 로그인·권한·네트워크·실제 생성에 대한 E2E 증거는 아니다.**
 
-로컬 브라우저 실행이 차단된 상태에서 이 CI의 성공이나 스크린샷을 미리 주장하지 않는다. CI는 생성된 결과를 `artifacts/motion-production-browser/`에서 수집한다. 실제 실행 결과와 증거는 해당 PR의 검증 기록으로 확인한다.
+CI는 생성된 결과를 `artifacts/motion-production-browser/`에서 수집한다. 실제 실행 결과와 증거는 해당 PR의 검증 기록으로 확인한다.
 
-저장소 루트에서 실행하는 브라우저 검증 명령은 다음과 같다. Node.js 24, 잠금 파일 기준으로 설치한 pnpm 의존성, 사용 가능한 Chromium이 전제다. 설치 명령은 로컬 도구와 시스템 의존성을 설치하며 공급자 생성 API를 호출하지 않는다.
+저장소 루트에서 실행하는 브라우저 검증 명령은 다음과 같다. Node.js 24, 잠금 파일 기준으로 설치한 pnpm 의존성, Chromium, FFmpeg와 ffprobe가 필요하다. 설치 명령은 로컬 도구와 시스템 의존성을 설치하며 공급자 생성 API를 호출하지 않는다.
 
 ```sh
 pnpm exec playwright install chromium --with-deps

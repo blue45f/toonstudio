@@ -7,6 +7,7 @@ import { downloadMotionArtifact, readMotionTask, submitMotionRequest } from "./m
 import { motionProductionRepository, type MotionProductionRepository } from "./motion-production-store";
 import { probeGeneratedVideo } from "./generated-video-media";
 
+export const MOTION_AUDIO_VERIFICATION_ERROR = "오디오를 확인하지 못해 영상 생성 요청을 보내지 않았어요. 이 계정의 오디오 ID와 파일을 확인해 주세요.";
 export interface MotionProductionSnapshot { readonly ready: boolean; readonly busy: boolean; readonly jobs: readonly MotionJob[]; readonly error: string }
 const receipts = new Map<string, MotionJob>();
 export async function withMotionSubmissionLock<T>(scope: string, run: () => Promise<T>): Promise<T> {
@@ -115,7 +116,8 @@ export function createMotionProductionManager(options: {
           ? "접수 ID " + pending.providerId + "를 받았지만 저장을 끝내지 못했어요. 현재 탭을 닫지 말고 작업 기록을 다시 읽어 주세요."
           : submission.checkingWorkflow
             ? "흐름 연결을 확인하지 못해 생성 요청을 보내지 않았어요. 흐름을 저장하고 원본을 확인한 뒤 다시 준비해 주세요."
-            : message(cause) });
+            : input.operation === "vibe-mv" && cause instanceof AppApiError && cause.status === 400 && cause.code === "MOTION_AUDIO_VERIFICATION_FAILED"
+              ? MOTION_AUDIO_VERIFICATION_ERROR : message(cause) });
       } finally { emit({ busy: false }); }
     },
     async refresh(id: string) {

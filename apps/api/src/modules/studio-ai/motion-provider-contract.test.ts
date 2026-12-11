@@ -6,6 +6,15 @@ import {
 } from "./motion-provider-contract";
 
 const text = { model: "v6", prompt: "A paper bird takes flight.", duration: 5, quality: "720p", aspect_ratio: "16:9" };
+const propertyInput = {
+  prompt: "A sunny loft with an open kitchen.", lip_sync_tts_speaker_id: "api-user-tts-12",
+  img_references: [1, 2, 3, 4, 5].map((img_id) => ({ img_id })),
+};
+const propertyTour = {
+  ...propertyInput, agent_id: 419629433597950, model: "pro", mode: "property_tour", language_code: "en-US",
+  avatar_presence_level: "high", avatar: "Auto", lip_sync_switch: true, aspect_ratio: "9:16",
+  quality: "720p", bgm_switch: true, caption_switch: true,
+};
 function invalid(operation: unknown, payload: unknown, field?: string): void {
   assert.throws(() => validateMotionRequest(operation, payload), (error: unknown) => {
     assert.ok(error instanceof MotionValidationError);
@@ -100,6 +109,67 @@ test("mask and audio verification are immediate utility responses, not fake vide
   invalid("swap", { video_media_id: 1, keyframe_id: 0, mask_id: "mask_1", img_id: 2, quality: "1080p" }, "quality");
 });
 
+test("음악 영상은 권장 버전과 참조 이미지 조합을 검증하고 장르·스타일 표기를 정규화한다", () => {
+  const base = { audio_media_id: 17, mv_agent_type: "vibe_mv_v3_custom" };
+  const character = [{ img_id: 12, ref_name: "노래하는 주인공" }];
+  const style = [{ img_id: 13 }];
+  assert.deepEqual(validateMotionRequest("vibe-mv", { audio_media_id: "17", music_style: " ", mv_style: "" }).payload, base);
+  for (const refs of [{ image_references: character }, { style_img_references: style },
+    { image_references: character, style_img_references: style }]) {
+    const p = { ...base, ...refs, mv_style: "Custom", music_style: "Hip Hop" };
+    assert.deepEqual(validateMotionRequest("vibe-mv", { ...p, music_style: "hip hop", mv_style: "CUSTOM" }).payload, p);
+  }
+  invalid("vibe-mv", {}, "audio_media_id");
+  invalid("vibe-mv", { audio_media_id: "9007199254740992" }, "audio_media_id");
+  invalid("vibe-mv", { ...base, mv_agent_type: "vibe_mv_v3" }, "mv_agent_type");
+  invalid("vibe-mv", { ...base, mv_style: "Custom" }, "image_references");
+  invalid("vibe-mv", { ...base, mv_style: "Candy", style_img_references: style }, "style_img_references");
+  invalid("vibe-mv", { ...base, image_references: [...character, ...style] }, "image_references");
+  invalid("vibe-mv", { ...base, mv_style: "Custom", style_img_references: [] }, "style_img_references");
+  invalid("vibe-mv", { ...base, image_references: [{ img_id: 1, ref_name: "가".repeat(65) }] }, "ref_name");
+  invalid("vibe-mv", { ...base, image_references: [{ img_id: 1, type: "subject" }] }, "payload");
+  invalid("vibe-mv", { ...base, mv_prompt: "undocumented" }, "payload");
+  for (const [field, value] of Object.entries({ quality: "540p", aspect_ratio: "21:9", music_style: "auto",
+    mv_style: "Film", caption_switch: 1, lip_sync_switch: "false", lyric_text: "가".repeat(5001) })) {
+    invalid("vibe-mv", { ...base, [field]: value }, field);
+  }
+});
+
+test("음악 영상의 가사 타임코드가 겹치거나 시간·문자 한계를 넘으면 거절한다", () => {
+  const timed = (words: unknown) => ({ audio_media_id: 1, lyric_timestamp: { words } });
+  const first = { start: 0, end: 0.45, word: "첫" };
+  const last = { start: 0.45, end: 360, word: "🎶".repeat(4998) };
+  const payload = { ...timed([first, last]), lyric_text: "첫\n구절" };
+  assert.deepEqual(validateMotionRequest("vibe-mv", payload).payload, { ...payload, mv_agent_type: "vibe_mv_v3_custom" });
+  for (const change of [{ start: 0.44 }, { start: -1 }, { end: 0.45 }, { end: 360.1 }, { end: Infinity },
+    { start: NaN }, { end: "12" }, { word: "가".repeat(4999) }]) {
+    invalid("vibe-mv", timed([first, { ...last, ...change }]), "lyric_timestamp");
+  }
+  invalid("vibe-mv", timed([]), "words");
+  invalid("vibe-mv", timed([null]), "payload");
+  invalid("vibe-mv", timed([{ ...first, word: " " }]), "word");
+  invalid("vibe-mv", timed([{ ...first, url: "https://example.org" }]), "payload");
+  invalid("vibe-mv", { audio_media_id: 1, lyric_timestamp: "{}" }, "payload");
+});
+
+test("매물 수동 투어는 직접 입력한 소개, 사진 다섯 장과 음성 ID만 받고 예시 설정을 고정한다", () => {
+  const op = "real-estate-agent";
+  assert.deepEqual(validateMotionRequest(op, propertyInput).payload, propertyTour);
+  for (const extra of [{ agent_id: 99 }, { model: "fast" }, { language_code: "zh-CN" }, { url: "https://example.org" },
+    { audio_media_id: 2 }, { avatar: "custom" }, { quality: "1080p" }]) {
+    invalid(op, { ...propertyInput, ...extra }, "payload");
+  }
+  for (const prompt of ["   ", "가".repeat(2049), "매물 HTTPS://example.org", "www.example.org"]) {
+    invalid(op, { ...propertyInput, prompt }, "prompt");
+  }
+  const photos = propertyInput.img_references;
+  invalid(op, { ...propertyInput, img_references: photos.slice(1) }, "img_references");
+  invalid(op, { ...propertyInput, img_references: [...photos, { img_id: 6 }] }, "img_references");
+  invalid(op, { ...propertyInput, img_references: [...photos.slice(1), { img_id: 0 }] }, "img_id");
+  invalid(op, { ...propertyInput, img_references: [...photos.slice(1), { img_id: 1, url: "https://example.org" }] }, "payload");
+  invalid(op, { ...propertyInput, lip_sync_tts_speaker_id: "invalid/id" }, "lip_sync_tts_speaker_id");
+});
+
 test("활성 작업 모두가 공식 경로·요청 필드·결과 종류를 보존한다", () => {
   const generated = { model: "v6", prompt: "Move.", duration: 5, quality: "720p" };
   const cases = [
@@ -121,13 +191,16 @@ test("활성 작업 모두가 공식 경로·요청 필드·결과 종류를 보
     ["motion-control", { video_media_id: 1, img_id: 2, quality: "540p" }, "/video/mimic/generate", "video"],
     ["select-mask", { video_media_id: 1, keyframe_id: 0 }, "/video/mask/selection", "mask"],
     ["verify-audio", { audio_media_id: 1 }, "/audio/verification", "verification"],
+    ["vibe-mv", { audio_media_id: 1, mv_agent_type: "vibe_mv_v3_custom", quality: "1080p", aspect_ratio: "9:16",
+      mv_style: "Lo-fi", music_style: "R&B", caption_switch: true, lip_sync_switch: false }, "/video/music_mv_agent/generate", "video"],
+    ["real-estate-agent", propertyInput, "/video/agent/generate", "video"],
   ] as const;
   assert.deepEqual(cases.map(([operation]) => operation).sort(), Object.keys(MOTION_OPERATION_CONTRACTS).sort());
   for (const [operation, payload, path, kind] of cases) {
     const request = validateMotionRequest(operation, payload);
     assert.equal(request.path, "/openapi/v2" + path);
     assert.equal(request.resultKind, kind);
-    assert.deepEqual(request.payload, payload);
+    assert.deepEqual(request.payload, operation === "real-estate-agent" ? propertyTour : payload);
   }
   for (const operation of Object.keys(MOTION_DISABLED_OPERATIONS)) invalid(operation, {}, "operation");
 });

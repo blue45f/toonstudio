@@ -67,6 +67,27 @@ describe("미디어 제작의 실제 접수와 원본 경계", () => {
     expect(f.jobs()[0]?.providerId).toBeUndefined();
     expect(f.manager.getSnapshot().error).toBe("흐름 연결을 확인하지 못해 생성 요청을 보내지 않았어요. 흐름을 저장하고 원본을 확인한 뒤 다시 준비해 주세요.");
   });
+  it("뮤직비디오의 음원 확인이 거절되면 유료 접수 불명으로 표시하지 않고 업로드 안내를 제공한다", async () => {
+    const f = fixture();
+    f.submit.mockRejectedValueOnce(new AppApiError("입력 거절", { kind: "validation", status: 400, code: "MOTION_AUDIO_VERIFICATION_FAILED" }));
+    await f.manager.initialize();
+    await f.manager.start({ operation: "vibe-mv", costConfirmed: true, payload: buildMotionPayload("vibe-mv", { ...initialMotionFields("vibe-mv"), audio_media_id: "45" }) });
+    expect(f.submit).toHaveBeenCalledOnce();
+    expect(f.jobs()[0]).toMatchObject({ state: "rejected", kind: "video" });
+    expect(f.jobs()[0]?.providerId).toBeUndefined();
+    expect(f.manager.getSnapshot().error).toContain("오디오를 확인하지 못해 영상 생성 요청을 보내지 않았어요.");
+  });
+  it("뮤직비디오의 확인된 접수만 조회한 뒤 영상 원본을 보관한다", async () => {
+    const f = fixture();
+    const payload = buildMotionPayload("vibe-mv", { ...initialMotionFields("vibe-mv"), audio_media_id: "45", image_references: '[{"img_id":123}]' });
+    await f.manager.initialize();
+    await f.manager.start({ operation: "vibe-mv", costConfirmed: true, payload });
+    const job = f.jobs()[0]; if (!job) throw new Error("저장된 기록이 없어요.");
+    expect(job).toMatchObject({ operation: "vibe-mv", kind: "video", state: "queued", payload });
+    await f.manager.refresh(job.id); await f.manager.collect(job.id);
+    expect(f.jobs()[0]).toMatchObject({ state: "completed", artifact: { mime: "video/mp4" } });
+    expect(f.submit).toHaveBeenCalledOnce();
+  });
   it("POST 전에 접수 불명 기록을 읽어 확인하고 키는 저장하지 않는다", async () => {
     const f = fixture();
     f.submit.mockImplementationOnce(async () => {

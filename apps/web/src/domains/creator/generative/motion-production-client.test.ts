@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeMotionImage, downloadMotionArtifact, parseMotionCatalog, readMotionCatalog, readMotionTask, submitMotionRequest, validateMotionArtifact } from "./motion-production-client";
-import { buildMotionPayload, initialMotionFields, motionJobSchema, motionScope, motionInputFingerprint, motionResourceIdSchema, validatedMotionPayload } from "./motion-production-contract";
+import { buildMotionPayload, initialMotionFields, motionJobSchema, motionScope, motionInputFingerprint, motionResourceIdSchema, prepareMotionUpload, validatedMotionPayload } from "./motion-production-contract";
 
 const mocks = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), rawPost: vi.fn() }));
 vi.mock("@/platform/api", () => ({ apiPath: (path: string) => "/api" + path, api: { post: mocks.post, get: mocks.get, raw: { post: mocks.rawPost } } }));
@@ -53,6 +53,8 @@ describe("사용자 키를 사용하는 제한된 미디어 API", () => {
   });
   it("영역 찾기를 포함한 유료 작업은 명시적 비용 확인 없이는 보내지 않는다", async () => {
     await expect(submitMotionRequest("select-mask", { video_media_id: 123, keyframe_id: 0 }, "fixture", signal())).rejects.toThrow("비용");
+    await expect(submitMotionRequest("vibe-mv", { audio_media_id: 123 }, "fixture", signal())).rejects.toThrow("비용");
+    await expect(submitMotionRequest("real-estate-agent", {}, "fixture", signal())).rejects.toThrow("비용");
     await expect(submitMotionRequest("text-to-video", payload(), "fixture", signal())).rejects.toThrow("비용");
     expect(mocks.post).not.toHaveBeenCalled();
     mocks.post.mockResolvedValueOnce({ kind: "data", data: {}, traceId: "verify-trace" });
@@ -124,6 +126,36 @@ describe("이미지 원본의 실제 해독", () => {
 });
 
 describe("제작 입력과 저장 기록", () => {
+  it("배열에 원본을 추가할 때 각 계약의 숫자·문자열 형식과 기존 항목을 보존한다", () => {
+    const largest = "18446744073709551615";
+    expect(prepareMotionUpload("image-template", "img_ids", '["12"]')(largest)).toBe('["12","18446744073709551615"]');
+    expect(prepareMotionUpload("video-template", "img_ids", "[12]")("34")).toBe("[12,34]");
+    expect(() => prepareMotionUpload("video-template", "img_ids", "[12]")(largest)).toThrow();
+    expect(() => prepareMotionUpload("video-template", "img_ids", "[9007199254740993]")).toThrow();
+    expect(() => prepareMotionUpload("reference-to-video", "image_references", "[잘못된 JSON")).toThrow();
+    const references = prepareMotionUpload("reference-to-video", "image_references", '[{"img_id":1,"ref_name":"첫장","type":"subject"}]')("2");
+    expect(JSON.parse(references)).toEqual([{ img_id: 1, ref_name: "첫장", type: "subject" }, { img_id: 2 }]);
+    expect(() => prepareMotionUpload("vibe-mv", "audio_media_id", "")(largest)).toThrow();
+    expect(() => prepareMotionUpload("vibe-mv", "image_references", '[{"img_id":1}]')).toThrow();
+  });
+  it("타임코드 객체만 원장에 저장하며 음악 길이·문자 수·요청 크기 제한을 지킨다", () => {
+    const fields = { ...initialMotionFields("vibe-mv"), audio_media_id: "12" };
+    const video = buildMotionPayload("vibe-mv", fields);
+    expect(video).toEqual({ audio_media_id: 12, quality: "720p", aspect_ratio: "16:9", caption_switch: false, lip_sync_switch: false });
+    for (const lyric_timestamp of [
+      [], JSON.stringify({ words: [{ word: "밤", start: 0, end: 1 }] }),
+      { words: [{ word: "밤", start: 0, end: 360.1 }] }, { words: [{ word: "밤", start: 2, end: 2 }] },
+      { words: [{ word: "밤".repeat(5000), start: 0, end: 1 }] }, { words: [{ word: "밤", start: 0, end: 1, apiKey: "금지" }] },
+    ]) expect(() => validatedMotionPayload("vibe-mv", { ...video, lyric_timestamp })).toThrow();
+    const words = Array.from({ length: 800 }, (_, i) => ({ word: "밤", start: i / 10, end: (i + 1) / 10 }));
+    const payload = validatedMotionPayload("vibe-mv", { ...video, lyric_timestamp: { words } });
+    expect(JSON.stringify(payload).length).toBeGreaterThan(24_000);
+    expect(motionJobSchema.safeParse({ id: crypto.randomUUID(), scope: motionScope("owner", "project", "fixture"), operation: "vibe-mv", kind: "video",
+      payload, fingerprint: motionInputFingerprint("vibe-mv", payload), state: "queued", providerId: "78", createdAt: "2026-12-10T00:00:00.000Z", updatedAt: "2026-12-10T00:00:00.000Z" }).success).toBe(true);
+    const tooLarge = Array.from({ length: 1400 }, (_, i) => ({ word: "밤밤", start: i / 10, end: (i + 1) / 10 }));
+    expect(() => validatedMotionPayload("vibe-mv", { ...video, lyric_timestamp: { words: tooLarge }, lyric_text: "밤".repeat(5000) })).toThrow();
+    expect(() => validatedMotionPayload("real-estate-agent", { agent_id: 1 })).toThrow();
+  });
   it("숫자 입력은 정밀도 손실 없이 양식에서 검증한다", () => {
     expect(() => buildMotionPayload("image-to-video", { ...initialMotionFields("image-to-video"), prompt: "걷기", img_id: "9007199254740992" })).toThrow();
     expect(() => buildMotionPayload("image-to-video", { ...initialMotionFields("image-to-video"), prompt: "걷기", img_id: "1e3" })).toThrow();
