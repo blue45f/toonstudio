@@ -29,6 +29,14 @@ function domLocator(resolve: () => HTMLElement[], timings: { operation: string; 
     first: () => next(() => resolve().slice(0, 1)),
     nth: (index: number) => next(() => resolve().slice(index, index + 1)),
     count: async () => resolve().length,
+    isVisible: async () => resolve().some(isDomControlVisible),
+    or: (other: Locator) => next(() => [
+      ...new Set([...resolve(), ...(other as Locator & { readDomForTest(): HTMLElement[] }).readDomForTest()]),
+    ]),
+    readDomForTest: resolve,
+    getByRole: (role: string, { name }: { name: RegExp }) => next(() => resolve().flatMap(element =>
+      role === "button" ? [...element.querySelectorAll<HTMLButtonElement>("button")].filter(button => name.test(button.textContent ?? "")) : [],
+    )),
     waitFor: async (options: { timeout?: number }) => {
       if (options.timeout !== undefined) timings.push({ operation: "wait", timeout: options.timeout });
       if (resolve().length === 0) throw new Error("표시할 대상이 없습니다");
@@ -350,6 +358,30 @@ describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
     await expect(runStudioClarityAction(page, "windows", 1_000)).rejects.toThrow("기한");
     expect(state.projectOpens).toBe(0);
     expect(state.selectedImage).toBe(true);
+  });
+
+  it("닫혀 있지만 마운트된 레이어 탭을 누르지 않고 작업 패널을 연다", async () => {
+    document.body.innerHTML = `
+      <button data-studio-clarity-layers-btn="true">레이어 열기</button>
+      <section id="retained-inspector" inert>
+        <nav data-testid="studio-inspector-navigator">
+          <button data-studio-inspector-primary-tab="layers" aria-selected="true">레이어</button>
+        </nav>
+      </section>`;
+    const inspector = document.getElementById("retained-inspector");
+    const open = vi.fn(() => inspector?.removeAttribute("inert"));
+    const tabClick = vi.fn();
+    document.querySelector('[data-studio-clarity-layers-btn]')!.addEventListener("click", open);
+    document.querySelector('[data-studio-inspector-primary-tab]')!.addEventListener("click", tabClick);
+    const locator = (selector: string) => domLocator(() => [...document.querySelectorAll<HTMLElement>(selector)], []);
+    const page = {
+      locator,
+      getByTestId: (name: string) => locator(`[data-testid="${name}"]`),
+    } as unknown as Page;
+    await openStudioLayerNavigator(page);
+    expect(open).toHaveBeenCalledOnce();
+    expect(tabClick).not.toHaveBeenCalled();
+    expect(inspector?.hasAttribute("inert")).toBe(false);
   });
 
   it.each([

@@ -236,11 +236,13 @@ export async function openStudioLayerNavigator(page: Page, timeoutMs?: number): 
     }
     return milliseconds;
   };
-  const splitPane = page.locator('[data-studio-inspector-layers-split="true"]').filter({ visible: true });
-  const layers = page.getByTestId("studio-inspector-navigator")
-    .locator('[data-studio-inspector-primary-tab="layers"]').filter({ visible: true });
-  const selectedTab = page.getByTestId("studio-inspector-navigator")
-    .locator('[data-studio-inspector-primary-tab="layers"][aria-selected="true"]').filter({ visible: true });
+  // The closed mobile inspector can stay mounted for an in-flight color session.
+  // Offscreen visibility does not make an inert navigator interactive.
+  const interactive = ":not([inert], [inert] *)";
+  const splitPane = page.locator('[data-studio-inspector-layers-split="true"]' + interactive).filter({ visible: true });
+  const navigator = page.getByTestId("studio-inspector-navigator");
+  const layers = navigator.locator('[data-studio-inspector-primary-tab="layers"]' + interactive).filter({ visible: true });
+  const selectedTab = navigator.locator('[data-studio-inspector-primary-tab="layers"][aria-selected="true"]' + interactive).filter({ visible: true });
   const openLayers = splitPane.or(selectedTab).first();
   // 이미 열린 목록은 대기나 클릭 없이 성공하며, 실제 조작부터 준비 기한을 적용한다.
   if (await openLayers.isVisible()) return;
@@ -269,7 +271,7 @@ export async function openStudioLayerNavigator(page: Page, timeoutMs?: number): 
 
 /** 지정한 레이어를 트리 키보드로 선택하고 촬영 전에 탐색기 표시 상태를 복원한다. */
 export async function selectStudioLayerThroughNavigator(page: Page, layerId: string): Promise<void> {
-  const row = page.locator(`[id=${JSON.stringify(`studio-layer-${layerId}`)}]`);
+  const row = page.locator(`[id=${JSON.stringify(`studio-layer-${layerId}`)}]:not([inert], [inert] *)`);
   const pane = page.locator("#studio-drawing-clarity-panel-layers");
   const wasOpen = await pane.isVisible();
   if (!await row.isVisible()) await openStudioLayerNavigator(page);
