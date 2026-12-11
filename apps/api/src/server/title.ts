@@ -8,6 +8,7 @@ import {
   getTitle,
   originalOf,
 } from "../../../../packages/core/src/catalog/catalog-store";
+import { canonicalCatalogSlug } from "../../../../packages/core/src/public-share-path";
 import { isDatabaseAvailabilityError } from "../platform/http/database-availability";
 import { db, reviewLikes, reviews, users } from "../platform/database";
 import { loadTitleEpisodeEntries, withTitleEpisodes } from "../modules/catalog/title-episodes";
@@ -87,7 +88,7 @@ export function getTitleStaticParams() {
 }
 
 export function getTitleSitemapEntries(baseUrl: string) {
-  return TITLES.map((title) => ({
+  return TITLES.filter((title) => canonicalCatalogSlug(title.slug) === title.slug).map((title) => ({
     url: `${baseUrl}/title/${title.slug}`,
     changeFrequency: "weekly" as const,
     priority: 0.5,

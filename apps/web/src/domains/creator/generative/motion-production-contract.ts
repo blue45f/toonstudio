@@ -114,7 +114,7 @@ export function initialMotionFields(id: MotionOperation): Record<string, string>
   return Object.fromEntries(motionOperation(id).fields.map((field) => [field.name, field.initial ?? (field.type === "boolean" ? "false" : "")]));
 }
 const safeId = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
-const referenceName = z.string().regex(/^[^\s@\u0000]+$/u).refine((name) => Array.from(name).length <= 64).optional();
+const referenceName = z.string().regex(/^[^\s@]+$/u).refine((name) => !name.includes("\u0000") && Array.from(name).length <= 64).optional();
 const imageList = z.array(z.object({ img_id: safeId, ref_name: referenceName, type: z.enum(["subject", "background"]).optional() }).strict()).min(1).max(10);
 const videoList = z.array(z.object({ video_media_id: safeId.optional(), source_video_id: safeId.optional(), ref_name: referenceName }).strict()
   .refine((item) => Boolean(item.video_media_id) !== Boolean(item.source_video_id))).min(1).max(2);
@@ -133,6 +133,21 @@ const timedLyrics = z.object({ words: z.array(z.object({
   }
   return true;
 });
+/** 미리듣기와 전송이 같은 단어 시간 규칙을 사용한다. 미완성 입력은 로컬에서만 처리한다. */
+export function motionMusicCaptions(plain: string, timing: string) {
+  const time = (second: number) => new Date(Math.round(second * 1000)).toISOString().slice(11, 23);
+  const escapeCue = (text: string) => text.replace(/\s+/gu, " ").trim().replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  let words: z.infer<typeof timedLyrics>["words"] = [];
+  if (timing.trim() && timing.length <= 65_536) {
+    try { words = timedLyrics.parse(JSON.parse(timing)).words; }
+    catch { /* 입력 중에는 일반 가사를 표시하고 제출 전에 다시 검사한다. */ }
+  }
+  if (!words.length && plain.trim()) words = [{ word: plain, start: 0, end: 360 }];
+  const cues = words.map(({ word, start, end }) => time(start) + " --> " + time(end) + "\n" + escapeCue(word));
+  const text = words.map(({ word }) => word).join(" ");
+  const vtt = "WEBVTT\n\n" + cues.join("\n\n") + "\n";
+  return { text, src: "data:text/vtt;charset=utf-8," + encodeURIComponent(new TextDecoder().decode(new TextEncoder().encode(vtt))) };
+}
 function parseUploadList(operation: MotionOperation, name: string, parsed: unknown) {
   if (name === "img_ids") return z.array(operation === "image-template" ? motionResourceIdSchema : safeId).min(1).max(16).parse(parsed);
   if (operation === "vibe-mv") return musicImageList.parse(parsed);

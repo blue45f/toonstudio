@@ -44,6 +44,7 @@ import { getInsightsData } from "../apps/web/src/shared/lib/server/insights";
 import { getRankingData } from "../apps/web/src/shared/lib/server/ranking-service";
 import { GENRES, WEEK_DAYS } from "../apps/web/src/shared/lib/taxonomy";
 import { kstDayOfWeek } from "../apps/web/src/shared/lib/utils";
+import { canonicalCatalogSlug } from "../packages/core/src/public-share-path";
 
 import {
   computeInputsDigest,
@@ -62,6 +63,8 @@ const STATIC_CATALOG_GENERATOR_ID = "static-catalog";
 
 export const CATALOG_INPUT_SCRIPT_PATHS: readonly string[] = [
   "scripts/build-static-catalog.ts",
+  "packages/core/src/public-share-path.ts",
+  "packages/core/src/catalog/catalog-store.ts",
   "scripts/news-gen.ts",
   "scripts/lib/static-gen-cache.mjs",
   "apps/web/src/shared/lib/catalog-research.ts",
@@ -448,7 +451,7 @@ export async function runStaticCatalogBuild(
   const sourceBytes = readFileSync(srcGz);
   const sourceMetadata: unknown = JSON.parse(gunzipSync(sourceBytes).toString("utf8"));
   const sourceHash = createHash("sha256").update(sourceBytes).digest("hex").slice(0, 16);
-  writeJson("research-index.json", buildResearchSnapshot(titles, sourceMetadata, sourceHash));
+  writeJson("research-index.json", buildResearchSnapshot(TITLES, sourceMetadata, sourceHash));
   const { files: detailShards, entryCount: detailEntryCount } = buildDetailShards(TITLES, relatedFile);
   let detailBytes = 0;
   detailShards.forEach((shard, bucket) => {
@@ -556,13 +559,26 @@ function writeChunkedSitemaps(
   }
 }
 
+// 높은 순위의 판본이 차지하던 자리에 대표작을 한 번만 싣는다.
+// 대표작 자체가 공개·평점 조건을 통과하지 못하면 다른 판본을 통해 끼워 넣지 않는다.
+export function selectSitemapTitleSlugs(eligible: readonly Pick<Title, "slug">[], limit: number): string[] {
+  const allowed = new Set(eligible.map((title) => title.slug));
+  const result = new Set<string>();
+  for (const title of eligible) {
+    if (result.size >= limit) break;
+    const slug = canonicalCatalogSlug(title.slug);
+    if (allowed.has(slug)) result.add(slug);
+  }
+  return [...result];
+}
+
 function writeSitemap(publicDir: string, log: (line: string) => void): void {
   // thin-content 방지를 위해 평점 참여가 있는 비성인 작품 중 조회수 상위 15,000편만 노출한다.
-  const titleUrls = TITLES
+  const eligible = TITLES
     .filter((title) => title.ageRating !== "19" && title.stats.ratingCount > 0)
-    .sort((a, b) => b.stats.views - a.stats.views)
-    .slice(0, 15_000)
-    .map((title) => `${SEO_BASE_URL}/title/${encodeURIComponent(title.slug)}`);
+    .sort((a, b) => b.stats.views - a.stats.views);
+  const titleUrls = selectSitemapTitleSlugs(eligible, 15_000)
+    .map((slug) => `${SEO_BASE_URL}/title/${encodeURIComponent(slug)}`);
 
   const authorUrls = getAuthorDirectory(Number.MAX_SAFE_INTEGER).authors
     .filter((author) => author.name !== "미상" && author.workCount > 0)

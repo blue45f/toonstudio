@@ -24,6 +24,15 @@ describe("resolveSeoRoutePolicy", () => {
     });
   });
 
+  it.each(["mb-C000079357", "mb-C000079359", "rd-505107661"])("판본별 %s 상세만 같은 대표 주소를 사용한다", (slug) => {
+    expect(resolveSeoRoutePolicy(`/title/${slug}/?ref=catalog`)).toEqual({
+      canonicalPath: "/title/rd-505107661", robots: INDEX_ROBOTS, indexable: true,
+    });
+    const episode = `/title/${slug}/read/3`;
+    expect(resolveSeoRoutePolicy(episode).canonicalPath).toBe(episode);
+    expect(resolveSeoRoutePolicy(`/title/${slug}0`).canonicalPath).toBe(`/title/${slug}0`);
+  });
+
   it("canonicalizes historical aliases before deciding indexability", () => {
     expect(resolveSeoRoutePolicy("/shaper")).toEqual({
       canonicalPath: "/studio/assets/characters/new",
