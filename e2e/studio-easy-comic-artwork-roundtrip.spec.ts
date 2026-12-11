@@ -343,6 +343,7 @@ test("쉬운 웹툰의 저장·컷 원고 왕복·재열기에서 픽셀과 원�
     expect((await handoff(page, resultId)).status).toBe("pending");
     await page.getByTestId("easy-comic-apply-artwork").click();
     await expect(page.getByTestId("easy-comic-incoming-artwork")).toHaveCount(0); await comicReady(page);
+    expect(new URL(page.url()).searchParams.get("panel")).toBe(sourcePanel.id);
     const applied = await project(page, projectId);
     expect(applied.appliedHandoffIds).toEqual([resultId]); expect((await handoff(page, resultId)).status).toBe("applied");
     expect(applied.project.characters).toEqual(before.project.characters);

@@ -21,7 +21,7 @@ export function EasyComicProjectControls({ controller, state, locked: externalBu
 }) {
   const bt = useBilingual("EasyComicProjectControls");
   const navigate = useNavigate();
-  const [search] = useSearchParams();
+  const [search, setSearch] = useSearchParams();
   const resultId = search.get("project") === state.project.id ? search.get("result") : null;
   const actorId = controller.actorId;
   const [incoming, setIncoming] = useState<Incoming | null>(null);
@@ -90,9 +90,19 @@ export function EasyComicProjectControls({ controller, state, locked: externalBu
       <p className="text-xs text-fg-2">{bt("원본 컷의 그림만 바뀌며 대사·출연진·다른 컷은 유지돼요.", "Only the source panel artwork changes. Dialogue, cast, and other panels are preserved.")}</p>
       <a className={BUTTON} href={easyComicAssetDataUrl(incoming.asset)} download={`${incoming.asset.id}.png`}>{bt("반환 그림 다운로드", "Download returned artwork")}</a>
       <button type="button" data-testid="easy-comic-apply-artwork" className={BUTTON} disabled={locked || state.error === "conflict"} onClick={() => void run(async () => {
+        // 그림을 읽는 동안 편집기가 다시 마운트되므로, 적용을 요청한 컷을 주소에도 남긴다.
+        const panelId = incoming.packet.origin.panelId;
+        const index = state.project.panels.findIndex(panel => panel.id === panelId);
+        if (index >= 0 && search.get("project") === state.project.id) {
+          onSelectPanel(index);
+          if (search.get("panel") !== panelId) {
+            const next = new URLSearchParams(search);
+            next.set("panel", panelId);
+            setSearch(next, { replace: true });
+          }
+        }
         const acknowledged = await controller.applyArtwork(incoming.packet.id, state.project);
         if (!active.current || !controller.isActive()) return;
-        onSelectPanel(state.project.panels.findIndex(panel => panel.id === incoming.packet.origin.panelId));
         setIncoming(null);
         setNotice(acknowledged ? bt("그림을 원본 컷에 적용하고 저장했어요.", "Artwork applied to the original panel and saved.")
           : bt("원본 컷과 적용 기록은 저장했어요. 전송 목록 갱신은 완료하지 못했어요.", "The panel and receipt were saved, but the transfer queue was not updated."));
