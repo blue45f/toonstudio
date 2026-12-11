@@ -455,7 +455,7 @@ export function assembleStoryToComic(input: AssembleStoryInput): EasyComicProjec
     || (input.premise.trim() ? input.premise.trim().slice(0, 26) : "오늘의 3분 웹툰");
 
   const project: EasyComicProject = {
-    id: `easy-comic-${input.formatId}`,
+    id: `easy-comic-${crypto.randomUUID()}`,
     title: cleanTitle,
     premise: input.premise.trim() || "마감 직전 단골 카페에서 벌어진 3분 웹툰 아이디어 회의",
     genre: input.genre,
@@ -601,13 +601,13 @@ const STRIP_GAP = 16;
 const STRIP_HEADER_H = 54;
 
 /** 모든 컷을 세로 스트립 한 장의 통합 SVG로 조립한다. */
-export function renderComicStripSvg(project: EasyComicProject): string {
+export function renderComicStripSvg(project: EasyComicProject, assetDataUrls: Readonly<Record<string, string>> = {}): string {
   const format = getEasyComicFormat(project.formatId);
   const totalWidth = format.panelWidth + STRIP_PAD * 2;
   const totalHeight = STRIP_HEADER_H + project.panels.length * (format.panelHeight + STRIP_GAP) + STRIP_PAD;
 
   const panelGroups = project.panels.map((panel, index) => {
-    const svg = renderComicPanelSvg(panel, project.characters, project.formatId, index + 1);
+    const svg = renderComicPanelSvg(panel, project.characters, project.formatId, index + 1, { assetDataUrls });
     const inner = svg.replace(/^<svg[^>]*>/u, "").replace(/<\/svg>$/u, "");
     const y = STRIP_HEADER_H + index * (format.panelHeight + STRIP_GAP);
     return `<g transform="translate(${STRIP_PAD} ${y})">${inner}</g>`;
@@ -624,8 +624,8 @@ export function renderComicStripSvg(project: EasyComicProject): string {
 }
 
 /** 클라이언트 브라우저에서 세로 스트립 PNG Blob을 렌더링해 다운로드할 수 있게 반환한다. */
-export async function renderComicStripPngBlob(project: EasyComicProject): Promise<Blob> {
-  const stripSvg = renderComicStripSvg(project);
+export async function renderComicStripPngBlob(project: EasyComicProject, assetDataUrls: Readonly<Record<string, string>> = {}): Promise<Blob> {
+  const stripSvg = renderComicStripSvg(project, assetDataUrls);
   if (typeof document === "undefined" || typeof Image === "undefined") {
     return new Blob([stripSvg], { type: "image/svg+xml;charset=utf-8" });
   }

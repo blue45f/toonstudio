@@ -1,7 +1,7 @@
 /**
- * AI 보조·생성 서비스 9종 상호 비교 벤치마크 데이터 (`/about/technology/ai-benchmarks`).
+ * AI 보조·생성 서비스 8종 상호 비교 벤치마크 데이터 (`/about/technology/ai-benchmarks`).
  *
- * - 기본 프리셋은 실제 웹툰·이미지 AI 도구 4종(Tooning Plus AI vs Gentoon vs Plotr AI vs Adobe Firefly)을 대조한다.
+ * - 기본 프리셋은 실제 웹툰·이미지 AI 도구 4종(Tooning Plus AI vs Gentoon vs Clip Studio AI Assist vs Adobe Firefly)을 대조한다.
  * - Tripo / Meshy는 일반 사용자 유료 AI가 아닌 오프라인 내부 3D 에셋 공장 전용 엔진으로 경계를 명시한다.
  * - ToonStudio는 선택 가능한 자체 포지션 피어로 분리한다.
  */
@@ -19,12 +19,12 @@ export const AI_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     en: "AI ASSIST & GENERATION · PEER-TO-PEER BENCHMARK",
   },
   title: {
-    ko: "웹툰·창작 AI 보조·생성 서비스 9종 상호 비교",
-    en: "9 Webtoon & Creative AI Assist Services Peer-to-Peer Benchmark",
+    ko: "웹툰·창작 AI 보조·생성 서비스 8종 상호 비교",
+    en: "8 Webtoon & Creative AI Assist Services Peer-to-Peer Benchmark",
   },
   subtitle: {
-    ko: "Tooning Plus AI, Gentoon, Plotr AI, Clip Studio AI Assist, Adobe Firefly, Midjourney / Niji, ComfyUI / ControlNet, Tripo / Meshy를 8개 웹툰 실무 축으로 직접 대조합니다.",
-    en: "Contrast Tooning Plus AI, Gentoon, Plotr AI, Clip Studio AI Assist, Adobe Firefly, Midjourney / Niji, ComfyUI / ControlNet and Tripo / Meshy across 8 production axes.",
+    ko: "Tooning Plus AI, Gentoon, Clip Studio AI Assist, Adobe Firefly, Midjourney / Niji, ComfyUI / ControlNet, Tripo / Meshy를 8개 웹툰 실무 축으로 직접 대조합니다.",
+    en: "Contrast Tooning Plus AI, Gentoon, Clip Studio AI Assist, Adobe Firefly, Midjourney / Niji, ComfyUI / ControlNet and Tripo / Meshy across 8 production axes.",
   },
   honestyBannerTitle: {
     ko: "공개 스펙 편집 지수 · 내부 3D 공장 분리 및 Current/Target 경계",
@@ -100,8 +100,8 @@ export const AI_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "webtoon-core-four",
       label: { ko: "웹툰·상업 AI 핵심 4종", en: "Webtoon & Commercial 4" },
-      description: { ko: "Tooning AI · Gentoon · Plotr AI · Firefly", en: "Tooning AI · Gentoon · Plotr AI · Firefly" },
-      serviceIds: ["tooning-plus-ai", "gentoon", "plotr-ai", "adobe-firefly"],
+      description: { ko: "Tooning AI · Gentoon · CSP Assist · Firefly", en: "Tooning AI · Gentoon · CSP Assist · Firefly" },
+      serviceIds: ["tooning-plus-ai", "gentoon", "clip-studio-ai", "adobe-firefly"],
     },
     {
       id: "image-control-trio",
@@ -198,19 +198,6 @@ export const AI_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       evidencePaths: [
         "apps/web/src/domains/creator/delivery-pack/rights-bom-validator.ts",
         "apps/web/src/domains/creator/ai/assist/assist-creator-model-router.ts",
-      ],
-    },
-    {
-      id: "insight-webtoon-staging",
-      sourceService: "Tooning Plus AI · Plotr AI",
-      title: { ko: "세로 웹툰 시선 동선과 3D-2D 광원 동기화 결합", en: "Vertical Eyeflow Geometry & 3D-to-2D Light Sync" },
-      takeaway: {
-        ko: "컷 흐름 진단(시선 기하)과 3D 배경 조명을 2D 캐릭터 명암으로 옮기는 광원 동기화를 결정적 수학 모델로 내재화했습니다.",
-        en: "Built deterministic eyeflow geometry diagnostics and 3D-to-2D character light synchronization directly inside the studio.",
-      },
-      evidencePaths: [
-        "apps/web/src/domains/creator/eyeflow/studio-eyeflow-geometry.ts",
-        "apps/web/src/domains/creator/bg3d/studio-bg3d-2d-character-light-sync.ts",
       ],
     },
     {

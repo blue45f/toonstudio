@@ -13,9 +13,9 @@ import {
 
 describe("exact resume source authority", () => {
   const ready = { sourceHydrated: true, sourceHydrationPending: false, remoteSource: false,
-    autosaveChecked: true, hasAutosave: false, localDocumentLocked: false };
+    localRecoveryReady: true, localDocumentLocked: false };
   it.each([
-    { autosaveChecked: false }, { hasAutosave: true }, { localDocumentLocked: true },
+    { localRecoveryReady: false }, { localDocumentLocked: true },
     { sourceHydrated: false }, { sourceHydrationPending: true },
   ])("keeps local resume pending while source/recovery is unresolved: %j", (pending) => {
     expect(studioExactResumeSourceReady({ ...ready, ...pending })).toBe(false);
@@ -23,7 +23,7 @@ describe("exact resume source authority", () => {
   });
   it("allows a hydrated read-only server document without granting edits or consuming a pending source", () => {
     expect(studioExactResumeSourceReady({ ...ready, remoteSource: true, localDocumentLocked: true,
-      autosaveChecked: false })).toBe(true);
+      localRecoveryReady: false })).toBe(true);
     expect(studioExactResumeSourceReady({ ...ready, remoteSource: true, sourceHydrationPending: true })).toBe(false);
   });
 });

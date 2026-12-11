@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { readFile } from "node:fs/promises";
 
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
@@ -145,6 +146,65 @@ test("실제 screenshot의 애니메이션 종료로 높이가 줄어도 처음�
   expect(coverage.discardedAttempts[0]?.phase).toBe("screenshot");
   expect(coverage.tiles).toHaveLength(3);
   await expectCompleteCoverage(info, coverage);
+});
+
+async function installAnchoredGrowth(page: Page, repeat: boolean): Promise<void> {
+  await installDocument(page);
+  await page.evaluate((shouldRepeat) => {
+    const sheet = document.getElementById("sheet");
+    const heading = document.getElementById("heading");
+    if (!sheet || !heading) throw new Error("검증 문서가 없습니다.");
+    document.documentElement.style.overflowAnchor = "auto";
+    document.body.style.overflowAnchor = "auto";
+    const spacer = document.createElement("div");
+    spacer.style.overflowAnchor = "none";
+    sheet.before(spacer);
+    heading.insertAdjacentHTML("afterend", '<p style="height:360px">스크롤 기준 내용</p>'.repeat(12));
+    scrollTo({ top: 350, behavior: "instant" });
+    let armed = true;
+    addEventListener("scroll", () => {
+      if (scrollY === 0 && shouldRepeat) armed = true;
+      if (!armed || scrollY < 740) return;
+      armed = false;
+      // Playwright가 촬영 중 애니메이션을 끝내면 화면 위가 늘어나 브라우저가 스크롤을 보정한다.
+      const animation = sheet.animate([{ opacity: 1 }, { opacity: 0.99 }], { duration: 60_000 });
+      animation.onfinish = () => { spacer.style.height = `${spacer.offsetHeight + 22}px`; };
+    });
+  }, repeat);
+}
+
+test("촬영 중 문서가 늘어나 스크롤이 밀리면 해당 시도의 JPEG를 폐기하고 다시 기록한다", async ({ page }, info) => {
+  await installAnchoredGrowth(page, false);
+  await capturePageEvidence(page, info, "anchored-growth");
+  const coverage = getCoverage(info, "anchored-growth");
+  expect(coverage.height).toBe(5122);
+  expect(coverage.restartCount).toBe(1);
+  expect(coverage.successfulAttempt).toBe(2);
+  expect(coverage.shrankDuringCapture).toBe(false);
+  expect(coverage.discardedAttempts).toMatchObject([{
+    attempt: 1,
+    reason: "frame-changed",
+    phase: "screenshot",
+    before: { x: 0, y: 740, width: 390, height: 900, documentHeight: 5100 },
+    after: { x: 0, y: 762, width: 390, height: 900, documentHeight: 5122 },
+    files: ["anchored-growth-attempt-1-part-001.jpg", "anchored-growth-attempt-1-part-002.jpg"],
+  }]);
+  expect(coverage.tiles.every((tile) => tile.file.includes("-attempt-2-"))).toBe(true);
+  await expectCompleteCoverage(info, coverage);
+  expect(await page.evaluate(() => scrollY)).toBe(350);
+});
+
+test("촬영할 때마다 스크롤이 밀리면 재시작 상한에서 완료 기록 없이 실패한다", async ({ page }, info) => {
+  await installAnchoredGrowth(page, true);
+  await expect(capturePageEvidence(page, info, "repeated-anchor")).rejects.toThrow("3회 재시작 후 화면 기록을 중단");
+  expect(info.attachments.some((attachment) => attachment.name === "repeated-anchor-coverage")).toBe(false);
+  const body = info.attachments.find((attachment) => attachment.name === "repeated-anchor-capture-failure")?.body;
+  if (!body) throw new Error("중단된 캡처의 진단 기록이 없습니다.");
+  const failure = JSON.parse(body.toString());
+  expect(failure).toMatchObject({ status: "incomplete", reason: "repeated-capture-instability" });
+  expect(failure.discardedAttempts.map(({ attempt, reason }: { attempt: number; reason: string }) => [attempt, reason]))
+    .toEqual([[1, "frame-changed"], [2, "frame-changed"], [3, "frame-changed"], [4, "frame-changed"]]);
+  expect(await page.evaluate(() => scrollY)).toBe(350);
 });
 
 test("문서가 계속 줄면 재시작 상한에서 실패하고 완료 기록을 만들지 않는다", async ({ page }, info) => {

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { runStoryImagePool, storyImageParallelism } from "./story-image-pool";
+import { describe, expect, it, vi } from "vitest";
 import { createPlotrDocumentFromTemplate } from "./plotr-device-store";
 import { buildStoryAssetImageRequest, buildStoryCutImageRequest, storyImageFingerprint } from "./story-image-generation";
 import { isStoryRasterDataUrl } from "./story-image-model";
@@ -55,5 +56,32 @@ describe("스토리 이미지 입력과 원본 검증", () => {
     const doc = fixture(); const cut = doc.cuts[0]; if (!cut) throw new Error("fixture");
     const request = buildStoryCutImageRequest({ ...doc, cuts: [{ ...cut, id: "target", referencedAssetIds: [] }, { ...cut, id: "source-a", generatedImage: image }, { ...cut, id: "source-b", generatedImage: image }] }, "target", { referenceCutIds: ["source-b", "source-a"] });
     expect(request.references.map((reference) => reference.referenceId)).toEqual(["source-source-b", "source-source-a"]);
+  });
+});
+
+describe("기기 메모리에 따른 이미지 생성 대기열", () => {
+  it("잘못된 값이나 지원하지 않는 기기는 기존 상한을 유지한다", () => {
+    expect([undefined, null, -1, 0, NaN, "2"].map(storyImageParallelism)).toEqual([3, 3, 3, 3, 3, 3]);
+  });
+
+  it.each([[1, 1], [2, 1], [4, 2], [8, 3]] as const)("메모리 %i GiB에서 병렬 작업 수를 %i개로 제한하고 중지 뒤에는 다음 요청을 보내지 않는다", async (deviceMemory, expected) => {
+    vi.stubGlobal("navigator", { deviceMemory });
+    try {
+      const started: number[] = [];
+      const controller = new AbortController();
+      const pending = runStoryImagePool([1, 2, 3, 4], async (id) => {
+        started.push(id);
+        await Promise.resolve();
+      }, controller.signal);
+      expect(started).toHaveLength(expected);
+      controller.abort();
+      await pending;
+      expect(started).toHaveLength(expected);
+      const complete: number[] = [];
+      await runStoryImagePool([1, 2, 3, 4], async (id) => { complete.push(id); }, new AbortController().signal);
+      expect(complete).toEqual([1, 2, 3, 4]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

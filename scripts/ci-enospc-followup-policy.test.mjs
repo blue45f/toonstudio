@@ -13,7 +13,7 @@ for (const [workflow, jobId, timeout, runner = "ubuntu-24.04"] of [
   ["studio-finishing-quality", "quality-static", 120],
   ["studio-finishing-quality", "finishing-quality", 60],
   ["feedback-community-validation", "feedback-community", 150, "ubuntu-latest"],
-  ["kmas-reference-library", "references", 20, "ubuntu-latest"],
+  ["kmas-reference-library", "references", 20],
   ["non-studio-experience-quality", "non-studio-quality", 45],
   ["main-full-qa-studio", "studio-audit", 240],
 ]) {
@@ -55,6 +55,14 @@ for (const [workflow, jobId, timeout, runner = "ubuntu-24.04"] of [
     if (workflow !== "feedback-community-validation") assert.doesNotMatch(read(workflow), /continue-on-error/u);
   });
 }
+test("KMAS는 Chromium 시스템 의존성을 설치하고 실제 경로 검사를 실행한다", () => {
+  const steps = parse(read("kmas-reference-library")).jobs.references.steps;
+  const install = steps.findIndex((step) => step.run === "pnpm exec playwright install --with-deps chromium");
+  const browser = steps.findIndex((step) => step.run === "pnpm exec playwright test --config config/playwright/playwright.references.config.ts");
+  assert(install >= 0 && install < browser);
+  assert.equal(steps[install].if, undefined);
+  assert.equal(steps[browser].if, undefined);
+});
 test("전체 진단은 실제 PostgreSQL·Rust·전체 시험과 성능 입력을 유지한다", () => {
   const job = parse(read("full-test-diagnostic")).jobs["full-test"];
   assert.equal(job.services.postgres.image, "postgres:16-alpine");

@@ -25,3 +25,13 @@ third_party/
 worktrees/
 .worktrees/
 .chatgpt-worktrees/
+
+# 이력 검토 전용 자료 · docs/engineering/independent-development.md
+docs/engineering/story-production-rea-audit.md
+docs/engineering/story-production-rea-receipt.json
+docs/engineering/storyboard-original-recovery.patch
+docs/engineering/storyboard-production-validation.json
+docs/engineering/storyboard-production-workflow.md
+docs/reports/competitor-benchmark-synthesis-2026-12-07.md
+docs/reports/plotr-studio-2026-11-19.md
+docs/reports/reference-sites-plotr-1toon-benchmark-2026-10-16.md

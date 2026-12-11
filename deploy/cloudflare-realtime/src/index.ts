@@ -31,6 +31,27 @@ import type { RealtimeWorkerEnv } from "./runtime-types";
 export { RealtimeRoom } from "./room";
 export { RealtimeActorDirectory } from "./actor-directory";
 
+function isPublicRootRequest(request: Request, url: URL): boolean {
+  if (
+    url.hostname !== "realtime.toonstudio.cloud" ||
+    url.pathname !== "/" ||
+    url.search !== "" ||
+    (request.method !== "GET" && request.method !== "HEAD") ||
+    request.headers.has("Authorization") ||
+    request.headers.has("Upgrade") ||
+    request.headers.get("Connection")?.split(",").some(
+      (token) => token.trim().toLowerCase() === "upgrade",
+    )
+  ) {
+    return false;
+  }
+  // 불완전한 연결 요청도 다른 호스트로 전달하지 않고 기존 검증을 거친다.
+  for (const name of request.headers.keys()) {
+    if (name.toLowerCase().startsWith("sec-websocket-")) return false;
+  }
+  return true;
+}
+
 function jsonResponse(
   status: number,
   body: Readonly<Record<string, unknown>>,
@@ -71,6 +92,16 @@ async function handleFetch(
       version: REALTIME_PROTOCOL_VERSION,
       ok: false,
       code: "realtime-unavailable",
+    });
+  }
+  if (isPublicRootRequest(request, url)) {
+    return new Response(null, {
+      status: 308,
+      headers: {
+        Location: "https://www.toonstudio.cloud/",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+      },
     });
   }
   if (

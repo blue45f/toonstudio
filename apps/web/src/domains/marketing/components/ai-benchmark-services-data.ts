@@ -1,5 +1,5 @@
 /**
- * AI 보조·생성 서비스 9종 개별 프로필 데이터 (`ai-benchmark-data.ts`에서 조합).
+ * AI 보조·생성 서비스 8종 개별 프로필 데이터 (`ai-benchmark-data.ts`에서 조합).
  */
 
 import type { DomainServiceProfile } from "./domain-peer-benchmark-types";
@@ -63,36 +63,6 @@ export const AI_BENCHMARK_SERVICES: readonly DomainServiceProfile[] = [
     scores: {
       "webtoon-consistency": 4, "pose-style-control": 3, "rights-provenance": 3, "local-zero-cost": 0,
       "layer-interop": 2, "scene3d-link": 2, "cost-predictability": 2, "korean-webtoon-fit": 5,
-    },
-  },
-  {
-    id: "plotr-ai",
-    name: "Plotr AI",
-    shortName: "Plotr AI",
-    categoryId: "webtoon-ai",
-    roleBadge: { ko: "스토리·콘티 기획 보조", en: "Story & Beat Planning AI" },
-    summary: {
-      ko: "웹툰·웹소설 시놉시스, 회차 비트, 캐릭터 설정집을 구조화해 주는 기획 특화 도구입니다.",
-      en: "Story planning workspace helping structure episode beats, lorebooks and webtoon scripts.",
-    },
-    strengths: {
-      ko: "회차 플롯 정리·설정 일관성 점검·한국어 대사 초안 정리에서 실무 체감이 높습니다.",
-      en: "Effective for episode beat outlines, setting continuity checks and Korean dialogue drafts.",
-    },
-    limits: {
-      ko: "이미지 픽셀 생성·채색·3D 포즈 렌더링 기능은 담당하지 않습니다.",
-      en: "Does not provide raster painting, auto-coloring or 3D scene rendering.",
-    },
-    bestPairing: {
-      ko: "회차 대본·콘티 구조화 후 ToonStudio 또는 드로잉 툴에서 작화 진행",
-      en: "Script and beat structuring before moving to drawing and 3D layout tools",
-    },
-    pricing: { ko: "프리미엄·구독", en: "Freemium / subscription" },
-    platform: { ko: "웹 브라우저", en: "Web browser" },
-    officialUrl: "https://plotr.kr",
-    scores: {
-      "webtoon-consistency": 3, "pose-style-control": 1, "rights-provenance": 4, "local-zero-cost": 0,
-      "layer-interop": 1, "scene3d-link": 1, "cost-predictability": 4, "korean-webtoon-fit": 5,
     },
   },
   {

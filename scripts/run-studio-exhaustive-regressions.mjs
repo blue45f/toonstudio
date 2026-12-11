@@ -9,7 +9,6 @@ import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const REPOSITORY_ROOT = fileURLToPath(new URL("../", import.meta.url));
-// 기존 50건과 창 도구 진입 2건, 도구 고정 3건을 모두 요구한다.
 export const EXPECTED_HELPER_TESTS = 55;
 export const MAX_LOG_JSON_BYTES = 4 * 1024 * 1024;
 export const MAX_STEP_SUMMARY_BYTES = 512 * 1024;
@@ -53,7 +52,7 @@ export function initializeRun(directory, deadlineMs, gates = REGRESSION_GATES) {
   return state;
 }
 
-/** Playwright의 종료 코드와 별개로 모든 검사가 첫 시도에 통과했는지 확인한다. */
+/** Playwright 보고서에서 모든 필수 검사가 첫 시도에 통과했는지 확인한다. */
 export function validateHelperReport(report, expected = EXPECTED_HELPER_TESTS) {
   const tests = [];
   const visit = suite => {

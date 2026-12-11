@@ -32,11 +32,25 @@ export interface IllustrationFalStoredReceipt {
 
 type PendingReceipt = IllustrationFalStoredReceipt & { readonly version: 2; readonly accountScope: string };
 
+export interface IllustrationFalQueueDependencies {
+  readonly fetchImpl: IllustrationFalFetch;
+  readonly storage: StudioLoraJobStorage | null;
+  readonly apiKey: string;
+  readonly sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+  readonly maxPolls?: number;
+}
+
 interface ReceiptOwner {
   readonly actorId: string;
   readonly accountScope: string;
   readonly sessionRevision?: number;
   readonly signal?: AbortSignal;
+}
+
+export interface IllustrationFalQueueInput extends ReceiptOwner {
+  readonly operationId: string;
+  readonly modelId: IllustrationFalModelId;
+  readonly body: string;
 }
 
 const QUEUE_ORIGIN = "https://queue.fal.run";
@@ -212,6 +226,22 @@ export function parseIllustrationFalReceipt(
   });
 }
 
+function readReceipt(storage: StudioLoraJobStorage, key: string, input: IllustrationFalQueueInput, fingerprint: string): { readonly receipt: PendingReceipt; readonly raw: string } | null {
+  let raw: string | null;
+  try { raw = storage.getItem(key); }
+  catch { return fail("storage-unavailable", "요청 기록을 읽을 수 없어 새 유료 요청을 보내지 않았어요."); }
+  if (raw === null) return null;
+  const receipt = parseIllustrationFalReceipt(raw, input);
+  if (receipt.modelId !== input.modelId || receipt.fingerprint !== fingerprint) {
+    fail("receipt-mismatch", "같은 요청 식별자에 다른 입력이 있어 중복 제출을 중단했어요.");
+  }
+  if (receipt.version !== 2 || receipt.accountScope !== input.accountScope) {
+    fail("receipt-scope-mismatch", "기존 요청의 계정·fal 키 범위를 확인할 수 없거나 현재 연결과 달라요. 접수 기록을 보존하고 조회·재제출을 중단했어요.");
+  }
+  if (receipt.recoveryState === "cancelled") fail("previous-request-cancelled", "취소가 확인된 요청이에요. 같은 요청을 다시 제출하지 않았어요.");
+  return { receipt: { ...receipt, version: 2, accountScope: input.accountScope }, raw };
+}
+
 /** 저장 확인 뒤에만 접수·조회 상태를 발표한다. expectedRaw는 늦은 복구가 새 기록을 덮어쓰지 않게 한다. */
 export function writeIllustrationFalReceipt(storage: StudioLoraJobStorage, key: string, receipt: PendingReceipt, expectedRaw?: string | null): string {
   if (key !== illustrationFalReceiptKey(receipt)) fail("invalid-receipt", "요청 기록의 저장 위치가 달라요.");
@@ -228,4 +258,122 @@ export function writeIllustrationFalReceipt(storage: StudioLoraJobStorage, key: 
   }
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(ILLUSTRATION_FAL_RECEIPTS_CHANGED_EVENT, { detail: { actorId: receipt.actorId } }));
   return raw;
+}
+
+async function delay(ms: number, signal?: AbortSignal): Promise<void> {
+  checkIllustrationFalAborted(signal);
+  return new Promise((resolve, reject) => {
+    const timer = globalThis.setTimeout(() => { signal?.removeEventListener("abort", onAbort); resolve(); }, ms);
+    const onAbort = () => {
+      globalThis.clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      reject(new DOMException("결과 대기를 중단했어요. fal 작업은 계속될 수 있어요.", "AbortError"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+async function getJson(url: string, deps: IllustrationFalQueueDependencies, scope: IllustrationFalScopeGuard): Promise<unknown> {
+  scope.assertCurrent();
+  const signal = scope.signal;
+  let response: Response;
+  try {
+    response = await deps.fetchImpl(url, { method: "GET", headers: { Authorization: `Key ${deps.apiKey.trim()}` },
+      credentials: "omit", redirect: "error", cache: "no-store", signal });
+  } catch {
+    scope.assertCurrent();
+    return fail("network-error", "fal 결과 조회에 연결하지 못했어요. 같은 요청으로 다시 확인하면 새 생성 요금이 발생하지 않아요.");
+  }
+  scope.assertCurrent();
+  if (!response.ok) fail("provider-error", `fal 결과 조회에 실패했어요(HTTP ${response.status}). 같은 요청을 다시 확인해 주세요.`);
+  const payload = await readIllustrationFalQueueJson(response, signal);
+  scope.assertCurrent();
+  return payload;
+}
+
+/** 제출 전 기록을 남긴다. 응답이 사라져 접수 여부가 불명확해도 같은 operationId로 POST하지 않는다. */
+export async function runIllustrationFalQueue(input: IllustrationFalQueueInput, deps: IllustrationFalQueueDependencies): Promise<unknown> {
+  checkIllustrationFalAborted(input.signal);
+  if (!deps.apiKey.trim()) fail("not-configured", "내 AI 키 설정에서 fal 키를 등록해 주세요. 유료 요청을 보내지 않았어요.");
+  const scope = createIllustrationFalScopeGuard(input, deps.apiKey);
+  try { return await runScopedIllustrationFalQueue(input, deps, scope); }
+  catch (error) { scope.assertCurrent(); throw error; }
+  finally { scope.dispose(); }
+}
+
+async function runScopedIllustrationFalQueue(
+  input: IllustrationFalQueueInput, deps: IllustrationFalQueueDependencies, scope: IllustrationFalScopeGuard,
+): Promise<unknown> {
+  const storage = deps.storage;
+  if (!storage) fail("storage-unavailable", "요청 기록을 저장할 수 없어 유료 요청을 보내지 않았어요. 브라우저 저장 공간을 확인해 주세요.");
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(input.modelId + "\n" + input.body));
+  const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  scope.assertCurrent();
+  const key = illustrationFalReceiptKey(input);
+  const stored = readReceipt(storage, key, input, fingerprint);
+  let receipt = stored?.receipt ?? null;
+  let receiptRaw = stored?.raw ?? null;
+  const persist = (next: PendingReceipt) => {
+    receiptRaw = writeIllustrationFalReceipt(storage, key, next, receiptRaw);
+  };
+  if (!receipt) {
+    receipt = { version: 2, actorId: input.actorId, accountScope: input.accountScope,
+      operationId: input.operationId, modelId: input.modelId, fingerprint, state: "submitting" };
+    persist(receipt);
+    scope.assertCurrent();
+    let response: Response;
+    try {
+      response = await deps.fetchImpl(`${QUEUE_ORIGIN}/${input.modelId}`, { method: "POST", body: input.body,
+        headers: { Authorization: `Key ${deps.apiKey.trim()}`, "Content-Type": "application/json" },
+        credentials: "omit", redirect: "error", cache: "no-store", signal: scope.signal });
+    } catch {
+      persist({ ...receipt, state: "submission-unknown" });
+      scope.assertCurrent();
+      return fail("submission-unknown", "fal 접수 응답을 받지 못했어요. 작업은 시작됐을 수 있으니 fal 대시보드에서 확인해 주세요. 중복 제출하지 않아요.");
+    }
+    if (!response.ok) {
+      persist({ ...receipt, state: "rejected" });
+      scope.assertCurrent();
+      fail("submission-rejected", `fal 요청이 거부됐어요(HTTP ${response.status}). 같은 요청을 자동 재제출하지 않아요.`);
+    }
+    let payload: unknown;
+    try { payload = await readIllustrationFalQueueJson(response, scope.signal); }
+    catch (error) { persist({ ...receipt, state: "submission-unknown" }); throw error; }
+    if (!object(payload) || typeof payload["request_id"] !== "string" || !REQUEST_ID.test(payload["request_id"])) {
+      persist({ ...receipt, state: "submission-unknown" });
+      fail("submission-unknown", "fal 접수 식별자를 읽지 못했어요. 대시보드에서 확인해 주세요. 중복 제출하지 않아요.");
+    }
+    const requestId = payload["request_id"];
+    try {
+      receipt = { ...receipt, state: "submitted", requestId,
+        statusUrl: checkedReturnedUrl(payload["status_url"], illustrationFalQueueUrl(input.modelId, requestId, "status")),
+        responseUrl: checkedReturnedUrl(payload["response_url"], illustrationFalQueueUrl(input.modelId, requestId, "result")),
+      };
+    } catch (error) { persist({ ...receipt, state: "submission-unknown" }); throw error; }
+    persist(receipt);
+  }
+  scope.assertCurrent();
+  if (receipt.state === "submitting" || receipt.state === "submission-unknown") {
+    fail("submission-unknown", "기존 요청의 접수 여부를 확인할 수 없어요. fal 대시보드에서 확인해 주세요. 새 요청은 보내지 않았어요.");
+  }
+  if (receipt.state === "rejected" || receipt.state === "failed") fail("previous-request-failed", "이 요청은 종료됐어요. 원인을 확인한 후 새 작업으로 실행해 주세요.");
+  if (!receipt.statusUrl || !receipt.responseUrl) fail("invalid-receipt", "기존 요청의 조회 주소를 읽지 못했어요.");
+  const maxPolls = Math.max(1, Math.min(120, deps.maxPolls ?? 40));
+  for (let count = 0; count < maxPolls; count += 1) {
+    const status = await getJson(receipt.statusUrl, deps, scope);
+    if (!object(status)) fail("invalid-response", "fal 요청 상태를 읽지 못했어요. 같은 요청을 다시 확인해 주세요.");
+    if (status["status"] === "COMPLETED") {
+      if (status["error"] !== undefined && status["error"] !== null) {
+        persist({ ...receipt, state: "failed" });
+        fail("generation-failed", "fal이 이 생성 요청의 실패를 알렸어요. 다른 모델로 자동 변경하지 않았어요.");
+      }
+      return getJson(receipt.responseUrl, deps, scope);
+    }
+    if (status["status"] !== "IN_QUEUE" && status["status"] !== "IN_PROGRESS") {
+      fail("invalid-response", "알 수 없는 fal 요청 상태예요. 같은 요청을 다시 확인해 주세요.");
+    }
+    if (count + 1 < maxPolls) await (deps.sleep ?? delay)(3000, scope.signal);
+  }
+  scope.assertCurrent();
+  fail("pending", "fal에서 아직 처리 중이에요. ‘같은 요청 다시 확인’을 누르면 접수된 작업만 조회해요. 결과 대기 중단은 fal 작업이나 과금 취소가 아니에요.");
 }

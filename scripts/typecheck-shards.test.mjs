@@ -365,6 +365,17 @@ test("중단된 동일 fingerprint 부분 체크포인트는 이미 검증한 �
   assert.equal(report.phases.semantic.checkedFiles, 3);
   assert.deepEqual(report.diagnostics.map((d) => d.code).sort(), [2304, 2322]);
 
+  // 메모리에 맞춰 그룹 크기가 바뀌어도 성공한 파일과 진단, 전체 입력 지문은 같다.
+  semanticCalls.length = 0;
+  const larger = verifyInShards(
+    { project: "/repo/tsconfig.json", heapMb: 12800, maxBytes: 20, resumeCheckpoint: partialCheckpoint }, worker,
+  );
+  assert.deepEqual(semanticCalls, [["b.ts", "c.ts"]]);
+  assert.equal(larger.complete, true);
+  assert.equal(larger.fingerprint, report.fingerprint);
+  assert.deepEqual(larger.diagnostics, report.diagnostics);
+  assert.deepEqual(larger.phases.semantic, report.phases.semantic);
+
   // 프로젝트·fingerprint 불일치 체크포인트는 거부한다
   assert.equal(
     extractReusableCheckpoint(partialCheckpoint, { project: "/other/tsconfig.json", identity, fingerprint: "fp-same" }).mode,

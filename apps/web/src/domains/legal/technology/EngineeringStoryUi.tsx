@@ -410,7 +410,7 @@ export function EngineeringPageIntro({
   // 레지스트리 머리말의 안내·정체성은 유지하고, 별도 안내가 없는 도감 검색 화면만 압축한다.
   if (variant === "catalog" && !page) {
     return (
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-4 sm:py-5">
+      <header className="grid grid-cols-1 items-center gap-x-3 gap-y-2 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:py-5">
         <div className="min-w-0">
           <p className="eyebrow text-accent">{eyebrow}</p>
           <h1 className="mt-1 text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">{title}</h1>

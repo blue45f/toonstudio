@@ -117,6 +117,7 @@ const MOOD_SWATCH_HEX_MAP: Readonly<Record<MoodLightingId, readonly string[]>> =
 export interface LayeredStageCollabAndGuideControlsProps {
   readonly actorId: string | null;
   readonly doc: WorkbenchDocumentState;
+  readonly documentIdentity: string;
   readonly moodId: MoodLightingId;
   readonly selectedColorHex: string;
   readonly balloonSafeZoneLayout: BalloonSafeZoneMaskLayout;
@@ -217,11 +218,19 @@ export function LayeredStageCollabAndGuideControls(
 ): JSX.Element {
   const bt = useBilingual("LayeredStageCollabAndGuideControls");
   const current = useRef(props);
-  useLayoutEffect(() => { current.current = props; }, [props]);
+  const epoch = useRef(0);
+  const operation = useRef(0);
+  useLayoutEffect(() => {
+    const previous = current.current;
+    if (props.actorId !== previous.actorId || props.doc.documentId !== previous.doc.documentId
+      || props.documentIdentity !== previous.documentIdentity || props.locked !== previous.locked
+      || props.hydrating !== previous.hydrating) epoch.current += 1;
+    current.current = props;
+  }, [props]);
   const mounted = useRef(true);
-  const actionInFlight = useRef(false);
+  const actionInFlight = useRef<"review" | "commit" | null>(null);
   const [busy, setBusy] = useState(false);
-  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; epoch.current += 1; }; }, []);
   const bundleInputRef = useRef<HTMLInputElement | null>(null);
   const [bundle, setBundle] = useState<ImportedStudioCollabBundleResult | null>(null);
   const [savedPalettes, setSavedPalettes] = useState<StudioNamedPalette[]>([]);
@@ -304,13 +313,17 @@ export function LayeredStageCollabAndGuideControls(
     }
   };
 
-  const runBundleAction = async (run: (assertCurrent: () => void) => Promise<void>) => {
-    if (actionInFlight.current || busyOrLocked) return;
-    actionInFlight.current = true;
+  const runBundleAction = async (run: (assertCurrent: () => void) => Promise<void>, review = false) => {
+    // 파일 검토는 새 선택이 이전 읽기를 대체한다. 저장·복원은 한 번에 한 작업만 허용한다.
+    if (props.locked || props.hydrating || (actionInFlight.current && !(review && actionInFlight.current === "review"))) return;
+    actionInFlight.current = review ? "review" : "commit";
     setBusy(true);
     const issued = props;
+    const ticket = ++operation.current;
+    const lifetime = epoch.current;
+    const isCurrent = () => mounted.current && operation.current === ticket && epoch.current === lifetime;
     const guard = captureLayeredStageStorageGuard(() => {
-      if (!mounted.current || current.current.actorId !== issued.actorId || current.current.doc !== issued.doc
+      if (!isCurrent() || current.current.actorId !== issued.actorId || (!review && current.current.doc !== issued.doc)
         || current.current.locked || current.current.hydrating) {
         throw new Error(bt("원고 상태가 바뀌었어요. 확인한 뒤 다시 시도해 주세요.", "The artwork state changed. Check it before retrying."));
       }
@@ -319,7 +332,7 @@ export function LayeredStageCollabAndGuideControls(
       guard.assertCurrent();
       await run(guard.assertCurrent);
     } catch (cause) {
-      if (!mounted.current) return;
+      if (!isCurrent()) return;
       if (cause instanceof StudioCollabBundleImportError) {
         props.onError(describeCollabBundleErrorKo(cause.code));
         return;
@@ -330,19 +343,23 @@ export function LayeredStageCollabAndGuideControls(
           : bt("협업 파일 작업을 마치지 못했어요.", "Could not complete the collaboration file action."),
       );
     } finally {
-      actionInFlight.current = false;
-      if (mounted.current) setBusy(false);
+      if (operation.current === ticket) {
+        actionInFlight.current = null;
+        if (mounted.current) setBusy(false);
+      }
     }
   };
 
   const reviewBundle = (file: File) => runBundleAction(async (assertCurrent) => {
     setBundle(null);
     if (file.size > MAX_COLLAB_BUNDLE_BYTES) throw new StudioCollabBundleImportError("too-large");
-    const reviewed = await importStudioCollabPaletteRecipeBundleJson(await file.text());
+    const text = await file.text();
+    assertCurrent();
+    const reviewed = await importStudioCollabPaletteRecipeBundleJson(text);
     assertCurrent();
     setBundle(reviewed);
-    props.onNotice(bt("파일을 확인했어요. 가져올 항목을 선택하세요.", "File checked. Choose what to import."));
-  });
+    current.current.onNotice(bt("파일을 확인했어요. 가져올 항목을 선택하세요.", "File checked. Choose what to import."));
+  }, true);
 
   const loadPalettes = () => runBundleAction(async (assertCurrent) => {
     const { getProductStudioPaletteSqliteRepository } = await import("../studio-palette-sqlite-repository");

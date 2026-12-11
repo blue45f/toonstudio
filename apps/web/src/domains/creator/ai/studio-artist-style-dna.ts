@@ -400,10 +400,9 @@ export function synthesizeLocalStyleModelPreviewDataUrl(options: {
     `</svg>`,
   ].join("");
 
-  const encoded =
-    typeof globalThis.btoa === "function"
-      ? globalThis.btoa(unescape(encodeURIComponent(svg)))
-      : Buffer.from(svg, "utf8").toString("base64");
+  const encoded = globalThis.btoa(
+    Array.from(new TextEncoder().encode(svg), (byte) => String.fromCharCode(byte)).join(""),
+  );
 
   return Object.freeze({
     dataUrl: `data:image/svg+xml;base64,${encoded}`,

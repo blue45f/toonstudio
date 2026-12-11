@@ -154,6 +154,7 @@ async function run() { // NOSONAR javascript:S3776
   async function mustReject(operation, constraint) {
     await assert.rejects(operation, (error) => error?.code === "23514" && (!constraint || error.constraint === constraint),
       `Expected PostgreSQL CHECK rejection${constraint ? " from " + constraint : ""}`);
+    rejected += 1;
   }
 
   async function unchangedGuards() {
@@ -203,6 +204,7 @@ async function run() { // NOSONAR javascript:S3776
     console.log("PRE-0037: reproduced live 3D acquisition/report kind failures and historical v1/v2/v3 CHECK rejection.");
 
     await migration(PARITY_MIGRATION);
+    rejected = 0;
     assert.deepEqual(await unchangedGuards(), guards, "Unrelated constraints and all live triggers must remain unchanged");
     await refreshEvidenceProbe();
     for (const kind of KINDS) {

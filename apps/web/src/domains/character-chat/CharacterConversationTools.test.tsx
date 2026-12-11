@@ -90,7 +90,9 @@ describe("대화 선택과 공유 화면", () => {
     const [draft] = mocked.stage.mock.calls[0] ?? [];
     expect(draft).toEqual(expect.objectContaining({ source: "conversation", text: expect.stringContaining("공유할 창작 아이디어") }));
     expect(JSON.stringify(draft)).not.toContain("공유하지 않는 개인 기록");
-    expect(screen.getByTestId("location").textContent).toBe("/community/share?draft=draft");
+    await waitFor(() => {
+      expect(screen.getByTestId("location").textContent).toBe("/community/share?draft=draft");
+    });
   });
 
   it("공유 모듈을 기다리는 중 화면을 떠나면 초안을 만들거나 이동하지 않는다", async () => {

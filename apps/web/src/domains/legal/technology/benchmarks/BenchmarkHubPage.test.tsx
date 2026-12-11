@@ -198,10 +198,10 @@ describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션
     expect(screen.getByTestId("benchmark-cross-link-service-compare").getAttribute("href")).toBe("/about/compare");
     expect(BENCHMARK_CROSS_LINKS.length).toBeGreaterThanOrEqual(14);
 
-    // 전체 커버리지 요약 스트립 (11대 상호 비교 · 96건 서비스 프로필 · 5대 코드 스위트 · 20페이지)
+    // 전체 커버리지 요약 스트립 (11대 상호 비교 · 94건 서비스 프로필 · 5대 코드 스위트 · 20페이지)
     const coverageStrip = screen.getByTestId("benchmark-total-coverage-strip");
     expect(coverageStrip.textContent).toContain("11");
-    expect(coverageStrip.textContent).toContain("96");
+    expect(coverageStrip.textContent).toContain("94");
     expect(coverageStrip.textContent).toContain("20");
 
     // 11대 상호 비교 도메인 카드 확인

@@ -54,6 +54,7 @@ import { layeredProjectDocumentId } from "./use-layered-stage-document";
 import { StudioLayeredStageWorkbench, type LayeredStageWorkbenchActivity } from "./StudioLayeredStageWorkbench";
 import { useMediaInference, type MediaInferenceError } from "./useMediaInference";
 import type { MotionWorkflowRequest } from "./motion-workflow-editor";
+import type { IncomingBoardImage } from "./creative-workspace/creative-board-handoff";
 import type { IncomingLayeredPsd } from "./LayeredStageIncomingPsdBanner";
 
 const MotionProductionWorkspace = lazy(() => import("./MotionProductionWorkspace").then((module) => ({ default: module.MotionProductionWorkspace })));
@@ -143,6 +144,7 @@ export function StudioGenerativePage() {
   const currentMotionPreparation = motionPreparation?.scope === mediaScope ? motionPreparation : undefined;
   const currentMediaScope = useRef(mediaScope); currentMediaScope.current = mediaScope;
   const layerTransfer = useRef<AbortController | null>(null);
+  const [incomingBoard, setIncomingBoard] = useState<(IncomingBoardImage & { readonly scope: string }) | undefined>();
   const [incomingPsd, setIncomingPsd] = useState<(IncomingLayeredPsd & { readonly scope: string }) | undefined>();
   useEffect(() => () => { layerTransfer.current?.abort(); }, [mediaScope]);
   const [incomingClip, setIncomingClip] = useState<(IncomingGeneratedVideo & { readonly scope: string }) | undefined>();
@@ -153,7 +155,7 @@ export function StudioGenerativePage() {
   const imageSequence = useRef(0);
   useEffect(() => {
     imageSequence.current += 1;
-    setImage(null); setImageReading(false); setMotionPreparation(undefined); setIncomingPsd(undefined);
+    setImage(null); setImageReading(false); setMotionPreparation(undefined); setIncomingPsd(undefined); setIncomingBoard(undefined);
   }, [mediaScope]);
   const selectVideoProject = (projectId: string) => {
     imageSequence.current += 1; setImage(null); setIncomingClip(undefined);
@@ -344,7 +346,9 @@ export function StudioGenerativePage() {
         ) : null}
 
         <div role="tabpanel" id={`${formId}-creative-panel`} aria-labelledby={`${formId}-creative-tab`} hidden={workspace !== "creative"} tabIndex={0}>
-          {creativeVisited || workspace === "creative" ? <Suspense fallback={<p role="status" className="p-6 text-sm text-fg-2">{bt("창작 도구를 불러오는 중이에요.", "Loading creative tools.")}</p>}><StudioCreativeWorkspace scope={mediaProject} /></Suspense> : null}
+          {creativeVisited || workspace === "creative" ? <Suspense fallback={<p role="status" className="p-6 text-sm text-fg-2">{bt("창작 도구를 불러오는 중이에요.", "Loading creative tools.")}</p>}><StudioCreativeWorkspace key={mediaScope} scope={mediaProject}
+            incomingImage={incomingBoard?.scope === mediaScope ? incomingBoard : undefined}
+            onImageHandled={(id) => setIncomingBoard((current) => current?.id === id ? undefined : current)} /></Suspense> : null}
         </div>
         <div role="tabpanel" id={`${formId}-images-panel`} aria-labelledby={`${formId}-images-tab`} hidden={workspace !== "images"} tabIndex={0}>
           {imagesOpened || workspace === "images" ? <Suspense fallback={<p role="status">{bt("이미지 작업공간을 여는 중이에요.", "Opening the image workspace.")}</p>}>
@@ -699,8 +703,14 @@ export function StudioGenerativePage() {
                 setIncomingPsd({ id: crypto.randomUUID(), file, scope: mediaScope });
                 selectWorkspace("layers");
               }}
-              onVideo={(artifact, originId) => {
-                setIncomingClip({ id: crypto.randomUUID(), blob: artifact.blob, name: artifact.name, scope: mediaScope, provenance: { schemaVersion: 1, origin: "ai-generated", provider: "fal", providerRequestId: originId } });
+              onBoard={(item) => {
+                if (currentMediaScope.current !== mediaScope) throw new Error(bt("프로젝트가 바뀌어 전달을 멈췄어요.", "The project changed during handoff."));
+                if (incomingBoard?.scope === mediaScope) throw new Error(bt("창작 작업실에서 대기 중인 이미지를 추가하거나 취소한 뒤 다시 보내 주세요.", "Add or dismiss the pending image in the creative workspace first."));
+                setIncomingBoard({ ...item, scope: mediaScope });
+                selectWorkspace("creative");
+              }}
+              onVideo={(artifact, originId, local) => {
+                setIncomingClip({ id: crypto.randomUUID(), blob: artifact.blob, name: artifact.name, scope: mediaScope, provenance: local ? { schemaVersion: 1, origin: "unknown", provider: "toonstudio-clay" } : { schemaVersion: 1, origin: "ai-generated", provider: "fal", providerRequestId: originId } });
                 selectWorkspace("media");
               }}
               onLayer={async (artifact, targetStage, signal) => {

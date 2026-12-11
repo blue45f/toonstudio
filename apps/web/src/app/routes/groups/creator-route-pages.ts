@@ -1,11 +1,6 @@
-import type { ComponentType } from "react";
-
 import { preloadStudioI18nCore } from "@/domains/creator/localization/studio-i18n-priority-loader";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-
-function lazyPage<K extends string, T extends ComponentType>(load: () => Promise<Record<K, T>>, name: K) {
-  return lazyRetry(() => load().then((module) => ({ default: module[name] })), name);
-}
+import { lazyPage } from "./lazy-page";
 
 /** Preload only the locale core required before an immersive Studio route mounts. */
 function startStudioI18nCorePreload(): void {
@@ -165,52 +160,22 @@ export const CreatorEcosystemViewerPage = lazyRetry(
   "CreatorEcosystemViewerPage",
 );
 
-export const CreatorInferencePage = lazyRetry(
-  () => import("@/domains/creator/ai/CreatorInferencePage").then((m) => ({ default: m.CreatorInferencePage })),
-  "CreatorInferencePage",
-);
+export const CreatorInferencePage = lazyPage(() => import("@/domains/creator/ai/CreatorInferencePage"), "CreatorInferencePage");
 
-export const StudioGenerativePage = lazyRetry(
-  () => import("@/domains/creator/generative/StudioGenerativePage").then((m) => ({ default: m.StudioGenerativePage })),
-  "StudioGenerativePage",
-);
+export const StudioGenerativePage = lazyPage(() => import("@/domains/creator/generative/StudioGenerativePage"), "StudioGenerativePage");
 
-export const StudioImmersiveHubPage = lazyRetry(
-  () => import("@/domains/creator/spatial/StudioImmersiveHubPage").then((m) => ({ default: m.StudioImmersiveHubPage })),
-  "StudioImmersiveHubPage",
-);
+export const StudioImmersiveHubPage = lazyPage(() => import("@/domains/creator/spatial/StudioImmersiveHubPage"), "StudioImmersiveHubPage");
 
-export const MotionWebtoonPage = lazyRetry(
-  () => import("@/domains/creator/motion-webtoon/MotionWebtoonPage").then((m) => ({ default: m.MotionWebtoonPage })),
-  "MotionWebtoonPage",
-);
+export const MotionWebtoonPage = lazyPage(() => import("@/domains/creator/motion-webtoon/MotionWebtoonPage"), "MotionWebtoonPage");
 
 
-export const StudioProductionToolchainPage = lazyRetry(
-  () => import("@/domains/creator/toolchain/StudioProductionToolchainPage").then((m) => ({ default: m.StudioProductionToolchainPage })),
-  "StudioProductionToolchainPage",
-);
-export const StudioEngineCenterPage = lazyRetry(
-  () => import("@/domains/creator/toolchain/StudioProductionToolchainPage").then((m) => ({ default: m.StudioEngineCenterPage })),
-  "StudioEngineCenterPage",
-);
-export const StudioProductionJobsPage = lazyRetry(
-  () => import("@/domains/creator/toolchain/StudioProductionToolchainPage").then((m) => ({ default: m.StudioProductionJobsPage })),
-  "StudioProductionJobsPage",
-);
-export const StudioMcpCliGuidePage = lazyRetry(
-  () => import("@/domains/creator/toolchain/StudioMcpCliGuidePage").then((m) => ({ default: m.StudioMcpCliGuidePage })),
-  "StudioMcpCliGuidePage",
-);
-export const StudioMultiDeviceGuidePage = lazyRetry(
-  () => import("@/domains/creator/public/multi-device-guide").then((m) => ({ default: m.StudioMultiDeviceGuidePage })),
-  "StudioMultiDeviceGuidePage",
-);
+export const StudioProductionToolchainPage = lazyPage(() => import("@/domains/creator/toolchain/StudioProductionToolchainPage"), "StudioProductionToolchainPage");
+export const StudioEngineCenterPage = lazyPage(() => import("@/domains/creator/toolchain/StudioProductionToolchainPage"), "StudioEngineCenterPage");
+export const StudioProductionJobsPage = lazyPage(() => import("@/domains/creator/toolchain/StudioProductionToolchainPage"), "StudioProductionJobsPage");
+export const StudioMcpCliGuidePage = lazyPage(() => import("@/domains/creator/toolchain/StudioMcpCliGuidePage"), "StudioMcpCliGuidePage");
+export const StudioMultiDeviceGuidePage = lazyPage(() => import("@/domains/creator/public/multi-device-guide"), "StudioMultiDeviceGuidePage");
 
-export const StudioSpatialReaderPage = lazyRetry(
-  () => import("@/domains/creator/spatial-reader/StudioSpatialReaderPage").then((m) => ({ default: m.StudioSpatialReaderPage })),
-  "StudioSpatialReaderPage",
-);
+export const StudioSpatialReaderPage = lazyPage(() => import("@/domains/creator/spatial-reader/StudioSpatialReaderPage"), "StudioSpatialReaderPage");
 export const StudioCharacterConversionPage = lazyRetry(
   () => import("@/domains/creator/character-conversion/StudioCharacterConversionPage").then((module) => ({
     default: module.StudioCharacterConversionPage,

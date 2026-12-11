@@ -607,6 +607,7 @@ export function renderComicPanelSvg(
   characters: readonly EasyComicCharacter[],
   formatId: EasyComicFormatId,
   panelNumber = 1,
+  options: { readonly assetDataUrls?: Readonly<Record<string, string>>; readonly sceneOnly?: boolean } = {},
 ): string {
   const format = getEasyComicFormat(formatId);
   const w = format.panelWidth;
@@ -634,6 +635,10 @@ export function renderComicPanelSvg(
       + `<text x="18" y="${h - 14}" fill="#FAF8F3" font-family="Pretendard, 'Noto Sans KR', sans-serif" font-size="11" font-weight="600">${escapeSvgText(`${String(panelNumber).padStart(2, "0")} · ${panel.caption.trim()}`)}</text></g>`
     : "";
 
+  const artworkUrl = panel.artwork ? options.assetDataUrls?.[panel.artwork.assetId] : undefined;
+  if (panel.artwork && (!artworkUrl || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/u.test(artworkUrl))) {
+    throw new Error("컷의 그림을 불러오지 못했어요. 저장된 그림을 확인한 뒤 다시 열어 주세요.");
+  }
   const gradId = `bg-grad-${escapeSvgText(panel.id)}-${panelNumber}`;
   const clipId = `panel-clip-${escapeSvgText(panel.id)}-${panelNumber}`;
   const vfxSvg = buildPanelVfxSvgMarkup(
@@ -644,10 +649,10 @@ export function renderComicPanelSvg(
     `vfx-${escapeSvgText(panel.id)}-${panelNumber}`,
   );
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${escapeSvgText(`${panelNumber}번 컷: ${panel.bubble.text}`)}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${escapeSvgText(options.sceneOnly ? `${panelNumber}번 컷 장면 그림` : `${panelNumber}번 컷: ${panel.bubble.text}`)}">`,
     `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${bg.skyTop}"/><stop offset="100%" stop-color="${bg.skyBottom}"/></linearGradient>`,
     `<clipPath id="${clipId}"><rect x="4" y="4" width="${w - 8}" height="${h - 8}" rx="8"/></clipPath></defs>`,
-    `<g clip-path="url(#${clipId})">${renderBackgroundArt(bg, gradId, w, h)}${renderEffectOverlay(panel.effect, w, h)}${castSvg}${vfxSvg}${sfxSvg}${renderSpeechBubbleSvg(layout, panel.bubble.style)}${captionBadge}</g>`,
+    `<g clip-path="url(#${clipId})">${artworkUrl ? `<image href="${escapeSvgText(artworkUrl)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>` : `${renderBackgroundArt(bg, gradId, w, h)}${renderEffectOverlay(panel.effect, w, h)}${castSvg}${vfxSvg}`}${options.sceneOnly ? "" : `${sfxSvg}${renderSpeechBubbleSvg(layout, panel.bubble.style)}${captionBadge}`}</g>`,
     `<rect x="4" y="4" width="${w - 8}" height="${h - 8}" rx="8" fill="none" stroke="#1E1B18" stroke-width="3"/></svg>`,
   ].join("");
 }

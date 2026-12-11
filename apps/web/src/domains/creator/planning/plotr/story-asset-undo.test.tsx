@@ -142,10 +142,57 @@ function editor(initial: PlotrDocumentState) {
   };
 }
 
+function confirmDeleteB() {
+  fireEvent.click(screen.getByRole("button", { name: "소재 b 소재 삭제" }));
+  fireEvent.click(screen.getByRole("button", { name: "삭제 확인" }));
+}
+
 describe("소재 삭제 되돌리기 화면의 저장·범위 경계", () => {
+  it("소재 저장 대기 중 같은 계정으로 다시 로그인해도 이전 세션의 적용을 거절한다", async () => {
+    const original = fixture();
+    const issued: boolean[] = [];
+    const update: PlotrConsistencyAssetStripProps["onUpdateDocument"] = async (updater, _notice, guard) => {
+      updater(original);
+      issued.push(guard?.() === true);
+      await Promise.resolve();
+      actor.revision += 1;
+      issued.push(guard?.() === true);
+      return issued[1] === true;
+    };
+    render(<PlotrConsistencyAssetStrip document={original} primaryCut={original.cuts[0] ?? null} onUpdateDocument={update} />);
+    confirmDeleteB();
+    await waitFor(() => expect(issued).toHaveLength(2));
+    expect(issued).toEqual([true, false]);
+    expect(screen.queryByRole("button", { name: "삭제 되돌리기" })).toBeNull();
+  });
+
+  it("같은 자리에서 비우기를 두 번 눌러도 삭제 확인 전에는 컷 참조를 보존한다", async () => {
+    const original = fixture();
+    const harness = editor({ ...original, assets: original.assets.map((entry) => entry.id === "b" ? { ...entry, visualNote: "빨간 모자" } : entry) });
+    fireEvent.click(screen.getByRole("button", { name: "소재 b 외형 비우고 빈 슬롯으로 되돌리기" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "소재 b 소재 삭제" }).closest("fieldset")?.disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "소재 b 소재 삭제" }));
+    expect(screen.getByRole("status").textContent).toContain("컷 2개");
+    expect(harness.document().assets[1]).toMatchObject({ id: "b", visualNote: "" });
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(screen.queryByRole("button", { name: "삭제 확인" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "삭제 되돌리기" })).toBeNull();
+    expect(harness.document().cuts).toEqual(original.cuts);
+  });
+
+  it("삭제 확인 중 원고가 갱신되면 이전 확인을 닫는다", () => {
+    const original = fixture();
+    const harness = editor(original);
+    fireEvent.click(screen.getByRole("button", { name: "소재 b 소재 삭제" }));
+    expect(screen.getByRole("button", { name: "삭제 확인" })).toBeTruthy();
+    harness.replace({ ...original, title: "바뀐 원고" });
+    expect(screen.queryByRole("button", { name: "삭제 확인" })).toBeNull();
+    expect(harness.document().assets).toEqual(original.assets);
+  });
+
   it("실제 삭제 성공 뒤에만 되돌리기를 제공하고 순서와 참조를 함께 복원한다", async () => {
     const harness = editor(fixture());
-    fireEvent.click(screen.getByRole("button", { name: "소재 b 소재 삭제" }));
+    confirmDeleteB();
     await screen.findByRole("button", { name: "삭제 되돌리기" });
     expect(harness.document().assets.map((entry) => entry.id)).toEqual(["a", "c"]);
     expect(harness.document().cuts[0]?.referencedAssetIds).toEqual(["a", "c"]);
@@ -159,7 +206,7 @@ describe("소재 삭제 되돌리기 화면의 저장·범위 경계", () => {
     const original = fixture();
     const update: PlotrConsistencyAssetStripProps["onUpdateDocument"] = async (updater) => { updater(original); return false; };
     render(<PlotrConsistencyAssetStrip document={original} primaryCut={original.cuts[0] ?? null} onUpdateDocument={update} />);
-    fireEvent.click(screen.getByRole("button", { name: "소재 b 소재 삭제" }));
+    confirmDeleteB();
     await screen.findByRole("alert");
     expect(screen.queryByRole("button", { name: "삭제 되돌리기" })).toBeNull();
     expect(screen.getByTestId("plotr-asset-chip-b")).toBeTruthy();
@@ -169,14 +216,14 @@ describe("소재 삭제 되돌리기 화면의 저장·범위 경계", () => {
     const original = fixture();
     const update: PlotrConsistencyAssetStripProps["onUpdateDocument"] = async (updater) => { updater(original); throw new Error("저장 실패 시험"); };
     render(<PlotrConsistencyAssetStrip document={original} primaryCut={original.cuts[0] ?? null} onUpdateDocument={update} />);
-    fireEvent.click(screen.getByRole("button", { name: "소재 b 소재 삭제" }));
+    confirmDeleteB();
     expect((await screen.findByRole("alert")).textContent).toBe("저장 실패 시험");
     expect(screen.queryByRole("button", { name: "삭제 되돌리기" })).toBeNull();
   });
 
   it.each(["project", "owner"] as const)("%s 변경 후에는 이전 삭제 기록을 사용할 수 없다", async (change) => {
     const harness = editor(fixture());
-    fireEvent.click(screen.getByRole("button", { name: "소재 b 소재 삭제" }));
+    confirmDeleteB();
     await screen.findByRole("button", { name: "삭제 되돌리기" });
     if (change === "project") harness.replace(fixture("project-b"));
     else { actor.ownerId = "author-b"; actor.revision += 1; harness.refresh(); }
@@ -192,7 +239,7 @@ describe("소재 삭제 되돌리기 화면의 저장·범위 경계", () => {
     const completion = new Promise<boolean>((resolve) => { finish = resolve; });
     const update: PlotrConsistencyAssetStripProps["onUpdateDocument"] = (updater) => { updater(original); return completion; };
     const view = render(<PlotrConsistencyAssetStrip document={original} primaryCut={original.cuts[0] ?? null} onUpdateDocument={update} />);
-    fireEvent.click(screen.getByRole("button", { name: "소재 b 소재 삭제" }));
+    confirmDeleteB();
     const next = fixture("project-b");
     view.rerender(<PlotrConsistencyAssetStrip document={next} primaryCut={next.cuts[0] ?? null} onUpdateDocument={update} />);
     await act(async () => { finish(true); await completion; });
@@ -206,7 +253,7 @@ describe("소재 삭제 되돌리기 화면의 저장·범위 경계", () => {
     const completion = new Promise<boolean>((resolve) => { finish = resolve; });
     const update: PlotrConsistencyAssetStripProps["onUpdateDocument"] = (updater) => { updater(original); return completion; };
     render(<PlotrConsistencyAssetStrip document={original} primaryCut={original.cuts[0] ?? null} onUpdateDocument={update} />);
-    fireEvent.click(screen.getByRole("button", { name: "소재 b 소재 삭제" }));
+    confirmDeleteB();
     actor.revision += 2;
     await act(async () => { finish(true); await completion; });
     expect(screen.queryByRole("button", { name: "삭제 되돌리기" })).toBeNull();

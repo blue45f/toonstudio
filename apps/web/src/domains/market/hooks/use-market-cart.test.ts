@@ -84,6 +84,24 @@ describe("계정별 브라우저 장바구니", () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 
+  it.each([false, true])("다른 탭에서 자리가 비면 이전 한도 경고를 지운다 (계정 전환 %s)", (switchOwner) => {
+    const key = marketCartStorageKey("guest");
+    const ids = Array.from({ length: MARKET_CART_MAX_ITEMS }, (_, index) => id(index + 1));
+    localStorage.setItem(key, JSON.stringify(ids));
+    const { result } = renderHook(() => useMarketCart());
+    act(() => { expect(result.current.addToCart(id(51))).toBe(false); });
+    expect(result.current.storageError).toContain("최대 50개");
+    if (switchOwner) switchAccount("bob");
+    act(() => {
+      localStorage.setItem(key, JSON.stringify(ids.slice(1)));
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    });
+    if (switchOwner) switchAccount(null);
+    expect(result.current.storageError).toBeNull();
+    act(() => { expect(result.current.addToCart(id(51))).toBe(true); });
+    expect(result.current.resourceIds).toEqual([...ids.slice(1), id(51)]);
+  });
+
   it("같은 계정의 다른 컴포넌트와 탭 변경을 동기화하고 다른 계정 이벤트는 무시한다", () => {
     auth.userId = "alice";
     const first = renderHook(() => useMarketCart());

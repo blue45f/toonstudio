@@ -112,6 +112,7 @@ export interface EasyComicBubble {
 }
 
 export interface EasyComicPanel {
+  readonly artwork?: { readonly assetId: string; readonly sourceDocumentId: string; readonly handoffId: string };
   readonly id: string;
   readonly caption: string;
   readonly backgroundId: EasyComicBackgroundId;

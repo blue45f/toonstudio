@@ -227,20 +227,20 @@ export const BENCHMARK_CROSS_LINKS: readonly BenchmarkCrossLink[] = [
   {
     id: "ai-peer-benchmarks",
     path: AI_PEER_BENCHMARK_PATH,
-    label: { ko: "AI 보조·생성 9종 상호 비교", en: "9-service AI peer benchmark" },
+    label: { ko: "AI 보조·생성 8종 상호 비교", en: "8-service AI peer benchmark" },
     description: {
-      ko: "Tooning Plus AI, Gentoon, Plotr AI, CSP AI Assist, Firefly, Midjourney, ComfyUI, Tripo/Meshy를 2~4종 자유 대조합니다.",
-      en: "Compare 9 webtoon and creative AI services directly against each other across 8 axes.",
+      ko: "Tooning Plus AI, Gentoon, CSP AI Assist, Firefly, Midjourney, ComfyUI, Tripo/Meshy를 2~4종 자유 대조합니다.",
+      en: "Compare 8 webtoon and creative AI services directly against each other across 8 axes.",
     },
     badge: { ko: "AI 상호 비교", en: "AI Peer Matrix" },
   },
   {
     id: "collab-peer-benchmarks",
     path: COLLAB_PEER_BENCHMARK_PATH,
-    label: { ko: "협업·리뷰 7종 상호 비교", en: "7-service collaboration peer benchmark" },
+    label: { ko: "협업·리뷰 6종 상호 비교", en: "6-service collaboration peer benchmark" },
     description: {
-      ko: "Creco, Figma, Frame.io, Notion/Plotr, ShotGrid/Kitsu, Google Drive를 웹툰 분업·검수 8대 축으로 대조합니다.",
-      en: "Compare 7 webtoon review, realtime canvas and pipeline tools side by side.",
+      ko: "Creco, Figma, Frame.io, ShotGrid/Kitsu, Google Drive를 웹툰 분업·검수 8대 축으로 대조합니다.",
+      en: "Compare 6 webtoon review, realtime canvas and pipeline tools side by side.",
     },
     badge: { ko: "협업 상호 비교", en: "Collab Matrix" },
   },

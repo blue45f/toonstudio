@@ -35,14 +35,7 @@ function closedFreehandOutlinePoints(stroke: DrawEl): readonly number[] | null {
 
 function outlineOf(element: El): readonly number[] | null {
   if (element.type !== "draw" || element.mode === "eraser") return null;
-  return (
-    closedShapeOutlinePoints(element.kind, element.points, {
-      polygonSides: element.shapeParams?.polygonSides,
-      starPoints: element.shapeParams?.starPoints,
-      starInnerRatio: element.shapeParams?.starInnerRatio,
-      cornerRadius: element.shapeParams?.cornerRadius,
-    }) ?? closedFreehandOutlinePoints(element)
-  );
+  return closedShapeOutlinePoints(element.kind, element.points, element.shapeParams) ?? closedFreehandOutlinePoints(element);
 }
 
 /** 닫힌 도형만 고른다. 선과 화살표는 글자가 들어갈 면이 없다. */

@@ -6,18 +6,16 @@ interface CaptureFrame {
   documentWidth: number; documentHeight: number;
 }
 interface CaptureTile { file: string; x: number; y: number; width: number; height: number }
-interface DiscardedAttempt {
-  attempt: number;
-  phase: string;
-  previousHeight: number;
-  currentHeight: number;
-  files: string[];
-}
+type CapturePhase = "scroll" | "screenshot" | "finalize";
+type CaptureInterruption =
+  | { reason: "document-shrink"; phase: CapturePhase; previousHeight: number; currentHeight: number }
+  | { reason: "frame-changed"; phase: "screenshot"; before: CaptureFrame; after: CaptureFrame };
+type DiscardedAttempt = CaptureInterruption & { attempt: number; files: string[] };
 const MAX_CAPTURE_RESTARTS = 3;
 
-class DocumentShrankError extends Error {
-  constructor(readonly previousHeight: number, readonly currentHeight: number, readonly phase: string) {
-    super(`화면 기록 중 문서 높이가 줄었습니다: ${previousHeight}px → ${currentHeight}px (${phase})`);
+class CaptureInterruptedError extends Error {
+  constructor(message: string, readonly details: CaptureInterruption) {
+    super(message);
   }
 }
 
@@ -67,8 +65,13 @@ function assertFrame(frame: CaptureFrame): void {
   }
 }
 
-function assertNoShrink(previous: number, current: number, phase: string): void {
-  if (current < previous) throw new DocumentShrankError(previous, current, phase);
+function assertNoShrink(previousHeight: number, currentHeight: number, phase: CapturePhase): void {
+  if (currentHeight < previousHeight) {
+    throw new CaptureInterruptedError(
+      `화면 기록 중 문서 높이가 줄었습니다: ${previousHeight}px → ${currentHeight}px (${phase})`,
+      { reason: "document-shrink", phase, previousHeight, currentHeight },
+    );
+  }
 }
 
 async function restorePageScroll(page: Page, original: Readonly<{ x: number; y: number }>): Promise<void> {
@@ -81,14 +84,14 @@ async function restorePageScroll(page: Page, original: Readonly<{ x: number; y: 
   }
 }
 
-/** 실제 화면 크기를 유지하며 겹치는 타일로 기록한다. 축소된 문서는 처음부터 다시 기록한다. */
+/** 실제 화면 크기를 유지하며 겹치는 타일로 기록한다. 문서가 줄거나 촬영 중 화면이 밀리면 다시 기록한다. */
 export async function capturePageEvidence(page: Page, testInfo: TestInfo, name: string): Promise<void> {
   const original = await page.evaluate(() => ({ x: scrollX, y: scrollY }));
   const discardedAttempts: DiscardedAttempt[] = [];
   try {
     await page.evaluate(async () => { await document.fonts.ready; });
     for (let attempt = 0; attempt <= MAX_CAPTURE_RESTARTS; attempt += 1) {
-      // 무한 피드는 이번 시도의 시작 경계까지만 기록한다. 축소 시에는 경계를 새로 정한다.
+      // 무한 피드는 이번 시도의 시작 경계까지만 기록한다. 재시작할 때 경계를 새로 정한다.
       if (attempt > 0) await readFrame(page, 0);
       const snapshotBounds = await waitForStableDocumentBounds(page);
       const tiles: CaptureTile[] = [];
@@ -125,12 +128,15 @@ export async function capturePageEvidence(page: Page, testInfo: TestInfo, name: 
             path: testInfo.outputPath(file), type: "jpeg", quality: 85, scale: "css",
             fullPage: false, animations: "disabled", timeout: 30_000,
           });
-          // screenshot의 애니메이션 종료 처리로 높이가 바뀔 수 있어 촬영 후에도 확인한다.
+          // 레이아웃 재배치와 스크롤 보정이 촬영 도중 일어날 수 있어 촬영 후에도 확인한다.
           const after = await readFrame(page);
           assertFrame(after);
           assertNoShrink(frame.documentHeight, after.documentHeight, "screenshot");
           if (after.x !== frame.x || after.y !== frame.y || after.width !== frame.width || after.height !== frame.height) {
-            throw new Error("촬영 중 화면 위치 또는 크기가 바뀌었습니다. 해당 타일을 완료 증거로 사용할 수 없습니다.");
+            throw new CaptureInterruptedError(
+              "촬영 중 화면 위치 또는 크기가 바뀌었습니다. 해당 타일을 완료 증거로 사용할 수 없습니다.",
+              { reason: "frame-changed", phase: "screenshot", before: frame, after },
+            );
           }
           previousHeight = after.documentHeight;
           observedDocumentHeight = Math.max(observedDocumentHeight, after.documentHeight);
@@ -156,7 +162,7 @@ export async function capturePageEvidence(page: Page, testInfo: TestInfo, name: 
             url: page.url(), width: observedDocumentWidth, height: snapshotBounds.height, coveredHeight,
             observedDocumentWidth, observedDocumentHeight,
             grewDuringCapture: observedDocumentHeight > snapshotBounds.height,
-            shrankDuringCapture: discardedAttempts.length > 0,
+            shrankDuringCapture: discardedAttempts.some(({ reason }) => reason === "document-shrink"),
             restartCount: discardedAttempts.length,
             successfulAttempt: attempt + 1,
             // 중단된 파일은 진단용으로만 보존한다. 완료 타일 목록과 섞지 않는다.
@@ -166,17 +172,17 @@ export async function capturePageEvidence(page: Page, testInfo: TestInfo, name: 
         });
         return;
       } catch (error) {
-        if (!(error instanceof DocumentShrankError)) throw error;
-        discardedAttempts.push({
-          attempt: attempt + 1, phase: error.phase,
-          previousHeight: error.previousHeight, currentHeight: error.currentHeight, files,
-        });
+        if (!(error instanceof CaptureInterruptedError)) throw error;
+        discardedAttempts.push({ attempt: attempt + 1, ...error.details, files });
         if (attempt >= MAX_CAPTURE_RESTARTS) {
+          const onlyShrink = discardedAttempts.every(({ reason }) => reason === "document-shrink");
+          const reason = onlyShrink ? "repeated-document-shrink" : "repeated-capture-instability";
+          const message = onlyShrink ? "문서 높이가 반복해서 줄어" : "촬영 영역이 반복해서 바뀌어";
           await testInfo.attach(`${name}-capture-failure`, {
-            body: JSON.stringify({ status: "incomplete", reason: "repeated-document-shrink", discardedAttempts }, null, 2),
+            body: JSON.stringify({ status: "incomplete", reason, discardedAttempts }, null, 2),
             contentType: "application/json",
           });
-          throw new Error(`문서 높이가 반복해서 줄어 ${MAX_CAPTURE_RESTARTS}회 재시작 후 화면 기록을 중단했습니다. 페이지 로딩과 재배치를 확인하세요.`, { cause: error });
+          throw new Error(`${message} ${MAX_CAPTURE_RESTARTS}회 재시작 후 화면 기록을 중단했습니다. 페이지 로딩과 재배치를 확인하세요.`, { cause: error });
         }
       }
     }

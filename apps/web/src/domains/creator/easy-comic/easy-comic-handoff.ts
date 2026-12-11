@@ -149,6 +149,7 @@ function mapEasyEmotionToMotionMood(emotion: EasyComicPanel["emotion"]): {
 /** 쉬운 웹툰 컷을 SVG 프레임+카메라 무브+BGM+SFX가 포함된 모션 웹툰 시드(/studio/motion-webtoon)로 직결한다. */
 export function stageEasyComicMotionSeed(
   project: EasyComicProject,
+  assetDataUrls: Readonly<Record<string, string>> = {},
 ): Record<string, unknown> {
   const stagedAtIso = new Date().toISOString();
   const characters = project.characters.map((ch, idx) => ({
@@ -163,7 +164,7 @@ export function stageEasyComicMotionSeed(
   const cuts = project.panels.map((panel, index) => {
     const dir = mapEasyEmotionToMotionMood(panel.emotion);
     const durationSeconds = panel.emotion === "shock" || panel.emotion === "anger" ? 4 : 5;
-    const svg = renderComicPanelSvg(panel, project.characters, project.formatId, index + 1);
+    const svg = renderComicPanelSvg(panel, project.characters, project.formatId, index + 1, { assetDataUrls });
     const imageUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
     const primaryCast =
       panel.cast.find((c) => c.slot === panel.bubble.speakerSlot) ?? panel.cast[0];

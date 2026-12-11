@@ -22,6 +22,7 @@ const STATE_LABELS: Record<Job["state"], readonly [string, string]> = {
 interface Props {
   readonly manager: Manager;
   readonly snapshot: Snapshot;
+  readonly onBoard?: ((artifact: CreativeArtifact, prompt: string, model: string) => void) | undefined;
   readonly onReuse: (artifact: CreativeArtifact) => void;
   readonly onVideo: (artifact: CreativeArtifact, originId: string) => void;
   readonly onLayer: (artifact: CreativeArtifact, stage: "lineart" | "coloring") => void;
@@ -31,7 +32,7 @@ interface Props {
   readonly transferKey?: string | undefined;
 }
 
-export function CreativeJobHistory({ manager, snapshot, onReuse, onVideo, onLayer, onLayers, transferKey, onLineart, onUseDescription }: Props) {
+export function CreativeJobHistory({ manager, snapshot, onBoard, onReuse, onVideo, onLayer, onLayers, transferKey, onLineart, onUseDescription }: Props) {
   const bt = useBilingual("studio.creative.history");
   const [selected, setSelected] = useState<string | null>(null);
   const [artifacts, setArtifacts] = useState<readonly CreativeArtifact[]>([]);
@@ -109,7 +110,7 @@ export function CreativeJobHistory({ manager, snapshot, onReuse, onVideo, onLaye
           <p className="text-xs leading-5 text-fg-2">{bt("현재 작업 목록에서 원본·결과 연결과 작업 기록을 지워요. 필요한 파일을 다운로드했는지 확인해 주세요.", "This removes the job and its source and output links from the current job list. Download any files you need first.")}</p>
           <div className="flex gap-2"><button type="button" className={CREATIVE_BUTTON} onClick={() => void removeJob(job)} disabled={snapshot.busy}>{bt("파일과 기록 지우기", "Delete files and record")}</button><button type="button" className={CREATIVE_BUTTON} onClick={() => setDeleteTarget(null)}>{bt("돌아가기", "Keep job")}</button></div>
         </div> : null}
-        {loadedJob === job.id ? <CreativeArtifactGallery artifacts={artifacts} originId={job.providerRequestId ?? job.id} onReuse={onReuse} onVideo={onVideo} onLayer={onLayer} onLayers={onLayers} transferKey={transferKey} onLineart={onLineart} onUseDescription={job.operation === "visual-prompt" ? onUseDescription : undefined} /> : null}
+        {loadedJob === job.id ? <CreativeArtifactGallery artifacts={artifacts} originId={job.providerRequestId ?? job.id} onBoard={onBoard ? (artifact) => onBoard(artifact, job.prompt, creativeModel(job.operation).id) : undefined} onReuse={onReuse} onVideo={onVideo} onLayer={onLayer} onLayers={onLayers} transferKey={transferKey} onLineart={onLineart} onUseDescription={job.operation === "visual-prompt" ? onUseDescription : undefined} /> : null}
       </>}
     {error ? <p role="alert" className="text-sm text-fg">{error}</p> : null}
   </section>;

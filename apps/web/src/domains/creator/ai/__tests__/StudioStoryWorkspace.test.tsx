@@ -45,6 +45,29 @@ afterEach(async () => {
 });
 
 describe("스토리 작성 작업", () => {
+  it("스토리 선택 필드 다섯 개는 레이블이 연결된 네이티브 셀렉트를 유지한다", () => {
+    render(<StudioStoryWorkspace />);
+    for (const name of ["작품 형식", "제작 방식 공개", "게시 범위", "본문 글꼴", "내보내기 형식"]) {
+      const field = screen.getByRole("combobox", { name });
+      expect(field).toBeInstanceOf(HTMLSelectElement);
+      expect(field.hasAttribute("data-select-native")).toBe(true);
+    }
+  });
+
+  it("이야기 설정에서 추가한 장르와 등장인물도 이름이 있는 네이티브 선택 필드를 사용한다", () => {
+    render(<StudioStoryWorkspace />);
+    fireEvent.click(screen.getByText("이야기 설정과 생성 요청"));
+    const settings = within(screen.getByTestId("story-generation-settings"));
+    for (const [label, value] of [["장르 및 분위기", "현대 액션"], ["등장인물 설정", "조력자"]] as const) {
+      fireEvent.click(settings.getByRole("button", { name: `+ ${label}` }));
+      const field = settings.getByRole("combobox", { name: `${label} 유형` });
+      expect(field).toBeInstanceOf(HTMLSelectElement);
+      expect(field.hasAttribute("data-select-native")).toBe(true);
+      fireEvent.change(field, { target: { value } });
+      expect(field).toHaveProperty("value", value);
+    }
+  });
+
   it("편집한 컷을 3D로 넘길 때 연출 숫자만 링크에 넣고 본문이 바뀌면 링크를 숨긴다", () => {
     render(<StudioStoryWorkspace scriptInput={"비공개 지문.\n-----\n두 번째 지문."} />);
     const link = screen.getByRole("link", { name: /3D에서 컷 연출/ });

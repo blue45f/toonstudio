@@ -682,8 +682,8 @@ export function StudioCompetitorBenchmarkPage() {
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden sm:text-base">
             <span>
               {locale === "ko"
-                ? "생태계 25개 도구 시각화 데크 펼쳐 보기"
-                : "Expand 25-tool ecosystem visual deck"}
+                ? "생태계 24개 도구 시각화 데크 펼쳐 보기"
+                : "Expand 24-tool ecosystem visual deck"}
             </span>
             <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
               {locale === "ko" ? "심화 비교" : "Deep dive"}

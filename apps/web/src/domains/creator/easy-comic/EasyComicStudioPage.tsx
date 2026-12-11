@@ -21,8 +21,8 @@ import {
   Trash2,
   Wand2,
 } from "lucide-react";
-import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { Container } from "@/shared/components/section";
 import Link from "@/shared/navigation/router-link";
@@ -33,6 +33,10 @@ import { createEasyComicLibraryController, type EasyComicLibraryController, type
 import type { EasyComicLibraryStorage } from "./easy-comic-project-library";
 import { EasyComicLibraryToolbar } from "./EasyComicLibraryToolbar";
 import { EasyComicPdfExportButton } from "./EasyComicPdfExportButton";
+import { EasyComicProjectControls } from "./EasyComicProjectControls";
+import { useEasyComicProject } from "./use-easy-comic-project";
+import { easyComicFailureMessage } from "./easy-comic-project-model";
+import type { EasyComicArtworkAsset } from "./easy-comic-artwork-assets";
 
 import { downloadBlob } from "../export/studio-export";
 import {
@@ -71,29 +75,26 @@ import { EasyComicPanelCanvas } from "./EasyComicPanelCanvas";
 import { getEasyComicVfxPreset } from "./easy-comic-vfx";
 
 export function EasyComicStudioPage({ storage }: { readonly storage?: EasyComicLibraryStorage } = {}) {
+  const [query] = useSearchParams();
+  const [initialProjectId] = useState(() => query.get("project") || undefined);
   const userId = useApp(state => state.userId);
   const authGeneration = useApp(state => state.authGeneration);
   const sessionToken = useApp(state => state.sessionToken);
   const controller = useMemo(() => {
     const scope = { userId, authGeneration, sessionToken };
-    return createEasyComicLibraryController({ actorId: userId, storage, isCurrent: () => studioComicAuthScopeIsCurrent(scope) });
-  }, [userId, authGeneration, sessionToken, storage]);
+    return createEasyComicLibraryController({ actorId: userId, initialProjectId, storage, isCurrent: () => studioComicAuthScopeIsCurrent(scope) });
+  }, [userId, authGeneration, sessionToken, storage, initialProjectId]);
   return <EasyComicSavedWorkspace key={userId === null ? "guest:" + authGeneration : "actor:" + userId + ":" + authGeneration} controller={controller} />;
 }
 
 export function EasyComicSavedWorkspace({ controller }: { readonly controller: EasyComicLibraryController }) {
   const bt = useBilingual("EasyComicSavedWorkspace");
-  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  const { state, assets, assetDataUrls, loadingAssets, assetError, retryAssets } = useEasyComicProject(controller);
+  const [query, setQuery] = useSearchParams();
   useEffect(() => {
-    controller.activate();
-    void controller.load();
-    const beforeUnload = (event: BeforeUnloadEvent) => {
-      const snapshot = controller.getSnapshot();
-      if (snapshot.dirty || snapshot.saving) { event.preventDefault(); event.returnValue = ""; }
-    };
-    window.addEventListener("beforeunload", beforeUnload);
-    return () => { window.removeEventListener("beforeunload", beforeUnload); controller.dispose(); };
-  }, [controller]);
+    if (state.phase !== "ready" || !state.revision || state.switching || state.dirty || !controller.isActive()) return;
+    if (query.get("project") !== state.project.id) setQuery({ project: state.project.id }, { replace: true });
+  }, [controller, query, setQuery, state.phase, state.revision, state.switching, state.dirty, state.project.id]);
   if (state.phase !== "ready") return <Container size="wide" className="space-y-4 py-8">
     <h1 className="text-2xl font-bold text-fg">{bt("쉬운 웹툰 제작실", "Easy comic studio")}</h1>
     {state.phase === "loading" ? <p role="status">{bt("이 계정의 기기 보관함을 여는 중이에요…", "Opening this account's device library…")}</p>
@@ -102,10 +103,22 @@ export function EasyComicSavedWorkspace({ controller }: { readonly controller: E
         <button type="button" className="min-h-11 rounded-xl border border-line px-4" onClick={() => void controller.retryLoad()}>{bt("다시 불러오기", "Retry loading")}</button>
       </div>}
   </Container>;
-  return <EasyComicWorkspace key={state.project.id} controller={controller} library={state} />;
+  if (loadingAssets || assetError) return <Container size="wide" className="space-y-4 py-8">
+    <EasyComicLibraryToolbar controller={controller} state={state} externalBusy={loadingAssets} />
+    {loadingAssets ? <p role="status">{bt("원고의 그림을 확인하는 중이에요…", "Checking the comic artwork…")}</p>
+      : <div role="alert" className="space-y-3 text-fg">
+        <p>{bt("작품에 연결된 그림을 읽지 못했어요. 원본을 보존했어요. 그림을 다시 읽거나 보관함에서 다른 작품을 열어 주세요.", "Linked artwork could not be read. The original was kept. Retry or open another work.")}</p>
+        <button type="button" className="min-h-11 rounded-xl border border-line px-4" onClick={retryAssets}>{bt("그림 다시 읽기", "Retry artwork")}</button>
+      </div>}
+  </Container>;
+  return <EasyComicWorkspace key={state.project.id} controller={controller} library={state}
+    assets={assets} assetDataUrls={assetDataUrls} panelId={query.get("panel")} />;
 }
 
-function EasyComicWorkspace({ controller, library }: {
+function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelId }: {
+  readonly assets: readonly EasyComicArtworkAsset[];
+  readonly assetDataUrls: Readonly<Record<string, string>>;
+  readonly panelId: string | null;
   readonly controller: EasyComicLibraryController;
   readonly library: EasyComicLibrarySnapshot;
 }) {
@@ -116,7 +129,8 @@ function EasyComicWorkspace({ controller, library }: {
   const premiseInput = project.premise;
   const genre = project.genre;
   const [sharing, setSharing] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [handoffBusy, setHandoffBusy] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(() => Math.max(0, project.panels.findIndex(panel => panel.id === panelId)));
   const [previewMode, setPreviewMode] = useState<"grid" | "vertical">(() => getEasyComicFormat(project.formatId).defaultPreviewMode);
   const [exportingPng, setExportingPng] = useState(false);
   const [statusMessage, setStatusMessage] = useState(
@@ -358,7 +372,7 @@ function EasyComicWorkspace({ controller, library }: {
   const handleDownloadPng = async () => {
     setExportingPng(true);
     try {
-      const blob = await renderComicStripPngBlob(project);
+      const blob = await renderComicStripPngBlob(project, assetDataUrls);
       if (!controller.isActive()) return;
       const ext = blob.type.includes("png") ? "png" : "svg";
       downloadBlob(blob, `${project.id}.${ext}`);
@@ -370,10 +384,15 @@ function EasyComicWorkspace({ controller, library }: {
     }
   };
 
-  const handleDownloadJson = () => {
-    const json = exportEasyComicJson(project);
-    downloadBlob(new Blob([json], { type: "application/json;charset=utf-8" }), `${project.id}.json`);
-    setStatusMessage("프로젝트 JSON 파일을 저장했어요.");
+  const handleDownloadJson = async () => {
+    try {
+      const json = assets.length
+        ? await (await import("./easy-comic-portable-project")).exportPortableEasyComicProject(project, assets)
+        : exportEasyComicJson(project);
+      if (!controller.isActive() || controller.getSnapshot().project !== project) return;
+      downloadBlob(new Blob([json], { type: "application/json;charset=utf-8" }), `${project.id}.json`);
+      setStatusMessage(bt("프로젝트 JSON 파일을 저장했어요.", "Saved the project JSON file."));
+    } catch (error) { if (controller.isActive()) setStatusMessage(easyComicFailureMessage(error)); }
   };
 
 
@@ -388,7 +407,7 @@ function EasyComicWorkspace({ controller, library }: {
     setSharing(true);
     try {
       if (!await controller.save() || !current()) return;
-      const blob = await renderComicStripPngBlob(project);
+      const blob = await renderComicStripPngBlob(project, assetDataUrls);
       if (!current()) return;
       const { fileToAttachmentDataUrl } = await import("@/shared/lib/image-attach");
       if (!current()) return;
@@ -407,8 +426,10 @@ function EasyComicWorkspace({ controller, library }: {
   };
   return (
     <Container size="wide" className="overflow-x-clip py-5 sm:py-8">
-      <EasyComicLibraryToolbar controller={controller} state={library} externalBusy={sharing} />
-      <fieldset disabled={library.switching || sharing} className="m-0 min-w-0 border-0 p-0">
+      <EasyComicLibraryToolbar controller={controller} state={library} externalBusy={sharing || handoffBusy} />
+      <EasyComicProjectControls controller={controller} state={library} selectedPanelId={selectedPanel.id}
+        assetDataUrls={assetDataUrls} onBusyChange={setHandoffBusy} onSelectPanel={setSelectedIndex} locked={sharing} />
+      <fieldset disabled={library.switching || sharing || handoffBusy} className="m-0 min-w-0 border-0 p-0">
       <header className="atelier-surface-card rounded-2xl border border-line p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -428,7 +449,7 @@ function EasyComicWorkspace({ controller, library }: {
           </div>
 
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="저장 및 확장 연결">
-            <EasyComicPdfExportButton project={project} controller={controller} onStatus={setStatusMessage} />
+            <EasyComicPdfExportButton project={project} assetDataUrls={assetDataUrls} controller={controller} onStatus={setStatusMessage} />
             <button type="button" disabled={sharing} onClick={() => void handleShareToBoard()}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <Share2 size={15} aria-hidden />{sharing ? bt("공유 사본 준비 중…", "Preparing a sharing copy…") : bt("그룹 보드로 보내기", "Send to group board")}
@@ -444,7 +465,7 @@ function EasyComicWorkspace({ controller, library }: {
             </button>
             <button
               type="button"
-              onClick={handleDownloadJson}
+              onClick={() => void handleDownloadJson()}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-semibold text-fg transition-colors duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
             >
               <FileJson size={15} aria-hidden="true" />
@@ -453,7 +474,7 @@ function EasyComicWorkspace({ controller, library }: {
             <Link
               href="/studio/motion-webtoon"
               data-testid="easy-comic-open-motion-link"
-              onClick={() => stageEasyComicMotionSeed(project)}
+              onClick={() => stageEasyComicMotionSeed(project, assetDataUrls)}
               className="fx-press inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3.5 text-xs font-semibold text-accent transition-colors duration-150 hover:bg-accent/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
             >
               <Play size={15} aria-hidden="true" />
@@ -648,6 +669,7 @@ function EasyComicWorkspace({ controller, library }: {
           </div>
 
           <EasyComicPanelCanvas
+            assetDataUrls={assetDataUrls}
             panels={project.panels}
             characters={project.characters}
             formatId={project.formatId}

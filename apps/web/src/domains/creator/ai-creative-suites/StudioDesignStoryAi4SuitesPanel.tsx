@@ -64,7 +64,7 @@ const SUITE_TABS: readonly { readonly id: SuiteTabId; readonly labelKo: string; 
   { id: "canva", labelKo: "캔바 매직 디자인", hintKo: "썸네일·6종 규격 변환·홍보 카피" },
   { id: "figma", labelKo: "피그마 AI 레이아웃", hintKo: "자동 배치·레이어 정리·대비 점검" },
   { id: "tooning", labelKo: "투닝 매직 컷툰", hintKo: "4·8컷 자동 구성·20종 표정 카드" },
-  { id: "plotr", labelKo: "플로터 AI 콘티", hintKo: "대본→콘티·영상 흐름·6앵글 유지" },
+  { id: "plotr", labelKo: "대본으로 콘티 만들기", hintKo: "대본→콘티·영상 흐름·6앵글 유지" },
 ];
 
 const SAMPLE_RAW_LAYERS: readonly RawLayerInput[] = [
@@ -227,7 +227,7 @@ export function StudioDesignStoryAi4SuitesPanel({
   const handleStageSuiteCanvasCuts = (source: "tooning" | "plotr") => {
     const panels = buildActiveSuitePanels(source);
     const seed = stageStoryToCanvasScriptSeed({
-      title: projectTitle || (source === "tooning" ? "투닝 컷툰 시드" : "플로터 콘티 시드"),
+      title: projectTitle || (source === "tooning" ? "투닝 컷툰 시드" : "콘티 초안"),
       panels,
     });
     onInsertCanvasCuts?.(seed);
@@ -237,7 +237,7 @@ export function StudioDesignStoryAi4SuitesPanel({
   const handleStageSuiteMotionWebtoon = (source: "tooning" | "plotr") => {
     const panels = buildActiveSuitePanels(source);
     const { motionSeed } = compileStoryToProductionFormats({
-      title: projectTitle || (source === "tooning" ? "투닝 모션 웹툰" : "플로터 모션 콘티"),
+      title: projectTitle || (source === "tooning" ? "투닝 모션 웹툰" : "모션 콘티"),
       panels,
     });
     const staged = stageStoryToMotionSeed(motionSeed);

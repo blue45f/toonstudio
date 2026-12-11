@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Suspense } from "react";
 import { MemoryRouter, useLocation, useRoutes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -59,6 +59,7 @@ describe("실제 앱 라우트의 문서 VRM과 독립 포저 경계", () => {
   ])("%s에서 VRM과 뒤로·앞으로 이동해도 같은 문서를 유지한다", async (canvasPath, poserPath) => {
     const search = "?preset=illustration&room=team-a";
     render(<MemoryRouter initialEntries={[`${canvasPath}${search}`]}><ActualCreatorRoutes /></MemoryRouter>);
+    await act(async () => { await vi.dynamicImportSettled(); });
     await screen.findByTestId("editor");
     fireEvent.click(screen.getByRole("button", { name: /^획 추가$/u }));
     fireEvent.click(screen.getByRole("button", { name: /^VRM 열기$/u }));
@@ -83,6 +84,7 @@ describe("실제 앱 라우트의 문서 VRM과 독립 포저 경계", () => {
   it("/studio/poser의 독립 데생 인형과 starter 진입은 보존한다", async () => {
     const href = "/studio/poser?starter=action-pose-rig";
     render(<MemoryRouter initialEntries={[href]}><ActualCreatorRoutes /></MemoryRouter>);
+    await act(async () => { await vi.dynamicImportSettled(); });
     await screen.findByTestId("standalone-poser");
     expect(screen.getByLabelText("현재 주소").textContent).toBe(href);
     expect(screen.queryByTestId("editor")).toBeNull();

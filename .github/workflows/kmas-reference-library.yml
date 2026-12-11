@@ -40,7 +40,8 @@ concurrency:
 
 jobs:
   references:
-    runs-on: ubuntu-latest
+    # Playwright's font packages must be available on the same Ubuntu image as Core CI.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       NODE_OPTIONS: --max-old-space-size=8192
@@ -53,8 +54,8 @@ jobs:
           TOONSTUDIO_CI_RUNNER_OS: ${{ runner.os }}
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_ACTIONS:-}" != true || "${RUNNER_ENVIRONMENT:-}" != github-hosted || "${RUNNER_OS:-}" != Linux || ( "${ImageOS:-}" != ubuntu24 && "${ImageOS:-}" != ubuntu26 ) || "${TOONSTUDIO_CI_RUNNER_ENVIRONMENT:-}" != github-hosted || "${TOONSTUDIO_CI_RUNNER_OS:-}" != Linux ]] || [[ "$(uname -s)" != Linux ]]; then
-            printf 'SDK 정리는 GitHub 호스팅 Ubuntu 24.04 또는 26.04에서만 허용합니다.\n' >&2
+          if [[ "${GITHUB_ACTIONS:-}" != true || "${RUNNER_ENVIRONMENT:-}" != github-hosted || "${RUNNER_OS:-}" != Linux || "${ImageOS:-}" != ubuntu24 || "${TOONSTUDIO_CI_RUNNER_ENVIRONMENT:-}" != github-hosted || "${TOONSTUDIO_CI_RUNNER_OS:-}" != Linux ]] || [[ "$(uname -s)" != Linux ]]; then
+            printf 'SDK 정리는 GitHub 호스팅 Ubuntu 24.04에서만 허용합니다.\n' >&2
             exit 1
           fi
           if [[ "${GITHUB_WORKSPACE:-}" != /* ]]; then

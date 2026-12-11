@@ -26,7 +26,7 @@ describe("webtoon platform canvas resize integration", () => {
     expect(menuSource).toContain("현재 캔버스 · ${preset.labelKo}");
   });
 
-  it("uses the existing element reflow and one atomic canvas-height commit", () => {
+  it("uses the existing element reflow and commits both canvas dimensions together", () => {
     const resize = functionBody("applyMagicResizePreset", "disarmAllPixelTools");
 
     expect(hostSource).toContain(
@@ -38,8 +38,7 @@ describe("webtoon platform canvas resize integration", () => {
     expect(resize).toContain(
       "computeMagicResize(elements, from, to, magicResizeStrategy)",
     );
-    expect(resize).toContain(
-      "commit(nextElements as El[], { canvasH: to.height })",
-    );
+    expect(resize.match(/\bcommit\(/gu)).toHaveLength(1);
+    expect(resize).toContain("commit(nextElements as El[], { canvasW: to.width, canvasH: to.height })");
   });
 });

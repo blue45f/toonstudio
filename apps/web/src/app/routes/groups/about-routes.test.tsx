@@ -103,13 +103,13 @@ describe("ToonStudio introduction route family", () => {
     [
       "legal-about-technology-ai-benchmarks",
       "/about/technology/ai-benchmarks",
-      "웹툰·창작 AI 보조·생성 서비스 9종 상호 비교",
+      "웹툰·창작 AI 보조·생성 서비스 8종 상호 비교",
       "AI 서비스 비교",
     ],
     [
       "legal-about-technology-collab-benchmarks",
       "/about/technology/collab-benchmarks",
-      "웹툰·콘텐츠 실시간 협업·리뷰 서비스 7종 상호 비교",
+      "웹툰·콘텐츠 실시간 협업·리뷰 서비스 6종 상호 비교",
       "협업 서비스 비교",
     ],
     [

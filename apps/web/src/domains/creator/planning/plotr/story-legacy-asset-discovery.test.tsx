@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearPlotrMemoryStoreForTest, createEmptyPlotrDocument, plotrStorageKey, savePlotrDocument } from "./plotr-device-store";
 import { StoryProjectAssetImport } from "./StoryProjectAssetImport";
@@ -55,7 +55,7 @@ describe("원본 작업본의 기기 콘티 색인 호환", () => {
     fireEvent.click(screen.getByRole("button", { name: "저장된 소재 불러오기" }));
     const importButton = await screen.findByRole("button", { name: "선택한 1개 소재 가져오기" });
     fireEvent.click(importButton);
-    expect(onChange).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
     expect(onChange.mock.calls[0]?.[0].assets[0]).toMatchObject({ name: asset.name, visualNote: asset.visualNote, costumeOrMaterial: asset.costumeOrMaterial });
   });
   it.each(["trashed", "archived"])("이전 색인에 남아 있어도 %s 작품은 가져오기 목록에 다시 나타나지 않는다", async (status) => {

@@ -54,6 +54,10 @@ export interface RegisteredCharacterSheetEntry {
 }
 
 export interface WorkbenchDocumentState {
+  readonly easyComicOrigin?: {
+    readonly handoffId: string; readonly projectId: string;
+    readonly panelId: string; readonly projectRevision: string;
+  };
   readonly documentId: string;
   readonly storageRevision?: string;
   /** 전체 스냅샷에서 함께 보존한 provenance다. 별도 레시피와 충돌하면 자동 덮어쓰지 않는다. */

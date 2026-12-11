@@ -116,6 +116,7 @@ describe("PlotrStoryAtelierWorkbench — 실마운트 · 초보자 플로우 · 
     // 초기에는 간편하게 접혀 있어 첫 화면 복잡도를 늘리지 않는다.
     expect(screen.queryByTestId("plotr-story-atelier-workbench")).toBeNull();
     fireEvent.click(screen.getByTestId("episode-story-plotr-atelier-toggle"));
+    await act(async () => { await vi.dynamicImportSettled(); });
 
     const atelier = await screen.findByTestId("plotr-story-atelier-workbench");
     expect(atelier.getAttribute("data-mode")).toBe("simple");
@@ -176,6 +177,7 @@ describe("PlotrStoryAtelierWorkbench — 실마운트 · 초보자 플로우 · 
     // 전문가 모드 → 연속 대본 · 스냅샷 · Codex 탐지
     fireEvent.click(screen.getByTestId("plotr-toggle-expert-mode"));
     fireEvent.click(screen.getByTestId("plotr-expert-tab-scrivenings"));
+    await act(async () => { await vi.dynamicImportSettled(); });
     const scrivenings = await screen.findByTestId("plotr-scrivenings-codex-view");
 
     // 스냅샷 찍고 폐기된 설정('붉은 저주') 언급 시 즉시 경고 발생 + 단어 Diff 표시
@@ -204,6 +206,7 @@ describe("PlotrStoryAtelierWorkbench — 실마운트 · 초보자 플로우 · 
     );
 
     fireEvent.click(screen.getByTestId("plotline-switch-dual-subway"));
+    await act(async () => { await vi.dynamicImportSettled(); });
     const subway = await screen.findByTestId("plotr-dual-subway-timeline");
     fireEvent.click(within(subway).getByTestId("subway-axis-chronological"));
     expect(
@@ -216,6 +219,7 @@ describe("PlotrStoryAtelierWorkbench — 실마운트 · 초보자 플로우 · 
     await screen.findByText("이 기기에 저장됨");
 
     fireEvent.click(screen.getByTestId("moodboard-toggle-spatial-view"));
+    await act(async () => { await vi.dynamicImportSettled(); });
     const spatial = await screen.findByTestId("plotr-spatial-board-view");
     fireEvent.change(within(spatial).getByLabelText("공간 카드 제목"), {
       target: { value: "엔딩 반전 컷" },
