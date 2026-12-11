@@ -154,6 +154,11 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       }
       expect(triple.color.id).toBe(dragFamily.color.id); expect(triple.line.id).toBe(dragFamily.line.id);
       const zip = await exportFamily(page, info, "three-color-results.zip");
+      // Download only reads the prepared document. It must not drop the live
+      // color session or swap the selected source for a result layer.
+      const retainedWorkflow = page.locator('[data-studio-auto-color-workflow="true"]');
+      await expect(retainedWorkflow.getByRole("combobox", { name: "선화", exact: true, includeHidden: true })).toHaveValue(sourceId);
+      await expect(retainedWorkflow.getByRole("combobox", { name: "배경 힌트 이미지", exact: true, includeHidden: true })).toHaveValue(backgroundId);
       expect(Object.keys(zip).sort()).toEqual(["images/background.png", "images/color.png", "images/lineart.png", "images/source.png", "manifest.json"]);
       const manifest = record(JSON.parse(new TextDecoder().decode(bytes(zip["manifest.json"]))));
       expect(manifest).toMatchObject({
