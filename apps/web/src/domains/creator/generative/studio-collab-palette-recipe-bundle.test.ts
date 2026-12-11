@@ -7,7 +7,7 @@ import {
   exportCssVariablePalette,
   importCssVariablePalette,
 } from "../studio-palette-interchange";
-import { loadDocumentLayerRecipes } from "./layered-stage-comfy-recipe-store";
+import { loadDocumentLayerRecipes, mergeDocumentLayerRecipes } from "./layered-stage-comfy-recipe-store";
 import {
   importStudioCollabPaletteRecipeBundleJson,
   serializeStudioCollabPaletteRecipeBundleJson,
@@ -15,6 +15,36 @@ import {
 } from "./studio-collab-palette-recipe-bundle";
 
 describe("05 단일 클래스 CSS 팔레트 왕복 + 서명된 레시피·상업 권리 사이드카 번들", () => {
+  it("가져오기 중 별도 저장소에 추가된 레시피도 문서에 복원할 전체 결과에 포함한다", async () => {
+    const recipe = {
+      templateId: "controlnet-ipadapter-hybrid" as const,
+      seed: 17,
+      checkpointName: "webtoon.safetensors",
+      controlNetName: "lineart",
+      guideImageName: "guide.png",
+      faceReferenceImageName: "face.png",
+      wanUnetName: "",
+      promptFingerprint: "fixture",
+      imageContentHash: "0123456789abcdef",
+      capturedAtIso: "2026-12-09T02:30:00.000Z",
+    };
+    const embeddedRecipes = { embedded: recipe };
+    const concurrentRecipes = { concurrent: { ...recipe, seed: 18 } };
+    await mergeDocumentLayerRecipes("collab-concurrent", "doc-concurrent", concurrentRecipes);
+    const bundle = serializeStudioCollabPaletteRecipeBundleJson({
+      documentId: "source-doc", documentTitle: "공유 원고",
+      palette: { name: "야간", colors: [{ hex: "#0f172a", name: "배경" }] },
+      layerRecipes: { imported: { ...recipe, seed: 19 } },
+      commercialRightsLedger: [], exportedAtIso: "2026-12-09T02:35:00.000Z",
+    });
+    const restored = await importStudioCollabPaletteRecipeBundleJson(bundle.jsonText, {
+      actorId: "collab-concurrent", persistToDocumentId: "doc-concurrent", embeddedRecipes,
+    });
+    expect(Object.keys(restored.layerRecipes).sort()).toEqual(["concurrent", "embedded", "imported"]);
+    expect(restored.layerRecipes).toEqual(await loadDocumentLayerRecipes("collab-concurrent", "doc-concurrent"));
+    expect(restored.layerRecipes.concurrent).toEqual(concurrentRecipes.concurrent);
+  });
+
   it("exportCssClassPalette가 한글·영문 스와치 이름과 색상을 readStudioCssPalette / importCssVariablePalette와 1:1 무손실 왕복한다", () => {
     const sourcePalette = {
       name: "1화 주연 야간 팔레트",

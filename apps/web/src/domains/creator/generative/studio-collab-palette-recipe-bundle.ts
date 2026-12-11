@@ -6,10 +6,7 @@
  * - 이중 레인 64비트 FNV-1a 무결성 다이제스트(`integrityDigestHex`)로 시드·해시·권리 위변조를 즉시 탐지한다.
  */
 
-import {
-  validateComfyProvenanceRecipeSnapshot,
-  type ComfyProvenanceRecipeSnapshot,
-} from "../ai/studio-conti-layered-roundtrip-bridge";
+import type { ComfyProvenanceRecipeSnapshot } from "../ai/studio-conti-layered-roundtrip-bridge";
 import {
   exportCssClassPalette,
   importCssVariablePalette,
@@ -17,6 +14,7 @@ import {
 } from "../studio-palette-interchange";
 import {
   mergeDocumentLayerRecipes,
+  validateLayerComfyRecipeMap,
   type LayerComfyRecipeMap,
 } from "./layered-stage-comfy-recipe-store";
 
@@ -115,22 +113,12 @@ function dualLaneFnv1a64Hex(canonical: string): string {
 function normalizeRecipes(
   raw: Readonly<Record<string, ComfyProvenanceRecipeSnapshot>> | undefined,
 ): LayerComfyRecipeMap {
-  if (!raw) return {};
-  const sortedIds = Object.keys(raw)
-    .map((k) => k.trim().slice(0, 140))
-    .filter(Boolean)
-    .sort()
-    .slice(0, MAX_BUNDLE_LAYERS);
-  const out: Record<string, ComfyProvenanceRecipeSnapshot> = {};
-  for (const id of sortedIds) {
-    const candidate = raw[id];
-    const validated = validateComfyProvenanceRecipeSnapshot(candidate);
-    if (!validated) {
-      throw new StudioCollabBundleImportError("invalid-recipe");
-    }
-    out[id] = validated;
+  try {
+    const valid = validateLayerComfyRecipeMap(raw);
+    return Object.freeze(Object.fromEntries(Object.entries(valid).sort(([left], [right]) => left === right ? 0 : left < right ? -1 : 1)));
+  } catch {
+    throw new StudioCollabBundleImportError("invalid-recipe");
   }
-  return Object.freeze(out);
 }
 
 function isLicenseStatus(value: unknown): value is CollabLayerLicenseStatus {
@@ -271,6 +259,7 @@ export async function importStudioCollabPaletteRecipeBundleJson(
     readonly persistToDocumentId?: string;
     readonly actorId?: string | null;
     readonly assertCurrent?: () => void;
+    readonly embeddedRecipes?: LayerComfyRecipeMap;
   } = {},
 ): Promise<ImportedStudioCollabBundleResult> {
   if (!jsonText || !jsonText.trim()) {
@@ -358,9 +347,9 @@ export async function importStudioCollabPaletteRecipeBundleJson(
     throw new StudioCollabBundleImportError("invalid-palette");
   }
 
-  if (options.persistToDocumentId) {
-    await mergeDocumentLayerRecipes(options.actorId, options.persistToDocumentId, layerRecipes, options);
-  }
+  const restoredRecipes = options.persistToDocumentId
+    ? await mergeDocumentLayerRecipes(options.actorId, options.persistToDocumentId, layerRecipes, options, options.embeddedRecipes)
+    : layerRecipes;
 
   return Object.freeze({
     documentId: obj.documentId,
@@ -371,7 +360,7 @@ export async function importStudioCollabPaletteRecipeBundleJson(
       colors: importedPalette.palette.colors,
     },
     cssClassPaletteText: obj.cssClassPaletteText,
-    layerRecipes,
+    layerRecipes: restoredRecipes,
     commercialRightsLedger,
     rightsBlockedLayerIds: collectRightsBlockedLayerIds(commercialRightsLedger),
     integrityDigestHex: expectedDigest,

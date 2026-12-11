@@ -9,6 +9,7 @@ import { ScenarioNodeApiError } from "./scenario-node-api";
 import { defaultScenarioGraph, loadSavedScenarioDraft, saveScenarioDraft } from "./scenario-node-storage";
 import { deviceCompareAndSet, deviceRead, scenarioTestDatabase } from "./__tests__/scenario-device-database";
 import { useScenarioProject } from "./use-scenario-project";
+import { listScenarioRecoveryCandidates, readScenarioRecoveryCandidate } from "./scenario-storage-recovery";
 
 const initialAuth = (() => {
   const { userId, authGeneration, sessionToken } = useApp.getState();
@@ -47,6 +48,30 @@ beforeEach(() => { localStorage.clear(); authenticate("a", 1); });
 afterEach(() => { cleanup(); useApp.setState(initialAuth); vi.restoreAllMocks(); vi.useRealTimers(); localStorage.clear(); });
 
 describe("Scenario 원고의 비동기 보존 경계", () => {
+  it("저장 구조 충돌에서는 현재 원고를 보여 주되 편집을 멈추고 명시 복구 ACK 뒤 재개한다", async () => {
+    const first = { version: 1 as const, graph: { ...defaultScenarioGraph(), title: "현재 보존 원고" }, revision: 4, dirty: true, writerId: "first" };
+    const alternate = { ...first, graph: { ...defaultScenarioGraph(), title: "다른 저장 경로 원고" } };
+    await saveScenarioDraft("a", first);
+    await scenarioTestDatabase().kvSet("studio-scenario-documents", JSON.stringify(["a", alternate.graph.projectId]),
+      JSON.stringify({ version: 1, storageRevision: 1, draft: alternate }));
+    await scenarioTestDatabase().kvSet("studio-scenario-recent", "a", alternate.graph.projectId);
+    const { hook, api } = await setup();
+    expect(hook.result.current.graph).toEqual(first.graph);
+    expect(hook.result.current.ready).toBe(false);
+    act(() => { expect(hook.result.current.edit({ ...first.graph, title: "막혀야 하는 변경" })).toBe(false); });
+    expect(hook.result.current.graph).toEqual(first.graph);
+    await act(async () => { expect(await hook.result.current.save()).toBe(false); });
+    expect(api.save).not.toHaveBeenCalled();
+    const page = await listScenarioRecoveryCandidates("a");
+    const candidate = page.items.find((item) => item.projectId === alternate.graph.projectId);
+    if (!candidate) throw new Error("복구 후보가 필요해요.");
+    const preview = await readScenarioRecoveryCandidate("a", candidate.id);
+    await act(async () => { expect(await hook.result.current.restoreDevice(preview)).toEqual(alternate.graph); });
+    expect(hook.result.current.ready).toBe(true);
+    act(() => { expect(hook.result.current.edit({ ...alternate.graph, title: "복구 후 편집" })).toBe(true); });
+    expect(hook.result.current.graph.title).toBe("복구 후 편집");
+  });
+
   it("늦은 기기 복원 중 편집·저장을 받지 않고 A→B→A의 첫 응답을 거절한다", async () => {
     const pending = deferred<string | null>();
     deviceRead.mockImplementationOnce(() => pending.promise);

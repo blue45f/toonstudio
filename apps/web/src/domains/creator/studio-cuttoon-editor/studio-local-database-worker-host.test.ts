@@ -78,6 +78,19 @@ async function flushQueue(): Promise<void> {
 }
 
 describe("Studio local database Worker host", () => {
+  it("원고 목록 읽기를 SQLite의 제한된 열거 능력으로 전달한다", async () => {
+    const scope = new FakeScope();
+    const rows = [{ key: '["account-a","draft"]', value: " 원문\n그대로 " }];
+    const kvList = vi.fn(async () => rows);
+    const options = { prefix: '["account-a",', limit: 100, afterKey: '["account-a","before"]' };
+    attachStudioLocalDatabaseWorkerHost(scope, { openDatabase: async () => structuralDatabase({ kvList }) });
+    scope.send(request(1, { kind: "call", method: "kvList", args: ["documents", options] }));
+    await flushQueue();
+    expect(kvList).toHaveBeenCalledWith("documents", options);
+    expect(scope.responses).toEqual([{ version: STUDIO_LOCAL_DATABASE_WORKER_PROTOCOL_VERSION,
+      kind: "success", requestId: 1, value: rows }]);
+  });
+
   it("deduplicates lazy database initialization across queued requests", async () => {
     const scope = new FakeScope();
     const deferred: {

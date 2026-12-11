@@ -25,6 +25,7 @@ import {
 } from "./scenario-node-storage";
 
 import { useScenarioDeviceScope, type ScenarioDeviceGuard } from "./scenario-device-store";
+import { restoreScenarioRecoveryCandidate, preserveActiveScenarioDraft, type ScenarioRecoveryPreview } from "./scenario-storage-recovery";
 
 const defaultApi = createScenarioNodeApiClient();
 const LOCAL_SAVE_FAILED = "기기 저장을 완료하지 못했어요. 현재 편집본은 유지했으며 서버 저장 또는 JSON 다운로드로 보관해 주세요.";
@@ -119,6 +120,12 @@ export function useScenarioProject(
       void (async () => {
         const loaded = await loadSavedScenarioDraft(actorId, stillCurrent);
         if (!stillCurrent() || current.current !== before) return;
+        if (loaded.blocked) {
+          if (!recovered) { current.current = loaded.draft; setDraft(loaded.draft); }
+          setLocalWarning(loaded.warning);
+          hydrated.current = false;
+          return;
+        }
         if (recovered) {
           // 이전 세대의 ACK를 새 화면에 적용하지 않고, 현재 세대의 실제 읽기로만 완료를 확인한다.
           if (!loaded.warning && JSON.stringify(loaded.draft) === JSON.stringify(recovered.draft)) {
@@ -152,6 +159,26 @@ export function useScenarioProject(
   useEffect(() => {
     if (persistNeeded.current && actorId && !hydrating) queueLocalSave(current.current, captureDeviceScope());
   }, [actorId, draft, hydrating, captureDeviceScope, queueLocalSave]);
+
+  const restoreDevice = async (preview: ScenarioRecoveryPreview): Promise<ScenarioNodeGraphDocument | null> => {
+    const valid = captureDeviceScope();
+    if (!actorId || !valid() || pending.current || hydrating) return null;
+    if (persistNeeded.current) { setLocalWarning("현재 편집본의 저장을 먼저 확인하거나 JSON으로 내려받아 주세요. 복구 원본은 보존돼요."); return null; }
+    const before = current.current;
+    const stillCurrent = () => valid() && current.current === before;
+    hydrated.current = false; setHydrating(true);
+    try {
+      const restored = await restoreScenarioRecoveryCandidate(actorId, preview, writerId.current, stillCurrent);
+      if (!stillCurrent()) return null;
+      current.current = restored; setDraft(restored);
+      persistNeeded.current = false; pendingDrafts.current.delete(actorId);
+      hydrated.current = true; setLocalWarning(null); setError(null);
+      return restored.graph;
+    } catch (cause) {
+      if (valid()) setLocalWarning(cause instanceof Error ? cause.message : "원고 복구를 확인하지 못했어요. 두 원본을 보존했어요.");
+      return null;
+    } finally { if (valid()) setHydrating(false); }
+  };
 
   const importLegacy = async (): Promise<boolean> => {
     const valid = captureDeviceScope();
@@ -252,6 +279,10 @@ export function useScenarioProject(
   const edit = (graph: ScenarioNodeGraphDocument): boolean => {
     if (!captureDeviceScope()()) return false;
     if (!hydrated.current) { setError("기기 원고를 읽는 동안에는 편집을 잠시 기다려 주세요."); return false; }
+    if (actorId && graph.projectId !== current.current.graph.projectId && persistNeeded.current) {
+      setError("현재 기기 원고의 저장을 확인한 뒤 다른 작품으로 바꿔 주세요.");
+      return false;
+    }
     const parsed = scenarioNodeGraphDocumentSchema.safeParse(graph);
     if (!parsed.success) {
       setError(
@@ -350,12 +381,23 @@ export function useScenarioProject(
   ): Promise<ScenarioNodeGraphDocument | null> => {
     const valid = captureDeviceScope();
     const before = current.current;
+    if (persistQueue.current) await persistQueue.current;
+    if (!valid()) return null;
+    if (current.current !== before) { setError("불러오는 동안 원고가 바뀌어 현재 편집본을 유지했어요."); return null; }
+    if (persistNeeded.current) { setError("현재 원고의 기기 저장을 확인한 뒤 다른 작품을 열어 주세요."); return null; }
     const response = await run((signal) => api.load(projectId, signal));
     if (!response || !valid()) return null;
     if (current.current !== before) {
       setError("불러오는 동안 원고가 바뀌어 현재 편집본을 유지했어요.");
       return null;
     }
+    try {
+      if (actorId) await preserveActiveScenarioDraft(actorId, () => valid() && current.current === before);
+    } catch (cause) {
+      if (valid()) setError(cause instanceof Error ? cause.message : "현재 원고의 복구 사본을 보관하지 못했어요.");
+      return null;
+    }
+    if (!valid() || current.current !== before) return null;
     publish({
       version: 1,
       graph: response.graph,
@@ -393,6 +435,7 @@ export function useScenarioProject(
     refresh,
     cancel,
     importLegacy,
+    restoreDevice,
     retryLocal: () => {
       if (!captureDeviceScope()()) return;
       if (persistNeeded.current && hydrated.current) queueLocalSave(current.current, captureDeviceScope());

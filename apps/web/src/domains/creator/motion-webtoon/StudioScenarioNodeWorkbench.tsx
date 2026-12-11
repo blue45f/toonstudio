@@ -607,14 +607,14 @@ function ScenarioWorkspace({
       </div>
 
       <ScenarioProjectActions
-        actorId={actorId}
-        project={project}
+        actorId={actorId} project={project}
         fileBusy={fileBusy}
         onSave={() => { void saveProject(); }}
         onDownload={() => safely(() => downloadScenarioTextBlob(`${graph.projectId}.json`, serializeScenarioGraphWithProvenanceBundle({ graph, cutProvenance: currentProvenance })))}
         onImport={(file) => { void importGraphFile(file); }}
         onCopy={() => safely(() => { const copy = project.copy(); setProjectTitle(copy.title); setGenre(copy.genre); })}
-        onOpenProject={(id) => { void openSavedProject(id); }}
+        onOpenProject={(id) => { void openSavedProject(id); }} onRestoreDevice={project.restoreDevice}
+        onDeviceRestored={(loaded) => { setProjectTitle(loaded.title); setGenre(loaded.genre); setSelectedSceneNumber(loaded.scenes[0]?.sceneNumber ?? 1); setLastMutation(null); }}
         onImportFreshIdeasSeed={(seed) => safely(() => handleImportFreshIdeasSeed(seed))}
         onSendToFreshIdeas={() => safely(handleSendToFreshIdeas)}
         currentSnapshot={{ graph, cutProvenance: currentProvenance }}
