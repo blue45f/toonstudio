@@ -25,7 +25,6 @@ import {
   normalizeStudioUiDensityMode,
   type StudioUiDensityMode,
 } from "./studio-ui-density";
-import { formatMissingTranslationKey } from "@/shared/lib/i18n-core";
 
 export const STUDIO_APP_SETTINGS_STORAGE_KEY = "toonstudio-studio-app-settings:v1";
 
@@ -723,16 +722,19 @@ const STUDIO_APP_SETTINGS_TAB_LABEL_KEYS: Record<StudioAppSettingsTab, string> =
   other: "studio.settings.tabs.other",
 };
 
-/** 번역이 없으면 화면용 번역기는 키를 영문처럼 다듬어 돌려준다. 그때도 작성한 한국어 이름을 쓴다. */
-function translatedSettingsLabel(labelKey: string, label: string, t?: (key: string) => string): string {
+type SettingsLabelTranslator = (key: string, fallback?: string) => string;
+
+function translatedSettingsLabel(labelKey: string, label: string, t?: SettingsLabelTranslator): string {
   if (!t) return label;
-  const translated = t(labelKey);
-  return translated === labelKey || translated === formatMissingTranslationKey(labelKey) ? label : translated;
+  // Let the resolver signal a missing key via the authored fallback. Comparing
+  // text to a prettified key would reject real translations such as "Select".
+  const translated = t(labelKey, label);
+  return translated === labelKey ? label : translated;
 }
 
 export function studioRailToolLabel(
   id: StudioRailToolId,
-  t?: (key: string) => string
+  t?: SettingsLabelTranslator
 ): string {
   const tool = STUDIO_RAIL_TOOL_CATALOG.find((toolItem) => toolItem.id === id);
   if (!tool) return id;
@@ -741,7 +743,7 @@ export function studioRailToolLabel(
 
 export function studioShortcutActionLabel(
   actionId: StudioShortcutActionId,
-  t?: (key: string) => string
+  t?: SettingsLabelTranslator
 ): string {
   const action = STUDIO_SHORTCUT_ACTIONS.find((item) => item.id === actionId);
   if (!action) return actionId;
