@@ -200,6 +200,11 @@ export async function readEasyComicArtworkHandoff(actorId: string | null, handof
   return { packet, asset };
 }
 
+/** 작품 저장소가 없는 브라우저에서는 돌아온 그림을 찾지 않는다. 화면 컴포넌트는 저장소 API를 직접 확인하지 않는다. */
+export function easyComicArtworkStorageAvailable(): boolean {
+  return typeof indexedDB !== "undefined";
+}
+
 export async function listEasyComicPendingResults(actorId: string | null, projectId: string,
   access: EasyComicArtworkAccess = {}): Promise<readonly EasyComicHandoff[]> {
   assertAccess(access);
