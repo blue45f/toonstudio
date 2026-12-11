@@ -240,9 +240,11 @@ export async function openStudioLayerNavigator(page: Page, timeoutMs?: number): 
   // Offscreen visibility does not make an inert navigator interactive.
   const interactive = ":not([inert], [inert] *)";
   const splitPane = page.locator('[data-studio-inspector-layers-split="true"]' + interactive).filter({ visible: true });
-  const navigator = page.getByTestId("studio-inspector-navigator");
-  const layers = navigator.locator('[data-studio-inspector-primary-tab="layers"]' + interactive).filter({ visible: true });
-  const selectedTab = navigator.locator('[data-studio-inspector-primary-tab="layers"][aria-selected="true"]' + interactive).filter({ visible: true });
+  // Query from the document root so the ancestor check includes the owning sheet,
+  // not only the ancestors of the tab inside the navigator.
+  const layersSelector = '[data-testid="studio-inspector-navigator"] [data-studio-inspector-primary-tab="layers"]';
+  const layers = page.locator(layersSelector + interactive).filter({ visible: true });
+  const selectedTab = page.locator(layersSelector + '[aria-selected="true"]' + interactive).filter({ visible: true });
   const openLayers = splitPane.or(selectedTab).first();
   // 이미 열린 목록은 대기나 클릭 없이 성공하며, 실제 조작부터 준비 기한을 적용한다.
   if (await openLayers.isVisible()) return;

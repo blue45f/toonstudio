@@ -124,7 +124,7 @@ export async function fixtures(page: Page): Promise<{ line: string; character: s
     return { line: line.toDataURL("image/png"), character: character.toDataURL("image/png"), background: background.toDataURL("image/png") };
   }, AUTO_COLOR_SIZE);
 }
-export async function importPng(page: Page, png: string, name: string): Promise<string> {
+export async function importPng(page: Page, png: string, name: string, placement?: { readonly x: number; readonly y: number }): Promise<string> {
   const encoded = png.split(",")[1]; if (!encoded) throw new Error("입력 PNG가 없습니다.");
   await openStudioLayerNavigator(page, 30_000);
   const prior = await page.locator('[data-studio-layer-row="true"]').evaluateAll(rows => rows.map(row => row.id));
@@ -140,18 +140,20 @@ export async function importPng(page: Page, png: string, name: string): Promise<
     .filter(id => id.startsWith("studio-layer-") && !prior.includes(id)).length, { timeout: 30_000 }).toBe(1);
   const current = (await selected.evaluateAll(rows => rows.map(row => row.id))).find(id => !prior.includes(id));
   if (!current?.startsWith("studio-layer-")) throw new Error("새 이미지 커밋을 확인하지 못했습니다.");
-  // Import intentionally offsets successive layers. The synthetic hints and line art
-  // share a pixel grid; align them via the same geometry controls a user has.
-  await activate(page.locator('[data-studio-inspector-primary-tab="properties"]:not([inert] *)').filter({ visible: true }));
-  const transform = page.locator('[data-studio-selection-geometry-toggle="true"]:not([inert] *)').filter({ visible: true });
-  if (await transform.getAttribute("aria-expanded") !== "true") await activate(transform);
-  for (const [axis, position] of [["x", 280], ["y", 460]] as const) {
-    const field = page.locator('[data-inspector-control-id="selection.' + axis + '"]:not([inert] *)').filter({ visible: true });
-    await expect(field).toBeEnabled({ timeout: 10_000 });
-    if (await field.getAttribute("aria-valuenow") === String(position)) continue;
-    await field.fill(String(position), { timeout: 10_000 });
-    await field.press("Enter", { timeout: 10_000 });
-    await expect(field).toHaveAttribute("aria-valuenow", String(position));
+  if (placement) {
+    // Import intentionally offsets successive layers. The synthetic hints and line art
+    // share a pixel grid; align them via the same geometry controls a user has.
+    await activate(page.locator('[data-studio-inspector-primary-tab="properties"]:not([inert] *)').filter({ visible: true }));
+    const transform = page.locator('[data-studio-selection-geometry-toggle="true"]:not([inert] *)').filter({ visible: true });
+    if (await transform.getAttribute("aria-expanded") !== "true") await activate(transform);
+    for (const [axis, position] of [["x", placement.x], ["y", placement.y]] as const) {
+      const field = page.locator('[data-inspector-control-id="selection.' + axis + '"]:not([inert] *)').filter({ visible: true });
+      await expect(field).toBeEnabled({ timeout: 10_000 });
+      if (await field.getAttribute("aria-valuenow") === String(position)) continue;
+      await field.fill(String(position), { timeout: 10_000 });
+      await field.press("Enter", { timeout: 10_000 });
+      await expect(field).toHaveAttribute("aria-valuenow", String(position));
+    }
   }
   await closeInspector(page);
   return current.slice("studio-layer-".length);

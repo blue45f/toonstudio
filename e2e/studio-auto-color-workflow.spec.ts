@@ -58,9 +58,10 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await backup(page, info, "empty-before-inputs.json");
 
       const input = await fixtures(page);
-      const characterId = await importPng(page, input.character, "character-hints.png");
-      const backgroundId = await importPng(page, input.background, "background-hints.png");
-      const sourceId = await importPng(page, input.line, "line-art.png");
+      const placement = { x: 280, y: 460 };
+      const characterId = await importPng(page, input.character, "character-hints.png", placement);
+      const backgroundId = await importPng(page, input.background, "background-hints.png", placement);
+      const sourceId = await importPng(page, input.line, "line-art.png", placement);
       const before = await backup(page, info, "three-inputs-before.json");
       expect(images(before)).toHaveLength(3);
       const source = images(before).find(image => image.id === sourceId);
