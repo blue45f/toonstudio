@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPlotrDocumentFromTemplate } from "../planning/plotr/plotr-device-store";
 import { GeneratedVideoProviderPanel } from "./GeneratedVideoProviderPanel";
+import { creativeVideoStorySources } from "./generated-video-batch";
 import { GeneratedVideoStorySources } from "./GeneratedVideoStorySources";
 
 const mocks = vi.hoisted(() => ({ load: vi.fn(), projects: vi.fn(), startBatch: vi.fn(), start: vi.fn(), initialize: vi.fn(), dispose: vi.fn() }));
@@ -74,5 +75,52 @@ describe("실제 원고 컷 선택과 명시 접수 UI", () => {
     await waitFor(() => expect(screen.queryByText("1. old 장면 0")).toBeNull());
     expect(screen.getAllByRole("checkbox").every((checkbox) => checkbox instanceof HTMLInputElement && !checkbox.checked)).toBe(true);
     expect(selection.mock.calls.every(([value]) => value.length === 0)).toBe(true);
+  });
+});
+
+describe("저장한 샷 구성 인계", () => {
+  const shots = creativeVideoStorySources(["비 내리는 거리", "거리 끝으로 이동"].map((userPrompt) => ({ dataUrl: image, id: "still", userPrompt })));
+  const props = { image, ownerId: "owner", projectId: "current", onGenerated: () => undefined };
+  const confirm = () => screen.getByRole("checkbox", { name: /선택한 영상 생성 비용/ });
+  it("기존 단일 입력과 분리하고 준비나 교체 시 자동 접수하지 않는다", async () => {
+    const clear = vi.fn();
+    const view = render(<GeneratedVideoProviderPanel {...props} imageDirection="기본 동작" />);
+    const single = "움직임·카메라·대사 설명";
+    fireEvent.change(screen.getByLabelText(single), { target: { value: "사용자 동작" } });
+    fireEvent.click(confirm());
+    view.rerender(<GeneratedVideoProviderPanel {...props} imageDirection="기본 동작" shots={shots} onClearShots={clear} />);
+    expect(screen.queryByTestId("generated-video-story-sources")).toBeNull();
+    expect(screen.queryByRole("button", { name: "선택한 엔진으로 생성" })).toBeNull();
+    const submit = screen.getByRole("button", { name: "선택한 2컷 일괄 생성" });
+    expect(submit instanceof HTMLButtonElement && submit.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("모든 장면에 덧붙일 설명"), { target: { value: "어두운 조명" } });
+    fireEvent.click(confirm());
+    expect(mocks.startBatch).not.toHaveBeenCalled();
+    fireEvent.click(submit);
+    expect(mocks.startBatch).toHaveBeenCalledOnce();
+    const [items, current] = mocks.startBatch.mock.calls[0] ?? [];
+    expect(items[0].input.prompt).toBe("비 내리는 거리\n\n어두운 조명");
+    expect(items[1].input.prompt).toBe("거리 끝으로 이동\n\n어두운 조명");
+    expect(current()).toBe(true);
+    fireEvent.click(confirm());
+    view.rerender(<GeneratedVideoProviderPanel {...props} imageDirection="기본 동작" shots={[...shots].reverse()} onClearShots={clear} />);
+    expect(current()).toBe(false);
+    expect(submit instanceof HTMLButtonElement && submit.disabled).toBe(true);
+    expect(screen.queryByDisplayValue("어두운 조명")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "샷 선택 해제" }));
+    expect(clear).toHaveBeenCalledOnce();
+    view.rerender(<GeneratedVideoProviderPanel {...props} imageDirection="기본 동작" />);
+    expect(screen.getByDisplayValue("사용자 동작")).toBe(screen.getByLabelText(single));
+    await screen.findByText("1. current 장면 0");
+    expect(mocks.start).not.toHaveBeenCalled();
+  });
+  it("원본이 바뀌면 이전 자동 지시와 비용 확인을 해제한다", async () => {
+    const view = render(<GeneratedVideoProviderPanel {...props} imageDirection="기본 동작" />);
+    await screen.findByText("1. current 장면 0");
+    expect(screen.getByDisplayValue("기본 동작")).toBeTruthy();
+    fireEvent.click(confirm());
+    view.rerender(<GeneratedVideoProviderPanel {...props} image={null} />);
+    expect(screen.queryByDisplayValue("기본 동작")).toBeNull();
+    expect(confirm()).toHaveProperty("checked", false);
   });
 });

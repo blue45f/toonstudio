@@ -738,7 +738,10 @@ apps/web/src/domains/creator/export/studio-psd-adjustment-graph.test.ts
 apps/web/src/domains/creator/export/studio-psd-panel-clip.test.ts
 apps/web/src/domains/creator/export/studio-save-publication-boundary.test.ts
 apps/web/src/domains/creator/export/studio-svg-panel-clip.test.ts
+apps/web/src/domains/creator/generative/CreativeRegionEditor.test.tsx
+apps/web/src/domains/creator/generative/CreativeShotPlanner.test.tsx
 apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx
+apps/web/src/domains/creator/generative/GeneratedVideoProviderPanel.test.tsx
 apps/web/src/domains/creator/generative/LayeredStageLegacyImportControls.test.tsx
 apps/web/src/domains/creator/generative/LayeredStageStorageRecoveryControls.test.tsx
 apps/web/src/domains/creator/generative/MotionWorkflowPanel.test.tsx
@@ -750,6 +753,9 @@ apps/web/src/domains/creator/generative/StudioLayeredStageWorkbench.test.tsx
 apps/web/src/domains/creator/generative/creative-image-engine.test.ts
 apps/web/src/domains/creator/generative/creative-image-history.test.ts
 apps/web/src/domains/creator/generative/creative-image-pending.test.ts
+apps/web/src/domains/creator/generative/creative-reference-bundle.test.ts
+apps/web/src/domains/creator/generative/creative-region.test.ts
+apps/web/src/domains/creator/generative/creative-shot-plan.test.ts
 apps/web/src/domains/creator/generative/creative-tools/CreativeArtifactGallery.test.tsx
 apps/web/src/domains/creator/generative/creative-tools/CreativeJobHistory.test.tsx
 apps/web/src/domains/creator/generative/creative-tools/CreativeMaskEditor.test.tsx
@@ -770,8 +776,10 @@ apps/web/src/domains/creator/generative/creative-workspace/CreativeRecipeEditor.
 apps/web/src/domains/creator/generative/creative-workspace/StudioCreativeWorkspace.recipes.test.tsx
 apps/web/src/domains/creator/generative/creative-workspace/creative-recipe-generation.test.ts
 apps/web/src/domains/creator/generative/creative-workspace/creative-recipe-results.test.ts
+apps/web/src/domains/creator/generative/generated-video-batch.test.ts
 apps/web/src/domains/creator/generative/generated-video-edit.test.ts
 apps/web/src/domains/creator/generative/generated-video-frame.test.ts
+apps/web/src/domains/creator/generative/generated-video-provider.test.ts
 apps/web/src/domains/creator/generative/layered-stage-comfy-recipe-store.test.ts
 apps/web/src/domains/creator/generative/layered-stage-document-snapshot.test.ts
 apps/web/src/domains/creator/generative/layered-stage-document.test.ts

@@ -66,11 +66,13 @@ export function readGeneratedVideoSourceImage(image: string): { readonly bytes: 
   const prefix = /^data:image\/(png|jpeg|webp);base64,/u.exec(image);
   if (!prefix || image.length > 11_185_000) throw new RangeError(t("8MiB 이하의 PNG·JPEG·WebP 원본 이미지를 선택해 주세요.", "Choose a PNG, JPEG or WebP image no larger than 8 MiB."));
   const base64 = image.slice(prefix[0].length);
-  if (!base64 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(base64)) throw new TypeError(t("참조 이미지 형식이 올바르지 않아요.", "The reference image is invalid."));
+  if (base64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/u.test(base64)) throw new TypeError(t("참조 이미지 형식이 올바르지 않아요.", "The reference image is invalid."));
   const raw = atob(base64);
   const signature = prefix[1] === "png" ? raw.startsWith("\x89PNG\r\n\x1a\n") : prefix[1] === "jpeg" ? raw.charCodeAt(0) === 255 && raw.charCodeAt(1) === 216 : raw.startsWith("RIFF") && raw.slice(8, 12) === "WEBP";
   if (!signature || raw.length > 8 * 1024 * 1024) throw new RangeError(t("참조 이미지의 원본 서명이나 용량이 올바르지 않아요.", "The reference image signature or size is invalid."));
-  return { bytes: Uint8Array.from(raw, (character) => character.charCodeAt(0)), mime: prefix[1] === "png" ? "image/png" : prefix[1] === "jpeg" ? "image/jpeg" : "image/webp" };
+  const bytes = new Uint8Array(raw.length);
+  for (let index = 0; index < raw.length; index += 1) bytes[index] = raw.charCodeAt(index);
+  return { bytes, mime: prefix[1] === "png" ? "image/png" : prefix[1] === "jpeg" ? "image/jpeg" : "image/webp" };
 }
 export function generatedVideoProviderInput(input: GeneratedVideoProviderInput): Record<string, string | boolean> {
   const engine = generatedVideoEngine(input.engine);
