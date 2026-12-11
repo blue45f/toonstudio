@@ -15,13 +15,17 @@ const tests = [
 ];
 const commands = [
   ["exec", "vitest", "run", ...tests],
-  ["run", "typecheck"],
+  ["scripts/ci-shared-typecheck.mjs", "reuse-or-run"],
   ["exec", "tsx", "scripts/verify-market-cc0-bytes.mts"],
   ["exec", "tsx", "scripts/verify-market-cc0-browser.mts"],
 ];
+const testEnv = { ...process.env };
+delete testEnv.GITHUB_TOKEN;
 for (const args of commands) {
-  console.log(`\n> pnpm ${args.join(" ")}`);
-  const result = spawnSync("pnpm", args, { stdio: "inherit", env: process.env });
+  const isTypecheck = args[0] === "scripts/ci-shared-typecheck.mjs";
+  const command = isTypecheck ? process.execPath : "pnpm";
+  console.log(`\n> ${isTypecheck ? "node" : "pnpm"} ${args.join(" ")}`);
+  const result = spawnSync(command, args, { stdio: "inherit", env: isTypecheck ? process.env : testEnv });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
 }

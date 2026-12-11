@@ -209,7 +209,8 @@ jobs:
 
   finishing-quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # Full fallback typecheck can take longer than 60 minutes before browser validation.
+    timeout-minutes: 110
     permissions:
       contents: read
       actions: read

@@ -41,6 +41,7 @@ test("CC0 인계는 작은 타입 묶음을 실제 하위 명령에 전달하고
   const verify = job.steps.find((step) => step.name === "Verify source identities, legacy behavior and real browser persistence");
   assert(verify, "실제 CC0 전체 검증 단계가 있어야 합니다.");
   assert.equal(job["timeout-minutes"], 110);
+  assert.deepEqual(job.permissions, { contents: "read", actions: "read" });
   assert.equal(job["continue-on-error"], undefined);
   assert.equal(verify["continue-on-error"], undefined);
   assert.equal(verify.env?.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES, "3145728");
@@ -61,7 +62,7 @@ test("CC0 인계는 작은 타입 묶음을 실제 하위 명령에 전달하고
     const calls = [], stopped = new Error("하위 검증 실패");
     const execute = () => runInNewContext(source, {
       console: { log: () => undefined },
-      process: { env: verify.env, exit: (code) => { assert.equal(code, 17); throw stopped; } },
+      process: { execPath: "/node", env: { ...verify.env, GITHUB_TOKEN: "receipt-only" }, exit: (code) => { assert.equal(code, 17); throw stopped; } },
       spawnSync: (command, childArgs, options) => {
         calls.push({ command, args: Array.from(childArgs), env: options.env });
         return { status: calls.length - 1 === failAt ? 17 : 0 };
@@ -75,12 +76,13 @@ test("CC0 인계는 작은 타입 묶음을 실제 하위 명령에 전달하고
   assert.deepEqual(calls[0].args.slice(0, 3), ["exec", "vitest", "run"]);
   assert.equal(calls[0].args.length - 3, 11, "기존 11개 동작 회귀를 모두 유지해야 합니다.");
   assert.deepEqual(calls.slice(1).map((call) => call.args), [
-    ["run", "typecheck"],
+    ["scripts/ci-shared-typecheck.mjs", "reuse-or-run"],
     ["exec", "tsx", "scripts/verify-market-cc0-bytes.mts"],
     ["exec", "tsx", "scripts/verify-market-cc0-browser.mts"],
   ]);
-  for (const call of calls) {
-    assert.equal(call.command, "pnpm");
+  for (const [index, call] of calls.entries()) {
+    assert.equal(call.command, index === 1 ? "/node" : "pnpm");
+    assert.equal(call.env.GITHUB_TOKEN, index === 1 ? "receipt-only" : undefined);
     assert.equal(call.env.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES, "3145728");
   }
   for (let failed = 0; failed < 4; failed += 1) assert.equal(run(failed).length, failed + 1);
