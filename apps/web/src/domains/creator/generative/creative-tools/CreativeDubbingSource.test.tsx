@@ -75,6 +75,15 @@ describe("더빙 입력", () => {
     expect(mocks.clear).toHaveBeenCalledOnce();
     expect(onAudio).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "음성 다운로드" }).getAttribute("href")).toBe(audio.dataUrl);
+    const download = screen.getByRole("link", { name: "전체 대본 자막 저장" });
+    const saved = download.getAttribute("href") ?? "";
+    expect(decodeURIComponent(saved)).toContain("WEBVTT\n\n00:00:00.000 --> 00:00:02.000\n안녕하세요");
+    expect(document.querySelector('track[kind="captions"]')?.getAttribute("src")).toBe(saved);
+    fireEvent.change(input, { target: { value: "<수정> & 다음\n\n00:00 --> 새 문장" } });
+    expect(download.getAttribute("href")).toBe(saved);
+    click("이 음성에 대본 연결");
+    expect(decodeURIComponent(download.getAttribute("href") ?? "")).toContain("&lt;수정&gt; &amp; 다음 00:00 --&gt; 새 문장");
+    expect(mocks.submit).toHaveBeenCalledOnce();
     click("이 음성 사용");
     expect(onAudio).toHaveBeenCalledWith(audio);
     expect(onBusyChange.mock.calls).toEqual([[true], [false], [true], [false]]);
