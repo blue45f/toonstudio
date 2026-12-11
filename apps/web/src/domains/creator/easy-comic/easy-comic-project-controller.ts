@@ -2,7 +2,7 @@ import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import type { EasyComicProject } from "./easy-comic-catalog";
 import { createStarterEasyComicProject } from "./easy-comic-director";
 import {
-  readEasyComicLibrary, retryEasyComicLibraryStorage, saveEasyComicProject,
+  activateEasyComicProject, readEasyComicLibrary, retryEasyComicLibraryStorage, saveEasyComicProject,
   type EasyComicLibraryEntry, type EasyComicLibraryStorage,
 } from "./easy-comic-project-library";
 import {
@@ -239,13 +239,10 @@ export function createEasyComicLibraryController(options: EasyComicLibraryContro
     emit({ switching: true });
     try {
       if (!await save() || !available()) return false;
-      const library = await readEasyComicLibrary(options.actorId, available, options.storage);
-      const entry = library.entries.find(item => item.project.id === id);
-      if (!entry || !available()) return false;
+      const { library, entry } = await activateEasyComicProject(options.actorId, id, available, options.storage);
+      if (!available()) return false;
       install(entry, library.entries);
-      // 마지막으로 연 작품도 복원 대상에 포함한다. 동일 작품이 바뀌면 revision 검사가 먼저 막는다.
-      emit({ dirty: true });
-      return await save();
+      return true;
     } catch (error) {
       if (available()) emit({ error: errorCode(error) });
       return false;

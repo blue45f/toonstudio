@@ -45,6 +45,51 @@ async function staged(direction: EasyComicHandoff["direction"] = "to-comic") {
 }
 
 describe("쉬운 웹툰의 영속 원고 인계", () => {
+  it("다른 작품을 편집한 뒤 원본을 다시 열면 원래 판본에 대기 그림을 한 번만 적용한다", async () => {
+    const source = await staged();
+    const controller = createEasyComicLibraryController({ actorId: "actor-a", storage, isCurrent: () => true });
+    controller.activate();
+    try {
+      await controller.load();
+      expect(controller.getSnapshot().project.id).toBe(source.project.id);
+      expect(await controller.newProject()).toBe(true);
+      const otherId = controller.getSnapshot().project.id;
+      controller.editProject(project => ({ ...project, title: "전환 직전의 다른 작품" }));
+      expect(await controller.openProject(source.project.id)).toBe(true);
+      const reopened = controller.getSnapshot();
+      expect(reopened.revision).toBe(Number(source.saved.revision));
+      expect(reopened.dirty).toBe(false);
+      expect((await readEasyComicLibrary("actor-a", () => true, storage)).activeProjectId).toBe(source.project.id);
+      expect((await loadEasyComicProject("actor-a", otherId, access))?.saved.project.title).toBe("전환 직전의 다른 작품");
+      expect(await controller.applyArtwork(source.packet.id, reopened.project)).toBe(true);
+      const applied = controller.getSnapshot();
+      expect(applied.revision).toBe(Number(source.saved.revision) + 1);
+      expect(applied.project.panels[1]?.artwork?.assetId).toBe(source.asset.id);
+      expect(await controller.openProject(otherId)).toBe(true);
+      expect(await controller.openProject(source.project.id)).toBe(true);
+      expect(controller.getSnapshot().entries).toEqual(applied.entries);
+      expect(await listEasyComicPendingResults("actor-a", source.project.id, access)).toEqual([]);
+    } finally { controller.dispose(); }
+  });
+
+  it("다른 작품을 보는 사이 원본이 수정되면 최신 판본을 열고 이전 그림의 적용을 거절한다", async () => {
+    const source = await staged();
+    const controller = createEasyComicLibraryController({ actorId: "actor-a", storage, isCurrent: () => true });
+    controller.activate();
+    try {
+      await controller.load();
+      expect(await controller.newProject()).toBe(true);
+      const latest = await saveEasyComicProject("actor-a", { ...source.project, title: "다른 탭에서 수정" }, source.saved.revision);
+      expect(await controller.openProject(source.project.id)).toBe(true);
+      const reopened = controller.getSnapshot();
+      expect(reopened.revision).toBe(Number(latest.revision));
+      expect(reopened.project).toEqual(latest.project);
+      await expect(controller.applyArtwork(source.packet.id, reopened.project)).rejects.toBeInstanceOf(EasyComicConflictError);
+      expect((await loadEasyComicProject("actor-a", source.project.id, access))?.saved.project).toEqual(latest.project);
+      expect((await listEasyComicPendingResults("actor-a", source.project.id, access)).map(packet => packet.id)).toEqual([source.packet.id]);
+    } finally { controller.dispose(); }
+  });
+
   it("보관함과 IndexedDB를 다시 열어 이미지 바이트·대사·출연진·다른 컷을 그대로 다시 읽고 중복 재시도를 막는다", async () => {
     const source = await staged();
     const applied = await applyEasyComicArtworkResult("actor-a", source.project.id, source.packet.id, source.saved.revision, access);

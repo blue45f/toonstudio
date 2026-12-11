@@ -271,6 +271,7 @@ test("쉬운 웹툰의 저장·컷 원고 왕복·재열기에서 픽셀과 원�
     await screenshot(page, page.getByTestId("easy-comic-panel-2"), testInfo, "comic-source-saved");
 
     const outgoing = await project(page, projectId);
+    expect(outgoing.revision).toBe(before.revision);
     await page.getByTestId("easy-comic-open-artwork").click();
     await expect(page).toHaveURL(/\/studio\/generate\?.*comicHandoff=/u);
     const url = new URL(page.url()); const documentId = url.searchParams.get("document"); const incomingId = url.searchParams.get("comicHandoff");
@@ -327,6 +328,19 @@ test("쉬운 웹툰의 저장·컷 원고 왕복·재열기에서 픽셀과 원�
     const returnedAsset = await asset(page, result.assetId); expect(returnedAsset.base64).toBe(resultUrl.split(",")[1]);
     await expect(page.getByTestId("easy-comic-incoming-artwork")).toBeVisible();
     expect((await project(page, projectId)).project).toEqual(before.project);
+    // 반환 직후 다른 작품을 둘러봐도 첫 작품의 그림과 원래 판본을 잃지 않아야 한다.
+    if (!secondId) throw new Error("다른 작품을 찾을 수 없어요.");
+    const library = page.getByRole("combobox", { name: "저장한 작품 열기", exact: true });
+    await library.selectOption(secondId);
+    await expect(page).toHaveURL(new RegExp("[?&]project=" + secondId + "(?:&|$)", "u"));
+    await comicReady(page);
+    await expect(page.getByTestId("easy-comic-incoming-artwork")).toHaveCount(0);
+    await library.selectOption(projectId);
+    await expect(page).toHaveURL(new RegExp("[?&]project=" + projectId + "(?:&|$)", "u"));
+    await comicReady(page);
+    await expect(page.getByTestId("easy-comic-incoming-artwork")).toBeVisible();
+    expect((await project(page, projectId)).revision).toBe(outgoing.revision);
+    expect((await handoff(page, resultId)).status).toBe("pending");
     await page.getByTestId("easy-comic-apply-artwork").click();
     await expect(page.getByTestId("easy-comic-incoming-artwork")).toHaveCount(0); await comicReady(page);
     const applied = await project(page, projectId);
