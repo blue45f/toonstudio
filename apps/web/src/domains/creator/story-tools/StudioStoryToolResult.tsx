@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { downloadTextFile } from "@/shared/components/contract-review/contract-review-export";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
@@ -16,10 +16,12 @@ export function StudioStoryToolResult({ state, runner, onOpenComposer, currentDr
   readonly currentDraftAction?: { readonly disabled: boolean; readonly onPreview: () => void };
 }) {
   const bt = useBilingual("StudioStoryToolResult");
+  const heading = useId();
+  const output = useId();
   const [actionMessage, setActionMessage] = useState("");
   const result = state.result;
-  if (!result) return <section aria-labelledby="story-tool-output-heading" className="rounded-2xl border border-line bg-card p-5">
-    <h2 id="story-tool-output-heading" className="text-lg font-bold text-fg">{bt("초안이 만들어질 자리", "Your draft will appear here")}</h2>
+  if (!result) return <section aria-labelledby={heading} className="rounded-2xl border border-line bg-card p-5">
+    <h2 id={heading} className="text-lg font-bold text-fg">{bt("초안이 만들어질 자리", "Your draft will appear here")}</h2>
     <p className="mt-2 text-sm leading-relaxed text-fg-2">{bt("도구와 출력 언어를 고르고 내용을 입력한 뒤 생성하세요. 실제 응답이 오면 제공자·모델과 함께 표시해요.", "Choose a tool and output language, enter a brief, then generate. The actual response will include its provider and model.")}</p>
   </section>;
   const definition = getStoryToolDefinition(result.input.presetId);
@@ -27,19 +29,19 @@ export function StudioStoryToolResult({ state, runner, onOpenComposer, currentDr
   const composeTooLong = state.draftText.length > STORY_TOOL_COMPOSE_TEXT_LIMIT;
   const blocked = state.phase === "generating" || state.composeSaving;
   const actionClass = buttonClass({ variant: "outline", className: "h-auto min-h-11 whitespace-normal px-3 py-2" });
-  return <section aria-labelledby="story-tool-output-heading" className="min-w-0 space-y-4 rounded-2xl border border-line bg-card p-4 sm:p-5">
+  return <section aria-labelledby={heading} className="min-w-0 space-y-4 rounded-2xl border border-line bg-card p-4 sm:p-5">
     <header className="space-y-1.5">
-      <h2 id="story-tool-output-heading" className="text-lg font-bold text-fg">{bt("생성한 초안", "Generated draft")}</h2>
+      <h2 id={heading} className="text-lg font-bold text-fg">{bt("생성한 초안", "Generated draft")}</h2>
       <p className="text-sm font-semibold text-fg">{definition ? bt(definition.nameKo, definition.nameEn) : result.input.presetId}</p>
       <p className="text-xs leading-relaxed text-fg-2 [overflow-wrap:anywhere]">
         {bt("생성 제공자", "Generation provider")}: {result.provider} · {result.model}
         {result.requestId && <><br />{bt("요청 ID", "Request ID")}: {result.requestId}</>}
       </p>
     </header>
-    <label htmlFor="story-tool-output" className="block text-sm font-semibold text-fg">
+    <label htmlFor={output} className="block text-sm font-semibold text-fg">
       {edited ? bt("편집 중인 원고", "Edited draft") : bt("생성 원문 · 편집 가능", "Original response · editable")}
     </label>
-    <textarea id="story-tool-output" value={state.draftText} rows={18} disabled={blocked}
+    <textarea id={output} value={state.draftText} rows={18} disabled={blocked}
       className={`${STORY_TOOL_CONTROL_CLASS} resize-y whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]`}
       onChange={(event) => { runner.updateDraftText(event.target.value); setActionMessage(""); }} />
     <p className="text-xs leading-relaxed text-fg-2">

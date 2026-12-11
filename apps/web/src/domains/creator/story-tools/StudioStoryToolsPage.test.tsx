@@ -132,14 +132,15 @@ describe("집필 도구 실제 화면", () => {
     expect(runner.getSnapshot().result).toBeNull();
   });
 
-  it("65개 도구·8분류·17출력 언어와 실제 이동 링크를 표시한다", async () => {
+  it("75개 도구·9분류·17출력 언어와 실제 이동 링크를 표시한다", async () => {
     const { runner } = fixture();
     show(runner);
     await screen.findByText("저장된 생성 기록이 아직 없어요.");
-    expect(within(screen.getByLabelText(/집필 프리셋/)).getAllByRole("option")).toHaveLength(66);
-    expect(within(screen.getByLabelText("작업 분류")).getAllByRole("option")).toHaveLength(9);
+    expect(within(screen.getByLabelText(/집필 프리셋/)).getAllByRole("option")).toHaveLength(76);
+    expect(within(screen.getByLabelText("작업 분류")).getAllByRole("option")).toHaveLength(10);
     expect(within(screen.getByLabelText("출력 언어")).getAllByRole("option")).toHaveLength(17);
     expect(screen.getByRole("link", { name: "코믹 제작 열기" }).getAttribute("href")).toBe("/studio/compose/new");
+    expect(screen.getByRole("link", { name: "이미지·페이지 도구" }).getAttribute("href")).toBe("/studio/compose/new?tools=images");
     fireEvent.change(screen.getByLabelText("도구 검색"), { target: { value: "로맨스" } });
     expect(within(screen.getByLabelText(/집필 프리셋/)).getAllByRole("option").length).toBeLessThan(10);
   });
@@ -289,7 +290,8 @@ describe("집필 도구 실제 화면", () => {
 
   it("AI 허브에 집필 도구와 기존 compose의 실제 링크를 노출한다", () => {
     render(<MemoryRouter><StudioStoryToolsHubLinks /></MemoryRouter>);
-    expect(screen.getByRole("link", { name: "집필 도구 65개 열기" }).getAttribute("href")).toBe("/studio/story-tools");
+    expect(screen.getByRole("link", { name: "집필 도구 75개 열기" }).getAttribute("href")).toBe("/studio/story-tools");
+    expect(screen.getByRole("link", { name: "이미지·페이지 도구" }).getAttribute("href")).toBe("/studio/compose/new?tools=images");
     expect(screen.getByRole("link", { name: "코믹 제작 시작" }).getAttribute("href")).toBe("/studio/compose/new");
   });
 });

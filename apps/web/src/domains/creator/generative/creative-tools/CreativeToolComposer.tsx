@@ -42,7 +42,8 @@ export function CreativeToolComposer(props: Props) {
   const [options, setOptions] = useState({ ...DEFAULT_CREATIVE_OPTIONS,
     size: tool.action.kind === "provider" && tool.action.operation === "image-edit" ? "auto_2K" as const : DEFAULT_CREATIVE_OPTIONS.size,
     numFrames: tool.action.kind === "provider" && tool.action.operation === "video-inpaint" && initialReference?.durationSec ? Math.round(initialReference.durationSec * DEFAULT_CREATIVE_OPTIONS.frameRate) : DEFAULT_CREATIVE_OPTIONS.numFrames });
-  const frames = tool.id === "video-create" && searchParams.get("creativeMode") === "frames";
+  const frames = tool.id === "video-create" && (searchParams.get("creativeMode") === "frames" ||
+    (initialReference?.role === "first-frame" && references[0]?.id === initialReference.id));
   const [confirmedPrompt, setConfirmedPrompt] = useState<string | null>(null);
   const costConfirmed = confirmedPrompt === prompt;
   const updateMask = useCallback((next: CreativeReference | null) => { setMask(next ? { sourceId: references[0]?.id ?? "", reference: next } : null); setConfirmedPrompt(null); }, [references]);

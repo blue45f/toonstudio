@@ -5,12 +5,12 @@ import { normalizeStoryToolInput, STORY_TOOL_LANGUAGES } from "./studio-story-to
 import { buildStoryToolPrompt, STORY_TOOL_PROMPT_LIMITS, StoryToolPromptLimitError } from "./studio-story-tool-prompts.mjs";
 
 describe("공용 집필 계약", () => {
-  it("8개 작업 분류에서 중복 없는 65개 목적별 도구와 17개 출력 언어를 제공한다", () => {
+  it("9개 작업 분류에서 중복 없는 75개 목적별 도구와 17개 출력 언어를 제공한다", () => {
     expect(STORY_TOOL_CATEGORIES.map((category) => STORY_TOOL_PRESETS.filter((preset) => preset.categoryId === category.id).length))
-      .toEqual([14, 7, 11, 8, 5, 1, 12, 7]);
-    expect(STORY_TOOL_PRESETS).toHaveLength(65);
-    expect(new Set(STORY_TOOL_PRESETS.map((preset) => preset.id)).size).toBe(65);
-    expect(new Set(STORY_TOOL_PRESETS.map((preset) => preset.instruction)).size).toBe(65);
+      .toEqual([14, 7, 11, 8, 5, 1, 18, 7, 4]);
+    expect(STORY_TOOL_PRESETS).toHaveLength(75);
+    expect(new Set(STORY_TOOL_PRESETS.map((preset) => preset.id)).size).toBe(75);
+    expect(new Set(STORY_TOOL_PRESETS.map((preset) => preset.instruction)).size).toBe(75);
     expect(STORY_TOOL_LANGUAGES).toHaveLength(17);
     expect(new Set(STORY_TOOL_LANGUAGES.map((language) => language.id)).size).toBe(17);
     expect(STORY_TOOL_LANGUAGES.map((language) => language.id)).toEqual(expect.arrayContaining(["ko", "zh", "zh-Hant"]));
@@ -94,7 +94,7 @@ describe("공용 집필 계약", () => {
     expect(() => buildStoryToolPrompt({ presetId: "story-idea", language: "ko", values: { extra: "unwanted" } })).toThrow("no field named extra");
   });
 
-  it("65개 도구의 최대 일반 원문은 그대로 전달하며 최종 system/user 상한을 지킨다", () => {
+  it("75개 도구의 최대 일반 원문은 그대로 전달하며 최종 system/user 상한을 지킨다", () => {
     for (const preset of STORY_TOOL_PRESETS) {
       const values = Object.fromEntries(preset.fields.map((field) => [field.id, field.defaultValue ?? "가".repeat(field.maxLength)]));
       const input = normalizeStoryToolInput(preset.id, { values, language: "ko" });
@@ -105,6 +105,49 @@ describe("공용 집필 계약", () => {
       expect(prompt.user.length).toBeLessThanOrEqual(STORY_TOOL_PROMPT_LIMITS.user);
       expect(JSON.parse(prompt.user).source).toEqual(values);
     }
+  });
+
+  it("기획안과 바이블의 원고 조건은 보존하고 등장인물 추출은 근거 없는 세부 정보를 구분한다", () => {
+    const premise = "누군가 수아를 '새벽'이라고 불렀다.";
+    for (const presetId of ["comic-concept", "comic-story-bible"]) {
+      const values = { premise, genre: "추리", setting: "항구 마을" };
+      const prompt = buildStoryToolPrompt({ presetId, values, language: "ko" });
+      expect(JSON.parse(prompt.user).source).toEqual(values);
+      expect(prompt.system).toContain(presetId === "comic-concept" ? "exactly three" : "continuity risks");
+    }
+    const cast = buildStoryToolPrompt({ presetId: "comic-cast-extraction", values: { premise }, language: "ko" });
+    expect(cast.system).toContain("verbatim evidence");
+    expect(cast.system).toContain("uncertainty");
+    expect(cast.system).not.toContain(premise);
+    expect(JSON.parse(cast.user).source).toEqual({ premise });
+  });
+
+  it("그림 지시문은 한 장 또는 네 구도만 지원하며 본문 없이 실행하지 않는다", () => {
+    const scene = "계단에 앉아 우산을 접는다.";
+    const input = (values: Record<string, string>) => normalizeStoryToolInput("comic-visual-prompt", { language: "ko", values });
+    expect(input({ scene })).toMatchObject({ ok: true, value: { values: { variants: "1" } } });
+    expect(input({ scene, variants: "4", style: "흑백" })).toMatchObject({ ok: true, value: { values: { variants: "4", style: "흑백" } } });
+    expect(input({ scene, variants: "2" })).toMatchObject({ ok: false, issues: [{ fieldId: "variants", code: "invalid_value" }] });
+    expect(input({ scene: "  " })).toMatchObject({ ok: false, issues: [{ fieldId: "scene", code: "required" }] });
+  });
+
+  it.each([
+    ["gift-proposal", "line"],
+    ["gift-first-meeting", "place"],
+    ["gift-pet-adoption", "pet"],
+    ["gift-birthday", "wish"],
+    ["gift-bedtime", "sound"],
+    ["gift-graduation", "next"],
+  ])("%s의 필수 장면 단서를 검사하고 네 컷 대본 구조를 유지한다", (presetId, fieldId) => {
+    const preset = getStoryToolDefinition(presetId);
+    if (!preset) throw Error(presetId);
+    const values = Object.fromEntries(preset.fields.filter(field => field.required).map(field => [field.id, "원문 " + field.id]));
+    const prompt = buildStoryToolPrompt({ presetId, values, language: "ko" });
+    expect(prompt.system).toContain("exactly four panels");
+    expect(prompt.system).toContain("Page 1");
+    expect(JSON.parse(prompt.user).source).toMatchObject(values);
+    expect(normalizeStoryToolInput(presetId, { values: { ...values, [fieldId]: " " }, language: "ko" }))
+      .toMatchObject({ ok: false, issues: [{ fieldId, code: "required" }] });
   });
 
   it("이스케이프 후 12,000자는 허용하고 12,001자는 원문 절삭 없이 거부한다", () => {

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StoryToolDefinition } from "./story-tool-catalog";
 import type { StoryToolInputIssue } from "./story-tool-prompts";
@@ -12,9 +13,10 @@ export function StudioStoryToolFields({ definition, values, onChange, issues, di
   readonly disabled: boolean;
 }) {
   const bt = useBilingual("StudioStoryToolFields");
+  const prefix = useId();
   return <div className="space-y-4">
     {definition.fields.map((field) => {
-      const id = `story-tool-field-${field.id}`;
+      const id = `story-tool-field-${prefix}-${field.id}`;
       const value = values[field.id] ?? field.defaultValue ?? "";
       const errors = issues.filter((issue) => issue.fieldId === field.id);
       const tooLong = value.length > field.maxLength;

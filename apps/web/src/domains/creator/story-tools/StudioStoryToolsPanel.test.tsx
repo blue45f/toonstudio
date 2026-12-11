@@ -34,9 +34,32 @@ async function generateAndPreview() {
 beforeEach(() => useApp.setState({ userId: "writer-a", authGeneration: 1, sessionToken: "fixture-session" }));
 afterEach(() => { cleanup(); useApp.setState({ userId: null, sessionToken: null }); vi.restoreAllMocks(); });
 
-it("65개 도구를 기존 원고 안에서 열고 명시 미리보기 뒤 추가·교체를 선택한다", async () => {
+it("만화 도구의 입력을 해당 프리셋에서만 열고, 수정한 내용을 재렌더링과 도구 이동 뒤에도 유지한다", async () => {
+  const { runner, complete } = fixture();
+  const session = seed();
+  const onApply = vi.fn();
+  const panel = (premise: string) => <MemoryRouter initialEntries={["/studio/compose/current-script?tools=images"]}>
+    <StudioStoryToolsDraftPanel session={session} runner={runner} signedIn onApply={onApply}
+      initialPresetId="comic-cast-extraction" initialValues={{ premise, ignored: "다른 도구의 값" }} />
+  </MemoryRouter>;
+  const view = render(panel("마지막 역에 도착한 은하"));
+  const select = screen.getByLabelText(/집필 프리셋/);
+  expect(screen.getByDisplayValue("등장인물 추출")).toBe(select);
+  fireEvent.change(screen.getByDisplayValue("마지막 역에 도착한 은하"), { target: { value: "다음 역에 도착한 별이" } });
+  view.rerender(panel("새로 받은 값"));
+  fireEvent.change(select, { target: { value: "comic-story-bible" } });
+  expect(screen.queryByDisplayValue("다음 역에 도착한 별이")).toBeNull();
+  fireEvent.change(select, { target: { value: "comic-cast-extraction" } });
+  expect(screen.getByDisplayValue("다음 역에 도착한 별이")).toBeTruthy();
+  expect(complete).not.toHaveBeenCalled();
+  await generateAndPreview();
+  expect(runner.getSnapshot().result?.input).toEqual({ presetId: "comic-cast-extraction", language: "ko", values: { premise: "다음 역에 도착한 별이" } });
+  expect(onApply).not.toHaveBeenCalled();
+});
+
+it("75개 도구를 기존 원고 안에서 열고 명시 미리보기 뒤 추가·교체를 선택한다", async () => {
   const { onApply, session, complete, rerender } = show();
-  expect(within(screen.getByLabelText(/집필 프리셋/)).getAllByRole("option")).toHaveLength(66);
+  expect(within(screen.getByLabelText(/집필 프리셋/)).getAllByRole("option")).toHaveLength(76);
   const preview = await generateAndPreview();
   expect(onApply).not.toHaveBeenCalled(); expect(preview.textContent).toContain("새 대사");
   fireEvent.click(within(preview).getByRole("button", { name: "뒤에 추가" }));

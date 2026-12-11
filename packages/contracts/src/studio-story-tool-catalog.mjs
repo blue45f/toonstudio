@@ -11,6 +11,15 @@ const setting = field("setting", "세계와 배경", "World and setting", "texta
 const vibe = field("vibe", "역할과 인상", "Role and personality", "textarea", true, 1_500);
 const gender = field("gender", "성별·호칭 참고", "Gender or address preference", "text", false, 120);
 const scene = field("scene", "등장인물과 상황", "Characters and situation", "textarea", true, 4_000);
+const style = field("style", "그림체·색감", "Art style and colors", "text", false, 300);
+const variants = field("variants", "구도 제안 수", "Composition options", "select", true, 1, {
+  defaultValue: "1",
+  options: freeze(["1", "4"].map(value => freeze({ value, labelKo: value + "개", labelEn: value }))),
+});
+const nameField = (id, ko, en, required = true) => field(id, ko, en, "text", required, 100);
+const note = (id, ko, en, required = false) => field(id, ko, en, "textarea", required, 1200);
+const pair = freeze([nameField("first", "첫 번째 인물", "First person"), nameField("second", "두 번째 인물", "Second person")]);
+const child = nameField("child", "아이 이름", "Child's name");
 const beatCount = field("beatCount", "컷 수", "Number of beats", "select", true, 2, {
   defaultValue: "8",
   options: freeze([4, 8, 12].map((n) => freeze({ value: String(n), labelKo: `${n}컷`, labelEn: `${n} beats` }))),
@@ -31,6 +40,19 @@ const fields = {
     tone,
   ]),
   dialogue: freeze([scene, tone]),
+  planning: freeze([premise, genre, setting]),
+  proposal: freeze([...pair, field("place", "청혼할 장소", "Proposal location", "text", true, 300),
+    note("memory", "함께한 기억", "Shared memory"), note("line", "마지막에 전할 말", "Closing words", true), style]),
+  meeting: freeze([...pair, field("place", "처음 만난 장소", "Meeting place", "text", true, 300),
+    note("memory", "처음 나눈 말과 행동", "First words and actions", true), note("difference", "서로 다르게 기억하는 점", "Different recollections"), style]),
+  pet: freeze([nameField("pet", "반려동물 이름", "Pet's name"), nameField("guardian", "함께 사는 사람", "Caregiver"),
+    note("arrival", "가족이 된 날", "Arrival day", true), note("habit", "반려동물의 버릇", "Pet's habit", true), style]),
+  birthday: freeze([child, nameField("adult", "함께하는 어른", "Adult companion"), field("age", "맞이하는 나이", "Age this birthday", "text", true, 40),
+    note("habit", "아이만의 습관", "Child's habit", true), note("wish", "생일 소원", "Birthday wish", true), style]),
+  bedtime: freeze([child, nameField("companion", "모험 친구", "Companion", false), note("start", "모험을 시작하는 곳", "Starting place", true),
+    note("challenge", "아이가 해결할 작은 문제", "Small problem to solve"), note("sound", "잠들기 전 들리는 소리", "Familiar bedtime sound", true), style]),
+  graduation: freeze([nameField("graduate", "졸업하는 사람", "Graduate"), nameField("companion", "곁에 있던 사람", "Companion", false),
+    note("memory", "간직하고 싶은 장소와 순간", "Place and memory", true), note("next", "졸업 뒤 첫걸음", "First step after graduation", true), style]),
 };
 
 export const STORY_TOOL_CATEGORIES = freeze([
@@ -42,9 +64,11 @@ export const STORY_TOOL_CATEGORIES = freeze([
   freeze({ id: "places-locations", nameKo: "장소와 공간", nameEn: "Places and locations" }),
   freeze({ id: "comic-scripts", nameKo: "만화·애니메이션 대본", nameEn: "Comic and animation scripts" }),
   freeze({ id: "dialogue", nameKo: "장면 대사", nameEn: "Dialogue" }),
+  freeze({ id: "comic-planning", nameKo: "만화 기획", nameEn: "Comic planning" }),
 ]);
 
 const formats = {
+  "comic-planning": "Return a production note with titled sections. Separate supplied facts from suggestions. Keep proper names and setting constraints consistent.",
   "story-ideas": "Return one developed concept under Premise, Lead (want and flaw), Conflict, Turning point, and Three drawable moments. Make the choices cause the next events. If no seed is provided, invent a coherent original starting point.",
   titles: "Return exactly ten distinct title candidates, numbered, with one short rationale for each. Vary the wording and rhythm. Retain the supplied premise; do not invent an unrelated plot or claim title availability.",
   "character-names": "Return exactly eight distinct original name candidates, each with pronunciation guidance and a short story-relevant rationale. Do not claim invented names have verified etymologies. Avoid recognizable franchise character names.",
@@ -186,6 +210,18 @@ export const STORY_TOOL_PRESETS = freeze([
     "Give both leads a goal they cannot state directly. Reserve panels for gesture, distance and the reaction after a line; use a small shared object to change meaning, and let an action earn any explicit confession.", fields.scripts),
   preset("christmas-comic-card", "comic-scripts", "크리스마스 만화 카드", "Christmas comic card", "함께한 기억을 네 컷과 마지막 인사로 옮깁니다.", "Turn a shared memory into four panels and a personal closing message.",
     "Write exactly four panels for a single-page greeting card addressed to the supplied recipient. Center the supplied real memory without inventing major personal events. Include a warm final greeting; avoid assuming a religious belief not supplied.", fields.card),
+  preset("gift-proposal", "comic-scripts", "청혼 만화", "Proposal comic", "두 사람의 장소와 기억을 마지막 질문으로 잇습니다.", "Build a proposal around a place and a final line.",
+    "Write exactly four panels. Show first asking second at place. If memory is supplied, echo one detail from it. End on the supplied line verbatim without inventing the reply. Respect style in the scene descriptions.", fields.proposal),
+  preset("gift-first-meeting", "comic-scripts", "첫 만남 만화", "First meeting comic", "두 사람이 기억하는 첫 순간을 그립니다.", "Revisit a first encounter from both perspectives.",
+    "Write exactly four panels about first and second meeting at place. Ground their exchange in memory. If difference is supplied, show both recollections without deciding which one is true. Reflect style in the scene directions.", fields.meeting),
+  preset("gift-pet-adoption", "comic-scripts", "반려동물이 가족이 된 날", "A pet joins the family", "가족이 된 첫날과 지금의 버릇을 연결합니다.", "Connect the day a pet arrived to a familiar habit.",
+    "Write exactly four panels. Give pet and guardian separate roles. Use arrival as the opening and habit as the closing visual echo. Keep the animal nonverbal unless the user says otherwise. Match style.", fields.pet),
+  preset("gift-birthday", "comic-scripts", "아이의 생일 만화", "Birthday comic", "아이만의 습관과 올해 소원으로 생일을 기념합니다.", "Celebrate a child's habit and birthday wish.",
+    "Write exactly four panels on this birthday. Show child turning age and using habit to surprise adult. Let child name wish using words appropriate for that age. Keep the mood joyful. Follow style.", fields.birthday),
+  preset("gift-bedtime", "comic-scripts", "잠자리 모험 만화", "Bedtime adventure", "작은 모험 뒤 익숙한 소리를 들으며 잠듭니다.", "Finish a little adventure with a familiar sound.",
+    "Write exactly four panels. Begin at start. Let child solve one gentle challenge before returning to bed. Include companion only if named. End in a still scene with sound, in the given style.", fields.bedtime),
+  preset("gift-graduation", "comic-scripts", "졸업 기념 만화", "Graduation comic", "기억에 남은 졸업 순간과 다음 걸음을 담습니다.", "Move from a graduation memory to the next step.",
+    "Write exactly four panels with graduate at the center. Stage memory as a specific action. Include companion only if supplied. End on the action in next without inventing an achievement or destination. Follow style.", fields.graduation),
 
   preset("comic-dialogue", "dialogue", "만화 대사", "Comic dialogue", "서로 다른 목적과 목소리가 드러나는 대화를 만듭니다.", "Write a bubble-ready exchange with distinct goals and voices.",
     "Write 10–16 short lines. Let each reply respond to what the other person actually said while pursuing the speaker's own objective. Give one visible turning point and cut exposition both characters would already know.", fields.dialogue),
@@ -201,6 +237,15 @@ export const STORY_TOOL_PRESETS = freeze([
     "Write from the antagonist's sincerely held premise, then let the other speaker challenge a specific hidden cost. Keep both people present in the exchange, avoid a generic evil monologue, and reveal control through a concrete choice or offer.", fields.dialogue),
   preset("argument-dialogue", "dialogue", "논쟁 대사", "Argument dialogue", "겉의 쟁점과 오래된 서운함이 부딪히는 대화를 만듭니다.", "Build a disagreement with defensible positions and an underlying grievance.",
     "Give each participant one valid point. Include an interruption, a misunderstood reply and a repeated phrase whose meaning changes when the real grievance surfaces. End with a changed relationship or actionable boundary, not an instant tidy agreement.", fields.dialogue),
+
+  preset("comic-concept", "comic-planning", "만화 기획안", "Comic concepts", "같은 줄거리에서 서로 다른 기획안 세 가지를 만듭니다.", "Develop three directions for one premise.",
+    "Propose exactly three distinct comic concepts. Preserve premise, genre and setting constraints in each. Give each a working title, protagonist, stakes, opening image and a different recurring source of conflict.", fields.planning),
+  preset("comic-story-bible", "comic-planning", "스토리 바이블", "Story bible", "세계의 규칙과 인물의 변화, 장별 사건과 결말을 엮습니다.", "Track world rules, character arcs, chapters and the ending.",
+    "Build one story bible from premise, genre and setting. List world rules, relationships and motivations. Outline cause and effect across chapters, including the conflict, character change and consequence in each. Resolve the central question in an ending. List unresolved continuity risks.", fields.planning),
+  preset("comic-cast-extraction", "comic-planning", "등장인물 추출", "Extract a cast", "원고에서 인물과 별칭, 외형의 근거를 찾아 정리합니다.", "Identify characters, aliases and evidence for visual details.",
+    "Extract only characters present in premise. For each list name, aliases, role, appearance and short verbatim evidence. Mark unknown details and uncertainty. Keep ambiguous identities separate. Do not invent visual traits. If no character is present, report an empty cast.", freeze([premise])),
+  preset("comic-visual-prompt", "comic-planning", "그림 지시문", "Visual prompts", "같은 장면의 구도와 시선, 조명을 글로 정리합니다.", "Describe framing, sight lines and lighting for a scene.",
+    "Return exactly the number of visual prompts selected in variants, one or four. Keep scene, character features and style consistent. For each prompt include composition, camera, gesture, lighting, references to retain, and exclusions. Vary the framing for each option. Produce text only.", freeze([scene, style, variants])),
 ]);
 
 const definitionsById = new Map(STORY_TOOL_PRESETS.map((definition) => [definition.id, definition]));

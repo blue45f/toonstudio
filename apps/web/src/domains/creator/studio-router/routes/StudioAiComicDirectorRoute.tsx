@@ -624,6 +624,12 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                 <div className="min-w-0 space-y-4">
                 <StudioComicDraftWorkbench session={session} disabled={scopeRejected || networkBusy} onChange={patchSession}
                   prepareWorldContext={async signal => (await (await import("../../ai/world/studio-comic-world-generation")).prepareStudioComicWorldScene({}, actorId, signal, session.worldSelection, "planning")).promptContext}
+                  openImages={new URLSearchParams(location.search).get("tools")==="images"}
+                  onComicUpdate={(issued, patch) => {
+                    if (!mounted.current || draft.current !== issued || scopeRejected || networkBusy || pending.current || draft.conflicted) return false;
+                    patchSession(patch);
+                    return true;
+                  }}
                   onApplyStory={(issued, storyText) => {
                     if (draft.current !== issued || scopeRejected || networkBusy) return false;
                     patchSession({ storyText: reviewStudioComicStoryText(draft.current, issued, storyText, "replace") });
