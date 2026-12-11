@@ -101,7 +101,7 @@ export interface ThumbPageLike {
   elements: ThumbElement[];
   bg: string;
   bgGrad: string[] | null;
-  canvasH: number;
+  canvasW?: number; canvasH: number;
   grade?: unknown;
   groups?: LayerGroup[];
 }

@@ -154,7 +154,7 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
                     setPostFilter(filter === "all" ? "mine" : "all");
                   }
                 }}
-                className={`min-h-11 rounded-md px-3 text-sm ${checked ? "bg-card font-medium text-fg" : "text-fg-2 hover:text-fg"}`}
+                className={`min-h-11 min-w-11 rounded-md px-3 text-sm ${checked ? "bg-card font-medium text-fg" : "text-fg-2 hover:text-fg"}`}
               >
                 {pc(filter === "all" ? "posts.all" : "posts.mine")}
               </button>

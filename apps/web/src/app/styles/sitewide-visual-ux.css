@@ -129,6 +129,10 @@
     visibility: hidden;
   }
 }
+/* 광장 작업대 화면에서는 '맨 위로'를 떠 있는 열 공용 층(z-40, ⚙ 묶음과 같음)으로 내려 HUD의 [반응] 단추·팝오버를 덮지 않는다. */
+html:has([data-plaza-workbench]) [data-back-to-top="true"] {
+  z-index: 40;
+}
 /* OST 패널은 사용자가 직접 연 큰 창이라 같은 알림 열의 홍보·베타 카드는 닫을 때까지 잠시 비운다. */
 :root:has([data-site-ost-expanded="true"]) [data-beta-open-prompt="engaged"] {
   visibility: hidden;
@@ -512,20 +516,21 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
 @media (max-width: 1179px) {
   :root:has(nav[data-site-product]) { --site-float-base: calc(5.75rem + env(safe-area-inset-bottom)); }
   /* 스크롤 컨테이너는 뷰포트(html)다. 키보드 초점·앵커 이동이 하단 탭과 떠 있는 열(⚙·맨 위로) 밑에
-     가려지지 않도록 그 높이(기준선 5.75rem + ⚙ 3rem + 여유)만큼 아래 스크롤 여백을 둔다(WCAG 2.2 2.4.11). */
+     가려지지 않도록 그 높이(기준선 5.75rem + ⚙ 3rem + 여유)만큼 아래 스크롤 여백을 둔다(WCAG 2.2 2.4.11).
+     알림 열(서비스 알림·가입 칩·안내)이 더 높이 쌓이면 합성 높이(--floating-stack-clearance) + 여유를 따른다. */
   html:has(nav[data-site-product]) {
-    scroll-padding-bottom: calc(9rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: max(calc(9rem + env(safe-area-inset-bottom)), calc(var(--floating-stack-clearance, 0px) + 3rem));
   }
   body:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content {
     padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
-    scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: max(calc(6.5rem + env(safe-area-inset-bottom)), calc(var(--floating-stack-clearance, 0px) + 3rem));
   }
 }
 
 @media (max-width: 390px) {
   body:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content {
     padding-bottom: calc(7rem + env(safe-area-inset-bottom));
-    scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: max(calc(7rem + env(safe-area-inset-bottom)), calc(var(--floating-stack-clearance, 0px) + 3rem));
   }
 }
 

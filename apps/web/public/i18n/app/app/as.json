@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "বেটা সেৱা — তথ্য আৰু বৈশিষ্ট্যসমূহ সলনি হ'ব পাৰে",
   "app.loading": "লোডিং",
-  "app.skipToContent": "মূল বিষয়বস্তুলৈ যাওক"
+  "app.skipToContent": "মূল বিষয়বস্তুলৈ যাওক",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

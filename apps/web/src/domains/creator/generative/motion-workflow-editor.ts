@@ -1,4 +1,4 @@
-import { MOTION_OPERATIONS, type MotionOperation } from "./motion-production-contract";
+import { MOTION_OPERATIONS, type MotionJob, type MotionOperation } from "./motion-production-contract";
 import {
   importMotionWorkflow, invalidateMotionWorkflowFrom, planMotionWorkflowExecution,
   validateMotionWorkflow,
@@ -11,6 +11,12 @@ export interface MotionWorkflowPreparation {
 }
 export interface MotionWorkflowRequest extends MotionWorkflowPreparation {
   readonly id: string;
+  readonly execution?: {
+    readonly label: string;
+    readonly fields: Readonly<Record<string, string>>;
+    readonly lockedFields: readonly string[];
+    readonly beforeSubmit: (job: MotionJob) => Promise<void>;
+  };
 }
 export type MotionWorkflowDefinitionStorage = Pick<Storage, "getItem">;
 export const MOTION_WORKFLOW_NODE_KINDS = ["prompt", "image", "video", "audio", "generate", "edit", "export"] as const;

@@ -30,6 +30,7 @@ it("추가하면 기존 그림·후보·승인·출처를 같은 객체로 보�
   expect(appended?.sourceScript?.text).toBe(sourceScript.text);
   expect(appended?.bubbles[0]?.y).toBe((first?.bubbles[0]?.y ?? 0) + (appended?.frame.y ?? 0) - (first?.frame.y ?? 0));
   const next = updateStudioAiComicDirectorSession(session, patch);
+  expect(next.stage).toBe("direction");
   expect(next.title).toBe(session.title); expect(next.storyText).toBe(session.storyText);
   expect(next.id).toBe(session.id); expect(next.visualBible).toBe(session.visualBible);
   expect(next.baseDocumentRevision).toBe(session.baseDocumentRevision);
@@ -40,6 +41,7 @@ it("기존 컷 교체는 별도 선택이며 원고를 바꾸지 않는다", () 
   const session = seed();
   const patch = reviewStudioComicPanelDraft(session, session, plan, "replace");
   expect(patch.scenes).toEqual(plan.scenes); expect(patch.scenes?.[0]).toBe(plan.scenes[0]);
+  expect(patch.stage).toBe("direction");
   expect(patch).not.toHaveProperty("storyText");
 });
 

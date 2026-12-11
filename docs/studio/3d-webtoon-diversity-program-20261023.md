@@ -54,7 +54,7 @@
 - 일본·한국 웹툰풍 캐릭터 본체를 합법적으로 들일 외부 소스는 사실상 없다 → 키트 베이스(HBM CC0 파생) 위 자작 파츠가 스타일이 맞는 길이다.
 - 배경·조명·재질은 Poly Haven·Kenney CC0(2026-10-23 재확인)가 가장 빠르고 깨끗하다. HDRI 는 3종뿐.
 - **새 위험**: Quaternius 현행 라이선스 페이지가 CC0 가 아니라 QAL v1.0(자산 재배포 금지)으로 읽힌다. 저장소에 VRM 25개(57.6 MiB)가 이미 있다. Tripo `mcp-free-v1` 10종이 카탈로그에 노출 중이고 자체 LICENSES.md 가 CC0 아님을 선언한다. 병합된 GLB 는 다음 정적 배포 때 R2 로 나가고 철회해도 R2 객체가 남는다.
-- 생성 AI 산출물은 2026-12-03 저장소 권리자 결정으로 5절 1원칙의 조건을 갖춘 것만 반입한다(권리자 계정의 유료 플랜 생성 · 약관상 결과물 귀속 · 파일별 출처 기록 · CC0 아님 표기). Hyper3D 파생물과 VARCO 산출물은 여전히 반입하지 않는다. 이 조건으로 반입한 VRM 부착 소품은 Meshy 채색 소품 26종(`apps/web/public/assets/3d/meshy-painted-v1/painted_*.glb`, 권리·출처 기록은 `apps/web/public/assets/3d/LICENSES.md`)이다.
+- 생성 AI 산출물은 2026-12-03 저장소 권리자 결정으로 5절 1원칙의 조건을 갖춘 것만 반입한다(권리자 계정의 유료 플랜 생성 · 약관상 결과물 귀속 · 파일별 출처 기록 · CC0 아님 표기). Hyper3D 파생물과 VARCO 산출물은 여전히 반입하지 않는다. 이 조건으로 반입한 VRM 부착 소품은 Meshy 채색 소품 26종(`apps/web/public/assets/3d/meshy-painted-v1/painted_*.glb`)과 Tripo 채색 소품 12종(`apps/web/public/assets/3d/tripo_*.glb`)이다. 두 팩의 권리와 출처는 `apps/web/public/assets/3d/LICENSES.md`에 기록한다.
 
 ## 3. 격차와 종료 기준
 

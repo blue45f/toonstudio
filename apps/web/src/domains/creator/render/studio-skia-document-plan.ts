@@ -11,7 +11,7 @@ import { skewDegToKonva } from "../studio-skew";
 import { isStudioStandardBlendMode } from "../studio-standard-blend";
 import { hasActiveImageFilters } from "./studio-konva-filter-fields";
 import { resolveStudioSkiaDocumentFontSource } from "./studio-skia-document-font-contract";
-import { requiresStudioSkiaSpecialistRaster } from "./studio-skia-specialist-raster-contract";
+import { isStudioSkiaProceduralSvgImage, requiresStudioSkiaSpecialistRaster } from "./studio-skia-specialist-raster-contract";
 import type { StudioSkiaPreparedImageProjection } from "./studio-skia-specialist-document-projection";
 import { isStudioVelloDocumentVectorElement, lowerStudioElementsToRenderScene, parseSupportedCssColorToIR } from "./studio-document-scene-lower";
 
@@ -113,7 +113,8 @@ function resolveImageShadow(
 }
 
 function isStudioSkiaDocumentImage(element: El): element is ImageEl & El {
-  if (element.type !== "image" || !element.src || element.isAnimatedGif || (element.frames?.length ?? 0) > 1) return false;
+  if (element.type !== "image" || !element.src || isStudioSkiaProceduralSvgImage(element)
+    || element.isAnimatedGif || (element.frames?.length ?? 0) > 1) return false;
   if (element.filterPageComposite || element.adjustmentLayer || hasActiveImageFilters(element)) return false;
   if (element.filterMaskSrc || element.filterMaskEnabled || element.maskSrc || element.maskEnabled
     || element.clipBelow || element.alphaLocked) return false;
@@ -180,7 +181,8 @@ function isStudioSkiaSpecialistDocumentImage(element: El): boolean {
     && Math.abs(skewX) <= 60
     && Math.abs(skewY) <= 60
     && element.src.length <= 48 * 1024 * 1024
-    && /^(?:data:image\/(?:png|jpeg|webp|gif);base64,|blob:|https?:\/\/|\/)/iu.test(element.src);
+    && (isStudioSkiaProceduralSvgImage(element)
+      || /^(?:data:image\/(?:png|jpeg|webp|gif);base64,|blob:|https?:\/\/|\/)/iu.test(element.src));
 }
 
 export function isStudioSkiaDocumentElement(element: El): boolean {

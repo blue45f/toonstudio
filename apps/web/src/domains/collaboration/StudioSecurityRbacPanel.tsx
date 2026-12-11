@@ -1,7 +1,6 @@
-import { CheckCircle2, Lock, Shield, ShieldCheck, UserCog } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Lock, ShieldCheck, UserCog } from "lucide-react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
-  SECURITY_PERMISSION_LABELS,
   SECURITY_ROLE_CATALOG,
   createSecurityAuditEntry,
   evaluateSecurityPermission,
@@ -10,39 +9,53 @@ import {
   type SecurityAuditEntry,
   type SecurityPermissionId,
   type SecurityRoleId,
-  type SecurityScopeType,
 } from "@toonstudio/contracts/studio-security-rbac";
+
+import {
+  RBAC_ROLE_LABELS,
+  RBAC_SAMPLE_MEMBER_NAMES,
+  RBAC_SCOPE_LABELS,
+  rbacPermissionLabel,
+  type RbacBilingualLabel,
+} from "./StudioSecurityRbacPanel.copy";
 
 import { studioEcosystemClient } from "@/platform/studio-ecosystem-client";
 import { useStudioEcosystemStream } from "@/platform/use-studio-ecosystem-stream";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-const SCOPE_LABELS_KO: Readonly<Record<SecurityScopeType, string>> = {
-  studio: "스튜디오 전체",
-  team: "팀",
-  work: "작품",
-  project: "프로젝트",
-};
+const SCOPE = "domains.collaboration.StudioSecurityRbacPanel";
 
-const ROLE_LABELS_KO: ReadonlyMap<SecurityRoleId, string> = new Map(
-  SECURITY_ROLE_CATALOG.map((role) => [role.id, role.labelKo]),
-);
+type Bilingual = (ko: string, en: string) => string;
 
-function formatRoleLabel(roleId: string): string {
-  return ROLE_LABELS_KO.get(roleId as SecurityRoleId) ?? roleId;
+function pickLabel(bt: Bilingual, label: RbacBilingualLabel | undefined, fallback: string): string {
+  return label ? bt(label.ko, label.en) : fallback;
+}
+
+function formatRoleLabel(bt: Bilingual, roleId: string): string {
+  return pickLabel(bt, RBAC_ROLE_LABELS.get(roleId as SecurityRoleId), roleId);
+}
+
+function formatMemberName(bt: Bilingual, member: Pick<RoleAssignmentRecord, "userId" | "displayName">): string {
+  const sample = RBAC_SAMPLE_MEMBER_NAMES.get(member.userId);
+  return sample && sample.ko === member.displayName ? bt(sample.ko, sample.en) : member.displayName;
 }
 
 function formatAuditLogLine(
+  bt: Bilingual,
   log: SecurityAuditEntry,
   assignments: readonly RoleAssignmentRecord[],
 ): string {
-  const scopeLabel = SCOPE_LABELS_KO[log.scopeType] ?? log.scopeType;
-  const targetName =
-    assignments.find((m) => m.userId === log.targetUserId)?.displayName ?? log.targetUserId;
+  const scopeLabel = pickLabel(bt, RBAC_SCOPE_LABELS[log.scopeType], log.scopeType);
+  const target = assignments.find((m) => m.userId === log.targetUserId);
+  const targetName = target ? formatMemberName(bt, target) : log.targetUserId;
   const roleChangeMatch = /^role\.changed:([^->]+)->(.+)$/u.exec(log.action);
   if (roleChangeMatch) {
-    const prevRole = formatRoleLabel(roleChangeMatch[1] ?? "");
-    const nextRole = formatRoleLabel(roleChangeMatch[2] ?? "");
-    return `[${scopeLabel}] ${targetName} 역할 변경: ${prevRole} → ${nextRole}`;
+    const prevRole = formatRoleLabel(bt, roleChangeMatch[1] ?? "");
+    const nextRole = formatRoleLabel(bt, roleChangeMatch[2] ?? "");
+    return bt(
+      `[${scopeLabel}] ${targetName} 역할 변경: ${prevRole} → ${nextRole}`,
+      `[${scopeLabel}] ${targetName} role changed: ${prevRole} → ${nextRole}`,
+    );
   }
   return `[${scopeLabel}] ${targetName} — ${log.action}`;
 }
@@ -52,24 +65,28 @@ export interface StudioSecurityRbacPanelProps {
   readonly onRoleChanged?: (assignment: RoleAssignmentRecord, audit: SecurityAuditEntry) => void;
 }
 
+function sampleMemberName(userId: string): string {
+  return RBAC_SAMPLE_MEMBER_NAMES.get(userId)?.ko ?? userId;
+}
+
 const DEFAULT_ASSIGNMENTS: readonly RoleAssignmentRecord[] = [
   {
     userId: "u-owner",
-    displayName: "김대표 (스튜디오 오너)",
+    displayName: sampleMemberName("u-owner"),
     roleId: "studio_owner",
     scopeType: "studio",
     scopeId: "studio-chronicle",
   },
   {
     userId: "u-line",
-    displayName: "루나 (선화 어시)",
+    displayName: sampleMemberName("u-line"),
     roleId: "line_assistant",
     scopeType: "work",
     scopeId: "work-gate-breaker",
   },
   {
     userId: "u-guest",
-    displayName: "외부 편집자 (검수)",
+    displayName: sampleMemberName("u-guest"),
     roleId: "guest_reviewer",
     scopeType: "project",
     scopeId: "proj-s2-relaunch",
@@ -90,6 +107,9 @@ export function StudioSecurityRbacPanel({
   initialAssignments = DEFAULT_ASSIGNMENTS,
   onRoleChanged,
 }: StudioSecurityRbacPanelProps) {
+  const bt = useBilingual(SCOPE);
+  const headingId = useId();
+  const isSampleRoster = initialAssignments === DEFAULT_ASSIGNMENTS;
   const [assignments, setAssignments] = useState<readonly RoleAssignmentRecord[]>(initialAssignments);
   const [selectedUserId, setSelectedUserId] = useState<string>(initialAssignments[1]?.userId ?? initialAssignments[0].userId);
   const [simulatedClientIp, setSimulatedClientIp] = useState("");
@@ -127,6 +147,9 @@ export function StudioSecurityRbacPanel({
     () => resolveEffectivePermissions(selectedMember),
     [selectedMember],
   );
+  const clientIp = simulatedClientIp.trim() || undefined;
+  const watermarkEnforced = evaluateSecurityPermission(selectedMember, "manuscript:read", clientIp).enforceWatermark;
+  const activeCount = effectivePermissions.length;
 
   const handleRoleUpdate = (nextRole: SecurityRoleId) => {
     const updated: RoleAssignmentRecord = { ...selectedMember, roleId: nextRole };
@@ -157,24 +180,26 @@ export function StudioSecurityRbacPanel({
   return (
     <section
       className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-panel p-4 text-fg [overflow-wrap:break-word] [word-break:keep-all] sm:p-5"
-      aria-label="보안 역할별 롤 및 권한 관리 패널"
+      aria-labelledby={headingId}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <Shield className="size-4 shrink-0 text-fg-2" strokeWidth={1.5} aria-hidden="true" />
-          <h3 className="text-sm font-medium leading-[1.4] tracking-[-0.01em] text-fg">
-            보안 역할(RBAC) · 세분화 권한 관리
-          </h3>
-        </div>
+      <header className="flex flex-wrap items-center gap-2">
+        {/* 보이는 제목은 바깥 펼침 머리가 맡는다. 여기서는 영역 이름만 남긴다. */}
+        <h3 id={headingId} className="sr-only">
+          {bt("역할별 권한", "Role permissions")}
+        </h3>
         <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-card px-2.5 py-1 text-xs text-fg-2">
           <Lock className="size-3.5 shrink-0 text-fg-3" strokeWidth={1.5} aria-hidden="true" />
-          최소 권한 · 워터마크 가드 · {stream.status === "connected" ? "실시간" : "로컬"}
+          {stream.status === "connected"
+            ? bt("최소 권한 · 워터마크 보호 · 실시간", "Least privilege · Watermark · Live")
+            : bt("최소 권한 · 워터마크 보호 · 이 기기", "Least privilege · Watermark · This device")}
         </span>
       </header>
 
       <div className="grid gap-4 md:grid-cols-[248px_1fr]">
         <div className="flex min-w-0 flex-col gap-2">
-          <p className="text-xs font-medium text-fg-2">멤버 및 스코프</p>
+          <p className="text-xs font-medium text-fg-2">
+            {isSampleRoster ? bt("예시 멤버와 범위", "Sample members & scope") : bt("멤버와 범위", "Members & scope")}
+          </p>
           <div className="flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-col md:overflow-visible md:pb-0">
             {assignments.map((member) => (
               <button
@@ -187,53 +212,50 @@ export function StudioSecurityRbacPanel({
                     : "border-line bg-card text-fg-2 hover:border-accent/45"
                 }`}
               >
-                <div className="truncate">{member.displayName}</div>
+                <div className="truncate">{formatMemberName(bt, member)}</div>
                 <div className="mt-0.5 truncate text-xs text-fg-3">
-                  {SCOPE_LABELS_KO[member.scopeType]} · {formatRoleLabel(member.roleId)}
+                  {pickLabel(bt, RBAC_SCOPE_LABELS[member.scopeType], member.scopeType)} · {formatRoleLabel(bt, member.roleId)}
                 </div>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-card p-3.5 text-xs sm:p-4">
+        <div className="flex min-w-0 flex-col gap-3 rounded-lg bg-card p-3.5 text-xs sm:p-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-1.5 font-medium text-fg">
               <UserCog className="size-4 shrink-0 text-fg-2" strokeWidth={1.5} aria-hidden="true" />
-              <span className="truncate">{selectedMember.displayName}</span>
+              <span className="truncate">{formatMemberName(bt, selectedMember)}</span>
             </div>
             <select
-              aria-label="보안 역할 선택"
+              aria-label={bt("역할 선택", "Choose role")}
               value={selectedMember.roleId}
               onChange={(e) => handleRoleUpdate(e.target.value as SecurityRoleId)}
-              className="min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-xs text-fg sm:min-h-9 sm:w-auto"
+              className="min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-xs text-fg sm:w-auto"
             >
               {SECURITY_ROLE_CATALOG.map((role) => (
                 <option key={role.id} value={role.id}>
-                  {role.labelKo}
+                  {formatRoleLabel(bt, role.id)}
                 </option>
               ))}
             </select>
           </div>
 
           <label className="flex flex-col gap-1 text-fg-2 sm:flex-row sm:items-center sm:justify-between">
-            <span>접속 IP 모의 검증 (선택)</span>
+            <span>{bt("접속 IP로 확인 (선택)", "Check with a client IP (optional)")}</span>
             <input
               type="text"
               value={simulatedClientIp}
               onChange={(e) => setSimulatedClientIp(e.target.value)}
-              placeholder="예: 10.0.1.5 또는 203.0.113.10"
-              className="min-h-11 rounded-lg border border-line bg-panel px-3 font-mono text-xs text-fg [word-break:normal] sm:min-h-8 sm:w-56"
+              placeholder={bt("예: 10.0.1.5", "e.g. 10.0.1.5")}
+              className="min-h-11 rounded-lg border border-line bg-panel px-3 font-mono text-xs text-fg [word-break:normal] sm:w-56"
             />
           </label>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="역할별 권한 허용 매트릭스">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label={bt("권한 허용 여부", "Permission results")}>
             {SIMULATED_PERMISSIONS.map((perm) => {
-              const evalResult = evaluateSecurityPermission(
-                selectedMember,
-                perm,
-                simulatedClientIp.trim() || undefined,
-              );
+              const evalResult = evaluateSecurityPermission(selectedMember, perm, clientIp);
+              const permLabel = rbacPermissionLabel(perm);
               return (
                 <div
                   key={perm}
@@ -249,10 +271,10 @@ export function StudioSecurityRbacPanel({
                     ) : (
                       <Lock className="size-3.5 shrink-0 text-fg-3" aria-hidden="true" />
                     )}
-                    <span className="truncate">{SECURITY_PERMISSION_LABELS[perm]}</span>
+                    <span className="truncate">{bt(permLabel.ko, permLabel.en)}</span>
                   </span>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${evalResult.allowed ? "bg-good/15 text-good" : "bg-raised text-fg-3"}`}>
-                    {evalResult.allowed ? "허용" : "차단"}
+                    {evalResult.allowed ? bt("허용", "Allowed") : bt("차단", "Blocked")}
                   </span>
                 </div>
               );
@@ -261,21 +283,21 @@ export function StudioSecurityRbacPanel({
 
           <p className="flex items-center gap-1.5 text-xs tabular-nums text-fg-3">
             <ShieldCheck className="size-3.5 shrink-0 text-fg-2" strokeWidth={1.5} aria-hidden="true" />
-            총 활성 권한 {effectivePermissions.length}개 · 워터마크 강제:{" "}
-            {evaluateSecurityPermission(selectedMember, "manuscript:read", simulatedClientIp.trim() || undefined).enforceWatermark
-              ? "활성"
-              : "비활성"}
+            {bt(
+              `켜진 권한 ${activeCount}개 · 워터마크 ${watermarkEnforced ? "켜짐" : "꺼짐"}`,
+              `${activeCount} active ${activeCount === 1 ? "permission" : "permissions"} · Watermark ${watermarkEnforced ? "on" : "off"}`,
+            )}
           </p>
         </div>
       </div>
 
       {auditLogs.length > 0 && (
-        <div className="rounded-lg border border-line bg-card p-3 text-xs text-fg-3">
-          <p className="mb-1.5 font-medium text-fg-2">최근 보안 감사 로그</p>
+        <div className="rounded-lg bg-card p-3 text-xs text-fg-3">
+          <p className="mb-1.5 font-medium text-fg-2">{bt("최근 감사 기록", "Recent audit log")}</p>
           <ul className="space-y-1 overflow-x-auto text-xs">
             {auditLogs.map((log) => (
               <li key={log.id} className="[word-break:keep-all]">
-                {formatAuditLogLine(log, assignments)}
+                {formatAuditLogLine(bt, log, assignments)}
               </li>
             ))}
           </ul>

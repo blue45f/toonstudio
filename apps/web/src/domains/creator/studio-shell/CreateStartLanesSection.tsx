@@ -14,7 +14,7 @@ export const CREATE_START_CHOICE_ICON_CLASS =
   "flex size-9 items-center justify-center rounded-lg bg-raised/80 text-fg-2";
 
 /**
- * "다른 시작 방법"의 빈 원고 카드. 홈·시작 카드의 "바로 그리기"와 같은 일(새 웹툰 원고를 마법사 없이 열기)을 한다.
+ * "다른 방법으로 시작"의 빈 원고 카드. 홈·시작 카드의 "바로 그리기"와 같은 일(새 웹툰 원고를 마법사 없이 열기)을 한다.
  * href(`?lane=blank` 마법사)는 새 탭·스크립트 실패 때의 폴백이다.
  */
 function QuickDrawLaneCard() {
@@ -60,7 +60,7 @@ export function CreateStartLanesSection() {
   const bt = useBilingual("CreateStartPage");
   return (
     <section
-      aria-label={bt("다른 시작 방법 · 기획, 콘티, 템플릿, 파일", "More ways to start: plans, boards, templates and files")}
+      aria-label={bt("다른 방법으로 시작 · 기획, 콘티, 템플릿, 파일", "Other ways to start: plans, boards, templates and files")}
       className="mt-4"
     >
       <StaggerReveal className="ink-cascade mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-5" aria-label={bt("시작 방법 고르기", "Choose how to start")}>

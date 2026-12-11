@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MotionProductionWorkspace } from "./MotionProductionWorkspace";
 import type { MotionWorkflowRequest } from "./motion-workflow-editor";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock("./motion-workflow-storage", () => ({ motionWorkflowRepository: { load: async () => null } }));
 vi.mock("./MotionProductionPanel", () => ({
   MotionProductionPanel: ({ ownerId, projectId, image, workflowRequest }: {
     readonly ownerId: string; readonly projectId: string; readonly image: string | null;
@@ -22,12 +23,17 @@ vi.mock("./MotionProductionPanel", () => ({
 beforeEach(() => localStorage.clear());
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+async function ready() {
+  await waitFor(() => expect(screen.getByRole("region", { name: "제작 흐름" }).getAttribute("aria-busy")).toBe("false"));
+}
+
 describe("제작 흐름과 워크벤치 연결", () => {
-  it("명시적 준비 클릭만 방식과 지시를 전달하고 API 요청을 보내지 않는다", () => {
+  it("명시적 준비 클릭만 방식과 지시를 전달하고 API 요청을 보내지 않는다", async () => {
     const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
     render(<MotionProductionWorkspace ownerId="owner" projectId="project" image="data:image/png;base64,fixture" onGenerated={vi.fn()} />);
     expect(screen.getByTestId("prepared-workbench").textContent).toBe("준비 전");
     fireEvent.click(screen.getByRole("tab", { name: "제작 흐름" }));
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: "선택 경로 계획" }));
     expect(screen.getByTestId("prepared-workbench").textContent).toBe("준비 전");
     fireEvent.click(screen.getByRole("button", { name: "영상 생성 · 워크벤치에 준비" }));
@@ -39,15 +45,17 @@ describe("제작 흐름과 워크벤치 연결", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("계정이나 작품이 바뀌면 이전 제작 준비 요청을 넘기지 않는다", () => {
+  it("계정이나 작품이 바뀌면 이전 제작 준비 요청을 넘기지 않는다", async () => {
     const view = render(<MotionProductionWorkspace ownerId="owner" projectId="first" image={null} onGenerated={vi.fn()} />);
     fireEvent.click(screen.getByRole("tab", { name: "제작 흐름" }));
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: "선택 경로 계획" }));
     fireEvent.click(screen.getByRole("button", { name: "영상 생성 · 워크벤치에 준비" }));
     view.rerender(<MotionProductionWorkspace ownerId="owner" projectId="second" image={null} onGenerated={vi.fn()} />);
     expect(screen.getByTestId("prepared-workbench").textContent).toBe("준비 전");
     expect(screen.getByTestId("prepared-workbench").getAttribute("data-project")).toBe("second");
     fireEvent.click(screen.getByRole("tab", { name: "제작 흐름" }));
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: "선택 경로 계획" }));
     fireEvent.click(screen.getByRole("button", { name: "영상 생성 · 워크벤치에 준비" }));
     view.rerender(<MotionProductionWorkspace ownerId="another" projectId="second" image={null} onGenerated={vi.fn()} />);
@@ -105,11 +113,12 @@ describe("제작 흐름과 워크벤치 연결", () => {
     expect(screen.getByTestId("prepared-workbench").textContent).toBe("준비 전");
   });
 
-  it("흐름에서 새 입력을 준비한 뒤 남아 있는 외부 요청을 다시 적용하지 않는다", () => {
+  it("흐름에서 새 입력을 준비한 뒤 남아 있는 외부 요청을 다시 적용하지 않는다", async () => {
     const props = { ownerId: "owner", projectId: "project", image: null, onGenerated: vi.fn() };
     const preparation = { id: "source-image", ownerId: "owner", projectId: "project", operation: "image-to-video" as const, prompt: "외부 이미지 지시" };
     const view = render(<MotionProductionWorkspace {...props} preparation={preparation} />);
     fireEvent.click(screen.getByRole("tab", { name: "제작 흐름" }));
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: "선택 경로 계획" }));
     fireEvent.click(screen.getByRole("button", { name: "영상 생성 · 워크벤치에 준비" }));
     const preparedGraph = screen.getByTestId("prepared-workbench").textContent;
@@ -122,13 +131,14 @@ describe("제작 흐름과 워크벤치 연결", () => {
     expect(draft instanceof HTMLInputElement && draft.value).toBe("흐름 준비 후 고친 지시");
   });
 
-  it("화살표·Home·End로 탭을 이동하고 탭 전환 중 편집한 초안을 유지한다", () => {
+  it("화살표·Home·End로 탭을 이동하고 탭 전환 중 편집한 초안을 유지한다", async () => {
     render(<MotionProductionWorkspace ownerId="owner" projectId="project" image={null} onGenerated={vi.fn()} />);
     const production = screen.getByRole("tab", { name: "바로 제작" });
     const workflow = screen.getByRole("tab", { name: "제작 흐름" });
     expect(production.tabIndex).toBe(0); expect(workflow.tabIndex).toBe(-1);
     fireEvent.keyDown(production, { key: "ArrowRight" });
     expect(document.activeElement).toBe(workflow);
+    await ready();
     fireEvent.change(screen.getByLabelText("흐름 제목"), { target: { value: "탭을 오가며 만드는 흐름" } });
     fireEvent.keyDown(workflow, { key: "Home" });
     expect(document.activeElement).toBe(production);

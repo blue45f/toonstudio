@@ -14,7 +14,7 @@ import {
 export const STUDIO_CRDT_PAGE_KEYS = new Set([
   "bg",
   "bgGrad",
-  "canvasH",
+  "canvasH", "canvasW",
   "name",
   "note",
   "hideMaster",

@@ -28,10 +28,26 @@ describe("FortuneToolHero", () => {
     render(<FortuneToolHero tab={tab} />);
     const meta = FORTUNE_TAB_META[tab];
     expect(screen.getByRole("heading", { name: `루나 · ${meta.labelKo}` })).not.toBeNull();
-    expect(screen.getByText(meta.heroEn)).not.toBeNull();
     expect(screen.getByText(FORTUNE_TOOL_HERO[tab].bubble)).not.toBeNull();
     expect(screen.getByText(meta.taglineKo)).not.toBeNull();
     expect(screen.getByRole("button", { name: new RegExp(FORTUNE_TOOL_HERO[tab].ctaLabel) })).not.toBeNull();
+  });
+
+  it.each(FORTUNE_TAB_ORDER)(" %s 히어로에는 영어 대문자 머리표·장식 원·그라데이션 단추가 없고 시작 단추는 공용 채움 단추다", (tab: FortuneTab) => {
+    const { container } = render(<FortuneToolHero tab={tab} />);
+    const section = container.querySelector("section");
+    expect(section).not.toBeNull();
+    expect(section?.querySelector(".uppercase")).toBeNull();
+    expect(section?.textContent ?? "").not.toMatch(/\b[A-Z]{2,}(?:[ '][A-Z]{2,})+\b/u);
+    for (const element of Array.from(section?.querySelectorAll<HTMLElement>("[style]") ?? [])) {
+      // 타로 카드 면의 색(기능 콘텐츠)은 남기고, 빛 번짐·그림자 장식만 막는다.
+      expect(element.getAttribute("style") ?? "").not.toMatch(/box-shadow|drop-shadow/u);
+    }
+    expect(section?.querySelector("[class*='oklch']")).toBeNull();
+    const start = screen.getByRole("button", { name: new RegExp(FORTUNE_TOOL_HERO[tab].ctaLabel) });
+    expect(start.getAttribute("style")).toBeNull();
+    expect(start.className).toContain("bg-accent");
+    expect(start.className).not.toContain("translate-y");
   });
 
   it("사주 비주얼은 오행 다섯 원소를 모두 보여준다", () => {

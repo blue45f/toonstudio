@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 /**
  * static: 리빌 없이 끝 상태로 그린다(모션 감소·직접 고른 "차분히"·관찰자 없음).
- * pending: 화면에 들어오기 전. 제목 줄과 카드가 아래에 숨어 있다.
+ * pending: 화면에 들어오기 전. 제목 줄과 카드는 보이는 채로 8px 아래에 있다(투명하게 숨기지 않는다).
  * shown: 한 번 들어온 뒤. 다시 숨기지 않는다.
  */
 export type HomeBandRevealState = "static" | "pending" | "shown";
@@ -20,11 +20,12 @@ export function useHomeBandReveal<T extends HTMLElement>(motionAllowed: boolean)
   useEffect(() => {
     const element = ref.current;
     if (!armed || shown || !element) return;
+    // 화면 아래 20% 앞에서 미리 켠다. 빠르게 튕겨 내려도 자리를 잡은 뒤에 보인다.
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       setShown(true);
       observer.disconnect();
-    }, { rootMargin: "0px 0px -10% 0px", threshold: 0.1 });
+    }, { rootMargin: "0px 0px 20% 0px", threshold: 0 });
     observer.observe(element);
     return () => observer.disconnect();
   }, [armed, shown]);

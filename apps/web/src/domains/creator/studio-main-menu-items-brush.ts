@@ -19,7 +19,7 @@ import {
   Pencil,
   Shapes,
   SlidersHorizontal,
-  Sparkles,
+  Brush,
   Upload,
   Wind,
 } from "lucide-react";
@@ -119,7 +119,7 @@ export function buildStudioBrushMenuItems({
       commandId: "brush.lab",
       searchActivation: "execute",
       label: `${STUDIO_BRUSH_LABELS.create}…`,
-      icon: Sparkles,
+      icon: Brush,
       onSelect: () => {
         ui.openBrushLab();
       },

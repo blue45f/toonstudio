@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState, type ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreativeToolComposer } from "./CreativeToolComposer";
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   read: vi.fn<(file: File, role: CreativeReference["role"], signal?: AbortSignal) => Promise<CreativeReference>>(),
   resize: vi.fn<(source: CreativeReference, width: number, height: number, fit: "contain" | "cover", signal?: AbortSignal) => Promise<CreativeArtifact>>(),
   total: vi.fn<(references: readonly CreativeReference[]) => void>(),
+  videoMaskCallbacks: new Array<(mask: CreativeReference | null) => void>(),
 }));
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 vi.mock("./creative-provider", () => ({ creativeModel: (operation: string) => ({ id: operation, label: "검증용 실행기", docs: "https://fal.ai/models/fixture" }) }));
@@ -23,10 +25,19 @@ vi.mock("./CreativeMaskEditor", () => ({
     }}>검사 영역 칠하기</button>
   </div>,
 }));
+vi.mock("./CreativeVideoMaskEditor", () => ({
+  CreativeVideoMaskEditor: ({ source, onMaskChange, disabled }: { source: CreativeReference | null; onMaskChange: (mask: CreativeReference | null) => void; disabled?: boolean }) => {
+    mocks.videoMaskCallbacks.push(onMaskChange);
+    return <div data-testid="video-mask-editor">
+    <button type="button" disabled={disabled || !source} onClick={() => { if (source) onMaskChange({ ...source, id: "local-video-mask", name: "local-mask.webm", role: "mask" }); }}>검사 영상 마스크 만들기</button>
+    <button type="button" onClick={() => onMaskChange(null)}>검사 영상 구간 변경</button>
+  </div>; },
+}));
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j+XcAAAAASUVORK5CYII=";
 const image: CreativeReference = Object.freeze({ id: "portrait-source", name: "portrait.png", kind: "image", role: "source", dataUrl: PNG, width: 400, height: 200 });
 const audio: CreativeReference = { id: "speech-source", name: "speech.wav", kind: "audio", role: "reference", dataUrl: "data:audio/wav;base64,UklGRgQAAABXQVZF", durationSec: 3 };
+const video: CreativeReference = Object.freeze({ id: "video-source", name: "original.mp4", kind: "video", role: "source", dataUrl: "data:video/mp4;base64,AAAAAGZ0eXBpc29t", durationSec: 3, width: 1280, height: 720 });
 function approval(): HTMLInputElement {
   const result = screen.getByRole("checkbox", { name: /내 Fal 계정의 유료 실행/ });
   if (!(result instanceof HTMLInputElement)) throw new Error("동의 항목을 찾지 못했어요.");
@@ -38,17 +49,23 @@ function button(name = "만들기"): HTMLButtonElement {
   if (!(result instanceof HTMLButtonElement)) throw new Error("실행 버튼을 찾지 못했어요.");
   return result;
 }
+function ComposerWithDraft(props: Omit<ComponentProps<typeof CreativeToolComposer>, "prompt" | "onPromptChange">) {
+  const [prompt, setPrompt] = useState("");
+  return <CreativeToolComposer {...props} prompt={prompt} onPromptChange={setPrompt} />;
+}
+
 function mount(toolId: string, options: { connected?: boolean; initialReference?: CreativeReference; route?: string } = {}) {
   const start = vi.fn<(request: CreativeRequest) => Promise<string | null>>().mockResolvedValue("job-created");
   const local = vi.fn<(artifact: CreativeArtifact) => void>();
-  const view = render(<MemoryRouter initialEntries={[options.route ?? "/studio/generate?view=tools"]}><CreativeToolComposer tool={creativeTool(toolId)} connected={options.connected ?? true} ready={options.connected !== false} busy={false}
+  const view = render(<MemoryRouter initialEntries={[options.route ?? "/studio/generate?view=tools"]}><ComposerWithDraft tool={creativeTool(toolId)} connected={options.connected ?? true} ready={options.connected !== false} busy={false}
     initialReference={options.initialReference} onStart={start} onLocalResult={local} /></MemoryRouter>);
   return { ...view, start, local };
 }
 beforeEach(() => {
-  mocks.read.mockReset().mockImplementation(async (file, role) => ({ ...(file.type.startsWith("audio/") ? audio : image), name: file.name, role }));
+  mocks.read.mockReset().mockImplementation(async (file, role) => ({ ...(file.type.startsWith("audio/") ? audio : file.type.startsWith("video/") ? video : image), id: file.name, name: file.name, role }));
   mocks.resize.mockReset().mockResolvedValue({ blob: new Blob(["fixture"], { type: "image/png" }), name: "portrait-resized.png", kind: "image" });
   mocks.total.mockReset();
+  mocks.videoMaskCallbacks.length = 0;
 });
 afterEach(cleanup);
 
@@ -106,6 +123,39 @@ describe("제작 입력 화면의 유료 실행과 원본 연결", () => {
     fireEvent.click(screen.getByRole("button", { name: "portrait.png 제거" }));
     expect(screen.getByTestId("mask-editor-source").getAttribute("data-source-id")).toBe("");
     expect(approval().checked).toBe(false); expect(start).not.toHaveBeenCalled();
+  });
+  it("직접 만든 영상 마스크는 원본 다음에 연결하고 구간 변경 후 다시 만들어야 실행할 수 있다", async () => {
+    const { start } = mount("segment-edit", { initialReference: video });
+    fireEvent.click(screen.getByRole("button", { name: "검사 영상 마스크 만들기" })); approve(); fireEvent.click(button());
+    await waitFor(() => expect(start).toHaveBeenCalledOnce());
+    expect(start.mock.calls[0]?.[0].references.map((item) => [item.id, item.role])).toEqual([["video-source", "source"], ["local-video-mask", "mask"]]);
+    expect(start.mock.calls[0]?.[0].options).toMatchObject({ numFrames: 72, frameRate: 24 });
+    approve(); fireEvent.click(screen.getByRole("button", { name: "검사 영상 구간 변경" })); expect(approval().checked).toBe(false);
+    approve(); fireEvent.click(button()); await screen.findByText("원본 영상과 같은 크기·길이의 영상 마스크를 만들거나 추가해 주세요.");
+    expect(start).toHaveBeenCalledOnce(); expect(video.id).toBe("video-source");
+  });
+  it("외부 영상 마스크 업로드를 유지하고 원본을 제거하면 종속 마스크를 원본으로 승격하지 않는다", async () => {
+    const { start } = mount("segment-edit", { initialReference: video });
+    const lateCallback = mocks.videoMaskCallbacks[0]; if (!lateCallback) throw new Error("이전 마스크 callback이 필요해요.");
+    fireEvent.click(screen.getByRole("button", { name: "검사 영상 마스크 만들기" }));
+    fireEvent.change(screen.getByLabelText(/참조 파일/, { selector: "input[type=file]" }), { target: { files: [new File(["mask"], "external-mask.webm", { type: "video/webm" })] } });
+    await screen.findByRole("button", { name: "external-mask.webm 제거" });
+    act(() => lateCallback({ ...video, id: "late-mask", role: "mask" }));
+    expect(screen.queryByTestId("video-mask-editor")).toBeNull(); approve(); fireEvent.click(button());
+    await waitFor(() => expect(start).toHaveBeenCalledOnce());
+    expect(start.mock.calls[0]?.[0].references.map((item) => [item.id, item.role])).toEqual([["video-source", "source"], ["external-mask.webm", "mask"]]);
+    fireEvent.click(screen.getByRole("button", { name: "original.mp4 제거" }));
+    expect(screen.queryByRole("button", { name: "external-mask.webm 제거" })).toBeNull(); expect(screen.getByTestId("video-mask-editor")).toBeTruthy();
+    expect(approval().checked).toBe(false);
+  });
+  it("이전 원본의 늦은 마스크 callback을 새 원본의 유료 입력에 재사용하지 않는다", async () => {
+    const { start } = mount("segment-edit", { initialReference: video });
+    const lateCallback = mocks.videoMaskCallbacks[0]; if (!lateCallback) throw new Error("이전 마스크 callback이 필요해요.");
+    fireEvent.click(screen.getByRole("button", { name: "original.mp4 제거" }));
+    fireEvent.change(screen.getByLabelText(/참조 파일/, { selector: "input[type=file]" }), { target: { files: [new File(["next"], "next.mp4", { type: "video/mp4" })] } });
+    await screen.findByRole("button", { name: "next.mp4 제거" });
+    act(() => lateCallback({ ...video, id: "late-mask", role: "mask" })); approve(); fireEvent.click(button());
+    await screen.findByText("원본 영상과 같은 크기·길이의 영상 마스크를 만들거나 추가해 주세요."); expect(start).not.toHaveBeenCalled();
   });
   it.each([["video-reframe", "projectId"], ["director-console", "id"]])("%s 작업실 링크가 현재 프로젝트의 %s 범위를 유지한다", (toolId, key) => {
     if (!toolId || !key) throw new Error("검사할 도구와 프로젝트 키가 필요해요.");

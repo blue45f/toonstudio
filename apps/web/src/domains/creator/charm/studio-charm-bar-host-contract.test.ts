@@ -109,6 +109,12 @@ function findFunctions(file: ts.SourceFile, name: string): ts.FunctionDeclaratio
   return found;
 }
 
+function findArrowBinding(node: ts.Node, name: string): ts.ArrowFunction | undefined {
+  if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name
+    && node.initializer && ts.isArrowFunction(node.initializer)) return node.initializer;
+  return ts.forEachChild(node, (child) => findArrowBinding(child, name));
+}
+
 /**
  * 호스트 `addBubble` 이 말풍선 크기를 어디서 받는지 AST 에서 읽는다. 변종별 크기는 `studioBubbleSpawnSize` 한 곳에서
  * 정하므로, 호스트가 그 결과를 `const` 로 받아 그대로 써야 참 바가 격자에 맞춘 크기와 실제로 놓이는 크기가 같다.
@@ -270,14 +276,16 @@ describe("참 바 호스트 계약: 명령 전달과 놓기", () => {
   });
 
   it("캔버스 놓기는 참이 쓰는 세 가지 끌기 계약을 모두 읽는다", () => {
-    const source = readFileSync(new URL(HOST_SOURCE, import.meta.url), "utf8");
-    const drop = source.slice(source.indexOf("const onWrapDrop = async"));
+    const dropHandler = findArrowBinding(host, "onWrapDrop");
+    if (!dropHandler) throw new Error("캔버스 놓기 핸들러가 없습니다.");
+    const drop = dropHandler.getText(host);
     expect(drop).toContain("e.dataTransfer.getData(STUDIO_ASSET_DRAG_MIME)");
     expect(drop).toContain("e.dataTransfer.getData(STUDIO_INSERT_DRAG_MIME)");
     expect(drop).toContain("e.dataTransfer.getData(STUDIO_OBJECT_INSERT_DRAG_MIME)");
     // 놓은 요소도 하나의 addEl(= 커밋 한 번)로 들어간다.
-    const placeAt = drop.slice(drop.indexOf("const placeAt = ("), drop.indexOf("// 1) 외부 이미지 파일 드롭") + 1);
-    expect(placeAt.match(/\baddEl\(/gu)).toHaveLength(1);
+    const placement = findArrowBinding(dropHandler.body, "placeAt");
+    if (!placement) throw new Error("놓은 파일의 요소 배치 함수가 없습니다.");
+    expect([...placement.body.getText(host).matchAll(/\baddEl\(/gu)]).toHaveLength(1);
   });
 
   it("호스트는 슬롯이 읽는 선택과 요소 목록을 뷰 세션에 그대로 넘긴다(연달아 붙일 때 선택 이어 받기의 전제)", () => {

@@ -45,7 +45,7 @@ function session(): MobileFixture {
     saveSyncStore: createStudioSaveSyncSignalStore(),
     saving: false, collaborationDocumentLocked: false, sharedDocument: null, collaborationLockMessage: () => "편집 잠김",
     studioMenubarContentHandlers: { setStudioUiDensity: vi.fn(), changeMobileImmersiveMode: vi.fn(), handleSave: vi.fn<StudioDrawingClarityMobileSession["studioMenubarContentHandlers"]["handleSave"]>().mockResolvedValue(undefined) },
-    workspaceControlSide: "right", mobileQuickActionsButton: <button type="button" aria-haspopup="menu" aria-expanded={false}>퀵 메뉴 · 오른쪽 엄지 위치</button>,
+    workspaceControlSide: "right", mobileQuickActionsButton: <button type="button" aria-haspopup="menu" aria-expanded={false}>엄지 메뉴 · 오른쪽</button>,
     studioMobileEditingDockHandlers: { openInspectorRoute: vi.fn() },
     studioInspectorAsideHandlers: { setTitle: vi.fn() },
     setMobileSheet: vi.fn(), setMenu: vi.fn(), setExportMenuOpen: vi.fn(), setTeamPanelOpen: vi.fn(), mobileSheet: null, setHistoryPanelOpen: vi.fn(), setTutorialHubOpen: vi.fn(),
@@ -226,6 +226,18 @@ describe("웹 모바일 기본 상단", () => {
     expect(within(sheet).getByRole("button", { name: "2페이지 · 첫 만남" })).toBeTruthy();
     expect(document.getElementById("studio-drawing-clarity-history-slot")).toBeNull();
   });
+  it("원고 정보 시트는 다른 폰 시트와 같은 44px 끌기 손잡이를 맨 위에 두고, 누르면 닫혀 제목 단추로 돌아간다", async () => {
+    show();
+    const { trigger, sheet } = openDocument();
+    const handle = sheet.querySelector<HTMLButtonElement>("[data-studio-sheet-drag-handle]");
+    expect(handle).not.toBeNull();
+    expect(handle?.className).toContain("min-h-11");
+    expect(handle?.getAttribute("aria-label")).toBe("원고 정보 닫기 — 아래로 밀거나 눌러 닫기");
+    expect(sheet.querySelector("[data-studio-document-sheet]")?.firstElementChild).toBe(handle);
+    fireEvent.click(handle as HTMLButtonElement);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "원고 정보" })).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+  });
   it("상단 제목 안에 실제 저장 요약 자리를 하나 두고 이전 save host를 중복 등록하지 않는다", () => {
     function SlotProbe() { const host = useStudioMenubarStatusSlot("save"); return <output data-testid="저장 상세 자리">{host ? "중복" : "없음"}</output>; }
     const probe = render(<SlotProbe />), view = show();
@@ -390,13 +402,17 @@ describe("웹 모바일 기본 상단", () => {
     expect(changed).toHaveBeenCalledTimes(2);
     expect(within(openMore().row).getByRole("button", { name: "전체 화면 끄기" }).getAttribute("aria-pressed")).toBe("true");
   });
-  it("더보기 맨 위 줄은 기능 검색·미리보기·공유·전체 화면과 기존 퀵 메뉴 하나이고, 퀵 메뉴는 자기 동작을 실행한 뒤 시트를 닫는다", async () => {
+  it("더보기 맨 위 줄은 미리보기·공유·전체 화면과 기존 엄지 메뉴 하나이고, 엄지 메뉴는 자기 동작을 실행한 뒤 시트를 닫는다", async () => {
     const open = vi.fn();
-    const label = "퀵 메뉴 · 오른쪽 엄지 위치";
+    const label = "엄지 메뉴 · 오른쪽";
     show({ ...session(), mobileQuickActionsButton: <button type="button" aria-haspopup="menu" aria-expanded={false} onClick={open}>{label}</button> });
     const { row } = openMore();
     expect(within(row).getAllByRole("button").map((node) => node.textContent))
-      .toEqual(["기능 검색", "미리보기", "공유", "전체 화면 끄기", label]);
+      .toEqual(["미리보기", "공유", "전체 화면 끄기", label]);
+    // 모든 명령 검색은 맨 위 줄이 아니라 시트 맨 끝 한 줄로, 검색어 없이도 보인다.
+    const searchAll = screen.getByRole("button", { name: "모든 명령에서 찾기" });
+    expect(within(row).queryByRole("button", { name: "모든 명령에서 찾기" })).toBeNull();
+    expect(searchAll.closest("dialog")?.querySelector(".studio-drawing-dialog-content")?.lastElementChild).toBe(searchAll);
     const quick = within(row).getByRole("button", { name: label });
     expect(quick.closest('[data-studio-clarity-mobile-quick-actions="true"]')).toBeTruthy();
     expect(screen.getAllByRole("button", { name: label })).toHaveLength(1);
@@ -404,6 +420,19 @@ describe("웹 모바일 기본 상단", () => {
     fireEvent.click(quick);
     expect(open).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "원고 도구" })).toBeNull());
+  });
+  it("화면과 도움말의 세션 자가 진단은 폰에서 숨은 진단 칩의 창을 여는 요청을 보낸다", async () => {
+    const requested = vi.fn();
+    window.addEventListener("toonstudio:session-self-check", requested);
+    try {
+      show();
+      more("workspace");
+      fireEvent.click(screen.getByRole("button", { name: "세션 자가 진단" }));
+      // 진단 칩 모듈은 지연 import라 첫 로드가 느릴 수 있다.
+      await waitFor(() => expect(requested).toHaveBeenCalledOnce(), { timeout: 10_000 });
+    } finally {
+      window.removeEventListener("toonstudio:session-self-check", requested);
+    }
   });
   it("메뉴의 페이지·레이어·소재·출력은 기존 모바일 명령을 사용한다", () => {
     const value = session(); show(value);
@@ -423,7 +452,7 @@ describe("웹 모바일 기본 상단", () => {
       return <StudioDrawingClarityProvider session={live}><Surface value={live} /></StudioDrawingClarityProvider>;
     }
     render(<StatefulSheet />);
-    const search = () => fireEvent.click(within(openMore().row).getByRole("button", { name: "기능 검색" }));
+    const search = () => { openMore(); fireEvent.click(screen.getByRole("button", { name: "모든 명령에서 찾기" })); };
     let unregister = () => {};
     try {
       search();
@@ -565,14 +594,18 @@ describe("웹 모바일 기본 상단", () => {
 });
 
 describe("폰 바의 옵션 줄 명령 실행(검색 Enter)", () => {
-  it("손떨림·도형 스냅·캔버스만 보기를 메뉴 바인딩과 같은 설치에 넣어 실행하고, 폰에 대상이 없는 명령은 넣지 않는다", () => {
+  it("손떨림·도형 스냅을 메뉴 바인딩과 같은 설치에 넣어 실행하고, 캔버스만 보기는 메뉴 행 하나만 실행한다", () => {
     const setStabilizer = vi.fn<(next: number | ((current: number) => number)) => void>();
     const setCanvasOnlyMode = vi.fn<(next: boolean | ((current: boolean) => boolean)) => void>();
     const toggleQuickShape = vi.fn();
-    const value = { ...session(), setStabilizer, setCanvasOnlyMode, studioOptionsBarsHandlers: { toggleQuickShape } };
+    const enterCanvasOnly = vi.fn();
+    const studioMainMenuGroups = [{ id: "window", label: "창", items: [{ id: "canvas-only", commandId: "window.canvas-only", label: "캔버스만 보기", onSelect: enterCanvasOnly }] }];
+    const value = { ...session(), setStabilizer, setCanvasOnlyMode, studioOptionsBarsHandlers: { toggleQuickShape }, studioMainMenuGroups };
     show(value as MobileFixture);
     const bindings = getStudioCommandExecutionBindings();
-    for (const id of ["brush.stabilizer-strength", "brush.quickshape-snap", "view.canvas-focus"]) {
+    // 옛 '화면 넓게'(view.canvas-focus)는 캔버스만 보기와 같은 동작이라 카탈로그에서 한 줄로 합쳤다.
+    expect(bindings.has("view.canvas-focus")).toBe(false);
+    for (const id of ["brush.stabilizer-strength", "brush.quickshape-snap", "window.canvas-only"]) {
       expect(bindings.get(id)?.disabled, id).toBe(false);
     }
     // 폰에는 퀵 휠·빠른 조절 바·레일 좌우가 없어 실행 바인딩을 만들지 않는다(검색은 도움말로 안내).
@@ -586,24 +619,22 @@ describe("폰 바의 옵션 줄 명령 실행(검색 Enter)", () => {
     act(() => { bindings.get("brush.quickshape-snap")?.execute(); });
     expect(toggleQuickShape).toHaveBeenCalledOnce();
 
-    act(() => { bindings.get("view.canvas-focus")?.execute(); });
-    // 검색이 열린 '작업 패널' 시트를 먼저 닫아 바뀐 화면이 바로 보이게 한다.
-    expect(value.setMobileSheet).toHaveBeenCalledWith(null);
-    const zenUpdate = setCanvasOnlyMode.mock.calls[0]?.[0] as (current: boolean) => boolean;
-    expect(zenUpdate(false)).toBe(true);
-    expect(zenUpdate(true)).toBe(false);
+    act(() => { bindings.get("window.canvas-only")?.execute(); });
+    // 메뉴 행의 동작 하나만 실행된다(옵션 줄 바인딩이 같은 명령을 두 번 설치하지 않는다).
+    expect(enterCanvasOnly).toHaveBeenCalledOnce();
+    expect(setCanvasOnlyMode).not.toHaveBeenCalled();
   });
 
   it.each([
     ["검수 잠금", { activeSurfaceReviewLocked: true }, "검수 잠금 상태에서는 그리기 옵션을 바꿀 수 없어요"],
     ["페이지 잠금", { pageEditLocked: true }, "현재 페이지 편집이 잠겨 있어 옵션을 바꿀 수 없어요"],
     ["편집 권한", { canvasInteractionBlocked: true, scopedCanvasDrawingAvailable: false }, "현재 편집 권한이 잠겨 있어 그리기 옵션을 바꿀 수 없어요"],
-  ] as const)("편집이 잠기면(%s) 옵션 명령은 데스크톱과 같은 이유로 비활성이고 캔버스만 보기는 그대로 실행된다", (_kind, lock, reason) => {
+  ] as const)("편집이 잠기면(%s) 옵션 명령은 데스크톱과 같은 이유로 비활성이다", (_kind, lock, reason) => {
     const value = { ...session(), ...lock, setStabilizer: vi.fn(), setCanvasOnlyMode: vi.fn() };
     show(value as MobileFixture);
     const bindings = getStudioCommandExecutionBindings();
     expect(bindings.get("brush.stabilizer-strength")?.disabled).toBe(true);
     expect(bindings.get("brush.stabilizer-strength")?.unavailableReason).toBe(reason);
-    expect(bindings.get("view.canvas-focus")?.disabled).toBe(false);
+    expect(bindings.has("view.canvas-focus")).toBe(false);
   });
 });

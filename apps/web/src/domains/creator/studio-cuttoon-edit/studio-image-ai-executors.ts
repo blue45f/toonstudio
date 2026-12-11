@@ -11,6 +11,7 @@ import {
 import { addColorizeCandidate, type StudioAiColorizeCandidateSession } from "../ai/studio-ai-colorize-candidates";
 import { composeColorizeContextPrompt } from "../ai/studio-ai-context-prompt";
 import { captureStudioAiGeneratedAssetProvenance, type StudioAiGeneratedAssetProvenance } from "../ai/studio-ai-generated-asset-model";
+import { buildReferenceColorizeRequest } from "../ai/studio-ai-reference-request";
 import {
   parseStudioAiRequestedSize,
   studioFreeImageAiProviderContext,
@@ -412,6 +413,7 @@ export function createStudioImageAiExecutors({
   }
   return {
     composeColorizeContextPrompt,
+    buildReferenceColorizeRequest,
     executeAiBackgroundGenerate,
     executeAiColorize,
     executeAiCharacterConsistency,

@@ -16,9 +16,9 @@ export async function installStudioBetaNoticeDismissal(page: Parameters<typeof i
     revision: STUDIO_BETA_NOTICE_REVISION,
   });
 
-  const gate = page.locator('[data-studio-beta-notice="true"]');
+  const gate = page.locator('[data-site-beta-notice="true"]');
   await page.addLocatorHandler(gate, async () => {
-    const acknowledge = gate.locator('[data-studio-beta-notice-acknowledge="true"]');
+    const acknowledge = gate.locator('[data-site-beta-notice-acknowledge="true"]');
     await acknowledge.click();
     await expect(gate).toBeHidden();
   });

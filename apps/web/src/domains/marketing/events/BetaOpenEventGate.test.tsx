@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,7 +19,14 @@ vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: () => session,
 }));
 
+const service = vi.hoisted(() => ({ status: "available" as "available" | "degraded" }));
+vi.mock("@/platform/service-capability-state", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/platform/service-capability-state")>()),
+  useServiceCapabilityState: () => ({ status: service.status, checking: false, report: null, lastError: null, nextProbeAt: null, recoveredAt: null }),
+}));
+
 beforeEach(() => {
+  service.status = "available";
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-09-26T05:00:00+09:00"));
   window.localStorage.clear();
@@ -230,4 +237,116 @@ describe("BetaOpenEventGate", () => {
     }
   });
 
+  it("광장 작업대가 있는 화면에서는 44px 접힌 칩으로 시작하고, 누르면 내용을 펼친다", () => {
+    render(
+      <MemoryRouter>
+        <section data-plaza-workbench="true"><button type="button">내 상태 알리기</button></section>
+        <BetaOpenEventGate pathname="/collaborate" />
+      </MemoryRouter>,
+    );
+    act(() => vi.advanceTimersByTime(32_000));
+
+    const chipRegion = screen.getByRole("region", { name: "베타 오픈 혜택" });
+    expect(chipRegion.dataset.betaOpenVariant, "광장을 덮지 않게 접힌 칩으로 시작한다").toBe("collapsed");
+    const chip = screen.getByRole("button", { name: "가입 혜택 펼치기" });
+    expect(chip.className).toContain("min-h-11");
+    expect(chip.className).toContain("min-w-11");
+    expect(screen.queryByText(BETA_OPEN_EVENT.title.ko)).toBeNull();
+
+    fireEvent.click(chip);
+    expect(screen.getByRole("region", { name: "베타 오픈 혜택" }).dataset.betaOpenVariant).not.toBe("collapsed");
+    expect(screen.getByText(BETA_OPEN_EVENT.title.ko)).toBeTruthy();
+  });
+
+  it("광장의 접힌 칩은 무대 바닥 줄(걷기 안내 글)과 겹치면 그 줄 위로 비켜선다", () => {
+    // 폰 375 광장에서 잰 자리: 칩 {12,613,92x44}, 무대 바닥 줄 {0,595,375x62}(안내 글만 있고 단추는 오른쪽 끝).
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute("aria-label") === "가입 혜택 펼치기") return new DOMRect(12, 613, 92, 44);
+      if (this.hasAttribute("data-plaza-stage-footer")) return new DOMRect(0, 595, 375, 62);
+      return new DOMRect(0, 0, 0, 0);
+    });
+    try {
+      render(
+        <MemoryRouter>
+          <section data-plaza-workbench="true">
+            <div data-plaza-stage-footer>
+              <p data-plaza-stage-hint>누른 곳으로 걸어가요 · 나를 끌면 계속 걸어요</p>
+            </div>
+          </section>
+          <BetaOpenEventGate pathname="/collaborate" />
+        </MemoryRouter>,
+      );
+      act(() => vi.advanceTimersByTime(32_000));
+
+      const chipRegion = screen.getByRole("region", { name: "베타 오픈 혜택" });
+      expect(chipRegion.dataset.betaOpenVariant).toBe("collapsed");
+      // 칩 아래끝(657) - 바닥 줄 위끝(595) + 간격 12 = 74px 위로.
+      expect(chipRegion.style.translate, "칩이 무대 안내 글을 덮으면 안 된다").toBe("0 -74px");
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it("요금제 화면은 본문이 같은 혜택을 설명하므로 접힌 칩으로 시작한다", () => {
+    render(
+      <MemoryRouter>
+        <button type="button">작품 둘러보기</button>
+        <BetaOpenEventGate pathname="/pricing" />
+      </MemoryRouter>,
+    );
+    act(() => vi.advanceTimersByTime(32_000));
+    fireEvent.click(screen.getByRole("button", { name: "작품 둘러보기" }));
+    expect(screen.getByRole("region", { name: "베타 오픈 혜택" }).dataset.betaOpenVariant).toBe("collapsed");
+  });
+
+  it.each(["/collaborate", "/collaborate/positions"])("%s 처럼 작업대가 없는 구인 화면도 접힌 칩으로 시작하고, 누르면 내용을 펼친다", (path) => {
+    render(
+      <MemoryRouter>
+        <button type="button">공고 둘러보기</button>
+        <BetaOpenEventGate pathname={path} />
+      </MemoryRouter>,
+    );
+    act(() => vi.advanceTimersByTime(32_000));
+    fireEvent.click(screen.getByRole("button", { name: "공고 둘러보기" }));
+    const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+    expect(region.dataset.betaOpenVariant, "필터 시트·단계 도식을 덮지 않게 접힌다").toBe("collapsed");
+    const chip = within(region).getByRole("button", { name: "가입 혜택 펼치기" });
+    expect(chip.className).toContain("min-h-11");
+    fireEvent.click(chip);
+    // 내용은 지우지 않았다: 칩을 누르면 펼친 카드로 돌아간다.
+    expect(screen.getByRole("region", { name: "베타 오픈 혜택" }).dataset.betaOpenVariant).not.toBe("collapsed");
+  });
+
+  it("카드의 가입 단추는 테두리형이다: 화면의 채움 강조는 그 화면의 주 행동 하나다", () => {
+    renderGate();
+    act(() => vi.advanceTimersByTime(32_000));
+    const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+    const cta = within(region).getByRole("button", { name: /가입하고 6개월 무료 받기/u });
+    expect(cta.className).toContain("border-line-strong");
+    expect(region.innerHTML).not.toMatch(/(?:^|\s|")bg-accent(?:\s|"|\/|$)/u);
+    expect(region.className, "떠 있는 면은 불투명 면 하나다").toContain("bg-panel");
+    expect(region.className).not.toMatch(/backdrop-(?:blur|filter)/u);
+  });
+
+  it("서비스가 일부 기능을 쓸 수 없는 동안에는 가입 홍보를 띄우지 않는다", () => {
+    service.status = "degraded";
+    renderGate();
+    act(() => vi.advanceTimersByTime(32_000));
+    fireEvent.click(screen.getByRole("button", { name: "작품 둘러보기" }));
+    expect(screen.queryByRole("region", { name: "베타 오픈 혜택" })).toBeNull();
+    expect(window.localStorage.getItem(eventSeenStorageKey(BETA_OPEN_EVENT.id))).toBeNull();
+  });
+
+  it("본문이 불러오기 실패를 알리는 동안에는 홍보를 미룬다", () => {
+    render(
+      <MemoryRouter>
+        <main id="main-content"><p role="alert">작품 목록을 불러오지 못했어요</p></main>
+        <button type="button">작품 둘러보기</button>
+        <BetaOpenEventGate pathname="/features" />
+      </MemoryRouter>,
+    );
+    act(() => vi.advanceTimersByTime(32_000));
+    fireEvent.click(screen.getByRole("button", { name: "작품 둘러보기" }));
+    expect(screen.queryByRole("region", { name: "베타 오픈 혜택" })).toBeNull();
+  });
 });

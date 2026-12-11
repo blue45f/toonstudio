@@ -1,4 +1,4 @@
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { uid } from "../studio-id";
 import { createBlankPage } from "../studio-pages";
 import { STUDIO_PROJECT_MAX_PAGES } from "../studio-project-file";
@@ -113,7 +113,7 @@ export function createStudioInterchangeImportOrchestration(
         const { inspectStudioWillV1Import } = await import("../studio-will-v1-import-bridge"
         );
         const inspected = await inspectStudioWillV1Import(file, file.name, {
-          canvasWidth: CANVAS_W,
+          canvasWidth: studioPageCanvasWidth(activePage),
           currentPageElementCount: activePage.elements.length,
           canAddPage: pages.length < STUDIO_PROJECT_MAX_PAGES,
           signal: controller.signal,
@@ -147,7 +147,7 @@ export function createStudioInterchangeImportOrchestration(
       const inspected = await inspectStudioDocumentInterchangeArchive(file, {
         extension,
         signal: controller.signal,
-        canvasWidth: CANVAS_W,
+        canvasWidth: studioPageCanvasWidth(activePage),
         createId: uid,
         maxEmbeddedBytes: deviceProfile.maxEmbeddedBytes,
         currentPageCount: pages.length,
@@ -229,7 +229,7 @@ export function createStudioInterchangeImportOrchestration(
       ]);
       const deviceProfile = studioDocumentImportDeviceProfile(isMobile, pages.length);
       if (controller.signal.aborted || documentImportEpochRef.current !== importEpoch) return;
-      const result = await importPsdFile(file, CANVAS_W, {}, {
+      const result = await importPsdFile(file, studioPageCanvasWidth(activePage), {}, {
         signal: controller.signal,
         onProgress: (progress) => {
           if (!controller.signal.aborted && documentImportEpochRef.current === importEpoch
@@ -249,7 +249,7 @@ export function createStudioInterchangeImportOrchestration(
         return;
       }
       const preview = createStudioPsdImportLossPreview(file.name, result, {
-        canvasWidth: CANVAS_W,
+        canvasWidth: studioPageCanvasWidth(activePage),
         maxEmbeddedBytes: deviceProfile.maxEmbeddedBytes,
         currentPageCount: pages.length,
       });
@@ -398,7 +398,7 @@ export function createStudioInterchangeImportOrchestration(
             : page);
         } else {
           const page = {
-            ...createBlankPage(uid, draft.pageHeight),
+            ...createBlankPage(uid, draft.pageHeight, activePage.canvasW),
             name: draft.title,
             elements: [...draft.elements],
           } as PageState;
@@ -431,10 +431,10 @@ export function createStudioInterchangeImportOrchestration(
         anchorPageId,
         choice: applyChoice,
         psdRepresentation,
-        canvasWidth: CANVAS_W,
+        canvasWidth: studioPageCanvasWidth(activePage),
         createId: uid,
         createBlankPage: (createId, canvasHeight) => (
-          createBlankPage(createId, canvasHeight) as PageState
+          createBlankPage(createId, canvasHeight, activePage.canvasW) as PageState
         ),
         maxEmbeddedBytes: deviceProfile.maxEmbeddedBytes,
         signal: controller.signal,

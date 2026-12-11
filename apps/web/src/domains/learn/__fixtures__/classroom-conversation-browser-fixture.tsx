@@ -11,6 +11,7 @@ import { EducationConversationSection } from "../EducationConversationSection";
 import { EducationConversationShareDialog } from "../EducationConversationShareDialog";
 import { getEducationConversationActor, useEducationConversationActor } from "../education-conversation-scope";
 import { SentencePractice } from "../SentencePractice";
+import { EnrollmentSummary, RemoveStudent } from "../StudentEnrollment";
 import { StudentInviteManager } from "../StudentInviteManager";
 
 import "../learning.css";
@@ -56,6 +57,7 @@ declare global {
 }
 
 function TeacherInviteFixture() {
+  const [removed, setRemoved] = useState(false);
   const [open, setOpen] = useState(false);
   return <>
     <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11 min-w-11" })}
@@ -63,7 +65,14 @@ function TeacherInviteFixture() {
       학생 초대 검증
     </button>
     <div id="student-invite-fixture" className="learn-page [word-break:keep-all]" hidden={!open}>
-      {open && <StudentInviteManager classId="browser-classroom" />}
+      {open && <>
+        <StudentInviteManager classId="browser-classroom" />
+        <EnrollmentSummary key={String(removed)} institutionId="browser-school" />
+        {!removed && <RemoveStudent member={{
+          id: "enrolled-one", classId: "browser-classroom", userId: "browser-student",
+          joinedAt: "2026-12-10T00:00:00.000Z", role: "student", roleLabel: "학생", status: "active", canRemove: true,
+        }} onRemoved={() => setRemoved(true)} />}
+      </>}
     </div>
   </>;
 }

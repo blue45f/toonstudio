@@ -1,39 +1,22 @@
 /*
- * 홈 히어로 잉크 무대 — 프리즘 조명 + 3D 원근 패럴랙스 스테이지.
- * 보라색(270~320°) 및 원시 hex/rgb 금지.
+ * 홈 히어로 원고 무대 — 단색 책상 위 원고 더미(종이 그늘은 SVG의 paper-cast가 맡는다).
+ * 빛 번짐(원형 그라디언트) 없이 책상 한 색. 보라색(270~320°) 및 원시 hex/rgb 금지.
  */
 
-/* ------------------------------------------------------------ 무대 바탕 + 다중 안료 조명 */
+/* ------------------------------------------------------------ 무대 바탕 */
 .home-reel__stage {
   --home-stage-guide: color-mix(in oklch, var(--home-stage-paper) 80%, var(--home-stage-ink));
   --home-stage-pencil: color-mix(in oklch, var(--home-stage-paper) 85%, var(--home-stage-ink));
-  background:
-    radial-gradient(
-      56rem 42rem at var(--sheen-x, 76%) var(--sheen-y, 44%),
-      color-mix(in oklch, var(--reel-scene-pigment, oklch(0.735 0.175 32)) 36%, transparent),
-      transparent 66%
-    ),
-    radial-gradient(
-      44rem 34rem at 22% 84%,
-      color-mix(in oklch, var(--reel-scene-secondary, oklch(0.8 0.155 72)) 22%, transparent),
-      transparent 64%
-    ),
-    radial-gradient(ellipse at 78% 46%, color-mix(in oklch, var(--home-stage-paper) 16%, var(--home-stage-desk)), transparent 65%),
-    var(--home-stage-desk);
+  background: var(--home-stage-desk);
   overflow: clip;
   perspective: var(--stage-perspective, 1120px);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 4.5rem, black 8.5rem);
   mask-image: linear-gradient(to bottom, transparent 0, transparent 4.5rem, black 8.5rem);
 }
-.home-reel__rail { position: relative; z-index: 1; }
 
 /* 원고 한 장 = 1000×1000 좌표 + 3D 원근 패럴랙스 기울기 */
 .home-reel-sheet {
   position: absolute;
-  inset-inline-start: 0.75rem;
-  inset-block-start: 5rem;
-  inline-size: 24rem;
-  block-size: 24rem;
   rotate: -5deg;
   transform-origin: 45% 45%;
   transform-style: preserve-3d;
@@ -43,35 +26,35 @@
     translate3d(calc(var(--stage-px, 0) * 10px), calc(var(--stage-py, 0) * 7px), 0);
 }
 
-@media not ((min-width: 768px) and (min-aspect-ratio: 4/5)) {
+/* 좁은 화면(세로 태블릿 포함): 무대는 첫 줄만 차지하고, 원고 한 장이 위·아래 잘림 없이 들어간다. */
+@media (max-width: 1023px) {
   .home-reel__stage {
-    grid-row: 2 / 3;
+    /* 절대 위치 칸은 끝선을 비우면 바깥 여백 끝까지 늘어나므로 끝선을 적는다. */
+    grid-row: 1 / 2;
     grid-column: 1 / -1;
     container-type: size;
     -webkit-mask-image: none;
     mask-image: none;
   }
   .home-reel-sheet {
-    --home-reel-sheet-size: clamp(min(86cqw, 100cqh + 4rem), 100cqh - 0.5rem, 100cqw + 0.5rem);
-    inset-inline-start: max(0.75rem, 100cqw + 0.5rem - var(--home-reel-sheet-size));
-    inset-block-start: min(-2.25rem, 100cqh - 2.75rem - var(--home-reel-sheet-size));
+    --home-reel-sheet-size: min(100cqw - 2.5rem, 100cqh - 1.75rem);
+    inset-block-start: 0.875rem;
+    /* 가운데보다 조금 오른쪽: 기울어진 종이의 왼쪽 아래 모서리가 책상에 걸쳐 보인다. */
+    inset-inline-start: calc((100cqw - var(--home-reel-sheet-size)) / 2 + 0.75rem);
     inline-size: var(--home-reel-sheet-size);
     block-size: var(--home-reel-sheet-size);
   }
 }
 
-@media (min-width: 600px) and (not ((min-width: 768px) and (min-aspect-ratio: 4/5))) {
+/* 넓은 화면: 원고는 글 묶음이 끝난 선 뒤에서 시작하고, 아래 자막 줄 위에서 끝난다. */
+@media (min-width: 1024px) {
   .home-reel-sheet {
-    --home-reel-sheet-size: min(100cqh - 4.5rem, 100cqw - 1.5rem);
-    inset-block-start: 2.5rem;
-  }
-}
-@media (min-width: 768px) and (min-aspect-ratio: 4/5) {
-  .home-reel-sheet {
-    inset-inline-start: max(46vw, 41rem);
-    inset-block-start: 11.75rem;
-    inline-size: min(100vw - max(46vw, 41rem), 100svh - 11.75rem + 3.75rem);
-    block-size: min(100vw - max(46vw, 41rem), 100svh - 11.75rem + 3.75rem);
+    --home-reel-sheet-top: calc(var(--home-reel-header, 60px) + 2.5rem);
+    --home-reel-sheet-size: min(100vw - var(--home-reel-sheet-start, 50vw) - 1rem, 100svh - var(--home-reel-sheet-top) - 5.5rem);
+    inset-inline-start: var(--home-reel-sheet-start, 50vw);
+    inset-block-start: var(--home-reel-sheet-top);
+    inline-size: var(--home-reel-sheet-size);
+    block-size: var(--home-reel-sheet-size);
   }
 }
 .home-reel-desk,
@@ -86,7 +69,13 @@
 .home-reel-scene[data-state="active"] {
   will-change: transform;
 }
-.home-reel-scene:is([data-state="active"], [data-state="backdrop"]) { visibility: visible; }
+.home-reel-scene:is([data-state="active"], [data-state="backdrop"], [data-state="leaving"]) { visibility: visible; }
+/* 포인터로 고른 장면 교체: 나가는 장면 160ms, 들어오는 장면 240ms(키보드는 data-scene-swap="cut"이라 바로 바뀐다). */
+.home-reel-scene[data-state="leaving"] { animation: home-reel-scene-out 160ms ease-out forwards; }
+.home-reel-scene[data-state="leaving"] * { animation: none !important; }
+.home-reel[data-scene-swap="fade"] .home-reel-scene[data-state="active"] { animation: home-reel-scene-in 240ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes home-reel-scene-out { to { opacity: 0; } }
+@keyframes home-reel-scene-in { from { opacity: 0; translate: 0 6px; } }
 .home-reel-scene * { transform-box: view-box; }
 
 /* ------------------------------------------------------------ 칠과 선 */
@@ -96,7 +85,7 @@
 .home-reel-dot { fill: var(--home-stage-ink); }
 .home-reel-scene .home-reel-paper {
   fill: var(--home-stage-paper);
-  stroke: color-mix(in oklch, var(--reel-scene-pigment, oklch(0.735 0.175 32)) 54%, transparent);
+  stroke: color-mix(in oklch, var(--reel-scene-pigment, var(--home-stage-ink)) 54%, transparent);
   stroke-width: 2.8;
 }
 .home-reel-scene .home-reel-balloon-fill { fill: var(--home-stage-paper); }
@@ -126,16 +115,14 @@
 .home-reel-scene .home-reel-a-from { transform: var(--to, none); }
 .home-reel-scene .home-reel-a-out { opacity: 0; }
 
-@media (min-width: 768px) and (min-aspect-ratio: 4/5) {
+@media (min-width: 1024px) {
   .home-reel-scene .home-reel-phone-place { transform: translate(-30px, 0px) scale(0.875); transform-origin: 330px 58px; }
 }
-@media not ((min-width: 768px) and (min-aspect-ratio: 4/5)) {
+@media (max-width: 599px) {
   .home-reel-scene .home-reel-phone-place { transform: translate(10px, -560px); }
-  .home-reel-scene .home-reel-story-place { transform: translate(0px, 104px); }
 }
-@media (min-width: 600px) and (not ((min-width: 768px) and (min-aspect-ratio: 4/5))) {
+@media (min-width: 600px) and (max-width: 1023px) {
   .home-reel-scene .home-reel-phone-place { transform: translate(0px, -40px) scale(0.7); transform-origin: 330px 58px; }
-  .home-reel-scene .home-reel-story-place { transform: none; }
 }
 
 /* ------------------------------------------------------------ 움직임 */
@@ -191,7 +178,9 @@
 @media (prefers-reduced-motion: reduce) {
   .home-reel-sheet,
   .home-reel-desk { transform: none !important; }
+  .home-reel-scene,
   .home-reel-scene * { animation: none !important; }
+  .home-reel-scene[data-state="leaving"] { visibility: hidden; }
 }
 :root[data-design-theme="contrast"] .home-reel-scene {
   filter: none;

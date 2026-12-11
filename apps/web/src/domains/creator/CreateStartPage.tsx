@@ -141,10 +141,10 @@ export function CreateStartPage() {
         <Link
           href={returnHref}
           style={{ minHeight: "48px" }}
-          className="mb-5 inline-flex min-h-11 scroll-my-24 items-center gap-1.5 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="mb-5 inline-flex min-h-11 scroll-my-24 items-center gap-1.5 text-sm font-semibold text-fg-2 underline-offset-4 hover:text-fg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <ArrowLeft size={15} aria-hidden />
-          {bt("다른 시작 방법 보기", "See other ways to start")}
+          {bt("다른 방법으로 시작", "Other ways to start")}
         </Link>
         <Suspense fallback={<LoadingState variant="skeleton" label={bt("내 이야기 질문을 불러오는 중이에요", "Loading your story questions")} />}>
           <MyStoryStartFlow initialTemplateId={isMyStoryTemplateId(requestedTopic) ? requestedTopic : null} initialIdea={searchParams.get("idea") ?? ""} />
@@ -156,16 +156,13 @@ export function CreateStartPage() {
   return (
     <Container size="wide" className="create-start-page py-6 sm:py-10">
       <header className="create-start-heading" data-ink-enter="rise" data-view={activeSection}>
-        {activeSection === "all" ? <Link href="/studio" className="create-start-library-link">
-          <ArrowLeft size={16} aria-hidden="true" />{bt("내 작업", "My work")}
-        </Link> : null}
         {activeSection !== "all" ? (
           <Link href={sectionHref("all")} className="create-start-back">
             <ArrowLeft size={16} strokeWidth={1.6} aria-hidden />{bt("작품 시작으로 돌아가기", "Back to start")}
           </Link>
         ) : null}
-        <h1 ref={headingRef} tabIndex={-1}>{activeSection === "lanes" ? bt("다른 시작 방법", "More ways to start")
-          : activeSection === "pipeline" || activeSection === "tools" ? bt("제작 단계와 도구", "Creation steps & tools")
+        <h1 ref={headingRef} tabIndex={-1}>{activeSection === "lanes" ? bt("다른 방법으로 시작", "Other ways to start")
+          : activeSection === "pipeline" || activeSection === "tools" ? bt("도구 모음", "All tools")
           : activeSection === "topics" ? bt("이야기 주제 고르기", "Choose a story topic")
           : activeSection === "presets" ? bt("장르 프리셋 고르기", "Choose a genre preset")
           : activeSection === "continue" ? bt("이어서 작업", "Continue your work")
@@ -185,7 +182,7 @@ export function CreateStartPage() {
                   <WorkflowIllustration kind="story-preview" decorative priority className="create-start-choice-art" />
                 </span>
                 <span className="create-start-choice-label">
-                  {bt("이야기", "Story")}<ArrowRight size={18} strokeWidth={1.7} aria-hidden="true" />
+                  {bt("이야기부터 쓰기", "Start from a story")}<ArrowRight size={18} strokeWidth={1.7} aria-hidden="true" />
                 </span>
               </Link>
             </article>
@@ -218,8 +215,8 @@ export function CreateStartPage() {
             <nav aria-label={bt("다른 시작 화면", "More start pages")}
               data-testid="create-start-section-group" className="create-start-section-nav">
               {([
-                ["lanes", "다른 시작 방법", "More ways to start"],
-                ["pipeline", "제작 도구", "Creation tools"],
+                ["lanes", "다른 방법으로 시작", "Other ways to start"],
+                ["pipeline", "도구 모음", "All tools"],
                 ["continue", "최근 작업 전체 보기", "View all recent work"],
               ] as const).map(([id, ko, en]) => (
                 <Link key={id} href={sectionHref(id)} data-testid={`create-start-section-${id}`}
@@ -252,8 +249,8 @@ export function CreateStartPage() {
             </h2>
             <p className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
               {bt(
-                "상상한 이야기나 내 경험을 적어 보세요. 질문 6~8개에 답하면 4컷·8컷 대본 초안이 만들어져요. 답하기 어려운 건 건너뛰어도 돼요.",
-                "Start from an imagined story or a real experience. Answer 6 to 8 questions for a 4- or 8-panel script draft. You can skip any question.",
+                "질문 6~8개에 답하면 4컷·8컷 대본 초안이 만들어져요.",
+                "Answer 6 to 8 questions to get a 4- or 8-panel script draft.",
               )}
             </p>
             <p className="mt-2 text-xs font-medium text-fg-3">
@@ -292,8 +289,8 @@ export function CreateStartPage() {
           {([
             ["topics", "이야기 주제 고르기", "Choose a story topic"],
             ["presets", "장르 프리셋 고르기", "Choose a genre preset"],
-            ["tools", "제작 단계와 도구", "Creation steps & tools"],
-            ["lanes", "다른 시작 방법", "More ways to start"],
+            ["tools", "도구 모음", "All tools"],
+            ["lanes", "다른 방법으로 시작", "Other ways to start"],
           ] as const).filter(([id]) => id !== activeSection && !(activeSection === "pipeline" && id === "tools"))
             .map(([id, ko, en]) => (
               <Link key={id} href={sectionHref(id)} className="ink-arrow">

@@ -28,7 +28,15 @@ test("recovers stranded translations, preserves newer namespace copy, and report
     const stale = synchronizeLegacyI18nAssets(root, { check: true });
     assert.ok(stale.length > 0);
     assert.equal(read("app/en.json")["route.home"], "old", "check mode must not write");
+    assert.throws(
+      () => synchronizeLegacyI18nAssets(root, { materializeFlat: true }),
+      /app[/\\]route[/\\]en\.json/u,
+    );
+    assert.equal(read("app/en.json")["route.home"], "old", "검증 실패 시 평면 팩도 쓰지 않는다");
     synchronizeLegacyI18nAssets(root);
+    write("app/route/ko.json", { ...read("app/route/ko.json"), "route.home": "새 홈" });
+    assert.deepEqual(synchronizeLegacyI18nAssets(root, { materializeFlat: true }), [join(root, "app/ko.json")]);
+    assert.equal(read("app/ko.json")["route.home"], "새 홈");
     assert.equal(read("app/route/ja.json")["route.search"], "ja search");
     assert.equal(read("app/ja.json")["route.home"], "ja home");
     assert.equal(read("app/ja.json")["route.share"], "Share", "English fallback must not masquerade as translated copy");

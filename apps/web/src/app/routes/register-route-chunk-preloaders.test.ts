@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import "./register-route-chunk-preloaders";
-import { resolveRouteChunkLoader } from "@/shared/lib/route-chunk-preload";
+import { scheduleIdleRouteChunkPreload } from "./register-route-chunk-preloaders";
+import * as preloads from "@/shared/lib/route-chunk-preload";
 
 describe("route chunk preload mapping", () => {
   it.each([
@@ -11,6 +11,7 @@ describe("route chunk preload mapping", () => {
     ["/studio/new", true],
     ["/studio/new?template=webtoon-standard", true],
     ["/studio/poser", true],
+    ["/studio/publish", true],
     ["/pricing", true],
     ["/community", true],
     ["/community/events", true],
@@ -20,7 +21,7 @@ describe("route chunk preload mapping", () => {
     ["/library", true],
     ["/ranking", true],
   ])("%s는 진입 청크 로더를 가진다", (href, expected) => {
-    expect(resolveRouteChunkLoader(href) !== null).toBe(expected);
+    expect(preloads.resolveRouteChunkLoader(href) !== null).toBe(expected);
   });
 
   it.each([
@@ -34,12 +35,34 @@ describe("route chunk preload mapping", () => {
     ["//create"],
     [""],
   ])("%s는 진입 청크 로더를 가지지 않는다", (href) => {
-    expect(resolveRouteChunkLoader(href)).toBeNull();
+    expect(preloads.resolveRouteChunkLoader(href)).toBeNull();
   });
 
   it("진입마다 다른 로더를 돌려준다", () => {
-    expect(resolveRouteChunkLoader("/create")).not.toBe(resolveRouteChunkLoader("/pricing"));
-    expect(resolveRouteChunkLoader("/studio/new")).not.toBe(resolveRouteChunkLoader("/studio/poser"));
-    expect(resolveRouteChunkLoader("/community/events")).toBe(resolveRouteChunkLoader("/community"));
+    expect(preloads.resolveRouteChunkLoader("/create")).not.toBe(preloads.resolveRouteChunkLoader("/pricing"));
+    expect(preloads.resolveRouteChunkLoader("/studio/new")).not.toBe(preloads.resolveRouteChunkLoader("/studio/poser"));
+    expect(preloads.resolveRouteChunkLoader("/community/events")).toBe(preloads.resolveRouteChunkLoader("/community"));
+  });
+});
+
+describe("idle publication preload", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["/studio?id=work", ["/create", "/story-lab"]],
+    ["/studio/work/work/canvas", ["/create", "/story-lab"]],
+    ["/studio", ["/create", "/studio/publish", "/story-lab"]],
+    ["/create", ["/create", "/studio/publish", "/story-lab"]],
+  ] as const)("%s에서 원고 열기와 무관한 게시 일정 예열을 구분한다", (path, expected) => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", { location: new URL(path, "https://studio.example") });
+    const preload = vi.spyOn(preloads, "preloadRouteChunkForHref").mockReturnValue(true);
+    scheduleIdleRouteChunkPreload({ routes: ["/create", "/studio/publish", "/story-lab"] });
+    vi.runAllTimers();
+    expect(preload.mock.calls.map(([href]) => href)).toEqual(expected);
   });
 });

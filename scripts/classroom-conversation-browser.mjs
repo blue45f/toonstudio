@@ -42,7 +42,7 @@ let origin = "";
 let fixture = freshFixture();
 const log = (message) => console.log(`[classroom-browser] ${message}`);
 
-function freshFixture() { return { rows: new Map(), invites: [], requests: [], holdNextShare: false, pending: null }; }
+function freshFixture() { return { rows: new Map(), invites: [], removed: false, requests: [], holdNextShare: false, pending: null }; }
 function actorOf(request) {
   const cookie = /(?:^|;\s*)classroom-browser-fixture=([^;]+)/u.exec(request.headers.cookie ?? "");
   return cookie && Object.hasOwn(actors, cookie[1]) ? actors[cookie[1]] : null;
@@ -87,6 +87,20 @@ async function fixtureApi(request, response, pathname) {
       class: { id: "browser-classroom", institutionId: "browser-school", name: "연출 탐구반", templateId: "story-direction",
         description: "브라우저 검증 전용", status: "active", createdBy: actors.teacher,
         createdAt: "2026-12-10T01:00:00.000Z", updatedAt: "2026-12-10T01:00:00.000Z" } }] }); return;
+  }
+  if (pathname === "/api/education/institutions/browser-school/enrollment" && request.method === "GET") {
+    assert.equal(actor, actors.teacher);
+    const count = fixture.removed ? 0 : 1;
+    send(response, 200, { institutionId: "browser-school", students: count, memberships: count, recordedSeats: 2 }); return;
+  }
+  if (pathname === "/api/education/classes/browser-classroom/members/enrolled-one/remove" && request.method === "POST") {
+    assert.equal(actor, actors.teacher);
+    assert.equal(fixture.removed, false);
+    const joinedAt = "2026-12-10T00:00:00.000Z";
+    assert.deepEqual(await readBody(request), { studentId: actors.student, joinedAt });
+    fixture.removed = true;
+    send(response, 200, { member: { id: "enrolled-one", classId: "browser-classroom", userId: actors.student,
+      role: "student", roleLabel: "학생", joinedAt, status: "removed", canRemove: false } }); return;
   }
   if (pathname === inviteCollection || pathname.startsWith(inviteCollection + "/")) {
     assert.equal(actor, actors.teacher, "교사 외 계정에서 초대 내역을 요청했습니다.");
@@ -320,6 +334,20 @@ async function checkStudentInvites(page, key, result) {
   assert.ok(fixture.invites[0].revokedAt);
   assert.equal(fixture.invites[1].revokedAt, null);
   await capture(page, key, "student-invite-revoked", result, selector);
+  await button("기관 재학 현황 확인").click();
+  await expect(manager).toContainText("재학생 1명 · 장부 2석");
+  const remove = button("browser-student 학생 반에서 제외");
+  await remove.click();
+  await button("유지").click();
+  assert.equal(fixture.removed, false);
+  await remove.click();
+  await capture(page, key, "student-removal-confirm", result, selector);
+  await button("제외 확정").click();
+  await button("기관 재학 현황 확인").click();
+  await expect(manager).toContainText("재학생 0명 · 장부 2석");
+  await expect(remove).toHaveCount(0);
+  assert.equal(fixture.removed, true);
+  await capture(page, key, "student-removed", result, selector);
   await changeActor(page, "other-student");
   await expect(toggle).toHaveCount(0);
   await expect(manager).toHaveCount(0);
@@ -505,7 +533,7 @@ try {
   report.completedAt = new Date().toISOString();
   report.selectedProfilesPassed = profiles.length > 0 && report.errors.length === 0 && report.serverErrors.length === 0 && report.profiles.length === profiles.length
     && report.profiles.every((profile) => profile.functionalPass && ["consoleErrors", "pageErrors", "failedResponses", "failedRequests", "blockedRequests"].every((key) => profile[key].length === 0)
-      && profile.states.length >= 12 && profile.states.every((state) => state.theme === profile.profile.theme && state.overflow === 0 && state.scopeOverflow === 0
+      && profile.states.length >= 14 && profile.states.every((state) => state.theme === profile.profile.theme && state.overflow === 0 && state.scopeOverflow === 0
         && state.wordBreak === "keep-all" && state.brokenImages.length === 0 && state.smallTargets.length === 0 && state.violations.length === 0 && state.unresolved.length === 0
         && state.selectStyles.every((select) => select.backgroundImage === "none")));
   report.fullMatrixPassed = !filtered && profiles.length === allProfiles.length && report.selectedProfilesPassed;

@@ -7,7 +7,8 @@ import { useCallback, useMemo } from "react";
 
 import { PlazaVirtualWorldLayer } from "../avatar/PlazaVirtualWorldLayer";
 import { normalizeSpeakerKey } from "../avatar/plaza-avatar-catalog";
-import { SELF_SPEAKER_KEY, type PlazaLiveStageState } from "../avatar/use-plaza-live-stage";
+import { SELF_SPEAKER_KEY } from "../avatar/use-plaza-live-stage";
+import type { PlazaLiveStageState } from "../avatar/use-plaza-live-stage";
 import { availabilityCopyKey, usePlazaCopy } from "../plaza-copy";
 import { PLAZA_GUILD_ICONS } from "../plaza-guild-icons";
 import type { PlazaFacing, PlazaPerson, PlazaPost, PlazaSelf, PlazaZoneId } from "../plaza-types";
@@ -17,7 +18,7 @@ import { CrowdToken, MeToken, NoteToken, PersonToken } from "./PlazaFloorToken";
 import { NOTE_SIGN_RESERVE_PX } from "./plaza-floor-tokens";
 import type { FloorNoteItem } from "./plaza-floor-tokens";
 import type { SeatLayout } from "./plaza-floor-seats";
-import { FLOOR_SIGN_BAND } from "./plaza-floor-world";
+import { FLOOR_GUTTER, FLOOR_OUTER, FLOOR_SIGN_BAND, defaultStart } from "./plaza-floor-world";
 import type { FloorWorld } from "./plaza-floor-world";
 
 export interface PlazaFloorLayerProps {
@@ -84,7 +85,6 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
   const emotesBySpeaker = liveStage?.emotesBySpeaker;
   const selfBubble = speechBySpeaker.get(SELF_SPEAKER_KEY)?.text ?? null;
   const selfEmote = emotesBySpeaker?.get(SELF_SPEAKER_KEY)?.emoteId ?? null;
-  const exampleTag = pc("band.example");
 
   return (
     <div
@@ -106,6 +106,7 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
 
       {world.zones.map((zone) => {
         const Icon = PLAZA_GUILD_ICONS[zone.id];
+        const signCap = signCapPx(world, zone.rect, scale);
         const name = zoneLabel(zone.id);
         const matchCount = selectedSlotId
           ? people.filter((person) => person.zone === zone.id && matchIds.has(person.id)).length
@@ -117,14 +118,14 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
             tabIndex={-1}
             data-plaza-zone-sign={zone.id}
             onClick={() => engine.openZoneCard(zone.id, "pointer", true)}
-            className="absolute left-0 top-0 inline-flex min-h-11 items-center gap-1.5 px-2.5 text-left text-[12px] font-semibold text-fg hover:text-accent"
+            className="absolute left-0 top-0 inline-flex min-h-11 items-center gap-1.5 pl-2 pr-1 text-left text-[12px] font-semibold text-fg hover:text-accent"
             style={{
               transform: `translate(${zone.rect.x * scale}px, ${zone.rect.y * scale}px)`,
               height: Math.max(44, FLOOR_SIGN_BAND * scale),
-              maxWidth: Math.max(NOTE_SIGN_RESERVE_PX, zone.rect.w * scale * 0.55),
+              maxWidth: Math.min(signCap, Math.max(NOTE_SIGN_RESERVE_PX, zone.rect.w * scale * 0.55)),
             }}
           >
-            <Icon aria-hidden="true" size={14} strokeWidth={1.5} className="shrink-0 text-fg-2" />
+            {startCap(world, zone.rect, scale) < 96 ? null : <Icon aria-hidden="true" size={14} strokeWidth={1.5} className="shrink-0 text-fg-2" />}
             <span className="truncate">{name}</span>
             {matchCount > 0 ? (
               <span className="shrink-0 text-xs font-medium tabular-nums text-accent">
@@ -215,7 +216,6 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
             y={entry.y * scale}
             label={person.name}
             ariaLabel={ariaLabel}
-            exampleTag={exampleTag}
             showLabel={showLabels}
             match={match}
             visualMode={visualMode}
@@ -257,8 +257,22 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
         headline={liveStage?.headline ?? ""}
         bubbleText={selfBubble}
         emoteId={selfEmote}
-        auraActive={(liveStage?.fountainBuffSecLeft ?? 0) > 0}
       />
     </div>
   );
+}
+
+/** 칸 간판의 최대 폭(px). 고정된 것(출발점 '나', 세로형 [전체 보기] 단추)과 닿지 않게 줄인다. 긴 영어 이름만 말줄임(접근 이름은 그대로). */
+function signCapPx(world: FloorWorld, rect: FloorWorld["zones"][number]["rect"], scale: number): number {
+  // 세로형 오른쪽 열: 무대 오른쪽 위의 [전체 보기] 단추(44px + 여백)와 닿지 않게.
+  const fitCap = world.layout === "portrait" && rect.x + rect.w >= world.width - FLOOR_OUTER - 1 ? world.width * scale - 56 - rect.x * scale : Number.POSITIVE_INFINITY;
+  return Math.min(fitCap, startCap(world, rect, scale));
+}
+
+/** 출발점 바로 아래 칸의 간판은 '나'(캐릭터 폭 절반 + 여유)에 닿지 않게. 자리가 좁으면 부르는 쪽이 간판 아이콘을 빼서 이름을 남긴다. */
+function startCap(world: FloorWorld, rect: FloorWorld["zones"][number]["rect"], scale: number): number {
+  const start = defaultStart(world);
+  const below = rect.y > start.y && rect.y - start.y <= FLOOR_GUTTER;
+  if (!below || start.x <= rect.x || start.x >= rect.x + rect.w) return Number.POSITIVE_INFINITY;
+  return Math.max(48, (start.x - rect.x) * scale - 28);
 }

@@ -1,4 +1,4 @@
-import { Copy, Download, RefreshCw, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
+import { Copy, Download, RefreshCw, ShieldCheck, ListChecks, UserCheck } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -177,7 +177,7 @@ export function StudioEpisodeFormatCompilerCard({
     >
       <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 text-base font-bold text-fg">
         <span className="inline-flex items-center gap-2">
-          <Sparkles size={17} aria-hidden="true" />
+          <ListChecks size={17} aria-hidden="true" />
           {bt(
             "원고·소설 → 5종 포맷 컷 콘티 컴파일러 (인물 고정 · 크레딧 보호 · 리롤)",
             "Manuscript-to-Panel 5-Format Compiler (Character Lock · Credit Gate · Reroll)",
@@ -397,7 +397,7 @@ export function StudioEpisodeFormatCompilerCard({
             <button
               type="button"
               data-testid="reroll-all-panels-btn"
-              disabled={disabled}
+              disabled={disabled || !activePlan.panels.some((panel) => !panel.isBlank)}
               className={outlineBtn}
               onClick={handleWholePageReroll}
             >
@@ -428,7 +428,13 @@ export function StudioEpisodeFormatCompilerCard({
         </div>
 
         <ol className="grid gap-2.5 sm:grid-cols-2" aria-label={bt("컴파일된 컷 목록", "Compiled panel list")}>
-          {activePlan.panels.map((panel) => (
+          {activePlan.panels.map((panel) => panel.isBlank ? (
+            <li key={panel.panelNumber} data-testid={`compiled-panel-card-${panel.panelNumber}`}
+              className="rounded-xl border border-dashed border-line bg-panel p-3 text-xs text-fg-2">
+              <strong className="text-fg">[컷 {panel.panelNumber}] {panel.beatRoleKo}</strong>
+              <p className="mt-2">{bt("빈 컷 · 원문에 다음 장면을 한 줄로 추가해 주세요.", "Empty panel · Add the next scene on a new manuscript line.")}</p>
+            </li>
+          ) : (
             <li
               key={panel.panelNumber}
               data-testid={`compiled-panel-card-${panel.panelNumber}`}
@@ -445,10 +451,10 @@ export function StudioEpisodeFormatCompilerCard({
                   </span>
                 </div>
                 <p className="leading-relaxed text-fg-2">{panel.visualPromptKo}</p>
-                <p className="font-medium text-fg">
-                  말풍선({panel.balloonCharCount}자{panel.balloonWithinMobileLimit ? "" : " · 분할 권장"}):{" "}
-                  {panel.dialogueLineKo}
-                </p>
+                <div className="font-medium text-fg">
+                  말풍선(총 {panel.balloonCharCount}자{panel.balloonWithinMobileLimit ? "" : " · 분할 권장"})
+                  <p className="whitespace-pre-line">{panel.dialogueLineKo}</p>
+                </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-fg-2">
                 <span className="tabular-nums">

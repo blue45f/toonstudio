@@ -34,6 +34,31 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
+describe("그룹 영상 읽기", () => {
+  it("영상 요청 전에도 설명을 펼칠 수 있고 재생할 때 같은 설명을 연결한다", async () => {
+    const explanation = "아이가 노란 우산을 펼친다. <img src=x>";
+    const described = { ...post, text: "원문\n[영상 설명] 수업.webm | " + explanation };
+    const view = render(<CommunityPostAttachments post={described} />);
+    fireEvent.click(screen.getByText("영상 설명 읽기"));
+    const copy = screen.getByText(explanation);
+    expect(isInaccessible(copy)).toBe(false);
+    expect(view.container.querySelector("img")).toBeNull();
+    expect(mocks.read).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "무음 미리보기" }));
+    await waitFor(() => expect(view.container.querySelector("video")?.getAttribute("aria-describedby")?.split(" ")).toContain(copy.id));
+    view.rerender(<CommunityPostAttachments post={{ ...described, attachmentsAvailable: false }} />);
+    expect(screen.queryByText(explanation)).toBeNull();
+    expect(mocks.revokeUrl).toHaveBeenCalledWith("blob:community-test");
+  });
+  it("다른 영상이나 중복 설명은 임의로 연결하지 않는다", () => {
+    const view = render(<CommunityPostAttachments post={{ ...post, text: "[영상 설명] 다른.webm | 다른 내용" }} />);
+    expect(screen.queryByText("영상 설명 읽기")).toBeNull();
+    view.rerender(<CommunityPostAttachments post={{ ...post,
+      text: "[영상 설명] 수업.webm | 한 장면\n[Video description] 수업.webm | 다른 장면" }} />);
+    expect(screen.queryByText("영상 설명 읽기")).toBeNull();
+  });
+});
+
 describe("그룹 영상의 WebVTT 자막", () => {
   it("한 글에서 이름이 일치하는 영상과 명시적인 자막 한 쌍만 연결한다", () => {
     expect(videoCaptionFile(attachment, captioned.attachments)).toEqual(sidecar);

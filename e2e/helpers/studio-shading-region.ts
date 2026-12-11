@@ -116,7 +116,7 @@ export async function nativePng(page: Page, image: WorkflowImage, info: TestInfo
   expect(await download.failure()).toBeNull();
   const path = info.outputPath(name); await download.saveAs(path);
   const bytes = await readFile(path);
-  await activate(panel.getByRole("button", { name: "출력 설정 닫기", exact: true }));
+  await activate(panel.getByRole("button", { name: "닫기", exact: true }));
   await expect(panel).toHaveCount(0, { timeout: 10_000 });
   return bytes;
 }

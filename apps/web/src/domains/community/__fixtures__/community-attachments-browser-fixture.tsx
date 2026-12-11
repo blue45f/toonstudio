@@ -38,7 +38,7 @@ export function CommunityAttachmentBrowserComposer({ actorKey, setPosts }: { rea
       <textarea value={draft.text} maxLength={1200} onChange={(event) => draft.setText(event.currentTarget.value)}
         className="min-h-32 w-full min-w-0 resize-y rounded-lg border border-line bg-canvas p-3 text-fg" /></label>
     <BoardManuscriptTools text={draft.text} onChange={draft.setText} />
-    <CommunityAttachmentComposer files={draft.attachments} uploads={uploads} disabled={submission.isSubmittingPost || Boolean(draft.pendingDraft)} />
+    <CommunityAttachmentComposer text={draft.text} onTextChange={draft.setText} files={draft.attachments} uploads={uploads} disabled={submission.isSubmittingPost || Boolean(draft.pendingDraft)} />
     <output aria-label="게시 준비 완료 파일 수" data-testid="ready-attachment-count" className="block text-sm text-fg-2">{draft.attachments.length}</output>
     <button type="button" className={`${button} bg-accent text-on-accent`} disabled={!draft.title.trim() || !draft.text.trim() || uploads.blocked || submission.isSubmittingPost}
       onClick={(event) => { void submission.submit(event.currentTarget); }}>{submission.isSubmittingPost ? "게시 중…" : "그룹에 게시"}</button>
@@ -90,7 +90,9 @@ export function CommunityAttachmentsBrowserFixture() {
         onClick={() => { void switchActor(actor).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "계정 전환 오류")); }}>계정 {actor.toUpperCase()}로 전환</button>)}
     </nav>
     <p data-testid="fixture-actor" className="text-sm text-fg-2">현재 계정: {userId}</p>
-    <CommunityAttachmentBrowserComposer key={actorKey} actorKey={actorKey} setPosts={setPosts} />
+    <MemoryRouter>
+      <CommunityAttachmentBrowserComposer key={actorKey} actorKey={actorKey} setPosts={setPosts} />
+    </MemoryRouter>
     <section aria-labelledby="fixture-posts-title" className="space-y-3" data-testid="published-attachments">
       <h2 id="fixture-posts-title" className="font-semibold">게시된 첨부</h2>
       {posts.map((post) => <article key={post.id} className="min-w-0 rounded-xl border border-line bg-panel p-4">

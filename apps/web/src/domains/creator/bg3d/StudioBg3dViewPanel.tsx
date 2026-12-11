@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import {
   StudioBg3dProSuiteRuntimeContext,
   type StudioBg3dProSuiteRuntimeValue,
@@ -16,6 +18,7 @@ import "../studio-bg3d-panel-status-i18n";
 import { StudioBg3dSceneSnapshotPanel } from "./StudioBg3dSceneSnapshotPanel";
 import { StudioBg3dSceneryPanel } from "./StudioBg3dSceneryPanel";
 import { StudioBg3dRenderEffectsPanel } from "./StudioBg3dRenderEffectsPanel";
+import { StudioBg3dStoryCutsPanel } from "./StudioBg3dStoryCutsPanel";
 import { StudioBg3dViewPanel as StudioBg3dViewPanelContent } from "./StudioBg3dViewPanelContent";
 
 import type { StudioBg3dSceneSnapshotPorts } from "./studio-bg3d-scene-snapshot-ports";
@@ -63,6 +66,7 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
   const t = useT();
   const bt = useBilingual("Bg3dSixPass");
   const { context } = props;
+  const [storyCuts] = useState(readStorySceneCues);
   const disabled =
     context.isCapturing ||
     context.isBatchRenderingShots ||
@@ -188,6 +192,15 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
 
   return (
     <StudioBg3dProSuiteRuntimeContext.Provider value={runtime}>
+      {storyCuts && !props.hidden ? (
+        <StudioBg3dStoryCutsPanel
+          cuts={storyCuts}
+          disabled={disabled}
+          onInsertScenePrimitives={props.onInsertScenePrimitives}
+          onApplyCamera={(camera) => !disabled && context.updateCameraLens((live) => ({ ...live, ...camera }))}
+          onApplyLighting={(patch) => { if (!disabled) context.updateLightingSettings(patch); }}
+        />
+      ) : null}
       {props.sceneSnapshotPorts ? (
         <StudioBg3dSceneSnapshotPanel
           ports={props.sceneSnapshotPorts}

@@ -5,13 +5,14 @@
  *   찍는다(`cameraForLinkedCut`). 그래서 컷 프레임은 캔버스 높이 전체를 차지하고 가로는
  *   컷 종횡비 ÷ 캔버스 종횡비다. 컷이 캔버스보다 넓으면 프레임이 캔버스 밖으로 나가는 것도 그대로 둔다
  *   (찍히는 영역과 같아야 하므로 잘라 맞추지 않는다).
- * - 그 밖에는 셰이퍼의 출력 구도(`characterFrameRect`)를 쓴다.
+ * - 그 밖에는 셰이퍼의 출력 구도를 쓴다. 정확한 출력 픽셀을 정했으면 그 비율, 아니면 비율 프리셋이다.
  * - 외부 이미지·창은 종횡비를 유지한 채 프레임 안에 담고 가운데에 둔다. 주점(캔버스 중심)과 이미지
  *   중심이 겹쳐야 투시 맞춤이 원고의 화면 중심을 주점으로 쓴다.
  */
 import { characterFrameRect } from "./character-shaper-framing";
+import { characterRatioFrameRect, isWholeCharacterOutputPixels } from "./character-output-size";
 
-import type { CharacterFrameRect, CharacterOutputAspect } from "./character-shaper-framing";
+import type { CharacterFrameRect, CharacterOutputAspect, CharacterOutputPixels } from "./character-shaper-framing";
 
 /** 연결 컷 캡처가 덮는 영역(캔버스 정규화 좌표). */
 export function linkedCutFrameRect(surfaceWidth: number, surfaceHeight: number, cutAspect: number): CharacterFrameRect {
@@ -28,10 +29,14 @@ export function resolveBackplateOutputFrame(input: {
   readonly surfaceHeight: number;
   readonly cutAspect: number | null;
   readonly aspect: CharacterOutputAspect;
+  /** 정확한 출력 픽셀. 있으면 비율 프리셋보다 앞선다. */
+  readonly pixels?: CharacterOutputPixels;
 }): CharacterFrameRect {
-  return input.cutAspect !== null
-    ? linkedCutFrameRect(input.surfaceWidth, input.surfaceHeight, input.cutAspect)
-    : characterFrameRect(input.surfaceWidth, input.surfaceHeight, input.aspect);
+  if (input.cutAspect !== null) return linkedCutFrameRect(input.surfaceWidth, input.surfaceHeight, input.cutAspect);
+  if (input.pixels && isWholeCharacterOutputPixels(input.pixels)) {
+    return characterRatioFrameRect(input.surfaceWidth, input.surfaceHeight, input.pixels.width / input.pixels.height);
+  }
+  return characterFrameRect(input.surfaceWidth, input.surfaceHeight, input.aspect);
 }
 
 /** 정규화 프레임 안에 원본 종횡비를 유지해 가운데 담는다(contain). 결과도 캔버스 정규화 좌표. */
@@ -65,6 +70,7 @@ export function resolveBackplateDisplayRect(input: {
   readonly surfaceHeight: number;
   readonly cutAspect: number | null;
   readonly aspect: CharacterOutputAspect;
+  readonly pixels?: CharacterOutputPixels;
   /** 원천 픽셀 크기. 컷 · 크기를 모르는 창 · 배경 없음은 null. */
   readonly sourceSize: { readonly width: number; readonly height: number } | null;
 }): CharacterFrameRect {

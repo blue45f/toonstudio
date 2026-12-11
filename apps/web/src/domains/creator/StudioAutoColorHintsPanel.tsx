@@ -718,7 +718,7 @@ export function StudioAutoColorHintsPanel({
                       type="button"
                       data-studio-auto-color-scribble-add="true"
                       onClick={() => addRecommendationSeed(rec.componentLabel, rec.seed.x, rec.seed.y)}
-                      className={cx("inline-flex min-h-11 items-center rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-accent", controlFocusClass)}
+                      className={cx("inline-flex min-h-11 min-w-11 items-center rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-accent", controlFocusClass)}
                     >
                       영역 #{rec.componentLabel} · {activePalette.label}
                     </button>

@@ -2103,6 +2103,8 @@ describe("명료한 그리기의 기존 모바일 도크 재사용", () => {
     const undo = tools.getByRole("button", { name: "되돌리기" }); expect(undo.matches(":disabled")).toBe(false); expect(undo.textContent).toBe("되돌리기"); fireEvent.click(undo);
     expect(props.stableHandlers.undo).toHaveBeenCalledOnce(); expect(document.querySelector('[data-studio-mobile-color-controls="true"]')?.hasAttribute("hidden")).toBe(true);
     fireEvent.click(tools.getByRole("button", { name: "다시 하기" })); expect(props.stableHandlers.redo).toHaveBeenCalledOnce();
+    // 보이는 이름과 접근 이름이 같은 짝이다(예전에는 보이는 글자가 '다시', 접근 이름이 '다시 하기'로 어긋났다).
+    expect(tools.getByRole("button", { name: "다시 하기" }).textContent).toBe("다시 하기");
   });
   it("공동 문서에서는 내 편집에 허용된 기록 버튼만 실행하고, 할 일이 없는 버튼도 자리를 지킨다", async () => {
     const props = createProps({ isMobile: true, collaborationDocumentLocked: true, undoDisabled: false, redoDisabled: true });

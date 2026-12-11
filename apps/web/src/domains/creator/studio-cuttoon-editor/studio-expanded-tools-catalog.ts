@@ -30,8 +30,11 @@ export type StudioExpandedToolCategoryId =
 export interface StudioExpandedToolCategorySpec {
   readonly id: StudioExpandedToolCategoryId;
   readonly labelKo: string;
+  readonly labelEn: string;
+  /** 짧은 분류 이름(검색 대상). 다른 제품 이름은 보이는 글자에 두지 않고 `searchAliases`에만 둔다. */
   readonly aliasChipKo: string;
   readonly descriptionKo: string;
+  readonly descriptionEn: string;
   readonly searchAliases: readonly string[];
 }
 
@@ -39,43 +42,55 @@ export const STUDIO_EXPANDED_TOOL_CATEGORIES: readonly StudioExpandedToolCategor
   Object.freeze({
     id: "2d-painting",
     labelKo: "2D 채색·보정",
-    aliasChipKo: "2D/포토샵·크리타",
+    labelEn: "2D paint & adjust",
+    aliasChipKo: "2D 채색",
     descriptionKo: "딥펜, 임파스토, 조정 레이어, 스마트 오브젝트, AI 채색",
+    descriptionEn: "Dip pen, impasto, adjustment layers, smart objects, AI coloring",
     searchAliases: Object.freeze(["2d", "photoshop", "krita", "procreate", "heavypaint", "csp", "포토샵", "크리타", "프로크리에이트", "클립스튜디오"]),
   }),
   Object.freeze({
     id: "vector-layout",
     labelKo: "벡터·레이아웃",
-    aliasChipKo: "벡터/피그마·일러스트",
+    labelEn: "Vector & layout",
+    aliasChipKo: "벡터 레이아웃",
     descriptionKo: "벡터 수술, 가변 폭, 벡터 네트워크, 자동 레이아웃, 재배색",
+    descriptionEn: "Vector surgery, variable width, vector networks, auto layout, recolor",
     searchAliases: Object.freeze(["vector", "figma", "illustrator", "피그마", "일러스트", "일러스트레이터", "벡터"]),
   }),
   Object.freeze({
     id: "bg3d-dcc",
     labelKo: "3D 배경·건축",
-    aliasChipKo: "3D 배경, ABLER, 블렌더",
+    labelEn: "3D backgrounds",
+    aliasChipKo: "3D 배경",
     descriptionKo: "배경 컷어웨이, 조명, 수면 반사, CAD 제스처, 선화 아틀라스",
+    descriptionEn: "Cutaways, lighting, water reflections, CAD gestures, line-art atlas",
     searchAliases: Object.freeze(["bg3d", "abler", "blender", "sketchup", "snaptoon", "plasticity", "substance", "에이블러", "블렌더", "스케치업", "스냅툰"]),
   }),
   Object.freeze({
     id: "character-3d",
     labelKo: "3D 캐릭터 작업실",
+    labelEn: "3D characters",
     aliasChipKo: "캐릭터·헤어·포즈",
     descriptionKo: "두상 믹서, 체형, 손 포즈, Swing-Twist IK, 턴테이블, 의상",
+    descriptionEn: "Head mixer, body shape, hand poses, swing-twist IK, turntable, outfits",
     searchAliases: Object.freeze(["shaper", "vroid", "designdoll", "cascadeur", "clo 3d", "셰이퍼", "브이로이드", "디자인돌", "캐릭터"]),
   }),
   Object.freeze({
     id: "story-planning",
     labelKo: "스토리·무드보드",
-    aliasChipKo: "스토리/Plotr·Manyfast",
+    labelEn: "Story & moodboard",
+    aliasChipKo: "스토리 무드보드",
     descriptionKo: "스토리 3뷰, 샷 그래머, 무드보드 Style DNA, 6관점 검토",
+    descriptionEn: "Story views, shot grammar, moodboard style, six-angle review",
     searchAliases: Object.freeze(["plotr", "manyfast", "tooning plus", "notion", "storyboarder", "pureref", "eagle", "플로터", "매니패스트", "튜닝플러스", "스토리"]),
   }),
   Object.freeze({
     id: "motion-production",
     labelKo: "모션, 보이스, 제작",
-    aliasChipKo: "모션/보이스·프로덕션",
+    labelEn: "Motion & voice",
+    aliasChipKo: "모션 보이스",
     descriptionKo: "애니매틱, 라이브 퍼포밍, 립싱크, 지역 AI, 키보드 트리아지",
+    descriptionEn: "Animatics, live performing, lip sync, local AI, keyboard triage",
     searchAliases: Object.freeze(["motion", "live2d", "rive", "toon boom", "typecast", "comfyui", "raycast", "linear", "모션", "보이스", "프로덕션", "타입캐스트"]),
   }),
 ]);

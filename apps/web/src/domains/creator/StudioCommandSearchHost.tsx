@@ -18,6 +18,7 @@ import {
   subscribeStudioCommandExecutionFromPalette,
   subscribeStudioCommandSearchFromAppShell,
 } from "@/shared/lib/studio-command-search-bridge";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getStudioCommandExecutionBindings } from "./studio-command-execution-registry";
 
 import { AiAssistLauncher } from "./ai/assist/AiAssistLauncher";
@@ -103,6 +104,7 @@ export function StudioCommandSearchHost({
   trailing,
   ...dialogProps
 }: StudioCommandSearchHostProps) {
+  const bt = useBilingual("studio.commandSearch");
   const [open, setOpen] = useState(false);
   const [expandedToolsOpen, setExpandedToolsOpen] = useState(false);
   const [recentExpandedTool, setRecentExpandedTool] = useState<{
@@ -200,16 +202,16 @@ export function StudioCommandSearchHost({
           return { status: "executable" as const, label: binding.label };
         }
         if (request.toolId === "tool-alpha-lock" && dialogProps.onNavigateInspector) {
-          return { status: "executable" as const, label: "레이어 패널 (알파 잠금)" };
+          return { status: "executable" as const, label: bt("레이어 패널 (알파 잠금)", "Layers panel (alpha lock)") };
         }
         return {
           status: "disabled" as const,
-          reason: binding.unavailableReason ?? "지금 편집 상태에서는 이 기능을 쓸 수 없어요.",
+          reason: binding.unavailableReason ?? bt("지금 편집 상태에서는 이 기능을 쓸 수 없어요.", "This feature is unavailable in the current editing state."),
         };
       }
       if (request.commandId === "tool.liquify") {
         if (dialogProps.onNavigateInspector) {
-          return { status: "executable" as const, label: "액화 / 유동화 (선택·보정)" };
+          return { status: "executable" as const, label: bt("액화 / 유동화 (선택·보정)", "Liquify (Select · adjust)") };
         }
         const fallbackWarp = bindings.get("filter.pinch-bloat");
         if (fallbackWarp && !fallbackWarp.disabled) {
@@ -217,7 +219,7 @@ export function StudioCommandSearchHost({
         }
       }
       if (request.commandId === "layer.mask" && dialogProps.onNavigateInspector) {
-        return { status: "executable" as const, label: "레이어 패널 (알파 잠금)" };
+        return { status: "executable" as const, label: bt("레이어 패널 (알파 잠금)", "Layers panel (alpha lock)") };
       }
       return { status: "unbound" as const };
     },
@@ -331,7 +333,7 @@ export function StudioCommandSearchHost({
               onClick={() => openSearch("all")}
               data-testid="studio-command-search-trigger"
               data-inspector-priority="chrome"
-              title="기능·설정 찾기 (⌘K / Ctrl+K / F1)"
+              title={bt("기능·설정 찾기 (⌘K / Ctrl+K / F1)", "Find features and settings (⌘K / Ctrl+K / F1)")}
               className="flex min-h-11 min-w-[12rem] flex-1 items-center gap-2 overflow-hidden rounded-lg px-2.5 text-left text-xs text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Search
@@ -341,11 +343,11 @@ export function StudioCommandSearchHost({
                 className={studioChromeIconClass({ tone: "default" })}
               />
               <span className="min-w-0 flex-1 truncate">
-                기능·설정 찾기 · 다른 앱 용어도 검색
+                {bt("기능·설정 찾기 · 다른 앱 용어도 검색", "Find features and settings · other apps' terms work too")}
               </span>
               <span
                 className="flex shrink-0 items-center gap-1"
-                aria-label="단축키 Command K, Control K 또는 F1"
+                aria-label={bt("단축키 Command K, Control K 또는 F1", "Shortcut Command K, Control K, or F1")}
               >
                 <kbd className="rounded border border-line bg-card px-1.5 py-px text-xs">
                   ⌘K
@@ -367,12 +369,12 @@ export function StudioCommandSearchHost({
               data-testid="studio-expanded-tools-launcher"
               data-recent-expanded-tool={recentExpandedTool?.id ?? ""}
               data-inspector-priority="chrome"
-              aria-label="확장 전문 도구 서랍 열기"
+              aria-label={bt("확장 전문 도구 서랍 열기", "Open the pro tools drawer")}
               aria-expanded={expandedToolsOpen}
               title={
                 recentExpandedTool
-                  ? `확장 전문 도구 서랍 (최근 실행: ${recentExpandedTool.koreanLabel})`
-                  : "확장 전문 도구 서랍 (6대 분류)"
+                  ? bt(`확장 전문 도구 서랍 (최근 실행: ${recentExpandedTool.koreanLabel})`, `Pro tools drawer (last used: ${recentExpandedTool.koreanLabel})`)
+                  : bt("확장 전문 도구 서랍 (6대 분류)", "Pro tools drawer (6 groups)")
               }
               className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
@@ -382,7 +384,7 @@ export function StudioCommandSearchHost({
                 aria-hidden
                 className={studioChromeIconClass({ tone: "default" })}
               />
-              <span className="hidden sm:inline">확장 도구</span>
+              <span className="hidden sm:inline">{bt("확장 도구", "Pro tools")}</span>
             </button>
           )}
           <AiAssistLauncher />
@@ -408,7 +410,7 @@ export function StudioCommandSearchHost({
             >
               <button
                 type="button"
-                aria-label="확장 전문 도구 배경 닫기"
+                aria-label={bt("확장 전문 도구 배경 닫기", "Close the pro tools drawer")}
                 onClick={closeExpandedTools}
                 className="absolute inset-0 bg-canvas/60"
               />

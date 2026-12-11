@@ -5,6 +5,8 @@ import {
 } from "@/shared/lib/studio-command-search-bridge";
 import { useUi } from "@/shared/lib/ui-store";
 
+import { installInputModalityTracking } from "./command-palette-input-modality";
+
 const CommandPalette = lazy(() => import("./command-palette").then((mod) => ({ default: mod.CommandPalette })));
 
 function isStudioPathname(pathname: string): boolean {
@@ -22,6 +24,9 @@ export function CommandPaletteHost() {
   const open = useUi((s) => s.commandPaletteOpen);
   const toggle = useUi((s) => s.toggleCommandPalette);
   const setOpen = useUi((s) => s.setCommandPaletteOpen);
+
+  // 키보드로 연 창은 바로 뜨고 포인터로 연 창만 짧게 들어오도록 마지막 입력 방식을 <html>에 적는다.
+  useEffect(() => installInputModalityTracking(), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

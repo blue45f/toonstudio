@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { PricingPage } from "./pricing-page";
 
 // 폴리시 컴포넌트(TiltCard/CountUp/PulseCta)의 reduced-motion 분기를
@@ -13,7 +15,10 @@ vi.mock("motion/react", async (importOriginal) => {
   return { ...actual, useReducedMotion: () => true };
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useI18n.setState({ lang: "ko" });
+});
 
 function renderPricing() {
   render(
@@ -26,7 +31,7 @@ function renderPricing() {
 describe("pricing page", () => {
   it("presents all four plan cards with a full tier comparison", () => {
     renderPricing();
-    expect(screen.getByRole("heading", { level: 1, name: "핵심 기능은 무료로 시작하세요" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "베타 기간에는 무료로 써요" })).toBeTruthy();
     // 플랜 카드는 4개 등급(Free·Creator·Pro·Team)을 모두 카드 그리드로 노출한다.
     expect(screen.getAllByRole("article")).toHaveLength(4);
     for (const plan of ["Free", "Creator", "Pro", "Team"]) {
@@ -38,14 +43,56 @@ describe("pricing page", () => {
     for (const plan of ["Free", "Creator", "Pro", "Team"]) {
       expect(within(table).getByRole("columnheader", { name: plan })).toBeTruthy();
     }
-    expect(screen.getByText("베타 기간이라 결제가 꺼져 있어요", { exact: false })).toBeTruthy();
+    // Free 위 등급을 받는 방법은 코드가 하는 일(베타 혜택·운영 정책 부여)대로 적는다.
+    expect(screen.getByText("그 위 등급은 아직 결제로 열 수 없고", { exact: false })).toBeTruthy();
+    expect(document.body.textContent).not.toContain("특정 활동이나 역할에 맞춰 열려요");
+  });
+
+  it("says the page is free in one sentence only and never shows a price that does not exist", () => {
+    renderPricing();
+    const main = document.body.textContent ?? "";
+    // 안내 문장(마침표·물음표로 끝나는 문장과 제목) 가운데 "무료"가 들어간 것은 H1 하나뿐이다.
+    const freeSentences = [...document.querySelectorAll("h1, h2, h3, p, summary")]
+      .map((el) => el.textContent ?? "")
+      .filter((text) => text.includes("무료") && text.trim() !== "무료");
+    expect(freeSentences).toEqual(["베타 기간에는 무료로 써요"]);
+    expect(main).not.toContain("베타 기간 무료");
+    expect(main).not.toContain("정식 요금은 추후 안내");
+    expect(main).not.toMatch(/\d[\d,]*원\/월/u);
+    expect(main).not.toContain("절감");
+  });
+
+  it("drops the decorative kickers that repeat the headings", () => {
+    renderPricing();
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain("질문과 답변");
+    expect(screen.queryByText("요금제", { exact: true, selector: "p" })).toBeNull();
+    expect(screen.queryByText("등급 비교", { exact: true })).toBeNull();
+  });
+
+  it("gives the scrollable comparison table its own landmark name", () => {
+    renderPricing();
+    const compare = document.querySelector("section#compare");
+    expect(compare?.getAttribute("aria-labelledby")).toBe("compare-title");
+    const region = within(compare as HTMLElement).getByRole("region", { name: "등급 비교 표" });
+    expect(region.getAttribute("aria-label")).not.toBe(document.getElementById("compare-title")?.textContent);
+  });
+
+  it("keeps the English page free of Korean", () => {
+    useI18n.setState({ lang: "en" });
+    renderPricing();
+    expect(screen.getByRole("heading", { level: 1, name: "Free to use during the beta" })).toBeTruthy();
+    const synergy = screen.getByTestId("credit-subscription-synergy-card");
+    const names = [...synergy.querySelectorAll("button")].map((button) => button.getAttribute("aria-label") ?? button.textContent ?? "");
+    for (const name of names) expect(name).not.toMatch(/[가-힣]/u);
+    expect(synergy.textContent).not.toMatch(/[가-힣]/u);
   });
 
   it("answers the pricing FAQ grounded in the support policy", () => {
     renderPricing();
-    expect(screen.getByText("정말 무료인가요?")).toBeTruthy();
+    expect(screen.getByText("Free 등급으로 무엇을 할 수 있나요?")).toBeTruthy();
     expect(screen.getByText("후원하면 등급이 올라가나요?")).toBeTruthy();
-    expect(screen.getByText("유료 과금은 언제 시작되나요?")).toBeTruthy();
+    expect(screen.getByText("요금은 언제부터 받나요?")).toBeTruthy();
   });
 
   it("links the membership policy, support, and studio entry", () => {
@@ -72,13 +119,20 @@ describe("pricing polish integration", () => {
     }
   });
 
-  it("marks the recommended card with a border only — no purple glow or tilt", () => {
+  it("does not push a fixed recommended tier — only the tier the finder picked is marked", () => {
     renderPricing();
-    const pro = screen.getByRole("article", { name: "Pro" });
-    expect(pro.getAttribute("data-emphasis")).toBe("true");
-    expect(pro.getAttribute("data-tilt")).toBe("static");
-    expect(pro.className).not.toMatch(/shadow-\[/u);
-    expect(pro.className).toContain("border-accent/60");
+    expect(screen.queryByText("추천")).toBeNull();
+    for (const plan of ["Free", "Creator", "Pro", "Team"]) {
+      const card = screen.getByRole("article", { name: plan });
+      expect(card.getAttribute("data-emphasis")).toBeNull();
+      expect(card.className).not.toContain("border-accent");
+    }
+    expect(screen.getAllByText("내 작업에 맞음")).toHaveLength(1);
+    const free = screen.getByRole("article", { name: "Free" });
+    expect(within(free).getByText("내 작업에 맞음")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("workstyle-preset-pro-market"));
+    expect(screen.getAllByText("내 작업에 맞음")).toHaveLength(1);
+    expect(within(screen.getByRole("article", { name: "Pro" })).getByText("내 작업에 맞음")).toBeTruthy();
   });
 
   it("counts plan feature numbers up to their final values", () => {
@@ -92,7 +146,7 @@ describe("pricing polish integration", () => {
     const creator = screen.getByRole("article", { name: "Creator" });
     expect(within(creator).getByText("100GB")).toBeTruthy();
     const team = screen.getByRole("article", { name: "Team" });
-    expect(within(team).getByText("1000GB")).toBeTruthy();
+    expect(within(team).getByText("1,000GB")).toBeTruthy();
   });
 
   it("비교 표에서도 네 등급의 실제 한도를 표시한다", () => {
@@ -103,7 +157,8 @@ describe("pricing polish integration", () => {
     expect(within(table).getAllByText("100")).toHaveLength(2);
     expect(within(table).getByText("500")).toBeTruthy();
     expect(within(table).getByText("3")).toBeTruthy();
-    expect(within(table).getByText("1000GB")).toBeTruthy();
+    expect(within(table).getByText("1,000GB")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("1000GB");
     expect(within(table).getByText("50,000")).toBeTruthy();
     expect(within(table).getByText("20,000")).toBeTruthy();
   });
@@ -111,12 +166,13 @@ describe("pricing polish integration", () => {
   it("gives each plan card its own CTA", () => {
     renderPricing();
     const free = screen.getByRole("article", { name: "Free" });
-    const freeCta = within(free).getByRole("link", { name: "무료로 시작하기" });
+    const freeCta = within(free).getByRole("link", { name: "Free로 시작하기" });
     expect(freeCta.getAttribute("href")).toBe("/studio/new");
-    // 결제 CTA는 두지 않는다 — Free 외 등급 카드는 멤버십 정책 동선만 둔다.
+    // 결제 CTA는 두지 않는다 — Free 외 등급 카드는 받는 방법을 설명하는 멤버십 정책 동선만 둔다.
     for (const plan of ["Creator", "Pro", "Team"]) {
       const card = screen.getByRole("article", { name: plan });
-      const cta = within(card).getByRole("link", { name: "멤버십 정책 자세히 보기" });
+      expect(within(card).getByText("요금 미정")).toBeTruthy();
+      const cta = within(card).getByRole("link", { name: `${plan} 받는 방법 보기` });
       expect(cta.getAttribute("href")).toBe("/membership");
     }
   });
@@ -124,15 +180,6 @@ describe("pricing polish integration", () => {
   it("does not render the pulse ring under reduced motion", () => {
     renderPricing();
     expect(document.querySelectorAll('[data-testid="pulse-ring"]')).toHaveLength(0);
-  });
-
-  it("uses semantic text-on-accent on the Pro recommended badge instead of hardcoded text-white (GAP-R4-03)", () => {
-    renderPricing();
-    const pro = screen.getByRole("article", { name: "Pro" });
-    const badge = within(pro).getByText("추천");
-    expect(badge.className).toContain("bg-accent");
-    expect(badge.className).toContain("text-on-accent");
-    expect(badge.className).not.toContain("text-white");
   });
 
   it("renders FAQ summaries with 44px touch target, focus-visible indicator, and accessible disclosure icon (GAP-R4-03)", () => {

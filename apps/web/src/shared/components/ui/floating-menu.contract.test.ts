@@ -68,7 +68,8 @@ describe("floating menu design contracts", () => {
   });
 
   it("키보드 초점이 하단 탭과 떠 있는 열 밑에 가려지지 않도록 뷰포트에 스크롤 여백을 둔다", () => {
-    expect(sitewideCss).toMatch(/html:has\(nav\[data-site-product\]\) \{\s*scroll-padding-bottom: calc\(9rem \+ env\(safe-area-inset-bottom\)\);/u);
+    // 고정 기준(하단 탭 + ⚙ + 여유)보다 알림 열이 높이 쌓이면 합성 높이 + 3rem 을 따른다.
+    expect(sitewideCss).toMatch(/html:has\(nav\[data-site-product\]\) \{\s*scroll-padding-bottom: max\(calc\(9rem \+ env\(safe-area-inset-bottom\)\), calc\(var\(--floating-stack-clearance, 0px\) \+ 3rem\)\);/u);
   });
 
   it("조작 열을 비워 두지 않고 안내 카드가 그 폭만큼 비켜 서며 칩 위로 올라간다", () => {

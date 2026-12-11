@@ -4,6 +4,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { ProductionProjectPage } from "../production-hub/ProductionHubPage";
 import { resetProductionDemoSession } from "../production-hub/production-demo-adapter";
 import { StudioVirtualSpaceCollaborationHub } from "../virtual-space/StudioVirtualSpaceCollaborationHub";
@@ -20,7 +22,6 @@ import {
   negotiateFreelancerRate,
   publishOutsourcingQuest,
   queryVisibleCrowdWithLod,
-  summarizeHybridCrowdPresence,
 } from "./mmorpg-global-outsourcing-plaza";
 import {
   PLAZA_LANGUAGE_CODES,
@@ -63,7 +64,36 @@ async function settleLazyImports() {
   });
 }
 
+const HANGUL_RE = /[\u3131-\u318E\uAC00-\uD7A3]/u;
+
+function openExamples() {
+  fireEvent.click(screen.getByTestId("gpp-examples-toggle"));
+}
+
+/**
+ * 화면 글·접근 이름·자리표시자·입력값에 남은 한글 조각을 모은다.
+ * 다른 언어로 쓴 대화 원문처럼 lang 속성으로 표시한 요소(영어 제외)는 그 언어의 내용이라 뺀다.
+ */
+function hangulLeftIn(root: HTMLElement): string[] {
+  const clone = root.cloneNode(true) as HTMLElement;
+  for (const foreign of clone.querySelectorAll('[lang]:not([lang^="en"])')) foreign.remove();
+  const hits: string[] = Array.from((clone.textContent ?? "").match(/[\u3131-\u318E\uAC00-\uD7A3][^\n]{0,24}/gu) ?? []);
+  for (const el of [clone, ...clone.querySelectorAll<HTMLElement>("*")]) {
+    for (const attr of ["aria-label", "placeholder", "title"]) {
+      const value = el.getAttribute(attr);
+      if (value && HANGUL_RE.test(value)) hits.push(`${attr}=${value}`);
+    }
+  }
+  for (const input of root.querySelectorAll<HTMLInputElement>("input")) {
+    if (HANGUL_RE.test(input.value)) hits.push(`value=${input.value}`);
+  }
+  return hits;
+}
+
 afterEach(() => {
+  act(() => {
+    useI18n.getState().setLang("ko");
+  });
   cleanup();
   window.localStorage.clear();
   resetProductionDemoSession();
@@ -413,10 +443,10 @@ describe("Wave 15A — MMORPG 대규모 글로벌 외주 광장 엔진 (콜드�
   it("22. 60명 대규모 군중이 4개 길드 존에 고르게 생성되고 하이브리드 풀 + 신뢰 가드레일을 갖춘다", () => {
     const crowd = createGlobalPlazaCrowd(60);
     expect(crowd).toHaveLength(60);
-    const summary = summarizeHybridCrowdPresence(crowd);
-    expect(summary.liveOnlineCount).toBeGreaterThan(20);
-    expect(summary.asyncStandbyCount).toBeGreaterThan(10);
-    expect(summary.seaPartnerCount).toBeGreaterThanOrEqual(20);
+    expect(crowd.filter((c) => c.presenceKind === "live-online").length).toBeGreaterThan(20);
+    expect(crowd.filter((c) => c.presenceKind === "async-standby").length).toBeGreaterThan(10);
+    const seaCountries = new Set(["VN", "TH", "ID", "PH"]);
+    expect(crowd.filter((c) => seaCountries.has(c.countryCode)).length).toBeGreaterThanOrEqual(20);
 
     for (const zone of PLAZA_GUILD_ZONES) {
       expect(crowd.some((c) => c.guildZoneId === zone.id)).toBe(true);
@@ -532,21 +562,91 @@ describe("Wave 15A — MMORPG 대규모 글로벌 외주 광장 엔진 (콜드�
 });
 
 describe("Wave 15A — UI 렌더링 · 상호작용 · 가상 스튜디오 & 제작 허브 이중 지연 진입", () => {
-  it("28. 최상단 포커스 타임 격리(방해 금지) 토글과 하이브리드 콜드스타트 방어 요약 바가 정상 동작한다", () => {
+  it("28. 시드 군중을 접속자로 세지 않고, 예시는 사용자가 켤 때만 '예시' 표지와 함께 보인다", () => {
     render(<StudioGlobalMmorpgPlazaPanel entryContext="virtual-space" />);
     const root = screen.getByTestId("studio-global-mmorpg-plaza-panel");
-    expect(root.getAttribute("data-focus-mode")).toBe("plaza-open");
-    expect(screen.getByTestId("gpp-hybrid-coldstart-bar").textContent).toContain("실시간 접속");
-    expect(screen.getByTestId("gpp-hybrid-coldstart-bar").textContent).toContain("상시 검증 풀");
+    const bar = screen.getByTestId("gpp-hybrid-coldstart-bar");
+    expect(screen.getByTestId("gpp-people-status").textContent).toBe("아직 연결된 사람이 없어요");
+    expect(bar.textContent).not.toMatch(/실시간|\d+\s*명/u);
+    expect(root.textContent).not.toContain("MMORPG");
+    expect(screen.queryByTestId("gpp-example-body")).toBeNull();
+    expect(screen.queryByTestId("gpp-example-sign")).toBeNull();
+    expect(screen.getByTestId("gpp-examples-toggle").getAttribute("aria-expanded")).toBe("false");
 
+    openExamples();
+    expect(root.getAttribute("data-examples")).toBe("on");
+    expect(screen.getByTestId("gpp-example-sign").textContent).toBe("예시");
+    expect(screen.getByTestId("gpp-map-example-sign")).toBeTruthy();
+    expect(screen.getByTestId("gpp-examples-toggle").textContent).toBe("예시 끄기");
+    // 예시를 켜도 사람 수 자리는 서버 사실만 말한다.
+    expect(screen.getByTestId("gpp-people-status").textContent).toBe("아직 연결된 사람이 없어요");
+    expect(bar.textContent).not.toMatch(/\d+\s*명/u);
+    expect(screen.getByTestId("gpp-map-stage").textContent).not.toMatch(/\d+\s*\/\s*\d+\s*명|실시간/u);
+    expect(screen.getByTestId("gpp-voice-chat-dock").textContent).not.toMatch(/실시간|음성 연결됨|참여자 \d+명/u);
+
+    expect(root.getAttribute("data-focus-mode")).toBe("plaza-open");
     fireEvent.click(screen.getByTestId("gpp-focus-mode-toggle"));
     expect(root.getAttribute("data-focus-mode")).toBe("focus-dnd");
+    expect(screen.getByTestId("gpp-focus-mode-toggle").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("gpp-voice-dnd-notice")).toBeTruthy();
     expect(screen.getByTestId("gpp-voice-connection-badge").textContent).toContain("방해 금지");
+
+    openExamples();
+    expect(screen.queryByTestId("gpp-example-body")).toBeNull();
+    expect(screen.queryByTestId("gpp-example-sign")).toBeNull();
   });
 
-  it("29. 회의실 입장·종이비행기 투척·6개국어 실시간 번역 채팅 전송이 UI에 즉시 반영된다", () => {
+  it("28-1. 머리의 '구인 광장 열기'는 앱 라우터 링크로 /collaborate?view=plaza에 간다", () => {
+    render(
+      <MemoryRouter initialEntries={["/production"]}>
+        <StudioGlobalMmorpgPlazaPanel entryContext="production-hub" />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole("link", { name: "구인 광장 열기" });
+    expect(link.getAttribute("href")).toBe("/collaborate?view=plaza");
+    expect(link.getAttribute("data-testid")).toBe("gpp-open-public-plaza-link");
+  });
+
+  it("28-2. 영어 모드에서 예시를 켜고 세 보기를 모두 써도 한글이 없다", () => {
+    act(() => {
+      useI18n.getState().setLang("en");
+    });
     render(<StudioGlobalMmorpgPlazaPanel />);
+    const root = screen.getByTestId("studio-global-mmorpg-plaza-panel");
+    expect(hangulLeftIn(root)).toEqual([]);
+    expect(screen.getByRole("link", { name: "Open recruiting plaza" })).toBeTruthy();
+    expect(screen.getByTestId("gpp-people-status").textContent).toBe("No one is connected yet");
+
+    openExamples();
+    expect(screen.getByTestId("gpp-example-sign").textContent).toBe("Example");
+    expect(hangulLeftIn(root)).toEqual([]);
+
+    // 지도: 방 입장·물건 쓰기·종이비행기·자주 쓰는 말 칩을 눌러도 상태 글과 기록이 영어다.
+    fireEvent.click(screen.getByTestId("gpp-enter-room-storyboard-room-a"));
+    fireEvent.click(screen.getByTestId("gpp-obj-btn-obj-whiteboard-01"));
+    fireEvent.click(screen.getByTestId("gpp-obj-btn-obj-door-room-b"));
+    fireEvent.click(screen.getByTestId("gpp-throw-plane-btn"));
+    fireEvent.click(screen.getByRole("button", { name: "Rate negotiation" }));
+    expect(screen.getByTestId("gpp-interaction-log").textContent).toContain("paper plane");
+    expect(hangulLeftIn(root)).toEqual([]);
+
+    // 목록: 한글 이름 예시 인물은 로마자로 보인다.
+    fireEvent.click(screen.getByTestId("gpp-tab-global-directory"));
+    expect(screen.getByTestId("gpp-freelancer-card-plaza-freelancer-009").textContent).toContain("Park Jihoon");
+    expect(hangulLeftIn(root)).toEqual([]);
+
+    // 요청: 협상·올리기·인계 데이터까지 영어다.
+    fireEvent.click(screen.getByTestId("gpp-negotiate-btn-plaza-freelancer-009"));
+    fireEvent.click(screen.getByTestId("gpp-submit-negotiation-btn"));
+    fireEvent.click(screen.getByTestId("gpp-publish-quest-btn"));
+    fireEvent.click(screen.getByTestId("gpp-handoff-btn-quest-ep12-lineart-01"));
+    expect(screen.getByTestId("gpp-cut-slice-handoff-box").textContent).toContain("Park Jihoon");
+    expect(hangulLeftIn(root)).toEqual([]);
+  });
+
+  it("29. 회의실 입장·종이비행기 투척·6개국어 번역 채팅 전송이 UI에 즉시 반영된다", () => {
+    render(<StudioGlobalMmorpgPlazaPanel />);
+    openExamples();
     fireEvent.click(screen.getByTestId("gpp-enter-room-storyboard-room-a"));
     expect(screen.getByTestId("gpp-voice-channel-label").textContent).toContain("콘티 회의실 A");
 
@@ -559,19 +659,23 @@ describe("Wave 15A — UI 렌더링 · 상호작용 · 가상 스튜디오 & 제
     expect(screen.getByTestId("gpp-chat-feed").textContent).toContain("Hạn chót 20 khung đi nét");
   });
 
-  it("30. 동남아·글로벌 프리랜서 디렉터리, 신뢰 가드레일 카드, 1클릭 퀘스트 발행 및 Cut-Slice 인계가 동작한다", () => {
+  it("30. 예시 프리랜서 목록, 신뢰 가드레일 카드, 예시 요청 만들기 및 Cut-Slice 인계가 동작한다", () => {
     render(<StudioGlobalMmorpgPlazaPanel projectId="sample-project" episodeId="episode-12" />);
+    openExamples();
     fireEvent.click(screen.getByTestId("gpp-tab-global-directory"));
 
     expect(screen.getByTestId("gpp-overlap-VN-ICT").textContent).toContain("7시간 겹침");
     expect(screen.getByTestId("gpp-currency-grid").textContent).toContain("VND");
     expect(screen.getByTestId("gpp-currency-grid").textContent).toContain("THB");
+    expect(screen.getByTestId("gpp-directory-view").textContent).not.toMatch(/실시간|검색 결과 \d+명/u);
+    expect(screen.getByTestId("gpp-filtered-count").textContent).toBe("예시 인물 목록");
     expect(screen.getByTestId("gpp-freelancer-card-plaza-freelancer-001").textContent).toContain(
       "부분 컷 워터마크 열람",
     );
 
     fireEvent.click(screen.getByTestId("gpp-negotiate-btn-plaza-freelancer-001"));
     expect(screen.getByTestId("gpp-quest-handoff-view")).toBeTruthy();
+    expect(screen.getByTestId("gpp-quest-handoff-view").textContent).not.toContain("실시간");
 
     fireEvent.click(screen.getByTestId("gpp-submit-negotiation-btn"));
     expect(screen.getByTestId("gpp-negotiation-result")).toBeTruthy();
@@ -581,6 +685,20 @@ describe("Wave 15A — UI 렌더링 · 상호작용 · 가상 스튜디오 & 제
     expect(screen.getByTestId("gpp-cut-slice-handoff-box").textContent).toContain(
       "toonstudio.cut-slice-handoff.v1",
     );
+  });
+
+  it("30-1. 켬 상태 안내와 올리기 단추는 실제 공고가 올라가는 경우를 사실대로 말한다", () => {
+    render(<StudioGlobalMmorpgPlazaPanel />);
+    openExamples();
+    const bar = screen.getByTestId("gpp-hybrid-coldstart-bar");
+    expect(bar.textContent).toContain("게시판에 올리기를 고를 때만 실제 공고가 올라가요");
+    expect(bar.textContent).not.toContain("실제로 보내지지 않아요");
+
+    fireEvent.click(screen.getByTestId("gpp-tab-quest-handoff"));
+    const publish = screen.getByTestId("gpp-publish-quest-btn");
+    expect(publish.textContent).toBe("예시 목록에 올리기");
+    fireEvent.click(screen.getByTestId("gpp-sync-formal-board-checkbox"));
+    expect(publish.textContent).toBe("예시 목록과 게시판에 올리기");
   });
 
   it("31. 가상 스튜디오 협업 허브에서 global-mmorpg-plaza 탭으로 지연 로딩 마운트된다", async () => {

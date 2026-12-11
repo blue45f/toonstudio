@@ -8,7 +8,7 @@ import {
   LayoutGrid,
   LayoutList,
   MessageCircle,
-  Sparkles,
+  Bot,
   Type,
   Upload,
 } from "lucide-react";
@@ -42,7 +42,7 @@ function actionIcon(actionId: StudioInsertActionId) {
   if (actionId === "bubble") return MessageCircle;
   if (actionId === "upload") return Upload;
   if (actionId === "background3d") return Box;
-  if (actionId === "ai") return Sparkles;
+  if (actionId === "ai") return Bot;
   return LayoutGrid;
 }
 

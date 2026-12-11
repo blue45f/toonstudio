@@ -83,8 +83,13 @@ describe("내 이야기 시작 동선 — 주제 선택", () => {
   it("제목·개인정보 안내와 주제 7종, 시작 버튼을 보여 준다", () => {
     renderFlow({ storage: memory() });
     expect(screen.getByRole("heading", { level: 1, name: "내 이야기를 웹툰으로" })).toBeTruthy();
-    // 이 기기에만 저장된다는 사실과 실명·가족 안내가 항상 보인다.
-    expect(screen.getByRole("heading", { name: "이 기기에만 저장돼요" })).toBeTruthy();
+    // 이 기기에만 저장된다는 사실과 실명을 적지 말라는 요령은 한 줄로 늘 보이고, 자세한 내용은 펼쳐서 읽는다.
+    const privacyTitle = screen.getByRole("heading", { name: "이 기기에만 저장돼요" });
+    const privacy = privacyTitle.closest("details");
+    expect(privacy?.open).toBe(false);
+    expect(privacy?.querySelector("summary")?.textContent).toContain("실명과 연락처는 적지 마세요");
+    fireEvent.click(privacy!.querySelector("summary")!);
+    expect(privacy?.open).toBe(true);
     expect(screen.getByText(/실명·연락처·주소·계좌번호는 적지 않는 게 안전해요/u)).toBeTruthy();
     const topics = screen.getAllByRole("radio");
     expect(topics.map((radio) => radio.closest("label")?.textContent)).toEqual([
@@ -98,6 +103,35 @@ describe("내 이야기 시작 동선 — 주제 선택", () => {
     ]);
     expect((topics[0] as HTMLInputElement).checked).toBe(true);
     expect(screen.getByRole("button", { name: "질문 시작하기" })).toBeTruthy();
+  });
+
+  it("첫 화면에서 바로 누를 시작 단추는 바닥에 붙는 행동 줄에 있고, 단계 표시는 누를 수 없는 글자다", () => {
+    renderFlow({ storage: memory() });
+    const start = screen.getByRole("button", { name: "질문 시작하기" });
+    // 폰에서는 주제 목록이 길어도 하단 탭 위에 붙어 첫 화면 안에 보인다. 채움 단추는 이 하나뿐이다.
+    const bar = start.closest("[data-my-story-start-bar]");
+    expect(bar?.className).toMatch(/(^|\s)sticky(\s|$)/u);
+    expect(bar?.textContent).toContain("‘자유로운 이야기’ · 질문");
+    expect(start.className).toContain("bg-accent");
+    // 단계 표시는 목록 글자이고 단추가 아니다. 지금 단계만 aria-current로 알린다.
+    const steps = screen.getByRole("list", { name: "진행 단계" });
+    expect(within(steps).queryAllByRole("button")).toHaveLength(0);
+    expect(within(steps).getAllByRole("listitem").map((item) => item.getAttribute("aria-current"))).toEqual(["step", null, null]);
+    // 제목과 같은 뜻의 주황 머리말("내 이야기")은 두지 않는다.
+    expect(screen.queryByText("내 이야기", { exact: true })).toBeNull();
+    // 기본 주제가 골라져 있어 누르면 바로 질문 1로 간다.
+    fireEvent.click(start);
+    expect(screen.getByText(/^질문 1 \/ \d+$/u)).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "진행 단계" })).getAllByRole("listitem")[1]?.getAttribute("aria-current")).toBe("step");
+  });
+
+  it("단축키 안내는 손가락으로 쓰는 기기에서 숨긴다", () => {
+    renderFlow({ storage: memory() });
+    fireEvent.click(screen.getByRole("button", { name: "질문 시작하기" }));
+    const shortcut = screen.getByText(/Ctrl\+Enter로도 넘어갈 수 있어요/u);
+    expect(shortcut.className.split(/\s+/u)).toContain("pointer-coarse:hidden");
+    // 빈칸 안내 자체는 손가락 기기에서도 그대로 남는다.
+    expect(shortcut.parentElement?.textContent).toContain("비워 두고 넘어가도 돼요.");
   });
 
   it("주제를 바꾸면 그 주제의 질문 미리보기와(안전·금융) 주의 문구가 나온다", () => {

@@ -1075,7 +1075,7 @@ export function StudioReferencePanel({
         return;
       }
       referenceLoupe.preview(item, view, event);
-      sampleReferenceItemFromPointer(item, view, event);
+      if (event.pointerType !== "touch") sampleReferenceItemFromPointer(item, view, event);
       return;
     }
     const board = event.currentTarget.closest<HTMLElement>("[data-reference-board-canvas]");

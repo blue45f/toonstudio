@@ -1,3 +1,5 @@
+import { isStudioProceduralSvgReference, parseStudioProceduralSvgSource, parseStudioProceduralSvgSourceUri } from "@toonstudio/contracts/studio-procedural-svg";
+import { isValidStudioCrdtTextLayoutProperty, STUDIO_CRDT_TEXT_LAYOUT_KEYS } from "@toonstudio/contracts/studio-authoring-reader";
 import * as Y from "yjs";
 
 import {
@@ -66,6 +68,7 @@ export const STUDIO_CRDT_SCENE_KEYS_BY_TYPE = {
     "shadowColor", "shadowBlur", "shadowOffsetX", "shadowOffsetY", "shadowOpacity",
     "fillType", "gradientColorStart", "gradientColorEnd", "gradientDirection", "gradient",
     "textPath", "skewX", "skewY", "stickyNotePresetId", "stickyNoteFill",
+    ...STUDIO_CRDT_TEXT_LAYOUT_KEYS,
   ]),
   bubble: new Set([
     ...STUDIO_CRDT_COMMON_SCENE_KEYS,
@@ -83,7 +86,7 @@ export const STUDIO_CRDT_SCENE_KEYS_BY_TYPE = {
   frame: new Set([
     ...STUDIO_CRDT_COMMON_SCENE_KEYS,
     "x", "y", "width", "height", "bg", "bgColor", "stroke", "strokeWidth", "dashStyle",
-    "storyBeat", "aiProvenance", "points", "bundleSourceCredit",
+    "storyBeat", "aiProvenance", "points", "editableFrame", "bundleSourceCredit",
   ]),
   focusLines: new Set([
     ...STUDIO_CRDT_COMMON_SCENE_KEYS,
@@ -99,11 +102,26 @@ export const STUDIO_CRDT_SCENE_KEYS_BY_TYPE = {
   reference: new Set([
     "elementType",
     ...STUDIO_WORK_ASSET_REFERENCE_EDIT_KEYS,
-    ...STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS, ...STUDIO_BG3D_IMAGE_PROPERTIES,
+    ...STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS, ...STUDIO_BG3D_IMAGE_PROPERTIES, "proceduralSvg",
   ]),
 } as const;
 
 export type StudioCrdtSceneType = keyof typeof STUDIO_CRDT_SCENE_KEYS_BY_TYPE;
+
+export function readStudioCrdtSceneProperties(
+  record: Y.Map<unknown>, type: StudioCrdtSceneType, metadataKeys: ReadonlySet<string>
+): Record<string, unknown> | null {
+  const props = readReservedProperties(record, STUDIO_CRDT_SCENE_KEYS_BY_TYPE[type], metadataKeys);
+  if (!props || type !== "text") return props;
+  // 덮어쓴 base 값도 나중에 되살아날 수 있으므로 현재 표시 값만 검사하지 않는다.
+  for (const key of STUDIO_CRDT_TEXT_LAYOUT_KEYS) {
+    for (const prefix of ["base:", "prop:"] as const) {
+      const storedKey = prefix + key;
+      if (record.has(storedKey) && !isValidStudioCrdtTextLayoutProperty(key, record.get(storedKey))) return null;
+    }
+  }
+  return props;
+}
 
 export const STUDIO_CRDT_REQUIRED_SCENE_KEYS: Record<StudioCrdtSceneType, readonly string[]> = {
   text: ["text", "x", "y", "width", "fontSize", "fill", "rotation"],
@@ -184,6 +202,8 @@ export function isValidStudioWorkAssetReferenceCandidate(
   property: string,
   value: unknown
 ): boolean {
+  if (property === "proceduralSvg") return parseStudioProceduralSvgSource(value) !== null;
+  if (property === "src" && parseStudioProceduralSvgSourceUri(value) !== null) return true;
   const bg3d = isValidStudioBg3dImageReferenceCandidate(property, value);
   if (bg3d !== undefined) return bg3d;
   if (property === "elementType") {
@@ -222,6 +242,8 @@ export function hasValidStudioWorkAssetReferenceProps(
   id: string,
   props: Record<string, unknown>
 ): boolean {
+  const procedural = Object.hasOwn(props, "proceduralSvg");
+  if (procedural && !isStudioProceduralSvgReference(props, id)) return false;
   const bg3d = hasValidStudioBg3dImageReferenceProps(id, props);
   if (bg3d !== undefined) return bg3d;
   if (hasTopologyStudioCrdtReferenceProps(props)) return true;
@@ -237,6 +259,7 @@ export function hasValidStudioWorkAssetReferenceProps(
     return false;
   }
   const editProps: Record<string, unknown> = { ...referenceProps };
+  if (procedural) { delete editProps.proceduralSvg; delete editProps.src; delete editProps.blendMode; }
   for (const key of STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS) delete editProps[key];
   return typeof elementType === "string" && STUDIO_WORK_ASSET_TYPE_SET.has(elementType) &&
     StudioWorkAssetElementSchema.safeParse({

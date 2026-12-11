@@ -374,14 +374,14 @@ test.describe("ToonStudio 전체 제작 여정 E2E (프로덕션 프리뷰)", ()
       const exportMenu = page.locator('[data-studio-export-menu-panel="true"]');
       await expect(exportMenu).toBeVisible();
 
-      // 8-a. PNG 형식 선택 및 현재 페이지 PNG 다운로드 검증
+      // 8-a. PNG 형식 선택 및 PNG로 내려받기 검증
       const pngButton = exportMenu.getByRole("button", { name: "PNG", exact: true });
       await expect(pngButton).toBeVisible();
       await pngButton.click();
       await expect(pngButton).toHaveAttribute("aria-pressed", "true");
 
       const pngDownloadButton = exportMenu.getByRole("button", {
-        name: /현재 페이지 PNG 다운로드/u,
+        name: /PNG로 내려받기/u,
       });
       await expect(pngDownloadButton).toBeVisible();
       const [pngDownload] = await Promise.all([

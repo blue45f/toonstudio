@@ -4,6 +4,7 @@
  * 간단히·집중 밀도에서는 이 토글들이 행2에서 빠지고 `옵션 · N개 켜짐` 팝오버(그리기 옵션)나
  * 검색(F1·⌘K)으로만 닿는다. 그래서 토글마다 명령 카탈로그 행이 있어야 하고, 처음 카탈로그에
  * 들어온 행은 실행 바인딩도 여기서 만든다. 선언 데이터와 순수 함수만 둔다(React·상태 없음).
+ * `zen`(캔버스만 보기)은 메뉴 행 `window.canvas-only`와 같은 명령이라 실행 바인딩을 메뉴 쪽 하나만 둔다.
  */
 import type { StudioCommandExecutionBinding } from "../studio-command-execution-registry";
 
@@ -24,7 +25,7 @@ export const STUDIO_DRAWING_OPTION_COMMANDS = Object.freeze({
   "width-larger": "brush.size-increase",
   "quick-wheel": "view.quick-wheel",
   "mini-dock": "view.mini-dock",
-  zen: "view.canvas-focus",
+  zen: "window.canvas-only",
   handedness: "view.rail-handedness",
   color: "color.primary-picker",
 } as const);
@@ -45,7 +46,6 @@ export const STUDIO_DRAWING_OPTION_CATALOG_ROWS: readonly StudioDrawingOptionId[
   "symmetry",
   "quick-wheel",
   "mini-dock",
-  "zen",
   "handedness",
   "color",
 ]);
@@ -73,7 +73,7 @@ const CATALOG_ROW_LABELS: Readonly<Record<StudioDrawingOptionId, readonly [strin
   "width-larger": ["브러시 크기 키우기", "Increase brush size"],
   "quick-wheel": ["퀵 휠 열기", "Open quick wheel"],
   "mini-dock": ["빠른 조절 바", "Quick adjustment dock"],
-  zen: ["화면 넓게", "Widen canvas view"],
+  zen: ["캔버스만 보기", "Canvas only"],
   handedness: ["도구 레일 좌우 바꾸기", "Swap tool rail side"],
   color: ["색", "Color"],
 });

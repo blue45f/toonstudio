@@ -31,3 +31,29 @@
   box-shadow:var(--elevation-2);
   translate:-50% 0;
 }
+
+/* 캔버스만 보기(데스크톱·태블릿·폰 모두): 남는 것은 '도구막대 복원'과 배율(−·%·+) 둘뿐이다.
+ * 아래 떠 있는 것은 걷는다. 복원하면 모두 제자리로 돌아온다(문서 도구·보기 설정·저장 상태·진단은 상단 줄과 메뉴에서 닿는다).
+ * 저장 실패·오프라인·위험 단계의 저장 안내, 이상이 있는 진단·안정성 점은 숨기지 않는다.
+ * 선택 명령 자리는 높이만 남겨 둔다(선택이 생겨도 캔버스 원점이 밀리지 않게) — 안내 글만 보이지 않는다. */
+html[data-studio-canvas-only=true] :is(
+  [data-studio-shell-floating-target="document-tools"],
+  [data-studio-endurance-guard][data-endurance-status="healthy"],
+  [data-studio-shell-view-options="true"]:not(:has([aria-expanded="true"])),
+  [data-studio-mobile-full-edit-notice][data-studio-mobile-notice-compact="true"],
+  [data-studio-reliability-chip][aria-expanded="false"]:not(:has([class*="animate-pulse"])),
+  [data-studio-draft-save-placement="floating"]:is(
+    [data-studio-draft-save-phase="local-only"],
+    [data-studio-draft-save-phase="saved"],
+    [data-studio-draft-save-phase="saving"],
+    [data-studio-draft-save-phase="syncing"],
+    [data-studio-draft-save-phase="queued"],
+    [data-studio-draft-save-phase="preparing"],
+    [data-studio-draft-save-phase="loading"]
+  )
+){display:none}
+html[data-studio-canvas-only=true] [data-studio-selection-command-reserve="true"]{visibility:hidden}
+
+/* 태블릿 셸 쉬는 화면에는 '기기 안내' 알약을 띄우지 않는다. 같은 안내는 메뉴 > 보기 > 플로팅 UI · 배치 설정(화면과 작업 환경)의
+ * '이 기기에서 할 수 있는 작업'에서 열고, 열면(접힘이 풀리면) 그대로 보인다. */
+html:has(#studio-app-shell[data-studio-drawing-clarity-tablet=true]) [data-studio-mobile-full-edit-notice][data-studio-mobile-notice-compact="true"]{display:none}

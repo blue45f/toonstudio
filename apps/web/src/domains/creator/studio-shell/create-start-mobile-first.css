@@ -16,30 +16,6 @@
   background-image: none;
 }
 
-.create-start-heading[data-view="all"] h1 {
-  padding-inline-end: 6.5rem;
-}
-
-.create-start-library-link {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--layout-control-radius, 10px);
-  color: var(--color-fg-2);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.create-start-library-link:hover {
-  background: var(--color-raised);
-  color: var(--color-fg);
-}
-
 .create-start-heading h1 {
   display: block;
   margin: 0;

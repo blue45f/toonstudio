@@ -506,10 +506,10 @@ export function buildStudioMenuAssetLoaderEntries({
       logLabel: "Failed to load studio SFX presets:",
       errorMessage: errorMessages.sfxPresets,
       load: () =>
-        import("../studio-sfx-presets").then(({ SFX_CATEGORIES, SFX_LIBRARY }) => () => {
+        import("../studio-sfx-presets").then(({ SFX_CATEGORIES, editorSfxPresets }) => () => {
           setSfxPacks({
             categories: SFX_CATEGORIES,
-            presets: SFX_LIBRARY,
+            presets: editorSfxPresets(),
           });
         }),
     },

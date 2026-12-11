@@ -1,4 +1,4 @@
-import { Eye, Maximize2, Minimize2, Search, Share2 } from "lucide-react";
+import { Eye, Maximize2, Minimize2, Share2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -45,7 +45,7 @@ export type StudioDrawingClarityMobileSession = Omit<StudioDrawingDocumentPopove
 
 /**
  * 폰 상단은 `← 제목 ●저장 점 … 내보내기` 세 가지만 둔다. 저장·페이지·이름은 제목을 눌러 여는 '원고 정보' 시트,
- * 검색·미리보기·공유·전체 화면·퀵 메뉴는 하단 독 더보기 시트 맨 위 한 줄에 있다.
+ * 미리보기·공유·전체 화면·엄지 메뉴는 하단 독 더보기 시트 맨 위 한 줄, 모든 명령 검색은 그 시트 맨 끝 한 줄에 있다.
  */
 export function StudioDrawingClarityMobileBar({
   session: s,
@@ -104,7 +104,6 @@ export function StudioDrawingClarityMobileBar({
   const pageLabel = s.studioMenubarActivePageLabel.trim() && s.studioMenubarActivePageLabel.trim() !== s.title.trim()
     ? s.studioMenubarActivePageLabel : `${bt("페이지", "Page")} ${s.activePageIndex + 1}`;
   const quick: StudioDrawingClarityQuickAction[] = [
-    { id: "search", icon: Search, label: bt("기능 검색", "Find a feature"), run: openSearch },
     { id: "preview", icon: Eye, label: bt("미리보기", "Preview"), dataAttributes: { "data-studio-clarity-preview-btn": "true" },
       run: (trigger) => { if (previewCtx) previewCtx.togglePreviewOverlay(trigger); else s.studioMenubarContentHandlers.openScrollPreview?.(); } },
     { id: "share", icon: Share2, label: bt("공유", "Share"), dataAttributes: { "data-studio-mobile-share-invite": "true" },
@@ -140,7 +139,7 @@ export function StudioDrawingClarityMobileBar({
         <span>{bt("내보내기", "Export")}</span>
       </button>
       <StudioDrawingClarityMore id="studio-drawing-clarity-mobile-menu" hostId="studio-drawing-clarity-mobile-more-slot" purpose={bt("도구와 도움말", "Tools and help")} presentation="tasks" triggerRef={moreRef} filterItems={s.studioMainMenuGroups.find(group => group.id === "filter")?.items}
-        quick={quick} quickNode={s.mobileQuickActionsButton} quickModeSlot actions={[
+        quick={quick} quickNode={s.mobileQuickActionsButton} quickModeSlot onSearchAll={openSearch} actions={[
         { id: "pages", label: bt("페이지 보기", "View pages"), run: () => s.setMobileSheet("pages") },
         { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: openInspector },
         { id: "history", label: bt("저장 기록", "Save history"), run: () => { s.setMobileSheet(null); s.setHistoryPanelOpen?.(true); } },
@@ -161,6 +160,8 @@ export function StudioDrawingClarityMobileBar({
           openStudioSupergapRuntimeHub(() => moreRef.current ?? trigger);
         } },
         { id: "status", label: bt("저장·화면 문제 해결", "Save and display troubleshooting"), run: requestStudioDrawingReliability },
+        // 정상인 자가 진단 칩은 폰에서 숨어 있다. 같은 창을 여기서 연다(정적 의존을 늘리지 않게 지연 import).
+        { id: "session", label: bt("세션 자가 진단", "Session self-check"), run: () => { s.setMobileSheet(null); void import("../session-endurance/StudioEnduranceGuardChip").then((module) => module.requestStudioSessionSelfCheck()); } },
       ]} />
     </div>
     {helpOpen ? <StudioDrawingClarityMobileHelp touch={s.appSettings.touch} onClose={closeHelp} onTutorial={() => { setHelpOpen(false); s.setTutorialHubOpen(true); }} /> : null}

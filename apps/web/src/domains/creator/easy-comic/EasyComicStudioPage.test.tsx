@@ -140,10 +140,11 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", async () => {
     if (!summary) throw new Error("시작 도구 펼치기가 없습니다.");
     expect(toolbox.open).toBe(false);
     fireEvent.click(summary);
+    expect(toolbox.open).toBe(true);
+    fireEvent(toolbox, new Event("toggle"));
     const cta = await screen.findByRole("link", { name: "쉬운 웹툰" });
     expect(cta.getAttribute("data-testid")).toBe("create-start-easy-comic-cta");
     expect(cta.getAttribute("href")).toBe("/studio/easy-comic");
-    expect(toolbox.open).toBe(true);
   });
 
   it("컷 가독성 사전 점검 서랍에서 말풍선 얼굴 겹침을 감지하고 원클릭 자동 다듬기로 해소한다", async () => {

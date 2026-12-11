@@ -19,10 +19,13 @@ const drawingCaptureSource = readFileSync("scripts/lib/studio-collaboration-draw
 
 function drawingViewFixture(inputState = "ready", fontsLoaded = true, clarityZoomMenu = false) {
   const calls: string[] = [];
-  const state = { inputState, stageWidth: 72, fonts: { status: fontsLoaded ? "loaded" : "loading" } };
+  const state = { inputState, stageWidth: 72, documentWidth: 1600, fonts: { status: fontsLoaded ? "loaded" : "loading" } };
   const pending: Array<{ check: () => boolean; resolve: () => void; reject: (error: Error) => void }> = [];
   const stage = { getBoundingClientRect: () => ({ width: state.stageWidth }) };
   const viewport = { clientWidth: 1377,
+    closest: (selector: string) => selector === "[data-studio-logical-w]"
+      ? { dataset: { studioLogicalW: String(state.documentWidth) } }
+      : null,
     getAttribute: (name: string) => name === "data-studio-canvas-input-state" ? state.inputState : null,
     querySelector: (selector: string) => selector === ".konvajs-content" ? stage : null };
   const fit = { click: vi.fn(async () => { calls.push("fit-width"); }) };
@@ -68,7 +71,7 @@ describe("협업 픽셀 측정 전 실제 보기 맞춤 준비", () => {
     expect(f.getByRole).toHaveBeenCalledWith("button", { name: "맞춤", exact: true });
     expect(f.fit.click).toHaveBeenCalledExactlyOnceWith();
     expect(done).not.toHaveBeenCalled();
-    const minimumFittedWidth = 1377 - 2 * 24 - 1; // 양쪽 여백과 1px 반올림 오차
+    const minimumFittedWidth = 1377 - 2 * 24 - 2; // 양쪽 여백과 2px 반올림 오차
     f.state.stageWidth = minimumFittedWidth - 1;
     f.poll();
     expect(f.pending).toHaveLength(1);
@@ -87,18 +90,21 @@ describe("협업 픽셀 측정 전 실제 보기 맞춤 준비", () => {
     expect(f.fit.click).not.toHaveBeenCalled();
     f.state.fonts.status = "loaded"; f.poll();
     await vi.waitFor(() => expect(f.fit.click).toHaveBeenCalledOnce());
-    f.state.stageWidth = 1377; f.poll(); await preparing;
+    f.state.stageWidth = 1377 - 2 * 24; f.poll(); await preparing;
   });
 
   it("데스크톱 배율 메뉴가 보이면 상태 막대 대신 배율 메뉴의 너비 맞춤을 호출한다", async () => {
     const f = drawingViewFixture("ready", true, true);
+    f.state.documentWidth = 800;
     const preparing = f.prepare();
     await vi.waitFor(() => expect(f.pending).toHaveLength(1));
     expect(f.calls).toEqual(["overlays", "pen", "zoom-trigger", "zoom-menu-fit"]);
     expect(f.zoomTrigger.click).toHaveBeenCalledExactlyOnceWith();
     expect(f.zoomMenuFit.click).toHaveBeenCalledExactlyOnceWith();
     expect(f.fit.click).not.toHaveBeenCalled();
-    f.state.stageWidth = 1377; f.poll(); await preparing;
+    f.state.stageWidth = 1377; f.poll();
+    expect(f.pending).toHaveLength(1);
+    f.state.stageWidth = 800; f.poll(); await preparing;
   });
 
   it("맞춤 클릭 실패나 계속 좁은 Stage를 준비 성공으로 바꾸지 않는다", async () => {
@@ -178,7 +184,7 @@ describe("collaboration browser entry contract", () => {
     expect(source).toContain("localStorage.setItem(betaStorageKey, betaRevision)");
     expect(source).toContain("await waitForStudioDrawingReady(page, { timeoutMs: 20_000 })");
     const drawingReadiness = readFileSync("scripts/lib/studio-drawing-readiness.ts", "utf8");
-    expect(drawingReadiness).toContain("page.locator('[data-studio-beta-notice=\"true\"]')");
+    expect(drawingReadiness).toContain("page.locator('[data-site-beta-notice=\"true\"]')");
   });
 
   it("문서 준비 helper로 늦은 안내를 닫고 보이는 dock의 허용 phase를 요구한다", () => {

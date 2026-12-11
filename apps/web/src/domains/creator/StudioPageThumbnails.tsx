@@ -11,8 +11,7 @@
  */
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { useEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from "react";
-
-import { CANVAS_W } from "./studio-assets";
+import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import {
   isDefaultPageGrade,
   normalizePageGrade,
@@ -43,11 +42,12 @@ function StudioThumbImage({ node, pixelScale, nativeBlend }: { readonly node: St
   const height = pixelScale === null ? null : Math.max(1, Math.ceil(node.h * pixelScale));
   const acquire = useMemo(() => width === null || height === null ? undefined :
     async (source: string, options: import("./render/studio-raster-source-lease").StudioRasterSourceLeaseOptions) => {
+      if (source.startsWith("procedural-svg:")) return (await import("./render/studio-raster-source-lease")).acquireStudioRasterSourceLease(source, options);
       const { acquireStudioRasterThumbnailSourceLease } = await import("./render/studio-raster-thumbnail-source");
       return await acquireStudioRasterThumbnailSourceLease(source, { ...options, displayWidth: width, displayHeight: height });
     }, [width, height]);
   const unsupportedBlend = nativeBlend?.css === null;
-  const reserved = node.src.startsWith("studio-opfs-cas:") || node.src.startsWith("bg3d-lt-artifact:");
+  const reserved = node.src.startsWith("studio-opfs-cas:") || node.src.startsWith("bg3d-lt-artifact:") || node.src.startsWith("procedural-svg:");
   const presentation = useStudioRasterSourcePresentation(unsupportedBlend || (reserved && !acquire) ? null : node.src, { acquire,
     consumer: "studio-page-thumbnail",
   });
@@ -255,7 +255,7 @@ export function StudioPageThumbnail({
   const gradeFilter = pageGradeToCssFilter(grade);
   const hasGrade = !isDefaultPageGrade(grade);
   const canvasH = page.canvasH > 0 ? page.canvasH : 1080;
-  const pixelScale = useStudioThumbnailPixelScale(rootRef, CANVAS_W, canvasH);
+  const pixelScale = useStudioThumbnailPixelScale(rootRef, studioPageCanvasWidth(page), canvasH);
   const hasGradient = Array.isArray(page.bgGrad) && page.bgGrad.length >= 2;
   // useId 는 특수문자(«») id 를 만들 수 있어 url(#…) 참조가 불안정 — 페이지 uuid 기반 id 사용.
   const gradientId = `studio-page-thumb-grad-${page.id}`;
@@ -266,7 +266,7 @@ export function StudioPageThumbnail({
       className={cn("relative h-24 overflow-hidden rounded border border-line/60 bg-raised/40", className)}
     >
       <svg
-        viewBox={`0 0 ${CANVAS_W} ${canvasH}`}
+        viewBox={`0 0 ${studioPageCanvasWidth(page)} ${canvasH}`}
         preserveAspectRatio="xMidYMid meet"
         className="h-full w-full"
         aria-hidden="true"
@@ -281,8 +281,8 @@ export function StudioPageThumbnail({
             </linearGradient>
           </defs>
         ) : null}
-        <rect x={0} y={0} width={CANVAS_W} height={canvasH} fill={hasGradient ? `url(#${gradientId})` : page.bg} />
-        {nodes.map((node) => node.kind === "image" && (!nearViewport || (localImagesOnly && !/^(?:data:image\/|blob:|studio-opfs-cas:)/u.test(node.src)))
+        <rect x={0} y={0} width={studioPageCanvasWidth(page)} height={canvasH} fill={hasGradient ? `url(#${gradientId})` : page.bg} />
+        {nodes.map((node) => node.kind === "image" && (!nearViewport || (localImagesOnly && !/^(?:data:image\/|blob:|studio-opfs-cas:|procedural-svg:)/u.test(node.src)))
           ? null
           : renderThumbNode(node, pixelScale, nativeBlends.get(node.key)))}
       </svg>

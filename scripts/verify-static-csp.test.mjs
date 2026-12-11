@@ -133,6 +133,17 @@ describe("provider-neutral CSP build contract", () => {
     });
   });
 
+  it("Groq는 HTTPS 음성 전사 경로 하나만 허용한다", () => {
+    const current = fixture();
+    const endpoint = "https://api.groq.com/openai/v1/audio/transcriptions";
+    for (const next of ["", "https://api.groq.com", "https://*.groq.com", endpoint + " https://api.groq.com/openai/v1/chat/completions"]) {
+      const changed = structuredClone(current.responsePolicy);
+      const header = rootCspHeader(changed);
+      header.value = header.value.replace(endpoint, next);
+      expect(() => verifyStaticCspContract({ ...current, responsePolicy: changed })).toThrow("Groq 음성 전사");
+    }
+  });
+
   it("requires each exact OpenRouter region origin without wildcards or extra endpoints", () => {
     const current = fixture();
     for (const mutate of [

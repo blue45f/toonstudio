@@ -11,6 +11,8 @@ import {
 import { useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { CreatorAiTrainingBadge } from "./ai-training-consent/CreatorAiTrainingBadge";
+import type { CreatorStoryDocument } from "@toonstudio/contracts/creator-story-document";
+import { PublishedStoryBody } from "./publishing/PublishedStoryBody";
 import {
   resolveCreatorPublicationPageKey,
   type CreatorPublicationPageCommand,
@@ -40,6 +42,8 @@ interface PublishedWorkReaderProps {
   isOwner: boolean;
   altText: string;
   contentKind: CreatorCommunityContentKind;
+  story?: CreatorStoryDocument | null;
+  cover?: string;
   /**
    * 작가가 밝힌 AI 학습 허용 표기. 값이 없는 구버전 응답은 호출자가 `resolveCreatorCommunityAiTraining`으로
    * 읽어 넘기고, 생략하면 "미지정"이다(허용으로 해석하지 않는다).
@@ -218,6 +222,8 @@ export function PublishedWorkReader({
   isOwner,
   altText,
   contentKind,
+  story,
+  cover,
   aiTraining = DEFAULT_CREATOR_COMMUNITY_AI_TRAINING_CONSENT,
 }: PublishedWorkReaderProps) {
   const maturePolicyKey = policy.requiresMatureConfirmation
@@ -229,9 +235,8 @@ export function PublishedWorkReader({
   const pageAltTexts = pages.map((_, pageIndex) =>
     creatorCommunityPageAltText({ altText }, title, pageIndex, pages.length),
   );
-  const spatialReaderRelevant =
-    pages.length > 1
-    || ["webtoon_episode", "one_shot", "page_comic", "short_comic"].includes(contentKind);
+  const spatialReaderRelevant = !story && (pages.length > 1
+    || ["webtoon_episode", "one_shot", "page_comic", "short_comic"].includes(contentKind));
 
   return (
     <section aria-labelledby="published-work-reader-heading">
@@ -299,6 +304,8 @@ export function PublishedWorkReader({
             확인하고 작품 보기
           </button>
         </section>
+      ) : story ? (
+        <PublishedStoryBody story={story} cover={cover} title={title} />
       ) : policy.directive.readingMode === "vertical" ? (
         <WebtoonFxPlayer
           pages={pages}

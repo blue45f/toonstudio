@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 
-import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { execFileSync, spawnSync } from "node:child_process";
 
 if (process.env.CI === "1" || process.env.CI === "true" || process.env.HUSKY === "0") {
   console.log("Skipping Git hook setup in CI or when HUSKY=0.");
@@ -11,10 +9,10 @@ if (process.env.CI === "1" || process.env.CI === "true" || process.env.HUSKY ===
 
 function isGitWorktree() {
   try {
-    execFileSync("git", ["rev-parse", "--is-inside-work-tree"], {
-      stdio: "ignore",
-    });
-    return true;
+    return execFileSync("git", ["rev-parse", "--is-inside-work-tree"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim() === "true";
   } catch {
     return false;
   }
@@ -25,16 +23,16 @@ if (!isGitWorktree()) {
   process.exit(0);
 }
 
-const huskyBinary = resolve(
-  "node_modules/.bin",
-  process.platform === "win32" ? "husky.cmd" : "husky",
-);
-
-if (!existsSync(huskyBinary)) {
-  throw new Error(`Husky executable is missing: ${huskyBinary}`);
+// Git runs the tracked hooks directly; do not install a second generated wrapper set.
+const configured = spawnSync("git", ["config", "--get", "core.hooksPath"], { encoding: "utf8" });
+if (configured.error) throw configured.error;
+if (configured.status !== 0 && configured.status !== 1) {
+  throw new Error("Unable to read core.hooksPath: " + configured.stderr.trim());
 }
-
-execFileSync(huskyBinary, [], { stdio: "inherit" });
-execFileSync("git", ["config", "core.hooksPath", ".husky"], {
-  stdio: "inherit",
-});
+const activePath = configured.stdout.trim();
+if (activePath === ".husky") process.exit(0);
+if (activePath && activePath !== ".husky/_") {
+  console.log("Keeping the existing custom Git hooks path.");
+  process.exit(0);
+}
+execFileSync("git", ["config", "--local", "core.hooksPath", ".husky"], { stdio: "inherit" });

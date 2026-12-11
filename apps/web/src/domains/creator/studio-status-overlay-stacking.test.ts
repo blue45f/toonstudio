@@ -11,6 +11,7 @@ const offlinePanel = readFileSync(new URL("./offline/StudioOfflinePanel.tsx", im
 const saveStatusMount = readFileSync(new URL("./StudioSaveStatusChromeMount.tsx", import.meta.url), "utf8");
 const editorChrome = readFileSync(new URL("./studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx", import.meta.url), "utf8");
 const enduranceChip = readFileSync(new URL("./session-endurance/StudioEnduranceGuardChip.tsx", import.meta.url), "utf8");
+const betaNotice = readFileSync(new URL("../../shared/components/site-header-beta-notice.tsx", import.meta.url), "utf8");
 
 describe("Studio global status overlay stacking", () => {
   it("오류 안내가 떠 있는 동안 첫 게시 제안 카드가 닫기(✕)를 덮지 않는다", () => {
@@ -37,11 +38,20 @@ describe("Studio global status overlay stacking", () => {
   });
 
   it("sequences the beta notice before the quick-start coach", () => {
+    // 규칙이 가리키는 표지는 지금 그려지는 베타 안내의 것이어야 한다(옛 표지는 아무것도 잡지 못한다).
+    expect(betaNotice).toContain('data-site-beta-notice="true"');
     expect(overlayCss).toContain(
-      'html:has([data-studio-beta-notice-host="true"]) [data-studio-creative-starter="true"]',
+      'html:has([data-site-beta-notice="true"]) [data-studio-creative-starter="true"]',
     );
     expect(overlayCss).toMatch(
       /data-studio-creative-starter="true"\]\s*\{\s*display:\s*none\s*!important;/u,
+    );
+    expect(overlayCss).not.toMatch(/html:has\(\[data-studio-beta-notice-host="true"\]\) \[data-studio-creative-starter/u);
+  });
+
+  it("hides the beta notice while a modal dialog owns the viewport", () => {
+    expect(overlayCss).toMatch(
+      /html:has\(\[role="dialog"\]\[aria-modal="true"\]\) \[data-site-beta-notice="true"\],[\s\S]*?\{\s*display:\s*none\s*!important;/u,
     );
   });
 

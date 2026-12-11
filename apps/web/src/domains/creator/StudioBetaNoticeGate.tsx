@@ -1,227 +1,63 @@
-import "./studio-shell/studio-visual-identity-v2.css";
-
-import {
-  AlertTriangle,
-  ChevronDown,
-  ChevronUp,
-  Database,
-  RefreshCw,
-  ShieldCheck,
-} from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 import { useServiceCapabilityState } from "@/platform/service-capability-state";
-import { useI18n } from "@/shared/lib/i18n";
-import { useFirstRunNoticeHeight } from "@/shared/lib/overlay-clearance";
+import { offerFirstVisitSiteBetaNotice } from "@/shared/components/site-header-beta-notice-store";
 
 import {
   acknowledgeStudioBetaNotice,
   hasAcknowledgedStudioBetaNotice,
 } from "./studio-beta-notice-storage";
+import { isStudioRoutePathname } from "./studio-workspace-route";
+
+/** 몰입 에디터처럼 머리가 없는 화면에서도 말풍선을 그릴 자리. 머리·작업공간 탐색에 자리가 있으면 그쪽이 그린다. */
+const SiteBetaNoticeHost = lazy(() =>
+  import("@/shared/components/site-header-beta-notice").then((mod) => ({
+    default: mod.SiteBetaNoticeHost,
+  })),
+);
 
 interface StudioBetaNoticeGateProps {
   readonly pathname: string;
 }
 
 /**
- * Beta notice entry policy: show only on the key entry screens (home and the
- * Studio landing) and remember dismissal per notice revision in localStorage,
- * so the notice never becomes ambient visual noise on working screens.
+ * 베타 안내를 스스로 여는 곳은 만드는 화면뿐이다: 만들기 시작(/create), 작업공간(/studio)과 그 아래 에디터.
+ * 저장한 작업이 지워질 수 있다는 말은 작업을 시작하는 순간에 필요하다.
+ * 홈·소개·작품 찾기 같은 공개 화면에서는 머리의 BETA 칩을 눌렀을 때만 열린다.
  */
-const BETA_NOTICE_ENTRY_PATHNAMES: ReadonlySet<string> = new Set([
-  "/",
-  "/studio",
-]);
+function isBetaNoticeAutoOpenPathname(pathname: string): boolean {
+  return pathname === "/create" || isStudioRoutePathname(pathname);
+}
 
-const COPY = {
-  ko: {
-    badge: "베타 안내",
-    title: "툰스튜디오는 현재 베타 테스트 중이에요",
-    intro:
-      "저장 정책과 기능이 바뀔 수 있어요. 캔버스 작업은 계속할 수 있지만, 중요한 결과물은 따로 백업해 주세요.",
-    dataTitle: "저장 데이터 초기화 가능",
-    dataBody:
-      "테스트나 장애 복구 중에 프로젝트, 설정 같은 데이터가 일부 또는 전부 초기화될 수 있어요.",
-    policyTitle: "기능·정책 수시 변경",
-    policyBody:
-      "기능, 화면 구성, 이용 범위, 운영 정책은 테스트 결과에 따라 자주 바뀔 수 있어요.",
-    backupTitle: "중요한 작업은 별도 백업",
-    backupBody:
-      "원본 파일과 중요한 결과물은 로컬 파일이나 별도 저장소에 반드시 백업해 주세요.",
-    acknowledgement:
-      "위 내용을 확인했고, 베타 테스트 환경이라는 점을 이해했어요.",
-    action: "확인했어요",
-    showDetails: "주의사항 자세히",
-    hideDetails: "주의사항 접기",
-    revision:
-      "이 안내는 브라우저마다 한 번만 보여 드리고, 내용이 바뀌면 다시 알려 드려요.",
-  },
-  en: {
-    badge: "BETA TEST",
-    title: "ToonStudio is currently in beta testing",
-    intro:
-      "Storage policies and features may change. You can keep working on the canvas, but keep a separate backup of important results.",
-    dataTitle: "Stored data may be reset",
-    dataBody:
-      "Some or all project and settings data may be reset during testing or incident recovery.",
-    policyTitle: "Features and policies may change",
-    policyBody:
-      "Features, interface structure, availability, and operating policies may change frequently based on test results.",
-    backupTitle: "Keep a separate backup",
-    backupBody:
-      "Back up original files and important results locally or in another storage location.",
-    acknowledgement:
-      "I understand that this is a beta test environment.",
-    action: "I understand",
-    showDetails: "Review beta risks",
-    hideDetails: "Hide beta risks",
-    revision:
-      "This notice appears once per browser for the current revision and will appear again when the notice changes.",
-  },
-} as const;
-
+/**
+ * 안내 자체는 머리의 BETA 칩 아래 말풍선 하나다(shared/components/site-header-beta-notice.tsx).
+ * 이 게이트는 만드는 화면에 처음 들어왔을 때 그 말풍선을 띄우고, '알겠어요'를 이 판의 저장 키에 적는 일만 한다.
+ * 한 번 '알겠어요'를 누르면 어느 화면에서도 스스로 열리지 않는다.
+ * 바닥에 고정된 띠는 없으므로 하단 알림 열의 높이(--first-run-notice-height)를 게시하지 않는다.
+ */
 export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
-  const korean = useI18n((state) => state.lang.startsWith("ko"));
-  const copy = korean ? COPY.ko : COPY.en;
-  const eligible = BETA_NOTICE_ENTRY_PATHNAMES.has(pathname);
+  const eligible = isBetaNoticeAutoOpenPathname(pathname);
   // 첫 실행 안내들은 겹쳐 쌓이지 않고 순서대로 보인다: 서비스 연결 준비(웜업) 칩이 떠 있는 동안에는
   // 베타 안내를 열지 않고, 웜업이 끝난 뒤에 연다. 웜업은 길어야 수십 초인 일시 상태라
-  // 안내가 사라지는 것이 아니라 늦춰질 뿐이며, 이때가 첫 화면 CTA와 안내가 겹치는 유일한 구간이다.
+  // 안내가 사라지는 것이 아니라 늦춰질 뿐이다.
   const serviceState = useServiceCapabilityState();
   const serviceWarmingUp = serviceState.status === "degraded" && serviceState.warmingUp === true;
-  const titleId = useId();
-  const detailsId = useId();
-  const [open, setOpen] = useState(
-    () => eligible && !hasAcknowledgedStudioBetaNotice(),
-  );
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const noticeRef = useRef<HTMLElement>(null);
-  // 같은 알림 열에 쌓이는 앱 설치 안내가 이 안내 위로 올라가도록 높이를 게시한다(pwa-install-nudge.css).
-  useFirstRunNoticeHeight(noticeRef, eligible && open && !serviceWarmingUp);
+  const [acknowledged, setAcknowledged] = useState(() => hasAcknowledgedStudioBetaNotice());
+  const shouldOffer = eligible && !acknowledged && !serviceWarmingUp;
 
   useEffect(() => {
-    if (!eligible) {
-      setOpen(false);
-      setDetailsOpen(false);
-      return;
-    }
-    setOpen(!hasAcknowledgedStudioBetaNotice());
-  }, [eligible]);
+    if (!shouldOffer) return undefined;
+    return offerFirstVisitSiteBetaNotice(() => {
+      acknowledgeStudioBetaNotice();
+      setAcknowledged(true);
+    });
+  }, [shouldOffer]);
 
-  const acknowledge = () => {
-    acknowledgeStudioBetaNotice();
-    setOpen(false);
-    setDetailsOpen(false);
-  };
-
-  if (!eligible || !open || serviceWarmingUp) return null;
-
-  const notices = [
-    {
-      icon: Database,
-      title: copy.dataTitle,
-      body: copy.dataBody,
-      tone: "border-bad/30 bg-bad/10 text-bad",
-    },
-    {
-      icon: RefreshCw,
-      title: copy.policyTitle,
-      body: copy.policyBody,
-      tone: "border-warning/35 bg-warning-soft text-warning",
-    },
-    {
-      icon: ShieldCheck,
-      title: copy.backupTitle,
-      body: copy.backupBody,
-      tone: "border-accent/30 bg-accent/10 text-accent",
-    },
-  ] as const;
-
-  const isHomeRoute = pathname === "/";
-
+  if (!shouldOffer) return null;
   return (
-    <div
-      data-studio-beta-notice-host="true"
-      data-studio-beta-notice-surface={isHomeRoute ? "home" : "studio"}
-      className="pointer-events-none fixed inset-x-0 bottom-[max(calc(5.75rem+env(safe-area-inset-bottom)),var(--service-status-overlay-clearance,0px))] z-40 flex justify-center data-[studio-beta-notice-surface=home]:bottom-[max(env(safe-area-inset-bottom),var(--service-status-overlay-clearance,0px))] md:inset-x-4 md:justify-start md:data-[studio-beta-notice-surface=home]:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] md:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] min-[1180px]:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))]"
-    >
-      <aside
-        ref={noticeRef}
-        role="region"
-        aria-labelledby={titleId}
-        aria-live="polite"
-        data-studio-beta-notice="true"
-        data-stable-contrast="true"
-        data-studio-beta-notice-mode="compact"
-        data-studio-beta-notice-expanded={detailsOpen ? "true" : "false"}
-        className="pointer-events-auto mx-3 mb-2 flex w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 text-fg shadow-lg backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] md:mx-0 md:mb-0 md:w-[min(25rem,calc(100%-17.5rem))] md:max-w-[25rem] sm:rounded-xl"
-      >
-        <div
-          data-studio-beta-notice-bar="true"
-          className="flex min-w-0 items-center justify-between gap-2 px-3 py-1.5 sm:gap-2.5"
-        >
-          <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-0.5">
-            <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-medium leading-none text-fg-2">
-              <AlertTriangle size={12} strokeWidth={1.6} aria-hidden />
-              <span className="whitespace-nowrap">{copy.badge}</span>
-            </span>
-            <h2 id={titleId} className="sr-only">{copy.title}</h2>
-            <p
-              aria-hidden="true"
-              className="min-w-0 truncate text-xs font-medium leading-4 text-fg-2 [word-break:keep-all] sm:text-fg"
-            >
-              {korean
-                ? "데이터 초기화 가능 · 백업 권장"
-                : "Beta data may reset · Back up work"}
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-            <button
-              type="button"
-              aria-expanded={detailsOpen}
-              aria-controls={detailsId}
-              onClick={() => setDetailsOpen((current) => !current)}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-line bg-card/80 px-0 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-2.5"
-            >
-              {detailsOpen ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
-              <span className="sr-only sm:not-sr-only">{detailsOpen ? copy.hideDetails : copy.showDetails}</span>
-            </button>
-            <button
-              type="button"
-              aria-label={copy.action}
-              data-studio-beta-notice-acknowledge="true"
-              onClick={acknowledge}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <span className="sm:hidden">{korean ? "확인" : "OK"}</span>
-              <span className="hidden sm:inline">{copy.action}</span>
-            </button>
-          </div>
-        </div>
-
-        {detailsOpen ? (
-          <div id={detailsId} className="grid max-h-[55dvh] gap-2 overflow-y-auto border-t border-line/70 px-3.5 py-3 sm:px-4">
-            <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">{copy.intro}</p>
-            {notices.map(({ icon: Icon, title, body, tone }) => (
-              <section key={title} className="flex gap-2.5 rounded-lg border border-line bg-card/75 p-3">
-                <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-lg border ${tone}`}>
-                  <Icon size={15} strokeWidth={1.6} />
-                </span>
-                <div>
-                  <h3 className="text-xs font-semibold text-fg">{title}</h3>
-                  <p className="mt-0.5 text-xs leading-5 text-fg-2">{body}</p>
-                </div>
-              </section>
-            ))}
-            <p className="rounded-lg bg-raised/70 px-3 py-2 text-xs font-medium leading-5 text-fg">
-              {copy.acknowledgement}
-            </p>
-            <p className="text-center text-xs leading-4 text-fg-3">{copy.revision}</p>
-          </div>
-        ) : null}
-      </aside>
-    </div>
+    <Suspense fallback={null}>
+      <SiteBetaNoticeHost />
+    </Suspense>
   );
 }
 

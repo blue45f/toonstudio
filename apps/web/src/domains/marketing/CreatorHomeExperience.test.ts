@@ -80,7 +80,8 @@ describe("creator home experience contracts", () => {
     expect(identity).toContain('href: "/studio/assets"');
     expect(identity).toContain('href: "/studio/publish"');
     expect(identity).toContain("기획부터 연재까지");
-    expect(identity).toContain("올인원 웹툰 제작 스튜디오");
+    expect(identity).toContain("브라우저에서 그리는 웹툰 작업실");
+    expect(identity).not.toContain("올인원");
     expect(`${source}\n${identity}`).not.toContain("그림은 익숙한 도구에서");
     expect(`${source}\n${identity}`).not.toContain("기존 드로잉 도구 그대로");
     expect(`${source}\n${identity}`).not.toContain("Keep your drawing tools");
@@ -141,13 +142,17 @@ describe("creator home experience contracts", () => {
     const llms = readFileSync(LLMS_SOURCE, "utf8");
     const business = readFileSync(BUSINESS_SOURCE, "utf8");
     const footer = JSON.parse(readFileSync(FOOTER_KO_SOURCE, "utf8")) as Record<string, string>;
-    expect(index).toContain("기획부터 연재까지 올인원 웹툰 제작");
+    expect(index).toContain("<title>툰스튜디오 · 브라우저에서 그리는 웹툰 작업실</title>");
     expect(index).toContain("대본·콘티·전문 2D 작화·3D 캐릭터와 배경");
     expect(manifest.description).toContain("기획부터 연재까지");
     expect(ribbonManifest.description).toBe(manifest.description);
-    expect(llms).toContain("올인원 웹툰 제작 스튜디오");
+    expect(llms).toContain("브라우저 웹툰 작업실");
+    // 문서 제목·공유 카드·설치 정보·푸터는 과장어("올인원", "모든 것을 한곳에서") 없이 같은 약속을 한다.
+    for (const surface of [index, manifest.description, llms, footer["footer.tagline"]]) {
+      expect(surface).not.toMatch(/올인원|모든 것을 한곳에서/u);
+    }
     expect(business).toContain("웹툰 기획·제작·협업·연재");
-    expect(footer["footer.tagline"]).toContain("기획부터 연재까지");
+    expect(footer["footer.tagline"]).toBe("기획부터 연재까지, 한 프로젝트에서.");
   });
 
   it("assigns every design theme a distinct local scene instead of recolouring one hero", () => {

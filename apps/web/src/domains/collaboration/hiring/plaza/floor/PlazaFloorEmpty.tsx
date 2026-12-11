@@ -1,5 +1,5 @@
 /**
- * 빈 광장 문장과 [예시로 둘러보기](나 위쪽 가운데), 예시 모드의 "예시" 표지(무대 왼쪽 위, 점선 테두리 글자).
+ * 빈 광장 문장과 [예시로 둘러보기](나 위쪽 가운데), 예시 모드의 "예시" 표지(점선 테두리 글자 — 무대 아래 띠에 둔다. 바닥 그림의 간판과 겹치지 않게).
  * 가짜 사람·숫자 없이 빈 무대가 할 일을 건넨다.
  */
 
@@ -37,7 +37,7 @@ export function PlazaFloorExampleMarker() {
   return (
     <span
       data-plaza-example-marker="true"
-      className="pointer-events-none absolute left-2 top-2 z-[5] rounded-md border border-dashed border-fg-3 bg-canvas px-1.5 py-0.5 text-[12px] leading-4 text-fg-2"
+      className="shrink-0 rounded-md border border-dashed border-fg-3 bg-canvas px-1.5 py-0.5 text-xs leading-4 text-fg-2"
     >
       {pc("ex.marker")}
     </span>

@@ -63,8 +63,10 @@ export function StudioStoryToolsDraftPanel({ session, disabled, onApply, runner,
       const snapshot = runner.getSnapshot();
       if (latest.current.disabled || !studioComicAuthScopeIsCurrent(auth) || snapshot.phase === "generating" || snapshot.composeSaving) return;
       runner.selectHistory(id);
-      const result = runner.getSnapshot().result;
-      if (result?.id === id) { reviewOperation.current += 1; setSource({ issued: latest.current.session, result }); setPending(null); setMessage(""); setError(""); }
+      const restored = runner.getSnapshot();
+      const result = restored.result;
+      if (restored === snapshot || result?.id !== id || restored.draftText !== result.content) return;
+      reviewOperation.current += 1; setSource({ issued: latest.current.session, result }); setPending(null); setMessage(""); setError("");
     },
   }), [auth, runner]);
   const busy = state.phase === "generating" || state.composeSaving;

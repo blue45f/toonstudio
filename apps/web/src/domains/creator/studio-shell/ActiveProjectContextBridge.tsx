@@ -117,8 +117,16 @@ export function ActiveProjectContextBridge() {
       event.preventDefault();
       event.stopPropagation();
     };
+    // 떠서 열리는 메뉴는 바깥을 누르면 닫힌다.
+    const onPointerDown = (event: PointerEvent) => {
+      if (details.open && event.target instanceof Node && !details.contains(event.target)) details.open = false;
+    };
     details.addEventListener("keydown", onKeyDown);
-    return () => details.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      details.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, [dismissed, routeKey, selectedProject?.id]);
 
   useEffect(() => {
@@ -186,17 +194,19 @@ export function ActiveProjectContextBridge() {
     ? "example"
     : selectedProject.id === SAMPLE_PROJECT_ID ? "sample" : null;
 
+  // 공개 허브에서는 머리 아래 띠 대신 오른쪽 끝의 접힌 칩 하나로 둔다. 펼친 메뉴는 떠 있는 면으로 열려 본문을 밀지 않는다.
   return (
     <aside
       ref={asideRef}
       data-active-project-context="true"
+      data-active-project-variant="chip"
       aria-label={korean ? "현재 작품 연결" : "Current work connection"}
-      className="relative z-30 mx-auto mt-2.5 w-full max-w-[var(--site-content-max,82.5rem)] px-[var(--site-page-gutter,1rem)]"
+      className="relative z-30 mx-auto mt-2 flex w-full max-w-[var(--site-content-max,82.5rem)] justify-end px-[var(--site-page-gutter,1rem)]"
     >
       <details
         key={routeKey}
         ref={detailsRef}
-        className="group overflow-hidden rounded-xl border border-line bg-panel/80 text-fg transition-colors hover:border-line-strong"
+        className="group relative min-w-0 max-w-full"
         onToggle={(event) => {
           if (event.currentTarget !== detailsRef.current || event.currentTarget.open) return;
           if (menuRef.current?.contains(document.activeElement)) summaryRef.current?.focus();
@@ -205,31 +215,24 @@ export function ActiveProjectContextBridge() {
         <summary
           ref={summaryRef}
           aria-controls={menuId}
-          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-4 [&::-webkit-details-marker]:hidden"
+          className="flex min-h-11 min-w-0 cursor-pointer list-none items-center gap-2 rounded-[var(--site-control-radius,0.625rem)] border border-line bg-panel px-3 text-fg transition-colors hover:border-line-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden"
         >
-          <span className="flex min-w-0 flex-1 items-center gap-2.5">
-            <span className="flex shrink-0 items-center gap-1.5 text-xs text-fg-3">
-              {korean ? "현재 작품" : "Current work"}
-              {sampleKind && (
-                <span data-active-project-sample={sampleKind} className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2">
-                  {sampleKind === "example" ? korean ? "예제" : "Example" : korean ? "샘플" : "Sample"}
-                </span>
-              )}
+          <FolderOpen size={15} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-fg-2" />
+          <span className="sr-only">{korean ? "현재 작품" : "Current work"}</span>
+          {sampleKind && (
+            <span data-active-project-sample={sampleKind} className="shrink-0 rounded-sm border border-line bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2">
+              {sampleKind === "example" ? korean ? "예제" : "Example" : korean ? "샘플" : "Sample"}
             </span>
-            <strong title={selectedProject.title} data-active-project-title="true" className="block min-w-0 truncate text-[13px] font-medium text-fg">
-              {selectedProject.title}
-            </strong>
-          </span>
-          <span className="flex min-h-9 shrink-0 items-center justify-center gap-1.5 text-xs font-medium text-fg-2 group-hover:text-fg">
-            <span className="group-open:hidden">{korean ? "더 보기" : "More"}</span>
-            <span className="hidden group-open:inline">{korean ? "접기" : "Collapse"}</span>
-            <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" className="text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-          </span>
+          )}
+          <strong title={selectedProject.title} data-active-project-title="true" className="block min-w-0 max-w-[11rem] truncate text-[13px] font-medium text-fg sm:max-w-[16rem]">
+            {selectedProject.title}
+          </strong>
+          <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
-        <div ref={menuRef} id={menuId} role="region" aria-label={korean ? "현재 작품 메뉴" : "Current work menu"} className="grid gap-3 border-t border-line bg-card/60 p-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-4 sm:px-4 sm:py-3">
+        <div ref={menuRef} id={menuId} role="region" aria-label={korean ? "현재 작품 메뉴" : "Current work menu"} className="absolute right-0 top-[calc(100%+4px)] z-40 grid w-[min(24rem,calc(100vw-2rem))] gap-3 rounded-xl border border-line bg-panel p-3.5 shadow-[var(--elevation-2)]">
           <div className="min-w-0">
             {projectOptions.length > 1 ? (
-              <label className="block min-w-0 text-xs font-medium text-fg-2 sm:max-w-lg">
+              <label className="block min-w-0 text-xs font-medium text-fg-2">
                 {korean ? "작품 바꾸기" : "Change work"}
                 <select
                   data-active-project-selector="true"
@@ -243,20 +246,17 @@ export function ActiveProjectContextBridge() {
             ) : (
               <p className="break-words text-sm font-medium text-fg [overflow-wrap:anywhere]">{selectedProject.title}</p>
             )}
-            <p className="mt-1.5 text-xs leading-5 text-fg-3">
-              {korean ? "실습과 자료 찾기를 선택한 작품으로 이어가세요" : "Continue practice and finding resources for the selected work"}
-            </p>
           </div>
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
-            <Link href={projectHref} data-active-project-return-action="project" onClick={(event) => rememberReturn(event, "project")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg motion-reduce:transition-none">
-              <FolderOpen size={15} strokeWidth={1.5} aria-hidden="true" />
-              {korean ? "프로젝트" : "Project"}
-            </Link>
+          <div className="flex flex-wrap items-center gap-2">
             <Link href={contextual.href} data-active-project-return-action="contextual" onClick={(event) => rememberReturn(event, "contextual")} className="ink-arrow inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2 motion-reduce:transition-none">
               {korean ? contextual.labelKo : contextual.labelEn}
               <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
             </Link>
-            <button type="button" onClick={close} className="col-span-2 inline-flex min-h-11 items-center justify-self-start gap-1.5 rounded-lg px-2 text-xs font-medium text-fg-3 transition-colors hover:bg-raised hover:text-fg motion-reduce:transition-none">
+            <Link href={projectHref} data-active-project-return-action="project" onClick={(event) => rememberReturn(event, "project")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg motion-reduce:transition-none">
+              <FolderOpen size={15} strokeWidth={1.5} aria-hidden="true" />
+              {korean ? "프로젝트" : "Project"}
+            </Link>
+            <button type="button" onClick={close} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg motion-reduce:transition-none">
               <X size={15} strokeWidth={1.5} aria-hidden="true" />
               {korean ? "이 작품 안내 숨기기" : "Hide work notice"}
             </button>

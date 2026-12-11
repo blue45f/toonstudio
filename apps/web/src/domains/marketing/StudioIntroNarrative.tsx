@@ -1,11 +1,11 @@
-import { ArrowRight, BookOpen, Bot, Boxes, Brush, ClipboardCheck, FileOutput, Map as MapIcon, PanelsTopLeft, Users, Workflow, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookOpen, Brush, ClipboardCheck, FileOutput, PanelsTopLeft, Workflow, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
 import { IntroPrimaryLink, IntroSecondaryLink, IntroSectionHeading } from "./public/intro-primitives";
-import { INTRO_CARD } from "./public/intro-tokens";
+import { StudioIntroProof } from "./studio-intro-proof/StudioIntroProof";
 
 const SCOPE = "domains.marketing.StudioIntroNarrative";
 
@@ -17,13 +17,6 @@ interface NarrativeCopy {
 
 interface FlowStep {
   readonly id: string;
-  readonly icon: LucideIcon;
-  readonly href: string;
-  readonly ko: NarrativeCopy;
-  readonly en: NarrativeCopy;
-}
-
-interface BridgeItem {
   readonly icon: LucideIcon;
   readonly href: string;
   readonly ko: NarrativeCopy;
@@ -60,34 +53,6 @@ const FLOW_STEPS: readonly FlowStep[] = [
     id: "publish", icon: FileOutput, href: "/studio/publish",
     ko: { title: "연재·배포", body: "플랫폼 규격과 소재 권리를 점검한 뒤 모바일 화면으로 마지막 확인을 해요.", action: "연재 준비" },
     en: { title: "Publish and deliver", body: "Verify platform specs and asset rights, then check mobile legibility before release.", action: "Prepare to publish" },
-  },
-];
-
-const BRIDGE_ITEMS: readonly BridgeItem[] = [
-  {
-    icon: Brush, href: "/studio/canvas",
-    ko: { title: "전문 2D 드로잉", body: "브러시와 레이어, 선택, 보정, 컷, 말풍선, 식자를 한 작업실에서.", action: "캔버스 열기" },
-    en: { title: "Professional 2D drawing", body: "Brushes, layers, selection, adjustments, panels, balloons and lettering in one workspace.", action: "Open the canvas" },
-  },
-  {
-    icon: Boxes, href: "/studio/assets/characters/new",
-    ko: { title: "3D 캐릭터·배경", body: "프리셋 캐릭터의 포즈와 3D 배경·카메라 구도를 현재 컷에 연결.", action: "3D 캐릭터 만들기" },
-    en: { title: "3D characters and backgrounds", body: "Pose preset characters and connect 3D sets and camera framing to the current panel.", action: "Create a 3D character" },
-  },
-  {
-    icon: Users, href: "/production",
-    ko: { title: "협업·제작 관리", body: "담당자와 마감, 수정 요청, 승인을 실제 작업물에 연결.", action: "제작 관리 열기" },
-    en: { title: "Collaboration and production", body: "Connect owners, deadlines, revision requests and approvals to the actual work.", action: "Open production" },
-  },
-  {
-    icon: MapIcon, href: "/studio/space",
-    ko: { title: "가상 스튜디오", body: "내 캐릭터로 걷고 만나며 팀과 같은 공간에서 작업.", action: "가상 스튜디오 입장" },
-    en: { title: "Virtual studio", body: "Walk, meet and work with your team in one shared space as your character.", action: "Enter the virtual studio" },
-  },
-  {
-    icon: Bot, href: "/studio/ai-lab",
-    ko: { title: "AI 보조", body: "반복 작업과 아이디어 탐색을 돕고, 적용 여부는 창작자가 결정.", action: "AI 도구 보기" },
-    en: { title: "AI assistance", body: "Help with repetition and exploration while the creator decides what is applied.", action: "See AI tools" },
   },
 ];
 
@@ -157,7 +122,7 @@ export function StudioIntroFlow() {
   );
 }
 
-/** 기능 목록: 기능마다 선 아이콘 하나와 설명, 여는 화면. 그림 썸네일은 두지 않는다. */
+/** 기능 다섯 갈래: 작업실 화면 한 장(교정지)에 번호 핀을 꽂고, 이름표가 곧 여는 화면 링크다. */
 export function StudioIntroBridge() {
   const bi = useBilingualLocalizer(SCOPE);
   return (
@@ -167,32 +132,10 @@ export function StudioIntroBridge() {
         title={bi("2D 원고와 3D 장면, 팀 검수까지 한 작품 안에서.", "2D pages, 3D sets, and review under one work.")}
         body={bi("프로그램마다 파일을 내보내고 다시 열지 않아도 돼요. 같은 회차와 컷 위에서 작업을 이어 가요.", "No exporting and re-importing across apps. Keep working on the same episode and panels.")}
       />
-      <ul className="mt-6 grid gap-3 lg:grid-cols-2">
-        {BRIDGE_ITEMS.map((item) => (
-          <li key={item.href} className="min-w-0">
-            <BridgeRow item={item} />
-          </li>
-        ))}
-      </ul>
+      <div className="mt-6">
+        <StudioIntroProof />
+      </div>
     </section>
-  );
-}
-
-function BridgeRow({ item }: { readonly item: BridgeItem }) {
-  const bi = useBilingualLocalizer(SCOPE);
-  const Icon = item.icon;
-  const copy = bi(item.ko, item.en);
-  return (
-    <Link href={item.href} className={`${INTRO_CARD} group grid h-full grid-cols-[2.75rem_minmax(0,1fr)] items-start gap-3 p-4`}>
-      <span className="grid size-11 place-items-center rounded-lg border border-line text-fg-2" aria-hidden="true">
-        <Icon size={20} />
-      </span>
-      <span className="min-w-0">
-        <span className="block font-bold leading-snug text-fg">{copy.title}</span>
-        <span className="mt-1 block break-keep text-sm leading-6 text-fg-2">{copy.body}</span>
-        <span className="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-fg-2 group-hover:text-fg">{copy.action}<ArrowRight size={14} aria-hidden="true" /></span>
-      </span>
-    </Link>
   );
 }
 

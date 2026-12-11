@@ -13,7 +13,7 @@ export function openStudioExportSection(title: string): void {
 /** 기존 형식별 회귀 시나리오는 사용자가 해당 설정을 연 뒤 이어서 실행한다. */
 export function renderExpandedExportPanel(ui: ReactElement) {
   const result = render(ui);
-  for (const title of ["페이지 범위", "인쇄·PDF", "다른 편집기용 파일", "게시 준비"]) {
+  for (const title of ["페이지 범위", "인쇄·PDF", "더 많은 형식과 표시", "게시 준비"]) {
     openStudioExportSection(title);
   }
   return result;

@@ -64,11 +64,11 @@ test("선택한 이미지에 그림체 보정을 적용하면 PNG의 색이 바�
   async function pixels() {
     const panel = await openStudioExportPanel(page);
     const downloading = page.waitForEvent("download");
-    await panel.getByRole("button", { name: "현재 페이지 PNG 다운로드", exact: true }).click();
+    await panel.getByRole("button", { name: "PNG로 내려받기", exact: true }).click();
     const stream = await (await downloading).createReadStream();
     if (!stream) throw new Error("내려받은 PNG를 열 수 없습니다.");
     const data = await buffer(stream);
-    const close = panel.getByRole("button", { name: "출력 설정 닫기" });
+    const close = panel.getByRole("button", { name: "닫기", exact: true });
     if (await close.isVisible()) await close.click();
     return { data, image: decodePng(data) };
   }

@@ -32,8 +32,8 @@ export function StudioNormalCelControls({ settings, onChange }: {
   const t = useT();
   const cel = settings.cel ?? createNormalLightingCelSettings();
   const patch = (value: Partial<NormalLightingCelSettings>) => onChange({ ...settings, cel: { ...cel, ...value } });
-  return <fieldset data-studio-normal-cel-controls="true" className="min-w-0 space-y-2 rounded-lg border border-line p-2 [word-break:keep-all]">
-    <legend className="px-1 text-xs font-semibold text-fg">{t("studio.normalCel.title", "셀 명암 스타일")}</legend>
+  return <fieldset data-studio-normal-cel-controls="true" className="min-w-0 space-y-2 rounded-lg border border-line bg-card p-2 text-fg [word-break:keep-all]">
+    <legend className="rounded bg-card px-1 text-xs font-semibold text-fg">{t("studio.normalCel.title", "셀 명암 스타일")}</legend>
     <label className="flex min-h-11 min-w-11 items-center gap-2 text-xs text-fg">
       <input type="checkbox" checked={cel.enabled} onChange={(event) => patch({ enabled: event.currentTarget.checked })} />
       {t("studio.normalCel.enabled", "셀 명암 사용")}

@@ -39,6 +39,7 @@ export function computeStudioMinimapClickScrollTarget(input: {
     readonly width: number;
     readonly height: number;
   };
+  readonly canvasWidth?: number;
   readonly canvasHeight: number;
   readonly canvasFlipH: boolean;
   readonly canvasRotation: StudioViewRotation;
@@ -49,14 +50,14 @@ export function computeStudioMinimapClickScrollTarget(input: {
   const mx = input.clientX - input.rect.left;
   const my = input.clientY - input.rect.top;
   return planStudioViewScrollToDocumentPoint({
-    documentWidth: CANVAS_W,
+    documentWidth: input.canvasWidth ?? CANVAS_W,
     documentHeight: input.canvasHeight,
     canvasFlipH: input.canvasFlipH,
     canvasRotation: input.canvasRotation,
     scale: input.scale,
     viewportWidth: input.viewportWidth,
     viewportHeight: input.viewportHeight,
-    x: (mx / input.rect.width) * CANVAS_W,
+    x: (mx / input.rect.width) * (input.canvasWidth ?? CANVAS_W),
     y: (my / input.rect.height) * input.canvasHeight,
   });
 }
@@ -84,16 +85,17 @@ export function projectStudioHostClientPointToDocument(input: {
     readonly width: number;
     readonly height: number;
   };
+  readonly canvasWidth?: number;
   readonly canvasHeight: number;
   readonly canvasFlipH: boolean;
   readonly canvasRotation: StudioViewRotation;
 }): { readonly x: number; readonly y: number } | null {
   if (!(input.hostRect.width > 0) || !(input.hostRect.height > 0)) return null;
   const quarterTurn = input.canvasRotation === 90 || input.canvasRotation === 270;
-  const viewWidth = quarterTurn ? input.canvasHeight : CANVAS_W;
-  const viewHeight = quarterTurn ? CANVAS_W : input.canvasHeight;
+  const viewWidth = quarterTurn ? input.canvasHeight : (input.canvasWidth ?? CANVAS_W);
+  const viewHeight = quarterTurn ? (input.canvasWidth ?? CANVAS_W) : input.canvasHeight;
   return projectStudioViewPointToDocument({
-    documentWidth: CANVAS_W,
+    documentWidth: input.canvasWidth ?? CANVAS_W,
     documentHeight: input.canvasHeight,
     canvasFlipH: input.canvasFlipH,
     canvasRotation: input.canvasRotation,
@@ -103,6 +105,7 @@ export function projectStudioHostClientPointToDocument(input: {
 }
 
 export function resolveStudioHostVisibleCanvasPlacement(input: {
+  readonly canvasWidth?: number;
   readonly canvasHeight: number;
   readonly canvasFlipH: boolean;
   readonly canvasRotation: StudioViewRotation;
@@ -120,7 +123,7 @@ export function resolveStudioHostVisibleCanvasPlacement(input: {
   };
 }) {
   return resolveStudioVisibleDocumentPlacement({
-    documentWidth: CANVAS_W,
+    documentWidth: input.canvasWidth ?? CANVAS_W,
     documentHeight: input.canvasHeight,
     canvasFlipH: input.canvasFlipH,
     canvasRotation: input.canvasRotation,
@@ -141,6 +144,7 @@ export function resolveStudioHostVisibleCanvasPlacement(input: {
 
 export function resolveStudioHostCanvasInsertionTarget(input: {
   readonly selected: El | null;
+  readonly canvasWidth?: number;
   readonly canvasHeight: number;
   readonly activePageId: string;
   readonly masterEditMode: boolean;
@@ -160,7 +164,7 @@ export function resolveStudioHostCanvasInsertionTarget(input: {
     : null;
   const visible = selectedFrame ? null : input.getVisiblePlacement();
   const target = resolveStudioInsertTarget({
-    documentWidth: CANVAS_W,
+    documentWidth: input.canvasWidth ?? CANVAS_W,
     documentHeight: input.canvasHeight,
     selectedFrame,
     viewport: visible,

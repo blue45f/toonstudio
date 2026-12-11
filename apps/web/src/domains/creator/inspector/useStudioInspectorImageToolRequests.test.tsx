@@ -21,7 +21,7 @@ const target: ImageEl = { id: "art", type: "image", src: "data:original", x: 0, 
 function options(overrides: Partial<StudioInspectorImageToolRequestOptions> = {}): StudioInspectorImageToolRequestOptions {
   return { selected: target, masterEditMode: false, groups: [], reviewLocked: false, collaborationLocked: false,
     readable: true, workAssetReason: null, drawing: false, panelOpen: true, filterAvailable: true,
-    layout: DEFAULT_STUDIO_INSPECTOR_LAYOUT, setTool: vi.fn(), setRightPanelOpen: vi.fn(), changeInspectorLayout: vi.fn(), announce: vi.fn(), ...overrides };
+    layout: DEFAULT_STUDIO_INSPECTOR_LAYOUT, setTool: vi.fn(), setRightPanelOpen: vi.fn(), changeInspectorLayout: vi.fn(), onAnnounce: vi.fn(), ...overrides };
 }
 function FocusTarget() {
   const ref = useStudioImageFillToolFocus<HTMLDivElement>("reference-palette");
@@ -50,9 +50,9 @@ describe("닫힌 이미지 도구 인스펙터 깨우기", () => {
       const [layout, setLayout] = useState(DEFAULT_STUDIO_INSPECTOR_LAYOUT);
       useStudioImageToolInspectorWake((route) => { wake(route); setLayout((value) => ({ ...value, ...route })); setOpen(true); });
       return <>
-        <StudioProductionWorkflowPanel planningDisabled={false} onOpenScenario={vi.fn()} onOpenComposition={vi.fn()}
+        <StudioProductionWorkflowPanel planningDisabled={false} hasSelectedImage={true} onOpenImageInspector={(image) => { const route: StudioInspectorRoute = { primary: "properties", image }; wake(route); setLayout((value) => ({ ...value, ...route })); setOpen(true); }} onOpenScenario={vi.fn()} onOpenComposition={vi.fn()}
           onOpenPose={vi.fn()} onOpenLayerEdit={vi.fn()} onOpenShadingDepth={vi.fn()} onLeavePopover={leave} onAnnounce={announce} />
-        {open ? <Inspector input={options({ layout, changeInspectorLayout: setLayout, announce })} /> : null}
+        {open ? <Inspector input={options({ layout, changeInspectorLayout: setLayout, onAnnounce: announce })} /> : null}
       </>;
     }
     render(<ClosedHost />);
@@ -60,10 +60,10 @@ describe("닫힌 이미지 도구 인스펙터 깨우기", () => {
     fireEvent.click(screen.getByRole("button", { name: /채색$/ }));
     fireEvent.click(screen.getByRole("button", { name: "참조 팔레트로 채색" }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "참조 그림 선택" })));
-    expect(wake).toHaveBeenCalledExactlyOnceWith({ primary: "layers" });
+    expect(wake).toHaveBeenCalledExactlyOnceWith({ primary: "properties", image: "quick" });
     expect(leave).toHaveBeenCalledTimes(1);
     expect(getStudioImageFillToolRequestSnapshot()).toBeNull();
-    expect(announce).toHaveBeenCalledWith(expect.stringContaining("속성 패널을 여는 중"));
+    expect(announce).toHaveBeenCalledWith(expect.stringContaining("그림 도구 패널을 여는 중"));
     expect(announce).toHaveBeenCalledWith(expect.stringContaining("참조 색상 채색을 열었어요"));
   });
   it.each([
@@ -79,7 +79,7 @@ describe("닫힌 이미지 도구 인스펙터 깨우기", () => {
     const view = renderHook(({ value }) => useStudioInspectorImageToolRequests(value), { initialProps: { value: input } });
     expect(getStudioImageFillToolRequestSnapshot()).toBeNull();
     expect(input.changeInspectorLayout).not.toHaveBeenCalled();
-    expect(input.announce).toHaveBeenCalledWith(expect.stringContaining("쓸 수 없어요"));
+    expect(input.onAnnounce).toHaveBeenCalledWith(expect.stringContaining("쓸 수 없어요"));
     view.rerender({ value: options({ changeInspectorLayout: input.changeInspectorLayout }) });
     expect(input.changeInspectorLayout).not.toHaveBeenCalled();
   });
@@ -88,7 +88,7 @@ describe("닫힌 이미지 도구 인스펙터 깨우기", () => {
     const input = options({ selected: null });
     const view = renderHook(({ value }) => useStudioInspectorImageToolRequests(value), { initialProps: { value: input } });
     expect(getStudioImageFillToolRequestSnapshot()?.tool).toBe("auto-color");
-    expect(input.announce).toHaveBeenCalledWith(expect.stringContaining("그림 레이어를 먼저"));
+    expect(input.onAnnounce).toHaveBeenCalledWith(expect.stringContaining("그림 레이어를 먼저"));
     view.rerender({ value: { ...input, selected: target } });
     expect(input.changeInspectorLayout).toHaveBeenLastCalledWith(expect.objectContaining({ primary: "properties", image: "fill" }));
   });

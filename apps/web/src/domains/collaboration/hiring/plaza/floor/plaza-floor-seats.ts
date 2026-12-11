@@ -2,8 +2,10 @@
  * 다른 사람의 자리. 걷는 위치는 서버에 없으므로 사람은 자기 분야 칸의 격자 자리에 앉는다.
  * 토큰·이름표는 배율과 상관없이 화면 크기가 같아서, 격자 간격을 화면 px로 정하고 세계 단위로 바꾼다.
  * 겹침 0은 격자로 보장한다: 같은 칸 안뿐 아니라 옆 칸 자리와도 가로 104px 또는 세로 68px 이상 떨어진다.
+ * 칸 사이 길 위 명소와 겹치는 자리는 쓰지 않는다.
  */
 
+import { dropSeatsUnderLandmarks } from "../avatar/plaza-avatar-catalog";
 import type { PlazaAvailability, PlazaPerson, PlazaZoneId } from "../plaza-types";
 
 import { FLOOR_GUTTER, FLOOR_SIGN_BAND, FLOOR_ZONE_PAD, seatArea } from "./plaza-floor-world";
@@ -98,7 +100,10 @@ export function layoutSeats(
   for (const zone of world.zones) {
     const inZone = people.filter((p) => p.zone === zone.id);
     if (inZone.length === 0) continue;
-    const seats = zoneSeats(world, zone.id, scale);
+    // 명소는 칸 사이 길에 고정이라, 칸 가장자리 자리가 명소 밑으로 들어가면 그 자리만 비운다(칸마다 자리는 남는다).
+    const grid = zoneSeats(world, zone.id, scale);
+    const open = dropSeatsUnderLandmarks(world, scale, grid);
+    const seats = open.length > 0 ? open : grid;
     const ranked = rankFor !== undefined && inZone.some((p) => rankFor(p) !== undefined);
     const sorted = [...inZone].sort((a, b) => {
       if (ranked) {

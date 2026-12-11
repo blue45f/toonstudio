@@ -3,25 +3,21 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
 import { chromium, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { createLogger, createServer } from "vite";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(root, "artifacts/motion-production-browser");
-const origin = "http://127.0.0.1:5197";
 const evidence = { status: "running", scope: "실제 컴포넌트·정본 CSS, 인증·외부 API·미디어 저장소는 모의 경계", screens: [], errors: [], paidRequests: 0 };
 await mkdir(output, { recursive: true });
-const server = spawn(process.execPath, [path.join(root, "node_modules/vite/bin/vite.js"), "--config", "config/vite/vite.motion-production.config.mts"], {
-  cwd: root, env: process.env, stdio: ["ignore", "pipe", "pipe"],
-});
 let serverLog = "";
-let serverReady = false;
-const capture = (chunk) => {
-  const text = String(chunk); serverLog = (serverLog + text).slice(-16000);
-  if (serverLog.includes("Local:") && serverLog.includes("5197")) serverReady = true;
+const logger = createLogger();
+const record = (write) => (message, options) => {
+  serverLog = (serverLog + message + "\n").slice(-16000);
+  write(message, options);
 };
-server.stdout.on("data", capture); server.stderr.on("data", capture);
+let server;
 let browser;
 
 async function checkScreen(page, name) {
@@ -53,12 +49,16 @@ async function checkScreen(page, name) {
 }
 
 try {
-  const deadline = Date.now() + 45_000;
-  while (!serverReady) {
-    if (server.exitCode !== null) throw new Error("검증 서버를 실행하지 못했어요. 포트 5197과 Vite 의존성을 확인해 주세요.\n" + serverLog);
-    if (Date.now() > deadline) throw new Error("검증 서버가 준비되지 않았어요. Vite 로그와 의존성을 확인해 주세요.\n" + serverLog);
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  }
+  server = await createServer({
+    configFile: path.join(root, "config/vite/vite.motion-production.config.mts"),
+    customLogger: { ...logger, info: record(logger.info), warn: record(logger.warn), warnOnce: record(logger.warnOnce), error: record(logger.error) },
+    server: { host: "127.0.0.1", port: 0, strictPort: true, watch: null, hmr: false },
+  });
+  await server.listen();
+  const address = server.httpServer?.address();
+  assert.ok(address && typeof address !== "string", "미디어 제작 검증 서버의 주소를 확인하지 못했습니다.");
+  const origin = `http://127.0.0.1:${address.port}`;
+  serverLog += `미디어 제작 검증 서버: ${origin}\n`;
   browser = await chromium.launch({ headless: true });
   for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
     const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
@@ -142,7 +142,7 @@ try {
   console.error("미디어 제작 브라우저 검증이 완료되지 않았어요. artifacts/motion-production-browser/report.json을 확인한 뒤 pnpm exec playwright install chromium --with-deps 및 이 스크립트를 다시 실행하세요.");
 } finally {
   await browser?.close();
-  server.kill("SIGTERM");
+  await server?.close();
   await writeFile(path.join(output, "report.json"), JSON.stringify(evidence, null, 2) + "\n");
   await writeFile(path.join(output, "server.log"), serverLog);
 }

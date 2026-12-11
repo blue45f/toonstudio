@@ -8,6 +8,7 @@ import {
   type DecodedLayeredPsdDocument,
   type DecodedLayeredPsdLayer,
   type LayeredPsdBlendMode,
+  type LayeredPsdDecodeOptions,
   type LayeredPsdNodeInput,
 } from "./layered-psd-types";
 
@@ -444,7 +445,8 @@ function decodeComposite(
 }
 
 export function decodeLayeredPsdOrPsb(
-  bytes: Uint8Array
+  bytes: Uint8Array,
+  options: LayeredPsdDecodeOptions = {},
 ): DecodedLayeredPsdDocument {
   if (
     !(bytes instanceof Uint8Array) ||
@@ -553,6 +555,12 @@ export function decodeLayeredPsdOrPsb(
     if (kind === "folder") folders.push(id);
   }
   if (folders.length !== 0) invalid("폴더를 닫는 구획이 없어요.");
+  options.beforePixelAllocation?.({
+    rasterBytes: rasterPixels * 4,
+    compositeBytes: canvasWidth * canvasHeight * 4,
+    largestRasterBytes: records.reduce((largest, record) => Math.max(largest,
+      record.divider === 0 ? record.width * record.height * 4 : 0), 0),
+  });
   for (let i = 0; i < records.length; i += 1) {
     const record = records[i]!;
     const index = layerByRecord.get(i);

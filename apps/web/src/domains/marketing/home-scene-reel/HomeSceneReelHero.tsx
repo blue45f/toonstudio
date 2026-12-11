@@ -1,6 +1,6 @@
-import { ArrowRight, FileOutput, MessageSquare, NotebookPen, Pause, PenLine, Play } from "lucide-react";
-import { useId, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent } from "react";
+import { ArrowRight, Pause, Play } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
 
 import { useStudioQuickStartLink } from "@/domains/creator/public/studio-quick-start";
 import { useAtelierMotion } from "@/shared/components/site-experience/use-atelier-motion";
@@ -10,44 +10,97 @@ import Link from "@/shared/navigation/router-link";
 
 import { HomeNowCard } from "../HomeNowCard";
 import { HomeQuickDrawBlockedNotice } from "../home-quick-draw/HomeQuickDrawBlockedNotice";
-import { HOME_SCENE_REEL_SCENE_MS, HOME_SCENE_REEL_SCENES } from "./home-scene-reel-content";
+import {
+  HOME_SCENE_REEL_FIRST_STROKE_KEY,
+  HOME_SCENE_REEL_ONCE_MS,
+  HOME_SCENE_REEL_SCENE_MS,
+  HOME_SCENE_REEL_SCENES,
+} from "./home-scene-reel-content";
 import { HomeSceneStage } from "./HomeSceneStage";
 import "./home-scene-reel.css";
 
-const REEL_STYLE: CSSProperties & Record<`--${string}`, string> = {
-  "--home-reel-scene-ms": `${HOME_SCENE_REEL_SCENE_MS}ms`,
-};
-
 /** 스크립트가 늦게 뜨거나 새 탭으로 열 때 주 행동이 가는 곳. */
 const START_FALLBACK_HREF = "/create";
-const SCENE_ICONS = { draw: PenLine, panel: MessageSquare, story: NotebookPen, finish: FileOutput } as const;
 
-/** 홈 첫 화면은 원고의 끝 그림으로 시작한다. 재생을 선택한 경우에만 장면이 이어진다. */
+/**
+ * still: 끝 그림에 서 있다. once: 지금 장면을 한 번 그리고 끝 그림에서 멈춘다(다음 장면으로 넘어가지 않는다).
+ * playing: 방문자가 재생을 눌러 장면이 차례로 돈다. paused: 재생 중에 멈췄다.
+ */
+type ReelPlayback = "still" | "once" | "playing" | "paused";
+
+function firstStrokeSeen(): boolean {
+  try {
+    return typeof sessionStorage !== "undefined" && sessionStorage.getItem(HOME_SCENE_REEL_FIRST_STROKE_KEY) === "1";
+  } catch {
+    // 저장소를 막은 브라우저: 매번 첫 방문처럼 굴면 반복이 되므로 그리지 않는다.
+    return true;
+  }
+}
+
+function rememberFirstStroke() {
+  try {
+    sessionStorage.setItem(HOME_SCENE_REEL_FIRST_STROKE_KEY, "1");
+  } catch {
+    // 기록하지 못해도 이번 화면에서는 한 번만 그린다.
+  }
+}
+
+/**
+ * 홈 첫 화면. 처음 온 세션에는 펜이 1장면을 한 번 긋고 끝 그림에서 멈춘다(모션 허용·데이터 절약 아님·화면 안일 때).
+ * 그 뒤 장면이 이어지는 것은 방문자가 재생을 누를 때뿐이다.
+ */
 export function HomeSceneReelHero() {
   const bi = useBilingualLocalizer("domains.marketing.ReferenceCreatorDashboard");
   // 주 행동은 탭 한 번에 새 웹툰 원고를 만들어 캔버스로 간다(마법사를 거치지 않는다).
   const quickDraw = useStudioQuickStartLink("webtoon");
   const quickDrawNoticeId = useId();
-  const { hostRef, running, motionAllowed } = useAtelierMotion({ honorDefaultCalm: false });
+  const { hostRef, running, motionAllowed, saveData } = useAtelierMotion({ honorDefaultCalm: false });
   const stageTilt = usePointerTilt<HTMLElement>({
     maxTilt: 3.5,
     disabled: !motionAllowed,
     perspectivePx: 1120,
-    enableSpecularRim: true,
+    enableSpecularRim: false,
   });
-  const [playback, setPlayback] = useState<"still" | "playing" | "paused">("still");
+  const [playback, setPlayback] = useState<ReelPlayback>(() => (motionAllowed && !saveData && !firstStrokeSeen() ? "once" : "still"));
   const reelAuto = motionAllowed && playback !== "still";
-  const reelRunning = running && playback === "playing";
+  const reelRunning = running && (playback === "playing" || playback === "once");
   const [index, setIndex] = useState(0);
+  // 포인터로 고른 장면은 잠깐 겹쳐 바꾸고, 방향키·Enter로 고른 장면은 바로 바꾼다.
+  const [sceneSwap, setSceneSwap] = useState<"fade" | "cut">("cut");
   const scenesRef = useRef<HTMLDivElement | null>(null);
   // 장면 막대 네 칸은 Tab 한 번에 지나가고 안에서는 방향키로 옮긴다. 초점이 밖에 있을 때는 지금 장면이 정지점이다.
   const [sceneFocusIndex, setSceneFocusIndex] = useState<number | null>(null);
   const sceneCount = HOME_SCENE_REEL_SCENES.length;
   const scene = HOME_SCENE_REEL_SCENES[index] ?? HOME_SCENE_REEL_SCENES[0];
+  const firstStroke = playback === "once" && index === 0 && sceneSwap === "cut";
 
-  const goToScene = (nextIndex: number) => {
-    if (nextIndex === index) return;
-    setIndex(nextIndex);
+  useEffect(() => {
+    if (playback === "once" && reelRunning) rememberFirstStroke();
+  }, [playback, reelRunning]);
+
+  const reelStyle: CSSProperties & Record<`--${string}`, string> = {
+    "--home-reel-scene-ms": `${playback === "once" ? HOME_SCENE_REEL_ONCE_MS : HOME_SCENE_REEL_SCENE_MS}ms`,
+  };
+
+  const chooseScene = (nextIndex: number, event: MouseEvent<HTMLButtonElement>) => {
+    // detail 0은 키보드(Enter·Space)로 누른 것이다. 키보드로 시작한 동작은 움직임 없이 바로 바꾼다.
+    const byPointer = event.detail > 0;
+    setSceneSwap(byPointer && motionAllowed ? "fade" : "cut");
+    // 포인터로 고른 장면은 그 장면을 한 번 그려 보여 준다(자동 재생 중이면 그대로 이어서 돈다).
+    if (byPointer && motionAllowed && playback !== "playing") setPlayback("once");
+    if (!byPointer && playback === "once") setPlayback("still");
+    if (nextIndex !== index) setIndex(nextIndex);
+  };
+
+  const finishSceneProgress = () => {
+    if (playback === "once") {
+      setPlayback("still");
+      return;
+    }
+    if (reelRunning) {
+      setSceneSwap("cut");
+      setIndex((index + 1) % sceneCount);
+    }
   };
 
   const moveSceneFocus = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -72,11 +125,19 @@ export function HomeSceneReelHero() {
         aria-labelledby="creator-hero-title"
         data-reel-running={reelRunning ? "true" : "false"}
         data-reel-auto={reelAuto ? "true" : "false"}
+        data-reel-playback={playback}
         data-reel-scene={scene.id}
-        style={REEL_STYLE}
+        data-scene-swap={sceneSwap}
+        data-first-stroke={firstStroke ? "true" : undefined}
+        style={reelStyle}
       >
         <div className="home-reel__stage" aria-hidden="true">
-          <HomeSceneStage sceneId={scene.id} preload={reelAuto} />
+          <HomeSceneStage
+            sceneId={scene.id}
+            preload={playback === "playing"}
+            swap={sceneSwap}
+            dialogue={{ go: bi("좋아, 간다!", "Here we go!"), here: bi("여기야!", "Over here!") }}
+          />
         </div>
 
         <div className="home-reel__rail">
@@ -92,7 +153,6 @@ export function HomeSceneReelHero() {
             }}
           >
             {HOME_SCENE_REEL_SCENES.map((item, itemIndex) => {
-              const Icon = SCENE_ICONS[item.id];
               const state = itemIndex < index ? "done" : itemIndex === index ? "active" : "todo";
               return (
                 <button
@@ -104,17 +164,14 @@ export function HomeSceneReelHero() {
                   aria-current={state === "active" ? "true" : undefined}
                   tabIndex={itemIndex === (sceneFocusIndex ?? index) ? 0 : -1}
                   onFocus={() => setSceneFocusIndex(itemIndex)}
-                  onClick={() => goToScene(itemIndex)}
+                  onClick={(event) => chooseScene(itemIndex, event)}
                 >
+                  <span className="home-reel__label">{bi(item.label.ko, item.label.en)}</span>
                   <span className="home-reel__bar" aria-hidden="true">
                     <span
                       className="home-reel__fill"
-                      onAnimationEnd={state === "active" && reelRunning ? () => goToScene((index + 1) % sceneCount) : undefined}
+                      onAnimationEnd={state === "active" && reelAuto ? finishSceneProgress : undefined}
                     />
-                  </span>
-                  <span className="home-reel__label">
-                    <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
-                    <span>{bi(item.label.ko, item.label.en)}</span>
                   </span>
                 </button>
               );
@@ -126,7 +183,10 @@ export function HomeSceneReelHero() {
               className="home-reel__pause min-h-11 min-w-11"
               aria-pressed={playback === "playing"}
               aria-label={bi("장면 자동 재생", "Autoplay scenes")}
-              onClick={() => setPlayback((value) => value === "playing" ? "paused" : "playing")}
+              onClick={() => {
+                setSceneSwap("cut");
+                setPlayback((value) => value === "playing" ? "paused" : "playing");
+              }}
             >
               {playback === "playing" ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
             </button>
@@ -134,13 +194,8 @@ export function HomeSceneReelHero() {
         </div>
 
         <div className="home-reel__copy">
-          <p data-testid="home-hero-identity-pill" className="home-reel__identity-eyebrow">
-            {bi(
-              "툰스튜디오 · 웹툰 원고 · 3D 배경 · 실시간 팀 협업",
-              "ToonStudio · Webtoon Drawing, 3D Stage & Team Hub",
-            )}
-          </p>
-          <h1 id="creator-hero-title" className="home-reel__title">
+          {/* 라틴 문자 제목은 한글보다 글자 폭이 넓어 두 줄을 지키도록 크기를 따로 잡는다(CSS data-script). */}
+          <h1 id="creator-hero-title" className="home-reel__title" data-script={bi("hangul", "latin")}>
             <span className="home-reel__line"><span>{bi("웹툰의 첫 컷부터,", "Make your webtoon,")}</span></span>
             <span className="home-reel__line home-reel__line--accent"><span>{bi("내보내기까지.", "from sketch to export.")}</span></span>
           </h1>
@@ -148,7 +203,7 @@ export function HomeSceneReelHero() {
           <div className="home-reel__actions">
             <HomeNowCard />
             <Link
-              className="home-reel__start fx-sheen min-h-11"
+              className="home-reel__start min-h-11"
               href={START_FALLBACK_HREF}
               prefetch={false}
               aria-busy={quickDraw.state === "starting" ? true : undefined}
@@ -158,7 +213,13 @@ export function HomeSceneReelHero() {
               onFocus={quickDraw.warm}
               onTouchStart={quickDraw.warm}
             >
-              {bi("바로 그리기", "Start drawing")}
+              <span className="home-reel__start-label">
+                {bi("바로 그리기", "Start drawing")}
+                {/* 첫 획의 꼬리가 여기서 밑줄로 멈춘다(장식). */}
+                <svg className="home-reel__start-ink" viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                  <path d="M2 5.2C26 3.4 58 3 86 3.8C98 4.2 109 4.9 118 5.6" pathLength="1" />
+                </svg>
+              </span>
               <ArrowRight size={20} strokeWidth={2.4} aria-hidden="true" />
             </Link>
             <Link className="home-reel__browse min-h-11" href="/discover">

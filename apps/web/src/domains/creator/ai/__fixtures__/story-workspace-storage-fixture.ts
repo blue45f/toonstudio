@@ -1,7 +1,21 @@
 import { vi } from "vitest";
 import type { StudioKeyValueListOptions } from "../../storage/studio-local-conditional-writes";
 import { createStoryWorkspaceStorage, STORY_WORKSPACE_NAMESPACE } from "../story-workspace-storage";
-import { storyWorkspaceStorageKey, type StoryWorkspaceDocument } from "../story-workspace-document";
+import { createStoryWorkspaceDocument, storyWorkspaceStorageKey, type StoryWorkspaceDocument } from "../story-workspace-document";
+
+/** 저장·닫기·서버 인계가 비공개 기록과 서버 연결을 함께 보존하는지 확인한다. */
+export function createStoryStorageDocument(text: string, actorId = "story-user-a"): StoryWorkspaceDocument {
+  const document = createStoryWorkspaceDocument(text);
+  return {
+    ...document, title: "보존할 이야기", bodyRevision: 3, generatedBasisRevision: 2,
+    prompt: "비공개 질문", generatedText: "현재 본문 이전의 답변",
+    cover: { kind: "stored", source: `/api/creator/works/work-a/media/cover/${"a".repeat(64)}`, workId: "work-a", altText: "표지 설명" },
+    conversation: [{ id: "question-a", intent: "question", prompt: "이 인물의 동기는?", response: "비공개 답변", basisRevision: 2, createdAt: document.updatedAt }],
+    revisions: [{ id: "revision-a", body: "이전 본문", reason: "manual", createdAt: document.updatedAt }],
+    cloudBinding: { actorId, workId: "work-a", revision: 7 },
+    remixSource: { workId: "original-work", title: "원작", authorId: "original-author", authorName: "원작자" },
+  };
+}
 
 export function storyTestKey(scope: string): string {
   const key = storyWorkspaceStorageKey(scope);

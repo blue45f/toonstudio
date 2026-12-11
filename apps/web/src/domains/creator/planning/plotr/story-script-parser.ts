@@ -79,6 +79,10 @@ function parseBucket(lines: readonly string[], index: number, number?: number): 
   return { ...(number !== undefined ? { number } : {}), actionParts, dialogues, source: lines.join("\n") };
 }
 
+export function parseStoryScriptCutBody(source: string): StoryScriptBucket {
+  return parseBucket(source.split("\n"), 0);
+}
+
 /** 열린 여러 줄 대사 안의 컷 표기는 원문으로 남기고 실제 경계만 한 번 읽는다. */
 export function scanStoryScript(script: string): StoryScriptBucket[] | null {
   const entries: { lines: string[]; number?: number }[] = [];

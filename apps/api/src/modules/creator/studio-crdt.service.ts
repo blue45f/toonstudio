@@ -1,3 +1,4 @@
+import { studioAuthoringCrdtRequiredReaders } from "./studio-authoring-reader";
 import { StudioBg3dBundleService } from "./studio-bg3d-bundle.service";
 import { STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
 import { assertStudioCrdtBg3dBundleAdmission, snapshotStudioCrdtBg3dBundles, STUDIO_BG3D_BUNDLE_REVISIONS_ROOT } from "./studio-crdt-bg3d-bundle";
@@ -8,14 +9,12 @@ import { StudioCrdtInvalidPayloadError, StudioCrdtUpdateIdConflictError, StudioC
 import type { StudioCrdtServiceOptions, StudioCrdtSyncResult, StudioCrdtBinarySyncResult, StudioCrdtApplyUpdateInput, StudioCrdtApplyBinaryUpdateInput, StudioCrdtApplyUpdateResult, StudioCrdtApplyBinaryUpdateResult } from "./studio-crdt-service-contracts";
 import { randomUUID } from "node:crypto";
 import { assertStudioLegacyPigmentArchiveCrdtAdmission } from "./studio-legacy-pigment-archive-crdt-admission";
-
 import { Inject, Injectable, Logger, OnModuleDestroy, Optional } from "@nestjs/common";
 import { fromUint8Array, toUint8Array } from "js-base64";
 import * as Y from "yjs";
 import { admitStudioScopedCrdtProbe, type StudioScopedCrdtProbeAdmission } from "./studio-scoped-crdt-write";
 import { StudioScopedWriteDeniedError, type StudioScopedWriteEffectAdmission } from "./studio-scoped-write-effects";
 import { studioScopedRequiresEffectAdmission, type StudioScopedAuthorization } from "./studio-scoped-write-store";
-
 import {
   STUDIO_CRDT_RASTER_OPERATIONS_ROOT,
   appendedStudioCrdtRasterAssetReferences,
@@ -29,7 +28,6 @@ import {
 import {
   STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK,
 } from "@toonstudio/contracts/studio-work-asset-contract";
-
 import {
   STUDIO_CRDT_CLUSTER_LOAD_REPOSITORY,
   type StudioCrdtClusterLoadRepository,
@@ -418,7 +416,7 @@ export class StudioCrdtService implements OnModuleDestroy {
     if (refs && !required.includes(STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY)
       && [...refs.values()].some(raw => JSON.parse(raw).version === 2)) required.push(STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY);
     if (hasStudioPreservedDrawReaderCrdt(doc)) required.push(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY);
-    return required;
+    return [...new Set([...required, ...studioAuthoringCrdtRequiredReaders(doc)])];
   }
 
   async sync(workId: string, stateVectorBase64?: string | null, readerCapabilities: readonly string[] = []): Promise<StudioCrdtSyncResult> {
@@ -839,6 +837,8 @@ export class StudioCrdtService implements OnModuleDestroy {
         && !readerCapabilities.includes(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY)) {
         throw new StudioBg3dReaderUpgradeRequiredError([STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY]);
       }
+      const authoringReaders = studioAuthoringCrdtRequiredReaders(probe);
+      if (authoringReaders.some((feature) => !readerCapabilities.includes(feature))) throw new StudioBg3dReaderUpgradeRequiredError(authoringReaders);
       await assertStudioLegacyPigmentArchiveCrdtAdmission({ workId, baseline, before: doc, after: probe, transaction });
       if (!preservesStudioCrdtDeletionRoots(deletionRootsBefore, probe)) {
         throw new StudioCrdtInvalidPayloadError(

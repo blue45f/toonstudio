@@ -19,6 +19,8 @@ export interface PageState {
   elements: El[];
   bg: string;
   bgGrad: string[] | null;
+  /** 미설정 레거시 페이지는 기존 720px 폭을 사용한다. */
+  canvasW?: number;
   canvasH: number;
   /**
    * Document paper sheet for brush granulation (kind + seed).

@@ -1,5 +1,5 @@
+import { isStudioCanvasWidth, isStudioFramePolygonPoints, parseStudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
 import * as Y from "yjs";
-
 import {
   STUDIO_BRUSH_ENGINE_PROGRAM_STROKE_VERSION,
   hasValidStudioBrushEngineProgramExtension,
@@ -20,7 +20,6 @@ import {
   hasValidStudioBundleSceneCredit,
   studioWorkAssetReferenceKey,
 } from "@toonstudio/contracts/studio-work-asset-contract";
-
 import { hasValidStudioCrdtBg3dBundleRoots } from "./studio-crdt-bg3d-shape";
 import { isBoundedStudioCrdtId } from "./studio-crdt-identifiers";
 import { hasValidStudioPsdElementMetadata } from "./studio-crdt-psd-metadata";
@@ -67,7 +66,7 @@ import {
 } from "./studio-crdt-root-schema-primitives";
 import {
   STUDIO_CRDT_REQUIRED_SCENE_KEYS,
-  STUDIO_CRDT_SCENE_KEYS_BY_TYPE,
+  readStudioCrdtSceneProperties,
   STUDIO_WORK_ASSET_TYPE_SET,
   hasTopologyStudioCrdtReferenceProps,
   hasValidStudioFilterMaskSurfaceReferences,
@@ -164,9 +163,9 @@ export function snapshotStudioWorkAssetReferences(
       !(record instanceof Y.Map) ||
       record.get("type") !== "reference"
     ) continue;
-    const props = readReservedProperties(
+    const props = readStudioCrdtSceneProperties(
       record,
-      STUDIO_CRDT_SCENE_KEYS_BY_TYPE.reference,
+      "reference",
       metadataKeys
     );
     if (!props) continue;
@@ -174,7 +173,7 @@ export function snapshotStudioWorkAssetReferences(
     if (!isValidLegacyStudioCrdtReferenceType(elementType)) continue;
     identities.set(id, elementType);
     if (
-      hasTopologyStudioCrdtReferenceProps(props) || props.bg3dLtBundleReference !== undefined ||
+      hasTopologyStudioCrdtReferenceProps(props) || props.bg3dLtBundleReference !== undefined || props.proceduralSvg !== undefined ||
       !STUDIO_WORK_ASSET_TYPE_SET.has(elementType)
     ) continue;
     const reference = {
@@ -303,7 +302,7 @@ function validateSceneElementRoot(id: string, record: Y.Map<unknown>): boolean {
   ) {
     return false;
   }
-  const props = readReservedProperties(record, STUDIO_CRDT_SCENE_KEYS_BY_TYPE[type], metadataKeys);
+  const props = readStudioCrdtSceneProperties(record, type, metadataKeys);
   if (!props || !hasValidStudioBundleSceneCredit(type, props, record)) return false;
   for (const key of STUDIO_CRDT_REQUIRED_SCENE_KEYS[type]) {
     if (!(key in props)) return false;
@@ -407,13 +406,14 @@ function validateSceneElementRoot(id: string, record: Y.Map<unknown>): boolean {
     "lineCount" in props &&
     (!Number.isInteger(props.lineCount) || (props.lineCount as number) < 1)
   ) return false;
+  if ("editableFrame" in props && (type !== "frame" || !parseStudioEditableFrameSource(props.editableFrame) || !isStudioFramePolygonPoints(props.points))) return false;
   for (const key of ["points", "customShapePoints"] as const) {
     if (!(key in props)) continue;
     const values = props[key];
     if (
       !Array.isArray(values) ||
       values.length % 2 !== 0 ||
-      (key === "points" ? values.length !== 8 : values.length < 6) ||
+      (key === "points" ? !isStudioFramePolygonPoints(values) : values.length < 6) ||
       values.some(
         (value) =>
           typeof value !== "number" ||
@@ -437,7 +437,7 @@ function validatePageRoot(id: string, record: Y.Map<unknown>): boolean {
   }
   const props = readReservedProperties(record, STUDIO_CRDT_PAGE_KEYS, metadataKeys);
   if (!props || !boundedString(props.bg, 512)) return false;
-  if (!finiteNumberInRange(props.canvasH, 1, STUDIO_CRDT_MAX_COORDINATE)) return false;
+  if (!finiteNumberInRange(props.canvasH, 1, STUDIO_CRDT_MAX_COORDINATE) || ("canvasW" in props && !isStudioCanvasWidth(props.canvasW))) return false;
   if (
     props.bgGrad !== null &&
     (!Array.isArray(props.bgGrad) ||

@@ -6,7 +6,7 @@ import {
   Mountain,
   Compass,
   UserRound,
-  WandSparkles,
+  ImagePlus,
   type LucideIcon,
 } from "lucide-react";
 import { useId, type KeyboardEvent } from "react";
@@ -46,7 +46,7 @@ const CANVAS_START_ACTIONS: readonly CanvasStartAction[] = [
   { mode: "character", labelKo: "캐릭터 배치", labelEn: "Place characters", descriptionKo: "3D 캐릭터, 표정, 포즈", descriptionEn: "3D characters, expression & pose", icon: UserRound, accent: "pink" },
   { mode: "background", labelKo: "배경 만들기", labelEn: "Backgrounds", descriptionKo: "장면, 원근, 3D 배경", descriptionEn: "Scene, perspective, 3D", icon: Mountain, accent: "cyan" },
   { mode: "assets", labelKo: "소재 불러오기", labelEn: "Add assets", descriptionKo: "소재와 참고 이미지", descriptionEn: "Materials & references", icon: ImageIcon, accent: "amber" },
-  { mode: "ai", labelKo: "AI 첫 장면", labelEn: "AI first scene", descriptionKo: "구도와 연출 제안", descriptionEn: "Composition ideas", icon: WandSparkles, accent: "aurora" },
+  { mode: "ai", labelKo: "AI 첫 장면", labelEn: "AI first scene", descriptionKo: "구도와 연출 제안", descriptionEn: "Composition ideas", icon: ImagePlus, accent: "aurora" },
 ] as const;
 
 const CANVAS_SCENE_PRESETS: readonly CanvasScenePreset[] = [

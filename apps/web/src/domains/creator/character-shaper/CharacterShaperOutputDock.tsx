@@ -21,15 +21,21 @@ import { useCharacterShaperOutputSettings } from "./character-shaper-session-set
 import { roundExportSize } from "../vrm/studio-vrm-poser-helpers";
 import { encodeStudioVrmCapturePngBlob, captureStudioVrmRgbaCooperatively } from "../vrm/studio-vrm-raster-capture";
 
-import { characterFrameRect, characterFramedExportSize, createCharacterFramedCamera, DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./character-shaper-framing";
+import { createCharacterFramedCamera, DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./character-shaper-framing";
+import {
+  characterOutputFrameVisible, characterOutputSizeIssue, characterOutputUsesWholeViewport, planCharacterOutputCapture, readCharacterViewportPixels,
+} from "./character-output-size";
 import { CharacterShaperFramingControls } from "./CharacterShaperFramingControls";
+import { CharacterOutputSizeControls } from "./CharacterOutputSizeControls";
+import { useCharacterOutputSizeIssueText } from "./use-character-output-size-issue";
+import { readEditableCutFrame } from "../vrm/studio-vrm-linked-cut-frame";
 import { CharacterShaperProjectFileActions, CharacterShaperProjectFileStatus } from "./CharacterSculptProjectFileActions";
-import { acquireCharacterExportSession, CHARACTER_EXPORT_EDGES } from "./character-shaper-export";
+import { acquireCharacterExportSession } from "./character-shaper-export";
 import { resolveCharacterSemanticSceneInputs } from "./character-shaper-psd-scene-inputs";
 import { boundCharacterSemanticCaptureSize, exportCharacterSemanticPsd } from "./character-shaper-semantic-psd";
 import { pushCharacterShaperKeyLayer } from "./character-shaper-ui-model";
 
-import type { CharacterExportEdge, CharacterExportSession } from "./character-shaper-export";
+import type { CharacterExportSession } from "./character-shaper-export";
 import type { CharacterShaperDrawerMode, CharacterShaperOutputDockProps } from "./character-shaper-ui-contract";
 import type { VrmLibraryEntry } from "../vrm/vrm-library";
 import type { ReactNode } from "react";
@@ -182,6 +188,7 @@ export function CharacterShaperOutputDock({
   const helperLeaseRef = useRef<(() => void) | null>(null);
   const { psdOptions, setPsdOptions, exportEdge, setExportEdge } = useCharacterShaperOutputSettings();
   const { createHairLayer: psdHairLayerSplit } = psdOptions;
+  const describeSizeIssue = useCharacterOutputSizeIssueText();
   const sheetRef = useRef<HTMLDivElement>(null);
   const sheetTriggerRef = useRef<HTMLButtonElement>(null);
   const [running, setRunning] = useState<ExportKind | null>(null);
@@ -281,6 +288,8 @@ export function CharacterShaperOutputDock({
     setNotice({ tone: "bad", text, detail });
   };
 
+  const readViewportPixels = () => readCharacterViewportPixels(h.captureRef?.current?.gl?.domElement);
+
   const readCapture = (): { gl: unknown; scene: unknown; camera: unknown } | null => {
     const capture = h.captureRef?.current ?? null;
     if (!capture || !capture.gl || !capture.scene || !capture.camera) return null;
@@ -293,6 +302,9 @@ export function CharacterShaperOutputDock({
 
   const runExport = (kind: ExportKind) => {
     if (exportBlocked || exportRef.current !== null) return;
+    // 정확한 픽셀 크기가 형식 한도를 넘으면 줄이지 않고 이유를 알린다.
+    const sizeIssue = kind === "png" || kind === "psd" ? characterOutputSizeIssue(framing, kind) : null;
+    if (sizeIssue) { fail(describeSizeIssue(sizeIssue)); return; }
     const capture = readCapture();
     if (!capture) { fail(t("studio.r3c04Status.shaper.outputDock.captureNotReady", "캡처할 3D 장면이 아직 준비되지 않았어요.")); return; }
     if (!h.vrm) { fail(t("studio.r3c04Status.shaper.outputDock.noCharacter", "내보낼 캐릭터가 없어요.")); return; }
@@ -326,18 +338,17 @@ export function CharacterShaperOutputDock({
         const sourceCamera = capture.camera as ThreeCamera;
         const gl = capture.gl as { domElement: HTMLCanvasElement };
         const canvasRect = gl.domElement.getBoundingClientRect();
-        const display = framing.aspect === "viewport" ? roundExportSize(gl.domElement) : {
+        const display = characterOutputUsesWholeViewport(framing) ? roundExportSize(gl.domElement) : {
           width: canvasRect.width || gl.domElement.width,
           height: canvasRect.height || gl.domElement.height,
         };
-        const framed = framing.aspect === "viewport"
+        const plan = planCharacterOutputCapture({ display, framing, edge: exportEdge });
+        const framed = plan.rect === null
           ? { camera: sourceCamera.clone?.() ?? sourceCamera, screenOutlineScale: 1 }
-          : createCharacterFramedCamera(
-            sourceCamera, characterFrameRect(display.width, display.height, framing.aspect),
-          );
+          : createCharacterFramedCamera(sourceCamera, plan.rect);
         const exportCamera = framed.camera;
-        const requested = characterFramedExportSize(display.width, display.height, exportEdge, framing.aspect);
-        const size = kind === "psd" ? boundCharacterSemanticCaptureSize(requested.width, requested.height) : requested;
+        // 정확한 픽셀은 위에서 한도를 검사했으니 그대로 쓰고, 긴 변 기준만 기존처럼 PSD 한도 안으로 줄인다.
+        const size = kind === "psd" && !plan.exact ? boundCharacterSemanticCaptureSize(plan.size.width, plan.size.height) : plan.size;
         releaseHelpers = h.acquireVrmCaptureHelperLease({ subjectOnly: kind !== "png" || transparent });
         helperLeaseRef.current = releaseHelpers ?? null;
         let blob: Blob;
@@ -571,15 +582,12 @@ export function CharacterShaperOutputDock({
 
   const exportSettings = (
     <div className="min-w-0 space-y-1">
-    {onFramingChange ? <CharacterShaperFramingControls value={framing} onChange={onFramingChange} disabled={exportBlocked} /> : null}
+    {onFramingChange ? <CharacterShaperFramingControls value={framing} onChange={onFramingChange} disabled={exportBlocked}
+      readViewportRatio={() => { const viewport = readViewportPixels(); return viewport ? viewport.width / viewport.height : null; }} /> : null}
     <div role="group" aria-label="파일 내보내기 설정" className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pb-1.5 text-xs font-semibold text-fg-2">
-      <span className="shrink-0">파일 긴 변</span>
-      <select aria-label="파일 내보내기 해상도" value={exportEdge} disabled={exportBlocked}
-        onChange={(event) => setExportEdge(Number(event.currentTarget.value) as CharacterExportEdge)}
-        className={cn("min-h-11 shrink-0 rounded-lg border border-line bg-panel px-2 text-fg disabled:opacity-45", STUDIO_FOCUS_RING)}>
-        {CHARACTER_EXPORT_EDGES.map((edge) => <option key={edge} value={edge}>{edge} px</option>)}
-      </select>
-      <span data-character-export-size-help="true" className={cn("min-w-0 text-fg-3", compact && "basis-full")}>{framing.aspect === "viewport" ? "화면 비율 유지" : "가이드 안쪽을 잘라 저장"} · PSD 최대 2048 px</span>
+      <CharacterOutputSizeControls framing={framing} onFramingChange={onFramingChange} exportEdge={exportEdge}
+        onExportEdgeChange={setExportEdge} disabled={exportBlocked} compact={compact} readViewportPixels={readViewportPixels}
+        linkedCutPixels={readEditableCutFrame(h.initialScene, h.initialDataUrl)?.pixels ?? null} />
       <button type="button" className={BUTTON} disabled={exportBlocked} onClick={() => runExport("sheet4")} title="현재 방향을 기준으로 90°씩 회전 · 동일 축척 · 방향별 768×1024 · 체커보드 배경">4방향 설정화</button>
       <button type="button" className={BUTTON} disabled={exportBlocked} onClick={() => runExport("sheet8")} title="현재 방향을 기준으로 45°씩 회전 · 동일 축척 · 방향별 768×1024 · 체커보드 배경">8방향 설정화</button>
       <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 text-xs font-semibold text-fg-2">
@@ -595,7 +603,7 @@ export function CharacterShaperOutputDock({
         머리카락 그룹 분리 (선 · 음영 · 밑색)
       </label>
     </div>
-    {framing.aspect !== "viewport" ? <p className="text-xs text-fg-3">{fileTarget
+    {characterOutputFrameVisible(framing) ? <p className="text-xs text-fg-3">{fileTarget
       ? "가이드는 파일에 포함되지 않아요."
       : "가이드는 파일에 포함되지 않아요. 캔버스에 추가는 현재 화면 전체를 사용해요."}</p> : null}
     </div>
@@ -717,7 +725,10 @@ export function CharacterShaperOutputDock({
 
       {projectFile ? <CharacterShaperProjectFileStatus control={projectFile} showBubble={!sheetOpen && statusLine === null} /> : null}
       {statusLine ? (
-        <div className="absolute inset-x-2 bottom-full z-30 mb-2 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel/95 px-3 py-2 shadow-lg">
+        <div className={cn(
+          "absolute inset-x-2 bottom-full z-30 mb-2 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel/95 px-3 py-2 shadow-lg",
+          !exportBusy && !standaloneHandoffReady && "pointer-events-none",
+        )}>
           {/* Export feedback must not resize the camera between successive PNG/PSD captures. */}
           <p
             role="status"

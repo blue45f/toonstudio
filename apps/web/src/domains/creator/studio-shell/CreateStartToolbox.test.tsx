@@ -58,10 +58,10 @@ beforeEach(() => useI18n.setState({ lang: "ko" }));
 afterEach(cleanup);
 
 describe("CreateStartToolbox", () => {
-  it("기본 화면에는 도구 하나만 두고 바로가기·가이드·입력 도구를 열기 전까지 마운트하지 않는다", () => {
+  it("기본 화면에는 접힌 '다른 도구로 시작' 하나만 두고 바로가기·가이드·입력 도구를 열기 전까지 마운트하지 않는다", () => {
     render(tree());
     expect(disclosure("create-start-toolbox").open).toBe(false);
-    expect(screen.getByText("도구")).toBeTruthy();
+    expect(screen.getByText("다른 도구로 시작")).toBeTruthy();
     expect(screen.queryByRole("navigation")).toBeNull();
     expect(screen.queryByTestId("create-atelier-disclosure")).toBeNull();
     expect(screen.queryByLabelText("가이드 메모")).toBeNull();

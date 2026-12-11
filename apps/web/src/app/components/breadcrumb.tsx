@@ -1,10 +1,11 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, House } from "lucide-react";
 import { type ReactElement, type ReactNode } from "react";
 
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
 const bi = (ko: string, en: string) =>
@@ -27,6 +28,10 @@ interface AppBreadcrumbProps {
 
 /**
  * 앱 공용 브레드크럼. 도메인 페이지마다 따로 만들지 않고 이 컴포넌트를 재사용한다.
+ *
+ * 첫 링크는 터치 칸(44px)을 유지한 채 내용 시작점이 감싸개의 왼쪽 선에 오도록 안쪽 여백만큼
+ * 왼쪽으로 당긴다 — 그래서 감싸개가 본문과 같은 폭·여백이면 `홈`과 페이지 제목이 한 세로선에 선다.
+ * 홈 링크는 집 아이콘을 앞에 둬 짧은 낱말이 44px 칸 안에서 뒤쪽에 빈칸을 남기지 않게 한다.
  *
  * 라우트 그룹 파일에서 `withRouteBreadcrumb(trail, element)`으로 감싸면 도메인
  * 페이지를 수정하지 않고 2뎁스 이상 페이지에 시범 적용할 수 있다.
@@ -52,8 +57,13 @@ export function AppBreadcrumb({ items, ariaLabel }: AppBreadcrumbProps) {
               ) : (
                 <Link
                   href={item.href}
-                  className="inline-flex min-h-11 min-w-11 max-w-56 items-center justify-center truncate rounded-md px-2 text-fg-2 transition-[background-color,color] duration-[180ms] hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                  data-breadcrumb-lead={index === 0 ? "" : undefined}
+                  className={cn(
+                    "inline-flex min-h-11 min-w-11 max-w-56 items-center truncate rounded-md px-2 text-fg-2 transition-[background-color,color] duration-[180ms] hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none",
+                    index === 0 ? "-ml-2 justify-start" : "justify-center",
+                  )}
                 >
+                  {index === 0 && item.href === "/" ? <House size={14} aria-hidden="true" className="mr-1 shrink-0" /> : null}
                   {label}
                 </Link>
               )}
@@ -81,7 +91,11 @@ export function withRouteBreadcrumb(
   if (trail.length === 0) return <>{element}</>;
   return (
     <>
-      <div className="mx-auto w-full max-w-[1180px] px-4 pt-4 sm:px-6">
+      {/* 본문 컨테이너([data-page-container])와 같은 폭·여백 — 빵부스러기가 본문 세로선에 선다. */}
+      <div
+        data-route-breadcrumb=""
+        className="mx-auto box-border w-full max-w-[var(--site-content-max,82.5rem)] pt-4 pl-[max(var(--site-page-gutter,1rem),env(safe-area-inset-left))] pr-[max(var(--site-page-gutter,1rem),env(safe-area-inset-right))]"
+      >
         <AppBreadcrumb items={trail} />
       </div>
       {element}

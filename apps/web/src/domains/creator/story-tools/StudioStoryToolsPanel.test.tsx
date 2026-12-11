@@ -6,14 +6,14 @@ import { useApp } from "@/shared/lib/store";
 import { createStudioAiComicDirectorSession } from "../ai/studio-ai-comic-director-session";
 import { StudioStoryToolsDraftPanel } from "./StudioStoryToolsPanel";
 import { createStoryToolRunner, type StoryToolRunnerDependencies } from "./story-tool-runner";
-import { StoryToolHistoryError } from "./story-tool-history";
+import { StoryToolHistoryError, type StoryToolResult } from "./story-tool-history";
 
 const response = { ok: true as const, data: { content: " 새 대사\r\n민수: 기다렸어.  ", provider: "user" as const, model: "fixture-provider" } };
 const seed = () => createStudioAiComicDirectorSession({ id: "current-script", title: "기존 제목", storyText: " 기존 원고\r\n " });
 function fixture(overrides: Partial<StoryToolRunnerDependencies> = {}) {
   const complete = vi.fn<StoryToolRunnerDependencies["complete"]>().mockResolvedValue(response);
   const deps: StoryToolRunnerDependencies = { isCurrent: () => true, complete,
-    readHistory: async () => [], appendHistory: async entry => [entry], createComposeHandoff: () => async () => "/studio/compose/new-fixture",
+    readHistory: async () => [], readLegacyHistory: async () => [], appendHistory: async entry => [entry], createComposeHandoff: () => async () => "/studio/compose/new-fixture",
     createId: () => "writing-result", now: () => "2026-12-09T10:00:00.000Z", ...overrides };
   return { runner: createStoryToolRunner(deps), complete };
 }
@@ -55,6 +55,28 @@ it("취소는 원고를 건드리지 않고 같은 결과의 명시 교체에는
   fireEvent.click(screen.getByRole("button", { name: "대본 교체" }));
   expect(onApply).toHaveBeenCalledWith(session, response.data.content);
   expect(complete).toHaveBeenCalledOnce();
+});
+
+it("실행기가 기록 재선택을 거절하면 이미 선택한 결과를 바뀐 대본에 연결하지 않는다", async () => {
+  let current = true;
+  const entry: StoryToolResult = {
+    id: "recorded", createdAt: "2026-12-09T10:00:00.000Z",
+    input: { presetId: "story-idea", values: { seed: "역", genre: "" }, language: "ko" },
+    content: "기록 원문", provider: "user", model: "recorded-model",
+  };
+  const { session, rerender, onApply, complete } = show(seed(), fixture({ isCurrent: () => current, readHistory: async () => [entry] }));
+  const select = await screen.findByRole("button", { name: /recorded-model/u });
+  fireEvent.click(select);
+  expect(screen.getByRole("button", { name: "현재 대본에 사용" }).hasAttribute("disabled")).toBe(false);
+  rerender({ ...session, storyText: "다른 시점의 대본" });
+  current = false;
+  fireEvent.click(select);
+  const preview = screen.getByRole("button", { name: "현재 대본에 사용" });
+  expect(preview.hasAttribute("disabled")).toBe(true);
+  fireEvent.click(preview);
+  expect(screen.queryByRole("region", { name: "대본 반영 미리보기" })).toBeNull();
+  expect(onApply).not.toHaveBeenCalled();
+  expect(complete).not.toHaveBeenCalled();
 });
 
 it.each(["script", "scene", "document"])("생성 중 %s 변경에는 늦은 결과를 적용하지 않고 기록에서 다시 검토한다", async field => {

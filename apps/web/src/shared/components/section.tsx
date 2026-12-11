@@ -18,15 +18,19 @@ export function Section({
   tick = false,
   live = false,
 }: {
+  /** 선택 머리말 — 분류·상태처럼 제목에 없는 사실일 때만 넘긴다. 제목과 같은 말이면 넘기지 않는다. */
   eyebrow?: string;
   title: React.ReactNode;
   desc?: React.ReactNode;
   action?: { label: string; href: string };
   children: React.ReactNode;
   className?: string;
-  /** 영문 라벨 앞 시그니처 accent 틱 — 에디토리얼 섹션 리듬에 브랜드 맥동을 더한다(홈 전용). */
+  /** 머리말 앞 짧은 세로 틱(정지한 표식, 움직이지 않는다). */
   tick?: boolean;
-  /** 실시간 신호 섹션 — eyebrow 앞에 레이더처럼 확산하는 라이브 펄스 점(fx.css `pulse-dot`). */
+  /**
+   * 실시간 신호 점(fx.css `pulse-dot`). 실제로 실시간 갱신되는 데이터를 보여 줄 때만 켠다 —
+   * 정적 목록이나 장식 목적으로 켜지 않는다.
+   */
   live?: boolean;
 }) {
   return (
@@ -34,7 +38,7 @@ export function Section({
       <header data-section-heading="" className="mb-4 flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div className="min-w-0">
           {eyebrow && (
-            <p className="eyebrow mb-1.5 flex items-center gap-2 text-accent">
+            <p className="eyebrow mb-1.5 flex items-center gap-2 text-fg-2">
               {/* 실시간 라이브 점은 틱보다 우선(둘 다 켜져도 라이브 신호가 의미상 강함). */}
               {live ? (
                 <span aria-hidden className="pulse-dot shrink-0" />
@@ -42,7 +46,7 @@ export function Section({
                 tick && (
                   <span
                     aria-hidden
-                    className="h-2.5 w-0.5 shrink-0 rounded-full bg-accent motion-safe:[animation:pulse-soft_2.4s_ease-in-out_infinite]"
+                    className="h-2.5 w-0.5 shrink-0 rounded-full bg-fg-3"
                   />
                 )
               )}

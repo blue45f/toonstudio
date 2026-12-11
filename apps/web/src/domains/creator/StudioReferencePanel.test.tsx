@@ -432,6 +432,8 @@ describe("StudioReferencePanel controlled reference board", () => {
   });
 
   it("never probes or rewrites the discarded localStorage panel setting", async () => {
+    const preferences = createReferencePreferencesHarness();
+    referencePreferencesMock.acquireProduct.mockResolvedValue(preferences.repository);
     window.localStorage.setItem(
       REFERENCE_PANEL_STORAGE_KEY,
       serializeReferencePanelSettings({
@@ -453,19 +455,26 @@ describe("StudioReferencePanel controlled reference board", () => {
           onCommit={onCommit}
         />
       );
+      const region = screen.getByRole("region", { name: "레퍼런스 캔버스" });
       await waitFor(() => {
-        expect(screen.getByRole("region", { name: "레퍼런스 캔버스" })
-          .getAttribute("data-studio-reference-preferences-authority")).toBe("sqlite-opfs");
+        expect(region.getAttribute("data-studio-reference-preferences-authority")).toBe("sqlite-opfs");
       });
-      await new Promise((resolve) => window.setTimeout(resolve, 220));
-      expect(getItem).not.toHaveBeenCalled();
-      expect(setItem).not.toHaveBeenCalled();
-      expect(onCommit).not.toHaveBeenCalled();
+      expect(region.style.width).toBe("300px");
+      fireEvent.keyDown(screen.getByRole("button", { name: /패널 크기 조절/u }), {
+        key: "ArrowLeft",
+      });
+      await waitFor(() => {
+        expect(preferences.values.get(STUDIO_REFERENCE_PANEL_SETTINGS_KEY)).toContain('"width":284');
+      });
       panel.unmount();
+
+      expect(getItem).not.toHaveBeenCalledWith(REFERENCE_PANEL_STORAGE_KEY);
+      expect(setItem.mock.calls.map(([key]) => key)).not.toContain(REFERENCE_PANEL_STORAGE_KEY);
+      expect(onCommit).not.toHaveBeenCalled();
     } finally {
       getItem.mockRestore();
       setItem.mockRestore();
-      window.localStorage.clear();
+      window.localStorage.removeItem(REFERENCE_PANEL_STORAGE_KEY);
     }
   });
 

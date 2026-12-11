@@ -14,13 +14,13 @@ async function downloadCurrentArtwork(page: Page, pngPath?: string, scale?: 1 | 
   const panel = await openStudioExportPanel(page);
   if (scale) await panel.getByRole("button", { name: `${scale}×`, exact: true }).click();
   const download = page.waitForEvent("download");
-  await panel.getByRole("button", { name: "현재 페이지 PNG 다운로드", exact: true }).click();
+  await panel.getByRole("button", { name: "PNG로 내려받기", exact: true }).click();
   const artwork = await download;
   if (pngPath) await artwork.saveAs(pngPath);
   const stream = await artwork.createReadStream();
   if (!stream) throw new Error("내보낸 원고 PNG를 읽을 수 없습니다.");
   const pixels = decodePng(await buffer(stream));
-  const close = panel.getByRole("button", { name: "출력 설정 닫기" });
+  const close = panel.getByRole("button", { name: "닫기", exact: true });
   if (await close.isVisible()) await close.click();
   return Buffer.from(pixels.getRawImage().data);
 }

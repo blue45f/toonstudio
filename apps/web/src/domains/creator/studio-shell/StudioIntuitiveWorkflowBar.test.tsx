@@ -237,7 +237,7 @@ describe("StudioIntuitiveWorkflowBar", () => {
     expect(projects.compareDocumentPosition(specialtyLaunch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(projects.compareDocumentPosition(personalStyle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(personalStyle.open).toBe(false);
-    fireEvent.click(screen.getByText("제작 도구 둘러보기"));
+    fireEvent.click(screen.getByText("단계별로 도구 찾기"));
     const bar = await screen.findByRole("region", { name: "전 공정 한눈에 시작하기" });
     expect(within(bar).getByRole("button", { name: "처음 시작" })).toBeTruthy();
     expect(within(bar as HTMLElement).getByRole("button", { name: "빠른 제작" })).toBeTruthy();

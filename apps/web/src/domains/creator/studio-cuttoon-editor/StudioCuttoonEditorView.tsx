@@ -176,6 +176,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   const isTablet = useIsTablet();
   const tabletShell = useStudioClarityTabletShell();
   const clarityTablet = Boolean(clarity?.active && tabletShell);
+  const clarityPenPromptMounted = Boolean(clarity?.available && tabletShell);
   const clarityMobileChrome = Boolean(clarity?.active && isMobile && !isTablet);
   const legacyPagePigment = hasVisibleLegacyMixboxStrokes(s.elements, s.groups);
   const legacyMasterPigment = !s.masterEditMode && !s.activePage.hideMaster && hasVisibleLegacyMixboxStrokes(s.master.elements, []);
@@ -399,7 +400,8 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       </div>
     ) : null}
     <StudioHelpCenterHost />
-    {clarityTablet ? <Suspense fallback={null}><StudioDrawingTabletPenPrompt rootRef={studioRootRef} oneFingerDrag={appSettings.touch.oneFingerDrag}
+    {/* 펜 질문은 태블릿 셸이면 캔버스만 보기로 시작해도 묻는다(캔버스만 보기에서는 clarity가 꺼져 셸 속성이 빠진다). 묻기만 한다. */}
+    {clarityPenPromptMounted ? <Suspense fallback={null}><StudioDrawingTabletPenPrompt rootRef={studioRootRef} oneFingerDrag={appSettings.touch.oneFingerDrag}
       onUseFingerPan={() => s.studioLeftToolRailHandlers.commitAppSettings({ ...appSettings, touch: { ...appSettings.touch, oneFingerDrag: "pan" } })} /></Suspense> : null}
     <Suspense fallback={null}>
       <StudioErgonomicsRuntimeHost

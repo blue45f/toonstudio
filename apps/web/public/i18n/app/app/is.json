@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "Betaþjónusta — gögn og eiginleikar geta breyst",
   "app.loading": "Hleður",
-  "app.skipToContent": "Fara beint í aðalefni"
+  "app.skipToContent": "Fara beint í aðalefni",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

@@ -162,8 +162,10 @@ export function LayeredStageCharacterSheetPanel(props: Props) {
           </button>
         </div>
       ) : <div className="mt-3 flex items-center gap-4">
-        <WorkflowIllustration kind="character" decorative className="h-24 w-28 shrink-0" />
-        <p className="text-sm text-fg-2">{bt("같은 인물로 이어 그려요.", "Keep your character consistent.")}</p>
+        <div className="h-24 w-28 shrink-0">
+          <WorkflowIllustration kind="character" decorative className="h-full" />
+        </div>
+        <p className="min-w-0 flex-1 text-sm text-fg-2">{bt("같은 인물로 이어 그려요.", "Keep your character consistent.")}</p>
       </div>}
       <details className="mt-3 border-t border-line">
         <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("새 캐릭터", "New character")}</summary>

@@ -1,6 +1,6 @@
 import type { STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 /** 저장된 편집 기능에 필요한 최소 reader. 렌더러를 로드하지 않는다. */
-export type StudioProjectFileVersion = 2 | 3 | 4 | 5 | 6;
+export type StudioProjectFileVersion = 2 | 3 | 4 | 5 | 6 | 7;
 
 // 작은 버전 계약은 런타임 의존성 없이 유지하고 공유 계약의 키 추가·삭제는 타입 검사로 감지한다.
 const PRESERVED_DRAW_METADATA_KEYS = Object.keys({
@@ -58,10 +58,10 @@ function requiresPreservedDrawMetadataReader(elements: unknown): boolean {
     || (element.type === "draw" && PRESERVED_DRAW_METADATA_KEYS.some((key) => Object.hasOwn(element, key)))));
 }
 
-export function minimumStudioProjectFileVersion(
+export function minimumStudioLegacyProjectFileVersion(
   pages: readonly unknown[],
   master: unknown,
-): StudioProjectFileVersion {
+): Exclude<StudioProjectFileVersion, 7> {
   if (pages.some((page) => isRecord(page) && requiresPreservedDrawMetadataReader(page.elements))
     || (isRecord(master) && requiresPreservedDrawMetadataReader(master.elements))) return 6;
   if (hasStudioSixPassBundleProjectContent(pages, master)) return 5;
@@ -71,15 +71,4 @@ export function minimumStudioProjectFileVersion(
     || (isRecord(master) && Array.isArray(master.elements)
       && master.elements.some(requiresTaperSpacingReader))
     ? 3 : 2;
-}
-
-/** 높은 reader 버전을 가진 기존 문서는 설정 제거만으로 조용히 낮추지 않는다. */
-export function resolveStudioProjectFileVersion(
-  pages: readonly unknown[], master: unknown, storedVersion?: unknown,
-): StudioProjectFileVersion {
-  const minimum = minimumStudioProjectFileVersion(pages, master);
-  if (storedVersion === 6 || minimum === 6) return 6;
-  if (storedVersion === 5 || minimum === 5) return 5;
-  if (storedVersion === 4 || minimum === 4) return 4;
-  return storedVersion === 3 ? 3 : minimum;
 }

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsPage } from "./SettingsPage";
 import { SiteExperienceFrame } from "@/shared/components/site-experience/SiteExperienceFrame";
 import { EXPERIENCE_MODE_KEY } from "@/shared/components/site-experience/site-experience-policy";
+import { useApp } from "@/shared/lib/store";
 
 vi.mock("@/platform/me-client", () => ({
   getMyProfile: vi.fn(async () => { throw new Error("offline"); }),
@@ -30,7 +31,8 @@ function renderSettings(entry = "/settings?view=display") {
   return render(<MemoryRouter initialEntries={[entry]}><SettingsPage /><LocationProbe /></MemoryRouter>);
 }
 
-beforeEach(() => window.localStorage.clear());
+const INITIAL_APP_STATE = useApp.getState();
+beforeEach(() => { window.localStorage.clear(); useApp.setState(INITIAL_APP_STATE, true); });
 afterEach(cleanup);
 
 function GuestAppearanceJourney({ entry = "/settings" }: { entry?: string }) {
@@ -199,19 +201,27 @@ describe("설정 검색", () => {
     expect((screen.getByLabelText("설정 검색") as HTMLInputElement).value).toBe("");
   });
 
+  it("머리말은 제목(설정)을 되풀이하는 윗줄 없이 제목 하나로 시작한다", () => {
+    renderSettings();
+    const title = screen.getByRole("heading", { level: 1, name: "설정" });
+    expect(title.previousElementSibling).toBeNull();
+    expect(title.parentElement?.querySelector(".eyebrow")).toBeNull();
+  });
+
   it("없는 단어를 검색하면 빈 결과 안내를 보여 준다", () => {
     renderSettings();
     fireEvent.change(screen.getByLabelText("설정 검색"), { target: { value: "없는설정단어" } });
     expect(screen.getByText(/찾는 설정이 없어요/)).toBeTruthy();
   });
 
-  it("데이터 초기화 범위가 서재 활동 데이터뿐임을 고지한다", () => {
+  it("데이터 초기화 범위를 지금(실제 개수)·초기화 뒤(0) 두 컷으로 보이고 확인 단계는 그대로 둔다", () => {
+    useApp.setState({ ratings: { a: 4, b: 3 }, subscriptions: { a: true, b: false }, recentlyViewed: ["a"], recentSearches: ["검색어"] });
     renderSettings();
     fireEvent.click(screen.getByRole("tab", { name: "내 데이터" }));
-    // 기록 정리·초기화는 접힌 고급 그룹에 있다. 파괴적 동작과 그 범위 고지는 같은 그룹에서 함께 열린다.
+    // 기록 정리·초기화는 접힌 고급 그룹에 있다. 파괴적 동작과 그 범위 도식은 같은 그룹에서 함께 열린다.
     const disclosure = screen.getByRole("button", { name: /기록 정리와 초기화/u });
     expect(disclosure.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText(/초기화 범위는 서재 활동 데이터/)).toBeNull();
+    expect(screen.queryByRole("figure", { name: "지금 → 초기화 뒤" })).toBeNull();
     expect(screen.queryByRole("button", { name: "정말 초기화" })).toBeNull();
 
     fireEvent.click(disclosure);
@@ -220,9 +230,25 @@ describe("설정 검색", () => {
     const group = groupId ? document.getElementById(groupId) : null;
     expect(group).not.toBeNull();
     if (!group) return;
-    expect(within(group).getByText(/초기화 범위는 서재 활동 데이터/)).toBeTruthy();
-    expect(within(group).getByText(/환경설정과 연령 확인 상태, 계정 정보는 그대로 남아요/)).toBeTruthy();
+    // 경고 문장("되돌릴 수 없어요")과 확인 단계는 그대로다.
+    expect(within(group).getByText(/되돌릴 수 없어요/)).toBeTruthy();
     expect(within(group).getByRole("button", { name: "정말 초기화" })).toBeTruthy();
+    // 지워지는 여섯 갈래 — 앞 컷은 실제 개수, 뒤 컷은 0.
+    const figure = within(group).getByRole("figure", { name: "지금 → 초기화 뒤" });
+    const [before, after] = [...figure.querySelectorAll(".ps-pair__panel")] as HTMLElement[];
+    const cell = (panel: HTMLElement, name: string) => within(panel).getByText(name).closest("li")!;
+    for (const name of ["별점", "리뷰", "읽음 상태", "구독", "컬렉션", "최근 기록"]) {
+      expect(cell(after!, name).querySelector(".sv-reset__count")!.textContent).toBe("0");
+    }
+    expect(cell(before!, "별점").querySelector(".sv-reset__count")!.textContent).toBe("2");
+    expect(cell(before!, "구독").querySelector(".sv-reset__count")!.textContent).toBe("1");
+    expect(cell(before!, "최근 기록").querySelector(".sv-reset__count")!.textContent).toBe("2");
+    expect(cell(before!, "별점").hasAttribute("data-filled")).toBe(true);
+    expect(cell(before!, "리뷰").hasAttribute("data-filled")).toBe(false);
+    // 남는 것(환경설정·연령 확인·계정)은 두 컷 모두 자물쇠 줄에 그대로 있다.
+    for (const panel of [before!, after!]) {
+      expect(within(panel).getByText("테마·언어·알림 · 연령 확인 · 계정 정보")).toBeTruthy();
+    }
   });
 
   it("기본 화면·음성 탭은 보조 소리·성능 패널을 접어 첫 화면 길이를 줄이고, 검색이나 클릭으로 즉시 펼친다", () => {

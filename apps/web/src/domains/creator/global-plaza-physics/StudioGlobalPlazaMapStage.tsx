@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { useMemo, useState, type MouseEvent } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 import {
   renderDynamicCreatorSpriteDataUri,
   type DynamicSpriteDirection,
@@ -42,21 +44,25 @@ const STAGE_BACKDROPS = [
   {
     id: "creator-plaza",
     labelKo: "크리에이터 광장",
+    labelEn: "Creator plaza",
     assetUrl: "/assets/virtual-studio/imagegen25-v7/places/creator-plaza.webp",
   },
   {
     id: "seoul-editorial",
     labelKo: "서울 편집 스튜디오",
+    labelEn: "Seoul editorial studio",
     assetUrl: "/assets/virtual-studio/studio-art-v11/themes/seoul-editorial-hq.webp",
   },
   {
     id: "cyber-neon",
     labelKo: "네온 이펙트 랩",
+    labelEn: "Neon effects lab",
     assetUrl: "/assets/virtual-studio/studio-art-v11/themes/cyber-neon-lab.webp",
   },
   {
     id: "interview-conservatory",
     labelKo: "면접 유리 온실",
+    labelEn: "Interview conservatory",
     assetUrl: "/assets/virtual-studio/studio-art-v14/rooms/recruit-interview-conservatory.webp",
   },
 ] as const;
@@ -66,50 +72,62 @@ type BackdropId = (typeof STAGE_BACKDROPS)[number]["id"];
 const PLAYER_EMOTE_PRESETS: readonly {
   readonly id: string;
   readonly labelKo: string;
+  readonly labelEn: string;
   readonly actionId: DynamicSpriteExtendedActionId;
   readonly expressionId: DynamicSpriteExpressionId;
   readonly vfxId: DynamicSpriteVfxId;
   readonly shoutKo: string;
+  readonly shoutEn: string;
 }[] = [
   {
     id: "focus",
     labelKo: "불꽃 각성",
+    labelEn: "Fired up",
     actionId: "awakening-skill-burst",
     expressionId: "focused-flame",
     vfxId: "fever-lightning-flames",
     shoutKo: "이번 회차 마감 화력 집중합니다!",
+    shoutEn: "All in on this episode's deadline!",
   },
   {
     id: "slash",
     labelKo: "펜슬래시",
+    labelEn: "Pen slash",
     actionId: "tablet-combo-draw",
     expressionId: "caffeine-overdrive",
     vfxId: "crimson-ink-slash",
     shoutKo: "선화·펜터치 즉시 투입 가능하신 분 찾아요!",
+    shoutEn: "Looking for line art and inking, starting now!",
   },
   {
     id: "coffee",
     labelKo: "라떼 건배",
+    labelEn: "Latte toast",
     actionId: "espresso-power-charge",
     expressionId: "bright-smile",
     vfxId: "biophilic-sakura-wind",
     shoutKo: "모닥불 라운지에서 커피챗으로 단가 이야기 나눠요!",
+    shoutEn: "Let's talk rates over coffee in the lounge!",
   },
   {
     id: "synergy",
     labelKo: "하트 시너지",
+    labelEn: "Heart sync",
     actionId: "highfive-team-sync",
     expressionId: "collab-heart",
     vfxId: "collab-tether-beam",
     shoutKo: "장기 연재 호흡 맞추실 파트너 환영해요!",
+    shoutEn: "Partners for a long-running series welcome!",
   },
   {
     id: "cheer",
     labelKo: "만세 점프",
+    labelEn: "Cheer jump",
     actionId: "victory-jump-cheer",
     expressionId: "sparkle-star",
     vfxId: "prism-stardust-burst",
     shoutKo: "3컷 시안 통과! 본 작업 계약 인계 진행해요!",
+    shoutEn: "3-cut draft approved! Moving on to the handoff!",
   },
 ];
 
@@ -169,9 +187,12 @@ export function StudioGlobalPlazaMapStage({
   onSelectFreelancer,
   onSendPlazaShout,
 }: StudioGlobalPlazaMapStageProps) {
+  const bt = useBilingual("StudioGlobalPlazaMapStage");
   const [backdropId, setBackdropId] = useState<BackdropId>("creator-plaza");
   const [activeEmoteIndex, setActiveEmoteIndex] = useState<number>(0);
-  const [playerBubble, setPlayerBubble] = useState<string>("광장에서 아바타를 클릭해 바로 구인 대화를 시작해 보세요!");
+  const [playerBubble, setPlayerBubble] = useState<string>(() =>
+    bt("예시 인물을 눌러 대화를 열어 보세요", "Tap an example person to open a chat"),
+  );
   const [shoutInput, setShoutInput] = useState<string>("");
 
   const activeBackdrop = STAGE_BACKDROPS.find((b) => b.id === backdropId) ?? STAGE_BACKDROPS[0];
@@ -246,9 +267,10 @@ export function StudioGlobalPlazaMapStage({
 
   const triggerPlayerEmote = (index: number) => {
     const preset = PLAYER_EMOTE_PRESETS[index] ?? PLAYER_EMOTE_PRESETS[0];
+    const shout = bt(preset.shoutKo, preset.shoutEn);
     setActiveEmoteIndex(index);
-    setPlayerBubble(preset.shoutKo);
-    onSendPlazaShout?.(preset.shoutKo);
+    setPlayerBubble(shout);
+    onSendPlazaShout?.(shout);
   };
 
   const submitShout = () => {
@@ -259,21 +281,11 @@ export function StudioGlobalPlazaMapStage({
     setShoutInput("");
   };
 
-  // LOD 분포 통계 (60fps 공간 컬링 상태 확인용)
-  let fullBubbleCount = 0;
-  let compactCount = 0;
-  let dotCount = 0;
-  for (const item of visibleCrowd) {
-    if (item.lod === "full-bubble") fullBubbleCount += 1;
-    else if (item.lod === "compact-badge") compactCount += 1;
-    else dotCount += 1;
-  }
-
   return (
     <div className="space-y-3" data-testid="gpp-map-stage">
       {/* 회의실 빠른 입장 & 길드 존 필터 바 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="회의실 바로 이동">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bt("회의실 바로 가기", "Go to a room")}>
           {ACOUSTIC_ROOMS.map((room) => {
             const isCurrent = world.activeRoomId === room.id;
             const doorObj = room.doorObjectId
@@ -297,33 +309,33 @@ export function StudioGlobalPlazaMapStage({
                 ) : (
                   <Compass className="size-3.5 text-accent" aria-hidden="true" />
                 )}
-                <span>{room.nameKo}</span>
+                <span>{bt(room.nameKo, room.nameEn)}</span>
               </button>
             );
           })}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="gpp-pill" data-tone="accent" data-testid="gpp-lod-summary">
-            <span className="gpp-pill-dot" />
-            군중 {visibleCrowd.length}/{totalCrowdCount}명 · LOD({fullBubbleCount}/{compactCount}/{dotCount})
+          {/* 예시 군중은 사람 수로 세지 않는다. 표지만 둔다. */}
+          <span className="gpp-example-sign" data-testid="gpp-map-example-sign" data-example-total={totalCrowdCount}>
+            {bt("예시 인물", "Example people")}
           </span>
           <span className="gpp-pill" data-tone="good">
-            스태미나 {Math.round(world.stamina)}%
+            {bt("체력", "Stamina")} {Math.round(world.stamina)}%
           </span>
         </div>
       </div>
 
       {/* 길드 존 필터 칩 + 가상 스튜디오 광장 배경 테마 선택 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="광장 길드 존 필터">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("분야로 거르기", "Filter by field")}>
           <button
             type="button"
             className="gpp-chip-btn"
             aria-pressed={selectedGuildZone === "all"}
             onClick={() => onSelectGuildZone("all")}
           >
-            전체 길드 광장 (4존)
+            {bt("모든 분야", "All fields")}
           </button>
           {PLAZA_GUILD_ZONES.map((zone) => (
             <button
@@ -334,15 +346,15 @@ export function StudioGlobalPlazaMapStage({
               data-testid={`gpp-guild-filter-${zone.id}`}
               onClick={() => onSelectGuildZone(zone.id)}
             >
-              {zone.nameKo}
+              {bt(zone.nameKo, zone.nameEn)}
             </button>
           ))}
         </div>
 
         <label className="inline-flex items-center gap-1.5 text-xs text-fg-2">
-          <span>무대 테마</span>
+          <span>{bt("배경", "Backdrop")}</span>
           <select
-            aria-label="가상 스튜디오 광장 배경 테마"
+            aria-label={bt("광장 배경", "Plaza backdrop")}
             data-testid="gpp-stage-backdrop-select"
             value={backdropId}
             onChange={(event) => setBackdropId(event.target.value as BackdropId)}
@@ -350,7 +362,7 @@ export function StudioGlobalPlazaMapStage({
           >
             {STAGE_BACKDROPS.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.labelKo}
+                {bt(item.labelKo, item.labelEn)}
               </option>
             ))}
           </select>
@@ -363,7 +375,7 @@ export function StudioGlobalPlazaMapStage({
           viewBox={`0 0 ${STUDIO_WORLD_WIDTH} ${STUDIO_WORLD_HEIGHT}`}
           className="gpp-map-svg"
           role="img"
-          aria-label="가상 스튜디오 회의실 및 글로벌 MMORPG 외주 광장 공간 맵"
+          aria-label={bt("가상 스튜디오 회의실과 예시 광장 지도", "Map of the virtual studio rooms and the example plaza")}
           data-testid="gpp-spatial-svg"
           onClick={handleSvgClick}
         >
@@ -396,7 +408,7 @@ export function StudioGlobalPlazaMapStage({
             <circle cx={STUDIO_WORLD_WIDTH / 2} cy={296} r={34} className="gpp-svg-fountain-ring" />
             <circle cx={STUDIO_WORLD_WIDTH / 2} cy={296} r={16} className="gpp-svg-fountain-core" />
             <text x={STUDIO_WORLD_WIDTH / 2} y={342} textAnchor="middle" className="gpp-svg-sublabel">
-              영감의 분수 광장 (버프 충전)
+              {bt("분수대 (버프 충전)", "Fountain (recharge buff)")}
             </text>
           </g>
 
@@ -413,15 +425,16 @@ export function StudioGlobalPlazaMapStage({
                 data-active={world.activeRoomId === room.id ? "true" : "false"}
               />
               <text x={room.bounds.minX + 12} y={room.bounds.minY + 20} className="gpp-svg-label">
-                {room.nameKo}
+                {bt(room.nameKo, room.nameEn)}
               </text>
               <text x={room.bounds.minX + 12} y={room.bounds.minY + 34} className="gpp-svg-sublabel">
-                방음 {room.wallAttenuationDb}dB · {openDoorIds.has(room.doorObjectId ?? "") ? "문 열림" : "완전 차폐"}
+                {bt("방음", "Soundproof")} {room.wallAttenuationDb}dB ·{" "}
+                {openDoorIds.has(room.doorObjectId ?? "") ? bt("문 열림", "door open") : bt("문 닫힘", "door closed")}
               </text>
             </g>
           ))}
 
-          {/* 2. MMORPG 4대 글로벌 외주 길드 존 */}
+          {/* 2. 예시 분야 구역 4곳 */}
           {PLAZA_GUILD_ZONES.map((zone) => (
             <g key={zone.id} opacity={selectedGuildZone === "all" || selectedGuildZone === zone.id ? 1 : 0.35}>
               <rect
@@ -434,7 +447,7 @@ export function StudioGlobalPlazaMapStage({
                 data-accent={zone.accentToken}
               />
               <text x={zone.bounds.minX + 10} y={zone.bounds.minY + 18} className="gpp-svg-label">
-                {zone.nameKo}
+                {bt(zone.nameKo, zone.nameEn)}
               </text>
             </g>
           ))}
@@ -476,7 +489,7 @@ export function StudioGlobalPlazaMapStage({
                 data-active={obj.active ? "true" : "false"}
               />
               <text x={obj.x} y={obj.y + 23} textAnchor="middle" className="gpp-svg-sublabel">
-                {obj.nameKo.slice(0, 8)}
+                {bt(obj.nameKo, obj.nameEn).slice(0, 10)}
               </text>
             </g>
           ))}
@@ -520,7 +533,8 @@ export function StudioGlobalPlazaMapStage({
                       className="gpp-svg-bubble-bg"
                     />
                     <text x={avatar.x} y={avatar.y - 39} textAnchor="middle" className="gpp-svg-sublabel">
-                      [{avatar.countryCode}] {avatar.displayName.slice(0, 9)} · ₩{Math.round(avatar.ratePerCutKrw / 1000)}k
+                      [{avatar.countryCode}] {bt(avatar.displayName, avatar.displayNameEn).slice(0, 9)} · ₩
+                      {Math.round(avatar.ratePerCutKrw / 1000)}k
                     </text>
                   </g>
                 ) : lod === "compact-badge" ? (
@@ -601,7 +615,7 @@ export function StudioGlobalPlazaMapStage({
               </g>
             ) : null}
             <text x={world.player.x} y={world.player.y + 28} textAnchor="middle" className="gpp-svg-label">
-              나 (PD)
+              {bt("나 (PD)", "Me (PD)")}
             </text>
           </g>
         </svg>
@@ -609,7 +623,7 @@ export function StudioGlobalPlazaMapStage({
 
       {/* 아바타 감정·이펙트 발동 & 광장 머리 위 말풍선 외침 도크 */}
       <div className="flex flex-col gap-2 rounded-xl border border-line bg-canvas p-2.5 text-xs lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="아바타 감정 및 구인 이펙트">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bt("내 아바타 반응", "My avatar reactions")}>
           {PLAYER_EMOTE_PRESETS.map((preset, idx) => (
             <button
               key={preset.id}
@@ -620,7 +634,7 @@ export function StudioGlobalPlazaMapStage({
               className="gpp-chip-btn"
             >
               <Layers className="size-3.5 text-accent" aria-hidden="true" />
-              <span>{preset.labelKo}</span>
+              <span>{bt(preset.labelKo, preset.labelEn)}</span>
             </button>
           ))}
         </div>
@@ -630,9 +644,9 @@ export function StudioGlobalPlazaMapStage({
             type="text"
             maxLength={80}
             value={shoutInput}
-            aria-label="광장 머리 위 말풍선 구인 외침"
+            aria-label={bt("머리 위 말풍선 (예시 광장 안에서만 보여요)", "Speech bubble (shown only in this example plaza)")}
             data-testid="gpp-overhead-shout-input"
-            placeholder="머리 위 말풍선으로 구인 외치기"
+            placeholder={bt("머리 위 말풍선 쓰기", "Write a speech bubble")}
             onChange={(event) => setShoutInput(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
@@ -651,18 +665,18 @@ export function StudioGlobalPlazaMapStage({
             data-variant="primary"
           >
             <MessageCircle className="size-3.5" aria-hidden="true" />
-            <span>외치기</span>
+            <span>{bt("띄우기", "Show")}</span>
           </button>
         </div>
       </div>
 
       {/* 이동 조작 & 최근접 오브젝트 상호작용 & 물리 상태 로그 */}
       <div className="grid gap-3 md:grid-cols-[auto_minmax(0,1fr)]">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="아바타 물리 이동 패드">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bt("이동 단추", "Move")}>
           <button
             type="button"
             className="gpp-btn"
-            aria-label="위로 이동"
+            aria-label={bt("위로 이동", "Move up")}
             data-testid="gpp-move-up"
             onClick={() => onStepDirection(0, -1)}
           >
@@ -671,7 +685,7 @@ export function StudioGlobalPlazaMapStage({
           <button
             type="button"
             className="gpp-btn"
-            aria-label="왼쪽 이동"
+            aria-label={bt("왼쪽으로 이동", "Move left")}
             data-testid="gpp-move-left"
             onClick={() => onStepDirection(-1, 0)}
           >
@@ -680,7 +694,7 @@ export function StudioGlobalPlazaMapStage({
           <button
             type="button"
             className="gpp-btn"
-            aria-label="아래로 이동"
+            aria-label={bt("아래로 이동", "Move down")}
             data-testid="gpp-move-down"
             onClick={() => onStepDirection(0, 1)}
           >
@@ -689,7 +703,7 @@ export function StudioGlobalPlazaMapStage({
           <button
             type="button"
             className="gpp-btn"
-            aria-label="오른쪽 이동"
+            aria-label={bt("오른쪽으로 이동", "Move right")}
             data-testid="gpp-move-right"
             onClick={() => onStepDirection(1, 0)}
           >
@@ -703,18 +717,18 @@ export function StudioGlobalPlazaMapStage({
             onClick={() => onInteractObject("obj-paper-plane-01")}
           >
             <Send className="size-4" aria-hidden="true" />
-            <span>종이비행기 투척 ({world.projectiles.length})</span>
+            <span>{bt("종이비행기 던지기", "Throw paper plane")} ({world.projectiles.length})</span>
           </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas px-3 py-2 text-xs">
           <div className="min-w-0">
             <p className="font-semibold text-fg" data-testid="gpp-interaction-log">
-              {world.lastInteractionLog}
+              {bt(world.lastInteractionLog, world.lastInteractionLogEn)}
             </p>
             <p className="gpp-num text-fg-2">
-              위치 ({Math.round(world.player.x)}, {Math.round(world.player.y)}) · 조명 {world.lightingMood} · 버프{" "}
-              {Math.round(world.focusBuffSec)}초
+              {bt("위치", "Position")} ({Math.round(world.player.x)}, {Math.round(world.player.y)}) · {bt("조명", "Lighting")} {world.lightingMood} ·{" "}
+              {bt("버프", "Buff")} {Math.round(world.focusBuffSec)}{bt("초", "s")}
             </p>
           </div>
           {nearestObject ? (
@@ -726,14 +740,14 @@ export function StudioGlobalPlazaMapStage({
               onClick={() => onInteractObject(nearestObject.id)}
             >
               <Layers className="size-3.5" aria-hidden="true" />
-              <span>{nearestObject.nameKo} 사용</span>
+              <span>{bt(`${nearestObject.nameKo} 쓰기`, `Use ${nearestObject.nameEn}`)}</span>
             </button>
           ) : null}
         </div>
       </div>
 
       {/* 10종 스튜디오 상호작용 오브젝트 빠른 실행 그리드 */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" aria-label="스튜디오 상호작용 오브젝트">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" role="group" aria-label={bt("스튜디오 물건", "Studio objects")}>
         {world.objects.map((obj) => (
           <button
             key={obj.id}
@@ -742,8 +756,8 @@ export function StudioGlobalPlazaMapStage({
             data-testid={`gpp-obj-btn-${obj.id}`}
             onClick={() => onInteractObject(obj.id)}
           >
-            <span className="font-bold text-fg">{obj.nameKo}</span>
-            <span className="mt-0.5 text-fg-2">{obj.stateLabelKo}</span>
+            <span className="font-bold text-fg">{bt(obj.nameKo, obj.nameEn)}</span>
+            <span className="mt-0.5 text-fg-2">{bt(obj.stateLabelKo, obj.stateLabelEn)}</span>
           </button>
         ))}
       </div>

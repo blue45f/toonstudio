@@ -5,18 +5,13 @@
   overflow-wrap: anywhere;
 }
 
-.studio-export-live-preview [data-testid="studio-export-composite-preview"] {
-  margin-block-start: 0;
-}
-
+/* 펼친 미리보기 높이는 화면의 3분의 1을 넘기지 않는다. */
 .studio-export-live-preview [data-transparent-backdrop] {
-  min-block-size: 9rem;
-  max-block-size: 16rem;
+  max-block-size: min(17rem, 34dvh);
 }
 
-.studio-export-live-preview [data-testid="studio-export-preview-canvas"] {
-  max-block-size: 14rem;
-  max-inline-size: 100%;
+.studio-export-live-preview [data-expanded="true"] [data-testid="studio-export-preview-canvas"] {
+  max-block-size: min(16rem, 32dvh);
 }
 
 .studio-export-format-art {
@@ -34,7 +29,9 @@
 }
 
 .studio-export-format-art:not([data-format="jpg"]),
-.studio-export-background-swatch[data-transparent="true"] {
+.studio-export-background-swatch[data-transparent="true"],
+.studio-export-checkerboard,
+.studio-export-preview-thumb[data-transparent-backdrop="checkerboard"] {
   background-color: var(--color-card);
   background-image: conic-gradient(var(--color-line) 25%, transparent 0 50%, var(--color-line) 0 75%, transparent 0);
   background-size: 0.625rem 0.625rem;
@@ -50,8 +47,12 @@
   inline-size: 1rem;
   block-size: 1rem;
   border: 1px solid var(--color-fg-3);
-  border-radius: 0.2rem;
+  border-radius: 999px;
   background: var(--color-card);
+}
+
+.studio-export-background-swatch[data-gradient] {
+  background-image: linear-gradient(to bottom, var(--color-fg-3), var(--color-card));
 }
 
 .studio-export-watermark-placement {

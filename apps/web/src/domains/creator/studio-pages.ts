@@ -48,6 +48,7 @@ export interface PageLike {
   elements: PageElementLike[];
   bg: string;
   bgGrad: string[] | null;
+  canvasW?: number;
   canvasH: number;
   grade?: unknown;
   groups?: Array<{ id: string }>;
@@ -62,13 +63,14 @@ export const DEFAULT_CANVAS_H = 1080;
 export { DEFAULT_BG };
 
 /** 새 빈 페이지 생성. makeId로 호출자가 UUID 등을 제공(테스트 시 결정적 id 가능). */
-export function createBlankPage(makeId: () => string, canvasH: number = DEFAULT_CANVAS_H): PageLike {
+export function createBlankPage(makeId: () => string, canvasH: number = DEFAULT_CANVAS_H, canvasW?: number): PageLike {
   return {
     id: makeId(),
     elements: [],
     bg: DEFAULT_BG,
     bgGrad: null,
     canvasH,
+    ...(canvasW === undefined ? {} : { canvasW }),
   };
 }
 
@@ -135,11 +137,12 @@ export function insertBlankPageAt<P extends PageLike>(
   pages: readonly P[],
   index: number,
   makeId: () => string,
-  canvasH: number = DEFAULT_CANVAS_H
+  canvasH: number = DEFAULT_CANVAS_H,
+  canvasW?: number
 ): P[] {
   const normalized = Number.isFinite(index) ? Math.trunc(index) : pages.length;
   const safeIdx = Math.max(0, Math.min(normalized, pages.length));
-  const newPage = createBlankPage(makeId, canvasH) as P;
+  const newPage = createBlankPage(makeId, canvasH, canvasW) as P;
   const next = pages.slice();
   next.splice(safeIdx, 0, newPage);
   return next;
@@ -340,9 +343,10 @@ export function computeNextActiveIdAfterDelete<P extends { id: string }>(
 export function appendPageState<P extends PageLike>(
   pages: readonly P[],
   makeId: () => string,
-  baseH: number = DEFAULT_CANVAS_H
+  baseH: number = DEFAULT_CANVAS_H,
+  canvasW?: number
 ): { nextPages: P[]; newPageId: string } {
-  const newPage = createBlankPage(makeId, baseH) as P;
+  const newPage = createBlankPage(makeId, baseH, canvasW) as P;
   const nextPages = [...pages, newPage];
   return { nextPages, newPageId: newPage.id };
 }

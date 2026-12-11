@@ -21,7 +21,7 @@ import {
 export const STUDIO_COLLAB_BUNDLE_SCHEMA =
   "toonstudio.collab-palette-recipe-bundle/1" as const;
 
-const MAX_COLLAB_BUNDLE_BYTES = 2 * 1024 * 1024;
+export const MAX_COLLAB_BUNDLE_BYTES = 2 * 1024 * 1024;
 const MAX_BUNDLE_LAYERS = 128;
 
 export type CollabLayerLicenseStatus =

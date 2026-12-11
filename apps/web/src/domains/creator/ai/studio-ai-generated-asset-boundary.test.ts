@@ -40,15 +40,15 @@ function expectInOrder(value: string, fragments: readonly string[]): void {
   }
 }
 
-function expectProvenanceBeforeFirstAwait(name: string): void {
+function expectProvenanceBeforeAwait(name: string, request = /\bawait /u): void {
   const value = functionSource(name);
   const captureIndex = value.indexOf("captureStudioAiGeneratedAssetProvenance");
-  const firstAwaitIndex = value.indexOf("await ");
+  const firstAwaitIndex = value.search(request);
   expect(captureIndex, `${name} must capture request provenance`).toBeGreaterThanOrEqual(0);
   expect(firstAwaitIndex, `${name} must perform an asynchronous image request`).toBeGreaterThanOrEqual(0);
   expect(
     captureIndex,
-    `${name} must capture provenance before its first await`,
+    `${name} must capture provenance before the awaited image request`,
   ).toBeLessThan(firstAwaitIndex);
 }
 
@@ -96,6 +96,12 @@ describe("Studio AI generated asset fail-closed boundary", () => {
       "await execute(",
     ]);
     expect(source).not.toMatch(/^import [^{]*\{\s*createStudioImageAiExecutors\b/mu);
+    expect(source).not.toContain('from "./ai/studio-ai-reference-request"');
+    expectInOrder(functionSource("requestColorize"), [
+      "runImageAiRequest",
+      "engine.buildReferenceColorizeRequest",
+      "engine.executeAiColorize",
+    ]);
   });
 
   it("captures request provenance before image awaits and never derives it after completion", () => {
@@ -104,10 +110,13 @@ describe("Studio AI generated asset fail-closed boundary", () => {
       "executeAiBackgroundGenerate",
       "executeAiColorize",
       "executeAiCharacterConsistency",
-      "executeGenerateScenarioImages",
-      "executeRegenerateScenarioImage",
     ] as const) {
-      expectProvenanceBeforeFirstAwait(functionName);
+      expectProvenanceBeforeAwait(functionName);
+    }
+    // 시나리오는 장면·참조 권한을 먼저 확인하고 실제 이미지 요청 직전에 출처를 고정한다.
+    const scenarioImageRequest = /\bawait (?:freeClient\.)?generate(?:FreeServer(?:Reference|Background)Image|ImageWithRoleReferences|ConsistentCharacterImage|BackgroundImage)\(/u;
+    for (const functionName of ["executeGenerateScenarioImages", "executeRegenerateScenarioImage"]) {
+      expectProvenanceBeforeAwait(functionName, scenarioImageRequest);
     }
     for (const file of sourceFiles) expect(file.text).not.toContain("currentImageAiProvenance");
   });
@@ -239,10 +248,10 @@ describe("Studio AI generated asset fail-closed boundary", () => {
   it("requires a successful document commit before dismissing a scenario preview", () => {
     const applyScenario = functionSource("onApplyScenarioPreview");
     expectInOrder(applyScenario, [
-      "if (!commitPages(populatedPages))",
+      "if (!commitPages(planned.pages))",
       "scenarioNewPageApplyFailed",
       "return false;",
-      "setCurrentPageId(insertedPage.id)",
+      "setCurrentPageId(planned.firstPageId)",
       "if (!commit([...elements, ...newEls]",
       "scenarioCurrentPageApplyFailed",
       "return false;",

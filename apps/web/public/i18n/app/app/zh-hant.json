@@ -2,5 +2,7 @@
   "app.name": "該網站是\"ToonStudio\"",
   "app.brandBeta": "Beta測試服務 — 數據與功能可能會有所變動",
   "app.loading": "載入中…",
-  "app.skipToContent": "跳至主要內容"
+  "app.skipToContent": "跳至主要內容",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

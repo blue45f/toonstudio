@@ -1,3 +1,4 @@
+import { parseStudioProceduralSvgSource } from "@toonstudio/contracts/studio-procedural-svg";
 import {
   createDefaultEdSmartCharacterState,
   ED_SMART_CHARACTER_PART_SLOTS,
@@ -28,9 +29,9 @@ export function createSmartEditorCharacterState(): EdSmartCharacterState {
 }
 
 export function smartCharacterPartVariant(preset: string): "01" | "02" | "03" | "none" {
-  if (preset.endsWith("-none")) return "none";
-  if (preset.endsWith("-02")) return "02";
-  if (preset.endsWith("-03")) return "03";
+  if (preset === "none" || preset.endsWith("-none")) return "none";
+  if (preset === "02" || preset.endsWith("-02")) return "02";
+  if (preset === "03" || preset.endsWith("-03")) return "03";
   return "01";
 }
 
@@ -47,6 +48,15 @@ export function buildSmartCharacterSvgAsset(state: EdSmartCharacterState): Studi
       throw new Error("캐릭터 파트와 색상을 확인해 주세요.");
     }
   }
+  const colors = { ...state.partColorsHex };
+  for (const slot of ED_SMART_CHARACTER_PART_SLOTS) {
+    const color = colors[slot];
+    colors[slot] = color.length === 4 ? `#${color.slice(1).split("").map((digit) => digit + digit).join("")}` : color;
+  }
+  const source = parseStudioProceduralSvgSource({ version: 1, generatorVersion: 1, kind: "character",
+    state: { ...state, partColorsHex: colors } });
+  if (!source || source.kind !== "character") throw new Error("캐릭터 파트와 색상을 확인해 주세요.");
+  state = source.state;
   const side = state.viewDirection === "side";
   const back = state.viewDirection === "back";
   const variant = (slot: EdSmartCharacterPartSlot) => smartCharacterPartVariant(state.partPresets[slot]);
@@ -120,5 +130,5 @@ export function buildSmartCharacterSvgAsset(state: EdSmartCharacterState): Studi
   const flip = `translate(${state.flipX ? 300 : 0} ${state.flipY ? 450 : 0}) scale(${state.flipX ? -1 : 1} ${state.flipY ? -1 : 1})`;
   const turn = side ? "translate(37.5 0) scale(0.75 1)" : "translate(0 0)";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="440" height="500" viewBox="-70 -30 440 500"><g transform="${flip}"><g transform="${turn}"><g transform="rotate(${state.bodyAngleDeg} 150 245)">${legs}${arms}${body}${accessory}${head}</g></g></g></svg>`;
-  return { svg, width: 440, height: 500, label: "벡터 캐릭터" };
+  return { svg, width: 440, height: 500, label: "벡터 캐릭터", proceduralSvg: source };
 }

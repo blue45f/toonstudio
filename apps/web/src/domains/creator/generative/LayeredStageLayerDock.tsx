@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Eye, EyeOff, Folder, Layers, Wand2 } from "lucide-react";
+import { lazy, Suspense, useRef, useState } from "react";
 
 import type { LayeredDrawingStage } from "@toonstudio/contracts/layered-stage-pipeline";
 
@@ -8,16 +9,20 @@ import { cn } from "@/shared/lib/utils";
 import { StudioDetailSection } from "../components/StudioDetailSection";
 
 import { LayeredStageLayerThumbnail } from "./LayeredStageLayerThumbnail";
+import type { LayeredStageDescriptionSource } from "./LayeredStageDescriptionHandoff";
 import { MOOD_LIGHTING_PALETTES, type MoodLightingId, type WorkbenchLayer } from "./layered-stage-canvas-engine";
 import { canMoveWorkbenchLayer, layerDepth } from "./layered-stage-layer-tree";
 
 export type RegionGenerationMode = "lineart" | "coloring" | "lineart-and-coloring" | "background";
+const DescriptionHandoff = lazy(() => import("./LayeredStageDescriptionHandoff"));
+const SCENE_INSTRUCTION_LIMIT = 1400;
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 export interface LayeredStageLayerDockProps {
   readonly layers: readonly WorkbenchLayer[];
   readonly activeLayerId: string;
   readonly sceneInstruction: string;
+  readonly descriptionSource?: LayeredStageDescriptionSource | undefined;
   readonly moodId: MoodLightingId;
   readonly locked: boolean;
   readonly generationDisabledReason: string | null;
@@ -33,6 +38,23 @@ export interface LayeredStageLayerDockProps {
 export function LayeredStageLayerDock(props: LayeredStageLayerDockProps) {
   const bt = useBilingual("LayeredStageLayerDock");
   const disabled = props.locked || props.generationDisabledReason !== null;
+  const prompt = useRef<HTMLTextAreaElement>(null);
+  const [descriptionDocument, setDescriptionDocument] = useState<string>();
+  const source = props.descriptionSource;
+  const descriptionOpen = source !== undefined && descriptionDocument === source.documentIdentity;
+
+  function appendDescription(description: string) {
+    if (props.locked || !source?.isCurrent()) return;
+    const current = props.sceneInstruction;
+    const alreadyAdded = current === description || current.endsWith("\n\n" + description);
+    const next = alreadyAdded ? current : current.trim() ? current + "\n\n" + description : description;
+    if (next.length > SCENE_INSTRUCTION_LIMIT) {
+      return bt("설명을 더하면 지시문이 1,400자를 넘어요. 기존 글을 줄여 주세요.", "Adding the description would exceed 1,400 characters. Shorten the current instructions.");
+    }
+    if (!alreadyAdded) props.onSceneInstructionChange(next);
+    prompt.current?.focus();
+  }
+
   const modes: readonly { readonly id: RegionGenerationMode; readonly label: string }[] = [
     { id: "lineart", label: bt("선화 생성 (1장)", "Generate line art (1 image)") },
     { id: "coloring", label: bt("채색 생성 (1장)", "Generate color (1 image)") },
@@ -90,10 +112,17 @@ export function LayeredStageLayerDock(props: LayeredStageLayerDockProps) {
       <StudioDetailSection title={bt("AI로 이어 그리기", "Continue with AI")} icon={<Wand2 size={16} />} className="mt-3">
         <label className="block space-y-1 text-xs text-fg-2">
           <span>{bt("바꾸고 싶은 모습", "Describe the change")}</span>
-          <textarea value={props.sceneInstruction} maxLength={1400} rows={3} disabled={props.locked}
+          <textarea ref={prompt} value={props.sceneInstruction} maxLength={SCENE_INSTRUCTION_LIMIT} rows={3} disabled={props.locked}
             onChange={(event) => props.onSceneInstructionChange(event.target.value)}
             className="w-full rounded-xl border border-line bg-card px-3 py-2 leading-5 text-fg focus-visible:outline-2 focus-visible:outline-accent" />
         </label>
+        {source && <button type="button" className={BUTTON} aria-expanded={descriptionOpen} disabled={props.locked}
+          onClick={() => setDescriptionDocument(descriptionOpen ? undefined : source.documentIdentity)}>
+          {bt("저장한 이미지 설명 불러오기", "Open saved image descriptions")}
+        </button>}
+        {descriptionOpen && <Suspense fallback={<p role="status">{bt("이미지 설명을 여는 중…", "Opening image descriptions…")}</p>}>
+          <DescriptionHandoff source={source} disabled={props.locked} onUseDescription={appendDescription} />
+        </Suspense>}
         <label className="flex flex-col gap-1 text-xs text-fg-2">
           <span>{bt("조명·배경 분위기", "Lighting and atmosphere")}</span>
           <select value={props.moodId} disabled={props.locked}

@@ -105,8 +105,11 @@ describe("모바일 풀 편집 안내 패턴 계약", () => {
     expect(noticeSource).toContain("MOBILE_TOUCH_TABLET_NOTICE_QUERY");
     expect(noticeSource).toContain("STUDIO_TOUCH_TABLET_QUERY");
     expect(noticeSource).toContain("if (!narrow && !touchTablet) return null;");
+    // 경계 질의의 정본은 작은 모듈 하나다(편집기 진입 그래프가 계획표를 끌지 않게 떼어 둠). 계획표는 다시 내보내기만 한다.
     const flowSource = readFileSync(join(HERE, "../studio-mobile-touch-flow.ts"), "utf-8");
-    expect(flowSource).toContain(
+    expect(flowSource).toContain('export { STUDIO_TOUCH_NARROW_QUERY, STUDIO_TOUCH_TABLET_QUERY } from "./studio-shell/studio-touch-viewport-queries";');
+    const querySource = readFileSync(join(HERE, "studio-touch-viewport-queries.ts"), "utf-8");
+    expect(querySource).toContain(
       '"(pointer: coarse) and (min-width: 1024px) and (max-width: 1366px)"',
     );
   });

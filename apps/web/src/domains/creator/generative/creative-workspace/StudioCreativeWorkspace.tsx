@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowRight, Download, FolderOpen, ImagePlus, LayoutDashboard, LoaderCircle, Network, Paintbrush, Redo2, RefreshCw, Search, Sparkles, Star, Trash2, Undo2 } from "lucide-react";
+import { ArrowRight, Download, FolderOpen, ImagePlus, LayoutDashboard, LoaderCircle, Network, Paintbrush, Redo2, RefreshCw, Search, Star, Trash2, Undo2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -104,7 +104,7 @@ function CreativeWorkspaceSession({ scope, repository }: Required<Props>) {
     try { await commit(next, mode); } catch (cause) { if (!lifetime.current?.signal.aborted) setError(cause instanceof Error ? cause.message : bt("작업을 저장하지 못했어요.", "The change could not be saved.")); }
   };
   const label = (name: Tab) => name === "create" ? bt("생성", "Generate") : name === "edit" ? bt("편집", "Edit") : name === "board" ? bt("보드", "Board") : name === "recipes" ? bt("일괄 작업", "Recipes") : bt("보관함", "Library");
-  const icons = { create: Sparkles, edit: Paintbrush, board: LayoutDashboard, recipes: Network, library: FolderOpen };
+  const icons = { create: ImagePlus, edit: Paintbrush, board: LayoutDashboard, recipes: Network, library: FolderOpen };
   const filteredAssets = value.assets.filter((asset) => (!favorites || asset.favorite) && (asset.name + " " + (asset.prompt ?? "")).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
   function exportBoard() {
     setError("");

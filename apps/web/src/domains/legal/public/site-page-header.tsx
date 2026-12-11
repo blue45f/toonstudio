@@ -11,15 +11,18 @@ import { cn } from "@/shared/lib/utils";
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 
 /**
- * 공개 페이지 공통 헤더 — "아이브로 · 제목 · 한 줄 설명 · 주요 행동" 문법을 한곳에서 고정한다.
+ * 공개 페이지 공통 헤더 — "제목 · 한 줄 설명 · 주요 행동" 문법을 한곳에서 고정한다.
  *
  * 탐색·커뮤니티·마켓·계정·도움말처럼 서로 다른 도메인의 페이지가 같은 위계와 간격으로
- * 시작하도록 만든 표현 전용 컴포넌트다. 도메인 사이에서는 `domains/legal/public` 경계로만
- * 가져다 쓰며, 여러 앱 영역이 쓰게 되면 `shared/components/layout`으로 승격할 후보다.
+ * 시작하도록 만든 표현 전용 컴포넌트다. 허브 제목의 크기·굵기·글꼴은 이 컴포넌트의
+ * `TITLE_SIZE`가 유일한 출처다(전역 CSS가 DOM 모양으로 h1 크기를 덮지 않는다).
+ * 도메인 사이에서는 `domains/legal/public` 경계로만 가져다 쓰며, 여러 앱 영역이 쓰게 되면
+ * `shared/components/layout`으로 승격할 후보다.
  *
- * - 기본 크기: 작업 제목과 조작부를 먼저 보여주는 간결한 헤더.
- * - `size="hero"`: 소개·마켓 홈 등에서 명시적으로 선택하는 큰 제목과 아트.
- * - `surface="plain"`: 카드 배경 없이 하단 구분선만 두는 작업형 페이지 헤더.
+ * - 기본 크기: 허브·작업 화면의 간결한 제목(`--site-task-heading-size`, 24~32px).
+ * - `size="hero"`: 소개 화면(기능 소개·요금·도움말처럼)만 명시적으로 고르는 큰 제목.
+ * - 기본 면은 `plain`(배경 없이 아래 구분선과 여백). 카드 머리 `surface="panel"`은 소개
+ *   화면이 꼭 필요할 때만 명시한다.
  * - `aside`: lg 이상에서 오른쪽에 두는 보조 요소(모바일에서는 본문 아래로 내려간다).
  * - `art`: aside가 없을 때 그 자리에 두는 장식 아트(일러스트 풀 키). 경로별 배정은
  *   `site-page-header-art`의 배정 맵이 정본이고, 페이지가 직접 키를 골라도 된다.
@@ -29,9 +32,12 @@ import { WorkflowIllustration } from "@/shared/components/site-experience/Workfl
  *   있으면 배너보다 aside가 우선한다(기존 계약 유지).
  */
 export interface SitePageHeaderProps {
-  /** 영역을 알려 주는 짧은 라벨(영문 대문자 권장). */
-  readonly eyebrow: ReactNode;
-  /** 아이브로 앞 아이콘. */
+  /**
+   * 선택 머리말. 분류·상태처럼 제목에 없는 사실을 줄 때만 넘긴다 — 제목이나 빵부스러기와
+   * 같은 말이면 넘기지 않는다(위치는 빵부스러기가 알려 준다).
+   */
+  readonly eyebrow?: ReactNode;
+  /** 머리말 앞 아이콘(머리말이 있을 때만 그린다). */
   readonly icon?: LucideIcon;
   /** 페이지 제목(h1). */
   readonly title: ReactNode;
@@ -108,7 +114,7 @@ function SitePageHeaderArtwork({ artKey, compact }: { readonly artKey: string; r
       draggable={false}
       className={compact
         ? "h-24 w-36 rounded-lg border border-line object-cover"
-        : "h-44 w-full rounded-2xl border border-line object-cover sm:h-52 lg:h-full lg:min-h-60"}
+        : "h-44 w-full rounded-lg border border-line object-cover sm:h-52 lg:h-full lg:min-h-60"}
       style={{ objectPosition: "50% 30%" }}
     />
   );
@@ -116,8 +122,8 @@ function SitePageHeaderArtwork({ artKey, compact }: { readonly artKey: string; r
 
 /**
  * 배너 배경 아트 — 측면 장식과 같은 풀·같은 초점(50% 30%)을 쓰되 헤더 전면을 덮는다.
- * 아래에 남색 그라디언트 폴백이 항상 깔려 있어, 로드가 늦거나 실패해도 스크림 위
- * 제목의 대비가 무너지지 않는다(실패 시 이미지만 걷어 낸다).
+ * 아래에 스크림 면(`bg-scrim`)이 항상 깔려 있어, 로드가 늦거나 실패해도 스크림 위
+ * 제목의 대비가 무너지지 않는다(실패 시 이미지만 걷어 낸다). 색은 표현 토큰만 쓴다.
  */
 function SitePageHeaderBannerArtwork({ artKey, artSrc, artSrcSet }: {
   readonly artKey: string;
@@ -127,7 +133,7 @@ function SitePageHeaderBannerArtwork({ artKey, artSrc, artSrcSet }: {
   const [failed, setFailed] = useState(false);
   return (
     <div aria-hidden="true" className="absolute inset-0">
-      <div className="absolute inset-0 bg-[linear-gradient(150deg,oklch(0.17_0.035_265),oklch(0.09_0.025_265))]" />
+      <div className="absolute inset-0 bg-scrim" />
       {failed ? null : (
         <img
           data-site-page-header-art={artKey}
@@ -145,9 +151,8 @@ function SitePageHeaderBannerArtwork({ artKey, artSrc, artSrcSet }: {
           style={{ objectPosition: "50% 30%" }}
         />
       )}
-      {/* 스크림: 작품 상세 히어로와 같은 남색 문법 — 아래쪽이 가장 진해 본문 대비를 확보한다. */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_top,oklch(0.09_0.025_265/0.95)_0%,oklch(0.09_0.025_265/0.82)_38%,oklch(0.09_0.025_265/0.45)_68%,oklch(0.09_0.025_265/0.22)_100%)]" />
-      <div className="absolute inset-0 bg-[linear-gradient(78deg,oklch(0.09_0.025_265/0.45)_0%,transparent_58%)]" />
+      {/* 스크림: 표현 토큰 --art-scrim(왼쪽·아래가 가장 진함) — 제목·설명의 대비를 확보한다. */}
+      <div className="absolute inset-0 [background:var(--art-scrim)]" />
     </div>
   );
 }
@@ -175,7 +180,7 @@ export function SitePageHeader({
   asideSize = "default",
   titleId,
   className,
-  surface = "panel",
+  surface = "plain",
   size = "default",
 }: SitePageHeaderProps) {
   const panel = surface === "panel";
@@ -184,25 +189,23 @@ export function SitePageHeader({
   const decorativeAside = aside == null && art != null;
   const asideNode = aside ?? (art ? <SitePageHeaderArtwork artKey={art} compact={compact} /> : null);
 
-  // 전경(아이브로·제목·설명·자식·행동)은 배너 여부에 따라 글자색만 갈린다.
-  // 배너에서는 테마 토큰 대신 아트 표면의 고정 명암(흰 글자·연보라 아이브로)을 쓴다 —
-  // 작품 상세 히어로와 같은 문법이다.
+  const hasEyebrow = eyebrow != null && eyebrow !== "";
+  // 전경(머리말·제목·설명·자식·행동)은 배너 여부에 따라 글자색만 갈린다.
+  // 배너에서는 테마 토큰 대신 스크림 위 고정 명암(밝은 글자)을 쓴다 — 작품 상세 히어로와 같은 문법이다.
+  // 머리말은 강조색을 쓰지 않는다(강조색은 화면의 주 행동 몫).
   const foreground = (onArt: boolean) => (
     <>
-      <p
-        className={cn(
-          "eyebrow flex items-center gap-1.5",
-          onArt ? "text-on-scrim/90" : compact ? "text-fg-2" : "text-accent",
-        )}
-      >
-        {Icon ? <Icon size={14} aria-hidden="true" /> : null}
-        {eyebrow}
-      </p>
+      {hasEyebrow ? (
+        <p className={cn("eyebrow flex items-center gap-1.5", onArt ? "text-on-scrim/90" : "text-fg-2")}>
+          {Icon ? <Icon size={14} aria-hidden="true" /> : null}
+          {eyebrow}
+        </p>
+      ) : null}
       <h1
         id={titleId}
         className={cn(
           "text-balance break-keep font-semibold",
-          compact ? "mt-1.5" : "mt-2.5",
+          hasEyebrow && (compact ? "mt-1.5" : "mt-2.5"),
           onArt ? "max-w-3xl text-on-scrim" : "text-fg",
           TITLE_SIZE[size],
         )}
@@ -236,8 +239,7 @@ export function SitePageHeader({
         data-site-page-header-variant="banner"
         data-site-page-header-size={size}
         className={cn(
-          "relative isolate overflow-hidden border border-line",
-          compact ? "rounded-xl" : "rounded-3xl",
+          "relative isolate overflow-hidden rounded-lg border border-line",
           className,
         )}
       >
@@ -245,7 +247,7 @@ export function SitePageHeader({
         {artCaption != null ? (
           <p className={compact
             ? "relative z-10 m-0 px-4 pt-3 text-xs text-on-scrim/80"
-            : "absolute right-4 top-4 z-10 m-0 rounded-full bg-scrim/45 px-2.5 py-1 text-xs font-semibold text-on-scrim/90 backdrop-blur-sm"}>
+            : "absolute right-4 top-4 z-10 m-0 rounded-md bg-scrim/80 px-2.5 py-1 text-xs font-semibold text-on-scrim/90"}>
             {artCaption}
           </p>
         ) : null}
@@ -270,8 +272,8 @@ export function SitePageHeader({
         "relative isolate",
         panel
           ? compact
-            ? "rounded-xl border border-line bg-panel/60 p-4 sm:p-5"
-            : "overflow-hidden rounded-3xl border border-line bg-panel p-5 shadow-sm sm:p-7 lg:p-8"
+            ? "rounded-lg border border-line bg-panel p-4 sm:p-5"
+            : "overflow-hidden rounded-lg border border-line bg-panel p-5 sm:p-7 lg:p-8"
           : compact ? "border-b border-line pb-4 sm:pb-5" : "border-b border-line pb-6 sm:pb-8",
         className,
       )}

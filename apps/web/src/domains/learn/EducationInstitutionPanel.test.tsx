@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AppApiError } from "@/platform/api-error";
 import { EducationInstitutionPanel } from "./EducationInstitutionPanel";
 import type { ClassroomPlan } from "./learning-classroom";
 
@@ -16,6 +17,8 @@ const {
   fetchEducationClassInvites,
   joinEducationClass,
   fetchEducationClassMembers,
+  fetchEducationEnrollment,
+  removeEducationStudent,
   fetchEducationLicenses,
   recordEducationLicense,
   voidEducationLicense,
@@ -32,6 +35,8 @@ const {
   fetchEducationClassInvites: vi.fn(),
   joinEducationClass: vi.fn(),
   fetchEducationClassMembers: vi.fn(),
+  fetchEducationEnrollment: vi.fn(),
+  removeEducationStudent: vi.fn(),
   fetchEducationLicenses: vi.fn(),
   recordEducationLicense: vi.fn(),
   voidEducationLicense: vi.fn(),
@@ -50,6 +55,8 @@ vi.mock("@/platform/education-client", () => ({
   fetchEducationClassInvites,
   joinEducationClass,
   fetchEducationClassMembers,
+  fetchEducationEnrollment,
+  removeEducationStudent,
   fetchEducationLicenses,
   recordEducationLicense,
   voidEducationLicense,
@@ -69,8 +76,19 @@ vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
   useBilingual: () => koOnly,
 }));
 
-vi.mock("./EducationClassroomPanel", () => ({
-  EducationClassroomPanel: () => <div>클래스룸 패널</div>,
+vi.mock("./EducationClassroomPanel", async () => {
+  const { EducationConversationSection } = await import("./EducationConversationSection");
+  return {
+    EducationClassroomPanel: (props: { classId: string; rosterRevision: number }) => <div>
+      <input aria-label="과제 초안" />
+      <span>{props.classId}</span>
+      <EducationConversationSection {...props} />
+    </div>,
+  };
+});
+
+vi.mock("./EducationConversationReviewPanel", () => ({
+  EducationConversationReviewPanel: () => <div>공유 대화 목록</div>,
 }));
 
 vi.mock("./EducationLtiPanel", () => ({
@@ -145,6 +163,85 @@ describe("EducationInstitutionPanel", () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  it.each([403, 404])("구성원 갱신에서 %s이면 반 상세와 내 반 목록에서 이전 접근을 지운다", async (status) => {
+    fetchMyEducationClasses.mockResolvedValue({ items: [{ class: CLASS_ROW, institutionName: INSTITUTION.name, role: "student" }] });
+    renderPanel();
+    fireEvent.click(await screen.findByRole("button", { name: "반 열기" }));
+    await screen.findByText(CLASS_ROW.id);
+    fetchEducationClassMembers.mockRejectedValueOnce(new AppApiError("반 접근 종료", {
+      kind: status === 403 ? "forbidden" : "not_found", status,
+    }));
+    fireEvent.click(screen.getByRole("button", { name: "구성원 새로고침" }));
+    await screen.findByText("반 접근 종료");
+    expect(screen.queryByText(CLASS_ROW.id)).toBeNull();
+    expect(screen.queryByText(CLASS_ROW.name)).toBeNull();
+    expect(screen.queryByLabelText("과제 초안")).toBeNull();
+  });
+
+  it("반을 바꾸면 과제 입력을 분리하고 이전 반의 늦은 403을 무시한다", async () => {
+    const second = { ...CLASS_ROW, id: "class-2", name: "두 번째 반" };
+    fetchMyEducationClasses.mockResolvedValue({ items: [CLASS_ROW, second].map((row) => ({
+      class: row, institutionName: INSTITUTION.name, role: "student",
+    })) });
+    const pending = Promise.withResolvers<never>();
+    fetchEducationClassMembers.mockReturnValueOnce(pending.promise);
+    renderPanel();
+    const buttons = await screen.findAllByRole("button", { name: "반 열기" });
+    fireEvent.click(buttons[0]);
+    fireEvent.change(await screen.findByLabelText("과제 초안"), { target: { value: "첫 반 초안" } });
+    fireEvent.click(buttons[1]);
+    await screen.findByText(second.id);
+    await act(async () => {
+      pending.reject(new AppApiError("이전 반 접근 종료", { kind: "forbidden", status: 403 }));
+      await pending.promise.catch(() => undefined);
+    });
+    expect(screen.queryByText("이전 반 접근 종료")).toBeNull();
+    expect(screen.getByLabelText("과제 초안")).toHaveProperty("value", "");
+    expect(screen.getByText(second.id)).toBeDefined();
+  });
+
+  it("기관 집계를 확인하고 두 번 확인한 학생만 반에서 제외한다", async () => {
+    const student = {
+      id: "member-1", classId: CLASS_ROW.id, userId: "student-1", role: "student", roleLabel: "학생",
+      status: "active", canRemove: true, joinedAt: "2026-12-01T00:00:00.000Z",
+    };
+    fetchMyEducationInstitutions.mockResolvedValue({ items: [INSTITUTION] });
+    fetchEducationClasses.mockResolvedValue({ items: [CLASS_ROW] });
+    fetchEducationClassMembers.mockResolvedValue({ items: [student, {
+      ...student, userId: "teacher-1", id: "member-2", canRemove: false, role: "instructor", roleLabel: "강사",
+    }] });
+    fetchEducationEnrollment.mockResolvedValue({ institutionId: INSTITUTION.id, students: 1, memberships: 2, recordedSeats: 3 });
+    removeEducationStudent.mockResolvedValue({ member: { ...student, status: "removed", canRemove: false } });
+    renderPanel();
+    const click = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
+    await click("반 보기");
+    await click("반 관리");
+    const remove = await screen.findByRole("button", { name: "student-1 학생 반에서 제외" });
+    expect(screen.getAllByRole("button", { name: /학생 반에서 제외/ })).toHaveLength(1);
+    await click("기관 재학 현황 확인");
+    expect(await screen.findByText("재학생 1명 · 장부 3석")).toBeDefined();
+    expect(screen.queryByText("공유 대화 목록")).toBeNull();
+    await click("선택한 대화 검토·철회");
+    const before = screen.getByText("공유 대화 목록");
+    fireEvent.change(screen.getByLabelText("과제 초안"), { target: { value: "작성 중" } });
+    fireEvent.click(remove);
+    expect(screen.getByText(/연결된 LMS 강좌/)).toBeDefined();
+    await click("유지");
+    expect(removeEducationStudent).not.toHaveBeenCalled();
+    await click("student-1 학생 반에서 제외");
+    await click("제외 확정");
+    expect(await screen.findByText(/제외됨/)).toBeDefined();
+    expect(removeEducationStudent).toHaveBeenCalledWith(student, expect.any(AbortSignal));
+    expect(screen.queryByText("재학생 1명 · 장부 3석")).toBeNull();
+    expect(screen.queryByRole("button", { name: /학생 반에서 제외/ })).toBeNull();
+    const after = screen.getByText("공유 대화 목록");
+    expect(after).not.toBe(before);
+    expect(screen.getByLabelText("과제 초안")).toHaveProperty("value", "작성 중");
+    await click("구성원 새로고침");
+    await waitFor(() => expect(screen.getByText("공유 대화 목록")).not.toBe(after));
+    expect(screen.getByLabelText("과제 초안")).toHaveProperty("value", "작성 중");
   });
 
   it("기관이 없을 때 빈 상태를 보여주고, 기관을 만들면 목록에 나타난다", async () => {

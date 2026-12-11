@@ -42,6 +42,7 @@ export interface StudioCanvasViewportDomOverlaysProps {
   canonicalDryMediaLayoutKey: string;
   paperSurfaceForPreview?: StudioCanvasViewportLiveSurfaces["paperSurfaceForPreview"];
   canvasFlipH: StudioCanvasViewportProps["canvasFlipH"];
+  canvasW?: number;
   canvasH: StudioCanvasViewportProps["canvasH"];
   webtoonTheme: StudioCanvasViewportProps["webtoonTheme"];
   velloHubAuthority: StudioCanvasViewportLiveSurfaces["velloHubAuthority"];
@@ -99,7 +100,7 @@ export function StudioCanvasViewportDomOverlays({
   canonicalDryMediaLayoutKey,
   paperSurfaceForPreview,
   canvasFlipH,
-  canvasH,
+  canvasH, canvasW = CANVAS_W,
   webtoonTheme,
   velloHubAuthority,
   velloDocumentSurfaceEnabled,
@@ -150,7 +151,7 @@ export function StudioCanvasViewportDomOverlays({
                 width={webGpuViewportSurface.surface.width}
                 height={webGpuViewportSurface.surface.height}
                 documentScale={effScale}
-                documentWidth={CANVAS_W}
+                documentWidth={canvasW}
                 flipX={canvasFlipH}
               />
             ) : null}
@@ -162,7 +163,7 @@ export function StudioCanvasViewportDomOverlays({
                 width={webGpuViewportSurface.surface.width}
                 height={webGpuViewportSurface.surface.height}
                 documentScale={effScale}
-                documentWidth={CANVAS_W}
+                documentWidth={canvasW}
                 flipX={canvasFlipH}
               />
             ) : null}
@@ -174,7 +175,7 @@ export function StudioCanvasViewportDomOverlays({
                 width={webGpuViewportSurface.surface.width}
                 height={webGpuViewportSurface.surface.height}
                 documentScale={effScale}
-                documentWidth={CANVAS_W}
+                documentWidth={canvasW}
                 flipX={canvasFlipH}
               />
             ) : null}
@@ -186,7 +187,7 @@ export function StudioCanvasViewportDomOverlays({
                 width={webGpuViewportSurface.surface.width}
                 height={webGpuViewportSurface.surface.height}
                 documentScale={effScale}
-                documentWidth={CANVAS_W}
+                documentWidth={canvasW}
                 flipX={canvasFlipH}
               />
             ) : null}
@@ -198,7 +199,7 @@ export function StudioCanvasViewportDomOverlays({
                 width={webGpuViewportSurface.surface.width}
                 height={webGpuViewportSurface.surface.height}
                 documentScale={effScale}
-                documentWidth={CANVAS_W}
+                documentWidth={canvasW}
                 flipX={canvasFlipH}
               />
             ) : null}
@@ -210,7 +211,7 @@ export function StudioCanvasViewportDomOverlays({
                 width={webGpuViewportSurface.surface.width}
                 height={webGpuViewportSurface.surface.height}
                 documentScale={effScale}
-                documentWidth={CANVAS_W}
+                documentWidth={canvasW}
                 flipX={canvasFlipH}
               />
             ) : null}
@@ -222,7 +223,7 @@ export function StudioCanvasViewportDomOverlays({
                 width={webGpuViewportSurface.surface.width}
                 height={webGpuViewportSurface.surface.height}
                 documentScale={effScale}
-                documentWidth={CANVAS_W}
+                documentWidth={canvasW}
                 flipX={canvasFlipH}
               />
             ) : null}
@@ -255,7 +256,7 @@ export function StudioCanvasViewportDomOverlays({
             height={stageViewLayout.height}
             dpr={velloSurfaceDpr}
             documentTransform={velloSceneDocumentTransform}
-            documentWidth={CANVAS_W}
+            documentWidth={canvasW}
             documentHeight={canvasH}
             elements={elements}
             sceneRevision={velloSceneRevision}
@@ -294,7 +295,7 @@ export function StudioCanvasViewportDomOverlays({
             width={stageViewLayout.hostWidth}
             height={stageViewLayout.hostHeight}
             documentTransform={pixiSceneDocumentTransform}
-            documentWidth={CANVAS_W}
+            documentWidth={canvasW}
             documentHeight={canvasH}
             elements={elements}
             selectedIds={acceleratedSceneSelectedIds}
@@ -335,7 +336,7 @@ export function StudioCanvasViewportDomOverlays({
                 paperSurface={paperSurfaceForPreview}
                 visible={canonicalDryMediaCanvasVisible}
                 surfaceBounds={webGpuViewportSurface.surface}
-                documentWidth={CANVAS_W}
+                documentWidth={canvasW}
                 documentHeight={canvasH}
                 documentScale={effScale}
                 flipX={canvasFlipH}
@@ -347,7 +348,7 @@ export function StudioCanvasViewportDomOverlays({
             <Suspense fallback={null}>
               <StudioWebGpuCanvas
                 className="pointer-events-none z-10"
-                width={CANVAS_W}
+                width={canvasW}
                 height={canvasH}
                 surfaceBounds={webGpuViewportSurface.surface}
                 scaleX={webGpuViewportSurface.transform.scaleX}

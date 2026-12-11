@@ -37,6 +37,7 @@ import { drawingCaptureEvidence, recordDrawingStrokePath, verifyDrawingCapturePa
   drawableCanvasBand,
   drawingCaptureRegion,
   drawingCaptureRegions,
+  drawingViewportBounds,
   parkStudioCollaborationCursors,
 } from "./lib/studio-collaboration-drawing-capture";
 import { installStudioCollaborationPreviewSession } from "./lib/studio-collaboration-preview-session";
@@ -191,8 +192,7 @@ async function enableBrushTool(page: Page): Promise<void> {
     await page.locator('[data-studio-editor="true"][data-studio-drawing-clarity="true"]').waitFor({ state: "visible" });
   }
   await selectStudioCollaborationPen(page);
-  // 작은 초기·복원 배율도 정상 맞춤 버튼으로 준비하고 실제 Stage 너비가 반영된 뒤 기존 hit-test를 수행한다.
-  // 너비 맞춤은 페이지 양쪽에 페이스트보드 여백을 남기므로, 맞춘 Stage는 뷰포트보다 그 두 배만큼 좁다.
+  // 복원된 배율과 무관하게 맞춤을 실행하고, 배율 전환 후 Stage 크기를 확인한다.
   await page.waitForFunction(() => document.fonts.status === "loaded", undefined, { timeout: 20_000 });
   // 데스크톱 심플 크롬에서는 하단 배율 막대 대신 행2 배율 메뉴의 '원고 전체 보기'가 너비 맞춤을 호출한다.
   const zoomTrigger = page.locator('[data-studio-zoom-menu-trigger="true"]:visible');
@@ -206,8 +206,11 @@ async function enableBrushTool(page: Page): Promise<void> {
   await page.waitForFunction((pasteboardPadding) => {
     const viewport = document.querySelector<HTMLElement>('[data-studio-canvas-viewport="true"]');
     const stage = viewport?.querySelector<HTMLElement>(".konvajs-content");
-    return viewport !== null && viewport.clientWidth > 0 && stage !== undefined && stage !== null
-      && stage.getBoundingClientRect().width >= viewport.clientWidth - pasteboardPadding * 2 - 1;
+    const documentWidth = Number(viewport?.closest<HTMLElement>("[data-studio-logical-w]")?.dataset.studioLogicalW);
+    if (!viewport || !stage || !(documentWidth > 0) || viewport.clientWidth <= pasteboardPadding * 2) return false;
+    // 화면이 원고보다 넓으면 너비 맞춤도 100%에서 멈춘다.
+    const fittedWidth = Math.min(documentWidth, viewport.clientWidth - pasteboardPadding * 2);
+    return Math.abs(stage.getBoundingClientRect().width - fittedWidth) <= 2;
   }, pasteboardPaddingPx, { timeout: 20_000 });
 }
 
@@ -449,9 +452,7 @@ async function drawStroke(
   reverse = false,
 ): Promise<void> {
   await enableBrushTool(page);
-  const viewport = page.locator('[data-studio-canvas-viewport="true"]').first();
-  const bounds = await viewport.boundingBox();
-  assert.ok(bounds, "canvas viewport has no bounds");
+  const bounds = await drawingViewportBounds(page);
   const startX = bounds.x + bounds.width * (reverse ? 0.68 : 0.28);
   const endX = bounds.x + bounds.width * (reverse ? 0.32 : 0.64);
   const amplitude = bounds.height * 0.025;

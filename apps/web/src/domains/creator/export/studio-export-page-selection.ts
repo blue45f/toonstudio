@@ -1,3 +1,5 @@
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+
 /** User-facing page numbers are 1-based; capture and document APIs use 0-based indices. */
 export type StudioExportPageSelectionResult =
   | { ok: true; indices: number[] }
@@ -49,7 +51,7 @@ export function resolveStudioExportPageSelection(
 
 /** Compact noncontiguous selections without implying that skipped pages were exported. */
 export function formatStudioExportPageSelection(indices: readonly number[]): string {
-  if (indices.length === 0) return "페이지 선택 없음";
+  if (indices.length === 0) return translateBilingualValueForActiveLocale("StudioExportPageSelection", "페이지 선택 없음", "No pages selected");
   const parts: string[] = [];
   for (let cursor = 0; cursor < indices.length; cursor += 1) {
     const from = indices[cursor]! + 1;
@@ -60,7 +62,8 @@ export function formatStudioExportPageSelection(indices: readonly number[]): str
     }
     parts.push(from === to ? String(from) : `${from}–${to}`);
   }
-  return `페이지 ${parts.join(", ")}`;
+  const list = parts.join(", ");
+  return translateBilingualValueForActiveLocale("StudioExportPageSelection", `페이지 ${list}`, `${parts.length === 1 && !list.includes("–") ? "Page" : "Pages"} ${list}`);
 }
 
 /** Partial or empty captures must never produce an apparently complete delivery file. */

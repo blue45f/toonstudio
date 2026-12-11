@@ -70,23 +70,25 @@ afterEach(() => {
 });
 
 describe("production menu verifier follows shipped feature entry points", () => {
-  it("정확한 자체 preview의 권한 거절과 불변 높이만 별도 계약으로 인정한다", () => {
+  it("정확한 자체 preview의 권한 거절과 불변 너비·높이만 별도 계약으로 인정한다", () => {
     const denied = {
-      expectedHeight: "높이 8348px", previousHeight: "높이 1080px", actualHeight: "높이 1080px",
+      expected: { width: 690, height: 8000 }, previous: { width: 720, height: 1080 }, actual: { width: 720, height: 1080 },
       authorityAlertVisible: true, currentOrigin: "http://127.0.0.1:5279", ownedPreviewOrigin: "http://127.0.0.1:5279",
     };
     expect(classifyStudioCanvasResizeResult(denied)).toBe("denied");
     expect(classifyStudioCanvasResizeResult({ ...denied, authorityAlertVisible: false })).toBe("failed");
-    expect(classifyStudioCanvasResizeResult({ ...denied, actualHeight: null })).toBe("failed");
-    expect(classifyStudioCanvasResizeResult({ ...denied, actualHeight: "높이 8000px" })).toBe("failed");
-    expect(classifyStudioCanvasResizeResult({ ...denied, actualHeight: "높이 8348px" })).toBe("failed");
+    expect(classifyStudioCanvasResizeResult({ ...denied, actual: null })).toBe("failed");
+    expect(classifyStudioCanvasResizeResult({ ...denied, actual: { width: 690, height: 1080 } })).toBe("failed");
+    expect(classifyStudioCanvasResizeResult({ ...denied, actual: { width: 720, height: 8000 }, authorityAlertVisible: false })).toBe("failed");
+    expect(classifyStudioCanvasResizeResult({ ...denied, actual: { width: 720, height: 8000 } })).toBe("failed");
+    expect(classifyStudioCanvasResizeResult({ ...denied, actual: { width: 690, height: 8000 } })).toBe("failed");
     expect(classifyStudioCanvasResizeResult({ ...denied, ownedPreviewOrigin: undefined })).toBe("failed");
     expect(classifyStudioCanvasResizeResult({ ...denied, currentOrigin: "https://toonstudio.cloud" })).toBe("failed");
     expect(() => classifyStudioCanvasResizeResult({
       ...denied, currentOrigin: "https://toonstudio.cloud", ownedPreviewOrigin: "https://toonstudio.cloud",
     })).toThrow(/owned loopback/u);
     expect(classifyStudioCanvasResizeResult({
-      ...denied, actualHeight: "높이 8348px", authorityAlertVisible: false, ownedPreviewOrigin: undefined,
+      ...denied, actual: { width: 690, height: 8000 }, authorityAlertVisible: false, ownedPreviewOrigin: undefined,
     })).toBe("applied");
   });
 
@@ -290,10 +292,10 @@ it("acknowledges the blocking Studio beta notice before menu interactions", asyn
 
   await dismissOverlays(fixture.page as unknown as import("playwright").Page);
 
-  expect(fixture.page.locator).toHaveBeenCalledWith('[data-studio-beta-notice="true"]');
+  expect(fixture.page.locator).toHaveBeenCalledWith('[data-site-beta-notice="true"]');
   expect(fixture.noticeWaitFor).toHaveBeenNthCalledWith(1, { state: "visible", timeout: 10_000 });
   expect(fixture.notice.locator).toHaveBeenCalledWith(
-    '[data-studio-beta-notice-acknowledge="true"]',
+    '[data-site-beta-notice-acknowledge="true"]',
   );
   expect(fixture.acknowledgeClick).toHaveBeenCalledWith({ timeout: 30_000, noWaitAfter: true });
   expect(fixture.acknowledgeDispatch).not.toHaveBeenCalled();
@@ -433,13 +435,13 @@ describe("긴 세로 캔버스를 다시 그리는 단계의 대기 계약", () 
     await selectCanvasResizeRow(
       { waitForFunction, evaluate } as unknown as PlaywrightPage,
       { waitFor, click } as unknown as PlaywrightLocator,
-      8_348,
+      { width: 690, height: 8_000 },
       CANVAS_RESIZE_AUTHORITY_MESSAGE,
     );
 
     expect(click).toHaveBeenCalledWith({ timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS, noWaitAfter: true });
     expect(waitForFunction).toHaveBeenCalledWith(
-      expect.any(Function), { height: 8_348, message: CANVAS_RESIZE_AUTHORITY_MESSAGE },
+      expect.any(Function), { width: 690, height: 8_000, message: CANVAS_RESIZE_AUTHORITY_MESSAGE },
       { timeout: STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS },
     );
     expect(calls).toEqual(["appear", "click", "outcome", "quiet"]);
@@ -454,7 +456,7 @@ describe("긴 세로 캔버스를 다시 그리는 단계의 대기 계약", () 
     const row = { waitFor, click } as unknown as PlaywrightLocator;
 
     await expect(clickAndWaitForRenderer(page, row)).rejects.toBe(missing);
-    await expect(selectCanvasResizeRow(page, row, 8_348, CANVAS_RESIZE_AUTHORITY_MESSAGE)).rejects.toBe(missing);
+    await expect(selectCanvasResizeRow(page, row, { width: 690, height: 8_000 }, CANVAS_RESIZE_AUTHORITY_MESSAGE)).rejects.toBe(missing);
 
     // 항목의 유무는 렌더 비용과 무관하다: 60초 입력 확인 예산이 아니라 짧은 예산으로 기다리고, 없으면 누르지도 않는다.
     // (항목 이름이 바뀐 날 CI 가 항목마다 1분씩 멈추지 않고, 실패 문구가 어떤 항목을 못 찾았는지 그대로 말한다.)
@@ -467,34 +469,37 @@ describe("긴 세로 캔버스를 다시 그리는 단계의 대기 계약", () 
     expect(evaluate).not.toHaveBeenCalled();
   });
 
-  it("결과가 끝내 없어도 던지지 않고 호출자가 높이·안내·URL 로 판정하게 남긴다", async () => {
+  it("결과가 끝내 없어도 던지지 않고 호출자가 너비·높이·안내·URL로 판정하게 남긴다", async () => {
     const waitForFunction = vi.fn(async () => { throw new Error("Timeout 60000ms exceeded"); });
     const evaluate = vi.fn(async () => false);
     await expect(selectCanvasResizeRow(
       { waitForFunction, evaluate } as unknown as PlaywrightPage,
       { waitFor: vi.fn(async () => undefined), click: vi.fn(async () => undefined) } as unknown as PlaywrightLocator,
-      8_000,
+      { width: 720, height: 8_000 },
       CANVAS_RESIZE_AUTHORITY_MESSAGE,
     )).resolves.toBeUndefined();
     expect(evaluate).toHaveBeenCalledOnce();
   });
 
-  it("결과 조건은 목표 높이 표시 또는 정본 거절 안내 둘 중 하나만 인정한다", async () => {
+  it("결과 조건은 목표 너비·높이 표시 또는 정본 거절 안내 둘 중 하나만 인정한다", async () => {
     const waitForFunction = vi.fn(async () => undefined);
     await selectCanvasResizeRow(
       { waitForFunction, evaluate: vi.fn(async () => true) } as unknown as PlaywrightPage,
       { waitFor: vi.fn(async () => undefined), click: vi.fn(async () => undefined) } as unknown as PlaywrightLocator,
-      8_348,
+      { width: 690, height: 8_000 },
       CANVAS_RESIZE_AUTHORITY_MESSAGE,
     );
     const [predicate, argument] = waitForFunction.mock.calls[0] as unknown as [
-      (input: { height: number; message: string }) => boolean, { height: number; message: string },
+      (input: { width: number; height: number; message: string }) => boolean, { width: number; height: number; message: string },
     ];
     expect(predicate(argument)).toBe(false);
-    document.body.innerHTML = '<span aria-label="높이 8000px">8000</span>';
-    expect(predicate(argument)).toBe(false);
-    document.body.innerHTML = '<span aria-label="높이 8348px">8348</span>';
-    expect(predicate(argument)).toBe(true);
+    const originalRects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    try {
+      document.body.innerHTML = '<span data-studio-document-width="720" aria-label="높이 8000px">8000</span>';
+      expect(predicate(argument)).toBe(false);
+      document.body.innerHTML = '<span data-studio-document-width="690" aria-label="높이 8000px">8000</span>';
+      expect(predicate(argument)).toBe(true);
+    } finally { originalRects.mockRestore(); }
     document.body.innerHTML = `<div role="alert">${CANVAS_RESIZE_AUTHORITY_MESSAGE}</div>`;
     expect(predicate(argument)).toBe(true);
     document.body.innerHTML = '<div role="alert">다른 안내</div>';
@@ -502,7 +507,7 @@ describe("긴 세로 캔버스를 다시 그리는 단계의 대기 계약", () 
   });
 
   it("문서를 8000px대로 바꾸는 플랫폼 규격 단계는 검증기의 마지막 단계다", () => {
-    // 이 단계 뒤에는 문서가 8348px 로 남아, 이어지는 모든 입력이 수 초짜리 재그리기에 밀려 4초 예산을 넘긴다.
+    // 이 단계 뒤에는 문서가 8000px로 남아, 이어지는 모든 입력이 수 초짜리 재그리기에 밀려 4초 예산을 넘긴다.
     // 실행 위치(cwd)와 무관하게 이 시험 파일 옆의 검증기 원문을 읽는다.
     const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "verify-studio-menus.mts"), "utf8");
     const steps = [...source.matchAll(/^\s*\.\.\.\(await (assert\w+)\(/gmu)].map((match) => match[1]);

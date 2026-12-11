@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { assertCoreResults, REQUIRED_CORE_GATES } from "./ci-core-gate.mjs";
-import { REQUIRED_VITEST_TARGETS, SHARD_NAMES, executionTargetsByShard, expandGlobTargets } from "./ci-core-regression-shards.mjs";
+import { REQUIRED_VITEST_TARGETS, SHARD_NAMES, buildShardVitestArgs, executionTargetsByShard, expandGlobTargets } from "./ci-core-regression-shards.mjs";
 import { resolveRequiredTargets } from "./run-core-vitest.mjs";
 import { SERIAL_TEST_FILES } from "../vitest.serial-test-files.mjs";
 import { assertTrackedDocumentInputs, fixtureGitEnvironment, sparsePatterns } from "./ci-checkout-test-helpers.mjs";
@@ -15,6 +15,41 @@ const { test } = process.env.VITEST ? await import("vitest") : await import("nod
 const success = () => Object.fromEntries(
   REQUIRED_CORE_GATES.map((name) => [name, { result: "success" }]),
 );
+
+test("교실 대화·그룹 첨부는 전용 PostgreSQL에서 필수 실행하고 인증 검사는 product에 유지한다", () => {
+  const args = buildShardVitestArgs(executionTargetsByShard().product);
+  const excluded = args.flatMap((value, i) => value === "--exclude" ? [args[i + 1]] : []);
+  const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  const database = workflow.match(/^ {2}database:\n([\s\S]*?)(?=^ {2}[\w-]+:\n)/mu)?.[1];
+  assert.ok(database && REQUIRED_CORE_GATES.includes("database"));
+  const step = database.split(/^ {6}- name: /mu).find((block) => block.includes("studio_story_integration"));
+  assert.ok(step);
+  assert.doesNotMatch(step, /^\s+(?:if|continue-on-error):|\|\|\s*true/mu);
+  assert.match(step, /set -euo pipefail/u);
+  assert.match(step, /TEST_RUNTIME_DATABASE_ROLE: studio_story_ci_runtime/u);
+  assert.match(step, /createdb --host=127\.0\.0\.1 .* studio_story_integration\n/u);
+  assert.match(step, /TEST_DATABASE_URL="[^"\n]+@127\.0\.0\.1:5432\/studio_story_integration"\n\s*export TEST_DATABASE_URL/u);
+  assert.match(step, /MIGRATION_DATABASE_URL="\$TEST_DATABASE_URL" node scripts\/bootstrap-empty-production-database\.mjs --execute --allow-loopback[\s\S]+--runtime-database-role "\$TEST_RUNTIME_DATABASE_ROLE"/u);
+  const suites = [
+    "apps/api/src/modules/community/community-attachment.integration.test.ts",
+    "apps/api/src/modules/education/education-conversation.integration.test.ts",
+  ];
+  const command = step.replace(/\\\n\s*/gu, "").trim().split("\n").at(-1).trim();
+  assert.equal(command, "pnpm exec vitest run --no-file-parallelism " + suites.join(" "));
+  const runner = readFileSync(new URL("./run-postgres-integration-tests.mjs", import.meta.url), "utf8");
+  const manifest = runner.match(/export const POSTGRES_INTEGRATION_SUITES = Object\.freeze\(\[([\s\S]*?)\]\);/u)?.[1];
+  assert.ok(manifest);
+  for (const suite of suites) {
+    assert.ok(REQUIRED_VITEST_TARGETS.includes(suite));
+    assert.equal(excluded.filter((item) => item === suite).length, 1);
+    assert.equal(manifest.split('"' + suite + '"').length - 1, 1);
+  }
+  for (const target of [
+    "apps/api/src/modules/community/community-attachment-http.test.ts",
+    "apps/api/src/modules/creator/studio-asset-upload.guard.test.ts",
+    "apps/api/src/modules/education/education-conversation.service.test.ts",
+  ]) assert.ok(args.includes(target) && !excluded.includes(target), target);
+});
 
 test("accepts actual success from every declared gate", () => {
   assert.doesNotThrow(() => assertCoreResults(success()));
@@ -80,7 +115,9 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 11
   const typecheck = ci.slice(start, end);
   const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(typecheck, /^ {4}runs-on: ubuntu-24\.04$/mu);
-  assert.match(typecheck, /run: \|\n {10}set -euo pipefail\n {10}pnpm run typecheck\n {10}pnpm run typecheck:cloudflare-realtime\n/u);
+  assert.match(typecheck, /if \[\[ "\$GITHUB_EVENT_NAME" == push && "\$GITHUB_REF" == refs\/heads\/main \]\]; then/u);
+  assert.match(typecheck, /timeout --kill-after=15s 80m pnpm run typecheck \|\| \{/u);
+  assert.match(typecheck, /exit "\$result"\n {12}\}\n {10}else\n {12}pnpm run typecheck\n {10}fi\n {10}pnpm run typecheck:cloudflare-realtime\n/u);
   assert.match(typecheck, /- name: Enforce type-coverage ratchet \(typed identifier floor\)\n {8}run: pnpm run check:type-coverage\n/u);
   assert(typecheck.indexOf("pnpm run check:type-coverage") > typecheck.indexOf("pnpm run typecheck:cloudflare-realtime"));
   assert.equal(packageJson.scripts["check:type-coverage"], "type-coverage --at-least 95");

@@ -24,6 +24,7 @@ import { StudioColorVisionHintPreview } from "./StudioColorVisionHintPreview";
 
 import type { StudioToolHintSpec } from "../studio-tool-hints";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const COMPACT_WIDTH = 240;
@@ -298,7 +299,7 @@ export function StudioToolHintBubble({
           {richCoachAvailable ? (
             <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.1em] text-accent">
               <Compass size={10} strokeWidth={1.8} aria-hidden />
-              {coachExpanded ? "동작 미리보기" : "잠시 머물러 미리보기"}
+              {coachExpanded ? translateBilingualPair("studio.toolHint", "동작 미리보기", "Motion preview") : translateBilingualPair("studio.toolHint", "잠시 머물러 미리보기", "Hover to preview")}
             </span>
           ) : null}
         </div>
@@ -344,7 +345,7 @@ export function StudioToolHintBubble({
           className="mt-2 flex items-start gap-1.5 rounded-md border border-warn/35 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed"
         >
           <LockKeyhole size={12} strokeWidth={1.9} className="mt-0.5 shrink-0 text-warn" aria-hidden />
-          <span className="shrink-0 font-bold text-warn">사용 조건</span>
+          <span className="shrink-0 font-bold text-warn">{translateBilingualPair("studio.toolHint", "사용 조건", "Requires")}</span>
           <span className="min-w-0 text-fg-2">{unavailableReason}</span>
         </div>
       ) : null}

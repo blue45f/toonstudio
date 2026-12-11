@@ -20,6 +20,7 @@ import { LibraryBackupImport } from "./LibraryBackupImport";
 import { AccountDataPortabilityPanel } from "./AccountDataPortabilityPanel";
 import { buildSettingsLibrarySummaryCsv } from "./settings-library-csv";
 import { useRegionSettingsSync } from "./use-region-settings-sync";
+import { SettingsResetScope } from "./settings-visual/SettingsResetScope";
 
 import { AppearanceSettings } from "@/shared/components/appearance/AppearanceSettings";
 import { StudioInteractionSfxSettingsSection } from "@/domains/account/StudioInteractionSfxSettingsSection";
@@ -277,7 +278,6 @@ export function SettingsPage() {
         surface="plain"
         className="mb-6"
         icon={Settings}
-        eyebrow={bi("환경 설정", "Settings")}
         title={t("settings.title")}
         titleId="settings-page-title"
         description={overview ? bi("바꾸려는 항목을 고르세요.", "Choose what you want to change.") : t("settings.subtitle")}
@@ -666,12 +666,9 @@ export function SettingsPage() {
               </button>
             )}
           </Row>
-          <p className="border-t border-line/60 px-1 py-3 text-xs leading-5 text-fg-3">
-            {bi(
-              "초기화 범위는 서재 활동 데이터(별점, 리뷰, 읽음 상태, 구독, 컬렉션, 최근 기록)뿐이에요. 테마, 언어, 알림 같은 환경설정과 연령 확인 상태, 계정 정보는 그대로 남아요.",
-              "This reset only covers library activity data (ratings, reviews, read state, subscriptions, collections, recent history). Preferences such as theme, language and notifications, your age-verification state, and your account stay as they are.",
-            )}
-          </p>
+          <div className="border-t border-line/60 px-1 py-3">
+            <SettingsResetScope />
+          </div>
               </section>
             </SettingsAdvancedGroup>
           ) : null}

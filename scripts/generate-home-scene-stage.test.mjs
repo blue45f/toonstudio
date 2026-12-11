@@ -26,6 +26,8 @@ describe("홈 원고 무대 생성기", () => {
     expect(first).toContain("HOME_STAGE_DESK_INNER");
     expect(first).toContain("HOME_STAGE_DRAW_INNER");
     expect(first).not.toContain("여기야");
+    // 1장면 끝 그림은 위 칸의 말풍선 하나와 손글씨 대사 한 줄로 "웹툰 원고"로 읽힌다.
+    expect(first).toContain("좋아, 간다!");
     expect(late).toMatch(/panel:[\s\S]*story:[\s\S]*finish:/u);
     // 무대 마크업은 저장소 토큰만 쓴다. 원시 색·보라는 없다.
     for (const body of [first, late]) {
@@ -38,11 +40,16 @@ describe("홈 원고 무대 생성기", () => {
     expect(stage).not.toMatch(/^import[^\n]*home-scene-stage-late/mu);
   });
 
-  it("시작 카드 SVG 여섯 장은 정적 파일이고 테마 변수 없이 무대와 같은 고정색을 박는다", () => {
+  it("시작 카드 여섯 장과 마무리 밴드 그림 두 장은 정적 파일이고 테마 변수 없이 무대와 같은 고정색을 박는다", () => {
     const cards = [...buildHomeSceneStage().files.keys()].filter((path) => path.endsWith(".svg"));
-    expect(cards.map((path) => path.split("/").pop()).sort()).toEqual([
+    expect(cards.filter((path) => path.includes("/manuscript-cards/")).map((path) => path.split("/").pop()).sort()).toEqual([
       "start-tall.svg", "start-wide.svg", "story-tall.svg", "story-wide.svg", "together-tall.svg", "together-wide.svg",
     ]);
+    // 마무리 밴드는 시작 카드와 다른 컷(완성본 휴대폰 화면)을 쓴다. 홈 전용 그림은 brand/home/ 아래에만 둔다.
+    expect(cards.filter((path) => path.includes("/brand/home/")).map((path) => path.split("/").pop()).sort()).toEqual([
+      "finale-tall.svg", "finale-wide.svg",
+    ]);
+    expect(cards).toHaveLength(8);
     const tokens = readFileSync("apps/web/src/domains/marketing/reference-creator-dashboard.css", "utf8");
     for (const path of cards) {
       expect(existsSync(path), path).toBe(true);
@@ -52,6 +59,11 @@ describe("홈 원고 무대 생성기", () => {
       expect(svg).toContain("oklch(0.955 0.012 85)");
       expect(svg).toContain("oklch(0.17 0.01 60)");
       expect(svg).not.toMatch(/https?:\/\/(?!www\.w3\.org)/u);
+    }
+    // 시작 카드는 로그인·가입·소개 화면도 같은 파일을 쓰고, 마무리 그림은 영어 홈에도 나온다. 정적 판이라 언어를 바꿀 수 없으니
+    // 한글 대사를 굽지 않는다(무대는 화면 언어로 대사를 넣는다). 마무리 그림은 시작 카드의 "여기야!" 컷을 되풀이하지 않는다.
+    for (const path of cards.filter((card) => /\/(start|finale)-(wide|tall)\.svg$/u.test(card))) {
+      expect(readFileSync(path, "utf8"), path).not.toMatch(/[가-힣]/u);
     }
     expect(tokens).toContain("--home-stage-paper: oklch(0.955 0.012 85);");
     expect(tokens).toContain("--home-stage-ink: oklch(0.17 0.01 60);");

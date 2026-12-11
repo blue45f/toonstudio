@@ -7,12 +7,14 @@
  */
 import { Combine, Download, Frame, MessageSquarePlus, UserCheck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { isStudioCanvasHeight, isStudioCanvasWidth, type StudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
 
 import type { BubbleVariant } from "../studio-assets";
 import { downloadBlob } from "../export/studio-export";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioSmartCharacterComposer } from "./StudioSmartCharacterComposer";
 import { createSmartEditorCharacterState } from "./studio-smart-character-svg";
+import { buildStudioEditableFrame, createStudioEditableFrameSource } from "./studio-editable-frame-builder";
 import {
   buildSmartEditorBubbleAsset, buildSmartEditorCutAsset, buildSmartEditorMergedBubbleAsset,
   type StudioSmartEditorAsset, type StudioSmartEditorInsert,
@@ -21,7 +23,6 @@ import {
 import {
   buildEdEditableCutSvgPath,
   buildEdSpeechBubbleExportSvg,
-  clampCustomArtboardSize,
   createDefaultEdProceduralBubbleParams,
   ED_ARTBOARD_PRESETS,
   ED_CUSTOM_ARTBOARD_LIMITS,
@@ -36,6 +37,8 @@ import {
 export interface StudioSmartBubbleCharacterPanelProps {
   readonly onInsertBubble?: (variant: BubbleVariant) => void;
   readonly onInsertAsset?: StudioSmartEditorInsert;
+  readonly onInsertFrame?: (source: StudioEditableFrameSource, buildFrame: typeof buildStudioEditableFrame) => boolean;
+  readonly onApplyArtboard?: (size: { width: number; height: number }) => boolean;
   readonly insertionDisabled?: boolean;
   readonly insertionTargetKey?: string;
 }
@@ -79,6 +82,8 @@ function mapEdShapeToStudioVariant(shape: EdSpeechBubbleShapeType): BubbleVarian
 export function StudioSmartBubbleCharacterPanel({
   onInsertBubble,
   onInsertAsset,
+  onInsertFrame,
+  onApplyArtboard,
   insertionDisabled = false,
   insertionTargetKey = "standalone",
 }: StudioSmartBubbleCharacterPanelProps): ReactElement {
@@ -113,10 +118,7 @@ export function StudioSmartBubbleCharacterPanel({
   const [exportStatus, setExportStatus] = useState<string>("");
   const [cutCornerRadius, setCutCornerRadius] = useState<number>(12);
 
-  const clampedCustomArtboard = useMemo(
-    () => clampCustomArtboardSize(customWidthPx, customHeightPx),
-    [customWidthPx, customHeightPx],
-  );
+  const customArtboardValid = isStudioCanvasWidth(customWidthPx) && isStudioCanvasHeight(customHeightPx);
   const mergeKey = JSON.stringify({ params: bubbleParams, count: mergeCount });
   const currentMergedAsset = mergedAsset?.key === mergeKey ? mergedAsset.asset : null;
 
@@ -188,6 +190,32 @@ export function StudioSmartBubbleCharacterPanel({
       }
     } finally {
       setMergeBusy(false);
+    }
+  };
+
+  const applyArtboard = () => {
+    if (insertionDisabled || !onApplyArtboard) return;
+    const preset = ED_ARTBOARD_PRESETS.find((value) => value.id === artboardPreset);
+    const width = artboardPreset === "Custom" ? customWidthPx : preset?.widthPx;
+    const height = artboardPreset === "Custom" ? customHeightPx : preset?.heightPx;
+    if (!isStudioCanvasWidth(width) || !isStudioCanvasHeight(height)) return;
+    try {
+      setInsertionStatus(onApplyArtboard({ width, height })
+        ? pick(`현재 페이지 대지를 ${width}×${height}px로 적용했어요.`, `The current page artboard is now ${width}×${height}px.`)
+        : pick("대지를 적용하지 못했어요. 원고 상태를 확인해 주세요.", "The artboard was not applied. Check the manuscript."));
+    } catch {
+      setInsertionStatus(pick("대지를 적용하지 못했어요. 원고 상태를 확인해 주세요.", "The artboard was not applied. Check the manuscript."));
+    }
+  };
+
+  const insertFrame = () => {
+    if (insertionDisabled || !onInsertFrame) return;
+    try {
+      setInsertionStatus(onInsertFrame(createStudioEditableFrameSource(cutCornerRadius), buildStudioEditableFrame)
+        ? pick("원고에 편집 가능한 컷 프레임을 추가했어요.", "An editable panel frame was added to the manuscript.")
+        : pick("컷 프레임을 추가하지 못했어요. 원고 상태를 확인해 주세요.", "The panel frame was not added. Check the manuscript."));
+    } catch {
+      setInsertionStatus(pick("컷 프레임을 추가하지 못했어요. 원고 상태를 확인해 주세요.", "The panel frame was not added. Check the manuscript."));
     }
   };
 
@@ -484,7 +512,10 @@ export function StudioSmartBubbleCharacterPanel({
             <select
               aria-label={pick("대지 규격 참고", "Artboard size reference")}
               value={artboardPreset}
-              onChange={(e) => setArtboardPreset(e.target.value as EdArtboardPresetId)}
+              onChange={(e) => {
+                const preset = ED_ARTBOARD_PRESETS.find((value) => value.id === e.target.value);
+                if (preset) { setArtboardPreset(preset.id); setInsertionStatus(""); }
+              }}
               className="min-h-11 rounded border border-line bg-field px-1.5 py-1 text-xs"
             >
               {ED_ARTBOARD_PRESETS.map((preset) => (
@@ -500,10 +531,12 @@ export function StudioSmartBubbleCharacterPanel({
                 <span className="[word-break:keep-all]">폭 ({ED_CUSTOM_ARTBOARD_LIMITS.minWidthPx}..{ED_CUSTOM_ARTBOARD_LIMITS.maxWidthPx}px)</span>
                 <input
                   type="number"
+                  aria-label={pick("대지 폭", "Artboard width")}
+                  aria-invalid={!isStudioCanvasWidth(customWidthPx)}
                   min={ED_CUSTOM_ARTBOARD_LIMITS.minWidthPx}
                   max={ED_CUSTOM_ARTBOARD_LIMITS.maxWidthPx}
                   value={customWidthPx}
-                  onChange={(e) => setCustomWidthPx(Number(e.target.value))}
+                  onChange={(e) => { setCustomWidthPx(Number(e.target.value)); setInsertionStatus(""); }}
                   className="min-h-11 rounded border border-line bg-field px-2 tabular-nums"
                 />
               </label>
@@ -511,19 +544,25 @@ export function StudioSmartBubbleCharacterPanel({
                 <span className="[word-break:keep-all]">높이 ({ED_CUSTOM_ARTBOARD_LIMITS.minHeightPx}..{ED_CUSTOM_ARTBOARD_LIMITS.maxHeightPx}px)</span>
                 <input
                   type="number"
+                  aria-label={pick("대지 높이", "Artboard height")}
+                  aria-invalid={!isStudioCanvasHeight(customHeightPx)}
                   min={ED_CUSTOM_ARTBOARD_LIMITS.minHeightPx}
                   max={ED_CUSTOM_ARTBOARD_LIMITS.maxHeightPx}
                   value={customHeightPx}
-                  onChange={(e) => setCustomHeightPx(Number(e.target.value))}
+                  onChange={(e) => { setCustomHeightPx(Number(e.target.value)); setInsertionStatus(""); }}
                   className="min-h-11 rounded border border-line bg-field px-2 tabular-nums"
                 />
               </label>
               <span className="col-span-2 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
-                선택한 규격: {clampedCustomArtboard.widthPx}×{clampedCustomArtboard.heightPx}px
-                {clampedCustomArtboard.clamped ? " (안전 상한 자동 보정됨)" : ""}
+                {customArtboardValid ? `${customWidthPx}×${customHeightPx}px`
+                  : pick("폭 100~4000px, 높이 100~30000px의 정수를 입력해 주세요.", "Enter whole pixels: width 100–4000 and height 100–30000.")}
               </span>
             </div>
           ) : null}
+          <button type="button" disabled={insertionDisabled || !onApplyArtboard || (artboardPreset === "Custom" && !customArtboardValid)} onClick={applyArtboard}
+            className="min-h-11 rounded-lg border border-accent bg-accent-soft px-3 font-semibold text-accent disabled:opacity-50">
+            {pick("현재 페이지 대지에 적용", "Apply to current page artboard")}
+          </button>
           <label className="flex flex-col gap-0.5 text-xs">
             <span>가변 다각형 컷(editableCut) 꼭짓점 코너 라운드 반경: {cutCornerRadius}px</span>
             <input
@@ -539,6 +578,10 @@ export function StudioSmartBubbleCharacterPanel({
             role="img" aria-label={pick("둥근 다각형 컷 테두리 미리보기", "Rounded panel border preview")}>
             <path d={editableCutPath} fill="none" stroke="currentColor" strokeWidth="4" />
           </svg>
+          {onInsertFrame ? <button type="button" disabled={insertionDisabled} onClick={insertFrame}
+            className="min-h-11 rounded-lg bg-accent px-3 font-semibold text-on-accent disabled:opacity-50">
+            {pick("편집 가능한 컷 프레임 넣기", "Insert editable panel frame")}
+          </button> : null}
           {onInsertAsset ? <button type="button" disabled={insertionDisabled}
             onClick={() => insertAsset(buildSmartEditorCutAsset(cutCornerRadius))}
             className="min-h-11 rounded-lg bg-accent px-3 font-semibold text-on-accent disabled:opacity-50">
@@ -547,8 +590,8 @@ export function StudioSmartBubbleCharacterPanel({
         </div>
       )}
       <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-        {pick("SVG 요소는 현재 모양을 보존해요. 대사를 편집하려면 기본 텍스트 말풍선을 사용하세요.",
-          "SVG elements preserve the current shape. Use a basic text bubble to edit dialogue.")}
+        {pick("말풍선과 캐릭터 SVG는 생성 설정도 보관해요. 대사는 기본 텍스트 말풍선에서 편집할 수 있어요.",
+          "Bubble and character SVGs also retain their generator settings. Edit dialogue in a basic text bubble.")}
       </p>
       {insertionStatus ? <p role="status" aria-live="polite" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{insertionStatus}</p> : null}
     </section>

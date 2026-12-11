@@ -1,4 +1,5 @@
 import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "./studio-shared-3d-scene-runtime";
+import { studioPageCanvasSize } from "./canvas/studio-page-canvas-size";
 import { panelStatusText } from "./status-i18n/studio-panel-status-i18n-r3c06-core";
 import { Loader2 } from "lucide-react";
 import { Suspense, memo, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -448,6 +449,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
 
   const backgroundEditor = bg3dOpen ? (
     <StudioBackground3D
+      documentCanvasSize={studioPageCanvasSize(activePage)}
       open={bg3dOpen}
       initialDataUrl={bg3dInitialDataUrl}
       initialScene={bg3dInitialScene}

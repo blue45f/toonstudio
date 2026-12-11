@@ -37,7 +37,8 @@ describe("public page primitives", () => {
     expect(heading.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(search.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText("보조 영역").parentElement?.className).toContain("hidden lg:block");
-    expect(document.querySelector("[data-site-page-header]")?.getAttribute("data-site-page-header")).toBe("panel");
+    // 기본 면은 평면(카드 머리는 소개 화면이 명시할 때만).
+    expect(document.querySelector("[data-site-page-header]")?.getAttribute("data-site-page-header")).toBe("plain");
     expect(document.querySelector("[data-site-page-header]")?.getAttribute("data-site-page-header-size")).toBe("default");
   });
 
@@ -53,7 +54,9 @@ describe("public page primitives", () => {
       </SitePageHeader>,
     );
     const header = container.querySelector("header");
-    expect(header?.className).toContain("bg-panel/60");
+    // 기본 면은 배경 없는 평면 — 아래 구분선만 두어 본문 카드와 "카드 안의 카드"가 되지 않는다.
+    expect(header?.className).toContain("border-b border-line");
+    expect(header?.className).not.toContain("bg-panel");
     expect(header?.className).not.toContain("bg-gradient");
     expect(header?.querySelector("details")).toBeNull();
     expect(screen.getByRole("textbox", { name: "서재 검색" })).toBeTruthy();
@@ -171,17 +174,19 @@ describe("public page primitives", () => {
     );
     const header = container.querySelector("[data-site-page-header]");
     expect(header?.getAttribute("data-site-page-header-variant")).toBeNull();
-    expect(header?.className).toContain("bg-panel/60");
+    expect(header?.getAttribute("data-site-page-header")).toBe("plain");
+    expect(header?.className).toContain("border-b border-line");
   });
 
-  it("keeps the title readable on the navy fallback when the banner art fails to load", () => {
+  it("keeps the title readable on the scrim fallback when the banner art fails to load", () => {
     const { container } = render(
       <SitePageHeader eyebrow="NEWS" title="소식" art="canvas-noir" artPlacement="banner" />,
     );
     const art = container.querySelector<HTMLImageElement>("[data-site-page-header-art]");
     expect(art).not.toBeNull();
     fireEvent.error(art as HTMLImageElement);
-    // 실패한 이미지만 걷어 내고 남색 폴백+스크림 층은 남는다.
+    // 실패한 이미지만 걷어 내고 스크림 면(bg-scrim)+스크림 층(--art-scrim)은 남는다.
+    expect(container.querySelector(".bg-scrim")).not.toBeNull();
     expect(container.querySelector("[data-site-page-header-art]")).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "소식" }).className).toContain("text-on-scrim");
     const header = container.querySelector("[data-site-page-header]");

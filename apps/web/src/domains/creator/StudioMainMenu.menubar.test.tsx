@@ -10,6 +10,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createStudioCommandExecutionBindings } from "./studio-command-execution-registry";
 import { createStudioMainMenuPresentation } from "./studio-main-menu-presentation";
 import { StudioMainMenu } from "./StudioMainMenu";
 import { StudioToolHintPreferencesProvider } from "./StudioToolHint";
@@ -87,6 +88,31 @@ describe("StudioMainMenu menubar interaction", () => {
       expect(onSelect).not.toHaveBeenCalled();
     },
   );
+
+  it("draws no hidden row in the menu list while search keeps executing the same row", () => {
+    const hiddenSelect = vi.fn();
+    const groups: readonly StudioMainMenuGroup[] = [
+      ...GROUPS.slice(0, 2),
+      {
+        id: "view",
+        label: "보기",
+        items: [
+          { id: "zoom-in", label: "확대", onSelect: vi.fn() },
+          { id: "self-check", commandId: "view.self-check", label: "세션 점검", hidden: true, onSelect: hiddenSelect },
+        ],
+      },
+    ];
+    renderMenu(groups);
+    fireEvent.click(trigger("보기"));
+    const panel = screen.getByRole("menu", { name: "보기" });
+    expect(within(panel).getAllByRole("menuitem").map((item) => item.getAttribute("data-studio-menu-item-id"))).toEqual(["zoom-in"]);
+    expect(within(panel).queryByText("세션 점검")).toBeNull();
+    // 같은 그룹을 받는 명령 검색 실행 목록에는 그대로 남아 같은 onSelect를 부른다.
+    const binding = createStudioCommandExecutionBindings(groups).find((entry) => entry.commandId === "view.self-check");
+    expect(binding?.label).toBe("세션 점검");
+    binding?.execute();
+    expect(hiddenSelect).toHaveBeenCalledOnce();
+  });
 
   it("switches to a neighbouring menu when its title is clicked while another menu is open", () => {
     renderMenu();

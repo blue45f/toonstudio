@@ -24,6 +24,18 @@ async function viewportBounds(page: Page): Promise<DrawingCaptureRegion> {
   assert.ok(viewport, "그리기 픽셀 영역의 캔버스 위치를 읽지 못했습니다.");
   return viewport;
 }
+
+/** 원고가 뷰포트보다 좁으면 좌우 페이스트보드를 펜 입력 탐색 범위에서 제외한다. */
+export async function drawingViewportBounds(page: Page): Promise<DrawingCaptureRegion> {
+  const bounds = await viewportBounds(page);
+  const stage = await page.locator('[data-studio-canvas-viewport="true"] .konvajs-content').first().boundingBox();
+  assert.ok(stage, "그리기 원고의 표시 범위를 읽지 못했습니다.");
+  const x = Math.max(bounds.x, stage.x);
+  const right = Math.min(bounds.x + bounds.width, stage.x + stage.width);
+  assert.ok(right > x, "그리기 원고가 뷰포트 안에 보이지 않습니다.");
+  return { ...bounds, x, width: right - x };
+}
+
 async function visibleZoom(page: Page): Promise<number> {
   const text = await page
     .locator('[data-studio-zoom-menu-trigger="true"]:visible, [data-studio-status-bar="true"]:visible')
@@ -38,7 +50,7 @@ async function visibleZoom(page: Page): Promise<number> {
 
 /** 크롬 높이가 바뀌어도 같은 pixel 크기를 현재 원고 뷰포트 중심에 정렬한다. */
 export async function drawingCaptureRegion(page: Page): Promise<DrawingCaptureRegion> {
-  const viewport = await viewportBounds(page);
+  const viewport = await drawingViewportBounds(page);
   const columns = Array.from({ length: 13 }, (_, index) => viewport.x + viewport.width * (0.08 + 0.84 * index / 12));
   const band = await drawableCanvasBand(page, viewport, columns);
   const context = page.context();
@@ -141,8 +153,8 @@ export async function drawableCanvasBand(
 export async function parkStudioCollaborationCursors(page: Page): Promise<void> {
   for (const peer of page.context().pages()) {
     if (peer.isClosed()) continue;
-    const bounds = await peer.locator('[data-studio-canvas-viewport="true"]').first().boundingBox();
-    if (!bounds) continue;
+    if (!(await peer.locator('[data-studio-canvas-viewport="true"] .konvajs-content').first().isVisible())) continue;
+    const bounds = await drawingViewportBounds(peer);
     const x = bounds.x + bounds.width * 0.08;
     const band = await drawableCanvasBand(peer, bounds, [x]);
     await peer.bringToFront();

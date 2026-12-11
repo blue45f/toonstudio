@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "ቤታ አገልግሎት  መረጃ እና ባህሪዎች ሊለወጡ ይችላሉ",
   "app.loading": "በመጫን ላይ",
-  "app.skipToContent": "ወደ ዋና ይዘት ዝለል"
+  "app.skipToContent": "ወደ ዋና ይዘት ዝለል",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

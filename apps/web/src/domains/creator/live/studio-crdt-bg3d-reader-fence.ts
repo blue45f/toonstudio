@@ -1,3 +1,4 @@
+import { isStudioCrdtTextLayoutRecordKey, STUDIO_AUTHORING_READER_CAPABILITIES, studioAuthoringCrdtReaders } from "@toonstudio/contracts/studio-authoring-reader";
 import { STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
 import { hasStudioPreservedDrawReaderCrdt as hasPreservedReader, STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY, STUDIO_PRESERVED_DRAW_METADATA_STROKE_VERSION } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import * as Y from "yjs";
@@ -24,6 +25,10 @@ function hasStudioPreservedDrawReaderCrdt(doc: Y.Doc): boolean {
   return hasPreservedReader(doc, (update) => Y.decodeUpdateV2(update).structs.flatMap((item) =>
     item instanceof Y.Item ? [{ key: item.parentSub, values: item.content.getContent() }] : []));
 }
+function authoringReaders(doc: Y.Doc): string[] {
+  return studioAuthoringCrdtReaders(doc, (update) => Y.decodeUpdateV2(update).structs.flatMap((item) =>
+    item instanceof Y.Item ? [{ key: item.parentSub, values: item.content.getContent() }] : []));
+}
 function registry(document: StudioCrdtDocument) { return asStudioCrdtDocumentHost(document).doc.getMap<string>(ROOT); }
 export function studioCrdtBg3dBundleArtifactScope(document: StudioCrdtDocument, workId: string): "origin" | "work" {
   const hashes = [...registry(document).values()].map((raw) => {
@@ -42,6 +47,10 @@ export function studioCrdtBg3dReaderMetadata(document: StudioCrdtDocument, scope
   const required: string[] = bg3d || workCut ? [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY] : [];
   if (workCut) required.push(STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY);
   if (hasStudioPreservedDrawReaderCrdt(doc) || pending.includes(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY)) required.push(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY);
+  const authoring = authoringReaders(doc);
+  for (const capability of STUDIO_AUTHORING_READER_CAPABILITIES) {
+    if (authoring.includes(capability) || pending.includes(capability)) required.push(capability);
+  }
   return required.length ? { readerCapabilities: STUDIO_CRDT_READER_CAPABILITIES, requiredReaderCapabilities: required,
     ...(bg3d || workCut ? { artifactScope: workCut ? "work" : scope?.() ?? "origin" } : {}) } : {};
 }
@@ -106,16 +115,32 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
       throw new Error("획의 보존된 편집 정보를 지원하는 reader 동기화가 필요해요.");
     }
   };
+  const assertAuthoringReaders = (candidate: Y.Doc) => {
+    const required = authoringReaders(candidate);
+    if (required.some((capability) => !meta.requiredReaderCapabilities?.includes(capability))
+      || !authoritative && !supportsStudioCrdtReaders(meta, required)) {
+      throw new Error("벡터 원본과 대지 정보를 지원하는 최신 편집기로 동기화해 주세요.");
+    }
+  };
+  const incomingItems = Y.decodeUpdate(bytes).structs;
+  const candidateAuthoring = authoringReaders(host.doc).length > 0 || host.doc.store.pendingStructs !== null
+    || STUDIO_AUTHORING_READER_CAPABILITIES.some((capability) => meta.requiredReaderCapabilities?.includes(capability))
+    || incomingItems.some((item) => item instanceof Y.Item && (
+      /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points)$/.test(item.parentSub ?? "")
+      || isStudioCrdtTextLayoutRecordKey(item.parentSub)
+      || item.parentSub === null && item.content.getContent().some((value) => value !== null
+        && typeof value === "object" && ("generatorVersion" in value || "vertices" in value))));
   // 부모 key가 생략된 Yjs 증분과 아직 causal하게 풀리지 않은 기록도 최신 원본을 합친 뒤 판정한다.
   const candidatePreserved = requiresPreserved || hasStudioPreservedDrawReaderCrdt(host.doc) || host.doc.store.pendingStructs !== null
-    || Y.decodeUpdate(bytes).structs.some((item) => item instanceof Y.Item
+    || incomingItems.some((item) => item instanceof Y.Item
       && (item.parentSub === "payloadVersion" || item.parentSub === null)
       && item.content.getContent().includes(STUDIO_PRESERVED_DRAW_METADATA_STROKE_VERSION));
-  if (candidatePreserved) {
+  if (candidatePreserved || candidateAuthoring) {
     const shadow = new Y.Doc();
     try {
       Y.applyUpdate(shadow, Y.encodeStateAsUpdate(host.doc)); Y.applyUpdate(shadow, bytes);
       assertPreservedReader(shadow);
+      assertAuthoringReaders(shadow);
     } finally { shadow.destroy(); }
   }
   const candidateFeature = registry(document).size > 0 || requiresStudioBg3dBundleReader(meta)
@@ -142,6 +167,7 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
           try {
             shadow.applyUpdate(bytes);
             assertPreservedReader(asStudioCrdtDocumentHost(shadow).doc);
+            assertAuthoringReaders(asStudioCrdtDocumentHost(shadow).doc);
             const retained = registry(shadow);
             for (const [key, value] of immutable) if (retained.get(key) !== value) throw new Error("봉인된 6패스 revision을 지우거나 교체할 수 없어요.");
             await hydrateStudioBg3dSixPassFrontier({ pages: shadow.getPages(true), sceneElements: shadow.getSceneElements({ includeDeleted: true }),

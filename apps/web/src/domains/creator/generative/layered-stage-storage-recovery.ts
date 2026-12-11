@@ -81,7 +81,7 @@ export async function archiveWorkbenchRaw(database: LayeredStageStorageDatabase,
   }
   for (const hash of verifiedRefs) refs.add(hash);
   guard.assertCurrent?.();
-  await assets.setOwnerRefs(owner, [...refs]);
+  await assets.setOwnerRefs(owner, [...refs], { retainFromOwner: sourceOwner });
   // 참조 등록 전 sweep이 끼어들었다면 발행하지 않는다. 원본 저장소의 참조는 건드리지 않는다.
   for (const hash of verifiedRefs) {
     if (!await assets.get(hash, { verify: true })) throw new Error("원본 이미지의 복구 사본을 확인하지 못해 원고를 교체하지 않았어요.");

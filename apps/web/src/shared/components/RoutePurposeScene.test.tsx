@@ -64,7 +64,7 @@ describe("route purpose scene", () => {
     const path = "/studio/manual/getting-started";
     const result = scene(path);
     const artwork = result.container.querySelector("figure img");
-    expect(artwork?.getAttribute("src")).toBe("/brand/workflow-20260928/learn-640.webp");
+    expect(artwork?.getAttribute("src")).toBe("/brand/manuscript-cards/sketch-to-ink-wide.svg");
     if (!artwork) throw new Error("페이지 안내 아트가 없습니다.");
     fireEvent.error(artwork);
     const profile = resolveSiteRouteVisual(path);

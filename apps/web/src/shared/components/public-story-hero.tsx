@@ -11,7 +11,8 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("public-story-hero", ko, en);
 
 interface PublicStoryHeroProps {
-  eyebrow: string;
+  /** 선택 머리말 — 분류처럼 제목에 없는 사실일 때만 넘긴다. 제목과 같은 말이면 넘기지 않는다. */
+  eyebrow?: string;
   title: string;
   description: string;
   image: "world" | "process" | "materials";
@@ -31,7 +32,7 @@ export function PublicStoryHero({ eyebrow, title, description, image, imageAlt, 
   return (
     <header className="public-story-hero" data-atelier-study={image}>
       <div className="public-story-hero__copy">
-        <p className="eyebrow text-accent">{eyebrow}</p>
+        {eyebrow ? <p className="eyebrow text-fg-2">{eyebrow}</p> : null}
         <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{title}</h1>
         <p className="public-story-hero__description">{description}</p>
         {children && <div className="public-story-hero__actions">{children}</div>}

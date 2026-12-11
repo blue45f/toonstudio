@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { PlayPage } from "./PlayPage";
@@ -133,5 +135,29 @@ describe("PlayPage (GAP-R4-05 Round 5 filter chip touch target & group role acce
     expect(clearBtn).toBeTruthy();
     fireEvent.click(clearBtn);
     expect(searchBox.value).toBe("");
+  });
+
+  it("놀이터 첫 화면은 채움 단추가 '오늘의 드로잉 시작' 하나이고, 카드 장식 번호·중복 배지·운세 문구가 없다", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/play"]}>
+        <PlayPage />
+      </MemoryRouter>,
+    );
+    const filled = Array.from(container.querySelectorAll(".play-button.primary"));
+    expect(filled.map((element) => element.textContent?.trim())).toEqual(["오늘의 드로잉 시작"]);
+    expect(container.querySelector(".play-card-index")).toBeNull();
+    expect(container.querySelector(".play-local-badge")).toBeNull();
+    expect(container.querySelector("#play-title em")).toBeNull();
+    expect(container.textContent).not.toContain("운세를 읽던 캐릭터");
+    expect(screen.getByRole("heading", { level: 2, name: "캐릭터가 오늘의 놀이를 안내해요." })).toBeTruthy();
+  });
+
+  it("분류 선택 표시는 강조색 채움이 아닌 중립 면이고, 히어로 뒤 격자는 없다", () => {
+    const css = readFileSync(resolve(process.cwd(), "apps/web/src/domains/play/play-lab.css"), "utf8");
+    const pressed = css.match(/\.play-chip\[aria-pressed="true"\] \{([^}]*)\}/u)?.[1] ?? "";
+    expect(pressed).not.toContain("--color-accent");
+    expect(pressed).toContain("var(--color-raised)");
+    expect(css).not.toContain(".play-hero::before");
+    expect(css).not.toContain("background-size: 40px 40px");
   });
 });

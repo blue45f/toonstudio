@@ -102,7 +102,7 @@
   "studio.toolsCompanion.tool.threeDBackground": "3D Background",
   "studio.toolsCompanion.surfaceTab": "Screen",
   "studio.toolsCompanion.surfaceTools.focusPrimary": "Bring primary tab forward",
-  "studio.toolsCompanion.surfaceTools.toggleCanvas": "Toggle canvas-only",
+  "studio.toolsCompanion.surfaceTools.toggleCanvas": "Turn Canvas only on or off",
   "studio.toolsCompanion.surfaceTools.reconnect": "Reconnect Studio",
   "studio.toolsCompanion.layoutSettings.title": "Window placement settings",
   "studio.toolsCompanion.layoutSettings.expand": "Expand",

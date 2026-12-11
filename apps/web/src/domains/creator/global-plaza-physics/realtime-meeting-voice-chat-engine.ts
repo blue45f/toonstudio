@@ -37,6 +37,8 @@ export type VoiceTransportMode = "webrtc-live" | "local-sim-fallback";
 export interface VoiceParticipantState {
   readonly id: string;
   readonly name: string;
+  /** 영어 화면에서 쓰는 이름(한글 이름은 로마자로). */
+  readonly nameEn: string;
   readonly roleKo: string;
   readonly lang: PlazaLanguageCode;
   readonly x: number;
@@ -47,6 +49,7 @@ export interface VoiceParticipantState {
   readonly handRaised: boolean;
   readonly effectiveGain: number;
   readonly acousticReasonKo: string;
+  readonly acousticReasonEn: string;
 }
 
 export interface VoiceSessionState {
@@ -70,6 +73,8 @@ export interface PlazaChatMessage {
   readonly roomId: AcousticRoomId;
   readonly senderId: string;
   readonly senderName: string;
+  /** 영어 화면에서 쓰는 보낸 사람 이름. 없으면 senderName. */
+  readonly senderNameEn?: string;
   readonly senderLang: PlazaLanguageCode;
   readonly originalText: string;
   readonly translations: Readonly<Record<PlazaLanguageCode, string>>;
@@ -108,6 +113,7 @@ export function createDefaultVoiceParticipants(): readonly VoiceParticipantState
     {
       id: "peer-pd-kim",
       name: "김서연 PD",
+      nameEn: "Kim Seoyeon (PD)",
       roleKo: "총괄 PD",
       lang: "ko",
       x: 158,
@@ -118,10 +124,12 @@ export function createDefaultVoiceParticipants(): readonly VoiceParticipantState
       handRaised: false,
       effectiveGain: 0,
       acousticReasonKo: "방음문 닫힘으로 음향 완전 격리",
+      acousticReasonEn: "Soundproof door closed · fully blocked",
     },
     {
       id: "peer-ad-han",
       name: "한도윤 AD",
+      nameEn: "Han Doyun (AD)",
       roleKo: "아트 디렉터",
       lang: "ko",
       x: 478,
@@ -132,10 +140,12 @@ export function createDefaultVoiceParticipants(): readonly VoiceParticipantState
       handRaised: false,
       effectiveGain: 0,
       acousticReasonKo: "방음문 닫힘으로 음향 완전 격리",
+      acousticReasonEn: "Soundproof door closed · fully blocked",
     },
     {
       id: "peer-vn-minh",
       name: "Minh Nguyen",
+      nameEn: "Minh Nguyen",
       roleKo: "베트남 선화 리드",
       lang: "vi",
       x: 792,
@@ -146,10 +156,12 @@ export function createDefaultVoiceParticipants(): readonly VoiceParticipantState
       handRaised: false,
       effectiveGain: 0.14,
       acousticReasonKo: "방음문 개방 상태 누설 음향",
+      acousticReasonEn: "Leaking through an open door",
     },
     {
       id: "peer-th-nat",
       name: "Nattapong S.",
+      nameEn: "Nattapong S.",
       roleKo: "태국 채색·명암",
       lang: "th",
       x: 522,
@@ -160,10 +172,12 @@ export function createDefaultVoiceParticipants(): readonly VoiceParticipantState
       handRaised: false,
       effectiveGain: 0.74,
       acousticReasonKo: "오픈 라운지 근접 음성",
+      acousticReasonEn: "Nearby in the open lounge",
     },
     {
       id: "peer-id-raka",
       name: "Raka Pratama",
+      nameEn: "Raka Pratama",
       roleKo: "인도네시아 3D 배경",
       lang: "id",
       x: 392,
@@ -174,10 +188,12 @@ export function createDefaultVoiceParticipants(): readonly VoiceParticipantState
       handRaised: true,
       effectiveGain: 0.42,
       acousticReasonKo: "오픈 라운지 근접 음성",
+      acousticReasonEn: "Nearby in the open lounge",
     },
     {
       id: "peer-jp-yuki",
       name: "Yuki Sato",
+      nameEn: "Yuki Sato",
       roleKo: "일본 식자·현지화",
       lang: "ja",
       x: 824,
@@ -188,6 +204,7 @@ export function createDefaultVoiceParticipants(): readonly VoiceParticipantState
       handRaised: false,
       effectiveGain: 0.11,
       acousticReasonKo: "방음문 개방 상태 누설 음향",
+      acousticReasonEn: "Leaking through an open door",
     },
   ];
 }
@@ -231,6 +248,7 @@ export function syncVoiceChannelWithRoom(
         ...peer,
         effectiveGain: 0,
         acousticReasonKo: "집중 작업 모드(방해 금지) — 군중 음성 차단",
+        acousticReasonEn: "Do not disturb · other voices blocked",
       };
     }
     const attenuation = computeRoomAcousticAttenuation(world, peer, listenerPos);
@@ -238,6 +256,7 @@ export function syncVoiceChannelWithRoom(
       ...peer,
       effectiveGain: peer.muted ? 0 : attenuation.gain,
       acousticReasonKo: peer.muted ? "상대방 음소거 상태" : attenuation.reasonKo,
+      acousticReasonEn: peer.muted ? "They're muted" : attenuation.reasonEn,
     };
   });
 
@@ -340,6 +359,7 @@ export function createTranslatedChatMessage(input: {
   readonly roomId: AcousticRoomId;
   readonly senderId: string;
   readonly senderName: string;
+  readonly senderNameEn?: string;
   readonly senderLang: PlazaLanguageCode;
   readonly text: string;
   readonly createdAtIso: string;
@@ -360,6 +380,7 @@ export function createTranslatedChatMessage(input: {
     roomId: input.roomId,
     senderId: input.senderId,
     senderName: input.senderName,
+    ...(input.senderNameEn ? { senderNameEn: input.senderNameEn } : {}),
     senderLang: input.senderLang,
     originalText: input.text.trim(),
     translations,
@@ -377,8 +398,10 @@ export function createInitialGlobalPlazaChatMessages(): readonly PlazaChatMessag
       roomId: "global-meeting-room-c",
       senderId: "peer-pd-kim",
       senderName: "김서연 PD",
+      senderNameEn: "Kim Seoyeon (PD)",
       senderLang: "ko",
-      text: "EP12 선화 20컷 마감 일정과 단가 협의 진행합니다.",
+      // 용어집 표현만으로 써서 다른 언어로 볼 때 한국어 조각이 남지 않는다.
+      text: "EP12 선화 20컷 마감 · 단가 협의",
       createdAtIso: "2026-11-21T14:00:00.000Z",
       messageKind: "negotiation",
     }),

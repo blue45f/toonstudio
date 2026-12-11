@@ -4,7 +4,7 @@ import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
 import { getStudioVrmHeadSurfaceMembership } from "./studio-vrm-head-skin-vertices";
 import { paintedVrmPropOriginalId, propDefById } from "./studio-vrm-props";
 
-import type { VrmPropFaceSocket } from "./studio-vrm-prop-rig";
+import type { VrmPropFaceSocket } from "./studio-vrm-prop-sockets";
 import type { PropAttachBone, Vec3 } from "./studio-vrm-props";
 import type { VRM } from "@pixiv/three-vrm";
 
@@ -50,6 +50,9 @@ const HAT_RIMS = {
 } as const;
 const MAX_BEANIE_DEPTH_RATIO = 0.04;
 const RIM_SECTORS = 32;
+/** 비녀를 꽂는 뒤통수 높이: 눈높이에서 정수리까지 거리의 비율. 실측과 배치가 같은 값을 쓴다. */
+const REAR_SURFACE_HEIGHT = 0.05;
+const MAX_REAR_DEPTH_RATIO = 1.2;
 
 function nativeBeanieDepth(hair: readonly THREE.Vector3[], crown: number, width: number): number {
   const depths = hair.filter((point) => point.y >= crown * 0.65 && point.y <= crown * 0.78 && Math.abs(point.x) < width * 0.28)
@@ -59,6 +62,17 @@ function nativeBeanieDepth(hair: readonly THREE.Vector3[], crown: number, width:
   const front = quantile(depths, 0.98);
   if (rear >= -width * 0.23 || front <= width * 0.23) return 0;
   return THREE.MathUtils.clamp((rear + front) / 2, -crown * MAX_BEANIE_DEPTH_RATIO, crown * MAX_BEANIE_DEPTH_RATIO);
+}
+
+/** 눈높이 바로 위 뒤통수 가운데 띠에서 가장 뒤쪽 표면(헤어 포함) 깊이. 잴 수 없으면 0이다. */
+function nativeRearSurfaceDepth(points: readonly THREE.Vector3[], eyeY: number, top: number, width: number): number {
+  const span = top - eyeY;
+  const height = eyeY + span * REAR_SURFACE_HEIGHT;
+  const depths = points.filter((point) => Math.abs(point.y - height) <= span * 0.12 && Math.abs(point.x) < width * 0.16)
+    .map((point) => point.z);
+  if (span <= 0 || depths.length < 12) return 0;
+  const rear = quantile(depths, 0.03);
+  return rear < -width * 0.12 && rear > -top * MAX_REAR_DEPTH_RATIO ? rear : 0;
 }
 
 function nativeHairRimLift(
@@ -108,6 +122,8 @@ export function measuredHeadSocketFields(socket: VrmPropFaceSocket | undefined):
     ...(validLift("beanie", socket.beanieRimLift) ? { beanieRimLift: socket.beanieRimLift } : {}),
     ...(socket.beanieRimDepth !== undefined && Number.isFinite(socket.beanieRimDepth)
       && Math.abs(socket.beanieRimDepth) <= crown * MAX_BEANIE_DEPTH_RATIO ? { beanieRimDepth: socket.beanieRimDepth } : {}),
+    ...(socket.rearSurfaceDepth !== undefined && Number.isFinite(socket.rearSurfaceDepth) && socket.rearSurfaceDepth < 0
+      && socket.rearSurfaceDepth > -crown * MAX_REAR_DEPTH_RATIO ? { rearSurfaceDepth: socket.rearSurfaceDepth } : {}),
     ...(socket.hairClearanceRequired ? { hairClearanceRequired: true } : {}),
   };
 }
@@ -208,6 +224,7 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
   const beretRimLift = nativeHairRimLift("beret", hairPoints, faceSocket, width, Math.abs(worldScale.x));
   const beanieRimLift = nativeHairRimLift("beanie", hairPoints, faceSocket, width, Math.abs(worldScale.x));
   const beanieRimDepth = nativeBeanieDepth(hairPoints, top, width);
+  const rearSurfaceDepth = nativeRearSurfaceDepth(points, eyeY, top, width);
   return {
     head: width * Math.abs(worldScale.x),
     eyeDistance: eyeDistance * Math.abs(worldScale.x),
@@ -217,6 +234,7 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
       ...(beretRimLift > 0 ? { beretRimLift } : {}),
       ...(beanieRimLift > 0 ? { beanieRimLift } : {}),
       ...(beanieRimDepth !== 0 ? { beanieRimDepth } : {}),
+      ...(rearSurfaceDepth !== 0 ? { rearSurfaceDepth } : {}),
     },
   };
 }
@@ -229,6 +247,9 @@ export function studioVrmHeadwearSurfaceSocket(
   const crown = socket.surfaceCrownHeight!;
   const facing = new THREE.Quaternion(...socket.rotationQuaternion);
   const face = new THREE.Vector3(...socket.position).applyQuaternion(facing.clone().invert());
+  // 머리 본 높이가 모델마다 달라 Tripo 소품은 눈높이에서 정수리까지의 비율로 높이를 잡는다.
+  const aboveEyes = (ratio: number) => face.y + (crown - face.y) * ratio;
+  const hatDepth = socket.beanieRimDepth ?? 0;
   let position: Vec3;
   let tiltDeg: Vec3 | null = null;
   switch (paintedVrmPropOriginalId(id)) {
@@ -257,6 +278,16 @@ export function studioVrmHeadwearSurfaceSocket(
     case "horns": position = [0, crown * 0.78, 0]; break;
     case "halo": position = [0, crown + 0.015, 0]; break;
     case "blender_tactical_helmet": position = [0, crown * 0.48, 0.01]; break;
+    // Tripo 채색 소품: GLB 원점(챙 밑면·띠 안쪽·핀 중심)이 닿는 자리. 모자류 깊이는 실측한 머리 깊이 중앙을,
+    // 비녀는 실측한 뒤통수 표면(없으면 눈~정수리 거리로 어림)을 따라 핀 중심을 머리카락에 4mm 묻는다.
+    case "gat": position = [0, aboveEyes(0.71), hatDepth]; break;
+    case "binyeo":
+      position = [0, aboveEyes(REAR_SURFACE_HEIGHT), (socket.rearSurfaceDepth ?? -(crown - face.y) * 0.72) + 0.004];
+      break;
+    case "tiara": position = [0, aboveEyes(0.57), hatDepth]; break;
+    case "strawHat": position = [0, aboveEyes(0.51), hatDepth]; break;
+    case "gradCap": position = [0, aboveEyes(0.72), hatDepth]; break;
+    case "bunnyEars": position = [0, aboveEyes(0.955), hatDepth]; break;
     default: return null;
   }
   const point = new THREE.Vector3(...position).applyQuaternion(facing);

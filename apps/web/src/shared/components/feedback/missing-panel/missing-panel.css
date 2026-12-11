@@ -1,0 +1,30 @@
+/* 404 빠진 컷 그림: 원고(SVG) 위에 효과음·말풍선(HTML)을 얹는 자리. */
+.mp-art { margin: 0; }
+.mp-art__frame { position: relative; container-type: inline-size; }
+.mp-art__sfx {
+  position: absolute;
+  left: 3%;
+  top: 77%;
+  z-index: 2;
+  pointer-events: none;
+}
+.mp-art__balloon {
+  position: absolute;
+  left: 69.5%;
+  top: 17%;
+  z-index: 2;
+  width: 24%;
+  /*
+   * 말풍선은 그림 폭의 24%라 글자도 그림 폭을 넘어 커지면 안 된다. 3.7cqw 상한은 기본 글자(12px@폭 330)를
+   * 그대로 두고, 글자 확대(200%)에서도 좁은 그림(폰)의 윤곽 안에 머물게 한다. 넓은 그림에서는 확대가 그대로 먹는다.
+   */
+  font-size: min(clamp(0.75rem, 2.1cqw, 1.0625rem), 3.7cqw);
+}
+.mp-art__balloon .ms-balloon {
+  display: grid;
+  width: 100%;
+  min-inline-size: 0;
+  padding: 1.1em 0.9em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

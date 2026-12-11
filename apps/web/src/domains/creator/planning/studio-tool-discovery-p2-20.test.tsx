@@ -336,8 +336,8 @@ describe("P2-20 도구 발견 — 한국어 별칭·초보 안내·기본 메뉴
       render(<EditorMenus />);
       fireEvent.click(screen.getByLabelText(moreLabel));
       if (isMobile) {
-        // 폰: 검색은 더보기 시트 맨 위 줄의 '기능 검색'이다(편집 행이 없어지며 옮겨 옴).
-        fireEvent.click(screen.getByRole("button", { name: "기능 검색" }));
+        // 폰: 검색은 더보기 시트 맨 끝 한 줄 '모든 명령에서 찾기'다(맨 위 줄 칸에서 옮겨 옴).
+        fireEvent.click(screen.getByRole("button", { name: "모든 명령에서 찾기" }));
       } else {
         fireEvent.click(screen.getByRole("button", { name: /그리기 도구/ }));
         fireEvent.click(screen.getByRole("button", { name: "도구·기능 검색" }));

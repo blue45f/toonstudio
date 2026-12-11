@@ -131,7 +131,7 @@ export function CharacterBackplateLayer({ backplate, framing }: {
 
   // 투시선도 같은 함수로 이 사각형에 기댄다(CharacterBackplateControls).
   const rect = surface && source ? resolveBackplateDisplayRect({
-    surfaceWidth: surface.width, surfaceHeight: surface.height, cutAspect, aspect: framing.aspect, sourceSize,
+    surfaceWidth: surface.width, surfaceHeight: surface.height, cutAspect, aspect: framing.aspect, pixels: framing.pixels, sourceSize,
   }) : null;
 
   return (

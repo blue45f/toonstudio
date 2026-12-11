@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "Serviciu beta — datele și funcțiile se pot modifica",
   "app.loading": "Încarcare",
-  "app.skipToContent": "Treceți la conținutul principal"
+  "app.skipToContent": "Treceți la conținutul principal",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

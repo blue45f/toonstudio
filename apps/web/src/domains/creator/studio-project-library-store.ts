@@ -103,10 +103,18 @@ export function writeStudioProjectLibrary(
 ): StudioProjectLibraryState {
   if (!validTimestamp(state.updatedAt)) throw new Error("A valid project-library timestamp is required.");
   if (state.projects.length > MAX_PROJECTS) throw new Error("The project library is full.");
+  const previous = readStudioProjectLibrary(storage);
+  const retainedIds = new Set(state.projects.map((project) => project.id));
+  // 기기 콘티 색인이나 캐시에 남은 소재가 삭제한 작품을 목록에 다시 올리지 않게 한다.
+  const removedProjectIds = new Set([...(previous.removedProjectIds ?? []), ...(state.removedProjectIds ?? [])]);
+  for (const { id } of previous.projects) {
+    if (!retainedIds.has(id)) removedProjectIds.add(id);
+  }
   const next = Object.freeze({
     schemaVersion: 1 as const,
     projects: canonicalProjects(state.projects),
     updatedAt: state.updatedAt,
+    ...(removedProjectIds.size ? { removedProjectIds: Object.freeze([...removedProjectIds]) } : {}),
   });
   writeSerializedStudioProjectLibrary(storage, JSON.stringify(next));
   target?.dispatchEvent(new CustomEvent(STUDIO_PROJECT_LIBRARY_UPDATED_EVENT, { detail: next }));

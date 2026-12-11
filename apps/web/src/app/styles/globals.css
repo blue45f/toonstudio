@@ -303,18 +303,6 @@
   }
 }
 
-/* 데이터 도트 팝-인 (transform/opacity 만). */
-@keyframes dot-in {
-  from {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 /* 히어로 배너 자동회전 진행 표시(scaleX). 슬라이드 전환 시 key 변경으로 재시작. */
 @keyframes hero-progress {
   from {
@@ -325,54 +313,11 @@
   }
 }
 
-/* 히어로 배경 광원 — 무한 맥동 없이 정적 상태 유지. */
-@keyframes hero-bloom {
-  0%,
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* 헤드라인 라인 진입 — clip 마스크로 아래에서 위로 드러난다(에디토리얼 와이프). */
-@keyframes line-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(0.5em);
-    clip-path: inset(0 0 105% 0);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    clip-path: inset(0 0 -15% 0);
-  }
-}
-
-/* 스펙트럼 틱 시머 — 시그니처 스펙트럼 바를 따라 흐르는 미세한 하이라이트. */
-@keyframes spectrum-sheen {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
-}
-
-/* 스펙트럼 라인 fill-in — 좌→우로 그려지는 진입(scaleX origin-left). */
-@keyframes spectrum-grow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* 라우트 진입 — 블러·채도 왜곡이나 무지개 스윕 없이 차분히 안착한다. */
+/* 라우트 진입 — 투명에서 떠오르지 않고 0.6에서 4px만 안착한다(나가는 화면과 한 박자 깜빡이지 않게). */
 @keyframes route-stage-in {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    opacity: 0.6;
+    transform: translateY(4px);
   }
   to {
     /* transform/filter를 identity 값(translateY(0) scale(1) 등)이 아니라 리터럴 none으로 끝내야 한다 —
@@ -386,10 +331,11 @@
   }
 }
 
+/* 모달 진입 — 가운데에서 넘침 없이 커진다(배경막까지 밀려 올라오지 않도록 이동 없음). */
 @keyframes dialog-materialize {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: scale(0.98);
   }
   to {
     opacity: 1;
@@ -397,34 +343,14 @@
   }
 }
 
+/* 바닥 시트 진입 — 화면 밖(자기 높이만큼 아래)에서 올라온다. 이동이 곧 신호라 투명도는 건드리지 않는다. */
 @keyframes sheet-rise {
   from {
-    opacity: 0;
-    transform: translate3d(0, 48px, 0);
+    transform: translate3d(0, 100%, 0);
   }
   to {
-    opacity: 1;
+    /* 끝 프레임은 예전과 같은 translate3d(0,0,0)로 둔다 — 시트 안 fixed 자손의 기준 상자를 바꾸지 않게. */
     transform: translate3d(0, 0, 0);
-  }
-}
-
-/* 히어로 표지 Ken Burns — 배경 표지 레이어가 아주 느리게 확대·팬(왕복). scale 1.1 시작이라
-   비애니메이션(reduced-motion) 기본 상태(scale-110)와 이어지고, 팬 폭(≤2%)은 확대 여유(≥5%)
-   안이라 컨테이너(overflow-hidden) 밖 여백이 드러나지 않는다. transform 만 사용(합성 전용). */
-@keyframes kenburns-drift {
-  from {
-    transform: scale(1.1) translate3d(0, 0, 0);
-  }
-  to {
-    transform: scale(1.18) translate3d(-1.8%, 1.2%, 0);
-  }
-}
-
-/* 랭킹 Top3 메달 강조 — 무한 글로우 맥동 대신 정적 테두리·표면 단계만 사용한다. */
-@keyframes rank-medal-pulse {
-  0%,
-  100% {
-    box-shadow: none;
   }
 }
 
@@ -560,7 +486,7 @@ select:not([multiple]):not([size]):not([data-select-native]) {
   position: relative;
   isolation: isolate;
   min-width: 0;
-  animation: route-stage-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: route-stage-in 180ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
 }
 
 /* route-stage-in의 fill-mode(both)가 애니메이션 종료 후에도 to 프레임의 계산된 transform/filter를
@@ -580,10 +506,12 @@ select:not([multiple]):not([size]):not([data-select-native]) {
   animation: none;
 }
 
-/* 공통 모달/팝업 진입. 바텀 시트는 같은 효과를 아래 방향 문법으로 특화한다. */
+/* 공통 모달/팝업 진입. 바텀 시트는 같은 효과를 아래 방향 문법으로 특화한다.
+   키보드로 연 창(⌘K·F1·단축키)과 키보드로 옮긴 라우트는 애니메이션 없이 바로 뜬다 — 입력 방식은
+   shared/components/command-palette-input-modality.ts가 <html data-input-modality>에 적는다. */
 [role="dialog"][aria-modal="true"] {
   transform-origin: 50% 35%;
-  animation: dialog-materialize 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dialog-materialize var(--motion-base, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
 }
 
 [role="dialog"][aria-modal="true"][data-stable-contrast="true"] {
@@ -594,7 +522,21 @@ select:not([multiple]):not([size]):not([data-select-native]) {
 [role="dialog"][aria-modal="true"][data-popup-kind="sheet"] {
   transform-origin: 50% 100%;
   animation-name: sheet-rise;
-  animation-duration: 460ms;
+  animation-duration: var(--motion-sheet, 300ms);
+  animation-timing-function: var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+/* 길이만 0으로 줄이고 이름은 둔다 — 이름을 떼면 다음 포인터 입력에서 다시 붙어 떠 있는 창·화면이
+   진입을 처음부터 다시 재생한다. 길이 0이어도 animationend가 나서 .route-stage--settled가 붙는다. */
+:root[data-input-modality="keyboard"] :is([role="dialog"][aria-modal="true"], .route-stage) {
+  animation-duration: 0s;
+}
+
+/* 모션 감소: 0.01ms 축약만으로는 시작 프레임(화면 밖 시트)이 한두 프레임 보인다 — 아예 끈다. */
+@media (prefers-reduced-motion: reduce) {
+  :root :is([role="dialog"][aria-modal="true"], .route-stage) {
+    animation: none;
+  }
 }
 
 /* 숫자는 tabular */
@@ -1027,4 +969,15 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
+}
+
+/*
+ * Tailwind v4의 `outline-none`은 outline-style 뿐 아니라 --tw-outline-style 변수도 none 으로 고정한다.
+ * 같은 요소에 `focus-visible:outline-2`를 함께 쓰면 그 유틸리티의 outline-style 이 이 변수를 따라가서
+ * 초점 테두리가 조용히 사라진다(summary 등에서 실제로 사라졌다). 키보드 초점이 보일 때만 변수를 되돌린다.
+ * 레이어 밖에 두어야 유틸리티 레이어의 `outline-none`보다 앞선다. `focus-visible:outline-none`처럼
+ * outline-style 을 직접 none 으로 주는 경우는 그대로 none 이다.
+ */
+:focus-visible {
+  --tw-outline-style: solid;
 }

@@ -204,6 +204,45 @@ describe("predictable-action-previews 사전 및 순수 매처", () => {
 });
 
 describe("AccessibleTooltipLayer 리치 액션 프리뷰 DOM 통합", () => {
+  it("재생 토글은 켜짐·꺼짐 대신 지금 상태 사실로 말하고, 터치로 누른 뒤에는 미리보기를 띄우지 않는다", () => {
+    vi.useFakeTimers();
+    renderWithTooltips(
+      <button type="button" aria-label="장면 자동 재생" aria-pressed="true">
+        <svg aria-hidden="true" />
+      </button>,
+    );
+    const play = screen.getByRole("button", { name: "장면 자동 재생" });
+
+    // 포인터(마우스)로 올리면 지금 상태 사실을 보여 준다.
+    const tooltip = revealByHover(play);
+    expect(tooltip.textContent).toContain("재생 중 · 누르면 멈춰요");
+    expect(tooltip.textContent).not.toContain("지금 선택돼 있어요");
+    fireEvent.pointerOut(play, { pointerType: "mouse", relatedTarget: document.body });
+    fireEvent.keyDown(window, { key: "Escape" });
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+
+    // 폰에서 누르면 말풍선이 옆 장면 탭을 가리므로 터치 입력에는 열지 않는다.
+    fireEvent.pointerDown(play, { pointerType: "touch" });
+    fireEvent.pointerOver(play, { pointerType: "touch" });
+    fireEvent.pointerUp(play, { pointerType: "touch" });
+    fireEvent.click(play);
+    act(() => vi.advanceTimersByTime(1200));
+    expect(screen.queryByRole("tooltip"), "터치로 누른 뒤 미리보기가 떴다").toBeNull();
+
+    play.setAttribute("aria-pressed", "false");
+    expect(resolvePredictableActionPreview(play, { korean: true }).description).toBe("멈춤 · 누르면 재생해요");
+    expect(resolvePredictableActionPreview(play, { korean: false }).description).toBe("Paused · press to play");
+  });
+
+  it("범위 표시는 색 알약이 아니라 흐린 글자다(화면 이동 포함)", () => {
+    for (const scope of ["navigate", "local-save", "panel", "safe-view", "undoable"] as const) {
+      const badge = actionScopeBadgeClass(scope);
+      expect(badge, `${scope}: 색 바탕을 쓰지 않는다`).not.toMatch(/bg-(?:info|success|accent)/u);
+      expect(badge).toContain("text-fg-3");
+    }
+  });
+
   it("드로잉 툴 호버 시 예측 1줄 안내·시맨틱 배지·단축키를 렌더하고 Escape로 닫는다", () => {
     vi.useFakeTimers();
     renderWithTooltips(

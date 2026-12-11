@@ -2,5 +2,7 @@
   "app.name": "ಟೂನ್ ಸ್ಟುಡಿಯೋ",
   "app.brandBeta": "ಬೀಟಾ ಸೇವೆ  ಡೇಟಾ ಮತ್ತು ವೈಶಿಷ್ಟ್ಯಗಳು ಬದಲಾಗಬಹುದು",
   "app.loading": "ಲೋಡ್",
-  "app.skipToContent": "ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ತೆರಳಿ"
+  "app.skipToContent": "ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ತೆರಳಿ",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

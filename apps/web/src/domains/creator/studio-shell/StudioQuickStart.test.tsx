@@ -75,10 +75,11 @@ it("시작 화면의 \"바로 그리기\"는 마법사 없이 새 웹툰 원고�
   fireEvent.mouseOver(button);
   button.focus();
   expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(1);
-  expect(button.textContent).toBe("그리기");
+  expect(button.querySelector(".create-start-choice-label")?.textContent).toBe("그리기");
   expect(button.querySelector("button, a")).toBeNull();
   const artwork = button.querySelector(".create-start-choice-media");
   if (!artwork) throw new Error("그리기 선택의 이미지가 없습니다.");
+  expect(artwork.getAttribute("aria-hidden")).toBe("true");
   fireEvent.click(artwork);
   fireEvent.click(button);
   const projects = readStudioProjectLibrary(window.localStorage).projects;

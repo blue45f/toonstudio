@@ -15,6 +15,7 @@ import {
   Wind,
   X,
 } from "lucide-react";
+import { StudioSfxPicker } from "./lettering/StudioSfxPicker";
 import { Suspense } from "react";
 
 import { StudioSceneTemplateBrowser } from "./catalog/studio-catalog-lazy-ui";
@@ -151,7 +152,6 @@ export function StudioAssetToolPopoverBody({
     studioEmeresAssetsLoaded,
     studioEmeresAssetsLoading,
     studioOptionalAssets,
-    studioSfx,
     studioStickerAssetsError,
     studioStickerAssetsLoaded,
     studioStickerAssetsLoading,
@@ -577,22 +577,8 @@ export function StudioAssetToolPopoverBody({
                     <p className="mb-2 rounded-lg border border-bad/40 bg-bad/10 px-2 py-2 text-xs text-bad">{sfxError}</p>
                   )}
                   {fxSectionVisible("sfx") && fxSfxFiltered.length > 0 && (
-                    <>
-                      <p className="mb-1 text-xs font-medium text-fg-3">효과음</p>
-                      <div className="mb-2 flex flex-wrap gap-1">
-                        {fxSfxFiltered.map((s) => (
-                          <button
-                            key={s.id}
-                            type="button"
-                            onClick={() => void addSfxPreset(s)}
-                            title={`${s.label} · ${studioSfx.categories.find((category) => category.id === s.category)?.label ?? ""}`}
-                            className="min-h-9 rounded-md border border-line px-2 text-xs font-bold text-fg hover:bg-raised pointer-coarse:min-h-11"
-                          >
-                            {s.text}
-                          </button>
-                        ))}
-                      </div>
-                    </>
+                    <StudioSfxPicker key={fxQuery} filters={fxPickerSection === "sfx"}
+                      items={fxSfxFiltered} onInsert={addSfxPreset} />
                   )}
                   {fxSectionVisible("emoji") && fxEmojisFiltered.length > 0 && (
                     <>

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { MOTION_OPERATIONS } from "./motion-production-contract";
+import type { IncomingGeneratedVideo } from "./GeneratedClipEditor";
+import { MotionWorkflowExecutionPanel } from "./motion-workflow-execution-panel";
 import {
   MOTION_WORKFLOW_EXPORT_FORMATS, MOTION_WORKFLOW_LIMITS, MotionWorkflowValidationError,
   importMotionWorkflow, motionWorkflowInputPorts, motionWorkflowOutputType, parseMotionWorkflow,
@@ -30,6 +32,7 @@ interface Props {
   readonly projectId: string;
   readonly onPrepare: (request: MotionWorkflowRequest) => void;
   readonly repository?: MotionWorkflowRepository;
+  readonly onGenerated?: (original: IncomingGeneratedVideo) => void;
 }
 
 function downloadWorkflow(graph: MotionWorkflowDocument) {
@@ -45,7 +48,7 @@ function downloadWorkflow(graph: MotionWorkflowDocument) {
 export function MotionWorkflowPanel(props: Props) {
   return <MotionWorkflowSession key={JSON.stringify([props.ownerId, props.projectId])} {...props} />;
 }
-function MotionWorkflowSession({ ownerId, projectId, onPrepare, repository = motionWorkflowRepository }: Props) {
+function MotionWorkflowSession({ ownerId, projectId, onPrepare, onGenerated, repository = motionWorkflowRepository }: Props) {
   const t = useBilingual("studio.motion.workflow"); const id = useId();
   const [initial] = useState(createMotionWorkflow);
   const [graph, setGraph] = useState(initial);
@@ -124,6 +127,23 @@ function MotionWorkflowSession({ ownerId, projectId, onPrepare, repository = mot
     if (pendingTask.current || !signal || signal.aborted) return null;
     pendingTask.current = kind; setPending(kind); setError(""); setNotice("");
     return { version: ++readVersion.current, signal, draftVersion: editVersion.current };
+  };
+  // 단계 준비 시점의 저장 버전을 고정한다. 같은 내용의 재저장이나 계정 전환도 다시 확인해야 한다.
+  const captureStored = () => {
+    const signal = lifetime.current?.signal;
+    const version = readVersion.current;
+    const edits = editVersion.current;
+    const expected = revision.current;
+    if (!signal || !expected || !storageReady || dirty || pendingTask.current) {
+      throw new Error("현재 흐름을 저장한 뒤 실행할 단계를 준비해 주세요.");
+    }
+    const unchanged = () => current(version, signal) && !pendingTask.current
+      && edits === editVersion.current && expected === revision.current;
+    return async () => {
+      if (!unchanged()) return null;
+      const saved = await repository.load({ ownerId, projectId }, signal);
+      return unchanged() && saved?.revision === expected ? saved.value : null;
+    };
   };
   const save = async () => {
     if (!storageReady) return;
@@ -208,7 +228,7 @@ function MotionWorkflowSession({ ownerId, projectId, onPrepare, repository = mot
       const incoming = graph.edges.filter((edge) => edge.to === nodeId);
       return <li key={nodeId} className={"min-w-0 rounded-2xl border bg-card p-3 " + (selected?.id === nodeId ? "border-accent" : "border-line")}>
         <button type="button" className={BUTTON + " w-full flex-col gap-1 text-left"} aria-pressed={selected?.id === nodeId} disabled={reading} onClick={() => setSelectedId(nodeId)}><span className="w-full text-xs text-fg-2">{index + 1} · {t(KINDS[node.kind][0], KINDS[node.kind][1])}</span><span className="w-full break-words">{node.label || t("이름 없는 단계", "Untitled step")}</span></button>
-        <p className="mt-2 text-xs text-fg-2">{reviewIds.includes(nodeId) ? t("변경됨 · 검토 필요", "Changed · review needed") : plan?.steps.some((step) => step.node.id === nodeId) ? t("계획에 포함 · 미실행", "In plan · not executed") : t("설계 단계 · 미실행", "Draft step · not executed")}</p>
+        <p className="mt-2 text-xs text-fg-2">{reviewIds.includes(nodeId) ? t("변경됨 · 검토 필요", "Changed · review needed") : plan?.steps.some((step) => step.node.id === nodeId) ? t("선택한 계획에 포함", "Included in the selected plan") : t("설계 단계", "Definition step")}</p>
         {incoming.length > 0 ? <ul className="mt-2 space-y-1 text-xs leading-5 text-fg-2">{incoming.map((edge) => <li key={edge.id} className="break-words"><span aria-hidden="true">↳ </span>{t(PORTS[edge.input][0], PORTS[edge.input][1])}: {graph.nodes.find((entry) => entry.id === edge.from)?.label ?? edge.from}</li>)}</ul> : <p className="mt-2 text-xs leading-5 text-fg-2">{motionWorkflowInputPorts(node).length ? t("아직 연결된 입력이 없어요.", "No inputs connected yet.") : t("흐름의 시작 원본이에요.", "A source for this workflow.")}</p>}
       </li>;
     })}</ol>
@@ -218,12 +238,16 @@ function MotionWorkflowSession({ ownerId, projectId, onPrepare, repository = mot
     <WorkflowConnections graph={graph} disabled={reading} onChange={change} onError={report} />
     {!validation.ok && <div role="alert" className="rounded-2xl border border-line bg-card p-3 text-sm"><p className="font-semibold">{t("흐름을 저장하거나 계획하기 전에 확인해 주세요.", "Check these items before saving or planning.")}</p><ul className="mt-2 list-inside list-disc space-y-1">{validation.issues.map((issue, index) => <li key={index}>{issue.nodeId ? (graph.nodes.find((node) => node.id === issue.nodeId)?.label ?? issue.nodeId) + ": " : ""}{t(issue.message, "Check this step and its connections.")}</li>)}</ul></div>}
     <div className="space-y-3 rounded-2xl border border-line p-3"><div className="grid min-w-0 gap-2 sm:grid-cols-[1fr_auto]"><label htmlFor={id + "-target"} className="min-w-0 text-sm">{t("계획할 마지막 단계", "Last step to plan")}<select id={id + "-target"} className={FIELD + " mt-1"} value={target?.id ?? ""} disabled={reading} onChange={(event) => { setTargetId(event.target.value); setPlan(null); }}>{graph.nodes.map((node) => <option key={node.id} value={node.id}>{node.label || node.id}</option>)}</select></label><button type="button" className={BUTTON + " self-end"} disabled={reading || !validation.ok || !target} onClick={preview}>{t("선택 경로 계획", "Plan selected path")}</button></div>
-      {plan && <><h3 className="text-sm font-semibold">{t("선택 경로의 작업 순서 · 미실행", "Selected sequence · not executed")}</h3><ol aria-label={t("계획한 작업 순서", "Planned sequence")} className="space-y-2">{plan.steps.map((step, index) => <li key={step.node.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl bg-card p-3"><span className="min-w-0 break-words text-sm">{index + 1}. {step.node.label} · {t(KINDS[step.node.kind][0], KINDS[step.node.kind][1])}</span>
+      {plan && <><h3 className="text-sm font-semibold">{t("선택 경로의 작업 순서", "Selected sequence")}</h3><ol aria-label={t("계획한 작업 순서", "Planned sequence")} className="space-y-2">{plan.steps.map((step, index) => <li key={step.node.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl bg-card p-3"><span className="min-w-0 break-words text-sm">{index + 1}. {step.node.label} · {t(KINDS[step.node.kind][0], KINDS[step.node.kind][1])}</span>
         {(step.node.kind === "generate" || step.node.kind === "edit") && <button type="button" className={BUTTON} aria-label={step.node.label + " · " + t("워크벤치에 준비", "Prepare in workbench")} disabled={reading || !canPrepareMotionWorkflowNode(step.node)} onClick={() => prepare(step.node.id)}>{canPrepareMotionWorkflowNode(step.node) ? t("워크벤치에 준비", "Prepare in workbench") : t("준비 미지원 · 설계만 보관", "Preparation unavailable · definition only")}</button>}
-        {step.node.kind === "export" && <span className="text-xs text-fg-2">{t("내보내기 설정만 기록", "Export settings only")} · {step.node.format.toUpperCase()}</span>}
+        {step.node.kind === "export" && <span className="text-xs text-fg-2">{t("계획한 내보내기 형식", "Planned export format")} · {step.node.format.toUpperCase()}</span>}
       </li>)}</ol></>}
       <p className="text-xs leading-5 text-fg-2">{t("준비는 방식과 지시만 옮깁니다. 원본 자산 ID는 연결 메모이며, 실제 파일과 생성 결과는 워크벤치에서 직접 선택하세요.", "Preparation copies only the operation and prompt. Asset IDs are references; choose actual files and generation results in the workbench.")}</p>
     </div>
+    <MotionWorkflowExecutionPanel graph={graph} dirty={dirty} busy={busy} captureStored={captureStored}
+      plan={plan} selected={selected} onPrepare={onPrepare} onGenerated={onGenerated} onSourceSelected={(nodeId, assetId) => {
+      change({ ...graph, nodes: graph.nodes.map((node) => node.id === nodeId && node.kind === "video" ? { ...node, assetId } : node) }, [nodeId]);
+    }} />
     {(error || storageError) && <p role="alert" className="break-words rounded-xl border border-line bg-card p-3 text-sm">{error || storageError}</p>}
     <p role="status" aria-live="polite" className="min-h-6 text-sm leading-6 text-fg-2">{pending === "load" ? t("저장한 흐름을 읽고 검증하고 있어요.", "Reading and validating the saved workflow.")
       : pending === "save" ? t("현재 흐름의 저장 결과를 확인하고 있어요.", "Saving the workflow and verifying the result.")

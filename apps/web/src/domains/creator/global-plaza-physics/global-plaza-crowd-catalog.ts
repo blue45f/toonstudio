@@ -1,5 +1,5 @@
 /**
- * 글로벌 MMORPG 외주 광장 길드 존 · 동남아/글로벌 시간대 · 6종 통화 기준표 · 대규모 군중 시드 카탈로그.
+ * 해외 협업 광장 예시 길드 존 · 동남아/글로벌 시간대 · 6종 통화 기준표 · 대규모 군중 시드 카탈로그.
  */
 
 import type { PlazaLanguageCode } from "./webtoon-multilingual-glossary";
@@ -58,7 +58,9 @@ export interface GlobalTimezoneRegion {
   readonly id: GlobalRegionTimezoneId;
   readonly countryCode: "KR" | "VN" | "TH" | "ID" | "PH" | "JP" | "US";
   readonly countryNameKo: string;
+  readonly countryNameEn: string;
   readonly cityLabelKo: string;
+  readonly cityLabelEn: string;
   readonly tzLabel: string;
   /** 서울(KST, UTC+9) 기준 시차(시간). */
   readonly offsetFromKstHours: number;
@@ -69,9 +71,11 @@ export interface GlobalTimezoneRegion {
 export interface OutsourcingTrustGuardrail {
   readonly portfolioTier: PortfolioVerificationTier;
   readonly portfolioBadgeKo: string;
+  readonly portfolioBadgeEn: string;
   readonly onTimeDeliveryRatePct: number;
   readonly completedEpisodes: number;
   readonly escrowMilestonePlanKo: string;
+  readonly escrowMilestonePlanEn: string;
   readonly zeroLeakWatermarkRequired: true;
   readonly scopedCutViewOnly: true;
   readonly previewMaxWidthPx: number;
@@ -81,17 +85,22 @@ export interface PlazaFreelancerAvatar {
   readonly id: string;
   readonly handle: string;
   readonly displayName: string;
+  /** 영어 화면에서 쓰는 이름(한글 이름은 로마자로). */
+  readonly displayNameEn: string;
   readonly guildZoneId: PlazaGuildZoneId;
   readonly roleKey: FreelancerRoleKey;
   readonly roleKo: string;
+  readonly roleEn: string;
   readonly timezoneId: GlobalRegionTimezoneId;
   readonly countryCode: GlobalTimezoneRegion["countryCode"];
   readonly countryNameKo: string;
+  readonly countryNameEn: string;
   readonly languages: readonly PlazaLanguageCode[];
   readonly primaryLang: PlazaLanguageCode;
   readonly ratePerCutKrw: number;
   readonly availabilityStatus: "immediate" | "this-week" | "booked-soon";
   readonly availabilityLabelKo: string;
+  readonly availabilityLabelEn: string;
   readonly responseMinutes: number;
   readonly presenceKind: CrowdPresenceKind;
   readonly trust: OutsourcingTrustGuardrail;
@@ -105,6 +114,8 @@ export interface PlazaFreelancerAvatar {
 export interface OutsourcingQuestPost {
   readonly questId: string;
   readonly titleKo: string;
+  /** 영어 화면 제목. 사용자가 직접 쓴 제목은 쓴 그대로 둔다. */
+  readonly titleEn: string;
   readonly guildZoneId: PlazaGuildZoneId;
   readonly roleKey: FreelancerRoleKey;
   readonly episodeId: string;
@@ -119,6 +130,7 @@ export interface OutsourcingQuestPost {
   readonly matchedFreelancerId: string | null;
   readonly applicantIds: readonly string[];
   readonly trustGuardrailSummaryKo: string;
+  readonly trustGuardrailSummaryEn: string;
   readonly createdAtIso: string;
 }
 
@@ -166,13 +178,13 @@ export const PLAZA_GUILD_ZONES: readonly PlazaGuildZone[] = [
 ];
 
 export const GLOBAL_TIMEZONE_REGIONS: Readonly<Record<GlobalRegionTimezoneId, GlobalTimezoneRegion>> = {
-  "KR-KST": { id: "KR-KST", countryCode: "KR", countryNameKo: "한국", cityLabelKo: "서울", tzLabel: "KST (UTC+9)", offsetFromKstHours: 0, primaryLang: "ko", localCurrency: "KRW" },
-  "VN-ICT": { id: "VN-ICT", countryCode: "VN", countryNameKo: "베트남", cityLabelKo: "하노이 · 호치민", tzLabel: "ICT (UTC+7)", offsetFromKstHours: -2, primaryLang: "vi", localCurrency: "VND" },
-  "TH-ICT": { id: "TH-ICT", countryCode: "TH", countryNameKo: "태국", cityLabelKo: "방콕", tzLabel: "ICT (UTC+7)", offsetFromKstHours: -2, primaryLang: "th", localCurrency: "THB" },
-  "ID-WIB": { id: "ID-WIB", countryCode: "ID", countryNameKo: "인도네시아", cityLabelKo: "자카르타", tzLabel: "WIB (UTC+7)", offsetFromKstHours: -2, primaryLang: "id", localCurrency: "IDR" },
-  "PH-PHT": { id: "PH-PHT", countryCode: "PH", countryNameKo: "필리핀", cityLabelKo: "마닐라", tzLabel: "PHT (UTC+8)", offsetFromKstHours: -1, primaryLang: "en", localCurrency: "USD" },
-  "JP-JST": { id: "JP-JST", countryCode: "JP", countryNameKo: "일본", cityLabelKo: "도쿄", tzLabel: "JST (UTC+9)", offsetFromKstHours: 0, primaryLang: "ja", localCurrency: "JPY" },
-  "US-PST": { id: "US-PST", countryCode: "US", countryNameKo: "미국 서부", cityLabelKo: "로스앤젤레스", tzLabel: "PST (UTC-8)", offsetFromKstHours: -17, primaryLang: "en", localCurrency: "USD" },
+  "KR-KST": { id: "KR-KST", countryCode: "KR", countryNameKo: "한국", countryNameEn: "South Korea", cityLabelKo: "서울", cityLabelEn: "Seoul", tzLabel: "KST (UTC+9)", offsetFromKstHours: 0, primaryLang: "ko", localCurrency: "KRW" },
+  "VN-ICT": { id: "VN-ICT", countryCode: "VN", countryNameKo: "베트남", countryNameEn: "Vietnam", cityLabelKo: "하노이 · 호치민", cityLabelEn: "Hanoi · Ho Chi Minh City", tzLabel: "ICT (UTC+7)", offsetFromKstHours: -2, primaryLang: "vi", localCurrency: "VND" },
+  "TH-ICT": { id: "TH-ICT", countryCode: "TH", countryNameKo: "태국", countryNameEn: "Thailand", cityLabelKo: "방콕", cityLabelEn: "Bangkok", tzLabel: "ICT (UTC+7)", offsetFromKstHours: -2, primaryLang: "th", localCurrency: "THB" },
+  "ID-WIB": { id: "ID-WIB", countryCode: "ID", countryNameKo: "인도네시아", countryNameEn: "Indonesia", cityLabelKo: "자카르타", cityLabelEn: "Jakarta", tzLabel: "WIB (UTC+7)", offsetFromKstHours: -2, primaryLang: "id", localCurrency: "IDR" },
+  "PH-PHT": { id: "PH-PHT", countryCode: "PH", countryNameKo: "필리핀", countryNameEn: "Philippines", cityLabelKo: "마닐라", cityLabelEn: "Manila", tzLabel: "PHT (UTC+8)", offsetFromKstHours: -1, primaryLang: "en", localCurrency: "USD" },
+  "JP-JST": { id: "JP-JST", countryCode: "JP", countryNameKo: "일본", countryNameEn: "Japan", cityLabelKo: "도쿄", cityLabelEn: "Tokyo", tzLabel: "JST (UTC+9)", offsetFromKstHours: 0, primaryLang: "ja", localCurrency: "JPY" },
+  "US-PST": { id: "US-PST", countryCode: "US", countryNameKo: "미국 서부", countryNameEn: "US West", cityLabelKo: "로스앤젤레스", cityLabelEn: "Los Angeles", tzLabel: "PST (UTC-8)", offsetFromKstHours: -17, primaryLang: "en", localCurrency: "USD" },
 };
 
 export const PLAZA_CURRENCY_CODES: readonly PlazaCurrencyCode[] = [
@@ -222,23 +234,26 @@ interface SeedCreatorBlueprint {
   readonly extraLang: PlazaLanguageCode;
   readonly roleKey: FreelancerRoleKey;
   readonly roleKo: string;
+  readonly roleEn: string;
+  /** 한글 이름의 로마자 표기. 없으면 name을 그대로 쓴다. */
+  readonly nameEn?: string;
   readonly guildZoneId: PlazaGuildZoneId;
   readonly baseRateKrw: number;
 }
 
 const SEED_BLUEPRINTS: readonly SeedCreatorBlueprint[] = [
-  { name: "Minh Nguyen", timezoneId: "VN-ICT", extraLang: "ko", roleKey: "lineart", roleKo: "선화 · 펜터치", guildZoneId: "lineart-storyboard", baseRateKrw: 14000 },
-  { name: "Linh Tran", timezoneId: "VN-ICT", extraLang: "en", roleKey: "coloring", roleKo: "밑색 · 명암 채색", guildZoneId: "color-post", baseRateKrw: 12000 },
-  { name: "Nattapong S.", timezoneId: "TH-ICT", extraLang: "en", roleKey: "coloring", roleKo: "채색 · 조명 보정", guildZoneId: "color-post", baseRateKrw: 13500 },
-  { name: "Ploy Supaporn", timezoneId: "TH-ICT", extraLang: "ko", roleKey: "lettering", roleKo: "태국어 식자 · SFX", guildZoneId: "global-lettering-sea", baseRateKrw: 8500 },
-  { name: "Raka Pratama", timezoneId: "ID-WIB", extraLang: "en", roleKey: "bg3d", roleKo: "3D 배경 · 블렌더", guildZoneId: "bg3d-modeling", baseRateKrw: 17500 },
-  { name: "Sari Dewi", timezoneId: "ID-WIB", extraLang: "ko", roleKey: "lineart", roleKo: "클린 선화", guildZoneId: "lineart-storyboard", baseRateKrw: 13000 },
-  { name: "Marco Santos", timezoneId: "PH-PHT", extraLang: "en", roleKey: "post", roleKo: "후보정 · 이펙트", guildZoneId: "color-post", baseRateKrw: 14500 },
-  { name: "Bea Villanueva", timezoneId: "PH-PHT", extraLang: "ko", roleKey: "lettering", roleKo: "영문 식자 · 말풍선", guildZoneId: "global-lettering-sea", baseRateKrw: 9000 },
-  { name: "박지훈", timezoneId: "KR-KST", extraLang: "en", roleKey: "storyboard", roleKo: "액션 콘티 연출", guildZoneId: "lineart-storyboard", baseRateKrw: 24000 },
-  { name: "정유진", timezoneId: "KR-KST", extraLang: "ja", roleKey: "bg3d", roleKo: "스케치업 · 3D 실내", guildZoneId: "bg3d-modeling", baseRateKrw: 22000 },
-  { name: "Yuki Sato", timezoneId: "JP-JST", extraLang: "ko", roleKey: "lettering", roleKo: "일본어 세로 식자", guildZoneId: "global-lettering-sea", baseRateKrw: 15000 },
-  { name: "Alex Rivera", timezoneId: "US-PST", extraLang: "en", roleKey: "lettering", roleKo: "북미 로컬 식자·QA", guildZoneId: "global-lettering-sea", baseRateKrw: 16500 },
+  { name: "Minh Nguyen", timezoneId: "VN-ICT", extraLang: "ko", roleKey: "lineart", roleKo: "선화 · 펜터치", roleEn: "Line art · inking", guildZoneId: "lineart-storyboard", baseRateKrw: 14000 },
+  { name: "Linh Tran", timezoneId: "VN-ICT", extraLang: "en", roleKey: "coloring", roleKo: "밑색 · 명암 채색", roleEn: "Flats · shading", guildZoneId: "color-post", baseRateKrw: 12000 },
+  { name: "Nattapong S.", timezoneId: "TH-ICT", extraLang: "en", roleKey: "coloring", roleKo: "채색 · 조명 보정", roleEn: "Color · lighting", guildZoneId: "color-post", baseRateKrw: 13500 },
+  { name: "Ploy Supaporn", timezoneId: "TH-ICT", extraLang: "ko", roleKey: "lettering", roleKo: "태국어 식자 · SFX", roleEn: "Thai lettering · SFX", guildZoneId: "global-lettering-sea", baseRateKrw: 8500 },
+  { name: "Raka Pratama", timezoneId: "ID-WIB", extraLang: "en", roleKey: "bg3d", roleKo: "3D 배경 · 블렌더", roleEn: "3D backgrounds · Blender", guildZoneId: "bg3d-modeling", baseRateKrw: 17500 },
+  { name: "Sari Dewi", timezoneId: "ID-WIB", extraLang: "ko", roleKey: "lineart", roleKo: "클린 선화", roleEn: "Clean line art", guildZoneId: "lineart-storyboard", baseRateKrw: 13000 },
+  { name: "Marco Santos", timezoneId: "PH-PHT", extraLang: "en", roleKey: "post", roleKo: "후보정 · 이펙트", roleEn: "Post · effects", guildZoneId: "color-post", baseRateKrw: 14500 },
+  { name: "Bea Villanueva", timezoneId: "PH-PHT", extraLang: "ko", roleKey: "lettering", roleKo: "영문 식자 · 말풍선", roleEn: "English lettering · balloons", guildZoneId: "global-lettering-sea", baseRateKrw: 9000 },
+  { name: "박지훈", nameEn: "Park Jihoon", timezoneId: "KR-KST", extraLang: "en", roleKey: "storyboard", roleKo: "액션 콘티 연출", roleEn: "Action storyboards", guildZoneId: "lineart-storyboard", baseRateKrw: 24000 },
+  { name: "정유진", nameEn: "Jung Yujin", timezoneId: "KR-KST", extraLang: "ja", roleKey: "bg3d", roleKo: "스케치업 · 3D 실내", roleEn: "SketchUp · 3D interiors", guildZoneId: "bg3d-modeling", baseRateKrw: 22000 },
+  { name: "Yuki Sato", timezoneId: "JP-JST", extraLang: "ko", roleKey: "lettering", roleKo: "일본어 세로 식자", roleEn: "Japanese vertical lettering", guildZoneId: "global-lettering-sea", baseRateKrw: 15000 },
+  { name: "Alex Rivera", timezoneId: "US-PST", extraLang: "en", roleKey: "lettering", roleKo: "북미 로컬 식자·QA", roleEn: "US lettering · QA", guildZoneId: "global-lettering-sea", baseRateKrw: 16500 },
 ];
 
 const TIER_CYCLE: readonly PortfolioVerificationTier[] = ["S-Verified", "A-Verified", "B-Rising"];
@@ -248,6 +263,20 @@ function tierBadgeKo(tier: PortfolioVerificationTier): string {
   if (tier === "A-Verified") return "A등급 포트폴리오 검증";
   return "B등급 신규 검증 통과";
 }
+
+function tierBadgeEn(tier: PortfolioVerificationTier): string {
+  if (tier === "S-Verified") return "Portfolio checked · tier S";
+  if (tier === "A-Verified") return "Portfolio checked · tier A";
+  return "New · tier B";
+}
+
+const AVAILABILITY_LABELS: Readonly<
+  Record<PlazaFreelancerAvatar["availabilityStatus"], { readonly ko: string; readonly en: string }>
+> = {
+  immediate: { ko: "즉시 투입", en: "Available now" },
+  "this-week": { ko: "이번 주 가능", en: "Free this week" },
+  "booked-soon": { ko: "다음 화 예약", en: "Booked for next episode" },
+};
 
 export function createGlobalPlazaCrowd(count = 60): readonly PlazaFreelancerAvatar[] {
   const safeCount = Math.max(12, Math.min(200, Math.floor(count)));
@@ -270,12 +299,7 @@ export function createGlobalPlazaCrowd(count = 60): readonly PlazaFreelancerAvat
     const ratePerCutKrw = seed.baseRateKrw + ((idx % 5) - 2) * 1000;
     const availabilityStatus: PlazaFreelancerAvatar["availabilityStatus"] =
       idx % 3 === 0 ? "immediate" : idx % 3 === 1 ? "this-week" : "booked-soon";
-    const availabilityLabelKo =
-      availabilityStatus === "immediate"
-        ? "즉시 투입"
-        : availabilityStatus === "this-week"
-          ? "이번 주 가능"
-          : "다음 화 예약";
+    const availabilityLabelKo = AVAILABILITY_LABELS[availabilityStatus].ko;
     const presenceKind: CrowdPresenceKind = idx % 3 === 2 ? "async-standby" : "live-online";
     const responseMinutes = presenceKind === "live-online" ? 4 + (idx % 12) : 25 + (idx % 35);
     const onTimeDeliveryRatePct = Number((94.2 + ((idx * 7) % 56) * 0.1).toFixed(1));
@@ -286,31 +310,39 @@ export function createGlobalPlazaCrowd(count = 60): readonly PlazaFreelancerAvat
         : [region.primaryLang, seed.extraLang];
 
     const displayName = cycle === 0 ? seed.name : `${seed.name} #${cycle + 1}`;
+    const nameEn = seed.nameEn ?? seed.name;
+    const displayNameEn = cycle === 0 ? nameEn : `${nameEn} #${cycle + 1}`;
     const handle = `@${seed.name.toLowerCase().replace(/[^a-z0-9]/gu, "")}${idx + 1}`;
 
     avatars.push({
       id: `plaza-freelancer-${String(idx + 1).padStart(3, "0")}`,
       handle,
       displayName,
+      displayNameEn,
       guildZoneId: seed.guildZoneId,
       roleKey: seed.roleKey,
       roleKo: seed.roleKo,
+      roleEn: seed.roleEn,
       timezoneId: seed.timezoneId,
       countryCode: region.countryCode,
       countryNameKo: region.countryNameKo,
+      countryNameEn: region.countryNameEn,
       languages,
       primaryLang: region.primaryLang,
       ratePerCutKrw,
       availabilityStatus,
       availabilityLabelKo,
+      availabilityLabelEn: AVAILABILITY_LABELS[availabilityStatus].en,
       responseMinutes,
       presenceKind,
       trust: {
         portfolioTier: tier,
         portfolioBadgeKo: tierBadgeKo(tier),
+        portfolioBadgeEn: tierBadgeEn(tier),
         onTimeDeliveryRatePct,
         completedEpisodes,
         escrowMilestonePlanKo: "30% 착수 예치 → 40% AD 검수 → 30% 최종 납품",
+        escrowMilestonePlanEn: "30% at kickoff → 40% after AD review → 30% on delivery",
         zeroLeakWatermarkRequired: true,
         scopedCutViewOnly: true,
         previewMaxWidthPx: 1600,
@@ -326,11 +358,17 @@ export function createGlobalPlazaCrowd(count = 60): readonly PlazaFreelancerAvat
   return avatars;
 }
 
+export const QUEST_GUARDRAIL_SUMMARY = {
+  ko: "포트폴리오 검증 필수 · 30/40/30 에스크로 · 부분 컷 워터마크 열람",
+  en: "Portfolio check required · 30/40/30 escrow · watermarked partial-cut previews",
+} as const;
+
 export function createInitialOutsourcingQuests(): readonly OutsourcingQuestPost[] {
   return [
     {
       questId: "quest-ep12-lineart-01",
       titleKo: "EP12 1~20컷 액션 선화 클린업 긴급 파티",
+      titleEn: "EP12 cuts 1–20 · action line-art cleanup (urgent)",
       guildZoneId: "lineart-storyboard",
       roleKey: "lineart",
       episodeId: "episode-12",
@@ -344,12 +382,14 @@ export function createInitialOutsourcingQuests(): readonly OutsourcingQuestPost[
       dispatchMode: "live-plaza-and-async-board",
       matchedFreelancerId: null,
       applicantIds: ["plaza-freelancer-001", "plaza-freelancer-006"],
-      trustGuardrailSummaryKo: "포트폴리오 검증 필수 · 30/40/30 에스크로 · 부분 컷 워터마크 열람",
+      trustGuardrailSummaryKo: QUEST_GUARDRAIL_SUMMARY.ko,
+      trustGuardrailSummaryEn: QUEST_GUARDRAIL_SUMMARY.en,
       createdAtIso: "2026-11-21T13:30:00.000Z",
     },
     {
       questId: "quest-ep12-color-02",
       titleKo: "EP12 21~45컷 야경 채색·OKLCH 톤 통일",
+      titleEn: "EP12 cuts 21–45 · night-scene color, one tone",
       guildZoneId: "color-post",
       roleKey: "coloring",
       episodeId: "episode-12",
@@ -363,7 +403,8 @@ export function createInitialOutsourcingQuests(): readonly OutsourcingQuestPost[
       dispatchMode: "live-plaza-and-async-board",
       matchedFreelancerId: null,
       applicantIds: ["plaza-freelancer-002", "plaza-freelancer-003"],
-      trustGuardrailSummaryKo: "포트폴리오 검증 필수 · 30/40/30 에스크로 · 부분 컷 워터마크 열람",
+      trustGuardrailSummaryKo: QUEST_GUARDRAIL_SUMMARY.ko,
+      trustGuardrailSummaryEn: QUEST_GUARDRAIL_SUMMARY.en,
       createdAtIso: "2026-11-21T13:45:00.000Z",
     },
   ];

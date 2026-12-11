@@ -358,7 +358,7 @@ describe("useStudioMobileHistoryTouchGestures", () => {
     expect(end.defaultPrevented).toBe(true);
   });
 
-  it("캔버스가 기본 동작을 막아도 세 손가락은 다시, 네 손가락은 화면 넓게를 한 번씩만 부른다", () => {
+  it("캔버스가 기본 동작을 막아도 세 손가락은 다시, 네 손가락은 캔버스만 보기를 한 번씩만 부른다", () => {
     const { node, canvas, actions, advance } = mountOverKonvaLikeCanvas();
     fire(node, "touchstart", THREE, canvas);
     advance(90);

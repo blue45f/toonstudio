@@ -1,4 +1,3 @@
-import { StudioBg3dPostProcessVfxPanel } from "./StudioBg3dPostProcessVfxPanel";
 import { Layers, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
@@ -515,8 +514,10 @@ export function StudioBg3dAdvancedWorkbenchHub({
         ) : null}
 
         {activeTab === "postprocess-vfx" ? (
-          proSuiteRuntime ? <StudioBg3dRenderEffectsPanel ports={proSuiteRuntime.renderEffects} disabled={disabled || proSuiteRuntime.disabled} />
-            : <StudioBg3dPostProcessVfxPanel />
+          <StudioBg3dRenderEffectsPanel
+            ports={proSuiteRuntime?.renderEffects}
+            disabled={disabled || proSuiteRuntime?.disabled}
+          />
         ) : null}
 
         {activeTab === "halftone-screentone" ? (

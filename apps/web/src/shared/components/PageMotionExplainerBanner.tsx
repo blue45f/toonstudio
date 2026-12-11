@@ -1,5 +1,5 @@
-import { ArrowRight, Check, ChevronDown, Film, ImageOff, Pause, Play } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { ArrowRight, Check, ChevronDown, Film, ImageOff } from "lucide-react";
+import { lazy, Suspense, useCallback, useId, useState } from "react";
 import { useInRouterContext } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
@@ -8,6 +8,9 @@ import { PageMotionStoryboard } from "./PageMotionStoryboard";
 import { pageMotionStoryboardSource } from "./page-motion-storyboard-source";
 
 import "./page-motion-explainer.css";
+
+// 녹화 부품은 지연 청크로 — 배너를 정적으로 부르는 화면(BG3D 편집기 모달)의 활성화 묶음을 키우지 않는다.
+const BannerFootage = lazy(() => import("./PageMotionExplainerBannerFootage"));
 
 export interface PageMotionExplainerStep {
   readonly id: string;
@@ -48,6 +51,19 @@ const COMPACT_GUIDE_PATH_PREFIXES = [
   "/studio/bg3d",
 ] as const;
 
+/** 생성형으로 만든 것으로 추정되는 안내 영상 — 실제 제품 화면이 아니므로 영상 대신 정지 그림과 단계만 남긴다. */
+const STILL_ONLY_GUIDES = new Set(["multi-device-watch", "integrations-mcp", "benchmarks-verify"]);
+/** 편집기 안에서 열리는 안내 — 스스로 재생하지 않고 누를 때만 영상을 붙인다. */
+const PRESS_ONLY_GUIDES = new Set(["bg3d-staging"]);
+
+type GuidePolicy = "still" | "press" | "in-view";
+
+function guidePolicy(videoSrc: string): GuidePolicy {
+  const name = /\/brand\/page-guides\/([a-z0-9-]+)\.mp4$/u.exec(videoSrc)?.[1] ?? "";
+  if (STILL_ONLY_GUIDES.has(name)) return "still";
+  return PRESS_ONLY_GUIDES.has(name) ? "press" : "in-view";
+}
+
 function shouldCollapseGuideByDefault(compact?: boolean, defaultCollapsed?: boolean): boolean {
   if (typeof defaultCollapsed === "boolean") return defaultCollapsed;
   if (compact) return true;
@@ -58,46 +74,12 @@ function shouldCollapseGuideByDefault(compact?: boolean, defaultCollapsed?: bool
   );
 }
 
-function readReducedMotionPreference(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return false;
-  }
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function tryPlayVideo(video: HTMLVideoElement | null, onUnsupported?: () => void, onPaused?: () => void): void {
-  if (!video || typeof video.play !== "function") { onPaused?.(); return; }
-  try {
-    const result = video.play();
-    if (result && typeof result.catch === "function") {
-      void result.catch((cause: unknown) => {
-        const name = cause && typeof cause === "object" && "name" in cause ? String((cause as { name?: unknown }).name) : "";
-        if (name === "NotSupportedError" || name === "MediaError") {
-          onUnsupported?.();
-        } else {
-          onPaused?.();
-        }
-      });
-    }
-  } catch {
-    onPaused?.();
-  }
-}
-
-function tryPauseVideo(video: HTMLVideoElement | null): void {
-  if (!video || typeof video.pause !== "function") return;
-  try {
-    video.pause();
-  } catch {
-    // 무시
-  }
-}
-
 /**
  * 실제 영상·정지 프레임과 단일 단계 선택으로 구성한 안내.
  * - `main.tsx`·`AppShell.tsx`에서 절대 import하지 않고 지연 라우트 페이지에서만 사용한다.
- * - `preload="none"`과 가시성 확인으로 접힌 화면·숨긴 탭의 재생을 중단한다.
- * - `prefers-reduced-motion: reduce`에서는 자동 재생을 중단하고 선명한 정적 포스터 모드로 동작한다.
+ * - 영상은 지연 청크의 `FootageLoop` 가 맡는다: 포스터 먼저, 한 번 재생 뒤 끝 프레임에 멈춤(반복 없음),
+ *   모션 감소·데이터 절약·차분히에서는 누를 때만, 화면 밖·숨은 탭에서는 멈춤, 동시 재생 하나.
+ * - 생성형 추정 안내 셋은 영상 없이 정지 그림과 단계만, BG3D 편집기 안 안내는 누를 때만 재생한다.
  */
 export function PageMotionExplainerBanner({
   id,
@@ -121,122 +103,26 @@ export function PageMotionExplainerBanner({
   const headingId = id ? `${id}-heading` : `${uid}-heading`;
   const inRouter = useInRouterContext();
   const useCollapsedShell = shouldCollapseGuideByDefault(compact, defaultCollapsed);
-
-  const hostRef = useRef<HTMLElement | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const wasPlayingRef = useRef(false);
-  const requestedTimeRef = useRef(0);
+  const policy = guidePolicy(videoSrc);
 
   const [expanded, setExpanded] = useState(() => !useCollapsedShell);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
-  const [inView, setInView] = useState(false);
-  const [videoError, setVideoError] = useState(false);
+  const [seekTo, setSeekTo] = useState<{ readonly at: number; readonly key: number } | null>(null);
   const [failedStoryboard, setFailedStoryboard] = useState<string | null>(null);
   const [failedPoster, setFailedPoster] = useState<string | null>(null);
-  const [pageVisible, setPageVisible] = useState(() => typeof document === "undefined" || document.visibilityState !== "hidden");
-  const [reducedMotion, setReducedMotion] = useState<boolean>(readReducedMotionPreference);
-  const [userPlaybackOverride, setUserPlaybackOverride] = useState<"playing" | "paused" | null>(null);
-
-  useEffect(() => {
-    setVideoError(false);
-  }, [videoSrc]);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const handleChange = () => {
-      setReducedMotion(mediaQuery.matches);
-    };
-    handleChange();
-    if (typeof mediaQuery.addEventListener === "function") {
-      mediaQuery.addEventListener("change", handleChange);
-      return () => mediaQuery.removeEventListener("change", handleChange);
-    }
-    return undefined;
-  }, []);
-
-  useEffect(() => {
-    const node = hostRef.current;
-    if (!node || typeof IntersectionObserver === "undefined") {
-      return undefined;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.some((entry) => entry.isIntersecting);
-        setInView(visible);
-        if (!visible) {
-          setUserPlaybackOverride((prev) => (prev === "playing" ? null : prev));
-        }
-      },
-      { threshold: 0.25 },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const updateVisibility = () => setPageVisible(document.visibilityState !== "hidden");
-    document.addEventListener("visibilitychange", updateVisibility);
-    return () => document.removeEventListener("visibilitychange", updateVisibility);
-  }, []);
-
-  const shouldPlay =
-    pageVisible
-    && !videoError
-    && expanded
-    && (userPlaybackOverride === "playing"
-      ? true
-      : userPlaybackOverride === "paused"
-        ? false
-        : !reducedMotion && inView);
-
-  const isStaticPosterMode = videoError || (reducedMotion && userPlaybackOverride !== "playing");
-
-  useEffect(() => {
-    let currentAttempt = true;
-    if (shouldPlay) {
-      wasPlayingRef.current = true;
-      tryPlayVideo(videoRef.current,
-        () => { if (currentAttempt) setVideoError(true); },
-        () => { if (currentAttempt) setUserPlaybackOverride("paused"); });
-    } else if (wasPlayingRef.current) {
-      wasPlayingRef.current = false;
-      tryPauseVideo(videoRef.current);
-    }
-    return () => { currentAttempt = false; };
-  }, [shouldPlay]);
-
-  const handleTogglePlay = useCallback(() => {
-    setUserPlaybackOverride((prev) => {
-      const currentlyPlaying =
-        prev === "playing" ? true : prev === "paused" ? false : !reducedMotion && inView;
-      return currentlyPlaying ? "paused" : "playing";
-    });
-  }, [inView, reducedMotion]);
 
   const handleSelectStep = useCallback(
     (index: number) => {
       const targetStep = steps[index];
       if (!targetStep) return;
       setActiveStepIndex(index);
-      requestedTimeRef.current = targetStep.previewTimeSec;
-      const video = videoRef.current;
-      if (video) {
-        try {
-          video.currentTime = targetStep.previewTimeSec;
-        } catch {
-          // JSDOM 등 미디어 미로드 상태에서도 단계 선택 UI는 즉시 갱신한다.
-        }
-      }
+      setSeekTo((previous) => ({ at: targetStep.previewTimeSec, key: (previous?.key ?? 0) + 1 }));
     },
     [steps],
   );
 
-  const handleTimeUpdate = useCallback(() => {
-    const video = videoRef.current;
-    if (!video || !Number.isFinite(video.currentTime)) return;
-    const time = video.currentTime;
-    requestedTimeRef.current = time;
+  const handleTimeChange = useCallback((time: number) => {
+    if (!Number.isFinite(time)) return;
     let matchedIndex = 0;
     for (let index = steps.length - 1; index >= 0; index -= 1) {
       if (time >= steps[index]!.previewTimeSec) {
@@ -252,16 +138,7 @@ export function PageMotionExplainerBanner({
   const showStoryboard = storyboardSrc !== null && failedStoryboard !== storyboardSrc;
   const detailId = headingId + "-detail";
   const summaryId = headingId + "-summary";
-  const playToggleAriaLabel = shouldPlay
-    ? (ko ? "안내 영상 일시정지" : "Pause guide video")
-    : (ko ? "안내 영상 재생" : "Play guide video");
-  const stateBadgeLabel = videoError
-    ? (ko ? "정적 가이드 미리보기" : "Static visual preview")
-    : isStaticPosterMode
-      ? (ko ? "정지 포스터 모드" : "Static poster mode")
-      : shouldPlay
-        ? (ko ? "안내 영상 재생 중" : "Guide playing")
-        : (ko ? "안내 영상 일시정지" : "Guide paused");
+  const exampleLabel = ko ? "안내 예시" : "Illustrated guide";
   const isHashHref = cta.href.startsWith("#");
   const ctaClassName = "pme-cta min-h-11";
 
@@ -281,9 +158,9 @@ export function PageMotionExplainerBanner({
   );
 
   const bannerSection = (
-    <section ref={hostRef} id={id} aria-labelledby={headingId}
+    <section id={id} aria-labelledby={headingId}
       data-page-motion-explainer="true"
-      data-motion-state={videoError ? "fallback-static" : isStaticPosterMode ? "reduced-static" : shouldPlay ? "playing" : "paused"}
+      data-motion-state={policy}
       data-spectrum-domain={domain}
       className={className && !useCollapsedShell ? "pme-banner " + className : "pme-banner"}>
       <header className={useCollapsedShell ? "pme-header sr-only" : "pme-header"}>
@@ -295,33 +172,21 @@ export function PageMotionExplainerBanner({
       </header>
 
       <div className="pme-stage">
-        <div className="pme-media-frame">
-          {isStaticPosterMode ? staticPreview : (
-            <video ref={videoRef} src={videoSrc} poster={posterSrc}
-              muted loop playsInline preload="none" aria-label={posterAlt}
-              className="pme-video" data-testid="pme-guide-video"
-              onTimeUpdate={handleTimeUpdate}
-              onLoadedMetadata={() => {
-                const video = videoRef.current;
-                if (video && Number.isFinite(requestedTimeRef.current)) {
-                  video.currentTime = requestedTimeRef.current;
-                }
-              }}
-              onError={() => { setVideoError(true); setUserPlaybackOverride("paused"); }} />
-          )}
-          <div className="pme-media-overlay">
-            <span className="pme-example-label">{ko ? "안내 예시" : "Illustrated guide"}</span>
-            <span className="sr-only" data-testid="pme-state-pill">{stateBadgeLabel}</span>
-            {!videoError ? (
-              <button type="button" className="pme-play-toggle min-h-11 min-w-11"
-                aria-label={playToggleAriaLabel} aria-pressed={shouldPlay}
-                data-testid="pme-play-toggle" onClick={handleTogglePlay}>
-                {shouldPlay ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
-                <span>{shouldPlay ? (ko ? "일시정지" : "Pause") : (ko ? "재생" : "Play")}</span>
-              </button>
-            ) : null}
+        {policy === "still" || !expanded ? (
+          <div className="pme-media-frame">
+            {staticPreview}
+            <div className="pme-media-overlay">
+              <span className="pme-example-label">{exampleLabel}</span>
+              {policy === "still" ? <span className="sr-only" data-testid="pme-state-pill">{ko ? "정지 그림 안내" : "Still guide"}</span> : null}
+            </div>
           </div>
-        </div>
+        ) : (
+          <Suspense fallback={<div className="pme-media-frame">{staticPreview}</div>}>
+            <BannerFootage videoSrc={videoSrc} posterSrc={posterSrc} posterAlt={posterAlt}
+              durationSeconds={durationSeconds} domain={domain} steps={steps} mountPolicy={policy}
+              still={staticPreview} badge={exampleLabel} seekTo={seekTo} onTimeChange={handleTimeChange} lang={ko ? "ko" : "en"} />
+          </Suspense>
+        )}
       </div>
 
       <div className="pme-controls">

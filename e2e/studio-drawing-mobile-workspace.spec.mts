@@ -27,12 +27,14 @@ test("390px 원고는 44px 도구와 안전 여백을 지키며 도크 위에 �
       bottommost: Math.max(...controls.map(rect => rect.bottom)),
     };
   });
-  // 상단은 뒤로·제목·내보내기 세 개. 펼칠 편집 행은 없고, 검색·공유는 하단 더보기 시트 맨 위 줄에 있다.
+  // 상단은 뒤로·제목·내보내기 세 개. 펼칠 편집 행은 없고, 공유는 하단 더보기 시트 맨 위 줄, 모든 명령 검색은 그 시트 맨 끝에 있다.
   await expect(header.getByRole("button")).toHaveCount(3);
   await expect(editor.getByRole("button", { name: "편집", exact: true })).toHaveCount(0);
   await editor.locator('[data-studio-mobile-editing-dock="true"] [data-studio-clarity-more-trigger="true"]').click();
   const quickRow = page.getByRole("group", { name: "자주 쓰는 작업" });
-  for (const label of ["기능 검색", "공유"]) await expect(quickRow.getByRole("button", { name: label, exact: true })).toBeVisible();
+  await expect(quickRow.getByRole("button", { name: "공유", exact: true })).toBeVisible();
+  // 모든 명령 검색은 같은 시트 맨 끝 한 줄이다(검색어 없이도 보인다).
+  await expect(page.getByRole("button", { name: "모든 명령에서 찾기", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(quickRow).toBeHidden();
   for (const label of ["펜", "지우개", "되돌리기", "다시 하기"]) {

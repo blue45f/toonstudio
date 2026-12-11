@@ -15,10 +15,16 @@ export const CHARACTER_OUTPUT_ASPECTS = [
 ] as const;
 export type CharacterOutputAspect = (typeof CHARACTER_OUTPUT_ASPECTS)[number]["id"];
 export type CharacterCompositionGuide = "none" | "thirds" | "center";
+export interface CharacterOutputPixels {
+  readonly width: number;
+  readonly height: number;
+}
 export interface CharacterOutputFraming {
   readonly aspect: CharacterOutputAspect;
   readonly guide: CharacterCompositionGuide;
   readonly safeArea: boolean;
+  /** 정확한 출력 픽셀(가로×세로). 없으면 긴 변 기준으로 저장한다(`character-output-size.ts`). */
+  readonly pixels?: CharacterOutputPixels;
 }
 export const DEFAULT_CHARACTER_OUTPUT_FRAMING: CharacterOutputFraming = {
   aspect: "viewport", guide: "none", safeArea: false,

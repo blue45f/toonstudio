@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 describe("초보자 1초 장르 스타터 · 모바일 안전영역 시뮬레이터 · 단축키 가이드 · 출고 복원 흐름", () => {
-  it("시작 화면의 도구와 다른 시작 방법에서 장르 프리셋을 열면 4가지 스타터를 올바른 생성 주소·로케일로 연결한다", async () => {
+  it("시작 화면의 도구와 '다른 방법으로 시작'에서 장르 프리셋을 열면 4가지 스타터를 올바른 생성 주소·로케일로 연결한다", async () => {
     const { rerender } = render(
       <MemoryRouter initialEntries={["/create"]}>
         <CreateStartPage />
@@ -61,7 +61,7 @@ describe("초보자 1초 장르 스타터 · 모바일 안전영역 시뮬레이
     if (!summary) throw new Error("시작 도구 펼치기가 없습니다.");
     expect(toolbox.open).toBe(false);
     fireEvent.click(summary);
-    fireEvent.click(await screen.findByRole("link", { name: "다른 시작 방법" }));
+    fireEvent.click(await screen.findByRole("link", { name: "다른 방법으로 시작" }));
     expect(screen.queryByTestId("create-start-genre-starters")).toBeNull();
     fireEvent.click(screen.getByRole("link", { name: "장르 프리셋 고르기" }));
     const section = screen.getByTestId("create-start-genre-starters");

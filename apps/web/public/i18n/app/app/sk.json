@@ -2,5 +2,7 @@
   "app.name": "ToonStudio",
   "app.brandBeta": "Beta služba — údaje a funkcie sa môžu meniť",
   "app.loading": "Načítava sa",
-  "app.skipToContent": "Preskočiť na hlavný obsah"
+  "app.skipToContent": "Preskočiť na hlavný obsah",
+  "app.watchShortcut.label": "Smartwatch companion shortcut",
+  "app.watchShortcut.open": "Open watch view"
 }

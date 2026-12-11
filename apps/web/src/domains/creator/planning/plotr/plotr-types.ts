@@ -122,6 +122,13 @@ export interface PlotrCutDialogue {
   readonly kind: "speech" | "narration";
 }
 
+export interface PlotrLegacyCutScriptSource {
+  readonly markerNumber?: number;
+  readonly actionSummary: string;
+  readonly dialogues: readonly PlotrCutDialogue[];
+  readonly raw?: string;
+}
+
 export interface PlotrCutCard {
   readonly id: string;
   readonly orderIndex: number;
@@ -159,9 +166,11 @@ export interface PlotrCutCard {
   /** 컷 병합 뒤에도 제거된 컷의 생성 원본을 보존한다. */
   readonly sourceImages?: readonly StoryCutImage[];
   /** 재분해 시 원문과 수동 편집을 구별하기 위한 원문 조각. */
-  readonly scriptSource?: string;
+  readonly scriptSource?: string | PlotrLegacyCutScriptSource;
   /** 사용자가 원문에 명시한 컷 번호. 배열 순서로 추정하지 않는다. */
   readonly scriptNumber?: number;
+  /** 분해 직후의 카메라 값. 다음 재분해 때 직접 수정한 필드를 구별한다. */
+  readonly parsedCamera?: Pick<PlotrCutCard, "cameraShot" | "cameraSide" | "cameraMoveCue">;
 }
 
 export interface PlotrArtStyleDna {

@@ -7,16 +7,15 @@
   top: 0;
   z-index: 50;
   border-bottom: 1px solid var(--color-line);
-  background: color-mix(in oklch, var(--color-panel) 84%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.15);
-  backdrop-filter: blur(18px) saturate(1.15);
-  transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* 머리는 불투명 면 하나다. 스크롤할 때 본문이 비쳐 보이지 않게 하고, 경계는 선 하나로 둔다. */
+  background: var(--color-panel);
+  transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* 사이트 경험 틀(site-experience.css)의 반투명 덮어쓰기보다 앞선다. */
+:root [data-site-experience] .site-header { background: var(--color-panel); }
 
 .site-header[data-scrolled] {
-  border-bottom-color: color-mix(in oklch, var(--color-accent) 26%, var(--color-line-strong));
-  background: color-mix(in oklch, var(--color-panel) 90%, transparent);
-  box-shadow: 0 14px 32px -24px color-mix(in oklch, var(--color-fg) 22%, transparent);
+  border-bottom-color: var(--color-line-strong);
 }
 
 .site-header__inner {
@@ -53,6 +52,23 @@
 }
 
 .site-header__brand-copy { min-width: 0; }
+/* 로고 링크와 BETA 칩 단추는 나란히 둔다(단추를 링크 안에 넣지 않는다). */
+.site-header__identity { display: inline-flex; align-items: center; flex-shrink: 0; gap: 2px; min-width: 0; }
+.site-header__beta-trigger {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 2px;
+  border-radius: var(--site-control-radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.site-header__beta-trigger:hover { background: color-mix(in oklch, var(--color-fg) 5%, transparent); }
+.site-header__beta-trigger[aria-expanded="true"] .site-header__beta { border-color: var(--color-fg-2); color: var(--color-fg); }
 /* 상태 표시라 강조색을 쓰지 않는다(강조색은 화면의 주 행동 하나). */
 .site-header__beta {
   border: 1px solid var(--color-line-strong);
@@ -101,10 +117,9 @@
 .site-header__chevron { color: var(--color-fg-3); transition: transform var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)); }
 .site-header__chevron[data-open] { transform: rotate(180deg); }
 
-/* 홈 최상단은 어두운 무대와 어우러지는 다크 반투명·밝은 전경으로 통일해 라이트/오로라 흰 띠 단절을 없앤다. */
+/* 홈 최상단도 다른 화면과 같은 불투명 면이다. 글자색만 어두운 무대에 맞춘다. */
 .site-header[data-site-home]:not([data-scrolled]) {
-  border-bottom-color: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 16%, transparent);
-  background: color-mix(in oklch, var(--rd-art-scrim, var(--color-reader-canvas, oklch(0.14 0.008 68))) 86%, transparent);
+  background: var(--color-panel);
   color: var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))));
 }
 
@@ -146,7 +161,7 @@
 /* 라이트(페이퍼·오로라·블로섬·세피아) 홈 최상단은 라이트 무대에 맞춰 밝은 셸 토큰을 따른다. */
 :root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) {
   border-bottom-color: var(--color-line);
-  background: color-mix(in oklch, var(--color-panel) 90%, transparent);
+  background: var(--color-panel);
   color: var(--color-fg);
 }
 
@@ -165,11 +180,15 @@
 
 :root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) :is(
   .site-header__tagline,
-  .site-header__primary-link,
   .site-header__chevron,
   .site-header__beta
 ) {
   border-color: var(--color-line-strong);
+  color: var(--color-fg-2);
+}
+
+/* 머리 링크는 밝은 테마에서도 글자 링크다. 테두리를 주면 상자 줄이 된다. */
+:root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link {
   color: var(--color-fg-2);
 }
 
@@ -189,8 +208,6 @@
   background: var(--color-panel);
   color: var(--color-fg);
   border-bottom-color: var(--color-fg);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   box-shadow: none;
 }
 
@@ -207,7 +224,7 @@
   color: var(--color-fg);
 }
 
-/* 잉크 밑줄: 1px 요소를 transform으로만 옮겨 레이아웃을 건드리지 않는다(3색 스펙트럼 일원화). */
+/* 잉크 밑줄: 1px 요소를 transform으로만 옮겨 레이아웃을 건드리지 않는다. 현재 위치는 강조색 한 색. */
 .site-header__ink {
   position: absolute;
   left: 0;
@@ -215,12 +232,7 @@
   width: 1px;
   height: 3px;
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    var(--spectrum-pigment-draw, var(--color-accent)),
-    var(--color-accent),
-    var(--spectrum-pigment-3d, var(--color-accent))
-  );
+  background: var(--color-accent);
   opacity: 0;
   pointer-events: none;
   transform-origin: left center;
@@ -442,8 +454,6 @@
     background: Canvas;
     color: CanvasText;
     border-bottom-color: CanvasText;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
     box-shadow: none;
   }
   .site-header[data-site-home]:not([data-scrolled]) :is(

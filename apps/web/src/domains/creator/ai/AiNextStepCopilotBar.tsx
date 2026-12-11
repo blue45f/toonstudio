@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp, ListChecks } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 
 import {
@@ -193,7 +193,7 @@ export function AiNextStepCopilotBar({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-accent/25 bg-card px-2.5 text-xs font-bold text-accent">
-            <Sparkles size={14} aria-hidden="true" />
+            <ListChecks size={14} aria-hidden="true" />
             <span>지금 상황에 가장 빠른 다음 1단계</span>
           </span>
 

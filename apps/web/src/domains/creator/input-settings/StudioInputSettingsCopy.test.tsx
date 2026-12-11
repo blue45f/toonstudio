@@ -48,7 +48,7 @@ describe("입력 설정 화면(터치·마우스 휠)", () => {
   it("영어 화면의 손가락·휠 설정에는 한글이 남지 않는다", () => {
     useI18n.getState().setLang("en");
     const touch = mount("touch").dialog;
-    for (const label of ["Two-finger drag", "Two-finger tap", "Three-finger tap", "Redo", "Full-screen canvas"]) {
+    for (const label of ["Two-finger drag", "Two-finger tap", "Three-finger tap", "Redo", "Canvas only"]) {
       expect(within(touch).getAllByText(label).length).toBeGreaterThan(0);
     }
     const summary = touch.querySelector("[data-studio-touch-gesture-summary]");

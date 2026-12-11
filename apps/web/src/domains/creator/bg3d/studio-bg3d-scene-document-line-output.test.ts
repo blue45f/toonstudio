@@ -461,9 +461,13 @@ describe("scene document persistence", () => {
     const old = normalizeStudioBg3dSceneDocument(withLine({}));
     const captured = captureStudioBg3dShot(old, { id: "shot-a", name: "옛 컷" });
     const applied = applyStudioBg3dShot(captured, "shot-a");
-    expect(applied?.output.line).not.toHaveProperty("interiorSuppressionEnabled");
-    expect(captured?.shots?.[0]?.output?.line).not.toHaveProperty("interiorSuppressionEnabled");
-    expect(applied?.output.line).toEqual({ ...old.output.line, distanceWidth: null, widthReferenceHeight: null });
+    const shotLine = captured?.shots?.[0]?.output?.line;
+    expect(shotLine).not.toHaveProperty("interiorSuppressionEnabled");
+    expect(shotLine).not.toHaveProperty("interiorSuppressionStrength");
+    expect(shotLine).toMatchObject({ distanceWidth: null, widthReferenceHeight: null });
+    expect(applied?.output.line).toStrictEqual(old.output.line);
+    expect(applied?.output.line).not.toHaveProperty("distanceWidth");
+    expect(applied?.output.line).not.toHaveProperty("widthReferenceHeight");
   });
 });
 

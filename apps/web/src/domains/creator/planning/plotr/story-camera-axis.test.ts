@@ -31,4 +31,14 @@ describe("동일 배우 축을 기준으로 한 3D 카메라 반구", () => {
     const diagonal: StoryThreeDBlockingState = { ...blocking(0), actors: [blocking(0).actors[0], { ...blocking(0).actors[1], z: 120 }] };
     expect(deriveBlockingToCutSpec({ ...diagonal, cameraAzimuthDeg: 90 }, diagonal).axisCrossedWarning).toBe(true);
   });
+  it("배우 사이 거리와 무관하게 축에 가까운 카메라의 교차 경고를 숨긴다", () => {
+    for (const x of [11, 110, 310]) {
+      const state = blocking(90.5);
+      const actors: StoryThreeDBlockingState["actors"] = [state.actors[0], { ...state.actors[1], x }];
+      const previous = { ...blocking(89.5), actors };
+      const current = { ...state, actors };
+      expect(storyCameraSide(current)).toBe("center");
+      expect(deriveBlockingToCutSpec(current, previous).axisCrossedWarning).toBe(false);
+    }
+  });
 });

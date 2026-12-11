@@ -58,9 +58,9 @@ export function createMotionProductionManager(options: {
       } catch { emit({ ready: false, error: "제작 기록을 읽지 못했어요. 원본 기록을 보존한 채 다시 읽어 주세요." }); }
       finally { emit({ busy: false }); }
     },
-    async start(input: { operation: MotionOperation; payload: Record<string, unknown>; costConfirmed: boolean }) {
+    async start(input: { operation: MotionOperation; payload: Record<string, unknown>; costConfirmed: boolean; beforeSubmit?: (job: MotionJob) => Promise<void> }) {
       if (!begin()) return;
-      const submission: { prepared: MotionJob | null; received: MotionJob | null; sent: boolean } = { prepared: null, received: null, sent: false };
+      const submission: { prepared: MotionJob | null; received: MotionJob | null; sent: boolean; checkingWorkflow: boolean } = { prepared: null, received: null, sent: false, checkingWorkflow: false };
       try {
         if (!input.costConfirmed) throw new Error("생성 비용 확인이 필요해요.");
         const definition = motionOperation(input.operation);
@@ -76,11 +76,16 @@ export function createMotionProductionManager(options: {
           const job: MotionJob = { id: crypto.randomUUID(), scope: options.scope, operation: input.operation,
             kind, payload, fingerprint, state: "submission-unknown", createdAt, updatedAt: createdAt };
           // 이 기록을 다시 읽어 확인하기 전에는 비용이 발생하는 요청을 보내지 않는다.
-          await repository.upsert(options.scope, job);
+          // 쓰기 뒤 재읽기만 실패해도 미전송 기록을 거절 상태로 확정할 수 있어야 한다.
           submission.prepared = job;
+          await repository.upsert(options.scope, job);
           const saved = (await repository.list(options.scope)).find((entry) => entry.id === job.id);
           if (saved?.state !== "submission-unknown" || saved.fingerprint !== fingerprint) throw new Error("접수 전 기록 저장을 확인하지 못했어요.");
           await readJobs();
+          // 흐름 참조·현재 입력·보관 원본의 확인도 유료 요청보다 먼저 끝낸다.
+          submission.checkingWorkflow = Boolean(input.beforeSubmit);
+          await input.beforeSubmit?.(job);
+          submission.checkingWorkflow = false;
           assertCurrent();
           submission.sent = true;
           const response = await (options.submit ?? submitMotionRequest)(job.operation, payload, options.apiKey, AbortSignal.timeout(60_000), true);
@@ -104,7 +109,9 @@ export function createMotionProductionManager(options: {
         const pending = submission.received;
         emit({ ...(persistenceFailed ? { ready: false } : {}), error: pending?.providerId
           ? "접수 ID " + pending.providerId + "를 받았지만 저장을 끝내지 못했어요. 현재 탭을 닫지 말고 작업 기록을 다시 읽어 주세요."
-          : message(cause) });
+          : submission.checkingWorkflow
+            ? "흐름 연결을 확인하지 못해 생성 요청을 보내지 않았어요. 흐름을 저장하고 원본을 확인한 뒤 다시 준비해 주세요."
+            : message(cause) });
       } finally { emit({ busy: false }); }
     },
     async refresh(id: string) {

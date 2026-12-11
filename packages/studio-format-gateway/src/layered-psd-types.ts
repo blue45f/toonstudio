@@ -74,6 +74,17 @@ export interface DecodedLayeredPsdDocument {
   readonly compositeRgba: Uint8Array;
 }
 
+export interface LayeredPsdDecodeAllocation {
+  readonly rasterBytes: number;
+  readonly compositeBytes: number;
+  readonly largestRasterBytes: number;
+}
+
+export interface LayeredPsdDecodeOptions {
+  /** 레이어 메타데이터를 검증한 뒤 큰 픽셀 버퍼를 만들기 전에 호출한다. */
+  readonly beforePixelAllocation?: (allocation: LayeredPsdDecodeAllocation) => void;
+}
+
 export const LAYERED_PSD_LIMITS = Object.freeze({
   maxDimension: 16_384,
   maxCanvasPixels: 16_777_216,

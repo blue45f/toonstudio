@@ -25,16 +25,17 @@ function renderButton(props?: { next?: string; onDone?: () => void }) {
 }
 
 describe("GuestEntryButton", () => {
-  it("renders a bilingual guest entry affordance", () => {
+  it("renders one plain label that says what the button does (no repeated hint)", () => {
     renderButton();
-    const button = screen.getByRole("button", { name: /게스트로 시작하기/ });
-    expect(button).toBeTruthy();
+    const button = screen.getByRole("button", { name: "로그인 없이 둘러보기" });
+    expect(button.textContent).toBe("로그인 없이 둘러보기");
+    expect(screen.queryByText(/게스트로 시작하기/u)).toBeNull();
   });
 
   it("starts a guest session on click", () => {
     renderButton();
     expect(getGuestIdentity()).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /게스트로 시작하기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "로그인 없이 둘러보기" }));
     const guest = getGuestIdentity();
     expect(guest).not.toBeNull();
     expect(guest?.id).toMatch(/^guest_/);
@@ -44,14 +45,14 @@ describe("GuestEntryButton", () => {
   it("calls onDone after starting the guest session", () => {
     const onDone = vi.fn();
     renderButton({ onDone });
-    fireEvent.click(screen.getByRole("button", { name: /게스트로 시작하기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "로그인 없이 둘러보기" }));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   it("still starts a guest session when rendered outside a Router", () => {
     render(<GuestEntryButton />);
     expect(getGuestIdentity()).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /게스트로 시작하기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "로그인 없이 둘러보기" }));
     expect(getGuestIdentity()?.id).toMatch(/^guest_/);
   });
 });

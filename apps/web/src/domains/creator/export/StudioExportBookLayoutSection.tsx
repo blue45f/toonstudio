@@ -22,6 +22,7 @@ import {
 import type { Dispatch, SetStateAction } from "react";
 
 import { cx } from "@/shared/lib/cx";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioExportBookLayoutSectionProps {
   bookLayoutSpec: StudioBookLayoutSpecState;
@@ -29,7 +30,7 @@ export interface StudioExportBookLayoutSectionProps {
 }
 
 const BOOK_BTN_BASE =
-  "min-h-11 min-w-11 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
+  "min-h-11 min-w-11 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 
 function mm1(value: number): string {
   return `${Math.round(value * 10) / 10}mm`;
@@ -39,6 +40,7 @@ export function StudioExportBookLayoutSection({
   bookLayoutSpec,
   setBookLayoutSpec,
 }: StudioExportBookLayoutSectionProps) {
+  const bt = useBilingual("studio.exportBookLayout");
   const preset = findBookTrimPreset(bookLayoutSpec.presetId) ?? BOOK_TRIM_PRESETS[0];
   const boxes = computeBookPageBoxes(preset.spec, "single");
   const pixels = bookPagePixelSize(preset.spec, bookLayoutSpec.dpi);
@@ -59,9 +61,9 @@ export function StudioExportBookLayoutSection({
           }
           className="size-4 shrink-0 cursor-pointer accent-[var(--color-accent)]"
         />
-        <span>단행본 조판 (인쇄용 PDF)</span>
+        <span>{bt("단행본 조판 (인쇄용 PDF)", "Book layout (print PDF)")}</span>
       </label>
-      <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="책 프리셋">
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="group" aria-label={bt("책 프리셋", "Book presets")}>
         {BOOK_BINDING_PRESETS.map((item) => (
           <button
             key={item.id}
@@ -83,11 +85,11 @@ export function StudioExportBookLayoutSection({
       {bookLayoutSpec.enabled ? (
         <div className="mt-2 space-y-2.5">
           <div>
-            <span className="mb-1 block text-xs font-semibold text-fg-3">책 재단 크기</span>
+            <span className="mb-1 block text-xs font-semibold text-fg-3">{bt("책 재단 크기", "Trim size")}</span>
             <div
               className="flex flex-wrap items-center gap-1.5"
               role="group"
-              aria-label="단행본 판형 프리셋"
+              aria-label={bt("단행본 판형 프리셋", "Book trim presets")}
             >
               {BOOK_TRIM_PRESETS.map((item) => (
                 <button
@@ -112,7 +114,7 @@ export function StudioExportBookLayoutSection({
           </div>
 
           <fieldset className="border-t border-line pt-2" data-testid="export-book-binding-group">
-            <legend className="text-xs font-semibold text-fg-3">책 구성</legend>
+            <legend className="text-xs font-semibold text-fg-3">{bt("책 구성", "Book contents")}</legend>
             <div className="flex flex-col gap-1">
               <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-fg-2 [word-break:keep-all]">
                 <input
@@ -128,7 +130,7 @@ export function StudioExportBookLayoutSection({
                   className="size-4 shrink-0 cursor-pointer accent-[var(--color-accent)]"
                 />
                 <span>
-                  여백 안에 맞추기 (바깥 {mm1(insets.outside)} · 안쪽 {mm1(insets.inside)} · 위아래 {mm1(insets.top)})
+                  {bt(`여백 안에 맞추기 (바깥 ${mm1(insets.outside)} · 안쪽 ${mm1(insets.inside)} · 위아래 ${mm1(insets.top)})`, `Fit inside margins (outside ${mm1(insets.outside)} · inside ${mm1(insets.inside)} · top/bottom ${mm1(insets.top)})`)}
                 </span>
               </label>
               <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-fg-2 [word-break:keep-all]">
@@ -141,7 +143,7 @@ export function StudioExportBookLayoutSection({
                   }
                   className="size-4 shrink-0 cursor-pointer accent-[var(--color-accent)]"
                 />
-                <span>쪽 번호 (바깥쪽 아래, 표지 제외)</span>
+                <span>{bt("쪽 번호 (바깥쪽 아래, 표지 제외)", "Page numbers (outer bottom, not on the cover)")}</span>
               </label>
               <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-fg-2 [word-break:keep-all]">
                 <input
@@ -153,11 +155,11 @@ export function StudioExportBookLayoutSection({
                   }
                   className="size-4 shrink-0 cursor-pointer accent-[var(--color-accent)]"
                 />
-                <span>글자 표지 넣기 (작품 제목 + 지은이)</span>
+                <span>{bt("글자 표지 넣기 (작품 제목 + 지은이)", "Add a text cover (title + author)")}</span>
               </label>
               {bookLayoutSpec.cover ? (
                 <label className="flex min-h-11 items-center gap-2 text-xs font-medium text-fg-3">
-                  <span className="shrink-0">지은이</span>
+                  <span className="shrink-0">{bt("지은이", "Author")}</span>
                   <input
                     type="text"
                     data-testid="export-book-cover-author"
@@ -175,10 +177,7 @@ export function StudioExportBookLayoutSection({
               ) : null}
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-              여백 안에 맞추면 페이지를 비율을 지켜 안전 영역 안에 놓아 제본 여백을 보장하지만,
-              세로로 긴 원고는 쪽으로 나누지 않고 한 장에 작게 들어가요. 표지는 제목과 지은이만
-              놓은 글자 표지이고 일러스트는 첫 페이지로 직접 넣어야 해요. 쪽 번호는 숫자만 PDF
-              표준 글꼴로 찍어요. 여백 값은 일반적인 무선 제본 기본값이며 인쇄소 규격이 우선이에요.
+              {bt("여백 안에 맞추면 페이지를 비율을 지켜 안전 영역 안에 놓아 제본 여백을 보장하지만, 세로로 긴 원고는 쪽으로 나누지 않고 한 장에 작게 들어가요. 표지는 제목과 지은이만 놓은 글자 표지이고 일러스트는 첫 페이지로 직접 넣어야 해요. 쪽 번호는 숫자만 PDF 표준 글꼴로 찍어요. 여백 값은 일반적인 무선 제본 기본값이며 인쇄소 규격이 우선이에요.", "Fitting inside margins keeps each page in proportion within the safe area so the binding margin holds, but a tall page is not split and lands small on one sheet. The cover holds only the title and author; put cover art in as the first page. Page numbers are digits in a standard PDF font. Margins are common perfect-binding defaults; your printer's spec comes first.")}
             </p>
           </fieldset>
 
@@ -186,13 +185,13 @@ export function StudioExportBookLayoutSection({
             data-testid="export-book-layout-advanced-details"
             className="group rounded-xl border border-line/80 bg-card/45"
           >
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-fg-2 select-none hover:bg-raised active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-fg-2 select-none hover:bg-raised transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
               <span className="min-w-0 truncate [word-break:keep-all]">
-                인쇄 해상도(DPI)·바깥 여백(도련)·재단선 설정
+                {bt("인쇄 해상도(DPI)·바깥 여백(도련)·재단선 설정", "Print resolution (DPI), bleed and crop marks")}
               </span>
               <span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums text-fg-3">
                 <span>
-                  {bookLayoutSpec.dpi}dpi · {bookLayoutSpec.cropMarks ? "재단선 켜짐" : "재단선 꺼짐"}
+                  {bookLayoutSpec.dpi}dpi · {bookLayoutSpec.cropMarks ? bt("재단선 켜짐", "Crop marks on") : bt("재단선 꺼짐", "Crop marks off")}
                 </span>
                 <ChevronDown
                   size={14}
@@ -207,27 +206,27 @@ export function StudioExportBookLayoutSection({
                 data-testid="export-book-layout-boxes"
               >
                 <div className="flex justify-between gap-2">
-                  <dt>책 재단 크기</dt>
+                  <dt>{bt("책 재단 크기", "Trim size")}</dt>
                   <dd className="tabular-nums">
                     {mm1(preset.spec.trimWidthMm)} × {mm1(preset.spec.trimHeightMm)} ·{" "}
                     {pt(boxes.trim.width)}×{pt(boxes.trim.height)}pt
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt>바깥 여백(도련) 포함</dt>
+                  <dt>{bt("바깥 여백(도련) 포함", "With bleed")}</dt>
                   <dd className="tabular-nums">
                     {mm1(preset.spec.trimWidthMm + preset.spec.bleedMm * 2)} ×{" "}
                     {mm1(preset.spec.trimHeightMm + preset.spec.bleedMm * 2)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt>안전 영역</dt>
+                  <dt>{bt("안전 영역", "Safe area")}</dt>
                   <dd className="tabular-nums">
-                    재단에서 {mm1(preset.spec.safeMarginMm)} 안쪽 (제본 +{mm1(preset.spec.gutterMm)})
+                    {bt(`재단에서 ${mm1(preset.spec.safeMarginMm)} 안쪽 (제본 +${mm1(preset.spec.gutterMm)})`, `${mm1(preset.spec.safeMarginMm)} inside the trim (gutter +${mm1(preset.spec.gutterMm)})`)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt>렌더 크기</dt>
+                  <dt>{bt("렌더 크기", "Render size")}</dt>
                   <dd className="tabular-nums">
                     {pixels.width}×{pixels.height}px · {bookLayoutSpec.dpi}dpi
                   </dd>
@@ -247,9 +246,9 @@ export function StudioExportBookLayoutSection({
                     }
                     className="size-4 shrink-0 cursor-pointer accent-[var(--color-accent)]"
                   />
-                  <span>재단선 (재단 마크)</span>
+                  <span>{bt("재단선 (재단 마크)", "Crop marks")}</span>
                 </label>
-                <div className="flex items-center gap-1.5" role="group" aria-label="단행본 렌더 해상도">
+                <div className="flex items-center gap-1.5" role="group" aria-label={bt("단행본 렌더 해상도", "Book render resolution")}>
                   {[150, 300].map((dpi) => (
                     <button
                       key={dpi}
@@ -270,9 +269,7 @@ export function StudioExportBookLayoutSection({
                 </div>
               </div>
               <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-                판형 박스(Media·Trim·Bleed)가 PDF에 그대로 기록돼요. 말풍선·대사처럼 중요한 요소가
-                안전 영역을 벗어나면 내보내기 결과에 경고가 표시돼요. 켜면 위쪽 인쇄 스펙보다
-                단행본 조판이 우선해요.
+                {bt("판형 박스(Media·Trim·Bleed)가 PDF에 그대로 기록돼요. 말풍선·대사처럼 중요한 요소가 안전 영역을 벗어나면 내보내기 결과에 경고가 표시돼요. 켜면 위쪽 인쇄 스펙보다 단행본 조판이 우선해요.", "Page boxes (Media, Trim, Bleed) are written into the PDF as is. If balloons, dialogue or other key elements leave the safe area, the export result warns you. When on, book layout takes priority over the print spec above.")}
               </p>
             </div>
           </details>

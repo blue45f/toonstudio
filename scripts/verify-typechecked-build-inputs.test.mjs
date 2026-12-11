@@ -107,12 +107,14 @@ test("CI는 Core 힙 예산으로 입력을 확인하고 타입 성공 뒤 동�
       }
     }
     const job = workflow.jobs[jobName];
-    if (jobName === "integration") {
-      assert.ok(job["timeout-minutes"] >= 60, `${filename}: 전체 타입 샤드 뒤 프로덕션 빌드를 끝낼 시간이 필요합니다.`);
-    }
     const types = job.steps.find((step) => step.id === "types");
     const build = job.steps.find((step) => step.run?.includes(bundleCommand));
     assert(types && build, filename);
+    if (jobName === "integration") {
+      assert.equal(job["timeout-minutes"], 180, filename);
+      assert.equal(types.env?.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES, String(6 * 1024 * 1024), filename);
+      assert.equal(types.run.trimEnd().split("\n").at(-1), "pnpm typecheck", filename);
+    }
     const guardCommands = [types, build].flatMap((step) => step.run.split("\n"))
       .filter((line) => line.includes("verify-typechecked-build-inputs.mjs"));
     assert.equal(guardCommands.length, 3, filename);
@@ -121,8 +123,8 @@ test("CI는 Core 힙 예산으로 입력을 확인하고 타입 성공 뒤 동�
         `${filename}: 전체 프로그램을 읽는 입력 검사에는 Core 타입 검사의 힙 예산이 필요합니다.`);
     }
     assert(job.steps.indexOf(types) < job.steps.indexOf(build), filename);
-    assert(types.run.indexOf("verify-typechecked-build-inputs.mjs record") < types.run.indexOf(typeCommand), filename);
-    assert(types.run.includes(typeCommand), filename);
+    const record = types.run.indexOf("verify-typechecked-build-inputs.mjs record");
+    assert(record >= 0 && record < types.run.indexOf(typeCommand), filename);
     assert(build.if.includes("steps.types.outcome == 'success'"), filename);
     assert.equal(build.env.TYPECHECK_OUTCOME, "${{ steps.types.outcome }}", filename);
     assert.match(build.run, /set -euo pipefail/u);

@@ -15,7 +15,7 @@ import { assertCloudBackupActive, PersonalCloudBackupError, cloudBackupText as t
 interface DeviceOptions { readonly storage: Storage; readonly signal?: AbortSignal; readonly isCurrent: () => boolean }
 export interface ProductionBackupDevicePorts {
   readonly video?: GeneratedVideoProjectRepository;
-  readonly loadStory?: typeof loadPlotrDocument;
+  readonly loadStory?: (projectId: string) => Promise<Awaited<ReturnType<typeof loadPlotrDocument>> | null>;
   readonly storyIsUnsaved?: typeof storyDocumentIsUnsaved;
   readonly stageStory?: typeof stageNewPlotrDocument;
   readonly exportColor?: typeof exportCompletedStoryColorArchive;
@@ -52,7 +52,8 @@ export async function prepareStudioProductionBackup(
   let project = metadata.project;
   if (!project) { if (!video) throw invalidCloudBackup("영상 저장본 누락 / missing video save"); project = standaloneVideoProject(scope, video); }
   const story = metadata.project ? await loadStory(scope.projectId) : null; active();
-  if (story && unsaved(scope.projectId)) throw new PersonalCloudBackupError("conflict", t("콘티의 기기 저장이 아직 끝나지 않았어요. 저장을 마친 뒤 백업해 주세요.", "The storyboard has not finished saving to this device. Finish saving before backup."));
+  const isStoryUnsaved = () => Boolean(metadata.project) && unsaved(scope.projectId);
+  if (isStoryUnsaved()) throw new PersonalCloudBackupError("conflict", t("콘티의 기기 저장이 아직 끝나지 않았어요. 저장을 마친 뒤 백업해 주세요.", "The storyboard has not finished saving to this device. Finish saving before backup."));
   const storyKey = story ? storyDocumentContentKey(story) : null;
   const colorScope = { ownerId: scope.ownerId === "local" ? null : scope.ownerId, projectId: scope.projectId };
   const exportColor = ports.exportColor ?? exportCompletedStoryColorArchive;
@@ -70,9 +71,9 @@ export async function prepareStudioProductionBackup(
   const draft = await (ports.encode ?? encodeStudioProductionBackup)({ scope, projectTitle: project.title, basePackage, story, video, completedColor, signal: input.signal }); active();
   return { draft, validateSource: async () => {
     active();
-    if (JSON.stringify(sourceMetadata(input.storage, scope.projectId)) !== metadataKey || (story && unsaved(scope.projectId))) return false;
-    const latestStory = story ? await loadStory(scope.projectId) : null; active();
-    if ((latestStory ? storyDocumentContentKey(latestStory) : null) !== storyKey || (story && unsaved(scope.projectId))) return false;
+    if (JSON.stringify(sourceMetadata(input.storage, scope.projectId)) !== metadataKey || isStoryUnsaved()) return false;
+    const latestStory = metadata.project ? await loadStory(scope.projectId) : null; active();
+    if ((latestStory ? storyDocumentContentKey(latestStory) : null) !== storyKey || isStoryUnsaved()) return false;
     const latestVideo = await repository.load(scope, input.signal); active();
     if (latestVideo?.revision !== video?.revision) return false;
     const latestSnapshots = await collect(workspaceInput); active();

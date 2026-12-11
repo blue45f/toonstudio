@@ -154,7 +154,7 @@ jobs:
     name: Core strict lint
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: ${{ github.ref == 'refs/heads/main' && 45 || github.event_name == 'pull_request' && 25 || 35 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -297,7 +297,7 @@ jobs:
       - name: Verify QA classification and failure exit codes before installing dependencies
         run: node --test scripts/lib/qa-page-state.test.mjs scripts/qa-studio-cross-browser-soak.test.mjs
       - name: 수동 배포의 CI 승인·실행 추적 계약
-        run: node --test scripts/pre-push-order.test.mjs scripts/release-required-ci.test.mjs scripts/dispatch-cloud-workflow.test.mjs scripts/web-release-transition.test.mjs scripts/web-release-transition-cli.test.mjs scripts/web-release-deploy-gates.test.mjs scripts/verify-studio-service-worker-deploy-boundary.test.mjs scripts/verify-studio-service-worker-update-flow.test.mjs
+        run: node --test scripts/prepare-git-hooks.test.mjs scripts/pre-push-order.test.mjs scripts/release-required-ci.test.mjs scripts/dispatch-cloud-workflow.test.mjs scripts/web-release-transition.test.mjs scripts/web-release-transition-cli.test.mjs scripts/web-release-deploy-gates.test.mjs scripts/verify-studio-service-worker-deploy-boundary.test.mjs scripts/verify-studio-service-worker-update-flow.test.mjs
       - name: Verify deduplicated PR workflow policy
         run: python3 scripts/verify-pr-workflow-fanout.py
       # 의존성 설치 전에 끝나는 파일 크기 래칫: 새 파일 줄 수 상한, 기록된 초과 파일 증가 금지, 새 @ts-nocheck 금지(상한 값은 기준선 한 곳에만 둔다).
@@ -306,10 +306,11 @@ jobs:
       # 렌더 이미지 경로의 매니페스트·이미지가 팩별 권리 원장과 어긋나면(닫힌 팩의 완성 슬롯, 낡은 rights 블록, 서빙될 고아 파일) 설치 전에 막는다.
       - name: Creator Bundle render rights match the pack-rights ledger (no build, dependency-free)
         run: node scripts/sync-creator-bundle-render-rights.mjs --check --files git
-      # 네임스페이스 정본(public/i18n/**)만 고치고 평면 팩·내장 사전 재생성을 빠뜨리면 화면이 읽는 팩이 낡는다. 설치 전에 끝나는 검사로 막는다.
+      # 설치 전에 정본 네임스페이스를 검사하고 평면 팩과 내장 사전을 생성한 뒤 다시 대조한다.
       - name: i18n generated assets match the namespace sources (no build, dependency-free)
         run: |
           set -euo pipefail
+          pnpm run i18n:assets:materialize
           node scripts/sync-i18n-legacy-assets.mjs --check
           node scripts/generate-i18n-builtins.mjs --check
       - run: pnpm install --frozen-lockfile --prefer-offline
@@ -341,14 +342,36 @@ jobs:
         with:
           path: node_modules/.cache/typecheck-shards/report.json
           key: ${{ steps.typecheck-shards-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.typecheck-shards-key.outputs.key }}-partial-
       - name: Typecheck application, API and realtime worker
+        id: application-typecheck
         env:
           # 3MiB 약 70묶음 추산과 worker 48~75초·후속 검증 비용을 반영하고 전체 문맥은 유지한다.
           # 16GiB 러너에서는 resolveRuntimeExecutionBudget이 안전 상한 내에서 워커 힙·샤드 예산을 자동 확장한다.
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: |
           set -euo pipefail
-          pnpm run typecheck
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            # 전체 검사를 실패로 종료하되, 잡 시간 제한 전에 확인을 끝낸 샤드만 보존한다.
+            timeout --kill-after=15s 80m pnpm run typecheck || {
+              result=$?
+              if [[ "$result" == 124 ]] && node --input-type=module -e '
+                import { readFileSync } from "node:fs";
+                try {
+                  const report = JSON.parse(readFileSync("node_modules/.cache/typecheck-shards/report.json", "utf8"));
+                  const count = report.phases?.semantic?.checkedFiles;
+                  process.exit(report.scope === "full" && report.complete === false
+                    && !report.failure && Number.isInteger(count) && count > 0 ? 0 : 1);
+                } catch { process.exit(1); }
+              '; then
+                echo "resume_available=true" >> "$GITHUB_OUTPUT"
+              fi
+              exit "$result"
+            }
+          else
+            pnpm run typecheck
+          fi
           pnpm run typecheck:cloudflare-realtime
       - name: 독립 관리자 타입과 CI·QA 기록 기능 검증
         run: |
@@ -379,6 +402,13 @@ jobs:
         with:
           path: node_modules/.cache/typecheck-shards/report.json
           key: ${{ steps.typecheck-shards-key.outputs.key }}
+
+      - name: Save incomplete typecheck checkpoint after the main run time budget
+        if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.application-typecheck.outputs.resume_available == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules/.cache/typecheck-shards/report.json
+          key: ${{ steps.typecheck-shards-key.outputs.key }}-partial-${{ github.run_id }}-${{ github.run_attempt }}
 
   static:
     name: Core regression shard / ${{ matrix.shard }}
@@ -1422,6 +1452,24 @@ jobs:
           apps/api/src/modules/creator/studio-role-pipeline-migration.integration.test.ts
           apps/api/src/modules/creator/studio-work-asset.repository.integration.test.ts
           apps/api/src/modules/creator/studio-bg3d-bundle.repository.integration.test.ts
+      # 그룹 첨부는 0163·0164와 제한된 API 역할이 필요하므로 review DB를 재사용하지 않는다.
+      - name: Verify classroom and attachment permissions in a fresh local database
+        env:
+          TEST_RUNTIME_DATABASE_ROLE: studio_story_ci_runtime
+        run: |
+          set -euo pipefail
+          createdb --host=127.0.0.1 --port=5432 --username=studio_review_test --maintenance-db=postgres studio_story_integration
+          TEST_DATABASE_URL="postgresql://studio_review_test:$(openssl rand -hex 32)@127.0.0.1:5432/studio_story_integration"
+          export TEST_DATABASE_URL
+          BOOTSTRAP_RUNTIME_DATABASE_PASSWORD="$(openssl rand -hex 32)"
+          export BOOTSTRAP_RUNTIME_DATABASE_PASSWORD
+          MIGRATION_DATABASE_URL="$TEST_DATABASE_URL" node scripts/bootstrap-empty-production-database.mjs --execute --allow-loopback \
+            --runtime-database-role "$TEST_RUNTIME_DATABASE_ROLE" --release-sha "$GITHUB_SHA" \
+            --confirmation BOOTSTRAP-EMPTY-TOONSPECTRUM-DATABASE
+          unset BOOTSTRAP_RUNTIME_DATABASE_PASSWORD
+          pnpm exec vitest run --no-file-parallelism \
+            apps/api/src/modules/community/community-attachment.integration.test.ts \
+            apps/api/src/modules/education/education-conversation.integration.test.ts
   assisted-ui:
     # 전체 타입 소유자가 성공한 같은 CI SHA에서 실제 제작 UI를 검사한다. 기존 필수 lane은 그대로 유지한다.
     name: Assisted production UI

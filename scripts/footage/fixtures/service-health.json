@@ -1,0 +1,19 @@
+{
+  "status": "available",
+  "incidentId": null,
+  "retryAfterSeconds": null,
+  "checkedAt": "2026-12-10T00:00:00.000Z",
+  "capabilities": {
+    "publicCatalog": "available",
+    "authSession": "available",
+    "communityRead": "available",
+    "communityWrite": "available",
+    "marketplaceRead": "available",
+    "studioLocalEditing": "available",
+    "studioProjectRead": "available",
+    "studioCloudSave": "available",
+    "realtimeCollaboration": "available",
+    "publishing": "available",
+    "serverAi": "available"
+  }
+}

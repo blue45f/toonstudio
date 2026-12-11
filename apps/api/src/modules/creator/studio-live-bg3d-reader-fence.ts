@@ -1,3 +1,4 @@
+import { STUDIO_AUTHORING_READER_CAPABILITIES, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY } from "@toonstudio/contracts/studio-authoring-reader";
 import { STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
 import { STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import { studioLiveFailure } from "./studio-live-ack";
@@ -9,17 +10,37 @@ export function studioBg3dReaderRoom(room: string): string { return `${room}:rea
 export function studioRequiredReaderRoom(room: string, required: readonly string[]): string {
   return `${room}:reader:${[...new Set(required)].sort().join("+")}`;
 }
+const TEXT_LAYOUT_COMPANION_READERS = [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY,
+  STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY,
+  ...STUDIO_AUTHORING_READER_CAPABILITIES.filter((capability) => capability !== STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY)];
+const TEXT_LAYOUT_READER_PROFILES = TEXT_LAYOUT_COMPANION_READERS.reduce<string[][]>((profiles, reader) =>
+  [...profiles, ...profiles.map((profile) => [...profile, reader])], [[STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY]]);
+
+function studioTextLayoutReaderRooms(room: string, required: readonly string[]): string[] {
+  return TEXT_LAYOUT_READER_PROFILES.filter((profile) => required.every((reader) => profile.includes(reader)))
+    .map((profile) => studioRequiredReaderRoom(room, profile));
+}
+
 /** 각 방은 서버가 확인한 capability의 교집합이다. 구 BG3D reader를 v7 방에 넣지 않는다. */
 export function studioSupportedReaderRooms(room: string, capabilities: readonly string[] = []): string[] {
-  return [[STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY], [STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY],
+  const rooms = [[STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY], [STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY],
     [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY],
     [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY],
     [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY, STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY]]
     .filter((required) => required.every((capability) => capabilities.includes(capability)))
     .map((required) => studioRequiredReaderRoom(room, required));
+  // 조판 지원 편집기는 자신이 읽을 수 있는 기능 조합에 해당하는 방 하나에만 참가한다.
+  if (capabilities.includes(STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY)) {
+    const profile = [STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY, ...TEXT_LAYOUT_COMPANION_READERS.filter((reader) => capabilities.includes(reader))];
+    rooms.push(studioRequiredReaderRoom(room, profile));
+  }
+  return rooms;
 }
-export function studioAllReaderRooms(room: string): string[] {
-  return studioSupportedReaderRooms(room, [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY, STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY]);
+export function studioAllReaderRooms(room: string, joinedRooms?: ReadonlySet<string>): string[] {
+  return [
+    ...studioSupportedReaderRooms(room, [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY, STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY]),
+    ...studioTextLayoutReaderRooms(room, [STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY]).filter((readerRoom) => joinedRooms?.has(readerRoom)),
+  ];
 }
 
 /** 다음 작품의 방에 들어가기 전에 이전 기능 방을 반드시 비운다. */
@@ -60,7 +81,12 @@ export async function broadcastStudioBg3dReaderSafe(host: StudioLiveGatewayHost,
   room: string, event: string, payload: unknown, required: readonly string[] | undefined): Promise<void> {
   if (!required?.length) { sender.to(room).emit(event, payload); return; }
   // 검증된 기능 방으로 즉시 보낸다. 구 peer 알림을 위한 분산 탐색이 정상 peer 전파를 지연시키지 않는다.
-  sender.to(studioRequiredReaderRoom(room, required)).emit(event, payload);
+  if (required.includes(STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY)) {
+    const rooms = studioTextLayoutReaderRooms(room, required);
+    if (rooms.length) sender.to(rooms).emit(event, payload);
+  } else {
+    sender.to(studioRequiredReaderRoom(room, required)).emit(event, payload);
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const sockets = await Promise.race([

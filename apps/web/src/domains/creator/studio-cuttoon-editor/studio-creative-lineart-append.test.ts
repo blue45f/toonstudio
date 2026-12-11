@@ -74,6 +74,25 @@ describe("선화 전달의 기존 원고 명령 권한", () => {
     expect(f.store.get(f.pending.id, "owner")?.blob).toBe(f.source);
   });
 
+  it.each([{ width: 1920, left: 956 }, { width: 100, left: 46 }])("폭 $width px 대지의 중심에 선화를 배치한다", async ({ width, left }) => {
+    const f = fixture();
+    f.editor.pagesHistoryRef.current = [[f.page], [{ ...f.page, canvasW: width }]];
+    await f.run();
+    expect(f.commit.mock.calls[0]?.[0][1]).toMatchObject({
+      type: "draw", points: [left, 246, left + 8, 246, left + 8, 254, left, 254, left, 246],
+    });
+  });
+
+  it("폭이 생략된 이전 원고에 720px을 명시해도 같은 페이지로 인식하고 같은 좌표에 배치한다", async () => {
+    const f = fixture();
+    const binding = studioLineartPageBinding(f.editor, f.document);
+    const run = f.run();
+    f.editor.pagesHistoryRef.current = [[f.page], [{ ...f.page, canvasW: 720 }]];
+    expect(studioLineartPageBinding(f.editor, f.document)).toBe(binding);
+    await run;
+    expect(f.commit.mock.calls[0]?.[0][1]).toMatchObject({ points: [356, 246, 364, 246, 364, 254, 356, 254, 356, 246] });
+  });
+
   it("두 수신자·중복 클릭·삽입 후 undo를 거쳐도 같은 전달을 자동 재적용하지 않는다", async () => {
     const f = fixture(); const waiting = Promise.withResolvers<CreativeLineartTrace>();
     vi.mocked(traceCreativeLineart).mockReturnValueOnce(waiting.promise);
@@ -94,7 +113,7 @@ describe("선화 전달의 기존 원고 명령 권한", () => {
     await f.run(); expect(traceCreativeLineart).toHaveBeenCalledOnce(); expect(f.commit).toHaveBeenCalledTimes(2);
   });
 
-  it.each(["account", "work", "document", "page", "deleted", "master", "review", "locked", "hydrate", "grant", "save", "undo", "redo"] as const)(
+  it.each(["account", "work", "document", "page", "width", "deleted", "master", "review", "locked", "hydrate", "grant", "save", "undo", "redo"] as const)(
     "%s 변경 뒤 늦은 trace 결과는 원고 명령을 호출하지 않는다", async (change) => {
       const f = fixture(); const waiting = Promise.withResolvers<CreativeLineartTrace>();
       vi.mocked(traceCreativeLineart).mockReturnValueOnce(waiting.promise); const run = f.run();
@@ -102,6 +121,7 @@ describe("선화 전달의 기존 원고 명령 권한", () => {
       if (change === "work") { f.editor.workId = "other"; f.ticket.workId = "other"; }
       if (change === "document") f.changeDocument();
       if (change === "page") { f.editor.currentPageIdRef.current = "page-b"; f.editor.pagesHistoryRef.current = [[f.page], [{ ...f.page, id: "page-b" }]]; }
+      if (change === "width") f.editor.pagesHistoryRef.current = [[f.page], [{ ...f.page, canvasW: 1920 }]];
       if (change === "deleted") f.editor.pagesHistoryRef.current = [[], []];
       if (change === "master") f.editor.masterEditMode = true;
       if (change === "review") f.editor.pageEditLocked = true;
@@ -154,7 +174,7 @@ describe("선화 전달의 기존 원고 명령 권한", () => {
     expect(f.commit).toHaveBeenCalledOnce(); expect(f.commit.mock.calls[0]?.[0][0]).toBe(latest);
     expect(f.commit.mock.calls[0]?.[0][1]).toMatchObject({ type: "draw", kind: "freehand" });
     expect(f.store.get(f.pending.id, "owner")).toMatchObject({ binding, applied: true, blob: f.source });
-    expect(JSON.parse(binding ?? "null")).toEqual(["owner", f.document.documentKey, null, projectId, f.document.documentId, "page-a", 500]);
+    expect(JSON.parse(binding ?? "null")).toEqual(["owner", f.document.documentKey, null, projectId, f.document.documentId, "page-a", 720, 500]);
   });
 
   it.each(["missing-context", "new", "draft", "remix", "missing-project", "missing-document", "editor-route", "context-work", "owner-key", "ticket-owner", "ticket-work",
@@ -188,7 +208,7 @@ describe("선화 전달의 기존 원고 명령 권한", () => {
     },
   );
 
-  it.each(["account", "project", "document", "route", "registration", "page", "height", "generation", "access", "undo", "redo", "locked", "master"] as const)(
+  it.each(["account", "project", "document", "route", "registration", "page", "width", "height", "generation", "access", "undo", "redo", "locked", "master"] as const)(
     "로컬 %s 변경 뒤 늦은 결과와 이전 전달을 다른 원고에 적용하지 않는다", async (change) => {
       const f = fixture("local"); const waiting = Promise.withResolvers<CreativeLineartTrace>();
       vi.mocked(traceCreativeLineart).mockReturnValueOnce(waiting.promise); const run = f.run();
@@ -199,6 +219,7 @@ describe("선화 전달의 기존 원고 명령 권한", () => {
       if (change === "registration") localStorage.removeItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY);
       if (change === "page") { f.editor.currentPageId = "page-b"; f.editor.currentPageIdRef.current = "page-b";
         f.editor.pagesHistoryRef.current = [[f.page], [{ ...f.page, id: "page-b" }]]; }
+      if (change === "width") f.editor.pagesHistoryRef.current = [[f.page], [{ ...f.page, canvasW: 1920 }]];
       if (change === "height") f.editor.pagesHistoryRef.current = [[f.page], [{ ...f.page, canvasH: 600 }]];
       if (change === "generation") f.ticket.documentGeneration += 1;
       if (change === "access") f.ticket.accessGeneration += 1;

@@ -23,6 +23,14 @@ function stripComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//gu, "");
 }
 
+/** 넓은 화면(1024px 이상) 홈 제목의 clamp(최소rem, 기울기vw + 절편rem, 최대rem)를 폭 하나에서 px로 푼다. */
+function desktopHomeTitlePx(css: string, viewportWidth: number): number {
+  const match = css.match(/@media \(min-width: 1024px\) \{[^@]*?\.home-reel__title \{ font-size: clamp\(([0-9.]+)rem, ([0-9.]+)vw \+ ([0-9.]+)rem, ([0-9.]+)rem\); \}/u);
+  if (!match) throw new Error("넓은 화면 홈 제목 크기 규칙을 찾지 못했다");
+  const [min, slope, base, max] = match.slice(1).map(Number) as [number, number, number, number];
+  return Math.min(max * 16, Math.max(min * 16, (slope * viewportWidth) / 100 + base * 16));
+}
+
 function extractOklchHues(css: string): number[] {
   const hues: number[] = [];
   for (const match of css.matchAll(/oklch\(\s*[0-9.]+\s+[0-9.]+\s+([0-9.]+)/gu)) {
@@ -74,7 +82,7 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(subnavCss).toContain("-webkit-mask-image:");
   });
 
-  it("전역 헤더 글래스·3색 스펙트럼 밑줄·전체 메뉴 2열 그리드와 data-current-journey 일치가 유지된다", () => {
+  it("전역 헤더는 불투명 면·한 색 밑줄이고 전체 메뉴 2열 그리드와 data-current-journey 일치가 유지된다", () => {
     const mobileShellCss = stripComments(readRepo("apps/web/src/app/styles/mobile-first-shell.css"));
     const publicShellCss = stripComments(readRepo("apps/web/src/shared/components/public-site-shell.css"));
     const menuProgressiveCss = stripComments(readRepo("apps/web/src/shared/components/site-menu-progressive.css"));
@@ -82,7 +90,10 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(mobileShellCss.split("\n").length).toBeLessThanOrEqual(800);
     expect(mobileShellCss).toMatch(/^\.site-header :is\(\.site-header__search, \.site-header__notifications\) \{ display: none; \}$/mu);
     expect(mobileShellCss).not.toMatch(/\.site-header__ink\s*\{/u);
-    expect(publicShellCss).toContain("color-mix(in oklch, var(--color-panel) 84%, transparent)");
+    // 머리는 불투명 면 하나다(유리·반투명 없음).
+    expect(publicShellCss).toMatch(/^\.site-header \{[^}]*background: var\(--color-panel\);/mu);
+    expect(publicShellCss).not.toMatch(/backdrop-filter\s*:\s*blur/u);
+    expect(mobileShellCss).not.toMatch(/\.site-header\s*\{[^}]*backdrop-filter/u);
     expect(publicShellCss).toContain(".site-header[data-site-home]:not([data-scrolled])");
     expect(publicShellCss).toContain("data-current-group=\"true\"");
     expect(publicShellCss).toContain("data-current-journey=\"true\"");
@@ -117,7 +128,20 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(stageCss).not.toContain("clip-path: inset(6.75rem");
     expect(stageCss).toContain("mask-image: linear-gradient(to bottom, transparent 0, transparent 4.5rem, black 8.5rem);");
     expect(bandsCss).toContain(".hb-start-card:active { scale: 0.98; }");
-    expect(bandsCss).toContain(".hb-product-step::before");
+    // 실제 화면 조각 위의 색 머리선(::before)과 번호 알약은 장식이라 걷었다. 경계는 선 하나만.
+    expect(bandsCss).not.toContain(".hb-product-step::before");
+    // 화면 조각의 그림은 상자를 덮는다(흐름에서 빠진 그림). 그리드가 늘린 큰 조각 아래에 빈 띠가 생기던 회귀를 막는다.
+    expect(bandsCss).toMatch(/^\.hb-product-shot \{[^}]*position: relative;/mu);
+    expect(bandsCss).toMatch(/^\.reference-dashboard \.hb-product-step \.hb-product-shot > img \{[^}]*position: absolute;[^}]*inset: 0;[^}]*block-size: 100%;/mu);
+    // 넓은 화면 제목은 첫 화면의 주인공이다. 1280에서 5rem, 1440에서 5.35rem 안팎을 지킨다(원고와 겹치지 않는지는 브라우저 계약이 잰다).
+    expect(desktopHomeTitlePx(reelCss, 1280)).toBeGreaterThanOrEqual(80);
+    expect(desktopHomeTitlePx(reelCss, 1440)).toBeGreaterThanOrEqual(85);
+    expect(desktopHomeTitlePx(reelCss, 1440)).toBeLessThanOrEqual(5.35 * 16);
+    // 무대·밴드 바탕은 한 색: 빛 번짐(원형 그라디언트)과 조작 요소의 유리 효과가 없다.
+    for (const css of [reelCss, stageCss, bandsCss]) {
+      expect(css).not.toMatch(/radial-gradient\(/u);
+      expect(css).not.toMatch(/backdrop-filter\s*:/u);
+    }
   });
 
   it("marketing-page.css는 보라(270~320°) 0건·Warm Ink 통일과 .mk-rail 스크롤 페이드 마스크를 지킨다", () => {

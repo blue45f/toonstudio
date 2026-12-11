@@ -60,7 +60,7 @@ describe("Studio route registry", () => {
     expect(resolveStudioRouteRegistration("/studio/story-tools/?from=ai-lab")?.id).toBe("story-tools");
     expect(studioRouteRegistration("story-tools")).toMatchObject({
       shell: "studio", resource: "none", preserveRuntimeBy: null,
-      titleKo: "만화 집필 도구", titleEn: "Comic writing tools",
+      titleKo: "집필 도구", titleEn: "Writing tools",
     });
   });
 

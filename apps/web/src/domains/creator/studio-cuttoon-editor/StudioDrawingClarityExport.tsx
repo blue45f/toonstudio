@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 const ExportPanel = lazyRetry(() => import("../export/StudioExportMenuPanel").then((module) => ({ default: module.StudioExportMenuPanel })), "ExportPanel");
@@ -15,7 +15,7 @@ function restoreExportFocus(trigger: HTMLElement | null) {
   target?.focus({ preventScroll: true });
 }
 
-/** 기존 출력 패널에 기존 원고 캡처·내보내기 명령을 그대로 전달한다. */
+/** 기존 내보내기 시트에 원고 캡처·내보내기 명령을 그대로 전달한다. 닫기는 시트 머리의 X 하나다. */
 export function StudioDrawingClarityExport({ session: s, triggerRef }: {
   readonly session: StudioCuttoonEditorViewSession;
   readonly triggerRef: RefObject<HTMLElement | null>;
@@ -45,8 +45,8 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
     document.addEventListener("keydown", escape); document.addEventListener("pointerdown", outside);
     return () => { observer?.disconnect(); document.removeEventListener("keydown", escape); document.removeEventListener("pointerdown", outside); };
   }, [setExportMenuOpen, triggerRef]);
-  return createPortal(<div role="dialog" aria-modal="false" aria-label={bt("출력 설정", "Export settings")}><Suspense fallback={<div role="status" className="fixed right-3 top-20 z-[100] rounded-xl border border-line bg-panel p-4 text-sm text-fg">{bt("출력 설정을 여는 중…", "Opening export settings…")}</div>}>
-    <ExportPanel canvasWidth={CANVAS_W} canvasHeight={s.canvasH} exportScale={s.exportScale}
+  return createPortal(<div role="dialog" aria-modal="false" aria-label={bt("내보내기", "Export")}><Suspense fallback={<div role="status" className="fixed right-3 top-20 z-[100] rounded-xl border border-line bg-panel p-4 text-sm text-fg">{bt("내보내기를 여는 중…", "Opening export…")}</div>}>
+    <ExportPanel canvasWidth={studioPageCanvasWidth(s.activePage)} canvasHeight={s.canvasH} exportScale={s.exportScale}
       exportFormat={s.exportFormat} exportTransparent={s.exportTransparent} exportPresetId={s.exportPresetId}
       watermark={s.watermark} isExporting={s.isExporting || promoBusy || imageBusy} exportTitle={s.title}
       pageCount={s.studioMenubarPageLabels.length} activePageIndex={s.activePageIndex} pageLabels={s.studioMenubarPageLabels} dialoguePages={s.pages} sourceWorkId={s.workId}
@@ -62,9 +62,6 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
       onRequestCloseAndReturn={() => {
         setExportMenuOpen(false); restoreExportFocus(triggerRef.current);
       }}
-      renderPrimaryExport={() => <button type="button" className="studio-drawing-clarity-button w-full" onClick={() => {
-        setExportMenuOpen(false); restoreExportFocus(triggerRef.current);
-      }}>{bt("출력 설정 닫기", "Close export settings")}</button>}
       renderAdditionalExports={(context) => (
         <Suspense fallback={null}>
           <ImageLayerExportSection context={context} pageId={s.activePage.id} elements={s.activePage.elements}
@@ -72,7 +69,7 @@ export function StudioDrawingClarityExport({ session: s, triggerRef }: {
           <PromoHandoffSection
             context={context}
             pages={s.pages}
-            canvasWidth={CANVAS_W}
+            canvasWidth={studioPageCanvasWidth(s.activePage)}
             exportScale={s.exportScale}
             exportTitle={s.title}
             watermark={s.watermark}

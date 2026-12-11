@@ -176,6 +176,8 @@ const REPRESENTATIVE_OPTIONAL_SURFACES = [
   "./StudioTonePanel",
 ] as const;
 
+const TOOL_BELT_TYPES_MODULE = "./studio-cuttoon-editor/studio-tool-belt-content-types";
+
 describe("Studio ToolBelt content module boundary", () => {
   it("keeps StudioPage as the one-way static owner", () => {
     const _page = moduleShape("./StudioCuttoonEditorHost.tsx");
@@ -194,24 +196,59 @@ describe("Studio ToolBelt content module boundary", () => {
   it("moves the memo component and public contracts out of StudioPage", () => {
     const page = moduleShape("./StudioCuttoonEditorHost.tsx");
     const toolBelt = moduleShape("./StudioToolBeltContent.tsx");
-
-    for (const declaration of [
-      "StudioToolBeltContent",
+    const contracts = moduleShape(`${TOOL_BELT_TYPES_MODULE}.ts`);
+    const publicContracts = [
+      "StudioToolBeltHintMap",
+      "StudioBgScene",
+      "StudioFxAsset",
+      "StudioEmeresTemplate",
+      "StudioOptionalAssetPacks",
+      "StudioSceneTemplatePacks",
+      "StudioSfxPacks",
+      "FxPickerSection",
       "StudioToolBeltContentHandlers",
       "StudioToolBeltContentProps",
-    ] as const) {
-      expect(toolBelt.exportedDeclarations.has(declaration)).toBe(true);
+    ] as const;
+    const reexports = toolBelt.file.statements.flatMap((statement) =>
+      ts.isExportDeclaration(statement)
+      && statement.moduleSpecifier
+      && ts.isStringLiteral(statement.moduleSpecifier)
+      && statement.moduleSpecifier.text === TOOL_BELT_TYPES_MODULE
+        ? [statement] : []
+    );
+    expect(reexports).toHaveLength(1);
+    const reexport = reexports[0];
+    if (!reexport?.exportClause || !ts.isNamedExports(reexport.exportClause)) {
+      throw new Error("툴바의 공개 타입 재수출을 찾지 못했어요.");
+    }
+    expect(reexport.isTypeOnly).toBe(true);
+    expect(reexport.exportClause.elements.map((element) => [
+      (element.propertyName ?? element.name).text, element.name.text,
+    ])).toEqual(publicContracts.map((name) => [name, name]));
+
+    expect(toolBelt.exportedDeclarations.has("StudioToolBeltContent")).toBe(true);
+    expect(page.topLevelDeclarations.has("StudioToolBeltContent")).toBe(false);
+    for (const declaration of publicContracts) {
+      expect(contracts.exportedDeclarations.has(declaration)).toBe(true);
       expect(page.topLevelDeclarations.has(declaration)).toBe(false);
     }
+    expect(toolBelt.valueImports).not.toContain(TOOL_BELT_TYPES_MODULE);
+    expect(contracts.valueImports).toEqual([]);
+    expect(contracts.dynamicImports).toEqual([]);
+    expect(contracts.file.statements.every((statement) =>
+      (ts.isImportDeclaration(statement) && statement.importClause?.isTypeOnly)
+      || ts.isInterfaceDeclaration(statement)
+      || ts.isTypeAliasDeclaration(statement)
+    )).toBe(true);
     expect(toolBelt.source).toContain(
       "export const StudioToolBeltContent = memo(function StudioToolBeltContent("
     );
     expect(toolBelt.source).not.toContain('"use no memo"');
   });
 
-  it("preserves all 81 stable handlers without key drift", () => {
+  it("preserves all 84 stable handlers including the image inspector route", () => {
     const page = moduleShape("./StudioCuttoonEditorHost.tsx");
-    const toolBelt = moduleShape("./StudioToolBeltContent.tsx");
+    const toolBelt = moduleShape(`${TOOL_BELT_TYPES_MODULE}.ts`);
     const handlerNames = propertyNames(
       findInterface(toolBelt, "StudioToolBeltContentHandlers").members
     ).toSorted();
@@ -231,13 +268,18 @@ describe("Studio ToolBelt content module boundary", () => {
     // 77 = 76 + 진행 중인 AI 대사 요청을 중단하는 cancelSuggestDialogueLines.
     // 80 = 77 + 배경·캐릭터 생성과 팔레트 추천을 중단하는 핸들러 3개.
     // 81 = 80 + 로컬 3D 소재 삽입 시 현재 권한과 컷을 확인하는 핸들러.
+    // 83 = 81 + 실제 컷 프레임 삽입과 페이지 대지 크기 적용 핸들러.
+    // 84 = 83 + 제작 메뉴에서 요청한 이미지 도구의 속성 경로 열기.
     // 개수는 변경을 알아차리게 하는 래칫이고, 계약 본체는 선언된 핸들러와 호스트가 배선한 핸들러가
     // 정확히 같다는 아래 동등 단언이다.
-    expect(handlerNames).toHaveLength(81);
-    expect(wiredHandlerNames).toHaveLength(81);
+    expect(handlerNames).toHaveLength(84);
+    expect(wiredHandlerNames).toHaveLength(84);
     expect(wiredHandlerNames).toEqual(handlerNames);
+    expect(handlerNames).toContain("openInspectorRoute");
     expect(handlerNames).toContain("onSavedLocalAsset");
     expect(handlerNames).toContain("insertSavedBg3dMaterial");
+    expect(handlerNames).toContain("addEditableFrame");
+    expect(handlerNames).toContain("applyStudioArtboardSize");
     expect(handlerNames).toContain("cancelSuggestDialogueLines");
     expect(handlerNames).toEqual(
       expect.arrayContaining(["onCancelAiBackground", "onCancelAiCharacter", "onCancelSuggestColorPalette"]),
@@ -249,7 +291,7 @@ describe("Studio ToolBelt content module boundary", () => {
   // 진행 중인 획 취소가 이 경로에서만 빠진다. 레일·키보드·컴패니언과 같은 정본 전이를 쓴다.
   it("routes mobile select, pen, and eraser through the stroke-safe primary transition", () => {
     const page = moduleShape("./StudioCuttoonEditorHost.tsx").source;
-    const toolBelt = moduleShape("./StudioToolBeltContent.tsx").source;
+    const toolBelt = moduleShape(`${TOOL_BELT_TYPES_MODULE}.ts`).source;
     const createModeGroups = moduleShape("./StudioToolBeltCreateModeGroups.tsx").source;
 
     expect(page).toContain("activatePrimaryCanvasTool,");
@@ -265,7 +307,7 @@ describe("Studio ToolBelt content module boundary", () => {
 
   it("preserves all 213 props at the single Page call site", () => {
     const editorView = moduleShape("./studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx");
-    const toolBelt = moduleShape("./StudioToolBeltContent.tsx");
+    const toolBelt = moduleShape(`${TOOL_BELT_TYPES_MODULE}.ts`);
     const propNames = propertyNames(
       findInterface(toolBelt, "StudioToolBeltContentProps").members
     ).toSorted();
@@ -293,7 +335,7 @@ describe("Studio ToolBelt content module boundary", () => {
   // 호출 지점은 그 prop을 넘기지 않아 LoRA 생성 이미지 캔버스 삽입이 런타임에 실패했다.
   // 호스트 동작은 안정 핸들러 묶음 한 곳으로만 흐른다.
   it("keeps stable handlers out of the per-render props contract", () => {
-    const toolBelt = moduleShape("./StudioToolBeltContent.tsx");
+    const toolBelt = moduleShape(`${TOOL_BELT_TYPES_MODULE}.ts`);
     const handlerNames = new Set(
       propertyNames(findInterface(toolBelt, "StudioToolBeltContentHandlers").members)
     );

@@ -20,7 +20,7 @@ function props(overrides: Partial<Props> = {}): Props {
     watermark: { enabled: true, text: "© 작가", position: "br", opacity: 0.55, size: 0.028, repeatTile: false, blendMode: "multiply", antiAiNoiseEnabled: true },
     isExporting: false, busy: false,
     setExportScale: vi.fn(), setExportFormat: vi.fn(), setExportTransparent: vi.fn(), setExportPresetId: vi.fn(),
-    setWatermark: vi.fn(), onCopyToClipboard: vi.fn(), onDownloadCurrentPage: vi.fn(), ...overrides,
+    setWatermark: vi.fn(), onCopyToClipboard: vi.fn(), ...overrides,
   };
 }
 
@@ -55,7 +55,6 @@ describe("실제 결과와 연결된 내보내기 시각 선택", () => {
     expect(preview.getAttribute("data-effective-transparent")).toBe("false");
     expect(screen.getByRole("button", { name: "JPG" }).getAttribute("aria-pressed")).toBe("true");
     expect(configuration.setExportTransparent).not.toHaveBeenCalled();
-    expect(configuration.onDownloadCurrentPage).not.toHaveBeenCalled();
   });
 
   it("배율과 타일 설명을 처음에는 접되 실제 선택값·경고는 숨기지 않는다", () => {
@@ -120,7 +119,6 @@ describe("실제 결과와 연결된 내보내기 시각 선택", () => {
     expect(configuration.setWatermark).toHaveBeenCalledExactlyOnceWith({ ...configuration.watermark, position });
     expect(radio.getAttribute("type")).toBe("radio");
     expect((radio as HTMLInputElement).checked).toBe(true);
-    expect(configuration.onDownloadCurrentPage).not.toHaveBeenCalled();
   });
 
   it("위치를 바꾸고 설정을 접었다 열어도 선택과 문구가 남는다", () => {

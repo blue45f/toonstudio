@@ -1,0 +1,103 @@
+/*
+ * 원고 상태 부품 — 빈 원고 · 끊긴 컷 · 점 그림 · 축하 한 컷.
+ * 판 색은 면(망점·채움)에만, 선·글자는 먹이나 글자색. 움직임은 한 번만 재생하고 끝 그림이 기본이다.
+ */
+
+/* ── 점 그림 ─────────────────────────────────────────────── */
+.ms-spot {
+  --ms-spot-soft: color-mix(in oklch, currentColor 22%, transparent);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: inherit;
+  vertical-align: middle;
+}
+.ms-spot > svg { display: block; flex-shrink: 0; overflow: visible; }
+.ms-spot__label { font-size: 0.8125rem; line-height: 1.3; word-break: keep-all; }
+
+/* ── 끊긴 컷 ─────────────────────────────────────────────── */
+.ms-broken { display: block; flex-shrink: 0; max-inline-size: 100%; block-size: auto; overflow: visible; }
+
+/* ── 빈 원고 ─────────────────────────────────────────────── */
+.ms-empty {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  inline-size: 10rem;
+}
+@media (min-width: 640px) { .ms-empty[data-size="md"] { inline-size: 12rem; } }
+.ms-empty__plate { display: block; }
+
+/* 칸 하나: 뒷장·기울기를 잘라 내고 앞 칸 틀만 남긴다(그림 480×360 안의 칸 67–413 × 62–298). */
+.ms-empty[data-size="sm"] { inline-size: 4.5rem; }
+.ms-empty[data-size="sm"] .ms-empty__plate {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 346 / 236;
+}
+.ms-empty[data-size="sm"] .ms-art {
+  position: absolute;
+  inline-size: 138.73%;
+  inset-inline-start: -19.36%;
+  inset-block-start: -26.27%;
+  rotate: 1.7deg;
+}
+
+/* 영어 화면에서 그림 속 효과음 곁에 붙는 뜻 낱말. */
+.ms-empty__meaning {
+  position: absolute;
+  inset-inline-end: 4%;
+  inset-block-end: 6%;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--print-ink);
+  border-radius: 0.25rem;
+  background: var(--print-paper);
+  color: var(--print-ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+/* ── 축하 한 컷 ───────────────────────────────────────────── */
+.ms-burst {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.ms-burst__lines {
+  position: absolute;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  translate: -50% -50%;
+  overflow: visible;
+  color: var(--color-fg);
+}
+.ms-burst__stamp {
+  position: absolute;
+  translate: -50% -120%;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ms-burst__lines line {
+    stroke-dasharray: 1;
+    animation: ms-burst-line 200ms var(--print-ease-pen, ease-out) both, ms-burst-fade 160ms ease-in 420ms forwards;
+  }
+  .ms-burst__stamp {
+    animation: ms-burst-stamp 220ms var(--print-ease-pop, ease-out) both, ms-burst-fade 160ms ease-in 520ms forwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-burst { display: none; }
+}
+@keyframes ms-burst-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ms-burst-stamp { from { opacity: 0; scale: 1.35; } 55% { opacity: 1; } to { opacity: 1; scale: 1; } }
+@keyframes ms-burst-fade { to { opacity: 0; } }
+
+@media (forced-colors: active) {
+  .ms-empty__meaning { border-color: CanvasText; }
+  .ms-burst { display: none; }
+}

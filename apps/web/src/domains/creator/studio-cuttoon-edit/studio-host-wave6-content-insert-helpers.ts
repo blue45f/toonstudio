@@ -28,11 +28,11 @@ import { unionBounds } from "../studio-selection";
 import { copyStudioSmartShapeSnapshot } from "../studio-smart-shape-copy";
 
 export function runStudioAddFrame({
-  elements, groups, canvasH, updateActivePage, setSelectedId, setTool,
+  elements, groups, canvasH, canvasW = CANVAS_W, updateActivePage, setSelectedId, setTool,
 }: {
   readonly elements: readonly El[];
   readonly groups: readonly LayerGroup[];
-  readonly canvasH: number;
+  readonly canvasH: number; readonly canvasW?: number;
   readonly updateActivePage: (patch: Partial<PageState>) => void;
   readonly setSelectedId: Dispatch<SetStateAction<string | null>>;
   readonly setTool: (tool: "select" | "draw") => void;
@@ -50,7 +50,7 @@ export function runStudioAddFrame({
     type: "frame",
     x: margin,
     y,
-    width: CANVAS_W - margin * 2,
+    width: Math.max(1, canvasW - margin * 2),
     height,
   };
   const folder = createFrameFolderGroupForNewFrame({ frameLabel: "컷", groupId: uid() });

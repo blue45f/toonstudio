@@ -69,6 +69,7 @@ import {
   type Bg3dWallCutawayConfig,
 } from "./studio-bg3d-wall-cutaway-runtime";
 import type { StudioBg3dExperienceMode } from "./StudioBackground3DTypes";
+import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 
 interface StudioBg3dShotBatchProgress {
   readonly stage: "render" | "contact" | "archive";
@@ -118,6 +119,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
   const previewCaptureOwner = h.outputPreview?.isCaptureOwner?.() === true;
   const isCapturing = capturePresentationBusy || previewCaptureOwner;
   const [urlRequestedStage] = useState<string>(() => {
+    if (readStorySceneCues()) return "shot";
     if (typeof h.initialUnifiedStage === "string" && h.initialUnifiedStage.trim()) {
       return h.initialUnifiedStage.trim();
     }

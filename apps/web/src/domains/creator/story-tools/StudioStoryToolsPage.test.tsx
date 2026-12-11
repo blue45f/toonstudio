@@ -3,16 +3,18 @@ import { StrictMode } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { StudioStoryToolsWorkspace, type StudioStoryToolsWorkspaceProps } from "./StudioStoryToolsPage";
+import { useApp } from "@/shared/lib/store";
+import { deviceKey, records, writeDevice } from "../planning/__tests__/planning-device-database";
+import { StudioStoryToolsPage, StudioStoryToolsWorkspace, type StudioStoryToolsWorkspaceProps } from "./StudioStoryToolsPage";
 import { StudioStoryToolsHubLinks } from "./StudioStoryToolsHubLinks";
 import { createStoryToolRunner, type StoryToolRunnerDependencies } from "./story-tool-runner";
-import { StoryToolHistoryError, type StoryToolResult } from "./story-tool-history";
+import { storyToolHistoryKey, StoryToolHistoryError, type StoryToolResult } from "./story-tool-history";
 
 const completion = { ok: true as const, data: { content: "생성 원문\n민수: 반가워.", provider: "user" as const, model: "verified-test-provider", requestId: "test-request" } };
 function fixture(overrides: Partial<StoryToolRunnerDependencies> = {}) {
   const complete = vi.fn<StoryToolRunnerDependencies["complete"]>().mockResolvedValue(completion);
   const deps: StoryToolRunnerDependencies = {
-    isCurrent: () => true, complete, readHistory: async () => [], appendHistory: async (entry) => [entry],
+    isCurrent: () => true, complete, readHistory: async () => [], readLegacyHistory: async () => [], appendHistory: async (entry) => [entry],
     createComposeHandoff: () => async () => "/studio/compose/saved-id", createId: () => "ui-result", now: () => "2026-12-09T11:00:00.000Z", ...overrides,
   };
   return { runner: createStoryToolRunner(deps), complete };
@@ -33,6 +35,86 @@ const savedScript: StoryToolResult = {
   input: { presetId: "comic-script", values: { premise: "별빛 역에서 재회한 친구", genre: "fantasy", beatCount: "4" }, language: "ja" },
   content: "Page 1\nPanel 1\nDialogue:\nハリン: 待っていたよ。", provider: "user", model: "saved-script-model",
 };
+
+describe("집필 도구에서 이전 기기 기록 읽기", () => {
+  const createdAt = "2026-12-03T03:04:05+09:00";
+  const archive = (toolId: string, content: string, inputs: Record<string, string>) =>
+    JSON.stringify({ schema: 1, entries: [{ id: "same-id", toolId, content, inputs, language: "ko", createdAt }] });
+
+  it("구 원문과 날짜를 읽기 전용으로 보여 주고 A·B·게스트의 기록을 바꿔 보여 준다", async () => {
+    const namespace = "studio-story-tool-history";
+    const guestKey = "toonstudio:story-tools:history";
+    const bKey = guestKey + ":actor:B";
+    const aKey = deviceKey(namespace, guestKey + ":actor:A");
+    const aText = "  친구에게 보내는 카드\r\n<em>첫 줄 원문</em>  ";
+    const aRaw = archive("scripts-seasonal-card", aText, { recipient: "친구" });
+    const bRaw = archive("places-setting", "B가 쓴 장소", { world: "산골", setting: "역" });
+    const guestRaw = archive("dialogues-comic", "게스트의 대사", { scene: "인사" });
+    records.set(aKey, aRaw);
+    records.set(deviceKey(namespace, storyToolHistoryKey("A")), JSON.stringify({ version: 1, entries: [savedScript] }));
+    localStorage.setItem(bKey, bRaw);
+    localStorage.setItem(guestKey, guestRaw);
+
+    const { userId, authGeneration, sessionToken } = useApp.getState();
+    const setActor = (actor: string | null, generation: number) => {
+      act(() => useApp.setState({ userId: actor, authGeneration: authGeneration + generation, sessionToken: actor ? `ui-fixture-${generation}` : null }));
+    };
+    setActor("A", 1);
+    const view = render(<StrictMode><MemoryRouter initialEntries={["/studio/story-tools"]}><StudioStoryToolsPage /></MemoryRouter></StrictMode>);
+    try {
+      const title = await screen.findByText("네 컷 선물 카드");
+      const summary = title.closest("summary");
+      if (!summary) throw Error("이전 기록을 여는 요약이 없습니다.");
+      fireEvent.click(summary);
+      const details = summary.closest("details");
+      expect(details?.hasAttribute("open")).toBe(true);
+      expect(details?.querySelector("time")?.dateTime).toBe(createdAt);
+      expect(details?.querySelector("pre")?.textContent).toBe(aText);
+      expect(details?.querySelector("em")).toBeNull();
+      expect(screen.queryByLabelText("생성 원문 · 편집 가능")).toBeNull();
+      expect(await screen.findByRole("button", { name: /saved-script-model/u })).toBeTruthy();
+
+      setActor("B", 2);
+      expect(screen.queryByText("네 컷 선물 카드")).toBeNull();
+      expect(screen.queryByRole("button", { name: /saved-script-model/u })).toBeNull();
+      expect(await screen.findByText("장소 일관성 카드")).toBeTruthy();
+      expect(screen.queryByText("말풍선 대사")).toBeNull();
+
+      setActor(null, 3);
+      expect(screen.queryByText("장소 일관성 카드")).toBeNull();
+      expect(await screen.findByText("말풍선 대사")).toBeTruthy();
+
+      setActor("A", 4);
+      expect(screen.queryByText("말풍선 대사")).toBeNull();
+      expect(await screen.findByText("네 컷 선물 카드")).toBeTruthy();
+      expect(writeDevice).not.toHaveBeenCalled();
+      expect(records.get(aKey)).toBe(aRaw);
+      expect(localStorage.getItem(bKey)).toBe(bRaw);
+      expect(localStorage.getItem(guestKey)).toBe(guestRaw);
+    } finally {
+      view.unmount();
+      useApp.setState({ userId, authGeneration, sessionToken });
+      localStorage.removeItem(bKey);
+      localStorage.removeItem(guestKey);
+    }
+  });
+
+  it("이전 기록 읽기에 실패해도 새 기록을 유지하고 이전 읽기만 다시 시도한다", async () => {
+    const readHistory = vi.fn(async () => [savedScript]);
+    const readLegacyHistory = vi.fn<StoryToolRunnerDependencies["readLegacyHistory"]>()
+      .mockRejectedValueOnce(new StoryToolHistoryError("unavailable"))
+      .mockResolvedValueOnce([{ id: "older", title: ["자유로운 이야기", "Story premise"], createdAt, content: "원래 이야기" }]);
+    const { runner, complete } = fixture({ readHistory, readLegacyHistory });
+    render(<MemoryRouter initialEntries={["/studio/story-tools"]}><StudioStoryToolsWorkspace runner={runner} signedIn /></MemoryRouter>);
+    const retry = await screen.findByRole("button", { name: "이전 기록 읽기 다시 시도" });
+    expect(screen.getByRole("button", { name: /saved-script-model/u })).toBeTruthy();
+    fireEvent.click(retry);
+    expect(await screen.findByText("자유로운 이야기")).toBeTruthy();
+    expect(readHistory).toHaveBeenCalledOnce();
+    expect(readLegacyHistory).toHaveBeenCalledTimes(2);
+    expect(complete).not.toHaveBeenCalled();
+  });
+});
 
 describe("집필 도구 실제 화면", () => {
   it("부모 원고 작업이 진행 중이면 새 생성과 기록 복원을 함께 막는다", async () => {

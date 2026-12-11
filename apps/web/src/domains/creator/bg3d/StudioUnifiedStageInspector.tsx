@@ -32,6 +32,7 @@ import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
 import { StudioBg3dActionFooter } from "./StudioBg3dActionFooter";
 import { useStudioBg3dWebglContextState } from "./useStudioBg3dWebglContextState";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
+import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import {
   placeCharacterShaperHandoffOnBg3dHost,
   readPendingCharacterShaperHandoff,
@@ -99,7 +100,7 @@ export function StudioUnifiedStageInspector({
   const [activeExpressionId, setActiveExpressionId] = useState<string>("neutral");
   const [heightDraftCm, setHeightDraftCm] = useState<number>(170);
   const [stageNotice, setStageNotice] = useState<string | null>(null);
-  const [proFullTabsOpen, setProFullTabsOpen] = useState(false);
+  const [proFullTabsOpen, setProFullTabsOpen] = useState(() => activeStage === "shot" && Boolean(readStorySceneCues()));
   const [socketBindings, setSocketBindings] = useState<Readonly<Record<string, UnifiedSceneSocketBinding>>>({});
   const [pendingHandoff, setPendingHandoff] = useState<Bg3dCharacterHandoffSnapshot | null>(() => readPendingCharacterShaperHandoff());
 

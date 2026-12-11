@@ -46,6 +46,7 @@ export interface StudioInspectorCanvasControlsProps {
   readonly background: string;
   readonly backgroundGradient: readonly string[] | null;
   readonly canvasHeight: number;
+  readonly canvasWidth?: number;
   readonly controlsDisabled: boolean;
   readonly controlsDisabledReason: string | null | undefined;
   readonly gridSize: number;
@@ -133,7 +134,7 @@ const addGuideClass =
   "min-h-9 flex-1 cursor-pointer rounded border border-line bg-card text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11";
 
 export function StudioInspectorCanvasControls({
-  background, backgroundGradient, canvasHeight, controlsDisabled, controlsDisabledReason,
+  background, backgroundGradient, canvasHeight, canvasWidth = CANVAS_W, controlsDisabled, controlsDisabledReason,
   showAlignmentGuides, gridSize, hidden, magicResizeStrategy, masterEditMode,
   panelGutter, panelId, panelLabelledBy, paperGrainKind, paperGrainVisible,
   showGrid, showWebtoonGuides, snapEnabled, templateGutterUnavailableReason, userGuides,
@@ -197,6 +198,7 @@ export function StudioInspectorCanvasControls({
             </button>
             <span
               className="numeral w-12 text-center text-xs"
+              data-studio-document-width={canvasWidth}
               aria-label={localizeText(t, "높이 {height}px", "studio.canvas.heightValue").replace("{height}", String(canvasHeight))}
             >
               {canvasHeight}
@@ -405,7 +407,7 @@ export function StudioInspectorCanvasControls({
       >
         {!masterEditMode && (
           <StudioMagicResizePanel
-            currentSize={{ width: CANVAS_W, height: canvasHeight }}
+            currentSize={{ width: canvasWidth, height: canvasHeight }}
             disabled={controlsDisabled}
             strategy={magicResizeStrategy}
             onStrategyChange={onMagicResizeStrategyChange}
@@ -502,7 +504,7 @@ export function StudioInspectorCanvasControls({
                   <input
                     type="range"
                     min={0}
-                    max={guide.type === "v" ? CANVAS_W : canvasHeight}
+                    max={guide.type === "v" ? canvasWidth : canvasHeight}
                     value={guide.pos}
                     aria-label={`${guideAxisLabel(guide.type)} ${t("studio.canvas.guideLabel")} #${index + 1} ${t("studio.canvas.guidesPosition")}`}
                     onChange={(event) =>
@@ -566,7 +568,7 @@ export function StudioInspectorCanvasControls({
 
       <Suspense fallback={null}>
         <StudioShiftDrawingSection
-          canvasWidth={CANVAS_W}
+          canvasWidth={canvasWidth}
           canvasHeight={canvasHeight}
           elements={[]}
           disabled={controlsDisabled}

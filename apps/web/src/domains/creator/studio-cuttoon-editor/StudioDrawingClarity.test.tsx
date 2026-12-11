@@ -4,9 +4,11 @@ import { readFileSync } from "node:fs";
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { StudioDrawingDocumentPopover } from "./StudioDrawingDocumentPopover";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { defaultStudioAppSettings } from "../studio-app-settings";
 import { createStudioWorkspaceDefaultState, switchStudioWorkspace, updateStudioWorkspaceLiveLayout } from "../studio-workspaces";
+import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
 import { studioDocumentHref } from "../studio-document-workspace";
 import { applyStudioTaskWorkspace } from "../studio-task-workspace";
 import { projectStudioTaskAppSettings } from "../studio-task-tools";
@@ -251,6 +253,37 @@ describe("기본 그리기 화면의 세션 선택과 도구함", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("원고 정보와 레이어가 함께 열렸을 때 Escape마다 앞쪽 하나를 닫고 해당 버튼에 초점을 돌린다", () => {
+    const value = session();
+    render(<StudioDrawingClarityProvider session={value}>
+      <Probe />
+      <StudioDrawingDocumentPopover session={{
+        title: "연재 원고", saving: false, activePageIndex: 0, studioMenubarActivePageLabel: "1페이지",
+        uiDensityMode: value.uiDensityMode, saveSyncStore: createStudioSaveSyncSignalStore(), setHistoryPanelOpen: vi.fn(),
+        studioInspectorAsideHandlers: { setTitle: vi.fn() },
+        studioMenubarContentHandlers: { ...value.studioMenubarContentHandlers, handleSave: vi.fn() },
+      }} stages={[]} onTroubleshoot={vi.fn()} />
+    </StudioDrawingClarityProvider>);
+    const layers = screen.getByRole("button", { name: "레이어" });
+    const title = screen.getByRole("button", { name: /연재 원고/ });
+    fireEvent.click(layers);
+    fireEvent.click(title);
+    const input = screen.getByRole("textbox", { name: "작품 이름" });
+    input.focus();
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    expect(title.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "문서" })).toBeNull();
+    expect(document.activeElement).toBe(title);
+    expect(screen.getByRole("heading", { name: "레이어·속성" })).toBeTruthy();
+
+    fireEvent.keyDown(title, { key: "Escape" });
+    expect(screen.queryByRole("heading", { name: "레이어·속성" })).toBeNull();
+    expect(document.activeElement).toBe(layers);
+  });
+
   it("검색 뒤 열린 비모달 출력창의 Escape를 하위 작업 패널이 먼저 소비하지 않는다", () => {
     render(tree(session()));
     fireEvent.click(screen.getByRole("button", { name: "레이어" }));
@@ -382,12 +415,17 @@ describe("기본 그리기 화면의 세션 선택과 도구함", () => {
     expect(css).not.toContain("translateY(");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
     expect(css).not.toMatch(/\brgba?\s*\(/u);
-    // 전역 누름은 독립 속성 `scale`도 쓰므로(atelier-motion) 에디터 안에서는 transform과 scale을 함께 끈다.
-    expect(css).toContain('[data-studio-editor="true"] button:active:not([data-studio-allow-press-feedback="true"]){transform:none!important;scale:none!important}');
+    // 전역 누름은 독립 속성 `scale`도 쓰므로(atelier-motion) 에디터 안에서는 단추·접이식 머리·탭·링크 모두 transform과 scale을 끈다.
+    // 예외 속성(data-studio-allow-press-feedback)도 두지 않는다: 에디터 크롬은 누름 축소가 없다.
+    expect(css).toContain('[data-studio-editor="true"] :is(button,summary,[role="tab"],a):active{transform:none!important;scale:none!important}');
+    expect(css).toContain('[data-studio-editor="true"] :is(summary,[role="tab"]){transition-property:background-color,border-color,color,opacity,box-shadow}');
+    expect(css).not.toContain("data-studio-allow-press-feedback");
+    expect(css).not.toMatch(/:active[^{]*\{[^}]*scale\(/u);
     expect(css).toContain("flex:0 0 48px");
-    // 고정 도구의 선택 표시는 레일과 같다(강조색 채움 + on-accent 글리프·막대). 예전 2px 강조색 막대만 쓰던 표현은 없앴다.
+    // 고정 도구·레일의 선택 표시는 한 겹(강조색 채움 + on-accent 글리프)이다. 채움 위에 막대를 겹쳐 그리지 않는다.
     expect(css).toContain("#studio-app-shell .studio-drawing-pinned-tools [data-studio-rail-tool-id][aria-pressed=true]{\n  background:var(--color-accent)!important;color:var(--color-on-accent)!important;\n}");
-    expect(css).toContain("border-inline-start:3px solid var(--color-on-accent)");
+    expect(css).toContain("#studio-app-shell .studio-drawing-clarity-rail .studio-drawing-clarity-tools>[data-studio-rail-tool-id][aria-pressed=true]::before{content:none}");
+    expect(css).not.toContain("border-inline-start:3px solid");
     expect(css).not.toContain("border-inline-start:2px solid var(--color-accent)");
   });
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { appendStoryToolHistory, readStoryToolHistory, storyToolHistoryKey, type StoryToolHistoryStorage, type StoryToolResult } from "./story-tool-history";
+import { appendStoryToolHistory, readLegacyStoryToolHistory, readStoryToolHistory, storyToolHistoryKey, type StoryToolHistoryStorage, type StoryToolResult } from "./story-tool-history";
 
 function fixture() {
   const data = new Map<string, string>();
@@ -140,5 +140,80 @@ describe("기존 기록을 유지하면서 SQLite에 새 집필 기록을 보관
     sqlite.set(key, "damaged");
     await expect(appendStoryToolHistory("A", entry("new"), () => true)).rejects.toMatchObject({ code: "invalid" });
     expect(sqlite.get(key)).toBe("damaged");
+  });
+});
+
+const legacyGuestKey = "toonstudio:story-tools:history";
+const legacyAccountKey = "toonstudio:story-tools:history:actor:A%3Aguest%2F%25";
+const originalDate = "2026-12-01T08:07:06+09:00";
+function archivedEntry(id: string, content = `  ${id} 원문\r\n두 번째 줄  `) {
+  return {
+    id, toolId: "scripts-seasonal-card", language: "zh-TW", inputs: { recipient: "친구", memory: "" },
+    content, createdAt: originalDate,
+  };
+}
+function archivedDocument(...entries: readonly unknown[]) {
+  return JSON.stringify({ schema: 1, entries });
+}
+
+describe("구 집필 기록의 읽기 전용 복구", () => {
+  it("기존 SQLite를 우선하고 같은 소유자의 localStorage만 읽으며 새 저장 이후에도 원본을 보존한다", async () => {
+    const { legacy, sqlite } = device();
+    const owner = "A:guest/%";
+    const oldA = archivedEntry("A");
+    const oldB = archivedEntry("B");
+    sqlite.set(legacyAccountKey, archivedDocument(oldA));
+    legacy.data.set(legacyAccountKey, archivedDocument(archivedEntry("stale-A")));
+    legacy.data.set("toonstudio:story-tools:history:actor:B", archivedDocument(oldB));
+    legacy.data.set(legacyGuestKey, archivedDocument(archivedEntry("guest")));
+    const before = [...legacy.data];
+    const original = sqlite.get(legacyAccountKey);
+
+    expect(await readLegacyStoryToolHistory(owner, () => true)).toEqual([{
+      id: "A", title: ["네 컷 선물 카드", "Four-panel gift card"], createdAt: originalDate, content: oldA.content,
+    }]);
+    expect((await readLegacyStoryToolHistory("B", () => true))[0]?.content).toBe(oldB.content);
+    expect((await readLegacyStoryToolHistory(null, () => true))[0]?.id).toBe("guest");
+    expect(await readLegacyStoryToolHistory("guest", () => true)).toEqual([]);
+    expect(sqlite.size).toBe(1);
+
+    expect(await readStoryToolHistory(owner, () => true)).toEqual([]);
+    await appendStoryToolHistory(owner, entry("current-A"), () => true);
+    expect((await readStoryToolHistory(owner, () => true)).map(item => item.id)).toEqual(["current-A"]);
+    expect(sqlite.get(legacyAccountKey)).toBe(original);
+    expect([...legacy.data]).toEqual(before);
+    expect((await readLegacyStoryToolHistory(owner, () => true))[0]?.id).toBe("A");
+  });
+
+  it("이전 형식의 64,000자 원문과 저장된 기록 순서를 유지한다", async () => {
+    const { legacy } = device();
+    const original = "가".repeat(63_998) + "\r\n";
+    legacy.data.set(legacyGuestKey, archivedDocument(archivedEntry("first", original), archivedEntry("second")));
+    const recovered = await readLegacyStoryToolHistory(null, () => true);
+    expect(recovered.map(item => item.id)).toEqual(["first", "second"]);
+    expect(recovered[0]?.content).toBe(original);
+  });
+
+  it("손상된 구 SQLite 원본은 그대로 두고 오래된 사본을 섞지 않는다", async () => {
+    const { legacy, sqlite } = device();
+    const fallback = archivedDocument(archivedEntry("stale-guest"));
+    legacy.data.set(legacyGuestKey, fallback);
+    sqlite.set(legacyGuestKey, "damaged");
+    await expect(readLegacyStoryToolHistory(null, () => true)).rejects.toMatchObject({ code: "invalid" });
+    expect(sqlite.get(legacyGuestKey)).toBe("damaged");
+    expect(legacy.data.get(legacyGuestKey)).toBe(fallback);
+    expect(await readStoryToolHistory(null, () => true)).toEqual([]);
+  });
+
+  it("구 저장소를 읽는 중 인증 세대가 바뀌면 결과를 넘기지 않는다", async () => {
+    device();
+    let current = true;
+    const set = vi.fn();
+    database.asAsyncKeyValueStore.mockReturnValue({
+      get: async () => { current = false; return archivedDocument(archivedEntry("old-A")); },
+      set,
+    });
+    await expect(readLegacyStoryToolHistory("A", () => current)).rejects.toMatchObject({ code: "auth-changed" });
+    expect(set).not.toHaveBeenCalled();
   });
 });

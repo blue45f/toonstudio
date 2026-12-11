@@ -30,4 +30,20 @@ describe("studio-ecosystem-commands", () => {
     unregister();
     expect(registry.size).toBe(0);
   });
+
+  it("구인 광장 명령은 하는 일 그대로 부르고, 옛 낱말로도 찾힌다", () => {
+    const registry = new CommandRegistry({ defaultLocale: "ko" });
+    registerStudioEcosystemCommands(registry);
+
+    const labels = registry.get("ecosystem.plaza.open")?.labels ?? [];
+    expect(labels.find((item) => item.locale === "ko")?.label).toBe("구인 광장 열기");
+    expect(labels.find((item) => item.locale === "en")?.label).toBe("Open recruiting plaza");
+    for (const item of labels) {
+      expect(item.label).not.toMatch(/MMORPG|실시간|\blive\b/iu);
+    }
+    for (const query of ["모집", "파티", "plaza"]) {
+      const hits = registry.search(TEST_CONTEXT, query);
+      expect(hits.some((cmd) => cmd.id === "ecosystem.plaza.open"), query).toBe(true);
+    }
+  });
 });

@@ -102,7 +102,7 @@ export interface StudioRasterSourceLeaseOptions {
 }
 
 export interface StudioRasterSourceLease {
-  readonly kind: "passthrough" | "linked-3d-cas";
+  readonly kind: "passthrough" | "linked-3d-cas" | "procedural-svg";
   readonly src: string;
   readonly blob: Blob | null;
   readonly receipt: StudioRasterSourceReceipt | null;
@@ -681,6 +681,10 @@ export async function acquireStudioRasterSourceLease(
     throw leaseError("invalid-source", "Raster source가 비어 있어요.");
   }
   if (options.signal?.aborted) throw abortError();
+  if (source.startsWith("procedural-svg:")) {
+    const { acquireStudioProceduralSvgSource } = await import("./studio-procedural-svg-source");
+    return acquireStudioProceduralSvgSource(source, options);
+  }
   const bundleHash = parseStudioBg3dSixPassArtifactSourceUri(source);
   const contentHash = bundleHash ?? parseStudioLinked3dPassLocator(source);
   if (!contentHash) {

@@ -368,6 +368,8 @@ function createSequencer(): <T>(task: () => Promise<T>) => Promise<T> {
 export interface StudioOpfsAssetStoreOptions {
   /** 같은 origin의 다른 탭이 추가한 immutable 본문을 읽는 권위만 색인을 매번 갱신한다. */
   readonly freshReads?: boolean;
+  /** 제품 공유 CAS에서 새 owner 참조의 색인과 파일 크기를 잠금 안에서 확인한다. */
+  readonly validateNewOwnerRefs?: boolean;
   fs: StudioOpfsFileSystem;
   digest?: StudioOpfsDigest | null;
   estimator?: StudioOpfsStorageEstimator | null;
@@ -409,7 +411,8 @@ export interface StudioOpfsAssetStore {
   delete(hash: string): Promise<boolean>;
   list(): Promise<StudioOpfsAssetEntry[]>;
   /** 소유자가 지금 참조하는 해시 집합을 통째로 교체한다(멱등). */
-  setOwnerRefs(owner: string, hashes: readonly string[]): Promise<StudioOpfsContentHash[]>;
+  /** 원문 복구 사본은 이미 보호된 손상 참조도 지정한 원본 owner에서 이어받을 수 있다. */
+  setOwnerRefs(owner: string, hashes: readonly string[], inheritance?: { readonly retainFromOwner: string }): Promise<StudioOpfsContentHash[]>;
   ownerRefs(owner: string): Promise<StudioOpfsContentHash[]>;
   owners(): Promise<string[]>;
   sweep(options?: StudioOpfsSweepOptions): Promise<StudioOpfsSweepResult>;
@@ -600,7 +603,7 @@ export function createStudioOpfsAssetStore(
       return [...(await loadIndex()).entries.values()].map((entry) => ({ ...entry }));
     },
 
-    setOwnerRefs(owner, hashes) {
+    setOwnerRefs(owner, hashes, inheritance) {
       return mutate(async () => {
         const name = String(owner ?? "").trim();
         if (!name) {
@@ -616,6 +619,17 @@ export function createStudioOpfsAssetStore(
           }
         }
         const state = await loadIndex();
+        if (options.validateNewOwnerRefs) {
+          const retained = state.owners.get(name)?.hashes;
+          const inherited = inheritance && state.owners.get(inheritance.retainFromOwner)?.hashes;
+          for (const hash of normalized) {
+            if (retained?.has(hash) || inherited?.has(hash)) continue;
+            const entry = state.entries.get(hash);
+            if (!entry || await fs.size(entry.path) !== entry.storedBytes) {
+              throw new StudioOpfsError("INTEGRITY_FAILED", "새로 보관할 원본 파일이 없거나 손상돼 참조를 저장하지 않았어요.");
+            }
+          }
+        }
         state.owners.set(name, { hashes: seen, updatedAt: timestampNow() });
         await saveIndex(state);
         return normalized;

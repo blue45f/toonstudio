@@ -83,9 +83,10 @@ export function useOverlayClearance(
 }
 
 /**
- * 하단 알림 열에 떠 있는 첫 실행 안내(스튜디오 베타 확인)의 점유 높이.
- * 폭이 좁을수록 문구가 줄바꿈되어 높이가 달라지므로(휴대폰 폭에서 약 90~145px) 고정값 대신 잰 값을 게시한다.
- * 같은 열에서 그 위로 쌓이는 앱 설치 안내는 이 값만큼 올라가 베타 확인에 버튼이 가려지지 않는다.
+ * 하단 알림 열에 떠 있는 첫 실행 안내의 점유 높이.
+ * 베타 안내는 이제 머리의 BETA 칩 아래 말풍선이라 하단 열을 쓰지 않는다. 그래서 지금은 게시하는 곳이 없고,
+ * 읽는 쪽(pwa-install-nudge.css·sitewide-visual-ux.css)은 비어 있을 때의 기본값 0으로 계산한다.
+ * 하단 열에 다시 첫 실행 안내를 띄우는 곳이 생기면 useFirstRunNoticeHeight로 잰 높이를 게시한다.
  */
 export const FIRST_RUN_NOTICE_HEIGHT_PROPERTY = "--first-run-notice-height";
 

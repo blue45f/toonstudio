@@ -1,0 +1,132 @@
+name: Creator handoff
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/creator-handoff.yml
+      - apps/web/src/domains/creator/generative/**
+      - apps/web/src/domains/creator/ai/studio-conti-layered-roundtrip-bridge*
+      - apps/web/src/domains/creator/studio-webcodecs-*
+      - apps/web/src/domains/creator/export/studio-webcodecs-video-export*
+      - apps/web/src/domains/creator/planning/plotr/**
+      - apps/web/src/domains/creator/ai-assist/**
+      - apps/web/src/domains/market/components/MarketAcquisition*
+      - apps/web/src/domains/market/components/MarketPointPurchaseOption*
+      - apps/web/src/domains/market/components/MarketReviewCuration*
+      - apps/web/src/domains/market/hooks/use-market-library*
+      - apps/web/src/domains/account/asset-points/**
+      - packages/studio-format-gateway/src/layered-psd*
+      - scripts/creator-handoff-browser.mjs
+      - scripts/lib/creator-handoff-workflow-browser.mjs
+      - scripts/lib/creator-handoff-browser-evidence.mjs
+      - scripts/creator-handoff-browser-evidence.test.mjs
+      - apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png
+      - e2e/fixtures/creator-handoff-browser*
+      - e2e/fixtures/creator-handoff-workflow.ts
+      - package.json
+      - pnpm-lock.yaml
+  pull_request:
+    paths:
+      - .github/workflows/creator-handoff.yml
+      - apps/web/src/domains/creator/generative/**
+      - apps/web/src/domains/creator/ai/studio-conti-layered-roundtrip-bridge*
+      - apps/web/src/domains/creator/studio-webcodecs-*
+      - apps/web/src/domains/creator/export/studio-webcodecs-video-export*
+      - apps/web/src/domains/creator/planning/plotr/**
+      - apps/web/src/domains/creator/ai-assist/**
+      - apps/web/src/domains/market/components/MarketAcquisition*
+      - apps/web/src/domains/market/components/MarketPointPurchaseOption*
+      - apps/web/src/domains/market/components/MarketReviewCuration*
+      - apps/web/src/domains/market/hooks/use-market-library*
+      - apps/web/src/domains/account/asset-points/**
+      - packages/studio-format-gateway/src/layered-psd*
+      - scripts/creator-handoff-browser.mjs
+      - scripts/lib/creator-handoff-workflow-browser.mjs
+      - scripts/lib/creator-handoff-browser-evidence.mjs
+      - scripts/creator-handoff-browser-evidence.test.mjs
+      - apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png
+      - e2e/fixtures/creator-handoff-browser*
+      - e2e/fixtures/creator-handoff-workflow.ts
+      - package.json
+      - pnpm-lock.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: creator-handoff-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  creator-handoff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/**/*.glb
+            !/apps/web/public/**/*.vrm
+            !/apps/web/public/assets/3d/
+            !/apps/web/public/assets/studio/
+            /apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png
+            !/artifacts/
+            !/docs/
+            !/tests/benchmarks/results/
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: 잠금파일 기준 웹 의존성 설치
+        run: pnpm --filter . install --frozen-lockfile --prefer-offline
+      - name: 요청 수명·스크롤 클립 판정의 반례 검사
+        run: node --test scripts/creator-handoff-browser-evidence.test.mjs
+      - name: 원고·레이어·부분 영상·취득 경계 회귀 검사
+        run: >-
+          pnpm exec vitest run
+          apps/web/src/domains/creator/planning/plotr
+          apps/web/src/domains/creator/generative/creative-tools
+          apps/web/src/domains/creator/generative/LayeredStageIncomingPsdBanner.test.tsx
+          apps/web/src/domains/creator/generative/layered-stage-import-group.test.ts
+          apps/web/src/domains/creator/generative/layered-stage-sqlite-storage.test.ts
+          apps/web/src/domains/creator/generative/use-layered-stage-document.test.tsx
+          apps/web/src/domains/creator/generative/LayeredStageProjectSession.test.tsx
+          apps/web/src/domains/creator/ai/studio-conti-layered-roundtrip-bridge.test.ts
+          apps/web/src/domains/creator/generative/generated-video-frame.test.ts
+          apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx
+          apps/web/src/domains/creator/generative/StudioGenerativePage.motion.test.tsx
+          apps/web/src/domains/creator/generative/StudioCreativeImageWorkspace.test.tsx
+          apps/web/src/domains/creator/generative/motion-workflow
+          apps/web/src/domains/creator/generative/motion-production
+          apps/web/src/domains/creator/generative/MotionProduction
+          apps/web/src/domains/creator/generative/MotionWorkflowPanel.test.tsx
+          apps/web/src/domains/creator/ai-assist/modeler-image-handoff
+          apps/web/src/domains/creator/ai-assist/AiAssistDock.handoff.test.tsx
+          apps/web/src/domains/creator/ai-assist/StudioWebtoonModelerImageGenPanel.test.tsx
+          apps/web/src/domains/market/components/MarketAcquisitionModal.scope.test.tsx
+          apps/web/src/domains/market/components/MarketPointPurchaseOption.test.tsx
+          apps/web/src/domains/market/components/MarketReviewCurationControl.test.tsx
+          apps/web/src/domains/market/hooks/use-market-library
+          apps/web/src/domains/account/asset-points/asset-points-store.test.ts
+          packages/studio-format-gateway/src/__tests__/layered-psd
+          --maxWorkers=2
+      - name: Chromium 실행 환경 준비
+        run: pnpm exec playwright install --with-deps chromium --only-shell
+      - name: 실제 Worker·픽셀·영상 코덱과 전달 화면 검증
+        run: node scripts/creator-handoff-browser.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: creator-handoff-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/creator-handoff-browser
+          retention-days: 7
+          if-no-files-found: warn

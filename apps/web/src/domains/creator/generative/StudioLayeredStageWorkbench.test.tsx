@@ -4,10 +4,15 @@ import { IDBFactory } from "fake-indexeddb";
 import { deviceRead, layeredTestDatabase, resetLayeredStageTestStorageMocks } from "./__tests__/layered-stage-storage-fixture";
 import { LAYERED_WORKBENCH_NAMESPACE } from "./layered-stage-storage-authority";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { emitSession } from "@/domains/auth/public/session/auth-session-state";
 
 import type { LayeredStageGenerationResponse, RegionGenerationRequest } from "@toonstudio/contracts/layered-stage-pipeline";
 import { encodeLayeredPsdOrPsb } from "@toonstudio/studio-format-gateway/layered-psd-roundtrip";
 import type { layerFromGeneratedAsset } from "./layered-stage-image-assets";
+import { saveStudioFalApiKey } from "../ai/studio-lora-fal";
+import { creativeJobScope } from "./creative-tools/creative-job-manager";
+import type { CreativeJobSummary } from "./creative-tools/creative-job-store";
+import type { CreativeArtifact } from "./creative-tools/creative-provider-schema";
 import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
 import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb } from "./layered-stage-storage-and-psd";
 import { loadDocumentLayerRecipes, saveLayerComfyRecipe } from "./layered-stage-comfy-recipe-store";
@@ -17,9 +22,17 @@ import { LAYERED_TEST_PNG, LAYERED_TEST_STATUS, layeredTestAsset, layeredTestRes
 const harness = vi.hoisted(() => ({
   actorId: "actor-a" as string | null,
   status: vi.fn(), region: vi.fn(), character: vi.fn(), job: vi.fn(),
+  listDescriptions: vi.fn<(scope: string, guard: () => boolean) => Promise<CreativeJobSummary[]>>(),
+  readDescription: vi.fn<(scope: string, id: string, guard: () => boolean) => Promise<CreativeArtifact[]>>(),
+}));
+vi.mock("./creative-tools/creative-job-store", () => ({
+  createCreativeJobStore: () => ({ list: harness.listDescriptions, getArtifacts: harness.readDescription }),
 }));
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => harness.actorId }));
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+vi.mock("@/shared/lib/i18n-bilingual-copy", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/shared/lib/i18n-bilingual-copy")>(),
+  useBilingual: () => (ko: string) => ko,
+}));
 vi.mock("./layered-stage-api", () => ({ createLayeredStageApiClient: () => harness }));
 vi.mock("./layered-stage-image-assets", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./layered-stage-image-assets")>();
@@ -72,6 +85,106 @@ function deferred<T>() {
   const promise = new Promise<T>((resolve) => { finish = resolve; });
   return { promise, resolve: (value: T) => { if (!finish) throw new Error("pending fixture"); finish(value); } };
 }
+
+describe("레이어 작업대의 저장된 이미지 설명 인계", () => {
+  const apiKey = "description-fixture-key";
+  const description = "종이 질감의 골목과 붉은 우산";
+  const date = "2026-01-01T00:00:00Z";
+  const completed: CreativeJobSummary = {
+    id: "saved-description", operation: "visual-prompt", state: "completed", prompt: "", createdAt: date, updatedAt: date, artifactCount: 1,
+  };
+  const artifact: CreativeArtifact = { kind: "text", name: "caption.txt", blob: new Blob([description], { type: "text/plain" }) };
+  const prompt = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "바꾸고 싶은 모습" });
+  const open = () => fireEvent.click(screen.getByRole("button", { name: "저장한 이미지 설명 불러오기" }));
+  const choose = async () => fireEvent.change(await screen.findByLabelText("이 작품의 이미지 설명"), { target: { value: completed.id } });
+  const add = () => screen.findByRole("button", { name: "지시문에 설명 추가" });
+  function signIn(id: string) {
+    emitSession({ user: { id, name: "이미지 설명 테스트", email: "description@example.test", role: "creator" } });
+  }
+
+  beforeEach(() => {
+    signIn("actor-a");
+    saveStudioFalApiKey(undefined, apiKey);
+    harness.listDescriptions.mockResolvedValue([completed,
+      { ...completed, id: "queued", state: "queued" },
+      { ...completed, id: "different-tool", operation: "image-generate" },
+    ]);
+    harness.readDescription.mockResolvedValue([artifact]);
+  });
+
+  afterEach(() => {
+    cleanup();
+    saveStudioFalApiKey(undefined, "");
+    emitSession(null);
+  });
+
+  it("고른 완료 설명만 현재 지시문에 한 번 추가하고 기존 생성 버튼을 눌렀을 때 전달한다", async () => {
+    render(<StudioLayeredStageWorkbench projectId="artwork-a" />);
+    await ready();
+    expect(harness.listDescriptions).not.toHaveBeenCalled();
+    open();
+    const chooser = await screen.findByRole<HTMLSelectElement>("combobox", { name: "이 작품의 이미지 설명" });
+    expect([...chooser.options].map(option => option.value)).toEqual(["", completed.id]);
+    expect(harness.readDescription).not.toHaveBeenCalled();
+    await choose();
+    expect(await screen.findByText(description)).toBeTruthy();
+    const button = await add();
+    const current = "기존 인물과 구도를 유지";
+    fireEvent.change(prompt(), { target: { value: current } });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(prompt().value).toBe(current + "\n\n" + description);
+    expect(document.activeElement).toBe(prompt());
+    const scope = creativeJobScope("actor-a", "artwork-a", apiKey);
+    expect(harness.listDescriptions).toHaveBeenCalledExactlyOnceWith(scope, expect.any(Function));
+    expect(harness.readDescription).toHaveBeenCalledExactlyOnceWith(scope, completed.id, expect.any(Function));
+    expect(harness.region).not.toHaveBeenCalled();
+    fireEvent.click(generateButton());
+    await waitFor(() => expect(harness.region).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      sceneInstruction: expect.stringContaining(current + "\n\n" + description + "\n조명·분위기: "),
+    }), expect.anything()));
+  });
+
+  it("키 연결 없이 과거 기록을 읽지 않고 지시문 길이 제한도 유지한다", async () => {
+    saveStudioFalApiKey(undefined, "");
+    render(<StudioLayeredStageWorkbench />);
+    await ready();
+    open();
+    await screen.findByText("설명을 저장할 때 사용한 Fal 연결이 필요해요.");
+    expect(harness.listDescriptions).not.toHaveBeenCalled();
+    act(() => { saveStudioFalApiKey(undefined, apiKey); });
+    await choose();
+    const full = "가".repeat(prompt().maxLength);
+    fireEvent.change(prompt(), { target: { value: full } });
+    fireEvent.click(await add());
+    expect(await screen.findByText(/지시문이 1,400자를 넘어요/u)).toBeTruthy();
+    expect(prompt().value).toBe(full);
+    expect(harness.region).not.toHaveBeenCalled();
+  });
+
+  it.each(["원고", "계정", "키"] as const)("%s을 바꾼 뒤 늦게 읽은 설명을 버린다", async (scopeChange) => {
+    const pending = deferred<CreativeArtifact[]>();
+    harness.readDescription.mockReturnValueOnce(pending.promise);
+    const view = render(<StudioLayeredStageWorkbench projectId="artwork-a" />);
+    await ready();
+    open();
+    await choose();
+    const guard = harness.readDescription.mock.calls[0]?.[2];
+    expect(guard?.()).toBe(true);
+    await act(async () => {
+      if (scopeChange === "원고") view.rerender(<StudioLayeredStageWorkbench projectId="artwork-b" />);
+      else if (scopeChange === "계정") {
+        signIn("actor-b"); harness.actorId = "actor-b";
+        view.rerender(<StudioLayeredStageWorkbench projectId="artwork-a" />);
+      } else saveStudioFalApiKey(undefined, "another-fixture-key");
+    });
+    expect(guard?.()).toBe(false);
+    await act(async () => pending.resolve([artifact]));
+    expect(screen.queryByText(description)).toBeNull();
+    expect(prompt().value).not.toContain(description);
+    expect(harness.region).not.toHaveBeenCalled();
+  });
+});
 
 describe("서버 생성과 원고 UI 연결", () => {
   const embeddedRecipe = {
@@ -333,4 +446,87 @@ it("첫 저장소 읽기를 복구해 다른 원고로 돌아가면 임시 원�
   await act(async () => pending.resolve(layeredTestResult("old-temporary-job")));
   expect(screen.getByText("레이어 (1)")).toBeTruthy();
   expect(harness.region).toHaveBeenCalledTimes(1);
+});
+
+it("게스트의 작화 결과는 적용한 뒤에만 원고 저장소에 새 레이어로 남는다", async () => {
+  harness.actorId = null;
+  const bridge = await import("../illustration/illustration-workbench-bridge");
+  const operations = await import("../illustration/illustration-local-operations");
+  const artwork = createInitialWorkbenchState(4, 4);
+  await saveWorkbenchToLocalDb(artwork, null);
+  const png = "data:image/png;base64," + LAYERED_TEST_PNG;
+  vi.spyOn(bridge, "captureIllustrationSource").mockReturnValue({ dataUrl: png, width: 4, height: 4 });
+  vi.spyOn(operations, "runLocalIllustrationOperation").mockResolvedValue({
+    model: "tonal separation", layers: [], previewDataUrl: png,
+  });
+  const output = { ...artwork.layers[0], id: "applied-illustration", name: "작화 결과" };
+  vi.spyOn(bridge, "prepareIllustrationLayers").mockResolvedValue([output]);
+  render(<StudioLayeredStageWorkbench />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "새 레이어" }).hasAttribute("disabled")).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "기기에서 작화" }));
+  fireEvent.click(await screen.findByRole("button", { name: "결과 미리보기" }));
+  const apply = await screen.findByRole("button", { name: "원고에 새 레이어로 적용" });
+  expect((await loadWorkbenchFromLocalDb(null))?.layers).toHaveLength(4);
+  fireEvent.click(apply);
+  await screen.findByText("레이어 (5)");
+  await waitFor(async () => expect((await loadWorkbenchFromLocalDb(null))?.activeLayerId).toBe(output.id));
+  expect(harness.region).not.toHaveBeenCalled();
+  expect(harness.status).not.toHaveBeenCalled();
+});
+
+it("작화 처리 중 원고를 편집하면 늦게 끝난 결과를 적용할 수 없다", async () => {
+  harness.actorId = null;
+  const bridge = await import("../illustration/illustration-workbench-bridge");
+  const operations = await import("../illustration/illustration-local-operations");
+  const pending = deferred<Awaited<ReturnType<typeof operations.runLocalIllustrationOperation>>>();
+  const png = "data:image/png;base64," + LAYERED_TEST_PNG;
+  vi.spyOn(bridge, "captureIllustrationSource").mockReturnValue({ dataUrl: png, width: 2, height: 2 });
+  const run = vi.spyOn(operations, "runLocalIllustrationOperation").mockReturnValue(pending.promise);
+  render(<StudioLayeredStageWorkbench />);
+  const add = screen.getByRole("button", { name: "새 레이어" });
+  await waitFor(() => expect(add.hasAttribute("disabled")).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "기기에서 작화" }));
+  fireEvent.click(await screen.findByRole("button", { name: "결과 미리보기" }));
+  expect(run).toHaveBeenCalledOnce();
+  fireEvent.click(add);
+  expect(run.mock.calls[0][0].signal?.aborted).toBe(true);
+  await act(async () => pending.resolve({ layers: [], model: "tonal separation", previewDataUrl: png }));
+  expect(screen.queryByRole("button", { name: "원고에 새 레이어로 적용" })).toBeNull();
+});
+
+it("작화 적용 도중 로그인하면 늦게 디코딩한 레이어를 두 계정 어디에도 저장하지 않는다", async () => {
+  harness.actorId = null;
+  const bridge = await import("../illustration/illustration-workbench-bridge");
+  const operations = await import("../illustration/illustration-local-operations");
+  const artwork = createInitialWorkbenchState(4, 4);
+  const account = "illustration-other-actor";
+  await saveWorkbenchToLocalDb(artwork, null);
+  await saveWorkbenchToLocalDb(artwork, account);
+  const png = "data:image/png;base64," + LAYERED_TEST_PNG;
+  vi.spyOn(bridge, "captureIllustrationSource").mockReturnValue({ dataUrl: png, width: 4, height: 4 });
+  vi.spyOn(operations, "runLocalIllustrationOperation").mockResolvedValue({ layers: [], model: "tonal separation", previewDataUrl: png });
+  const pending = deferred<Awaited<ReturnType<typeof bridge.prepareIllustrationLayers>>>();
+  const prepare = vi.spyOn(bridge, "prepareIllustrationLayers").mockReturnValue(pending.promise);
+  const view = render(<StudioLayeredStageWorkbench />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "새 레이어" }).hasAttribute("disabled")).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "기기에서 작화" }));
+  fireEvent.click(await screen.findByRole("button", { name: "결과 미리보기" }));
+  fireEvent.click(await screen.findByRole("button", { name: "원고에 새 레이어로 적용" }));
+  expect(prepare).toHaveBeenCalledOnce();
+  try {
+    act(() => {
+      emitSession({ user: { id: account, email: "illustration@example.test", name: "작화 작가", role: "creator" } });
+      harness.actorId = account;
+      view.rerender(<StudioLayeredStageWorkbench />);
+    });
+    expect(prepare.mock.calls[0][4]?.aborted).toBe(true);
+    await act(async () => pending.resolve([{ ...artwork.layers[0], id: "late-illustration-result" }]));
+    await waitFor(() => expect(screen.getByRole("status", { name: "원고 저장 상태" }).textContent).toContain("자동 저장됨"));
+    expect((await loadWorkbenchFromLocalDb(null))?.layers).toHaveLength(4);
+    expect((await loadWorkbenchFromLocalDb(account))?.layers).toHaveLength(4);
+    expect(screen.queryByRole("button", { name: "원고에 새 레이어로 적용" })).toBeNull();
+  } finally {
+    view.unmount();
+    emitSession(null);
+  }
 });

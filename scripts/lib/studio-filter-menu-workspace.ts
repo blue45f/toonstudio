@@ -1,4 +1,4 @@
-import { openStudioProjectToolsFromCompactMenu } from "./studio-shell-interactions";
+import { openStudioMainMenu, openStudioProjectToolsFromCompactMenu } from "./studio-shell-interactions";
 
 import type { Page } from "playwright";
 
@@ -45,4 +45,15 @@ export async function prepareFilterMenuWorkspace(page: Page, timeoutMs = 10_000)
   invariant(await shell.getAttribute("data-studio-ui-density", { timeout: remaining() }) === originalDensity,
     "메뉴 배치 진입이 사용자의 화면 구성 설정을 바꿨습니다");
   return true;
+}
+
+/** 한 명만 연 정본도 팀 작업 공간에서 실제 문서 동기화 상태를 보여 준다. */
+export async function waitForCanonicalFilterDocument(page: Page): Promise<void> {
+  const collaboration = await openStudioMainMenu(page, "collaboration");
+  await collaboration.getByRole("menuitem", { name: /^팀 · 공유 권한/ }).click();
+  const team = page.getByTestId("studio-team-panel");
+  await team.getByRole("button", { name: "함께 작업", exact: true }).click();
+  await team.locator('[data-studio-sync-safety-detail="synced"]').waitFor({ state: "visible", timeout: 30_000 });
+  await team.getByRole("button", { name: "팀 작업 공간 닫기" }).click();
+  await team.waitFor({ state: "hidden" });
 }

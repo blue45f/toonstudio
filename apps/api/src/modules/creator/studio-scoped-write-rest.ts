@@ -27,6 +27,11 @@ const savedSchema = z.object({ workId: z.string(), revision: z.number().int().po
 /** caller는 같은 작품 advisory lock을 보유한다. 압축본과 suffix를 합친 최신 권위를 사용한다. */
 export async function loadStudioScopedRestAuthority(transaction: DrizzleStudioCrdtTransaction, workId: string, baseline: unknown, readers?: readonly string[]): Promise<unknown> {
   const authority = await loadStudioScopedCrdtAuthority(transaction, workId, baseline);
+  // 삭제된 페이지·요소도 undo가 참조하므로 JSON 투영 전에 확인한 CRDT 요구를 적용한다.
+  if (readers && authority.requiredAuthoringReaderCapabilities.some((capability) => !readers.includes(capability))) {
+    throw new ConflictException({ code: "studio_authoring_reader_upgrade_required", requiredReaderCapabilities: authority.requiredAuthoringReaderCapabilities,
+      message: "대지 크기와 벡터 편집 원본을 유지하려면 최신 버전에서 원고를 다시 열어 주세요." });
+  }
   if (readers) assertStudioLegacyPigmentArchiveReader({ pagesList: [{ elements: [...authority.state.entities.values()]
     .filter((entity) => entity.kind === "stroke").map((entity) => entity.value) }] }, readers);
   return authority.authoringDocument;

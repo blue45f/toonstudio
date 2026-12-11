@@ -158,3 +158,75 @@ describe("계정 스코프 (소유자 혼선 차단)", () => {
     useApp.getState().setSessionIdentity(null, null);
   });
 });
+
+describe("비동기 구매의 고정 환불 영수증", () => {
+  const now = day(2026, 10, 2);
+  const input = { resourceId: "res-receipt", resourceName: "잉크", pointPrice: 30, now };
+
+  function spend() {
+    useApp.getState().setSessionIdentity("user-a", "session-a");
+    awardCutsClipPublished("clip-receipt", now);
+    const result = useAssetPointsStore.getState().spendForResourceWithRefund(input);
+    if (!result.ok) throw new Error("차감 영수증 발급 실패");
+    return result;
+  }
+
+  it("다른 계정으로 바뀌어도 발행한 차감의 소유자와 금액만 복원한다", () => {
+    const receipt = spend();
+    useApp.getState().setSessionIdentity("user-b", "session-b");
+    awardDailyLoginBonus(now);
+    expect(useAssetPointsStore.getState().refundSpend(receipt.eventId, now)).toBe(false);
+    expect(receipt.refund(now)).toBe(true);
+    expect(readAssetPointBalance(now)).toBe(10);
+    expect(useAssetPointsStore.getState().events.at(-1)).toMatchObject({
+      kind: "spend_refund", spendEventId: receipt.eventId, ownerId: "user-a", amount: 30,
+      resourceId: input.resourceId,
+    });
+    useApp.getState().setSessionIdentity("user-a", "session-a");
+    expect(readAssetPointBalance(now)).toBe(30);
+    useApp.getState().setSessionIdentity(null, null);
+  });
+
+  it("로그아웃 뒤에도 원래 계정으로 한 번만 복원한다", () => {
+    const receipt = spend();
+    useApp.getState().setSessionIdentity(null, null);
+    expect(receipt.refund(now)).toBe(true);
+    expect(receipt.refund(now)).toBe(false);
+    const refunds = useAssetPointsStore.getState().events.filter((event) => event.kind === "spend_refund");
+    expect(refunds).toHaveLength(1);
+    expect(refunds[0]?.ownerId).toBe("user-a");
+    expect(readAssetPointBalance(now)).toBe(0);
+  });
+
+  it("기존 환불 경로에서 이미 복원한 차감을 중복 환불하지 않는다", () => {
+    const receipt = spend();
+    expect(useAssetPointsStore.getState().refundSpend(receipt.eventId, now)).toBe(true);
+    expect(receipt.refund(now)).toBe(false);
+    expect(readAssetPointBalance(now)).toBe(30);
+    useApp.getState().setSessionIdentity(null, null);
+  });
+
+  it.each(["owner", "amount", "resource"] as const)("원장 교체 뒤 같은 ID의 %s가 다르면 환불하지 않는다", (changed) => {
+    const receipt = spend();
+    useAssetPointsStore.getState().resetForTests();
+    if (changed === "owner") useApp.getState().setSessionIdentity("user-b", "session-b");
+    awardCutsClipPublished("clip-new", now);
+    const newer = useAssetPointsStore.getState().spendForResource({
+      ...input,
+      pointPrice: changed === "amount" ? 20 : input.pointPrice,
+      resourceId: changed === "resource" ? "another-resource" : input.resourceId,
+    });
+    expect(newer).toEqual({ ok: true, eventId: receipt.eventId });
+    expect(receipt.refund(now)).toBe(false);
+    expect(useAssetPointsStore.getState().events.some((event) => event.kind === "spend_refund")).toBe(false);
+    useApp.getState().setSessionIdentity(null, null);
+  });
+
+  it("잔액 부족에는 환불 영수증을 발행하지 않는다", () => {
+    useApp.getState().setSessionIdentity("user-a", "session-a");
+    expect(useAssetPointsStore.getState().spendForResourceWithRefund(input))
+      .toEqual({ ok: false, reason: "insufficient" });
+    expect(useAssetPointsStore.getState().events).toHaveLength(0);
+    useApp.getState().setSessionIdentity(null, null);
+  });
+});

@@ -1,4 +1,5 @@
 import { STUDIO_ERASER_PRESETS, studioEraserDisplayName } from "../brush/studio-eraser-presets";
+import { studioBrushDisplayName } from "../brush/studio-brush-discovery";
 import { resolveStudioBrushPresetOperation } from "../studio-brush";
 import {
   PRESSURE_CURVE_PRESETS,
@@ -117,6 +118,7 @@ export type StudioDrawingErgonomicsSession = Pick<
   };
   readonly studioOptionsBarsHandlers?: {
     readonly toggleSizeLock?: () => void;
+    readonly toggleQuickShape?: () => void;
     readonly flipCanvasHorizontal?: () => void;
     readonly openBrushStudio?: (trigger?: HTMLElement | null) => void;
   };
@@ -126,8 +128,8 @@ export type StudioDrawingErgonomicsSession = Pick<
     next: PressureCurvePresetId,
     curve: PressureCurveControlPoints,
   ) => void;
-  readonly quickShapeSnapEnabled?: boolean;
-  readonly onToggleQuickShapeSnap?: (next: boolean) => void;
+  /** 도형 스냅의 실제 상태. 레일·인스펙터·검색과 같은 세션 값을 읽고 `toggleQuickShape`로 바꾼다. */
+  readonly quickShapeActive?: boolean;
   readonly quickMenuSlots?: readonly QuickMenuSlot[];
   readonly onChangeQuickMenuSlots?: (next: readonly QuickMenuSlot[]) => void;
   readonly undo?: () => void;
@@ -164,7 +166,6 @@ export function StudioDrawingQuickErgonomicsBar({
   const clarity = useStudioDrawingClarity();
   const bt = useBilingual("studio.drawingClarity");
   const [localPressurePreset, setLocalPressurePreset] = useState<PressureCurvePresetId>("linear");
-  const [localQuickShapeEnabled, setLocalQuickShapeEnabled] = useState<boolean>(true);
   const [quickWheelOpen, setQuickWheelOpen] = useState(false);
   const [quickWheelAnchor, setQuickWheelAnchor] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const [miniDockOpen, setMiniDockOpen] = useState(false);
@@ -203,7 +204,7 @@ export function StudioDrawingQuickErgonomicsBar({
   const activePressureCurve = PRESSURE_CURVE_PRESETS[activePressurePreset];
   const activeFoleyPressureCurve = mapPressurePresetToFoleyCurve(activePressurePreset);
   const pressurePresetLabel = formatPressurePresetLabel(activePressurePreset, bt);
-  const activeQuickShapeEnabled = s.quickShapeSnapEnabled ?? localQuickShapeEnabled;
+  const activeQuickShapeEnabled = Boolean(s.quickShapeActive);
   const [localQuickMenuSlots, setLocalQuickMenuSlots] = useState<readonly QuickMenuSlot[]>(() => loadQuickMenuSlots());
   const activeQuickMenuSlots = s.quickMenuSlots ?? localQuickMenuSlots ?? DEFAULT_QUICK_MENU_SLOTS;
   const [radialSlots, setRadialSlots] = useState(() => loadRadialQuickMenuSlots(activeQuickMenuSlots));
@@ -236,7 +237,7 @@ export function StudioDrawingQuickErgonomicsBar({
   const activeBrushName =
     activeDrawMode === "eraser" && !eraserBrushSelected
       ? studioEraserDisplayName(defaultEraserPreset.id, defaultEraserPreset.name, bt) ?? bt("지우개", "Eraser")
-      : studioEraserDisplayName(s.activeCatalogBrush?.id, s.activeCatalogBrush?.name?.trim(), bt) ||
+      : studioBrushDisplayName(s.activeCatalogBrush?.id, studioEraserDisplayName(s.activeCatalogBrush?.id, s.activeCatalogBrush?.name?.trim(), bt), bt) ||
         (activeDrawMode === "eraser" ? bt("지우개", "Eraser") : bt("G펜", "G-Pen"));
   const brushCatalogOpen = s.brushCatalogSession?.placement === "desktop-dock";
   const normalizedColor = normalizeHexColor(s.color ?? "#111111") ?? "#111111";
@@ -285,7 +286,7 @@ export function StudioDrawingQuickErgonomicsBar({
     setLocalZenFocus(next);
     syncStudioShellZenFocus(next);
     s.setCanvasOnlyMode?.(next);
-    pushCue("`", bt("화면 넓게", "Canvas only"), next ? bt("켜짐", "On") : bt("꺼짐", "Off"));
+    pushCue("`", bt("캔버스만 보기", "Canvas only"), next ? bt("켬", "On") : bt("끔", "Off"));
   }, [bt, pushCue, s, zenFocus]);
 
   const handleToggleHandedness = useCallback(() => {
@@ -364,11 +365,7 @@ export function StudioDrawingQuickErgonomicsBar({
     setStudioPressureCurvePreset(mapPressurePresetToFoleyCurve(next));
     s.onChangePressureCurvePreset?.(next, PRESSURE_CURVE_PRESETS[next]);
   };
-  const toggleQuickShape = () => {
-    const next = !activeQuickShapeEnabled;
-    setLocalQuickShapeEnabled(next);
-    s.onToggleQuickShapeSnap?.(next);
-  };
+  const toggleQuickShape = () => s.studioOptionsBarsHandlers?.toggleQuickShape?.();
   const quickShapeToggleRef = useRef(toggleQuickShape);
   useEffect(() => { quickShapeToggleRef.current = toggleQuickShape; });
   const toggleOptions = (trigger: HTMLElement) => {
@@ -501,7 +498,7 @@ export function StudioDrawingQuickErgonomicsBar({
             }}
           />
           <span className="studio-drawing-brush-label">{bt("브러시", "Brushes")}</span><span className="studio-drawing-brush-name">{activeBrushName}</span>
-          <StudioToolArtwork tool={activeDrawMode === "eraser" ? "eraser" : "brush"} className="studio-brush-picker-art" />
+          <StudioToolArtwork tool={activeDrawMode === "eraser" ? "eraser" : activeDrawMode === "pen" ? "pen" : "brush"} className="studio-brush-picker-art" />
         </button> : null}
 
         {/* 간단히: 두께는 가장자리 세로 슬라이더와 [ ] 키로 */}
@@ -608,7 +605,7 @@ export function StudioDrawingQuickErgonomicsBar({
             data-studio-disabled-reason={blocked && blockedReason ? blockedReason : undefined}
             onClick={cycleStabilizer}
             data-tooltip={bt("손떨림 보정", "Stabilizer")}
-            data-tooltip-description={blocked ? undefined : bt("누를 때마다 꺼짐·약함·표준·강함으로 바뀌어요.", "Each press steps Off, Low, Std, High.")}
+            data-tooltip-description={blocked ? undefined : bt("누를 때마다 끔·약함·표준·강함으로 바뀌어요.", "Each press steps Off, Low, Std, High.")}
           >
             <SlidersHorizontal size={17} strokeWidth={1.75} aria-hidden />
             <span>{stabilizerLabel}</span>
@@ -657,7 +654,7 @@ export function StudioDrawingQuickErgonomicsBar({
           <StudioLiveFoleyFeelControls blocked={blocked} blockedReason={blockedReason} blockedReasonId={blockedReasonId} hidePressureChip onPushCue={pushCue} />
         ) : (
           <StudioDrawingOptionSegments blocked={blocked} blockedReasonId={blockedReasonId} stabilizer={stabilizerSafe} onStabilizer={(next) => s.setStabilizer(next)}
-            pressurePreset={activePressurePreset} onPressurePreset={applyPressurePreset} symmetry={s.symmetryType} onSymmetry={s.changeStudioSymmetryType} onPushCue={pushCue} />
+            pressurePreset={activePressurePreset} onPressurePreset={applyPressurePreset} symmetry={s.symmetryType} onSymmetry={s.changeStudioSymmetryType} onPushCue={pushCue} drawMode={activeDrawMode} />
         )}
         <StudioDrawingAuxGuideChips
           session={s}

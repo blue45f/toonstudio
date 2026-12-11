@@ -10,7 +10,7 @@ const button = "min-h-11 min-w-11 rounded-lg border border-line bg-card px-3 tex
 const directions: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 export function StudioBg3dCameraNavigationPanel({ navigation, dollyZoom }: { readonly navigation: StudioBg3dCameraNavigation; readonly dollyZoom?: StudioBg3dDollyZoom }) {
-  const t = useStudioBg3dCameraNavigationText(), id = useId();
+  const panelText = useStudioBg3dCameraNavigationText(), id = useId();
   const { controller, state } = navigation;
   const [mode, setMode] = useState<"top" | "height">("top"), [notice, setNotice] = useState("");
   const drag = useRef<{ id: number; frame: StudioBg3dMinimapFrame; placed: StudioBg3dCameraSettings; x: number; y: number } | null>(null);
@@ -30,7 +30,7 @@ export function StudioBg3dCameraNavigationPanel({ navigation, dollyZoom }: { rea
     if (Math.hypot(event.clientX - current.x, event.clientY - current.y) < 3) return;
     const point = pointerPoint(event, current.frame); if (!point) return;
     const next = pointStudioBg3dCameraOnMinimap(current.placed, point.x, point.z);
-    if (!next || !controller.previewPan(next)) setNotice(t("range")); else setNotice("");
+    if (!next || !controller.previewPan(next)) setNotice(panelText("range")); else setNotice("");
   };
   const endPointer = (event: PointerEvent<HTMLButtonElement>, cancel: boolean) => {
     if (drag.current?.id !== event.pointerId) return;
@@ -40,18 +40,18 @@ export function StudioBg3dCameraNavigationPanel({ navigation, dollyZoom }: { rea
   };
   const position = (x: number, z: number) => frame ? [(x - frame.minX) / frame.span * 200, (z - frame.minZ) / frame.span * 200] : [0, 0];
   const eye = view ? position(view.position[0], view.position[2]) : [0, 0], target = view ? position(view.target[0], view.target[2]) : [0, 0];
-  return <section aria-label={t("title")} data-bg3d-viewport-control="true" data-bg3d-camera-navigation="true" className="min-w-0 rounded-xl border border-line bg-panel p-2 text-fg">
+  return <section aria-label={panelText("title")} data-bg3d-viewport-control="true" data-bg3d-camera-navigation="true" className="min-w-0 rounded-xl border border-line bg-panel p-2 text-fg">
     <div className="flex flex-wrap items-center gap-1.5">
-      <button type="button" className={button} aria-label={t("back")} title={t("back")} disabled={blocked || !state.canBack} onClick={() => controller.step(-1)}>←</button>
-      <button type="button" className={button} aria-label={t("forward")} title={t("forward")} disabled={blocked || !state.canForward} onClick={() => controller.step(1)}>→</button>
+      <button type="button" className={button} aria-label={panelText("back")} title={panelText("back")} disabled={blocked || !state.canBack} onClick={() => controller.step(-1)}>←</button>
+      <button type="button" className={button} aria-label={panelText("forward")} title={panelText("forward")} disabled={blocked || !state.canForward} onClick={() => controller.step(1)}>→</button>
       <span className="px-1 text-xs tabular-nums text-fg-2">{Math.max(0, state.index + 1)}/{state.count} · 64</span>
-      <button type="button" className={`${button} ml-auto`} aria-expanded={state.mapOpen} aria-controls={`${id}-map`} disabled={navigation.unavailableReason !== null} onClick={() => controller.setMapOpen(!state.mapOpen)}>{t("map")}</button>
+      <button type="button" className={`${button} ml-auto`} aria-expanded={state.mapOpen} aria-controls={`${id}-map`} disabled={navigation.unavailableReason !== null} onClick={() => controller.setMapOpen(!state.mapOpen)}>{panelText("map")}</button>
     </div>
-    {navigation.unavailableReason ? <p className="mt-2 text-xs leading-relaxed text-fg-2">{t(navigation.unavailableReason)}</p>
-      : !state.ready || state.restoring ? <p role="status" className="mt-2 text-xs leading-relaxed text-fg-2">{t(state.restoring ? "restoring" : "waiting")}</p> : null}
+    {navigation.unavailableReason ? <p className="mt-2 text-xs leading-relaxed text-fg-2">{panelText(navigation.unavailableReason)}</p>
+      : !state.ready || state.restoring ? <p role="status" className="mt-2 text-xs leading-relaxed text-fg-2">{panelText(state.restoring ? "restoring" : "waiting")}</p> : null}
     {dollyZoom ? <div className="mt-2"><StudioBg3dDollyZoomControls dollyZoom={dollyZoom} /></div> : null}
     {state.mapOpen && view && frame ? <div id={`${id}-map`} className="mt-2 flex flex-wrap items-start gap-3">
-      <button type="button" aria-label={t("mapLabel")} disabled={blocked}
+      <button type="button" aria-label={panelText("mapLabel")} disabled={blocked}
         className="aspect-square w-48 max-w-full touch-none overflow-hidden rounded-lg border border-line bg-card p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         onClick={event => {
           if (event.detail !== 0 || blocked) return;
@@ -63,7 +63,7 @@ export function StudioBg3dCameraNavigationPanel({ navigation, dollyZoom }: { rea
           if (event.button !== 0 || blocked || !controller.beginPan()) return;
           const before = navigation.readLiveView(), point = pointerPoint(event, frame);
           const placed = before && point && moveStudioBg3dCameraOnMinimap(before, point.x, point.z);
-          if (!placed || !controller.previewPan(placed)) { controller.endPan(true); setNotice(t("range")); return; }
+          if (!placed || !controller.previewPan(placed)) { controller.endPan(true); setNotice(panelText("range")); return; }
           event.preventDefault(); event.stopPropagation(); event.currentTarget.focus(); event.currentTarget.setPointerCapture?.(event.pointerId);
           drag.current = { id: event.pointerId, frame, placed, x: event.clientX, y: event.clientY }; setNotice("");
         }} onPointerMove={movePointer} onPointerUp={event => endPointer(event, false)} onPointerCancel={event => endPointer(event, true)} onLostPointerCapture={event => endPointer(event, true)}
@@ -87,16 +87,16 @@ export function StudioBg3dCameraNavigationPanel({ navigation, dollyZoom }: { rea
         </svg>
       </button>
       <div className="min-w-0 flex-1 basis-44 space-y-2">
-        <label htmlFor={`${id}-mode`} className="block text-xs text-fg-2">{t("plane")}</label>
+        <label htmlFor={`${id}-mode`} className="block text-xs text-fg-2">{panelText("plane")}</label>
         <select id={`${id}-mode`} className={`${button} w-full`} value={mode} disabled={blocked} onChange={event => setMode(event.target.value === "height" ? "height" : "top")}>
-          <option value="top">{t("top")}</option><option value="height">{t("height")} · {height.toFixed(2)}m</option>
+          <option value="top">{panelText("top")}</option><option value="height">{panelText("height")} · {height.toFixed(2)}m</option>
         </select>
         {mode === "height" ? <button type="button" className={`${button} w-full`} aria-pressed={state.mapHeight !== null} disabled={blocked}
-          onClick={() => controller.setMapHeight(state.mapHeight === null ? navigation.readLiveView()?.position[1] ?? null : null)}>{t(state.mapHeight === null ? "lockHeight" : "unlockHeight")} · {height.toFixed(2)}m</button> : null}
-        <p className="text-xs leading-relaxed text-fg-2">{t("help")}</p>
-        <p className="text-xs leading-relaxed text-fg-2">{t("outline")}</p>
-        {state.map?.truncated ? <p className="text-xs text-fg-2">{t("limit")}</p> : null}
-        {mode === "height" && footprints.length === 0 ? <p className="text-xs text-fg-2">{t("empty")}</p> : null}
+          onClick={() => controller.setMapHeight(state.mapHeight === null ? navigation.readLiveView()?.position[1] ?? null : null)}>{panelText(state.mapHeight === null ? "lockHeight" : "unlockHeight")} · {height.toFixed(2)}m</button> : null}
+        <p className="text-xs leading-relaxed text-fg-2">{panelText("help")}</p>
+        <p className="text-xs leading-relaxed text-fg-2">{panelText("outline")}</p>
+        {state.map?.truncated ? <p className="text-xs text-fg-2">{panelText("limit")}</p> : null}
+        {mode === "height" && footprints.length === 0 ? <p className="text-xs text-fg-2">{panelText("empty")}</p> : null}
         {notice ? <p role="status" className="text-xs text-fg-2">{notice}</p> : null}
       </div>
     </div> : null}

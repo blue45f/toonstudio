@@ -23,7 +23,7 @@ import {
   PackageCheck,
   ListChecks,
   ShieldCheck,
-  WandSparkles,
+  Workflow,
 } from "lucide-react";
 
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
@@ -93,7 +93,7 @@ export function buildStudioAutomationMenuItems({
       commandId: "edit.auto-actions",
       searchActivation: "execute",
       label: "자동 액션 · 매크로…",
-      icon: WandSparkles,
+      icon: Workflow,
       onSelect: () => {
         ui.openAutoActions();
       },

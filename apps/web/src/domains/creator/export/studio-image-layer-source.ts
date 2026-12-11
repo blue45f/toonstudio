@@ -14,6 +14,19 @@ export async function acquireStudioImageLayerSource(
   signal?: AbortSignal,
 ): Promise<StudioImageLayerSourceLease> {
   throwIfStudioImageExportAborted(signal);
+  if (layer.src.startsWith("procedural-svg:")) {
+    const { acquireStudioRasterSourceLease } = await import("../render/studio-raster-source-lease");
+    const lease = await acquireStudioRasterSourceLease(layer.src, {
+      signal, consumer: `studio-image-layer-export:${layer.id}`,
+    });
+    try {
+      throwIfStudioImageExportAborted(signal);
+      return { src: lease.src, ...(lease.blob ? { blob: lease.blob } : {}), release: () => lease.release() };
+    } catch (error) {
+      lease.release();
+      throw error;
+    }
+  }
   const reference = parseStudioWorkAssetSourceUri(layer.src);
   if (!reference) {
     if (!/^(?:data:image\/|blob:|https?:\/\/|\/)/iu.test(layer.src)) {

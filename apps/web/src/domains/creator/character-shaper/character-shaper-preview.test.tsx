@@ -197,7 +197,8 @@ describe("CharacterSlotPreview", () => {
     expect(seen.size).toBe(glyphs.length);
 
     const propIds = ["cap", "beret", "beanie", "surgicalCap", "glasses", "sunglasses", "goggles", "eyepatch", "headphones", "earmuffs",
-      "catEars", "elfEars", "horns", "halo", "crown", "flowerCrown", "ribbon", "hairpin", "headband", "faceMask", "choker", "mystery"];
+      "catEars", "elfEars", "horns", "halo", "crown", "flowerCrown", "ribbon", "hairpin", "headband", "faceMask", "choker",
+      "gat", "binyeo", "tiara", "strawHat", "gradCap", "bunnyEars", "mystery"];
     const headSeen = new Set(propIds.map((propId) => markup({ kind: "prop", propId, category: "head", color: "#d8a657" })));
     expect(headSeen.size).toBe(propIds.length);
     const bodyIds = ["cape", "backpack", "shoulderbag", "wings", "backwing", "apron", "belt", "holster", "stethoscope", "idBadge", "nameTag",

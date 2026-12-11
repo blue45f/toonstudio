@@ -1,3 +1,5 @@
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export const STUDIO_TOOL_HINT_MODES = ["compact", "rich", "off"] as const;
 
 export type StudioToolHintMode = (typeof STUDIO_TOOL_HINT_MODES)[number];
@@ -41,10 +43,10 @@ export function studioToolHintModeLabel(
   }
   switch (mode) {
     case "compact":
-      return "간단";
+      return translateBilingualPair("studio.toolHint", "간단", "Compact");
     case "rich":
-      return "동작 미리보기";
+      return translateBilingualPair("studio.toolHint", "동작 미리보기", "Motion preview");
     case "off":
-      return "끔";
+      return translateBilingualPair("studio.toolHint", "끔", "Off");
   }
 }

@@ -1,6 +1,6 @@
 import type { StudioServerAiCompletion, StudioServerAiResult } from "../studio-server-ai-client";
 import { buildStoryToolPrompt, normalizeStoryToolInput, StoryToolPromptLimitError, type StoryToolInputIssue, type StoryToolPrompt } from "./story-tool-prompts";
-import { StoryToolHistoryError, type StoryToolResult } from "./story-tool-history";
+import { StoryToolHistoryError, type LegacyStoryToolEntry, type StoryToolResult } from "./story-tool-history";
 
 export interface StoryToolProblem { readonly ko: string; readonly en: string }
 export interface StoryToolRunnerState {
@@ -14,6 +14,8 @@ export interface StoryToolRunnerState {
   readonly historySaving: boolean;
   readonly historySaved: boolean;
   readonly historyError: StoryToolProblem | null;
+  readonly legacyHistory: readonly LegacyStoryToolEntry[];
+  readonly legacyHistoryStatus: "idle" | "loading" | "ready" | "error";
   readonly composeSaving: boolean;
   readonly composeError: StoryToolProblem | null;
 }
@@ -21,6 +23,7 @@ export interface StoryToolRunnerDependencies {
   readonly isCurrent: () => boolean;
   readonly complete: (system: string, user: string, signal: AbortSignal) => Promise<StudioServerAiResult<StudioServerAiCompletion>>;
   readonly readHistory: (canRead: () => boolean) => Promise<readonly StoryToolResult[]>;
+  readonly readLegacyHistory: (canRead: () => boolean) => Promise<readonly LegacyStoryToolEntry[]>;
   readonly appendHistory: (entry: StoryToolResult, canWrite: () => boolean) => Promise<readonly StoryToolResult[]>;
   readonly createComposeHandoff: (entry: StoryToolResult, canWrite: () => boolean) => () => Promise<string>;
   readonly createId: () => string;
@@ -47,12 +50,14 @@ export function createStoryToolRunner(deps: StoryToolRunnerDependencies) {
   let disposed = false;
   let operation = 0;
   let historyOperation = 0;
+  let legacyHistoryOperation = 0;
   let active: AbortController | null = null;
   let composeHandoff: { id: string; content: string; save: () => Promise<string> } | null = null;
   const listeners = new Set<() => void>();
   let state: StoryToolRunnerState = {
     phase: "idle", result: null, draftText: "", error: null, issues: [], history: [], historyLoading: false,
-    historySaving: false, historySaved: false, historyError: null, composeSaving: false, composeError: null,
+    historySaving: false, historySaved: false, historyError: null, legacyHistory: [], legacyHistoryStatus: "idle",
+    composeSaving: false, composeError: null,
   };
   const current = () => !disposed && deps.isCurrent();
   const update = (patch: Partial<StoryToolRunnerState>) => {
@@ -95,6 +100,17 @@ export function createStoryToolRunner(deps: StoryToolRunnerDependencies) {
         if (serial === historyOperation) update({ history, historyLoading: false });
       } catch (error) {
         if (serial === historyOperation) update({ historyLoading: false, historyError: historyProblem(error) });
+      }
+    },
+    async loadLegacyHistory() {
+      if (!current()) return;
+      const serial = ++legacyHistoryOperation;
+      update({ legacyHistoryStatus: "loading" });
+      try {
+        const legacyHistory = await deps.readLegacyHistory(current);
+        if (serial === legacyHistoryOperation) update({ legacyHistory, legacyHistoryStatus: "ready" });
+      } catch {
+        if (serial === legacyHistoryOperation) update({ legacyHistoryStatus: "error" });
       }
     },
     async run(presetId: string, input: unknown) {
@@ -174,7 +190,7 @@ export function createStoryToolRunner(deps: StoryToolRunnerDependencies) {
         return null;
       }
     },
-    dispose() { disposed = true; operation += 1; historyOperation += 1; active?.abort(); active = null; listeners.clear(); },
+    dispose() { disposed = true; operation += 1; historyOperation += 1; legacyHistoryOperation += 1; active?.abort(); active = null; listeners.clear(); },
   };
 }
 export type StoryToolRunner = ReturnType<typeof createStoryToolRunner>;

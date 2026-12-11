@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { studioAuthoringCrdtRequiredReaders } from "./studio-authoring-reader";
 import { STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import { hasStudioPreservedDrawReaderCrdt } from "./studio-bg3d-reader-capability";
 import { ConflictException } from "@nestjs/common";
@@ -24,6 +25,12 @@ export async function assertStudioLegacyPigmentArchiveRestDocumentInTransaction(
   try {
     assertStudioLegacyPigmentArchiveReader(baseline, readerCapabilities);
     assertStudioLegacyPigmentArchiveReader(candidate, readerCapabilities);
+    // JSON snapshot 이후 승인된 편집도 같은 transaction의 durable CRDT에서 보호한다.
+    const requiredAuthoringReaders = studioAuthoringCrdtRequiredReaders(doc);
+    if (requiredAuthoringReaders.some((capability) => !readerCapabilities.includes(capability))) {
+      throw new ConflictException({ code: "studio_authoring_reader_upgrade_required", requiredReaderCapabilities: requiredAuthoringReaders,
+        message: "대지 크기와 벡터 편집 원본을 유지하려면 최신 버전에서 원고를 다시 열어 주세요." });
+    }
     if (hasStudioPreservedDrawReaderCrdt(doc) && !readerCapabilities.includes(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY)) {
       throw new ConflictException({ code: "studio_legacy_pigment_archive_reader_upgrade_required",
         message: "획의 원본·편집 정보를 유지하려면 최신 버전에서 원고를 동기화한 뒤 저장해 주세요." });

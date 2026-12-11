@@ -16,12 +16,14 @@ export type PredictableActionPreview = Readonly<{
 }>;
 type ScopeMeta = Readonly<{ ko: string; en: string; reversible: boolean; badgeClass: string }>;
 
+/** 범위 표시는 색 알약이 아니라 설명 옆의 작은 글자다(테두리·바탕 없이 흐린 글자색 하나). */
+const SCOPE_TEXT_CLASS = "border-transparent bg-transparent px-0 text-fg-3";
 const ACTION_SCOPE_META: Readonly<Record<ActionScope, ScopeMeta>> = {
-  undoable: { ko: "되돌리기 가능 (⌘Z)", en: "Undoable (⌘Z)", reversible: true, badgeClass: "border-accent/40 bg-accent-soft text-accent" },
-  "local-save": { ko: "이 기기 저장", en: "Saved locally", reversible: false, badgeClass: "border-success/40 bg-success-soft text-success" },
-  navigate: { ko: "화면 이동", en: "Opens page", reversible: false, badgeClass: "border-info/40 bg-info-soft text-info" },
-  panel: { ko: "패널 열기", en: "Opens panel", reversible: false, badgeClass: "border-line-strong/65 bg-raised/85 text-fg-2" },
-  "safe-view": { ko: "원본 유지", en: "Non-destructive", reversible: false, badgeClass: "border-line-strong/65 bg-canvas/85 text-fg-2" },
+  undoable: { ko: "되돌리기 가능 (⌘Z)", en: "Undoable (⌘Z)", reversible: true, badgeClass: SCOPE_TEXT_CLASS },
+  "local-save": { ko: "이 기기 저장", en: "Saved locally", reversible: false, badgeClass: SCOPE_TEXT_CLASS },
+  navigate: { ko: "화면 이동", en: "Opens page", reversible: false, badgeClass: SCOPE_TEXT_CLASS },
+  panel: { ko: "패널 열기", en: "Opens panel", reversible: false, badgeClass: SCOPE_TEXT_CLASS },
+  "safe-view": { ko: "원본 유지", en: "Non-destructive", reversible: false, badgeClass: SCOPE_TEXT_CLASS },
 };
 
 function def(
@@ -134,9 +136,9 @@ function matchByShortcut(shortcut: string | undefined): ActionPreviewEntry | und
   return single?.length === 1 ? ENTRY_BY_SHORTCUT.get(single) : undefined;
 }
 
-/** 시맨틱 OKLCH 토큰 전용 범위 배지 클래스를 반환한다(원시 색상 0건). */
+/** 범위 표시의 글자 클래스를 반환한다(의미 토큰만, 원시 색상 0건). */
 export function actionScopeBadgeClass(scope: ActionScope | undefined): string {
-  return scope ? ACTION_SCOPE_META[scope].badgeClass : "border-line/80 bg-raised/85 text-fg-2";
+  return scope ? ACTION_SCOPE_META[scope].badgeClass : SCOPE_TEXT_CLASS;
 }
 
 export function actionScopeLabel(scope: ActionScope, korean: boolean): string {
@@ -175,17 +177,24 @@ export function matchPredictableActionEntry(
   return matchByShortcut(input.shortcut);
 }
 
+/** 재생을 켜고 끄는 토글(장면 자동 재생·미리 듣기 등). */
+const PLAYBACK_CONTROL_PATTERN = /재생|autoplay|\bplay(?:back|ing)?\b/iu;
+
 function resolveAriaStateFallback(
   target: HTMLElement,
   korean: boolean,
   isNavigationLink: boolean,
 ): Readonly<{ description?: string; scope?: ActionScope }> {
   const pressed = target.getAttribute("aria-pressed");
-  if (pressed === "true") return { description: korean ? "지금 선택돼 있어요. 누르면 해제해요." : "Selected. Activate to turn it off." };
-  if (pressed === "false") return { description: korean ? "누르면 선택해요." : "Activate to select." };
+  // 눌린 상태는 지금 사실 한 마디와 누르면 일어날 일로 말한다. 재생 단추는 켜짐·꺼짐 대신 재생·멈춤으로.
+  const playback = PLAYBACK_CONTROL_PATTERN.test(`${target.getAttribute("aria-label") ?? ""} ${target.getAttribute("title") ?? ""}`);
+  if (playback && pressed === "true") return { description: korean ? "재생 중 · 누르면 멈춰요" : "Playing · press to pause" };
+  if (playback && pressed === "false") return { description: korean ? "멈춤 · 누르면 재생해요" : "Paused · press to play" };
+  if (pressed === "true") return { description: korean ? "켜짐 · 누르면 꺼요" : "On · press to turn off" };
+  if (pressed === "false") return { description: korean ? "꺼짐 · 누르면 켜요" : "Off · press to turn on" };
   const checked = target.getAttribute("aria-checked");
-  if (checked === "true") return { description: korean ? "지금 켜져 있어요. 누르면 꺼져요." : "On. Activate to turn it off." };
-  if (checked === "false") return { description: korean ? "지금 꺼져 있어요. 누르면 켜져요." : "Off. Activate to turn it on." };
+  if (checked === "true") return { description: korean ? "켜짐 · 누르면 꺼요" : "On · press to turn off" };
+  if (checked === "false") return { description: korean ? "꺼짐 · 누르면 켜요" : "Off · press to turn on" };
   const expanded = target.getAttribute("aria-expanded");
   if (!isNavigationLink && expanded === "true") {
     return { description: korean ? "지금 열려 있어요. 누르면 닫혀요." : "Open. Activate to close.", scope: "panel" };

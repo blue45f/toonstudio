@@ -35,10 +35,12 @@ async function requireResponse(response: Response): Promise<Response> {
 }
 
 export function communityFileMetadata(file: File) {
-  const contentType = communityAttachmentTypeForName(file.name);
-  const parsed = CommunityAttachmentFileSchema.safeParse({ fileName: file.name, contentType, byteLength: file.size });
-  if (!parsed.success) throw new Error(bi("파일 이름, 형식과 크기를 확인해 주세요. PDF·TXT·MD·MP4·WebM 파일을 지원해요.",
-    "Check the file name, type and size. PDF, TXT, MD, MP4 and WebM are supported."));
+  // 자막은 MIME 허용 목록을 늘리지 않고 기존 UTF-8 문서로 전송한다. 원본 바이트는 그대로 둔다.
+  const fileName = /\.vtt$/iu.test(file.name) ? file.name + ".txt" : file.name;
+  const contentType = communityAttachmentTypeForName(fileName);
+  const parsed = CommunityAttachmentFileSchema.safeParse({ fileName, contentType, byteLength: file.size });
+  if (!parsed.success) throw new Error(bi("파일 이름, 형식과 크기를 확인해 주세요. PDF·TXT·MD·VTT·MP4·WebM 파일을 지원해요.",
+    "Check the file name, type and size. PDF, TXT, MD, VTT, MP4 and WebM are supported."));
   return parsed.data;
 }
 

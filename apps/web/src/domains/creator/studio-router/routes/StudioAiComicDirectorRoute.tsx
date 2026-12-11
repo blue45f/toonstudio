@@ -47,6 +47,7 @@ import { STUDIO_EASE, STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../../studi
 import type { StudioCompositionRouteResolution } from "../studio-route-manifest";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../../ai/studio-comic-auth-scope";
 import { creatorSub2StatusText } from "../../status-i18n/studio-creator-sub2-status-i18n-r3c13b";
@@ -178,6 +179,7 @@ function DirectorDeviceSession({ resolution }: StudioAiComicDirectorRouteProps) 
 
 function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProps & { draft: StudioDirectorDraftSync }): ReactElement {
   const t = useT();
+  const bt = useBilingual("StudioAiComicDirectorRoute");
   const worldLibrary = useStudioComicWorldLibrary();
   const actorId = useApp(state => state.userId);
   const deriving = useRef(false);
@@ -720,6 +722,10 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                   className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent"
                 >
                   컷 연출 작업면 열기 <ChevronRight size={13} aria-hidden />
+                </button>
+                <button type="button" disabled={scopeRejected || networkBusy} onClick={() => patchSession({ stage: "brief" })}
+                  className={cn("ml-2 mt-4 min-h-11 rounded-lg border border-line bg-card px-4 text-xs font-semibold disabled:opacity-50", STUDIO_FOCUS_RING)}>
+                  {bt("대본으로 돌아가기", "Back to script")}
                 </button>
                 <StudioComicWorldSceneList scenes={session.scenes} library={worldLibrary.state} selection={studioComicWorldSelectionForSession(actorId, session)} disabled={scopeRejected || networkBusy || !worldLibrary.state.ready}
                   onChange={async (index, issued, patch) => {

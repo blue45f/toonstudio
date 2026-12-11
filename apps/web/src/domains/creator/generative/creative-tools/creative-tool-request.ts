@@ -23,6 +23,13 @@ export function prepareCreativeToolRequest(input: {
     if (!input.mask) throw new Error("바꿀 부분을 마스크에 그려 주세요.");
     ordered.push({ ...input.mask, role: "mask" });
   }
+  if (operation === "video-inpaint") {
+    if (input.mask) {
+      if (input.mask.kind !== "video" || ordered.length !== 1 || ordered[0]?.kind !== "video") throw new Error("원본 영상 하나와 직접 만든 영상 마스크를 선택해 주세요. 업로드한 마스크와 함께 사용할 수 없어요.");
+      ordered.push({ ...input.mask, role: "mask" });
+    }
+    if (ordered.length !== 2 || ordered.some((reference) => reference.kind !== "video")) throw new Error("원본 영상과 같은 크기·길이의 영상 마스크를 만들거나 추가해 주세요.");
+  }
   return {
     operation,
     prompt: operation === "image-remove-background" || operation === "video-lipsync" || operation === "visual-prompt" ? "" : creativeToolPrompt(tool, input.prompt.trim()),

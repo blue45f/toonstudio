@@ -79,13 +79,26 @@ describe("EventCard", () => {
     renderCard(BETA_OPEN_EVENT);
     expect(
       screen.getByRole("heading", {
-        name: "지금 가입하면, 최대 1년 동안 전부 무료.",
+        name: "지금 가입하면 6개월 무료, 작품을 공개하면 1년까지.",
       }),
     ).toBeTruthy();
     expect(screen.getByText("진행 중")).toBeTruthy();
     const link = document.querySelector('a[href="/events/beta-open"]');
     expect(link).not.toBeNull();
     expect(screen.getByText("이벤트 보기")).toBeTruthy();
+  });
+
+  it("요약은 제목 바로 밑에서 제목의 숫자를 되풀이하지 않고, 제목에 없는 조건만 짧게 말한다", () => {
+    renderCard(BETA_OPEN_EVENT);
+    const summary = screen.getByText(BETA_OPEN_EVENT.summary.ko);
+    const text = summary.textContent ?? "";
+    expect(text, "제목이 말한 6개월·1년을 요약에서 다시 풀지 않는다").not.toMatch(/6개월|1년/u);
+    expect(text).toContain("30일");
+    expect(text).toContain("합산하지 않");
+    expect(text).toContain("공정 사용 한도");
+    expect(text, "카탈로그 정의('대상 서비스')와 다른 '전부 무료'를 쓰지 않는다").not.toContain("전부 무료");
+    expect([...text].length, "요약은 예전(106자)보다 길어지지 않는다").toBeLessThanOrEqual(106);
+    expect(BETA_OPEN_EVENT.summary.en).not.toMatch(/6 months|a year|every/iu);
   });
 
   it("endsAt이 없으면 카운트다운 배지 대신 종료일 미정 안내를 보여준다", () => {

@@ -90,7 +90,7 @@ export function StudioInspectorAsideShell({
   const inspectorDockSide = useStudioInspectorDockSide();
   const {
     activeImageRasterPolicy, activateCanvasTool, applyBgPreset, applyMagicResizePreset, applyPageGrade,
-    applyPaperTintBackground, bg, bgGrad, canvasControlsDisabled, canvasFlipH, canvasH, canvasRotation,
+    applyPaperTintBackground, bg, bgGrad, canvasControlsDisabled, canvasFlipH, canvasH, canvasW = CANVAS_W, canvasRotation,
     changeInspectorLayout, commit, currentPageId, currentTemplate, description, disarmAllPixelTools, drawMode,
     effScale, elements, ensureWebtoonGuidesLoaded, gridSize, groups, handleLayerNavigatorAction,
     inspectorContentMode, inspectorDrawing, inspectorInteractionPolicy, inspectorLayout, inspectorTransientState,
@@ -191,10 +191,10 @@ export function StudioInspectorAsideShell({
           inert={isMobile && mobileSheet !== "props" ? true : undefined}
           className={cn(
             "flex min-h-0 flex-col gap-2 overscroll-contain [scrollbar-gutter:stable]",
-            "fixed inset-x-0 bottom-0 z-[60] overflow-y-auto rounded-t-3xl border border-line bg-panel p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-[transform,height,max-height] duration-300 ease-out motion-reduce:transition-none",
+            "fixed inset-x-0 bottom-0 z-[60] overflow-y-auto rounded-t-3xl border border-line bg-panel p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-[transform,height,max-height] ease-[var(--ease-drawer)] motion-reduce:transition-none [:root[data-input-modality=keyboard]_&]:transition-none",
             "lg:static lg:z-auto lg:max-h-none lg:min-h-0 lg:flex-none lg:self-stretch lg:overflow-y-auto lg:rounded-none lg:border lg:border-y-0 lg:border-line lg:bg-panel/50 lg:p-2 lg:shadow-none lg:transition-none lg:translate-y-0",
             inspectorDockSide === "left" ? "lg:border-l-0" : "lg:border-r-0",
-            mobileSheet === "props" ? "translate-y-0" : "translate-y-full",
+            mobileSheet === "props" ? "translate-y-0 duration-300" : "translate-y-full duration-200",
             desktopDetached && "lg:h-full lg:w-full lg:flex-1 lg:self-auto lg:border-0 lg:bg-transparent lg:p-0",
             !visibleRightPanelOpen && "lg:hidden",
             inspectorDrawing &&
@@ -409,7 +409,7 @@ export function StudioInspectorAsideShell({
           <StudioInspectorCanvasControls
             background={bg}
             backgroundGradient={bgGrad}
-            canvasHeight={canvasH}
+            canvasHeight={canvasH} canvasWidth={canvasW}
             controlsDisabled={canvasControlsDisabled}
             controlsDisabledReason={inspectorInteractionPolicy.page.reason}
             gridSize={gridSize}
@@ -440,7 +440,7 @@ export function StudioInspectorAsideShell({
                 {
                   id: uid(),
                   type,
-                  pos: pos ?? (type === "v" ? CANVAS_W / 2 : canvasH / 2),
+                  pos: pos ?? (type === "v" ? canvasW / 2 : canvasH / 2),
                 },
               ])
             )}
@@ -656,7 +656,7 @@ export function StudioInspectorAsideShell({
                       onBatchExportPlan={(plan) => void model.onBatchExportLayerComps?.(plan)}
                       onApplyLayerTemplate={(inst, tpl) => {
                         setSharedDocumentNotice(null);
-                        const nextEls = buildPageElementsFromInstantiatedTemplate(inst, { width: CANVAS_W, height: canvasH });
+                        const nextEls = buildPageElementsFromInstantiatedTemplate(inst, { width: canvasW, height: canvasH });
                         commit([...elements, ...nextEls], { groups: [...groups, ...inst.groups] });
                         model.announceDrawingShortcut(`${tpl.name} (${inst.layers.length})`);
                       }}
@@ -696,7 +696,7 @@ export function StudioInspectorAsideShell({
                 onKeyDown={onMinimapKeyDown}
                 style={{
                   width: "120px",
-                  height: `${Math.round(120 * (canvasH / CANVAS_W))}px`,
+                  height: `${Math.round(120 * (canvasH / canvasW))}px`,
                   background: bgGrad ? `linear-gradient(${bgGrad[0]}, ${bgGrad[1]})` : bg,
                   position: "relative",
                   cursor: "pointer",
@@ -710,9 +710,9 @@ export function StudioInspectorAsideShell({
                   ? elements.map((el) => {
                   if (isEffectivelyHidden(el, groups) || localHiddenElementIds.has(el.id)) return null;
                   const bounds = elBounds(el);
-                  const pctX = (bounds.x / CANVAS_W) * 100;
+                  const pctX = (bounds.x / canvasW) * 100;
                   const pctY = (bounds.y / canvasH) * 100;
-                  const pctW = (bounds.w / CANVAS_W) * 100;
+                  const pctW = (bounds.w / canvasW) * 100;
                   const pctH = (bounds.h / canvasH) * 100;
 
                   // 디자인 토큰만 사용(스톡 Tailwind 팔레트 금지) — 레이어 패널의 색 의미와 정렬.
@@ -741,7 +741,7 @@ export function StudioInspectorAsideShell({
                     전용 리프로 분리했다(이 박스만 다시 그려지고 인스펙터 렌더는 없다). */}
                 <StudioMinimapViewportBox
                   store={scrollViewportStore}
-                  canvasHeight={canvasH}
+                  canvasHeight={canvasH} canvasWidth={canvasW}
                   effScale={effScale}
                   canvasFlipH={canvasFlipH}
                   canvasRotation={canvasRotation}

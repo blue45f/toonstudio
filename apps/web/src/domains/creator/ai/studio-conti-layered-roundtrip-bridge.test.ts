@@ -66,6 +66,35 @@ describe("studio-conti-layered-roundtrip-bridge (04 콘티 → 2D 레이어 작�
     unsubB();
   });
 
+  it("작품별 전달은 기본 원고와 다른 작품의 구독·읽기·삭제에 영향을 주지 않는다", () => {
+    const actorId = "creator-a";
+    const input = { actorId, targetStage: "lineart" as const, sceneNumber: 1, cutId: "cut", dataUrl: VALID_PNG_DATA_URL };
+    const base = stageContiForLayeredStage(input);
+    const onA = vi.fn();
+    const onB = vi.fn();
+    const stopA = subscribeContiForLayeredStage(actorId, onA, "project-a");
+    const stopB = subscribeContiForLayeredStage(actorId, onB, "project-b");
+    try {
+      const a = stageContiForLayeredStage({ ...input, documentId: "project-a" });
+      expect(onA).toHaveBeenCalledWith(a);
+      expect(onB).not.toHaveBeenCalled();
+      expect(readStagedContiForLayeredStage("creator-b", "project-a")).toBeNull();
+      expect(readStagedContiForLayeredStage(actorId, "project-b")).toBeNull();
+      clearStagedContiForLayeredStage(actorId, "project-b");
+      expect(onB).toHaveBeenCalledWith(null);
+      expect(readStagedContiForLayeredStage(actorId, "project-a")).toEqual(a);
+      clearStagedContiForLayeredStage(actorId, "project-a");
+      expect(onA).toHaveBeenLastCalledWith(null);
+      expect(readStagedContiForLayeredStage(actorId, "project-a")).toBeNull();
+      expect(readStagedContiForLayeredStage(actorId, "local-layered-document")).toEqual(base);
+      expect(readStagedContiForLayeredStage(actorId)).toEqual(base);
+    } finally {
+      stopA();
+      stopB();
+      clearStagedContiForLayeredStage(actorId, "project-a");
+    }
+  });
+
   it("손상된 Base64와 변조된 sessionStorage 레코드를 차단한다", () => {
     expect(() =>
       stageContiForLayeredStage({
