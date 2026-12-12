@@ -169,13 +169,20 @@ export function StudioKonvaTextNode({
         studioElementId={el.id}
         key={el.id}
         ref={innerRef}
-        x={shapeLayout.originX}
-        y={shapeLayout.originY - studioTextRaisedPx(el)}
         rotation={el.rotation}
         opacity={el.opacity ?? 1}
         {...toKonvaSkewAttrs(el)}
         {...interactionProps}
-        draggable={false}
+        draggable={draggable}
+        x={shapeLayout.originX + (el.flowShiftX ?? 0)}
+        y={shapeLayout.originY - studioTextRaisedPx(el) + (el.flowShiftY ?? 0)}
+        onDragEnd={(event) => {
+          onPatch(el.id, {
+            flowShiftX: event.target.x() - shapeLayout.originX,
+            flowShiftY: event.target.y() - (shapeLayout.originY - studioTextRaisedPx(el)),
+          });
+          onInteractionEnd();
+        }}
       >
         {shapeLayout.lines.map((line, index) => {
           const x = line.x - shapeLayout.originX;

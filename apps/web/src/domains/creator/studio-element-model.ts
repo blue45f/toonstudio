@@ -320,6 +320,9 @@ export interface TextEl {
   flowInsideTriangle?: boolean;
   /** 닫힌 도형 안에 글자를 흘릴 때 그 도형의 id. */
   flowShapeId?: string;
+  /** 도형에 묶인 글을 끌어 옮긴 거리. 없으면 도형 테두리에 붙인다. */
+  flowShiftX?: number;
+  flowShiftY?: number;
   /** 기준선 이동(px). 양수는 글자를 위로, 음수는 아래로. 0이면 생략한다. */
   baselineShift?: number;
   /** 글자 크기에 맞춘 기준. 없으면 알파벳 기준이다. */

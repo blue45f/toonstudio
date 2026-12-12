@@ -541,9 +541,8 @@ export function bindStudioCuttoonStagePointersFreehand(
         );
       }
       const guideSnapped = snapPerspectivePenPoint(perspectiveGuideSnapRef.current, {
-        x: targetX,
-        y: targetY,
-      });
+        x: targetX, y: targetY,
+      }, pointerSample.altKey ? "alt" : pointerSample.ctrlKey && pointerSample.shiftKey ? "ctrl-shift" : pointerSample.ctrlKey || pointerSample.metaKey ? "ctrl" : "none");
       perspectiveGuideSnapRef.current = guideSnapped.session;
       targetX = guideSnapped.point.x;
       targetY = guideSnapped.point.y;
