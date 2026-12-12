@@ -1,5 +1,5 @@
 /**
- * 로컬 Vite에서 원본 VRM의 포즈·표정 격자를 한 모델씩 촬영한다. 기본 실행은 검증만 한다.
+ * 로컬 Vite에서 원본 VRM의 포즈·표정, 손 또는 헤어 격자를 한 모델씩 촬영한다. 기본 실행은 검증만 한다.
  * pnpm exec tsx scripts/generate-character-performance-gallery.mts http://127.0.0.1:5199 --model sample-vrm --write
  */
 import assert from "node:assert/strict";
@@ -9,8 +9,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import react from "@vitejs/plugin-react";
 import { chromium } from "playwright";
 
+import { CHARACTER_HAIR_SHEETS } from "../apps/web/src/domains/creator/character-shaper/character-hair-sheets";
 import {
   CHARACTER_PERFORMANCE_SHEETS,
   characterPerformanceStem,
@@ -18,12 +20,13 @@ import {
 import { listCharacterSlotEntries } from "../apps/web/src/domains/creator/character-shaper/character-shaper-catalog";
 import { SAMPLE_VRM_ENTRIES, SAMPLE_VRM_ID, selectableSampleVrmUrl } from "../apps/web/src/domains/creator/vrm/vrm-library";
 
+import type { renderCharacterHairGallery } from "../apps/web/tools/browser-harnesses/character-hair-gallery";
 import type { renderCharacterPerformanceGallery } from "../apps/web/tools/browser-harnesses/character-performance-gallery";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const publicRoot = resolve(root, "apps/web/public");
 const output = resolve(publicRoot, "assets/3d/characters/thumbnails/performance");
-const usage = "pnpm exec tsx scripts/generate-character-performance-gallery.mts http://127.0.0.1:5199 --model sample-vrm [--hands] [--write] [--json]";
+const usage = "pnpm exec tsx scripts/generate-character-performance-gallery.mts http://127.0.0.1:5199 --model sample-vrm [--hands | --hair] [--write] [--json]";
 const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 
 // public/vrm/LICENSES.md와 배포 파일을 대조한 원본만 허용한다. 교체 시 출처·이용조건부터 다시 확인한다.
@@ -48,9 +51,12 @@ const approvedSources = new Map([
   ["ts-vrm-hero-v1-romance-male", "da0fda1a3eda886e85cb1e3ef9c4911f36b1e15cbe3242bbd8e6425ea0cb83b7"],
 ]);
 
-type CaptureWindow = Window & { capturePerformance?: typeof renderCharacterPerformanceGallery };
+type CaptureWindow = Window & {
+  capturePerformance?: (url: string, hands: boolean) =>
+    ReturnType<typeof renderCharacterPerformanceGallery> | ReturnType<typeof renderCharacterHairGallery>;
+};
 
-async function capture(origin: string, url: string, source: Buffer, hands: boolean) {
+async function capture(origin: string, url: string, source: Buffer, hands: boolean, hair: boolean) {
   const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ?? process.env.PLAYWRIGHT_EXECUTABLE_PATH,
     args: ["--enable-unsafe-swiftshader"],
@@ -58,6 +64,10 @@ async function capture(origin: string, url: string, source: Buffer, hands: boole
   try {
     const page = await browser.newPage({ serviceWorkers: "block" });
     const entry = origin + "/__character-performance-gallery";
+    const harness = hair
+      ? `${react.preambleCode.replace("__BASE__", "/")}
+        const { renderCharacterHairGallery: capture } = await import("/tools/browser-harnesses/character-hair-gallery.tsx");`
+      : 'import { renderCharacterPerformanceGallery as capture } from "/tools/browser-harnesses/character-performance-gallery.ts";';
     let errors = 0;
     let reads = 0;
     page.on("pageerror", () => { errors++; });
@@ -69,8 +79,8 @@ async function capture(origin: string, url: string, source: Buffer, hands: boole
       if (request.href === entry) return route.fulfill({
         contentType: "text/html",
         body: `<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><script type="module">
-          import { renderCharacterPerformanceGallery } from "/tools/browser-harnesses/character-performance-gallery.ts";
-          window.capturePerformance = renderCharacterPerformanceGallery;
+          ${harness}
+          window.capturePerformance = capture;
         </script>`,
       });
       // 디스크에서 해시를 확인한 바로 그 바이트만 제공한다. VRM의 외부 모델 요청은 허용하지 않는다.
@@ -113,6 +123,7 @@ async function main() {
     options: {
       model: { type: "string", default: SAMPLE_VRM_ID },
       hands: { type: "boolean" },
+      hair: { type: "boolean" },
       write: { type: "boolean" },
       "dry-run": { type: "boolean" },
       json: { type: "boolean" },
@@ -122,6 +133,7 @@ async function main() {
   assert.ok(positionals.length === 1 && /^http:\/\/(?:127\.0\.0\.1|localhost):\d{1,5}\/?$/u.test(address),
     "실행 중인 로컬 Vite 주소 한 개를 지정하세요.");
   assert.ok(!(values.write && values["dry-run"]), "저장과 읽기 전용 검증 중 하나만 선택하세요.");
+  assert.ok(!(values.hands && values.hair), "손 또는 헤어 한 종류만 선택하세요.");
   const { origin } = new URL(address);
   const id = values.model;
   const url = selectableSampleVrmUrl(id);
@@ -132,14 +144,20 @@ async function main() {
   assert.ok(sha256(source) === approved, "캐릭터 원본이 변경됐습니다. 이용 조건과 파일 해시를 다시 확인하세요.");
   const stem = characterPerformanceStem(id);
   assert.ok(stem, "작업실에서 승인한 모델과 촬영 대상이 다릅니다.");
-  const gallery = await capture(origin, url, source, Boolean(values.hands));
-  assert.deepEqual(gallery.map(sheet => sheet.kind), values.hands ? ["hand-left", "hand-right"] : ["pose", "expression"]);
+  const gallery = await capture(origin, url, source, Boolean(values.hands), Boolean(values.hair));
+  const expected = values.hair ? Object.keys(CHARACTER_HAIR_SHEETS)
+    : values.hands ? ["hand-left", "hand-right"] : ["pose", "expression"];
+  assert.deepEqual(gallery.map(sheet => sheet.kind), expected);
   const files = gallery.map(({ kind, webp, cells, width, height, columns, rows }) => {
-    const slot = kind === "hand-left" || kind === "hand-right" ? "hand-pose" : kind;
+    const slot = kind === "hand-left" || kind === "hand-right" ? "hand-pose"
+      : kind === "expression" || kind === "pose" ? kind : "hair";
     const name = `${stem}-${kind}.webp`;
     assert.deepEqual(cells.map((cell) => cell.id), listCharacterSlotEntries(slot).map((entry) => entry.id),
       "작업실과 촬영기의 카드 순서가 다릅니다. 현재 작업본의 Vite를 다시 실행하세요.");
-    const spec = CHARACTER_PERFORMANCE_SHEETS[kind];
+    const spec = { ...CHARACTER_PERFORMANCE_SHEETS, ...CHARACTER_HAIR_SHEETS }[kind];
+    assert.equal(width, 160 * spec.columns);
+    assert.equal(height, 200 * spec.rows);
+    assert.ok(webp.startsWith("data:image/webp;base64,"), "촬영 결과가 WebP 형식이 아닙니다.");
     assert.deepEqual({ columns, rows, ids: cells.map((cell) => cell.id) }, spec,
       "카드 구성이 달라졌습니다. 촬영 순서와 모든 모델의 미리보기를 함께 갱신하세요.");
     const bytes = Buffer.from(webp.slice(webp.indexOf(",") + 1), "base64");
