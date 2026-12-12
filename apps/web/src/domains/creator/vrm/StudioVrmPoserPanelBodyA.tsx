@@ -1,4 +1,5 @@
 import { StudioVrmStorageNotice } from "../storage-feedback/StudioDeviceStorageMessage";
+import { StudioVrmPoseSave } from "./StudioVrmPoseSave";
 import { StudioVrmPoseClipboard } from "./StudioVrmPoseClipboard";
 import { StudioVrmPaintMaterialControls } from "./StudioVrmPaintMaterialControls";
 import { frozenStatus4Text } from "../studio-frozen4-status-i18n";
@@ -590,14 +591,9 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                     >
                       <FlipHorizontal2 size={11} aria-hidden /> 반전
                     </button>
-                    <button
-                      type="button"
-                      disabled={!vrm || vrmCreativeReadOnly}
-                      onClick={handleSavePose}
-                      className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft/40 px-2 py-1 text-xs font-bold text-accent hover:bg-accent-soft disabled:opacity-45"
-                    >
-                      <Compass size={11} /> 저장
-                    </button>
+                    <StudioVrmPoseSave key={activeModelId} count={savedPoses.length} label="저장"
+                      disabled={!vrm || vrmCreativeReadOnly || poseMaterialRuntimeDisabled || status !== "ready" || vrmCreativePersistenceStatus === "saving"}
+                      onSave={handleSavePose} />
                   </div>
                 </div>
 

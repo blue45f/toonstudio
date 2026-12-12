@@ -84,6 +84,34 @@ function fixture({ preserve = false, locked = [], pinned = false }: {
 }
 
 describe("내 포즈와 포즈 클립보드", () => {
+  it("이름을 붙여 저장한 자세에는 각 손의 관절과 몸, 표정이 포함된다", async () => {
+    const { h, hook } = fixture();
+    const persist = vi.fn(async () => undefined);
+    const poses: { current: CustomPose[] } = { current: [] };
+    const tail = { current: Promise.resolve() };
+    Object.assign(h, {
+      savedPosesRef: poses, savedPoses: [], setSavedPoses: vi.fn(),
+      creativeRepository: { saveCustomPoses: persist },
+      vrmCreativeMountedRef: { current: true }, vrmCreativeMutationGenerationRef: { current: 0 },
+      vrmCreativeMutationTailRef: tail, vrmCreativeDirtyAuthoritiesRef: { current: new Set() },
+      setVrmCreativePersistenceStatus: vi.fn(), setVrmCreativePersistenceMessage: vi.fn(),
+    });
+    hook.rerender();
+    expect(h.handleSavePose("  ")).toBe(false);
+    expect(h.handleSavePose("앉기".repeat(41))).toBe(false);
+    expect(poses.current).toHaveLength(0);
+    expect(h.handleSavePose("  쉬는   중  ")).toBe(true);
+    await tail.current;
+    expect(poses.current).toEqual([expect.objectContaining({
+      label: "쉬는 중", bones: saved.bones, yOffset: saved.yOffset, expressionWeights: saved.expressionWeights,
+    })]);
+    expect(persist).toHaveBeenCalledWith(poses.current);
+    expect(h.setVrmCreativePersistenceStatus).toHaveBeenLastCalledWith("sqlite");
+    h.vrmRef.current = null;
+    expect(h.handleSavePose("이전 모델")).toBe(false);
+    expect(persist).toHaveBeenCalledOnce();
+  });
+
   it("양손 30개 관절과 몸, 표정, 이동을 한 번에 붙여넣고 한 단계로 되돌리거나 다시 적용한다", async () => {
     const { before, h, history, clipboard, vrm } = fixture();
     await h.handleCopyPose();

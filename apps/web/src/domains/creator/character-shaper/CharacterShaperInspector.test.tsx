@@ -509,7 +509,9 @@ describe("CharacterShaperInspector per slot", () => {
     expect(h.handleResetActivePose).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "현재 포즈 저장" }));
+    fireEvent.click(screen.getByRole("button", { name: "이 이름으로 저장" }));
     expect(h.handleSavePose).toHaveBeenCalledTimes(1);
+    expect(h.handleSavePose).toHaveBeenCalledWith("내 포즈 1");
 
     fireEvent.change(screen.getByRole("slider", { name: "몸 방향" }), { target: { value: "30" } });
     expect(h.handleBodyRotationChange).toHaveBeenCalledTimes(1);

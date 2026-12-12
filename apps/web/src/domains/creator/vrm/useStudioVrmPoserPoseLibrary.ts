@@ -24,6 +24,7 @@ import {
   applyStudioVrmCostumeState,
   collectStudioVrmCostumeMeshes,
 } from "./studio-vrm-costume-runtime";
+import { normalizeStudioVrmPoseName } from "./studio-vrm-pose-name";
 import {
   parseStudioVrmCustomPoseImport,
   serializeStudioVrmCustomPoseLibrary,
@@ -254,14 +255,12 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     };
   }
 
-  function handleSavePose() {
-    if (broadcastPreviewActive || vrmCreativeReadOnly) return;
-    const label = globalThis.prompt("포즈 이름을 입력해 주세요:", `마이 포즈 ${savedPoses.length + 1}`);
-    if (!label) return;
-    const canonicalLabel = label.normalize("NFKC").trim().replace(/\s+/gu, " ");
+  function handleSavePose(label: string): boolean {
+    if (!open || status !== "ready" || !vrm || vrm !== vrmRef.current || broadcastPreviewActive || vrmCreativeReadOnly) return false;
+    const canonicalLabel = normalizeStudioVrmPoseName(label);
     if (!canonicalLabel || canonicalLabel.length > STUDIO_VRM_CUSTOM_POSE_MAX_LABEL_LENGTH) {
       notify?.(t("studio.vrmPoser.notice.savePoseNameTooLong", { maxLength: STUDIO_VRM_CUSTOM_POSE_MAX_LABEL_LENGTH }, `포즈 이름은 ${STUDIO_VRM_CUSTOM_POSE_MAX_LABEL_LENGTH}자 이하여야 해요.`), "error");
-      return;
+      return false;
     }
     const newPose: CustomPose = {
       id: `custom-${Date.now()}`,
@@ -273,7 +272,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
       serializeStudioVrmCustomPoseLibrary(next);
     } catch (caughtError) {
       notify?.(caughtError instanceof Error ? caughtError.message : t("studio.vrmPoser.notice.savePoseLimitExceeded", "포즈 저장 한도를 초과했어요."), "error");
-      return;
+      return false;
     }
     replaceSavedPoses(next);
     enqueueVrmCreativePersistence(
@@ -281,6 +280,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
       () => creativeRepository.saveCustomPoses(next),
       creatorStorageText("“{name}” 포즈를 이 기기에 저장했어요.", "Saved pose “{name}” on this device.", { name: canonicalLabel }),
     );
+    return true;
   }
 
   function handleDeletePose(id: string, e: ReactMouseEvent<HTMLButtonElement>) {

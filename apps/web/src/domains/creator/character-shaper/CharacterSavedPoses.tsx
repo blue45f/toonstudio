@@ -1,9 +1,11 @@
-import { BookmarkPlus, Search } from "lucide-react";
-import { useId, useState } from "react";
+import { Search } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { isStudioPoseScope, STUDIO_POSE_SCOPES, studioHumanoidBonesForScope } from "../studio-humanoid-bones";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { StudioVrmPoseSave } from "../vrm/StudioVrmPoseSave";
 import { filterStudioVrmPosesByQuery } from "../vrm/studio-vrm-poser-ux";
+import { pushCharacterShaperKeyLayer } from "./character-shaper-ui-model";
 import { InspectorToggleRow } from "./CharacterShaperInspectorParts";
 import { canUseCharacterSavedPose, isCurrentSavedPose } from "./character-saved-pose";
 
@@ -42,6 +44,19 @@ function SavedPoseList({ h, locked, poses }: Props & { readonly poses: readonly 
   const select: ((pose: CustomPose, scope: StudioPoseScope) => boolean) | undefined = h.handleCustomPoseSelect;
   const disabled = locked || (!apply && !select);
   const updateQuery = (value: string) => { setNotice(null); setLimit(pageSize); setQuery(value); };
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!query) return;
+    return pushCharacterShaperKeyLayer(event => {
+      if (event.key !== "Escape" || event.target !== search.current) return false;
+      event.stopImmediatePropagation();
+      if (!event.isComposing) {
+        event.preventDefault();
+        setNotice(null); setLimit(pageSize); setQuery("");
+      }
+      return true;
+    }, window);
+  }, [query]);
   const choose = (pose: CustomPose) => {
     if (disabled || !canUseCharacterSavedPose(h)) return;
     const label = `${pose.label} · ${labels[scope]}`;
@@ -70,12 +85,9 @@ function SavedPoseList({ h, locked, poses }: Props & { readonly poses: readonly 
   return <>
     <label className="relative block min-w-0">
       <Search size={15} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-2" />
-      <input type="search" value={query} placeholder={bt("이름으로 찾기", "Find by name")}
+      <input ref={search} type="search" value={query} placeholder={bt("이름으로 찾기", "Find by name")}
         aria-label={bt("내 포즈 검색", "Search my poses")} disabled={locked}
-        className={cn(control, "w-full pl-9")} onChange={event => updateQuery(event.currentTarget.value)}
-        onKeyDown={event => {
-          if (event.key === "Escape" && query) { event.preventDefault(); event.stopPropagation(); updateQuery(""); }
-        }} />
+        className={cn(control, "w-full pl-9")} onChange={event => updateQuery(event.currentTarget.value)} />
     </label>
     <label className="flex min-w-0 items-center gap-2 font-semibold">
       <span className="shrink-0">{bt("적용 부위", "Apply to")}</span>
@@ -134,11 +146,9 @@ export function CharacterSavedPoses({ h, locked }: Props) {
   return <section aria-labelledby={id} className="grid min-w-0 grid-cols-1 gap-2 border-t border-line/65 pt-3 text-xs leading-relaxed text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]">
     <div className="flex flex-wrap items-center justify-between gap-1.5">
       <h4 id={id} className="font-bold text-fg">{bt("내 포즈", "My poses")}{!unreadable && ` (${poses.length})`}</h4>
-      <button type="button" className={button} disabled={disabled || saving || typeof h.handleSavePose !== "function"}
-        onClick={() => { if (!locked && canUseCharacterSavedPose(h) && !saving) h.handleSavePose(); }}>
-        <BookmarkPlus size={15} aria-hidden />
-        {bt("현재 포즈 저장", "Save current pose")}
-      </button>
+      <StudioVrmPoseSave key={h.activeModelId} count={poses.length} label={bt("현재 포즈 저장", "Save current pose")}
+        disabled={disabled || saving || typeof h.handleSavePose !== "function"}
+        onSave={(name) => !locked && canUseCharacterSavedPose(h) && !saving && h.handleSavePose(name) === true} />
     </div>
     {status === "hydrating" ? <p role="status">{bt("내 포즈를 불러오는 중이에요.", "Loading your poses…")}</p>
       : status === "read-error" ? <p role="alert" className="text-bad">{bt("포즈를 불러오지 못했어요. 저장 공간을 확인하고 작업실을 다시 열어 주세요.", "Could not load poses. Check device storage and reopen the studio.")}</p>

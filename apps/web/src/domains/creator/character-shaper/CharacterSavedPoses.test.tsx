@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../vrm/studio-vrm-pose-translations";
+import { pushCharacterShaperKeyLayer } from "./character-shaper-ui-model";
 import { CharacterSavedPoses } from "./CharacterSavedPoses";
 
 import type { CustomPose } from "../vrm/StudioVrmPoserTypes";
@@ -19,7 +20,7 @@ function pose(id: string): CustomPose {
 
 function host() {
   return {
-    status: "ready", vrmCreativePersistenceStatus: "sqlite", handleSavePose: vi.fn(), handleCustomPoseSelect: vi.fn(),
+    status: "ready", vrmCreativePersistenceStatus: "sqlite", handleSavePose: vi.fn(() => true), handleCustomPoseSelect: vi.fn(),
     openSavedPoseTools: vi.fn(), savedPoses: ["WAVE", "걸음", "시작", "중간", "마지막"].map(pose), setPreserveExpression: vi.fn(),
     applyCharacterSavedPose: vi.fn<ApplyCharacterSavedPose>(() => ({ ok: true, skipped: 0 })),
   };
@@ -48,6 +49,23 @@ describe("포즈 다듬기의 내 포즈 목록", () => {
     expect(h.savedPoses.map(item => item.label)).toEqual(["WAVE", "걸음", "시작", "중간", "마지막"]);
   });
 
+  it("작업실을 닫기 전에 이름 검색만 지우고 조합 중인 한글은 남긴다", () => {
+    const dismiss = vi.fn(() => true);
+    const pop = pushCharacterShaperKeyLayer(dismiss, window);
+    try {
+      render(<CharacterSavedPoses h={host()} locked={false} />);
+      const input = screen.getByRole("searchbox");
+      fireEvent.change(input, { target: { value: "걸음" } });
+      fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+      expect(input).toHaveProperty("value", "걸음");
+      fireEvent.keyDown(input, { key: "Escape" });
+      expect(input).toHaveProperty("value", "");
+      expect(dismiss).not.toHaveBeenCalled();
+      fireEvent.keyDown(input, { key: "Escape" });
+      expect(dismiss).toHaveBeenCalledOnce();
+    } finally { pop(); }
+  });
+
   it("검색 결과가 없을 때 지울 수 있고, 저장 후 새 목록에서 방금 저장한 자세를 찾는다", () => {
     const h = host();
     const view = render(<CharacterSavedPoses h={h} locked={false} />);
@@ -58,7 +76,11 @@ describe("포즈 다듬기의 내 포즈 목록", () => {
     expect(search).toHaveProperty("value", "");
     fireEvent.change(search, { target: { value: "걸음" } });
     fireEvent.click(screen.getByRole("button", { name: "현재 포즈 저장" }));
+    const name = screen.getByRole("textbox", { name: "포즈 이름" });
+    fireEvent.change(name, { target: { value: "  반가운  인사 " } });
+    fireEvent.click(screen.getByRole("button", { name: "이 이름으로 저장" }));
     expect(h.handleSavePose).toHaveBeenCalledOnce();
+    expect(h.handleSavePose).toHaveBeenCalledWith("반가운 인사");
     const next = { ...h, savedPoses: [...h.savedPoses, pose("반가운 인사")] };
     view.rerender(<CharacterSavedPoses h={next} locked={false} />);
     expect(screen.getByRole("searchbox")).toHaveProperty("value", "");
