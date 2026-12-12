@@ -132,13 +132,10 @@ describe("translation-in-progress marking (picker contract)", () => {
   it("marks locales under the completeness threshold, whatever side of the translated floor they sit on", () => {
     expect(isAppI18nTranslationInProgress("en")).toBe(false);
     expect(isAppI18nTranslationInProgress("ko")).toBe(false);
-    expect(isAppI18nTranslationInProgress("de")).toBe(false);
-    // All 75 published locales cleared the 0.9 completeness threshold as of G7 round 43 (2026-10-23).
-    expect(APP_I18N_LOCALE_TRANSLATED_RATIO.it).toBeGreaterThanOrEqual(
+    expect(APP_I18N_COMPLETENESS_IN_PROGRESS_THRESHOLD).toBe(0.9);
+    expect(APP_I18N_LOCALE_TRANSLATED_RATIO.ko).toBeGreaterThanOrEqual(
       APP_I18N_COMPLETENESS_IN_PROGRESS_THRESHOLD,
     );
-    expect(isAppI18nTranslationInProgress("it")).toBe(false);
-    // The flag is exactly "under the completeness threshold" for every published locale.
     for (const [locale, ratio] of Object.entries(APP_I18N_LOCALE_TRANSLATED_RATIO)) {
       expect(isAppI18nTranslationInProgress(locale), locale).toBe(
         ratio < APP_I18N_COMPLETENESS_IN_PROGRESS_THRESHOLD,
@@ -153,11 +150,13 @@ describe("translation-in-progress marking (picker contract)", () => {
     const options = getLanguageOptions("en");
     const byCode = new Map(options.map((option) => [option.code, option]));
 
-    expect(byCode.get("it")?.translationInProgress).toBe(false);
-    expect(byCode.get("it")?.completenessRatio).toBe(
-      APP_I18N_LOCALE_TRANSLATED_RATIO.it,
-    );
-    expect(byCode.get("de")?.translationInProgress).toBe(false);
+    for (const [locale, ratio] of Object.entries(APP_I18N_LOCALE_TRANSLATED_RATIO)) {
+      const option = byCode.get(locale);
+      expect(option?.completenessRatio, locale).toBe(ratio);
+      expect(option?.translationInProgress, locale).toBe(
+        ratio < APP_I18N_COMPLETENESS_IN_PROGRESS_THRESHOLD,
+      );
+    }
     expect(byCode.get("ko")?.translationInProgress).toBe(false);
     expect(byCode.get("en")?.translationInProgress).toBe(false);
     expect(byCode.get("cy")?.translationInProgress).toBe(true);

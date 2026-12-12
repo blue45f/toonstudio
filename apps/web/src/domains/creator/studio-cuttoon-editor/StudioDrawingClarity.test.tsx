@@ -253,6 +253,24 @@ describe("기본 그리기 화면의 세션 선택과 도구함", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("펜 선택 뒤 같은 패널을 다시 요청하면 제목에 초점을 맞추고 새로 누른 단추로 돌아간다", () => {
+    const value = session();
+    const view = render(tree(value));
+    const layers = screen.getByRole("button", { name: "레이어" });
+    const shortcut = screen.getByRole("button", { name: "속성 바로 열기" });
+    fireEvent.click(layers);
+    const heading = screen.getByRole("heading", { name: "레이어·속성" });
+    expect(document.activeElement).toBe(heading);
+    fireEvent.keyDown(heading, { key: "Tab" });
+    shortcut.focus();
+    view.rerender(tree(value));
+    expect(document.activeElement).toBe(shortcut);
+    fireEvent.click(shortcut);
+    expect(document.activeElement).toBe(heading);
+    fireEvent.keyDown(heading, { key: "Escape" });
+    expect(document.activeElement).toBe(shortcut);
+  });
+
   it("원고 정보와 레이어가 함께 열렸을 때 Escape마다 앞쪽 하나를 닫고 해당 버튼에 초점을 돌린다", () => {
     const value = session();
     render(<StudioDrawingClarityProvider session={value}>

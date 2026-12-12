@@ -54,7 +54,8 @@ export function StudioDrawingClarityProvider({
   const active = available && !s.canvasOnlyMode && (!s.mobileImmersive || s.isMobile);
   const workspace = s.workspaceState.activeWorkspaceId;
   const opened = openedByBucket[viewportBucket];
-  const panel = active && opened?.owner === owner && opened.workspace === workspace ? opened.panel : null;
+  const panelRequest = active && opened?.owner === owner && opened.workspace === workspace ? opened : null;
+  const panel = panelRequest?.panel ?? null;
   const close = useCallback((options?: { readonly preserveFocus?: boolean }) => {
     setOpenedByBucket((previous) => (previous[viewportBucket] === null ? previous : { ...previous, [viewportBucket]: null }));
     if (options?.preserveFocus) return;
@@ -106,8 +107,9 @@ export function StudioDrawingClarityProvider({
   }, [reveal]);
 
   useEffect(() => {
-    if (!panel) return;
-    const targetId = `studio-drawing-clarity-panel-${panel}`;
+    // 펜 도구가 먼저 연 패널도 사용자가 다시 요청하면 새 단추에서 제목으로 이동한다.
+    if (!panelRequest) return;
+    const targetId = `studio-drawing-clarity-panel-${panelRequest.panel}`;
     const opener = triggerRef.current;
     const movedOutside = (pane: HTMLElement | null, el: EventTarget | null) =>
       el instanceof HTMLElement && el !== document.body && el !== document.documentElement && el !== opener && !pane?.contains(el);
@@ -152,7 +154,7 @@ export function StudioDrawingClarityProvider({
     // 문서 팝오버가 먼저 Escape를 처리하고, 남은 입력만 배경 패널을 닫는다.
     window.addEventListener("keydown", escape);
     return () => { stop(); window.removeEventListener("keydown", escape); };
-  }, [panel, close]);
+  }, [panelRequest, close]);
 
   return <DrawingClarityContext.Provider value={{ active, available, presentation: editorPresentation, selectionHost, setSelectionHost, panel, open, reveal, close, chooseSimple, showSavedLayout }}>{children}</DrawingClarityContext.Provider>;
 }
