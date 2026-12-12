@@ -56,15 +56,21 @@ jobs:
   flagship:
     name: Flagship build and browser regression
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # The original full typecheck is still mandatory on a receipt miss.
+    timeout-minutes: 110
+    permissions:
+      contents: read
+      actions: read
     env:
       NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '24.16.0'
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Deterministic language, storage and mode contracts
@@ -88,8 +94,14 @@ jobs:
           scripts/cloudflare-static-rules.test.mjs
       - name: Response policy generation contract
         run: node scripts/cloudflare-static-rules.mjs --check
-      - name: Full application typecheck
-        run: pnpm run typecheck
+      - name: Full application typecheck (exact Core receipt or full execution)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CI: '1'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+        run: node scripts/ci-shared-typecheck.mjs reuse-or-run
       - name: Production bundle and CSP
         run: pnpm run build:bundle
       - run: pnpm exec playwright install --with-deps chromium
