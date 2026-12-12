@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { projectCharacterAxes } from "./character-shaper-axis";
-import { characterPoseGroupForOrder, listCharacterPerformanceEntries } from "./character-shaper-performance";
+import { listCharacterSlotEntries } from "./character-shaper-catalog";
+import { arrangeCharacterPoseShelf, characterPoseGroupForOrder, listCharacterPerformanceEntries } from "./character-shaper-performance";
 
 import type { CharacterSlotEntry } from "./character-shaper-contract";
 
@@ -62,5 +63,29 @@ describe("축 방향 표시", () => {
     const axes = projectCharacterAxes(behind);
     expect(axes[0]?.axis).toBe("z");
     expect(axes.find((item) => item.axis === "x")?.x).toBeLessThan(32);
+  });
+});
+
+describe("포즈 목록 첫 화면", () => {
+  it("처음 아홉 칸에 다섯 가지 상황을 보여 주고 원본이나 나머지 동작의 순서를 바꾸지 않는다", () => {
+    const poses = listCharacterSlotEntries("pose");
+    const original = poses.map((item) => item.id);
+    const visible = arrangeCharacterPoseShelf(poses, null, false);
+    const preview = visible.slice(0, 9);
+    expect(preview.slice(0, 3).map((item) => item.id))
+      .toEqual(["pose:ni_weight_left", "pose:xp_wave_greeting", "pose:xp_finger_heart"]);
+    expect(new Set(preview.map(({ order }) => characterPoseGroupForOrder(order))))
+      .toEqual(new Set(["daily", "emotion", "sitting", "action", "reaction"]));
+    expect(visible.slice(9)).toEqual(poses.filter((pose) => !preview.includes(pose)));
+    expect(visible).toHaveLength(poses.length);
+    expect(poses.map((item) => item.id)).toEqual(original);
+    expect(arrangeCharacterPoseShelf(poses, null, true)).toBe(poses);
+  });
+
+  it("선택한 묶음으로 검색 결과를 좁히고 결과에 없는 카드를 다시 추가하지 않는다", () => {
+    const found = ENTRIES.filter(({ slot }) => slot === "pose");
+    expect(arrangeCharacterPoseShelf(found, "daily", true).map(({ id }) => id))
+      .toEqual(["pose:idle", "pose:lean"]);
+    expect(arrangeCharacterPoseShelf(found, "reaction", true)).toEqual([]);
   });
 });

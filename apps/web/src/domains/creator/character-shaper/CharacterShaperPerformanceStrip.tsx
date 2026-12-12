@@ -14,12 +14,12 @@ import { PerformanceGalleryModel, useCharacterPerformanceTile } from "./characte
 import { useCharacterFaceThumbnail } from "./character-face-thumbnail-source";
 import {
   CHARACTER_PERFORMANCE_TABS,
+  POSE_GROUP_EN,
   listCharacterPerformanceEntries,
 } from "./character-shaper-performance";
 import { CharacterSlotPreview } from "./character-shaper-preview";
 import { CHARACTER_HAND_SIDE_OPTIONS, isCharacterEntrySelected } from "./character-shaper-ui-model";
 
-import type { CharacterPoseGroupId } from "./character-shaper-catalog";
 import type { CharacterPerformancePoseFilter, CharacterPerformanceTab } from "./character-shaper-performance";
 import type { CharacterHandSide, CharacterSlotEntry } from "./character-shaper-contract";
 import type { CharacterShaperBinding, CharacterSlotCardProps } from "./character-shaper-ui-contract";
@@ -28,15 +28,6 @@ import type { KeyboardEvent, MouseEvent } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const PREVIEW_SIZE = 50;
-
-/** 카탈로그의 포즈 묶음 이름은 한국어뿐이라 영어 표시는 여기서 짝을 맞춘다. */
-const POSE_GROUP_EN: Readonly<Record<CharacterPoseGroupId, string>> = {
-  daily: "Daily",
-  emotion: "Emotion",
-  action: "Action",
-  sitting: "Sit & lie",
-  reaction: "Reaction",
-};
 
 function PerformanceStripItem({
   entry,

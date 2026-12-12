@@ -17,7 +17,13 @@ vi.mock("@/shared/lib/i18n", async (importOriginal) => ({
   useT: () => (key: string, fallback: string) => translations.get(key) ?? fallback,
 }));
 vi.mock("./character-shaper-preview", () => ({ CharacterSlotPreview: () => <svg aria-hidden /> }));
-vi.mock("./character-shaper-catalog", () => ({ CHARACTER_GENRE_TAG_LABELS: { school: "학원", daily: "일상" } }));
+vi.mock("./character-shaper-catalog", () => ({
+  CHARACTER_GENRE_TAG_LABELS: { school: "학원", daily: "일상" },
+  CHARACTER_POSE_GROUPS: [
+    { id: "daily", orderBase: 100, label: "일상" },
+    { id: "sitting", orderBase: 400, label: "앉기/눕기" },
+  ],
+}));
 
 const entry = (id: string, label: string, slot: "accessory" | "hand-pose", featured = false): CharacterSlotEntry => ({
   id, label, slot, featured, hint: "프리셋", tags: ["school"], keywords: [],
@@ -63,6 +69,28 @@ beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); localStorage.clear(); translations.clear(); });
 
 describe("CharacterShaperShelf discovery integration", () => {
+  it.each([false, true])("포즈를 상황별로 좁히고 미리보기를 취소한다 (휴대전화 %s)", (phone) => {
+    const base = binding();
+    const pose = (presetId: string, order: number): CharacterSlotEntry => ({
+      ...entry("pose:" + presetId, presetId, "accessory"), slot: "pose", order, apply: { kind: "pose", presetId },
+    });
+    const cancelPreview = vi.fn();
+    const items = [pose("ni_weight_right", 101), pose("xp_wave_greeting", 104), pose("xp_chair_sit", 400)];
+    const p = props({ compact: true, phone, slot: "pose",
+      binding: { ...base, cancelPreview, catalog: { ...base.catalog, entries: items } } });
+    render(<CharacterShaperShelf {...p} />);
+    expect(cardIds()).toEqual(["pose:xp_wave_greeting", "pose:xp_chair_sit", "pose:ni_weight_right"]);
+    if (phone) fireEvent.click(screen.getByRole("button", { name: "필터" }));
+    const picker = screen.getByRole("combobox", { name: "포즈 종류" });
+    fireEvent.change(picker, { target: { value: "sitting" } });
+    expect(cancelPreview).toHaveBeenCalled();
+    expect(p.onHoverEntry).toHaveBeenCalledWith(null);
+    expect(cardIds()).toEqual(["pose:xp_chair_sit"]);
+    expect(cards()[0]?.tabIndex).toBe(0);
+    fireEvent.change(picker, { target: { value: "" } });
+    expect(cards()).toHaveLength(items.length);
+  });
+
   it.each(["grid", "featured"] as const)("%s에서 미리보기 예약을 취소하고 클릭 순간의 수정키를 보낸다", (kind) => {
     const preview = vi.fn();
     const p = props({ binding: binding({ preview, recipe: { ...recipe, slots: { ...recipe.slots, accessory: [] } } }) });

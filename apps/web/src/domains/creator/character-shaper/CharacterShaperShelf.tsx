@@ -5,7 +5,8 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { STUDIO_FOCUS_RING, StudioEmptyState, studioSegmentChipClass } from "../studio-panel-ui";
 import "../studio-r3c04-status-i18n";
 
-import { CHARACTER_GENRE_TAG_LABELS } from "./character-shaper-catalog";
+import { CHARACTER_GENRE_TAG_LABELS, CHARACTER_POSE_GROUPS, type CharacterPoseGroupId } from "./character-shaper-catalog";
+import { arrangeCharacterPoseShelf, POSE_GROUP_EN } from "./character-shaper-performance";
 import { countCharacterAvailability, discoverCharacterEntries } from "./character-shaper-discovery";
 import {
   buildStudioGen3dSlotGenerationPlan,
@@ -71,6 +72,7 @@ function CharacterShaperShelfContent({
   const gridRef = useRef<HTMLDivElement>(null);
   const focusAfterRemoval = useRef<number | null>(null);
   const favorites = useCharacterShaperFavorites();
+  const [poseGroup, setPoseGroup] = useState<CharacterPoseGroupId | null>(null);
   const [collection, setCollection] = useState<CharacterShelfCollection>("all");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [showExperimentalGarments, setShowExperimentalGarments] = useState(false);
@@ -123,12 +125,13 @@ function CharacterShaperShelfContent({
   const availability = new Map(slotEntries.map((entry) => [entry.id, binding.evaluate(entry)]));
   const statuses = new Map([...availability].map(([id, result]) => [id, result.status]));
   const counts = countCharacterAvailability(slotEntries.map((entry) => entry.id), statuses);
-  const visible = discoverCharacterEntries(slotEntries, {
+  const matches = discoverCharacterEntries(slotEntries, {
     query, tag, collection, favorites: favoriteSet, selected: selectedSet, onlyAvailable,
     availability: statuses, tagLabels: CHARACTER_GENRE_TAG_LABELS,
   });
   const filtering = query.trim().length > 0 || tag !== null || collection !== "all" || onlyAvailable;
-  const filterCount = Number(tag !== null) + Number(collection !== "all") + Number(onlyAvailable) + Number(showExperimentalGarments);
+  const visible = slot === "pose" ? arrangeCharacterPoseShelf(matches, poseGroup, filtering) : matches;
+  const filterCount = Number(phone && poseGroup !== null) + Number(tag !== null) + Number(collection !== "all") + Number(onlyAvailable) + Number(showExperimentalGarments);
   const showDiscoveryTools = !compact || filtersOpen;
   const multi = isCharacterMultiSlot(slot);
   const equipped = multi ? slotEntries.filter((entry) => selectedSet.has(entry.id)) : [];
@@ -157,7 +160,7 @@ function CharacterShaperShelfContent({
   };
   const clearSearch = () => { setDraft(""); onQueryChange(""); };
   const clearFilters = () => {
-    clearSearch(); onTagChange(null); setCollection("all"); setOnlyAvailable(false);
+    clearSearch(); onTagChange(null); setCollection("all"); setOnlyAvailable(false); setPoseGroup(null);
   };
   const clearAuditionTimer = () => {
     if (auditionTimerRef.current === null) return;
@@ -212,19 +215,35 @@ function CharacterShaperShelfContent({
     return lockReason ? { ...actual, status: "unavailable", reason: lockReason } : actual;
   };
   const tagLabel = (genre: CharacterGenreTag): string => CHARACTER_GENRE_TAG_LABELS[genre] ?? genre;
+  const posePicker = slot === "pose" ? (
+    <select aria-label={bt("포즈 종류", "Pose category")} value={poseGroup ?? ""}
+      onChange={(event) => {
+        clearAuditionTimer(); activeAuditionRef.current = null; binding.cancelPreview?.();
+        onHoverEntry(null); setFocusedId(null);
+        const value = event.currentTarget.value;
+        setPoseGroup(CHARACTER_POSE_GROUPS.find((group) => group.id === value)?.id ?? null);
+        if (listRef.current) listRef.current.scrollTop = 0;
+      }}
+      className={cn("h-11 min-w-11 rounded-xl border border-line bg-card px-2 font-semibold text-fg", STUDIO_FOCUS_RING,
+        phone ? "mt-2 w-full text-base" : "max-w-full text-sm")}>
+      <option value="">{bt("모든 포즈", "All poses")}</option>
+      {CHARACTER_POSE_GROUPS.map(({ id, label }) =>
+        <option key={id} value={id}>{bt(label, POSE_GROUP_EN[id])}</option>)}
+    </select>
+  ) : null;
   const emptyTitle = collection === "favorites" ? t("studio.r3c04Status.shaper.shelf.emptyFavorites", "조건에 맞는 즐겨찾기가 없어요")
     : collection === "selected" ? t("studio.r3c04Status.shaper.shelf.emptySelected", "조건에 맞는 선택 항목이 없어요") : t("studio.r3c04Status.shaper.shelf.emptySearch", "검색 결과가 없어요");
 
   return (
     <div data-character-shaper-shelf={slot} data-character-shaper-shelf-compact={compact || undefined} className="flex h-full min-h-0 min-w-0 flex-col bg-panel">
       <div data-character-shelf-header="" className="shrink-0 border-b border-line px-3 pb-2.5 pt-3">
-        <div data-character-shelf-heading="" className="flex items-start justify-between gap-2">
+        <div data-character-shelf-heading="" className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-bold tracking-tight text-fg">{slotLabel}</h3>
-            {meta?.hint ? <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-fg-3">{meta.hint}</p> : null}
+            <h3 className={posePicker && !phone ? "sr-only" : "truncate text-sm font-bold tracking-tight text-fg"}>{slotLabel}</h3>
+            {posePicker && !phone ? posePicker : meta?.hint ? <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-fg-3">{meta.hint}</p> : null}
           </div>
           <span role="status" className="shrink-0 rounded-md border border-line/70 bg-card px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3">
-            {filtering ? `${visible.length}/${slotEntries.length}` : `${slotEntries.length}개`}
+            {filtering || poseGroup ? `${visible.length}/${slotEntries.length}` : `${slotEntries.length}개`}
           </span>
         </div>
         <div data-character-shelf-tools="" className="mt-2 flex gap-2">
@@ -260,6 +279,7 @@ function CharacterShaperShelfContent({
       </div>
       <div ref={listRef} data-character-shelf-list="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
         <div id={filtersId} hidden={!showDiscoveryTools} className="px-3 pb-2">
+        {phone && posePicker}
         {hasExperimentalGarments ? (
           <div className="mt-2 rounded-xl border border-line bg-card p-2">
             <p className="text-xs leading-relaxed text-fg-3">원본 의상을 기본으로 사용해요. 실험 의상은 체형과 포즈에 따라 연결부나 관통 문제가 남아 있어요.</p>
@@ -486,7 +506,7 @@ function CharacterShaperShelfContent({
             </ul>
           </section>
         ) : null}
-        {showDiscoveryTools && !filtering && featured.length > 0 ? (
+        {showDiscoveryTools && !filtering && !poseGroup && featured.length > 0 ? (
           <section aria-label="추천" className="border-b border-line/70 px-3 py-2.5">
             <p className="mb-1.5 inline-flex items-center gap-1 text-xs font-semibold tracking-wide text-fg-3"><Bookmark size={12} aria-hidden className="text-accent" />추천</p>
             <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
