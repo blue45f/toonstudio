@@ -396,6 +396,9 @@ export function AccessibleTooltipLayer(): ReactElement | null {
         return;
       }
       if (event.pointerType === "touch") return;
+      // 터치 전용 화면에서는 탭 후 항목이 바뀔 때 합성된 마우스 진입으로 다음 행을 가리지 않는다.
+      // 사용자가 길게 누르거나 키보드로 이동하면 기존 설명을 그대로 제공한다.
+      if (event.pointerType === "mouse" && globalThis.matchMedia?.("(pointer: coarse) and (any-hover: none)").matches) return;
       if (isTooltipSuppressedTarget(event.target)) {
         hoveredTarget = null;
         close(true);
