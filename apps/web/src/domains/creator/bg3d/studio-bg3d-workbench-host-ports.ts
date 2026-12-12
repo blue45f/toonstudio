@@ -10,9 +10,10 @@ import {
 } from "./studio-bg3d-selection-array";
 import { createStudioBg3dSkpSourceReaderFromHost, inspectStudioBg3dSkpSourceSelection, type StudioBg3dReadSkpSceneSource, type StudioBg3dSkpSourceSelection } from "./studio-bg3d-skp-source-read-command";
 import { createStudioBg3dWorkbenchInsertionFromHost, isStudioBg3dWorkbenchInsertionAvailable, type StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
-import type { StudioBg3dApplySkpSourceCamera, StudioBg3dSkpCameraRestoreHost } from "./studio-bg3d-skp-camera-restore-types";
+import type { StudioBg3dApplySkpSourceCamera, StudioBg3dImportSkpSourceShots, StudioBg3dSkpCameraRestoreHost } from "./studio-bg3d-skp-camera-restore-types";
 import type { StudioBg3dPrimitiveEditPorts } from "./studio-bg3d-primitive-edit-ports";
-import { resolveStudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
+import { readStudioBg3dViewportMutationRevision } from "./studio-bg3d-viewport-mutation";
+import { readStudioBg3dModelCacheEntry, resolveStudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 import { createStudioBg3dAtmospherePorts, type StudioBg3dAtmosphereHost, type StudioBg3dAtmospherePorts } from "./studio-bg3d-atmosphere-ports";
 
 import type { StudioBg3dSceneGlbExportPorts } from "./studio-bg3d-scene-glb-ports";
@@ -87,6 +88,45 @@ export interface StudioBg3dWorkbenchHostPorts extends StudioBg3dPrimitiveEditPor
   readonly skpSourceSelection?: StudioBg3dSkpSourceSelection;
   readonly onReadSkpSceneSource?: StudioBg3dReadSkpSceneSource;
   readonly onApplySkpSourceCamera?: StudioBg3dApplySkpSourceCamera;
+  readonly onImportSkpSourceShots?: StudioBg3dImportSkpSourceShots;
+}
+
+/** 지연 모듈 준비 중 닫힌 편집기나 교체된 컷·선택·카메라에는 쓰지 않는다. */
+function createSkpShotImporter(host: StudioBg3dSurfaceMaterialHost): StudioBg3dImportSkpSourceShots {
+  const sourceRef = host.physicsRuntimeSourceRef, sessionRef = host.modalAssetSessionRef;
+  const source = sourceRef?.current, session = sessionRef?.current, document = host.sceneBaseDocument;
+  return async (request) => {
+    try {
+      const viewportRef = host.viewportApiRef, viewport = viewportRef?.current, renderer = host.modelRenderer;
+      const navigation = host.cameraNavigation?.controller, isMaterialBackendCurrent = host.isMaterialBackendCurrent;
+      const selection = inspectStudioBg3dSkpSourceSelection(host);
+      if (!selection.scopeKey || selection.scopeKey !== request.scopeKey) {
+        return { ok: false, code: "selection-changed", messageKo: "모델을 다시 선택하고 원본 정보를 확인하세요." };
+      }
+      const model = source?.customModels.find(({ id }) => (host.selectedIdsRef?.current ?? host.selectedIds)?.has(id));
+      if (!viewport || !model || !document || session == null || selection.blockedReason || host.cameraLensInteractionLocked?.()) {
+        return { ok: false, code: "unavailable", messageKo: "모델과 카메라가 준비된 뒤 다시 시도하세요." };
+      }
+      const backend = resolveStudioBg3dMaterialBackend({ renderer, materialBackend: host.materialBackend });
+      const readEntry = () => host.modelRootCacheRef && readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, model.modelId, backend);
+      const entry = readEntry(), root = entry?.root, view = JSON.stringify(viewport.readView());
+      const revision = readStudioBg3dViewportMutationRevision(viewport);
+      const snapshot = { ...request, pageKeys: [...request.pageKeys] };
+      const owns = () => host.open === true && host.sceneBaseDocument === document
+        && host.physicsRuntimeSourceRef === sourceRef && sourceRef?.current === source
+        && host.modalAssetSessionRef === sessionRef && sessionRef?.current === session
+        && host.viewportApiRef === viewportRef && viewportRef?.current === viewport && host.cameraNavigation?.controller === navigation
+        && revision === readStudioBg3dViewportMutationRevision(viewport) && JSON.stringify(viewport.readView()) === view
+        && isMaterialBackendCurrent?.() !== false && host.modelRenderer === renderer
+        && resolveStudioBg3dMaterialBackend({ renderer: host.modelRenderer, materialBackend: host.materialBackend }) === backend
+        && root !== undefined && readEntry() === entry && entry?.root === root
+        && inspectStudioBg3dSkpSourceSelection(host).scopeKey === snapshot.scopeKey;
+      const { importStudioBg3dSkpSourceShots } = await import("./studio-bg3d-skp-shot-import-command");
+      return importStudioBg3dSkpSourceShots(host, snapshot, owns);
+    } catch {
+      return { ok: false, code: "commit-rejected", messageKo: "원본 장면을 컷으로 가져오지 못했어요. 모델과 현재 장면을 확인하세요." };
+    }
+  };
 }
 
 /** 가변 편집기 호스트의 최신 읽기와 실제 장면 명령을 작업대에 연결한다. */
@@ -139,5 +179,6 @@ export function createStudioBg3dWorkbenchHostPorts(host: StudioBg3dSurfaceMateri
     skpSourceSelection: inspectStudioBg3dSkpSourceSelection(host),
     onReadSkpSceneSource: createStudioBg3dSkpSourceReaderFromHost(host),
     onApplySkpSourceCamera: applySkpCamera,
+    onImportSkpSourceShots: host.readCurrentCanonicalSceneForShot && host.commitAppliedShot ? createSkpShotImporter(host) : undefined,
   };
 }

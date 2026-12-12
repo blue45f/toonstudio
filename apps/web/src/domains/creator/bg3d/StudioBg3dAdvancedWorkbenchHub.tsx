@@ -188,6 +188,7 @@ export function StudioBg3dAdvancedWorkbenchHub({
   skpSourceSelection,
   onReadSkpSceneSource,
   onApplySkpSourceCamera,
+  onImportSkpSourceShots,
   selectedMaterialId,
   applyReady,
   onApplySurfaceMaterial,
@@ -689,6 +690,7 @@ export function StudioBg3dAdvancedWorkbenchHub({
             skpSourceSelection={skpSourceSelection}
             onReadSkpSceneSource={onReadSkpSceneSource}
             onApplySkpSourceCamera={onApplySkpSourceCamera}
+            onImportSkpSourceShots={onImportSkpSourceShots}
             primitiveEditSelection={primitiveEditSelection}
             onBeginPrimitiveEdit={onBeginPrimitiveEdit}
             onApplyPrimitiveEdit={onApplyPrimitiveEdit}

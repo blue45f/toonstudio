@@ -17,6 +17,8 @@ export const STUDIO_BG3D_SKP_WARNING_CODES = [
   "flipped-faces",
   "non-manifold-edges",
   "coplanar-z-fighting",
+  "duplicate-triangles-removed",
+  "duplicate-cleanup-skipped",
   "orientation-check-skipped",
   "texture-missing",
   "texture-unsupported-format",

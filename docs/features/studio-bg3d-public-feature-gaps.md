@@ -1,8 +1,8 @@
 # 공개 ABLUR 기능 대비 남은 차이
 
 - 문서 상태: `current`
-- 검토일: 2026-12-11
-- 검토 기준은 `57ad999d76616f60f49e0cf96c64f9af64395356`에 이번 변경을 더한 상태다.
+- 검토일: 2026-12-12
+- 검토 기준은 `174c1f57d0f4ade1037eb41efbc5d4511c31b180`에 이번 변경을 더한 상태다.
 
 공개 [2.6.1 업데이트](https://www.ablur.studio/releasenote/?bmode=view&idx=176151988)를 비교 기준으로 삼는다. 스마트 배치·클립보드·재질함·2점 투시·고정점 드래그 돌리 줌과 출력 패스 미리보기를 통합된 소스에서 확인했다. 이후 기능은 해당 커밋의 증거로 갱신해야 한다. 전체 기능 동등성이나 운영 배포 완료를 선언하는 표가 아니다. 실제 검사 결과는 [통합 검증 기록](studio-bg3d-authoring-verification.md)에 남긴다.
 
@@ -13,10 +13,10 @@
 | 공개 동작 | 현재 확인한 지원과 남은 차이 | 구현 근거 |
 | --- | --- | --- |
 | 렌더 설정 위에 마우스를 놓으면 결과 미리보기 | 프로덕션 PNG 패스에 실제 현재 장면의 256px hover·focus·터치 미리보기를 연결했다. 8개 패스는 기존 출력과 같은 선택·LT 경로를 사용한다. 아직 적용하지 않은 임의의 조명·재질·효과 수치 조합별 미리보기와 원제품의 전체 설정 동등성은 확인하지 않았다. | [출력 패스 미리보기](studio-bg3d-output-preview.md), `StudioBg3dProductionPassSelector.tsx`, `studio-bg3d-output-preview-capture.ts` |
-| 프로젝트를 열 때 겹친 면의 깜빡임 자동 정리 | SKP 변환 진단은 공면 충돌 수를 계산하고 경고한다. 장면 전체의 중복 면을 실제 정리하거나 사용자에게 일괄 정리 명령을 제공하는 경로는 없다. | `studio-bg3d-skp-mesh-analysis.ts`, `studio-bg3d-skp-conversion-core.ts` |
+| 프로젝트를 열 때 겹친 면의 깜빡임 자동 정리 | SKP를 새로 변환할 때 같은 불투명 단색 프리미티브 안에서 방향·좌표·법선·UV가 일치하는 중복 삼각형을 정리한다. 서로 다른 배치와 일부만 겹치는 면은 유지한다. 기존 프로젝트를 열 때 장면 전체를 정리하는 기능은 남아 있다. | `studio-bg3d-skp-geometry-cleanup.ts`, `studio-bg3d-skp-duplicate-triangles.ts` |
 | OS 파일 탐색기의 프로젝트 썸네일, SKP 기본 연결 앱으로 더블클릭 열기 | 앱 내부 컷·모델 썸네일과 URL 프로토콜은 있다. OS 썸네일 공급자와 `.skp` 파일 연결·파일 열기 수명은 확인되지 않았다. | `apps/desktop/electron-builder.yml`, `apps/desktop/src/main.ts` |
 | 가져온 모델의 하위 객체를 반복 클릭해 선택하고 자유롭게 이동·회전·크기 변경 | 전체 모델 인스턴스 TRS, 표면 재질 선택, 검증된 SKP OnClick 구성 요소 동작은 있다. 가져온 GLB 내부 하위 Group/Mesh를 독립 정본 편집 대상으로 선택해 자유 TRS를 저장·복원하는 UI는 없다. | `StudioBg3dCustomModelMesh.tsx`, `studio-bg3d-skp-interaction-command.ts`, `StudioBg3dOutlinerSkpSourceSection.tsx` |
-| SKP 원본 Scene 전체 재현 | 원본 Page 정보와 검증된 카메라 적용은 있다. 각 Page의 물체 숨김·태양·그림자·배경을 독립 툰스튜디오 컷으로 자동 변환하는 전체 경로는 미완료다. | `StudioBg3dSkpSourceInfoPanel.tsx`, `studio-bg3d-skp-camera-restore-command.ts` |
+| SKP 원본 Scene 전체 재현 | 선택한 Page의 카메라를 원본 순서대로 여러 컷에 추가한다. 원근 화각 추정은 동의를 받는다. Page별 물체 숨김·태양·그림자·배경의 독립 복원은 남아 있다. | `StudioBg3dSkpSourceInfoPanel.tsx`, `studio-bg3d-skp-shot-import-command.ts`, [가져오기 안내](skp-import.md) |
 | 발광 재질에만 Bloom, 빛줄기 연출 | 기존 밝기 임계값 외에 WebGL2 화면과 beauty 캡처에서 발광 재질만 고를 수 있다. 커스텀 셰이더와 투과 재질은 이 모드에서 거절한다. 일반 장면의 빛줄기 패스와 실제 GPU별 화질 검증이 남아 있다. | `contracts/studio-bg3d-render-effects.ts`, `studio-bg3d-webgl-render-effects.ts` |
 
 하위 객체 선택은 [오브젝트 가이드](https://www.ablur.studio/guide/?bmode=view&idx=28289963), 이동·회전·크기 조작은 [상단 도구 가이드](https://www.ablur.studio/guide/?bmode=view&idx=28286988)에 근거한다. SKP Scene 전체 보존은 [공식 FAQ](https://ablur.io/faq)에 설명돼 있다. 일부 원본 스타일을 제외한다는 원제품의 제한도 있으므로 모든 SketchUp 스타일 보존을 요구 사항으로 확대하지 않는다. 발광 재질 Bloom과 빛줄기는 각각 [2.3.14](https://www.ablur.studio/releasenote/?bmode=view&idx=171156693), [2.4.0](https://www.ablur.studio/releasenote/?bmode=view&idx=171619800) 설명을 기준으로 한다.

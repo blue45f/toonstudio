@@ -532,6 +532,20 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
     expect(screen.getByTestId("bg3d-workbench-last-action").textContent).toBe(actionBefore);
   });
 
+  it("공간 모델러에서 선택한 원본 카메라를 컷 추가 명령으로 전달한다", async () => {
+    const source = sourceHost(actualSkpSource());
+    const add = vi.fn<import("./studio-bg3d-skp-camera-restore-types").StudioBg3dImportSkpSourceShots>()
+      .mockResolvedValue({ ok: true, added: 1, estimated: 0, skipped: 0, shotIds: ["first"] });
+    render(<StudioBg3dAdvancedWorkbenchHub defaultTab="spatial-modeler" skpSourceSelection={source.selection}
+      onReadSkpSceneSource={source.read} onImportSkpSourceShots={add} />);
+    fireEvent.click(await screen.findByTestId("bg3d-skp-source-read"));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "평행 컷 구도 선택" }));
+    fireEvent.click(screen.getByTestId("bg3d-skp-add-shots"));
+    expect(await screen.findByText(/컷 1개를 추가했어요/)).toBeTruthy();
+    expect(add).toHaveBeenCalledOnce();
+    expect(add.mock.calls[0]?.[0].scopeKey).toBe(source.selection.scopeKey);
+  });
+
   it("Hub 편집이 잠겨도 원본 조회는 허용하며 기존 배치 버튼 잠금은 유지한다", async () => {
     const source = sourceHost(actualSkpSource()), insert = vi.fn(() => true);
     render(<StudioBg3dAdvancedWorkbenchHub defaultTab="spatial-modeler" disabled onInsertScenePrimitives={insert}

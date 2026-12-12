@@ -118,6 +118,8 @@ describe("describeStudioBg3dSkpWarning", () => {
       "flipped-faces",
       "non-manifold-edges",
       "coplanar-z-fighting",
+      "duplicate-triangles-removed",
+      "duplicate-cleanup-skipped",
       "orientation-check-skipped",
       "texture-missing",
       "texture-unsupported-format",

@@ -12,7 +12,7 @@ import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-type
 import type { StudioBg3dThreeHierarchyEntity } from "./studio-bg3d-three-hierarchy";
 
 type FailureCode = Extract<StudioBg3dSkpCameraResult, { readonly ok: false }>["code"];
-function failure(code: FailureCode, messageKo: string): StudioBg3dSkpCameraResult { return { ok: false, code, messageKo }; }
+function failure(code: FailureCode, messageKo: string): Extract<StudioBg3dSkpCameraResult, { readonly ok: false }> { return { ok: false, code, messageKo }; }
 
 function validHierarchy(entities: readonly StudioBg3dThreeHierarchyEntity[], id: string): boolean {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
@@ -84,38 +84,60 @@ function pageCamera(
     up: [up.x, up.y, up.z], projection: "orthographic", orthographicHeight: height, zoom: 1, lensShift: [0, 0] };
 }
 
+/** 선택 모델의 단위·계층·루트 변환을 한 번 검증해 단일 카메라 적용과 여러 컷 추가에 같이 사용한다. */
+export function readStudioBg3dSkpCameraSource(host: StudioBg3dSkpCameraRestoreHost, scopeKey: string) {
+  const renderer = host.modelRenderer, backend = resolveStudioBg3dMaterialBackend({ renderer, materialBackend: host.materialBackend });
+  const isMaterialBackendCurrent = host.isMaterialBackendCurrent;
+  const selection = inspectStudioBg3dSkpSourceSelection(host);
+  if (typeof scopeKey !== "string" || !scopeKey || selection.scopeKey !== scopeKey) return failure("selection-changed", "모델 선택이 바뀌었어요. 원본 정보를 다시 읽어 주세요.");
+  const source = host.physicsRuntimeSourceRef?.current;
+  const selectedId = (host.selectedIdsRef?.current ?? host.selectedIds)?.values().next().value;
+  const model = source?.customModels.find(({ id }) => id === selectedId);
+  if (!source || !model) return failure("source-unavailable", "모델 원본이 아직 준비되지 않았어요. 준비된 뒤 다시 시도하세요.");
+  const readRoot = () => host.modelRootCacheRef && readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, model.modelId, backend)?.root;
+  const root = readRoot();
+  if (!root) return failure("source-unavailable", "모델 원본이 아직 준비되지 않았어요. 준비된 뒤 다시 시도하세요.");
+  const parsed = readStudioBg3dSkpSceneSource(root);
+  if (!parsed.ok || parsed.value.status !== "available" || parsed.value.geometryTransform.status !== "known") {
+    return failure("source-unavailable", "검증된 원본 장면 정보와 좌표 변환을 확인할 수 없어요.");
+  }
+  const entities = [...source.primitives, ...source.customModels];
+  if (!validHierarchy(entities, model.id)) return failure("unsupported-transform", "모델 계층이 올바르지 않아 원본 구도를 안전하게 적용할 수 없어요.");
+  const world = calculateStudioBg3dThreeWorldMatrix(entities, model.id);
+  if (!world) return failure("unsupported-transform", "모델의 월드 변환을 확인할 수 없어요.");
+  // 단위 보정 자식은 geometryTransform에 이미 반영되어 중복 적용하지 않는다.
+  const matrix = world.multiply(new Matrix4().compose(root.position, root.quaternion, root.scale));
+  if (similarityScale(matrix) === null) return failure("unsupported-transform", "비균일 배율, 전단, 반사 변형의 원본 구도를 장면 카메라로 보존할 수 없어요.");
+  const metersPerUnit = parsed.value.geometryTransform.metersPerSourceUnit;
+  return {
+    ok: true as const, id: model.id, source: parsed.value,
+    cameraFor: (page: StudioBg3dSkpManifestPage, current: StudioBg3dCameraSettings, estimate: boolean) =>
+      pageCamera(page, metersPerUnit, matrix, current, estimate),
+    isCurrent: () => isMaterialBackendCurrent?.() !== false && host.modelRenderer === renderer
+      && resolveStudioBg3dMaterialBackend({ renderer: host.modelRenderer, materialBackend: host.materialBackend }) === backend
+      && host.physicsRuntimeSourceRef?.current === source && readRoot() === root && inspectStudioBg3dSkpSourceSelection(host).scopeKey === scopeKey,
+  };
+}
+
 /** 지연 import가 끝난 뒤에도 최신 선택과 캐시를 다시 읽는다. 일부 Page 상태를 전체 장면 복원으로 취급하지 않는다. */
 export function applyStudioBg3dSkpSourceCamera(host: StudioBg3dSkpCameraRestoreHost, request: StudioBg3dSkpCameraRequest): StudioBg3dSkpCameraResult {
   try {
-    const renderer = host.modelRenderer, backend = resolveStudioBg3dMaterialBackend({ renderer, materialBackend: host.materialBackend }), isMaterialBackendCurrent = host.isMaterialBackendCurrent;
-    const backendCurrent = () => isMaterialBackendCurrent?.() !== false && host.modelRenderer === renderer && resolveStudioBg3dMaterialBackend({ renderer: host.modelRenderer, materialBackend: host.materialBackend }) === backend;
-    if (host.open !== true || !host.cameraLensInteractionLocked || host.cameraLensInteractionLocked() || !host.updateCameraLens || !host.viewportApiRef?.current) {
+    const viewport = host.viewportApiRef?.current;
+    if (host.open !== true || !host.cameraLensInteractionLocked || host.cameraLensInteractionLocked() || !host.updateCameraLens || !viewport) {
       return failure("unavailable", "현재 카메라를 변경할 수 없어요. 진행 중인 작업이 끝난 뒤 다시 시도하세요.");
     }
-    const selection = inspectStudioBg3dSkpSourceSelection(host);
-    if (typeof request.scopeKey !== "string" || !request.scopeKey || selection.scopeKey !== request.scopeKey) return failure("selection-changed", "모델 선택이 바뀌었어요. 원본 정보를 다시 읽어 주세요.");
-    const source = host.physicsRuntimeSourceRef?.current;
-    const selectedId = (host.selectedIdsRef?.current ?? host.selectedIds)?.values().next().value;
-    const model = source?.customModels.find(({ id }) => id === selectedId);
-    const cached = model && host.modelRootCacheRef ? readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, model.modelId, backend) : undefined;
-    if (!source || !model || !cached) return failure("source-unavailable", "모델 원본이 아직 준비되지 않았어요. 준비된 뒤 다시 시도하세요.");
-    const parsed = readStudioBg3dSkpSceneSource(cached.root);
-    if (!parsed.ok || parsed.value.status !== "available" || parsed.value.geometryTransform.status !== "known") return failure("source-unavailable", "검증된 원본 장면 정보와 좌표 변환을 확인할 수 없어요.");
-    const page = parsed.value.manifest.pages.items.find(({ key }) => key === request.pageKey);
+    const context = readStudioBg3dSkpCameraSource(host, request.scopeKey);
+    if (!context.ok) return context;
+    const page = context.source.manifest.pages.items.find(({ key }) => key === request.pageKey);
     const allowPerspectiveEstimate = request.allowPerspectiveVerticalFovEstimate === true;
     if (!page || (!page.parallel && !allowPerspectiveEstimate)) {
       return failure("unsupported-camera", "원근 카메라는 FOV 기준이 확인되지 않아 적용할 수 없어요. 파서가 읽은 평행 카메라를 선택하거나 원근 FOV 추정 옵션을 켜 주세요.");
     }
-    const entities = [...source.primitives, ...source.customModels];
-    if (!validHierarchy(entities, model.id)) return failure("unsupported-transform", "모델 계층이 올바르지 않아 원본 구도를 안전하게 적용할 수 없어요.");
-    const world = calculateStudioBg3dThreeWorldMatrix(entities, model.id);
-    if (!world) return failure("unsupported-transform", "모델의 월드 변환을 확인할 수 없어요.");
-    // 캐시는 GLB 장면 루트의 정규화 배율을 갖는다. 단위 보정 자식은 geometryTransform에 이미 반영되어 중복 적용하지 않는다.
-    const matrix = world.multiply(new Matrix4().compose(cached.root.position, cached.root.quaternion, cached.root.scale));
-    if (similarityScale(matrix) === null) return failure("unsupported-transform", "비균일 배율, 전단, 반사 변형의 원본 구도를 장면 카메라로 보존할 수 없어요.");
-    const camera = pageCamera(page, parsed.value.geometryTransform.metersPerSourceUnit, matrix, host.viewportApiRef.current.readView(), allowPerspectiveEstimate);
+    const camera = context.cameraFor(page, viewport.readView(), allowPerspectiveEstimate);
     if (!camera) return failure("invalid-camera", "원본 카메라의 위치, 방향, 화면 높이가 장면의 안전한 범위를 벗어나 적용하지 않았어요.");
-    if (!backendCurrent()) return failure("source-unavailable", "재질 backend가 바뀌어 이전 원본 구도를 적용하지 않았어요.");
+    if (!context.isCurrent() || host.viewportApiRef?.current !== viewport || host.cameraLensInteractionLocked()) {
+      return failure("source-unavailable", "선택 모델이나 카메라가 바뀌어 이전 원본 구도를 적용하지 않았어요.");
+    }
     if (!host.updateCameraLens(() => camera)) return failure("commit-rejected", "카메라 명령이 거부되어 원본 구도를 적용하지 않았어요.");
     return { ok: true, camera, pageName: page.name };
   } catch {

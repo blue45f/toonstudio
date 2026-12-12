@@ -137,6 +137,10 @@ export function describeStudioBg3dSkpWarning(warning: StudioBg3dSkpReportWarning
         return `면 방향이 어긋난 경계가 ${number}곳 있어요. 모델이 어둡거나 비어 보이면 SketchUp에서 면 방향을 맞춰 주세요.`;
       case "non-manifold-edges":
         return `한 모서리에 면이 3개 이상 겹친 비다양체 경계가 ${number}곳 있어요. 선화 추출이 깨지면 SketchUp에서 겹친 면을 정리해 주세요.`;
+      case "duplicate-triangles-removed":
+        return `변환본에서 속성이 같은 중복 삼각형 ${number}개를 정리했어요. 공유 형상은 한 번만 셌어요.`;
+      case "duplicate-cleanup-skipped":
+        return "처리 한도를 넘긴 형상은 중복 삼각형을 정리하지 않고 유지했어요.";
       case "coplanar-z-fighting":
         return `같은 평면에 겹친 삼각형 쌍이 ${number}곳 있어 화면이 깜박일 수 있어요. 필요하면 SketchUp에서 중복 면을 제거해 주세요.`;
       case "orientation-check-skipped":

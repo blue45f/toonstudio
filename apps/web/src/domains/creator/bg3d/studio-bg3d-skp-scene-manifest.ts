@@ -259,8 +259,12 @@ class Reader {
 
   page(value: unknown, index: number): StudioBg3dSkpManifestPage {
     const path = `pages[${index}]`, source = record(value, path);
-    return { key: `page:${index}`, name: this.string(source.name, `${path}.name`), eye: optionalVec3(source.eye, `${path}.eye`),
-      target: optionalVec3(source.target, `${path}.target`), up: optionalVec3(source.up, `${path}.up`),
+    // 카메라 위치 저장을 끈 장면에도 이전 벡터가 남는다. 명시적으로 껐을 때만 적용 후보에서 제외한다.
+    const cameraOff = source.useCamera != null && !bool(source.useCamera, `${path}.useCamera`);
+    const eye = optionalVec3(source.eye, `${path}.eye`), target = optionalVec3(source.target, `${path}.target`);
+    const up = optionalVec3(source.up, `${path}.up`);
+    return { key: `page:${index}`, name: this.string(source.name, `${path}.name`),
+      eye: cameraOff ? null : eye, target: cameraOff ? null : target, up: cameraOff ? null : up,
       fov: number(source.fov, `${path}.fov`), fovBasis: "not-exposed", parallel: bool(source.parallel, `${path}.parallel`),
       orthoHeight: number(source.orthoHeight, `${path}.orthoHeight`), hiddenLayers: this.strings(source.hiddenLayers, `${path}.hiddenLayers`),
       savedStateFlags: "not-exposed", fieldPresence: "parser-values-may-include-defaults" };

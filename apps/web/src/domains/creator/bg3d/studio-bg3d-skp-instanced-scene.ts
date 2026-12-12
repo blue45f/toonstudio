@@ -1,5 +1,6 @@
 /** 공유 형상과 부모 기준 변환을 보존하면서 실제 배치 정점으로 가져오기 통계를 검증한다. */
 import { StudioBg3dSkpParseError, STUDIO_BG3D_SKP_ORIENTATION_CHECK_MAX_TRIANGLES } from "./studio-bg3d-skp-contract";
+import { createStudioBg3dSkpGeometryCleanup } from "./studio-bg3d-skp-geometry-cleanup";
 import { analyzeStudioBg3dSkpMesh, type StudioBg3dSkpMeshStats } from "./studio-bg3d-skp-mesh-analysis";
 import { validateStudioBg3dSkpPrimitive, type StudioBg3dSkpPrimitive } from "./studio-bg3d-skp-mesh-merge";
 import { isStudioBg3dSkpDataRecord, parseStudioBg3dSkpNodeSource, type StudioBg3dSkpNodeSource } from "./studio-bg3d-skp-node-source";
@@ -38,6 +39,8 @@ export interface StudioBg3dSkpInstancedScene {
   readonly resources: readonly MeshResource[];
   readonly stats: StudioBg3dSkpMeshStats;
   readonly hiddenNodes: number;
+  readonly removedTriangles: number;
+  readonly cleanupSkipped: boolean;
 }
 
 function invalid(detail: string): never {
@@ -179,6 +182,23 @@ function placedStats(placed: readonly PlacedPrimitive[]): StudioBg3dSkpMeshStats
 export function readStudioBg3dSkpInstancedScene(value: unknown): StudioBg3dSkpInstancedScene {
   if (!isStudioBg3dSkpDataRecord(value)) invalid("장면이 객체가 아니에요.");
   const resources = readResources(value.meshResources);
+  const original = array(value.meshResources);
+  const indexCount = resources.reduce((total, resource) => total
+    + resource.primitives.reduce((n, p) => n + p.indices.length, 0), 0);
+  const cleanup = createStudioBg3dSkpGeometryCleanup(value.gltfMaterials, indexCount);
+  // 원본 크기와 모든 인덱스를 검증한 다음에만 정리한다. 공유 정의는 배치 횟수와 무관하게 한 번만 쓴다.
+  const writerResources = original.map((raw, index) => {
+    if (!isStudioBg3dSkpDataRecord(raw)) invalid("공유 형상 정의가 올바르지 않아요.");
+    const resource = resources[index];
+    const sources = array(raw.primitives);
+    const primitives = resource.primitives.map((primitive, i) => cleanup.clean(primitive, sources[i]));
+    if (primitives.every((p, i) => p === resource.primitives[i])) return raw;
+    resources[index] = { ...resource, primitives };
+    return { ...raw, primitives: sources.map((source, i) => {
+      if (!isStudioBg3dSkpDataRecord(source)) invalid("공유 형상 버퍼가 올바르지 않아요.");
+      return primitives[i] === resource.primitives[i] ? source : { ...source, indices: primitives[i].indices };
+    }) };
+  });
   const byId = new Map(resources.map((resource) => [resource.id, resource]));
   const layerHidden = isStudioBg3dSkpDataRecord(value.layerHidden) ? value.layerHidden : {};
   const nodes: StudioBg3dSkpInstancedNode[] = [];
@@ -213,5 +233,9 @@ export function readStudioBg3dSkpInstancedScene(value: unknown): StudioBg3dSkpIn
     return node;
   }
   const sceneHierarchy = visit(value.sceneHierarchy, "0", STUDIO_BG3D_SKP_IDENTITY_MATRIX, false, 0);
-  return { writerScene: { ...value, sceneHierarchy }, nodes, resources, stats: placedStats(placed), hiddenNodes };
+  return {
+    writerScene: { ...value, ...(cleanup.removed ? { meshResources: writerResources } : {}), sceneHierarchy },
+    nodes, resources, stats: placedStats(placed), hiddenNodes,
+    removedTriangles: cleanup.removed, cleanupSkipped: cleanup.skipped,
+  };
 }
