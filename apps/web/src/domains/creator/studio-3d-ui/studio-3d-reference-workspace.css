@@ -472,6 +472,19 @@
   white-space: normal;
   word-break: keep-all;
 }
+/* 첫 안내는 두 줄로 줄이고, 도움말로 다시 열면 모든 동작과 결과를 보여 준다. */
+.character-gesture-guide[data-brief] .character-gesture-guide__chips {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+.character-gesture-guide[data-brief] .character-gesture-guide__chip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 2px 0;
+  background: none;
+  border: none;
+}
+.character-gesture-guide[data-brief] .character-gesture-guide__confirm { padding: 0 8px; }
 .character-gesture-guide__icon {
   display: inline-grid;
   flex-shrink: 0;

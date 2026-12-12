@@ -472,11 +472,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
 
   const [compactLibraryOpen, setCompactLibraryOpen] = useState(false);
   const compactLibraryId = useId();
-  const presetShelf = status === "loading" ? (
-    <ShelfSkeleton />
-  ) : status === "empty" || status === "error" ? (
-    emptyState
-  ) : (
+  const presetShelf = status === "loading" ? <ShelfSkeleton /> : status === "empty" || status === "error" ? emptyState : (
     <CharacterShaperShelf
       binding={binding}
       compact={layout !== "tablet"}
@@ -491,19 +487,39 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     />
   );
 
+  const latestHistoryLabel = binding.history.recentLabels[0] ?? null;
+  const visibleFeedback = commitNotice ?? (latestHistoryLabel ? `최근 변경: ${latestHistoryLabel}` : null);
+  const commitNoticeNode = visibleFeedback !== null ? (
+    <p role="status" title={visibleFeedback} data-testid="character-shaper-change-feedback"
+      className={cn(
+        "pointer-events-none z-30 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold",
+        layout === "desktop" ? "mx-3 mb-2 mt-1 shrink-0" : "min-w-0",
+        commitNotice !== null && !commitNotice.endsWith("적용됨")
+          ? "border-warn/45 bg-panel/95 text-warn"
+          : "border-accent/40 bg-panel/95 text-accent",
+      )}
+    >
+      {visibleFeedback}
+    </p>
+  ) : null;
+
   const shelfContent = layout !== "desktop" && assets ? (
     <div className="flex h-full min-h-0 flex-col">
-      <button type="button" className={cn("min-h-11 shrink-0 border-b border-line px-3 text-start text-sm text-fg", STUDIO_FOCUS_RING)}
-        aria-expanded={compactLibraryOpen} aria-controls={compactLibraryId}
-        onClick={() => setCompactLibraryOpen(value => !value)}>
-        {t("studio.character.library.title", "캐릭터 라이브러리")}
-      </button>
+      <div className="flex min-w-0 shrink-0 items-center gap-1 border-b border-line pr-2">
+        <button type="button" className={cn("min-h-11 shrink-0 px-3 text-start text-sm text-fg", STUDIO_FOCUS_RING)}
+          aria-expanded={compactLibraryOpen} aria-controls={compactLibraryId} onClick={() => setCompactLibraryOpen(value => !value)}>
+          {t("studio.character.library.title", "캐릭터 라이브러리")}
+        </button>
+        {commitNoticeNode}
+      </div>
       <div id={compactLibraryId} className="min-h-0 flex-1 overflow-y-auto" hidden={!compactLibraryOpen}>
         {compactLibraryOpen && <CharacterShaperLibrary h={h} binding={binding} assets={assets} onCreate={() => openDrawer("generate")} />}
       </div>
       {!compactLibraryOpen && <div className="min-h-0 flex-1">{presetShelf}</div>}
     </div>
-  ) : presetShelf;
+  ) : layout === "desktop" ? presetShelf : (<>
+    {commitNoticeNode}<div className="min-h-0 flex-1">{presetShelf}</div>
+  </>);
 
   const inspector = (
     <CharacterShaperInspector
@@ -537,22 +553,6 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     </div>
   ) : null;
 
-  const latestHistoryLabel = binding.history.recentLabels[0] ?? null;
-  const visibleFeedback = commitNotice ?? (latestHistoryLabel ? `최근 변경: ${latestHistoryLabel}` : null);
-  const commitNoticeNode = visibleFeedback !== null ? (
-    <p role="status" data-testid="character-shaper-change-feedback"
-      className={cn(
-        "pointer-events-none z-30 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold",
-        layout === "desktop" ? "mx-3 mb-2 mt-1 shrink-0" : "absolute inset-x-3 bottom-3 shadow-lg backdrop-blur",
-        commitNotice !== null && !commitNotice.endsWith("적용됨")
-          ? "border-warn/45 bg-panel/95 text-warn"
-          : "border-accent/40 bg-panel/95 text-accent",
-      )}
-    >
-      {visibleFeedback}
-    </p>
-  ) : null;
-
   const renderViewport = (className?: string) => {
     const viewport = (
     <div data-character-shaper-viewport="true" className={cn(VIEWPORT_WRAPPER_CLASS, "flex-1")}>
@@ -567,7 +567,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         <CharacterShaperViewportHud h={h} binding={binding} onInsertLtLayers={onInsertLtLayers} compact={layout === "mobile"}
           onShowGuide={layout === "mobile" ? gestureGuide.show : undefined} />
       ) : null}
-      {layout === "mobile" && gestureGuide.open && !paintActive ? <CharacterShaperGestureGuide onDismiss={gestureGuide.dismiss} /> : null}
+      {layout === "mobile" && gestureGuide.open && !paintActive ? <CharacterShaperGestureGuide brief={!gestureGuide.requested} onDismiss={gestureGuide.dismiss} /> : null}
       {!paintActive && layout !== "mobile" ? <CharacterShaperAxisGizmo h={h} /> : null}
       {layout === "mobile" && !paintActive ? (
         <button type="button" data-character-viewport-focus="true"
@@ -671,7 +671,6 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
                   <CharacterShaperViewportHud h={h} binding={binding} onInsertLtLayers={onInsertLtLayers} compact onShowGuide={gestureGuide.show} />
                 </div>
               ) : <div className="h-full overflow-y-auto overscroll-contain">{inspector}</div>}
-              {commitNoticeNode}
             </div>
           </CharacterShaperMobileSheet>
           </div>
@@ -730,10 +729,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
           orientation="vertical"
         />
         <div className="relative min-h-0 min-w-0 border-r border-line">
-          <div inert={ui.drawer !== null ? true : undefined} className="h-full min-h-0">
+          <div inert={ui.drawer !== null ? true : undefined} className="flex h-full min-h-0 flex-col">
             {shelfContent}
           </div>
-          {commitNoticeNode}
           {drawer}
         </div>
         {renderViewport()}

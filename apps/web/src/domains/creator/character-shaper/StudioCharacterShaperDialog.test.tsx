@@ -902,6 +902,8 @@ describe("터치 첫 사용 조작 안내", () => {
     renderDialog({ width: 390, coarse: true });
     const guide = screen.getByRole("region", { name: "화면 조작 안내" });
     expect(guide.getAttribute("data-character-gesture-guide-layout")).toBe("slim-bar");
+    expect(guide.getAttribute("data-brief")).toBe("true");
+    expect(guide.textContent).toContain("길게 눌러 설명 보기");
     expect(guide.textContent).toContain("한 손가락으로 끌기");
     expect(guide.textContent).toContain("두 손가락 벌리기·오므리기");
     expect(guide.textContent).toContain("버튼 길게 누르기");
@@ -912,7 +914,9 @@ describe("터치 첫 사용 조작 안내", () => {
     expect(screen.queryByRole("region", { name: "화면 조작 안내" })).toBeNull();
     expect(localStorage.getItem(CHARACTER_SHAPER_GESTURE_GUIDE_KEY)).toBe("seen");
     fireEvent.click(screen.getByRole("button", { name: "화면 조작 안내 보기" }));
-    expect(screen.getByRole("region", { name: "화면 조작 안내" })).toBeTruthy();
+    const full = screen.getByRole("region", { name: "화면 조작 안내" });
+    expect(full.hasAttribute("data-brief")).toBe(false);
+    expect(full.textContent).toContain("바로 적용 · 되돌리기로 취소");
   });
 
   it("모바일 뷰포트 HUD 빠른 도구는 기본 접힘 상태이며 토글로 펼치고 접는다", () => {
