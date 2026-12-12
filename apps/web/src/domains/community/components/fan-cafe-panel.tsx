@@ -168,25 +168,28 @@ function FanCafePanelContent({
     onTopLevelReplyDelta?.(postItem, delta);
   }
 
+  const selectedTag = selectedTagState.context === selectedTagContext ? selectedTagState.tag : null;
   const postTagSuggests = useMemo(() => {
     const counts = new Map<string, number>();
     for (const post of posts) {
+      const counted = new Set<string>();
       for (const rawTag of post.tags) {
         const tag = String(rawTag ?? "")
           .replace(/^#/, "")
           .trim()
           .toLowerCase();
-        if (!tag) continue;
+        if (!tag || counted.has(tag)) continue;
+        counted.add(tag);
         counts.set(tag, (counts.get(tag) ?? 0) + 1);
       }
     }
+    if (selectedTag && !counts.has(selectedTag)) counts.set(selectedTag, 0);
     return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, TAG_CHIP_LIMIT)
-      .map(([tag]) => tag);
-  }, [posts]);
+      .sort(([a, aCount], [b, bCount]) => Number(b === selectedTag) - Number(a === selectedTag)
+        || bCount - aCount || a.localeCompare(b))
+      .slice(0, TAG_CHIP_LIMIT);
+  }, [posts, selectedTag]);
 
-  const selectedTag = selectedTagState.context === selectedTagContext ? selectedTagState.tag : null;
   const showOnlyMine = Boolean(showMyPostsOnly && userId);
   const defaultKind = feedFirst ? initialKind : "all";
   const hasActiveFilters = filterKind !== defaultKind || Boolean(selectedTag || queryText || showOnlyMine);
@@ -479,7 +482,7 @@ function FanCafePanelContent({
       ) : null}
 
       {/* 단일 통합 필터 툴바: 검색 + 8px 세그먼트 정렬(최신순 | 인기순) + 새로고침 + 평면 분류/태그 칩 */}
-      <div className="space-y-2.5">
+      <div className="conversation-controls space-y-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 basis-full sm:basis-60">
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
@@ -516,6 +519,7 @@ function FanCafePanelContent({
                   type="button"
                   aria-pressed={active}
                   onClick={() => {
+                    if (active) return;
                     setLoading(true);
                     setLoadError(null);
                     setError(null);
@@ -572,7 +576,11 @@ function FanCafePanelContent({
           </div>
         </div>
 
-        <div className="scrollbar-none flex flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1 pr-5 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)] sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pr-0 sm:[mask-image:none]">
+        <div
+          className="conversation-topics flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label={bi("글 종류와 태그", "Post types and tags")}
+        >
           {KIND_ITEMS.map((item) => {
             const active = filterKind === item.value;
             return (
@@ -581,6 +589,7 @@ function FanCafePanelContent({
                 type="button"
                 aria-pressed={active}
                 onClick={() => {
+                  if (active) return;
                   setLoading(true);
                   setLoadError(null);
                   setError(null);
@@ -601,7 +610,7 @@ function FanCafePanelContent({
           {postTagSuggests.length > 0 ? (
             <>
               <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-line" />
-              {postTagSuggests.map((tag) => {
+              {postTagSuggests.map(([tag, count]) => {
                 const active = selectedTag === tag;
                 return (
                   <button
@@ -617,12 +626,19 @@ function FanCafePanelContent({
                     )}
                   >
                     #{tag}
+                    {!loading && !loadError && <span className="conversation-tag-count" aria-hidden="true">{count}</span>}
                   </button>
                 );
               })}
             </>
           ) : null}
         </div>
+        {isUnifiedFlat && !loading && !loadError && posts.length > 0 && (
+          <p className="conversation-count" aria-live="polite">
+            {bi(`불러온 글 ${posts.length}개`, `${posts.length} posts loaded`)}
+            {postTagSuggests.length > 0 && bi(" · 태그 숫자는 이 목록의 글 수예요.", " · Tag counts refer to this list.")}
+          </p>
+        )}
       </div>
 
       <div className={cn("grid gap-4", showSideColumn && !compact && (feedFirst ? "lg:grid-cols-[1.35fr_0.65fr]" : "lg:grid-cols-[0.9fr_1.1fr]"))}>

@@ -1,4 +1,4 @@
-import { ChevronDown, Compass, LayoutGrid, RefreshCw, RotateCcw, Rows3, Search, Shuffle, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Compass, LayoutGrid, RefreshCw, RotateCcw, Rows3, Search, Shuffle, SlidersHorizontal, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -17,6 +17,7 @@ import { TitleCard } from "@/shared/components/title-card";
 import { TitleFilterPanel } from "@/shared/components/title-filter-panel";
 
 import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
+import { ExploreActiveFilters } from "./ExploreActiveFilters";
 import { ExploreReaDirectoryBar } from "./ExploreReaDirectoryBar";
 import {
   filterTitlesByTagTriggerFinder,
@@ -37,6 +38,7 @@ import { useApiResource } from "@/platform/use-api-resource";
 
 import "./catalog-page-controls.css";
 import "./explore-page-layout.css";
+import "./catalog-reading-room.css";
 
 type ExploreParams = Record<string, string | undefined>;
 
@@ -89,10 +91,17 @@ export function ExplorePage() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const panelTriggerRef = useRef<HTMLButtonElement | null>(null);
   const localQueryRef = useRef<HTMLInputElement>(null);
+  const composing = useRef(false);
   const [showAllTags, setShowAllTags] = useState(false);
   const urlLocalQuery = searchParams.get("q") ?? "";
   const [localQuery, setLocalQuery] = useState(() => urlLocalQuery);
-  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const density = searchParams.get("density") === "compact" ? "compact" : "comfortable";
+  const setDensity = (value: "comfortable" | "compact") => {
+    const next = new URLSearchParams(searchParams);
+    if (value === "compact") next.set("density", value);
+    else next.delete("density");
+    setSearchParams(next, { replace: true, preventScrollReset: true });
+  };
   const [emptyArtFailed, setEmptyArtFailed] = useState(false);
 
   useEffect(() => {
@@ -123,6 +132,7 @@ export function ExplorePage() {
 
   const updateLocalQuery = (nextValue: string) => {
     setLocalQuery(nextValue);
+    if (composing.current || nextValue === urlLocalQuery) return;
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -179,9 +189,10 @@ export function ExplorePage() {
       show: String(showCount + pageSize),
     });
 
-  // 빌드된 서버 쿼리(로컬 결과 내 필터 q는 제외하여 키스트로크당 불필요한 API 재호출 방지).
+  // 입력어와 카드 밀도는 로컬 보기 전용으로만 사용한다.
   const serverSearchParams = new URLSearchParams(searchParams);
   serverSearchParams.delete("q");
+  serverSearchParams.delete("density");
   const query = serverSearchParams.toString();
   const apiUrl = query ? `/api/explore?${query}` : "/api/explore";
   const rawResource = useApiResource<ExploreResponse>(
@@ -221,6 +232,16 @@ export function ExplorePage() {
     () => parseTagTriggerSearchParams(searchParams),
     [searchParams],
   );
+  const removeFinder = (id: string, excluded: boolean) => {
+    const key = excluded ? "excludeTriggers" : "finderTags";
+    const current = excluded ? tagTriggerParams.excludeTriggerIds : tagTriggerParams.includeTagIds;
+    const remaining = current.filter((entry) => entry !== id);
+    const next = new URLSearchParams(searchParams);
+    if (remaining.length > 0) next.set(key, remaining.join(","));
+    else next.delete(key);
+    next.delete("show");
+    setSearchParams(next, { replace: true, preventScrollReset: true });
+  };
   const tagTriggerFiltered = useMemo(
     () => filterTitlesByTagTriggerFinder(clientFilteredResults, tagTriggerParams),
     [clientFilteredResults, tagTriggerParams],
@@ -308,9 +329,28 @@ export function ExplorePage() {
         <div className="explore-page-tools">
           <div role="search" aria-label={bt("현재 목록에서 찾기", "Filter this list")} className="explore-page-local-search">
             <Search size={16} aria-hidden="true" />
-            <input ref={localQueryRef} type="search" value={localQuery} onChange={(event) => updateLocalQuery(event.target.value)} placeholder={bt("현재 목록에서 찾기", "Filter this list")} aria-label={bt("현재 목록에서 제목·작가·태그 찾기", "Filter this list by title, author or tag")} aria-describedby="explore-local-query-help" />
-            <span id="explore-local-query-help" className="sr-only">{bt("불러온 작품 목록만 좁혀요. 전체 검색은 다른 찾는 방법의 바로 찾기를 이용하세요.", "Filters the loaded list only. For a full search, choose Search under Other ways to find titles.")}</span>
-            {localQuery.length > 0 && <button type="button" onClick={() => { updateLocalQuery(""); localQueryRef.current?.focus({ preventScroll: true }); }} aria-label={bt("검색어 지우기", "Clear search query")}><X size={16} aria-hidden="true" /></button>}
+            <input ref={localQueryRef} type="search" value={localQuery}
+              onChange={(event) => updateLocalQuery(event.target.value)}
+              onCompositionStart={() => { composing.current = true; }}
+              onCompositionEnd={(event) => { composing.current = false; updateLocalQuery(event.currentTarget.value); }}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape" || !localQuery || composing.current ||
+                  event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+                event.preventDefault();
+                event.stopPropagation();
+                updateLocalQuery("");
+              }}
+              placeholder={bt("현재 목록에서 찾기", "Filter this list")}
+              aria-label={bt("현재 목록에서 제목·작가·태그 찾기", "Filter this list by title, author or tag")}
+              aria-describedby="explore-local-query-help" />
+            <span id="explore-local-query-help" className="sr-only">
+              {bt("불러온 작품 목록만 좁혀요. 검색 탭에서 전체 작품을 찾을 수 있어요.", "Filters the loaded list only. Use the Search tab to search all titles.")}
+            </span>
+            {localQuery.length > 0 && <button type="button" onClick={() => {
+              composing.current = false;
+              updateLocalQuery("");
+              localQueryRef.current?.focus({ preventScroll: true });
+            }} aria-label={bt("검색어 지우기", "Clear search query")}><X size={16} aria-hidden="true" /></button>}
           </div>
           <div className="explore-page-compact-controls">
             <select aria-label={bt("작품 유형", "Work type")} value={filters.types.length > 1 ? "multiple" : (filters.types[0] ?? "all")} onChange={(event) => { const value = event.target.value; if (value === "all" || value === "webtoon" || value === "webnovel") applyFilters({ ...filters, types: value === "all" ? [] : [value] }); }}>
@@ -357,8 +397,15 @@ export function ExplorePage() {
                 {bt("모든 장르", "All genres")}
               </button>
             </div>
-
         </section>
+        <ExploreActiveFilters filters={filters} finder={tagTriggerParams} onChange={applyFilters}
+          onRemoveFinder={removeFinder} onEmpty={() => localQueryRef.current?.focus({ preventScroll: true })} />
+        {urlLocalQuery.trim() && !hasTagTriggerFilter && (
+          <Link className="explore-room-full-search" href={catalogDiscoveryHref("search", searchParams)}>
+            {bt("이 조건으로 전체 검색", "Search all titles with these filters")}
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        )}
 
         <dialog ref={dialogRef} id="explore-page-filter-panel" className="explore-page-filter-dialog" aria-labelledby="explore-filter-title" onCancel={(event) => { event.preventDefault(); setPanelOpen(false); }} onClose={() => { setPanelOpen(false); panelTriggerRef.current?.focus({ preventScroll: true }); }}>
           <div className="explore-page-filter-heading"><h2 id="explore-filter-title">{panelView === "genres" ? bt("모든 장르", "All genres") : bt("필터·태그", "Filters and tags")}</h2><button type="button" onClick={() => setPanelOpen(false)} aria-label={bt("필터 닫기", "Close filters")}><X size={18} aria-hidden="true" /></button></div>
@@ -427,6 +474,13 @@ export function ExplorePage() {
               </details>
 
             </>}
+            <div className="explore-room-confirm">
+              <button type="button" className="min-h-12" onClick={() => setPanelOpen(false)}>
+                {loading || error || !data ? bt("목록으로", "Back to list")
+                  : bt(`결과 ${results.length.toLocaleString("ko-KR")}편 보기`, `View results (${results.length.toLocaleString("en-US")})`)}
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </div>
           </>}
         </dialog>
 

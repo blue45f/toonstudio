@@ -78,6 +78,22 @@ describe("목록 복구와 필터 유지", () => {
     expect(screen.getByText(cachedPost.title)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+  it("태그 숫자는 같은 글의 중복 태그를 한 번만 세고 현재 정렬을 다시 눌러도 목록을 유지한다", async () => {
+    mocks.get.mockResolvedValueOnce({
+      items: [{ ...cachedPost, tags: ["#구도", "구도"] }, { ...cachedPost, id: "other", title: "두 번째 글" }],
+      hasMore: false, nextCursor: null,
+    });
+    render(<MemoryRouter><FanCafePanel scope="all" targetLabel="통합" compact hideSpaceGuide /></MemoryRouter>);
+    await screen.findByText(/불러온 글 2개/u);
+    const tag = screen.getByRole("button", { name: "#구도" });
+    expect(tag.querySelector(".conversation-tag-count")?.textContent).toBe("2");
+    const count = mocks.get.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "최신순" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "글 종류와 태그" })).getByRole("button", { name: "전체" }));
+    expect(screen.getByText(/불러온 글 2개/u)).toBeTruthy();
+    expect(mocks.get).toHaveBeenCalledTimes(count);
+  });
+
   it("태그 검색 결과가 비어도 선택을 유지하고 초기화할 수 있다", async () => {
     mocks.get.mockResolvedValueOnce({ items: [cachedPost], hasMore: false, nextCursor: null });
     renderPanel();
@@ -85,6 +101,7 @@ describe("목록 복구와 필터 유지", () => {
     mocks.get.mockResolvedValueOnce({ items: [], hasMore: false, nextCursor: null });
     fireEvent.click(tag);
     await screen.findByText("검색 조건에 맞는 글이 없어요.");
+    expect(screen.getByRole("button", { name: "#구도" }).getAttribute("aria-pressed")).toBe("true");
     const url = new URL(String(mocks.get.mock.calls.at(-1)?.[0]), "https://local.invalid");
     expect(url.searchParams.get("tag")).toBe("구도");
     mocks.get.mockResolvedValueOnce({ items: [cachedPost], hasMore: false, nextCursor: null });

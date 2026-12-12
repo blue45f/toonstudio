@@ -32,7 +32,7 @@ export function MarketBrowseAppliedFilterChips({
 }: MarketBrowseAppliedFilterChipsProps) {
   const t = useBilingual("MarketBrowsePage");
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs" aria-label={t("적용된 조건", "Applied filters")}>
+    <div role="group" className="market-applied-filters mt-3 flex flex-wrap items-center gap-1.5 text-xs" aria-label={t("적용된 조건", "Applied filters")}>
       {activeKind ? (
         <button type="button" aria-label={t(`종류: ${marketKindMeta(activeKind).label} 필터 제거`, `Remove kind filter: ${marketKindMeta(activeKind).label}`)} onClick={() => onPatchParams({ kind: null })} className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">
           {marketKindMeta(activeKind).label}<X className="size-3" aria-hidden="true" />

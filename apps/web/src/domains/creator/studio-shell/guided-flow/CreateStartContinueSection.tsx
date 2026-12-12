@@ -7,7 +7,7 @@ import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
 import type { StudioProjectLibraryEntry } from "../../studio-project-library-store";
-import { resolveStudioProjectResumeTarget } from "../../studio-project-resume-target";
+import { useStudioWorkspaceResume } from "../../workspace/useStudioWorkspaceResume";
 import {
   studioProjectLibraryDateLabel,
   studioProjectLibraryTypeLabel,
@@ -89,6 +89,7 @@ function EmptyStateQuickDraw() {
 }
 
 function handlePrimaryLinkKeyDown(event: KeyboardEvent<HTMLAnchorElement>) {
+  if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || event.nativeEvent.isComposing) return;
   if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
   const list = event.currentTarget.closest("ul");
   if (!list) return;
@@ -114,6 +115,114 @@ function handlePrimaryLinkKeyDown(event: KeyboardEvent<HTMLAnchorElement>) {
   links[nextIndex]?.focus();
 }
 
+function ContinueWork({ project, locale, isMostRecent }: {
+  readonly project: StudioProjectLibraryEntry;
+  readonly locale: string;
+  readonly isMostRecent: boolean;
+}) {
+  const bt = useBilingual("CreateStartPage");
+  const overviewHref = `/studio/p/${encodeURIComponent(project.id)}/overview`;
+  const { status, target: resume, verify } = useStudioWorkspaceResume(project, locale.startsWith("ko") ? "ko" : "en");
+  if (!resume) return null;
+  const opensDocument = status === "ready" && Boolean(resume.documentId) && resume.href !== overviewHref;
+  const recovery = status === "unavailable" ? bt("원고 목록 확인", "Check manuscripts")
+    : status === "storage-error" ? bt("저장 공간 확인", "Check storage") : null;
+  const destinationLabel = status === "unavailable"
+    ? bt("마지막 원고를 찾지 못했어요.", "The last manuscript is unavailable.")
+    : status === "storage-error"
+      ? bt("이 기기의 저장 공간을 읽을 수 없어요.", "Cannot read this device’s storage.")
+      : resume.summary
+        ? resume.exact
+          ? bt(`마지막 작업 위치: ${resume.summary}`, `Last spot: ${resume.summary}`)
+          : bt(`열릴 원고: ${resume.summary}`, `Opens: ${resume.summary}`)
+        : bt("열릴 화면: 작품 홈 · 기획 개요", "Opens: Project overview");
+  const primaryActionLabel = recovery ?? (opensDocument
+    ? resume.exact
+      ? bt("하던 곳 이어가기", "Resume spot")
+      : bt("원고 바로 열기", "Open canvas")
+    : bt("작품 홈 열기", "Open project"));
+
+  return (
+    <li
+      data-testid={`continue-item-${project.id}`}
+      data-most-recent={isMostRecent ? "true" : "false"}
+      className={cn(
+        "ink-frame flex flex-col gap-2 rounded-[14px] border p-2 transition-colors sm:flex-row sm:items-center sm:justify-between sm:p-2.5",
+        isMostRecent
+          ? "border-line-strong bg-card"
+          : "border-line bg-card/75 hover:border-line-strong",
+      )}
+    >
+      <Link
+        href={resume.href}
+        onClickCapture={verify}
+        onAuxClickCapture={verify}
+        data-continue-primary-link="true"
+        onKeyDown={handlePrimaryLinkKeyDown}
+        style={{ minHeight: "44px" }}
+        className="ink-arrow group flex min-h-11 min-w-0 flex-1 scroll-my-24 items-center justify-between gap-3 rounded-lg px-2 py-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        aria-label={recovery ? `${project.title} · ${recovery}` : bt(`${project.title} 이어서 작업`, `Continue ${project.title}`)}
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <RecentProjectThumb project={project} featured={isMostRecent} />
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-1.5">
+              {isMostRecent ? (
+                <span
+                  data-testid="continue-latest-badge"
+                  className="inline-flex shrink-0 items-center rounded border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"
+                >
+                  {bt("방금 작업", "Latest")}
+                </span>
+              ) : null}
+              <span className="truncate text-sm font-semibold text-fg">
+                {project.title}
+              </span>
+            </span>
+            <span
+              data-testid={`continue-destination-${project.id}`}
+              className="mt-0.5 block break-words text-xs text-fg-2 [overflow-wrap:anywhere]"
+            >
+              {destinationLabel}
+            </span>
+            <span className="mt-0.5 block text-xs tabular-nums text-fg-3">
+              {`${studioProjectLibraryTypeLabel(project)} · ${studioProjectLibraryDateLabel(project.lastOpenedAt, locale)}`}
+            </span>
+          </span>
+        </span>
+        <span
+          aria-hidden="true"
+          className={cn(
+            "hidden shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium sm:inline-flex",
+            isMostRecent
+              ? "bg-accent text-on-accent"
+              : "border border-line bg-panel text-fg",
+          )}
+        >
+          {primaryActionLabel}
+          <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
+        </span>
+      </Link>
+
+      {opensDocument ? (
+        <Link
+          href={overviewHref}
+          data-testid={`continue-overview-${project.id}`}
+          style={{ minHeight: "44px", minWidth: "44px" }}
+          aria-label={bt(
+            `${project.title} 작품 홈 열기`,
+            `Open ${project.title} overview`,
+          )}
+          className="inline-flex min-h-11 min-w-11 shrink-0 scroll-my-24 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <BookOpen size={14} strokeWidth={1.6} aria-hidden="true" />
+          <span>{bt("작품 홈", "Overview")}</span>
+        </Link>
+      ) : null}
+    </li>
+  );
+}
+
 export function CreateStartContinueSection({
   recentProjects,
   locale,
@@ -126,7 +235,6 @@ export function CreateStartContinueSection({
   readonly showContinue: boolean;
 }) {
   const bt = useBilingual("CreateStartPage");
-  const resumeLocale: "ko" | "en" = locale.toLowerCase().startsWith("ko") ? "ko" : "en";
 
   return (
     <>
@@ -170,113 +278,9 @@ export function CreateStartContinueSection({
           {recentProjects.length > 0 ? (
             <>
               <ul className="ink-cascade mt-4 space-y-2.5" data-testid="continue-recent-list">
-                {recentProjects.map((project, index) => {
-                  const isMostRecent = index === 0;
-                  const overviewHref = `/studio/p/${encodeURIComponent(project.id)}/overview`;
-                  const resume =
-                    typeof window === "undefined"
-                      ? {
-                          href: overviewHref,
-                          documentId: null,
-                          summary: null,
-                          exact: false,
-                        }
-                      : resolveStudioProjectResumeTarget(
-                          window.localStorage,
-                          project,
-                          resumeLocale,
-                        );
-                  const opensDocument = Boolean(resume.documentId) && resume.href !== overviewHref;
-                  const destinationLabel = resume.summary
-                    ? resume.exact
-                      ? bt(`마지막 작업 위치: ${resume.summary}`, `Last spot: ${resume.summary}`)
-                      : bt(`열릴 원고: ${resume.summary}`, `Opens: ${resume.summary}`)
-                    : bt("열릴 화면: 작품 홈 · 기획 개요", "Opens: Project overview");
-                  const primaryActionLabel = opensDocument
-                    ? resume.exact
-                      ? bt("하던 곳 이어가기", "Resume spot")
-                      : bt("원고 바로 열기", "Open canvas")
-                    : bt("작품 홈 열기", "Open project");
-
-                  return (
-                    <li
-                      key={project.id}
-                      data-testid={`continue-item-${project.id}`}
-                      data-most-recent={isMostRecent ? "true" : "false"}
-                      className={cn(
-                        "ink-frame flex flex-col gap-2 rounded-[14px] border p-2 transition-colors sm:flex-row sm:items-center sm:justify-between sm:p-2.5",
-                        isMostRecent
-                          ? "border-line-strong bg-card"
-                          : "border-line bg-card/75 hover:border-line-strong",
-                      )}
-                    >
-                      <Link
-                        href={resume.href}
-                        data-continue-primary-link="true"
-                        onKeyDown={handlePrimaryLinkKeyDown}
-                        style={{ minHeight: "44px" }}
-                        className="ink-arrow group flex min-h-11 min-w-0 flex-1 scroll-my-24 items-center justify-between gap-3 rounded-lg px-2 py-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        aria-label={bt(`${project.title} 이어서 작업`, `Continue ${project.title}`)}
-                      >
-                        <span className="flex min-w-0 items-center gap-3">
-                          <RecentProjectThumb project={project} featured={isMostRecent} />
-                          <span className="min-w-0">
-                            <span className="flex flex-wrap items-center gap-1.5">
-                              {isMostRecent ? (
-                                <span
-                                  data-testid="continue-latest-badge"
-                                  className="inline-flex shrink-0 items-center rounded border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"
-                                >
-                                  {bt("방금 작업", "Latest")}
-                                </span>
-                              ) : null}
-                              <span className="truncate text-sm font-semibold text-fg">
-                                {project.title}
-                              </span>
-                            </span>
-                            <span
-                              data-testid={`continue-destination-${project.id}`}
-                              className="mt-0.5 block break-words text-xs text-fg-2 [overflow-wrap:anywhere]"
-                            >
-                              {destinationLabel}
-                            </span>
-                            <span className="mt-0.5 block text-xs tabular-nums text-fg-3">
-                              {`${studioProjectLibraryTypeLabel(project)} · ${studioProjectLibraryDateLabel(project.lastOpenedAt, locale)}`}
-                            </span>
-                          </span>
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "hidden shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium sm:inline-flex",
-                            isMostRecent
-                              ? "bg-accent text-on-accent"
-                              : "border border-line bg-panel text-fg",
-                          )}
-                        >
-                          {primaryActionLabel}
-                          <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
-                        </span>
-                      </Link>
-
-                      {opensDocument ? (
-                        <Link
-                          href={overviewHref}
-                          data-testid={`continue-overview-${project.id}`}
-                          style={{ minHeight: "44px", minWidth: "44px" }}
-                          aria-label={bt(
-                            `${project.title} 작품 홈 열기`,
-                            `Open ${project.title} overview`,
-                          )}
-                          className="inline-flex min-h-11 min-w-11 shrink-0 scroll-my-24 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                          <BookOpen size={14} strokeWidth={1.6} aria-hidden="true" />
-                          <span>{bt("작품 홈", "Overview")}</span>
-                        </Link>
-                      ) : null}
-                    </li>
-                  );
-                })}
+                {recentProjects.map((project, index) => (
+                  <ContinueWork key={project.id} project={project} isMostRecent={index === 0} locale={locale} />
+                ))}
               </ul>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                 <Link

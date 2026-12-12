@@ -13,6 +13,7 @@ import "./resource-atelier.css";
 import "./resource-illustrated.css";
 import "./research-source-identity.css";
 import "./resource-task-layout.css";
+import "./research-workroom.css";
 
 import { Container } from "@/shared/components/container";
 import {

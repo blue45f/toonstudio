@@ -1,0 +1,118 @@
+.hb-proof .hb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+.hb-tour-trigger,
+.hb-tour button {
+  min-block-size: 2.875rem;
+  min-inline-size: 2.875rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.525rem;
+  font-weight: 660;
+  cursor: pointer;
+  border-radius: 0.35rem;
+}
+.hb-tour-trigger {
+  padding-inline: 1rem;
+  color: var(--folio-ink);
+  background: var(--folio-paper);
+  border: 1px solid currentColor;
+}
+.hb-tour {
+  position: fixed;
+  margin: auto;
+  background: var(--color-panel);
+  color: var(--folio-ink);
+  padding: 0 clamp(0.875rem, 2.2vw, 1.5rem) 1.125rem;
+  border: 1px solid var(--folio-rule);
+  border-radius: 0.65rem;
+  inline-size: min(57rem, 100% - 1.5rem, 112vh);
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.hb-tour::backdrop { background: color-mix(in oklch, black 72%, transparent); }
+.hb-tour > header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 0.6rem;
+  gap: 0.75rem;
+  background: var(--color-panel);
+}
+.hb-tour h3 {
+  margin: 0;
+  font-size: clamp(1.125rem, 3.5vw, 1.5rem);
+  font-weight: 730;
+  letter-spacing: -0.025em;
+}
+.hb-tour video {
+  inline-size: 100%;
+  display: block;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  background: black;
+  object-fit: contain;
+}
+.hb-tour-scenes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block-start: 0.75rem;
+  gap: 0.35rem 0.55rem;
+}
+.hb-tour-scenes button {
+  justify-content: start;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--folio-rule);
+  background: var(--folio-paper);
+  font-size: 0.9375rem;
+  word-break: keep-all;
+  text-align: start;
+}
+.hb-tour-scenes small {
+  margin-inline-start: auto;
+  font: 530 0.8125rem/1.35 var(--folio-mono);
+  white-space: nowrap;
+}
+.hb-tour-trigger:hover,
+.hb-tour button:hover { border-color: currentColor; color: var(--folio-action); }
+.hb-tour .hb-tour-scenes button[aria-pressed="true"] {
+  color: var(--folio-on-action);
+  border-color: var(--folio-action);
+  background: var(--folio-action);
+}
+.reference-dashboard .hb-tour p {
+  color: var(--folio-muted);
+  margin-block: 0.9rem 0;
+  line-height: 1.55;
+  font-size: 0.875rem;
+}
+@media (min-width: 670px) {
+  .hb-tour-scenes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 430px) {
+  .hb-tour-scenes button { font-size: 0.875rem; padding: 0.45rem; gap: 0.25rem; }
+  .hb-tour-scenes svg { display: none; }
+}
+@media (max-width: 359px) {
+  .hb-tour-scenes { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hb-tour[open] { animation: hb-tour-in 230ms var(--folio-ease); }
+  @keyframes hb-tour-in { from { opacity: 0; translate: 0 0.65rem; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-tour[open] { animation: none; }
+}
+@media (forced-colors: active) {
+  .hb-tour button[aria-pressed="true"] { outline: 2px solid Highlight; }
+}

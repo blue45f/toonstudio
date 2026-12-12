@@ -285,7 +285,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
     width="wide"
     menu={false}
     heroContent={<div hidden={activeTab === "materials"}><ResearchSearchPanel active={activeTab !== "materials"} session={researchSession} onSessionChange={updateResearchSession} onSearch={launchSearch} /></div>}
-    heroAside={<div className="hidden lg:block"><ResearchSceneStudy /></div>}
+    heroAside={<ResearchSceneStudy />}
   >
     <LocalSaveNotice error={error} writable={writable} saving={saving} />
 
@@ -297,22 +297,23 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
           {bt("장면으로 시작하기 · 처음이면 이 3단계로", "Start from a scene · first time? Follow these 3 steps")}
           <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-180" />
         </summary>
-        <ol data-own-control-size="" className="grid gap-3 pt-2 pb-4 sm:grid-cols-3">
+        <ol data-own-control-size="" className="research-first-steps grid gap-3 pt-2 pb-4 sm:grid-cols-3">
           <li className="rounded-xl border border-line bg-panel p-4">
             <p className="text-xs font-medium text-accent tabular-nums">01</p>
             <p className="mt-1 font-semibold">{bt("장면 고르기", "Pick a scene")}</p>
-            <p className="mt-1 text-sm leading-6 text-fg-2 break-keep">{bt("어떤 장면에 쓸 자료인지 먼저 정해요. 리서치 초점에 장면 이름과 핵심 질문을 적으면 검색이 흔들리지 않아요.", "Decide which scene the material is for first. Naming the scene and its key question in Research Focus keeps your searching on track.")}</p>
+            <p className="mt-1 text-sm leading-6 text-fg-2 break-keep">{bt("장면 이름과 이번에 확인할 질문 하나를 적어요.", "Name the scene and write one question you want to answer.")}</p>
             <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => selectTab("focus")}>{bt("리서치 초점 적기 →", "Write your research focus →")}</button>
           </li>
           <li className="rounded-xl border border-line bg-panel p-4">
             <p className="text-xs font-medium text-accent tabular-nums">02</p>
             <p className="mt-1 font-semibold">{bt("자료 찾기", "Find sources")}</p>
-            <p className="mt-1 text-sm leading-6 text-fg-2 break-keep">{bt("위쪽 검색이나 카테고리 타일에서 장면에 맞는 자료를 찾고, 출처와 이용조건을 확인한 것만 저장해요.", "Use the search or the category tiles above to find material for the scene, and save only what you have checked for source and usage terms.")}</p>
+            <p className="mt-1 text-sm leading-6 text-fg-2 break-keep">{bt("장면을 한 문장으로 검색하고, 출처와 이용조건을 확인한 자료를 저장해요.", "Describe the scene in a sentence. Check the source and usage terms before saving.")}</p>
+            <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-accent" onClick={() => selectTab("materials")}>{bt("장면으로 자료 찾기 →", "Find material by scene →")}</button>
           </li>
           <li className="rounded-xl border border-line bg-panel p-4">
             <p className="text-xs font-medium text-accent tabular-nums">03</p>
             <p className="mt-1 font-semibold">{bt("노트에 붙이기", "Attach it to a note")}</p>
-            <p className="mt-1 text-sm leading-6 text-fg-2 break-keep">{bt("저장한 자료는 판단 노트에 붙여 왜 이 자료를 쓰는지 남겨요. 그 노트가 다음 제작의 근거가 돼요.", "Attach saved sources to a judgement note saying why you chose them. That note becomes the evidence behind your next production step.")}</p>
+            <p className="mt-1 text-sm leading-6 text-fg-2 break-keep">{bt("저장한 자료를 붙이고 구도나 소품에 어떻게 쓸지 남겨요.", "Attach a saved source and note how it will shape your framing or props.")}</p>
             <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => selectTab("notes")}>{bt("판단 노트 열기 →", "Open judgement notes →")}</button>
           </li>
         </ol>

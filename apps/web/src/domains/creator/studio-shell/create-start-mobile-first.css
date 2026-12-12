@@ -1,4 +1,4 @@
-/* 작품 시작 시트(/create) — 프리즘 도메인 안료 + 3D 아틀리에 카드 · 모바일-데스크톱 반응형 정본.
+/* 작품 시작 시트의 위계와 보조 화면. 원화와 현재 작품 선택은 create-start-visual.css에서 다룬다.
  * 원시 hex/rgb/hsl 및 보라색(270~320°) 사용 금지.
  */
 .create-start-page[data-page-container] {
@@ -19,8 +19,8 @@
 .create-start-heading h1 {
   display: block;
   margin: 0;
-  font-size: clamp(1.5rem, 5vw, 2.35rem);
-  font-weight: 700;
+  font-size: clamp(1.85rem, 4.25vw, 3.5rem);
+  font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.03em;
   word-break: keep-all;
@@ -51,56 +51,14 @@
   color: var(--color-accent);
 }
 
-/* 두 가지 핵심 시작 카드 — 모바일은 큼직한 비주얼 썸네일 행, 데스크톱은 2열 3D 쇼케이스 카드 */
-.create-start-choice-grid {
-  display: grid;
-  gap: 12px;
-}
-
-:root[data-design-theme] .route-stage .create-start-choice,
-.create-start-choice {
-  --ink-radius: 18px;
-  --choice-pigment: var(--spectrum-pigment-draw, var(--color-accent));
-  position: relative;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 80px;
-  align-items: stretch;
-  gap: 12px;
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid color-mix(in oklch, var(--choice-pigment) 38%, var(--color-line));
-  border-radius: 18px;
-  background:
-    radial-gradient(120% 110% at 0% 0%, color-mix(in oklch, var(--choice-pigment) 15%, transparent), transparent 60%),
-    var(--color-panel);
-  box-shadow:
-    inset 0 1.5px 0 color-mix(in oklch, var(--choice-pigment) 55%, transparent),
-    0 14px 32px -20px color-mix(in oklch, var(--color-fg) 18%, transparent);
-  transition:
-    border-color 180ms var(--ink-ease, ease),
-    background-color 180ms var(--ink-ease, ease);
-}
-
-.create-start-choice-drawing {
-  --choice-pigment: var(--spectrum-pigment-draw, oklch(0.715 0.165 28));
-}
-
-.create-start-choice-story {
-  --choice-pigment: var(--spectrum-pigment-character, oklch(0.79 0.158 72));
-}
+/* 첫 선택의 두 면은 원화가 주인공이다. */
+.create-start-choice-drawing { --choice-pigment: var(--folio-action); }
+.create-start-choice-story { --choice-pigment: var(--folio-signal); }
 
 :root[data-design-theme] .route-stage .create-start-preset-card {
   border-radius: 14px;
   background: var(--color-panel);
   box-shadow: none;
-}
-
-.create-start-choice:hover {
-  border-color: var(--choice-pigment);
-  background:
-    radial-gradient(120% 110% at 0% 0%, color-mix(in oklch, var(--choice-pigment) 20%, transparent), transparent 62%),
-    color-mix(in oklch, var(--color-panel) 84%, var(--color-card));
 }
 
 .create-start-choice-copy {
@@ -168,35 +126,6 @@
   font-size: 0.875rem;
   line-height: 1.52;
   word-break: keep-all;
-}
-
-.create-start-choice-media {
-  display: block;
-  position: relative;
-  z-index: 1;
-  width: 80px;
-  min-height: 96px;
-  border-radius: 14px;
-  background: var(--color-canvas);
-  outline: 1px solid color-mix(in oklch, var(--choice-pigment) 26%, var(--color-line));
-  outline-offset: -1px;
-  overflow: clip;
-  box-shadow: 0 12px 26px -14px color-mix(in oklch, var(--color-fg) 28%, transparent);
-}
-
-.create-start-choice-art {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 36%;
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .create-start-choice:hover .create-start-choice-art {
-    transform: scale(1.06);
-  }
 }
 
 .create-start-line-icon {
@@ -282,20 +211,14 @@
 
 .create-start-recent {
   min-width: 0;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in oklch, var(--spectrum-pigment-collab, var(--color-accent)) 36%, var(--color-line));
-  border-radius: 14px;
-  background:
-    radial-gradient(90% 90% at 0% 50%, color-mix(in oklch, var(--spectrum-pigment-collab, var(--color-accent)) 12%, transparent), transparent 62%),
-    var(--color-panel);
+  border-block: 1px solid var(--folio-rule);
+  padding: 0.75rem 0;
 }
-
-.create-start-recent-priority {
-  margin-block-end: 20px;
-}
-
+.create-start-recent-priority { display: flex; gap: 0.75rem; align-items: center; }
 .create-start-recent-link {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   align-items: center;
   gap: 12px;
   border-radius: 8px;
@@ -303,8 +226,8 @@
 
 .create-start-recent-link > img,
 .create-start-recent-placeholder {
-  width: 42px;
-  height: 46px;
+  width: 48px;
+  height: 58px;
   flex-shrink: 0;
   border-radius: 9px;
   outline: 1px solid var(--color-line);
@@ -562,31 +485,6 @@
     line-height: 1.6;
   }
 
-  .create-start-choice-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-
-  :root[data-design-theme] .route-stage .create-start-choice,
-  .create-start-choice {
-    grid-template-columns: minmax(0, 1.08fr) minmax(168px, 0.92fr);
-    align-items: stretch;
-    min-height: 236px;
-    padding: 22px;
-    gap: 18px;
-    border-radius: 20px;
-  }
-
-  .create-start-choice-media {
-    width: auto;
-    height: auto;
-    min-height: 150px;
-  }
-
-  .create-start-choice h2 {
-    font-size: 1.55rem;
-  }
-
   .create-start-section-nav {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
@@ -594,33 +492,6 @@
 }
 
 @media (min-width: 1024px) {
-  .create-start-choice-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
-  }
-
-  :root[data-design-theme] .route-stage .create-start-choice,
-  .create-start-choice {
-    grid-template-columns: minmax(0, 1fr) minmax(96px, 0.7fr);
-    min-height: 264px;
-    padding: 26px;
-    gap: 22px;
-  }
-
-  .create-start-choice h2 {
-    font-size: 1.8rem;
-  }
-
-  .create-start-choice-description {
-    font-size: 0.9375rem;
-  }
-
-  .create-start-choice-action {
-    min-width: 188px;
-    padding: 11px 20px;
-    font-size: 0.9375rem;
-  }
-
   .create-start-quick-grid {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 2fr);
     align-items: stretch;
@@ -652,7 +523,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .create-start-recent-link { flex-wrap: wrap; gap: 10px; }
+  .create-start-recent-priority { flex-wrap: wrap; gap: 0.25rem; }
+  .create-start-recent-link { flex-basis: 100%; gap: 10px; }
   .create-start-recent-action { margin-inline-start: auto; }
   .create-start-disclosure-badge { display: none; }
 }

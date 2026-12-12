@@ -1,0 +1,196 @@
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
+import { useState } from "react";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import type { StudioExportActualScopeSummary, StudioExportPageFact } from "../studio-project-export-snapshot";
+import "./studio-workflow-examples.css";
+
+/** 실제 검토 세션과 분리된 시연이다. 원고, 핀, 승인 내역에 쓰지 않는다. */
+export function StudioReviewPlacementExample() {
+  const bt = useBilingual("StudioReviewPanel");
+  const [step, setStep] = useState(0);
+  const [missingArt, setMissingArt] = useState(false);
+  const title = bt("검토 예시", "Review example");
+  const steps = [
+    {
+      label: bt("위치 표시", "Pin a spot"),
+      copy: bt("말풍선과 얼굴이 겹치는 자리에 핀을 찍어요.", "Pin the spot where the speech balloon covers the face."),
+    },
+    {
+      label: bt("의견 남기기", "Leave a note"),
+      copy: bt("“말풍선을 왼쪽 여백으로 옮겨 주세요.”", "“Could you move the balloon into the space on the left?”"),
+    },
+    {
+      label: bt("반영 확인", "Check the edit"),
+      copy: bt("얼굴과 대사가 모두 잘 보이면 해당 의견을 해결로 표시해요.", "Once the face and the line are both clear, mark the note as resolved."),
+    },
+  ];
+
+  return (
+    <details className="studio-review-example">
+      <summary>
+        <strong>{title}</strong>
+        <span>{bt("말풍선 위치 고치기", "Adjust a speech balloon")}</span>
+        <ChevronDown size={16} aria-hidden="true" />
+      </summary>
+      <div className="studio-review-example-body">
+        <div className="studio-review-example-art" aria-hidden="true" data-demo-step={step}>
+          {missingArt ? (
+            <svg viewBox="0 0 300 164" fill="none" stroke="currentColor" strokeWidth="3">
+              <path d="M105 164Q112 119 176 111T248 164M135 51Q170 8 211 49L214 76Q184 134 148 98Z" />
+              <path d="M132 74Q120 17 183 17T212 98L205 51L179 67L182 51L144 75Z" fill="currentColor" />
+              <path d="M164 78h6m15 0h6m-18 16h10" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <img src="/brand/ink-tide/courier.jpg" loading="lazy" decoding="async" alt="" onError={() => setMissingArt(true)} />
+          )}
+          <span className="studio-review-speech">{bt("지금이야!", "Now!")}</span>
+          {step < 2 ? <i /> : null}
+        </div>
+        <div>
+          <div role="group" aria-label={title} className="studio-review-example-controls">
+            {steps.map(({ label }, index) => (
+              <button key={index} type="button" aria-pressed={step === index} onClick={() => setStep(index)}>
+                <span aria-hidden="true">0{index + 1}</span> {label}
+              </button>
+            ))}
+          </div>
+          <p aria-live="polite" aria-atomic="true">{steps[step]?.copy}</p>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+const PAGES_PER_GROUP = 6;
+
+/** 페이지가 길어도 컷마다 별도의 요소를 그리지 않는다. 출력용 그림이나 대사를 표시하지 않는다. */
+function CutArrangement({ page }: { readonly page: StudioExportPageFact }) {
+  if (!page.cutBounds?.length) return null;
+  const path = page.cutBounds.map(({ x, y, width, height }) =>
+    `M${x} ${y}h${width}v${height}h-${width}Z`,
+  ).join(" ");
+  return <path data-export-cuts={page.cutBounds.length} d={path} fill="currentColor" fillOpacity=".34" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
+}
+
+/** 화면 안에 맞춘 전체 길이와 컷 간격을 읽기 좋은 폭 사이를 전환한다. */
+function CutPreview({ page }: { readonly page: StudioExportPageFact }) {
+  const bt = useBilingual("StudioExportPanel");
+  const [wide, setWide] = useState(false);
+  const action = wide ? bt("한 페이지 전체 보기", "Fit whole page") : bt("가로 폭에 맞추기", "Fit to width");
+  return (
+    <section className="studio-cut-layout-scroll" aria-label={bt("컷 배치 확대", "Enlarged panel layout")}>
+      <button type="button" data-fit={wide ? "width" : "page"} onClick={(event) => {
+        const frame = event.currentTarget.parentElement;
+        if (frame) frame.scrollTop = 0;
+        setWide((current) => !current);
+      }}>
+        <span>{action}</span>
+        <svg viewBox={`0 0 ${page.width} ${page.height}`} aria-hidden="true">
+          <CutArrangement page={page} />
+        </svg>
+      </button>
+    </section>
+  );
+}
+
+/** 현재 내보내기 설정의 페이지 정보만 사용한다. 새 스냅샷을 불러오거나 저장하지 않는다. */
+export function StudioExportPageMap({ actual, format }: {
+  readonly actual: StudioExportActualScopeSummary;
+  readonly format: string;
+}) {
+  const bt = useBilingual("StudioExportPanel");
+  const [inspectedPage, setInspectedPage] = useState<number | null>(null);
+  const { selectedPages, hasLocalManuscript, plannedExportScale } = actual;
+  const index = Math.max(0, selectedPages.findIndex((page) => page.pageNumber === inspectedPage));
+  const active = selectedPages[index];
+  if (!actual.selectionValid || !active) return null;
+
+  const start = Math.floor(index / PAGES_PER_GROUP) * PAGES_PER_GROUP;
+  const pages = selectedPages.slice(start, start + PAGES_PER_GROUP);
+  const scale = pages.reduce((ratio, page) => Math.min(ratio, 62 / page.width, 78 / page.height), Infinity);
+  const outputHeight = Math.max(1, Math.round(active.height * plannedExportScale));
+  const title = hasLocalManuscript
+    ? bt("출력 순서 미리보기", "Preview page order")
+    : bt("출력 예시", "Export example");
+
+  return (
+    <figure className="studio-export-page-map" aria-label={title}>
+      <figcaption>
+        <strong>{title}</strong>
+        <p>{hasLocalManuscript
+          ? selectedPages.length === 1
+            ? bt("원고 비율과 출력 크기", "Page proportions and output size")
+            : bt("페이지를 눌러 원고 비율과 출력 크기를 확인하세요.", "Select a page to check its proportions and output size.")
+          : bt("원고를 연결하기 전에는 선택한 규격으로 예시를 보여 드려요.", "Until you connect a manuscript, this example uses the selected dimensions.")}</p>
+        <div aria-live="polite" aria-atomic="true">
+          {hasLocalManuscript ? <span>{bt(`${active.pageNumber}페이지`, `Page ${active.pageNumber}`)}</span> : null}
+          <b>{format.toUpperCase()} · {actual.plannedOutputWidth} × {outputHeight} px</b>
+        </div>
+        {active.cutBounds?.length ? (
+          <details className="studio-cut-layout" key={active.id}>
+            <summary>
+              {bt(`${active.pageNumber}페이지 · ${active.cutBounds.length}컷 배치`,
+                `Page ${active.pageNumber} · panel layout (${active.cutBounds.length})`)}
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <p>{bt("저장한 원고에서 보이는 컷의 위치와 크기만 표시합니다.", "Only the positions and sizes of visible panels in the saved page are shown.")}</p>
+            <CutPreview page={active} />
+          </details>
+        ) : null}
+      </figcaption>
+      <div className="studio-export-map-strip">
+        {selectedPages.length > PAGES_PER_GROUP ? (
+          <button
+            type="button"
+            disabled={start === 0}
+            aria-label={bt("이전 페이지 묶음", "Previous group of pages")}
+            onClick={() => setInspectedPage(selectedPages[start - PAGES_PER_GROUP]?.pageNumber ?? null)}
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
+        ) : null}
+        <ol start={start + 1}>
+          {pages.map((page) => (
+            <li key={page.pageNumber}>
+              <button
+                type="button"
+                aria-label={bt(`${page.pageNumber}페이지 규격 확인`, `Inspect page ${page.pageNumber}`)}
+                aria-pressed={page.pageNumber === active.pageNumber}
+                disabled={selectedPages.length === 1}
+                onClick={() => setInspectedPage(page.pageNumber)}
+              >
+                <svg viewBox="0 0 66 82" aria-hidden="true">
+                  <rect
+                    x={(66 - page.width * scale) / 2}
+                    y={80 - page.height * scale}
+                    width={page.width * scale}
+                    height={page.height * scale}
+                    fill="currentColor"
+                    fillOpacity=".11"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                  <g transform={`translate(${(66 - page.width * scale) / 2} ${80 - page.height * scale}) scale(${scale})`}>
+                    <CutArrangement page={page} />
+                  </g>
+                </svg>
+                {String(page.pageNumber).padStart(2, "0")}
+              </button>
+            </li>
+          ))}
+        </ol>
+        {selectedPages.length > PAGES_PER_GROUP ? (
+          <button
+            type="button"
+            disabled={start + PAGES_PER_GROUP >= selectedPages.length}
+            aria-label={bt("다음 페이지 묶음", "Next group of pages")}
+            onClick={() => setInspectedPage(selectedPages[start + PAGES_PER_GROUP]?.pageNumber ?? null)}
+          >
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+    </figure>
+  );
+}

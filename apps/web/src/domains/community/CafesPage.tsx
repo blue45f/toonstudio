@@ -12,7 +12,10 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+
+import "./community-workroom.css";
+import { copyText } from "@/shared/lib/copy-text";
 
 import {
   COMMUNITY_CAFE_KINDS,
@@ -65,6 +68,9 @@ const COPY = {
   retryLoad: defineBilingualText("cafesPage", "retryLoad", "다시 시도", "Retry"),
   copyLink: defineBilingualText("cafesPage", "copyLink", "필터 링크 복사", "Copy filter link"),
   linkCopied: defineBilingualText("cafesPage", "linkCopied", "링크 복사됨", "Link copied"),
+  copyFailure: defineBilingualText("cafesPage", "copyFailure", "복사하지 못했어요. 아래 필터 주소를 직접 복사하세요.", "Could not copy. Copy the filter link below."),
+  clearQuery: defineBilingualText("cafesPage", "clearQuery", "검색어 지우기", "Clear search"),
+  resultCount: defineBilingualText("cafesPage", "resultCount", "불러온 카페 {count}개", "{count} cafés loaded"),
   heroLede: defineBilingualText(
     "cafesPage",
     "heroLede",
@@ -186,7 +192,8 @@ export function CafesPage() {
 
   useDocumentTitle(t(COPY.docTitle));
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
   const userId = useApp((state) => state.userId);
   const sessionToken = useApp((state) => state.sessionToken);
   const hydrated = useHydrated();
@@ -198,13 +205,21 @@ export function CafesPage() {
   const [cafes, setCafes] = useState<CommunityCafe[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [genre, setGenre] = useState(() => searchParams.get("genre") ?? "");
-  const [kind, setKind] = useState<CommunityCafeKind | "">(() => parseCafeKind(searchParams.get("kind")));
-  const [sort, setSort] = useState<CafeSortValue>(() => parseCafeSort(searchParams.get("sort")));
+  const genre = searchParams.get("genre") ?? "";
+  const kind = parseCafeKind(searchParams.get("kind"));
+  const sort = parseCafeSort(searchParams.get("sort"));
   const [mineOnly, setMineOnly] = useState(false);
-  const [searchText, setSearchText] = useState(() => searchParams.get("q") ?? "");
-  const [queryText, setQueryText] = useState(() => (searchParams.get("q") ?? "").trim());
-  const [copiedLink, setCopiedLink] = useState(false);
+  const queryText = (searchParams.get("q") ?? "").trim();
+  const [searchText, setSearchText] = useState(queryText);
+  const [copyResult, setCopyResult] = useState<{ url: string; ok: boolean } | null>(null);
+  const publicFilters = new URLSearchParams();
+  if (sort !== "popular") publicFilters.set("sort", sort);
+  if (kind) publicFilters.set("kind", kind);
+  if (genre) publicFilters.set("genre", genre);
+  if (searchText.trim()) publicFilters.set("q", searchText.trim());
+  const suffix = publicFilters.toString();
+  const shareUrl = `${typeof window === "undefined" ? "" : window.location.origin}/community/cafes${suffix ? `?${suffix}` : ""}`;
+  const copiedLink = copyResult?.url === shareUrl && copyResult.ok;
   const [refreshTick, setRefreshTick] = useState(0);
 
   const [composeOpen, setComposeOpen] = useState(false);
@@ -227,42 +242,28 @@ export function CafesPage() {
       readonly genre?: string;
       readonly q?: string;
     }) => {
-      setCopiedLink(false);
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (patch.sort !== undefined) {
-            if (patch.sort !== "popular") next.set("sort", patch.sort);
-            else next.delete("sort");
-          }
-          if (patch.kind !== undefined) {
-            if (patch.kind) next.set("kind", patch.kind);
-            else next.delete("kind");
-          }
-          if (patch.genre !== undefined) {
-            if (patch.genre) next.set("genre", patch.genre);
-            else next.delete("genre");
-          }
-          if (patch.q !== undefined) {
-            if (patch.q.trim()) next.set("q", patch.q.trim());
-            else next.delete("q");
-          }
-          return next;
-        },
-        { replace: true, preventScrollReset: true },
+      const next = new URLSearchParams(searchParams);
+      for (const [key, value] of Object.entries(patch)) {
+        if (!value || (key === "sort" && value === "popular")) next.delete(key);
+        else next.set(key, value);
+      }
+      if (next.toString() === searchParams.toString()) return;
+      setCopyResult(null);
+      navigate(
+        { pathname: location.pathname, search: next.toString(), hash: location.hash },
+        { replace: true, preventScrollReset: true, state: location.state },
       );
     },
-    [setSearchParams],
+    [location.hash, location.pathname, location.state, navigate, searchParams, setCopyResult],
   );
 
+  useEffect(() => { setSearchText(queryText); }, [queryText]);
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const trimmed = searchText.trim();
-      setQueryText(trimmed);
-      syncUrlParams({ q: trimmed });
-    }, 250);
+    const trimmed = searchText.trim();
+    if (trimmed === queryText) return;
+    const timer = setTimeout(() => syncUrlParams({ q: trimmed }), 250);
     return () => clearTimeout(timer);
-  }, [searchText, syncUrlParams]);
+  }, [queryText, searchText, syncUrlParams]);
 
   useEffect(() => {
     if (mineOnly && !userId) setMineOnly(false);
@@ -285,15 +286,12 @@ export function CafesPage() {
         signal: controller.signal,
       })
       .then((data) => {
-        setCafes(Array.isArray(data?.items) ? (data.items as CommunityCafe[]) : []);
+        if (!controller.signal.aborted) setCafes(Array.isArray(data?.items) ? (data.items as CommunityCafe[]) : []);
       })
       .catch(async (caught) => {
-        if ((caught as Error).name !== "AbortError") {
-          setError(await getApiErrorMessage(
-            caught,
-            t(COPY.listErrorTitle),
-          ));
-        }
+        if (controller.signal.aborted || (caught as Error).name === "AbortError") return;
+        const message = await getApiErrorMessage(caught, t(COPY.listErrorTitle));
+        if (!controller.signal.aborted) setError(message);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -302,24 +300,14 @@ export function CafesPage() {
   }, [authHeaders, genre, kind, mineOnly, queryText, refreshTick, sort, t]);
 
   const handleCopyFilterLink = async () => {
-    const qs = searchParams.toString();
-    const fullUrl = `${window.location.origin}/community/cafes${qs ? `?${qs}` : ""}`;
-    try {
-      await navigator.clipboard?.writeText(fullUrl);
-    } catch {
-      // 클립보드 미지원 환경 무시
-    }
-    setCopiedLink(true);
+    const ok = await copyText(shareUrl);
+    setCopyResult({ url: shareUrl, ok });
   };
 
   const resetAllFilters = () => {
     setSearchText("");
-    setQueryText("");
-    setKind("");
-    setGenre("");
-    setSort("popular");
     setMineOnly(false);
-    setSearchParams(new URLSearchParams(), { replace: true, preventScrollReset: true });
+    syncUrlParams({ sort: "popular", genre: "", kind: "", q: "" });
   };
 
   async function createCafe() {
@@ -351,10 +339,10 @@ export function CafesPage() {
     }
   }
 
-  const hasActiveFacet = Boolean(kind || genre || queryText || sort !== "popular");
+  const hasActiveFacet = Boolean(kind || genre || queryText || sort !== "popular" || mineOnly);
 
   return (
-    <div lang={pageLang}>
+    <div lang={pageLang} className="cafe-directory">
       <Container size="wide" className="relative py-6 sm:py-8 lg:py-10">
         <SiteContextualSubNav pathnameOverride="/cafes" className="mb-5" />
         <SitePageHeader
@@ -382,8 +370,13 @@ export function CafesPage() {
             </div>
           }
         />
-
-        <div className="mb-5 space-y-3">
+        {copyResult?.url === shareUrl && !copyResult.ok && (
+          <label className="event-manual-copy">
+            <span role="status">{t(COPY.copyFailure)}</span>
+            <input readOnly value={shareUrl} onFocus={(event) => event.currentTarget.select()} />
+          </label>
+        )}
+        <div className="cafe-filters mb-5 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative min-w-0 flex-1 basis-full sm:basis-56">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
@@ -396,16 +389,13 @@ export function CafesPage() {
                 className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-canvas pl-9 pr-3 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent"
               />
             </label>
-            <div className="inline-flex min-h-11 items-center gap-0.5 rounded-[10px] border border-line bg-panel p-1">
+            <div role="group" aria-label={t(COPY.listTitle)} className="cafe-sort">
               {SORTS.map((option) => (
                 <button
                   key={option.value}
                   type="button"
                   data-testid={`cafes-sort-${option.value}`}
-                  onClick={() => {
-                    setSort(option.value);
-                    syncUrlParams({ sort: option.value });
-                  }}
+                  onClick={() => syncUrlParams({ sort: option.value })}
                   aria-pressed={sort === option.value}
                   className={cn(
                     "min-h-11 rounded-lg px-3 text-xs transition-colors duration-150 motion-reduce:transition-none",
@@ -437,7 +427,7 @@ export function CafesPage() {
                 <button
                   type="button"
                   data-testid="cafes-remove-kind-chip"
-                  onClick={() => { setKind(""); syncUrlParams({ kind: "" }); }}
+                  onClick={() => syncUrlParams({ kind: "" })}
                   className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent"
                 >
                   <span>{t(CAFE_KIND_LABEL_KEYS[kind])}</span>
@@ -448,109 +438,45 @@ export function CafesPage() {
                 <button
                   type="button"
                   data-testid="cafes-remove-genre-chip"
-                  onClick={() => { setGenre(""); syncUrlParams({ genre: "" }); }}
+                  onClick={() => syncUrlParams({ genre: "" })}
                   className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent"
                 >
                   <span>{genre}</span>
                   <X size={12} aria-hidden="true" />
                 </button>
               )}
+              {queryText && (
+                <button type="button" className="inline-flex min-h-11 items-center gap-1 text-sm" onClick={() => { setSearchText(""); syncUrlParams({ q: "" }); }}>
+                  <span className="sr-only">{t(COPY.clearQuery)} </span>{queryText}<X size={13} aria-hidden="true" />
+                </button>
+              )}
+              {(loading || error || cafes.length > 0) && (
+                <button type="button" onClick={resetAllFilters} className="min-h-11 text-sm underline underline-offset-4">
+                  {t(COPY.resetFilters)}
+                </button>
+              )}
             </div>
           )}
 
-          <div>
-            <label className="grid gap-1.5 text-xs font-bold text-fg-3 sm:hidden">
+          <div className="cafe-selectors">
+            <label>
               {t(COPY.kindFilterLabel)}
-              <select
-                value={kind}
-                onChange={(event) => {
-                  const nextKind = event.target.value as CommunityCafeKind | "";
-                  setKind(nextKind);
-                  syncUrlParams({ kind: nextKind });
-                }}
-                className="min-h-12 w-full rounded-2xl border border-line bg-card px-4 text-sm font-semibold text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
-              >
+              <select value={kind} onChange={(event) => syncUrlParams({ kind: parseCafeKind(event.currentTarget.value) })}>
                 <option value="">{t(COPY.kindAll)}</option>
                 {COMMUNITY_CAFE_KINDS.map((value) => (
                   <option key={value} value={value}>{t(CAFE_KIND_LABEL_KEYS[value])}</option>
                 ))}
               </select>
             </label>
-            <div className="hidden flex-wrap gap-2 sm:flex">
-              <button
-                type="button"
-                onClick={() => { setKind(""); syncUrlParams({ kind: "" }); }}
-                className={cn(
-                  "min-h-11 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
-                  !kind ? "border-pigment-collab bg-pigment-collab/15 text-fg" : "border-line text-fg-2 hover:bg-raised",
-                )}
-              >
-                {t(COPY.kindAll)}
-              </button>
-              {COMMUNITY_CAFE_KINDS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => {
-                    const nextKind = kind === value ? "" : value;
-                    setKind(nextKind);
-                    syncUrlParams({ kind: nextKind });
-                  }}
-                  className={cn(
-                    "min-h-11 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
-                    kind === value ? "border-pigment-collab bg-pigment-collab/15 text-fg" : "border-line text-fg-2 hover:bg-raised",
-                  )}
-                >
-                  {t(CAFE_KIND_LABEL_KEYS[value])}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="grid gap-1.5 text-xs font-medium text-fg-3 sm:hidden">
+            <label>
               {t(COPY.genreFilterLabel)}
-              <select
-                value={genre}
-                onChange={(event) => {
-                  setGenre(event.target.value);
-                  syncUrlParams({ genre: event.target.value });
-                }}
-                className="min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm font-medium text-fg outline-none focus:border-accent"
-              >
+              <select value={genre} onChange={(event) => syncUrlParams({ genre: event.currentTarget.value })}>
                 <option value="">{t(COPY.genreAll)}</option>
+                {genre && !GENRES.some((value) => value === genre) && <option value={genre}>{genre}</option>}
                 {GENRES.map((value) => <option key={value} value={value}>{value}</option>)}
               </select>
             </label>
-            <div className="hidden flex-wrap gap-2 sm:flex">
-              <button
-                type="button"
-                onClick={() => { setGenre(""); syncUrlParams({ genre: "" }); }}
-                className={cn(
-                  "min-h-11 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
-                  !genre ? "border-pigment-collab bg-pigment-collab/15 text-fg" : "border-line text-fg-2 hover:bg-raised",
-                )}
-              >
-                {t(COPY.genreAll)}
-              </button>
-              {GENRES.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => {
-                    const nextGenre = genre === value ? "" : value;
-                    setGenre(nextGenre);
-                    syncUrlParams({ genre: nextGenre });
-                  }}
-                  className={cn(
-                    "min-h-11 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
-                    genre === value ? "border-pigment-collab bg-pigment-collab/15 text-fg" : "border-line text-fg-2 hover:bg-raised",
-                  )}
-                >
-                  {value}
-                </button>
-              ))}
-            </div>
+            {!loading && !error && <p role="status">{t(COPY.resultCount, { count: String(cafes.length) })}</p>}
           </div>
         </div>
 
@@ -591,11 +517,11 @@ export function CafesPage() {
                 </button>
               </div>
             ) : (
-              <ul className="grid gap-3 sm:grid-cols-2" data-ink-stagger>
+              <ul className="cafe-results grid gap-5 sm:grid-cols-2" data-ink-stagger>
                 {cafes.map((cafe, index) => (
                   <li key={cafe.id} {...introItemProps(index)}>
-                    <Link href={`/community/cafes/${encodeURIComponent(cafe.slug)}`} className="ink-frame flex h-full flex-col overflow-hidden rounded-xl border border-line bg-card/85 shadow-[inset_0_2px_0_color-mix(in_oklch,var(--spectrum-pigment-collab)_55%,transparent)] transition-colors duration-150 hover:bg-card motion-reduce:transition-none">
-                      <div className="relative flex h-20 items-center justify-between gap-3 overflow-hidden bg-raised/65 px-4">
+                    <Link href={`/community/cafes/${encodeURIComponent(cafe.slug)}`} className="cafe-directory-entry">
+                      <div className="cafe-entry-visual">
                         <span className="rounded-md bg-pigment-collab/15 px-2.5 py-0.5 text-xs font-semibold text-pigment-collab">
                           {t(CAFE_KIND_LABEL_KEYS[cafe.kind])}
                         </span>
@@ -611,8 +537,8 @@ export function CafesPage() {
                             {cafe.visibility === "private" ? <Lock size={15} /> : <Coffee size={15} />}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-fg">{cafe.name}</p>
-                            <p className="text-xs text-fg-3">{t(CAFE_KIND_LABEL_KEYS[cafe.kind])} · {cafe.genre || t(COPY.genreAny)}</p>
+                            <h3>{cafe.name}</h3>
+                            <p className="text-xs text-fg-3">{cafe.genre || t(COPY.genreAny)}</p>
                           </div>
                           {cafe.viewerCanManage && <ShieldCheck size={15} className="text-accent" aria-label={t(COPY.managingAria)} />}
                         </div>
@@ -622,7 +548,7 @@ export function CafesPage() {
                             {cafe.tags.slice(0, 4).map((tag) => <span key={tag} className="rounded-md bg-raised/65 px-2 py-0.5 text-xs text-fg-2">#{tag}</span>)}
                           </div>
                         )}
-                        <p className="text-xs text-fg-3">{policySummary(t, cafe)}</p>
+                        <p className="cafe-entry-policy">{policySummary(t, cafe)}</p>
                         <p className="mt-auto pt-1 text-xs tabular-nums text-fg-3">
                           {t(COPY.membersLabel)} <span className="font-medium text-fg-2">{cafe.memberCount}</span> · {t(COPY.postsLabel)} <span className="font-medium text-fg-2">{cafe.postCount}</span> · {t(COPY.openedAt, { date: relativeDate(cafe.createdAt, undefined, pageLang) })}
                         </p>
@@ -635,7 +561,7 @@ export function CafesPage() {
           </section>
 
           <aside className={cn("min-w-0 lg:order-2", hydrated && userId ? "order-1" : "order-3")}>
-            <div className="sticky top-[var(--site-header-sticky-offset,5rem)] rounded-2xl border border-line bg-panel/55 p-4 shadow-[inset_0_2px_0_var(--spectrum-pigment-collab)]">
+            <div className="cafe-new-panel">
               <h2 className="mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-fg"><Plus size={14} className="text-pigment-collab" />{t(COPY.newCafeTitle)}</h2>
               <p className="mb-3 text-xs leading-relaxed text-fg-3">{t(COPY.newCafeDescription)}</p>
               {!hydrated ? (

@@ -97,6 +97,27 @@ describe("CommunityPage 대화 우선 배치", () => {
     expect(disclosure("승격 리그 · 활동").open).toBe(false);
     expect(disclosure("작품 홍보 · 예고편").open).toBe(false);
   });
+  it("연재 예시의 숫자를 실적처럼 표시하지 않고 선택한 단계에 맞는 작업으로 연결한다", () => {
+    page("/community?view=league&q=episode#return");
+    const strip = screen.getByTestId("community-promotion-league-strip");
+    expect(strip.textContent).not.toMatch(/\d+%/u);
+    for (const [label, href] of [
+      ["1단계 · 오픈 연재", "/create"],
+      ["2단계 · 승격 후보", "/community/promote"],
+      ["3단계 · 정식 연재", "/calendar"],
+      ["4단계 · 수익·IP", "/studio/revenue"],
+    ] as const) {
+      const step = screen.getByRole("button", { name: label });
+      fireEvent.click(step);
+      expect(step.getAttribute("aria-pressed")).toBe("true");
+      const panel = document.getElementById(step.getAttribute("aria-controls") ?? "");
+      expect(panel?.hidden).toBe(false);
+      expect(panel?.querySelector("a")?.getAttribute("href")).toBe(href);
+      expect(strip.querySelectorAll("article:not([hidden])")).toHaveLength(1);
+    }
+    expect(screen.getByTestId("community-view-url").textContent).toBe("/community?view=league&q=episode#return");
+  });
+
   it("구역 URL을 공유·새로고침하고 기존 검색값·fragment·뒤로가기를 보존한다", () => {
     page("/community?provenance=human-verified&view=league#conversation");
     expect(screen.getByRole("button", { name: "승격 리그 · 활동" }).getAttribute("aria-pressed")).toBe("true");

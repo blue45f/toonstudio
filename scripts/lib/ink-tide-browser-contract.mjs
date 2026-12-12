@@ -1,0 +1,344 @@
+import assert from "node:assert/strict";
+import { writeFile } from "node:fs/promises";
+import { expect } from "@playwright/test";
+import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
+
+/** 공개된 표지와 비어 있는 첫 방문자 화면만 축소한다. 파일은 원래 크기로 별도 보관한다. */
+async function reviewSample(page, label, png) {
+  if (process.env.GITHUB_ACTIONS !== "true" || !/^(?:cover|home|create)-(?:1440|375)$/u.test(label)) return;
+  if (!["localhost", "127.0.0.1"].includes(new URL(page.url()).hostname)) return;
+  if (!await page.evaluate(() => {
+    const guest = JSON.parse(localStorage.getItem("toonstudio-guest-session-v1") ?? "null");
+    return guest?.id === "guest_folio" && !localStorage.getItem("toonspectrum:studio-project-library:v1");
+  })) return;
+  const image = await page.evaluate(async ({ encoded, cover }) => {
+    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, (cover ? 830 : 520) / bitmap.width, 750 / bitmap.height);
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext("2d");
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return canvas.toDataURL("image/webp", cover ? .73 : .53);
+  }, { encoded: png.toString("base64"), cover: label.startsWith("cover") });
+  if (image.length > 72000) return;
+  console.log(`::group::로컬 빌드의 빈 작업 예시 ${label}`);
+  for (let i = 0; i < image.length; i += 3072) console.log(`SAMPLE ${label} ${image.slice(i, i + 3072)}`);
+  console.log("::endgroup::");
+}
+
+/** 합성 방문자와 로컬 빌드에서만 실행한다. 외부 링크와 생성 도구는 작동시키지 않는다. */
+async function measure(page, section, output, label, controls) {
+  await expect(section).toBeVisible({ timeout: 25000 });
+  await section.scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.fonts.ready);
+  const figures = section.locator("img:visible");
+  for (const image of await figures.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((node) => node.complete && node.naturalWidth > 0)).toBe(true);
+  }
+  const report = await section.evaluate((root, selector) => {
+    const px = document.createElement("canvas");
+    px.width = px.height = 1;
+    const ctx = px.getContext("2d", { willReadFrequently: true });
+    const luminance = (color) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, alpha] = ctx.getImageData(0, 0, 1, 1).data;
+      if (alpha !== 255) return null;
+      const linear = (v) => v / 255 <= .04045 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4;
+      return .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
+    };
+    // 고정 스크롤바 여백은 콘텐츠가 아니다. 실제로 가로 스크롤할 수 있는 거리만 측정한다.
+    const viewport = document.documentElement.clientWidth;
+    const actions = [...root.querySelectorAll(selector)].filter((element) => element.checkVisibility()).map((element) => {
+      const rect = element.getBoundingClientRect();
+      const css = getComputedStyle(element);
+      const fg = luminance(css.color);
+      const bg = css.backgroundImage === "none" ? luminance(css.backgroundColor) : null;
+      const contrast = fg === null || bg === null || !element.textContent.trim()
+        ? null : Number(((Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05)).toFixed(2));
+      return {
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        edge: rect.left < -.5 || rect.right > viewport + .5,
+        contrast,
+      };
+    });
+    return { width: innerWidth, height: innerHeight, viewport, overflow: Math.max(0, document.documentElement.scrollWidth - viewport), actions };
+  }, controls);
+  const shot = await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
+  await reviewSample(page, label, shot);
+  await writeFile(`${output}/folio-${label}.json`, JSON.stringify(report, null, 2));
+  console.log(`UI ${label} ${JSON.stringify(report)}`);
+  assert.equal(report.overflow, 0, label + " 가로 넘침");
+  assert(report.actions.length > 0, label + " 주요 동작이 보이지 않음");
+  for (const action of report.actions) {
+    assert(!action.edge && action.width >= 44 && action.height >= 44, label + " 버튼 가장자리·크기");
+    if (action.contrast !== null) assert(action.contrast >= 4.5, label + " 단색 버튼 대비 " + action.contrast);
+  }
+}
+
+/** 로컬 빌드의 초기 요청만 관찰한다. 사용자 주소·검색어는 수집하지 않는다. */
+async function firstPageResources(page, output, label, home) {
+  const stats = await page.evaluate(() => {
+    const staticFiles = performance.getEntriesByType("resource")
+      .filter((item) => item.name.startsWith(location.origin + "/assets/"));
+    const hints = Array.from(document.head.querySelectorAll("link[data-first-page]"));
+    const preloaded = (prefix) => hints.some((link) => link.href?.startsWith(location.origin + "/assets/" + prefix + "-"));
+    const covers = performance.getEntriesByType("resource")
+      .filter((item) => item.name.startsWith(location.origin + "/brand/ink-tide/courier"))
+      .map((item) => ({ small: item.name.endsWith("-small.jpg"), by: item.initiatorType, kb: Math.round(item.encodedBodySize / 1024), start: Math.round(item.startTime) }));
+    const ready = performance.getEntriesByType("navigation")[0];
+    return {
+      dpr: devicePixelRatio,
+      cover: covers,
+      home: preloaded("CreatorHomeExperience"),
+      discover: preloaded("DiscoverHubPage"),
+      firstPaint: Math.round(performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0),
+      ready: Math.round(ready?.domContentLoadedEventEnd ?? 0),
+      requests: staticFiles.length,
+      decodedKB: Math.round(staticFiles.reduce((total, item) => total + item.decodedBodySize, 0) / 1024),
+      largest: staticFiles.filter((item) => item.decodedBodySize > 75000)
+        .sort((a, b) => b.decodedBodySize - a.decodedBodySize).slice(0, 12)
+        .map((item) => [new URL(item.name).pathname.split("/").pop(), Math.round(item.decodedBodySize / 1024)]),
+    };
+  });
+  console.log(`UI resources-${label} ${JSON.stringify(stats)}`);
+  await writeFile(`${output}/folio-resources-${label}.json`, JSON.stringify(stats, null, 2));
+  assert.equal(stats.home, home, "홈 초기 파일 범위");
+  assert.equal(stats.discover, !home, "탐색 초기 파일 범위");
+  assert.equal(stats.cover.length, home ? 1 : 0, "표지 요청 수");
+  if (home) {
+    assert.equal(stats.cover[0].by, "link", "홈 첫 표지 우선 요청");
+    if (stats.dpr >= 3) assert(stats.cover[0].small, "고밀도 휴대폰에서는 작은 파일 사용");
+  }
+}
+
+/** 편집기 계정이나 외부 자료가 없어도 보고 움직일 수 있어야 하는 화면들이다. */
+export async function assertFolioJourney({ browser, origin, output, check, width, height }) {
+  const context = await browser.newContext({
+    viewport: { width, height }, deviceScaleFactor: width < 480 ? 3 : 1, locale: "ko-KR", reducedMotion: "reduce", serviceWorkers: "block",
+  });
+  await context.addInitScript(() => {
+    performance.setResourceTimingBufferSize(2500);
+    localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+    localStorage.setItem("toonstudio-guest-session-v1", JSON.stringify({ id: "guest_folio", createdAt: Date.now() }));
+    localStorage.setItem("toonstudio-creator-experience-mode-v1", JSON.stringify({ mode: "classic" }));
+  });
+  const page = await context.newPage();
+  await installBetaEventDismissal(page);
+  page.setDefaultTimeout(12000);
+  const open = async (route, selector) => {
+    await page.goto(origin + route, { waitUntil: "domcontentloaded" });
+    const target = page.locator(selector);
+    await expect(target).toBeVisible({ timeout: 25000 });
+    return target;
+  };
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.name));
+  page.on("response", (response) => {
+    const url = new URL(response.url());
+    if (url.origin === origin && /^(?:script|stylesheet|image|font)$/u.test(response.request().resourceType())
+      && response.status() >= 400) errors.push(`${response.status()} ${url.pathname}`);
+  });
+  try {
+    await check(`작품 시작과 개인 홈 ${width}`, async () => {
+      const hero = await open("/", ".home-reel");
+      await measure(page, hero, output, `cover-${width}`, ".home-reel__start, [data-scene-tab]");
+      await firstPageResources(page, output, `cover-${width}`, true);
+      const home = await open("/home", "[data-manuscript-shelf=empty]");
+      await measure(page, home, output, `home-${width}`, ".workspace-current-actions a");
+      await home.locator("[data-tour-target=continue]").click();
+      const choices = page.getByTestId("create-start-persona-guide");
+      await measure(page, choices, output, `create-${width}`, ".create-start-choice-select");
+    });
+    await check(`탐색에서는 홈 원화를 받지 않음 ${width}`, async () => {
+      await open("/discover", "#discover-title");
+      await page.waitForLoadState("load");
+      await firstPageResources(page, output, `discover-${width}`, false);
+    });
+    await check(`수업 실습 값 전달과 초기화 ${width}`, async () => {
+      const lesson = await open("/learn", ".learn-classroom-feature");
+      const range = lesson.locator('input[type="range"]');
+      const link = lesson.locator("a.learn-primary");
+      const original = await link.getAttribute("href");
+      const initial = await range.inputValue();
+      await range.press(initial === await range.getAttribute("max") ? "Home" : "End");
+      const adjusted = await range.inputValue();
+      assert.notEqual(initial, adjusted);
+      await expect(link).toHaveAttribute("href", /lesson-step=practice/u);
+      const practice = new URL(await link.getAttribute("href"), origin);
+      assert.equal(practice.searchParams.get("labValue"), adjusted);
+      await measure(page, lesson, output, `learn-${width}`, "a.learn-primary, .learn-feature-study button");
+      await lesson.getByRole("button", { name: "실습 예제 초기화" }).click();
+      await expect(link).toHaveAttribute("href", original);
+      await expect(range).toHaveValue(initial);
+    });
+    await check(`항구 관찰과 자료 찾기 ${width}`, async () => {
+      const study = await open("/research", ".research-scene-study");
+      const expand = study.locator(".research-study-toggle");
+      if (await expand.isVisible()) await expand.click();
+      const buttons = study.locator(".research-study-lenses button");
+      await expect(buttons).toHaveCount(3);
+      await buttons.nth(1).press("Enter");
+      await expect(study.locator("svg.research-harbor")).toHaveAttribute("data-study-lens", "light");
+      await expect(buttons.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await measure(page, study, output, `study-${width}`, ".research-study-lenses button");
+    });
+    await check(`생성 요청 없이 외부 도구 비교 ${width}`, async () => {
+      const guide = await open("/settings/integrations?view=guide", ".integration-guide");
+      const picker = guide.locator(".integration-guide-picker button");
+      await expect(picker).toHaveCount(3);
+      for (const [index, name] of ["sunset", "storyboard", "chase"].entries()) {
+        await picker.nth(index).press("Enter");
+        await expect(picker.nth(index)).toHaveAttribute("aria-pressed", "true");
+        await expect(guide.locator(".integration-guide-scene img")).toHaveAttribute("src", `/brand/ink-tide/${name}-small.jpg`);
+      }
+      await measure(page, guide, output, `guide-${width}`, ".integration-guide-picker button");
+    });
+    let projectPath = "";
+    let manuscriptPath = "";
+    await check(`처음 그린 원고를 새로고침 후 같은 탭에서 다시 열기 ${width}`, async () => {
+      const hero = await open("/", ".home-reel");
+      const draw = hero.locator(".home-reel__start");
+      await draw.click();
+      await expect(page).toHaveURL(/\/studio\/p\/[^/]+\/d\/[^/?]+/u, { timeout: 45000 });
+      const path = new URL(page.url()).pathname;
+      manuscriptPath = path;
+      projectPath = path.split("/d/")[0];
+      await expect.poll(() => page.evaluate(() => {
+        return window.sessionStorage.getItem("toonstudio:tab-document:v1") !== null;
+      }), { timeout: 30000 }).toBe(true);
+      await open("/", ".home-reel");
+      const checkVisit = await page.evaluate(() => {
+        const [project, document, scope] = JSON.parse(sessionStorage.getItem("toonstudio:tab-document:v1") ?? "[]");
+        const works = JSON.parse(localStorage.getItem("toonspectrum:studio-project-library:v1") ?? "{}");
+        const projectEntry = works.projects?.find((item) => item.id === project);
+        const pages = JSON.parse(localStorage.getItem("toonspectrum:studio-project-documents:v1:" + encodeURIComponent(project)) ?? "{}");
+        return {
+          guest: scope === "guest",
+          active: projectEntry?.status === "active",
+          latest: projectEntry?.lastOpenedDocumentId === document,
+          found: pages.documents?.some((item) => item.id === document && item.status === "active") ?? false,
+        };
+      });
+      // 합성 방문자의 상태만 기록한다. 문서 번호·계정·원고 원문은 진단에 포함하지 않는다.
+      console.log(`UI visit-${width} ${JSON.stringify(checkVisit)}`);
+      assert.deepEqual(checkVisit, { guest: true, active: true, latest: true, found: true });
+      const back = page.locator('[data-now-card="document"] a');
+      await expect(back).toBeVisible({ timeout: 25000 });
+      expect(new URL(await back.getAttribute("href"), origin).pathname).toBe(path);
+      await back.press("Enter");
+      await expect.poll(() => new URL(page.url()).pathname, { timeout: 30000 }).toBe(path);
+    });
+    await check(`검토 예시에서 말풍선 위치 변경과 원고 복귀 ${width}`, async () => {
+      assert.ok(projectPath, "새 원고의 프로젝트가 필요함");
+      const example = await open(projectPath + "/review", "[data-studio-project-task=review] .studio-review-example");
+      await example.locator("summary").press("Enter");
+      const actions = example.locator(".studio-review-example-controls button");
+      const stage = example.locator("[data-demo-step]");
+      const balloon = stage.locator(".studio-review-speech");
+      await expect(actions).toHaveCount(3);
+      await expect(stage).toHaveAttribute("data-demo-step", "0");
+      const center = await balloon.evaluate((el) => el.getBoundingClientRect().x);
+      await actions.nth(1).press("Enter");
+      await expect(stage).toHaveAttribute("data-demo-step", "1");
+      await expect(stage.locator("i")).toBeVisible();
+      await actions.nth(2).press("Enter");
+      await expect(actions.nth(2)).toHaveAttribute("aria-pressed", "true");
+      await expect(stage.locator("i")).toHaveCount(0);
+      await expect.poll(() => balloon.evaluate((el) => el.getBoundingClientRect().x)).toBeLessThan(center);
+      await measure(page, example, output, `review-${width}`, ".studio-review-example-controls button");
+      const resume = page.locator("[data-studio-project-header-continue=true]").first();
+      await expect(resume).toBeVisible();
+      assert.equal(new URL(await resume.getAttribute("href"), origin).pathname, manuscriptPath);
+    });
+    await check(`같은 작품의 검토에서 내보내기로 이동해 세 단계와 규격 확인 ${width}`, async () => {
+      assert.ok(projectPath, "새 원고의 프로젝트가 필요함");
+      const next = page.locator("[data-studio-project-primary-section=export]");
+      await expect(next).toBeVisible();
+      assert.equal(new URL(await next.getAttribute("href"), origin).pathname, projectPath + "/export");
+      await next.press("Enter");
+      const panel = page.getByTestId("studio-export-panel");
+      await expect(panel).toBeVisible({ timeout: 30000 });
+      await expect(next).toHaveAttribute("aria-current", "page");
+      const route = panel.locator(".studio-export-route");
+      const steps = route.locator("button");
+      await expect(steps).toHaveCount(3);
+      await expect(route.locator("[aria-current=step]")).toHaveCount(1);
+      await measure(page, route, output, `export-${width}`, "button");
+      for (const step of await steps.all()) {
+        await step.press("Enter");
+        await expect.poll(() => step.evaluate((el) => el.getAttribute("aria-controls") === document.activeElement?.id)).toBe(true);
+      }
+      const map = panel.locator(".studio-export-page-map");
+      await expect(map).toBeVisible();
+      await expect(map.locator("figcaption b")).toHaveText(/\d+ × \d+ px/u);
+      await expect(map.locator("button[aria-pressed=true]")).toHaveCount(1);
+      await map.screenshot({ scale: "css", path: `${output}/folio-page-map-${width}.png`, animations: "disabled" });
+    });
+    await check(`정적 자원과 화면 예외 ${width}`, async () => assert.deepEqual(errors, []));
+  } finally {
+    await context.close();
+  }
+}
+
+/** 로컬 데모에서만 앱의 인증 화면을 확인한다. 외부 계정 연결은 제공하지 않고 폼을 전송하지 않는다. */
+export async function assertFolioAccount({ browser, origin, output, check, width, height }) {
+  const hasTouch = width < 768;
+  const context = await browser.newContext({
+    viewport: { width, height }, locale: "ko-KR", hasTouch, isMobile: hasTouch,
+    reducedMotion: "reduce", serviceWorkers: "block",
+  });
+  await context.addInitScript(() => {
+    localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+  });
+  const page = await context.newPage();
+  await installBetaEventDismissal(page);
+  page.setDefaultTimeout(12000);
+  await page.route("**/auth/providers*", (route) => route.fulfill({ json: {} }));
+  try {
+    await check(`로그인과 가입 전환·닫기·초점 복귀 ${width}`, async () => {
+      await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
+      const trigger = page.locator('button[data-auth-trigger="signed-out"]:visible').first();
+      await expect(trigger).toBeVisible({ timeout: 24000 });
+      if (hasTouch) await trigger.tap();
+      else await trigger.click();
+      const modal = page.locator('[data-auth-modal="true"]');
+      const login = modal.getByRole("tab", { name: "로그인" });
+      const signup = modal.getByRole("tab", { name: "회원가입" });
+      await expect(login).toBeVisible({ timeout: 20000 });
+      await expect(hasTouch ? login : modal.locator('input[name="email"]')).toBeFocused();
+      await login.press("ArrowRight");
+      await expect(signup).toBeFocused();
+      await expect(signup).toHaveAttribute("aria-selected", "true");
+      await expect(modal.getByRole("tabpanel", { name: "회원가입" })).toBeVisible();
+      await measure(page, modal, output, `signup-${width}`, '[role="tab"], button[type="submit"]');
+      await modal.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+      await expect(modal.getByRole("button", { name: "로그인 창 닫기" })).toBeInViewport({ ratio: 0.99 });
+      await page.keyboard.press("Escape");
+      await expect(modal).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+    });
+    await check(`계정 화면과 입력 순서 ${width}`, async () => {
+      await page.goto(origin + "/auth/login", { waitUntil: "domcontentloaded" });
+      const form = page.locator("[data-auth-form]");
+      await expect(form).toHaveAttribute("data-auth-mode", "login", { timeout: 22000 });
+      await expect(page.locator(".auth-manuscript img:visible")).toHaveCount(hasTouch ? 0 : 2);
+      const login = form.getByRole("tab", { name: "로그인" });
+      await login.press("End");
+      await page.keyboard.press("Tab");
+      await expect(form.locator('input[name="name"]')).toBeFocused();
+      await form.getByRole("tab", { name: "회원가입" }).press("Home");
+      await expect(login).toBeFocused();
+      await measure(page, form, output, `login-${width}`, '[role="tab"], button[type="submit"]');
+    });
+  } finally {
+    await context.close();
+  }
+}

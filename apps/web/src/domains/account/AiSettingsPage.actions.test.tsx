@@ -80,6 +80,24 @@ describe("AiSettingsPage 섹션 딥링크·주소 복사·CSV 내보내기", () 
     await waitFor(() => expect(copyBtn.textContent).toContain("주소 복사됨"));
   });
 
+  it("어시스턴트 주소로 진입한 뒤 모델 관리로 돌아가고 별도 요금 안내를 찾을 수 있다", async () => {
+    render(
+      <MemoryRouter initialEntries={["/settings/ai?source=inference&section=assist"]}>
+        <AiSettingsPage />
+        <RouteProbe />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(document.activeElement?.id).toBe("ai-assist-section"));
+    const models = screen.getByTestId("ai-settings-jump-unified");
+    fireEvent.click(models);
+    expect(document.activeElement?.id).toBe("ai-unified-section");
+    expect(models.getAttribute("aria-controls")).toBe("ai-unified-section");
+    expect(screen.getByTestId("ai-route").textContent).toBe("/settings/ai?source=inference");
+    expect(screen.getByRole("link", { name: "웹 구독과 API 요금 안내" }).getAttribute("href"))
+      .toBe("/settings/integrations?view=guide");
+    expect(screen.getByRole("link", { name: /AI 런타임/u }).getAttribute("href")).toBe("/studio/ai-runtime");
+  });
+
   it("연결 점검표 CSV 버튼을 누르면 UTF-8 CSV 다운로드를 실행한다", () => {
     const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:ai-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});

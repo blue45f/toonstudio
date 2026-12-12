@@ -9,7 +9,7 @@ import {
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { getApiErrorMessage } from "@/platform/api";
 import { useI18n } from "@/shared/lib/i18n";
@@ -58,14 +58,15 @@ function receiptTone(state: IntegrationRuntimeReceipt["state"]): string {
   return "border-line bg-panel text-fg-2";
 }
 
-export function IntegrationRuntimeWorkbench() {
+export function IntegrationRuntimeWorkbench({ active = true }: { active?: boolean }) {
+  const opened = useRef(false);
   const lang = useI18n((state) => state.lang);
   const ko = lang.startsWith("ko");
   const [connectors, setConnectors] = useState<readonly IntegrationRuntimeConnectorStatus[]>([]);
   const [selectedProviderId, setSelectedProviderId] = useState("");
   const [projectId, setProjectId] = useState("");
   const [inputJson, setInputJson] = useState("{}");
-  const [mutationId, setMutationId] = useState(() => newIntegrationMutationId());
+  const [mutationId, setMutationId] = useState(() => active ? newIntegrationMutationId() : "");
   const [confirmed, setConfirmed] = useState(false);
   const [result, setResult] = useState<IntegrationRuntimeExecutionResponse | null>(null);
   const [receipts, setReceipts] = useState<readonly IntegrationRuntimeReceipt[]>([]);
@@ -106,8 +107,11 @@ export function IntegrationRuntimeWorkbench() {
   }, [ko]);
 
   useEffect(() => {
+    // 처음 연 화면에서만 목록을 요청하고, 탭을 오갈 때 입력한 실행 조건을 유지한다.
+    if (!active || opened.current) return;
+    opened.current = true;
     void loadConnectors();
-  }, [loadConnectors]);
+  }, [active, loadConnectors]);
 
   useEffect(() => {
     if (!connector) return;

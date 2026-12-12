@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
+import { createStudioProjectDocument, trashStudioProjectDocument } from "../studio-project-document-store";
 import { StudioWorkspaceRecentWorks } from "./StudioWorkspaceRecentWorks";
 
 function entry(overrides: Partial<StudioProjectLibraryEntry> = {}): StudioProjectLibraryEntry {
@@ -34,7 +35,7 @@ function renderWorks(props: Parameters<typeof StudioWorkspaceRecentWorks>[0]) {
   );
 }
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); window.localStorage.clear(); });
 
 describe("StudioWorkspaceRecentWorks 썸네일·카드", () => {
   it("저장된 대표 이미지가 있으면 실제 썸네일을 렌더한다", () => {
@@ -75,14 +76,31 @@ describe("StudioWorkspaceRecentWorks 썸네일·카드", () => {
     expect(container.querySelector(".workspace-work-cover-art")).toBeTruthy();
   });
 
-  it("종류·날짜·이어서 작업하기가 카드에서 바로 읽히고 클릭하면 선택된다", () => {
+  it("표지의 선택 버튼과 작품을 여는 링크를 구분한다", () => {
     const onSelect = vi.fn();
     renderWorks({ projects: [entry()], locale: "ko", onSelect });
     const button = screen.getByRole("button", { name: /달빛 카페 연대기/ });
     expect(button.textContent).toContain("웹툰");
-    expect(button.textContent).toContain("이어서 작업하기");
+    expect(button.textContent).toContain("작품 선택");
+    const open = screen.getByRole("link", { name: /달빛 카페 연대기 · 작품 열기/ });
+    expect(open.getAttribute("href")).toBe("/studio/p/work-1/overview");
     fireEvent.click(button);
     expect(onSelect).toHaveBeenCalledWith("work-1");
+  });
+
+  it("최근 원고가 사라졌다면 옆 원고로 이동하지 않고 목록으로 안내한다", () => {
+    const onSelect = vi.fn();
+    const project = entry({ lastOpenedDocumentId: "last" });
+    createStudioProjectDocument(localStorage, project.id, { id: "last", title: "마지막 원고", kind: "webtoon" });
+    createStudioProjectDocument(localStorage, project.id, { id: "other", title: "다른 원고", kind: "webtoon" });
+    renderWorks({ projects: [project], locale: "ko", onSelect });
+    const link = screen.getByRole("link", { name: /달빛 카페 연대기 · 이어서 작업하기/ });
+    expect(link.getAttribute("href")?.split("?")[0]).toBe("/studio/p/work-1/d/last");
+    trashStudioProjectDocument(localStorage, project.id, "last");
+    expect(fireEvent.click(link)).toBe(false);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: /원고 목록 확인/ }).getAttribute("href"))
+      .toBe("/studio/p/work-1/production?view=documents");
   });
 
   it("선택된 작품은 현재 선택한 작품으로 표시되고 보관 상태는 칩으로 보인다", () => {
@@ -97,6 +115,7 @@ describe("StudioWorkspaceRecentWorks 썸네일·카드", () => {
     expect(selected.textContent).toContain("현재 선택한 작품");
     const archived = screen.getByRole("button", { name: /보관된 원고/ });
     expect(archived.textContent).toContain("보관됨");
+    expect(screen.queryByRole("link", { name: /보관된 원고/ })).toBeNull();
   });
 
   it("로딩 중에는 카드와 같은 문법의 스켈레톤을 보여 준다", () => {

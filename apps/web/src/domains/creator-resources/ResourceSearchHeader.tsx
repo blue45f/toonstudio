@@ -31,7 +31,7 @@ export function ResourceSearchHeader({ provider, children, stage = false, stageC
     if (!owner) return;
     const closeOnEscape = (event: KeyboardEvent) => {
       const details = event.target instanceof HTMLElement ? event.target.closest("details") : null;
-      if (event.key !== "Escape" || !details?.open || !owner.contains(details)) return;
+      if (event.key !== "Escape" || event.isComposing || event.defaultPrevented || !details?.open || !owner.contains(details)) return;
       event.preventDefault();
       event.stopPropagation();
       details.open = false;

@@ -348,21 +348,37 @@ describe("mobile site shell accessibility", () => {
       </MemoryRouter>
     );
 
-    const primaryNavigation = container.querySelector<HTMLElement>('nav[aria-label="주요 메뉴"]')!;
+    const primaryNavigation = screen.getByRole("navigation", { name: "주요 메뉴" });
     const exploreTrigger = within(primaryNavigation).getByRole("link", { name: "작품 찾기" });
-    fireEvent.focus(exploreTrigger);
-    expect(exploreTrigger.getAttribute("aria-expanded")).toBe("true");
-
-    fireEvent.keyDown(exploreTrigger, { key: "Escape" });
+    const panel = exploreTrigger.parentElement?.querySelector(".site-header__panel");
+    const firstSubmenuLink = panel?.querySelector<HTMLAnchorElement>("ul a");
+    if (!panel || !firstSubmenuLink) throw new Error("작품 찾기 하위 메뉴가 없습니다.");
+    // Tab으로 지나갈 때는 접혀 있고, 사용자가 ↓로 열면 첫 링크로 이동한다.
+    act(() => exploreTrigger.focus());
+    expect(document.activeElement).toBe(exploreTrigger);
     expect(exploreTrigger.getAttribute("aria-expanded")).toBe("false");
+    expect(panel.hasAttribute("inert")).toBe(true);
+    fireEvent.keyDown(exploreTrigger, { key: "ArrowDown" });
+    expect(exploreTrigger.getAttribute("aria-expanded")).toBe("true");
+    expect(panel.hasAttribute("inert")).toBe(false);
+    expect(document.activeElement).toBe(firstSubmenuLink);
+
+    fireEvent.keyDown(firstSubmenuLink, { key: "Escape" });
+    expect(exploreTrigger.getAttribute("aria-expanded")).toBe("false");
+    expect(panel.hasAttribute("inert")).toBe(true);
     expect(document.activeElement).toBe(exploreTrigger);
 
     fireEvent.keyDown(exploreTrigger, { key: "ArrowDown" });
     expect(exploreTrigger.getAttribute("aria-expanded")).toBe("true");
-    const firstSubmenuLink = exploreTrigger.parentElement?.querySelector<HTMLElement>("ul a");
+    expect(panel.hasAttribute("inert")).toBe(false);
     expect(document.activeElement).toBe(firstSubmenuLink);
+    act(() => exploreTrigger.focus());
+    fireEvent.keyDown(exploreTrigger, { key: "Escape" });
+    expect(exploreTrigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(exploreTrigger);
 
-    const subnav = container.querySelector<HTMLElement>('[data-contextual-subnav="discover-hub"]')!;
+    const subnav = container.querySelector<HTMLElement>('[data-contextual-subnav="discover-hub"]');
+    if (!subnav) throw new Error("작품 찾기 화면별 메뉴가 없습니다.");
     expect(subnav).not.toBeNull();
     const subnavLinks = within(subnav).getAllByRole("link");
     expect(subnavLinks.length).toBeGreaterThan(0);

@@ -12,7 +12,7 @@ import type { CreatorMarketplaceResourceManifest, CreatorMarketplaceResourceReco
 import { createCreatorMarketplacePortableDelivery } from "@/platform/creator-marketplace-client";
 
 const wishlist = vi.hoisted(() => ({ toggle: vi.fn(), error: "" }));
-const commerce = vi.hoisted((): { isPaidMode: boolean; defaultPriceKrw: number | null } => ({ isPaidMode: false, defaultPriceKrw: null }));
+const commerce = vi.hoisted((): { isPaidMode: boolean; defaultPriceKrw: number | null; loading?: boolean } => ({ isPaidMode: false, defaultPriceKrw: null }));
 vi.mock("../hooks/use-market-wishlist", () => ({
   useMarketWishlist: () => ({
     isWishlisted: () => false,
@@ -24,12 +24,13 @@ vi.mock("../hooks/use-commerce-config", () => ({
   useCommerceConfig: () => ({
     config: commerce.defaultPriceKrw === null ? null : { defaultMarketPriceKrw: commerce.defaultPriceKrw },
     isPaidMode: commerce.isPaidMode,
+    loading: commerce.loading ?? false,
   }),
 }));
 
 afterEach(() => {
   cleanup(); wishlist.toggle.mockClear(); wishlist.error = "";
-  commerce.isPaidMode = false; commerce.defaultPriceKrw = null;
+  commerce.isPaidMode = false; commerce.defaultPriceKrw = null; commerce.loading = false;
 });
 
 async function manifest(): Promise<CreatorMarketplaceResourceManifest> {
@@ -193,6 +194,16 @@ describe("MarketResourceCard", () => {
     expect(terms.classList.contains("min-h-12")).toBe(true);
     expect(screen.getByRole("alert").textContent).toBe(wishlist.error);
     expect(screen.getByRole("link", { name: `${record.name} 상세 보기` }).getAttribute("href")).toBe(`/market/resource/${record.id}`);
+  });
+
+  it("운영 설정을 기다리는 동안 가격을 추측하지 않고 개별 공개 가격이 있으면 바로 읽는다", async () => {
+    commerce.loading = true;
+    const record = await resourceRecord();
+    const { container, rerender } = render(<MemoryRouter><MarketResourceCard record={record} /></MemoryRouter>);
+    expect(container.querySelector('[data-market-price="pending"]')?.textContent).toBe("가격 확인 중");
+    expect(container.querySelector('[data-market-price="free"]')).toBeNull();
+    rerender(<MemoryRouter><MarketResourceCard record={{ ...record, catalog: { priceKrw: 3000 } }} /></MemoryRouter>);
+    expect(container.querySelector('[data-market-price="paid"]')?.textContent).toBe("3,000원");
   });
 
   it.each([

@@ -24,10 +24,14 @@ export function WorkspaceMenuNavigation({ activeId, context }: {
   const [unavailable, setUnavailable] = useState(false);
   const [open, setOpen] = useState(false);
   const menuId = useId(), navigation = useRef<HTMLElement>(null);
-  const panel = useRef<HTMLDivElement>(null), frame = useRef(0);
+  const panel = useRef<HTMLDivElement>(null);
+  const pendingReturn = useRef<{ key: string; dialog: HTMLDivElement | null } | null>(null);
   const currentKey = useRef(location.key), openedKey = useRef<string | null>(null);
   currentKey.current = location.key;
-  const closeWithoutFocus = useCallback(() => setOpen(false), []);
+  const closeWithoutFocus = useCallback(() => {
+    pendingReturn.current = null;
+    setOpen(false);
+  }, []);
   useEffect(() => {
     if (!mobile || Menu || unavailable) return;
     let active = true;
@@ -40,26 +44,33 @@ export function WorkspaceMenuNavigation({ activeId, context }: {
     return () => { active = false; };
   }, [mobile, Menu, unavailable]);
   const closeMenu = useCallback(() => {
-    setOpen(false);
     const key = openedKey.current;
-    window.cancelAnimationFrame(frame.current);
-    frame.current = window.requestAnimationFrame(() => {
+    pendingReturn.current = key === null ? null : { key, dialog: panel.current };
+    setOpen(false);
+  }, []);
+  // 배경의 inert와 대화상자 초점 가드가 해제된 뒤에만 열었던 자리로 돌아간다.
+  useEffect(() => {
+    if (open || !pendingReturn.current) return;
+    const { key, dialog } = pendingReturn.current;
+    pendingReturn.current = null;
+    const frame = window.requestAnimationFrame(() => {
       if (key !== currentKey.current) return;
       const target = navigation.current?.querySelector<HTMLElement>('[data-navigation-entry="all-menu"]');
       const focused = document.activeElement;
-      // 다른 입력으로 이미 옮긴 초점과 새 경로의 초점은 빼앗지 않는다.
-      if (focused instanceof HTMLElement && focused !== document.body && focused.isConnected && focused !== target) return;
+      if (focused instanceof HTMLElement && focused !== document.body && focused.isConnected
+        && focused !== target && !dialog?.contains(focused)) return;
       if (target?.isConnected && !target.closest('[hidden],[inert]')
         && (typeof target.checkVisibility !== "function" || target.checkVisibility())) target.focus({ preventScroll: true });
     });
-  }, []);
+    return () => window.cancelAnimationFrame(frame);
+  }, [open]);
   const openMenu = useCallback(() => {
+    pendingReturn.current = null;
     openedKey.current = currentKey.current;
     setOpen(true);
   }, []);
   useEffect(() => { setOpen(false); }, [location.key]);
   useEffect(() => { if (!mobile && open) closeMenu(); }, [mobile, open, closeMenu]);
-  useEffect(() => () => window.cancelAnimationFrame(frame.current), []);
   const path = canonicalSitePath(location.pathname);
   const currentStage = resolveShellJourneySummary(path).stageNumber;
   const isActive = (href: string, exact = false) => {

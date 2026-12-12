@@ -1,11 +1,205 @@
-/* 원고 표지가 첫 화면의 중심이다. 예시 그림은 첫 시작과 도구에만 사용한다. */
+/* 내 작업. 원고와 제목은 한 면을 나누고 각 작업의 이동 경로는 그 아래에 둔다. */
+[data-studio-illustrated-surface="library"] {
+  --library-paper: var(--folio-paper, var(--color-canvas));
+  --library-ink: var(--folio-ink, var(--color-fg));
+  --library-muted: var(--folio-muted, var(--color-fg-2));
+  --library-rule: var(--folio-rule, var(--color-line));
+  --library-blue: var(--folio-action, var(--color-accent));
+  --library-reverse: var(--folio-on-action, var(--color-on-accent));
+  --library-signal: var(--folio-signal, var(--color-accent));
+  background: var(--library-paper);
+  color: var(--library-ink);
+  font-family: var(--folio-face, inherit);
+}
+[data-studio-library-vivid="true"] .studio-library-heading {
+  align-items: center;
+  gap: 8px 20px;
+  padding-block-end: 13px;
+  border-bottom: 2px solid var(--library-ink);
+}
+[data-studio-library-vivid="true"] .studio-library-heading > div:first-child { flex: 1 1 auto; }
+[data-studio-library-vivid="true"] .studio-library-heading h1 {
+  margin: 0;
+  font-size: clamp(1.55rem, 2.4vw, 2.2rem);
+  font-weight: 720;
+  letter-spacing: -.055em;
+  color: var(--library-ink);
+}
+.studio-library-heading h1::after {
+  content: "";
+  display: inline-block;
+  width: .22em;
+  height: .22em;
+  margin-inline-start: .12em;
+  background: var(--library-signal);
+}
+[data-studio-library-vivid="true"] .studio-library-header-tools { width: auto; flex-wrap: wrap; }
+[data-studio-library-vivid="true"] .studio-library-global-search {
+  justify-content: center;
+  padding-inline: 9px;
+  color: var(--library-muted);
+  border-color: transparent;
+  background: transparent;
+}
+[data-studio-library-vivid="true"] .studio-library-entry-actions > a,
+[data-studio-library-vivid="true"] .studio-library-first-actions > a {
+  border-radius: 4px;
+  border-color: var(--library-ink);
+  color: var(--library-ink);
+  background: transparent;
+  box-shadow: none;
+  white-space: normal;
+}
+[data-studio-library-vivid="true"] .studio-library-global-search:hover,
+[data-studio-library-vivid="true"] .studio-library-entry-actions > a:hover,
+[data-studio-library-vivid="true"] .studio-library-first-actions > [data-studio-library-import]:hover {
+  color: var(--library-blue);
+  border-color: var(--library-blue);
+}
+.studio-library-workspace { margin-top: 0; gap: clamp(20px, 2.2vw, 34px); }
 .studio-vivid-workbench[data-studio-has-resume="true"] { grid-template-columns: minmax(0, 1fr); }
-[data-studio-library-vivid="true"] .studio-library-resume-cover { height: clamp(230px, 44vw, 340px); }
-[data-studio-library-vivid="true"] .studio-library-resume-content { padding: 20px 20px 8px; }
-[data-studio-library-vivid="true"] .studio-library-resume-content h2 { font-size: clamp(1.5rem, 2.8vw, 2rem); }
-[data-studio-library-vivid="true"] .studio-library-resume-state { margin-top: 0; padding: 8px 20px 16px; border-top: 0; }
-.studio-library-resume-selection { position: absolute; z-index: 3; }
-.studio-library-resume-content .studio-library-resume-summary { margin-block: 8px 16px; }
+
+/* 첫 방문에는 예시 원고, 다시 찾은 작가에게는 해당 기기에서 마지막으로 연 원고를 보여준다. */
+.studio-vivid-first-work.studio-library-first-canvas,
+[data-studio-library-vivid="true"] .studio-library-resume,
+[data-studio-library-vivid="true"] .studio-vivid-server-resume {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  gap: 0;
+  padding: 14px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  translate: none;
+}
+[data-studio-library-vivid="true"] .studio-library-resume:hover { translate: none; }
+[data-studio-library-vivid="true"] .studio-vivid-server-resume {
+  justify-items: start;
+  gap: 10px;
+  padding-block: clamp(22px, 4vw, 56px);
+  border-bottom: 1px solid var(--library-rule);
+}
+.studio-library-first-preview,
+[data-studio-library-vivid="true"] .studio-library-resume-cover {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  overflow: clip;
+  border: 1px solid var(--library-ink);
+  border-radius: 0;
+  background: var(--color-panel);
+}
+.studio-library-first-preview { aspect-ratio: 1.7; width: 100%; }
+.studio-library-first-preview > img,
+.studio-vivid-first-work .studio-library-first-art { display: block; width: 100%; height: 100%; object-fit: cover; }
+.studio-library-first-preview figcaption {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  padding: 5px 11px;
+  color: var(--library-paper);
+  background: var(--library-ink);
+  font-size: .75rem;
+  font-weight: 600;
+}
+[data-studio-library-vivid="true"] .studio-library-resume-cover { height: clamp(202px, 53vw, 310px); }
+[data-studio-library-vivid="true"] .studio-library-resume-cover > [data-studio-project-thumbnail="cover"] > img { object-fit: contain; }
+[data-studio-library-vivid="true"] .studio-library-resume-selection { position: absolute; z-index: 3; inset-inline: 10px auto; top: 26px; }
+.studio-library-first-copy,
+[data-studio-library-vivid="true"] .studio-library-resume-content { min-width: 0; padding: 20px 0 0; }
+.studio-library-first-copy h2,
+[data-studio-library-vivid="true"] :is(.studio-library-resume-content, .studio-vivid-server-resume) h2 {
+  margin: 0;
+  color: var(--library-ink);
+  font-size: clamp(1.8rem, 3.65vw, 3.8rem);
+  line-height: 1.14;
+  font-weight: 740;
+  letter-spacing: -.052em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.studio-library-first-copy > p,
+.studio-library-resume-content .studio-library-resume-summary {
+  margin-block: 12px 20px;
+  font-size: clamp(.9rem, 1.2vw, 1rem);
+  color: var(--library-muted);
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.studio-library-resume-content h2 + .studio-library-resume-open { margin-top: 20px; }
+.studio-library-resume-content .studio-library-format-chip {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.studio-library-resume-content .studio-library-format-chip svg { color: var(--library-blue); }
+[data-studio-library-vivid="true"] .studio-library-resume-state {
+  min-width: 0;
+  margin-top: 0;
+  padding: 10px 0 0;
+  border: 0;
+}
+[data-studio-library-vivid="true"] .studio-library-resume-open,
+[data-studio-library-vivid="true"] .studio-library-first-actions > [data-studio-library-quick-draw] {
+  min-height: 50px;
+  border-radius: 4px;
+  gap: 12px;
+  box-shadow: none;
+  background: var(--library-blue);
+  border-color: var(--library-blue);
+  color: var(--library-reverse);
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+[data-studio-library-vivid="true"] .studio-library-resume-open:hover,
+[data-studio-library-vivid="true"] .studio-library-first-actions > [data-studio-library-quick-draw]:hover {
+  color: var(--library-paper);
+  border-color: var(--library-ink);
+  background: var(--library-ink);
+}
+.studio-library-first-copy > p[role="alert"] a { display: inline-flex; min-height: 44px; align-items: center; }
+.studio-library-first-actions { justify-content: flex-start; gap: 10px; }
+.studio-library-first-options { margin-top: 8px; color: var(--color-fg-2); }
+.studio-library-first-options > summary { display: flex; width: fit-content; min-height: 44px; align-items: center; gap: 8px; padding-inline: 2px; font-size: 0.8125rem; cursor: pointer; list-style: none; }
+.studio-library-first-options > summary::-webkit-details-marker { display: none; }
+.studio-library-first-options > summary::after { content: "＋"; }
+.studio-library-first-options[open] > summary::after { content: "−"; }
+.studio-library-first-options > div { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-bottom: 8px; }
+.studio-library-first-options a { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-fg); font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 4px; }
+
+.studio-library-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  border-block: 1px solid var(--library-ink);
+  background: var(--library-rule);
+}
+.studio-library-shortcuts > a {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px clamp(10px, 1.55vw, 22px);
+  color: var(--library-ink);
+  background: var(--library-paper);
+  font-size: .9rem;
+  font-weight: 630;
+  word-break: keep-all;
+}
+.studio-library-shortcuts > a > svg { flex: none; color: var(--library-blue); }
+.studio-library-shortcuts > a:is(:hover, :focus-visible) { background: var(--library-blue); color: var(--library-reverse); }
+.studio-library-shortcuts > a:is(:hover, :focus-visible) svg { color: currentColor; }
+.studio-library-shortcuts > a:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
 
 /* 검색 입력은 같은 DOM 위치에 유지하고, 보기·정렬·일괄 선택은 한 곳에서 연다. */
 .studio-library-current-view { color: var(--color-fg-3); font-size: 0.75rem; }
@@ -17,14 +211,20 @@
 .studio-library-list-options:only-child { grid-column: 1 / -1; justify-self: end; }
 .studio-library-list-options:only-child[open] { justify-self: stretch; }
 
-/* 작은 목록 행을 실제 표지 갤러리로 바꾼다. 이어하기 링크와 관리/선택의 누름 영역은 분리한다. */
-.studio-library-workspace .studio-library-compact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
-[data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row {
-  justify-content: flex-start;
+.studio-library-workspace .studio-library-compact-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 14px;
+}
+[data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row,
+[data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row:hover {
   padding: 0;
-  border-color: var(--color-line);
-  background: var(--color-panel);
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--library-rule);
+  justify-content: flex-start;
+  background: transparent;
   box-shadow: none;
+  translate: none;
 }
 .studio-library-workspace .studio-library-project-row-main,
 .studio-library-workspace .studio-library-project-row-main:has([data-studio-selection-checkbox]) {
@@ -37,14 +237,16 @@
 .studio-library-workspace .studio-library-project-row-main:has([data-studio-selection-checkbox]) .studio-library-project-row-thumbnail {
   width: 100%;
   height: auto;
-  aspect-ratio: 3 / 4;
-  border: 0;
-  border-bottom: 1px solid var(--color-line);
-  border-radius: 13px 13px 0 0;
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--library-rule);
+  border-radius: 0;
 }
-.studio-library-workspace .studio-library-project-row-description { gap: 5px; padding: 12px 12px 6px; }
-.studio-library-workspace .studio-library-project-row-description h3 { font-size: 0.9375rem; line-height: 1.45; }
-.studio-library-workspace .studio-library-row-resume-context { font-size: 0.75rem; }
+.studio-library-workspace .studio-library-project-row-description { gap: 4px; padding: 12px 0 5px; }
+.studio-library-workspace .studio-library-project-row-description h3 { font-size: 1.05rem; line-height: 1.35; }
+.studio-library-workspace .studio-library-row-resume-context { font-size: .8125rem; color: var(--library-muted); }
+.studio-library-workspace .studio-library-project-row:is(:hover, :focus-within) h3 { color: var(--library-blue); }
+.studio-library-workspace .studio-library-project-row:is(:hover, :focus-within) .studio-library-project-row-thumbnail { border-color: var(--library-blue); }
+.studio-library-workspace .studio-library-practice-badge { padding: 0; background: transparent; font-size: .75rem; color: var(--library-muted); }
 .studio-library-workspace .studio-library-project-row [data-studio-selection-checkbox] {
   position: absolute;
   top: 7px;
@@ -71,54 +273,10 @@
 .studio-library-row-continue { color: var(--color-fg); }
 .studio-library-project-row-description form { min-width: 0; }
 .studio-library-project-row-description form input { min-width: 0; width: 100%; }
-
-/* 첫 방문에는 생성될 형식을 크게 보여주되, 실제 저장 원고와 혼동하지 않도록 예시임을 표시한다. */
-.studio-vivid-first-work.studio-library-first-canvas {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  gap: 0;
-  padding: 0;
-  border: 1px solid var(--color-line);
-  border-radius: 18px;
-  background: var(--color-panel);
-  box-shadow: none;
-  overflow: hidden;
-}
-.studio-library-first-preview {
-  position: relative;
-  min-width: 0;
-  height: clamp(210px, 55vw, 320px);
-  margin: 0;
-  padding: 12px;
-  border-bottom: 1px solid var(--color-line);
-  background: var(--color-canvas);
-}
-.studio-vivid-first-work .studio-library-first-art { width: 100%; height: 100%; aspect-ratio: auto; }
-.studio-library-first-preview figcaption {
-  position: absolute;
-  left: 14px;
-  bottom: 12px;
-  padding: 4px 8px;
-  border: 1px solid var(--color-line);
-  border-radius: 6px;
-  background: var(--color-panel);
-  color: var(--color-fg-2);
-  font-size: 0.6875rem;
-  font-weight: 600;
-}
-.studio-library-first-copy { min-width: 0; padding: 22px 20px 12px; }
-.studio-library-first-copy h2 { margin: 0; font-size: clamp(1.5rem, 2.8vw, 2rem); font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
-.studio-library-first-copy > p { margin: 8px 0 18px; color: var(--color-fg-2); font-size: 0.875rem; line-height: 1.6; word-break: keep-all; }
-.studio-library-first-copy > p[role="alert"] a { display: inline-flex; min-height: 44px; align-items: center; }
-.studio-library-first-actions { justify-content: flex-start; gap: 8px; }
-.studio-library-first-options { margin-top: 8px; color: var(--color-fg-2); }
-.studio-library-first-options > summary { display: flex; width: fit-content; min-height: 44px; align-items: center; gap: 8px; padding-inline: 2px; font-size: 0.8125rem; cursor: pointer; list-style: none; }
-.studio-library-first-options > summary::-webkit-details-marker { display: none; }
-.studio-library-first-options > summary::after { content: "＋"; }
-.studio-library-first-options[open] > summary::after { content: "−"; }
-.studio-library-first-options > div { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-bottom: 8px; }
-.studio-library-first-options a { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-fg); font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 4px; }
+.studio-library-workspace .studio-library-card-menu > summary { border-radius: 3px; color: var(--library-ink); }
+.studio-library-workspace .studio-library-card-menu-panel { max-height: 65dvh; overflow-y: auto; overscroll-behavior: contain; }
+.studio-library-workspace :is(.studio-library-resume-open, .studio-library-row-continue)::after { border-radius: 0; }
+.studio-library-workspace :is(.studio-library-resume-open, .studio-library-row-continue):focus-visible::after { outline: 3px solid var(--library-blue); }
 
 /* 새 작업과 전문 도구는 원고 목록 뒤에서 필요할 때 펼친다. */
 .studio-library-more-starts { display: grid; min-width: 0; gap: 12px; }
@@ -126,14 +284,14 @@
 .studio-vivid-start-tile { gap: 12px; min-height: 112px; }
 .studio-vivid-start-tile > .studio-library-start-art { width: 88px; height: 88px; flex: 0 0 88px; aspect-ratio: 1; }
 .studio-vivid-start-copy { flex: 1; }
-.studio-library-toolbox { min-width: 0; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-panel); }
+.studio-library-toolbox { min-width: 0; border-block: 1px solid var(--library-ink); }
 .studio-library-toolbox > summary {
   display: flex;
   min-height: 56px;
   align-items: center;
   gap: 12px;
   padding: 8px 14px;
-  border-radius: 13px;
+  border-radius: 0;
   color: var(--color-fg);
   font-size: 0.875rem;
   font-weight: 600;
@@ -151,45 +309,56 @@
 .studio-library-first-options :is(summary, a):focus-visible,
 .studio-library-list-options :is(summary, a, select, button):focus-visible,
 .studio-library-toolbox > summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
-
+.studio-library-toolbox :is(.studio-vivid-start-tile, .studio-vivid-start-tile:hover, [data-studio-specialty-quick-launch], [data-studio-personal-style-drawer]) {
+  border-color: var(--library-rule);
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  translate: none;
+}
+.studio-library-toolbox .studio-vivid-start-tile:is(:hover, :focus-visible) { border-color: var(--library-blue); }
+.studio-library-toolbox [data-studio-specialty-quick-launch] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); padding: 0; border: 0; }
+.studio-library-toolbox [data-studio-specialty-quick-launch] > a { justify-content: space-between; border-radius: 3px; }
 @media (min-width: 768px) {
-  .studio-library-workspace .studio-library-compact-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; }
+  .studio-library-workspace .studio-library-compact-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 20px; }
+  .studio-library-shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .studio-vivid-first-work.studio-library-first-canvas,
   [data-studio-library-vivid="true"] .studio-library-resume {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    grid-template-rows: 1fr auto;
-    min-height: 340px;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    column-gap: clamp(24px, 4vw, 65px);
+    padding-block: clamp(16px, 2vw, 32px);
   }
-  [data-studio-library-vivid="true"] .studio-library-resume-cover {
-    grid-row: 1 / 3;
-    height: 340px;
-    min-height: 0;
-    border-bottom: 0;
-    border-inline-end: 1px solid var(--color-line);
-    border-radius: 17px 0 0 17px;
-  }
-  [data-studio-library-vivid="true"] .studio-library-resume-cover > [data-studio-project-thumbnail="cover"] > img { object-fit: contain; }
-  [data-studio-library-vivid="true"] .studio-library-resume-content { align-self: center; padding: 28px 28px 12px; }
-  [data-studio-library-vivid="true"] .studio-library-resume-state { grid-column: 2; padding: 12px 28px 20px; }
-  .studio-vivid-first-work.studio-library-first-canvas { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
-  .studio-library-first-preview { height: 360px; padding: 20px; border-bottom: 0; border-inline-end: 1px solid var(--color-line); }
-  .studio-library-first-copy { align-self: center; padding: 28px; }
+  .studio-vivid-first-work.studio-library-first-canvas { border-bottom: 1px solid var(--library-ink); }
+  [data-studio-library-vivid="true"] .studio-library-resume { grid-template-rows: 1fr auto; }
+  [data-studio-library-vivid="true"] .studio-library-resume-cover { grid-row: 1 / 3; height: clamp(260px, 26vw, 396px); }
+  .studio-library-first-copy,
+  [data-studio-library-vivid="true"] .studio-library-resume-content { padding: 0; }
+  [data-studio-library-vivid="true"] .studio-library-resume-state { grid-column: 2; }
 }
 @media (min-width: 1280px) {
   .studio-library-workspace .studio-library-compact-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-library-shortcuts > a { transition: color 140ms, background-color 140ms; }
+  .studio-library-shortcuts > a > svg, .studio-library-first-actions > a > svg { transition: translate 150ms ease-out; }
+  .studio-library-shortcuts > a:is(:focus-visible, :hover) > svg,
+  .studio-library-first-actions > [data-studio-library-quick-draw]:hover > svg { translate: 3px 0; }
+  .studio-library-first-preview > img { animation: studio-strip-reveal 350ms cubic-bezier(.2,.75,.25,1); }
+  @keyframes studio-strip-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 }
 @media (max-width: 767px) {
   /* 왼쪽 표지의 메뉴는 화면 안쪽으로 펼친다. 오른쪽 표지는 기존 오른쪽 정렬을 유지한다. */
   .studio-library-compact-grid > .studio-library-project-row:nth-child(odd) .studio-library-card-menu-panel { right: auto; left: 0; width: min(220px, calc(100vw - 80px)); }
 }
 @media (max-width: 639px) {
-  .studio-library-card-menu > summary > svg { display: none; }
+  .studio-library-card-menu > summary > svg, .studio-library-global-search > span { display: none; }
   .studio-vivid-start-tile { flex-direction: column; align-items: flex-start; }
   .studio-vivid-start-tile > .studio-library-start-art { width: 100%; height: 96px; flex-basis: 96px; aspect-ratio: auto; }
   .studio-vivid-start-copy { flex: auto; }
   .studio-library-first-actions > a { flex: 1; justify-content: center; padding-inline: 10px; font-size: 0.8125rem; }
 }
 @media (forced-colors: active) {
+  .studio-library-shortcuts > a:focus-visible { outline-color: Highlight; }
   .studio-library-toolbox, .studio-library-first-canvas, .studio-library-card-menu > summary,
   .studio-library-first-preview figcaption { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
   .studio-library-view-options .studio-library-view-tab-current { outline: 1px solid Highlight; background: Canvas; }

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COLLABORATION_LIST_TIMEOUT_MS, CollaborationBoardPage } from "./CollaborationBoardPage";
 import { collabButton, collabPrimary } from "./collaboration-ui";
 
-import type { CollaborationList } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationList, CollaborationPost } from "../../../../../packages/core/src/collaboration";
 
 const list = vi.hoisted(() => vi.fn<(...args: unknown[]) => Promise<CollaborationList>>());
 const plazaApi = vi.hoisted(() => ({ listPlazaParties: vi.fn(async () => ({ items: [] })) }));
@@ -101,7 +101,57 @@ function expectPlazaViewOnly() {
   expect((document.getElementById("collab-view-switch") as HTMLElement).style.scrollMarginTop).toBe("0.75rem");
 }
 
+function listing(id: string, deadline: string, overrides: Partial<CollaborationPost> = {}): CollaborationPost {
+  return {
+    id, title: id, author: { id: "creator", name: "작가" }, type: "commission", role: "ink", payType: "paid",
+    workMode: "remote", status: "open", version: 1, hidden: false, saved: false, expired: false,
+    createdAt: "2026-01-01", updatedAt: "2026-01-01",
+    details: {
+      deadline, location: "", genre: "", tools: ["CLIP"], portfolioUrl: "", description: "선화 보조",
+      compensation: "", terms: "", deliverables: "회차", budgetMin: 5000, budgetMax: 8000, budgetUnit: "cut",
+    },
+    ...overrides,
+  };
+}
+
 describe("구인·의뢰 게시판 상태", () => {
+  it("불러온 공고만 마감순으로 비교하고 비공개·마감·상시 접수를 구별한다", async () => {
+    const items = [
+      listing("상시", ""), listing("종료", "2026-01-01", { expired: true }), listing("다음", "2032-05-06"),
+      listing("먼저", "2032-04-01", { saved: true }), listing("숨김", "2032-03-01", { hidden: true }),
+    ];
+    list.mockResolvedValue({ items, nextCursor: null, hasMore: false, canModerate: false });
+    renderBoard("/collaborate?status=all#selection");
+    await screen.findByRole("button", { name: "조건 비교" });
+    const requests = list.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "조건 비교" }));
+    const rail = screen.getByRole("region", { name: "공고 조건 비교" });
+    expect(rail.tabIndex).toBe(0);
+    const comparison = within(within(rail).getByRole("table", { name: "불러온 공고의 작업 조건" }));
+    fireEvent.click(comparison.getByRole("button", { name: "마감일순" }));
+    expect(comparison.getAllByRole("link").map((link) => link.textContent)).toEqual(["먼저", "다음", "상시", "종료", "숨김"]);
+    expect(decodeURI(comparison.getByRole("link", { name: "먼저" }).getAttribute("href") ?? "")).toBe("/collaborate/먼저");
+    expect(comparison.getByText("상시 접수")).toBeTruthy();
+    expect(comparison.getByText("마감")).toBeTruthy();
+    expect(comparison.getByText("운영자 비공개")).toBeTruthy();
+    expect(comparison.getByRole("button", { name: "먼저 저장 취소" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "요약 보기" }));
+    expect(screen.queryByRole("table", { name: "불러온 공고의 작업 조건" })).toBeNull();
+    expect(items[0]?.id).toBe("상시");
+    expect(list).toHaveBeenCalledTimes(requests);
+    expect(screen.getByTestId("collab-location").textContent).toBe("/collaborate?status=all#selection");
+  });
+
+  it("분야 변경 시 페이지 커서만 초기화하고 기존 복귀 주소를 유지한다", async () => {
+    list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
+    renderBoard("/collaborate?cursor=old&from=studio#selection");
+    fireEvent.click(screen.getByTestId("collab-filter-toggle"));
+    const roles = within(screen.getByRole("group", { name: "작업 분야로 거르기" }));
+    fireEvent.click(roles.getByRole("button", { name: "선화·펜선" }));
+    expect(screen.getByTestId("collab-location").textContent).toBe("/collaborate?from=studio&role=ink#selection");
+    await screen.findByText("조건에 맞는 공고가 아직 없어요.");
+  });
+
   it("구인 광장의 공개 대화와 프로젝트 작업실을 구분한다", async () => {
     list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
     renderBoard();

@@ -1,0 +1,91 @@
+/* 기본 잉크·종이와 사용자가 고른 테마 모두에서 같은 의미로 쓰는 편집 화면의 색과 활자. */
+:root {
+  --folio-paper: var(--color-canvas);
+  --folio-ink: var(--color-fg);
+  --folio-muted: var(--color-fg-2);
+  --folio-rule: var(--color-line);
+  --folio-action: var(--color-accent);
+  --folio-on-action: var(--color-on-accent);
+  --folio-signal: oklch(0.683 0.211 34);
+  /* 원화 위의 말풍선과 핀은 주변 테마가 바뀌어도 같은 종이와 먹색을 쓴다. */
+  --folio-print: oklch(0.207 0.021 267);
+  --folio-sheet: oklch(1 0 0);
+  --folio-face: var(--font-sans), sans-serif;
+  --folio-mono: var(--font-mono), monospace;
+  --folio-ease: cubic-bezier(0.17, 0.77, 0.22, 1);
+}
+
+/* 글상자나 문서 자체에는 편집용 서식을 상속하지 않는다. */
+:where([data-public-experience], [data-workspace-surface]) :is([data-section-heading], .workspace-task-breadcrumb, .public-wayfinder__heading) {
+  font-family: var(--folio-face);
+  letter-spacing: -0.024em;
+}
+:where([data-public-experience], [data-workspace-surface]) [data-section-title] {
+  font-weight: 760;
+  line-height: 1.23;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+:where([data-public-experience], [data-workspace-surface]) [data-section-description] {
+  max-inline-size: 65ch;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+:where([data-public-experience], [data-workspace-surface]) [data-section-heading] .pulse-dot {
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  background: var(--folio-signal);
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+  rotate: -8deg;
+}
+:where(.workspace-task-breadcrumb, .workspace-focused-location) :where([aria-current="page"]) {
+  color: var(--folio-ink);
+  font-weight: 730;
+}
+:where(.workspace-task-breadcrumb, .workspace-focused-location) > a {
+  min-block-size: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  color: var(--folio-muted);
+}
+:where(.workspace-task-breadcrumb, .workspace-focused-location) > a:is(:hover, :focus-visible) {
+  color: var(--folio-action);
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+.active-manuscript-return {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.875rem;
+  color: var(--folio-on-action);
+  background: var(--folio-action);
+  border: 1px solid transparent;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 0.375rem;
+}
+.active-manuscript-return:hover { text-decoration: underline; text-underline-offset: 0.22em; }
+.active-manuscript-return:focus-visible { outline: 2px solid var(--folio-ink); outline-offset: 0.2rem; }
+@media (max-width: 440px) {
+  [data-active-project-context]:has(.active-manuscript-return) > details { max-inline-size: calc(100% - 6rem); }
+  .active-manuscript-return { padding-inline: 0.625rem; }
+}
+@media (forced-colors: active) {
+  :root {
+    --folio-paper: Canvas;
+    --folio-ink: CanvasText;
+    --folio-muted: CanvasText;
+    --folio-action: Highlight;
+    --folio-on-action: HighlightText;
+    --folio-rule: CanvasText;
+    --folio-signal: Highlight;
+    --folio-print: CanvasText;
+    --folio-sheet: Canvas;
+  }
+}

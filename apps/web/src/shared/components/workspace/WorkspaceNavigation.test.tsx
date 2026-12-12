@@ -10,6 +10,12 @@ import { useI18n } from "@/shared/lib/i18n";
 
 beforeEach(() => {
   useI18n.getState().setLang("ko");
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(min-width: 1280px)",
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 });
 
 afterEach(() => {
@@ -53,6 +59,28 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     const view = renderAt("/studio/bg3d");
     expect(view.container.querySelector("details")?.open).toBe(true);
     expect(view.container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  });
+
+  it("제작 바로가기를 접으면 보이는 주 메뉴로 현재 위치가 돌아간다", () => {
+    const { container } = renderAt("/studio/assets");
+    const summary = container.querySelector("summary");
+    if (!summary) throw new Error("제작 바로가기가 없습니다.");
+    const currentIds = () => Array.from(container.querySelectorAll('[aria-current="page"]'), (el) => el.getAttribute("data-navigation-entry"));
+    expect(currentIds()).toEqual(["shortcut-assets"]);
+    fireEvent.click(summary);
+    expect(currentIds()).toEqual(["studio"]);
+    expect(summary.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(summary);
+    expect(currentIds()).toEqual(["shortcut-assets"]);
+  });
+
+  it.each([
+    ["/studio/p/project%201/space?panel=details", "/team?project=project+1"],
+    ["/team?scope=personal&project=other&panel=details", "/team?scope=personal"],
+  ])("팀 바로가기는 %s의 작업 범위만 전달한다", (url, expected) => {
+    renderAt(url);
+    const shortcuts = screen.getByRole("navigation", { name: "제작 바로가기" });
+    expect(within(shortcuts).getByRole("link", { name: "팀" }).getAttribute("href")).toBe(expected);
   });
 
   it("주 메뉴 다섯 목적지는 그대로 유지한다", () => {

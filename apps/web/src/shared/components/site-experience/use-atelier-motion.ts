@@ -10,7 +10,7 @@ export interface AtelierMotionOptions {
 }
 
 /** 데이터 절약을 켠 방문자(Save-Data)인지. 지원하지 않는 브라우저는 false다. */
-function prefersSaveData() {
+export function prefersSaveData() {
   if (typeof navigator === "undefined") return false;
   const connection = (navigator as Navigator & { readonly connection?: { readonly saveData?: boolean } }).connection;
   return connection?.saveData === true;

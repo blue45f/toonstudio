@@ -1,0 +1,270 @@
+/* 원고 위에 도구 줄을 더하지 않고 기존 슬롯 안에서 너비를 나눈다. */
+[data-studio-document-window-hub-bar="true"] > div {
+  font-family: var(--folio-face);
+  gap: .25rem;
+}
+
+[data-studio-document-window-hub-bar="true"]:not([data-studio-document-chrome-docked]) > div {
+  border: 1px solid var(--folio-rule);
+  border-radius: .375rem;
+  background: var(--folio-paper);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--folio-print) 7%, transparent);
+  padding-block: .125rem;
+}
+
+[data-studio-document-window-hub-bar="true"] > div > div:first-child {
+  flex: 1 1 9rem;
+}
+
+[data-studio-document-window-hub-bar="true"] > div > div:first-child > div {
+  flex: 1 1 auto;
+  max-inline-size: 17rem;
+}
+
+[data-studio-document-window-hub-bar="true"] > div > div:first-child > span {
+  display: none;
+}
+
+[data-studio-document-window-hub-bar="true"] > div > div > :is(a, button) {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  border-radius: .25rem;
+}
+
+[data-studio-document-window-hub-bar="true"] select {
+  background-color: var(--folio-paper);
+  color: var(--folio-ink);
+  border-radius: .25rem;
+  border-inline-start: 1px solid var(--folio-rule);
+  letter-spacing: -.025em;
+}
+
+[data-studio-document-window-hub-bar="true"] :is([data-studio-document-export], [data-studio-workspace-menu-trigger][aria-expanded="true"]) {
+  background: var(--folio-action);
+  color: var(--folio-on-action);
+}
+
+[data-studio-document-window-count] {
+  background: var(--folio-paper);
+  color: var(--folio-ink);
+  font-family: var(--folio-face);
+  border: 1px solid var(--folio-ink);
+  border-block-start-width: 3px;
+  border-radius: .375rem;
+  box-shadow: 0 1.25rem 4rem color-mix(in srgb, var(--folio-print) 21%, transparent);
+}
+
+[data-studio-document-window-count] > header h2 {
+  letter-spacing: -.04em;
+}
+
+[data-studio-document-window-count] > header kbd {
+  margin-inline-start: .25rem;
+  color: var(--folio-muted);
+  font-family: var(--folio-mono);
+}
+
+.studio-window-directory {
+  display: flex;
+  flex: none;
+  overflow-x: auto;
+  border-block: 1px solid var(--folio-rule);
+  scrollbar-width: thin;
+}
+
+.studio-window-directory > button {
+  flex: 1 0 auto;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  color: var(--folio-muted);
+  font-weight: 670;
+  font-size: .8125rem;
+}
+
+.studio-window-directory > button:hover {
+  color: var(--folio-action);
+  text-decoration: underline;
+  text-underline-offset: .3rem;
+}
+
+.studio-window-list {
+  scroll-padding-block-start: 1rem;
+}
+
+.studio-document-shortcuts > div {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid var(--folio-rule);
+}
+
+.studio-document-shortcuts [data-studio-stage-pill] {
+  padding-block: .875rem;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+  color: var(--folio-ink);
+  border-inline-end: 1px solid var(--folio-rule);
+}
+
+.studio-document-shortcuts [data-studio-stage-pill]:last-child {
+  border-inline-end: 0;
+}
+
+.studio-document-shortcuts [data-studio-stage-pill] svg {
+  flex-shrink: 0;
+}
+
+.studio-document-shortcuts [data-studio-stage-pill]:hover {
+  background: color-mix(in srgb, var(--folio-action) 9%, transparent);
+}
+
+.studio-document-shortcuts [data-studio-stage-pill][aria-pressed="true"] {
+  color: var(--folio-on-action);
+  background: var(--folio-action);
+}
+
+.studio-window-list section + section {
+  border-block-start: 1px solid var(--folio-ink);
+  padding-block-start: 1.25rem;
+}
+
+.studio-window-list h3 {
+  font-size: 1.125rem;
+  font-weight: 770;
+  line-height: 1.4;
+  letter-spacing: -.04em;
+  scroll-margin-block-start: .375rem;
+}
+
+.studio-window-list h3:focus {
+  color: var(--folio-action);
+  outline: 0;
+  text-decoration: underline;
+  text-underline-offset: .25rem;
+}
+
+.studio-window-list h4 {
+  font-size: .875rem;
+}
+
+.studio-window-list :is(article, section > .grid > div) {
+  background: transparent;
+  border-color: var(--folio-rule);
+  border-radius: .25rem;
+}
+
+.studio-window-list article[data-current-workspace="true"] {
+  background: color-mix(in srgb, var(--folio-action) 7%, transparent);
+  border-color: var(--folio-action);
+}
+
+[data-studio-document-window-count] :is(button, a) {
+  min-block-size: 2.75rem;
+  border-radius: .25rem;
+}
+
+[data-studio-document-window-count] button:has(> svg:only-child) {
+  min-inline-size: 2.75rem;
+}
+
+[data-studio-mode-experience="true"] > div {
+  max-block-size: min(38rem, calc(100dvh - 8rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: .375rem;
+  border-color: var(--folio-rule);
+  font-family: var(--folio-face);
+  background: var(--folio-paper);
+}
+
+:is([data-studio-document-window-hub-bar="true"], [data-studio-document-window-count], [data-studio-mode-experience="true"]) :is(button, select, a, summary):focus-visible {
+  outline: 2px solid var(--folio-action);
+  outline-offset: -2px;
+}
+
+[data-studio-document-window-hub-bar="true"] [data-studio-document-export]:focus-visible,
+:is([data-studio-document-window-count], [data-studio-document-window-hub-bar="true"]) button[aria-pressed="true"]:focus-visible,
+[data-studio-document-window-hub-bar="true"] [data-studio-workspace-menu-trigger][aria-expanded="true"]:focus-visible {
+  outline: 2px solid var(--folio-on-action);
+  outline-offset: -4px;
+}
+
+@media (max-width: 75rem) {
+  /* 같은 탭·독립 창 동작은 모든 작업공간 목록에도 남아 있다. */
+  [data-studio-document-window-hub-bar="true"] [data-studio-split-view] {
+    display: none;
+  }
+
+  [data-studio-document-window-hub-bar="true"] > div > div > :is(a, button) {
+    padding-inline: .375rem;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .studio-document-shortcuts > div {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .studio-document-shortcuts [data-studio-stage-pill] {
+    grid-column: span 2;
+    flex-direction: column;
+    padding: .625rem .25rem;
+    font-size: .8125rem;
+  }
+
+  .studio-document-shortcuts [data-studio-stage-pill]:nth-child(3) {
+    border-inline-end: none;
+  }
+
+  .studio-document-shortcuts [data-studio-stage-pill]:nth-child(n+4) {
+    grid-column: span 3;
+    border-block-start: 1px solid var(--folio-rule);
+  }
+
+  [data-studio-document-window-hub-bar="true"] > div > div {
+    gap: .125rem;
+  }
+
+  [data-studio-document-window-hub-bar="true"] > div > div:first-child {
+    flex-basis: 10.5rem;
+  }
+
+  [data-studio-document-window-hub-bar="true"] > div > div:last-child {
+    flex-wrap: wrap;
+    max-inline-size: 100%;
+  }
+}
+
+@media (max-height: 27rem) {
+  [data-studio-document-window-count] {
+    top: .5rem;
+    bottom: .5rem;
+  }
+
+  [data-studio-document-window-count] > header p,
+  [data-studio-document-window-count] > header kbd {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-studio-document-window-count] {
+    animation: studio-workspaces-open 150ms ease-out;
+  }
+
+  .studio-document-shortcuts [data-studio-stage-pill] {
+    transition: background-color 135ms ease-out, color 135ms ease-out;
+  }
+}
+
+@keyframes studio-workspaces-open {
+  from { opacity: .78; margin-top: .375rem; }
+  to { opacity: 1; margin-top: 0; }
+}
+
+@media (forced-colors: active) {
+  .studio-document-shortcuts [aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+    text-decoration: underline;
+  }
+}

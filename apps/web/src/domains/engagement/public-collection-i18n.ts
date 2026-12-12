@@ -1,0 +1,116 @@
+import { registerI18nLocaleEntries, useI18n, useT } from "@/shared/lib/i18n";
+
+const korean = {
+  publicList: "공개 컬렉션",
+  subTitle: "툰스튜디오 공개 컬렉션",
+  library: "내 컬렉션 보기",
+  saved: "내 서재에 복제됨",
+  clone: "내 컬렉션으로 복제",
+  cloneName: "{name} 복사본",
+  cloneError: "컬렉션을 만들지 못했어요. 내 서재를 확인한 뒤 다시 시도하세요.",
+  note: "공유 방식",
+  sharing: "공유한 날의 작품과 순서를 유지해요. 공개 링크에는 검색어와 내 독서 상태가 들어가지 않아요. CSV에는 현재 결과와 내 독서 상태가 포함돼요.",
+  copy: "공개 링크 복사",
+  copied: "공유 링크 복사됨",
+  manual: "자동으로 복사하지 못했어요. 아래 주소를 선택해 복사하세요.",
+  address: "공유 주소",
+  csv: "목록 CSV 저장",
+  progress: "내 독서 완주율 {done}/{total}편 ({percent}%)",
+  progressLabel: "컬렉션 완독 진행률",
+  readingTotals: "보는 중 {reading}편 · 보고 싶어요 {want}편",
+  statuses: "독서 상태 필터",
+  all: "전체",
+  unread: "안 읽음",
+  reading: "보는 중",
+  done: "완독",
+  search: "작품·작가·장르 검색",
+  clear: "검색어 지우기",
+  reset: "필터 초기화",
+  loading: "작품을 불러오는 중이에요.",
+  retry: "다시 불러오기",
+  empty: "선택한 조건에 맞는 작품이 없어요.",
+  unavailable: "작품이 카탈로그에 돌아오면 복제한 컬렉션에서 다시 볼 수 있어요.",
+  count: "작품 {total}편",
+  result: "{total}편 중 {count}편",
+  missing: "지금은 목록의 {missing}편을 불러올 수 없어요.",
+  works: "컬렉션 작품",
+  preview: "미리보기",
+  previewTitle: "{title} 미리보기",
+  previous: "이전 작품",
+  next: "다음 작품",
+  detail: "작품 상세 보기",
+  close: "목록으로 돌아가기",
+  allAges: "전체 이용가",
+  age: "{age}세 이상",
+  byline: "글 {author} · 그림 {artist}",
+  episodes: "{count}화",
+  untitled: "작품 상세에서 더 확인하세요.",
+  countOne: "작품 1편",
+  missingOne: "지금은 목록의 1편을 불러올 수 없어요.",
+  oneEpisode: "1화",
+};
+
+type CollectionKey = keyof typeof korean;
+const english: Record<CollectionKey, string> = {
+  publicList: "Public collection",
+  subTitle: "ToonStudio public collection",
+  library: "View my collections",
+  saved: "Cloned to library",
+  clone: "Clone to my collections",
+  cloneName: "{name} copy",
+  cloneError: "Could not create the collection. Check your library and try again.",
+  note: "How sharing works",
+  sharing: "The list keeps the original selection and order. Copying the public link leaves out your search and reading status. The CSV includes your current results and reading status.",
+  copy: "Copy public link",
+  copied: "Share link copied",
+  manual: "Could not copy automatically. Select the address below to copy it.",
+  address: "Share address",
+  csv: "Export CSV",
+  progress: "My completion {done}/{total} ({percent}%)",
+  progressLabel: "Collection completion progress",
+  readingTotals: "Reading {reading} · Want to read {want}",
+  statuses: "Reading status filter",
+  all: "All",
+  unread: "Unread",
+  reading: "Reading",
+  done: "Finished",
+  search: "Search title, creator or genre",
+  clear: "Clear search",
+  reset: "Reset filters",
+  loading: "Loading works.",
+  retry: "Try again",
+  empty: "No titles match these filters.",
+  unavailable: "If a work returns to the catalog it will reappear in your cloned collection.",
+  count: "{total} works",
+  result: "{count} of {total} works",
+  missing: "The catalog cannot show {missing} works right now.",
+  works: "Collection works",
+  preview: "Preview",
+  previewTitle: "Preview {title}",
+  previous: "Previous work",
+  next: "Next work",
+  detail: "Open title details",
+  close: "Back to the list",
+  allAges: "All ages",
+  age: "Ages {age}+",
+  byline: "Story by {author} · Art by {artist}",
+  episodes: "{count} episodes",
+  untitled: "Open the title page for more details.",
+  countOne: "1 work",
+  missingOne: "One work is currently unavailable in the catalog.",
+  oneEpisode: "1 episode",
+};
+
+function entries(dictionary: Record<CollectionKey, string>) {
+  return Object.fromEntries(Object.entries(dictionary).map(([key, value]) => ["engagement.collection." + key, value]));
+}
+
+registerI18nLocaleEntries("ko", entries(korean));
+registerI18nLocaleEntries("en", entries(english));
+
+export function useCollectionText() {
+  const t = useT();
+  const fallback = useI18n((state) => state.lang.startsWith("ko")) ? korean : english;
+  return (key: CollectionKey, values?: Readonly<Record<string, string | number>>) =>
+    t("engagement.collection." + key, values, fallback[key]);
+}

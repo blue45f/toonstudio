@@ -3,6 +3,16 @@
 }
 
 .site-header {
+  --color-panel: var(--folio-paper);
+  --color-fg: var(--folio-ink);
+  --color-fg-2: var(--folio-muted);
+  --color-fg-3: var(--folio-muted);
+  --color-line: var(--folio-rule);
+  --color-line-strong: var(--folio-ink);
+  --color-accent: var(--folio-action);
+  --site-control-radius: 0px;
+  font-family: var(--folio-face);
+  color: var(--folio-ink);
   position: sticky;
   top: 0;
   z-index: 50;
@@ -12,7 +22,18 @@
   transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 /* 사이트 경험 틀(site-experience.css)의 반투명 덮어쓰기보다 앞선다. */
-:root [data-site-experience] .site-header { background: var(--color-panel); }
+:root .site-header[data-site-chrome="header"][data-site-product] {
+  background: var(--color-panel);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root .site-header[data-site-chrome] .site-header__brand-mark {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:root .site-header[data-site-chrome] .site-header__primary-link { border-radius: 0; }
 
 .site-header[data-scrolled] {
   border-bottom-color: var(--color-line-strong);
@@ -36,7 +57,7 @@
   flex-shrink: 0;
   gap: 9px;
   min-height: 44px;
-  border-radius: 999px;
+  border-radius: 0;
   white-space: nowrap;
 }
 
@@ -47,13 +68,12 @@
   height: 36px;
   flex-shrink: 0;
   border: 0;
-  border-radius: 10px;
   background: transparent;
 }
 
 .site-header__brand-copy { min-width: 0; }
 /* 로고 링크와 BETA 칩 단추는 나란히 둔다(단추를 링크 안에 넣지 않는다). */
-.site-header__identity { display: inline-flex; align-items: center; flex-shrink: 0; gap: 2px; min-width: 0; }
+.site-header__identity { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .site-header__beta-trigger {
   display: inline-grid;
   place-items: center;
@@ -68,14 +88,13 @@
   transition: background-color var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 .site-header__beta-trigger:hover { background: color-mix(in oklch, var(--color-fg) 5%, transparent); }
-.site-header__beta-trigger[aria-expanded="true"] .site-header__beta { border-color: var(--color-fg-2); color: var(--color-fg); }
-/* 상태 표시라 강조색을 쓰지 않는다(강조색은 화면의 주 행동 하나). */
+.site-header__beta-trigger[aria-expanded="true"] .site-header__beta { color: var(--folio-action); }
 .site-header__beta {
-  border: 1px solid var(--color-line-strong);
-  background: transparent;
-  color: var(--color-fg-2);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
+  border-top: 2px solid currentColor;
+  padding-block: 4px;
+  color: var(--folio-muted);
+  font: 650 0.75rem/1 var(--folio-mono);
+  letter-spacing: 0.06em;
   user-select: none;
 }
 :root[data-design-theme="contrast"] .site-header__beta {
@@ -117,91 +136,12 @@
 .site-header__chevron { color: var(--color-fg-3); transition: transform var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)); }
 .site-header__chevron[data-open] { transform: rotate(180deg); }
 
-/* 홈 최상단도 다른 화면과 같은 불투명 면이다. 글자색만 어두운 무대에 맞춘다. */
 .site-header[data-site-home]:not([data-scrolled]) {
   background: var(--color-panel);
-  color: var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))));
+  color: var(--folio-ink);
 }
-
-.site-header[data-site-home]:not([data-scrolled]) .site-header__brand,
-.site-header[data-site-home]:not([data-scrolled]) .site-header__brand-wordmark,
-.site-header[data-site-home]:not([data-scrolled]) .toonstudio-wordmark,
-.site-header[data-site-home]:not([data-scrolled]) .site-header__brand:hover .site-header__brand-wordmark,
-.site-header[data-site-home]:not([data-scrolled]) .site-header__brand:hover .toonstudio-wordmark,
-.site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link:is([aria-current="page"], [aria-current="true"]),
-.site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link:hover,
-.site-header[data-site-home]:not([data-scrolled]) [data-site-menu-music-enabled] {
-  color: var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))));
-}
-
-.site-header[data-site-home]:not([data-scrolled]) .site-header__tagline {
-  color: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 88%, transparent);
-}
-
-.site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link {
-  color: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 90%, transparent);
-}
-
-.site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link:hover {
-  background: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 10%, transparent);
-}
-
-.site-header[data-site-home]:not([data-scrolled]) .site-header__chevron,
-.site-header[data-site-home]:not([data-scrolled]) .site-header__beta {
-  border-color: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 32%, transparent);
-  color: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 90%, transparent);
-}
-
-.site-header[data-site-home]:not([data-scrolled]) .site-header__utilities :is(button, a) {
-  border-color: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 26%, transparent);
-  background: color-mix(in oklch, var(--rd-art-scrim, var(--color-reader-canvas, oklch(0.14 0.008 68))) 54%, transparent);
-  color: var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))));
-}
-
-/* 라이트(페이퍼·오로라·블로섬·세피아) 홈 최상단은 라이트 무대에 맞춰 밝은 셸 토큰을 따른다. */
-:root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) {
-  border-bottom-color: var(--color-line);
-  background: var(--color-panel);
-  color: var(--color-fg);
-}
-
-:root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) :is(
-  .site-header__brand,
-  .site-header__brand-wordmark,
-  .toonstudio-wordmark,
-  .site-header__brand:hover .site-header__brand-wordmark,
-  .site-header__brand:hover .toonstudio-wordmark,
-  .site-header__primary-link:is([aria-current="page"], [aria-current="true"]),
-  .site-header__primary-link:hover,
-  [data-site-menu-music-enabled]
-) {
-  color: var(--color-fg);
-}
-
-:root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) :is(
-  .site-header__tagline,
-  .site-header__chevron,
-  .site-header__beta
-) {
-  border-color: var(--color-line-strong);
-  color: var(--color-fg-2);
-}
-
-/* 머리 링크는 밝은 테마에서도 글자 링크다. 테두리를 주면 상자 줄이 된다. */
-:root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link {
-  color: var(--color-fg-2);
-}
-
-:root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link:hover {
-  background: color-mix(in oklch, var(--color-fg) 6%, transparent);
-  color: var(--color-fg);
-}
-
-:root[data-theme="light"] .site-header[data-site-home]:not([data-scrolled]) .site-header__utilities :is(button, a) {
-  border-color: var(--color-line);
-  background: var(--color-card);
-  color: var(--color-fg);
-}
+.site-header__inner .site-header__brand-wordmark { color: var(--folio-ink); }
+.site-header__brand:hover .site-header__brand-wordmark { color: var(--folio-action); }
 
 :root[data-design-theme="contrast"] .site-header,
 :root[data-design-theme="contrast"] .site-header[data-site-home]:not([data-scrolled]) {
@@ -228,10 +168,10 @@
 .site-header__ink {
   position: absolute;
   left: 0;
-  bottom: 4px;
+  bottom: 0;
   width: 1px;
   height: 3px;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--color-accent);
   opacity: 0;
   pointer-events: none;
@@ -267,14 +207,15 @@
 }
 .site-header__panel-body {
   display: grid;
-  gap: 4px 12px;
-  padding: 8px;
-  border: 1px solid color-mix(in oklch, var(--color-accent) 22%, var(--color-line));
-  border-radius: 16px;
-  background: var(--color-panel);
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklch, var(--color-accent) 34%, transparent),
-    0 18px 40px -22px color-mix(in oklch, var(--color-fg) 26%, transparent);
+  gap: 0 1.25rem;
+  max-height: calc(100dvh - var(--site-header-height, 60px) - 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--folio-ink);
+  border-top-width: 3px;
+  background: var(--folio-paper);
+  color: var(--folio-ink);
 }
 /* 섹션 공통 키 비주얼이 라이트·고대비 테마에서도 이질적으로 튀지 않게 톤을 정돈한다. */
 :root[data-theme="light"] .section-art {
@@ -286,65 +227,78 @@
 }
 .site-header__panel[data-wide] .site-header__panel-body { grid-template-columns: 1fr 1fr; }
 .site-header__panel-group { min-width: 0; }
-.site-header__panel-group + .site-header__panel-group { border-left: 1px solid var(--color-line); padding-left: 12px; }
-.site-header__panel-heading { margin: 4px 8px 4px; color: var(--color-fg-3); font-size: 0.75rem; font-weight: 500; }
+.site-header__panel-group + .site-header__panel-group { border-inline-start: 1px solid var(--folio-rule); padding-inline-start: 1.25rem; }
+.site-header__panel-heading {
+  margin-block: 0.625rem;
+  color: var(--folio-ink);
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.site-header__panel-group li + li { border-block-start: 1px solid var(--folio-rule); }
 .site-header__panel-link {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   min-height: 44px;
-  padding: 8px;
-  border-radius: 8px;
-  color: var(--color-fg-2);
+  padding: 0.75rem 0;
+  color: var(--folio-ink);
   font-size: 0.875rem;
   word-break: keep-all;
-  outline: none;
-  transition: background-color var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)), color var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  overflow-wrap: anywhere;
 }
-.site-header__panel-link:hover, .site-header__panel-link.is-current { background: var(--color-raised); color: var(--color-fg); }
-.site-header__panel-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-.site-header__panel-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--color-line);
-  border-radius: 8px;
-  color: var(--color-fg-3);
-  transition: color var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)), border-color var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1));
+.site-header__panel-link:is(:hover, :focus-visible, .is-current) { color: var(--folio-action); }
+.site-header__panel-icon { flex: none; margin-block-start: 0.125rem; }
+.site-header__panel-label { display: block; font-weight: 700; }
+.site-header__panel-link.is-current .site-header__panel-label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.site-header__panel-link:hover .site-header__panel-icon { color: var(--color-fg-2); border-color: var(--color-line-strong); }
-.site-header__panel-link.is-current .site-header__panel-icon { color: var(--color-accent); border-color: color-mix(in oklch, var(--color-accent) 45%, var(--color-line)); }
-.site-header__panel-label { display: block; font-weight: 500; }
-.site-header__panel-description { display: block; overflow: hidden; color: var(--color-fg-3); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+.site-header__panel-description { display: block; margin-block-start: 0.125rem; color: var(--folio-muted); font-size: 0.8125rem; line-height: 1.45; }
 @media (prefers-reduced-motion: no-preference) {
   .site-header__panel li { opacity: 0; transform: translateY(4px); transition: opacity 180ms var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)), transform 260ms var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)); }
   .site-header__panel[data-open] li { opacity: 1; transform: none; transition-delay: calc(var(--ink-i, 0) * 24ms); }
 }
 
 .site-header__utilities { display: flex; align-items: center; flex-shrink: 0; gap: 6px; margin-left: auto; }
-.site-header__utilities :is(button, a) { border-radius: var(--site-control-radius); }
+:root .site-header[data-site-chrome][data-site-product] .site-header__utilities > :is(button, a),
+:root .site-header[data-site-chrome][data-site-product] .site-header__utilities [data-auth-trigger] {
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--folio-ink);
+  box-shadow: none;
+}
 .site-header__notifications { display: contents; }
 .site-header__search-label,
 .site-header__search-shortcut { display: none; }
-.site-header__search { width: 44px; padding-inline: 0; border-radius: var(--site-control-radius); }
-/* 채움 강조는 화면마다 본문 주 행동 하나다. 머리줄 시작 버튼은 어느 화면에서나 테두리형 보조 행동이다. */
-.site-header__create {
-  border-radius: var(--site-control-radius);
-  border-color: color-mix(in oklch, var(--color-accent) 42%, var(--color-line-strong));
-  background-color: var(--color-card);
-  color: var(--color-fg);
-  box-shadow: none;
+.site-header__search { width: 44px; padding-inline: 0; }
+:root .site-header[data-site-chrome][data-site-product] .site-header__utilities > .site-header__search {
+  border-inline-start-color: var(--folio-rule);
+  color: var(--folio-muted);
 }
-.site-header__create > svg {
-  color: var(--color-accent);
+.site-header .site-header__search-shortcut {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: var(--folio-mono);
 }
-.site-header__create:hover {
-  border-color: var(--color-accent);
-  background-color: var(--color-raised);
+:root .site-header[data-site-chrome][data-site-product] .site-header__utilities > .site-header__create {
+  border-color: var(--folio-ink);
+  color: var(--folio-ink);
 }
-/* 채움 버튼용 빛 훑기(atelier-motion.css)는 테두리형에는 쓰지 않는다. */
+:root .site-header[data-site-chrome][data-site-product] .site-header__utilities > [data-site-mobile-menu-trigger] {
+  background: var(--folio-ink);
+  color: var(--folio-paper);
+}
+:root .site-header[data-site-chrome][data-site-product] .site-header__utilities > :is(button, a):hover {
+  border-color: var(--folio-action);
+  color: var(--folio-action);
+}
+:root .site-header[data-site-chrome][data-site-product] .site-header__utilities > [data-site-mobile-menu-trigger]:hover {
+  background: var(--folio-action);
+  color: var(--folio-on-action);
+}
 .site-header .site-header__create::after { content: none; }
 :root[data-design-theme="contrast"] .site-header__create {
   border-color: var(--color-fg);
@@ -360,49 +314,30 @@
   box-shadow: none;
 }
 
-.site-menu-navigation { max-width: var(--site-content-max, var(--layout-content-standard, 82.5rem)); margin-inline: auto; padding: 20px var(--site-page-gutter, var(--layout-gutter, 1rem)) max(32px, env(safe-area-inset-bottom)); }
-.site-menu-actions { display: flex; align-items: stretch; gap: 12px; margin-bottom: 24px; }
-.site-menu-actions a { display: flex; align-items: center; gap: 12px; min-height: 72px; border: 1px solid var(--color-line); border-radius: 14px; padding: 12px 16px; font-size: 0.8125rem; font-weight: 600; }
-.site-menu-actions a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
-.site-menu-actions__create { flex: 1; color: var(--color-on-accent); background: var(--color-accent); }
-.site-menu-actions__create > span { flex: 1; min-width: 0; }
-.site-menu-actions__create strong { display: block; font-size: 0.875rem; }
-.site-menu-actions__create small { display: block; margin-top: 4px; font-size: 0.75rem; font-weight: 400; }
-.site-menu-actions__projects { flex-shrink: 0; color: var(--color-fg); background: var(--color-panel); }
-.site-menu-actions__projects[aria-current="page"] { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }
-.site-menu-directory { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 20px; padding: 12px 14px; border: 1px solid var(--color-line); border-radius: 12px; color: var(--color-fg); background: var(--color-panel); font-size: 0.8125rem; font-weight: 600; }
-.site-menu-directory > svg:last-child { margin-left: auto; }
-.site-menu-directory:hover, .site-menu-directory[aria-current="page"] { border-color: var(--color-accent); color: var(--color-accent); }
-.site-menu-directory:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
-.site-menu-group { min-width: 0; border-bottom: 1px solid var(--color-line); }
-.site-menu-group__summary { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; cursor: pointer; list-style: none; }
-.site-menu-group__summary::-webkit-details-marker { display: none; }
-.site-menu-group__summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-.site-menu-group[open] > .site-menu-group__summary > svg { transform: rotate(180deg); }
-.site-menu-group > ul { padding: 4px 12px 12px; }
-/* 단일 지도에서 현재 여정 구간만 강조한다(details의 data-current-group 및 summary의 data-current-journey 일치). */
-.site-menu-group:is([data-current-group="true"], [data-current-journey="true"], :has(> .site-menu-task[data-current-journey="true"])) { border-radius: var(--site-control-radius); background: var(--color-accent-soft); }
-.site-menu-group__current { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; color: var(--color-on-accent); background: var(--color-accent); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; vertical-align: 2px; }
+.site-menu-group[data-current-group="true"] > .site-menu-task[data-current-journey="true"] {
+  color: var(--folio-action);
+}
+.site-menu-group__current {
+  margin-inline-start: auto;
+  font-size: 0.75rem;
+  font-weight: 650;
+  word-break: keep-all;
+}
 
 .public-support-panel { scroll-margin-top: calc(var(--site-header-sticky-offset, 4.5rem) + 0.75rem); }
 
 /* LAYOUT_SITE_NAVIGATION: 하단 탐색이 끝나는 1180px에서 같은 목적의 상단 주 메뉴와 데스크톱 간격을 함께 시작한다. */
 @media (width >= 1180px) {
   .site-header__primary { display: flex; }
-  .site-header__inner { gap: 8px; }
+  .site-header .site-header__search { display: inline-flex; }
+  .site-header__inner { gap: clamp(12px, 2vw, 32px); }
   .site-header__primary { gap: 2px; }
   .site-header__primary-link { padding: 8px 9px; }
-  .site-header__search { width: clamp(8rem, 9.5vw, 11rem); }
-}
-
-/* 768px 이상 태블릿·데스크톱 전 구간에서 검색 입력창 모양과 문구를 일관되게 유지한다. */
-@media (width >= 768px) {
-  .site-header__search { width: clamp(8.5rem, 12vw, 13.5rem); padding-inline: 11px; }
+  .site-header__search { width: clamp(6rem, 8vw, 9rem); padding-inline: 11px; }
   .site-header__search-label { display: inline; }
 }
 
 @media (768px <= width < 1180px) {
-  .site-header__search { width: clamp(8.5rem, 17vw, 13.5rem); padding-inline: 11px; }
   .site-header [data-auth-trigger="signed-out"] { width: auto; padding-inline: 12px; gap: 6px; }
   .site-header [data-auth-trigger="signed-out"] > span:last-child { display: inline-block; white-space: nowrap; }
 }
@@ -429,9 +364,9 @@
   .site-header__brand { gap: 8px; flex-shrink: 1; min-width: 0; max-width: 100%; }
   .site-header__brand-copy { min-width: 0; overflow: hidden; }
   /* 상자보다 큰 마크가 글자에 붙지 않게 마크를 상자 크기로 맞춘다. */
-  .site-header__brand-mark { width: 28px; height: 28px; border-radius: 7px; }
+  .site-header__brand-mark { width: 28px; height: 28px; }
   .site-header__brand-mark > * { width: 100%; height: 100%; }
-  .site-header__beta { padding: 2px 6px; font-size: 0.75rem; letter-spacing: 0.04em; }
+  .site-header__beta { padding-inline: 0; letter-spacing: 0.04em; }
   .site-header__utilities { gap: 4px; }
   .site-header :is(.site-header__search, [data-auth-trigger], [data-site-mobile-menu-trigger]) {
     min-width: 44px;
@@ -440,12 +375,6 @@
     height: 44px;
     padding-inline: 0;
   }
-  .site-menu-actions { flex-direction: column; align-items: stretch; gap: 8px; }
-  .site-menu-actions a { gap: 8px; padding-inline: 12px; }
-  .site-menu-actions__create,
-  .site-menu-actions__projects { width: 100%; justify-content: center; }
-  .site-menu-actions__create small { max-width: none; }
-  .site-menu-actions__create > svg:last-child { display: none; }
 }
 
 @media (forced-colors: active) {

@@ -3,15 +3,18 @@ import {
   CalendarDays,
   Check,
   Clapperboard,
+  LayoutGrid,
+  Layers,
   Link2,
   Megaphone,
   MessageCircle,
   UsersRound,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import "./community-page-layout.css";
+import "./community-workroom.css";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import {
@@ -86,18 +89,19 @@ const COPY = {
   leagueHeading: defineBilingualText(
     "communityPage",
     "leagueHeading",
-    "첫 1화 등록부터 정식 요일연재·수익화까지 4단계 성장 리그",
-    "4-stage creator growth league from Episode 1 to weekly Originals and IP monetization",
+    "지금 내 작품에 필요한 단계는?",
+    "Where is your series now?",
   ),
-  leaguePromoteCta: defineBilingualText("communityPage", "leaguePromoteCta", "내 작품 홍보 등록", "Register work promotion"),
-  tierStepTemplate: defineBilingualText("communityPage", "tierStepTemplate", "{v0}단계", "Stage {v0}"),
+  stageSummary: defineBilingualText("communityPage", "stageSummary", "연재 단계별로 작품을 소개할 곳과 다음 작업을 찾아보세요.", "Find a place to share your work and plan your next step."),
+  promoteSummary: defineBilingualText("communityPage", "promoteSummary", "신작을 소개하거나 예고편을 만들고 독자와 만나세요.", "Introduce a new work or make a trailer for readers."),
+  stageHelp: defineBilingualText("communityPage", "stageHelp", "단계를 고르면 필요한 작업과 이동할 곳을 볼 수 있어요.", "Choose a stage to see what to do and where to go."),
   tierChallengeBadge: defineBilingualText("communityPage", "tierChallengeBadge", "1단계 · 오픈 연재", "Stage 1 · Open Canvas"),
   tierChallengeLabel: defineBilingualText("communityPage", "tierChallengeLabel", "도전만화 · 오픈 캔버스", "Challenge · Open Canvas"),
   tierChallengeDesc: defineBilingualText(
     "communityPage",
     "tierChallengeDesc",
-    "누구나 첫 1화와 세계관을 등록하고 독자 피드백을 받는 오픈 연재 트랙",
-    "Open serialization track where anyone publishes Episode 1 and gathers reader feedback",
+    "첫 화를 만들고, 독자의 첫인상을 듣고 싶은 장면을 골라 보세요.",
+    "Make your first episode and choose a scene to ask readers about.",
   ),
   tierChallengeCta: defineBilingualText("communityPage", "tierChallengeCta", "오픈 연재 시작", "Start open series"),
   tierChallengeMeter: defineBilingualText("communityPage", "tierChallengeMeter", "열독 · 피드백 축적", "Reader feedback"),
@@ -106,8 +110,8 @@ const COPY = {
   tierBestDesc: defineBilingualText(
     "communityPage",
     "tierBestDesc",
-    "열독률·별점·예고편 반응 상위 작품이 모이는 정식 승격 후보 쇼케이스",
-    "Promotion-candidate showcase featuring top works by read-through, ratings, and trailer engagement",
+    "작품 소개와 대표 컷을 준비해 독자의 반응을 살펴보세요.",
+    "Prepare an introduction and a sample panel to share with readers.",
   ),
   tierBestCta: defineBilingualText("communityPage", "tierBestCta", "작품 홍보관 등록", "Submit to showcase"),
   tierBestMeter: defineBilingualText("communityPage", "tierBestMeter", "승격 지표 심사", "Promotion index"),
@@ -116,8 +120,8 @@ const COPY = {
   tierOriginalsDesc: defineBilingualText(
     "communityPage",
     "tierOriginalsDesc",
-    "요일별 정기 연재와 실시간 랭킹·기다무 편성으로 독자층을 확장하는 단계",
-    "Expand readership through weekly schedules, live rankings, and wait-until-free programming",
+    "요일별 편성표에서 연재 작품과 발행 주기를 살펴보세요.",
+    "Explore the weekly lineup and see how series are scheduled.",
   ),
   tierOriginalsCta: defineBilingualText("communityPage", "tierOriginalsCta", "요일연재 편성표", "Weekly calendar"),
   tierOriginalsMeter: defineBilingualText("communityPage", "tierOriginalsMeter", "주간 독자 도달", "Weekly reach"),
@@ -126,8 +130,8 @@ const COPY = {
   tierIpDesc: defineBilingualText(
     "communityPage",
     "tierIpDesc",
-    "후원·유료분 정산과 영상화·출판·게임 IP 확장을 연결하는 프로 작가 단계",
-    "Connect paid episodes, patron support, and print/video/game IP adaptations",
+    "작품별 수익과 정산 기록을 살펴보고 다음 제작 계획을 세워 보세요.",
+    "Review earnings and settlement records to plan the next production.",
   ),
   tierIpCta: defineBilingualText("communityPage", "tierIpCta", "수익·정산 센터", "Revenue center"),
   tierIpMeter: defineBilingualText("communityPage", "tierIpMeter", "정산 · IP 확장", "IP readiness"),
@@ -217,8 +221,8 @@ const COPY = {
   heroSummary: defineBilingualText(
     "communityPage",
     "heroSummary",
-    "관심 있는 작품과 창작자의 이야기를 나눠요",
-    "Talk about the works and creators you love",
+    "관심 있는 작품을 검색하거나, 대화방에 들어가 글을 남기세요.",
+    "Search for a series or open a board to post.",
   ),
   headerPrimaryCta: defineBilingualText(
     "communityPage",
@@ -285,10 +289,10 @@ const COPY = {
 } as const;
 
 const LEAGUE_TIER_COPY_KEYS = {
-  challenge: { badge: COPY.tierChallengeBadge, label: COPY.tierChallengeLabel, description: COPY.tierChallengeDesc, cta: COPY.tierChallengeCta, meter: COPY.tierChallengeMeter, fillPct: 32 },
-  "best-challenge": { badge: COPY.tierBestBadge, label: COPY.tierBestLabel, description: COPY.tierBestDesc, cta: COPY.tierBestCta, meter: COPY.tierBestMeter, fillPct: 58 },
-  originals: { badge: COPY.tierOriginalsBadge, label: COPY.tierOriginalsLabel, description: COPY.tierOriginalsDesc, cta: COPY.tierOriginalsCta, meter: COPY.tierOriginalsMeter, fillPct: 82 },
-  "creator-101": { badge: COPY.tierIpBadge, label: COPY.tierIpLabel, description: COPY.tierIpDesc, cta: COPY.tierIpCta, meter: COPY.tierIpMeter, fillPct: 100 },
+  challenge: { badge: COPY.tierChallengeBadge, label: COPY.tierChallengeLabel, description: COPY.tierChallengeDesc, cta: COPY.tierChallengeCta, meter: COPY.tierChallengeMeter },
+  "best-challenge": { badge: COPY.tierBestBadge, label: COPY.tierBestLabel, description: COPY.tierBestDesc, cta: COPY.tierBestCta, meter: COPY.tierBestMeter },
+  originals: { badge: COPY.tierOriginalsBadge, label: COPY.tierOriginalsLabel, description: COPY.tierOriginalsDesc, cta: COPY.tierOriginalsCta, meter: COPY.tierOriginalsMeter },
+  "creator-101": { badge: COPY.tierIpBadge, label: COPY.tierIpLabel, description: COPY.tierIpDesc, cta: COPY.tierIpCta, meter: COPY.tierIpMeter },
 } as const;
 
 function parseScope(raw: string | undefined): Exclude<FanCafeScopeFilter, "all" | "cafe"> | null {
@@ -312,7 +316,7 @@ function CommunityDisclosure({ title, children, initiallyOpen = false }: {
     const details = detailsRef.current;
     if (!details) return;
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key !== "Escape" || !details?.open) return;
+      if (event.key !== "Escape" || !details?.open || event.defaultPrevented || event.isComposing) return;
       event.preventDefault();
       event.stopPropagation();
       details.open = false;
@@ -336,14 +340,15 @@ export function CommunityPage() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const [stageIndex, setStageIndex] = useState(0);
   const feedQuery = normalizeFanCafeSearch(searchParams.get("q") ?? "");
   const updateFeedQuery = useCallback((query: string) => {
     const next = new URLSearchParams(searchParams);
     if (query) next.set("q", query);
     else next.delete("q");
     if (next.toString() === searchParams.toString()) return;
-    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true });
-  }, [location.hash, location.pathname, navigate, searchParams]);
+    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true, state: location.state });
+  }, [location.hash, location.pathname, location.state, navigate, searchParams]);
   const requestedView = searchParams.get("view");
   const sectionView: SectionViewId =
     requestedView === "all" || requestedView === "league" || requestedView === "promote"
@@ -354,7 +359,7 @@ export function CommunityPage() {
     const next = new URLSearchParams(searchParams);
     if (view === "feed") next.delete("view");
     else next.set("view", view);
-    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash });
+    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { state: location.state, preventScrollReset: true });
   };
 
   const rawProvenance = searchParams.get("provenance");
@@ -362,6 +367,10 @@ export function CommunityPage() {
     rawProvenance === "human-verified" || rawProvenance === "ai-assisted" ? rawProvenance : null;
   const [copiedViewLink, setCopiedViewLink] = useState(false);
   const [copyViewLinkFailed, setCopyViewLinkFailed] = useState(false);
+  useEffect(() => {
+    setCopiedViewLink(false);
+    setCopyViewLinkFailed(false);
+  }, [location.key]);
   const copyViewTimerRef = useRef<number | null>(null);
   useEffect(() => () => {
     if (copyViewTimerRef.current !== null) window.clearTimeout(copyViewTimerRef.current);
@@ -370,14 +379,14 @@ export function CommunityPage() {
   const clearQueryParam = useCallback(() => {
     const next = new URLSearchParams(searchParams);
     next.delete("q");
-    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true });
-  }, [location.hash, location.pathname, navigate, searchParams]);
+    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true, state: location.state });
+  }, [location.hash, location.pathname, location.state, navigate, searchParams]);
 
   const clearProvenanceParam = useCallback(() => {
     const next = new URLSearchParams(searchParams);
     next.delete("provenance");
-    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true });
-  }, [location.hash, location.pathname, navigate, searchParams]);
+    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true, state: location.state });
+  }, [location.hash, location.pathname, location.state, navigate, searchParams]);
 
   const copyViewLink = useCallback(async () => {
     setCopyViewLinkFailed(false);
@@ -405,7 +414,7 @@ export function CommunityPage() {
       <header className="community-layout-header">
         <div>
           <h1>{t(COPY.heroTitle)}</h1>
-          <p className="mt-1.5 text-sm text-fg-2">{t(COPY.heroSummary)}</p>
+          <p className="mt-1.5 text-sm text-fg-2">{t(sectionView === "league" ? COPY.stageSummary : sectionView === "promote" ? COPY.promoteSummary : COPY.heroSummary)}</p>
         </div>
         <div className="community-layout-header-actions">
           <Link
@@ -425,7 +434,7 @@ export function CommunityPage() {
         </div>
       </header>
 
-      <div className="mt-2">
+      <div className="community-switch mt-2">
         <p className="sr-only">{t(COPY.tagline)}</p>
         <CommunityUnderlineTabs<SectionViewId>
           mode="group"
@@ -434,10 +443,10 @@ export function CommunityPage() {
           value={sectionView}
           onChange={setSectionView}
           items={[
-            { id: "feed", label: t(COPY.feedSection) },
-            { id: "league", label: t(COPY.leagueSection) },
-            { id: "promote", label: t(COPY.promoteSection) },
-            { id: "all", label: t(COPY.allSections) },
+            { id: "feed", label: t(COPY.feedSection), icon: MessageCircle },
+            { id: "league", label: t(COPY.leagueSection), icon: Layers },
+            { id: "promote", label: t(COPY.promoteSection), icon: Megaphone },
+            { id: "all", label: t(COPY.allSections), icon: LayoutGrid },
           ]}
         />
       </div>
@@ -469,7 +478,7 @@ export function CommunityPage() {
               <Link key={entry.value} href={entry.href} className="community-layout-directory-link">
                 <Icon size={18} aria-hidden="true" />
                 <span>{t(COMMUNITY_SCOPE_DIRECTORY_LABEL_KEYS[entry.value])}</span>
-                <span className="sr-only">{t(COMMUNITY_SCOPE_DIRECTORY_DESCRIPTION_KEYS[entry.value])}</span>
+                <span>{t(COMMUNITY_SCOPE_DIRECTORY_DESCRIPTION_KEYS[entry.value])}</span>
               </Link>
             );
           })}
@@ -527,7 +536,7 @@ export function CommunityPage() {
       <div key={sectionView} className="ink-cascade space-y-6 pt-5">
         {showFeed ? (
           <>
-            <section aria-label={t(COPY.unifiedFeedRegion)}>
+            <section className="community-conversations" aria-label={t(COPY.unifiedFeedRegion)}>
               <FanCafePanel scope="all" targetLabel={t(COPY.unifiedFeedLabel)} compact hideSpaceGuide routeSearch={{ query: effectiveFeedQuery, onChange: updateFeedQuery }} />
             </section>
             <CommunityFanPulseStrip />
@@ -577,100 +586,59 @@ export function CommunityPage() {
             <section
               aria-label={t(COPY.leagueRegion)}
               data-testid="community-promotion-league-strip"
-              className="mt-3 space-y-4"
+              className="community-stages"
             >
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <span className="text-xs font-medium text-accent">
-                    {t(COPY.leagueEyebrow)}
-                  </span>
-                  <h2 className="mt-1 text-base font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-lg">
-                    {t(COPY.leagueHeading)}
-                  </h2>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <svg viewBox="0 0 180 34" className="h-8 w-44 text-fg-2" aria-hidden="true">
-                    {COMMUNITY_PROMOTION_LEAGUE_TIERS.map((tier, idx) => {
-                      const copyKeys = LEAGUE_TIER_COPY_KEYS[tier.id];
-                      const x = 8 + idx * 44;
-                      const fillH = Math.max(6, Math.round((copyKeys.fillPct / 100) * 20));
-                      return (
-                        <g key={tier.id} className={idx === COMMUNITY_PROMOTION_LEAGUE_TIERS.length - 1 ? "text-accent" : "text-fg-2"}>
-                          <rect
-                            x={x}
-                            y={26 - fillH}
-                            width="28"
-                            height={fillH}
-                            rx="4"
-                            fill="currentColor"
-                            fillOpacity={0.22 + idx * 0.18}
-                          />
-                          <line x1={x} y1="29" x2={x + 28} y2="29" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" />
-                        </g>
-                      );
-                    })}
-                  </svg>
-                  <Link
-                    href="/community/promote"
-                    className={buttonClass({ size: "sm", className: "min-h-11 gap-1.5 rounded-lg px-3.5 text-xs font-medium" })}
+              <header>
+                <p>{t(COPY.leagueEyebrow)}</p>
+                <h2>{t(COPY.leagueHeading)}</h2>
+                <p>{t(COPY.stageHelp)}</p>
+              </header>
+              <div role="group" className="community-stage-steps" aria-label={t(COPY.leagueHeading)}>
+                {COMMUNITY_PROMOTION_LEAGUE_TIERS.map((tier, index) => (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    aria-pressed={stageIndex === index}
+                    aria-controls={`community-stage-${tier.id}`}
+                    onClick={() => setStageIndex(index)}
                   >
-                    {t(COPY.leaguePromoteCta)}
-                    <ArrowRight size={13} aria-hidden="true" />
-                  </Link>
-                </div>
+                    {t(LEAGUE_TIER_COPY_KEYS[tier.id].badge)}
+                  </button>
+                ))}
               </div>
-              <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" data-ink-stagger>
+              <div aria-live="polite" aria-atomic="true">
                 {COMMUNITY_PROMOTION_LEAGUE_TIERS.map((tier, index) => {
-                  const copyKeys = LEAGUE_TIER_COPY_KEYS[tier.id];
+                  const labels = LEAGUE_TIER_COPY_KEYS[tier.id];
                   return (
-                    <li
+                    <article
                       key={tier.id}
-                      className="ink-frame flex flex-col justify-between gap-3 rounded-xl border border-line bg-card/80 p-4 transition-colors duration-150 hover:bg-card motion-reduce:transition-none"
+                      id={`community-stage-${tier.id}`}
+                      hidden={index !== stageIndex}
+                      className="community-stage"
                     >
-                      <div>
-                        <div className="ink-cover ink-sheen mb-3 aspect-[16/9] w-full overflow-hidden rounded-lg bg-raised">
-                          <img
-                            src={LEAGUE_TIER_IMAGES[tier.id] ?? "/assets/site-experience/site-art-v1/cards/nb-community-plaza-640.webp"}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-medium text-accent">{t(copyKeys.badge)}</span>
-                          <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-medium tabular-nums text-fg-2">
-                            {formatI18nTemplate(t(COPY.tierStepTemplate), { v0: String(tier.stepNumber) })}
-                          </span>
-                        </div>
-                        <p className="mt-1.5 text-sm font-semibold text-fg [word-break:keep-all]">{t(copyKeys.label)}</p>
-                        <p className="mt-1 text-xs leading-relaxed text-fg-2">{t(copyKeys.description)}</p>
+                      <div className="community-stage-art" aria-hidden="true">
+                        <span>{String(tier.stepNumber).padStart(2, "0")}</span>
+                        <img
+                          src={LEAGUE_TIER_IMAGES[tier.id]}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          onError={(event) => { event.currentTarget.hidden = true; }}
+                        />
                       </div>
-                      <div className="space-y-2.5 border-t border-line/70 pt-3">
-                        <div>
-                          <div className="mb-1 flex items-center justify-between text-xs text-fg-3">
-                            <span>{t(copyKeys.meter)}</span>
-                            <span className="font-medium tabular-nums text-fg-2">{copyKeys.fillPct}%</span>
-                          </div>
-                          <span className="block h-1.5 w-full overflow-hidden rounded-sm bg-raised" aria-hidden="true">
-                            <span
-                              className="ink-bar-fill block h-full rounded-sm bg-accent"
-                              style={{ width: `${copyKeys.fillPct}%`, "--ink-i": index } as CSSProperties}
-                            />
-                          </span>
-                        </div>
-                        <Link
-                          href={tier.route}
-                          className="ink-arrow inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline"
-                        >
-                          {t(copyKeys.cta)}
-                          <ArrowRight size={12} aria-hidden="true" />
+                      <div>
+                        <p>{t(labels.meter)}</p>
+                        <h3>{t(labels.label)}</h3>
+                        <p>{t(labels.description)}</p>
+                        <Link className="ink-arrow" href={tier.route}>
+                          {t(labels.cta)}
+                          <ArrowRight size={16} aria-hidden="true" />
                         </Link>
                       </div>
-                    </li>
+                    </article>
                   );
                 })}
-              </ol>
+              </div>
             </section>
 
             <CommunityActivityPreview />
@@ -685,7 +653,7 @@ export function CommunityPage() {
               title={t(COPY.promoteTitle)}
               desc={t(COPY.promoteDescription)}
             >
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-ink-stagger>
+              <div className="community-showcase-paths grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-ink-stagger>
                 <SiteLinkCard
                   href="/community/promote?stage=amateur"
                   icon={UsersRound}

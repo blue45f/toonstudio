@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { PALETTE_COMMANDS, PALETTE_PAGES, PALETTE_STUDIO_TOOLS, palettePagesForLocale } from "./command-palette-data";
 import { matchesCommandSearch, rankPaletteStudioTools } from "./command-palette-search";
 import { SITE_NAVIGATION_ITEMS } from "./site-navigation";
+import { SITE_TOOL_DESTINATIONS } from "./site-tool-catalog";
+import { searchSiteMenu } from "./site-menu-search";
 
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
 
@@ -27,6 +29,17 @@ describe("메뉴와 명령 팔레트의 목적지 일치", () => {
       expect(page.title).toBe(item.label.ko);
       expect(page.subtitle).toBe(item.description.ko);
       expect(matchesCommandSearch(page.title, item.label.en, page.keywords, page.subtitle)).toBe(true);
+    }
+  });
+
+  it("전문 도구는 메뉴·명령 팔레트에서 한 주소씩만 제공하고 한영 이름을 공유한다", () => {
+    const english = palettePagesForLocale("en");
+    for (const tool of SITE_TOOL_DESTINATIONS) {
+      const pages = PALETTE_PAGES.filter((page) => page.href === tool.href);
+      expect(pages, tool.href).toHaveLength(1);
+      expect(pages[0]?.title).toBe(tool.label.ko);
+      expect(english.find((page) => page.href === tool.href)?.title).toBe(tool.label.en);
+      expect(searchSiteMenu(tool.href)[0]?.href).toBe(tool.href);
     }
   });
 
@@ -77,6 +90,8 @@ describe("메뉴와 명령 팔레트의 목적지 일치", () => {
   });
 
   it.each([
+    ["콘티 쓰기", "/studio/story-tools"], ["원고 가져오기", "/studio/import"],
+    ["내보내기", "/studio/publish"], ["말풍선", "/studio/comic"],
     ["내 프로젝트", "/studio"], ["배우기", "/learn"], ["리서치", "/research"],
     ["제작 관리", "/production"], ["검수", "/studio/publish"], ["갤러리", "/showcase"],
     ["팀", "/team"], ["전체 기능", "/sitemap"], ["만들기", "/create"],

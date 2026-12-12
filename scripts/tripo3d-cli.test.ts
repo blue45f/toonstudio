@@ -37,6 +37,20 @@ afterEach(() => {
 });
 
 describe("tripo3d-cli", () => {
+  it("소품 계획은 계정 설정과 외부 요청 없이 계산한다", async () => {
+    const result = await executeTripo3dCli(["plan", "--prompt", "low-poly fishing boat"], {
+      get env(): never {
+        throw new Error("계정 설정 접근");
+      },
+      fetchImpl: async () => {
+        throw new Error("외부 요청");
+      },
+    });
+    expect(result.exitCode).toBe(0);
+    expect(result.output.dryRunPlanCard).toBe(true);
+    expect(result.output.totalEstimatedCredits).toBeGreaterThan(0);
+  });
+
   it("로컬 .env.infrastructure.local 및 ~/.tripo/config.json에서 API 키를 로드하되 출력에는 비밀값을 노출하지 않는다", async () => {
     const dir = createTempDir();
     const fakeSecret = "tsk_test_do_not_expose_9876543210";

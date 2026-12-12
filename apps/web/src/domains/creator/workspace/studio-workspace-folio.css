@@ -1,0 +1,174 @@
+/* 내 홈. 작업 중인 원고와 표지를 한 묶음으로 놓고, 가상 작업실은 옆에서 선택한다. */
+.workspace-shell [data-manuscript-shelf] {
+  container-type: inline-size;
+  isolation: isolate;
+  min-inline-size: 0;
+  gap: 1.1rem;
+  padding: clamp(1.1rem, 2.6vw, 2rem);
+  border-block-start: .22rem solid var(--folio-action);
+  border-radius: 0 0 .8rem .8rem;
+  background: var(--color-panel);
+}
+.workspace-shell [data-manuscript-shelf]::before { display: none; }
+.workspace-folio-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(35%, 10.5rem);
+  align-items: center;
+  gap: clamp(.8rem, 4cqi, 1.8rem);
+  perspective: 64rem;
+}
+.workspace-shell .workspace-folio-lead h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: .55rem 0;
+  max-inline-size: none;
+  font-size: clamp(1.45rem, 7.4cqi, 2.55rem);
+  letter-spacing: -.047em;
+  line-height: 1.16;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  text-wrap: balance;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.workspace-shell .workspace-folio-lead .workspace-eyebrow {
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .015em;
+}
+.workspace-folio-print {
+  position: relative;
+  aspect-ratio: 5 / 6;
+  transform: rotateY(-9deg) rotate(4deg);
+  transform-origin: left;
+  border: .28rem solid var(--color-panel);
+  border-radius: .15rem;
+  outline: 1px solid var(--folio-rule);
+  background: var(--color-accent-soft);
+  box-shadow: -.18rem .18rem var(--folio-signal), -.36rem .36rem var(--color-panel), -.54rem .54rem var(--folio-action), 0 .8rem 1.2rem -.65rem color-mix(in srgb, var(--folio-ink) 25%, transparent);
+}
+.workspace-folio-print > :is(img, .workspace-folio-lettering) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.workspace-shell .workspace-current-work--hero > .workspace-folio-summary {
+  margin: 0;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+.workspace-shell [data-manuscript-shelf] .workspace-hero-progress {
+  display: grid;
+  gap: .65rem;
+  margin: 0;
+  max-width: none;
+}
+[data-manuscript-shelf] .workspace-hero-progress-track {
+  height: .35rem;
+  background: color-mix(in oklch, var(--folio-action) 23%, var(--color-panel));
+}
+[data-manuscript-shelf] .workspace-hero-progress-fill { background: var(--folio-action); }
+[data-manuscript-shelf] .workspace-hero-progress-fill::after { content: none; }
+[data-manuscript-shelf] .workspace-hero-progress-label {
+  flex-wrap: wrap;
+  gap: .35rem .85rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+[data-manuscript-shelf] .workspace-hero-progress-label span:last-child { margin-inline-start: auto; }
+.workspace-shell [data-manuscript-shelf] .workspace-current-actions { margin-block-start: .2rem; gap: .6rem; }
+.workspace-shell [data-manuscript-shelf] .workspace-current-actions a {
+  min-block-size: 2.85rem;
+  max-width: 100%;
+  white-space: normal;
+  justify-content: center;
+  line-height: 1.35;
+  text-align: center;
+}
+.workspace-shell [data-manuscript-shelf] .workspace-hero-cta { flex: 1 1 auto; }
+@container (max-width: 19rem) {
+  .workspace-folio-lead { grid-template-columns: minmax(0, 1fr) 29%; }
+  [data-manuscript-shelf] .workspace-current-actions a { flex: 1 1 100%; }
+}
+.workspace-shell[data-workspace-surface="home"] .workspace-recent {
+  max-width: 1180px;
+  width: 100%;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+.workspace-shell .workspace-recent-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+}
+@container (min-width: 58rem) {
+  .workspace-shell .workspace-recent-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.workspace-volume {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--folio-rule);
+  border-radius: .7rem;
+  background: var(--color-panel);
+}
+.workspace-volume[data-selected="true"] {
+  border-color: var(--folio-action);
+  box-shadow: 0 0 0 1px var(--folio-action);
+}
+.workspace-volume > button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  position: relative;
+  min-width: 0;
+  border: 0;
+  border-radius: inherit;
+  text-align: start;
+  padding: 0;
+  background: transparent;
+  color: var(--folio-ink);
+  cursor: pointer;
+}
+.workspace-volume .workspace-work-cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.78;
+  overflow: hidden;
+  border-radius: .65rem .65rem 0 0;
+}
+.workspace-volume .workspace-work-meta { display: flex; flex-wrap: wrap; gap: .45rem; }
+.workspace-volume [aria-pressed="true"] .workspace-work-continue { color: var(--folio-action); }
+.workspace-volume-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  min-height: 2.85rem;
+  gap: .75rem;
+  padding: .5rem .9rem;
+  border-top: 1px solid var(--folio-rule);
+  border-radius: 0 0 .68rem .68rem;
+  color: var(--folio-action);
+  font-size: .85rem;
+  font-weight: 700;
+}
+.workspace-volume > :is(a, button):focus-visible {
+  outline: 3px solid var(--folio-action);
+  outline-offset: .18rem;
+}
+.workspace-volume-link:is(:hover, :focus-visible) { background: var(--color-accent-soft); }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .workspace-folio-print, .workspace-volume .workspace-work-cover img {
+    transition: transform .33s var(--folio-ease);
+  }
+  [data-manuscript-shelf]:is(:focus-within, :hover) .workspace-folio-print { transform: rotateY(-2deg) rotate(-1deg); }
+  .workspace-volume > button:is(:hover, :focus-visible) .workspace-work-cover img { transform: scale(1.035); }
+}
+@media (forced-colors: active) {
+  .workspace-volume[data-selected="true"] { border: 2px solid Highlight; }
+  .workspace-volume-link { color: LinkText; }
+  [data-manuscript-shelf] .workspace-hero-progress-track { outline: 1px solid CanvasText; }
+  [data-manuscript-shelf] .workspace-hero-progress-fill { background: Highlight; forced-color-adjust: none; }
+}

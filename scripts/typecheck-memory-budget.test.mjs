@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { resolveRuntimeExecutionBudget } from "./lib/typecheck-memory-budget.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
@@ -110,4 +111,24 @@ test("Core는 작은 cgroup과 메모리 경합·불완전한 계측에서 기�
     assert(result.heapMb < 12800);
   }
   assert.throws(() => coreBudget({ processAvailableBytes: 256 * MiB }), /최소 힙/u);
+});
+
+test("창작자 홈·자료·연결·의견 화면 검사는 기존 명령을 유지하고 측정한 메모리만 사용한다", () => {
+  for (const [name, command] of [
+    ["creator-promotion-validation", "pnpm run typecheck"],
+    ["creator-resources", "pnpm typecheck"],
+    ["integration-runtime-connectors", "pnpm run typecheck:web"],
+    ["feedback-community-validation", "node scripts/ci-shared-typecheck.mjs reuse-or-run"],
+  ]) {
+    const file = new URL(`../.github/workflows/${name}.yml`, import.meta.url);
+    const steps = readFileSync(file, "utf8").split(/\n      - /u);
+    const step = steps.find((block) => block.includes(command));
+    assert(step, `${name} 타입 검사 누락`);
+    const flags = Object.fromEntries([...step.matchAll(/(TOONSTUDIO_TYPECHECK_HIGH_MEMORY_\w+): '(\d+)'/gu)]
+      .map(([, key, value]) => [key, value]));
+    assert.equal(flags.TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB, coreEnv.TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB);
+    assert.equal(flags.TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES, coreEnv.TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES);
+    assert.equal(coreBudget({}, flags).workerConcurrency, 1);
+    assert.equal(coreBudget({ processAvailableBytes: 10 * GiB }, flags).tuningTier, "core-standard");
+  }
 });

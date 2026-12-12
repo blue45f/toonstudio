@@ -23,7 +23,7 @@ export function SettingsAdvancedGroup({
 }) {
   const panelId = `${id}-panel`;
   return (
-    <div className="mt-6 rounded-2xl border border-dashed border-line bg-panel/25">
+    <div data-settings-fold={id} className="mt-6 rounded-2xl border border-dashed border-line bg-panel/25">
       <button
         type="button"
         aria-expanded={open}
@@ -41,11 +41,9 @@ export function SettingsAdvancedGroup({
           className={`shrink-0 text-fg-3 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
         />
       </button>
-      {open ? (
-        <div id={panelId} className="border-t border-line/60 px-5 pb-2 pt-1">
-          {children}
-        </div>
-      ) : null}
+      <div id={panelId} hidden={!open} className="border-t border-line/60 px-5 pb-2 pt-1">
+        {open ? children : null}
+      </div>
     </div>
   );
 }

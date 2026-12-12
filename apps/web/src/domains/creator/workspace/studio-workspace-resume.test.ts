@@ -49,6 +49,14 @@ describe("read-only live workspace resume", () => {
       href: "/studio/p/work/production?view=documents", documentId: "first", exact: false,
     } });
   });
+  it("최근 기록이 없는 작품에 보관 원고만 남았을 때 해당 문서를 편집기로 보내지 않는다", () => {
+    const { project, doc } = fixture();
+    archiveStudioProjectDocument(storage(), project.id, doc.id);
+    expect(readWorkspaceResume(storage, { ...project, lastOpenedDocumentId: null }, "ko")).toMatchObject({
+      status: "unavailable",
+      target: { href: "/studio/p/work/production?view=documents", documentId: null, exact: false },
+    });
+  });
   it("treats missing or corrupted document metadata as unavailable instead of opening another work", () => {
     const { project } = fixture(); storage().setItem(studioProjectDocumentStorageKey("work"), "{broken");
     expect(readWorkspaceResume(storage, project, "ko").status).toBe("unavailable");

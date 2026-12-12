@@ -91,6 +91,7 @@ const sceneButton = (label: string) => screen.getByRole("button", { name: label 
  */
 const reel = () => document.querySelector(".home-reel");
 const stage = () => document.querySelector(".home-reel__stage");
+const useLightweightStage = () => vi.stubGlobal("navigator", { ...navigator, connection: { saveData: true } });
 const activeScenes = () => [...document.querySelectorAll(".home-reel-scene[data-state='active']")];
 /** 2~4장면 마크업은 장면 선택이나 재생 뒤 동적 import로 받는다. 그 import가 끝날 때까지 기다린다. */
 const settleLateScenes = async () => {
@@ -109,16 +110,74 @@ describe("홈 장면 릴 히어로", () => {
   it("첫 화면에는 헤드라인 하나, 주 행동 하나, 장면 네 개만 둔다", () => {
     mount();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("웹툰의 첫 컷부터,내보내기까지.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("한 컷에서 한 편으로.");
     expect(screen.getByRole("link", { name: "바로 그리기" }).getAttribute("href")).toBe("/create");
     expect(screen.getByRole("link", { name: "작품 둘러보기" }).getAttribute("href")).toBe("/discover");
     expect(screen.getAllByRole("link")).toHaveLength(2);
     const scenes = screen.getByRole("toolbar", { name: "작업 장면" }).querySelectorAll("button");
     expect([...scenes].map((button) => button.textContent)).toEqual(["그리기", "컷·말풍선", "이야기", "완성"]);
     expect(sceneButton("그리기").getAttribute("aria-current")).toBe("true");
-    expect(screen.getByText("새 원고에서 펜과 레이어로 첫 컷을 그려요.")).toBeTruthy();
-    // 배경은 직접 그린 원고 무대다. 생성형 AI 영상·표기는 더 이상 없다.
+    expect(screen.getByText("펜과 레이어로 웹툰의 첫 컷을 그려요.")).toBeTruthy();
+    // 제목과 다음 행동에 집중할 수 있게 재생 전에는 시연 영상 설명을 숨긴다.
     expect(screen.queryByText(/생성형 AI/u)).toBeNull();
+  });
+
+  it("고른 컷만 읽고, 실패한 컷만 인라인 원고로 대체한다", async () => {
+    mountReturning();
+    const names = ["courier", "chase", "storyboard", "sunset"];
+    for (const [index, scene] of HOME_SCENE_REEL_SCENES.entries()) {
+      const button = sceneButton(scene.label.ko);
+      fireEvent.click(button);
+      const description = document.getElementById(button.getAttribute("aria-describedby") ?? "");
+      expect(description?.textContent).toBe(scene.description.ko);
+      const image = stage()?.querySelector("img");
+      if (!image) throw new Error("선택한 원화가 없습니다.");
+      expect(stage()?.querySelectorAll("img, video")).toHaveLength(1);
+      expect(image.getAttribute("src")).toBe(`/brand/ink-tide/${names[index]}.jpg`);
+      expect(image.getAttribute("srcset")).toContain(`/brand/ink-tide/${names[index]}-small.jpg 768w`);
+      const phone = image.closest("picture")?.querySelector('source[media="(max-width: 480px)"]');
+      expect(phone?.getAttribute("srcset")).toBe(`/brand/ink-tide/${names[index]}-small.jpg`);
+      expect(image.getAttribute("alt")).toBe("");
+      fireEvent.load(image);
+      expect(image.closest(".comic-plate")?.getAttribute("data-printed")).toBe("true");
+    }
+    const last = stage()?.querySelector("img");
+    if (!last) throw new Error("마지막 원화가 없습니다.");
+    fireEvent.error(last);
+    const fallbackId = sceneButton("완성").getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(fallbackId)?.textContent).toContain("휴대폰 화면");
+    const coverId = sceneButton("그리기").getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(coverId)?.textContent).toContain("바닷바람");
+    await settleLateScenes();
+    expect(stage()?.querySelector("img")).toBeNull();
+    expect(activeScenes()[0]?.getAttribute("data-scene")).toBe("finish");
+    fireEvent.click(sceneButton("그리기"));
+    expect(stage()?.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/courier.jpg");
+    fireEvent.click(sceneButton("완성"));
+    expect(stage()?.querySelector("img")).toBeNull();
+    await settleLateScenes();
+  });
+
+  it("한 손가락의 가로 동작으로만 넘기고 스크롤·확대·취소에는 장면을 유지한다", () => {
+    mountReturning();
+    const root = stage();
+    if (!root) throw new Error("원고가 없습니다.");
+    const swipe = (dx: number, dy: number, count = 1, cancel = false) => {
+      const touches = Array.from({ length: count }, () => ({ clientX: 115, clientY: 80 }));
+      fireEvent.touchStart(root, { touches });
+      if (cancel) fireEvent.touchCancel(root);
+      fireEvent.touchEnd(root, { touches: [], changedTouches: [{ clientX: 115 + dx, clientY: 80 + dy }] });
+    };
+    swipe(-20, 0);
+    swipe(-100, 150);
+    swipe(-100, 0, 2);
+    swipe(-100, 0, 1, true);
+    expect(reel()?.getAttribute("data-reel-scene")).toBe("draw");
+    swipe(-85, 6);
+    expect(reel()?.getAttribute("data-reel-scene")).toBe("panel");
+    swipe(95, -4);
+    swipe(95, -4);
+    expect(reel()?.getAttribute("data-reel-scene")).toBe("finish");
   });
 
   it("영어 화면에는 한글이 남지 않는다", () => {
@@ -143,13 +202,18 @@ describe("홈 장면 릴 히어로", () => {
     expect(sceneButton("그리기").getAttribute("aria-current")).toBe("true");
   });
 
-  it("무대는 인라인 SVG 원고 하나이고 영상·이미지·외부 그림을 쓰지 않는다", async () => {
+  it("데이터 절약 무대는 인라인 SVG 원고 하나이고 영상·이미지·외부 그림을 쓰지 않는다", async () => {
+    useLightweightStage();
     mount();
     await settleLateScenes();
     const root = stage();
     if (!root) throw new Error("stage is missing");
     expect(document.querySelectorAll("video")).toHaveLength(0);
     expect(root.querySelectorAll("img, picture, video")).toHaveLength(0);
+    for (const scene of HOME_SCENE_REEL_SCENES) {
+      const id = sceneButton(scene.label.ko).getAttribute("aria-describedby") ?? "";
+      expect(document.getElementById(id)?.textContent).toBe(scene.lineArt.ko);
+    }
     // 허용하는 그림은 종이결 data:image/png 타일 하나뿐이다.
     const hrefs = [...root.querySelectorAll("image")].map((node) => node.getAttribute("href") ?? "");
     expect(hrefs).toHaveLength(1);
@@ -159,6 +223,7 @@ describe("홈 장면 릴 히어로", () => {
   });
 
   it("무대는 장식이라 낭독하지 않는다", async () => {
+    useLightweightStage();
     mount();
     fireEvent.click(sceneButton("컷·말풍선"));
     await settleLateScenes();
@@ -178,6 +243,7 @@ describe("홈 장면 릴 히어로", () => {
   });
 
   it("지금 장면 SVG는 늘 하나이고, 장면이 바뀌면 새로 마운트해 처음부터 그린다", async () => {
+    useLightweightStage();
     mountReturning();
     await settleLateScenes();
     expect(activeScenes()).toHaveLength(1);
@@ -246,6 +312,7 @@ describe("홈 장면 릴 히어로", () => {
   });
 
   it("포인터로 고른 장면은 겹쳐 바꾸며 그 장면을 한 번 그리고, 키보드로 고른 장면은 움직임 없이 바로 바뀐다", async () => {
+    useLightweightStage();
     mountReturning();
     fireEvent.click(sceneButton("컷·말풍선"), { detail: 1 });
     await settleLateScenes();
@@ -270,6 +337,7 @@ describe("홈 장면 릴 히어로", () => {
   });
 
   it("2~4장면을 아직 받지 못했으면 1장면 끝 그림에 머문다", () => {
+    useLightweightStage();
     mountReturning();
     fireEvent.click(sceneButton("이야기"));
     // 동적 import가 끝나기 전: 활성 장면은 없고 1장면이 멈춘 끝 그림으로 깔린다.
@@ -377,6 +445,19 @@ describe("홈 장면 릴 히어로", () => {
     expect(scenes.map((button) => button.tabIndex)).toEqual([-1, -1, -1, 0]);
   });
 
+  it("브라우저의 뒤로 가기 키를 그대로 두고 오른쪽에서 왼쪽 방향을 따른다", () => {
+    mountReturning();
+    const toolbar = screen.getByRole("toolbar", { name: "작업 장면" });
+    toolbar.style.direction = "rtl";
+    const draw = sceneButton("그리기");
+    draw.focus();
+    expect(fireEvent.keyDown(draw, { key: "ArrowLeft", altKey: true })).toBe(true);
+    expect(fireEvent.keyDown(draw, { key: "End", isComposing: true })).toBe(true);
+    expect(document.activeElement).toBe(draw);
+    fireEvent.keyDown(draw, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(sceneButton("컷·말풍선"));
+  });
+
   it("주 행동은 마법사를 거치지 않고 새 웹툰 원고를 만들어 그 캔버스로 간다", async () => {
     launcher.startStudioQuickStartInBrowser.mockReturnValue("/studio/p/p1/d/d1?workspace=comic&uiMode=basic&startTool=draw");
     mount();
@@ -395,12 +476,15 @@ describe("홈 장면 릴 히어로", () => {
     expect(launcher.startStudioQuickStartInBrowser).not.toHaveBeenCalled();
   });
 
-  it("장면 탭은 아이콘·색 없는 글자 탭이고, 주 행동에는 광택 스윕이 없으며, 포인터 이동 시 3D 틸트 변수를 갱신한다", () => {
+  it("장면 탭의 그림은 이름을 중복해서 읽지 않고, 주 행동에는 광택 스윕이 없으며, 포인터 이동 시 3D 틸트 변수를 갱신한다", () => {
     mount();
     const tabs = [...screen.getByRole("toolbar", { name: "작업 장면" }).querySelectorAll("button")];
     expect(tabs.map((btn) => btn.getAttribute("data-scene-tab"))).toEqual(["draw", "panel", "story", "finish"]);
     // 장면 이름은 보는 것(무대의 자막)이라 아이콘 없이 글자만 둔다.
-    for (const tab of tabs) expect(tab.querySelector("svg")).toBeNull();
+    for (const tab of tabs) {
+      expect(tab.querySelector(".home-reel__symbol")?.getAttribute("aria-hidden")).toBe("true");
+      expect(tab.querySelector(".home-reel__label")?.textContent).toBeTruthy();
+    }
     // 빛 번짐 금지: 주 행동은 광택 스윕(fx-sheen) 없이 누름 반응만 남긴다.
     expect(startLink().className).not.toContain("fx-sheen");
 

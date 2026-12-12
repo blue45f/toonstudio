@@ -12,6 +12,7 @@ import { studioAutosaveKey, writeStudioLifecycleAutosave } from "../studio-autos
 import { createStudioProjectDocument } from "../studio-project-document-store";
 import { createStudioProject } from "../studio-project-library-store";
 import * as manuscriptFacts from "./studio-manuscript-export-facts";
+import { extractPagePreflightDetails } from "./studio-manuscript-preflight-targets";
 import { StudioExportPanel } from "./StudioExportPanel";
 
 function renderGuestPanel(projectId: string) {
@@ -36,6 +37,40 @@ afterEach(() => {
 });
 
 describe("StudioExportPanel", () => {
+  it("출력 배치도에는 원고 안에 보이는 컷의 좌표만 남긴다", () => {
+    const frame = { type: "frame", x: 12, y: 18, width: 132, height: 84 };
+    const elements = [
+      { ...frame, id: "visible", name: "보관 원고 제목", x: -9, y: -22 },
+      { ...frame, id: "hidden", hidden: true },
+      { ...frame, id: "covered", groupId: "draft" },
+      { ...frame, id: "outside", y: 1500 },
+      { ...frame, id: "clipped", x: 702, y: 809 },
+      { ...frame, id: "text", type: "text", text: "옮기지 않을 문장" },
+    ];
+    const page = { groups: [{ id: "draft", hidden: true }], elements };
+    const { cutBounds } = extractPagePreflightDetails(page, 1, "page", "첫 장", 720, 812);
+    expect(cutBounds).toEqual([
+      { x: 0, y: 0, width: 123, height: 62 },
+      { x: 702, y: 809, width: 18, height: 3 },
+    ]);
+    expect(elements[0]?.x).toBe(-9);
+    expect(extractPagePreflightDetails({}, 2, "page", "빈 장", 720, 812).cutBounds).toEqual([]);
+  });
+
+  it("출력 단계는 검사나 파일 생성을 실행하지 않고 해당 조작으로만 이동한다", () => {
+    renderGuestPanel("export-guide");
+    expect(screen.getByRole("figure", { name: "출력 예시" })).toBeTruthy();
+    for (const name of ["① 올릴 곳 선택", "② 현재 상태 검사", "③ 편집기에서 파일 저장"]) {
+      const step = screen.getByRole("button", { name });
+      fireEvent.click(step);
+      expect(step.getAttribute("aria-controls")).toBe(document.activeElement?.id);
+    }
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByTestId("studio-export-nextgen-hub").compareDocumentPosition(
+      screen.getByTestId("studio-export-finalize-link"),
+    ) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
   it("필수 목적·형식 선택을 먼저 보여 주고 해상도·DPI 등 고급 설정은 기본으로 접어 둔다", () => {
     renderGuestPanel("proj-export-1");
 
@@ -162,6 +197,25 @@ describe("StudioExportPanel", () => {
     );
     expect(screen.getByTestId("studio-export-scope-recommended").textContent).toContain("가로 폭 800 px 고정");
     expect(screen.getByTestId("studio-export-scope-estimate").textContent).toContain("사전 추정치");
+    const diagram = screen.getByRole("figure", { name: "출력 순서 미리보기" });
+    const layout = screen.getByText("1페이지 · 1컷 배치");
+    fireEvent.click(layout);
+    const preview = screen.getByRole("region", { name: "컷 배치 확대" });
+    expect(preview.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 720 1280");
+    expect(preview.querySelector("path")?.getAttribute("d")).toBe("M16 16h680v640h-680Z");
+    expect(preview.innerHTML).not.toContain("opening-cut");
+    const fit = screen.getByRole("button", { name: "가로 폭에 맞추기" });
+    expect(fit.getAttribute("data-fit")).toBe("page");
+    fireEvent.click(fit);
+    expect(screen.getByRole("button", { name: "한 페이지 전체 보기" })).toBe(fit);
+    expect(fit.getAttribute("data-fit")).toBe("width");
+    preview.scrollTop = 96;
+    fireEvent.click(fit);
+    expect(preview.scrollTop).toBe(0);
+    expect(fit.getAttribute("data-fit")).toBe("page");
+    fireEvent.click(screen.getByRole("button", { name: "2페이지 규격 확인" }));
+    expect(screen.queryByRole("region", { name: "컷 배치 확대" })).toBeNull();
+    expect(diagram.textContent).toContain("720 × 1600 px");
 
     // 비순차·중복 입력("3, 1, 3") 시 원고 순서(1 → 3)로 정렬된 출력 순서를 알리고 핸드오프 URL과 일치시킨다.
     fireEvent.click(screen.getByTestId("studio-export-scope-select-custom"));
@@ -172,6 +226,8 @@ describe("StudioExportPanel", () => {
       "1페이지(오프닝) → 3페이지(엔딩) (페이지 1, 3 · 2P)",
     );
     expect(screen.getByTestId("studio-export-scope-reorder-note")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "2페이지 규격 확인" })).toBeNull();
+    expect(screen.getByRole("button", { name: "1페이지 규격 확인" }).getAttribute("aria-pressed")).toBe("true");
 
     // 형식 JPG + 플랫폼 권장 폭(800px, 1.111×) 적용
     fireEvent.click(screen.getByTestId("studio-export-reset-recommended"));
@@ -181,6 +237,7 @@ describe("StudioExportPanel", () => {
       "JPG · 800 × 1,422 px (1.111×)",
     );
 
+    expect(diagram.textContent).toContain("JPG · 800 × 1422 px");
     const href = screen.getByTestId("studio-export-finalize-link").getAttribute("href") ?? "";
     expect(href).toContain("exportPanel=1");
     expect(href).toContain("exportFormat=jpg");

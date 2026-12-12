@@ -46,6 +46,7 @@ import "@/shared/components/workspace/workspace-visual-v3.css";
 import "./studio-workspace-illustrated.css";
 import "./studio-workspace-home-first.css";
 import "./studio-workspace-polish.css";
+import "./studio-workspace-folio.css";
 
 function joinKoreanWithAnd(word: string): string {
   const trimmed = word.trim();
@@ -162,7 +163,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
   const homeMilestones = [
     { id: "work", done: context.projects.length > 0, label: bt("작품 등록", "Work registered") },
     { id: "character", done: Boolean(selectedCharacter), label: bt("캐릭터 연결", "Character linked") },
-    { id: "resume", done: canResume && Boolean(resume), label: bt("작업 재개 준비", "Resume ready") },
+    { id: "resume", done: canResume && resumeState.status === "ready" && Boolean(resume?.documentId), label: bt("작업 재개 준비", "Resume ready") },
   ] as const;
   const completedMilestoneCount = homeMilestones.filter((item) => item.done).length;
 
@@ -378,8 +379,8 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
                     ? bt(`${joinKoreanWithAnd(selectedCharacter.labelKo)} 내 공간`, `My space with ${selectedCharacter.labelEn}`)
                     : bt("내 캐릭터부터 선택해 보세요", "Choose your character first")}</h2>
                   <p>{selectedCharacter
-                    ? bt("내 캐릭터로 입장해 2D 가상 작업실에서 바로 작업을 시작해요.", "Enter with your character to start creating inside your 2D virtual studio.")
-                    : bt("내 캐릭터와 닉네임을 고르면 바로 가상 스튜디오에 입장할 수 있어요.", "Pick your character and nickname to step right into your virtual studio.")}</p>
+                    ? bt("작업실에서 내 책상과 자료를 찾아보세요.", "Visit your desk and materials in the virtual studio.")
+                    : bt("가상 공간에서 쓸 모습과 이름을 정하세요. 원고는 바로 열 수 있어요.", "Choose a look and name for your virtual space. You can open your work anytime.")}</p>
                   <div className="workspace-milestone-meter" data-testid="workspace-home-milestones">
                     <span className="workspace-milestone-heading tabular-nums">
                       {bt("준비 상태", "Readiness")} {completedMilestoneCount}/{homeMilestones.length}

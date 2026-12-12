@@ -9,8 +9,9 @@ import {
   Search,
   Share2,
   TriangleAlert,
+  X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { buildPublicCollectionCsv } from "./public-collection-csv";
@@ -24,21 +25,23 @@ import type { Title } from "@/shared/lib/types";
 
 import Link from "@/shared/navigation/router-link";
 import { Container } from "@/shared/components/section";
-import { TitleCard } from "@/shared/components/title-card";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { CollectionIcon } from "@/shared/components/visual-marks";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { copyText } from "@/shared/lib/copy-text";
+import { useI18n } from "@/shared/lib/i18n";
 import { buildPublicCollectionShareDescriptor } from "@/shared/lib/public-collection-share";
 import { useDocumentTitle, useMetaRobots, usePageSocialMeta } from "@/shared/seo/use-document-title";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 import { useApp } from "@/shared/lib/store";
 
-const TITLE_CHUNK_SIZE = 70;
-export type PublicCollectionReadFilter = "all" | "unread" | "reading" | "done";
+import { useCollectionText } from "./public-collection-i18n";
+import { filterCollectionWorks, parseReadFilter } from "./public-collection-view";
+import { PublicCollectionWorks } from "./PublicCollectionWorks";
+import "./public-collection.css";
 
-function parseReadFilter(raw: string | null): PublicCollectionReadFilter {
-  return raw === "unread" || raw === "reading" || raw === "done" ? raw : "all";
-}
+export type { PublicCollectionReadFilter } from "./public-collection-view";
+
+const TITLE_CHUNK_SIZE = 70;
 
 async function fetchChunkWithStaticFallback(
   chunk: readonly string[],
@@ -93,9 +96,17 @@ async function fetchSharedTitles(ids: readonly string[], signal: AbortSignal): P
 }
 
 export function PublicCollectionPage() {
-  const bt = useBilingual("domains.engagement.PublicCollectionPage");
+  const [params] = useSearchParams();
+  const token = params.get("snapshot") ?? "";
+  // 링크가 바뀌면 이전 목록의 복제·복사 결과나 불러오던 작품을 새 목록에 섞지 않는다.
+  return <SharedCollection key={token} token={token} />;
+}
+
+function SharedCollection({ token }: { token: string }) {
+  const text = useCollectionText();
+  const isKo = useI18n((state) => state.lang.startsWith("ko"));
   const [searchParams, setSearchParams] = useSearchParams();
-  const token = searchParams.get("snapshot") ?? "";
+  const searchBox = useRef<HTMLInputElement>(null);
   const readFilter = parseReadFilter(searchParams.get("readFilter"));
   const queryText = searchParams.get("q") ?? "";
 
@@ -121,11 +132,11 @@ export function PublicCollectionPage() {
     if (!snapshot || !token) return "/lists/shared";
     return `/lists/${encodeURIComponent(publicCollectionSlug(snapshot.name))}?snapshot=${encodeURIComponent(token)}`;
   }, [snapshot, token]);
-  useDocumentTitle(shareDescriptor?.ogTitle ?? snapshot?.name ?? bt("공개 컬렉션", "Public collection"));
+  useDocumentTitle(shareDescriptor?.ogTitle ?? snapshot?.name ?? text("publicList"));
   usePageSocialMeta({
     canonicalPath: liveSharePath,
-    title: shareDescriptor?.ogTitle ?? bt("공개 컬렉션", "Public collection"),
-    description: shareDescriptor?.ogDescription ?? bt("툰스튜디오 공개 컬렉션", "ToonStudio public collection"),
+    title: shareDescriptor?.ogTitle ?? text("publicList"),
+    description: shareDescriptor?.ogDescription ?? text("subTitle"),
     type: "website",
   });
   useMetaRobots(NOINDEX_PRIVATE_ROBOTS);
@@ -133,7 +144,9 @@ export function PublicCollectionPage() {
   const [loading, setLoading] = useState(Boolean(snapshot));
   const [loadError, setLoadError] = useState(false);
   const [cloned, setCloned] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
+  const [cloneFailed, setCloneFailed] = useState(false);
+  const [copyResult, setCopyResult] = useState<boolean | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const createCollection = useApp((state) => state.createCollection);
   const toggleInCollection = useApp((state) => state.toggleInCollection);
   const reads = useApp((state) => state.reads);
@@ -156,45 +169,48 @@ export function PublicCollectionPage() {
     return { total, done, reading, want, percent };
   }, [reads, snapshot]);
 
-  const filteredTitles = useMemo(() => {
-    const needle = queryText.trim().toLowerCase();
-    return titles.filter((title) => {
-      const state = reads[title.id];
-      if (readFilter === "done" && state !== "done") return false;
-      if (readFilter === "reading" && state !== "reading") return false;
-      if (readFilter === "unread" && (state === "done" || state === "reading")) return false;
-      if (needle && !title.title.toLowerCase().includes(needle)) return false;
-      return true;
-    });
-  }, [queryText, readFilter, reads, titles]);
+  const filteredTitles = useMemo(
+    () => filterCollectionWorks(titles, reads, readFilter, queryText),
+    [queryText, readFilter, reads, titles],
+  );
 
   useEffect(() => {
     if (!snapshot) return;
     const controller = new AbortController();
-    setLoading(true);
-    setLoadError(false);
-    setTitles([]);
     void fetchSharedTitles(snapshot.titleIds, controller.signal)
-      .then(setTitles)
-      .catch((cause: unknown) => {
-        if ((cause as Error)?.name !== "AbortError") setLoadError(true);
+      .then((items) => {
+        if (!controller.signal.aborted) setTitles(items);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadError(true);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [snapshot]);
+  }, [snapshot, attempt]);
 
-  const updateListFilter = (key: "readFilter" | "q", value: string) => {
+  const retry = () => {
+    setLoading(true);
+    setLoadError(false);
+    setAttempt((value) => value + 1);
+  };
+
+  const updateListFilter = (key: "readFilter" | "q" | "reset", value = "") => {
     const next = new URLSearchParams(searchParams);
-    if (!value || value === "all") next.delete(key);
-    else next.set(key, value);
-    setSearchParams(next, { replace: true });
+    if (key === "reset") {
+      next.delete("q");
+      next.delete("readFilter");
+    } else if (!value || (key === "readFilter" && value === "all")) {
+      next.delete(key);
+    } else {
+      next.set(key, value);
+    }
+    setSearchParams(next, { replace: true, preventScrollReset: true });
   };
 
   const handleExportCsv = () => {
     if (filteredTitles.length === 0) return;
-    const isKo = bt("ko", "en") === "ko";
     const csv = buildPublicCollectionCsv(filteredTitles, reads, isKo);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -209,7 +225,8 @@ export function PublicCollectionPage() {
 
   const clone = () => {
     if (!snapshot || cloned) return;
-    const id = createCollection(bt(`${snapshot.name} 복사본`, `${snapshot.name} copy`), snapshot.emoji);
+    const id = createCollection(text("cloneName", { name: snapshot.name }), snapshot.emoji);
+    setCloneFailed(!id);
     if (!id) return;
     for (const titleId of snapshot.titleIds) toggleInCollection(id, titleId);
     setCloned(true);
@@ -223,181 +240,126 @@ export function PublicCollectionPage() {
           <h1 className="mt-4 text-2xl font-bold text-fg">{engagementStatusText("engagement.status.publicCollection.openFailedTitle", "공개 리스트를 열 수 없어요")}</h1>
           <p className="mt-2 text-sm leading-6 text-fg-2">{engagementStatusText("engagement.status.publicCollection.openFailedDescription", "링크가 손상되었거나 지원하지 않는 형식이에요.")}</p>
           <Link href="/library?tab=collections" className={buttonClass({ className: "mt-6 min-h-11" })}>
-            {bt("내 컬렉션 보기", "View my collections")}
+            {text("library")}
           </Link>
         </div>
       </Container>
     );
   }
 
+  // 읽기 상태와 검색어는 이 화면에서만 유지한다. 복사하는 주소에는 원래 목록만 담는다.
+  const publicAddress = typeof window === "undefined" ? liveSharePath : window.location.origin + liveSharePath;
+  const missing = snapshot.titleIds.length - titles.length;
   return (
-    <Container size="wide" className="py-8 sm:py-12">
-      <header className="rounded-3xl border border-line bg-card p-6 sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-5">
-          <div className="flex min-w-0 items-start gap-4">
-            <CollectionIcon value={snapshot.emoji} size="lg" />
-            <div className="min-w-0">
-              <p className="eyebrow text-accent">{bt("공개 컬렉션 모음", "PUBLIC COLLECTION SNAPSHOT")}</p>
-              <h1 className="mt-2 break-words text-3xl font-bold tracking-tight text-fg [word-break:keep-all]">{snapshot.name}</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2 [word-break:keep-all]">{snapshot.description}</p>
-              <p className="mt-3 text-xs text-fg-3 [word-break:keep-all]">
-                {bt(
-                  `${snapshot.titleIds.length}편 · 공유 시점의 작품 구성이 링크에 고정된 스냅샷이에요. 원본 컬렉션의 이후 변경은 자동 반영되지 않아요.`,
-                  `${snapshot.titleIds.length} titles · Fixed snapshot encoded in this link. Later edits to the original collection are not synced automatically.`,
-                )}
-              </p>
-              <p
-                data-testid="public-collection-share-url"
-                className="mt-1.5 truncate text-xs text-fg-3"
-              >
-                {liveSharePath}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={async () => {
-                const targetUrl = typeof window !== "undefined" ? window.location.href : shareDescriptor?.shareUrl ?? "";
-                if (!targetUrl || !navigator.clipboard?.writeText) return;
-                try {
-                  await navigator.clipboard.writeText(targetUrl);
-                  setLinkCopied(true);
-                } catch {
-                  setLinkCopied(false);
-                }
-              }}
-              className={buttonClass({ variant: "outline", className: "min-h-11 gap-2" })}
-            >
-              <Share2 size={15} aria-hidden="true" />
-              {linkCopied ? bt("공유 링크 복사됨", "Share link copied") : bt("공개 링크 복사", "Copy public link")}
-            </button>
-            <button
-              type="button"
-              data-testid="public-collection-export-csv"
-              disabled={filteredTitles.length === 0}
-              onClick={handleExportCsv}
-              className={buttonClass({ variant: "outline", className: "min-h-11 gap-2" })}
-            >
-              <FileSpreadsheet size={15} aria-hidden="true" />
-              {bt("목록 CSV 저장", "Export CSV")}
-            </button>
-            <button
-              type="button"
-              onClick={clone}
-              disabled={cloned}
-              className={buttonClass({ className: "min-h-11 gap-2" })}
-            >
-              {cloned ? <CheckCircle2 size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-              {cloned ? bt("내 서재에 복제됨", "Cloned to library") : bt("내 컬렉션으로 복제", "Clone to my collections")}
-            </button>
+    <Container size="standard" className="collection-shelf">
+      <header className="collection-shelf-head" data-site-page-header-size="default">
+        <div className="collection-shelf-title">
+          <CollectionIcon value={snapshot.emoji} size="lg" />
+          <div>
+            <p>{text("publicList")} <span aria-hidden>·</span> {text(snapshot.titleIds.length === 1 ? "countOne" : "count", { total: snapshot.titleIds.length })}</p>
+            <h1>{snapshot.name}</h1>
+            {snapshot.description && <p>{snapshot.description}</p>}
           </div>
         </div>
-
-        {completionSummary.total > 0 ? (
-          <div
-            data-testid="public-collection-progress"
-            className="mt-5 rounded-2xl border border-line bg-panel/70 p-4"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-fg [word-break:keep-all]">
-                <BookOpenCheck size={14} className="text-accent" aria-hidden="true" />
-                {bt(
-                  `내 독서 완주율 ${completionSummary.done}/${completionSummary.total}편 (${completionSummary.percent}%)`,
-                  `My completion ${completionSummary.done}/${completionSummary.total} (${completionSummary.percent}%)`,
-                )}
-              </span>
-              <span className="tabular-nums text-fg-3 [word-break:keep-all]">
-                {bt(
-                  `보는 중 ${completionSummary.reading}편 · 보고싶다 ${completionSummary.want}편`,
-                  `Reading ${completionSummary.reading} · Want to read ${completionSummary.want}`,
-                )}
-              </span>
-            </div>
-            <div
-              role="progressbar"
-              aria-label={bt("컬렉션 완독 진행률", "Collection completion progress")}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={completionSummary.percent}
-              className="mt-2 h-2 w-full overflow-hidden rounded-full bg-raised"
-            >
-              <div
-                className="h-full rounded-full bg-accent transition-[width] duration-200 motion-reduce:transition-none"
-                style={{ width: `${completionSummary.percent}%` }}
-              />
-            </div>
+        <div className="collection-shelf-share">
+          <div className="collection-shelf-actions">
+            <button type="button" disabled={cloned} onClick={clone} className="collection-primary">
+              {cloned ? <CheckCircle2 size={17} aria-hidden /> : <Copy size={17} aria-hidden />}
+              <span aria-live="polite">{text(cloned ? "saved" : "clone")}</span>
+            </button>
+            <button type="button" onClick={async () => setCopyResult(await copyText(publicAddress))}>
+              <Share2 size={16} aria-hidden />
+              <span aria-live="polite">{text(copyResult ? "copied" : "copy")}</span>
+            </button>
+            <button type="button" data-testid="public-collection-export-csv"
+              disabled={filteredTitles.length === 0} onClick={handleExportCsv}>
+              <FileSpreadsheet size={16} aria-hidden /> {text("csv")}
+            </button>
           </div>
-        ) : null}
-
-        {titles.length > 0 ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
-            <div role="group" aria-label={bt("독서 상태 필터", "Reading status filter")} className="flex flex-wrap gap-1.5">
-              {([
-                ["all", bt("전체", "All")],
-                ["unread", bt("안 읽음", "Unread")],
-                ["reading", bt("보는 중", "Reading")],
-                ["done", bt("완독", "Completed")],
-              ] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  data-testid={`public-collection-filter-${key}`}
-                  aria-pressed={readFilter === key}
-                  onClick={() => updateListFilter("readFilter", key)}
-                  className={`min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors ${
-                    readFilter === key
-                      ? "border-accent bg-accent text-on-accent"
-                      : "border-line bg-panel text-fg-2 hover:border-accent/45"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <label className="relative min-w-0 flex-1 sm:max-w-xs">
-              <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
-              <input
-                type="search"
-                data-testid="public-collection-search"
-                value={queryText}
-                onChange={(event) => updateListFilter("q", event.target.value)}
-                placeholder={bt("컬렉션 내 작품 검색", "Search in collection")}
-                aria-label={bt("컬렉션 내 작품 검색", "Search in collection")}
-                className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-xs text-fg"
-              />
+          {cloneFailed && <p role="alert">{text("cloneError")}</p>}
+          {copyResult === false && (
+            <label className="collection-shelf-manual">
+              <span role="status">{text("manual")}</span>
+              <input aria-label={text("address")} value={publicAddress} readOnly onFocus={(event) => event.currentTarget.select()} />
             </label>
-          </div>
-        ) : null}
+          )}
+          <details>
+            <summary>{text("note")}</summary>
+            <p>{text("sharing")}</p>
+            <code data-testid="public-collection-share-url">{liveSharePath}</code>
+          </details>
+        </div>
       </header>
 
-      {loadError ? (
-        <div role="alert" className="mt-6 rounded-2xl border border-warn/35 bg-warn/10 p-4 text-sm text-fg-2">{engagementStatusText("engagement.status.publicCollection.partialLoadFailed", "일부 작품 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요.")}</div>
-      ) : null}
+      <div className="collection-shelf-progress" data-testid="public-collection-progress">
+        <div>
+          <strong><BookOpenCheck size={17} aria-hidden /> {text("progress", completionSummary)}</strong>
+          <span>{text("readingTotals", completionSummary)}</span>
+        </div>
+        <div role="progressbar" aria-label={text("progressLabel")}
+          aria-valuemin={0} aria-valuemax={100} aria-valuenow={completionSummary.percent}>
+          <div style={{ width: completionSummary.percent + "%" }} />
+        </div>
+      </div>
+
+      {titles.length > 0 && (
+        <div className="collection-shelf-tools">
+          <div role="group" aria-label={text("statuses")}>
+            {(["all", "unread", "reading", "done"] as const).map((key) => (
+              <button type="button" key={key} data-testid={"public-collection-filter-" + key}
+                aria-pressed={readFilter === key} onClick={() => updateListFilter("readFilter", key)}>
+                {text(key)}
+              </button>
+            ))}
+          </div>
+          <div className="collection-shelf-search">
+            <Search size={18} aria-hidden />
+            <input type="search" ref={searchBox} value={queryText} autoComplete="off"
+              aria-label={text("search")} placeholder={text("search")} data-testid="public-collection-search"
+              onChange={(event) => updateListFilter("q", event.currentTarget.value)} />
+            {queryText && (
+              <button type="button" aria-label={text("clear")} onClick={() => {
+                updateListFilter("q");
+                searchBox.current?.focus();
+              }}>
+                <X size={17} aria-hidden />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {loading ? (
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {Array.from({ length: Math.min(snapshot.titleIds.length, 10) }, (_, index) => <div key={index} className="skeleton aspect-[3/4] rounded-2xl" />)}
+        <div role="status" aria-label={text("loading")} aria-busy="true" className="collection-works-grid">
+          {snapshot.titleIds.slice(0, 10).map((id) => <div key={id} aria-hidden className="skeleton aspect-[3/4] rounded-xl" />)}
         </div>
-      ) : filteredTitles.length > 0 ? (
-        <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
-          {filteredTitles.map((title) => <TitleCard key={title.id} title={title} size="sm" />)}
+      ) : loadError ? (
+        <div role="alert" className="collection-shelf-empty">
+          <p>{engagementStatusText("engagement.status.publicCollection.partialLoadFailed", "일부 작품 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요.")}</p>
+          <button type="button" onClick={retry}>{text("retry")}</button>
         </div>
-      ) : titles.length > 0 ? (
-        <div className="mt-8 rounded-3xl border border-dashed border-line bg-card/50 p-10 text-center">
-          <p className="text-sm font-semibold text-fg">{bt("선택한 조건에 맞는 작품이 없어요.", "No titles match these filters.")}</p>
+      ) : titles.length === 0 ? (
+        <div className="collection-shelf-empty">
+          <ListChecks size={28} aria-hidden />
+          <h2>{engagementStatusText("engagement.status.publicCollection.emptyTitle", "현재 카탈로그에서 확인할 수 있는 작품이 없어요")}</h2>
+          <p>{text("unavailable")}</p>
         </div>
       ) : (
-        <div className="mt-8 rounded-3xl border border-dashed border-line bg-card/50 p-12 text-center">
-          <ListChecks className="mx-auto size-10 text-fg-3" aria-hidden="true" />
-          <h2 className="mt-4 font-bold text-fg">{engagementStatusText("engagement.status.publicCollection.emptyTitle", "현재 카탈로그에서 확인할 수 있는 작품이 없어요")}</h2>
-          <p className="mt-2 text-sm text-fg-3">
-            {bt(
-              "작품 식별자는 복제되며, 다시 카탈로그에 들어오면 내 컬렉션에서 확인할 수 있어요.",
-              "Title identifiers are still cloned and will appear in your collection once available in the catalog.",
-            )}
-          </p>
-        </div>
+        <>
+          <div role="status" aria-live="polite" className="collection-shelf-results">
+            {queryText || readFilter !== "all" ? text("result", { count: filteredTitles.length, total: titles.length }) : null}
+            {missing > 0 && <span>{text(missing === 1 ? "missingOne" : "missing", { missing })}</span>}
+          </div>
+          {filteredTitles.length > 0 ? <PublicCollectionWorks titles={filteredTitles} /> : (
+            <div className="collection-shelf-empty">
+              <p>{text("empty")}</p>
+              <button type="button" onClick={() => {
+                updateListFilter("reset");
+                searchBox.current?.focus();
+              }}>{text("reset")}</button>
+            </div>
+          )}
+        </>
       )}
     </Container>
   );

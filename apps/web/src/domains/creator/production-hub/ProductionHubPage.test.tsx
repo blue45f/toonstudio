@@ -472,6 +472,44 @@ describe("webtoon production collaboration UI", () => {
     await waitFor(() => expect(within(screen.getByRole("article", { name: "13화 연재 운영" })).queryByText("표준 공정 8개 미등록")).toBeNull());
   });
 
+  it("keeps unsaved deadlines when filtering and returns to the same episode from its room", async () => {
+    await renderProduction(
+      <MemoryRouter initialEntries={["/production/projects/sample-project/episodes?episodeView=all&episodeFocus=episode-12"]}>
+        <Routes>
+          <Route path="/production/projects/:projectId/episodes" element={<ProductionProjectPage surface="episodes" />} />
+          <Route path="/production/projects/:projectId/episodes/:episodeId" element={<ProductionEpisodeRoomPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const nav = () => {
+      const header = screen.getByRole("heading", { name: "연재·회차 운영실" }).closest("header");
+      if (!header) throw new Error("회차 선택 영역이 없습니다.");
+      return within(header);
+    };
+    fireEvent.change(screen.getByRole("combobox", { name: /내 역할/u }), { target: { value: "producer" } });
+    const deadline = "2026-10-02T18:00";
+    fireEvent.change(screen.getByLabelText("13화 게시 마감"), { target: { value: deadline } });
+    fireEvent.click(nav().getByRole("button", { name: /내 역할 기준/u }));
+    expect(screen.queryByLabelText("13화 게시 마감")).toBeNull();
+    fireEvent.click(nav().getByRole("button", { name: /전체/u }));
+    expect((screen.getByLabelText("13화 게시 마감") as HTMLInputElement).value).toBe(deadline);
+    fireEvent.change(nav().getByRole("combobox", { name: "회차 선택" }), { target: { value: "episode-13" } });
+    expect(nav().getByRole("link", { name: "원고" }).getAttribute("href"))
+      .toBe("/production/projects/sample-project/manuscripts?episode=episode-13");
+    expect(nav().getByRole("link", { name: "검수" }).getAttribute("href"))
+      .toBe("/production/projects/sample-project/review?episode=episode-13");
+    fireEvent.click(nav().getByRole("button", { name: "운영 상세" }));
+    expect(document.activeElement).toBe(screen.getByRole("article", { name: "13화 연재 운영" }));
+    fireEvent.click(nav().getByRole("link", { name: "회차 룸" }));
+    await settleProductionSurfaces();
+    const back = await screen.findByRole("link", { name: "회차 목록" });
+    expect(back.getAttribute("href")).toBe("/production/projects/sample-project/episodes?episodeFocus=episode-13&episodeView=all");
+    fireEvent.click(back);
+    await settleProductionSurfaces();
+    expect((nav().getByRole("combobox", { name: "회차 선택" }) as HTMLSelectElement).value).toBe("episode-13");
+    expect(nav().getByRole("button", { name: /전체/u }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("hides experimental division and plaza disclosures on overview and scopes them with sample badges to production/handoff", async () => {
     await renderProduction(
       <MemoryRouter initialEntries={["/production/projects/sample-project/overview"]}>

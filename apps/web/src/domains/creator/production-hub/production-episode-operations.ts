@@ -1,4 +1,5 @@
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
+import type { ProductionLocalize } from "./production-labels";
 import { buildWorkflowEpisodePlan, workflowEpisodePipeline } from "./production-workflow-episode-plan";
 import { episodeScope, type EpisodeCollaboration, type EpisodePlan, type ProductionProjectAggregate, type ProductionRoleType, type ProductionTask, type ProductionTaskStatus, type RevisionRef } from "@toonstudio/core/production";
 
@@ -238,33 +239,34 @@ function healthFor(input: {
   readonly loadRatio: number | null;
   readonly overdueTasks: readonly ProductionTask[];
   readonly riskyTasks: readonly ProductionTask[];
-}): { readonly health: EpisodeDeadlineHealth; readonly reasons: readonly string[] } {
+}, bt: ProductionLocalize): { readonly health: EpisodeDeadlineHealth; readonly reasons: readonly string[] } {
   if (input.episode.state === "published") {
-    return { health: "published", reasons: ["게시 완료"] };
+    return { health: "published", reasons: [bt("게시 완료", "Published")] };
   }
   if (!input.releaseAt || input.daysUntilRelease === null) {
-    return { health: "unplanned", reasons: ["게시 마감 미설정"] };
+    return { health: "unplanned", reasons: [bt("게시 마감 미설정", "No publish deadline")] };
   }
   const reasons: string[] = [];
-  if (input.daysUntilRelease < 0) reasons.push("게시 마감 경과");
-  if (input.episode.openBlockerCount > 0) reasons.push(`회차 차단 질문 ${input.episode.openBlockerCount}건`);
-  if (input.overdueTasks.length > 0) reasons.push(`지연 작업 ${input.overdueTasks.length}건`);
-  if (input.riskyTasks.some((task) => task.status === "blocked")) reasons.push("차단된 작업 존재");
-  if (input.loadRatio !== null && input.loadRatio > 1) reasons.push("잔여 공수가 가용 시간 초과");
-  if (input.daysUntilRelease <= 2 && input.progressPercent < 85) reasons.push("마감 2일 이내 진행률 부족");
+  if (input.daysUntilRelease < 0) reasons.push(bt("게시 마감 경과", "Publish deadline passed"));
+  if (input.episode.openBlockerCount > 0) reasons.push(bt(`회차 차단 질문 ${input.episode.openBlockerCount}건`, `Blocking questions: ${input.episode.openBlockerCount}`));
+  if (input.overdueTasks.length > 0) reasons.push(bt(`지연 작업 ${input.overdueTasks.length}건`, `Overdue tasks: ${input.overdueTasks.length}`));
+  if (input.riskyTasks.some((task) => task.status === "blocked")) reasons.push(bt("차단된 작업 존재", "Work is blocked"));
+  if (input.loadRatio !== null && input.loadRatio > 1) reasons.push(bt("잔여 공수가 가용 시간 초과", "Remaining work exceeds capacity"));
+  if (input.daysUntilRelease <= 2 && input.progressPercent < 85) reasons.push(bt("마감 2일 이내 진행률 부족", "Under 85% complete with two days or less left"));
   if (reasons.length > 0) return { health: "critical", reasons };
 
-  if (input.riskyTasks.length > 0) reasons.push(`주의 작업 ${input.riskyTasks.length}건`);
-  if (input.loadRatio !== null && input.loadRatio >= 0.75) reasons.push("가용 시간의 75% 이상 사용 예상");
-  if (input.daysUntilRelease <= 5 && input.progressPercent < 70) reasons.push("마감 5일 이내 진행률 점검 필요");
+  if (input.riskyTasks.length > 0) reasons.push(bt(`주의 작업 ${input.riskyTasks.length}건`, `Tasks at risk: ${input.riskyTasks.length}`));
+  if (input.loadRatio !== null && input.loadRatio >= 0.75) reasons.push(bt("가용 시간의 75% 이상 사용 예상", "Expected to use at least 75% of capacity"));
+  if (input.daysUntilRelease <= 5 && input.progressPercent < 70) reasons.push(bt("마감 5일 이내 진행률 점검 필요", "Check progress with five days or less left"));
   if (reasons.length > 0) return { health: "risk", reasons };
-  return { health: "healthy", reasons: ["현재 일정 기준 정상"] };
+  return { health: "healthy", reasons: [bt("현재 일정 기준 정상", "On track for this deadline")] };
 }
 
 export function deriveEpisodeOperationsRow(
   aggregate: ProductionProjectAggregate,
   episode: EpisodeCollaboration,
   now = new Date(),
+  bt: ProductionLocalize = (ko) => ko,
 ): EpisodeOperationsRow {
   const plan = latestEpisodePlan(aggregate, episode.episodeId);
   const tasks = episodeTasks(aggregate, episode.episodeId);
@@ -301,7 +303,7 @@ export function deriveEpisodeOperationsRow(
     loadRatio,
     overdueTasks,
     riskyTasks,
-  });
+  }, bt);
   const episodeNumber = plan?.episodeNumber ?? numericEpisodeId(episode.episodeId);
   const title = plan?.title?.trim() || (episodeNumber ? `${episodeNumber}화` : episode.episodeId);
   const existingKeys = new Set(tasks
@@ -361,9 +363,10 @@ function deriveCadenceDays(
 export function deriveProductionOperationsOverview(
   aggregate: ProductionProjectAggregate,
   now = new Date(),
+  bt: ProductionLocalize = (ko) => ko,
 ): ProductionOperationsOverview {
   const rows = aggregate.episodes
-    .map((episode) => deriveEpisodeOperationsRow(aggregate, episode, now))
+    .map((episode) => deriveEpisodeOperationsRow(aggregate, episode, now, bt))
     .sort((left, right) => {
       if (left.episodeNumber !== null && right.episodeNumber !== null) {
         return left.episodeNumber - right.episodeNumber;

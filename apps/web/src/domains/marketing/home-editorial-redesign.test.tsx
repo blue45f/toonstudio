@@ -8,6 +8,8 @@ const BAND_TSX = [
   "apps/web/src/domains/marketing/home-bands/HomeTryBand.tsx",
   "apps/web/src/domains/marketing/home-bands/HomeProofBand.tsx",
   "apps/web/src/domains/marketing/home-bands/HomeFinaleBand.tsx",
+  "apps/web/src/domains/marketing/home-bands/HomeTourDialog.tsx",
+  "apps/web/src/domains/marketing/home-scene-reel/ComicPlate.tsx",
   "apps/web/src/domains/marketing/home-bands/use-home-band-reveal.ts",
   "apps/web/src/domains/marketing/home-bands/home-bands-content.ts",
   "apps/web/src/domains/marketing/HomeNowCard.tsx",
@@ -18,6 +20,7 @@ const BAND_TSX = [
 const HOME_CSS = [
   "apps/web/src/domains/marketing/home-vivid.css",
   "apps/web/src/domains/marketing/home-bands/home-bands.css",
+  "apps/web/src/domains/marketing/home-bands/home-tour-dialog.css",
   "apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.css",
   "apps/web/src/domains/marketing/home-scene-reel/home-scene-reel.css",
   "apps/web/src/domains/marketing/home-scene-reel/home-scene-stage.css",
