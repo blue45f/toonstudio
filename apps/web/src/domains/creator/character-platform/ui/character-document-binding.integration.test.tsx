@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { Group, Mesh, MeshBasicMaterial } from "three";
 import { CharacterPrecisionRange } from "../../character-shaper/CharacterPrecisionRange";
 import { CharacterShaperInspector } from "../../character-shaper/CharacterShaperInspector";
+import { StudioVroidShaperProPanel } from "../../character-shaper/StudioVroidShaperProPanel";
 import { HairRange } from "../../character-shaper/CharacterShaperHairRange";
 import { CharacterShaperGenreStarters } from "../../character-shaper/CharacterShaperGenreStarters";
 import { CharacterShaperSessionSettingsProvider } from "../../character-shaper/CharacterShaperSessionSettingsProvider";
@@ -47,7 +48,8 @@ function useFixture({ modelId = "unified-authoring", withExpressions = false, wi
     const scene = new Group();
     scene.name = modelId;
     if (withIris) scene.add(new Mesh(undefined, new MeshBasicMaterial({ name: "Iris" })));
-    return { scene, ...(withExpressions ? { expressionManager: { expressionMap: { happy: {}, angry: {} } } } : {}) };
+    const expressionMap = { happy: {}, angry: {}, aa: {}, ih: {}, blinkLeft: {}, lookUp: {}, customSmile: {} };
+    return { scene, ...(withExpressions ? { expressionManager: { expressionMap } } : {}) };
   }, [modelId, withExpressions, withIris]);
   const h = { activeModelId: modelId, status: "ready", vrm, customColors, setCustomColors,
     transparentBackground, setTransparentBackground, avatarForgeState, handleAvatarForgeChange,
@@ -483,6 +485,73 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
     const serialized = serializeCharacterDocumentV3(hook.result.current.workbench.authoring.snapshot.document);
     act(() => { authority.cancelPreview(); });
     expect(serializeCharacterDocumentV3(hook.result.current.workbench.authoring.snapshot.document)).toBe(serialized);
+  });
+
+  it("세부 편집에서 표정과 입 모양을 한 번에 바꾸고 실행 취소 후 원고의 선택 표시를 복원한다", async () => {
+    let current: ReturnType<typeof useFixture>;
+    const updateExpressionWeight = vi.fn();
+    function Controls() {
+      const fixture = useFixture({ modelId: "expression-controls", withExpressions: true });
+      useEffect(() => { current = fixture; }, [fixture]);
+      return <StudioVroidShaperProPanel h={{ ...fixture.h, updateExpressionWeight }} binding={fixture.binding} slot="expression" />;
+    }
+    render(<Controls />);
+    const state = () => current;
+    const settled = () => waitFor(() => expect(state().binding.busyReason).toBeNull());
+    const button = (name: string) => screen.getByRole("button", { name });
+    const selected = (name: string) => button(name).getAttribute("aria-pressed") === "true";
+    const apply = async (name: string) => {
+      const before = state().binding.history.length;
+      fireEvent.click(button(name));
+      await settled();
+      expect(state().binding.history.length).toBe(before + 1);
+      expect(state().binding.snapshot.expressionWeights).toEqual(state().h.expressionWeights);
+    };
+    await settled();
+    expect(selected("무표정")).toBe(true);
+    expect(selected("행복")).toBe(false);
+    fireEvent.click(button("무표정"));
+    act(() => state().binding.commitExpression?.({
+      kind: "expression-patch", weights: { happy: 0.35, unsupported: 0.1 },
+    }, "지원하지 않는 표정"));
+    expect(state().binding.history.length).toBe(0);
+    expect(state().h.expressionWeights).toEqual({});
+
+    const other = { lookUp: 0.25, customSmile: 0.2 };
+    act(() => state().binding.commitFaceParams({ headWidth: 1.06 }, "얼굴 폭"));
+    await settled();
+    act(() => state().binding.commitExpression?.({ kind: "expression-patch", weights: other }, "시선과 미소"));
+    await settled();
+    await apply("행복");
+    await apply("왼눈 윙크");
+    fireEvent.click(screen.getByText("ARKit 립싱크 (aa/ih/ou/ee/oh)"));
+    await apply("아 (aa)");
+    await apply("화남");
+    const preserved = { ...other, blinkLeft: 0.85 };
+    expect(state().h.expressionWeights).toEqual({ ...preserved, angry: 0.85, aa: 0.85 });
+    act(() => state().binding.undo());
+    await settled();
+    expect(selected("행복")).toBe(true);
+    expect(selected("화남")).toBe(false);
+    expect(state().h.expressionWeights).toEqual({ ...preserved, happy: 0.85, aa: 0.85 });
+    act(() => state().binding.redo());
+    await settled();
+    expect(selected("화남")).toBe(true);
+    await apply("무표정");
+    expect(selected("무표정")).toBe(true);
+    expect(selected("왼눈 윙크")).toBe(true);
+    expect(state().h.expressionWeights).toEqual({ ...preserved, aa: 0.85 });
+    await apply("이 (ih)");
+    expect(state().h.expressionWeights).toEqual({ ...preserved, ih: 0.85 });
+    await apply("이 (ih)");
+    expect(selected("이 (ih)")).toBe(false);
+    expect(state().h.expressionWeights).toEqual(preserved);
+    act(() => state().binding.undo());
+    await settled();
+    expect(selected("이 (ih)")).toBe(true);
+    expect(state().workbench.authoring.snapshot.document.expression.weights).toEqual({ ...preserved, ih: 0.85 });
+    expect(state().h.avatarForgeState.face.headWidth).toBe(1.06);
+    expect(updateExpressionWeight).not.toHaveBeenCalled();
   });
 
   it("표정 믹서는 드래그 취소 시 카드를 유지하고 확정한 세기만 한 단계로 저장해 다시 연다", async () => {

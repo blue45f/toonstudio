@@ -20,23 +20,28 @@ import { matchesCharacterShaperPatch } from "../../character-shaper/character-sh
 import { planCharacterPresetApplication } from "../../character-shaper/character-shaper-preset-plan";
 import { characterDocumentHair, characterDocumentCompatibilityView, characterDocumentRecipe, characterDocumentSnapshot, planCharacterDocumentSteps } from "../application/character-shaper-document-plan";
 
-import type { CharacterExpressionWeightEdit, CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperPrecisionStep } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterExpressionEdit, CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperPrecisionStep } from "../../character-shaper/character-shaper-ui-contract";
 import type { CharacterApplyPlan, CharacterApplyStep, CharacterHostSnapshot, CharacterRecipe, CharacterSlotEntry } from "../../character-shaper/character-shaper-contract";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
 import type { CharacterDocumentV3 } from "../document/character-document-v3";
 
 /** 표정만 갱신한다. 섞은 표정에 이전 카드가 남거나 입·눈 등 다른 파츠가 다시 선택되지 않게 한다. */
 function editExpression(
-  base: CharacterDocumentV3, snapshot: CharacterHostSnapshot, supported: readonly string[], edit: CharacterExpressionWeightEdit | null,
+  base: CharacterDocumentV3, snapshot: CharacterHostSnapshot, supported: readonly string[], edit: CharacterExpressionEdit | null,
 ): CharacterDocumentV3 {
   const before = base.expression.weights;
-  if (edit && (!supported.includes(edit.name) || !Number.isFinite(edit.value) || edit.value < 0 || edit.value > 1)) return base;
-  if (edit ? (before[edit.name] ?? 0) === edit.value : Object.keys(before).length === 0) return base;
+  const patch: Readonly<Record<string, number>> = edit?.kind === "expression-weight"
+    ? { [edit.name]: edit.value } : edit?.weights ?? {};
   const weights: Record<string, number> = edit ? { ...before } : {};
-  if (edit) {
-    if (edit.value === 0) delete weights[edit.name];
-    else weights[edit.name] = edit.value;
+  let changed = edit === null && Object.keys(before).length > 0;
+  for (const [name, value] of Object.entries(patch)) {
+    if (!supported.includes(name) || !Number.isFinite(value) || value < 0 || value > 1) return base;
+    if ((before[name] ?? 0) === value) continue;
+    changed = true;
+    if (value === 0) delete weights[name];
+    else weights[name] = value;
   }
+  if (!changed) return base;
   // 기존 카탈로그와 동일한 기준으로 가중치에서 카드를 찾는다. 사용자 조합에는 카드가 없다.
   const derived = deriveCharacterRecipe({ ...snapshot, activeExpressionId: null, expressionWeights: weights });
   const selection = projectCharacterRecipeV1(derived).slots.expression;

@@ -77,6 +77,11 @@ export interface CharacterExpressionWeightEdit {
   readonly value: number;
 }
 
+export type CharacterExpressionEdit = CharacterExpressionWeightEdit | {
+  readonly kind: "expression-patch";
+  readonly weights: Readonly<Record<string, number>>;
+};
+
 export type CharacterShaperPrecisionStep = CharacterApplyStep | CharacterExpressionWeightEdit;
 
 export interface CharacterShaperPrecisionGesture<T = CharacterShaperPrecisionStep> {
@@ -149,8 +154,8 @@ export interface CharacterShaperBinding {
   commitFaceParams(face: Partial<CharacterHostSnapshot["forgeFace"]>, label: string): void;
   commitSemanticMorphs(morphs: CharacterHostSnapshot["semanticMorphs"], label: string): void;
   commitHairParams(hair: Record<string, unknown>, label: string): void;
-  /** 한 채널의 세기를 조절한다. null이면 표정 전체를 한 번에 초기화한다. */
-  commitExpression?(edit: CharacterExpressionWeightEdit | null, label: string): void;
+  /** 바뀐 채널을 한 번에 적용한다. null이면 표정 전체를 초기화한다. */
+  commitExpression?(edit: CharacterExpressionEdit | null, label: string): void;
   commitColor(target: keyof CharacterRecipe["colors"], color: string | null): void;
   /** G09: 의상 부위별 색 · 무늬를 저작 문서 한 단계로 확정한다(문서 권한 모드). 없으면 편집기가 호스트를 바로 바꾼다. */
   commitGarmentLook?(garments: CharacterGarmentLookV3 | undefined, label: string): { readonly ok: boolean; readonly reason: string | null };
