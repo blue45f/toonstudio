@@ -9,7 +9,6 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import react from "@vitejs/plugin-react";
 import { chromium } from "playwright";
 
 import { CHARACTER_HAIR_SHEETS } from "../apps/web/src/domains/creator/character-shaper/character-hair-sheets";
@@ -63,11 +62,8 @@ async function capture(origin: string, url: string, source: Buffer, hands: boole
   });
   try {
     const page = await browser.newPage({ serviceWorkers: "block" });
-    const entry = origin + "/__character-performance-gallery";
-    const harness = hair
-      ? `${react.preambleCode.replace("__BASE__", "/")}
-        const { renderCharacterHairGallery: capture } = await import("/tools/browser-harnesses/character-hair-gallery.tsx");`
-      : 'import { renderCharacterPerformanceGallery as capture } from "/tools/browser-harnesses/character-performance-gallery.ts";';
+    // 실제 로컬 문서에서 시작해야 Chromium이 개발 서버의 모듈 연결을 같은 네트워크로 인식한다.
+    const entry = origin + "/tools/browser-harnesses/character-performance-gallery.html" + (hair ? "?hair" : "");
     let errors = 0;
     let reads = 0;
     page.on("pageerror", () => { errors++; });
@@ -76,13 +72,6 @@ async function capture(origin: string, url: string, source: Buffer, hands: boole
     await page.route("**/*", async (route) => {
       const request = new URL(route.request().url());
       if (request.origin !== origin || route.request().method() !== "GET") return route.abort("blockedbyclient");
-      if (request.href === entry) return route.fulfill({
-        contentType: "text/html",
-        body: `<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><script type="module">
-          ${harness}
-          window.capturePerformance = capture;
-        </script>`,
-      });
       // 디스크에서 해시를 확인한 바로 그 바이트만 제공한다. VRM의 외부 모델 요청은 허용하지 않는다.
       if (request.href === origin + url) {
         reads++;
@@ -91,7 +80,8 @@ async function capture(origin: string, url: string, source: Buffer, hands: boole
       if (request.pathname.startsWith("/vrm/")) return route.abort("blockedbyclient");
       return route.continue();
     });
-    await page.goto(entry, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    const response = await page.goto(entry, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    assert.ok(response?.ok() && page.url() === entry, "로컬 촬영 페이지를 불러올 수 없습니다.");
     await page.waitForFunction(() => typeof (window as CaptureWindow).capturePerformance === "function", undefined, { timeout: 120_000 });
     const sheets = await page.evaluate(async ({ path, portraits }) => {
       const render = (window as CaptureWindow).capturePerformance;
