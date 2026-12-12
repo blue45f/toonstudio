@@ -22,7 +22,9 @@ import { canApplyStudioMannequinImportedPose } from "./imported-rig/studio-manne
 
 import {
   solveStudioMannequinDuoPlacement,
+  solveStudioMannequinMutualGaze,
   type StudioMannequinDuoPlacement,
+  type StudioMannequinGazeLead,
 } from "./studio-mannequin-duo-composition";
 import {
   buildStudioMannequinSpec,
@@ -150,8 +152,9 @@ export interface StudioMannequinDuoPlaceInput {
 
 interface PartnerEditOptions {
   readonly linkedEdit?: symbol;
+  readonly gazeOnly?: boolean;
   readonly gesture?: boolean;
-  /** 상체·팔만 반영하는 사진은 발과 골반 높이를 그대로 둔다. */
+  /** 시선·상체·팔만 바꾸는 편집은 발과 골반 높이를 그대로 둔다. */
   readonly preservePlacement?: boolean;
 }
 
@@ -165,6 +168,10 @@ export interface StudioMannequinDuoPartnerController {
   readonly setActiveFigure: (figure: StudioMannequinFigureId) => void;
   /** 2인 프리셋 — 상대 인형을 계산된 배치로 넣고, 주인공에 적용할 포즈가 담긴 배치를 돌려준다. */
   readonly placeDuo: (input: StudioMannequinDuoPlaceInput) => StudioMannequinDuoPlacement;
+  readonly matchGaze: (
+    lead: StudioMannequinGazeLead,
+    commitLead: (pose: StudioMannequinPose, linkedEdit: symbol) => void,
+  ) => "applied" | "blocked" | "aligned";
   /** 선택한 상대의 자세와 손을 한 번의 실행 취소로 되돌린다. 동기화만 주인공 선택 중에도 적용한다. */
   readonly editPartner: (
     transform: (partner: StudioMannequinPersistentPartner, hands: StudioMannequinHandState) =>
@@ -237,7 +244,7 @@ export function useStudioMannequinDuoPartner(
   } | null>(null);
 
   const pushToScene = useCallback(
-    (handle: StudioMannequinSceneHandle | null, next: StudioMannequinPersistentPartner | null) => {
+    (handle: StudioMannequinSceneHandle | null, next: StudioMannequinPersistentPartner | null, gazeOnly = false) => {
       if (!handle?.setPartner) return;
       if (!next) {
         handle.setPartner(null);
@@ -253,7 +260,9 @@ export function useStudioMannequinDuoPartner(
         };
         specCacheRef.current = cached;
       }
-      handle.setPartner({ spec: cached.spec, hands: cached.hands, pose: next.pose, offset: next.offset, yawRad: next.yawRad });
+      const figure = { spec: cached.spec, hands: cached.hands, pose: next.pose, offset: next.offset, yawRad: next.yawRad };
+      if (gazeOnly) handle.setPartner(figure, { preserveCamera: true });
+      else handle.setPartner(figure);
     }, [],
   );
 
@@ -265,11 +274,11 @@ export function useStudioMannequinDuoPartner(
   }, [clearLocks]);
 
   const commitPartner = useCallback(
-    (next: StudioMannequinPersistentPartner | null, userEdit: boolean) => {
+    (next: StudioMannequinPersistentPartner | null, userEdit: boolean, gazeOnly = false) => {
       partnerRef.current = next;
       onPartnerCommitted(next, userEdit);
       setPartner(next);
-      pushToScene(sceneRef.current, next);
+      pushToScene(sceneRef.current, next, gazeOnly);
       if (!next && activeFigureRef.current !== "lead") {
         activeFigureRef.current = "lead";
         setActiveFigureState("lead");
@@ -296,24 +305,25 @@ export function useStudioMannequinDuoPartner(
       const handsUnchanged = nextHands && nextHands === previous && pose === current.pose;
       if (handsUnchanged && !edit?.linkedEdit) return;
       const nextHandPresetId = nextHands ? undefined : handPresetId ?? current.handPresetId;
-      if (!nextHands && studioMannequinPosesNearlyEqual(nextPose, current.pose) && nextHandPresetId === current.handPresetId) {
+      const poseUnchanged = !nextHands && studioMannequinPosesNearlyEqual(nextPose, current.pose) && nextHandPresetId === current.handPresetId;
+      if (poseUnchanged && !edit?.linkedEdit) {
         // 드래그가 남긴 미세한 차이는 버리고 씬을 정본 포즈로 되돌린다.
         pushToScene(sceneRef.current, current);
         return;
       }
       if (!edit?.gesture || !partnerHistoryGestureRef.current) {
-        historyRef.current = recordStudioPoseHistory(historyRef.current, current, { linkedEdit: edit?.linkedEdit });
+        historyRef.current = recordStudioPoseHistory(historyRef.current, current, { linkedEdit: edit?.linkedEdit, gazeOnly: edit?.gazeOnly });
         setHistorySnapshot(historyRef.current);
       }
       partnerHistoryGestureRef.current = Boolean(edit?.gesture);
-      // 동시 편집이면 반대쪽에서도 취소할 수 있게 이력만 연결하고 잠긴 손의 원본은 유지한다.
-      if (handsUnchanged) return;
+      // 상대 손이 잠겼거나 이미 주인공을 보는 경우에도 어느 쪽에서나 함께 취소할 수 있다.
+      if (handsUnchanged || poseUnchanged) return;
       commitPartner({
         ...current,
         pose: nextPose,
         handPresetId: nextHandPresetId,
         hands: nextHands ?? (handPresetId ? undefined : current.hands),
-      }, true);
+      }, true, edit?.gazeOnly);
     },
     [commitPartner, groundPose, protect, pushToScene, sceneRef],
   );
@@ -327,6 +337,21 @@ export function useStudioMannequinDuoPartner(
       return true;
     },
     [editPartnerPose],
+  );
+
+  const matchGaze = useCallback<StudioMannequinDuoPartnerController["matchGaze"]>(
+    (lead, commitLead) => {
+      const current = partnerRef.current;
+      const imported = sceneRef.current?.importedModels?.getState();
+      if (!current || imported?.lead || imported?.partner) return "blocked";
+      const plan = solveStudioMannequinMutualGaze(lead, current);
+      if (plan.status !== "ready") return plan.status;
+      const linkedEdit = Symbol("mutual-gaze");
+      editPartnerPose(plan.partnerPose, undefined, undefined, { linkedEdit, preservePlacement: true, gazeOnly: true });
+      commitLead(plan.leadPose, linkedEdit);
+      return "applied";
+    },
+    [editPartnerPose, sceneRef],
   );
 
   const listener = useMemo<StudioMannequinScenePartnerListener>(
@@ -473,7 +498,7 @@ export function useStudioMannequinDuoPartner(
       if (!step) return;
       historyRef.current = step.history;
       setHistorySnapshot(step.history);
-      commitPartner(step.pose, true);
+      commitPartner(step.pose, true, step.meta?.gazeOnly);
     },
     [commitPartner],
   );
@@ -504,6 +529,7 @@ export function useStudioMannequinDuoPartner(
       nextLinkedEdit: (direction: "undo" | "redo") => nextLinkedPoseEdit(historyRef.current, direction),
       setActiveFigure,
       placeDuo,
+      matchGaze,
       applyPoseToPartner,
       editPartner,
       applyHandPresetToPartner,
@@ -524,6 +550,7 @@ export function useStudioMannequinDuoPartner(
       attachScene,
       frameBoth,
       history,
+      matchGaze,
       partner,
       placeDuo,
       placement,

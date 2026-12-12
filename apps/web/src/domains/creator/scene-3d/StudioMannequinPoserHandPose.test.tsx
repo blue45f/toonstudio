@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STUDIO_MANNEQUIN_DEFAULT_LIGHTING_PLAN } from "./studio-mannequin-lighting";
 import { STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS } from "./studio-mannequin-model";
 import {
+  canonicalizeStudioMannequinPartner,
   createStudioMannequinRestPose,
+  normalizeStudioMannequinPose,
   parseStudioMannequinState,
   serializeStudioMannequinState,
   type StudioMannequinPersistentState,
@@ -119,6 +121,81 @@ async function openWithHands(saved: StudioMannequinPersistentState) {
 }
 
 describe("데생 인형 손가락 고정과 쥐기", () => {
+  it.each(["modal", "page"] as const)("%s에서 시선을 맞춰도 양손·팔과 배치를 보존하고 함께 취소·재실행한 뒤 파일로 복원한다", async (presentation) => {
+    const initial: StudioMannequinPersistentState = {
+      ...actor,
+      pose: normalizeStudioMannequinPose({
+        joints: { rightUpperArm: [-0.3, 0, 0.2], rightHand: [0.1, 0, 0.1] }, pelvisOffset: [0.02, 0.06, 0],
+      }),
+      hands: resolveStudioMannequinLibraryHandState("hand-peace"),
+      rig: { projection: "orthographic", cameraFovDeg: 53, handContacts: { right: "hip" } },
+      partner: canonicalizeStudioMannequinPartner({
+        params: { ...actor.params, heightCm: 153, shoulderWidth: 1.12 },
+        pose: normalizeStudioMannequinPose({ joints: { leftUpperArm: [-0.4, 0.1, 0] } }),
+        offset: [0.3, 0, 1.1], yawRad: 2.95, handPresetId: "hand-fist",
+      }),
+    };
+    const poses = () => [vi.mocked(sceneHandle.setPose).mock.lastCall?.[0], sceneMocks.setPartner.mock.lastCall?.[0]?.pose] as const;
+    storage.load.mockResolvedValueOnce(initial);
+    const view = render(<StudioMannequinPoserPanel open presentation={presentation} onClose={vi.fn()} onInsert={vi.fn()} />);
+    const gaze = await screen.findByRole("button", { name: "서로 바라보기" });
+    expect(gaze.classList.contains("min-h-11")).toBe(true);
+    expect(gaze.classList.contains("min-w-11")).toBe(true);
+    const before = poses();
+    const hands = [leadHands(), partnerHands()];
+    const camera = [sceneHandle.setCameraPreset, sceneHandle.setProjection, sceneHandle.setCameraFovDeg, sceneHandle.resetCamera];
+    const cameraCalls = () => camera.map(fn => fn && vi.mocked(fn).mock.calls.length);
+    const expectCameraUnchanged = () => {
+      expect(vi.mocked(sceneHandle.setPose).mock.lastCall?.[1]).toEqual({ preserveCamera: true });
+      expect(sceneMocks.setPartner.mock.lastCall?.[1]).toEqual({ preserveCamera: true });
+    };
+    const initialCamera = cameraCalls();
+    fireEvent.click(gaze);
+    expectCameraUnchanged();
+    const changed = poses();
+    expect(changed[0]?.joints.head).toBeDefined();
+    expect(changed[1]?.joints.head).toBeDefined();
+    expect(changed[0]?.joints.rightUpperArm).toEqual(initial.pose.joints.rightUpperArm);
+    expect(changed[0]?.joints.rightHand).toEqual(initial.pose.joints.rightHand);
+    expect(changed[0]?.pelvisOffset).toEqual(initial.pose.pelvisOffset);
+    expect(changed[1]?.joints.leftUpperArm).toEqual(initial.partner?.pose.joints.leftUpperArm);
+    fireEvent.click(gaze);
+    expect(screen.getByText("이미 서로 바라보고 있어요.")).toBeTruthy();
+    expect(button("되돌리기 (1개 가능)")).toBeTruthy();
+    clickButton("상대 되돌리기");
+    expectCameraUnchanged();
+    expect(poses()).toEqual(before);
+    clickButton("다시실행 (1개 가능)");
+    expectCameraUnchanged();
+    expect(poses()).toEqual(changed);
+    expect([leadHands(), partnerHands()]).toEqual(hands);
+    expect(cameraCalls()).toEqual(initialCamera);
+    view.unmount();
+    const saved = storage.save.mock.lastCall?.[0];
+    if (!saved) throw new Error("시선을 맞춘 두 인형을 저장하지 못했어요.");
+    expect(saved.rig).toEqual(initial.rig);
+    expect(saved.partner).toMatchObject({ offset: initial.partner?.offset, yawRad: initial.partner?.yawRad, handPresetId: "hand-fist" });
+    const file = new File([serializeStudioMannequinState(saved)], "두 인형.mannequin", { type: "application/json" });
+    render(<StudioMannequinPoserPanel open onClose={vi.fn()} onInsert={vi.fn()} />);
+    await waitFor(() => expect(button("3D 데생 인형 닫기")).toHaveProperty("disabled", false));
+    const input = document.querySelector<HTMLInputElement>('input[accept=".mannequin,.json"]');
+    if (!input) throw new Error("인형 파일 가져오기를 찾지 못했어요.");
+    fireEvent.change(input, { target: { files: [file] } });
+    await screen.findByRole("button", { name: "서로 바라보기" });
+    expect(poses()).toEqual(changed);
+    expect([leadHands(), partnerHands()]).toEqual(hands);
+  });
+
+  it("서로 등진 구도는 시선을 강제로 돌리거나 취소 이력을 만들지 않는다", async () => {
+    await openWithHands({ ...actor, partner: { ...actor, offset: [0, 0, -1], yawRad: Math.PI } });
+    const previous = sceneMocks.setPartner.mock.lastCall;
+    clickButton("서로 바라보기");
+    expect(screen.getByText(/시선을 맞출 수 없어요/u)).toBeTruthy();
+    expect(sceneMocks.setPartner.mock.lastCall).toBe(previous);
+    expect(button("상대 되돌리기")).toHaveProperty("disabled", true);
+    expect(button("되돌리기")).toHaveProperty("disabled", true);
+  });
+
   it("손 패드·직접 굽힘·벌림 조절에서 고정한 세 마디를 지키고 새 세션에서는 해제한다", () => {
     const { result, rerender } = renderHook((open: boolean) => useStudioMannequinHandPose(open), { initialProps: true });
     act(() => {

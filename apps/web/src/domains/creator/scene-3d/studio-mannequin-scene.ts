@@ -115,7 +115,7 @@ export interface StudioMannequinScenePartnerListener {
 export interface StudioMannequinSceneHandle {
   readonly importedModels?: StudioMannequinImportedSceneApi;
   setBodySpec(spec: StudioMannequinSpec, change?: "fingers"): void;
-  setPose(pose: StudioMannequinPose): void;
+  setPose(pose: StudioMannequinPose, options?: { preserveCamera: boolean }): void;
   getPose(): StudioMannequinPose;
   setJointRotation(jointId: StudioMannequinJointId, rotation: StudioMannequinVec3): void;
   getJointRotation(jointId: StudioMannequinJointId): StudioMannequinVec3;
@@ -141,7 +141,7 @@ export interface StudioMannequinSceneHandle {
     options?: { signal?: AbortSignal },
   ): Promise<StudioMannequinCaptureResult>;
   captureOpenPoseDataUrl(scale: number, options?: { signal?: AbortSignal }): Promise<StudioMannequinCaptureResult>;
-  setPartner?(partner: StudioMannequinScenePartner | null): void;
+  setPartner?(partner: StudioMannequinScenePartner | null, options?: { preserveCamera: boolean }): void;
   setActiveFigure?(figure: StudioMannequinFigureId): void;
   setPartnerListener?(listener: StudioMannequinScenePartnerListener | null): void;
   frameAll?(): void;
@@ -1098,7 +1098,7 @@ export function createStudioMannequinScene(
     invalidate();
   }
 
-  function applyPartner(next: StudioMannequinScenePartner | null): void {
+  function applyPartner(next: StudioMannequinScenePartner | null, preserveCamera = false): void {
     if (!next) {
       if (!partner) return;
       if (activeFigureId === "partner") setActiveFigureInternal("lead", true);
@@ -1125,7 +1125,7 @@ export function createStudioMannequinScene(
     partner.setPlacement(next.offset, next.yawRad);
     applySelectionTint();
     applyHandleVisibility();
-    if (isNew || fullBodyFramed) frameFigures(undefined, !isNew);
+    if (isNew || (fullBodyFramed && !preserveCamera)) frameFigures(undefined, !isNew);
     invalidate();
   }
 
@@ -1150,12 +1150,12 @@ export function createStudioMannequinScene(
       }
       invalidate();
     },
-    setPose(posePatch) {
+    setPose(posePatch, edit) {
       if (!canApplyStudioMannequinImportedPose(importedModels.getState()?.lead, posePatch)) return;
       if (disposed) return;
       currentPose = normalizeStudioMannequinPose(posePatch);
       applyPoseToGraph(currentPose);
-      if (fullBodyFramed) frameFigures(undefined, true);
+      if (fullBodyFramed && !edit?.preserveCamera) frameFigures(undefined, true);
       invalidate();
     },
     getPose() {
@@ -1267,9 +1267,9 @@ export function createStudioMannequinScene(
     importedModels,
     captureDataUrl,
     captureOpenPoseDataUrl,
-    setPartner(next) {
+    setPartner(next, edit) {
       if (disposed) return;
-      applyPartner(next);
+      applyPartner(next, edit?.preserveCamera);
     },
     setActiveFigure(figure) {
       if (disposed) return;

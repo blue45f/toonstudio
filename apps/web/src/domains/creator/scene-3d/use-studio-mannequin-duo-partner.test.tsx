@@ -90,6 +90,30 @@ function placeHug(hook: ReturnType<typeof setup>["hook"]) {
 }
 
 describe("useStudioMannequinDuoPartner — 2인 구도 상대 인형(B-02)", () => {
+  it("이미 정면을 보는 상대는 움직이지 않아도 주인공과 시선 이력을 공유한다", () => {
+    const ground = vi.fn((pose: StudioMannequinPose) => ({ pose }));
+    const { hook, scene } = setup(ground);
+    const partner = { params: PARAMS, pose: createStudioMannequinRestPose(), offset: [0, 0, 1] as const, yawRad: Math.PI };
+    act(() => hook.result.current.restorePartner(partner));
+    const original = hook.result.current.partner;
+    const pose: StudioMannequinPose = { ...createStudioMannequinRestPose(), joints: { head: [0, 0.3, 0] } };
+    const commitLead = vi.fn<(pose: StudioMannequinPose, id: symbol) => void>();
+    act(() => {
+      const result = hook.result.current.matchGaze({ spec: buildStudioMannequinSpec(PARAMS), pose, locks: {} }, commitLead);
+      expect(result).toBe("applied");
+    });
+    const id = commitLead.mock.lastCall?.[1];
+    expect(id).toBeTypeOf("symbol");
+    expect(hook.result.current.partner).toBe(original);
+    expect(hook.result.current.nextLinkedEdit("undo")).toBe(id);
+    act(() => hook.result.current.undoPartner());
+    expect(hook.result.current.nextLinkedEdit("redo")).toBe(id);
+    act(() => hook.result.current.redoPartner());
+    expect(hook.result.current.nextLinkedEdit("undo")).toBe(id);
+    expect(scene.frameAll).not.toHaveBeenCalled();
+    expect(ground).not.toHaveBeenCalled();
+  });
+
   it("같은 손목에서도 상대의 손가락·벌림을 한 번에 되돌리고 저장된 손을 다시 연다", () => {
     const { scene, stateRef, hook } = setup();
     placeHug(hook);

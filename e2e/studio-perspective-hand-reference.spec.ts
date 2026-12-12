@@ -127,21 +127,23 @@ async function outputFixture(page: Page) {
 async function cameraTab(poser: Locator) {
   await activate(poser.locator('nav[aria-label="데생 인형 설정 탭"] button').filter({ hasText: /^카메라·캡처$/u }));
 }
+async function importPose(poser: Locator, file: JsonRecord) {
+  const page = poser.page();
+  let action = poser.getByRole("button", { name: "가져오기", exact: true });
+  if (mobile(page)) {
+    await activate(poser.getByRole("button", { name: FILE_MENU, exact: true }));
+    const menu = page.getByRole("menu", { name: FILE_MENU, exact: true });
+    action = menu.getByRole("menuitem", { name: /^가져오기/u });
+  }
+  const [picker] = await Promise.all([page.waitForEvent("filechooser"), activate(action)]);
+  await picker.setFiles({ name: "pose.mannequin", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+}
+
 async function verifyDuoTarget(poser: Locator, info: TestInfo, original: JsonRecord, surface: "page" | "modal") {
   const page = poser.page();
   const stage = poser.locator('[data-studio-mannequin-stage="true"]');
-  const importPose = async (file: JsonRecord) => {
-    let action = poser.getByRole("button", { name: "가져오기", exact: true });
-    if (mobile(page)) {
-      await activate(poser.getByRole("button", { name: FILE_MENU, exact: true }));
-      const menu = page.getByRole("menu", { name: FILE_MENU, exact: true });
-      action = menu.getByRole("menuitem", { name: /^가져오기/u });
-    }
-    const [picker] = await Promise.all([page.waitForEvent("filechooser"), activate(action)]);
-    await picker.setFiles({ name: "pose.mannequin", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
-  };
   const { params, pose } = original;
-  await importPose({ kind: original.kind, version: 2, params, pose, partner: { params, pose, offset: [0.76, 0, 0], yawRad: -0.4 } });
+  await importPose(poser, { kind: original.kind, version: 2, params, pose, partner: { params, pose, offset: [0.76, 0, 0], yawRad: -0.4 } });
   const group = stage.getByRole("group", { name: "조작할 인형", exact: true });
   const partner = group.getByRole("button", { name: "상대", exact: true });
   await activate(partner);
@@ -221,14 +223,14 @@ async function verifyDuoTarget(poser: Locator, info: TestInfo, original: JsonRec
     await activate(toggle);
     await cameraTab(poser);
   });
-  await importPose(original);
+  await importPose(poser, original);
   await expect(group).toHaveCount(0);
-  await importPose(authored);
+  await importPose(poser, authored);
   await expect(partner).toBeVisible();
   const reopened = await exportPose(page, poser, info, "duo-grip-reopened-" + surface);
   expect(record(reopened.partner).hands).toEqual(hands);
   expect(reopened.hands).toEqual(authored.hands);
-  await importPose(original);
+  await importPose(poser, original);
   await expect(group).toHaveCount(0);
 }
 
@@ -384,6 +386,59 @@ test.afterEach(async ({ page }) => { releasePending.get(page)?.(); releasePendin
 for (const [width, height] of [[1440, 900], [375, 812]]) {
   test.describe(width + "px 원근 과장과 손 확대 참조", () => {
     test.use({ viewport: { width, height }, isMobile: width < 768, hasTouch: width < 768 });
+    test("서로 바라보기는 자세와 손을 유지하고 두 인형을 함께 복원한다", async ({ page }, info) => {
+      test.setTimeout(180_000);
+      const api = await fixtureApi(page);
+      await page.goto("/studio/poser", { waitUntil: "domcontentloaded" });
+      const poser = page.locator('[data-studio-mannequin-dialog="true"][data-studio-mannequin-presentation="page"]');
+      await expect(poser).toBeVisible({ timeout: 120_000 });
+      await expect(page.getByTestId("studio-poser-engine-status")).toHaveAttribute("data-engine-state", "ready", { timeout: 120_000 });
+      const source = await exportPose(page, poser, info, "initial");
+      await importPose(poser, {
+        ...source, version: 2,
+        partner: {
+          params: { ...record(source.params), heightCm: 153 },
+          pose: source.pose, handPresetId: "hand-fist", offset: [0.68, 0, 0.85], yawRad: -2.7,
+        },
+      });
+      const tabs = poser.getByRole("navigation", { name: "데생 인형 설정 탭" });
+      await activate(tabs.getByRole("button", { name: "포즈", exact: true }));
+      const gaze = poser.getByRole("button", { name: "서로 바라보기", exact: true });
+      await expect(gaze).toBeEnabled();
+      const initial = await exportPose(page, poser, info, "before-gaze");
+      const bounds = await gaze.boundingBox();
+      expect(bounds?.width).toBeGreaterThanOrEqual(44);
+      expect(bounds?.height).toBeGreaterThanOrEqual(44);
+      await activate(gaze);
+      await expect(poser.getByRole("button", { name: "상대 되돌리기", exact: true })).toBeEnabled();
+      await page.screenshot({ path: info.outputPath("matched-gaze.png") });
+      const changed = await exportPose(page, poser, info, "after-gaze");
+      const withoutGaze = (person: JsonRecord) => {
+        const pose = record(person.pose);
+        const body = Object.entries(record(pose.joints)).filter(([name]) => name !== "head" && name !== "neck");
+        return { ...pose, joints: Object.fromEntries(body) };
+      };
+      for (const [before, after] of [[initial, changed], [record(initial.partner), record(changed.partner)]]) {
+        expect(before.pose).not.toEqual(after.pose);
+        expect(withoutGaze(after)).toEqual(withoutGaze(before));
+        for (const key of ["params", "hands", "offset", "yawRad", "rig"]) expect(after[key]).toEqual(before[key]);
+      }
+      await activate(poser.getByRole("button", { name: "상대 되돌리기", exact: true }));
+      const undone = await exportPose(page, poser, info, "undo-gaze");
+      expect(originalPoseFields(undone)).toEqual(originalPoseFields(initial));
+      await activate(poser.getByRole("button", { name: "상대 다시 실행", exact: true }));
+      const restored = await exportPose(page, poser, info, "redo-gaze");
+      expect(originalPoseFields(restored)).toEqual(originalPoseFields(changed));
+      await importPose(poser, source);
+      await expect(gaze).toHaveCount(0);
+      await importPose(poser, changed);
+      await expect(gaze).toBeEnabled();
+      const readback = await exportPose(page, poser, info, "reopened-gaze");
+      expect(originalPoseFields(readback)).toEqual(originalPoseFields(changed));
+      expect(api.requests).toEqual([]);
+      expect(api.pageErrors).toEqual([]);
+    });
+
     test("실제 비례·0% 복원과 두 참조 요청·취소·권한 거절을 확인한다", async ({ page }, info) => {
       test.setTimeout(240_000);
       const api = await fixtureApi(page);
