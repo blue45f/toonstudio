@@ -29,6 +29,7 @@ import { useLearningProgress } from "./use-learning-progress";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 
 import "./learning-enhancements.css";
+import "./learning-workroom.css";
 
 type LearnNavLabel = ReturnType<typeof defineBilingualText>;
 
@@ -184,7 +185,7 @@ export function LearnSectionShell({ children }: { readonly children: ReactNode }
     const details = menuRef.current;
     if (!details) return;
     const closeMenu = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || !details.open) return;
       event.preventDefault();
       details.open = false;
       details.querySelector("summary")?.focus();

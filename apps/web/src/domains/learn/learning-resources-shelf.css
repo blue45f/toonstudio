@@ -1,0 +1,280 @@
+/* 실습 분야와 세부 필터가 같은 자료 목록을 좁힌다. */
+.academy-resources-page .academy-page-hero {
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 0 0 1.25rem;
+  padding-block: 1.25rem;
+  border-block: 1px solid var(--folio-ink);
+  gap: 1rem;
+}
+
+.academy-resources-page .academy-page-hero h1 {
+  margin-block: 0;
+  font-size: clamp(1.7rem, 3.6vw, 3.2rem);
+  font-weight: 780;
+  letter-spacing: -.05em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.academy-resources-page .academy-page-hero .learn-intro {
+  font-size: .9375rem;
+  line-height: 1.65;
+  margin: .5rem 0 0;
+  color: var(--folio-muted);
+}
+
+.academy-resources-page .academy-page-hero > aside {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  align-items: end;
+  color: var(--folio-action);
+}
+
+.academy-resources-page .academy-page-hero > aside strong {
+  font-family: var(--folio-mono);
+  font-size: clamp(2rem, 4vw, 3.75rem);
+  letter-spacing: -.06em;
+}
+
+.academy-resource-tracks {
+  display: grid;
+  gap: .5rem;
+  padding-block-end: 1rem;
+}
+
+.academy-resource-tracks > div:first-child {
+  font-size: .875rem;
+  color: var(--folio-muted);
+}
+
+.academy-resource-tracks > div[role="group"] {
+  margin: 0;
+  display: grid;
+  gap: .375rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.academy-resource-tracks button {
+  justify-content: center;
+  gap: .5rem;
+  border-radius: .25rem;
+  font-size: .9rem;
+  font-weight: 660;
+  padding: .75rem .5rem;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.academy-resource-tracks button[aria-pressed="true"] {
+  color: var(--folio-on-action);
+  background: var(--folio-action);
+  border-color: var(--folio-action);
+}
+
+.academy-resource-tracks button[aria-pressed="false"]:hover {
+  border-color: var(--folio-action);
+  color: var(--folio-action);
+}
+
+.academy-resource-tracks button svg {
+  flex-shrink: 0;
+}
+
+.academy-resource-tracks p {
+  color: var(--folio-muted);
+  margin-block: 0;
+  font-size: .8125rem;
+}
+
+.academy-resources-page .academy-resource-filters {
+  gap: .5rem;
+}
+
+.academy-resources-page .academy-resource-filters :is(input, select) {
+  min-width: 0;
+  border-radius: .25rem;
+  background: var(--folio-paper);
+  color: var(--folio-ink);
+}
+
+.academy-resources-page .academy-resource-result-row {
+  margin: .75rem 0 1rem;
+  gap: .25rem 1rem;
+}
+
+.academy-resource-practice {
+  display: inline-flex;
+  gap: .625rem;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--folio-ink);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.academy-resource-practice > input {
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  accent-color: var(--folio-action);
+}
+
+.academy-resources-page .academy-resource-result-row > p {
+  margin-inline-end: auto;
+  color: var(--folio-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.academy-resources-page .academy-resource-result-row button {
+  padding-inline: .625rem;
+  border-radius: .25rem;
+}
+
+.academy-resources-page .academy-resource-grid {
+  gap: 2rem clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.academy-resources-page .academy-resource-card {
+  border: 0;
+  border-block-start: 1px solid var(--folio-ink);
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.academy-resource-card .academy-resource-thumbnail {
+  height: auto;
+  aspect-ratio: 2.6;
+  margin: 0 0 .8rem;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--folio-action) 6%, var(--folio-paper));
+}
+
+.academy-resource-card .academy-resource-thumbnail .workflow-illustration {
+  width: 100%;
+  height: 100%;
+}
+
+.academy-resource-card .academy-resource-thumbnail img {
+  object-fit: cover;
+}
+
+.academy-resource-card :is(.academy-resource-meta, .academy-resource-tags) > span,
+.academy-resource-card .academy-verified {
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  background: none;
+  color: var(--folio-muted);
+}
+
+.academy-resource-card .academy-resource-card-head {
+  color: var(--folio-action);
+  font-weight: 680;
+  margin-bottom: .25rem;
+}
+
+.academy-resource-card :is(.academy-resource-meta, .academy-resource-tags) > span + span::before {
+  content: "·";
+  padding-inline-end: .45rem;
+}
+
+.academy-resources-page .academy-resource-card h2 {
+  font-size: clamp(1.125rem, 1.7vw, 1.35rem);
+  letter-spacing: -.035em;
+  font-weight: 760;
+  margin-block: .65rem .35rem;
+  text-wrap: balance;
+}
+
+.academy-resources-page .academy-resource-card > p {
+  color: var(--folio-muted);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.academy-resource-details {
+  margin-block: .375rem;
+}
+
+.academy-resource-details summary {
+  min-height: 2.75rem;
+  cursor: pointer;
+  padding-block: .75rem;
+  color: var(--folio-muted);
+  font-size: .8125rem;
+}
+
+.academy-resource-card .academy-resource-actions {
+  padding-block-start: .5rem;
+}
+
+.academy-resource-card .academy-resource-actions a {
+  border-radius: .25rem;
+  padding-inline: .85rem;
+  font-size: .875rem;
+}
+
+.academy-resource-card .academy-resource-actions a.academy-resource-primary {
+  background: var(--folio-ink);
+  color: var(--folio-paper);
+}
+
+.academy-resource-card .academy-resource-actions a.academy-resource-primary:hover {
+  background: var(--folio-action);
+  color: var(--folio-on-action);
+}
+
+.academy-resources-page :is(summary, input, button, select, a):focus-visible {
+  outline: 2px solid var(--folio-action);
+  outline-offset: 3px;
+}
+
+@media (max-width: 48rem) {
+  .academy-resource-tracks > div[role="group"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .academy-resources-page .academy-resource-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .academy-resources-page .academy-resource-filters label {
+    min-inline-size: 0;
+  }
+
+  .academy-resources-page .academy-resource-filters .academy-wide-filter {
+    grid-column: 1 / -1;
+  }
+
+  .academy-resources-page .academy-resource-filters :is(select, input) {
+    font-size: 1rem;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 32rem) {
+  .academy-resources-page .academy-page-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .academy-resources-page .academy-page-hero > aside {
+    flex-direction: row;
+    align-items: center;
+    justify-content: start;
+    gap: .5rem;
+  }
+
+  .academy-resources-page .academy-page-hero > aside strong {
+    font-size: 1.125rem;
+    margin: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .academy-resource-tracks button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+    text-decoration: underline;
+  }
+}

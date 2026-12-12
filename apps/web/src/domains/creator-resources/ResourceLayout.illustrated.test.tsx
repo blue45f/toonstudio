@@ -66,6 +66,27 @@ describe("일러스트 리서치 표면", () => {
     expect([...reached].sort()).toEqual(RESOURCE_PAGES.map((page) => page.path).sort());
   });
 
+  it("다른 묶음의 출처와 소재를 동시에 찾고 검색을 지우면 원래 메뉴로 돌아간다", () => {
+    renderLayout("/research/catalog/notebook");
+    const navigation = screen.getByRole("navigation", { name: "창작 리서치 메뉴" });
+    const input = within(navigation).getByRole("textbox", { name: "자료실 메뉴 찾기" });
+    const menu = navigation.closest("details");
+    input.focus();
+    fireEvent.change(input, { target: { value: "  ｎａｓａ   우주선 " } });
+    expect(within(navigation).getByRole("link", { name: "NASA 우주·과학 자료" }).getAttribute("href")).toBe("/research/space-assets");
+    expect(within(navigation).queryByRole("link", { name: "작품 리서치 랩" })).toBeNull();
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    expect(menu?.open).toBe(true);
+    expect((input as HTMLInputElement).value).toContain("우주선");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(menu?.open).toBe(true);
+    expect(within(navigation).getByRole("link", { name: "작품 리서치 랩" }).getAttribute("aria-current")).toBe("page");
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(menu?.open).toBe(false);
+    expect(document.activeElement).toBe(menu?.querySelector("summary"));
+  });
+
   it("공통 Container 폭 계약을 따른다", () => {
     const { container } = renderLayout("/research/assets");
     expect(container.querySelector("[data-page-container]")?.getAttribute("data-page-container")).toBe("default");
@@ -114,7 +135,13 @@ describe("일러스트 리서치 표면", () => {
     // 리서치 데스크는 장면 관찰 카드를 머리말 보조 영역(heroAside)으로 넘긴다.
     const { container } = render(<MemoryRouter initialEntries={["/research"]}><ResearchSceneStudy /></MemoryRouter>);
     const lenses = screen.getByRole("group", { name: "장면 관찰 관점" });
+    const plate = container.querySelector(".research-harbor");
+    expect(plate?.getAttribute("data-study-lens")).toBe("space");
+    fireEvent.click(within(lenses).getByRole("button", { name: "빛과 색" }));
+    expect(plate?.getAttribute("data-study-lens")).toBe("light");
+    expect(screen.getByRole("link", { name: "빛과 색 레퍼런스 찾기" }).getAttribute("href")).toBe("/research/assets?q=landscape%20painting&page=1");
     fireEvent.click(within(lenses).getByRole("button", { name: "복식과 소품" }));
+    expect(plate?.getAttribute("data-study-lens")).toBe("object");
     expect(within(lenses).getByRole("button", { name: "복식과 소품" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(lenses).getByRole("button", { name: "공간과 구도" }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByRole("link", { name: "복식과 소품 레퍼런스 찾기" }).getAttribute("href")).toBe("/research/assets?q=costume&page=1");

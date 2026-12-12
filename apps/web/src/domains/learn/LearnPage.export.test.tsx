@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LearnPage } from "./LearnPage";
 import { buildLearnCurriculumRoutesCsv, escapeLearnRoutesCsvCell } from "./learn-routes-csv";
+import * as clipboard from "@/shared/lib/copy-text";
 
 afterEach(() => {
   cleanup();
@@ -19,6 +20,16 @@ describe("LearnPage Curriculum CSV & Share", () => {
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain("영역,과정명,경로");
     expect(csv).toContain("/learn/contract-checklist");
+  });
+
+  it("복사에 실패하면 성공으로 알리지 않고 주소 표시줄에서 복사하는 방법을 안내한다", async () => {
+    const copy = vi.spyOn(clipboard, "copyText").mockResolvedValue(false);
+    render(<MemoryRouter initialEntries={["/learn?view=today#learn-plan"]}><LearnPage /></MemoryRouter>);
+    const button = screen.getByTestId("learn-copy-route-link");
+    fireEvent.click(button);
+    expect(await screen.findByText(/주소 표시줄에서 학습 링크를 복사하세요/u)).toBeTruthy();
+    expect(copy).toHaveBeenCalledWith(`${window.location.origin}/learn?view=today#learn-plan`);
+    expect(button.textContent).toContain("현재 학습 링크 복사");
   });
 
   it("44px 이상의 학습 목차 CSV 다운로드 버튼과 링크 복사를 렌더링한다", () => {

@@ -1,0 +1,250 @@
+/* 자료실의 검색, 출처 관찰, 저장 보드 동선을 같은 지면에 놓는다. */
+.resource-atelier.resource-illustrated {
+  --desk-fg: var(--folio-ink, var(--color-fg));
+  --desk-paper: var(--folio-paper, var(--color-panel));
+  --desk-muted: var(--folio-muted, var(--color-fg-2));
+  --desk-rule: var(--folio-rule, var(--color-line));
+  --desk-action: var(--folio-action, var(--color-accent));
+  font-family: var(--folio-face);
+}
+
+.resource-illustrated .resource-masthead--desk,
+.resource-illustrated .resource-search-header {
+  gap: clamp(.9rem, 2vw, 2rem);
+  padding: 0 0 1rem;
+  border-bottom: 1px solid var(--desk-fg);
+}
+
+.resource-illustrated :is(.resource-masthead-copy, .resource-search-header) > h1 {
+  font-weight: 760;
+  letter-spacing: -.045em;
+  color: var(--desk-fg);
+  text-wrap: balance;
+  line-height: 1.13;
+}
+
+.resource-illustrated .resource-masthead--desk h1 {
+  font-size: clamp(1.9rem, 3.5vw, 3.25rem);
+}
+
+.resource-illustrated :is(#research-command, .resource-search-header) :is(input, button),
+.resource-illustrated :is(.research-task-menu, .resource-search-tools) > summary,
+.resource-illustrated .resource-query-views a {
+  border-radius: .25rem;
+  min-block-size: 2.75rem;
+}
+
+.resource-illustrated :is(#research-command, .resource-search-submit) button[type="submit"] {
+  background: var(--desk-action);
+  border-color: var(--desk-action);
+  color: var(--folio-on-action, var(--color-on-accent));
+  font-weight: 700;
+}
+
+.resource-illustrated .resource-search-header form {
+  padding: .875rem 0;
+  border: 0;
+  border-top: 1px solid var(--desk-rule);
+  background: transparent;
+  border-radius: 0;
+}
+
+.resource-illustrated .resource-query-views { gap: .375rem .65rem; }
+.resource-illustrated .resource-query-views a { color: var(--desk-action); }
+.resource-illustrated [data-resource-card] {
+  border-width: 0 0 1px;
+  border-color: var(--desk-rule);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.resource-illustrated [data-resource-card] > div:last-child { padding-inline: 0; }
+.resource-illustrated [data-resource-card] :is(summary, button, a) { min-block-size: 2.75rem; }
+.resource-illustrated [data-resource-card] summary { display: list-item; padding-block: .65rem; }
+
+/* 버튼은 작은 화면에서도 현재 검색 범위를 밑줄과 굵기로 표시한다. */
+.resource-illustrated :is(
+  #research-command [role="group"],
+  .research-task-menu [role="group"],
+  .research-study-lenses,
+  .resource-query-views
+) > button[aria-pressed] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-width: 0;
+  min-block-size: 2.75rem;
+  padding: .45rem .3rem;
+  color: var(--desk-muted);
+  border: 0;
+  border-bottom: 2px solid var(--desk-rule);
+  border-radius: 0;
+  background: transparent;
+  font-size: .875rem;
+  font-weight: 550;
+  line-height: 1.4;
+  word-break: keep-all;
+  white-space: normal;
+}
+
+.resource-illustrated :is(
+  #research-command [role="group"],
+  .research-task-menu [role="group"],
+  .research-study-lenses,
+  .resource-query-views
+) > button[aria-pressed]:is([aria-pressed="true"], :hover) {
+  border-color: currentColor;
+  color: var(--desk-action);
+  font-weight: 750;
+}
+
+.resource-illustrated .research-scene-study {
+  min-width: 0;
+  max-width: 34rem;
+  justify-self: end;
+  display: block;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.resource-illustrated .research-scene-study > h2 {
+  margin-bottom: .5rem;
+  color: var(--desk-fg);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.research-study-toggle { display: none; }
+.research-study-body .research-study-lenses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.resource-illustrated .research-study-body > p { color: var(--desk-muted); font-size: .875rem; }
+.resource-illustrated .research-study-body > a { font-size: .925rem; font-weight: 700; color: var(--desk-action); }
+
+.research-harbor {
+  --study-paper: var(--desk-paper);
+  --study-key: var(--desk-fg);
+  --study-guide: var(--desk-action);
+  --study-coat: var(--folio-signal, var(--color-accent));
+  --study-sun: color-mix(in srgb, var(--study-coat) 52%, var(--study-paper));
+  --study-air: color-mix(in srgb, var(--desk-action) 9%, var(--study-paper));
+  --study-mist: color-mix(in srgb, var(--desk-action) 22%, var(--study-paper));
+  --study-sea: color-mix(in srgb, var(--desk-action) 42%, var(--study-paper));
+  --study-wash: color-mix(in srgb, var(--study-key) 22%, var(--study-paper));
+  width: 100%;
+  display: block;
+  border: 1px solid var(--study-key);
+}
+
+.research-harbor[data-study-lens="light"] {
+  --study-air: color-mix(in srgb, var(--study-coat) 26%, var(--study-paper));
+  --study-sun: var(--study-coat);
+  --study-wash: color-mix(in srgb, var(--desk-action) 42%, var(--study-paper));
+}
+
+.research-harbor[data-study-lens="object"] { --study-sun: var(--study-paper); }
+
+.resource-illustrated .research-first-steps > li {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--desk-fg);
+  padding: .75rem 0 0;
+  background: transparent;
+}
+
+.research-first-steps > li > p:first-child { font: 600 .875rem var(--folio-mono, monospace); }
+.research-first-steps > li > p:last-of-type { flex: 1; }
+.research-first-steps > li > button { color: var(--desk-action); font-weight: 700; }
+
+/* 20개 메뉴를 같은 자리에서 찾을 수 있게 한다. */
+.research-task-menu > nav { border: 0; border-radius: 0; padding: 0; background: transparent; }
+.research-finder {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding-inline-start: .75rem;
+  border: 1px solid var(--desk-muted);
+  background: var(--desk-paper);
+  color: var(--desk-muted);
+  margin-bottom: .5rem;
+}
+
+.research-finder input {
+  flex: 1;
+  min-width: 0;
+  min-block-size: 2.75rem;
+  background: transparent;
+  color: var(--desk-fg);
+  border: 0;
+  font-size: 1rem;
+}
+
+.research-finder button { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; }
+.research-finder-status:not(:empty) { font-size: .875rem; margin-block: .75rem .35rem; color: var(--desk-muted); }
+.research-finder-links { column-gap: 1rem; }
+.research-finder-links > a {
+  display: grid;
+  align-content: center;
+  gap: .25rem;
+  min-block-size: 2.875rem;
+  padding: .625rem .25rem;
+  border-bottom: 1px solid var(--desk-rule);
+  color: var(--desk-fg);
+  font-size: .9375rem;
+  font-weight: 600;
+}
+
+.research-finder-links > a > span { color: var(--desk-muted); font-size: .8125rem; font-weight: 400; line-height: 1.6; }
+.research-finder-links > a:is([aria-current], :hover) { color: var(--desk-action); text-decoration: underline; text-underline-offset: .22em; }
+.resource-illustrated :is(.research-task-menu, .research-first-steps, .research-scene-study) :is(button, a, input):focus-visible {
+  outline: 2px solid var(--desk-action);
+  outline-offset: 2px;
+}
+
+@media (width < 64rem) {
+  .resource-illustrated .resource-masthead--desk { grid-template-columns: minmax(0, 1fr); gap: .625rem; }
+  .resource-illustrated .research-scene-study { max-width: none; justify-self: stretch; }
+  .resource-illustrated .research-scene-study > h2 { display: none; }
+  .research-study-toggle {
+    width: 100%;
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    color: var(--desk-action);
+    border-top: 1px solid var(--desk-rule);
+    font-size: .925rem;
+    font-weight: 650;
+  }
+
+  .research-study-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .research-study-toggle[aria-expanded="false"] + .research-study-body { display: none; }
+  .research-study-body { max-width: 36rem; margin-inline: auto; }
+}
+
+@media (width < 25rem) {
+  .research-study-lenses svg { display: none; }
+  .resource-illustrated .research-study-lenses > button[aria-pressed] { padding-inline: .125rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .research-study-guide { animation: study-guide-in .24s var(--folio-ease, ease-out); }
+  .research-finder-links a { transition: color .15s var(--folio-ease, ease-out); }
+}
+
+@keyframes study-guide-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (forced-colors: active) {
+  .research-harbor { forced-color-adjust: none; }
+  .resource-illustrated button[aria-pressed="true"] { text-decoration: underline; }
+}

@@ -361,6 +361,11 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
     navigate({ pathname: location.pathname, search: `?${next.toString()}`, hash: location.hash }, { state: location.state });
   };
   const searchFor = (q: string) => { setSavedOnly(false); changeSearchPage(q, 1); };
+  const boardLink = (
+    <Link className={RESOURCE_BUTTON} to="/research#saved-board">
+      {bt("전체 저장 보드 검색·정렬", "Search and sort the saved board")}
+    </Link>
+  );
   return <div className="resource-search-page"><ResourceLayout menu={false} title={config.title} intro={config.intro} sourceIdentity={identity}
     heroStage={<ResourceSearchHeader provider={provider} stage={heroStage} stageCopy={stageCopy}>
     <section aria-labelledby="resource-search-heading">
@@ -371,9 +376,10 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
       <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">{config.examples.map((value) => <button key={value} type="button" className={`${RESOURCE_BUTTON} shrink-0 whitespace-nowrap`} onClick={() => searchFor(value)}>{value}</button>)}</div>
     </form>
     {translationEnabled && query && <TranslatedQueryNotice state={translated} />}
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="resource-query-views flex flex-wrap items-center gap-3">
       <button type="button" className={RESOURCE_BUTTON} aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)}>검색 결과</button>
       <button type="button" className={RESOURCE_BUTTON} aria-pressed={savedOnly} onClick={() => setSavedOnly(true)}>저장한 자료 {savedItems.length}</button>
+      {savedOnly && boardLink}
       {savedOnly && savedItems.length > 0 && (
         <button type="button" className={RESOURCE_BUTTON} onClick={() => downloadText(`${provider}-attributions.md`, attributionMarkdown(savedItems), "text/markdown;charset=utf-8")}>
           {bt("저장 목록 출처 Markdown 내보내기", "Export saved attributions")}
@@ -483,7 +489,7 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
       <summary>{bt("보관·출처 도구", "Saved sources & credits")} <span aria-hidden="true">⌄</span></summary>
       <div className="flex flex-wrap gap-2 p-3">
       <button className={RESOURCE_BUTTON} disabled={!savedItems.length} onClick={() => downloadText(`${provider}-sources.md`, attributionMarkdown(savedItems))}>출처 내보내기</button>
-      <Link className={RESOURCE_BUTTON} to="/research">전체 저장 보드 검색·정렬</Link>
+      {!savedOnly && boardLink}
       <a href={config.url} className={RESOURCE_BUTTON} target="_blank" rel="noopener noreferrer">공식 사이트 ↗</a>
       {provider === "kakao" && <Link className={RESOURCE_BUTTON} to="/search">기존 웹툰·작품 검색</Link>}
 

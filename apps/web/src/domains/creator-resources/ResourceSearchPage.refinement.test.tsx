@@ -76,6 +76,7 @@ describe("ResourceSearchPage result refinement and saved export button", () => {
     fireEvent.click(screen.getByRole("button", { name: /저장한 자료 2/ }));
     expect(screen.getByTestId("resource-result-refine-bar")).toBeTruthy();
     expect(screen.getByRole("button", { name: /저장 목록 출처 Markdown 내보내기/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "전체 저장 보드 검색·정렬" }).getAttribute("href")).toBe("/research#saved-board");
 
     const sortSelect = screen.getByLabelText("결과 정렬") as HTMLSelectElement;
     fireEvent.change(sortSelect, { target: { value: "creator" } });
