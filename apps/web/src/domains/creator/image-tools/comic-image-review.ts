@@ -1,6 +1,6 @@
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
-import { layoutScenarioPanels, scenarioPanelAspect, type ScenarioFrameRect } from "../studio-scenario-layout";
-import { layoutDialogueBubbles, parseDialogueScript } from "../studio-dialogue";
+import { layoutScenarioPanels, manualScenarioBubbles, scenarioPanelAspect, type ScenarioFrameRect } from "../studio-scenario-layout";
+import { COMIC_SCRIPT_PAGE_HEIGHT, COMIC_SCRIPT_PAGE_WIDTH, comicScriptFramesOverlap, isComicScriptFrame } from "../ai/studio-comic-script-source";
 import type { StudioAiComicDirectorSessionDocument as Session } from "../ai/studio-ai-comic-director-session";
 import { DEFAULT_STUDIO_COMIC_CREATION_SETTINGS } from "../ai/studio-comic-creation-settings";
 import { reviewStudioComicPanelDraft } from "../ai/studio-comic-draft-review";
@@ -25,17 +25,18 @@ export function appendComicPage(session:Session, panels:PagePanel[]) {
   if (panels.some(p=>p.frame) && panels.some(p=>!p.frame)) throw Error("모든 컷의 위치를 지정하거나 자동 배치를 선택하세요.");
   const incoming=panels.map(({description,dialogue,frame},i)=>{
     if (!description.trim() || description.length>4000 || dialogue.length>4000) throw Error("각 컷의 장면을 입력하고 분량을 확인하세요.");
-    const scene=layoutScenarioPanels(occupied,800,1000,[{imagePrompt:description, dialogue,comicArtStyleId:settings.artStyleId,
-      summary:page+"p · "+(i+1),sourceScript:{version:1,page,panel:i+1,text:description+"\n"+dialogue}}]).panels[0];
-    if (!frame) { occupied.push(scene.frame); return scene; }
+    const sourceScript = {version:1 as const,page,panel:i+1,text:description+"\n"+dialogue};
+    const scene=layoutScenarioPanels(occupied,COMIC_SCRIPT_PAGE_WIDTH,COMIC_SCRIPT_PAGE_HEIGHT,[{imagePrompt:description, dialogue,comicArtStyleId:settings.artStyleId,
+      summary:page+"p · "+(i+1),sourceScript}]).panels[0];
+    if (frame === undefined) { occupied.push(scene.frame); return scene; }
+    if (!isComicScriptFrame(frame)) throw Error("컷이 페이지를 벗어납니다.");
     const {x,y,width,height}=frame;
-    if (![x,y,width,height].every(Number.isFinite)||width<=0||height<=0||x<0||y<0||x+width>800.00001||y+height>1000.00001)
-      throw Error("컷이 페이지를 벗어납니다.");
-    if(panels.slice(0,i).some(p=>p.frame && x<p.frame.x+p.frame.width && x+width>p.frame.x && y<p.frame.y+p.frame.height && y+height>p.frame.y))
+    if(panels.slice(0,i).some(p=>p.frame && comicScriptFramesOverlap(p.frame, frame)))
       throw Error("겹친 컷을 정리해 주세요.");
-    const bubbles=layoutDialogueBubbles(parseDialogueScript(dialogue),{canvasWidth:width,startY:0});
-    if (bubbles.some(b=>b.height+b.y>height||b.width>width)) throw Error((i+1)+"컷의 대사가 너무 깁니다. 컷을 넓히거나 대사를 나눠 주세요.");
-    return {...scene,frame,aspect:scenarioPanelAspect(width,height),bubbles:bubbles.map(b=>({...b,x:x+b.x,y:y+b.y}))};
+    const bubbles=manualScenarioBubbles(frame,dialogue);
+    if (!bubbles) throw Error((i+1)+"컷의 대사가 너무 깁니다. 컷을 넓히거나 대사를 나눠 주세요.");
+    return {...scene,sourceScript:{...sourceScript,manualFrame:{x,y,width,height}},frame,aspect:scenarioPanelAspect(width,height),
+      bubbles:bubbles.map(b=>({...b,x:x+b.x,y:y+b.y}))};
   });
   return reviewStudioComicPanelDraft(session,session,{kind:"authored-script",creationSettings:settings,scenes:incoming,
     characterDescription:session.characterDescription,provenance:session.planningProvenance??null},"append");

@@ -31,6 +31,7 @@
 import {
   userAiLegacyForm,
   userAiLegacyJson,
+  type UserAiImageSourceListener,
   UserAiTransportError,
 } from "@/shared/ai/user-ai-transport";
 
@@ -75,7 +76,7 @@ import {
   type StudioAiReferenceImageDataUrlMetadata,
   type StudioAiResolvedImageReference,
 } from "./studio-ai-reference-images";
-import { studioImageFormatField } from "./studio-ai-image-format";
+import { studioImageFormatField, studioImageResponseDataUrl } from "./studio-ai-image-format";
 import { isStudioAiConfigured, type StudioAiSettings } from "./studio-ai-settings";
 import { aiErrorText } from "./studio-ai-error-i18n";
 import { isAbortError, loadOptionalStudioAiCodec } from "./studio-ai-optional-codec";
@@ -135,7 +136,6 @@ export function studioTextAiTransportForOperation(
   return transport.mode === "server" ? { ...transport, operationId } : transport;
 }
 
-
 const DEFAULT_TEXT_AI_TRANSPORT: StudioTextAiTransport = { mode: "byok" };
 
 export function isStudioTextAiConfigured(
@@ -157,7 +157,6 @@ export type StudioAiErrorCode =
   | "parse_error"; // 2xx이지만 JSON이 아니거나 기대한 필드가 없음.
 
 export type StudioAiResult<T> = { ok: true; data: T } | { ok: false; code: StudioAiErrorCode; error: string };
-
 
 export const STUDIO_AI_IMAGE_SIZES: ReadonlyArray<{ value: StudioAiImageSize; label: string }> = [
   { value: "1024x1024", label: "정사각형 (1024×1024)" },
@@ -273,7 +272,6 @@ async function postForm(
   return parseHttpResponse(res, signal);
 }
 
-
 function usesUnifiedCloudRouting(settings: StudioAiSettings): boolean {
   return typeof (settings as StudioAiSettings & { routeId?: unknown }).routeId === "string";
 }
@@ -302,6 +300,7 @@ async function postImageJson(
   settings: StudioAiSettings,
   body: Record<string, unknown>,
   signal?: AbortSignal,
+  onImageSource?: UserAiImageSourceListener,
 ): Promise<StudioAiResult<unknown>> {
   if (!usesUnifiedCloudRouting(settings)) {
     const formatField = studioImageFormatField(settings);
@@ -313,7 +312,7 @@ async function postImageJson(
     );
   }
   try {
-    return { ok: true, data: await userAiLegacyJson("image", { ...body, response_format: "b64_json" }, signal) };
+    return { ok: true, data: await userAiLegacyJson("image", { ...body, response_format: "b64_json" }, signal, onImageSource) };
   } catch (error) {
     return unifiedCloudFailure(error);
   }
@@ -323,6 +322,7 @@ async function postImageForm(
   settings: StudioAiSettings,
   form: FormData,
   signal?: AbortSignal,
+  onImageSource?: UserAiImageSourceListener,
 ): Promise<StudioAiResult<unknown>> {
   if (!usesUnifiedCloudRouting(settings)) {
     const formatField = studioImageFormatField(settings);
@@ -336,7 +336,7 @@ async function postImageForm(
   }
   try {
     form.set("response_format", "b64_json");
-    return { ok: true, data: await userAiLegacyForm(form, signal) };
+    return { ok: true, data: await userAiLegacyForm(form, signal, onImageSource) };
   } catch (error) {
     return unifiedCloudFailure(error);
   }
@@ -410,16 +410,16 @@ function readImageEditResult(result: StudioAiResult<unknown>): StudioAiResult<{ 
       error: aiErrorText("studio.aiError.client.imageDataMissing", "응답에서 이미지 데이터(b64_json)를 찾을 수 없어요."),
     };
   }
-  return { ok: true, data: { dataUrl: `data:image/png;base64,${b64}` } };
+  return { ok: true, data: { dataUrl: studioImageResponseDataUrl(b64) } };
 }
 
 // ── 기능별 얇은 래퍼 ─────────────────────────────────────────────────────────
 
-/** 배경 생성 결과의 base64 이미지를 캔버스에서 쓸 수 있는 PNG data URL로 반환한다. */
+/** 배경 생성 결과를 공급자가 반환한 형식 그대로 캔버스용 data URL로 전달한다. */
 export async function generateBackgroundImage(
   settings: StudioAiSettings,
   prompt: string,
-  opts: { size?: StudioAiImageSize; quality?: "low"; signal?: AbortSignal } = {}
+  opts: { size?: StudioAiImageSize; quality?: "low"; signal?: AbortSignal; onImageSource?: UserAiImageSourceListener } = {}
 ): Promise<StudioAiResult<{ dataUrl: string; width: number; height: number; model: string }>> {
   const trimmed = prompt.trim();
   if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.backgroundPromptRequired", "배경 프롬프트를 입력하세요.") };
@@ -433,13 +433,13 @@ export async function generateBackgroundImage(
     n: 1,
     size: normalizeOpenAiImageSize(settings.imageModel, size),
     ...(opts.quality && { quality: opts.quality }),
-  }, opts.signal);
+  }, opts.signal, opts.onImageSource);
   if (!result.ok) return result;
   const b64 = extractFirstB64Json(result.data);
   if (!b64) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.imageDataMissing", "응답에서 이미지 데이터(b64_json)를 찾을 수 없어요.") };
   const model = extractGeneratedModel(result.data, settings.imageModel);
   const { width, height } = parseImageSize(normalizeOpenAiImageSize(model, size));
-  return { ok: true, data: { dataUrl: `data:image/png;base64,${b64}`, width, height, model } };
+  return { ok: true, data: { dataUrl: studioImageResponseDataUrl(b64), width, height, model } };
 }
 
 /**
@@ -607,7 +607,7 @@ export async function generateImageWithRoleReferences(
   settings: StudioAiSettings,
   references: readonly StudioAiResolvedImageReference[],
   scenePrompt: string,
-  opts: { signal?: AbortSignal } = {},
+  opts: { signal?: AbortSignal; onImageSource?: UserAiImageSourceListener } = {},
 ): Promise<StudioAiResult<{ dataUrl: string }>> {
   if (typeof scenePrompt !== "string") return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.scenePromptRequired", "새로 그리고 싶은 장면을 입력하세요.") };
   const trimmedScenePrompt = scenePrompt.trim();
@@ -814,7 +814,7 @@ export async function generateImageWithRoleReferences(
   form.set("prompt", providerPrompt);
   form.set("model", settings.imageModel);
   form.set("n", "1");
-  return readImageEditResult(await postImageForm(settings, form, opts.signal));
+  return readImageEditResult(await postImageForm(settings, form, opts.signal, opts.onImageSource));
 }
 
 /** 콘티→그림 변환의 "장면 구성 제안" 시스템 프롬프트 — 완전한 이미지 생성이 아니라(기능 1과

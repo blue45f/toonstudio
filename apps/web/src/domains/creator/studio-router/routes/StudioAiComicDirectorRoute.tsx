@@ -11,9 +11,11 @@ import {
   ShieldCheck,
   Compass,
 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
+import { useDirectorPendingImage } from "../../ai/use-director-pending-image";
 import { StudioComicDraftWorkbench } from "../../ai/StudioComicDraftWorkbench";
 import { StudioComicPageVersions } from "../../ai/StudioComicPageVersions";
 import { reviewStudioComicPanelDraft, reviewStudioComicStoryText } from "../../ai/studio-comic-draft-review";
@@ -117,6 +119,7 @@ const BIBLE_KINDS: readonly {
   { id: "lighting", label: "광원", description: "시간대·방향·색온도·대비" },
 ];
 
+const ChapterExport = lazyRetry(() => import("../../image-tools/ComicChapterExport"), "ComicChapterExport");
 const STAGES = [
   ["brief", "01", "이야기·기준"],
   ["direction", "02", "컷 연출"],
@@ -124,9 +127,7 @@ const STAGES = [
   ["finish", "04", "마감·추가"],
 ] as const;
 
-export function StudioAiComicDirectorRoute({
-  resolution,
-}: StudioAiComicDirectorRouteProps): ReactElement {
+export function StudioAiComicDirectorRoute({ resolution }: StudioAiComicDirectorRouteProps): ReactElement {
   const actorId = useApp(state => state.userId);
   const authGeneration = useApp(state => state.authGeneration);
   const sessionToken = useApp(state => state.sessionToken);
@@ -188,16 +189,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
   const api = useMemo(() => createStudioAiComicDirectorApiClient(), []);
   const [{ session, storageFailed, saving }, setDraftView] = useState(() => draft.snapshot());
   useEffect(() => draft.subscribe(() => setDraftView(draft.snapshot())), [draft]);
-  useEffect(() => {
-    const protectPendingDraft = (event: BeforeUnloadEvent) => {
-      const state = draft.snapshot();
-      if (!state.saving && !state.storageFailed) return;
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", protectPendingDraft);
-    return () => window.removeEventListener("beforeunload", protectPendingDraft);
-  }, [draft]);
+  const imageRecovery = useDirectorPendingImage(draft);
   const [networkBusy, setNetworkBusy] = useState(true);
   const pending = useRef(true);
   const [scopeRejected, setScopeRejected] = useState(false);
@@ -210,9 +202,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
   const initialCreate = useRef<ReturnType<typeof api.createSession> | null>(null);
   const initialResolutionRef = useRef(resolution);
   const automationOpen = new URLSearchParams(location.search).get("view") === "automation";
-  const [syncState, setSyncState] = useState<
-    "local" | "loading" | "saved" | "conflict" | "error"
-  >("local");
+  const [syncState, setSyncState] = useState<"local" | "loading" | "saved" | "conflict" | "error">("local");
   const [message, setMessage] = useState<string | null>(null);
   const [newBibleName, setNewBibleName] = useState("");
   const [newBibleKind, setNewBibleKind] = useState<StudioAiVisualBibleEntry["kind"]>(
@@ -302,7 +292,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
   };
 
   const openStudioSurface = (surface: StudioAutomationSurface) => {
-    navigate(studioSurfacePath(resolution, surface));
+    if (imageRecovery.mayLeave()) navigate(studioSurfacePath(resolution, surface));
   };
 
   const synchronizeDraft = async (kind: "save" | "reload") => {
@@ -379,7 +369,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
     deriving.current = true;
     try {
       const next = await persistStudioComicDerivedDraft({ draft, actorId, derive, isMounted: () => mounted.current });
-      if (mounted.current && studioComicAuthScopeIsCurrent(scope)) navigate(routePath(resolution, next.id));
+      if (mounted.current && studioComicAuthScopeIsCurrent(scope) && imageRecovery.mayLeave()) navigate(routePath(resolution, next.id));
     } finally { deriving.current = false; }
   };
 
@@ -390,6 +380,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
     const authScope = captureStudioComicAuthScope();
     const saved = await draft.persist();
     if (!mounted.current || !studioComicAuthScopeIsCurrent(authScope)) return;
+    if (window.crossOriginIsolated && saved && draft.current === session && !imageRecovery.mayLeave()) return;
     const href = saved && draft.current === session && prepareDirectorEditorReturn(session, resolution.editorHref, request);
     if (!href) {
       setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.handoffFailed", "콘티를 원고로 넘기지 못했어요. 이 기기의 저장 공간과 작품 로그인을 확인해 주세요."));
@@ -573,6 +564,11 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
           </p>
         ) : null}
 
+        {imageRecovery.pending && (automationOpen || session.stage !== "brief") && (
+          <p role="alert" className="mt-3 text-sm text-fg">
+            {bt("저장하지 못한 이미지가 있어요. 이야기·기준의 만화 제작 도구에서 저장을 다시 시도하세요.", "An image is unsaved. Retry in the story step’s comic tools.")}
+          </p>
+        )}
         {automationOpen ? (
           <StudioToonAutomationWorkspace
             sessionId={session.id}
@@ -588,7 +584,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
             onGenerateScenes={openScenesInEditor}
             onOpenDirector={() => setAutomationView(false)}
             onOpenSurface={openStudioSurface}
-            onOpenUsage={() => navigate("/membership")}
+            onOpenUsage={() => { if (imageRecovery.mayLeave()) navigate("/membership"); }}
             disabled={syncState === "loading"}
           />
         ) : (
@@ -624,7 +620,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                 <div className="min-w-0 space-y-4">
                 <StudioComicDraftWorkbench session={session} disabled={scopeRejected || networkBusy} onChange={patchSession}
                   prepareWorldContext={async signal => (await (await import("../../ai/world/studio-comic-world-generation")).prepareStudioComicWorldScene({}, actorId, signal, session.worldSelection, "planning")).promptContext}
-                  openImages={new URLSearchParams(location.search).get("tools")==="images"}
+                  imageRecovery={imageRecovery} openImages={Boolean(imageRecovery.pending) || new URLSearchParams(location.search).get("tools")==="images"}
                   onComicUpdate={(issued, patch) => {
                     if (!mounted.current || draft.current !== issued || scopeRejected || networkBusy || pending.current || draft.conflicted) return false;
                     patchSession(patch);
@@ -785,6 +781,9 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                   <div className="rounded-xl border border-line bg-card p-3"><dt className="text-fg-3">현재 승인</dt><dd className={cn("mt-1 font-bold", activeApproval ? "text-good" : "text-warn")}>{activeApproval ? "현재 버전 승인됨" : "검수 다시 필요"}</dd></div>
                   <div className="rounded-xl border border-line bg-card p-3"><dt className="text-fg-3">적용 정책</dt><dd className="mt-1 font-bold">원본 보존 추가 · 한 번에 되돌리기</dd></div>
                 </dl>
+                <Suspense fallback={<p role="status">{bt("내보내기 준비 중…", "Preparing export…")}</p>}>
+                  <ChapterExport session={session} disabled={scopeRejected || networkBusy || saving || storageFailed || draft.conflicted} />
+                </Suspense>
                 <button type="button" onClick={continueInEditor} className="mt-4 min-h-11 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent">Studio 마감·추가 열기</button>
               </section>
             ) : null}

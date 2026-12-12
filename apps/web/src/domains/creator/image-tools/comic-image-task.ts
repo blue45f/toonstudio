@@ -1,3 +1,4 @@
+import type { UserAiImageSourceListener } from "@/shared/ai/user-ai-transport";
 import type { StudioAiResolvedImageReference } from "../ai/studio-ai-reference-images";
 import type { StudioAiImageSize } from "../ai/studio-ai-client";
 import { studioPersonalImageRoutes } from "../ai/studio-ai-personal-image-route";
@@ -75,15 +76,15 @@ export async function runComicImage(input:ComicOptions, signal:AbortSignal) {
   for(const ref of request.references) await checkedComicImage(ref.dataUrl,signal);
   const client=await import("../ai/studio-ai-client");
   verify();
+  let context=studioImageAiProviderContext(settings);
+  const onImageSource:UserAiImageSourceListener=source=>{context=studioImageAiProviderContext(source);};
   const result=request.references.length
-    ? await client.generateImageWithRoleReferences(settings,request.references,request.prompt,{signal})
-    : await client.generateBackgroundImage(settings,request.prompt,{size:input.size,signal});
+    ? await client.generateImageWithRoleReferences(settings,request.references,request.prompt,{signal,onImageSource})
+    : await client.generateBackgroundImage(settings,request.prompt,{size:input.size,signal,onImageSource});
   verify();
   if (!result.ok) throw Error(result.error);
   const image=await checkedComicImage(result.data.dataUrl,signal);
   verify();
-  const context=studioImageAiProviderContext(settings);
-  const provenance:StudioPublishAiProvenance={action:request.action,provider:context.provider,transport:"byok",createdAt:new Date().toISOString(),
-    model:"model" in result.data && typeof result.data.model==="string"?result.data.model:context.model};
+  const provenance:StudioPublishAiProvenance={action:request.action,provider:context.provider,transport:"byok",createdAt:new Date().toISOString(),model:context.model};
   return {...image,provenance};
 }

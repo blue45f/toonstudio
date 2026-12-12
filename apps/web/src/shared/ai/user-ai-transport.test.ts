@@ -632,13 +632,14 @@ describe("managed cloud AI transport", () => {
       }), { status: 200, headers: { "content-type": "application/json" } }));
       vi.stubGlobal("fetch", fetchMock);
 
+      const onImageSource = vi.fn();
       await userAiLegacyJson("image", {
         model: "dall-e-3",
         prompt: "빗속 서울 골목",
         n: 1,
         size: "1024x1792",
         response_format: "b64_json",
-      });
+      }, undefined, onImageSource);
       const jsonBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
       expect(jsonBody.model).toBe(imageModel);
       expect(jsonBody.size).toBe("1024x1536");
@@ -649,7 +650,9 @@ describe("managed cloud AI transport", () => {
       form.append("prompt", "채색");
       form.append("size", "1792x1024");
       form.append("response_format", "b64_json");
-      await userAiLegacyForm(form);
+      await userAiLegacyForm(form, undefined, onImageSource);
+      const source = { baseUrl: "https://api.openai.com", imageModel };
+      expect(onImageSource.mock.calls).toEqual([[source], [source]]);
       const sentForm = fetchMock.mock.calls[1]?.[1]?.body as FormData;
       expect(sentForm.get("model")).toBe(imageModel);
       expect(sentForm.get("size")).toBe("1536x1024");

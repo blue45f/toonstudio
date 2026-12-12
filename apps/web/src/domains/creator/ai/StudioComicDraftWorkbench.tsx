@@ -10,6 +10,7 @@ import { planStudioComicDraft, type StudioComicDraftPlan } from "./studio-comic-
 import { parseStudioComicScript } from "./studio-comic-script-import";
 import { reviewStudioComicPanelDraft, STUDIO_COMIC_DRAFT_PANEL_LIMIT, StudioComicDraftReviewError, type StudioComicDraftApplyMode } from "./studio-comic-draft-review";
 import type { StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
+import type { ComicImageRecovery } from "./use-director-pending-image";
 import type { DirectorDraftPatch } from "./studio-director-draft-sync";
 
 type Session = StudioAiComicDirectorSessionDocument;
@@ -25,13 +26,14 @@ export interface StudioComicDraftWorkbenchProps {
   readonly onApply: (issued: Session, plan: StudioComicDraftPlan, mode: StudioComicDraftApplyMode) => boolean;
   readonly onComicUpdate?: (issued: Session, patch: DirectorDraftPatch) => boolean;
   readonly openImages?: boolean;
+  readonly imageRecovery?: ComicImageRecovery;
   readonly onApplyStory?: (issued: Session, storyText: string) => boolean;
   readonly prepareWorldContext?: (signal: AbortSignal) => Promise<string>;
   readonly plan?: typeof planStudioComicDraft;
 }
 
 /** 실제 compose의 원고·설정과 검토 후보. 완료된 응답을 늦게 바뀐 원고에 덮어쓰지 않는다. */
-export function StudioComicDraftWorkbench({ session, disabled, onChange, onApply, onApplyStory, onComicUpdate, openImages, prepareWorldContext, plan = planStudioComicDraft }: StudioComicDraftWorkbenchProps) {
+export function StudioComicDraftWorkbench({ session, disabled, onChange, onApply, onApplyStory, onComicUpdate, openImages, imageRecovery, prepareWorldContext, plan = planStudioComicDraft }: StudioComicDraftWorkbenchProps) {
   const bt = useBilingual("StudioComicDraftWorkbench");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export function StudioComicDraftWorkbench({ session, disabled, onChange, onApply
         {bt("만화 제작 도구", "Comic creation tools")}
       </button>
       {images!=="new" && <div hidden={images!=="open"} className="min-w-0"><Suspense fallback={<p role="status">{bt("도구 여는 중…","Opening tools…")}</p>}>
-        <ComicImages key={session.id} session={session} disabled={Boolean(busy||disabled)} onUpdate={onComicUpdate} onStory={onApplyStory}/>
+        <ComicImages key={session.id} recovery={imageRecovery} session={session} disabled={Boolean(busy||disabled)} onUpdate={onComicUpdate} onStory={onApplyStory}/>
       </Suspense></div>}
     </div>}
     <StudioComicScriptEditor session={session} disabled={disabled || busy} onChange={storyText => edit({ storyText })}

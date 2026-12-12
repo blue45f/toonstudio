@@ -10,11 +10,13 @@ import { useStudioPersonalImageRoute } from "../ai/studio-ai-personal-image-rout
 import type { StudioAiResolvedImageReference } from "../ai/studio-ai-reference-images";
 import { choices, roles, runComicImage, sizes } from "./comic-image-task";
 import { applicationCopy, checkedComicImage, readComicImage } from "./comic-image-io";
-import { changeHistory, historyScope, type ComicResult } from "./comic-image-history";
+import type { ComicImageRecovery, ComicImageReview } from "../ai/use-director-pending-image";
+import { COMIC_HISTORY_LIMIT, changeHistory, comicHistoryBackup, readComicHistoryBackup, historyScope, type ComicResult } from "./comic-image-history";
 import { appendComicPage, registerCast, reviewComicResult, type ComicUpdate } from "./comic-image-review";
 import { comicTools, groups, type ComicTool } from "./comic-tool-catalog";
 
 const Guide=lazyRetry(()=>import("./paper/ComicGuideEditor"),"ComicGuideEditor");
+const LocationPicker=lazyRetry(()=>import("./paper/ComicLocationPicker"),"ComicLocationPicker");
 const Panorama=lazyRetry(()=>import("./paper/PanoramaView"),"PanoramaView");
 const Paint=lazyRetry(()=>import("./paint/ComicPaintEditor"),"ComicPaintEditor");
 const Media=lazyRetry(()=>import("./ComicMedia"),"ComicMedia");
@@ -23,11 +25,11 @@ const button="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 ro
 const field="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-line bg-card px-3 py-2 text-sm text-fg";
 const primary=button+" bg-accent text-on-accent hover:opacity-90";
 const grid="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2";
-type Props={session:Session; disabled:boolean; onUpdate:ComicUpdate;onStory:(issued:Session,text:string)=>boolean};
+type Props={recovery?:ComicImageRecovery | undefined;session:Session; disabled:boolean; onUpdate:ComicUpdate;onStory:(issued:Session,text:string)=>boolean};
 const uid=()=>createSecureRandomUuid("결과 식별자를 만들 수 없습니다.");
 const errorText=(e:unknown)=>e instanceof Error?e.message:String(e);
 type ImageData = Pick<ComicResult,"dataUrl"|"width"|"height"|"provenance">;
-export default function StudioComicImageTools({session,disabled,onUpdate,onStory}:Props) {
+export default function StudioComicImageTools({session,disabled,onUpdate,onStory,recovery}:Props) {
   const bt=useBilingual("StudioComicImageTools");
   const [auth]=useState(captureStudioComicAuthScope);
   const sameAccount=useApp(state=>state.userId===auth.userId && state.authGeneration===auth.authGeneration && state.sessionToken===auth.sessionToken);
@@ -53,8 +55,13 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
   const [original,setOriginal]=useState("Auto");
   const [target,setTarget]=useState("한국어");
   const [history,setHistory]=useState<ComicResult[]>([]);
-  const [result,setResult]=useState<{item:ComicResult;issued:Session}|null>(null);
-  const [unsaved,setUnsaved]=useState(false);
+  const [savedResult,setResult]=useState<ComicImageReview|null>(null);
+  const [localPending,setLocalPending]=useState<ComicImageReview|null>(null);
+  const pending=recovery ? recovery.pending : localPending;
+  const preserve=recovery?.preserve ?? setLocalPending;
+  const unsaved=Boolean(pending);
+  const result=pending ?? savedResult;
+  const full=history.length>=COMIC_HISTORY_LIMIT;
   const [scene,setScene]=useState(0);
   const [edge,setEdge]=useState(1024);
   const [quality,setQuality]=useState(80);
@@ -83,11 +90,11 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
     return ()=>{alive.current=false;request.current?.abort();};
   },[key,auth,bt]);
   useEffect(()=>{
-    if (!unsaved)return;
+    if (!unsaved || recovery)return;
     const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
     window.addEventListener("beforeunload",warn);
     return ()=>window.removeEventListener("beforeunload",warn);
-  },[unsaved]);
+  },[unsaved,recovery]);
   function select(next:ComicTool){
     if (lock||tool===next)return;
     selectTool(next);setRefs([]);setGuide(undefined);setOption(choices(next.id)[0]??"");setToneAI(false);setPrompt("");setNotice("");setError("");
@@ -102,10 +109,10 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
     catch(e){if(alive.current&&current())setError(controller.signal.aborted?bt("작업을 취소했습니다.","Cancelled."):errorText(e));}
     finally {stop();request.current=null;if(alive.current)setBusy(false);}
   }
-  async function save(entry:ComicResult){
+  async function save(review:ComicImageReview){
     ++generation.current;
-    const list=await changeHistory(key,()=>alive.current&&current(),{add:entry});
-    if(alive.current&&current()){setHistory(list);setUnsaved(false);}
+    const list=await changeHistory(key,()=>alive.current&&current(),{add:review.item});
+    if(alive.current&&current()){setHistory(list);setResult(review);preserve(null);}
   }
   function create(work:(signal:AbortSignal)=>Promise<ImageData>,label=title){
     if(unsaved)return;
@@ -114,8 +121,9 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
       signal.throwIfAborted();
       if(!current()||!alive.current)return;
       const entry={...data,title:label,id:uid(),createdAt:new Date().toISOString()};
-      setResult({item:entry,issued:session});setUnsaved(true);
-      await save(entry);
+      const review={item:entry,issued:session};
+      preserve(review);
+      await save(review);
     });
   }
   function apply(issued:Session,prepare:()=>Parameters<ComicUpdate>[1]){
@@ -139,6 +147,30 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
       }
     });
   }
+  function restoreBackup(file: File | undefined) {
+    if (!file) return;
+    void execute(async signal => {
+      const images = await readComicHistoryBackup(file, signal);
+      const active = () => alive.current && current() && !signal.aborted;
+      if (!active() || !window.confirm(bt(
+        `이미지 ${images.length}개를 이 원고의 기록에 합칠까요? 기존 기록과 같은 항목은 건너뜁니다.`,
+        `Merge ${images.length} images into this draft's history? Identical entries will be skipped.`,
+      ))) return;
+      ++generation.current;
+      const list = await changeHistory(key, active, { restore: images });
+      if (active()) {
+        setHistory(list);
+        setNotice(bt("백업을 확인하고 이 기기의 기록에 합쳤습니다.", "Backup verified and merged into this device’s history."));
+      }
+    });
+  }
+  function exportBackup() {
+    void execute(async signal => {
+      const { downloadBlob } = await import("../export/studio-export");
+      signal.throwIfAborted();
+      if (alive.current && current()) downloadBlob(comicHistoryBackup(history), "comic-images.json");
+    });
+  }
   const sceneItem=session.scenes[scene];
   const input={toolId:id,source:source?.dataUrl??"",guide,prompt,style,size,option,density,rotation,tilt,zoom,sourceLanguage:original,targetLanguage:target,references:refs};
   const slider=(ko:string,en:string,value:number,set:(v:number)=>void,min:number,max:number,step=1)=>
@@ -155,6 +187,10 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
       {!visible.length&&<p role="status">{bt("검색 결과가 없습니다.","No matches.")}</p>}</div>
     <header className="flex flex-wrap items-center gap-2"><strong className="text-base">{title}</strong>
       {paint||guided?<StudioAiConnectionBadge kind="local"/>:null}{ai&&<StudioAiConnectionBadge configured={configured}/>}</header>
+    {full&&<p role="status" className="rounded-xl border border-line p-3">
+      {bt("기록 8칸을 모두 사용했습니다. 아래에서 보관할 이미지를 내려받고 기록을 한 개 삭제하면 다시 저장할 수 있습니다.",
+        "All 8 slots are in use. Download the images you want to keep and remove a history item to save again.")}
+    </p>}
     <Suspense fallback={<p role="status">{bt("도구 여는 중…","Opening…")}</p>}>
     {engine==="writing"?<>
       <Writing key={id} session={session} disabled={lock} onApply={onStory} initialPresetId={tool.instruction}/>
@@ -176,6 +212,7 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
         {source&&<div className="flex flex-wrap items-center gap-2"><img src={source.dataUrl} alt={bt("원본","Original")} className="h-16 w-16 rounded-lg object-contain"/>
           {source.width} × {source.height}<button type="button" className={button} disabled={lock} onClick={()=>setSource(null)}>{bt("원본 해제","Clear source")}</button></div>}
       </div>}
+      {id==="street-view-comic"&&<LocationPicker disabled={lock||unsaved} onSelect={file=>upload(file)}/>}
       {id==="street-view-comic"&&source&&<Panorama key={source.id} source={source.dataUrl} disabled={lock||unsaved}
         onCapture={url=>create(async signal=>({...await checkedComicImage(url,signal),provenance:source.provenance}),bt("파노라마 구도","Panorama crop"))}/>}
       {media&&(engine==="layers"||engine==="video"||engine==="inpaint")&&<Media key={id+source?.id} mode={engine} source={source} ownerId={auth.userId??"local"} projectId={session.id}
@@ -204,7 +241,7 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
           })}</div>
         </details>
         {!configured&&<a className={button} href="/settings/ai">{bt("이미지 AI 연결 설정","Connect image AI")}</a>}
-        <button type="button" disabled={unsaved||!configured||(guided&&!guide)||(needsSource&&!source)} className={primary} onClick={()=>create(signal=>runComicImage(input,signal))}>
+        <button type="button" disabled={full||unsaved||!configured||(guided&&!guide)||(needsSource&&!source)} className={primary} onClick={()=>create(signal=>runComicImage(input,signal))}>
           {bt("연결한 AI로 생성","Generate with connected AI")}</button>
       </fieldset>}
     </>}
@@ -217,8 +254,8 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
       <img src={item.dataUrl} className="max-h-80 w-full rounded-lg object-contain" alt={bt("검토할 결과","Preview")}/>
       <a href={item.dataUrl} download={item.title+"."+item.dataUrl.slice(11,item.dataUrl.indexOf(";"))} className={button}>{bt("이미지 다운로드","Download image")}</a>
       {unsaved?<><p role="alert">{bt("아직 저장되지 않았습니다. 다운로드하거나 저장을 다시 시도하세요.","Not saved yet. Download or retry.")}</p>
-        <div className={grid}><button type="button" disabled={lock} className={button} onClick={()=>void execute(()=>save(item))}>{bt("저장 재시도","Retry save")}</button>
-        <button type="button" disabled={lock} className={button} onClick={()=>{if(window.confirm(bt("미저장 결과를 버릴까요?","Discard unsaved output?"))){setUnsaved(false);setResult(null);}}}>{bt("미저장 결과 버리기","Discard unsaved result")}</button></div></>:
+        <div className={grid}><button type="button" disabled={lock} className={button} onClick={()=>void execute(()=>save(result))}>{bt("저장 재시도","Retry save")}</button>
+        <button type="button" disabled={lock} className={button} onClick={()=>{if(window.confirm(bt("미저장 결과를 버릴까요?","Discard unsaved output?"))){preserve(null);setResult(null);}}}>{bt("미저장 결과 버리기","Discard unsaved result")}</button></div></>:
         <fieldset disabled={lock} className="grid min-w-0 gap-2">
           <button type="button" className={button} onClick={()=>{setSource(item);setNotice(bt("결과를 편집 원본으로 선택했습니다.","Selected as source."));}}>{bt("다음 편집의 원본으로","Use for next edit")}</button>
           {session!==result.issued?<button type="button" className={button} onClick={()=>setResult({item,issued:session})}>{bt("원고 변경됨 · 현재 내용으로 재검토","Draft changed · Review again")}</button>:<div className={grid}>
@@ -231,8 +268,20 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
           </details>
         </fieldset>}
     </section>}
-    <div className="flex flex-wrap items-center justify-between gap-2"><strong>{bt("이 기기의 기록","On this device")} · {history.length}/8</strong>
+    <div className="flex flex-wrap items-center justify-between gap-2"><strong>{bt("이 기기의 기록","On this device")} · {history.length}/{COMIC_HISTORY_LIMIT}</strong>
       <button type="button" className={button} disabled={lock} onClick={()=>void execute(async()=>{++generation.current;setHistory(await changeHistory(key,current));})}>{bt("기록 새로고침","Reload history")}</button></div>
+    <details className="min-w-0 rounded-xl border border-line px-3">
+      <summary className="min-h-11 cursor-pointer py-3">{bt("기록 백업과 복원", "Back up or restore history")}</summary>
+      <p className="mb-2">{bt("저장된 이미지와 제작 출처가 파일에 포함됩니다. 다른 기기에서 이 파일을 불러오면 기존 기록과 합쳐집니다.",
+        "This file includes saved images and their credits. Import it on another device to merge histories.")}</p>
+      <div className="grid min-w-0 gap-2 pb-3">
+        <button type="button" className={button} disabled={lock || !history.length} onClick={exportBackup}>{bt("기록 파일 다운로드", "Download history file")}</button>
+        <label>{bt("기록 파일 불러오기", "Import history file")}
+          <input className={field+" max-w-full px-1"} type="file" accept=".json,application/json" disabled={lock}
+            onChange={e=>{restoreBackup(e.currentTarget.files?.[0]);e.currentTarget.value="";}}/>
+        </label>
+      </div>
+    </details>
     {history.map(r=><div className="flex min-w-0 flex-wrap gap-2" key={r.id}>
       <button className={button} type="button" disabled={lock||unsaved} onClick={()=>setResult({item:r,issued:session})}><img src={r.dataUrl} alt="" className="h-12 w-12 object-contain"/>{r.title}</button>
       <button className={button} type="button" disabled={lock} onClick={()=>{if(window.confirm(bt("이 기기에서 이 결과를 삭제할까요?","Remove this result from this device?")))void execute(async()=>{
