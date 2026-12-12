@@ -492,7 +492,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const latestHistoryLabel = binding.history.recentLabels[0] ?? null;
   const visibleFeedback = commitNotice ?? (latestHistoryLabel ? `최근 변경: ${latestHistoryLabel}` : null);
   const commitNoticeNode = visibleFeedback !== null ? (
-    <p role="status" title={visibleFeedback} data-testid="character-shaper-change-feedback" data-character-change-notice=""
+    <p role="status" title={visibleFeedback} data-testid="character-shaper-change-feedback" data-character-change-notice={commitNotice ? "now" : "recent"}
       className={cn(
         "pointer-events-none z-30 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold",
         layout === "desktop" ? "mx-3 mb-2 mt-1 shrink-0" : "min-w-0",

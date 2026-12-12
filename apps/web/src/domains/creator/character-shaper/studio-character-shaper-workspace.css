@@ -760,6 +760,17 @@ body:has(> [data-character-shaper="true"]:not([hidden])) :is(
 }
 /* 짧은 세로 화면은 버튼 높이를 보존하고 간격부터 줄여 첫 줄의 이름까지 보여 준다. */
 @media (orientation: portrait) and (max-height: 719px) {
+  /* 직전 변경은 실행 취소의 설명에 남긴다. 새 조작 결과와 경고는 알림 줄에 그대로 보인다. */
+  [data-character-phone-presets] [data-character-change-notice="recent"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-character-phone-presets]:has([data-character-change-notice="now"]) [data-character-slot-card] > span:first-child {
+    height: clamp(28px, 100cqh - 32px - var(--preset-offset, 0px), 96px);
+  }
   [data-character-shaper-layout="mobile"]:not([data-studio-3d-keyboard-open]) [data-character-shaper-sheet]:not([data-character-shaper-sheet="collapsed"]):has([data-character-phone-presets]) {
     min-height: clamp(176px, 100% - 248px, 206px);
   }

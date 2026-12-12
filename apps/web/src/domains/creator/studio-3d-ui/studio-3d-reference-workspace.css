@@ -257,6 +257,23 @@
   [data-studio-3d-reference][data-character-shaper-layout="mobile"] [data-character-shaper-camera-bar="true"] {
     padding-block: 1px;
   }
+  @container character-viewport (max-height: 120px) {
+    [data-character-shaper-layout="mobile"] .character-gesture-guide:not([data-brief]) {
+      padding: 1px 4px;
+      gap: 4px;
+    }
+    [data-character-shaper-layout="mobile"] .character-gesture-guide__title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    [data-character-shaper-layout="mobile"] .character-gesture-guide__chips .character-gesture-guide__chip {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+    }
+  }
   @container character-viewport (max-height: 175px) {
     [data-character-shaper-layout="mobile"] .character-gesture-guide[data-brief] { display: none; }
     [data-character-shaper-layout="mobile"] .character-gesture-guide:not([data-brief]) {
@@ -268,6 +285,18 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
+    [data-character-shaper-layout="mobile"] .character-gesture-guide__chips {
+      display: grid;
+      gap: 2px;
+    }
+    [data-character-shaper-layout="mobile"] .character-gesture-guide__chip {
+      padding: 0;
+      border: 0;
+      gap: 3px;
+      line-height: 15px;
+      background: transparent;
+    }
+    [data-character-shaper-layout="mobile"] .character-gesture-guide__confirm { padding-inline: 8px; }
     [data-character-shaper-layout="mobile"] [data-character-shaper-viewport] > [data-character-shaper-hud="true"] {
       position: absolute;
       grid-area: 1 / 1 / -1 / -1;
