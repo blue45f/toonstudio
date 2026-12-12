@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowUp, Eye, EyeOff, Folder, Layers, Wand2 } from "lucide-react";
-import { lazy, Suspense, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 
 import type { LayeredDrawingStage } from "@toonstudio/contracts/layered-stage-pipeline";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import { StudioDetailSection } from "../components/StudioDetailSection";
@@ -14,7 +15,10 @@ import { MOOD_LIGHTING_PALETTES, type MoodLightingId, type WorkbenchLayer } from
 import { canMoveWorkbenchLayer, layerDepth } from "./layered-stage-layer-tree";
 
 export type RegionGenerationMode = "lineart" | "coloring" | "lineart-and-coloring" | "background";
-const DescriptionHandoff = lazy(() => import("./LayeredStageDescriptionHandoff"));
+const DescriptionHandoff = lazyRetry(
+  () => import("./LayeredStageDescriptionHandoff"),
+  "LayeredStageDescriptionHandoff",
+);
 const SCENE_INSTRUCTION_LIMIT = 1400;
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 

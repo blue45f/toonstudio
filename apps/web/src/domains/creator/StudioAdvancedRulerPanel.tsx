@@ -12,7 +12,7 @@ import {
   Target,
   Trash2,
 } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 
 import {
   STUDIO_ADVANCED_RULER_MAX_COUNT,
@@ -37,21 +37,27 @@ import {
   StudioSliderRow,
 } from "./studio-panel-ui";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
 import type { SpecialRulerKind } from "./ruler/studio-figure-ellipse-ruler";
 import type { DrawEl } from "./studio-element-model";
 import type { LucideIcon } from "lucide-react";
 import type { ReactElement } from "react";
 
-const StudioVectorSurgeryInteractiveSection = lazy(() =>
-  import("./vector/StudioVectorSurgeryInteractiveSection").then((m) => ({
-    default: m.StudioVectorSurgeryInteractiveSection,
-  })),
+const StudioVectorSurgeryInteractiveSection = lazyRetry(
+  () =>
+    import("./vector/StudioVectorSurgeryInteractiveSection").then((m) => ({
+      default: m.StudioVectorSurgeryInteractiveSection,
+    })),
+  "StudioVectorSurgeryInteractiveSection",
 );
 
-const LazyMangaRulersEffectLinesPanel = lazy(() =>
-  import("./rulers-pro/StudioMangaRulersEffectLinesPanel").then((m) => ({
-    default: m.StudioMangaRulersEffectLinesPanel,
-  })),
+const LazyMangaRulersEffectLinesPanel = lazyRetry(
+  () =>
+    import("./rulers-pro/StudioMangaRulersEffectLinesPanel").then((m) => ({
+      default: m.StudioMangaRulersEffectLinesPanel,
+    })),
+  "StudioMangaRulersEffectLinesPanel",
 );
 
 const RULER_KIND_LABELS: Record<StudioAdvancedRuler["type"], string> = {
