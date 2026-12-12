@@ -27,6 +27,16 @@ import type {
   WasmStoryGraphEdgeInput,
 } from "./studio-wasm64-kernel-bridge";
 import {
+  StudioBrowserNpuAccelerator,
+  type StudioNpuBackendTier,
+  type StudioRuntimeHardwareProbeEnv,
+} from "../sab-npu-pipeline/studio-browser-npu-accelerator";
+import {
+  StudioZeroCopyTransportChannel,
+  type StudioTransportMode,
+  type StudioZeroCopyTransportOptions,
+} from "../sab-npu-pipeline/studio-sab-atomic-ring-buffer";
+import {
   STUDIO_WASM64_WORKER_PROTOCOL_VERSION,
   type StudioWasm64WorkerLane,
   type StudioWasm64WorkerRequestMessage,
@@ -682,6 +692,8 @@ export function projectDeterministicStoryEmbedding(
 }
 
 let sharedBrowserCoordinator: StudioWasm64WorkerCoordinator | null = null;
+let sharedZeroCopyTransport: StudioZeroCopyTransportChannel | null = null;
+let sharedNpuAcceleratorPromise: Promise<StudioBrowserNpuAccelerator> | null = null;
 
 export function getSharedStudioWasm64WorkerCoordinator(): StudioWasm64WorkerCoordinator {
   if (!sharedBrowserCoordinator) {
@@ -695,3 +707,23 @@ export function configureSharedStudioWasm64WorkerCoordinatorForRuntime(
 ): void {
   sharedBrowserCoordinator = coordinator;
 }
+
+export function getSharedStudioZeroCopyTransport(
+  options?: StudioZeroCopyTransportOptions,
+): StudioZeroCopyTransportChannel {
+  if (!sharedZeroCopyTransport) {
+    sharedZeroCopyTransport = new StudioZeroCopyTransportChannel(options);
+  }
+  return sharedZeroCopyTransport;
+}
+
+export function getSharedStudioNpuAccelerator(
+  env?: StudioRuntimeHardwareProbeEnv,
+): Promise<StudioBrowserNpuAccelerator> {
+  if (!sharedNpuAcceleratorPromise) {
+    sharedNpuAcceleratorPromise = StudioBrowserNpuAccelerator.create(env);
+  }
+  return sharedNpuAcceleratorPromise;
+}
+
+export type { StudioNpuBackendTier, StudioTransportMode };
