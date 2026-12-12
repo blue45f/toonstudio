@@ -73,6 +73,27 @@ function CutArrangement({ page }: { readonly page: StudioExportPageFact }) {
   return <path data-export-cuts={page.cutBounds.length} d={path} fill="currentColor" fillOpacity=".34" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
 }
 
+/** 화면 안에 맞춘 전체 길이와 컷 간격을 읽기 좋은 폭 사이를 전환한다. */
+function CutPreview({ page }: { readonly page: StudioExportPageFact }) {
+  const bt = useBilingual("StudioExportPanel");
+  const [wide, setWide] = useState(false);
+  const action = wide ? bt("한 페이지 전체 보기", "Fit whole page") : bt("가로 폭에 맞추기", "Fit to width");
+  return (
+    <section className="studio-cut-layout-scroll" aria-label={bt("컷 배치 확대", "Enlarged panel layout")}>
+      <button type="button" data-fit={wide ? "width" : "page"} onClick={(event) => {
+        const frame = event.currentTarget.parentElement;
+        if (frame) frame.scrollTop = 0;
+        setWide((current) => !current);
+      }}>
+        <span>{action}</span>
+        <svg viewBox={`0 0 ${page.width} ${page.height}`} aria-hidden="true">
+          <CutArrangement page={page} />
+        </svg>
+      </button>
+    </section>
+  );
+}
+
 /** 현재 내보내기 설정의 페이지 정보만 사용한다. 새 스냅샷을 불러오거나 저장하지 않는다. */
 export function StudioExportPageMap({ actual, format }: {
   readonly actual: StudioExportActualScopeSummary;
@@ -114,11 +135,7 @@ export function StudioExportPageMap({ actual, format }: {
               <ChevronDown size={16} aria-hidden="true" />
             </summary>
             <p>{bt("저장한 원고에서 보이는 컷의 위치와 크기만 표시합니다.", "Only the positions and sizes of visible panels in the saved page are shown.")}</p>
-            <section className="studio-cut-layout-scroll" tabIndex={0} aria-label={bt("컷 배치 확대", "Enlarged panel layout")}>
-              <svg viewBox={`0 0 ${active.width} ${active.height}`} aria-hidden="true">
-                <CutArrangement page={active} />
-              </svg>
-            </section>
+            <CutPreview page={active} />
           </details>
         ) : null}
       </figcaption>

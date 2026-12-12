@@ -204,6 +204,15 @@ describe("StudioExportPanel", () => {
     expect(preview.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 720 1280");
     expect(preview.querySelector("path")?.getAttribute("d")).toBe("M16 16h680v640h-680Z");
     expect(preview.innerHTML).not.toContain("opening-cut");
+    const fit = screen.getByRole("button", { name: "가로 폭에 맞추기" });
+    expect(fit.getAttribute("data-fit")).toBe("page");
+    fireEvent.click(fit);
+    expect(screen.getByRole("button", { name: "한 페이지 전체 보기" })).toBe(fit);
+    expect(fit.getAttribute("data-fit")).toBe("width");
+    preview.scrollTop = 96;
+    fireEvent.click(fit);
+    expect(preview.scrollTop).toBe(0);
+    expect(fit.getAttribute("data-fit")).toBe("page");
     fireEvent.click(screen.getByRole("button", { name: "2페이지 규격 확인" }));
     expect(screen.queryByRole("region", { name: "컷 배치 확대" })).toBeNull();
     expect(diagram.textContent).toContain("720 × 1600 px");
