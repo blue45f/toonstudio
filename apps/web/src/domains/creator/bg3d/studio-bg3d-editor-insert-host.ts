@@ -3,6 +3,7 @@
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
+import type { StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
 import { assertStudioSixPassActorCoverage } from "./studio-bg3d-six-pass-cast";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
@@ -192,6 +193,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
     setIsCapturing(true);
     let insertPhase:
       | "lt"
+      | "character-capture"
       | "magic-object-id"
       | "magic-png"
       | "lt-encode"
@@ -254,6 +256,11 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         setError(SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE);
         return;
       }
+      const linkedColorCapture = !ltSettingsSnapshot.sixPassLt && rasterAuthority.captureElementIds.length > 0;
+      // 선화 추출을 꺼도 컬러 원고에는 번들 캐릭터의 기본 외곽선을 남긴다.
+      const manuscriptCastInk = linkedColorCapture && sharedCharacters.some(
+        (actor: StudioShared3dCharacterSource) => actor.scene.model.source === "bundled" && rasterAuthority.captureElementIds.includes(actor.elementId),
+      );
       const captureFrameCameraSettings =
         resolveStudioBg3dCaptureFrameCameraSettings(
           adapted.document.camera,
@@ -278,14 +285,25 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         includeDepth: Boolean(ltSettingsSnapshot.sixPassLt) || studioBg3dLineNeedsDepth(ltSettingsSnapshot.line) || studioBg3dToneNeedsDepth(ltSettingsSnapshot.tone),
         ...(ltSettingsSnapshot.sixPassLt ? { includeSixPass: true } : {}),
         ...(pinnedCut ? { measureFrozenCast: true } : {}),
+        ...(manuscriptCastInk ? { manuscriptCastInk: true } : {}),
         ...(captureAdapter.normalProfile && ltSettingsSnapshot.line.depthEnabled && !ltSettingsSnapshot.line.depthOutlineOnly
           ? { includeNormals: true } : {}),
       }, { signal: insertController.signal, timeoutMs: 30_000, expectedEnvironmentFingerprint })
-        .catch((err) => recoverStudioBg3dCaptureOrRethrow(err, {
-          viewportHost: viewportHostRef.current, width: captureSize.width, height: captureSize.height,
-          background: captureBackgroundRequest, aborted: insertController.signal.aborted,
-          sixPassLocked: Boolean(pinnedCut || ltSettingsSnapshot.sixPassLt || ltSettingsSnapshot.line.distanceWidth || studioBg3dToneNeedsDepth(ltSettingsSnapshot.tone)), effectsLocked: hasStudioBg3dRenderEffects(adapted.document.render.effects), objectScopeLocked: adapted.document.output.objectScope != null, sectionLocked: adapted.document.render.sectionPlanes?.some((plane: import("../contracts/studio-bg3d-section-planes").StudioBg3dSectionPlane) => plane.enabled),
-        }))
+        .catch((error: unknown) => {
+          // 대체 화면은 연결 인물이 그려졌다는 보장이 없어 원고의 인물 레이어를 대체할 수 없다.
+          if (linkedColorCapture) {
+            insertPhase = "character-capture";
+            throw error;
+          }
+          return recoverStudioBg3dCaptureOrRethrow(error, {
+            viewportHost: viewportHostRef.current, width: captureSize.width, height: captureSize.height,
+            background: captureBackgroundRequest, aborted: insertController.signal.aborted,
+            sixPassLocked: Boolean(pinnedCut || ltSettingsSnapshot.sixPassLt || ltSettingsSnapshot.line.distanceWidth || studioBg3dToneNeedsDepth(ltSettingsSnapshot.tone)),
+            effectsLocked: hasStudioBg3dRenderEffects(adapted.document.render.effects),
+            objectScopeLocked: adapted.document.output.objectScope != null,
+            sectionLocked: adapted.document.render.sectionPlanes?.some((plane: import("../contracts/studio-bg3d-section-planes").StudioBg3dSectionPlane) => plane.enabled),
+          });
+        })
         // 성공·실패·취소 어느 쪽이든 라이브 카메라를 원래 view 창으로 되돌린다(멱등).
         .finally(releaseCaptureFrameViewOffset);
       if (!isInsertCurrent() || captureAdapterIsStale()) return;

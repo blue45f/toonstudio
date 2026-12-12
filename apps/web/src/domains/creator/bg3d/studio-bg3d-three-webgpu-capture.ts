@@ -8,6 +8,7 @@ import { beginStudioBg3dBillboardCapture } from "./studio-bg3d-billboard";
 import { assertStudioBg3dTiledSceneAdmission } from "./studio-bg3d-tiled-scene-admission";
 import { createStudioBg3dTiledCameraSession } from "./studio-bg3d-tiled-session";
 import { assertStudioBg3dMaterialCapture } from "./studio-bg3d-material-capture-policy";
+import { renderStudioBg3dManuscriptColor } from "./studio-bg3d-manuscript-ink";
 import { beginStudioMToonRasterScope } from "../mesh-materials/studio-mtoon-raster-scope";
 /**
  * Three/WebGPU implementation of the renderer-neutral Studio 3D capture contract.
@@ -89,6 +90,8 @@ export const STUDIO_BG3D_THREE_WEBGPU_CAPTURE_IMPLEMENTATION_V6 =
   "studio-three-webgpu-capture-adapter-v6-alpha-billboard-scope";
 export const STUDIO_BG3D_THREE_WEBGPU_CAPTURE_IMPLEMENTATION_V7 =
   "studio-three-webgpu-capture-adapter-v7-alpha-scope-section-guard";
+export const STUDIO_BG3D_THREE_WEBGPU_CAPTURE_IMPLEMENTATION =
+  "studio-three-webgpu-capture-adapter-v8-manuscript-ink";
 
 export interface CreateStudioBg3dThreeWebGpuCaptureAdapterInput {
   readonly renderer: WebGPURenderer;
@@ -352,7 +355,7 @@ function submitColorCapture(input: {
       request.background.alpha === 0 ? 0x000000 : new THREE.Color(request.background.color).getHex(),
       request.background.alpha,
     );
-    renderer.render(scene, camera);
+    renderStudioBg3dManuscriptColor(renderer, scene, camera, request);
 
     renderer.setRenderTarget(outputTarget);
     renderer.setClearColor(0x000000, 0);
@@ -560,7 +563,7 @@ export function createStudioBg3dThreeWebGpuCaptureAdapter(
     backend: "three-webgpu" as const,
     engineId: "three" as const,
     engineVersion: String(THREE.REVISION).toLowerCase(),
-    implementationRevision: STUDIO_BG3D_THREE_WEBGPU_CAPTURE_IMPLEMENTATION_V7,
+    implementationRevision: STUDIO_BG3D_THREE_WEBGPU_CAPTURE_IMPLEMENTATION,
     normalProfile: STUDIO_BG3D_CAPTURE_NORMAL_PROFILE_V1,
     graphicsApi: "webgpu" as const,
     profileId: STUDIO_BG3D_CAPTURE_PROFILE_RGBA8_DEPTH_V1,

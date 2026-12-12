@@ -6,6 +6,7 @@ import { beginStudioBg3dBillboardCapture } from "./studio-bg3d-billboard";
 import { assertStudioBg3dTiledSceneAdmission } from "./studio-bg3d-tiled-scene-admission";
 import { createStudioBg3dTiledCameraSession } from "./studio-bg3d-tiled-session";
 import { assertStudioBg3dMaterialCapture } from "./studio-bg3d-material-capture-policy";
+import { renderStudioBg3dManuscriptColor } from "./studio-bg3d-manuscript-ink";
 import { beginStudioMToonRasterScope } from "../mesh-materials/studio-mtoon-raster-scope";
 /** Three/WebGL implementation of the renderer-neutral Studio 3D capture contract. */
 
@@ -153,7 +154,7 @@ async function captureStudioBg3dThreeWebglColor(input: {
         // drafts that commit around this call cannot make the raster disagree with its document.
         scene.background = suppressSceneBackground ? null : capturedSceneBackground;
         scene.backgroundRotation.copy(capturedSceneBackgroundRotation);
-        renderer.render(scene, camera);
+        renderStudioBg3dManuscriptColor(renderer, scene, camera, request);
 
         // Rendering to a normal WebGLRenderTarget deliberately bypasses Three's final canvas output
         // transform. The output pass first restores straight linear RGB, then recreates tone mapping
@@ -341,8 +342,8 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
     engineId: "three" as const,
     engineVersion: String(THREE.REVISION).toLowerCase(),
     implementationRevision: renderer.extensions?.has("EXT_color_buffer_float")
-      ? "studio-three-webgl-capture-adapter-v10-hdr-alpha-scope-sections-effects"
-      : "studio-three-webgl-capture-adapter-v10-ldr-alpha-scope-sections-effects",
+      ? "studio-three-webgl-capture-adapter-v11-hdr-manuscript-ink"
+      : "studio-three-webgl-capture-adapter-v11-ldr-manuscript-ink",
     normalProfile: STUDIO_BG3D_CAPTURE_NORMAL_PROFILE_V1,
     ...(!renderer.capabilities?.reversedDepthBuffer && !renderer.capabilities?.logarithmicDepthBuffer
       ? { sixPassProfile: STUDIO_BG3D_CAPTURE_SIX_PASS_PROFILE_V1 } as const : {}),

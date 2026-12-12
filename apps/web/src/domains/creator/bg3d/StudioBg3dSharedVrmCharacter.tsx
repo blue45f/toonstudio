@@ -2,6 +2,7 @@ import { useThree } from "@react-three/fiber";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { registerStudioBg3dManuscriptActor } from "./studio-bg3d-manuscript-ink";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { studioShared3dCharacterWorldTransform } from "../studio-shared-3d-scene-bridge";
 import { disposeStudioVrmAsset } from "../vrm/studio-vrm-asset-runtime";
@@ -412,6 +413,11 @@ export default function StudioBg3dSharedVrmCharacter({
     if (!asset || ready?.identityKey !== appearanceIdentityKey) return;
     reportCurrentGrounding(resolveCurrentAppearanceGrounding(ready.contact, source, threeScene));
   }, [appearanceIdentityKey, asset, source, surfaceRevision, threeScene]);
+
+  useLayoutEffect(() => {
+    if (!asset || paintStatus !== "ready") return;
+    return registerStudioBg3dManuscriptActor(asset.vrm, source.scene.model.source);
+  }, [asset, paintStatus, source.scene.model.source]);
 
   if (!asset || paintStatus !== "ready") return null;
   const { vrm } = asset;
