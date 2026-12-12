@@ -89,7 +89,7 @@ const FREE_IMAGE_REFERENCE_ROLE_TEXT: Record<StudioAiResolvedImageReference["rol
 };
 
 function promptLimitError(): { ok: false; code: "invalid_input"; error: string } {
-  return { ok: false, code: "invalid_input", error: "이미지 설명이 무료 모델의 2,000자 한도를 넘었어요. 설명이나 참조를 줄인 뒤 다시 시도해 주세요. 원문은 그대로 보존했어요." };
+  return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.freeImagePromptTooLong", "이미지 설명이 무료 모델의 2,000자 한도를 넘었어요. 설명이나 참조를 줄인 뒤 다시 시도해 주세요. 원문은 그대로 보존했어요.") };
 }
 
 function freeImageReferenceLegend(references: readonly StudioAiResolvedImageReference[], preserveLabels = false): string {
@@ -147,7 +147,7 @@ export async function generateFreeServerReferenceImage(
 ): Promise<StudioAiResult<{ dataUrl: string; width: number; height: number; model: string; referenceCount: number }>> {
   const trimmed = prompt.trim();
   if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.backgroundPromptRequired", "배경 프롬프트를 입력하세요.") };
-  if (opts.requireAllReferences && references.length > opts.maxReferences) return { ok: false, code: "invalid_input", error: "선택한 참조가 이미지 모델의 한도를 넘었어요. 참조를 줄인 뒤 다시 시도해 주세요." };
+  if (opts.requireAllReferences && references.length > opts.maxReferences) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.freeImageTooManyReferences", "선택한 참조가 이미지 모델의 한도를 넘었어요. 참조를 줄인 뒤 다시 시도해 주세요.") };
   const usable: StudioAiResolvedImageReference[] = [];
   const payloads: StudioServerFreeImageReference[] = [];
   for (const reference of references.slice(0, Math.max(0, opts.maxReferences))) {
