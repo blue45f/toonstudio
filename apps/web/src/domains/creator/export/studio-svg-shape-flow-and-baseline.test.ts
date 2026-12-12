@@ -131,7 +131,7 @@ describe("01 SVG 조판·도형 참조 정합성 잠금", () => {
     expect(readShapeFlowOutline(hydrated)?.length).toBeGreaterThanOrEqual(8);
   });
 
-  it("칼 분할(knife)로 닫힌 도형이 열린 조각으로 갈라질 때 텍스트가 고아 상태로 무너지지 않고 분할 직전 줄바꿈·좌표로 비파괴 고정된다", () => {
+  it("칼 분할(knife)로 닫힌 도형이 갈라질 때 텍스트가 고아 상태로 무너지지 않고 남은 닫힌 조각에 재결합된다", () => {
     const rect: DrawEl = {
       id: "rect-cut",
       type: "draw",
@@ -166,9 +166,11 @@ describe("01 SVG 조판·도형 참조 정합성 잠금", () => {
     const reconciled: El[] = applyVectorSurgeryCommitPatchToElements([rect, text], patch);
     const bakedText = reconciled.find((el): el is TextEl => el.type === "text")!;
 
-    expect(bakedText.flowShapeId).toBeUndefined();
-    expect(bakedText.x).toBe(90);
-    expect(bakedText.y).toBe(110);
-    expect(bakedText.text.split("\n").length).toBeGreaterThanOrEqual(2);
+    const replacement = reconciled.find((el) => el.id === bakedText.flowShapeId);
+    expect(bakedText.flowShapeId).toMatch(/^rect-cut:knife-/);
+    expect(replacement?.type).toBe("draw");
+    expect(listTextFlowShapes(reconciled).some((shape) => shape.id === bakedText.flowShapeId)).toBe(true);
+    const hydrated = textWithShapeFlow(bakedText, reconciled);
+    expect(readShapeFlowOutline(hydrated)?.length).toBeGreaterThanOrEqual(8);
   });
 });
