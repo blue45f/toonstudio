@@ -65,6 +65,7 @@ const PRODUCER_FILES = [
   "./studio-3d-generation-client.ts",
   "./studio-ai-free-image.ts",
   "./studio-ai-free-image-colorize.ts",
+  "./studio-ai-optional-codec.ts",
 ] as const;
 
 /** 영속 저장되는 코드 참조 — lastError에 키 자체를 저장하는 지점 (T2). */
@@ -92,9 +93,9 @@ function collectCalls(): Array<{ key: string; fallback: string; file: string }> 
 }
 
 describe("studio.aiError 사전 (T1~T3 등록 모듈)", () => {
-  it("ko/en 키 집합이 일치하고 추가된 두 오류를 포함해 132키다", () => {
+  it("ko/en 키 집합이 일치하고 무료 이미지 한도 오류를 포함해 134키다", () => {
     expect(Object.keys(DICTS.en).sort()).toEqual(AI_ERROR_KEYS);
-    expect(AI_ERROR_KEYS).toHaveLength(132);
+    expect(AI_ERROR_KEYS).toHaveLength(134);
     expect(AI_ERROR_KEYS.every((key) => key.startsWith("studio.aiError."))).toBe(true);
     expect(DICTS.ko).toMatchObject({
       "studio.aiError.client.colorizeReferenceInvalid": "채색 지시의 색상 조건이 손상됐어요. 배색을 초기화하고 다시 적용해 주세요.",
@@ -114,9 +115,9 @@ describe("studio.aiError 사전 (T1~T3 등록 모듈)", () => {
     }
   });
 
-  it("네임스페이스 구간이 트랜치 파일과 대응한다 (client 43·reference 13·wizard 2·server 15·fal 22·personal 18·threed 19)", () => {
+  it("네임스페이스 구간이 트랜치 파일과 대응한다 (client 45·reference 13·wizard 2·server 15·fal 22·personal 18·threed 19)", () => {
     const count = (prefix: string) => AI_ERROR_KEYS.filter((key) => key.startsWith(prefix)).length;
-    expect(count("studio.aiError.client.")).toBe(43);
+    expect(count("studio.aiError.client.")).toBe(45);
     expect(count("studio.aiError.reference.")).toBe(13);
     expect(count("studio.aiError.wizard.")).toBe(2);
     expect(count("studio.aiError.server.")).toBe(15);
