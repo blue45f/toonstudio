@@ -28,6 +28,7 @@ import {
   toStudioTextBoxStyleElementPatch,
 } from "./lettering/studio-text-box-style";
 import { copyTextCharacterStyle, peekTextCharacterStyle } from "./lettering/studio-text-style-clipboard";
+import { getTextShapeFlowState, type TextFlowShapeOption } from "./lettering/studio-text-shape-flow";
 import { StudioGlyphOffsetControls } from "./lettering/StudioGlyphOffsetControls";
 import { StudioTextShapeFlowSelect } from "./lettering/StudioTextShapeFlowSelect";
 import { StudioTextRangeFormatControls } from "./lettering/StudioTextRangeFormatControls";
@@ -51,7 +52,7 @@ import { useT } from "@/shared/lib/i18n";
 interface StudioInspectorTypographySectionProps {
   selected: TextEl | BubbleEl;
   patchEl: (id: string, patch: Partial<El>) => void;
-  flowShapes?: readonly { id: string; label: string }[];
+  flowShapes?: readonly TextFlowShapeOption[];
   recentColors?: readonly string[];
   documentColors?: readonly string[];
   onEnsureRecentColorsLoaded?: () => void;
@@ -90,6 +91,7 @@ export function StudioInspectorTypographySection({
   const isBold = fsVal.includes("bold");
   const isItalic = fsVal.includes("italic");
   const text = selected.type === "text" ? selected : null;
+  const shapeFlowLinked = text !== null && getTextShapeFlowState(text, flowShapes).linked;
   const textBoxStyle = readStudioTextBoxStyleFromElement(selected);
   const lastStrokeRef = useRef({
     color: text?.stroke || "#ffffff",
@@ -641,7 +643,7 @@ export function StudioInspectorTypographySection({
             <input
               type="checkbox"
               checked={text.flowInsideCircle === true}
-              disabled={text.vertical === true}
+              disabled={text.vertical === true || shapeFlowLinked}
               aria-label="원 안에 글자 흘리기"
               data-testid="text-flow-in-circle"
               onChange={(event) => patchEl(text.id, { flowInsideCircle: event.target.checked } as Partial<El>)}
@@ -656,6 +658,7 @@ export function StudioInspectorTypographySection({
                 max={Math.max(text.width * 2, text.fontSize + 8)}
                 aria-label={text.flowInsideTriangle ? "삼각형 높이" : "타원 높이"}
                 value={text.flowEllipseHeight ?? text.width}
+                disabled={shapeFlowLinked}
                 className="h-11 w-28 accent-accent"
                 onChange={(event) => {
                   const next = Number(event.target.value);
@@ -671,7 +674,7 @@ export function StudioInspectorTypographySection({
             <input
               type="checkbox"
               checked={text.flowInsideTriangle === true}
-              disabled={text.vertical === true}
+              disabled={text.vertical === true || shapeFlowLinked}
               aria-label="삼각형 안에 글자 흘리기"
               data-testid="text-flow-in-triangle"
               onChange={(event) => patchEl(text.id, { flowInsideTriangle: event.target.checked } as Partial<El>)}
@@ -683,6 +686,7 @@ export function StudioInspectorTypographySection({
             <input
               type="checkbox"
               checked={text.wrapInBox === true}
+              disabled={shapeFlowLinked}
               aria-label="상자 안에서 줄바꿈"
               data-testid="text-wrap-in-box"
               onChange={(event) => patchEl(text.id, { wrapInBox: event.target.checked } as Partial<El>)}

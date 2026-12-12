@@ -332,7 +332,7 @@ describe("StudioKonvaTextNode", () => {
     { rubySpans: [{ start: 0, end: 1, ruby: "대" }] },
   ])("현재 조판과 충돌하면 도형 선택을 잠그고 기존 연결을 기억한다 (%j)", (overrides) => {
     const patchEl = vi.fn();
-    const flowShapes = [{ id: "rect", label: "사각형" }];
+    const flowShapes = [{ id: "rect", kind: "rect", number: 1 }] as const;
     const body = textElement({ flowShapeId: "rect" });
     const view = render(<StudioTextShapeFlowSelect text={{ ...body, ...overrides }} flowShapes={flowShapes} patchEl={patchEl} />);
     const select = screen.getByTestId<HTMLSelectElement>("text-flow-in-shape");

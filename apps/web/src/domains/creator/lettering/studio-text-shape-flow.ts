@@ -1,4 +1,6 @@
 import { wrapTextInCircle, wrapTextInTriangle } from "./studio-text-ellipse-flow";
+import { readDialogueRubySpans } from "./studio-dialogue-ruby-layout";
+import { isFlatTextPath, normalizeTextPath } from "./studio-text-path";
 import { closedShapeOutlinePoints } from "../vector/studio-stroke-knife";
 import type { VectorSurgeryCommitPatch } from "../vector/studio-vector-surgery-pointer-session";
 import type { DrawEl, El, TextEl } from "../studio-element-model";
@@ -6,14 +8,11 @@ import { layoutTextInShape, outlineBounds } from "./studio-text-shape-layout";
 
 export { interiorSpansAtY, layoutTextInShape, type ShapeFlowLayout, type ShapeFlowLine } from "./studio-text-shape-layout";
 
-const SHAPE_LABELS: Record<string, string> = {
-  rect: "사각형",
-  ellipse: "타원",
-  triangle: "삼각형",
-  polygon: "다각형",
-  star: "별",
-  freehand: "닫힌 윤곽",
-};
+export interface TextFlowShapeOption {
+  readonly id: string;
+  readonly kind: NonNullable<DrawEl["kind"]>;
+  readonly number: number;
+}
 
 const paintOutlines = new WeakMap<object, readonly number[]>();
 
@@ -39,19 +38,25 @@ function outlineOf(element: El): readonly number[] | null {
 }
 
 /** 닫힌 도형만 고른다. 선과 화살표는 글자가 들어갈 면이 없다. */
-export function listTextFlowShapes(elements: readonly El[]): { id: string; label: string }[] {
-  const shapes: { id: string; label: string }[] = [];
-  const counts = new Map<string, number>();
+export function listTextFlowShapes(elements: readonly El[]): TextFlowShapeOption[] {
+  const shapes: TextFlowShapeOption[] = [];
+  const counts = new Map<TextFlowShapeOption["kind"], number>();
   for (const element of elements) {
-    const outline = outlineOf(element);
-    if (!outline) continue;
-    const kind = element.type === "draw" ? (element.kind ?? "freehand") : undefined;
-    const base = SHAPE_LABELS[kind ?? ""] ?? "도형";
-    const next = (counts.get(base) ?? 0) + 1;
-    counts.set(base, next);
-    shapes.push({ id: element.id, label: `${base} ${next}` });
+    if (element.type !== "draw" || !outlineOf(element)) continue;
+    const kind = element.kind ?? "freehand";
+    const number = (counts.get(kind) ?? 0) + 1;
+    counts.set(kind, number);
+    shapes.push({ id: element.id, kind, number });
   }
   return shapes;
+}
+
+export function getTextShapeFlowState(text: TextEl, flowShapes: readonly TextFlowShapeOption[]) {
+  const unavailable = text.vertical === true || Boolean(readDialogueRubySpans(text.rubySpans))
+    || Boolean(text.textPath && !isFlatTextPath(normalizeTextPath(text.textPath)));
+  const hasShape = Boolean(text.flowShapeId);
+  const missing = hasShape && !flowShapes.some((shape) => shape.id === text.flowShapeId);
+  return { unavailable, missing, linked: hasShape && !missing && !unavailable };
 }
 
 /** 그리기·SVG 직렬화 직전에만 도형 테두리를 붙인다. 문서에는 도형 id만 남긴다. */
