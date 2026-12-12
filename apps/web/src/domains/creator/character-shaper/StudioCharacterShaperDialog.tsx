@@ -9,7 +9,7 @@
  * `h.closeButtonRef`), exactly as in `StudioVrmPoserDialog`.
  */
 import { Maximize2, Minimize2, PanelRightClose, PanelRightOpen, Upload, UserRound, X } from "lucide-react";
-import { useEffect, useId, useReducer, useRef, useState } from "react";
+import { memo, useEffect, useId, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useModalBackgroundInert } from "@/shared/lib/use-modal-background-inert";
@@ -73,7 +73,7 @@ import { ModalStatusSlot } from "@/shared/components/modal-status-slot";
 type MobileSheetTab = "shelf" | "inspector" | "view";
 
 const COMMIT_NOTICE_MS = 4000;
-
+const CharacterViewport = memo(StudioVrmPoserViewport);
 const DIALOG_ROOT_CLASS = cn(
   "fixed inset-0 z-[80] isolate overflow-hidden overscroll-none bg-scrim/85 text-fg",
   "pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11",
@@ -540,11 +540,10 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const latestHistoryLabel = binding.history.recentLabels[0] ?? null;
   const visibleFeedback = commitNotice ?? (latestHistoryLabel ? `최근 변경: ${latestHistoryLabel}` : null);
   const commitNoticeNode = visibleFeedback !== null ? (
-    <p
-      role="status"
-      data-testid="character-shaper-change-feedback"
+    <p role="status" data-testid="character-shaper-change-feedback"
       className={cn(
-        "pointer-events-none absolute inset-x-3 bottom-3 z-30 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold shadow-lg backdrop-blur",
+        "pointer-events-none z-30 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold",
+        layout === "desktop" ? "mx-3 mb-2 mt-1 shrink-0" : "absolute inset-x-3 bottom-3 shadow-lg backdrop-blur",
         commitNotice !== null && !commitNotice.endsWith("적용됨")
           ? "border-warn/45 bg-panel/95 text-warn"
           : "border-accent/40 bg-panel/95 text-accent",
@@ -559,7 +558,8 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     <div data-character-shaper-viewport="true" className={cn(VIEWPORT_WRAPPER_CLASS, "flex-1")}>
       <div data-character-shaper-stage="true" className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
         <CharacterBackplateLayer backplate={backplate} framing={outputFraming} />
-        <StudioVrmPoserViewport h={h} presentation="shaper" framingPoseId={activePoseId ?? undefined} />
+        <CharacterViewport h={h} presentation="shaper" framingPoseId={activePoseId ?? undefined}
+          stillPreview={!paintActive && !ui.drawer && !binding.previewEntryId && !busyReason} />
         <CharacterShaperCompositionGuide framing={outputFraming} />
         <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} framing={outputFraming} hidden={paintActive} />
       </div>
@@ -789,7 +789,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         <div data-character-shaper-header="true" className="min-w-0">
           {summaryBar}
           <StudioVrmWebglRecoveryBanner h={h} />
-          <ModalStatusSlot className="flex min-w-0 justify-end px-2 pb-1.5 empty:hidden" />
+          <ModalStatusSlot className="flex min-w-0 justify-end px-2 pb-1.5 empty:hidden [&_button]:size-11" />
         </div>
         {middle}
         {dock}

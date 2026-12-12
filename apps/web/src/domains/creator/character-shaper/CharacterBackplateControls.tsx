@@ -32,7 +32,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const BUTTON = cn(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2",
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2",
   "hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40",
   STUDIO_FOCUS_RING,
 );

@@ -122,11 +122,20 @@
 .character-library__collections { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-bottom: 10px; }
 .character-library__collections button { border-radius: 7px; color: var(--color-fg-3); font-size: 12px; font-weight: 650; }
 .character-library__collections button[aria-pressed="true"] { background: var(--color-raised); color: var(--color-fg); }
-.character-library__search { display: flex; align-items: center; gap: 6px; min-height: 38px; padding-inline: 9px; border: 1px solid var(--color-line); border-radius: 8px; color: var(--color-fg-3); }
-.character-library__search input { width: 100%; min-width: 0; height: 36px; border: 0; border-radius: 3px; background: transparent; color: var(--color-fg); font-size: 12px; }
+.character-library__search { display: flex; align-items: center; gap: 6px; min-height: 46px; padding-inline: 9px; border: 1px solid var(--color-line); border-radius: 8px; color: var(--color-fg-3); }
+.character-library__search input { width: 100%; min-width: 0; height: 44px; border: 0; border-radius: 3px; background: transparent; color: var(--color-fg); font-size: 12px; }
 .character-library__search input::placeholder { color: var(--color-fg-3); }
 .character-library__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .character-library__scroll [data-studio-scroll-clipped="true"] { visibility: hidden; pointer-events: none; }
+/* 작은 시트와 태블릿 열에서는 바깥 스크롤 한 곳에 검색·목록·가져오기를 모두 둔다. */
+[data-character-shaper-layout]:not([data-character-shaper-layout="desktop"]) .character-library {
+  height: auto;
+  overflow: visible;
+}
+[data-character-shaper-layout]:not([data-character-shaper-layout="desktop"]) .character-library__scroll {
+  flex: none;
+  overflow: visible;
+}
 [data-studio-mannequin-aside-scroll="true"] { scroll-padding-block: 10px; }
 [data-studio-mannequin-aside-scroll="true"] :is(button, input, summary, select) { scroll-margin-block: 4px; }
 .character-library__list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 2px 11px 14px; list-style: none; }
@@ -204,6 +213,7 @@
 [data-studio-3d-reference][data-character-shaper-layout="mobile"] [data-character-sheet-panel] { display: flex; flex-direction: column; }
 [data-studio-3d-reference][data-character-shaper-layout="mobile"] [data-character-sheet-panel] > [data-character-shaper-shelf] { height: auto; flex: 1; }
 [data-studio-3d-reference][data-character-shaper-layout="mobile"] [data-character-shaper-camera-bar] { background: var(--color-canvas); border-bottom-color: var(--color-line); }
+[data-character-shaper-layout="mobile"] [data-character-camera-gaze] [role="group"] button { padding-inline: 2px; word-break: keep-all; }
 [data-studio-3d-reference][data-character-shaper-layout="mobile"] [data-character-shaper-dock="compact"] { background: var(--color-canvas); padding-top: 7px; }
 /* 짧은 세로 화면에서는 안내와 보기 도구가 같은 행을 번갈아 사용해 모델의 발까지 보인다. */
 @media (orientation: portrait) and (max-height: 719px) {

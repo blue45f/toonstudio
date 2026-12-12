@@ -4,6 +4,8 @@ import { saveStudioCharacterPreview } from "../../character-shaper/studio-charac
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type * as THREE from "three";
 
+import { frameCharacterThumbnail } from "./character-thumbnail-frame";
+
 import type { CharacterShaperBinding } from "../../character-shaper/character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import { captureStudioVrmRgba, encodeStudioVrmCapturePngBlob } from "../../vrm/studio-vrm-raster-capture";
@@ -197,7 +199,8 @@ export function CharacterRuntimeThumbnailRecorder({ h, binding, documentId }: {
           } finally {
             try { releaseHelpers?.(); } finally { host.releaseVrmCaptureOperation("thumbnail"); }
           }
-          const blob = await encodeStudioVrmCapturePngBlob(rgba, size, { signal: controller.signal, session: host.pngSessionRef?.current ?? undefined });
+          const framed = frameCharacterThumbnail(rgba, size);
+          const blob = await encodeStudioVrmCapturePngBlob(framed.rgba, framed.size, { signal: controller.signal, session: host.pngSessionRef?.current ?? undefined });
           if (!isCurrent() || liveRef.current.h.captureVisualAuthorityRef?.current?.identity !== visualIdentity
             || typeof URL.createObjectURL !== "function") return;
           const url = URL.createObjectURL(blob);

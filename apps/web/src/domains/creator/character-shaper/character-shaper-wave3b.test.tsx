@@ -261,7 +261,12 @@ describe("Wave V2-W3B Character Shaper 실연동 검증", () => {
     const select = screen.getByTestId("shaper-eyeball-tracking-select") as HTMLSelectElement;
     expect(Array.from(select.options).every((option) => !option.disabled)).toBe(true);
     fireEvent.click(screen.getByTestId("shaper-gaze-grid-toggle"));
-    expect(screen.getByTestId("shaper-gaze-3x3-grid")).toBeTruthy();
+    const grid = screen.getByTestId("shaper-gaze-3x3-grid");
+    expect(grid.querySelectorAll("button")).toHaveLength(9);
+    for (const button of grid.querySelectorAll("button")) {
+      expect(button.classList.contains("min-w-11")).toBe(true);
+      expect(button.classList.contains("min-h-11")).toBe(true);
+    }
     fireEvent.click(screen.getByRole("button", { name: "시선 좌상" }));
     expect(select.value).toBe("world");
   });

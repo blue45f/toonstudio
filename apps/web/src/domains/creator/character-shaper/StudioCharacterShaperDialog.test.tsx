@@ -24,13 +24,12 @@ import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 import { getActiveModalStatusSlot } from "@/shared/lib/modal-status-slot";
 
 vi.mock("../vrm/StudioVrmPoserViewport", () => ({
-  StudioVrmPoserViewport: ({ presentation }: { presentation?: string }) => <section data-testid="viewport" data-presentation={presentation}>viewport</section>,
+  StudioVrmPoserViewport: ({ presentation, stillPreview }: { presentation?: string; stillPreview?: boolean }) =>
+    <section data-testid="viewport" data-presentation={presentation} data-still-preview={stillPreview}>viewport</section>,
 }));
 vi.mock("./character-shaper-preview", () => ({
   CharacterSlotPreview: ({ spec, title }: { spec: { kind: string }; title?: string }) => (
-    <svg data-testid="preview" data-preview-kind={spec.kind} aria-hidden>
-      <title>{title}</title>
-    </svg>
+    <svg data-testid="preview" data-preview-kind={spec.kind} aria-hidden><title>{title}</title></svg>
   ),
 }));
 vi.mock("./character-shaper-catalog", () => ({
@@ -359,7 +358,7 @@ describe("StudioCharacterShaperDialog shell", () => {
   it.each([320, 1440])("%spx 머리글에 서비스 상태를 받아 하단 조작을 가리지 않고 닫을 때 반환한다", (width) => {
     const view = renderDialog({ width });
     const slot = document.querySelector('[data-character-shaper-header="true"] [data-modal-status-slot="true"]');
-    expect(slot).toBeTruthy();
+    expect(slot?.classList.contains("[&_button]:size-11")).toBe(true);
     expect(getActiveModalStatusSlot()).toBe(slot);
     expect(dialogRoot()?.contains(slot)).toBe(true);
     view.unmount();
@@ -540,7 +539,7 @@ describe("StudioCharacterShaperDialog shell", () => {
 
   it("owns a single viewport chrome and routes contact inspection through the existing camera", () => {
     const { h } = renderDialog({ width: 390 });
-    expect(screen.getByTestId("viewport").getAttribute("data-presentation")).toBe("shaper");
+    expect(screen.getByTestId("viewport").dataset).toMatchObject({ presentation: "shaper", stillPreview: "true" });
     const selector = screen.getByRole("combobox", { name: "부위·방향 확대 검사" });
     expect(selector.querySelectorAll("option")).toHaveLength(10);
     fireEvent.change(selector, { target: { value: "inspectRightHand" } });
@@ -695,6 +694,7 @@ describe("StudioCharacterShaperDialog shell", () => {
     opener.focus();
     fireEvent.click(opener);
     expect(screen.getByTestId("drawer").getAttribute("data-mode")).toBe("reference");
+    expect(screen.getByTestId("viewport").dataset.stillPreview).toBe("false");
     expect(document.activeElement).toBe(screen.getByRole("region", { name: "참고 도구" }));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("drawer")).toBeNull();

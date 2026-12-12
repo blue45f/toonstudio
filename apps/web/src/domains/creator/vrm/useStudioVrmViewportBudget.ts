@@ -1,6 +1,6 @@
-import { useLayoutEffect, useState, useSyncExternalStore, type RefObject } from "react";
-import { getStudioVrmQualityTier, isStudioVrmLowEndHardwareDevice } from "./studio-vrm-gpu-capability";
-import { resolveStudioVrmDisplayDpr } from "./studio-vrm-render-policy";
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { isStudioVrmLowEndHardwareDevice } from "./studio-vrm-gpu-capability";
+import { resolveStudioVrmDisplayDpr, resolveStudioVrmStillPreviewDpr } from "./studio-vrm-render-policy";
 
 function subscribeVisibility(notify: () => void): () => void {
   document.addEventListener("visibilitychange", notify);
@@ -21,9 +21,27 @@ function resolveInitialStudioVrmDisplayDpr(): number {
 }
 
 /** 표시 예산만 조정하고 내보내기 중에는 기존 작업면 배율을 유지한다. */
-export function useStudioVrmViewportBudget(ref: RefObject<HTMLElement | null> | undefined, captureActive: boolean) {
+export function useStudioVrmViewportBudget(
+  ref: RefObject<HTMLElement | null> | undefined,
+  captureActive: boolean,
+  stillPreview = false,
+) {
   const [dpr, setDpr] = useState(resolveInitialStudioVrmDisplayDpr);
+  const [detailDpr, setDetailDpr] = useState<number>();
   const visible = useSyncExternalStore(subscribeVisibility, visibleSnapshot, () => true);
+  const [moving, setMoving] = useState(false);
+  const settleTimer = useRef<number | undefined>(undefined);
+  // 카메라의 관성 이동까지 끝나면 한 번만 복원한다. 연속 이동 중에는 타이머만 갱신한다.
+  const onCameraChange = useCallback(() => {
+    if (settleTimer.current === undefined) setMoving(true);
+    else window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(() => {
+      settleTimer.current = undefined;
+      setMoving(false);
+    }, 240);
+  }, []);
+  useLayoutEffect(() => () => window.clearTimeout(settleTimer.current), []);
+
   useLayoutEffect(() => {
     const element = ref?.current;
     if (!element || captureActive) return;
@@ -32,12 +50,18 @@ export function useStudioVrmViewportBudget(ref: RefObject<HTMLElement | null> | 
     const measure = () => {
       frame = 0;
       const rect = element.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
+      if (rect.width <= 0 || rect.height <= 0) {
+        setDetailDpr(undefined);
+        return;
+      }
       const coarse = query?.matches ?? true;
-      const next = resolveStudioVrmDisplayDpr({ width: rect.width, height: rect.height,
-        devicePixelRatio: window.devicePixelRatio, coarse,
-        tier: getStudioVrmQualityTier(), lowEndMobile: coarse && isStudioVrmLowEndHardwareDevice() });
-      setDpr(next);
+      const lowEndHardware = isStudioVrmLowEndHardwareDevice();
+      const budget = {
+        width: rect.width, height: rect.height, devicePixelRatio: window.devicePixelRatio,
+        coarse, lowEndMobile: coarse && lowEndHardware,
+      };
+      setDpr(resolveStudioVrmDisplayDpr(budget));
+      setDetailDpr(stillPreview ? resolveStudioVrmStillPreviewDpr(budget, lowEndHardware) : undefined);
     };
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(measure);
@@ -56,6 +80,11 @@ export function useStudioVrmViewportBudget(ref: RefObject<HTMLElement | null> | 
       window.removeEventListener("resize", schedule);
       visualViewport?.removeEventListener("resize", schedule);
     };
-  }, [captureActive, ref]);
-  return { dpr, visible };
+  }, [captureActive, ref, stillPreview]);
+  const eligible = stillPreview && visible && !captureActive && detailDpr !== undefined;
+  return {
+    dpr, visible,
+    stillDpr: eligible && !moving ? detailDpr : undefined,
+    onCameraChange: eligible ? onCameraChange : undefined,
+  };
 }

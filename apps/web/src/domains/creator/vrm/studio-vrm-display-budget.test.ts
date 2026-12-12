@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveStudioVrmDisplayDpr } from "./studio-vrm-render-policy";
+import { resolveStudioVrmDisplayDpr, resolveStudioVrmStillPreviewDpr } from "./studio-vrm-render-policy";
 
 describe("VRM 표시용 픽셀 예산", () => {
   it("모바일 Retina(DPR 3)는 2배 백킹 해상도를 유지하고 기기 확대 비율을 강제로 올리지 않는다", () => {
@@ -27,5 +27,36 @@ describe("VRM 표시용 픽셀 예산", () => {
   });
   it("등급을 생략하면 기존 standard 예산과 같다", () => {
     expect(resolveStudioVrmDisplayDpr({ width: 800, height: 600, devicePixelRatio: 3, coarse: false, tier: "standard" })).toBe(2);
+  });
+});
+
+describe("작업실 정지 화면의 가장자리 보정", () => {
+  const desktop = { width: 847, height: 470, devicePixelRatio: 1, coarse: false, tier: "low" } as const;
+  const mobile = { ...desktop, width: 357, height: 239, coarse: true };
+
+  it.each([desktop, mobile])("소프트웨어 렌더러의 작은 작업면도 2배로 표시한다 ($width × $height)", input => {
+    expect(resolveStudioVrmStillPreviewDpr(input, false)).toBe(2);
+    expect(resolveStudioVrmDisplayDpr(input)).toBe(1);
+    expect(resolveStudioVrmStillPreviewDpr(input, true)).toBeUndefined();
+  });
+
+  it.each([
+    { ...desktop, width: 1000, height: 600, limit: 1_600_000 },
+    { ...mobile, width: 400, height: 480, limit: 500_000 },
+  ])("실제 픽셀 수가 $limit 이내에서만 커진다", input => {
+    const dpr = resolveStudioVrmStillPreviewDpr(input, false) ?? 1;
+    expect(dpr).toBeGreaterThanOrEqual(1.5);
+    expect(input.width * input.height * dpr ** 2).toBeLessThanOrEqual(input.limit + 0.001);
+  });
+
+  it("기존 배율을 낮추거나 측정 전·축소된 작업면을 확대하지 않는다", () => {
+    for (const devicePixelRatio of [1.5, 2, 3]) {
+      expect(resolveStudioVrmStillPreviewDpr({ ...desktop, width: 1600, devicePixelRatio }, false)).toBeUndefined();
+    }
+    for (const devicePixelRatio of [0.8, 0, NaN, Infinity]) {
+      expect(resolveStudioVrmStillPreviewDpr({ ...mobile, devicePixelRatio }, false)).toBeUndefined();
+    }
+    expect(resolveStudioVrmStillPreviewDpr({ ...mobile, lowEndMobile: true }, false)).toBeUndefined();
+    expect(resolveStudioVrmStillPreviewDpr({ ...desktop, width: 0 }, false)).toBeUndefined();
   });
 });

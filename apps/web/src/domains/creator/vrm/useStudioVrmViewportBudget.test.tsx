@@ -34,6 +34,46 @@ afterEach(() => {
 });
 
 describe("VRM 작업면 예산 수명주기", () => {
+  it("작업실 정지 화면만 보정하고 캡처·숨김·일반 편집에서는 원래 배율을 쓴다", () => {
+    vi.stubGlobal("devicePixelRatio", 1);
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    const hook = renderHook(({ capture, still }) => useStudioVrmViewportBudget(ref, capture, still), {
+      initialProps: { capture: false, still: false },
+    });
+    expect(hook.result.current.stillDpr).toBeUndefined();
+    hook.rerender({ capture: false, still: true });
+    expect(hook.result.current.stillDpr).toBeGreaterThan(1);
+    expect(hook.result.current.dpr).toBe(1);
+    act(() => { visibility.mockReturnValue("hidden"); document.dispatchEvent(new Event("visibilitychange")); });
+    expect(hook.result.current.stillDpr).toBeUndefined();
+    act(() => { visibility.mockReturnValue("visible"); document.dispatchEvent(new Event("visibilitychange")); });
+    expect(hook.result.current.stillDpr).toBeGreaterThan(1);
+    hook.rerender({ capture: true, still: true });
+    expect(hook.result.current.stillDpr).toBeUndefined();
+    expect(hook.result.current.dpr).toBe(1);
+    expect(hook.result.current.onCameraChange).toBeUndefined();
+    hook.rerender({ capture: false, still: false });
+    expect(hook.result.current.stillDpr).toBeUndefined();
+  });
+  it("카메라가 이동하는 동안에는 보정을 멈추고 마지막 이동 뒤에만 복원한다", async () => {
+    vi.stubGlobal("devicePixelRatio", 1);
+    const hook = renderHook(() => useStudioVrmViewportBudget(ref, false, true));
+    const stillDpr = hook.result.current.stillDpr;
+    expect(stillDpr).toBeGreaterThan(1);
+    for (let i = 0; i < 3; i++) {
+      await act(async () => {
+        hook.result.current.onCameraChange?.();
+        await vi.advanceTimersByTimeAsync(150);
+      });
+      expect(hook.result.current.stillDpr).toBeUndefined();
+      expect(hook.result.current.dpr).toBe(1);
+    }
+    await act(async () => { await vi.advanceTimersByTimeAsync(150); });
+    expect(hook.result.current.stillDpr).toBe(stillDpr);
+    act(() => hook.result.current.onCameraChange?.());
+    hook.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
   it("터치 환경을 2배 상한으로 유지하고 큰 화면 크기 변경 시 픽셀 예산에 맞춰 다시 계산한다", async () => {
     const hook = renderHook(() => useStudioVrmViewportBudget(ref, false));
     expect(hook.result.current.dpr).toBe(2);

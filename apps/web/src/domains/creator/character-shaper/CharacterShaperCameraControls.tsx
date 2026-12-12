@@ -323,7 +323,7 @@ export function CharacterShaperGazeSelect({
           role="group"
           aria-label={bt("3×3 시선 방향 선택", "Select 3×3 gaze direction")}
           data-testid="shaper-gaze-3x3-grid"
-          className="absolute right-0 top-full z-40 mt-1 grid w-36 grid-cols-3 gap-1 rounded-xl border border-line bg-panel p-1.5 shadow-lg"
+          className="absolute right-0 top-full z-40 mt-1 grid w-40 grid-cols-3 gap-1 rounded-xl border border-line bg-panel p-1.5 shadow-lg"
         >
           {GAZE_GRID_CELLS.map((cell) => {
             const active =
@@ -341,7 +341,7 @@ export function CharacterShaperGazeSelect({
                   if (settings?.gazeMode !== "light") settings?.setGazeMode("world");
                 }}
                 className={cn(
-                  "min-h-9 rounded-lg border text-xs font-semibold transition-colors",
+                  "min-h-11 min-w-11 rounded-lg border text-xs font-semibold transition-colors",
                   STUDIO_FOCUS_RING,
                   active
                     ? "border-accent bg-accent text-on-accent"

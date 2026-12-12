@@ -45,10 +45,10 @@ export function CharacterShaperSavedVariants({ h, disabled, onRestore, query = "
   }, [bt, disabled, h.activeModelId, h.savedFullStates, h.status, h.vrmCreativeReadOnly, request]);
   useEffect(() => () => { active.current = null; }, []);
   if (names.length === 0 && !request && !error) return null;
-  return <label htmlFor={id} className="grid gap-1 px-1 py-2 text-xs font-medium text-fg-2">
+  return <label htmlFor={id} className="grid min-w-0 grid-cols-1 gap-1 px-1 py-2 text-xs font-medium text-fg-2">
     <span id={`${id}-label`}>{bt("저장한 변형 열기", "Open a saved look")}</span>
     <select id={id} aria-labelledby={`${id}-label`} value="" disabled={disabled || Boolean(request) || h.vrmCreativeReadOnly || h.status !== "ready"}
-      className="min-h-11 w-full rounded border border-line bg-panel px-2 text-fg"
+      className="min-h-11 w-full min-w-0 rounded border border-line bg-panel px-2 text-fg"
       onChange={(event) => {
         const name = event.currentTarget.value;
         if (!Object.hasOwn(states, name)) return;
