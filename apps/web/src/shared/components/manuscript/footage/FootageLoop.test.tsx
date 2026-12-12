@@ -96,4 +96,17 @@ describe("FootageLoop", () => {
     enterView();
     expect(footageCoordinatorSnapshot().mounted).toBeLessThanOrEqual(2);
   });
+  it("keeps time marks at their exact time and places the captions in a separate flow", () => {
+    const { container } = render(<FootageLoop clip={editorPenStroke} label={editorPenStroke.label} plate="vermilion" lang="en" />);
+    const marks = container.querySelector<HTMLElement>(".footage-beats__marks");
+    expect(marks?.style.getPropertyValue("--footage-cols").match(/minmax/g)).toHaveLength(3);
+    expect([...container.querySelectorAll<HTMLElement>(".footage-beats__tick")].map((node) =>
+      Number(node.style.getPropertyValue("--footage-at")))).toEqual([0, 0.9 / 4.5, 3.5 / 4.5]);
+    expect([...container.querySelectorAll(".footage-beats__mark")].map((node) => [node.getAttribute("data-align"), node.textContent]))
+      .toEqual([["start", "Pen"], ["start", "Stroke"], ["end", "Saved to this device"]]);
+    expect([...container.querySelectorAll("figcaption ol li")].map((node) => node.textContent))
+      .toEqual(["0.0 Pen", "0.9 Stroke", "3.5 Saved to this device"]);
+    expect(container.querySelector(".footage-plate")?.parentElement).toBe(container.querySelector(".footage-media")?.parentElement);
+  });
+
 });
