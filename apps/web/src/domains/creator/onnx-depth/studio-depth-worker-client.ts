@@ -45,6 +45,8 @@ export interface StudioDepthEstimateRequest {
   readonly onProgress?: (progress: StudioDepthProgress) => void;
   /** 메모리가 적은 기기면 세션+추론 제한이 180초다. */
   readonly constrained?: boolean;
+  /** 채색처럼 한 번만 쓰는 호출은 기존 세션을 비우고 끝난 뒤 워커를 바로 닫는다. */
+  readonly releaseAfter?: boolean;
 }
 
 export interface StudioDepthEstimate {
@@ -143,6 +145,7 @@ export class StudioDepthWorkerClient {
     if (request.signal?.aborted) throw abortError();
     if (this.busy) throw new StudioDepthError("busy");
     this.busy = true;
+    if (request.releaseAfter) this.dispose();
     clearTimeout(this.idleTimer);
     this.idleTimer = undefined;
     const started = performance.now();
@@ -154,6 +157,7 @@ export class StudioDepthWorkerClient {
       return { ...result, ms: performance.now() - started };
     } finally {
       request.signal?.removeEventListener("abort", onAbort);
+      if (request.releaseAfter) this.dispose();
       this.busy = false;
       if (this.worker) this.idleTimer = setTimeout(() => this.dispose(), this.timeouts.idleMs);
     }

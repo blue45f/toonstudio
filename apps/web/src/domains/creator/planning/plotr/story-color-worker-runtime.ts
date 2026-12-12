@@ -1,7 +1,10 @@
 import { inspectStudioPngStructure } from "@toonstudio/contracts/studio-png-structure";
 import type { UnderpaintingImageLike } from "../../fill/studio-underpainting-three-layer-engine";
 import { paintStudioAiDisclosure, studioMediaProvenanceSchema, withStudioMediaSourceHash, type StudioMediaProvenance } from "../../media-provenance/studio-media-provenance";
+import { createStoryColorDepthInput } from "./story-color-ai-worker";
+import { compositeStoryColorLayers, type StoryColorPixelLayer } from "./story-color-composite";
 import { colorStoryRgba } from "./story-color-local";
+import { validateStoryColorLayerViews } from "./story-color-output";
 import { assertStoryColorSize, STORY_COLOR_LIMITS, type StoryColorLayer, type StoryColorResult, type StoryColorSource } from "./story-color-model";
 import { decodeStoryColorBitmap } from "./story-color-source";
 import { encodeStoryColorPsd } from "./story-color-psd";
@@ -82,6 +85,16 @@ async function aiResult(task: Extract<StoryColorWorkerRequest["task"], { type: "
     ], statistics: null, alignment: "provider-reference-crop-to-source" });
   } finally { bitmap.close(); color.element.width = 0; color.element.height = 0; }
 }
+async function renderView(task: Extract<StoryColorWorkerRequest["task"], { type: "view" }>): Promise<Blob> {
+  const { result } = task; memory(result.width * result.height * 48 + result.bytes, task.retainedBytes);
+  validateStoryColorLayerViews(result.layers, task.layers);
+  const layers: StoryColorPixelLayer[] = [];
+  for (const layer of result.layers) {
+    const view = task.layers.find(value => value.role === layer.role);
+    layers.push({ ...layer, visible: view?.visible ?? true, opacity: view?.opacity ?? layer.opacity, imageData: await decodeLayer(layer.png, result.width, result.height) });
+  }
+  return png(compositeStoryColorLayers(result.width, result.height, layers));
+}
 async function psd(result: StoryColorResult, retained: number): Promise<Blob> {
   memory(result.width * result.height * 48 + result.bytes, retained);
   const composite = await decodeLayer(result.composite, result.width, result.height); const layers = [];
@@ -121,6 +134,8 @@ export async function runStoryColorWorker(request: StoryColorWorkerRequest): Pro
   const { id, task } = request;
   if (task.type === "local") return { id, type: "result", result: await localResult(task) };
   if (task.type === "ai-result") return { id, type: "result", result: await aiResult(task) };
+  if (task.type === "ai-depth-input") return { id, type: "depth-input", size: 392, rgba: Uint8ClampedArray.from(await createStoryColorDepthInput(task)) };
+  if (task.type === "view") return { id, type: "file", blob: await renderView(task) };
   if (task.type === "psd") return { id, type: "file", blob: await psd(task.result, task.retainedBytes) };
   if (task.type === "zip") return { id, type: "file", blob: await zip(task) };
   if (task.type === "lineart") return { id, type: "file", blob: await lineart(task) };
