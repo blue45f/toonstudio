@@ -137,7 +137,10 @@ export function characterDocumentSnapshot(document: CharacterDocumentV3, profile
 }
 
 export function characterDocumentRecipe(document: CharacterDocumentV3, handSide: CharacterHandSide): CharacterRecipe {
-  const slots = deriveCharacterRecipe(emptySnapshot(handSide)).slots;
+  // 이전 원고나 섞은 표정에는 슬롯 기록이 없을 수 있다. 실제 가중치가 비었을 때만 기본 표정을 표시한다.
+  const slots = deriveCharacterRecipe({
+    ...emptySnapshot(handSide), activeExpressionId: document.expression.activeEntryId, expressionWeights: document.expression.weights,
+  }).slots;
   const single = Object.fromEntries(Object.entries(document.recipe.slots).map(([key, selection]) => [key, selection.entryId]));
   const handPoses = Object.fromEntries(Object.entries(document.recipe.handPose).map(([side, selection]) => [side, selection.entryId] as const));
   const poseEntry = document.pose.source === "preset"

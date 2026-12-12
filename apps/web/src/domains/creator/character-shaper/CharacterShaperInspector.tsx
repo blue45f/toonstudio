@@ -7,9 +7,7 @@
  * has on this model — a morph the VRM does not carry says so instead of drawing a dead slider.
  * Footer: a plain-language capability note for the whole model.
  *
- * Face, morph and hair edits go through the binding (one history step each); body proportions,
- * wardrobe, costume, props, expression, pose and hands write to the poser host directly, which
- * already owns their undo.
+ * 얼굴·헤어·표정 정밀 조절은 문서 바인딩에서 조작 한 번을 실행 취소 한 단계로 기록한다.
  */
 import { CharacterPrecisionRange } from "./CharacterPrecisionRange";
 import { Trash2, X } from "lucide-react";
@@ -85,6 +83,7 @@ import type { StudioVrmProportionRigReceipt } from "../vrm/studio-vrm-proportion
 import type { PropInstance } from "../vrm/studio-vrm-props";
 import type { ReactNode } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 /* -------------------------------------------------------------------------- */
@@ -118,6 +117,7 @@ const MORPH_HINTS: Readonly<Record<AvatarForgeSemanticFaceMorphId, string>> = {
 /* -------------------------------------------------------------------------- */
 
 export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onClose }: CharacterShaperInspectorProps) {
+  const bt = useBilingual("CharacterShaperInspector");
   const headingId = useId();
   const [headMixerState, setHeadMixerState] = useState<Studio3dHeadMixerState>(() =>
     createDefaultHeadMixerState("modern-drama"),
@@ -453,14 +453,16 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     const actions: readonly ExpressionAction[] = Array.isArray(h.availableExpressionActions)
       ? h.availableExpressionActions
       : [];
-    const weights = (h.expressionWeights ?? {}) as Readonly<Record<string, number>>;
-    const named = actions.filter((action) => typeof action.name === "string" && action.name.length > 0);
-    const active = named.filter((action) => (weights[action.name as string] ?? 0) > 0);
+    const commitExpression = binding.commitExpression;
+    // 미리보기가 0을 지나도 드래그 중인 슬라이더를 제거하지 않도록 확정된 값으로 목록을 만든다.
+    const weights: Readonly<Record<string, number>> = commitExpression ? binding.snapshot.expressionWeights : h.expressionWeights ?? {};
+    const named = actions.filter((action): action is ExpressionAction & { name: string } => typeof action.name === "string" && action.name.length > 0);
+    const active = named.filter((action) => (weights[action.name] ?? 0) > 0);
     const shown = showAllExpressions ? named : (active.length > 0 ? active : named.slice(0, 6));
+    const expressionLocked = locked || binding.compareActive || binding.previewEntryId != null;
     const resetAllExpressions = () => {
-      for (const action of named) {
-        if ((weights[action.name as string] ?? 0) > 0) h.updateExpressionWeight(action.name as string, 0);
-      }
+      if (commitExpression) commitExpression(null, bt("표정 모두 초기화", "Reset all expressions"));
+      else for (const action of active) h.updateExpressionWeight(action.name, 0);
     };
     return (
       <Section title="표정 세기" hint="표정을 섞어 감정 강도를 맞추거나 한 번에 기본 표정으로 되돌려요.">
@@ -469,7 +471,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
             {named.length > shown.length || showAllExpressions ? (
               <button
                 type="button"
-                disabled={locked}
+                disabled={expressionLocked}
                 aria-pressed={showAllExpressions}
                 aria-label={showAllExpressions ? "활성 표정만 보기" : "전체 표정 믹서 펼치기"}
                 onClick={() => setShowAllExpressions((prev) => !prev)}
@@ -481,7 +483,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
             {active.length > 0 ? (
               <button
                 type="button"
-                disabled={locked}
+                disabled={expressionLocked}
                 aria-label="표정 모두 초기화"
                 onClick={resetAllExpressions}
                 className={cn("min-h-11 rounded-xl border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45", STUDIO_FOCUS_RING)}
@@ -494,24 +496,16 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         {shown.length === 0 ? (
           <Note>{frozenStatus3Text("studio.frozenStatus3.shaper.emptyNoExpression", "이 모델에는 조절할 수 있는 표정이 없어요.")}</Note>
         ) : (
-          shown.map((action) => {
-            const name = action.name as string;
-            return (
-              <CharacterRangeControl
-                key={action.id}
-                label={action.label}
-                hint={action.tone}
-                value={weights[name] ?? 0}
-                min={0}
-                max={1}
-                step={0.05}
-                unit="%"
-                defaultValue={0}
-                disabled={locked}
-                onPreview={(value) => h.updateExpressionWeight(name, value)}
-                onCommit={(value) => h.updateExpressionWeight(name, value)}
-              />
-            );
+          shown.map(({ name, label, tone, id }) => {
+            const range = { label, hint: tone, value: weights[name] ?? 0, min: 0, max: 1, step: 0.05, unit: "%", defaultValue: 0, disabled: expressionLocked };
+            if (!commitExpression) {
+              const update = (value: number) => h.updateExpressionWeight(name, value);
+              return <CharacterRangeControl key={id} {...range} onPreview={update} onCommit={update} />;
+            }
+            const editLabel = `${bt("표정 세기", "Expression strength")} · ${label}`;
+            const stepForValue = (value: number) => ({ kind: "expression-weight" as const, name, value });
+            return <CharacterPrecisionRange key={id} {...range} binding={binding} editLabel={editLabel}
+              stepForValue={stepForValue} onCommit={(value) => commitExpression(stepForValue(value), editLabel)} />;
           })
         )}
       </Section>

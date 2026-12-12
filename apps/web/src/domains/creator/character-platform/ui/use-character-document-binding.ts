@@ -6,6 +6,8 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove } from "../../character-shaper/character-shaper-apply-plan";
 import { findCharacterSlotEntry } from "../../character-shaper/character-shaper-catalog";
+import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
+import { projectCharacterRecipeV1 } from "../document/character-document-v2";
 import { planShaperGradeRecommend, restoreShaperSession, serializeShaperSession, shaperCharacterFromRecipe } from "../../character-shaper/character-shaper-grade-bridge";
 import { characterPoseEulerBones } from "../pose-v3/character-pose-runtime-adapter";
 import { mirrorStudioVrmPoseBones } from "../../vrm/studio-vrm-pose-editing";
@@ -18,10 +20,33 @@ import { matchesCharacterShaperPatch } from "../../character-shaper/character-sh
 import { planCharacterPresetApplication } from "../../character-shaper/character-shaper-preset-plan";
 import { characterDocumentHair, characterDocumentCompatibilityView, characterDocumentRecipe, characterDocumentSnapshot, planCharacterDocumentSteps } from "../application/character-shaper-document-plan";
 
-import type { CharacterShaperBinding, CharacterShaperCommitResult } from "../../character-shaper/character-shaper-ui-contract";
-import type { CharacterApplyPlan, CharacterApplyStep, CharacterRecipe, CharacterSlotEntry } from "../../character-shaper/character-shaper-contract";
+import type { CharacterExpressionWeightEdit, CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperPrecisionStep } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterApplyPlan, CharacterApplyStep, CharacterHostSnapshot, CharacterRecipe, CharacterSlotEntry } from "../../character-shaper/character-shaper-contract";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
 import type { CharacterDocumentV3 } from "../document/character-document-v3";
+
+/** 표정만 갱신한다. 섞은 표정에 이전 카드가 남거나 입·눈 등 다른 파츠가 다시 선택되지 않게 한다. */
+function editExpression(
+  base: CharacterDocumentV3, snapshot: CharacterHostSnapshot, supported: readonly string[], edit: CharacterExpressionWeightEdit | null,
+): CharacterDocumentV3 {
+  const before = base.expression.weights;
+  if (edit && (!supported.includes(edit.name) || !Number.isFinite(edit.value) || edit.value < 0 || edit.value > 1)) return base;
+  if (edit ? (before[edit.name] ?? 0) === edit.value : Object.keys(before).length === 0) return base;
+  const weights: Record<string, number> = edit ? { ...before } : {};
+  if (edit) {
+    if (edit.value === 0) delete weights[edit.name];
+    else weights[edit.name] = edit.value;
+  }
+  // 기존 카탈로그와 동일한 기준으로 가중치에서 카드를 찾는다. 사용자 조합에는 카드가 없다.
+  const derived = deriveCharacterRecipe({ ...snapshot, activeExpressionId: null, expressionWeights: weights });
+  const selection = projectCharacterRecipeV1(derived).slots.expression;
+  const entry = selection && findCharacterSlotEntry(selection.entryId);
+  const activeEntryId = entry?.apply.kind === "expression" ? `preset:${entry.apply.presetId}` : null;
+  const slots = { ...base.recipe.slots };
+  if (selection) slots.expression = selection;
+  else delete slots.expression;
+  return { ...base, expression: { ...base.expression, activeEntryId, weights }, recipe: { ...base.recipe, slots } };
+}
 
 /** UI는 V3에서만 읽고 명령을 만든다. 호스트 변경은 별도 no-history 재생기가 수행한다. */
 export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, authoring: CharacterAuthoringAuthorityHookResult, h: StudioVrmPoserHost): CharacterShaperBinding {
@@ -32,8 +57,8 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
   const compareActive = preview?.startsWith("shaper.compare/") ?? false;
   const previewEntryId = preview?.startsWith("shaper.preview/") ? preview.slice("shaper.preview/".length) : null;
   const document = authoring.snapshot.document;
-  const recipe = characterDocumentRecipe(document, runtime.handSide);
-  const snapshot = characterDocumentSnapshot(document, runtime.profile, runtime.handSide);
+  const recipe = useMemo(() => characterDocumentRecipe(document, runtime.handSide), [document, runtime.handSide]);
+  const snapshot = useMemo(() => characterDocumentSnapshot(document, runtime.profile, runtime.handSide), [document, runtime.profile, runtime.handSide]);
   const busyReason = runtime.busyReason ?? (!authoring.hydrated ? authoring.persistenceError ?? "캐릭터 원본을 복원하는 중이에요." : null);
   useEffect(() => {
     if (authoring.hydrated && baseline.current?.owner !== authoring.authority) baseline.current = { owner: authoring.authority, document: authoring.authority.getSnapshot().document };
@@ -63,7 +88,13 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     }
     return planCharacterDocumentSteps(current, runtime.profile, runtime.handSide, steps, colors, expression, { pose });
   };
-  const context = () => ({ snapshot: characterDocumentSnapshot(authoring.authority.getSnapshot().document, runtime.profile, runtime.handSide), handSide: runtime.handSide });
+  const context = () => {
+    const current = authoring.authority.getSnapshot().document;
+    return {
+      snapshot: current === document ? snapshot : characterDocumentSnapshot(current, runtime.profile, runtime.handSide),
+      handSide: runtime.handSide,
+    };
+  };
   const planEntry = (entry: CharacterSlotEntry) => {
     const current = context();
     if (entry.slot === "accessory" && entry.apply.kind === "prop" && current.snapshot.propIds.includes(entry.apply.propId)) {
@@ -121,9 +152,11 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     precisionEditor: {
       owner: precisionOwner,
       canContinue: !busyReason,
-      start: (label) => busyReason ? null : startCharacterPrecisionGesture(
+      start: (label) => busyReason ? null : startCharacterPrecisionGesture<CharacterShaperPrecisionStep>(
         authoring.authority, `shaper.precision/${++sequence.current}`, label,
-        (base, step) => planSteps(base, [step]),
+        (base, step) => step.kind === "expression-weight"
+          ? editExpression(base, snapshot, runtime.profile.expressions, step)
+          : planSteps(base, [step]),
       ),
     },
     genreStarter: {
@@ -153,6 +186,12 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     commitFaceParams: (face, label) => precision([{ kind: "forge-face", face }], label),
     commitSemanticMorphs: (morphs, label) => precision([{ kind: "semantic-morph", morphs }], label),
     commitHairParams: (hair, label) => precision([{ kind: "forge-hair", hair }], label),
+    commitExpression: (edit, label) => {
+      const current = authoring.authority.getSnapshot();
+      if (busyReason || current.previewDocument) return;
+      const target = editExpression(current.document, snapshot, runtime.profile.expressions, edit);
+      if (target !== current.document) dispatchTarget(target, label);
+    },
     commitColor: (target, color) => precision([], `색상: ${target}`, { [target]: color }),
     commitGarmentLook: (garments, label) => {
       if (busyReason || authoring.authority.getSnapshot().previewDocument) return { ok: false, reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };

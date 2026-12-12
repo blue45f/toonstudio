@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { Group, Mesh, MeshBasicMaterial } from "three";
 import { CharacterPrecisionRange } from "../../character-shaper/CharacterPrecisionRange";
+import { CharacterShaperInspector } from "../../character-shaper/CharacterShaperInspector";
 import { HairRange } from "../../character-shaper/CharacterShaperHairRange";
 import { CharacterShaperGenreStarters } from "../../character-shaper/CharacterShaperGenreStarters";
 import { CharacterShaperSessionSettingsProvider } from "../../character-shaper/CharacterShaperSessionSettingsProvider";
@@ -23,6 +24,10 @@ import { applyWardrobeItemSelection } from "../../vrm/studio-vrm-wardrobe";
 import type { WardrobeSlot, WardrobeEquip, WardrobeState } from "../../vrm/studio-vrm-wardrobe";
 
 const database = vi.hoisted(() => ({ rows: new Map<string, string>() }));
+const availableExpressionActions = [
+  { id: "happy", label: "기쁨", name: "happy", tone: "미소" },
+  { id: "angry", label: "분노", name: "angry", tone: "화남" },
+];
 vi.mock("../../studio-local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
     get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
@@ -42,7 +47,7 @@ function useFixture({ modelId = "unified-authoring", withExpressions = false, wi
     const scene = new Group();
     scene.name = modelId;
     if (withIris) scene.add(new Mesh(undefined, new MeshBasicMaterial({ name: "Iris" })));
-    return { scene, ...(withExpressions ? { expressionManager: { expressionMap: { happy: {} } } } : {}) };
+    return { scene, ...(withExpressions ? { expressionManager: { expressionMap: { happy: {}, angry: {} } } } : {}) };
   }, [modelId, withExpressions, withIris]);
   const h = { activeModelId: modelId, status: "ready", vrm, customColors, setCustomColors,
     transparentBackground, setTransparentBackground, avatarForgeState, handleAvatarForgeChange,
@@ -478,6 +483,100 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
     const serialized = serializeCharacterDocumentV3(hook.result.current.workbench.authoring.snapshot.document);
     act(() => { authority.cancelPreview(); });
     expect(serializeCharacterDocumentV3(hook.result.current.workbench.authoring.snapshot.document)).toBe(serialized);
+  });
+
+  it("표정 믹서는 드래그 취소 시 카드를 유지하고 확정한 세기만 한 단계로 저장해 다시 연다", async () => {
+    let current: ReturnType<typeof useFixture>;
+    function Mixer() {
+      const fixture = useFixture({ modelId: "expression-mixer", withExpressions: true });
+      useEffect(() => { current = fixture; }, [fixture]);
+      return <CharacterShaperInspector h={{ ...fixture.h, availableExpressionActions }} binding={fixture.binding}
+        slot="expression" hoveredEntryId={null} />;
+    }
+    const panel = render(<Mixer />);
+    const settled = () => waitFor(() => expect(current.binding.busyReason).toBeNull());
+    await settled();
+    const joy = listCharacterSlotEntries("expression").find(entry => entry.id === "expression:xf_joy");
+    if (!joy) throw new Error("기쁨 카드가 없습니다.");
+    act(() => { expect(current.binding.commit(joy).ok).toBe(true); });
+    await settled();
+    const authority = current!.workbench.authoring.authority;
+    const original = authority.getSnapshot();
+    const slider = screen.getByRole("slider", { name: "기쁨" });
+    const change = (value: number) => fireEvent.change(slider, { target: { value: String(value) } });
+    const preview = vi.spyOn(authority, "beginPreview");
+    act(() => { change(0.65); change(0.45); change(0); });
+    await waitFor(() => expect(current.h.expressionWeights).toEqual({}));
+    expect(preview).toHaveBeenCalledTimes(1);
+    expect(authority.getSnapshot().document).toBe(original.document);
+    expect(slider.isConnected).toBe(true);
+    fireEvent.pointerCancel(slider);
+    await waitFor(() => expect(current.h.expressionWeights).toEqual({ happy: 1 }));
+    await settled();
+    expect(authority.getSnapshot().historyLength).toBe(original.historyLength);
+    expect(authority.getSnapshot().previewDocument).toBeNull();
+    change(0.55);
+    await waitFor(() => expect(current.h.expressionWeights.happy).toBe(0.55));
+    change(0.35);
+    fireEvent.pointerUp(slider);
+    await settled();
+    const committed = authority.getSnapshot();
+    expect(committed.historyLength).toBe(original.historyLength + 1);
+    expect(committed.document.expression).toEqual({ activeEntryId: null, weights: { happy: 0.35 } });
+    expect(committed.document.recipe.slots.expression).toBeUndefined();
+    expect(current!.h.expressionWeights).toEqual({ happy: 0.35 });
+    act(() => current.binding.undo());
+    await settled();
+    expect(authority.getSnapshot().document.expression).toEqual(original.document.expression);
+    expect(current!.binding.recipe.slots.expression).toBe(joy.id);
+    act(() => current.binding.redo());
+    await settled();
+    expect(current!.binding.recipe.slots.expression).toBeNull();
+    const input = screen.getByRole("textbox", { name: "기쁨 값 입력" });
+    fireEvent.change(input, { target: { value: "1" } });
+    fireEvent.blur(input);
+    await settled();
+    expect(current!.binding.recipe.slots.expression).toBe(joy.id);
+    expect(current!.h.activeExpressionId).toBe("preset:xf_joy");
+    act(() => current.binding.undo());
+    await settled();
+    await act(async () => { expect(await current.workbench.authoring.saveNow()).toBe(true); });
+    panel.unmount();
+    const reopened = renderHook(() => useFixture({ modelId: "expression-mixer", withExpressions: true }));
+    await ready(reopened);
+    expect(reopened.result.current.h.expressionWeights).toEqual({ happy: 0.35 });
+    expect(reopened.result.current.binding.history.length).toBe(0);
+  });
+
+  it("표정 전체 초기화는 이전 원고의 두 채널을 함께 되돌리고 원래 표정 식별자도 복원한다", async () => {
+    const hook = renderHook(() => useFixture({ withExpressions: true }));
+    await ready(hook);
+    const state = () => hook.result.current;
+    const base = state().workbench.authoring.snapshot.document;
+    const { expression: _card, ...slots } = base.recipe.slots;
+    const expression = { activeEntryId: "neutral", weights: { happy: 0.35, angry: 0.2 } };
+    await act(async () => {
+      const json = serializeCharacterDocumentV3({ ...base, recipe: { ...base.recipe, slots }, expression });
+      expect(await state().workbench.authoring.importJson(json)).toBe(true);
+    });
+    await ready(hook);
+    const before = state().binding.history.length;
+    render(<CharacterShaperInspector h={{ ...state().h, availableExpressionActions }} binding={state().binding}
+      slot="expression" hoveredEntryId={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "표정 모두 초기화" }));
+    await ready(hook);
+    expect(state().binding.history.length).toBe(before + 1);
+    expect(state().binding.recipe.slots.expression).toBe("expression:xf_neutral");
+    expect(state().h.expressionWeights).toEqual({});
+    act(() => state().binding.undo());
+    await ready(hook);
+    expect(state().workbench.authoring.snapshot.document.expression).toEqual(expression);
+    expect(state().h.expressionWeights).toEqual(expression.weights);
+    expect(state().binding.recipe.slots.expression).toBeNull();
+    act(() => state().binding.redo());
+    await ready(hook);
+    expect(state().h.expressionWeights).toEqual({});
+    expect(state().workbench.hostRuntime.error).toBeNull();
   });
 
   it("사용자 미소 가중치는 파생된 중립 카드 초기화에 덮이지 않고 적용·undo·redo된다", async () => {
