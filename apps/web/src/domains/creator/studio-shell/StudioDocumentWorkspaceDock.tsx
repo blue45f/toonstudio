@@ -10,6 +10,7 @@ import { cn } from "@/shared/lib/utils";
 import type { StudioDocumentWorkspaceId } from "../studio-document-workspace";
 import type { StudioProjectSection } from "../studio-project-views";
 
+import { StudioLocalizationPanel, StudioReviewPanel } from "./studio-project-collaboration-panels";
 import { useStudioDocumentLayout } from "../studio-router/studio-document-layout-context";
 
 const StudioProjectFeatureSuitePanel = lazyRetry(
@@ -18,19 +19,6 @@ const StudioProjectFeatureSuitePanel = lazyRetry(
   })),
   "StudioDocumentFeatureSuitePanel",
 );
-const StudioLocalizationPanel = lazyRetry(
-  () => import("./StudioLocalizationPanel").then((module) => ({
-    default: module.StudioLocalizationPanel,
-  })),
-  "StudioDocumentLocalizationPanel",
-);
-const StudioReviewPanel = lazyRetry(
-  () => import("./StudioReviewPanel").then((module) => ({
-    default: module.StudioReviewPanel,
-  })),
-  "StudioDocumentReviewPanel",
-);
-
 type WorkspaceToolProjection =
   | {
     readonly kind: "suite";

@@ -56,7 +56,8 @@ import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-id
 import { StudioStorySeedPlanningHandoffBar } from "./StudioStorySeedPlanningHandoffBar";
 import { EpisodePacingVisualStrip } from "./StudioStoryPlanningVisuals";
 import { useStoryPlanningDocument } from "./use-story-planning-document";
-import { LIVING_SPEC_UPDATED_EVENT, type PersistedStoryLivingSpecRecord } from "./StudioStoryLivingSpecWorkbench";
+import { LIVING_SPEC_UPDATED_EVENT } from "./studio-story-living-spec-types";
+import type { PersistedStoryLivingSpecRecord } from "./StudioStoryLivingSpecWorkbench";
 import type { StoryLivingSpecState } from "./studio-story-living-spec-store";
 import { deriveEpisodeTelemetryFromPlanningSurfaces, type FreshIdeasLivingSpecProposalBatch } from "./studio-story-seed-living-spec-bridge";
 

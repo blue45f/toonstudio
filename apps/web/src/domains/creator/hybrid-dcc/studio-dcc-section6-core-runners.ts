@@ -79,7 +79,7 @@ import {
   setStudioEditableMeshCrease,
   transformStudioEditableMesh,
   weldStudioEditableMesh,
-  diagnoseStudioEditableMesh,
+  diagnoseStudioEditableMesh, studioEditableMeshToTriangleSoup,
 } from "../studio-editable-half-edge-mesh";
 import {
   importStudioFbxDocument,
@@ -449,7 +449,7 @@ export const STUDIO_DCC_SECTION6_CORE_RUNNERS: Readonly<
   },
   "MOD-014": async () => {
     const mesh = cube();
-    const soup = (await import("../studio-editable-half-edge-mesh")).studioEditableMeshToTriangleSoup(mesh);
+    const soup = studioEditableMeshToTriangleSoup(mesh);
     let stack = createStudioMeshModifierStack(mesh);
     // Offset + scale for real difference volume (unit-cube cut by offset cube).
     const op = new Float32Array(soup.positions);
@@ -478,7 +478,7 @@ export const STUDIO_DCC_SECTION6_CORE_RUNNERS: Readonly<
     }
     const faces = e.value.mesh.faces.length;
     const facesBefore = mesh.faces.length;
-    const soupOut = (await import("../studio-editable-half-edge-mesh")).studioEditableMeshToTriangleSoup(
+    const soupOut = studioEditableMeshToTriangleSoup(
       e.value.mesh,
     );
     const tris = soupOut.indices.length / 3;

@@ -8,6 +8,7 @@
  * - ⑤ 6관점 증분 원고 검수 드로어 (`StudioSixPerspectiveReviewDrawer`)
  * - ⑥ 컷 단위 승인 공유 상태 (승인 단계 & 읽기 전용 공유 링크 토글·영속화)
  */
+import { LIVING_SPEC_UPDATED_EVENT } from "./studio-story-living-spec-types";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Layers, Link2, RefreshCw, ShieldCheck, Compass, Table2 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -91,7 +92,7 @@ export interface StudioStoryLivingSpecWorkbenchProps {
 type WorkbenchTabId = "synced-3view" | "living-spec" | "proposal-gate" | "review-drawer" | "meeting-brief" | "plotr-atelier";
 
 const EXPANDED_TOOL_COMMIT_EVENT = "toonstudio:expanded-tool-commit";
-export const LIVING_SPEC_UPDATED_EVENT = "toonstudio:story-living-spec-updated";
+export { LIVING_SPEC_UPDATED_EVENT } from "./studio-story-living-spec-types";
 const APPROVAL_LABEL_KO: Readonly<Record<CutApprovalStatus, string>> = Object.freeze({ draft: "초안", "review-requested": "검토 요청", approved: "승인 완료" });
 const APPROVAL_NEXT_STATUS: Readonly<Record<CutApprovalStatus, CutApprovalStatus>> = Object.freeze({ draft: "review-requested", "review-requested": "approved", approved: "draft" });
 const TAB_ITEMS: readonly { readonly id: WorkbenchTabId; readonly labelKo: string }[] = Object.freeze([
