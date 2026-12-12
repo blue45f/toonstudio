@@ -194,3 +194,33 @@ export async function assertPublicCreatorHome(page) {
   assert(belowHero <= PUBLIC_HOME_BELOW_HERO_CONTROL_BUDGET, `히어로 아래 조작 요소는 ${PUBLIC_HOME_BELOW_HERO_CONTROL_BUDGET}개 이하여야 한다: ${belowHero}`);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Public home must not overflow horizontally");
 }
+
+/** 방향키·Enter로 장면을 선택하고, 시연을 요청한 뒤 Escape로 원래 위치까지 복귀한다. */
+export async function assertHomeIllustratedTour(page, { name, output, tour = true, videoRequests }) {
+  const sceneRail = page.getByRole("toolbar").filter({ has: page.locator("[data-scene-tab]") });
+  const first = sceneRail.locator('[data-scene-tab="draw"]');
+  await first.focus();
+  await first.press("ArrowRight");
+  const panels = sceneRail.locator('[data-scene-tab="panel"]');
+  await expect(panels).toBeFocused();
+  await panels.press("Enter");
+  await expect(panels).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(".comic-plate__art")).toHaveAttribute("src", "/brand/ink-tide/chase.jpg");
+  await assertPublicHomeStage(page);
+  await page.locator(".home-reel").screenshot({ path: `${output}/panels-${name}.png`, animations: "disabled" });
+  if (videoRequests) assert.equal(videoRequests.length, 0, "장면 이동은 영상을 받지 않는다");
+  if (tour) {
+    const tourTrigger = page.locator(".hb-tour-trigger");
+    await tourTrigger.focus();
+    await tourTrigger.press("Enter");
+    const demo = page.locator(".hb-tour[open]");
+    await expect(demo).toBeVisible();
+    await expect(demo.locator("video[autoplay]")).toHaveCount(0);
+    await expect(demo.locator("video track[kind=captions]")).toHaveCount(2);
+    await expect(demo.locator(".hb-tour-scenes button")).toHaveCount(6);
+    assert.equal(await demo.evaluate((element) => element.scrollWidth > element.clientWidth + 1), false, `영상 창 너비: ${name}`);
+    await page.keyboard.press("Escape");
+    await expect(tourTrigger).toBeFocused();
+    await expect(page.locator("video")).toHaveCount(0);
+  }
+}

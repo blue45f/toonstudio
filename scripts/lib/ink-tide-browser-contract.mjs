@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import { writeFile } from "node:fs/promises";
+import { expect } from "@playwright/test";
+import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
+
+/** 합성 방문자와 로컬 빌드에서만 실행한다. 외부 링크와 생성 도구는 작동시키지 않는다. */
+async function measure(page, section, output, label, controls) {
+  await expect(section).toBeVisible({ timeout: 25000 });
+  await section.scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.fonts.ready);
+  const figures = section.locator("img:visible");
+  for (const image of await figures.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((node) => node.complete && node.naturalWidth > 0)).toBe(true);
+  }
+  const report = await section.evaluate((root, selector) => {
+    const px = document.createElement("canvas");
+    px.width = px.height = 1;
+    const ctx = px.getContext("2d", { willReadFrequently: true });
+    const luminance = (color) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, alpha] = ctx.getImageData(0, 0, 1, 1).data;
+      if (alpha !== 255) return null;
+      const linear = (v) => v / 255 <= .04045 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4;
+      return .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
+    };
+    const actions = [...root.querySelectorAll(selector)].filter((element) => element.checkVisibility()).map((element) => {
+      const rect = element.getBoundingClientRect();
+      const css = getComputedStyle(element);
+      const fg = luminance(css.color);
+      const bg = css.backgroundImage === "none" ? luminance(css.backgroundColor) : null;
+      const contrast = fg === null || bg === null || !element.textContent.trim()
+        ? null : Number(((Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05)).toFixed(2));
+      return {
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        edge: rect.left < -.5 || rect.right > innerWidth + .5,
+        contrast,
+      };
+    });
+    return { width: innerWidth, height: innerHeight, overflow: document.documentElement.scrollWidth - innerWidth, actions };
+  }, controls);
+  await section.screenshot({ path: `${output}/folio-${label}.png`, animations: "disabled" });
+  await writeFile(`${output}/folio-${label}.json`, JSON.stringify(report, null, 2));
+  console.log(`UI ${label} ${JSON.stringify(report)}`);
+  assert.equal(report.overflow, 0, label + " 가로 넘침");
+  assert(report.actions.length > 0, label + " 주요 동작이 보이지 않음");
+  for (const action of report.actions) {
+    assert(!action.edge && action.width >= 44 && action.height >= 44, label + " 버튼 가장자리·크기");
+    if (action.contrast !== null) assert(action.contrast >= 4.5, label + " 단색 버튼 대비 " + action.contrast);
+  }
+}
+
+/** 편집기 계정이나 외부 자료가 없어도 보고 움직일 수 있어야 하는 화면들이다. */
+export async function assertFolioJourney({ browser, origin, output, check, width, height }) {
+  const context = await browser.newContext({
+    viewport: { width, height }, locale: "ko-KR", reducedMotion: "reduce", serviceWorkers: "block",
+  });
+  await context.addInitScript(() => {
+    localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+    localStorage.setItem("toonstudio-guest-session-v1", JSON.stringify({ id: "guest_folio", createdAt: Date.now() }));
+    localStorage.setItem("toonstudio-creator-experience-mode-v1", JSON.stringify({ mode: "classic" }));
+  });
+  const page = await context.newPage();
+  await installBetaEventDismissal(page);
+  page.setDefaultTimeout(12000);
+  const open = async (route, selector) => {
+    await page.goto(origin + route, { waitUntil: "domcontentloaded" });
+    const target = page.locator(selector);
+    await expect(target).toBeVisible({ timeout: 25000 });
+    return target;
+  };
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.name));
+  page.on("response", (response) => {
+    const url = new URL(response.url());
+    if (url.origin === origin && /^(?:script|stylesheet|image|font)$/u.test(response.request().resourceType())
+      && response.status() >= 400) errors.push(`${response.status()} ${url.pathname}`);
+  });
+  try {
+    await check(`작품 시작과 개인 홈 ${width}`, async () => {
+      const hero = await open("/", ".home-reel");
+      await measure(page, hero, output, `cover-${width}`, ".home-reel__start, [data-scene-tab]");
+      const home = await open("/home", "[data-manuscript-shelf=empty]");
+      await measure(page, home, output, `home-${width}`, ".workspace-current-actions a");
+      await home.locator("[data-tour-target=continue]").click();
+      const choices = page.getByTestId("create-start-persona-guide");
+      await measure(page, choices, output, `create-${width}`, ".create-start-choice-select");
+    });
+    await check(`수업 실습 값 전달과 초기화 ${width}`, async () => {
+      const lesson = await open("/learn", ".learn-classroom-feature");
+      const range = lesson.locator('input[type="range"]');
+      const link = lesson.locator("a.learn-primary");
+      const original = await link.getAttribute("href");
+      const initial = await range.inputValue();
+      await range.press(initial === await range.getAttribute("max") ? "Home" : "End");
+      const adjusted = await range.inputValue();
+      assert.notEqual(initial, adjusted);
+      await expect(link).toHaveAttribute("href", /lesson-step=practice/u);
+      const practice = new URL(await link.getAttribute("href"), origin);
+      assert.equal(practice.searchParams.get("labValue"), adjusted);
+      await measure(page, lesson, output, `learn-${width}`, "a.learn-primary, .learn-feature-study button");
+      await lesson.getByRole("button", { name: "실습 예제 초기화" }).click();
+      await expect(link).toHaveAttribute("href", original);
+      await expect(range).toHaveValue(initial);
+    });
+    await check(`항구 관찰과 자료 찾기 ${width}`, async () => {
+      const study = await open("/research", ".research-scene-study");
+      const expand = study.locator(".research-study-toggle");
+      if (await expand.isVisible()) await expand.click();
+      const buttons = study.locator(".research-study-lenses button");
+      await expect(buttons).toHaveCount(3);
+      await buttons.nth(1).press("Enter");
+      await expect(study.locator("svg.research-harbor")).toHaveAttribute("data-study-lens", "light");
+      await expect(buttons.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await measure(page, study, output, `study-${width}`, ".research-study-lenses button");
+    });
+    await check(`생성 요청 없이 외부 도구 비교 ${width}`, async () => {
+      const guide = await open("/settings/integrations?view=guide", ".integration-guide");
+      const picker = guide.locator(".integration-guide-picker button");
+      await expect(picker).toHaveCount(3);
+      for (const [index, name] of ["sunset", "storyboard", "chase"].entries()) {
+        await picker.nth(index).press("Enter");
+        await expect(picker.nth(index)).toHaveAttribute("aria-pressed", "true");
+        await expect(guide.locator(".integration-guide-scene img")).toHaveAttribute("src", `/brand/ink-tide/${name}-small.jpg`);
+      }
+      await measure(page, guide, output, `guide-${width}`, ".integration-guide-picker button");
+    });
+    await check(`정적 자원과 화면 예외 ${width}`, async () => assert.deepEqual(errors, []));
+  } finally {
+    await context.close();
+  }
+}

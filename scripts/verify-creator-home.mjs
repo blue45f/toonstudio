@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 import { chromium, expect } from "@playwright/test";
 
-import { assertPublicHomeReelPause, assertPublicHomeStage, assertPublicHomeTitleClearsSheet } from "./lib/public-home-browser-contract.mjs";
+import { assertHomeIllustratedTour, assertPublicHomeReelPause, assertPublicHomeStage, assertPublicHomeTitleClearsSheet } from "./lib/public-home-browser-contract.mjs";
 
 const origin = process.env.CREATOR_HOME_ORIGIN || "http://127.0.0.1:4173";
 const output = "artifacts/creator-home";
@@ -148,32 +148,9 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `Home overflow: ${name}`);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `${output}/home-${name}.png`, fullPage: true, animations: "disabled" });
-    const sceneRail = page.getByRole("toolbar").filter({ has: page.locator("[data-scene-tab]") });
-    const first = sceneRail.locator('[data-scene-tab="draw"]');
-    await first.focus();
-    await first.press("ArrowRight");
-    const panels = sceneRail.locator('[data-scene-tab="panel"]');
-    await expect(panels).toBeFocused();
-    await panels.press("Enter");
-    await expect(panels).toHaveAttribute("aria-current", "true");
-    await expect(page.locator(".comic-plate__art")).toHaveAttribute("src", "/brand/ink-tide/chase.jpg");
-    await assertPublicHomeStage(page);
-    await page.locator(".home-reel").screenshot({ path: `${output}/panels-${name}.png`, animations: "disabled" });
-    assert.equal(videoRequests.length, 0, "장면 이동은 영상을 받지 않는다");
-    if (name === "desktop" || name === "phone" || name === "english-mobile") {
-      const tourTrigger = page.locator(".hb-tour-trigger");
-      await tourTrigger.focus();
-      await tourTrigger.press("Enter");
-      const demo = page.locator(".hb-tour[open]");
-      await expect(demo).toBeVisible();
-      await expect(demo.locator("video[autoplay]")).toHaveCount(0);
-      await expect(demo.locator("video track[kind=captions]")).toHaveCount(2);
-      await expect(demo.locator(".hb-tour-scenes button")).toHaveCount(6);
-      assert.equal(await demo.evaluate((element) => element.scrollWidth > element.clientWidth + 1), false, `영상 창 너비: ${name}`);
-      await page.keyboard.press("Escape");
-      await expect(tourTrigger).toBeFocused();
-      await expect(page.locator("video")).toHaveCount(0);
-    }
+    await assertHomeIllustratedTour(page, {
+      name, output, videoRequests, tour: name === "desktop" || name === "phone" || name === "english-mobile",
+    });
     assert.deepEqual(errors, [], `Uncaught page errors: ${name}`);
     results.push({ check: name, viewport: [width, height], locale, theme, noHorizontalOverflow: true, headlineWithinViewport: true, footerBrandVerified: true, uncaughtErrors: errors });
     await context.close();
