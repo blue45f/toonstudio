@@ -3,33 +3,6 @@ import { writeFile } from "node:fs/promises";
 import { expect } from "@playwright/test";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
-/** 공개된 표지와 비어 있는 첫 방문자 화면만 축소한다. 파일은 원래 크기로 별도 보관한다. */
-async function reviewSample(page, label, png) {
-  if (process.env.GITHUB_ACTIONS !== "true" || !/^(?:cover|home|create)-(?:1440|375)$/u.test(label)) return;
-  if (!["localhost", "127.0.0.1"].includes(new URL(page.url()).hostname)) return;
-  if (!await page.evaluate(() => {
-    const guest = JSON.parse(localStorage.getItem("toonstudio-guest-session-v1") ?? "null");
-    return guest?.id === "guest_folio" && !localStorage.getItem("toonspectrum:studio-project-library:v1");
-  })) return;
-  const image = await page.evaluate(async ({ encoded, cover }) => {
-    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, (cover ? 830 : 520) / bitmap.width, 750 / bitmap.height);
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    const context = canvas.getContext("2d");
-    context.imageSmoothingQuality = "high";
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    return canvas.toDataURL("image/webp", cover ? .73 : .53);
-  }, { encoded: png.toString("base64"), cover: label.startsWith("cover") });
-  if (image.length > 72000) return;
-  console.log(`::group::로컬 빌드의 빈 작업 예시 ${label}`);
-  for (let i = 0; i < image.length; i += 3072) console.log(`SAMPLE ${label} ${image.slice(i, i + 3072)}`);
-  console.log("::endgroup::");
-}
-
 /** 합성 방문자와 로컬 빌드에서만 실행한다. 외부 링크와 생성 도구는 작동시키지 않는다. */
 async function measure(page, section, output, label, controls) {
   await expect(section).toBeVisible({ timeout: 25000 });
@@ -71,8 +44,7 @@ async function measure(page, section, output, label, controls) {
     });
     return { width: innerWidth, height: innerHeight, viewport, overflow: Math.max(0, document.documentElement.scrollWidth - viewport), actions };
   }, controls);
-  const shot = await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
-  await reviewSample(page, label, shot);
+  await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
   await writeFile(`${output}/folio-${label}.json`, JSON.stringify(report, null, 2));
   console.log(`UI ${label} ${JSON.stringify(report)}`);
   assert.equal(report.overflow, 0, label + " 가로 넘침");
@@ -94,7 +66,12 @@ async function firstPageResources(page, output, label, home) {
       .filter((item) => item.name.startsWith(location.origin + "/brand/ink-tide/courier"))
       .map((item) => ({ small: item.name.endsWith("-small.jpg"), by: item.initiatorType, kb: Math.round(item.encodedBodySize / 1024), start: Math.round(item.startTime) }));
     const ready = performance.getEntriesByType("navigation")[0];
+    const offRoute = /\/(?:MotionWebtoonPage|PersonalInferencePage|EasyComicStudioPage|StudioManualPage|CreatorAdaptiveOnboardingGate|ActiveProjectContextBridge)-[\w-]+\.js$/u;
     return {
+      idleTools: staticFiles.filter((item) => offRoute.test(item.name)).length,
+      fontKB: Math.round(performance.getEntriesByType("resource")
+        .filter((item) => item.name.startsWith(location.origin + "/fonts/"))
+        .reduce((sum, item) => sum + item.encodedBodySize, 0) / 1024),
       dpr: devicePixelRatio,
       cover: covers,
       home: preloaded("CreatorHomeExperience"),
@@ -113,6 +90,7 @@ async function firstPageResources(page, output, label, home) {
   assert.equal(stats.home, home, "홈 초기 파일 범위");
   assert.equal(stats.discover, !home, "탐색 초기 파일 범위");
   assert.equal(stats.cover.length, home ? 1 : 0, "표지 요청 수");
+  assert.equal(stats.idleTools, 0, "첫 화면에서 무관한 편집 도구와 계정 안내를 받지 않음");
   if (home) {
     assert.equal(stats.cover[0].by, "link", "홈 첫 표지 우선 요청");
     if (stats.dpr >= 3) assert(stats.cover[0].small, "고밀도 휴대폰에서는 작은 파일 사용");
@@ -155,7 +133,21 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await measure(page, home, output, `home-${width}`, ".workspace-current-actions a");
       await home.locator("[data-tour-target=continue]").click();
       const choices = page.getByTestId("create-start-persona-guide");
+      await expect(choices).toBeVisible({ timeout: 25000 });
+      const notice = page.locator('.create-notice-slot [data-site-beta-notice-reason="first-visit"]');
+      await expect(notice).toBeVisible({ timeout: 15000 });
+      const checkNotice = async () => {
+        const [banner, cards] = await Promise.all([notice.boundingBox(), choices.boundingBox()]);
+        assert.ok(banner && cards && banner.y + banner.height <= cards.y + 0.5, "안내가 작품 선택지를 가림");
+      };
+      await checkNotice();
+      await notice.getByRole("button", { name: "자세히" }).press("Enter");
+      await expect(notice.getByText("중요한 작업은 별도 백업", { exact: true })).toBeVisible();
+      await checkNotice();
+      await notice.getByRole("button", { name: "접기" }).press("Enter");
       await measure(page, choices, output, `create-${width}`, ".create-start-choice-select");
+      await notice.locator("[data-site-beta-notice-acknowledge]").press("Enter");
+      await expect(notice).toHaveCount(0);
     });
     await check(`탐색에서는 홈 원화를 받지 않음 ${width}`, async () => {
       await open("/discover", "#discover-title");

@@ -121,7 +121,7 @@ test("창작자 홈·자료·연결·의견 화면 검사는 기존 명령을 �
     ["feedback-community-validation", "node scripts/ci-shared-typecheck.mjs reuse-or-run"],
   ]) {
     const file = new URL(`../.github/workflows/${name}.yml`, import.meta.url);
-    const steps = readFileSync(file, "utf8").split(/\n      - /u);
+    const steps = readFileSync(file, "utf8").split(/\n {6}- /u);
     const step = steps.find((block) => block.includes(command));
     assert(step, `${name} 타입 검사 누락`);
     const flags = Object.fromEntries([...step.matchAll(/(TOONSTUDIO_TYPECHECK_HIGH_MEMORY_\w+): '(\d+)'/gu)]
