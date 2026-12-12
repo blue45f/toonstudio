@@ -311,11 +311,12 @@ export function CollaborationBoardPage() {
         <div id={PLAZA_VIEW_ID} data-testid="collab-plaza-view" className="mt-3" style={PLAZA_VIEW_STYLE}><div id="plaza"><MmorpgRecruitmentPlazaPanel /></div></div>
       ) : (
         <>
-          <div className="gig-types" role="group" aria-label={bt("공고 종류", "Post type")}>
+          <div className="gig-types overflow-x-auto" role="group" aria-label={bt("공고 종류", "Post type")}>
             {categories.map(({ type: category, label, enLabel, description, enDescription, icon: Icon }) => (
               <button
                 key={category}
                 type="button"
+                className={type === category ? "border-accent" : "border-line"}
                 aria-pressed={type === category}
                 onClick={() => change("type", type === category ? "all" : category)}
               >

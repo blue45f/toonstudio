@@ -40,7 +40,9 @@
 .gig-board #collaboration-results { margin-top: .75rem; }
 .gig-types {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(5rem, 1fr));
+  padding: .21rem;
+  scroll-padding-inline: .21rem;
   gap: .4rem;
   margin-top: .75rem;
 }
@@ -58,7 +60,8 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
   color: var(--jobs-ink);
-  border: 1px solid var(--jobs-rule);
+  border-width: 1px;
+  border-style: solid;
   border-radius: 0;
 }
 .gig-types button svg { flex-shrink: 0; color: var(--jobs-action); }
@@ -66,7 +69,6 @@
 .gig-board #collaboration-results .gig-types button[aria-pressed="true"] {
   color: var(--folio-on-action, var(--color-on-accent));
   background: var(--jobs-action);
-  border-color: var(--jobs-action);
 }
 .gig-types button[aria-pressed="true"] svg { color: currentColor; }
 
