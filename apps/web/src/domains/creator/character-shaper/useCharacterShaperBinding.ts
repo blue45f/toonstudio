@@ -10,7 +10,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EXPRESSION_PRESETS } from "../studio-pose-presets";
 import { applyAvatarForgeBodyPreset, createAvatarForgeState, sanitizeAvatarForgeState, setAvatarForgeSemanticFaceMorph } from "../vrm/studio-vrm-avatar-forge";
 import { STUDIO_VRM_PROPORTION_PRESETS } from "../vrm/studio-vrm-proportion-core";
-import { createPropInstance, paintedVrmPropOriginalId, paintedVrmPropRevisionId } from "../vrm/studio-vrm-props";
+import { paintedVrmPropOriginalId } from "../vrm/studio-vrm-props";
+import { applyCharacterPropAdd, validateCharacterAccessorySteps } from "./character-accessory-settings";
 import { applyWardrobeItemSelection, applyWardrobeSet, createWardrobeEquip, selectableWardrobeSetById } from "../vrm/studio-vrm-wardrobe";
 
 import {
@@ -459,6 +460,7 @@ export function useCharacterShaperBinding(
 
   const runSteps = useCallback((steps: readonly CharacterApplyStep[], colorChanges: Partial<CharacterRecipe["colors"]> = {}, runtimeReplay = false) => {
     const host = hostRef.current;
+    validateCharacterAccessorySteps(steps, readProps(host.vrmPropItems));
     let wardrobeDraft = readRecord<WardrobeEquip>(host.wardrobeState) as WardrobeState;
     let wardrobeChanged = false;
     const changedWardrobeSlots: WardrobeSlot[] = [];
@@ -553,19 +555,9 @@ export function useCharacterShaperBinding(
           host.updateCostume?.({ hidden, recolor: { ...costume.recolor } });
           break;
         }
-        case "prop-add": {
-          const color = step.color;
-          if (color) {
-            const instance = createPropInstance(step.propId);
-            if (instance) {
-              host.setVrmPropItems?.((prev: PropInstance[]) => [...prev, { ...instance, color }]);
-              host.setSelectedVrmPropUid?.(instance.uid);
-            }
-            break;
-          }
-          host.addVrmProp?.(paintedVrmPropRevisionId(step.propId));
+        case "prop-add":
+          applyCharacterPropAdd(host, step);
           break;
-        }
         case "prop-remove":
           for (const item of readProps(host.vrmPropItems)) {
             if (paintedVrmPropOriginalId(item.propId) === step.propId) host.removeVrmProp?.(item.uid);

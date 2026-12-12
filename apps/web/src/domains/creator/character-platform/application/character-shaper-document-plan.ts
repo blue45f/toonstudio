@@ -2,9 +2,10 @@ import { CHARACTER_BODY_LAYER } from "./character-document-body";
 import { mergeAvatarForgeHair } from "../../vrm/studio-vrm-hair-sections";
 import { Euler, Quaternion } from "three";
 
+import { createCharacterAccessorySelection } from "../../character-shaper/character-accessory-settings";
 import { selectedHandEntry } from "../../character-shaper/character-hand-selection";
 import { characterHairSectionTints, planCharacterSlotApply } from "../../character-shaper/character-shaper-apply-plan";
-import { CHARACTER_SLOT_CATALOG } from "../../character-shaper/character-shaper-catalog";
+import { CHARACTER_SLOT_CATALOG, findCharacterSlotEntry } from "../../character-shaper/character-shaper-catalog";
 import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
 import { projectCharacterShaperDocument } from "../../character-shaper/character-shaper-document-projection";
 import { AVATAR_FORGE_BODY_PRESETS, createAvatarForgeState, sanitizeAvatarForgeState, setAvatarForgeSemanticFaceMorph } from "../../vrm/studio-vrm-avatar-forge";
@@ -230,7 +231,15 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
   const accessories = document.recipe.accessories.filter((selection) =>
     !beforeRecipe.slots.accessory.includes(selection.entryId) || recipe.slots.accessory.includes(selection.entryId));
   for (const selection of projected.recipe.accessories) {
-    if (!accessories.some((item) => item.entryId === selection.entryId)) accessories.push(selection);
+    const index = accessories.findIndex(item => item.entryId === selection.entryId);
+    const apply = findCharacterSlotEntry(selection.entryId)?.apply;
+    const step = steps.findLast(candidate => candidate.kind === "prop-add" && apply?.kind === "prop" && candidate.propId === apply.propId);
+    if (step?.kind === "prop-add" && step.selection) {
+      if (index < 0) accessories.push(step.selection);
+      else accessories[index] = step.selection;
+    } else if (index < 0) {
+      accessories.push(step?.kind === "prop-add" ? createCharacterAccessorySelection(selection, step) : selection);
+    }
   }
   const handPose = { ...document.recipe.handPose };
   for (const side of ["left", "right"] as const) {

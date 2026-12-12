@@ -5,6 +5,7 @@ import { planCharacterSlotClear } from "../../character-shaper/character-shaper-
 import { createCharacterPartPreset } from "../presets/character-part-preset";
 import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
 import { characterDocumentSnapshot, characterDocumentHair, characterSelectionWithoutOverrides } from "../application/character-shaper-document-plan";
+import { characterAccessoriesMatch, validateCharacterAccessorySteps } from "../../character-shaper/character-accessory-settings";
 import type { CharacterShaperRuntimeBinding } from "../../character-shaper/useCharacterShaperBinding";
 import { createAvatarForgeState, sanitizeAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { characterGarmentLookKey } from "../../contracts/character-document-v3/character-garment-look";
@@ -80,6 +81,7 @@ export function applyCharacterDocumentToHost(input: {
     const schedulePreset = (payload: typeof presetBase.payload) => {
       const preset = { ...presetBase, payload };
       const plan = planCharacterPresetApplication(current, preset, binding.profile, context);
+      if (payload.slot === "accessory") validateCharacterAccessorySteps(plan.steps, h.vrmPropItems);
       if (plan.requiredHostMethods.some((method) => typeof h[method] !== "function")) {
         throw new Error("현재 편집기에는 문서를 복원할 런타임 어댑터가 없어요.");
       }
@@ -148,7 +150,7 @@ export function applyCharacterDocumentToHost(input: {
         if (!result.ok) throw new Error(result.reason ?? "헤어 복원에 실패했어요.");
       });
     }
-    if (!same(current.recipe.accessories.map((item) => item.entryId).sort(), target.recipe.accessories.map((item) => item.entryId).sort())) {
+    if (!characterAccessoriesMatch(current.recipe.accessories, target.recipe.accessories)) {
       schedulePreset({ slot: "accessory", selections: target.recipe.accessories });
     }
     const resetHand = { entryId: "hand-pose:relaxed", entryVersion: "1", providerId: "toonstudio", catalogRevision: "character-slot-catalog-v1" };

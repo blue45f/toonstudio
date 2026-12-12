@@ -494,6 +494,36 @@ describe("CharacterShaperInspector per slot", () => {
     expect(h.removeVrmProp).toHaveBeenCalledWith("p1");
   });
 
+  it("기본 작업실 액세서리 편집은 문서에만 요청하고 거절된 변경을 호스트에 적용하지 않는다", () => {
+    const commitAccessory = vi.fn<NonNullable<CharacterShaperBinding["commitAccessory"]>>(() => ({ ok: true, reason: null }));
+    const { h } = renderInspector("accessory", { binding: makeBinding({ commitAccessory }) });
+    const hex = screen.getByLabelText("안경 색 HEX 값");
+    fireEvent.change(hex, { target: { value: "#6342a8" } });
+    fireEvent.keyDown(hex, { key: "Enter" });
+    expect(commitAccessory).toHaveBeenCalledWith(h.vrmPropItems[0], { kind: "color", color: "#6342a8" }, "안경 색");
+    commitRange("안경 크기", "1.5");
+    expect(commitAccessory).toHaveBeenLastCalledWith(h.vrmPropItems[0], { kind: "scale", scale: 1.5 }, "안경 크기");
+    commitAccessory.mockReturnValueOnce({ ok: false, reason: "미리보기를 취소해 주세요." });
+    fireEvent.click(screen.getByRole("button", { name: "안경 빼기" }));
+    expect(commitAccessory).toHaveBeenLastCalledWith(h.vrmPropItems[0], { kind: "remove" }, "안경 빼기");
+    expect(screen.getByRole("alert").textContent).toContain("미리보기를 취소해 주세요.");
+    expect(h.updateVrmProp).not.toHaveBeenCalled();
+    expect(h.removeVrmProp).not.toHaveBeenCalled();
+  });
+
+  it("손 소품은 액세서리 문서를 건드리지 않고 기존 소품 편집기로 보낸다", () => {
+    const commitAccessory = vi.fn();
+    const { h } = renderInspector("accessory", {
+      binding: makeBinding({ commitAccessory }),
+      h: makeHost({ vrmPropItems: [{ uid: "hand", propId: "smartphone", scale: 1, color: null }] }),
+    });
+    commitRange("스마트폰 크기", "1.5");
+    expect(h.updateVrmProp).toHaveBeenCalledWith("hand", { scale: 1.5 });
+    fireEvent.click(screen.getByRole("button", { name: "스마트폰 빼기" }));
+    expect(h.removeVrmProp).toHaveBeenCalledWith("hand");
+    expect(commitAccessory).not.toHaveBeenCalled();
+  });
+
   it("expression drives the host weight setter", () => {
     const { h } = renderInspector("expression");
     commitRange("기쁨", "0.8");

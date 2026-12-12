@@ -1,0 +1,239 @@
+// @vitest-environment jsdom
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { useMemo, useState } from "react";
+import { Group } from "three";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  characterAccessoryEntry, projectCharacterAccessories, readCharacterAccessoryItems,
+} from "../../character-shaper/character-accessory-settings";
+import { useCharacterShaperBinding } from "../../character-shaper/useCharacterShaperBinding";
+import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
+import { createPropInstance, type PropInstance } from "../../vrm/studio-vrm-props";
+import { createCharacterPartPreset } from "../presets/character-part-preset";
+import { applyCharacterDocumentToHost } from "../runtime/character-document-host-runtime";
+import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
+
+const database = vi.hoisted(() => ({ rows: new Map<string, string>() }));
+vi.mock("../../studio-local-database-runtime", () => ({
+  acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
+    get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
+    set: async (key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },
+    delete: async (key: string) => { database.rows.delete(`${namespace}/${key}`); },
+  }) }),
+}));
+
+function item(id: string, uid: string) {
+  const prop = createPropInstance(id, uid);
+  if (!prop) throw new Error("소품을 찾지 못했어요.");
+  return prop;
+}
+
+function card(propId: string) {
+  const entry = characterAccessoryEntry(propId);
+  if (!entry) throw new Error("액세서리 카드를 찾지 못했어요.");
+  return entry;
+}
+
+function useFixture(initial: PropInstance[] = [], supported = true, failSelection = false) {
+  const [avatarForgeState, handleAvatarForgeChange] = useState(createAvatarForgeState);
+  const [vrmPropItems, setVrmPropItems] = useState(initial);
+  const [selectedVrmPropUid, select] = useState<string | null>(null);
+  const vrm = useMemo(() => {
+    const scene = new Group();
+    return { scene, ...(supported ? { humanoid: { humanBones: { hips: { node: scene } } } } : {}) };
+  }, [supported]);
+  const h = {
+    activeModelId: "user:story-actor", status: "ready", vrm, avatarForgeState, handleAvatarForgeChange,
+    transparentBackground: true, vrmPropItems, setVrmPropItems, selectedVrmPropUid,
+    setSelectedVrmPropUid: (uid: string | null) => {
+      if (failSelection && uid) throw new Error("선택 실패");
+      select(uid);
+    },
+    removeVrmProp: (uid: string) => {
+      setVrmPropItems(items => items.filter(prop => prop.uid !== uid));
+      select(current => current === uid ? null : current);
+    },
+  };
+  const runtime = useCharacterShaperBinding(h, { runtimeOnly: true });
+  const workbench = useCharacterPlatformWorkbench(h, runtime, { documentAuthority: true });
+  return { h, runtime, workbench, binding: workbench.binding };
+}
+
+function fixture(initial?: PropInstance[], supported?: boolean, failSelection?: boolean) {
+  const hook = renderHook(() => useFixture(initial, supported, failSelection));
+  const state = () => hook.result.current;
+  const ready = () => waitFor(() => {
+    expect(state().workbench.authoring.hydrated).toBe(true);
+    expect(state().workbench.hostRuntime.pending).toBe(false);
+    expect(state().workbench.hostRuntime.error).toBeNull();
+  });
+  const props = () => state().h.vrmPropItems;
+  return { state, props, ready };
+}
+
+beforeEach(() => database.rows.clear());
+afterEach(cleanup);
+
+describe("문서 권한을 사용하는 캐릭터 작업실의 액세서리", () => {
+  it("사용자 모델에서 장착·색·리그 크기·해제를 각각 한 단계로 기록하고 되돌리기와 다시 실행으로 복원한다", async () => {
+    const { state, props, ready } = fixture();
+    await ready();
+    const before = state().binding.history.length;
+    act(() => { expect(state().binding.commit(card("glasses")).ok).toBe(true); });
+    await ready();
+    const original = props()[0];
+    expect(original).toMatchObject({ propId: "glasses", rig: { deltaScale: 0.9 } });
+    act(() => { expect(state().binding.commitAccessory?.(original, { kind: "color", color: "#a62454" }, "안경 색").ok).toBe(true); });
+    await ready();
+    expect(props()[0]).toEqual({ ...original, color: "#a62454" });
+    act(() => { expect(state().binding.commitAccessory?.(props()[0], { kind: "scale", scale: 1.4 }, "안경 크기").ok).toBe(true); });
+    await ready();
+    const edited = { ...original, color: "#a62454", rig: { ...original.rig, deltaScale: 1.4 } };
+    expect(props()[0]).toEqual(edited);
+    act(() => { expect(state().binding.commitAccessory?.(props()[0], { kind: "remove" }, "안경 빼기").ok).toBe(true); });
+    await ready();
+    expect(props()).toEqual([]);
+    expect(state().workbench.document.recipe.accessories).toEqual([]);
+    expect(state().binding.history.length).toBe(before + 4);
+
+    for (const expected of [[edited], [{ ...original, color: "#a62454" }], [original], []]) {
+      act(() => state().binding.undo());
+      await ready();
+      expect(props()).toEqual(expected);
+    }
+    for (const expected of [[original], [{ ...original, color: "#a62454" }], [edited], []]) {
+      act(() => state().binding.redo());
+      await ready();
+      expect(props()).toEqual(expected);
+    }
+  });
+
+  it("같은 카드 두 개의 일반·리그 인스턴스를 구분하고 변형 및 파츠 복원에서 손 소품을 보존한다", async () => {
+    const { rig: _rig, ...plain } = item("glasses", "first");
+    const phone = item("smartphone", "hand");
+    const second = item("glasses", "second");
+    const { state, props, ready } = fixture([plain, phone, second]);
+    await ready();
+    const original = state().workbench.authoring.exportJson();
+    const preset = createCharacterPartPreset({
+      presetId: "original-pair", name: "두 안경", kind: "slot", slot: "accessory", scope: "personal", document: state().workbench.document,
+    });
+    const customize = async () => {
+      act(() => { expect(state().binding.commitAccessory?.(plain, { kind: "scale", scale: 1.7 }, "크기").ok).toBe(true); });
+      await ready();
+      act(() => { expect(state().binding.commitAccessory?.(second, { kind: "color", color: "#4965a8" }, "색").ok).toBe(true); });
+      await ready();
+      expect(props()).toEqual([{ ...plain, scale: 1.7 }, phone, { ...second, color: "#4965a8" }]);
+    };
+    await customize();
+    const changed = state().workbench.authoring.exportJson();
+    await act(async () => { expect(await state().workbench.authoring.importJson(original)).toBe(true); });
+    await ready();
+    expect(props()).toEqual([plain, phone, second]);
+    await act(async () => { expect(await state().workbench.authoring.importJson(changed)).toBe(true); });
+    await ready();
+    expect(props()).toEqual([{ ...plain, scale: 1.7 }, phone, { ...second, color: "#4965a8" }]);
+    act(() => { expect(state().binding.commitPreset(preset, state().workbench.document).ok).toBe(true); });
+    await ready();
+    expect(props()).toEqual([plain, phone, second]);
+    act(() => { expect(state().binding.commitAccessory?.(second, { kind: "remove" }, "한 개 빼기").ok).toBe(true); });
+    await ready();
+    expect(props()).toEqual([plain, phone]);
+    expect(state().binding.recipe.slots.accessory).toEqual([card("glasses").id]);
+    const oneLeft = state().workbench.authoring.exportJson();
+    act(() => state().binding.undo());
+    await ready();
+    await act(async () => { expect(await state().workbench.authoring.importJson(oneLeft)).toBe(true); });
+    await ready();
+    const before = state().binding.history.length;
+    act(() => { expect(state().binding.commitAccessory?.(second, { kind: "scale", scale: 2 }, "사라진 안경").ok).toBe(false); });
+    expect(state().binding.history.length).toBe(before);
+    expect(props()).toEqual([plain, phone]);
+    act(() => { expect(state().binding.commit(card("glasses")).ok).toBe(true); });
+    await ready();
+    expect(props()).toEqual([phone]);
+  });
+
+  it("지원하지 않는 뼈대에서는 기존 소품과 원고를 변경하지 않는다", async () => {
+    const original = item("glasses", "custom");
+    const { state, props, ready } = fixture([original], false);
+    await ready();
+    const before = state().workbench.authoring.exportJson();
+    act(() => {
+      expect(state().binding.commitAccessory?.(original, { kind: "remove" }, "안경 빼기").ok).toBe(false);
+      expect(state().binding.commit(card("sunglasses")).ok).toBe(false);
+    });
+    const base = state().workbench.documentV3;
+    const removed = { ...base, recipe: { ...base.recipe, accessories: [] } };
+    await act(async () => { expect(await state().workbench.authoring.importJson(JSON.stringify(removed))).toBe(false); });
+    expect(state().workbench.authoring.exportJson()).toBe(before);
+    expect(props()).toEqual([original]);
+  });
+
+  it("미리보기 중의 편집과 지원하지 않는 프리셋, 손 소품과 식별자가 겹치는 복원을 거부한다", async () => {
+    const original = item("glasses", "first");
+    const hand = item("smartphone", "hand");
+    const { state, props, ready } = fixture([original, hand]);
+    await ready();
+    const { document, documentV3 } = state().workbench;
+    act(() => { expect(state().binding.preview?.(card("sunglasses")).ok).toBe(true); });
+    await ready();
+    act(() => { expect(state().binding.commitAccessory?.(original, { kind: "remove" }, "안경 빼기").ok).toBe(false); });
+    act(() => state().binding.cancelPreview?.());
+    await ready();
+    act(() => {
+      expect(state().binding.commitAccessory?.(original, { kind: "scale", scale: 9 }, "범위를 넘은 크기").ok).toBe(false);
+      expect(state().binding.commitAccessory?.(original, { kind: "color", color: "red" }, "지원하지 않는 색").ok).toBe(false);
+    });
+    const preset = createCharacterPartPreset({ presetId: "my-props", name: "안경", kind: "slot", slot: "accessory", scope: "personal", document });
+    const selection = document.recipe.accessories[0];
+    const collision = projectCharacterAccessories([selection], [{ ...original, uid: hand.uid }])[0];
+    for (const invalid of [{ ...selection, overrides: { "other.scale": 1 } }, { ...selection, entryId: "accessory:missing" }, collision]) {
+      const invalidPreset = { ...preset, payload: { ...preset.payload, selections: [invalid] } };
+      act(() => { expect(state().binding.commitPreset(invalidPreset, document).ok).toBe(false); });
+      const target = { ...documentV3, recipe: { ...documentV3.recipe, accessories: [invalid] } };
+      await act(async () => { expect(await state().workbench.authoring.importJson(JSON.stringify(target))).toBe(false); });
+      const receipt = applyCharacterDocumentToHost({ target, current: document, h: state().h, binding: state().runtime });
+      expect(receipt).toMatchObject({ ok: false, pending: false });
+    }
+    expect(state().workbench.document.recipe.accessories).toEqual([selection]);
+    expect(props()).toEqual([original, hand]);
+  });
+
+  it("새 착용은 채색 개정판을 쓰고 기존 원고의 염색 가능한 원본은 유지한다", async () => {
+    const original = { ...item("crown", "old"), color: "#4477aa" };
+    const { state, props, ready } = fixture([original]);
+    await ready();
+    const saved = state().workbench.authoring.exportJson();
+    act(() => { expect(state().binding.commit(card("crown")).ok).toBe(true); });
+    await ready();
+    act(() => { expect(state().binding.commit(card("crown")).ok).toBe(true); });
+    await ready();
+    expect(props()[0]).toMatchObject({ propId: "crown_painted_v1", color: null });
+    act(() => { expect(state().binding.commitAccessory?.(props()[0], { kind: "color", color: "#112233" }, "고정 재질").ok).toBe(false); });
+    await act(async () => { expect(await state().workbench.authoring.importJson(saved)).toBe(true); });
+    await ready();
+    expect(props()).toEqual([original]);
+    act(() => { expect(state().runtime.replay([{ kind: "prop-add", propId: "scarf", color: "#123456" }]).ok).toBe(false); });
+    await ready();
+    expect(props()).toEqual([original]);
+  });
+
+  it("소품 재생 중 선택이 실패하면 이전 소품과 선택으로 롤백한다", async () => {
+    const phone = item("smartphone", "hand");
+    const { state, props, ready } = fixture([phone], true, true);
+    await ready();
+    const selection = projectCharacterAccessories([
+      { entryId: card("glasses").id, catalogRevision: "1", entryVersion: "1", providerId: "toonstudio" },
+    ], [item("glasses", "new")])[0];
+    expect(readCharacterAccessoryItems(selection)).toHaveLength(1);
+    act(() => {
+      expect(state().runtime.replay([{ kind: "prop-add", propId: "glasses", selection }])).toMatchObject({ ok: false, reason: "선택 실패" });
+    });
+    await ready();
+    expect(props()).toEqual([phone]);
+    expect(state().h.selectedVrmPropUid).toBeNull();
+    expect(state().binding.history.length).toBe(0);
+  });
+});

@@ -4,6 +4,7 @@ import { VRM } from "@pixiv/three-vrm";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove, planCharacterSlotSelection } from "../../character-shaper/character-shaper-apply-plan";
+import { canEditCharacterAccessories, characterAccessoryEntry, editCharacterAccessory, validateCharacterAccessorySteps } from "../../character-shaper/character-accessory-settings";
 import { findCharacterSlotEntry } from "../../character-shaper/character-shaper-catalog";
 import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
 import { projectCharacterRecipeV1 } from "../document/character-document-v2";
@@ -101,6 +102,9 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     }
   };
   const planSteps = (current: CharacterDocumentV3, steps: readonly CharacterApplyStep[], colors: Partial<CharacterRecipe["colors"]> = {}, expression?: CharacterDocumentV3["expression"]) => {
+    if (steps.some(step => (step.kind === "prop-add" || step.kind === "prop-remove") && characterAccessoryEntry(step.propId))
+      && !canEditCharacterAccessories(h, runtime.profile.propsReady)) throw new Error("이 모델에서는 액세서리를 편집할 수 없어요.");
+    validateCharacterAccessorySteps(steps, h.vrmPropItems);
     const poseStep = steps.findLast((step) => step.kind === "pose-preset");
     let pose = poseStep ? resolveCharacterPosePresetDocument(h.vrm, poseStep.presetId, current.pose, poseStep.mirror) : undefined;
     if (h.vrm instanceof VRM) for (const step of steps) {
@@ -235,6 +239,20 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       if (target !== current.document) dispatchTarget(target, label);
     },
     commitColor: (target, color) => precision([], `색상: ${target}`, { [target]: color }),
+    commitAccessory: (item, edit, label) => {
+      const current = authoring.authority.getSnapshot();
+      if (busyReason || current.previewDocument) return { ok: false, reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };
+      if (!canEditCharacterAccessories(h, runtime.profile.propsReady)) return { ok: false, reason: "이 모델에서는 액세서리를 편집할 수 없어요." };
+      try {
+        const { recipe } = current.document;
+        const accessories = editCharacterAccessory(recipe.accessories, item, edit);
+        const receipt = dispatchTarget({ ...current.document, recipe: { ...recipe, accessories } }, label);
+        const ok = receipt.status === "applied" || receipt.status === "noop";
+        return { ok, reason: ok ? null : receipt.reason };
+      } catch (error) {
+        return { ok: false, reason: error instanceof Error ? error.message : "액세서리 변경을 적용하지 못했어요." };
+      }
+    },
     commitGarmentLook: (garments, label) => {
       if (busyReason || authoring.authority.getSnapshot().previewDocument) return { ok: false, reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };
       const current = authoring.authority.getSnapshot().document;

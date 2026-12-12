@@ -30,7 +30,8 @@ import {
   STUDIO_VRM_PROPORTION_LIMITS,
   createStudioVrmProportions,
 } from "../vrm/studio-vrm-proportion-core";
-import { propDefById } from "../vrm/studio-vrm-props";
+import { characterAccessoryEntry, type CharacterAccessoryEdit } from "./character-accessory-settings";
+import { defaultPropRigScale, propDefById } from "../vrm/studio-vrm-props";
 import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
 
 import { CHARACTER_SEMANTIC_MORPH_LABELS } from "./character-shaper-capability";
@@ -123,6 +124,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     createDefaultHeadMixerState("modern-drama"),
   );
   const [showAllExpressions, setShowAllExpressions] = useState(false);
+  const [accessoryError, setAccessoryError] = useState<string | null>(null);
   const meta = binding.catalog.slots.find((item) => item.id === slot) ?? characterSlotMeta(slot);
   const slotEntries = binding.catalog.entries.filter((entry) => entry.slot === slot);
   const selection = characterSlotSelection(binding.recipe, slot);
@@ -386,24 +388,42 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
 
   const renderAccessory = () => {
     const items: readonly PropInstance[] = Array.isArray(h.vrmPropItems) ? h.vrmPropItems : [];
+    const names = items.map(item => propDefById(item.propId)?.label ?? item.propId);
+    const seen = new Map<string, number>();
+    const accessoryLocked = locked || binding.compareActive || Boolean(binding.previewEntryId);
     return (
       <Section title="장착한 액세서리" hint="여러 개를 함께 달 수 있어요. 카드로 추가하고 여기서 다듬어요.">
+        {accessoryError ? <p role="alert" className="text-xs text-bad [word-break:keep-all]">{accessoryError}</p> : null}
         {items.length === 0 ? (
           <Note>{frozenStatus3Text("studio.frozenStatus3.shaper.emptyNoAccessory", "아직 장착한 액세서리가 없어요.")}</Note>
         ) : (
-          items.map((item) => {
-            const label = propDefById(item.propId)?.label ?? item.propId;
+          items.map((item, index) => {
+            const name = names[index];
+            const ordinal = (seen.get(name) ?? 0) + 1;
+            seen.set(name, ordinal);
+            const label = ordinal > 1 || names.includes(name, index + 1) ? `${name} ${ordinal}` : name;
             const scale = item.rig ? item.rig.deltaScale : item.scale;
+            const commit = (edit: CharacterAccessoryEdit, action: string) => {
+              if (binding.commitAccessory && characterAccessoryEntry(item.propId)) {
+                const result = binding.commitAccessory(item, edit, `${label} ${action}`);
+                setAccessoryError(result.ok ? null : result.reason ?? bt("액세서리를 변경하지 못했어요.", "Could not edit the accessory."));
+                return;
+              }
+              // 귀·손 소품은 별도 슬롯에서 관리한다. 독립 호스트도 기존 소품 편집기를 사용한다.
+              if (edit.kind === "remove") h.removeVrmProp(item.uid);
+              else if (edit.kind === "color") h.updateVrmProp(item.uid, { color: edit.color });
+              else h.updateVrmProp(item.uid, item.rig ? { rig: { ...item.rig, deltaScale: edit.scale } } : { scale: edit.scale });
+            };
             return (
               <div key={item.uid} className="space-y-2 rounded-xl border border-line/80 bg-card/70 p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <p className="min-w-0 truncate text-xs font-bold text-fg">{label}</p>
                   <button
                     type="button"
-                    disabled={locked}
+                    disabled={accessoryLocked}
                     aria-label={`${label} 빼기`}
                     title={`${label} 빼기`}
-                    onClick={() => h.removeVrmProp(item.uid)}
+                    onClick={() => commit({ kind: "remove" }, bt("빼기", "Remove"))}
                     className={cn(
                       "grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-3",
                       "transition-colors hover:border-bad/50 hover:text-bad disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
@@ -421,23 +441,19 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
                     max={4}
                     step={0.05}
                     unit="×"
-                    defaultValue={propDefById(item.propId)?.defaultScale ?? 1}
-                    disabled={locked}
-                    onCommit={(value) =>
-                      h.updateVrmProp(
-                        item.uid,
-                        item.rig ? { rig: { ...item.rig, deltaScale: value } } : { scale: value },
-                      )}
+                    defaultValue={item.rig ? defaultPropRigScale(item.propId) : propDefById(item.propId)?.defaultScale ?? 1}
+                    disabled={accessoryLocked}
+                    onCommit={(scale) => commit({ kind: "scale", scale }, bt("크기", "Scale"))}
                   />
                 ) : null}
                 {item.color !== null ? (
                   <CharacterColorControl
                     label={`${label} 색`}
                     value={item.color}
-                    disabled={locked}
+                    disabled={accessoryLocked}
                     onCommit={(color) => {
                       if (color === null) return;
-                      h.updateVrmProp(item.uid, { color });
+                      commit({ kind: "color", color }, bt("색", "Color"));
                     }}
                   />
                 ) : null}

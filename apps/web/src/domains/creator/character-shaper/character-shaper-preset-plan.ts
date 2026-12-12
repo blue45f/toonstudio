@@ -7,6 +7,7 @@ import {
 import { AVATAR_FORGE_SEMANTIC_FACE_MORPH_IDS, sanitizeAvatarForgeState, createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { selectableWardrobeSetById } from "../vrm/studio-vrm-wardrobe";
 
+import { validateCharacterAccessorySteps } from "./character-accessory-settings";
 import { planCharacterSlotApply } from "./character-shaper-apply-plan";
 import { CHARACTER_SLOT_CATALOG } from "./character-shaper-catalog";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
@@ -119,7 +120,7 @@ export function planCharacterPresetApplication(
       case "wardrobe-equip": required.add("equipWardrobeItem"); required.add("setWardrobeState"); if (step.color) required.add("updateWardrobeEquip"); break;
       case "wardrobe-set": required.add("equipWardrobeSetById"); required.add("setWardrobeState"); break;
       case "costume-visibility": required.add("updateCostume"); break;
-      case "prop-add": required.add(step.color ? "setVrmPropItems" : "addVrmProp"); required.add("setVrmPropItems"); required.add("setSelectedVrmPropUid"); break;
+      case "prop-add": if (!step.color && !step.selection) required.add("addVrmProp"); required.add("setVrmPropItems"); required.add("setSelectedVrmPropUid"); break;
       case "prop-remove": required.add("removeVrmProp"); required.add("setVrmPropItems"); required.add("setSelectedVrmPropUid"); break;
       case "iris-color": break;
     }
@@ -154,12 +155,16 @@ function planPresetSlotGroup(
   const targets = selectedTargets.map(({ selection, handSide }) => {
     const entry = CHARACTER_SLOT_CATALOG.entries.find((candidate) => candidate.id === selection.entryId);
     const hasOverrides = Object.keys(selection.overrides ?? {}).length > 0;
-    if (!entry || entry.slot !== slot || (hasOverrides && slot !== "hair")) {
+    if (!entry || entry.slot !== slot || (hasOverrides && slot !== "hair" && slot !== "accessory")) {
       throw new Error(`프리셋 항목 ${selection.entryId}을 현재 카탈로그에서 적용할 수 없어요.`);
     }
     const plan = planCharacterSlotApply(entry, profile, slot === "hand-pose" ? { ...context, handSide } : context);
     if (plan.availability.status !== "available") {
       throw new Error(plan.availability.reason ?? "프리셋의 모든 파츠를 지원하는 모델이 필요해요.");
+    }
+    if (hasOverrides && slot === "accessory" && entry.apply.kind === "prop") {
+      const restore: CharacterApplyStep = { kind: "prop-add", propId: entry.apply.propId, selection };
+      return { entry, steps: [restore] };
     }
     return { entry, steps: hasOverrides ? [restorePresetHair(selection, plan.steps)] : plan.steps };
   });
@@ -171,6 +176,7 @@ function planPresetSlotGroup(
     }
   }
   for (const target of targets) steps.push(...target.steps);
+  if (slot === "accessory") validateCharacterAccessorySteps(steps);
   return steps;
 }
 

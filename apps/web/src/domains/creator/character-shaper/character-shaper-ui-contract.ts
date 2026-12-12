@@ -25,6 +25,8 @@ import type {
   CharacterSlotEntry,
   CharacterSlotKind,
 } from "./character-shaper-contract";
+import type { PropInstance } from "../vrm/studio-vrm-props";
+import type { CharacterAccessoryEdit } from "./character-accessory-settings";
 import type { CharacterOutputFraming } from "./character-shaper-framing";
 import type { CharacterProjectFileControl } from "./use-character-project-file";
 import type { CharacterDocumentV2 } from "../character-platform/document/character-document-v2";
@@ -156,6 +158,8 @@ export interface CharacterShaperBinding {
   commitEntries?(entries: readonly CharacterSlotEntry[], label: string): CharacterShaperBatchCommitResult;
   /** Clear a slot back to "없음 / 원본" where the slot supports it. */
   clear(slot: CharacterSlotKind): CharacterShaperCommitResult | null;
+  /** 착용한 소품 하나의 변경을 문서 이력 한 단계로 기록한다. */
+  commitAccessory?(item: PropInstance, edit: CharacterAccessoryEdit, label: string): { readonly ok: boolean; readonly reason: string | null };
   /** Remove one entry from a multi slot (accessory). */
   remove(slot: CharacterSlotKind, entryId: string): CharacterShaperCommitResult | null;
   setHandSide(side: CharacterHandSide): void;

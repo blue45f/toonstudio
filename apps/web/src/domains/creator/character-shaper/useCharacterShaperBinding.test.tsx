@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCharacterPartPreset } from "../character-platform/presets/character-part-preset";
 import { useCharacterPlatformWorkbench } from "../character-platform/ui/use-character-platform-workbench";
 
+import { createPropInstance } from "../vrm/studio-vrm-props";
 import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { applyWardrobeSet, createWardrobeEquip, SELECTABLE_WARDROBE_SETS } from "../vrm/studio-vrm-wardrobe";
 
@@ -164,7 +165,9 @@ function createFakeHost(overrides: Partial<FakeHostState> = {}): FakeHost {
     updateCostume: (next: { hidden: string[]; recolor: Record<string, string> }) => { state.costumeState = next; },
     addVrmProp: (propId: string) => {
       const uid = `${propId}#${state.vrmPropItems.length}`;
-      state.vrmPropItems = [...state.vrmPropItems, { uid, propId } as PropInstance];
+      const instance = createPropInstance(propId);
+      if (!instance) throw new Error("테스트에서 알 수 없는 소품을 요청했어요.");
+      state.vrmPropItems = [...state.vrmPropItems, { ...instance, uid }];
       state.selectedVrmPropUid = uid;
     },
     removeVrmProp: (uid: string) => {
@@ -620,7 +623,7 @@ describe("useCharacterShaperBinding", () => {
     });
     expect(fake.state.vrmPropItems.map(({ propId, color }) => ({ propId, color: color ?? null }))).toEqual([
       { propId: "crown", color: "#c0c0c0" },
-      { propId: "cap", color: null },
+      { propId: "cap", color: "#2b3a55" },
     ]);
     expect(result.current.recipe.slots.accessory).toEqual(
       expect.arrayContaining(["accessory:crown", "accessory:cap"]),

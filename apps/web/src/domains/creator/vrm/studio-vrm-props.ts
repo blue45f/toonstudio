@@ -859,6 +859,7 @@ function defaultSecondaryGripForInstance(def: PropDef): PropRigSecondary | undef
   };
 }
 
+export const defaultPropRigScale = (id: string) => id === "glasses" ? 0.9 : 1;
 /** 카탈로그 기본값으로 부착 인스턴스를 생성한다. */
 export function createPropInstance(propId: string, uid?: string): PropInstance | null {
   const def = propDefById(propId);
@@ -884,12 +885,11 @@ export function createPropInstance(propId: string, uid?: string): PropInstance |
       gripFit: 1,
       deltaPosition: [0, 0, 0],
       deltaRotationDeg: [0, 0, 0],
-      deltaScale: def.id === "glasses" ? 0.9 : 1,
+      deltaScale: defaultPropRigScale(def.id),
       ...(secondary ? { secondary } : {}),
     },
   };
 }
-
 const POS_LIMIT = 1; // ±1m
 const ROT_LIMIT = 180; // ±180°
 const SCALE_MIN = 0.2;
