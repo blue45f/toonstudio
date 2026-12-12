@@ -12,7 +12,8 @@ export function rememberStagePortraitRig(root: Object3D, rig: Rig) {
   rigs.set(root, rig);
 }
 
-type Landmark = "head" | "chest" | "hips";
+type Landmark = "head" | "chest" | "hips" | "leftHand" | "rightHand";
+const FINGERS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
 
 function boneLookup(root: Object3D) {
   const rig = rigs.get(root);
@@ -34,15 +35,32 @@ function boneLookup(root: Object3D) {
   };
 }
 
-export function readStagePortraitAnchors(root: Object3D, bounds: StudioBg3dWorldBounds) {
+export function readStagePortraitAnchors(root: Object3D, bounds: StudioBg3dWorldBounds, includeHands = false) {
   const bone = boneLookup(root);
-  const point = (slot: Landmark): Vec3 | undefined => {
-    const matrix = bone(slot)?.matrixWorld.elements;
+  const point = (node: Object3D | null | undefined): Vec3 | undefined => {
+    const matrix = node?.matrixWorld.elements;
     if (!matrix) return undefined;
     const xyz: Vec3 = [matrix[12], matrix[13], matrix[14]];
     return xyz.every((v, i) => v >= bounds.min[i] && v <= bounds.max[i]) ? xyz : undefined;
   };
-  return { head: point("head"), chest: point("chest"), hips: point("hips") };
+  const hand = (side: "left" | "right") => {
+    if (!includeHands) return undefined;
+    const wrist = point(bone(`${side}Hand`));
+    if (!wrist) return undefined;
+    const rig = rigs.get(root);
+    const tips: Vec3[] = [];
+    if (rig?.getRawBoneNode) {
+      for (const finger of FINGERS) {
+        const tip = point(rig.getRawBoneNode(`${side}${finger}Distal`));
+        if (tip) tips.push(tip);
+      }
+    }
+    return { wrist, tips };
+  };
+  return {
+    head: point(bone("head")), chest: point(bone("chest")), hips: point(bone("hips")),
+    leftHand: hand("left"), rightHand: hand("right"),
+  };
 }
 
 export type StagePortraitShot = "headshot" | "waistUp" | "figure";
@@ -70,4 +88,35 @@ export function portraitBounds({ bounds, height, base, anchors }: Body, shot: St
   };
   const x = center(0), z = center(2);
   return { min: [x - half, bottom, z - half], max: [x + half, top + 0.018 * scale, z + half] };
+}
+
+/** 관절 위치를 확인할 수 없는 쪽이 있으면 호출자가 보이는 모델 전체를 담는다. */
+export function faceAndHandsBounds(subject: Body, lookingToward?: Vec3): StudioBg3dWorldBounds | null {
+  const { head, leftHand, rightHand } = subject.anchors ?? {};
+  if (!head || !leftHand || !rightHand) return null;
+  const { bounds, height } = subject;
+  const torso = portraitBounds(subject, "waistUp");
+  const min: [number, number, number] = [...torso.min];
+  const max: [number, number, number] = [...torso.max];
+  const include = (point: Vec3, radius: number) => {
+    for (let i = 0; i < 3; i++) {
+      min[i] = Math.min(min[i], Math.max(bounds.min[i], point[i] - radius));
+      max[i] = Math.max(max[i], Math.min(bounds.max[i], point[i] + radius));
+    }
+  };
+  include(head, height * 0.12);
+  for (const hand of [leftHand, rightHand]) {
+    // 손가락 관절이 없는 24관절 인형은 손목에서 손끝까지의 여유를 둔다.
+    include(hand.wrist, height * (hand.tips.length === FINGERS.length ? 0.065 : 0.13));
+    for (const tip of hand.tips) include(tip, height * 0.04);
+  }
+  if (lookingToward) {
+    // 양손을 위한 공간은 그대로 두고 상대가 있는 쪽으로만 시선 여백을 더한다.
+    for (const axis of [0, 2]) {
+      const extra = lookingToward[axis] * height * 0.08;
+      min[axis] += Math.min(0, extra);
+      max[axis] += Math.max(0, extra);
+    }
+  }
+  return { min, max };
 }

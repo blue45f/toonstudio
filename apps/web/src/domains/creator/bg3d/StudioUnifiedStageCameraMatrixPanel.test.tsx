@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Bone, BoxGeometry, Group, Mesh, PerspectiveCamera, Scene, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useI18n } from "@/shared/lib/i18n-core";
 
 import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
@@ -34,7 +35,10 @@ import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspecto
 
 // 대화상자 전체와 일괄 내보내기는 불러오지 않고 카메라·이력 명령은 실제 구현을 쓴다.
 vi.mock("./studio-bg3d-editor-runtime-bindings", () => ({}));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useI18n.getState().setLang("ko");
+});
 
 const model = { id: "model", name: "선배", position: [2, 0, 2] as const };
 const source = createStudioShared3dSceneSession([{
@@ -44,7 +48,10 @@ const source = createStudioShared3dSceneSession([{
   stageTransform: { position: [2, 1, -2], rotationY: Math.PI / 2 },
 }]).characters[0]!;
 
-function setup(options: { solo?: "linked" | "model"; dialogue?: boolean; linked?: boolean; loading?: boolean; lock?: boolean; busy?: boolean } = {}) {
+function setup(options: {
+  solo?: "linked" | "model"; dialogue?: boolean; linked?: boolean; loading?: boolean;
+  lock?: boolean; busy?: boolean; aspect?: number; reverse?: boolean;
+} = {}) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(50, 1.5);
   const root = new Group();
@@ -71,9 +78,9 @@ function setup(options: { solo?: "linked" | "model"; dialogue?: boolean; linked?
   const base = createDefaultStudioBg3dSceneDocument();
   const document = canonicalSceneDocument({
     ...base,
-    output: { ...base.output, exportAspectRatio: 0.5 },
+    output: { ...base.output, exportAspectRatio: options.aspect ?? 0.5 },
   })!;
-  const before = { ...document.camera, position: [8, 3, 4] as const, zoom: 1.5 };
+  const before = { ...document.camera, position: [options.reverse ? -8 : 8, 3, 4] as const, zoom: 1.5 };
   let live: StudioBg3dCameraSettings = before;
   const applyView = vi.fn((view: StudioBg3dCameraSettings) => {
     if (!applyStudioBg3dViewToThreeCamera(camera, null, view)) return false;
@@ -140,7 +147,66 @@ function click(id: string) {
   fireEvent.click(screen.getByTestId(`unified-camera-${id}`));
 }
 
+/** 서로 다른 리그가 왼손을 머리 위로 들고 오른손은 허리 아래에 둔다. */
+function addGesture(root: Group, linked: boolean) {
+  const height = linked ? 3 : 2;
+  const raw = new Map<string, Bone>();
+  const add = (name: string, side: number, elevation: number) => {
+    const joint = new Bone();
+    joint.name = linked ? `원본_${raw.size}` : name;
+    joint.position.set(linked ? 0 : -side * height, elevation * height, linked ? -side * height : 0);
+    raw.set(name, joint);
+    const marker = new Mesh(new BoxGeometry(0.04, 0.04, 0.04));
+    marker.position.copy(joint.position);
+    root.add(joint, marker);
+    return joint;
+  };
+  const head = add("head", 0, 0.87);
+  const left = add("leftHand", 0.33, 1.01);
+  const tip = add("leftIndexDistal", 0.38, 1.11);
+  const right = add("rightHand", -0.16, 0.39);
+  if (linked) rememberStagePortraitRig(root, { getRawBoneNode: name => raw.get(name) ?? null });
+  return { head, left, right, tip };
+}
+
+function expectGestureInOutput(gesture: ReturnType<typeof addGesture>, camera: PerspectiveCamera, aspect: number) {
+  for (const joint of Object.values(gesture)) {
+    const p = joint.getWorldPosition(new Vector3()).project(camera);
+    expect(Math.abs(p.x)).toBeLessThan(Math.min(1, aspect / camera.aspect));
+    expect(Math.abs(p.y)).toBeLessThan(Math.min(1, camera.aspect / aspect));
+    expect(Math.abs(p.z)).toBeLessThan(1);
+  }
+}
+
 describe("한 인물의 구도", () => {
+  it.each([0.5, 2])("출력 비율 %s에서 얼굴·양손을 함께 맞추고 한 번에 취소할 수 있다", aspect => {
+    const { root, camera, before, commit, refs, read } = setup({ solo: "model", aspect });
+    const gesture = addGesture(root, false);
+    fireEvent.click(screen.getByRole("button", { name: "선배 얼굴과 손 담기" }));
+    expectGestureInOutput(gesture, camera, aspect);
+    expect(screen.queryByRole("status")).toBeNull();
+    const view = read();
+    const direction = (value: StudioBg3dCameraSettings) => new Vector3(...value.position).sub(new Vector3(...value.target)).normalize();
+    expect(direction(view).distanceTo(direction(before))).toBeLessThan(1e-6);
+    expect(view.zoom).toBe(before.zoom);
+    expect(view.fovDegrees).toBe(before.fovDegrees);
+    expect(commit).toHaveBeenCalledOnce();
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.document.camera).toMatchObject(before);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.document.camera).toMatchObject(view);
+  });
+
+  it("한쪽 손목이 보이는 모델 범위를 벗어나면 전신을 담고 다음 구도에서 안내를 지운다", () => {
+    const { h, root, read } = setup({ solo: "model" });
+    addGesture(root, false).left.position.y = 500;
+    const figure = composeStageCamera(h, resolveStageCameraSubjects(h, [model]), "figure");
+    if (!figure) throw new Error("기준 전신 구도를 만들 수 없습니다.");
+    fireEvent.click(screen.getByRole("button", { name: "선배 얼굴과 손 담기" }));
+    expect(screen.getByRole("status").textContent).toContain("전신");
+    expect(read()).toMatchObject(figure);
+    fireEvent.click(screen.getByRole("button", { name: "선배 얼굴 담기" }));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it.each(["linked", "model"] as const)("%s 한 명의 현재 시점과 세로 출력 영역을 지키고 한 단계씩 되돌린다", solo => {
     const { root, vrm, camera, before, commit, refs, read } = setup({ solo });
     const object = solo === "linked" ? vrm : root;
@@ -182,7 +248,8 @@ describe("한 인물의 구도", () => {
   });
 
   it("평행 투영은 렌즈를 전환하지 않고 실제 프러스텀으로 확대한다", () => {
-    const { h, before } = setup({ solo: "linked" });
+    const { h, before, vrm } = setup({ solo: "linked" });
+    addGesture(vrm, true);
     const viewport = h.viewportApiRef?.current;
     if (!viewport) throw new Error("카메라가 필요합니다.");
     const view = { ...before, projection: "orthographic" as const, orthographicHeight: 8 };
@@ -192,14 +259,17 @@ describe("한 인물의 구도", () => {
     const subjects = resolveStageCameraSubjects(h, []);
     const figure = composeStageCamera(h, subjects, "figure");
     const face = composeStageCamera(h, subjects, "headshot");
+    const hands = composeStageCamera(h, subjects, "hands");
     expect(face?.projection).toBe("orthographic");
+    expect(hands?.projection).toBe("orthographic");
+    expect(hands?.zoom).toBeLessThan(face?.zoom ?? 0);
     expect(face?.zoom).toBeGreaterThan(figure?.zoom ?? Infinity);
   });
 
   it.each([{ loading: true }, { lock: true }, { busy: true }])("잠긴 카메라에 불완전한 구도를 적용하지 않는다 %o", options => {
     const { commit, applyView } = setup({ solo: "linked", ...options });
     const buttons = screen.getAllByRole("button");
-    expect(buttons).toHaveLength(3);
+    expect(buttons).toHaveLength(4);
     for (const button of buttons) fireEvent.click(button);
     expect(commit).not.toHaveBeenCalled();
     expect(applyView).not.toHaveBeenCalled();
@@ -207,6 +277,43 @@ describe("한 인물의 구도", () => {
 });
 
 describe("대화 컷", () => {
+  it.each([{ aspect: 0.5, reverse: false }, { aspect: 2, reverse: true }])(
+    "화자를 바꿔도 같은 쪽에서 두 사람의 얼굴과 손을 각각 담는다 %o", ({ aspect, reverse }) => {
+      const { root, vrm, camera, refs, commit, read } = setup({ dialogue: true, aspect, reverse });
+      const lead = addGesture(root, false);
+      const partner = addGesture(vrm, true);
+      for (const [name, gesture] of [["선배", lead], ["후배", partner]] as const) {
+        fireEvent.click(screen.getByRole("button", { name: name + " 가슴 위로 담기" }));
+        const bust = read();
+        fireEvent.click(screen.getByRole("button", { name: name + " 얼굴과 손 담기" }));
+        expect(screen.queryByRole("status")).toBeNull();
+        expectGestureInOutput(gesture, camera, aspect);
+        expect(Math.sign(camera.position.x - 2)).toBe(reverse ? -1 : 1);
+        const wide = read();
+        const distance = (view: StudioBg3dCameraSettings) => new Vector3(...view.position).distanceTo(new Vector3(...view.target));
+        expect(distance(wide)).toBeGreaterThan(distance(bust));
+        expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.document.camera).toMatchObject(bust);
+        expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.document.camera).toMatchObject(wide);
+      }
+      expect(commit).toHaveBeenCalledTimes(4);
+      expect(root.position.toArray()).toEqual(model.position);
+      expect(vrm.position.toArray()).toEqual(source.stageTransform.position);
+    },
+  );
+
+  it("손 관절이 없는 화자는 영문 안내와 함께 같은 대화축에서 전신으로 담는다", () => {
+    useI18n.getState().setLang("en");
+    const { camera, commit, root } = setup({ dialogue: true });
+    fireEvent.click(screen.getByRole("button", { name: "Frame 선배's face and hands" }));
+    expect(screen.getByRole("status").textContent).toContain("whole actor");
+    expect(camera.position.x).toBeGreaterThan(2);
+    for (const y of [0, 2]) {
+      const point = root.localToWorld(new Vector3(0, y, 0)).project(camera);
+      expect(Math.abs(point.y)).toBeLessThan(1);
+    }
+    expect(commit).toHaveBeenCalledOnce();
+  });
+
   it("공유 VRM과 직접 불러온 모델을 번갈아 담아도 시선축을 지키고 한 컷씩 되돌린다", () => {
     const { root, camera, before, commit, refs, read } = setup({ dialogue: true });
     const frames: StudioBg3dCameraSettings[] = [before];
@@ -263,7 +370,7 @@ describe("대화 컷", () => {
   it.each([{ loading: true }, { busy: true }])("편집 불가 상태에서는 시점을 바꾸지 않는다 %o", options => {
     const { applyView, commit } = setup({ dialogue: true, ...options });
     const actions = screen.getAllByRole("button");
-    expect(actions).toHaveLength(3);
+    expect(actions).toHaveLength(5);
     for (const button of actions) {
       expect(button.hasAttribute("disabled")).toBe(true);
       fireEvent.click(button);

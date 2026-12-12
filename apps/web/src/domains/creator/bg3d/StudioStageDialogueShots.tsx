@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { composeStageCamera, resolveStageCameraSubjects, type StageCameraHost, type StageDialogueShot } from "./studio-bg3d-camera-composition";
+import { resolveStageCameraShot, resolveStageCameraSubjects, type StageActorShot, type StageCameraHost } from "./studio-bg3d-camera-composition";
 import type { StagePortraitShot } from "./studio-bg3d-portrait-framing";
 import { createStageModelResolver } from "./studio-stage-model-identity";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -22,10 +22,20 @@ function resolveStageCast(h: StageCameraHost) {
   return resolveStageCameraSubjects(h, cast);
 }
 
-type Focus = "left" | "right" | "both" | StagePortraitShot;
-type Option = [StageDialogueShot | StagePortraitShot, string, Focus];
+type Focus = "left" | "right" | "both" | "hands" | StagePortraitShot;
+type Option = [StageActorShot, string, Focus];
 
 function ShotIcon({ focus }: { focus: Focus }) {
+  if (focus === "hands") {
+    return (
+      <svg width="40" height="24" viewBox="0 0 40 24" fill="none" stroke="currentColor" aria-hidden>
+        <rect x="1" y="1" width="38" height="22" rx="3" opacity=".55" />
+        <circle cx="18" cy="8" r="3.8" fill="currentColor" stroke="none" />
+        <path d="M11 20a7 7 0 0 1 14 0Z" fill="currentColor" stroke="none" />
+        <path d="m22 16 5 2 3-7m-2-4 2 4 2-5m-2 4V5" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
   if (focus === "figure" || focus === "waistUp" || focus === "headshot") {
     const scale = { figure: 1, waistUp: 1.84, headshot: 3.4 }[focus];
     return (
@@ -63,7 +73,7 @@ function ShotIcon({ focus }: { focus: Focus }) {
 export function StudioStageDialogueShots({ h, busy, onApplied }: Props) {
   const bt = useBilingual("StudioStageDialogueShots");
   const title = useId();
-  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   if (!h.updateCameraLens) return null;
   const { pair } = resolveStageCast(h);
   const [a, b] = pair;
@@ -76,16 +86,22 @@ export function StudioStageDialogueShots({ h, busy, onApplied }: Props) {
   const [left, right] = reversed ? [b, a] : [a, b];
   const ready = pair.every(member => member.status === "ready");
   const sameName = left?.label === right?.label;
+  const leftLabel = !sameName && left?.label ? left.label : bt("왼쪽 인물", "Left actor");
+  const rightLabel = !sameName && right?.label ? right.label : bt("오른쪽 인물", "Right actor");
   const options: readonly Option[] = solo ? [
     ["headshot", bt("얼굴", "Face"), "headshot"],
     ["waistUp", bt("상반신", "Waist up"), "waistUp"],
+    ["hands", a.label, "hands"],
     ["figure", bt("전신", "Full body"), "figure"],
   ] : [
-    [reversed ? "speakerB" : "speakerA", sameName ? bt("왼쪽 인물", "Left actor") : left.label, "left"],
+    [reversed ? "speakerB" : "speakerA", leftLabel, "left"],
     ["dialogue", bt("두 사람", "Both"), "both"],
-    [reversed ? "speakerA" : "speakerB", sameName ? bt("오른쪽 인물", "Right actor") : right.label, "right"],
+    [reversed ? "speakerA" : "speakerB", rightLabel, "right"],
+    [reversed ? "handsB" : "handsA", leftLabel, "hands"],
+    [reversed ? "handsA" : "handsB", rightLabel, "hands"],
   ];
   const action = (focus: Focus, text: string) => {
+    if (focus === "hands") return bt(`${text} 얼굴과 손 담기`, `Frame ${text}'s face and hands`);
     if (solo) return bt(`${a.label} ${text} 담기`, `${a.label}, ${text}`);
     return focus === "both" ? bt("두 사람 함께 담기", "Frame both actors") : bt(`${text} 가슴 위로 담기`, `Frame ${text} from the chest up`);
   };
@@ -93,20 +109,22 @@ export function StudioStageDialogueShots({ h, busy, onApplied }: Props) {
     if (busy || !h.updateCameraLens || !ready) return;
     const subjects = resolveStageCast(h);
     if (pair.length !== subjects.pair.length || pair.some((actor, index) => actor.id !== subjects.pair[index]?.id)) {
-      setError(bt("선택한 인물이 바뀌었어요. 다시 골라 주세요.", "The cast changed. Choose again."));
+      setNotice(bt("선택한 인물이 바뀌었어요. 다시 골라 주세요.", "The cast changed. Choose again."));
       return;
     }
-    const camera = composeStageCamera(h, subjects, choice);
-    if (!camera) {
-      setError(solo ? bt("인물이 표시되면 구도를 다시 골라 주세요.", "Choose the shot once the actor is visible.")
+    const shot = resolveStageCameraShot(h, subjects, choice);
+    if (!shot) {
+      setNotice(solo ? bt("인물이 표시되면 구도를 다시 골라 주세요.", "Choose the shot once the actor is visible.")
         : bt("두 인물이 보이는지 확인하고 조금 떨어뜨려 놓아 주세요.", "Make sure both actors are visible and spaced apart."));
       return;
     }
-    if (h.updateCameraLens(current => ({ ...current, ...camera })) === false) {
-      setError(bt("작업이 끝나면 다시 시도해 주세요.", "Try again once the current operation ends."));
+    if (h.updateCameraLens(current => ({ ...current, ...shot.camera })) === false) {
+      setNotice(bt("작업이 끝나면 다시 시도해 주세요.", "Try again once the current operation ends."));
       return;
     }
-    setError(null);
+    setNotice(shot.usedFullBodyFallback
+      ? bt("얼굴과 양손의 위치를 모두 확인할 수 없어 전신으로 담았어요.", "Couldn’t locate the face and both hands. Showing the whole actor.")
+      : null);
     onApplied();
   };
 
@@ -116,19 +134,22 @@ export function StudioStageDialogueShots({ h, busy, onApplied }: Props) {
         <h4 id={title}>{solo ? bt("인물 구도", "Portrait shots") : bt("대화 컷", "Dialogue shots")}</h4>
         <span className="min-w-0 truncate">{solo ? a.label : bt("좌우를 유지하며 카메라만 이동", "Keep screen direction")}</span>
       </div>
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className={cn("grid gap-1.5", solo ? "grid-cols-4" : "grid-cols-3")}>
         {options.map(([choice, text, focus]) => (
           <button type="button" key={choice} disabled={busy || !ready}
-            className={cn("grid min-h-14 min-w-0 justify-items-center gap-1 rounded-lg border border-line bg-card px-1 py-1.5 text-xs font-semibold text-fg hover:bg-raised", STUDIO_FOCUS_RING)}
+            className={cn("grid min-w-11 content-center justify-items-center gap-1 rounded-lg border border-line bg-card px-1 py-1.5 text-xs font-semibold text-fg hover:bg-raised [word-break:keep-all]",
+              focus === "both" && "row-span-2", focus === "hands" && !solo ? "min-h-11" : "min-h-14", STUDIO_FOCUS_RING)}
             onClick={() => take(choice)}
-            aria-label={action(focus, text)}>
-            <ShotIcon focus={focus} />
-            <span className="max-w-full truncate" title={text}>{text}</span>
+            aria-label={action(focus, text)} title={action(focus, text)}>
+            {(solo || focus !== "hands") && <ShotIcon focus={focus} />}
+            <span className={cn("min-w-0 max-w-full", (focus === "left" || focus === "right") && "truncate")}>
+              {focus === "hands" ? bt("얼굴과 손", "Face and hands") : text}
+            </span>
           </button>
         ))}
       </div>
-      {(!ready || error) && <p role="status" className="mt-1 text-xs text-fg-2">
-        {ready ? error : solo ? bt("인물이 표시되면 구도를 선택할 수 있어요.", "Waiting for the actor to appear.")
+      {(!ready || notice) && <p role="status" className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
+        {ready ? notice : solo ? bt("인물이 표시되면 구도를 선택할 수 있어요.", "Waiting for the actor to appear.")
           : bt("두 인물이 모두 표시되면 구도를 선택할 수 있어요.", "Both actors need to be visible.")}
       </p>}
     </section>

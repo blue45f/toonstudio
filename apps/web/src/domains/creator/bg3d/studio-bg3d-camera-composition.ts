@@ -14,7 +14,7 @@ import {
   type StudioBg3dCameraSettings,
 } from "./studio-bg3d-scene-document";
 import { studioSixPassActorForObject } from "./studio-bg3d-six-pass-cast";
-import { portraitBounds, readStagePortraitAnchors, type StagePortraitShot } from "./studio-bg3d-portrait-framing";
+import { faceAndHandsBounds, portraitBounds, readStagePortraitAnchors, type StagePortraitShot } from "./studio-bg3d-portrait-framing";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 export type StageCameraHost = Pick<StudioUnifiedStageHostLike,
@@ -105,7 +105,7 @@ function linkedObject(h: Host, source: LinkedActor): Object3D | undefined {
   return found;
 }
 
-function measureSubject(h: Host, subject: Subject, withHead = false) {
+function measureSubject(h: Host, subject: Subject, withHead = false, withHands = false) {
   if (subject.status !== "ready") return null;
   const object = subject.linked
     ? linkedObject(h, subject.linked)
@@ -117,7 +117,7 @@ function measureSubject(h: Host, subject: Subject, withHead = false) {
   const matrix = object.matrixWorld.elements;
   return {
     bounds,
-    anchors: withHead ? readStagePortraitAnchors(object, bounds) : undefined,
+    anchors: withHead ? readStagePortraitAnchors(object, bounds, withHands) : undefined,
     base: [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2] as const,
     height: max[1] - min[1],
     yaw: subject.linked ? subject.yaw : Math.atan2(matrix[8], matrix[10]),
@@ -150,7 +150,8 @@ function dialogueFrame(a: Measurement, b: Measurement, camera: Vec3) {
 }
 
 export type StageDialogueShot = "speakerA" | "dialogue" | "speakerB";
-export type StageCameraComposition = StageCameraMatrixSelection | StageDialogueShot | StagePortraitShot | "reset";
+export type StageActorShot = StageDialogueShot | StagePortraitShot | "hands" | "handsA" | "handsB";
+export type StageCameraComposition = StageCameraMatrixSelection | StageActorShot | "reset";
 
 /** 대화축을 넘지 않고 인물 가슴 위를 담는다. 상대가 있는 화면 쪽에 시선 여백을 남긴다. */
 function speakerFrame(subject: Measurement, frame: NonNullable<ReturnType<typeof dialogueFrame>>, sign: 1 | -1) {
@@ -169,22 +170,31 @@ function speakerFrame(subject: Measurement, frame: NonNullable<ReturnType<typeof
     min: [cx - half, top - height * 0.405, cz - half],
     max: [cx + half, top + height * 0.018, cz + half],
   };
-  return { bounds, position: [x, 0, z] as Vec3 };
+  return { bounds, position: [x, 0, z] as Vec3, lookingToward: [side * z, 0, -side * x] as Vec3 };
 }
 
-/** 한 번의 렌즈 명령에서 화면과 이력에 함께 적용할 값을 구한다. */
+/** 정밀 편집에는 카메라 값만 전달한다. 보조 안내는 원고나 구도 이력에 저장하지 않는다. */
 export function composeStageCamera(
   h: Host,
   subjects: Subjects,
   composition: StageCameraComposition,
 ): StudioBg3dCameraSettings | null {
+  return resolveStageCameraShot(h, subjects, composition)?.camera ?? null;
+}
+
+function shot(camera: StudioBg3dCameraSettings | null, usedFullBodyFallback = false) {
+  return camera && { camera, usedFullBodyFallback };
+}
+
+/** 한 번 측정한 자세로 화면과 이력에 적용할 카메라와 손 위치 확인 결과를 함께 구한다. */
+export function resolveStageCameraShot(h: Host, subjects: Subjects, composition: StageCameraComposition) {
   const defaults = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;
   const camera: StudioBg3dCameraSettings = {
     ...defaults,
     lensShift: [0, 0],
     twoPointLocked: false,
   };
-  if (composition === "reset") return camera;
+  if (composition === "reset") return shot(camera);
   const framing = h.viewportApiRef?.current?.readFramingState?.();
   if (h.viewportApiRef && !framing) return null;
   const fit = (view: StudioBg3dCameraSettings, bounds: StudioBg3dWorldBounds, padding: number) =>
@@ -198,30 +208,38 @@ export function composeStageCamera(
       minimumRadius: 0.02,
     });
 
-  if (composition === "headshot" || composition === "waistUp" || composition === "figure") {
+  if (composition === "headshot" || composition === "waistUp" || composition === "figure" || composition === "hands") {
     const [actor, other] = subjects.pair;
     if (!actor || other) return null;
-    const subject = measureSubject(h, actor, composition !== "figure");
+    const subject = measureSubject(h, actor, composition !== "figure", composition === "hands");
     if (!subject) return null;
     // 기존 투영·시점·렌즈는 유지한다. 배경 소품을 선택한 상태에서도 유일한 인물을 담는다.
     const view = framing?.view;
     if (!view) return null;
-    return fitAboveFloor(fit, view, subject, portraitBounds(subject, composition), composition === "figure" ? 1.12 : 1.055);
+    const bounds = composition === "hands" ? faceAndHandsBounds(subject) : portraitBounds(subject, composition);
+    const padding = !bounds || composition === "figure" ? 1.12 : 1.055;
+    return shot(fitAboveFloor(fit, view, subject, bounds ?? subject.bounds, padding), !bounds);
   }
 
   if (typeof composition === "string") {
     const [first, second] = subjects.pair;
     if (!first || !second) return null;
-    const a = measureSubject(h, first, composition === "speakerA");
-    const b = measureSubject(h, second, composition === "speakerB");
+    const firstSpeaks = composition === "speakerA" || composition === "handsA";
+    const a = measureSubject(h, first, firstSpeaks, composition === "handsA");
+    const b = measureSubject(h, second, composition === "speakerB" || composition === "handsB", composition === "handsB");
     if (!a || !b) return null;
     const frame = dialogueFrame(a, b, framing?.view.position ?? h.sceneBaseDocument?.camera?.position ?? defaults.position);
     if (!frame) return null;
     if (composition === "dialogue") {
-      return fit({ ...camera, position: frame.position, target: [0, 0, 0], fovDegrees: 40 }, frame.bounds, 1.12);
+      return shot(fit({ ...camera, position: frame.position, target: [0, 0, 0], fovDegrees: 40 }, frame.bounds, 1.12));
     }
-    const speaker = composition === "speakerA" ? speakerFrame(a, frame, 1) : speakerFrame(b, frame, -1);
-    return speaker && fit({ ...camera, position: speaker.position, target: [0, 0, 0], fovDegrees: 30 }, speaker.bounds, 1.06);
+    const subject = firstSpeaks ? a : b;
+    const speaker = speakerFrame(subject, frame, firstSpeaks ? 1 : -1);
+    if (!speaker) return null;
+    const bounds = composition === "handsA" || composition === "handsB"
+      ? faceAndHandsBounds(subject, speaker.lookingToward) : speaker.bounds;
+    return shot(fit({ ...camera, position: speaker.position, target: [0, 0, 0], fovDegrees: 30 },
+      bounds ?? subject.bounds, bounds ? 1.06 : 1.12), !bounds);
   }
 
   const subject = subjects.selected && measureSubject(h, subjects.selected);
@@ -233,9 +251,9 @@ export function composeStageCamera(
     subjectYawRadians: subject?.yaw,
   });
   const view = { ...camera, ...transform };
-  if (!subject || (composition.shotId !== "full" && composition.shotId !== "long")) return view;
+  if (!subject || (composition.shotId !== "full" && composition.shotId !== "long")) return shot(view);
   const padding = composition.shotId === "long" ? 1.65 : 1.12;
-  return fitAboveFloor(fit, view, subject, subject.bounds, padding);
+  return shot(fitAboveFloor(fit, view, subject, subject.bounds, padding));
 }
 
 function fitAboveFloor(
