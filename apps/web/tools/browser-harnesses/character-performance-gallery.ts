@@ -1,0 +1,310 @@
+/**
+ * 작업실 카드의 기준 포즈·표정 촬영. 로컬 생성 도구만 부르며 원고나 편집 중인 모델에는 접근하지 않는다.
+ * 한 모델의 원본 MToon, 헤어, 의상과 하나의 렌더러를 두 격자에서 재사용한다.
+ */
+import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from "@pixiv/three-vrm";
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+import { listCharacterSlotEntries } from "../../src/domains/creator/character-shaper/character-shaper-catalog";
+import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../../src/domains/creator/studio-pose-presets";
+import { prepareStudioVrmExpressionContours } from "../../src/domains/creator/vrm/studio-vrm-expression-contours";
+import { applyExpressionWeightsToVrm, applyPoseToVrm } from "../../src/domains/creator/vrm/studio-vrm-poser-utils";
+import { retargetStudioVrmPresetTorso } from "../../src/domains/creator/vrm/studio-vrm-preset-torso";
+import { resolveVrmForwardAxisFromVrm } from "../../src/domains/creator/vrm/vrm-forward-axis-normalizer";
+
+const WIDTH = 160;
+const HEIGHT = 200;
+const SCALE = 3;
+const GRID = {
+  pose: { columns: 8, rows: 9 },
+  expression: { columns: 7, rows: 4 },
+} as const;
+type Kind = keyof typeof GRID;
+
+const POSES = new Map([...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS].map((pose) => [pose.id, pose]));
+const UP = new THREE.Vector3(0, 1, 0);
+
+function poseModel(vrm: VRM, id: string) {
+  const pose = POSES.get(id);
+  if (!pose || !applyPoseToVrm(vrm, retargetStudioVrmPresetTorso(vrm, pose.bones), pose.yOffset ?? 0)) {
+    throw new Error(`작업실 포즈를 적용할 수 없어요 (${id}).`);
+  }
+  vrm.springBoneManager?.reset();
+  vrm.scene.updateMatrixWorld(true);
+}
+
+function bone(vrm: VRM, name: VRMHumanBoneName): THREE.Vector3 {
+  const node = vrm.humanoid.getRawBoneNode(name);
+  if (!node) throw new Error(`필수 관절을 찾을 수 없어요 (${name}).`);
+  return node.getWorldPosition(new THREE.Vector3());
+}
+
+/** 정면에 가깝게 두되 카메라를 향해 뻗은 손과 발이 한 점으로 뭉치면 사선에서 본다. */
+function bodyDirection(vrm: VRM, front: THREE.Vector3): THREE.Vector3 {
+  const limbs = ["left", "right"] as const;
+  const segments = limbs.flatMap((side) => [
+    bone(vrm, `${side}Hand`).sub(bone(vrm, `${side}LowerArm`)).normalize(),
+    bone(vrm, `${side}LowerArm`).sub(bone(vrm, `${side}UpperArm`)).normalize(),
+    bone(vrm, `${side}Foot`).sub(bone(vrm, `${side}LowerLeg`)).normalize(),
+    bone(vrm, `${side}LowerLeg`).sub(bone(vrm, `${side}UpperLeg`)).normalize(),
+  ]);
+  const standing = Math.abs(bone(vrm, "head").sub(bone(vrm, "hips")).normalize().y);
+  const pitch = standing < 0.55 ? 0.65 : 0.06;
+  let best = front;
+  let penalty = Infinity;
+  for (const yaw of [0.07, -0.13, 0.48, -0.48]) {
+    const view = front.clone().applyAxisAngle(UP, yaw).setY(pitch).normalize();
+    const score = segments.reduce((sum, vector) =>
+      sum + Math.max(0, Math.abs(vector.dot(view)) - 0.77), Math.abs(yaw) * 0.22);
+    if (score < penalty) {
+      best = view;
+      penalty = score;
+    }
+  }
+  return best;
+}
+
+/** 실제 스키닝과 표정이 반영된 정점을 카메라 좌표에서 잰다. 손끝이 기본 자세 바깥으로 뻗어도 포함된다. */
+function projectedBounds(vrm: VRM, camera: THREE.Camera): THREE.Box3 {
+  const box = new THREE.Box3();
+  const point = new THREE.Vector3();
+  const localToView = new THREE.Matrix4();
+  vrm.scene.traverseVisible((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    if (object instanceof THREE.SkinnedMesh) object.skeleton.update();
+    localToView.multiplyMatrices(camera.matrixWorldInverse, object.matrixWorld);
+    const count = object.geometry.getAttribute("position").count;
+    for (let i = 0; i < count; i++) {
+      box.expandByPoint(object.getVertexPosition(i, point).applyMatrix4(localToView));
+    }
+  });
+  if (box.isEmpty() || !Number.isFinite(box.getSize(point).length())) throw new Error("모델의 크기를 측정하지 못했어요.");
+  return box;
+}
+
+function frameModel(vrm: VRM, kind: Kind): THREE.OrthographicCamera {
+  const [x, , z] = resolveVrmForwardAxisFromVrm(vrm).worldForward;
+  const front = new THREE.Vector3(x, 0, z).normalize();
+  const direction = kind === "pose" ? bodyDirection(vrm, front) : front.applyAxisAngle(UP, 0.055).setY(0.018).normalize();
+  const camera = new THREE.OrthographicCamera();
+  camera.position.copy(direction);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld(true);
+  const bounds = projectedBounds(vrm, camera);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  let span = Math.max(size.y, size.x * HEIGHT / WIDTH) / 0.9;
+  if (kind === "expression") {
+    const head = bone(vrm, "head").applyMatrix4(camera.matrixWorldInverse);
+    const left = vrm.humanoid.getRawBoneNode("leftEye")?.getWorldPosition(new THREE.Vector3());
+    const right = vrm.humanoid.getRawBoneNode("rightEye")?.getWorldPosition(new THREE.Vector3());
+    const eyes = left && right
+      ? left.lerp(right, 0.5).applyMatrix4(camera.matrixWorldInverse)
+      : head.clone().setY(THREE.MathUtils.lerp(head.y, bounds.max.y, 0.42));
+    const shoulders = bone(vrm, "leftUpperArm").distanceTo(bone(vrm, "rightUpperArm"));
+    // 아래쪽 정사각형 띠에서도 앞머리가 보이도록 위 12%를 비운다.
+    span = Math.max((bounds.max.y - eyes.y) / 0.37, shoulders * 0.98);
+    center.set(eyes.x, bounds.max.y - span * 0.38, head.z);
+  }
+  if (!(span > 0 && span < 100)) throw new Error("카드에 맞는 촬영 범위를 구할 수 없어요.");
+  center.applyMatrix4(camera.matrixWorld);
+  const distance = Math.max(3, size.z * 3);
+  camera.position.copy(center).addScaledVector(direction, distance);
+  camera.top = span / 2;
+  camera.bottom = -camera.top;
+  camera.right = camera.top * WIDTH / HEIGHT;
+  camera.left = -camera.right;
+  camera.near = 0.001;
+  camera.far = distance + size.z + 2;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld(true);
+  return camera;
+}
+
+function context(width: number, height: number, read = false): CanvasRenderingContext2D {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: read });
+  if (!ctx) throw new Error("카드 합성용 캔버스를 만들 수 없어요.");
+  ctx.imageSmoothingQuality = "high";
+  return ctx;
+}
+
+function inkBounds(ctx: CanvasRenderingContext2D) {
+  const { width, height } = ctx.canvas;
+  const { data } = ctx.getImageData(0, 0, width, height);
+  let left = width;
+  let right = -1;
+  let top = height;
+  let bottom = -1;
+  let pixels = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] < 16) continue;
+      pixels++;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  if (pixels < width * height * 0.012) throw new Error("카드에서 인물을 확인할 수 없어요.");
+  return { left, top, right: width - right - 1, bottom: height - bottom - 1 };
+}
+
+// 배경·그림자와 합치기 전에 최종 카드 해상도에서 인물의 네 변을 다시 잰다.
+function captureCard(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.OrthographicCamera,
+  kind: Kind,
+  source: CanvasRenderingContext2D,
+  card: CanvasRenderingContext2D,
+) {
+  const { width, height } = source.canvas;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    renderer.render(scene, camera);
+    const gl = renderer.getContext();
+    if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR || !renderer.info.render.triangles) {
+      throw new Error("WebGL2 인물 촬영에 실패했어요.");
+    }
+    source.clearRect(0, 0, width, height);
+    source.drawImage(renderer.domElement, 0, 0);
+    card.clearRect(0, 0, WIDTH, HEIGHT);
+    if (kind === "expression") {
+      // 표정 간 비교를 위해 카메라와 배율을 고정한다. 하단은 자연스럽게 가슴에서 자른다.
+      card.drawImage(source.canvas, 0, 0, WIDTH, HEIGHT);
+      const margins = inkBounds(card);
+      if (margins.top < 4) throw new Error("표정 카드의 머리 위 여백이 부족해요.");
+      return margins;
+    }
+    const ink = inkBounds(source);
+    if (Math.min(ink.left, ink.right, ink.top, ink.bottom) < 2) {
+      camera.zoom *= 0.8;
+      camera.updateProjectionMatrix();
+      continue;
+    }
+    const w = width - ink.left - ink.right;
+    const h = height - ink.top - ink.bottom;
+    const scale = Math.min((WIDTH - 20) / w, (HEIGHT - 24) / h);
+    card.drawImage(
+      source.canvas,
+      (WIDTH - w * scale) / 2 - ink.left * scale,
+      (HEIGHT - h * scale) / 2 - ink.top * scale,
+      width * scale, height * scale,
+    );
+    const margins = inkBounds(card);
+    if (Math.min(margins.left, margins.right, margins.top, margins.bottom) < 8) {
+      throw new Error("손끝이나 발이 카드 가장자리에 너무 가까워요.");
+    }
+    return margins;
+  }
+  throw new Error("포즈 전체가 촬영 범위에 들어오지 않아요.");
+}
+
+function finishCard(card: CanvasRenderingContext2D, kind: Kind, bottom: number) {
+  card.save();
+  card.globalCompositeOperation = "destination-over";
+  if (kind === "pose") {
+    card.save();
+    // 작은 카드에서도 밝은 소매와 손가락이 배경에 묻히지 않게 실루엣 바깥에만 가는 음영을 둔다.
+    card.shadowColor = "rgba(35, 30, 60, 0.85)";
+    card.shadowBlur = 2.25;
+    card.drawImage(card.canvas, 0, 0);
+    card.restore();
+    card.save();
+    card.translate(WIDTH / 2, HEIGHT - bottom);
+    card.scale(1, 0.16);
+    const shadow = card.createRadialGradient(0, 0, 0, 0, 0, 53);
+    shadow.addColorStop(0, "rgba(69, 57, 78, 0.24)");
+    shadow.addColorStop(1, "rgba(69, 57, 78, 0)");
+    card.fillStyle = shadow;
+    card.fillRect(-53, -53, 106, 106);
+    card.restore();
+  }
+  const backdrop = card.createRadialGradient(58, 44, 0, 84, 72, 156);
+  backdrop.addColorStop(0, kind === "pose" ? "#bcc1d3" : "#fff6ed");
+  backdrop.addColorStop(0.65, kind === "pose" ? "#a4aec7" : "#e6e1e5");
+  backdrop.addColorStop(1, kind === "pose" ? "#8797b7" : "#c7cada");
+  card.fillStyle = backdrop;
+  card.fillRect(0, 0, WIDTH, HEIGHT);
+  card.restore();
+}
+
+function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
+  const entries = listCharacterSlotEntries(kind);
+  const { columns, rows } = GRID[kind];
+  if (entries.length !== columns * rows || new Set(entries.map((entry) => entry.id)).size !== entries.length) {
+    throw new Error(`${kind} 목록이 달라졌어요. 작업실과 촬영 도구의 격자 규격을 함께 확인하세요.`);
+  }
+  const sheet = context(columns * WIDTH, rows * HEIGHT);
+  const card = context(WIDTH, HEIGHT, true);
+  const source = context(WIDTH * SCALE, HEIGHT * SCALE, true);
+  if (kind === "expression") poseModel(vrm, "ni_calm_front");
+  const portrait = kind === "expression" ? frameModel(vrm, kind) : null;
+  const cells = entries.map((entry, index) => {
+    const missing: string[] = [];
+    if (kind === "pose" && entry.apply.kind === "pose") {
+      poseModel(vrm, entry.apply.presetId);
+    } else if (kind === "expression" && entry.preview.kind === "expression") {
+      const { weights } = entry.preview;
+      const names = Object.keys(weights);
+      for (const name of names) {
+        if (!vrm.expressionManager?.getExpression(name)) missing.push(name);
+      }
+      if ((names.length && names.length === missing.length) || !applyExpressionWeightsToVrm(vrm, { ...weights })) {
+        throw new Error(`모델이 이 표정을 지원하지 않아요 (${entry.id}).`);
+      }
+    } else {
+      throw new Error(`카드와 실행 항목이 일치하지 않아요 (${entry.id}).`);
+    }
+    const camera = portrait ?? frameModel(vrm, kind);
+    const margins = captureCard(renderer, scene, camera, kind, source, card);
+    finishCard(card, kind, margins.bottom);
+    sheet.drawImage(card.canvas, (index % columns) * WIDTH, Math.floor(index / columns) * HEIGHT);
+    return { id: entry.id, margins, missing };
+  });
+  const webp = sheet.canvas.toDataURL("image/webp", 0.94);
+  if (!webp.startsWith("data:image/webp;base64,")) throw new Error("브라우저에서 WebP를 만들 수 없어요.");
+  return { kind, columns, rows, width: sheet.canvas.width, height: sheet.canvas.height, cells, webp };
+}
+
+export async function renderCharacterPerformanceGallery(url: string) {
+  if (!/^\/vrm\/[\w/-]+\.vrm$/u.test(url)) throw new Error("승인한 번들 VRM의 로컬 경로만 사용할 수 있어요.");
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(WIDTH * SCALE, HEIGHT * SCALE, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.setClearColor(0, 0);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.AmbientLight(0xfffaf5, 0.67));
+  for (const [color, power, x, y, z] of [
+    [0xfff8ed, 1.38, -2.4, 4, 3.6],
+    [0xe5efff, 0.48, 3.2, 2.3, 2.1],
+    [0xffeddc, 0.8, 1.7, 3.4, -3.2],
+  ] as const) {
+    const light = new THREE.DirectionalLight(color, power);
+    light.position.set(x, y, z);
+    scene.add(light);
+  }
+  try {
+    const loader = new GLTFLoader().register((parser) => new VRMLoaderPlugin(parser));
+    const gltf = await loader.loadAsync(url);
+    const vrm: VRM | undefined = gltf.userData.vrm;
+    if (!vrm) throw new Error("VRM 캐릭터를 읽지 못했어요.");
+    VRMUtils.combineSkeletons(gltf.scene);
+    prepareStudioVrmExpressionContours(vrm);
+    if (vrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(vrm);
+    vrm.scene.traverse((object) => { object.frustumCulled = false; });
+    scene.add(vrm.scene);
+    return {
+      pose: drawSheet("pose", vrm, renderer, scene),
+      expression: drawSheet("expression", vrm, renderer, scene),
+    };
+  } finally {
+    VRMUtils.deepDispose(scene);
+    renderer.dispose();
+  }
+}

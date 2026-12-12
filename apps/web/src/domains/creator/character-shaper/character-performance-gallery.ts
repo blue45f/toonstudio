@@ -1,0 +1,80 @@
+import { createContext, useContext, useSyncExternalStore, type CSSProperties } from "react";
+
+import { CHARACTER_PERFORMANCE_SHEETS as grid, characterPerformanceStem } from "./character-performance-sheets";
+
+import type { CharacterSlotEntry } from "./character-shaper-contract";
+import type { VrmLibraryEntry } from "../vrm/vrm-library";
+
+type GalleryKind = "pose" | "expression";
+type Status = "loading" | "ready" | "failed";
+interface Sheet {
+  readonly url: string;
+  readonly subscribe: (notify: () => void) => () => void;
+  readonly snapshot: () => Status;
+}
+
+export const PerformanceGalleryModel = createContext<string | null>(null);
+
+export function performanceGalleryModel(model?: Pick<VrmLibraryEntry, "id" | "source">) {
+  return model?.source === "sample" ? characterPerformanceStem(model.id) : null;
+}
+
+const positions = (ids: readonly string[]) => new Map(ids.map((id, index) => [id, index]));
+const tiles = { pose: positions(grid.pose.ids), expression: positions(grid.expression.ids) };
+const sheets = new Map<string, Sheet>();
+const disabled = () => "failed" as const;
+const noSubscription = () => () => undefined;
+
+// 한 모델의 포즈나 표정을 처음 펼쳤을 때 한 번만 읽고, 카드마다 3D 렌더러를 깨우지 않는다.
+function gallerySheet(stem: string, kind: GalleryKind): Sheet {
+  const url = "/assets/3d/characters/thumbnails/performance/" + stem + "-" + kind + ".webp";
+  const loaded = sheets.get(url);
+  if (loaded) return loaded;
+  const listeners = new Set<() => void>();
+  let status: Status = "loading";
+  let requested = false;
+  function settle(result: Status) {
+    status = result;
+    for (const notify of listeners) notify();
+  }
+  const sheet: Sheet = {
+    url,
+    snapshot: () => status,
+    subscribe(notify) {
+      listeners.add(notify);
+      if (!requested) {
+        requested = true;
+        const img = new Image();
+        img.onload = () => {
+          const { columns, rows } = grid[kind];
+          settle(img.naturalWidth === 160 * columns && img.naturalHeight === 200 * rows ? "ready" : "failed");
+        };
+        img.onerror = () => settle("failed");
+        img.src = url;
+      }
+      return () => {
+        listeners.delete(notify);
+        if (!listeners.size && status === "failed") sheets.delete(url);
+      };
+    },
+  };
+  sheets.set(url, sheet);
+  return sheet;
+}
+
+export function useCharacterPerformanceTile(entry: CharacterSlotEntry) {
+  const stem = useContext(PerformanceGalleryModel);
+  const kind = entry.slot;
+  const slot = kind === "pose" || kind === "expression" ? kind : null;
+  const index = slot && stem ? tiles[slot].get(entry.id) : undefined;
+  const sheet = stem && slot && index !== undefined ? gallerySheet(stem, slot) : null;
+  const status = useSyncExternalStore(sheet?.subscribe ?? noSubscription, sheet?.snapshot ?? disabled, disabled);
+  if (!sheet || !slot || index === undefined || status !== "ready") return { pending: status === "loading", style: null };
+  const { columns, rows } = grid[slot];
+  const style: CSSProperties = {
+    backgroundImage: "url(" + sheet.url + ")",
+    backgroundSize: 100 * columns + "% " + 100 * rows + "%",
+    backgroundPosition: 100 * (index % columns) / (columns - 1) + "% " + 100 * Math.floor(index / columns) / (rows - 1) + "%",
+  };
+  return { pending: false, style };
+}

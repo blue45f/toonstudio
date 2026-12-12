@@ -2,12 +2,14 @@
  * 뷰포트 아래 표정·포즈·손 모양 썸네일 스트립(참조 아트의 하단 필름 스트립).
  *
  * 카드는 오른쪽 선반과 같은 카탈로그 항목이고, 누르면 같은 적용 명령으로 한 번에 한 Undo 단계만
- * 쌓인다. 썸네일은 실제 렌더가 아니라 모양 도해이므로 머리말에 그 사실을 적는다.
+ * 쌓인다. 포즈·표정은 기본 모델 예시를 먼저 보여 주고 지원하지 않는 모델에는 기존 미리보기를 쓴다.
  */
 import { Check } from "lucide-react";
-import { useId, useMemo, useRef, useState } from "react";
+import { useContext, useId, useMemo, useRef, useState } from "react";
 
 import { CHARACTER_POSE_GROUPS } from "./character-shaper-catalog";
+import { CharacterPerformanceTile } from "./CharacterPerformanceTile";
+import { PerformanceGalleryModel, useCharacterPerformanceTile } from "./character-performance-gallery";
 import { useCharacterFaceThumbnail } from "./character-face-thumbnail-source";
 import {
   CHARACTER_PERFORMANCE_TABS,
@@ -49,7 +51,8 @@ function PerformanceStripItem({
   readonly onSelect: () => void;
 }) {
   const thumbRef = useRef<HTMLSpanElement>(null);
-  const faceRender = useCharacterFaceThumbnail(entry, thumbRef);
+  const tile = useCharacterPerformanceTile(entry);
+  const faceRender = useCharacterFaceThumbnail(entry, thumbRef, !tile.pending && !tile.style);
   return (
     <button
       type="button"
@@ -60,7 +63,9 @@ function PerformanceStripItem({
       onClick={onSelect}
     >
       <span ref={thumbRef} className="relative block size-[50px] shrink-0 overflow-hidden rounded-lg bg-canvas/70">
-        {faceRender.url ? (
+        {tile.style ? (
+          <CharacterPerformanceTile id={entry.id} label={entry.label} style={tile.style} />
+        ) : faceRender.url ? (
           <img
             src={faceRender.url}
             alt=""
@@ -86,6 +91,7 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
   const baseId = useId();
   const tabListRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<CharacterPerformanceTab>("expression");
+  const examples = useContext(PerformanceGalleryModel) && tab !== "hand-pose";
   const [poseFilter, setPoseFilter] = useState<CharacterPerformancePoseFilter>("featured");
   const entries = useMemo(
     () => listCharacterPerformanceEntries(binding.catalog.entries, tab, poseFilter),
@@ -165,7 +171,9 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
           </div>
         ) : null}
         <p className="character-performance-strip__note">
-          {lockReason ?? bt("모양 도해 · 누르면 3D에 바로 적용 · ⌘Z로 되돌리기", "Shape diagrams · tap to apply in 3D · ⌘Z to undo")}
+          {lockReason ?? (examples
+            ? bt("기본 모델 예시 · 눌러서 내 캐릭터에 적용", "Base model examples · tap to apply to your character")
+            : bt("모양 도해 · 누르면 3D에 바로 적용 · ⌘Z로 되돌리기", "Shape diagrams · tap to apply in 3D · ⌘Z to undo"))}
         </p>
       </div>
       <div

@@ -12,6 +12,8 @@ import { useId, useRef } from "react";
 import { useCharacterRuntimeThumbnail } from "../character-platform/thumbnail/character-runtime-thumbnail-store";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
+import { CharacterPerformanceTile } from "./CharacterPerformanceTile";
+import { useCharacterPerformanceTile } from "./character-performance-gallery";
 import { useCharacterFaceThumbnail } from "./character-face-thumbnail-source";
 import { useCharacterHairThumbnail } from "./character-hair-thumbnail-source";
 import { CharacterSlotPreview } from "./character-shaper-preview";
@@ -30,6 +32,10 @@ const KIND_BADGE = {
   "face-render": {
     label: "얼굴 렌더 · 실제 3D",
     title: "지금 모델 머리에 이 카드만 바꿔 적용해 따로 그린 실제 3D 이미지예요(다른 얼굴 슬롯은 지금 선택 그대로).",
+  },
+  example: {
+    label: "기본 모델 예시",
+    title: "이 모델의 기본 헤어와 의상으로 본 예시예요. 편집한 모습은 3D 화면에서 확인하세요.",
   },
   diagram: { label: "모양 도해", title: "모양을 설명하는 도해예요. 실제 적용 결과는 3D 화면에서 확인하세요." },
 } as const;
@@ -60,11 +66,12 @@ export function CharacterSlotCard({
   // 헤어 카드는 전신 합성 대신 실제 헤어 생성기로 머리만 크롭한 렌더를 쓴다(A-07).
   const hairRender = useCharacterHairThumbnail(entry.preview.kind === "hair" ? entry.preview : null, selected, previewRef);
   // 얼굴 파츠 카드는 지금 모델 머리의 격리된 복제본에 그 카드만 적용한 렌더를 쓴다(G11). 화면에 보일 때만 요청한다.
-  const faceRender = useCharacterFaceThumbnail(entry, previewRef);
+  const tile = useCharacterPerformanceTile(entry);
+  const faceRender = useCharacterFaceThumbnail(entry, previewRef, !tile.pending && !tile.style);
   // The recorder captures the committed composite, not an isolated candidate. Only the selected
   // card may truthfully label that image as its own runtime result.
   const runtimeThumbnail = selected && entry.preview.kind !== "hair" && !faceRender.url ? capturedThumbnail : null;
-  const kind = runtimeThumbnail ? "runtime" : hairRender ? "hair-render" : faceRender.url ? "face-render" : "diagram";
+  const kind = runtimeThumbnail ? "runtime" : hairRender ? "hair-render" : tile.style ? "example" : faceRender.url ? "face-render" : "diagram";
   const kindLabel = KIND_BADGE[kind].label;
   const kindTitle = kind === "diagram" && faceRender.fallbackReason
     ? `${KIND_BADGE.diagram.title} ${faceRender.fallbackReason}` : KIND_BADGE[kind].title;
@@ -130,6 +137,8 @@ export function CharacterSlotCard({
             draggable={false}
             className="h-full w-full object-contain"
           />
+        ) : tile.style ? (
+          <CharacterPerformanceTile id={entry.id} label={entry.label} style={tile.style} />
         ) : faceRender.url ? (
           // 대체 텍스트는 도해의 접근 이름과 같은 카드 이름이라 렌더 전후로 카드 낭독이 바뀌지 않는다.
           <img

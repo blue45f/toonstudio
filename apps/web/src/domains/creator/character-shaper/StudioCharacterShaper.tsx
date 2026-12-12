@@ -34,6 +34,7 @@ import {
   buildCharacterLabTelemetryFromVrmSync,
   recordCharacterLabTelemetry,
 } from "./character-lab-cross-labs-telemetry";
+import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
 import { syncCustomAttachmentQuality } from "./character-shaper-custom-quality";
 import { applyToonMaterialUniformsToVrm } from "./character-toon-material-uniforms";
@@ -310,12 +311,12 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
             : null}
         </>
       ) : (
-        <>
+        <PerformanceGalleryModel.Provider value={h.status === "ready" ? performanceGalleryModel(activeModel) : null}>
           <StudioCharacterShaperDialog assets={assets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={projectFile} />
           <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={controller.authoring.hydrated ? documentId : undefined} />
           <CharacterFaceRenderSourceBridge h={h} binding={binding} />
           <CharacterPlatformWorkbench h={inputHost} binding={binding} controller={workbenchController} />
-        </>
+        </PerformanceGalleryModel.Provider>
       )}
     </CharacterShaperSessionSettingsProvider>
   );
