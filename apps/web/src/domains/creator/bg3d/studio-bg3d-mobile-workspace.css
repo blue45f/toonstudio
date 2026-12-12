@@ -204,6 +204,79 @@
   }
 }
 
+/* 안내와 선택 도구가 캔버스 아래로 이어질 때 같은 패널 배경에서 본문 대비를 유지한다. */
+[data-bg3d-professional-viewport] [data-bg3d-viewport-mount] > section {
+  background: var(--color-panel);
+}
+
+@media (max-width: 410px) {
+  [data-studio-bg3d-workspace] [data-bg3d-header-title] > :first-child { display: none; }
+  [data-studio-bg3d-workspace] [data-bg3d-header-title] h2 {
+    white-space: normal;
+    word-break: keep-all;
+    line-height: 1.25;
+  }
+}
+
+/* 정밀 편집의 긴 도구 목록을 넘겨도 같은 WebGL 캔버스를 보며 값을 바꾼다.
+   짧은 화면과 키보드 입력, 분할 선화 모드에서는 기존 스크롤 높이를 유지한다. */
+@media (max-width: 599px) and (min-height: 680px) and (orientation: portrait) {
+  [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"])
+    [data-bg3d-live-ink-mode="shaded-3d"] [data-mobile-pin-control] {
+    display: inline-flex;
+  }
+  [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"])
+    [data-bg3d-professional-workspace]:has([data-bg3d-live-ink-mode="shaded-3d"] [data-mobile-scene-pin="true"]) {
+    --pinned-stage-height: clamp(176px, 27dvh, 288px);
+    scroll-padding-top: calc(var(--pinned-stage-height) + 3.5rem);
+    isolation: isolate;
+
+    & > [data-studio-bg3d-workspace-layout="dockable-v2"] {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    & [data-bg3d-professional-viewport],
+    & [data-mobile-scene-pin] {
+      display: contents;
+    }
+    & [data-bg3d-professional-inspector] {
+      flex: none;
+      order: 4 !important;
+      overflow: visible;
+    }
+    & [data-testid="bg3d-scroll-handle"] {
+      z-index: 47;
+      gap: 0.25rem;
+      padding-inline: 0.625rem;
+    }
+    & [data-bg3d-viewport-frame] {
+      position: sticky;
+      top: 2.75rem;
+      z-index: 46;
+      height: var(--pinned-stage-height);
+      min-height: 0;
+      max-width: none;
+      flex: none;
+      padding: 0.25rem 0.5rem 0.5rem;
+      background: var(--color-panel);
+      border-bottom: 1px solid var(--color-line);
+    }
+    & [data-testid="studio-bg3d-viewport"] {
+      width: 100%;
+      aspect-ratio: auto;
+    }
+    & [data-bg3d-viewport-notices] {
+      max-width: none;
+      background: var(--color-panel);
+      word-break: keep-all;
+    }
+    & [data-bg3d-professional-inspector] > [data-offered-3d-commands] > [role="tablist"] {
+      position: static;
+    }
+  }
+}
+
 /* 폭이 태블릿 구간에 들어가도 짧은 터치 가로 화면에서는 모델과 도구를 나란히 둔다. */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 1023px) {
   [data-studio-bg3d-workspace] [data-bg3d-workspace-header] {
@@ -303,6 +376,20 @@
     width: 100%;
     min-height: 0;
     aspect-ratio: auto;
+  }
+}
+
+/* 대화 상대의 얼굴과 손 위로 도구가 겹치지 않게 한다. 캡처 중에도 같은 구도를 유지한다. */
+@media (max-width: 1023px) and (min-height: 640px) and (orientation: portrait) {
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-has-scene] [data-bg3d-viewport-frame] {
+    padding-top: 3.5rem;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-has-scene] .scene-assistant__history {
+    top: 0.125rem;
+    background: var(--color-panel);
+  }
+  [data-studio-bg3d-workspace] .scene-assistant__history button[aria-pressed] span {
+    display: inline;
   }
 }
 

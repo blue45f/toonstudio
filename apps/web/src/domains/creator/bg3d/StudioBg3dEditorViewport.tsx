@@ -6,7 +6,8 @@
 import { useStudioBg3dFrameLockMode } from "./useStudioBg3dCameraFrameLock";
 import { StudioBg3dCameraNavigationBridge } from "./StudioBg3dCameraNavigationBridge";
 import { StudioBg3dCameraNavigationPanel } from "./StudioBg3dCameraNavigationPanel";
-import { TriangleAlert } from "lucide-react";
+import { Pin, PinOff, TriangleAlert } from "lucide-react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE } from "./studio-bg3d-editor-ui";
 import { StudioBg3dEnvironmentCameraButton } from "./StudioBg3dEnvironmentCameraButton";
@@ -82,6 +83,9 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
   const [turntableRunning, setTurntableRunning] = useState(false);
   const [turntableSpeedRpm, setTurntableSpeedRpm] = useState(2);
   const [extraCanvasToolsOpen, setExtraCanvasToolsOpen] = useState(false);
+  const bt = useBilingual("StudioBg3dEditorViewport");
+  const [pinViewport, setPinViewport] = useState(true);
+  const PinIcon = pinViewport ? Pin : PinOff;
   const cycleCompositionGuide = () => {
     const modes = STUDIO_BG3D_COMPOSITION_GUIDE_MODES;
     const next = modes[modes.indexOf(guide) + 1] ?? modes[0];
@@ -89,6 +93,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
   };
   const framingModel = selectedIds.size === 1 ? customModelById.get(selectedIds.values().next().value) : undefined;
   const sceneIsEmpty = primitives.length === 0 && customModels.length === 0 && sharedCharacters.length === 0;
+  const canPin = !simplified && !immersiveSceneActive && !placementActive && !sceneIsEmpty;
   const turntablePaused = cameraFrameLocked || isCapturing || isTransforming || physicsInteractionLocked || placementActive || measurementActive || immersiveSceneActive;
   const environmentShots = framingModel && !placementActive && !isCapturing && !immersiveSceneActive
     ? <StudioBg3dEnvironmentCameraButton assetHash={attachmentByStorageModelIdRef.current.get(framingModel.modelId)?.hash} blockedReason={focusSelectionDisabledReason} isCaptureActive={() => captureInFlightRef.current} readView={() => viewportApiRef.current?.readView()} readInstance={() => primitiveObjectsRef.current.get(framingModel.id)} readSource={() => R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, framingModel.modelId, h.engineRuntime?.plan?.backend)?.root} onCommit={commitCameraViewCommand} onError={setError} />
@@ -97,6 +102,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
   return (
           <section
             data-bg3d-simplified={simplified || undefined}
+            data-mobile-scene-pin={canPin ? String(pinViewport) : undefined}
             data-bg3d-camera-frame-locked={cameraFrameLocked || undefined}
             data-bg3d-placement-tools-hidden={h.hidePlacementTools || undefined}
             className="relative flex min-h-0 scroll-pt-11 flex-col overflow-x-hidden overflow-y-auto bg-[oklch(0.98_0_0)] lg:scroll-pt-0"
@@ -106,7 +112,20 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
               data-testid="bg3d-scroll-handle"
               className="sticky top-0 z-40 flex h-11 min-h-11 shrink-0 touch-pan-y items-center justify-center border-b border-line bg-panel px-3 text-xs font-medium text-fg-2 lg:hidden"
             >
-              위아래로 밀어 도구와 안내 보기
+              <span>{bt("위아래로 밀어 도구와 안내 보기", "Swipe up or down to see tools")}</span>
+              {canPin && (
+                <button type="button" data-mobile-pin-control aria-pressed={pinViewport}
+                  title={bt("장면을 화면 위에 고정", "Pin the scene above the tools")}
+                  onClick={event => {
+                    const handle = event.currentTarget;
+                    setPinViewport(!pinViewport);
+                    requestAnimationFrame(() => handle.isConnected && handle.scrollIntoView({ block: "nearest" }));
+                  }}
+                  className="ml-auto hidden min-h-11 items-center gap-1 px-2 text-xs font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent aria-pressed:text-accent">
+                  <PinIcon size={15} aria-hidden />
+                  {bt("장면 고정", "Pin scene")}
+                </button>
+              )}
             </div>
             {/* Mobile rows need 304+34px; the tablet rail needs 650+62px including padding. */}
             <div data-bg3d-viewport-frame="true" className="relative mx-auto flex h-full max-h-full min-h-[338px] w-full max-w-[min(92vw,960px)] shrink-0 items-center justify-center p-2 sm:min-h-[712px] sm:p-5 lg:max-h-[calc(100dvh-12rem)] lg:min-h-[420px]">
