@@ -1,10 +1,11 @@
 import { Eye, Heart, MessageSquare, ShieldCheck, Store, ThumbsUp } from "lucide-react";
 
-import { useCommerceConfig } from "../hooks/use-commerce-config";
+import { marketDetailLink } from "../models/market-result-navigation";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
 import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
 import { palettePreviewColors } from "../models/market-preview";
-import { resolveMarketCardPrice } from "../models/market-price";
+import { useMarketCardPrice } from "./use-market-card-price";
+import "./market-sheets.css";
 
 import { MarketProductionFitBadge } from "./MarketProductionFitBadge";
 import { MarketResourceCover } from "./MarketResourceCover";
@@ -26,6 +27,7 @@ interface MarketResourceCardProps {
   readonly className?: string;
   readonly presentation?: "card" | "row";
   readonly onQuickPreview?: (record: CreatorMarketplaceResourceRecord) => void;
+  readonly returnTo?: string;
 }
 
 function licenseStatusDotClass(license: CreatorMarketplaceResourceRecord["license"]): string {
@@ -43,18 +45,15 @@ export function MarketResourceCard({
   className,
   presentation = "card",
   onQuickPreview,
+  returnTo,
 }: MarketResourceCardProps) {
   useBilingualI18nRevision();
   const kind = marketKindMeta(record.kind);
   const license = marketLicenseMeta(record.license);
   const paletteColors = palettePreviewColors(record);
   const { isWishlisted, toggleWishlist, storageError } = useMarketWishlist();
-  const { config, isPaidMode } = useCommerceConfig();
-  const price = resolveMarketCardPrice({
-    isPaidMode,
-    catalogPriceKrw: record.catalog?.priceKrw,
-    defaultPriceKrw: config?.defaultMarketPriceKrw,
-  });
+  const price = useMarketCardPrice(record);
+  const detailLink = marketDetailLink(record.id, returnTo);
   const reviewCount = record.catalog?.reviewCount;
   const reviewCountBadge = reviewCount !== undefined ? (
     <span
@@ -90,6 +89,7 @@ export function MarketResourceCard({
 
     return (
       <article
+        data-market-sheet="row"
         className={cn(
           "market-resource-card--row ink-frame relative overflow-hidden rounded-[14px] border border-line bg-card transition-colors duration-150 hover:border-line-strong",
           className,
@@ -97,7 +97,7 @@ export function MarketResourceCard({
       >
         <div className="market-resource-card__cover ink-cover ink-sheen relative overflow-hidden rounded-[10px] border border-line/70 bg-panel">
           <Link
-            href={`/market/resource/${record.id}`}
+            {...detailLink}
             aria-label={bi(`${record.name} 상세 보기`, `View ${record.name} details`)}
             className="absolute inset-0 z-[1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70"
           >
@@ -174,7 +174,7 @@ export function MarketResourceCard({
               </button>
             ) : null}
             <Link
-              href={`/market/resource/${record.id}#market-trust-guarantee-heading`}
+              {...marketDetailLink(record.id, returnTo, true)}
               aria-label={bi(`${record.name} 이용 조건`, `Usage terms for ${record.name}`)}
               className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-[8px] border border-line bg-panel px-2 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
             >
@@ -188,6 +188,7 @@ export function MarketResourceCard({
 
   return (
     <article
+      data-market-sheet="grid"
       className={cn(
         "ink-frame group relative flex flex-col overflow-hidden rounded-[14px] border border-line bg-card transition-colors duration-150 hover:border-line-strong",
         className,
@@ -200,7 +201,7 @@ export function MarketResourceCard({
         )}
       >
         <Link
-          href={`/market/resource/${record.id}`}
+          {...detailLink}
           aria-label={bi(`${record.name} 상세 보기`, `View ${record.name} details`)}
           className="absolute inset-0 z-[1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70"
         >
@@ -238,10 +239,10 @@ export function MarketResourceCard({
         </span>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-2 border-t border-line p-3.5">
-        <div className="flex items-start justify-between gap-2">
+      <div className="market-sheet-body flex min-w-0 flex-1 flex-col gap-2 border-t border-line p-3.5">
+        <div className="market-sheet-head flex items-start justify-between gap-2">
           <Link
-            href={`/market/resource/${record.id}`}
+            {...detailLink}
             className="line-clamp-2 min-h-12 min-w-0 text-pretty text-sm font-semibold leading-snug text-fg transition-colors duration-150 [word-break:keep-all] hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           >
             {record.name}
@@ -267,7 +268,7 @@ export function MarketResourceCard({
             </span>
           ) : (
             <span
-              data-market-price="paid-unknown"
+              data-market-price={price.kind}
               className="shrink-0 rounded-[6px] border border-warn/30 bg-warn/10 px-2 py-0.5 text-xs font-medium text-warn tabular-nums"
             >
               {price.label}
@@ -275,7 +276,7 @@ export function MarketResourceCard({
           )}
         </div>
 
-        <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-fg-2">
+        <div className="market-sheet-credit flex min-w-0 items-center justify-between gap-2 text-xs text-fg-2">
           <Link
             href={`/market/creator/${encodeURIComponent(record.publisher.id)}`}
             className="inline-flex min-h-11 min-w-0 items-center gap-1.5 truncate font-medium text-fg-2 transition-colors hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
@@ -312,19 +313,27 @@ export function MarketResourceCard({
           </p>
         ) : null}
 
-        {onQuickPreview ? (
-          <div className="mt-auto border-t border-line/70 pt-2.5">
+        <div className="market-sheet-actions mt-auto">
+          {onQuickPreview ? (
             <button
               type="button"
               onClick={() => onQuickPreview(record)}
               aria-label={bi(`${record.name} 미리보기`, `Preview ${record.name}`)}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-[8px] border border-line bg-panel text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-accent/55 hover:bg-accent-soft/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              className="inline-flex min-h-12 items-center justify-center gap-1.5 text-sm font-semibold"
             >
-              <Eye className="size-3.5 shrink-0" aria-hidden="true" />
+              <Eye className="size-4 shrink-0" aria-hidden="true" />
               {bi("미리보기", "Preview")}
             </button>
-          </div>
-        ) : null}
+          ) : null}
+          <Link
+            {...marketDetailLink(record.id, returnTo, true)}
+            aria-label={bi(`${record.name} 이용 조건`, `Usage terms for ${record.name}`)}
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 text-sm font-medium"
+          >
+            <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+            {bi("이용 조건", "Usage terms")}
+          </Link>
+        </div>
       </div>
     </article>
   );

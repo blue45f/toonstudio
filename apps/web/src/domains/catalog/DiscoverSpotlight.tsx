@@ -1,5 +1,6 @@
 import "./discover-hub-layout.css";
 import "./discover-mood-curator.css";
+import "./catalog-reading-room.css";
 
 import { ArrowRight, Star } from "lucide-react";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
@@ -246,14 +247,17 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
     >
       <div className="discover-spotlight-stage">
         <span aria-hidden="true" className="discover-spotlight__prism-rim" />
-        <Poster
-          key={active.id}
-          title={active}
-          priority
-          zoomEnter={safeIndex === 0}
-          className="discover-spotlight-art discover-spotlight-art-fade"
-          glyphClassName="text-7xl"
-        />
+        <Link href={`/title/${active.slug}`} className="discover-room-cover"
+          aria-label={bt(`${active.title} 표지로 작품 열기`, `Open ${active.title} from the cover`)}>
+          <Poster
+            key={active.id}
+            title={active}
+            priority
+            zoomEnter={safeIndex === 0}
+            className="discover-spotlight-art discover-spotlight-art-fade"
+            glyphClassName="text-7xl"
+          />
+        </Link>
         <span aria-hidden="true" className="discover-spotlight-scrim" />
         <span aria-hidden="true" className="discover-spotlight__specular-glow" />
         <div className="discover-spotlight-copy">

@@ -1,13 +1,25 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { useState } from "react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketQuickPreviewDialog } from "./MarketQuickPreviewDialog";
+import { MarketResourceCard } from "./MarketResourceCard";
 import { DELIVERY_LABELS, ENGINE_LABELS } from "../models/market-kind";
 
+import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
+
+vi.mock("../hooks/use-commerce-config", () => ({
+  useCommerceConfig: () => ({ config: { defaultMarketPriceKrw: 4900 }, isPaidMode: true, loading: false }),
+}));
+
+function ResultLocation() {
+  const { pathname, search, state } = useLocation();
+  return <output data-testid="preview-destination">{pathname}{search} · {state?.marketReturnTo}</output>;
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -26,6 +38,46 @@ afterEach(() => {
 });
 
 describe("MarketQuickPreviewDialog", () => {
+  it("미리보기를 다시 열지 않고 목록 순서와 가격을 함께 바꾸고 필터를 목록 기록으로만 넘긴다", () => {
+    const sample = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+    const items: CreatorMarketplaceResourceRecord[] = [
+      { ...sample, id: "first", name: "첫 소재", catalog: { priceKrw: 0 } },
+      { ...sample, id: "second", name: "둘째 소재", catalog: { priceKrw: 2200 } },
+    ];
+    function Gallery() {
+      const [record, setRecord] = useState<CreatorMarketplaceResourceRecord | null>(items[0]!);
+      return <MarketQuickPreviewDialog items={items} onPreview={setRecord} record={record}
+        returnTo="/market/browse?q=ink&layout=list" onClose={() => setRecord(null)} />;
+    }
+    render(<MemoryRouter><Gallery /><ResultLocation /></MemoryRouter>);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.querySelector("[data-market-price]")?.textContent).toBe("무료");
+    const next = screen.getByRole("button", { name: "다음 소재" });
+    next.focus();
+    fireEvent.click(next);
+    expect(dialog.querySelector("[data-market-price]")?.textContent).toBe("2,200원");
+    expect(document.activeElement).toBe(next);
+    fireEvent.keyDown(next, { key: "ArrowLeft" });
+    expect(screen.getByRole("heading", { name: "첫 소재" })).toBeTruthy();
+    fireEvent.keyDown(next, { key: "ArrowRight" });
+    expect(screen.getByRole("heading", { name: "둘째 소재" })).toBeTruthy();
+    expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("link", { name: "상세 페이지 보기" }));
+    expect(screen.getByTestId("preview-destination").textContent).toBe("/market/resource/second · /market/browse?q=ink&layout=list");
+  });
+
+  it.each(["row", "card"] as const)("%s에서 사용권 링크로 가도 공개 상세 주소와 탐색 조건이 분리된다", (presentation) => {
+    const record = { ...CREATOR_MARKETPLACE_STARTER_RECORDS[0]!, id: "tone", name: "그림자 톤" };
+    render(<MemoryRouter>
+      <MarketResourceCard record={record} presentation={presentation} returnTo="/market?preset=tone-sfx" />
+      <ResultLocation />
+    </MemoryRouter>);
+    const terms = screen.getByRole("link", { name: "그림자 톤 이용 조건" });
+    expect(terms.getAttribute("href")).toBe("/market/resource/tone#market-trust-guarantee-heading");
+    fireEvent.click(terms);
+    expect(screen.getByTestId("preview-destination").textContent).toBe("/market/resource/tone · /market?preset=tone-sfx");
+  });
+
   it("closedby='any' 표준 모달을 열고 Safari 좌표 경계 밖 backdrop 클릭 시 닫는다", () => {
     const onClose = vi.fn();
     const sample = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;

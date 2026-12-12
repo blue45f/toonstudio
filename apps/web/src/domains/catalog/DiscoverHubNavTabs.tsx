@@ -1,12 +1,16 @@
 import { CalendarDays, Compass, Search, SlidersHorizontal, TrendingUp } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { UnderlineTabIndicator } from "@/shared/components/ui/segmented";
 import { UNDERLINE_TAB_LIST_CLASS, underlineTabTriggerClass } from "@/shared/components/ui/segmented-underline-style";
 import { useUnderlineTrack } from "@/shared/components/ui/segmented-underline-track";
+import { catalogDiscoveryHref } from "@/shared/lib/catalog-discovery-state";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+
+import "./catalog-reading-room.css";
 
 export type CatalogHubKey = "discover" | "explore" | "ranking" | "calendar" | "search";
 
@@ -62,14 +66,35 @@ export function DiscoverHubNavTabs({
   readonly className?: string;
 }) {
   const bt = useBilingual("DiscoverHubNavTabs");
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const destination = (hub: CatalogHubTabSpec) => {
+    // 같은 탭에서 다시 눌러도 현재 목록과 페이지 위치를 잃지 않는다.
+    if (hub.id === current && location.pathname === hub.href) return hub.href + location.search + location.hash;
+    if (hub.id === "search" && (current === "explore" || current === "discover")) {
+      return catalogDiscoveryHref("search", params);
+    }
+    if (hub.id === "explore" && current === "search") return catalogDiscoveryHref("explore", params);
+    return hub.href;
+  };
   const trackRef = useRef<HTMLDivElement>(null);
   useUnderlineTrack(trackRef, '[aria-current="page"]', current);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    const active = track?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!track || !active || track.scrollWidth <= track.clientWidth) return;
+    const rail = track.getBoundingClientRect();
+    const tab = active.getBoundingClientRect();
+    if (tab.left < rail.left) track.scrollLeft += tab.left - rail.left;
+    else if (tab.right > rail.right) track.scrollLeft += tab.right - rail.right;
+  }, [current]);
 
   return (
     <nav
       aria-label={bt("작품 탐색 목적", "Story discovery destinations")}
       data-testid="catalog-hub-nav"
-      className={cn("min-w-0", className)}
+      className={cn("catalog-room-tabs min-w-0", className)}
     >
       <div ref={trackRef} data-underline-track="" className={UNDERLINE_TAB_LIST_CLASS}>
         {CATALOG_HUB_TABS.map((hub) => {
@@ -78,7 +103,8 @@ export function DiscoverHubNavTabs({
           return (
             <Link
               key={hub.id}
-              href={hub.href}
+              href={destination(hub)}
+              replace={active}
               aria-current={active ? "page" : undefined}
               className={underlineTabTriggerClass(active)}
             >

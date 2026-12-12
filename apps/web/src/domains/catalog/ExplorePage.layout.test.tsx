@@ -166,6 +166,65 @@ describe("/explore 결과 우선 레이아웃", () => {
     toggle(detail("explore-page-view"));
     fireEvent.click(screen.getByRole("button", { name: "조밀" }));
     expect(document.querySelector('[data-density="compact"]')).not.toBeNull();
+    expect(params().get("density")).toBe("compact");
+    expect(boundary.urls.mock.lastCall?.[0]).toBe(request);
+    fireEvent.click(screen.getByRole("button", { name: "표준" }));
+    expect(params().has("density")).toBe(false);
+  });
+
+  it("현재 목록의 키워드를 조합하는 동안 주소를 바꾸지 않고 전체 검색으로 공유 필터만 넘긴다", () => {
+    page("/explore?genres=판타지&density=compact&show=80&utm_source=test");
+    const field = screen.getByRole("searchbox");
+    const request = boundary.urls.mock.lastCall?.[0];
+    expect(request).not.toContain("density=");
+    expect(document.querySelector('[data-density="compact"]')).not.toBeNull();
+    fireEvent.compositionStart(field);
+    fireEvent.change(field, { target: { value: "테스트" } });
+    fireEvent.keyDown(field, { key: "Escape", isComposing: true });
+    expect(params().has("q")).toBe(false);
+    fireEvent.compositionEnd(field);
+    expect(params().get("q")).toBe("테스트");
+    const link = screen.getByRole("link", { name: "이 조건으로 전체 검색" });
+    const url = new URL(link.getAttribute("href")!, "https://example.test");
+    expect(url.pathname).toBe("/search");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ genres: "판타지", q: "테스트" });
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(params().has("q")).toBe(false);
+    expect(boundary.urls.mock.lastCall?.[0]).toBe(request);
+  });
+
+  it("패널을 다시 열지 않고 조건을 지워도 보기·검색어·기피 소재는 보존한다", () => {
+    page("/explore?q=one&sort=rating&genres=판타지&status=completed&tags=여름&pricing=free&excludeTriggers=tw-gore&density=compact&show=80&utm_source=test");
+    const filters = within(screen.getByRole("group", { name: "적용 중인 조건" }));
+    fireEvent.click(filters.getByRole("button", { name: "완결 해제" }));
+    expect(params().has("status")).toBe(false);
+    expect(params().has("show")).toBe(false);
+    expect(document.activeElement).toBe(filters.getByRole("button", { name: "무료 해제" }));
+    fireEvent.click(filters.getByRole("button", { name: "#여름 해제" }));
+    expect(params().has("tags")).toBe(false);
+    expect(params().get("pricing")).toBe("free");
+    fireEvent.click(filters.getByRole("button", { name: "상세 필터 초기화" }));
+    expect(Object.fromEntries(params())).toEqual({
+      q: "one", sort: "rating", excludeTriggers: "tw-gore", density: "compact", utm_source: "test",
+    });
+    expect(screen.queryByRole("link", { name: "이 조건으로 전체 검색" })).toBeNull();
+    fireEvent.click(filters.getByRole("button", { name: "고어·유혈 제외 해제" }));
+    expect(params().has("excludeTriggers")).toBe(false);
+    expect(document.activeElement).toBe(screen.getByRole("searchbox"));
+    expect(screen.queryByRole("group", { name: "적용 중인 조건" })).toBeNull();
+  });
+
+  it("적용된 실제 결과 개수를 보고 패널을 닫으면 같은 버튼으로 돌아온다", () => {
+    boundary.saved = new Set(["one"]);
+    page();
+    const trigger = screen.getByRole("button", { name: "상세 필터·태그" });
+    fireEvent.click(trigger);
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "찜만 전환" }));
+    fireEvent.click(dialog.getByRole("button", { name: "결과 1편 보기" }));
+    expect(params().get("savedOnly")).toBe("true");
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.getAllByTestId("title-card")).toHaveLength(1);
   });
 
   it("/explore?q=로판 진입 시 중복 검색·밀도 팝오버 없이 상단 단일 검색창과 보기 설정만 렌더링한다", () => {

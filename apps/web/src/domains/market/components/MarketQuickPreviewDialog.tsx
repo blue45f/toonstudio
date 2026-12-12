@@ -1,5 +1,7 @@
 import {
   ArrowUpRight,
+  ArrowLeft,
+  ArrowRight,
   ExternalLink,
   Heart,
   Layers,
@@ -21,6 +23,9 @@ import {
   marketLicenseMeta,
 } from "../models/market-kind";
 import { marketStudioResourceHref } from "../models/market-studio-handoff";
+import { marketDetailLink } from "../models/market-result-navigation";
+import { useMarketCardPrice } from "./use-market-card-price";
+import "./market-sheets.css";
 
 import { MarketCompareToggle } from "./MarketCompareToggle";
 import { MarketProductionFitBadge } from "./MarketProductionFitBadge";
@@ -36,6 +41,17 @@ import Link from "@/shared/navigation/router-link";
 interface MarketQuickPreviewDialogProps {
   readonly record: CreatorMarketplaceResourceRecord | null;
   readonly onClose: () => void;
+  readonly items?: readonly CreatorMarketplaceResourceRecord[];
+  readonly onPreview?: (record: CreatorMarketplaceResourceRecord) => void;
+  readonly returnTo?: string;
+}
+
+function PreviewPrice({ record }: { readonly record: CreatorMarketplaceResourceRecord }) {
+  const price = useMarketCardPrice(record);
+  return <div className="market-preview-price" data-market-price={price.kind}>
+    <strong>{price.label}</strong>
+    {price.caption && <small>{price.caption}</small>}
+  </div>;
 }
 
 function applyBodyScrollState(overflow: string, targetScrollY: number | null) {
@@ -59,10 +75,14 @@ function applyBodyScrollState(overflow: string, targetScrollY: number | null) {
 export function MarketQuickPreviewDialog({
   record,
   onClose,
+  items = [],
+  onPreview,
+  returnTo,
 }: MarketQuickPreviewDialogProps) {
   const t = useBilingual("MarketQuickPreviewDialog");
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const pendingFocusRestoreRef = useRef(false);
   const savedScrollYRef = useRef<number | null>(null);
@@ -70,6 +90,14 @@ export function MarketQuickPreviewDialog({
   const [failedCoverRecordId, setFailedCoverRecordId] = useState<string | null>(null);
   const { recordRecentlyViewed } = useMarketRecentlyViewed();
   const { isWishlisted, toggleWishlist } = useMarketWishlist();
+
+  const index = record ? items.findIndex((item) => item.id === record.id) : -1;
+  const canStep = index >= 0 && items.length > 1 && Boolean(onPreview);
+  const step = useCallback((delta: number) => {
+    if (!canStep) return;
+    const next = items[(index + delta + items.length) % items.length];
+    if (next) onPreview?.(next);
+  }, [canStep, index, items, onPreview]);
 
   const restoreBackgroundScroll = useCallback((clearSaved = false) => {
     const prevOverflow = savedBodyOverflowRef.current;
@@ -129,9 +157,9 @@ export function MarketQuickPreviewDialog({
         } else {
           dialog.setAttribute("open", "");
         }
+        closeButtonRef.current?.focus({ preventScroll: true });
       }
-      applyBodyScrollState("hidden", savedScrollYRef.current);
-      closeButtonRef.current?.focus({ preventScroll: true });
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
     } else {
       if (dialog.open) {
         if (typeof dialog.close === "function") {
@@ -187,6 +215,14 @@ export function MarketQuickPreviewDialog({
     const dialog = dialogRef.current;
     if (!dialog || !record) return undefined;
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+      if (canStep && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+        (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
+        !(event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"], [role="slider"]'))) {
+        event.preventDefault();
+        if (!event.repeat) step(event.key === "ArrowLeft" ? -1 : 1);
+        return;
+      }
       if (event.key === "Escape") {
         event.preventDefault();
         closeSafely();
@@ -216,7 +252,7 @@ export function MarketQuickPreviewDialog({
     return () => {
       dialog.removeEventListener("keydown", handleKeyDown);
     };
-  }, [closeSafely, record]);
+  }, [canStep, closeSafely, record, step]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -262,28 +298,43 @@ export function MarketQuickPreviewDialog({
       onClose={handleDialogClose}
       data-testid="market-quick-preview-dialog"
       data-own-control-size=""
-      className={cn(
-        "m-auto w-[min(44rem,calc(100vw-1.5rem))] max-w-none overflow-hidden rounded-2xl border border-line bg-panel p-0 text-fg shadow-2xl",
-        "backdrop:bg-fg/45 backdrop:backdrop-blur-[2px]",
-      )}
+      className="market-quick-sheet m-auto max-w-none overflow-hidden border bg-panel p-0 text-fg"
     >
       {record && kind && license ? (
-        <div className="relative">
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={closeSafely}
-            aria-label={t("빠른 미리보기 닫기", "Close quick preview")}
-            className="absolute right-3 top-3 z-20 inline-flex size-11 min-h-11 min-w-11 items-center justify-center rounded-[8px] border border-line bg-canvas/95 text-fg transition-colors motion-reduce:transition-none hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
+        <div className="market-preview-frame relative">
+          <div className="market-preview-tools">
+            <PreviewPrice record={record} />
+            {canStep && <div className="market-preview-sequence" role="group" aria-label={t("목록에서 미리보기", "Preview this list")}>
+              <button type="button" aria-label={t("이전 소재", "Previous material")} aria-keyshortcuts="ArrowLeft"
+                className="min-h-11 min-w-11" onClick={() => step(-1)}>
+                <ArrowLeft size={18} aria-hidden="true" />
+              </button>
+              <span role="status" aria-atomic="true">
+                <span className="sr-only">{record.name} </span>{index + 1} / {items.length}
+              </span>
+              <button type="button" aria-label={t("다음 소재", "Next material")} aria-keyshortcuts="ArrowRight"
+                className="min-h-11 min-w-11" onClick={() => step(1)}>
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            </div>}
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={closeSafely}
+              aria-label={t("빠른 미리보기 닫기", "Close quick preview")}
+              className="market-preview-close inline-flex size-11 min-h-11 min-w-11 items-center justify-center"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </div>
 
           <div
+            ref={scrollRef}
             data-testid="market-quick-preview-scroll"
             className="max-h-[min(86vh,48rem)] overflow-y-auto overscroll-contain"
           >
             <div
+              key={record.id}
               data-testid="market-quick-preview-cover"
               onErrorCapture={(event) => {
                 if (event.target instanceof HTMLImageElement) {
@@ -334,7 +385,7 @@ export function MarketQuickPreviewDialog({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-accent">
-                    {kind.label} · v{record.resourceVersion} ·{" "}
+                    {t(kind.label, kind.english)} · v{record.resourceVersion} ·{" "}
                     {formatMarketByteSize(record.manifestByteSize)}
                   </p>
                   <h2
@@ -503,7 +554,7 @@ export function MarketQuickPreviewDialog({
                     <ExternalLink className="size-3.5" aria-hidden="true" />
                   </Link>
                   <Link
-                    href={`/market/resource/${encodeURIComponent(record.id)}`}
+                    {...marketDetailLink(record.id, returnTo)}
                     onClick={closeSafely}
                     className={buttonClass({
                       variant: "solid",

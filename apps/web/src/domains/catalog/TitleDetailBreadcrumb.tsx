@@ -8,6 +8,8 @@ import {
 import { resolveCatalogReturnTarget } from "@/shared/navigation/catalog-return-context";
 import Link from "@/shared/navigation/router-link";
 
+import "./catalog-reading-room.css";
+
 const bi = (ko: string, en: string) =>
   translateBilingualValueForActiveLocale("TitleDetailBreadcrumb", ko, en);
 
@@ -35,7 +37,7 @@ export function TitleDetailBreadcrumb({ title }: { title?: string }) {
   return (
     <nav
       aria-label={bi("작품 탐색 경로", "Story navigation")}
-      className="relative mb-5 flex min-w-0 flex-wrap items-center justify-between gap-2"
+      className="catalog-room-breadcrumb relative mb-5 flex min-w-0 flex-wrap items-center justify-between gap-2"
     >
       <ol className="flex min-w-0 items-center gap-2 text-sm">
         <li className="shrink-0">

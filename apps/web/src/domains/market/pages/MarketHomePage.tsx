@@ -46,6 +46,7 @@ import {
   type MarketBeginnerQuickFilterId,
 } from "../models/market-beginner-starter";
 import { isMarketPublicKeywordTag } from "../models/market-catalog-public";
+import { marketResultHref } from "../models/market-result-navigation";
 import { marketHomeJsonLd } from "../models/market-jsonld";
 import {
   buildMarketHomeFeedCsv,
@@ -75,6 +76,7 @@ import {
 } from "@/shared/seo/use-document-title";
 import { VibrantVisualEmptyState } from "@/shared/ui/vibrant-identity/VibrantVisualEmptyState";
 import "./market-home-visual.css";
+import "../components/market-sheets.css";
 
 const MOBILE_RECENT_LIMIT = 6;
 const POPULAR_TAG_LIMIT = 8;
@@ -120,7 +122,7 @@ export function MarketHomePage() {
   const [searchDraft, setSearchDraft] = useState("");
   const [copiedHomeLink, setCopiedHomeLink] = useState(false);
   const latest = useMarketResources({ limit: 12, sort: "newest" });
-  const { isPaidMode } = useCommerceConfig();
+  const { isPaidMode, loading: checkingPrices } = useCommerceConfig();
   const hasLatestItems = latest.items.length > 0;
   const hasFatalLatestError = Boolean(latest.error) && !hasLatestItems;
   const capability = useServiceCapabilityState();
@@ -239,12 +241,17 @@ export function MarketHomePage() {
     });
   }, [activePresetId, isPaidMode, latest.items, quickFilterId]);
 
+  const returnTo = marketResultHref({
+    pathname: "/market",
+    search: buildMarketHomeShareSearch(search, activePresetId, quickFilterId),
+  });
   const recentMore = useMobileShowMore(presetFilteredItems.length, MOBILE_RECENT_LIMIT);
 
   async function handleCopyHomeShareLink() {
     const nextSearch = buildMarketHomeShareSearch(search, activePresetId, quickFilterId);
     try {
-      await navigator.clipboard?.writeText(
+      if (!navigator.clipboard?.writeText) return;
+      await navigator.clipboard.writeText(
         `${window.location.origin}${location.pathname}${nextSearch}${location.hash}`,
       );
       setCopiedHomeLink(true);
@@ -295,22 +302,19 @@ export function MarketHomePage() {
       {showBand("buy") ? (
         <div data-market-band="buy">
           <section>
-            <div className="border-b border-line bg-canvas">
-              <Container size="wide" className="py-4 sm:py-9 lg:py-12">
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.06fr)_minmax(22rem,0.94fr)] lg:items-center lg:gap-12">
+            <div className="market-shop-heading">
+              <Container size="wide" className="py-4 sm:py-6 lg:py-8">
+              <div className="market-shop-spread">
                 <div data-ink-enter="rise" style={{ "--ink-i": 0 } as CSSProperties}>
-                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-3">
-                    <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+                  <p className="market-shop-section">
+                    <span aria-hidden="true">01</span>
                     {t("소재 마켓", "Material market")}
                   </p>
-                  <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:mt-2.5 sm:text-3xl lg:text-4xl">
+                  <h1>
                     {t("장면에 필요한 소재", "Materials for your scene")}
                   </h1>
-                  <p className="mt-1.5 max-w-xl text-xs leading-5 text-fg-2 [word-break:keep-all] sm:mt-2.5 sm:text-base sm:leading-7">
-                    {t(
-                      "배경·브러시·템플릿을 찾고 사용 조건을 확인하세요",
-                      "Find backgrounds, brushes and templates, then check their usage conditions",
-                    )}
+                  <p className="market-shop-summary">
+                    {t("먼저 원고에 어울리는지 살펴보고, 가격과 이용 조건을 확인하세요.", "Preview materials for your manuscript and check their prices and usage terms.")}
                   </p>
 
                   <MarketHomeSearch
@@ -332,7 +336,7 @@ export function MarketHomePage() {
                       ·
                     </span>
                     <span>
-                      {isPaidMode
+                      {checkingPrices ? t("가격 확인 중", "Checking prices") : isPaidMode
                         ? t("현재 유료 운영 모드", "Currently in paid operation mode")
                         : t("현재 무료 운영 모드", "Currently in free operation mode")}
                     </span>
@@ -341,8 +345,8 @@ export function MarketHomePage() {
 
                 <div
                   data-ink-enter="panel"
-                  style={{ "--ink-i": 1, "--ink-radius": "16px" } as CSSProperties}
-                  className="hidden lg:block"
+                  style={{ "--ink-i": 1, "--ink-radius": "0px" } as CSSProperties}
+                  className="market-shop-art"
                 >
                   <MarketMaterialPreview />
                 </div>
@@ -351,7 +355,7 @@ export function MarketHomePage() {
             </div>
           </section>
 
-          <Container size="wide" className="pt-3 sm:pt-6">
+          <Container size="wide" className="market-shop-filters pt-3 sm:pt-6">
             <MarketHomePresets
               activeId={activePresetId}
               onSelect={(next) => {
@@ -376,6 +380,16 @@ export function MarketHomePage() {
               </select>
             </label>
 
+            {activePresetId !== "all" || quickFilterId !== "all" ? (
+              <button type="button" className="market-shop-reset min-h-11" onClick={() => {
+                setActivePresetId("all");
+                setQuickFilterId("all");
+                setBeginnerGoalId(null);
+                allPresetRef.current?.focus({ preventScroll: true });
+              }}>
+                {t("조건 모두 지우기", "Clear all filters")}
+              </button>
+            ) : null}
             <MarketBeginnerStarterBar
               activeGoalId={beginnerGoalId}
               matchedCount={presetFilteredItems.length}
@@ -384,17 +398,16 @@ export function MarketHomePage() {
             />
           </Container>
 
-          <Container size="wide" className="pb-10 pt-4 sm:pb-12 sm:pt-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <Container size="wide" className="market-shop-results pb-10 pt-4 sm:pb-12 sm:pt-8">
+            <div className="market-shop-toolbar flex flex-wrap items-baseline justify-between gap-3">
               <div>
                 <h2 data-ink="line" className="text-base font-semibold text-fg [word-break:keep-all] sm:text-lg">
                   {t("최근 공유", "Recently shared")}
                 </h2>
-                <p className="mt-1 text-xs leading-5 text-fg-3 [word-break:keep-all] sm:mt-2">
-                  {t(
-                    "최근 공개된 리소스를 실제 미리보기와 함께 확인해요",
-                    "Browse recently published resources with real previews",
-                  )}
+                <p aria-live="polite" className="market-shop-count">
+                  {!latest.loading && !hasFatalLatestError && hasLatestItems
+                    ? t(`최근 소재 ${latest.items.length}개 중 ${presetFilteredItems.length}개`, `${presetFilteredItems.length} of ${latest.items.length} recent materials`)
+                    : null}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -527,11 +540,12 @@ export function MarketHomePage() {
                         <li
                           key={record.id}
                           {...introItemProps(index)}
-                          style={{ "--ink-radius": "14px" } as CSSProperties}
+                          style={{ "--ink-radius": "0px" } as CSSProperties}
                           className={recentMore.hiddenOnMobile(index) ? "max-sm:hidden" : undefined}
                         >
                           <MarketResourceCard
                             record={record}
+                            returnTo={returnTo}
                             onQuickPreview={setQuickPreviewRecord}
                             className="h-full"
                           />
@@ -641,6 +655,9 @@ export function MarketHomePage() {
 
       <MarketQuickPreviewDialog
         record={quickPreviewRecord}
+        items={presetFilteredItems}
+        onPreview={setQuickPreviewRecord}
+        returnTo={returnTo}
         onClose={() => setQuickPreviewRecord(null)}
       />
     </div>
