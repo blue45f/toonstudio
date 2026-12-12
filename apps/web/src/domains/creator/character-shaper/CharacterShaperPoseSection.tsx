@@ -1,8 +1,9 @@
 /** 원고에 기록할 포즈를 다듬고 새 장면에 함께 설 상대역을 고른다. */
-import { Check, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
+import { CharacterSavedPoses } from "./CharacterSavedPoses";
 import { CharacterPrecisionRange } from "./CharacterPrecisionRange";
 import { CharacterPoseIntensityControl } from "./CharacterPoseIntensityControl";
 import { computeCharacterBodyMetrics } from "./character-camera-optics-metrics";
@@ -23,9 +24,10 @@ const ROW_BUTTON = cn(
 export function CharacterShaperPoseSection({
   h,
   binding,
-  locked,
+  locked: unavailable,
 }: Pick<CharacterShaperInspectorProps, "h" | "binding"> & { readonly locked: boolean }) {
   const bt = useBilingual("CharacterPoseIntensity");
+  const locked = unavailable || binding.compareActive || Boolean(binding.previewEntryId);
   const turnLabel = bt("몸 방향", "Body rotation");
   const bodyRotation = typeof h.bodyRotation === "number" ? h.bodyRotation : 0;
   const degrees = Math.round(Math.atan2(Math.sin(bodyRotation), Math.cos(bodyRotation)) * 180 / Math.PI);
@@ -56,7 +58,8 @@ export function CharacterShaperPoseSection({
 
   return (
     <>
-      <Section title="포즈 다듬기" hint="좌우 반전, 초기화, 몸 방향, 그리고 현재 포즈 저장.">
+      <Section title={bt("포즈 다듬기", "Refine pose")}
+        hint={bt("자세를 조절하고 저장한 포즈를 전신이나 한 부위에 적용하세요.", "Adjust the pose or reuse a saved pose on the whole body or one area.")}>
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
@@ -150,10 +153,7 @@ export function CharacterShaperPoseSection({
           <CharacterPoseIntensityControl h={h} binding={binding} locked={locked} />
         </div>
 
-        <button type="button" className={cn(ROW_BUTTON, "w-full")} disabled={locked} onClick={() => h.handleSavePose()}>
-          <Check size={13} aria-hidden />
-          현재 포즈 저장
-        </button>
+        <CharacterSavedPoses h={h} locked={locked} />
       </Section>
 
       <CharacterCastSetup h={h} binding={binding} locked={locked} />

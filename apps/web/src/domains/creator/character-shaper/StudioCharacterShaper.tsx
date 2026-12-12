@@ -38,6 +38,7 @@ import {
 } from "./character-lab-cross-labs-telemetry";
 import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
+import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
 import { syncCustomAttachmentQuality } from "./character-shaper-custom-quality";
 import { applyToonMaterialUniformsToVrm } from "./character-toon-material-uniforms";
 import { useCharacterShaperMaterialSettings } from "./character-shaper-session-settings";
@@ -241,8 +242,23 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     update: (state: CharacterShaperDuoSceneState) => setEnsemble({ scope: captureScope, modelId, state }),
   } : undefined;
   const cast = castSetup?.state.enabled ? buildCharacterStageCast(castSetup.state) : undefined;
+  const applySavedPose: ApplyCharacterSavedPose = (pose, scope, label) => {
+    if (!open || advanced || linkedCutCapture || binding.busyReason || binding.compareActive || binding.previewEntryId) {
+      return { ok: false, reason: "busy" };
+    }
+    return applyCharacterSavedPose(inputHost, controller.authoring, binding.profile.expressions, pose, scope, label);
+  };
   const variantHost = {
     ...inputHost,
+    applyCharacterSavedPose: applySavedPose,
+    openSavedPoseTools: (query: string) => {
+      if (!open || advanced || linkedCutCapture || binding.busyReason || binding.compareActive || binding.previewEntryId) return;
+      binding.cancelPreview?.();
+      h.handlePanelTabChange("pose");
+      h.setPoseBucket("all");
+      h.setPoseQuery(query);
+      setAdvanced(true);
+    },
     castSetup,
     stageDestinations: cast ? [] : stageDestinations,
     handlePlaceInBackground: onOpenBackground && outputTarget === "canvas" && !linkedCutCapture

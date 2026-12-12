@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../vrm/studio-vrm-pose-translations";
+import { CharacterSavedPoses } from "./CharacterSavedPoses";
+
+import type { CustomPose } from "../vrm/StudioVrmPoserTypes";
+import type { ApplyCharacterSavedPose } from "./character-saved-pose";
+import { useI18n } from "@/shared/lib/i18n-core";
+
+const lang = useI18n.getState().lang;
+afterEach(() => { cleanup(); useI18n.setState({ lang }); });
+
+function pose(id: string): CustomPose {
+  return { id: `custom-${id}`, label: id, yOffset: 0, expressionWeights: {}, poseTranslations: EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
+    bones: { leftIndexProximal: { rotation: [0, 0, 0.35] }, leftUpperLeg: { rotation: [0.2, 0, 0] } } };
+}
+
+function host() {
+  return {
+    status: "ready", vrmCreativePersistenceStatus: "sqlite", handleSavePose: vi.fn(), handleCustomPoseSelect: vi.fn(),
+    openSavedPoseTools: vi.fn(), savedPoses: ["WAVE", "걸음", "시작", "중간", "마지막"].map(pose), setPreserveExpression: vi.fn(),
+    applyCharacterSavedPose: vi.fn<ApplyCharacterSavedPose>(() => ({ ok: true, skipped: 0 })),
+  };
+}
+
+describe("포즈 다듬기의 내 포즈 목록", () => {
+  it("최근 저장 순으로 열고 검색 결과에서 선택한 한 손만 문서 명령으로 보낸다", () => {
+    const h = host();
+    render(<CharacterSavedPoses h={h} locked={false} />);
+    expect(screen.getAllByRole("button", { name: /전신 적용/ })[0].textContent).toContain("마지막");
+    expect(screen.queryByRole("button", { name: /WAVE/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /더 보기/ }));
+    expect(screen.getByRole("button", { name: /WAVE/ })).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox", { name: "내 포즈 검색" }), { target: { value: "wave" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "적용 부위" }), { target: { value: "left-hand" } });
+    expect(screen.queryByRole("switch")).toBeNull();
+    const apply = screen.getByRole("button", { name: "WAVE 왼손 적용" });
+    expect(apply.className).toContain("min-h-11");
+    fireEvent.click(apply);
+    expect(h.applyCharacterSavedPose).toHaveBeenCalledWith(h.savedPoses[0], "left-hand", "WAVE · 왼손");
+    expect(h.handleCustomPoseSelect).not.toHaveBeenCalled();
+    expect(h.handleSavePose).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain("적용 완료");
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "right-hand" } });
+    expect(screen.getByRole("button", { name: "WAVE 오른손 없음" })).toHaveProperty("disabled", true);
+    expect(h.savedPoses.map(item => item.label)).toEqual(["WAVE", "걸음", "시작", "중간", "마지막"]);
+  });
+
+  it("검색 결과가 없을 때 지울 수 있고, 저장 후 새 목록에서 방금 저장한 자세를 찾는다", () => {
+    const h = host();
+    const view = render(<CharacterSavedPoses h={h} locked={false} />);
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "결과 없음" } });
+    expect(screen.getByRole("status").textContent).toContain("일치하는 포즈가 없어요");
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(search).toHaveProperty("value", "");
+    fireEvent.change(search, { target: { value: "걸음" } });
+    fireEvent.click(screen.getByRole("button", { name: "현재 포즈 저장" }));
+    expect(h.handleSavePose).toHaveBeenCalledOnce();
+    const next = { ...h, savedPoses: [...h.savedPoses, pose("반가운 인사")] };
+    view.rerender(<CharacterSavedPoses h={next} locked={false} />);
+    expect(screen.getByRole("searchbox")).toHaveProperty("value", "");
+    const action = screen.getByRole("button", { name: "반가운 인사 전신 적용" });
+    h.applyCharacterSavedPose.mockReturnValue({ ok: false, reason: "constraints" });
+    fireEvent.click(action);
+    expect(screen.getByRole("alert").textContent).toContain("고정한 접점");
+    expect(h.handleCustomPoseSelect).not.toHaveBeenCalled();
+    h.applyCharacterSavedPose.mockReturnValue({ ok: false, reason: "translations" });
+    fireEvent.click(action);
+    fireEvent.click(screen.getByRole("button", { name: "정밀 편집에서 이 포즈 찾기" }));
+    expect(h.openSavedPoseTools).toHaveBeenCalledWith("반가운 인사");
+  });
+
+  it("비교·로딩·저장소 읽기 오류 중에는 저장과 적용을 막는다", () => {
+    const h = host();
+    const view = render(<CharacterSavedPoses h={h} locked />);
+    const save = () => screen.getByRole("button", { name: "현재 포즈 저장" });
+    for (const [locked, override] of [[true, {}], [false, { status: "loading" }], [false, { broadcastPreviewActive: true }],
+      [false, { vrmCreativeReadOnly: true }]] as const) {
+      view.rerender(<CharacterSavedPoses h={{ ...h, ...override }} locked={locked} />);
+      expect(save()).toHaveProperty("disabled", true);
+      expect(screen.getByRole("button", { name: "마지막 전신 적용" })).toHaveProperty("disabled", true);
+    }
+    view.rerender(<CharacterSavedPoses h={{ ...h, vrmCreativePersistenceStatus: "hydrating" }} locked={false} />);
+    expect(screen.getByRole("status").textContent).toContain("불러오는 중");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    view.rerender(<CharacterSavedPoses h={{ ...h, vrmCreativePersistenceStatus: "read-error" }} locked={false} />);
+    expect(screen.getByRole("alert").textContent).toContain("저장 공간");
+    expect(save()).toHaveProperty("disabled", true);
+    expect(h.applyCharacterSavedPose).not.toHaveBeenCalled();
+    expect(h.handleSavePose).not.toHaveBeenCalled();
+  });
+
+  it("영문으로 부위와 표정 유지 설정을 안내하고 일반 포저에서도 같은 범위를 전달한다", () => {
+    useI18n.setState({ lang: "en" });
+    const h = { ...host(), applyCharacterSavedPose: undefined, handleCustomPoseSelect: vi.fn(() => true) };
+    render(<CharacterSavedPoses h={h} locked={false} />);
+    fireEvent.click(screen.getByRole("switch", { name: "Keep expression" }));
+    expect(h.setPreserveExpression).toHaveBeenCalledWith(false);
+    fireEvent.change(screen.getByRole("combobox", { name: "Apply to" }), { target: { value: "lower" } });
+    fireEvent.click(screen.getByRole("button", { name: "마지막 Apply Lower body" }));
+    expect(h.handleCustomPoseSelect).toHaveBeenCalledWith(h.savedPoses.at(-1), "lower");
+  });
+});
