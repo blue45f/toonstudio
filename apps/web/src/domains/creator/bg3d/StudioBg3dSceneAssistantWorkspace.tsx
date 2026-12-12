@@ -270,6 +270,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   const [preparingModel, setPreparingModel] = useState<string | null>(null);
   const [, refreshMutableHost] = useReducer((revision: number) => revision + 1, 0);
   const startWithCast = startsWithLinkedCast(h);
+  // 원고에서 넘어온 인물은 복원 직후 촬영 대상에 등록된다. 그 사이에 빈 장면용 전체 목록을 펼치지 않는다.
+  const waitingForCast = h.operation === "insert" && Boolean(h.liveSharedSceneSession?.enteringElementId);
   const hasScene = Boolean(h.primitives?.length || h.customModels?.length || h.sharedCharacterCaptureElementIds?.length);
   const [step, setStep] = useState<StudioBg3dAssistantStep>(hasScene && !startWithCast ? "arrange" : "choose");
   const setAssistantStep = h.setAssistantStep;
@@ -334,7 +336,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   );
   const busy = activeTaskBusy || readinessPhase === "error" || preparingModel !== null;
   const canPreview = step === "choose" && goal === "background" && !hasScene && !placementActive && !busy && !h.error
-    && !h.sharedCharacters?.length && !h.canRedo && Boolean(h.importMarketplaceModelFiles)
+    && !waitingForCast && !h.sharedCharacters?.length && !h.canRedo && Boolean(h.importMarketplaceModelFiles)
     && !h.immersiveSceneActive && readinessPhase === "ready";
   const compact: StudioStagePreviewSurface["compact"] = narrow && sheetState !== "peek"
     ? { sheet: sheetState, onExpand: () => { setPreviewClosed(false); setSheetState("peek"); } }
@@ -398,13 +400,13 @@ export function StudioBg3dSceneAssistantWorkspace({
     }
     if (restoringScene || readinessPhase !== "ready" || hydratedRef.current) return;
     hydratedRef.current = true;
-    if (startWithCast) setStep("choose");
+    if (startWithCast || (waitingForCast && !hasScene)) setStep("choose");
     else if (hasScene) setStep("arrange");
     else if (window.matchMedia?.("(max-width: 1023px)")?.matches) setSheetState("full");
     if (h.lineArtPreview) {
       setOutputStyle(h.ltToneSettings?.mode === "none" ? "line" : "tone");
     }
-  }, [h.lineArtPreview, h.ltToneSettings?.mode, hasScene, startWithCast, modalOpen, readinessPhase, restoringScene]);
+  }, [h.lineArtPreview, h.ltToneSettings?.mode, hasScene, startWithCast, waitingForCast, modalOpen, readinessPhase, restoringScene]);
   const assistantAssets = ((h.modelLibrary ?? []) as readonly AssistantAsset[])
     .filter((entry) => classifyAssistantAsset(entry, h.genericModelClassifications) === goal);
 

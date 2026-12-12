@@ -93,6 +93,29 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     }
   });
 
+  it("휴대폰에서 원고 인물과 상대역을 기다리는 동안에도 캔버스를 가리지 않는다", () => {
+    mockNarrowScreen();
+    try {
+      const view = (ids: readonly string[]) => <StudioBg3dSceneAssistantWorkspace
+        h={createHost({
+          operation: "insert", liveSharedSceneSession: { enteringElementId: "lead" },
+          sharedCharacterCaptureElementIds: ids, importMarketplaceModelFiles: vi.fn(),
+        })}
+        onOpenProfessional={vi.fn()} />;
+      const { rerender } = render(view([]));
+      const panel = screen.getByTestId("studio-bg3d-scene-assistant");
+      expect(panel.dataset.sheetState).toBe("half");
+      expect(panel.querySelector("[data-stage-scene-preview]")).toBeNull();
+      rerender(view(["lead"]));
+      expect(panel.dataset.step).toBe("choose");
+      expect(panel.dataset.sheetState).toBe("half");
+      fireEvent.click(screen.getByRole("button", { name: "도구 패널 펼치기" }));
+      expect(panel.dataset.sheetState).toBe("full");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("작업실에서 인물을 막 보냈을 때는 배경부터 고르고 다시 편집할 때는 배치부터 연다", () => {
     const view = (operation: "insert" | "update") => <StudioBg3dSceneAssistantWorkspace
       h={createHost({ operation, sharedCharacterCaptureElementIds: ["lead"], importMarketplaceModelFiles: vi.fn() })}
