@@ -74,7 +74,7 @@
   --color-line-strong: oklch(0.561 0.017 260);
   --color-fg: oklch(0.969 0.006 86);
   --color-fg-2: oklch(0.811 0.014 253);
-  --color-fg-3: oklch(0.712 0.021 253);
+  --color-fg-3: oklch(0.724 0.021 253);
 
   /* 실행 버튼과 현재 위치를 표시하는 파랑 */
   --color-accent: oklch(0.805 0.108 262);
@@ -90,7 +90,7 @@
      text-warning/bg-warning-soft 류 17곳이 무색으로 렌더되던 회귀를 복구한다. */
   --color-warning: var(--color-warn);
   --color-warning-soft: oklch(0.82 0.15 80 / 0.14);
-  --color-bad: oklch(0.715 0.18 25); /* design-themes dark와 동일 값 — 시맨틱 텍스트·틴트 4.5:1 (was 0.66) */
+  --color-bad: oklch(0.76 0.14 25); /* 선택한 행 위의 오류도 본문 대비를 유지한다. */
   /* `danger`/`success`/`bg` 별칭과 `good-soft`/`bad-soft` — 값의 단일 출처는 bad/good/canvas다.
      컴포넌트들이 이 이름들을 혼용하는데 선언이 없어 text-danger·bg-success·bg-bg·bg-good-soft 류가
      클래스로 생성되지 않아 무색으로 렌더됐다(@shadcn/lint 파일럿 실측, 2026-10-06).

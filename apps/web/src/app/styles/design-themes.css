@@ -146,7 +146,7 @@
   --ui-palette-line-strong: oklch(0.561 0.017 260);
   --ui-palette-fg: oklch(0.969 0.006 86);
   --ui-palette-fg-2: oklch(0.811 0.014 253);
-  --ui-palette-fg-3: oklch(0.712 0.021 253);
+  --ui-palette-fg-3: oklch(0.724 0.021 253);
   --ui-palette-accent: oklch(0.805 0.108 262);
   --ui-palette-accent-2: oklch(0.869 0.072 254);
   --ui-palette-accent-soft: oklch(0.805 0.108 262 / 0.15);
@@ -156,7 +156,7 @@
   --color-warn: oklch(0.82 0.15 80);
   --color-warning: var(--color-warn);
   --color-warning-soft: oklch(0.82 0.15 80 / 0.14);
-  --color-bad: oklch(0.715 0.18 25); /* 시맨틱 텍스트 4.5:1 확보 — 자기 틴트 16%/raised (was 0.7, 4.42:1) */
+  --color-bad: oklch(0.76 0.14 25); /* 선택한 행 위의 오류도 본문 대비를 유지한다. */
 }
 
 :root[data-design-theme="light"],
