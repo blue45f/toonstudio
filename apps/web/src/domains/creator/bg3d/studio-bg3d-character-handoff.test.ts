@@ -1,60 +1,55 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  BG3D_CHARACTER_HANDOFF_STORAGE_KEY,
-  clearPendingCharacterShaperHandoff,
-  normalizeCharacterShaperHandoff,
-  readPendingCharacterShaperHandoff,
-  writeCharacterShaperDockHandoff,
-} from "./studio-bg3d-character-handoff";
+  buildCharacterShaperHandoffPayload,
+  createCharacterShaperUnifiedState,
+} from "../character-shaper-unified/character-shaper-unified-engine";
+import { readPendingCharacterShaperHandoff } from "./studio-bg3d-character-handoff";
 
-beforeEach(() => {
-  window.sessionStorage.clear();
-});
+const draft = buildCharacterShaperHandoffPayload(
+  createCharacterShaperUnifiedState("seoul-academy"),
+  "studio-bg3d-stage",
+);
+const storageKey = "toonstudio:character-handoff:v1";
 
 afterEach(() => {
-  window.sessionStorage.clear();
+  vi.restoreAllMocks();
+  window.sessionStorage.removeItem(storageKey);
 });
 
-describe("studio-bg3d-character-handoff", () => {
-  it("maps unified character shaper bodyBaseId and clamps bounds safely", () => {
-    const mapped = normalizeCharacterShaperHandoff({
-      schema: "toonstudio.character-shaper-handoff/1",
-      bodyBaseId: "rofan-duke",
-      metricHeightMeters: 1.88,
-      proportions: { headRatio: 8.5 },
-      exportSpec: { handDofCount: 15 },
-      checksum: "chk-1",
-    });
-
-    expect(mapped).toMatchObject({
-      bodyBaseId: "rofan-duke",
-      archetype: "northern-duke-85head",
-      metricHeightMeters: 1.88,
-      headRatio: 8.5,
-      handDofCount: 15,
-      checksum: "chk-1",
+describe("3D 배경에서 빠른 체형 설정표 확인", () => {
+  it("현재 배경에 전달된 빠른 설정표의 실제 이름과 비율만 읽는다", () => {
+    expect(readPendingCharacterShaperHandoff({ characterHandoff: draft })).toEqual({
+      name: draft.characterName,
+      metricHeightMeters: draft.metricHeightMeters,
+      headRatio: draft.proportions.headRatio,
     });
   });
 
-  it("writes from CharacterShaperOutputDock, restores in BG3D, and clears after placement", () => {
-    const written = writeCharacterShaperDockHandoff({
-      modelName: "아틀리에 기본 여주",
-      bodyBaseId: "rofan-noble",
-      headRatio: 7.6,
-      metricHeightMeters: 1.66,
-    });
-    expect(window.sessionStorage.getItem(BG3D_CHARACTER_HANDOFF_STORAGE_KEY)).toBeTruthy();
-    expect(readPendingCharacterShaperHandoff()).toMatchObject({
-      archetype: "rofan-princess-75head",
-      labelKo: "아틀리에 기본 여주",
-      headRatio: 7.6,
-      metricHeightMeters: 1.66,
-      checksum: written.checksum,
-    });
+  it("다른 원고에서 남은 초안은 현재 라우트에 불러오거나 지우지 않는다", () => {
+    const saved = JSON.stringify(draft);
+    window.sessionStorage.setItem(storageKey, saved);
+    const getItem = vi.spyOn(Storage.prototype, "getItem");
+    expect(readPendingCharacterShaperHandoff(null)).toBeNull();
+    expect(readPendingCharacterShaperHandoff({})).toBeNull();
+    expect(getItem).not.toHaveBeenCalledWith(storageKey);
+    expect(window.sessionStorage.getItem(storageKey)).toBe(saved);
+  });
 
-    clearPendingCharacterShaperHandoff();
-    expect(readPendingCharacterShaperHandoff()).toBeNull();
+  it("캔버스용 설정표를 배경 모델로 소비하지 않는다", () => {
+    const canvas = buildCharacterShaperHandoffPayload(createCharacterShaperUnifiedState("rofan-noble"), "studio-canvas-2d");
+    expect(readPendingCharacterShaperHandoff({ characterHandoff: canvas })).toBeNull();
+  });
+
+  it.each([
+    null, [], {}, { ...draft, schema: "" }, { ...draft, source: "" },
+    { ...draft, target: "studio-canvas-2d" }, { ...draft, targetRoute: "/studio" },
+    { ...draft, targetRoute: "https://outside.invalid/studio/bg3d" },
+    { ...draft, characterName: " " }, { ...draft, metricHeightMeters: NaN },
+    { ...draft, metricHeightMeters: -5 }, { ...draft, proportions: null },
+    { ...draft, proportions: { headRatio: Infinity } }, { ...draft, proportions: { headRatio: 50 } },
+  ])("손상된 전달값을 기본 인물로 바꾸지 않는다 (%#)", (characterHandoff) => {
+    expect(readPendingCharacterShaperHandoff({ characterHandoff })).toBeNull();
   });
 });

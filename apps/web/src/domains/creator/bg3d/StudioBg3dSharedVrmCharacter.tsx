@@ -341,7 +341,9 @@ export default function StudioBg3dSharedVrmCharacter({
     reportCurrentStatus("loading");
     reportCurrentGrounding(null);
 
-    void loadCurrentModel().then((loaded) => {
+    // 같은 커밋에서 바로 해제된 마운트는 모델 파일이나 코덱을 요청하지 않는다.
+    void Promise.resolve().then(() => cancelled ? null : loadCurrentModel()).then((loaded) => {
+      if (!loaded) return;
       ownedVrm = loaded;
       if (cancelled) {
         disposeStudioVrmAsset(loaded);
@@ -472,22 +474,29 @@ export default function StudioBg3dSharedVrmCharacter({
           position={helperPosition}
           rotation={[0, transform.rotation[1], 0]}
           scale={helperScale}
-          renderOrder={selected ? 10 : 0}
           onClick={(event) => {
             event.stopPropagation();
             onSelect(source.elementId);
           }}
         >
           <boxGeometry args={[1, 1, 1]} />
-          <meshBasicMaterial
-            color={0x8b5cf6}
-            depthTest={!selected}
-            depthWrite={false}
-            opacity={selected ? 0.72 : 0.002}
-            transparent
-            wireframe
-          />
+          <meshBasicMaterial colorWrite={false} depthWrite={false} />
         </mesh>
+      ) : null}
+      {onSelect && selected ? (
+        <group ref={registerStudioBg3dCaptureExcludedObject} userData={{ studioBg3dSharedCharacterSelection: true }}
+          position={[transform.position[0], transform.position[1] + 0.012, transform.position[2]]}
+          rotation={[-Math.PI / 2, 0, 0]} scale={transform.scale[0]}>
+          {/* 넓은 선택 영역은 그대로 두고 인물과 손을 가리지 않도록 발밑만 표시한다. */}
+          <mesh renderOrder={9} raycast={() => null}>
+            <ringGeometry args={[0.404, 0.477, 64]} />
+            <meshBasicMaterial color={0x183559} opacity={0.84} transparent depthWrite={false} toneMapped={false} />
+          </mesh>
+          <mesh renderOrder={10} raycast={() => null}>
+            <ringGeometry args={[0.42, 0.46, 64]} />
+            <meshBasicMaterial color={0x7dd3fc} transparent depthWrite={false} toneMapped={false} />
+          </mesh>
+        </group>
       ) : null}
     </group>
   );

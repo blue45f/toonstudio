@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioScene3dCutPanel } from "./StudioScene3dCutPanel";
 import { StudioScene3dCutSession, type StudioScene3dCutHost } from "./studio-scene3d-cut-session";
@@ -35,6 +36,55 @@ async function activate(detail: number): Promise<void> {
 }
 
 describe("컷 패널의 responsive preference와 native 사용자 선택", () => {
+  it.each([false, true])("배치 도구를 열 때 원고 주소와 작성 중인 컷·JSON 입력을 유지한다 (초기 펼침 %s)", async (expanded) => {
+    const f = await fixture();
+    f.session.capture("저장하지 않은 컷");
+    const initial = f.session.read();
+    const source = JSON.stringify(f.source);
+    const edit = vi.fn();
+    const route = "/studio/p/series/d/page?workspace=3d&room=team#cut-4";
+    function LocationProbe() {
+      const { pathname, search, hash } = useLocation();
+      return <output data-testid="stage-route">{pathname}{search}{hash}</output>;
+    }
+    render(
+      <MemoryRouter initialEntries={[route]}>
+        <LocationProbe />
+        <StudioScene3dCutPanel session={f.session} onEditStage={edit} preferredExpanded={expanded} />
+      </MemoryRouter>,
+    );
+    if (!expanded) await activate(1);
+    fireEvent.change(screen.getByLabelText("컷 이름"), { target: { value: "입력 중인 제목" } });
+    fireEvent.change(screen.getByLabelText("프로젝트 JSON"), { target: { value: "검토 중인 설정" } });
+    fireEvent.click(screen.getByRole("button", { name: "현재 3D 장면에서 인물과 배경 배치" }));
+    expect(edit).toHaveBeenCalledOnce();
+    expect(edit).toHaveBeenCalledWith();
+    expect(details().open).toBe(false);
+    expect(document.activeElement).toBe(summary());
+    expect(screen.getByTestId("stage-route").textContent).toBe(route);
+    await activate(1);
+    expect(screen.getByLabelText("컷 이름")).toHaveProperty("value", "입력 중인 제목");
+    expect(screen.getByLabelText("프로젝트 JSON")).toHaveProperty("value", "검토 중인 설정");
+    expect(f.session.read()).toBe(initial);
+    expect(JSON.stringify(f.source)).toBe(source);
+    expect(f.applySource).not.toHaveBeenCalled();
+    expect(f.rows.size).toBe(0);
+  });
+
+  it("장면 편집이 연결되지 않으면 진입점을 만들지 않고 준비 중에는 실행을 막는다", async () => {
+    const f = await fixture();
+    const edit = vi.fn();
+    const view = render(<StudioScene3dCutPanel session={f.session} />);
+    expect(screen.queryByTestId("scene3d-cut-edit-stage")).toBeNull();
+    view.rerender(<StudioScene3dCutPanel session={f.session} hostPreparing onEditStage={edit} />);
+    const button = screen.getByTestId("scene3d-cut-edit-stage");
+    expect(button).toHaveProperty("disabled", true);
+    fireEvent.click(button);
+    expect(edit).not.toHaveBeenCalled();
+    expect(details().open).toBe(true);
+    expect(f.applySource).not.toHaveBeenCalled();
+  });
+
   it("새 컷 원본을 읽을 수 있을 때까지 기다린 뒤 같은 패널에서 편집을 시작한다", async () => {
     const f = await fixture();
     let reason: string | null = "연결한 캐릭터 원본이 필요합니다.";

@@ -84,6 +84,20 @@ function renderBody(scene: StudioBg3dSceneDocument, aspectRatio: number) {
   };
 }
 
+interface RenderSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** 모바일 출력은 예산에 따라 작아진다. 두 래스터의 반올림 전 비율이 겹치는지 확인한다. */
+function matchesApprovedFrame(approved: RenderSize, requestedHeight: number, pass: RenderSize): boolean {
+  // Scene3D는 긴 변에 맞춰 축소할 때 높이를, 그 외에는 선화와 마찬가지로 폭을 반올림한다.
+  const fitWidth = approved.height < requestedHeight;
+  const minimum = fitWidth ? approved.width / (approved.height + 0.5) : (approved.width - 0.5) / approved.height;
+  const maximum = fitWidth ? approved.width / (approved.height - 0.5) : (approved.width + 0.5) / approved.height;
+  return (pass.width + 0.5) / pass.height > minimum && (pass.width - 0.5) / pass.height < maximum;
+}
+
 /** 원본 승인과 새 화면의 보정 검토를 구분한다. 이 읽기 모델은 승인 상태를 바꾸지 않는다. */
 export function describeStudioScene3dLinkedLayerReview(input: {
   readonly scene: StudioBg3dSceneDocument;
@@ -109,10 +123,13 @@ export function describeStudioScene3dLinkedLayerReview(input: {
           > 1e-8 * Math.max(camera.orthographicHeight / (camera.zoom ?? 1), cut.camera.orthoScale)))
   );
   const aspectRatio = cut ? cut.source.scene.output.width / cut.source.scene.output.height : 1;
-  const sceneNeedsReview = cut !== undefined && (!cut.source.legacyBg3d
-    || !sameRenderValues(renderBody(input.scene, aspectRatio), renderBody(cut.source.legacyBg3d, aspectRatio)));
   const document = parseStudioLinked3dRenderDocument(input.linked3dRender);
   const link = document?.links.find((entry) => entry.bundleId === input.bundleId);
+  const sceneNeedsReview = cut !== undefined && (!cut.source.legacyBg3d
+    || (link !== undefined && !matchesApprovedFrame(
+      cut.source.scene.output, cut.source.legacyBg3d.output.exportHeight, link.passRevision.artifact,
+    ))
+    || !sameRenderValues(renderBody(input.scene, aspectRatio), renderBody(cut.source.legacyBg3d, aspectRatio)));
   const screenSpaceReviewElementIds = new Set(
     link?.corrections.filter((entry) => cameraNeedsReview || sceneNeedsReview || entry.status === "conflict"
       || entry.sourcePassRevision !== link.passRevision.revision).map((entry) => entry.elementId) ?? [],

@@ -1,19 +1,29 @@
+import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import { readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
+import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
+import { applyStudioBg3dSnapToTransform, isBgObjectTransformBlocked } from "./studio-bg3d-object-ops";
+import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import {
   DEFAULT_STUDIO_BG3D_MORPH_LAYER,
   DEFAULT_STUDIO_BG3D_POSE_LAYER,
-  applyStudioBg3dSnapToTransform,
-  isBgObjectTransformBlocked,
-  type BgCustomModelInstance,
   type StudioBg3dMorphLayer,
   type StudioBg3dPoseLayer,
-} from "./studio-bg3d-editor-runtime-bindings";
+} from "./studio-bg3d-scene-document";
+
+interface CustomModelPoseValue {
+  readonly enabled?: boolean;
+  readonly weight?: number;
+  readonly joints: ReadonlyArray<{
+    readonly jointKey: string;
+    readonly rotationOffset?: readonly number[];
+    readonly rotation?: readonly number[];
+  }>;
+}
 
 export type CustomModelPoseUpdateInput =
-  | StudioBg3dPoseLayer
+  | CustomModelPoseValue
   | null
-  | ((current: StudioBg3dPoseLayer) =>
-      | StudioBg3dPoseLayer
-      | { readonly joints: ReadonlyArray<{ readonly jointKey: string; readonly rotationOffset?: readonly number[]; readonly rotation?: readonly number[] }> });
+  | ((current: StudioBg3dPoseLayer) => CustomModelPoseValue);
 
 export type CustomModelMorphTargetInput =
   | { readonly targetKey: string; readonly weightOffset: number }
@@ -63,24 +73,41 @@ export function applyBgCustomModelPoseUpdate(
   if (update === null) return { ...model, pose: undefined };
   const current = model.pose ?? DEFAULT_STUDIO_BG3D_POSE_LAYER;
   const pose = typeof update === "function" ? update(current) : update;
-  const rawJoints = Array.isArray((pose as StudioBg3dPoseLayer).joints) ? (pose as StudioBg3dPoseLayer).joints : [];
-  const joints = rawJoints.map((joint) => {
-    const legacyRot = (joint as { readonly rotation?: readonly number[] }).rotation;
-    const rot = Array.isArray(joint.rotationOffset) && joint.rotationOffset.length >= 4
+  const rawJoints: CustomModelPoseValue["joints"] = Array.isArray(pose.joints) ? pose.joints : [];
+  const joints = rawJoints.map((joint): StudioBg3dPoseLayer["joints"][number] => {
+    const rotation = joint.rotationOffset && joint.rotationOffset.length >= 4
       ? joint.rotationOffset
-      : Array.isArray(legacyRot) && legacyRot.length >= 4 ? legacyRot : [0, 0, 0, 1];
+      : joint.rotation && joint.rotation.length >= 4 ? joint.rotation : [0, 0, 0, 1];
     return {
       jointKey: joint.jointKey,
-      rotationOffset: [Number(rot[0] ?? 0), Number(rot[1] ?? 0), Number(rot[2] ?? 0), Number(rot[3] ?? 1)] as [number, number, number, number],
+      rotationOffset: [
+        Number(rotation[0] ?? 0), Number(rotation[1] ?? 0), Number(rotation[2] ?? 0), Number(rotation[3] ?? 1),
+      ],
     };
   });
+  return { ...model, pose: { enabled: pose.enabled ?? current.enabled, weight: pose.weight ?? current.weight, joints } };
+}
+
+/** 프리셋·초기화는 한 번에 기록하고 연속 관절 조작은 기존 체크포인트에 묶는다. */
+export function planBgCustomModelPoseUpdate(
+  models: readonly BgCustomModelInstance[],
+  id: string,
+  update: CustomModelPoseUpdateInput,
+  cache?: ReadonlyMap<string, StudioBg3dModelRootCacheEntry>,
+  backend?: StudioBg3dMaterialBackend | "webgl2",
+) {
+  const model = models.find(item => item.id === id);
+  if (!model || model.visible === false || isBgObjectTransformBlocked(model)) return null;
+  const requested = typeof update === "function" ? update(model.pose ?? DEFAULT_STUDIO_BG3D_POSE_LAYER) : update;
+  const next = applyBgCustomModelPoseUpdate(model, requested);
+  if (JSON.stringify(model.pose) === JSON.stringify(next.pose)) return null;
+  const root = cache && readStudioBg3dModelCacheEntry(cache, model.modelId, backend)?.root;
+  const grounded = groundBgCustomModelPose(model, next, root);
   return {
-    ...model,
-    pose: {
-      enabled: (pose as StudioBg3dPoseLayer).enabled ?? current.enabled ?? true,
-      weight: (pose as StudioBg3dPoseLayer).weight ?? current.weight ?? 1,
-      joints,
-    },
+    customModels: models.map(item => item === model ? grounded : item),
+    command: typeof update !== "function" || requested?.enabled === undefined
+      ? { commandId: "studio.bg3d.model.pose", label: "인물 포즈 변경", source: "inspector" } as const
+      : null,
   };
 }
 
@@ -116,4 +143,17 @@ export function applyBgCustomModelMorphUpdate(
       targets,
     },
   };
+}
+
+/** 현재 보관함과 같은 개체의 모프만 편집하고 잠긴 모델과 변경 없는 요청은 거절한다. */
+export function planBgCustomModelMorphUpdate(
+  models: readonly BgCustomModelInstance[],
+  id: string,
+  update: CustomModelMorphUpdateInput,
+) {
+  const model = models.find(item => item.id === id);
+  if (!model || model.visible === false || isBgObjectTransformBlocked(model)) return null;
+  const next = applyBgCustomModelMorphUpdate(model, update);
+  if (JSON.stringify(model.morph) === JSON.stringify(next.morph)) return null;
+  return models.map(item => item === model ? next : item);
 }

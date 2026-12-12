@@ -27,10 +27,8 @@ import {
   StudioBg3dStaleModalOperationError,
   studioBg3dGlobalAssetLoadGate,
 } from "./studio-bg3d-modal-operation-coordinator";
-import {
-  admitStoredBg3dModelForRenderingV12 as admitStoredBg3dModelForRendering,
-  type Bg3dVerifiedStoredRecord,
-} from "./studio-bg3d-model-library-loader";
+import type { Bg3dVerifiedStoredRecord } from "./studio-bg3d-model-library-loader";
+import { admitStudioModelSource } from "./studio-bg3d-session-model-storage";
 import { assertStudioBg3dModelPlacementAdmission } from "./studio-bg3d-model-placement-admission";
 import { applyStudioBg3dRuntimeAssetQuality } from "./studio-bg3d-runtime-asset-quality";
 import {
@@ -221,7 +219,7 @@ async function admitAndCacheStudioBg3dModelInternal(
       maximumCumulativeBytes: selectedBudgets.complexity.maxModelBytes,
     });
     if (!cached.admissionPolicyKeys?.has(policyKey)) {
-      await admitStoredBg3dModelForRendering(args.record.id, {
+      await admitStudioModelSource(args.record, {
         profile: policy.profile,
         budgets: policy.budgets,
         cumulativeUsedBytes: args.cumulativeUsedBytes,
@@ -260,7 +258,7 @@ async function admitAndCacheStudioBg3dModelInternal(
         args.signal ? [args.signal, lease.signal] : [lease.signal],
       );
       try {
-        const verification = await admitStoredBg3dModelForRendering(args.record.id, {
+        const verification = await admitStudioModelSource(args.record, {
           profile: policy.profile,
           budgets: policy.budgets,
           cumulativeUsedBytes: args.cumulativeUsedBytes,

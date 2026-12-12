@@ -5481,13 +5481,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     }
   });
   const downgradeRoutedSurface = useEffectEvent((surface: Studio2dWorkspaceSurface) => {
-  if (studioRoute.surface === surface || studioRoute.surface === "canvas") {
-    // Closing can happen while the route upgrade is still pending behind the heavyweight 3D
-    // surface. Force a same-canvas replace as the newest navigation so that stale bg3d/poser/
-    // timeline route commits cannot reopen an empty panel after a successful insert or update.
-    navigateStudio2dSurface("canvas", { force: true, replace: true });
-  }
-});
+    // 전환이나 늦은 닫기 이벤트로 새 3D 경로가 덮이지 않도록 최신 열림 상태를 읽는다.
+    if ((surface === "character" && bg3dOpen) || (surface === "bg3d" && characterShaperOpen)) return;
+    if (studioRoute.surface === surface || studioRoute.surface === "canvas") {
+      navigateStudio2dSurface("canvas", { force: true, replace: true });
+    }
+  });
   const routedSurfacePanelSyncRef = useRef({
     animation: false,
     bg3d: false,

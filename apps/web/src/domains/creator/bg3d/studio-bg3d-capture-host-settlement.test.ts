@@ -9,6 +9,7 @@ import { applyStudioBg3dCaptureFrameViewOffset } from "./studio-bg3d-capture-fra
 import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
 import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-bg3d-capture-document-environment";
 import { deferredCapture, installCaptureSubmissionEnvironment } from "./studio-bg3d-capture-submission.test-fixture";
+import { clearStudioBg3dUnappliedDraft, readStudioBg3dUnappliedDraft, saveStudioBg3dUnappliedDraft } from "./studio-bg3d-draft-session";
 import { createDefaultStudioBg3dSceneDocument, normalizeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { studioBg3dModalOperationCoordinator } from "./studio-bg3d-modal-operation-coordinator";
 import { resolveStudioBg3dLtCaptureSize } from "./studio-bg3d-lt-capture-size";
@@ -50,6 +51,8 @@ function fixture(pinned = false) {
   disposals.push(installCaptureSubmissionEnvironment(adapter, createStudioBg3dCaptureDocumentEnvironmentFingerprint(document, "desktop")).dispose);
   const session = studioBg3dModalOperationCoordinator.beginSession();
   disposals.push(() => { studioBg3dModalOperationCoordinator.endSession(session); });
+  const sharedStageSessionScopeKey = `insert-session-${session.epoch}`;
+  disposals.push(() => clearStudioBg3dUnappliedDraft(sharedStageSessionScopeKey));
   const abortRef: { current: AbortController | null } = { current: null };
   const setIsCapturing = vi.fn(), setCaptureBackgroundSnapshot = vi.fn(), setLineArtPreview = vi.fn();
   const applyFrame = vi.fn(applyStudioBg3dCaptureFrameViewOffset);
@@ -63,7 +66,8 @@ function fixture(pinned = false) {
     captureInFlightRef: { current: false }, isCapturing: false, componentActiveRef: { current: true },
     destructiveMutationGuardRef: { current: { blocksClose: false } }, physicsPhaseRef: { current: "idle" },
     isStudioBg3dPhysicsTransientPhase: () => false,
-    modalAssetSessionRef: { current: session }, isModalAssetSessionCurrent: (value: unknown) => value === session,
+    modalAssetSessionRef: { current: session }, isModalAssetSessionCurrent: (value: typeof session) => studioBg3dModalOperationCoordinator.isCurrent(value),
+    sharedStageSessionScopeKey, setSceneBaseDocument: vi.fn(), invalidateModalAssetSession: vi.fn(), onClose: vi.fn(),
     studioBg3dModalOperationCoordinator, attachmentByStorageModelIdRef: { current: new Map() },
     ltInsertAbortRef: abortRef, aiMethodReferenceAbortRef: abortRef,
     ltInsertSceneEpochRef: { current: 1 }, ltMagicSelectionEpochRef: { current: 1 },
@@ -80,6 +84,8 @@ function fixture(pinned = false) {
     resolveStudioBg3dLtCaptureSize, STUDIO_BG3D_LT_RENDER_MAX_PIXELS: 65_536, StudioBg3dLtRenderWorkerError,
     waitForStudioBg3dPaintFrame: async () => undefined,
     setError: vi.fn(), setIsCapturing, setCaptureBackgroundSnapshot, setLineArtPreview,
+    encodeStudioBg3dLtLayers: () => ({ layers: [{ role: "main-line", pngDataUrl: "line" }], compositePngDataUrl: "composite" }),
+    deriveStudioBg3dVanishingPoints: () => [], createStudioBg3dLinkedCharacterCapture: () => undefined,
     renderStudioBg3dLtLayersInWorker: worker, onInsert: insert, onUseAsAiMethodReference: handoff,
     handleInsert: undefined as (() => Promise<void>) | undefined,
     handleUseAsAiMethodReference: undefined as (() => Promise<void>) | undefined,
@@ -89,6 +95,110 @@ function fixture(pinned = false) {
     rgba: new Uint8Array(request.width * request.height * 4), ...(request.includeDepth ? { depth: new Float32Array(request.width * request.height) } : {}) });
   return { host, camera, originalProjection, submitted, capture, abortRef, applyFrame, worker, insert, handoff, raster };
 }
+
+async function beginPendingInsert() {
+  vi.useFakeTimers();
+  const f = fixture();
+  const handler = f.host.handleInsert;
+  if (!handler) throw new Error("실제 삽입 핸들러가 필요해요.");
+  const response = deferredCapture<boolean | void>();
+  f.insert.mockReturnValueOnce(response.promise);
+  f.worker.mockImplementation(({ width, height }: StudioBg3dCapturedRaster) => ({
+    width, height, layers: [{ role: "main-line" }],
+  }));
+  const job = handler();
+  await vi.advanceTimersByTimeAsync(0);
+  const request = f.capture.mock.calls[0]?.[0];
+  if (!request) throw new Error("삽입할 컷을 캡처하지 못했어요.");
+  f.submitted.resolve(f.raster(request));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(f.insert).toHaveBeenCalledOnce();
+  expect(f.host.captureInFlightRef.current).toBe(true);
+  return { ...f, handler, response, job, scope: f.host.sharedStageSessionScopeKey };
+}
+
+describe("원고 삽입 응답의 편집 세션 소유권", () => {
+  it.each(["성공", "거절", "예외"] as const)("이전 창의 늦은 %s 응답이 같은 원고에서 진행 중인 다음 삽입에 영향을 주지 않는다", async outcome => {
+    const f = await beginPendingInsert();
+    const { host, scope } = f;
+    f.abortRef.current?.abort();
+    f.abortRef.current = null;
+    host.captureInFlightRef.current = false;
+    const next = studioBg3dModalOperationCoordinator.beginSession();
+    disposals.push(() => { studioBg3dModalOperationCoordinator.endSession(next); });
+    host.modalAssetSessionRef.current = next;
+    const draft = saveStudioBg3dUnappliedDraft(scope, { document: host.sceneBaseDocument });
+    const nextResponse = deferredCapture<boolean>();
+    f.insert.mockReturnValueOnce(nextResponse.promise);
+    const nextJob = f.handler();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(f.insert).toHaveBeenCalledTimes(2);
+    const owner = host.ltInsertAbortRef.current;
+    if (!owner) throw new Error("두 번째 삽입 요청의 취소 핸들이 필요해요.");
+    if (outcome === "예외") f.response.reject(new Error("이전 창의 저장 실패"));
+    else f.response.resolve(outcome === "성공");
+    await f.job;
+
+    expect(host.setSceneBaseDocument).not.toHaveBeenCalled();
+    expect(host.setError).not.toHaveBeenCalled();
+    expect(host.invalidateModalAssetSession).not.toHaveBeenCalled();
+    expect(host.onClose).not.toHaveBeenCalled();
+    expect(readStudioBg3dUnappliedDraft(scope)).toBe(draft);
+    expect(host.modalAssetSessionRef.current).toBe(next);
+    expect(f.abortRef.current).toBe(owner);
+    expect(owner.signal.aborted).toBe(false);
+    expect(host.captureInFlightRef.current).toBe(true);
+    expect(host.setIsCapturing).not.toHaveBeenCalledWith(false);
+    expect(host.setLineArtPreview).not.toHaveBeenCalledWith(true);
+    expect(host.setCaptureBackgroundSnapshot).not.toHaveBeenCalledWith(null);
+
+    nextResponse.resolve(true);
+    await nextJob;
+    expect(host.setSceneBaseDocument).toHaveBeenCalledOnce();
+    expect(host.onClose).toHaveBeenCalledOnce();
+    expect(readStudioBg3dUnappliedDraft(scope)).toBeNull();
+  });
+
+  it.each(["창", "요청"] as const)("%s만 교체되어도 이전 삽입은 잠금과 미리보기를 해제하지 않는다", async change => {
+    const f = await beginPendingInsert();
+    if (change === "창") {
+      const next = studioBg3dModalOperationCoordinator.beginSession();
+      disposals.push(() => { studioBg3dModalOperationCoordinator.endSession(next); });
+      f.host.modalAssetSessionRef.current = next;
+    } else {
+      f.abortRef.current = new AbortController();
+    }
+    const owner = f.abortRef.current;
+    f.response.resolve(true);
+    await f.job;
+    expect(f.abortRef.current).toBe(owner);
+    expect(f.host.captureInFlightRef.current).toBe(true);
+    expect(f.host.ltInsertRestoreLineArtPreviewRef.current).toBe(true);
+    expect(f.host.setIsCapturing).not.toHaveBeenCalledWith(false);
+    expect(f.host.onClose).not.toHaveBeenCalled();
+  });
+
+  it.each(["성공", "반환값 없음", "거절", "예외"] as const)("현재 창의 %s 처리 중 다시 눌러도 한 번만 제출하고 성공해야 초안을 지운다", async outcome => {
+    const f = await beginPendingInsert();
+    const draft = saveStudioBg3dUnappliedDraft(f.scope, { document: f.host.sceneBaseDocument });
+    await f.handler();
+    expect(f.capture).toHaveBeenCalledOnce();
+    expect(f.insert).toHaveBeenCalledOnce();
+    if (outcome === "예외") f.response.reject(new Error("저장 실패"));
+    else f.response.resolve(outcome === "반환값 없음" ? undefined : outcome === "성공");
+    await f.job;
+    const success = outcome === "성공" || outcome === "반환값 없음";
+    expect(f.host.setSceneBaseDocument).toHaveBeenCalledTimes(success ? 1 : 0);
+    expect(f.host.onClose).toHaveBeenCalledTimes(success ? 1 : 0);
+    expect(f.host.invalidateModalAssetSession).toHaveBeenCalledTimes(success ? 1 : 0);
+    expect(f.host.setError).toHaveBeenCalledTimes(success ? 0 : 1);
+    expect(readStudioBg3dUnappliedDraft(f.scope)).toBe(success ? null : draft);
+    expect(f.abortRef.current).toBeNull();
+    expect(f.host.captureInFlightRef.current).toBe(false);
+    expect(f.host.setIsCapturing.mock.calls).toEqual([[true], [false]]);
+    expect(f.host.setLineArtPreview.mock.calls).toEqual([[false], [true]]);
+  });
+});
 
 describe("실제 삽입·AI 참조 host의 캡처 정착", () => {
   for (const action of ["insert", "ai-reference"] as const) {

@@ -4,21 +4,22 @@ import {
   type BgCustomModelInstance,
 } from "../studio-background-3d-model";
 import { isStudioLocalDatabaseSoftDegradeError } from "../studio-local-database-ownership";
-import {
-  mergeStudioGeneric3dWorkflowMaps,
-  normalizeStudioGeneric3dSourceFormat,
-} from "../studio-generic-3d-workflow-metadata";
+import { mergeStudioGeneric3dWorkflowMaps } from "../studio-generic-3d-workflow-metadata";
+import { bindStudioBg3dImageCharacterScale, planStudioBg3dImportBindings } from "./studio-bg3d-import-source-binding";
 
+import { stageImportScene, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
+import { commitStudioBg3dModelImport, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
+import {
+  placeStudioBg3dImportedModel,
+  studioBg3dImportedWorkflowMaps,
+  type StudioBg3dImportPlacements,
+} from "./studio-bg3d-import-placement";
 import { nameNewStudioBg3dCustomModel } from "./studio-bg3d-instance-naming";
 import type { Bg3dModelUploadSource } from "./bg3d-model-library";
 import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
+import type { Bg3dModelImportItem, Bg3dVerifiedStoredRecord } from "./studio-bg3d-model-library-loader";
 import {
-  createStudioBg3dModelAttachment, type Bg3dModelImportItem,
-  type Bg3dVerifiedStoredRecord,
-} from "./studio-bg3d-model-library-loader";
-import {
-  placeStudioBg3dCatalogFurniture,
   resolveStudioBg3dMetricPlacementScale,
   type StudioBg3dCatalogMount,
 } from "./studio-bg3d-model-metric-placement";
@@ -28,8 +29,6 @@ import {
 } from "./studio-bg3d-model-placement-admission";
 import {
   admitAndCacheStudioBg3dModel as admitAndCacheModel,
-  bindModelAttachment,
-  withStudioGeneric3dWorkflowMetadata,
   type StudioBg3dModelRootCacheEntry as ModelRootCacheEntry,
 } from "./studio-bg3d-model-runtime-admission";
 import {
@@ -40,7 +39,6 @@ import {
 import {
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
-  type StudioBg3dModelAttachment,
 } from "./studio-bg3d-scene-document";
 import type { StudioGeneric3dSourceFormat } from "../studio-generic-3d-model-mode";
 
@@ -59,17 +57,22 @@ export interface SessionFallbackPlacementParams {
     | "replaceCanonicalDocumentState"
     | "sceneBaseDocument"
     | "setGenericModelSourceFormats"
+    | "setGenericModelClassifications"
     | "setRefTick"
     | "setSelectedIds"
     | "setSurfaceSnapStatus"
+    | "stageCamera"
     | "storageModelIdByAttachmentIdRef"
-  >;
+  > & Partial<Pick<StudioBg3dModelImportActionsContext, "captureInFlightRef" | "sceneRestoreAbortRef" | "destructiveMutationGuardRef">>;
   readonly cause: unknown;
   readonly canonicalInputs: readonly Bg3dModelUploadSource[] | null;
   readonly rights: NonNullable<Bg3dModelImportItem["rights"]>;
   readonly policy: StudioBg3dGlbValidationPolicy;
   readonly session: StudioBg3dModalSession;
   readonly importSignal: AbortSignal;
+  readonly plannedPlacements?: StudioBg3dImportPlacements;
+  readonly initialCamera?: StudioStageInitialCamera;
+  readonly replacement?: StudioStageReplacement;
   readonly plannedSourceFormats: readonly StudioGeneric3dSourceFormat[];
   readonly catalogMount?: StudioBg3dCatalogMount;
   readonly isImportCurrent: () => boolean;
@@ -91,6 +94,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
     importSignal,
     isImportCurrent,
     plannedSourceFormats,
+    plannedPlacements = [],
     policy,
     rights,
     session,
@@ -137,7 +141,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
     async (lease) => {
       lease.throwIfRevoked();
       assertImportCurrent();
-      const liveScene = ctx.physicsRuntimeSourceRef.current;
+      const liveScene = stageImportScene(ctx, params.replacement, plannedPlacements);
       const liveModels = liveScene.customModels;
       const nodeLimit = Math.min(
         STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
@@ -157,7 +161,10 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
         maximumCumulativeBytes: liveScene.document.budgets.complexity.maxModelBytes,
       });
 
-      const stagedAttachments = new Map<string, StudioBg3dModelAttachment>();
+      const { bindings, nextAttachmentByStorageId, nextStorageIdByAttachment, assertBindingsCurrent } = await planStudioBg3dImportBindings({
+        ctx, records: saved, formats: plannedSourceFormats, placements: plannedPlacements, catalogMount, sessionPolicy: policy,
+        assertCurrent: () => { lease.throwIfRevoked(); assertImportCurrent(); },
+      });
       const stagedPlacements: BgCustomModelInstance[] = [];
       let stagedBytes = calculateStudioBg3dPlacedModelBytes(
         liveModels,
@@ -170,29 +177,15 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
         }),
       );
 
-      for (let index = 0; index < saved.length; index += 1) {
-        const record = saved[index]!;
-        const existing = ctx.attachmentByStorageModelIdRef.current.get(record.id);
-        const sourceFormat =
-          normalizeStudioGeneric3dSourceFormat(plannedSourceFormats[index] ?? "glb") ?? "glb";
-        const baseAttachment = existing ?? await createStudioBg3dModelAttachment(record);
-        lease.throwIfRevoked();
-        assertImportCurrent();
-        const workflowAttachment = withStudioGeneric3dWorkflowMetadata(baseAttachment, {
-          sourceFormat,
-          classification: ctx.genericModelClassifications.get(record.id) ?? null,
-        });
-        let mount = sourceFormat === "glb" ? catalogMount : undefined;
-        let attachment: StudioBg3dModelAttachment =
-          sourceFormat === "skp" || (mount && !existing)
-            ? { ...workflowAttachment, metricPolicy: "authored-metres" }
-            : workflowAttachment;
-
+      for (const [index, binding] of bindings.entries()) {
+        const { record, sourceFormat } = binding;
+        let { attachment, mount } = binding;
+        const placement = plannedPlacements[index];
         const cached = await admitAndCacheModel({
           record,
           document: ctx.sceneBaseDocument,
           quality: ctx.deviceQuality,
-          cumulativeUsedBytes: stagedBytes,
+          cumulativeUsedBytes: seenHashes.has(record.contentHash) ? stagedBytes - record.byteSize : stagedBytes,
           renderer: ctx.modelRenderer,
           materialBackend: ctx.materialBackend,
           cache: ctx.modelRootCacheRef.current,
@@ -206,42 +199,34 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
         lease.throwIfRevoked();
         assertImportCurrent();
         const imageSource = readStudioBg3dImageCharacterSource(cached.root);
-        if (imageSource) { mount ??= "floor"; attachment = { ...attachment, metricPolicy: "authored-metres" }; }
+        if (imageSource) {
+          mount ??= "floor";
+          attachment = bindStudioBg3dImageCharacterScale(nextAttachmentByStorageId, record.id, attachment);
+        }
         const instance = createBgCustomModelInstance(
           record.id,
           liveModels.length + index,
           resolveStudioBg3dMetricPlacementScale(sourceFormat === "skp" || imageSource ? attachment : {}, cached),
         );
-        const placedRaw = applyStudioBg3dImageCharacterDefaults(mount ? placeStudioBg3dCatalogFurniture(instance, cached, mount) : instance, cached.root);
-        stagedPlacements.push(nameNewStudioBg3dCustomModel(placedRaw, record.name, {
+        const placedRaw = applyStudioBg3dImageCharacterDefaults(placeStudioBg3dImportedModel(instance, cached, mount, placement), cached.root);
+        stagedPlacements.push(nameNewStudioBg3dCustomModel(placedRaw, placement?.label ?? record.name, {
           primitives: liveScene.primitives,
           customModels: [...liveModels, ...stagedPlacements],
         }));
-        stagedAttachments.set(record.id, attachment);
         if (!seenHashes.has(record.contentHash)) {
           seenHashes.add(record.contentHash);
           stagedBytes += record.byteSize;
         }
       }
 
-      const nextAttachmentByStorageId = new Map(ctx.attachmentByStorageModelIdRef.current);
-      const nextStorageIdByAttachment = new Map(ctx.storageModelIdByAttachmentIdRef.current);
-      for (const record of saved) {
-        const attachment = stagedAttachments.get(record.id);
-        if (!attachment || !bindModelAttachment({
-          attachmentByStorageModelId: nextAttachmentByStorageId,
-          storageModelIdByAttachmentId: nextStorageIdByAttachment,
-        }, record, attachment)) {
-          throw new Error("attachment-binding");
-        }
-      }
       lease.throwIfRevoked();
       assertImportCurrent();
-      return { nextAttachmentByStorageId, nextStorageIdByAttachment, placements: stagedPlacements };
+      return { nextAttachmentByStorageId, nextStorageIdByAttachment, assertBindingsCurrent, placements: stagedPlacements };
     },
-    ({ nextAttachmentByStorageId, nextStorageIdByAttachment, placements }) => {
+    ({ nextAttachmentByStorageId, nextStorageIdByAttachment, assertBindingsCurrent, placements }) => {
       if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError();
-      const current = ctx.physicsRuntimeSourceRef.current;
+      assertBindingsCurrent();
+      const current = stageImportScene(ctx, params.replacement, plannedPlacements);
       const nodeLimit = Math.min(
         STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
         current.document.budgets.complexity.maxNodes,
@@ -268,36 +253,22 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
       for (const [attachmentId, id] of nextStorageIdByAttachment) {
         ctx.storageModelIdByAttachmentIdRef.current.set(attachmentId, id);
       }
-      const importedFormats = new Map<string, StudioGeneric3dSourceFormat>();
-      for (let index = 0; index < saved.length; index += 1) {
-        importedFormats.set(
-          saved[index]!.id,
-          normalizeStudioGeneric3dSourceFormat(plannedSourceFormats[index] ?? "glb") ?? "glb",
-        );
-      }
-      ctx.setGenericModelSourceFormats((previous) =>
-        mergeStudioGeneric3dWorkflowMaps(previous, importedFormats),
+      const { importedFormats, importedClassifications } = studioBg3dImportedWorkflowMaps(
+        placements.map(({ modelId }) => ({ id: modelId })), nextAttachmentByStorageId, plannedSourceFormats,
       );
-      if (placements.length > 0) {
-        const nextCustomModels = [...current.customModels, ...placements];
-        ctx.commitImmediateHistoryTransition(
-          current.primitives,
-          nextCustomModels,
-          current.document,
-          current,
-          { commandId: "studio.bg3d.model.import", label: "3D 모델 가져오기", source: "menu" },
-        );
-        ctx.replaceCanonicalDocumentState({ customModels: nextCustomModels });
-        ctx.setSelectedIds(new Set([placements[placements.length - 1]!.id]));
-        ctx.setRefTick((n) => n + 1);
+      ctx.setGenericModelSourceFormats(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedFormats));
+      if (importedClassifications.size) {
+        ctx.setGenericModelClassifications(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedClassifications));
       }
+      commitStudioBg3dModelImport(ctx, current, placements, params.initialCamera,
+        params.replacement ? ctx.physicsRuntimeSourceRef.current : undefined);
     },
   );
 
   if (placementResult.status !== "committed" || !isImportCurrent() || importSignal.aborted) return false;
   ctx.setSurfaceSnapStatus?.({
     tone: "info",
-    message: "다른 작업 창이 저장소를 사용 중이라 이번 3D 장면(메모리)에만 배치했어요.",
+    message: "다른 작업 창이 보관함을 사용 중이라 모델을 임시로 열었어요. 원고에 넣을 때 저장을 다시 시도해요.",
   });
   return true;
 }

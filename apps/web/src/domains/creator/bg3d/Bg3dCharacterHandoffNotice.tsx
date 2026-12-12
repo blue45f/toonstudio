@@ -1,32 +1,86 @@
-import type { Bg3dCharacterHandoffSnapshot } from "./studio-bg3d-character-handoff";
+import { Ruler, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Link, useInRouterContext, useLocation } from "react-router-dom";
 
-/** `/studio/character`에서 넘어온 셰이퍼 캐릭터를 BG3D 바닥·조명과 함께 배치하는 안내 바. */
-export function Bg3dCharacterHandoffNotice({
-  pendingHandoff,
-  busy,
-  onPlace,
-}: {
-  readonly pendingHandoff: Bg3dCharacterHandoffSnapshot | null;
-  readonly busy: boolean;
-  readonly onPlace: () => void;
-}) {
-  if (!pendingHandoff) return null;
+import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { parseStudioWorkspaceRoute, studioDocumentToolNavigation } from "../studio-workspace-route";
+import { readPendingCharacterShaperHandoff } from "./studio-bg3d-character-handoff";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
+
+interface CharacterLinkProps {
+  readonly children: ReactNode;
+  readonly className: string;
+}
+
+/** 새 원고로 이탈하지 않도록 작품·리믹스·초안과 원고 복귀 경로를 함께 유지한다. */
+export function Bg3dCharacterEditorLink({ children, className }: CharacterLinkProps) {
+  const classes = cn("inline-flex min-h-11 items-center rounded-lg font-semibold text-accent", STUDIO_FOCUS_RING, className);
+  return useInRouterContext()
+    ? <CharacterDocumentLink className={classes}>{children}</CharacterDocumentLink>
+    : <a href="/studio/character" className={classes}>{children}</a>;
+}
+
+function CharacterDocumentLink({ children, className }: CharacterLinkProps) {
+  const location = useLocation();
+  const route = parseStudioWorkspaceRoute(location);
+  const next = route.valid ? studioDocumentToolNavigation(route, "character", location) : null;
   return (
-    <div
-      className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/45 bg-accent-soft/50 px-3 py-2 text-xs text-fg"
+    <Link to={next?.href ?? "/studio/character"} replace={next?.switchTool ?? false} state={next?.state} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+interface Props {
+  readonly busy: boolean;
+}
+
+/** 라우터 없이 연 원고에는 다른 작업의 설정표를 노출하지 않는다. */
+export function Bg3dCharacterHandoffNotice({ busy }: Props) {
+  return useInRouterContext() ? <CharacterDraftNotice busy={busy} /> : null;
+}
+
+function CharacterDraftNotice({ busy }: Props) {
+  const bt = useBilingual("Bg3dCharacterHandoffNotice");
+  const location = useLocation();
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const draft = readPendingCharacterShaperHandoff(location.state);
+  if (!draft || dismissed === location.key) return null;
+  return (
+    <section
+      aria-label={bt("3D 캐릭터 체형 초안", "3D character proportions")}
       data-testid="bg3d-assistant-shaper-handoff"
+      className="mb-2 flex min-w-0 items-start gap-2 rounded-xl border border-accent/40 bg-accent-soft/40 p-2 text-xs leading-relaxed text-fg [word-break:keep-all]"
     >
-      <span className="font-semibold [word-break:keep-all]">
-        셰이퍼 캐릭터 도착: {pendingHandoff.labelKo} ({pendingHandoff.metricHeightMeters.toFixed(2)}m)
-      </span>
+      <Ruler className="mt-1 size-4 shrink-0 text-accent" aria-hidden />
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <h3 className="font-semibold">{draft.name}</h3>
+        <p className="font-medium tabular-nums">
+          {bt("체형 초안", "Proportion draft")} · {Math.round(draft.metricHeightMeters * 100)} cm · {draft.headRatio.toFixed(1)}{bt("등신", " heads")}
+        </p>
+        <p className="mt-1 text-fg-2">
+          {bt(
+            "이 초안에는 모델이 없어요. 원고의 3D 캐릭터에서 인물을 고르고 ‘3D 배경에 배치’를 눌러 주세요.",
+            "This draft has no model. Open 3D Character on this page, choose a character and select “Place in 3D background”.",
+          )}
+        </p>
+        {!busy ? (
+          <Bg3dCharacterEditorLink className="mt-1 border border-accent/40 bg-card px-3 hover:bg-raised">
+            {bt("3D 캐릭터 열기", "Open 3D Character")}
+          </Bg3dCharacterEditorLink>
+        ) : null}
+      </div>
       <button
         type="button"
+        aria-label={bt("체형 초안 안내 닫기", "Dismiss proportion draft")}
         disabled={busy}
-        onClick={onPlace}
-        className="min-h-11 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-on-accent"
+        onClick={() => setDismissed(location.key)}
+        className={cn("grid size-11 shrink-0 place-items-center rounded-lg text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-50", STUDIO_FOCUS_RING)}
       >
-        3D 배경 바닥 배치 · 조명 맞춤
+        <X size={16} aria-hidden />
       </button>
-    </div>
+    </section>
   );
 }

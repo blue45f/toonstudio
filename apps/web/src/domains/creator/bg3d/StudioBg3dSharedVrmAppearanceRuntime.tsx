@@ -1,13 +1,18 @@
 import { useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { parseAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { createStudioVrmAvatarForgeFaceController } from "../vrm/studio-vrm-avatar-forge-face-controller";
 import { parseCostumeState } from "../vrm/studio-vrm-costume";
 import {
   applyStudioVrmCostumeState,
+  isStudioVrmCostumeStateApplied,
   type StudioVrmCostumeMeshEntry,
 } from "../vrm/studio-vrm-costume-runtime";
+import {
+  areStudioVrmLinkedExpressionsApplied,
+  needsStudioVrmLinkedForgeCheck,
+} from "../vrm/studio-vrm-linked-appearance-check";
 import { inspectStudioVrmGarmentFit } from "../vrm/studio-vrm-garment-fit";
 import {
   applyStudioVrmLinkedAppearanceReadinessReceipt,
@@ -105,7 +110,9 @@ function applyProjectionCostume({
   costumeMeshes,
   wardrobeState,
   includeProjectedWardrobe,
+  costumeCheckRef,
 }: {
+  costumeCheckRef?: RefObject<(() => boolean) | null>;
   source: StudioShared3dCharacterSource;
   costumeMeshes: StudioVrmCostumeMeshEntry[];
   wardrobeState: WardrobeState;
@@ -118,15 +125,15 @@ function applyProjectionCostume({
       && projection.wardrobe.status === "supported"
       ? projection.wardrobe.autoHideOriginal
       : false;
-    applyStudioVrmCostumeState(
-      costumeMeshes,
-      mergeWardrobeCostumeVisibility(
-        authoredCostume,
-        includeProjectedWardrobe ? wardrobeState : {},
-        costumeMeshes,
-        autoHideOriginal,
-      ),
+    const effective = mergeWardrobeCostumeVisibility(
+      authoredCostume, includeProjectedWardrobe ? wardrobeState : {}, costumeMeshes, autoHideOriginal,
     );
+    applyStudioVrmCostumeState(costumeMeshes, effective);
+    if (costumeCheckRef) {
+      const edited = authoredCostume.hidden.length > 0 || Object.keys(authoredCostume.recolor).length > 0
+        || Object.keys(authoredCostume.regions ?? {}).length > 0;
+      costumeCheckRef.current = edited ? () => isStudioVrmCostumeStateApplied(costumeMeshes, effective) : null;
+    }
     return true;
   } catch {
     return false;
@@ -148,6 +155,7 @@ function StudioBg3dSharedVrmReadinessGate({
   baseProjectionRef,
   attachmentFailureRef,
   onAttachmentsReady,
+  verifyAppearance,
   onStatus,
 }: {
   vrm: VRM;
@@ -159,6 +167,7 @@ function StudioBg3dSharedVrmReadinessGate({
   baseProjectionRef: RefObject<BaseProjectionState>;
   attachmentFailureRef: RefObject<AttachmentFailureSignal | null>;
   onAttachmentsReady: () => boolean;
+  verifyAppearance: () => boolean;
   onStatus: (status: ProjectionStatus) => void;
 }) {
   const invalidate = useThree((state) => state.invalidate);
@@ -317,28 +326,24 @@ function StudioBg3dSharedVrmReadinessGate({
       current = readinessStateRef.current!;
     }
 
-    // A ready generation remains monitored. A later detach/unavailable transition must revoke
-    // capture authority instead of leaving an old ready receipt permanently trusted.
-    if (settledRef.current === "ready") return;
-
-    if (!attachmentsActivatedRef.current) {
-      try {
+    // 최초 적용과 다음 프레임, 준비 완료 뒤에도 같은 배우의 외형이 유지되어야 한다.
+    try {
+      if (!attachmentsActivatedRef.current) {
         if (!onAttachmentsReady()) {
-          failRuntime(
-            "appearance-activation-unavailable",
-            "The projected appearance could not be activated.",
-          );
+          failRuntime("appearance-activation-unavailable", "의상과 소품을 적용하지 못했어요.");
           return;
         }
         attachmentsActivatedRef.current = true;
-      } catch {
-        failRuntime(
-          "appearance-activation-unavailable",
-          "The projected appearance could not be activated.",
-        );
+      }
+      if (!verifyAppearance()) {
+        failRuntime("appearance-activation-unavailable", "원고의 표정이나 외형을 화면과 일치시킬 수 없어요.");
         return;
       }
+    } catch {
+      failRuntime("appearance-activation-unavailable", "원고 캐릭터의 적용 상태를 확인하지 못했어요.");
+      return;
     }
+    if (settledRef.current === "ready") return;
 
     if (current.commitFrame === null) {
       const snapshot = applyReceipt({
@@ -416,12 +421,19 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
   const [prepared, setPrepared] = useState<StudioBg3dLinkedVrmPreparedState | null>(null);
   const [attachmentsQuarantined, setAttachmentsQuarantined] = useState(false);
   const [faceController] = useState(createStudioVrmAvatarForgeFaceController);
-  const forgeState = parseAvatarForgeState(source.scene.appearance.avatarForge);
+  const forgeCheckRef = useRef<(() => boolean) | null>(null);
+  const costumeCheckRef = useRef<(() => boolean) | null>(null);
+  const forgeState = useMemo(() => parseAvatarForgeState(source.scene.appearance.avatarForge), [source.scene.appearance.avatarForge]);
+  const checkForge = needsStudioVrmLinkedForgeCheck(forgeState);
 
-  useEffect(() => () => {
-    faceController.dispose();
-  }, [faceController]);
+  function verifyAppearance(): boolean {
+    return (!checkForge || forgeCheckRef.current?.() === true)
+      && (costumeCheckRef.current?.() ?? true)
+      && areStudioVrmLinkedExpressionsApplied(vrm, source.scene.expressions);
+  }
 
+  // 머리 본의 배율은 StudioVrmAvatarForge의 레이아웃 정리에서 복원한다.
+  // 같은 상태로 효과가 다시 연결될 수 있어 여기서 컨트롤러를 영구 종료하면 안 된다.
   useLayoutEffect(() => {
     onStatusRef.current = onStatus;
   }, [onStatus]);
@@ -553,6 +565,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
       costumeMeshes,
       wardrobeState: fullySupported ? wardrobeStateFromSource(source) : {},
       includeProjectedWardrobe: true,
+      costumeCheckRef,
     })) return false;
     activatedAppearanceIdentityRef.current = preparedIdentityKey;
     invalidate();
@@ -685,6 +698,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
           state={forgeState}
           rigRevision={preparedForIdentity.rigRevision}
           faceController={faceController}
+          projectionCheckRef={checkForge ? forgeCheckRef : undefined}
         />
       ) : null}
       {preparedForIdentity ? (
@@ -699,6 +713,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
           baseProjectionRef={baseProjectionRef}
           attachmentFailureRef={attachmentFailureRef}
           onAttachmentsReady={handleAttachmentsReady}
+          verifyAppearance={verifyAppearance}
           onStatus={handleProjectionStatus}
         />
       ) : null}

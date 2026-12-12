@@ -1,36 +1,70 @@
 /**
- * 공유 3D 스테이지 컬렉션에서 전체 VRM 호환성 투영을 포함한 런타임 세션을 구성한다.
- * BG3D 모달이 열릴 때만 지연 로드된다.
+ * 배경이 보유한 배치와 원고 인물의 최신 모델·포즈를 합친다.
+ * BG3D를 열었을 때만 불러오며 다른 컷의 인물을 자동으로 편입하지 않는다.
  */
 import {
   createStudioShared3dSceneSession,
   createStudioShared3dSceneSessionFromElements,
+  type StudioShared3dCharacterInput,
+  type StudioShared3dCharacterSource,
   type StudioShared3dSceneSession,
 } from "../studio-shared-3d-scene-bridge";
 import { findStudioShared3dStageEntryByBundleId } from "../studio-shared-3d-stage-collection";
 
 import type { StudioShared3dStageElementSource } from "../studio-shared-3d-stage-document";
 
+/** 기존 구도는 고정하고 새 인물만 옆으로 옮긴다. 단위는 미터다. */
+function availablePlacement(added: StudioShared3dCharacterSource, cast: readonly StudioShared3dCharacterSource[]) {
+  const { position: [x, y, z], rotationY } = added.stageTransform;
+  for (let i = 0; i <= cast.length * 2; i++) {
+    const nextX = x + (i % 2 === 0 ? -1 : 1) * Math.ceil(i / 2) * 0.9;
+    if (cast.every(({ stageTransform: { position } }) =>
+      Math.hypot(position[0] - nextX, position[2] - z) >= 0.72)) {
+      return { position: [nextX, y, z] as const, rotationY };
+    }
+  }
+  return added.stageTransform;
+}
+
 export function createStudioShared3dSceneSessionForStage(
   value: unknown,
   elements: readonly StudioShared3dStageElementSource[],
   bundleId: string | null | undefined,
+  enteringElementId?: string,
 ): StudioShared3dSceneSession {
   const stage = findStudioShared3dStageEntryByBundleId(value, bundleId);
-  if (!stage) return createStudioShared3dSceneSession([]);
-  return createStudioShared3dSceneSession(stage.characters.flatMap((character) => {
-    const matches = elements.filter((element) => element.id === character.elementId);
-    if (matches.length !== 1) return [];
-    const session = createStudioShared3dSceneSessionFromElements(matches);
-    const source = session.characters.length === 1 && session.characters[0]?.elementId === character.elementId
-      ? session.characters[0]
-      : null;
-    return source ? [{
-          elementId: character.elementId,
-          label: source.label,
-          scene: source.scene,
-          ...(character.placement ? { stageTransform: character.placement } : {}),
-          stageId: stage.id,
-        }] : [];
-  }));
+  const resolve = (id: string) => {
+    const matches = elements.filter(el => el.id === id);
+    if (matches.length !== 1) return;
+    const source = createStudioShared3dSceneSessionFromElements(matches).characters[0];
+    if (source?.elementId === id) return source;
+  };
+  const inputs: StudioShared3dCharacterInput[] = [];
+  for (const character of stage?.characters ?? []) {
+    const source = resolve(character.elementId);
+    if (source) inputs.push({
+      elementId: source.elementId,
+      label: source.label,
+      locked: source.locked,
+      scene: source.scene,
+      stageTransform: character.placement,
+      stageId: stage?.id,
+    });
+  }
+  const current = createStudioShared3dSceneSession(inputs);
+  if (!enteringElementId) return current;
+  const alreadyLinked = current.characters.some(c => c.elementId === enteringElementId);
+  if (alreadyLinked) return Object.freeze({ ...current, enteringElementId });
+  const added = resolve(enteringElementId);
+  if (!added || current.characters.length !== (stage?.characters.length ?? 0)) return current;
+  const updated = createStudioShared3dSceneSession([...inputs, {
+    elementId: added.elementId,
+    label: added.label,
+    locked: added.locked,
+    scene: added.scene,
+    stageTransform: availablePlacement(added, current.characters),
+    stageId: stage?.id,
+  }]);
+  return updated.omittedCharacterCount || updated.characters.length !== inputs.length + 1
+    ? current : Object.freeze({ ...updated, enteringElementId });
 }

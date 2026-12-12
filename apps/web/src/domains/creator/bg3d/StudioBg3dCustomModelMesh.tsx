@@ -8,6 +8,7 @@
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useStudioBg3dSkpInteractionRuntime } from "./useStudioBg3dSkpInteractionRuntime";
+import { rememberStageModelFootprint } from "./studio-stage-model-contact";
 import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -260,8 +261,9 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     const group = groupRef.current;
     if (!editableClone || !group) return;
     group.updateWorldMatrix(true, true);
-    const worldBounds = measureStudioBg3dModelBounds(editableClone.root)
-      .getBoundingSphere(new THREE.Sphere());
+    const modelBounds = measureStudioBg3dModelBounds(editableClone.root);
+    rememberStageModelFootprint(group, modelBounds);
+    const worldBounds = modelBounds.getBoundingSphere(new THREE.Sphere());
     if (!Number.isFinite(worldBounds.radius) || worldBounds.radius <= 0) {
       localBoundsRef.current.set(new THREE.Vector3(), 1);
       return;

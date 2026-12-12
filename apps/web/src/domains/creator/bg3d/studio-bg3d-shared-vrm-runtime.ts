@@ -7,6 +7,7 @@ import {
   type StudioVrmMaterialVariant,
 } from "../vrm/studio-vrm-asset-runtime";
 import { resolveStudioVrmFingerAuthority } from "../vrm/studio-vrm-auto-grip-authority";
+import { areStudioVrmLinkedExpressionsApplied } from "../vrm/studio-vrm-linked-appearance-check";
 import { parseAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import {
   applyBodyScale,
@@ -480,7 +481,8 @@ export function applyStudioBg3dLinkedCharacterState(
     refineVrmGripFingerWrap(vrm, gripContactTargets);
   }
   applyBodyScale(vrm, scene.appearance.bodyScale);
-  applyExpressionWeightsToVrm(vrm, { ...scene.expressions });
+  const expressionsApplied = applyExpressionWeightsToVrm(vrm, { ...scene.expressions });
+  if (!expressionsApplied && Object.values(scene.expressions).some((weight) => weight !== 0)) return false;
   applyVrmCustomColors(vrm, { ...scene.appearance.customColors });
   applyVrmMaterialFx(vrm, scene.appearance.materialFx as VrmMaterialFx);
 
@@ -504,5 +506,5 @@ export function applyStudioBg3dLinkedCharacterState(
   });
   vrm.update(0);
   vrm.scene.updateMatrixWorld(true);
-  return true;
+  return areStudioVrmLinkedExpressionsApplied(vrm, scene.expressions);
 }

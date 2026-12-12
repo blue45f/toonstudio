@@ -5,11 +5,10 @@ import {
   normalizeStudioBg3dSceneDocument,
   parseStudioBg3dSceneDocument,
   serializeStudioBg3dSceneDocument,
-  type StudioBg3dSceneDocument,
 } from "../bg3d/studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "../bg3d/studio-bg3d-scene-runtime";
 import { createStudioLinked3dRenderPageFixture, createStudioLinked3dPassRevisionFixture } from "../studio-linked-3d-render-test-fixture";
-import { upsertStudioLinked3dRenderLink } from "../studio-linked-3d-render-document";
+import { ensureStudioLinked3dRenderShot, upsertStudioLinked3dRenderLink } from "../studio-linked-3d-render-document";
 import { migrateStudioShared3dStageCollectionDocument } from "../studio-shared-3d-stage-collection";
 import { createStudioShared3dStageDocument } from "../studio-shared-3d-stage-document";
 import { projectStudioBg3dDocumentToScene3d } from "./studio-scene3d-bg3d-projection";
@@ -42,7 +41,10 @@ function fixture() {
   };
 }
 
-function pinnedFixture(exportAspectRatio?: number) {
+function pinnedFixture(
+  exportAspectRatio?: number,
+  renderedOutput?: { readonly width: number; readonly height: number },
+) {
   const original = fixture();
   const baseSource = original.element.bg3dScene;
   if (!baseSource) throw new Error("컷 원본이 없습니다.");
@@ -56,7 +58,9 @@ function pinnedFixture(exportAspectRatio?: number) {
     characters: {},
     legacyBg3d: source,
   }));
-  const scene: StudioBg3dSceneDocument = { ...source, pinnedVersionedCut: cut };
+  // 원고에 넣을 때와 같이 승인 원본을 보존한 채 현재 화면과 일치하는 Canvas 샷을 확정한다.
+  const scene = ensureStudioLinked3dRenderShot({ ...source, pinnedVersionedCut: cut }, { allowCreate: true });
+  if (!scene?.activeShotId) throw new Error("연결할 컷의 현재 샷을 확정하지 못했습니다.");
   const provisional = { ...original.element, bg3dScene: scene };
   const shared3dStage = migrateStudioShared3dStageCollectionDocument(createStudioShared3dStageDocument({
     backgroundBundleId: original.bundleId,
@@ -64,8 +68,10 @@ function pinnedFixture(exportAspectRatio?: number) {
     capturePolicy: "background-only",
   }));
   const sourceHash = shared3dStage?.stages[0]?.background.sourceHash;
-  if (!shared3dStage || !sourceHash || !scene.activeShotId) throw new Error("컷 Stage를 만들지 못했습니다.");
-  const passRevision = createStudioLinked3dPassRevisionFixture(scene, sourceHash);
+  if (!shared3dStage || !sourceHash) throw new Error("컷 Stage를 만들지 못했습니다.");
+  const passRevision = createStudioLinked3dPassRevisionFixture(scene, sourceHash, {
+    output: renderedOutput ?? cut.source.scene.output,
+  });
   const elements = [{ ...provisional, src: passRevision.artifact.locator }];
   const linked3dRender = upsertStudioLinked3dRenderLink({
     value: undefined,
@@ -246,7 +252,9 @@ describe("Studio Scene3D lightweight linked source", () => {
     const input = pinnedFixture();
     const previousLink = input.linked3dRender.links[0];
     if (!previousLink) throw new Error("연결된 pass가 없습니다.");
-    const passRevision = createStudioLinked3dPassRevisionFixture(input.scene, previousLink.stageSourceHash, { revision: 2 });
+    const passRevision = createStudioLinked3dPassRevisionFixture(input.scene, previousLink.stageSourceHash, {
+      revision: 2, output: previousLink.passRevision.artifact,
+    });
     const review = describeStudioScene3dLinkedLayerReview({
       ...input,
       linked3dRender: {
@@ -291,6 +299,50 @@ describe("Studio Scene3D lightweight linked source", () => {
     expect(review?.message).toContain("현재 장면·모델·포즈가 고정 컷 원본과 달라 재검토 필요");
     expect(scene.pinnedVersionedCut.status).toBe("approved");
     expect(scene.pinnedVersionedCut.sourceHash).toBe(cut.sourceHash);
+  });
+
+  it("자동 샷에서 16:9로 바꾸면 기존 샷 연결은 거부하고 승인 원본과 새 샷을 각각 복원한다", () => {
+    const input = pinnedFixture(16 / 9);
+    const source = input.cut.source.legacyBg3d;
+    if (!source?.activeShotId) throw new Error("승인 전 샷이 없습니다.");
+    const stale = { ...source, pinnedVersionedCut: input.cut };
+    expect(ensureStudioLinked3dRenderShot(stale, { allowCreate: false })).toBeNull();
+    expect(input.scene.activeShotId).not.toBe(source.activeShotId);
+    expect(input.scene.shots?.find(({ id }) => id === source.activeShotId)?.output?.exportAspectRatio).toBeNull();
+    const reopened = resolveStudioScene3dLinkedLayerEditSource(input);
+    expect(reopened?.shots?.find(({ id }) => id === input.scene.activeShotId)?.output?.exportAspectRatio).toBe(16 / 9);
+    expect(reopened?.pinnedVersionedCut).toEqual(input.cut);
+    expect(Object.isFrozen(reopened?.pinnedVersionedCut?.source.legacyBg3d)).toBe(true);
+    expect(ensureStudioLinked3dRenderShot(input.scene, { allowCreate: false })).toBe(input.scene);
+  });
+
+  it.each([
+    { aspect: undefined, width: 222, height: 300, review: false },
+    { aspect: undefined, width: 223, height: 300, review: true },
+    { aspect: 16 / 9, width: 853, height: 480, review: false },
+    { aspect: 16 / 9, width: 640, height: 480, review: true },
+  ])("선화가 $width×$height로 출력되면 승인 비율($aspect)과 대조해 재검토 여부를 판단한다", ({
+    aspect, width, height, review,
+  }) => {
+    const input = pinnedFixture(aspect, { width, height });
+    expect(describeStudioScene3dLinkedLayerReview(input)).toMatchObject({
+      pinnedApproval: "approved",
+      pinnedSourceHash: input.cut.sourceHash,
+      cameraNeedsReview: false,
+      sceneNeedsReview: review,
+    });
+  });
+
+  it("선화의 출력 폭만 바꾸고 원래 검증 해시를 재사용하면 재개방을 거부한다", () => {
+    const input = pinnedFixture(16 / 9);
+    const link = input.linked3dRender.links[0];
+    if (!link) throw new Error("선화 연결이 없습니다.");
+    const { passRevision } = link;
+    const artifact = { ...passRevision.artifact, width: passRevision.artifact.width + 1 };
+    expect(resolveStudioScene3dLinkedLayerEditSource({
+      ...input,
+      linked3dRender: { ...input.linked3dRender, links: [{ ...link, passRevision: { ...passRevision, artifact } }] },
+    })).toBeNull();
   });
 
   it.each([undefined, 16 / 9])("정상 컷 projection의 광원 방향 정규화와 출력 비율 고정(%s)을 원본 변경으로 오인하지 않는다", (aspect) => {

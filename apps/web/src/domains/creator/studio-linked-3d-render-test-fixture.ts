@@ -21,6 +21,7 @@ export function createStudioLinked3dPassRevisionFixture(
   options: {
     readonly revision?: number;
     readonly contentHash?: `sha256:${string}`;
+    readonly output?: { readonly width: number; readonly height: number };
   } = {},
 ): StudioLinked3dPassRevisionDescriptor {
   const contentHash = options.contentHash ?? `sha256:${"b".repeat(64)}`;
@@ -34,8 +35,8 @@ export function createStudioLinked3dPassRevisionFixture(
       contentHash,
       byteSize: 68,
       mime: "image/png" as const,
-      width: 64,
-      height: 64,
+      width: options.output?.width ?? 64,
+      height: options.output?.height ?? 64,
       locator: studioLinked3dPassLocator(contentHash),
     }),
   });

@@ -1,0 +1,144 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createStudioBg3dModelAttachment, prepareVerifiedBg3dModelRecord } from "./bg3d-model-library";
+import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES } from "./studio-bg3d-glb-validation";
+import { STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS } from "./studio-bg3d-meshopt";
+import { admitStoredBg3dModelForRenderingV12, importVerifiedBg3dModelsAtomicallyV12 } from "./studio-bg3d-model-library-loader";
+import {
+  admitStudioModelSource, canCloseTemporaryStudioDraft, hasTemporaryStudioModels, persistTemporaryStudioModels, readSessionModelSource,
+  rememberSessionModelSource, retainSessionModelSource, sessionUsesStudioModelStorage, verifyStudioModelSourceReuse,
+} from "./studio-bg3d-session-model-storage";
+
+vi.mock("./studio-bg3d-model-library-loader", () => ({
+  admitStoredBg3dModelForRenderingV12: vi.fn(),
+  importVerifiedBg3dModelsAtomicallyV12: vi.fn(),
+}));
+
+const policy = { profile: "mobile", budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES } as const;
+const validation = {
+  ...policy, executionBackend: "direct", supportedRequiredExtensions: STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS,
+} as const;
+const write = vi.mocked(importVerifiedBg3dModelsAtomicallyV12);
+const stored = vi.mocked(admitStoredBg3dModelForRenderingV12);
+
+async function source(ingress?: { kind: "user-file" | "studio-generated"; modelFileExport: "allowed" }) {
+  const path = join(dirname(fileURLToPath(import.meta.url)), "../../../../public/assets/3d/webtoon-scenes/mint-mobile.glb");
+  const bytes = new Uint8Array(readFileSync(path));
+  const file = { name: "mint.glb", type: "model/gltf-binary", size: bytes.byteLength, arrayBuffer: async () => bytes.slice().buffer };
+  const record = await prepareVerifiedBg3dModelRecord({ file, ...(ingress ? { ingress } : {}), rights: { status: "licensed", licenseName: "보관함 복원 검증용", commercialUse: true } }, validation);
+  const attachment = createStudioBg3dModelAttachment(record);
+  const connections = new Map([[record.id, attachment]]);
+  const models = [{ modelId: record.id }, { modelId: record.id }];
+  return { record, attachment, models, connections };
+}
+
+beforeEach(() => vi.resetAllMocks());
+
+describe("다른 작업 창이 보관함을 사용 중일 때 임시로 연 모델", () => {
+  it("직접 검증한 같은 파일의 새 ID를 허용하고 해시가 같아도 권리·출처·크기가 바뀐 저장 결과는 거절한다", async () => {
+    const ingress = { kind: "user-file", modelFileExport: "allowed" } as const;
+    const { record, attachment, models, connections } = await source(ingress);
+    rememberSessionModelSource(attachment, record, policy);
+    const permanent = (await source(ingress)).record;
+    const generated = (await source({ ...ingress, kind: "studio-generated" })).record;
+    expect(permanent.id).not.toBe(record.id);
+    expect(permanent.rights.commercialUse).toBe(true);
+    expect(await verifyStudioModelSourceReuse(record, permanent)).toBe(true);
+    for (const changed of [generated, { ...permanent, byteSize: permanent.byteSize + 1 },
+      { ...permanent, rights: { ...permanent.rights, commercialUse: false } }]) {
+      write.mockResolvedValueOnce([changed]);
+      expect(await persistTemporaryStudioModels(models, connections)).toBe(false);
+      expect(hasTemporaryStudioModels(models, connections)).toBe(true);
+    }
+    write.mockResolvedValueOnce([permanent]);
+    expect(await persistTemporaryStudioModels(models, connections)).toBe(true);
+    expect(sessionUsesStudioModelStorage(permanent.id, connections, [], [{ customModels: models }])).toBe(true);
+    expect(sessionUsesStudioModelStorage(permanent.id, connections, models, [])).toBe(true);
+    expect(sessionUsesStudioModelStorage(permanent.id, connections, [])).toBe(true);
+    expect(sessionUsesStudioModelStorage(permanent.id, connections, [], [])).toBe(false);
+    expect(sessionUsesStudioModelStorage(generated.id, connections, models)).toBe(false);
+    expect(await persistTemporaryStudioModels(models, connections)).toBe(true);
+    expect(write).toHaveBeenCalledTimes(4);
+  });
+
+  it("검증한 임시 원본만 같은 정책으로 메모리에서 검사하고 복사한 레코드는 보관함에서 확인한다", async () => {
+    const { record, attachment } = await source();
+    rememberSessionModelSource(attachment, record, policy);
+    expect(readSessionModelSource(attachment, record.id)).toBe(record);
+    expect(readSessionModelSource(attachment, "other")).toBeUndefined();
+    expect(readSessionModelSource({ ...attachment }, record.id)).toBeUndefined();
+    const verified = await admitStudioModelSource(record, validation);
+    expect(verified.verifiedSha256).toBe(record.contentHash);
+    expect(stored).not.toHaveBeenCalled();
+    stored.mockRejectedValueOnce(new Error("blocked"));
+    await expect(admitStudioModelSource({ ...record }, validation)).rejects.toThrow("blocked");
+    expect(stored).toHaveBeenCalledExactlyOnceWith(record.id, validation);
+  });
+
+  it("닫기 전에 임시 원본을 저장하고 실패 시 명시적으로 버리기를 선택해야 닫는다", async () => {
+    const { record, attachment, models, connections } = await source();
+    rememberSessionModelSource(attachment, record, policy);
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    write.mockRejectedValueOnce(new Error("locked")).mockRejectedValueOnce(new Error("locked"));
+    const close = () => canCloseTemporaryStudioDraft(models, connections, () => true, confirm);
+    expect(await close()).toBe(false);
+    expect(await close()).toBe(true);
+    expect(hasTemporaryStudioModels(models, connections)).toBe(true);
+    write.mockResolvedValueOnce([record]);
+    expect(await close()).toBe(true);
+    expect(hasTemporaryStudioModels(models, connections)).toBe(false);
+    expect(confirm).toHaveBeenCalledTimes(2);
+  });
+
+  it("기다리는 사이 교체된 편집기에는 닫기 요청을 전파하지 않는다", async () => {
+    const { record, attachment, models, connections } = await source();
+    rememberSessionModelSource(attachment, record, policy);
+    const confirm = vi.fn();
+    write.mockRejectedValueOnce(new Error("locked"));
+    let active = true;
+    const result = canCloseTemporaryStudioDraft(models, connections, () => active, confirm);
+    active = false;
+    expect(await result).toBe(false);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(await canCloseTemporaryStudioDraft(models, connections, () => true, () => {
+      throw new Error("차단됨");
+    })).toBe(false);
+  });
+
+  it("분류를 바꾼 뒤 원본 저장이 실패해도 연결이 남고 성공하면 새 저장 ID로 중복 기록하지 않는다", async () => {
+    const { record, attachment, models, connections } = await source();
+    rememberSessionModelSource(attachment, record, policy);
+    connections.set(record.id, retainSessionModelSource(attachment, { ...attachment, metricPolicy: "authored-metres" }));
+    expect(hasTemporaryStudioModels(models, connections)).toBe(true);
+    write.mockRejectedValueOnce(new Error("storage busy")).mockResolvedValueOnce([{ ...record, id: "durable" }]);
+    expect(await persistTemporaryStudioModels(models, connections)).toBe(false);
+    expect(hasTemporaryStudioModels(models, connections)).toBe(true);
+    expect(await persistTemporaryStudioModels(models, connections)).toBe(true);
+    expect(hasTemporaryStudioModels(models, connections)).toBe(false);
+    expect(await persistTemporaryStudioModels(models, connections)).toBe(true);
+    expect(write).toHaveBeenCalledTimes(2);
+    const [batch, options] = write.mock.calls[1]!;
+    expect(options).toMatchObject({ ...policy, executionBackend: "worker" });
+    expect(batch).toHaveLength(1);
+    expect(batch[0]).toMatchObject({
+      expectedSha256: record.contentHash, rights: record.rights,
+      file: { size: record.byteSize, type: record.mime },
+      ingress: { kind: "user-file", modelFileExport: "allowed" },
+    });
+    expect(readSessionModelSource(connections.get(record.id)!, record.id)).toBe(record);
+  });
+
+  it("사라진 모델·중단한 요청은 건너뛰고 다른 원본을 돌려주면 저장 성공으로 처리하지 않는다", async () => {
+    const { record, attachment, models, connections } = await source();
+    rememberSessionModelSource(attachment, record, policy);
+    expect(await persistTemporaryStudioModels([], connections)).toBe(true);
+    expect(await persistTemporaryStudioModels(models, connections, AbortSignal.abort())).toBe(false);
+    expect(write).not.toHaveBeenCalled();
+    write.mockResolvedValueOnce([{ ...record, contentHash: "sha256:incorrect" }]);
+    expect(await persistTemporaryStudioModels(models, connections)).toBe(false);
+    expect(hasTemporaryStudioModels(models, connections)).toBe(true);
+  });
+});

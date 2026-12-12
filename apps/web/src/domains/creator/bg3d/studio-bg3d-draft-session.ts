@@ -9,6 +9,8 @@ import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime
 import type { BgCustomModelInstance } from "../studio-background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 
+import { hasTemporaryStudioModels } from "./studio-bg3d-session-model-storage";
+
 export const MAX_STUDIO_BG3D_UNAPPLIED_DRAFT_ENTRIES = 16;
 
 export interface StudioBg3dUnappliedDraftEntry {
@@ -139,6 +141,8 @@ export interface StudioBg3dUnappliedDraftHostSnapshot {
   readonly customModels?: readonly BgCustomModelInstance[];
   readonly lineArtPreview?: boolean;
   readonly isRestoringScene?: boolean;
+  readonly sceneRestoreAbortRef?: { readonly current: AbortController | null };
+  readonly sceneRecoveryError?: string | null;
   readonly modelRenderer?: unknown;
   readonly sceneBaseDocument?: StudioBg3dSceneDocument;
   readonly viewportApiRef?: { readonly current: Pick<BgViewportApi, "readView"> | null };
@@ -147,25 +151,20 @@ export interface StudioBg3dUnappliedDraftHostSnapshot {
   };
 }
 
-/**
- * Saves or clears the unapplied `"insert"` draft when the artist returns to 2D without applying.
- * If the renderer never finished starting/hydrating (`modelRenderer == null || isRestoringScene`),
- * an empty runtime array must NOT wipe an already-saved draft for the same scope.
- */
+/** 복원이 끝나기 전이나 일부 원본만 읽은 상태에서는 기존 초안을 지우거나 덮어쓰지 않는다. */
 export function persistStudioBg3dUnappliedDraftFromHost(
   host: StudioBg3dUnappliedDraftHostSnapshot,
-): void {
-  if (!host.unappliedDraftEligible) return;
+): "skipped" | "saved" | "blocked" {
+  if (!host.unappliedDraftEligible || host.modelRenderer == null || host.isRestoringScene
+    || host.sceneRestoreAbortRef?.current || host.sceneRecoveryError) return "skipped";
   const scopeKey = normalizeDraftScopeKey(host.sharedStageSessionScopeKey);
-  if (!scopeKey || !host.sceneBaseDocument) return;
-  const primitives = host.primitives ?? [];
-  const customModels = host.customModels ?? [];
+  const { primitives, customModels } = host;
+  if (!scopeKey || !host.sceneBaseDocument || !primitives || !customModels) return "skipped";
+  if (host.attachmentByStorageModelIdRef && hasTemporaryStudioModels(customModels, host.attachmentByStorageModelIdRef.current)) return "blocked";
   const lineArtPreview = Boolean(host.lineArtPreview);
   if (primitives.length === 0 && customModels.length === 0 && !lineArtPreview) {
-    if (!host.isRestoringScene && host.modelRenderer != null) {
-      clearStudioBg3dUnappliedDraft(scopeKey);
-    }
-    return;
+    clearStudioBg3dUnappliedDraft(scopeKey);
+    return "saved";
   }
   const currentView = host.viewportApiRef?.current?.readView() ?? host.sceneBaseDocument.camera;
   const adapted = tryAdaptStudioBg3dRuntimeToDocument({
@@ -177,9 +176,31 @@ export function persistStudioBg3dUnappliedDraftFromHost(
       camera: currentView,
     },
   });
-  if (!adapted.ok) return;
-  saveStudioBg3dUnappliedDraft(scopeKey, {
+  if (!adapted.ok) return "blocked";
+  // 변환 성공 시에도 원본 연결을 잃은 모델이나 중복 도형이 결과에서 빠질 수 있다.
+  const { counts, diagnostics, omittedDiagnosticCount } = adapted.value;
+  // 최초 작업의 설정만 기본값으로 복구됐다면 도형과 모델은 살린다. 정상 초안은 덮어쓰지 않는다.
+  const recoveredSettings = diagnostics.length && !readStudioBg3dUnappliedDraft(scopeKey)
+    && diagnostics.every(diagnostic => diagnostic.code === "invalid-base-document");
+  if ((diagnostics.length && !recoveredSettings) || omittedDiagnosticCount || counts.droppedPrimitives || counts.droppedCustomModels
+    || counts.emittedPrimitives !== primitives.length || counts.emittedCustomModels !== customModels.length) return "blocked";
+  const saved = saveStudioBg3dUnappliedDraft(scopeKey, {
     document: adapted.value.document,
     lineArtPreview,
   });
+  return saved ? "saved" : "blocked";
+}
+
+/** 원본 누락으로 기록하지 못한 장면은 사용자가 확인한 경우에만 닫는다. */
+export function canDismissStudioBg3dDraft(
+  host: StudioBg3dUnappliedDraftHostSnapshot,
+  confirmDiscard: (message: string) => boolean,
+): boolean {
+  if (persistStudioBg3dUnappliedDraftFromHost(host) !== "blocked") return true;
+  try {
+    return confirmDiscard("일부 원본을 찾지 못해 장면을 저장하지 못했어요. 마지막으로 저장한 상태만 남기고 닫을까요?");
+  } catch {
+    // 확인 창이 제한된 환경에서는 작업을 보존한다.
+    return false;
+  }
 }

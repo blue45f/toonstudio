@@ -1,5 +1,6 @@
 /* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import { readUneditedStudioStageView, type StudioStageImportCameraContext, type StudioStageImportSession } from "./studio-bg3d-stage-import";
 import { useStudioBg3dOutputScope } from "./useStudioBg3dOutputScope";
 import { useStudioBg3dObjectClipboard } from "./useStudioBg3dObjectClipboard";
 import { canUseStudioBg3dClipboardPointerTools } from "./studio-bg3d-object-clipboard-availability";
@@ -20,6 +21,7 @@ import { useStudioBg3dModelFacingEditor } from "./useStudioBg3dModelFacingEditor
 import { useStudioBg3dMissingTextureHost } from "./studio-bg3d-missing-texture-host";
 import { useStudioBg3dResourceRecoveryHost } from "./studio-bg3d-resource-recovery-host";
 import { useStudioBg3dRecoveryQuality } from "./useStudioBg3dRecoveryQuality";
+import { useStudioBg3dCameraFrameLock } from "./useStudioBg3dCameraFrameLock";
 import { useStudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation";
 import { useStudioBg3dDollyZoom } from "./useStudioBg3dDollyZoom";
 import { useStudioBg3dShotThumbnails } from "./useStudioBg3dShotThumbnails";
@@ -84,6 +86,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   const h = useStudioBg3dEditorState(effectiveEditorProps);
   const resourceRecoveryHost = Object.assign(h, {
     recoveryQuality: useStudioBg3dRecoveryQuality(currentDraftOpenKey),
+    ...useStudioBg3dCameraFrameLock(currentDraftOpenKey),
   });
   h.unappliedDraftEligible = unappliedDraftEligible;
   const appliedDraftPreviewKeyRef = R.useRef<string | null>(null);
@@ -134,7 +137,35 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     onCancel: () => h.cancelCustomModelPlacement("3D 배치를 취소했어요."), onRotate: h.rotateCustomModelPlacement, onScale: h.scaleCustomModelPlacement,
     readPlacement: () => h.placementSessionRef.current.phase === "preview" ? h.placementSessionRef.current.placement : null,
     excludedNodeIds: smartPlacement.controller.excludedNodeIds };
+  const stageCamera: StudioStageImportCameraContext = {
+    readHistoryCamera: () => h.historyCommandTimelineRef.current?.readState().document.camera,
+    viewportApiRef: h.viewportApiRef,
+    pendingInitialCameraRef: h.pendingInitialCameraRef,
+    isFresh: () => h.operation === "insert" && !h.initialScene && !h.initialDataUrl
+      && !h.sharedCharacters?.length && !h.sharedCharacterCaptureElementIds?.length && !h.canUndo,
+  };
+  // 일반 가져오기가 시작되기 전의 다운로드도 원고 교체·닫기·새 요청과 함께 취소한다.
+  const stageDownloadRef = R.useRef<AbortController | null>(null);
+  R.useLayoutEffect(() => () => {
+    stageDownloadRef.current?.abort();
+    stageDownloadRef.current = null;
+  }, [currentDraftOpenKey, props.cutDocumentKey, props.cutWorkId, effectiveEditorProps.initialScene, props.initialDataUrl]);
+  h.beginStageImport = (): StudioStageImportSession | null => {
+    const session = h.modalAssetSessionRef.current;
+    if (!session || !h.open || h.isRestoringScene || !h.isModalAssetSessionCurrent(session)) return null;
+    stageDownloadRef.current?.abort();
+    const controller = new AbortController();
+    stageDownloadRef.current = controller;
+    return {
+      signal: controller.signal,
+      isCurrent: () => !controller.signal.aborted && h.open && !h.isRestoringScene
+        && h.modalAssetSessionRef.current === session && h.isModalAssetSessionCurrent(session),
+      allowInitialCamera: Boolean(readUneditedStudioStageView(stageCamera, h.physicsRuntimeSourceRef.current)),
+    };
+  };
   const actions = createStudioBg3dModelImportActions({
+    stageCamera,
+    historyRef: h.historyRef,
     attachmentByStorageModelIdRef: h.attachmentByStorageModelIdRef,
     canAdmitSceneNodes: h.canAdmitSceneNodes,
     cancelCustomModelPlacement: h.cancelCustomModelPlacement,
@@ -312,7 +343,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   });
   h.dollyZoom = useStudioBg3dDollyZoom({
     open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", revision: h.canonicalRevision, document: h.sceneBaseDocument,
-    blocked: Boolean(h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming
+    blocked: Boolean(h.cameraFrameLocked || h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming
       || h.placementActive || h.measurementActive || h.sectionAuthoring.active || h.objectClipboard.busy || h.objectClipboard.preview || h.missingTextures.busy
       || h.effectiveIsQuadView || h.immersiveSceneActive || h.isUploadingModel || glbTexturePaint.paintActive || primitiveTexturePaint.paintActive || h.materialEditor.mode !== "none"),
     sourceRef: h.physicsRuntimeSourceRef, sessionRef: h.modalAssetSessionRef, viewportRef: h.viewportApiRef, captureRef: h.captureRef,
@@ -327,6 +358,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     readCanonical: h.readCurrentCanonicalSceneForShot, commit: h.commitCameraLensView,
   });
   h.cameraNavigation = useStudioBg3dCameraNavigation({
+    frameLocked: h.cameraFrameLocked,
     open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", quadView: Boolean(h.effectiveIsQuadView), immersive: Boolean(h.immersiveSceneActive),
     isBlocked: () => Boolean(h.dollyZoom?.isActive() || h.sceneRestoreAbortRef.current || h.modelImportAbortRef.current
       || h.cameraLensGestureBeforeViewRef.current || h.destructiveMutationGuardRef.current.blocksClose

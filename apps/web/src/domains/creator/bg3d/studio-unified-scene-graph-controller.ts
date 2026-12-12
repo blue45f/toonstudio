@@ -2,6 +2,8 @@
  * 통합 3D 씬 그래프 컨트롤러: 캐릭터 · 3D 배경 · Meshy 소품 24종을 단일 공간 트리로 관리하고
  * 바닥 착지(Y=0) · 나란히 정렬 · 마주 보기 · 겹침 분리 · 카메라 프레이밍 · 소켓 부착을 수행한다.
  */
+import { createStageModelResolver } from "./studio-stage-model-identity";
+import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
 import {
   addActorToEnsembleStage,
   attachPropToActorJoint,
@@ -23,6 +25,7 @@ export interface UnifiedSceneGraphNode {
   readonly id: string; readonly parentId: string | null; readonly kind: UnifiedSceneNodeKind; readonly label: string;
   readonly sourceType: "virtual" | "primitive" | "customModel" | "sharedCharacter";
   readonly position: Vec3; readonly rotationY: number; readonly scale: Vec3; readonly halfExtents: Vec3;
+  readonly locked?: boolean; readonly visible?: boolean;
   readonly meshyAssetId?: string; readonly socketBinding?: UnifiedSceneSocketBinding; readonly childIds: readonly string[];
 }
 export interface UnifiedSceneGraphTree {
@@ -33,15 +36,33 @@ export interface UnifiedSceneGraphTree {
 export interface UnifiedSceneLayoutPatch { readonly nodeId: string; readonly sourceType: "customModel" | "sharedCharacter"; readonly position: Vec3; readonly rotationY?: number; }
 export interface UnifiedSceneLayoutResult {
   readonly ok: boolean; readonly action: UnifiedSceneLayoutAction; readonly patches: readonly UnifiedSceneLayoutPatch[];
-  readonly cameraFit?: { readonly target: Vec3; readonly position: Vec3; readonly fovDegrees: number; readonly cameraPresetId: "front" | "threeQuarter" };
+  readonly cameraFit?: { readonly target: Vec3; readonly position: Vec3; readonly fovDegrees: number; readonly orthoHalfHeight: number; readonly cameraPresetId: "front" | "threeQuarter" };
   readonly lighting?: ResolvedEnsembleComicLighting; readonly overlapCountAfter: number; readonly summaryKo: string; readonly summaryEn: string;
 }
 
 const r3 = (v: number): number => Math.round((Number.isFinite(v) ? v : 0) * 1000) / 1000;
-const CHAR_RE = /루미|에리카|로버트|시온|로즈|오리온|인형|포즈|캐릭터|vrm|pose|character|avatar/iu;
-const ENV_RE = /tripo-stage-|room|교실|카페|안뜰|편의점|지하철|사무실|배경|바닥|벽/iu;
-const findMeshy = (modelId?: string, name?: string) =>
-  STUDIO_STAGE_MESHY_PROP_PACK.find((e) => e.id === modelId || (name ? name.includes(e.labelKo) || name.includes(e.labelEn) : false));
+const propCatalog = new Map(STUDIO_STAGE_MESHY_PROP_PACK.map((entry) => [entry.id, entry]));
+
+function validPosition(value: Vec3) {
+  return Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
+}
+
+function editingBlocked(host: StudioUnifiedStageHostLike) {
+  return !isStudioBg3dSceneEditReady({
+    open: host.open ?? true,
+    modelRenderer: "modelRenderer" in host ? host.modelRenderer : true,
+    isRestoringScene: host.isRestoringScene ?? false,
+    dollyZoom: host.dollyZoom,
+  }) || !!(host.isCapturing || host.captureInFlightRef?.current || host.isBatchRenderingShots
+    || host.physicsInteractionLocked || host.isTransforming || host.isUploadingModel
+    || host.applyingTemplateId || host.deletingModelId);
+}
+
+function compatibleSlot(expected?: StudioStagePropSocketSlot, requested?: StudioStagePropSocketSlot) {
+  if (!expected || expected === "deskSurface" || expected === "floorSnap") return false;
+  return requested === expected || (expected === "leftHand" || expected === "rightHand")
+    && (requested === "leftHand" || requested === "rightHand");
+}
 
 function extentsFor(kind: UnifiedSceneNodeKind, scale: Vec3, slot?: StudioStagePropSocketSlot): Vec3 {
   if (kind === "character") return [r3(0.24 * scale[0]), r3(0.85 * scale[1]), r3(0.18 * scale[2])];
@@ -71,10 +92,10 @@ function countOverlaps(nodes: Readonly<Record<string, UnifiedSceneGraphNode>>, i
   let count = 0;
   for (let i = 0; i < ids.length; i += 1) {
     const a = nodes[ids[i]!];
-    if (!a || a.socketBinding) continue;
+    if (!a || a.socketBinding || a.visible === false) continue;
     for (let j = i + 1; j < ids.length; j += 1) {
       const b = nodes[ids[j]!];
-      if (b && !b.socketBinding && aabbOverlap(a, b)) count += 1;
+      if (b && b.visible !== false && !b.socketBinding && aabbOverlap(a, b)) count += 1;
     }
   }
   return count;
@@ -82,197 +103,358 @@ function countOverlaps(nodes: Readonly<Record<string, UnifiedSceneGraphNode>>, i
 
 /** 현재 3D 스테이지 호스트 상태를 단일 통합 씬 그래프 트리로 투영한다. */
 export function buildUnifiedSceneGraphTree(host: StudioUnifiedStageHostLike, socketBindings: Readonly<Record<string, UnifiedSceneSocketBinding>> = {}): UnifiedSceneGraphTree {
-  const nodes: Record<string, UnifiedSceneGraphNode> = {};
+  const nodes: Record<string, UnifiedSceneGraphNode> = Object.create(null);
   const [environmentIds, characterIds, propIds] = [[] as string[], [] as string[], [] as string[]];
+  const models = host.getCustomModels?.() ?? host.physicsRuntimeSourceRef?.current?.customModels ?? host.customModels ?? [];
+  const shared = host.sharedCharacters ?? [];
+  const resolve = createStageModelResolver(host);
+  const used = new Set(["group:characters", "group:props", "group:environments", "stage-root"]);
+  const invalid = new Set<string>();
   for (const prim of host.primitives ?? []) {
     const id = `prim:${prim.id}`;
+    used.add(id);
     environmentIds.push(id);
-    nodes[id] = { id, parentId: "group:environments", kind: "environment", label: prim.name || "배경 도형", sourceType: "primitive", position: [0, 0, 0], rotationY: 0, scale: [1, 1, 1], halfExtents: [0.5, 0.5, 0.5], childIds: [] };
+    nodes[id] = { id, parentId: "group:environments", kind: "environment", label: prim.name || "배경 도형", sourceType: "primitive", position: [0, 0, 0], rotationY: 0, scale: [1, 1, 1], halfExtents: [0.5, 0.5, 0.5], locked: true, childIds: [] };
   }
-  for (const model of host.customModels ?? []) {
-    const cls = model.modelId ? host.genericModelClassifications?.get(model.modelId) : undefined;
-    const meshy = findMeshy(model.modelId, model.name);
-    const isChar = cls === "character" || cls === "creature" || (!meshy && CHAR_RE.test(model.name ?? ""));
-    const kind: UnifiedSceneNodeKind = isChar ? "character" : !meshy && ENV_RE.test(`${model.modelId ?? ""} ${model.name ?? ""}`) ? "environment" : "prop";
-    const scale: Vec3 = model.scale ?? [1, 1, 1];
-    const binding = socketBindings[model.id];
-    const groupId = kind === "character" ? "group:characters" : kind === "environment" ? "group:environments" : "group:props";
+  // 같은 인스턴스 ID가 원고와 장면 양쪽에 있으면 어느 쪽도 다른 쪽으로 바꿔치기하지 않는다.
+  for (const id of [...models.map((model) => model.id), ...shared.map((character) => character.elementId)]) {
+    if (!id?.trim() || id !== id.trim() || used.has(id) || Object.hasOwn(Object.prototype, id)) invalid.add(id);
+    used.add(id);
+  }
+  for (const model of models) {
+    if (invalid.has(model.id)) continue;
+    const { kind, locked, meshyAssetId } = resolve(model);
+    const meshy = meshyAssetId ? propCatalog.get(meshyAssetId) : undefined;
+    const scale = model.scale ?? [1, 1, 1];
+    const position = model.position ?? [0, 0, 0];
+    const rotationY = model.rotation?.[1] ?? 0;
+    if (!validPosition(position) || !validPosition(scale) || scale.some((value) => value <= 0) || !Number.isFinite(rotationY)) continue;
+    const parentId = kind === "character" ? "group:characters" : kind === "environment" ? "group:environments" : "group:props";
     (kind === "character" ? characterIds : kind === "environment" ? environmentIds : propIds).push(model.id);
-    nodes[model.id] = { id: model.id, parentId: binding ? binding.actorId : groupId, kind, label: model.name || meshy?.labelKo || "3D 모델", sourceType: "customModel", position: model.position ?? [0, 0, 0], rotationY: model.rotation?.[1] ?? 0, scale, halfExtents: extentsFor(kind, scale, meshy?.socketBinding?.slot), meshyAssetId: meshy?.id, socketBinding: binding, childIds: [] };
+    nodes[model.id] = {
+      id: model.id, parentId, kind, label: model.name || meshy?.labelKo || "3D 모델", sourceType: "customModel",
+      position, rotationY, scale, locked, visible: model.visible !== false,
+      halfExtents: extentsFor(kind, scale, meshy?.socketBinding?.slot), meshyAssetId, childIds: [],
+    };
   }
-  for (const sc of host.sharedCharacters ?? []) {
-    characterIds.push(sc.elementId);
-    const pos = sc.stageTransform?.position ?? [0, 0, 0];
-    const yaw = sc.stageTransform?.rotationY ?? 0;
-    nodes[sc.elementId] = { id: sc.elementId, parentId: "group:characters", kind: "character", label: sc.label || "캐릭터", sourceType: "sharedCharacter", position: pos, rotationY: yaw, scale: [1, 1, 1], halfExtents: [0.24, 0.85, 0.18], childIds: [] };
+  for (const sc of shared) {
+    const id = sc.elementId;
+    if (invalid.has(id) || !sc.stageTransform || !validPosition(sc.stageTransform.position)
+      || !Number.isFinite(sc.stageTransform.rotationY)) continue;
+    const status = host.sharedCharacterStatuses?.[sc.runtimeKey] ?? host.sharedCharacterStatuses?.[id];
+    const locked = !!(sc.locked || host.frozenCut || host.sharedStageUpdateBlockedReason
+      || status && status !== "ready" || !sc.runtimeKey || !sc.placementHash);
+    characterIds.push(id);
+    nodes[id] = {
+      id, parentId: "group:characters", kind: "character", label: sc.label || "캐릭터", sourceType: "sharedCharacter",
+      ...sc.stageTransform, scale: [1, 1, 1], halfExtents: [0.24, 0.85, 0.18], locked, childIds: [],
+    };
   }
-  for (const node of Object.values(nodes)) {
-    const parent = node.parentId ? nodes[node.parentId] : undefined;
-    if (parent) nodes[parent.id] = { ...parent, childIds: [...parent.childIds, node.id] };
+  // 다시 연 장면의 누락된 인물·교체된 소품에 이전 연결이 남지 않도록 양 끝을 확인한다.
+  for (const id of propIds) {
+    const prop = nodes[id];
+    const binding = socketBindings[id];
+    if (!prop?.meshyAssetId || !binding || binding.meshyPropId !== prop.meshyAssetId) continue;
+    const actor = nodes[binding.actorId];
+    const socket = propCatalog.get(prop.meshyAssetId)?.socketBinding;
+    if (actor?.kind !== "character" || !socket || !compatibleSlot(socket.slot, binding.socketSlot)
+      || !validPosition(binding.localOffsetMeters)
+      || socket.localOffsetMeters.some((offset, index) => offset !== binding.localOffsetMeters[index])) continue;
+    nodes[id] = { ...prop, parentId: actor.id, socketBinding: binding };
+    nodes[actor.id] = { ...actor, childIds: [...actor.childIds, id] };
   }
   const makeGroup = (id: string, label: string, childIds: readonly string[]): UnifiedSceneGraphNode => ({ id, parentId: "stage-root", kind: "group", label, sourceType: "virtual", position: [0, 0, 0], rotationY: 0, scale: [1, 1, 1], halfExtents: [0, 0, 0], childIds });
   nodes["group:environments"] = makeGroup("group:environments", "3D 배경", environmentIds);
   nodes["group:characters"] = makeGroup("group:characters", "캐릭터", characterIds);
-  nodes["group:props"] = makeGroup("group:props", "소품(24종)", propIds.filter((id) => !nodes[id]?.socketBinding));
+  nodes["group:props"] = makeGroup("group:props", "소품", propIds.filter((id) => !nodes[id]?.socketBinding));
   nodes["stage-root"] = { id: "stage-root", parentId: null, kind: "root", label: "통합 3D 스테이지", sourceType: "virtual", position: [0, 0, 0], rotationY: 0, scale: [1, 1, 1], halfExtents: [0, 0, 0], childIds: ["group:environments", "group:characters", "group:props"] };
   return { rootId: "stage-root", nodes, environmentIds, characterIds, propIds, meshyPropCatalogCount: STUDIO_STAGE_MESHY_PROP_PACK.length, overlapCount: countOverlaps(nodes, [...characterIds, ...propIds]) };
 }
 
-function buildEnsembleSync(tree: UnifiedSceneGraphTree, nextActors: ReadonlyMap<string, { readonly pos: Vec3; readonly yaw: number }>) {
+interface ActorPlacement { readonly pos: Vec3; readonly yaw: number }
+
+function actorPose(actor: UnifiedSceneGraphNode, next?: ActorPlacement) {
+  return {
+    id: actor.id, labelKo: actor.label, rootPosition: next?.pos ?? actor.position,
+    yawRad: next?.yaw ?? actor.rotationY, heightM: r3(actor.halfExtents[1] * 2), jointWorldOffsets: {},
+  };
+}
+
+/** 개별 캐릭터의 연결은 조명 미리보기 인원 제한과 무관하게 계산한다. */
+function attachedPosition(
+  actor: UnifiedSceneGraphNode, prop: UnifiedSceneGraphNode, binding: UnifiedSceneSocketBinding, next?: ActorPlacement,
+): Vec3 | null {
+  const added = addActorToEnsembleStage(createEmptyEnsembleStage(), actorPose(actor, next));
+  if (!added.ok) return null;
+  const stage = attachPropToActorJoint(added.stage, {
+    propId: prop.id, actorId: actor.id, labelKo: prop.label, jointSlot: toEnsembleSlot(binding.socketSlot),
+    localOffsetM: binding.localOffsetMeters, propCategory: toPropCategory(binding.meshyPropId ?? prop.id),
+  });
+  const pos = evaluateEnsemblePropTransforms(stage)[0]?.worldPosition;
+  return pos && validPosition(pos) ? [r3(pos[0]), r3(pos[1]), r3(pos[2])] : null;
+}
+
+function buildEnsembleSync(tree: UnifiedSceneGraphTree, nextActors: ReadonlyMap<string, ActorPlacement>) {
   let stage = createEmptyEnsembleStage("drama-soft");
-  for (const actorId of tree.characterIds) {
-    const n = tree.nodes[actorId];
-    if (!n) continue;
-    const next = nextActors.get(actorId);
-    const added = addActorToEnsembleStage(stage, { id: actorId, labelKo: n.label, rootPosition: next?.pos ?? n.position, yawRad: next?.yaw ?? n.rotationY, heightM: r3(n.halfExtents[1] * 2), jointWorldOffsets: {} });
-    if (added.ok) stage = added.stage;
-  }
-  for (const propId of tree.propIds) {
-    const prop = tree.nodes[propId];
-    const binding = prop?.socketBinding;
-    if (prop && binding) stage = attachPropToActorJoint(stage, { propId, labelKo: prop.label, actorId: binding.actorId, jointSlot: toEnsembleSlot(binding.socketSlot), localOffsetM: binding.localOffsetMeters, propCategory: toPropCategory(binding.meshyPropId ?? propId) });
-  }
   const patches: UnifiedSceneLayoutPatch[] = [];
-  for (const [actorId, tr] of nextActors.entries()) {
-    const n = tree.nodes[actorId];
-    if (n && (n.sourceType === "customModel" || n.sourceType === "sharedCharacter")) patches.push({ nodeId: actorId, sourceType: n.sourceType, position: tr.pos, rotationY: tr.yaw });
-  }
-  for (const p of evaluateEnsemblePropTransforms(stage)) {
-    const n = tree.nodes[p.propId];
-    if (n?.sourceType === "customModel") patches.push({ nodeId: p.propId, sourceType: "customModel", position: [r3(p.worldPosition[0]), r3(p.worldPosition[1]), r3(p.worldPosition[2])], rotationY: r3(p.yawRad) });
+  for (const actorId of tree.characterIds) {
+    const actor = tree.nodes[actorId];
+    if (!actor || actor.visible === false) continue;
+    const next = nextActors.get(actorId);
+    const added = addActorToEnsembleStage(stage, actorPose(actor, next));
+    if (added.ok) stage = added.stage;
+    if (actor.locked || !next || (actor.sourceType !== "customModel" && actor.sourceType !== "sharedCharacter")) continue;
+    patches.push({ nodeId: actorId, sourceType: actor.sourceType, position: next.pos, rotationY: next.yaw });
+    for (const id of actor.childIds) {
+      const prop = tree.nodes[id];
+      if (!prop?.socketBinding || prop.locked || prop.sourceType !== "customModel") continue;
+      const position = attachedPosition(actor, prop, prop.socketBinding, next);
+      if (position) patches.push({ nodeId: id, sourceType: "customModel", position, rotationY: next.yaw });
+    }
   }
   return { patches, lighting: buildEnsembleComicLighting(stage) };
 }
 
-function applyModelPos(host: StudioUnifiedStageHostLike, id: string, pos: Vec3, yaw?: number) {
-  if (typeof host.updateCustomModelTransform !== "function") return;
-  host.updateCustomModelTransform(id, "position", 0, pos[0]);
-  host.updateCustomModelTransform(id, "position", 1, pos[1]);
-  host.updateCustomModelTransform(id, "position", 2, pos[2]);
-  if (yaw !== undefined) host.updateCustomModelTransform(id, "rotation", 1, yaw);
+function applyModelPos(host: StudioUnifiedStageHostLike, id: string, pos: Vec3, yaw?: number): boolean {
+  const update = host.updateCustomModelTransform;
+  if (!update) return false;
+  for (const axis of [0, 1, 2] as const) {
+    const accepted: unknown = update(id, "position", axis, pos[axis]);
+    if (accepted === false) return false;
+  }
+  const rotated: unknown = yaw === undefined || update(id, "rotation", 1, yaw);
+  return rotated !== false;
 }
 
-function planBoundingSeparation(tree: UnifiedSceneGraphTree, movableIds: readonly string[]): UnifiedSceneLayoutResult {
-  const work: Record<string, UnifiedSceneGraphNode> = { ...tree.nodes };
-  const freeIds = movableIds.filter((id) => !work[id]?.socketBinding);
+function projectedOverlaps(tree: UnifiedSceneGraphTree, patches: readonly UnifiedSceneLayoutPatch[]) {
+  const nodes = { ...tree.nodes };
+  for (const patch of patches) {
+    const before = nodes[patch.nodeId];
+    if (before) nodes[patch.nodeId] = { ...before, position: patch.position };
+  }
+  return countOverlaps(nodes, [...tree.characterIds, ...tree.propIds]);
+}
+
+function noLayout(tree: UnifiedSceneGraphTree, action: UnifiedSceneLayoutAction, summaryKo: string, summaryEn: string): UnifiedSceneLayoutResult {
+  return { ok: false, action, patches: [], overlapCountAfter: tree.overlapCount, summaryKo, summaryEn };
+}
+
+function planBoundingSeparation(tree: UnifiedSceneGraphTree, visibleIds: readonly string[]): UnifiedSceneLayoutResult {
+  const work = { ...tree.nodes };
+  const freeIds = visibleIds.filter((id) => !work[id]?.socketBinding);
+  function shift(node: UnifiedSceneGraphNode, axis: 0 | 2, offset: number) {
+    if (node.locked) return;
+    const position: [number, number, number] = [...node.position];
+    position[axis] = r3(position[axis] + offset);
+    work[node.id] = { ...node, position };
+  }
   for (let iter = 0; iter < 24; iter += 1) {
     let moved = false;
     for (let i = 0; i < freeIds.length; i += 1) {
       for (let j = i + 1; j < freeIds.length; j += 1) {
         const [a, b] = [work[freeIds[i]!]!, work[freeIds[j]!]!];
+        if (a.locked && b.locked) continue;
         const hit = aabbOverlap(a, b);
         if (!hit) continue;
         moved = true;
-        const sepX = hit.x <= hit.z;
-        const dir = (sepX ? b.position[0] >= a.position[0] : b.position[2] >= a.position[2]) ? 1 : -1;
-        const shift = ((sepX ? hit.x : hit.z) + 0.08) * 0.5;
-        work[a.id] = { ...a, position: sepX ? [r3(a.position[0] - dir * shift), 0, a.position[2]] : [a.position[0], 0, r3(a.position[2] - dir * shift)] };
-        work[b.id] = { ...b, position: sepX ? [r3(b.position[0] + dir * shift), 0, b.position[2]] : [b.position[0], 0, r3(b.position[2] + dir * shift)] };
+        const axis = hit.x <= hit.z ? 0 : 2;
+        const delta = b.position[axis] - a.position[axis];
+        const distance = a.halfExtents[axis] + b.halfExtents[axis] + 0.08 - Math.abs(delta);
+        const offset = (delta >= 0 ? distance : -distance) / (a.locked || b.locked ? 1 : 2);
+        shift(a, axis, -offset);
+        shift(b, axis, offset);
       }
     }
     if (!moved) break;
   }
-  const actorMap = new Map<string, { readonly pos: Vec3; readonly yaw: number }>();
-  for (const id of tree.characterIds) { const n = work[id]; if (n) actorMap.set(id, { pos: n.position, yaw: n.rotationY }); }
+  const actorMap = new Map<string, ActorPlacement>();
+  const propPatches: UnifiedSceneLayoutPatch[] = [];
+  for (const id of freeIds) {
+    const node = work[id];
+    if (!node || node.locked || node === tree.nodes[id]) continue;
+    if (node.kind === "character") actorMap.set(id, { pos: node.position, yaw: node.rotationY });
+    else propPatches.push({ nodeId: id, sourceType: "customModel", position: node.position });
+  }
   const synced = buildEnsembleSync(tree, actorMap);
-  const propPatches: UnifiedSceneLayoutPatch[] = freeIds.filter((id) => work[id]?.kind === "prop" && work[id]?.sourceType === "customModel").map((id) => ({ nodeId: id, sourceType: "customModel", position: work[id]!.position }));
-  const overlapAfter = countOverlaps(work, freeIds);
-  return { ok: true, action: "bounding-separation", patches: [...synced.patches, ...propPatches], lighting: synced.lighting, overlapCountAfter: overlapAfter, summaryKo: `겹침 충돌을 정리해 남은 겹침 ${overlapAfter}건으로 맞췄어요.`, summaryEn: `Separated overlapping bounds (${overlapAfter} remaining).` };
+  const patches = [...synced.patches, ...propPatches];
+  const overlapCountAfter = projectedOverlaps(tree, patches);
+  if (!patches.length && overlapCountAfter) return noLayout(tree, "bounding-separation",
+    "잠긴 개체끼리 겹쳐 있어요. 한쪽의 잠금을 풀어 주세요.", "Unlock one of the overlapping objects first.");
+  return {
+    ok: true, action: "bounding-separation", patches, lighting: synced.lighting, overlapCountAfter,
+    summaryKo: `겹침을 정리했어요. 남은 겹침은 ${overlapCountAfter}건이에요.`,
+    summaryEn: `Separated overlapping bounds (${overlapCountAfter} remaining).`,
+  };
 }
 
-/** 통합 3D 씬 그래프의 5가지 원클릭 공간 배치·프레이밍 연산을 계획한다. */
-export function planUnifiedSceneLayoutAction(tree: UnifiedSceneGraphTree, action: UnifiedSceneLayoutAction, options: { readonly spacingMeters?: number; readonly dialogueDistanceMeters?: number; readonly currentFovDeg?: number } = {}): UnifiedSceneLayoutResult {
-  const actorMap = new Map<string, { readonly pos: Vec3; readonly yaw: number }>();
-  const movableIds = [...tree.characterIds, ...tree.propIds];
-  if (action === "ground-floor") {
-    const merged = new Map<string, UnifiedSceneLayoutPatch>();
-    for (const id of movableIds) {
-      const n = tree.nodes[id];
-      if (!n || n.socketBinding || (n.sourceType !== "customModel" && n.sourceType !== "sharedCharacter")) continue;
-      const pos: Vec3 = [r3(n.position[0]), 0, r3(n.position[2])];
-      merged.set(id, { nodeId: id, sourceType: n.sourceType, position: pos });
-      if (n.kind === "character") actorMap.set(id, { pos, yaw: n.rotationY });
-    }
-    const synced = buildEnsembleSync(tree, actorMap);
-    for (const p of synced.patches) merged.set(p.nodeId, p);
-    return { ok: merged.size > 0, action, patches: [...merged.values()], lighting: synced.lighting, overlapCountAfter: tree.overlapCount, summaryKo: `${merged.size}개 노드를 바닥(Y=0)에 착지했어요.`, summaryEn: `Grounded ${merged.size} node(s) to Y=0.` };
+/** 통합 3D 씬 그래프의 공간 배치와 프레이밍을 계획한다. */
+export function planUnifiedSceneLayoutAction(tree: UnifiedSceneGraphTree, action: UnifiedSceneLayoutAction, options: { readonly spacingMeters?: number; readonly dialogueDistanceMeters?: number; readonly currentFovDeg?: number; readonly aspectRatio?: number } = {}): UnifiedSceneLayoutResult {
+  const actorMap = new Map<string, ActorPlacement>();
+  const visibleIds = [...tree.characterIds, ...tree.propIds].filter(id => tree.nodes[id]?.visible !== false);
+  const movable = (id: string) => !tree.nodes[id]?.locked && tree.nodes[id]?.visible !== false;
+  const actorIds = tree.characterIds.filter(movable);
+  const freeProps = tree.propIds.filter((id) => movable(id) && !tree.nodes[id]?.socketBinding);
+  if (action !== "camera-fit" && !actorIds.length && !freeProps.length) {
+    return noLayout(tree, action, "편집할 수 있는 인물이나 소품을 먼저 배치하거나 잠금을 풀어 주세요.",
+      "Place or unlock a visible character or prop first.");
   }
-  if (action === "side-by-side") {
+  if (action === "ground-floor" || action === "side-by-side") {
+    const ground = action === "ground-floor";
     const spacing = Math.max(0.55, options.spacingMeters ?? 0.95);
-    tree.characterIds.forEach((id, i) => actorMap.set(id, { pos: [r3((i - (tree.characterIds.length - 1) / 2) * spacing), 0, 0], yaw: 0 }));
-    const freeProps = tree.propIds.filter((id) => !tree.nodes[id]?.socketBinding);
-    const propPatches: UnifiedSceneLayoutPatch[] = freeProps.map((id, i) => ({ nodeId: id, sourceType: "customModel", position: [r3((i - (freeProps.length - 1) / 2) * 0.8), 0, -0.85], rotationY: 0 }));
+    const arrange = (id: string, i: number, count: number, width: number, z: number): ActorPlacement => {
+      const node = tree.nodes[id]!;
+      return ground ? { pos: [node.position[0], 0, node.position[2]], yaw: node.rotationY }
+        : { pos: [r3((i - (count - 1) / 2) * width), 0, z], yaw: 0 };
+    };
+    actorIds.forEach((id, i) => actorMap.set(id, arrange(id, i, actorIds.length, spacing, 0)));
     const synced = buildEnsembleSync(tree, actorMap);
-    return { ok: synced.patches.length + propPatches.length > 0, action, patches: [...synced.patches, ...propPatches], lighting: synced.lighting, overlapCountAfter: 0, summaryKo: `캐릭터 ${tree.characterIds.length}명과 소품을 나란히 정렬했어요.`, summaryEn: `Aligned ${tree.characterIds.length} character(s) and props side-by-side.` };
+    const patches = [...synced.patches];
+    freeProps.forEach((id, i) => {
+      const { pos, yaw } = arrange(id, i, freeProps.length, 0.8, -0.85);
+      patches.push({ nodeId: id, sourceType: "customModel", position: pos, rotationY: yaw });
+    });
+    const count = actorIds.length + freeProps.length;
+    return {
+      ok: true, action, patches, lighting: synced.lighting, overlapCountAfter: projectedOverlaps(tree, patches),
+      summaryKo: ground ? `${count}개 개체를 바닥에 놓았어요.` : `인물 ${actorIds.length}명과 소품 ${freeProps.length}개를 나란히 정렬했어요.`,
+      summaryEn: ground ? `Grounded ${count} objects.` : `Aligned ${actorIds.length} characters and ${freeProps.length} props.`,
+    };
   }
   if (action === "face-each-other") {
     const dist = Math.max(0.7, Math.min(3.6, options.dialogueDistanceMeters ?? 1.3));
-    const count = tree.characterIds.length;
-    if (count < 2) return { ok: false, action, patches: [], overlapCountAfter: tree.overlapCount, summaryKo: "마주 보게 정렬하려면 캐릭터가 2명 이상 필요해요.", summaryEn: "Place at least 2 characters to align face-to-face." };
+    const count = actorIds.length;
+    if (count < 2) return noLayout(tree, action,
+      "마주 보게 정렬하려면 잠금이 풀린 인물이 2명 이상 필요해요.", "Place at least 2 unlocked characters to align face-to-face.");
     if (count === 2) {
-      actorMap.set(tree.characterIds[0]!, { pos: [r3(-dist / 2), 0, 0], yaw: r3(Math.PI / 2) });
-      actorMap.set(tree.characterIds[1]!, { pos: [r3(dist / 2), 0, 0], yaw: r3(-Math.PI / 2) });
+      actorMap.set(actorIds[0]!, { pos: [r3(-dist / 2), 0, 0], yaw: r3(Math.PI / 2) });
+      actorMap.set(actorIds[1]!, { pos: [r3(dist / 2), 0, 0], yaw: r3(-Math.PI / 2) });
     } else {
       const radius = Math.max(0.9, dist * 0.85);
-      tree.characterIds.forEach((id, i) => {
+      actorIds.forEach((id, i) => {
         const theta = (i / Math.max(1, count - 1)) * Math.PI - Math.PI / 2;
         const [x, z] = [r3(Math.sin(theta) * radius), r3(Math.cos(theta) * radius * 0.65)];
         actorMap.set(id, { pos: [x, 0, z], yaw: r3(Math.atan2(-x, -z)) });
       });
     }
     const synced = buildEnsembleSync(tree, actorMap);
-    return { ok: true, action, patches: synced.patches, lighting: synced.lighting, overlapCountAfter: 0, summaryKo: `${count}명 앙상블을 마주 보기 구도로 배치했어요.`, summaryEn: `Arranged ${count}-actor ensemble face-to-face.` };
+    return {
+      ok: true, action, patches: synced.patches, lighting: synced.lighting, overlapCountAfter: projectedOverlaps(tree, synced.patches),
+      summaryKo: `인물 ${count}명이 마주 보도록 배치했어요.`, summaryEn: `Arranged ${count} characters face-to-face.`,
+    };
   }
-  if (action === "bounding-separation") return planBoundingSeparation(tree, movableIds);
-  const active = movableIds.map((id) => tree.nodes[id]).filter((n): n is UnifiedSceneGraphNode => Boolean(n));
-  const minX = active.length ? Math.min(...active.map((n) => n.position[0] - n.halfExtents[0])) : -0.8;
-  const maxX = active.length ? Math.max(...active.map((n) => n.position[0] + n.halfExtents[0])) : 0.8;
-  const maxY = active.length ? Math.max(...active.map((n) => n.position[1] + n.halfExtents[1] * 2)) : 1.7;
-  const cz = active.length ? active.reduce((s, n) => s + n.position[2], 0) / active.length : 0;
-  const span = Math.max(1.4, maxX - minX, maxY);
+  if (action === "bounding-separation") return planBoundingSeparation(tree, visibleIds);
+  const active = visibleIds.map((id) => tree.nodes[id]).filter((n): n is UnifiedSceneGraphNode => Boolean(n));
+  if (!active.length) return noLayout(tree, action, "화면에 맞출 인물이나 소품이 없어요.", "There are no visible characters or props to frame.");
+  const minX = Math.min(...active.map((n) => n.position[0] - n.halfExtents[0]));
+  const maxX = Math.max(...active.map((n) => n.position[0] + n.halfExtents[0]));
+  const minY = Math.min(...active.map((n) => n.position[1]));
+  const maxY = Math.max(...active.map((n) => n.position[1] + n.halfExtents[1] * 2));
+  const minZ = Math.min(...active.map((n) => n.position[2] - n.halfExtents[2]));
+  const maxZ = Math.max(...active.map((n) => n.position[2] + n.halfExtents[2]));
+  const target: Vec3 = [r3((minX + maxX) / 2), r3((minY + maxY) / 2), r3((minZ + maxZ) / 2)];
+  const aspect = Math.max(0.1, options.aspectRatio ?? 1);
+  const halfHeight = Math.max(0.35, (maxX - minX) / aspect, maxY - minY) * 0.6;
   const fov = Math.max(28, Math.min(54, options.currentFovDeg ?? 42));
-  const dist = r3((span * 0.65) / Math.tan((fov * Math.PI) / 360) + 0.9);
-  return { ok: true, action, patches: [], overlapCountAfter: tree.overlapCount, cameraFit: { target: [r3((minX + maxX) * 0.5), r3(maxY * 0.52), r3(cz)], position: [r3((minX + maxX) * 0.5 + span * 0.2), r3(maxY * 0.62), r3(cz + dist)], fovDegrees: fov, cameraPresetId: active.length >= 2 ? "threeQuarter" : "front" }, summaryKo: `전체 ${active.length}개 노드에 맞춰 카메라 프레임을 계산했어요.`, summaryEn: `Framed camera across ${active.length} active node(s).` };
+  const dist = halfHeight / Math.tan((fov * Math.PI) / 360);
+  return {
+    ok: true, action, patches: [], overlapCountAfter: tree.overlapCount,
+    cameraFit: {
+      target, position: [target[0], target[1], r3(maxZ + dist)],
+      fovDegrees: fov, orthoHalfHeight: r3(halfHeight), cameraPresetId: "front",
+    },
+    summaryKo: `인물과 소품 ${active.length}개에 맞춰 화면을 조정했어요.`,
+    summaryEn: `Framed ${active.length} visible characters and props.`,
+  };
 }
 
-/** 계산된 씬 그래프 배치 패치와 카메라·관절 변경을 호스트에 즉시 적용한다. */
+/** 원고의 배치 권한을 먼저 확인하고 거절되면 그 인물의 소품이나 다른 모델을 이동하지 않는다. */
 export function applyUnifiedSceneLayoutAction(host: StudioUnifiedStageHostLike, action: UnifiedSceneLayoutAction, socketBindings: Readonly<Record<string, UnifiedSceneSocketBinding>> = {}): UnifiedSceneLayoutResult {
   const tree = buildUnifiedSceneGraphTree(host, socketBindings);
-  const fov = typeof host.sceneBaseDocument?.camera?.fovDegrees === "number" ? host.sceneBaseDocument.camera.fovDegrees : 42;
-  const result = planUnifiedSceneLayoutAction(tree, action, { currentFovDeg: fov });
-  const sharedMap = new Map((host.sharedCharacters ?? []).map((sc) => [sc.elementId, sc]));
-  for (const patch of result.patches) {
-    if (patch.sourceType === "customModel") applyModelPos(host, patch.nodeId, patch.position, patch.rotationY);
-    else {
-      const sc = sharedMap.get(patch.nodeId);
-      if (sc) host.commitSharedCharacterTransform?.({ elementId: sc.elementId, expectedRuntimeKey: sc.runtimeKey, expectedPlacementHash: sc.placementHash, transform: { position: patch.position, rotationY: patch.rotationY ?? sc.stageTransform.rotationY } });
+  if (editingBlocked(host)) return noLayout(tree, action, "진행 중인 장면 작업이 끝난 뒤 다시 시도해 주세요.", "Wait for the current scene operation to finish.");
+  const result = planUnifiedSceneLayoutAction(tree, action, {
+    currentFovDeg: host.sceneBaseDocument?.camera?.fovDegrees,
+    aspectRatio: host.sceneBaseDocument?.output?.exportAspectRatio ?? undefined,
+  });
+  if (!result.ok) return result;
+  const applied: UnifiedSceneLayoutPatch[] = [];
+  const interrupted = (message?: string): UnifiedSceneLayoutResult => ({
+    ok: false, action, patches: applied, overlapCountAfter: projectedOverlaps(tree, applied),
+    summaryKo: [applied.length ? `${applied.length}개 개체를 배치한 뒤 중단했어요.` : "", message ?? "장면을 변경할 수 없어요. 잠금과 편집 상태를 확인해 주세요."].filter(Boolean).join(" "),
+    summaryEn: `The scene update stopped after ${applied.length} objects. Check edit access and locks.`,
+  });
+  const shared = result.patches.filter((patch) => patch.sourceType === "sharedCharacter");
+  const local = result.patches.filter((patch) => patch.sourceType === "customModel");
+  if ((shared.length && !host.commitSharedCharacterTransform) || (local.length && !host.updateCustomModelTransform)) return interrupted();
+  try {
+    if (result.cameraFit) {
+      const fit = result.cameraFit;
+      if (!host.updateCameraLens || host.updateCameraLens((prev) => ({
+        ...prev, position: fit.position, target: fit.target,
+        ...(prev.projection === "orthographic" ? { orthoHalfHeight: fit.orthoHalfHeight } : { fovDegrees: fit.fovDegrees }),
+      })) === false) return interrupted("카메라 구도를 적용할 수 없어요. 카메라 잠금을 확인해 주세요.");
+      return result;
     }
-  }
-  if (action === "ground-floor") host.groundSelectedEntity?.();
-  if (result.cameraFit) {
-    host.applyCameraPreset?.(result.cameraFit.cameraPresetId);
-    host.updateCameraLens?.((prev) => ({ ...prev, fovDegrees: result.cameraFit!.fovDegrees, position: result.cameraFit!.position, target: result.cameraFit!.target }));
-    host.focusSelectedEntity?.();
+    const sharedMap = new Map((host.sharedCharacters ?? []).map((sc) => [sc.elementId, sc]));
+    for (const patch of shared) {
+      const sc = sharedMap.get(patch.nodeId);
+      if (!sc) return interrupted();
+      const committed = host.commitSharedCharacterTransform?.({
+        elementId: sc.elementId, expectedRuntimeKey: sc.runtimeKey, expectedPlacementHash: sc.placementHash,
+        transform: { position: patch.position, rotationY: patch.rotationY ?? sc.stageTransform.rotationY },
+      });
+      if (!committed?.ok) return interrupted(committed?.message);
+      applied.push(patch);
+    }
+    for (const patch of local) {
+      if (!applyModelPos(host, patch.nodeId, patch.position, patch.rotationY)) return interrupted();
+      applied.push(patch);
+    }
+  } catch {
+    return interrupted();
   }
   return result;
 }
 
-/** Meshy 소품 24종을 특정 캐릭터의 손/등 소켓에 부착하고 권장 파지 관절을 적용한다. */
-export function bindMeshyPropToCharacterSocket(host: StudioUnifiedStageHostLike, meshyPropId: string, actorId: string, overrideSlot?: StudioStagePropSocketSlot) {
-  const entry = STUDIO_STAGE_MESHY_PROP_PACK.find((item) => item.id === meshyPropId);
-  if (!entry) return { ok: false as const, summaryKo: "선택한 Meshy 소품을 24종 카탈로그에서 찾지 못했어요." };
-  const actorNode = buildUnifiedSceneGraphTree(host).nodes[actorId];
-  if (!actorNode || actorNode.kind !== "character") return { ok: false as const, summaryKo: "소품을 부착할 캐릭터를 먼저 배치해 주세요." };
-  const socketSlot = overrideSlot ?? entry.socketBinding?.slot ?? "rightHand";
-  const localOffsetMeters = entry.socketBinding?.localOffsetMeters ?? [0, 0.04, 0.02];
-  let ensemble = createEmptyEnsembleStage();
-  const added = addActorToEnsembleStage(ensemble, { id: actorNode.id, labelKo: actorNode.label, rootPosition: actorNode.position, yawRad: actorNode.rotationY, heightM: r3(actorNode.halfExtents[1] * 2), jointWorldOffsets: {} });
-  if (added.ok) ensemble = attachPropToActorJoint(added.stage, { propId: entry.id, labelKo: entry.labelKo, actorId: actorNode.id, jointSlot: toEnsembleSlot(socketSlot), localOffsetM: localOffsetMeters, propCategory: toPropCategory(entry.id) });
-  const rawPos = evaluateEnsemblePropTransforms(ensemble)[0]?.worldPosition;
-  const worldPosition: Vec3 = rawPos ? [r3(rawPos[0]), r3(rawPos[1]), r3(rawPos[2])] : actorNode.position;
-  const propModel = (host.customModels ?? []).find((m) => m.modelId === entry.id || m.name === entry.labelKo);
-  if (propModel) applyModelPos(host, propModel.id, worldPosition, actorNode.rotationY);
-  if (host.selectedCustomModel?.id === actorNode.id && (host.selectedModelJoints?.length ?? 0) > 0 && typeof host.updateCustomModelPose === "function") {
+function bindFailure(summaryKo: string, summaryEn: string) {
+  return { ok: false as const, summaryKo, summaryEn };
+}
+
+/** 같은 파일의 복제본이 여러 개면 선택한 장면 인스턴스만 연결한다. */
+export function bindMeshyPropToCharacterSocket(
+  host: StudioUnifiedStageHostLike, meshyPropId: string, actorId: string,
+  overrideSlot?: StudioStagePropSocketSlot, propModelId?: string,
+) {
+  const entry = propCatalog.get(meshyPropId);
+  const socketSlot = overrideSlot ?? entry?.socketBinding?.slot;
+  if (!entry?.socketBinding || !socketSlot || !compatibleSlot(entry.socketBinding.slot, socketSlot)) {
+    return bindFailure("이 소품은 해당 위치에 연결할 수 없어요.", "This prop does not support this attachment point.");
+  }
+  if (editingBlocked(host) || !host.updateCustomModelTransform) {
+    return bindFailure("장면을 편집할 수 있을 때 다시 시도해 주세요.", "Try again when the scene is editable.");
+  }
+  const tree = buildUnifiedSceneGraphTree(host);
+  const actorNode = tree.nodes[actorId];
+  if (actorNode?.kind !== "character" || actorNode.locked) {
+    return bindFailure("장면에서 잠금이 풀린 인물을 선택해 주세요.", "Select an unlocked character in this scene.");
+  }
+  const matching = tree.propIds.filter((id) => tree.nodes[id]?.meshyAssetId === entry.id
+    && (propModelId === undefined || id === propModelId));
+  if (matching.length > 1) return bindFailure("같은 소품이 여러 개예요. 연결할 소품 하나를 선택해 주세요.", "Select one of the matching prop instances.");
+  const prop = matching.length === 1 ? tree.nodes[matching[0]!] : undefined;
+  if (!prop) return bindFailure(`장면에 ‘${entry.labelKo}’을 먼저 배치해 주세요.`, `Place “${entry.labelEn}” in this scene first.`);
+  if (prop.locked) return bindFailure("소품의 잠금과 표시 상태를 확인해 주세요.", "Check this prop’s lock and visibility.");
+  const binding: UnifiedSceneSocketBinding = { actorId, socketSlot, meshyPropId: entry.id, localOffsetMeters: entry.socketBinding.localOffsetMeters };
+  const worldPosition = attachedPosition(actorNode, prop, binding);
+  const failed = () => bindFailure("소품을 이동하지 못했어요. 장면을 확인하고 다시 시도해 주세요.", "Could not place this prop. Check the scene and try again.");
+  if (!worldPosition) return failed();
+  try {
+    if (!applyModelPos(host, prop.id, worldPosition, actorNode.rotationY)) return failed();
+  } catch {
+    return failed();
+  }
+  const selected = host.getSelectedCustomModel ? host.getSelectedCustomModel() : host.selectedCustomModel;
+  if (actorNode.sourceType === "customModel" && selected?.id === actorNode.id && (socketSlot === "leftHand" || socketSlot === "rightHand")
+    && (host.selectedModelJoints?.length ?? 0) > 0 && typeof host.updateCustomModelPose === "function") {
     const gripPreset = STUDIO_STAGE_PROP_GRIP_PRESETS.find((p) => p.id === (socketSlot === "leftForearm" ? "grip-left-heater-shield" : socketSlot === "deskSurface" ? "grip-both-desk-laptop" : "grip-right-sword-wand"));
     const overrides = gripPreset ? buildStagePropGripJointOverrides(host.selectedModelJoints ?? [], gripPreset) : [];
     if (overrides.length > 0) {
@@ -280,5 +462,9 @@ export function bindMeshyPropToCharacterSocket(host: StudioUnifiedStageHostLike,
       host.updateCustomModelPose(actorNode.id, (cur) => ({ ...cur, joints: [...(cur?.joints ?? []).filter((j) => !keys.has(j.jointKey)), ...overrides] }));
     }
   }
-  return { ok: true as const, binding: { actorId, socketSlot, meshyPropId: entry.id, localOffsetMeters } as UnifiedSceneSocketBinding, worldPosition, summaryKo: `“${entry.labelKo}”을(를) ${actorNode.label}의 ${socketSlot} 소켓에 연동했어요.` };
+  return {
+    ok: true as const, propModelId: prop.id, binding, worldPosition,
+    summaryKo: `${actorNode.label} · ${prop.label} 연결을 완료했어요.`,
+    summaryEn: `Attached ${entry.labelEn} to ${actorNode.label}.`,
+  };
 }

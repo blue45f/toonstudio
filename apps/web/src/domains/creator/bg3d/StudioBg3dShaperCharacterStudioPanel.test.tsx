@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dShaperCharacterStudioPanel } from "./StudioBg3dShaperCharacterStudioPanel";
@@ -64,7 +65,72 @@ describe("StudioBg3dShaperCharacterStudioPanel", () => {
     expect(primitives.length).toBeGreaterThanOrEqual(13);
     expect(labelKo).toContain("8.5등신 로판 북부대공");
     expect(labelKo).toContain("8.8등신");
-    expect(onStatusChange).toHaveBeenCalledWith(expect.stringContaining("장면에 캐릭터를 배치했습니다"));
+    expect(onStatusChange).toHaveBeenCalledWith(expect.stringContaining("장면에 인체 모형을 배치했어요"));
+  });
+
+  it("인체 모형과 다른 원고의 캐릭터를 섞지 않고 현재 작품에서 3D 캐릭터를 연다", () => {
+    const storageKey = "toonstudio:character-handoff:v1";
+    const draft = JSON.stringify({ labelKo: "다른 작품의 인물", bodyBaseId: "sd-chibi", headRatio: 4 });
+    const onInsertScenePrimitives = vi.fn(() => true);
+    window.sessionStorage.setItem(storageKey, draft);
+    try {
+      render(
+        <MemoryRouter initialEntries={["/studio/work/work-1/bg3d?page=two#cut-4"]}>
+          <StudioBg3dShaperCharacterStudioPanel onInsertScenePrimitives={onInsertScenePrimitives} />
+        </MemoryRouter>,
+      );
+      expect(screen.queryByText(/다른 작품의 인물/u)).toBeNull();
+      const inspector = screen.getByTestId("shaper-character-inspector-disclosure");
+      inspector.setAttribute("open", "");
+      fireEvent.click(within(inspector).getByRole("button", { name: "포즈·소품" }));
+      const links = screen.getAllByRole("link", { name: "3D 캐릭터 열기" });
+      expect(links).toHaveLength(3);
+      for (const link of links) {
+        expect(link.getAttribute("href")).toBe("/studio/work/work-1/character?page=two#cut-4");
+      }
+      expect(onInsertScenePrimitives).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "장면에 인체 모형 배치" }));
+      expect(window.sessionStorage.getItem(storageKey)).toBe(draft);
+    } finally {
+      window.sessionStorage.removeItem(storageKey);
+    }
+  });
+
+  it.each([
+    { returnPath: "/studio/p/series-a/d/chapter-1", preserve: true },
+    { returnPath: "/studio/p/series-b/d/chapter-1", preserve: false },
+    { returnPath: "https://outside.invalid/studio/p/series-a/d/chapter-1", preserve: false },
+    { returnPath: "//outside.invalid/studio/p/series-a/d/chapter-1", preserve: false },
+  ])("작품의 내부 쿼리와 검증한 원고 복귀 주소만 전달한다 ($returnPath)", async ({ returnPath, preserve }) => {
+    const pathname = "/studio/p/series-a/d/chapter-1";
+    const studioWorkspaceReturn = {
+      version: 1, entryKey: "origin", pathname: returnPath, search: "?workspace=draw&page=two",
+      workId: "chapter-1", remixSourceWorkId: null,
+    };
+    const state = { studioWorkspaceReturn, studioBg3dEditTarget: { pageId: "not-for-character" } };
+    const search = "?workspace=3d&language=ko&page=two&room=team-a&focus=cut%3A8";
+    function Result() {
+      const location = useLocation();
+      return <output data-testid="editor-location">{JSON.stringify(location.state)}</output>;
+    }
+    render(
+      <MemoryRouter initialEntries={[{ pathname, search, hash: "#cut-8", state }]}>
+        <StudioBg3dShaperCharacterStudioPanel />
+        <Result />
+      </MemoryRouter>,
+    );
+    const [link] = screen.getAllByRole("link", { name: "3D 캐릭터 열기" });
+    if (!link) throw new Error("3D 캐릭터 링크가 없습니다.");
+    const destination = new URL(link.getAttribute("href") ?? "", window.location.origin);
+    expect(destination.origin).toBe(window.location.origin);
+    expect(destination.pathname).toBe(pathname);
+    expect(destination.hash).toBe("#cut-8");
+    expect(Object.fromEntries(destination.searchParams)).toEqual({
+      workspace: "3d", tool3d: "character", language: "ko", page: "two", room: "team-a", focus: "cut:8",
+    });
+    fireEvent.click(link);
+    const expected = JSON.stringify(preserve ? { studioWorkspaceReturn } : null);
+    await waitFor(() => expect(screen.getByTestId("editor-location").textContent).toBe(expected));
   });
 
   it("renders properly with disabled flag", () => {

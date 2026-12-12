@@ -241,6 +241,20 @@ describe("Shared Stage editor session isolation", () => {
     };
 
     expect(createStudioBg3dSharedStageEditorState(saved).mutationKind).toBe("refresh");
+    const invited = { ...saved, sceneSession: {
+      ...createStudioShared3dSceneSession([
+        { elementId: "hero", scene: createStudioVrmSceneDocument() },
+        { elementId: "guest", scene: createStudioVrmSceneDocument() },
+      ]), enteringElementId: "guest",
+    } };
+    expect(createStudioBg3dSharedStageEditorState(invited)).toMatchObject({
+      mutationKind: "relink", selectedElementId: "guest",
+    });
+    const blank = { ...resolution("stage-a", "background-a"), linkedCharacterElementIds: [] };
+    expect(createStudioBg3dSharedStageEditorState({ ...invited, stageResolution: blank }).mutationKind).toBe("connect");
+    expect(createStudioBg3dSharedStageEditorState({
+      ...invited, stageResolution: { ...blank, missingCharacterElementIds: ["former"] },
+    }).mutationKind).toBe("refresh");
     expect(createStudioBg3dSharedStageEditorState(newWithCast).mutationKind).toBe("connect");
     expect(createStudioBg3dSharedStageEditorState(empty).mutationKind).toBe("background-only");
   });

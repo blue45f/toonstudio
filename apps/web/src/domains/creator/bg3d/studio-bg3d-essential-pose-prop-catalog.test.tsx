@@ -116,12 +116,24 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
       .filter((name) => name.endsWith(".glb"))
       .map((name) => `/assets/3d/${name}`)
       .sort();
-    expect(diskRoot3dGlbs).toHaveLength(68);
+    const worn: { assets: { file: string; bytes: number; sha256: string }[] } = JSON.parse(
+      fs.readFileSync(path.join(WEB_PUBLIC_DIR, "assets/3d/tripo-prop-manifest.json"), "utf8"),
+    );
+    expect(worn.assets).toHaveLength(12);
+    const wearableUrls = worn.assets.map(asset => {
+      expect(asset.file).toMatch(/^tripo_[a-z_0-9]+\.glb$/u);
+      const content = fs.readFileSync(path.join(WEB_PUBLIC_DIR, "assets/3d", asset.file));
+      expect(content.byteLength).toBe(asset.bytes);
+      expect(createHash("sha256").update(content).digest("hex")).toBe(asset.sha256);
+      return "/assets/3d/" + asset.file;
+    });
+    expect(diskRoot3dGlbs).toHaveLength(80);
 
     const catalogRoot3dGlbs = [...originalSceneProps, ...originalHandWearProps]
       .map((entry) => entry.glbUrl)
       .sort();
-    expect(catalogRoot3dGlbs).toEqual(diskRoot3dGlbs);
+    expect(catalogRoot3dGlbs).toHaveLength(68);
+    expect([...catalogRoot3dGlbs, ...wearableUrls].sort()).toEqual(diskRoot3dGlbs);
 
     for (const entry of STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG) {
       expect(findStudioBg3dEssentialAsset(entry.id)).toBe(entry);

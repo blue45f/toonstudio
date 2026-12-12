@@ -101,6 +101,7 @@ export function useStudioBg3dSharedCharacterStatus(
     const stageTransform = state.placements.get(character.elementId) ?? character.stageTransform;
     return Object.freeze({
       ...character,
+      ...(input.frozenCut ? { locked: true } : {}),
       stageTransform,
       placementHash: studioShared3dCharacterStageTransformHash(stageTransform),
       placementAuthority: "stage-override" as const,
@@ -128,6 +129,13 @@ export function useStudioBg3dSharedCharacterStatus(
           ok: false as const,
           code: "stale-source" as const,
           message: "캐릭터 원본이나 이 배경의 배치가 바뀌어 오래된 값을 적용하지 않았어요. 현재 값을 다시 확인해 주세요.",
+        });
+      }
+      if (source.locked) {
+        return Object.freeze({
+          ok: false as const,
+          code: "locked-source" as const,
+          message: "고정된 컷이나 잠긴 레이어에 있는 인물은 움직일 수 없어요.",
         });
       }
       const afterPlacementHash = studioShared3dCharacterStageTransformHash(transform);

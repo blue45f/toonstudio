@@ -18,7 +18,7 @@ const selectableSampleVrmUrl = vi.fn();
 const applyPoseToVrm = vi.fn(() => true);
 const applyFingerRotations = vi.fn();
 const applyBodyScale = vi.fn();
-const applyExpressionWeightsToVrm = vi.fn();
+const applyExpressionWeightsToVrm = vi.fn(() => true);
 const applyVrmCustomColors = vi.fn();
 const applyVrmMaterialFx = vi.fn();
 
@@ -53,6 +53,13 @@ const {
   raycastStudioBg3dSharedCharacterGroundSurface,
   selectStudioBg3dSharedCharacterSupportPoint,
 } = await import("./StudioBg3dSharedVrmCharacter");
+
+function happyExpression(weight: number) {
+  return {
+    getExpression: (name: string) => name === "happy" ? { outputWeight: weight, binds: [{}] } : null,
+    getValue: (name: string) => name === "happy" ? weight : null,
+  };
+}
 
 function groundPlane(
   entityId: string,
@@ -238,6 +245,7 @@ describe("Studio BG3D linked VRM runtime", () => {
     root.add(mesh);
     const vrm = {
       scene: root,
+      expressionManager: happyExpression(0.8),
       update: vi.fn(),
     } as never;
 
@@ -283,7 +291,7 @@ describe("Studio BG3D linked VRM runtime", () => {
     }]).characters[0]!;
     const root = new THREE.Group();
     root.userData.studioVrmBaseRotationY = 0.1;
-    const vrm = { scene: root, update: vi.fn() } as never;
+    const vrm = { scene: root, expressionManager: happyExpression(0.7), update: vi.fn() } as never;
 
     expect(applyStudioBg3dLinkedCharacterState(vrm, source)).toBe(true);
     expect(applyPoseToVrm).toHaveBeenLastCalledWith(
@@ -300,6 +308,30 @@ describe("Studio BG3D linked VRM runtime", () => {
     expect(scene.pose.translations.root).toEqual([1, 0, -2]);
     expect(scene.pose.yOffset).toBe(0.1);
     expect(scene.pose.bodyRotationY).toBe(0.25);
+  });
+
+  it("기본 모델에는 표정 채널이 없어도 되지만 적용하지 못한 표정은 캡처할 수 없다", () => {
+    const makeSource = (weight: number) => {
+      const scene = normalizeStudioVrmSceneDocument({
+        ...createStudioVrmSceneDocument(), expressions: { happy: weight },
+      });
+      const [actor] = createStudioShared3dSceneSession([{ elementId: "actor", scene }]).characters;
+      if (!actor) throw new Error("표정 테스트용 원고를 만들지 못했어요.");
+      return actor;
+    };
+    const vrm = { scene: new THREE.Group(), update: vi.fn() };
+    type LinkedVrm = Parameters<typeof applyStudioBg3dLinkedCharacterState>[0];
+    const neutral = makeSource(0);
+    const smiling = makeSource(0.8);
+    applyExpressionWeightsToVrm.mockReturnValueOnce(false);
+    expect(applyStudioBg3dLinkedCharacterState(vrm as LinkedVrm, neutral)).toBe(true);
+    expect(applyStudioBg3dLinkedCharacterState(vrm as LinkedVrm, smiling)).toBe(false);
+    Object.assign(vrm, { expressionManager: happyExpression(0.2) });
+    expect(applyStudioBg3dLinkedCharacterState(vrm as LinkedVrm, smiling)).toBe(false);
+    Object.assign(vrm, { expressionManager: happyExpression(0.8) });
+    applyExpressionWeightsToVrm.mockReturnValueOnce(false);
+    expect(applyStudioBg3dLinkedCharacterState(vrm as LinkedVrm, smiling)).toBe(false);
+    expect(applyStudioBg3dLinkedCharacterState(vrm as LinkedVrm, smiling)).toBe(true);
   });
 
   it("gives a measured automatic grip final authority while preserving the opposite authored hand", () => {

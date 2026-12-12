@@ -142,20 +142,9 @@ export function resolveStudioScene3dLinkedLayerRoundTrip(input: {
     input.elements,
     input.bundleId,
   );
-  const linkedViewportAspectRatio = link.layers
-    .map(({ elementId }) => input.elements.find((element) => element.id === elementId))
-    .find((element) =>
-      typeof element?.width === "number"
-      && Number.isFinite(element.width)
-      && element.width > 0
-      && typeof element.height === "number"
-      && Number.isFinite(element.height)
-      && element.height > 0
-    );
-  const viewportAspectRatio = scene.output.exportAspectRatio
-    ?? (linkedViewportAspectRatio?.width && linkedViewportAspectRatio.height
-      ? linkedViewportAspectRatio.width / linkedViewportAspectRatio.height
-      : undefined);
+  // 캔버스 레이어는 출력 후 늘이거나 줄일 수 있다. 자동 구도는 검증한 선화의 픽셀 비율을 따른다.
+  const { width, height } = link.passRevision.artifact;
+  const viewportAspectRatio = scene.output.exportAspectRatio ?? width / height;
   const authority = createStudioScene3dAuthority({
     authorityId: input.authorityId ?? `linked3d:${input.bundleId}`,
     bg3d: scene,
