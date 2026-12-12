@@ -408,6 +408,20 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
     await ready(reopened);
     await waitFor(() => expect(reopened.result.current.h.avatarForgeState.hair.length).toBe(0.77));
     expect(reopened.result.current.binding.history.length).toBe(0);
+    const current = () => reopened.result.current;
+    expect(current().binding.hairSettingsChanged).toBe(false);
+    act(() => current().binding.commitHairParams({ length: 1.12 }, "헤어 길이"));
+    await waitFor(() => expect(current().h.avatarForgeState.hair.length).toBe(1.12));
+    expect(current().binding.recipe.slots.hair).toBe(current().binding.baselineRecipe.slots.hair);
+    expect(current().binding.hairSettingsChanged).toBe(true);
+    act(() => current().binding.setCompareActive(true));
+    await waitFor(() => expect(current().h.avatarForgeState.hair.length).toBe(0.77));
+    expect(current().binding.hairSettingsChanged).toBe(true);
+    act(() => current().binding.setCompareActive(false));
+    await waitFor(() => expect(current().h.avatarForgeState.hair.length).toBe(1.12));
+    expect(current().binding.history.length).toBe(1);
+    act(() => current().binding.undo());
+    expect(current().binding.hairSettingsChanged).toBe(false);
   });
 
   it.each(["slot", "bundle"])("내 헤어 프리셋(%s)을 저장소에서 읽어 부위·색과 수치를 한 단계로 복원한다", async (kind) => {

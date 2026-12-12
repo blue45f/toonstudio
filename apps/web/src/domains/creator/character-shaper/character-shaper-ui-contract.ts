@@ -110,6 +110,8 @@ export interface CharacterShaperBinding {
   readonly recipe: CharacterRecipe;
   /** Session baseline captured when the dialog opened (used by hold-to-compare and reset). */
   readonly baselineRecipe: CharacterRecipe;
+  /** 같은 헤어 카드를 쓰더라도 길이·볼륨·부분 염색 등 확정된 정밀 설정이 달라질 수 있다. */
+  readonly hairSettingsChanged?: boolean;
   readonly history: CharacterShaperHistoryState;
   /** Non-null while the host cannot accept mutations; the UI shows this instead of failing silently. */
   readonly busyReason: string | null;

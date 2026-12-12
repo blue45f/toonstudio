@@ -69,6 +69,18 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     if (authoring.hydrated && baseline.current?.owner !== authoring.authority) baseline.current = { owner: authoring.authority, document: authoring.authority.getSnapshot().document };
   }, [authoring.authority, authoring.hydrated]);
 
+  // 드래그 중인 미리보기와 호스트 갱신은 제외하고 확정된 원고끼리만 대조한다.
+  const originalDocument = baseline.current?.owner === authoring.authority ? baseline.current.document : document;
+  const hairSettingsChanged = useMemo(() => {
+    const original = originalDocument.recipe.slots.hair;
+    const current = document.recipe.slots.hair;
+    // 카드 교체와 기본색·끝색 변경은 레시피에서 직접 확인한다.
+    if (original?.entryId !== current?.entryId || original?.overrides === current?.overrides) return false;
+    const before = characterDocumentHair(originalDocument);
+    const after = characterDocumentHair(document);
+    return !matchesCharacterShaperPatch(before, after) || !matchesCharacterShaperPatch(after, before);
+  }, [document, originalDocument]);
+
   const dispatchTarget = useCallback((target: CharacterDocumentV3, label: string, previewId?: string, sessionEdit?: CharacterAuthoringSessionEdit) => {
     const current = authoring.authority.getSnapshot().document;
     const command = { commandId: previewId ?? `shaper.edit/${++sequence.current}`, label, source: "user" as const,
@@ -153,6 +165,7 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       authoring.cancelPreview();
       dispatchTarget(baseline.current.document, "처음 상태로 되돌리기");
     },
+    hairSettingsChanged,
     precisionEditor: {
       owner: precisionOwner,
       canContinue: !busyReason,

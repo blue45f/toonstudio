@@ -18,12 +18,9 @@ import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-vi.mock("./character-shaper-recipe", () => ({
+vi.mock("./character-shaper-recipe", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./character-shaper-recipe")>(),
   describeCharacterRecipe: () => ({ style: "7두신 · 보브 · 교복", lines: ["7두신"], changedSlots: [] }),
-  diffCharacterRecipes: (left: CharacterRecipe, right: CharacterRecipe) =>
-    (Object.keys(left.slots) as (keyof CharacterRecipe["slots"])[]).filter(
-      (slot) => JSON.stringify(left.slots[slot]) !== JSON.stringify(right.slots[slot]),
-    ),
 }));
 
 function makeRecipe(slots: Partial<CharacterRecipe["slots"]> = {}): CharacterRecipe {
@@ -191,6 +188,56 @@ describe("CharacterShaperSummaryBar", () => {
     expect((screen.getByRole("button", { name: "기준 상태와 비교 (누르고 있기)" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "되돌리기" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("변경 0")).toBeTruthy();
+  });
+
+  it("같은 헤어의 정밀 설정만 바꿔도 비교와 복원이 열리고 후보 미리보기와 겹치지 않는다", () => {
+    const recipe = makeRecipe({ hair: "hair:bob" });
+    const binding = makeBinding({ recipe, baselineRecipe: recipe, hairSettingsChanged: true });
+    const host = baseHost();
+    const view = render(<Harness binding={binding} host={host} onSaved={vi.fn()} />);
+    const compare = screen.getByRole("button", { name: "기준 상태와 비교 (누르고 있기)" });
+    expect(screen.getByText("변경 1")).toBeTruthy();
+    expect(compare.hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("button", { name: "되돌리기" }).hasAttribute("disabled")).toBe(false);
+    fireEvent.pointerDown(compare, { button: 0, pointerId: 2 });
+    expect(binding.setCompareActive).toHaveBeenLastCalledWith(true);
+    view.rerender(<Harness binding={{ ...binding, compareActive: true, hairSettingsChanged: false }} host={host} onSaved={vi.fn()} />);
+    expect(compare.getAttribute("aria-pressed")).toBe("true");
+    expect(compare.hasAttribute("disabled")).toBe(false);
+    fireEvent.pointerCancel(compare, { pointerId: 2 });
+    expect(binding.setCompareActive).toHaveBeenLastCalledWith(false);
+    view.rerender(<Harness binding={{ ...binding, previewEntryId: "hair:long" }} host={host} onSaved={vi.fn()} />);
+    expect(compare.hasAttribute("disabled")).toBe(true);
+    expect(compare.title).toContain("미리보기");
+    view.rerender(<Harness binding={{ ...binding, hairSettingsChanged: false }} host={host} onSaved={vi.fn()} />);
+    expect(compare.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("변경 0")).toBeTruthy();
+  });
+
+  it.each([320, 375])("%spx에서 같은 헤어의 끝색만 바꿔도 누르는 방법이 바로 보인다", (width) => {
+    installMatchMedia(width);
+    const baselineRecipe = makeRecipe({ hair: "hair:bob" });
+    const recipe = { ...baselineRecipe, colors: { ...baselineRecipe.colors, hairTip: "#bb88aa" } };
+    const binding = makeBinding({ recipe, baselineRecipe });
+    render(<Harness binding={binding} host={baseHost()} onSaved={vi.fn()} />);
+    const compare = screen.getByRole("button", { name: "기준 상태와 비교 (누르고 있기)" });
+    expect(compare.textContent).toContain("꾹 눌러");
+    expect(compare.textContent).toContain("비교");
+    expect(compare.hasAttribute("disabled")).toBe(false);
+    fireEvent.keyDown(compare, { key: "Enter" });
+    expect(binding.setCompareActive).toHaveBeenLastCalledWith(true);
+    fireEvent.blur(compare);
+    expect(binding.setCompareActive).toHaveBeenLastCalledWith(false);
+  });
+
+  it("영문 모바일에서도 짧은 비교 버튼과 처음 상태를 설명하는 접근성 이름을 쓴다", () => {
+    useI18n.setState({ lang: "en" });
+    installMatchMedia(320);
+    render(<Harness binding={makeBinding()} host={baseHost()} onSaved={vi.fn()} />);
+    const compare = screen.getByRole("button", { name: "Hold to compare with opening state" });
+    expect(compare.textContent).toContain("Hold");
+    expect(compare.textContent).toContain("A/B");
+    expect(compare.title).toContain("when you opened it");
   });
 
   it("confirms before resetting to the baseline and closes on Escape", () => {

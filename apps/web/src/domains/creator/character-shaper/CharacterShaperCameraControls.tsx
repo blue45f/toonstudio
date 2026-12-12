@@ -39,6 +39,11 @@ const GAZE_GRID_CELLS: readonly {
   { id: "se", labelKo: "우하", yawDeg: 18, pitchDeg: -14 },
 ]);
 
+// 시트가 열렸을 때와 닫혔을 때 가로로 움직이는 줄이 다르다. 헤어 진입 때만 버튼을 앞으로 돌린다.
+function revealHairViews(row: HTMLDivElement | null) {
+  if (row) row.scrollLeft = 0;
+}
+
 function isCharacterShaperGazeMode(value: string): value is CharacterShaperGazeMode {
   return value === "cam" || value === "fix" || value === "light" || value === "world";
 }
@@ -112,6 +117,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight }: 
   );
   const primaryRow = (
     <div
+      ref={slot === "hair" ? revealHairViews : undefined}
       data-character-shaper-camera-pill-bar="true"
       className={cn(
         "pointer-events-auto flex min-h-11 items-center gap-1.5",
@@ -120,7 +126,12 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight }: 
           : "absolute left-2 top-2 z-20 max-w-[calc(100%-4rem)] flex-wrap rounded-2xl border border-line/70 bg-panel/90 px-2 py-1 shadow-sm backdrop-blur [-webkit-backdrop-filter:blur(8px)]",
       )}
     >
-      <div role="group" aria-label="카메라 프리셋" className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto md:flex-initial md:flex-wrap md:overflow-visible">
+      <div
+        ref={slot === "hair" ? revealHairViews : undefined}
+        role="group"
+        aria-label="카메라 프리셋"
+        className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto md:flex-initial md:flex-wrap md:overflow-visible"
+      >
         {presets.map((preset) => (
           <button
             key={preset.id}

@@ -385,11 +385,13 @@ function sameSelection(a: string | readonly string[] | null, b: string | readonl
   return a === b;
 }
 
-/** Slots whose selection differs between two recipes, in rail order. */
-export function diffCharacterRecipes(a: CharacterRecipe, b: CharacterRecipe): readonly CharacterSlotKind[] {
-  return CHARACTER_SLOT_KINDS.filter((slot) => slot === "hand-pose"
-    ? !sameHandEntries(a, b)
-    : !sameSelection(a.slots[slot], b.slots[slot]));
+/** 카드·머리색·정밀 설정이 함께 바뀌어도 헤어는 한 부위로 센다. */
+export function diffCharacterRecipes(a: CharacterRecipe, b: CharacterRecipe, hairSettingsChanged = false): readonly CharacterSlotKind[] {
+  return CHARACTER_SLOT_KINDS.filter((slot) => {
+    if (slot === "hand-pose") return !sameHandEntries(a, b);
+    if (slot === "hair" && (hairSettingsChanged || a.colors.hairBase !== b.colors.hairBase || a.colors.hairTip !== b.colors.hairTip)) return true;
+    return !sameSelection(a.slots[slot], b.slots[slot]);
+  });
 }
 
 /* -------------------------------------------------------------------------- */

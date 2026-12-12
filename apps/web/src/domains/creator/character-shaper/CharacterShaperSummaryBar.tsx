@@ -20,6 +20,7 @@ import type { VrmLibraryEntry } from "../vrm/vrm-library";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
+import { defineBilingualMap } from "@/shared/lib/i18n-bilingual-copy";
 
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 import { cn } from "@/shared/lib/utils";
@@ -54,6 +55,15 @@ const SWATCHES: readonly { readonly key: keyof CharacterRecipeColors; readonly l
 ];
 
 const SAVED_NOTICE_MS = 3200;
+
+const COMPARE_TEXT = defineBilingualMap("CharacterShaperSummaryBar", {
+  label: { ko: "기준 상태와 비교 (누르고 있기)", en: "Hold to compare with opening state" },
+  hint: { ko: "누르고 있는 동안 열었을 때 상태를 보여줘요", en: "Hold to see how the character looked when you opened it." },
+  candidate: { ko: "미리보기를 적용하거나 취소한 뒤 비교해 주세요.", en: "Apply or cancel the preview before comparing." },
+  hold: { ko: "꾹 눌러", en: "Hold" },
+  compact: { ko: "비교", en: "A/B" },
+  compare: { ko: "비교", en: "Compare" },
+});
 
 function PaletteSwatches({ colors, compact }: { readonly colors: CharacterRecipeColors; readonly compact: boolean }) {
   return (
@@ -112,14 +122,18 @@ export function CharacterShaperSummaryBar({
   const loading = h.status === "loading";
   const capturing = Boolean(h.isCapturing);
   const summary = describeCharacterRecipe(binding.recipe, binding.catalog);
-  const changedSlots = diffCharacterRecipes(binding.baselineRecipe, binding.recipe);
+  const changedSlots = diffCharacterRecipes(binding.baselineRecipe, binding.recipe, binding.hairSettingsChanged);
   const changedCount = changedSlots.length;
   const slotLabel = (slot: CharacterSlotKind) => binding.catalog.slots.find((meta) => meta.id === slot)?.label ?? slot;
   const changedTitle = changedCount > 0 ? `변경된 슬롯: ${changedSlots.map(slotLabel).join(", ")}` : r3c04StatusText("studio.r3c04Status.shaper.summaryBar.noChangedSlots", "아직 바꾼 슬롯이 없어요");
   const styleText = summary.style.trim().length > 0 ? summary.style : "직접 조합";
   const recentLabel = binding.history.recentLabels[0] ?? null;
   const previewActive = binding.previewEntryId != null;
-  const canCompare = changedCount > 0 && binding.busyReason === null && !previewActive;
+  // 비교 중 기준 상태가 호스트에 반영되어 변경 수가 0이 돼도 손을 떼는 입력을 받아야 한다.
+  const canCompare = binding.compareActive || (changedCount > 0 && binding.busyReason === null && !previewActive);
+  const compareTitle = canCompare ? t(COMPARE_TEXT.hint) : binding.busyReason ?? (previewActive
+    ? t(COMPARE_TEXT.candidate)
+    : r3c04StatusText("studio.r3c04Status.shaper.summaryBar.compareEmpty", "바꾼 슬롯이 없어 비교할 내용이 없어요"));
   const fullStateName: string = typeof h.fullStateName === "string" ? h.fullStateName : "";
 
   // Save flow: the host's handleSaveFullLocal reads `fullStateName` from its own render, so we
@@ -192,7 +206,7 @@ export function CharacterShaperSummaryBar({
   }, [popover]);
 
   const startCompare = () => {
-    if (!canCompare) return;
+    if (!canCompare || binding.compareActive) return;
     binding.setCompareActive(true);
   };
   const stopCompare = () => {
@@ -362,8 +376,8 @@ export function CharacterShaperSummaryBar({
     <button
       type="button"
       aria-pressed={binding.compareActive}
-      aria-label="기준 상태와 비교 (누르고 있기)"
-      title={canCompare ? "누르고 있는 동안 열었을 때 상태를 보여줘요" : r3c04StatusText("studio.r3c04Status.shaper.summaryBar.compareEmpty", "바꾼 슬롯이 없어 비교할 내용이 없어요")}
+      aria-label={t(COMPARE_TEXT.label)}
+      title={compareTitle}
       disabled={!canCompare}
       data-character-shaper-compare="true"
       onPointerDown={handleComparePointerDown}
@@ -376,11 +390,18 @@ export function CharacterShaperSummaryBar({
       onContextMenu={(event) => event.preventDefault()}
       className={cn(
         compact ? ICON_BUTTON : TEXT_BUTTON,
+        "touch-none select-none",
         binding.compareActive && "border-accent/60 bg-accent-soft text-accent",
       )}
     >
-      <Eye size={16} aria-hidden />
-      {compact ? null : "비교"}
+      {compact ? (
+        <span className="grid min-w-0 max-w-full text-xs font-semibold leading-tight">
+          <span className="truncate">{t(COMPARE_TEXT.hold)}</span>
+          <span className="truncate">{t(COMPARE_TEXT.compact)}</span>
+        </span>
+      ) : (
+        <><Eye size={16} aria-hidden />{t(COMPARE_TEXT.compare)}</>
+      )}
     </button>
   );
 

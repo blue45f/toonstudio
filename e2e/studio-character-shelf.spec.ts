@@ -74,8 +74,17 @@ test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할
       for (let index = 0; index < 3; index++) {
         await expect.soft(cards.nth(index)).toBeInViewport({ ratio: 0.97 });
       }
+      const cameraRow = studio.locator("[data-character-shaper-camera-pill-bar]");
+      const scrolled = await cameraRow.evaluate(row => {
+        row.scrollLeft = row.scrollWidth;
+        return row.scrollLeft;
+      });
+      expect(scrolled).toBeGreaterThan(0);
       await category("hair");
       await expect(cards.first()).toBeVisible();
+      for (const name of ["헤어 정면", "헤어 측면", "헤어 후면"]) {
+        await expect(cameras.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 0.98 });
+      }
       await zoom("헤어 정면");
       const crop = cards.filter({ has: page.locator("[data-character-hair-render]") }).first();
       await expect(crop).toBeVisible({ timeout: PREPARE });
@@ -87,6 +96,20 @@ test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할
       await expect(style).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
       await zoom("헤어 측면");
       await examine("profile-" + width);
+      await zoom("헤어 후면");
+      const compare = studio.locator("[data-character-shaper-compare]");
+      await expect(compare).toBeEnabled({ timeout: PREPARE });
+      await expect(compare).toContainText("비교");
+      await compare.focus();
+      await page.keyboard.down("Space");
+      try {
+        await expect(compare).toHaveAttribute("aria-pressed", "true");
+        await expect(cameras.getByRole("button", { name: "헤어 후면" })).toHaveAttribute("aria-pressed", "true");
+      } finally {
+        await page.keyboard.up("Space");
+      }
+      await expect(compare).toHaveAttribute("aria-pressed", "false");
+      await expect(style).toHaveAttribute("aria-pressed", "true");
       await studio.getByRole("button", { name: "실행 취소", exact: true }).tap();
       await expect(style).toHaveAttribute("aria-pressed", "false");
       await expect(cards.first()).toHaveAttribute("aria-pressed", "true");
