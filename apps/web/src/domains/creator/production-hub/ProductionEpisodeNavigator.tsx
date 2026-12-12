@@ -5,7 +5,7 @@ import type { EpisodeOperationsRow } from "./production-episode-operations";
 import { episodeDeadlineHealthLabel, episodeStateLabel, type ProductionLocalize } from "./production-labels";
 import { productionEpisodeRoomPath } from "./production-project-surfaces";
 import { buildProductionReviewDeepLinkPath } from "./production-review-deep-link-model";
-import { EPISODE_VIEWS, episodeManuscriptPath, taskBoardPath, type EpisodeView, type episodeViews } from "./production-work-focus";
+import { EPISODE_VIEWS, episodeDetailsId, episodeManuscriptPath, taskBoardPath, type EpisodeView, type episodeViews } from "./production-work-focus";
 import { ProductionDueTime, ProductionViewFilters } from "./ProductionWorkFocus";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -15,10 +15,6 @@ function episodeCaption(row: EpisodeOperationsRow, bt: ProductionLocalize) {
   const id = number == null ? row.episode.episodeId : bt(`${number}화`, `Ep. ${number}`);
   const title = row.plan?.title.trim();
   return title ? `${id} · ${title}` : id;
-}
-
-export function episodeDetailsId(episodeId: string) {
-  return `production-episode-details-${encodeURIComponent(episodeId)}`;
 }
 
 export function ProductionEpisodeNavigator({

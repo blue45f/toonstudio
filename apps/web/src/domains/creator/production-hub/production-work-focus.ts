@@ -66,6 +66,10 @@ export function episodeListPath(projectId: string, episodeId: string, state: unk
   return productionSurfacePath(projectId, "episodes", query.toString());
 }
 
+export function episodeDetailsId(episodeId: string) {
+  return `production-episode-details-${encodeURIComponent(episodeId)}`;
+}
+
 export function episodeManuscriptPath(projectId: string, episodeId: string): string {
   return productionSurfacePath(projectId, "manuscripts", `episode=${encodeURIComponent(episodeId)}`);
 }

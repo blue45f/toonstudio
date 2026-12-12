@@ -51,8 +51,8 @@ import { ProductionStageDeadlinePlan } from "./ProductionStageDeadlinePlan";
 import { ProductionWorkspaceSheetDriveSuite } from "./ProductionWorkspaceSheetDriveSuite";
 import { deriveDashboardTodoQueue } from "./production-project-dashboard-model";
 import type { ProductionSurfaceProps } from "./production-surface-props";
-import { episodeViews, taskBoardPath, type EpisodeView } from "./production-work-focus";
-import { ProductionEpisodeNavigator, episodeDetailsId } from "./ProductionEpisodeNavigator";
+import { episodeDetailsId, episodeViews, taskBoardPath, type EpisodeView } from "./production-work-focus";
+import { ProductionEpisodeNavigator } from "./ProductionEpisodeNavigator";
 import { useProductionWorkFocus } from "./use-production-work-focus";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
