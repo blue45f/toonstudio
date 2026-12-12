@@ -34,7 +34,7 @@ const FLOW_GUIDE = {
     credits: "https://support.google.com/flow/answer/16526234?hl=ko",
   },
   publishedLimits: {
-    imageModel: "나노 바나나 3", imageCreditCost: 0, imageResetHoursFromFirstUse: 24,
+    imageModel: "3세대 이미지 모델", imageCreditCost: 0, imageResetHoursFromFirstUse: 24,
     imagesPerDay: {
       free: { "1K": 20, "2K": "not_available" }, plusAndPro: { "1K": 150, "2K": 75 }, ultra: { "1K": 600, "2K": 300 },
     },
@@ -53,7 +53,7 @@ const STUDIO_GUIDE = {
     billing: "https://aistudio.google.com/billing", apiLimits: "https://aistudio.google.com/rate-limit?timeRange=last-28-days",
     prices: "https://ai.google.dev/gemini-api/docs/pricing",
   },
-  note: "웹 로그인과 구독은 AI Studio 계정 메뉴에서 확인하세요. 개인 Pro 구독에 나노 바나나 3 웹 사용이 포함됩니다. " +
+  note: "웹 로그인과 구독은 AI Studio 계정 메뉴에서 확인하세요. 개인 Pro 구독에 3세대 이미지 모델 웹 사용이 포함됩니다. " +
     "같은 모델의 API에는 무료 구간이 없습니다. 결제 페이지에서 API 크레딧과 만료일만 확인하세요. " +
     "로컬 설정 파일만 점검하며 환경 변수와 운영체제의 키 저장소는 제외합니다.",
 };

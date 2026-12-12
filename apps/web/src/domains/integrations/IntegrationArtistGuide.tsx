@@ -1,0 +1,188 @@
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Clapperboard,
+  Copy,
+  Image as Picture,
+  KeyRound,
+  PanelsTopLeft,
+  ShieldCheck,
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+
+import { copyText } from "@/shared/lib/copy-text";
+
+import { useIntegrationCopy } from "./integration-center-i18n";
+
+const destinations = {
+  flow: "https://labs.google/fx/tools/flow",
+  activity: "https://one.google.com/ai/activity",
+  images: "https://support.google.com/flow/answer/16729550#imagequotas",
+  video: "https://support.google.com/flow/answer/16526234",
+  studio: "https://aistudio.google.com/",
+  plans: "https://ai.google.dev/gemini-api/docs/google-ai-plans",
+  prices: "https://ai.google.dev/gemini-api/docs/pricing",
+  usage: "https://aistudio.google.com/usage",
+  billing: "https://aistudio.google.com/billing",
+  limits: "https://aistudio.google.com/rate-limit?timeRange=last-28-days",
+} as const;
+
+const scenes = [
+  { id: "backdrop", icon: Picture, art: "sunset", title: "backdropTitle", alt: "backdropAlt",
+    hint: "backdropHint", prompt: "backdropPrompt", service: "Google Flow" },
+  { id: "board", icon: PanelsTopLeft, art: "storyboard", title: "boardTitle", alt: "boardAlt",
+    hint: "boardHint", prompt: "boardPrompt", service: "Google AI Studio" },
+  { id: "motion", icon: Clapperboard, art: "chase", title: "motionTitle", alt: "motionAlt",
+    hint: "motionHint", prompt: "motionPrompt", service: "Google Flow" },
+] as const;
+type Scene = typeof scenes[number];
+
+function OfficialLink({ to, children, primary = false }: {
+  to: keyof typeof destinations;
+  children: ReactNode;
+  primary?: boolean;
+}) {
+  const text = useIntegrationCopy();
+  return (
+    <a href={destinations[to]} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+      className={primary ? "integration-guide-primary" : "integration-guide-link"}>
+      {children}
+      <ArrowUpRight size={16} aria-hidden />
+      <span className="sr-only"> ({text("newTab")})</span>
+    </a>
+  );
+}
+
+function PromptSample({ prompt }: { prompt: string }) {
+  const text = useIntegrationCopy();
+  const [copied, setCopied] = useState<boolean | null>(null);
+  return (
+    <div className="integration-guide-sample">
+      <div className="integration-guide-copy">
+        <strong>{text("sample")}</strong>
+        <button type="button" onClick={async () => setCopied(await copyText(prompt))}>
+          {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+          <span aria-live="polite">{text(copied ? "copied" : "copy")}</span>
+        </button>
+      </div>
+      <p>{prompt}</p>
+      {copied === false && <p role="status">{text("manualCopy")}</p>}
+    </div>
+  );
+}
+
+// 공개 한도만 보여 준다. 선택한 작업이나 요금제에서 개인 잔액을 계산하지 않는다.
+function Allowance({ task }: { task: Scene["id"] }) {
+  const text = useIntegrationCopy();
+  const isStudio = task === "board";
+  const isImage = task === "backdrop";
+  return (
+    <details className="integration-guide-limits">
+      <summary>
+        {text(isStudio ? "webLimits" : isImage ? "imageLimits" : "videoLimits")}
+        <ChevronDown size={18} aria-hidden />
+      </summary>
+      <p>{text(isStudio ? "webRule" : isImage ? "imageRule" : "videoRule")}</p>
+      {isImage && (
+        <table aria-label={text("imageLimits")}>
+          <thead><tr><th scope="col">{text("tier")}</th><th scope="col">1K</th><th scope="col">2K</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">{text("free")}</th><td>20</td><td>{text("unavailable")}</td></tr>
+            <tr><th scope="row">Plus · Pro</th><td>150</td><td>75</td></tr>
+            <tr><th scope="row">Ultra</th><td>600</td><td>300</td></tr>
+          </tbody>
+        </table>
+      )}
+      {task === "motion" && (
+        <table aria-label={text("videoLimits")}>
+          <thead><tr><th scope="col">{text("tier")}</th><th scope="col">{text("monthly")}</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Plus</th><td>200</td></tr>
+            <tr><th scope="row">Pro</th><td>1,000</td></tr>
+            <tr><th scope="row">Ultra 5×</th><td>10,000</td></tr>
+            <tr><th scope="row">Ultra 20×</th><td>25,000</td></tr>
+          </tbody>
+        </table>
+      )}
+      <div className="integration-guide-sources">
+        <span>{text("checkDate")}</span>
+        <OfficialLink to={isStudio ? "prices" : isImage ? "images" : "video"}>
+          {text(isStudio ? "prices" : "source")}
+        </OfficialLink>
+      </div>
+    </details>
+  );
+}
+
+export function IntegrationArtistGuide({ status }: { status: ReactNode }) {
+  const text = useIntegrationCopy();
+  const [scene, selectScene] = useState<Scene>(scenes[0]);
+  const studio = scene.id === "board";
+  const prompt = text(scene.prompt);
+  const art = "/brand/ink-tide/" + scene.art;
+  return (
+    <>
+      <section className="integration-guide" aria-labelledby="integration-google-title">
+        <div className="integration-guide-head">
+          <div>
+            <h2 id="integration-google-title">{text("external")}</h2>
+            <p>{text("privacy")}</p>
+          </div>
+          <div role="group" aria-label={text("choose")} className="integration-guide-picker">
+            {scenes.map((item) => (
+              <button type="button" key={item.id} aria-pressed={scene.id === item.id}
+                aria-controls="integration-google-scene" onClick={() => selectScene(item)}>
+                <item.icon size={18} aria-hidden />
+                <span>{text(item.id)}<small>{item.service.replace(/^Google /u, "")}</small></span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="integration-guide-scene" id="integration-google-scene">
+          <img src={art + "-small.jpg"} srcSet={art + "-small.jpg 768w, " + art + ".jpg 1536w"}
+            sizes="(min-width: 82rem) 34rem, (min-width: 54rem) 44vw, 94vw"
+            width={768} height={512} alt={text(scene.alt)} decoding="async" />
+          <div className="integration-guide-action">
+            <div aria-live="polite" aria-atomic="true">
+              <strong>{scene.service}</strong>
+              <h3>{text(scene.title)}</h3>
+              <p>{text(scene.hint)} {text(studio ? "studioWhere" : "flowWhere")}</p>
+            </div>
+            <div className="integration-guide-links">
+              <OfficialLink to={studio ? "studio" : "flow"} primary>
+                {text(studio ? "studioOpen" : "flowOpen")}
+              </OfficialLink>
+              <OfficialLink to={studio ? "plans" : "activity"}>
+                {text(studio ? "plans" : "activity")}
+              </OfficialLink>
+            </div>
+            <Allowance key={scene.id} task={scene.id} />
+          </div>
+          <PromptSample key={prompt} prompt={prompt} />
+        </div>
+      </section>
+      <div className="integration-guide-account">
+        <section aria-label={text("summary")}>
+          <h2>{text("localStatus")}</h2>
+          {status}
+        </section>
+        <div>
+          <h2><ShieldCheck size={18} aria-hidden /> {text("safety")}</h2>
+          <p>{text("safetyRule")}</p>
+          <details>
+            <summary><KeyRound size={17} aria-hidden /> {text("keyDetails")}<ChevronDown size={18} aria-hidden /></summary>
+            <p>{text("privateKey")}</p>
+            <div className="integration-guide-links">
+              <Link to="/settings/api-keys" className="integration-guide-link">{text("keys")}</Link>
+              <OfficialLink to="usage">{text("usage")}</OfficialLink>
+              <OfficialLink to="limits">{text("apiLimits")}</OfficialLink>
+              <OfficialLink to="billing">{text("billing")}</OfficialLink>
+            </div>
+          </details>
+        </div>
+      </div>
+    </>
+  );
+}
