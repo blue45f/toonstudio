@@ -122,9 +122,14 @@ describe("가이드 UX 직관성·사용성·조작성·복잡도 진단 카드"
     for (const path of opaqueSurfaces) {
       expect(readRepo(path), path).not.toMatch(/backdrop-(?:blur|filter)/u);
     }
+    // 명령 검색은 불투명한 본문과 단색 배경막이다. 단축키로 여는 동안 뒤 화면을 다시 합성하지 않는다.
+    const palette = readRepo("apps/web/src/shared/components/command-palette.tsx");
+    const paletteMotion = readRepo("apps/web/src/shared/components/command-palette-motion.css");
+    expect(palette).toContain("command-palette-scrim");
+    expect(palette).toContain("bg-panel");
+    expect(palette + paletteMotion).not.toMatch(/backdrop-(?:blur|filter)/u);
     const backdropFiles = [
       "apps/web/src/shared/components/compare-view-picker.tsx",
-      "apps/web/src/shared/components/command-palette.tsx",
       "apps/web/src/shared/components/share-dialog.tsx",
       "apps/web/src/shared/components/adaptation-graph.tsx",
       "apps/web/src/shared/components/title-external.tsx",
