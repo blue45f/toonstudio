@@ -51,6 +51,35 @@ describe("non-studio experience controls", () => {
     expect(scene?.getAttribute("alt")).toBe("");
     expect(scene?.getAttribute("data-theme-scene")).toBeTruthy();
   });
+  it("데이터 절약과 고대비에서 배경을 내리고 저장한 화면 모드는 유지한다", async () => {
+    const connection = Object.assign(new EventTarget(), { saveData: true });
+    const removed = vi.spyOn(connection, "removeEventListener");
+    vi.stubGlobal("navigator", { ...navigator, connection });
+    localStorage.setItem(EXPERIENCE_MODE_KEY, "vivid");
+    const result = frame("/community");
+    const backdrop = () => result.container.querySelector(".site-experience-ambient");
+    const save = (enabled: boolean) => {
+      act(() => {
+        connection.saveData = enabled;
+        connection.dispatchEvent(new Event("change"));
+      });
+    };
+
+    expect(backdrop()).toBeNull();
+    expect(screen.getByRole("navigation", { name: "다음 작업" })).toBeTruthy();
+    save(false);
+    await waitFor(() => expect(backdrop()).not.toBeNull());
+    save(true);
+    expect(backdrop()).toBeNull();
+    act(() => useTheme.setState({ resolvedTheme: "contrast" }));
+    save(false);
+    expect(backdrop()).toBeNull();
+    act(() => useTheme.setState({ resolvedTheme: "light" }));
+    await waitFor(() => expect(backdrop()).not.toBeNull());
+    expect(localStorage.getItem(EXPERIENCE_MODE_KEY)).toBe("vivid");
+    result.unmount();
+    expect(removed).toHaveBeenCalledWith("change", expect.any(Function));
+  });
   it("toggles the actual context, persists it, and restores it on remount", () => {
     const first = frame();
     const buttons = screen.getAllByRole("button", { name: "차분한 화면" });

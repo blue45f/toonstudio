@@ -3,6 +3,8 @@ import { Suspense, type ReactNode } from "react";
 import { SiteExperienceContext } from "./site-experience-context";
 import { useStoredSiteExperienceMode } from "./use-site-experience-mode";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { useTheme } from "@/shared/lib/theme";
+import { useSaveData } from "@/shared/lib/use-save-data";
 
 import "./site-experience.css";
 import "./site-art-direction.css";
@@ -17,10 +19,12 @@ const SiteThemeAmbientArt = lazyRetry(
 function ActiveSiteExperienceFrame({ children }: { children: ReactNode }) {
   const settings = useStoredSiteExperienceMode();
   const { mode } = settings;
+  const contrast = useTheme((state) => state.resolvedTheme === "contrast");
+  const saveData = useSaveData();
   return (
     <SiteExperienceContext.Provider value={settings}>
       <div data-site-experience={mode} data-slot="site-experience-frame">
-        {mode === "vivid" ? (
+        {mode === "vivid" && !contrast && !saveData ? (
           <Suspense fallback={null}><SiteThemeAmbientArt /></Suspense>
         ) : null}
         {children}

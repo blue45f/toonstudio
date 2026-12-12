@@ -270,6 +270,53 @@ try {
     await assertFolioJourney({ browser, origin, output, check, ...viewport });
     await assertFolioAccount({ browser, origin, output, check, ...viewport });
   }
+  await check("휴대폰에서 데이터 절약을 켜고 꺼도 현재 컷과 키보드 초점 유지", async () => {
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 812 }, deviceScaleFactor: 3,
+      locale: "ko-KR", reducedMotion: "reduce", serviceWorkers: "block",
+    });
+    try {
+      await context.addInitScript(() => {
+        const connection = Object.assign(new EventTarget(), { saveData: true, effectiveType: "4g" });
+        Object.defineProperty(navigator, "connection", { value: connection, configurable: true });
+        localStorage.setItem("toonstudio:site-experience:v1", "vivid");
+        localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+      });
+      const page = await context.newPage();
+      await installBetaEventDismissal(page);
+      const art = [];
+      page.on("request", (request) => {
+        const path = new URL(request.url()).pathname;
+        if (/^\/(?:brand\/ink-tide\/|assets\/(?:SiteThemeAmbientArt|RouteAmbientBackdropLayer)-)/u.test(path)) art.push(path);
+      });
+      const save = (enabled) => page.evaluate((value) => {
+        navigator.connection.saveData = value;
+        navigator.connection.dispatchEvent(new Event("change"));
+      }, enabled);
+      await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
+      const hero = page.locator(".home-reel");
+      await expect(hero).toBeVisible({ timeout: 30000 });
+      await assertPublicHomeStage(page);
+      await expect(page.locator("link[data-first-page]")).toHaveCount(0);
+      await expect(page.locator(".site-experience-ambient")).toHaveCount(0);
+      const panel = hero.locator("[data-scene-tab]").nth(1);
+      await panel.press("Enter");
+      await expect(hero).toHaveAttribute("data-reel-scene", "panel");
+      await assertPublicHomeStage(page);
+      assert.deepEqual(art, [], "데이터 절약 중 원화와 장식 요청이 없어야 한다");
+      await save(false);
+      await expect(page.locator(".site-experience-ambient")).toBeAttached({ timeout: 15000 });
+      await expect(hero).toHaveAttribute("data-reel-scene", "panel");
+      await assertPublicHomeStage(page);
+      await expect(hero.locator(".comic-plate__art")).toHaveAttribute("src", "/brand/ink-tide/chase.jpg");
+      await save(true);
+      await expect(page.locator(".site-experience-ambient")).toHaveCount(0);
+      await expect(hero).toHaveAttribute("data-reel-scene", "panel");
+      await assertPublicHomeStage(page);
+      await expect(panel).toBeFocused();
+      await page.screenshot({ path: `${output}/mobile-save-data.png`, animations: "disabled", scale: "css" });
+    } finally { await context.close(); }
+  });
   await check('optional background chunk failure does not erase the public route', async () => {
     const context = await browser.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block' });
     await context.route('**/assets/StudioBg3dRetainedOwnerHost-*.js', (route) => route.abort('failed'));
