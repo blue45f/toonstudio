@@ -64,6 +64,89 @@ describe("Scenario 원고의 비동기 보존 경계", () => {
     expect(second.hook.result.current.localWarning).toBeNull();
   });
 
+  it("시즌 전환은 선행 편집의 ACK를 기다리고 이전 원고와 마지막 회차를 각각 복구 사본으로 남긴다", async () => {
+    const { hook } = await setup();
+    const ack = deferred<void>();
+    deviceCompareAndSet.mockImplementationOnce(async (namespace, key, expected, next) => {
+      const saved = await scenarioTestDatabase().kvCompareAndSet(namespace, key, expected, next);
+      await ack.promise;
+      return saved;
+    });
+    const original = { ...hook.result.current.graph, title: "번들 직전 편집본" };
+    const episode = { ...original, projectId: "season-episode-3", title: "장면이 달라진 3화" };
+    act(() => { expect(hook.result.current.edit(original)).toBe(true); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe(original.title));
+    let switching: Promise<boolean> | undefined;
+    act(() => { switching = hook.result.current.applySeasonEpisode(episode); });
+    expect(hook.result.current.switchingSeason).toBe(true);
+    expect(hook.result.current.graph.title).toBe(original.title);
+    expect(deviceCompareAndSet).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      expect(await hook.result.current.applySeasonEpisode(episode)).toBe(false);
+      ack.resolve();
+      expect(await switching).toBe(true);
+    });
+    expect(await storedTitle("a")).toBe(episode.title);
+    await act(async () => { expect(await hook.result.current.applySeasonEpisode(original, { revision: 0, dirty: true })).toBe(true); });
+    const first = await listScenarioRecoveryCandidates("a");
+    const recovery = await listScenarioRecoveryCandidates("a", undefined, first.nextCursor);
+    expect(recovery.items.map(item => item.title)).toEqual(expect.arrayContaining([original.title, episode.title]));
+    hook.unmount();
+    const reopened = await setup();
+    expect(reopened.hook.result.current.graph).toEqual(original);
+    expect(reopened.hook.result.current.dirty).toBe(true);
+  });
+
+  it("선행 저장 실패나 다른 탭의 인수 뒤에는 시즌 전환으로 현재 편집과 기기 원고를 덮지 않는다", async () => {
+    const { hook } = await setup();
+    const original = { ...hook.result.current.graph, title: "확인 전 원고" };
+    const episode = { ...original, projectId: "season-episode-1", title: "1화" };
+    deviceCompareAndSet.mockResolvedValueOnce(false);
+    act(() => { expect(hook.result.current.edit(original)).toBe(true); });
+    await act(async () => { expect(await hook.result.current.applySeasonEpisode(episode)).toBe(false); });
+    expect(hook.result.current.graph).toEqual(original);
+    expect(await storedTitle("a")).toBeUndefined();
+    act(() => hook.result.current.retryLocal());
+    await waitFor(async () => expect(await storedTitle("a")).toBe(original.title));
+    const other = await setup();
+    act(() => { other.hook.result.current.edit({ ...original, title: "다른 탭의 원고" }); });
+    await waitFor(async () => expect(await storedTitle("a")).toBe("다른 탭의 원고"));
+    await act(async () => { expect(await hook.result.current.applySeasonEpisode(episode)).toBe(false); });
+    expect(hook.result.current.graph).toEqual(original);
+    expect(await storedTitle("a")).toBe("다른 탭의 원고");
+  });
+
+  it("계정 변경 도중 확인된 회차 전환은 새 계정에 적용하지 않는다", async () => {
+    const { hook } = await setup();
+    const read = deferred<void>();
+    deviceRead.mockImplementationOnce(async (namespace, key) => {
+      await read.promise;
+      return scenarioTestDatabase().kvGet(namespace, key);
+    });
+    let switching: Promise<boolean> | undefined;
+    act(() => { switching = hook.result.current.applySeasonEpisode({
+      ...hook.result.current.graph, projectId: "season-episode-1", title: "A의 1화",
+    }); });
+    await waitFor(() => expect(hook.result.current.switchingSeason).toBe(true));
+    hook.rerender({ actor: "b" });
+    await act(async () => { read.resolve(); expect(await switching).toBe(false); });
+    await waitFor(() => expect(hook.result.current.ready).toBe(true));
+    expect(hook.result.current.switchingSeason).toBe(false);
+    expect(hook.result.current.graph.title).not.toBe("A의 1화");
+    expect(await storedTitle("b")).toBeUndefined();
+  });
+
+  it("게스트도 시즌 전환과 복원을 할 수 있으며 계정의 기기 원고·서버는 사용하지 않는다", async () => {
+    const { hook, api } = await setup(null);
+    const original = hook.result.current.graph;
+    const episode = { ...original, projectId: "season-episode-3", title: "게스트 3화" };
+    await act(async () => { expect(await hook.result.current.applySeasonEpisode(episode)).toBe(true); });
+    await act(async () => { expect(await hook.result.current.applySeasonEpisode(original)).toBe(true); });
+    expect(hook.result.current.graph).toEqual(original);
+    expect(deviceCompareAndSet).not.toHaveBeenCalled();
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
   it("연속 편집은 같은 서버 revision에서 앞선 ACK의 영수증을 이어 받아 차례로 저장한다", async () => {
     const { hook } = await setup();
     const ack = deferred<void>();

@@ -14,7 +14,6 @@ import {
 } from "../fresh-ideas/fresh-ideas-scenario-node-bridge";
 import {
   clearPendingSeasonScenarioBundle,
-  consumePendingSeasonScenarioBundle,
   peekPendingSeasonScenarioBundle,
   subscribePendingSeasonScenarioBundle,
   type SeasonScenarioBundlePack,
@@ -30,9 +29,12 @@ export interface AppliedSeasonScenarioEpisodePayload {
   readonly cutProvenance: Readonly<Record<string, CutProvenanceSummary>>;
   readonly recommendedToneId?: string;
   readonly statusKo: string;
+  readonly restore?: { readonly revision: number; readonly dirty: boolean };
 }
 
-type Project = Pick<ReturnType<typeof useScenarioProject>, "busy" | "dirty" | "revision" | "projects" | "listing" | "refresh" | "cancel" | "localWarning" | "error">;
+type SeasonSnapshot = Omit<AppliedSeasonScenarioEpisodePayload, "statusKo" | "restore">;
+
+type Project = Pick<ReturnType<typeof useScenarioProject>, "busy" | "dirty" | "revision" | "projects" | "listing" | "refresh" | "cancel" | "localWarning" | "error"> & { readonly switchingSeason?: boolean };
 interface Props {
   readonly actorId: string | null;
   readonly project: Project;
@@ -46,13 +48,10 @@ interface Props {
   readonly onDeviceRestored?: (graph: ScenarioNodeGraphDocument) => void;
   readonly onImportFreshIdeasSeed?: (seed: PendingScenarioGraphSeedPayload) => void;
   readonly onSendToFreshIdeas?: () => void;
-  readonly currentSnapshot?: {
-    readonly graph: ScenarioNodeGraphDocument;
-    readonly cutProvenance: Readonly<Record<string, CutProvenanceSummary>>;
-  };
+  readonly currentSnapshot?: SeasonSnapshot;
   readonly onApplySeasonBundleEpisode?: (
     payload: AppliedSeasonScenarioEpisodePayload,
-  ) => void;
+  ) => Promise<boolean>;
   readonly onExportMotionDubbingSrt?: () => void;
 }
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl bg-panel px-3 py-2 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
@@ -79,6 +78,7 @@ export function ScenarioProjectActions({
   const [pendingSeed, setPendingSeed] = useState<PendingScenarioGraphSeedPayload | null>(() =>
     onImportFreshIdeasSeed ? peekPendingScenarioGraphSeed(actorId) : null,
   );
+  const seasonQueueGeneration = useRef(0);
   const [pendingSeasonBundle, setPendingSeasonBundle] =
     useState<SeasonScenarioBundlePack | null>(() =>
       onApplySeasonBundleEpisode ? peekPendingSeasonScenarioBundle() : null,
@@ -86,10 +86,7 @@ export function ScenarioProjectActions({
   const [activeSeasonBundle, setActiveSeasonBundle] =
     useState<SeasonScenarioBundlePack | null>(null);
   const [selectedSeasonPart, setSelectedSeasonPart] = useState<number>(1);
-  const [seasonUndoSnapshot, setSeasonUndoSnapshot] = useState<{
-    readonly graph: ScenarioNodeGraphDocument;
-    readonly cutProvenance: Readonly<Record<string, CutProvenanceSummary>>;
-  } | null>(null);
+  const [seasonUndoSnapshot, setSeasonUndoSnapshot] = useState<AppliedSeasonScenarioEpisodePayload | null>(null);
 
   useEffect(() => {
     if (!onImportFreshIdeasSeed) {
@@ -109,56 +106,62 @@ export function ScenarioProjectActions({
     }
     setPendingSeasonBundle(peekPendingSeasonScenarioBundle());
     return subscribePendingSeasonScenarioBundle(() => {
+      seasonQueueGeneration.current += 1;
       setPendingSeasonBundle(peekPendingSeasonScenarioBundle());
     });
   }, [onApplySeasonBundleEpisode]);
 
   const busy = project.busy || fileBusy;
 
-  const handleAcceptSeasonBundle = () => {
-    if (!onApplySeasonBundleEpisode) return;
-    const consumed = consumePendingSeasonScenarioBundle();
-    setPendingSeasonBundle(null);
-    if (!consumed || consumed.episodes.length === 0) return;
-    if (currentSnapshot && !seasonUndoSnapshot) {
-      setSeasonUndoSnapshot(currentSnapshot);
-    }
-    setActiveSeasonBundle(consumed);
-    const first = consumed.episodes[0]!;
-    setSelectedSeasonPart(first.partNumber);
-    onApplySeasonBundleEpisode({
+  const currentBundle = activeSeasonBundle?.episodes.some(ep =>
+    ep.partNumber === selectedSeasonPart && ep.graph.projectId === currentSnapshot?.graph.projectId)
+    ? activeSeasonBundle : null;
+
+  const handleAcceptSeasonBundle = async () => {
+    if (busy || !onApplySeasonBundleEpisode || !currentSnapshot || !pendingSeasonBundle) return;
+    const bundle = pendingSeasonBundle;
+    const issued = seasonQueueGeneration.current;
+    const first = bundle.episodes[0];
+    if (!first || !await onApplySeasonBundleEpisode({
       graph: first.graph,
       cutProvenance: first.cutProvenance,
       recommendedToneId: first.recommendedToneId,
-      statusKo: `${consumed.partCount}부작 시즌 번들(기준 체크포인트 ${consumed.baselineProvenance.checkpointName})을 불러와 '${first.episodeTitleKo}'부터 열었어요.`,
-    });
+      statusKo: `${bundle.partCount}부작 시즌 번들(기준 체크포인트 ${bundle.baselineProvenance.checkpointName})을 불러와 '${first.episodeTitleKo}'부터 열었어요.`,
+    })) return;
+    if (!currentBundle || !seasonUndoSnapshot) {
+      setSeasonUndoSnapshot({
+        ...currentSnapshot,
+        restore: { revision: project.revision, dirty: project.dirty },
+        statusKo: "시즌 아크 번들 반영 이전 원고와 레시피 상태로 되돌렸어요.",
+      });
+    }
+    setActiveSeasonBundle(bundle);
+    setSelectedSeasonPart(first.partNumber);
+    // SQLite 저장을 기다리는 동안 새로 도착한 번들은 그대로 둔다.
+    const waiting = peekPendingSeasonScenarioBundle();
+    if (seasonQueueGeneration.current === issued && waiting?.bundleId === bundle.bundleId && waiting.stagedAtIso === bundle.stagedAtIso) {
+      clearPendingSeasonScenarioBundle();
+      setPendingSeasonBundle(null);
+    }
   };
 
-  const handleSelectSeasonPart = (partNumber: number) => {
-    if (!activeSeasonBundle || !onApplySeasonBundleEpisode) return;
-    const target = activeSeasonBundle.episodes.find(
-      (ep) => ep.partNumber === partNumber,
-    );
-    if (!target) return;
-    setSelectedSeasonPart(partNumber);
-    onApplySeasonBundleEpisode({
+  const handleSelectSeasonPart = async (partNumber: number) => {
+    if (busy || !currentBundle || !onApplySeasonBundleEpisode || partNumber === selectedSeasonPart) return;
+    const target = currentBundle.episodes.find(ep => ep.partNumber === partNumber);
+    if (!target || !await onApplySeasonBundleEpisode({
       graph: target.graph,
       cutProvenance: target.cutProvenance,
       recommendedToneId: target.recommendedToneId,
       statusKo: `시즌 번들 ${target.partNumber}화('${target.episodeTitleKo}') 시나리오·고정 레시피로 전환했어요.`,
-    });
+    })) return;
+    setSelectedSeasonPart(partNumber);
   };
 
-  const handleUndoSeasonBundle = () => {
-    if (!seasonUndoSnapshot || !onApplySeasonBundleEpisode) return;
-    const snap = seasonUndoSnapshot;
+  const handleUndoSeasonBundle = async () => {
+    if (busy || !currentBundle || !seasonUndoSnapshot || !onApplySeasonBundleEpisode) return;
+    if (!await onApplySeasonBundleEpisode(seasonUndoSnapshot)) return;
     setSeasonUndoSnapshot(null);
     setActiveSeasonBundle(null);
-    onApplySeasonBundleEpisode({
-      graph: snap.graph,
-      cutProvenance: snap.cutProvenance,
-      statusKo: "시즌 아크 번들 반영 이전 원고와 레시피 상태로 되돌렸어요.",
-    });
   };
 
   return (
@@ -186,7 +189,7 @@ export function ScenarioProjectActions({
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || !currentSnapshot}
               data-testid="scenario-import-season-bundle-btn"
               onClick={handleAcceptSeasonBundle}
               className="min-h-11 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-on-accent hover:opacity-90 disabled:opacity-50"
@@ -210,7 +213,7 @@ export function ScenarioProjectActions({
         </section>
       ) : null}
 
-      {activeSeasonBundle && onApplySeasonBundleEpisode ? (
+      {currentBundle && onApplySeasonBundleEpisode ? (
         <div
           data-testid="scenario-active-season-bundle-bar"
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs [word-break:keep-all]"
@@ -218,8 +221,8 @@ export function ScenarioProjectActions({
           <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
             <Layers size={14} className="shrink-0 text-accent" aria-hidden="true" />
             {bt(
-              `시즌 번들 (${activeSeasonBundle.partCount}부작 · ${activeSeasonBundle.baselineProvenance.checkpointName})`,
-              `Season bundle (${activeSeasonBundle.partCount} parts)`,
+              `시즌 번들 (${currentBundle.partCount}부작 · ${currentBundle.baselineProvenance.checkpointName})`,
+              `Season bundle (${currentBundle.partCount} parts)`,
             )}
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -231,7 +234,7 @@ export function ScenarioProjectActions({
               onChange={(e) => handleSelectSeasonPart(Number(e.target.value))}
               className="min-h-11 rounded-xl border border-line bg-card px-2.5 text-xs font-semibold text-fg"
             >
-              {activeSeasonBundle.episodes.map((ep) => (
+              {currentBundle.episodes.map((ep) => (
                 <option key={ep.partNumber} value={ep.partNumber}>
                   {`${ep.partNumber}화 · ${ep.episodeTitleKo} (${ep.graph.scenes.length}씬)`}
                 </option>
@@ -315,7 +318,7 @@ export function ScenarioProjectActions({
             : project.dirty ? bt("저장할 변경 있음", "Unsaved changes")
               : project.revision > 0 ? bt("서버 저장됨", "Saved on server") : bt("새 원고", "New draft")}
         </span>
-        {project.busy ? <button type="button" className={BUTTON} onClick={project.cancel}>{bt("요청 취소", "Cancel request")}</button> : null}
+        {project.busy && !project.switchingSeason ? <button type="button" className={BUTTON} onClick={project.cancel}>{bt("요청 취소", "Cancel request")}</button> : null}
         {onSendToFreshIdeas ? (
           <button
             type="button"
