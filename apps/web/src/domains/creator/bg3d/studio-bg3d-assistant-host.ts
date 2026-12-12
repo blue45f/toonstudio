@@ -1,3 +1,4 @@
+import type { StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import type { StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 import type { StageCameraHost } from "./studio-bg3d-camera-composition";
 import type { StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
@@ -56,6 +57,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly setAssistantStep?: (step: StudioBg3dAssistantStep | null) => void;
   readonly cameraFrameLocked?: boolean;
   readonly captureCurrentFraming?: () => void;
+  readonly saveDialogueSequence?: (sequence: StageDialogueSequence) => boolean;
   readonly savedShots?: readonly StudioBg3dShot[];
   readonly framingPreviews?: Pick<StudioBg3dShotThumbnails, "images" | "remove">;
   readonly shotThumbnails?: Pick<StudioBg3dShotThumbnails, "images" | "remove">;

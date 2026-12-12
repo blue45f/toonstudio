@@ -1,9 +1,15 @@
 "use no memo";
 // 호스트는 참조를 유지한 채 선택 인물과 카메라를 갱신한다.
+import { Clapperboard } from "lucide-react";
 import { useId, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { resolveStageCameraShot, resolveStageCast, type StageActorShot, type StageCameraHost } from "./studio-bg3d-camera-composition";
+import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
+import {
+  resolveStageCameraShot, resolveStageCast, resolveStageDialogueSequence,
+  type StageActorShot, type StageCameraHost,
+} from "./studio-bg3d-camera-composition";
+import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS } from "./studio-bg3d-scene-document";
 import type { StagePortraitShot } from "./studio-bg3d-portrait-framing";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import type { StageDialoguePair } from "./useStageDialoguePair";
@@ -17,7 +23,8 @@ export interface StageActorFraming {
 }
 
 type Props = {
-  readonly h: StageCameraHost;
+  readonly h: StageCameraHost & Pick<StudioBg3dSceneAssistantHost, "saveDialogueSequence">
+    & { readonly savedShots?: readonly unknown[] };
   readonly dialoguePair?: StageDialoguePair;
   readonly busy: boolean;
   readonly onApplied: (framing: StageActorFraming) => void;
@@ -108,11 +115,28 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
     if (solo) return bt(`${a.label} ${text} 담기`, `${a.label}, ${text}`);
     return focus === "both" ? bt("두 사람 함께 담기", "Frame both actors") : bt(`${text} 가슴 위로 담기`, `Frame ${text} from the chest up`);
   };
-  const take = (choice: Option[0]) => {
+  const roomForSequence = (h.savedShots?.length ?? 0) + 3 <= STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS;
+  const take = (choice: Option[0] | "sequence") => {
     if (busy || !h.updateCameraLens || !ready) return;
     const subjects = resolveStageCast(h, dialoguePair?.selection);
     if (pair.length !== subjects.pair.length || pair.some((actor, index) => actor.key !== subjects.pair[index]?.key)) {
       setNotice(bt("선택한 인물이 바뀌었어요. 다시 골라 주세요.", "The cast changed. Choose again."));
+      return;
+    }
+    if (choice === "sequence") {
+      if (!h.saveDialogueSequence || !b || !roomForSequence) return;
+      const cameras = resolveStageDialogueSequence(h, subjects);
+      if (!cameras) {
+        setNotice(bt("두 인물이 보이는지 확인하고 조금 떨어뜨려 놓아 주세요.", "Make sure both actors are visible and spaced apart."));
+        return;
+      }
+      const labels = [bt("두 사람", "Both"), reversed ? rightLabel : leftLabel, reversed ? leftLabel : rightLabel] as const;
+      if (!h.saveDialogueSequence({ cameras, labels })) {
+        setNotice(bt("세 컷을 저장하지 못했어요. 장면 상태와 남은 용량을 확인해 주세요.", "Couldn’t save the three shots. Check the scene and available space."));
+        return;
+      }
+      dialoguePair?.remember();
+      setNotice(bt("두 사람과 각 인물의 구도를 저장했어요. 아래 목록에서 골라 보세요.", "Saved all three angles. Choose one below."));
       return;
     }
     const shot = resolveStageCameraShot(h, subjects, choice);
@@ -156,6 +180,13 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
           </button>
         ))}
       </div>
+      {!solo && h.saveDialogueSequence && (
+        <button type="button" disabled={busy || !ready || !roomForSequence} onClick={() => take("sequence")}
+          className={cn("mt-1.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-60 [word-break:keep-all]", STUDIO_FOCUS_RING)}>
+          <Clapperboard aria-hidden size={16} className="shrink-0" />
+          {roomForSequence ? bt("대화 3컷 저장", "Save three dialogue shots") : bt("빈자리 3개가 필요해요", "Three free shot slots required")}
+        </button>
+      )}
       {(!ready || notice) && <p role="status" className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
         {ready ? notice : solo ? bt("인물이 표시되면 구도를 선택할 수 있어요.", "Waiting for the actor to appear.")
           : bt("두 인물이 모두 표시되면 구도를 선택할 수 있어요.", "Both actors need to be visible.")}

@@ -370,7 +370,8 @@ describe("대화 컷", () => {
   it.each([{ loading: true }, { busy: true }])("편집 불가 상태에서는 시점을 바꾸지 않는다 %o", options => {
     const { applyView, commit } = setup({ dialogue: true, ...options });
     const actions = screen.getAllByRole("button");
-    expect(actions).toHaveLength(5);
+    expect(actions).toHaveLength(6);
+    expect(actions).toContain(screen.getByRole("button", { name: "대화 3컷 저장" }));
     for (const button of actions) {
       expect(button.hasAttribute("disabled")).toBe(true);
       fireEvent.click(button);

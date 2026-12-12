@@ -57,7 +57,9 @@ function setup(pair = false) {
     view = next;
     return true;
   });
+  const save = vi.fn<NonNullable<StudioBg3dSceneAssistantHost["saveDialogueSequence"]>>(() => true);
   const host: StudioBg3dSceneAssistantHost = {
+    saveDialogueSequence: save,
     open: true,
     customModels: models,
     readyCloneIds: ready,
@@ -86,10 +88,43 @@ function setup(pair = false) {
     return Math.abs(point.x) < Math.min(1, (ratio ?? camera.aspect) / camera.aspect)
       && Math.abs(point.y) < Math.min(1, camera.aspect / (ratio ?? camera.aspect)) && Math.abs(point.z) < 1;
   };
-  return { host, change, commit, ready, models, lead, partner, shoot, visible, refresh: () => rerender(workspace()) };
+  return { host, save, change, commit, ready, models, lead, partner, shoot, visible, refresh: () => rerender(workspace()) };
 }
 
 describe("인물 구도와 작화의 공용 삽입 비율", () => {
+  it("대화축을 지키면서 세로 구도 세 컷을 한 번에 저장하고 현재 시점은 옮기지 않는다", () => {
+    const { save, host, commit } = setup(true);
+    crop("9-16");
+    const before = host.sceneBaseDocument?.camera;
+    const viewport = host.viewportApiRef?.current;
+    if (!viewport?.readFramingState) throw new Error("시점이 없습니다.");
+    const read = vi.spyOn(viewport, "readFramingState");
+    fireEvent.click(screen.getByRole("button", { name: "대화 3컷 저장" }));
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledTimes(1);
+    const [{ labels, cameras }] = save.mock.calls[0];
+    expect(labels).toEqual(["두 사람", "민아", "정우"]);
+    expect(cameras.map(c => c.fovDegrees)).toEqual([40, 30, 30]);
+    expect(cameras.every(c => c.position[2] > 0)).toBe(true);
+    expect(cameras[1].target[0]).toBeLessThan(cameras[2].target[0]);
+    expect(host.sceneBaseDocument?.camera).toEqual(before);
+    expect(commit).not.toHaveBeenCalled();
+    expect(screen.getByText(/각 인물의 구도를 저장/)).toBeTruthy();
+  });
+
+  it("한 명만 보일 때는 대화 세 컷을 숨긴다", () => {
+    setup();
+    expect(screen.queryByRole("button", { name: "대화 3컷 저장" })).toBeNull();
+  });
+
+  it("시선을 구분할 수 없는 배치라면 대화 컷 묶음을 일부만 저장하지 않는다", () => {
+    const { lead, partner, save } = setup(true);
+    partner.root.position.copy(lead.root.position);
+    fireEvent.click(screen.getByRole("button", { name: "대화 3컷 저장" }));
+    expect(save).not.toHaveBeenCalled();
+    expect(screen.getByText(/조금 떨어뜨려/)).toBeTruthy();
+  });
+
   it("구도 단계에서 고른 세로 컷에 손끝까지 담고 작화 단계에서도 같은 비율을 쓴다", () => {
     const { change, commit, lead, shoot, visible } = setup();
     crop("9-16");

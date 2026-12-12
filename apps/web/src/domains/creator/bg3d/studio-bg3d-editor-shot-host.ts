@@ -5,6 +5,7 @@ import { constrainStudioBg3dPerspectiveCameraForEdit } from "../contracts/studio
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
+import { appendStageDialogueSequence, type StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import { createStudioBg3dShotAspectCommand } from "./studio-bg3d-shot-aspect-authoring";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
@@ -307,6 +308,22 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
   }
   h.captureCurrentShot = () => captureCurrentShot("scene");
   h.captureCurrentFraming = () => captureCurrentShot("camera");
+  h.saveDialogueSequence = (sequence: StageDialogueSequence) => {
+    if (cameraLensInteractionLocked() || h.immersiveSceneActive || h.placementActive
+      || h.placementSession?.phase === "preview" || cameraLensGestureBeforeViewRef.current) return false;
+    const before = readCurrentCanonicalSceneForShot();
+    if (!before) return false;
+    const after = appendStageDialogueSequence(before, sequence);
+    if (!after) {
+      setError("대화 구도를 저장하지 못했어요. 컷 목록과 장면 용량을 확인해 주세요.");
+      return false;
+    }
+    commitImmediateHistoryTransition(primitives, customModels, after,
+      createStudioBg3dHistorySnapshot({ primitives, customModels, document: before }), { preserveBeforeCamera: true });
+    setSceneBaseDocument(after);
+    setError(null);
+    return true;
+  };
   function applySavedShot(shotId: string) {
     const currentDocument = readCurrentCanonicalSceneForShot();
     if (!currentDocument) return;

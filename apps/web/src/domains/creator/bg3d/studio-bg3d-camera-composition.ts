@@ -125,15 +125,17 @@ function shot(camera: StudioBg3dCameraSettings | null, usedFullBodyFallback = fa
   return camera && { camera, usedFullBodyFallback };
 }
 
-/** 한 번 측정한 자세로 화면과 이력에 적용할 카메라와 손 위치 확인 결과를 함께 구한다. */
-export function resolveStageCameraShot(h: Host, subjects: Subjects, composition: StageCameraComposition) {
+function initialCamera() {
   const defaults = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;
   const camera: StudioBg3dCameraSettings = {
     ...defaults,
     lensShift: [0, 0],
     twoPointLocked: false,
   };
-  if (composition === "reset") return shot(camera);
+  return camera;
+}
+
+function readComposition(h: Host) {
   const framing = h.viewportApiRef?.current?.readFramingState?.();
   if (h.viewportApiRef && !framing) return null;
   const fit = (view: StudioBg3dCameraSettings, bounds: StudioBg3dWorldBounds, padding: number) =>
@@ -146,7 +148,51 @@ export function resolveStageCameraShot(h: Host, subjects: Subjects, composition:
       padding,
       minimumRadius: 0.02,
     });
+  return { framing, fit, camera: initialCamera() };
+}
 
+function dialogueComposer(
+  h: Host, subjects: Subjects, setup: NonNullable<ReturnType<typeof readComposition>>,
+  mode: StageDialogueShot | "handsA" | "handsB" | "sequence",
+) {
+  const { framing, fit, camera } = setup;
+  const [first, second] = subjects.pair;
+  if (!first || !second) return null;
+  const a = measureSubject(h, first, mode === "speakerA" || mode === "handsA" || mode === "sequence", mode === "handsA");
+  const b = measureSubject(h, second, mode === "speakerB" || mode === "handsB" || mode === "sequence", mode === "handsB");
+  if (!a || !b) return null;
+  const frame = dialogueFrame(a, b, framing?.view.position ?? h.sceneBaseDocument?.camera?.position ?? camera.position);
+  if (!frame) return null;
+  return (composition: StageDialogueShot | "handsA" | "handsB") => {
+    const firstSpeaks = composition === "speakerA" || composition === "handsA";
+    if (composition === "dialogue") {
+      return shot(fit({ ...camera, position: frame.position, target: [0, 0, 0], fovDegrees: 40 }, frame.bounds, 1.12));
+    }
+    const subject = firstSpeaks ? a : b;
+    const speaker = speakerFrame(subject, frame, firstSpeaks ? 1 : -1);
+    if (!speaker) return null;
+    const bounds = composition === "handsA" || composition === "handsB"
+      ? faceAndHandsBounds(subject, speaker.lookingToward) : speaker.bounds;
+    return shot(fit({ ...camera, position: speaker.position, target: [0, 0, 0], fovDegrees: 30 },
+      bounds ?? subject.bounds, bounds ? 1.06 : 1.12), !bounds);
+  };
+}
+
+/** 같은 시점에서 두 사람을 한 번씩만 측정한다. 실제 카메라와 선택은 건드리지 않는다. */
+export function resolveStageDialogueSequence(h: Host, subjects: Subjects) {
+  const setup = readComposition(h);
+  const compose = setup && dialogueComposer(h, subjects, setup, "sequence");
+  if (!compose) return null;
+  const both = compose("dialogue"), first = compose("speakerA"), second = compose("speakerB");
+  return both && first && second ? [both.camera, first.camera, second.camera] as const : null;
+}
+
+/** 한 번 측정한 자세로 화면과 이력에 적용할 카메라와 손 위치 확인 결과를 함께 구한다. */
+export function resolveStageCameraShot(h: Host, subjects: Subjects, composition: StageCameraComposition) {
+  if (composition === "reset") return shot(initialCamera());
+  const setup = readComposition(h);
+  if (!setup) return null;
+  const { framing, fit, camera } = setup;
   if (composition === "headshot" || composition === "waistUp" || composition === "figure" || composition === "hands") {
     const [actor, other] = subjects.pair;
     if (!actor || other) return null;
@@ -161,24 +207,7 @@ export function resolveStageCameraShot(h: Host, subjects: Subjects, composition:
   }
 
   if (typeof composition === "string") {
-    const [first, second] = subjects.pair;
-    if (!first || !second) return null;
-    const firstSpeaks = composition === "speakerA" || composition === "handsA";
-    const a = measureSubject(h, first, firstSpeaks, composition === "handsA");
-    const b = measureSubject(h, second, composition === "speakerB" || composition === "handsB", composition === "handsB");
-    if (!a || !b) return null;
-    const frame = dialogueFrame(a, b, framing?.view.position ?? h.sceneBaseDocument?.camera?.position ?? defaults.position);
-    if (!frame) return null;
-    if (composition === "dialogue") {
-      return shot(fit({ ...camera, position: frame.position, target: [0, 0, 0], fovDegrees: 40 }, frame.bounds, 1.12));
-    }
-    const subject = firstSpeaks ? a : b;
-    const speaker = speakerFrame(subject, frame, firstSpeaks ? 1 : -1);
-    if (!speaker) return null;
-    const bounds = composition === "handsA" || composition === "handsB"
-      ? faceAndHandsBounds(subject, speaker.lookingToward) : speaker.bounds;
-    return shot(fit({ ...camera, position: speaker.position, target: [0, 0, 0], fovDegrees: 30 },
-      bounds ?? subject.bounds, bounds ? 1.06 : 1.12), !bounds);
+    return dialogueComposer(h, subjects, setup, composition)?.(composition) ?? null;
   }
 
   const subject = subjects.selected && measureSubject(h, subjects.selected);
