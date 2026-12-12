@@ -6,7 +6,7 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { GREETING_POSE, readLinkedScene } from "./helpers/studio-linked-stage";
-import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
+import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
 import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, waitForStageAssistant } from "./helpers/studio-stage-journey";
 
 async function selectActor(assistant: Locator) {
@@ -68,8 +68,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
     });
 
-    test("직접 만든 인물에 장소만 더하고 배치를 되돌린 뒤 원고에서 다시 연다", async ({ page, context, baseURL }, info) => {
-      test.setTimeout(540_000);
+    test("직접 만든 인물에 장소만 더하고 배치를 되돌린 뒤 원고에서 다시 연다", async ({ page, context, browser, baseURL }, info) => {
+      test.setTimeout(mobile ? 540_000 : 720_000);
       const { prepare, diagnostics, openTool, saveDraft, activate, assertClean } = createStudioStageJourney(baseURL, mobile);
       const editor = (current: Page) => waitForStageAssistant(current.getByTestId("studio-bg3d-dialog").filter({ visible: true }), activate);
       try {
@@ -163,6 +163,19 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await position.scrollIntoViewIfNeeded();
           await reopened.screenshot({ path: info.outputPath("restored.png") });
         });
+        if (!mobile) {
+          await reopened.close();
+          await test.step("빈 작업실에서 프로젝트 백업만으로 장면을 다시 편집", async () => {
+            await withRestoredStageArchive(browser, info, "street", baseURL, prepare, captured.sheet, captured.snapshot.backgroundId, async fresh => {
+              const imported = await readStreet(fresh, info, "portable");
+              expect(imported.snapshot.character).toEqual(captured.snapshot.character);
+              expect(imported.snapshot.links).toEqual(captured.snapshot.links);
+              await openTool(fresh, "bg3d");
+              const position = await selectActor(await editor(fresh));
+              await expect(position.locator("strong")).toHaveText(["10 cm", "-10 cm", "15°"]);
+            });
+          });
+        }
         assertClean();
       } finally {
         await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });

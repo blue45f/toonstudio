@@ -1,10 +1,12 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { buffer } from "node:stream/consumers";
 
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { unzipSync } from "fflate";
 
-import { openStudioMainMenu } from "../../scripts/lib/studio-shell-interactions";
+import { openStudioMainMenu, selectStudioLayerThroughNavigator } from "../../scripts/lib/studio-shell-interactions";
+
+import { waitForStudioPageRestored } from "./studio-editor-restore-readiness";
 
 /** 편집기 화면과 별개로 실제 원고에 삽입한 래스터가 프로젝트에도 들어 있는지 확인한다. */
 export async function verifyStageArtwork(page: Page, info: TestInfo, src: string, name: string) {
@@ -33,4 +35,39 @@ export async function verifyStageArtwork(page: Page, info: TestInfo, src: string
   expect(Math.max(width, height)).toBeLessThanOrEqual(4096);
   await info.attach(name + "-size", { body: JSON.stringify({ width, height }), contentType: "application/json" });
   await info.attach(name, { body: pixels, contentType: "image/png" });
+}
+
+/** 새 브라우저 저장소에서 프로젝트 ZIP만으로 장면과 원본을 다시 편집한다. */
+export async function withRestoredStageArchive(
+  browser: Browser,
+  info: TestInfo,
+  name: "street" | "dialogue",
+  baseURL: string | undefined,
+  prepare: (page: Page, url: string) => Promise<void>,
+  sheet: Record<string, unknown>,
+  layerId: string,
+  inspect: (page: Page) => Promise<void>,
+) {
+  const page = await browser.newPage({
+    baseURL, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
+    serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
+  });
+  try {
+    await prepare(page, "/studio/draft/portable-" + randomUUID() + "?workspace=draw");
+    const menu = await openStudioMainMenu(page, "file");
+    await menu.locator('[data-studio-menu-item-id="project"]').press("Enter");
+    const restore = page.getByRole("button", { name: "아카이브 복구", exact: true })
+      .and(page.locator("button:not([data-project-center-control])")).filter({ visible: true });
+    await expect(restore).toBeEnabled({ timeout: 30_000 });
+    const [file] = await Promise.all([page.waitForEvent("filechooser"), restore.click()]);
+    await file.setFiles(info.outputPath(name + ".toonproject.zip"));
+    await waitForStudioPageRestored(page, sheet);
+    if (await restore.isVisible()) await page.keyboard.press("Escape");
+    await selectStudioLayerThroughNavigator(page, layerId);
+    await page.screenshot({ path: info.outputPath("imported.png") });
+    await inspect(page);
+    await page.screenshot({ path: info.outputPath("portable.png") });
+  } finally {
+    await page.close();
+  }
 }

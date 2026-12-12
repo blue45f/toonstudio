@@ -7,7 +7,7 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { downloadStudioProjectBackup } from "./helpers/studio-project-backup";
-import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
+import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
 import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, waitForStageAssistant } from "./helpers/studio-stage-journey";
 
 type WebtoonScene = {
@@ -146,8 +146,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
     });
 
-    test("인물과 배경을 한 번에 되돌리고 같은 구도와 포즈로 원고를 다시 연다", async ({ page, context, baseURL }, info) => {
-      test.setTimeout(540_000);
+    test("인물과 배경을 한 번에 되돌리고 같은 구도와 포즈로 원고를 다시 연다", async ({ page, context, browser, baseURL }, info) => {
+      test.setTimeout(mobile ? 540_000 : 720_000);
       const { prepare, diagnostics, openTool, saveDraft, activate, assertClean } = createStudioStageJourney(baseURL, mobile);
       const open = async (current: Page) => {
         await openTool(current, "bg3d");
@@ -409,6 +409,23 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await replaceSet(editor, restored, info, activate);
           });
         });
+        if (!mobile) {
+          await reopened.close();
+          await test.step("빈 작업실에서 프로젝트 백업만으로 장면을 다시 편집", async () => {
+            await withRestoredStageArchive(browser, info, "dialogue", baseURL, prepare, captured.sheet, captured.layerId, async fresh => {
+              const imported = await readStage(fresh, info, "portable");
+              const parts = ({ camera, background, lighting, shots, nodes }: WebtoonScene) => ({
+                camera, background, lighting, shots,
+                nodes: nodes.map(({ name, transform, pose }) => ({ name, transform, pose })),
+              });
+              expect(parts(imported.scene)).toEqual(parts(captured.scene));
+              const editor = await open(fresh);
+              await expect(editor.locator(".scene-assistant__primary")).toBeEnabled({ timeout: PREPARE });
+              const picker = editor.getByRole("combobox", { name: "장면에서 편집할 물체" });
+              await expect(picker.locator("option:enabled")).toHaveCount(4);
+            });
+          });
+        }
         assertClean();
       } finally {
         await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
