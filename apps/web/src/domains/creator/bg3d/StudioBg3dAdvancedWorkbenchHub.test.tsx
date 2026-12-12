@@ -107,6 +107,9 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
     const view = render(<StudioBg3dProSuiteRuntimeContext.Provider value={runtime}><StudioBg3dAdvancedWorkbenchHub defaultTab="postprocess-vfx" /></StudioBg3dProSuiteRuntimeContext.Provider>);
     const panel = screen.getByTestId("bg3d-render-effects-panel"); fireEvent.click(within(panel).getByText("심도·블룸·색 보정"));
     fireEvent.click(screen.getByLabelText("블룸 켜기")); expect(change).toHaveBeenCalledWith(expect.objectContaining({ bloom: expect.objectContaining({ enabled: true }) }));
+    view.rerender(<StudioBg3dProSuiteRuntimeContext.Provider value={{ ...runtime, renderEffects: undefined }}><StudioBg3dAdvancedWorkbenchHub defaultTab="postprocess-vfx" /></StudioBg3dProSuiteRuntimeContext.Provider>);
+    expect(screen.getByRole("status").textContent).toContain("현재 장면의 화면 효과 편집기를 준비 중이에요.");
+    expect(screen.getByLabelText("블룸 켜기")).toHaveProperty("disabled", true);
     view.rerender(<StudioBg3dProSuiteRuntimeContext.Provider value={{ ...runtime, disabled: true }}><StudioBg3dAdvancedWorkbenchHub defaultTab="postprocess-vfx" /></StudioBg3dProSuiteRuntimeContext.Provider>);
     expect(screen.getByLabelText("블룸 켜기")).toHaveProperty("disabled", true); fireEvent.click(screen.getByLabelText("블룸 켜기")); expect(change).toHaveBeenCalledOnce();
   });
