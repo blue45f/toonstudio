@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -8,6 +8,8 @@ import {
 } from "./studio-bg3d-scene-document";
 import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
+import { resolveStageCast } from "./studio-stage-dialogue-pair";
+import type { StageDialoguePair } from "./useStageDialoguePair";
 import type { StageCameraLensState } from "./studio-unified-stage-inspector-types";
 
 const first: StudioBg3dShot = {
@@ -19,11 +21,15 @@ const first: StudioBg3dShot = {
 const recallButton = () => screen.getByRole("button", { name: "둘이 걷는 장면 구도 불러오기" });
 const saveButton = () => screen.getByRole("button", { name: "현재 구도 저장" });
 
-function setup(shots: StudioBg3dShot[] = [first]) {
+function setup(shots: StudioBg3dShot[] = [first], dialoguePair?: StageDialoguePair) {
   const live = { zoom: 1.25, fovDegrees: 50, twoPointLocked: true };
   const apply = vi.fn();
   const h = {
     savedShots: shots,
+    open: true,
+    sharedStageSessionScopeKey: "page-a",
+    cutWorkId: "work-a",
+    cutDocumentKey: "cut-a",
     immersiveSceneActive: false,
     applySavedShot: vi.fn(),
     captureCurrentFraming: vi.fn(),
@@ -33,7 +39,7 @@ function setup(shots: StudioBg3dShot[] = [first]) {
     }),
   };
   const onApplied = vi.fn();
-  const view = (busy: boolean) => <StudioStageSavedFraming h={h} busy={busy} onApplied={onApplied} />;
+  const view = (busy: boolean) => <StudioStageSavedFraming h={h} busy={busy} dialoguePair={dialoguePair} onApplied={onApplied} />;
   const { rerender } = render(view(false));
   return { h, live, apply, onApplied, refresh: (busy = false) => rerender(view(busy)) };
 }
@@ -168,5 +174,175 @@ describe("장면 도우미의 저장 구도", () => {
     fireEvent.click(recallButton());
     expect(screen.getByRole("status").textContent).toContain("카메라 작업");
     expect(onApplied).not.toHaveBeenCalled();
+  });
+});
+
+const second: StudioBg3dShot = { id: "saved-b", name: "얼굴", camera: { fovDegrees: 30 } };
+const third: StudioBg3dShot = { id: "saved-c", name: "손", camera: { fovDegrees: 35 } };
+const lighting: StudioBg3dShot = { id: "lighting", name: "조명" };
+const cards = () => within(screen.getByTestId("stage-framing-list")).getAllByRole("button");
+const marks = () => screen.getByTestId("stage-framing-mark");
+const next = () => screen.getByRole("button", { name: "다음 구도" });
+const previous = () => screen.getByRole("button", { name: "이전 구도" });
+
+describe("저장한 구도 표시와 순환", () => {
+  it("표시는 카메라나 원고를 바꾸지 않고, 목록 순으로 표시한 구도만 앞뒤로 순환한다", () => {
+    const shots = [first, lighting, second, third];
+    const before = JSON.stringify(shots);
+    const { h, apply, live, onApplied } = setup(shots);
+    fireEvent.click(marks());
+    expect(saveButton().hasAttribute("disabled")).toBe(true);
+    expect(cards()[1].hasAttribute("disabled")).toBe(true);
+    fireEvent.click(cards()[3]);
+    fireEvent.click(cards()[0]);
+    expect(cards().map(card => card.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "true"]);
+    fireEvent.click(marks());
+    expect(h.updateCameraLens).not.toHaveBeenCalled();
+    expect(onApplied).not.toHaveBeenCalled();
+    expect(h.captureCurrentFraming).not.toHaveBeenCalled();
+    expect(JSON.stringify(shots)).toBe(before);
+    act(() => next().focus());
+    fireEvent.click(next());
+    expect(apply).toHaveBeenLastCalledWith({ ...live, ...first.camera });
+    expect(document.activeElement).toBe(next());
+    expect(cards()[0].getAttribute("aria-current")).toBe("true");
+    fireEvent.click(previous());
+    expect(apply).toHaveBeenLastCalledWith({ ...live, ...third.camera });
+    fireEvent.click(next());
+    expect(apply).toHaveBeenLastCalledWith({ ...live, ...first.camera });
+    // 표시 밖의 컷을 직접 열면 다음 화살표는 그 자리에서 가장 가까운 표시로 간다.
+    fireEvent.click(cards()[2]);
+    expect(apply).toHaveBeenLastCalledWith({ ...live, ...second.camera });
+    fireEvent.click(next());
+    expect(apply).toHaveBeenLastCalledWith({ ...live, ...third.camera });
+    expect(onApplied).toHaveBeenCalledTimes(5);
+    expect(h.applySavedShot).not.toHaveBeenCalled();
+    fireEvent.click(marks());
+    fireEvent.click(screen.getByTestId("stage-framing-clear"));
+    expect(document.activeElement).toBe(marks());
+    fireEvent.click(marks());
+    fireEvent.click(previous());
+    expect(apply).toHaveBeenLastCalledWith({ ...live, ...second.camera });
+  });
+
+  it("방향키와 처음·끝 키로 카메라가 있는 카드만 탐색하고 Esc로 표시 편집을 취소한다", () => {
+    const { h, refresh } = setup([first, lighting, second, third]);
+    fireEvent.click(marks());
+    act(() => cards()[0].focus());
+    fireEvent.keyDown(cards()[0], { key: "ArrowRight" });
+    expect(document.activeElement).toBe(cards()[2]);
+    expect(cards().map(card => card.tabIndex)).toEqual([-1, -1, 0, -1]);
+    fireEvent.keyDown(cards()[2], { key: "End" });
+    expect(document.activeElement).toBe(cards()[3]);
+    fireEvent.keyDown(cards()[3], { key: "ArrowUp" });
+    expect(document.activeElement).toBe(cards()[0]);
+    fireEvent.keyDown(cards()[0], { key: "ArrowDown" });
+    expect(document.activeElement).toBe(cards()[3]);
+    fireEvent.keyDown(cards()[3], { key: "Home" });
+    fireEvent.click(cards()[0]);
+    fireEvent.keyDown(cards()[0], { key: "Escape" });
+    expect(document.activeElement).toBe(marks());
+    expect(cards()[0].hasAttribute("data-marked")).toBe(false);
+    expect(h.updateCameraLens).not.toHaveBeenCalled();
+    act(() => cards()[2].focus());
+    h.savedShots = [first, third];
+    refresh();
+    expect(document.activeElement).toBe(cards()[0]);
+  });
+
+  it("같은 이름의 컷을 구분하고 이름·순서 변경에는 표시를 유지하되 삭제 후 복구와 새 세션에는 넘기지 않는다", () => {
+    const same = { ...second, name: first.name };
+    const { h, refresh, apply, live } = setup([first, same, third]);
+    expect(cards()[0].getAttribute("aria-label")).toMatch(/^#1 /u);
+    expect(cards()[1].getAttribute("aria-label")).toMatch(/^#2 /u);
+    fireEvent.click(marks());
+    fireEvent.click(cards()[1]);
+    fireEvent.click(marks());
+    h.savedShots = [third, first, second];
+    refresh();
+    expect(cards()[2].getAttribute("data-marked")).toBe("true");
+    fireEvent.click(next());
+    expect(apply).toHaveBeenLastCalledWith({ ...live, ...second.camera });
+    h.savedShots = [third, first];
+    refresh();
+    h.savedShots = [first, second, third];
+    refresh();
+    expect(cards()[1].hasAttribute("data-marked")).toBe(false);
+    expect(cards()[1].hasAttribute("aria-current")).toBe(false);
+    fireEvent.click(marks());
+    fireEvent.click(cards()[1]);
+    fireEvent.click(marks());
+    h.cutDocumentKey = "cut-b";
+    fireEvent.click(next());
+    expect(apply).toHaveBeenCalledOnce();
+    refresh();
+    fireEvent.click(next());
+    expect(apply).toHaveBeenLastCalledWith({ ...live, ...first.camera });
+    h.sharedStageSessionScopeKey = "page-b";
+    refresh();
+    expect(cards()[0].hasAttribute("aria-current")).toBe(false);
+    fireEvent.click(marks());
+    h.open = false;
+    refresh();
+    expect(screen.queryByTestId("stage-saved-framing")).toBeNull();
+    h.open = true;
+    refresh();
+    expect(marks().textContent).toContain("넘길 구도 표시");
+  });
+
+  it("카메라 거절·작업 중·늦은 삭제에는 위치를 진행하지 않고 최신 카메라만 한 번 적용한다", () => {
+    const { h, apply, live, onApplied, refresh } = setup([first, lighting, second, third]);
+    fireEvent.click(previous());
+    expect(apply).toHaveBeenLastCalledWith({ ...live, ...third.camera });
+    h.updateCameraLens.mockReturnValueOnce(false);
+    fireEvent.click(next());
+    expect(cards()[3].getAttribute("aria-current")).toBe("true");
+    expect(onApplied).toHaveBeenCalledOnce();
+    refresh(true);
+    expect(marks().hasAttribute("disabled")).toBe(true);
+    fireEvent.click(next());
+    refresh();
+    h.immersiveSceneActive = true;
+    fireEvent.click(previous());
+    h.immersiveSceneActive = false;
+    h.savedShots = [lighting, second, third];
+    fireEvent.click(next());
+    expect(screen.getByRole("status").textContent).toContain("저장된 구도");
+    expect(apply).toHaveBeenCalledOnce();
+    h.savedShots = [lighting, { ...second, camera: { zoom: 8 } }, third];
+    fireEvent.click(next());
+    expect(apply).toHaveBeenLastCalledWith({ ...live, zoom: 8 });
+    expect(onApplied).toHaveBeenCalledTimes(2);
+  });
+
+  it("화살표로도 화자·비율·미리보기를 직접 클릭과 같이 복원하고 교체된 인물은 대신 고르지 않는다", () => {
+    const models = [{ id: "a", modelId: "actor" }, { id: "b", modelId: "actor" }];
+    const castHost = { customModels: models, genericModelClassifications: new Map([["actor", "character"]]) };
+    const cast = resolveStageCast(castHost);
+    const actorKeys = [cast.pair[1].key, cast.pair[0].key] as const;
+    const shot: StudioBg3dShot = { ...second, output: { exportAspectRatio: 9 / 16 },
+      dialogue: { actorKeys, subject: "first", firstOnLeft: true } };
+    const choose = vi.fn(), request = vi.fn();
+    const { h, onApplied } = setup([first, shot], { cast, choose, selection: undefined, keys: undefined, remember: vi.fn() });
+    Object.assign(h, castHost, { framingPreviews: { images: [], request, remove: vi.fn() } });
+    fireEvent.click(marks());
+    fireEvent.click(cards()[1]);
+    fireEvent.click(marks());
+    expect(request).not.toHaveBeenCalled();
+    h.updateCameraLens.mockReturnValueOnce(false);
+    fireEvent.click(next());
+    expect(request).not.toHaveBeenCalled();
+    expect(choose).not.toHaveBeenCalled();
+    fireEvent.click(next());
+    expect(request).toHaveBeenCalledExactlyOnceWith(shot.id);
+    expect(choose).toHaveBeenCalledExactlyOnceWith(actorKeys);
+    expect(onApplied).toHaveBeenCalledExactlyOnceWith({
+      choice: "speakerB", actorKeys: cast.pair.map(actor => actor.key), aspectRatio: 9 / 16,
+    });
+    models[1].id = "replacement";
+    fireEvent.click(previous());
+    expect(choose).toHaveBeenCalledOnce();
+    expect(onApplied).toHaveBeenLastCalledWith();
+    expect(screen.getByRole("status").textContent).toContain("카메라만");
   });
 });

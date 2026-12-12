@@ -1,7 +1,7 @@
 "use no memo";
 // 편집기는 같은 호스트에서 컷 목록과 카메라를 교체한다.
-import { BookmarkPlus, Camera } from "lucide-react";
-import { useId, useState } from "react";
+import { BookmarkPlus, Camera, Check, ChevronLeft, ChevronRight, Star } from "lucide-react";
+import { useId, useState, type KeyboardEvent } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { matchStudioBg3dCaptureAspectPreset } from "./studio-bg3d-capture-frame-geometry";
@@ -10,13 +10,20 @@ import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS as MAX_SHOTS, type StudioBg3dShot 
 import type { StageActorFraming } from "./StudioStageDialogueShots";
 import { resolveStageCast, type StageDialogueHost } from "./studio-stage-dialogue-pair";
 import type { StageDialoguePair } from "./useStageDialoguePair";
+import { hasSavedFraming, useStageFramingNavigation } from "./useStageFramingNavigation";
 import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 type Props = {
   readonly h: StageDialogueHost & Pick<StudioBg3dSceneAssistantHost, "savedShots" | "captureCurrentFraming" | "updateCameraLens"
-    | "immersiveSceneActive" | "framingPreviews" | "shotThumbnails">;
+    | "immersiveSceneActive" | "framingPreviews" | "shotThumbnails"> & {
+      readonly open?: boolean;
+      readonly operation?: "insert" | "update";
+      readonly sharedStageSessionScopeKey?: string;
+      readonly cutWorkId?: string | null;
+      readonly cutDocumentKey?: string | null;
+    };
   readonly busy: boolean;
   readonly dialoguePair?: StageDialoguePair;
   readonly onApplied: (framing?: StageActorFraming) => void;
@@ -77,26 +84,55 @@ function CameraDiagram({ camera }: { readonly camera: StudioBg3dShot["camera"] }
   );
 }
 
+const control = cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg hover:bg-raised [word-break:keep-all]", STUDIO_FOCUS_RING);
+
+function framingScope(h: Props["h"]) {
+  return JSON.stringify([h.sharedStageSessionScopeKey, h.operation ?? "insert", h.cutWorkId, h.cutDocumentKey]);
+}
+
+/** 작업 중 표시한 구도와 마지막 위치는 현재 원고의 구도 잡기 화면에서만 유지한다. */
+export function StudioStageSavedFraming(props: Props) {
+  const { h } = props;
+  if (h.open === false || !h.captureCurrentFraming || !h.updateCameraLens) return null;
+  const scope = framingScope(h);
+  return <SavedFramingPanel key={scope} scope={scope} {...props} />;
+}
+
 /** 정밀 편집의 컷 목록에 카메라만 저장한다. 구도를 다시 쓸 때는 진행 중인 작화와 조명을 유지한다. */
-export function StudioStageSavedFraming({ h, dialoguePair, busy, onApplied }: Props) {
+function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & { readonly scope: string }) {
   const bt = useBilingual("StudioStageSavedFraming");
   const title = useId();
+  const hint = useId();
+  const listId = useId();
+  const markHint = useId();
+  const keysHint = useId();
   const [error, setError] = useState<string | null>(null);
-  if (!h.captureCurrentFraming || !h.updateCameraLens) return null;
   const shots = h.savedShots ?? [];
   const locked = busy || Boolean(h.immersiveSceneActive);
+  const nav = useStageFramingNavigation(shots, locked);
+  const count = nav.selected.size;
+  const names = shots.map((shot, index) => shot.name || bt("컷 " + (index + 1), "Shot " + (index + 1)));
+  const occurrences = new Map<string, number>();
+  for (const name of names) occurrences.set(name, (occurrences.get(name) ?? 0) + 1);
+  const labels = names.map((name, index) => occurrences.get(name) === 1 ? name : "#" + (index + 1) + " · " + name);
   const full = shots.length >= MAX_SHOTS;
+  const blocked = () => locked || h.immersiveSceneActive || h.open === false || framingScope(h) !== scope;
   const save = () => {
-    if (locked || h.immersiveSceneActive || (h.savedShots?.length ?? 0) >= MAX_SHOTS) return;
+    if (blocked() || nav.editing || (h.savedShots?.length ?? 0) >= MAX_SHOTS) return;
     setError(null);
     h.captureCurrentFraming?.();
   };
-  const recall = (id: string) => {
-    if (locked || h.immersiveSceneActive || !h.updateCameraLens) return;
+  const recall = (id?: string) => {
+    if (!id || blocked() || !h.updateCameraLens) return;
     const shot = h.savedShots?.find(item => item.id === id);
     const camera = shot?.camera;
-    if (!camera || !Object.keys(camera).length) {
+    if (!shot || !camera || !hasSavedFraming(shot)) {
       setError(bt("이 컷에 저장된 구도가 없어요.", "No camera is saved for this shot."));
+      return;
+    }
+    if (nav.editing) {
+      nav.toggle(id);
+      setError(null);
       return;
     }
     if (h.updateCameraLens(live => ({ ...live, ...camera })) === false) {
@@ -104,9 +140,10 @@ export function StudioStageSavedFraming({ h, dialoguePair, busy, onApplied }: Pr
       return;
     }
     setError(null);
+    nav.applied(id);
     // 이미 그린 한 프레임을 재사용한다. 직접 찍은 미리보기에는 우선권을 둔다.
-    if (shot?.dialogue && !savedImage(h, shot).image) h.framingPreviews?.request(id);
-    if (shot?.dialogue && dialoguePair) {
+    if (shot.dialogue && !savedImage(h, shot).image) h.framingPreviews?.request(id);
+    if (shot.dialogue && dialoguePair) {
       const { actorKeys, subject } = shot.dialogue;
       const { pair } = resolveStageCast(h, actorKeys);
       if (pair.length === 2 && pair.every(actor => actorKeys.includes(actor.key))) {
@@ -124,43 +161,109 @@ export function StudioStageSavedFraming({ h, dialoguePair, busy, onApplied }: Pr
     onApplied();
   };
 
+  const stopEditing = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== "Escape" || !nav.editing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    nav.cancel();
+  };
+
   return (
-    <section data-testid="stage-saved-framing" aria-labelledby={title} className="grid min-w-0 gap-1.5">
+    <section data-testid="stage-saved-framing" aria-labelledby={title} className="grid min-w-0 grid-cols-1 gap-1.5">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h4 id={title} className="text-sm font-semibold text-fg">
           {bt("저장한 구도", "Saved framing")} <span className="text-xs tabular-nums text-fg-2" aria-live="polite">{shots.length}</span>
         </h4>
-        <button type="button" onClick={save} disabled={locked || full}
-          className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg hover:bg-raised", STUDIO_FOCUS_RING)}>
+        <button ref={nav.saveButton} type="button" onClick={save} disabled={locked || full || nav.editing} className={control}>
           <BookmarkPlus size={16} aria-hidden />
           {bt("현재 구도 저장", "Save framing")}
         </button>
       </div>
       {shots.length > 0 && (
         <>
-          <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            {bt("인물과 조명은 그대로 두고 카메라만 불러와요.", "Recall just the camera. Keep the current cast and lighting.")}
+          <p id={hint} className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+            {nav.editing ? bt("차례로 넘겨 볼 구도를 골라 주세요.", "Select the shots to step through.")
+              : count > 0 && nav.canStep ? bt("화살표로 표시한 구도만 넘겨 봐요.", "The arrows step through marked shots only.")
+              : bt("인물과 조명은 그대로 두고 카메라만 불러와요.", "Recall just the camera. Keep the current cast and lighting.")}
           </p>
-          <div className="grid max-h-48 min-w-0 grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain p-0.5">
+          {nav.canStep && (
+            <div role="group" aria-label={bt("저장한 구도 탐색", "Browse saved framing")} aria-describedby={hint}
+              className={cn("grid min-w-0 gap-1.5", nav.editing ? "grid-cols-2" : "grid-cols-[auto_minmax(0,1fr)_auto]")}>
+              {nav.editing ? (
+                <button type="button" key="clear" data-testid="stage-framing-clear" onClick={nav.clear} onKeyDown={stopEditing}
+                  disabled={locked || !count} className={control}>
+                  {bt("전체 해제", "Clear all")}
+                </button>
+              ) : (
+                <button type="button" key="previous" data-testid="stage-framing-previous" aria-controls={listId}
+                  aria-label={bt("이전 구도", "Previous framing")} onClick={() => recall(nav.previous)}
+                  disabled={locked} className={control}>
+                  <ChevronLeft size={18} aria-hidden />
+                </button>
+              )}
+              <button ref={nav.editButton} type="button" data-testid="stage-framing-mark" onKeyDown={stopEditing} aria-controls={listId}
+                className={cn(control, nav.editing && "border-accent bg-raised")} disabled={locked}
+                onClick={() => { if (!blocked()) { setError(null); nav.edit(); } }}>
+                <Star size={15} fill={count ? "currentColor" : "none"} aria-hidden />
+                {nav.editing ? bt("표시 완료", "Done") : count ? bt("표시 편집", "Edit marks") : bt("넘길 구도 표시", "Mark shots")}
+                {(nav.editing || count > 0) && <span className="tabular-nums" aria-live="polite">{count}</span>}
+              </button>
+              {!nav.editing && (
+                <button type="button" data-testid="stage-framing-next" aria-controls={listId}
+                  aria-label={bt("다음 구도", "Next framing")} onClick={() => recall(nav.next)}
+                  disabled={locked} className={control}>
+                  <ChevronRight size={18} aria-hidden />
+                </button>
+              )}
+            </div>
+          )}
+          <span className="sr-only" aria-live="polite">
+            {nav.last && bt("마지막으로 불러온 구도 ", "Last recalled framing ") + labels[shots.findIndex(shot => shot.id === nav.last)]}
+          </span>
+          <span id={markHint} hidden>{bt("표시한 구도", "Marked framing")}</span>
+          <span id={keysHint} hidden>
+            {bt("방향키로 구도를 찾고 Enter나 Space 키로 선택하세요.", "Use the arrow keys to browse and Enter or Space to select.")}
+          </span>
+          <div id={listId} ref={nav.list} data-testid="stage-framing-list" role="group" aria-labelledby={title}
+            aria-describedby={hint + " " + keysHint}
+            className="grid max-h-[12.25rem] min-w-0 grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain p-1">
             {shots.map((shot, index) => {
-              const { id, name, camera } = shot;
+              const { id, camera } = shot;
               const { image, cache } = savedImage(h, shot);
-              const label = name || bt("컷 " + (index + 1), "Shot " + (index + 1));
+              const label = labels[index];
               const angle = camera?.projection === "orthographic" ? bt("평행", "Ortho")
                 : typeof camera?.fovDegrees === "number" ? Math.round(camera.fovDegrees) + "°" : "";
-              const available = Boolean(camera && Object.keys(camera).length);
+              const available = hasSavedFraming(shot);
+              const marked = nav.canStep && nav.selected.has(id);
+              const active = nav.last === id;
               return (
-                <button key={id} type="button" title={label} aria-label={bt(label + " 구도 불러오기", "Recall framing for " + label)}
+                <button key={id} type="button" title={label} aria-label={nav.editing
+                  ? bt(label + " 구도 표시", "Mark framing for " + label) : bt(label + " 구도 불러오기", "Recall framing for " + label)}
+                  tabIndex={id === nav.tabStop ? 0 : -1} onFocus={event => nav.focusCard(event.currentTarget, id)}
+                  onBlur={nav.blurCard} onKeyDown={event => {
+                    stopEditing(event);
+                    if (!event.defaultPrevented) nav.moveFocus(event, index);
+                  }}
+                  aria-current={active && !nav.editing || undefined} aria-pressed={nav.editing ? marked : undefined}
+                  aria-describedby={marked && !nav.editing ? markHint : undefined}
+                  data-marked={marked || undefined}
                   disabled={locked || !available} onClick={() => recall(id)}
-                  className={cn("grid min-h-14 min-w-0 grid-cols-1 content-center justify-items-center gap-0.5 rounded-lg border border-line bg-card p-1 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-60", STUDIO_FOCUS_RING)}>
+                  className={cn("grid min-h-14 min-w-11 grid-cols-1 content-center justify-items-center gap-0.5 rounded-lg border bg-card p-1 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-60",
+                    (nav.editing ? marked : active) ? "border-accent ring-1 ring-inset ring-accent" : "border-line", STUDIO_FOCUS_RING)}>
                   <span className="grid h-11 w-full min-w-0 place-items-center overflow-hidden rounded bg-raised text-fg-2">
                     {image ? <img key={image.url} src={image.url} alt="" className="h-11 w-full min-w-0 object-contain"
                       onError={() => cache?.remove(image.shotId, image.url)} />
                       : shot.dialogue ? <DialogueDiagram dialogue={shot.dialogue} />
                       : <CameraDiagram camera={camera} />}
                   </span>
-                  <span className="max-w-full truncate">{label}</span>
-                  <span className="max-w-full truncate font-normal tabular-nums text-fg-2">{available ? framingDetails(shot, angle) : bt("없음", "None")}</span>
+                  <span className="flex max-w-full items-center gap-0.5">
+                    {available && (nav.editing || marked) && <Star size={13} className="shrink-0" fill={marked ? "currentColor" : "none"} aria-hidden />}
+                    <span className="truncate">{label}</span>
+                  </span>
+                  <span className="flex min-h-4 max-w-full items-center gap-0.5 font-normal tabular-nums text-fg-2">
+                    {active && !nav.editing && <Check size={13} className="shrink-0 text-fg" aria-hidden />}
+                    <span className="truncate">{available ? framingDetails(shot, angle) : bt("없음", "None")}</span>
+                  </span>
                 </button>
               );
             })}
