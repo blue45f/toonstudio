@@ -429,7 +429,7 @@ describe("toonstudio design-tools", () => {
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({
       cli: { "gemini-api": { installed: false } },
-      googleAiStudio: { imageMode: "dry-run-only", apiCredits: null }, accountCheck: "not_requested",
+      googleAiStudio: { imageMode: "dry-run-only", videoMode: "dry-run-only", apiCredits: null }, accountCheck: "not_requested",
       googleFlow: { credits: null }, tripoStudio: { credits: null }, generationAllowed: false,
     });
     const { workflows } = buildCliCreditCascadeReport({
@@ -547,9 +547,56 @@ describe("toonstudio design-tools", () => {
     expect(result.output).not.toContain("hidden-output");
   });
 
+  it("동영상은 합성 움직임 한 장면과 가로 화면 규격만 검사하고 생성하거나 상태를 조회하지 않는다", async () => {
+    const video = ["--video-dry-run", "--model", "gemini-example-video"];
+    const run = vi.fn((_file, args) => success({
+      dry_run: true,
+      request: {
+        method: "POST", url: "https://preview.invalid/v1beta/interactions", headers: { trace: "hidden-output" },
+        body: {
+          model: video[2], input: args[1], stream: false, background: true,
+          response_format: { type: "video", resolution: "720p", aspect_ratio: "16:9" },
+        },
+      },
+    }));
+    const result = await command(video, run);
+    expect(run).toHaveBeenCalledTimes(1);
+    const [file, args, options] = run.mock.calls[0];
+    expect(file).toBe("gemini-api");
+    expect(args).toEqual([
+      "video", expect.stringContaining("갈매기"), "--model", video[2],
+      "--aspect-ratio", "16:9", "--resolution", "720p", "--dry-run",
+      "--server-url", "https://preview.invalid", "--no-interactive", "--no-retries", "--output-format", "json",
+    ]);
+    expect(options.env).toMatchObject({ HOME: options.cwd, USERPROFILE: options.cwd, GEMINI_NO_KEYRING: "true" });
+    expect(options.shell).toBe(false);
+    expect(existsSync(options.cwd)).toBe(false);
+    expect(JSON.stringify(options)).not.toMatch(/hidden-input|unused-home/u);
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.output)).toEqual({
+      target: "video", ok: true, dryRun: true, model: video[2], resolution: "720p",
+      aspectRatio: "16:9", generationAllowed: false,
+    });
+    const original = JSON.parse(run.mock.results[0].value.stdout);
+    for (const change of [
+      { background: false }, { stream: true }, { model: "other" }, { input: "private" },
+      { response_format: { type: "image", resolution: "720p", aspect_ratio: "16:9" } },
+      { response_format: { type: "video", resolution: "1080p", aspect_ratio: "16:9" } },
+    ]) {
+      const response = structuredClone(original);
+      Object.assign(response.request.body, change);
+      const rejected = await command(video, () => success(response));
+      expect(rejected.exitCode).toBe(1);
+      expect(rejected.output).not.toMatch(/hidden-output|private/u);
+      expect(JSON.parse(rejected.output)).toMatchObject({ ok: false, error: "unverified", generationAllowed: false });
+    }
+  });
+
   it("원고, 임의 명령, 유료 실행 옵션은 자식 프로세스를 시작하기 전에 거절한다", async () => {
     const run = vi.fn();
     for (const argv of [
+      ["--video-dry-run"], ["--video-dry-run", "--model", model, "--async"],
+      ["--video-dry-run", "--model", "gemini-m --execute"], ["--check", "video"],
       ["--image-dry-run"], [...preview, "--execute"], ["--image-dry-run", "--model", "--execute"],
       ["--image-dry-run", "--model", "gemini-test --execute"], ["--check", "image"], ["--check", "toString"],
       ["--check", "meshy", "--confirm"], ["--prompt", "hidden-input"], ["--check", "flow", "--login"],

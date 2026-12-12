@@ -24,10 +24,13 @@ Codex가 [신뢰한 프로젝트](https://developers.openai.com/codex/mcp)의 [�
 node packages/toonstudio-cli/bin/toonstudio.mjs design-tools
 node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --brief
 node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --image-dry-run --model gemini-nano-banana-3
+node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --video-dry-run --model gemini-omni-1.2-flash
 pnpm run tripo3d -- plan --prompt "A painted low-poly fishing boat with an orange lifebuoy"
 ```
 
 세 번째 명령은 설치된 [공식 Gemini API CLI](https://ai.google.dev/gemini-api/docs/cli)의 `gemini-api image`를 사용한다. [Nano Banana 3](https://ai.google.dev/gemini-api/docs/image-generation)의 [API 무료 구간](https://ai.google.dev/gemini-api/docs/pricing#gemini-nano-banana-3)은 없다. `--dry-run`을 고정하고 요청 대상을 예약 도메인 `preview.invalid`로 지정한다. 빈 홈 디렉터리에서 계정 키를 전달하지 않고 합성 장면, 모델 ID, 가로세로 비율 16:9, 크기 1K가 요청에 남는지만 검사한다. 성공해도 이미지 파일이 생기지 않으며 계정 권한이나 모델의 실제 응답을 검증하지 않는다.
+
+네 번째 명령은 같은 도구의 [영상 요청 규격](https://github.com/google-gemini/gemini-api-cli/blob/7e617922ddb7ffad82b7d272f94967b4dc08b437/internal/cli/agent/intent_video.go)에 맞춰 16:9, 720p에서 갈매기와 종이가 움직이는 장면을 연습한다. 모델, 합성 예시, 영상 형식과 비동기 처리 설정을 대조한 뒤 끝낸다. 그림과 같은 방식으로 `--dry-run`과 예약 주소를 고정한다. [동영상 API는 결제 계정이 필요하다](https://github.com/google-gemini/gemini-api-cli/blob/7e617922ddb7ffad82b7d272f94967b4dc08b437/README.md). 이 점검에서는 영상 생성, 결과 조회, 다운로드를 실행하지 않는다. Flow에서 쓸 수 있는 크레딧도 확인하거나 차감하지 않는다.
 
 마지막 줄은 저장소 의존성이 준비된 환경에서 Tripo 제작 계획과 추정 비용만 계산한다. 이 `plan` 명령은 계정이나 원고 파일을 열지 않는다. 예상 비용은 무료 사용 증빙으로 쓸 수 없다. 실제로 배포할 소재는 제공자의 출력물 라이선스와 상업적 사용 권리도 따로 확인한다.
 

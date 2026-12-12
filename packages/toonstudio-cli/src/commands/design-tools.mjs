@@ -9,6 +9,7 @@ const HELP = [
   "toonstudio design-tools                      설치 여부만 확인합니다.",
   "toonstudio design-tools --brief              디자인 작업용 합성 예시를 출력합니다.",
   "toonstudio design-tools --image-dry-run --model <모델 ID>  이미지 요청을 오프라인 검증합니다.",
+  "toonstudio design-tools --video-dry-run --model <모델 ID>  영상 요청을 오프라인 검증합니다.",
   "toonstudio design-tools --check gemini-docs  공개 문서 MCP의 도구 목록만 조회합니다.",
   "toonstudio design-tools --check flow         Flow의 공개 한도와 잔액 확인 위치를 안내합니다.",
   "toonstudio design-tools --check ai-studio    Gemini API 로컬 설정과 구독 확인 위치를 안내합니다.",
@@ -47,7 +48,7 @@ const FLOW_GUIDE = {
 
 const STUDIO_GUIDE = {
   ...WEB_ACCOUNT, scope: "local-config", localCredentialConfigured: null,
-  apiVerified: false, apiCredits: null, remainingImages: null, imageMode: "dry-run-only",
+  apiVerified: false, apiCredits: null, remainingImages: null, imageMode: "dry-run-only", videoMode: "dry-run-only",
   links: {
     account: AI_STUDIO_URL, plans: "https://ai.google.dev/gemini-api/docs/google-ai-plans",
     billing: "https://aistudio.google.com/billing", apiLimits: "https://aistudio.google.com/rate-limit?timeRange=last-28-days",
@@ -66,10 +67,12 @@ const BRIEF = {
   review: "작가가 원고를 빼앗긴 순간부터 되찾는 순간까지 네 컷의 순서가 대사 없이도 읽히는지 점검한다.",
 };
 
-function imagePreview(model) {
+function mediaPreview(target, model) {
+  const video = target === "video";
+  const size = video ? ["--resolution", "720p"] : ["--image-size", "1K"];
   return {
     file: "gemini-api",
-    args: ["image", BRIEF.image, "--model", model, "--aspect-ratio", "16:9", "--image-size", "1K",
+    args: [target, video ? BRIEF.motion : BRIEF.image, "--model", model, "--aspect-ratio", "16:9", ...size,
       "--dry-run", "--server-url", OFFLINE_URL, "--no-interactive", "--no-retries", "--output-format", "json"],
     env: { GEMINI_NO_KEYRING: "true" },
   };
@@ -105,7 +108,7 @@ function inventory(env) {
   return {
     cli: probeLocalCliAvailability(env, files),
     accountCheck: "not_requested",
-    googleAiStudio: { url: AI_STUDIO_URL, apiCredits: null, imageMode: "dry-run-only", check: "--check ai-studio" },
+    googleAiStudio: { url: AI_STUDIO_URL, apiCredits: null, imageMode: "dry-run-only", videoMode: "dry-run-only", check: "--check ai-studio" },
     googleFlow: { url: FLOW_URL, credits: null, check: "--check flow" },
     tripoStudio: { url: "https://studio.tripo3d.ai/", credits: null },
     note: "설치 여부와 로그인은 별개입니다. Flow와 Tripo Studio 잔액은 각 서비스에서 확인하세요.",
@@ -113,15 +116,20 @@ function inventory(env) {
 }
 
 function readSummary(target, data, model) {
-  if (target === "image") {
+  if (target === "image" || target === "video") {
     const request = data?.request;
     const body = request?.body;
     const format = body?.response_format;
     if (data?.dry_run === true && request?.method === "POST" &&
         typeof request.url === "string" && request.url.startsWith(OFFLINE_URL + "/") &&
-        body?.model === model && body.input === BRIEF.image &&
-        format?.type === "image" && format.image_size === "1K" && format.aspect_ratio === "16:9") {
-      return { dryRun: true, model, aspectRatio: "16:9", imageSize: "1K" };
+        body?.model === model && format?.type === target && format.aspect_ratio === "16:9") {
+      if (target === "image" && body.input === BRIEF.image && format.image_size === "1K") {
+        return { dryRun: true, model, aspectRatio: "16:9", imageSize: "1K" };
+      }
+      if (target === "video" && body.input === BRIEF.motion && format.resolution === "720p" &&
+          body.background === true && body.stream === false) {
+        return { dryRun: true, model, aspectRatio: "16:9", resolution: "720p" };
+      }
     }
   }
   if (target === "ai-studio" && Array.isArray(data) && data.length === 2 &&
@@ -142,13 +150,14 @@ function readSummary(target, data, model) {
 // 고정된 명령과 인자만 실행한다. 계정 조회에만 기존 로그인 경로를 전달한다.
 // 현재 프로젝트의 파일이나 설정을 읽지 않도록 빈 작업 폴더를 사용한다.
 function checkCommand(target, env, run, model) {
-  const command = target === "image" ? imagePreview(model) : COMMANDS[target];
+  const preview = target === "image" || target === "video";
+  const command = preview ? mediaPreview(target, model) : COMMANDS[target];
   const path = (env.PATH || env.Path || "").split(delimiter).filter(isAbsolute).join(delimiter);
   const dir = mkdtempSync(join(tmpdir(), "toonstudio-design-"));
   try {
     const childEnv = { PATH: path, ...command.env };
     if (env.SystemRoot) childEnv.SystemRoot = env.SystemRoot;
-    if (target === "image") {
+    if (preview) {
       childEnv.HOME = dir;
       childEnv.USERPROFILE = dir;
     } else {
@@ -246,21 +255,22 @@ export async function runDesignToolsCommand(argv, io, run = spawnSync) {
   }
   if (!argv.length) return report({ ok: true, ...inventory(io.env) });
   if (single && mode === "--brief") return report({ ok: true, brief: BRIEF });
-  const image = argv.length === 3 && mode === "--image-dry-run" && provider === "--model" &&
+  const media = mode === "--image-dry-run" ? "image" : mode === "--video-dry-run" ? "video" : null;
+  const preview = media && argv.length === 3 && provider === "--model" &&
     /^gemini-[a-z0-9][a-z0-9.-]{0,70}$/u.test(argv[2]);
   const check = argv.length === 2 && mode === "--check" &&
     ["gemini-docs", "flow", "ai-studio", "claude", "meshy", "tripo"].includes(provider);
-  if (!image && !check) {
+  if (!preview && !check) {
     io.stderr("지원하지 않는 옵션입니다. 아래 진단 명령 중 하나만 사용하세요.\n" + HELP);
     return 2;
   }
-  const target = image ? "image" : provider;
+  const target = preview ? media : provider;
   if (target === "flow") return report({ target, ok: true, ...FLOW_GUIDE });
   const guide = target === "ai-studio" ? STUDIO_GUIDE : {};
   try {
     const result = target === "gemini-docs"
       ? await checkDocs(io.fetchImpl ?? fetch)
-      : checkCommand(target, io.env, run, image ? argv[2] : null);
+      : checkCommand(target, io.env, run, preview ? argv[2] : null);
     return report({ target, ...guide, ...result });
   } catch {
     return report({
