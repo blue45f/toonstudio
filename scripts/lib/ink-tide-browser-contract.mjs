@@ -57,7 +57,32 @@ async function measure(page, section, output, label, controls) {
 
 /** 로컬 빌드의 초기 요청만 관찰한다. 사용자 주소·검색어는 수집하지 않는다. */
 async function firstPageResources(page, output, label, home) {
-  const stats = await page.evaluate(() => {
+  const stats = await page.evaluate(async () => {
+    // 같은 빌드의 앞뒤 단계만 비교한다. 외부 주소, 화면 텍스트와 계정 정보는 기록하지 않는다.
+    const paint = await new Promise((resolve) => {
+      if (!globalThis.PerformanceObserver?.supportedEntryTypes.includes("largest-contentful-paint")) {
+        resolve(null);
+        return;
+      }
+      const observer = new PerformanceObserver((items) => {
+        const last = items.getEntries().at(-1);
+        if (!last) return;
+        observer.disconnect();
+        clearTimeout(timeout);
+        resolve({
+          element: last.element?.localName,
+          cover: last.element?.matches(".comic-plate__art") ?? false,
+          ms: Math.round(last.startTime),
+          loaded: Math.round(last.loadTime),
+          rendered: Math.round(last.renderTime),
+        });
+      });
+      const timeout = setTimeout(() => {
+        observer.disconnect();
+        resolve(null);
+      }, 500);
+      observer.observe({ type: "largest-contentful-paint", buffered: true });
+    });
     const staticFiles = performance.getEntriesByType("resource")
       .filter((item) => item.name.startsWith(location.origin + "/assets/"));
     const hints = Array.from(document.head.querySelectorAll("link[data-first-page]"));
@@ -68,6 +93,9 @@ async function firstPageResources(page, output, label, home) {
     const ready = performance.getEntriesByType("navigation")[0];
     const offRoute = /\/(?:MotionWebtoonPage|PersonalInferencePage|EasyComicStudioPage|StudioManualPage|CreatorAdaptiveOnboardingGate|ActiveProjectContextBridge|SiteThemeAmbientArt|RouteAmbientBackdropLayer)-[\w-]+\.js$/u;
     return {
+      paint,
+      encodedKB: Math.round(staticFiles.reduce((total, item) => total + item.encodedBodySize, 0) / 1024),
+      beforePaintKB: paint ? Math.round(staticFiles.reduce((sum, item) => sum + (item.responseEnd <= paint.ms ? item.encodedBodySize : 0), 0) / 1024) : null,
       idleTools: staticFiles.filter((item) => offRoute.test(item.name)).length,
       fontKB: Math.round(performance.getEntriesByType("resource")
         .filter((item) => item.name.startsWith(location.origin + "/fonts/"))
