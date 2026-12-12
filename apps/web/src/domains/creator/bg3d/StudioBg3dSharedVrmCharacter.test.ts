@@ -11,6 +11,7 @@ import {
 } from "../vrm/studio-vrm-prop-rig";
 import { createPropInstance, serializeVrmProps } from "../vrm/studio-vrm-props";
 import { createStudioVrmSceneDocument, normalizeStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
+import { resolveStudioBg3dSharedCharacterGrounding } from "./studio-bg3d-shared-character-grounding";
 
 const loadStudioVrmAsset = vi.fn();
 const getStoredVrmModelByHash = vi.fn();
@@ -50,6 +51,7 @@ const {
 } = await import("./studio-bg3d-shared-vrm-runtime");
 const {
   measureStudioBg3dSharedCharacterGroundAnchors,
+  measureStudioBg3dSharedCharacterGroundContact,
   raycastStudioBg3dSharedCharacterGroundSurface,
   selectStudioBg3dSharedCharacterSupportPoint,
 } = await import("./StudioBg3dSharedVrmCharacter");
@@ -156,6 +158,8 @@ function createShoeGroundingVrm({
 
   return {
     scene: root,
+    leftFoot,
+    rightFoot,
     humanoid: {
       getRawBoneNode: (name: string) => {
         if (name === "leftFoot") return leftFoot;
@@ -163,7 +167,55 @@ function createShoeGroundingVrm({
         return null;
       },
     },
-  } as never;
+  };
+}
+
+function createSkinnedShoes() {
+  const rig = createShoeGroundingVrm({ leftFootY: 0.35, rightFootY: 0.4 });
+  const toes = new THREE.Bone();
+  const other = new THREE.Bone();
+  rig.leftFoot.add(toes);
+  rig.scene.add(other);
+  const geometry = new THREE.BufferGeometry();
+  const positions: number[] = [];
+  const joints: number[] = [];
+  const weights: number[] = [];
+  const indices: number[] = [];
+  const triangle = (x: number, y: number, bones: number[], blend: number[], slot: number) => {
+    const first = positions.length / 3;
+    positions.push(x, y, 0.1, x + 0.05, y + 0.01, 0.1, x, y + 0.01, 0.2);
+    for (let i = 0; i < 3; i++) {
+      joints.push(...bones);
+      weights.push(...blend);
+    }
+    geometry.addGroup(indices.length, 6, slot);
+    indices.push(first, first + 1, first + 2, first + 2, first + 1, first);
+  };
+  // 수치상 가장 큰 단일 가중치가 다른 본이어도 같은 발과 발끝의 합으로 판단한다.
+  triangle(-0.4, 0.02, [0, 1, 3, 0], [0.3, 0.3, 0.4, 0], 0);
+  triangle(0.4, -0.0025, [2, 0, 0, 0], [1, 0, 0, 0], 0);
+  triangle(0, -0.3, [2, 3, 0, 0], [0.03, 0.97, 0, 0], 0);
+  triangle(0, -0.4, [2, 0, 0, 0], [1, 0, 0, 0], 1);
+  triangle(0, -0.5, [2, 0, 0, 0], [1, 0, 0, 0], 2);
+  triangle(0, -0.6, [2, 0, 0, 0], [1, 0, 0, 0], 0);
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(joints, 4));
+  geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(weights, 4));
+  geometry.setIndex(indices);
+  geometry.setDrawRange(0, indices.length - 6);
+  const mesh = new THREE.SkinnedMesh(geometry, [
+    new THREE.MeshBasicMaterial(),
+    new THREE.MeshBasicMaterial({ visible: false }),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }),
+  ]);
+  const parent = new THREE.Group().add(mesh);
+  rig.scene.add(parent);
+  rig.scene.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton([rig.leftFoot, toes, rig.rightFoot, other]));
+  return {
+    ...rig, parent, mesh, toes,
+    humanoid: { getRawBoneNode: (name: string) => name === "leftToes" ? toes : rig.humanoid.getRawBoneNode(name) },
+  };
 }
 
 describe("Studio BG3D linked VRM runtime", () => {
@@ -319,8 +371,8 @@ describe("Studio BG3D linked VRM runtime", () => {
       if (!actor) throw new Error("표정 테스트용 원고를 만들지 못했어요.");
       return actor;
     };
-    const vrm = { scene: new THREE.Group(), update: vi.fn() };
     type LinkedVrm = Parameters<typeof applyStudioBg3dLinkedCharacterState>[0];
+    const vrm: Pick<LinkedVrm, "scene" | "update"> = { scene: new THREE.Group(), update: vi.fn<LinkedVrm["update"]>() };
     const neutral = makeSource(0);
     const smiling = makeSource(0.8);
     applyExpressionWeightsToVrm.mockReturnValueOnce(false);
@@ -387,6 +439,64 @@ describe("Studio BG3D linked VRM runtime", () => {
 });
 
 describe("Studio BG3D shared character shoe grounding", () => {
+  it("보이는 삼각형의 정점만 한 번씩 변형하고 신발보다 낮은 옷자락을 지지점에서 제외한다", () => {
+    const vrm = createSkinnedShoes();
+    const vertex = vi.spyOn(vrm.mesh, "getVertexPosition");
+    const contact = measureStudioBg3dSharedCharacterGroundContact(vrm, false);
+    expect(vertex).toHaveBeenCalledTimes(9);
+    expect(contact.supportPoint[0]).toBeCloseTo(0.4);
+    expect(contact.supportPoint[1]).toBeCloseTo(-0.0025, 6);
+    expect(contact.soleClearanceMeters).toBe(0);
+    const result = resolveStudioBg3dSharedCharacterGrounding({
+      identity: { elementId: "actor", modelRuntimeKey: "sample", placementHash: `sha256:${"a".repeat(64)}` },
+      placementY: 0,
+      anchors: contact.anchors,
+      surfaceHit: { source: "stage-plane", point: [0.4, 0, 0.1], normal: [0, 1, 0] },
+      options: { soleClearanceMeters: contact.soleClearanceMeters },
+    });
+    expect(result).toMatchObject({ ok: true, receipt: { diagnosis: "grounded", correctionY: 0 } });
+  });
+
+  it("발끝과 발목을 움직인 뒤 높이·배율을 반영하고 점프와 사용자의 배치값을 바꾸지 않는다", () => {
+    const vrm = createSkinnedShoes();
+    vrm.rightFoot.position.y += 0.2;
+    vrm.toes.position.y -= 0.03;
+    vrm.scene.scale.setScalar(1.5);
+    vrm.scene.position.set(1, 0.3, 2);
+    const { anchors, supportPoint } = measureStudioBg3dSharedCharacterGroundContact(vrm, false);
+    expect(supportPoint[0]).toBeCloseTo(1 - 0.4 * 1.5, 6);
+    expect(supportPoint[1]).toBeCloseTo(0.3 + (0.02 - 0.03 * 0.3) * 1.5, 6);
+    expect(supportPoint[2]).toBeCloseTo(2 + 0.1 * 1.5, 6);
+    expect(anchors.find(anchor => anchor.kind === "right-foot")?.point[1]).toBeCloseTo(0.3 + (0.2 - 0.0025) * 1.5, 6);
+    expect(vrm.scene.position.toArray()).toEqual([1, 0.3, 2]);
+    expect(vrm.rightFoot.position.y).toBeCloseTo(0.6);
+  });
+
+  it("표시된 덧신을 원본보다 우선하고 숨긴 덧신에서는 원본 밑창으로 돌아간다", () => {
+    const vrm = createSkinnedShoes();
+    const projected = measureStudioBg3dSharedCharacterGroundContact(vrm, true);
+    expect(projected.supportPoint[1]).toBeCloseTo(0.1, 6);
+    expect(projected.soleClearanceMeters).toBe(0.006);
+    const shoe = vrm.scene.getObjectByName("wardrobe:shoes:heels:rightFoot");
+    if (!shoe) throw new Error("오른발 덧신이 없습니다.");
+    shoe.visible = false;
+    expect(measureStudioBg3dSharedCharacterGroundContact(vrm, true).supportPoint[1]).toBeCloseTo(-0.0025, 6);
+  });
+
+  it("숨긴 상위 그룹이나 손상된 스킨에서는 기존 관절 추정치로 돌아간다", () => {
+    const vrm = createSkinnedShoes();
+    vrm.parent.visible = false;
+    const fallback = measureStudioBg3dSharedCharacterGroundContact(vrm, false);
+    expect(fallback.soleClearanceMeters).toBe(0.006);
+    expect(fallback.supportPoint[1]).toBeGreaterThan(0.3);
+    vrm.parent.visible = true;
+    const joints = vrm.mesh.geometry.getAttribute("skinIndex");
+    for (let i = 0; i < joints.count; i++) joints.setX(i, 99);
+    expect(measureStudioBg3dSharedCharacterGroundContact(vrm, false)).toEqual(fallback);
+    vrm.mesh.geometry.deleteAttribute("skinWeight");
+    expect(measureStudioBg3dSharedCharacterGroundContact(vrm, false)).toEqual(fallback);
+  });
+
   it("keeps each projected shoe sole's Y and XZ bound to its own foot", () => {
     const vrm = createShoeGroundingVrm({ leftFootY: 0.5, rightFootY: 0.9 });
     const anchors = measureStudioBg3dSharedCharacterGroundAnchors(vrm, true);
