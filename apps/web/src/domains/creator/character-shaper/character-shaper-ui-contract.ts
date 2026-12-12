@@ -203,10 +203,16 @@ export interface CharacterShaperUiState {
  */
 export type CharacterShaperOutputTarget = "canvas" | "file";
 
+/** 편집 중인 원고가 선택한 모델과 장면을 함께 저장할 수 있을 때만 배치 기능을 연결한다. */
+type CharacterOutputHost = StudioVrmPoserHost & {
+  readonly stageDestinations?: readonly { readonly id: string; readonly label: string }[];
+  readonly handlePlaceInBackground?: (destination?: string) => boolean | void | Promise<boolean | void>;
+};
+
 export interface StudioCharacterShaperDialogProps {
   readonly assets?: import("./CharacterAssetLibraryControls").CharacterAssetLibraryActions;
   readonly onInsertLtLayers?: StudioLtInsertLayers;
-  readonly h: StudioVrmPoserHost;
+  readonly h: CharacterOutputHost;
   readonly binding: CharacterShaperBinding;
   /** Render the legacy builder instead (고급 편집). The shell owns the toggle button. */
   readonly onOpenAdvanced?: () => void;
@@ -279,7 +285,7 @@ export interface CharacterShaperReferenceDrawerProps {
 
 export interface CharacterShaperOutputDockProps {
   readonly collapsedSettings?: boolean;
-  readonly h: StudioVrmPoserHost;
+  readonly h: CharacterOutputHost;
   readonly binding: CharacterShaperBinding;
   readonly drawer: CharacterShaperDrawerMode;
   readonly onOpenDrawer: (mode: Exclude<CharacterShaperDrawerMode, null>) => void;

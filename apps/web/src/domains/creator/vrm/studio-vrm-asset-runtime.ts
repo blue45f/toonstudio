@@ -281,6 +281,8 @@ async function preflightVrmUrl(url: string, signal?: AbortSignal): Promise<void>
   );
   if (!response.ok) throw new Error(`VRM 파일을 찾지 못했어요. (${response.status})`);
   if (!isUsableVrmAssetResponse(response)) throw new Error(STUDIO_VRM_HTML_FALLBACK_ERROR);
+  // 일부 브라우저는 HEAD에도 빈 스트림을 전달한다. 응답 종료 전에 수거되어 취소되는 일을 막는다.
+  if (response.body) await response.arrayBuffer();
 }
 
 async function loadResolvedVrm(

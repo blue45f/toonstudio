@@ -15,6 +15,8 @@ import { useCharacterShaperBinding } from "../../character-shaper/useCharacterSh
 import { listCharacterSlotEntries } from "../../character-shaper/character-shaper-catalog";
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { serializeCharacterDocumentV3 } from "../document/character-document-v3";
+import { createCharacterBundlePreset } from "../presets/character-part-preset";
+import { createCharacterPartPresetStore } from "../presets/character-part-preset-store";
 import { startCharacterPrecisionGesture } from "./character-precision-gesture";
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 import { applyWardrobeItemSelection } from "../../vrm/studio-vrm-wardrobe";
@@ -329,6 +331,89 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
     await ready(reopened);
     await waitFor(() => expect(reopened.result.current.h.avatarForgeState.hair.length).toBe(0.77));
     expect(reopened.result.current.binding.history.length).toBe(0);
+  });
+
+  it.each(["slot", "bundle"])("내 헤어 프리셋(%s)을 저장소에서 읽어 부위·색과 수치를 한 단계로 복원한다", async (kind) => {
+    const hook = renderHook(useFixture);
+    await ready(hook);
+    const card = listCharacterSlotEntries("hair").find((entry) => entry.id === "hair:bob");
+    if (!card) throw new Error("단발 카드가 없습니다.");
+    act(() => { expect(hook.result.current.binding.commit(card).ok).toBe(true); });
+    await ready(hook);
+    act(() => hook.result.current.binding.commitHairParams({
+      length: 1.27, wave: 0.36, replaceOriginal: false, frontPart: "front-curtain", sidePart: "side-hime",
+      sideTint: "#124578", backPart: "back-wolf", gradientSoftness: 0.23,
+    }, "부위별 커트와 색"));
+    await ready(hook);
+    act(() => hook.result.current.binding.commitColor("hairBase", "#ab1234"));
+    await ready(hook);
+    const saved = hook.result.current.h.avatarForgeState.hair;
+    expect(saved).toMatchObject({ style: "bob", replaceOriginal: false, length: 1.27, sideTint: "#124578", baseColor: "#ab1234" });
+    const selection = hook.result.current.workbench.document.recipe.slots.hair;
+    const name = "원본과 함께 보이는 단발";
+    await act(async () => {
+      const { workbench } = hook.result.current;
+      const ok = kind === "slot" ? await workbench.saveSlotPreset("hair", name)
+        : await workbench.saveBundlePreset({ name, parts: ["hair"], includeInk: false, scope: "personal" });
+      expect(ok).toBe(true);
+    });
+    const store = createCharacterPartPresetStore();
+    await store.refresh();
+    const preset = store.getSnapshot().presets.find((item) => item.name === name && item.kind === kind);
+    if (!preset) throw new Error("저장한 헤어 프리셋이 없습니다.");
+
+    act(() => hook.result.current.binding.commitHairParams({
+      style: "long", replaceOriginal: true, accentMode: "inner", accentColor: "#135579",
+      shadowColor: "#001122", gradientPosition: 0.18, backTint: "#ac1234", baseColor: "#001133",
+    }, "다른 긴 머리"));
+    await ready(hook);
+    act(() => hook.result.current.binding.commitFaceParams({ headWidth: 1.12 }, "얼굴 폭"));
+    await ready(hook);
+    act(() => hook.result.current.binding.commitColor("skin", "#ccbb99"));
+    await ready(hook);
+    const before = hook.result.current;
+    expect(before.h.avatarForgeState.hair).toMatchObject({ style: "long", accentMode: "inner", gradientPosition: 0.18 });
+    act(() => { expect(before.workbench.applyPreset(preset)).toBe(true); });
+    await ready(hook);
+    const after = hook.result.current;
+    expect(after.workbench.hostRuntime.error).toBeNull();
+    expect(after.binding.history.length).toBe(before.binding.history.length + 1);
+    expect(after.runtime.history.length).toBe(0);
+    expect(after.workbench.document.recipe.slots.hair).toEqual(selection);
+    expect(after.h.avatarForgeState.hair).toEqual(saved);
+    expect(after.h.avatarForgeState.face.headWidth).toBe(1.12);
+    expect(after.h.customColors.body).toBe("#ccbb99");
+    act(() => after.binding.undo());
+    await ready(hook);
+    expect(hook.result.current.h.avatarForgeState.hair).toEqual(before.h.avatarForgeState.hair);
+    expect(hook.result.current.workbench.document.recipe).toEqual(before.workbench.document.recipe);
+    act(() => hook.result.current.binding.redo());
+    await ready(hook);
+    expect(hook.result.current.h.avatarForgeState.hair).toEqual(saved);
+    expect(hook.result.current.workbench.hostRuntime.error).toBeNull();
+  });
+
+  it("헤어 설정이 잘못된 묶음은 다른 파츠까지 적용하지 않고 문서와 이력을 보존한다", async () => {
+    const hook = renderHook(useFixture);
+    await ready(hook);
+    const { workbench, binding, h } = hook.result.current;
+    const preset = createCharacterBundlePreset({ document: workbench.document, name: "얼굴과 헤어", scope: "personal",
+      presetId: "hairstyle", parts: ["face-shape", "hair"] });
+    const selection = { entryVersion: "1", providerId: "toonstudio", catalogRevision: "character-slot-catalog-v1" };
+    for (const [key, value] of [
+      ["hair.length", 10], ["hair.curl", "0.2"], ["hair.sideTint", "#xyz"], ["hair.frontPart", "side-hime"],
+      ["hair.replaceOriginal", 1], ["hair.style", "unknown"], ["hair.style", "long"], ["hair.unknown", true], ["face.length", 1],
+    ] as const) {
+      const slots = [
+        { slot: "face-shape" as const, selections: [{ ...selection, entryId: "face-shape:long" }] },
+        { slot: "hair" as const, selections: [{ ...selection, entryId: "hair:bob", overrides: { [key]: value } }] },
+      ];
+      act(() => { expect(hook.result.current.workbench.applyPreset({ ...preset, payload: { slots } })).toBe(false); });
+      expect(hook.result.current.workbench.notice).toContain("헤어");
+      expect(hook.result.current.workbench.documentV3).toBe(workbench.documentV3);
+      expect(hook.result.current.binding.history.length).toBe(binding.history.length);
+      expect(hook.result.current.h.avatarForgeState).toBe(h.avatarForgeState);
+    }
   });
 
   it("다중 파츠와 팔레트 명령을 순차 재생하며 다른 파츠와 단일 history를 보존한다", async () => {

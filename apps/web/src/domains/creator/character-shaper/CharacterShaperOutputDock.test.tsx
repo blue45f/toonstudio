@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode, useState } from "react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { Bone, Group, Object3D, PerspectiveCamera } from "three";
 import { VRM, VRMHumanoid, VRMLookAt } from "@pixiv/three-vrm";
 import { characterFramedExportSize, DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./character-shaper-framing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioVrmGripSettlement } from "../vrm/studio-vrm-grip-settlement";
-import { clearPendingCharacterShaperHandoff, readPendingCharacterShaperHandoff } from "../bg3d/studio-bg3d-character-handoff";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CharacterShaperOutputDock } from "./CharacterShaperOutputDock";
 import { CharacterShaperSessionSettingsProvider } from "./CharacterShaperSessionSettingsProvider";
@@ -314,16 +313,24 @@ describe("CharacterShaperOutputDock", () => {
     expect(notice.closest(".pointer-events-none")).not.toBeNull();
   });
 
-  it("독립 작업실에서 캔버스로 이동하는 링크는 안내 위에서 클릭할 수 있다", () => {
+  it("원고에서 캔버스에 추가할 때 배경 전달함을 쓰거나 저장 전에 이동하지 않는다", () => {
     const original = window.location.href;
+    const place = vi.fn();
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    vi.useFakeTimers();
     try {
-      window.history.replaceState(null, "", "/character");
-      renderDock();
+      window.history.replaceState(null, "", "/studio/character?id=work-1");
+      const { h } = renderDock({ h: makeHost({ handlePlaceInBackground: place }) });
       fireEvent.click(screen.getByRole("button", { name: "캔버스에 추가" }));
-      const link = screen.getByRole("link", { name: "2D 원고로 이동" });
-      expect(link.getAttribute("href")).toBe("/studio");
-      expect(link.closest(".pointer-events-none")).toBeNull();
+      act(() => { vi.advanceTimersByTime(300); });
+      expect(h.handleInsert).toHaveBeenCalledTimes(1);
+      expect(place).not.toHaveBeenCalled();
+      expect(setItem).not.toHaveBeenCalledWith("toonstudio:character-handoff:v1", expect.anything());
+      expect(screen.queryByText(/캔버스 전달함에 저장/u)).toBeNull();
+      expect(screen.queryByRole("link", { name: "2D 원고로 이동" })).toBeNull();
+      expect(window.location.search).toBe("?id=work-1");
     } finally {
+      vi.useRealTimers();
       window.history.replaceState(null, "", original);
     }
   });
@@ -668,73 +675,106 @@ it("출력 설정 시트가 Escape·바깥 클릭으로 닫히면 열기 검토�
   expect(cancelReview).toHaveBeenCalledTimes(2);
 });
 
-it("전용 3D 배경 배치 시 현재 체형 프리셋의 등신·신장을 보존해 /studio/bg3d?stage=pose로 이동한다", () => {
-  clearPendingCharacterShaperHandoff();
-  const baseBinding = makeBinding();
-  const binding = makeBinding({
-    recipe: {
-      ...baseBinding.recipe,
-      slots: { ...baseBinding.recipe.slots, body: "body-shonen-6" },
-    },
-    catalog: {
-      version: 1,
-      slots: [],
-      entries: [
-        {
-          id: "body-shonen-6",
-          slot: "body",
-          label: "6두신",
-          labelEn: "6 heads",
-          hint: "소년만화",
-          tags: ["action"],
-          keywords: ["6두신"],
-          preview: { kind: "body", headUnits: 6, shoulderWidth: 1.03, legLength: 0.99, torsoLength: 1 },
-          apply: { kind: "proportion", presetId: "shonen-6", bodyPresetId: "teen" as never },
-          requires: [],
-          exportLayer: "none",
-          license: "toonstudio-original",
-          order: 0,
-        },
-      ],
-    },
+describe("3D 캐릭터에서 같은 원고의 배경에 배치", () => {
+  it.each([false, true])("현재 장면을 원고 호스트에 한 번만 전달하고 라우트를 유지한다 (모바일 %s)", (compact) => {
+    const place = vi.fn();
+    const h = makeHost({ handlePlaceInBackground: place });
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    const url = "/studio/character?id=work-1&page=page-4";
+    function LocationObserver() {
+      const { pathname, search } = useLocation();
+      return <output data-testid="character-route">{pathname}{search}</output>;
+    }
+    render(
+      <MemoryRouter initialEntries={[url]}>
+        <LocationObserver />
+        <CharacterShaperOutputDock h={h} binding={makeBinding()} drawer={null}
+          onOpenDrawer={vi.fn()} paintActive={false} onTogglePaint={vi.fn()} compact={compact} collapsedSettings />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "3D 배경에 배치" }));
+    expect(place).toHaveBeenCalledTimes(1);
+    expect(h.handleInsert).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalledWith("toonstudio:character-handoff:v1", expect.anything());
+    expect(screen.getByTestId("character-route").textContent).toBe(url);
+    expect(screen.queryByText(/배치했어요/u)).toBeNull();
   });
 
-  function LocationObserver() {
-    const location = useLocation();
-    return <output data-testid="shaper-dock-route">{`${location.pathname}${location.search}`}</output>;
-  }
-
-  render(
-    <MemoryRouter initialEntries={["/studio/character"]}>
-      <Routes>
-        <Route
-          path="*"
-          element={
-            <>
-              <LocationObserver />
-              <CharacterShaperOutputDock
-                h={makeHost()}
-                binding={binding}
-                drawer={null}
-                onOpenDrawer={vi.fn()}
-                paintActive={false}
-                onTogglePaint={vi.fn()}
-                compact={false}
-              />
-            </>
-          }
-        />
-      </Routes>
-    </MemoryRouter>,
-  );
-
-  fireEvent.click(screen.getByRole("button", { name: "3D 배경에 배치" }));
-  expect(screen.getByTestId("shaper-dock-route").textContent).toBe("/studio/bg3d?stage=pose");
-  const handoff = readPendingCharacterShaperHandoff();
-  expect(handoff).toMatchObject({
-    bodyBaseId: "teen",
-    headRatio: 6,
-    metricHeightMeters: 1.67,
+  it("배경이 있으면 대상을 먼저 고르고 취소한 경우에는 삽입하지 않는다", () => {
+    const place = vi.fn();
+    const { h } = renderDock({ h: makeHost({
+      handlePlaceInBackground: place,
+      stageDestinations: [{ id: "stage-train", label: "저녁 정류장" }],
+    }) });
+    const dialog = screen.getByRole("dialog", { hidden: true }) as HTMLDialogElement;
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+    const launch = screen.getByRole("button", { name: "3D 배경에 배치" });
+    fireEvent.click(launch);
+    expect(dialog.open).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+    expect(dialog.open).toBe(false);
+    expect(place).not.toHaveBeenCalled();
+    fireEvent.click(launch);
+    fireEvent.click(within(dialog).getByRole("button", { name: "저녁 정류장" }));
+    expect(place).toHaveBeenCalledWith("stage-train");
+    expect(h.handleInsert).not.toHaveBeenCalled();
   });
-  clearPendingCharacterShaperHandoff();
+
+  it("배치 응답을 기다리는 중 중복 실행을 막고 거절 뒤 같은 인물로 재시도한다", async () => {
+    let finish: (accepted: boolean) => void = () => { throw new Error("배치 요청 없음"); };
+    const place = vi.fn().mockImplementationOnce(() => new Promise<boolean>((resolve) => { finish = resolve; }))
+      .mockResolvedValueOnce(true);
+    const { h } = renderDock({ h: makeHost({ handlePlaceInBackground: place }), compact: true });
+    const button = screen.getByRole("button", { name: "3D 배경에 배치" });
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(button.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("button", { name: "캔버스에 추가" }));
+    expect(place).toHaveBeenCalledTimes(1);
+    expect(h.handleInsert).not.toHaveBeenCalled();
+    await act(async () => { finish(false); });
+    expect(screen.getByText(/배경에 배치하지 못했어요/u)).toBeTruthy();
+    expect(button.hasAttribute("disabled")).toBe(false);
+    await act(async () => { fireEvent.click(button); });
+    expect(place).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/배경에 배치하지 못했어요/u)).toBeNull();
+  });
+
+  it("저장 오류 뒤 배치·캔버스·파일 저장이 다시 가능하다", async () => {
+    const place = vi.fn().mockRejectedValue(new Error("저장 실패"));
+    renderDock({ h: makeHost({ handlePlaceInBackground: place }) });
+    fireEvent.click(screen.getByRole("button", { name: "3D 배경에 배치" }));
+    expect(await screen.findByText(/배경에 배치하지 못했어요/u)).toBeTruthy();
+    for (const name of ["3D 배경에 배치", "캔버스에 추가", "PNG 저장", "PSD 내보내기"]) {
+      expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(false);
+    }
+  });
+
+  it.each([
+    { host: { vrm: null }, binding: {} },
+    { host: { activeModelId: "missing" }, binding: {} },
+    { host: { status: "loading" }, binding: {} },
+    { host: { isCapturing: true }, binding: {} },
+    { host: { vrmCreativeReadOnly: true }, binding: {} },
+    { host: {}, binding: { previewEntryId: "hair:ponytail" } },
+    { host: {}, binding: { compareActive: true } },
+  ])("선택한 모델이 없거나 편집이 미확정이면 대체 모델을 배치하지 않는다 (%#)", ({ host, binding }) => {
+    const place = vi.fn();
+    renderDock({ h: makeHost({ ...host, handlePlaceInBackground: place }), binding: makeBinding(binding) });
+    const button = screen.getByRole("button", { name: "3D 배경에 배치" });
+    expect(button.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(button);
+    expect(place).not.toHaveBeenCalled();
+  });
+
+  it("원고가 연결되지 않은 파일 전용 화면은 배치를 약속하지 않고 파일 저장을 제공한다", () => {
+    render(<CharacterShaperOutputDock h={makeHost()} outputTarget="file" binding={makeBinding()} drawer={null}
+      onOpenDrawer={vi.fn()} paintActive={false} onTogglePaint={vi.fn()} compact={false} />);
+    expect(screen.queryByRole("button", { name: "3D 배경에 배치" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "캔버스에 추가" })).toBeNull();
+    expect(screen.getByRole("button", { name: "PNG 저장" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "PSD 내보내기" })).toBeTruthy();
+  });
 });

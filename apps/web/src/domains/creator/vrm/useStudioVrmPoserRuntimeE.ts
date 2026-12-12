@@ -455,11 +455,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     }, presetSelection);
   }
 
-  function handleInsert() {
-    handleInsertFrame();
-  }
-
-  async function handleInsertFrame(frame?: LinkedCutFrame) {
+  async function handleInsertFrame(frame?: LinkedCutFrame, afterInsert?: (src: string) => void) {
     if (broadcastPreviewActive || isCapturing || isSharingPose || isThumbnailCapturing) return;
     if (
       proportionRigStatus === "reload-required"
@@ -681,7 +677,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     insertCaptureFrameRef.current = requestAnimationFrame(() => {
       insertCaptureFrameRef.current = null;
       void (async () => {
-        let inserted = false;
+        let inserted: string | undefined;
         let releaseCaptureHelpers: (() => void) | null = null;
         const releaseLocalCapture = () => {
           releaseCaptureHelpers?.();
@@ -789,7 +785,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
           if (accepted === false) {
             throw new Error("편집 중 문서가 바뀌어 캡처를 삽입하지 않았어요. 현재 페이지에서 다시 시도해 주세요.");
           }
-          inserted = true;
+          inserted = fullDataUrl;
         } catch (caughtError: unknown) {
           if (ownsCapture()) {
             setError(resolveStudioVrmTexturePaintArtifactErrorFromCause(caughtError)
@@ -809,7 +805,9 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
         }
 
         if (inserted && ownsCapture()) {
+          // 원고에서 수락한 캡처만 같은 페이지의 배경 편집기로 이어 간다.
           onClose();
+          afterInsert?.(inserted);
         }
       })();
     });
@@ -838,7 +836,8 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     updateVrmProp,
     removeVrmProp,
     createCurrentSceneDocument,
-    handleInsert,
+    handleInsert: () => { void handleInsertFrame(); },
     handleLinkedCutInsert: handleInsertFrame,
+    handleInsertForBackground: (onAccepted: (src: string) => void) => handleInsertFrame(undefined, onAccepted),
   });
 }

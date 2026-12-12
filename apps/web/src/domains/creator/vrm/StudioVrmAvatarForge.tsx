@@ -1,5 +1,5 @@
 import { createPortal } from "@react-three/fiber";
-import { Fragment, useLayoutEffect, useMemo, useRef } from "react";
+import { Fragment, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 import { createStudioVrmAuthoredHairGeometry } from "./studio-vrm-authored-hair-geometry";
@@ -25,6 +25,7 @@ import {
 import { buildStudioVrmHairGeometryIdentity, planStudioVrmHairTransition } from "./studio-vrm-hair-transition";
 import { measureStudioVrmHeadFit } from "./studio-vrm-head-measure";
 import { publishStudioVrmHairPreviewHair, publishStudioVrmHairPreviewHead } from "./studio-vrm-hair-preview-source";
+import { isStudioVrmLinkedForgeApplied } from "./studio-vrm-linked-appearance-check";
 import { applyStudioVrmSemanticFaceMorphs } from "./studio-vrm-semantic-face-morph";
 
 import type { StudioVrmAvatarForgeFaceController } from "./studio-vrm-avatar-forge-face-controller";
@@ -328,6 +329,7 @@ export type StudioVrmAvatarForgeProps = {
   rigRevision: number;
   thumbnailHair?: AvatarForgeHairParams;
   faceController: StudioVrmAvatarForgeFaceController;
+  projectionCheckRef?: { current: (() => boolean) | null };
 };
 
 /**
@@ -351,6 +353,7 @@ export function StudioVrmAvatarForge({
   rigRevision,
   thumbnailHair,
   faceController,
+  projectionCheckRef,
 }: StudioVrmAvatarForgeProps) {
   const safeState = useMemo(() => sanitizeAvatarForgeState(state), [state]);
   const normalizedHead = normalizedHeadForRig(vrm, rigRevision);
@@ -447,16 +450,31 @@ export function StudioVrmAvatarForge({
     };
   }, [faceController, normalizedHead, rawHead, rigRevision, stableFace]);
 
+  const morphCheckRef = useRef<(() => boolean) | null>(null);
   useLayoutEffect(
-    () => applyStudioVrmSemanticFaceMorphs(vrm, stableSemanticFaceMorphs),
-    [stableSemanticFaceMorphs, vrm],
+    () => applyStudioVrmSemanticFaceMorphs(vrm, stableSemanticFaceMorphs, projectionCheckRef ? morphCheckRef : undefined),
+    [stableSemanticFaceMorphs, vrm, projectionCheckRef],
   );
 
   const hideAuthoredHair = shouldHideAuthoredVrmHair(safeState.hair);
+  const hiddenHairRef = useRef<readonly THREE.Mesh[]>([]);
   useLayoutEffect(() => {
     if (!hideAuthoredHair) return;
-    return acquireHiddenHair(detectReplaceableHairMeshes(vrm));
-  }, [hideAuthoredHair, rigRevision, vrm]);
+    if (!projectionCheckRef) return acquireHiddenHair(detectReplaceableHairMeshes(vrm));
+    const hidden = detectReplaceableHairMeshes(vrm);
+    hiddenHairRef.current = hidden;
+    const release = acquireHiddenHair(hidden);
+    return () => {
+      hiddenHairRef.current = [];
+      release();
+    };
+  }, [hideAuthoredHair, rigRevision, vrm, projectionCheckRef]);
+
+  useImperativeHandle(projectionCheckRef, () => () => isStudioVrmLinkedForgeApplied({
+    scene: vrm.scene, head: normalizedHead, hair: hairObject, face: faceObject,
+    hiddenHair: hiddenHairRef.current, state: safeState, faceController, rigRevision,
+    verifyMorphs: morphCheckRef.current,
+  }), [vrm, normalizedHead, hairObject, faceObject, safeState, faceController, rigRevision]);
 
   if (!normalizedHead || !hairObject) return null;
   // 정규화 리그를 다시 만들면 포털도 새 머리 본에 마운트한다.

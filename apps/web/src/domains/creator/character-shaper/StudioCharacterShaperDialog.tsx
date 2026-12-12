@@ -559,7 +559,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     <div data-character-shaper-viewport="true" className={cn(VIEWPORT_WRAPPER_CLASS, "flex-1")}>
       <div data-character-shaper-stage="true" className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
         <CharacterBackplateLayer backplate={backplate} framing={outputFraming} />
-        <StudioVrmPoserViewport h={h} presentation="shaper" />
+        <StudioVrmPoserViewport h={h} presentation="shaper" framingPoseId={activePoseId ?? undefined} />
         <CharacterShaperCompositionGuide framing={outputFraming} />
         <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} framing={outputFraming} hidden={paintActive} />
       </div>

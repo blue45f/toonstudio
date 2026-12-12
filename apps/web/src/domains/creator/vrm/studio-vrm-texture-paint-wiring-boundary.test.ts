@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { readStudioVrmPoserImplementationSource } from "./studio-vrm-poser-implementation-source";
+import { readStudioVrmInsertFrameSource, readStudioVrmPoserImplementationSource } from "./studio-vrm-poser-implementation-source";
 
 const poserSource = readStudioVrmPoserImplementationSource();
+const { handler: insertHandler } = readStudioVrmInsertFrameSource();
 // 2026-08-21 의도적 변경: 순수 헬퍼(studioVrmTexturePaintSceneIdentity 포함)가
 // StudioVrmPoser.tsx에서 studio-vrm-poser-helpers.ts로 분리됐다. 마커만 옮기고
 // 검증 대상(장면 아이덴티티는 surfacePaint 만 본다)은 그대로 유지한다.
@@ -126,14 +127,12 @@ describe("Studio VRM texture-paint wiring boundary", () => {
   });
 
   it("blocks insert for unfinished restoration and persists paint before scene capture", () => {
-    const insertHandler = sourceBetween(
-      poserSource,
-      "function handleInsert()",
-      "if (!open) return null;",
-    );
+    const surfaceStroke = requiredIndex(insertHandler, "if (texturePaintSurfaceStrokeActive)");
+    const activePointer = requiredIndex(insertHandler, 'if (typeof activeTexturePaintPointerId === "number")', surfaceStroke);
     const restoringGate = requiredIndex(
       insertHandler,
       'texturePaintPersistenceStatus === "restoring"',
+      activePointer,
     );
     const errorGate = requiredIndex(
       insertHandler,
@@ -180,7 +179,9 @@ describe("Studio VRM texture-paint wiring boundary", () => {
       "captureStudioVrmRgba(",
       sceneDocument,
     );
-    const insert = requiredIndex(insertHandler, "const accepted = await onInsert(", rgbaCapture);
+    const encoding = requiredIndex(insertHandler, "await encodeStudioVrmCapturePngDataUrl(", rgbaCapture);
+    const finalCheck = requiredIndex(insertHandler, "!capturePreconditionsAreCurrent()", encoding);
+    const insert = requiredIndex(insertHandler, "const accepted = await onInsert(", finalCheck);
 
     expect(insertHandler.slice(errorGate, idleGate)).toContain(
       "texturePaintPersistenceError",
@@ -206,11 +207,6 @@ describe("Studio VRM texture-paint wiring boundary", () => {
   });
 
   it("locks every paint mutation and validates the live runtime content revision during capture", () => {
-    const insertHandler = sourceBetween(
-      poserSource,
-      "function handleInsert()",
-      "if (!open) return null;",
-    );
     const revisionSnapshot = requiredIndex(
       insertHandler,
       "currentTexturePaintRuntime?.getContentRevision() ?? 0",
@@ -233,6 +229,8 @@ describe("Studio VRM texture-paint wiring boundary", () => {
     const screenshot = requiredIndex(insertHandler, "captureStudioVrmRgba(", persistence);
 
     expect(revisionSnapshot).toBeLessThan(revisionGate);
+    expect(insertHandler.slice(revisionSnapshot, revisionGate)).toContain("texturePaintRuntimeRef.current === currentTexturePaintRuntime");
+    expect(insertHandler.slice(revisionGate, lock)).toContain("=== captureTexturePaintRevision");
     expect(revisionGate).toBeLessThan(lock);
     expect(lock).toBeLessThan(persistence);
     expect(persistence).toBeLessThan(screenshot);

@@ -5,7 +5,7 @@ import { executeCharacterAuthoringTaskInBrowser } from "../runtime/character-aut
 import { validateCharacterGroomDocument, type CharacterGroomDocument } from "./character-groom-document";
 
 import type { CharacterAuthoringWorkerExecutionOptions } from "../runtime/character-authoring-worker-client";
-import type { CharacterAuthoringWorkerResultPayload, CharacterAuthoringWorkerTask } from "../runtime/character-authoring-worker-protocol";
+import type { CharacterAuthoringWorkerMeshPayload, CharacterAuthoringWorkerResultPayload, CharacterAuthoringWorkerTask } from "../runtime/character-authoring-worker-protocol";
 import { characterSurfaceSourceMap, characterSurfaceTopologyRevision } from "../surface-ink/character-surface-ink-three-mesh";
 import { resolveCharacterGroomSurfaceBinding } from "./character-groom-surface-binding";
 
@@ -85,6 +85,50 @@ export function disposeCharacterGroomGroup(group: Group): void {
   group.clear();
 }
 
+// 직전에 게시한 세대와 준비 중인 세대에 각각 최대 2 MiB만 둔다. Three 객체나 두피 장면은 보관하지 않는다.
+const RIBBON_CACHE_BYTES = 2 * 1024 * 1024;
+const RIBBON_CACHE_ENTRIES = 512;
+
+function copyRibbon(mesh: CharacterAuthoringWorkerMeshPayload): CharacterAuthoringWorkerMeshPayload {
+  return { ...mesh, positions: mesh.positions.slice(0), normals: mesh.normals.slice(0),
+    uvs: mesh.uvs.slice(0), indices: mesh.indices.slice(0) };
+}
+
+/** 법선 보정·머리 축 변환·두피 표정이 화면용 버퍼를 직접 바꾸므로 Worker 원본만 따로 둔다. */
+class GroomRibbonCache {
+  #ready = new Map<string, CharacterAuthoringWorkerMeshPayload>();
+  #pending = new Map<string, CharacterAuthoringWorkerMeshPayload>();
+  #bytes = 0;
+
+  read(key: string): CharacterAuthoringWorkerMeshPayload | undefined {
+    const mesh = this.#ready.get(key);
+    return mesh && copyRibbon(mesh);
+  }
+
+  retain(key: string, mesh: CharacterAuthoringWorkerMeshPayload): void {
+    const bytes = key.length * 2 + mesh.positions.byteLength + mesh.normals.byteLength + mesh.uvs.byteLength + mesh.indices.byteLength;
+    if (this.#pending.size >= RIBBON_CACHE_ENTRIES || this.#bytes + bytes > RIBBON_CACHE_BYTES) return;
+    this.#pending.set(key, this.#ready.get(key) ?? copyRibbon(mesh));
+    this.#bytes += bytes;
+  }
+
+  publish(): void {
+    this.#ready = this.#pending;
+    this.#pending = new Map();
+    this.#bytes = 0;
+  }
+
+  discard(): void {
+    this.#pending.clear();
+    this.#bytes = 0;
+  }
+
+  clear(): void {
+    this.#ready.clear();
+    this.discard();
+  }
+}
+
 async function buildGroup(
   document: CharacterGroomDocument,
   topologyRevision: string,
@@ -92,6 +136,7 @@ async function buildGroup(
   execute: CharacterGroomTaskExecutor,
   signal: AbortSignal,
   options: CharacterGroomRenderOptions,
+  ribbons: GroomRibbonCache,
 ): Promise<{ readonly group: Group; readonly result: CharacterGroomRuntimeResult }> {
   const valid = validateCharacterGroomDocument(document);
   const group = new Group();
@@ -128,17 +173,22 @@ async function buildGroup(
           continue;
         }
         if (signal.aborted) throw new DOMException("헤어 메시 생성을 취소했어요.", "AbortError");
-        const payload = await execute({ kind: "build-groom-ribbon", guide: renderGuide, profile: source.profile }, {
+        // 같은 ID의 제어점 수정도 구분한다. 두피는 매번 다시 평가하고 머리 축·재질은 아래에서 새로 입힌다.
+        const key = JSON.stringify([valid.topologyRevision, topologyRevision, options.surface?.modelKey, renderGuide, source.profile]);
+        const boundMorph = surfaceBinding && JSON.stringify(surfaceBinding.source.morphTargetInfluences ?? []);
+        const payload = ribbons.read(key) ?? await execute({ kind: "build-groom-ribbon", guide: renderGuide, profile: source.profile }, {
           signal, allowMainThreadFallback: false,
         });
         if (signal.aborted) throw new DOMException("헤어 메시 생성을 취소했어요.", "AbortError");
         if (surfaceBinding && options.surface
-          && characterSurfaceTopologyRevision(options.surface.modelKey, surfaceBinding.source) !== surfaceBinding.root.topologyRevision) {
+          && (options.surface.scene.getObjectById(surfaceBinding.source.id) !== surfaceBinding.source
+            || characterSurfaceTopologyRevision(options.surface.modelKey, surfaceBinding.source) !== surfaceBinding.root.topologyRevision)) {
           skippedGuideCount += 1;
           notices.add("헤어를 생성하는 동안 두피 토폴로지가 바뀌어 표시를 보류했어요. 원본은 보존돼요.");
           continue;
         }
         if (payload.kind !== "mesh") throw new Error("헤어 Worker가 메시를 반환하지 않았어요.");
+        ribbons.retain(key, payload);
         const geometry = new BufferGeometry();
         geometry.setAttribute("position", new BufferAttribute(new Float32Array(payload.positions), 3));
         geometry.setAttribute("normal", new BufferAttribute(new Float32Array(payload.normals), 3));
@@ -196,7 +246,7 @@ async function buildGroup(
         mesh.userData.toonstudioComponent = "hair";
         mesh.userData.characterMaterialId = source.materialId;
         if (surfaceBinding && options.surface) {
-          attachSurfaceGroom(mesh, group, surfaceBinding, options.surface, () => options.onSurfaceInvalidated?.(guide.guideId, "두피 메시 또는 토폴로지가 변경되어 표시를 중지했어요. 원본은 보존되며 표면 다시 확인으로 복원할 수 있어요."));
+          attachSurfaceGroom(mesh, group, surfaceBinding, options.surface, boundMorph, () => options.onSurfaceInvalidated?.(guide.guideId, "두피 메시 또는 토폴로지가 변경되어 표시를 중지했어요. 원본은 보존되며 표면 다시 확인으로 복원할 수 있어요."));
           attachedGuideIds.push(guide.guideId);
         }
         if (!wireframe && opacity >= 0.99 && outlineWidth > 0) {
@@ -256,7 +306,8 @@ async function buildGroup(
 }
 
 /** 두피의 root 스킨 가중치를 가닥에 적용하고 morph 변경 때만 파생 좌표를 갱신한다. */
-function attachSurfaceGroom(mesh: Mesh, group: Group, binding: CharacterGroomSurfaceBinding, context: CharacterGroomSurfaceContext, onInvalidated: () => void): void {
+function attachSurfaceGroom(mesh: Mesh, group: Group, binding: CharacterGroomSurfaceBinding, context: CharacterGroomSurfaceContext,
+  boundMorph: string | undefined, onInvalidated: () => void): void {
   const { source, root } = binding;
   const position = mesh.geometry.getAttribute("position");
   const normal = mesh.geometry.getAttribute("normal");
@@ -275,7 +326,8 @@ function attachSurfaceGroom(mesh: Mesh, group: Group, binding: CharacterGroomSur
     mesh.bind(source.skeleton, source.bindMatrix.clone());
     mesh.bindMatrixInverse.copy(source.bindMatrixInverse);
   }
-  let morphKey = JSON.stringify(source.morphTargetInfluences ?? []);
+  // Worker가 계산하는 사이 표정이 달라졌다면 첫 프레임에 새 두피 좌표로 맞춘다.
+  let morphKey = boundMorph;
   const initialTopology = root.topologyRevision;
   mesh.matrixAutoUpdate = false;
   mesh.frustumCulled = false;
@@ -320,6 +372,7 @@ function attachSurfaceGroom(mesh: Mesh, group: Group, binding: CharacterGroomSur
 
 /** 원본 가이드의 파생 메시만 교체하고 늦은 Worker 결과는 장면에 게시하지 않는다. */
 export class CharacterGroomThreeRuntime {
+  readonly #ribbons = new GroomRibbonCache();
   #generation = 0;
   #abort: AbortController | null = null;
   #group: Group | null = null;
@@ -334,11 +387,12 @@ export class CharacterGroomThreeRuntime {
   async update(document: CharacterGroomDocument, topologyRevision: string, color = "#32251f", options: CharacterGroomRenderOptions = {}): Promise<CharacterGroomRuntimeResult> {
     if (this.#disposed) throw new Error("종료된 헤어 런타임이에요.");
     this.#abort?.abort();
+    this.#ribbons.discard();
     const generation = ++this.#generation;
     const abort = new AbortController();
     this.#abort = abort;
     try {
-      const built = await buildGroup(document, topologyRevision, color, this.execute, abort.signal, options);
+      const built = await buildGroup(document, topologyRevision, color, this.execute, abort.signal, options, this.#ribbons);
       if (this.#disposed || generation !== this.#generation || abort.signal.aborted) {
         disposeCharacterGroomGroup(built.group);
         return { ...built.result, status: "stale" };
@@ -346,12 +400,14 @@ export class CharacterGroomThreeRuntime {
       if (this.#group) disposeCharacterGroomGroup(this.#group);
       this.#group = built.group;
       this.parent.add(built.group);
+      this.#ribbons.publish();
       this.invalidate();
       return built.result;
     } catch (error) {
       if (this.#disposed || generation !== this.#generation || abort.signal.aborted) {
         return { status: "stale", guideCount: 0, triangleCount: 0, skippedGuideCount: 0 };
       }
+      this.#ribbons.discard();
       throw error;
     } finally {
       if (this.#abort === abort) this.#abort = null;
@@ -362,6 +418,7 @@ export class CharacterGroomThreeRuntime {
     this.#generation += 1;
     this.#abort?.abort();
     this.#abort = null;
+    this.#ribbons.clear();
     if (this.#group) disposeCharacterGroomGroup(this.#group);
     this.#group = null;
     this.invalidate();

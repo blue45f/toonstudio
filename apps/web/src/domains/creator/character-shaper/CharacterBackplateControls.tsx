@@ -28,6 +28,7 @@ import type { CharacterOutputFraming } from "./character-shaper-framing";
 import type { CharacterBackplateCameraHost, CharacterBackplateController } from "./useCharacterBackplate";
 import type { ChangeEvent, DragEvent } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const BUTTON = cn(
@@ -52,6 +53,7 @@ export function CharacterBackplateControls({ backplate, h, framing, hidden = fal
   readonly framing: CharacterOutputFraming;
   readonly hidden?: boolean;
 }) {
+  const bt = useBilingual("CharacterBackplateControls");
   const anchorRef = useRef<HTMLDivElement>(null);
   const surface = useBackplateSurface(anchorRef);
   const panelId = useId();
@@ -214,7 +216,10 @@ export function CharacterBackplateControls({ backplate, h, framing, hidden = fal
             이미지를 여기에 끌어다 놓거나, 이 패널이 열린 동안 붙여 넣어도(Ctrl/⌘+V) 돼요.
           </div>
           <p className="text-fg-3">
-            고른 창은 이 화면 뒤에만 보여요. 녹화·저장·전송하지 않고, 멈추거나 셰이퍼를 닫으면 바로 공유가 끝나요.
+            {bt(
+              "고른 창은 이 화면 뒤에만 보여요. 녹화·저장·전송하지 않고, 멈추거나 3D 캐릭터 창을 닫으면 바로 공유가 끝나요.",
+              "The selected window only appears behind this view. It isn’t recorded, saved or sent. Sharing ends when you stop it or close 3D Character.",
+            )}
             배경은 PNG·PSD·컷에 들어가지 않아요.
           </p>
           {notice ? <p role={notice.tone === "bad" ? "alert" : "status"} className={notice.tone === "bad" ? "text-bad" : "text-fg"}>{notice.text}</p> : null}

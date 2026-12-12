@@ -11,7 +11,6 @@ import {
 } from "./character-shaper/landing/character-studio-landing-csv";
 import {
   CHARACTER_SHAPER_LANDING_PATH,
-  characterShaperCanvasLocation,
   probeCharacterShaperWebGl,
 } from "./character-shaper/character-shaper-entry";
 import { CharacterShaperLandingClosing } from "./character-shaper/landing/CharacterShaperLandingClosing";
@@ -126,7 +125,7 @@ export function CharacterShaperLandingPage() {
     },
   });
 
-  if (showEditor) return <Navigate replace to={characterShaperCanvasLocation(searchParams)} />;
+  if (showEditor) return <Navigate replace to={editor.canvas} />;
 
   return (
     <div className="studio-character-guide pb-16 sm:pb-0">
@@ -213,8 +212,8 @@ export function CharacterShaperLandingPage() {
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg">
             <span className="min-w-0 [word-break:keep-all]">
               {bt(
-                "3D 캐릭터 비율 · 손 포즈 빠른 설정 (2D 캔버스 · 배경 스테이지 투입)",
-                "Quick 3D Character Proportions & Hand Pose Setup",
+                "체형과 손 포즈 초안 만들기",
+                "Draft body proportions and hand poses",
               )}
             </span>
           </summary>

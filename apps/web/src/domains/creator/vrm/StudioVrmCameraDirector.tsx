@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { classifyMeshName } from "./studio-vrm-costume";
 import { resolveStudioVrmInspectionBounds, STUDIO_VRM_FINGER_DISTALS, type StudioVrmInspectionLandmarks } from "./studio-vrm-inspection-framing";
 import { isStudioVrmHairView, resolveStudioVrmPortraitBounds } from "./studio-vrm-portrait-framing";
-import { findCameraPreset } from "./studio-vrm-poser-helpers";
+import { findCameraPreset, findPoseById } from "./studio-vrm-poser-helpers";
 import { fitStudioVrmPreviewCamera } from "./studio-vrm-preview-framing";
 import { applyCameraPreset, type OrbitLike } from "./StudioVrmPoserTypes";
 import { normalizeCameraPresetForVrmForward } from "./vrm-forward-axis-normalizer";
@@ -65,8 +65,18 @@ function portraitLandmarks(vrm: VRM, presetId: string): StudioVrmInspectionLandm
   return points;
 }
 
-export function CameraDirector({ presetId, resetNonce, vrm, interactionLocked = false }: {
+// 회전·팬·확대·렌즈 조절은 활성 프리셋 이름을 그대로 두므로 실제 구도를 비교한다.
+function readCameraFrame(camera: THREE.Camera, orbit: OrbitLike) {
+  if (!(camera instanceof THREE.PerspectiveCamera) || !orbit?.target) return null;
+  return [
+    ...camera.position.toArray(), ...camera.quaternion.toArray(), ...camera.up.toArray(),
+    ...orbit.target.toArray(), camera.fov, camera.zoom,
+  ];
+}
+
+export function CameraDirector({ presetId, poseId, resetNonce, vrm, interactionLocked = false }: {
   presetId: string;
+  poseId?: string;
   resetNonce: number;
   vrm?: VRM | null;
   interactionLocked?: boolean;
@@ -74,13 +84,22 @@ export function CameraDirector({ presetId, resetNonce, vrm, interactionLocked = 
   const camera = useThree((state) => state.camera);
   const invalidate = useThree((state) => state.invalidate);
   const controls = useThree((state) => state.controls) as OrbitLike;
-  const pendingRef = useRef(false);
+  const pendingRef = useRef<"preset" | "pose" | null>(null);
+  const automaticFrame = useRef<number[] | null>(null);
   const preset = findCameraPreset(presetId);
+  const wholeBody = presetId === "front" || presetId === "threeQuarter" || presetId === "fullBody";
 
   useEffect(() => {
-    pendingRef.current = presetId !== "custom";
+    automaticFrame.current = null;
+    pendingRef.current = presetId !== "custom" ? "preset" : null;
     if (pendingRef.current) invalidate();
   }, [camera, controls, invalidate, preset, presetId, resetNonce, vrm]);
+  useEffect(() => {
+    // 모델·시점 전환이나 초기화가 우선이다. 관절·손가락 편집과 추적 프레임은 제외한다.
+    if (pendingRef.current === "preset") return;
+    pendingRef.current = wholeBody && automaticFrame.current && poseId && findPoseById(poseId) ? "pose" : null;
+    if (pendingRef.current) invalidate();
+  }, [invalidate, poseId, wholeBody]);
   useEffect(() => {
     if (!interactionLocked && pendingRef.current) invalidate();
   }, [interactionLocked, invalidate]);
@@ -90,8 +109,17 @@ export function CameraDirector({ presetId, resetNonce, vrm, interactionLocked = 
   // Read mutable Three objects from the current frame, not a useThree snapshot.
   useFrame(({ camera: frameCamera, controls: frameControls, size }) => {
     if (!pendingRef.current || presetId === "custom" || interactionLocked || size.width <= 0 || size.height <= 0) return;
-    pendingRef.current = false;
+    const reason = pendingRef.current;
+    pendingRef.current = null;
     const orbit = frameControls as OrbitLike;
+    if (reason === "pose") {
+      const previous = automaticFrame.current;
+      const current = readCameraFrame(frameCamera, orbit);
+      if (!previous || !current?.every((value, i) => Math.abs(value - previous[i]) < 1e-6)) {
+        automaticFrame.current = null;
+        return;
+      }
+    }
     // VRM 0.x(+Z)/1.0(-Z) 전방축 보정으로 정면·상반신 카메라 프리셋이 뒤통수를 비추지 않도록 정규화한다.
     const orientedPreset = normalizeCameraPresetForVrmForward(preset, vrm);
     let effectivePreset = orientedPreset;
@@ -114,6 +142,8 @@ export function CameraDirector({ presetId, resetNonce, vrm, interactionLocked = 
         effectivePreset = { ...orientedPreset, position: fitted.position, target: fitted.target };
         fitDistance = fitted.distance;
         boundsRadius = Math.hypot(...selectedBounds.max.map((value, axis) => value - selectedBounds.min[axis])) / 2;
+      } else if (reason === "pose") {
+        return;
       } else {
         // Preserve the legacy fallback when the imported rig cannot provide safe landmarks.
         const height = box.max.y - box.min.y;
@@ -146,6 +176,7 @@ export function CameraDirector({ presetId, resetNonce, vrm, interactionLocked = 
       orbit.target.set(...effectivePreset.target);
       orbit.update?.();
     }
+    automaticFrame.current = wholeBody && fitDistance !== null ? readCameraFrame(frameCamera, orbit) : null;
   });
   return null;
 }

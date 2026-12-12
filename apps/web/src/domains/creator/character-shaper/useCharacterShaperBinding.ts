@@ -511,7 +511,7 @@ export function useCharacterShaperBinding(
         }
         case "forge-hair": {
           const base = forgeDraft();
-          const hair = mergeAvatarForgeHair(base.hair, resolveHairCommitPatch(step.hair, base.hair));
+          const hair = step.restore ? step.hair : mergeAvatarForgeHair(base.hair, resolveHairCommitPatch(step.hair, base.hair));
           mergedForge = sanitizeAvatarForgeState({ ...base, presetId: undefined, hair });
           break;
         }

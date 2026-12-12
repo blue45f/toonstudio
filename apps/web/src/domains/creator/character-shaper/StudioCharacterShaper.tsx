@@ -65,6 +65,8 @@ const RETURN_BUTTON_CLASS = cn(
 
 export type StudioCharacterShaperProps = StudioVrmPoserProps & {
   readonly linkedCutCapture?: LinkedCutCaptureRequest;
+  readonly stageDestinations?: readonly { readonly id: string; readonly label: string }[];
+  readonly onOpenBackground?: (src: string, destination?: string) => void;
   readonly onInsertLtLayers?: import("../lt-convert/studio-lt-raster-output").StudioLtInsertLayers;
   /** Hosts without a Studio document (the character landing) save files instead of inserting. */
   readonly outputTarget?: CharacterShaperOutputTarget;
@@ -167,7 +169,7 @@ function CharacterShaperMaterialSyncBridge({ h, interactive = true }: { readonly
   return null;
 }
 
-function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayers, linkedCutCapture, ...props }: Omit<StudioCharacterShaperProps, "recoverFromRenderFailure">) {
+function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayers, linkedCutCapture, onOpenBackground, stageDestinations, ...props }: Omit<StudioCharacterShaperProps, "recoverFromRenderFailure">) {
   const bt = useBilingual("StudioCharacterShaper");
   const { open } = props;
   const [selection, setSelection] = useState<{
@@ -227,6 +229,11 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   const thumbnailHair = useMemo(() => characterDocumentHair(committedDocument), [committedDocument]);
   const variantHost = {
     ...inputHost,
+    stageDestinations,
+    handlePlaceInBackground: onOpenBackground && outputTarget === "canvas" && !linkedCutCapture
+      && typeof h.handleInsertForBackground === "function"
+      ? (destination?: string) => h.handleInsertForBackground((src: string) => onOpenBackground(src, destination))
+      : undefined,
     thumbnailHair: controller.authoring.hydrated ? thumbnailHair : undefined,
     loadModelFromLibraryEntry: (entry: VrmLibraryEntry) => {
       // 프로젝트 파일 작업이 쓰고 있는 모델을 바꾸지 않는다(복원·저장이 다른 캐릭터에 섞이지 않게).

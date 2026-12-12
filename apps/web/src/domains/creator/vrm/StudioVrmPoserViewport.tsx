@@ -128,10 +128,11 @@ function StudioVrmPoseBalanceBridge({ vrm, onReport }: {
   return null;
 }
 
-export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
+export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseId }: {
   h: StudioVrmPoserHost;
   /** Shaper supplies accessible chrome and uses the available panel instead of a nested portrait. */
   presentation?: "poser" | "shaper";
+  framingPoseId?: string;
 }) {
   const {
     viewportInstructionsId,
@@ -418,8 +419,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                   />
                   <CameraDirector
                     presetId={activeCameraId}
-                    resetNonce={viewResetNonce}
-                    vrm={vrm}
+                    poseId={presentation === "shaper" ? framingPoseId : undefined}
+                    resetNonce={viewResetNonce} vrm={vrm}
                     interactionLocked={viewportCameraInteractionLocked || broadcastPreviewActive}
                   />
                   <ViewportController onReady={handleViewportReady} vrm={vrm} presetId={activeCameraId} cutCameraRef={h.cutCameraRef} />

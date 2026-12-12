@@ -1,19 +1,9 @@
 /**
- * Character Shaper — output dock.
- *
- * Left: the three reference tools (each button owns the drawer it opens). Middle: 표면 드로잉.
- * Right: transparent background, "캔버스에 추가" (the host's own insert path), a transparent PNG
- * download and the semantic PSD export. The PSD run reports progress while it renders and then a
- * receipt that names the layer count and every skipped pass — nothing is ever silently dropped.
- *
- * On mobile the dock collapses to icon buttons (labels move into `aria-label`) plus a "더 보기"
- * sheet that carries the background and the two file exports.
+ * 3D 캐릭터 출력 도구. 원고와 3D 배경은 같은 편집기의 현재 장면을 사용한다.
+ * 파일 저장은 별도 캡처 세션을 사용하고 PSD에서 제외한 레이어도 결과에 표시한다.
  */
 import { Box, Camera, Ellipsis, FileImage, ImageDown, Images, Layers, Paintbrush, Video } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { useInRouterContext, useNavigate } from "react-router-dom";
-
-import { resolveCharacterShaperHandoffMetadata, writeCharacterShaperDockHandoff } from "../bg3d/studio-bg3d-character-handoff";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import "../studio-r3c04-status-i18n";
@@ -43,6 +33,7 @@ import type { Camera as ThreeCamera } from "three";
 
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "./character-sculpt-i18n";
 
@@ -96,51 +87,6 @@ function safeFileStem(name: string): string {
   return cleaned.length > 0 ? cleaned.slice(0, 48) : "character";
 }
 
-function RouterCanvasNavigateButton({ className }: { readonly className: string }) {
-  const navigate = useNavigate();
-  return (
-    <button
-      type="button"
-      data-character-dock-action="open-canvas-handoff"
-      onClick={() => navigate("/studio")}
-      className={className}
-    >
-      2D 원고로 이동
-    </button>
-  );
-}
-
-function RouterBg3dNavigateButton({
-  className,
-  disabled,
-  label,
-  onPrepareHandoff,
-}: {
-  readonly className: string;
-  readonly disabled: boolean;
-  readonly label: string;
-  readonly onPrepareHandoff: () => void;
-}) {
-  const navigate = useNavigate();
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      data-character-dock-action="place-bg3d"
-      aria-label="3D 배경에 배치"
-      title="지금 조형한 캐릭터를 3D 배경 세트(/studio/bg3d) 바닥에 바로 배치해요"
-      onClick={() => {
-        onPrepareHandoff();
-        navigate("/studio/bg3d?stage=pose");
-      }}
-      className={className}
-    >
-      <Box size={16} aria-hidden />
-      <span>{label}</span>
-    </button>
-  );
-}
-
 function timestamp(): string {
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -180,7 +126,7 @@ export function CharacterShaperOutputDock({
   projectFile,
 }: CharacterShaperOutputDockProps) {
   const t = useT();
-  const inRouter = useInRouterContext();
+  const bt = useBilingual("CharacterShaperOutputDock");
   const sheetId = useId();
   const aliveRef = useRef(true);
   const hostRef = useRef(h);
@@ -195,10 +141,9 @@ export function CharacterShaperOutputDock({
   const [progress, setProgress] = useState<string | null>(null);
   const [notice, setNotice] = useState<DockNotice | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [standaloneHandoffReady, setStandaloneHandoffReady] = useState(false);
+  const [placing, setPlacing] = useState(false);
+  const placingRef = useRef(false);
   const lastHostErrorRef = useRef<string | null>(null);
-  const isStandaloneCharacterRoute =
-    typeof window !== "undefined" && /\/character\/?$/u.test(window.location.pathname);
 
   useEffect(() => {
     const hostError = typeof h.error === "string" && h.error.trim().length > 0 ? h.error.trim() : null;
@@ -259,7 +204,7 @@ export function CharacterShaperOutputDock({
     };
   }, [sheetOpen]);
 
-  const capturing = Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing);
+  const capturing = Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing || placing);
   const modelReady = h.status === "ready";
   const transparent = Boolean(h.transparentBackground);
   const insertBackgroundColor: string =
@@ -268,14 +213,8 @@ export function CharacterShaperOutputDock({
     typeof h.texturePaintDisabledReason === "string" ? h.texturePaintDisabledReason : "";
   const paintBlocked = paintDisabledReason.length > 0;
   const entries: readonly VrmLibraryEntry[] = Array.isArray(h.libraryEntries) ? h.libraryEntries : [];
-  const modelName = entries.find((entry) => entry.id === h.activeModelId)?.name ?? "character";
-  const handoffPayload = resolveCharacterShaperHandoffMetadata({
-    bodyEntryId: binding.recipe?.slots?.body ?? null,
-    catalogEntries: binding.catalog?.entries ?? [],
-    snapshotProportionPresetId: binding.snapshot?.proportionPresetId,
-    snapshotBodyPresetId: binding.snapshot?.bodyPresetId,
-    modelName,
-  });
+  const selectedModel = entries.find((entry) => entry.id === h.activeModelId);
+  const modelName = selectedModel?.name ?? "character";
   const exportBusy = running !== null;
   const turnaroundBusy = running === "sheet4" || running === "sheet8";
   const auditionActive = binding.previewEntryId != null;
@@ -453,58 +392,71 @@ export function CharacterShaperOutputDock({
 
   const savePng = () => runExport("png");
   const exportPsd = () => runExport("psd");
-  const prepareBg3dHandoff = () => {
-    const handoff = writeCharacterShaperDockHandoff(handoffPayload);
-    setNotice({ tone: "good", text: `"${handoff.labelKo}" 캐릭터를 3D 배경 스테이지로 보낼 준비가 끝났어요.` });
+  const placeInBackground = h.handlePlaceInBackground;
+  const placementBlocked = exportBlocked || !h.vrm?.scene || !h.activeModelId || !selectedModel || binding.compareActive
+    || Boolean(projectFile?.busy || projectFile?.review || h.vrmCreativeReadOnly);
+  const stagePicker = useRef<HTMLDialogElement>(null);
+  const stageTitle = useId();
+  const destinations = h.stageDestinations ?? [];
+  const place = async (destination?: string) => {
+    if (!placeInBackground || placementBlocked || placingRef.current || exportRef.current) return;
+    stagePicker.current?.close();
+    placingRef.current = true;
+    setPlacing(true);
+    setNotice(null);
+    setSheetOpen(false);
+    const showPlacementFailure = () => {
+      const current = hostRef.current;
+      if (current.vrm !== h.vrm || current.initialScene !== h.initialScene || current.activeModelId !== h.activeModelId) return;
+      const reason = typeof current.error === "string" ? current.error.trim() : "";
+      fail(reason || bt(
+        "배경에 배치하지 못했어요. 편집 중인 캐릭터를 확인하고 다시 시도해 주세요.",
+        "Couldn’t place the character. Check your character and try again.",
+      ));
+    };
+    try {
+      // 닫기와 배경 열기는 현재 원고에 장면을 저장한 호스트만 결정한다.
+      const outcome = destination ? placeInBackground(destination) : placeInBackground();
+      const accepted = typeof outcome === "object" ? await outcome : outcome;
+      if (accepted === false) showPlacementFailure();
+    } catch {
+      showPlacementFailure();
+    } finally {
+      placingRef.current = false;
+      if (aliveRef.current) setPlacing(false);
+    }
   };
-
-  const bg3dButton = (compactLabel: boolean): ReactNode => inRouter ? (
-    <RouterBg3dNavigateButton
-      disabled={!modelReady || capturing || exportBusy}
-      className={compactLabel ? ICON_BUTTON : BUTTON}
-      label={compactLabel ? "3D배경" : "3D 배경 배치"}
-      onPrepareHandoff={prepareBg3dHandoff}
-    />
-  ) : (
+  const placementTitle = !selectedModel || !h.vrm?.scene
+    ? bt("배경에 놓을 3D 캐릭터를 먼저 선택해 주세요.", "Select a 3D character first.")
+    : auditionActive || binding.compareActive
+      ? bt("미리보기나 비교를 마친 뒤 배치해 주세요.", "Finish previewing or comparing before placing.")
+      : bt(
+        "선택한 캐릭터를 현재 페이지에 저장하고 3D 배경에서 위치를 조절해요.",
+        "Save the selected character on this page and position them in the 3D background.",
+      );
+  const bg3dButton = typeof placeInBackground === "function" ? (
     <button
       type="button"
-      disabled={!modelReady || capturing || exportBusy}
+      disabled={placementBlocked}
+      aria-busy={placing}
       data-character-dock-action="place-bg3d"
-      aria-label="3D 배경에 배치"
-      title="지금 조형한 캐릭터를 3D 배경 세트(/studio/bg3d) 바닥에 바로 배치해요"
-      onClick={prepareBg3dHandoff}
-      className={compactLabel ? ICON_BUTTON : BUTTON}
+      aria-label={bt("3D 배경에 배치", "Place in 3D background")}
+      title={placementTitle}
+      aria-haspopup={destinations.length ? "dialog" : undefined}
+      onClick={() => {
+        if (destinations.length) stagePicker.current?.showModal();
+        else void place();
+      }}
+      className={cn(compact ? ICON_BUTTON : BUTTON, ACTIVE_BUTTON)}
     >
       <Box size={16} aria-hidden />
-      <span>{compactLabel ? "3D배경" : "3D 배경 배치"}</span>
+      <span>{compact ? bt("배경", "Scene") : bt("3D 배경에 배치", "Place in 3D background")}</span>
     </button>
-  );
+  ) : null;
 
   const insert = () => {
-    if (exportBlocked) return;
-    if (isStandaloneCharacterRoute) {
-      const handoff = writeCharacterShaperDockHandoff(handoffPayload);
-      setStandaloneHandoffReady(true);
-      setNotice({
-        tone: "info",
-        text: `"${handoff.labelKo}" 캐릭터를 원고 캔버스에 추가하고 있어요…`,
-      });
-      if (typeof h.handleInsert === "function") {
-        h.handleInsert();
-      }
-      window.setTimeout(() => {
-        if (!aliveRef.current) return;
-        const latestHost = hostRef.current;
-        if (!latestHost.isCapturing) {
-          setNotice({
-            tone: "good",
-            text: `"${handoff.labelKo}" 캐릭터를 캔버스 전달함에 저장했어요.`,
-            detail: "2D 원고(/studio)에서 바로 불러오거나 PNG·PSD로 저장할 수 있어요.",
-          });
-        }
-      }, 180);
-      return;
-    }
+    if (exportBlocked || placingRef.current || exportRef.current) return;
+    setNotice(null);
     h.handleInsert();
   };
 
@@ -609,9 +561,11 @@ export function CharacterShaperOutputDock({
     </div>
   );
 
-  const statusLine = progress ?? notice?.text ?? (auditionActive
-    ? `후보 미리보기 중 · 클릭해 확정하거나 Esc로 취소한 뒤 ${fileTarget ? "저장할" : "원고에 적용할"} 수 있어요.`
-    : null);
+  const statusLine = progress ?? notice?.text ?? (placing
+    ? bt("현재 캐릭터를 배경에 배치하고 있어요…", "Placing the character in the background…")
+    : auditionActive
+      ? `후보 미리보기 중 · 클릭해 확정하거나 Esc로 취소한 뒤 ${fileTarget ? "저장할" : "원고에 적용할"} 수 있어요.`
+      : null);
 
   return (
     <div
@@ -669,7 +623,7 @@ export function CharacterShaperOutputDock({
         {compact ? <span>{t("studio.character.workspace.draw", "그리기")}</span> : "표면 드로잉"}
       </button>
 
-      <div className={cn("ml-auto flex min-w-0 shrink-0 items-center", compact ? "gap-1" : "gap-1.5")}>
+      <div className={cn("ml-auto flex min-w-0 items-center", compact ? "shrink-0 gap-1" : "flex-wrap gap-1.5")}>
         {compact ? null : (
           <>
             {transparentSwitch}
@@ -690,6 +644,32 @@ export function CharacterShaperOutputDock({
             {compact ? <span>{t("studio.character.workspace.insert", "추가")}</span> : "캔버스에 추가"}
           </button>
         )}
+        {bg3dButton}
+        {bg3dButton && destinations.length > 0 ? (
+          <dialog
+            ref={stagePicker}
+            aria-labelledby={stageTitle}
+            onKeyDown={event => event.stopPropagation()}
+            className="m-auto max-h-[min(80dvh,32rem)] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-panel p-5 text-fg shadow-xl backdrop:bg-black/55 [word-break:keep-all]"
+          >
+            <h2 id={stageTitle} className="text-base font-bold">{bt("캐릭터를 놓을 장면", "Choose a scene")}</h2>
+            <p className="mb-4 mt-1 text-sm leading-relaxed text-fg-2">{bt(
+              "캐릭터를 원고에 저장한 뒤 선택한 배경을 엽니다. 배치와 카메라는 원고에 적용할 때 저장돼요.",
+              "We’ll save the character to this page and open the scene. Apply the scene to save placement and camera.",
+            )}</p>
+            <div className="grid gap-2">
+              <button type="button" className={cn(BUTTON, ACTIVE_BUTTON)} disabled={placementBlocked}
+                onClick={() => { void place(); }}>{bt("새 3D 장면", "New 3D scene")}</button>
+              {destinations.map(({ id, label }) => (
+                <button key={id} type="button" className={cn(BUTTON, "w-full min-w-0 justify-start")} disabled={placementBlocked}
+                  title={label} onClick={() => { void place(id); }}>
+                  <Layers aria-hidden size={16} /><span className="min-w-0 truncate">{label}</span>
+                </button>
+              ))}
+              <button type="button" className={BUTTON} onClick={() => stagePicker.current?.close()}>{bt("취소", "Cancel")}</button>
+            </div>
+          </dialog>
+        ) : null}
         {compact ? (
           <button
             ref={sheetTriggerRef}
@@ -709,13 +689,11 @@ export function CharacterShaperOutputDock({
         ) : (
           fileTarget ? (
             <>
-              {bg3dButton(false)}
               {psdButton(false)}
               {pngButton(false, true)}
             </>
           ) : (
             <>
-              {bg3dButton(false)}
               {pngButton(false)}
               {psdButton(false)}
             </>
@@ -727,7 +705,7 @@ export function CharacterShaperOutputDock({
       {statusLine ? (
         <div className={cn(
           "absolute inset-x-2 bottom-full z-30 mb-2 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel/95 px-3 py-2 shadow-lg",
-          !exportBusy && !standaloneHandoffReady && "pointer-events-none",
+          !exportBusy && "pointer-events-none",
         )}>
           {/* Export feedback must not resize the camera between successive PNG/PSD captures. */}
           <p
@@ -735,7 +713,8 @@ export function CharacterShaperOutputDock({
             aria-live="polite"
             title={notice?.detail}
             className={cn(
-              "min-w-0 flex-1 truncate text-xs font-semibold leading-relaxed",
+              "min-w-0 flex-1 text-xs font-semibold leading-relaxed",
+              notice?.tone === "bad" ? "[overflow-wrap:anywhere] [word-break:keep-all]" : "truncate",
               notice?.tone === "bad" ? "text-bad" : notice?.tone === "good" ? "text-good" : "text-fg-3",
             )}
           >
@@ -743,13 +722,6 @@ export function CharacterShaperOutputDock({
             {notice?.detail ? <span className="ml-1 font-normal text-fg-3">{notice.detail}</span> : null}
           </p>
           {exportBusy ? <button type="button" onClick={() => exportRef.current?.cancel()} className={BUTTON}>내보내기 취소</button> : null}
-          {!exportBusy && standaloneHandoffReady ? (
-            inRouter ? (
-              <RouterCanvasNavigateButton className={PRIMARY_BUTTON} />
-            ) : (
-              <a href="/studio" className={PRIMARY_BUTTON}>2D 원고로 이동</a>
-            )
-          ) : null}
         </div>
       ) : null}
 

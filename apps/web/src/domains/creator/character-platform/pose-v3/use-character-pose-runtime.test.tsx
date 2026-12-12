@@ -69,6 +69,31 @@ function fixture() {
 }
 
 describe("Pose V3 화면 적용 영수증", () => {
+  it("같은 관절값이라도 캡처에 넘길 프리셋 이름과 실행 취소 상태를 함께 갱신한다", () => {
+    const f = fixture();
+    f.h.setActivePoseId = vi.fn();
+    const panel = renderHook(f.useRuntime);
+    f.echo();
+    panel.rerender();
+    expect(f.h.setActivePoseId).toHaveBeenLastCalledWith("manual-pose");
+    for (const poseId of ["ni_weight_right", "xp_wave_greeting"]) {
+      act(() => f.replace({ ...f.document.pose, poseId, source: "preset" }));
+      f.echo();
+      panel.rerender();
+      expect(f.h.setActivePoseId).toHaveBeenLastCalledWith(poseId);
+      expect(panel.result.current.ready).toBe(true);
+    }
+    act(() => { f.authority.undo(); });
+    f.echo();
+    panel.rerender();
+    expect(f.h.setActivePoseId).toHaveBeenLastCalledWith("ni_weight_right");
+    act(() => { f.authority.redo(); });
+    f.echo();
+    panel.rerender();
+    expect(f.h.setActivePoseId).toHaveBeenLastCalledWith("xp_wave_greeting");
+  });
+
+
   it.each([
     { playback: "", settles: 1 },
     { playback: "physicsPreview", settles: 0 },

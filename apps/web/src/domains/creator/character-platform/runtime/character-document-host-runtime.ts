@@ -144,7 +144,7 @@ export function applyCharacterDocumentToHost(input: {
     if (!same(currentHair, expectedHair)) {
       if (!("replay" in binding) || typeof binding.replay !== "function") throw new Error("헤어를 복원할 런타임 어댑터가 없어요.");
       calls.push(() => {
-        const result = (binding as CharacterShaperRuntimeBinding).replay([{ kind: "forge-hair", hair: expectedHair }]);
+        const result = (binding as CharacterShaperRuntimeBinding).replay([{ kind: "forge-hair", hair: expectedHair, restore: true }]);
         if (!result.ok) throw new Error(result.reason ?? "헤어 복원에 실패했어요.");
       });
     }

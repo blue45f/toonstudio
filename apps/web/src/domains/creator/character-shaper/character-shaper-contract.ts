@@ -23,6 +23,7 @@ import type {
   AvatarForgeSemanticFaceMorphId,
 } from "../vrm/studio-vrm-avatar-forge";
 import type { CharacterEyeHighlightLookV3 } from "../contracts/character-document-v3/character-eye-highlight";
+import type { CharacterSlotSelectionV2 } from "../character-platform/document/character-document-v2";
 import type { CostumeSlot } from "../vrm/studio-vrm-costume";
 import type { StudioVrmSemanticFaceMorphProvider } from "../vrm/studio-vrm-semantic-face-morph";
 import type { WardrobeSlot } from "../vrm/studio-vrm-wardrobe";
@@ -418,7 +419,9 @@ export type CharacterApplyStep =
   | { readonly kind: "semantic-morph"; readonly morphs: CharacterSemanticMorphBundle }
   | { readonly kind: "iris-color"; readonly color: string | null }
   | { readonly kind: "expression-floor"; readonly weights: Readonly<Record<string, number>> }
-  | { readonly kind: "forge-hair"; readonly hair: Partial<AvatarForgeHairParams> }
+  | { readonly kind: "forge-hair"; readonly hair: Partial<AvatarForgeHairParams>; readonly restore?: false }
+  /** 문서와 사용자 프리셋은 저장하지 않은 선택 색·부위를 이전 헤어에서 물려받지 않는다. */
+  | { readonly kind: "forge-hair"; readonly hair: AvatarForgeHairParams; readonly restore: true; readonly selection?: CharacterSlotSelectionV2 }
   | { readonly kind: "proportion"; readonly presetId: string; readonly bodyPresetId?: AvatarForgeBodyPresetId }
   | { readonly kind: "wardrobe-equip"; readonly slot: WardrobeSlot; readonly itemId: string | null; readonly color?: string }
   | { readonly kind: "wardrobe-set"; readonly setId: string }
