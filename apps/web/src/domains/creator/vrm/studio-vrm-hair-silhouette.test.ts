@@ -42,7 +42,7 @@ describe.each([1, -1] as const)("기본 캐릭터의 실제 헤어 카드 · 정
       for (const { spine } of bangs) {
         const tip = spine!.points.at(-1)!;
         expect(Math.abs(tip.x) / radiusX).toBeGreaterThan(0.65);
-        expect(tip.y).toBeGreaterThan(fit.eyeCenter[1]);
+        expect(tip.y - fit.eyeCenter[1]).toBeGreaterThan(0.11 * radiusY);
       }
     }
   });
