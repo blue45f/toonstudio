@@ -136,6 +136,19 @@ describe("Workspace의 공통 전체 메뉴", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("메뉴를 닫고 이미 다른 도구로 이동했으면 초점을 빼앗지 않는다", async () => {
+    view();
+    fireEvent.click(await menuTrigger());
+    const dialog = await screen.findByRole("dialog");
+    const close = within(dialog).getByRole("button", { name: /닫기/u });
+    await waitFor(() => expect(document.activeElement).toBe(close));
+    fireEvent.keyDown(close, { key: "Escape" });
+    const action = screen.getByTestId("workspace-action");
+    action.focus();
+    await act(() => new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve())));
+    expect(document.activeElement).toBe(action);
+  });
+
   it("음악을 열 때 drawer 배경 차단을 먼저 해제하고 명시 열기를 한 번 보낸다", async () => {
     let received = 0;
     const open = () => {
