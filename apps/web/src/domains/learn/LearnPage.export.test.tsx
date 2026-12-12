@@ -32,6 +32,24 @@ describe("LearnPage Curriculum CSV & Share", () => {
     expect(button.textContent).toContain("현재 학습 링크 복사");
   });
 
+  it("학습 계획 위치까지 복사하고 다른 탭을 열면 성공 표시를 지운다", async () => {
+    const copy = vi.spyOn(clipboard, "copyText").mockResolvedValue(true);
+    const address = "/learn?view=today#learn-plan";
+    render(<MemoryRouter initialEntries={[address]}><LearnPage /></MemoryRouter>);
+    const button = screen.getByTestId("learn-copy-route-link");
+    fireEvent.click(button);
+    expect(await screen.findByText("학습 링크 복사됨")).toBeTruthy();
+    expect(copy).toHaveBeenCalledWith(window.location.origin + address);
+    fireEvent.click(screen.getByRole("tab", { name: /학습 경로/u }));
+    expect(button.textContent).toContain("현재 학습 링크 복사");
+  });
+
+  it("강의 도구가 넘긴 연결 주소에는 일반 링크 복사 단추를 표시하지 않는다", () => {
+    render(<MemoryRouter initialEntries={["/learn/lti/deep-linking"]}><LearnPage /></MemoryRouter>);
+    expect(screen.queryByTestId("learn-copy-route-link")).toBeNull();
+    expect(screen.getByTestId("learn-export-curriculum-csv")).toBeTruthy();
+  });
+
   it("44px 이상의 학습 목차 CSV 다운로드 버튼과 링크 복사를 렌더링한다", () => {
     const createObjectURL = vi.fn(() => "blob:learn-csv");
     const revokeObjectURL = vi.fn();

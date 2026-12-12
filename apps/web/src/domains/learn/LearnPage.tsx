@@ -78,7 +78,7 @@ export function LearnPage() {
           <LazyDirectionLearningPage />
         </Suspense>
       ) : isLtiDeepLinking ? (
-        <Suspense fallback={null}>
+        <Suspense fallback={<p role="status">{bt("강의 연결을 확인하고 있어요.", "Checking the course link.")}</p>}>
           <LazyLtiDeepLinkingPage />
         </Suspense>
       ) : normalizedPath === "/learn/records" ? (
@@ -92,15 +92,18 @@ export function LearnPage() {
             {bt("복사하지 못했어요. 주소 표시줄에서 학습 링크를 복사하세요.", "Couldn’t copy the link. Copy it from the address bar.")}
           </p>
         ) : null}
-        <button
-          type="button"
-          data-testid="learn-copy-route-link"
-          onClick={() => void copyCurrentLearnLink()}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-          {copied ? bt("학습 링크 복사됨", "Link copied") : bt("현재 학습 링크 복사", "Copy learning link")}
-        </button>
+        {/* 강의실에서 보낸 일회성 연결 주소는 공유 대상에 넣지 않는다. */}
+        {!isLtiDeepLinking && (
+          <button
+            type="button"
+            data-testid="learn-copy-route-link"
+            onClick={() => void copyCurrentLearnLink()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+            {copied ? bt("학습 링크 복사됨", "Link copied") : bt("현재 학습 링크 복사", "Copy learning link")}
+          </button>
+        )}
         <button
           type="button"
           data-testid="learn-export-curriculum-csv"
