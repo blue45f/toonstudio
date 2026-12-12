@@ -128,6 +128,20 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       }
       await measure(page, guide, output, `guide-${width}`, ".integration-guide-picker button");
     });
+    await check(`처음 그린 원고를 새로고침 후 같은 탭에서 다시 열기 ${width}`, async () => {
+      const hero = await open("/", ".home-reel");
+      const draw = hero.locator(".home-reel__start");
+      await draw.click();
+      await expect(page).toHaveURL(/\/studio\/p\/[^/]+\/d\/[^/?]+/u, { timeout: 45000 });
+      const path = new URL(page.url()).pathname;
+      await expect.poll(() => page.evaluate(() => {
+        return window.sessionStorage.getItem("toonstudio:tab-document:v1") !== null;
+      }), { timeout: 30000 }).toBe(true);
+      const back = await open("/", '[data-now-card="document"] a');
+      expect(new URL(await back.getAttribute("href"), origin).pathname).toBe(path);
+      await back.press("Enter");
+      await expect.poll(() => new URL(page.url()).pathname, { timeout: 30000 }).toBe(path);
+    });
     await check(`정적 자원과 화면 예외 ${width}`, async () => assert.deepEqual(errors, []));
   } finally {
     await context.close();

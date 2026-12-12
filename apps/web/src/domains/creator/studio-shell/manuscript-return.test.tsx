@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { noteDocumentRoute, useTabManuscript } from "../public/manuscript-return";
 import { createStudioProjectWithInitialDocument } from "../studio-project-creation";
 import { archiveStudioProject } from "../studio-project-library-store";
+import { tabDocumentVisits } from "./tab-document-visit";
 import { watchManuscriptReturn } from "./watch-manuscript-return";
 
 function example() {
@@ -16,12 +17,14 @@ function example() {
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
   localStorage.clear();
   noteDocumentRoute("/studio/p/%/d/%", null);
 });
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   localStorage.clear();
   noteDocumentRoute("/studio/p/%/d/%", null);
 });
@@ -46,6 +49,50 @@ describe("작업하던 원고로 돌아가기", () => {
     noteDocumentRoute(pathname, "other");
     rerender({ owner: "other", ready: true });
     expect(result.current).toBeNull();
+  });
+
+  it("작업실과 공개 화면 사이의 새로고침을 넘고 탭이나 계정이 바뀌면 복원하지 않는다", async () => {
+    const { project, document, pathname } = example();
+    const tab = () => tabDocumentVisits(() => window.sessionStorage);
+    const editor = tab();
+    editor.record(pathname, null);
+    const home = tab();
+    home.record("/", null);
+    await home.restore(null);
+    expect(home.current()).toEqual({ project: project.id, document: document.id, owner: null });
+    expect(JSON.stringify(sessionStorage)).not.toContain(project.title);
+    const other = tab();
+    await other.restore("different-owner");
+    expect(other.current()).toBeNull();
+    expect(sessionStorage.getItem("toonstudio:tab-document:v1")).toBeNull();
+    expect(tab().current()).toBeNull();
+  });
+
+  it("탭 접근이 차단되거나 잘못된 주소가 들어와도 임의의 링크를 만들지 않는다", async () => {
+    const { pathname } = example();
+    const blocked = tabDocumentVisits(() => { throw new Error("접근 제한"); });
+    blocked.record(pathname, null);
+    expect(blocked.current()?.owner).toBeNull();
+    blocked.record("/studio/p/%/d/bad", null);
+    await blocked.restore(null);
+    expect(blocked.current()).toBeNull();
+    sessionStorage.setItem("toonstudio:tab-document:v1", "[42, false, 123]");
+    const invalid = tabDocumentVisits(() => window.sessionStorage);
+    await invalid.restore(null);
+    expect(invalid.current()).toBeNull();
+  });
+
+  it("복원 대기 중 다른 원고를 열면 이전 원고가 덮어쓰지 않는다", async () => {
+    const { pathname } = example();
+    const tab = () => tabDocumentVisits(() => window.sessionStorage);
+    tab().record(pathname, null);
+    const home = tab();
+    const restoring = home.restore(null);
+    home.record("/studio/p/work/d/new", null);
+    await restoring;
+    expect(home.current()?.document).toBe("new");
+    home.record("/", "next");
+    expect(home.current()).toBeNull();
   });
 
   it("다른 문서나 이동한 작품은 제외하고 구독을 해제한 뒤에는 주소를 다시 만들지 않는다", () => {
