@@ -234,6 +234,7 @@ export function StudioPublishingCommandCenter({
   );
   const workId = resolveStudioUploadWorkId(routeWorkId, params.get("id"));
   const handoffId = params.get("handoff");
+  const chapterActor = handoffId?.startsWith("chapter-") ? authUserId : undefined;
   const publishResult = parseStudioPublishResultKind(params.get("result"));
   const routeSeriesId = params.get("seriesId");
   const routeChallengeId = params.get("challengeId");
@@ -606,10 +607,7 @@ export function StudioPublishingCommandCenter({
       setHandoffContext(null);
       return;
     }
-    if (workId && hydrationStatus === "error") {
-      setHandoffLoading(false);
-      return;
-    }
+    if (workId && hydrationStatus === "error") { setHandoffLoading(false); return; }
     if (workId && (hydrationStatus !== "ready" || !hydrationScopeCurrent)) {
       setHandoffLoading(true);
       return;
@@ -640,8 +638,8 @@ export function StudioPublishingCommandCenter({
     setHandoffContext(null);
 
     void import("./studio-publish-handoff")
-      .then(({ loadStudioPublishHandoffAsUploadPages }) =>
-        loadStudioPublishHandoffAsUploadPages(handoffId),
+      .then(({ loadStudioPublishHandoffAsUploadPages: load }) =>
+        chapterActor === undefined ? load(handoffId) : load(handoffId, undefined, chapterActor),
       )
       .then((loaded) => {
         if (
@@ -649,7 +647,7 @@ export function StudioPublishingCommandCenter({
           !mountedRef.current ||
           currentScopeRef.current.workId !== workId
         ) return;
-        if (!loaded) {
+        if (!loaded || (loaded.chapter && (workId || loaded.chapter.ownerId !== currentScopeRef.current.authUserId))) {
           throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.handoffNotFound", "전달받은 원고를 찾지 못했어요. 편집기에서 게시 화면으로 다시 보내 주세요."));
         }
         const handoffPages = loaded.pages.map((page) => ({
@@ -667,6 +665,8 @@ export function StudioPublishingCommandCenter({
         setCoverFocalX(0.5);
         setCoverFocalY(0.5);
         setTitle(loaded.title);
+        if (loaded.chapter) setDirective({ ...initialDirective(), visibility: "private", allowRemix: false, searchIndexing: false });
+        if (loaded.chapter?.aiAssisted) setCommunityMetadata({ ...initialCommunityMetadata(), provenance: "ai_assisted" });
         setDirty(true);
         setError(null);
         setSuccessMessage(null);
@@ -701,7 +701,7 @@ export function StudioPublishingCommandCenter({
       }
     };
   }, [
-    handoffId,
+    handoffId, chapterActor,
     hydrationScopeCurrent,
     hydrationStatus,
     routeChallengeId,

@@ -46,13 +46,10 @@ export function comicChapterPages(session: Session): Page[] {
   });
 }
 
-export async function exportComicChapter(session: Session, format: ChapterFormat, signal: AbortSignal) {
+async function renderPages(session: Session, format: ChapterFormat, signal: AbortSignal) {
   signal.throwIfAborted();
   const pages = comicChapterPages(session);
-  const [{ renderComicChapterPage }, { buildStudioDownloadPackage, sanitizeStudioDownloadFileStem }] = await Promise.all([
-    import("./comic-chapter-render"), import("../export/studio-download-package"),
-  ]);
-  const title = sanitizeStudioDownloadFileStem(session.title);
+  const { renderComicChapterPage } = await import("./comic-chapter-render");
   const rendered = [];
   for (const [index, page] of pages.entries()) {
     signal.throwIfAborted();
@@ -61,6 +58,34 @@ export async function exportComicChapter(session: Session, format: ChapterFormat
     rendered.push({ index, width: page.width, height: page.height, image });
   }
   if (!inspectComicChapter(session).ready) throw Error("승인이 달라진 원고예요.");
+  return rendered;
+}
+
+/** 기존 작품을 덮어쓰거나 공개하지 않고 이 기기의 게시 화면에서 새 초안을 연다. */
+export async function prepareComicChapterPublication(session: Session, ownerId: string | null, signal: AbortSignal) {
+  if (session.remixSourceWorkId) throw Error("리믹스는 원작 정보가 유지되는 편집기에서 게시해 주세요.");
+  const [rendered, handoff] = await Promise.all([renderPages(session, "zip", signal), import("../studio-publish-handoff")]);
+  const pages = await Promise.all(rendered.map(async ({ image, index, width, height }) => ({
+    bytes: new Uint8Array(await image.arrayBuffer()), width, height, mime: image.type, name: (index + 1) + "페이지.png",
+  })));
+  signal.throwIfAborted();
+  const repository = handoff.acquireStudioPublishHandoffRepository();
+  const record = await repository.save({
+    title: session.title, pages, chapter: { ownerId, aiAssisted: session.scenes.some(scene => Boolean(scene.imageProvenance)) },
+  });
+  if (signal.aborted) {
+    await repository.remove(record.id);
+    signal.throwIfAborted();
+  }
+  return handoff.studioPublishHandoffHref(record.id);
+}
+
+export async function exportComicChapter(session: Session, format: ChapterFormat, signal: AbortSignal) {
+  const [rendered, { buildStudioDownloadPackage, sanitizeStudioDownloadFileStem }] = await Promise.all([
+    renderPages(session, format, signal), import("../export/studio-download-package"),
+  ]);
+  signal.throwIfAborted();
+  const title = sanitizeStudioDownloadFileStem(session.title);
   if (format === "zip") {
     return buildStudioDownloadPackage({ title, format: "png", scale: 1, transparentRequested: false, pages: rendered },
       { signal, crc32ExecutionMode: typeof window === "undefined" ? "direct-headless" : "worker" });

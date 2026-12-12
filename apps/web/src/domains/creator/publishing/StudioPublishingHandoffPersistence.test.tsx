@@ -543,3 +543,21 @@ describe("StudioPublishingCommandCenter handoff lifecycle & persistence alignmen
     expect(mockUpdateSharedDocument).toHaveBeenCalledTimes(1);
   });
 });
+
+it("만화 회차 인계는 같은 계정의 새 비공개 원고로 시작하고 AI 사용을 표시한다", async () => {
+  mockSessionState.user = { id: "writer", name: "작가", email: "author@toonstudio.test", role: "user" };
+  mockLoadHandoff.mockResolvedValueOnce({
+    title: "약속", sourceWorkId: null, chapter: { ownerId: "writer", aiAssisted: true },
+    pages: [{ src: DUMMY_PIXEL_DATA_URL, width: 800, height: 1000, name: "1페이지.png" }],
+  });
+  render(<MemoryRouter initialEntries={["/studio/publish?handoff=chapter-example"]}>
+    <StudioPublishingCommandCenter />
+  </MemoryRouter>);
+  await screen.findByTestId("studio-publish-handoff-local-badge");
+  expect(mockLoadHandoff).toHaveBeenCalledWith("chapter-example", undefined, "writer");
+  fireEvent.click(screen.getByRole("button", { name: /최종 확인.*미리보기/ }));
+  expect(screen.getByText("게시하지 않고 초안 유지")).toBeTruthy();
+  expect(screen.getByText("AI 보조 사용")).toBeTruthy();
+  expect(mockCreateWork).not.toHaveBeenCalled();
+  expect(mockUpdateSharedDocument).not.toHaveBeenCalled();
+});
