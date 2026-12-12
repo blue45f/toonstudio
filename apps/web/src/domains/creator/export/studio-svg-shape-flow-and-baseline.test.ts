@@ -173,9 +173,20 @@ describe("01 SVG 조판·도형 참조 정합성 잠금", () => {
     return { dialogue, elements: reconciled, original: text, shapes: listTextFlowShapes(reconciled) };
   }
 
-  it("칼로 같은 크기의 두 도형을 만들면 임의의 조각으로 대사를 옮기지 않고 원래 줄바꿈과 위치를 보존한다", () => {
-    const { dialogue: bakedText, shapes, original } = cutDialogue("rect", 180);
+  it("칼로 반을 자르면 대사가 남은 닫힌 조각에 다시 연결된다", () => {
+    const { dialogue: bakedText, elements: reconciled, shapes } = cutDialogue("rect", 180);
     expect(shapes).toHaveLength(2);
+    const replacement = reconciled.find((el) => el.id === bakedText.flowShapeId);
+    expect(bakedText.flowShapeId).toMatch(/^rect-cut:knife-/);
+    expect(replacement?.type).toBe("draw");
+    expect(shapes.some((shape) => shape.id === bakedText.flowShapeId)).toBe(true);
+    const hydrated = textWithShapeFlow(bakedText, reconciled);
+    expect(readShapeFlowOutline(hydrated)?.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it("열린 조각만 남으면 분할 전의 줄바꿈과 시작 위치를 보존한다", () => {
+    const { dialogue: bakedText, shapes, original } = cutDialogue("freehand", 180);
+    expect(shapes).toHaveLength(0);
     expect(bakedText.flowShapeId).toBeUndefined();
     expect(bakedText.x).toBe(90);
     expect(bakedText.y).toBe(110);

@@ -91,8 +91,7 @@ export function reconcileTextElementsAfterVectorSurgery(
 
   const findReplacementClosedId = (removedId: string): string | null => {
     let bestId: string | null = null;
-    let bestArea = 0;
-    let secondArea = 0;
+    let bestArea = -1;
     for (const added of patch.addedStrokes) {
       if (!added.id.startsWith(`${removedId}:`)) continue;
       const outline = outlineOf(added);
@@ -100,15 +99,11 @@ export function reconcileTextElementsAfterVectorSurgery(
       if (!b) continue;
       const area = (b.maxX - b.minX) * (b.maxY - b.minY);
       if (area > bestArea) {
-        secondArea = bestArea;
         bestArea = area;
         bestId = added.id;
-      } else if (area > secondArea) {
-        secondArea = area;
       }
     }
-    // 대칭으로 자른 조각의 좌표 오차나 순서에 따라 대사 위치가 달라지지 않게 한다.
-    return bestArea - secondArea > bestArea * 1e-9 ? bestId : null;
+    return bestId;
   };
 
   return elements.map((el) => {
