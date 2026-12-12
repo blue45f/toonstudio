@@ -30,7 +30,8 @@ import {
   groundStudioBg3dSkpPrimitivesToFloorY0,
   type StudioBg3dSkpMeshStats,
 } from "./studio-bg3d-skp-mesh-analysis";
-import { mergeStudioBg3dSkpPrimitivesByMaterial, type StudioBg3dSkpPrimitive } from "./studio-bg3d-skp-mesh-merge";
+import { createStudioBg3dSkpGeometryCleanup } from "./studio-bg3d-skp-geometry-cleanup";
+import { mergeStudioBg3dSkpPrimitivesByMaterial, validateStudioBg3dSkpPrimitive, type StudioBg3dSkpPrimitive } from "./studio-bg3d-skp-mesh-merge";
 import {
   buildStudioBg3dSkpTagList,
   summarizeOpenSkpHierarchy,
@@ -177,6 +178,7 @@ function readPrimitive(value: unknown): StudioBg3dSkpPrimitive {
       indices: value.indices,
       materialIndex: value.materialIndex,
       geomName: typeof value.geomName === "string" ? value.geomName : "",
+      ...(typeof value.skpTag === "string" ? { skpTag: value.skpTag } : {}),
     };
   }
   throw new StudioBg3dSkpParseError("변환 결과의 형상 구조가 올바르지 않아요.", { reason: "invalid-geometry" });
@@ -424,8 +426,15 @@ export async function convertStudioBg3dSkpBytes(
 
   run.stage("optimizing");
   const instanced = module.buildInstancedScene ? readStudioBg3dSkpInstancedScene(scene) : null;
-  const rawPrimitives = (isUnknownArray(scene.glbPrimitives) ? scene.glbPrimitives : []).map(readPrimitive);
-  const mergedRaw = mergeStudioBg3dSkpPrimitivesByMaterial(rawPrimitives);
+  const raw = isUnknownArray(scene.glbPrimitives) ? scene.glbPrimitives : [];
+  const rawPrimitives = raw.map(readPrimitive);
+  const cleanup = createStudioBg3dSkpGeometryCleanup(scene.gltfMaterials, rawPrimitives.reduce((n, p) => n + p.indices.length, 0));
+  const mergedRaw = mergeStudioBg3dSkpPrimitivesByMaterial(rawPrimitives.map((p, index) => {
+    validateStudioBg3dSkpPrimitive(p);
+    return instanced ? p : cleanup.clean(p, raw[index]);
+  }));
+  const removed = instanced?.removedTriangles ?? cleanup.removed;
+  const cleanupSkipped = instanced?.cleanupSkipped ?? cleanup.skipped;
   const merged = options.groundToFloorY0
     ? groundStudioBg3dSkpPrimitivesToFloorY0(mergedRaw).primitives
     : mergedRaw;
@@ -469,6 +478,8 @@ export async function convertStudioBg3dSkpBytes(
     ...(instanced && instanced.hiddenNodes > 0
       ? [createStudioBg3dSkpWarning("hidden-visibility-preserved", "info", { count: instanced.hiddenNodes })] : []),
     ...collectTextureWarnings(summary, textureFacts, embedTextures, omitDetail),
+    ...(removed ? [createStudioBg3dSkpWarning("duplicate-triangles-removed", "info", { count: removed })] : []),
+    ...(cleanupSkipped ? [createStudioBg3dSkpWarning("duplicate-cleanup-skipped", "info")] : []),
     ...collectGeometryWarnings(stats),
     ...(options.execution === "main-thread"
       ? [createStudioBg3dSkpWarning("main-thread-fallback", "info")]

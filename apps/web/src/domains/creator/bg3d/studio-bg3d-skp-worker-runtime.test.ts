@@ -55,7 +55,10 @@ describe("loadStudioBg3dOpenSkpModule", () => {
     vi.doMock("openskp", () => {
       attempts += 1;
       if (attempts === 1) throw new Error("network down");
-      return { buildScene: () => ({}), toGLB: () => new Uint8Array(0), parseSkp: () => ({}) };
+      return {
+        buildScene: () => ({}), toGLB: () => new Uint8Array(0), parseSkp: () => ({}),
+        buildInstancedScene: undefined, toInstancedGLB: undefined,
+      };
     });
     const { runtime } = await freshModules();
     await expect(runtime.loadStudioBg3dOpenSkpModule()).rejects.toThrow();

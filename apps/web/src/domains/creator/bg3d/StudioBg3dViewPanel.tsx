@@ -222,6 +222,7 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
         skpSourceSelection={props.skpSourceSelection}
         onReadSkpSceneSource={props.onReadSkpSceneSource}
         onApplySkpSourceCamera={props.onApplySkpSourceCamera}
+        onImportSkpSourceShots={props.onImportSkpSourceShots}
         selectedMaterialId={props.selectedMaterialId}
         applyReady={props.applyReady}
         onApplySurfaceMaterial={props.onApplySurfaceMaterial}

@@ -147,6 +147,7 @@ export function StudioBg3dSpatialModelerPanel({
   skpSourceSelection,
   onReadSkpSceneSource,
   onApplySkpSourceCamera,
+  onImportSkpSourceShots,
   primitiveEditSelection,
   onBeginPrimitiveEdit,
   onApplyPrimitiveEdit,
@@ -366,7 +367,7 @@ export function StudioBg3dSpatialModelerPanel({
       </header>
 
       <StudioBg3dSceneGlbExportPanel disabled={disabled} sceneGlbExportUnavailableReason={sceneGlbExportUnavailableReason} onExportCurrentSceneGlb={onExportCurrentSceneGlb} />
-      <StudioBg3dSkpSourceInfoPanel selection={skpSourceSelection} onReadSource={onReadSkpSceneSource} onApplyCamera={onApplySkpSourceCamera} cameraDisabled={disabled} />
+      <StudioBg3dSkpSourceInfoPanel selection={skpSourceSelection} onReadSource={onReadSkpSceneSource} onApplyCamera={onApplySkpSourceCamera} onImportShots={onImportSkpSourceShots} cameraDisabled={disabled} />
       <StudioBg3dPrimitiveEditLauncher disabled={disabled} primitiveEditSelection={primitiveEditSelection} onBeginPrimitiveEdit={onBeginPrimitiveEdit} onApplyPrimitiveEdit={onApplyPrimitiveEdit} />
       <StudioBg3dArchitecturalModelingPanel
         disabled={disabled}

@@ -103,6 +103,8 @@ describe("SKP conversion Worker module graph", () => {
     expect(graph.files).toEqual([
       "studio-bg3d-skp-contract.ts",
       "studio-bg3d-skp-conversion-core.ts",
+      "studio-bg3d-skp-duplicate-triangles.ts",
+      "studio-bg3d-skp-geometry-cleanup.ts",
       "studio-bg3d-skp-glb-scale.ts",
       "studio-bg3d-skp-instanced-scene.ts",
       "studio-bg3d-skp-mesh-analysis.ts",

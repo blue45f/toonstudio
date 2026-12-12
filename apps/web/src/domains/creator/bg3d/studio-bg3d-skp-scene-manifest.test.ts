@@ -61,9 +61,10 @@ function f64(...values: readonly number[]): Uint8Array {
 }
 
 /** 배포된 parsePages가 실제로 읽는 VFF TLV와 ZIP 컨테이너다. 모델 객체를 흉내 내지 않는다. */
-function vffModel(cameraDefaults = false): SkpModel {
+function vffModel(cameraDefaults = false, savedCamera?: boolean): SkpModel {
   const page = (name: string, parallel: boolean, eye: readonly number[] | null) => tlv(29000,
     tlv(28500, tlv(28501, strToU8(name))),
+    ...(savedCamera === undefined ? [] : [tlv(29001, new Uint8Array([savedCamera ? 33 : 32, 0, 0, 0]))]),
     tlv(29002, tlv(13500,
       ...(eye ? [tlv(13501, f64(...eye))] : []), tlv(13502, f64(10, 20, 30)),
       ...(cameraDefaults ? [] : [tlv(13503, f64(0, 0, 1)), tlv(13506, new Uint8Array([parallel ? 0 : 1])), tlv(13507, f64(parallel ? 144 : 0)), tlv(13508, f64(47.5))]))),
@@ -112,6 +113,21 @@ describe("SKP 원본 장면 manifest: 실제 parser 바이트", () => {
     expect(manifest.tags.items.find(({ name }) => name === "가구")).toMatchObject({ hidden: true, sourceId: null, color: [31, 63, 127] });
     expect(manifest.pages).toEqual({ total: 0, stored: 0, sourceTotal: null, items: [] });
     expect(JSON.parse(JSON.stringify(manifest))).toEqual(manifest);
+  });
+
+  it.each([false, true, undefined])("카메라 저장 설정 %s를 실제 VFF에서 읽고 꺼진 구도만 제외한다", (saved) => {
+    const model = vffModel(false, saved);
+    expect(model.pages[0]?.useCamera).toBe(saved ?? null);
+    expect(model.pages[0]?.eye).toEqual([100, -200, 300]);
+    const manifest = expectOk(extractStudioBg3dSkpSceneManifest(model));
+    const restored = expectOk(parseStudioBg3dSkpSceneManifest(JSON.parse(JSON.stringify(manifest))));
+    expect(restored.pages.items).toHaveLength(3);
+    expect(restored.pages.items[0]).toMatchObject({
+      name: "원근 컷", hiddenLayers: ["지붕"], eye: saved === false ? null : [100, -200, 300],
+      target: saved === false ? null : [10, 20, 30], up: saved === false ? null : [0, 0, 1],
+    });
+    expect(restored.pages.items[1]?.eye).toEqual(saved === false ? null : [0, 0, 500]);
+    expect(restored.pages.items[2]?.eye).toBeNull();
   });
 
   it("실제 VFF 장면의 카메라·투영·숨김 태그와 카메라 미설정 장면을 보존한다", () => {

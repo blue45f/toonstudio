@@ -67,7 +67,7 @@ describe("선택 모델의 실제 SKP 원본 정보 조회", () => {
     expect(value.read).not.toHaveBeenCalled();
     expect(screen.queryByText("원근 컷")).toBeNull();
     expect(screen.getByText("선택 모델: 선택 모델 A")).toBeTruthy();
-    expect(screen.getByText(/평행 카메라를 적용할 수 있으며 다른 Page 상태/)).toBeTruthy();
+    expect(screen.getByText(/여러 구도를 컷으로 저장하세요/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "SKP 원본 정보 읽기" }));
     await screen.findByTestId("bg3d-skp-source-available");
     expect(value.read).toHaveBeenCalledTimes(1);
@@ -315,5 +315,75 @@ describe("원본 정보의 평행 카메라 적용 UI", () => {
     expect(screen.queryByText("이전 적용 응답")).toBeNull();
     expect(screen.queryByRole("button", { name: "이 평행 카메라 적용" })).toBeNull();
     expect(apply).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("원본 카메라 여러 개를 컷으로 추가", () => {
+  it("위쪽 방향이 없거나 투영 크기가 0인 구도는 전체 선택과 적용에서 제외한다", async () => {
+    const source = actualSource();
+    if (source.status !== "available") throw new Error("SKP 원본이 필요합니다.");
+    const { pages } = source.manifest;
+    const items = pages.items.map(page => page.parallel ? { ...page, orthoHeight: 0 } : { ...page, up: null });
+    const value = host({ ...source, manifest: { ...source.manifest, pages: { ...pages, items } } });
+    render(<StudioBg3dSkpSourceInfoPanel selection={value.selection} onReadSource={value.read}
+      onApplyCamera={vi.fn()} onImportShots={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("bg3d-skp-source-read"));
+    await screen.findByTestId("bg3d-skp-source-available");
+    expect(screen.getByText("카메라").nextElementSibling?.textContent).toBe("0");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByTestId("bg3d-skp-add-shots")).toBeNull();
+    expect(screen.queryByRole("button", { name: /카메라 적용/ })).toBeNull();
+  });
+
+  it("원근 추정 동의와 선택 해제를 반영하고 검색에 가려진 선택도 원본 순서로 보낸다", async () => {
+    const source = actualSource(), value = host(source);
+    if (source.status !== "available") throw new Error("SKP 원본이 필요합니다.");
+    const add = vi.fn<import("./studio-bg3d-skp-camera-restore-types").StudioBg3dImportSkpSourceShots>()
+      .mockResolvedValue({ ok: true, added: 2, skipped: 0, estimated: 1, shotIds: ["first", "second"] });
+    render(<StudioBg3dSkpSourceInfoPanel selection={value.selection} onReadSource={value.read} onImportShots={add} />);
+    fireEvent.click(screen.getByTestId("bg3d-skp-source-read"));
+    const submit = await screen.findByTestId("bg3d-skp-add-shots");
+    expect(submit).toHaveProperty("disabled", true);
+    expect(screen.queryByLabelText("원근 컷 구도 선택")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "전체 1개 선택" }));
+    const estimate = screen.getByRole("checkbox", { name: /세로 화각 기준/ });
+    fireEvent.click(estimate);
+    fireEvent.click(screen.getByLabelText("원근 컷 구도 선택"));
+    fireEvent.click(estimate);
+    expect(submit.textContent).toContain("선택한 1개");
+    fireEvent.click(estimate);
+    expect(screen.getByLabelText("원근 컷 구도 선택")).toHaveProperty("checked", false);
+    fireEvent.click(screen.getByRole("button", { name: "전체 2개 선택" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "장면 이름 검색" }), { target: { value: "원근" } });
+    expect(screen.queryByLabelText("평행 컷 구도 선택")).toBeNull();
+    fireEvent.click(submit);
+    await screen.findByText("컷 2개를 추가했어요. 원근 추정 1개 · 건너뜀 0개");
+    expect(add).toHaveBeenCalledWith({ scopeKey: value.selection.scopeKey,
+      expectedSource: source, pageKeys: source.manifest.pages.items.filter((page) => page.eye && page.target).map((page) => page.key),
+      allowPerspectiveVerticalFovEstimate: true });
+    expect(submit).toHaveProperty("disabled", true);
+  });
+
+  it("실패 시 선택을 보존하고 진행 중 중복 실행과 다른 모델에 이전 응답 표시를 막는다", async () => {
+    const a = host(actualSource()), b = host(actualSource(), "B");
+    const pending = deferred<import("./studio-bg3d-skp-camera-restore-types").StudioBg3dSkpShotImportResult>();
+    const add = vi.fn<import("./studio-bg3d-skp-camera-restore-types").StudioBg3dImportSkpSourceShots>()
+      .mockRejectedValueOnce(new Error("읽기 실패")).mockReturnValue(pending.promise);
+    const view = render(<StudioBg3dSkpSourceInfoPanel selection={a.selection} onReadSource={a.read} onImportShots={add} />);
+    fireEvent.click(screen.getByTestId("bg3d-skp-source-read"));
+    fireEvent.click(await screen.findByRole("button", { name: "전체 1개 선택" }));
+    const submit = screen.getByTestId("bg3d-skp-add-shots");
+    fireEvent.click(submit);
+    await screen.findByRole("alert");
+    expect(screen.getByLabelText("평행 컷 구도 선택")).toHaveProperty("checked", true);
+    fireEvent.click(submit);
+    expect(submit).toHaveProperty("disabled", true);
+    fireEvent.click(submit);
+    expect(add).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("bg3d-skp-source-read")).toHaveProperty("disabled", true);
+    view.rerender(<StudioBg3dSkpSourceInfoPanel selection={b.selection} onReadSource={b.read} onImportShots={add} />);
+    await act(async () => { pending.resolve({ ok: false, code: "scene-changed", messageKo: "이전 장면" }); });
+    expect(screen.queryByText("이전 장면")).toBeNull();
+    expect(screen.queryByTestId("bg3d-skp-add-shots")).toBeNull();
   });
 });
