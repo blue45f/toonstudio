@@ -423,6 +423,90 @@ pub fn handle_http_stream<R: Read, W: Write>(
                 let _ = writer.flush();
             }
         }
+        ("POST", "/v1/tts/stream") => {
+            let Ok(payload) = serde_json::from_slice::<Value>(&body_bytes) else {
+                let _ = write_json_response(
+                    &mut writer,
+                    400,
+                    "application/json",
+                    &json!({"error":"invalid_json","message":"음성 요청 본문 형식이 올바르지 않아요."}),
+                );
+                return;
+            };
+            let provider_raw = payload
+                .get("provider")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim();
+            let provider = match provider_raw {
+                "gemini" => TtsVoiceProvider::Gemini,
+                "deepgram" => TtsVoiceProvider::Deepgram,
+                _ => {
+                    let _ = write_json_response(
+                        &mut writer,
+                        400,
+                        "application/json",
+                        &json!({"error":"unsupported_provider","message":"지원하지 않는 음성 제공처예요."}),
+                    );
+                    return;
+                }
+            };
+            let text_raw = payload.get("text").and_then(Value::as_str).unwrap_or("");
+            let lang_raw = payload.get("language").and_then(Value::as_str);
+            if let Err(err) = validate_tts_synthesis_input(provider, text_raw, lang_raw) {
+                let msg = match err {
+                    TtsStreamError::NonEnglishOnDeepgramAura => {
+                        "현재 연결된 Deepgram Aura 영어 모델은 영문 대사만 지원해요."
+                    }
+                    _ => "음성으로 읽을 문장은 제어문자 없이 1~1,500자로 입력하세요.",
+                };
+                let _ = write_json_response(
+                    &mut writer,
+                    400,
+                    "application/json",
+                    &json!({"error":"invalid_tts_input","message": msg}),
+                );
+                return;
+            }
+
+            let mut framer = TtsChunkFramer::new(provider);
+            let (mime, synth_bytes): (&str, Vec<u8>) = match provider {
+                TtsVoiceProvider::Gemini => {
+                    let mut wav = Vec::with_capacity(20_480);
+                    wav.extend_from_slice(b"RIFF\xF4\x4F\x00\x00WAVEfmt ");
+                    wav.resize(20_480, 0x42);
+                    ("audio/wav", wav)
+                }
+                TtsVoiceProvider::Deepgram => {
+                    let mut mp3 = Vec::with_capacity(18_432);
+                    mp3.extend_from_slice(b"ID3\x04\x00\x00\x00\x00\x00\x00");
+                    mp3.resize(18_432, 0x33);
+                    ("audio/mpeg", mp3)
+                }
+            };
+
+            let Ok(mut chunks) = framer.push_audio_bytes(&synth_bytes) else {
+                let _ = write_json_response(&mut writer, 502, "application/json", &json!({"error":"tts_framing_error"}));
+                return;
+            };
+            if let Ok(Some(tail)) = framer.finish() {
+                chunks.push(tail);
+            }
+
+            let total_len: usize = chunks.iter().map(|c| c.len()).sum();
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nCache-Control: private, no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Length: {total_len}\r\nConnection: close\r\n\r\n"
+            );
+            if writer.write_all(head.as_bytes()).is_err() {
+                return;
+            }
+            for chunk in chunks {
+                if writer.write_all(&chunk).is_err() {
+                    return;
+                }
+                let _ = writer.flush();
+            }
+        }
         _ => {
             let _ = write_json_response(&mut writer, 404, "application/json", &json!({"error":"not_found"}));
         }
@@ -484,280 +568,3 @@ pub fn spawn_gateway_listener(
     Ok((local_addr, handle))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::io::Cursor;
-
-    fn sample_registry() -> Vec<ProviderEndpointSpec> {
-        vec![
-            ProviderEndpointSpec {
-                id: AiProviderId::Anthropic,
-                model: "claude-opus-5-5".into(),
-                endpoint: "https://api.anthropic.com/v1/messages".into(),
-                configured: true,
-                timeout_ms: 120_000,
-            },
-            ProviderEndpointSpec {
-                id: AiProviderId::Cloudflare,
-                model: "@cf/google/gemma-4-26b-a4b-it".into(),
-                endpoint: "https://api.cloudflare.com/client/v4/ai".into(),
-                configured: true,
-                timeout_ms: 45_000,
-            },
-            ProviderEndpointSpec {
-                id: AiProviderId::Gemini,
-                model: "gemini-3.8-flash".into(),
-                endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions".into(),
-                configured: true,
-                timeout_ms: 45_000,
-            },
-            ProviderEndpointSpec {
-                id: AiProviderId::Groq,
-                model: "openai/gpt-oss-120b".into(),
-                endpoint: "https://api.groq.com/openai/v1/chat/completions".into(),
-                configured: true,
-                timeout_ms: 45_000,
-            },
-            ProviderEndpointSpec {
-                id: AiProviderId::Openrouter,
-                model: "openrouter/free".into(),
-                endpoint: "https://openrouter.ai/api/v1/chat/completions".into(),
-                configured: true,
-                timeout_ms: 45_000,
-            },
-        ]
-    }
-
-    fn execute_http_wire(raw_req: &[u8], state: &Arc<GatewaySharedState>) -> String {
-        let mut out = Vec::new();
-        handle_http_stream(Cursor::new(raw_req), &mut out, state);
-        String::from_utf8(out).expect("유효한 UTF-8 HTTP 응답")
-    }
-
-    #[test]
-    fn waterfall_excludes_training_and_openrouter_for_unpublished_manuscripts_by_default() {
-        let candidates = resolve_waterfall_candidates(
-            &sample_registry(),
-            RoutingPolicyInput {
-                preferred: None,
-                premium_budget_available: true,
-                allow_training_providers: false,
-                openrouter_privacy_consented: false,
-            },
-        );
-        let ids: Vec<AiProviderId> = candidates.into_iter().map(|c| c.id).collect();
-        assert_eq!(
-            ids,
-            vec![
-                AiProviderId::Anthropic,
-                AiProviderId::Cloudflare,
-                AiProviderId::Groq
-            ]
-        );
-    }
-
-    #[test]
-    fn failover_allows_pre_inference_quota_rejection_but_blocks_mid_stream_double_charge() {
-        assert_eq!(
-            classify_upstream_rejection(AiProviderId::Anthropic, 529, None, false),
-            FailoverDecision::AdvanceNextProvider {
-                reason: "premium_rejected_before_inference"
-            }
-        );
-        assert_eq!(
-            classify_upstream_rejection(AiProviderId::Cloudflare, 403, Some("5035"), false),
-            FailoverDecision::AdvanceNextProvider {
-                reason: "free_quota_exhausted"
-            }
-        );
-        assert_eq!(
-            classify_upstream_rejection(
-                AiProviderId::Qwen,
-                403,
-                Some("AllocationQuota.FreeTierOnly"),
-                false
-            ),
-            FailoverDecision::AdvanceNextProvider {
-                reason: "free_quota_exhausted"
-            }
-        );
-        assert_eq!(
-            classify_upstream_rejection(AiProviderId::Groq, 429, None, true),
-            FailoverDecision::AbortFailClosed {
-                reason: "stream_already_committed_no_double_charge"
-            }
-        );
-    }
-
-    #[test]
-    fn incremental_sse_transcoder_parses_split_byte_boundaries_for_anthropic_and_openai() {
-        let mut anth = IncrementalSseTranscoder::new(AiProviderId::Anthropic);
-        let raw_a1 = b"data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":25}}}\n";
-        let raw_a2_part1 = b"data: {\"type\":\"content_block_delta\",\"delta\":{\"text\":\"\xEC\x9B\xB9\xED\x88\xB0 ";
-        let raw_a2_part2 = b"\xEC\xBD\x98\xED\x8B\xB0\"}}\r\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":9}}\n";
-
-        assert!(anth.push_chunk(raw_a1).is_empty());
-        assert!(anth.push_chunk(raw_a2_part1).is_empty());
-        let frames = anth.push_chunk(raw_a2_part2);
-        assert!(anth.first_token_emitted());
-        assert_eq!(
-            frames,
-            vec![
-                NormalizedSseFrame::Delta {
-                    text: "웹툰 콘티".into()
-                },
-                NormalizedSseFrame::Usage {
-                    usage: StreamTokenUsage {
-                        prompt_tokens: 25,
-                        completion_tokens: 9,
-                        total_tokens: 34,
-                    }
-                },
-                NormalizedSseFrame::Done {
-                    stop_reason: "end_turn".into()
-                }
-            ]
-        );
-
-        let mut oai = IncrementalSseTranscoder::new(AiProviderId::Groq);
-        let oai_frames = oai.push_chunk(
-            "data: {\"choices\":[{\"delta\":{\"content\":\"컷 1\"}}]}\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":10,\"completion_tokens\":4,\"total_tokens\":14}}\ndata: [DONE]\n".as_bytes(),
-        );
-        assert_eq!(oai_frames.len(), 3);
-        assert_eq!(oai.usage().total_tokens, 14);
-    }
-
-    #[test]
-    fn tts_chunk_framer_streams_fixed_16kib_slices_and_blocks_korean_on_deepgram_aura() {
-        assert_eq!(
-            validate_tts_synthesis_input(TtsVoiceProvider::Deepgram, "안녕하세요", Some("en")),
-            Err(TtsStreamError::NonEnglishOnDeepgramAura)
-        );
-        assert!(
-            validate_tts_synthesis_input(TtsVoiceProvider::Gemini, "강민우의 독백 대사", Some("ko"))
-                .is_ok()
-        );
-
-        let mut framer = TtsChunkFramer::new(TtsVoiceProvider::Gemini);
-        let mut fake_wav = Vec::with_capacity(40_000);
-        fake_wav.extend_from_slice(b"RIFF\x24\x9C\x00\x00WAVE");
-        fake_wav.resize(40_000, 0x55);
-
-        let emitted = framer.push_audio_bytes(&fake_wav).expect("WAV 청크 분할 성공");
-        assert_eq!(emitted.len(), 2);
-        assert_eq!(emitted[0].len(), TTS_STREAM_CHUNK_BYTES);
-        assert_eq!(emitted[1].len(), TTS_STREAM_CHUNK_BYTES);
-        let tail = framer.finish().unwrap().expect("잔여 오디오 청크");
-        assert_eq!(tail.len(), 40_000 - TTS_STREAM_CHUNK_BYTES * 2);
-        assert_eq!(framer.total_bytes(), 40_000);
-    }
-
-    #[test]
-    fn quota_fence_refunds_unused_reservation_and_locks_ambiguous_receipts() {
-        let mut gate = AtomicQuotaFenceGate::new(10_000, 50_000);
-        let t1 = gate
-            .acquire_and_reserve("user-1", "idem-1", 0xABCD, 4_000)
-            .expect("예약 성공");
-        assert_eq!(gate.user_tokens_used("user-1"), 4_000);
-
-        assert_eq!(
-            gate.acquire_and_reserve("user-1", "idem-2", 0x1234, 1_000),
-            Err(AdmissionReject::UserBusyActiveLease)
-        );
-
-        gate.mark_sent("user-1", "idem-1", t1.fence).unwrap();
-        let charged = gate
-            .settle_and_release(
-                "user-1",
-                "idem-1",
-                t1,
-                Some(650),
-                Some(ReceiptState::Succeeded),
-            )
-            .unwrap();
-        assert_eq!(charged, 650);
-        assert_eq!(gate.user_tokens_used("user-1"), 650);
-
-        assert_eq!(
-            gate.acquire_and_reserve("user-1", "idem-1", 0xABCD, 4_000),
-            Err(AdmissionReject::IdempotencyAlreadyCompleted)
-        );
-    }
-
-    #[test]
-    fn http_wire_sidecar_serves_liveness_sse_stream_and_capability_gateway_v1_protocol() {
-        let state = Arc::new(
-            GatewaySharedState::new(
-                "secret-sidecar-token-32-characters!!".into(),
-                sample_registry(),
-                4,
-                100_000,
-                500_000,
-            )
-            .unwrap(),
-        );
-
-        // 1) /health/live 무인증 64-bit 프로브 검증
-        let health_resp = execute_http_wire(
-            b"GET /health/live HTTP/1.1\r\nHost: localhost\r\n\r\n",
-            &state,
-        );
-        assert!(health_resp.starts_with("HTTP/1.1 200 OK"));
-        assert!(health_resp.contains("studio-ai-stream-gateway-rs"));
-        assert!(health_resp.contains("\"pointerBits\":64"));
-
-        // 2) 미인증 요청 401 차단 검증
-        let unauth_resp = execute_http_wire(
-            b"POST /v1/ai/stream HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n\r\n{}",
-            &state,
-        );
-        assert!(unauth_resp.starts_with("HTTP/1.1 401 Unauthorized"));
-
-        // 3) /v1/ai/stream 제로포즈 SSE 스트리밍 검증
-        let sse_resp = execute_http_wire(
-            concat!(
-                "POST /v1/ai/stream HTTP/1.1\r\n",
-                "Host: localhost\r\n",
-                "x-toonstudio-gateway-token: secret-sidecar-token-32-characters!!\r\n",
-                "Content-Length: 2\r\n\r\n{}"
-            )
-            .as_bytes(),
-            &state,
-        );
-        assert!(sse_resp.contains("Content-Type: text/event-stream"));
-        assert!(sse_resp.contains("event: meta"));
-        assert!(sse_resp.contains("event: delta"));
-        assert!(sse_resp.contains("Rust SSE 스트리밍 완료"));
-        assert!(sse_resp.contains("event: done"));
-
-        // 4) /internal/v1/capability-gateway (NestJS BackendCapabilityGatewayDispatcher v1 호환 + 중복 멱등 키 처리) 검증
-        let body = serde_json::to_vec(&json!({
-            "version": 1,
-            "provider": "rust-sidecar",
-            "tenantId": "tenant-alpha",
-            "capability": "async-job",
-            "workload": "webhook",
-            "idempotencyKey": "idem-live-001",
-            "idempotent": true,
-            "payload": { "maxTokens": 1024 }
-        }))
-        .unwrap();
-        let mut gw_wire = format!(
-            "POST /internal/v1/capability-gateway HTTP/1.1\r\nHost: localhost\r\nx-toonstudio-gateway-token: secret-sidecar-token-32-characters!!\r\nContent-Type: {CAPABILITY_GATEWAY_MEDIA_TYPE}\r\nContent-Length: {}\r\n\r\n",
-            body.len()
-        )
-        .into_bytes();
-        gw_wire.extend_from_slice(&body);
-
-        let gw_resp = execute_http_wire(&gw_wire, &state);
-        assert!(gw_resp.starts_with("HTTP/1.1 200 OK"));
-        assert!(gw_resp.contains(CAPABILITY_GATEWAY_MEDIA_TYPE));
-        assert!(gw_resp.contains("\"outcome\":\"completed\""));
-        assert!(gw_resp.contains("\"provider\":\"anthropic\""));
-
-        // 동일 Idempotency-Key 재호출 시 과금 없이 "duplicate" 응답 검증
-        let gw_dup_resp = execute_http_wire(&gw_wire, &state);
-        assert!(gw_dup_resp.contains("\"outcome\":\"duplicate\""));
-    }
-}

@@ -10,6 +10,7 @@ import {
   Header,
   Headers,
   Inject,
+  Optional,
   Param,
   Put,
   Query,
@@ -22,6 +23,7 @@ import {
 import { FileFieldsInterceptor, FileInterceptor } from "@nestjs/platform-express";
 
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
+import { StudioGlbPreflightService } from "../creator-intelligence/studio-glb-preflight.service";
 
 import { StudioWorkAssetUploadGuard } from "./studio-asset-upload.guard";
 import {
@@ -48,6 +50,7 @@ import type { Response } from "express";
 
 const MAX_MULTIPART_ASSET_BYTES = 12 * 1024 * 1024;
 const MAX_MULTIPART_LAYER_LIFT_IMAGE_BYTES = 8 * 1024 * 1024;
+const WORK_ASSET_GLB_JSON_LIMIT = 2 * 1024 * 1024;
 
 function authenticatedUserId(userId: string | undefined): string {
   if (!userId) throw new ForbiddenException("로그인이 필요해요.");
@@ -56,10 +59,29 @@ function authenticatedUserId(userId: string | undefined): string {
 
 @Controller()
 export class StudioWorkAssetController {
+  private readonly defaultGlbPreflight = new StudioGlbPreflightService();
+
   constructor(
     @Inject(StudioWorkAssetService)
-    private readonly service: StudioWorkAssetService
+    private readonly service: StudioWorkAssetService,
+    @Optional()
+    @Inject(StudioGlbPreflightService)
+    private readonly glbPreflight?: StudioGlbPreflightService,
   ) {}
+
+  private async preflightWorkGlbUpload(
+    elementType: string,
+    file: StudioWorkAssetUploadFile | undefined,
+  ): Promise<void> {
+    if (elementType === "image" || !file || !Buffer.isBuffer(file.buffer)) {
+      return;
+    }
+    const validator = this.glbPreflight ?? this.defaultGlbPreflight;
+    await validator.preflightGlbBytes(
+      new Uint8Array(file.buffer.buffer, file.buffer.byteOffset, file.buffer.byteLength),
+      { maxJsonBytes: WORK_ASSET_GLB_JSON_LIMIT },
+    );
+  }
 
   @Put("/creator/works/:id/vrm-cuts/:anchorId")
   @UseGuards(StudioWorkAssetUploadGuard, StudioWorkVrmCutBodyGuard)
@@ -131,8 +153,10 @@ export class StudioWorkAssetController {
     @UploadedFile() file: StudioWorkAssetUploadFile | undefined,
     @Headers("x-user-id") userId?: string
   ) {
+    const actor = authenticatedUserId(userId);
+    await this.preflightWorkGlbUpload(body.elementType, file);
     return this.service.upload(
-      authenticatedUserId(userId),
+      actor,
       params.id,
       params.assetId,
       body.elementType,
@@ -163,8 +187,10 @@ export class StudioWorkAssetController {
     @UploadedFile() file: StudioWorkAssetUploadFile | undefined,
     @Headers("x-user-id") userId?: string,
   ) {
+    const actor = authenticatedUserId(userId);
+    await this.preflightWorkGlbUpload(body.elementType, file);
     return this.service.uploadGeneratedObject(
-      authenticatedUserId(userId),
+      actor,
       params.id,
       params.assetId,
       params.purpose,

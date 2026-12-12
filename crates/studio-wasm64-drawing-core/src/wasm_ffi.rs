@@ -76,6 +76,13 @@ pub extern "C" fn wasm_drawing_core_abi_version() -> u32 {
     1
 }
 
+/// 컴파일된 드로잉 코어 타깃의 주소 비트폭(`wasm64` / `Native64` = 64, `wasm32` = 32)을 반환한다.
+#[no_mangle]
+#[must_use]
+pub extern "C" fn wasm_drawing_pointer_width_bits() -> u32 {
+    usize::BITS
+}
+
 /// 컴파일된 `.wasm` 모듈이 노출하는 핫패스 커널 기능 비트마스크를 반환한다.
 #[no_mangle]
 #[must_use]

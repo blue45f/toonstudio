@@ -1,4 +1,4 @@
-import { api, httpStatus } from "@/platform/api";
+import { api, apiFetch, httpStatus, toApiError } from "@/platform/api";
 
 export type CreatorIntelligenceReferenceProvider = "openverse" | "pexels" | "pixabay";
 export type CreatorIntelligenceReferenceMediaType = "image" | "video";
@@ -330,6 +330,95 @@ export const creatorIntelligenceClient = {
       "voice",
       signal,
     ),
+  voiceStream: async (
+    input: {
+      readonly provider: CreatorIntelligenceVoiceProvider;
+      readonly text: string;
+      readonly style?: string;
+      readonly voice?: string;
+      readonly language?: string;
+    },
+    options: {
+      readonly signal?: AbortSignal;
+      readonly onChunk?: (
+        chunk: Uint8Array,
+        receivedBytes: number,
+        mimeType: "audio/wav" | "audio/mpeg",
+      ) => void;
+    } = {},
+  ): Promise<{
+    readonly mimeType: "audio/wav" | "audio/mpeg";
+    readonly streamMode: "rust-sidecar" | "ts-fallback";
+    readonly audioBytes: Uint8Array;
+    readonly chunkCount: number;
+  }> => {
+    const request = paidRequestKey("voice-stream", input);
+    const response = await apiFetch("/creator-intelligence/voice/stream", {
+      method: "POST",
+      signal: options.signal,
+      headers: {
+        Accept: "audio/wav, audio/mpeg",
+        "Content-Type": "application/json",
+        "Idempotency-Key": request.key,
+      },
+      body: JSON.stringify(input),
+    });
+
+    if (!response.ok) {
+      if ([400, 401, 403, 404, 422, 429, 503].includes(response.status)) {
+        if (pendingPaidRequestKeys.get(request.identity)?.key === request.key) {
+          pendingPaidRequestKeys.delete(request.identity);
+        }
+      }
+      throw await toApiError(response, "음성 스트리밍 합성에 실패했어요.");
+    }
+    if (!response.body) {
+      throw new Error("음성 스트리밍 본문이 비어 있어요.");
+    }
+
+    const rawMime = response.headers.get("content-type")?.toLowerCase() ?? "";
+    const mimeType: "audio/wav" | "audio/mpeg" = rawMime.includes("audio/mpeg")
+      ? "audio/mpeg"
+      : "audio/wav";
+    const modeHeader = response.headers.get("x-toonstudio-voice-stream-mode")?.toLowerCase();
+    const streamMode: "rust-sidecar" | "ts-fallback" =
+      modeHeader === "ts-fallback" ? "ts-fallback" : "rust-sidecar";
+
+    const reader = response.body.getReader();
+    const collected: Uint8Array[] = [];
+    let receivedBytes = 0;
+    try {
+      for (;;) {
+        const step = await reader.read();
+        if (step.done) break;
+        if (step.value.byteLength === 0) continue;
+        const copy = new Uint8Array(step.value.byteLength);
+        copy.set(step.value);
+        collected.push(copy);
+        receivedBytes += copy.byteLength;
+        options.onChunk?.(copy, receivedBytes, mimeType);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+
+    if (pendingPaidRequestKeys.get(request.identity)?.key === request.key) {
+      pendingPaidRequestKeys.delete(request.identity);
+    }
+
+    const audioBytes = new Uint8Array(receivedBytes);
+    let offset = 0;
+    for (const part of collected) {
+      audioBytes.set(part, offset);
+      offset += part.byteLength;
+    }
+    return {
+      mimeType,
+      streamMode,
+      audioBytes,
+      chunkCount: collected.length,
+    };
+  },
   customVoiceSynthesize: (voiceId: string, text: string, signal?: AbortSignal) =>
     paidPost<VoiceSynthesizeResponse>(
       `/creator-intelligence/custom-voices/${encodeURIComponent(voiceId)}/synthesize`,

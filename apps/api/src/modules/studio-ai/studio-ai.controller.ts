@@ -1,4 +1,6 @@
 import {
+  BadGatewayException,
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -40,6 +42,15 @@ import {
   validateCreditBurnRatePlanInput,
   validateCrossModelPipelinePlanInput,
 } from "./studio-cross-model-optimizer";
+import {
+  createDefaultStudioRustSidecarRuntime,
+  formatRustSseWireFrame,
+  resolveStudioRustSidecarConfig,
+  streamStudioAiViaRustSidecar,
+  STUDIO_RUST_SIDECAR_RUNTIME,
+  StudioRustSidecarError,
+  type StudioRustSidecarRuntime,
+} from "./studio-rust-stream-sidecar-client";
 
 import type { Request, Response } from "express";
 
@@ -81,6 +92,7 @@ async function withClientAbort<T>(
 export class StudioAiController {
   private readonly fallbackCreditCascadeRouter = new StudioCreditCascadeRouter();
   private fallbackCrossModelOptimizer: StudioCrossModelOptimizer | null = null;
+  private readonly defaultRustSidecarRuntime = createDefaultStudioRustSidecarRuntime();
 
   constructor(
     @Inject(StudioAiService) private readonly studioAiService: StudioAiService,
@@ -92,6 +104,9 @@ export class StudioAiController {
     @Optional()
     @Inject(StudioCrossModelOptimizer)
     private readonly crossModelOptimizer?: StudioCrossModelOptimizer,
+    @Optional()
+    @Inject(STUDIO_RUST_SIDECAR_RUNTIME)
+    private readonly rustSidecarRuntime?: StudioRustSidecarRuntime,
   ) {}
 
   private resolveCreditCascadeRouter(): StudioCreditCascadeRouter {
@@ -108,16 +123,16 @@ export class StudioAiController {
     return this.fallbackCrossModelOptimizer;
   }
 
+  private resolveRustSidecarRuntime(): StudioRustSidecarRuntime {
+    return this.rustSidecarRuntime ?? this.defaultRustSidecarRuntime;
+  }
+
   @Get("status")
   @Header("Cache-Control", "no-store, max-age=0")
   status() {
     return { ...this.studioAiService.status(), images: this.studioAiImageService.status() };
   }
 
-  /**
-   * 3단계 AI 크레딧 소진 워터폴(Tier 1 BYOK → Tier 2 무료·크레딧 상한 클라우드 풀 → Tier 3 클라이언트 로컬 GPU) 실시간 상태 조회.
-   * 비밀 키·토큰을 절대 노출하지 않으며 무료 티어 데이터 약관과 ₩0 초과 과금 차단을 함께 알린다.
-   */
   @Get("credit-cascade/status")
   @Header("Cache-Control", "no-store, max-age=0")
   creditCascadeStatus(@Query("allowTrainingProviders") allowTrainingProviders?: string) {
@@ -129,10 +144,6 @@ export class StudioAiController {
     });
   }
 
-  /**
-   * 작업 유형·개인 키 공급자 목록(식별자만, 비밀 키 금지)·선호 순서·소진 풀·로컬 GPU 사양으로
-   * 결정론적 3단계 실행 워터폴과 다음 폴백을 계산한다(외부 AI 호출·과금 없음).
-   */
   @Post("credit-cascade/plan")
   @HttpCode(HttpStatus.OK)
   @Header("Cache-Control", "no-store, max-age=0")
@@ -141,10 +152,6 @@ export class StudioAiController {
     return this.resolveCreditCascadeRouter().planCreditCascadeRoute(validated);
   }
 
-  /**
-   * 3단계 교차 모델 웹툰 연출 파이프라인(Anthropic 연출+프롬프트 캐싱 → OpenAI 구조·배치 교차 검증 → Gemini 시선·말풍선 시각 검수)을
-   * 실시간 캐스케이드 가용성과 Tier 3 로컬 GPU 안전 핸드오프까지 포함해 결정론적으로 계획한다(외부 유료 호출 없음).
-   */
   @Post("credit-cascade/cross-pipeline-plan")
   @HttpCode(HttpStatus.OK)
   @Header("Cache-Control", "no-store, max-age=0")
@@ -153,10 +160,6 @@ export class StudioAiController {
     return this.resolveCrossModelOptimizer().planCrossModelDirectingPipeline(validated);
   }
 
-  /**
-   * 만료 정책(일일 무료 → 월말 소멸 → 12개월 이월 → 선불 보존)과 90% 안전 차단선,
-   * Batch API(50% 할인) + 프롬프트 캐싱 배수를 반영한 크레딧 소진 우선순위와 비동기 배치 작업을 계산한다.
-   */
   @Post("credit-cascade/burn-rate-plan")
   @HttpCode(HttpStatus.OK)
   @Header("Cache-Control", "no-store, max-age=0")
@@ -165,7 +168,6 @@ export class StudioAiController {
     return this.resolveCrossModelOptimizer().computeCreditBurnRatePlan(validated);
   }
 
-  /** 어드민 전용 AI 추정 원가 원장 집계 조회 (`GET /api/studio-ai/admin/cost-ledger`). */
   @Get("admin/cost-ledger")
   @UseGuards(AdminMutationGuard)
   @Header("Cache-Control", "no-store, max-age=0")
@@ -202,7 +204,136 @@ export class StudioAiController {
       this.studioAiService.complete(userId, body, idempotencyKey, signal));
   }
 
-  /** 키 없이 쓰는 보조 기능(이미지·구조화 출력 포함). 운영 고성능 경로 → 성능 순 무료 풀. */
+  /**
+   * 제로포즈 SSE 스트리밍(`POST /api/studio-ai/chat/stream`).
+   * 64-bit Rust 사이드카(`studio-ai-stream-gateway`)가 구성되어 있으면 바이트 청크 단위로 즉시 중계하고,
+   * 미구성 또는 첫 토큰 송출 전 연결 거부 시에만 기존 `StudioAiService.complete`로 안전 폴백한다.
+   * 첫 토큰이 송출된 이후의 중단은 이중 과금을 막기 위해 재전송하지 않는다.
+   */
+  @Post("chat/stream")
+  async chatStream(
+    @Headers("x-user-id") userId: string | undefined,
+    @Headers("idempotency-key") idempotencyKey: string | undefined,
+    @Body() body: StudioAiChatDto,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    const normalizedUser = userId?.trim();
+    if (!normalizedUser) throw loginRequired();
+    const normalizedKey = idempotencyKey?.trim();
+    if (!normalizedKey) {
+      throw new BadRequestException(
+        "AI 작업 식별자가 없거나 올바르지 않아요. 페이지를 새로고침한 뒤 다시 시도해 주세요.",
+      );
+    }
+
+    await withClientAbort(request, response, async (signal) => {
+      const runtime = this.resolveRustSidecarRuntime();
+      let sidecarConfig;
+      try {
+        sidecarConfig = resolveStudioRustSidecarConfig(runtime.env());
+      } catch (error) {
+        throw new BadGatewayException(
+          error instanceof Error ? error.message : "Rust AI 사이드카 설정 오류",
+        );
+      }
+
+      const openSseHeaders = (mode: "rust-sidecar" | "ts-fallback") => {
+        response.status(HttpStatus.OK);
+        response.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+        response.setHeader("Cache-Control", "no-store, max-age=0");
+        response.setHeader("X-Accel-Buffering", "no");
+        response.setHeader("X-ToonStudio-Ai-Stream-Mode", mode);
+      };
+
+      if (sidecarConfig.enabled) {
+        let headersSent = false;
+        try {
+          for await (const frame of streamStudioAiViaRustSidecar(
+            sidecarConfig,
+            body as unknown as Record<string, unknown>,
+            {
+              fetchImpl: runtime.fetchImpl,
+              signal,
+              idempotencyKey: normalizedKey,
+              userId: normalizedUser,
+            },
+          )) {
+            if (!headersSent) {
+              openSseHeaders("rust-sidecar");
+              headersSent = true;
+            }
+            response.write(formatRustSseWireFrame(frame));
+          }
+          if (headersSent) {
+            response.end();
+            return;
+          }
+        } catch (error) {
+          if (error instanceof StudioRustSidecarError && error.canFallbackBeforeFirstToken && !headersSent) {
+            // 추론 시작 전 연결 거부만 로컬 TS 서비스로 안전 폴백
+          } else if (headersSent) {
+            if (!signal.aborted && !response.writableEnded) {
+              response.write(
+                'event: error\ndata: {"event":"error","code":"STREAM_INTERRUPTED","retryable":false}\n\n',
+              );
+              response.end();
+            }
+            return;
+          } else if (error instanceof StudioRustSidecarError && error.code === "SIDECAR_BAD_INPUT") {
+            throw new BadRequestException(error.message);
+          } else if (error instanceof StudioRustSidecarError && error.code === "SIDECAR_ABORTED") {
+            if (!response.writableEnded) response.end();
+            return;
+          } else {
+            throw new BadGatewayException(
+              error instanceof Error ? error.message : "AI 스트리밍 게이트웨이 연결 오류",
+            );
+          }
+        }
+      }
+
+      const completed = await this.studioAiService.complete(
+        normalizedUser,
+        body,
+        normalizedKey,
+        signal,
+      );
+      openSseHeaders("ts-fallback");
+      response.write(
+        formatRustSseWireFrame({
+          event: "meta",
+          provider: completed.provider,
+          model: completed.model,
+          failover_from: completed.failover?.attemptedProvider ?? null,
+        }),
+      );
+      response.write(
+        formatRustSseWireFrame({
+          event: "delta",
+          text: completed.content,
+        }),
+      );
+      response.write(
+        formatRustSseWireFrame({
+          event: "usage",
+          usage: {
+            prompt_tokens: completed.usage?.promptTokens ?? 0,
+            completion_tokens: completed.usage?.completionTokens ?? 0,
+            total_tokens: completed.usage?.totalTokens ?? 0,
+          },
+        }),
+      );
+      response.write(
+        formatRustSseWireFrame({
+          event: "done",
+          stop_reason: "stop",
+        }),
+      );
+      response.end();
+    });
+  }
+
   @Post("messages")
   @HttpCode(HttpStatus.OK)
   @Header("Cache-Control", "no-store, max-age=0")
@@ -218,7 +349,6 @@ export class StudioAiController {
       this.studioAiService.completeMessages(userId, body, idempotencyKey, signal));
   }
 
-  /** 키 없는 무료 이미지 생성(로그인 필요, 하루 장수 제한). 같은 요청을 다른 제공자로 재전송하지 않는다. */
   @Post("images")
   @HttpCode(HttpStatus.OK)
   @Header("Cache-Control", "no-store, max-age=0")

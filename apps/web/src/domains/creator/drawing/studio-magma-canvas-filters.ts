@@ -630,3 +630,13 @@ export function applyMagmaOutlineFilter(
 
   return out;
 }
+
+export {
+  DRAWING_TILE_BLEND_MODE,
+  offloadCanvasGaussianBlurFilter,
+  offloadCanvasSdfGapCloseFill,
+  offloadCanvasTactileBristleStamp,
+  offloadCanvasTileDirtyRectComposite,
+  type CanvasRgbaSurfaceFrame,
+  type CanvasWorkerOffloadOptions,
+} from "./studio-wasm64-canvas-drawing-offload";

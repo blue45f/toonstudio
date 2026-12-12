@@ -5,10 +5,12 @@
 .footage { --ms-sheet-pad: 0.5rem; width: 100%; }
 .footage > .ms-sheet__paper { position: relative; }
 
+/* 판은 녹화 칸(무대) 기준으로 오른쪽 아래로 어긋나 찍힌다 — 박자 띠 높이가 바뀌어도 자리가 같다. */
+.footage-stage { position: relative; }
 .footage-plate {
   position: absolute;
-  right: 0.2rem;
-  bottom: 2.1rem;
+  right: -0.3rem;
+  bottom: -0.3rem;
   width: 42%;
   height: 46%;
   z-index: 0;
@@ -17,7 +19,6 @@
   background-size: 6px 6px;
   pointer-events: none;
 }
-.footage:not(:has(.footage-beats)) .footage-plate { bottom: 0.2rem; }
 
 .footage-media {
   position: relative;
@@ -76,7 +77,14 @@
 .footage-toggle:hover { background: color-mix(in oklab, var(--print-paper) 88%, var(--print-ink)); }
 .footage-toggle:focus-visible { outline: 2px solid var(--print-ink); outline-offset: 2px; }
 
-.footage-beats { position: relative; z-index: 1; margin-top: 0.55rem; padding: 0 0.1rem; color: var(--print-ink); }
+.footage-beats {
+  position: relative;
+  z-index: 1;
+  margin-top: 0.55rem;
+  padding: 0 0.1rem;
+  color: var(--print-ink);
+  container: footage-beats / inline-size;
+}
 .footage-beats__rule { position: relative; display: block; height: 0.45rem; border-bottom: 1px solid var(--print-ink); }
 .footage-beats__fill {
   position: absolute;
@@ -86,33 +94,57 @@
   clip-path: inset(0 calc((1 - var(--footage-progress, 0)) * 100%) 0 0);
   transition: clip-path 250ms linear;
 }
-.footage-beats__marks { position: relative; display: block; height: 1.35rem; }
-.footage-beats__mark {
+/* 눈금은 실제 시각에. 이름표는 흐름 안의 격자 — 겹치지 않고, 길면 칸 안에서 줄을 바꾸며 띠 높이가 따라 는다. */
+.footage-beats__tick {
   position: absolute;
-  top: 0.3rem;
-  left: calc(var(--footage-at) * 100%);
-  translate: calc(var(--footage-at) * -100%) 0;
-  white-space: nowrap;
-  font-size: 0.72rem;
-  line-height: 1;
-  word-break: keep-all;
-}
-.footage-beats__mark > i {
-  position: absolute;
-  top: -0.55rem;
+  bottom: -0.25rem;
   left: calc(var(--footage-at) * 100%);
   width: 1px;
-  height: 0.4rem;
+  height: 0.7rem;
+  translate: calc(var(--footage-at) * -100%) 0;
   background: var(--print-ink);
 }
-.footage-beats__mark[data-passed] { font-weight: 700; }
+.footage-beats__tick[data-passed] { width: 3px; }
+.footage-beats__marks {
+  display: grid;
+  grid-template-columns: var(--footage-cols, 1fr);
+  column-gap: 0.5rem;
+  row-gap: 0.2rem;
+  align-items: start;
+  padding-top: 0.35rem;
+}
+.footage-beats__mark {
+  justify-self: start;
+  min-width: 0;
+  max-width: calc(100% - var(--footage-lead, 0%));
+  margin-inline-start: var(--footage-lead, 0%);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  color: color-mix(in oklab, var(--print-ink) 70%, var(--print-paper));
+  transition: color 150ms ease-out;
+}
+.footage-beats__mark[data-align="end"] { justify-self: end; text-align: end; margin-inline-start: 0; max-width: 100%; }
+.footage-beats__mark[data-passed] { color: var(--print-ink); }
+@media (min-width: 48rem) {
+  .footage-beats__mark { font-size: 0.875rem; }
+}
+/* 글자가 크거나 칸이 좁으면 이름표를 한 줄씩 쌓는다(눈금과는 순서로 짝짓는다). */
+@container footage-beats (max-width: 18em) {
+  .footage-beats__marks { grid-template-columns: minmax(0, 1fr); }
+  .footage-beats__mark,
+  .footage-beats__mark[data-align="end"] { justify-self: start; text-align: start; margin-inline-start: 0; max-width: 100%; }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .footage-beats__fill, .footage-toggle { transition: none; }
+  .footage-beats__fill, .footage-beats__mark, .footage-toggle { transition: none; }
 }
 
 @media (forced-colors: active) {
   .footage-media { outline-color: CanvasText; }
   .footage-toggle, .footage-badge { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
   .footage-plate, .footage-beats__fill { display: none; }
+  .footage-beats__tick { background: CanvasText; }
 }

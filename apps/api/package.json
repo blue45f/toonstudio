@@ -6,6 +6,7 @@
     "dev": "tsx watch src/main.ts",
     "build": "node ../../scripts/verify-production-release-compatibility.mjs && node --test ../../scripts/verify-api-runtime-imports.test.mjs ../../scripts/verify-api-calendar-runtime.test.mjs ../../scripts/stage-api-workspace-runtime.test.mjs && node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node ../../scripts/stage-api-workspace-runtime.mjs && node ../../scripts/verify-api-runtime-imports.mjs && node ../../scripts/verify-legal-policy-runtime.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tools/tsconfig.work-session-browser.json --noEmit && tsc -p tools/tsconfig.postgres-tools.json --noEmit",
+    "verify:rust-stream": "TSX_TSCONFIG_PATH=tsconfig.json node --import tsx tools/verify-studio-rust-stream-wiring.mts",
     "integration:generate-secrets": "node scripts/generate-production-integration-secrets.mjs",
     "start": "node dist/apps/api/src/main.js"
   },

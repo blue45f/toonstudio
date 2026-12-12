@@ -83,6 +83,7 @@ import { StudioBg3dBundleService } from "./studio-bg3d-bundle.service";
 import { StudioWorkAssetController } from "./studio-work-asset.controller";
 import { studioWorkAssetRepositoryProvider } from "./studio-work-asset.repository";
 import { StudioWorkAssetService } from "./studio-work-asset.service";
+import { StudioGlbPreflightService } from "../creator-intelligence/studio-glb-preflight.service";
 
 const privateObjectStorageModule =
   PrivateObjectStorageModule.fromEnvironment(process.env);
@@ -152,6 +153,7 @@ const privateObjectStorageModule =
     StudioTeamCommentLivePublisher,
     StudioTeamCommentService,
     StudioVoiceIcePolicyService,
+    StudioGlbPreflightService,
     StudioWorkAssetService,
     StudioBg3dBundleService, StudioBg3dBundleReaderGuard, StudioBg3dBundleOwnerReaderGuard,
     StudioRasterAssetUploadGuard,

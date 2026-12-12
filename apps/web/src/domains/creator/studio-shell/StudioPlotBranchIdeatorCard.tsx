@@ -13,8 +13,8 @@ import { cn } from "@/shared/lib/utils";
 
 import type { StudioStoryBeat } from "../studio-storyboard-planner";
 
-import { resolveProjectStoryBibleContext } from "./studio-ai-story-bible-bridge";
 import { buildThreeWayPlotBranches, type PlotBranchArchetypeId, type PlotBranchOption } from "./studio-plot-branch-ideator";
+import { useStudioStoryRagWorkerContext } from "./useStudioStoryRagWorkerContext";
 
 export interface StudioPlotBranchIdeatorCardProps {
   readonly projectId: string;
@@ -45,16 +45,7 @@ export function StudioPlotBranchIdeatorCard({
     readonly beatIds: readonly string[];
   } | null>(null);
 
-  const bibleSnapshot = useMemo(() => {
-    if (typeof window === "undefined") {
-      return { availableCount: 0, matchedItems: [] };
-    }
-    try {
-      return resolveProjectStoryBibleContext(window.localStorage, projectId, prompt);
-    } catch {
-      return { availableCount: 0, matchedItems: [] };
-    }
-  }, [projectId, prompt]);
+  const bibleSnapshot = useStudioStoryRagWorkerContext(projectId, prompt);
 
   const branches = useMemo(
     () =>
@@ -72,6 +63,7 @@ export function StudioPlotBranchIdeatorCard({
   return (
     <div
       data-testid="studio-plot-branch-ideator-card"
+      data-story-rag-worker={bibleSnapshot.workerOffloaded ? "active" : "fallback"}
       className="mt-4 rounded-2xl bg-card/90 p-3.5 sm:p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

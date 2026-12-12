@@ -1,4 +1,4 @@
-import { DynamicModule, Module } from "@nestjs/common";
+import { Module, type DynamicModule } from "@nestjs/common";
 
 import {
   UPSTASH_COORDINATION_CONFIG,

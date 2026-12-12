@@ -75,6 +75,10 @@ import { StudioScenarioNodeService } from "./studio-scenario-node.service";
 import { StudioScenarioRuntimeGateway } from "./studio-scenario-runtime-gateway";
 import { StudioLayeredStageLedgerService } from "./studio-layered-stage-ledger.service";
 import { PostgresLayeredStageJobRepository, STUDIO_LAYERED_STAGE_JOBS, type LayeredStageSqlPool } from "./studio-layered-stage-job.repository";
+import {
+  createDefaultStudioRustSidecarRuntime,
+  STUDIO_RUST_SIDECAR_RUNTIME,
+} from "./studio-rust-stream-sidecar-client";
 
 @Module({
   imports: [MembershipWalletModule],
@@ -167,6 +171,10 @@ import { PostgresLayeredStageJobRepository, STUDIO_LAYERED_STAGE_JOBS, type Laye
     {
       provide: STUDIO_AI_IMAGE_BUDGET_STORE,
       useFactory: () => new PostgresStudioAiImageBudgetStore(),
+    },
+    {
+      provide: STUDIO_RUST_SIDECAR_RUNTIME,
+      useFactory: createDefaultStudioRustSidecarRuntime,
     },
   ],
   exports: [

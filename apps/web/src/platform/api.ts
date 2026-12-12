@@ -238,9 +238,9 @@ export async function apiFetch(
     });
     const pathname = new URL(url, resolveBaseUrl()).pathname;
     reconcileApiSession(response, pathname, requestAuthRevision);
-    // Browser responses always support clone(). Minimal fetch doubles used by tests or embedded
-    // hosts may not; preserving the response contract is more important than optional observation.
-    if (typeof response.clone === "function") {
+    // 2xx 스트리밍 응답(SSE·바이너리 오디오)에서 clone()을 호출하면 미소비 스트림 분기가 메모리에 누적되므로
+    // 오류 응답(!response.ok)일 때만 복제해 진단 이벤트를 발행한다.
+    if (!response.ok && typeof response.clone === "function") {
       await observeApiResponse(response.clone(), undefined, { method });
     }
     return response;

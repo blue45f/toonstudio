@@ -114,33 +114,35 @@ export function FootageLoop({
     <PrintSheet variant="frame" plate={plate} as="figure" aria-label={text(label)}
       className={cn("footage", className)}
       style={{ "--footage-ratio": `${file.width} / ${file.height}` } as CSSProperties}>
-      <span className="footage-plate" aria-hidden="true" />
-      <div ref={setMedia} className="footage-media" data-footage-state={state} data-footage-size={size}>
-        {still ? <div className="footage-still">{still}</div> : (
-          <img className="footage-poster" src={file.poster} alt="" width={file.width} height={file.height}
-            loading={priority ? "eager" : "lazy"} decoding="async"
-            {...(priority ? { fetchPriority: "high" as const } : {})} />
-        )}
-        {mounted ? (
-          <video ref={bindVideo} className="footage-video" src={src} poster={file.poster}
-            width={file.width} height={file.height} muted playsInline preload="auto"
-            aria-hidden="true" tabIndex={-1} disablePictureInPicture
-            onLoadedMetadata={(event) => {
-              const at = pendingSeekRef.current;
-              pendingSeekRef.current = null;
-              if (at !== null) { try { event.currentTarget.currentTime = at; } catch { /* 처음부터 보여도 된다. */ } }
-            }}
-            onTimeUpdate={(event) => { playback.onTimeUpdate(); onTimeChange?.(event.currentTarget.currentTime); }}
-            onEnded={playback.onEnded} onError={playback.onError} />
-        ) : null}
-        {badge ? <span className="footage-badge">{badge}</span> : null}
-        {reason === "failed" ? null : (
-          <button type="button" className="footage-toggle min-h-11 min-w-11" onClick={action}
-            aria-pressed={playing} aria-label={buttonLabel} data-footage-toggle="">
-            {playing ? <Pause size={18} aria-hidden="true" /> : ended ? <RotateCcw size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
-            {heldText && !playing && !ended ? <span aria-hidden="true">{heldText}</span> : null}
-          </button>
-        )}
+      <div className="footage-stage">
+        <span className="footage-plate" aria-hidden="true" />
+        <div ref={setMedia} className="footage-media" data-footage-state={state} data-footage-size={size}>
+          {still ? <div className="footage-still">{still}</div> : (
+            <img className="footage-poster" src={file.poster} alt="" width={file.width} height={file.height}
+              loading={priority ? "eager" : "lazy"} decoding="async"
+              {...(priority ? { fetchPriority: "high" as const } : {})} />
+          )}
+          {mounted ? (
+            <video ref={bindVideo} className="footage-video" src={src} poster={file.poster}
+              width={file.width} height={file.height} muted playsInline preload="auto"
+              aria-hidden="true" tabIndex={-1} disablePictureInPicture
+              onLoadedMetadata={(event) => {
+                const at = pendingSeekRef.current;
+                pendingSeekRef.current = null;
+                if (at !== null) { try { event.currentTarget.currentTime = at; } catch { /* 처음부터 보여도 된다. */ } }
+              }}
+              onTimeUpdate={(event) => { playback.onTimeUpdate(); onTimeChange?.(event.currentTarget.currentTime); }}
+              onEnded={playback.onEnded} onError={playback.onError} />
+          ) : null}
+          {badge ? <span className="footage-badge">{badge}</span> : null}
+          {reason === "failed" ? null : (
+            <button type="button" className="footage-toggle min-h-11 min-w-11" onClick={action}
+              aria-pressed={playing} aria-label={buttonLabel} data-footage-toggle="">
+              {playing ? <Pause size={18} aria-hidden="true" /> : ended ? <RotateCcw size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+              {heldText && !playing && !ended ? <span aria-hidden="true">{heldText}</span> : null}
+            </button>
+          )}
+        </div>
       </div>
       {showBeats ? <FootageBeats beats={clip.beats} durationSec={clip.durationSec} progress={playback.progress} lang={lang} /> : null}
       <figcaption className="sr-only">
