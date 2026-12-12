@@ -11,6 +11,7 @@ import { drawingRecord } from "./studio-ai-drawing-layer-fixture";
 import { activateDrawingControl, closeDrawingInspector, drawingImageSrc, selectDrawingImage, type DrawingBackup } from "./studio-ai-drawing-layer-ui";
 import { historyDepth } from "./studio-auto-color-workflow";
 import { normalRefinementOutput, NORMAL_RESTORED, openRefinementLighting } from "./studio-depth-normal-refinement";
+import { waitForStudioPageRestored } from "./studio-editor-restore-readiness";
 
 export const CEL_IMAGE_SIZE = { width: 96, height: 80 } as const;
 
@@ -136,7 +137,7 @@ export async function auditCelControls(page: Page, panel: Locator, info: TestInf
     measured.push({ name: await target.getAttribute("aria-label") ?? await target.textContent() ?? "", width: bounds.width, height: bounds.height });
   }
   expect(await controls.evaluate(element => getComputedStyle(element).wordBreak)).toBe("keep-all");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await expectNoCelHorizontalOverflow(page);
   const result = await new AxeBuilder({ page }).include('[data-studio-normal-cel-controls="true"]').withRules(["color-contrast"]).analyze();
   expect(result.violations).toEqual([]);
   const contrast: string[] = [];
@@ -161,14 +162,17 @@ export async function auditCelControls(page: Page, panel: Locator, info: TestInf
 }
 
 export async function expectNoCelHorizontalOverflow(page: Page): Promise<void> {
-  expect(await page.evaluate(() => {
+  const { content, available } = await page.evaluate(() => {
     const root = document.documentElement;
-    return root.scrollWidth - root.clientWidth;
-  })).toBe(0);
+    // Chromium은 scrollbar-gutter가 예약한 폭까지 clientWidth에 포함한다.
+    const available = Math.min(root.clientWidth, innerWidth, Math.round(root.getBoundingClientRect().width));
+    return { content: root.scrollWidth, available };
+  });
+  expect(content).toBeLessThanOrEqual(available);
 }
 
 /** 정본 JSON 다운로드를 실제 메뉴로 가져온다. 불러오기 완료 상태까지 확인한다. */
-export async function reopenCelProject(page: Page, info: TestInfo, name: string, imageId: string): Promise<void> {
+export async function reopenCelProject(page: Page, info: TestInfo, name: string, savedPage: DrawingBackup["page"]): Promise<void> {
   const menu = await openStudioMainMenu(page, "file");
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser", { timeout: 10_000 }),
@@ -176,7 +180,7 @@ export async function reopenCelProject(page: Page, info: TestInfo, name: string,
   ]);
   await chooser.setFiles({ name: "saved-cel-project.json", mimeType: "application/json", buffer: await readFile(info.outputPath(name)) });
   await openStudioLayerNavigator(page, 30_000);
-  await expect(page.locator("[id=" + JSON.stringify("studio-layer-" + imageId) + "]")).toBeVisible({ timeout: 30_000 });
+  await waitForStudioPageRestored(page, savedPage);
   await closeDrawingInspector(page);
   const completedMenu = await openStudioMainMenu(page, "file");
   await activateDrawingControl(completedMenu.locator('[data-studio-menu-item-id="project"]'));
