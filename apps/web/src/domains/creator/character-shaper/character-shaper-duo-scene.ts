@@ -1,10 +1,8 @@
-/**
- * Character Shaper — 멀티캐릭터 2인/군상 씬 스테이징 & 한국 웹툰 상황별 2인 상호작용 포즈 팩.
- *
- * PoseMy.Art(멀티 모델 씬) + Tooning 3D Asset Store(한국 웹툰 2인 대결·오피스 상황 포즈)를
- * 초월해, 1차 주연 VRM과 2~3차 상대역 VRM의 상대 좌표·시선 교차·표정 페어·카메라 프레이밍을
- * 단일 순수 상태로 관리한다. (전량 lazy 경계 내부 → studio-eager-graph +0B)
- */
+/** 원고 인물의 자세와 새 3D 배경에 배치할 상대역을 한 구성으로 묶는다. */
+import { STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES } from "../vrm/studio-vrm-hero-v1-catalog-entries";
+import { isStudioVrmProductionCatalogEntry } from "../vrm/studio-vrm-production-catalog";
+
+import type { StudioCharacterStageCast } from "../studio-character-stage-cast";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 
 export type DuoSceneGenre = "romance" | "action" | "school" | "office" | "fantasy";
@@ -13,23 +11,20 @@ export interface DuoActorPlacement {
   readonly id: string;
   readonly labelKo: string;
   readonly role: "primary" | "partner" | "support";
-  /** 모델 에셋 ID (기본: 현재 셰이퍼 라이브러리 또는 Hero VRM 1.0 ID) */
+  /** 모델 에셋 ID. 주연은 현재 작업실에 열린 원고 인물을 가리킨다. */
   readonly modelId: string;
   /** 월드 좌표 오프셋 (m) */
   readonly position: readonly [number, number, number];
   /** Y축 회전 (rad) */
   readonly rotationY: number;
-  /** 키/체격 스케일 배율 */
-  readonly scale: number;
   /** 적용 포즈 프리셋 ID */
   readonly poseId: string;
-  /** 적용 표정 프리셋 ID */
-  readonly expressionId: string;
 }
 
 export interface CharacterShaperDuoPosePack {
   readonly id: string;
   readonly labelKo: string;
+  readonly labelEn: string;
   readonly summaryKo: string;
   readonly genre: DuoSceneGenre;
   /** 권장 카메라 프리셋 ID */
@@ -43,99 +38,99 @@ export interface CharacterShaperDuoPosePack {
 export const CHARACTER_SHAPER_DUO_POSE_PACKS: readonly CharacterShaperDuoPosePack[] = Object.freeze([
   {
     id: "duo:romance-eye-contact",
-    labelKo: "로맨스 근접 눈맞춤",
+    labelKo: "눈 맞춤", labelEn: "Eye contact",
     summaryKo: "키 차이를 살려 마주 보는 로맨스 웹툰 클로즈업 2인 구도",
     genre: "romance",
     recommendedCameraId: "bust",
     defaultSpacingMeters: 0.62,
     actors: [
-      { id: "lead-a", labelKo: "주연 A", role: "primary", modelId: "active", position: [-0.31, 0, 0], rotationY: Math.PI * 0.44, scale: 1.0, poseId: "stand", expressionId: "smile" },
-      { id: "lead-b", labelKo: "상대역 B", role: "partner", modelId: "hero-female-romance", position: [0.31, 0, 0.04], rotationY: -Math.PI * 0.46, scale: 0.94, poseId: "shy", expressionId: "shy" },
+      { id: "lead-a", labelKo: "주연 A", role: "primary", modelId: "active", position: [-0.31, 0, 0], rotationY: Math.PI * 0.44, poseId: "ni_weight_left", expressionId: "smile" },
+      { id: "lead-b", labelKo: "상대역 B", role: "partner", modelId: "ts-vrm-hero-v1-romance-female", position: [0.31, 0, 0.04], rotationY: -Math.PI * 0.46, poseId: "contrapposto-idle", expressionId: "shy" },
     ],
   },
   {
     id: "duo:action-blade-clash",
-    labelKo: "액션 대치 · 검술 격돌",
+    labelKo: "맞서기", labelEn: "Face-off",
     summaryKo: "대각선 동세로 서로를 겨누는 액션·판타지 2인 대결 구도",
     genre: "action",
-    recommendedCameraId: "full",
+    recommendedCameraId: "fullBody",
     defaultSpacingMeters: 1.25,
     actors: [
-      { id: "lead-a", labelKo: "주연 A", role: "primary", modelId: "active", position: [-0.62, 0, 0.1], rotationY: Math.PI * 0.38, scale: 1.0, poseId: "action", expressionId: "angry" },
-      { id: "lead-b", labelKo: "라이벌 B", role: "partner", modelId: "hero-male-action", position: [0.62, 0, -0.1], rotationY: -Math.PI * 0.62, scale: 1.03, poseId: "combat", expressionId: "serious" },
+      { id: "lead-a", labelKo: "주연 A", role: "primary", modelId: "active", position: [-0.625, 0, 0.1], rotationY: Math.PI * 0.38, poseId: "xp_guard_up", expressionId: "angry" },
+      { id: "lead-b", labelKo: "라이벌 B", role: "partner", modelId: "ts-vrm-hero-v1-action-hunter", position: [0.625, 0, -0.1], rotationY: -Math.PI * 0.62, poseId: "confident-crossed", expressionId: "serious" },
     ],
   },
   {
     id: "duo:school-hallway-walk",
-    labelKo: "학원 복도 나란히 걷기",
+    labelKo: "복도에서", labelEn: "In the hall",
     summaryKo: "등하굣길·복도 대화를 자연스럽게 담는 2인 나란한 보행 구도",
     genre: "school",
-    recommendedCameraId: "full",
+    recommendedCameraId: "fullBody",
     defaultSpacingMeters: 0.78,
     actors: [
-      { id: "lead-a", labelKo: "주연 A", role: "primary", modelId: "active", position: [-0.39, 0, 0], rotationY: 0.14, scale: 1.0, poseId: "walk", expressionId: "happy" },
-      { id: "lead-b", labelKo: "친구 B", role: "partner", modelId: "hero-youth-academy", position: [0.39, 0, -0.06], rotationY: -0.18, scale: 0.96, poseId: "walk", expressionId: "smile" },
+      { id: "lead-a", labelKo: "주연 A", role: "primary", modelId: "active", position: [-0.39, 0, 0], rotationY: 0.14, poseId: "ni_open_easy", expressionId: "happy" },
+      { id: "lead-b", labelKo: "친구 B", role: "partner", modelId: "ts-vrm-hero-v1-academy-male", position: [0.39, 0, -0.06], rotationY: -0.18, poseId: "walk-forward", expressionId: "smile" },
     ],
   },
   {
     id: "duo:office-briefing",
-    labelKo: "오피스 서류 브리핑",
+    labelKo: "업무 설명", labelEn: "Briefing",
     summaryKo: "현대 직장물에서 태블릿·서류를 두고 대화하는 2인 비즈니스 구도",
     genre: "office",
-    recommendedCameraId: "waist",
+    recommendedCameraId: "bust",
     defaultSpacingMeters: 0.88,
     actors: [
-      { id: "lead-a", labelKo: "팀장 A", role: "primary", modelId: "active", position: [-0.44, 0, 0], rotationY: Math.PI * 0.28, scale: 1.02, poseId: "confident", expressionId: "neutral" },
-      { id: "lead-b", labelKo: "동료 B", role: "partner", modelId: "hero-male-webtoon", position: [0.44, 0, 0.05], rotationY: -Math.PI * 0.32, scale: 0.98, poseId: "stand", expressionId: "smile" },
+      { id: "lead-a", labelKo: "팀장 A", role: "primary", modelId: "active", position: [-0.44, 0, 0], rotationY: Math.PI * 0.28, poseId: "xp_present", expressionId: "neutral" },
+      { id: "lead-b", labelKo: "동료 B", role: "partner", modelId: "ts-vrm-hero-v1-romance-male", position: [0.44, 0, 0.05], rotationY: -Math.PI * 0.32, poseId: "relaxed-stand", expressionId: "smile" },
     ],
   },
   {
     id: "duo:back-to-back-trust",
-    labelKo: "등 맞대기 파트너",
+    labelKo: "등 맞대기", labelEn: "Back to back",
     summaryKo: "포위전·버디물에서 서로의 등을 지키는 카리스마 2인 구도",
     genre: "action",
-    recommendedCameraId: "full",
+    recommendedCameraId: "fullBody",
     defaultSpacingMeters: 0.48,
     actors: [
-      { id: "lead-a", labelKo: "주연 A", role: "primary", modelId: "active", position: [-0.24, 0, 0.08], rotationY: -Math.PI * 0.18, scale: 1.0, poseId: "confident", expressionId: "serious" },
-      { id: "lead-b", labelKo: "파트너 B", role: "partner", modelId: "hero-female-action", position: [0.24, 0, -0.08], rotationY: Math.PI * 0.82, scale: 0.97, poseId: "action", expressionId: "confident" },
+      { id: "lead-a", labelKo: "주연 A", role: "primary", modelId: "active", position: [-0.24, 0, 0.08], rotationY: -Math.PI * 0.18, poseId: "xp_one_hand_hip", expressionId: "serious" },
+      { id: "lead-b", labelKo: "파트너 B", role: "partner", modelId: "ts-vrm-hero-v1-rofan-empress", position: [0.24, 0, -0.08], rotationY: Math.PI * 0.82, poseId: "confident-crossed", expressionId: "confident" },
     ],
   },
   {
     id: "duo:rescue-support",
-    labelKo: "부축 · 구출 드라마",
+    labelKo: "손 내밀기", labelEn: "Reaching out",
     summaryKo: "다친 상대역을 부축하거나 끌어올리는 감정선 강조 2인 포즈",
     genre: "romance",
-    recommendedCameraId: "waist",
+    recommendedCameraId: "bust",
     defaultSpacingMeters: 0.56,
     actors: [
-      { id: "lead-a", labelKo: "구출자 A", role: "primary", modelId: "active", position: [-0.28, 0, 0], rotationY: Math.PI * 0.25, scale: 1.02, poseId: "reach", expressionId: "worried" },
-      { id: "lead-b", labelKo: "상대역 B", role: "partner", modelId: "hero-female-romance", position: [0.28, -0.08, 0.08], rotationY: -Math.PI * 0.22, scale: 0.95, poseId: "sit", expressionId: "surprised" },
+      { id: "lead-a", labelKo: "구출자 A", role: "primary", modelId: "active", position: [-0.28, 0, 0], rotationY: Math.PI * 0.25, poseId: "xp_present", expressionId: "worried" },
+      { id: "lead-b", labelKo: "상대역 B", role: "partner", modelId: "ts-vrm-hero-v1-romance-female", position: [0.28, 0, 0.08], rotationY: -Math.PI * 0.22, poseId: "surprised-step-back", expressionId: "surprised" },
     ],
   },
   {
     id: "duo:rofan-tea-parlor",
-    labelKo: "로판 티타임 마주앉기",
+    labelKo: "마주 앉기", labelEn: "Tea for two",
     summaryKo: "응접실 테이블을 사이에 두고 대화하는 로맨스 판타지 2인 구도",
     genre: "fantasy",
-    recommendedCameraId: "waist",
-    defaultSpacingMeters: 1.05,
+    recommendedCameraId: "bust",
+    defaultSpacingMeters: 1.04,
     actors: [
-      { id: "lead-a", labelKo: "영애 A", role: "primary", modelId: "active", position: [-0.52, 0, 0], rotationY: Math.PI * 0.42, scale: 0.98, poseId: "sit", expressionId: "smile" },
-      { id: "lead-b", labelKo: "공작 B", role: "partner", modelId: "hero-rofan-duke", position: [0.52, 0, 0], rotationY: -Math.PI * 0.42, scale: 1.05, poseId: "sit", expressionId: "neutral" },
+      { id: "lead-a", labelKo: "영애 A", role: "primary", modelId: "active", position: [-0.52, 0, 0], rotationY: Math.PI * 0.42, poseId: "xp_chair_sit", expressionId: "smile" },
+      { id: "lead-b", labelKo: "공작 B", role: "partner", modelId: "ts-vrm-hero-v1-rofan-duke", position: [0.52, 0, 0], rotationY: -Math.PI * 0.42, poseId: "chair-seated", expressionId: "neutral" },
     ],
   },
   {
     id: "ensemble:trio-hero-formation",
-    labelKo: "3인 군상 히어로 포메이션",
+    labelKo: "세 사람", labelEn: "Group of three",
     summaryKo: "표지·오프닝 컷용 주연 1인 + 좌우 조연 2인 삼각 구도",
     genre: "fantasy",
-    recommendedCameraId: "full",
+    recommendedCameraId: "fullBody",
     defaultSpacingMeters: 0.95,
     actors: [
-      { id: "lead-a", labelKo: "센터 주연", role: "primary", modelId: "active", position: [0, 0, 0.25], rotationY: 0, scale: 1.0, poseId: "confident", expressionId: "happy" },
-      { id: "lead-b", labelKo: "좌측 동료", role: "partner", modelId: "hero-female-romance", position: [-0.95, 0, -0.25], rotationY: 0.22, scale: 0.96, poseId: "stand", expressionId: "smile" },
-      { id: "lead-c", labelKo: "우측 동료", role: "support", modelId: "hero-male-action", position: [0.95, 0, -0.25], rotationY: -0.22, scale: 1.03, poseId: "action", expressionId: "serious" },
+      { id: "lead-a", labelKo: "센터 주연", role: "primary", modelId: "active", position: [0, 0, 0.25], rotationY: 0, poseId: "xp_hands_on_hips", expressionId: "happy" },
+      { id: "lead-b", labelKo: "좌측 동료", role: "partner", modelId: "ts-vrm-hero-v1-romance-female", position: [-0.95, 0, -0.25], rotationY: 0.22, poseId: "relaxed-stand", expressionId: "smile" },
+      { id: "lead-c", labelKo: "우측 동료", role: "support", modelId: "ts-vrm-hero-v1-action-hunter", position: [0.95, 0, -0.25], rotationY: -0.22, poseId: "contrapposto-idle", expressionId: "serious" },
     ],
   },
 ]);
@@ -143,7 +138,7 @@ export const CHARACTER_SHAPER_DUO_POSE_PACKS: readonly CharacterShaperDuoPosePac
 export interface CharacterShaperDuoSceneState {
   readonly enabled: boolean;
   readonly activePackId: string;
-  /** 주연과 상대역 사이 간격 (0.3m .. 2.4m) */
+  /** 주연과 상대역 사이 간격 (0.35m .. 2m) */
   readonly spacingMeters: number;
   /** 주연/상대역 위치 좌우 교체 */
   readonly swapped: boolean;
@@ -151,16 +146,12 @@ export interface CharacterShaperDuoSceneState {
   readonly actorCount: 2 | 3;
   /** 상대역 캐릭터 모델 프리셋 ID */
   readonly partnerModelId: string;
+  readonly supportModelId?: string;
 }
 
-export const DUO_PARTNER_MODEL_OPTIONS: readonly { readonly id: string; readonly labelKo: string }[] = Object.freeze([
-  { id: "hero-female-romance", labelKo: "로맨스 여주 (Hero VRM)" },
-  { id: "hero-male-webtoon", labelKo: "현대 남주 (Hero VRM)" },
-  { id: "hero-male-action", labelKo: "액션 남주 (Hero VRM)" },
-  { id: "hero-youth-academy", labelKo: "학원 소년/소녀 (Hero VRM)" },
-  { id: "hero-rofan-duke", labelKo: "로판 공작 (Hero VRM)" },
-  { id: "hero-sd-chibi", labelKo: "SD 치비 마스코트 (Hero VRM)" },
-]);
+export const DUO_PARTNER_MODEL_OPTIONS = STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES
+  .filter(({ id }) => isStudioVrmProductionCatalogEntry(id))
+  .map(({ id, name, thumbnailUrl }) => ({ id, labelKo: name, thumbnailUrl }));
 
 export function createDefaultDuoSceneState(): CharacterShaperDuoSceneState {
   const first = CHARACTER_SHAPER_DUO_POSE_PACKS[0]!;
@@ -170,7 +161,7 @@ export function createDefaultDuoSceneState(): CharacterShaperDuoSceneState {
     spacingMeters: first.defaultSpacingMeters,
     swapped: false,
     actorCount: 2,
-    partnerModelId: first.actors[1]?.modelId ?? "hero-female-romance",
+    partnerModelId: first.actors[1]?.modelId ?? "ts-vrm-hero-v1-romance-female",
   });
 }
 
@@ -180,12 +171,13 @@ export function getDuoPosePackById(id: string): CharacterShaperDuoPosePack {
 
 export function resolveDuoSceneActors(state: CharacterShaperDuoSceneState): readonly DuoActorPlacement[] {
   const pack = getDuoPosePackById(state.activePackId);
-  const ratio = pack.defaultSpacingMeters > 0 ? state.spacingMeters / pack.defaultSpacingMeters : 1;
+  const spacing = Number.isFinite(state.spacingMeters) ? Math.min(2, Math.max(0.35, state.spacingMeters)) : pack.defaultSpacingMeters;
+  const ratio = spacing / pack.defaultSpacingMeters;
   const swapSign = state.swapped ? -1 : 1;
 
   const baseActors = pack.actors.map((actor, index) => ({
     ...actor,
-    modelId: index === 1 ? state.partnerModelId : actor.modelId,
+    modelId: index === 1 ? state.partnerModelId : index === 2 ? state.supportModelId ?? actor.modelId : actor.modelId,
     position: [
       Number((actor.position[0] * ratio * swapSign).toFixed(3)),
       actor.position[1],
@@ -199,19 +191,27 @@ export function resolveDuoSceneActors(state: CharacterShaperDuoSceneState): read
       id: "support-c",
       labelKo: "조연 C",
       role: "support",
-      modelId: "hero-youth-academy",
-      position: [Number((state.spacingMeters * 0.9 * swapSign).toFixed(3)), 0, -0.35],
+      modelId: state.supportModelId ?? "ts-vrm-hero-v1-academy-male",
+      position: [Number((spacing * 0.9 * swapSign).toFixed(3)), 0, -0.75],
       rotationY: Number((-0.25 * swapSign).toFixed(4)),
-      scale: 0.95,
-      poseId: "stand",
-      expressionId: "smile",
+      poseId: "relaxed-stand",
     });
   }
   return Object.freeze(baseActors);
 }
 
+export function buildCharacterStageCast(state: CharacterShaperDuoSceneState): StudioCharacterStageCast | undefined {
+  if (!state.enabled) return;
+  const [primary, ...others] = resolveDuoSceneActors(state);
+  if (!primary || !others.length) return;
+  return {
+    lead: { position: primary.position, rotationY: primary.rotationY },
+    guests: others.map(({ modelId, position, rotationY, poseId }) => ({ modelId, position, rotationY, poseId })),
+  };
+}
+
 /**
- * 선택한 2인 상호작용 포즈 팩의 1차 주연(Primary) 회전·포즈·카메라를 현재 셰이퍼 호스트에 즉시 적용한다.
+ * 선택한 2인 상호작용 포즈 팩의 주연 회전·포즈·카메라를 독립 포저에서 적용한다.
  */
 export function applyDuoPosePackToPrimaryHost(
   host: StudioVrmPoserHost,

@@ -93,6 +93,24 @@ function createStage(
 }
 
 describe("3D 캐릭터에서 배경으로 이동", () => {
+  it("새 장면에서만 주연을 출연진의 시작 위치에 두고 원고 자체의 방향과 위치를 보존한다", () => {
+    const page = sceneElements();
+    const original = JSON.stringify(page);
+    const cast = {
+      lead: { position: [-0.42, 0, 0], rotationY: 0.7 },
+      guests: [{ modelId: "partner", position: [0.42, 0, 0], rotationY: -0.7, poseId: "relaxed-stand" }],
+    } as const;
+    const fresh = createStudioShared3dSceneSessionForStage(undefined, page, undefined, "character-b", cast);
+    expect(fresh.enteringCast).toBe(cast);
+    expect(fresh.characters[0]?.stageTransform).toEqual(cast.lead);
+    const reopen = createStudioShared3dSceneSessionForStage(undefined, page, "bundle-a", "character-b", cast);
+    expect(reopen.enteringCast).toBeUndefined();
+    expect(reopen.characters[0]?.stageTransform).not.toEqual(cast.lead);
+    const locked = page.map(item => item.id === "character-b" ? { ...item, locked: true } : item);
+    expect(createStudioShared3dSceneSessionForStage(undefined, locked, undefined, "character-b", cast).enteringCast).toBeUndefined();
+    expect(JSON.stringify(page)).toBe(original);
+  });
+
   it("새 장면에는 이번에 보낸 인물만 담고 원고의 다른 출연자는 보존한다", () => {
     const page = sceneElements();
     const result = createStudioShared3dSceneSessionForStage(undefined, page, undefined, "character-b");

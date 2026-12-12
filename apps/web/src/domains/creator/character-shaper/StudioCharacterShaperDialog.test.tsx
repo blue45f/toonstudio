@@ -585,10 +585,14 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(document.querySelectorAll("[data-character-category]")).toHaveLength(6);
     expect(subslots().querySelectorAll("[data-character-slot]")).toHaveLength(7);
     expect(screen.getByTestId("viewport")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "프리셋" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByTestId("inspector")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "정밀 조절" }));
     expect(screen.getByTestId("inspector").getAttribute("data-slot")).toBe("face-shape");
     expect(screen.getByRole("complementary", { name: "정밀 조절" })).toBeTruthy();
     expect(screen.getByTestId("dock").getAttribute("data-compact")).toBe("false");
-    // Shelf starts on the first slot with its cards.
+    fireEvent.click(screen.getByRole("tab", { name: "프리셋" }));
+    // 목록으로 돌아오면 선택한 부위가 유지된다.
     expect(document.querySelectorAll("[data-character-slot-card]")).toHaveLength(2);
     expect(screen.getByRole("group", { name: "카메라 프리셋" })).toBeTruthy();
   });
@@ -602,6 +606,7 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(screen.queryByRole("toolbar", { name: "세부 부위" })).toBeNull();
     const cards = Array.from(document.querySelectorAll("[data-character-slot-card]")).map((card) => card.getAttribute("data-character-slot-card"));
     expect(cards).toEqual(["hair:bob", "hair:long"]);
+    fireEvent.click(screen.getByRole("tab", { name: "정밀 조절" }));
     expect(screen.getByTestId("inspector").getAttribute("data-slot")).toBe("hair");
     // 처음 상태와 달라진 부위는 카테고리와 부위 탭 모두에 표시된다.
     expect(categoryButton("face").textContent).toContain("변경됨");
@@ -796,7 +801,20 @@ describe("StudioCharacterShaperDialog shell", () => {
 
   it("데스크톱과 태블릿에서 정밀 조절을 열고 닫아도 모델을 덮지 않는다", () => {
     const desktop = renderDialog({ width: 1440 });
-    fireEvent.click(screen.getByRole("button", { name: "정밀 조절" }));
+    const scroll = document.querySelector<HTMLElement>("[data-character-reference-scroll]");
+    if (!scroll) throw new Error("프리셋 목록이 열리지 않았습니다.");
+    scroll.scrollTop = 365;
+    const toggle = screen.getByRole("button", { name: "정밀 조절" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(scroll.hidden).toBe(true);
+    expect(screen.getByRole("complementary", { name: "정밀 조절" }).closest("[data-character-shaper-viewport]")).toBeNull();
+    const controls = screen.getByRole("tab", { name: "정밀 조절" });
+    expect(controls.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(controls, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "프리셋" }));
+    expect(scroll.hidden).toBe(false);
+    expect(scroll.scrollTop).toBe(365);
     expect(screen.queryByRole("complementary", { name: "정밀 조절" })).toBeNull();
     desktop.unmount();
     cleanup();
@@ -818,7 +836,9 @@ describe("참조 디자인 3D 작업 공간", () => {
     expect(document.querySelector('[data-character-reference-layout="three-column"]')).toBeTruthy();
     expect(screen.getByRole("complementary", { name: "캐릭터 라이브러리" })).toBeTruthy();
     expect(screen.getAllByTestId("viewport")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("tab", { name: "정밀 조절" }));
     expect(document.querySelector('[data-character-reference-controls]')?.contains(screen.getByTestId("inspector"))).toBe(true);
+    expect(screen.getAllByTestId("viewport")).toHaveLength(1);
     expect(document.querySelectorAll("[data-character-category]")).toHaveLength(6);
   });
   it("모바일의 여섯 카테고리와 세부 부위가 같은 문서/뷰포트를 유지한다", () => {
@@ -877,6 +897,9 @@ describe("참조 디자인 3D 작업 공간", () => {
     expect(binding.commit).toHaveBeenCalledTimes(1);
     expect(vi.mocked(binding.commit).mock.calls[0]?.[0]?.id).toBe("expression:joy");
     // 오른쪽 선반은 지금 카테고리(얼굴형)를 그대로 유지한다.
+    expect(screen.getByRole("tab", { name: "프리셋" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByTestId("inspector")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "정밀 조절" }));
     expect(screen.getByTestId("inspector").getAttribute("data-slot")).toBe("face-shape");
     const expressionTab = screen.getByRole("tab", { name: "표정" });
     expressionTab.focus();

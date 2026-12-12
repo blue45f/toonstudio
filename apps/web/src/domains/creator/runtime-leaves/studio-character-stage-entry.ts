@@ -7,6 +7,7 @@ import type { StudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document
 import type { StudioVrmInsertHandler } from "../scene-3d/studio-3d-insert-controller";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
+import type { StudioCharacterStageCast } from "../studio-character-stage-cast";
 import type { StudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
 import type { StudioShared3dStageResolution } from "../studio-shared-3d-stage-document";
 
@@ -78,6 +79,7 @@ interface StageInput {
 }
 
 interface StageTransfer extends StudioCharacterStageEntry {
+  readonly cast?: StudioCharacterStageCast;
   readonly scope: string;
   readonly target: ReturnType<typeof selectedCharacterStage>;
   readonly elementId?: string;
@@ -121,7 +123,7 @@ export function useStudioCharacterStageEntry(input: StageInput) {
   };
 
   const canPlace = enabled && shaperOpen && !backgroundOpen && Boolean(page && page.id === currentPageId);
-  const onOpenBackground = canPlace ? (src: string, destination?: string) => {
+  const onOpenBackground = canPlace ? (src: string, destination?: string, cast?: StudioCharacterStageCast) => {
     if (!isCurrent()) return;
     const receipt = accepted.current;
     accepted.current = null;
@@ -133,7 +135,7 @@ export function useStudioCharacterStageEntry(input: StageInput) {
       return;
     }
     opened.current = false;
-    setEntry({ ...receipt, scope, target, elementId: enteringCharacterId(receipt, latest.id, latest.elements) });
+    setEntry({ ...receipt, scope, target, cast: target ? undefined : cast, elementId: enteringCharacterId(receipt, latest.id, latest.elements) });
     open(target);
   } : undefined;
 
@@ -169,6 +171,7 @@ export function useStudioCharacterStageEntry(input: StageInput) {
   const destinations = useMemo(() => canPlace ? characterStageDestinations(page) : [], [canPlace, page]);
   return {
     destinations, isCurrent, onInsert, onOpenBackground, enteringElementId,
+    cast: enteringElementId ? entry?.cast : undefined,
     transferring: Boolean(entry && backgroundOpen),
     isBackgroundCurrent: () => liveBackground.current === background,
     failedDestination: failedScope === scope && !shaperOpen && !backgroundOpen,

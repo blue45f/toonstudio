@@ -1,3 +1,4 @@
+import { Users } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 
 import { Studio3dToolIcon } from "../studio-3d-ui/Studio3dToolIcon";
@@ -82,7 +83,8 @@ export function CharacterShaperCategoryRail({ activeSlot, onSelectSlot, binding,
  * 15개 슬롯 문서 계약은 그대로다. 방향키·Home/End와 숫자 1–9는 보이는 탭 순서대로 이동한다.
  * 부위가 하나뿐인 카테고리(헤어·체형·소품)는 표시하지 않는다.
  */
-export function CharacterShaperSubslotTabs({ activeSlot, onSelectSlot, binding, phone = false }: {
+export function CharacterShaperSubslotTabs({ activeSlot, onSelectSlot, binding, phone = false, castEditor }: {
+  readonly castEditor?: { readonly count: number; readonly open: () => void };
   readonly phone?: boolean;
   readonly activeSlot: CharacterSlotKind;
   readonly onSelectSlot: (slot: CharacterSlotKind) => void;
@@ -178,5 +180,15 @@ export function CharacterShaperSubslotTabs({ activeSlot, onSelectSlot, binding, 
         {changed ? <span className="sr-only">{bt("변경됨", "Changed")}</span> : null}
       </button>;
     })}
+    {activeSlot === "pose" && castEditor && (
+      <button type="button" data-character-cast-trigger="" disabled={locked}
+        aria-label={castEditor.count ? bt(`${castEditor.count}인 배치 편집`, `Edit cast of ${castEditor.count}`)
+          : bt("상대역 추가", "Add a partner")}
+        title={bt("선택한 캐릭터에 상대역을 더해 새 장면 만들기", "Place the character with a partner in a new scene")}
+        onClick={castEditor.open}>
+        <Users size={15} aria-hidden />
+        {castEditor.count ? bt(`${castEditor.count}인`, `×${castEditor.count}`) : bt("함께", "Cast")}
+      </button>
+    )}
   </div>;
 }

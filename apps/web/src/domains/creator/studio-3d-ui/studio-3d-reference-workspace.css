@@ -82,7 +82,7 @@
 [data-studio-3d-reference] [data-character-shaper-main][data-character-reference-layout] { grid-template-columns: 208px minmax(0, 1fr) 352px; }
 [data-character-reference-stage-column] { background: var(--color-canvas); }
 [data-character-reference-controls] { border-left: 1px solid var(--color-line); background: var(--color-panel); }
-/* 선반은 자체 스크롤을 두지 않고 오른쪽 열의 한 스크롤 흐름에 들어간다. */
+/* 현재 탭에서 한 영역만 스크롤한다. */
 [data-character-reference-shelf] [data-character-shaper-shelf] { height: auto; }
 [data-character-reference-shelf] [data-character-shaper-shelf] > div:nth-child(2) { flex: none; overflow: visible; }
 [data-character-reference-scroll] { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
@@ -98,9 +98,6 @@
 [data-character-reference-shelf] [data-character-shaper-grid] { gap: 8px; padding: 10px 12px; }
 [data-character-reference-shelf] [data-character-favorite] { margin-top: 3px; border-color: transparent; background: transparent; }
 [data-character-reference-controls] [data-character-shaper-inspector-body] > header { padding: 10px 12px; }
-/* 선반 머리글이 이미 부위 이름을 보여 주므로 정밀 조절 머리글의 같은 제목은 화면에서만 숨긴다(스크린리더 이름은 유지). */
-[data-character-reference-controls] [data-character-shaper-inspector-body] > header > div:first-child:not(:has(button)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-[data-character-reference-controls] [data-character-shaper-inspector-body] > header > div:first-child:not(:has(button)) + * { margin-top: 0; }
 [data-character-reference-controls] [data-character-shaper-inspector-body] > header > div > span > svg { width: 44px; height: 54px; }
 [data-character-reference-controls] [data-character-inspector-section] { margin-top: 12px; }
 [data-character-reference-controls] input[type="range"] { accent-color: var(--color-accent); }

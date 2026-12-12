@@ -14,7 +14,7 @@ import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplain
 import "./studio-bg3d-mobile-workspace.css";
 import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
 
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -99,10 +99,11 @@ export interface StudioBg3dEditorModalHost {
 }
 
 interface StudioBg3dEditorModalProps {
+  readonly children?: ReactNode;
   readonly h: StudioBg3dEditorModalHost;
 }
 
-export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
+export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProps) {
   "use no memo";
   const inRouter = useInRouterContext();
   const {
@@ -397,6 +398,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
         paddingRight: "max(0.5rem, env(safe-area-inset-right))",
       }}
     >
+      {children}
       <div className="mx-auto flex h-full max-h-full max-w-[1800px] flex-col max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain lg:overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
         <header
           data-bg3d-workspace-header="true"

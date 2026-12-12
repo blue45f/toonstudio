@@ -49,6 +49,8 @@ import { CharacterShaperCameraControls } from "./CharacterShaperCameraControls";
 import { useCharacterFrontLight } from "./useCharacterFrontLight";
 import { CharacterShaperGestureGuide } from "./CharacterShaperGestureGuide";
 import { useCharacterShaperGestureGuide } from "./useCharacterShaperGestureGuide";
+import { useCharacterCastEditor } from "./use-character-cast-editor";
+import { CharacterInspectorTabs } from "./CharacterInspectorTabs";
 import { CharacterShaperInspector } from "./CharacterShaperInspector";
 import { CharacterShaperMobileSheet } from "./CharacterShaperMobileSheet";
 import { CharacterShaperOutputDock } from "./CharacterShaperOutputDock";
@@ -111,7 +113,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const touchLandscape = useMediaQuery(CHARACTER_SHAPER_TOUCH_LANDSCAPE_QUERY);
   const touchLayout = useMediaQuery(`${CHARACTER_SHAPER_TOUCH_LANDSCAPE_QUERY}, ${CHARACTER_SHAPER_TOUCH_PORTRAIT_QUERY}`);
   const layout: CharacterShaperLayout = touchLayout ? "mobile" : isDesktop ? "desktop" : isTablet ? "tablet" : "mobile";
-  const [ui, dispatch] = useReducer(reduceCharacterShaperUiState, undefined, () => createCharacterShaperUiState({ mobileSheet: layout === "mobile" ? "collapsed" : "half" }));
+  const [ui, dispatch] = useReducer(reduceCharacterShaperUiState, undefined, () => createCharacterShaperUiState({ mobileSheet: layout === "mobile" ? "collapsed" : "half", inspectorOpen: layout !== "desktop" }));
   const { framing: outputFraming, setFraming: setOutputFraming } = useCharacterShaperOutputSettings();
   const backplate = useCharacterBackplate(backplateHostView(h));
   const sessionSettings = useCharacterShaperSessionSettings();
@@ -244,7 +246,6 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     drawerReturnFocusRef.current = null;
     if (target?.isConnected) target.focus({ preventScroll: true });
   }, [ui.drawer]);
-
   const requestClose = () => {
     if (h.isCapturing) return;
     binding.cancelPreview?.();
@@ -252,7 +253,6 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     h.cancelPendingPoseShare?.();
     h.onClose();
   };
-
   const selectSlot = (slot: CharacterSlotKind) => {
     binding.cancelPreview?.();
     if (slot !== ui.activeSlot && presetScrollRef.current) presetScrollRef.current.scrollTop = 0;
@@ -299,7 +299,6 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     dispatch({ type: "set-advanced", advanced: next });
     if (next) onOpenAdvanced?.();
   };
-
   const changeMobileSheet = (sheet: "collapsed" | "half" | "full") => {
     if (sheet === "collapsed") {
       binding.cancelPreview?.();
@@ -470,6 +469,13 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
 
   const phoneShelf = layout === "mobile" && !touchLandscape && !isTablet && modelReady && activeMobileTab === "shelf";
   const compactLibraryId = useId();
+  const setInspectorOpen = (open: boolean) => {
+    if (ui.inspectorOpen !== open) { binding.cancelPreview?.(); setHovered(null); dispatch({ type: "set-inspector", open }); }
+  };
+  const castEditor = useCharacterCastEditor(h, binding, () => {
+    if (layout === "mobile") { selectMobileTab("inspector"); changeMobileSheet("full"); }
+    else setInspectorOpen(true);
+  });
   const presetShelf = status === "loading" ? <ShelfSkeleton /> : status === "empty" || status === "error" ? emptyState : (
     <CharacterShaperShelf
       binding={binding}
@@ -593,9 +599,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
           type="button"
           ref={inspectorTriggerRef}
           aria-expanded={ui.inspectorOpen}
-          aria-controls={inspectorId}
+          aria-controls={layout === "desktop" ? inspectorId + "-panel" : inspectorId}
           title={ui.inspectorOpen ? "정밀 조절 패널 닫기" : "정밀 조절 패널 열기"}
-          onClick={() => dispatch({ type: "set-inspector", open: !ui.inspectorOpen })}
+          onClick={() => setInspectorOpen(!ui.inspectorOpen)}
           className={cn(
             "absolute bottom-14 right-16 z-20 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line/70 bg-panel/85 px-3 text-xs font-semibold text-fg-2 shadow-sm backdrop-blur xl:bottom-2",
             "transition-colors hover:bg-accent-soft hover:text-accent motion-reduce:transition-none",
@@ -659,7 +665,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
               aria-labelledby={`${sheetTabsId}-${activeMobileTab}`}
               className="relative min-h-0 flex-1 overflow-hidden"
             >
-              {activeMobileTab !== "view" ? <CharacterShaperSubslotTabs phone={phoneShelf && !compactLibraryOpen}
+              {activeMobileTab !== "view" ? <CharacterShaperSubslotTabs castEditor={activeMobileTab === "shelf" && !compactLibraryOpen ? castEditor : undefined} phone={phoneShelf && !compactLibraryOpen}
                 activeSlot={ui.activeSlot} binding={binding}
                 onSelectSlot={phoneShelf ? selectSlot : (slot) => { binding.cancelPreview?.(); dispatch({ type: "select-slot", slot }); }}
               /> : null}
@@ -692,17 +698,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         <div data-character-reference-controls="true" data-precision-open={ui.inspectorOpen}
           className="relative flex min-h-0 min-w-0 flex-col overflow-hidden" inert={ui.drawer !== null ? true : undefined}>
           <CharacterShaperCategoryRail activeSlot={ui.activeSlot} onSelectSlot={selectSlot} binding={binding} />
-          <CharacterShaperSubslotTabs binding={binding} activeSlot={ui.activeSlot} onSelectSlot={selectSlot} />
-          {/* 참조 아트처럼 스타일 카드 → 색·슬라이더가 한 번의 스크롤로 이어진다(중첩 스크롤 없음). */}
-          <div ref={presetScrollRef} data-character-reference-scroll="true" className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
-            <div data-character-reference-shelf="true" className="relative min-w-0">
-              {shelfContent}
-            </div>
-            {ui.inspectorOpen ? <aside id={inspectorId} aria-label="정밀 조절"
-              data-character-shaper-inspector="column" className="min-w-0 border-t border-line">
-              {inspector}
-            </aside> : null}
-          </div>
+          <CharacterShaperSubslotTabs castEditor={ui.inspectorOpen ? undefined : castEditor} binding={binding} activeSlot={ui.activeSlot} onSelectSlot={selectSlot} />
+          <CharacterInspectorTabs id={inspectorId} presetScrollRef={presetScrollRef} inspectorOpen={ui.inspectorOpen}
+            select={setInspectorOpen} shelf={shelfContent} inspector={inspector} slot={ui.activeSlot} />
           {commitNoticeNode}
         </div>
         {drawer}

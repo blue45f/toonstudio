@@ -1,3 +1,4 @@
+import type { StudioCharacterStageCast } from "./studio-character-stage-cast";
 import { isEffectivelyHidden, type LayerGroup } from "./studio-layers";
 import { sha256HexPortable } from "./studio-sha256";
 import {
@@ -134,6 +135,8 @@ export interface StudioShared3dSceneSession {
   readonly characters: readonly StudioShared3dCharacterSource[];
   readonly omittedCharacterCount: number;
   readonly enteringElementId?: string;
+  readonly enteringCast?: StudioCharacterStageCast;
+  readonly castBlocked?: boolean;
 }
 
 export interface StudioShared3dCharacterWorldTransform {

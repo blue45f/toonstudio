@@ -1,0 +1,68 @@
+import { combineStudioBg3dAbortSignals } from "./studio-bg3d-modal-operation-coordinator";
+import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
+import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { importStageActors, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+
+import type { StudioCharacterStageCast } from "../studio-character-stage-cast";
+
+/** 가운데 인물이 손을 들고 양 끝 인물이 바깥을 향하더라도 전신이 보이는 거리에서 시작한다.
+ * 뷰포트가 좁으면 가져오기에서 실제 출력 영역에 맞춰 한 번 더 거리를 조정한다. */
+function initialCastView(cast: StudioCharacterStageCast): StudioStageInitialCamera {
+  const people = [cast.lead, ...cast.guests];
+  const xs = people.map(actor => actor.position[0]);
+  const zs = people.map(actor => actor.position[2]);
+  const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const z = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const fovDegrees = 32;
+  const extent = Math.max(1.3, ((Math.max(...xs) - Math.min(...xs)) / 2 + 0.8) / (960 / 612));
+  const distance = extent / Math.tan(fovDegrees * Math.PI / 360);
+  return { target: [x, 1.1, z], position: [x, 1.36, Math.max(...zs) + distance], fovDegrees };
+}
+
+/** 새로 들어온 주연을 제외한 상대역만 가져온다. 파일과 자세가 모두 맞을 때만 장면에 한 번 추가한다. */
+export async function placeStageGuests(
+  host: StudioStageSpawnerHostLike,
+  cast: StudioCharacterStageCast,
+  leadId: string,
+  signal: AbortSignal,
+  fetchImpl?: typeof fetch,
+) {
+  const importer = host.importMarketplaceModelFiles;
+  const lead = host.sharedCharacters?.[0];
+  const current = host.physicsRuntimeSourceRef?.current;
+  if (signal.aborted || !importer || !host.beginStageImport || host.sharedCharacters?.length !== 1 || !lead
+    || lead.elementId !== leadId || lead.stageTransform.rotationY !== cast.lead.rotationY
+    || !lead.stageTransform.position.every((coordinate, axis) => coordinate === cast.lead.position[axis])
+    || (current?.customModels ?? host.customModels)?.length || current?.primitives?.length
+    || cast.guests.length < 1 || cast.guests.length > 2) return false;
+  const guests: StageSpawnSpec[] = [];
+  for (const guest of cast.guests) {
+    const entry = findStudioStageActorCatalogEntry(guest.modelId);
+    if (!entry || entry.kind !== "vrm-character" || entry.rightsLicenseTier !== "CC0-1.0"
+      || guest.position.length !== 3 || !guest.position.every(Number.isFinite) || !Number.isFinite(guest.rotationY)) return false;
+    guests.push({
+      entry, positionOffset: guest.position, rotationYRadians: guest.rotationY, poseId: guest.poseId,
+    });
+  }
+  const session = host.beginStageImport();
+  if (!session || session.signal.aborted || signal.aborted) return false;
+  const combined = combineStudioBg3dAbortSignals([session.signal, signal]);
+  const isCurrent = () => !combined.signal.aborted && session.isCurrent();
+  try {
+    return await importStageActors({
+      sharedCharacters: host.sharedCharacters,
+      customModels: host.customModels,
+      physicsRuntimeSourceRef: host.physicsRuntimeSourceRef,
+      getCustomModels: host.getCustomModels,
+      // 상대역 위치는 이미 주연과 함께 정했다. 장소 추천의 자동 오프셋은 적용하지 않는다.
+      importMarketplaceModelFiles(files, rights, abort, mount, placements) {
+        if (!isCurrent()) return Promise.resolve(false);
+        const camera = session.allowInitialCamera ? initialCastView(cast) : undefined;
+        return importer(files, rights, abort, mount, placements, camera);
+      },
+      beginStageImport: () => ({ signal: combined.signal, isCurrent, allowInitialCamera: false }),
+    }, guests, fetchImpl);
+  } finally {
+    combined.dispose();
+  }
+}

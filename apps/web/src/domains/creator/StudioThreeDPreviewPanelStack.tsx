@@ -435,7 +435,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
     }
     if (enteringElementId) {
       return shared3dSessionModules.createStudioShared3dSceneSessionForStage(
-        sharedStageCollection, sourceElements, bg3dTargetBundleId, enteringElementId,
+        sharedStageCollection, sourceElements, bg3dTargetBundleId, enteringElementId, stage.cast,
       );
     }
     if (!targetHasPersistentSharedStage || targetSharedStageEntry?.characters.length === 0) {
@@ -464,7 +464,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
     activePageGroups,
     bg3dTargetBundleId,
     bg3dOpen,
-    enteringElementId,
+    enteringElementId, stage.cast,
     transferring,
     masterEditMode,
     shared3dSessionModules,
@@ -477,6 +477,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
     pageId: activePageId,
     backgroundBundleId: bg3dTargetBundleId ?? null,
     operation: bg3dOperation,
+    ...(stage.cast && enteringElementId ? { castLead: enteringElementId, cast: stage.cast, blocked: shared3dSceneSession?.castBlocked } : {}),
   });
 
   const transferFailed = transferring && (stageLoadFailed || (shared3dSessionModules !== null

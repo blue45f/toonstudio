@@ -145,6 +145,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
   };
   const sharedCharacterSceneContent = (
     <StudioBg3dSharedCharacterSceneContent
+      key={h.castLeadGeneration}
       characters={sharedCharacters}
       includeInCapture={includeSharedCharactersInCapture}
       groundingResults={sharedCharacterGroundings}

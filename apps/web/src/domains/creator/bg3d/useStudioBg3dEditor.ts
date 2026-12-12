@@ -403,6 +403,13 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
       && !h.cameraNavigation?.state.restoring && h.placementSessionRef.current.phase !== "preview" && !h.missingTextures.isWorking()
       && h.isMaterialBackendCurrent(),
   });
+  // 주연 로딩 실패 재시도는 편집기나 원고 세션을 닫지 않고 공유 모델만 다시 마운트한다.
+  const [castLeadGeneration, setCastLeadGeneration] = R.useState(0);
+  h.castLeadGeneration = castLeadGeneration;
+  h.retryCastLead = (runtimeKey: string) => {
+    h.updateSharedCharacterStatus(runtimeKey, "loading");
+    setCastLeadGeneration(revision => revision + 1);
+  };
   bindStudioBg3dEditorSceneGraph(h);
 
   const outlinerMutationDependencies = {

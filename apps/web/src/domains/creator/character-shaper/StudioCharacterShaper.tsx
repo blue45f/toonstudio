@@ -12,6 +12,8 @@
  * own Tab trap keeps it reachable.
  */
 
+import { buildCharacterStageCast, createDefaultDuoSceneState, type CharacterShaperDuoSceneState } from "./character-shaper-duo-scene";
+import type { StudioCharacterStageCast } from "../studio-character-stage-cast";
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -67,7 +69,7 @@ const RETURN_BUTTON_CLASS = cn(
 export type StudioCharacterShaperProps = StudioVrmPoserProps & {
   readonly linkedCutCapture?: LinkedCutCaptureRequest;
   readonly stageDestinations?: readonly { readonly id: string; readonly label: string }[];
-  readonly onOpenBackground?: (src: string, destination?: string) => void;
+  readonly onOpenBackground?: (src: string, destination?: string, cast?: StudioCharacterStageCast) => void;
   readonly onInsertLtLayers?: import("../lt-convert/studio-lt-raster-output").StudioLtInsertLayers;
   /** Hosts without a Studio document (the character landing) save files instead of inserting. */
   readonly outputTarget?: CharacterShaperOutputTarget;
@@ -228,12 +230,27 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   // 카드에는 확정된 헤어를 표시하고 드래그 중인 모양은 편집 뷰에만 반영한다.
   const committedDocument = (controller.authoring.snapshot ?? controller.authoring.authority.getSnapshot()).document;
   const thumbnailHair = useMemo(() => characterDocumentHair(committedDocument), [committedDocument]);
+  // 작업실 탭을 옮겨도 구성은 남기되 다른 원고나 원본 모델로 넘기지 않는다.
+  const [ensemble, setEnsemble] = useState<{
+    scope: typeof captureScope; modelId: string; state: CharacterShaperDuoSceneState;
+  }>();
+  const modelId = activeModel?.id;
+  if (ensemble && (ensemble.scope !== captureScope || ensemble.modelId !== modelId)) setEnsemble(undefined);
+  const castSetup = onOpenBackground && outputTarget === "canvas" && !linkedCutCapture && modelId ? {
+    state: ensemble?.scope === captureScope && ensemble.modelId === modelId ? ensemble.state : createDefaultDuoSceneState(),
+    update: (state: CharacterShaperDuoSceneState) => setEnsemble({ scope: captureScope, modelId, state }),
+  } : undefined;
+  const cast = castSetup?.state.enabled ? buildCharacterStageCast(castSetup.state) : undefined;
   const variantHost = {
     ...inputHost,
-    stageDestinations,
+    castSetup,
+    stageDestinations: cast ? [] : stageDestinations,
     handlePlaceInBackground: onOpenBackground && outputTarget === "canvas" && !linkedCutCapture
       && typeof h.handleInsertForBackground === "function"
-      ? (destination?: string) => h.handleInsertForBackground((src: string) => onOpenBackground(src, destination))
+      ? (destination?: string) => h.handleInsertForBackground((src: string) => {
+        if (cast && !destination) onOpenBackground(src, undefined, cast);
+        else onOpenBackground(src, destination);
+      })
       : undefined,
     thumbnailHair: controller.authoring.hydrated ? thumbnailHair : undefined,
     loadModelFromLibraryEntry: (entry: VrmLibraryEntry) => {

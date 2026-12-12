@@ -618,6 +618,10 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
       expect(inspectorToggle.className).toContain("right-16");
       expect(inspectorToggle.className).toContain("min-h-11");
       expect(inspectorToggle.className).not.toContain("right-2");
+      expect(inspectorToggle.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.click(inspectorToggle);
+      expect(inspectorToggle.getAttribute("aria-expanded")).toBe("true");
+      expect(screen.getByRole("tab", { name: "정밀 조절" }).getAttribute("aria-selected")).toBe("true");
       fireEvent.click(inspectorToggle);
       expect(inspectorToggle.getAttribute("aria-expanded")).toBe("false");
       expect(inspectorToggle.className).toContain("right-16");

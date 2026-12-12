@@ -352,8 +352,9 @@ export async function importStageActors(
         : replacement ? { position: [dx, dy, dz] as const } : prop ? {} : { position: [x, 0, 0] as const }),
       ...(rotationYRadians !== undefined ? { rotationYRadians } : {}),
       ...(entry.kind === "vrm-character" || entry.kind === "rigged-character" ? { relaxedPose: true } : {}),
-      ...(entry.kind === "rigged-character" ? { poseId: poseId ?? "relaxed-stand" } : {}),
-      ...(licenseName === "paid-api-commercial" ? { label: entry.labelKo } : {}),
+      ...(entry.kind === "rigged-character" ? { poseId: poseId ?? "relaxed-stand" }
+        : entry.kind === "vrm-character" && poseId ? { poseId } : {}),
+      ...(licenseName === "paid-api-commercial" || (entry.kind === "vrm-character" && poseId) ? { label: entry.labelKo } : {}),
     };
   });
   const imported = await host.importMarketplaceModelFiles(files, {

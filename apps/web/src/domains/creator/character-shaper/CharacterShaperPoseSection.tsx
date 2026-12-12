@@ -1,23 +1,12 @@
-/**
- * Character Shaper — 포즈 다듬기 + 0..100 모션 프레임 스크러버 + 2인/군상 상호작용 씬 스테이징.
- */
-import { ArrowLeftRight, Check, RotateCcw, Users } from "lucide-react";
-import { useState } from "react";
+/** 원고에 기록할 포즈를 다듬고 새 장면에 함께 설 상대역을 고른다. */
+import { Check, RotateCcw } from "lucide-react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import { CharacterPrecisionRange } from "./CharacterPrecisionRange";
 import { CharacterPoseIntensityControl } from "./CharacterPoseIntensityControl";
 import { computeCharacterBodyMetrics } from "./character-camera-optics-metrics";
-import {
-  applyDuoPosePackToPrimaryHost,
-  CHARACTER_SHAPER_DUO_POSE_PACKS,
-  createDefaultDuoSceneState,
-  DUO_PARTNER_MODEL_OPTIONS,
-  getDuoPosePackById,
-  resolveDuoSceneActors,
-  type CharacterShaperDuoSceneState,
-} from "./character-shaper-duo-scene";
+import { CharacterCastSetup } from "./CharacterCastSetup";
 import { InspectorSection as Section } from "./CharacterShaperInspectorParts";
 
 import type { CharacterShaperInspectorProps } from "./character-shaper-ui-contract";
@@ -36,14 +25,10 @@ export function CharacterShaperPoseSection({
   binding,
   locked,
 }: Pick<CharacterShaperInspectorProps, "h" | "binding"> & { readonly locked: boolean }) {
-  const [duoState, setDuoState] = useState<CharacterShaperDuoSceneState>(() => createDefaultDuoSceneState());
-
   const bt = useBilingual("CharacterPoseIntensity");
   const turnLabel = bt("몸 방향", "Body rotation");
   const bodyRotation = typeof h.bodyRotation === "number" ? h.bodyRotation : 0;
   const degrees = Math.round(Math.atan2(Math.sin(bodyRotation), Math.cos(bodyRotation)) * 180 / Math.PI);
-  const activePack = getDuoPosePackById(duoState.activePackId);
-  const resolvedActors = resolveDuoSceneActors(duoState);
   const bodyMetrics = computeCharacterBodyMetrics(
     (h.avatarForgeState as { readonly proportions?: Parameters<typeof computeCharacterBodyMetrics>[0] } | null | undefined)?.proportions,
   );
@@ -67,13 +52,6 @@ export function CharacterShaperPoseSection({
       });
     }
     if (typeof h.invalidateViewport === "function") h.invalidateViewport();
-  };
-
-  const commitDuoState = (next: CharacterShaperDuoSceneState, applyToHost = true) => {
-    setDuoState(next);
-    if (next.enabled && applyToHost) {
-      applyDuoPosePackToPrimaryHost(h, next);
-    }
   };
 
   return (
@@ -178,122 +156,7 @@ export function CharacterShaperPoseSection({
         </button>
       </Section>
 
-      <Section
-        title="2인·군상 상호작용 씬 (상황별 포즈 팩)"
-        hint="로맨스, 액션, 학원, 오피스 2인 대치와 3인 히어로 구도를 한 번에 배치해요."
-        collapsible
-        defaultOpen={false}
-      >
-        <div
-          data-testid="shaper-duo-scene-panel"
-          className="space-y-2.5 rounded-xl border border-line/70 bg-card/70 p-2.5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={duoState.enabled}
-              disabled={locked}
-              onClick={() => commitDuoState({ ...duoState, enabled: !duoState.enabled })}
-              className={cn(
-                "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors disabled:opacity-45",
-                STUDIO_FOCUS_RING,
-                duoState.enabled
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-panel text-fg-2 hover:bg-raised",
-              )}
-            >
-              <Users size={14} aria-hidden />
-              {duoState.enabled ? `멀티 씬 활성 (${resolvedActors.length}인)` : "2인 상호작용 씬 켜기"}
-            </button>
-            <button
-              type="button"
-              disabled={locked || !duoState.enabled}
-              aria-label="주연·상대역 좌우 교체"
-              onClick={() => commitDuoState({ ...duoState, swapped: !duoState.swapped })}
-              className={cn(ROW_BUTTON, "shrink-0 px-2.5")}
-            >
-              <ArrowLeftRight size={14} aria-hidden />
-            </button>
-          </div>
-
-          <div role="group" aria-label="2인 상황 포즈 팩" className="grid grid-cols-2 gap-1.5">
-            {CHARACTER_SHAPER_DUO_POSE_PACKS.map((pack) => {
-              const selected = pack.id === duoState.activePackId;
-              return (
-                <button
-                  key={pack.id}
-                  type="button"
-                  aria-pressed={selected}
-                  disabled={locked}
-                  onClick={() =>
-                    commitDuoState({
-                      ...duoState,
-                      enabled: true,
-                      activePackId: pack.id,
-                      spacingMeters: pack.defaultSpacingMeters,
-                      actorCount: pack.actors.length >= 3 ? 3 : 2,
-                      partnerModelId: pack.actors[1]?.modelId ?? duoState.partnerModelId,
-                    })
-                  }
-                  className={cn(
-                    "flex min-h-11 flex-col items-start justify-center rounded-lg border px-2 py-1.5 text-left transition-colors disabled:opacity-45",
-                    STUDIO_FOCUS_RING,
-                    selected
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-line bg-panel text-fg-2 hover:bg-raised",
-                  )}
-                >
-                  <span className="truncate text-xs font-semibold">{pack.labelKo}</span>
-                  <span className="text-xs text-fg-3">{pack.actors.length}인 · {pack.genre}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <label className="flex flex-col gap-1 text-xs font-medium text-fg-2">
-            <span>상대역 모델</span>
-            <select
-              aria-label="상대역 캐릭터 모델"
-              value={duoState.partnerModelId}
-              disabled={locked}
-              onChange={(event) => commitDuoState({ ...duoState, partnerModelId: event.currentTarget.value }, false)}
-              className={cn("min-h-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg", STUDIO_FOCUS_RING)}
-            >
-              {DUO_PARTNER_MODEL_OPTIONS.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.labelKo}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex items-center gap-2 text-xs font-medium text-fg-2">
-            <span className="w-16 shrink-0">인물 간격</span>
-            <input
-              type="range"
-              aria-label="2인 인물 간격"
-              min={0.35}
-              max={2.0}
-              step={0.05}
-              value={duoState.spacingMeters}
-              disabled={locked}
-              onChange={(event) =>
-                commitDuoState({ ...duoState, spacingMeters: Number(event.currentTarget.value) }, false)
-              }
-              className="h-11 min-w-0 flex-1 accent-accent"
-            />
-            <span className="w-12 text-right font-mono text-xs tabular-nums text-fg-3">
-              {duoState.spacingMeters.toFixed(2)}m
-            </span>
-          </label>
-
-          <p role="status" className="text-xs text-fg-3">
-            {activePack.summaryKo} · 배치:{" "}
-            {resolvedActors.map((actor) => `${actor.labelKo}(${actor.position[0]}m)`).join(" / ")}
-          </p>
-        </div>
-      </Section>
+      <CharacterCastSetup h={h} binding={binding} locked={locked} />
     </>
   );
 }

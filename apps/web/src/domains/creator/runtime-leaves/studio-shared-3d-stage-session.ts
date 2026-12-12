@@ -31,6 +31,7 @@ export function createStudioShared3dSceneSessionForStage(
   elements: readonly StudioShared3dStageElementSource[],
   bundleId: string | null | undefined,
   enteringElementId?: string,
+  cast?: StudioShared3dSceneSession["enteringCast"],
 ): StudioShared3dSceneSession {
   const stage = findStudioShared3dStageEntryByBundleId(value, bundleId);
   const resolve = (id: string) => {
@@ -57,14 +58,17 @@ export function createStudioShared3dSceneSessionForStage(
   if (alreadyLinked) return Object.freeze({ ...current, enteringElementId });
   const added = resolve(enteringElementId);
   if (!added || current.characters.length !== (stage?.characters.length ?? 0)) return current;
+  // 기존 배경을 바꾸거나 잠긴 인물을 이동하는 요청은 여기서 받지 않는다.
+  const enteringCast = !stage && !bundleId && !added.locked && !added.compatibility.previewOmissions.length
+    ? cast : undefined;
   const updated = createStudioShared3dSceneSession([...inputs, {
     elementId: added.elementId,
     label: added.label,
     locked: added.locked,
     scene: added.scene,
-    stageTransform: availablePlacement(added, current.characters),
+    stageTransform: enteringCast?.lead ?? availablePlacement(added, current.characters),
     stageId: stage?.id,
   }]);
   return updated.omittedCharacterCount || updated.characters.length !== inputs.length + 1
-    ? current : Object.freeze({ ...updated, enteringElementId });
+    ? current : Object.freeze({ ...updated, enteringElementId, ...(enteringCast ? { enteringCast } : cast && !stage && !bundleId ? { castBlocked: true } : {}) });
 }

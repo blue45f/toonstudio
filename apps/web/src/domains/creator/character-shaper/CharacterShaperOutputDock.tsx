@@ -455,14 +455,16 @@ export function CharacterShaperOutputDock({
         "선택한 캐릭터를 현재 페이지에 저장하고 3D 배경에서 위치를 조절해요.",
         "Save the selected character on this page and position them in the 3D background.",
       );
+  const ensembleCount = h.castSetup?.state.enabled ? h.castSetup.state.actorCount : 0;
+  const ensembleLabel = bt(`${ensembleCount}인 새 장면 만들기`, `Create a scene with ${ensembleCount} characters`);
   const bg3dButton = typeof placeInBackground === "function" ? (
     <button
       type="button"
       disabled={placementBlocked}
       aria-busy={placing}
       data-character-dock-action="place-bg3d"
-      aria-label={bt("3D 배경에 배치", "Place in 3D background")}
-      title={placementTitle}
+      aria-label={ensembleCount ? ensembleLabel : bt("3D 배경에 배치", "Place in 3D background")}
+      title={ensembleCount && !placementBlocked ? ensembleLabel : placementTitle}
       aria-haspopup={destinations.length ? "dialog" : undefined}
       onClick={(event) => {
         if (hasStagePicker) openStagePicker(event.currentTarget);
@@ -471,7 +473,9 @@ export function CharacterShaperOutputDock({
       className={cn(compact ? ICON_BUTTON : BUTTON, ACTIVE_BUTTON)}
     >
       <Box size={16} aria-hidden />
-      <span>{compact ? bt("배경", "Scene") : bt("3D 배경에 배치", "Place in 3D background")}</span>
+      <span>{ensembleCount
+        ? compact ? bt(`${ensembleCount}인`, `×${ensembleCount}`) : ensembleLabel
+        : compact ? bt("배경", "Scene") : bt("3D 배경에 배치", "Place in 3D background")}</span>
     </button>
   ) : null;
 

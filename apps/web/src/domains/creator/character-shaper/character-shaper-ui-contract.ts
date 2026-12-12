@@ -1,3 +1,4 @@
+import type { CharacterShaperDuoSceneState } from "./character-shaper-duo-scene";
 import type { CharacterEyeHighlightLookV3 } from "../contracts/character-document-v3/character-eye-highlight";
 import type { CharacterGarmentLookV3 } from "../contracts/character-document-v3/character-garment-look";
 import type { CharacterSurfaceInkDocument } from "../contracts/character-document-v3/character-surface-ink";
@@ -240,6 +241,10 @@ export type CharacterShaperOutputTarget = "canvas" | "file";
 
 /** 편집 중인 원고가 선택한 모델과 장면을 함께 저장할 수 있을 때만 배치 기능을 연결한다. */
 type CharacterOutputHost = StudioVrmPoserHost & {
+  readonly castSetup?: {
+    readonly state: CharacterShaperDuoSceneState;
+    readonly update: (state: CharacterShaperDuoSceneState) => void;
+  };
   readonly stageDestinations?: readonly { readonly id: string; readonly label: string }[];
   readonly handlePlaceInBackground?: (destination?: string) => boolean | void | Promise<boolean | void>;
 };
@@ -306,7 +311,7 @@ export interface CharacterSlotCardProps {
 }
 
 export interface CharacterShaperInspectorProps {
-  readonly h: StudioVrmPoserHost;
+  readonly h: CharacterOutputHost;
   readonly binding: CharacterShaperBinding;
   readonly slot: CharacterSlotKind;
   readonly hoveredEntryId: string | null;

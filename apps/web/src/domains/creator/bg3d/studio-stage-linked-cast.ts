@@ -1,6 +1,11 @@
+import type { StudioCharacterStageCast } from "../studio-character-stage-cast";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 
 interface StartState {
+  readonly liveSharedSceneSession?: {
+    readonly enteringElementId?: string;
+    readonly enteringCast?: StudioCharacterStageCast;
+  };
   readonly operation?: "insert" | "update";
   readonly sharedCharacters?: StudioStageSpawnerHostLike["sharedCharacters"];
   readonly sharedCharacterCaptureElementIds?: readonly string[];
@@ -24,6 +29,10 @@ export function canFrameIncomingCast(h: StartState): boolean {
   if (!actors?.length) return !linked?.length;
   if (!startsWithLinkedCast(h) || actors.length !== 1 || linked?.length !== 1) return false;
   const actor = actors[0];
+  const lead = h.liveSharedSceneSession?.enteringCast?.lead;
+  if (lead) return actor.elementId === linked[0] && actor.elementId === h.liveSharedSceneSession?.enteringElementId
+    && actor.stageTransform.rotationY === lead.rotationY
+    && actor.stageTransform.position.every((coordinate, i) => coordinate === lead.position[i]);
   return actor.elementId === linked[0] && actor.stageTransform.position.every(coordinate => Math.abs(coordinate) < 0.001)
     && Math.abs(actor.stageTransform.rotationY) < 0.001;
 }
