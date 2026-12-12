@@ -26,6 +26,7 @@ import "./styles/atelier-motion.css";
 import "./styles/ink-motion.css";
 import "./styles/atelier-depth-stages.css";
 import "./styles/spectrum-editorial-theme.css";
+import "./styles/folio.css";
 import "./styles/responsive-device-harmony.css";
 
 ensureBrowserPolyfills();

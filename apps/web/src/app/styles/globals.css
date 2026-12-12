@@ -59,28 +59,28 @@
 @source not "../../../../../test-results";
 
 /* 스튜디오 전용 규칙은 `studio-route.css`가 정본이며 스튜디오 라우트 청크에서만 로드된다(docs/perf/bundle-gate.md). */
-/* 툰스튜디오 — 활자와 스펙트럼 (Type & Spectrum): 따뜻한 잉크-블랙 위의 에디토리얼 다크 OKLCH 토큰 */
+/* 툰스튜디오 — 활자와 스펙트럼 (Type & Spectrum): 잉크와 종이의 기본 색상 */
 
 @theme {
-  /* 중립 — 따뜻한 잉크(hue ~70), #000/#fff 금지 */
-  --color-canvas: oklch(0.155 0.008 70);
+  /* 기본 테마를 읽기 전의 잉크색 바탕 */
+  --color-canvas: oklch(0.172 0.015 260);
   /* 뷰어 — 테마와 무관하게 항상 어두운 남색인 읽기 캔버스(별빛 테마 캔버스보다 한 단계 어둡게) */
   --color-reader-canvas: oklch(0.095 0.018 265);
   --color-reader-panel: oklch(0.14 0.02 265);
-  --color-panel: oklch(0.185 0.009 68);
-  --color-card: oklch(0.208 0.01 66);
-  --color-raised: oklch(0.247 0.011 64);
-  --color-line: oklch(0.305 0.012 64);
-  --color-line-strong: oklch(0.53 0.013 64); /* design-themes dark·unified 계약과 동일 값 — 정적 폴백 경계 3:1 (was 0.42) */
-  --color-fg: oklch(0.95 0.01 85);
-  --color-fg-2: oklch(0.745 0.012 78); /* 실측 8.6:1(canvas)·7.1:1(raised) — AA 여유 */
-  --color-fg-3: oklch(0.655 0.012 76); /* 실측(0.64) 4.8:1(raised)로 AA 통과지만 마진이 얇아 0.655로 상향(≈5.1:1) */
+  --color-panel: oklch(0.199 0.016 260);
+  --color-card: oklch(0.220 0.017 260);
+  --color-raised: oklch(0.247 0.018 260);
+  --color-line: oklch(0.347 0.018 260);
+  --color-line-strong: oklch(0.561 0.017 260);
+  --color-fg: oklch(0.969 0.006 86);
+  --color-fg-2: oklch(0.811 0.014 253);
+  --color-fg-3: oklch(0.712 0.021 253);
 
-  /* 악센트 — persimmon(감/주홍). 라이브·액티브·프라이머리 전용 */
-  --color-accent: oklch(0.72 0.185 42);
-  --color-accent-2: oklch(0.66 0.2 38);
-  --color-accent-soft: oklch(0.72 0.185 42 / 0.14);
-  --color-on-accent: oklch(0.2 0.02 60);
+  /* 실행 버튼과 현재 위치를 표시하는 파랑 */
+  --color-accent: oklch(0.805 0.108 262);
+  --color-accent-2: oklch(0.869 0.072 254);
+  --color-accent-soft: oklch(0.805 0.108 262 / 0.15);
+  --color-on-accent: oklch(0.17 0.024 262);
 
   /* 보조·시맨틱 */
   --color-cool: oklch(0.8 0.11 232);
@@ -168,19 +168,19 @@
 /* ── 주간(light) 테마 — 따뜻한 Alabaster(#FAF8F3) -> Linen(#F3F0E8) -> White(#FFFFFF) 종이 위 잉크. ── */
 :root[data-theme="light"] {
   color-scheme: light;
-  --color-canvas: oklch(0.979 0.007 88);
-  --color-panel: oklch(0.994 0.004 86);
-  --color-card: oklch(0.999 0.002 85);
-  --color-raised: oklch(0.953 0.011 85);
-  --color-line: oklch(0.878 0.013 82);
-  --color-line-strong: oklch(0.62 0.014 78); /* design-themes light·unified 계약과 동일 값 — 정적 폴백 경계 3:1 (was 0.78, raised 1.71:1) */
-  --color-fg: oklch(0.245 0.02 60);
-  --color-fg-2: oklch(0.395 0.018 66); /* 종이 표면 대비 AA 여유 */
-  --color-fg-3: oklch(0.47 0.016 70); /* 작은 라벨·캡션도 warm-white card 위 >= 5.5:1 */
-  --color-accent: oklch(0.5 0.2 41); /* 밝은 배경 위 강조 텍스트(타이틀·링크)와 흰글자 버튼 양쪽 WCAG AA(≈4.5:1) 위해 진하게 */
-  --color-accent-2: oklch(0.47 0.2 36);
-  --color-accent-soft: oklch(0.62 0.2 40 / 0.12);
-  --color-on-accent: oklch(0.99 0.01 85);
+  --color-canvas: oklch(0.982 0.006 88);
+  --color-panel: oklch(0.996 0.003 88);
+  --color-card: oklch(0.999 0.001 88);
+  --color-raised: oklch(0.953 0.007 88);
+  --color-line: oklch(0.859 0.009 88);
+  --color-line-strong: oklch(0.585 0.012 256);
+  --color-fg: oklch(0.208 0.023 261);
+  --color-fg-2: oklch(0.391 0.024 260);
+  --color-fg-3: oklch(0.462 0.019 260);
+  --color-accent: oklch(0.467 0.213 263);
+  --color-accent-2: oklch(0.394 0.179 262);
+  --color-accent-soft: oklch(0.467 0.213 263 / 0.09);
+  --color-on-accent: oklch(1 0 0);
   --color-cool: oklch(0.45 0.13 232); /* design-themes light와 동일 값 — 시맨틱 텍스트·틴트 4.5:1 (was 0.52) */
   --color-good: oklch(0.445 0.15 150); /* design-themes light와 동일 값 (was 0.5) */
   --color-warn: oklch(0.46 0.15 80); /* design-themes light와 동일 값 (was 0.5) */

@@ -5,7 +5,7 @@
   var lightThemes = ["aurora", "blossom", "light", "sepia"];
   var chrome = {
     aurora: "#eff7fe", blossom: "#fef3f2", starlight: "#070a14",
-    dark: "#100d0b", light: "#f7f5ef", graphite: "#202020",
+    dark: "#0c1016", light: "#fbf9f5", graphite: "#202020",
     midnight: "#101724", sepia: "#eee5d4", contrast: "#050505",
   };
   var state = {};
