@@ -12,7 +12,9 @@ import {
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
+import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { copyText } from "@/shared/lib/copy-text";
+import { useSaveData } from "@/shared/lib/use-save-data";
 
 import { useIntegrationCopy } from "./integration-center-i18n";
 
@@ -118,7 +120,11 @@ function Allowance({ task }: { task: Scene["id"] }) {
 
 export function IntegrationArtistGuide({ status }: { status: ReactNode }) {
   const text = useIntegrationCopy();
-  const [scene, selectScene] = useState<Scene>(scenes[0]);
+  const saveData = useSaveData();
+  const { activeScreen, navigateScreen } = useTaskScreen({
+    ids: scenes.map(({ id }) => id), defaultScreen: "backdrop", param: "scene",
+  });
+  const scene = scenes.find(({ id }) => id === activeScreen) ?? scenes[0];
   const studio = scene.id === "board";
   const prompt = text(scene.prompt);
   const art = "/brand/ink-tide/" + scene.art;
@@ -133,7 +139,7 @@ export function IntegrationArtistGuide({ status }: { status: ReactNode }) {
           <div role="group" aria-label={text("choose")} className="integration-guide-picker">
             {scenes.map((item) => (
               <button type="button" key={item.id} aria-pressed={scene.id === item.id}
-                aria-controls="integration-google-scene" onClick={() => selectScene(item)}>
+                aria-controls="integration-google-scene" onClick={() => { if (scene.id !== item.id) navigateScreen(item.id); }}>
                 <item.icon size={18} aria-hidden />
                 <span>{text(item.id)}<small>{item.service.replace(/^Google /u, "")}</small></span>
               </button>
@@ -141,9 +147,12 @@ export function IntegrationArtistGuide({ status }: { status: ReactNode }) {
           </div>
         </div>
         <div className="integration-guide-scene" id="integration-google-scene">
-          <img src={art + "-small.jpg"} srcSet={art + "-small.jpg 768w, " + art + ".jpg 1536w"}
-            sizes="(min-width: 82rem) 34rem, (min-width: 54rem) 44vw, 94vw"
-            width={768} height={512} alt={text(scene.alt)} decoding="async" />
+          <picture>
+            <source media="(max-width: 480px)" srcSet={art + "-small.jpg"} />
+            <img src={art + "-small.jpg"} srcSet={saveData ? undefined : art + "-small.jpg 768w, " + art + ".jpg 1536w"}
+              sizes="(min-width: 82rem) 34rem, (min-width: 54rem) 44vw, 94vw"
+              width={768} height={512} alt={text(scene.alt)} decoding="async" />
+          </picture>
           <div className="integration-guide-action">
             <div aria-live="polite" aria-atomic="true">
               <strong>{scene.service}</strong>

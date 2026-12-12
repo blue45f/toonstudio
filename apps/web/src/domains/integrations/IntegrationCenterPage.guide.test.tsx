@@ -101,6 +101,31 @@ describe("작가용 Google 웹 안내", () => {
     expect(api.runtimeConnectors).not.toHaveBeenCalled();
   });
 
+  it("저장한 콘티 주소로 돌아오면 선택과 검색 조건을 복원하고 외부 링크에는 전달하지 않는다", () => {
+    openPage("?view=guide&scene=board&q=clouds");
+    expect(screen.getByRole("button", { name: /^콘티/u }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("link", { name: /^AI Studio 열기/u }).getAttribute("href")).toBe("https://aistudio.google.com/");
+    fireEvent.click(screen.getByRole("button", { name: /^영상/u }));
+    const params = new URLSearchParams(screen.getByTestId("current-view").textContent ?? "");
+    expect(params.getAll("scene")).toEqual(["motion"]);
+    expect(params.get("q")).toBe("clouds");
+    expect(params.get("view")).toBe("guide");
+    fireEvent.click(screen.getByRole("button", { name: /^배경/u }));
+    expect(screen.getByTestId("current-view").textContent).not.toContain("scene=");
+    expect(screen.getByRole("link", { name: /^Flow 열기/u }).getAttribute("href")).toBe("https://labs.google/fx/tools/flow");
+    expect(api.catalog).not.toHaveBeenCalled();
+  });
+
+  it("알 수 없는 주소는 배경 예시를 열고 데이터 절약 중에는 작은 원화만 쓴다", () => {
+    vi.stubGlobal("navigator", { connection: { saveData: true } });
+    openPage("?view=guide&scene=unknown");
+    expect(screen.getByRole("button", { name: /^배경/u }).getAttribute("aria-pressed")).toBe("true");
+    const picture = screen.getByRole("img");
+    expect(picture.getAttribute("src")).toBe("/brand/ink-tide/sunset-small.jpg");
+    expect(picture.hasAttribute("srcset")).toBe(false);
+    expect(api.executeRuntime).not.toHaveBeenCalled();
+  });
+
   it("선택한 공개 예시만 복사하고 실패하면 수동 복사 방법을 제시한다", async () => {
     clipboard.mockResolvedValueOnce(false);
     openPage("?view=guide&q=local-draft");

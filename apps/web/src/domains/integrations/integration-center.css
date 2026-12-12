@@ -128,8 +128,11 @@
   column-gap: clamp(1.75rem, 5vw, 4.75rem);
   align-items: start;
 }
-.integration-guide-scene > img {
+.integration-guide-scene > picture {
   grid-area: art;
+  min-width: 0;
+}
+.integration-guide-scene img {
   display: block;
   width: 100%;
   height: auto;

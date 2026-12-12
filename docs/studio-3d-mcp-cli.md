@@ -4,6 +4,14 @@
 
 상태는 `current`이며 공식 문서 확인일은 2026-12-12이다. 이 절은 저장소에 설정한 도구와 실행 범위를 설명한다. 개인 계정의 연결과 잔액은 실행하는 환경에서 확인해야 한다.
 
+툰스튜디오 설정의 **서비스 연결 → 연결 안내**에서 예시를 선택하면 아래 세 경로로 다시 열 수 있다. 장면을 바꿔도 원고나 계정 정보를 Google로 전송하지 않는다. 외부 서비스에서 로그인할 때는 새 탭에서 주소를 확인한다.
+
+| 작업 | 안내 주소 | 확인할 내용 |
+| --- | --- | --- |
+| 배경 그림 | `/settings/integrations?view=guide` | Flow의 모델별 이미지 한도와 해상도 |
+| 콘티 | `/settings/integrations?view=guide&scene=board` | AI Studio 계정에서 선택한 웹 구독 한도와 API 요금 |
+| 영상 | `/settings/integrations?view=guide&scene=motion` | Flow 프로필의 크레딧과 영상 설정에 표시되는 차감량 |
+
 ### Codex 프로젝트 설정
 
 Codex가 [신뢰한 프로젝트](https://developers.openai.com/codex/mcp)의 [설정](../.codex/config.toml)을 읽으면 기존 OpenWiki와 함께 다음 서버가 등록된다. 생성, 파일 전송, 다운로드는 이 세 서버에서 허용하지 않는다. 별도 사용자 설정이나 예전 `toonstudio mcp --print-config` 템플릿의 권한은 이 설정과 독립적이다. 같은 제공자의 전체 도구를 중복 등록하지 않는다.

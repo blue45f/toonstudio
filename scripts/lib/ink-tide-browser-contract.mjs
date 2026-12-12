@@ -55,7 +55,6 @@ async function measure(page, section, output, label, controls) {
   }
 }
 
-/** 로컬 빌드의 초기 요청만 관찰한다. 사용자 주소·검색어는 수집하지 않는다. */
 /** 첫 화면에서 실제로 받은 큰 파일만 빌드 목록에서 역추적한다. 외부 주소나 본문은 수집하지 않는다. */
 function firstPageImports(manifest, scripts, largest) {
   const files = new Set(scripts);
@@ -287,6 +286,17 @@ export async function assertFolioJourney({ browser, origin, output, check, width
         await expect(guide.locator(".integration-guide-scene img")).toHaveAttribute("src", `/brand/ink-tide/${name}-small.jpg`);
       }
       await measure(page, guide, output, `guide-${width}`, ".integration-guide-picker button");
+      await expect(page).toHaveURL((url) => url.searchParams.get("scene") === "motion");
+      await page.goBack({ waitUntil: "domcontentloaded" });
+      await expect(picker.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await expect(guide.locator(".integration-guide-primary")).toHaveAttribute("href", "https://aistudio.google.com/");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(picker.nth(1)).toHaveAttribute("aria-pressed", "true", { timeout: 25000 });
+      const board = guide.locator(".integration-guide-scene img");
+      await expect.poll(() => board.evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
+      if (width <= 480) {
+        assert.equal(await board.evaluate((image) => new URL(image.currentSrc).pathname), "/brand/ink-tide/storyboard-small.jpg");
+      }
     });
     let projectPath = "";
     let manuscriptPath = "";
