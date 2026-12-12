@@ -225,10 +225,21 @@ export function detachToTightArrayBuffer(
   return tightCopy.buffer;
 }
 
-function toUint8View(source: BufferSource): Uint8Array {
-  if (source instanceof Uint8Array) return source;
+function toUint8View(source: BufferSource): Uint8Array<ArrayBuffer> {
+  if (source instanceof Uint8Array && source.buffer instanceof ArrayBuffer) {
+    return source as Uint8Array<ArrayBuffer>;
+  }
   if (source instanceof ArrayBuffer) return new Uint8Array(source);
-  return new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
+  if (ArrayBuffer.isView(source) && source.buffer instanceof ArrayBuffer) {
+    return new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
+  }
+  const view =
+    source instanceof Uint8Array
+      ? source
+      : new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
+  const copy = new Uint8Array(view.byteLength);
+  copy.set(view);
+  return copy;
 }
 
 async function instantiateDualTargetModule(
@@ -239,19 +250,21 @@ async function instantiateDualTargetModule(
     const bytes = toUint8View(sources.wasm64Bytes);
     const inspection = inspectWasmBinaryMemory64Flag(bytes);
     if (inspection.isMemory64 || !sources.wasm32Bytes) {
-      const instantiated = await WebAssembly.instantiate(bytes, {});
-      const instance = "instance" in instantiated ? instantiated.instance : instantiated;
+      const compiled = await WebAssembly.compile(bytes);
+      const instance = await WebAssembly.instantiate(compiled, {});
       return instance.exports;
     }
   }
   if (sources.wasm32Bytes) {
     const bytes = toUint8View(sources.wasm32Bytes);
-    const instantiated = await WebAssembly.instantiate(bytes, {});
-    const instance = "instance" in instantiated ? instantiated.instance : instantiated;
+    const compiled = await WebAssembly.compile(bytes);
+    const instance = await WebAssembly.instantiate(compiled, {});
     return instance.exports;
   }
   throw new Error(`${label}: 실행 가능한 WASM64/WASM32 바이너리가 없습니다.`);
 }
+
+const ZERO_BIGINT = BigInt(0);
 
 class DualAbiLinearMemory {
   readonly pointerBits: WasmPointerBits;
@@ -266,7 +279,7 @@ class DualAbiLinearMemory {
   }
 
   nullPointer(): WasmRawPointer {
-    return this.pointerBits === 64 ? 0n : 0;
+    return this.pointerBits === 64 ? ZERO_BIGINT : 0;
   }
 
   withBuffers<TResult>(
@@ -285,7 +298,7 @@ class DualAbiLinearMemory {
         const ptr = this.allocFn(sizeArg);
         const isNull =
           this.pointerBits === 64
-            ? typeof ptr !== "bigint" || ptr <= 0n
+            ? typeof ptr !== "bigint" || ptr <= ZERO_BIGINT
             : typeof ptr !== "number" || (ptr >>> 0) === 0;
         if (isNull) {
           throw new Error(`WASM 선형 메모리 할당 실패 (${allocBytes} bytes)`);
