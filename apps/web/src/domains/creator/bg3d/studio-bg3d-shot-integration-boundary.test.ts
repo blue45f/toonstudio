@@ -82,13 +82,22 @@ describe("Studio BG3D shot UI integration boundary", () => {
   });
 
   it("captures the current canonical runtime view as one undoable command", () => {
-    const handler = functionSlice("captureCurrentShot", "applySavedShot");
+    const section = functionSlice("captureCurrentShot", "applySavedShot");
+    const split = section.indexOf("h.saveDialogueSequence = ");
+    expect(split).toBeGreaterThan(0);
+    const handler = section.slice(0, split);
+    const dialogue = section.slice(split);
 
     expect(handler).toContain("readCurrentCanonicalSceneForShot()");
     expect(handler).toContain("captureStudioBg3dShot(currentDocument");
     expect(handler.match(/commitImmediateHistoryTransition/gu)).toHaveLength(1);
     expect(handler).toContain("setSceneBaseDocument(captured)");
     expect(source).toContain("onClick={captureCurrentShot}");
+    expect(dialogue.match(/commitImmediateHistoryTransition/gu)).toHaveLength(1);
+    expectInOrder(dialogue, [
+      "readCurrentCanonicalSceneForShot()", "appendStageDialogueSequence(before, sequence)",
+      "commitImmediateHistoryTransition", "preserveBeforeCamera: true", "setSceneBaseDocument(after)",
+    ]);
   });
 
   it("reads a complete canonical camera, including projection, zoom, and active lens shift", () => {

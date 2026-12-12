@@ -77,6 +77,19 @@ describe("실제 카메라 이동 이력", () => {
     expect(apply).toHaveBeenCalledWith(perspective);
   });
 
+  it("복원 중 위치나 시선 좌표가 불완전한 프레임은 기존 구도를 덮지 않는다", () => {
+    const history = new StudioBg3dCameraNavigationHistory();
+    const base = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;
+    expect(history.record(base)).toBe(true);
+    for (const partial of [{ position: undefined }, { target: [0] }, { up: null }, { lensShift: [0] }]) {
+      const incomplete = Object.assign({ ...base }, partial);
+      expect(history.record(incomplete)).toBe(false);
+      expect(history.acknowledge(0, incomplete)).toBe(false);
+    }
+    expect(history.current).toEqual(base);
+    expect(history.count).toBe(1);
+  });
+
   it("최대 64개를 유지하고 이전 위치에서 새 이동을 만들면 앞으로 이력을 교체한다", () => {
     const history = new StudioBg3dCameraNavigationHistory(), base = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;
     for (let i = 0; i < 80; i++) history.record({ ...base, position: [i + 2, 5, 10] });

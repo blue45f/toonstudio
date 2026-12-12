@@ -285,7 +285,19 @@ describe("Studio BG3D model placement and persistent deletion integration", () =
     expect(undoRedo.match(/applyOrDeferStudioBg3dHistoryCamera\(/gu)).toHaveLength(1);
     expect(undoRedo.match(/pendingInitialCameraRef/gu)).toHaveLength(1);
     expect(undoRedo.match(/snap\.document\.camera/gu)).toHaveLength(1);
-    expect(undoRedo.match(/replaceCanonicalDocumentState\(/gu)).toHaveLength(1);
+    // 배역 위치만 바뀌면 모델만 갱신하고 먼저 종료한다. 각 경로는 원본을 한 번만 교체한다.
+    const boundary = undoRedo.indexOf("const grade = ensureStudio3dGradeHistory(");
+    expect(boundary).toBeGreaterThan(0);
+    const placement = undoRedo.slice(0, boundary);
+    const scene = undoRedo.slice(boundary);
+    expect(placement.match(/replaceCanonicalDocumentState\(/gu)).toHaveLength(1);
+    expectInOrder(placement, [
+      "h.restoreSharedCharacterPlacement(placement, direction)", "if (reason)",
+      "replaceCanonicalDocumentState({ customModels: next })", "stepStudioBg3dCommandHistory(", "return;",
+    ]);
+    expect(placement).not.toContain("applyOrDeferStudioBg3dHistoryCamera(");
+    expect(scene.match(/replaceCanonicalDocumentState\(/gu)).toHaveLength(1);
+    expectInOrder(scene, ["stepUnifiedStudio3dHistory(", "replaceCanonicalDocumentState(", "applyOrDeferStudioBg3dHistoryCamera("]);
   });
   it("publishes the complete canonical revision before any React setter", () => {
     const canonical = readFileSync(new URL("./useStudioBg3dCanonicalDocumentState.ts", import.meta.url), "utf8");
