@@ -6,7 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguagePicker } from "./LanguagePicker";
 
 import { NORMALIZED_LOCALE_OPTIONS, useI18n } from "@/shared/lib/i18n";
-import { getAppI18nCompletenessRatio } from "@/shared/lib/i18n-locale-metrics";
+import {
+  APP_I18N_COMPLETENESS_IN_PROGRESS_THRESHOLD,
+  APP_I18N_LOCALE_TRANSLATED_RATIO,
+} from "@/shared/lib/i18n-locale-catalog";
 
 beforeEach(() => {
   useI18n.getState().setLang("ko");
@@ -91,24 +94,24 @@ describe("LanguagePicker", () => {
       if (!option) throw new Error(`${code} 언어 선택지가 없습니다.`);
       return option;
     };
-    // 새 원문이 추가되면 이미 배포된 언어의 완성도도 달라진다. 실제 사전을 기준으로 90% 경계를 확인한다.
     fireEvent.change(screen.getByRole("searchbox", { name: "언어 검색" }), {
       target: { value: "Afrikaans" },
     });
     expect(choices.getAllByRole("option").length).toBeGreaterThan(1);
     const afrikaans = localeOption("af");
-    const coverage = getAppI18nCompletenessRatio("af");
-    expect(coverage).toBeGreaterThan(0);
-    expect(afrikaans.textContent?.includes("번역 진행 중")).toBe(coverage < 0.9);
-    expect(afrikaans.querySelector("progress")?.value).toBe(coverage < 0.9 ? Math.round(coverage * 100) : undefined);
-    expect(afrikaans.textContent?.includes(`번역 진행 중 · ${Math.round(coverage * 100)}%`)).toBe(coverage < 0.9);
+    // 새 문구가 추가되면 배포된 언어도 진행 중으로 돌아갈 수 있다.
+    const ratio = APP_I18N_LOCALE_TRANSLATED_RATIO.af;
+    expect(ratio).toBeGreaterThan(0);
+    const badge = ratio < APP_I18N_COMPLETENESS_IN_PROGRESS_THRESHOLD
+      ? `번역 진행 중 · ${Math.round(ratio * 100)}%`
+      : "";
+    expect(afrikaans.textContent).toBe(`Afrikaans${badge}af`);
 
     fireEvent.change(screen.getByRole("searchbox", { name: "언어 검색" }), {
       target: { value: "한국어" },
     });
     const korean = localeOption("ko");
     expect(korean.textContent).not.toContain("번역 진행 중");
-    expect(korean.querySelector("progress")).toBeNull();
 
     // A locale with no published dictionary at all is labelled too, never left unmarked.
     fireEvent.change(screen.getByRole("searchbox", { name: "언어 검색" }), {
@@ -117,7 +120,25 @@ describe("LanguagePicker", () => {
     const klingon = localeOption("tlh");
     expect(klingon.textContent).toContain("번역 진행 중");
     expect(klingon.textContent).toContain("0%");
-    expect(klingon.querySelector("progress")?.value).toBe(0);
+  });
+
+  it("언어별 진행 막대와 함께 표시한 번역률이 일치한다", () => {
+    render(<LanguagePicker value="ko" onChange={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "한국어 / Korean · 언어 선택" }));
+    const choices = within(screen.getByRole("dialog", { name: "언어 선택" }));
+    const search = choices.getByRole("searchbox", { name: "언어 검색" });
+    const progress = (query: string, code: string) => {
+      fireEvent.change(search, { target: { value: query } });
+      const option = choices.getByText(code, { exact: true }).closest('[role="option"]');
+      if (!option) throw new Error(`${code} 언어 선택지가 없습니다.`);
+      return option.querySelector("progress");
+    };
+    const ratio = APP_I18N_LOCALE_TRANSLATED_RATIO.af;
+    expect(progress("Afrikaans", "af")?.value).toBe(
+      ratio < APP_I18N_COMPLETENESS_IN_PROGRESS_THRESHOLD ? Math.round(ratio * 100) : undefined,
+    );
+    expect(progress("한국어", "ko")).toBeNull();
+    expect(progress("tlh", "tlh")?.value).toBe(0);
   });
 
   it("caps broad results and restores the trigger after Escape", () => {
