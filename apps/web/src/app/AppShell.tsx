@@ -18,6 +18,7 @@ import { GuestMigrationBridge } from "@/domains/auth/components/guest-migration-
 import { AuthSessionProvider } from "@/domains/auth/components/session-provider";
 import {
   activeProjectIdFromLocation,
+  supportsActiveProjectBridge,
   writeActiveProjectContext,
 } from "@/domains/creator/studio-shell/active-project-context";
 import { noteDocumentRoute } from "@/domains/creator/public/manuscript-return";
@@ -125,9 +126,10 @@ const SiteConnectionNotice = lazy(() =>
 function CreatorContinuityTracker() {
   const { pathname, search } = useLocation();
   const session = useSession();
-  const owner = session.status === "authenticated" ? session.data.user.id : null;
+  const owner = session.status === "authenticated" ? session.data.user.id || undefined : null;
   useEffect(() => {
-    if (session.ready) noteDocumentRoute(pathname, owner);
+    // 로그인 응답에 계정이 아직 없을 때는 방문자 원고로 기록하지 않는다.
+    if (session.ready && owner !== undefined) noteDocumentRoute(pathname, owner);
   }, [pathname, owner, session.ready]);
   useEffect(() => {
     const binding = resolveCampusLocation(pathname, search);
@@ -344,7 +346,7 @@ export function AppShell({
             publicCreativeRoute ? "atelier" : publicExperience || undefined
           }
         >
-          {publicCreativeRoute && !/^\/create\/*$/iu.test(pathname) ? (
+          {publicCreativeRoute && supportsActiveProjectBridge(pathname) ? (
             <Suspense fallback={null}><ActiveProjectContextBridge /></Suspense>
           ) : null}
           <WorkspaceAccountContext.Provider value={<AuthMenuShell />}>

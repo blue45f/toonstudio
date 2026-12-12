@@ -55,7 +55,12 @@ describe("active project context", () => {
   });
 
   it("limits the bridge to connected ecosystem pages", () => {
-    expect(supportsActiveProjectBridge("/research/assets")).toBe(true);
+    for (const path of ["/", "/create", "/discover", "/about/studio", "/developers", "/settings"]) {
+      expect(supportsActiveProjectBridge(path)).toBe(false);
+    }
+    for (const path of ["/research/assets", "/market", "/learn", "/community", "/collaborate", "/showcase"]) {
+      expect(supportsActiveProjectBridge(path)).toBe(true);
+    }
     expect(supportsActiveProjectBridge("/studio/bg3d")).toBe(false);
   });
 });
