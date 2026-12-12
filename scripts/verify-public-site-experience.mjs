@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 
 import { chromium, expect } from "@playwright/test";
-import { assertFolioJourney } from "./lib/ink-tide-browser-contract.mjs";
+import { assertFolioAccount, assertFolioJourney } from "./lib/ink-tide-browser-contract.mjs";
 import { assertStudioWorkspaceHome } from "./lib/studio-workspace-browser-contract.mjs";
 import { assertHomeIllustratedTour, assertPublicCreatorHome, assertPublicHomeStage, assertPublicHomeTitleClearsSheet } from "./lib/public-home-browser-contract.mjs";
 import { assertPublicMobileNavigation } from "./lib/public-navigation-browser-contract.mjs";
@@ -268,6 +268,7 @@ try {
   });
   for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
     await assertFolioJourney({ browser, origin, output, check, ...viewport });
+    await assertFolioAccount({ browser, origin, output, check, ...viewport });
   }
   await check('optional background chunk failure does not erase the public route', async () => {
     const context = await browser.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block' });

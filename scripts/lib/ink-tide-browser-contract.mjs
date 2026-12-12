@@ -147,3 +147,58 @@ export async function assertFolioJourney({ browser, origin, output, check, width
     await context.close();
   }
 }
+
+/** 로컬 데모에서만 앱의 인증 화면을 확인한다. 외부 계정 연결은 제공하지 않고 폼을 전송하지 않는다. */
+export async function assertFolioAccount({ browser, origin, output, check, width, height }) {
+  const hasTouch = width < 768;
+  const context = await browser.newContext({
+    viewport: { width, height }, locale: "ko-KR", hasTouch, isMobile: hasTouch,
+    reducedMotion: "reduce", serviceWorkers: "block",
+  });
+  await context.addInitScript(() => {
+    localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+  });
+  const page = await context.newPage();
+  await installBetaEventDismissal(page);
+  page.setDefaultTimeout(12000);
+  await page.route("**/auth/providers*", (route) => route.fulfill({ json: {} }));
+  try {
+    await check(`로그인과 가입 전환·닫기·초점 복귀 ${width}`, async () => {
+      await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
+      const trigger = page.locator('button[data-auth-trigger="signed-out"]:visible').first();
+      await expect(trigger).toBeVisible({ timeout: 24000 });
+      if (hasTouch) await trigger.tap();
+      else await trigger.click();
+      const modal = page.locator('[data-auth-modal="true"]');
+      const login = modal.getByRole("tab", { name: "로그인" });
+      const signup = modal.getByRole("tab", { name: "회원가입" });
+      await expect(login).toBeVisible({ timeout: 20000 });
+      await expect(hasTouch ? login : modal.locator('input[name="email"]')).toBeFocused();
+      await login.press("ArrowRight");
+      await expect(signup).toBeFocused();
+      await expect(signup).toHaveAttribute("aria-selected", "true");
+      await expect(modal.getByRole("tabpanel", { name: "회원가입" })).toBeVisible();
+      await measure(page, modal, output, `signup-${width}`, '[role="tab"], button[type="submit"]');
+      await modal.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+      await expect(modal.getByRole("button", { name: "로그인 창 닫기" })).toBeInViewport({ ratio: 0.99 });
+      await page.keyboard.press("Escape");
+      await expect(modal).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+    });
+    await check(`계정 화면과 입력 순서 ${width}`, async () => {
+      await page.goto(origin + "/auth/login", { waitUntil: "domcontentloaded" });
+      const form = page.locator("[data-auth-form]");
+      await expect(form).toHaveAttribute("data-auth-mode", "login", { timeout: 22000 });
+      await expect(page.locator(".auth-manuscript img:visible")).toHaveCount(hasTouch ? 0 : 2);
+      const login = form.getByRole("tab", { name: "로그인" });
+      await login.press("End");
+      await page.keyboard.press("Tab");
+      await expect(form.locator('input[name="name"]')).toBeFocused();
+      await form.getByRole("tab", { name: "회원가입" }).press("Home");
+      await expect(login).toBeFocused();
+      await measure(page, form, output, `login-${width}`, '[role="tab"], button[type="submit"]');
+    });
+  } finally {
+    await context.close();
+  }
+}
