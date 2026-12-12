@@ -178,14 +178,14 @@ export function SiteHeader({
       const target = origin?.isConnected ? origin : triggerRef.current;
       if (target?.isConnected && !target.closest("[hidden], [inert]")) target.focus({ preventScroll: true });
     });
-  }, [cancelFocusReturn]);
+  }, [cancelFocusReturn, setMenuOpen]);
 
   const openMenu = useCallback((trigger: HTMLButtonElement) => {
     cancelFocusReturn();
     menuReturnFocusRef.current = trigger;
     setMenuRequested(true);
     setMenuOpen(true);
-  }, [cancelFocusReturn]);
+  }, [cancelFocusReturn, setMenuOpen, setMenuRequested]);
 
   useEffect(() => {
     setMenuOpen(false);

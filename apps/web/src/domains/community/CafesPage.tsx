@@ -254,7 +254,7 @@ export function CafesPage() {
         { replace: true, preventScrollReset: true, state: location.state },
       );
     },
-    [location.hash, location.pathname, location.state, navigate, searchParams],
+    [location.hash, location.pathname, location.state, navigate, searchParams, setCopyResult],
   );
 
   useEffect(() => { setSearchText(queryText); }, [queryText]);
