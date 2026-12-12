@@ -34,7 +34,7 @@ import {
 // 용어집은 작품(workScope)별로 localStorage에 남긴다(lettering/studio-dialogue-glossary-store).
 // 호스트의 세션 상태만으로는 새로고침마다 용어집이 사라져 작품 자산이 되지 못했다.
 import { BookOpenCheck, Check, Globe2, Import, Languages, ListChecks, Loader2, ScanText, X } from "lucide-react";
-import { lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   createCanvasBubbleTextMeasurer,
@@ -87,6 +87,7 @@ import { StudioLocalizationQaReport } from "./StudioLocalizationQaReport";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { cx } from "@/shared/lib/cx";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 /**
  * 호스트가 들고 있는 이 패널의 표시 상태. `false`면 닫힘, 아니면 처음 보여 줄 화면이다 —
@@ -187,10 +188,12 @@ export type StudioDialogueTranslatePanelProps = {
   measurer?: BubbleTextMeasurer;
 };
 
-const StudioDialogueTranslationMemoryPanel = lazy(() =>
-  import("./StudioDialogueTranslationMemoryPanel").then((module) => ({
-    default: module.StudioDialogueTranslationMemoryPanel,
-  }))
+const StudioDialogueTranslationMemoryPanel = lazyRetry(
+  () =>
+    import("./StudioDialogueTranslationMemoryPanel").then((module) => ({
+      default: module.StudioDialogueTranslationMemoryPanel,
+    })),
+  "StudioDialogueTranslationMemoryPanel",
 );
 
 // select 의 "직접 입력…" 옵션 값 — 실제 로케일 코드로 저장되지 않는 내부 센티널.

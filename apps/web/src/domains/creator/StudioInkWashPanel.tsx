@@ -6,6 +6,7 @@
  */
 import { RefreshCw, RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import {
   INK_WASH_EDGE_BLEED_RANGE,
   INK_WASH_GRANULATION_RANGE,
@@ -15,6 +16,7 @@ import {
   INK_WASH_STRENGTH_RANGE,
   isIdentityInkWash,
   type InkWash,
+  normalizeInkWash,
 } from "./brush/studio-ink-wash";
 import { PANEL_LABEL_ROW, PANEL_READOUT_CLASS, StudioPanelChip, StudioSliderRow } from "./studio-panel-ui";
 
@@ -126,5 +128,17 @@ export function StudioInkWashPanel({
         </span>
       </div>
     </div>
+  );
+}
+
+export function StudioInkWashSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="inkWash"
+      panel={StudioInkWashPanel}
+      normalize={normalizeInkWash}
+      isIdentity={isIdentityInkWash}
+    />
   );
 }

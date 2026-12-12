@@ -6,6 +6,7 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import {
   HalftoneAngleCompassGlyph,
   HalftoneInvertSwatchGlyph,
@@ -19,6 +20,7 @@ import {
   isIdentityHalftone,
   type Halftone,
   type HalftonePattern,
+  normalizeHalftone,
 } from "./studio-halftone";
 import {
   PANEL_LABEL_ROW,
@@ -276,5 +278,16 @@ export function StudioHalftonePanel({
         ))}
       </div>
     </div>
+  );
+}
+
+export function StudioHalftoneSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="halftone"
+      panel={StudioHalftonePanel}
+      normalize={normalizeHalftone}
+    />
   );
 }

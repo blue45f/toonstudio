@@ -13,16 +13,18 @@ export function useStudioI18nPriorityLoading(): void {
 
   useEffect(() => {
     const controller = new AbortController();
-    // The route chunk already started this request; namespace deduplication covers the
-    // initial locale and a hydrated language change, while partial failures retry without
-    // falling back to the legacy full-catalog loader.
-    void preloadStudioI18nCore({
-      locale: lang,
-      signal: controller.signal,
-    }).then((report) => retryFailedStudioI18nNamespaces(
-      report,
-      { locale: lang, signal: controller.signal },
-    )).catch(() => undefined);
+    // 같은 작업 안에서 즉시 해제되는 이전 화면은 요청을 시작하지 않는다.
+    // 실제 언어 변경이나 이탈에는 아래의 취소 신호를 그대로 쓴다.
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      void preloadStudioI18nCore({
+        locale: lang,
+        signal: controller.signal,
+      }).then((report) => retryFailedStudioI18nNamespaces(
+        report,
+        { locale: lang, signal: controller.signal },
+      )).catch(() => undefined);
+    });
 
     const cancelDeferred = scheduleStudioI18nDeferredLoad({
       locale: lang,

@@ -17,7 +17,11 @@ function read(path: string): string {
 describe("mannequin poser composition-brief host mount", () => {
   it("poser renders the brief panel with a live snapshot and the real capture-insert fallback", () => {
     const poser = read(POSER);
-    expect(poser).toContain("StudioCompositionGenerationBriefPanel");
+    const assist = read("apps/web/src/domains/creator/ai/StudioCompositionImageAssistPanel.tsx");
+    expect(poser).toContain("<StudioCompositionImageAssistPanel");
+    expect(assist).toContain("<StudioCompositionGenerationBriefPanel");
+    expect(assist).toContain("snapshot={props.snapshot}");
+    expect(assist).toContain("onInsertCaptureFallback={props.onInsertCaptureFallback}");
     expect(poser).toContain("snapshot={compositionSnapshot}");
     // 폴백은 장식이 아니라 실제 캡처 삽입 동선(handleCapture → onInsert)이다.
     expect(poser).toContain("onInsertCaptureFallback={handleCapture}");

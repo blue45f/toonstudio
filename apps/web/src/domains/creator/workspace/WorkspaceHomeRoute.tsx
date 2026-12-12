@@ -4,6 +4,8 @@ import { useLocation } from "react-router-dom";
 
 import type { ReactNode } from "react";
 
+import type { LocalResume } from "./workspace-local-resume";
+
 import { STUDIO_QUICK_START_UNSAVED_HREF, useStudioQuickStartLink } from "@/domains/creator/public/studio-quick-start";
 import { useI18n } from "@/shared/lib/i18n";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
@@ -78,26 +80,6 @@ function GuestModeBanner() {
   );
 }
 
-/** 이 기기에서 이어 그릴 작품. 관문을 보는 방문자에게만, 누를 때까지 미루지 않고 바로 찾는다. */
-interface LocalResume {
-  readonly href: string;
-  readonly title: string;
-}
-
-/** 작품 목록 코드는 관문이 보일 때만 받는다(내 홈을 여는 로그인 사용자의 첫 번들에 넣지 않는다). */
-async function readLocalResume(locale: "ko" | "en"): Promise<LocalResume | null> {
-  const [{ readStudioProjectLibrary }, { studioLibraryRecentWork }, { resolveStudioProjectResumeTarget }] = await Promise.all([
-    import("../studio-project-library-store"),
-    import("../studio-shell/studio-library-recent-work"),
-    import("../studio-project-resume-target"),
-  ]);
-  const storage = window.localStorage;
-  const resumeTarget = (project: Parameters<typeof resolveStudioProjectResumeTarget>[1]) =>
-    resolveStudioProjectResumeTarget(storage, project, locale);
-  const [recent] = studioLibraryRecentWork(readStudioProjectLibrary(storage).projects, resumeTarget, 1);
-  return recent ? { href: resumeTarget(recent).href, title: recent.title } : null;
-}
-
 /**
  * Auth gate for the personal workspace surfaces (/home, /team, /hub).
  *
@@ -123,7 +105,10 @@ export function WorkspaceHomeRoute({ children }: { readonly children: ReactNode 
   useEffect(() => {
     if (!showsGate) return undefined;
     let alive = true;
-    readLocalResume(locale).then(
+    // 관문을 보는 사람에게만 작품 목록 코드를 보내고, 읽는 동안 관문이 닫히면 저장소에 접근하지 않는다.
+    import("./workspace-local-resume").then(({ readLocalResume }) =>
+      alive ? readLocalResume(window.localStorage, locale) : null,
+    ).then(
       (found) => { if (alive) setResume(found); },
       // 저장소가 막혀 있으면 이어 그릴 작품이 없는 것으로 보고 '바로 그리기'를 둔다.
       () => { if (alive) setResume(null); },

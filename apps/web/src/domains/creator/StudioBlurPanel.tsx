@@ -7,6 +7,7 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import { StudioCanonicalFilterNotice } from "./filter/StudioCanonicalFilterNotice";
 import {
   BLURFX_ANGLE_RANGE,
@@ -18,6 +19,7 @@ import {
   isIdentityBlurFx,
   type BlurFx,
   type BlurFxType,
+  normalizeBlurFx,
 } from "./studio-blur";
 import { StudioPanelChip } from "./studio-panel-ui";
 
@@ -125,5 +127,16 @@ export function StudioBlurPanel({
       </div>
       <StudioCanonicalFilterNotice panelId="StudioBlurPanel" />
     </div>
+  );
+}
+
+export function StudioBlurSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="blurFx"
+      panel={StudioBlurPanel}
+      normalize={normalizeBlurFx}
+    />
   );
 }

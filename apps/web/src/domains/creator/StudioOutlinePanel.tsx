@@ -7,12 +7,14 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import {
   isIdentityOutline,
   OUTLINE_OPACITY_RANGE,
   OUTLINE_PRESETS,
   OUTLINE_WIDTH_RANGE,
   type Outline,
+  normalizeOutline,
 } from "./studio-outline";
 import { StudioSliderRow, StudioSwatchChip } from "./studio-panel-ui";
 
@@ -100,5 +102,16 @@ export function StudioOutlinePanel({
       {/* 안내 — 테두리는 실루엣 바깥으로 자라므로 투명 배경에서 효과가 또렷하다. */}
       <p className="text-xs leading-relaxed text-fg-3">투명 배경 이미지(캐릭터·스티커)에서 잘 보여요.</p>
     </div>
+  );
+}
+
+export function StudioOutlineSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="outline"
+      panel={StudioOutlinePanel}
+      normalize={normalizeOutline}
+    />
   );
 }

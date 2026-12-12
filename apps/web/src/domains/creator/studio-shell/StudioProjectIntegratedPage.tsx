@@ -14,7 +14,7 @@ import {
 import { StudioAudiencePolicyPanel } from "./StudioAudiencePolicyPanel";
 import { StudioExportPanel } from "./StudioExportPanel";
 import { StudioIpOpportunityPanel } from "./StudioIpOpportunityPanel";
-import { StudioLocalizationPanel } from "./StudioLocalizationPanel";
+import { StudioLocalizationPanel, StudioReviewPanel } from "./studio-project-collaboration-panels";
 import { StudioProjectArchiveSettingsPanel } from "./StudioProjectArchiveSettingsPanel";
 import { StudioProjectAssistantPanel } from "./StudioProjectAssistantPanel";
 import { StudioProjectMediaGuide } from "./StudioProjectMediaGuide";
@@ -23,7 +23,6 @@ import { StudioProjectDocumentsPanel } from "./StudioProjectDocumentsPanel";
 import { StudioProductionCocreatorBridgePanel } from "./StudioProductionCocreatorBridgePanel";
 import { StudioStaffingSourcingPanel } from "./StudioStaffingSourcingPanel";
 import { StudioProjectFeatureSuitePanel } from "./StudioProjectFeatureSuitePanel";
-import { StudioReviewPanel } from "./StudioReviewPanel";
 import {
   buildProjectSectionSafeShareHref,
   downloadProjectIntegratedIntegrityCsv,
@@ -582,7 +581,9 @@ function SectionWorkflow({
         </details>
       ) : null}
       {section === "story" && view === "localization" ? (
-        <StudioLocalizationPanel projectId={projectId} locale={locale} />
+        <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
+          <StudioLocalizationPanel projectId={projectId} locale={locale} />
+        </Suspense>
       ) : null}
       {section === "assets" && view === "series" ? (
         <StudioSeriesKitPanel projectId={projectId} locale={locale} />
@@ -593,7 +594,9 @@ function SectionWorkflow({
         </Suspense>
       ) : null}
       {section === "review" ? (
-        <StudioReviewPanel projectId={projectId} locale={locale} />
+        <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
+          <StudioReviewPanel projectId={projectId} locale={locale} />
+        </Suspense>
       ) : null}
       {section === "assets" && (view === "missing" || view === "rights") ? (
         <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>

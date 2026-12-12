@@ -1,14 +1,26 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { RegionRectBounds, WorkbenchDocumentState, WorkbenchLayer } from "./layered-stage-canvas-engine";
 import type { LayeredStageDocumentSession } from "./use-layered-stage-document";
 import type { useLayeredStageGeneration } from "./use-layered-stage-generation";
 
-const LocalIllustrationPanel = lazy(() => import("../illustration/LocalIllustrationPanel"));
-const EasyComicHandoff = lazy(() => import("../easy-comic/LayeredStageEasyComicHandoff").then((module) => ({ default: module.LayeredStageEasyComicHandoff })));
-const IllustrationToolsPanel = lazy(() => import("../illustration/IllustrationToolsPanel").then((module) => ({ default: module.IllustrationToolsPanel })));
+const LocalIllustrationPanel = lazyRetry(
+  () => import("../illustration/LocalIllustrationPanel"),
+  "LocalIllustrationPanel",
+);
+const EasyComicHandoff = lazyRetry(
+  () =>
+    import("../easy-comic/LayeredStageEasyComicHandoff").then((module) => ({ default: module.LayeredStageEasyComicHandoff })),
+  "LayeredStageEasyComicHandoff",
+);
+const IllustrationToolsPanel = lazyRetry(
+  () =>
+    import("../illustration/IllustrationToolsPanel").then((module) => ({ default: module.IllustrationToolsPanel })),
+  "IllustrationToolsPanel",
+);
 
 interface Props {
   readonly actorId: string | null;
