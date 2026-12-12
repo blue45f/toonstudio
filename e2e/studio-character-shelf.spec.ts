@@ -134,6 +134,16 @@ test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할
       await filters.tap();
       await expect(filters).toHaveAttribute("aria-expanded", "false");
       await category("pose");
+      await presets.locator('[data-character-slot="pose"]').tap();
+      await expect(cards.nth(1)).toHaveAttribute("data-character-slot-card", "pose:xp_wave_greeting");
+      await examine("poses-" + width);
+      await filters.tap();
+      const poseGroup = presets.getByRole("combobox", { name: "포즈 종류" });
+      await poseGroup.selectOption("sitting");
+      await presets.getByRole("button", { name: /^필터/u }).tap();
+      await expect(cards.first()).toHaveAttribute("data-character-slot-card", "pose:xp_chair_sit");
+      await expect(cards.first()).toBeInViewport({ ratio: 0.99 });
+      await examine("seated-" + width);
       await presets.locator('[data-character-slot="hand-pose"]').tap();
       const side = presets.getByRole("group", { name: "적용할 손" });
       await expect(side).toBeInViewport({ ratio: 0.99 });
