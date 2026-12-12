@@ -1,4 +1,4 @@
-import type { StudioCharacterStageCast } from "./studio-character-stage-cast";
+import type { StudioCharacterStageCast } from "./contracts/studio-character-stage-cast";
 import { isEffectivelyHidden, type LayerGroup } from "./studio-layers";
 import { sha256HexPortable } from "./studio-sha256";
 import {

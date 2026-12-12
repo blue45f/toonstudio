@@ -13,7 +13,7 @@
  */
 
 import { buildCharacterStageCast, createDefaultDuoSceneState, type CharacterShaperDuoSceneState } from "./character-shaper-duo-scene";
-import type { StudioCharacterStageCast } from "../studio-character-stage-cast";
+import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";

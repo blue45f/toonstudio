@@ -2,7 +2,7 @@
 import { STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES } from "../vrm/studio-vrm-hero-v1-catalog-entries";
 import { isStudioVrmProductionCatalogEntry } from "../vrm/studio-vrm-production-catalog";
 
-import type { StudioCharacterStageCast } from "../studio-character-stage-cast";
+import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 
 export type DuoSceneGenre = "romance" | "action" | "school" | "office" | "fantasy";

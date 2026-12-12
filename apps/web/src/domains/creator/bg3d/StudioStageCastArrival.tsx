@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { placeStageGuests } from "./studio-stage-guest-placement";
 
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
-import type { StudioCharacterStageCast } from "../studio-character-stage-cast";
+import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 

@@ -1,4 +1,4 @@
-import type { StudioCharacterStageCast } from "../studio-character-stage-cast";
+import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 
 interface StartState {

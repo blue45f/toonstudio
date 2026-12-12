@@ -7,7 +7,7 @@ import type { StudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document
 import type { StudioVrmInsertHandler } from "../scene-3d/studio-3d-insert-controller";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
-import type { StudioCharacterStageCast } from "../studio-character-stage-cast";
+import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
 import type { StudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
 import type { StudioShared3dStageResolution } from "../studio-shared-3d-stage-document";
 

@@ -3,7 +3,7 @@ import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { importStageActors, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 
-import type { StudioCharacterStageCast } from "../studio-character-stage-cast";
+import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
 
 /** 가운데 인물이 손을 들고 양 끝 인물이 바깥을 향하더라도 전신이 보이는 거리에서 시작한다.
  * 뷰포트가 좁으면 가져오기에서 실제 출력 영역에 맞춰 한 번 더 거리를 조정한다. */
