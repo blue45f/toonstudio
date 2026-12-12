@@ -7,7 +7,7 @@ import { PerformanceGalleryModel, performanceGalleryModel } from "./character-pe
 import { CHARACTER_PERFORMANCE_SHEETS } from "./character-performance-sheets";
 import { listCharacterSlotEntries } from "./character-shaper-catalog";
 
-import type { CharacterSlotEntry } from "./character-shaper-contract";
+import type { CharacterHandSide, CharacterSlotEntry } from "./character-shaper-contract";
 
 const capture = vi.hoisted(() => ({ url: null as string | null }));
 vi.mock("../character-platform/thumbnail/character-runtime-thumbnail-store", () => ({
@@ -35,11 +35,11 @@ afterEach(() => {
   requested.length = 0;
 });
 
-function cards(stem: string | null, entries: readonly CharacterSlotEntry[], selected = false) {
+function cards(stem: string | null, entries: readonly CharacterSlotEntry[], selected = false, handSide?: CharacterHandSide) {
   return (
     <PerformanceGalleryModel.Provider value={stem}>
       {entries.map(entry => (
-        <CharacterSlotCard key={entry.id} entry={entry} selected={selected} tabIndex={0}
+        <CharacterSlotCard key={entry.id} entry={entry} handSide={handSide} selected={selected} tabIndex={0}
           availability={{ status: "available", reason: null, missing: [] }}
           onCommit={vi.fn()} onHover={vi.fn()} onFocus={vi.fn()} onKeyNavigate={vi.fn()} />
       ))}
@@ -50,12 +50,13 @@ function cards(stem: string | null, entries: readonly CharacterSlotEntry[], sele
 const poses = listCharacterSlotEntries("pose");
 const faces = listCharacterSlotEntries("expression");
 const tile = "[data-character-performance-render]";
-describe("작업실 기본 모델의 포즈·표정 미리보기", () => {
+describe("작업실 기본 모델의 포즈·표정·손 미리보기", () => {
   it("촬영한 칸과 카탈로그가 일치하고 중복되지 않는다", () => {
-    for (const kind of ["pose", "expression"] as const) {
+    for (const kind of ["pose", "expression", "hand-left", "hand-right"] as const) {
+      const slot = kind === "hand-left" || kind === "hand-right" ? "hand-pose" : kind;
       const { ids, columns, rows } = CHARACTER_PERFORMANCE_SHEETS[kind];
       expect(new Set<string>(ids).size).toBe(columns * rows);
-      expect([...ids].sort()).toEqual(listCharacterSlotEntries(kind).map(entry => entry.id).sort());
+      expect([...ids].sort()).toEqual(listCharacterSlotEntries(slot).map(entry => entry.id).sort());
     }
   });
 
@@ -66,9 +67,57 @@ describe("작업실 기본 모델의 포즈·표정 미리보기", () => {
     expect(performanceGalleryModel({ source: "sqlite-opfs", id: "shino" })).toBeNull();
     expect(performanceGalleryModel()).toBeNull();
     const { container, rerender } = render(cards(null, [poses[1]]));
-    rerender(cards("sample-vrm", [{ ...poses[0], id: "pose:custom" }, listCharacterSlotEntries("hand-pose")[0]]));
+    rerender(cards("sample-vrm", [
+      { ...poses[0], id: "pose:custom" }, { ...listCharacterSlotEntries("hand-pose")[0], id: "hand-pose:custom" },
+    ]));
     expect(requested).toHaveLength(0);
     expect(container.querySelector(tile)).toBeNull();
+  });
+
+  it("손을 바꿨을 때 늦게 도착한 반대쪽 사진과 현재 전신 사진이 끼어들지 않는다", () => {
+    const hands = listCharacterSlotEntries("hand-pose");
+    capture.url = "blob:whole-body";
+    const { container, rerender } = render(cards("shion", hands, true, "left"));
+    expect(requested).toHaveLength(1);
+    expect(requested[0].src).toContain("shion-hand-left.webp");
+    rerender(cards("shion", hands, true, "right"));
+    expect(requested).toHaveLength(2);
+    expect(requested[1].src).toContain("shion-hand-right.webp");
+    for (const image of requested) {
+      image.naturalWidth = 640;
+      image.naturalHeight = 800;
+    }
+    act(() => requested[0].onload?.());
+    expect(container.querySelector(tile)).toBeNull();
+    expect(container.querySelector('img[src="blob:whole-body"]')).toBeNull();
+    act(() => requested[1].onload?.());
+    const tiles = container.querySelectorAll<HTMLElement>(tile);
+    expect(tiles).toHaveLength(16);
+    expect(tiles[2].style.backgroundImage).toContain("shion-hand-right.webp");
+    expect(tiles[15].style.backgroundPosition).toBe("100% 100%");
+    rerender(cards("shion", [hands[2]], true, "both"));
+    expect(container.querySelector<HTMLElement>(tile)?.style.backgroundImage).toContain("shion-hand-left.webp");
+    expect(requested).toHaveLength(2);
+  });
+
+  it("사용자 모델에는 예시를 입히지 않고 적용할 손 방향을 도해에 반영한다", () => {
+    const palm = [listCharacterSlotEntries("hand-pose")[1]];
+    const { container, rerender } = render(cards(null, palm, true, "left"));
+    const mirrored = '[data-character-preview="hand-pose"] g[transform="translate(80 0) scale(-1 1)"]';
+    expect(container.querySelector(mirrored)).toBeNull();
+    rerender(cards(null, palm, true, "right"));
+    expect(container.querySelector(mirrored)).toBeTruthy();
+    expect(requested).toHaveLength(0);
+  });
+
+  it("표정 선택 중에도 눈과 입을 확대해서 비교한다", () => {
+    capture.url = "blob:whole-body";
+    const { container } = render(cards("vivi", [listCharacterSlotEntries("expression")[0]], true));
+    requested[0].naturalWidth = 1120;
+    requested[0].naturalHeight = 800;
+    act(() => requested[0].onload?.());
+    expect(container.querySelector<HTMLElement>(tile)?.style.backgroundImage).toContain("vivi-expression.webp");
+    expect(container.querySelector('img[src="blob:whole-body"]')).toBeNull();
   });
 
   it("모든 포즈를 한 번에 읽고 재정렬해도 양 끝 카드가 정확하다", () => {

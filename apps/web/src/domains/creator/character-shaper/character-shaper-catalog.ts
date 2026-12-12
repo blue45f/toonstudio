@@ -805,7 +805,7 @@ const HAND_POSES: readonly {
   { id: "point", label: "가리키기", labelEn: "Point", hint: "검지로 가리키기", tags: ["daily", "comedy"], keywords: ["검지", "지목", "point", "index"], featured: true },
   { id: "peace", label: "브이", labelEn: "Peace", hint: "브이 사인", tags: ["school", "comedy"], keywords: ["브이", "피스", "peace", "v sign"], featured: true },
   { id: "thumbsUp", label: "따봉", labelEn: "Thumbs up", hint: "엄지 척", tags: ["daily", "comedy"], keywords: ["엄지", "좋아요", "thumbs up", "like"] },
-  { id: "holding", label: "무기 쥐기", labelEn: "Holding", hint: "검·지팡이 같은 막대형 소품 쥐기", tags: ["action", "fantasy"], keywords: ["쥐기", "무기", "grip", "hold", "weapon"] },
+  { id: "holding", label: "손잡이 쥐기", labelEn: "Grip", hint: "우산처럼 둥근 손잡이를 감싸 쥐어요", tags: ["action", "fantasy"], keywords: ["쥐기", "손잡이", "우산", "grip", "hold", "umbrella"] },
   { id: "phoneGrip", label: "스마트폰", labelEn: "Phone grip", hint: "스마트폰을 쥔 손", tags: ["modern", "daily"], keywords: ["폰", "스마트폰", "phone"] },
   { id: "penGrip", label: "펜 쥐기", labelEn: "Pen grip", hint: "펜·연필을 쥔 손", tags: ["school", "modern"], keywords: ["펜", "연필", "필기", "pen", "pencil"] },
   { id: "fingerHeart", label: "손가락 하트", labelEn: "Finger heart", hint: "엄지와 검지로 만든 하트", tags: ["romance", "school"], keywords: ["하트", "손하트", "finger heart"] },

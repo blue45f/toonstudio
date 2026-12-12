@@ -2,10 +2,10 @@ import { createContext, useContext, useSyncExternalStore, type CSSProperties } f
 
 import { CHARACTER_PERFORMANCE_SHEETS as grid, characterPerformanceStem } from "./character-performance-sheets";
 
-import type { CharacterSlotEntry } from "./character-shaper-contract";
+import type { CharacterHandSide, CharacterSlotEntry } from "./character-shaper-contract";
 import type { VrmLibraryEntry } from "../vrm/vrm-library";
 
-type GalleryKind = "pose" | "expression";
+type GalleryKind = keyof typeof grid;
 type Status = "loading" | "ready" | "failed";
 interface Sheet {
   readonly url: string;
@@ -20,12 +20,17 @@ export function performanceGalleryModel(model?: Pick<VrmLibraryEntry, "id" | "so
 }
 
 const positions = (ids: readonly string[]) => new Map(ids.map((id, index) => [id, index]));
-const tiles = { pose: positions(grid.pose.ids), expression: positions(grid.expression.ids) };
+const tiles = {
+  pose: positions(grid.pose.ids),
+  expression: positions(grid.expression.ids),
+  "hand-left": positions(grid["hand-left"].ids),
+  "hand-right": positions(grid["hand-right"].ids),
+};
 const sheets = new Map<string, Sheet>();
 const disabled = () => "failed" as const;
 const noSubscription = () => () => undefined;
 
-// 한 모델의 포즈나 표정을 처음 펼쳤을 때 한 번만 읽고, 카드마다 3D 렌더러를 깨우지 않는다.
+// 한 모델의 포즈·표정·손을 처음 펼쳤을 때 한 번만 읽고, 카드마다 3D 렌더러를 깨우지 않는다.
 function gallerySheet(stem: string, kind: GalleryKind): Sheet {
   const url = "/assets/3d/characters/thumbnails/performance/" + stem + "-" + kind + ".webp";
   const loaded = sheets.get(url);
@@ -62,10 +67,12 @@ function gallerySheet(stem: string, kind: GalleryKind): Sheet {
   return sheet;
 }
 
-export function useCharacterPerformanceTile(entry: CharacterSlotEntry) {
+export function useCharacterPerformanceTile(entry: CharacterSlotEntry, handSide?: CharacterHandSide) {
   const stem = useContext(PerformanceGalleryModel);
   const kind = entry.slot;
-  const slot = kind === "pose" || kind === "expression" ? kind : null;
+  // 양손에는 같은 동작을 적용한다. 한쪽 예시만 읽고 손을 바꿀 때 해당 쪽 원본을 요청한다.
+  const slot = kind === "hand-pose" ? (handSide === "right" ? "hand-right" : "hand-left")
+    : kind === "pose" || kind === "expression" ? kind : null;
   const index = slot && stem ? tiles[slot].get(entry.id) : undefined;
   const sheet = stem && slot && index !== undefined ? gallerySheet(stem, slot) : null;
   const status = useSyncExternalStore(sheet?.subscribe ?? noSubscription, sheet?.snapshot ?? disabled, disabled);

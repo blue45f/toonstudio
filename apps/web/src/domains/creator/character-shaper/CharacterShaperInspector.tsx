@@ -35,7 +35,7 @@ import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
 
 import { CHARACTER_SEMANTIC_MORPH_LABELS } from "./character-shaper-capability";
 import { characterSlotMeta } from "./character-shaper-catalog";
-import { CharacterSlotPreview } from "./character-shaper-preview";
+import { CharacterPresetSample } from "./CharacterPerformanceTile";
 import {
   CHARACTER_HAND_SIDE_OPTIONS,
   characterSlotSelection,
@@ -688,7 +688,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         {focus ? (
           <div className="mt-2.5 flex gap-2.5">
             <span className="shrink-0 overflow-hidden rounded-xl border border-line bg-canvas/70">
-              <CharacterSlotPreview spec={focus.preview} size={96} selected={focus.id === selectedEntry?.id} title={focus.label} />
+              <CharacterPresetSample entry={focus} size={96} handSide={binding.handSide} selected={focus.id === selectedEntry?.id} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[0.8rem] font-bold text-fg [word-break:keep-all]">{focus.label}</p>

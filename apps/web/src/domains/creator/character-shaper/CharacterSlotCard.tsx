@@ -51,6 +51,7 @@ export function CharacterSlotCard({
   availability,
   selected,
   previewed = false,
+  handSide,
   compact = false,
   tabIndex,
   onCommit,
@@ -66,11 +67,11 @@ export function CharacterSlotCard({
   // 헤어 카드는 전신 합성 대신 실제 헤어 생성기로 머리만 크롭한 렌더를 쓴다(A-07).
   const hairRender = useCharacterHairThumbnail(entry.preview.kind === "hair" ? entry.preview : null, selected, previewRef);
   // 얼굴 파츠 카드는 지금 모델 머리의 격리된 복제본에 그 카드만 적용한 렌더를 쓴다(G11). 화면에 보일 때만 요청한다.
-  const tile = useCharacterPerformanceTile(entry);
+  const tile = useCharacterPerformanceTile(entry, handSide);
   const faceRender = useCharacterFaceThumbnail(entry, previewRef, !tile.pending && !tile.style);
-  // The recorder captures the committed composite, not an isolated candidate. Only the selected
-  // card may truthfully label that image as its own runtime result.
-  const runtimeThumbnail = selected && entry.preview.kind !== "hair" && !faceRender.url ? capturedThumbnail : null;
+  // 전신 사진으로는 손끝과 표정을 구별하기 어렵다. 선택 후에도 같은 부위·같은 배율로 비교한다.
+  const closeUp = entry.preview.kind === "hand-pose" || entry.preview.kind === "expression" || entry.preview.kind === "hair";
+  const runtimeThumbnail = selected && !closeUp && !faceRender.url ? capturedThumbnail : null;
   const kind = runtimeThumbnail ? "runtime" : hairRender ? "hair-render" : tile.style ? "example" : faceRender.url ? "face-render" : "diagram";
   const kindLabel = KIND_BADGE[kind].label;
   const kindTitle = kind === "diagram" && faceRender.fallbackReason
@@ -152,7 +153,7 @@ export function CharacterSlotCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <CharacterSlotPreview hairDiagramOnly spec={entry.preview} selected={selected} className="h-full w-full" title={entry.label} />
+          <CharacterSlotPreview handSide={handSide} hairDiagramOnly spec={entry.preview} selected={selected} className="h-full w-full" title={entry.label} />
         )}
         <span data-character-slot-card-kind={kind}
           title={kindTitle}

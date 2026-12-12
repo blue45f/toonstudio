@@ -23,6 +23,7 @@ import type {
   CharacterEyeLidStyle,
   CharacterGarmentGlyph,
   CharacterHandPoseType,
+  CharacterHandSide,
   CharacterIrisHighlight,
   CharacterNoseGlyph,
   CharacterPupilStyle,
@@ -35,6 +36,7 @@ import { cn } from "@/shared/lib/utils";
 
 export interface CharacterSlotPreviewProps {
   readonly spec: CharacterSlotPreviewSpec;
+  readonly handSide?: CharacterHandSide;
   /** Rendered width in CSS px; the height follows the 4:5 frame. CSS sizing (`h-full w-full`) wins. */
   readonly size?: number;
   readonly selected?: boolean;
@@ -1546,7 +1548,7 @@ function renderArt(spec: CharacterSlotPreviewSpec, selected: boolean, idBase: st
  * Deterministic 4:5 preview for one slot card. The frame fills with the panel token and tints
  * with the accent when selected; the artwork itself never depends on time, randomness or assets.
  */
-export function CharacterSlotPreview({ spec, size = 80, selected = false, className, title, hairDiagramOnly = false }: CharacterSlotPreviewProps) {
+export function CharacterSlotPreview({ spec, handSide, size = 80, selected = false, className, title, hairDiagramOnly = false }: CharacterSlotPreviewProps) {
   const idBase = `csp-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const label = title ?? defaultPreviewLabel(spec);
   const svgTitle = previewTitle(spec, label);
@@ -1567,7 +1569,9 @@ export function CharacterSlotPreview({ spec, size = 80, selected = false, classN
       {svgTitle ? <title>{svgTitle}</title> : null}
       <rect fill={PAPER} height={100} width={80} />
       {selected ? <rect fill={ACCENT_SOFT} height={100} width={80} /> : null}
-      {renderArt(spec, selected, idBase, hairDiagramOnly)}
+      {spec.kind === "hand-pose" && handSide === "right"
+        ? <g transform="translate(80 0) scale(-1 1)">{renderArt(spec, selected, idBase, hairDiagramOnly)}</g>
+        : renderArt(spec, selected, idBase, hairDiagramOnly)}
     </svg>
   );
 }

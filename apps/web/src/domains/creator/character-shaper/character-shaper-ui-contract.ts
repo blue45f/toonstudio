@@ -270,6 +270,7 @@ export interface CharacterShaperShelfProps {
 }
 
 export interface CharacterSlotCardProps {
+  readonly handSide?: CharacterHandSide;
   readonly compact?: boolean;
   readonly entry: CharacterSlotEntry;
   readonly availability: CharacterSlotAvailability;

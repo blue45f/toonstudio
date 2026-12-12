@@ -23,7 +23,7 @@ import type { renderCharacterPerformanceGallery } from "../apps/web/tools/browse
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const publicRoot = resolve(root, "apps/web/public");
 const output = resolve(publicRoot, "assets/3d/characters/thumbnails/performance");
-const usage = "pnpm exec tsx scripts/generate-character-performance-gallery.mts http://127.0.0.1:5199 --model sample-vrm [--write] [--json]";
+const usage = "pnpm exec tsx scripts/generate-character-performance-gallery.mts http://127.0.0.1:5199 --model sample-vrm [--hands] [--write] [--json]";
 const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 
 // public/vrm/LICENSES.md와 배포 파일을 대조한 원본만 허용한다. 교체 시 출처·이용조건부터 다시 확인한다.
@@ -50,7 +50,7 @@ const approvedSources = new Map([
 
 type CaptureWindow = Window & { capturePerformance?: typeof renderCharacterPerformanceGallery };
 
-async function capture(origin: string, url: string, source: Buffer) {
+async function capture(origin: string, url: string, source: Buffer, hands: boolean) {
   const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ?? process.env.PLAYWRIGHT_EXECUTABLE_PATH,
     args: ["--enable-unsafe-swiftshader"],
@@ -83,11 +83,11 @@ async function capture(origin: string, url: string, source: Buffer) {
     });
     await page.goto(entry, { waitUntil: "domcontentloaded", timeout: 120_000 });
     await page.waitForFunction(() => typeof (window as CaptureWindow).capturePerformance === "function", undefined, { timeout: 120_000 });
-    const sheets = await page.evaluate(async (path) => {
+    const sheets = await page.evaluate(async ({ path, portraits }) => {
       const render = (window as CaptureWindow).capturePerformance;
       if (!render) throw new Error("작업실 카드 촬영기를 불러오지 못했어요.");
-      return render(path);
-    }, url);
+      return render(path, portraits);
+    }, { path: url, portraits: hands });
     assert.equal(reads, 1, "승인된 원본을 한 번만 불러와야 합니다.");
     assert.equal(errors, 0, "콘솔·네트워크 오류가 발생했습니다. 로컬 Vite 상태를 확인하세요.");
     return sheets;
@@ -112,6 +112,7 @@ async function main() {
     allowPositionals: true,
     options: {
       model: { type: "string", default: SAMPLE_VRM_ID },
+      hands: { type: "boolean" },
       write: { type: "boolean" },
       "dry-run": { type: "boolean" },
       json: { type: "boolean" },
@@ -131,11 +132,12 @@ async function main() {
   assert.ok(sha256(source) === approved, "캐릭터 원본이 변경됐습니다. 이용 조건과 파일 해시를 다시 확인하세요.");
   const stem = characterPerformanceStem(id);
   assert.ok(stem, "작업실에서 승인한 모델과 촬영 대상이 다릅니다.");
-  const gallery = await capture(origin, url, source);
-  const files = (["pose", "expression"] as const).map((kind) => {
-    const { webp, cells, width, height, columns, rows } = gallery[kind];
+  const gallery = await capture(origin, url, source, Boolean(values.hands));
+  assert.deepEqual(gallery.map(sheet => sheet.kind), values.hands ? ["hand-left", "hand-right"] : ["pose", "expression"]);
+  const files = gallery.map(({ kind, webp, cells, width, height, columns, rows }) => {
+    const slot = kind === "hand-left" || kind === "hand-right" ? "hand-pose" : kind;
     const name = `${stem}-${kind}.webp`;
-    assert.deepEqual(cells.map((cell) => cell.id), listCharacterSlotEntries(kind).map((entry) => entry.id),
+    assert.deepEqual(cells.map((cell) => cell.id), listCharacterSlotEntries(slot).map((entry) => entry.id),
       "작업실과 촬영기의 카드 순서가 다릅니다. 현재 작업본의 Vite를 다시 실행하세요.");
     const spec = CHARACTER_PERFORMANCE_SHEETS[kind];
     assert.deepEqual({ columns, rows, ids: cells.map((cell) => cell.id) }, spec,

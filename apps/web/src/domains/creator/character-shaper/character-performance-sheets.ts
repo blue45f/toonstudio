@@ -1,6 +1,15 @@
 // 촬영 순서를 보존해 작업실에서 항목의 정렬·추천 순서를 바꿔도 같은 칸을 가리킨다.
 // 원본 검증과 다시 촬영하는 절차는 scripts/generate-character-performance-gallery.mts를 따른다.
+const HAND_SHEET = { columns: 4, rows: 4, ids: [
+  "hand-pose:relaxed", "hand-pose:open", "hand-pose:fist", "hand-pose:point",
+  "hand-pose:peace", "hand-pose:thumbsUp", "hand-pose:holding", "hand-pose:phoneGrip",
+  "hand-pose:penGrip", "hand-pose:fingerHeart", "hand-pose:cupGrip", "hand-pose:rockRoll",
+  "hand-pose:okSign", "hand-pose:claw", "hand-pose:callMe", "hand-pose:pinch",
+] } as const;
+
 export const CHARACTER_PERFORMANCE_SHEETS = {
+  "hand-left": HAND_SHEET,
+  "hand-right": HAND_SHEET,
   pose: { columns: 8, rows: 9, ids: [
     "pose:ni_weight_left", "pose:ni_weight_right", "pose:ni_calm_front", "pose:ni_open_easy",
     "pose:xp_wave_greeting", "pose:xp_idle_relax", "pose:xp_hands_on_hips", "pose:xp_one_hand_hip",

@@ -15,7 +15,7 @@ import {
   type StudioGen3dGeneratedGlbId,
   type StudioGen3dVisualStyleId,
 } from "./character-gen3d-mcp-bridge";
-import { CharacterSlotPreview } from "./character-shaper-preview";
+import { CharacterPresetSample } from "./CharacterPerformanceTile";
 import { useCharacterShaperMaterialSettings } from "./character-shaper-session-settings";
 import {
   CHARACTER_HAND_SIDE_OPTIONS,
@@ -448,7 +448,7 @@ function CharacterShaperShelfContent({
         {slot === "hand-pose" ? (
           <div data-character-hand-options="" role="group" aria-label="적용할 손" className="mx-3 mt-2 grid grid-cols-3 gap-1 rounded-xl border border-line bg-card p-1">
             {CHARACTER_HAND_SIDE_OPTIONS.map((option) => <button key={option.value} type="button" disabled={lockReason !== null}
-              aria-pressed={binding.handSide === option.value} onClick={() => binding.setHandSide(option.value)}
+              aria-pressed={binding.handSide === option.value} onClick={() => { binding.cancelPreview?.(); binding.setHandSide(option.value); }}
               className={cn("min-h-11 rounded-lg text-xs font-semibold transition-colors disabled:opacity-45 motion-reduce:transition-none", STUDIO_FOCUS_RING, binding.handSide === option.value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg")}>{option.label}</button>)}
           </div>
         ) : null}
@@ -490,7 +490,7 @@ function CharacterShaperShelfContent({
               {featured.map((entry) => {
                 const status = presentAvailability(entry);
                 const selected = isCharacterEntrySelected(binding.recipe, entry);
-                return <FeaturedCharacterSlotCard key={entry.id} entry={entry} availability={status} selected={selected}
+                return <FeaturedCharacterSlotCard key={entry.id} handSide={binding.handSide} entry={entry} availability={status} selected={selected}
                   onCommit={commitEntry} onHover={onHoverEntry} onFocus={onHoverEntry}
                   onPreviewStart={startAudition} onPreviewEnd={endAudition} />;
               })}
@@ -512,7 +512,7 @@ function CharacterShaperShelfContent({
               return (
                 <div key={entry.id} className="group/card relative min-w-0">
                   {!phone && entry.apply.kind === "wardrobe" ? <p className="mb-1 text-xs font-semibold text-warn">실험 의상 · 원고 적용 전 형태 확인</p> : null}
-                  <CharacterSlotCard entry={entry} availability={presentAvailability(entry)} selected={isCharacterEntrySelected(binding.recipe, entry)}
+                  <CharacterSlotCard handSide={binding.handSide} entry={entry} availability={presentAvailability(entry)} selected={isCharacterEntrySelected(binding.recipe, entry)}
                     previewed={binding.previewEntryId === entry.id} compact={compact}
                     tabIndex={index === rovingIndex ? 0 : -1} onCommit={commitEntry} onHover={onHoverEntry}
                     onFocus={(id) => { setFocusedId(id); onHoverEntry(id); }}
@@ -563,7 +563,7 @@ function CharacterShaperShelfContent({
 }
 
 function FeaturedCharacterSlotCard({
-  entry, availability, selected, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
+  entry, availability, selected, handSide, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
 }: Omit<CharacterSlotCardProps, "tabIndex" | "onKeyNavigate">) {
   const unavailable = availability.status === "unavailable";
   const interaction = useCharacterPresetInteraction({
@@ -573,7 +573,7 @@ function FeaturedCharacterSlotCard({
     title={availability.reason ?? entry.hint} data-character-shaper-featured={entry.id}
     {...interaction}
     className={cn("flex min-h-11 shrink-0 items-center gap-2 rounded-xl border py-1 pl-1 pr-3 text-left text-xs font-semibold", STUDIO_FOCUS_RING, selected ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg", unavailable && "cursor-not-allowed opacity-55")}>
-    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas/70"><CharacterSlotPreview spec={entry.preview} size={36} selected={selected} title={entry.label} /></span>
+    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas/70"><CharacterPresetSample entry={entry} handSide={handSide} size={36} selected={selected} /></span>
     <span className="max-w-[7.5rem] truncate">{entry.label}</span>
   </button>;
 }

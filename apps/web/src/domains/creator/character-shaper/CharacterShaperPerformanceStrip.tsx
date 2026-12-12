@@ -16,11 +16,11 @@ import {
   listCharacterPerformanceEntries,
 } from "./character-shaper-performance";
 import { CharacterSlotPreview } from "./character-shaper-preview";
-import { isCharacterEntrySelected } from "./character-shaper-ui-model";
+import { CHARACTER_HAND_SIDE_OPTIONS, isCharacterEntrySelected } from "./character-shaper-ui-model";
 
 import type { CharacterPoseGroupId } from "./character-shaper-catalog";
 import type { CharacterPerformancePoseFilter, CharacterPerformanceTab } from "./character-shaper-performance";
-import type { CharacterSlotEntry } from "./character-shaper-contract";
+import type { CharacterHandSide, CharacterSlotEntry } from "./character-shaper-contract";
 import type { CharacterShaperBinding } from "./character-shaper-ui-contract";
 import type { KeyboardEvent } from "react";
 
@@ -39,19 +39,21 @@ const POSE_GROUP_EN: Readonly<Record<CharacterPoseGroupId, string>> = {
 
 function PerformanceStripItem({
   entry,
+  handSide,
   selected,
   disabled,
   title,
   onSelect,
 }: {
   readonly entry: CharacterSlotEntry;
+  readonly handSide: CharacterHandSide;
   readonly selected: boolean;
   readonly disabled: boolean;
   readonly title: string;
   readonly onSelect: () => void;
 }) {
   const thumbRef = useRef<HTMLSpanElement>(null);
-  const tile = useCharacterPerformanceTile(entry);
+  const tile = useCharacterPerformanceTile(entry, handSide);
   const faceRender = useCharacterFaceThumbnail(entry, thumbRef, !tile.pending && !tile.style);
   return (
     <button
@@ -74,7 +76,7 @@ function PerformanceStripItem({
             className="size-full object-cover"
           />
         ) : (
-          <CharacterSlotPreview spec={entry.preview} size={PREVIEW_SIZE} selected={selected} title={entry.label} />
+          <CharacterSlotPreview spec={entry.preview} handSide={handSide} size={PREVIEW_SIZE} selected={selected} title={entry.label} />
         )}
       </span>
       <span className="character-performance-strip__label">{entry.label}</span>
@@ -91,7 +93,7 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
   const baseId = useId();
   const tabListRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<CharacterPerformanceTab>("expression");
-  const examples = useContext(PerformanceGalleryModel) && tab !== "hand-pose";
+  const examples = useContext(PerformanceGalleryModel);
   const [poseFilter, setPoseFilter] = useState<CharacterPerformancePoseFilter>("featured");
   const entries = useMemo(
     () => listCharacterPerformanceEntries(binding.catalog.entries, tab, poseFilter),
@@ -170,6 +172,22 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
             ))}
           </div>
         ) : null}
+        {tab === "hand-pose" && (
+          <div role="group" aria-label={bt("빠른 적용할 손", "Quick hand target")} className="character-performance-strip__filters">
+            {CHARACTER_HAND_SIDE_OPTIONS.map(option => (
+              <button
+                key={option.value}
+                type="button"
+                className="min-h-11 min-w-11"
+                disabled={lockReason !== null}
+                aria-pressed={binding.handSide === option.value}
+                onClick={() => { binding.cancelPreview?.(); binding.setHandSide(option.value); }}
+              >
+                {bt(option.label, option.value === "both" ? "Both" : option.value === "left" ? "Left" : "Right")}
+              </button>
+            ))}
+          </div>
+        )}
         <p className="character-performance-strip__note">
           {lockReason ?? (examples
             ? bt("기본 모델 예시 · 눌러서 내 캐릭터에 적용", "Base model examples · tap to apply to your character")
@@ -190,6 +208,7 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
             <PerformanceStripItem
               key={entry.id}
               entry={entry}
+              handSide={binding.handSide}
               selected={selected}
               disabled={disabled}
               title={lockReason ?? availability.reason ?? entry.hint}

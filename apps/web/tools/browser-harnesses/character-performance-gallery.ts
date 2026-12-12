@@ -1,6 +1,6 @@
 /**
- * 작업실 카드의 기준 포즈·표정 촬영. 로컬 생성 도구만 부르며 원고나 편집 중인 모델에는 접근하지 않는다.
- * 한 모델의 원본 MToon, 헤어, 의상과 하나의 렌더러를 두 격자에서 재사용한다.
+ * 작업실 카드의 기준 포즈·표정·손 촬영. 로컬 생성 도구만 부르며 원고나 편집 중인 모델에는 접근하지 않는다.
+ * 한 모델의 원본 MToon, 헤어, 의상과 하나의 렌더러를 촬영 내내 재사용한다.
  */
 import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from "@pixiv/three-vrm";
 import * as THREE from "three";
@@ -13,10 +13,14 @@ import { applyExpressionWeightsToVrm, applyPoseToVrm } from "../../src/domains/c
 import { retargetStudioVrmPresetTorso } from "../../src/domains/creator/vrm/studio-vrm-preset-torso";
 import { resolveVrmForwardAxisFromVrm } from "../../src/domains/creator/vrm/vrm-forward-axis-normalizer";
 
+import { collectFingerSurface, frameCharacterHand, inkCharacterHand } from "./character-hand-portraits";
+
 const WIDTH = 160;
 const HEIGHT = 200;
 const SCALE = 3;
 const GRID = {
+  "hand-left": { columns: 4, rows: 4 },
+  "hand-right": { columns: 4, rows: 4 },
   pose: { columns: 8, rows: 9 },
   expression: { columns: 7, rows: 4 },
 } as const;
@@ -173,6 +177,16 @@ function captureCard(
     source.clearRect(0, 0, width, height);
     source.drawImage(renderer.domElement, 0, 0);
     card.clearRect(0, 0, WIDTH, HEIGHT);
+    if (kind === "hand-left" || kind === "hand-right") {
+      inkCharacterHand(renderer, scene, camera, source);
+      card.drawImage(source.canvas, 0, 0, WIDTH, HEIGHT);
+      const margins = inkBounds(card);
+      // 네 변의 손가락 여백은 투영 전에 표면으로 확보했다. 아래나 옆 소매는 화면 밖으로 이어질 수 있다.
+      if (margins.top >= 4) return margins;
+      camera.zoom *= 0.86;
+      camera.updateProjectionMatrix();
+      continue;
+    }
     if (kind === "expression") {
       // 표정 간 비교를 위해 카메라와 배율을 고정한다. 하단은 자연스럽게 가슴에서 자른다.
       card.drawImage(source.canvas, 0, 0, WIDTH, HEIGHT);
@@ -207,13 +221,15 @@ function captureCard(
 function finishCard(card: CanvasRenderingContext2D, kind: Kind, bottom: number) {
   card.save();
   card.globalCompositeOperation = "destination-over";
-  if (kind === "pose") {
+  if (kind !== "expression") {
     card.save();
     // 작은 카드에서도 밝은 소매와 손가락이 배경에 묻히지 않게 실루엣 바깥에만 가는 음영을 둔다.
     card.shadowColor = "rgba(35, 30, 60, 0.85)";
     card.shadowBlur = 2.25;
     card.drawImage(card.canvas, 0, 0);
     card.restore();
+  }
+  if (kind === "pose") {
     card.save();
     card.translate(WIDTH / 2, HEIGHT - bottom);
     card.scale(1, 0.16);
@@ -225,16 +241,18 @@ function finishCard(card: CanvasRenderingContext2D, kind: Kind, bottom: number) 
     card.restore();
   }
   const backdrop = card.createRadialGradient(58, 44, 0, 84, 72, 156);
-  backdrop.addColorStop(0, kind === "pose" ? "#bcc1d3" : "#fff6ed");
-  backdrop.addColorStop(0.65, kind === "pose" ? "#a4aec7" : "#e6e1e5");
-  backdrop.addColorStop(1, kind === "pose" ? "#8797b7" : "#c7cada");
+  const colors = kind === "pose" ? ["#bcc1d3", "#a4aec7", "#8797b7"]
+    : kind === "expression" ? ["#fff6ed", "#e6e1e5", "#c7cada"] : ["#ced1ec", "#a9b1d0", "#8595b6"];
+  backdrop.addColorStop(0, colors[0]);
+  backdrop.addColorStop(0.65, colors[1]);
+  backdrop.addColorStop(1, colors[2]);
   card.fillStyle = backdrop;
   card.fillRect(0, 0, WIDTH, HEIGHT);
   card.restore();
 }
 
 function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
-  const entries = listCharacterSlotEntries(kind);
+  const entries = listCharacterSlotEntries(kind === "hand-left" || kind === "hand-right" ? "hand-pose" : kind);
   const { columns, rows } = GRID[kind];
   if (entries.length !== columns * rows || new Set(entries.map((entry) => entry.id)).size !== entries.length) {
     throw new Error(`${kind} 목록이 달라졌어요. 작업실과 촬영 도구의 격자 규격을 함께 확인하세요.`);
@@ -244,9 +262,14 @@ function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: T
   const source = context(WIDTH * SCALE, HEIGHT * SCALE, true);
   if (kind === "expression") poseModel(vrm, "ni_calm_front");
   const portrait = kind === "expression" ? frameModel(vrm, kind) : null;
+  const side = kind === "hand-left" ? "left" : kind === "hand-right" ? "right" : null;
+  const fingers = side ? collectFingerSurface(vrm, side) : null;
   const cells = entries.map((entry, index) => {
     const missing: string[] = [];
-    if (kind === "pose" && entry.apply.kind === "pose") {
+    let camera = portrait;
+    if (side && fingers && entry.apply.kind === "hand-pose") {
+      camera = frameCharacterHand(vrm, side, entry.apply.poseType, WIDTH / HEIGHT, fingers);
+    } else if (kind === "pose" && entry.apply.kind === "pose") {
       poseModel(vrm, entry.apply.presetId);
     } else if (kind === "expression" && entry.preview.kind === "expression") {
       const { weights } = entry.preview;
@@ -260,8 +283,14 @@ function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: T
     } else {
       throw new Error(`카드와 실행 항목이 일치하지 않아요 (${entry.id}).`);
     }
-    const camera = portrait ?? frameModel(vrm, kind);
-    const margins = captureCard(renderer, scene, camera, kind, source, card);
+    camera ??= frameModel(vrm, kind);
+    let margins: ReturnType<typeof inkBounds>;
+    try {
+      margins = captureCard(renderer, scene, camera, kind, source, card);
+    } catch (cause) {
+      const detail = cause instanceof Error ? cause.message : String(cause);
+      throw new Error(`카드를 촬영하지 못했어요 (${kind} · ${entry.id}). ${detail}`, { cause });
+    }
     finishCard(card, kind, margins.bottom);
     sheet.drawImage(card.canvas, (index % columns) * WIDTH, Math.floor(index / columns) * HEIGHT);
     return { id: entry.id, margins, missing };
@@ -271,7 +300,7 @@ function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: T
   return { kind, columns, rows, width: sheet.canvas.width, height: sheet.canvas.height, cells, webp };
 }
 
-export async function renderCharacterPerformanceGallery(url: string) {
+export async function renderCharacterPerformanceGallery(url: string, hands = false) {
   if (!/^\/vrm\/[\w/-]+\.vrm$/u.test(url)) throw new Error("승인한 번들 VRM의 로컬 경로만 사용할 수 있어요.");
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setSize(WIDTH * SCALE, HEIGHT * SCALE, false);
@@ -299,10 +328,8 @@ export async function renderCharacterPerformanceGallery(url: string) {
     if (vrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(vrm);
     vrm.scene.traverse((object) => { object.frustumCulled = false; });
     scene.add(vrm.scene);
-    return {
-      pose: drawSheet("pose", vrm, renderer, scene),
-      expression: drawSheet("expression", vrm, renderer, scene),
-    };
+    const selected: readonly Kind[] = hands ? ["hand-left", "hand-right"] : ["pose", "expression"];
+    return selected.map(kind => drawSheet(kind, vrm, renderer, scene));
   } finally {
     VRMUtils.deepDispose(scene);
     renderer.dispose();
