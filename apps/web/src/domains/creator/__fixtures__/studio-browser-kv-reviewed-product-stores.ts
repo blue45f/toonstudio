@@ -36,6 +36,7 @@ export function assertReviewedStorageNarrowness(harness: StorageBoundaryHarness)
     "generative/layered-stage-legacy-reader.ts",
     "generative/creative-tools/creative-job-legacy-reader.ts",
     "character-platform/ui/character-preset-ink-choice-memory.ts",
+    "image-tools/comic-video-keeper.ts",
     ...reviewedProductStorageFiles,
   ]) {
     const file = ROOT + relativePath;

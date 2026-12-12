@@ -239,6 +239,7 @@ test("id를 바꾸거나 원소를 펼치지 않는 map, 가변·자기 참조 �
     'const base = [{ id: "a" }]; export const LESSONS = base.map((lesson) => ({ ...lesson, get id() { return "changed"; } }));',
     'const base = [{ id: "a" }]; export const LESSONS = base.map((lesson) => ({ ...lesson, terms() { return []; } }));',
     'const base = [{ id: "a" }]; export const LESSONS = base.map((...lesson) => ({ ...lesson, terms: [] }));',
+    'const base = [{ id: "a" }]; export const LESSONS = base.map(async (lesson) => ({ ...lesson, terms: [] }));',
     'let base = [{ id: "a" }]; export const LESSONS = base.map((lesson) => ({ ...lesson, terms: [] }));',
     'export const LESSONS = LESSONS.map((lesson) => ({ ...lesson, terms: [] }));',
     'const a = b.map((x) => ({ ...x, terms: [] })); const b = a.map((x) => ({ ...x, terms: [] })); export const LESSONS = [...a];',

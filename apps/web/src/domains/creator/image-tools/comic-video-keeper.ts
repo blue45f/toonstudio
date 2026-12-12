@@ -1,7 +1,10 @@
+import { z } from "zod";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import type { GeneratedVideoProviderJob } from "../generative/generated-video-provider";
 
 const event = "studio-comic-take-changed";
+const keeperKeyPattern = /^studio-comic-take:v1:[a-f0-9]{64}$/u;
+const jobId = z.uuid();
 
 /** 기기 표시 설정에는 원본별 작업 ID만 남긴다. 영상과 작업 원장은 기존 SQLite·OPFS에서 관리한다. */
 export function keeperKey(job: GeneratedVideoProviderJob) {
@@ -20,14 +23,15 @@ export function subscribeKeeper(refresh: () => void) {
 }
 
 export function readKeeper(key: string) {
-  try { return key ? window.localStorage.getItem(key) : null; }
+  try { return keeperKeyPattern.test(key) ? window.localStorage.getItem(key) : null; }
   catch { return null; }
 }
 
 export function changeKeeper(key: string, previous: string | null, next: string | null) {
   try {
-    if (!key || window.localStorage.getItem(key) !== previous) return false;
-    if (next) window.localStorage.setItem(key, next);
+    if (!keeperKeyPattern.test(key) || (next !== null && !jobId.safeParse(next).success)) return false;
+    if (window.localStorage.getItem(key) !== previous) return false;
+    if (next !== null) window.localStorage.setItem(key, next);
     else window.localStorage.removeItem(key);
     return window.localStorage.getItem(key) === next;
   } catch { return false; }
