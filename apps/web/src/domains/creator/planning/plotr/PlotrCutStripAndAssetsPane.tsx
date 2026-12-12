@@ -72,7 +72,11 @@ export interface PlotrCutStripAndAssetsPaneProps {
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
-export function PlotrCutStripAndAssetsPane({
+export function PlotrCutStripAndAssetsPane(props: PlotrCutStripAndAssetsPaneProps) {
+  return <ProjectCutStripAndAssetsPane key={props.document.projectId} {...props} />;
+}
+
+function ProjectCutStripAndAssetsPane({
   document,
   expertMode,
   readOnly = false,
@@ -125,8 +129,9 @@ export function PlotrCutStripAndAssetsPane({
     cutId: string,
     derived: DerivedThreeDBlockingSpec,
   ) => {
+    if (readOnly || images.busy || primaryCut?.id !== cutId) return;
     onUpdateDocument(
-      (prev) => ({
+      (prev) => prev.projectId !== document.projectId || !prev.cuts.some((cut) => cut.id === cutId) ? prev : ({
         ...prev,
         cuts: prev.cuts.map((cut) =>
           cut.id === cutId
@@ -347,6 +352,7 @@ export function PlotrCutStripAndAssetsPane({
       <StoryThreeDBlockingStrip
         key={primaryCut?.id ?? "empty"}
         activeCut={primaryCut}
+        disabled={readOnly || images.busy}
         previousBlocking={previousBlocking}
         actorALabel={characterAssets[0]?.name ?? "주인공 A"}
         actorBLabel={characterAssets[1]?.name ?? "상대역 B"}

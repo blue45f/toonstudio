@@ -21,6 +21,7 @@ import {
 } from "./story-atelier-presets-and-blocking";
 
 export interface StoryThreeDBlockingStripProps {
+  readonly disabled?: boolean;
   readonly activeCut: PlotrCutCard | null;
   readonly previousBlocking?: StoryThreeDBlockingState | null;
   readonly actorALabel: string;
@@ -101,6 +102,7 @@ function StageHandoffLink({
 
 export function StoryThreeDBlockingStrip({
   activeCut,
+  disabled = false,
   previousBlocking = null,
   actorALabel,
   actorBLabel,
@@ -162,7 +164,7 @@ export function StoryThreeDBlockingStrip({
   };
 
   const handleStagePointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
-    if (!draggingActor || !svgRef.current) return;
+    if (disabled || !draggingActor || !svgRef.current) return;
     const rect = svgRef.current.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     updateActorPos(
@@ -208,7 +210,7 @@ export function StoryThreeDBlockingStrip({
         </div>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <fieldset aria-label="3D 구도 조정" disabled={disabled} className="m-0 grid min-w-0 gap-3 border-0 p-0 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="space-y-2">
           <svg
             ref={svgRef}
@@ -265,6 +267,7 @@ export function StoryThreeDBlockingStrip({
                   data-testid={testId}
                   transform={`translate(${actor.x} ${actor.z})`}
                   onPointerDown={(e) => {
+                    if (disabled) return;
                     e.currentTarget.setPointerCapture?.(e.pointerId);
                     setSelectedActor(actor.id);
                     setDraggingActor(actor.id);
@@ -375,9 +378,9 @@ export function StoryThreeDBlockingStrip({
             <button
               type="button"
               data-testid="story-3d-apply-cut-btn"
-              disabled={!activeCut}
+              disabled={disabled || !activeCut}
               title={!activeCut ? "먼저 컷을 생성해 주세요" : undefined}
-              onClick={() => activeCut && onApplyBlocking(activeCut.id, derived)}
+              onClick={() => !disabled && activeCut && onApplyBlocking(activeCut.id, derived)}
               className={`${BTN} w-full border-accent bg-accent text-on-accent disabled:opacity-40`}
             >
               <Check className="size-3.5" aria-hidden="true" />
@@ -385,7 +388,7 @@ export function StoryThreeDBlockingStrip({
             </button>
           </div>
         </div>
-      </div>
+      </fieldset>
     </section>
   );
 }

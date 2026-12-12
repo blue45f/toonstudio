@@ -359,6 +359,31 @@ describe("스토리 아틀리에 클린룸 확장 6대 기능 + 비주얼 카드
     expect(screen.queryByText(/소재 \d+ 참조 · 그림체/u)).toBeNull();
   });
 
+  it("같은 컷 ID를 가진 다른 작업실에 3D 구도 입력과 적용 대상을 넘기지 않는다", () => {
+    const first = createPlotrDocumentFromTemplate("blocking-a", "rofan");
+    const second = { ...first, projectId: "blocking-b" };
+    const commit = vi.fn<(update: (previous: typeof first) => typeof first) => void>();
+    const renderPane = (document: typeof first, readOnly = false) =>
+      <MemoryRouter><PlotrCutStripAndAssetsPane document={document} expertMode={false}
+        onUpdateDocument={commit} readOnly={readOnly} /></MemoryRouter>;
+    const { rerender } = render(renderPane(first));
+    const getFocal = () => screen.getByRole("slider", { name: /초점거리/u }) as HTMLInputElement;
+    const focalBefore = getFocal().value;
+    fireEvent.change(getFocal(), { target: { value: focalBefore === "85" ? "24" : "85" } });
+    expect(getFocal().value).not.toBe(focalBefore);
+    fireEvent.click(screen.getByTestId("story-3d-apply-cut-btn"));
+    const [update] = commit.mock.calls[0]!;
+    expect(update(first)).not.toBe(first);
+    expect(update(second)).toBe(second);
+
+    rerender(renderPane(second, true));
+    expect(getFocal().value).toBe(focalBefore);
+    const apply = screen.getByTestId<HTMLButtonElement>("story-3d-apply-cut-btn");
+    expect(apply.disabled).toBe(true);
+    fireEvent.click(apply);
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
   it("새 작업실의 제목과 접근성 이름이 일치하고 기본 화면에 외부 서비스명이 없다", async () => {
     render(<MemoryRouter><PlotrStoryAtelierWorkbench projectId="story-label-check" /></MemoryRouter>);
     await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
