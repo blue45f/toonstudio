@@ -3,6 +3,33 @@ import { writeFile } from "node:fs/promises";
 import { expect } from "@playwright/test";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
+/** 공개된 표지와 비어 있는 첫 방문자 화면만 축소한다. 파일은 원래 크기로 별도 보관한다. */
+async function reviewSample(page, label, png) {
+  if (process.env.GITHUB_ACTIONS !== "true" || !/^(?:cover|home|create)-(?:1440|375)$/u.test(label)) return;
+  if (!["localhost", "127.0.0.1"].includes(new URL(page.url()).hostname)) return;
+  if (!await page.evaluate(() => {
+    const guest = JSON.parse(localStorage.getItem("toonstudio-guest-session-v1") ?? "null");
+    return guest?.id === "guest_folio" && !localStorage.getItem("toonspectrum:studio-project-library:v1");
+  })) return;
+  const image = await page.evaluate(async ({ encoded, cover }) => {
+    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, (cover ? 830 : 520) / bitmap.width, 750 / bitmap.height);
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext("2d");
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return canvas.toDataURL("image/webp", cover ? .73 : .53);
+  }, { encoded: png.toString("base64"), cover: label.startsWith("cover") });
+  if (image.length > 72000) return;
+  console.log(`::group::로컬 빌드의 빈 작업 예시 ${label}`);
+  for (let i = 0; i < image.length; i += 3072) console.log(`SAMPLE ${label} ${image.slice(i, i + 3072)}`);
+  console.log("::endgroup::");
+}
+
 /** 합성 방문자와 로컬 빌드에서만 실행한다. 외부 링크와 생성 도구는 작동시키지 않는다. */
 async function measure(page, section, output, label, controls) {
   await expect(section).toBeVisible({ timeout: 25000 });
@@ -44,7 +71,8 @@ async function measure(page, section, output, label, controls) {
     });
     return { width: innerWidth, height: innerHeight, viewport, overflow: Math.max(0, document.documentElement.scrollWidth - viewport), actions };
   }, controls);
-  await section.screenshot({ path: `${output}/folio-${label}.png`, animations: "disabled" });
+  const shot = await section.screenshot({ path: `${output}/folio-${label}.png`, animations: "disabled" });
+  await reviewSample(page, label, shot);
   await writeFile(`${output}/folio-${label}.json`, JSON.stringify(report, null, 2));
   console.log(`UI ${label} ${JSON.stringify(report)}`);
   assert.equal(report.overflow, 0, label + " 가로 넘침");
