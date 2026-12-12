@@ -24,7 +24,7 @@ import { resolveStageSceneOffset } from "./studio-stage-scene-offset";
 import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { sha256HexPortable } from "../studio-sha256";
 import { commitStageFormationOnHost, type StageFormation, type StageFormationPatch } from "./studio-stage-formation";
-import { resolveStageCast, type StageDialogueHost, type StageDialogueSelection, type StudioStageModel } from "./studio-stage-dialogue-pair";
+import { hasStagePlacement, resolveStageCast, type StageDialogueHost, type StageDialogueSelection, type StudioStageModel } from "./studio-stage-dialogue-pair";
 import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
 import type { Object3D } from "three";
 import type { StudioBg3dImportPlacement } from "./studio-bg3d-import-placement";
@@ -261,8 +261,7 @@ function sceneCast(host: StudioStageSpawnerHostLike) {
 }
 
 function linkedCast(host: StudioStageSpawnerHostLike) {
-  return (host.sharedCharacters ?? []).filter((item) =>
-    item.elementId.trim() && item.runtimeKey.trim() && item.stageTransform?.position.every(Number.isFinite));
+  return (host.sharedCharacters ?? []).filter(hasStagePlacement);
 }
 
 /** 좌우를 번갈아 가며 빈 자리를 찾는다. 잠긴 인물은 자리를 차지하되 이동시키지 않는다. */

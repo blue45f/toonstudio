@@ -57,6 +57,15 @@ export interface StageDialogueActor {
 
 export type StageDialogueSelection = readonly [string, string];
 
+/** 연결을 준비하는 동안 원고 요소의 ID만 먼저 전달될 수 있다. 배치와 촬영은 완성된 좌표에만 허용한다. */
+export function hasStagePlacement(actor: Partial<Pick<LinkedActor, "elementId" | "runtimeKey" | "stageTransform">>): boolean {
+  const placement = actor.stageTransform;
+  return typeof actor.elementId === "string" && actor.elementId.trim().length > 0
+    && typeof actor.runtimeKey === "string" && actor.runtimeKey.trim().length > 0
+    && Array.isArray(placement?.position) && placement.position.length === 3
+    && placement.position.every(Number.isFinite) && Number.isFinite(placement.rotationY);
+}
+
 function modelSubject(h: StageDialogueHost, model: StudioStageModel, locked = false): StageDialogueActor {
   return {
     id: `model:${model.id}`,
@@ -89,7 +98,7 @@ export function resolveStageCameraSubjects(
     }
   }
   for (const linked of h.sharedCharacters ?? []) {
-    if (!linked.elementId.trim() || !linked.runtimeKey.trim() || !linked.stageTransform?.position.every(Number.isFinite)) continue;
+    if (!hasStagePlacement(linked)) continue;
     actors.push({
       id: `shared:${linked.elementId}`,
       key: JSON.stringify(["shared", linked.elementId, linked.runtimeKey]),
