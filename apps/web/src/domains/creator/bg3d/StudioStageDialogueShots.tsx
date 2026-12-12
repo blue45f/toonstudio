@@ -135,7 +135,7 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
       const second = firstOnLeft ? bt("오른쪽 인물", "Right actor") : bt("왼쪽 인물", "Left actor");
       const labels = [bt("두 사람", "Both"), sameName ? first : subjects.slots[0]?.label || first,
         sameName ? second : subjects.slots[1]?.label || second] as const;
-      if (!h.saveDialogueSequence({ cameras, labels, actorKeys })) {
+      if (!h.saveDialogueSequence({ cameras, labels, actorKeys, firstOnLeft })) {
         setNotice(bt("세 컷을 저장하지 못했어요. 장면 상태와 남은 용량을 확인해 주세요.", "Couldn’t save the three shots. Check the scene and available space."));
         return;
       }

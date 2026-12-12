@@ -56,7 +56,7 @@ describe("세 구도가 하나인 대화 컷", () => {
     const save = f.host.saveDialogueSequence;
     if (typeof save !== "function") throw new Error("대화 3컷 저장이 연결되지 않았습니다.");
     const shot = (fovDegrees: number) => ({ ...document.camera, fovDegrees });
-    const sequence: StageDialogueSequence = { actorKeys: ["one", "two"], cameras: [shot(40), shot(30), shot(31)], labels: ["두 사람", "다은", "준"] };
+    const sequence: StageDialogueSequence = { firstOnLeft: false, actorKeys: ["one", "two"], cameras: [shot(40), shot(30), shot(31)], labels: ["두 사람", "다은", "준"] };
     return { ...f, document, host, sequence, run: () => Reflect.apply(save, host, [sequence]) as unknown };
   }
 
@@ -70,6 +70,7 @@ describe("세 구도가 하나인 대화 컷", () => {
     expect(options).toEqual({ preserveBeforeCamera: true });
     expect(after.activeShotId).toBe("prior");
     expect(after.shots?.slice(1).map(shot => shot.dialogue?.subject)).toEqual(["both", "first", "second"]);
+    expect(after.shots?.slice(1).every(shot => shot.dialogue?.firstOnLeft === false)).toBe(true);
     expect(after.shots?.slice(1).every(shot => shot.output?.exportAspectRatio === null)).toBe(true);
     expect(after.camera).toEqual(document.camera);
     expect(after.shots?.slice(1).map(s => s.name)).toEqual(["2. 두 사람", "3. 다은", "4. 준"]);

@@ -59,7 +59,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly captureCurrentFraming?: () => void;
   readonly saveDialogueSequence?: (sequence: StageDialogueSequence) => boolean;
   readonly savedShots?: readonly StudioBg3dShot[];
-  readonly framingPreviews?: Pick<StudioBg3dShotThumbnails, "images" | "remove">;
+  readonly framingPreviews?: Pick<StudioBg3dShotThumbnails, "images" | "remove"> & { readonly request: (shotId: string) => void };
   readonly shotThumbnails?: Pick<StudioBg3dShotThumbnails, "images" | "remove">;
   readonly setCameraFrameLocked?: (locked: boolean) => void;
   readonly sceneBaseDocument?: Pick<StudioBg3dSceneDocument, "background" | "lighting"> & StageCameraHost["sceneBaseDocument"];
@@ -153,8 +153,9 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.sceneBaseDocument?.background?.mode ?? "",
     h.sceneBaseDocument?.background?.stageScenery ?? "plain",
     h.ltExportAspectRatio ?? "",
-    h.savedShots?.map(({ id, name, camera }) =>
-      [id, name, camera?.projection, camera?.fovDegrees, camera?.position, camera?.target, Boolean(camera)].join(":")).join(",") ?? "",
+    h.savedShots?.map(({ id, name, camera, dialogue, output }) =>
+      [id, name, camera?.projection, camera?.fovDegrees, camera?.position, camera?.target, Boolean(camera),
+        dialogue?.subject, dialogue?.firstOnLeft, output?.exportAspectRatio].join(":")).join(",") ?? "",
     h.framingPreviews?.images.map(image => image.url).join(",") ?? "",
     h.shotThumbnails?.images.map(image => image.url + Number(image.stale)).join(",") ?? "",
     h.placementActive ? 1 : 0,

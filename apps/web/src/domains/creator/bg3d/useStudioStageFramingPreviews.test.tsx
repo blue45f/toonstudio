@@ -14,11 +14,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup() {
+function setup(dialogue?: "ready" | "stale") {
   const fixture = createShotThumbnailFixture();
   const saved = captureStudioBg3dShot(fixture.original.document, { id: "saved", name: "인사" }, "camera");
   if (!saved) throw new Error("테스트 구도를 저장하지 못했어요.");
-  const scene = { ...fixture.original, document: saved };
+  const scene = { ...fixture.original, document: !dialogue ? saved : {
+    ...saved, shots: saved.shots?.map(shot => shot.id !== "saved" ? shot : {
+      ...shot, dialogue: { actorKeys: ["a", "b"] as const, subject: "both" as const, firstOnLeft: true },
+      camera: { ...saved.camera, fovDegrees: saved.camera.fovDegrees + Number(dialogue === "stale") },
+      output: { exportAspectRatio: 9 / 16 },
+    }),
+  } };
   const urls = { create: vi.fn(() => "blob:framing"), revoke: vi.fn() };
   class MockUrl extends URL { static override createObjectURL = urls.create; static override revokeObjectURL = urls.revoke; }
   vi.stubGlobal("URL", MockUrl);
@@ -28,7 +34,7 @@ function setup() {
   Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { configurable: true, value: () => ({ drawImage }) });
   const encode = vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(() => undefined);
   const input = {
-    open: true, sessionKey: "scene", busy: false, quadView: false, immersive: false, document: saved, revision: scene.revision,
+    open: true, sessionKey: "scene", busy: false, quadView: false, immersive: false, document: scene.document, revision: scene.revision,
     sceneRef: { current: scene }, viewportRef: { current: fixture.ports.readViewport() }, captureRef: { current: fixture.ports.readCapture() },
     sessionRef: { current: { epoch: 1 } }, captureInFlightRef: { current: false }, isSessionCurrent: () => true,
   };
@@ -58,6 +64,23 @@ describe("장면 도우미의 구도 저장 미리보기", () => {
     f.rerender({ ...f.input, document: { ...f.input.document, shots: [] } });
     expect(f.urls.revoke).toHaveBeenCalledExactlyOnceWith("blob:framing");
     expect(f.result.current.images).toEqual([]);
+  });
+
+  it("대화 구도 한 장을 저장한 세로 비율로 잘라 축소하며 추가 렌더를 요청하지 않는다", () => {
+    const f = setup("ready");
+    f.source.width = 1600;
+    f.source.height = 960;
+    f.save(); f.draw(); f.finish();
+    expect(f.drawImage).toHaveBeenCalledExactlyOnceWith(f.source, 530, 0, 540, 960, 0, 0, 144, 256);
+    expect(f.result.current.images).toMatchObject([{ width: 144, height: 256 }]);
+    expect(f.fixture.captures).toEqual([]);
+  });
+
+  it("다른 화자를 보고 있으면 구도 사진으로 남기지 않는다", () => {
+    const f = setup("stale");
+    f.save(); f.draw();
+    expect(f.drawImage).not.toHaveBeenCalled();
+    expect(f.encode).not.toHaveBeenCalled();
   });
 
   it("첫 프레임 기한을 넘겨 인코딩해도 한 번만 복사하고 같은 구도에 표시한다", () => {

@@ -99,6 +99,37 @@ describe("장면 도우미의 저장 구도", () => {
     expect(h.updateCameraLens).not.toHaveBeenCalled();
   });
 
+  it("화자가 화면에서 서 있는 방향과 비율을 표시하고 성공한 구도만 한 번 복사한다", () => {
+    const shot: StudioBg3dShot = { ...first, output: { exportAspectRatio: 9 / 16 },
+      dialogue: { actorKeys: ["a", "b"], subject: "first", firstOnLeft: false } };
+    const { h, refresh } = setup([shot]);
+    const request = vi.fn(), remove = vi.fn();
+    const direction = () => recallButton().querySelector("svg")?.getAttribute("data-framing");
+    const images: { shotId: string; url: string }[] = [];
+    Object.assign(h, { framingPreviews: { images, request, remove } });
+    expect(direction()).toBe("right");
+    expect(recallButton().textContent).toContain("9:16");
+    h.updateCameraLens.mockReturnValueOnce(false);
+    fireEvent.click(recallButton());
+    expect(request).not.toHaveBeenCalled();
+    for (const [subject, side] of [["both", "both"], ["second", "left"]] as const) {
+      h.savedShots = [{ ...shot, dialogue: { actorKeys: ["a", "b"], firstOnLeft: false, subject } }];
+      refresh();
+      expect(direction()).toBe(side);
+    }
+    fireEvent.click(recallButton());
+    expect(request).toHaveBeenCalledExactlyOnceWith(shot.id);
+    images.push({ shotId: stageFramingPreviewKey(shot), url: "blob:opened" });
+    refresh();
+    expect(recallButton().querySelector("img")?.getAttribute("src")).toBe("blob:opened");
+    fireEvent.click(recallButton());
+    expect(request).toHaveBeenCalledOnce();
+    h.savedShots = [{ ...shot, output: { exportAspectRatio: 1 } }];
+    refresh();
+    expect(direction()).toBe("right");
+    expect(recallButton().textContent).toContain("1:1");
+  });
+
   it("도우미 화면이 갱신되기 전에 삭제되거나 변경된 컷의 옛 카메라를 적용하지 않는다", () => {
     const { h, live, apply, refresh } = setup();
     h.savedShots = [];

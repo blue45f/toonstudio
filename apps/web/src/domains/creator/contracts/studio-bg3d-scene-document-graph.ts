@@ -478,9 +478,9 @@ function normalizeDialogue(value: unknown): StudioBg3dShot["dialogue"] {
   const valid = (key: unknown): key is string => typeof key === "string"
     && key.length > 0 && key.length <= 1024 && key.trim() === key;
   const subject = value.subject;
-  if (valid(first) && valid(second) && first !== second
+  if (typeof value.firstOnLeft === "boolean" && valid(first) && valid(second) && first !== second
     && (subject === "both" || subject === "first" || subject === "second")) {
-    return { actorKeys: [first, second], subject };
+    return { actorKeys: [first, second], subject, firstOnLeft: value.firstOnLeft };
   }
 }
 

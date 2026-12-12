@@ -10,6 +10,7 @@ import {
 export interface StageDialogueSequence {
   readonly cameras: readonly [StudioBg3dCameraSettings, StudioBg3dCameraSettings, StudioBg3dCameraSettings];
   readonly actorKeys: readonly [string, string];
+  readonly firstOnLeft: boolean;
   readonly labels: readonly [string, string, string];
 }
 
@@ -27,7 +28,7 @@ export function appendStageDialogueSequence(document: StudioBg3dSceneDocument, s
       id: createStudioBg3dShotId(shots, now),
       name: `${shots.length + 1}. ${label}`,
       camera: { ...camera, twoPointLocked: camera.twoPointLocked ?? false },
-      dialogue: { actorKeys: sequence.actorKeys, subject: subjects[index] },
+      dialogue: { actorKeys: sequence.actorKeys, subject: subjects[index], firstOnLeft: sequence.firstOnLeft },
       output: { exportAspectRatio: document.output.exportAspectRatio ?? null },
     });
   }

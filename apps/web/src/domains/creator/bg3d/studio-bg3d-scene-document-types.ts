@@ -713,6 +713,8 @@ export interface StudioBg3dShot {
   readonly dialogue?: {
     readonly actorKeys: readonly [string, string];
     readonly subject: "both" | "first" | "second";
+    /** 촬영 시 화면 기준 좌우. 배역을 나중에 옮겨도 저장 도해는 유지한다. */
+    readonly firstOnLeft: boolean;
   };
   readonly camera?: StudioBg3dShotCameraOverride;
   readonly nodeVisibility?: readonly StudioBg3dShotNodeVisibilityOverride[];

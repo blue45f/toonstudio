@@ -123,9 +123,16 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(shots).toHaveCount(0);
         await activate(assistant.getByRole("button", { name: "장면 다시 실행" }));
         await expect(shots).toHaveCount(3);
+        await expect(shots.first().locator("svg[data-framing]")).toHaveAttribute("data-framing", "both");
+        await expect(shots.nth(1)).toContainText("9:16");
+        const sides = await shots.locator("svg[data-framing]").evaluateAll(items => items.map(item => item.getAttribute("data-framing")));
+        expect(sides.slice(1).sort()).toEqual(["left", "right"]);
         await activate(shots.nth(1));
+        await expect(shots.nth(1).locator("img")).toHaveJSProperty("naturalWidth", 144, { timeout: PREPARE });
+        await expect(shots.nth(1).locator("img")).toHaveJSProperty("naturalHeight", 256);
         await page.screenshot({ path: info.outputPath("speaker.png") });
         await activate(shots.first());
+        await expect(shots.first().locator("img")).toHaveJSProperty("naturalWidth", 144, { timeout: PREPARE });
         await expect(ratio).toHaveValue("9-16");
         await page.screenshot({ path: info.outputPath("portrait.png") });
         await checkStageAssistantLayout(page, info, "portrait");

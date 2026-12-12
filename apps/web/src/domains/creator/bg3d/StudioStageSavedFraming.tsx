@@ -4,6 +4,7 @@ import { BookmarkPlus, Camera } from "lucide-react";
 import { useId, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { matchStudioBg3dCaptureAspectPreset } from "./studio-bg3d-capture-frame-geometry";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS as MAX_SHOTS, type StudioBg3dShot } from "./studio-bg3d-scene-document";
 import type { StageActorFraming } from "./StudioStageDialogueShots";
@@ -20,6 +21,42 @@ type Props = {
   readonly dialoguePair?: StageDialoguePair;
   readonly onApplied: (framing?: StageActorFraming) => void;
 };
+
+/** 아직 열어 보지 않은 대화 컷은 저장한 화면 방향에 맞춰 두 사람과 화자를 구분한다. */
+function DialogueDiagram({ dialogue }: { readonly dialogue: NonNullable<StudioBg3dShot["dialogue"]> }) {
+  const together = dialogue.subject === "both";
+  const left = (dialogue.subject === "first") === dialogue.firstOnLeft;
+  return (
+    <svg viewBox="0 0 80 44" className="h-full w-full max-w-24 text-accent" fill="currentColor" aria-hidden="true"
+      data-framing={together ? "both" : left ? "left" : "right"}>
+      <path d="M3 14V4h12m50 0h12v10M3 30v10h8m58 0h8V30" fill="none" stroke="currentColor" strokeWidth="2" opacity=".6" />
+      <g transform={together || left ? undefined : "translate(80 0) scale(-1 1)"}>
+        <g transform={together ? "translate(3 10) scale(.75)" : undefined}>
+          <path d="M11 41q0-7 9-10l5-2 1-4a12 12 0 0 1-5-10C21 0 43 1 43 14l3 5-3 1q0 7-6 7v3l5 2q8 3 8 9Z" />
+          <path d="M20 18Q16 5 28 3q12-3 17 7l-6-1-5 6-1-4-7 10Z" />
+        </g>
+        {together
+          ? <path d="M44 41q0-6 9-9v-3q-5-1-5-7l-2-2 3-3c2-9 16-6 16 3l2 11-5-1v2q8 2 8 9Z" />
+          : <path opacity=".35" d="M53 41q1-4 7-8l1-2c-11-13 7-27 14-15v11l-5 6 4 8Z" />}
+      </g>
+    </svg>
+  );
+}
+
+function savedImage(h: Props["h"], shot: StudioBg3dShot) {
+  const manual = h.shotThumbnails?.images.find(image => image.shotId === shot.id);
+  if (manual && !manual.stale) return { image: manual, cache: h.shotThumbnails };
+  const key = stageFramingPreviewKey(shot);
+  return { image: h.framingPreviews?.images.find(image => image.shotId === key), cache: h.framingPreviews };
+}
+
+function framingDetails(shot: StudioBg3dShot, angle: string) {
+  const ratio = shot.dialogue && shot.output?.exportAspectRatio;
+  if (!ratio) return angle;
+  const preset = matchStudioBg3dCaptureAspectPreset(ratio);
+  const label = /^\d+-\d+$/u.test(preset) ? preset.replace("-", ":") : ratio.toFixed(2) + ":1";
+  return [label, angle].filter(Boolean).join(" · ");
+}
 
 /** 왼쪽은 위에서 본 촬영 방향, 오른쪽은 피사체에 대한 카메라의 높이다. */
 function CameraDiagram({ camera }: { readonly camera: StudioBg3dShot["camera"] }) {
@@ -67,6 +104,8 @@ export function StudioStageSavedFraming({ h, dialoguePair, busy, onApplied }: Pr
       return;
     }
     setError(null);
+    // 이미 그린 한 프레임을 재사용한다. 직접 찍은 미리보기에는 우선권을 둔다.
+    if (shot?.dialogue && !savedImage(h, shot).image) h.framingPreviews?.request(id);
     if (shot?.dialogue && dialoguePair) {
       const { actorKeys, subject } = shot.dialogue;
       const { pair } = resolveStageCast(h, actorKeys);
@@ -105,10 +144,7 @@ export function StudioStageSavedFraming({ h, dialoguePair, busy, onApplied }: Pr
           <div className="grid max-h-48 min-w-0 grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain p-0.5">
             {shots.map((shot, index) => {
               const { id, name, camera } = shot;
-              const manual = h.shotThumbnails?.images.find(image => image.shotId === id);
-              const key = stageFramingPreviewKey(shot);
-              const local = h.framingPreviews?.images.find(image => image.shotId === key);
-              const image = manual && !manual.stale ? manual : local;
+              const { image, cache } = savedImage(h, shot);
               const label = name || bt("컷 " + (index + 1), "Shot " + (index + 1));
               const angle = camera?.projection === "orthographic" ? bt("평행", "Ortho")
                 : typeof camera?.fovDegrees === "number" ? Math.round(camera.fovDegrees) + "°" : "";
@@ -119,11 +155,12 @@ export function StudioStageSavedFraming({ h, dialoguePair, busy, onApplied }: Pr
                   className={cn("grid min-h-14 min-w-0 grid-cols-1 content-center justify-items-center gap-0.5 rounded-lg border border-line bg-card p-1 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-60", STUDIO_FOCUS_RING)}>
                   <span className="grid h-11 w-full min-w-0 place-items-center overflow-hidden rounded bg-raised text-fg-2">
                     {image ? <img key={image.url} src={image.url} alt="" className="h-11 w-full min-w-0 object-contain"
-                      onError={() => (image === manual ? h.shotThumbnails : h.framingPreviews)?.remove(image.shotId, image.url)} />
+                      onError={() => cache?.remove(image.shotId, image.url)} />
+                      : shot.dialogue ? <DialogueDiagram dialogue={shot.dialogue} />
                       : <CameraDiagram camera={camera} />}
                   </span>
                   <span className="max-w-full truncate">{label}</span>
-                  <span className="max-w-full truncate font-normal tabular-nums text-fg-2">{available ? angle : bt("없음", "None")}</span>
+                  <span className="max-w-full truncate font-normal tabular-nums text-fg-2">{available ? framingDetails(shot, angle) : bt("없음", "None")}</span>
                 </button>
               );
             })}
