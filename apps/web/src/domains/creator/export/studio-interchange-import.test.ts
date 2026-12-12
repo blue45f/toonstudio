@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { archiveInspectionErrorMessage } from "./studio-archive-inspection-error";
+import { importCommitErrorMessage } from "./studio-import-commit-error";
 import { createStudioInterchangeImportOrchestration, type StudioInterchangeImportOrchestrationInput } from "./studio-interchange-import";
 import type { StudioEditorMutationTicket } from "../studio-editor-scope";
 import type { PageState } from "../studio-page-state";
@@ -127,5 +129,28 @@ describe("PSD import operation ownership", () => {
     });
     expect(input.setError).toHaveBeenCalledWith("손상된 PSD 헤더");
     expect(input.setPsdImportBusy).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe("가져오기 단계별 오류 표시", () => {
+  it("검사와 적용 단계에 해당하는 제작 형식의 오류만 해석한다", () => {
+    const archive = { code: "ABORTED", variant: "aborted" };
+    const cbz = { ...archive, name: "StudioCbzError" };
+    const ora = { ...archive, name: "StudioOpenRasterError" };
+    const will = { name: "AbortError", code: "aborted" };
+    const psd = { name: "StudioPsdImportError", code: "headerTooShort" };
+    expect(archiveInspectionErrorMessage(cbz)).toContain("CBZ");
+    expect(archiveInspectionErrorMessage(ora)).toContain("OpenRaster");
+    expect(archiveInspectionErrorMessage(will)).toContain("WILL");
+    expect(importCommitErrorMessage(will)).toBe(archiveInspectionErrorMessage(will));
+    expect(importCommitErrorMessage(psd)).toContain("PSD");
+    expect(importCommitErrorMessage(cbz)).toBe("문서 가져오기를 적용하지 못했어요.");
+    expect(archiveInspectionErrorMessage(psd)).toBe("문서 파일을 안전하게 검사하지 못했어요.");
+  });
+
+  it("다른 오류는 원래 메시지를 보존한다", () => {
+    const error = new Error("같은 원고가 다른 창에서 변경됐어요.");
+    expect(archiveInspectionErrorMessage(error)).toBe(error.message);
+    expect(importCommitErrorMessage(error)).toBe(error.message);
   });
 });

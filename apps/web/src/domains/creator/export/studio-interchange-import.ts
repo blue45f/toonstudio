@@ -23,11 +23,7 @@ export type {
   StudioInterchangeImportStatus,
 };
 
-/**
- * Document interchange import flows extracted from StudioPage. Behavior-identical move: the
- * bodies below are verbatim (only relative dynamic-import specifiers changed for the export/
- * directory), with dependencies received through {@link input} instead of component closure.
- */
+/** 가져오기를 시작한 원고와 작업 세대를 확인한 뒤에만 화면과 원고를 갱신한다. */
 export function createStudioInterchangeImportOrchestration(
   input: StudioInterchangeImportOrchestrationInput,
 ): StudioInterchangeImportOrchestration {
@@ -166,22 +162,9 @@ export function createStudioInterchangeImportOrchestration(
       setProjectActionsOpen(false);
     } catch (cause) {
       if (controller.signal.aborted || documentImportEpochRef.current !== importEpoch) return;
-      // A4 D4 (R12·R15): cbz/ora/will 생산자는 구조화 코드만 방출하므로 표시 지점인 이 catch에서
-      // 지연 로드한 덕 타이핑 리졸버로 해석한다. 타 생산자 오류는 기존 message 경로를 유지한다.
-      const [
-        { resolveStudioCbzErrorFromCause },
-        { resolveStudioOpenRasterErrorFromCause },
-        { resolveStudioWillV1ImportErrorFromCause },
-      ] = await Promise.all([
-        import("../status-i18n/studio-producer-error-i18n-interchange-cbz"),
-        import("../status-i18n/studio-producer-error-i18n-interchange-ora"),
-        import("../status-i18n/studio-producer-error-i18n-will-import"),
-      ]);
+      const { archiveInspectionErrorMessage } = await import("./studio-archive-inspection-error");
       if (controller.signal.aborted || documentImportEpochRef.current !== importEpoch) return;
-      const message = resolveStudioCbzErrorFromCause(cause)
-        ?? resolveStudioOpenRasterErrorFromCause(cause)
-        ?? resolveStudioWillV1ImportErrorFromCause(cause)
-        ?? (cause instanceof Error ? cause.message : "문서 파일을 안전하게 검사하지 못했어요.");
+      const message = archiveInspectionErrorMessage(cause);
       setInterchangeImportStatus({ tone: "bad", text: message });
       setError(message);
     } finally {
@@ -449,18 +432,9 @@ export function createStudioInterchangeImportOrchestration(
       setError(null);
     } catch (cause) {
       if (controller.signal.aborted || documentImportEpochRef.current !== applyEpoch) return;
-      // A4 D4 (R15): will 및 psd 생산자는 구조화 코드만 방출하므로 지연 로드한 리졸버로 해석한다.
-      const [
-        { resolveStudioWillV1ImportErrorFromCause },
-        { resolveStudioPsdImportErrorFromCause },
-      ] = await Promise.all([
-        import("../status-i18n/studio-producer-error-i18n-will-import"),
-        import("../status-i18n/studio-producer-error-i18n-psd-import"),
-      ]);
+      const { importCommitErrorMessage } = await import("./studio-import-commit-error");
       if (controller.signal.aborted || documentImportEpochRef.current !== applyEpoch) return;
-      const message = resolveStudioWillV1ImportErrorFromCause(cause)
-        ?? resolveStudioPsdImportErrorFromCause(cause)
-        ?? (cause instanceof Error ? cause.message : "문서 가져오기를 적용하지 못했어요.");
+      const message = importCommitErrorMessage(cause);
       setInterchangeImportStatus({ tone: "bad", text: message });
       setError(message);
     } finally {
