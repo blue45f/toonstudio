@@ -19,8 +19,10 @@ const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 export const manuscriptScenarios = Object.freeze([
   "later-draft-reopen", "saved-apply-reopen", "pending-save-apply-reopen",
   "failed-save-blocks-update", "activation-edit-cancels-reload", "reset-preserves-manuscript",
+  "stale-html-cancel-save-restart", "stale-404-cancel-save-restart",
 ]);
-const scope = "loopback-only; synthetic manuscript; actual product SW, registration, autosave serializer and native OPFS; excludes full Studio, SQLite fallback, real deployment and device WebViews";
+const recoveryScenarios = new Set(["stale-html-cancel-save-restart", "stale-404-cancel-save-restart"]);
+const scope = "loopback-only; synthetic manuscript; actual product SW, registration, chunk recovery, unload guard, autosave serializer and native OPFS; excludes full Studio, SQLite fallback, real deployment, crash recovery and device WebViews";
 
 /** ID 개수만 맞거나 임의 해시를 제시한 근거는 전체 원고 보존으로 인정하지 않는다. */
 export function assertManuscriptEqual(expected, actual) {
@@ -48,9 +50,11 @@ function assertDurable(expected, actual, receipt) {
   assertManuscriptEqual(expected, actual);
   assert.equal(actual.authority, "opfs-journal", "메모리 폴백을 영속 원고로 집계하면 안 된다");
   assert.equal(actual.state, "snapshot", "삭제 표식을 정상 원고로 집계하면 안 된다");
+  assert.ok(receipt, "실제 영속 저장 영수증을 생략하면 안 된다");
+  assert.equal(receipt.authority, "opfs-journal", "영수증도 실제 OPFS 저장 권위를 증명해야 한다");
   for (const key of ["revision", "sequence"]) {
     assert.ok(Number.isSafeInteger(actual[key]) && actual[key] > 0, "실제 journal " + key + "이 필요하다");
-    if (receipt) assert.equal(actual[key], receipt[key], "재열기와 영속 저장 영수증의 " + key + "이 같아야 한다");
+    assert.equal(actual[key], receipt[key], "재열기와 영속 저장 영수증의 " + key + "이 같아야 한다");
   }
 }
 
@@ -64,6 +68,7 @@ function assertOldDocument(state) {
 /** 실패·미지원·같은 문서의 메모리 값을 통과로 오인하지 않도록 근거 계약을 독립 검증한다. */
 export function assertManuscriptEvidence(evidence) {
   assert.ok(manuscriptScenarios.includes(evidence.name));
+  const recovery = recoveryScenarios.has(evidence.name);
   assert.deepEqual(evidence.pageErrors, [], "원고 전환 중 페이지 오류가 없어야 한다");
   assert.deepEqual(evidence.externalRequests, [], "로컬 검사에서 외부 origin으로 접속하면 안 된다");
   assertOldDocument(evidence.before);
@@ -74,10 +79,10 @@ export function assertManuscriptEvidence(evidence) {
   assert.ok(evidence.seed.state.native.journalWrites > 0 && evidence.seed.state.native.lockCalls > 0,
     "실제 native OPFS 기록과 Web Locks 근거가 필요하다");
 
-  if (["later-draft-reopen", "saved-apply-reopen", "pending-save-apply-reopen", "failed-save-blocks-update"].includes(evidence.name)) {
+  if (recovery || ["later-draft-reopen", "saved-apply-reopen", "pending-save-apply-reopen", "failed-save-blocks-update"].includes(evidence.name)) {
     assertSyntheticContent(evidence.latestDraft, 2);
   }
-  if (["pending-save-apply-reopen", "failed-save-blocks-update"].includes(evidence.name)) {
+  if (recovery || ["pending-save-apply-reopen", "failed-save-blocks-update"].includes(evidence.name)) {
     assert.ok(evidence.blocked, "저장 중·실패 시 UI와 공개 API 차단 근거가 필요하다");
   }
   if (evidence.blocked) {
@@ -88,7 +93,7 @@ export function assertManuscriptEvidence(evidence) {
     assertManuscriptEqual(evidence.latestDraft, evidence.blocked.manuscript.draft);
     assertDurable(evidence.seed.durable, evidence.blocked.manuscript.durable, evidence.seed.state.lastReceipt);
   }
-  if (evidence.name === "saved-apply-reopen" || evidence.name === "pending-save-apply-reopen") {
+  if (recovery || evidence.name === "saved-apply-reopen" || evidence.name === "pending-save-apply-reopen") {
     assertSyntheticContent(evidence.latestDraft, 2);
     assertDurable(evidence.latestDraft, evidence.saved.durable, evidence.saved.receipt);
     assert.ok(evidence.saved.receipt.revision > evidence.seed.durable.revision, "이전 원고의 저장 성공으로 최신 원고 검사를 대신하면 안 된다");
@@ -145,6 +150,76 @@ export function assertManuscriptEvidence(evidence) {
     assert.equal(evidence.reopened.state.lastReceipt, null);
     assert.equal(evidence.reopened.state.bootstrapJournalWrites, 0);
   }
+  if (recovery) assertChunkRecoveryEvidence(evidence);
+}
+
+function assertChunkRecoveryEvidence(evidence) {
+  const recovery = evidence.recovery;
+  assert.ok(recovery, "실제 stale 청크 복구 근거가 필요하다");
+  assert.deepEqual(recovery.dialogs, [{ type: "beforeunload", action: "dismiss", completed: true }],
+    "실제 브라우저 이탈 경고를 정확히 한 번 취소해야 한다");
+  assert.equal(recovery.previousLazyRequests, 0, "A의 lazy 청크는 배포 전 미방문이어야 한다");
+  assert.deepEqual(recovery.previousLazyCaches, [], "A의 lazy 청크 캐시가 오류를 가리면 안 된다");
+  const mode = evidence.name === "stale-html-cancel-save-restart" ? "html" : "404";
+  assert.ok(recovery.oldRequests.length > 0, "오래된 lazy 청크의 실제 서버 요청이 필요하다");
+  for (const request of recovery.oldRequests) {
+    assert.equal(request.path, "/assets/lazy-a.js");
+    assert.equal(request.version, "b");
+    assert.equal(request.status, mode === "html" ? 200 : 404);
+    assert.match(request.contentType, mode === "html" ? /^text\/html/u : /^text\/plain/u);
+  }
+  assert.ok(recovery.oldResponses.length > 0, "브라우저가 받은 청크 응답 근거가 필요하다");
+  for (const response of recovery.oldResponses) {
+    assert.equal(response.path, "/assets/lazy-a.js");
+    // 이 청크는 pinned critical이 아니다. HTML 200의 모듈 거부도 직접 관측해야 한다.
+    assert.equal(response.status, mode === "html" ? 200 : 404);
+    assert.match(response.contentType, mode === "html" ? /^text\/html/u : /^text\/plain/u);
+    assert.equal(response.fromServiceWorker, true, "A 워커를 경유한 실제 청크 응답이 필요하다");
+  }
+  for (const stage of [recovery.afterCancel, recovery.afterRetry]) {
+    assertOldDocument(stage);
+    assertManuscriptEqual(evidence.latestDraft, stage.manuscript.draft);
+    assertDurable(evidence.seed.durable, stage.manuscript.durable, evidence.seed.state.lastReceipt);
+    assert.equal(stage.manuscript.safety.safe, false, "청크 실패나 경고 취소가 저장 완료가 되면 안 된다");
+    assert.equal(stage.chunk.guard, "1");
+    assert.equal(stage.chunk.flag, "1");
+    assert.equal(stage.chunk.owner, "chunk-reload:manuscript-lazy");
+    assert.equal(stage.chunk.attempts[0].path, "/assets/lazy-a.js");
+    assert.equal(stage.chunk.attempts[0].chunkId, "manuscript-lazy");
+    assert.equal(stage.chunk.attempts[0].status, "pending", "reload 취소 후 제품 loader는 현재 문서를 유지해야 한다");
+    assert.ok(stage.chunk.attempts[0].importError, "실제 WebKit/Chromium import 실패를 관측해야 한다");
+  }
+  assert.equal(recovery.afterCancel.chunk.attempts.length, 1);
+  const retries = recovery.afterRetry.chunk.attempts.slice(1);
+  assert.deepEqual(retries.map((item) => [item.path, item.chunkId, item.status]), [
+    ["/assets/lazy-a.js", "manuscript-lazy", "rejected"],
+    ["/assets/after-a.js", "manuscript-other", "rejected"],
+  ], "같은 청크와 다른 청크의 반복 실패 모두 추가 reload를 차단해야 한다");
+  assert.ok(retries.every((item) => item.importError), "반복 검사도 실제 import 오류가 필요하다");
+  assert.ok(recovery.beforeLoad, "B 청크 실행 전 복구 가드의 보존 근거가 필요하다");
+  assert.deepEqual(recovery.beforeLoad.attempts, [], "B 문서는 아직 lazy 청크를 실행하지 않았어야 한다");
+  assert.equal(recovery.beforeLoad.renderedBuild, null);
+  assert.equal(recovery.beforeLoad.guard, "1", "B 부팅만으로 실패 청크 가드를 지우면 안 된다");
+  assert.equal(recovery.beforeLoad.flag, "1", "B 부팅만으로 세션 복구 가드를 지우면 안 된다");
+  assert.equal(recovery.beforeLoad.owner, "chunk-reload:manuscript-lazy");
+  assert.deepEqual(recovery.loaded.attempts.map((item) => [item.path, item.chunkId, item.status, item.build]),
+    [["/assets/lazy-b.js", "manuscript-lazy", "loaded", "b"]], "B의 실제 lazy 모듈을 같은 ID로 실행해야 한다");
+  assert.equal(recovery.loaded.renderedBuild, "b", "합성 본문에 로드한 B 모듈의 값을 표시해야 한다");
+  for (const key of ["guard", "flag", "owner"]) assert.equal(recovery.loaded[key], null, "동일 논리 청크의 성공 후에만 복구 가드를 해제한다");
+  const restarted = evidence.restarted;
+  assert.ok(restarted, "새 브라우저 프로세스에서 저장 원고를 다시 읽어야 한다");
+  assert.equal(restarted.previousContextClosed, true);
+  assert.equal(restarted.previousBrowserDisconnected, true, "같은 브라우저의 새 탭은 프로세스 재시작이 아니다");
+  assert.equal(restarted.sameTemporaryProfile, true);
+  assert.equal(restarted.sameOrigin, true);
+  assert.equal(restarted.state.documentBuild, "b");
+  assert.equal(restarted.state.controllerBuild, "boundary-b");
+  assert.equal(restarted.state.navigationCount, 1);
+  assert.equal(restarted.state.manuscript.state.lastReceipt, null, "재시작 시 원고를 재시딩하면 안 된다");
+  assert.equal(restarted.state.manuscript.state.bootstrapJournalWrites, 0);
+  assert.equal(restarted.state.manuscript.state.native.journalWrites, 0);
+  assertManuscriptEqual(evidence.latestDraft, restarted.state.manuscript.draft);
+  assertDurable(evidence.latestDraft, restarted.state.manuscript.durable, evidence.saved.receipt);
 }
 
 async function bundleClient() {
@@ -192,22 +267,51 @@ async function runScenario(name, browserType, launchOptions, bundles, client, ti
   // WebKit의 비영속 컨텍스트는 OPFS를 지원하지 않을 수 있다. 기존 profile은 받지 않는다.
   const profile = await mkdtemp(path.join(tmpdir(), "toonstudio-manuscript-regression-"));
   const evidence = { name, phase: "initial-load", pageErrors: [], externalRequests: [], navigations: [] };
+  const recovery = recoveryScenarios.has(name);
+  if (recovery) evidence.recovery = { dialogs: [], oldResponses: [] };
   let context;
   let page;
   let timeout;
+  let ending = false;
+  async function launchContext() {
+    assert.equal(ending, false, "종료 중인 검사에서 새 브라우저를 열면 안 된다");
+    const created = await browserType.launchPersistentContext(profile, { ...launchOptions, serviceWorkers: "allow" });
+    try {
+      assert.equal(ending, false, "제한 시간을 넘긴 브라우저는 즉시 닫아야 한다");
+      created.setDefaultTimeout(timeoutMs);
+      created.setDefaultNavigationTimeout(timeoutMs);
+      await created.route("**/*", (route) => new URL(route.request().url()).origin === fixture.origin ? route.continue() : route.abort());
+      created.on("request", (request) => {
+        if (new URL(request.url()).origin !== fixture.origin) evidence.externalRequests.push(new URL(request.url()).origin);
+      });
+      await created.addInitScript({ content: "addEventListener('DOMContentLoaded', () => { " + client + "\n }, { once: true });" });
+      assert.equal(ending, false, "브라우저 초기화 중 제한 시간을 넘기면 즉시 닫아야 한다");
+      return created;
+    } catch (error) { await created.close(); throw error; }
+  }
+  async function openPage(navigations) {
+    const opened = await context.newPage();
+    opened.on("pageerror", (error) => evidence.pageErrors.push(error.message));
+    opened.on("framenavigated", (frame) => { if (frame === opened.mainFrame()) navigations.push(frame.url()); });
+    if (recovery) {
+      opened.on("response", (response) => {
+        if (new URL(response.url()).pathname === "/assets/lazy-a.js") {
+          evidence.recovery.oldResponses.push({ path: new URL(response.url()).pathname, status: response.status(),
+            contentType: response.headers()["content-type"] ?? null, fromServiceWorker: response.fromServiceWorker() });
+        }
+      });
+      opened.on("dialog", (dialog) => {
+        const observed = { type: dialog.type(), action: "dismiss", completed: false };
+        evidence.recovery.dialogs.push(observed);
+        void dialog.dismiss().then(() => { observed.completed = true; }, (error) => evidence.pageErrors.push(String(error)));
+      });
+    }
+    return opened;
+  }
   try {
-    context = await browserType.launchPersistentContext(profile, { ...launchOptions, serviceWorkers: "allow" });
+    context = await launchContext();
     evidence.browserVersion = context.browser()?.version() ?? null;
-    context.setDefaultTimeout(timeoutMs);
-    context.setDefaultNavigationTimeout(timeoutMs);
-    await context.route("**/*", (route) => new URL(route.request().url()).origin === fixture.origin ? route.continue() : route.abort());
-    context.on("request", (request) => {
-      if (new URL(request.url()).origin !== fixture.origin) evidence.externalRequests.push(new URL(request.url()).origin);
-    });
-    await context.addInitScript({ content: "addEventListener('DOMContentLoaded', () => { " + client + "\n }, { once: true });" });
-    page = await context.newPage();
-    page.on("pageerror", (error) => evidence.pageErrors.push(error.message));
-    page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) evidence.navigations.push(frame.url()); });
+    page = await openPage(evidence.navigations);
     await Promise.race([(async () => {
       await page.goto(fixture.origin, { waitUntil: "load" });
       await ready(page);
@@ -224,7 +328,7 @@ async function runScenario(name, browserType, launchOptions, bundles, client, ti
       await page.locator("#toonstudio-sw-update .apply").waitFor({ state: "visible" });
       evidence.before = await state(page, evidence.navigations);
 
-      if (["later-draft-reopen", "saved-apply-reopen", "pending-save-apply-reopen", "failed-save-blocks-update"].includes(name)) {
+      if (recovery || ["later-draft-reopen", "saved-apply-reopen", "pending-save-apply-reopen", "failed-save-blocks-update"].includes(name)) {
         await page.evaluate(() => window.__manuscriptFixture.edit(2));
         evidence.latestDraft = (await readManuscript(page)).draft;
       }
@@ -269,6 +373,40 @@ async function runScenario(name, browserType, launchOptions, bundles, client, ti
         evidence.after = await state(page, evidence.navigations);
         evidence.reopened = await reopen(context, fixture.origin, evidence.pageErrors);
       } else {
+        if (recovery) {
+          evidence.phase = "stale-chunk-reload-cancel";
+          evidence.recovery.previousLazyRequests = fixture.requests.filter((request) => request.path === "/assets/lazy-a.js").length;
+          evidence.recovery.previousLazyCaches = await page.evaluate(async () => {
+            const found = [];
+            for (const name of await caches.keys()) {
+              for (const request of await (await caches.open(name)).keys()) {
+                if (new URL(request.url).pathname === "/assets/lazy-a.js") found.push(name);
+              }
+            }
+            return found;
+          });
+          fixture.state.oldMode = name === "stale-html-cancel-save-restart" ? "html" : "404";
+          await page.evaluate(() => window.__manuscriptFixture.enableChunkRecovery());
+          await page.locator("#manuscript-load-old-chunk").click();
+          await page.waitForFunction(() => window.__manuscriptFixture.recoverySnapshot().attempts[0]?.importError);
+          await page.waitForFunction(() => window.__manuscriptFixture.recoverySnapshot().flag === "1");
+          // 실제 dialog dismiss 이후의 문서 상태를 읽는다. 이벤트만 합성하지 않는다.
+          const dialogDeadline = Date.now() + Math.min(5_000, timeoutMs);
+          while (!evidence.recovery.dialogs.some((item) => item.completed) && Date.now() < dialogDeadline) await page.waitForTimeout(30);
+          assert.equal(evidence.recovery.dialogs.length, 1, "실제 beforeunload 취소 경로가 필요하다");
+          evidence.recovery.afterCancel = { ...await state(page, evidence.navigations),
+            chunk: await page.evaluate(() => window.__manuscriptFixture.recoverySnapshot()) };
+          await page.evaluate(() => {
+            window.__manuscriptFixture.requestChunk("/assets/lazy-a.js");
+            window.__manuscriptFixture.requestChunk("/assets/after-a.js", "manuscript-other");
+          });
+          await page.waitForFunction(() => window.__manuscriptFixture.recoverySnapshot().attempts.slice(1).length === 2
+            && window.__manuscriptFixture.recoverySnapshot().attempts.slice(1).every((item) => item.status === "rejected"));
+          evidence.recovery.afterRetry = { ...await state(page, evidence.navigations),
+            chunk: await page.evaluate(() => window.__manuscriptFixture.recoverySnapshot()) };
+          evidence.blocked = await blockEvidence(page, evidence.navigations);
+          evidence.recovery.oldRequests = fixture.requests.filter((request) => request.path === "/assets/lazy-a.js");
+        }
         evidence.phase = "save-before-apply";
         if (name === "pending-save-apply-reopen") {
           evidence.held = await page.evaluate(() => window.__manuscriptFixture.beginHeldSave());
@@ -282,12 +420,40 @@ async function runScenario(name, browserType, launchOptions, bundles, client, ti
         await page.waitForFunction(() => window.fixtureBuild === "b");
         await page.waitForTimeout(1_700);
         evidence.after = await state(page, evidence.navigations);
+        if (recovery) {
+          evidence.phase = "fresh-lazy-chunk";
+          evidence.recovery.beforeLoad = await page.evaluate(() => {
+            window.__manuscriptFixture.enableChunkRecovery();
+            return window.__manuscriptFixture.recoverySnapshot();
+          });
+          await page.evaluate(() => window.__manuscriptFixture.requestChunk("/assets/lazy-b.js"));
+          await page.waitForFunction(() => window.__manuscriptFixture.recoverySnapshot().renderedBuild === "b");
+          evidence.recovery.loaded = await page.evaluate(() => window.__manuscriptFixture.recoverySnapshot());
+          evidence.phase = "browser-process-restart";
+          const previousContext = context;
+          const previousBrowser = context.browser();
+          await context.close();
+          assert.ok(previousBrowser && !previousBrowser.isConnected(), "이전 persistent 브라우저를 완전히 종료해야 한다");
+          context = await launchContext();
+          const restartedNavigations = [];
+          page = await openPage(restartedNavigations);
+          await page.goto(fixture.origin, { waitUntil: "load" });
+          await ready(page);
+          await waitForWorkerBuild(page, "controller", "boundary-b");
+          evidence.restarted = {
+            previousContextClosed: previousContext.pages().length === 0,
+            previousBrowserDisconnected: !previousBrowser.isConnected(),
+            sameTemporaryProfile: true, sameOrigin: new URL(page.url()).origin === fixture.origin,
+            state: await state(page, restartedNavigations),
+          };
+        }
       }
       assertManuscriptEvidence(evidence);
       evidence.phase = "complete";
     })(), new Promise((_resolve, reject) => { timeout = setTimeout(() => reject(new Error("원고 전환 시나리오 " + timeoutMs + "ms 제한 초과")), timeoutMs); })]);
     evidence.status = "passed";
   } catch (error) {
+    ending = true;
     evidence.status = "failed";
     evidence.error = error instanceof Error ? error.message : String(error);
     let diagnosticTimeout;
@@ -298,6 +464,7 @@ async function runScenario(name, browserType, launchOptions, bundles, client, ti
     ]) : null;
     clearTimeout(diagnosticTimeout);
   } finally {
+    ending = true;
     clearTimeout(timeout);
     evidence.serverRequests = [...fixture.requests];
     try { await context?.close(); }
