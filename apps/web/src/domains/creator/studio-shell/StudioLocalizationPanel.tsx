@@ -1,32 +1,29 @@
 import { CheckCircle2, ChevronDown, Languages, Plus, RotateCcw, Save, Compass, Trash2 } from "lucide-react";
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { createStudioLocalizationUnit, evaluateStudioLocalizationQa, summarizeStudioLocalization, transitionStudioLocalizationUnit, type StudioLocalizationStatus, type StudioLocalizationUnit, type StudioLocalizationUnitKind } from "../studio-localization-workflow";
 import { projectLocalizationDiagnostics, readStudioLocalizationProject, STUDIO_LOCALIZATION_PROJECT_UPDATED_EVENT, writeStudioLocalizationProject, type StudioLocalizationProjectDocument } from "../studio-localization-project-store";
 import { StudioMultilingualBalloonFitCard } from "../lettering/StudioMultilingualBalloonFitCard";
-import { previewDialogueLengthBudget } from "../lettering/studio-dialogue-length-budget";
 import { StudioSfxTypoStampPanel } from "../sfx-typo-pro/StudioSfxTypoStampPanel";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer, type BilingualText } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import { useStudioProjectWorkspace } from "./useStudioProjectWorkspace";
 
-const StudioLocalizationAiSyncPanel = React.lazy(
+const StudioLocalizationAiSyncPanel = lazyRetry(
   () => import("../localization-sync-pro/StudioLocalizationAiSyncPanel"),
+  "StudioLocalizationAiSyncPanel",
 );
 
-const StudioLocalizationDialogueSuite = React.lazy(async () => {
-  const [fitMod, fitCore, budgetMod, voiceMod, dictationMod] = await Promise.all([
-    import("../lettering/StudioDialogueBubbleFitSection"),
-    import("../lettering/studio-dialogue-bubble-fit"),
-    import("../lettering/StudioDialogueLengthBudgetSection"),
-    import("../lettering/StudioDialogueVoiceSection"),
+const StudioLocalizationDialogueSuite = lazyRetry(async () => {
+  const [{ default: DialogueChecks }, { default: DictationMic }] = await Promise.all([
+    import("./StudioLocalizationDialogueChecks"),
     import("../lettering/StudioDictationMicButton"),
   ]);
-  const DictationMic = dictationMod.default;
   return {
     default: function LocalizationDialogueSuite(props: {
       readonly units: readonly StudioLocalizationUnit[];
@@ -34,22 +31,6 @@ const StudioLocalizationDialogueSuite = React.lazy(async () => {
       readonly onSourceTextChange: (next: string) => void;
       readonly onSelectUnit: (unitId: string) => void;
     }) {
-      const pages = useMemo(() => [{
-        id: "loc-page-1",
-        elements: props.units.map((u, idx) => ({
-          id: u.id, type: "bubble" as const, text: u.sourceText, variant: "speech",
-          x: 24, y: 24 + idx * 120,
-          width: u.balloonFit?.availableWidth ?? 280, height: u.balloonFit?.availableHeight ?? 140,
-          fontSize: u.balloonFit?.actualFontSize ?? 14,
-        })),
-        dialogueI18n: Object.fromEntries(props.units.filter((u) => u.translatedText.trim()).map((u) => [u.id, { [u.targetLocale]: u.translatedText }])),
-      }], [props.units]);
-      const fit = useMemo(() => fitCore.previewDialogueBubbleFit(pages), [pages]);
-      const budget = useMemo(() => previewDialogueLengthBudget(pages), [pages]);
-      const items = useMemo(() => props.units.map((u) => ({
-        id: u.id, pageId: "loc-page-1", pageIndex: 0, elType: "bubble" as const,
-        variant: "speech", text: u.sourceText, hidden: false, locked: false,
-      })), [props.units]);
       return (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3">
@@ -59,15 +40,12 @@ const StudioLocalizationDialogueSuite = React.lazy(async () => {
               applyValue={(val) => props.onSourceTextChange(val)}
             />
           </div>
-          <fitMod.StudioDialogueBubbleFitSection warnings={fit.warnings} summary={fit.summary} onSelectElement={(_p, elId) => props.onSelectUnit(elId)} />
-          <budgetMod.StudioDialogueLengthBudgetSection result={budget} onSelectElement={(_p, elId) => props.onSelectUnit(elId)} />
-          <voiceMod.StudioDialogueVoiceSection items={items} characters={[]} onSelectElement={(_p, elId) => props.onSelectUnit(elId)} />
+          <DialogueChecks units={props.units} onSelectUnit={props.onSelectUnit} />
         </div>
       );
     },
   };
-});
-
+}, "StudioLocalizationDialogueSuite");
 
 interface LayoutDraft {
   sourceRemoved: boolean;
