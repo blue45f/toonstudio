@@ -714,8 +714,6 @@ body:has(> [data-character-shaper="true"]:not([hidden])) :is(
 }
 [data-character-phone-presets] [data-character-shaper-grid] { gap: 6px; padding: 5px 6px 8px; }
 [data-character-phone-presets] [data-character-shelf-list] :is(button, a[download]) { min-width: 44px; min-height: 44px; }
-[data-character-phone-presets] [data-character-hand-options] { margin: 2px 6px 0; padding: 0; }
-[data-character-phone-presets] [data-character-hand-options] ~ [data-character-shaper-grid] { --preset-offset: 48px; }
 [data-character-phone-presets] [data-character-outfit-warning] ~ [data-character-shaper-grid] { --preset-offset: 20px; }
 [data-character-phone-presets] [data-character-slot-card] { border-radius: 10px; }
 [data-character-phone-presets] [data-character-slot-card] > span:first-child {

@@ -448,7 +448,7 @@ function CharacterShaperShelfContent({
           </div>
         ) : null}
         </div>
-        {slot === "hand-pose" ? (
+        {slot === "hand-pose" && !phone ? (
           <div data-character-hand-options="" role="group" aria-label="적용할 손" className="mx-3 mt-2 grid grid-cols-3 gap-1 rounded-xl border border-line bg-card p-1">
             {CHARACTER_HAND_SIDE_OPTIONS.map((option) => <button key={option.value} type="button" disabled={lockReason !== null}
               aria-pressed={binding.handSide === option.value} onClick={() => { binding.cancelPreview?.(); binding.setHandSide(option.value); }}

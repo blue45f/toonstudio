@@ -659,7 +659,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
               aria-labelledby={`${sheetTabsId}-${activeMobileTab}`}
               className="relative min-h-0 flex-1 overflow-hidden"
             >
-              {activeMobileTab !== "view" ? <CharacterShaperSubslotTabs
+              {activeMobileTab !== "view" ? <CharacterShaperSubslotTabs phone={phoneShelf && !compactLibraryOpen}
                 activeSlot={ui.activeSlot} binding={binding}
                 onSelectSlot={phoneShelf ? selectSlot : (slot) => { binding.cancelPreview?.(); dispatch({ type: "select-slot", slot }); }}
               /> : null}

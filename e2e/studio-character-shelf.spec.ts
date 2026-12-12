@@ -113,7 +113,11 @@ test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할
       await category("pose");
       await presets.locator('[data-character-slot="hand-pose"]').tap();
       const side = presets.getByRole("group", { name: "적용할 손" });
-      await expect(side).toBeInViewport();
+      await expect(side).toBeInViewport({ ratio: 0.99 });
+      await expect(cards.first()).toBeInViewport({ ratio: 0.99 });
+      await expect(cards.nth(2)).toBeInViewport({ ratio: 0.99 });
+      const row = presets.locator("[data-character-hand-strip]");
+      expect(await row.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
       for (const name of ["왼손", "오른손", "양손"]) {
         const button = side.getByRole("button", { name, exact: true });
         await button.tap();
@@ -122,6 +126,11 @@ test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할
         const sheet = name === "오른손" ? "hand-right" : "hand-left";
         await expect(example).toHaveCSS("background-image", new RegExp("-" + sheet + "[.]webp"));
       }
+      const both = side.getByRole("button", { name: "양손", exact: true });
+      await both.press("ArrowLeft");
+      await expect(side.getByRole("button", { name: "오른손" })).toBeFocused();
+      await page.keyboard.press("End");
+      await expect(both).toBeFocused();
       await zoom("왼손 확대");
       await examine("hands-" + width);
       if (width === 375) {
@@ -135,6 +144,7 @@ test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할
         await apply("왼손", fist);
         await apply("오른손", peace);
         await expect(cameras.getByRole("button", { name: "오른손 확대" })).toHaveAttribute("aria-pressed", "true");
+        await expect(side).toBeInViewport({ ratio: 0.99 });
         await examine("right-hand-" + width);
         await side.getByRole("button", { name: "양손" }).tap();
         await expect(list.locator('[data-character-slot-card][aria-pressed="true"]')).toHaveCount(0);
