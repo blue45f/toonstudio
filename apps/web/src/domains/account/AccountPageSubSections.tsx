@@ -47,13 +47,8 @@ export function SignInPrompt() {
   const t = useT();
   return (
     <Container size="prose" className="py-10 sm:py-16">
-      <div className="relative overflow-hidden rounded-2xl border border-dashed border-line bg-gradient-to-b from-card/55 to-panel/30 p-8 text-center sm:p-12">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute left-1/2 top-2 h-28 w-28 -translate-x-1/2 rounded-full opacity-50 blur-3xl"
-          style={{ background: "radial-gradient(circle, color-mix(in oklch, var(--color-accent) 30%, transparent), transparent 70%)" }}
-        />
-        <span className="pf-glow relative mx-auto mb-3 grid size-12 place-items-center rounded-2xl border border-accent/30 bg-accent-soft/60 text-accent">
+      <div className="account-sign-in">
+        <span className="account-sign-in-mark" aria-hidden>
           <UserRound size={24} />
         </span>
         <h1 className="relative text-lg font-bold text-fg">{t("account.signIn.title")}</h1>
@@ -63,7 +58,7 @@ export function SignInPrompt() {
         <button
           type="button"
           onClick={() => setModal(true)}
-          className={buttonClass({ variant: "solid", className: "relative mt-5 gap-1.5" })}
+          className={buttonClass({ variant: "solid", className: "relative mt-5 min-h-11 gap-1.5" })}
         >
           <UserRound size={16} />
           {t("account.signIn.cta")}
@@ -79,41 +74,122 @@ function PostCard({ work }: { work: WorkSummary }) {
   return (
     <Link
       href={formatI18nTemplate(translateCurrentStaticSourceText("domains.account.AccountPage", "en", "/showcase/work/{v0}"), { v0: String(work.id) })}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-panel/30 transition-colors hover:border-line-strong"
+      className="account-post group flex min-w-0 flex-col"
     >
       <div className="relative aspect-[3/4] overflow-hidden bg-raised/40">
         <CoverImage
           src={work.cover}
-          alt={work.title}
-          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+          alt=""
+          className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
           fallback={
-            <span className="grid h-full w-full place-items-center bg-gradient-to-br from-raised to-card text-fg-3">
+            <span className="account-post-fallback grid h-full w-full place-items-center">
               <PenLine size={28} />
             </span>
           }
         />
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
+      <div className="flex flex-1 flex-col gap-1.5 py-3">
         <h3 className="line-clamp-2 text-sm font-semibold leading-tight text-fg group-hover:text-accent">
           {work.title}
         </h3>
-        <div className="mt-auto flex items-center gap-3 pt-1.5 text-xs text-fg-3">
+        <div className="account-post-stats mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 text-xs text-fg-3">
           <span className="inline-flex items-center gap-1">
             <Heart size={12} className={cn(work.liked && "fill-accent text-accent")} />
+            <span className="sr-only">{bi("좋아요", "Likes")}</span>
             <span className="numeral">{formatCount(work.likes)}</span>
           </span>
           <span className="inline-flex items-center gap-1">
             <MessageCircle size={12} />
+            <span className="sr-only">{bi("댓글", "Comments")}</span>
             <span className="numeral">{formatCount(work.comments)}</span>
           </span>
           <span className="inline-flex items-center gap-1">
             <Eye size={12} />
+            <span className="sr-only">{bi("조회", "Views")}</span>
             <span className="numeral">{formatCount(work.views)}</span>
           </span>
           <span className="ml-auto shrink-0">{relativeDate(work.createdAt)}</span>
         </div>
       </div>
     </Link>
+  );
+}
+
+function workText(value: string) {
+  return value.normalize("NFKC").toLowerCase().replace(/\s+/gu, "");
+}
+
+type WorkOrder = "original" | "title" | "likes" | "views" | "comments";
+
+function isWorkOrder(value: string): value is WorkOrder {
+  return ["original", "title", "likes", "views", "comments"].includes(value);
+}
+
+function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
+  const [query, setQuery] = useState("");
+  const [order, setOrder] = useState<WorkOrder>("original");
+  const input = useRef<HTMLInputElement>(null);
+  const needle = workText(query);
+  const visible = works.filter((work) => !needle ||
+    [work.title, work.seriesTitle, ...(work.tags ?? [])].some((value) => value && workText(value).includes(needle)));
+  if (order === "title") {
+    const collator = new Intl.Collator(getActiveI18nLocale(), { numeric: true, sensitivity: "base" });
+    visible.sort((a, b) => collator.compare(a.title, b.title));
+  } else if (order !== "original") {
+    visible.sort((a, b) => b[order] - a[order]);
+  }
+  const clear = () => {
+    setQuery("");
+    input.current?.focus();
+  };
+
+  return (
+    <>
+      {works.length > 1 && (
+        <div className="account-works-controls">
+          <div>
+            <input
+              ref={input}
+              type="search"
+              aria-label={bi("내 공개 작품 검색", "Search published works")}
+              placeholder={bi("작품명, 시리즈, 태그", "Title, series or tag")}
+              aria-controls="account-works"
+              value={query}
+              onChange={(event) => setQuery(event.currentTarget.value)}
+            />
+            {query && (
+              <button type="button" onClick={clear} aria-label={bi("작품 검색어 지우기", "Clear work search")}>
+                <X size={17} aria-hidden />
+              </button>
+            )}
+          </div>
+          <select aria-label={bi("내 작품 정렬", "Sort works")} value={order}
+            onChange={(event) => {
+              const next = event.currentTarget.value;
+              if (isWorkOrder(next)) setOrder(next);
+            }}>
+            <option value="original">{bi("기본 순서", "Default order")}</option>
+            <option value="title">{bi("작품명순", "By title")}</option>
+            <option value="views">{bi("조회 많은 순", "Most viewed")}</option>
+            <option value="likes">{bi("좋아요 많은 순", "Most liked")}</option>
+            <option value="comments">{bi("댓글 많은 순", "Most comments")}</option>
+          </select>
+          <p role="status" aria-atomic="true">
+            <span className="sr-only">{bi("표시된 작품", "Works shown")}</span>
+            {visible.length} / {works.length}
+          </p>
+        </div>
+      )}
+      <div id="account-works" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {visible.map((work) => <PostCard key={work.id} work={work} />)}
+      </div>
+      {!visible.length && (
+        <div className="account-empty">
+          <p>{bi("조건에 맞는 작품이 없어요.", "No works match your search.")}</p>
+          <button type="button" onClick={clear}>{bi("모든 작품 보기", "Show all works")}</button>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -173,7 +249,7 @@ export function PostsTab({ userId }: { userId: string }) {
   }
   if (works.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-card/40 p-10 text-center">
+      <div className="account-empty">
         <span className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl border border-line bg-panel text-fg-3">
           <PenLine size={22} aria-hidden="true" />
         </span>
@@ -189,13 +265,7 @@ export function PostsTab({ userId }: { userId: string }) {
       </div>
     );
   }
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {works.map((work) => (
-        <PostCard key={work.id} work={work} />
-      ))}
-    </div>
-  );
+  return <PublishedWorks key={userId} works={works} />;
 }
 
 // ── 내 활동(로컬 스토어 요약) ───────────────────────────
@@ -209,7 +279,7 @@ function StatCard({
   value: number;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-panel/40 p-4">
+    <div className="account-stat flex items-center gap-3">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
         <Icon size={18} />
       </span>
@@ -256,7 +326,7 @@ export function ActivityTab() {
 
   if (empty) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-card/40 p-10 text-center">
+      <div className="account-empty">
         <span className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl border border-line bg-panel text-fg-3">
           <Star size={22} aria-hidden="true" />
         </span>
@@ -273,7 +343,7 @@ export function ActivityTab() {
   }
 
   return (
-    <div className="space-y-7">
+    <div className="account-activity space-y-7">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <StatCard icon={Star} label={t("account.activity.stat.reviews")} value={reviewCount} />
         <StatCard icon={Bookmark} label={t("account.activity.stat.want")} value={wantCount} />
@@ -348,10 +418,10 @@ export function ProfilePreview({
   return (
     <section
       aria-labelledby="profile-preview-title"
-      className="overflow-hidden rounded-2xl border border-line bg-panel/40"
+      className="account-preview-card"
     >
       <div className="flex items-center justify-between gap-2 border-b border-line/60 px-4 py-3">
-        <h2 id="profile-preview-title" className="text-sm font-semibold text-fg">
+        <h2 id="profile-preview-title" tabIndex={-1} className="text-sm font-semibold text-fg">
           {bi("공개 프로필 미리보기", "Public profile preview")}
         </h2>
         {dirty ? (
@@ -377,10 +447,10 @@ export function ProfilePreview({
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-fg">
+            <p className="text-sm font-bold text-fg">
               {name.trim() || bi("이름을 입력해 주세요", "Enter a display name")}
             </p>
-            <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-fg-2">
+            <p className="mt-0.5 whitespace-pre-wrap text-xs leading-5 text-fg-2">
               {bio.trim() || bi("소개가 아직 없어요", "No bio yet")}
             </p>
           </div>

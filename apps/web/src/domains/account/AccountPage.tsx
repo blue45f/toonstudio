@@ -2,6 +2,7 @@ import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-biling
 
 // account·settings·userProfile 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./account-i18n";
+import "./account-workspace.css";
 
 import {
   Check,
@@ -73,6 +74,15 @@ const TABS: { id: Tab; labelKey: string }[] = [
 
 function isTab(value: string | null): value is Tab {
   return value === "posts" || value === "activity" || value === "profile";
+}
+
+function moveProfileFocus(target: HTMLElement | null) {
+  if (target instanceof HTMLDetailsElement) {
+    target.open = true;
+    target = target.querySelector("summary");
+  }
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView?.({ block: "start" });
 }
 
 function ProfileTab({ userId }: { userId: string }) {
@@ -242,6 +252,9 @@ function ProfileTab({ userId }: { userId: string }) {
   };
 
   const nameInvalid = name.trim().length === 0;
+  const previousField = useRef<HTMLElement | null>(null);
+  const jump = (id: string) => moveProfileFocus(document.getElementById(id));
+
 
   if (profileLoading) {
     return (
@@ -268,9 +281,14 @@ function ProfileTab({ userId }: { userId: string }) {
     <form
       aria-label={bi("공개 프로필 편집", "Edit public profile")}
       onSubmit={(event) => { event.preventDefault(); void onSave(); }}
-      className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start"
+      className="account-profile-form grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start"
+      onFocusCapture={({ target }) => {
+        if (target instanceof HTMLElement && target.matches("#profile-name, #profile-bio, #profile-role > summary")) {
+          previousField.current = target;
+        }
+      }}
     >
-      <div className="min-w-0 space-y-6">
+      <div className="account-profile-fields min-w-0 space-y-6">
         {loadError && (
           <div
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bad/30 bg-bad/5 px-4 py-3"
@@ -300,8 +318,23 @@ function ProfileTab({ userId }: { userId: string }) {
             </button>
           </div>
         )}
+        <div className="account-profile-jumps" role="group" aria-label={bi("프로필 편집 이동", "Jump to profile section")}>
+          <button type="button" onClick={() => jump("profile-photo-title")} aria-controls="profile-photo-title">
+            {bi("사진", "Photo")}
+          </button>
+          <button type="button" onClick={() => jump("profile-name")} aria-controls="profile-name" disabled={editingDisabled}>
+            {bi("이름·소개", "Name and bio")}
+          </button>
+          <button type="button" onClick={() => jump("profile-role")} aria-controls="profile-role">
+            {bi("직무·협업", "Roles")}
+          </button>
+          <button type="button" onClick={() => jump("profile-preview-title")} aria-controls="profile-preview-title">
+            {bi("미리보기", "Preview")}
+            <ChevronRight size={15} aria-hidden />
+          </button>
+        </div>
         <section className="rounded-2xl border border-line bg-panel/40 p-5">
-          <h2 className="mb-1 text-sm font-semibold text-fg">{t("account.profile.photoTitle")}</h2>
+          <h2 id="profile-photo-title" tabIndex={-1} className="mb-1 text-sm font-semibold text-fg">{t("account.profile.photoTitle")}</h2>
           <p className="mb-4 text-[0.78rem] leading-relaxed text-fg-2">{t("account.profile.photoDesc")}</p>
           <AvatarUploader
             value={image}
@@ -337,6 +370,9 @@ function ProfileTab({ userId }: { userId: string }) {
               className="min-h-11 w-full rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40"
               placeholder={t("account.profile.namePlaceholder")}
             />
+            {nameInvalid && (
+              <p id="profile-name-required" className="mt-1 text-xs text-bad">{t("account.profile.nameRequired")}</p>
+            )}
           </div>
           <div>
             <label htmlFor="profile-bio" className="mb-1.5 block text-sm font-semibold text-fg">
@@ -344,6 +380,7 @@ function ProfileTab({ userId }: { userId: string }) {
             </label>
             <textarea
               id="profile-bio"
+              aria-describedby="profile-bio-length"
               value={bio}
               maxLength={280}
               rows={3}
@@ -352,16 +389,16 @@ function ProfileTab({ userId }: { userId: string }) {
                 markEdited();
               }}
               disabled={editingDisabled}
-              className="w-full resize-none rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="w-full resize-y rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40"
               placeholder={t("account.profile.bioPlaceholder")}
             />
-            <p className="numeral mt-1 text-right text-xs text-fg-3">
+            <p id="profile-bio-length" className="numeral mt-1 text-right text-xs text-fg-3">
               {t("account.profile.bioLength").replace("{length}", String(bio.length))}
             </p>
           </div>
         </section>
 
-        <details className="rounded-2xl border border-line bg-panel/40">
+        <details id="profile-role" className="rounded-2xl border border-line bg-panel/40">
           <summary className="min-h-11 cursor-pointer rounded-2xl px-5 py-3 text-sm font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             {bi("직무·협업 정보 (선택)", "Role and collaboration (optional)")}
             <span className="ml-2 text-xs font-normal text-fg-2">
@@ -391,7 +428,7 @@ function ProfileTab({ userId }: { userId: string }) {
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="account-profile-save flex flex-wrap items-center gap-2.5" data-dirty={dirty || undefined}>
           <button
             type="submit"
             disabled={editingDisabled || nameInvalid || !dirty}
@@ -413,6 +450,14 @@ function ProfileTab({ userId }: { userId: string }) {
           ) : null}
           <button
             type="button"
+            className="account-preview-jump"
+            aria-controls="profile-preview-title"
+            onClick={() => jump("profile-preview-title")}
+          >
+            {bi("공개 모습 확인", "Preview changes")}
+          </button>
+          <button
+            type="button"
             data-testid="account-export-profile-csv"
             disabled={profileUnavailable}
             onClick={handleExportProfileCsv}
@@ -421,14 +466,13 @@ function ProfileTab({ userId }: { userId: string }) {
             <FileSpreadsheet size={14} aria-hidden />
             {bi("프로필 백업 CSV", "Export profile CSV")}
           </button>
-          {nameInvalid && <span id="profile-name-required" className="text-xs text-fg-3">{t("account.profile.nameRequired")}</span>}
         </div>
         <p role="status" aria-live="polite" className="text-sm text-fg-2">
           {saved ? bi("프로필을 저장했어요.", "Your profile has been saved.")
             : draftRecovered ? t("account.profile.draftRestored") : null}
         </p>
 
-        <section className="rounded-2xl border border-line bg-panel/40 p-5">
+        <section className="account-profile-security rounded-2xl border border-line bg-panel/40 p-5">
           <h2 className="text-sm font-semibold text-fg">
             {bi("계정 보안과 탈퇴", "Account security and deletion")}
           </h2>
@@ -448,7 +492,7 @@ function ProfileTab({ userId }: { userId: string }) {
         </section>
       </div>
 
-      <aside className="min-w-0 xl:sticky xl:top-[var(--site-header-sticky-offset,5rem)]">
+      <aside className="account-preview min-w-0 xl:sticky xl:top-[var(--site-header-sticky-offset,5rem)]">
         <ProfilePreview
           name={name}
           bio={bio}
@@ -458,6 +502,18 @@ function ProfileTab({ userId }: { userId: string }) {
           dirty={dirty}
           userId={userId}
         />
+        <button
+          type="button"
+          disabled={editingDisabled}
+          className="account-edit-return"
+          onClick={() => {
+            const previous = previousField.current;
+            moveProfileFocus(previous?.isConnected && !previous.matches(":disabled")
+              ? previous : nameInputRef.current);
+          }}
+        >
+          {bi("편집으로 돌아가기", "Back to editing")}
+        </button>
       </aside>
     </form>
   );
@@ -472,7 +528,10 @@ export function AccountPage() {
     getProfileDraftIdentityGeneration,
   );
   const [searchParams, setSearchParams] = useSearchParams();
-  const [urlCopied, setUrlCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const urlCopied = copyState === "copied";
+  const copyTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
   const tabParam = searchParams.get("tab");
   const tab: Tab = isTab(tabParam) ? tabParam : "posts";
   const userId = getCurrentUserId();
@@ -486,21 +545,25 @@ export function AccountPage() {
 
   const copyPublicUrl = async () => {
     try {
-      await navigator.clipboard?.writeText(`${window.location.origin}${publicProfilePath}`);
-      setUrlCopied(true);
-      window.setTimeout(() => setUrlCopied(false), 1800);
+      if (typeof navigator.clipboard?.writeText !== "function") throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(`${window.location.origin}${publicProfilePath}`);
+      setCopyState("copied");
     } catch {
-      setUrlCopied(false);
+      setCopyState("failed");
+    } finally {
+      window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopyState("idle"), 4500);
     }
   };
 
   const setTab = (next: Tab) => {
     const params = new URLSearchParams(searchParams);
     params.set("tab", next);
-    setSearchParams(params, { replace: true });
+    setSearchParams(params, { replace: true, preventScrollReset: true });
   };
 
   const onTabKeyDown = (index: number) => (event: React.KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return;
     let next = -1;
     if (event.key === "ArrowRight") next = (index + 1) % TABS.length;
     else if (event.key === "ArrowLeft") next = (index - 1 + TABS.length) % TABS.length;
@@ -513,9 +576,9 @@ export function AccountPage() {
   };
 
   return (
-    <Container size="wide" className="py-6 sm:py-10">
+    <Container size="wide" className="account-workspace py-6 sm:py-10">
       <MySpaceModuleChrome />
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
+      <header className="account-heading mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
         <div>
           <p className="eyebrow flex items-center gap-1.5 text-accent">
             <UserRound size={14} /> {t("account.page.eyebrow")}
@@ -527,10 +590,18 @@ export function AccountPage() {
             {t("account.page.subtitle")}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="account-header-actions flex flex-wrap items-center gap-2">
+          <Link
+            href="/settings?view=account#account-security"
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+          >
+            {bi("계정 설정", "Account settings")}
+            <ChevronRight size={14} aria-hidden />
+          </Link>
           <button
             type="button"
             data-testid="account-copy-public-url"
+            aria-live="polite"
             onClick={() => void copyPublicUrl()}
             className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
           >
@@ -546,13 +617,18 @@ export function AccountPage() {
             {bi("내 공개 프로필", "Public profile")}
             <ExternalLink size={14} aria-hidden />
           </Link>
+          {copyState === "failed" && (
+            <p className="account-copy-error" role="status">
+              {bi("복사할 수 없어요. 내 공개 프로필 링크에서 주소를 복사해 주세요.", "Copy failed. Copy the address from the Public profile link.")}
+            </p>
+          )}
         </div>
       </header>
 
       <div
         role="tablist"
         aria-label={t("account.page.tabsAria")}
-        className="rail -mx-4 mb-6 flex gap-1.5 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0"
+        className="account-tabs mb-6 flex border-b border-line"
       >
         {TABS.map((option, index) => {
           const on = option.id === tab;
@@ -577,12 +653,13 @@ export function AccountPage() {
                   : "border-transparent text-fg-2 hover:text-fg",
               )}
             >
+              <span className="account-tab-number" aria-hidden>{String(index + 1).padStart(2, "0")}</span>
               {t(option.labelKey)}
             </button>
           );
         })}
       </div>
-      <p className="mb-6 -mt-4 text-xs text-fg-3" aria-live="polite">
+      <p className="account-tab-purpose mb-6 -mt-4 text-xs text-fg-3" aria-live="polite">
         {bi(TAB_PURPOSE[tab].ko, TAB_PURPOSE[tab].en)}
       </p>
 
