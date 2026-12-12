@@ -131,12 +131,12 @@ describe("01 SVG 조판·도형 참조 정합성 잠금", () => {
     expect(readShapeFlowOutline(hydrated)?.length).toBeGreaterThanOrEqual(8);
   });
 
-  it("칼 분할(knife)로 닫힌 도형이 열린 조각으로 갈라질 때 텍스트가 고아 상태로 무너지지 않고 분할 직전 줄바꿈·좌표로 비파괴 고정된다", () => {
+  function cutDialogue(kind: "rect" | "freehand", cutY: number, shift = { flowShiftX: 0, flowShiftY: 0 }) {
     const rect: DrawEl = {
       id: "rect-cut",
       type: "draw",
-      kind: "rect",
-      points: [90, 110, 230, 250],
+      kind,
+      points: kind === "rect" ? [90, 110, 230, 250] : [90, 110, 230, 110, 230, 250, 90, 250, 90, 110],
       stroke: "#111111",
       strokeWidth: 2,
     };
@@ -151,24 +151,51 @@ describe("01 SVG 조판·도형 참조 정합성 잠금", () => {
       fill: "#111111",
       rotation: 0,
       flowShapeId: "rect-cut",
+      ...shift,
     };
 
     let session = beginVectorSurgeryPointerSession(
       [rect],
-      { x: 60, y: 180, pointerId: 2 },
+      { x: 60, y: cutY, pointerId: 2 },
       { tool: "knife", hitRadiusPx: 24 },
     );
-    session = updateVectorSurgeryPointerSession(session, { x: 260, y: 180, pointerId: 2 });
+    session = updateVectorSurgeryPointerSession(session, { x: 260, y: cutY, pointerId: 2 });
     const patch = commitVectorSurgeryPointerSession(session, [rect]);
     expect(patch.changed).toBe(true);
     expect(patch.removedIds).toContain("rect-cut");
 
     const reconciled: El[] = applyVectorSurgeryCommitPatchToElements([rect, text], patch);
-    const bakedText = reconciled.find((el): el is TextEl => el.type === "text")!;
+    const dialogue = reconciled.find((el): el is TextEl => el.type === "text");
+    if (!dialogue) throw new Error("도형을 자른 뒤 대사가 사라졌습니다.");
+    return { dialogue, elements: reconciled, original: text, shapes: listTextFlowShapes(reconciled) };
+  }
 
+  it("칼로 같은 크기의 두 도형을 만들면 임의의 조각으로 대사를 옮기지 않고 원래 줄바꿈과 위치를 보존한다", () => {
+    const { dialogue: bakedText, shapes, original } = cutDialogue("rect", 180);
+    expect(shapes).toHaveLength(2);
     expect(bakedText.flowShapeId).toBeUndefined();
     expect(bakedText.x).toBe(90);
     expect(bakedText.y).toBe(110);
     expect(bakedText.text.split("\n").length).toBeGreaterThanOrEqual(2);
+    expect(bakedText.text.replaceAll("\n", "")).toBe(original.text);
+  });
+
+  it("열린 조각만 남으면 직접 옮긴 글자 위치를 한 번만 반영한다", () => {
+    const { dialogue, shapes, original } = cutDialogue("freehand", 180, { flowShiftX: 7, flowShiftY: -4 });
+    expect(shapes).toHaveLength(0);
+    expect(dialogue.flowShapeId).toBeUndefined();
+    expect(dialogue.flowShiftX).toBeUndefined();
+    expect(dialogue.flowShiftY).toBeUndefined();
+    expect(dialogue).toMatchObject({ x: 97, y: 106 });
+    expect(dialogue.text.replaceAll("\n", "")).toBe(original.text);
+  });
+
+  it.each([[160, 156], [200, 106]])("y=%i에서 자르면 큰 쪽에 대사를 연결하고 SVG에서도 상대 위치를 보존한다", (cutY, y) => {
+    const { dialogue, elements, shapes, original } = cutDialogue("rect", cutY, { flowShiftX: 7, flowShiftY: -4 });
+    expect(shapes).toHaveLength(2);
+    expect(shapes.map((shape) => shape.id)).toContain(dialogue.flowShapeId);
+    expect(dialogue).toEqual({ ...original, flowShapeId: dialogue.flowShapeId });
+    const { svg } = exportPageToSvg({ width: 400, height: 400, elements });
+    expect(svg).toContain(`transform="translate(97 ${y})"`);
   });
 });
