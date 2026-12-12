@@ -10,11 +10,17 @@ import type { StageDialoguePair } from "./useStageDialoguePair";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+export interface StageActorFraming {
+  readonly choice: StageActorShot;
+  readonly actorKeys: readonly string[];
+  readonly aspectRatio: number | null;
+}
+
 type Props = {
   readonly h: StageCameraHost;
   readonly dialoguePair?: StageDialoguePair;
   readonly busy: boolean;
-  readonly onApplied: () => void;
+  readonly onApplied: (framing: StageActorFraming) => void;
 };
 
 type Focus = "left" | "right" | "both" | "hands" | StagePortraitShot;
@@ -123,7 +129,10 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
       ? bt("얼굴과 양손의 위치를 모두 확인할 수 없어 전신으로 담았어요.", "Couldn’t locate the face and both hands. Showing the whole actor.")
       : null);
     dialoguePair?.remember();
-    onApplied();
+    onApplied({
+      choice, actorKeys: subjects.pair.map(actor => actor.key),
+      aspectRatio: h.sceneBaseDocument?.output?.exportAspectRatio ?? null,
+    });
   };
 
   return (

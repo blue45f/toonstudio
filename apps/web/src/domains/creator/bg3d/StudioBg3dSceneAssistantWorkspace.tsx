@@ -14,7 +14,8 @@ import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSce
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
 import { useStageDialoguePair } from "./useStageDialoguePair";
-import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
+import { StudioBg3dAssistantCrop } from "./StudioBg3dAssistantCrop";
+import { StudioStageDialogueShots, type StageActorFraming } from "./StudioStageDialogueShots";
 import type { WebtoonStageCast } from "./studio-stage-webtoon-scenes";
 import { StudioStageGuidePicker } from "./StudioStageGuidePicker";
 import { StudioStageBackdropPicker } from "./StudioStageBackdropPicker";
@@ -282,11 +283,11 @@ export function StudioBg3dSceneAssistantWorkspace({
   const [cast, setCast] = useState<WebtoonStageCast | null>(null);
   const [goal, setGoal] = useState<StudioBg3dAssistantGoal>("background");
   const [sheetState, setSheetState] = useState<StudioBg3dAssistantSheetState>("half");
-  const [activeCameraPreset, setActiveCameraPreset] = useState("threeQuarter");
+  const [cameraChoice, setCameraChoice] = useState<string | StageActorFraming>("threeQuarter");
   const [outputStyle, setOutputStyle] = useState<StudioBg3dAssistantOutputStyle>("color");
   const [proLabOpen, setProLabOpen] = useState(false);
   const [placementError, setPlacementError] = useState<string | null>(null);
-  const [sceneFramingRequest, requestSceneFraming] = useReducer((revision: number) => revision + 1, 0);
+  const [sceneFramingRequest, frameWholeScene] = useReducer((revision: number) => revision + 1, 0);
   const hydratedRef = useRef(false);
   const completedSceneFramingRequestRef = useRef(0);
   const sheetHandleRef = useRef<HTMLButtonElement>(null), panelScrollRef = useRef<HTMLDivElement>(null);
@@ -341,8 +342,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   const preview = canPreview && previewTarget && (!previewClosed || compact)
     ? { target: previewTarget, compact, onClose: () => setPreviewClosed(true) } : null;
   const historyLocked = busy || placementActive || h.physicsInteractionLocked;
-  const cameraControls = { h, busy: Boolean(historyLocked || h.immersiveSceneActive), onApplied: () => {
-    setActiveCameraPreset("");
+  const cameraControls = { h, busy: Boolean(historyLocked || h.immersiveSceneActive), onApplied: (framing?: StageActorFraming) => {
+    setCameraChoice(framing ?? "");
     (onHostChange ?? refreshMutableHost)();
   } };
   const insertDisabled = !hasScene
@@ -389,6 +390,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     if (!modalOpen) {
       hydratedRef.current = false;
       setCast(null);
+      setCameraChoice("threeQuarter");
       setPreviewClosed(false);
       setStep("choose");
       setSheetState("half");
@@ -417,10 +419,6 @@ export function StudioBg3dSceneAssistantWorkspace({
     setSheetState(next === "choose" ? "full" : "half");
   };
 
-  const frameWholeScene = () => {
-    requestSceneFraming();
-  };
-
   const replaceWithScene = (preset: StudioBg3dSceneChoice) => {
     if (busy) return;
     if (hasScene) {
@@ -436,10 +434,8 @@ export function StudioBg3dSceneAssistantWorkspace({
     }
     const created = h.addSceneTemplate(preset.templateId);
     if (!created) return;
-    if (preset.cameraPreset) {
-      h.applyCameraPreset(preset.cameraPreset);
-      setActiveCameraPreset(preset.cameraPreset);
-    }
+    if (preset.cameraPreset) h.applyCameraPreset(preset.cameraPreset);
+    setCameraChoice(preset.cameraPreset ?? "");
     frameWholeScene();
     setStep("arrange");
     setSheetState("half");
@@ -461,7 +457,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const selectCameraPreset = (presetId: string) => {
     h.applyCameraPreset(presetId);
     frameWholeScene();
-    setActiveCameraPreset(presetId);
+    setCameraChoice(presetId);
   };
 
   const selectOutputStyle = (style: StudioBg3dAssistantOutputStyle) => {
@@ -473,6 +469,9 @@ export function StudioBg3dSceneAssistantWorkspace({
   };
   const toggleTransparentInsert = (transparent: boolean) => { h.updateBackgroundTransparency?.(transparent); (onHostChange ?? refreshMutableHost)(); };
   const selectAspectRatio = (aspectRatio: number | null) => { h.updateLtExportAspectRatio?.(aspectRatio); (onHostChange ?? refreshMutableHost)(); };
+  const aspectControls = <StudioBg3dAssistantCrop {...cameraControls} selectRef={aspectSelectRef}
+    framing={typeof cameraChoice === "string" ? undefined : cameraChoice} selection={dialoguePair.selection}
+    compact={step === "frame"} disabled={insertDisabled} onChange={selectAspectRatio} />;
   const viewCrop = () => {
     if (sheetState === "peek") return;
     cropPreviewReturnRef.current = { sheet: sheetState, scrollTop: panelScrollRef.current?.scrollTop ?? 0 };
@@ -590,7 +589,8 @@ export function StudioBg3dSceneAssistantWorkspace({
               (onHostChange ?? refreshMutableHost)();
             }} />
         ) : null}
-        activeCameraPreset={activeCameraPreset}
+        aspectControls={aspectControls}
+        activeCameraPreset={typeof cameraChoice === "string" ? cameraChoice : ""}
         activeAtmosphereId={h.activeWebtoonAtmosphereId ?? null}
         lineArtPreview={Boolean(h.lineArtPreview)}
         busy={busy}
@@ -612,10 +612,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         busy={busy}
         hasScene={hasScene}
         onOutputStyle={selectOutputStyle}
-        aspectRatio={h.ltExportAspectRatio ?? null}
-        aspectRatioDisabled={insertDisabled}
-        aspectSelectRef={aspectSelectRef}
-        onAspectRatio={h.updateLtExportAspectRatio ? selectAspectRatio : undefined}
+        aspectControls={aspectControls}
         onViewCrop={placementActive || sheetState === "peek" ? undefined : viewCrop}
         transparentInsert={Boolean(h.transparentInsert)}
         onTransparentInsertChange={h.updateBackgroundTransparency ? toggleTransparentInsert : undefined}

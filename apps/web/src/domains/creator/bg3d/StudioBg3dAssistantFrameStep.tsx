@@ -37,6 +37,7 @@ function QuickMoodIcon({ id }: { readonly id: StudioBg3dWebtoonAtmospherePresetI
 }
 
 export interface StudioBg3dAssistantFrameStepProps {
+  readonly aspectControls?: ReactNode;
   readonly guideControls?: ReactNode;
   readonly dialogueControls?: ReactNode;
   readonly backdropControls?: ReactNode;
@@ -57,6 +58,7 @@ export interface StudioBg3dAssistantFrameStepProps {
 export function StudioBg3dAssistantFrameStep({
   activeCameraPreset,
   backdropControls,
+  aspectControls,
   guideControls,
   dialogueControls,
   activeAtmosphereId = null,
@@ -81,6 +83,7 @@ export function StudioBg3dAssistantFrameStep({
         </div>
       </section>
 
+      {aspectControls && <section className="scene-assistant__apply-benefits">{aspectControls}</section>}
       {guideControls}
       {dialogueControls}
       <section aria-labelledby="scene-assistant-camera-title">
