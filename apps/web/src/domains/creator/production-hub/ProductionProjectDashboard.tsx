@@ -20,7 +20,6 @@ import {
   episodeStateLabel,
   episodeStateTone,
   productionAssignmentName,
-  productionProcessLabel,
   reviewDecisionLabel,
   reviewDecisionTone,
   reviewLaneLabel,
@@ -32,10 +31,10 @@ import {
   type ProductionDashboardNextStep,
 } from "./production-project-dashboard-model";
 import { productionEpisodeRoomPath, productionSurfacePath } from "./production-project-surfaces";
-import { formatProductionDday, formatProductionRelative, productionDaysUntil } from "./production-format";
+import { formatProductionDday, formatProductionRelative } from "./production-format";
 import { ProductionAvatar, ProductionPill } from "./production-ui";
 import { ProductionMyReviewTriageSection } from "./ProductionMyReviewTriageSection";
-import { BOARD_STATUS_LABELS } from "./production-workboard-model";
+import { ProductionTaskQueue } from "./ProductionTaskQueue";
 
 import { NowCard } from "@/shared/components/layout/NowCard";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -63,12 +62,10 @@ function DashboardCard({
   readonly className?: string;
 }) {
   return (
-    <section className={cn("min-w-0 rounded-2xl border border-line bg-card p-4 shadow-sm sm:p-5", className)}>
+    <section className={cn("min-w-0 border-t-2 border-fg bg-card p-4 sm:p-5", className)}>
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-fg">
-          <span className="grid size-7 place-items-center rounded-lg bg-accent-soft text-accent">
-            <Icon className="size-4" aria-hidden="true" />
-          </span>
+        <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-fg">
+          <Icon className="size-5 text-accent" aria-hidden="true" />
           {title}
         </h2>
         {aside}
@@ -204,15 +201,15 @@ export function ProductionProjectDashboard({
     <div data-production-dashboard="true" className="grid gap-4 xl:grid-cols-12">
       <section
         aria-labelledby="production-dashboard-progress"
-        className="relative overflow-hidden rounded-2xl border border-line bg-card p-5 shadow-sm xl:col-span-12"
+        className="relative min-w-0 border-t-2 border-fg bg-card p-4 sm:p-5 xl:col-span-12"
       >
         <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)] lg:items-center">
           <div>
-            <h2 id="production-dashboard-progress" className="text-xs font-semibold text-accent">
+            <h2 id="production-dashboard-progress" className="text-sm font-bold text-accent">
               {bt("전체 진행률", "Overall progress")}
             </h2>
             <div className="mt-2 flex flex-wrap items-end gap-x-4 gap-y-1">
-              <p className="text-4xl font-semibold tracking-tight text-fg tabular-nums sm:text-5xl">
+              <p className="text-5xl font-bold tracking-tight text-fg tabular-nums sm:text-6xl">
                 {progress.percent}
                 <span className="text-2xl text-fg-3">%</span>
               </p>
@@ -226,14 +223,14 @@ export function ProductionProjectDashboard({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progress.percent}
-              className="mt-3 h-2.5 overflow-hidden rounded-full bg-raised"
+              className="mt-3 h-2.5 overflow-hidden bg-raised"
             >
-              <div className="h-full rounded-full bg-accent" style={{ width: `${progress.percent}%` }} />
+              <div className="h-full bg-accent" style={{ width: `${progress.percent}%` }} />
             </div>
-            <ul className="mt-3 flex flex-wrap gap-2 text-xs">
-              <li><ProductionPill tone="accent"><ClipboardCheck className="size-3" aria-hidden="true" />{bt(`검수 중 ${progress.inReview}`, `${progress.inReview} in review`)}</ProductionPill></li>
-              <li><ProductionPill tone={progress.blocked ? "danger" : "success"}><AlertTriangle className="size-3" aria-hidden="true" />{bt(`막힘·입력 필요 ${progress.blocked}`, `${progress.blocked} blocked`)}</ProductionPill></li>
-              <li><ProductionPill tone="success"><CheckCircle2 className="size-3" aria-hidden="true" />{bt(`완료 ${progress.completed}`, `${progress.completed} done`)}</ProductionPill></li>
+            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold tabular-nums text-fg-2">
+              <li className="inline-flex items-center gap-1"><ClipboardCheck className="size-4 text-accent" aria-hidden="true" />{bt(`검수 중 ${progress.inReview}`, `${progress.inReview} in review`)}</li>
+              <li className="inline-flex items-center gap-1"><AlertTriangle className={cn("size-4", progress.blocked > 0 && "text-bad")} aria-hidden="true" />{bt(`막힘·입력 필요 ${progress.blocked}`, `${progress.blocked} blocked`)}</li>
+              <li className="inline-flex items-center gap-1"><CheckCircle2 className="size-4 text-good" aria-hidden="true" />{bt(`완료 ${progress.completed}`, `${progress.completed} done`)}</li>
             </ul>
           </div>
           <NowCard
@@ -251,6 +248,21 @@ export function ProductionProjectDashboard({
         </div>
       </section>
 
+      <DashboardCard
+        title={bt("내 할 일", "My tasks")}
+        icon={Inbox}
+        className="xl:col-span-12"
+        aside={
+          <span className="text-xs text-fg-3">
+            {dashboard.todoScope === "role"
+              ? bt(`${lens.ko} 관점 · 위 "내 역할"에서 바꿀 수 있어요`, `${lens.en} view · change it in "My role" above`)
+              : bt("내가 담당하거나 검수할 작업", "Assigned to me or waiting for my review")}
+          </span>
+        }
+      >
+        <ProductionTaskQueue aggregate={aggregate} todos={dashboard.todoQueue} now={now.getTime()} />
+      </DashboardCard>
+
       <ProductionMyReviewTriageSection
         aggregates={[aggregate]}
         roleLens={roleLens}
@@ -262,7 +274,11 @@ export function ProductionProjectDashboard({
         title={bt("마감 임박 회차", "Upcoming episodes")}
         icon={PanelTopOpen}
         className="xl:col-span-7"
-        aside={<Link className="inline-flex min-h-11 items-center px-1 text-xs font-bold text-accent hover:underline" to={productionSurfacePath(aggregate.projectId, "episodes")}>{bt("전체 회차", "All episodes")}</Link>}
+        aside={(
+          <Link className="inline-flex min-h-11 items-center px-1 text-xs font-bold text-accent hover:underline" to={productionSurfacePath(aggregate.projectId, "episodes", "episodeView=all")}>
+            {bt("전체 회차", "All episodes")}
+          </Link>
+        )}
       >
         {dashboard.episodes.length ? (
           <ul className="space-y-2">
@@ -273,9 +289,9 @@ export function ProductionProjectDashboard({
                 <li key={episode.episodeId}>
                   <Link
                     to={productionEpisodeRoomPath(aggregate.projectId, episode.episodeId)}
-                    className="group grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 rounded-xl border border-line bg-panel p-3 outline-none transition-colors hover:border-accent/40 focus-visible:ring-2 focus-visible:ring-accent sm:grid-cols-[3rem_minmax(0,1fr)_7.5rem] motion-reduce:transition-none"
+                    className="group grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 border-t border-line py-3 outline-none transition-colors hover:border-accent focus-visible:ring-2 focus-visible:ring-accent sm:grid-cols-[3rem_minmax(0,1fr)_7.5rem] motion-reduce:transition-none"
                   >
-                    <span className="grid size-12 place-items-center rounded-xl bg-accent-soft text-sm font-semibold tabular-nums text-accent">
+                    <span className="grid min-h-12 place-items-center text-xl font-bold tabular-nums text-accent">
                       {episode.episodeNumber ?? "EP"}
                     </span>
                     <span className="min-w-0">
@@ -328,52 +344,6 @@ export function ProductionProjectDashboard({
         ) : (
           <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">
             {bt("아직 질문이나 검수 결정이 없어요.", "No questions or review decisions yet.")}
-          </p>
-        )}
-      </DashboardCard>
-
-      <DashboardCard
-        title={bt("내 할 일", "My tasks")}
-        icon={Inbox}
-        className="xl:col-span-12"
-        aside={
-          <span className="text-xs text-fg-3">
-            {dashboard.todoScope === "role"
-              ? bt(`${lens.ko} 관점 · 위 "내 역할"에서 바꿀 수 있어요`, `${lens.en} view · change it in "My role" above`)
-              : bt("내가 담당하거나 검수할 작업", "Assigned to me or waiting for my review")}
-          </span>
-        }
-      >
-        {dashboard.todos.length ? (
-          <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-            {dashboard.todos.map(({ task, relation, overdue }) => {
-              const days = productionDaysUntil(task.dueAt, now.getTime());
-              return (
-                <li key={task.id}>
-                  <Link
-                    to={productionSurfacePath(aggregate.projectId, "production", `task=${encodeURIComponent(task.id)}`)}
-                    className="group flex h-full flex-col gap-2 rounded-xl border border-line bg-panel p-3 outline-none transition-colors hover:border-accent/40 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
-                  >
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <ProductionPill tone="accent">{productionProcessLabel(aggregate, task.processKey, bt)}</ProductionPill>
-                      <ProductionPill tone={relation === "reviewer" ? "warning" : "neutral"}>
-                        {relation === "reviewer" ? bt("검수할 차례", "To review") : BOARD_STATUS_LABELS[task.status]}
-                      </ProductionPill>
-                    </span>
-                    <span className="line-clamp-2 text-sm font-bold leading-5 text-fg group-hover:text-accent">{task.title}</span>
-                    <span className={cn("mt-auto inline-flex items-center gap-1 text-xs tabular-nums", overdue ? "font-bold text-bad" : "text-fg-3")}>
-                      <Clock3 className="size-3.5" aria-hidden="true" />
-                      {formatProductionDday(days, bt)}
-                      {overdue && days === 0 ? ` · ${bt("기한 지남", "Overdue")}` : null}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">
-            {bt("지금 맡은 열린 작업이 없어요.", "You have no open tasks right now.")}
           </p>
         )}
       </DashboardCard>

@@ -1,0 +1,283 @@
+.production-focus {
+  container-type: inline-size;
+  min-width: 0;
+  font: 500 .875rem/1.5 var(--folio-face, sans-serif);
+  color: var(--folio-ink);
+  overflow-wrap: anywhere;
+}
+
+.production-focus :where(button, select, a) {
+  min-height: 44px;
+  min-width: 44px;
+  touch-action: manipulation;
+}
+
+.production-focus :where(button, select, a):focus-visible {
+  outline: 2px solid var(--folio-action);
+  outline-offset: 2px;
+}
+
+.production-focus svg {
+  display: inline-block;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  vertical-align: text-bottom;
+}
+
+.production-focus-tools,
+.production-view-filters,
+.production-task-links,
+.production-episode-data {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .75rem;
+}
+
+.production-focus-tools {
+  justify-content: space-between;
+}
+
+.production-view-filters {
+  gap: .125rem;
+  font-size: .8125rem;
+}
+
+.production-view-filters button,
+.production-work-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  padding: .375rem .625rem;
+  color: var(--folio-action);
+  font-weight: 700;
+}
+
+.production-view-filters button {
+  color: var(--folio-muted);
+  border-block: 2px solid transparent;
+}
+
+.production-view-filters button[aria-pressed="true"] {
+  color: var(--folio-action);
+  border-bottom-color: currentColor;
+}
+
+.production-view-filters span,
+.production-due,
+.production-episode-data {
+  font-variant-numeric: tabular-nums;
+}
+
+.production-task-list > li {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 9rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .25rem 1.25rem;
+  padding: .625rem 0;
+  border-top: 1px solid var(--folio-rule);
+}
+
+.production-due,
+.production-task-title {
+  display: grid;
+  gap: .125rem;
+  align-content: center;
+  min-width: 0;
+}
+
+.production-due,
+.production-task-title span,
+.production-episode-data {
+  font-size: .8125rem;
+  color: var(--folio-muted);
+}
+
+.production-due strong {
+  font-family: var(--folio-mono, monospace);
+  font-size: .9375rem;
+  color: var(--folio-ink);
+}
+
+.production-due[data-overdue="true"] strong {
+  padding-inline-start: .5rem;
+  border-inline-start: 4px solid var(--folio-signal);
+}
+
+.production-task-title strong,
+.production-episode-next strong {
+  font-size: 1rem;
+  letter-spacing: -.02em;
+}
+
+.production-task-title svg,
+.production-episode-next svg {
+  color: var(--folio-action);
+}
+
+.production-task-links {
+  gap: .25rem;
+}
+
+.production-work-link[data-primary="true"] {
+  padding-inline: 1rem;
+  color: var(--folio-on-action);
+  background: var(--folio-action);
+}
+
+.production-episode-nav {
+  display: grid;
+  gap: .75rem;
+  padding: clamp(.875rem, 2vw, 1.5rem);
+  border-block: 2px solid var(--folio-ink);
+  background: var(--folio-paper);
+}
+
+.production-episode-nav h2 {
+  font-size: clamp(1.25rem, 3cqi, 1.75rem);
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -.045em;
+}
+
+.production-episode-pick {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: .375rem;
+}
+
+.production-episode-pick select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  padding-inline: .5rem;
+  border-bottom: 1px solid var(--folio-ink);
+  color: var(--folio-ink);
+  background: var(--folio-paper);
+  font-size: clamp(1rem, 2.5cqi, 1.375rem);
+  font-weight: 750;
+}
+
+.production-episode-pick button {
+  border: 1px solid var(--folio-rule);
+  color: var(--folio-action);
+}
+
+.production-episode-pick button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.production-episode-data > strong {
+  color: var(--folio-action);
+  font-size: .9375rem;
+}
+
+.production-episode-data .production-due {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.production-episode-marks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .25rem;
+  font-weight: 650;
+  font-size: .8125rem;
+}
+
+.production-episode-marks li {
+  display: flex;
+  gap: .375rem;
+  align-items: center;
+  padding: .625rem;
+  border-block-start: 3px solid var(--folio-rule);
+  color: var(--folio-muted);
+}
+
+.production-episode-marks [data-done="true"] {
+  color: var(--folio-action);
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--folio-action) 7%, transparent);
+}
+
+.production-episode-next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-block: .5rem;
+  align-items: center;
+  gap: .5rem 1.5rem;
+  border-block: 1px solid var(--folio-rule);
+}
+
+.production-episode-next > span:first-child {
+  color: var(--folio-muted);
+  font-size: .8125rem;
+}
+
+@container (max-width: 40rem) {
+  .production-task-list > li,
+  .production-episode-next {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .production-due {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+
+  .production-episode-marks li {
+    flex-direction: column;
+    text-align: center;
+    padding: .375rem .125rem;
+    word-break: keep-all;
+  }
+
+  .production-view-filters button {
+    padding-inline: .375rem;
+  }
+}
+
+@container (max-width: 23rem) {
+  .production-episode-marks,
+  .production-view-filters {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .production-episode-marks li {
+    flex-direction: row;
+    text-align: start;
+  }
+
+  .production-episode-marks li:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (hover: hover) {
+  .production-focus :where(button:enabled, a):hover {
+    color: var(--folio-action);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+
+  .production-work-link[data-primary="true"]:hover {
+    color: var(--folio-on-action);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .production-view-filters button,
+  .production-episode-marks li {
+    transition: border-color 140ms var(--folio-ease, ease-out), color 140ms var(--folio-ease, ease-out);
+  }
+}
