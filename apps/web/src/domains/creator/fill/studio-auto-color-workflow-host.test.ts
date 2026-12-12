@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { El } from "../studio-element-model";
 import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
 import { resolveStudioInspectorInteractionPolicy } from "../studio-inspector-interaction-policy";
+import { StudioCrdtDocument } from "../live/studio-crdt-document";
+import { reconcileStudioCrdtSceneGraphPages } from "../live/studio-crdt-page-bridge";
+import { publishStudioCrdtSceneGraphDiff } from "../live/studio-crdt-scene-publisher";
 import { planStudioAutoColorHints } from "../studio-auto-color-hints";
 import type { StudioAutoColorLayerPairHostModel } from "./useStudioAutoColorLayerPairHost";
 import type { StudioAutoColorWorkflowImage, StudioAutoColorWorkflowBasis, StudioAutoColorWorkflowOwnedReceipt, StudioAutoColorWorkflowPrepared, StudioAutoColorWorkflowRecipe } from "./studio-auto-color-workflow-contract";
@@ -72,6 +75,51 @@ async function applyFirst(h: ReturnType<typeof harness>) {
 }
 
 describe("실제 로컬 채색 host의 세 결과 원자 적용과 소유권", () => {
+  it.each([undefined, "ink"])("CRDT 문서에서 배경을 분리해도 원본 그룹(%s)과 두 기존 결과를 유지한다", async groupId => {
+    const h = harness();
+    if (groupId) {
+      h.setModel({ groups: [{ id: groupId, name: "선화" }] });
+      h.change("source", { groupId });
+    }
+    const document = new StudioCrdtDocument();
+    try {
+      const page = () => ({ id: h.model.currentPageId, elements: h.model.elements, groups: h.model.groups,
+        bg: "#ffffff", bgGrad: null, canvasH: 1600 });
+      let previous: ReturnType<typeof page>[] = [];
+      const publish = () => {
+        const next = page();
+        publishStudioCrdtSceneGraphDiff(document, previous, [next]);
+        const [current] = reconcileStudioCrdtSceneGraphPages([next], document.getStrokes(),
+          document.getSceneElements(), document.getPages(), document.getLayerGroups()).pages;
+        if (!current) throw new Error("채색 결과가 적용된 페이지가 없습니다.");
+        h.setModel({ elements: current.elements });
+        previous = [page()];
+      };
+      publish();
+      const strokes = begin(h, { sourceLayerId: "source", character: { kind: "strokes", revision: 1, seeds: [] }, splitBackground: false });
+      h.prepare.mockResolvedValueOnce(prepared(false));
+      await h.host.prepare(strokes);
+      const { backgroundDataUrl: _background, ...pair } = output;
+      const first = h.host.apply(pair, strokes, null, { automatic: true });
+      if (!first.ok) throw new Error(first.reason);
+      publish();
+      const basis = begin(h, recipe, first.owned);
+      await h.host.prepare(basis);
+      const separated = h.host.apply(output, basis, first.owned);
+      if (!separated.ok) throw new Error(separated.reason);
+      publish();
+      expect(separated.owned.outputs.map(image => image.autoColorLayerPair?.role)).toEqual(["background", "color", "lineart"]);
+      expect(separated.owned.outputs.slice(1).map(image => image.id)).toEqual(first.owned.outputs.map(image => image.id));
+      for (const result of separated.owned.outputs) {
+        const image = h.model.elements.find(element => element.id === result.id);
+        expect(image).toBeDefined();
+        expect(image?.groupId).toBe(groupId);
+      }
+      expect(h.host.begin(recipe, separated.owned)).not.toBeNull();
+    } finally {
+      document.destroy();
+    }
+  });
   it("숨긴 힌트를 읽고 원본과 사용 힌트 보존·세 결과를 한 commit으로 적용하며 이전값 한 번으로 복원한다", async () => {
     const h = harness(), before = structuredClone(h.initial);
     const owned = await applyFirst(h);
