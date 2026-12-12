@@ -37,6 +37,7 @@
   transform-origin: left center;
   transform: translateZ(0);
 }
+.comic-plate__paper > picture,
 .reference-dashboard .comic-plate .comic-plate__art {
   display: block;
   inline-size: 100%;

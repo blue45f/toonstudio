@@ -135,6 +135,8 @@ describe("홈 장면 릴 히어로", () => {
       expect(stage()?.querySelectorAll("img, video")).toHaveLength(1);
       expect(image.getAttribute("src")).toBe(`/brand/ink-tide/${names[index]}.jpg`);
       expect(image.getAttribute("srcset")).toContain(`/brand/ink-tide/${names[index]}-small.jpg 768w`);
+      const phone = image.closest("picture")?.querySelector('source[media="(max-width: 480px)"]');
+      expect(phone?.getAttribute("srcset")).toBe(`/brand/ink-tide/${names[index]}-small.jpg`);
       expect(image.getAttribute("alt")).toBe("");
       fireEvent.load(image);
       expect(image.closest(".comic-plate")?.getAttribute("data-printed")).toBe("true");

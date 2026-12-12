@@ -28,20 +28,23 @@ export function ComicPlate({ scene, compact, onUnavailable, children }: {
   return (
     <div className="comic-plate" data-plate={scene} data-printed={printed === scene}>
       <div className="comic-plate__paper">
-        <img
-          className="comic-plate__art"
-          src={`${path}.jpg`}
-          srcSet={`${path}-small.jpg 768w, ${path}.jpg 1536w`}
-          sizes="(max-width: 767px) 94vw, (max-width: 1536px) 55vw, 810px"
-          width={1536}
-          height={1024}
-          alt=""
-          draggable={false}
-          decoding="async"
-          fetchPriority={scene === "draw" ? "high" : "auto"}
-          onLoad={() => setPrinted(scene)}
-          onError={() => onUnavailable(scene)}
-        />
+        <picture>
+          <source media="(max-width: 480px)" srcSet={`${path}-small.jpg`} />
+          <img
+            className="comic-plate__art"
+            src={`${path}.jpg`}
+            srcSet={`${path}-small.jpg 768w, ${path}.jpg 1536w`}
+            sizes="(max-width: 767px) 94vw, (max-width: 1536px) 55vw, 810px"
+            width={1536}
+            height={1024}
+            alt=""
+            draggable={false}
+            decoding="async"
+            fetchPriority={scene === "draw" ? "high" : "auto"}
+            onLoad={() => setPrinted(scene)}
+            onError={() => onUnavailable(scene)}
+          />
+        </picture>
         <svg className="comic-plate__trim" aria-hidden="true" focusable="false" viewBox="0 0 300 200" preserveAspectRatio="none">
           <path d="M0-6V-1M-6 0H-1M301 0H306M300-1V-6M300 201V206M301 200H306M-6 200H-1M0 201V206" />
         </svg>

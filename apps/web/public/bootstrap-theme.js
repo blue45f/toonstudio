@@ -55,4 +55,39 @@
     var themeColor = document.querySelector('meta[name="theme-color"]');
     if (themeColor && chrome[preference]) themeColor.setAttribute("content", chrome[preference]);
   }
+
+  // 첫 화면을 결정하는 원화와 현재 경로의 파일만 일찍 읽는다. 인증이나 저장소를 기다리지 않는다.
+  function warmFirstPage() {
+    var home = location.pathname === "/" && !location.hash;
+    var discover = location.pathname === "/discover" || location.pathname === "/discover/";
+    if ((!home && !discover) || !document.head || typeof document.createElement !== "function") return;
+    if (window.navigator && window.navigator.connection && window.navigator.connection.saveData) return;
+    if (home && media) {
+      var cover = document.createElement("link");
+      cover.rel = "preload";
+      cover.as = "image";
+      cover.setAttribute("fetchpriority", "high");
+      if (media("(max-width: 480px)").matches) {
+        cover.href = "/brand/ink-tide/courier-small.jpg";
+      } else if ("imageSrcset" in cover) {
+        cover.imageSrcset = "/brand/ink-tide/courier-small.jpg 768w, /brand/ink-tide/courier.jpg 1536w";
+        cover.imageSizes = "(max-width: 767px) 94vw, (max-width: 1536px) 55vw, 810px";
+      }
+      if (cover.href || cover.imageSrcset) document.head.appendChild(cover);
+    }
+    var script = document.currentScript;
+    var hints = script && script.getAttribute(home ? "data-first-home" : "data-first-discover");
+    if (!hints) return;
+    hints.split(" ").forEach(function (file) {
+      if (!/^\/assets\/(?:UnifiedHomePage|CreatorHomeExperience|DiscoverHubPage)-[\w-]{6,64}\.(?:js|css)$/.test(file)) return;
+      var link = document.createElement("link");
+      link.rel = /\.css$/.test(file) ? "preload" : "modulepreload";
+      if (link.rel === "preload") link.as = "style";
+      link.setAttribute("data-first-page", home ? "home" : "discover");
+      link.crossOrigin = "anonymous";
+      link.href = file;
+      document.head.appendChild(link);
+    });
+  }
+  try { warmFirstPage(); } catch { /* 연결 정보나 동적 링크를 지원하지 않아도 화면 자체는 부팅한다. */ }
 })();
