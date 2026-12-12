@@ -1,6 +1,7 @@
-import { UserRound } from "lucide-react";
+import { Check, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { characterNameMatches, movePortraitFocus } from "./character-portrait-navigation";
 import { readStudioCharacterPreview, subscribeStudioCharacterPreview, type StudioCharacterAsset } from "./studio-character-asset-library";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -30,40 +31,53 @@ function CharacterAssetThumbnail({ id }: { readonly id: string }) {
     return () => { ++generation; unsubscribe(); };
   }, [id]);
   return <span className="character-library__portrait">{src
-    ? <img src={src} alt="" loading="lazy" decoding="async" /> : <UserRound size={25} aria-hidden />}</span>;
+    ? <img src={src} alt="" loading="lazy" decoding="async" draggable={false}
+      onError={() => setSrc(current => current === src ? null : current)} />
+    : <UserRound size={25} aria-hidden />}</span>;
 }
 
-export function CharacterAssetLibraryControls({ assets, disabled, query }: {
+export function CharacterAssetLibraryControls({ assets, disabled, query, matches }: {
   readonly assets: CharacterAssetLibraryActions;
   readonly disabled: boolean;
   readonly query: string;
+  readonly matches?: readonly StudioCharacterAsset[];
 }) {
   const bt = useBilingual("CharacterAssetLibraryControls");
   const [name, setName] = useState("");
-  const matches = assets.entries.filter((asset) => asset.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-  return <section className="grid min-w-0 grid-cols-1 gap-2 px-1 py-2" aria-label={bt("저장한 3D 캐릭터", "Saved 3D characters")}>
-    <form className="grid min-w-0 grid-cols-1 gap-1" onSubmit={async (event) => {
+  const entries = matches ?? assets.entries.filter(asset => characterNameMatches(asset.name, query));
+  const saveLabel = bt("현재 외형을 새 원고로 저장", "Save this look as a new character");
+  const nameLabel = bt("새 캐릭터 이름", "New character name");
+  return <section aria-label={bt("저장한 3D 캐릭터", "Saved 3D characters")} aria-busy={assets.busy}>
+    <form className="character-library__save" aria-label={saveLabel} onSubmit={async event => {
       event.preventDefault();
-      if (!disabled && !assets.busy && name.trim() && await assets.create(name)) setName("");
+      if (!disabled && !assets.busy && name.trim() && await assets.create(name)) {
+        setName(current => current === name ? "" : current);
+      }
     }}>
-      <label className="grid min-w-0 grid-cols-1 gap-1 text-xs text-fg-2">
-        {bt("새 캐릭터 이름", "New character name")}
-        <input className="min-h-11 w-full min-w-0 rounded border border-line bg-panel px-2 text-fg" maxLength={80}
-          value={name} onChange={(event) => setName(event.currentTarget.value)} />
-      </label>
-      <button type="submit" className="character-library__import min-w-0 break-keep px-2 py-1 [overflow-wrap:anywhere]" disabled={disabled || assets.busy || !name.trim()}>
-        {bt("현재 외형으로 3D 캐릭터 만들기", "Create a 3D character from this look")}
+      <span>{saveLabel}</span>
+      <input type="text" aria-label={nameLabel} placeholder={bt("원고 이름", "Name")} maxLength={80} autoComplete="off"
+        value={name} onChange={event => setName(event.currentTarget.value)}
+        onKeyDown={event => { if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault(); }} />
+      <button type="submit" className="character-library__import" aria-label={saveLabel} title={saveLabel}
+        disabled={disabled || assets.busy || !name.trim()}>
+        {bt("저장", "Save")}
       </button>
     </form>
-    {matches.length > 0 && <ul className="character-library__list">{matches.map((asset) => <li key={asset.documentId}>
-      <button type="button" aria-pressed={assets.activeId === asset.documentId} disabled={disabled || assets.busy}
-        onClick={() => void assets.select(asset)} title={asset.name}>
-        <CharacterAssetThumbnail id={asset.documentId} />
-        <span className="character-library__name"><strong>{asset.name}</strong></span>
-      </button>
-    </li>)}</ul>}
-    {assets.error && <div role="alert" className="text-xs text-bad">{assets.error}
-      <button type="button" className="block min-h-11 underline" onClick={assets.reload}>{bt("목록 다시 읽기", "Reload list")}</button>
+    {assets.error && <div role="alert" className="px-2 py-1 text-xs text-bad [overflow-wrap:anywhere]">{assets.error}
+      <button type="button" className="block min-h-11 min-w-11 underline" disabled={assets.busy} onClick={assets.reload}>{bt("목록 다시 읽기", "Reload list")}</button>
     </div>}
+    {entries.length > 0 && <>
+      <h4 className="character-library__section-title">{bt("원고 이어하기", "Continue editing")}</h4>
+      <ul className="character-library__list" aria-label={bt("저장한 원고", "Saved characters")}>
+        {entries.map(asset => <li key={asset.documentId}>
+          <button type="button" onKeyDown={movePortraitFocus} aria-pressed={assets.activeId === asset.documentId} disabled={disabled || assets.busy}
+            onClick={() => void assets.select(asset)} title={asset.name}>
+            <CharacterAssetThumbnail id={asset.documentId} />
+            <span className="character-library__name"><strong>{asset.name}</strong></span>
+            {assets.activeId === asset.documentId && <Check size={14} aria-hidden className="character-library__check" />}
+          </button>
+        </li>)}
+      </ul>
+    </>}
   </section>;
 }
