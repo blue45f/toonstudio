@@ -1,11 +1,14 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { URL } from "node:url";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { runDesignToolsCommand } from "./commands/design-tools.mjs";
 import {
   CLI_VERSION,
+  buildCliCreditCascadeReport,
   buildMcpConfig,
   classifyLicense,
   createGpuPairingSession,
@@ -105,6 +108,7 @@ describe("@toonstudio/cli core help & version", () => {
     expect(help.stdout).toContain("slice");
     expect(help.stdout).toContain("rights-check");
     expect(help.stdout).toContain("mcp");
+    expect(help.stdout).toContain("design-tools");
     expect(help.stdout).toContain("gpu-pair");
     expect(help.stdout).toContain("doctor");
 
@@ -388,5 +392,241 @@ describe("toonstudio doctor", () => {
     const payload = JSON.parse(res.stdout);
     expect(payload.ok).toBe(false);
     expect(payload.checks.find((check) => check.id === "rights-bom")?.status).toBe("fail");
+  });
+});
+
+describe("toonstudio design-tools", () => {
+  const model = "gemini-example-image-3";
+  const preview = ["--image-dry-run", "--model", model];
+  const command = async (argv, run) => {
+    let output = "";
+    const env = { PATH: "", HOME: "/unused-home", GEMINI_API_KEY: "hidden-input", NODE_OPTIONS: "hidden-input" };
+    const exitCode = await runDesignToolsCommand(argv, {
+      env, stdout: (chunk) => { output += chunk; }, stderr: (chunk) => { output += chunk; },
+    }, run);
+    return { exitCode, output };
+  };
+  const success = (data) => ({ status: 0, stdout: JSON.stringify(data) });
+
+  it("프로젝트의 문서·잔액 허용 목록에 생성 권한과 인증 정보가 없다", () => {
+    const config = readFileSync(new URL("../../../.codex/config.toml", import.meta.url), "utf8");
+    expect(config).toContain("[mcp_servers.openwiki]");
+    const expected = {
+      geminiDocs: ["https://gemini-api-docs-mcp.dev", ["gemini_search_docs", "gemini_get_doc"]],
+      meshy_balance: ["https://mcp.meshy.ai/mcp", ["get_balance"]],
+      tripo_studio: ["https://msapi.tripo3d.ai/mcp", []],
+    };
+    for (const [name, [url, tools]] of Object.entries(expected)) {
+      const section = config.split("[mcp_servers." + name + "]")[1].split("\n[")[0];
+      expect(section).toContain('url = "' + url + '"');
+      expect(JSON.parse(section.match(/^enabled_tools = (.*)$/mu)[1])).toEqual(tools);
+      expect(section).not.toMatch(/command|env_vars|http_headers|bearer_token/iu);
+    }
+  });
+
+  it("설치·미확인 잔액·실행 권한을 구분하고 예시를 오프라인으로 제공한다", async () => {
+    const result = await execCli(["design-tools"], { env: { PATH: "" } });
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      cli: { "gemini-api": { installed: false } },
+      googleAiStudio: { imageMode: "dry-run-only", apiCredits: null }, accountCheck: "not_requested",
+      googleFlow: { credits: null }, tripoStudio: { credits: null }, generationAllowed: false,
+    });
+    const { workflows } = buildCliCreditCascadeReport({
+      env: { MESHY_API_KEY: "placeholder" }, cliAvailability: { gemini: { installed: true } },
+    }).tiers.tier2;
+    expect(workflows.googleFlow).toMatchObject({
+      ready: true, readinessScope: "local-configuration", accountVerified: false, availableCredits: null,
+    });
+    expect(workflows.meshy).toMatchObject({ accountVerified: false, availableCredits: null });
+    const brief = await execCli(["design-tools", "--brief"]);
+    expect(JSON.parse(brief.stdout).brief.image).toContain("갈매기");
+  });
+
+  it("Flow 공개 이미지 한도와 동영상 크레딧을 분리하고 웹 계정은 미확인으로 둔다", async () => {
+    const run = vi.fn();
+    const fetchImpl = vi.fn();
+    let output = "";
+    const exitCode = await runDesignToolsCommand(["--check", "flow"], {
+      env: {}, fetchImpl, stdout: (chunk) => { output += chunk; },
+    }, run);
+    expect(run).not.toHaveBeenCalled();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(exitCode).toBe(0);
+    expect(JSON.parse(output)).toMatchObject({
+      target: "flow", scope: "offline-guide", accountVerified: false, loggedIn: null, plan: null,
+      credits: null, remainingImages: null, generationAllowed: false, sourcesChecked: "2026-12-12",
+      links: { account: "https://labs.google/fx/tools/flow", activity: "https://one.google.com/ai/activity" },
+      publishedLimits: {
+        imageCreditCost: 0, imageResetHoursFromFirstUse: 24,
+        imagesPerDay: {
+          free: { "1K": 20, "2K": "not_available" }, plusAndPro: { "1K": 150, "2K": 75 }, ultra: { "1K": 600, "2K": 300 },
+        },
+        dailyVideoCredits: 50, extraMonthlyVideoCredits: { plus: 200, pro: 1000, ultra5x: 10000, ultra20x: 25000 },
+      },
+    });
+  });
+
+  it("AI Studio는 기존 로컬 설정만 요약하고 인증 성공이나 무료 이용 가능성을 추정하지 않는다", async () => {
+    for (const [sources, configured] of [
+      [["config", "unset"], true], [["unset", "config"], true], [["unset", "unset"], false],
+    ]) {
+      const run = vi.fn(() => success(sources));
+      const result = await command(["--check", "ai-studio"], run);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(run).toHaveBeenCalledWith("gemini-api", [
+        "whoami", "--dry-run", "--no-keyring", "--no-interactive",
+        "--jq", '[.credentials["api-key"].source, .credentials["access-token"].source]',
+      ], expect.objectContaining({
+        shell: false, env: expect.objectContaining({ GEMINI_NO_KEYRING: "true" }),
+        stdio: ["ignore", "pipe", "ignore"],
+      }));
+      expect(JSON.stringify(run.mock.calls)).not.toContain("hidden-input");
+      expect(result.output).not.toMatch(/hidden-input|unused-home|api-key|access-token/u);
+      expect(result.exitCode).toBe(0);
+      expect(JSON.parse(result.output)).toMatchObject({
+        target: "ai-studio", scope: "local-config", localCredentialConfigured: configured,
+        loggedIn: null, accountVerified: false, plan: null, apiVerified: false, apiCredits: null,
+        remainingImages: null, generationAllowed: false, imageMode: "dry-run-only",
+        links: { account: "https://aistudio.google.com/", billing: "https://aistudio.google.com/billing" },
+      });
+    }
+  });
+
+  it("설치 누락이나 예상 밖의 응답에도 AI Studio 확인 링크만 유지하고 개인 정보를 숨긴다", async () => {
+    for (const [response, error] of [
+      [{ error: { code: "ENOENT" } }, "not_installed"],
+      [{ error: { code: "ETIMEDOUT" } }, "unverified"],
+      [success({ loggedIn: true, project: "hidden-output" }), "unverified"],
+      [success(["config", "hidden-output"]), "unverified"],
+      [success(["keyring", "unset"]), "unverified"],
+      [success(["env", "unset"]), "unverified"],
+      [success(["config"]), "unverified"],
+    ]) {
+      const run = vi.fn(() => ({ ...response, stderr: "hidden-output" }));
+      const result = await command(["--check", "ai-studio"], run);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(result.exitCode).toBe(1);
+      expect(result.output).not.toMatch(/hidden-output|hidden-input|unused-home/u);
+      expect(JSON.parse(result.output)).toMatchObject({
+        ok: false, error, accountVerified: false, loggedIn: null, localCredentialConfigured: null,
+        apiCredits: null, remainingImages: null, generationAllowed: false,
+        links: { plans: "https://ai.google.dev/gemini-api/docs/google-ai-plans" },
+      });
+    }
+  });
+
+  it("계정 없이 지정한 모델과 화면 비율의 오프라인 요청 한 건만 확인한다", async () => {
+    let cwd;
+    const run = vi.fn((file, args, options) => {
+      cwd = options.cwd;
+      expect(file).toBe("gemini-api");
+      expect(args).toEqual([
+        "image", expect.stringContaining("주황 바람막이"), "--model", model,
+        "--aspect-ratio", "16:9", "--image-size", "1K", "--dry-run",
+        "--server-url", "https://preview.invalid", "--no-interactive", "--no-retries", "--output-format", "json",
+      ]);
+      expect(options.env.HOME).toBe(cwd);
+      expect(options.env.USERPROFILE).toBe(cwd);
+      expect(options.env.GEMINI_NO_KEYRING).toBe("true");
+      expect(JSON.stringify(options)).not.toContain("hidden-input");
+      expect(options.shell).toBe(false);
+      return success({
+        dry_run: true,
+        request: {
+          method: "POST", url: "https://preview.invalid/v1beta/interactions", headers: { trace: "hidden-output" },
+          body: { model, input: args[1], response_format: { type: "image", image_size: "1K", aspect_ratio: "16:9" } },
+        },
+      });
+    });
+    const result = await command(preview, run);
+    expect(result.exitCode).toBe(0);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(existsSync(cwd)).toBe(false);
+    expect(JSON.parse(result.output)).toMatchObject({ dryRun: true, model, generationAllowed: false });
+    expect(result.output).not.toContain("hidden-output");
+  });
+
+  it("원고, 임의 명령, 유료 실행 옵션은 자식 프로세스를 시작하기 전에 거절한다", async () => {
+    const run = vi.fn();
+    for (const argv of [
+      ["--image-dry-run"], [...preview, "--execute"], ["--image-dry-run", "--model", "--execute"],
+      ["--image-dry-run", "--model", "gemini-test --execute"], ["--check", "image"], ["--check", "toString"],
+      ["--check", "meshy", "--confirm"], ["--prompt", "hidden-input"], ["--check", "flow", "--login"],
+      ["--check", "ai-studio", "--api-key", "hidden-input"], ["--check", "ai-studio", "--execute"],
+    ]) {
+      const result = await command(argv, run);
+      expect(result.exitCode).toBe(2);
+      expect(result.output).not.toContain("hidden-input");
+    }
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("기존 계정별로 읽기 명령만 쓰고, 잔액 0과 미확인을 구분한다", async () => {
+    for (const [target, args, response, fields] of [
+      ["claude", ["auth", "status"], { loggedIn: true }, { loggedIn: true, apiCredits: null }],
+      ["meshy", ["balance", "get", "--format", "json", "--no-update-check"],
+        { ok: true, command: "balance.get", result: { balance: 26 } }, { credits: 26, wallet: "meshy" }],
+      ["tripo", ["balance", "--json", "--no-open"], { balance: 0, frozen: 30 }, { credits: 0, wallet: "tripo-developer" }],
+    ]) {
+      const run = vi.fn(() => success({ ...response, private: "hidden-output" }));
+      const result = await command(["--check", target], run);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(run).toHaveBeenCalledWith(target, args, expect.objectContaining({ shell: false }));
+      expect(JSON.stringify(run.mock.calls)).not.toContain("hidden-input");
+      expect(result.exitCode).toBe(0);
+      expect(result.output).not.toContain("hidden-output");
+      expect(JSON.parse(result.output)).toMatchObject({ ...fields, generationAllowed: false });
+    }
+  });
+
+  it("설치 누락·인증 오류·불완전한 응답에서 진단 오류 원문을 노출하거나 재시도하지 않는다", async () => {
+    for (const [argv, response, error] of [
+      [preview, { error: { code: "ENOENT" } }, "not_installed"],
+      [preview, success({ dry_run: true, request: { body: { model: "other" } } }), "unverified"],
+      [preview, success({ dry_run: false }), "unverified"],
+      [["--check", "claude"], { status: 1 }, "auth_required"],
+      [["--check", "meshy"], { status: 3 }, "auth_required"],
+      [["--check", "meshy"], success({ ok: false, result: { balance: 40 } }), "unverified"],
+      [["--check", "tripo"], success({ balance: -1 }), "unverified"],
+      [["--check", "tripo"], { status: 0, stdout: "hidden-output" }, "unverified"],
+      [["--check", "tripo"], { error: { code: "ETIMEDOUT" } }, "unverified"],
+    ]) {
+      const run = vi.fn(() => ({ ...response, stderr: "hidden-output" }));
+      const result = await command(argv, run);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(result.exitCode).toBe(1);
+      expect(result.output).not.toContain("hidden-output");
+      expect(JSON.parse(result.output)).toMatchObject({ ok: false, error, generationAllowed: false });
+    }
+  });
+
+  it("공개 문서 서버에 초기화와 도구 목록만 보낸다", async () => {
+    for (const complete of [true, false]) {
+      const fetchImpl = vi.fn(async (url, options) => {
+        expect(url).toBe("https://gemini-api-docs-mcp.dev");
+        expect(options).toMatchObject({ credentials: "omit", redirect: "error", method: "POST" });
+        const { id, method } = JSON.parse(options.body);
+        if (method === "initialize") {
+          return Response.json({
+            jsonrpc: "2.0", id, result: { protocolVersion: "2025-06-18", capabilities: { tools: {} } },
+          }, { headers: { "mcp-session-id": "session-private" } });
+        }
+        expect(options.headers["mcp-session-id"]).toBe("session-private");
+        if (method === "notifications/initialized") return new Response(null, { status: 202 });
+        const tools = [{ name: "gemini_search_docs" }, { name: "unrelated" }];
+        if (complete) tools.push({ name: "gemini_get_doc" });
+        const data = JSON.stringify({ jsonrpc: "2.0", id, result: { tools } });
+        return new Response(": keepalive\r\n\r\ndata: " + data + "\r\n\r\n", {
+          headers: { "content-type": "text/event-stream" },
+        });
+      });
+      const result = await execCli(["design-tools", "--check", "gemini-docs"], { fetchImpl });
+      expect(result.exitCode).toBe(complete ? 0 : 1);
+      expect(fetchImpl.mock.calls.map(([, options]) => JSON.parse(options.body).method))
+        .toEqual(["initialize", "notifications/initialized", "tools/list"]);
+      expect(result.stdout).not.toMatch(/session-private|unrelated/u);
+      if (complete) expect(JSON.parse(result.stdout).tools).toEqual(["gemini_search_docs", "gemini_get_doc"]);
+    }
   });
 });

@@ -31,6 +31,7 @@ import {
   resolveNativeBridgeBinaryPath,
   runCompanionCommand,
 } from "./commands/companion.mjs";
+import { runDesignToolsCommand } from "./commands/design-tools.mjs";
 import { runDoctorCommand, runDoctorChecks } from "./commands/doctor.mjs";
 import {
   DEFAULT_BRIDGE_PORT,
@@ -88,6 +89,7 @@ export const ROOT_HELP = `ToonStudio CLI v${CLI_VERSION} — 창작자·개발�
   slice <경로>             네이버·카카오·글로벌·리디 웹툰 규격 프리플라이트 및 컷 안전 분할 계획
   rights-check [폴더]      rights-bom.json 상업 연재 출고 권리 검증 (차단 시 종료 코드 2)
   mcp                      Claude·Codex·Gemini·Cursor·Antigravity·Blender/Tripo/Meshy MCP 설정 및 읽기 전용 도구 출력
+  design-tools             디자인 도구 설치 점검, 이미지 요청 사전 검증과 계정별 잔액 조회
   ai-credits               3단계 AI 크레딧 소진 워터폴(사용자 키 → 무료·크레딧 캐스케이드 → 로컬 GPU 폴백) 진단
   gpu-pair                 로컬 PC GPU·Ollama 점검, 페어링 링크 발급 및 루프백 브리지(--serve)
   companion                올인원 로컬 컴패니언(ISA·GPU·Ollama·MCP·Native Bridge) 진단 및 번들 설정 생성
@@ -103,6 +105,7 @@ export const ROOT_HELP = `ToonStudio CLI v${CLI_VERSION} — 창작자·개발�
   toonstudio slice ./episodes/ep01 --platform naver --dry-run
   toonstudio rights-check ./my-episode
   toonstudio mcp --client cursor --print-config
+  toonstudio design-tools --brief
   toonstudio ai-credits --json
   toonstudio gpu-pair
   toonstudio stream-pack ./assets/academy-hall.skp --max-chunk-mb 64 --out ./chunks
@@ -155,6 +158,8 @@ export async function runCli(argv = [], options = {}) {
       return runRightsCheckCommand(rest, io);
     case "mcp":
       return runMcpCommand(rest, io);
+    case "design-tools":
+      return runDesignToolsCommand(rest, io);
     case "ai-credits":
       return runAiCreditsCommand(rest, io);
     case "gpu-pair":

@@ -5,3 +5,20 @@ model_reasoning_summary = "none"
 command = "openwiki"
 args = ["mcp", "--host", "codex"]
 # OPENWIKI:MCP:END
+
+# 공개 문서만 검색한다. 키나 프로젝트 데이터가 필요하지 않다.
+[mcp_servers.geminiDocs]
+url = "https://gemini-api-docs-mcp.dev"
+enabled_tools = ["gemini_search_docs", "gemini_get_doc"]
+
+# 개인 OAuth 연결. 업로드, 생성, 다운로드 도구는 노출하지 않는다.
+[mcp_servers.meshy_balance]
+url = "https://mcp.meshy.ai/mcp"
+enabled_tools = ["get_balance"]
+default_tools_approval_mode = "prompt"
+
+# Studio와 개발자 지갑은 별개다. 공개된 무료 잔액 도구가 없어 연결만 허용한다.
+[mcp_servers.tripo_studio]
+url = "https://msapi.tripo3d.ai/mcp"
+enabled_tools = []
+default_tools_approval_mode = "prompt"

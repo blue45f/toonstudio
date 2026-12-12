@@ -1,8 +1,82 @@
 # Studio 3D MCP·CLI 운영 가이드
 
-## Codex에서 Tripo Studio와 Meshy 연결하기
+## 디자인 소재를 준비할 때
 
-상태는 `current`이며 2026-12-03 Linux 작업 환경에서 확인했다.
+상태는 `current`이며 공식 문서 확인일은 2026-12-12이다. 이 절은 저장소에 설정한 도구와 실행 범위를 설명한다. 개인 계정의 연결과 잔액은 실행하는 환경에서 확인해야 한다.
+
+### Codex 프로젝트 설정
+
+Codex가 [신뢰한 프로젝트](https://developers.openai.com/codex/mcp)의 [설정](../.codex/config.toml)을 읽으면 기존 OpenWiki와 함께 다음 서버가 등록된다. 생성, 파일 전송, 다운로드는 이 세 서버에서 허용하지 않는다. 별도 사용자 설정이나 예전 `toonstudio mcp --print-config` 템플릿의 권한은 이 설정과 독립적이다. 같은 제공자의 전체 도구를 중복 등록하지 않는다.
+
+| 등록 이름 | 사용 범위 | 계정 확인 |
+| --- | --- | --- |
+| `geminiDocs` | [Gemini API 공식 문서](https://ai.google.dev/gemini-api/docs/coding-agents)의 `gemini_search_docs`와 `gemini_get_doc` | 공개 서버이며 검색어에 원고나 개인정보를 포함하지 않는다. |
+| `meshy_balance` | [Meshy 원격 MCP](https://docs.meshy.ai/en/api/remote-mcp)의 무료 `get_balance`만 허용 | 본인 계정으로 `codex mcp login meshy_balance`를 마친 뒤 잔액 조회만 승인한다. |
+| `tripo_studio` | [Tripo Studio MCP](https://github.com/Tripo-Developer/Tripo-Studio-MCP/blob/main/INSTALL.md) 연결 상태 확인 | 본인 계정으로 `codex mcp login tripo_studio`를 진행한다. 문서로 확인한 무료 잔액 도구가 없어 허용 목록을 비웠다. 잔액은 [Studio](https://studio.tripo3d.ai/)에서 확인한다. |
+
+저장소를 연 새 Codex 세션에서 `/mcp`로 서버와 허용 도구를 확인한다. 현재 계정의 OAuth 승인이 필요하면 해당 서비스에서 직접 진행한다. 기존 연결을 해제하거나 키를 만들 필요가 없다. 설정을 되돌리려면 이 세 서버 항목만 제거하고 OpenWiki 구역을 보존한다.
+
+### 오프라인 작업
+
+저장소 루트에서 Node.js 24로 실행한다. 명령은 외부 도구를 설치하지 않는다. 첫 줄은 실행 파일을 찾고 둘째 줄은 항구에서 원고를 문 갈매기와 주황 바람막이 작가를 소재로 그림, 움직임, 소품, 검토 지시문을 보여 준다.
+
+```sh
+node packages/toonstudio-cli/bin/toonstudio.mjs design-tools
+node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --brief
+node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --image-dry-run --model gemini-nano-banana-3
+pnpm run tripo3d -- plan --prompt "A painted low-poly fishing boat with an orange lifebuoy"
+```
+
+세 번째 명령은 설치된 [공식 Gemini API CLI](https://ai.google.dev/gemini-api/docs/cli)의 `gemini-api image`를 사용한다. [Nano Banana 3](https://ai.google.dev/gemini-api/docs/image-generation)의 [API 무료 구간](https://ai.google.dev/gemini-api/docs/pricing#gemini-nano-banana-3)은 없다. `--dry-run`을 고정하고 요청 대상을 예약 도메인 `preview.invalid`로 지정한다. 빈 홈 디렉터리에서 계정 키를 전달하지 않고 합성 장면, 모델 ID, 가로세로 비율 16:9, 크기 1K가 요청에 남는지만 검사한다. 성공해도 이미지 파일이 생기지 않으며 계정 권한이나 모델의 실제 응답을 검증하지 않는다.
+
+마지막 줄은 저장소 의존성이 준비된 환경에서 Tripo 제작 계획과 추정 비용만 계산한다. 이 `plan` 명령은 계정이나 원고 파일을 열지 않는다. 예상 비용은 무료 사용 증빙으로 쓸 수 없다. 실제로 배포할 소재는 제공자의 출력물 라이선스와 상업적 사용 권리도 따로 확인한다.
+
+### Google 구독 범위 확인
+
+저장소 루트에서 Node.js 24로 실행한다. 아래 두 명령은 인터넷 연결 없이 쓸 수 있다. 브라우저를 열거나 로그인하지 않으며, 링크는 본인 계정에서 직접 확인할 때 사용한다.
+
+```sh
+node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check flow
+node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check ai-studio
+```
+
+**Flow** 명령은 공개 한도표만 보여 준다. [2026-12-12 공식 이미지 안내](https://support.google.com/flow/answer/16729550?hl=ko#imagequotas)에 따르면 이미지 생성과 업스케일은 0크레딧이며 해당 모델로 처음 생성한 뒤 24시간마다 한도가 갱신된다. 아래는 Nano Banana 3의 일일 최대 생성 수다.
+
+| 해상도 | 미구독 | Plus·Pro | Ultra |
+| --- | --- | --- | --- |
+| 기본 1K | 20장 | 150장 | 600장 |
+| 기본 2K | 사용 불가 | 75장 | 300장 |
+
+[동영상에 쓰는 Flow 크레딧](https://support.google.com/flow/answer/16526234?hl=ko)은 매일 50개이며, 월 추가분은 Plus 200개, Pro 1,000개, Ultra 5x 10,000개, Ultra 20x 25,000개다. [Flow](https://labs.google/fx/tools/flow) 오른쪽 위 프로필에서 잔액을 확인한다. 구독자는 [활동 내역](https://one.google.com/ai/activity)에서 갱신일도 볼 수 있다. 생성 전 입력창 설정에서 모델과 현재 비용을 확인한다. 이 문서 확인일 기준으로 Flow 웹 계정의 로그인과 잔액을 조회하는 공식 MCP나 CLI는 확인되지 않았다.
+
+**AI Studio** 명령은 설치된 [공식 Gemini API CLI](https://ai.google.dev/gemini-api/docs/cli)의 [`whoami`](https://github.com/google-gemini/gemini-api-cli/blob/main/internal/cli/whoami.go)를 오프라인으로 실행한다. `localCredentialConfigured`는 기존 로컬 설정 파일에 인증 정보가 있는지만 나타낸다. 환경 변수의 키와 운영체제의 키 저장소를 제외하므로 `false`여도 웹에서는 로그인된 상태일 수 있다. 설치 누락이나 확인 실패 시 결과는 `null`이고 확인 링크는 남는다.
+
+[AI Studio](https://aistudio.google.com/) 계정 메뉴에서 [구독 혜택](https://ai.google.dev/gemini-api/docs/google-ai-plans)을 확인한다. 개인 AI Pro에는 웹에서 Nano Banana 3 사용이 포함된다. 추가 비용 없이 그림을 만들려면 구독 한도가 선택됐는지 확인하고 유료 키 전환이나 충전을 요구하면 중단한다. [API 크레딧·만료일](https://aistudio.google.com/billing)과 [프로젝트별 요청 한도](https://aistudio.google.com/rate-limit?timeRange=last-28-days)는 웹 구독 및 Flow 잔액과 별개다.
+
+두 명령에서 `ok`는 안내 출력이나 설정 점검 성공 여부다. 실제 웹 로그인, 개인 한도와 잔액은 미확인으로 남긴다. `ai-credits`의 Flow `ready`도 로컬 도구나 환경 설정 유무만 나타낸다. Gemini 문서 MCP는 문서만 검색·열람한다.
+
+### 연결 및 잔액 확인
+
+확인하고자 하는 항목만 실행한다. 문서 서버에는 초기화와 도구 목록 요청만 보낸다. 나머지는 각 도구에 저장된 기존 로그인을 사용한다. API 키 환경변수, 명령 출력 원문과 공급자의 오류 원문은 전달하거나 기록하지 않는다.
+
+```sh
+node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check gemini-docs
+node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check claude
+node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check meshy
+node packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check tripo
+```
+
+- [Claude Code](https://code.claude.com/docs/en/cli-reference)는 `claude auth status`로 로그인 상태만 확인한다. [Anthropic API 프로모션 크레딧](engineering/claude-api-experiments.md)은 Console 조직별로 지급·만료 여부를 확인한다.
+- [Meshy CLI](https://docs.meshy.ai/en/api/cli)는 `meshy balance get`으로 [현재 잔액](https://docs.meshy.ai/en/api/v2/balance)을 조회한다. 잔액에는 선불 구매분도 포함될 수 있다.
+- [Tripo CLI](https://www.npmjs.com/package/tripo-cli)는 `tripo balance`로 개발자 지갑만 조회한다. [Studio와 개발자 지갑의 구분](https://www.tripo3d.ai/help/mcp/how-do-credits-work-with-tripo-studio-mcp)에 따라 이 숫자를 Studio의 무료 잔액으로 합산하지 않는다.
+
+`generationAllowed`는 항상 `false`다. 잔액 `0`은 조회된 값이고 `null`은 미확인이다. 요청한 확인에 성공하면 종료 코드 0, 실행 파일 누락·인증 실패·응답 오류는 1, 지원하지 않는 인자는 2를 반환한다. 실패하면 기존 로그인과 도구 버전을 확인한다. 다른 제공자로 재시도하지 않는다.
+
+저장소 테스트는 `pnpm exec vitest run packages/toonstudio-cli/src/cli.test.mjs scripts/tripo3d-cli.test.ts`로 실행한다. 문서 서버와 계정 응답을 대체해 실제 잔액에 영향을 주지 않는다.
+
+## 이전 Codex 연결 기록
+
+아래는 `legacy exception`으로 보존한 2026-12-03 기준의 개인 설정 예시다. 위의 조회 전용 프로젝트 설정에서는 실행하지 않는다.
 
 ### Tripo Studio
 
