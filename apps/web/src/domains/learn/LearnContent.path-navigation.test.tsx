@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -35,6 +35,37 @@ function lessonNav() {
 
 const currentUrl = () => screen.getByLabelText("현재 학습 주소").textContent;
 const pathLesson = (id: string) => `/learn/lessons/${id}?from=first-three-panels`;
+
+describe("용어 검색 조건", () => {
+  it("검색과 분류를 잇달아 바꿔도 첫 글자와 뒤로 가기에 검색어가 남는다", async () => {
+    renderLearning("/learn/glossary?term=headroom");
+    const query = screen.getByRole("searchbox", { name: "용어 검색" });
+    const category = screen.getByRole("combobox", { name: "분류" });
+    if (!(query instanceof HTMLInputElement) || !(category instanceof HTMLSelectElement)) throw new Error("용어 필터 누락");
+    const params = () => new URL(currentUrl() ?? "/", "https://test.invalid").searchParams;
+    act(() => {
+      fireEvent.change(query, { target: { value: "HEADROOM" } });
+      fireEvent.change(category, { target: { value: "구도" } });
+    });
+    await waitFor(() => expect(params().get("category")).toBe("구도"));
+    expect(params().has("term")).toBe(false);
+    expect(query.value).toBe("HEADROOM");
+    fireEvent.click(screen.getByText("가나다순으로 찾기"));
+    fireEvent.click(screen.getByRole("button", { name: "ㅎ" }));
+    await waitFor(() => expect(params().get("initial")).toBe("ㅎ"));
+    expect(params().get("q")).toBe("HEADROOM");
+    expect(category.value).toBe("구도");
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: "헤드룸" })).toBeTruthy();
+    fireEvent.click(screen.getByText("학습 뒤로"));
+    await waitFor(() => expect(params().has("initial")).toBe(false));
+    expect(query.value).toBe("HEADROOM");
+    fireEvent.change(query, { target: { value: "" } });
+    await waitFor(() => expect(params().has("q")).toBe(false));
+    expect(params().get("category")).toBe("구도");
+    expect(params().has("initial")).toBe(false);
+  });
+});
 
 describe("선택한 학습 경로의 연속성", () => {
   it("모든 경로가 전체 커리큘럼과 독립된 순서와 경계를 가진다", () => {
