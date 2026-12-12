@@ -1,0 +1,19 @@
+[package]
+name = "studio-unified-fabric"
+version = "0.1.0"
+edition = "2021"
+description = "64-bit native zero-copy TSUF multiplexing fabric, WFQ byte-budget admission scheduler, and PostgreSQL-to-LanceDB CDC outbox relay"
+license = "Proprietary"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lib]
+name = "studio_unified_fabric"
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "studio-unified-fabric-daemon"
+path = "src/main.rs"
+
+[dependencies]
