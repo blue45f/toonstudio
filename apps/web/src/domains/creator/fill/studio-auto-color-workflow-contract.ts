@@ -70,6 +70,8 @@ export interface StudioAutoColorWorkflowPort {
   readonly toolKey: string;
   readonly selectedLayerId?: string;
   readonly sourceOptions: readonly StudioAutoColorWorkflowSourceOption[];
+  /** 성공한 자체 커밋 뒤, 호스트가 직전 레이어 투영을 아직 읽고 있는지 확인한다. */
+  isOwnCommitProjectionPending?(owned: StudioAutoColorWorkflowOwnedReceipt): boolean;
   /** 순수 검사/획득이다. 진행 중인 계산을 취소하지 않는다. */
   begin(
     recipe: StudioAutoColorWorkflowRecipe, owned?: StudioAutoColorWorkflowOwnedReceipt | null,

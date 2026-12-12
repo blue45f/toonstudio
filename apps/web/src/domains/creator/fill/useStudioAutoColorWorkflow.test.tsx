@@ -96,6 +96,39 @@ function mount(f: ReturnType<typeof fixture>, wrapper?: (props: PropsWithChildre
 }
 
 describe("명시한 자동 밑색 세션", () => {
+  it("자체 커밋 전 문서 투영으로 성공 상태를 덮지 않고 실제 후속 변경은 중단한다", async () => {
+    const f = fixture();
+    let publishing = false;
+    const apply = f.apply.getMockImplementation();
+    if (!apply) throw new Error("채색 적용 fixture가 없습니다.");
+    f.apply.mockImplementation((...args) => {
+      const result = apply(...args);
+      if (result.ok) {
+        publishing = true;
+        f.invalidateOwned();
+      }
+      return result;
+    });
+    const port = Object.assign(f.port, { isOwnCommitProjectionPending: () => publishing });
+    const view = renderHook(() => {
+      const [selection, onSelection] = useState(() => createStudioAutoColorWorkflowSelection(port));
+      return useStudioAutoColorWorkflow({
+        port, selection, onSelection, getHints: f.getHints, onPrepared: f.onPrepared, onDisarm: f.onDisarm,
+      });
+    });
+    await act(async () => view.result.current.setAutomatic(true));
+    await act(async () => { f.complete(); view.rerender(); });
+    await act(() => vi.dynamicImportSettled());
+    expect(f.apply).toHaveBeenCalledOnce();
+    expect(view.result.current.automatic).toBe(true);
+    expect(view.result.current.status).toContain("밑색 결과를 한 번에 적용했어요.");
+
+    act(() => { publishing = false; view.rerender(); });
+    expect(view.result.current.automatic).toBe(false);
+    expect(view.result.current.status).toContain("자동 적용을 멈췄어요.");
+    expect(f.apply).toHaveBeenCalledOnce();
+  });
+
   it("부모가 문서 연결을 갱신하는 중에도 완료한 힌트를 한 번만 적용한다", async () => {
     const f = fixture();
     let ready = false;
