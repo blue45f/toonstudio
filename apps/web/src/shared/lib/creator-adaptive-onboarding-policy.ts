@@ -1,5 +1,6 @@
 import type { CreatorRoleProfile } from "./creator-role-contract";
 import type { CreatorRoleWorkspacePreference } from "./creator-role-workspace-contract";
+
 export { isCreatorOnboardingEntry } from "./creator-onboarding-entry";
 
 const STORAGE_PREFIX = "toonspectrum:creator-adaptive-onboarding:v1:";
