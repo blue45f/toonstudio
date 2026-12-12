@@ -1,7 +1,7 @@
 import { createStudioVrmPoseEvaluationRig } from "../../vrm/studio-vrm-pose-evaluation-rig";
 import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
 import { applyPoseToVrm } from "../../vrm/studio-vrm-poser-utils";
-import { captureCharacterPoseRuntimeV3 } from "../pose-v3/character-pose-runtime-adapter";
+import { captureCharacterPoseRuntimeV3, characterPoseFingerBones } from "../pose-v3/character-pose-runtime-adapter";
 import { validateCharacterPoseDocumentV3 } from "../pose-v3/character-pose-v3";
 
 import type { VRM } from "@pixiv/three-vrm";
@@ -26,7 +26,8 @@ export function resolveCharacterPosePresetDocument(
   const captured = captureCharacterPoseRuntimeV3({
     source: isolated, poseId: presetId, generationId: previous.generationId + 1,
   });
-  // 몸통 프리셋을 바꾸어도 사진·웹캠에서 확정한 손가락 원본은 그대로 유지한다.
-  const fingers = Object.fromEntries(Object.entries(previous.bones).filter(([name]) => /(?:Thumb|Index|Middle|Ring|Little)/u.test(name)));
-  return validateCharacterPoseDocumentV3({ ...captured, bones: { ...fingers, ...captured.bones }, source: "preset", stylization: previous.stylization });
+  return validateCharacterPoseDocumentV3({
+    ...captured, bones: { ...characterPoseFingerBones(previous), ...captured.bones },
+    source: "preset", stylization: previous.stylization,
+  });
 }

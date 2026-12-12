@@ -7,7 +7,7 @@ import { readStudioVrmPoserShaperSurface, type StudioVrmPoserHost } from "../../
 import type { CharacterAuthoringAuthorityHookResult } from "../ui/use-character-authoring-authority";
 import type { CharacterPoseRegion, CharacterVector3 } from "../pose/character-pose-v2";
 import {
-  applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3, characterPoseEulerBones,
+  applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3, characterPoseEulerBones, characterPoseFingerBones,
   inspectCharacterPoseRuntime, isCharacterPoseBodyBone, readCharacterPoseRuntimeSource, resolveCharacterPoseRuntimeV3, solveCharacterPoseRuntimeV3,
   type CharacterPoseEffectorBone,
 } from "./character-pose-runtime-adapter";
@@ -181,8 +181,12 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
         const point = end.getWorldPosition(new Vector3()).add(new Vector3(...target.offset));
         return [{ id: `manual:${target.bone}`, bone: target.bone, target: [point.x, point.y, point.z] as const, pinned: true, weight: 1 }];
       })() : [];
+      const previous = snapshot.document.pose;
       const solved = solveCharacterPoseRuntimeV3({ source: runtime,
-        pose: { ...captured, contacts: snapshot.document.pose.contacts, fixedControllers: snapshot.document.pose.fixedControllers, effectors },
+        pose: {
+          ...captured, bones: { ...characterPoseFingerBones(previous), ...captured.bones },
+          contacts: previous.contacts, fixedControllers: previous.fixedControllers, effectors,
+        },
         selectedRegions, preserveFootPlant,
       });
       const receipt = authoring.beginPreview({ commandId: `pose-v3:${id}`, label: target ? "선택한 손·발 위치 수정" : "선택 부위 자연스러운 포즈 보정", source: "user",
