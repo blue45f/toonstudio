@@ -6,6 +6,8 @@ import { unzipSync } from "fflate";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } from "../../scripts/lib/studio-shell-interactions";
 import { enabledStudioHistoryControl } from "../../scripts/lib/studio-verify-history-controls.mts";
 
+import { downloadStudioProjectBackup } from "./studio-project-backup";
+
 export type WorkflowProject = Record<string, unknown>;
 export interface WorkflowImage extends Record<string, unknown> {
   readonly id: string; readonly src: string; readonly x: number; readonly y: number;
@@ -91,18 +93,7 @@ async function downloadBytes(download: Download, info: TestInfo, name: string): 
 }
 export async function backup(page: Page, info: TestInfo, name: string): Promise<WorkflowProject> {
   await closeExport(page); await closeInspector(page);
-  const menu = await openStudioMainMenu(page, "file");
-  const action = menu.locator('[data-studio-menu-item-id="export-json"]');
-  try { await expect(action).toBeEnabled({ timeout: 30_000 }); }
-  catch (error) {
-    await info.attach("backup-unavailable-" + name, { body: JSON.stringify(await action.evaluate(element => ({
-      disabled: element.getAttribute("aria-disabled"), text: element.textContent,
-      reasons: (element.getAttribute("aria-describedby") ?? "").split(/\s+/u).filter(Boolean)
-        .map(id => document.getElementById(id)?.textContent),
-    }))), contentType: "application/json" });
-    throw error;
-  }
-  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), activate(action)]);
+  const download = await downloadStudioProjectBackup(page, info, name);
   const envelope = record(JSON.parse((await downloadBytes(download, info, name)).toString("utf8")));
   expect(record(envelope.format).id).toBe("toonstudio.studio-project");
   const payload = record(envelope.payload); expect(payload.type).toBe("project");
