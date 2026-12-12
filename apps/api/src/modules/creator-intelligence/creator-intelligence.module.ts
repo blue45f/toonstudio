@@ -48,6 +48,10 @@ import {
   type CreatorIntelligencePaidOperation,
 } from "./creator-intelligence-paid-admission";
 import { CreatorIntelligenceMeshArtifactService } from "./creator-intelligence-mesh-artifact.service";
+import {
+  StudioGlbPreflightController,
+  StudioGlbPreflightService,
+} from "./studio-glb-preflight.service";
 import { CustomVoiceController } from "./custom-voice.controller";
 import { CustomVoiceService } from "./custom-voice.service";
 import { PostgresCustomVoiceRepository } from "./custom-voice.repository";
@@ -484,7 +488,11 @@ export class CreatorIntelligenceController {
     ...(coordinationModule ? [coordinationModule] : []),
     ...(privateObjectStorageModule ? [privateObjectStorageModule] : []),
   ],
-  controllers: [CreatorIntelligenceController, CustomVoiceController],
+  controllers: [
+    CreatorIntelligenceController,
+    CustomVoiceController,
+    StudioGlbPreflightController,
+  ],
   providers: [
     ...(
       coordinationModule
@@ -501,6 +509,7 @@ export class CreatorIntelligenceController {
         admission,
       ),
     },
+    StudioGlbPreflightService,
     CreatorIntelligenceMeshArtifactService,
     studioRemoteReferenceDnsResolverProvider,
     studioRemoteReferenceHttpRequesterProvider,
@@ -516,5 +525,6 @@ export class CreatorIntelligenceController {
       useFactory: createDefaultStudioRustSidecarRuntime,
     },
   ],
+  exports: [StudioGlbPreflightService],
 })
 export class CreatorIntelligenceModule {}

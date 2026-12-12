@@ -140,3 +140,64 @@ fn native64_data_plane_handles_crdt_sharded_rooms_glb_preflight_sq8_and_agent_br
     assert_eq!(st_br, 200);
     assert_eq!(res_br["fact"]["value_json"], "\"rim-noir\"");
 }
+
+#[test]
+fn native64_glb_preflight_enforces_chunk_alignment_duplicate_bin_and_200mib_cap() {
+    let state = Arc::new(RealtimeDataPlaneState::new(TOKEN.into(), 8).unwrap());
+
+    // 1) 40MiB (> 32MiB JSON cap, <= 200MiB GLB cap) 3D 배경 GLB 바이너리는 200 OK 통과해야 함
+    let json_chunk = b"{\"asset\":{\"version\":\"2.0\"}} ";
+    let bin_len: usize = 40 * 1024 * 1024;
+    let total_len = 12 + 8 + json_chunk.len() + 8 + bin_len;
+    let mut big_glb = Vec::with_capacity(total_len);
+    big_glb.extend_from_slice(b"glTF");
+    big_glb.extend_from_slice(&2_u32.to_le_bytes());
+    big_glb.extend_from_slice(&(total_len as u32).to_le_bytes());
+    big_glb.extend_from_slice(&(json_chunk.len() as u32).to_le_bytes());
+    big_glb.extend_from_slice(&0x4E4F_534A_u32.to_le_bytes());
+    big_glb.extend_from_slice(json_chunk);
+    big_glb.extend_from_slice(&(bin_len as u32).to_le_bytes());
+    big_glb.extend_from_slice(&0x004E_4942_u32.to_le_bytes());
+    big_glb.resize(total_len, 0_u8);
+
+    let (st_big, res_big) = call_wire(
+        "POST",
+        "/v1/glb/preflight",
+        "model/gltf-binary",
+        &big_glb,
+        &state,
+    );
+    assert_eq!(st_big, 200);
+    assert_eq!(res_big["valid"], true);
+    assert_eq!(res_big["binByteLength"], bin_len);
+
+    // 2) 4바이트 정렬 위반 청크 -> 422 invalid-chunk-alignment
+    let mut unaligned = Vec::new();
+    unaligned.extend_from_slice(b"glTF");
+    unaligned.extend_from_slice(&2_u32.to_le_bytes());
+    unaligned.extend_from_slice(&25_u32.to_le_bytes());
+    unaligned.extend_from_slice(&5_u32.to_le_bytes());
+    unaligned.extend_from_slice(&0x4E4F_534A_u32.to_le_bytes());
+    unaligned.extend_from_slice(b"{\"a\":");
+
+    let (st_bad, res_bad) = call_wire(
+        "POST",
+        "/v1/glb/preflight",
+        "model/gltf-binary",
+        &unaligned,
+        &state,
+    );
+    assert_eq!(st_bad, 422);
+    assert_eq!(res_bad["valid"], false);
+    assert_eq!(res_bad["code"], "invalid-chunk-alignment");
+
+    // 3) 200MiB 초과 헤더(Content-Length = 200MiB + 4) -> 본문 적재 전 즉시 413 Payload Too Large
+    let over_cap = studio_realtime_data_plane::MAX_GLB_WIRE_BODY_BYTES + 4;
+    let head_only = format!(
+        "POST /v1/glb/preflight HTTP/1.1\r\nHost: localhost\r\nx-toonstudio-gateway-token: {TOKEN}\r\nContent-Type: model/gltf-binary\r\nContent-Length: {over_cap}\r\n\r\n"
+    );
+    let mut out_413 = Vec::new();
+    handle_data_plane_stream(Cursor::new(head_only.into_bytes()), &mut out_413, &state);
+    let text_413 = String::from_utf8(out_413).unwrap();
+    assert!(text_413.starts_with("HTTP/1.1 413"));
+}

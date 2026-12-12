@@ -16,6 +16,7 @@ use studio_llm_hybrid_store::{AgentBranchMemoryStore, ScalarQuantizedVectorStore
 
 pub const CRDT_SHARD_COUNT: usize = 16;
 const MAX_WIRE_BODY_BYTES: usize = 32 * 1024 * 1024;
+pub const MAX_GLB_WIRE_BODY_BYTES: usize = 200 * 1024 * 1024;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -227,8 +228,21 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
         let _ = write_json(&mut writer, 401, &json!({"error":"unauthorized"}));
         return;
     }
-    if content_length > MAX_WIRE_BODY_BYTES {
-        let _ = write_json(&mut writer, 413, &json!({"error":"payload_too_large"}));
+    let is_glb_binary_preflight = method == "POST"
+        && path == "/v1/glb/preflight"
+        && (content_type.contains("application/octet-stream")
+            || content_type.contains("model/gltf-binary"));
+    let max_body_limit = if is_glb_binary_preflight {
+        MAX_GLB_WIRE_BODY_BYTES
+    } else {
+        MAX_WIRE_BODY_BYTES
+    };
+    if content_length > max_body_limit {
+        let _ = write_json(
+            &mut writer,
+            413,
+            &json!({"error":"payload_too_large","maxBytes": max_body_limit}),
+        );
         return;
     }
 

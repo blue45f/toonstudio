@@ -24,6 +24,7 @@ import {
   signCreatorIntelligenceMeshArtifactToken,
   type VerifiedCreatorIntelligenceMeshArtifact,
 } from "./creator-intelligence-mesh-job-token";
+import { StudioGlbPreflightService } from "./studio-glb-preflight.service";
 
 const MAX_GLB_BYTES = 200 * 1024 * 1024;
 const MAX_THUMBNAIL_BYTES = 10 * 1024 * 1024;
@@ -272,7 +273,30 @@ export class CreatorIntelligenceMeshArtifactService {
     private readonly dnsResolver: StudioRemoteReferenceDnsResolver,
     @Inject(STUDIO_REMOTE_REFERENCE_HTTP_REQUESTER)
     private readonly httpRequester: StudioRemoteReferenceHttpRequester,
+    @Optional()
+    @Inject(StudioGlbPreflightService)
+    private readonly glbPreflight?: StudioGlbPreflightService,
   ) {}
+
+  private async preflightMeshGlbContentType(
+    response: StudioRemoteReferenceHttpResponse,
+    bytes: Uint8Array,
+    signal?: AbortSignal,
+  ): Promise<string> {
+    const baseContentType = glbContentType(response, bytes);
+    if (!this.glbPreflight) {
+      return baseContentType;
+    }
+    try {
+      await this.glbPreflight.preflightGlbBytes(bytes, {
+        maxBytes: MAX_GLB_BYTES,
+        ...(signal ? { signal } : {}),
+      });
+    } catch {
+      throw artifactError("3D 공급자 결과가 Native64/WASM64 GLB 컨테이너 검증을 통과하지 못했어요.");
+    }
+    return baseContentType;
+  }
 
   status(): CreatorIntelligenceMeshArtifactStatus {
     return Object.freeze({
@@ -317,7 +341,11 @@ export class CreatorIntelligenceMeshArtifactService {
         this.httpRequester,
         signal,
       );
-      const contentType = glbContentType(downloaded.response, downloaded.bytes);
+      const contentType = await this.preflightMeshGlbContentType(
+        downloaded.response,
+        downloaded.bytes,
+        signal,
+      );
       const object = await storage.uploadImmutable({
         purpose: "derived",
         contentType,

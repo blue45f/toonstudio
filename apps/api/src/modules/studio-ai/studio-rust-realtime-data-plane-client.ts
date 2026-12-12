@@ -40,29 +40,98 @@ export interface Native64CrdtRoomApplyResult {
   readonly stateVector: Readonly<Record<string, number>>;
 }
 
+export class Native64DataPlaneGlbError extends Error {
+  readonly httpStatus: number | null;
+  readonly envelopeCode: string | null;
+  readonly canFallbackBeforeDispatch: boolean;
+
+  constructor(
+    message: string,
+    options: {
+      readonly httpStatus?: number | null;
+      readonly envelopeCode?: string | null;
+      readonly canFallbackBeforeDispatch?: boolean;
+      readonly cause?: unknown;
+    } = {},
+  ) {
+    super(message, options.cause !== undefined ? { cause: options.cause } : undefined);
+    this.name = "Native64DataPlaneGlbError";
+    this.httpStatus = options.httpStatus ?? null;
+    this.envelopeCode = options.envelopeCode ?? null;
+    this.canFallbackBeforeDispatch = options.canFallbackBeforeDispatch === true;
+  }
+}
+
+export function isDataPlanePreDispatchRefused(error: unknown, depth = 0): boolean {
+  if (depth > 5 || !error || typeof error !== "object") return false;
+  const record = error as Record<string, unknown>;
+  if (record.code === "ECONNREFUSED") return true;
+  if (
+    Array.isArray(record.errors)
+    && record.errors.some((entry) => isDataPlanePreDispatchRefused(entry, depth + 1))
+  ) {
+    return true;
+  }
+  if ("cause" in record && isDataPlanePreDispatchRefused(record.cause, depth + 1)) {
+    return true;
+  }
+  return typeof record.message === "string" && /\bECONNREFUSED\b/u.test(record.message);
+}
+
 export async function preflightGlbBinaryViaNative64DataPlane(
   config: StudioRustSidecarConfig,
   glbBytes: Uint8Array,
   options: { readonly fetchImpl?: typeof fetch; readonly signal?: AbortSignal } = {},
 ): Promise<Native64GlbPreflightSummary> {
   if (!config.enabled) {
-    throw new Error("64-bit Rust 데이터 플레인이 활성화되지 않았습니다.");
+    throw new Native64DataPlaneGlbError("64-bit Rust 데이터 플레인이 활성화되지 않았습니다.", {
+      canFallbackBeforeDispatch: true,
+    });
   }
   const fetcher = options.fetchImpl ?? fetch;
   const payload = new Uint8Array(glbBytes.byteLength);
   payload.set(glbBytes);
-  const response = await fetcher(`${config.baseUrl}/v1/glb/preflight`, {
-    method: "POST",
-    redirect: "error",
-    signal: options.signal,
-    headers: {
-      "Content-Type": "model/gltf-binary",
-      "x-toonstudio-gateway-token": config.gatewayToken,
-    },
-    body: payload,
-  });
+
+  let response: Response;
+  try {
+    response = await fetcher(`${config.baseUrl}/v1/glb/preflight`, {
+      method: "POST",
+      redirect: "error",
+      signal: options.signal,
+      headers: {
+        "Content-Type": "model/gltf-binary",
+        "x-toonstudio-gateway-token": config.gatewayToken,
+      },
+      body: payload,
+    });
+  } catch (error) {
+    throw new Native64DataPlaneGlbError(
+      error instanceof Error ? error.message : "네이티브 데이터 플레인 연결 실패",
+      {
+        canFallbackBeforeDispatch: isDataPlanePreDispatchRefused(error),
+        cause: error,
+      },
+    );
+  }
+
   if (!response.ok) {
-    throw new Error(`네이티브 GLB 프리플라이트 거절 (HTTP ${response.status})`);
+    let envelopeCode: string | null = null;
+    try {
+      const parsed = (await response.json()) as Record<string, unknown>;
+      if (typeof parsed.code === "string" && parsed.code.trim().length > 0) {
+        envelopeCode = parsed.code.trim();
+      }
+    } catch {
+      // 비-JSON 오류 본문은 상태 코드만 보존한다.
+    }
+    throw new Native64DataPlaneGlbError(
+      `네이티브 GLB 프리플라이트 거절 (HTTP ${response.status}${envelopeCode ? `: ${envelopeCode}` : ""})`,
+      {
+        httpStatus: response.status,
+        envelopeCode,
+        canFallbackBeforeDispatch: false,
+      },
+    );
   }
   return (await response.json()) as Native64GlbPreflightSummary;
 }
