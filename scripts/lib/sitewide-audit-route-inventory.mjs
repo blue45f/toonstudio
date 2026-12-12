@@ -70,6 +70,8 @@ function idPreservingMapSource(module, node) {
   if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== "map" || !ts.isIdentifier(callee.expression)) return null;
   const mapper = unwrap(node.arguments[0]);
   if (!ts.isArrowFunction(mapper) || mapper.parameters.length !== 1) return null;
+  // async 콜백은 수업 객체가 아닌 Promise를 반환한다.
+  if (mapper.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword)) return null;
   const [parameter] = mapper.parameters;
   if (!ts.isIdentifier(parameter.name) || parameter.dotDotDotToken || parameter.initializer) return null;
   const body = unwrap(mapper.body);

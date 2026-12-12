@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -356,8 +358,10 @@ describe("wasm64-wave15-structural", () => {
         strandCount: 12,
       } as const;
 
-      // JIT 워밍업 후 실행 시간 실측
-      generateKajiyaMarschnerHairHighlight({ ...baseInput, shadingStyle: "cel" });
+      // JIT 컴파일이 5회 측정 구간에 섞이지 않도록 같은 크기의 셀 음영을 고정 횟수로 예열한다.
+      for (let i = 0; i < 24; i += 1) {
+        generateKajiyaMarschnerHairHighlight({ ...baseInput, shadingStyle: "cel" });
+      }
       generateKajiyaMarschnerHairHighlight({ ...baseInput, shadingStyle: "soft" });
 
       const timings: number[] = [];

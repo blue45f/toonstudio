@@ -268,7 +268,6 @@ export function studioStampOssTipCoverage(
 
   // pastel: 뿌연 바닥·에어브러시 흐림 없이 보송한 파스텔지 미세 이빨이 살아있는 벨벳 케이크
   if (radial >= 1.1) return 0;
-  const chalkPowder = studioOssKlecksChalkCoverage(normalizedX, normalizedY, seed ^ 0xb7, stretch);
   const rawFineTooth =
     studioOssValueNoise2d(sx * 13.0, sy * 13.0, seed ^ 0xe5) * 0.58
     + studioOssValueNoise2d(sx * 28.0, sy * 28.0, seed ^ 0x19a) * 0.42;
@@ -276,13 +275,16 @@ export function studioStampOssTipCoverage(
   const rimBreak = (rawFineTooth - 0.5) * 0.18;
   const plateau = 0.44 + hard * 0.28;
   const shoulder = clamp01(1 - (radial + rimBreak - plateau) / Math.max(0.18, 1 - plateau));
+  if (shoulder === 0) return 0;
   const velvet = shoulder * shoulder * (3 - 2 * shoulder);
   const pastelCut = 0.54 - hard * 0.11;
-  const butteryCatch = smoothstep01(
-    pastelCut - 0.1,
-    pastelCut + 0.11,
-    chalkPowder * 0.36 + fineTooth * 0.64,
-  );
+  // 분필 가루는 0~0.36만 더한다. 이 범위에서 결과가 이미 0이나 1이면 노이즈 계산을 생략한다.
+  const base = fineTooth * 0.64;
+  const low = pastelCut - 0.1;
+  const high = pastelCut + 0.11;
+  if (base + 0.36 <= low) return 0;
+  const butteryCatch = base >= high ? 1 : smoothstep01(low, high,
+    studioOssKlecksChalkCoverage(normalizedX, normalizedY, seed ^ 0xb7, stretch) * 0.36 + base);
   return clamp01(velvet * butteryCatch * (0.78 + 0.26 * hard));
 }
 

@@ -383,6 +383,20 @@ describe("studio dry-media stamp lane (verified OSS kernels)", () => {
     }
   });
 
+  it("64px 파스텔 팁은 분필 가루 계산을 줄여도 경계와 내부의 알파 바이트를 보존한다", () => {
+    // 최적화 전 반지름 64, 여백 2인 마스크의 FNV-1a 해시다.
+    for (const [hardness, expected] of [[0, 2682255799], [0.35, 2364900481], [1, 1385718288]] as const) {
+      let hash = 2166136261;
+      for (let y = 0; y < 132; y += 1) {
+        for (let x = 0; x < 132; x += 1) {
+          const alpha = studioStampOssTipCoverage("pastel", (x - 65.5) / 64, (y - 65.5) / 64, 1234, hardness);
+          hash = Math.imul(hash ^ Math.round(alpha * 255), 16777619);
+        }
+      }
+      expect(hash >>> 0).toBe(expected);
+    }
+  });
+
   it("bakes deterministic, non-uniform, kind-distinct tip texture", () => {
     const hardnessByKind: Record<(typeof DRY_STAMP_KINDS)[number], number> = {
       crayon: STUDIO_STAMP_BRUSH_DEFAULTS.crayon.hardness,
