@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { buffer } from "node:stream/consumers";
 
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
@@ -8,10 +7,9 @@ import { openStudioLayerNavigator } from "../scripts/lib/studio-shell-interactio
 
 import { openBg3dUiCamera, selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
-import { downloadStudioProjectBackup } from "./helpers/studio-project-backup";
+import { GREETING_POSE, readLinkedScene } from "./helpers/studio-linked-stage";
 import { createStudioStageJourney, PREPARE } from "./helpers/studio-stage-journey";
 
-const POSE = "xp_wave_greeting";
 const BOX_X = 1;
 
 /** 인사 포즈에서 루미의 손이 뷰포트 밖으로 나가지 않고, 상체가 실제로 보이는지 픽셀로 검사한다. */
@@ -46,79 +44,12 @@ async function greetingMargins(canvas: Locator) {
   }, screenshot.toString("base64"));
 }
 
-type SceneLayer = {
-  id: string;
-  src?: string;
-  hidden?: boolean;
-  bg3dLtBundleId?: string;
-  bg3dScene?: { nodes: { id: string; kind: string; transform: { position: number[] } }[] };
-  vrmScene?: {
-    model: { source: string; id: string };
-    pose: { bones: { rightHand: { rotation: number[] } } };
-  };
-};
-
-type SavedPage = Record<string, unknown> & {
-  id: string;
-  elements: SceneLayer[];
-  shared3dStage: {
-    stages: {
-      capturePolicy: string;
-      background: { bundleId: string };
-      characters: { elementId: string; placement: { position: number[] } }[];
-    }[];
-    visibilityReceipts: { elementId: string }[];
-  };
-};
-
 async function readScene(page: Page, info: TestInfo, label: string, boxId: string, actorX: number) {
-  const download = await downloadStudioProjectBackup(page, info, label);
-  const stream = await download.createReadStream();
-  if (!stream) throw new Error("저장한 원고를 읽을 수 없습니다.");
-  const backup: { payload: { data: { pagesList: SavedPage[] } } } = JSON.parse((await buffer(stream)).toString("utf8"));
-  const pages = backup.payload.data.pagesList.filter(p => p.elements.some(layer => layer.vrmScene));
-  expect(pages).toHaveLength(1);
-  const [sheet] = pages;
-  const actors = sheet.elements.filter(layer => layer.vrmScene);
-  const backgrounds = sheet.elements.filter(layer => layer.bg3dScene);
-  expect(actors).toHaveLength(1);
-  expect(backgrounds).toHaveLength(1);
-  const [actor] = actors;
-  const [background] = backgrounds;
-  if (!actor.vrmScene || !background.bg3dScene) throw new Error("편집 가능한 3D 원본이 없습니다.");
-  expect(actor.id).toBeTruthy();
-  expect(background.id).toBeTruthy();
-  expect(background.id).not.toBe(actor.id);
-  expect(actor.src).toBeTruthy();
-  expect(background.src).toBeTruthy();
-  expect(actor.hidden).toBe(true);
-  expect(actor.vrmScene).toMatchObject({
-    model: { source: "bundled" },
-    presetSelection: { poseId: POSE },
-    appearance: { avatarForge: { face: { headWidth: 0.97, headHeight: 1.05 } } },
-  });
-  expect(actor.vrmScene.model.id).toBeTruthy();
-  expect(Math.hypot(...actor.vrmScene.pose.bones.rightHand.rotation)).toBeGreaterThan(0.1);
-  const boxes = background.bg3dScene.nodes.filter(node => node.id === boxId && node.kind === "primitive");
+  const result = await readLinkedScene(page, info, label, actorX);
+  const boxes = result.snapshot.background.nodes.filter(node => node.id === boxId && node.kind === "primitive");
   expect(boxes).toHaveLength(1);
   expect(boxes[0].transform.position[0]).toBeCloseTo(BOX_X, 4);
-
-  // 위치는 이 배경에만 귀속된다. 원본 캐릭터의 루트 좌표와 구분해 확인한다.
-  expect(background.bg3dLtBundleId).toBeTruthy();
-  expect(sheet.shared3dStage.stages).toHaveLength(1);
-  const [stage] = sheet.shared3dStage.stages;
-  expect(stage.background.bundleId).toBe(background.bg3dLtBundleId);
-  expect(stage.capturePolicy).toBe("require-all-linked");
-  expect(stage.characters).toHaveLength(1);
-  expect(stage.characters[0].elementId).toBe(actor.id);
-  expect(stage.characters[0].placement.position[0]).toBeCloseTo(actorX, 4);
-  expect(sheet.shared3dStage.visibilityReceipts.map(item => item.elementId)).toEqual([actor.id]);
-  const snapshot = {
-    pageId: sheet.id, layerIds: sheet.elements.map(layer => layer.id), actorId: actor.id, backgroundId: background.id,
-    character: actor.vrmScene, background: background.bg3dScene, links: sheet.shared3dStage,
-  };
-  await info.attach(label, { body: JSON.stringify(snapshot, null, 2), contentType: "application/json" });
-  return { sheet, snapshot };
+  return result;
 }
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
@@ -165,7 +96,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const place = shaper.locator('[data-character-dock-action="place-bg3d"]');
           await expect(shaper.locator("[data-character-shaper-stage] canvas").first()).toBeVisible({ timeout: PREPARE });
           await expect(place).toBeEnabled({ timeout: PREPARE });
-          for (const [category, slot, preset] of [["face", "face-shape", "oval"], ["pose", "pose", POSE]]) {
+          for (const [category, slot, preset] of [["face", "face-shape", "oval"], ["pose", "pose", GREETING_POSE]]) {
             await activate(shaper.locator('[data-character-category="' + category + '"]'));
             if (mobile && category === "face") {
               const library = button(shaper, "캐릭터 라이브러리");

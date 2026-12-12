@@ -7,7 +7,8 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { downloadStudioProjectBackup } from "./helpers/studio-project-backup";
-import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, waitForStageAssistant } from "./helpers/studio-stage-journey";
+import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
+import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, waitForStageAssistant } from "./helpers/studio-stage-journey";
 
 type WebtoonScene = {
   background: { skyPresetId: string; fogEnabled: boolean };
@@ -42,33 +43,6 @@ async function readStage(page: Page, info: TestInfo, label: string) {
   if (!scene) throw new Error("다시 편집할 장면이 없습니다.");
   await info.attach(label, { body: JSON.stringify(scene, null, 2), contentType: "application/json" });
   return { sheet, layerId: layer.id, scene };
-}
-
-/** WebGL 캔버스가 같은 위치에서 다른 화면을 실제로 그렸는지 검사한다. */
-async function frameSample(canvas: Locator) {
-  const bytes = await canvas.screenshot();
-  return canvas.evaluate(async (_, encoded) => {
-    const png = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
-    const image = await createImageBitmap(new Blob([png], { type: "image/png" }));
-    try {
-      const context = new OffscreenCanvas(48, 32).getContext("2d");
-      if (!context) throw new Error("화면을 비교할 수 없습니다.");
-      context.drawImage(image, 0, 0, 48, 32);
-      return Array.from(context.getImageData(0, 0, 48, 32).data);
-    } finally {
-      image.close();
-    }
-  }, bytes.toString("base64"));
-}
-
-function changedArea(previous: number[], next: number[]) {
-  let changed = 0;
-  for (let i = 0; i < previous.length; i += 4) {
-    const delta = Math.abs(previous[i] - next[i]) + Math.abs(previous[i + 1] - next[i + 1])
-      + Math.abs(previous[i + 2] - next[i + 2]);
-    if (delta > 45) changed++;
-  }
-  return 4 * changed / previous.length;
 }
 
 async function dialogueShots(
@@ -405,6 +379,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           [0.075, 1.24, 0.02].forEach((coord, index) => expect(camera.target[index]).toBeCloseTo(coord, 4));
           await page.screenshot({ path: info.outputPath("manuscript.png") });
           await saveDraft(page);
+          if (!mobile) {
+            const source = saved.sheet.elements.find(layer => layer.id === saved.layerId)?.src;
+            if (!source) throw new Error("대화 장면이 원고에 없어요.");
+            await verifyStageArtwork(page, info, source, "dialogue");
+          }
           return saved;
         });
         await page.close();
