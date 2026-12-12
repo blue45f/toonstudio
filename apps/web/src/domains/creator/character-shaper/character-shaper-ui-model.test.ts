@@ -183,6 +183,17 @@ describe("character-shaper-ui-model recipe + shelf helpers", () => {
     expect(isCharacterEntrySelected(current, entry({ id: "eyes:round" }))).toBe(false);
   });
 
+  it("양손의 다른 동작을 하나로 표시하지 않고 오른손만 달라져도 변경을 표시한다", () => {
+    const legacy = recipe({ "hand-pose": "hand-pose:fist" });
+    const base = { ...legacy, handPoses: { left: "hand-pose:fist", right: "hand-pose:fist" } };
+    const current = { ...base, handPoses: { ...base.handPoses, right: "hand-pose:peace" } };
+    expect(characterSlotDiffersFromBaseline(base, legacy, "hand-pose")).toBe(false);
+    expect(characterSlotDiffersFromBaseline(current, base, "hand-pose")).toBe(true);
+    expect(characterSlotSelection(current, "hand-pose")).toEqual([]);
+    expect(characterSlotSelection({ ...current, handSide: "right" }, "hand-pose")).toEqual(["hand-pose:peace"]);
+    expect(characterSlotDiffersFromBaseline({ ...current, handSide: "left" }, current, "hand-pose")).toBe(false);
+  });
+
   it("detects per-slot drift from the baseline without touching other slots", () => {
     const baseline = recipe({ eyes: "eyes:cat", accessory: ["prop:hat"] });
     const current = recipe({ eyes: "eyes:round", accessory: ["prop:hat"] });

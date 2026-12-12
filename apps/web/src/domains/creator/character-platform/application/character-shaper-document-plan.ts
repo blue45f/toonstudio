@@ -2,6 +2,7 @@ import { CHARACTER_BODY_LAYER } from "./character-document-body";
 import { mergeAvatarForgeHair } from "../../vrm/studio-vrm-hair-sections";
 import { Euler, Quaternion } from "three";
 
+import { selectedHandEntry } from "../../character-shaper/character-hand-selection";
 import { planCharacterSlotApply } from "../../character-shaper/character-shaper-apply-plan";
 import { CHARACTER_SLOT_CATALOG } from "../../character-shaper/character-shaper-catalog";
 import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
@@ -138,13 +139,13 @@ export function characterDocumentSnapshot(document: CharacterDocumentV3, profile
 export function characterDocumentRecipe(document: CharacterDocumentV3, handSide: CharacterHandSide): CharacterRecipe {
   const slots = deriveCharacterRecipe(emptySnapshot(handSide)).slots;
   const single = Object.fromEntries(Object.entries(document.recipe.slots).map(([key, selection]) => [key, selection.entryId]));
-  const selectedHand = document.recipe.handPose[handSide === "both" ? "left" : handSide];
+  const handPoses = Object.fromEntries(Object.entries(document.recipe.handPose).map(([side, selection]) => [side, selection.entryId] as const));
   const poseEntry = document.pose.source === "preset"
     ? CHARACTER_SLOT_CATALOG.entries.find((entry) => entry.apply.kind === "pose" && entry.apply.presetId === document.pose.poseId)
     : undefined;
-  return { version: 1, slots: { ...slots, ...single, pose: poseEntry?.id ?? null, accessory: document.recipe.accessories.map((selection) => selection.entryId), "hand-pose": selectedHand?.entryId ?? null },
+  return { version: 1, slots: { ...slots, ...single, pose: poseEntry?.id ?? null, accessory: document.recipe.accessories.map((selection) => selection.entryId), "hand-pose": selectedHandEntry(handPoses, handSide) },
     colors: { skin: null, hairBase: null, hairTip: null, iris: null, top: null, bottom: null, shoes: null, ...document.look.colors }, handSide,
-    handPoses: Object.fromEntries(Object.entries(document.recipe.handPose).map(([side, selection]) => [side, selection.entryId])) };
+    handPoses };
 }
 
 export function characterDocumentCompatibilityView(document: CharacterDocumentV3): CharacterDocumentV2 {

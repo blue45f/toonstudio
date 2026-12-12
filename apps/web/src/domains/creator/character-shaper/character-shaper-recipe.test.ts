@@ -292,6 +292,16 @@ describe("deriveCharacterRecipe — round trips", () => {
     });
   }
 
+  it("양손별 기록이 있으면 마지막에 조절한 손과 무관하게 실제 선택을 보여 준다", () => {
+    const split = { ...baseline, lastHandPoseType: "peace", handPoseTypes: { left: "fist", right: "peace" } } as const;
+    const left = deriveCharacterRecipe({ ...split, handSide: "left" });
+    const both = deriveCharacterRecipe({ ...split, handSide: "both" });
+    expect(left.slots["hand-pose"]).toBe("hand-pose:fist");
+    expect(both.slots["hand-pose"]).toBeNull();
+    expect(diffCharacterRecipes(left, both)).toEqual([]);
+    expect(parseCharacterRecipe(serializeCharacterRecipe(both))).toEqual(both);
+  });
+
   it("keeps the hand side chosen at commit time", () => {
     const entry = findCharacterSlotEntry("hand-pose:fist")!;
     const plan = planCharacterSlotApply(entry, FULL_PROFILE, { snapshot: baseline, handSide: "left" });
