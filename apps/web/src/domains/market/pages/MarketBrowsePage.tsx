@@ -242,7 +242,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
       pendingSearchTimerRef.current = null;
       patchParams({ q: parsed.data || null, ...(!parsed.data && searchParamsRef.current.get("sort") === "relevance" ? { sort: null } : {}) });
     }, 300);
-  }, [cancelPendingSearchCommit, patchParams]);
+  }, [cancelPendingSearchCommit, patchParams, setDraftSearch]);
 
   const clearSearch = () => {
     cancelPendingSearchCommit();
@@ -268,7 +268,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
       hideAcquired: null,
       displaySort: null,
     });
-  }, [cancelPendingSearchCommit, patchParams]);
+  }, [cancelPendingSearchCommit, patchParams, setDraftSearch]);
 
   const applySentenceFilters = useCallback((patch: Readonly<Record<string, string | null>>) => {
     cancelPendingSearchCommit();
@@ -283,7 +283,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
     searchParamsRef.current = next;
     setDraftSearch(next.get("q") ?? "");
     setSearchParams(next, { replace: true, preventScrollReset: true });
-  }, [cancelPendingSearchCommit, setSearchParams]);
+  }, [cancelPendingSearchCommit, setSearchParams, setDraftSearch]);
 
   const hasActiveFilters = Boolean(
     query.search ||
