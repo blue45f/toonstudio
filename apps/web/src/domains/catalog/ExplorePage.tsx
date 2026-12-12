@@ -76,7 +76,7 @@ interface ExploreResponse {
   pageSize: number;
   tags: { tag: string; count: number }[];
   genres: string[];
-  catalog?: { platformCoverage?: PlatformCoverage[]; filteredPlatformCoverage?: PlatformCoverage[] };
+  catalog?: { source?: string; platformCoverage?: PlatformCoverage[]; filteredPlatformCoverage?: PlatformCoverage[] };
   generatedAt: string;
   source: string;
 }
@@ -199,7 +199,7 @@ export function ExplorePage() {
     apiUrl,
     bt("탐색 데이터를 불러오지 못했어요.", "Couldn't load the explore data."),
   );
-  const { data, loading, error, reload } = useLocalCatalogFallback(
+  const { data, loading, error, reload, isLocalFallback } = useLocalCatalogFallback(
     apiUrl,
     rawResource,
   );
@@ -290,8 +290,10 @@ export function ExplorePage() {
   const hasFilter =
     sortExplicit || activeFilters > 0 || trimmedLocalQuery.length > 0 || hasTagTriggerFilter;
 
-  // 공용 무한 스크롤 훅 — 하단 센티넬이 뷰포트에 가까워지면 다음 배치를 부드럽게 이어 불러온다.
+  // 목록 끝과 하단 링크가 계속 밀리지 않도록 최초 한 묶음만 자동으로 잇는다.
+  // 서버 연결이 끊기면 요청을 반복하지 않고 사용자가 더 보기를 누를 때만 다음 묶음을 연다.
   const hasMore = results.length > shown.length;
+  const autoExtend = !isLocalFallback && data?.catalog?.source !== "local-static-fallback" && showCount <= pageSize;
   const {
     sentinelRef: exploreSentinelRef,
     isEnd: isExploreEnd,
@@ -591,7 +593,7 @@ export function ExplorePage() {
               ))}
             </div>
             <InfiniteScrollFooter
-              sentinelRef={exploreSentinelRef}
+              sentinelRef={autoExtend ? exploreSentinelRef : null}
               hasMore={hasMore}
               isLoading={loading}
               isEnd={isExploreEnd}

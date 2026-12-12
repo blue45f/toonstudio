@@ -405,6 +405,27 @@ describe("/explore 결과 우선 레이아웃", () => {
     expect(params().get("sort")).toBe("rating");
   });
 
+  it.each([
+    ["로컬 대체 목록", "local-static-fallback", 2],
+    ["한 묶음을 더 본 목록", "catalog", 4],
+  ] as const)("%s에서는 하단 링크를 밀어내지 않고 버튼으로 다음 묶음을 보여 준다", (_, source, count) => {
+    const observe = vi.fn();
+    vi.stubGlobal("IntersectionObserver", class {
+      observe = observe;
+      disconnect = vi.fn();
+    });
+    const data = response(Array.from({ length: 7 }, (__, index) => title(String(index))), count);
+    boundary.data = { ...data, catalog: { ...data.catalog, source } };
+    page("/explore?genres=판타지&sort=rating");
+    expect(observe).not.toHaveBeenCalled();
+    expect(screen.getAllByTestId("title-card")).toHaveLength(count);
+    const results = screen.getByRole("region", { name: "탐색 결과" });
+    fireEvent.click(within(results).getByRole("button", { name: /더 보기/u }));
+    expect(params().get("show")).toBe(String(count + data.pageSize));
+    expect(params().get("sort")).toBe("rating");
+    expect(params().get("genres")).toBe("판타지");
+  });
+
   it("IntersectionObserver와 로딩 중 중복 호출 방지를 유지한다", () => {
     const observed: { callback?: IntersectionObserverCallback } = {};
     const disconnect = vi.fn();
