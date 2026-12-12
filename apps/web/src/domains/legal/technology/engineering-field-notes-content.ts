@@ -1068,8 +1068,8 @@ export const ENGINEERING_REFERENCE_PRODUCTS = [
 
 export const ENGINEERING_IMPLEMENTATION_INVENTORY: EngineeringImplementationInventory = Object.freeze({
   reviewedAt: "2026-11-19",
-  workerEntries: 78,
-  workerClients: 67,
+  workerEntries: 79,
+  workerClients: 68,
   serviceWorkerRuntimeFiles: 9,
   localInferenceRuntimes: Object.freeze(["ONNX Runtime Web", "MediaPipe Tasks Vision"]),
   blenderMcpCommands: 8,
