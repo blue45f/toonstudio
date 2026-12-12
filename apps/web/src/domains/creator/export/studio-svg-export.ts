@@ -66,7 +66,7 @@ import { resolveSvgExportResultMessage } from "../status-i18n/studio-producer-er
 import { addSkip, gradientDef, shadowFilterDef } from "./studio-svg-export-defs";
 import { serializeDraw, serializeEraserMaskDraw } from "./studio-svg-export-draw";
 import {
-  containingPanel, serializeFocusLines, serializeFrame, serializeFramePaperBackdrop, serializeImage, serializeSpeedLines, studioSvgCssBlendMode,
+  containingPanel, serializeFocusLines, serializeFrame, serializeFramePaperBackdrop, serializeImage, serializeSpeedLines, serializeSticker, studioSvgCssBlendMode,
 } from "./studio-svg-export-elements";
 import {
   att,
@@ -95,7 +95,6 @@ import type {
   SvgExportPageInput,
   SvgExportResult,
   SvgExportTheme,
-  SvgStickerElLike,
   SvgTextElLike,
 } from "./studio-svg-export-types";
 
@@ -338,26 +337,6 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
   const estHeight = Math.max(el.fontSize, content.split("\n").length * el.fontSize * lineHeight);
   const inner = decorateBoxAndScale(`${block}${rubyBlock}`, el.width, estHeight);
   return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${inner}</g>`;
-}
-
-function serializeSticker(ctx: ExportCtx, el: SvgStickerElLike): string {
-  ctx.fonts.add("Arial");
-  const transform = nodeTransform(el.x, el.y, el.rotation, el);
-  const opacity = el.opacity ?? 1;
-  const block = textBlockMarkup({
-    text: el.text,
-    x: 0,
-    y: 0,
-    boxWidth: 0,
-    fontSize: el.fontSize,
-    lineHeight: 1,
-    letterSpacing: 0,
-    align: "left",
-    fontFamily: "Arial",
-    fontStyle: "normal",
-    fill: "black",
-  });
-  return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${block}</g>`;
 }
 
 /** 말풍선 테마 파라미터(StudioPage 렌더의 classic/soft/vivid 분기 포트). */
