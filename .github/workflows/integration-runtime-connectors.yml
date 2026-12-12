@@ -71,6 +71,8 @@ jobs:
           apps/api/src/modules/integration-platform/integration-runtime.transport.test.ts
           apps/web/src/domains/integrations/integration-platform-storage.test.ts
           apps/web/src/domains/integrations/IntegrationRuntimeWorkbench.test.tsx
+          apps/web/src/domains/integrations/IntegrationCenterPage.guide.test.tsx
+          packages/toonstudio-cli/src/cli.test.mjs
           apps/web/src/domains/integrations/integration-runtime-workbench-model.test.ts
 
       - name: Type-check API
