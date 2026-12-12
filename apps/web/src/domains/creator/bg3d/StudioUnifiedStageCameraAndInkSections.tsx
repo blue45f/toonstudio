@@ -28,9 +28,7 @@ import {
 import {
   STUDIO_STAGE_COMIC_EMOTION_SYMBOLS,
   STUDIO_STAGE_COMIC_PANEL_BEATS,
-  buildCharacterGazeJointOverrides,
   projectComicOverlayAnchorsToNormalizedCut,
-  solveCharacterGazeTrackingAngles,
   type ComicEmotionSymbolId,
   type ComicPanelBeatPreset,
 } from "./studio-stage-comic-cut-director";
@@ -39,13 +37,9 @@ import {
   verticalFovDegToFocalLengthMm,
 } from "./studio-stage-focal-ink-coupling";
 import {
-  STUDIO_STAGE_ACTING_POSE_PRESETS,
-  buildStagePoseJointOverrides,
-  resolveStageHumanoidJointMap,
-} from "./studio-stage-pose-presets";
-import {
-  applyStageFaceWeights, applyStagePose, editableStageCharacter, resolveStageFaceSupport, stageBodyPosePatch,
+  applyStageFaceWeights, editableStageCharacter, resolveStageFaceSupport,
 } from "./studio-stage-character-controls";
+import { applyStageCharacterGaze, stageGazeActors, stageGazeBlocked } from "./studio-stage-character-gaze";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 import type { Bg3dWallCutawayConfig } from "./studio-bg3d-wall-cutaway-runtime";
@@ -99,58 +93,21 @@ export function StudioUnifiedStageShotSection({
   const [actorA, actorB] = subjects.pair;
   const cameraPosition = h.sceneBaseDocument?.camera?.position;
 
-  const selected = editableStageCharacter(h);
-  const joints = h.selectedModelJoints ?? [];
-  const slots = resolveStageHumanoidJointMap(joints);
-  const canLook = selected && h.updateCustomModelPose && (slots.has("neck") || slots.has("head"));
-
-  const partner = selected && actorB && subjects.pair.some(actor => actor.model?.id === selected.id)
-    ? subjects.pair.find(actor => actor.model?.id !== selected.id && actor.status === "ready") : undefined;
-  const gazeFor = (mode: ComicPanelBeatPreset["gazeTargetMode"]) => {
-    if (!canLook || mode === "forward" || (mode === "partner" && !partner)) return [];
-    const actorPos = selected.position ?? [0, 0, 0];
-    const actorYaw = selected.rotation?.[1] ?? 0;
-    const camPos = (h.sceneBaseDocument?.camera as { readonly position?: readonly [number, number, number] } | undefined)?.position
-      ?? [0, 1.55, 2.8];
-
-    const targetWorld: readonly [number, number, number] =
-      mode === "partner" && partner?.position
-        ? [partner.position[0], partner.position[1] + partner.height * 0.9, partner.position[2]]
-        : camPos;
-
-    const gaze = solveCharacterGazeTrackingAngles({
-      actorHeadWorld: [actorPos[0], actorPos[1] + (subjects.selected?.height ?? 1.7) * 0.9, actorPos[2]],
-      actorYawRadians: actorYaw,
-      targetWorld,
-    });
-    return buildCharacterGazeJointOverrides(joints, gaze);
-  };
-
-  const applyPoseAndGaze = (mode: ComicPanelBeatPreset["gazeTargetMode"], poseId?: string) => {
-    if (!selected || !joints.length || busy) return;
-    const pose = STUDIO_STAGE_ACTING_POSE_PRESETS.find(item => item.id === poseId);
-    const body = pose ? buildStagePoseJointOverrides(joints, pose) : [];
-    const gaze = gazeFor(mode);
-    if (!body.length && !gaze.length) return;
-    // 같은 컷의 시선과 포즈를 한 번에 적용하고 손가락·의상 등 별도 조절값을 남긴다.
-    const updated = new Set(gaze.map(item => item.jointKey));
-    const mergeGaze = (items: typeof body) => [...items.filter(item => !updated.has(item.jointKey)), ...gaze];
-    applyStagePose(h, selected.id, body.length
-      ? stageBodyPosePatch(joints, mergeGaze(body))
-      : current => ({ joints: [...current.joints.filter(item => !updated.has(item.jointKey)), ...gaze] }));
-  };
+  const focus = stageGazeActors(h, subjects);
+  const stagingBlocked = busy || stageGazeBlocked(h);
 
   const applyComicPanelBeat = (beat: ComicPanelBeatPreset) => {
-    setActiveBeatId(beat.id);
+    if (stagingBlocked) return;
     h.applyCameraPreset?.(beat.cameraPresetId);
-    h.updateCameraLens?.((prev) => ({ ...prev, fovDegrees: beat.fovDegrees }));
+    if (h.updateCameraLens?.((prev) => ({ ...prev, fovDegrees: beat.fovDegrees })) === false) return;
     if (beat.twoPointPerspective) {
       h.applyTwoPointPerspective?.();
     } else {
       h.resetTwoPointPerspective?.();
     }
 
-    applyPoseAndGaze(beat.gazeTargetMode, beat.suggestedPoseId);
+    applyStageCharacterGaze(h, dialoguePair, beat.gazeTargetMode, beat.suggestedPoseId);
+    setActiveBeatId(beat.id);
   };
 
   return (
@@ -179,7 +136,7 @@ export function StudioUnifiedStageShotSection({
               <button
                 key={beat.id}
                 type="button"
-                disabled={busy}
+                disabled={stagingBlocked}
                 aria-pressed={active}
                 data-testid={`unified-comic-beat-${beat.id}`}
                 onClick={() => applyComicPanelBeat(beat)}
@@ -200,9 +157,9 @@ export function StudioUnifiedStageShotSection({
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           <button
             type="button"
-            disabled={busy || !canLook}
+            disabled={stagingBlocked || !focus?.canLook}
             data-testid="unified-gaze-camera-btn"
-            onClick={() => applyPoseAndGaze("camera")}
+            onClick={() => applyStageCharacterGaze(h, dialoguePair, "camera")}
             className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg disabled:opacity-45 [word-break:keep-all]"
           >
             <Eye size={12} aria-hidden />
@@ -210,9 +167,9 @@ export function StudioUnifiedStageShotSection({
           </button>
           <button
             type="button"
-            disabled={busy || !canLook || !partner}
+            disabled={stagingBlocked || !focus?.canLook || !focus.partner}
             data-testid="unified-gaze-partner-btn"
-            onClick={() => applyPoseAndGaze("partner")}
+            onClick={() => applyStageCharacterGaze(h, dialoguePair, "partner")}
             className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg disabled:opacity-45 [word-break:keep-all]"
           >
             <Eye size={12} aria-hidden />

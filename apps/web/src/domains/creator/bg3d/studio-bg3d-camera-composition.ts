@@ -44,7 +44,7 @@ function linkedObject(h: Host, source: LinkedActor): Object3D | undefined {
   return found;
 }
 
-function measureSubject(h: Host, subject: Subject, withHead = false, withHands = false) {
+export function measureSubject(h: Host, subject: Subject, withHead = false, withHands = false) {
   if (subject.status !== "ready") return null;
   const object = subject.linked
     ? linkedObject(h, subject.linked)

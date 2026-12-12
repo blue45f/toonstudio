@@ -1,0 +1,204 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { Bone, BoxGeometry, Group, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from "three";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
+import { StudioUnifiedStageShotSection } from "./StudioUnifiedStageCameraAndInkSections";
+import { planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
+import { CAMERA_PRESETS } from "./studio-bg3d-editor-derivations";
+import { createDefaultStudioBg3dSceneDocument, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
+import { STUDIO_STAGE_COMIC_PANEL_BEATS } from "./studio-stage-comic-cut-director";
+import type { StudioUnifiedStageHostLike as Host } from "./studio-unified-stage-inspector-types";
+import { useStageDialoguePair } from "./useStageDialoguePair";
+
+afterEach(cleanup);
+
+const manual = ["foot", "wrist", "finger", "coat"].map(jointKey => ({
+  jointKey, rotationOffset: [0.5, -0.5, 0.5, 0.5] as const,
+}));
+const speaker = {
+  id: "first", modelId: "first-rig", name: "화자",
+  position: [0, 0, 0] as [number, number, number],
+  rotation: [0, 0, 0] as [number, number, number],
+  scale: [1, 1, 1] as [number, number, number],
+  pose: { enabled: true, weight: 1, joints: manual },
+  morph: { enabled: true, weight: 1, targets: [{ targetKey: "smile", weightOffset: 0.6 }] },
+};
+const listener = {
+  ...speaker, id: "second", modelId: "second-rig", name: "상대",
+  position: [-2, 0, 4] as [number, number, number],
+};
+
+function ShotSection({ h }: { h: Host }) {
+  const dialoguePair = useStageDialoguePair(h);
+  return <StudioUnifiedStageShotSection h={h} dialoguePair={dialoguePair}
+    currentFov={40} twoPointActive={false} busy={false} />;
+}
+
+function rig(x: number, z: number, headHeight?: number) {
+  const root = new Group();
+  root.position.set(x, 0, z);
+  const body = new Mesh(new BoxGeometry(0.6, 2, 0.6));
+  body.position.y = 1;
+  root.add(body);
+  if (headHeight !== undefined) {
+    const head = new Bone();
+    head.name = "J_Bip_C_Head";
+    head.position.set(0.12, headHeight, 0);
+    root.add(head);
+  }
+  return root;
+}
+
+function setup(changes: Partial<Host> = {}) {
+  const update = vi.fn<NonNullable<Host["updateCustomModelPose"]>>();
+  const morph = vi.fn();
+  const h: Host = {
+    selectedCustomModel: speaker, customModels: [speaker, listener], selectedIds: new Set([speaker.id]),
+    genericModelClassifications: new Map([[speaker.modelId, "character"], [listener.modelId, "character"]]),
+    selectedModelJoints: [
+      { key: "head", name: "J_Bip_C_Head" }, { key: "neck", name: "J_Bip_C_Neck" },
+      { key: "wrist", name: "J_Bip_L_Hand" }, { key: "finger", name: "J_Bip_L_Index1" },
+      { key: "foot", name: "J_Bip_R_Foot" }, { key: "coat", name: "Coat" },
+    ],
+    updateCustomModelPose: update, updateCustomModelMorph: morph,
+    ...changes,
+  };
+  render(<MemoryRouter><ShotSection h={h} /></MemoryRouter>);
+  const result = () => {
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(morph).not.toHaveBeenCalled();
+    const call = update.mock.calls[0];
+    if (!call) throw new Error("시선 명령이 없습니다.");
+    const [id, patch] = call;
+    expect(id).toBe(speaker.id);
+    const model = { ...speaker, pose: h.selectedCustomModel?.pose ?? speaker.pose };
+    const plan = planBgCustomModelPoseUpdate([model, listener], id, patch);
+    expect(plan?.command?.commandId).toBe("studio.bg3d.model.pose");
+    expect(plan?.customModels[1]).toBe(listener);
+    const next = plan?.customModels[0];
+    expect(next?.morph).toEqual(speaker.morph);
+    if (!next?.pose) throw new Error("시선이 저장되지 않았습니다.");
+    for (const item of manual) expect(next.pose.joints).toContainEqual(item);
+    return next.pose;
+  };
+  return { update, result };
+}
+
+function direction(pose: StudioBg3dPoseLayer, yaw = 0) {
+  const forward = new Vector3(0, 0, 1);
+  for (const key of ["head", "neck", "chest"]) {
+    const rotations = pose.joints.filter(item => item.jointKey === key);
+    expect(rotations.length).toBeLessThanOrEqual(1);
+    if (rotations[0]) forward.applyQuaternion(new Quaternion(...rotations[0].rotationOffset));
+  }
+  return forward.applyAxisAngle(new Vector3(0, 1, 0), yaw);
+}
+
+describe("웹툰 컷의 인물 시선", () => {
+  it("실제 두 머리 위치와 부모 회전으로 옆에 앉은 상대를 보며 선택한 인물의 시선만 한 번 기록한다", () => {
+    const root = rig(0, 0, 1.8);
+    const parent = new Group();
+    parent.rotation.y = 0.25;
+    parent.add(root);
+    const other = rig(2, 1.2, 1.12);
+    const { result } = setup({
+      primitiveObjectsRef: { current: new Map([[speaker.id, root], [listener.id, other]]) },
+    });
+    fireEvent.click(screen.getByTestId("unified-gaze-partner-btn"));
+    const from = root.localToWorld(new Vector3(0.12, 1.8, 0));
+    const target = other.localToWorld(new Vector3(0.12, 1.12, 0));
+    expect(direction(result(), 0.25).angleTo(target.sub(from))).toBeLessThan(0.004);
+  });
+
+  it("연결 원고에서는 등록된 VRM의 머리만 참조하며 상대 캐릭터를 편집하지 않는다", () => {
+    const [source] = createStudioShared3dSceneSession([{
+      elementId: "linked", label: "후배", scene: createStudioVrmSceneDocument(),
+      stageTransform: { position: [-2, 0, 2], rotationY: 0 },
+    }]).characters;
+    if (!source) throw new Error("연결된 인물이 없습니다.");
+    const camera = new PerspectiveCamera();
+    const root = rig(1, 2, 1.1);
+    root.userData.studioShared3dCharacterElementId = source.elementId;
+    registerStudioSixPassActor(root, source);
+    const scene = new Scene();
+    scene.add(camera, root);
+    const commit = vi.fn();
+    const { result } = setup({
+      customModels: [speaker], sharedCharacters: [source], captureRef: { current: { camera } },
+      sharedCharacterStatuses: { [source.runtimeKey]: "ready" }, commitSharedCharacterTransform: commit,
+    });
+    fireEvent.click(screen.getByTestId("unified-gaze-partner-btn"));
+    expect(direction(result()).angleTo(new Vector3(1.12, 1.1 - 1.53, 2))).toBeLessThan(0.004);
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("연출의 이동 후 카메라를 바라보고 머리 뼈가 없는 모델은 실제 외곽 높이로 보완한다", () => {
+    const before = { ...createDefaultStudioBg3dSceneDocument().camera, position: [-3, 1, 2] as const };
+    let live: readonly [number, number, number] = before.position;
+    const applyCameraPreset = vi.fn(() => { live = [1, 2.15, 3]; });
+    const { result } = setup({
+      sceneBaseDocument: { camera: before }, applyCameraPreset, updateCameraLens: () => true,
+      viewportApiRef: { current: { readFramingState: () => ({ view: { ...before, position: live }, viewportAspect: 1 }) } },
+      primitiveObjectsRef: { current: new Map([[speaker.id, rig(0, 0)]]) },
+    });
+    fireEvent.click(screen.getByTestId("unified-comic-beat-beat-bust-monologue"));
+    expect(applyCameraPreset).toHaveBeenCalledWith("front");
+    expect(direction(result()).angleTo(new Vector3(1, 2.15 - 1.8, 3))).toBeLessThan(0.004);
+  });
+
+  it("모든 연출 버튼의 카메라가 실제 뷰포트에 등록돼 있다", () => {
+    for (const beat of STUDIO_STAGE_COMIC_PANEL_BEATS) expect(CAMERA_PRESETS[beat.cameraPresetId]).toBeDefined();
+  });
+
+  it("직접 돌린 가슴은 유지하면서 남은 각도만 목과 머리로 보완한다", () => {
+    const chest = { jointKey: "chest", rotationOffset: [0, Math.sin(0.17), 0, Math.cos(0.17)] as const };
+    const posed = { ...speaker, pose: { ...speaker.pose, joints: [...manual, chest] } };
+    const { result } = setup({
+      selectedCustomModel: posed, customModels: [posed, listener],
+      selectedModelJoints: [
+        { key: "head", name: "Head" }, { key: "neck", name: "Neck" }, { key: "chest", name: "Chest" },
+      ],
+      sceneBaseDocument: { camera: { position: [1, 1.8, 3] } },
+    });
+    fireEvent.click(screen.getByTestId("unified-gaze-camera-btn"));
+    const pose = result();
+    expect(pose.joints).toContainEqual(chest);
+    expect(direction(pose).angleTo(new Vector3(1, 1.8 - 1.53, 3))).toBeLessThan(0.004);
+  });
+
+  it("카메라 설정이 거절된 연출은 이전 위치로 시선을 바꾸지 않는다", () => {
+    const { update } = setup({ updateCameraLens: () => false });
+    const button = screen.getByTestId("unified-comic-beat-beat-low-heroic");
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("머리만 있는 리그도 측정 불가 시 장면에 저장한 카메라를 향해 작은 각도 전체를 돌린다", () => {
+    const { result } = setup({
+      selectedModelJoints: [{ key: "head", name: "J_Bip_C_Head" }],
+      sceneBaseDocument: { camera: { position: [1, 1.8, 3] } },
+    });
+    fireEvent.click(screen.getByTestId("unified-gaze-camera-btn"));
+    expect(direction(result()).angleTo(new Vector3(1, 1.8 - 1.53, 3))).toBeLessThan(0.004);
+  });
+
+  it.each([
+    { frozenCut: true },
+    { selectedCustomModel: { ...speaker, locked: true } },
+    { readyCloneIds: new Set([speaker.id]) },
+    { selectedModelJoints: [{ key: "foot", name: "J_Bip_L_Foot" }] },
+    { selectedIdsRef: { current: new Set([listener.id]) } },
+    { getCustomModels: () => [speaker, { ...listener, modelId: "replacement" }] },
+  ])("잠금·미지원·상대 교체 중에는 시선을 적용하지 않는다 (#%#)", options => {
+    const { update } = setup(options);
+    fireEvent.click(screen.getByTestId("unified-gaze-partner-btn"));
+    expect(update).not.toHaveBeenCalled();
+  });
+});
