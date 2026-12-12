@@ -71,7 +71,8 @@ async function measureContrast(page: Page, selector: string, targets: string[]) 
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     backdrop = await page.screenshot({ scale: "css" });
   } finally {
-    await mask.evaluate(style => style.remove());
+    await mask.evaluate(style => { style.parentNode?.removeChild(style); });
+    await mask.dispose();
   }
   return page.evaluate(async ({ targets, png, selector }) => {
     const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), c => c.charCodeAt(0))], { type: "image/png" }));
@@ -123,8 +124,8 @@ async function measureContrast(page: Page, selector: string, targets: string[]) 
 }
 
 /** 실제 표시된 패널에서 클릭 영역과 가독성을 검사한다. 이동 중인 스크롤 바깥은 다음 조작에서 검사한다. */
-export async function checkStageAssistantLayout(page: Page, info: TestInfo, step: string) {
-  const selector = '[data-testid="studio-bg3d-scene-assistant"]';
+export async function checkStageAssistantLayout(page: Page, info: TestInfo, step: string, area: "scene" | "character" = "scene") {
+  const selector = area === "character" ? '[data-character-shaper="true"]' : '[data-testid="studio-bg3d-scene-assistant"]';
   const layout = await page.locator(selector).evaluate(async root => {
     await document.fonts.ready;
     const visible = (element: Element) => {

@@ -41,6 +41,8 @@ export interface CharacterSlotPreviewProps {
   readonly className?: string;
   /** Accessible name; defaults to a Korean label derived from the spec kind. */
   readonly title?: string;
+  /** 카드가 렌더를 구독한 경우 도해만 그려 가시성 감시와 렌더 요청을 중복하지 않는다. */
+  readonly hairDiagramOnly?: boolean;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -51,10 +53,8 @@ const INK = "currentColor";
 const PAPER = "var(--color-panel)";
 const CANVAS = "var(--color-canvas)";
 const RAISED = "var(--color-raised)";
-const LINE = "var(--color-line)";
 const LINE_STRONG = "var(--color-line-strong)";
 const MUTED = "var(--color-fg-3)";
-const SOFT_TEXT = "var(--color-fg-2)";
 const ACCENT = "var(--color-accent)";
 const ACCENT_SOFT = "var(--color-accent-soft)";
 
@@ -729,10 +729,8 @@ function HairOriginalArt({ selected }: { readonly selected: boolean }) {
         <ellipse cx={47.5} cy={50} rx={2} ry={2.6} />
       </g>
       <path d="M36.5 60 q3.5 2.4 7 0" fill="none" stroke={INK} strokeLinecap="round" strokeWidth={1.2} />
-      <rect fill={RAISED} height={11} rx={5.5} stroke={LINE} width={30} x={25} y={85.5} />
-      <text fill={SOFT_TEXT} fontSize={7} fontWeight={600} textAnchor="middle" x={40} y={93.5}>
-        원본
-      </text>
+      <path fill="none" stroke={selected ? ACCENT : INK} strokeWidth={1.65} strokeLinecap="round"
+        strokeLinejoin="round" d="M36 87h5a4.5 4.5 0 0 1 0 9h-3M38 84l-3 3 3 3" />
     </>
   );
 }
@@ -1495,7 +1493,7 @@ function previewTitle(spec: CharacterSlotPreviewSpec, label: string): string | n
   return null;
 }
 
-function renderArt(spec: CharacterSlotPreviewSpec, selected: boolean, idBase: string): ReactNode {
+function renderArt(spec: CharacterSlotPreviewSpec, selected: boolean, idBase: string, hairDiagramOnly: boolean): ReactNode {
   switch (spec.kind) {
     case "face-shape":
       return <FaceShapeArt face={spec.face} idBase={idBase} selected={selected} />;
@@ -1509,14 +1507,13 @@ function renderArt(spec: CharacterSlotPreviewSpec, selected: boolean, idBase: st
       return <MouthArt fullness={spec.fullness} open={spec.open} selected={selected} smile={spec.smile} width={spec.width} />;
     case "ears":
       return <EarsArt glyph={spec.glyph} selected={selected} size={spec.size} />;
-    case "hair":
-      // 실제 헤어 생성기 렌더가 준비되면 도해 대신 그린다(A-07). 렌더 전·WebGL 없음이면 도해 그대로.
-      return (
-        <CharacterHairRenderArt spec={spec} selected={selected}>
-          <HairArt bangStyle={spec.bangStyle} baseColor={spec.baseColor} idBase={idBase} length={spec.length}
-            selected={selected} style={spec.style} tipColor={spec.tipColor} volume={spec.volume} />
-        </CharacterHairRenderArt>
+    case "hair": {
+      const diagram = (
+        <HairArt bangStyle={spec.bangStyle} baseColor={spec.baseColor} idBase={idBase} length={spec.length}
+          selected={selected} style={spec.style} tipColor={spec.tipColor} volume={spec.volume} />
       );
+      return hairDiagramOnly ? diagram : <CharacterHairRenderArt spec={spec} selected={selected}>{diagram}</CharacterHairRenderArt>;
+    }
     case "hair-original":
       return <HairOriginalArt selected={selected} />;
     case "body":
@@ -1549,7 +1546,7 @@ function renderArt(spec: CharacterSlotPreviewSpec, selected: boolean, idBase: st
  * Deterministic 4:5 preview for one slot card. The frame fills with the panel token and tints
  * with the accent when selected; the artwork itself never depends on time, randomness or assets.
  */
-export function CharacterSlotPreview({ spec, size = 80, selected = false, className, title }: CharacterSlotPreviewProps) {
+export function CharacterSlotPreview({ spec, size = 80, selected = false, className, title, hairDiagramOnly = false }: CharacterSlotPreviewProps) {
   const idBase = `csp-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const label = title ?? defaultPreviewLabel(spec);
   const svgTitle = previewTitle(spec, label);
@@ -1570,7 +1567,7 @@ export function CharacterSlotPreview({ spec, size = 80, selected = false, classN
       {svgTitle ? <title>{svgTitle}</title> : null}
       <rect fill={PAPER} height={100} width={80} />
       {selected ? <rect fill={ACCENT_SOFT} height={100} width={80} /> : null}
-      {renderArt(spec, selected, idBase)}
+      {renderArt(spec, selected, idBase, hairDiagramOnly)}
     </svg>
   );
 }

@@ -240,6 +240,8 @@ export interface CharacterShaperSlotRailProps {
 
 export interface CharacterShaperShelfProps {
   readonly compact?: boolean;
+  /** 세로 휴대전화에서는 프리셋과 함께 의상 표시 선택을 바로 제공한다. */
+  readonly phone?: boolean;
   /** Visual grid columns; keyboard up/down moves by the same count. Defaults to 2. */
   readonly columns?: 2 | 3;
   readonly binding: CharacterShaperBinding;

@@ -375,11 +375,11 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(h.setActiveCameraId).toHaveBeenCalledWith("fullBody");
   });
 
-  it.each([320, 360, 390, 412])("세로 %spx에서 필터를 접은 프리셋을 연다", (width) => {
+  it.each([320, 360, 375, 390, 412])("세로 %spx에서 필터를 접고 프리셋을 세 열로 연다", (width) => {
     renderDialog({ width, height: 800, coarse: true });
     fireEvent.click(screen.getByRole("tab", { name: "프리셋" }));
     expect(screen.getByRole("button", { name: /필터/u }).getAttribute("aria-expanded")).toBe("false");
-    expect(document.querySelectorAll("[data-character-slot-card]")).toHaveLength(2);
+    expect(document.querySelectorAll('[data-character-phone-presets] [data-character-shaper-grid-columns="3"] [data-character-slot-card]')).toHaveLength(2);
   });
 
   it.each([[667, 375], [844, 390]])("터치 가로 %sx%s에서 도구를 옆에 열고 보기 조작까지 다시 접근한다", (width, height) => {
@@ -513,10 +513,17 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(screen.getAllByRole("button", { name: /^확대$/ })).toHaveLength(1);
   });
 
-  it.each([390, 1440])("헤어와 손 슬롯을 열면 %spx에서도 원하는 부위만 한 번에 확대한다", (width) => {
+  it.each([390, 1440])("얼굴·헤어·손 슬롯을 열면 %spx에서도 원하는 부위만 한 번에 확대한다", (width) => {
     const { h } = renderDialog({ width });
-    fireEvent.click(categoryButton("hair"));
+    fireEvent.click(categoryButton("face"));
+    fireEvent.click(subslotButton("eyes"));
     expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    const first = screen.getByRole("group", { name: "카메라 프리셋" }).querySelector("button")!;
+    expect(first.textContent).toContain("얼굴");
+    fireEvent.click(first);
+    expect(h.setActiveCameraId).toHaveBeenLastCalledWith("closeup");
+    fireEvent.click(categoryButton("hair"));
+    expect(h.setActiveCameraId).toHaveBeenCalledTimes(1);
     for (const [name, id] of [["헤어 정면", "hairFront"], ["헤어 측면", "hairProfile"], ["헤어 후면", "hairBack"]]) {
       fireEvent.click(screen.getByRole("button", { name }));
       expect(h.setActiveCameraId).toHaveBeenLastCalledWith(id);

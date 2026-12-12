@@ -192,6 +192,12 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
               await expect(pose).toBeVisible({ timeout: PREPARE });
               await expect(pose).toHaveCSS("background-image", /sample-vrm-pose\.webp/u);
               if (mobile) {
+                const shelf = shaper.locator("[data-character-phone-presets] [data-character-shelf-list]");
+                await expect(shelf).toBeInViewport({ ratio: 0.97 });
+                const options = shelf.locator('[data-character-shaper-grid-columns="3"] [data-character-slot-card]');
+                for (let index = 0; index < 3; index += 1) {
+                  await expect(options.nth(index)).toBeInViewport({ ratio: 0.97 });
+                }
                 await expect(shaper.locator("[data-character-gesture-guide][data-brief]")).toBeVisible();
                 await expect.poll(async () => (await shaper.locator("[data-character-shaper-stage] canvas").first().boundingBox())?.height ?? 0).toBeGreaterThan(170);
                 const feedback = shaper.getByTestId("character-shaper-change-feedback");
@@ -201,6 +207,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
                   const fields = element.closest("[data-character-sheet-panel]")?.querySelectorAll("input,button");
                   return [...fields ?? []].some(field => {
                     const other = field.getBoundingClientRect();
+                    if (other.height === 0 || other.width === 0) return false;
                     return box.bottom > other.top && box.top < other.bottom && box.left < other.right && box.right > other.left;
                   });
                 });

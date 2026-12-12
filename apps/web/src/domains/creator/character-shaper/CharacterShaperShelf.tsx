@@ -39,6 +39,7 @@ import type { CharacterShaperShelfProps, CharacterSlotCardProps } from "./charac
 import type { CharacterGridDirection } from "./character-shaper-ui-model";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const SEARCH_DEBOUNCE_MS = 120;
@@ -57,13 +58,16 @@ export function CharacterShaperShelf(props: CharacterShaperShelfProps) {
 
 function CharacterShaperShelfContent({
   binding, slot, query, tag, onQueryChange, onTagChange, onHoverEntry, onCommitEntry, compact = false,
-  columns = CHARACTER_SHELF_COLUMNS,
+  columns = CHARACTER_SHELF_COLUMNS, phone = false,
 }: CharacterShaperShelfProps) {
   const t = useT();
+  const bt = useBilingual("CharacterShaperShelf");
   const searchId = useId();
   const filtersId = useId();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const filterRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const focusAfterRemoval = useRef<number | null>(null);
   const favorites = useCharacterShaperFavorites();
@@ -148,6 +152,9 @@ function CharacterShaperShelfContent({
     else searchRef.current?.focus();
   });
 
+  const resetPhoneScroll = () => {
+    if (phone && listRef.current) listRef.current.scrollTop = 0;
+  };
   const clearSearch = () => { setDraft(""); onQueryChange(""); };
   const clearFilters = () => {
     clearSearch(); onTagChange(null); setCollection("all"); setOnlyAvailable(false);
@@ -156,6 +163,12 @@ function CharacterShaperShelfContent({
     if (auditionTimerRef.current === null) return;
     window.clearTimeout(auditionTimerRef.current);
     auditionTimerRef.current = null;
+  };
+  const toggleExperimentalGarments = () => {
+    clearAuditionTimer();
+    activeAuditionRef.current = null;
+    binding.cancelPreview?.();
+    setShowExperimentalGarments(value => !value);
   };
   const startAudition = (entry: CharacterSlotEntry) => {
     clearAuditionTimer();
@@ -203,8 +216,8 @@ function CharacterShaperShelfContent({
 
   return (
     <div data-character-shaper-shelf={slot} data-character-shaper-shelf-compact={compact || undefined} className="flex h-full min-h-0 min-w-0 flex-col bg-panel">
-      <div className="shrink-0 border-b border-line px-3 pb-2.5 pt-3">
-        <div className="flex items-start justify-between gap-2">
+      <div data-character-shelf-header="" className="shrink-0 border-b border-line px-3 pb-2.5 pt-3">
+        <div data-character-shelf-heading="" className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="truncate text-sm font-bold tracking-tight text-fg">{slotLabel}</h3>
             {meta?.hint ? <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-fg-3">{meta.hint}</p> : null}
@@ -213,13 +226,13 @@ function CharacterShaperShelfContent({
             {filtering ? `${visible.length}/${slotEntries.length}` : `${slotEntries.length}개`}
           </span>
         </div>
-        <div className="mt-2 flex gap-2">
+        <div data-character-shelf-tools="" className="mt-2 flex gap-2">
         <div className="relative min-w-0 flex-1">
           <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
           <input ref={searchRef} id={searchId} type="search" value={draft} maxLength={512}
             autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder="이름, 키워드, 초성 검색"
             aria-label={`${slotLabel} 프리셋 검색`} data-character-shaper-search="true"
-            onChange={(event) => setDraft(event.currentTarget.value)}
+            onChange={(event) => { resetPhoneScroll(); setDraft(event.currentTarget.value); }}
             onCompositionStart={() => setComposing(true)}
             onCompositionEnd={(event) => { setDraft(event.currentTarget.value); setComposing(false); }}
             onKeyDown={(event) => {
@@ -232,24 +245,25 @@ function CharacterShaperShelfContent({
           {draft.length > 0 ? <button type="button" aria-label="검색 지우기" onClick={clearSearch}
             className={cn("absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg", STUDIO_FOCUS_RING)}><X size={14} aria-hidden /></button> : null}
         </div>
-        {compact ? <button type="button" aria-expanded={filtersOpen} aria-controls={filtersId}
+        {compact ? <button ref={filterRef} type="button" aria-expanded={filtersOpen} aria-controls={filtersId}
           onClick={() => {
             clearAuditionTimer(); activeAuditionRef.current = null; binding.cancelPreview?.();
+            resetPhoneScroll();
             setFiltersOpen((open) => !open);
           }}
           className={cn("inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold", STUDIO_FOCUS_RING,
             filtersOpen || filterCount > 0 ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised")}>
-          <SlidersHorizontal size={15} aria-hidden />{t("studio.character.shelf.filters", "필터")}{filterCount > 0 ? ` · ${filterCount}` : ""}
+          <SlidersHorizontal size={15} aria-hidden /><span>{t("studio.character.shelf.filters", "필터")}</span>{filterCount > 0 ? ` · ${filterCount}` : ""}
         </button> : null}
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
+      <div ref={listRef} data-character-shelf-list="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
         <div id={filtersId} hidden={!showDiscoveryTools} className="px-3 pb-2">
         {hasExperimentalGarments ? (
           <div className="mt-2 rounded-xl border border-line bg-card p-2">
             <p className="text-xs leading-relaxed text-fg-3">원본 의상을 기본으로 사용해요. 실험 의상은 체형과 포즈에 따라 연결부나 관통 문제가 남아 있어요.</p>
             <button type="button" aria-pressed={showExperimentalGarments}
-              onClick={() => { clearAuditionTimer(); activeAuditionRef.current = null; binding.cancelPreview?.(); setShowExperimentalGarments((value) => !value); }}
+              onClick={toggleExperimentalGarments}
               className={cn(studioSegmentChipClass(showExperimentalGarments), "mt-1 min-h-11 w-full")}>실험 의상 표시</button>
           </div>
         ) : null}
@@ -432,7 +446,7 @@ function CharacterShaperShelfContent({
         ) : null}
         </div>
         {slot === "hand-pose" ? (
-          <div role="group" aria-label="적용할 손" className="mx-3 mt-2 grid grid-cols-3 gap-1 rounded-xl border border-line bg-card p-1">
+          <div data-character-hand-options="" role="group" aria-label="적용할 손" className="mx-3 mt-2 grid grid-cols-3 gap-1 rounded-xl border border-line bg-card p-1">
             {CHARACTER_HAND_SIDE_OPTIONS.map((option) => <button key={option.value} type="button" disabled={lockReason !== null}
               aria-pressed={binding.handSide === option.value} onClick={() => binding.setHandSide(option.value)}
               className={cn("min-h-11 rounded-lg text-xs font-semibold transition-colors disabled:opacity-45 motion-reduce:transition-none", STUDIO_FOCUS_RING, binding.handSide === option.value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg")}>{option.label}</button>)}
@@ -483,6 +497,11 @@ function CharacterShaperShelfContent({
             </div>
           </section>
         ) : null}
+        {phone && hasExperimentalGarments && visible.some(entry => entry.apply.kind === "wardrobe") ? (
+          <p data-character-outfit-warning="" className="px-2 pt-1 text-xs font-semibold text-warn">
+            {bt("실험 의상 · 원고 적용 전 형태 확인", "Experimental outfits · Check the fit before applying")}
+          </p>
+        ) : null}
         {slotEntries.length === 0 ? <div className="p-3"><StudioEmptyState icon={<Layers size={18} aria-hidden />} title={t("studio.r3c04Status.shaper.shelf.slotEmpty", "이 슬롯에는 아직 프리셋이 없어요")} description="카탈로그가 준비되면 여기에 카드가 나타나요." /></div>
           : visible.length === 0 ? <div className="p-3"><StudioEmptyState icon={<Search size={18} aria-hidden />} title={emptyTitle}
             description={collection === "favorites" ? "모두에서 카드 아래 별을 눌러 추가하거나 다른 필터를 해제해 보세요." : "다른 검색어를 입력하거나 필터를 해제해 보세요."}
@@ -492,7 +511,7 @@ function CharacterShaperShelfContent({
               const isFavorite = favoriteSet.has(entry.id);
               return (
                 <div key={entry.id} className="group/card relative min-w-0">
-                  {entry.apply.kind === "wardrobe" ? <p className="mb-1 text-xs font-semibold text-warn">실험 의상 · 원고 적용 전 형태 확인</p> : null}
+                  {!phone && entry.apply.kind === "wardrobe" ? <p className="mb-1 text-xs font-semibold text-warn">실험 의상 · 원고 적용 전 형태 확인</p> : null}
                   <CharacterSlotCard entry={entry} availability={presentAvailability(entry)} selected={isCharacterEntrySelected(binding.recipe, entry)}
                     previewed={binding.previewEntryId === entry.id} compact={compact}
                     tabIndex={index === rovingIndex ? 0 : -1} onCommit={commitEntry} onHover={onHoverEntry}
@@ -525,6 +544,15 @@ function CharacterShaperShelfContent({
                 </div>
               );
             })}
+            {phone && hasExperimentalGarments && !showDiscoveryTools && !showExperimentalGarments && !filtering ? (
+              <div className="col-span-2 flex flex-col items-start justify-center gap-1 px-1 text-xs text-fg-2 break-keep">
+                <p>{bt("체형과 포즈에 따라 옷이 몸과 겹칠 수 있어요.", "Some clothes may overlap the body in certain poses.")}</p>
+                <button type="button" className={cn(studioSegmentChipClass(false), "min-h-11 px-3", STUDIO_FOCUS_RING)}
+                  onClick={() => { filterRef.current?.focus({ preventScroll: true }); toggleExperimentalGarments(); }}>
+                  {bt("실험 의상 표시", "Show experimental outfits")}
+                </button>
+              </div>
+            ) : null}
           </div>}
         <p className={cn("px-3 pb-3 leading-relaxed text-fg-3 [word-break:keep-all]", compact ? "text-xs" : "text-xs")}>
           {t("studio.character.shelf.interactionHint", "탭하면 바로 적용돼요. 찜한 항목은 이 브라우저에 저장돼요.")}

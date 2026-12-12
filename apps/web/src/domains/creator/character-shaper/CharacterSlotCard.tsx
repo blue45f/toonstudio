@@ -139,6 +139,9 @@ export function CharacterSlotCard({
           />
         ) : tile.style ? (
           <CharacterPerformanceTile id={entry.id} label={entry.label} style={tile.style} />
+        ) : hairRender ? (
+          <img src={hairRender} alt={entry.label} draggable={false} data-character-hair-render="true"
+            className="h-full w-full object-contain" />
         ) : faceRender.url ? (
           // 대체 텍스트는 도해의 접근 이름과 같은 카드 이름이라 렌더 전후로 카드 낭독이 바뀌지 않는다.
           <img
@@ -149,7 +152,7 @@ export function CharacterSlotCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <CharacterSlotPreview spec={entry.preview} selected={selected} className="h-full w-full" title={entry.label} />
+          <CharacterSlotPreview hairDiagramOnly spec={entry.preview} selected={selected} className="h-full w-full" title={entry.label} />
         )}
         <span data-character-slot-card-kind={kind}
           title={kindTitle}

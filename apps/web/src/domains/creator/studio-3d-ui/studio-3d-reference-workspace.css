@@ -247,6 +247,61 @@
     overflow-x: auto; overscroll-behavior-x: contain; padding: 0; border: 0;
   }
 }
+/* 짧은 기기에서 경고 띠나 하단 패널이 무대 높이를 줄이면, 처음 뜨는 안내만 생략한다.
+   직접 연 도움말은 무대 안에서 스크롤하고 보기 도구를 닫으면 모델을 다시 전부 볼 수 있다. */
+@media (orientation: portrait) and (max-height: 719px) {
+  [data-studio-3d-reference][data-character-shaper-layout="mobile"]:not([data-character-shaper-paint]) [data-character-shaper-viewport="true"] {
+    container: character-viewport / size;
+    min-height: 0;
+  }
+  [data-studio-3d-reference][data-character-shaper-layout="mobile"] [data-character-shaper-camera-bar="true"] {
+    padding-block: 1px;
+  }
+  @container character-viewport (max-height: 175px) {
+    [data-character-shaper-layout="mobile"] .character-gesture-guide[data-brief] { display: none; }
+    [data-character-shaper-layout="mobile"] .character-gesture-guide:not([data-brief]) {
+      position: absolute;
+      grid-area: auto;
+      inset: 0;
+      min-height: 0;
+      align-items: safe center;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    [data-character-shaper-layout="mobile"] [data-character-shaper-viewport] > [data-character-shaper-hud="true"] {
+      position: absolute;
+      grid-area: 1 / 1 / -1 / -1;
+      inset: auto 4px 4px auto;
+      max-width: calc(100% - 8px);
+      background: transparent;
+      border: 0;
+    }
+    [data-character-shaper-layout="mobile"] [data-character-shaper-viewport] > [data-character-shaper-hud] > [data-character-shaper-hud-controls="true"] {
+      min-height: 44px;
+      padding: 0;
+      gap: 4px;
+    }
+    [data-character-shaper-layout="mobile"] [data-character-shaper-viewport]:has(> [data-character-gesture-guide][data-brief]) [data-character-shaper-hud-controls] {
+      visibility: visible;
+    }
+    [data-character-shaper-hud-controls] [data-character-hud-tools][data-compact-tools-open="true"] {
+      background: var(--color-panel);
+    }
+  }
+}
+/* 얼굴 확대 시 보기 도구가 눈과 머리카락을 가리지 않도록 양옆 여백만 쓴다. */
+@media (orientation: portrait) and (max-width: 479px) {
+  [data-character-shaper-layout="mobile"] [data-character-hud-tools-toggle] > span { display: none; }
+  [data-character-shaper-layout="mobile"] [data-character-shaper-hud-controls] [data-character-hud-tools-toggle] {
+    background: var(--color-panel);
+    backdrop-filter: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 479px) and (min-height: 720px) {
+  [data-character-shaper-layout="mobile"] [data-character-shaper-hud-controls][data-compact-tools-open="false"] [data-character-hud-compact-bar] {
+    flex-direction: column;
+  }
+}
 /* 긴 세로 화면에서는 가장자리 보기 도구가 접혀 있으면 시트 높이에 관계없이 모델 공간을 확보한다. */
 @media (min-height: 720px) {
   [data-studio-3d-reference][data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]):has([data-character-shaper-sheet="collapsed"], [data-character-hud-tools][data-compact-tools-open="false"]) [data-character-shaper-hud] {

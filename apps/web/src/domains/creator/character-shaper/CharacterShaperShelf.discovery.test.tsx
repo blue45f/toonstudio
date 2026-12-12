@@ -219,6 +219,54 @@ describe("CharacterShaperShelf discovery integration", () => {
     expect(cardIds()).toEqual(["top:original"]);
   });
 
+  it("세로 휴대폰에서 동의한 뒤에만 실험 의상을 열고 미리보기나 적용을 시작하지 않는다", () => {
+    const original: CharacterSlotEntry = { ...entry("top:original", "원본 유지", "accessory"), slot: "top",
+      apply: { kind: "costume-original", wardrobeSlot: "top", costumeSlots: ["tops"] } };
+    const experimental: CharacterSlotEntry = { ...entry("top:tshirt", "티셔츠", "accessory"), slot: "top",
+      apply: { kind: "wardrobe", slot: "top", itemId: "tshirt", color: "#ffffff" } };
+    const preview = vi.fn();
+    const p = props({ slot: "top", phone: true, compact: true, columns: 3,
+      binding: binding({ preview, catalog: { ...binding().catalog, entries: [original, experimental] } }) });
+    render(<CharacterShaperShelf {...p} />);
+    const filters = screen.getByRole("button", { name: "필터" });
+    expect(cardIds()).toEqual(["top:original"]);
+    fireEvent.click(screen.getByRole("button", { name: "실험 의상 표시" }));
+    advance(200);
+    expect(document.activeElement).toBe(filters);
+    expect(cardIds()).toEqual(["top:original", "top:tshirt"]);
+    expect(screen.getByText("실험 의상 · 원고 적용 전 형태 확인")).not.toBeNull();
+    expect(preview).not.toHaveBeenCalled();
+    expect(p.onCommitEntry).not.toHaveBeenCalled();
+    fireEvent.click(filters);
+    fireEvent.click(screen.getByRole("button", { name: "실험 의상 표시" }));
+    expect(cardIds()).toEqual(["top:original"]);
+  });
+
+  it("세로 휴대폰에서 목록을 내린 뒤에도 필터와 새 검색 결과가 처음부터 보인다", () => {
+    render(<CharacterShaperShelf {...props({ phone: true, compact: true, columns: 3 })} />);
+    const list = document.querySelector<HTMLElement>("[data-character-shelf-list]");
+    if (!list) throw new Error("프리셋 목록이 없습니다.");
+    list.scrollTop = 320;
+    fireEvent.click(screen.getByRole("button", { name: "필터" }));
+    expect(list.scrollTop).toBe(0);
+    list.scrollTop = 160;
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "머리핀" } });
+    expect(list.scrollTop).toBe(0);
+  });
+
+  it("휴대폰 카드에는 추천 이미지를 중복해서 그리지 않고 위아래 화살표로 세 칸씩 이동한다", () => {
+    const b = binding();
+    const catalog = { ...b.catalog, entries: [...entries, entry("accessory:ring", "반지", "accessory")] };
+    render(<CharacterShaperShelf {...props({ phone: true, compact: true, columns: 3, binding: { ...b, catalog } })} />);
+    expect(document.querySelector("[data-character-shaper-featured]")).toBeNull();
+    const buttons = cards();
+    expect(buttons).toHaveLength(4);
+    fireEvent.keyDown(buttons[0], { key: "ArrowDown" });
+    expect(document.activeElement).toBe(buttons[3]);
+    fireEvent.keyDown(buttons[3], { key: "ArrowUp" });
+    expect(document.activeElement).toBe(buttons[0]);
+  });
+
   it("keeps a previously saved experimental selection visible without silently replacing it", () => {
     const experimental: CharacterSlotEntry = { ...entry("top:tshirt", "티셔츠", "accessory", true), slot: "top",
       apply: { kind: "wardrobe", slot: "top", itemId: "tshirt", color: "#ffffff" } };

@@ -118,6 +118,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const lastAppliedGazePoseIdRef = useRef<string | null>(null);
   const previousSheetRef = useRef<"half" | "full">("half");
   const [mobileTab, setMobileTab] = useState<MobileSheetTab>("shelf");
+  const [compactLibraryOpen, setCompactLibraryOpen] = useState(false);
   const activeMobileTab = mobileTab === "view" && !touchLandscape ? "shelf" : mobileTab;
   const mobileTabs: readonly { readonly id: MobileSheetTab; readonly label: string }[] = [
     { id: "shelf", label: "프리셋" },
@@ -255,6 +256,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     if (slot !== ui.activeSlot && presetScrollRef.current) presetScrollRef.current.scrollTop = 0;
     dispatch({ type: "select-slot", slot });
     if (layout === "mobile") {
+      setCompactLibraryOpen(false);
       setMobileTab("shelf");
       if (ui.mobileSheet === "collapsed") dispatch({ type: "set-mobile-sheet", sheet: "half" });
     }
@@ -470,13 +472,13 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     </div>
   );
 
-  const [compactLibraryOpen, setCompactLibraryOpen] = useState(false);
+  const phoneShelf = layout === "mobile" && !touchLandscape && !isTablet && modelReady && activeMobileTab === "shelf";
   const compactLibraryId = useId();
   const presetShelf = status === "loading" ? <ShelfSkeleton /> : status === "empty" || status === "error" ? emptyState : (
     <CharacterShaperShelf
       binding={binding}
-      compact={layout !== "tablet"}
-      columns={layout === "desktop" ? 3 : 2}
+      compact={layout !== "tablet"} phone={phoneShelf}
+      columns={layout === "desktop" || phoneShelf ? 3 : 2}
       slot={ui.activeSlot}
       query={ui.query}
       tag={ui.tag}
@@ -490,7 +492,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const latestHistoryLabel = binding.history.recentLabels[0] ?? null;
   const visibleFeedback = commitNotice ?? (latestHistoryLabel ? `최근 변경: ${latestHistoryLabel}` : null);
   const commitNoticeNode = visibleFeedback !== null ? (
-    <p role="status" title={visibleFeedback} data-testid="character-shaper-change-feedback"
+    <p role="status" title={visibleFeedback} data-testid="character-shaper-change-feedback" data-character-change-notice=""
       className={cn(
         "pointer-events-none z-30 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold",
         layout === "desktop" ? "mx-3 mb-2 mt-1 shrink-0" : "min-w-0",
@@ -504,21 +506,22 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   ) : null;
 
   const shelfContent = layout !== "desktop" && assets ? (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex min-w-0 shrink-0 items-center gap-1 border-b border-line pr-2">
+    <div data-character-compact-shelf="" className="flex h-full min-h-0 flex-col">
+      <div data-character-library-bar="" className="flex min-w-0 shrink-0 items-center gap-1 border-b border-line pr-2">
         <button type="button" className={cn("min-h-11 shrink-0 px-3 text-start text-sm text-fg", STUDIO_FOCUS_RING)}
+          title={t("studio.character.library.title", "캐릭터 라이브러리")}
           aria-expanded={compactLibraryOpen} aria-controls={compactLibraryId} onClick={() => setCompactLibraryOpen(value => !value)}>
-          {t("studio.character.library.title", "캐릭터 라이브러리")}
+          {phoneShelf && <UserRound size={18} aria-hidden />}<span>{t("studio.character.library.title", "캐릭터 라이브러리")}</span>
         </button>
         {commitNoticeNode}
       </div>
-      <div id={compactLibraryId} className="min-h-0 flex-1 overflow-y-auto" hidden={!compactLibraryOpen}>
+      <div id={compactLibraryId} data-character-library-scroll="" className="min-h-0 flex-1 overflow-y-auto" hidden={!compactLibraryOpen}>
         {compactLibraryOpen && <CharacterShaperLibrary h={h} binding={binding} assets={assets} onCreate={() => openDrawer("generate")} />}
       </div>
-      {!compactLibraryOpen && <div className="min-h-0 flex-1">{presetShelf}</div>}
+      {!compactLibraryOpen && <div data-character-preset-content="" className="min-h-0 flex-1">{presetShelf}</div>}
     </div>
   ) : layout === "desktop" ? presetShelf : (<>
-    {commitNoticeNode}<div className="min-h-0 flex-1">{presetShelf}</div>
+    {commitNoticeNode}<div data-character-preset-content="" className="min-h-0 flex-1">{presetShelf}</div>
   </>);
 
   const inspector = (
@@ -655,15 +658,14 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
             header={<CharacterShaperSheetTabs tabs={mobileTabs} active={activeMobileTab} idBase={sheetTabsId} onSelect={selectMobileTab} />}
           >
             <div
-              id={`${sheetTabsId}-panel`}
-              data-character-sheet-panel="true"
+              id={`${sheetTabsId}-panel`} data-character-sheet-panel="true" data-character-phone-presets={phoneShelf || undefined}
               role="tabpanel"
               aria-labelledby={`${sheetTabsId}-${activeMobileTab}`}
               className="relative min-h-0 flex-1 overflow-hidden"
             >
               {activeMobileTab !== "view" ? <CharacterShaperSubslotTabs
                 activeSlot={ui.activeSlot} binding={binding}
-                onSelectSlot={(slot) => { binding.cancelPreview?.(); dispatch({ type: "select-slot", slot }); }}
+                onSelectSlot={phoneShelf ? selectSlot : (slot) => { binding.cancelPreview?.(); dispatch({ type: "select-slot", slot }); }}
               /> : null}
               {activeMobileTab === "shelf" ? shelfContent : activeMobileTab === "view" ? (
                 <div data-character-shaper-view-tools="true" className="relative min-h-0">

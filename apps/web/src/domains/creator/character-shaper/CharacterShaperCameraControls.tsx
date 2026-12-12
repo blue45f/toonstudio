@@ -43,7 +43,16 @@ function isCharacterShaperGazeMode(value: string): value is CharacterShaperGazeM
   return value === "cam" || value === "fix" || value === "light" || value === "world";
 }
 
+// 부위를 바꿔도 작업 중인 카메라는 고정하고, 해당 부위의 확대 버튼을 첫 칸에 둔다.
+const FACE_VIEWS = ["closeup", "threeQuarter", "front", "bust", "fullBody"] as const;
 const SLOT_CAMERA_PRESETS: Partial<Record<CharacterSlotKind, readonly string[]>> = {
+  "face-shape": FACE_VIEWS,
+  eyes: FACE_VIEWS,
+  irises: FACE_VIEWS,
+  nose: FACE_VIEWS,
+  mouth: FACE_VIEWS,
+  ears: FACE_VIEWS,
+  expression: FACE_VIEWS,
   hair: ["hairFront", "hairProfile", "hairBack", "bust", "fullBody"],
   "hand-pose": ["inspectLeftHand", "inspectRightHand", "threeQuarter", "bust", "fullBody"],
 };
