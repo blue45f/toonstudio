@@ -4,6 +4,39 @@ import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
+/** 도식·실습의 시각 검토용. 격리한 예시 화면의 지정 영역만 확인한다. */
+async function reviewSample(page, label, png) {
+  if (process.env.GITHUB_HEAD_REF !== "codex/ink-tide-studio" || process.env.GITHUB_ACTIONS !== "true") return;
+  if (!/^(?:(?:framing|study|guide|learn|review|export|page-map)-(?:1440|375)|offline-375-1)$/u.test(label)) return;
+  const url = new URL(page.url());
+  if (label.startsWith("offline-")) {
+    if (url.href !== "https://localhost/offline.html") return;
+  } else {
+    if (url.origin !== "http://127.0.0.1:5281") return;
+    if (!await page.evaluate(() => {
+      const guest = JSON.parse(localStorage.getItem("toonstudio-guest-session-v1") ?? "null");
+      return guest?.id === "guest_folio" && !document.querySelector("input[type=password], [data-account-id]");
+    })) return;
+  }
+  const image = await page.evaluate(async (encoded) => {
+    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 860 / bitmap.width, 1100 / bitmap.height);
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext("2d");
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return canvas.toDataURL("image/webp", .82);
+  }, png.toString("base64"));
+  if (image.length > 120000) return;
+  console.log(`::group::로컬 예시 화면 ${label}`);
+  for (let i = 0; i < image.length; i += 3072) console.log(`SAMPLE ${label} ${image.slice(i, i + 3072)}`);
+  console.log("::endgroup::");
+}
+
 /** 합성 방문자와 로컬 빌드에서만 실행한다. 외부 링크와 생성 도구는 작동시키지 않는다. */
 async function measure(page, section, output, label, controls) {
   await expect(section).toBeVisible({ timeout: 25000 });
@@ -45,7 +78,8 @@ async function measure(page, section, output, label, controls) {
     });
     return { width: innerWidth, height: innerHeight, viewport, overflow: Math.max(0, document.documentElement.scrollWidth - viewport), actions };
   }, controls);
-  await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
+  const shot = await section.screenshot({ scale: "css", path: `${output}/folio-${label}.png`, animations: "disabled" });
+  await reviewSample(page, label, shot);
   await writeFile(`${output}/folio-${label}.json`, JSON.stringify(report, null, 2));
   console.log(`UI ${label} ${JSON.stringify(report)}`);
   assert.equal(report.overflow, 0, label + " 가로 넘침");
@@ -378,7 +412,8 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await expect(map).toBeVisible();
       await expect(map.locator("figcaption b")).toHaveText(/\d+ × \d+ px/u);
       await expect(map.locator("button[aria-pressed=true]")).toHaveCount(1);
-      await map.screenshot({ scale: "css", path: `${output}/folio-page-map-${width}.png`, animations: "disabled" });
+      const diagram = await map.screenshot({ scale: "css", path: `${output}/folio-page-map-${width}.png`, animations: "disabled" });
+      await reviewSample(page, `page-map-${width}`, diagram);
     });
     await check(`정적 자원과 화면 예외 ${width}`, async () => assert.deepEqual(errors, []));
   } finally {
