@@ -4,12 +4,15 @@ import {
   COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORATION_STATUS,
   COLLABORATION_TYPES, collaborationBudget, safeCollaborationUrl,
 } from "../../../../../packages/core/src/collaboration";
+import { collaborationRoleBilingualLabel } from "../creator/public/production-labels";
 
 import type { CollaborationPost } from "../../../../../packages/core/src/collaboration";
 import type { ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
+
+import "./collaboration-workroom.css";
 
 export const collabInput = "mt-2 min-h-11 w-full rounded-xl border border-line-strong bg-canvas px-3 py-2.5 text-sm text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:opacity-50";
 const collabButtonBase = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
@@ -40,21 +43,95 @@ export function PortfolioLink({ url, children = "포트폴리오 보기" }: { ur
   const safe = safeCollaborationUrl(url);
   return safe ? <a href={safe} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent underline-offset-4 hover:underline">{children}<ArrowUpRight size={15} aria-hidden="true" /></a> : null;
 }
-export function CollaborationCard({ post, onSave, busy }: { post: CollaborationPost; onSave: () => void; busy: boolean }) {
-  const status = post.status === "open" && post.expired ? "closed" : post.status;
-  return <article className="flex h-full flex-col rounded-2xl border border-line bg-panel p-5 transition-colors hover:border-accent/50">
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex flex-wrap gap-2 text-xs font-semibold"><span className="rounded-full bg-accent/10 px-3 py-1.5 text-accent">{COLLABORATION_TYPES[post.type]}</span><span className="rounded-full bg-raised px-3 py-1.5 text-fg-2">{COLLABORATION_ROLES[post.role]}</span></div>
-      <button type="button" onClick={onSave} disabled={busy} aria-label={post.saved ? `${post.title} 저장 취소` : `${post.title} 저장`} aria-pressed={post.saved} className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-line text-accent hover:bg-raised disabled:opacity-50"><Bookmark size={18} fill={post.saved ? "currentColor" : "none"} aria-hidden="true" /></button>
-    </div>
-    <Link href={`/collaborate/${post.id}`} className="mt-3 inline-flex min-h-11 items-center text-lg font-bold leading-snug text-fg hover:text-accent"><h2>{post.title}</h2></Link>
-    <p className="mt-3 text-base font-bold text-accent">{collaborationBudget(post)}</p>
-    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-fg-2">{post.details.description}</p>
-    <div className="mt-4 flex flex-wrap gap-2 text-xs text-fg-2">{post.details.tools.slice(0, 4).map((tool) => <span key={tool} className="rounded-md bg-raised px-2 py-1">{tool}</span>)}<span className="rounded-md bg-raised px-2 py-1">{COLLABORATION_PAY[post.payType]}</span></div>
-    <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4 text-xs text-fg-3"><span className="inline-flex items-center gap-1"><MapPin size={13} aria-hidden="true" />{COLLABORATION_MODES[post.workMode]}{post.details.location ? ` · ${post.details.location}` : ""}</span><span className="inline-flex items-center gap-1"><CalendarDays size={13} aria-hidden="true" />{post.details.deadline || "상시 접수"}</span></div>
-    <div className="mt-auto flex items-center justify-between gap-3 pt-4 text-xs"><span className="text-fg-3">{post.author.name}</span><span className={status === "open" ? "font-semibold text-accent" : "text-fg-3"}>{post.hidden ? "운영자 비공개" : COLLABORATION_STATUS[status]}</span></div>
-  </article>;
+interface ListingProps {
+  readonly post: CollaborationPost;
+  readonly onSave: () => void;
+  readonly busy: boolean;
 }
+
+function SavePostButton({ post, busy, onSave }: ListingProps) {
+  const bt = useBilingual("CollaborationCard");
+  return (
+    <button
+      type="button"
+      onClick={onSave}
+      disabled={busy}
+      aria-label={post.saved
+        ? bt(`${post.title} 저장 취소`, `Unsave ${post.title}`)
+        : bt(`${post.title} 저장`, `Save ${post.title}`)}
+      aria-pressed={post.saved}
+      className="job-bookmark"
+    >
+      <Bookmark size={18} fill={post.saved ? "currentColor" : "none"} aria-hidden="true" />
+    </button>
+  );
+}
+
+function useListingLabels(post: CollaborationPost) {
+  const bt = useBilingual("CollaborationCard");
+  const status = post.status === "open" && post.expired ? "closed" : post.status;
+  const role = collaborationRoleBilingualLabel(post.role);
+  const pay = bt(COLLABORATION_PAY[post.payType], {
+    paid: "Paid", negotiable: "Negotiable", revenue_share: "Revenue share", volunteer: "Unpaid collaboration",
+  }[post.payType]);
+  const budget = collaborationBudget(post);
+  const same = budget === COLLABORATION_PAY[post.payType];
+  return {
+    status: post.hidden ? bt("운영자 비공개", "Hidden by moderator")
+      : bt(COLLABORATION_STATUS[status], { open: "Open", in_progress: "In progress", closed: "Closed" }[status]),
+    accepting: !post.hidden && status === "open",
+    role: role ? bt(COLLABORATION_ROLES[post.role], role.en) : COLLABORATION_ROLES[post.role],
+    mode: bt(COLLABORATION_MODES[post.workMode], { remote: "Remote", onsite: "On-site", hybrid: "Hybrid" }[post.workMode]),
+    type: bt(COLLABORATION_TYPES[post.type], { team: "Team", commission: "Commission", available: "Available" }[post.type]),
+    pay: same ? "" : pay,
+    budget: same ? pay : budget,
+    deadline: post.details.deadline || bt("상시 접수", "Rolling"),
+  };
+}
+
+export function CollaborationCard(props: ListingProps) {
+  const { post } = props;
+  const label = useListingLabels(post);
+  return (
+    <article className="job-listing">
+      <header>
+        <span className="job-status" data-open={label.accepting}>{label.status}</span>
+        <span>{label.type} · {label.role}</span>
+        <SavePostButton {...props} />
+      </header>
+      <h2><Link href={`/collaborate/${post.id}`}>{post.title}<ArrowUpRight size={16} aria-hidden="true" /></Link></h2>
+      <p className="job-budget">{label.budget}</p>
+      <p className="line-clamp-3">{post.details.description}</p>
+      <p className="job-requirements">
+        {[label.pay, ...post.details.tools.slice(0, 4)].filter(Boolean).join(" · ")}
+      </p>
+      <footer>
+        <span><MapPin size={14} aria-hidden="true" />{[label.mode, post.details.location].filter(Boolean).join(" · ")}</span>
+        <span><CalendarDays size={14} aria-hidden="true" />{label.deadline}</span>
+        <span>{post.author.name}</span>
+      </footer>
+    </article>
+  );
+}
+
+export function CollaborationRow(props: ListingProps) {
+  const { post } = props;
+  const label = useListingLabels(post);
+  return (
+    <tr>
+      <th scope="row">
+        <Link href={`/collaborate/${post.id}`}>{post.title}</Link>
+        <span>{post.author.name}</span>
+      </th>
+      <td><span className="job-status" data-open={label.accepting}>{label.status}</span>{label.deadline}</td>
+      <td><strong>{label.role}</strong>{label.type}</td>
+      <td><strong>{label.budget}</strong>{label.pay}</td>
+      <td><strong>{[label.mode, post.details.location].filter(Boolean).join(" · ")}</strong>{post.details.tools.join(" · ")}</td>
+      <td><SavePostButton {...props} /></td>
+    </tr>
+  );
+}
+
 export function CollaborationSafety() {
   const bt = useBilingual("domains.collaboration.CollaborationSafety");
   return <section className="rounded-2xl border border-line bg-panel p-5"><h2 className="font-bold text-fg">{bt("안전한 협업 약속", "Working together safely")}</h2><p className="mt-3 text-sm leading-7 text-fg-2">{bt("보수와 지급일, 회차·컷 수, 수정 횟수, 납품 형식, 저작권과 크레딧을 작업 전에 서면으로 합의하세요. 과도한 무상 테스트나 선입금을 요구하는 공고는 주의해 주세요.", "Agree in writing on pay and pay date, episodes and cuts, revisions, file format, copyright and credits before you start. Be careful with posts that ask for long unpaid tests or upfront payment.")}</p><p className="mt-3 text-xs leading-6 text-fg-3">{bt("게시판 이용은 무료예요. ToonStudio는 결제·에스크로·계약 체결을 중개하거나 거래 이행을 보증하지 않아요. 개인정보와 미공개 원고는 공개 본문에 넣지 마세요.", "The board is free. ToonStudio does not broker payments, escrow or contracts, and does not guarantee any deal. Keep personal details and unpublished pages out of public posts.")}</p></section>;

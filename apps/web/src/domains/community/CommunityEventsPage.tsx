@@ -1,13 +1,16 @@
 import { communityStatusText } from "./community-status-i18n";
-import { BadgeCheck, CalendarDays, Check, Copy, Link2, Megaphone, PenLine, ShieldCheck, Users } from "lucide-react";
+import { BadgeCheck, CalendarDays, Check, Clock3, Copy, Link2, MapPin, Megaphone, PenLine, ShieldCheck, Users } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
 import { FanCafePanel } from "./components/fan-cafe-panel";
 import { CommunityEventsBoard } from "./components/community-events-board";
 
+import "./community-workroom.css";
+
+import { copyText } from "@/shared/lib/copy-text";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -15,6 +18,8 @@ import { introItemProps } from "@/shared/components/page-intro/page-intro-utils"
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+
+const FIELD_ICONS = [CalendarDays, MapPin, Clock3, Link2] as const;
 
 type EventFormatId = "all" | "exhibition" | "meetup" | "online-ama";
 
@@ -137,10 +142,11 @@ export function CommunityEventsPage() {
   useDocumentTitle("이벤트 게시판 · 창작자와 팬이 만나는 일정");
   const t = useBilingual("domains.community.CommunityEventsPage");
   const userId = useApp((state) => state.userId);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
   const selectedFormat = parseEventFormat(searchParams.get("format"));
-  const [copiedTemplate, setCopiedTemplate] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copyResult, setCopyResult] = useState<{ kind: "template" | "link"; value: string; ok: boolean } | null>(null);
 
   const activePreset = EVENT_FORMAT_OPTIONS.find((opt) => opt.id === selectedFormat) ?? EVENT_FORMAT_OPTIONS[0];
   const composerHref = "#fan-cafe-composer";
@@ -148,43 +154,31 @@ export function CommunityEventsPage() {
   const writeLabel = userId ? t("행사 글 쓰기", "Write an event post") : t("로그인하고 행사 글 쓰기", "Sign in to write an event post");
   const composerLinkLabel = userId ? writeLabel : t("글쓰기 조건 보기", "See posting requirements");
 
+  const template = t(activePreset.templateKo, activePreset.templateEn);
+  const shareUrl = `${typeof window === "undefined" ? "" : window.location.origin}/community/events${selectedFormat === "all" ? "" : `?format=${selectedFormat}`}`;
+  const currentCopy = copyResult?.value === (copyResult?.kind === "template" ? template : shareUrl) ? copyResult : null;
+  const copiedTemplate = currentCopy?.ok && currentCopy.kind === "template";
+  const copiedLink = currentCopy?.ok && currentCopy.kind === "link";
+
   const handleSelectFormat = (nextFormat: EventFormatId) => {
-    setCopiedTemplate(false);
-    setCopiedLink(false);
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (nextFormat !== "all") next.set("format", nextFormat);
-        else next.delete("format");
-        return next;
-      },
-      { replace: true, preventScrollReset: true },
+    setCopyResult(null);
+    const next = new URLSearchParams(searchParams);
+    if (nextFormat === "all") next.delete("format");
+    else next.set("format", nextFormat);
+    navigate(
+      { pathname: location.pathname, search: next.toString(), hash: location.hash },
+      { replace: true, preventScrollReset: true, state: location.state },
     );
   };
 
-  const handleCopyEventTemplate = async () => {
-    const text = t(activePreset.templateKo, activePreset.templateEn);
-    try {
-      await navigator.clipboard?.writeText(text);
-    } catch {
-      // 클립보드 미지원 환경 무시
-    }
-    setCopiedTemplate(true);
-  };
-
-  const handleCopyBoardLink = async () => {
-    const qs = searchParams.toString();
-    const shareUrl = `${window.location.origin}/community/events${qs ? `?${qs}` : ""}`;
-    try {
-      await navigator.clipboard?.writeText(shareUrl);
-    } catch {
-      // 클립보드 미지원 환경 무시
-    }
-    setCopiedLink(true);
+  const copySelection = async (kind: "template" | "link") => {
+    const value = kind === "template" ? template : shareUrl;
+    const ok = await copyText(value);
+    setCopyResult({ kind, value, ok });
   };
 
   return (
-    <Container size="wide" className="relative py-6 sm:py-8 lg:py-10">
+    <Container size="wide" className="event-desk relative py-6 sm:py-8 lg:py-10">
       <header className="mb-4 border-b border-line pb-3">
         <h1 className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">{t("커뮤니티 이벤트 게시판", "Community events board")}</h1>
         <p className="mt-1 max-w-xl text-sm leading-6 text-fg-2 [word-break:keep-all]">
@@ -210,17 +204,17 @@ export function CommunityEventsPage() {
         </div>
       </header>
 
-      <section aria-labelledby="community-events-feed-title">
+      <section aria-labelledby="community-events-feed-title" className="event-posts">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="community-events-feed-title" className="text-lg font-semibold text-fg">{t("커뮤니티 행사 글", "Community event posts")}</h2>
             <p className="mt-1 text-xs text-fg-2">{t("글에 표시된 날짜는 게시일이에요.", "The date shown on a post is its publication date.")}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5" aria-live="polite">
             <button
               type="button"
               data-testid="community-events-copy-template-btn"
-              onClick={() => void handleCopyEventTemplate()}
+              onClick={() => void copySelection("template")}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
             >
               {copiedTemplate ? <Check size={13} className="text-good" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
@@ -229,7 +223,7 @@ export function CommunityEventsPage() {
             <button
               type="button"
               data-testid="community-events-copy-link-btn"
-              onClick={() => void handleCopyBoardLink()}
+              onClick={() => void copySelection("link")}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
             >
               {copiedLink ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
@@ -238,11 +232,12 @@ export function CommunityEventsPage() {
           </div>
         </div>
 
+        <p className="event-template-hint">{t("작성할 행사에 맞춰 양식을 고르세요. 아래 글 목록은 그대로예요.", "Pick a writing template. The posts below stay the same.")}</p>
         <div
           data-testid="community-events-template-bar"
           role="group"
           aria-label={t("행사 유형별 작성 양식 프리셋", "Event post format presets")}
-          className="mb-3 mt-2.5 flex flex-wrap items-center gap-1.5"
+          className="event-template-choices"
         >
           {EVENT_FORMAT_OPTIONS.map((item) => {
             const active = item.id === selectedFormat;
@@ -264,6 +259,27 @@ export function CommunityEventsPage() {
             );
           })}
         </div>
+        <details className="event-template" key={selectedFormat} open={selectedFormat !== "all"}>
+          <summary>{t("양식 미리보기", "Preview the template")}</summary>
+          <ol>
+            {template.split(" / ").map((field, index) => {
+              const Icon = FIELD_ICONS[index] ?? Link2;
+              return (
+                <li key={field}>
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{field}</span>
+                </li>
+              );
+            })}
+          </ol>
+          <p>{t("양식을 복사한 뒤 글쓰기에서 붙여 넣고, 주최자의 공식 안내를 확인해 채워 주세요.", "Copy the template into the post editor. Fill in details from the organizer’s official notice.")}</p>
+        </details>
+        {currentCopy && !currentCopy.ok && (
+          <label className="event-manual-copy">
+            <span role="status">{t("복사하지 못했어요. 아래 내용을 직접 복사하세요.", "Copy failed. Select and copy the text below.")}</span>
+            <textarea readOnly rows={currentCopy.kind === "template" ? 3 : 2} onFocus={(event) => event.currentTarget.select()} value={currentCopy.value} />
+          </label>
+        )}
 
         <FanCafePanel
           scope="pencafe"
