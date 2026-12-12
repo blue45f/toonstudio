@@ -6,12 +6,14 @@
  *
  * 프리셋의 정체성은 (mode, strength) 쌍이다. 새 영속 상태를 만들지 않으므로 브러시 라이브러리
  * 스냅샷(stabilizer, stabilizerMode)만으로 프리셋 선택이 그대로 저장·복원되고, 패널과 그리기
- * 경로는 같은 쌍을 보고 활성 프리셋을 도출한다. 속도 게이트가 있는 프리셋(speed-smooth)은
- * 그리기 경로가 resolveStudioStabilizerPresetOptions로 옵션을 만들 때만 게이트가 붙는다.
+ * 경로는 같은 쌍을 보고 활성 프리셋을 도출한다. 속도 게이트가 있는 프리셋(speed-smooth)과
+ * 느린·빠른 강도가 있는 프리셋(speed-range)은 그리기 경로가
+ * resolveStudioStabilizerPresetOptions로 옵션을 만들 때만 붙는다.
  *
  * 강도는 엔진 스케일(0..STABILIZER_MAX)로 환산해 둔다. 초안 amount 0..1 기준:
  * subtle 0.18→1.8, pulled-string 0.72→7.2, massive 0.9→9, weighted 0.6→6,
- * speed-smooth 0.55→5.5, fast-strokes 0.6→6(standard), steady-fast 0.75→7.5(standard), precision-ink 0.85→8.5.
+ * speed-smooth 0.55→5.5, fast-strokes 0.6→6(standard), steady-fast 0.75→7.5(standard),
+ * precision-ink 0.85→8.5, speed-range 0.45→4.5(standard, 실효 강도는 느릴 때 8·빠를 때 2).
  */
 
 import { STABILIZER_MAX } from "../studio-brush";
@@ -21,6 +23,7 @@ import {
   type StudioStabilizerSpeedGate,
   type StudioStrokeStabilizerOptions,
 } from "./studio-stroke-stabilizer";
+import type { StudioStabilizerSpeedSamples } from "./studio-stabilizer-speed-samples";
 
 export const STUDIO_STABILIZER_PRESET_IDS = [
   "subtle",
@@ -31,6 +34,7 @@ export const STUDIO_STABILIZER_PRESET_IDS = [
   "fast-strokes",
   "steady-fast",
   "precision-ink",
+  "speed-range",
 ] as const;
 
 export type StudioStabilizerPresetId = (typeof STUDIO_STABILIZER_PRESET_IDS)[number];
@@ -45,6 +49,8 @@ export interface StudioStabilizerPreset {
   readonly strength: number;
   /** 이 구간(CSS px/ms)에서만 보정을 적용한다. 없으면 상시 적용. */
   readonly speedGate?: StudioStabilizerSpeedGate;
+  /** 느린 획과 빠른 획의 실효 강도. 식별용 strength와 다를 수 있다. */
+  readonly speedSamples?: StudioStabilizerSpeedSamples;
 }
 
 function presetStrength(amount: number): number {
@@ -118,6 +124,16 @@ export const STUDIO_STABILIZER_PRESETS: readonly StudioStabilizerPreset[] = [
     mode: "precision",
     strength: presetStrength(0.85),
   },
+  {
+    // 공개 노트에 적힌 최소·최대 속도 보정 세기의 클린룸 근사. 식별 강도 4.5는 1단위 슬라이더와
+    // 겹치지 않고, 그릴 때의 실효 강도만 느릴 때 8·빠를 때 2로 잇는다.
+    id: "speed-range",
+    label: "느리면 세게",
+    description: "천천히 그릴 때는 보정 강도 8, 빠르게 그을 때는 강도 2를 쓰고 그 사이를 잇는다. 정수로 고른 강도는 속도에 따라 줄지 않는다.",
+    mode: "standard",
+    strength: presetStrength(0.45),
+    speedSamples: { slow: 8, fast: 2 },
+  },
 ];
 
 export function isStudioStabilizerPresetId(
@@ -154,6 +170,7 @@ export function resolveStudioStabilizerPresetOptions(
     strength: preset.strength,
     ...(coordinateScale !== undefined ? { coordinateScale } : {}),
     ...(preset.speedGate ? { speedGate: preset.speedGate } : {}),
+    ...(preset.speedSamples ? { speedSamples: preset.speedSamples } : {}),
   };
 }
 

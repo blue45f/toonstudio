@@ -8,6 +8,7 @@
  */
 
 import { STABILIZER_MAX } from "../studio-brush";
+import { normalizeStudioStabilizerSpeedSamples, stabilizerStrengthForSpeedSamples, type StudioStabilizerSpeedSamples } from "./studio-stabilizer-speed-samples";
 import {
   FIXED_RATE_STROKE_FILTER_TICK_MS,
   resolveFixedRateStrokeFilterParameters,
@@ -123,6 +124,8 @@ export interface StudioStrokeStabilizerOptions {
   coordinateScale?: number;
   /** 지정하면 실효 강도에 속도 게이트 계수(0..1)를 곱한다. 미지정 시 기존 동작과 동일하다. */
   speedGate?: StudioStabilizerSpeedGate;
+  /** 느린 획과 빠른 획의 보정 강도. 없으면 요청 강도만 쓴다. */
+  speedSamples?: StudioStabilizerSpeedSamples;
 }
 
 /**
@@ -207,14 +210,7 @@ const MIN_SAMPLE_MS = 1;
 const MAX_SAMPLE_MS = 64;
 const ADAPTIVE_SLOW_SPEED = 0.08;
 const ADAPTIVE_FAST_SPEED = 1.8;
-/**
- * Perceptual time-constant curve shared by non-causal brush families.
- *
- * The former `1 / (1 + strength * 1.4)` EMA reached a 241ms time constant (about 555ms to 90%) at
- * strength 10, while causal pen/marker used a different fixed-rate cascade. This compact linear
- * curve tracks the fixed-rate filter's quality-tuned response closely: approximately 13ms at
- * strength 1 and 56ms at strength 10.
- */
+/** Shared time-constant curve: about 13ms at strength 1 and 56ms at strength 10. */
 export const STUDIO_STABILIZER_MIN_TIME_CONSTANT_MS = 8;
 export const STUDIO_STABILIZER_TIME_CONSTANT_PER_STRENGTH_MS = 4.8;
 /** Maximum steady-state spatial trail allowed by adaptive mode, in CSS pixels. */
@@ -658,7 +654,7 @@ export function stabilizeStudioStrokeSample(
     velocityX: previous.velocityX,
     velocityY: previous.velocityY,
   };
-  const strength = clampStrength(options.strength);
+  const requestedStrength = clampStrength(options.strength);
   const mode = normalizeStudioStabilizerMode(options.mode);
   const {
     elapsedMs,
@@ -668,6 +664,10 @@ export function stabilizeStudioStrokeSample(
   } = sampleTiming(safePrevious, rawX, rawY, sample.timeStamp);
   const coordinateScale = safeCoordinateScale(options.coordinateScale);
   const speed = logicalSpeed * coordinateScale;
+  const speedSamples = normalizeStudioStabilizerSpeedSamples(options.speedSamples);
+  const strength = speedSamples
+    ? stabilizerStrengthForSpeedSamples(speedSamples, speed)
+    : requestedStrength;
 
   const gateFactor = studioStabilizerSpeedGateFactor(options.speedGate, speed);
   const gatedStrength = strength * gateFactor;

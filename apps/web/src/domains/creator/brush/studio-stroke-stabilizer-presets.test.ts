@@ -17,7 +17,7 @@ import {
 } from "./studio-stroke-stabilizer-presets";
 
 describe("studio stroke stabilizer presets", () => {
-  it("ships the eight purpose presets with checklist labels", () => {
+  it("ships the nine purpose presets with checklist labels", () => {
     expect(STUDIO_STABILIZER_PRESETS.map((preset) => preset.label)).toEqual([
       "은은하게",
       "긴 선화",
@@ -27,6 +27,7 @@ describe("studio stroke stabilizer presets", () => {
       "빠를 때만",
       "고정 + 빠를 때",
       "펜 정밀",
+      "느리면 세게",
     ]);
     expect(STUDIO_STABILIZER_PRESETS.map((preset) => preset.id)).toEqual([
       "subtle",
@@ -37,6 +38,7 @@ describe("studio stroke stabilizer presets", () => {
       "fast-strokes",
       "steady-fast",
       "precision-ink",
+      "speed-range",
     ]);
   });
 
@@ -92,6 +94,14 @@ describe("studio stroke stabilizer presets", () => {
     // 세기 슬라이더는 1 단위라 수동 설정(standard 7·8)은 고정 + 빠를 때 게이트를 받지 않는다.
     expect(findActiveStudioStabilizerPreset("standard", 7)).toBeNull();
     expect(findActiveStudioStabilizerPreset("standard", 8)).toBeNull();
+    expect(resolveStudioStabilizerPresetOptions(resolveStudioStabilizerPreset("speed-range"))).toEqual({
+      mode: "standard",
+      strength: 4.5,
+      speedSamples: { slow: 8, fast: 2 },
+    });
+    expect(findActiveStudioStabilizerPreset("standard", 4.5)?.id).toBe("speed-range");
+    expect(resolveStudioStabilizerOptionsForState("standard", 4).speedSamples).toBeUndefined();
+    expect(resolveStudioStabilizerOptionsForState("standard", 5).speedSamples).toBeUndefined();
   });
 
   it("steady-fast always keeps half its strength and grows toward full strength as the pen speeds up", () => {
