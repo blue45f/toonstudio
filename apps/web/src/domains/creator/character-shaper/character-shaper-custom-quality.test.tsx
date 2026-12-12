@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -600,12 +600,18 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
         );
       }
 
-      render(
+      const dialog = (activePoseId: string, previewEntryId: string | null = null) => (
         <CharacterShaperSessionSettingsProvider gazeAvailable>
           <GazeObserver />
-          <StudioCharacterShaperDialog h={host} binding={customBinding} />
-        </CharacterShaperSessionSettingsProvider>,
+          <StudioCharacterShaperDialog h={{ ...host, activePoseId }} binding={{ ...customBinding, previewEntryId }} />
+        </CharacterShaperSessionSettingsProvider>
       );
+      const view = render(dialog("manual-pose"));
+      // 수동 자세에서 hover한 호스트의 임시 포즈 ID가 시선을 덮지 않는다.
+      view.rerender(dialog("xp_wave_greeting", wavePose.id));
+      expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:0:0");
+      view.rerender(dialog("manual-pose"));
+      expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:0:0");
 
       // 1) 정밀 조절 플로팅 버튼: 열림/닫힘 모두 right-16으로 우측 줌 레일(right-2)과 분리 + min-h-11 유지
       const inspectorToggle = screen.getByRole("button", { name: "정밀 조절" });
@@ -629,6 +635,22 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
 
       const waveBtn = document.querySelector<HTMLButtonElement>('[data-character-performance-entry="pose:xp_wave_greeting"]')!;
       expect(waveBtn).toBeTruthy();
+      fireEvent.click(waveBtn);
+      expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:4:2");
+      fireEvent.click(waveBtn, { altKey: true });
+      expect(customBinding.commit).toHaveBeenLastCalledWith(wavePose, expect.objectContaining({ mirrorPose: true }));
+      expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:-4:2");
+      for (const notice of screen.getAllByTestId("character-shaper-change-feedback")) {
+        expect(notice.textContent).toContain("좌우 반전");
+        expect(notice.className).toContain("text-accent");
+      }
+      const gaze = vi.mocked(customBinding.commit).mock.lastCall?.[1]?.gazeEdit;
+      if (!gaze) throw new Error("포즈의 시선 이력 누락");
+      act(() => gaze.undo());
+      view.rerender(dialog("xp_phone_look"));
+      expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:4:2");
+      act(() => gaze.apply());
+      expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:-4:2");
       fireEvent.click(waveBtn);
       expect(screen.getByTestId("gaze-observer").textContent).toBe("cam:4:2");
     } finally {

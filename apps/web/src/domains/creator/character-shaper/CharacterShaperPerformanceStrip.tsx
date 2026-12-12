@@ -7,6 +7,7 @@
 import { Check } from "lucide-react";
 import { useContext, useId, useMemo, useRef, useState } from "react";
 
+import { commitCharacterPresetClick } from "./character-preset-click";
 import { CHARACTER_POSE_GROUPS } from "./character-shaper-catalog";
 import { CharacterPerformanceTile } from "./CharacterPerformanceTile";
 import { PerformanceGalleryModel, useCharacterPerformanceTile } from "./character-performance-gallery";
@@ -21,8 +22,8 @@ import { CHARACTER_HAND_SIDE_OPTIONS, isCharacterEntrySelected } from "./charact
 import type { CharacterPoseGroupId } from "./character-shaper-catalog";
 import type { CharacterPerformancePoseFilter, CharacterPerformanceTab } from "./character-shaper-performance";
 import type { CharacterHandSide, CharacterSlotEntry } from "./character-shaper-contract";
-import type { CharacterShaperBinding } from "./character-shaper-ui-contract";
-import type { KeyboardEvent } from "react";
+import type { CharacterShaperBinding, CharacterSlotCardProps } from "./character-shaper-ui-contract";
+import type { KeyboardEvent, MouseEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -50,7 +51,7 @@ function PerformanceStripItem({
   readonly selected: boolean;
   readonly disabled: boolean;
   readonly title: string;
-  readonly onSelect: () => void;
+  readonly onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const thumbRef = useRef<HTMLSpanElement>(null);
   const tile = useCharacterPerformanceTile(entry, handSide);
@@ -87,7 +88,7 @@ function PerformanceStripItem({
 
 export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
   readonly binding: CharacterShaperBinding;
-  readonly onCommitEntry: (entry: CharacterSlotEntry) => void;
+  readonly onCommitEntry: CharacterSlotCardProps["onCommit"];
 }) {
   const bt = useBilingual("CharacterShaperPerformanceStrip");
   const baseId = useId();
@@ -212,8 +213,8 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
               selected={selected}
               disabled={disabled}
               title={lockReason ?? availability.reason ?? entry.hint}
-              onSelect={() => {
-                if (!disabled) onCommitEntry(entry);
+              onSelect={(event) => {
+                if (!disabled) commitCharacterPresetClick(entry, event, onCommitEntry);
               }}
             />
           );

@@ -4,7 +4,7 @@ import { VRM } from "@pixiv/three-vrm";
 import { Euler, Quaternion } from "three";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
-import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove } from "../../character-shaper/character-shaper-apply-plan";
+import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove, planCharacterSlotSelection } from "../../character-shaper/character-shaper-apply-plan";
 import { findCharacterSlotEntry } from "../../character-shaper/character-shaper-catalog";
 import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
 import { projectCharacterRecipeV1 } from "../document/character-document-v2";
@@ -20,7 +20,7 @@ import { matchesCharacterShaperPatch } from "../../character-shaper/character-sh
 import { planCharacterPresetApplication } from "../../character-shaper/character-shaper-preset-plan";
 import { characterDocumentHair, characterDocumentCompatibilityView, characterDocumentRecipe, characterDocumentSnapshot, planCharacterDocumentSteps } from "../application/character-shaper-document-plan";
 
-import type { CharacterExpressionEdit, CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperPrecisionStep } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterExpressionEdit, CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperPrecisionStep, CharacterSlotCommitOptions } from "../../character-shaper/character-shaper-ui-contract";
 import type { CharacterApplyPlan, CharacterApplyStep, CharacterHostSnapshot, CharacterRecipe, CharacterSlotEntry } from "../../character-shaper/character-shaper-contract";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
 import type { CharacterDocumentV3 } from "../document/character-document-v3";
@@ -77,7 +77,7 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
   }, [authoring]);
   const planSteps = (current: CharacterDocumentV3, steps: readonly CharacterApplyStep[], colors: Partial<CharacterRecipe["colors"]> = {}, expression?: CharacterDocumentV3["expression"]) => {
     const poseStep = steps.findLast((step) => step.kind === "pose-preset");
-    let pose = poseStep ? resolveCharacterPosePresetDocument(h.vrm, poseStep.presetId, current.pose) : undefined;
+    let pose = poseStep ? resolveCharacterPosePresetDocument(h.vrm, poseStep.presetId, current.pose, poseStep.mirror) : undefined;
     if (h.vrm instanceof VRM) for (const step of steps) {
       if (step.kind !== "hand-pose") continue;
       const kind = STUDIO_VRM_HAND_POSE_TYPES.find((value) => value === step.poseType);
@@ -100,22 +100,16 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       handSide: runtime.handSide,
     };
   };
-  const planEntry = (entry: CharacterSlotEntry) => {
-    const current = context();
-    if (entry.slot === "accessory" && entry.apply.kind === "prop" && current.snapshot.propIds.includes(entry.apply.propId)) {
-      const removal = planCharacterSlotRemove(entry.slot, entry.id, current);
-      if (removal) return removal;
-    }
-    return planCharacterSlotApply(entry, runtime.profile, current);
-  };
-  const execute = (plan: CharacterApplyPlan, previewId?: string): CharacterShaperCommitResult => {
+  const planEntry = (entry: CharacterSlotEntry, options?: CharacterSlotCommitOptions) =>
+    planCharacterSlotSelection(entry, runtime.profile, context(), options);
+  const execute = (plan: CharacterApplyPlan, previewId?: string, gazeEdit?: CharacterAuthoringSessionEdit): CharacterShaperCommitResult => {
     if (busyReason) return { ok: false, plan, reason: busyReason };
     if (plan.availability.status === "unavailable") return { ok: false, plan, reason: plan.availability.reason };
     if (authoring.authority.getSnapshot().previewDocument) return { ok: false, plan, reason: "미리보기를 적용하거나 취소해 주세요." };
     try {
       const current = authoring.authority.getSnapshot().document;
-      const target = planSteps(current, plan.steps);
-      const receipt = dispatchTarget(target, plan.label, previewId);
+      const target = planSteps(current, plan.steps, plan.colors);
+      const receipt = dispatchTarget(target, plan.label, previewId, gazeEdit);
       return { ok: receipt.status === "applied" || receipt.status === "noop", plan, reason: receipt.status === "applied" || receipt.status === "noop" ? null : receipt.reason };
     } catch (error) { return { ok: false, plan, reason: error instanceof Error ? error.message : "캐릭터 명령을 계산하지 못했어요." }; }
   };
@@ -129,14 +123,19 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     ...runtime, recipe, snapshot, busyReason, compareActive, previewEntryId,
     baselineRecipe: characterDocumentRecipe(baseline.current?.owner === authoring.authority ? baseline.current.document : document, runtime.handSide),
     history: { canUndo: authoring.snapshot.canUndo, canRedo: authoring.snapshot.canRedo, length: authoring.snapshot.historyLength, recentLabels: authoring.snapshot.recentLabels },
-    plan: planEntry, commit: (entry) => execute(planEntry(entry)),
+    plan: planEntry, commit: (entry, options) => execute(planEntry(entry, options), undefined, options?.gazeEdit),
     preview: (entry) => execute(planEntry(entry), `shaper.preview/${entry.id}`), cancelPreview,
-    commitPreview: (entry) => {
+    commitPreview: (entry, options) => {
       const current = authoring.authority.getSnapshot();
-      const plan = planEntry(entry);
-      if (!current.previewDocument) return execute(plan);
+      const plan = planEntry(entry, options);
+      if (!current.previewDocument) return execute(plan, undefined, options?.gazeEdit);
       if (busyReason || current.previewCommandId !== `shaper.preview/${entry.id}`) return { ok: false, plan, reason: busyReason ?? "다른 미리보기가 열려 있어요." };
-      const receipt = authoring.commitPreview();
+      if (options?.mirrorPose || options?.preserveColor) {
+        // 후보는 일반 클릭의 결과다. 확정 문서에서 계산한 수정키 적용 결과만 기록한다.
+        cancelPreview();
+        return execute(plan, undefined, options.gazeEdit);
+      }
+      const receipt = authoring.authority.commitPreview(undefined, options?.gazeEdit);
       return { ok: receipt?.status === "applied" || receipt?.status === "noop", plan, reason: receipt?.reason ?? null };
     },
     clear: (slot) => { const plan = planCharacterSlotClear(slot, context()); return plan ? execute(plan) : null; },

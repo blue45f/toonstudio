@@ -1,4 +1,5 @@
 import { createStudioVrmPoseEvaluationRig } from "../../vrm/studio-vrm-pose-evaluation-rig";
+import { mirrorStudioVrmPoseBones } from "../../vrm/studio-vrm-pose-editing";
 import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
 import { applyPoseToVrm } from "../../vrm/studio-vrm-poser-utils";
 import { captureCharacterPoseRuntimeV3, characterPoseFingerBones } from "../pose-v3/character-pose-runtime-adapter";
@@ -16,11 +17,14 @@ export function resolveCharacterPosePresetDocument(
   source: VRM | null | undefined,
   presetId: string,
   previous: CharacterPoseDocumentV3,
+  mirror = false,
 ): CharacterPoseDocumentV3 {
   const preset = findPoseById(presetId);
   if (!preset) throw new Error("포즈 프리셋을 찾을 수 없어요.");
   const isolated = createCharacterPoseEvaluationVrm(source, previous);
-  if (!applyPoseToVrm(isolated, preset.bones, preset.yOffset ?? 0)) {
+  // 방향 목표와 Euler 회전을 함께 뒤집은 뒤 현재 체형의 격리 뼈대에서 한 번만 푼다.
+  const bones = mirror ? mirrorStudioVrmPoseBones(preset.bones, "all") : preset.bones;
+  if (!applyPoseToVrm(isolated, bones, preset.yOffset ?? 0)) {
     throw new Error("현재 VRM 뼈대에서 포즈를 계산하지 못했어요.");
   }
   const captured = captureCharacterPoseRuntimeV3({

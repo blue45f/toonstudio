@@ -3,7 +3,7 @@ import { mergeAvatarForgeHair } from "../../vrm/studio-vrm-hair-sections";
 import { Euler, Quaternion } from "three";
 
 import { selectedHandEntry } from "../../character-shaper/character-hand-selection";
-import { planCharacterSlotApply } from "../../character-shaper/character-shaper-apply-plan";
+import { characterHairSectionTints, planCharacterSlotApply } from "../../character-shaper/character-shaper-apply-plan";
 import { CHARACTER_SLOT_CATALOG } from "../../character-shaper/character-shaper-catalog";
 import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
 import { projectCharacterShaperDocument } from "../../character-shaper/character-shaper-document-projection";
@@ -129,7 +129,7 @@ export function characterDocumentSnapshot(document: CharacterDocumentV3, profile
     if (slot && item && color) wardrobe[slot] = { ...item, color };
   }
   return { ...snapshot, wardrobe, hairStyle: hair.style, hairBangStyle: hair.bangStyle, hairReplaceOriginal: hair.replaceOriginal,
-    hairBaseColor: hair.baseColor, hairTipColor: hair.tipColor, irisColor: colors.iris ?? null,
+    hairBaseColor: hair.baseColor, hairTipColor: hair.tipColor, hairSectionTints: characterHairSectionTints(hair), irisColor: colors.iris ?? null,
     ...(document.look.eyeHighlight ? { eyeHighlight: document.look.eyeHighlight } : {}),
     activePoseId: document.pose.source === "preset" ? document.pose.poseId : null,
     expressionWeights: document.expression.weights, activeExpressionId: document.expression.activeEntryId,
@@ -216,6 +216,7 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
       if (options.pose.poseId !== step.presetId) throw new Error("계산한 포즈와 선택한 프리셋이 달라요.");
       continue;
     }
+    if (step.mirror) throw new Error("좌우 반전 포즈는 현재 VRM 뼈대에서 계산한 결과가 필요해요.");
     if (Object.values(preset.bones).some((bone) => bone?.direction)) {
       throw new Error("방향을 사용하는 포즈는 현재 VRM 뼈대에서 계산한 결과가 필요해요.");
     }

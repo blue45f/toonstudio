@@ -197,14 +197,15 @@ function CharacterShaperShelfContent({
     activeAuditionRef.current = null;
     cancelAuditionPreview?.();
   }, [cancelAuditionPreview, slot]);
-  const commitEntry = (entry: CharacterSlotEntry) => {
+  const commitEntry: CharacterSlotCardProps["onCommit"] = (entry, modifiers) => {
     if (lockReason || binding.evaluate(entry).status === "unavailable") return;
     clearAuditionTimer();
     activeAuditionRef.current = null;
     if (binding.previewEntryId != null && binding.previewEntryId !== entry.id) {
       binding.cancelPreview?.();
     }
-    onCommitEntry(entry);
+    if (modifiers) onCommitEntry(entry, modifiers);
+    else onCommitEntry(entry);
   };
   const presentAvailability = (entry: CharacterSlotEntry): CharacterSlotAvailability => {
     const actual = availability.get(entry.id) ?? binding.evaluate(entry);
@@ -435,7 +436,9 @@ function CharacterShaperShelfContent({
             data-testid="shaper-shelf-modifier-hint"
             className="mt-1.5 text-xs text-fg-3"
           >
-            프리셋 카드 단축 조작 · Ctrl+클릭: 현재 색상 유지 · Alt+클릭: 포즈 좌우 반전
+            {bt("Ctrl+클릭: 현재 색상 유지 (Mac은 ⌘) · 헤어 스타일, 눈동자 크기, 착용 의상 교체", "Ctrl+click (⌘ on Mac) keeps the current color when changing hair style, iris size or clothing.")}
+            <br />
+            {bt("Alt+클릭: 포즈 좌우 반전", "Alt+click mirrors a pose.")}
           </p>
         </div>
         {tags.length > 0 ? (

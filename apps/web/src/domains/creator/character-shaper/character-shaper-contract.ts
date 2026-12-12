@@ -393,6 +393,7 @@ export interface CharacterHostSnapshot {
   readonly hairReplaceOriginal: boolean;
   readonly hairBaseColor: string;
   readonly hairTipColor: string;
+  readonly hairSectionTints?: Readonly<Pick<AvatarForgeHairParams, "frontTint" | "sideTint" | "backTint">>;
   readonly proportionPresetId: string | null;
   readonly bodyPresetId: AvatarForgeBodyPresetId | null;
   readonly wardrobe: Readonly<Partial<Record<WardrobeSlot, { readonly itemId: string; readonly color: string }>>>;
@@ -414,6 +415,11 @@ export interface CharacterHostSnapshot {
 /* Apply plan — pure description of the host calls one commit performs        */
 /* -------------------------------------------------------------------------- */
 
+export interface CharacterPresetModifiers {
+  readonly preserveColor?: boolean;
+  readonly mirrorPose?: boolean;
+}
+
 export type CharacterApplyStep =
   | { readonly kind: "forge-face"; readonly face: Partial<AvatarForgeFaceParams> }
   | { readonly kind: "semantic-morph"; readonly morphs: CharacterSemanticMorphBundle }
@@ -429,7 +435,7 @@ export type CharacterApplyStep =
   | { readonly kind: "prop-add"; readonly propId: string; readonly color?: string }
   | { readonly kind: "prop-remove"; readonly propId: string }
   | { readonly kind: "expression-preset"; readonly presetId: string }
-  | { readonly kind: "pose-preset"; readonly presetId: string }
+  | { readonly kind: "pose-preset"; readonly presetId: string; readonly mirror?: boolean }
   | { readonly kind: "hand-pose"; readonly poseType: CharacterHandPoseType; readonly side: CharacterHandSide };
 
 export interface CharacterApplyPlan {
@@ -438,6 +444,8 @@ export interface CharacterApplyPlan {
   /** Human label for the undo entry, e.g. "눈: 순정 반짝눈". */
   readonly label: string;
   readonly steps: readonly CharacterApplyStep[];
+  /** 기본색을 덮을 팔레트만 기록한다. 모양과 색이 같은 실행 취소 단계에 속한다. */
+  readonly colors?: Partial<CharacterRecipeColors>;
   /** Availability at planning time; `unavailable` plans carry zero steps. */
   readonly availability: CharacterSlotAvailability;
 }

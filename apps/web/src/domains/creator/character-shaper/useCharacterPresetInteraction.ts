@@ -1,5 +1,7 @@
 import { useRef } from "react";
 
+import { commitCharacterPresetClick } from "./character-preset-click";
+
 import type { CharacterSlotCardProps } from "./character-shaper-ui-contract";
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
@@ -23,7 +25,7 @@ export function useCharacterPresetInteraction({
       suppressFocusPreviewRef.current = false;
       // 키보드와 보조 기술의 합성 click(detail=0)은 앞선 터치 취소와 독립적이다.
       if (unavailable || (contactRef.current?.cancelled && event.detail !== 0)) return;
-      onCommit(entry);
+      commitCharacterPresetClick(entry, event, onCommit);
     },
     onPointerEnter: (event: PointerEvent<HTMLButtonElement>) => {
       if (isContact(event)) { suppressFocusPreviewRef.current = true; return; }

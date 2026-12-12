@@ -63,6 +63,24 @@ beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); localStorage.clear(); translations.clear(); });
 
 describe("CharacterShaperShelf discovery integration", () => {
+  it.each(["grid", "featured"] as const)("%s에서 미리보기 예약을 취소하고 클릭 순간의 수정키를 보낸다", (kind) => {
+    const preview = vi.fn();
+    const p = props({ binding: binding({ preview, recipe: { ...recipe, slots: { ...recipe.slots, accessory: [] } } }) });
+    render(<CharacterShaperShelf {...p} />);
+    const attribute = kind === "grid" ? "data-character-slot-card" : "data-character-shaper-featured";
+    const card = document.querySelector<HTMLButtonElement>(`[${attribute}="accessory:glasses"]`);
+    if (!card) throw new Error("프리셋 버튼이 없습니다.");
+    fireEvent.pointerEnter(card, { pointerType: "mouse" });
+    fireEvent.click(card, { ctrlKey: true });
+    fireEvent.click(card, { metaKey: true });
+    fireEvent.click(card, { altKey: true });
+    advance(180);
+    expect(preview).not.toHaveBeenCalled();
+    expect(p.onCommitEntry).toHaveBeenNthCalledWith(1, entries[0], { preserveColor: true, mirrorPose: false });
+    expect(p.onCommitEntry).toHaveBeenNthCalledWith(2, entries[0], { preserveColor: true, mirrorPose: false });
+    expect(p.onCommitEntry).toHaveBeenNthCalledWith(3, entries[0], { preserveColor: false, mirrorPose: true });
+  });
+
   it("모바일에서는 필터를 접고 카드를 먼저 보여주며 데스크톱 기본 계약을 보존한다", () => {
     const p = props(); const view = render(<CharacterShaperShelf {...p} compact />);
     const toggle = screen.getByRole("button", { name: "필터" });

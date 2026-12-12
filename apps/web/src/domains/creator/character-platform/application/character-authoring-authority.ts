@@ -724,7 +724,7 @@ export class CharacterAuthoringAuthority {
     return true;
   }
 
-  commitPreview(committedAt = new Date().toISOString()): CharacterAuthoringReceipt | null {
+  commitPreview(committedAt = new Date().toISOString(), sessionEdit?: CharacterAuthoringSessionEdit): CharacterAuthoringReceipt | null {
     const preview = this.#preview;
     if (!preview) return null;
     this.#preview = null;
@@ -739,7 +739,7 @@ export class CharacterAuthoringAuthority {
       this.#emit();
       return stale;
     }
-    const result = this.dispatch({ ...preview.command, committedAt });
+    const result = this.dispatch({ ...preview.command, committedAt }, sessionEdit);
     if (result.status !== "applied") this.#emit();
     return result;
   }

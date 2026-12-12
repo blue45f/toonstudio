@@ -79,6 +79,76 @@ async function ready(hook: { readonly result: { readonly current: ReturnType<typ
 }
 
 describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
+  it("헤어 교체 미리보기에서 사라진 염색을 원고에서 가져오고 이전 커트는 복사하지 않는다", async () => {
+    const hook = renderHook(() => useFixture());
+    await ready(hook);
+    const current = () => hook.result.current;
+    const next = listCharacterSlotEntries("hair").find(item => item.id === "hair:long");
+    if (!next) throw new Error("헤어 카드 누락");
+    const palette = { baseColor: "#432156", tipColor: "#985677", frontTint: "#772233", sideTint: "#334499", backTint: "#334411" };
+    act(() => current().binding.commitHairParams({ style: "bob", replaceOriginal: true, sidePart: "side-hime", ...palette }, "부위 염색"));
+    await ready(hook);
+    const before = current().binding.history.length;
+    act(() => { expect(current().binding.preview?.(next).ok).toBe(true); });
+    await ready(hook);
+    expect(current().h.avatarForgeState.hair.frontTint).toBeUndefined();
+    act(() => { expect(current().binding.commitPreview?.(next, { preserveColor: true }).ok).toBe(true); });
+    await ready(hook);
+    expect(current().binding.history.length).toBe(before + 1);
+    expect(current().h.avatarForgeState.hair).toMatchObject({ style: "long", ...palette });
+    expect(current().h.avatarForgeState.hair.sidePart).toBeUndefined();
+    act(() => current().binding.undo());
+    await ready(hook);
+    expect(current().h.avatarForgeState.hair).toMatchObject({ style: "bob", sidePart: "side-hime", ...palette });
+  });
+
+  it("미리보기 기본색 대신 원래 입은 상의 색으로 겉옷을 바꾸고 한 단계로 되돌린다", async () => {
+    const hook = renderHook(() => useFixture());
+    await ready(hook);
+    const current = () => hook.result.current;
+    const top = listCharacterSlotEntries("top").find(item => item.id === "top:tshirt");
+    const outer = listCharacterSlotEntries("top").find(item => item.id === "top:hoodie");
+    if (!top || !outer) throw new Error("옷 카드 누락");
+    act(() => { expect(current().binding.commit(top).ok).toBe(true); });
+    await ready(hook);
+    act(() => current().binding.commitColor("top", "#345678"));
+    await ready(hook);
+    const before = current().binding.history.length;
+    act(() => { expect(current().binding.preview?.(outer).ok).toBe(true); });
+    await ready(hook);
+    expect(current().h.wardrobeState.outer?.color).toBe("#374151");
+    expect(current().binding.history.length).toBe(before);
+    act(() => { expect(current().binding.commitPreview?.(outer, { preserveColor: true }).ok).toBe(true); });
+    await ready(hook);
+    expect(current().binding.previewEntryId).toBeNull();
+    expect(current().binding.history.length).toBe(before + 1);
+    expect(current().h.wardrobeState.outer).toMatchObject({ itemId: "hoodie", color: "#345678" });
+    expect(current().workbench.authoring.snapshot.document.look.colors.top).toBe("#345678");
+    act(() => current().binding.undo());
+    await ready(hook);
+    expect(current().h.wardrobeState.top).toMatchObject({ itemId: "tshirt", color: "#345678" });
+    act(() => current().binding.redo());
+    await ready(hook);
+    expect(current().h.wardrobeState.outer).toMatchObject({ itemId: "hoodie", color: "#345678" });
+  });
+
+  it("색이 없는 부위에 수정키로 적용하려고 하면 미리보기만 취소한다", async () => {
+    const hook = renderHook(() => useFixture());
+    await ready(hook);
+    const current = () => hook.result.current;
+    const shoes = listCharacterSlotEntries("shoes").find(item => item.id === "shoes:sneakers");
+    if (!shoes) throw new Error("신발 카드 누락");
+    const before = current().workbench.authoring.snapshot.document;
+    act(() => { expect(current().binding.preview?.(shoes).ok).toBe(true); });
+    await ready(hook);
+    act(() => { expect(current().binding.commitPreview?.(shoes, { preserveColor: true })).toMatchObject({ ok: false, reason: expect.any(String) }); });
+    await ready(hook);
+    expect(current().binding.previewEntryId).toBeNull();
+    expect(current().workbench.authoring.snapshot.document).toEqual(before);
+    expect(current().binding.history.length).toBe(0);
+    expect(current().h.wardrobeState.shoes).toBeUndefined();
+  });
+
   it("얼굴과 헤어 드래그를 프레임당 한 번만 모델에 표시하고 놓기·취소·문서 전환을 분리한다", async () => {
     let current: ReturnType<typeof useFixture>;
     function Inspector({ modelId }: { modelId: string }) {

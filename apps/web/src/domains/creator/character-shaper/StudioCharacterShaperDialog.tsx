@@ -13,6 +13,7 @@ import { memo, useEffect, useId, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useModalBackgroundInert } from "@/shared/lib/use-modal-background-inert";
+
 import { STUDIO_FOCUS_RING, StudioEmptyState } from "../studio-panel-ui";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 import { StudioVrmPoserViewport } from "../vrm/StudioVrmPoserViewport";
@@ -25,6 +26,7 @@ import { CharacterCreationDrawer } from "./CharacterCreationDrawer";
 import { CharacterShaperLibrary } from "./CharacterShaperLibrary";
 import { CharacterShaperCategoryRail, CharacterShaperSubslotTabs } from "./CharacterShaperCategoryRail";
 import { CharacterShaperPerformanceStrip } from "./CharacterShaperPerformanceStrip";
+
 import {
   CHARACTER_SHAPER_DESKTOP_QUERY,
   CHARACTER_SHAPER_TABLET_QUERY,
@@ -35,6 +37,7 @@ import {
   pushCharacterShaperKeyLayer,
   reduceCharacterShaperUiState,
 } from "./character-shaper-ui-model";
+import { commitCharacterPresetSelection } from "./character-preset-commit";
 import { resolveCharacterShaperGazeForPosePreset } from "./character-shaper-camera-runtime";
 import { useCharacterShaperOutputSettings, useCharacterShaperSessionSettings } from "./character-shaper-session-settings";
 import { CharacterShaperAxisGizmo } from "./CharacterShaperAxisGizmo";
@@ -57,7 +60,7 @@ import { CharacterShaperSlotRail } from "./CharacterShaperSlotRail";
 import { CharacterShaperSummaryBar } from "./CharacterShaperSummaryBar";
 import { CharacterShaperViewportHud } from "./CharacterShaperViewportHud";
 
-import type { CharacterSlotEntry, CharacterSlotKind } from "./character-shaper-contract";
+import type { CharacterPresetModifiers, CharacterSlotEntry, CharacterSlotKind } from "./character-shaper-contract";
 import type { CharacterShaperDrawerMode, StudioCharacterShaperDialogProps } from "./character-shaper-ui-contract";
 import type { CharacterShaperLayout } from "./character-shaper-ui-model";
 import type { LoadStatus } from "../vrm/StudioVrmPoserTypes";
@@ -125,7 +128,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     { id: "inspector", label: "정밀 조절" },
     ...(touchLandscape ? [{ id: "view" as const, label: t("studio.character.workspace.view", "보기") }] : []),
   ];
-  const [commitNotice, setCommitNotice] = useState<string | null>(null);
+  const [commitNotice, setCommitNotice] = useState<{ ok: boolean; text: string } | null>(null);
   // 터치 배치의 첫 사용 조작 안내. 데스크톱은 툴팁과 뷰포트 힌트가 같은 역할을 한다.
   // 짧은 가로 화면은 뷰포트가 낮아 자동으로 띄우지 않고, 보기 탭의 안내 버튼으로 연다.
   const gestureGuide = useCharacterShaperGestureGuide(layout === "mobile" && !touchLandscape);
@@ -261,7 +264,8 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     }
   };
 
-  const activePoseId = binding.snapshot.activePoseId ?? (typeof h.activePoseId === "string" && h.activePoseId.length > 0 ? h.activePoseId : null);
+  // 호스트에는 hover 후보가 먼저 표시된다. 확정 포즈가 없는 경우에도 후보의 시선을 가져오지 않는다.
+  const activePoseId = binding.snapshot.activePoseId;
 
   useEffect(() => {
     if (!activePoseId || activePoseId === lastAppliedGazePoseIdRef.current) return;
@@ -273,23 +277,16 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     }
   }, [activePoseId, setGazeMode, setGazeOffset]);
 
-  const commitEntry = (entry: CharacterSlotEntry) => {
-    const result = binding.previewEntryId === entry.id && binding.commitPreview
-      ? binding.commitPreview(entry)
-      : binding.commit(entry);
+  const commitEntry = (entry: CharacterSlotEntry, modifiers?: CharacterPresetModifiers) => {
+    const result = commitCharacterPresetSelection(binding, entry, modifiers, sessionSettings, activePoseId, lastAppliedGazePoseIdRef);
     if (!result.ok) {
-      setCommitNotice(result.reason ?? t("studio.r3c04Status.shaper.dialog.commitUnavailable", "지금은 적용할 수 없어요."));
+      setCommitNotice({ ok: false, text: result.reason ?? t("studio.r3c04Status.shaper.dialog.commitUnavailable", "지금은 적용할 수 없어요.") });
       return;
     }
-    setCommitNotice(`${entry.label} 적용됨`);
-    if (entry.apply.kind === "pose") {
-      lastAppliedGazePoseIdRef.current = entry.apply.presetId;
-      const resolvedGaze = resolveCharacterShaperGazeForPosePreset(entry.apply.presetId);
-      if (resolvedGaze && setGazeMode && setGazeOffset) {
-        setGazeMode(resolvedGaze.gazeMode);
-        setGazeOffset(resolvedGaze.gazeOffset);
-      }
-    }
+    const detail = modifiers?.mirrorPose && entry.apply.kind === "pose" ? bt(" · 좌우 반전", " · Mirrored")
+      : modifiers?.preserveColor ? bt(" · 색상 유지", " · Color kept") : "";
+    const label = entry.labelEn ? bt(entry.label, entry.labelEn) : entry.label;
+    setCommitNotice({ ok: true, text: `${label} ${bt("적용됨", "applied")}${detail}` });
   };
 
   const setQuery = (query: string) => dispatch({ type: "set-query", query });
@@ -489,13 +486,13 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   );
 
   const latestHistoryLabel = binding.history.recentLabels[0] ?? null;
-  const visibleFeedback = commitNotice ?? (latestHistoryLabel ? `최근 변경: ${latestHistoryLabel}` : null);
+  const visibleFeedback = commitNotice?.text ?? (latestHistoryLabel ? `최근 변경: ${latestHistoryLabel}` : null);
   const commitNoticeNode = visibleFeedback !== null ? (
     <p role="status" title={visibleFeedback} data-testid="character-shaper-change-feedback" data-character-change-notice={commitNotice ? "now" : "recent"}
       className={cn(
         "pointer-events-none z-30 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold",
         layout === "desktop" ? "mx-3 mb-2 mt-1 shrink-0" : "min-w-0",
-        commitNotice !== null && !commitNotice.endsWith("적용됨")
+        commitNotice?.ok === false
           ? "border-warn/45 bg-panel/95 text-warn"
           : "border-accent/40 bg-panel/95 text-accent",
       )}

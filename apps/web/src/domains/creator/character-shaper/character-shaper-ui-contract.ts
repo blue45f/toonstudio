@@ -17,6 +17,7 @@ import type {
   CharacterCapabilityProfile,
   CharacterHandSide,
   CharacterHostSnapshot,
+  CharacterPresetModifiers,
   CharacterRecipe,
   CharacterSlotAvailability,
   CharacterSlotCatalog,
@@ -40,6 +41,11 @@ export interface CharacterShaperHistoryState {
   /** Labels of the last few committed steps, newest first (for the summary bar tooltip). */
   readonly recentLabels: readonly string[];
   readonly length: number;
+}
+
+export interface CharacterSlotCommitOptions extends CharacterPresetModifiers {
+  /** 포즈와 같은 단계에서 되돌릴 작업실 시선. 원고에는 따로 기록하지 않는다. */
+  readonly gazeEdit?: CharacterAuthoringSessionEdit;
 }
 
 export interface CharacterShaperCommitResult {
@@ -119,13 +125,13 @@ export interface CharacterShaperBinding {
   evaluate(entry: CharacterSlotEntry): CharacterSlotAvailability;
   /** Build the plan without executing it (used for tooltips / inspector explanations). */
   plan(entry: CharacterSlotEntry): CharacterApplyPlan;
-  commit(entry: CharacterSlotEntry): CharacterShaperCommitResult;
+  commit(entry: CharacterSlotEntry, options?: CharacterSlotCommitOptions): CharacterShaperCommitResult;
   /** Apply one candidate without taking history, autosave, or document authority. */
   preview?(entry: CharacterSlotEntry): CharacterShaperCommitResult;
   /** Restore the exact host snapshot captured before the current preview. */
   cancelPreview?(): void;
   /** Promote the matching preview to one committed history transaction. */
-  commitPreview?(entry: CharacterSlotEntry): CharacterShaperCommitResult;
+  commitPreview?(entry: CharacterSlotEntry, options?: CharacterSlotCommitOptions): CharacterShaperCommitResult;
   /**
    * Apply a complete supported preset atomically; an unsupported field rejects the whole edit.
    * `options.ink` 가 있으면 펜선 변경도 같은 기록 단계로 적용한다(G12).
@@ -266,7 +272,7 @@ export interface CharacterShaperShelfProps {
   readonly onQueryChange: (query: string) => void;
   readonly onTagChange: (tag: string | null) => void;
   readonly onHoverEntry: (entryId: string | null) => void;
-  readonly onCommitEntry: (entry: CharacterSlotEntry) => void;
+  readonly onCommitEntry: CharacterSlotCardProps["onCommit"];
 }
 
 export interface CharacterSlotCardProps {
@@ -277,7 +283,7 @@ export interface CharacterSlotCardProps {
   readonly selected: boolean;
   readonly previewed?: boolean;
   readonly tabIndex: 0 | -1;
-  readonly onCommit: (entry: CharacterSlotEntry) => void;
+  readonly onCommit: (entry: CharacterSlotEntry, modifiers?: CharacterPresetModifiers) => void;
   readonly onHover: (entryId: string | null) => void;
   readonly onFocus: (entryId: string) => void;
   readonly onPreviewStart?: (entry: CharacterSlotEntry) => void;
