@@ -20,6 +20,11 @@
 ## 캐릭터의 연기 고르기
 
 - 세로 화면에서는 얼굴·헤어·의상·포즈 아래에 후보를 세 개씩 배치한다. 검색 아이콘을 누르면 입력란이 넓어진다. 손 포즈는 카드 위에서 왼손·오른손·양손을 고른다. 의상 목록에서는 체형에 따라 겹침이 생길 수 있는 옷을 ‘실험 의상 표시’로 따로 열어 본다.
+- 헤어에서 정면·측면·후면을 바꾸면 카드도 같은 방향을 보여 준다. 옆모습은 82°에서 촬영했다. 기본 모델 16명은 원래 머리와 머리 없는 모습을 포함해 15종을 비교한다. 사용자가 불러온 모델, 염색과 형태를 바꾼 헤어, 사진을 읽지 못한 카드는 화면에 보이는 항목부터 현재 두상에 맞춰 그리거나 도해로 표시한다.
+- 포즈를 열면 첫 아홉 칸에 일상·감정·앉기·액션·리액션을 섞어서 보여 준다. ‘모든 포즈’에서 동작 종류를 고른 뒤 이름이나 초성으로 좁힌다. 세로 휴대전화에서는 ‘필터’를 열어 동작 종류를 고른다. 검색 순서와 즐겨찾기는 유지한다.
+- 정밀 조절의 ‘포즈 다듬기’에서 강도를 0%로 내리면 편하게 선 자세, 100%로 올리면 고른 자세가 된다. 조절 중에는 고정한 관절을 유지한다. ‘내 포즈’에서 ‘현재 포즈 저장’을 누르고 이름을 입력해 이 기기에 저장한다. Esc를 누르면 이름 입력만 취소한다. 다른 캐릭터로 바꾸고 저장한 이름을 찾아 왼손만 적용하면 오른손과 몸통은 바뀌지 않는다.
+- 전신·상체·하체·왼손·오른손·시선과 턱을 따로 가져올 수 있다. 전신을 가져올 때는 현재 표정을 유지할지 고른다. 기본 편집에서 기록할 수 없는 골반이나 척추 이동까지 필요하면 같은 이름으로 정밀 편집을 연다. 포즈 복사와 붙여넣기도 부위를 고르며 브라우저가 클립보드 접근을 제한하면 기기 내 임시 저장을 시도한다.
+- 참고 이미지를 쓸 때는 체형·헤어·의상 제안 중 필요한 항목만 골라 적용한다. 선택한 조합을 한 번에 되돌리면 작업 전 색도 함께 복원된다.
 - 기본 캐릭터 16명은 같은 인물의 전신 포즈 72개, 표정 28개, 손 모양 16개를 비교할 수 있다. 표정과 손은 비교할 부위를 확대해 보여 준다. 왼손과 오른손은 각 모델에서 따로 촬영했다. ‘양손’에서는 왼손 예시를 보여 주고 같은 동작을 양쪽에 적용한다. 사용자가 불러온 모델이나 이미지를 읽을 수 없는 경우에는 방향에 맞춰 도해를 그린다.
 - 손목과 15개 손가락 관절의 영향을 받는 표면을 측정해 손톱까지 촬영 범위에 넣는다. 소매나 팔찌 때문에 주먹이 작아지지 않도록 손가락과 소매를 구분한다. 쥐는 손은 손가락 사이가 보이는 각도, 브이는 손가락이 겹치지 않는 각도를 쓴다. 손가락이 닿는 동작은 작업실과 같은 접촉 보정을 거친다. 소품을 자동으로 붙이거나 손가락 표면끼리의 충돌을 모두 없애지는 않는다.
 - 기본 모델 예시는 원래 의상·헤어로 촬영했다. 전신 포즈와 의상에서 선택한 항목, 내 캐릭터, 프로젝트 사진에는 현재 조합을 쓴다. 편집 카메라로 손을 확대하거나 뒷모습을 봐도 저장 사진은 정면에서 보이는 전신을 담는다.
@@ -33,9 +38,17 @@
 
 작업실에서 인물을 꾸미고 ‘3D 배경에 배치’를 누른다. 작은 화면에서는 ‘배경’으로 표시된다. 새 장면이라면 ‘배경만’이 먼저 선택된다. 정류장과 자판기를 추가해도 첫 인물과 포즈가 그대로 남아야 한다. 중앙에서 시작하는 인물 한 명에게만 장소별 시작 구도를 적용한다. 이미 조절한 시점과 배치는 유지한다.
 
-- ‘장면에서 편집할 물체’에서 이름 옆에 ‘원고 인물’이 붙은 항목을 고른다. 가로·깊이는 10cm, 방향은 15°씩 조절한다. 이 배경에서 인물을 움직여도 캐릭터 원본에 저장된 포즈는 달라지지 않는다. 배치와 조명은 작업한 순서대로 되돌린다. 여러 인물을 옮겼다면 인물별로 기록된다.
+- 주연에 상대역을 더하려면 원고에서 3D 캐릭터를 열어 포즈의 ‘함께 연기하기’를 고른다. 두 명 또는 세 명을 정하고 ‘자리 바꾸기’로 배치를 확인한다. ‘3인 새 장면 만들기’를 누르면 주연의 현재 모습을 유지하고 나머지 배역을 불러온다. 불러오기가 끝난 뒤 ‘배경만’으로 장소를 고른다. 일부 파일을 읽지 못하면 ‘출연진 배치’에서 다시 시도한다.
+- ‘장면에서 편집할 물체’에서 이름 옆에 ‘원고 인물’이 붙은 항목을 고른다. 가로·깊이는 10cm, 방향은 15°씩 조절한다. 이 배경에서 인물을 움직여도 캐릭터 원본에 저장된 포즈는 달라지지 않는다. 배치와 조명은 작업한 순서대로 되돌린다. 각 인물을 따로 옮기면 인물별로 기록한다. ‘마주 보기’처럼 한 번에 두 사람을 움직인 경우에는 두 사람 모두 한 번에 돌아간다.
 - 얼굴과 상반신은 현재 자세의 머리와 골반을 기준으로 잡는다. 관절 정보가 부족하면 보이는 몸의 크기로 추정한다. 전신은 손과 머리카락을 포함해 실제 화면과 원고 출력 비율에 맞춘다. 낮은 시점에서는 카메라가 발아래로 내려가는 것을 막기 위해 기울기를 줄일 수 있다.
 - 편집 가능한 원고를 저장하면 연결된 인물과 배경이 따로 남는다. 합성한 컷 위에 같은 인물을 겹쳐 그리지 않도록 원래 인물 레이어는 숨겨진다. 배경을 다시 열고 같은 목록에서 인물을 선택하면 계속 편집할 수 있다.
+
+## 같은 배경에서 대화 세 컷 만들기
+
+1. 장면 도우미에서 대화할 두 인물을 고른다. ‘마주 보기’는 1.3m, ‘비스듬히’는 1.05m, ‘나란히’는 0.92m 간격으로 세운다. 현재 카메라를 기준으로 좌우를 유지하며 선택한 두 사람만 움직인다. 장면의 ‘상대 인물 바라보기’는 선택한 인물만 움직인다. 손가락이나 상대의 몸은 바뀌지 않는다.
+2. ‘두 사람 함께 담기’로 두 배우를 확인하고 원고 비율을 고른다. 비율을 바꾼 뒤 ‘이 비율에 다시 맞추기’를 누르면 같은 인물을 새 비율에 맞춰 담는다. 원래 시점을 그대로 쓰려면 이 단계를 건너뛴다.
+3. ‘대화 3컷 저장’을 누르면 두 사람, 첫 인물, 두 번째 인물 순으로 구도를 기록한다. 이름이 같으면 화면 좌우로 구별한다. 현재 시점과 배치는 유지한다. 저장 공간이 세 칸 미만이면 일부만 저장하지 않는다. 한 번의 실행 취소와 다시 실행으로 세 구도를 함께 복원한다.
+4. 저장한 컷에서 발화자와 비율을 확인하고 원하는 컷을 한 장씩 원고에 넣는다. 구도 세 개를 기록해도 원고 레이어가 세 개 생기지는 않는다. 상대역이 교체되면 저장한 카메라를 불러오되 바뀐 인물에게 자동으로 초점을 옮기지 않는다.
 
 ## 한 공간에서 풍경 바꾸기
 
@@ -84,6 +97,14 @@
 | Ali Chehade Farhat, [ShotRef](https://github.com/alistotleLB/ShotRef/blob/main/README.md#L98-L110) · [MIT](https://github.com/alistotleLB/ShotRef/blob/main/LICENSE) | 같은 장소의 여러 카메라와 장면 버전 구분 | 구도와 장소를 따로 바꾸고, 프로젝트를 새 저장소에 가져와도 구도를 불러올 수 있다. |
 | mangerik, [Blocking Room](https://github.com/mangerik/Blocking-Room/blob/main/README.md#L53-L86) · [MIT](https://github.com/mangerik/Blocking-Room/blob/main/LICENSE) | 카메라 안에서 인물의 이동과 방향을 개별 조절 | 같은 인물을 한쪽으로 옮기고 고개를 돌려도 다른 인물의 배치와 시점이 바뀌지 않는다. |
 | Christophe Bruchansky, [Shotblockr](https://github.com/bruchansky/shotblockr/blob/main/README.md#L20-L32) · [MIT](https://github.com/bruchansky/shotblockr/blob/main/LICENSE) | 인물의 배치와 포즈, 카메라와 배경 참고 자료를 개별 선택 | 연결한 캐릭터의 의상과 손 포즈를 보존한 채 배경을 바꾼다. |
+| Blender 문서팀 [포즈 라이브러리](https://docs.blender.org/manual/en/latest/animation/armatures/posing/editing/pose_library.html) · CC BY-SA 4.0 | 저장한 동작에서 쓸 부위와 강도를 선택 | 한 손만 바꾸고 반대편 손, 표정과 루트 이동을 유지한다. |
+| Juan Linietsky, Ariel Manzur 및 Godot 문서 기여자 [장면 인스턴스](https://docs.godotengine.org/en/stable/getting_started/step_by_step/instancing.html), [실행 취소 묶음](https://docs.godotengine.org/en/stable/classes/class_undoredo.html) · CC BY 3.0 | 같은 자원의 개별 배치와 묶음 명령 | 같은 모델의 배역을 구분하고 두 인물을 함께 돌린 뒤 한 번에 되돌린다. |
+| Godot Engine 기여자 [Camera3D](https://github.com/godotengine/godot-docs/blob/master/classes/class_camera3d.rst#L170-L184) · [MIT](https://github.com/godotengine/godot-docs/blob/master/README.md#L47-L52) | 화면 비율 변경 시 카메라 축 결정 | 두 사람이 있는 가로 컷을 세로로 바꾸고 선택한 인물을 다시 담는다. |
+| Krita 문서 기여자 [실행 취소 이력](https://docs.krita.org/en/reference_manual/dockers/undo_history.html) · GNU FDL 1.3 이상 | 연속 편집 전후를 구분 | 포즈 강도를 여러 번 미리 본 뒤 확정한 변화만 한 번에 되돌린다. |
+| Saurabh Kumar, Emmet O’Neill, Krita [콘티](https://github.com/KDE/documentation-docs-krita-org/blob/master/reference_manual/dockers/storyboard_docker.rst#L61-L80) · GNU FDL 1.3 이상 | 장면 안에서 이어지는 컷의 순서 | 대화 구도 세 개를 저장하고 다시 열었을 때 양쪽 화자와 순서를 확인한다. |
+| Academy Software Foundation, OpenTimelineIO 기여자 [파일 묶음](https://github.com/AcademySoftwareFoundation/OpenTimelineIO/blob/main/docs/tutorials/otio-filebundles.md#L5-L19) · [Apache 2.0](https://github.com/AcademySoftwareFoundation/OpenTimelineIO/blob/main/LICENSE.txt) | 편집 정보와 함께 옮겨야 하는 파일 구분 | 다른 브라우저에서 백업 원고를 열어 배역과 장소, 편집 가능한 레이어를 확인한다. |
+| Chenlei Hu, [Openpose Editor](https://github.com/huchenlei/sd-webui-openpose-editor/blob/main/README.md#L62-L81) · [MIT](https://github.com/huchenlei/sd-webui-openpose-editor/blob/main/LICENSE) | 몸과 손을 구분해 자세 조절 | 선택하지 않은 손과 고정한 관절을 보존한다. |
+| oephi, [Figure Flow](https://github.com/oephi/figure_flow/blob/main/README.md#L45-L60) · [MIT](https://github.com/oephi/figure_flow/blob/main/LICENSE) | 인물 자세를 고르고 그림에 활용 | 자세가 비슷한 인물도 다른 방향·거리에서 확인하고 정한 비율로 원고에 넣는다. |
 
 ## 재현
 
@@ -96,6 +117,7 @@ pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port 5199 --s
 ```sh
 pnpm exec playwright test --project=chromium --workers=1 \
   e2e/studio-webtoon-scene.spec.ts e2e/studio-character-stage.spec.ts \
+  e2e/studio-stage-ensemble.spec.ts e2e/studio-character-pose-library.spec.ts \
   e2e/studio-linked-cast.spec.ts e2e/studio-character-shelf.spec.ts \
   e2e/studio-perspective-hand-reference.spec.ts e2e/studio-bg3d-manuscript-persistence.spec.ts
 ```
@@ -105,6 +127,7 @@ pnpm exec playwright test --project=chromium --workers=1 \
 ```sh
 pnpm exec tsx scripts/generate-character-performance-gallery.mts http://127.0.0.1:5199 --model sample-vrm --json
 pnpm exec tsx scripts/generate-character-performance-gallery.mts http://127.0.0.1:5199 --model sample-vrm --hands --json
+pnpm exec tsx scripts/generate-character-performance-gallery.mts http://127.0.0.1:5199 --model sample-vrm --hair --json
 ```
 
 장면과 배역의 미리보기를 다시 촬영하려면 다음 명령을 사용한다. 장면 하나의 두 기기용 모델 크기, 해시, 삼각형 수 및 사용 범위를 검사한 뒤 로컬 파일로 촬영한다. 2인 장면은 양쪽에 같은 인물을 놓는 검사까지 포함해 36개 조합의 겹침을 확인한다. 기본 실행은 쓰지 않으며 이미지나 그림자가 겹치면 교체를 중단한다. 검토 후 교체할 때만 `--write`를 붙인다.
@@ -113,6 +136,8 @@ pnpm exec tsx scripts/generate-character-performance-gallery.mts http://127.0.0.
 pnpm exec tsx scripts/generate-studio-scene-illustrations.mts http://127.0.0.1:5199 --scene last-bus --json
 ```
 
+- [포즈 저장과 재사용](../../e2e/studio-character-pose-library.spec.ts)에서 인사와 손 모양을 저장하고 다른 자세의 상체와 왼손에 따로 적용해 실행 취소와 다시 실행을 확인한다.
+- [세 사람의 장면](../../e2e/studio-stage-ensemble.spec.ts)에서 작업실의 주연과 상대역 두 명을 배경에 넣고, 두 명을 골라 세로 대화 컷을 저장한다.
 - [휴대전화에서 후보 고르기](../../e2e/studio-character-shelf.spec.ts)에서 작은 화면의 첫 줄, 즐겨찾기와 필터, 손 선택과 실험 의상 표시를 확인한다.
 - [웹툰 장면](../../e2e/studio-webtoon-scene.spec.ts)에서 실제로 요청한 모델 파일의 해시와 원고에 든 첨부 목록을 비교한다. PC에서는 기본 배역, 휴대전화에서는 하준과 은하로 바꾼 배역이 들어가는지 확인한다. 편집 화면의 세 구도가 다른지 확인하고 한 단계씩 되돌린 뒤 원고 카메라와 배치를 확인한다. 여명으로 하늘을 바꾸고 저녁에 저장한 카메라를 다시 불러와 여명과 풍경이 유지되는지 확인한다. 원고를 다시 열어 배경 일부를 교체한 뒤에도 저장한 구도는 같아야 한다.
 - [작업실 인물과 장소](../../e2e/studio-linked-cast.spec.ts)에서 원고 인물과 장소를 합쳐 이동과 회전을 확인하고 세 구도를 차례로 적용한 후 되돌린다. 다시 연 파일의 포즈, 얼굴형, 위치, 배경 및 카메라를 대조한다.
