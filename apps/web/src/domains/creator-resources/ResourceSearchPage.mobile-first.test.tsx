@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RESOURCE_MENU_GROUPS, resourceMenuGroupPages } from "./navigation";
 import { ResourceSearchPage } from "./ResourceSearchPage";
 import type { ResourceSearchProvider } from "./resource-search-config";
-import type { CreatorResource } from "@/shared/lib/creator-resources";
+import { RESOURCE_LABELS, type CreatorResource } from "@/shared/lib/creator-resources";
 
 const mocks = vi.hoisted(() => ({ update: vi.fn(), download: vi.fn() }));
 vi.mock("./ProviderStatus", () => ({ ProviderStatus: () => <p>제공처 연결 안내</p> }));
@@ -26,6 +26,11 @@ function unavailable(input: RequestInfo | URL) {
 beforeEach(() => { localStorage.clear(); request.mockReset().mockImplementation(unavailable); vi.stubGlobal("fetch", request); mocks.update.mockReset(); mocks.download.mockReset(); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+/** 접힌 메뉴 안의 도구 찾기 및 결과 내 재검색과 제공처의 검색란을 구분한다. */
+function providerQuery(provider: ResourceSearchProvider) {
+  return screen.getByRole<HTMLInputElement>("searchbox", { name: `${RESOURCE_LABELS[provider]} 검색` });
+}
+
 function disclosure(selector: string) {
   const element = document.querySelector<HTMLDetailsElement>(selector);
   const summary = element?.querySelector("summary");
@@ -36,7 +41,7 @@ function disclosure(selector: string) {
 describe("기관 자료 검색의 모바일 우선 동선", () => {
   it("큰 제공처 소개·전체 메뉴보다 검색과 현재 제공처를 먼저 두며 소개는 다시 열 수 있다", async () => {
     const { container } = mount("nasa", "/research/open-data/nasa");
-    const input = screen.getByRole("searchbox");
+    const input = providerQuery("nasa");
     const info = disclosure("[data-resource-source-info]");
     const menu = disclosure("[data-resource-search-menu]");
     expect(input.closest("details")).toBeNull();
@@ -79,7 +84,7 @@ describe("기관 자료 검색의 모바일 우선 동선", () => {
 
   it("검색어를 바꿔도 원고 복귀용 query·hash·history state를 유지한다", async () => {
     mount("musicbrainz", "/research/music-metadata?q=seed&page=2&return=studio#saved");
-    const input = screen.getByRole("searchbox");
+    const input = providerQuery("musicbrainz");
     fireEvent.change(input, { target: { value: "Nujabes" } });
     const form = input.closest("form"); if (!form) throw new Error("검색 폼이 필요합니다.");
     fireEvent.submit(form);
@@ -101,7 +106,7 @@ describe("기관 자료 검색의 모바일 우선 동선", () => {
     fireEvent.click(screen.getByRole("button", { name: "이전 기록" }));
     location = JSON.parse(screen.getByTestId("resource-location").textContent ?? "{}");
     expect(new URLSearchParams(location.search).get("page")).toBe("2");
-    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("Nujabes");
+    expect(providerQuery("musicbrainz").value).toBe("Nujabes");
     expect(location.hash).toBe("#saved");
   });
 
@@ -109,12 +114,12 @@ describe("기관 자료 검색의 모바일 우선 동선", () => {
     request.mockResolvedValue(new Response("", { status: 503 }));
     mount("musicbrainz", "/research/music-metadata?q=Nujabes");
     await screen.findByRole("alert");
-    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("Nujabes");
+    expect(providerQuery("musicbrainz").value).toBe("Nujabes");
     expect(screen.queryByText("이 제공처에서 저장한 자료가 없어요.")).toBeNull();
     const count = request.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     await waitFor(() => expect(request.mock.calls.length).toBeGreaterThan(count));
-    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("Nujabes");
+    expect(providerQuery("musicbrainz").value).toBe("Nujabes");
   });
 
   it("참고 전용 소장품은 권리·원문·보드 저장만 제공하고 원고 자동 적용을 만들지 않는다", async () => {
