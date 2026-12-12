@@ -19,7 +19,8 @@ import {
 } from "./studio-bg3d-lighting-studio";
 import { captureStudioStageReplacement, type StudioStageReplacement, type StudioStageSettingItem } from "./studio-bg3d-selected-model-replacement";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
-import { nearestStageLateralOffset, resolveStageSceneOffset } from "./studio-stage-scene-offset";
+import { planStageDialogueLayout, type StageDialogueSpacing } from "./studio-stage-dialogue-layout";
+import { resolveStageSceneOffset } from "./studio-stage-scene-offset";
 import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { sha256HexPortable } from "../studio-sha256";
 import { commitStageFormationOnHost, type StageFormation, type StageFormationPatch } from "./studio-stage-formation";
@@ -430,31 +431,28 @@ export function arrangeCharactersFaceToFaceOnHost(
   distanceMeters = 1.3,
   selection?: StageDialogueSelection,
 ): boolean {
+  return arrangeStageDialogueOnHost(host, { metres: distanceMeters, turn: 90 }, selection);
+}
+
+export function arrangeStageDialogueOnHost(
+  host: StudioStageSpawnerHostLike,
+  spacing: StageDialogueSpacing,
+  selection?: StageDialogueSelection,
+): boolean {
   const models = liveModels(host) ?? host.customModels ?? [];
   const cast = resolveStageCast(host, selection, models);
-  if (!canArrangeStudioStageCharacters(host, cast) || !Number.isFinite(distanceMeters)) return false;
-  const [first, second] = cast.pair;
-  const half = Number((Math.max(0.5, Math.min(4, distanceMeters)) / 2).toFixed(3));
-  const centerZ = Number(((first.position[2] + second.position[2]) / 2).toFixed(3));
-  // 세 명 이상이면 두 사람의 원래 위치에 가깝고 다른 배역이 사이에 끼지 않는 자리를 찾는다.
-  const origin = cast.actors.length > 2 ? (first.position[0] + second.position[0]) / 2 : 0;
-  const clearance = half + 0.68;
-  const centerX = origin + nearestStageLateralOffset(cast.actors
-    .filter(actor => !cast.pair.includes(actor) && Math.abs(actor.position[2] - centerZ) < 0.6)
-    .map(({ position }) => [position[0] - origin - clearance, position[0] - origin + clearance]));
-  if (!Number.isFinite(centerX) || !Number.isFinite(centerZ)) return false;
-  const left = first.position[0] <= second.position[0] ? first : second;
+  if (!canArrangeStudioStageCharacters(host, cast)) return false;
+  const layout = planStageDialogueLayout(cast, spacing);
+  if (!layout) return false;
   const patches: StageFormationPatch[] = [];
-  for (const subject of cast.pair) {
-    const x = Number((centerX + (subject === left ? -half : half)).toFixed(3));
-    const rotationY = subject === left ? Math.PI / 2 : -Math.PI / 2;
+  for (const { subject, x, z, rotationY } of layout) {
     if (subject.linked) {
-      patches.push({ nodeId: subject.linked.elementId, sourceType: "sharedCharacter", position: [x, 0, centerZ], rotationY });
+      patches.push({ nodeId: subject.linked.elementId, sourceType: "sharedCharacter", position: [x, 0, z], rotationY });
     } else {
       if (!subject.model) return false;
       const bounds = modelBounds(host, subject.model);
       const floorY = bounds ? subject.position[1] - bounds.min[1] : 0;
-      patches.push({ nodeId: subject.model.id, sourceType: "customModel", position: [x, floorY, centerZ], rotationY });
+      patches.push({ nodeId: subject.model.id, sourceType: "customModel", position: [x, floorY, z], rotationY });
     }
   }
   return commitStageFormationOnHost(host, patches, models);

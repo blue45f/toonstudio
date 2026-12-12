@@ -94,7 +94,12 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         }
         await first.selectOption(linked.key);
         await second.selectOption(guest.key);
-        await second.scrollIntoViewIfNeeded();
+        const turn = assistant.getByRole("button", { name: /비스듬히/u });
+        await activate(turn);
+        await expect(assistant.getByText("비스듬히 배치를 적용했어요.")).toHaveCount(1);
+        await expect(first).toHaveValue(linked.key);
+        await expect(second).toHaveValue(guest.key);
+        await turn.scrollIntoViewIfNeeded();
         await page.screenshot({ path: info.outputPath("actors.png") });
         await checkStageAssistantLayout(page, info, "actors");
         await activate(primary);

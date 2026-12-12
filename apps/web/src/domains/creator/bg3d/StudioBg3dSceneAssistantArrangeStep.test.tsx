@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStudioShared3dSceneSession, type StudioShared3dCharacterTransformCommitHandler } from "../studio-shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults } from "./studio-bg3d-scene-document";
 import type { StageFormation } from "./studio-stage-formation";
 import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
 import { useStageDialoguePair } from "./useStageDialoguePair";
@@ -128,6 +129,38 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     render(arrangeStep(h));
     expect(screen.queryByRole("button", { name: /마주 보게/ })).toBeNull();
     expect(screen.queryByText("선택 인물 빠른 포즈")).toBeNull();
+  });
+
+  it("카메라의 목표점이 아직 없을 때 잘못된 축으로 인물을 옮기지 않는다", () => {
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    const h = arrangeHost({
+      sceneBaseDocument: { ...defaults, camera: { position: [0, 1, 3] } },
+      customModels: [actor, { id: "partner", modelId: "stage-vrm-shion" }, desk],
+      commitStageFormation: commit,
+    });
+    render(arrangeStep(h));
+    fireEvent.click(screen.getByRole("button", { name: /비스듬히/ }));
+    expect(commit).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("정렬하지 못했어요");
+  });
+
+  it("두 사람의 방향과 거리를 한 번에 조절하며 각 버튼은 단일 배치 명령을 실행한다", () => {
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    const h = arrangeHost({
+      customModels: [actor, { id: "partner", modelId: "stage-vrm-shion" }, desk],
+      commitStageFormation: commit,
+    });
+    render(arrangeStep(h));
+    fireEvent.click(screen.getByRole("button", { name: /비스듬히/ }));
+    fireEvent.click(screen.getByRole("button", { name: /나란히/ }));
+    expect(commit).toHaveBeenCalledTimes(2);
+    const [angled, together] = commit.mock.calls.map(([change]) => change.models.map(item => item.after));
+    expect(angled).toHaveLength(2);
+    expect(Math.abs(angled[1].position[0] - angled[0].position[0])).toBeCloseTo(1.05);
+    expect(Math.abs(angled[0].rotationY)).toBeCloseTo(52 * Math.PI / 180);
+    expect(Math.abs(together[1].position[0] - together[0].position[0])).toBeCloseTo(0.92);
+    for (const { rotationY } of together) expect(rotationY).toBeCloseTo(0);
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
   });
 
   it("두 인물만 마주 보게 하고 선택한 인물에만 빠른 포즈를 적용한다", () => {
