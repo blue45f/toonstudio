@@ -132,9 +132,27 @@ export function fitStudioVrmCrownCurl(part: AvatarForgeHairPart, fit: StudioVrmH
 export function clearStudioVrmHairCollar(geometry: THREE.BufferGeometry, fit: StudioVrmHeadFit): void {
   const { center, frontSign, radiusY, radiusZ, backClearance: clearance } = fit;
   if (!clearance || clearance <= 0) return;
+  const position = geometry.getAttribute("position");
   const collar = Math.min(clearance, fit.collarClearance ?? 0);
   const coat = clearance - collar;
-  const position = geometry.getAttribute("position");
+  const top = fit.collarTop ?? 0.92;
+  let contact = 1, lift = 0;
+  if (collar && fit.collarTop !== undefined) {
+    // 앞머리나 광대 옆 가닥이 길어도 짧은 뒷머리까지 망토 뒤로 당기지 않는다.
+    let reach = 0;
+    for (let i = 0; i < position.count && reach < top + 0.2; i++) {
+      if ((center[2] - position.getZ(i)) * frontSign > 0.25 * radiusZ) {
+        reach = Math.max(reach, (center[1] - position.getY(i)) / radiusY);
+      }
+    }
+    if (reach <= top - 0.05) return;
+    // 끝만 걸치는 단발은 옷깃 위에 얹고, 어깨 아래로 내려갈 때부터 등 뒤로 흘린다.
+    contact = THREE.MathUtils.smoothstep(reach, top + 0.05, top + 0.2);
+    lift = (reach - top + 0.05) * (1 - contact);
+  }
+  const neckEnd = Math.max(0.6, top);
+  const backStart = neckEnd - 0.02;
+  const backSpan = 3.5 - backStart;
   const normal = geometry.getAttribute("normal");
   const n = new THREE.Vector3();
   const ramp = (value: number) => value * value * (3 - 2 * value);
@@ -143,18 +161,22 @@ export function clearStudioVrmHairCollar(geometry: THREE.BufferGeometry, fit: St
     const h = (center[1] - position.getY(i)) / radiusY;
     const depth = (center[2] - position.getZ(i)) * frontSign / radiusZ;
     if (h <= 0 || depth <= 0.05) continue;
-    const neck = Math.min(1, h / 0.92);
-    const back = THREE.MathUtils.clamp((h - 0.9) / 2.6, 0, 1);
+    const neck = Math.min(1, h / neckEnd);
+    const back = THREE.MathUtils.clamp((h - backStart) / backSpan, 0, 1);
     const weight = Math.min(1, (depth - 0.05) / 0.55);
-    const shift = collar * ramp(neck) + coat * ramp(back);
+    const shift = contact * (collar * ramp(neck) + coat * ramp(back));
     position.setZ(i, position.getZ(i) - frontSign * radiusZ * shift * ramp(weight));
+    if (lift) position.setY(i, position.getY(i) + radiusY * lift * ramp(neck) * ramp(weight));
     // 법선을 다시 평균하면 가르마와 헤어라인이 드러나므로 같은 곡면의 기울기로 돌린다.
     const dy = frontSign * radiusZ / radiusY * ramp(weight)
-      * (collar * slope(neck) / 0.92 + coat * slope(back) / 2.6);
+      * contact * (collar * slope(neck) / neckEnd + coat * slope(back) / backSpan);
     const dz = 1 + shift * slope(weight) / 0.55;
     n.fromBufferAttribute(normal, i);
-    n.z /= dz;
-    n.y -= dy * n.z;
+    // 변형의 역전치를 법선에 적용한다. 위로 올라온 끝의 하이라이트도 굽힌 방향을 따른다.
+    const yy = 1 - lift * slope(neck) * ramp(weight) / neckEnd;
+    const yz = -frontSign * radiusY / radiusZ * lift * ramp(neck) * slope(weight) / 0.55;
+    const determinant = yy * dz - yz * dy;
+    n.set(n.x * determinant, dz * n.y - dy * n.z, yy * n.z - yz * n.y);
     n.normalize();
     normal.setXYZ(i, n.x, n.y, n.z);
   }

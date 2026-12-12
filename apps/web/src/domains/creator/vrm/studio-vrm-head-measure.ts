@@ -59,7 +59,7 @@ interface BodySamples {
 
 /** 머리 정점을 고를 때 어깨와 가슴에 닿는 모발을 위해 몸통 표본을 함께 모은다. */
 function clothingDepth(samples: readonly number[], fit: StudioVrmHeadFit) {
-  const front: number[] = [], back: number[] = [], collar: number[] = [];
+  const front: number[] = [], back: number[] = [], collar: number[] = [], collarDrops: number[] = [];
   for (let i = 0; i < samples.length; i += 3) {
     const x = Math.abs(samples[i] - fit.center[0]) / fit.radiusX;
     const h = (fit.center[1] - samples[i + 1]) / fit.radiusY;
@@ -67,17 +67,20 @@ function clothingDepth(samples: readonly number[], fit: StudioVrmHeadFit) {
     if (x > 1.1 || h < 0.72 || h > 3.66 || Math.abs(depth) >= 2.5) continue;
     if (depth > 0 && x >= 0.38 && h >= 1.12 && h <= 3.45) front.push(depth);
     if (depth < 0) (h <= 1.62 ? collar : back).push(-depth);
+    if (depth < -0.8 && h <= 1.62) collarDrops.push(h);
   }
   // 장식 한 점이 전체 머리카락을 밀지 않도록 가장 먼 1%는 제외한다.
   const extent = (samples: number[]) => samples.length < 8 ? 0
     : samples.sort((a, b) => a - b)[Math.floor((samples.length - 1) * 0.99)];
   const chest = extent(front);
   const collarClearance = THREE.MathUtils.clamp(extent(collar) - 0.8, 0, 0.94);
+  // 단추·장식 하나가 목덜미 전체를 밀어내지 않도록 윗선의 높은 표본 2%는 제외한다.
+  const collarTop = collarDrops.sort((a, b) => a - b)[Math.floor(collarDrops.length * 0.02)];
   const clearance = THREE.MathUtils.clamp(extent(back) - 0.96, collarClearance, 1.46);
   return {
     ...(chest ? { chestDepth: THREE.MathUtils.clamp(chest, 0.5, 1.65) } : {}),
     ...(clearance ? { backClearance: clearance } : {}),
-    ...(collarClearance ? { collarClearance } : {}),
+    ...(collarClearance ? { collarClearance, collarTop } : {}),
   };
 }
 

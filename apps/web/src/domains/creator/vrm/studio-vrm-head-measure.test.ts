@@ -210,6 +210,7 @@ describe("collectStudioVrmHeadSkinPoints", () => {
     const measured = measureStudioVrmHeadFit(vrm, normalizedHead);
     expect(measured.sampleCount).toBe(600);
     expect(measured.fit.center).toEqual(fit.center);
+    expect(measured.fit.collarTop).toBeCloseTo(1);
     expect(measured.fit.collarClearance).toBeCloseTo(0.51);
     expect(measured.fit.backClearance).toBeCloseTo(0.88);
     expect(measured.fit.chestDepth).toBeCloseTo(1.34);
@@ -225,6 +226,7 @@ describe("collectStudioVrmHeadSkinPoints", () => {
     };
     normalizedHead.rotation.y = head.rotation.y = Math.PI * 0.33;
     const angled = measureStudioVrmHeadFit(turned, normalizedHead).fit;
+    expect(angled.collarTop).toBeCloseTo(1);
     expect(angled.collarClearance).toBeCloseTo(0.51);
     expect(angled.backClearance).toBeCloseTo(0.88);
     expect(angled.chestDepth).toBeCloseTo(1.34);

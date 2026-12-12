@@ -135,6 +135,61 @@ describe.each([1, -1] as const)("기본 캐릭터의 실제 헤어 카드 · 정
     }
   });
 
+  it("옷깃 윗선에 닿지 않는 짧은 머리와 올림머리는 뒤로 당기지 않는다", () => {
+    const coat = { ...fit, backClearance: 0.96, collarClearance: 0.83, collarTop: 1.38 };
+    for (const style of ["short", "pixie", "bun"] as const) {
+      const geometry = mergeStudioVrmAuthoredHairGeometry(fromShelf(style, fit))!;
+      const before = geometry.getAttribute("position").clone();
+      clearStudioVrmHairCollar(geometry, coat);
+      expect(geometry.getAttribute("position").array.every((coordinate, i) => coordinate === before.array[i])).toBe(true);
+      geometry.dispose();
+    }
+  });
+
+  it("옷깃에 끝만 닿는 단발은 뒤로 뻗지 않고 깃 위에 내려앉는다", () => {
+    const geometry = mergeStudioVrmAuthoredHairGeometry(fromShelf("bob", fit))!;
+    const points = geometry.getAttribute("position");
+    const normals = geometry.getAttribute("normal");
+    const p = new Vector3();
+    let reach = 0;
+    for (let i = 0; i < points.count; i++) {
+      p.fromBufferAttribute(points, i);
+      if (depth(p) < -0.25) reach = Math.max(reach, -height(p));
+    }
+    const original = points.clone();
+    clearStudioVrmHairCollar(geometry, { ...fit, backClearance: 0.96, collarClearance: 0.83, collarTop: reach });
+    let lift = 0, error = 0;
+    for (let i = 0; i < points.count; i++) {
+      lift = Math.max(lift, (points.getY(i) - original.getY(i)) / radiusY);
+      error = Math.max(error, Math.abs(points.getZ(i) - original.getZ(i)), Math.abs(p.fromBufferAttribute(normals, i).length() - 1));
+    }
+    expect(lift).toBeCloseTo(0.05, 3);
+    expect(error).toBeLessThan(0.00001);
+    geometry.dispose();
+  });
+
+  it("어깨까지 닿는 뒷머리는 옷깃 높이까지 서서히 휘고 끝과 앞머리를 구분한다", () => {
+    const geometry = mergeStudioVrmAuthoredHairGeometry(fromShelf("long", fit))!;
+    const before = geometry.getAttribute("position").clone();
+    const coat = { ...fit, backClearance: 0.96, collarClearance: 0.83, collarTop: 1.38 };
+    clearStudioVrmHairCollar(geometry, coat);
+    const after = geometry.getAttribute("position");
+    const a = new Vector3(), b = new Vector3();
+    let atCollar = 0, nearScalp = 0, front = 0;
+    for (let i = 0; i < before.count; i++) {
+      a.fromBufferAttribute(before, i);
+      b.fromBufferAttribute(after, i);
+      const shift = depth(a) - depth(b), drop = -height(a);
+      if (depth(a) < -0.6 && drop >= 1.38 && drop <= 1.7 && shift >= 0.82) atCollar++;
+      if (depth(a) < -0.6 && drop > 0.3 && drop < 0.5 && shift < 0.29) nearScalp++;
+      if (depth(a) > 0.1 && a.equals(b)) front++;
+    }
+    expect(atCollar).toBeGreaterThan(0);
+    expect(nearScalp).toBeGreaterThan(0);
+    expect(front).toBeGreaterThan(100);
+    geometry.dispose();
+  });
+
   it("두꺼운 망토는 뒤쪽 아래에만 여유를 주고 정점 법선과 앞머리를 보존한다", () => {
     const geometry = mergeStudioVrmAuthoredHairGeometry(fromShelf("long", fit))!;
     const points = geometry.getAttribute("position"), normals = geometry.getAttribute("normal");
