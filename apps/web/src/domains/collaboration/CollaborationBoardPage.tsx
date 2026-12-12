@@ -33,6 +33,7 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { collaborationClient } from "@/platform/collaboration-client";
 import { getApiErrorMessage } from "@/platform/api";
 import { Container } from "@/shared/components/section";
+import { HorizontalScrollRail } from "@/shared/components/HorizontalScrollRail";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 
@@ -524,7 +525,18 @@ function CollaborationResults({
         </div>
       </div>
       {data.items.length && compare ? (
-        <div className="gig-comparison" role="region" tabIndex={0} aria-label={bt("공고 조건 비교", "Compare post terms")}>
+        <HorizontalScrollRail
+          ariaLabel={bt("공고 조건 비교", "Compare post terms")}
+          trackClassName="gig-comparison"
+          controlsPlacement="header"
+          prevLabel={bt("이전 조건 보기", "Show previous terms")}
+          nextLabel={bt("다음 조건 보기", "Show next terms")}
+          stepRatio={0.56}
+          wheelToHorizontal={false}
+          dragToScroll={false}
+          showProgress={false}
+          showHint={false}
+        >
           <table>
             <caption className="sr-only">{bt("불러온 공고의 작업 조건", "Work terms for loaded posts")}</caption>
             <thead>
@@ -548,7 +560,7 @@ function CollaborationResults({
               ))}
             </tbody>
           </table>
-        </div>
+        </HorizontalScrollRail>
       ) : data.items.length ? (
         <div className="gig-grid">
           {listings.map((post) => (

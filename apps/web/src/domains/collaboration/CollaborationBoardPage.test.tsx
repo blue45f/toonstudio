@@ -125,7 +125,9 @@ describe("구인·의뢰 게시판 상태", () => {
     await screen.findByRole("button", { name: "조건 비교" });
     const requests = list.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "조건 비교" }));
-    const comparison = within(screen.getByRole("table", { name: "불러온 공고의 작업 조건" }));
+    const rail = screen.getByRole("region", { name: "공고 조건 비교" });
+    expect(rail.tabIndex).toBe(0);
+    const comparison = within(within(rail).getByRole("table", { name: "불러온 공고의 작업 조건" }));
     fireEvent.click(comparison.getByRole("button", { name: "마감일순" }));
     expect(comparison.getAllByRole("link").map((link) => link.textContent)).toEqual(["먼저", "다음", "상시", "종료", "숨김"]);
     expect(decodeURI(comparison.getByRole("link", { name: "먼저" }).getAttribute("href") ?? "")).toBe("/collaborate/먼저");

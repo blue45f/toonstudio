@@ -172,6 +172,8 @@
 .job-listing footer span { display: inline-flex; gap: .25rem; align-items: center; }
 .job-listing footer span:last-child { margin-inline-start: auto; }
 
+/* 공고의 첫 열을 고정한 채로 표 안에서도 아래쪽 공고로 스크롤할 수 있다. */
+.ts-hscroll-track.gig-comparison { touch-action: pan-x pan-y pinch-zoom; }
 .gig-comparison { overflow-x: auto; overscroll-behavior-inline: contain; isolation: isolate; scroll-padding-inline-start: min(36vw, 15rem); }
 .gig-comparison table { width: 100%; min-width: 44rem; border-spacing: 0; border-collapse: separate; font-size: .875rem; }
 .gig-comparison :is(th, td) {
