@@ -8,7 +8,7 @@
   border: 1px solid var(--folio-rule);
   border-radius: .375rem;
   background: var(--folio-paper);
-  box-shadow: 0 4px 14px #14172112;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--folio-print) 7%, transparent);
   padding-block: .125rem;
 }
 
@@ -51,7 +51,7 @@
   border: 1px solid var(--folio-ink);
   border-block-start-width: 3px;
   border-radius: .375rem;
-  box-shadow: 0 1.25rem 4rem #14172135;
+  box-shadow: 0 1.25rem 4rem color-mix(in srgb, var(--folio-print) 21%, transparent);
 }
 
 [data-studio-document-window-count] > header h2 {

@@ -63,13 +63,13 @@
   left: 57%;
   transform: translate(-50%, -50%);
   padding: 5% 6%;
-  border: 2px solid #141721;
+  border: 2px solid var(--folio-print);
   border-radius: 50%;
   font-weight: 900;
   font-size: .875rem;
   white-space: nowrap;
-  background: #fff;
-  color: #141721;
+  background: var(--folio-sheet);
+  color: var(--folio-print);
 }
 
 .studio-review-example-art i {
@@ -80,11 +80,11 @@
   height: .875rem;
   border-radius: 50%;
   background: var(--folio-signal);
-  box-shadow: 0 0 0 2px white, 0 0 0 4px #141721;
+  box-shadow: 0 0 0 2px var(--folio-sheet), 0 0 0 4px var(--folio-print);
 }
 
 .studio-review-example-art[data-demo-step="1"] i {
-  box-shadow: 0 0 0 2px white, 0 0 0 4px #141721, 0 0 0 11px #ff542c66;
+  box-shadow: 0 0 0 2px var(--folio-sheet), 0 0 0 4px var(--folio-print), 0 0 0 11px color-mix(in srgb, var(--folio-signal) 40%, transparent);
 }
 
 .studio-review-example-art[data-demo-step="2"] .studio-review-speech {
@@ -289,6 +289,13 @@
 }
 
 @media (forced-colors: active) {
+  .studio-review-example-art i {
+    outline: 2px solid CanvasText;
+    border: 2px solid Canvas;
+    background-color: Highlight;
+    forced-color-adjust: none;
+  }
+
   :is(.studio-export-map-strip, .studio-review-example-controls) [aria-pressed="true"] {
     outline: 2px solid Highlight;
     outline-offset: -4px;

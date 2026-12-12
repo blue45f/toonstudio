@@ -7,6 +7,9 @@
   --folio-action: var(--color-accent);
   --folio-on-action: var(--color-on-accent);
   --folio-signal: oklch(0.683 0.211 34);
+  /* 원화 위의 말풍선과 핀은 주변 테마가 바뀌어도 같은 종이와 먹색을 쓴다. */
+  --folio-print: oklch(0.207 0.021 267);
+  --folio-sheet: oklch(1 0 0);
   --folio-face: var(--font-sans), sans-serif;
   --folio-mono: var(--font-mono), monospace;
   --folio-ease: cubic-bezier(0.17, 0.77, 0.22, 1);
@@ -82,5 +85,7 @@
     --folio-on-action: HighlightText;
     --folio-rule: CanvasText;
     --folio-signal: Highlight;
+    --folio-print: CanvasText;
+    --folio-sheet: Canvas;
   }
 }
