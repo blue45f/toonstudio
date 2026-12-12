@@ -165,7 +165,10 @@ describe("01 SVG 조판·도형 참조 정합성 잠금", () => {
     expect(patch.removedIds).toContain("rect-cut");
 
     const reconciled: El[] = applyVectorSurgeryCommitPatchToElements([rect, text], patch);
-    const dialogue = reconciled.find((el): el is TextEl => el.type === "text");
+    if (!reconciled.every(el => el.type === "draw" || el.type === "text")) {
+      throw new Error("도형 분할 결과에 예상하지 못한 요소가 생겼습니다.");
+    }
+    const dialogue = reconciled.find(el => el.type === "text");
     if (!dialogue) throw new Error("도형을 자른 뒤 대사가 사라졌습니다.");
     return { dialogue, elements: reconciled, original: text, shapes: listTextFlowShapes(reconciled) };
   }
