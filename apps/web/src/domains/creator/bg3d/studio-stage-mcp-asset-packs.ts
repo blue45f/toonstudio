@@ -22,6 +22,7 @@ export {
 export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEntry[] = Object.freeze([
   Object.freeze({
     id: "tripo-stage-convenience-store",
+    furnitureHeightMeters: 2.9,
     kind: "stage-prop",
     defaultHeightMeters: null,
     providerId: "tripo-3d",
@@ -41,6 +42,7 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
   }),
   Object.freeze({
     id: "tripo-stage-classroom-kit",
+    furnitureHeightMeters: 2.18,
     kind: "stage-prop",
     defaultHeightMeters: null,
     providerId: "tripo-3d",
@@ -60,6 +62,7 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
   }),
   Object.freeze({
     id: "tripo-stage-street-cafe",
+    furnitureHeightMeters: 2.92,
     kind: "stage-prop",
     defaultHeightMeters: null,
     providerId: "tripo-3d",
@@ -79,6 +82,7 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
   }),
   Object.freeze({
     id: "tripo-stage-rofan-courtyard",
+    furnitureHeightMeters: 3.4,
     kind: "stage-prop",
     defaultHeightMeters: null,
     providerId: "tripo-3d",
@@ -98,6 +102,7 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
   }),
   Object.freeze({
     id: "tripo-stage-detective-office",
+    furnitureHeightMeters: 1.73,
     kind: "stage-prop",
     defaultHeightMeters: null,
     providerId: "tripo-3d",
@@ -117,6 +122,7 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
   }),
   Object.freeze({
     id: "tripo-stage-subway-turnstile",
+    furnitureHeightMeters: 2.45,
     kind: "stage-prop",
     defaultHeightMeters: null,
     providerId: "tripo-3d",

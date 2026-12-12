@@ -8,8 +8,7 @@
  */
 
 import {
-  STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
-  STUDIO_STAGE_VRM_CHARACTER_CATALOG,
+  isStudioStageCastModel,
   findStudioStageActorCatalogEntry,
   type StudioStageActorCatalogEntry,
 } from "./studio-stage-actor-catalog";
@@ -18,28 +17,48 @@ import {
   type StudioBg3dWebtoonAtmospherePreset,
   type StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
-import {
-  STUDIO_STAGE_ACTING_POSE_PRESETS,
-  buildStagePoseJointOverrides,
-  type StageJointDescriptorLike,
-} from "./studio-stage-pose-presets";
+import { captureStudioStageReplacement, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
+import { resolveStageSceneOffset } from "./studio-stage-scene-offset";
+import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
+import { sha256HexPortable } from "../studio-sha256";
+import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
+import type { Object3D } from "three";
+import type { StudioBg3dImportPlacement } from "./studio-bg3d-import-placement";
+import type { StudioBg3dCatalogMount } from "./studio-bg3d-model-metric-placement";
+import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 
 import type { AssetShelfEntry } from "./StudioBg3dAssetShelf";
 import type { StudioShared3dCharacterTransformCommitHandler } from "../studio-shared-3d-scene-bridge";
+
+export { readStudioStageReplacementTarget } from "./studio-bg3d-selected-model-replacement";
 
 const GLB_MAGIC = 0x46546c67;
 const GLB_VERSION = 2;
 const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
 
+interface StudioStageModel {
+  readonly id: string;
+  readonly modelId?: string;
+  readonly name?: string;
+  readonly visible?: boolean;
+  readonly locked?: boolean;
+  readonly parentId?: string | null;
+  readonly linkedSourceId?: string;
+  readonly position?: readonly [number, number, number];
+  readonly rotation?: readonly [number, number, number];
+  readonly scale?: readonly [number, number, number];
+}
+
 export interface StudioStageSpawnerHostLike {
-  readonly customModels?: ReadonlyArray<{
-    readonly id: string;
-    readonly modelId?: string;
-    readonly name?: string;
-    readonly position?: readonly [number, number, number];
-    readonly rotation?: readonly [number, number, number];
-    readonly scale?: readonly [number, number, number];
-  }>;
+  readonly customModels?: readonly StudioStageModel[];
+  readonly genericModelClassifications?: ReadonlyMap<string, string>;
+  readonly physicsRuntimeSourceRef?: { readonly current?: {
+    readonly customModels?: readonly StudioStageModel[];
+    readonly primitives?: readonly { readonly id: string; readonly parentId?: string | null; readonly linkedSourceId?: string }[];
+  } };
+  readonly selectedIds?: ReadonlySet<string>;
+  readonly selectedIdsRef?: { readonly current: ReadonlySet<string> };
+  readonly primitiveObjectsRef?: { readonly current: ReadonlyMap<string, Object3D> };
   readonly sharedCharacters?: ReadonlyArray<{
     readonly elementId: string;
     readonly runtimeKey: string;
@@ -50,17 +69,11 @@ export interface StudioStageSpawnerHostLike {
       readonly rotationY: number;
     };
   }>;
-  readonly selectedCustomModel?: {
-    readonly id: string;
-    readonly modelId?: string;
-    readonly name?: string;
-    readonly position?: readonly [number, number, number];
-    readonly rotation?: readonly [number, number, number];
-    readonly scale?: readonly [number, number, number];
-  } | null;
+  readonly selectedCustomModel?: StudioStageModel | null;
   readonly getCustomModels?: () => StudioStageSpawnerHostLike["customModels"];
   readonly getSelectedCustomModel?: () => StudioStageSpawnerHostLike["selectedCustomModel"];
   readonly selectedModelJoints?: readonly StageJointDescriptorLike[];
+  readonly beginStageImport?: () => StudioStageImportSession | null;
   readonly importMarketplaceModelFiles?: (
     files: readonly File[],
     rights?: {
@@ -68,7 +81,14 @@ export interface StudioStageSpawnerHostLike {
       readonly commercialUse?: boolean;
       readonly attributionRequired?: boolean;
       readonly licenseName?: string;
+      readonly aiGenerated?: "yes" | "no";
+      readonly aiTraining?: "allowed" | "prohibited";
     },
+    signal?: AbortSignal,
+    catalogMount?: StudioBg3dCatalogMount,
+    placements?: readonly StudioBg3dImportPlacement[],
+    initialCamera?: StudioStageInitialCamera,
+    replacement?: StudioStageReplacement,
   ) => Promise<boolean>;
   readonly addSceneTemplate?: (templateId: string) => boolean;
   readonly addComposite?: (presetId: string) => void;
@@ -186,33 +206,46 @@ export function normalizeVrmBytesToStageGlb(
  */
 export async function prepareStageModelFilesWithVrmSupport(
   files: readonly File[],
-): Promise<{ readonly files: readonly File[]; readonly hadVrm: boolean }> {
+): Promise<{ readonly files: readonly File[]; readonly hadVrm: boolean; readonly vrmFiles: ReadonlySet<File> }> {
   const prepared: File[] = [];
-  let hadVrm = false;
+  // 같은 이름의 GLB와 VRM이 한 번에 선택되어도 원본 VRM에서 변환한 객체만 분류한다.
+  const vrmFiles = new Set<File>();
   for (const file of files) {
     if (/\.vrm$/iu.test(file.name)) {
-      hadVrm = true;
-      const rawBuffer = await file.arrayBuffer();
-      const normalizedGlb = normalizeVrmBytesToStageGlb(rawBuffer);
+      const normalizedGlb = normalizeVrmBytesToStageGlb(await file.arrayBuffer());
       const safeStem = file.name.replace(/\.vrm$/iu, "").trim() || "vrm-character";
-      prepared.push(
-        new File([normalizedGlb], `${safeStem}.glb`, {
-          type: "model/gltf-binary",
-          lastModified: file.lastModified || Date.now(),
-        }),
-      );
+      const converted = new File([normalizedGlb], `${safeStem}.glb`, {
+        type: "model/gltf-binary",
+        lastModified: file.lastModified,
+      });
+      vrmFiles.add(converted);
+      prepared.push(converted);
     } else {
       prepared.push(file);
     }
   }
-  return { files: prepared, hadVrm };
+  return { files: prepared, hadVrm: vrmFiles.size > 0, vrmFiles };
+}
+
+async function stageAssetSha256(buffer: ArrayBuffer): Promise<string> {
+  if (!globalThis.crypto?.subtle) return sha256HexPortable(new Uint8Array(buffer));
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", buffer);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export async function fetchStageActorEntryAsFile(
   entry: StudioStageActorCatalogEntry,
   fetchImpl: typeof fetch = fetch,
+  signal?: AbortSignal,
 ): Promise<File> {
-  const response = await fetchImpl(entry.assetUrl);
+  if (!/^\/[a-z0-9_./-]+\.(?:vrm|glb)$/iu.test(entry.assetUrl)
+    || entry.assetUrl.startsWith("//") || entry.assetUrl.split("/").includes("..")
+    || !Number.isSafeInteger(entry.byteLength) || entry.byteLength < 20 || !/^[\da-f]{64}$/u.test(entry.sha256)) {
+    throw new Error(`3D 에셋 등록 정보를 확인해 주세요. ${entry.labelKo}`);
+  }
+  signal?.throwIfAborted();
+  const response = signal ? await fetchImpl(entry.assetUrl, { signal }) : await fetchImpl(entry.assetUrl);
+  signal?.throwIfAborted();
   if (!response.ok) {
     throw new Error(`3D 에셋을 불러오지 못했어요 (${response.status}): ${entry.labelKo}`);
   }
@@ -221,17 +254,139 @@ export async function fetchStageActorEntryAsFile(
     throw new Error(`유효한 3D 바이너리 응답이 아니에요: ${entry.labelKo}`);
   }
   const rawBuffer = await response.arrayBuffer();
-  const isVrm = /\.vrm(?:$|\?)/iu.test(entry.assetUrl);
-  const bytes = isVrm
-    ? normalizeVrmBytesToStageGlb(rawBuffer)
-    : new Uint8Array(rawBuffer);
+  signal?.throwIfAborted();
+  const header = new DataView(rawBuffer);
+  if (rawBuffer.byteLength !== entry.byteLength
+    || header.getUint32(0, true) !== GLB_MAGIC || header.getUint32(4, true) !== GLB_VERSION
+    || header.getUint32(8, true) !== rawBuffer.byteLength || header.getUint32(16, true) !== GLB_JSON_CHUNK_TYPE
+    || await stageAssetSha256(rawBuffer) !== entry.sha256) {
+    throw new Error(`3D 에셋의 원본과 내려받은 파일이 일치하지 않아요. ${entry.labelKo}`);
+  }
+  // 원본을 검증한 뒤 가져오기 경계에서 한 번만 정규화해야 VRM 출처를 잃지 않는다.
+  const extension = /\.vrm$/iu.test(entry.assetUrl) ? "vrm" : "glb";
   const fileStem = entry.id.replace(/[^a-z0-9_-]/giu, "-");
-  return new File([bytes], `${fileStem}.glb`, { type: "model/gltf-binary" });
+  return new File([rawBuffer], `${fileStem}.${extension}`, { type: "model/gltf-binary" });
 }
 
-/**
- * 카탈로그 캐릭터·포즈 마네킹·소품을 현재 열려 있는 3D 스테이지 공간(Y=0 바닥 기준)에 즉시 소환한다.
- */
+function liveModels(host: StudioStageSpawnerHostLike) {
+  return host.getCustomModels?.() ?? host.physicsRuntimeSourceRef?.current?.customModels;
+}
+
+function sceneCast(host: StudioStageSpawnerHostLike) {
+  return (liveModels(host) ?? host.customModels ?? []).filter((model) =>
+    model.visible !== false && isStudioStageCastModel(model, host.genericModelClassifications));
+}
+
+function linkedCast(host: StudioStageSpawnerHostLike) {
+  return (host.sharedCharacters ?? []).filter((item) =>
+    item.elementId.trim() && item.runtimeKey.trim() && item.stageTransform?.position.every(Number.isFinite));
+}
+
+/** 좌우를 번갈아 가며 빈 자리를 찾는다. 잠긴 인물은 자리를 차지하되 이동시키지 않는다. */
+function openCastPosition(host: StudioStageSpawnerHostLike, duo: boolean): number {
+  const occupied = [
+    ...sceneCast(host).map((model) => model.position ?? [0, 0, 0] as const),
+    ...linkedCast(host).map((actor) => actor.stageTransform.position),
+  ];
+  const slots = duo ? [-0.65, 0.65] : [0];
+  for (let index = 0; ; index += 1) {
+    const x = Math.ceil(index / 2) * (index % 2 === 1 ? 1 : -1) * (duo ? 2 : 0.68);
+    if (!occupied.some(([otherX, , z]) =>
+      Math.abs(z) < 0.6 && slots.some((slot) => Math.abs(otherX - x - slot) < 0.6))) {
+      return Number(x.toFixed(3)) || 0;
+    }
+  }
+}
+
+export type StageSpawnSpec = {
+  readonly entry: StudioStageActorCatalogEntry;
+  readonly footprintMeters?: readonly [width: number, depth: number];
+  /** 묶음의 첫 항목만 새 장면의 촬영 구도를 제안한다. */
+  readonly initialCamera?: StudioStageInitialCamera;
+  /** 배경 묶음의 첫 항목에서만 사용자가 명시적으로 선택한 장면 인스턴스 하나를 지정한다. */
+  readonly replaceInstanceId?: string;
+  readonly positionOffset?: readonly [number, number, number];
+  readonly rotationYRadians?: number;
+  readonly poseId?: string;
+};
+
+/** 기존 배경의 바닥 중앙을 기준으로 삼고 새 배경 묶음의 상대 위치는 보존한다. */
+function replacementOffset(host: StudioStageSpawnerHostLike, instanceId: string, first: StageSpawnSpec) {
+  const bounds = readStudioBg3dObjectWorldBounds(host.primitiveObjectsRef?.current.get(instanceId));
+  const point = bounds
+    ? [(bounds.min[0] + bounds.max[0]) / 2, bounds.min[1], (bounds.min[2] + bounds.max[2]) / 2] as const
+    : liveModels(host)?.find(model => model.id === instanceId)?.position;
+  if (!point || !point.every(Number.isFinite)) return null;
+  const [x, y, z] = first.positionOffset ?? [0, 0, 0];
+  return [point[0] - x, point[1] - y, point[2] - z] as const;
+}
+
+/** 배경과 출연자 전체가 검증돼야 한 번의 가져오기와 한 개의 실행 취소 기록으로 배치한다. */
+export async function importStageActors(
+  host: StudioStageSpawnerHostLike,
+  actors: readonly StageSpawnSpec[],
+  fetchImpl?: typeof fetch,
+): Promise<boolean> {
+  const first = actors[0];
+  const licenseName = first?.entry.rightsLicenseTier;
+  if (!host.importMarketplaceModelFiles || !first || !licenseName
+    || actors.some(({ entry }) => entry.rightsLicenseTier !== licenseName)
+    || new Set(actors.map(({ entry }) => entry.sha256)).size !== actors.length) return false;
+  if (actors.slice(1).some(item => item.replaceInstanceId !== undefined)) return false;
+  const replacement = first.replaceInstanceId === undefined ? undefined : captureStudioStageReplacement(host, first.replaceInstanceId);
+  if (replacement === null || (replacement && (!host.beginStageImport
+    || actors.some(actor => actor.entry.kind !== "stage-prop" || actor.poseId)))) return false;
+  // 파일을 받기 전의 모달 세션을 고정한다. 같은 호스트가 다른 원고에 재사용될 수 있다.
+  const session = host.beginStageImport?.();
+  if (host.beginStageImport && !session) return false;
+  const files = await Promise.all(actors.map(({ entry }) => fetchStageActorEntryAsFile(entry, fetchImpl, session?.signal)))
+    .catch(() => null);
+  if (!files || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())) return false;
+  const proposedCamera = replacement ? undefined : first.initialCamera;
+  const offset = replacement ? replacementOffset(host, replacement.instanceId, first)
+    : proposedCamera ? resolveStageSceneOffset(host, actors) : [0, 0, 0] as const;
+  if (!offset) return false;
+  const [dx, dy, dz] = offset;
+  const before = liveModels(host) ?? host.customModels ?? [];
+  const initialCamera = session?.allowInitialCamera === false || before.length || host.sharedCharacters?.length
+    || dx || dy || dz ? undefined : proposedCamera;
+  const beforeIds = new Set(before.map((item) => item.id));
+  const duo = actors.length === 2;
+  const furniture = actors[0]?.entry.kind === "stage-prop" && licenseName === "CC0-1.0";
+  const center = actors[0]?.entry.kind === "stage-prop" ? 0 : openCastPosition(host, duo);
+  const placements = actors.map(({ entry, positionOffset, rotationYRadians, poseId }, index): StudioBg3dImportPlacement => {
+    const prop = entry.kind === "stage-prop";
+    const x = duo ? center + (index === 0 ? -0.65 : 0.65) : center;
+    const heightMeters = entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
+    return {
+      classification: prop ? "prop" : "character",
+      ...(heightMeters !== undefined ? { heightMeters } : {}),
+      ...(positionOffset
+        ? { position: [positionOffset[0] + dx, positionOffset[1] + dy, positionOffset[2] + dz] as const }
+        : replacement ? { position: [dx, dy, dz] as const } : prop ? {} : { position: [x, 0, 0] as const }),
+      ...(rotationYRadians !== undefined ? { rotationYRadians } : {}),
+      ...(entry.kind === "vrm-character" || entry.kind === "rigged-character" ? { relaxedPose: true } : {}),
+      ...(entry.kind === "rigged-character" ? { poseId: poseId ?? "relaxed-stand" } : {}),
+      ...(licenseName === "paid-api-commercial" ? { label: entry.labelKo } : {}),
+    };
+  });
+  const imported = await host.importMarketplaceModelFiles(files, {
+    status: licenseName === "CC0-1.0" ? "public-domain" : "licensed",
+    licenseName,
+    commercialUse: true,
+    attributionRequired: false,
+    ...(licenseName === "paid-api-commercial" ? { aiGenerated: "yes", aiTraining: "prohibited" } as const : {}),
+  }, session?.signal, furniture ? "floor" : undefined, placements, initialCamera, ...(replacement ? [replacement] as const : [] as const));
+  if (!imported || (session && !session.isCurrent())) return false;
+
+  // React 렌더 시점의 정적 배열은 성공 직후에도 이전 값이다. 실시간 목록이 있을 때만 결과를 교차 확인한다.
+  const after = liveModels(host);
+  if (!after) return !replacement;
+  if (replacement && after.some(item => item.id === replacement.instanceId)) return false;
+  const added = after.filter((item) => item.id.trim() && item.modelId?.trim() && !beforeIds.has(item.id));
+  return new Set(added.map((item) => item.id)).size >= actors.length;
+}
+
 export async function spawnStageActorOnHost(
   host: StudioStageSpawnerHostLike,
   entry: StudioStageActorCatalogEntry,
@@ -241,177 +396,100 @@ export async function spawnStageActorOnHost(
     readonly fetchImpl?: typeof fetch;
   },
 ): Promise<boolean> {
-  if (entry.kind === "stage-prop" && entry.compositePresetId && typeof host.addComposite === "function") {
+  if (!host.importMarketplaceModelFiles && entry.kind === "stage-prop" && entry.compositePresetId && host.addComposite) {
     host.addComposite(entry.compositePresetId);
-    host.groundSelectedEntity?.();
     return true;
   }
-
-  if (typeof host.importMarketplaceModelFiles !== "function") {
-    return false;
-  }
-
-  const liveBeforeModels =
-    (typeof host.getCustomModels === "function" ? host.getCustomModels() : undefined)
-    ?? (host as { readonly physicsRuntimeSourceRef?: { readonly current?: { readonly customModels?: StudioStageSpawnerHostLike["customModels"] } } }).physicsRuntimeSourceRef?.current?.customModels
-    ?? host.customModels
-    ?? [];
-  const beforeIds = new Set(liveBeforeModels.map((item) => item.id));
-  const file = await fetchStageActorEntryAsFile(entry, options?.fetchImpl);
-  const imported = await host.importMarketplaceModelFiles([file], {
-    status: "owned",
-    commercialUse: true,
-    attributionRequired: false,
-  });
-  if (!imported) return false;
-
-  if (entry.kind === "vrm-character" || entry.kind === "pose-mannequin") {
-    host.changeSelectedGenericModelClassification?.("character");
-  }
-
-  const liveAfterModels =
-    (typeof host.getCustomModels === "function" ? host.getCustomModels() : undefined)
-    ?? (host as { readonly physicsRuntimeSourceRef?: { readonly current?: { readonly customModels?: StudioStageSpawnerHostLike["customModels"] } } }).physicsRuntimeSourceRef?.current?.customModels
-    ?? host.customModels
-    ?? [];
-  const addedModel = liveAfterModels.find((item) => !beforeIds.has(item.id))
-    ?? (typeof host.getSelectedCustomModel === "function" ? host.getSelectedCustomModel() : undefined)
-    ?? host.selectedCustomModel
-    ?? liveAfterModels[liveAfterModels.length - 1]
-    ?? null;
-
-  if (addedModel && typeof host.updateCustomModelTransform === "function") {
-    // 기존 씬에 캐릭터가 이미 있으면 겹치지 않도록 좌우로 자연스럽게 벌려 배치한다.
-    const existingCount = Math.max(0, liveAfterModels.length - 1);
-    const autoSpreadX = options?.positionOffset
-      ? options.positionOffset[0]
-      : existingCount === 0
-        ? 0
-        : (existingCount % 2 === 1 ? 0.68 : -0.68) * Math.ceil(existingCount / 2);
-    const targetZ = options?.positionOffset ? options.positionOffset[2] : 0;
-
-    host.updateCustomModelTransform(addedModel.id, "position", 0, Number(autoSpreadX.toFixed(3)));
-    host.updateCustomModelTransform(addedModel.id, "position", 1, options?.positionOffset?.[1] ?? 0);
-    host.updateCustomModelTransform(addedModel.id, "position", 2, Number(targetZ.toFixed(3)));
-    if (options?.rotationYRadians !== undefined) {
-      host.updateCustomModelTransform(addedModel.id, "rotation", 1, options.rotationYRadians);
-    }
-  }
-
-  host.groundSelectedEntity?.();
-
-  // VRM 캐릭터는 소환 직후 T포즈 대신 자연스러운 기본 서기 자세를 적용해 즉시 웹툰 컷에 쓸 수 있게 한다.
-  if (
-    entry.kind === "vrm-character"
-    && addedModel
-    && typeof host.updateCustomModelPose === "function"
-    && (host.selectedModelJoints?.length ?? 0) > 0
-  ) {
-    const relaxedPreset = STUDIO_STAGE_ACTING_POSE_PRESETS[0];
-    if (relaxedPreset) {
-      const overrides = buildStagePoseJointOverrides(host.selectedModelJoints ?? [], relaxedPreset);
-      if (overrides.length > 0) {
-        host.updateCustomModelPose(addedModel.id, () => ({ joints: overrides }));
-      }
-    }
-  }
-
-  return true;
+  return importStageActors(host, [{ entry, ...options }], options?.fetchImpl);
 }
 
-/**
- * 원클릭 2인 대화 투샷 소환: 두 캐릭터를 1.3m 간격으로 마주 보게 배치한다.
- */
 export async function spawnDialogueDuoOnHost(
   host: StudioStageSpawnerHostLike,
   options?: { readonly fetchImpl?: typeof fetch },
 ): Promise<boolean> {
-  const actorA = STUDIO_STAGE_VRM_CHARACTER_CATALOG[1] ?? STUDIO_STAGE_POSE_MANNEQUIN_CATALOG[3];
-  const actorB = STUDIO_STAGE_VRM_CHARACTER_CATALOG[2] ?? STUDIO_STAGE_POSE_MANNEQUIN_CATALOG[0];
-  if (!actorA || !actorB) return false;
-
-  const firstOk = await spawnStageActorOnHost(host, actorA, {
-    positionOffset: [-0.65, 0, 0],
-    rotationYRadians: Math.PI / 2,
-    fetchImpl: options?.fetchImpl,
-  });
-  const secondOk = await spawnStageActorOnHost(host, actorB, {
-    positionOffset: [0.65, 0, 0],
-    rotationYRadians: -Math.PI / 2,
-    fetchImpl: options?.fetchImpl,
-  });
-  return firstOk || secondOk;
+  const left = findStudioStageActorCatalogEntry("ts-vrm-hero-v1-romance-female");
+  const right = findStudioStageActorCatalogEntry("ts-vrm-hero-v1-romance-male");
+  if (!left || !right) return false;
+  return importStageActors(host, [
+    { entry: left, rotationYRadians: Math.PI / 2 },
+    { entry: right, rotationYRadians: -Math.PI / 2 },
+  ], options?.fetchImpl);
 }
 
-/**
- * 현재 3D 공간에 배치된 최근 두 인물(또는 연결 캐릭터)을 웹툰 표준 대화 거리(1.3m)로 마주 보게 정렬한다.
- */
+function arrangeableCast(host: StudioStageSpawnerHostLike) {
+  const local = host.updateCustomModelTransform ? sceneCast(host).filter((model) => !model.locked) : [];
+  const linked = host.commitSharedCharacterTransform ? linkedCast(host) : [];
+  return [...linked, ...local].slice(-2);
+}
+
+export function canArrangeStudioStageCharacters(host: StudioStageSpawnerHostLike): boolean {
+  return arrangeableCast(host).length === 2;
+}
+
+function modelBounds(host: StudioStageSpawnerHostLike, model: StudioStageModel) {
+  const object = host.primitiveObjectsRef?.current.get(model.id);
+  return object ? readStudioBg3dObjectWorldBounds(object, { visibleOnly: true }) : null;
+}
+
+/** 현재 장면에서 움직일 수 있는 최근 두 인물만 정렬한다. 연결 인물의 동시 편집 보호를 유지한다. */
 export function arrangeCharactersFaceToFaceOnHost(
   host: StudioStageSpawnerHostLike,
   distanceMeters = 1.3,
 ): boolean {
+  const pair = arrangeableCast(host);
+  if (pair.length !== 2 || !Number.isFinite(distanceMeters)) return false;
   const half = Number((Math.max(0.5, Math.min(4, distanceMeters)) / 2).toFixed(3));
-  const models =
-    (typeof host.getCustomModels === "function" ? host.getCustomModels() : undefined)
-    ?? (host as { readonly physicsRuntimeSourceRef?: { readonly current?: { readonly customModels?: StudioStageSpawnerHostLike["customModels"] } } }).physicsRuntimeSourceRef?.current?.customModels
-    ?? host.customModels
-    ?? [];
-  if (models.length >= 2 && typeof host.updateCustomModelTransform === "function") {
-    const left = models[models.length - 2]!;
-    const right = models[models.length - 1]!;
-    const centerZ = Number((((left.position?.[2] ?? 0) + (right.position?.[2] ?? 0)) / 2).toFixed(3));
-    host.updateCustomModelTransform(left.id, "position", 0, -half);
-    host.updateCustomModelTransform(left.id, "position", 1, 0);
-    host.updateCustomModelTransform(left.id, "position", 2, centerZ);
-    host.updateCustomModelTransform(left.id, "rotation", 1, Math.PI / 2);
-
-    host.updateCustomModelTransform(right.id, "position", 0, half);
-    host.updateCustomModelTransform(right.id, "position", 1, 0);
-    host.updateCustomModelTransform(right.id, "position", 2, centerZ);
-    host.updateCustomModelTransform(right.id, "rotation", 1, -Math.PI / 2);
-    return true;
+  const centerZ = Number((pair.reduce((sum, actor) =>
+    sum + ("elementId" in actor ? actor.stageTransform.position[2] : actor.position?.[2] ?? 0), 0) / 2).toFixed(3));
+  if (!Number.isFinite(centerZ)) return false;
+  for (const [index, actor] of pair.entries()) {
+    const x = index === 0 ? -half : half;
+    const yaw = index === 0 ? Math.PI / 2 : -Math.PI / 2;
+    if ("elementId" in actor) {
+      const result = host.commitSharedCharacterTransform?.({
+        elementId: actor.elementId,
+        expectedRuntimeKey: actor.runtimeKey,
+        expectedPlacementHash: actor.placementHash,
+        transform: { position: [x, 0, centerZ], rotationY: yaw },
+      });
+      if (!result?.ok) return false;
+    } else {
+      if (!host.updateCustomModelTransform) return false;
+      const bounds = modelBounds(host, actor);
+      const floorY = bounds ? (actor.position?.[1] ?? 0) - bounds.min[1] : 0;
+      host.updateCustomModelTransform(actor.id, "position", 0, x);
+      host.updateCustomModelTransform(actor.id, "position", 1, floorY);
+      host.updateCustomModelTransform(actor.id, "position", 2, centerZ);
+      host.updateCustomModelTransform(actor.id, "rotation", 1, yaw);
+    }
   }
-
-  const shared = host.sharedCharacters ?? [];
-  if (shared.length >= 2 && typeof host.commitSharedCharacterTransform === "function") {
-    const left = shared[0]!;
-    const right = shared[1]!;
-    host.commitSharedCharacterTransform({
-      elementId: left.elementId,
-      expectedRuntimeKey: left.runtimeKey,
-      expectedPlacementHash: left.placementHash,
-      transform: { position: [-half, 0, 0], rotationY: Math.PI / 2 },
-    });
-    host.commitSharedCharacterTransform({
-      elementId: right.elementId,
-      expectedRuntimeKey: right.runtimeKey,
-      expectedPlacementHash: right.placementHash,
-      transform: { position: [half, 0, 0], rotationY: -Math.PI / 2 },
-    });
-    return true;
-  }
-
-  return false;
+  return true;
 }
 
-/**
- * 선택된 커스텀 캐릭터의 등신대 신장 배율(기본 1.70m 대비 균일 스케일)을 조정한다.
- */
+/** 화면에 보이는 모델의 실제 높이를 기준으로 축별 비율을 유지하고 발바닥을 접지한다. */
 export function applySelectedCharacterHeightMeters(
   host: StudioStageSpawnerHostLike,
   targetHeightMeters: number,
   referenceHeightMeters = 1.7,
 ): boolean {
-  const selected =
-    (typeof host.getSelectedCustomModel === "function" ? host.getSelectedCustomModel() : undefined)
-    ?? host.selectedCustomModel;
-  if (!selected || typeof host.updateCustomModelTransform !== "function") return false;
-  const clamped = Math.max(1.2, Math.min(2.2, targetHeightMeters));
-  const scaleFactor = Number((clamped / referenceHeightMeters).toFixed(3));
-  host.updateCustomModelTransform(selected.id, "scale", 0, scaleFactor);
-  host.updateCustomModelTransform(selected.id, "scale", 1, scaleFactor);
-  host.updateCustomModelTransform(selected.id, "scale", 2, scaleFactor);
-  host.groundSelectedEntity?.();
+  const selected = host.getSelectedCustomModel ? host.getSelectedCustomModel() : host.selectedCustomModel;
+  if (!selected || selected.locked || selected.visible === false || !host.updateCustomModelTransform
+    || !isStudioStageCastModel(selected, host.genericModelClassifications) || !Number.isFinite(targetHeightMeters)) return false;
+  const target = Math.max(1, Math.min(2.2, targetHeightMeters));
+  const bounds = modelBounds(host, selected);
+  const height = bounds ? bounds.max[1] - bounds.min[1] : referenceHeightMeters;
+  if (!Number.isFinite(height) || height <= 0) return false;
+  const factor = target / height;
+  for (const axis of [0, 1, 2] as const) {
+    const scale = bounds ? selected.scale?.[axis] ?? 1 : 1;
+    host.updateCustomModelTransform(selected.id, "scale", axis, Number((scale * factor).toFixed(5)));
+  }
+  if (bounds) {
+    const offset = (selected.position?.[1] ?? 0) - bounds.min[1];
+    host.updateCustomModelTransform(selected.id, "position", 1, offset * factor);
+  } else {
+    host.groundSelectedEntity?.();
+  }
   return true;
 }
 
@@ -436,22 +514,13 @@ export async function executeShelfEntryOnHost(
     case "room-office":
       return Boolean(host.addSceneTemplate?.("office"));
     case "prop-desk":
-      if (typeof host.addComposite === "function") {
-        host.addComposite("desk_set");
-        host.groundSelectedEntity?.();
-        return true;
-      }
-      return false;
-    case "prop-cafe":
-      if (typeof host.addComposite === "function") {
-        host.addComposite("cafe_table");
-        host.groundSelectedEntity?.();
-        return true;
-      }
-      return false;
+    case "prop-cafe": {
+      const prop = findStudioStageActorCatalogEntry(entry.id === "prop-desk" ? "stage-prop-desk-set" : "stage-prop-cafe-table");
+      return prop ? spawnStageActorOnHost(host, prop, options) : false;
+    }
     case "char-turnaround": {
-      const mannequin = STUDIO_STAGE_VRM_CHARACTER_CATALOG[0] ?? STUDIO_STAGE_POSE_MANNEQUIN_CATALOG[0];
-      return mannequin ? spawnStageActorOnHost(host, mannequin, options) : false;
+      const actor = findStudioStageActorCatalogEntry("ts-vrm-hero-v1-romance-female");
+      return actor ? spawnStageActorOnHost(host, actor, options) : false;
     }
     case "char-duo":
       return spawnDialogueDuoOnHost(host, options);

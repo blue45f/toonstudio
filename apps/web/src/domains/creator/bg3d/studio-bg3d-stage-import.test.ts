@@ -1,0 +1,169 @@
+import { describe, expect, it, vi } from "vitest";
+import { createBgCustomModelInstance } from "../studio-background-3d-model";
+import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
+import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
+import {
+  commitStudioBg3dHistoryTransition,
+  resetStudioBg3dCommandHistory,
+  stepStudioBg3dCommandHistory,
+  type StudioBg3dHistoryCommandRefs,
+} from "./studio-bg3d-history-command-adapter";
+import { STAGE_SKIES, studioStageFloor } from "./studio-stage-sky";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import {
+  commitStudioBg3dModelImport,
+  fitStudioStageInitialCamera,
+  readUneditedStudioStageView,
+  type StudioStageImportCameraContext,
+  type StudioStageInitialCamera,
+} from "./studio-bg3d-stage-import";
+
+const camera: StudioStageInitialCamera = { position: [2, 2, 6], target: [1, 1, 0], fovDegrees: 39 };
+const document = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
+const empty = { primitives: [], customModels: [], document };
+const actors = [createBgCustomModelInstance("station", 0), createBgCustomModelInstance("person", 1)];
+
+function makeHost() {
+  const viewport = {
+    readFramingState: vi.fn(() => ({ view: document.camera, viewportAspect: 960 / 612 })),
+    applyView: vi.fn(() => true),
+  };
+  const stageCamera: StudioStageImportCameraContext = {
+    viewportApiRef: { current: viewport },
+    pendingInitialCameraRef: { current: null },
+    isFresh: () => true,
+  };
+  const ctx = {
+    stageCamera,
+    commitImmediateHistoryTransition: vi.fn<StudioBg3dModelImportActionsContext["commitImmediateHistoryTransition"]>(),
+    replaceCanonicalDocumentState: vi.fn<StudioBg3dModelImportActionsContext["replaceCanonicalDocumentState"]>(),
+    setSelectedIds: vi.fn(),
+    setRefTick: vi.fn(),
+  };
+  return { ctx, viewport };
+}
+
+describe("웹툰 장면의 첫 구도", () => {
+  it("삽입한 모델 묶음과 실제 화면에 적용한 구도를 한 번에 되돌리고 다시 적용한다", () => {
+    const { ctx, viewport } = makeHost();
+    const refs: StudioBg3dHistoryCommandRefs = {
+      historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+    };
+    resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(empty));
+    ctx.commitImmediateHistoryTransition.mockImplementation((primitives, customModels, next, before, options) => {
+      if (!before || !options?.preserveBeforeCamera) throw new Error("삽입 전 구도가 필요합니다.");
+      commitStudioBg3dHistoryTransition(refs, {
+        before, after: createStudioBg3dHistorySnapshot({ primitives, customModels, document: next }),
+        commandId: options.commandId,
+      });
+    });
+    commitStudioBg3dModelImport(ctx, empty, actors, camera);
+    expect(viewport.applyView).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(camera));
+    expect(ctx.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    expect(ctx.replaceCanonicalDocumentState).toHaveBeenCalledExactlyOnceWith({
+      customModels: actors, document: { ...document, camera: { ...document.camera, ...camera } },
+    });
+    expect(ctx.setSelectedIds).toHaveBeenCalledWith(new Set([actors[1].id]));
+    expect(refs.historyRef.current).toHaveLength(2);
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state).toMatchObject(empty);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state).toMatchObject({ customModels: actors, document: { camera } });
+  });
+
+  it.each(STAGE_SKIES)("$label 하늘과 조명을 구도와 같은 이력에 넣고 원고에서 복원한다", sky => {
+    const { ctx } = makeHost();
+    commitStudioBg3dModelImport(ctx, empty, actors, { ...camera, atmosphere: sky.id });
+    const [, models, next, before] = ctx.commitImmediateHistoryTransition.mock.calls[0];
+    expect(models).toEqual(actors);
+    expect(before?.document).toEqual(document);
+    expect(next.camera).toEqual({ ...document.camera, ...camera });
+    expect(next.background).toMatchObject({ skyPresetId: sky.id, fogColor: sky.clearColor, fogEnabled: true });
+    expect(next.lighting.key).toMatchObject({ color: "#ffe5c6", intensity: 1.8 });
+    expect(parseStudioBg3dSceneDocument(serializeStudioBg3dSceneDocument(next))).toEqual(next);
+    expect(studioStageFloor(next.background, sky.id, false)).toBe(sky.floor);
+    expect(studioStageFloor(next.background, sky.id, true)).toBeNull();
+    expect(studioStageFloor({ ...next.background, mode: "color" }, sky.id, false)).toBeNull();
+    expect(studioStageFloor(next.background, "blank", false)).toBeNull();
+  });
+
+  it("화면에 다른 연출을 지정했거나 투명 출력을 켠 경우 배경과 조명을 바꾸지 않는다", () => {
+    for (const edited of [
+      { ...document, lighting: { ...document.lighting, ambientIntensity: 0.8 } },
+      { ...document, background: { ...document.background, fogEnabled: true } },
+      { ...document, output: { ...document.output, transparentBackground: true } },
+    ]) {
+      const { ctx } = makeHost();
+      commitStudioBg3dModelImport(ctx, { ...empty, document: edited }, actors, { ...camera, atmosphere: "apricot" });
+      const next = ctx.commitImmediateHistoryTransition.mock.calls[0][2];
+      expect(next.camera).toMatchObject(camera);
+      expect(next.background).toEqual(edited.background);
+      expect(next.lighting).toEqual(edited.lighting);
+    }
+  });
+
+  it("궤도 조작을 끝낸 뒤 미세하게 다른 기존 카메라로 이력이 한 번 더 생기지 않는다", () => {
+    const { ctx } = makeHost();
+    const [x, y, z] = document.camera.position;
+    const anchor = { ...document.camera, position: [x, y + 1e-8, z] as const };
+    const stageCamera = { ...ctx.stageCamera, readHistoryCamera: () => anchor };
+    commitStudioBg3dModelImport({ ...ctx, stageCamera }, empty, actors, camera);
+    expect(ctx.commitImmediateHistoryTransition.mock.calls[0]?.[3]?.document.camera).toEqual(anchor);
+    const oldCamera = { ...stageCamera, readHistoryCamera: () => ({ ...anchor, fovDegrees: 12 }) };
+    commitStudioBg3dModelImport({ ...ctx, stageCamera: oldCamera }, empty, actors, camera);
+    expect(ctx.commitImmediateHistoryTransition.mock.calls[1]?.[3]?.document.camera).toEqual(document.camera);
+  });
+
+  it("세로 뷰와 좁은 출력 프레임은 같은 촬영 방향과 화각으로 필요한 거리만큼 물러난다", () => {
+    const mobile = fitStudioStageInitialCamera(camera, 375 / 812);
+    const narrowExport = fitStudioStageInitialCamera(camera, 16 / 9, 9 / 16);
+    expect(mobile?.target).toEqual(camera.target);
+    expect(mobile?.fovDegrees).toBe(camera.fovDegrees);
+    expect(mobile?.position[0]).toBeCloseTo(1 + (960 / 612) / (375 / 812));
+    expect(mobile?.position[2]).toBeCloseTo(6 * (960 / 612) / (375 / 812));
+    expect(narrowExport?.position[2]).toBeCloseTo(6 * (960 / 612) / (9 / 16));
+    expect(fitStudioStageInitialCamera(camera, 1, 2)?.position[2]).toBeCloseTo(12);
+    expect(fitStudioStageInitialCamera(camera, 16 / 9)).toMatchObject(camera);
+  });
+
+  it("준비 중에 사용자가 직접 이동한 카메라를 보존하고 모델만 추가한다", () => {
+    const { ctx, viewport } = makeHost();
+    expect(readUneditedStudioStageView(ctx.stageCamera, empty)).not.toBeNull();
+    viewport.readFramingState.mockReturnValue({ view: { ...document.camera, zoom: 1.1 }, viewportAspect: 1 });
+    commitStudioBg3dModelImport(ctx, empty, actors, camera);
+    expect(viewport.applyView).not.toHaveBeenCalled();
+    expect(ctx.replaceCanonicalDocumentState).toHaveBeenCalledExactlyOnceWith({ customModels: actors });
+    expect(ctx.commitImmediateHistoryTransition.mock.calls[0]?.[4]?.preserveBeforeCamera).toBeUndefined();
+  });
+
+  it("기존 장면·원고 인물·이전 카메라 복원 중에는 기본 구도를 적용하지 않는다", () => {
+    const { ctx, viewport } = makeHost();
+    commitStudioBg3dModelImport(ctx, { ...empty, customModels: [createBgCustomModelInstance("existing", 0)] }, actors, camera);
+    commitStudioBg3dModelImport({ ...ctx, stageCamera: { ...ctx.stageCamera, isFresh: () => false } }, empty, actors, camera);
+    commitStudioBg3dModelImport(ctx, { ...empty, document: { ...document, camera } }, actors, camera);
+    ctx.stageCamera.pendingInitialCameraRef.current = camera;
+    commitStudioBg3dModelImport(ctx, empty, actors, camera);
+    expect(ctx.commitImmediateHistoryTransition).toHaveBeenCalledTimes(4);
+    expect(viewport.applyView).not.toHaveBeenCalled();
+    expect(ctx.stageCamera.pendingInitialCameraRef.current).toBe(camera);
+  });
+
+  it("아직 연결되지 않은 뷰포트에는 문서와 같은 구도를 예약한다", () => {
+    const { ctx } = makeHost();
+    const stageCamera = { ...ctx.stageCamera, viewportApiRef: { current: null } };
+    commitStudioBg3dModelImport({ ...ctx, stageCamera }, empty, actors, camera);
+    expect(stageCamera.pendingInitialCameraRef.current).toMatchObject(camera);
+    expect(ctx.commitImmediateHistoryTransition.mock.calls[0]?.[2].camera).toEqual(stageCamera.pendingInitialCameraRef.current);
+  });
+
+  it("실패한 화면 적용, 잘못된 시선, 단일 모델, 빈 결과로 구도 이력을 추가하지 않는다", () => {
+    const { ctx, viewport } = makeHost();
+    viewport.applyView.mockReturnValue(false);
+    commitStudioBg3dModelImport(ctx, empty, actors, camera);
+    commitStudioBg3dModelImport(ctx, empty, actors, { ...camera, position: camera.target });
+    commitStudioBg3dModelImport(ctx, empty, actors.slice(0, 1));
+    commitStudioBg3dModelImport(ctx, empty, [], camera);
+    expect(viewport.applyView).toHaveBeenCalledOnce();
+    expect(ctx.commitImmediateHistoryTransition).toHaveBeenCalledTimes(3);
+    expect(ctx.commitImmediateHistoryTransition.mock.calls.every((args) => args[2] === document)).toBe(true);
+    expect(ctx.stageCamera.pendingInitialCameraRef.current).toBeNull();
+  });
+});

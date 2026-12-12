@@ -1,16 +1,28 @@
 // @vitest-environment jsdom
 
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { BoxGeometry, Mesh, MeshBasicMaterial } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  STUDIO_STAGE_ALL_ACTOR_ENTRIES,
   STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
+  findStudioStageActorCatalogEntry,
+  isStudioStageCastModel,
   STUDIO_STAGE_QUICK_PROP_CATALOG,
   STUDIO_STAGE_VRM_CHARACTER_CATALOG,
 } from "./studio-stage-actor-catalog";
 import {
   applySelectedCharacterHeightMeters,
   arrangeCharactersFaceToFaceOnHost,
+  canArrangeStudioStageCharacters,
   executeShelfEntryOnHost,
+  fetchStageActorEntryAsFile,
+  importStageActors,
+  readStudioStageReplacementTarget,
   normalizeVrmBytesToStageGlb,
   prepareStageModelFilesWithVrmSupport,
   spawnDialogueDuoOnHost,
@@ -24,6 +36,18 @@ import {
   buildStagePoseJointOverrides,
   resolveStageHumanoidJointMap,
 } from "./studio-stage-pose-presets";
+import { COMPOSITE_PRESETS } from "../studio-background-3d-composites";
+import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+
+const publicDir = join(dirname(fileURLToPath(import.meta.url)), "../../../../public");
+const fetchAsset: typeof fetch = async (input) =>
+  new Response(Uint8Array.from(readFileSync(join(publicDir, String(input)))));
+
+function catalogEntry(id: string) {
+  const entry = findStudioStageActorCatalogEntry(id);
+  if (!entry) throw new Error(`카탈로그에 인물이 없습니다. ${id}`);
+  return entry;
+}
 
 function createMinimalGlbBuffer(jsonObj: Record<string, unknown>): ArrayBuffer {
   const jsonBytes = new TextEncoder().encode(JSON.stringify(jsonObj));
@@ -69,6 +93,13 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     expect(prepared.files).toHaveLength(1);
     expect(prepared.files[0]?.name).toBe("HeroAvatar.glb");
     expect(prepared.files[0]?.type).toBe("model/gltf-binary");
+    expect([...prepared.vrmFiles]).toEqual(prepared.files);
+
+    const sameName = new File([rawBuffer], "HeroAvatar.glb");
+    const mixed = await prepareStageModelFilesWithVrmSupport([sameName, vrmFile]);
+    expect(mixed.files.map((file) => file.name)).toEqual(["HeroAvatar.glb", "HeroAvatar.glb"]);
+    expect(mixed.vrmFiles.has(sameName)).toBe(false);
+    expect([...mixed.vrmFiles][0]).toBe(mixed.files[1]);
   });
 
   it("maps VRM/Mixamo/Blender humanoid joints accurately and generates unit quaternion overrides", () => {
@@ -111,6 +142,190 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     expect(morphWeights).toEqual([{ key: "m1", weight: 0.85 }]);
   });
 
+  it("번들 원본의 Mixamo 관절과 각 메시의 FACS 표정을 VRM 1.0 바인딩대로 해석한다", () => {
+    const bytes = readFileSync(join(publicDir, catalogEntry("ts-vrm-hero-v1-romance-female").assetUrl));
+    const json = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12))) as {
+      nodes: { name: string; mesh?: number }[];
+      meshes: { extras?: { targetNames?: string[] } }[];
+      extensions: { VRMC_vrm: { expressions: { preset: Record<string, {
+        morphTargetBinds: { node: number; index: number; weight: number }[];
+      }> } } };
+    };
+    const map = resolveStageHumanoidJointMap(json.nodes.map((node, i) => ({
+      key: String(i), name: `rig:${node.name}`,
+    })));
+    expect(map.get("leftUpperArm")?.name).toBe("rig:mixamorig:LeftArm");
+    expect(map.get("rightLowerLeg")?.name).toBe("rig:mixamorig:RightLeg");
+    expect(map.get("chest")?.name).toBe("rig:mixamorig:Spine2");
+
+    const targets = json.meshes.flatMap((mesh, i) => (mesh.extras?.targetNames ?? []).map((name, index) => ({
+      key: `mesh-${i}:target-${index}`, name,
+    })));
+    for (const [stage, vrm] of [["joy", "happy"], ["angry", "angry"], ["sorrow", "sad"], ["surprised", "surprised"]] as const) {
+      const preset = STUDIO_STAGE_EXPRESSION_PRESETS.find((entry) => entry.id === stage);
+      const binds = json.extensions.VRMC_vrm.expressions.preset[vrm]?.morphTargetBinds;
+      if (!preset || !binds) throw new Error(`표정 키가 없습니다. ${stage}`);
+      const weights = buildStageExpressionMorphWeights(targets, preset);
+      expect(weights).toHaveLength(binds.length);
+      for (const bind of binds) {
+        const key = `mesh-${json.nodes[bind.node]?.mesh}:target-${bind.index}`;
+        expect(weights.find((entry) => entry.key === key)?.weight).toBeCloseTo(bind.weight, 5);
+      }
+    }
+  });
+
+  it("선택한 배경의 실제 바닥 중앙을 기준으로 묶음을 교체하고 카드의 카메라는 넘기지 않는다", async () => {
+    const selected = { id: "selected", modelId: "shared-file", name: "작업실", position: [0, 0, 0] as const };
+    const kept = { ...selected, id: "hand-placed" };
+    const scene = { current: { customModels: [selected, kept] } };
+    const mesh = new Mesh(new BoxGeometry(4, 6, 2), new MeshBasicMaterial());
+    mesh.position.set(4, 3.5, -2);
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>(
+      async (_files, _rights, _signal, _mount, _placements, _camera, replacement) => {
+        if (!replacement?.isCurrent(scene.current)) return false;
+        scene.current = { customModels: [kept, { ...selected, id: "new-set" }, { ...selected, id: "new-table" }] };
+        return true;
+      },
+    );
+    const host = {
+      physicsRuntimeSourceRef: scene, selectedIds: new Set([selected.id]),
+      genericModelClassifications: new Map([[selected.modelId, "prop"]]),
+      primitiveObjectsRef: { current: new Map([[selected.id, mesh]]) },
+      beginStageImport: () => ({ signal: new AbortController().signal, isCurrent: () => true, allowInitialCamera: true }),
+      importMarketplaceModelFiles: importer,
+    };
+    const actors = [
+      { entry: catalogEntry("stage-prop-desk-set"), positionOffset: [1, 0, -2], replaceInstanceId: selected.id,
+        initialCamera: { position: [0, 2, 6], target: [0, 1, 0], fovDegrees: 30 } },
+      { entry: catalogEntry("stage-prop-cafe-table"), positionOffset: [3, 0, -3], rotationYRadians: 0.7 },
+    ] as const;
+    try {
+      expect(readStudioStageReplacementTarget(host)).toEqual({ id: selected.id, name: "작업실" });
+      await expect(importStageActors(host, actors, fetchAsset)).resolves.toBe(true);
+      expect(importer.mock.calls[0]?.[4]).toMatchObject([
+        { classification: "prop", position: [4, 0.5, -2] },
+        { classification: "prop", position: [6, 0.5, -3], rotationYRadians: 0.7 },
+      ]);
+      expect(importer.mock.calls[0]?.[5]).toBeUndefined();
+      expect(importer.mock.calls[0]?.[6]).toMatchObject({ instanceId: selected.id, modelId: selected.modelId });
+      expect(importer.mock.calls[0]?.[6]?.isCurrent()).toBe(false);
+      expect(scene.current.customModels[0]).toBe(kept);
+    } finally {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  });
+
+  it("선택·대상·배경 분류가 불일치하거나 인물을 섞으면 파일 요청 전에 거절한다", async () => {
+    const target = { id: "set", modelId: "library", position: [0, 0, 0] as const };
+    const host = {
+      physicsRuntimeSourceRef: { current: { customModels: [target] } }, selectedIds: new Set([target.id]),
+      genericModelClassifications: new Map([[target.modelId, "prop"]]),
+      beginStageImport: () => ({ signal: new AbortController().signal, isCurrent: () => true, allowInitialCamera: false }),
+      importMarketplaceModelFiles: vi.fn().mockResolvedValue(true),
+    };
+    const desk = { entry: catalogEntry("stage-prop-desk-set"), replaceInstanceId: target.id };
+    const request = vi.fn<typeof fetch>(fetchAsset);
+    expect(await importStageActors(host, [{ ...desk, replaceInstanceId: "other" }], request)).toBe(false);
+    expect(await importStageActors(host, [{ ...desk, entry: catalogEntry("stage-pose-neutral") }], request)).toBe(false);
+    expect(await importStageActors(host, [{ entry: desk.entry },
+      { ...desk, entry: catalogEntry("stage-prop-cafe-table") }], request)).toBe(false);
+    for (const selectedIds of [new Set<string>(), new Set(["set", "other"])]) {
+      expect(readStudioStageReplacementTarget({ ...host, selectedIds })).toBeNull();
+    }
+    for (const classification of ["character", "creature", ""]) {
+      const changed = { ...host, genericModelClassifications: new Map([[target.modelId, classification]]) };
+      expect(readStudioStageReplacementTarget(changed)).toBeNull();
+      expect(await importStageActors(changed, [desk], request)).toBe(false);
+    }
+    for (const patch of [{ locked: true }, { visible: false }, { parentId: "parent" }, { linkedSourceId: "source" },
+      { billboard: "upright" }, { pose: { enabled: true } }]) {
+      const changed = { ...host, physicsRuntimeSourceRef: { current: { customModels: [{ ...target, ...patch }] } } };
+      expect(readStudioStageReplacementTarget(changed)).toBeNull();
+    }
+    for (const child of [{ id: "child", parentId: "set" }, { id: "linked", linkedSourceId: "set" }]) {
+      const changed = { ...host, physicsRuntimeSourceRef: { current: { customModels: [target], primitives: [child] } } };
+      expect(await importStageActors(changed, [desk], request)).toBe(false);
+    }
+    expect(request).not.toHaveBeenCalled();
+    expect(host.importMarketplaceModelFiles).not.toHaveBeenCalled();
+  });
+
+  it.each(["선택", "원고", "이동", "잠금"])("파일을 받는 동안 %s 상태가 바뀌면 교체하지 않는다", async change => {
+    const target = { id: "set", modelId: "background", locked: false, position: [0, 0, 0] as [number, number, number] };
+    const scene = { current: { customModels: [target] } };
+    const selectedIdsRef = { current: new Set([target.id]) };
+    const importer = vi.fn().mockResolvedValue(true);
+    const host = {
+      physicsRuntimeSourceRef: scene, selectedIdsRef, selectedIds: selectedIdsRef.current,
+      genericModelClassifications: new Map([[target.modelId, "prop"]]), importMarketplaceModelFiles: importer,
+      beginStageImport: () => ({ signal: new AbortController().signal, isCurrent: () => true, allowInitialCamera: false }),
+    };
+    const result = await importStageActors(host, [
+      { entry: catalogEntry("stage-prop-desk-set"), replaceInstanceId: target.id },
+    ], async input => {
+      if (change === "선택") selectedIdsRef.current = new Set(["other"]);
+      if (change === "원고") scene.current = { ...scene.current };
+      if (change === "이동") target.position[0] += 1;
+      if (change === "잠금") target.locked = true;
+      return fetchAsset(input);
+    });
+    expect(result).toBe(false);
+    expect(importer).not.toHaveBeenCalled();
+  });
+
+  it("빈 장면에만 첫 구도를 넘기고 충돌한 묶음은 상대 위치를 유지한 채 옮긴다", async () => {
+    const initialCamera = { position: [0, 2, 6], target: [0, 1, 0], fovDegrees: 30 } as const;
+    const actors = [
+      { entry: catalogEntry("stage-prop-desk-set"), positionOffset: [0, 0, 0], initialCamera },
+      { entry: catalogEntry("stage-pose-neutral"), positionOffset: [1, 0, 0.6], rotationYRadians: 0.5 },
+    ] as const;
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const host = { importMarketplaceModelFiles: importer };
+    await expect(importStageActors(host, actors, fetchAsset)).resolves.toBe(true);
+    expect(importer.mock.calls[0]?.[5]).toEqual(initialCamera);
+    expect(importer.mock.calls[0]?.[4]?.map(item => item.position)).toEqual([[0, 0, 0], [1, 0, 0.6]]);
+    const existing = { id: "table", position: [0, 0, 0] } as const;
+    await expect(importStageActors({ ...host, customModels: [existing] }, actors, fetchAsset)).resolves.toBe(true);
+    const [desk, person] = importer.mock.calls[1]?.[4] ?? [];
+    if (!desk?.position || !person?.position) throw new Error("묶음의 두 모델 좌표가 필요합니다.");
+    expect(desk.position).not.toEqual(existing.position);
+    expect(person.position[0] - desk.position[0]).toBeCloseTo(1);
+    expect(person.position[2] - desk.position[2]).toBeCloseTo(0.6);
+    expect(person.rotationYRadians).toBe(0.5);
+    expect(actors[0].positionOffset).toEqual([0, 0, 0]);
+    expect(importer.mock.calls[1]?.[5]).toBeUndefined();
+    const signal = new AbortController().signal;
+    await expect(importStageActors({
+      ...host, beginStageImport: () => ({ signal, isCurrent: () => true, allowInitialCamera: false }),
+    }, actors, fetchAsset)).resolves.toBe(true);
+    expect(importer.mock.calls[2]?.[2]).toBe(signal);
+    expect(importer.mock.calls[2]?.[5]).toBeUndefined();
+  });
+
+  it("닫힌 모달과 다운로드 도중 바뀐 원고로는 가져오기를 시작하지 않는다", async () => {
+    const actor = { entry: catalogEntry("stage-pose-neutral") };
+    const importer = vi.fn().mockResolvedValue(true);
+    const request = vi.fn<typeof fetch>(fetchAsset);
+    const controller = new AbortController();
+    let current = true;
+    const host = {
+      importMarketplaceModelFiles: importer,
+      beginStageImport: () => ({ signal: controller.signal, isCurrent: () => current, allowInitialCamera: true }),
+    };
+    await expect(importStageActors({ ...host, beginStageImport: () => null }, [actor], request)).resolves.toBe(false);
+    expect(request).not.toHaveBeenCalled();
+    const switched = importStageActors(host, [actor], request);
+    current = false;
+    await expect(switched).resolves.toBe(false);
+    current = true;
+    const closed = importStageActors(host, [actor], request);
+    controller.abort();
+    await expect(closed).resolves.toBe(false);
+    expect(request).toHaveBeenCalledWith(actor.entry.assetUrl, { signal: controller.signal });
+    expect(importer).not.toHaveBeenCalled();
+  });
+
   it("spawns VRM characters, props, and dialogue duos into the shared 3D space and aligns them face-to-face", async () => {
     const models: Array<{
       id: string;
@@ -121,11 +336,24 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
       scale: [number, number, number];
     }> = [];
 
-    const mockFetch = vi.fn(async () => new Response(
-      createMinimalGlbBuffer({ asset: { version: "2.0" } }),
-      { status: 200, headers: { "content-type": "model/gltf-binary" } },
-    )) as unknown as typeof fetch;
-
+    const mockFetch = vi.fn<typeof fetch>(fetchAsset);
+    const importFiles = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>(
+      async (files, _rights, _signal, _mount, placements) => {
+        for (const [index, file] of files.entries()) {
+          const placement = placements?.[index];
+          const position = placement?.position ?? [0, 0.4, 0];
+          models.push({
+            id: `inst-${models.length + 1}`,
+            modelId: `storage-${models.length + 1}`,
+            name: file.name,
+            position: [position[0], position[1], position[2]],
+            rotation: [0, placement?.rotationYRadians ?? 0, 0],
+            scale: [1, 1, 1],
+          });
+        }
+        return true;
+      },
+    );
     const host: StudioStageSpawnerHostLike = {
       get customModels() {
         return models;
@@ -137,18 +365,8 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
         { key: "j-arm-l", name: "J_Bip_L_UpperArm" },
         { key: "j-arm-r", name: "J_Bip_R_UpperArm" },
       ],
-      importMarketplaceModelFiles: vi.fn(async (files) => {
-        const nextId = `inst-${models.length + 1}`;
-        models.push({
-          id: nextId,
-          modelId: `storage-${models.length + 1}`,
-          name: files[0]?.name ?? "actor",
-          position: [0, 0.4, 0],
-          rotation: [0, 0, 0],
-          scale: [1, 1, 1],
-        });
-        return true;
-      }),
+      getCustomModels: () => models,
+      importMarketplaceModelFiles: importFiles,
       updateCustomModelTransform: vi.fn((id: string, key: "position" | "rotation" | "scale", axis: 0 | 1 | 2, value: number) => {
         const found = models.find((item) => item.id === id);
         if (found) found[key][axis] = value;
@@ -160,13 +378,20 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
       addComposite: vi.fn(),
     };
 
-    const lumi = STUDIO_STAGE_VRM_CHARACTER_CATALOG[0]!;
+    const lumi = catalogEntry("stage-vrm-lumi");
     const ok = await spawnStageActorOnHost(host, lumi, { fetchImpl: mockFetch });
     expect(ok).toBe(true);
     expect(models).toHaveLength(1);
     expect(models[0]?.position).toEqual([0, 0, 0]);
-    expect(host.changeSelectedGenericModelClassification).toHaveBeenCalledWith("character");
-    expect(host.groundSelectedEntity).toHaveBeenCalled();
+    expect(importFiles.mock.calls[0]?.[0][0]?.name).toBe("stage-vrm-lumi.vrm");
+    expect(importFiles.mock.calls[0]?.[1]).toMatchObject({ status: "licensed", licenseName: "VRM Public License 1.0" });
+    expect(importFiles.mock.calls[0]?.[4]).toEqual([{
+      classification: "character", position: [0, 0, 0], heightMeters: 1.66, relaxedPose: true,
+    }]);
+    expect(host.changeSelectedGenericModelClassification).not.toHaveBeenCalled();
+    expect(host.groundSelectedEntity).not.toHaveBeenCalled();
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
+    expect(host.updateCustomModelPose).not.toHaveBeenCalled();
 
     // 신장 185cm 조정
     expect(applySelectedCharacterHeightMeters(host, 1.85)).toBe(true);
@@ -174,8 +399,15 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
 
     // 2인 대화 투샷 소환 및 마주 보기 정렬
     models.length = 0;
-    await spawnDialogueDuoOnHost(host, { fetchImpl: mockFetch });
+    expect(await spawnDialogueDuoOnHost(host, { fetchImpl: mockFetch })).toBe(true);
+    expect(importFiles).toHaveBeenCalledTimes(2);
+    expect(importFiles.mock.calls[1]?.[1]).toMatchObject({ status: "public-domain", licenseName: "CC0-1.0" });
+    expect(importFiles.mock.calls[1]?.[4]).toEqual([
+      { classification: "character", position: [-0.65, 0, 0], rotationYRadians: Math.PI / 2, heightMeters: 1.6614, relaxedPose: true },
+      { classification: "character", position: [0.65, 0, 0], rotationYRadians: -Math.PI / 2, heightMeters: 1.8432, relaxedPose: true },
+    ]);
     expect(models).toHaveLength(2);
+    expect(models.map(({ name }) => name)).toEqual(["ts-vrm-hero-v1-romance-female.vrm", "ts-vrm-hero-v1-romance-male.vrm"]);
     expect(models[0]?.position[0]).toBe(-0.65);
     expect(models[1]?.position[0]).toBe(0.65);
 
@@ -188,10 +420,184 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     // 소재 쉘프 항목 실동작 검증
     expect(await executeShelfEntryOnHost(host, { id: "room-classroom", category: "rooms" })).toBe(true);
     expect(host.addSceneTemplate).toHaveBeenCalledWith("classroom");
-    expect(await executeShelfEntryOnHost(host, { id: "prop-desk", category: "props" })).toBe(true);
-    expect(host.addComposite).toHaveBeenCalledWith("desk_set");
+    expect(await executeShelfEntryOnHost(host, { id: "prop-desk", category: "props" }, { fetchImpl: mockFetch })).toBe(true);
+    expect(importFiles.mock.calls[2]?.[0][0]?.name).toBe("stage-prop-desk-set.glb");
+    expect(importFiles.mock.calls[2]?.[3]).toBe("floor");
+    expect(importFiles.mock.calls[2]?.[4]).toEqual([{ classification: "prop" }]);
+    expect(host.addComposite).not.toHaveBeenCalled();
+    expect(await executeShelfEntryOnHost({ addComposite: host.addComposite }, { id: "prop-desk", category: "props" })).toBe(true);
+    expect(host.addComposite).toHaveBeenCalledWith("prop_creator_workstation_desk");
 
     expect(STUDIO_STAGE_POSE_MANNEQUIN_CATALOG.length).toBeGreaterThanOrEqual(6);
     expect(STUDIO_STAGE_QUICK_PROP_CATALOG.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("원고용 웹툰 VRM을 먼저 보여 주고 저장된 원본 ID와 검증값을 보존한다", () => {
+    expect(STUDIO_STAGE_VRM_CHARACTER_CATALOG.slice(0, 4).map((entry) => entry.id)).toEqual([
+      "ts-vrm-hero-v1-romance-female", "ts-vrm-hero-v1-romance-male",
+      "ts-vrm-hero-v1-academy-female-blazer", "ts-vrm-hero-v1-academy-male",
+    ]);
+    const webtoon = STUDIO_STAGE_VRM_CHARACTER_CATALOG.filter((entry) => entry.id.startsWith("ts-vrm-hero-"));
+    expect(webtoon).toHaveLength(8);
+    expect(webtoon.every((entry) => entry.rightsLicenseTier === "CC0-1.0")).toBe(true);
+    expect(catalogEntry("ts-vrm-hero-v1-academy-female").assetUrl).toBe("/vrm/toonstudio-hero-v1/academy-female.vrm");
+    expect(catalogEntry("stage-vrm-erika").assetUrl).toBe("/vrm/Erika.vrm");
+    expect(catalogEntry("stage-vrm-robert").assetUrl).toBe("/vrm/Robert.vrm");
+    expect(new Set(STUDIO_STAGE_ALL_ACTOR_ENTRIES.map((entry) => entry.id)).size).toBe(STUDIO_STAGE_ALL_ACTOR_ENTRIES.length);
+    for (const entry of STUDIO_STAGE_ALL_ACTOR_ENTRIES) {
+      const bytes = readFileSync(join(publicDir, entry.assetUrl));
+      expect(bytes.length, entry.id).toBe(entry.byteLength);
+      expect(createHash("sha256").update(bytes).digest("hex"), entry.id).toBe(entry.sha256);
+      if (entry.thumbnailUrl) expect(existsSync(join(publicDir, entry.thumbnailUrl)), entry.id).toBe(true);
+    }
+  });
+
+  it("가구 카드에 맞는 모델과 실제 등록된 도형만 연결한다", async () => {
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const host = { importMarketplaceModelFiles: importer, addComposite: vi.fn() };
+    expect(catalogEntry("stage-prop-desk-set").assetUrl).toContain("ergonomic-chair-desk");
+    expect(catalogEntry("stage-prop-cafe-table").assetUrl).toContain("table-chair-set");
+    expect(catalogEntry("stage-prop-bed").assetUrl).toContain("bed-single");
+    for (const entry of STUDIO_STAGE_QUICK_PROP_CATALOG) {
+      if (entry.compositePresetId) {
+        expect(COMPOSITE_PRESETS.some((preset) => preset.id === entry.compositePresetId), entry.id).toBe(true);
+      }
+      expect(await spawnStageActorOnHost(host, entry, { fetchImpl: fetchAsset }), entry.id).toBe(true);
+      const args = importer.mock.calls.at(-1);
+      expect(args?.[3]).toBe("floor");
+      expect(args?.[4]?.[0]?.classification).toBe("prop");
+      if (entry.id === "stage-prop-bed") expect(args?.[4]?.[0]?.heightMeters).toBe(0.667);
+    }
+    expect(host.addComposite).not.toHaveBeenCalled();
+  });
+
+  it("바이트 수·해시·응답 형식이 다른 파일은 반입하지 않는다", async () => {
+    const entry = catalogEntry("stage-pose-neutral");
+    const bytes = Uint8Array.from(readFileSync(join(publicDir, entry.assetUrl)));
+    await expect(fetchStageActorEntryAsFile(entry, async () => new Response(bytes.slice(1)))).rejects.toThrow(/일치/);
+    bytes[bytes.length - 1] = 0xff ^ (bytes[bytes.length - 1] ?? 0);
+    await expect(fetchStageActorEntryAsFile(entry, async () => new Response(bytes))).rejects.toThrow(/일치/);
+    await expect(fetchStageActorEntryAsFile(entry, async () => new Response("<html>", {
+      headers: { "content-type": "text/html" },
+    }))).rejects.toThrow(/바이너리/);
+  });
+
+  it("투샷의 두 번째 파일 검증 실패와 한 사람만 추가된 잘못된 성공 응답을 구분한다", async () => {
+    const existing = { id: "existing", modelId: "existing-model", name: "배경" };
+    const models = [existing];
+    const importFiles = vi.fn(async () => {
+      models.push({ id: "one", modelId: "romance", name: "인물" });
+      return true;
+    });
+    const host: StudioStageSpawnerHostLike = {
+      getCustomModels: () => models,
+      importMarketplaceModelFiles: importFiles,
+      updateCustomModelTransform: vi.fn(),
+      selectedCustomModel: existing,
+    };
+    expect(await spawnDialogueDuoOnHost(host, {
+      fetchImpl: async (url) => String(url).endsWith("/romance-male.vrm")
+        ? new Response(null, { status: 404 }) : fetchAsset(url),
+    })).toBe(false);
+    expect(importFiles).not.toHaveBeenCalled();
+    expect(models).toEqual([existing]);
+    expect(await spawnDialogueDuoOnHost(host, { fetchImpl: fetchAsset })).toBe(false);
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
+    expect(await spawnDialogueDuoOnHost({
+      importMarketplaceModelFiles: async () => false,
+    }, { fetchImpl: fetchAsset })).toBe(false);
+  });
+
+  it("배경·소품·빈 모델을 세지 않고 자리가 찬 경우에만 옆으로 배치한다", async () => {
+    const props = [
+      { id: "room", modelId: "tripo-stage-convenience-store" },
+      { id: "table", modelId: "desk", name: "캐릭터 포즈용 책상" },
+      { id: "empty", modelId: "", name: "stage-vrm-lumi" },
+    ];
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const host = { importMarketplaceModelFiles: importer, genericModelClassifications: new Map([["desk", "prop"]]) };
+    const actor = catalogEntry("stage-pose-neutral");
+    expect(await spawnStageActorOnHost({ ...host, customModels: props }, actor, { fetchImpl: fetchAsset })).toBe(true);
+    expect(importer.mock.calls[0]?.[4]).toEqual([{ classification: "character", position: [0, 0, 0], heightMeters: 1.72 }]);
+    const cast = [...props, { id: "person", modelId: "stage-vrm-lumi", locked: true }];
+    expect(await spawnStageActorOnHost({ ...host, customModels: cast }, actor, { fetchImpl: fetchAsset })).toBe(true);
+    expect(importer.mock.calls[1]?.[4]?.[0]?.position).toEqual([0.68, 0, 0]);
+    const prop = STUDIO_STAGE_MESHY_PROP_PACK.find((entry) => entry.id === "meshy-prop-school-backpack");
+    if (!prop) throw new Error("가방 소품이 등록되지 않았습니다.");
+    expect(await spawnStageActorOnHost({ ...host, customModels: cast }, prop, { fetchImpl: fetchAsset })).toBe(true);
+    expect(importer.mock.calls[2]?.[4]).toEqual([{ classification: "prop", label: prop.labelKo }]);
+    expect(importer.mock.calls[2]?.[1]).toMatchObject({
+      status: "licensed", licenseName: "paid-api-commercial", aiGenerated: "yes", aiTraining: "prohibited",
+    });
+  });
+
+  it("분류된 인물과 저장 인물만 마주 보게 정렬하고 숨김·잠금·미분류 모델을 보호한다", () => {
+    const transform = vi.fn();
+    const props = [
+      { id: "empty", modelId: "", name: "stage-vrm-erika" },
+      { id: "furniture", modelId: "desk", name: "stage-vrm-erika" },
+      { id: "background", modelId: "tripo-stage-office", name: "교실" },
+      { id: "locked", modelId: "stage-vrm-lumi", locked: true },
+      { id: "hidden", modelId: "stage-vrm-robert", visible: false },
+      { id: "unclassified", modelId: "unknown", name: "character prop" },
+    ];
+    const host: StudioStageSpawnerHostLike = {
+      customModels: props,
+      updateCustomModelTransform: transform,
+      genericModelClassifications: new Map([["desk", "prop"], ["actor", "character"]]),
+    };
+    expect(canArrangeStudioStageCharacters(host)).toBe(false);
+    expect(arrangeCharactersFaceToFaceOnHost(host)).toBe(false);
+    expect(transform).not.toHaveBeenCalled();
+    expect(isStudioStageCastModel({ id: "one", modelId: "local-1", name: "stage-vrm-erika.glb 1" })).toBe(true);
+    expect(arrangeCharactersFaceToFaceOnHost({ ...host, customModels: [
+      { id: "one", modelId: "actor" }, { id: "two", modelId: "local-1", name: "stage-vrm-erika.glb 1" }, ...props,
+    ] })).toBe(true);
+    expect(new Set(transform.mock.calls.map((call) => call[0]))).toEqual(new Set(["one", "two"]));
+  });
+
+  it("연결 인물의 편집 충돌을 확인한 뒤에만 같은 장면의 로컬 인물을 옮긴다", () => {
+    const update = vi.fn();
+    const commit = vi.fn<NonNullable<StudioStageSpawnerHostLike["commitSharedCharacterTransform"]>>()
+      .mockReturnValue({ ok: false, code: "stale-source", message: "다시 열어 주세요." });
+    const host: StudioStageSpawnerHostLike = {
+      updateCustomModelTransform: update,
+      commitSharedCharacterTransform: commit,
+      sharedCharacters: [{
+        elementId: "linked", runtimeKey: "live", label: "인물", placementHash: "sha256:old",
+        stageTransform: { position: [0, 0, 1], rotationY: 0 },
+      }],
+      customModels: [{ id: "local", modelId: "stage-vrm-lumi", position: [0.5, 0, 1] }],
+    };
+    expect(canArrangeStudioStageCharacters(host)).toBe(true);
+    expect(arrangeCharactersFaceToFaceOnHost(host)).toBe(false);
+    expect(commit).toHaveBeenCalledWith({
+      elementId: "linked", expectedRuntimeKey: "live", expectedPlacementHash: "sha256:old",
+      transform: { position: [-0.65, 0, 1], rotationY: Math.PI / 2 },
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("현재 보이는 3D 모델의 실제 높이로 배율과 발바닥 위치를 맞춘다", () => {
+    const mesh = new Mesh(new BoxGeometry(0.6, 2, 0.4));
+    mesh.position.y = 1.5;
+    mesh.scale.set(1.2, 1.5, 1.2);
+    const transform = vi.fn();
+    const selected = { id: "person", modelId: "stage-vrm-lumi", position: [0, 1.5, 0], scale: [1.2, 1.5, 1.2] } as const;
+    const host = {
+      primitiveObjectsRef: { current: new Map([[selected.id, mesh]]) },
+      selectedCustomModel: selected,
+      updateCustomModelTransform: transform,
+    };
+    expect(applySelectedCharacterHeightMeters(host, 1.8)).toBe(true);
+    expect(transform).toHaveBeenCalledWith("person", "scale", 0, 0.72);
+    expect(transform).toHaveBeenCalledWith("person", "scale", 1, 0.9);
+    expect(transform).toHaveBeenCalledWith("person", "scale", 2, 0.72);
+    expect(transform.mock.calls.at(-1)?.[3]).toBeCloseTo(0.9);
+    expect(applySelectedCharacterHeightMeters({ ...host, selectedCustomModel: { ...selected, locked: true } }, 1.7)).toBe(false);
+    expect(applySelectedCharacterHeightMeters({ ...host, selectedCustomModel: { ...selected, modelId: "prop-desk" } }, 1.7)).toBe(false);
+    expect(applySelectedCharacterHeightMeters(host, Number.NaN)).toBe(false);
+    expect(transform).toHaveBeenCalledTimes(4);
+    mesh.geometry.dispose();
   });
 });

@@ -1,0 +1,272 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
+import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_SCENES, planWebtoonStageScene, type WebtoonStageCast } from "./studio-stage-webtoon-scenes";
+
+const host = { importMarketplaceModelFiles: vi.fn(), deviceQuality: { profile: "mobile" } };
+const linked = {
+  elementId: "lead", label: "주인공", runtimeKey: "lead-revision", placementHash: "sha256:placement",
+  stageTransform: { position: [1.25, 0, -0.25], rotationY: 0.3 },
+} as const;
+
+afterEach(cleanup);
+
+describe("웹툰 장면 선택", () => {
+  it("큰 미리보기에서는 장면을 둘러보고 결정한 묶음만 한 번 추가한다", () => {
+    const target = document.createElement("div");
+    const onAdd = vi.fn<AddWebtoonModels>();
+    const onClose = vi.fn();
+    const library = render(<StudioWebtoonStageLibrary h={host} busy={false} goal="background" onAdd={onAdd}
+      preview={{ target, onClose }} />);
+    const preview = within(target);
+    const previous = preview.getByRole("button", { name: "이전 장면 보기" });
+    const next = preview.getByRole("button", { name: "다음 장면 보기" });
+    fireEvent.click(previous);
+    expect(preview.getByRole("img").getAttribute("alt")).toBe(WEBTOON_STAGE_SCENES.at(-1)?.labelKo);
+    fireEvent.click(next);
+    fireEvent.click(next);
+    expect(preview.getByRole("img").getAttribute("alt")).toBe(WEBTOON_STAGE_SCENES[1].labelKo);
+    fireEvent.focus(library.getByTestId("webtoon-stage-add-last-bus"));
+    expect(preview.getByRole("img").getAttribute("alt")).toBe(WEBTOON_STAGE_SCENES[0].labelKo);
+    expect(onAdd).not.toHaveBeenCalled();
+    fireEvent.error(preview.getByRole("img"));
+    expect(preview.queryByRole("img")).toBeNull();
+    fireEvent.click(preview.getByRole("button", { name: "이 장면으로 시작" }));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onAdd).toHaveBeenCalledWith(WEBTOON_STAGE_SCENES[0].labelKo,
+      planWebtoonStageScene(WEBTOON_STAGE_SCENES[0], "mobile", true));
+    fireEvent.click(preview.getByRole("button", { name: "미리보기 닫기" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    library.unmount();
+    expect(target.childElementCount).toBe(0);
+  });
+
+  it("미리보기에서 한 배역의 그림이 빠지면 이름과 추가 동작을 남기고 다른 장면의 그림은 다시 표시한다", () => {
+    const target = document.createElement("div");
+    const add = vi.fn<AddWebtoonModels>();
+    render(<StudioWebtoonStageLibrary h={host} busy={false} goal="background" onAdd={add} cast={["hajun", "eunha"]}
+      preview={{ target, onClose: vi.fn() }} />);
+    const preview = within(target);
+    const layer = target.querySelector("[data-stage-cast-layer]");
+    if (!layer) throw new Error("배역 그림이 필요합니다.");
+    expect(layer.getAttribute("src")).toMatch(/last-bus-left-hajun\.webp$/u);
+    fireEvent.error(layer);
+    expect(target.querySelectorAll("img")).toHaveLength(0);
+    expect(preview.getByText("하준 · 은하")).toBeTruthy();
+    fireEvent.click(preview.getByRole("button", { name: "이 장면으로 시작" }));
+    expect(add).toHaveBeenCalledWith(WEBTOON_STAGE_SCENES[0].labelKo,
+      planWebtoonStageScene(WEBTOON_STAGE_SCENES[0], "mobile", true, ["hajun", "eunha"]));
+    fireEvent.click(preview.getByRole("button", { name: "다음 장면 보기" }));
+    expect(target.querySelectorAll("[data-stage-cast-layer]")).toHaveLength(2);
+  });
+
+  it("양쪽 인물을 고르고 자리를 바꾸면 모든 카드에 실제 배역과 인원수만 표시한다", () => {
+    const add = vi.fn<AddWebtoonModels>();
+    const importer = vi.fn();
+    const { rerender } = render(<StudioWebtoonStageLibrary h={{ ...host, importMarketplaceModelFiles: importer }}
+      goal="background" busy={false} onAdd={add} />);
+    const picker = screen.getByRole("button", { name: "출연 인물 바꾸기" });
+    expect(picker.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    fireEvent.click(picker);
+    const left = screen.getByRole<HTMLSelectElement>("combobox", { name: "왼쪽 인물" });
+    const right = screen.getByRole<HTMLSelectElement>("combobox", { name: "오른쪽 인물" });
+    const swap = screen.getByRole("button", { name: "자리 바꾸기" });
+    const reset = screen.getByRole("button", { name: "추천으로 복원" });
+    expect(swap.hasAttribute("disabled")).toBe(true);
+    expect(reset.hasAttribute("disabled")).toBe(true);
+    expect(Array.from(left.options, option => option.value).filter(Boolean)).toEqual(WEBTOON_STAGE_CAST);
+    fireEvent.change(left, { target: { value: "eunha" } });
+    expect([left.value, right.value]).toEqual(["eunha", "taeoh"]);
+    expect(within(right).getByRole("option", { name: "은하" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.change(right, { target: { value: "hajun" } });
+    expect([left.value, right.value]).toEqual(["eunha", "hajun"]);
+    const portraits = () => Array.from(picker.querySelectorAll("img"), image => image.src.split("/").pop());
+    expect(portraits()).toEqual(["eunha.webp", "hajun.webp"]);
+    const checkCards = (names: readonly string[]) => {
+      for (const scene of WEBTOON_STAGE_SCENES) {
+        const card = screen.getByTestId("webtoon-stage-add-" + scene.id);
+        const people = scene.members.filter(member => member.poseId).length;
+        const caption = names.slice(0, people).join(" · ");
+        expect(card.getAttribute("aria-label")).toBe(scene.labelKo + " 추가 · " + caption);
+        const layers = Array.from(card.querySelectorAll<HTMLImageElement>("[data-stage-cast-layer]"), layer => layer.src.split("/").pop());
+        expect(card.querySelector("img")?.src).toContain("/previews/" + scene.id + "-stage.webp");
+        expect(layers).toEqual([left.value, right.value].slice(0, people).map((actor, index) =>
+          scene.id + (index ? "-right-" : "-left-") + actor + ".webp"));
+      }
+    };
+    checkCards(["은하", "하준"]);
+    fireEvent.click(swap);
+    expect(portraits()).toEqual(["hajun.webp", "eunha.webp"]);
+    expect([left.value, right.value]).toEqual(["hajun", "eunha"]);
+    fireEvent.click(picker);
+    checkCards(["하준", "은하"]);
+    expect(add).not.toHaveBeenCalled();
+    expect(importer).not.toHaveBeenCalled();
+    for (const scene of WEBTOON_STAGE_SCENES) {
+      fireEvent.click(screen.getByTestId("webtoon-stage-add-" + scene.id));
+      expect(add).toHaveBeenLastCalledWith(scene.labelKo, planWebtoonStageScene(scene, "mobile", true, ["hajun", "eunha"]));
+    }
+    rerender(<StudioWebtoonStageLibrary h={{ ...host, deviceQuality: { profile: "desktop" } }}
+      goal="background" busy={false} onAdd={add} />);
+    fireEvent.click(screen.getByTestId("webtoon-stage-add-last-bus"));
+    expect(add.mock.calls.at(-1)?.[1].map(item => item.entry.assetUrl.split("/").pop()))
+      .toEqual(["station-desktop.glb", "mint-desktop.glb", "eunha-desktop.glb", "hajun-desktop.glb"]);
+    fireEvent.click(picker);
+    fireEvent.click(reset);
+    expect(portraits()).toEqual([]);
+    expect(picker.textContent).toContain("장면별 추천");
+    expect([left.value, right.value]).toEqual(["", ""]);
+    for (const scene of WEBTOON_STAGE_SCENES) {
+      const card = screen.getByTestId("webtoon-stage-add-" + scene.id);
+      expect(card.querySelector("img")?.src).toContain("/" + scene.id + ".webp");
+      fireEvent.click(card);
+      expect(add).toHaveBeenLastCalledWith(scene.labelKo, planWebtoonStageScene(scene, "desktop", true));
+    }
+  });
+
+  it("배경만 넣거나 선택한 소품을 교체할 때는 고른 인물과 미리보기를 제외한다", () => {
+    const add = vi.fn<AddWebtoonModels>();
+    const scene = WEBTOON_STAGE_SCENES.find(item => item.id === "deadline");
+    if (!scene) throw new Error("마감 장면이 필요합니다.");
+    render(<StudioWebtoonStageLibrary h={{ ...host, sharedCharacters: [linked],
+      customModels: [{ id: "desk", name: "책상", modelId: "table" }],
+      selectedIds: new Set(["desk"]), genericModelClassifications: new Map([["table", "prop"]]) }}
+      goal="background" busy={false} onAdd={add} />);
+    const picker = () => screen.queryByRole("button", { name: "출연 인물 바꾸기" });
+    expect(picker()).toBeNull();
+    const withCast = screen.getByRole("button", { name: "인물과 함께" });
+    fireEvent.click(withCast);
+    fireEvent.click(screen.getByRole("button", { name: "출연 인물 바꾸기" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "오른쪽 인물" }), { target: { value: "hajun" } });
+    const card = screen.getByTestId("webtoon-stage-add-" + scene.id);
+    expect(card.textContent).toContain("미려");
+    const background = planWebtoonStageScene(scene, "mobile", false);
+    for (const name of ["배경만", "선택 교체"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(picker()).toBeNull();
+      expect(card.textContent).not.toContain("미려");
+      expect(card.querySelector("img")?.src).toContain("/deadline-set.webp");
+      fireEvent.click(card);
+      expect(add).toHaveBeenLastCalledWith(scene.labelKo, name === "배경만" ? background
+        : background.map((item, index) => index === 0 ? { ...item, replaceInstanceId: "desk" } : item));
+      fireEvent.click(withCast);
+      expect(card.textContent).toContain("미려");
+    }
+  });
+
+  it("상위에서 고른 두 인물을 유지하고 작업 중에는 배역을 바꾸지 못한다", () => {
+    const add = vi.fn<AddWebtoonModels>();
+    const onCastChange = vi.fn();
+    const view = (cast: WebtoonStageCast | null, busy = false) => <StudioWebtoonStageLibrary
+      h={host} goal="background" busy={busy} onAdd={add} cast={cast} onCastChange={onCastChange} />;
+    const { rerender } = render(view(["miryeo", "taeoh"]));
+    const picker = screen.getByRole("button", { name: "출연 인물 바꾸기" });
+    fireEvent.click(picker);
+    const image = picker.querySelector("img");
+    if (!image) throw new Error("출연 인물 미리보기가 필요합니다.");
+    fireEvent.error(image);
+    expect(picker.textContent).toContain("미려");
+    expect(picker.querySelectorAll("img")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "자리 바꾸기" }));
+    expect(onCastChange).toHaveBeenCalledWith(["taeoh", "miryeo"]);
+    const card = screen.getByTestId("webtoon-stage-add-hanok");
+    expect(card.textContent).toContain("미려");
+    rerender(view(["taeoh", "miryeo"], true));
+    expect(card.textContent).toContain("태오");
+    for (const control of [...screen.getAllByRole("button"), ...screen.getAllByRole("combobox")]) {
+      expect(control.hasAttribute("disabled")).toBe(true);
+    }
+    rerender(view(["taeoh", "taeoh"]));
+    expect(picker.textContent).toContain("장면별 추천");
+    expect(card.querySelector("img")?.src).toContain("/hanok.webp");
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("선택한 소품만 명시적으로 교체하고 선택이 달라지면 추가로 되돌아간다", () => {
+    const add = vi.fn<AddWebtoonModels>();
+    const customModels = [
+      { id: "stall", name: "가판대", modelId: "shop" },
+      { id: "booth", name: "맞은편 가판대", modelId: "shop" },
+      { id: "lock", locked: true, modelId: "shop" },
+      { id: "cast", modelId: "person" },
+    ];
+    const genericModelClassifications = new Map([["shop", "prop"], ["person", "character"]]);
+    const view = (...ids: string[]) => <StudioWebtoonStageLibrary
+      h={{ ...host, customModels, genericModelClassifications, selectedIds: new Set(ids) }}
+      goal="background" busy={false} onAdd={add} />;
+    const { rerender } = render(view("stall"));
+    const swap = () => screen.getByRole("button", { name: "선택 교체" });
+    const scene = WEBTOON_STAGE_SCENES[0]!;
+    const firstCard = () => screen.getByTestId("webtoon-stage-add-" + scene.id);
+    expect(swap().getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(swap());
+    expect(firstCard().getAttribute("aria-label")).toContain("가판대 교체");
+    expect(screen.getByRole("status").textContent).toContain("‘가판대’ 하나만");
+    fireEvent.click(firstCard());
+    expect(add.mock.calls[0][1]).toEqual(planWebtoonStageScene(scene, "mobile", false)
+      .map((item, index) => index === 0 ? { ...item, replaceInstanceId: "stall" } : item));
+    rerender(view("booth"));
+    expect(swap().getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(firstCard());
+    expect(add.mock.calls[1][1].every(item => !item.replaceInstanceId)).toBe(true);
+    for (const ids of [["stall", "booth"], ["lock"], ["cast"], []]) {
+      rerender(view(...ids));
+      expect(screen.queryByRole("button", { name: "선택 교체" })).toBeNull();
+    }
+  });
+
+  it("빈 장면은 인물과 함께 시작하고 배경만 고르면 미리보기와 가져올 개체를 함께 바꾼다", () => {
+    const add = vi.fn<AddWebtoonModels>();
+    render(<StudioWebtoonStageLibrary h={host} goal="background" busy={false} onAdd={add} />);
+    expect(screen.getByRole("button", { name: "인물과 함께" }).getAttribute("aria-pressed")).toBe("true");
+    const scene = WEBTOON_STAGE_SCENES[0]!;
+    const card = screen.getByTestId("webtoon-stage-add-" + scene.id);
+    expect(card.textContent).toContain("서윤");
+    expect(card.querySelector("img")?.src).toContain("/" + scene.id + ".webp");
+    fireEvent.click(card);
+    fireEvent.click(screen.getByRole("button", { name: "배경만" }));
+    expect(card.textContent).not.toContain("서윤");
+    expect(card.querySelector("img")?.src).toContain("/" + scene.id + "-set.webp");
+    fireEvent.click(card);
+    expect(add.mock.calls).toEqual([true, false].map(withCast => [
+      scene.labelKo, planWebtoonStageScene(scene, "mobile", withCast),
+    ]));
+  });
+
+  it("원고에서 들어온 인물은 중복 추가하지 않고 작업 중에는 같은 장면을 다시 넣을 수 없다", () => {
+    const add = vi.fn<AddWebtoonModels>();
+    const view = (busy: boolean) => <StudioWebtoonStageLibrary
+      h={{ ...host, sharedCharacters: [linked] }} goal="background" busy={busy} onAdd={add}
+    />;
+    const { rerender } = render(view(false));
+    expect(screen.getByRole("button", { name: "배경만" }).getAttribute("aria-pressed")).toBe("true");
+    for (const scene of WEBTOON_STAGE_SCENES) fireEvent.click(screen.getByTestId("webtoon-stage-add-" + scene.id));
+    expect(add.mock.calls.every(([, plan]) => plan.every(({ entry }) => entry.kind === "stage-prop"))).toBe(true);
+    rerender(view(true));
+    for (const button of screen.getAllByRole("button")) {
+      expect(button.hasAttribute("disabled")).toBe(true);
+      fireEvent.click(button);
+    }
+    expect(add).toHaveBeenCalledTimes(WEBTOON_STAGE_SCENES.length);
+  });
+
+  it("몸 포즈가 있는 모델과 배경 소품을 따로 선택하고 썸네일 오류에도 이름으로 추가한다", () => {
+    const add = vi.fn<AddWebtoonModels>();
+    const { rerender } = render(<StudioWebtoonStageLibrary h={host} goal="character" busy={false} onAdd={add} />);
+    expect(screen.queryByRole("button", { name: "출연 인물 바꾸기" })).toBeNull();
+    const actor = screen.getByTestId("webtoon-stage-add-dojin");
+    fireEvent.error(actor.querySelector("img")!);
+    expect(actor.querySelector("img")).toBeNull();
+    expect(actor.textContent).toContain("도진");
+    fireEvent.click(actor);
+    rerender(<StudioWebtoonStageLibrary h={host} goal="props" busy={false} onAdd={add} />);
+    expect(screen.queryByRole("button", { name: "출연 인물 바꾸기" })).toBeNull();
+    fireEvent.click(screen.getByTestId("webtoon-stage-add-station"));
+    expect(add.mock.calls.map(([, plan]) => plan.map(({ entry }) => entry.kind)))
+      .toEqual([["rigged-character"], ["stage-prop"]]);
+  });
+});
