@@ -1,5 +1,5 @@
 // 작품 시작 시트(/create) — 작품을 시작하는 유일한 정문(S2-6).
-import { ArrowLeft, ArrowRight, BookHeart } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookHeart, ChevronLeft, ChevronRight } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
@@ -19,7 +19,7 @@ import {
 
 import { LoadingState } from "@/shared/components/LoadingState";
 import { Container } from "@/shared/components/section";
-import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
+import { CreateChoiceArt } from "./studio-shell/CreateChoiceArt";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -57,7 +57,7 @@ function useRecentStudioProjects(locale: string) {
 
 /** 개인 원고가 없거나 저장소가 막혔을 때는 기존 작품 홈으로 돌아간다. */
 function resolveRecentTarget(project: StudioProjectLibraryEntry, locale: string) {
-  const fallback = { href: `/studio/p/${encodeURIComponent(project.id)}/overview`, exact: false };
+  const fallback = { href: `/studio/p/${encodeURIComponent(project.id)}/overview`, exact: false, summary: null };
   try {
     if (typeof window !== "undefined") {
       return resolveStudioProjectResumeTarget(window.localStorage, project, locale.startsWith("ko") ? "ko" : "en");
@@ -98,7 +98,18 @@ export function CreateStartPage() {
     previousSection.current = activeSection;
     headingRef.current?.focus();
   }, [activeSection]);
-  const recentProject = recentProjects[0];
+  // 서버 동기화가 순서를 바꿔도 사용자가 직접 넘겨 본 작품을 유지한다.
+  const [selection, setSelection] = useState<{ owner: typeof userId; id: string } | null>(null);
+  const recentIndex = selection && selection.owner === userId
+    ? Math.max(0, recentProjects.findIndex((project) => project.id === selection.id))
+    : 0;
+  const recentProject = recentProjects[recentIndex];
+  const turnRecent = (offset: number) => {
+    const count = recentProjects.length;
+    if (count < 2) return;
+    const project = recentProjects[(recentIndex + offset + count) % count];
+    if (project) setSelection({ owner: userId, id: project.id });
+  };
   const recentTarget = recentProject ? resolveRecentTarget(recentProject, locale) : null;
   const storyParams = new URLSearchParams(searchParams);
   storyParams.delete("section");
@@ -178,9 +189,7 @@ export function CreateStartPage() {
             <article className="create-start-choice create-start-choice-story" data-spectrum-domain="character">
               <Link href={storyHref} data-create-start-selection="story"
                 className="create-start-choice-select ink-arrow min-h-11 min-w-11 [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                <span className="create-start-choice-media" aria-hidden="true">
-                  <WorkflowIllustration kind="story-preview" decorative priority className="create-start-choice-art" />
-                </span>
+                <CreateChoiceArt kind="story" />
                 <span className="create-start-choice-label">
                   {bt("이야기부터 쓰기", "Start from a story")}<ArrowRight size={18} strokeWidth={1.7} aria-hidden="true" />
                 </span>
@@ -189,15 +198,33 @@ export function CreateStartPage() {
           </section>
 
           {recentWorkError || (recentProject && recentTarget) ? (
-          <section className="create-start-recent create-start-recent-priority ink-frame" aria-label={bt("최근 작업", "Recent work")}>
+          <section className="create-start-recent create-start-recent-priority" aria-label={bt("최근 작업", "Recent work")}>
             {recentWorkError ?? (recentProject && recentTarget ? (
               <Link href={recentTarget.href} className="create-start-recent-link ink-arrow"
                 aria-label={bt(`${recentProject.title} 이어서 작업`, `Continue ${recentProject.title}`)}>
                 <RecentWorkThumbnail key={`${recentProject.id}:${recentProject.thumbnailUrl ?? ""}`} project={recentProject} />
-                <span className="create-start-recent-copy"><strong>{recentProject.title}</strong></span>
+                <span className="create-start-recent-copy">
+                  <small>{bt("최근 작업", "Recent work")}</small>
+                  <strong>{recentProject.title}</strong>
+                  {recentTarget.summary && <span>{recentTarget.summary}</span>}
+                </span>
                 <span className="create-start-recent-action">{bt("이어서", "Continue")}<ArrowRight size={15} strokeWidth={1.6} aria-hidden /></span>
               </Link>
             ) : null)}
+            {!recentWorkError && recentProject && recentProjects.length > 1 ? (
+              <div className="create-start-recent-controls" role="group" aria-label={bt("최근 작품 넘기기", "Browse recent works")}>
+                <button type="button" aria-label={bt("이전 작품", "Previous work")} onClick={() => turnRecent(-1)}>
+                  <ChevronLeft size={19} aria-hidden="true" />
+                </button>
+                <span aria-live="polite" aria-atomic="true">
+                  <span className="sr-only">{recentProject.title} </span>
+                  {recentIndex + 1} / {recentProjects.length}
+                </span>
+                <button type="button" aria-label={bt("다음 작품", "Next work")} onClick={() => turnRecent(1)}>
+                  <ChevronRight size={19} aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
           </section>
           ) : null}
 
