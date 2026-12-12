@@ -166,7 +166,12 @@ export function useStudioAiDrawingLayer(model: StudioAiDrawingLayerModel, initia
     }
   }
   const prepareEvent = useEffectEvent(() => { void prepare(); });
-  useEffect(() => { prepareEvent(); }, [mode, scope, activeLineartStyle, refresh]);
+  useEffect(() => {
+    let active = true;
+    // StrictMode에서 같은 커밋의 첫 effect가 캡처 잠금을 잡기 전에 정리할 수 있게 한다.
+    queueMicrotask(() => { if (active) prepareEvent(); });
+    return () => { active = false; };
+  }, [mode, scope, activeLineartStyle, refresh]);
 
   const lock: StudioAiDrawingCopyKey | null = targetIssue(model, scope) ?? (!references ? "unavailable"
     : !signedIn ? "signedOut" : otherRunning ? "busy"

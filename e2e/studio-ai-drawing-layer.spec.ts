@@ -7,7 +7,7 @@ import {
   drawingImageSrc, drawingNativePng, drawingPixelFacts, importDrawingImage, openDrawingDialog,
   openDrawingEditor, prepareDrawingScope, selectDrawingImage, type DrawingMode, type DrawingScope,
 } from "./helpers/studio-ai-drawing-layer-ui";
-import { warmUpEditor } from "./helpers/studio-editor-a11y";
+import { installGuestOfflineEnvironment, STUDIO_EDITOR_ROUTE, waitForEditorSettled } from "./helpers/studio-editor-a11y";
 
 async function attachPng(info: TestInfo, name: string, src: string): Promise<void> {
   await info.attach(name, { body: Buffer.from(src.slice("data:image/png;base64,".length), "base64"), contentType: "image/png" });
@@ -190,7 +190,27 @@ async function runScope(page: Page, info: TestInfo, context: Awaited<ReturnType<
   expect(network.requests).toHaveLength(beforeCount + 1);
 }
 
-test.beforeAll(async ({ browser, baseURL }) => { test.setTimeout(360_000); await warmUpEditor(browser, baseURL); });
+test.beforeAll(async ({ browser, baseURL }) => {
+  test.setTimeout(360_000);
+  const context = await browser.newContext({
+    ...(baseURL === undefined ? {} : { baseURL }),
+    locale: "ko-KR",
+    reducedMotion: "reduce",
+    viewport: { width: 1440, height: 900 },
+  });
+  try {
+    const page = await context.newPage();
+    await installGuestOfflineEnvironment(page, { dismissStartDock: true });
+    await page.goto(STUDIO_EDITOR_ROUTE, { waitUntil: "domcontentloaded", timeout: 300_000 });
+    await page.locator("#studio-app-shell").waitFor({ state: "visible", timeout: 300_000 });
+    await waitForEditorSettled(page);
+    // 실제 내보내기 메뉴를 한 번 열어 첫 모듈 변환을 테스트 제한 시간 밖에서 처리한다.
+    await activateDrawingControl(page.getByRole("button", { name: "내보내기", exact: true }));
+    await expect(page.locator('[data-studio-export-section="image-layers"]')).toBeAttached({ timeout: 60_000 });
+  } finally {
+    await context.close();
+  }
+});
 test.afterEach(async ({ page }, info) => { await assertDrawingNetwork(page, info); });
 
 for (const [width, height] of [[1440, 900], [375, 812]]) {

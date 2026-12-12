@@ -75,6 +75,26 @@ beforeEach(() => {
 afterEach(() => { resetStudioFreeLayerEditSessionForTest(); vi.clearAllMocks(); });
 
 describe("AI 선화·그림자 요청과 한 번의 수동 적용", () => {
+  it("StrictMode에서 첫 입력 준비를 재실행해도 캡처 잠금을 중복 요청하지 않는다", async () => {
+    const { model } = harness();
+    let capturing = false;
+    capture.mockImplementation(async ({ signal }) => {
+      if (capturing) throw new Error("다른 내보내기 작업이 끝난 뒤 다시 시도해 주세요.");
+      capturing = true;
+      try {
+        await Promise.resolve();
+        signal.throwIfAborted();
+        return { dataUrl: SRC, width: 360, height: 640, documentWidth: 720, documentHeight: 1280, isCurrent: () => true };
+      } finally {
+        capturing = false;
+      }
+    });
+    const rendered = renderHook(() => useStudioAiDrawingLayer(model, "shadow"), { reactStrictMode: true });
+    await waitFor(() => expect(rendered.result.current.source?.capture.dataUrl).toBe(SRC));
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(rendered.result.current.notice).toBeNull();
+    expect(runtime).not.toHaveBeenCalled();
+  });
   it("열기·입력 준비만으로 AI를 호출하지 않고 권리 확인 전에는 보내지 않는다", async () => {
     const { model, commit } = harness(); const rendered = await ready(model);
     expect(runtime).not.toHaveBeenCalled();
