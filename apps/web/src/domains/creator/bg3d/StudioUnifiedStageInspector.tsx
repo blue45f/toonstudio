@@ -37,6 +37,7 @@ import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
 import { StudioUnifiedStageBuildSection } from "./StudioUnifiedStageBuildSection";
 import { StudioUnifiedStageInkSection, StudioUnifiedStageShotSection } from "./StudioUnifiedStageCameraAndInkSections";
+import { useStageDialoguePair } from "./useStageDialoguePair";
 import { StudioUnifiedStageCastSection } from "./StudioUnifiedStageCastSection";
 import { StudioUnifiedStageRigAndCroquisSection } from "./StudioUnifiedStageRigAndCroquisSection";
 import {
@@ -83,6 +84,7 @@ export function StudioUnifiedStageInspector({
   onBakeToManuscriptCut,
 }: StudioUnifiedStageInspectorProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
+  const dialoguePair = useStageDialoguePair(h);
   const webglContextState = useStudioBg3dWebglContextState();
   const controlIdPrefix = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -245,11 +247,13 @@ export function StudioUnifiedStageInspector({
   };
 
   const handleFaceEachOther = () => {
-    const aligned = arrangeCharactersFaceToFaceOnHost(h, 1.3);
+    if (busy || h.physicsInteractionLocked || h.isTransforming || !dialoguePair.keys) return;
+    const aligned = arrangeCharactersFaceToFaceOnHost(h, 1.3, dialoguePair.keys);
+    if (aligned) dialoguePair.remember();
     setStageNotice(
       aligned
         ? bt("두 캐릭터가 1.3m 간격으로 자연스럽게 마주 보도록 정렬했어요.", "Aligned two characters face-to-face at 1.3m.")
-        : bt("마주 보게 정렬하려면 공간에 최소 2명의 캐릭터가 있어야 해요.", "Place at least 2 characters in the stage first."),
+        : bt("정렬하지 못했어요. 두 인물의 위치와 잠금을 확인한 뒤 다시 시도해 주세요.", "Couldn’t align the pair. Check positions and locks, then try again."),
     );
   };
 
@@ -609,6 +613,7 @@ export function StudioUnifiedStageInspector({
             </div>
             <StudioUnifiedStageCastSection
             key={selectedCustomModel?.id}
+            dialoguePair={dialoguePair}
             h={h}
             busy={busy}
             controlIdPrefix={controlIdPrefix}
@@ -655,7 +660,7 @@ export function StudioUnifiedStageInspector({
         {activeStage === "shot" ? (
           <StudioUnifiedStageShotSection
             h={h}
-            sceneCastModels={sceneCastModels}
+            dialoguePair={dialoguePair}
             busy={busy}
             currentFov={currentFov}
             twoPointActive={twoPointActive}

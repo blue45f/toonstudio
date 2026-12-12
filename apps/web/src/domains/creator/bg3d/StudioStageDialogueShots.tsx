@@ -3,24 +3,19 @@
 import { useId, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { resolveStageCameraShot, resolveStageCameraSubjects, type StageActorShot, type StageCameraHost } from "./studio-bg3d-camera-composition";
+import { resolveStageCameraShot, resolveStageCast, type StageActorShot, type StageCameraHost } from "./studio-bg3d-camera-composition";
 import type { StagePortraitShot } from "./studio-bg3d-portrait-framing";
-import { createStageModelResolver } from "./studio-stage-model-identity";
+import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
+import type { StageDialoguePair } from "./useStageDialoguePair";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 type Props = {
   readonly h: StageCameraHost;
+  readonly dialoguePair?: StageDialoguePair;
   readonly busy: boolean;
   readonly onApplied: () => void;
 };
-
-function resolveStageCast(h: StageCameraHost) {
-  const identify = createStageModelResolver(h);
-  const cast = (h.customModels ?? []).filter(model =>
-    model.visible !== false && !h.failedCloneIds?.has(model.id) && identify(model).kind === "character");
-  return resolveStageCameraSubjects(h, cast);
-}
 
 type Focus = "left" | "right" | "both" | "hands" | StagePortraitShot;
 type Option = [StageActorShot, string, Focus];
@@ -70,12 +65,14 @@ function ShotIcon({ focus }: { focus: Focus }) {
   );
 }
 
-export function StudioStageDialogueShots({ h, busy, onApplied }: Props) {
+export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: Props) {
   const bt = useBilingual("StudioStageDialogueShots");
   const title = useId();
   const [notice, setNotice] = useState<string | null>(null);
   if (!h.updateCameraLens) return null;
-  const { pair } = resolveStageCast(h);
+  const picker = dialoguePair && <StudioStageDialoguePairPicker dialoguePair={dialoguePair} busy={busy} />;
+  const { pair, stale } = dialoguePair?.cast ?? resolveStageCast(h);
+  if (stale && picker) return picker;
   const [a, b] = pair;
   if (!a?.position) return null;
   const solo = !b;
@@ -107,8 +104,8 @@ export function StudioStageDialogueShots({ h, busy, onApplied }: Props) {
   };
   const take = (choice: Option[0]) => {
     if (busy || !h.updateCameraLens || !ready) return;
-    const subjects = resolveStageCast(h);
-    if (pair.length !== subjects.pair.length || pair.some((actor, index) => actor.id !== subjects.pair[index]?.id)) {
+    const subjects = resolveStageCast(h, dialoguePair?.selection);
+    if (pair.length !== subjects.pair.length || pair.some((actor, index) => actor.key !== subjects.pair[index]?.key)) {
       setNotice(bt("선택한 인물이 바뀌었어요. 다시 골라 주세요.", "The cast changed. Choose again."));
       return;
     }
@@ -125,6 +122,7 @@ export function StudioStageDialogueShots({ h, busy, onApplied }: Props) {
     setNotice(shot.usedFullBodyFallback
       ? bt("얼굴과 양손의 위치를 모두 확인할 수 없어 전신으로 담았어요.", "Couldn’t locate the face and both hands. Showing the whole actor.")
       : null);
+    dialoguePair?.remember();
     onApplied();
   };
 
@@ -134,6 +132,7 @@ export function StudioStageDialogueShots({ h, busy, onApplied }: Props) {
         <h4 id={title}>{solo ? bt("인물 구도", "Portrait shots") : bt("대화 컷", "Dialogue shots")}</h4>
         <span className="min-w-0 truncate">{solo ? a.label : bt("좌우를 유지하며 카메라만 이동", "Keep screen direction")}</span>
       </div>
+      {picker}
       <div className={cn("grid gap-1.5", solo ? "grid-cols-4" : "grid-cols-3")}>
         {options.map(([choice, text, focus]) => (
           <button type="button" key={choice} disabled={busy || !ready}

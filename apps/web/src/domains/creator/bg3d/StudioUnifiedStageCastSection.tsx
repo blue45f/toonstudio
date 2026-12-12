@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { Crosshair, FlipHorizontal2, Hand, RotateCcw, Upload, UserPlus } from "lucide-react";
 
+import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
+import type { StageDialoguePair } from "./useStageDialoguePair";
 import { canArrangeStudioStageCharacters } from "./studio-stage-actor-spawner";
 import { StudioUnifiedStageCastArrangePanel } from "./StudioUnifiedStageCastArrangePanel";
 
@@ -43,6 +45,7 @@ import {
 } from "./studio-unified-stage-inspector-types";
 
 interface StudioUnifiedStageCastSectionProps {
+  readonly dialoguePair: StageDialoguePair;
   readonly h: StudioUnifiedStageHostLike;
   readonly busy: boolean;
   readonly controlIdPrefix: string;
@@ -79,6 +82,7 @@ interface StudioUnifiedStageCastSectionProps {
 
 /** 통합 3D 스테이지 2단계: 출연진 목록·2인 투샷 정렬·포즈/표정/신장·캐릭터 소환 섹션. */
 export function StudioUnifiedStageCastSection({
+  dialoguePair,
   h,
   busy,
   controlIdPrefix,
@@ -114,6 +118,8 @@ export function StudioUnifiedStageCastSection({
 }: StudioUnifiedStageCastSectionProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
   const [handPreference, setHandPreference] = useState<"both" | "left" | "right">("both");
+  const moving = Boolean(busy || h.physicsInteractionLocked || h.isTransforming);
+  const alignable = canArrangeStudioStageCharacters(h, dialoguePair.cast);
   const hands = resolveStageHandSupport(selectedModelJoints);
   const handSyncSide = hands[handPreference] ? handPreference : hands.left ? "left" : "right";
   const canPose = !!h.updateCustomModelPose && humanoidSlotMap.size > 0;
@@ -205,6 +211,7 @@ export function StudioUnifiedStageCastSection({
           </span>
         </div>
 
+        <StudioStageDialoguePairPicker dialoguePair={dialoguePair} busy={moving} arrange />
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
@@ -218,11 +225,11 @@ export function StudioUnifiedStageCastSection({
           </button>
           <button
             type="button"
-            disabled={busy || !canArrangeStudioStageCharacters(h)}
+            disabled={moving || !alignable}
             title={
-              !canArrangeStudioStageCharacters(h)
+              !alignable
                 ? bt("잠금이 풀린 인물 두 명이 필요해요.", "Add two unlocked characters to align face-to-face.")
-                : bt("최근 두 캐릭터를 1.3m 대화 거리로 마주 보게 정렬", "Align two characters face-to-face")
+                : bt("두 인물을 1.3m 간격으로 마주 보게 정렬", "Align two characters face-to-face")
             }
             data-testid="unified-stage-face-each-other-btn"
             onClick={onFaceEachOther}

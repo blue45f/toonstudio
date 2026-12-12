@@ -2,6 +2,10 @@
 import { CircleUserRound, Copy, Cuboid, Focus, Layers3, Maximize2, Move3d, Rotate3d, Scaling, Trash2 } from "lucide-react";
 
 import { useState } from "react";
+import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
+import type { StageDialoguePair } from "./useStageDialoguePair";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 import { editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
@@ -19,6 +23,7 @@ const TRANSFORM_ACTIONS = Object.freeze([
 
 interface SceneAssistantArrangeStepProps {
   readonly h: StudioBg3dSceneAssistantHost;
+  readonly dialoguePair?: StageDialoguePair;
   readonly selectedCount: number;
   readonly objectCount: number;
   readonly placementActive: boolean;
@@ -29,12 +34,16 @@ interface SceneAssistantArrangeStepProps {
 /** 장면 도우미 2단계: 선택한 오브젝트·캐릭터 위치·방향·크기·빠른 연기 포즈 조정. */
 export function SceneAssistantArrangeStep({
   h,
+  dialoguePair,
   selectedCount,
   objectCount,
   placementActive,
   busy,
   onReturnToChoose,
 }: SceneAssistantArrangeStepProps) {
+  const bt = useBilingual("SceneAssistantArrangeStep");
+  const [failedPair, setFailedPair] = useState<string | null>(null);
+  const pairKey = JSON.stringify(dialoguePair?.keys ?? []);
   const [unchanged, setUnchanged] = useState<string | null>(null);
   const joints = h.selectedModelJoints ?? [];
   const canPickCast = Boolean(h.sharedCharacters?.length && h.setSelectedSharedCharacterElementId && h.setSelectedIds);
@@ -42,6 +51,7 @@ export function SceneAssistantArrangeStep({
     && (h.customModels?.length || h.primitives?.length)));
   const actor = !placementActive && !selectedCount ? h.effectiveSelectedSharedCharacter : null;
   const movementLocked = busy || Boolean(h.physicsInteractionLocked || h.immersiveSceneActive || h.isTransforming);
+  const alignable = canArrangeStudioStageCharacters(h, dialoguePair?.cast);
   const model = selectedCount === 1 ? editableStageCharacter({
     selectedCustomModel: h.selectedCustomModel, selectedIds: h.selectedIds,
     customModels: h.customModels, genericModelClassifications: h.genericModelClassifications,
@@ -145,16 +155,27 @@ export function SceneAssistantArrangeStep({
           </p> : null}
         </section>
       ) : null}
-      {canArrangeStudioStageCharacters(h) ? (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => arrangeCharactersFaceToFaceOnHost(h, 1.3)}
-          className="min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-fg [word-break:keep-all]"
-        >
-          두 인물 마주 보게 정렬 (1.3m 대화 구도)
-        </button>
-      ) : null}
+      {!placementActive && (alignable || (dialoguePair?.cast.actors.length ?? 0) > 1) && (
+        <section aria-label={bt("대화 배치", "Dialogue placement")}>
+          {dialoguePair && <StudioStageDialoguePairPicker dialoguePair={dialoguePair} busy={movementLocked} arrange />}
+          <button
+            type="button"
+            disabled={movementLocked || !alignable}
+            onClick={() => {
+              if (movementLocked || !alignable) return;
+              const aligned = arrangeCharactersFaceToFaceOnHost(h, 1.3, dialoguePair?.keys);
+              setFailedPair(aligned ? null : pairKey);
+              if (aligned) dialoguePair?.remember();
+            }}
+            className={"min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-fg disabled:opacity-55 [word-break:keep-all] " + STUDIO_FOCUS_RING}
+          >
+            {bt("두 인물 마주 보게 정렬 (1.3m 대화 구도)", "Face each other (1.3 m apart)")}
+          </button>
+          {failedPair === pairKey && alignable && <p role="alert" className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
+            {bt("정렬하지 못했어요. 두 인물의 위치와 잠금을 확인한 뒤 다시 시도해 주세요.", "Couldn’t align the pair. Check positions and locks, then try again.")}
+          </p>}
+        </section>
+      )}
 
       <section aria-labelledby="scene-assistant-add-title">
         <div className="scene-assistant__section-title compact">

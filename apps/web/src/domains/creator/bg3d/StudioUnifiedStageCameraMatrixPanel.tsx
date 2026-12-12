@@ -24,10 +24,12 @@ import {
 } from "./studio-bg3d-camera-matrix";
 
 import {
-  composeStageCamera,
+  composeStageCamera, resolveStageCast,
   type resolveStageCameraSubjects,
   type StageCameraComposition,
 } from "./studio-bg3d-camera-composition";
+import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
+import type { StageDialoguePair } from "./useStageDialoguePair";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 const FRONT: StageCameraMatrixSelection = {
@@ -43,13 +45,14 @@ const COMPOSITIONS = [
 ] as const;
 
 interface StageFramingProps {
+  readonly dialoguePair?: StageDialoguePair;
   readonly h: StudioUnifiedStageHostLike;
   readonly subjects: ReturnType<typeof resolveStageCameraSubjects>;
   readonly busy: boolean;
   readonly onApplied: () => void;
 }
 
-export function StudioUnifiedStageFramingPanel({ h, subjects, busy, onApplied }: StageFramingProps) {
+export function StudioUnifiedStageFramingPanel({ h, subjects, busy, onApplied, dialoguePair }: StageFramingProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
   const [matrix, setMatrix] = useState(FRONT);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +62,12 @@ export function StudioUnifiedStageFramingPanel({ h, subjects, busy, onApplied }:
   const unavailable = selected?.status === "unavailable" || pair.some((actor) => actor.status === "unavailable");
   const apply = (composition: StageCameraComposition) => {
     if (busy || !h.updateCameraLens) return;
-    const view = composeStageCamera(h, subjects, composition);
+    const live = composition === "dialogue" && dialoguePair ? resolveStageCast(h, dialoguePair.selection) : subjects;
+    if (composition === "dialogue" && pair.some((actor, index) => actor.key !== live.pair[index]?.key)) {
+      setError(bt("선택한 인물이 바뀌었어요. 다시 골라 주세요.", "The cast changed. Choose again."));
+      return;
+    }
+    const view = composeStageCamera(h, live, composition);
     if (!view) {
       setError(composition === "dialogue"
         ? bt("두 인물이 화면에 보이도록 서로 떨어뜨려 배치해 주세요.", "Place both visible actors apart.")
@@ -72,6 +80,7 @@ export function StudioUnifiedStageFramingPanel({ h, subjects, busy, onApplied }:
       return;
     }
     setError(null);
+    if (composition === "dialogue") dialoguePair?.remember();
     setMatrix(typeof composition === "string" ? FRONT : composition);
     onApplied();
   };
@@ -96,6 +105,7 @@ export function StudioUnifiedStageFramingPanel({ h, subjects, busy, onApplied }:
       <p data-testid="unified-camera-subject" className="my-2 text-xs leading-5 text-fg-2">
         {bt("촬영 대상", "Subject")} · <strong className="text-fg [overflow-wrap:anywhere]">{selected?.label || bt("장면 중심", "Stage center")}</strong>
       </p>
+      {dialoguePair && <StudioStageDialoguePairPicker dialoguePair={dialoguePair} busy={busy} />}
       <div className="grid grid-cols-2 gap-1.5">
         {COMPOSITIONS.map(({ id, ko, en, icon: Icon, view }) => (
           <button

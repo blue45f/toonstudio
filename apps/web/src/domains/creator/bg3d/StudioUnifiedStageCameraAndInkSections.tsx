@@ -13,7 +13,7 @@ import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 
 import { StudioShotReverseCameraDropper } from "./StudioShotReverseCameraDropper";
 
-import { resolveStageCameraSubjects } from "./studio-bg3d-camera-composition";
+import type { StageDialoguePair } from "./useStageDialoguePair";
 import { StudioUnifiedStageFramingPanel } from "./StudioUnifiedStageCameraMatrixPanel";
 import { STUDIO_BG3D_COMPOSITION_LENSES } from "./studio-bg3d-lens-composition";
 import {
@@ -57,7 +57,7 @@ import { suggestScrollBalloonOrder } from "./studio-stage-continuity";
 type StageCastModels = NonNullable<StudioUnifiedStageHostLike["customModels"]>;
 
 interface StageCameraSectionProps {
-  readonly sceneCastModels: StageCastModels;
+  readonly dialoguePair: StageDialoguePair;
   readonly h: StudioUnifiedStageHostLike;
   readonly busy: boolean;
   readonly currentFov: number;
@@ -71,7 +71,7 @@ interface StageCameraSectionProps {
 /** 통합 3D 스테이지 3단계: 카메라·35mm 단렌즈·만화 컷 구도 감독·분위기 조명 섹션. */
 export function StudioUnifiedStageShotSection({
   h,
-  sceneCastModels,
+  dialoguePair,
   busy,
   currentFov,
   twoPointActive,
@@ -95,7 +95,7 @@ export function StudioUnifiedStageShotSection({
     [currentFov],
   );
 
-  const subjects = resolveStageCameraSubjects(h, sceneCastModels);
+  const subjects = dialoguePair.cast;
   const [actorA, actorB] = subjects.pair;
   const cameraPosition = h.sceneBaseDocument?.camera?.position;
 
@@ -104,11 +104,12 @@ export function StudioUnifiedStageShotSection({
   const slots = resolveStageHumanoidJointMap(joints);
   const canLook = selected && h.updateCustomModelPose && (slots.has("neck") || slots.has("head"));
 
+  const partner = selected && actorB && subjects.pair.some(actor => actor.model?.id === selected.id)
+    ? subjects.pair.find(actor => actor.model?.id !== selected.id && actor.status === "ready") : undefined;
   const gazeFor = (mode: ComicPanelBeatPreset["gazeTargetMode"]) => {
-    if (!canLook || mode === "forward" || (mode === "partner" && !actorB)) return [];
+    if (!canLook || mode === "forward" || (mode === "partner" && !partner)) return [];
     const actorPos = selected.position ?? [0, 0, 0];
     const actorYaw = selected.rotation?.[1] ?? 0;
-    const partner = subjects.pair.find((actor) => actor.model?.id !== selected.id);
     const camPos = (h.sceneBaseDocument?.camera as { readonly position?: readonly [number, number, number] } | undefined)?.position
       ?? [0, 1.55, 2.8];
 
@@ -157,7 +158,7 @@ export function StudioUnifiedStageShotSection({
       <StudioUnifiedStageFramingPanel
         key={subjects.selected?.id}
         h={h}
-        subjects={subjects}
+        subjects={subjects} dialoguePair={dialoguePair}
         busy={busy}
         onApplied={() => setActiveBeatId(null)}
       />
@@ -209,7 +210,7 @@ export function StudioUnifiedStageShotSection({
           </button>
           <button
             type="button"
-            disabled={busy || !canLook || !actorB}
+            disabled={busy || !canLook || !partner}
             data-testid="unified-gaze-partner-btn"
             onClick={() => applyPoseAndGaze("partner")}
             className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg disabled:opacity-45 [word-break:keep-all]"

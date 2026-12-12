@@ -13,6 +13,7 @@ import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
 import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
+import { useStageDialoguePair } from "./useStageDialoguePair";
 import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
 import type { WebtoonStageCast } from "./studio-stage-webtoon-scenes";
 import { StudioStageGuidePicker } from "./StudioStageGuidePicker";
@@ -264,6 +265,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   h, onOpenProfessional, viewport, onHostChange,
 }: StudioBg3dSceneAssistantWorkspaceProps) {
   const bt = useBilingual("StudioBg3dSceneAssistantWorkspace");
+  const dialoguePair = useStageDialoguePair(h);
   const [preparingModel, setPreparingModel] = useState<string | null>(null);
   const [, refreshMutableHost] = useReducer((revision: number) => revision + 1, 0);
   const startWithCast = startsWithLinkedCast(h);
@@ -560,7 +562,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   } else if (step === "arrange") {
     stepContent = (
       <SceneAssistantArrangeStep
-        h={h}
+        h={h} dialoguePair={dialoguePair}
         selectedCount={selectedCount}
         objectCount={objectCount}
         placementActive={placementActive}
@@ -571,7 +573,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   } else if (step === "frame") {
     stepContent = (
       <StudioBg3dAssistantFrameStep
-        dialogueControls={<><StudioStageDialogueShots {...cameraControls} /><StudioStageSavedFraming {...cameraControls} /></>}
+        dialogueControls={<><StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair} /><StudioStageSavedFraming {...cameraControls} /></>}
         guideControls={h.setCompositionGuideMode && (
           <StudioStageGuidePicker active={h.compositionGuideMode ?? "none"} busy={busy}
             onChange={mode => {

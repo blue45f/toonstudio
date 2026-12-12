@@ -19,9 +19,10 @@ import {
 } from "./studio-bg3d-lighting-studio";
 import { captureStudioStageReplacement, type StudioStageReplacement, type StudioStageSettingItem } from "./studio-bg3d-selected-model-replacement";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
-import { resolveStageSceneOffset } from "./studio-stage-scene-offset";
+import { nearestStageLateralOffset, resolveStageSceneOffset } from "./studio-stage-scene-offset";
 import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { sha256HexPortable } from "../studio-sha256";
+import { resolveStageCast, type StageDialogueHost, type StageDialogueSelection, type StudioStageModel } from "./studio-stage-dialogue-pair";
 import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
 import type { Object3D } from "three";
 import type { StudioBg3dImportPlacement } from "./studio-bg3d-import-placement";
@@ -37,22 +38,7 @@ const GLB_MAGIC = 0x46546c67;
 const GLB_VERSION = 2;
 const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
 
-interface StudioStageModel {
-  readonly id: string;
-  readonly modelId?: string;
-  readonly name?: string;
-  readonly visible?: boolean;
-  readonly locked?: boolean;
-  readonly parentId?: string | null;
-  readonly linkedSourceId?: string;
-  readonly position?: readonly [number, number, number];
-  readonly rotation?: readonly [number, number, number];
-  readonly scale?: readonly [number, number, number];
-}
-
-export interface StudioStageSpawnerHostLike {
-  readonly customModels?: readonly StudioStageModel[];
-  readonly genericModelClassifications?: ReadonlyMap<string, string>;
+export interface StudioStageSpawnerHostLike extends StageDialogueHost {
   readonly physicsRuntimeSourceRef?: { readonly current?: {
     readonly customModels?: readonly StudioStageModel[];
     readonly primitives?: readonly { readonly id: string; readonly parentId?: string | null; readonly linkedSourceId?: string }[];
@@ -60,20 +46,8 @@ export interface StudioStageSpawnerHostLike {
       readonly output?: Pick<StudioBg3dSceneDocument["output"], "objectScope">;
     };
   } };
-  readonly selectedIds?: ReadonlySet<string>;
   readonly selectedIdsRef?: { readonly current: ReadonlySet<string> };
   readonly primitiveObjectsRef?: { readonly current: ReadonlyMap<string, Object3D> };
-  readonly sharedCharacters?: ReadonlyArray<{
-    readonly elementId: string;
-    readonly runtimeKey: string;
-    readonly placementHash: `sha256:${string}`;
-    readonly label: string;
-    readonly stageTransform: {
-      readonly position: readonly [number, number, number];
-      readonly rotationY: number;
-    };
-  }>;
-  readonly selectedCustomModel?: StudioStageModel | null;
   readonly getCustomModels?: () => StudioStageSpawnerHostLike["customModels"];
   readonly getSelectedCustomModel?: () => StudioStageSpawnerHostLike["selectedCustomModel"];
   readonly selectedModelJoints?: readonly StageJointDescriptorLike[];
@@ -431,14 +405,13 @@ export async function spawnDialogueDuoOnHost(
   ], options?.fetchImpl);
 }
 
-function arrangeableCast(host: StudioStageSpawnerHostLike) {
-  const local = host.updateCustomModelTransform ? sceneCast(host).filter((model) => !model.locked) : [];
-  const linked = host.commitSharedCharacterTransform ? linkedCast(host) : [];
-  return [...linked, ...local].slice(-2);
-}
-
-export function canArrangeStudioStageCharacters(host: StudioStageSpawnerHostLike): boolean {
-  return arrangeableCast(host).length === 2;
+export function canArrangeStudioStageCharacters(
+  host: StudioStageSpawnerHostLike,
+  cast = resolveStageCast(host, undefined, liveModels(host)),
+): boolean {
+  return cast.pair.length === 2 && cast.pair.every(actor =>
+    !actor.locked && !actor.previewOnly && actor.status === "ready"
+    && Boolean(actor.linked ? host.commitSharedCharacterTransform : host.updateCustomModelTransform));
 }
 
 function modelBounds(host: StudioStageSpawnerHostLike, model: StudioStageModel) {
@@ -446,21 +419,31 @@ function modelBounds(host: StudioStageSpawnerHostLike, model: StudioStageModel) 
   return object ? readStudioBg3dObjectWorldBounds(object, { visibleOnly: true }) : null;
 }
 
-/** 현재 장면에서 움직일 수 있는 최근 두 인물만 정렬한다. 연결 인물의 동시 편집 보호를 유지한다. */
+/** 마주 보는 두 사람만 이동한다. 원고 인물의 동시 편집 검사를 먼저 거친다. */
 export function arrangeCharactersFaceToFaceOnHost(
   host: StudioStageSpawnerHostLike,
   distanceMeters = 1.3,
+  selection?: StageDialogueSelection,
 ): boolean {
-  const pair = arrangeableCast(host);
-  if (pair.length !== 2 || !Number.isFinite(distanceMeters)) return false;
+  const cast = resolveStageCast(host, selection, liveModels(host));
+  if (!canArrangeStudioStageCharacters(host, cast) || !Number.isFinite(distanceMeters)) return false;
+  const [first, second] = cast.pair;
   const half = Number((Math.max(0.5, Math.min(4, distanceMeters)) / 2).toFixed(3));
-  const centerZ = Number((pair.reduce((sum, actor) =>
-    sum + ("elementId" in actor ? actor.stageTransform.position[2] : actor.position?.[2] ?? 0), 0) / 2).toFixed(3));
-  if (!Number.isFinite(centerZ)) return false;
-  for (const [index, actor] of pair.entries()) {
-    const x = index === 0 ? -half : half;
-    const yaw = index === 0 ? Math.PI / 2 : -Math.PI / 2;
-    if ("elementId" in actor) {
+  const centerZ = Number(((first.position[2] + second.position[2]) / 2).toFixed(3));
+  // 세 명 이상이면 두 사람의 원래 위치에 가깝고 다른 배역이 사이에 끼지 않는 자리를 찾는다.
+  const origin = cast.actors.length > 2 ? (first.position[0] + second.position[0]) / 2 : 0;
+  const clearance = half + 0.68;
+  const centerX = origin + nearestStageLateralOffset(cast.actors
+    .filter(actor => !cast.pair.includes(actor) && Math.abs(actor.position[2] - centerZ) < 0.6)
+    .map(({ position }) => [position[0] - origin - clearance, position[0] - origin + clearance]));
+  if (!Number.isFinite(centerX) || !Number.isFinite(centerZ)) return false;
+  const left = first.position[0] <= second.position[0] ? first : second;
+  const ordered = second.linked ? [second, first] : [first, second];
+  for (const subject of ordered) {
+    const x = Number((centerX + (subject === left ? -half : half)).toFixed(3));
+    const yaw = subject === left ? Math.PI / 2 : -Math.PI / 2;
+    if (subject.linked) {
+      const actor = subject.linked;
       const result = host.commitSharedCharacterTransform?.({
         elementId: actor.elementId,
         expectedRuntimeKey: actor.runtimeKey,
@@ -469,9 +452,10 @@ export function arrangeCharactersFaceToFaceOnHost(
       });
       if (!result?.ok) return false;
     } else {
-      if (!host.updateCustomModelTransform) return false;
+      const actor = subject.model;
+      if (!actor || !host.updateCustomModelTransform) return false;
       const bounds = modelBounds(host, actor);
-      const floorY = bounds ? (actor.position?.[1] ?? 0) - bounds.min[1] : 0;
+      const floorY = bounds ? subject.position[1] - bounds.min[1] : 0;
       host.updateCustomModelTransform(actor.id, "position", 0, x);
       host.updateCustomModelTransform(actor.id, "position", 1, floorY);
       host.updateCustomModelTransform(actor.id, "position", 2, centerZ);

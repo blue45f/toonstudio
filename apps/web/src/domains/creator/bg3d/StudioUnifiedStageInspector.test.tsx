@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -70,6 +70,27 @@ function createMockHost(overrides: Record<string, unknown> = {}) {
 }
 
 describe("StudioUnifiedStageInspector", () => {
+  it("배치에서 고른 두 인물만 정렬하고 구도에서 같은 두 명의 이름을 보여 준다", () => {
+    const h = createMockHost({ updateCameraLens: vi.fn() });
+    const lead = h.customModels[0];
+    const second = { ...lead, id: "char-2", name: "지후" };
+    const third = { ...lead, id: "char-3", name: "하늘" };
+    h.customModels = [lead, second, third];
+    const view = (step: "pose" | "shot", key = "면담") =>
+      <StudioUnifiedStageInspector h={{ ...h, cutDocumentKey: key }} activeStage={step} onSelectStage={vi.fn()} />;
+    const { rerender } = render(view("pose"));
+    const choose = screen.getByRole("combobox", { name: "두 번째 대화 인물" });
+    const value = within(choose).getByRole("option", { name: "하늘" }).getAttribute("value");
+    fireEvent.change(choose, { target: { value } });
+    fireEvent.click(screen.getByTestId("unified-stage-face-each-other-btn"));
+    expect(new Set(h.updateCustomModelTransform.mock.calls.map(([id]) => id))).toEqual(new Set([lead.id, third.id]));
+    rerender(view("shot"));
+    expect(screen.getByRole("combobox", { name: "두 번째 대화 인물" })).toHaveProperty("value", value);
+    expect(screen.getByText(/대화 투샷 · 루미 .* · 하늘/)).toBeTruthy();
+    rerender(view("shot", "교문"));
+    expect(screen.getByText(/대화 투샷 · 루미 .* · 지후/)).toBeTruthy();
+  });
+
   it("손에 맞출 소품은 현재 장면의 개체별로 표시하고 선택한 복제본만 옮긴다", () => {
     const h = createMockHost();
     const actor = h.customModels[0]!;

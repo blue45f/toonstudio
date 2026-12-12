@@ -16,6 +16,9 @@ import {
 import { studioSixPassActorForObject } from "./studio-bg3d-six-pass-cast";
 import { faceAndHandsBounds, portraitBounds, readStagePortraitAnchors, type StagePortraitShot } from "./studio-bg3d-portrait-framing";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
+import type { resolveStageCameraSubjects, StageDialogueActor as Subject } from "./studio-stage-dialogue-pair";
+
+export { resolveStageCameraSubjects, resolveStageCast } from "./studio-stage-dialogue-pair";
 
 export type StageCameraHost = Pick<StudioUnifiedStageHostLike,
   | "modelLibrary" | "readyCloneIds" | "failedCloneIds"
@@ -25,72 +28,8 @@ export type StageCameraHost = Pick<StudioUnifiedStageHostLike,
   | "viewportApiRef" | "sceneBaseDocument" | "updateCameraLens"
 >;
 type Host = StageCameraHost;
-type Model = NonNullable<Host["customModels"]>[number];
-type LinkedActor = NonNullable<Host["sharedCharacters"]>[number];
+type LinkedActor = NonNullable<Subject["linked"]>;
 type Vec3 = StudioBg3dWorldBounds["min"];
-
-interface Subject {
-  readonly id: string;
-  readonly label: string;
-  readonly position?: Vec3;
-  readonly height: number;
-  readonly yaw: number;
-  readonly linked?: LinkedActor;
-  readonly model?: Model;
-  readonly status: "ready" | "loading" | "unavailable";
-}
-
-function modelSubject(model: Model): Subject {
-  return {
-    id: `model:${model.id}`,
-    label: model.name?.trim() || model.id,
-    position: model.position,
-    height: 1.7 * Math.abs(model.scale?.[1] ?? 1),
-    yaw: model.rotation?.[1] ?? 0,
-    model,
-    status: "ready",
-  };
-}
-
-/** 배치 목록을 다시 정렬해도 같은 두 사람의 시선축 방향이 뒤바뀌지 않게 한다. */
-export function resolveStageCameraSubjects(h: Host, cast: readonly Model[]) {
-  const actors: Subject[] = cast.map(model => ({
-    ...modelSubject(model),
-    status: h.failedCloneIds?.has(model.id) ? "unavailable"
-      : h.readyCloneIds && !h.readyCloneIds.has(model.id) ? "loading" : "ready",
-  }));
-  for (const linked of h.sharedCharacters ?? []) {
-    const status = h.sharedCharacterStatuses?.[linked.runtimeKey];
-    actors.push({
-      id: `shared:${linked.elementId}`,
-      label: linked.label,
-      position: linked.stageTransform?.position,
-      height: 1.7 * (linked.scene?.appearance?.bodyScale?.height ?? 1),
-      yaw: linked.stageTransform?.rotationY ?? 0,
-      linked,
-      status: status ?? (h.sharedCharacterStatuses ? "loading" : "ready"),
-    });
-  }
-  const selectedId = h.effectiveSelectedSharedCharacterElementId ?? h.effectiveSelectedSharedCharacter?.elementId;
-  const selectedModel = h.selectedCustomModel ?? h.customModels?.find((model) => h.selectedIds?.has(model.id));
-  const selected = selectedModel
-    ? modelSubject(selectedModel)
-    : h.selectedPrimitive || h.selectedIds?.size
-      ? undefined
-      : actors.find((actor) => actor.linked && actor.linked.elementId === selectedId) ?? actors[0];
-  const priority = (actor: Subject) => {
-    if (actor.id === selected?.id) return 0;
-    if (actor.model && h.selectedIds?.has(actor.model.id)) return 1;
-    return actor.status === "ready" ? 2 : 3;
-  };
-  const pair = actors
-    .filter((actor) => actor.position)
-    .sort((a, b) => priority(a) - priority(b) || a.id.localeCompare(b.id))
-    .slice(0, 2)
-    .sort((a, b) => a.id.localeCompare(b.id));
-  return { selected, pair };
-}
-
 type Subjects = ReturnType<typeof resolveStageCameraSubjects>;
 
 /** 선택용 상자는 VRM의 형제 요소다. 등록된 원고와 일치하는 모델 루트만 측정한다. */

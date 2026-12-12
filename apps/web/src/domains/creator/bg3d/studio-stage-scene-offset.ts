@@ -54,6 +54,13 @@ function firstFree(intervals: Interval[], sign: 1 | -1): number {
   return sign * distance;
 }
 
+export function nearestStageLateralOffset(intervals: Interval[]) {
+  const right = firstFree(intervals, 1);
+  if (!right) return 0;
+  const left = firstFree(intervals, -1);
+  return -left < right ? left : right;
+}
+
 /** 기존 인물과 배경은 움직이지 않고 새 묶음의 상대 거리와 방향을 유지한다. */
 export function resolveStageSceneOffset(
   host: StudioStageSpawnerHostLike,
@@ -70,10 +77,8 @@ export function resolveStageSceneOffset(
       if (Math.abs(dx) < width) backward.push([dz - depth, dz + depth]);
     }
   }
-  const right = firstFree(sideways, 1);
-  if (!right) return [0, 0, 0];
-  const left = firstFree(sideways, -1);
-  const lateral = -left < right ? left : right;
+  const lateral = nearestStageLateralOffset(sideways);
+  if (!lateral) return [0, 0, 0];
   // 원고에서 가져온 인물이 벽에 걸칠 때에는 배경만 조금 더 뒤로 민다.
   if (actors.every(({ entry }) => entry.kind === "stage-prop")) {
     const back = firstFree(backward, -1);
