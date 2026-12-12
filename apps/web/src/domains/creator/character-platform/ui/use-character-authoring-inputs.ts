@@ -1,6 +1,6 @@
 import { VRM } from "@pixiv/three-vrm";
 import { Quaternion } from "three";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { getStudioHumanoidBoneDescriptor, isStudioHumanoidBoneName } from "../../studio-humanoid-bones";
@@ -29,12 +29,31 @@ export function useCharacterAuthoringInputs(
   const latest = useRef({ h, authoring, enabled });
   latest.current = { h, authoring, enabled };
   const sequence = useRef(0);
-  const baseline = useRef<{ owner: typeof authoring.authority; vrm: unknown; fingers: FingerRotationMap | undefined; ready: boolean }>({
-    owner: authoring.authority, vrm: h.vrm, fingers: h.fingerEdits, ready: false,
+  const documentId = authoring.snapshot.document.documentId;
+  const native: FingerRotationMap | undefined = h.fingerEdits;
+  const session = useRef<{
+    vrm: unknown; documentId: string; enabled: boolean;
+    start?: FingerRotationMap; baseline?: FingerRotationMap; native?: FingerRotationMap;
+  } | null>(null);
+  const prior = session.current;
+  const sameVrm = prior !== null && prior.vrm === h.vrm;
+  // 같은 모델의 다른 문서를 열면 호스트에는 아직 직전 문서의 투영값이 남아 있다.
+  // 최초 준비 시의 손만 모델에 속하며, 원고에서 불러온 손은 해당 컷에만 속한다.
+  const start = sameVrm ? prior.start : originalCutFingers ? undefined : native;
+  const changedDocument = sameVrm && prior.documentId !== documentId;
+  const baseline = !sameVrm || changedDocument ? start
+    : !enabled && !prior.enabled && prior.native !== native ? native : prior.baseline;
+  useLayoutEffect(() => {
+    if (h.status !== "ready" || !(h.vrm instanceof VRM)) {
+      if (!sameVrm) session.current = null;
+      return;
+    }
+    session.current = { vrm: h.vrm, documentId, start, baseline, native, enabled };
+    // 문서에 저장된 fixedControllers와 편집 세션에서 누른 관절 잠금은 별개다.
+    if (changedDocument && h.lockedPoseBones?.length && typeof h.setLockedPoseBones === "function") {
+      h.setLockedPoseBones([]);
+    }
   });
-  if (!enabled || !baseline.current.ready || baseline.current.owner !== authoring.authority || baseline.current.vrm !== h.vrm) {
-    baseline.current = { owner: authoring.authority, vrm: h.vrm, fingers: h.fingerEdits, ready: h.status === "ready" };
-  }
   const notice = (message: string) => {
     const setter: unknown = latest.current.h.setJointHandleStatus;
     if (typeof setter === "function") setter(message);
@@ -154,7 +173,7 @@ export function useCharacterAuthoringInputs(
   // 슬라이더도 같은 원본을 읽어야 undo·redo가 실제 뼈대와 표시값을 함께 복원한다.
   const pose = (authoring.snapshot.previewDocument ?? authoring.snapshot.document).pose;
   const source = h.vrm;
-  const fallback = originalCutFingers ?? baseline.current.fingers;
+  const fallback = originalCutFingers ?? baseline;
   const tracking = Boolean(h.webcamActive);
   const projection = useMemo(() => {
     try {
