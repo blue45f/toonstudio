@@ -1,4 +1,8 @@
+import "./story-production-i18n";
 import { z } from "zod";
+import { storyNativeStageReferenceSchema } from "./story-native-stage-reference";
+import { translateNow } from "@/shared/lib/i18n";
+import { STORY_LONG_IMAGE_LIMITS } from "./story-long-image-plan";
 import { drawingStyleRecipeSchema } from "../../ai/studio-drawing-style-model";
 import type { PlotrDocumentState } from "./plotr-types";
 
@@ -10,7 +14,7 @@ const timestamp = z.string().refine((value) => Number.isFinite(Date.parse(value)
 const image = z.string().max(18 * 1024 * 1024).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/u);
 const generatedImage = z.object({
   dataUrl: image, width: number.int().positive().max(16_384), height: number.int().positive().max(16_384),
-  model: text, prompt: text, createdAtIso: timestamp, inputFingerprint: text, provider: text.optional(),
+  model: text, prompt: text, createdAtIso: timestamp, inputFingerprint: text, provider: text.optional(), origin: z.enum(["generated", "imported", "rendered"]).optional(),
 });
 const style = z.object({
   presetId: z.enum(["rough", "anime", "anime-3d", "watercolor", "bw-manga", "cinematic", "fantasy-photo", "fantasy-illust", "custom"]),
@@ -34,12 +38,26 @@ const cut = z.object({
   lightingMood: z.enum(["sunny", "sunset", "rain", "neon-night"]).optional(),
   durationSec: number.positive().max(3_600).optional(), foreshadowTag: text.optional(),
   blocking3d: z.object({ actors: z.tuple([actor, actor]), cameraAzimuthDeg: number, cameraElevationDeg: number, focalLengthMm: number.positive() }).optional(),
+  nativeStage: storyNativeStageReferenceSchema.optional(),
   cameraMoveCue: text.optional(), subtitleTimingLabel: text.optional(), generatedImage: generatedImage.optional(),
   referenceCutIds: ids.optional(),
   scriptSource: z.union([text, z.object({ markerNumber: scriptNumber, actionSummary: text, dialogues, raw: text.optional() })]).optional(),
   scriptNumber,
   parsedCamera: z.object({ cameraShot: text, cameraSide, cameraMoveCue: text.optional() }).optional(),
+  continuationCutId: id.optional(), panelHeightWeight: number.min(0.25).max(4).optional(),
+  importSource: z.object({ sha256: z.string().regex(/^[a-f0-9]{64}$/u), fileName: z.string().max(256), width: number.int().positive().max(100_000), height: number.int().positive().max(100_000), rect: z.object({ left: number.int().nonnegative(), top: number.int().nonnegative(), width: number.int().positive(), height: number.int().positive() }).strict() }).strict().optional(),
+  imageCrop: z.object({ fit: z.enum(["contain", "cover"]), focusX: number.min(0).max(1), focusY: number.min(0).max(1) }).strict().optional(),
   sourceImages: z.array(generatedImage).max(200).optional(),
+}).superRefine((value, ctx) => {
+  const source = value.importSource;
+  if (!source) return;
+  const rect = source.rect;
+  const invalid = source.width * source.height > STORY_LONG_IMAGE_LIMITS.maxSourcePixels
+    || rect.left + rect.width > source.width || rect.top + rect.height > source.height
+    || rect.width > STORY_LONG_IMAGE_LIMITS.maxCropSide || rect.height > STORY_LONG_IMAGE_LIMITS.maxCropSide
+    || rect.width * rect.height > STORY_LONG_IMAGE_LIMITS.maxCropPixels
+    || (value.generatedImage?.origin === "imported" && (value.generatedImage.width !== rect.width || value.generatedImage.height !== rect.height));
+  if (invalid) ctx.addIssue({ code: "custom", path: ["importSource"], message: translateNow("storyProduction.invalidImportSource") });
 });
 const asset = z.object({
   id, category: z.enum(["character", "location", "prop"]), name: text, visualNote: text,

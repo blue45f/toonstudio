@@ -6,6 +6,7 @@ import { storyColorHash } from "./story-color-source";
 import { createStudioOpfsAssetStore } from "../../studio-opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../../studio-opfs-filesystem";
 import { createStoryColorStorage } from "./story-color-storage";
+import { storyColorAiOutput, storyColorExpectedRoles, storyColorNeedsDepth } from "./story-color-output";
 
 export const COLOR_TEST_SCOPE: StoryColorScope = { ownerId: "color-owner", projectId: "color-project" };
 export const COLOR_TEST_DATE = "2026-12-09T03:00:00.000Z";
@@ -53,10 +54,13 @@ export async function colorTestArtifact(snapshot: StoryColorSnapshot): Promise<S
 export function colorTestResult(snapshot: StoryColorSnapshot, artifactSha256 = snapshot.source.sha256): StoryColorResult {
   const knownAi = snapshot.settings.mode === "ai" || snapshot.source.provenance?.origin === "ai-generated";
   const image = colorTestLineart(snapshot.source.width, snapshot.source.height), png = colorTestPng(image);
-  const roles: StoryColorLayer["role"][] = snapshot.settings.mode === "ai" ? ["lineart", "ai-color"] : ["lineart", "highlight", "shadow", "base"];
-  if (knownAi) roles.unshift("disclosure");
+  const output = storyColorAiOutput(snapshot.settings);
+  const roles = storyColorExpectedRoles(snapshot.settings.mode, knownAi, output);
   const layers: StoryColorLayer[] = roles.map(role => ({ role, name: role, blendMode: role === "lineart" || role === "shadow" ? "multiply" : role === "highlight" ? "screen" : "normal", opacity: 1, clipping: role === "shadow" || role === "highlight", locked: role === "lineart", png }));
-  return { sourceSha256: snapshot.source.sha256, width: image.width, height: image.height, mode: snapshot.settings.mode, provenance: { schemaVersion: 1, origin: knownAi ? "ai-generated" : "unknown", sourceSha256: snapshot.settings.mode === "ai" ? artifactSha256 : snapshot.source.sha256 }, composite: png, layers, bytes: png.size * (layers.length + 1), statistics: snapshot.settings.mode === "ai" ? null : { painted: 1, shadow: 0, highlight: 0, tiles: 1 }, alignment: snapshot.settings.mode === "ai" ? "provider-reference-crop-to-source" : "native-source" };
+  return { sourceSha256: snapshot.source.sha256, width: image.width, height: image.height, mode: snapshot.settings.mode, provenance: { schemaVersion: 1, origin: knownAi ? "ai-generated" : "unknown", sourceSha256: snapshot.settings.mode === "ai" ? artifactSha256 : snapshot.source.sha256 }, composite: png, layers, bytes: png.size * (layers.length + 1), statistics: snapshot.settings.mode === "ai" ? null : { painted: 1, shadow: 0, highlight: 0, tiles: 1 }, alignment: snapshot.settings.mode === "ai" ? "provider-reference-crop-to-source" : "native-source",
+    ...(snapshot.settings.mode === "ai" && output !== "composite" ? { aiOutput: output } : {}),
+    ...(snapshot.settings.mode === "ai" && storyColorNeedsDepth(output) ? { depth: { provider: "toonstudio-on-device" as const, model: "explicit-unit-depth-fixture-not-inference", modelSha256: "sha256:" + "a".repeat(64), artifactSha256, inputSize: 392 as const, elapsedMs: 1 } } : {}),
+  };
 }
 export function colorTestDeferred<T>() {
   let resolve: (value: T) => void = () => { throw new Error("지연 fixture 초기화 누락"); };

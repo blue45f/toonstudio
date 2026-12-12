@@ -1,3 +1,4 @@
+import { isStoryAiGeneratedImage } from "./story-image-origin";
 import { createSha256Portable, sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../../media-provenance/studio-media-provenance";
 import type { PlotrDocumentState, StoryCutImage } from "./plotr-types";
@@ -8,6 +9,7 @@ import type { StoryImageExportOptions, StoryImageExportResult } from "./story-im
 function imageProvenance(image: StoryCutImage): { readonly provenance: StudioMediaProvenance; readonly omittedLegacyFields: readonly string[] } {
   const { bytes } = decodeStoryOriginalRaster(image.dataUrl);
   const sourceSha256 = sha256HexPortable(bytes);
+  if (!isStoryAiGeneratedImage(image)) return { provenance: studioMediaProvenanceSchema.parse({ schemaVersion: 1, origin: "unknown", sourceSha256 }), omittedLegacyFields: [] };
   const provider = studioMediaProvenanceSchema.shape.provider.safeParse(image.provider);
   const model = studioMediaProvenanceSchema.shape.model.safeParse(image.model);
   const generatedAtIso = studioMediaProvenanceSchema.shape.generatedAtIso.safeParse(image.createdAtIso);
@@ -24,10 +26,11 @@ export async function createStoryImageDisclosure(document: PlotrDocumentState, o
   const cuts = [];
   for (const cut of document.cuts) {
     const image = cut.generatedImage;
-    cuts.push({ cutId: cut.id, title: cut.sceneTitle, content: image ? "ai-generated" : "composition-preview",
+    cuts.push({ cutId: cut.id, title: cut.sceneTitle, content: image ? image.origin === "imported" ? "imported" : image.origin === "rendered" ? "rendered" : "ai-generated" : "composition-preview",
       ...(image ? { ...imageProvenance(image), sourceWidth: image.width, sourceHeight: image.height } : {}),
       mergedSources: (cut.sourceImages ?? []).map((source) => imageProvenance(source)),
-      edits: { effectLine: cut.effectLine, sfxText: cut.sfxText, panelBorderEnabled: cut.panelBorderEnabled,
+      importSource: image?.origin === "imported" ? cut.importSource : undefined,
+      edits: { panelHeightWeight: cut.panelHeightWeight, imageCrop: cut.imageCrop, effectLine: cut.effectLine, sfxText: cut.sfxText, panelBorderEnabled: cut.panelBorderEnabled,
         panelBorderWidthPx: cut.panelBorderWidthPx, bubblesApplied: cut.bubblesApplied, dialogues: cut.dialogues } });
     await yieldStoryExport(signal);
   }
@@ -35,7 +38,7 @@ export async function createStoryImageDisclosure(document: PlotrDocumentState, o
   for (let offset = 0; offset < result.bytes.byteLength; offset += 1024 * 1024) {
     hash.update(result.bytes.subarray(offset, offset + 1024 * 1024)); await yieldStoryExport(signal);
   }
-  const aiGeneratedCutCount = document.cuts.filter((cut) => Boolean(cut.generatedImage)).length;
+  const aiGeneratedCutCount = document.cuts.filter((cut) => isStoryAiGeneratedImage(cut.generatedImage)).length;
   return { schemaVersion: 1 as const, recordType: "toonstudio-unsigned-image-disclosure" as const,
     exportedAtIso: new Date().toISOString(), title: document.title,
     output: { filename: result.filename, format: options.format, mimeType: result.mimeType, bytes: result.bytes.byteLength, sha256: hash.finalizeHex(), requestedWidthPx: options.widthPx ?? 640 },

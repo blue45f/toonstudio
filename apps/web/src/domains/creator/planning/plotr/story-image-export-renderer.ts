@@ -1,3 +1,5 @@
+import { storyImageOriginLabel } from "./story-image-origin";
+import { resolveStoryImagePlacement, storyPanelViewportHeight } from "./story-image-crop";
 import type { PlotrCutCard, PlotrDocumentState, StoryCutImage } from "./plotr-types";
 import { isStoryRasterDataUrl } from "./story-image-model";
 import {
@@ -205,10 +207,10 @@ export const renderStoryCut: StoryCutRenderer = async (document, cut, options) =
     const padding = Math.ceil(width / 32);
     const measure = surface(1, 1);
     measure.context.font = `600 ${fontSize}px ${FONT}`;
-    const title = `${cut.sceneTitle || "컷"}${original ? " · AI GENERATED" : " · 구도 미리보기"}`;
+    const title = `${cut.sceneTitle || "컷"}${original && cut.generatedImage ? ` · ${storyImageOriginLabel(cut.generatedImage)}` : " · 구도 미리보기"}`;
     const titleLines = wrapStoryText(measure.context, title, width - padding * 2);
     const imageTop = titleLines.length * lineHeight + padding * 2;
-    const imageHeight = Math.max(1, Math.round(original ? width * original.naturalHeight / original.naturalWidth : width * 9 / 16));
+    const imageHeight = storyPanelViewportHeight(width, original?.naturalWidth ?? 16, original?.naturalHeight ?? 9, cut.panelHeightWeight);
     let height = imageTop + imageHeight;
     const blocks: TextBlock[] = [];
     measure.context.font = `500 ${fontSize}px ${FONT}`;
@@ -240,7 +242,12 @@ export const renderStoryCut: StoryCutRenderer = async (document, cut, options) =
     const lettering = options.includeLayers ? surface(width, height) : composite;
     image.context.fillStyle = "#ffffff";
     image.context.fillRect(0, 0, width, height);
-    if (original) image.context.drawImage(original, 0, imageTop, width, imageHeight);
+    if (original) {
+      const placement = resolveStoryImagePlacement(original.naturalWidth, original.naturalHeight, width, imageHeight, cut.imageCrop);
+      image.context.save(); image.context.beginPath(); image.context.rect(0, imageTop, width, imageHeight); image.context.clip();
+      image.context.drawImage(original, placement.x, imageTop + placement.y, placement.width, placement.height);
+      image.context.restore();
+    }
     else paintCompositionPreview(image.context, document, cut, imageTop, width, imageHeight);
     paintEffects(effects.context, cut, imageTop, width, imageHeight);
     lettering.context.fillStyle = "#171b25";
@@ -268,7 +275,7 @@ export const renderStoryCut: StoryCutRenderer = async (document, cut, options) =
     const layers: StoryRasterLayer[] = [];
     if (options.includeLayers) {
       for (const layer of [
-        { surface: image, role: "image" as const, name: original ? "생성 이미지 · 배치본" : "구도 미리보기 · 생성 이미지 없음" },
+        { surface: image, role: "image" as const, name: original && cut.generatedImage ? `${storyImageOriginLabel(cut.generatedImage)} · 배치본` : "구도 미리보기 · 생성 이미지 없음" },
         { surface: effects, role: "effects" as const, name: "효과선 · 효과음 · 테두리" },
         { surface: lettering, role: "lettering" as const, name: "대사 · 말풍선 · 제목 (래스터 식자)" },
       ]) {

@@ -1,3 +1,4 @@
+import { STORY_CONTINUATION_GUIDANCE, storyContinuationSource } from "./story-image-continuation";
 import { describeStoryStyle } from "./story-style-recipe";
 import type { StoryInferenceItem, StoryInferenceReference, StoryInferenceRequest } from "../../ai/personal-story-inference-contract";
 import { storyInferenceRequestSchema } from "../../ai/personal-story-inference-contract";
@@ -61,8 +62,10 @@ export function buildStoryDurablePlan(input: PlotrDocumentState, seed = Date.now
   for (const cut of cuts) {
     const itemId = `cut-${items.filter((entry) => entry.kind === "cut").length + 1}`;
     const references = cut.referencedAssetIds.map((id) => assetRefs.get(id)!);
+    const continuation = cut.continuationCutId ? storyContinuationSource(document, cut.id, cut.continuationCutId) : undefined;
+    if (continuation) references.push(uploaded(continuation.generatedImage.dataUrl, "method"));
     const sourceIds = cut.referenceCutIds ?? [];
-    if (new Set(sourceIds).size !== sourceIds.length || sourceIds.includes(cut.id)) throw new Error("중복되거나 자기 자신인 합성 참조를 정리해 주세요.");
+    if (new Set(sourceIds).size !== sourceIds.length || sourceIds.includes(cut.id) || Boolean(continuation && sourceIds.includes(continuation.id))) throw new Error("중복되거나 자기 자신인 합성 참조를 정리해 주세요.");
     for (const id of sourceIds) {
       const source = document.cuts.find((entry) => entry.id === id)?.generatedImage;
       if (!source) throw new Error("합성 참조 컷에 실제 이미지가 필요해요.");
@@ -74,6 +77,7 @@ export function buildStoryDurablePlan(input: PlotrDocumentState, seed = Date.now
       "Draw one finished storyboard panel, preserving the appearance of the supplied character, prop and location references.",
       `Scene: ${cut.sceneTitle}. Action: ${cut.actionSummary}. Location: ${cut.locationName}. Emotion: ${cut.emotionBeat}.`,
       `Camera: ${cut.cameraShot}; side: ${cut.cameraSide}; framing: ${cut.framingPreset ?? "scene appropriate"}; lighting: ${cut.lightingMood ?? "scene appropriate"}.`,
+      continuation ? STORY_CONTINUATION_GUIDANCE : "",
       `Composition: ${cut.compositionBrief}.`, cut.blocking3d ? `Blocking: ${JSON.stringify(cut.blocking3d)}.` : "",
       `${style}. No lettering, speech bubbles, panel borders or watermark.`,
     ].filter(Boolean).join("\n") });

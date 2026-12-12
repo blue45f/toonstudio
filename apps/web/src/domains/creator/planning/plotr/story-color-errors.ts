@@ -1,0 +1,40 @@
+/** Worker는 정본 키만 전달하며 번역 저장소나 React를 불러오지 않는다. */
+export const STORY_COLOR_ERROR_KEYS = Object.freeze({
+  archiveContract: "studio.imageAdjustments.storyColor.error.archiveContract",
+  aiConsent: "studio.imageAdjustments.storyColor.error.aiConsent",
+  batchDuplicate: "studio.imageAdjustments.storyColor.error.batchDuplicate",
+  clippingBase: "studio.imageAdjustments.storyColor.error.clippingBase",
+  colorGeometry: "studio.imageAdjustments.storyColor.error.colorGeometry",
+  compositeGeometry: "studio.imageAdjustments.storyColor.error.compositeGeometry",
+  depthAspect: "studio.imageAdjustments.storyColor.error.depthAspect",
+  depthBrowser: "studio.imageAdjustments.storyColor.error.depthBrowser",
+  depthFailed: "studio.imageAdjustments.storyColor.error.depthFailed",
+  depthInput: "studio.imageAdjustments.storyColor.error.depthInput",
+  depthPlan: "studio.imageAdjustments.storyColor.error.depthPlan",
+  depthRequired: "studio.imageAdjustments.storyColor.error.depthRequired",
+  depthSource: "studio.imageAdjustments.storyColor.error.depthSource",
+  inputInstruction: "studio.imageAdjustments.storyColor.error.inputInstruction",
+  instruction: "studio.imageAdjustments.storyColor.error.instruction",
+  layerContract: "studio.imageAdjustments.storyColor.error.layerContract",
+  layerMissing: "studio.imageAdjustments.storyColor.error.layerMissing",
+  layerViewBudget: "studio.imageAdjustments.storyColor.error.layerViewBudget",
+  layerViewComplete: "studio.imageAdjustments.storyColor.error.layerViewComplete",
+  layerViewPng: "studio.imageAdjustments.storyColor.error.layerViewPng",
+  layerZip: "studio.imageAdjustments.storyColor.error.layerZip",
+  memoryAdmission: "studio.imageAdjustments.storyColor.error.memoryAdmission",
+  memoryBusy: "studio.imageAdjustments.storyColor.error.memoryBusy",
+  pixelBudget: "studio.imageAdjustments.storyColor.error.pixelBudget",
+  receiptMismatch: "studio.imageAdjustments.storyColor.error.receiptMismatch",
+  referenceCapacity: "studio.imageAdjustments.storyColor.error.referenceCapacity",
+  resultBudget: "studio.imageAdjustments.storyColor.error.resultBudget",
+  shadingFailed: "studio.imageAdjustments.storyColor.error.shadingFailed",
+  sourceBudget: "studio.imageAdjustments.storyColor.error.sourceBudget",
+  unneededDepth: "studio.imageAdjustments.storyColor.error.unneededDepth",
+});
+export const STORY_COLOR_LAYER_KEYS = Object.freeze({
+  base: "studio.imageAdjustments.storyColor.fileBase",
+  shadow: "studio.imageAdjustments.storyColor.fileShadow",
+  highlight: "studio.imageAdjustments.storyColor.fileHighlight",
+});
+const keys: ReadonlySet<string> = new Set([...Object.values(STORY_COLOR_ERROR_KEYS), ...Object.values(STORY_COLOR_LAYER_KEYS)]);
+export function isStoryColorCopyKey(value: string): boolean { return keys.has(value); }

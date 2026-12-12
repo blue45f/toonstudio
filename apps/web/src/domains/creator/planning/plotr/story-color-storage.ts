@@ -8,6 +8,7 @@ import { STORY_COLOR_LIMITS, assertStoryColorActive, assertStoryColorResultSourc
 import { storyColorAiReceiptSchema, storyColorSourceSchema, storyColorScopeSchema, storyColorPaletteSchema, storyColorSnapshotSchema, storyColorPreparedSchema, storyColorResultSchema, storyColorReferenceTransformSchema } from "./story-color-worker-protocol";
 import { inspectStoryColorBytes, storyColorHash } from "./story-color-source";
 import { validateStoryColorSourceOrigin } from "./story-color-source-origin";
+import { storyColorAiOutputSchema, storyColorDepthReceiptSchema, storyColorLayerViewsSchema, storyColorAiReferenceCount } from "./story-color-output";
 
 const refSchema = z.object({ hash: z.string().regex(/^sha256:[a-f0-9]{64}$/u), bytes: z.number().int().positive().max(STORY_COLOR_LIMITS.maxResultBytes), mime: z.string().min(1).max(100) }).strict();
 type Ref = z.infer<typeof refSchema>;
@@ -15,14 +16,14 @@ const sourceSchema = storyColorSourceSchema.omit({ blob: true }).extend({ blob: 
 const paletteSchema = storyColorPaletteSchema.omit({ reference: true }).extend({ reference: sourceSchema.optional() });
 const rowSchema = z.object({
   id: z.string().uuid(), scope: storyColorScopeSchema, createdAtIso: z.string().datetime(),
-  source: sourceSchema, marks: z.array(z.object({ label: z.enum(["A", "B", "C", "D", "E", "F"]), x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).strict()).min(1).max(64), palettes: z.array(paletteSchema).length(6),
+  source: sourceSchema, marks: z.array(z.object({ label: z.enum(["A", "B", "C", "D", "E", "F"]), x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).strict()).max(64), palettes: z.array(paletteSchema).length(6),
   settings: storyColorSettingsSchema, firstAiJobId: z.string().uuid().optional(), firstAiReference: sourceSchema.optional(),
   phase: z.enum(["prepared", "working", "uncertain", "paused", "failed", "complete"]), error: z.string().max(2000).nullable(), revision: z.number().int().positive(), request: refSchema.nullable(), remoteJobId: z.string().min(1).max(256).nullable(),
   detachedComplete: z.literal(true).optional(), archivedReferenceTransform: storyColorReferenceTransformSchema.optional(),
   artifact: z.object({ blob: refSchema, sha256: z.string().regex(/^[a-f0-9]{64}$/u), width: z.number().int().positive(), height: z.number().int().positive(), receipt: storyColorAiReceiptSchema }).strict().nullable(),
   result: z.object({ sourceSha256: z.string().regex(/^[a-f0-9]{64}$/u), width: z.number().int().positive(), height: z.number().int().positive(), mode: z.enum(["local", "ai"]), composite: refSchema, provenance: studioMediaProvenanceSchema,
     layers: z.array(z.object({ role: z.enum(["lineart", "base", "shadow", "highlight", "ai-color", "disclosure"]), name: z.string().min(1).max(100), blendMode: z.enum(["normal", "multiply", "screen"]), opacity: z.number().min(0).max(1), locked: z.boolean(), clipping: z.boolean(), png: refSchema }).strict()).min(2).max(5),
-    bytes: z.number().int().positive().max(STORY_COLOR_LIMITS.maxResultBytes), statistics: z.object({ painted: z.number().int().nonnegative(), shadow: z.number().int().nonnegative(), highlight: z.number().int().nonnegative(), tiles: z.number().int().positive() }).strict().nullable(), alignment: z.enum(["native-source", "provider-reference-crop-to-source"]),
+    bytes: z.number().int().positive().max(STORY_COLOR_LIMITS.maxResultBytes), statistics: z.object({ painted: z.number().int().nonnegative(), shadow: z.number().int().nonnegative(), highlight: z.number().int().nonnegative(), tiles: z.number().int().positive() }).strict().nullable(), alignment: z.enum(["native-source", "provider-reference-crop-to-source"]), aiOutput: storyColorAiOutputSchema.optional(), depth: storyColorDepthReceiptSchema.optional(), view: z.object({ layers: storyColorLayerViewsSchema, composite: refSchema }).strict().optional(),
   }).strict().nullable(),
 }).strict();
 type Row = z.infer<typeof rowSchema>;
@@ -38,7 +39,7 @@ function serial<T>(key: string, work: () => Promise<T>): Promise<T> {
   const result = (activeWrites.get(key) ?? Promise.resolve()).then(execute, execute); const settled = result.then(() => {}, () => {});
   activeWrites.set(key, settled); void settled.then(() => { if (activeWrites.get(key) === settled) activeWrites.delete(key); }); return result;
 }
-function rowRefs(row: Row): Ref[] { return [row.source.blob, ...row.palettes.flatMap(palette => palette.reference ? [palette.reference.blob] : []), ...(row.firstAiReference ? [row.firstAiReference.blob] : []), ...(row.request ? [row.request] : []), ...(row.artifact ? [row.artifact.blob] : []), ...(row.result ? [row.result.composite, ...row.result.layers.map(layer => layer.png)] : [])]; }
+function rowRefs(row: Row): Ref[] { return [row.source.blob, ...row.palettes.flatMap(palette => palette.reference ? [palette.reference.blob] : []), ...(row.firstAiReference ? [row.firstAiReference.blob] : []), ...(row.request ? [row.request] : []), ...(row.artifact ? [row.artifact.blob] : []), ...(row.result ? [row.result.composite, ...row.result.layers.map(layer => layer.png), ...(row.result.view ? [row.result.view.composite] : [])] : [])]; }
 function manifestRefs(manifest: Manifest): Ref[] {
   const refs = new Map<string, Ref>();
   for (const row of manifest.rows) for (const ref of rowRefs(row)) { const prior = refs.get(ref.hash); if (prior && (prior.bytes !== ref.bytes || prior.mime !== ref.mime)) throw new Error("채색 원장의 같은 해시 메타데이터가 달라요."); refs.set(ref.hash, ref); }
@@ -99,7 +100,7 @@ export function createStoryColorStorage(options: Options = {}): StoryColorStorag
       const valid = storyColorResultSchema.parse(job.result); assertStoryColorResultSource(valid, snapshot, job.artifact?.sha256);
       const savePng = async (blob: Blob) => { inspectStudioPngStructure(new Uint8Array(await blob.arrayBuffer()), valid.width, valid.height); return put(cas, blob); };
       const layers = []; for (const layer of valid.layers) layers.push({ ...layer, png: await savePng(layer.png) });
-      result = { ...valid, composite: await savePng(valid.composite), layers };
+      result = { ...valid, composite: await savePng(valid.composite), layers, view: valid.view ? { layers: valid.view.layers, composite: await savePng(valid.view.composite) } : undefined };
     }
     if (job.phase === "complete" && !result) throw new Error("실제 이미지 없는 작업은 완료로 보관할 수 없어요.");
     if (job.request && (job.request.body.requestId !== snapshot.id || job.request.body.projectId !== snapshot.scope.projectId) || !job.detachedComplete && artifact && (artifact.receipt.requestId !== snapshot.id || artifact.receipt.jobId !== job.remoteJobId)) throw new Error("채색 요청·영수증의 식별자가 달라요.");
@@ -122,7 +123,7 @@ export function createStoryColorStorage(options: Options = {}): StoryColorStorag
     if (row.result) {
       const completed = row.result;
       const loadPng = async (ref: Ref) => { const blob = await get(cas, ref, signal); inspectStudioPngStructure(new Uint8Array(await blob.arrayBuffer()), completed.width, completed.height); return blob; };
-      const layers = []; for (const layer of completed.layers) layers.push({ ...layer, png: await loadPng(layer.png) }); result = storyColorResultSchema.parse({ ...completed, layers, composite: await loadPng(completed.composite) });
+      const layers = []; for (const layer of completed.layers) layers.push({ ...layer, png: await loadPng(layer.png) }); result = storyColorResultSchema.parse({ ...completed, layers, composite: await loadPng(completed.composite), view: completed.view ? { layers: completed.view.layers, composite: await loadPng(completed.view.composite) } : undefined });
     }
     const snapshot = storyColorSnapshotSchema.parse({ id: row.id, scope: row.scope, createdAtIso: row.createdAtIso, source, palettes, settings: row.settings, marks: row.marks, firstAiJobId: row.firstAiJobId, firstAiReference }); validateStoryColorInput(snapshot);
     if (request && (request.body.requestId !== row.id || request.body.projectId !== row.scope.projectId) || !row.detachedComplete && artifact && (artifact.receipt.requestId !== row.id || artifact.receipt.jobId !== row.remoteJobId) || result && (result.sourceSha256 !== source.sha256 || result.width !== source.width || result.height !== source.height || result.mode !== snapshot.settings.mode) || row.phase === "complete" && !result) throw new Error("기기 채색 기록과 실제 결과가 일치하지 않아요.");
@@ -133,7 +134,7 @@ export function createStoryColorStorage(options: Options = {}): StoryColorStorag
   function validateReference(job: StoryColorJob) {
     const prepared = job.request; if (!prepared) return;
     const reference = job.snapshot.firstAiReference;
-    if (reference ? prepared.firstAiReferenceSha256 !== reference.sha256 || prepared.body.references?.length !== 4 : prepared.firstAiReferenceSha256 !== undefined) throw new Error("후속 요청의 네 번째 실제 참조와 보관한 원본 해시가 달라요.");
+    if (reference ? prepared.firstAiReferenceSha256 !== reference.sha256 || prepared.body.references?.length !== storyColorAiReferenceCount(job.snapshot) : prepared.firstAiReferenceSha256 !== undefined) throw new Error("후속 요청의 네 번째 실제 참조와 보관한 원본 해시가 달라요.");
   }
   function validateDetached(job: StoryColorJob) {
     if (!job.detachedComplete) { if (job.archivedReferenceTransform) throw new Error("복원 출처 변환이 활성 요청에 섞였어요."); return; }

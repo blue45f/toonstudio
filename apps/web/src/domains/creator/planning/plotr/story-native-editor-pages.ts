@@ -1,3 +1,5 @@
+import { storyNativeImagePlacement } from "./story-native-image-placement";
+import { isStoryAiGeneratedImage } from "./story-image-origin";
 import type { El } from "../../studio-element-model";
 import type { PageState } from "../../studio-page-state";
 import { PAGE_NOTE_MAX, STUDIO_PROJECT_MAX_PAGES } from "../../page/studio-page-constants";
@@ -9,7 +11,7 @@ import { storyNativeCutEffects, storyNativeCutSoundEffect } from "./story-native
 function imageElement(source: StoryCutImage, id: string, hidden: boolean, width: number): El {
   const scale = Math.min(width / source.width, 90_000 / source.height);
   return { id, type: "image", src: source.dataUrl, x: 0, y: 0, width: source.width * scale, height: source.height * scale, rotation: 0, hidden, noClip: true,
-    name: hidden ? "병합 전 원본" : "생성 원본", aiProvenance: { action: "generated", provider: source.provider, model: source.model, createdAt: source.createdAtIso } };
+    name: hidden ? "병합 전 원본" : "생성 원본", ...(isStoryAiGeneratedImage(source) ? { aiProvenance: { action: "generated" as const, provider: source.provider, model: source.model, createdAt: source.createdAtIso } } : {}) };
 }
 
 /** 현재 원고를 보존하고 새 페이지만 추가한다. 반복 적용은 문서에 남은 페이지 ID로 막는다. */
@@ -20,9 +22,10 @@ export function appendStoryNativePages(current: readonly PageState[], handoff: S
   const additions: PageState[] = handoff.document.cuts.map((cut, index) => {
     const id = `${prefix}${index + 1}`;
     const elements: El[] = [];
-    if (cut.generatedImage) elements.push(imageElement(cut.generatedImage, `${id}-image`, false, width));
+    const placement = storyNativeImagePlacement(cut, id, width);
+    elements.push(...placement.elements);
     for (const [sourceIndex, source] of (cut.sourceImages ?? []).entries()) elements.push(imageElement(source, `${id}-original-${sourceIndex}`, true, width));
-    const imageHeight = cut.generatedImage ? Math.min(90_000, width * cut.generatedImage.height / cut.generatedImage.width) : 540;
+    const imageHeight = cut.generatedImage || cut.panelHeightWeight !== undefined ? placement.imageHeight : 540;
     elements.push(...storyNativeCutEffects(cut, id, width, imageHeight));
     let cursor = 28;
     for (const [dialogueIndex, line] of cut.dialogues.entries()) {

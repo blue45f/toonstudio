@@ -1,4 +1,5 @@
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
+import { STORY_CONTINUATION_GUIDANCE, storyContinuationSource } from "./story-image-continuation";
 import type { StudioAiResolvedImageReference } from "../../ai/studio-ai-reference-images";
 import type { PlotrConsistencyAsset, PlotrCutCard, PlotrDocumentState, StoryCutImage } from "./plotr-types";
 import { isStoryRasterDataUrl } from "./story-image-model";
@@ -10,6 +11,7 @@ export interface StoryCutImageOptions {
   readonly mode?: StoryImageMode;
   readonly instruction?: string;
   readonly referenceCutIds?: readonly string[];
+  readonly continuationCutId?: string;
 }
 export interface StoryImageRequest {
   readonly kind: "cut" | "asset";
@@ -70,6 +72,9 @@ export function buildStoryCutImageRequest(document: PlotrDocumentState, cutId: s
   if (mode !== "generate" && !cut.generatedImage) throw new Error(t("편집·화풍 변경은 실제 원본 이미지가 있는 컷에서 사용할 수 있어요.", "Editing and restyling require an existing generated image."));
   if (mode === "edit" && !options.instruction?.trim()) throw new Error(t("이미지 수정 지시를 입력해 주세요.", "Enter an image editing instruction."));
   const references: StudioAiResolvedImageReference[] = [];
+  const continuationId = mode === "generate" ? options.continuationCutId ?? cut.continuationCutId : undefined;
+  const continuation = continuationId ? storyContinuationSource(document, cutId, continuationId) : undefined;
+  if (continuation) references.push(reference(`previous-${continuation.id}`, "method", continuation.generatedImage.dataUrl, continuation.sceneTitle, STORY_CONTINUATION_GUIDANCE));
   if (mode !== "generate" && cut.generatedImage) references.push(reference("original-composition", "method", cut.generatedImage.dataUrl, "Original image", mode === "restyle" ? "Preserve this exact composition, characters, poses, objects, geometry and framing. Change only the art style." : "Original image to edit; preserve everything not requested to change."));
   const assets = cut.referencedAssetIds.map((id) => {
     const asset = document.assets.find((entry) => entry.id === id);
@@ -80,7 +85,7 @@ export function buildStoryCutImageRequest(document: PlotrDocumentState, cutId: s
     return assetDescription(asset);
   });
   const referenceCutIds = options.referenceCutIds ?? cut.referenceCutIds ?? [];
-  if (new Set(referenceCutIds).size !== referenceCutIds.length || referenceCutIds.includes(cutId)) throw new Error(t("합성 참조 컷이 중복되었거나 자기 자신을 참조하고 있어요.", "Composite references must be distinct and cannot reference the target panel."));
+  if (new Set(referenceCutIds).size !== referenceCutIds.length || referenceCutIds.includes(cutId) || Boolean(continuationId && referenceCutIds.includes(continuationId))) throw new Error(t("합성 참조 컷이 중복되었거나 자기 자신을 참조하고 있어요.", "Composite references must be distinct and cannot reference the target panel."));
   const sourceCuts = referenceCutIds.map((id) => {
     const source = document.cuts.find((item) => item.id === id);
     if (!source?.generatedImage) throw new Error(t("합성에 사용할 모든 참조 컷에 실제 이미지가 있어야 해요.", "Every source panel for a composite needs an actual image."));
@@ -93,7 +98,8 @@ export function buildStoryCutImageRequest(document: PlotrDocumentState, cutId: s
     mode === "restyle" ? "" : `Scene: ${cut.sceneTitle}. Action: ${cut.actionSummary}. Location: ${cut.locationName}. Emotion: ${cut.emotionBeat}.`,
     mode === "restyle" ? "" : `Camera: ${cut.cameraShot}, ${cut.cameraSide}, ${cut.framingPreset ?? "specified framing"}. Lighting: ${cut.lightingMood ?? "scene appropriate"}. Composition: ${cut.compositionBrief}.`,
     mode !== "restyle" && cut.blocking3d ? `3D blocking (positions/camera): ${JSON.stringify(cut.blocking3d)}.` : "", stylePrompt(document),
+    continuation ? STORY_CONTINUATION_GUIDANCE : "",
     referenceCutIds.length ? "Synthesize all source panels into this single new illustration. Do not create a contact sheet." : "", mode === "generate" ? instruction : "", "Do not draw dialogue, captions, lettering, panel borders or sound-effect text; those are applied separately."].filter(Boolean).join("\n");
-  return { kind: "cut", targetId: cutId, projectId: document.projectId, prompt, references, options: { ...options, mode, referenceCutIds },
-    inputFingerprint: storyImageFingerprint({ projectId: document.projectId, format: document.format, cut: cutDescription(cut), style: document.artStyle, assets, sourceCuts, mode, instruction }) };
+  return { kind: "cut", targetId: cutId, projectId: document.projectId, prompt, references, options: { ...options, mode, referenceCutIds, ...(continuationId ? { continuationCutId: continuationId } : {}) },
+    inputFingerprint: storyImageFingerprint({ projectId: document.projectId, format: document.format, cut: cutDescription(cut), style: document.artStyle, assets, sourceCuts, continuation: continuation ? { id: continuation.id, image: continuation.generatedImage, action: continuation.actionSummary, location: continuation.locationName } : undefined, mode, instruction }) };
 }

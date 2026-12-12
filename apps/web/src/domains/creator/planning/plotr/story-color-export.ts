@@ -1,4 +1,7 @@
+import { translateNow } from "@/shared/lib/i18n";
+import { STORY_COLOR_ERROR_KEYS } from "./story-color-errors";
 import { assertStoryColorActive, STORY_COLOR_LIMITS, storyColorJobInputSources, storyColorSourcesBytes, type StoryColorJob, type StoryColorSource } from "./story-color-model";
+import { storyColorRenderedLayers, type StoryColorLayerView } from "./story-color-output";
 import { runStoryColorTask } from "./story-color-worker-client";
 import { decodeStoryColorLayer, storyColorHash } from "./story-color-source";
 import type { StoryColorLineartMethod } from "./story-color-lineart";
@@ -50,6 +53,22 @@ export async function storyColorPsdArchive(jobs: readonly StoryColorJob[], retai
   await add("manifest.json", new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" }));
   const reply = await runStoryColorTask({ type: "zip", files, retainedBytes: retainedBytes + total }, signal);
   if (reply.type !== "file" || reply.blob.type !== "application/zip") throw new Error("실제 PSD ZIP을 확인하지 못했어요."); assertStoryColorActive(signal); return reply.blob;
+}
+/** 개별 층 픽셀은 바꾸지 않고 AI 출처·혼합·표시 설정을 같은 ZIP의 sidecar로 전달한다. */
+export async function storyColorLayerPngArchive(job: StoryColorJob, role: StoryColorLayerView["role"], retainedBytes: number, signal?: AbortSignal): Promise<Blob> {
+  const result = job.result, layer = result?.layers.find(value => value.role === role);
+  if (!result || !layer) throw new Error(STORY_COLOR_ERROR_KEYS.layerMissing);
+  const bitmap = await decodeStoryColorLayer(layer.png, result.width, result.height, signal); bitmap.close();
+  const sha256 = storyColorHash(new Uint8Array(await layer.png.arrayBuffer())); assertStoryColorActive(signal);
+  const displayed = storyColorRenderedLayers(result).find(value => value.role === role);
+  const manifest = { schemaVersion: 1, kind: "coloring-layer-png", role, sha256, width: result.width, height: result.height, originalPixelsPreserved: true,
+    sourceSha256: result.sourceSha256, aiOutput: result.aiOutput ?? (result.mode === "ai" ? "composite" : null), provenance: result.provenance, depth: result.depth ?? null,
+    providerOriginalSha256: job.artifact?.sha256 ?? null, providerReceipt: job.artifact?.receipt ?? null,
+    blendMode: layer.blendMode, clipping: layer.clipping, opacity: displayed?.opacity ?? layer.opacity, visible: displayed?.visible ?? true,
+    notice: translateNow("studio.imageAdjustments.storyColor.layerNotice") };
+  const files = [{ name: role + ".png", blob: layer.png }, { name: "provenance.json", blob: new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" }) }];
+  const reply = await runStoryColorTask({ type: "zip", files, retainedBytes: retainedBytes + files.reduce((sum, value) => sum + value.blob.size, 0) }, signal);
+  if (reply.type !== "file" || reply.blob.type !== "application/zip") throw new Error(STORY_COLOR_ERROR_KEYS.layerZip); assertStoryColorActive(signal); return reply.blob;
 }
 export function downloadStoryColorFile(blob: Blob, name: string, signal?: AbortSignal, isCurrent?: () => boolean): void {
   assertStoryColorActive(signal); if (isCurrent?.() === false) throw new DOMException("계정·작품이 바뀌어 다운로드하지 않았어요.", "AbortError");

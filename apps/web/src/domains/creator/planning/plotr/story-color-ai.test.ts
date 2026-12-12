@@ -7,7 +7,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("실제 AI 채색의 요청·원본 응답 계약", () => {
   it("세 실제 참조를 받을 수 없는 연결은 AI 생성 전에 거절한다", () => {
     expect(() => assertStoryColorAiStatus(COLOR_TEST_STATUS)).not.toThrow();
-    for (const status of [{ ...COLOR_TEST_STATUS, configured: false }, { ...COLOR_TEST_STATUS, references: { ...COLOR_TEST_STATUS.references, configured: false } }, { ...COLOR_TEST_STATUS, references: { ...COLOR_TEST_STATUS.references, maxReferences: 2 } }]) expect(() => assertStoryColorAiStatus(status)).toThrow(/실제 참조 세 장/u);
+    for (const status of [{ ...COLOR_TEST_STATUS, configured: false }, { ...COLOR_TEST_STATUS, references: { ...COLOR_TEST_STATUS.references, configured: false } }, { ...COLOR_TEST_STATUS, references: { ...COLOR_TEST_STATUS.references, maxReferences: 2 } }]) expect(() => assertStoryColorAiStatus(status)).toThrow(/referenceCapacity/u);
   });
   it("requestId와 이미 확정된 jobId가 모두 같은 응답만 사용한다", async () => {
     const snapshot = colorTestSnapshot(await colorTestInput("ai")), prepared = colorTestPrepared(snapshot), response = await colorTestResponse(snapshot);
