@@ -2,7 +2,8 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStoryWorkspaceDocument, storyWorkspaceStorageKey } from "../story-workspace-document";
+import { editStoryCanvas } from "../story-workspace-canvases";
+import { createStoryWorkspaceDocument, STORY_BACKUP_MAX_BYTES, storyWorkspaceStorageKey } from "../story-workspace-document";
 import { STORY_WORKSPACE_NAMESPACE } from "../story-workspace-storage";
 import { createStoryWorkspaceController, useStoryWorkspace, type StoryWorkspaceState } from "../useStoryWorkspace";
 import { awaitClosingStoryWrite } from "../story-workspace-close";
@@ -49,6 +50,43 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("스토리 비동기 저장과 문서 수명", () => {
+  it("다른 캔버스로 한도에 가까워져도 본문과 컷의 초과 변경만 거부하고 다시 저장할 수 있다", async () => {
+    const scope = "canvas-budget";
+    const session = controller(scope);
+    await session.load();
+    const archived = createStoryWorkspaceDocument("첫 장면");
+    archived.prompt = "a".repeat(STORY_BACKUP_MAX_BYTES - 4096);
+    session.replaceDocument(editStoryCanvas(archived, { kind: "new" }));
+    session.update({ canvasText: "유지할 편집" });
+    const before = session.getDocument();
+    const oversized = "한글".repeat(1000);
+    session.update({ canvasText: oversized });
+    expect(session.getDocument()).toBe(before);
+    expect(session.getSnapshot()).toMatchObject({ blocked: false, dirty: true, editError: expect.stringContaining("8MB") });
+    session.update({ cuts: [{ cutIndex: 1, markerCode: "C#1", description: oversized, originalDescription: "원문", isModified: true }] });
+    expect(session.getDocument()).toBe(before);
+    expect(() => session.replaceDocument({ ...before, title: oversized })).toThrow("8MB");
+    expect(session.getDocument()).toBe(before);
+    session.update({ canvasText: "다음 편집" });
+    expect(session.getSnapshot()).toMatchObject({ editError: "", document: { bodyRevision: 2, canvasText: "다음 편집" } });
+    expect(await session.saveNow()).toBe(true);
+    expect(session.getSnapshot()).toMatchObject({ blocked: false, dirty: false });
+    session.dispose();
+  });
+
+  it("평소 본문 입력에서는 원고를 직렬화하지 않는다", async () => {
+    const session = controller("canvas-budget-cost");
+    await session.load();
+    const stringify = vi.spyOn(JSON, "stringify");
+    try {
+      session.update({ canvasText: "본문" });
+      session.update({ canvasText: "본문 수정" });
+      const calls = stringify.mock.calls.length;
+      stringify.mockRestore();
+      expect(calls).toBe(0);
+    } finally { stringify.mockRestore(); session.dispose(); }
+  });
+
   it("명시적으로 저장본을 여는 동안 추가한 편집도 늦은 읽기로 교체하지 않는다", async () => {
     const scope = "reload-while-editing"; const original = raw(scope, "기존 저장", 1); seed(scope, original);
     const session = controller(scope); await session.load(); session.update({ canvasText: "백업한 현재 편집" });

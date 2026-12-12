@@ -1,11 +1,82 @@
 import { describe, expect, it } from "vitest";
 
+import { editStoryCanvas } from "../story-workspace-canvases";
 import { appendStoryConversation, applyStoryProposal, recordStoryRevision } from "../story-workspace-conversation";
-import { createStoryWorkspaceDocument, parseStoryWorkspaceDocument, serializeStoryWorkspaceBackup } from "../story-workspace-document";
-import { storyPublicationDocument } from "../story-workspace-publication";
+import { createStoryEditBudgetGuard, createStoryWorkspaceDocument, parseStoryWorkspaceDocument, serializeStoryWorkspaceBackup, STORY_BACKUP_MAX_BYTES } from "../story-workspace-document";
+import { saveStoryDraft, storyPublicationDocument, storyPublicationInputKey, storyWorkInput } from "../story-workspace-publication";
 import { STORY_TEST_PNG } from "./story-workspace-test-fixtures";
 
 describe("스토리 백업과 공개 문서 경계", () => {
+  it("UTF-8과 JSON 이스케이프까지 정확히 8MB면 허용하고 한 바이트 초과와 서버 연결 공간 부족은 중단한다", async () => {
+    const check = createStoryEditBudgetGuard();
+    const doc = createStoryWorkspaceDocument("별 🌟");
+    doc.prompt = "\n\u0000\\\"";
+    const size = new TextEncoder().encode(JSON.stringify(doc)).byteLength;
+    const full = { ...doc, prompt: doc.prompt + "a".repeat(STORY_BACKUP_MAX_BYTES - size) };
+    expect(() => check(full)).not.toThrow();
+    expect(() => check({ ...full, prompt: full.prompt + "a" })).toThrow("8MB");
+    await expect(saveStoryDraft(full, "writer", { signal: new AbortController().signal, assertCurrent() {} })).rejects.toThrow("8MB");
+  });
+
+  it("v1 이관 후 기본값을 포함한 문서가 8MB를 넘으면 가져오기 전에 거절한다", () => {
+    const old = { ...createStoryWorkspaceDocument("원문"), version: 1, generatedMode: undefined };
+    const size = new TextEncoder().encode(JSON.stringify(old)).byteLength;
+    const raw = JSON.stringify({ ...old, prompt: "a".repeat(STORY_BACKUP_MAX_BYTES - size) });
+    expect(() => parseStoryWorkspaceDocument(raw)).toThrow("8MB");
+  });
+
+  it("캔버스 복사본은 편집한 컷과 검토안을 따로 보관하고 현재 본문만 게시한다", () => {
+    const source = createStoryWorkspaceDocument("비공개 첫 원고");
+    source.title = "작품";
+    source.cloudBinding = { actorId: "user-a", workId: "work-a", revision: 2 };
+    source.cuts = [{ cutIndex: 1, markerCode: "C#1", description: "고친 지문", originalDescription: "비공개 첫 원고", isModified: true }];
+    Object.assign(source, appendStoryConversation(source, { intent: "revise", prompt: "비공개 요청", response: "검토안", basisRevision: 0 }));
+    const copy = editStoryCanvas(source, { kind: "duplicate" });
+    expect(copy.cuts).toEqual(source.cuts);
+    expect(copy.cuts[0]).not.toBe(source.cuts[0]);
+    expect(copy.conversation).toEqual(source.conversation);
+    expect(storyPublicationInputKey(copy)).not.toEqual(storyPublicationInputKey(source));
+    const empty = editStoryCanvas(copy, { kind: "new" });
+    expect(empty).toMatchObject({ canvasText: "", cuts: [], conversation: [], generatedText: "", cloudBinding: source.cloudBinding });
+    const active = { ...empty, canvasText: "두 번째 원고" };
+    expect(storyPublicationDocument(active).body).toBe("두 번째 원고");
+    expect(JSON.stringify(storyWorkInput(active))).not.toMatch(/비공개|고친 지문|검토안|canvases/u);
+    const restored = parseStoryWorkspaceDocument(serializeStoryWorkspaceBackup(active));
+    expect(restored).toEqual({ ...active, cloudBinding: null });
+    expect(editStoryCanvas(restored, { kind: "select", id: "main" })).toMatchObject({
+      canvasText: source.canvasText, cuts: source.cuts, conversation: source.conversation, generatedText: source.generatedText,
+    });
+  });
+
+  it("휴지통에서 되살리거나 영구 삭제할 수 있고 마지막 원고 및 중복 이름을 보호한다", () => {
+    const source = createStoryWorkspaceDocument("기존 본문");
+    expect(() => editStoryCanvas(source, { kind: "trash" })).toThrow("다른 캔버스");
+    const empty = editStoryCanvas(source, { kind: "new" });
+    const renamed = editStoryCanvas(empty, { kind: "rename", name: "  후속편  " });
+    const trashed = editStoryCanvas(renamed, { kind: "trash" });
+    const id = renamed.canvases?.activeId ?? "";
+    expect(trashed.canvasText).toBe("기존 본문");
+    expect(() => editStoryCanvas(trashed, { kind: "rename", name: "후속편" })).toThrow("같은 이름");
+    expect(() => editStoryCanvas(trashed, { kind: "select", id })).toThrow();
+    const restored = editStoryCanvas(trashed, { kind: "restore", id });
+    expect(editStoryCanvas(restored, { kind: "select", id }).canvasText).toBe("");
+    expect(() => editStoryCanvas(restored, { kind: "purge", id })).toThrow();
+    expect(editStoryCanvas(trashed, { kind: "purge", id }).canvases?.entries).toHaveLength(1);
+  });
+
+  it("비활성 본문에 잘못된 버전·서버 연결이 있거나 캔버스 식별자가 겹치면 백업을 거부한다", () => {
+    const active = editStoryCanvas(createStoryWorkspaceDocument("첫 원고"), { kind: "new" });
+    const list = active.canvases;
+    if (!list) throw new Error("캔버스 목록이 없습니다.");
+    const [first, second] = list.entries;
+    const parse = (entries: unknown[]) => parseStoryWorkspaceDocument(JSON.stringify({ ...active, canvases: { ...list, entries } }));
+    expect(() => parse([first, { ...second, id: "main" }])).toThrow("손상된");
+    expect(() => parse([first, { ...second, trashed: true }])).toThrow("손상된");
+    expect(() => parse([{ ...first, content: { ...first?.content, cloudBinding: null } }, second])).toThrow("손상된");
+    expect(() => parse([{ ...first, content: { ...first?.content, generatedBasisRevision: 23 } }, second])).toThrow("손상된");
+    expect(() => parseStoryWorkspaceDocument(JSON.stringify({ ...active, version: 2 }))).toThrow("손상된");
+  });
+
   it("v1 백업의 원문과 편집한 컷을 보존하며 v2로 이관한다", () => {
     const old = { ...createStoryWorkspaceDocument("원문"), version: 1, generatedText: "기존 검토안",
       cuts: [{ cutIndex: 1, markerCode: "C#1", description: "편집한 컷", originalDescription: "원문", isModified: true }] };

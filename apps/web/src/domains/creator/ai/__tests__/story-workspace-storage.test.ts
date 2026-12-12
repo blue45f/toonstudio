@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useApp } from "@/shared/lib/store";
 import { createStoryStorageDocument, createStoryStorageFixture, storyTestKey } from "../__fixtures__/story-workspace-storage-fixture";
+import { editStoryCanvas } from "../story-workspace-canvases";
 import { createStoryWorkspaceDocument, STORY_BACKUP_MAX_BYTES } from "../story-workspace-document";
 import { createStoryWorkspaceStorage, STORY_RECOVERY_NAMESPACE, STORY_WORKSPACE_NAMESPACE, StoryStorageConflictError, StoryStorageUnverifiedError } from "../story-workspace-storage";
 
@@ -15,6 +16,18 @@ afterEach(() => { vi.restoreAllMocks(); useApp.setState(initialAuth); });
 const manuscript = (text: string) => createStoryWorkspaceDocument(text);
 
 describe("스토리 SQLite 저장·복구 권위", () => {
+  it("다른 탭의 이전 단일 원고로 새 캔버스와 휴지통을 덮어쓰지 않는다", async () => {
+    const h = createStoryStorageFixture(); const key = storyTestKey("a:project");
+    const other = createStoryWorkspaceStorage({ openDatabase: async () => h.database });
+    const source = createStoryStorageDocument("원본");
+    const first = await h.store.save(source, (await h.store.read(key)).receipt);
+    const stale = await other.read(key);
+    const latest = editStoryCanvas(editStoryCanvas(source, { kind: "duplicate" }), { kind: "trash" });
+    await h.store.save(latest, first.receipt);
+    await expect(other.save(manuscript("늦은 변경"), stale.receipt)).rejects.toBeInstanceOf(StoryStorageConflictError);
+    expect((await h.store.read(key)).document).toEqual(latest);
+  });
+
   it("인증된 SQLite 저장과 재열기는 표지·대화·버전·서버 연결을 모두 보존한다", async () => {
     const h = createStoryStorageFixture(); const key = storyTestKey("a:project");
     const document = createStoryStorageDocument("현재 본문");

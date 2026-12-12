@@ -3,7 +3,7 @@ import "../studio-3d-ui/studio-3d-reference-workspace.css";
 // memoization until the remaining document/session controllers stop mutating that identity.
 
 import { SlidersHorizontal, Compass, X } from "lucide-react";
-import { useCallback, useMemo, useReducer, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useInRouterContext } from "react-router-dom";
 
@@ -70,6 +70,7 @@ import {
 } from "./studio-bg3d-wall-cutaway-runtime";
 import type { StudioBg3dExperienceMode } from "./StudioBackground3DTypes";
 import { readStorySceneCues } from "../scene-3d/story-scene-cues";
+import { StoryRenderCapture, captureStoryRender } from "./story-render-input";
 
 interface StudioBg3dShotBatchProgress {
   readonly stage: "render" | "contact" | "archive";
@@ -309,7 +310,27 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
   }, [viewportMount]);
   const [guideOpen, setGuideOpen] = useState(false);
   useStudio3dVisualViewport(modalDialogRef, open);
+  const storyBlocked = !open || isCapturing || isLiveCapturing || isBatchRenderingShots
+    || deletingModelId !== null || h.isRestoringScene === true || h.physicsInteractionLocked === true;
+  const sceneRevision = useRef(0);
+  useLayoutEffect(() => {
+    sceneRevision.current++;
+    return () => { sceneRevision.current++; };
+  }, [storyBlocked, sceneDoc, resolvedTargetDocumentId, resolvedTargetCutIndex, h.primitives, h.customModels, h.captureRef]);
   if (!open && !webXrRendererLifetimeRetained) return null;
+  const storyCapture = storyBlocked ? null : async (signal: AbortSignal) => {
+      const capture = h.captureRef as RefObject<{ readonly adapter?: StudioBg3dCaptureAdapter } | null> | undefined;
+      const adapter = capture?.current?.adapter;
+      if (!adapter || h.outputPreview?.isCaptureOwner?.()) throw new Error("3D 화면이 아직 준비되지 않았어요.");
+      const start = sceneRevision.current;
+      const viewport = h.viewportApiRef as RefObject<{ readonly readView?: () => StudioBg3dCameraSettings } | null> | undefined;
+      const camera = () => JSON.stringify(viewport?.current?.readView?.() ?? sceneDoc.camera);
+      const before = camera();
+      const image = await captureStoryRender(adapter, sceneDoc.background.color, signal);
+      if (start !== sceneRevision.current || capture?.current?.adapter !== adapter || h.outputPreview?.isCaptureOwner?.()
+        || before !== camera()) throw new Error("캡처 중 장면이 변경됐어요.");
+      return image;
+    };
   const viewportSlot = <span hidden ref={placeViewport} />;
 
   const title = experienceMode === "simple"
@@ -589,6 +610,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
             />
           </div>
         ) : null}
+        <StoryRenderCapture.Provider value={storyCapture}>
         <StudioBg3dCaptureInteractionBoundary busy={isCapturing}
           previewCapture={previewCaptureOwner} destructiveBusy={deletingModelId !== null}>
           {experienceMode === "simple" ? (
@@ -668,6 +690,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
           )}
           {viewportMount && createPortal(<StudioBg3dEditorViewport h={h} simplified={experienceMode === "simple"} />, viewportMount)}
         </StudioBg3dCaptureInteractionBoundary>
+        </StoryRenderCapture.Provider>
       </div>
     </div>
   );

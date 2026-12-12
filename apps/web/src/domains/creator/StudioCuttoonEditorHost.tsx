@@ -469,6 +469,7 @@ import { StudioHokusaiLiveOverlayRenderer } from "./render/studio-hokusai-live-b
 import { StudioHokusaiLiveBrushProvider } from "./render/studio-hokusai-live-brush-runtime";
 import { useStudioHybridDccPersistence } from "./contracts/studio-hybrid-dcc-persistence";
 import { uid } from "./studio-id";
+import { bindSourceInsertion } from "./asset-workspace/studio-source-insertion";
 import { studioCanvasInputStatus } from "./canvas/studio-canvas-input-status";
 import { createStudioTextAt, type StudioLetteringEditTarget } from "./lettering/studio-pending-text-insert";
 import { canStoreStudioLocalVrmCut } from "./studio-cuttoon-editor/runtime/studio-local-vrm-cut-scope";
@@ -20791,31 +20792,23 @@ function clearSelectionForEdit() {
   );
 
   const studioToolBeltContentHandlers = useStudioStableHandlers<StudioToolBeltContentHandlers>({
-    activatePrimaryCanvasTool,
-    openFrameAnimationForSelected,
-    addBgScene,
-    addBubble,
-    addBuiltinRasterAsset,
-    addCatalogElement, addEditableFrame,
-    openStudioObjectInsert,
-    addDiagonalSplit,
-    addDialogueBubbles,
-    addDialogueSuggestionToScript,
-    addEmeresLibraryItem,
-    addEmeresTemplate,
-    addFocusLines,
-    addFrame,
-    addFxOverlay,
-    addRenderedImage,
-    insertSavedBg3dMaterial,
-    addSceneTemplate,
-    addSfxPreset,
-    addSpeedLines,
-    addSticker,
-    addText,
-    addTone,
-    announceDrawingShortcut,
-    applyAiAssistPresetPrompt,
+    activatePrimaryCanvasTool, openFrameAnimationForSelected,
+    addBgScene, addBubble, addBuiltinRasterAsset, addCatalogElement, addEditableFrame,
+    openStudioObjectInsert, addDiagonalSplit, addDialogueBubbles, addDialogueSuggestionToScript,
+    addEmeresLibraryItem, addEmeresTemplate, addFocusLines, addFrame, addFxOverlay,
+    addRenderedImage, insertSavedBg3dMaterial, addSceneTemplate,
+    addSfxPreset, addSpeedLines, addSticker, addText, addTone,
+    announceDrawingShortcut, applyAiAssistPresetPrompt,
+    beginSourceInsert: () => {
+      const ticket = captureStudioMutationTicket();
+      const pageId = activePage.id;
+      const initialElements = activeElementsRef.current;
+      return bindSourceInsertion({
+        current: () => canApplyStudioMutation(ticket) && currentPageIdRef.current === pageId
+          && masterEditModeRef.current === masterEditMode && activeElementsRef.current === initialElements,
+        color, center: spawnCenter, add: addEl, image: addRenderedImage,
+      });
+    },
     applyBrandKitFont,
     applyBrandKitLogo,
     applyCollage,

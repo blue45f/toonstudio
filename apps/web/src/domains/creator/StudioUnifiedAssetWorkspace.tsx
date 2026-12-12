@@ -4,6 +4,7 @@ import {
   useId,
   useMemo,
   useRef,
+  useState,
   type ChangeEvent,
   type ReactNode,
 } from "react";
@@ -60,6 +61,7 @@ const QUICK_ACTION_IDS: ReadonlySet<StudioInsertActionId> = new Set([
 export interface StudioUnifiedAssetWorkspaceProps {
   readonly items: readonly StudioUnifiedAssetItem[];
   readonly legacyContent: ReactNode;
+  readonly productionContent?: ReactNode;
   readonly initialView?: AssetWorkspaceView;
   readonly onUseItem: (
     item: StudioUnifiedAssetItem,
@@ -113,6 +115,7 @@ function afterRender(callback: () => void): void {
 export function StudioUnifiedAssetWorkspace({
   items,
   legacyContent,
+  productionContent,
   initialView = "discover",
   onUseItem,
   onUseAction,
@@ -136,6 +139,8 @@ export function StudioUnifiedAssetWorkspace({
   );
   const preferences = state.preferences ?? initialPreferences;
   const view = state.view ?? initialView;
+  const [productionOpen, setProductionOpen] = useState(false);
+  const showingSources = productionOpen && Boolean(productionContent);
   const { query, facet, collection, density, pendingId, status } = state;
   const allEntries = useMemo(() => buildStudioInsertHubEntries(items), [items]);
   const assetEntries = useMemo(
@@ -436,23 +441,33 @@ export function StudioUnifiedAssetWorkspace({
       data-studio-asset-workspace-layout="results-first"
       className="studio-unified-assets"
     >
-      <div className="studio-unified-assets__tabs">
+      <div className="studio-unified-assets__tabs flex-wrap">
         <button
           type="button"
-          onClick={() => patch({ view: "discover" })}
-          aria-pressed={view === "discover"}
+          onClick={() => { setProductionOpen(false); patch({ view: "discover" }); }}
+          aria-pressed={!showingSources && view === "discover"}
         >
           {bi("통합 탐색", "Browse assets")}
         </button>
         <button
           type="button"
-          onClick={() => patch({ view: "library" })}
-          aria-pressed={view === "library"}
+          onClick={() => { setProductionOpen(false); patch({ view: "library" }); }}
+          aria-pressed={!showingSources && view === "library"}
         >
           {bi("보관함 · 마켓", "Library & market")}
         </button>
+        {productionContent && (
+          <button
+            type="button"
+            disabled={pendingId !== null}
+            aria-pressed={showingSources}
+            onClick={() => setProductionOpen(true)}
+          >
+            {bi("스토리·3D", "Stories & 3D")}
+          </button>
+        )}
       </div>
-      {view === "library" ? (
+      {showingSources ? productionContent : view === "library" ? (
         <div className="max-h-[min(78dvh,52rem)] overflow-y-auto">
           {legacyContent}
         </div>
