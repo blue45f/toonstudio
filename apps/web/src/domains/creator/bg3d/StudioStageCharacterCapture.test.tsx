@@ -35,6 +35,63 @@ describe("배경과 인물의 출력 상태", () => {
     expect(screen.getByRole("status").textContent).toBe("출력할 인물 확인 필요");
   });
 
+  it("출력할 수 없는 인물과 설정을 알리고 원본 변경 없이 배경만 출력할 수 있다", () => {
+    const select = vi.fn();
+    const scene: StudioStageCharacterCaptureHost = {
+      sharedCharacters: [
+        { elementId: "a", label: "은솔", compatibility: { previewOmissions: [
+          { code: "rig-constraints", label: "실시간 IK 고정점" }, { code: "props", label: "손에 든 소품" },
+        ] } },
+        { elementId: "b", label: "해준", runtimeKey: "b-load" },
+        { elementId: "c", label: "수현", runtimeKey: "c-load" },
+      ],
+      sharedCharacterStatuses: { "b-load": "unavailable", "c-load": "ready" },
+      sharedCharacterCaptureElementIds: ["c"],
+      selectSharedStageMutation: select,
+      includeSharedCharactersInCapture: true,
+    };
+    const view = render(<StudioStageCharacterCapture h={scene} busy={false} />);
+    expect(screen.getByRole("status").textContent).toBe("출력할 인물 확인 필요");
+    expect(screen.getByText(/은솔 · 실시간 IK 고정점, 손에 든 소품/).textContent).toContain("배경을 다시 여세요");
+    fireEvent.click(screen.getByText("다른 인물 1명 확인"));
+    expect(screen.getByRole("listitem").textContent).toContain("해준 · 모델을 불러올 수 없음");
+    expect(screen.queryByText(/수현/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "배경만 출력하기" }));
+    expect(select).toHaveBeenCalledWith("background-only");
+    view.rerender(<StudioStageCharacterCapture h={{ ...scene, includeSharedCharactersInCapture: false,
+      sharedCharacterCaptureElementIds: [] }} busy={false} />);
+    const link = screen.getByRole("button", { name: "이 배경에 인물 연결", description: /은솔 · 실시간 IK 고정점/ });
+    expect(link).toHaveProperty("disabled", true);
+    fireEvent.click(link);
+    expect(select).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status").textContent).toBe("배경만 출력");
+    expect(screen.queryByText(/위치와 방향도 함께 저장/)).toBeNull();
+
+    view.rerender(<StudioStageCharacterCapture h={{ ...scene, targetHasLinkedCharacters: true }} busy={false} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText(/은솔 · 실시간 IK 고정점/)).toBeTruthy();
+  });
+
+  it("같은 편집기에서 모델이 다시 준비되면 사라진 오류를 지우고 연결을 허용한다", () => {
+    const select = vi.fn();
+    const statuses: { source: "unavailable" | "ready" } = { source: "unavailable" };
+    const retry = {
+      sharedCharacters: [{ elementId: "a", label: "소라", runtimeKey: "source" }],
+      sharedCharacterStatuses: statuses,
+      includeSharedCharactersInCapture: false,
+      selectSharedStageMutation: select,
+    };
+    const view = render(<StudioStageCharacterCapture h={retry} busy={false} />);
+    expect(screen.getByRole("status", { description: /소라 · 모델을 불러올 수 없음/ })).toBeTruthy();
+    expect(screen.getByRole("button")).toHaveProperty("disabled", true);
+    retry.sharedCharacterStatuses.source = "ready";
+    view.rerender(<StudioStageCharacterCapture h={retry} busy={false} />);
+    expect(screen.queryByText(/모델을 불러올 수 없음/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "이 배경에 인물 연결" }));
+    expect(select).toHaveBeenCalledWith("connect");
+  });
+
   it("저장된 배경만 출력하는 경우와 인물을 새로 연결하는 경우를 구분한다", () => {
     const select = vi.fn();
     const saved = { ...host, selectSharedStageMutation: select, targetHasSavedSharedScene: true };
