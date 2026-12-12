@@ -1,6 +1,6 @@
 import { canSendStudioComicWorldPlace, StudioComicWorldSelectionSchema,
   type StudioComicWorldDocument, type StudioComicWorldSelection } from "@toonstudio/contracts/studio-comic-world";
-import type { StudioComicPlaceSnapshot, StudioComicWorldLibrary } from "./studio-comic-world-scene";
+import type { StudioComicPlaceSnapshot, StudioComicScenePlaceSnapshot, StudioComicWorldLibrary } from "./studio-comic-world-scene";
 
 export function hydrateStudioComicWorldSelection(value: unknown): StudioComicWorldSelection | undefined {
   const result = StudioComicWorldSelectionSchema.safeParse(value);
@@ -33,14 +33,20 @@ export function resolveStudioComicWorldSelection(library: StudioComicWorldLibrar
   return { version: 1, places, rules };
 }
 
-/** 필드 도입 전의 컷은 사용자가 이미 고른 장소만 선택 목록으로 이어받는다. */
+function isAccountPlaceSnapshot(snapshot: StudioComicScenePlaceSnapshot): snapshot is StudioComicPlaceSnapshot {
+  return "instanceId" in snapshot && "ownerId" in snapshot;
+}
+
+/** 필드 도입 전의 컷은 계정 장소만 선택 목록으로 이어받는다. 구형 바이블 장소는 계정 선택이 아니다. */
 export function studioComicWorldSelectionForSession(ownerId: string | null,
-  session: { readonly worldSelection?: StudioComicWorldSelection; readonly scenes: readonly { readonly worldPlaceSnapshot?: StudioComicPlaceSnapshot }[] }): StudioComicWorldSelection {
+  session: { readonly worldSelection?: StudioComicWorldSelection; readonly scenes: readonly { readonly worldPlaceSnapshot?: StudioComicScenePlaceSnapshot }[] }): StudioComicWorldSelection {
   if (session.worldSelection) return session.worldSelection;
   const places = new Map<string, { id: string; instanceId: string }>();
   for (const scene of session.scenes) {
     const snapshot = scene.worldPlaceSnapshot;
-    if (snapshot?.ownerId === ownerId) places.set(snapshot.placeId, { id: snapshot.placeId, instanceId: snapshot.instanceId });
+    if (snapshot && isAccountPlaceSnapshot(snapshot) && snapshot.ownerId === ownerId) {
+      places.set(snapshot.placeId, { id: snapshot.placeId, instanceId: snapshot.instanceId });
+    }
   }
   return { ...emptyStudioComicWorldSelection(ownerId), places: [...places.values()] };
 }

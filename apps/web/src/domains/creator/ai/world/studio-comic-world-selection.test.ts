@@ -23,6 +23,20 @@ it("기본 빈 선택과 구형 세션에는 다른 작품의 장소·규칙을 
   expect((await prepareStudioComicWorldScene({}, null, undefined, emptyStudioComicWorldSelection(null), "planning")).promptContext).toBe("");
   expect((await prepareStudioComicWorldScene({}, null)).promptContext).toBe("");
   expect(studioComicWorldSelectionForSession(null, { scenes: [] })).toEqual(emptyStudioComicWorldSelection(null));
+  const legacy = {
+    version: 1 as const, placeId: "old-place", placeVersion: "v1", bibleRevision: 1, name: "옛 항구",
+    description: "", contextRules: [], worldRules: [], referenceAssetIds: [], rightsStatus: "allowed" as const,
+    canSendToExternalProvider: true as const,
+  };
+  const account = {
+    version: 1 as const, ownerId: null, placeId: worldPlace.id, instanceId: worldPlace.instanceId,
+    placeRevision: 1, libraryRevision: 1, name: worldPlace.name, aliases: [...worldPlace.aliases],
+    description: worldPlace.description, visualAnchors: [...worldPlace.visualAnchors],
+    referenceImageDigest: null, capturedAt: "2026-12-12T00:00:00.000Z",
+  };
+  expect(studioComicWorldSelectionForSession(null, { scenes: [{ worldPlaceSnapshot: legacy }, { worldPlaceSnapshot: account }] }))
+    .toEqual({ ...emptyStudioComicWorldSelection(null), places: [{ id: worldPlace.id, instanceId: worldPlace.instanceId }] });
+  expect(studioComicWorldSelectionForSession("other", { scenes: [{ worldPlaceSnapshot: account }] }).places).toEqual([]);
 });
 
 it("명시 선택한 자료만 원고 구성과 이미지 문맥에 전달하고 원본을 유지한다", async () => {
