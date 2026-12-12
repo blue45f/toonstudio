@@ -65,6 +65,8 @@ test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할
         await expect(tips).toBeInViewport({ ratio: 0.99 });
         await expect(tips).toBeVisible();
         expect((await tips.boundingBox())?.height).toBeGreaterThan(92);
+        expect(await tips.evaluate(panel => panel.scrollHeight - panel.clientHeight)).toBe(0);
+        await expect(tips.locator("li").last()).toBeInViewport({ ratio: 0.99 });
         await page.screenshot({ path: info.outputPath("gestures.png") });
         await tips.getByRole("button", { name: "확인" }).tap();
         await expect(tips).toHaveCount(0);
@@ -116,6 +118,9 @@ test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할
         const button = side.getByRole("button", { name, exact: true });
         await button.tap();
         await expect(button).toHaveAttribute("aria-pressed", "true");
+        const example = list.locator('[data-character-performance-render="hand-pose:fist"]');
+        const sheet = name === "오른손" ? "hand-right" : "hand-left";
+        await expect(example).toHaveCSS("background-image", new RegExp("-" + sheet + "[.]webp"));
       }
       await zoom("왼손 확대");
       await examine("hands-" + width);
@@ -129,6 +134,8 @@ test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할
         };
         await apply("왼손", fist);
         await apply("오른손", peace);
+        await expect(cameras.getByRole("button", { name: "오른손 확대" })).toHaveAttribute("aria-pressed", "true");
+        await examine("right-hand-" + width);
         await side.getByRole("button", { name: "양손" }).tap();
         await expect(list.locator('[data-character-slot-card][aria-pressed="true"]')).toHaveCount(0);
         await apply("양손", fist);
@@ -138,6 +145,7 @@ test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할
         await expect(peace).toHaveAttribute("aria-pressed", "true");
         await side.getByRole("button", { name: "왼손" }).tap();
         await expect(fist).toHaveAttribute("aria-pressed", "true");
+        await expect(cameras.getByRole("button", { name: "왼손 확대" })).toHaveAttribute("aria-pressed", "true");
       }
       await zoom("전신");
       await category("outfit");
