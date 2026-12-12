@@ -16,7 +16,7 @@ function staggerStyle(index: number): CSSProperties {
 
 /**
  * A 밴드 — 어떻게 시작할까요. 세 갈래 중 "바로 그리기"가 주인공이다.
- * 폰에서는 썸네일이 붙은 전체 폭 탭 행, 넓은 화면에서는 큰 카드 하나와 작은 카드 둘.
+ * 폰은 가로 목록, 넓은 화면은 세 컷으로 나란히 배치한다.
  */
 export function HomeStartBand({ motionAllowed }: { readonly motionAllowed: boolean }) {
   const bi = useBilingualLocalizer("domains.marketing.HomeBands");

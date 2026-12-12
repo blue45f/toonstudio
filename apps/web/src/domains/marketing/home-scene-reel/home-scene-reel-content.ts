@@ -10,7 +10,7 @@ export const HOME_SCENE_REEL_SCENES: readonly HomeSceneReelScene[] = [
   {
     id: "draw",
     label: { ko: "그리기", en: "Draw" },
-    promise: { ko: "새 원고에서 펜과 레이어로 첫 컷을 그려요.", en: "Start a new canvas and sketch your first panel with pens and layers." },
+    promise: { ko: "펜과 레이어로 웹툰의 첫 컷을 그려요.", en: "Sketch your first webtoon panel with pens and layers." },
   },
   {
     id: "panel",
@@ -29,7 +29,7 @@ export const HOME_SCENE_REEL_SCENES: readonly HomeSceneReelScene[] = [
   },
 ];
 
-/** 한 장면이 머무는 시간. 무대 장면마다 그리기가 3.6~4.5초에 끝나고 끝 그림을 잠깐 보여 준 뒤 넘어간다. */
+/** 한 장면이 머무는 시간. 무대 장면마다 그리기가 끝나면 다음 장으로 넘어간다. */
 export const HOME_SCENE_REEL_SCENE_MS = 5600;
 
 /**

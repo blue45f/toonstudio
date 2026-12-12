@@ -63,7 +63,7 @@ function projectSummary(overrides: Partial<ProductionProjectSummary>): Productio
 }
 
 const initialLanguage = useI18n.getState().lang;
-const HERO_NAME = "웹툰의 첫 컷부터,내보내기까지.";
+const HERO_NAME = "한 컷에서 한 편으로.";
 const signedIn: SessionContextValue = { data: { user: { id: "user-1", name: "연우" } }, ready: true, status: "authenticated", update: async () => null };
 
 beforeEach(() => {
@@ -154,9 +154,14 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     expect(root?.textContent).not.toMatch(/수수료|0%|MCP|LLM|경쟁|\d+종|비교표/u);
   });
 
-  it("홈은 원고 카드 SVG와 실제 작업 화면만 쓰며 자동 재생 영상은 없다", async () => {
+  it("홈은 현재 원화 한 컷과 원고 카드, 실제 편집 화면만 받고 영상은 요청할 때까지 읽지 않는다", async () => {
     const root = await dashboard();
     const images = [...(root?.querySelectorAll("img") ?? [])];
+    const cover = images.filter((image) => image.closest(".home-reel__stage"));
+    expect(cover.map((image) => image.getAttribute("src"))).toEqual(["/brand/ink-tide/courier.jpg"]);
+    expect(cover[0]?.getAttribute("srcset")).toContain("courier-small.jpg 768w");
+    expect(cover[0]?.getAttribute("width")).toBe("1536");
+    expect(cover[0]?.getAttribute("height")).toBe("1024");
     const tourImages = images.filter((image) => image.closest("[data-home-product-steps]"));
     // 증거 밴드는 편집기 실제 화면을 크게 잘라 낸 조각(폰 폭에서도 글자가 읽힌다)이다.
     expect(tourImages.map((image) => image.getAttribute("src"))).toEqual([
@@ -167,15 +172,15 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     const finaleImages = images.filter((image) => image.closest(".hb-finale-art"));
     // 마무리 밴드는 시작 카드와 다른 컷(완성본 휴대폰 화면)을 쓴다.
     expect(finaleImages.map((image) => image.getAttribute("src"))).toEqual(["/brand/home/finale-wide.svg"]);
-    for (const image of images.filter((item) => !tourImages.includes(item) && !finaleImages.includes(item))) {
+    for (const image of images.filter((item) => !cover.includes(item) && !tourImages.includes(item) && !finaleImages.includes(item))) {
       expect(image.getAttribute("src")).toMatch(/^\/brand\/manuscript-cards\/(?:start|story|together)-wide\.svg$/u);
     }
-    expect(images).toHaveLength(7);
+    expect(images).toHaveLength(8);
     for (const image of images) expect(image.getAttribute("alt")).toBe("");
     for (const source of root?.querySelectorAll("source") ?? []) {
       expect(source.getAttribute("srcset")).toMatch(/^\/brand\/(?:manuscript-cards\/(?:start|story|together)|home\/finale)-tall\.svg$/u);
     }
-    // 생성형 AI 영상·포스터·표기는 홈 어디에도 없다.
+    // 영상과 포스터는 시연을 열기 전까지 불러오지 않는다.
     expect(root?.querySelectorAll("video")).toHaveLength(0);
     expect(root?.innerHTML).not.toContain("/brand/home-scene-reel/");
     expect(root?.textContent).not.toMatch(/생성형 AI|AI-generated/u);
@@ -212,7 +217,7 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
 
   it("영어 선택 시 홈 전체 글자와 접근성 이름에 한글이 없다", async () => {
     const root = await dashboard("en");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Make your webtoon,from sketch to export.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("One panel. A whole story.");
     expect(screen.getByRole("region", { name: "How do you want to start?" })).toBeTruthy();
     expect(root?.textContent).not.toMatch(/[가-힣]/u);
     for (const element of root?.querySelectorAll("[aria-label], [alt]") ?? []) {

@@ -1,6 +1,6 @@
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight, BookOpen, Feather, PanelsTopLeft, Pause, PenLine, Play } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 
 import { useStudioQuickStartLink } from "@/domains/creator/public/studio-quick-start";
 import { useAtelierMotion } from "@/shared/components/site-experience/use-atelier-motion";
@@ -16,11 +16,13 @@ import {
   HOME_SCENE_REEL_SCENE_MS,
   HOME_SCENE_REEL_SCENES,
 } from "./home-scene-reel-content";
+import { ComicPlate } from "./ComicPlate";
 import { HomeSceneStage } from "./HomeSceneStage";
 import "./home-scene-reel.css";
 
 /** 스크립트가 늦게 뜨거나 새 탭으로 열 때 주 행동이 가는 곳. */
 const START_FALLBACK_HREF = "/create";
+const SCENE_ICONS = { draw: PenLine, panel: PanelsTopLeft, story: Feather, finish: BookOpen } as const;
 
 /**
  * still: 끝 그림에 서 있다. once: 지금 장면을 한 번 그리고 끝 그림에서 멈춘다(다음 장면으로 넘어가지 않는다).
@@ -46,7 +48,7 @@ function rememberFirstStroke() {
 }
 
 /**
- * 홈 첫 화면. 처음 온 세션에는 펜이 1장면을 한 번 긋고 끝 그림에서 멈춘다(모션 허용·데이터 절약 아님·화면 안일 때).
+ * 홈 첫 화면. 처음 온 세션에는 첫 장을 한 번 펼치고 멈춘다(모션 허용·데이터 절약 아님·화면 안일 때).
  * 그 뒤 장면이 이어지는 것은 방문자가 재생을 누를 때뿐이다.
  */
 export function HomeSceneReelHero() {
@@ -56,8 +58,8 @@ export function HomeSceneReelHero() {
   const quickDrawNoticeId = useId();
   const { hostRef, running, motionAllowed, saveData } = useAtelierMotion({ honorDefaultCalm: false });
   const stageTilt = usePointerTilt<HTMLElement>({
-    maxTilt: 3.5,
-    disabled: !motionAllowed,
+    maxTilt: 4.5,
+    disabled: !motionAllowed || saveData,
     perspectivePx: 1120,
     enableSpecularRim: false,
   });
@@ -65,6 +67,7 @@ export function HomeSceneReelHero() {
   const reelAuto = motionAllowed && playback !== "still";
   const reelRunning = running && (playback === "playing" || playback === "once");
   const [index, setIndex] = useState(0);
+  const touchOrigin = useRef<{ x: number; y: number } | null>(null);
   // 포인터로 고른 장면은 잠깐 겹쳐 바꾸고, 방향키·Enter로 고른 장면은 바로 바꾼다.
   const [sceneSwap, setSceneSwap] = useState<"fade" | "cut">("cut");
   const scenesRef = useRef<HTMLDivElement | null>(null);
@@ -82,9 +85,7 @@ export function HomeSceneReelHero() {
     "--home-reel-scene-ms": `${playback === "once" ? HOME_SCENE_REEL_ONCE_MS : HOME_SCENE_REEL_SCENE_MS}ms`,
   };
 
-  const chooseScene = (nextIndex: number, event: MouseEvent<HTMLButtonElement>) => {
-    // detail 0은 키보드(Enter·Space)로 누른 것이다. 키보드로 시작한 동작은 움직임 없이 바로 바꾼다.
-    const byPointer = event.detail > 0;
+  const chooseScene = (nextIndex: number, byPointer: boolean) => {
     setSceneSwap(byPointer && motionAllowed ? "fade" : "cut");
     // 포인터로 고른 장면은 그 장면을 한 번 그려 보여 준다(자동 재생 중이면 그대로 이어서 돈다).
     if (byPointer && motionAllowed && playback !== "playing") setPlayback("once");
@@ -124,6 +125,7 @@ export function HomeSceneReelHero() {
         className="home-reel"
         aria-labelledby="creator-hero-title"
         data-reel-running={reelRunning ? "true" : "false"}
+        data-motion-enabled={motionAllowed && !saveData}
         data-reel-auto={reelAuto ? "true" : "false"}
         data-reel-playback={playback}
         data-reel-scene={scene.id}
@@ -131,16 +133,38 @@ export function HomeSceneReelHero() {
         data-first-stroke={firstStroke ? "true" : undefined}
         style={reelStyle}
       >
-        <div className="home-reel__stage" aria-hidden="true">
-          <HomeSceneStage
-            sceneId={scene.id}
-            preload={playback === "playing"}
-            swap={sceneSwap}
-            dialogue={{ go: bi("좋아, 간다!", "Here we go!"), here: bi("여기야!", "Over here!") }}
-          />
+        <div
+          className="home-reel__stage"
+          aria-hidden="true"
+          onTouchStart={(event) => {
+            const point = event.touches[0];
+            touchOrigin.current = point && event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
+          }}
+          onTouchCancel={() => { touchOrigin.current = null; }}
+          onTouchEnd={(event) => {
+            const origin = touchOrigin.current;
+            touchOrigin.current = null;
+            const point = event.changedTouches[0];
+            if (!point || !origin || event.touches.length) return;
+            const dx = point.clientX - origin.x;
+            const dy = point.clientY - origin.y;
+            if (Math.abs(dx) < Math.max(44, 1.6 * Math.abs(dy))) return;
+            const direction = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
+            chooseScene((index - direction * Math.sign(dx) + sceneCount) % sceneCount, true);
+          }}
+        >
+          <ComicPlate scene={scene.id} compact={saveData}>
+            <HomeSceneStage
+              sceneId={scene.id}
+              preload={playback === "playing"}
+              swap={sceneSwap}
+              dialogue={{ go: bi("좋아, 간다!", "Here we go!"), here: bi("여기야!", "Over here!") }}
+            />
+          </ComicPlate>
         </div>
 
         <div className="home-reel__rail">
+          <span aria-hidden="true" className="home-reel__folio">{String(index + 1).padStart(2, "0")}<i />{String(sceneCount).padStart(2, "0")}</span>
           <div
             ref={scenesRef}
             className="home-reel__scenes"
@@ -153,6 +177,7 @@ export function HomeSceneReelHero() {
             }}
           >
             {HOME_SCENE_REEL_SCENES.map((item, itemIndex) => {
+              const Icon = SCENE_ICONS[item.id];
               const state = itemIndex < index ? "done" : itemIndex === index ? "active" : "todo";
               return (
                 <button
@@ -164,8 +189,9 @@ export function HomeSceneReelHero() {
                   aria-current={state === "active" ? "true" : undefined}
                   tabIndex={itemIndex === (sceneFocusIndex ?? index) ? 0 : -1}
                   onFocus={() => setSceneFocusIndex(itemIndex)}
-                  onClick={(event) => chooseScene(itemIndex, event)}
+                  onClick={(event) => chooseScene(itemIndex, event.detail > 0)}
                 >
+                  <Icon className="home-reel__symbol" size={19} strokeWidth={1.8} aria-hidden="true" />
                   <span className="home-reel__label">{bi(item.label.ko, item.label.en)}</span>
                   <span className="home-reel__bar" aria-hidden="true">
                     <span
@@ -196,10 +222,12 @@ export function HomeSceneReelHero() {
         <div className="home-reel__copy">
           {/* 라틴 문자 제목은 한글보다 글자 폭이 넓어 두 줄을 지키도록 크기를 따로 잡는다(CSS data-script). */}
           <h1 id="creator-hero-title" className="home-reel__title" data-script={bi("hangul", "latin")}>
-            <span className="home-reel__line"><span>{bi("웹툰의 첫 컷부터,", "Make your webtoon,")}</span></span>
-            <span className="home-reel__line home-reel__line--accent"><span>{bi("내보내기까지.", "from sketch to export.")}</span></span>
+            <span className="home-reel__line"><span>{bi("한 컷에서", "One panel.")}</span></span>{" "}
+            <span className="home-reel__line home-reel__line--accent"><span>{bi("한 편으로.", "A whole story.")}</span></span>
           </h1>
-          <p key={scene.id} className="home-reel__promise">{bi(scene.promise.ko, scene.promise.en)}</p>
+          <p className="home-reel__promise" aria-live={playback === "playing" ? "off" : "polite"} aria-atomic="true">
+            <span key={scene.id}>{bi(scene.promise.ko, scene.promise.en)}</span>
+          </p>
           <div className="home-reel__actions">
             <HomeNowCard />
             <Link

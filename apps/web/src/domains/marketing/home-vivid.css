@@ -1,9 +1,9 @@
-/* 공개 홈 루트: 히어로 장면 릴은 화면 끝까지, 아래 네 밴드는 같은 어두운 무대 위에 놓는다. */
+/* 공개 홈 루트: 히어로 장면 릴은 화면 끝까지, 아래 네 밴드는 같은 종이색 위에 놓는다. */
 .creator-home .home-vivid {
   min-width: 0;
   max-inline-size: 100%;
   margin-inline: auto;
-  background: transparent;
+  background: var(--folio-paper);
 }
 /*
  * 첫 화면 장면 릴은 화면 끝까지 펼친다. 폭 제한과 거터는 루트가 아니라 히어로 밴드의
@@ -23,4 +23,5 @@
 .home-vivid :is(a, button, summary):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .home-vivid *, .home-vivid *::before, .home-vivid *::after { animation: none !important; transition: none !important; transform: none !important; }
+  .home-reel__scene[data-state="todo"] .home-reel__fill { opacity: 0; }
 }

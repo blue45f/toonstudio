@@ -5,8 +5,8 @@
  */
 
 .creator-home .home-vivid > .hb-stage {
-  --hb-on: var(--rd-on-art);
-  --hb-shade: var(--rd-art-scrim);
+  --hb-on: var(--folio-ink);
+  --hb-shade: var(--folio-paper);
   --hb-soft: color-mix(in oklch, var(--hb-on) 76%, transparent);
   --hb-faint: color-mix(in oklch, var(--hb-on) 16%, transparent);
   --hb-raise: color-mix(in oklch, var(--hb-on) 7%, var(--hb-shade));
@@ -14,8 +14,8 @@
   --hb-pigment-story: var(--spectrum-pigment-character);
   --hb-pigment-together: var(--spectrum-pigment-market);
   --hb-pigment-cobalt: var(--spectrum-pigment-3d);
-  --hb-gutter: var(--home-vivid-gutter, 1rem);
-  --hb-content-max: calc(var(--site-content-max, var(--layout-content-standard, 82.5rem)) - 2 * var(--hb-gutter));
+  --hb-gutter: max(var(--home-vivid-gutter, 1rem), min(4.25vw, 4rem));
+  --hb-content-max: calc(94rem - 2 * var(--hb-gutter));
   --hb-ease: var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
   display: grid;
   inline-size: 100%;
@@ -96,125 +96,101 @@
   transition-delay: calc(120ms + var(--hb-i, 0) * 50ms);
 }
 
-/* ---------- A. 어떻게 시작할까요 (한 색 면 + 원고 썸네일, 주인공은 주홍 테두리) ---------- */
+/* 한 번의 선택이 어떤 작업으로 이어지는지 썸네일과 설명을 한 줄에 묶어서 보여준다. */
 .reference-dashboard .hb-start-grid {
+  list-style: none;
   display: grid;
-  gap: 0.875rem;
   margin: 0;
   padding: 0;
-  list-style: none;
-}
-
-.hb-start-item {
-  --card-pigment: var(--hb-pigment-draw);
-  position: relative;
   min-inline-size: 0;
 }
-
-.hb-start-item[data-start-path="draw"] { --card-pigment: var(--hb-pigment-draw); }
+.hb-start-item {
+  position: relative;
+  min-inline-size: 0;
+  --card-pigment: var(--folio-signal);
+}
 .hb-start-item[data-start-path="story"] { --card-pigment: var(--hb-pigment-story); }
 .hb-start-item[data-start-path="together"] { --card-pigment: var(--hb-pigment-together); }
-
 .reference-dashboard .hb-start-card {
-  position: relative;
-  isolation: isolate;
   display: grid;
-  grid-template-columns: 4.75rem minmax(0, 1fr) auto;
+  grid-template-columns: clamp(4.25rem, 18vw, 8rem) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1rem;
-  min-block-size: 5.75rem;
-  padding: 0.8rem 1rem 0.8rem 0.8rem;
-  overflow: hidden;
-  border: 1px solid var(--hb-faint);
-  border-radius: 1rem;
-  background: var(--hb-raise);
-  color: var(--hb-on);
+  padding-block: clamp(0.85rem, 2.75vw, 1.375rem);
+  border-block-start: 1px solid var(--hb-faint);
+  border-radius: 0;
+  gap: clamp(0.675rem, 2.85vw, 1.625rem);
+  block-size: 100%;
+  min-inline-size: 0;
   text-decoration: none;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    scale 140ms var(--hb-ease),
-    translate 220ms var(--hb-ease),
-    border-color 180ms ease;
+  transition: scale 145ms var(--hb-ease), border-color 150ms ease;
+  color: var(--hb-on);
 }
-
 .hb-start-card:active { scale: 0.98; }
-
-.hb-start-card:focus-visible {
-  outline: 2px solid var(--hb-on);
-  outline-offset: 3px;
-}
-
-/* 주인공 "바로 그리기": 히어로와 같은 행동이라 채움 면 대신 주홍 테두리로만 강조한다(채움 단추는 히어로 하나). */
-.hb-start-item[data-lead="true"] .hb-start-card {
-  border-color: var(--color-accent);
-  border-width: 2px;
-}
-
+.hb-start-card:focus-visible { outline: 2px solid var(--folio-action); outline-offset: 0.35rem; }
 .hb-start-art {
+  display: block;
   position: relative;
-  display: block;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 0.625rem;
-  background: var(--hb-shade);
-}
-
-.hb-start-art picture,
-.hb-start-art img {
-  display: block;
+  align-self: stretch;
   inline-size: 100%;
-  block-size: 100%;
+  min-block-size: 5rem;
+  overflow: hidden;
+  background: color-mix(in oklch, var(--card-pigment) 11%, var(--hb-raise));
+  border-radius: 0.1rem;
 }
-
+.hb-start-art picture { position: absolute; inset: 0; }
 .reference-dashboard .hb-start-art picture > img {
-  block-size: 100%;
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  object-position: 50% 0%;
+  object-position: center;
   transition: transform 420ms var(--hb-ease);
 }
-
-.hb-start-copy { display: grid; gap: 0.3rem; min-inline-size: 0; }
-.hb-start-copy > strong {
-  font-size: 1.2rem;
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  word-break: keep-all;
-}
-.hb-start-copy > span {
-  color: color-mix(in oklch, currentColor 82%, transparent);
-  font-size: 0.9375rem;
-  line-height: 1.4;
+.hb-start-copy {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-inline-size: 0;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-
-/* 갈래 이름은 알약 대신 제목 위의 작은 글자(색 없이). */
-.hb-start-copy > .hb-start-destination {
-  justify-self: start;
+.hb-start-copy > strong {
+  letter-spacing: -0.035em;
+  font-weight: 760;
+  font-size: clamp(1.1rem, 4.7vw, 1.5rem);
+  line-height: 1.22;
+  text-wrap: balance;
+}
+.hb-start-copy > span {
   color: var(--hb-soft);
+  font-size: clamp(0.875rem, 3.55vw, 1rem);
+  line-height: 1.5;
+  letter-spacing: -0.014em;
+  text-wrap: pretty;
+}
+.hb-start-copy > .hb-start-destination {
+  display: flex;
+  align-items: center;
+  column-gap: 0.45rem;
   font-size: 0.8125rem;
   font-weight: 650;
-  line-height: 1.25;
 }
-
+.hb-start-destination::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.75rem;
+  flex: none;
+  background: var(--card-pigment);
+  transform: skewX(-13deg);
+}
 .hb-start-arrow {
   display: grid;
-  flex: none;
   place-items: center;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
-  border-radius: 999px;
-  background: color-mix(in oklch, var(--card-pigment) 24%, var(--hb-shade));
+  min-inline-size: 1.25rem;
   color: var(--hb-on);
-  transition: translate 200ms var(--hb-ease), background-color 180ms ease;
+  transition: translate 210ms var(--hb-ease);
 }
-
-.hb-start-item[data-lead="true"] .hb-start-arrow {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
+.hb-start-item[data-lead="true"] .hb-start-arrow { color: var(--folio-action); }
 
 .hb-notice {
   display: grid;
@@ -230,93 +206,36 @@
 }
 .hb-notice > a { display: inline-flex; align-items: center; justify-self: start; gap: 0.375rem; color: var(--hb-on); font-weight: 700; text-decoration: underline; }
 
-/* 넓은 화면: 큰 카드 하나와 작은 카드 둘(비대칭 컬러풀 3D 벤토) */
 @media (min-width: 768px) {
   .reference-dashboard .hb-start-grid {
-    grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(13.5rem, 1fr));
-    gap: 1.125rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.25rem, 2.6vw, 2.8rem);
   }
-
-  .hb-start-item[data-lead="true"] { grid-row: 1 / span 2; }
-
-  .reference-dashboard .hb-start-card,
-  .reference-dashboard .hb-start-item[data-lead="true"] .hb-start-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: flex-start;
-    gap: 0.55rem;
-    block-size: 100%;
-    min-block-size: 13.5rem;
-    padding: clamp(1.35rem, 2.5vw, 2.15rem);
-    border-radius: 1rem;
-    background: var(--hb-shade);
-    color: var(--hb-on);
+  .reference-dashboard .hb-start-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 1.25rem 0.5rem;
+    padding: 0 0 1.4rem;
+    border-block-start: 0;
+    border-block-end: 1px solid var(--hb-faint);
   }
-
-  .reference-dashboard .hb-start-item[data-lead="true"] .hb-start-card { border-color: var(--color-accent); }
-
   .hb-start-art {
-    position: absolute;
-    inset: 0 0 0 auto;
-    z-index: -1;
-    inline-size: 54%;
-    aspect-ratio: auto;
-    border-radius: 0;
+    grid-column: 1 / -1;
+    aspect-ratio: 1.92;
+    border-block-end: 0.2rem solid var(--card-pigment);
   }
-
-  .hb-start-art::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to right, var(--hb-shade) 0%, color-mix(in oklch, var(--hb-shade) 62%, transparent) 38%, transparent 78%);
-  }
-
-  .reference-dashboard .hb-start-art picture > img { object-position: 0% 0%; }
-
-  .hb-start-item[data-lead="true"] .hb-start-art { inset: 0; inline-size: auto; }
-
-  .hb-start-item[data-lead="true"] .hb-start-art::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, var(--hb-shade) 0%, var(--hb-shade) 36%, color-mix(in oklch, var(--hb-shade) 76%, transparent) 54%, transparent 74%);
-  }
-
-  .hb-start-copy { max-inline-size: 45%; }
-  .hb-start-item[data-lead="true"] .hb-start-copy { max-inline-size: 27rem; }
-  .hb-start-copy > strong { font-size: clamp(1.5rem, 1.6vw + 0.8rem, 2.05rem); }
-  .hb-start-item[data-lead="true"] .hb-start-copy > strong { font-size: clamp(2.25rem, 3vw + 0.8rem, 3.5rem); line-height: 1.08; }
-  .hb-start-item[data-lead="true"] .hb-start-copy > span:not(.hb-start-destination) { font-size: 1.0625rem; }
-
-  .hb-start-arrow {
-    position: absolute;
-    inset-block-end: clamp(1.25rem, 2.4vw, 2rem);
-    inset-inline-end: clamp(1.25rem, 2.4vw, 2rem);
-    inline-size: 3.125rem;
-    block-size: 3.125rem;
-    border: 1px solid var(--hb-faint);
-    background: var(--hb-shade);
-    color: var(--hb-on);
-  }
-
-  .hb-start-item[data-lead="true"] .hb-start-arrow {
-    border-color: transparent;
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-  }
+  .hb-start-copy { gap: 0.6rem; }
+  .hb-start-copy > strong { font-size: clamp(1.275rem, 2.3vw, 2.15rem); }
+  .hb-start-arrow { margin-block-start: 1.85rem; }
+  .hb-start-arrow svg { width: 1.625rem; height: 1.625rem; }
 }
-
-@media (hover: hover) and (pointer: fine) {
-  .hb-start-card:hover {
-    translate: 0 -3px;
-    border-color: color-mix(in oklch, var(--hb-on) 42%, transparent);
-  }
-  .hb-start-item[data-lead="true"] .hb-start-card:hover { border-color: var(--color-accent); }
-  .hb-start-card:hover .hb-start-art img { transform: scale(1.055) rotate(-0.6deg); }
-  .hb-start-card:hover .hb-start-arrow { translate: 4px 0; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hb-start-card:hover .hb-start-art img { transform: scale(1.05); }
+  .hb-start-card:hover .hb-start-arrow { translate: 0.2rem 0; }
+  :dir(rtl) .hb-start-card:hover .hb-start-arrow { translate: -0.2rem 0; }
 }
+.hb-start-card:is(:hover, :focus-visible) .hb-start-copy > strong { color: var(--folio-action); }
 
 /* ---------- B. 10초 직접 해 보기 (따뜻한 페이퍼 플린스) ---------- */
 .hb-try-stage {
@@ -596,9 +515,7 @@
     gap: 0.5rem;
     margin-block-end: 1rem;
   }
-  .reference-dashboard .hb-start-grid {
-    gap: 0.75rem;
-  }
+  .hb-start-grid { gap: 0; }
   .hb-finale {
     margin-block-start: 2rem;
     padding: 1.25rem;

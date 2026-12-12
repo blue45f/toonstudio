@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 import { chromium, expect } from "@playwright/test";
 
-import { assertPublicHomeReelPause } from "./lib/public-home-browser-contract.mjs";
+import { assertPublicHomeReelPause, assertPublicHomeStage, assertPublicHomeTitleClearsSheet } from "./lib/public-home-browser-contract.mjs";
 
 const origin = process.env.CREATOR_HOME_ORIGIN || "http://127.0.0.1:4173";
 const output = "artifacts/creator-home";
@@ -53,6 +53,11 @@ for (let attempt = 0; attempt < 60; attempt += 1) {
 }
 const viewports = [
   ["desktop", 1440, 1000, "ko", "light"],
+  ["laptop", 1440, 900, "ko", "light"],
+  ["compact", 1024, 768, "ko", "light"],
+  ["contrast", 1180, 820, "ko", "contrast"],
+  ["english-desktop", 1280, 900, "en", "dark"],
+  ["phone", 375, 812, "ko", "light"],
   ["tablet", 820, 1180, "ko", "light"],
   ["mobile", 390, 844, "ko", "light"],
   ["small-mobile", 320, 740, "ko", "light"],
@@ -131,15 +136,11 @@ try {
     }
     assert.equal(await page.locator("video").count(), 0, `Reduced-motion home must not mount video: ${name}`);
     assert.equal(videoRequests.length, 0, `Reduced-motion home must not download video: ${name}`);
-    // 히어로 원고 무대: 움직임 줄이기에서는 애니메이션 없이 끝 그림으로 서 있고, 예전 AI 영상 경로는 요청하지 않는다.
-    assert.equal(
-      await page.evaluate(() => document.getAnimations().filter((animation) => animation.effect?.target?.closest?.(".home-reel-scene")).length),
-      0,
-      `Reduced-motion home stage must not animate: ${name}`,
-    );
-    assert.equal(await page.locator(".home-reel__stage img, .home-reel__stage video").count(), 0, `Home stage is inline SVG only: ${name}`);
+    await page.evaluate(() => document.fonts.ready);
+    await assertPublicHomeStage(page);
+    await assertPublicHomeTitleClearsSheet(page);
+    await expect(page.locator(".home-reel__pause")).toHaveCount(0);
     assert.deepEqual(
-
       [...new Set(await page.locator("[data-reveal]").evaluateAll((bands) => bands.map((band) => band.getAttribute("data-reveal"))))],
       ["static"],
       `Reduced-motion home bands must render their end state: ${name}`,
@@ -147,6 +148,32 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `Home overflow: ${name}`);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `${output}/home-${name}.png`, fullPage: true, animations: "disabled" });
+    const sceneRail = page.getByRole("toolbar").filter({ has: page.locator("[data-scene-tab]") });
+    const first = sceneRail.locator('[data-scene-tab="draw"]');
+    await first.focus();
+    await first.press("ArrowRight");
+    const panels = sceneRail.locator('[data-scene-tab="panel"]');
+    await expect(panels).toBeFocused();
+    await panels.press("Enter");
+    await expect(panels).toHaveAttribute("aria-current", "true");
+    await expect(page.locator(".comic-plate__art")).toHaveAttribute("src", "/brand/ink-tide/chase.jpg");
+    await assertPublicHomeStage(page);
+    await page.locator(".home-reel").screenshot({ path: `${output}/panels-${name}.png`, animations: "disabled" });
+    assert.equal(videoRequests.length, 0, "장면 이동은 영상을 받지 않는다");
+    if (name === "desktop" || name === "phone" || name === "english-mobile") {
+      const tourTrigger = page.locator(".hb-tour-trigger");
+      await tourTrigger.focus();
+      await tourTrigger.press("Enter");
+      const demo = page.locator(".hb-tour[open]");
+      await expect(demo).toBeVisible();
+      await expect(demo.locator("video[autoplay]")).toHaveCount(0);
+      await expect(demo.locator("video track[kind=captions]")).toHaveCount(2);
+      await expect(demo.locator(".hb-tour-scenes button")).toHaveCount(6);
+      assert.equal(await demo.evaluate((element) => element.scrollWidth > element.clientWidth + 1), false, `영상 창 너비: ${name}`);
+      await page.keyboard.press("Escape");
+      await expect(tourTrigger).toBeFocused();
+      await expect(page.locator("video")).toHaveCount(0);
+    }
     assert.deepEqual(errors, [], `Uncaught page errors: ${name}`);
     results.push({ check: name, viewport: [width, height], locale, theme, noHorizontalOverflow: true, headlineWithinViewport: true, footerBrandVerified: true, uncaughtErrors: errors });
     await context.close();
@@ -158,7 +185,8 @@ try {
   const motionPage = await motionContext.newPage();
   currentPage = motionPage;
   await motionPage.goto(`${origin}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await motionPage.locator(".home-reel-scene").first().waitFor({ state: "attached", timeout: 60000 });
+  await motionPage.locator(".home-reel__stage").waitFor({ state: "attached", timeout: 60000 });
+  await assertPublicHomeStage(motionPage);
   await assertPublicHomeReelPause(motionPage);
   results.push({ check: "motion-pause", viewport: [1440, 900], pausedSceneHeld: true });
   await motionContext.close();
