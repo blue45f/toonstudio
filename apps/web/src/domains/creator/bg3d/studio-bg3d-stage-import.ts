@@ -17,18 +17,21 @@ import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings } fro
 export type StudioStageInitialCamera = Pick<StudioBg3dCameraSettings, "position" | "target" | "fovDegrees"> & {
   readonly atmosphere?: StudioStageSkyId;
   readonly scenery?: StudioStageScenery;
+  readonly backdropOnly?: true;
 };
 
 export interface StudioStageImportSession {
   readonly signal: AbortSignal;
   readonly isCurrent: () => boolean;
   readonly allowInitialCamera: boolean;
+  readonly allowInitialBackdrop?: boolean;
 }
 
 export interface StudioStageImportCameraContext {
   readonly viewportApiRef: { readonly current: Pick<BgViewportApi, "readFramingState" | "applyView"> | null };
   readonly pendingInitialCameraRef: StudioBg3dPendingCameraTarget;
   readonly isFresh: () => boolean;
+  readonly canDressIncomingCast?: (scene: ImportScene) => boolean;
   readonly readHistoryCamera?: () => StudioBg3dCameraSettings | undefined;
 }
 
@@ -91,13 +94,50 @@ function applyInitialView(ctx: StudioStageImportCameraContext, scene: ImportScen
   return { before, after: next };
 }
 
+function hasDefaultStageLight(document: ImportScene["document"]) {
+  const defaults = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
+  return !document.output.transparentBackground
+    && jsonStructuresEqual(document.background, defaults.background)
+    && jsonStructuresEqual(document.lighting, defaults.lighting);
+}
+
+interface IncomingCastState {
+  readonly operation?: "insert" | "update";
+  readonly initialScene?: unknown;
+  readonly initialDataUrl?: string;
+  readonly canRedo?: boolean;
+  readonly liveSharedSceneSession?: {
+    readonly enteringElementId?: string;
+    readonly enteringCast?: { readonly guests: readonly unknown[] };
+  };
+  readonly sharedCharacters?: readonly { readonly elementId: string }[];
+  readonly sharedCharacterCaptureElementIds?: readonly string[];
+  readonly genericModelClassifications?: ReadonlyMap<string, string>;
+  readonly historyRef?: StudioBg3dModelImportActionsContext["historyRef"];
+}
+
+/** 상대역 배치도 실행 취소 이력을 만든다. 인물과 카메라는 그대로 두고 첫 장소의 환경만 허용한다. */
+export function canDressIncomingStageCast(host: IncomingCastState, scene: ImportScene): boolean {
+  const session = host.liveSharedSceneSession;
+  const lead = session?.enteringElementId;
+  const guests = session?.enteringCast?.guests.length;
+  const { document, customModels } = scene;
+  if (host.operation !== "insert" || host.initialScene || host.initialDataUrl || host.canRedo
+    || !lead || host.sharedCharacters?.length !== 1 || host.sharedCharacters[0].elementId !== lead
+    || host.sharedCharacterCaptureElementIds?.length !== 1 || host.sharedCharacterCaptureElementIds[0] !== lead
+    || !guests || guests > 2 || guests !== customModels.length || document.shots?.length
+    || !hasDefaultStageLight(document) || hasStudioBg3dTemplateContent({ ...scene, customModels: [] })) return false;
+  if (customModels.some(model => host.genericModelClassifications?.get(model.modelId) !== "character")
+    || document.nodes.some(node => node.kind !== "model" || !customModels.some(model => model.id === node.id))) return false;
+  // 기존 배경을 지운 뒤 다시 장소를 넣어도 첫 추가로 간주하지 않는다.
+  return !host.historyRef?.current.some(state => state.primitives.length || state.customModels.some(previous =>
+    !customModels.some(model => previous.id === model.id && previous.modelId === model.modelId)));
+}
+
 /** 사용자가 이미 손본 조명이나 배경은 빈 원고라도 그대로 유지한다. */
 function initialStageLight(document: ImportScene["document"], camera: StudioStageInitialCamera | undefined) {
   const { atmosphere, scenery } = camera ?? {};
-  const defaults = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
-  if (!atmosphere || document.output.transparentBackground
-    || !jsonStructuresEqual(document.background, defaults.background)
-    || !jsonStructuresEqual(document.lighting, defaults.lighting)) return {};
+  if (!atmosphere || !hasDefaultStageLight(document)) return null;
   const { lighting } = document;
   return {
     background: { ...document.background, ...studioStageBackdrop(atmosphere), ...(scenery && { stageScenery: scenery }) },
@@ -121,9 +161,12 @@ export function commitStudioBg3dModelImport(
   const selected = placements[placements.length - 1];
   if (!selected) return;
   const customModels = [...current.customModels, ...placements];
-  const view = !beforeReplacement && initialCamera && ctx.stageCamera ? applyInitialView(ctx.stageCamera, current, initialCamera) : null;
-  const document = view
-    ? { ...current.document, ...initialStageLight(current.document, initialCamera), camera: view.after }
+  const view = !beforeReplacement && initialCamera && !initialCamera.backdropOnly && ctx.stageCamera
+    ? applyInitialView(ctx.stageCamera, current, initialCamera) : null;
+  const backdropOnly = !beforeReplacement && initialCamera?.backdropOnly && ctx.stageCamera?.canDressIncomingCast?.(current);
+  const light = view || backdropOnly ? initialStageLight(current.document, initialCamera) : null;
+  const document = view || light
+    ? { ...current.document, ...light, ...(view ? { camera: view.after } : {}) }
     : current.document;
   const before = beforeReplacement ?? {
     primitives: current.primitives, customModels: current.customModels,
@@ -134,7 +177,7 @@ export function commitStudioBg3dModelImport(
     label: beforeReplacement ? "선택한 배경 교체" : "3D 모델 가져오기", source: "menu",
     ...(view ? { preserveBeforeCamera: true } : {}),
   });
-  ctx.replaceCanonicalDocumentState({ customModels, ...(view || beforeReplacement ? { document } : {}) });
+  ctx.replaceCanonicalDocumentState({ customModels, ...(view || light || beforeReplacement ? { document } : {}) });
   ctx.setSelectedIds(new Set([selected.id]));
   ctx.setRefTick((n) => n + 1);
 }

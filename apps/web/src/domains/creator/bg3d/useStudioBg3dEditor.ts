@@ -1,7 +1,7 @@
 /* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
-import { readUneditedStudioStageView, type StudioStageImportCameraContext, type StudioStageImportSession } from "./studio-bg3d-stage-import";
+import { canDressIncomingStageCast, readUneditedStudioStageView, type StudioStageImportCameraContext, type StudioStageImportSession } from "./studio-bg3d-stage-import";
 import { useStudioBg3dOutputScope } from "./useStudioBg3dOutputScope";
 import { useStudioBg3dObjectClipboard } from "./useStudioBg3dObjectClipboard";
 import { canUseStudioBg3dClipboardPointerTools } from "./studio-bg3d-object-clipboard-availability";
@@ -155,6 +155,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     readHistoryCamera: () => h.historyCommandTimelineRef.current?.readState().document.camera,
     viewportApiRef: h.viewportApiRef,
     pendingInitialCameraRef: h.pendingInitialCameraRef,
+    canDressIncomingCast: scene => canDressIncomingStageCast(h, scene),
     isFresh: () => h.operation === "insert" && !h.initialScene && !h.initialDataUrl
       && !h.canUndo && !h.canRedo && canFrameIncomingCast(h),
   };
@@ -175,6 +176,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
       isCurrent: () => !controller.signal.aborted && h.open && !h.isRestoringScene
         && h.modalAssetSessionRef.current === session && h.isModalAssetSessionCurrent(session),
       allowInitialCamera: Boolean(readUneditedStudioStageView(stageCamera, h.physicsRuntimeSourceRef.current)),
+      allowInitialBackdrop: canDressIncomingStageCast(h, h.physicsRuntimeSourceRef.current),
     };
   };
   const actions = createStudioBg3dModelImportActions({

@@ -11,6 +11,7 @@ import {
 import { STAGE_SKIES, studioStageFloor } from "./studio-stage-sky";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import {
+  canDressIncomingStageCast,
   commitStudioBg3dModelImport,
   fitStudioStageInitialCamera,
   readUneditedStudioStageView,
@@ -22,6 +23,21 @@ const camera: StudioStageInitialCamera = { position: [2, 2, 6], target: [1, 1, 0
 const document = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
 const empty = { primitives: [], customModels: [], document };
 const actors = [createBgCustomModelInstance("station", 0), createBgCustomModelInstance("person", 1)];
+
+const backdrop = { ...camera, atmosphere: "apricot", scenery: "street", backdropOnly: true } as const;
+
+function makeIncomingCast(count: number) {
+  const guests = Array.from({ length: count }, (_, i) => createBgCustomModelInstance(`guest-${i}`, i));
+  const scene = { ...empty, customModels: guests, document: { ...document, camera: { ...document.camera, zoom: 1.2 } } };
+  const host = {
+    operation: "insert" as const,
+    liveSharedSceneSession: { enteringElementId: "lead", enteringCast: { guests } },
+    sharedCharacters: [{ elementId: "lead" }], sharedCharacterCaptureElementIds: ["lead"],
+    genericModelClassifications: new Map(guests.map(guest => [guest.modelId, "character"])),
+    historyRef: { current: [createStudioBg3dHistorySnapshot(empty), createStudioBg3dHistorySnapshot(scene)] },
+  };
+  return { host, scene };
+}
 
 function makeHost() {
   const viewport = {
@@ -67,6 +83,70 @@ describe("웹툰 장면의 첫 구도", () => {
     expect(refs.historyRef.current).toHaveLength(2);
     expect(stepStudioBg3dCommandHistory(refs, "undo")?.state).toMatchObject(empty);
     expect(stepStudioBg3dCommandHistory(refs, "redo")?.state).toMatchObject({ customModels: actors, document: { camera } });
+  });
+
+  it.each([1, 2])("상대역 %i명과 잡은 구도는 지키고 첫 장소와 조명만 함께 되돌린다", count => {
+    const { host, scene } = makeIncomingCast(count);
+    const { ctx, viewport } = makeHost();
+    const refs: StudioBg3dHistoryCommandRefs = {
+      historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+    };
+    resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(scene));
+    ctx.stageCamera = { ...ctx.stageCamera, isFresh: () => false,
+      canDressIncomingCast: current => canDressIncomingStageCast(host, current) };
+    ctx.stageCamera.pendingInitialCameraRef.current = scene.document.camera;
+    ctx.commitImmediateHistoryTransition.mockImplementation((primitives, customModels, next, before, options) => {
+      if (!before || options?.preserveBeforeCamera) throw new Error("기존 시점을 유지해야 합니다.");
+      commitStudioBg3dHistoryTransition(refs, {
+        before, after: createStudioBg3dHistorySnapshot({ primitives, customModels, document: next }),
+        commandId: options?.commandId,
+      });
+    });
+    const props = [createBgCustomModelInstance("station", 0), createBgCustomModelInstance("vending-machine", 1)];
+    commitStudioBg3dModelImport(ctx, scene, props, backdrop);
+    expect(viewport.applyView).not.toHaveBeenCalled();
+    expect(ctx.stageCamera.pendingInitialCameraRef.current).toBe(scene.document.camera);
+    expect(ctx.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    const [, models, next] = ctx.commitImmediateHistoryTransition.mock.calls[0];
+    expect(models).toEqual([...scene.customModels, ...props]);
+    expect(next.camera).toEqual(scene.document.camera);
+    expect(next.background).toMatchObject({ skyPresetId: "apricot", stageScenery: "street", fogEnabled: true });
+    expect(studioStageFloor(next.background, "apricot", false)).toBe("#e0bea9");
+    expect(next.lighting.key.intensity).toBe(1.8);
+    expect(ctx.replaceCanonicalDocumentState).toHaveBeenCalledExactlyOnceWith({ customModels: models, document: next });
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state).toMatchObject(scene);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state).toMatchObject({ customModels: models, document: next });
+  });
+
+  it("기존 원고, 다른 출연진, 편집 이력이 남은 장소는 자동으로 꾸미지 않는다", () => {
+    const { host, scene } = makeIncomingCast(2);
+    expect(canDressIncomingStageCast(host, scene)).toBe(true);
+    for (const change of [
+      { operation: "update" as const }, { initialScene: document }, { initialDataUrl: "data:image/png;base64,AA==" },
+      { canRedo: true }, { sharedCharacterCaptureElementIds: ["other"] }, { sharedCharacters: [] },
+      { genericModelClassifications: new Map<string, string>() },
+      { historyRef: { current: [createStudioBg3dHistorySnapshot({ ...empty, customModels: actors })] } },
+    ]) expect(canDressIncomingStageCast({ ...host, ...change }, scene)).toBe(false);
+    expect(canDressIncomingStageCast(host, { ...scene, customModels: [...scene.customModels, ...actors] })).toBe(false);
+  });
+
+  it("배경을 내려받는 동안 조명, 배경, 투명 출력, 저장 구도가 바뀌면 소품만 추가한다", () => {
+    const { host, scene } = makeIncomingCast(1);
+    expect(canDressIncomingStageCast(host, scene)).toBe(true);
+    for (const change of [
+      { lighting: { ...document.lighting, ambientIntensity: 0.8 } },
+      { background: { ...document.background, fogEnabled: true } },
+      { output: { ...document.output, transparentBackground: true } },
+      { shots: [{ id: "saved", name: "내 구도", camera: scene.document.camera }] },
+    ]) {
+      const { ctx, viewport } = makeHost();
+      ctx.stageCamera = { ...ctx.stageCamera, canDressIncomingCast: current => canDressIncomingStageCast(host, current) };
+      const edited = { ...scene.document, ...change };
+      commitStudioBg3dModelImport(ctx, { ...scene, document: edited }, actors, backdrop);
+      expect(ctx.commitImmediateHistoryTransition.mock.calls[0][2]).toBe(edited);
+      expect(ctx.replaceCanonicalDocumentState).toHaveBeenCalledExactlyOnceWith({ customModels: [...scene.customModels, ...actors] });
+      expect(viewport.applyView).not.toHaveBeenCalled();
+    }
   });
 
   it.each(STAGE_SKIES)("$label 하늘과 조명을 구도와 같은 이력에 넣고 원고에서 복원한다", sky => {
