@@ -1,25 +1,28 @@
 "use no memo";
 // 호스트 객체의 참조를 유지한 채 값이 바뀌면 도우미와 공용 뷰포트를 함께 갱신한다.
 
-import { ArrowLeft, ArrowRight, Box, CircleUserRound, Compass, ImagePlus, Loader2, SlidersHorizontal, Upload, UserPlus } from "lucide-react";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
+import type { StudioStagePreviewSurface } from "./StudioStageScenePreview";
+import { ArrowLeft, ArrowRight, Box, CircleUserRound, Compass, ImagePlus, Loader2, LockKeyhole, LockKeyholeOpen, Redo2, SlidersHorizontal, Undo2, Upload, UserPlus } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 
 import type { ReactNode } from "react";
 
 import { StudioScene3dBg3dCutPanel } from "../scene3d/StudioScene3dBg3dCutPanel";
 import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
+import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
+import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
+import type { WebtoonStageCast } from "./studio-stage-webtoon-scenes";
+import { StudioStageGuidePicker } from "./StudioStageGuidePicker";
+import { StudioStageBackdropPicker } from "./StudioStageBackdropPicker";
 import { StudioBg3dAssistantFrameStep } from "./StudioBg3dAssistantFrameStep";
-import { useScrollClippedControls } from "../studio-shell/studio-scroll-clip-visibility";
-import { StudioBg3dAssistantHostReadinessBanner, type StudioBg3dAssistantReadinessHostLike } from "./StudioBg3dAssistantReadinessBanner";
+import { StudioBg3dAssistantHostReadinessBanner } from "./StudioBg3dAssistantReadinessBanner";
 import { StudioBg3dAssistantScenePicker } from "./StudioBg3dAssistantScenePicker";
+import { StudioStageCharacterCapture } from "./StudioStageCharacterCapture";
 import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
 import { StudioSafeRouterLink } from "../studio-3d-ui/StudioSafeRouterLink";
-import { placeCharacterShaperHandoffOnBg3dHost, readPendingCharacterShaperHandoff, type Bg3dCharacterHandoffSnapshot } from "./studio-bg3d-character-handoff";
-import { applySelectedCharacterHeightMeters } from "./studio-stage-actor-spawner";
-import { fetchStudioBg3dEssentialGlbAsFile, findStudioBg3dEssentialAsset } from "./studio-bg3d-essential-pose-prop-catalog";
 import { getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
-import type { StudioBg3dWebtoonAtmospherePreset, StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 import { fetchHeroGlbAsVerifiedFile } from "./studio-bg3d-webtoon-asset-normalizer";
 import {
   STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
@@ -39,7 +42,8 @@ import {
   studioBg3dAssistantStepIndex,
 } from "./studio-bg3d-scene-assistant";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
-import { spawnDialogueDuoOnHost, spawnStageActorOnHost, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
+import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost } from "./studio-stage-actor-spawner";
 import { AssetCard, AssistantStepper, GoalPicker, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantSheetState, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
@@ -48,129 +52,15 @@ import "./studio-bg3d-scene-assistant.css";
 import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+export type { StudioBg3dDetailTab, StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
+
 const LazyStudio3dWebtoonProPanel = lazy(() => import("../studio-3d-pro/Studio3dWebtoonProPanel"));
-
-type AssistantSceneNode = { readonly id: string; readonly modelId?: string };
-type AssistantBooleanSetter = (next: boolean | ((current: boolean) => boolean)) => void;
-
-export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadinessHostLike {
-  readonly open: boolean;
-  readonly operation?: "insert" | "update";
-  readonly primitives?: readonly AssistantSceneNode[];
-  readonly customModels?: StudioStageSpawnerHostLike["customModels"];
-  readonly sharedCharacters?: StudioStageSpawnerHostLike["sharedCharacters"];
-  readonly selectedCustomModel?: StudioStageSpawnerHostLike["selectedCustomModel"];
-  readonly selectedModelJoints?: StudioStageSpawnerHostLike["selectedModelJoints"];
-  readonly updateCustomModelPose?: StudioStageSpawnerHostLike["updateCustomModelPose"];
-  readonly updateCustomModelTransform?: StudioStageSpawnerHostLike["updateCustomModelTransform"];
-  readonly changeSelectedGenericModelClassification?: StudioStageSpawnerHostLike["changeSelectedGenericModelClassification"];
-  readonly addComposite?: StudioStageSpawnerHostLike["addComposite"];
-  readonly commitSharedCharacterTransform?: StudioStageSpawnerHostLike["commitSharedCharacterTransform"];
-  readonly sharedCharacterCaptureElementIds?: readonly string[];
-  readonly selectedIds?: ReadonlySet<string>;
-  readonly setSelectedIds?: (ids: Set<string>) => void;
-  readonly modelLibrary?: readonly AssistantAsset[];
-  readonly genericModelClassifications?: ReadonlyMap<string, string>;
-  readonly transformMode?: "translate" | "rotate" | "scale";
-  readonly lineArtPreview?: boolean;
-  readonly ltLineSettings?: { readonly enabled?: boolean; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
-  readonly ltToneSettings?: { readonly mode?: string; readonly type?: string };
-  readonly transparentInsert?: boolean;
-  readonly updateBackgroundTransparency?: (transparent: boolean) => void;
-  readonly ltExportAspectRatio?: number | null;
-  readonly updateLtExportAspectRatio?: (aspectRatio: number | null) => void;
-  readonly placementActive?: boolean;
-  readonly placementSession?: { readonly phase?: string };
-  readonly isCapturing?: boolean;
-  readonly isRestoringScene?: boolean;
-  readonly isUploadingModel?: boolean;
-  readonly isBatchRenderingShots?: boolean;
-  readonly applyingTemplateId?: string | null;
-  readonly deletingModelId?: string | null;
-  readonly insertBlocked?: boolean;
-  readonly immersiveSceneActive?: boolean;
-  readonly sharedStageUpdateBlockedReason?: string | null;
-  readonly groundSelectionDisabledReason?: string | null;
-  readonly focusSelectionDisabledReason?: string | null;
-  readonly error?: string | null; readonly sixPassLtInsertUnavailableReason?: string | null;
-  readonly librarySaveNotice?: string | null;
-  readonly addSceneTemplate: (templateId: string) => boolean;
-  readonly addCustomModelToScene: (modelId: string) => Promise<boolean>;
-  readonly addPrimitive: (kind: "box" | "cylinder" | "plane" | "sphere") => void;
-  readonly applyCameraPreset: (presetId: string) => void;
-  readonly zoomCameraBy: (factor: number) => void;
-  readonly setTransformMode: (mode: "translate" | "rotate" | "scale") => void;
-  readonly setLineArtPreview: AssistantBooleanSetter;
-  readonly updateLtLineSettings?: (settings: Record<string, unknown>) => void;
-  readonly updateLtToneSettings: (settings: Record<string, unknown>) => void;
-  readonly groundSelectedEntity: () => void;
-  readonly focusSelectedEntity: () => void;
-  readonly duplicateSelected: () => void;
-  readonly deleteSelected: () => void;
-  readonly handleSaveToLibrary: () => void;
-  readonly handleInsert: () => void | Promise<void>;
-  readonly insertWithOutputLine?: (settings: Record<string, unknown>) => void | Promise<void>;
-  readonly activeWebtoonAtmosphereId?: StudioBg3dWebtoonAtmospherePresetId | null;
-  readonly applyWebtoonAtmospherePreset?: (
-    preset: StudioBg3dWebtoonAtmospherePreset | StudioBg3dWebtoonAtmospherePresetId,
-  ) => void;
-  readonly importMarketplaceModelFiles?: (
-    files: readonly File[],
-    rights?: {
-      readonly status?: "owned" | "licensed" | "public-domain" | "unknown";
-      readonly commercialUse?: boolean;
-      readonly attributionRequired?: boolean;
-      readonly licenseName?: string;
-    },
-  ) => Promise<boolean>;
-  readonly setActivePanelTab: (tab: string) => void;
-  readonly setModelsPanelActivated: (active: boolean) => void;
-  readonly setViewEditorSection: (section: string) => void;
-  readonly setLtEditorSection: (section: string) => void;
-  readonly [key: string]: unknown;
-}
 
 interface StudioBg3dSceneAssistantWorkspaceProps {
   readonly h: StudioBg3dSceneAssistantHost;
-  readonly onOpenProfessional: () => void;
+  readonly onOpenProfessional: (tab: StudioBg3dDetailTab) => void;
   readonly viewport?: ReactNode;
   readonly onHostChange?: () => void;
-}
-
-function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): string {
-  return [
-    h.open ? 1 : 0,
-    h.isCapturing ? 1 : 0,
-    h.isRestoringScene ? 1 : 0,
-    h.isUploadingModel ? 1 : 0,
-    h.isBatchRenderingShots ? 1 : 0,
-    h.applyingTemplateId ?? "",
-    h.deletingModelId ?? "",
-    h.insertBlocked ? 1 : 0,
-    h.immersiveSceneActive ? 1 : 0,
-    h.sharedStageUpdateBlockedReason ?? "",
-    h.primitives?.length ?? 0,
-    (h.primitives ?? []).map((node) => node.id).join(","),
-    h.customModels?.length ?? 0,
-    (h.customModels ?? []).map((node) => node.id).join(","),
-    h.sharedCharacterCaptureElementIds?.length ?? 0,
-    h.selectedIds?.size ?? 0,
-    [...(h.selectedIds ?? [])].sort().join(","),
-    h.modelLibrary?.length ?? 0,
-    h.genericModelClassifications?.size ?? 0,
-    h.transformMode ?? "",
-    h.lineArtPreview ? 1 : 0,
-    h.transparentInsert ? 1 : 0,
-    h.ltExportAspectRatio ?? "",
-    h.placementActive ? 1 : 0,
-    h.placementSession?.phase ?? "",
-    h.groundSelectionDisabledReason ?? "",
-    h.focusSelectionDisabledReason ?? "",
-    h.error ?? h.sixPassLtInsertUnavailableReason ?? "",
-    h.readinessState?.phase ?? "",
-    h.readinessState?.stage ?? "",
-    h.readinessState?.selectedEngine ?? "",
-  ].join("|");
 }
 
 function classifyAssistantAsset(
@@ -211,6 +101,10 @@ function stepActionLabel(step: StudioBg3dAssistantStep): string {
   return "현재 컷에 적용";
 }
 function ChooseStep({
+  h, preview,
+  onAddModels,
+  cast,
+  onCastChange,
   goal,
   selectedSceneId,
   assets,
@@ -224,6 +118,11 @@ function ChooseStep({
   onSpawnDialogueDuo,
   onOpenProfessional,
 }: {
+  readonly h: StudioBg3dSceneAssistantHost;
+  readonly onAddModels: AddWebtoonModels;
+  readonly preview: StudioStagePreviewSurface | null;
+  readonly cast: WebtoonStageCast | null;
+  readonly onCastChange: (next: WebtoonStageCast | null) => void;
   readonly goal: StudioBg3dAssistantGoal;
   readonly selectedSceneId: string | null;
   readonly assets: readonly AssistantAsset[];
@@ -255,6 +154,7 @@ function ChooseStep({
       </div>
 
       <GoalPicker goal={goal} onChange={onGoalChange} />
+      <StudioWebtoonStageLibrary preview={preview} h={h} busy={busy} goal={goal} onAdd={onAddModels} cast={cast} onCastChange={onCastChange} />
 
       {goal === "background" ? (
         <StudioBg3dAssistantScenePicker
@@ -372,19 +272,25 @@ export function StudioBg3dSceneAssistantWorkspace({
   const [, refreshMutableHost] = useReducer((revision: number) => revision + 1, 0);
   const initialContent = assistantSceneHasContent(h);
   const [step, setStep] = useState<StudioBg3dAssistantStep>(initialContent ? "arrange" : "choose");
+  const setAssistantStep = h.setAssistantStep;
+  useLayoutEffect(() => {
+    setAssistantStep?.(step);
+    return () => setAssistantStep?.(null);
+  }, [setAssistantStep, step]);
+  const [previewTarget, setPreviewTarget] = useState<HTMLDivElement | null>(null);
+  const [previewClosed, setPreviewClosed] = useState(false);
+  const narrow = useMediaQuery("(max-width: 1023px)");
+  const [cast, setCast] = useState<WebtoonStageCast | null>(null);
   const [goal, setGoal] = useState<StudioBg3dAssistantGoal>("background");
   const [sheetState, setSheetState] = useState<StudioBg3dAssistantSheetState>("half");
   const [activeCameraPreset, setActiveCameraPreset] = useState("threeQuarter");
   const [outputStyle, setOutputStyle] = useState<StudioBg3dAssistantOutputStyle>("color");
   const [proLabOpen, setProLabOpen] = useState(false);
-  const [pendingHandoff, setPendingHandoff] = useState<Bg3dCharacterHandoffSnapshot | null>(() =>
-    readPendingCharacterShaperHandoff(),
-  );
+  const [placementError, setPlacementError] = useState<string | null>(null);
   const [sceneFramingRequest, requestSceneFraming] = useReducer((revision: number) => revision + 1, 0);
   const hydratedRef = useRef(false);
   const completedSceneFramingRequestRef = useRef(0);
   const sheetHandleRef = useRef<HTMLButtonElement>(null), panelScrollRef = useRef<HTMLDivElement>(null);
-  useScrollClippedControls(panelScrollRef, { axis: "y", mode: "partial" });
   const aspectSelectRef = useRef<HTMLSelectElement>(null);
   const cropPreviewReturnRef = useRef<{ sheet: "half" | "full"; scrollTop: number } | null>(null);
 
@@ -424,15 +330,19 @@ export function StudioBg3dSceneAssistantWorkspace({
   const selectedCount = h.selectedIds?.size ?? 0;
   const placementActive = h.placementSession?.phase === "preview" || Boolean(h.placementActive);
   const activeTaskBusy = Boolean(
-    h.isCapturing
-    || restoringScene
-    || readinessPhase === "initializing"
-    || h.isUploadingModel
-    || h.isBatchRenderingShots
-    || h.applyingTemplateId
-    || h.deletingModelId,
+    h.isCapturing || restoringScene || readinessPhase === "initializing" || h.isUploadingModel
+    || h.isBatchRenderingShots || h.applyingTemplateId || h.deletingModelId,
   );
   const busy = activeTaskBusy || readinessPhase === "error" || preparingModel !== null;
+  const canPreview = step === "choose" && goal === "background" && !hasScene && !placementActive && !busy && !h.error
+    && !h.sharedCharacters?.length && !h.canRedo && Boolean(h.importMarketplaceModelFiles)
+    && !h.immersiveSceneActive && readinessPhase === "ready";
+  const compact: StudioStagePreviewSurface["compact"] = narrow && sheetState !== "peek"
+    ? { sheet: sheetState, onExpand: () => { setPreviewClosed(false); setSheetState("peek"); } }
+    : null;
+  const preview = canPreview && previewTarget && (!previewClosed || compact)
+    ? { target: previewTarget, compact, onClose: () => setPreviewClosed(true) } : null;
+  const historyLocked = busy || placementActive || h.physicsInteractionLocked;
   const insertDisabled = !hasScene
     || busy
     || placementActive
@@ -476,6 +386,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   useEffect(() => {
     if (!modalOpen) {
       hydratedRef.current = false;
+      setCast(null);
+      setPreviewClosed(false);
       setStep("choose");
       setSheetState("half");
       return;
@@ -483,6 +395,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     if (restoringScene || readinessPhase !== "ready" || hydratedRef.current) return;
     hydratedRef.current = true;
     if (hasScene) setStep("arrange");
+    else if (window.matchMedia?.("(max-width: 1023px)")?.matches) setSheetState("full");
     if (h.lineArtPreview) {
       setOutputStyle(h.ltToneSettings?.mode === "none" ? "line" : "tone");
     }
@@ -585,55 +498,34 @@ export function StudioBg3dSceneAssistantWorkspace({
     setStep("choose");
     setSheetState("full");
   };
-
-  const placeHandedOffCharacter = async () => {
-    if (busy || !pendingHandoff) return;
-    setPreparingModel(pendingHandoff.labelKo);
-    try {
-      const neutralPose = findStudioBg3dEssentialAsset("pose-neutral-3d");
-      await placeCharacterShaperHandoffOnBg3dHost({
-        importMarketplaceModelFiles: h.importMarketplaceModelFiles,
-        addPrimitive: h.addPrimitive,
-        applyWebtoonAtmospherePreset: h.applyWebtoonAtmospherePreset,
-        setLineArtPreview: h.setLineArtPreview,
-        loadPoseFile: () => (neutralPose ? fetchStudioBg3dEssentialGlbAsFile(neutralPose) : Promise.resolve(null)),
-        pendingHandoff,
-        onApplyHeightMeters: (meters) => applySelectedCharacterHeightMeters(h, meters),
-      });
-      setPendingHandoff(null);
-      setStep("arrange");
-      setSheetState("half");
-      frameWholeScene();
-    } finally {
-      setPreparingModel(null);
+  const openDetail = (tab: StudioBg3dDetailTab) => {
+    if (h.handlePanelTabChange) h.handlePanelTabChange(tab);
+    else {
+      h.setActivePanelTab(tab);
+      if (tab === "models") h.setModelsPanelActivated(true);
     }
+    if (tab === "view") h.setViewEditorSection("camera");
+    if (tab === "lt") h.setLtEditorSection("line");
+    onOpenProfessional(tab);
   };
-
   let stepContent: ReactNode;
   const canSpawnStageCatalog = typeof h.importMarketplaceModelFiles === "function"
     || typeof h.addComposite === "function";
-  const spawnStageCatalogItem = async (entry: StudioStageActorCatalogEntry) => {
+  const spawnCast = async (label: string, insert: () => Promise<boolean>, autoFrame = true) => {
     if (busy) return;
-    setPreparingModel(entry.labelKo);
+    setPlacementError(null);
+    setPreparingModel(label);
     try {
-      if (await spawnStageActorOnHost(h, entry)) {
-        setStep("arrange");
-        setSheetState("half");
-        frameWholeScene();
+      const placed = await insert();
+      if (!placed) {
+        setPlacementError(bt("배치하지 못했어요. 저장 공간과 모델 상태를 확인해 주세요.", "Couldn’t add the model. Check storage and model availability."));
+        return;
       }
-    } finally {
-      setPreparingModel(null);
-    }
-  };
-  const spawnStageDuo = async () => {
-    if (busy) return;
-    setPreparingModel("2인 대화 투샷");
-    try {
-      if (await spawnDialogueDuoOnHost(h)) {
-        setStep("arrange");
-        setSheetState("half");
-        frameWholeScene();
-      }
+      setStep("arrange");
+      setSheetState("half");
+      if (autoFrame && !hasScene && !h.sharedCharacters?.length) frameWholeScene();
+    } catch {
+      setPlacementError(bt("모델을 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.", "Couldn’t load the model. Check your connection and try again."));
     } finally {
       setPreparingModel(null);
     }
@@ -642,6 +534,10 @@ export function StudioBg3dSceneAssistantWorkspace({
   if (step === "choose") {
     stepContent = (
       <ChooseStep
+        h={h} preview={preview}
+        cast={cast}
+        onCastChange={setCast}
+        onAddModels={(label, models) => { void spawnCast(label, () => importStageActors(h, models), !models[0]?.initialCamera); }}
         goal={goal}
         selectedSceneId={studioBg3dAssistantLocationId(h.primitives ?? [])}
         assets={goal === "background" ? assistantAssets : assistantAssets.slice(0, 8)}
@@ -651,13 +547,13 @@ export function StudioBg3dSceneAssistantWorkspace({
         onGoalChange={setGoal}
         onSceneSelect={replaceWithScene}
         onAssetAdd={addAsset}
-        onStageCatalogSpawn={(entry) => { void spawnStageCatalogItem(entry); }}
-        onSpawnDialogueDuo={() => { void spawnStageDuo(); }}
-        onOpenProfessional={() => {
-          h.setActivePanelTab("models");
-          h.setModelsPanelActivated(true);
-          onOpenProfessional();
+        onStageCatalogSpawn={(entry) => {
+          void spawnCast(bt(entry.labelKo, entry.labelEn), () => spawnStageActorOnHost(h, entry));
         }}
+        onSpawnDialogueDuo={() => {
+          void spawnCast(bt("2인 대화 투샷", "Dialogue pair"), () => spawnDialogueDuoOnHost(h));
+        }}
+        onOpenProfessional={() => openDetail("models")}
       />
     );
   } else if (step === "arrange") {
@@ -674,6 +570,26 @@ export function StudioBg3dSceneAssistantWorkspace({
   } else if (step === "frame") {
     stepContent = (
       <StudioBg3dAssistantFrameStep
+        dialogueControls={<StudioStageDialogueShots h={h} busy={Boolean(historyLocked)} onApplied={() => {
+          setActiveCameraPreset("");
+          (onHostChange ?? refreshMutableHost)();
+        }} />}
+        guideControls={h.setCompositionGuideMode && (
+          <StudioStageGuidePicker active={h.compositionGuideMode ?? "none"} busy={busy}
+            onChange={mode => {
+              h.setCompositionGuideMode?.(mode);
+              (onHostChange ?? refreshMutableHost)();
+            }} />
+        )}
+        backdropControls={h.sceneBaseDocument?.background && h.sceneBaseDocument.lighting && h.updateBackgroundSettings ? (
+          <StudioStageBackdropPicker scene={h.sceneBaseDocument} busy={busy}
+            lineArt={Boolean(h.lineArtPreview)} transparent={Boolean(h.transparentInsert)}
+            onApply={(patch) => {
+              h.updateBackgroundSettings?.(patch);
+              h.finishLtDocumentGesture?.();
+              (onHostChange ?? refreshMutableHost)();
+            }} />
+        ) : null}
         activeCameraPreset={activeCameraPreset}
         activeAtmosphereId={h.activeWebtoonAtmosphereId ?? null}
         lineArtPreview={Boolean(h.lineArtPreview)}
@@ -708,19 +624,11 @@ export function StudioBg3dSceneAssistantWorkspace({
       />
     );
   }
-  const detailTab = goal !== "background" ? "models" : step === "frame" ? "view" : step === "finish" ? "lt" : "templates";
+  const detailTab = step === "frame" ? "view" : step === "finish" ? "lt" : goal !== "background" ? "models" : "templates";
   const detailLabel = {
     models: bt("모델 라이브러리", "Model library"), view: bt("카메라 세부 조정", "Camera settings"),
     lt: bt("선화 세부 조정", "Line settings"), templates: bt("장면 템플릿", "Scene templates"),
   }[detailTab];
-  const openProfessionalForContext = () => {
-    h.setActivePanelTab(detailTab);
-    if (detailTab === "models") h.setModelsPanelActivated(true);
-    if (detailTab === "view") h.setViewEditorSection("camera");
-    if (detailTab === "lt") h.setLtEditorSection("line");
-    onOpenProfessional();
-  };
-
   const placementBlocksAdvance = placementActive && (step === "frame" || step === "finish");
   const primaryDisabled = busy || !hasScene || placementBlocksAdvance || (step === "finish" && insertDisabled);
   const primaryLabel = placementBlocksAdvance
@@ -745,8 +653,47 @@ export function StudioBg3dSceneAssistantWorkspace({
       data-testid="studio-bg3d-scene-assistant"
     >
       <div className="scene-assistant__viewport">
-        {viewport ?? <StudioBg3dEditorViewport h={h} simplified />}
-        <div className={placementActive ? "sr-only" : "scene-assistant__viewport-status"} aria-live="polite">
+        <div className="contents" inert={preview ? true : undefined}>
+          {viewport ?? <StudioBg3dEditorViewport h={h} simplified />}
+        </div>
+        <div ref={setPreviewTarget} className="contents" />
+        {canPreview && !compact && previewClosed && (
+          <button type="button" data-stage-preview-open onClick={() => setPreviewClosed(false)}
+            className="absolute bottom-14 left-1/2 z-20 min-h-11 -translate-x-1/2 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg shadow-sm focus-visible:ring-2 focus-visible:ring-accent">
+            {bt("미리보기 열기", "Open preview")}
+          </button>
+        )}
+        {!preview && (h.doUndo || h.doRedo) && (hasScene || h.canUndo || h.canRedo) && !h.isCapturing && !h.immersiveSceneActive && (
+          <div role="group" aria-label={bt("장면 편집 기록", "Scene history")}
+            className="scene-assistant__history absolute left-1/2 top-6 z-40 flex -translate-x-1/2 gap-0.5 rounded-xl border border-line bg-panel p-0.5 shadow-sm">
+            <button type="button" aria-label={bt("장면 실행 취소", "Undo scene edit")}
+              disabled={historyLocked || !h.canUndo || !h.doUndo} onClick={() => h.doUndo?.()}
+              className="grid size-11 place-items-center rounded-lg text-fg hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent disabled:text-fg-3">
+              <Undo2 size={18} aria-hidden />
+            </button>
+            <button type="button" aria-label={bt("장면 다시 실행", "Redo scene edit")}
+              disabled={historyLocked || !h.canRedo || !h.doRedo} onClick={() => h.doRedo?.()}
+              className="grid size-11 place-items-center rounded-lg text-fg hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent disabled:text-fg-3">
+              <Redo2 size={18} aria-hidden />
+            </button>
+            {h.setCameraFrameLocked && hasScene && (
+              <button type="button" aria-pressed={Boolean(h.cameraFrameLocked)}
+                aria-label={bt("구도 고정", "Lock framing")}
+                title={h.cameraFrameLocked
+                  ? bt("고정을 풀고 카메라를 움직입니다.", "Unlock to move the camera.")
+                  : bt("인물을 옮길 때 카메라가 돌아가지 않게 고정합니다.", "Prevent camera drags while moving characters.")}
+                disabled={historyLocked} onClick={() => {
+                  h.setCameraFrameLocked?.(!h.cameraFrameLocked);
+                  (onHostChange ?? refreshMutableHost)();
+                }}
+                className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-fg hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent aria-pressed:bg-accent aria-pressed:text-on-accent">
+                {h.cameraFrameLocked ? <LockKeyhole size={17} aria-hidden /> : <LockKeyholeOpen size={17} aria-hidden />}
+                <span className="hidden whitespace-nowrap sm:inline">{h.cameraFrameLocked ? bt("고정 중", "Locked") : bt("구도 고정", "Lock framing")}</span>
+              </button>
+            )}
+          </div>
+        )}
+        <div hidden={Boolean(preview)} className={placementActive ? "sr-only" : "scene-assistant__viewport-status"} aria-live="polite">
           {placementActive
             ? null
             : selectedCount > 0
@@ -765,7 +712,7 @@ export function StudioBg3dSceneAssistantWorkspace({
             <span><Compass size={15} aria-hidden /></span>
             <div><h3>{STUDIO_BG3D_ASSISTANT_STEPS[studioBg3dAssistantStepIndex(step)]?.label}</h3></div>
           </div>
-          <button type="button" className="scene-assistant__precision" onClick={openProfessionalForContext}>
+          <button type="button" className="scene-assistant__precision" onClick={() => openDetail(detailTab)}>
             <SlidersHorizontal size={14} aria-hidden /> {detailLabel}
           </button>
         </div>
@@ -773,13 +720,15 @@ export function StudioBg3dSceneAssistantWorkspace({
         <AssistantStepper step={step} onStepChange={changeStep} finishDisabled={placementActive} />
         <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>
           <StudioBg3dAssistantHostReadinessBanner host={h} hasDraftScene={hasScene} />
-          <Bg3dCharacterHandoffNotice pendingHandoff={pendingHandoff} busy={busy} onPlace={() => { void placeHandedOffCharacter(); }} />
-          <StudioScene3dBg3dCutPanel host={h} preferredExpanded={false} />
-          <SceneAssistantTouchGuide />
+          <Bg3dCharacterHandoffNotice busy={busy} />
+          <StudioStageCharacterCapture h={h} busy={busy} />
+          {step === "choose" && placementError && !h.error ? <p role="alert" className="scene-assistant__notice">{placementError}</p> : null}
           {preparingModel && <p role="status" className="scene-assistant__notice">
             {bt(`${preparingModel} 배치 준비 중…`, `Preparing ${preparingModel} for placement…`)}
           </p>}
           {stepContent}
+          <StudioScene3dBg3dCutPanel host={h} preferredExpanded={false} onEditStage={busy ? undefined : () => changeStep("arrange")} />
+          <SceneAssistantTouchGuide />
           <details className="mt-2 rounded-lg border border-line bg-card px-3 py-2" open={proLabOpen} onToggle={(e) => setProLabOpen(e.currentTarget.open)}>
             <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-fg">한국 웹툰 3D 프로 랩</summary>
             {proLabOpen ? (

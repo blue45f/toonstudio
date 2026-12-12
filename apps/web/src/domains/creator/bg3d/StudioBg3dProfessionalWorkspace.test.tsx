@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,7 @@ import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspa
 import {
   DEFAULT_STUDIO_BG3D_PROFESSIONAL_WORKSPACE_LAYOUT,
   STUDIO_BG3D_PROFESSIONAL_WORKSPACE_LEGACY_STORAGE_KEY,
+  STUDIO_BG3D_PROFESSIONAL_WORKSPACE_PRESETS,
   normalizeStudioBg3dProfessionalWorkspaceLayout,
   readStudioBg3dProfessionalWorkspaceLayout,
   setStudioBg3dWorkspacePanelWidth,
@@ -68,11 +69,87 @@ describe("Studio BG3D professional workspace layout", () => {
     });
   });
 
+  it("간편에서 세부 도구로 바로 들어오면 집중 배치를 덮어쓰지 않고 해당 탭을 보여 준다", () => {
+    const key = studioBg3dProfessionalWorkspaceStorageKey("detail-scene");
+    const saved = JSON.stringify(STUDIO_BG3D_PROFESSIONAL_WORKSPACE_PRESETS.focus);
+    window.localStorage.setItem(key, saved);
+    render(
+      <MemoryRouter>
+        <StudioBg3dProfessionalWorkspace
+          scopeKey="detail-scene"
+          initialInspectorRequested
+          outliner={null}
+          viewport={<main>뷰포트</main>}
+          inspector={<button type="button" role="tab" aria-selected="true">선화</button>}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("separator", { name: "속성 패널 너비" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "선화" }));
+    expect(window.localStorage.getItem(key)).toBe(saved);
+  });
+
+  it("카드의 실제 배치만 성공 처리하고 대기·실패·다시 열기에도 중복 배치를 막는다", async () => {
+    let finish: (result: boolean) => void = () => { throw new Error("배치가 시작되지 않았어요."); };
+    const insert = vi.fn()
+      .mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve; }))
+      .mockRejectedValueOnce(new Error("불러오기 실패"))
+      .mockResolvedValueOnce(true);
+    render(
+      <MemoryRouter>
+        <StudioBg3dProfessionalWorkspace
+          scopeKey="scene"
+          onInsertShelfAsset={insert}
+          outliner={null}
+          viewport={<main>뷰포트</main>}
+          inspector={null}
+        />
+      </MemoryRouter>,
+    );
+    const toggle = screen.getByRole("button", { name: "소재 쉘프" });
+    const card = () => screen.getByTestId("studio-bg3d-shelf-item-room-classroom");
+    const notice = () => screen.getByTestId("studio-bg3d-asset-shelf-status").textContent;
+    fireEvent.click(toggle);
+    fireEvent.click(card());
+    expect(card().textContent).toContain("배치 중");
+    expect(card().getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    expect(card()).toHaveProperty("disabled", true);
+    fireEvent.click(card());
+    expect(insert).toHaveBeenCalledTimes(1);
+    await act(async () => { finish(false); });
+    expect(notice()).toContain("다시 시도");
+    expect(card()).toHaveProperty("disabled", false);
+    expect(card().textContent).not.toContain("배치됨");
+    await act(async () => { fireEvent.click(card()); });
+    expect(notice()).toContain("배치에 실패");
+    expect(card().getAttribute("aria-pressed")).toBe("false");
+    await act(async () => { fireEvent.click(card()); });
+    expect(card().textContent).toContain("배치됨");
+    expect(card().getAttribute("aria-pressed")).toBe("true");
+    expect(insert).toHaveBeenCalledTimes(3);
+  });
+
+  it("삽입 경로가 없으면 소재장에 성공을 표시하지 않는다", () => {
+    render(
+      <MemoryRouter>
+        <StudioBg3dProfessionalWorkspace outliner={null} viewport={null} inspector={null} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "소재 쉘프" }));
+    const card = screen.getByTestId("studio-bg3d-shelf-item-room-classroom");
+    expect(card).toHaveProperty("disabled", true);
+    expect(card.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("studio-bg3d-asset-shelf-status").textContent).toContain("배치할 수 없어요");
+  });
+
   it("supports keyboard resize, dock controls, presets, and scoped persistence", async () => {
     render(
       <MemoryRouter initialEntries={["/studio/bg3d"]}>
         <StudioBg3dProfessionalWorkspace
           scopeKey="project-a:scene-1"
+          onInsertShelfAsset={() => true}
           outliner={<div>장면 계층</div>}
           viewport={<main>뷰포트</main>}
           inspector={<aside>속성</aside>}
@@ -343,10 +420,12 @@ describe("Studio BG3D professional workspace layout", () => {
     fireEvent.click(within(drawer).getByTestId("bg3d-pro-pose-tpl-dialogue-confront"));
     expect(onTransferTemplatePose).toHaveBeenCalledWith(
       expect.objectContaining({
+        slot: expect.objectContaining({ slotId: "tpl-dialogue-confront" }),
         preservedAppearanceKeys: expect.arrayContaining(["characterId", "hairPresetId", "outfitSlots"]),
         transferredChannels: expect.arrayContaining(["pose", "expression", "lookAt"]),
       }),
     );
+    expect(within(drawer).getByTestId("bg3d-pro-pose-readout").textContent).toContain("미리보기");
     expect(within(drawer).getByTestId("bg3d-pro-lt-readout").textContent).toContain("스트로크");
 
     const chandelierToggle = within(drawer).getByTestId("bg3d-pro-light-group-grp-chandelier");

@@ -219,7 +219,11 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
-.scene-assistant__panel-scroll [data-studio-scroll-clipped="true"] { visibility: hidden; pointer-events: none; }
+/* 일부만 보이는 카드도 키보드로 이동할 수 있도록 패널 경계에서만 자른다. */
+.scene-assistant__panel-scroll :is(button, summary, a[href]) {
+  scroll-margin-block: 0.625rem;
+  word-break: keep-all;
+}
 .scene-assistant__step-body {
   display: flex;
   flex-direction: column;
@@ -1613,20 +1617,13 @@
 }
 
 /* 좁은 캔버스에서는 양쪽 도구 열 사이에 간격을 두고 공간 구도를 왼쪽 행에 고정한다. */
-@media (width < 640px) {
-  [data-bg3d-simplified] [data-bg3d-viewport-control="true"]:has(> [data-bg3d-environment-camera-action]) {
-    /* 오른쪽의 44px 버튼 두 개, 양쪽 캔버스 여백, 버튼과 도구 열 사이 간격을 확보한다. */
-    max-inline-size: calc(100% - max(5.5rem, 88px) - 1.75rem);
-  }
-
-  [data-bg3d-simplified] [data-bg3d-viewport-control="true"] > [data-bg3d-environment-camera-action] {
-    grid-column: 1 / -1;
-    justify-self: start;
-    min-inline-size: 44px;
-    min-block-size: 44px;
-    max-inline-size: 100%;
-    overflow-wrap: anywhere;
-  }
+/* 간편 배치에서는 바닥 상태 표시 위에 추천 구도와 세부 구도를 나란히 둔다. */
+[data-bg3d-location-shots] > [data-bg3d-environment-camera-action] {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: calc(50% - 0.25rem);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 
 .scene-assistant__tool-links {

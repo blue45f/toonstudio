@@ -55,6 +55,8 @@
   [data-studio-bg3d-workspace] .scene-assistant {
     --assistant-mobile-panel-height: min(48%, 24rem);
     --assistant-mobile-peek-viewport-reserve: 6.5rem;
+    --assistant-folded-height: 112px;
+    --assistant-overlay-height: var(--assistant-folded-height);
   }
   [data-studio-bg3d-workspace] .scene-assistant__panel {
     height: var(--assistant-mobile-panel-height);
@@ -64,11 +66,17 @@
     bottom: calc(var(--assistant-mobile-panel-height) + 0.65rem);
   }
   [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state="peek"] .scene-assistant__panel {
-    height: 112px;
-    min-height: 112px;
+    height: var(--assistant-folded-height);
+    min-height: var(--assistant-folded-height);
+  }
+  [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state="peek"] [data-stage-scene-preview] {
+    bottom: var(--assistant-overlay-height);
+  }
+  [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state="peek"] [data-stage-preview-open] {
+    bottom: calc(var(--assistant-overlay-height) + 3.5rem);
   }
   [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state="peek"] .scene-assistant__viewport-status {
-    bottom: 122px;
+    bottom: calc(var(--assistant-folded-height) + 10px);
   }
   [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state="full"] .scene-assistant__panel {
     height: calc(100% - 72px);
@@ -221,6 +229,7 @@
     grid-template-rows: minmax(0, 1fr);
   }
   [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state="peek"] {
+    --assistant-overlay-height: 0px;
     grid-template-columns: minmax(0, 1fr) 13rem;
   }
   [data-studio-bg3d-workspace] .scene-assistant__viewport {
@@ -294,5 +303,81 @@
     width: 100%;
     min-height: 0;
     aspect-ratio: auto;
+  }
+}
+
+/* 세로 화면에서 배치 패널이 인물의 하반신과 이동 손잡이를 덮지 않도록 렌더 영역을 나눈다. */
+@media (max-width: 599px), (max-width: 1023px) and (orientation: portrait) {
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"] {
+    --assistant-mobile-panel-height: min(53%, 26rem);
+  }
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"]:not([data-sheet-state="peek"]) .scene-assistant__viewport {
+    bottom: var(--assistant-mobile-panel-height);
+  }
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"]:not([data-sheet-state="peek"]) [data-bg3d-viewport-frame] {
+    padding-bottom: 0.5rem;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"]:not([data-sheet-state="peek"]) .scene-assistant__viewport-status {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    padding: 0;
+    border: 0;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant:not([data-sheet-state="peek"]) .scene-assistant__sheet-handle {
+    position: absolute;
+    z-index: 1;
+    top: 0.25rem;
+    left: 0.4rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.625rem;
+    color: var(--color-fg);
+    background: var(--color-card);
+  }
+  [data-studio-bg3d-workspace] .scene-assistant:not([data-sheet-state="peek"]) .scene-assistant__sheet-handle > span {
+    display: none;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant__panel-head {
+    padding: 0.25rem 0.5rem 0.25rem 3.65rem;
+    gap: 0.25rem;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant__panel-title > span {
+    display: none;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant__steps {
+    padding: 0.25rem 0.375rem;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant__footer {
+    padding-block: 0.375rem;
+  }
+}
+
+@media (max-width: 639px) {
+  [data-studio-bg3d-workspace] .scene-assistant__step-body[data-step="choose"] {
+    padding: 0.5rem 0.75rem 1rem;
+    gap: 0.625rem;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant__step-body[data-step="choose"] > .scene-assistant__section-title.compact {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-studio-bg3d-workspace] .scene-assistant__goal {
+    min-height: 2.875rem;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.375rem 0.25rem;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant__goal-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
   }
 }

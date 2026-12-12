@@ -19,9 +19,8 @@ import {
   type ToonAvatarLookPreset,
 } from "./studio-stage-avatar-groom-shader";
 import {
-  buildStageExpressionMorphWeights,
   buildStagePoseJointOverrides,
-  STUDIO_STAGE_EXPRESSION_PRESETS,
+  resolveStageHumanoidJointMap,
   type StageJointDescriptorLike,
 } from "./studio-stage-pose-presets";
 import {
@@ -34,6 +33,9 @@ import {
   type BodyProportionTagSpec,
   type HandPosePresetId,
 } from "./studio-stage-proportion-ik-rig";
+import {
+  applyStagePose, editableStageCharacter, resolveStageHandSupport, stageBodyPosePatch,
+} from "./studio-stage-character-controls";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 export interface StudioUnifiedStageRigAndCroquisSectionProps {
@@ -42,12 +44,14 @@ export interface StudioUnifiedStageRigAndCroquisSectionProps {
   readonly onNotice?: (message: string) => void;
 }
 
-/**
- * 통합 3D 스테이지 2단계 확장 제어:
- * - 자유 등신·부위 비례 태그 스케일러 + 양발 바닥 고정 전신 IK + 30관절 손가락 포저
- * - 해부학 무게중심(COM) 균형 배지 & 타이머 기반 동세 크로키 스터디 덱
- * - 파라메트릭 헤어 다발 곡선 & 장르별 눈동자·셀/림라이트 툰 룩 동기화
- */
+function croquisOverrides(joints: readonly StageJointDescriptorLike[], card: DynamicCroquisPoseCard) {
+  return buildStagePoseJointOverrides(joints, {
+    id: card.id, labelKo: card.labelKo, labelEn: card.labelEn,
+    summaryKo: card.focusMuscleGroupKo, summaryEn: card.labelEn, rotationsDeg: card.rotationsDeg,
+  });
+}
+
+/** 선택한 리그에서 지원하는 자세 조절과 장면 전체에 적용할 선화 설정을 분리한다. */
 export function StudioUnifiedStageRigAndCroquisSection({
   h,
   busy,
@@ -56,21 +60,29 @@ export function StudioUnifiedStageRigAndCroquisSection({
   const bt = useBilingual("StudioUnifiedStageInspector");
   const uid = useId();
 
-  const selectedCustomModel = h.selectedCustomModel ?? null;
+  const selectedCustomModel = editableStageCharacter(h);
   const rawJoints = h.selectedModelJoints;
   const selectedModelJoints = useMemo<readonly StageJointDescriptorLike[]>(
     () => rawJoints ?? [],
     [rawJoints],
   );
-  const selectedModelMorphTargets = h.selectedModelMorphTargets ?? [];
+  const hands = resolveStageHandSupport(selectedModelJoints);
+  const body = resolveStageHumanoidJointMap(selectedModelJoints);
+  const canPose = !!(selectedCustomModel && h.updateCustomModelPose && body.size);
+  const canPoseHands = !!(selectedCustomModel && h.updateCustomModelPose && (hands.left || hands.right));
+  const canPoseLegs = canPose && (["hips", "leftUpperLeg", "leftLowerLeg", "leftFoot", "rightUpperLeg",
+    "rightLowerLeg", "rightFoot"] as const).every(slot => body.has(slot));
+  const canScale = !!(selectedCustomModel && h.updateCustomModelTransform);
+  const canApplyLook = !!(h.updateLtLineSettings || h.updateLtToneSettings);
 
   const [proportionSpec, setProportionSpec] = useState<BodyProportionTagSpec>(DEFAULT_BODY_PROPORTION_TAG_SPEC);
   const [pelvisDropCm, setPelvisDropCm] = useState<number>(0);
   const [weightShiftCm, setWeightShiftCm] = useState<number>(0);
   const [torsoLeanDeg, setTorsoLeanDeg] = useState<number>(0);
 
-  const [handSide, setHandSide] = useState<"both" | "left" | "right">("both");
-  const [activeHandPresetId, setActiveHandPresetId] = useState<HandPosePresetId>("relaxed-natural");
+  const [preferredHand, setHandSide] = useState<"both" | "left" | "right">("both");
+  const handSide = hands[preferredHand] ? preferredHand : hands.left ? "left" : "right";
+  const [activeHandPresetId, setActiveHandPresetId] = useState<HandPosePresetId | null>(null);
   const [fingerCurlPct, setFingerCurlPct] = useState<number>(22);
   const [fingerSpreadPct, setFingerSpreadPct] = useState<number>(12);
 
@@ -124,53 +136,33 @@ export function StudioUnifiedStageRigAndCroquisSection({
     ?? STUDIO_STAGE_DYNAMIC_CROQUIS_DECK[0]!;
 
   useEffect(() => {
-    if (!croquisState.running) return;
-    const timer = window.setInterval(() => {
-      setCroquisState((prev) => {
-        const next = stepCroquisSessionState(prev, 1);
-        if (next.activeIndex !== prev.activeIndex && selectedCustomModel && selectedModelJoints.length > 0) {
-          const card = STUDIO_STAGE_DYNAMIC_CROQUIS_DECK[next.activeIndex];
-          if (card && typeof h.updateCustomModelPose === "function") {
-            const overrides = buildStagePoseJointOverrides(selectedModelJoints, {
-              id: card.id,
-              labelKo: card.labelKo,
-              labelEn: card.labelEn,
-              summaryKo: card.focusMuscleGroupKo,
-              summaryEn: card.labelEn,
-              rotationsDeg: card.rotationsDeg,
-            });
-            if (overrides.length > 0) {
-              h.updateCustomModelPose(selectedCustomModel.id, () => ({ joints: overrides }));
-            }
-          }
-        }
-        return next;
-      });
+    if (busy || !croquisState.running || !canPose || !selectedCustomModel) return;
+    const timer = window.setTimeout(() => {
+      const next = stepCroquisSessionState(croquisState, 1);
+      setCroquisState(next);
+      if (next.activeIndex === croquisState.activeIndex) return;
+      const card = STUDIO_STAGE_DYNAMIC_CROQUIS_DECK[next.activeIndex];
+      if (!card) return;
+      const overrides = croquisOverrides(selectedModelJoints, card);
+      if (overrides.length) applyStagePose(h, selectedCustomModel.id, stageBodyPosePatch(selectedModelJoints, overrides));
     }, 1000);
-    return () => window.clearInterval(timer);
-  }, [croquisState.running, h, selectedCustomModel, selectedModelJoints]);
+    return () => window.clearTimeout(timer);
+  }, [busy, canPose, croquisState, h, selectedCustomModel, selectedModelJoints]);
 
   const applyProportionSpecToStage = (nextSpec: BodyProportionTagSpec, labelKo?: string) => {
+    if (busy || !canScale) return;
     setProportionSpec(nextSpec);
     const plan = evaluateBodyProportionPlan(nextSpec);
     if (selectedCustomModel && typeof h.updateCustomModelTransform === "function") {
       h.updateCustomModelTransform(selectedCustomModel.id, "scale", 0, plan.rootScaleXYZ[0]);
       h.updateCustomModelTransform(selectedCustomModel.id, "scale", 1, plan.rootScaleXYZ[1]);
       h.updateCustomModelTransform(selectedCustomModel.id, "scale", 2, plan.rootScaleXYZ[2]);
-      h.groundSelectedEntity?.();
-      if (labelKo) {
-        onNotice?.(`${labelKo} 체형 비율(${plan.clampedSpec.heightCm}cm)을 바닥 착지 상태로 적용했어요.`);
-      }
+      if (labelKo) onNotice?.(bt(`${labelKo} 비율에 맞춰 인물 크기를 조절했어요.`, "Adjusted the character’s overall scale."));
     }
   };
 
   const applyFootPinnedIkToStage = (dropCm: number, shiftCm: number, leanDeg: number) => {
-    setPelvisDropCm(dropCm);
-    setWeightShiftCm(shiftCm);
-    setTorsoLeanDeg(leanDeg);
-    if (!selectedCustomModel || selectedModelJoints.length === 0 || typeof h.updateCustomModelPose !== "function") {
-      return;
-    }
+    if (busy || !canPoseLegs || !selectedCustomModel) return;
     const solved = solveFootPinnedPelvisIkPose(selectedModelJoints, {
       pelvisDropMeters: dropCm / 100,
       weightShiftXMeters: shiftCm / 100,
@@ -178,13 +170,13 @@ export function StudioUnifiedStageRigAndCroquisSection({
     });
     if (solved.jointOverrides.length > 0) {
       const updatedKeys = new Set(solved.jointOverrides.map((item) => item.jointKey));
-      h.updateCustomModelPose(selectedCustomModel.id, (current) => ({
-        ...current,
-        joints: [
-          ...(current?.joints ?? []).filter((item) => !updatedKeys.has(item.jointKey)),
-          ...solved.jointOverrides,
-        ],
-      }));
+      if (applyStagePose(h, selectedCustomModel.id, current => ({
+        ...current, joints: [...current.joints.filter(item => !updatedKeys.has(item.jointKey)), ...solved.jointOverrides],
+      }))) {
+        setPelvisDropCm(dropCm);
+        setWeightShiftCm(shiftCm);
+        setTorsoLeanDeg(leanDeg);
+      }
     }
   };
 
@@ -194,11 +186,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
     thumbOpp01 = curlPct / 100,
     keepIndexExtended = false,
   ) => {
-    setFingerCurlPct(curlPct);
-    setFingerSpreadPct(spreadPct);
-    if (!selectedCustomModel || selectedModelJoints.length === 0 || typeof h.updateCustomModelPose !== "function") {
-      return;
-    }
+    if (busy || !canPoseHands || !selectedCustomModel || !hands[handSide]) return false;
     const fingerOverrides = buildStageHandFingerJointOverrides(selectedModelJoints, {
       curl01: curlPct / 100,
       spread01: spreadPct / 100,
@@ -206,43 +194,32 @@ export function StudioUnifiedStageRigAndCroquisSection({
       side: handSide,
       keepIndexExtended,
     });
-    if (fingerOverrides.length > 0) {
-      const fingerKeys = new Set(fingerOverrides.map((item) => item.jointKey));
-      h.updateCustomModelPose(selectedCustomModel.id, (current) => ({
-        ...current,
-        joints: [
-          ...(current?.joints ?? []).filter((item) => !fingerKeys.has(item.jointKey)),
-          ...fingerOverrides,
-        ],
-      }));
-    }
+    const fingerKeys = new Set(fingerOverrides.map(item => item.jointKey));
+    if (!fingerOverrides.length || !applyStagePose(h, selectedCustomModel.id, current => ({
+      ...current, joints: [...current.joints.filter(item => !fingerKeys.has(item.jointKey)), ...fingerOverrides],
+    }))) return false;
+    setFingerCurlPct(curlPct);
+    setFingerSpreadPct(spreadPct);
+    setActiveHandPresetId(null);
+    return true;
   };
 
   const applyCroquisCard = (card: DynamicCroquisPoseCard, index: number) => {
-    setCroquisState((prev) => ({
-      ...prev,
-      activeIndex: index,
-      remainingSec: prev.durationSec,
-    }));
-    if (selectedCustomModel && selectedModelJoints.length > 0 && typeof h.updateCustomModelPose === "function") {
-      const overrides = buildStagePoseJointOverrides(selectedModelJoints, {
-        id: card.id,
-        labelKo: card.labelKo,
-        labelEn: card.labelEn,
-        summaryKo: card.focusMuscleGroupKo,
-        summaryEn: card.labelEn,
-        rotationsDeg: card.rotationsDeg,
-      });
-      if (overrides.length > 0) {
-        h.updateCustomModelPose(selectedCustomModel.id, () => ({ joints: overrides }));
-      }
+    if (busy || !selectedCustomModel) return;
+    const overrides = croquisOverrides(selectedModelJoints, card);
+    if (!overrides.length || !applyStagePose(h, selectedCustomModel.id, stageBodyPosePatch(selectedModelJoints, overrides))) {
+      onNotice?.(bt("자세가 바뀌지 않아 화각도 유지했어요.", "Pose unchanged. The camera was kept in place."));
+      return;
     }
-    h.updateCameraLens?.((prev) => ({ ...prev, fovDegrees: card.recommendedFovDeg }));
-    onNotice?.(`“${card.labelKo}” 동세와 추천 화각(${card.recommendedFovDeg}°)을 적용했어요.`);
+    setCroquisState(prev => ({ ...prev, activeIndex: index, remainingSec: prev.durationSec }));
+    const framed = h.updateCameraLens && h.updateCameraLens(prev => ({ ...prev, fovDegrees: card.recommendedFovDeg })) !== false;
+    onNotice?.(framed
+      ? bt(`${card.labelKo} 자세와 추천 화각 ${card.recommendedFovDeg}°를 적용했어요.`, "Applied the pose and recommended field of view.")
+      : bt(`${card.labelKo} 자세를 적용하고 기존 화각을 유지했어요.`, "Applied the pose and kept the current camera."));
   };
 
   const applyAvatarToonLook = (preset: ToonAvatarLookPreset) => {
-    setActiveLookId(preset.id);
+    if (busy || !canApplyLook) return;
     h.setLineArtPreview?.(true);
     h.updateLtLineSettings?.({ enabled: true, widthPx: preset.contourWidthPx, depthEnabled: true });
     h.updateLtToneSettings?.({
@@ -250,29 +227,18 @@ export function StudioUnifiedStageRigAndCroquisSection({
       type: preset.id === "look-noir-rim" ? "grayscale" : "color",
       opacity: preset.toneOpacity,
     });
-    if (selectedCustomModel && selectedModelMorphTargets.length > 0 && typeof h.updateCustomModelMorph === "function") {
-      const matchedExp =
-        preset.eyeArchDelta < -0.1
-          ? STUDIO_STAGE_EXPRESSION_PRESETS.find((e) => e.id === "joy")
-          : preset.eyeArchDelta > 0.2
-            ? STUDIO_STAGE_EXPRESSION_PRESETS.find((e) => e.id === "angry")
-            : STUDIO_STAGE_EXPRESSION_PRESETS[0];
-      if (matchedExp) {
-        const weights = buildStageExpressionMorphWeights(selectedModelMorphTargets, matchedExp);
-        h.updateCustomModelMorph(selectedCustomModel.id, () => ({ weights }));
-      }
-    }
-    onNotice?.(`“${preset.labelKo}” 눈매·외곽선(${preset.contourWidthPx}px)·셀 음영 룩을 동기화했어요.`);
+    setActiveLookId(preset.id);
+    onNotice?.(bt(`${preset.labelKo} 장면 스타일을 선택했어요. 인물 표정은 유지했어요.`, "Selected the scene style and preserved facial expressions."));
   };
 
   return (
     <div className="divide-y divide-line border-t border-line" data-testid="unified-stage-rig-croquis-root">
       {/* 1. 등신·부위 비례 태그 & 양발 바닥 고정 IK & 손가락 포저 */}
-      <details className="group" open={Boolean(selectedCustomModel)}>
+      {canScale || canPoseLegs || canPoseHands ? <details className="group" open>
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-bold text-fg hover:bg-raised/60 [word-break:keep-all]">
           <span className="inline-flex items-center gap-1.5">
             <Scale size={13} className="text-accent" aria-hidden />
-            {bt("등신 비례 태그 · 발 고정 IK · 손가락 포저", "Proportion Tags · Foot-Pin IK · Hand Poser")}
+            {bt("인물 비율과 자세", "Character proportions and pose")}
           </span>
           <span
             data-testid="unified-stage-com-badge"
@@ -289,9 +255,8 @@ export function StudioUnifiedStageRigAndCroquisSection({
           </span>
         </summary>
 
-        <div className="space-y-3.5 border-t border-line px-3.5 py-3">
-          {/* 비례 프리셋 4종 */}
-          <div>
+        <fieldset disabled={busy} className="min-w-0 space-y-3.5 border-t border-line px-3.5 py-3">
+          {canScale ? <div>
             <div className="mb-1.5 flex items-center justify-between text-xs">
               <span className="font-semibold text-fg-2">
                 {bt("웹툰 체형·등신 비례 태그", "Body Proportion Tags")}
@@ -344,7 +309,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                       headUnits: Number(e.currentTarget.value),
                     })
                   }
-                  className="w-full accent-accent"
+                  className="min-h-11 w-full accent-accent"
                 />
               </div>
               <div>
@@ -365,14 +330,13 @@ export function StudioUnifiedStageRigAndCroquisSection({
                       legRatio: Number(e.currentTarget.value),
                     })
                   }
-                  className="w-full accent-accent"
+                  className="min-h-11 w-full accent-accent"
                 />
               </div>
             </div>
-          </div>
+          </div> : null}
 
-          {/* 양발 바닥 고정 전신 IK */}
-          <div className="border-t border-line pt-3">
+          {canPoseLegs ? <div className="border-t border-line pt-3">
             <div className="mb-1.5 flex items-center justify-between text-xs">
               <span className="font-semibold text-fg-2">
                 {bt("양발 바닥 고정 IK (골반·체중심)", "Foot-Pinned Full-Body IK")}
@@ -380,7 +344,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
               <button
                 type="button"
                 onClick={() => applyFootPinnedIkToStage(0, 0, 0)}
-                className="min-h-7 rounded px-1.5 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg"
+                className="min-h-11 min-w-11 rounded px-1.5 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg"
               >
                 {bt("초기화", "Reset")}
               </button>
@@ -399,7 +363,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   step={1}
                   value={pelvisDropCm}
                   onChange={(e) => applyFootPinnedIkToStage(Number(e.currentTarget.value), weightShiftCm, torsoLeanDeg)}
-                  className="w-full accent-accent"
+                  className="min-h-11 w-full accent-accent"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -416,7 +380,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                     step={1}
                     value={weightShiftCm}
                     onChange={(e) => applyFootPinnedIkToStage(pelvisDropCm, Number(e.currentTarget.value), torsoLeanDeg)}
-                    className="w-full accent-accent"
+                    className="min-h-11 w-full accent-accent"
                   />
                 </div>
                 <div>
@@ -432,29 +396,28 @@ export function StudioUnifiedStageRigAndCroquisSection({
                     step={1}
                     value={torsoLeanDeg}
                     onChange={(e) => applyFootPinnedIkToStage(pelvisDropCm, weightShiftCm, Number(e.currentTarget.value))}
-                    className="w-full accent-accent"
+                    className="min-h-11 w-full accent-accent"
                   />
                 </div>
               </div>
               <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{comBalance.summaryKo}</p>
             </div>
-          </div>
+          </div> : null}
 
-          {/* 30관절 손가락 통합 포저 */}
-          <div className="border-t border-line pt-3">
+          {canPoseHands ? <div className="border-t border-line pt-3">
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2">
                 <Hand size={12} className="text-accent" aria-hidden />
                 {bt("손가락 통합 포저 (쥐기·벌림)", "Hand & Finger Poser")}
               </span>
               <div className="inline-flex rounded-md border border-line bg-card p-0.5 text-xs" role="group">
-                {(["both", "left", "right"] as const).map((side) => (
+                {(["both", "left", "right"] as const).filter(side => hands[side]).map((side) => (
                   <button
                     key={side}
                     type="button"
                     aria-pressed={handSide === side}
-                    onClick={() => setHandSide(side)}
-                    className="min-h-7 rounded px-1.5 font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
+                    onClick={() => { setHandSide(side); setActiveHandPresetId(null); }}
+                    className="min-h-11 min-w-11 rounded px-1.5 font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
                   >
                     {side === "both" ? bt("양손", "Both") : side === "left" ? bt("왼손", "L") : bt("오른손", "R")}
                   </button>
@@ -471,16 +434,15 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   aria-pressed={activeHandPresetId === preset.id}
                   data-testid={`unified-hand-preset-${preset.id}`}
                   onClick={() => {
-                    setActiveHandPresetId(preset.id);
-                    applyHandFingerPoseToStage(
+                    if (applyHandFingerPoseToStage(
                       Math.round(preset.spec.curl01 * 100),
                       Math.round(preset.spec.spread01 * 100),
                       preset.spec.thumbOpposition01,
                       preset.spec.keepIndexExtended,
-                    );
+                    )) setActiveHandPresetId(preset.id);
                   }}
                   className={cn(
-                    "min-h-9 rounded-lg border px-1.5 text-xs font-semibold transition-colors [word-break:keep-all]",
+                    "min-h-11 rounded-lg border px-1.5 text-xs font-semibold transition-colors [word-break:keep-all]",
                     activeHandPresetId === preset.id
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -505,7 +467,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   step={2}
                   value={fingerCurlPct}
                   onChange={(e) => applyHandFingerPoseToStage(Number(e.currentTarget.value), fingerSpreadPct)}
-                  className="w-full accent-accent"
+                  className="min-h-11 w-full accent-accent"
                 />
               </div>
               <div>
@@ -521,16 +483,15 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   step={2}
                   value={fingerSpreadPct}
                   onChange={(e) => applyHandFingerPoseToStage(fingerCurlPct, Number(e.currentTarget.value))}
-                  className="w-full accent-accent"
+                  className="min-h-11 w-full accent-accent"
                 />
               </div>
             </div>
-          </div>
-        </div>
-      </details>
+          </div> : null}
+        </fieldset>
+      </details> : null}
 
-      {/* 2. 동세 크로키 타이머 & 근육 포커스 덱 */}
-      <details className="group">
+      {canPose ? <details className="group">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-bold text-fg hover:bg-raised/60 [word-break:keep-all]">
           <span className="inline-flex items-center gap-1.5">
             <Activity size={13} className="text-accent" aria-hidden />
@@ -552,7 +513,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   onClick={() =>
                     setCroquisState((prev) => ({ ...prev, durationSec: sec, remainingSec: sec }))
                   }
-                  className="min-h-8 rounded-md px-2 text-xs font-semibold tabular-nums text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
+                  className="min-h-11 min-w-11 rounded-md px-2 text-xs font-semibold tabular-nums text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
                 >
                   {sec}초
                 </button>
@@ -564,7 +525,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                 type="button"
                 data-testid="unified-croquis-play-toggle"
                 onClick={() => setCroquisState((prev) => ({ ...prev, running: !prev.running }))}
-                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent"
               >
                 {croquisState.running ? <Pause size={12} aria-hidden /> : <Play size={12} aria-hidden />}
                 {croquisState.running ? bt("일시정지", "Pause") : bt("타이머 시작", "Start")}
@@ -577,7 +538,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   const nextCard = STUDIO_STAGE_DYNAMIC_CROQUIS_DECK[nextIdx];
                   if (nextCard) applyCroquisCard(nextCard, nextIdx);
                 }}
-                className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2 text-fg-2 hover:bg-raised hover:text-fg"
+                className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2 text-fg-2 hover:bg-raised hover:text-fg"
               >
                 <SkipForward size={13} aria-hidden />
               </button>
@@ -614,20 +575,19 @@ export function StudioUnifiedStageRigAndCroquisSection({
             })}
           </div>
         </div>
-      </details>
+      </details> : null}
 
-      {/* 3. 파라메트릭 헤어 다발 곡선 & 장르별 눈동자·셀 툰 룩 */}
       <details className="group">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-bold text-fg hover:bg-raised/60 [word-break:keep-all]">
           <span className="inline-flex items-center gap-1.5">
             <Compass size={13} className="text-accent" aria-hidden />
-            {bt("헤어 다발 볼륨 · 눈매/셀 툰 룩", "Hair Curve Groom · Eye & Cel Toon Look")}
+            {bt("장면 선화·음영과 헤어 설계 참고", "Scene ink, shading and hair guide")}
           </span>
           <span className="text-xs text-fg-3">{bt("선화·음영 연동", "Syncs Ink")}</span>
         </summary>
 
         <div className="space-y-3 border-t border-line px-3.5 py-3">
-          <div className="grid grid-cols-2 gap-1.5">
+          {canApplyLook ? <div className="grid grid-cols-2 gap-1.5">
             {STUDIO_STAGE_TOON_AVATAR_LOOK_PRESETS.map((look) => {
               const active = activeLookId === look.id;
               return (
@@ -646,13 +606,17 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   )}
                 >
                   <span className="text-xs font-semibold">{bt(look.labelKo, look.labelEn)}</span>
-                  <span className="text-xs text-fg-3">{look.badgeKo}</span>
+                  <span className="text-xs text-fg-2">{bt(`선 두께 ${look.contourWidthPx}px`, `Line width ${look.contourWidthPx}px`)}</span>
                 </button>
               );
             })}
-          </div>
+          </div> : null}
 
           <div className="border-t border-line pt-2.5">
+            <p className="mb-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{bt(
+              "헤어 길이와 탄성을 계산하는 참고 도구예요. 장면 속 인물의 헤어는 그대로 유지돼요.",
+              "Estimate hair length and springiness here. This guide leaves the model’s hair unchanged.",
+            )}</p>
             <div className="mb-1.5 flex items-center justify-between text-xs">
               <span className="font-semibold text-fg-2">{bt("파라메트릭 헤어 다발 설계", "Hair Strand Curve Guide")}</span>
               <span className="font-mono tabular-nums text-accent">
@@ -672,7 +636,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   type="button"
                   aria-pressed={hairRegion === item.id}
                   onClick={() => setHairRegion(item.id)}
-                  className="min-h-8 rounded-md border border-line bg-card px-1.5 text-xs font-semibold text-fg-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+                  className="min-h-11 min-w-11 rounded-md border border-line bg-card px-1.5 text-xs font-semibold text-fg-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
                 >
                   {item.ko}
                 </button>
@@ -692,7 +656,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   max={100}
                   value={hairLengthPct}
                   onChange={(e) => setHairLengthPct(Number(e.currentTarget.value))}
-                  className="w-full accent-accent"
+                  className="min-h-11 w-full accent-accent"
                 />
               </div>
               <div>
@@ -707,7 +671,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   max={100}
                   value={hairVolumePct}
                   onChange={(e) => setHairVolumePct(Number(e.currentTarget.value))}
-                  className="w-full accent-accent"
+                  className="min-h-11 w-full accent-accent"
                 />
               </div>
               <div>
@@ -722,7 +686,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   max={70}
                   value={hairCurlDeg}
                   onChange={(e) => setHairCurlDeg(Number(e.currentTarget.value))}
-                  className="w-full accent-accent"
+                  className="min-h-11 w-full accent-accent"
                 />
               </div>
             </div>

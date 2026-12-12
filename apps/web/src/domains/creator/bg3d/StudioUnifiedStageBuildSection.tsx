@@ -1,5 +1,5 @@
 "use no memo";
-import { Box, Compass, Info, Layers, RotateCcw, Upload } from "lucide-react";
+import { Box, Compass, Info, RotateCcw, Upload } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -12,14 +12,12 @@ import {
   STUDIO_STAGE_QUICK_PROP_CATALOG,
   type StudioStageActorCatalogEntry,
 } from "./studio-stage-actor-catalog";
+import { StudioStageCatalogShelf } from "./StudioStageCatalogShelf";
 import { buildStudioStageMcpRightsBomManifest } from "./studio-stage-continuity";
 import {
   evaluateStudioStageMcpPackBudget,
   resolveGenreStarterBundleSpawnPlan,
   STUDIO_STAGE_CROSS_MCP_QUICK_CARDS,
-  STUDIO_STAGE_GENRE_STARTER_BUNDLES,
-  STUDIO_STAGE_MESHY_PROP_PACK,
-  STUDIO_STAGE_TRIPO_SET_PACK,
   type StudioStageGenreStarterBundle,
   type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-asset-packs";
@@ -112,9 +110,9 @@ export function StudioUnifiedStageBuildSection({
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 id="unified-stage-primitives-heading" className="inline-flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
             <Box size={13} className="text-accent" aria-hidden />
-            {bt("기본 도형 블럭아웃 9종", "9 Blockout Primitives")}
+            {bt("기본 도형", "Basic shapes")}
           </h3>
-          <span className="text-xs text-fg-3">{bt("배치·대체", "Blockout")}</span>
+          <span className="text-xs text-fg-3">{bt("구도 잡기", "Blockout")}</span>
         </div>
         <div className="grid grid-cols-3 gap-1.5" data-testid="unified-stage-primitive-palette">
           {STAGE_BLOCKOUT_PRIMITIVES.map((spec) => (
@@ -194,9 +192,9 @@ export function StudioUnifiedStageBuildSection({
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <h3 id="unified-stage-mcp-packs-heading" className="inline-flex items-center gap-1 text-xs font-bold text-fg [word-break:keep-all]">
             <Compass size={13} className="text-accent" aria-hidden />
-            {bt("Tripo × Meshy 검증 3D 에셋 팩", "Tripo × Meshy Verified 3D Packs")}
+            {bt("공간과 소품", "Sets and props")}
           </h3>
-          <span className="text-xs font-medium text-accent">{bt("카탈로그", "Catalog")}</span>
+          <span className="text-xs font-medium text-accent">{bt("Tripo · Meshy", "Tripo · Meshy")}</span>
         </div>
         <div className="mb-2 flex items-center gap-1.5">
           <p
@@ -212,7 +210,7 @@ export function StudioUnifiedStageBuildSection({
               disabled={busy}
               data-testid="unified-stage-mcp-budget-reset"
               onClick={() => setSpawnedMcpIds([])}
-              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg"
             >
               <RotateCcw size={11} aria-hidden />
               {bt("배치 기록 초기화", "Reset placement history")}
@@ -230,69 +228,10 @@ export function StudioUnifiedStageBuildSection({
           </p>
         ) : null}
 
-        <div className="mb-2.5 rounded-lg border border-line/80 bg-panel/60 p-2" data-testid="unified-stage-genre-bundle-grid">
-          <div className="mb-1.5 flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg [word-break:keep-all]">
-              <Layers size={12} className="text-accent" aria-hidden />
-              {bt("장르 원클릭 배경+소품 스타터", "1-Click Genre Set + Prop Bundles")}
-            </span>
-            <span className="text-xs text-fg-3">{bt("중복 스킵", "Auto-dedup")}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {STUDIO_STAGE_GENRE_STARTER_BUNDLES.map((bundle) => (
-              <button
-                key={bundle.id}
-                type="button"
-                disabled={busy}
-                data-testid={`unified-genre-bundle-${bundle.id}`}
-                onClick={() => handleSpawnGenreBundle(bundle)}
-                className="flex min-h-11 flex-col items-start justify-center rounded-md border border-line bg-card px-2 py-1.5 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
-              >
-                <span className="text-xs font-semibold text-fg">{bt(bundle.labelKo, bundle.labelEn)}</span>
-                <span className="text-xs text-accent">{bt(bundle.badgeKo, bundle.badgeEn)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mb-2 grid grid-cols-2 gap-1.5" data-testid="unified-stage-tripo-pack-grid">
-          {STUDIO_STAGE_TRIPO_SET_PACK.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              disabled={busy}
-              data-testid={`unified-tripo-item-${item.id}`}
-              onClick={() => handleSpawnMcpAsset(item)}
-              className="flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
-            >
-              <span className="text-xs font-semibold text-fg">{bt(item.labelKo, item.labelEn)}</span>
-              <span className="text-xs text-fg-3">{bt(item.badgeKo, item.badgeEn)}</span>
-            </button>
-          ))}
-        </div>
-        <div className="mb-2.5 grid grid-cols-2 gap-1.5" data-testid="unified-stage-meshy-pack-grid">
-          {STUDIO_STAGE_MESHY_PROP_PACK.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              disabled={busy}
-              data-testid={`unified-meshy-item-${item.id}`}
-              onClick={() => handleSpawnMcpAsset(item)}
-              className="flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
-            >
-              <span className="text-xs font-semibold text-fg">{bt(item.labelKo, item.labelEn)}</span>
-              <span className="text-xs text-fg-3">{bt(item.badgeKo, item.badgeEn)}</span>
-              {item.socketBinding ? (
-                <span className="mt-0.5 text-xs font-medium text-accent">
-                  {bt(item.socketBinding.labelKo, item.socketBinding.labelEn)}
-                </span>
-              ) : null}
-            </button>
-          ))}
-        </div>
+        <StudioStageCatalogShelf busy={busy} onItem={handleSpawnMcpAsset} onBundle={handleSpawnGenreBundle} />
         <details data-testid="unified-stage-cross-mcp-guide" className="rounded-lg border border-line bg-card">
           <summary className="min-h-11 cursor-pointer px-2.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
-            {bt("0크레딧 전처리 × 듀얼 3D 제작 레시피", "Zero-Credit Prep × Dual 3D Recipes")}
+            {bt("Tripo와 Meshy로 소품 만들기", "Make props with Tripo and Meshy")}
           </summary>
           <div className="space-y-1.5 border-t border-line p-2.5">
             {STUDIO_STAGE_CROSS_MCP_QUICK_CARDS.map((card) => (

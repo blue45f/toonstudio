@@ -1,0 +1,149 @@
+import type { StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
+import type { StageCameraHost } from "./studio-bg3d-camera-composition";
+import type { StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
+import type { StudioBg3dAssistantReadinessHostLike } from "./StudioBg3dAssistantReadinessBanner";
+import type { StudioBg3dBackgroundSettings, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import type { StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-guide";
+import type { StudioBg3dWebtoonAtmospherePreset, StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
+import type { StudioStageCharacterCaptureHost } from "./StudioStageCharacterCapture";
+import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+
+type AssistantSceneNode = {
+  readonly id: string;
+  readonly name?: string;
+  readonly modelId?: string;
+  readonly visible?: boolean;
+  readonly locked?: boolean;
+};
+type AssistantBooleanSetter = (next: boolean | ((current: boolean) => boolean)) => void;
+
+export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadinessHostLike, StudioStageCharacterCaptureHost,
+  Omit<StageCameraHost, "sceneBaseDocument" | "sharedCharacters"> {
+  readonly open: boolean;
+  readonly operation?: "insert" | "update";
+  readonly primitives?: readonly AssistantSceneNode[];
+  readonly customModels?: StudioStageSpawnerHostLike["customModels"];
+  readonly genericModelClassifications?: StudioStageSpawnerHostLike["genericModelClassifications"];
+  readonly sharedCharacters?: StageCameraHost["sharedCharacters"];
+  readonly selectedModelJoints?: StudioStageSpawnerHostLike["selectedModelJoints"];
+  readonly updateCustomModelPose?: StudioStageSpawnerHostLike["updateCustomModelPose"];
+  readonly updateCustomModelTransform?: StudioStageSpawnerHostLike["updateCustomModelTransform"];
+  readonly changeSelectedGenericModelClassification?: StudioStageSpawnerHostLike["changeSelectedGenericModelClassification"];
+  readonly addComposite?: StudioStageSpawnerHostLike["addComposite"];
+  readonly commitSharedCharacterTransform?: StudioStageSpawnerHostLike["commitSharedCharacterTransform"];
+  readonly sharedCharacterCaptureElementIds?: readonly string[];
+  readonly selectedIds?: ReadonlySet<string>;
+  readonly selectSceneEntity?: (id: string, multi: boolean) => void;
+  readonly setSelectedIds?: (ids: Set<string>) => void;
+  readonly modelLibrary?: readonly AssistantAsset[];
+  readonly canUndo?: boolean;
+  readonly canRedo?: boolean;
+  readonly doUndo?: () => void;
+  readonly doRedo?: () => void;
+  readonly physicsInteractionLocked?: boolean;
+  readonly beginStageImport?: StudioStageSpawnerHostLike["beginStageImport"];
+  readonly transformMode?: "translate" | "rotate" | "scale";
+  readonly lineArtPreview?: boolean;
+  readonly ltLineSettings?: { readonly enabled?: boolean; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
+  readonly ltToneSettings?: { readonly mode?: string; readonly type?: string };
+  readonly transparentInsert?: boolean;
+  readonly compositionGuideMode?: StudioBg3dCompositionGuideMode;
+  readonly setCompositionGuideMode?: (mode: StudioBg3dCompositionGuideMode) => void;
+  readonly setAssistantStep?: (step: StudioBg3dAssistantStep | null) => void;
+  readonly cameraFrameLocked?: boolean;
+  readonly setCameraFrameLocked?: (locked: boolean) => void;
+  readonly sceneBaseDocument?: Pick<StudioBg3dSceneDocument, "background" | "lighting"> & StageCameraHost["sceneBaseDocument"];
+  readonly updateBackgroundSettings?: (patch: Partial<StudioBg3dBackgroundSettings>) => void;
+  readonly finishLtDocumentGesture?: () => void;
+  readonly updateBackgroundTransparency?: (transparent: boolean) => void;
+  readonly ltExportAspectRatio?: number | null;
+  readonly updateLtExportAspectRatio?: (aspectRatio: number | null) => void;
+  readonly placementActive?: boolean;
+  readonly placementSession?: { readonly phase?: string };
+  readonly isCapturing?: boolean;
+  readonly isRestoringScene?: boolean;
+  readonly isUploadingModel?: boolean;
+  readonly isBatchRenderingShots?: boolean;
+  readonly applyingTemplateId?: string | null;
+  readonly deletingModelId?: string | null;
+  readonly insertBlocked?: boolean;
+  readonly immersiveSceneActive?: boolean;
+  readonly sharedStageUpdateBlockedReason?: string | null;
+  readonly groundSelectionDisabledReason?: string | null;
+  readonly focusSelectionDisabledReason?: string | null;
+  readonly error?: string | null; readonly sixPassLtInsertUnavailableReason?: string | null;
+  readonly librarySaveNotice?: string | null;
+  readonly addSceneTemplate: (templateId: string) => boolean;
+  readonly addCustomModelToScene: (modelId: string) => Promise<boolean>;
+  readonly addPrimitive: (kind: "box" | "cylinder" | "plane" | "sphere") => void;
+  readonly applyCameraPreset: (presetId: string) => void;
+  readonly zoomCameraBy: (factor: number) => void;
+  readonly setTransformMode: (mode: "translate" | "rotate" | "scale") => void;
+  readonly setLineArtPreview: AssistantBooleanSetter;
+  readonly updateLtLineSettings?: (settings: Record<string, unknown>) => void;
+  readonly updateLtToneSettings: (settings: Record<string, unknown>) => void;
+  readonly groundSelectedEntity: () => void;
+  readonly focusSelectedEntity: () => void;
+  readonly duplicateSelected: () => void;
+  readonly deleteSelected: () => void;
+  readonly handleSaveToLibrary: () => void;
+  readonly handleInsert: () => void | Promise<void>;
+  readonly insertWithOutputLine?: (settings: Record<string, unknown>) => void | Promise<void>;
+  readonly activeWebtoonAtmosphereId?: StudioBg3dWebtoonAtmospherePresetId | null;
+  readonly applyWebtoonAtmospherePreset?: (
+    preset: StudioBg3dWebtoonAtmospherePreset | StudioBg3dWebtoonAtmospherePresetId,
+  ) => void;
+  readonly importMarketplaceModelFiles?: StudioStageSpawnerHostLike["importMarketplaceModelFiles"];
+  readonly handlePanelTabChange?: (tab: StudioBg3dDetailTab) => void;
+  readonly setActivePanelTab: (tab: string) => void;
+  readonly setModelsPanelActivated: (active: boolean) => void;
+  readonly setViewEditorSection: (section: string) => void;
+  readonly setLtEditorSection: (section: string) => void;
+  readonly [key: string]: unknown;
+}
+
+export type StudioBg3dDetailTab = "templates" | "models" | "view" | "lt";
+
+export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): string {
+  return [
+    h.open ? 1 : 0,
+    h.isCapturing ? 1 : 0,
+    h.isRestoringScene ? 1 : 0,
+    h.isUploadingModel ? 1 : 0,
+    h.isBatchRenderingShots ? 1 : 0,
+    h.applyingTemplateId ?? "",
+    h.deletingModelId ?? "",
+    h.insertBlocked ? 1 : 0,
+    h.canUndo ? 1 : 0,
+    h.canRedo ? 1 : 0,
+    h.physicsInteractionLocked ? 1 : 0,
+    h.immersiveSceneActive ? 1 : 0,
+    h.sharedStageUpdateBlockedReason ?? "",
+    h.primitives?.length ?? 0,
+    (h.primitives ?? []).map((node) => node.id).join(","),
+    h.customModels?.length ?? 0,
+    (h.customModels ?? []).map((node) => node.id).join(","),
+    h.sharedCharacterCaptureElementIds?.length ?? 0,
+    (h.sharedCharacters ?? []).map(actor => [actor.runtimeKey, h.sharedCharacterStatuses?.[actor.runtimeKey]].join(":")).join(","),
+    h.selectedIds?.size ?? 0,
+    [...(h.selectedIds ?? [])].sort().join(","),
+    h.modelLibrary?.length ?? 0,
+    h.genericModelClassifications?.size ?? 0,
+    h.transformMode ?? "",
+    h.lineArtPreview ? 1 : 0,
+    h.transparentInsert ? 1 : 0,
+    h.cameraFrameLocked ? 1 : 0,
+    h.compositionGuideMode ?? "none",
+    h.sceneBaseDocument?.background?.skyPresetId ?? "",
+    h.sceneBaseDocument?.background?.mode ?? "",
+    h.ltExportAspectRatio ?? "",
+    h.placementActive ? 1 : 0,
+    h.placementSession?.phase ?? "",
+    h.groundSelectionDisabledReason ?? "",
+    h.focusSelectionDisabledReason ?? "",
+    h.error ?? h.sixPassLtInsertUnavailableReason ?? "",
+    h.readinessState?.phase ?? "",
+    h.readinessState?.stage ?? "",
+    h.readinessState?.selectedEngine ?? "",
+  ].join("|");
+}

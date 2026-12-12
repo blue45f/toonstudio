@@ -1,22 +1,24 @@
 "use no memo";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Crosshair, FlipHorizontal2, Hand, RotateCcw, Upload, UserPlus } from "lucide-react";
 
+import { canArrangeStudioStageCharacters } from "./studio-stage-actor-spawner";
 import { StudioUnifiedStageCastArrangePanel } from "./StudioUnifiedStageCastArrangePanel";
 
+import { StudioStageFaceControls } from "./StudioStageFaceControls";
 import {
-  DEFAULT_ASYMMETRIC_EXPRESSION_STATE,
-  buildAsymmetricExpressionMorphWeights,
-  type StageAsymmetricExpressionState,
-} from "./studio-bg3d-camera-matrix";
+  applyStagePose,
+  mirrorStageBodyPose,
+  resolveStageFaceSupport,
+  resolveStageHandSupport,
+} from "./studio-stage-character-controls";
 import { STUDIO_STAGE_PROP_GRIP_PRESETS, buildStagePropGripJointOverrides } from "./studio-stage-continuity";
 import {
   HAND_QUICK_GRIP_PRESETS,
   applyMultiHandSyncToStageHost,
   type MultiHandGripPresetId,
-  type MultiHandSyncMode,
 } from "./studio-head-guide-and-hand-sync";
-import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import type { UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
 import { StudioSafeRouterLink } from "../studio-3d-ui/StudioSafeRouterLink";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -30,11 +32,10 @@ import {
 import {
   STUDIO_STAGE_ACTING_POSE_PRESETS,
   STUDIO_STAGE_BODY_PART_CONTROLS,
-  STUDIO_STAGE_EXPRESSION_PRESETS,
+  buildStagePoseJointOverrides,
   type StageHumanoidBoneSlot,
   type StageJointDescriptorLike,
   type StudioStageActingPosePreset,
-  type StudioStageExpressionPreset,
 } from "./studio-stage-pose-presets";
 import {
   type StageMorphTargetLike,
@@ -59,21 +60,20 @@ interface StudioUnifiedStageCastSectionProps {
   readonly onCharacterSubModeChange: (mode: "arrange" | "pose") => void;
   readonly heightDraftCm: number;
   readonly onApplyHeightCm: (cm: number) => void;
-  readonly activePosePresetId: string | null;
   readonly onApplyActingPose: (preset: StudioStageActingPosePreset) => void;
   readonly onResetPose: () => void;
   readonly selectedBoneSlot: StageHumanoidBoneSlot;
   readonly onSelectBoneSlot: (slot: StageHumanoidBoneSlot) => void;
   readonly onChangeJointAngle: (axis: 0 | 1 | 2, nextDeg: number) => void;
-  readonly activeExpressionId: string;
-  readonly onApplyExpression: (preset: StudioStageExpressionPreset) => void;
   readonly castTab: "vrm" | "mannequin";
   readonly onCastTabChange: (tab: "vrm" | "mannequin") => void;
   readonly onSpawnDuo: () => void;
   readonly onFaceEachOther: () => void;
   readonly onOpenFilePicker: () => void;
   readonly onSpawnCatalogEntry: (entry: StudioStageActorCatalogEntry) => void;
-  readonly onAttachMeshySocket?: (meshyPropId: string) => void;
+  readonly socketProps?: readonly UnifiedSceneGraphNode[];
+  readonly onAttachMeshySocket?: (propModelId: string) => void;
+  readonly onChooseProps?: () => void;
   readonly onNotice?: (message: string) => void;
 }
 
@@ -96,51 +96,40 @@ export function StudioUnifiedStageCastSection({
   onCharacterSubModeChange,
   heightDraftCm,
   onApplyHeightCm,
-  activePosePresetId,
   onApplyActingPose,
   onResetPose,
   selectedBoneSlot,
   onSelectBoneSlot,
   onChangeJointAngle,
-  activeExpressionId,
-  onApplyExpression,
   castTab,
   onCastTabChange,
   onSpawnDuo,
   onFaceEachOther,
   onOpenFilePicker,
   onSpawnCatalogEntry,
+  socketProps = [],
   onAttachMeshySocket,
+  onChooseProps,
   onNotice,
 }: StudioUnifiedStageCastSectionProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
-  const [handSyncMode, setHandSyncMode] = useState<MultiHandSyncMode>("mirrored");
-  const [handSyncSide, setHandSyncSide] = useState<"both" | "left" | "right">("both");
-  const [selectedSocketPropId, setSelectedSocketPropId] = useState<string>(
-    STUDIO_STAGE_MESHY_PROP_PACK[0]?.id ?? "meshy-prop-handheld-smartphone",
-  );
-  const [handPosePresetId, setHandPosePresetId] = useState<MultiHandGripPresetId>("open-hand");
-  const [asymExpression, setAsymExpression] = useState<StageAsymmetricExpressionState>(
-    DEFAULT_ASYMMETRIC_EXPRESSION_STATE,
-  );
-  const [asymLeftEyebrow, asymRightEyebrow, asymLeftEye, asymRightEye, asymMouth] = [
-    asymExpression.leftEyebrow,
-    asymExpression.rightEyebrow,
-    asymExpression.leftEye,
-    asymExpression.rightEye,
-    asymExpression.mouth,
-  ];
-  useEffect(() => {
-    void asymLeftEyebrow; void asymRightEyebrow; void asymLeftEye; void asymRightEye; void asymMouth;
-  }, [asymLeftEyebrow, asymRightEyebrow, asymLeftEye, asymRightEye, asymMouth]);
-
-  const applyAsymmetricExpressionPatch = (patch: Partial<StageAsymmetricExpressionState>) => {
-    const next = { ...asymExpression, ...patch };
-    setAsymExpression(next);
-    if (!selectedCustomModel || typeof h.updateCustomModelMorph !== "function") return;
-    const weights = buildAsymmetricExpressionMorphWeights(selectedModelMorphTargets, next);
-    h.updateCustomModelMorph(selectedCustomModel.id, () => ({ weights }));
-  };
+  const [handPreference, setHandPreference] = useState<"both" | "left" | "right">("both");
+  const hands = resolveStageHandSupport(selectedModelJoints);
+  const handSyncSide = hands[handPreference] ? handPreference : hands.left ? "left" : "right";
+  const canPose = !!h.updateCustomModelPose && humanoidSlotMap.size > 0;
+  const canPoseHands = !!h.updateCustomModelPose && (hands.left || hands.right);
+  const canExpress = !!h.updateCustomModelMorph && resolveStageFaceSupport(selectedModelMorphTargets).keys.size > 0;
+  const storedPose = selectedCustomModel?.pose;
+  const actingPresets = canPose ? STUDIO_STAGE_ACTING_POSE_PRESETS.flatMap(preset => {
+    const overrides = buildStagePoseJointOverrides(selectedModelJoints, preset);
+    const active = !!storedPose?.enabled && overrides.every(({ jointKey, rotation }) => {
+      const actual = storedPose.joints.find(item => item.jointKey === jointKey)?.rotationOffset;
+      return actual && actual.every((value, axis) => Math.abs(value - (rotation[axis] ?? 0)) < 1e-5);
+    });
+    return overrides.length ? [{ preset, active }] : [];
+  }) : [];
+  const unchanged = () => onNotice?.(bt("포즈가 바뀌지 않았어요. 현재 값과 잠금을 확인해 주세요.",
+    "Pose unchanged. Check its current value and lock."));
 
   const updateSelectedModelAxis = (
     field: "position" | "rotation" | "scale",
@@ -191,26 +180,16 @@ export function StudioUnifiedStageCastSection({
   };
 
   const handleMirrorSelectedPose = () => {
-    if (!selectedCustomModel || typeof h.updateCustomModelPose !== "function") return;
-    const swapKey = (key: string) =>
-      key.includes("_L_") ? key.replace("_L_", "_R_")
-      : key.includes("_R_") ? key.replace("_R_", "_L_")
-      : key.includes("Left") ? key.replace("Left", "Right")
-      : key.includes("Right") ? key.replace("Right", "Left")
-      : key;
-    h.updateCustomModelPose(selectedCustomModel.id, (current) => ({
-      ...current,
-      joints: (current?.joints ?? []).map((j) => ({
-        ...j,
-        jointKey: swapKey(j.jointKey),
-        rotation: j.rotation ? [j.rotation[0], -j.rotation[1], -j.rotation[2], j.rotation[3]] as const : undefined,
-      })),
-    }));
-    onNotice?.(bt("선택 인물 포즈를 좌우 대칭 반전했어요.", "Mirrored character pose L↔R."));
+    const pose = selectedCustomModel?.pose;
+    if (busy || !selectedCustomModel || !pose?.joints.length) return;
+    const joints = mirrorStageBodyPose(selectedModelJoints, pose.joints);
+    if (!applyStagePose(h, selectedCustomModel.id, () => ({ joints }))) return unchanged();
+    onNotice?.(bt("선택한 인물의 몸 포즈를 좌우로 반전했어요.", "Mirrored this character’s body pose."));
   };
 
   const handleSyncMultiHand = (presetId: MultiHandGripPresetId) => {
-    const synced = applyMultiHandSyncToStageHost(h, presetId, handSyncSide, handSyncMode);
+    if (busy || !canPoseHands) return;
+    const synced = applyMultiHandSyncToStageHost(h, presetId, handSyncSide);
     onNotice?.(bt(synced.summaryKo, synced.summaryEn));
   };
 
@@ -239,10 +218,10 @@ export function StudioUnifiedStageCastSection({
           </button>
           <button
             type="button"
-            disabled={busy || totalCastCount < 2}
+            disabled={busy || !canArrangeStudioStageCharacters(h)}
             title={
-              totalCastCount < 2
-                ? bt("공간에 캐릭터가 2명 이상 있을 때 마주 보게 정렬할 수 있어요.", "Add at least 2 characters to align face-to-face.")
+              !canArrangeStudioStageCharacters(h)
+                ? bt("잠금이 풀린 인물 두 명이 필요해요.", "Add two unlocked characters to align face-to-face.")
                 : bt("최근 두 캐릭터를 1.3m 대화 거리로 마주 보게 정렬", "Align two characters face-to-face")
             }
             data-testid="unified-stage-face-each-other-btn"
@@ -268,7 +247,7 @@ export function StudioUnifiedStageCastSection({
                     h.setSelectedIds?.(new Set([actor.id]));
                   }}
                   className={cn(
-                    "inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
                     active
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -290,14 +269,14 @@ export function StudioUnifiedStageCastSection({
                     h.setSelectedSharedCharacterElementId?.(sc.elementId);
                   }}
                   className={cn(
-                    "inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
                     active
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                   )}
                 >
                   <span>{sc.label}</span>
-                  <span className="text-xs text-fg-3">{bt("컷 연결", "Linked")}</span>
+                  <span className="text-xs text-fg-3">{sc.locked ? bt("잠김", "Locked") : bt("컷 연결", "Linked")}</span>
                 </button>
               );
             })}
@@ -333,15 +312,15 @@ export function StudioUnifiedStageCastSection({
                 type="button"
                 aria-pressed={characterSubMode === "pose"}
                 onClick={() => onCharacterSubModeChange("pose")}
-                className="min-h-8 rounded-md px-2.5 text-xs font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
+                className="min-h-11 rounded-md px-2.5 text-xs font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
               >
-                {bt("포즈·표정", "Pose & Face")}
+                {canExpress ? bt("포즈·표정", "Pose & Face") : bt("포즈", "Pose")}
               </button>
               <button
                 type="button"
                 aria-pressed={characterSubMode === "arrange"}
                 onClick={() => onCharacterSubModeChange("arrange")}
-                className="min-h-8 rounded-md px-2.5 text-xs font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
+                className="min-h-11 rounded-md px-2.5 text-xs font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
               >
                 {bt("신장·배치", "Height & Place")}
               </button>
@@ -363,9 +342,9 @@ export function StudioUnifiedStageCastSection({
               }}
               onSeparateOverlaps={handleSeparateStageOverlaps}
             />
-          ) : selectedModelJoints.length > 0 ? (
-            <div className="space-y-3.5">
-              <div>
+          ) : canPose || canPoseHands || canExpress ? (
+            <fieldset disabled={busy} className="min-w-0 space-y-3.5">
+              {actingPresets.length ? <div>
                 <div className="mb-1.5 flex items-center justify-between">
                   <span className="text-xs font-semibold text-fg-2">
                     {bt("원클릭 웹툰 연기 포즈", "1-Click Acting Poses")}
@@ -373,6 +352,7 @@ export function StudioUnifiedStageCastSection({
                   <button
                     type="button"
                     data-testid="unified-cast-mirror-pose-btn"
+                    disabled={!selectedCustomModel.pose?.joints.length}
                     onClick={handleMirrorSelectedPose}
                     className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg"
                   >
@@ -382,23 +362,23 @@ export function StudioUnifiedStageCastSection({
                   <button
                     type="button"
                     onClick={onResetPose}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg"
                   >
                     <RotateCcw size={11} aria-hidden />
                     {bt("포즈 초기화", "Reset")}
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {STUDIO_STAGE_ACTING_POSE_PRESETS.map((preset) => (
+                  {actingPresets.map(({ preset, active }) => (
                     <button
                       key={preset.id}
                       type="button"
-                      aria-pressed={activePosePresetId === preset.id}
+                      aria-pressed={active}
                       data-testid={`unified-pose-preset-${preset.id}`}
                       onClick={() => onApplyActingPose(preset)}
                       className={cn(
-                        "min-h-10 rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors [word-break:keep-all]",
-                        activePosePresetId === preset.id
+                        "min-h-11 rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors [word-break:keep-all]",
+                        active
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-2 hover:border-accent/50 hover:bg-raised hover:text-fg",
                       )}
@@ -407,41 +387,46 @@ export function StudioUnifiedStageCastSection({
                     </button>
                   ))}
                 </div>
-              </div>
+              </div> : null}
 
-              {h.updateCustomModelPose ? (
-                <div className="space-y-1.5 border-t border-line pt-2.5" data-testid="unified-independent-hand-pose-panel">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-fg-2 [word-break:keep-all]">
-                      {bt("손 포즈 (전신 포즈와 독립)", "Hand Pose (Independent)")}
-                    </span>
-                    <span className="text-xs text-fg-3">{bt("손가락만 적용", "Hands only")}</span>
-                  </div>
-                  <div role="group" className="flex flex-wrap gap-1.5" aria-label={bt("손 포즈 프리셋", "Hand pose presets")}>
-                    {HAND_QUICK_GRIP_PRESETS.map((grip) => {
-                      const active = handPosePresetId === grip.id;
-                      return (
+              {canPoseHands ? (
+                <div className="space-y-2 border-t border-line pt-3" data-testid="unified-independent-hand-pose-panel">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <h4 className="text-xs font-semibold text-fg-2">{bt("손가락 포즈", "Finger poses")}</h4>
+                    <div className="flex gap-1" role="group" aria-label={bt("조절할 손", "Choose a hand")}>
+                      {(["both", "left", "right"] as const).filter(side => hands[side]).map(side => (
                         <button
-                          key={grip.id}
+                          key={side}
                           type="button"
-                          disabled={busy}
-                          aria-pressed={active}
-                          data-testid={`unified-hand-pose-chip-${grip.id}`}
-                          onClick={() => {
-                            setHandPosePresetId(grip.id);
-                            handleSyncMultiHand(grip.id);
-                          }}
-                          className={cn(
-                            "min-h-9 rounded-md border px-2 text-xs font-semibold transition-colors [word-break:keep-all]",
-                            active
-                              ? "border-accent bg-accent-soft text-accent"
-                              : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-                          )}
+                          aria-pressed={handSyncSide === side}
+                          onClick={() => setHandPreference(side)}
+                          className="min-h-11 min-w-11 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
                         >
-                          {bt(grip.labelKo, grip.labelEn)}
+                          {side === "both" ? bt("양손", "Both") : side === "left" ? bt("왼손", "Left") : bt("오른손", "Right")}
                         </button>
-                      );
-                    })}
+                      ))}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {HAND_QUICK_GRIP_PRESETS.map(grip => (
+                      <button
+                        key={grip.id}
+                        type="button"
+                        data-testid={`unified-hand-pose-chip-${grip.id}`}
+                        onClick={() => handleSyncMultiHand(grip.id)}
+                        className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg [word-break:keep-all]"
+                      >
+                        {bt(grip.labelKo, grip.labelEn)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {canPose ? (
+                <div className="space-y-2 border-t border-line pt-3">
+                  <h4 className="text-xs font-semibold text-fg-2">{bt("팔과 손목 동작", "Arm and wrist poses")}</h4>
+                  <div className="flex flex-wrap gap-1.5">
                     {STUDIO_STAGE_PROP_GRIP_PRESETS.map((preset) => {
                       const joints = buildStagePropGripJointOverrides(selectedModelJoints, preset);
                       const keys = new Set(joints.map((joint) => joint.jointKey));
@@ -450,13 +435,12 @@ export function StudioUnifiedStageCastSection({
                           key={preset.id}
                           type="button"
                           disabled={busy || joints.length === 0}
-                          className="min-h-9 rounded-md border border-line bg-card px-2 text-xs text-fg-2 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
+                          className="min-h-11 rounded-md border border-line bg-card px-2 text-xs text-fg-2 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
                           onClick={() => {
                             if (joints.length === 0) return;
-                            h.updateCustomModelPose?.(selectedCustomModel.id, (current) => ({
-                              ...current,
-                              joints: [...(current?.joints ?? []).filter((joint) => !keys.has(joint.jointKey)), ...joints],
-                            }));
+                            if (!applyStagePose(h, selectedCustomModel.id, (current) => ({
+                              joints: [...current.joints.filter((joint) => !keys.has(joint.jointKey)), ...joints],
+                            }))) unchanged();
                           }}
                         >
                           {bt(preset.labelKo, preset.labelEn)}
@@ -467,7 +451,7 @@ export function StudioUnifiedStageCastSection({
                 </div>
               ) : null}
 
-              <div className="border-t border-line pt-3">
+              {canPose ? <div className="border-t border-line pt-3">
                 <span className="mb-1.5 block text-xs font-semibold text-fg-2">
                   {bt("부위별 관절 미세 조절", "Fine-Tune Body Part")}
                 </span>
@@ -479,7 +463,7 @@ export function StudioUnifiedStageCastSection({
                       aria-pressed={selectedBoneSlot === part.slot}
                       onClick={() => onSelectBoneSlot(part.slot)}
                       className={cn(
-                        "min-h-8 rounded-md border px-2 text-xs font-medium transition-colors [word-break:keep-all]",
+                        "min-h-11 rounded-md border px-2 text-xs font-medium transition-colors [word-break:keep-all]",
                         selectedBoneSlot === part.slot
                           ? "border-accent bg-accent-soft text-accent font-semibold"
                           : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -515,152 +499,64 @@ export function StudioUnifiedStageCastSection({
                             onChange={(event) =>
                               onChangeJointAngle(slider.axis, Number(event.currentTarget.value))
                             }
-                            className="w-full accent-accent"
+                            className="min-h-11 w-full accent-accent"
                           />
                         </div>
                       );
                     })}
                   </div>
                 ) : null}
-              </div>
+              </div> : null}
 
-              {selectedModelMorphTargets.length > 0 ? (
-                <div className="space-y-2 border-t border-line pt-3">
-                  <span className="block text-xs font-semibold text-fg-2">
-                    {bt("얼굴 감정 표정 · 좌우 비대칭 파츠", "Facial Expressions & Asymmetric Parts")}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {STUDIO_STAGE_EXPRESSION_PRESETS.map((exp) => (
-                      <button
-                        key={exp.id}
-                        type="button"
-                        aria-pressed={activeExpressionId === exp.id}
-                        onClick={() => onApplyExpression(exp)}
-                        className={cn(
-                          "min-h-9 rounded-lg border px-2.5 text-xs font-semibold transition-colors [word-break:keep-all]",
-                          activeExpressionId === exp.id
-                            ? "border-accent bg-accent-soft text-accent"
-                            : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-                        )}
-                      >
-                        {bt(exp.labelKo, exp.labelEn)}
-                      </button>
-                    ))}
-                  </div>
-                  <details data-testid="unified-asymmetric-expression-details" className="rounded-lg border border-line bg-card">
-                    <summary className="min-h-11 cursor-pointer px-2.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
-                      {bt("눈썹·눈(좌/우)·입 개별 조절", "Asymmetric Eyebrow · Eye · Mouth")}
-                    </summary>
-                    <div className="space-y-2 border-t border-line p-2.5">
-                      {([
-                        { field: "leftEyebrow" as const, ko: "왼쪽 눈썹", en: "Left Eyebrow", min: -1 },
-                        { field: "rightEyebrow" as const, ko: "오른쪽 눈썹", en: "Right Eyebrow", min: -1 },
-                        { field: "leftEye" as const, ko: "왼쪽 눈 감기", en: "Left Eye", min: 0 },
-                        { field: "rightEye" as const, ko: "오른쪽 눈 감기", en: "Right Eye", min: 0 },
-                        { field: "mouth" as const, ko: "입 표정", en: "Mouth", min: 0 },
-                      ]).map((ctrl) => {
-                        const inputId = `${controlIdPrefix}-expr-${ctrl.field}`;
-                        return (
-                          <div key={ctrl.field} className="block text-xs text-fg-2">
-                            <label htmlFor={inputId} className="flex justify-between">
-                              <span>{bt(ctrl.ko, ctrl.en)}</span>
-                              <span className="font-semibold tabular-nums">{Math.round(asymExpression[ctrl.field] * 100)}%</span>
-                            </label>
-                            <input
-                              id={inputId}
-                              type="range"
-                              min={ctrl.min}
-                              max={1}
-                              step={0.05}
-                              data-testid={`unified-expr-slider-${ctrl.field}`}
-                              value={asymExpression[ctrl.field]}
-                              onChange={(event) =>
-                                applyAsymmetricExpressionPatch({ [ctrl.field]: Number(event.currentTarget.value) })
-                              }
-                              className="w-full accent-accent"
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </details>
-                </div>
-              ) : null}
+              {canExpress ? <StudioStageFaceControls
+                h={h} busy={busy} targets={selectedModelMorphTargets} onNotice={onNotice}
+              /> : null}
 
               <details data-testid="unified-multi-hand-sync-details" className="rounded-lg border border-line bg-card">
                 <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-2.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
                   <span className="inline-flex items-center gap-1.5">
                     <Hand size={13} className="text-accent" aria-hidden />
-                    {bt("다중 3D 손 동시 동기화 · Meshy 소켓 부착", "Multi-Hand Sync & Meshy Socket")}
+                    {bt("인물에 소품 맞추기", "Attach props")}
                   </span>
                 </summary>
-                <div className="space-y-2.5 border-t border-line p-2.5">
-                  <div className="flex flex-wrap items-center gap-1">
-                    {(["mirrored", "parallel"] as const).map((mode) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        aria-pressed={handSyncMode === mode}
-                        onClick={() => setHandSyncMode(mode)}
-                        className={cn("min-h-11 rounded-md border px-2 text-xs font-semibold", handSyncMode === mode ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}
-                      >
-                        {mode === "mirrored" ? bt("좌우 대칭 동기화", "Mirror Sync") : bt("동일 포즈 동시 적용", "Parallel Sync")}
-                      </button>
-                    ))}
-                    {(["both", "left", "right"] as const).map((side) => (
-                      <button
-                        key={side}
-                        type="button"
-                        aria-pressed={handSyncSide === side}
-                        onClick={() => setHandSyncSide(side)}
-                        className={cn("min-h-11 rounded-md border px-2 text-xs font-medium", handSyncSide === side ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}
-                      >
-                        {side === "both" ? bt("양손", "Both") : side === "left" ? bt("왼손", "L") : bt("오른손", "R")}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {HAND_QUICK_GRIP_PRESETS.map((grip) => (
-                      <button
-                        key={grip.id}
-                        type="button"
-                        disabled={busy}
-                        data-testid={`unified-hand-grip-${grip.id}`}
-                        onClick={() => handleSyncMultiHand(grip.id)}
-                        className="min-h-11 rounded-lg border border-line bg-panel px-2 text-left text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-fg [word-break:keep-all]"
-                      >
-                        {bt(grip.labelKo, grip.labelEn)}
-                      </button>
-                    ))}
-                  </div>
+                <div className="px-2.5 pb-2.5">
                   {onAttachMeshySocket ? (
-                    <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2">
-                      <select
-                        aria-label={bt("연동할 Meshy 소품 선택", "Select Meshy prop socket")}
-                        value={selectedSocketPropId}
-                        onChange={(e) => setSelectedSocketPropId(e.currentTarget.value)}
-                        className="min-h-11 flex-1 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
-                      >
-                        {STUDIO_STAGE_MESHY_PROP_PACK.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.labelKo} ({item.socketBinding?.slot ?? "rightHand"})
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        data-testid="unified-bind-meshy-socket-btn"
-                        onClick={() => onAttachMeshySocket(selectedSocketPropId)}
-                        className="min-h-11 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent [word-break:keep-all]"
-                      >
-                        {bt("소켓 부착", "Attach Socket")}
-                      </button>
+                    <div className="space-y-2 border-t border-line pt-2">
+                      <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                        {socketProps.length
+                          ? bt("이 인물에 맞춰 놓을 소품을 고르세요. 위치는 저장되고 연결은 지금 편집하는 동안 유지돼요.",
+                            "Choose a prop to place by this character. Its position is saved. The link lasts for this editing session.")
+                          : bt("배경에서 휴대폰이나 가방을 추가하면 여기에 표시돼요.", "Add a phone or bag in the scene to see it here.")}
+                      </p>
+                      {socketProps.map(prop => {
+                        const linked = prop.socketBinding?.actorId === selectedCustomModel.id;
+                        return (
+                          <button
+                            key={prop.id}
+                            type="button"
+                            disabled={busy}
+                            data-testid="unified-bind-meshy-socket-btn"
+                            onClick={() => onAttachMeshySocket(prop.id)}
+                            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-left text-xs font-semibold text-fg hover:border-accent disabled:opacity-50"
+                          >
+                            <span className="min-w-0 [overflow-wrap:anywhere]">{prop.label}</span>
+                            <span className="shrink-0 text-accent">
+                              {linked ? bt("다시 맞추기", "Realign") : bt("위치 맞추기", "Align")}
+                            </span>
+                          </button>
+                        );
+                      })}
+                      {onChooseProps && (
+                        <button type="button" disabled={busy} onClick={onChooseProps}
+                          className="min-h-11 w-full rounded-lg border border-line px-2.5 text-xs font-semibold text-fg hover:bg-raised">
+                          {bt("배경에서 소품 고르기", "Choose props in Scene")}
+                        </button>
+                      )}
                     </div>
                   ) : null}
                 </div>
               </details>
-            </div>
+            </fieldset>
           ) : (
             <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
               {bt(
@@ -681,7 +577,7 @@ export function StudioUnifiedStageCastSection({
             type="button"
             disabled={busy}
             onClick={onOpenFilePicker}
-            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg"
           >
             <Upload size={11} aria-hidden />
             .VRM/.GLB
@@ -693,7 +589,7 @@ export function StudioUnifiedStageCastSection({
             type="button"
             aria-pressed={castTab === "vrm"}
             onClick={() => onCastTabChange("vrm")}
-            className="min-h-9 rounded-md px-2 text-xs font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent [word-break:keep-all]"
+            className="min-h-11 rounded-md px-2 text-xs font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent [word-break:keep-all]"
           >
             {bt("전신 관절 캐릭터 (VRM)", "Rigged VRM Cast")}
           </button>
@@ -701,7 +597,7 @@ export function StudioUnifiedStageCastSection({
             type="button"
             aria-pressed={castTab === "mannequin"}
             onClick={() => onCastTabChange("mannequin")}
-            className="min-h-9 rounded-md px-2 text-xs font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent [word-break:keep-all]"
+            className="min-h-11 rounded-md px-2 text-xs font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent [word-break:keep-all]"
           >
             {bt("빠른 데생 포즈 인형", "Pose Mannequins")}
           </button>

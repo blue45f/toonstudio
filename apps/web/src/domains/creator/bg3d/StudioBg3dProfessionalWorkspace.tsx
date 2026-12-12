@@ -25,7 +25,6 @@ import {
   computeGroundSnapTransform,
   resolveBg3dStagingShortcut,
   type GroundSnapResult,
-  type TemplateTransferResult,
 } from "./studio-bg3d-ground-snap-and-template-transfer";
 import {
   buildBakedManuscriptCutLayer,
@@ -58,15 +57,13 @@ import {
   writeStudioBg3dProfessionalWorkspaceLayout,
   type StudioBg3dWorkspacePanel,
 } from "./studio-bg3d-professional-workspace-layout";
-import {
-  StudioBg3dAssetShelf,
-  type AssetShelfEntry,
-  type Bg3dShelfStageId,
-} from "./StudioBg3dAssetShelf";
+import { StudioBg3dAssetShelf, type AssetShelfEntry, type Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import {
   StudioBg3dHeroCutawaySection,
   type StudioBg3dWallCutawayChangeEvent,
 } from "./StudioBg3dHeroCutawaySection";
+import type { StageTemplateSupport, StageTemplateTransfer } from "./studio-stage-template-pose";
+import { useStudioBg3dShelfPlacement } from "./useStudioBg3dShelfPlacement";
 import type { HeroBg3dDeliveryResolution } from "./studio-bg3d-hero-tier-selector";
 import {
   DEFAULT_BG3D_WALL_CUTAWAY_CONFIG,
@@ -86,6 +83,7 @@ interface StudioBg3dProfessionalWorkspaceProps {
   readonly viewport: ReactNode;
   readonly cutHost?: unknown;
   readonly inspector: ReactNode;
+  readonly initialInspectorRequested?: boolean;
   readonly scopeKey?: string | null;
   readonly defaultLiveInkMode?: LiveInkPreviewMode;
   readonly captureSnapshot?: Scene3DCaptureSnapshot | null;
@@ -111,10 +109,11 @@ interface StudioBg3dProfessionalWorkspaceProps {
   readonly onBakeToManuscriptCut?: (layer: BakedManuscriptCutLayer) => void;
   readonly activeStage?: Bg3dShelfStageId;
   readonly onActiveStageChange?: (stage: Bg3dShelfStageId) => void;
-  readonly onInsertShelfAsset?: (entry: AssetShelfEntry) => void;
+  readonly onInsertShelfAsset?: (entry: AssetShelfEntry) => boolean | Promise<boolean>;
   readonly onGroundSnap?: (result: GroundSnapResult) => void;
   readonly onSelectReverseShot?: (shot: Axis180ShotSpec) => void;
-  readonly onTransferTemplatePose?: (result: TemplateTransferResult) => void;
+  readonly onTransferTemplatePose?: StageTemplateTransfer;
+  readonly supportsTemplatePose?: StageTemplateSupport;
 }
 
 interface ResizeGesture {
@@ -147,6 +146,7 @@ export function StudioBg3dProfessionalWorkspace({
   viewport,
   cutHost,
   inspector,
+  initialInspectorRequested = false,
   scopeKey = null,
   defaultLiveInkMode = "shaded-3d",
   captureSnapshot = null,
@@ -174,12 +174,22 @@ export function StudioBg3dProfessionalWorkspace({
   onGroundSnap,
   onSelectReverseShot,
   onTransferTemplatePose,
+  supportsTemplatePose,
 }: StudioBg3dProfessionalWorkspaceProps) {
   useBilingualI18nRevision();
   const compactCutPanel = useMediaQuery("(max-width: 1279px), (max-height: 800px)");
   const canonicalStorageKey = studioBg3dProfessionalWorkspaceStorageKey(scopeKey);
-  const [layout, setLayout] = useState(() =>
-    readStudioBg3dProfessionalWorkspaceLayout(browserStorage(), scopeKey));
+  const [initialLayout] = useState(() => {
+    const saved = readStudioBg3dProfessionalWorkspaceLayout(browserStorage(), scopeKey);
+    return initialInspectorRequested && !saved.inspectorVisible
+      ? setStudioBg3dWorkspacePanelVisible(saved, "inspector", true) : saved;
+  });
+  const [layout, setLayout] = useState(initialLayout);
+  const inspectorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!initialInspectorRequested) return;
+    inspectorRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+  }, [initialInspectorRequested]);
   const [assetShelfOpen, setAssetShelfOpen] = useState(false);
   const [proStagingOpen, setProStagingOpen] = useState(false);
   const [axis180Locked, setAxis180Locked] = useState(true);
@@ -195,10 +205,10 @@ export function StudioBg3dProfessionalWorkspace({
     },
     [onActiveStageChange],
   );
-  const [placedShelfAssetIds, setPlacedShelfAssetIds] = useState<readonly string[]>([]);
   const [liveInkMode, setLiveInkMode] = useState<LiveInkPreviewMode>(defaultLiveInkMode);
   const [splitWipeRatio, setSplitWipeRatio] = useState<number>(0.5);
   const [bakeStatusMessage, setBakeStatusMessage] = useState<string | null>(null);
+  const shelf = useStudioBg3dShelfPlacement(canonicalStorageKey, onInsertShelfAsset, setBakeStatusMessage);
   const [localAtmosphereId, setLocalAtmosphereId] = useState<StudioBg3dWebtoonAtmospherePresetId | null>(null);
   const [localWallCutawayConfig, setLocalWallCutawayConfig] = useState<Bg3dWallCutawayConfig>(
     DEFAULT_BG3D_WALL_CUTAWAY_CONFIG,
@@ -286,7 +296,7 @@ export function StudioBg3dProfessionalWorkspace({
     } else if (stage === "pose") {
       setLayout(applyStudioBg3dWorkspacePreset("character"));
     } else if (stage === "shot") {
-      setLayout(applyStudioBg3dWorkspacePreset("focus"));
+      setLayout(current => current.inspectorVisible ? current : setStudioBg3dWorkspacePanelVisible(current, "inspector", true));
     } else {
       setLayout(applyStudioBg3dWorkspacePreset("output"));
       setLiveInkMode("split-wipe");
@@ -354,15 +364,6 @@ export function StudioBg3dProfessionalWorkspace({
     );
   };
 
-  const handleInsertShelfAsset = (entry: AssetShelfEntry) => {
-    setPlacedShelfAssetIds((prev) => (prev.includes(entry.id) ? prev : [...prev, entry.id]));
-    onInsertShelfAsset?.(entry);
-    const title = bi(entry.titleKo, entry.titleEn);
-    setBakeStatusMessage(
-      bi(`“${title}” 항목을 현재 3D 장면에 배치했어요.`, `Placed "${title}" into the active 3D scene.`),
-    );
-  };
-
   const triggerBakeFlash = () => {
     setBakeFlashActive(true);
     if (bakeFlashTimerRef.current !== null) clearTimeout(bakeFlashTimerRef.current);
@@ -406,15 +407,15 @@ export function StudioBg3dProfessionalWorkspace({
   };
 
   useEffect(() => {
-    if (hydratedStorageKeyRef.current === canonicalStorageKey) return;
-    hydratedStorageKeyRef.current = canonicalStorageKey;
-    setLayout(readStudioBg3dProfessionalWorkspaceLayout(browserStorage(), scopeKey));
-  }, [canonicalStorageKey, scopeKey]);
-
-  useEffect(() => {
-    if (hydratedStorageKeyRef.current !== canonicalStorageKey) return;
+    if (hydratedStorageKeyRef.current !== canonicalStorageKey) {
+      hydratedStorageKeyRef.current = canonicalStorageKey;
+      setBakeStatusMessage(null);
+      setLayout(readStudioBg3dProfessionalWorkspaceLayout(browserStorage(), scopeKey));
+      return;
+    }
+    if (initialInspectorRequested && layout === initialLayout) return;
     writeStudioBg3dProfessionalWorkspaceLayout(browserStorage(), layout, scopeKey);
-  }, [canonicalStorageKey, layout, scopeKey]);
+  }, [canonicalStorageKey, initialInspectorRequested, initialLayout, layout, scopeKey]);
 
   const beginResize = (
     panel: StudioBg3dWorkspacePanel,
@@ -535,7 +536,7 @@ export function StudioBg3dProfessionalWorkspace({
 
   return (
     <div data-bg3d-professional-workspace="true" className="flex min-h-0 min-w-0 flex-1 flex-col">
-      {cutHost != null && <StudioScene3dBg3dCutPanel host={cutHost} preferredExpanded={!compactCutPanel} />}
+      {cutHost != null && <StudioScene3dBg3dCutPanel host={cutHost} preferredExpanded={!compactCutPanel} onEditStage={() => handleSelectShelfStage("pose")} />}
       <div
         data-bg3d-stage-header="true"
         className="flex min-h-11 shrink-0 flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-line bg-panel px-2.5 py-1 [scrollbar-width:thin]"
@@ -578,7 +579,7 @@ export function StudioBg3dProfessionalWorkspace({
             {isLiveCapturing ? bi("실캡처 중…", "Capturing…") : bi("원고 컷에 굽기", "Bake to manuscript cut")}
           </button>
         ) : null}
-        {bakeStatusMessage ? (
+        {bakeStatusMessage && (!assetShelfOpen || shelf.placementNotice !== bakeStatusMessage) ? (
           <span role="status" data-testid="studio-bg3d-bake-status" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2">{bakeStatusMessage}</span>
         ) : null}
       </div>
@@ -647,6 +648,7 @@ export function StudioBg3dProfessionalWorkspace({
             onSelectShotSpec={onSelectReverseShot}
             onGroundSnap={onGroundSnap}
             onTransferPose={onTransferTemplatePose}
+            supportsTemplatePose={supportsTemplatePose}
             activeAtmosphereId={activeAtmosphereId} targetDocumentId={targetDocumentId} targetCutIndex={targetCutIndex} onBakeToManuscriptCut={onBakeToManuscriptCut}
             onStatusMessage={setBakeStatusMessage}
             onClose={() => setProStagingOpen(false)}
@@ -748,6 +750,7 @@ export function StudioBg3dProfessionalWorkspace({
         </div>
         {layout.inspectorVisible ? renderSeparator("inspector") : null}
         <div
+          ref={inspectorRef}
           data-bg3d-professional-inspector="true"
           className={`${layout.inspectorVisible ? "flex" : "hidden"} min-h-0 flex-col overflow-y-auto overscroll-contain xl:shrink-0 xl:overflow-hidden xl:w-[var(--studio-bg3d-inspector-width)]`}
           style={{ order: "var(--studio-bg3d-inspector-order)" }}
@@ -784,8 +787,7 @@ export function StudioBg3dProfessionalWorkspace({
         <StudioBg3dAssetShelf
           activeStage={activeStage}
           onSelectStage={handleSelectShelfStage}
-          placedAssetIds={placedShelfAssetIds}
-          onInsertAsset={handleInsertShelfAsset}
+          {...shelf}
           onBakeToManuscriptCut={() => void handleBakeToManuscriptCut()}
           onClose={() => setAssetShelfOpen(false)}
         />

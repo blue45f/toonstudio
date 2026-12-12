@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
-import { writeCharacterShaperDockHandoff } from "./studio-bg3d-character-handoff";
+import {
+  buildCharacterShaperHandoffPayload,
+  createCharacterShaperUnifiedState,
+} from "../character-shaper-unified/character-shaper-unified-engine";
 
 vi.mock("./StudioBg3dEditorSidebar", () => ({
   StudioBg3dEditorSidebar: () => <div data-testid="mock-pro-full-sidebar">전체 전문가 탭</div>,
@@ -66,6 +70,32 @@ function createMockHost(overrides: Record<string, unknown> = {}) {
 }
 
 describe("StudioUnifiedStageInspector", () => {
+  it("손에 맞출 소품은 현재 장면의 개체별로 표시하고 선택한 복제본만 옮긴다", () => {
+    const h = createMockHost();
+    const actor = h.customModels[0]!;
+    const bag = { ...actor, id: "bag-a", modelId: "meshy-prop-school-backpack", name: "교복 가방 1" };
+    const copy = { ...bag, id: "bag-b", name: "교복 가방 2" };
+    const onSelectStage = vi.fn();
+    const pose = () => <StudioUnifiedStageInspector h={h} activeStage="pose" onSelectStage={onSelectStage} />;
+    const { rerender } = render(pose());
+    fireEvent.click(screen.getByTestId("unified-multi-hand-sync-details").querySelector("summary")!);
+    expect(screen.queryByTestId("unified-bind-meshy-socket-btn")).toBeNull();
+    h.customModels = [actor, bag, copy];
+    rerender(pose());
+    const buttons = screen.getAllByTestId("unified-bind-meshy-socket-btn");
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]!);
+    expect(h.updateCustomModelTransform).toHaveBeenCalledTimes(4);
+    for (const args of h.updateCustomModelTransform.mock.calls) expect(args[0]).toBe("bag-b");
+    expect(buttons[1]!.textContent).toContain("다시 맞추기");
+    h.customModels = [actor, bag];
+    rerender(pose());
+    expect(screen.getByTestId("unified-bind-meshy-socket-btn").textContent).toContain("교복 가방 1");
+    expect(screen.queryByText("다시 맞추기")).toBeNull();
+    fireEvent.click(screen.getByText("배경에서 소품 고르기"));
+    expect(onSelectStage).toHaveBeenCalledWith("build");
+  });
+
   it("renders 4 clear stage steps and places room templates directly in Stage 1 (build)", () => {
     const h = createMockHost();
     const onSelectStage = vi.fn();
@@ -125,27 +155,24 @@ describe("StudioUnifiedStageInspector", () => {
     expect(screen.getByTestId("studio-unified-stage-inspector")).toBeTruthy();
   });
 
-  it("uses canonical Korean 4-stage & action labels, renders Stage 2 handoff with height scaling, and links character/poser", async () => {
-    sessionStorage.clear();
-    writeCharacterShaperDockHandoff({
-      modelName: "유나",
-      bodyBaseId: "shonen-6",
-      headRatio: 6,
-      metricHeightMeters: 1.67,
-    });
-    const h = createMockHost({
-      importMarketplaceModelFiles: vi.fn().mockResolvedValue(true),
+  it("빠른 설정표는 체형만 안내하며 기존 모델·배율·선화·조명을 그대로 둔다", () => {
+    const characterHandoff = buildCharacterShaperHandoffPayload(
+      { ...createCharacterShaperUnifiedState("seoul-academy"), characterName: "유나" },
+      "studio-bg3d-stage",
+    );
+    const mutations = {
+      importMarketplaceModelFiles: vi.fn(),
+      addPrimitive: vi.fn(),
       applyWebtoonAtmospherePreset: vi.fn(),
       setLineArtPreview: vi.fn(),
       updateCustomModelTransform: vi.fn(),
       groundSelectedEntity: vi.fn(),
-    });
+    };
+    const h = createMockHost(mutations);
     render(
-      <StudioUnifiedStageInspector
-        h={h}
-        activeStage="pose"
-        onSelectStage={vi.fn()}
-      />,
+      <MemoryRouter initialEntries={[{ pathname: "/studio/bg3d", state: { characterHandoff } }]}>
+        <StudioUnifiedStageInspector h={h} activeStage="pose" onSelectStage={vi.fn()} />
+      </MemoryRouter>,
     );
 
     expect(screen.getByTestId("unified-inspector-stage-build").textContent).toContain("공간 조립");
@@ -156,17 +183,15 @@ describe("StudioUnifiedStageInspector", () => {
     expect(screen.getByTestId("unified-stage-link-character").getAttribute("href")).toBe("/studio/character");
     expect(screen.getByTestId("unified-stage-link-poser").getAttribute("href")).toBe("/studio/poser");
 
-    expect(screen.getByText(/셰이퍼 캐릭터 도착:/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "3D 배경 바닥 배치 · 조명 맞춤" }));
-    await vi.waitFor(() => {
-      expect(h.updateCustomModelTransform).toHaveBeenCalledWith(
-        "char-1",
-        "scale",
-        0,
-        Number((1.67 / 1.7).toFixed(3)),
-      );
-    });
-    sessionStorage.clear();
+    const notice = screen.getByRole("region", { name: "3D 캐릭터 체형 초안" });
+    expect(notice.textContent).toContain("유나");
+    expect(notice.textContent).toContain(`${Math.round(characterHandoff.metricHeightMeters * 100)} cm`);
+    expect(notice.textContent).toContain(`${characterHandoff.proportions.headRatio.toFixed(1)}등신`);
+    expect(notice.textContent).toContain("이 초안에는 모델이 없어요.");
+    expect(screen.queryByRole("button", { name: /3D 배경 바닥 배치/u })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "체형 초안 안내 닫기" }));
+    expect(screen.queryByRole("region", { name: "3D 캐릭터 체형 초안" })).toBeNull();
+    for (const mutate of Object.values(mutations)) expect(mutate).not.toHaveBeenCalled();
   });
 
   it("applies 35mm optical prime focal presets in Stage 3 and auto-couples contour pen width in Stage 4", () => {
@@ -269,4 +294,71 @@ describe("StudioUnifiedStageInspector", () => {
     }
   });
 
+});
+
+describe("선택한 모델의 관절과 얼굴에 맞는 캐릭터 조작", () => {
+  const body = [
+    "Hips", "Spine02", "Spine01", "Spine", "neck", "Head", "head_end", "headfront",
+    "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand",
+    "RightShoulder", "RightArm", "RightForeArm", "RightHand",
+    "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase",
+    "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase",
+  ].map((name, index) => ({ key: `skin-0:joint-${index}`, name }));
+
+  it("손가락과 얼굴 모프가 없는 24관절 모델에서는 몸·손목·소품만 조작할 수 있다", () => {
+    const selected = { id: "lead", modelId: "webtoon-seoyun", name: "서윤 1" };
+    const host = createMockHost({
+      customModels: [selected, { id: "bag", modelId: "meshy-prop-school-backpack", name: "한국 교복 백팩 1" }],
+      selectedCustomModel: selected, selectedIds: new Set([selected.id]),
+      selectedModelJoints: body, selectedModelMorphTargets: [],
+    });
+    render(<StudioUnifiedStageInspector h={host} activeStage="pose" onSelectStage={vi.fn()} />);
+    expect(screen.queryByTestId("unified-independent-hand-pose-panel")).toBeNull();
+    expect(screen.queryByTestId("unified-hand-preset-index-point")).toBeNull();
+    expect(screen.queryByTestId("unified-face-controls")).toBeNull();
+    expect(screen.queryByTestId("unified-asymmetric-expression-details")).toBeNull();
+    fireEvent.click(screen.getByTestId("unified-pose-preset-dialogue-explain"));
+    fireEvent.click(screen.getByRole("button", { name: "오른손목" }));
+    fireEvent.change(screen.getByRole("slider", { name: /앞뒤 굽힘/ }), { target: { value: "22" } });
+    expect(host.updateCustomModelPose).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByTestId("unified-bind-meshy-socket-btn"));
+    expect(host.updateCustomModelTransform).toHaveBeenCalledWith("bag", "position", 1, expect.any(Number));
+    expect(host.updateCustomModelMorph).not.toHaveBeenCalled();
+  });
+
+  it("지원되는 왼쪽 눈과 손만 표시하고 모델을 바꾸면 이전 선택을 제거한다", () => {
+    const initial = createMockHost({
+      selectedModelJoints: [...body, { key: "finger", name: "LeftHandIndex1" }],
+      selectedModelMorphTargets: [{ key: "blink", name: "eyeBlinkLeft" }, { key: "shirt", name: "Sleeve" }],
+    });
+    const { rerender } = render(<StudioUnifiedStageInspector h={initial} activeStage="pose" onSelectStage={vi.fn()} />);
+    expect(screen.getByTestId("unified-expr-slider-leftEye")).toBeTruthy();
+    expect(screen.queryByTestId("unified-expr-slider-rightEye")).toBeNull();
+    expect(screen.queryByTestId("unified-expr-slider-mouth")).toBeNull();
+    expect(screen.queryByRole("button", { name: "밝은 미소" })).toBeNull();
+    const hands = screen.getByRole("group", { name: "조절할 손" });
+    expect(hands.querySelectorAll("button")).toHaveLength(1);
+    expect(hands.textContent).toBe("왼손");
+    fireEvent.click(screen.getByTestId("unified-hand-pose-chip-coffee-cup"));
+    expect(initial.updateCustomModelPose).toHaveBeenCalledTimes(1);
+    const replacement = createMockHost({ selectedModelJoints: body, selectedModelMorphTargets: [{ key: "coat", name: "Coat" }] });
+    rerender(<StudioUnifiedStageInspector h={replacement} activeStage="pose" onSelectStage={vi.fn()} />);
+    expect(screen.queryByTestId("unified-face-controls")).toBeNull();
+    expect(screen.queryByTestId("unified-independent-hand-pose-panel")).toBeNull();
+    expect(screen.queryByTestId("unified-hand-preset-index-point")).toBeNull();
+  });
+
+  it("거절된 연기 포즈를 선택하거나 잠긴 모델의 손·표정 버튼을 열지 않는다", () => {
+    const host = createMockHost({ updateCustomModelPose: vi.fn(() => false) });
+    const { rerender } = render(<StudioUnifiedStageInspector h={host} activeStage="pose" onSelectStage={vi.fn()} />);
+    const preset = screen.getByTestId("unified-pose-preset-dialogue-explain");
+    fireEvent.click(preset);
+    expect(preset.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByText(/포즈가 바뀌지 않았어요/)).toBeTruthy();
+    const locked = { ...host, selectedCustomModel: { ...host.selectedCustomModel, locked: true } };
+    rerender(<StudioUnifiedStageInspector h={locked} activeStage="pose" onSelectStage={vi.fn()} />);
+    expect(screen.queryByTestId("unified-pose-preset-dialogue-explain")).toBeNull();
+    expect(screen.queryByTestId("unified-face-controls")).toBeNull();
+    expect(screen.queryByTestId("unified-croquis-play-toggle")).toBeNull();
+  });
 });

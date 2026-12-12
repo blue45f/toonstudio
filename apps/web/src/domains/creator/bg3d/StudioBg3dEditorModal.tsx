@@ -2,7 +2,7 @@ import "../studio-3d-ui/studio-3d-reference-workspace.css";
 // The legacy editor still reuses one mutable host object. Keep this shell out of React Compiler
 // memoization until the remaining document/session controllers stop mutating that identity.
 
-import { SlidersHorizontal, Compass, X } from "lucide-react";
+import { SlidersHorizontal, Compass, CirclePlay, X } from "lucide-react";
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useInRouterContext } from "react-router-dom";
@@ -29,12 +29,13 @@ import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWor
 import { StudioBg3dStoryCamera } from "./StudioBg3dStoryCamera";
 import { StudioBg3dWebglRecoveryNotice } from "./StudioBg3dWebglRecoveryNotice";
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
+import { applyStageTemplatePose, supportsStageTemplatePose } from "./studio-stage-template-pose";
 import { executeShelfEntryOnHost } from "./studio-stage-actor-spawner";
 import type { StudioBg3dReadinessSnapshot } from "./studio-bg3d-readiness-state";
 import type { StudioBg3dResourceRecoveryPorts } from "./studio-bg3d-resource-recovery-host";
 import type { StudioBg3dOutputPreviewPorts } from "./studio-bg3d-output-preview";
 
-import type { StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
+import type { StudioBg3dDetailTab, StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
 import { StudioBg3dSceneOutliner } from "./StudioBg3dSceneOutliner";
 import {
   STUDIO_BG3D_CONTROL_BUTTON,
@@ -149,6 +150,12 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
     if (urlRequestedStage === "live-ink") return "ink";
     return "build";
   });
+  const [initialInspectorRequested, setInitialInspectorRequested] = useState(false);
+  const openDetails = (tab: StudioBg3dDetailTab) => {
+    setActiveUnifiedStage(({ models: "pose", view: "shot", lt: "ink", templates: "build" } as const)[tab]);
+    setInitialInspectorRequested(true);
+    setExperienceMode("pro");
+  };
   const [, refreshViewport] = useReducer((version: number) => version + 1, 0);
   const [liveCaptureSnapshot, setLiveCaptureSnapshot] = useState<Scene3DCaptureSnapshot | null>(null);
   const [isLiveCapturing, setIsLiveCapturing] = useState(false);
@@ -356,6 +363,17 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
         "계층, 재질, 물리, 렌더 출력을 정밀하게 편집해요.",
       );
 
+  const guideToggle = (
+    <details data-testid="bg3d-motion-guide-disclosure" className="group/guide shrink-0" open={guideOpen}
+      onToggle={event => setGuideOpen(event.currentTarget.open)}>
+      <summary aria-controls="bg3d-motion-guide-region" aria-label="3D 배경 스테이지 4초 가이드"
+        title="구도 고정부터 선화 추출까지"
+        className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:text-fg group-open/guide:bg-accent-soft group-open/guide:text-accent [&::-webkit-details-marker]:hidden">
+        <CirclePlay size={17} aria-hidden />
+        <span className="hidden whitespace-nowrap min-[365px]:inline">4초 가이드</span>
+      </summary>
+    </details>
+  );
   return (
     <div
       ref={modalDialogRef}
@@ -414,8 +432,9 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                 disableReturnTo2d={isCapturing || deletingModelId !== null}
                 onReturnTo2d={h.resourceRecovery?.returnTo2d ?? requestUserClose}
               />
+              {guideToggle}
             </div>
-          ) : null}
+          ) : guideToggle}
           <div
             data-bg3d-header-actions="true"
             className={studioBg3dClassNames(
@@ -460,7 +479,10 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                 type="button"
                 aria-pressed={experienceMode === "simple"}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
-                onClick={() => setExperienceMode("simple")}
+                onClick={() => {
+                  setInitialInspectorRequested(false);
+                  setExperienceMode("simple");
+                }}
               >
                 <Compass size={12} className="mr-1 hidden sm:inline" aria-hidden />
                 <span className="hidden sm:inline">장면 도우미</span>
@@ -544,17 +566,8 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
             </button>
           </div>
         </header>
-        <details
-          data-testid="bg3d-motion-guide-disclosure"
-          onToggle={(event) => setGuideOpen(event.currentTarget.open)}
-          className="shrink-0 border-b border-line bg-panel/75 px-2.5 py-0.5 sm:px-3 sm:py-1"
-        >
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:text-fg">
-            <span className="truncate">
-              3D 배경 스테이지 4초 가이드
-              <span className="hidden sm:inline"> · 구도 잠금부터 선화 추출까지</span>
-            </span>
-          </summary>
+        <div id="bg3d-motion-guide-region" hidden={!guideOpen}
+          className="max-h-[42dvh] shrink-0 overflow-y-auto overscroll-contain border-b border-line px-3">
           {guideOpen ? (
             <div className="pb-2 pt-1">
               <PageMotionExplainerBanner
@@ -592,7 +605,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               />
             </div>
           ) : null}
-        </details>
+        </div>
         {open ? (
           <div className="shrink-0 px-3 pt-2 sm:px-5 empty:hidden">
             <StudioBg3dWebglRecoveryNotice
@@ -618,11 +631,12 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               h={h as unknown as StudioBg3dSceneAssistantHost}
               viewport={viewportSlot}
               onHostChange={refreshViewport}
-              onOpenProfessional={() => setExperienceMode("pro")}
+              onOpenProfessional={openDetails}
             />
           ) : (
             <StudioBg3dProfessionalWorkspace
               cutHost={h}
+              initialInspectorRequested={initialInspectorRequested}
               scopeKey={h.sharedStageSessionScopeKey ?? null}
               activeStage={activeUnifiedStage}
               onActiveStageChange={setActiveUnifiedStage}
@@ -643,8 +657,10 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               lastBakedLayer={lastBakedLayer}
               onBakeToManuscriptCut={handleBakeToManuscriptCut}
               onRestoreReshootFromBakedLayer={handleRestoreReshootFromBakedLayer}
-              onInsertShelfAsset={(entry) => {
-                void executeShelfEntryOnHost(h as any, entry).then(() => refreshViewport());
+              onInsertShelfAsset={async (entry) => {
+                const placed = await executeShelfEntryOnHost(h, entry);
+                if (placed) refreshViewport();
+                return placed;
               }}
               onGroundSnap={() => {
                 const ground = h.groundSelectedEntity as (() => void) | undefined;
@@ -654,12 +670,8 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                 const applyCam = h.applyCameraPreset as ((presetId: string) => void) | undefined;
                 applyCam?.(shot.id === "reverse" ? "reverse" : "threeQuarter");
               }}
-              onTransferTemplatePose={() => {
-                const updateLt = h.updateLtLineSettings as ((patch: Record<string, unknown>) => void) | undefined;
-                const updateLight = h.updateLightingSettings as ((patch: Record<string, unknown>) => void) | undefined;
-                updateLt?.({ edgeStrength: 1.05 });
-                updateLight?.({ presetId: "dramatic" });
-              }}
+              supportsTemplatePose={(slot) => supportsStageTemplatePose(h, slot)}
+              onTransferTemplatePose={({ slot }) => applyStageTemplatePose(h, slot)}
               outliner={<StudioBg3dSceneOutliner controller={h.outlinerController} variant="dock" />}
               viewport={viewportSlot}
               inspector={
@@ -671,6 +683,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                   />
                 ) : (
                   <StudioUnifiedStageInspector
+                    initialFullTabsOpen={initialInspectorRequested}
                     h={h}
                     activeStage={activeUnifiedStage}
                     onSelectStage={setActiveUnifiedStage}

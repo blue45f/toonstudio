@@ -137,7 +137,7 @@ interface StudioBg3dViewPanelContext {
   readonly formatBg3dSunTime: (hours: number) => string;
   readonly Globe: typeof import("lucide-react").Globe;
   readonly BG_SKY_PRESETS: readonly import("../studio-background-3d-sky").BgSkyPreset[];
-  readonly skyPresetId: "blank" | "clear_day" | "sunset" | "night";
+  readonly skyPresetId: StudioBg3dBackgroundSettings["skyPresetId"];
   readonly updateBackgroundSettings: (patch: Partial<StudioBg3dBackgroundSettings>) => void;
   readonly selectedSky: import("../studio-background-3d-sky").BgSkyPreset;
   readonly panoramaRotation: number;

@@ -68,30 +68,30 @@ export interface StageCameraLensSpec {
 export const STAGE_CAMERA_SHOT_SPECS: readonly StageCameraShotSpec[] = Object.freeze([
   { id: "extreme-closeup", labelKo: "극클로즈업", labelEn: "ECU", distanceMultiplier: 0.48, targetYRatio: 0.90 },
   { id: "closeup", labelKo: "클로즈업", labelEn: "CU", distanceMultiplier: 0.72, targetYRatio: 0.86 },
-  { id: "bust", labelKo: "바스트", labelEn: "Bust", distanceMultiplier: 1.0, targetYRatio: 0.76 },
-  { id: "waist", labelKo: "웨이스트", labelEn: "Waist", distanceMultiplier: 1.28, targetYRatio: 0.65 },
-  { id: "knee", labelKo: "니샷", labelEn: "Knee", distanceMultiplier: 1.58, targetYRatio: 0.56 },
-  { id: "full", labelKo: "풀샷", labelEn: "Full", distanceMultiplier: 2.05, targetYRatio: 0.48 },
-  { id: "long", labelKo: "롱샷", labelEn: "Long", distanceMultiplier: 3.1, targetYRatio: 0.48 },
+  { id: "bust", labelKo: "가슴 위", labelEn: "Bust", distanceMultiplier: 1.0, targetYRatio: 0.76 },
+  { id: "waist", labelKo: "허리 위", labelEn: "Waist", distanceMultiplier: 1.28, targetYRatio: 0.65 },
+  { id: "knee", labelKo: "무릎 위", labelEn: "Knee", distanceMultiplier: 1.58, targetYRatio: 0.56 },
+  { id: "full", labelKo: "전신", labelEn: "Full", distanceMultiplier: 2.05, targetYRatio: 0.48 },
+  { id: "long", labelKo: "원경", labelEn: "Long", distanceMultiplier: 3.1, targetYRatio: 0.48 },
 ]);
 
 export const STAGE_CAMERA_ANGLE_SPECS: readonly StageCameraAngleSpec[] = Object.freeze([
-  { id: "birds-eye", labelKo: "버즈아이", labelEn: "Bird's-Eye", cameraPitchDeg: 58 },
-  { id: "high", labelKo: "하이", labelEn: "High", cameraPitchDeg: 28 },
-  { id: "eye-level", labelKo: "아이레벨", labelEn: "Eye", cameraPitchDeg: 0 },
-  { id: "low", labelKo: "로우", labelEn: "Low", cameraPitchDeg: -22 },
-  { id: "worms-eye", labelKo: "웜즈아이", labelEn: "Worm's-Eye", cameraPitchDeg: -48 },
+  { id: "birds-eye", labelKo: "머리 위에서", labelEn: "Bird's-Eye", cameraPitchDeg: 58 },
+  { id: "high", labelKo: "위에서", labelEn: "High", cameraPitchDeg: 28 },
+  { id: "eye-level", labelKo: "눈높이", labelEn: "Eye", cameraPitchDeg: 0 },
+  { id: "low", labelKo: "아래에서", labelEn: "Low", cameraPitchDeg: -22 },
+  { id: "worms-eye", labelKo: "바닥에서", labelEn: "Worm's-Eye", cameraPitchDeg: -48 },
 ]);
 
 export const STAGE_CAMERA_ORBIT_SPECS: readonly StageCameraOrbitSpec[] = Object.freeze([
   { id: "front", labelKo: "정면", labelEn: "Front", azimuthDeg: 0 },
-  { id: "front-left", labelKo: "좌전", labelEn: "FL", azimuthDeg: -40 },
-  { id: "left", labelKo: "좌측", labelEn: "Left", azimuthDeg: -90 },
-  { id: "back-left", labelKo: "좌후", labelEn: "BL", azimuthDeg: -135 },
+  { id: "front-left", labelKo: "왼쪽 앞", labelEn: "FL", azimuthDeg: -45 },
+  { id: "left", labelKo: "왼쪽", labelEn: "Left", azimuthDeg: -90 },
+  { id: "back-left", labelKo: "왼쪽 뒤", labelEn: "BL", azimuthDeg: -135 },
   { id: "back", labelKo: "후면", labelEn: "Back", azimuthDeg: 180 },
-  { id: "back-right", labelKo: "우후", labelEn: "BR", azimuthDeg: 135 },
-  { id: "right", labelKo: "우측", labelEn: "Right", azimuthDeg: 90 },
-  { id: "front-right", labelKo: "우전", labelEn: "FR", azimuthDeg: 40 },
+  { id: "back-right", labelKo: "오른쪽 뒤", labelEn: "BR", azimuthDeg: 135 },
+  { id: "right", labelKo: "오른쪽", labelEn: "Right", azimuthDeg: 90 },
+  { id: "front-right", labelKo: "오른쪽 앞", labelEn: "FR", azimuthDeg: 45 },
 ]);
 
 export const STAGE_CAMERA_LENS_SPECS: readonly StageCameraLensSpec[] = Object.freeze([
@@ -106,34 +106,39 @@ export interface StageCameraMatrixTransform {
   readonly fovDegrees: number;
 }
 
-/**
- * 4축 카메라 구도 매트릭스(샷 크기 × 앙각 × 8방향 방위 × 렌즈 화각)를 월드 좌표 카메라로 변환한다.
- */
-export function computeStageCameraMatrixTransform(params: {
+export interface StageCameraMatrixSelection {
   readonly shotId: StageCameraShotSizeId;
   readonly angleId: StageCameraAngleId;
   readonly orbitId: StageCameraOrbitDirId;
   readonly lensId: StageCameraLensCategoryId;
+}
+
+/**
+ * 4축 카메라 구도 매트릭스(샷 크기 × 앙각 × 8방향 방위 × 렌즈 화각)를 월드 좌표 카메라로 변환한다.
+ */
+export function computeStageCameraMatrixTransform(params: StageCameraMatrixSelection & {
   readonly subjectCenter?: readonly [number, number, number];
   readonly subjectHeightMeters?: number;
+  readonly subjectYawRadians?: number;
 }): StageCameraMatrixTransform {
   const shot = STAGE_CAMERA_SHOT_SPECS.find((s) => s.id === params.shotId) ?? STAGE_CAMERA_SHOT_SPECS[2]!;
   const angle = STAGE_CAMERA_ANGLE_SPECS.find((a) => a.id === params.angleId) ?? STAGE_CAMERA_ANGLE_SPECS[2]!;
   const orbit = STAGE_CAMERA_ORBIT_SPECS.find((o) => o.id === params.orbitId) ?? STAGE_CAMERA_ORBIT_SPECS[0]!;
   const lens = STAGE_CAMERA_LENS_SPECS.find((l) => l.id === params.lensId) ?? STAGE_CAMERA_LENS_SPECS[1]!;
 
-  const heightM = Math.max(0.8, Math.min(2.6, params.subjectHeightMeters ?? 1.7));
+  const heightM = params.subjectHeightMeters && Number.isFinite(params.subjectHeightMeters) && params.subjectHeightMeters > 0
+    ? params.subjectHeightMeters : 1.7;
   const [originX, originY, originZ] = params.subjectCenter ?? [0, 0, 0];
   const stdHalfRad = (20 * Math.PI) / 180;
   const lensHalfRad = ((lens.fovDeg / 2) * Math.PI) / 180;
   const distanceScale = Math.tan(stdHalfRad) / Math.max(0.08, Math.tan(lensHalfRad));
-  const radius = 2.0 * shot.distanceMultiplier * distanceScale;
+  const radius = 2 * shot.distanceMultiplier * distanceScale * (heightM / 1.7);
 
   const pitchRad = (angle.cameraPitchDeg * Math.PI) / 180;
-  const yawRad = (orbit.azimuthDeg * Math.PI) / 180;
+  const yawRad = (orbit.azimuthDeg * Math.PI) / 180 + (params.subjectYawRadians ?? 0);
   const targetY = Number((originY + heightM * shot.targetYRatio).toFixed(3));
   const camX = Number((originX + radius * Math.cos(pitchRad) * Math.sin(yawRad)).toFixed(3));
-  const camY = Number(Math.max(0.18, targetY + radius * Math.sin(pitchRad)).toFixed(3));
+  const camY = Number(Math.max(originY + 0.03 * heightM, targetY + radius * Math.sin(pitchRad)).toFixed(3));
   const camZ = Number((originZ + radius * Math.cos(pitchRad) * Math.cos(yawRad)).toFixed(3));
 
   return {

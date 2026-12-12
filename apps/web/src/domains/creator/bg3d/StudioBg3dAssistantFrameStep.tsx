@@ -1,5 +1,5 @@
 import { Camera, Check, Moon, ScanLine, Compass, Sun, Sunset } from "lucide-react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -37,6 +37,9 @@ function QuickMoodIcon({ id }: { readonly id: StudioBg3dWebtoonAtmospherePresetI
 }
 
 export interface StudioBg3dAssistantFrameStepProps {
+  readonly guideControls?: ReactNode;
+  readonly dialogueControls?: ReactNode;
+  readonly backdropControls?: ReactNode;
   readonly activeCameraPreset: string;
   readonly activeAtmosphereId?: StudioBg3dWebtoonAtmospherePresetId | null;
   readonly lineArtPreview: boolean;
@@ -53,6 +56,9 @@ export interface StudioBg3dAssistantFrameStepProps {
  */
 export function StudioBg3dAssistantFrameStep({
   activeCameraPreset,
+  backdropControls,
+  guideControls,
+  dialogueControls,
   activeAtmosphereId = null,
   lineArtPreview,
   busy,
@@ -75,6 +81,8 @@ export function StudioBg3dAssistantFrameStep({
         </div>
       </section>
 
+      {guideControls}
+      {dialogueControls}
       <section aria-labelledby="scene-assistant-camera-title">
         <div className="scene-assistant__section-title compact">
           <h4 id="scene-assistant-camera-title">추천 구도</h4>
@@ -109,6 +117,7 @@ export function StudioBg3dAssistantFrameStep({
         </div>
       </section>
 
+      {backdropControls}
       {onApplyAtmosphere ? (
         <section aria-labelledby="scene-assistant-mood-title" data-testid="scene-assistant-quick-moods">
           <div className="scene-assistant__section-title compact">

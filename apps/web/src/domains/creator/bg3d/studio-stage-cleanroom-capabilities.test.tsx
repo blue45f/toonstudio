@@ -148,6 +148,7 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
   it("통합 스테이지 인스펙터 2·3·4단계에서 비례 태그·손가락·만화 컷 구도·감정 기호를 실시간 조작한다", () => {
     const updateCustomModelTransform = vi.fn();
     const updateCustomModelPose = vi.fn();
+    const updateCustomModelMorph = vi.fn();
     const updateCameraLens = vi.fn();
     const applyCameraPreset = vi.fn();
     const setLineArtPreview = vi.fn();
@@ -179,6 +180,7 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
       selectedModelMorphTargets: [{ key: "m-joy", name: "Fcl_ALL_Joy" }],
       updateCustomModelTransform,
       updateCustomModelPose,
+      updateCustomModelMorph,
       updateCameraLens,
       applyCameraPreset,
       setLineArtPreview,
@@ -217,8 +219,10 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
         />
       </MemoryRouter>,
     );
+    updateCustomModelPose.mockClear();
     fireEvent.click(screen.getByTestId(`unified-comic-beat-${STUDIO_STAGE_COMIC_PANEL_BEATS[0]!.id}`));
     expect(applyCameraPreset).toHaveBeenCalledWith("front");
+    expect(updateCustomModelPose).toHaveBeenCalledTimes(1);
     expect(updateCameraLens).toHaveBeenCalled();
 
     rerender(
@@ -231,6 +235,7 @@ describe("통합 3D 스테이지 클린룸 인체 비례·IK·크로키·만화 
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByTestId("unified-comic-symbol-sweat-drop"));
+    expect(updateCustomModelMorph).not.toHaveBeenCalled();
     expect(screen.getByTestId("unified-comic-balloon-readout").textContent).toMatch(/말풍선 순서 1 추천:.*→ 꼬리/u);
   });
 });

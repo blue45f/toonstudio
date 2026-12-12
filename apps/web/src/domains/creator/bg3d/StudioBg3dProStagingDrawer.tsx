@@ -42,8 +42,8 @@ import {
   type CharacterInstanceRecord,
   type GroundSnapResult,
   type TemplateActorSlotSpec,
-  type TemplateTransferResult,
 } from "./studio-bg3d-ground-snap-and-template-transfer";
+import type { StageTemplateSupport, StageTemplateTransfer } from "./studio-stage-template-pose";
 import {
   compileBg3dSwitchboardPass,
   createBg3dLightSwitchboard,
@@ -150,7 +150,8 @@ export interface StudioBg3dProStagingDrawerProps {
   readonly onChangeAxisSide: (side: AxisHalfPlaneSide) => void;
   readonly onSelectShotSpec?: (shot: Axis180ShotSpec) => void;
   readonly onGroundSnap?: (result: GroundSnapResult) => void;
-  readonly onTransferPose?: (result: TemplateTransferResult) => void;
+  readonly onTransferPose?: StageTemplateTransfer;
+  readonly supportsTemplatePose?: StageTemplateSupport;
   readonly activeAtmosphereId?: StudioBg3dWebtoonAtmospherePresetId | null;
   readonly targetDocumentId?: string | null;
   readonly targetCutIndex?: number;
@@ -344,6 +345,7 @@ export function StudioBg3dProStagingDrawer({
   onSelectShotSpec,
   onGroundSnap,
   onTransferPose,
+  supportsTemplatePose,
   activeAtmosphereId = null,
   targetDocumentId = null,
   targetCutIndex = 0,
@@ -420,12 +422,10 @@ export function StudioBg3dProStagingDrawer({
       snapToGroundAfterTransfer: true,
       raycastGroundY: () => 0,
     });
-    setCharacterRecord(result.character);
-    setLastTransferNote(
-      `${slot.labelKo} 전이 완료 · 외형 ${result.preservedAppearanceKeys.length}항목 100% 보존 · 키 비율 ×${result.hipsHeightScaleApplied}`,
-    );
-    onTransferPose?.(result);
-    onStatusMessage(`템플릿 "${slot.labelKo}" 포즈·표정 전이 완료 (내 캐릭터 외형 보존)`);
+    const note = onTransferPose?.({ ...result, slot })
+      ?? `미리보기 · ${slot.labelKo} · 선택한 인물에 연결되지 않아 장면을 유지했어요.`;
+    setLastTransferNote(note);
+    onStatusMessage(note);
   };
 
   const handleInstantGroundSnap = () => {
@@ -524,7 +524,7 @@ export function StudioBg3dProStagingDrawer({
         {/* 2. 지면 접지(X) & 템플릿 포즈 전이 */}
         <div className="space-y-2 rounded-xl border border-line bg-card p-2.5">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="font-semibold text-fg">지면 접지(X) · 포즈 전이</span>
+            <span className="font-semibold text-fg">지면 접지(X) · 상체 포즈</span>
             <button
               type="button"
               data-testid="bg3d-pro-ground-snap-btn"
@@ -543,12 +543,12 @@ export function StudioBg3dProStagingDrawer({
                 onClick={() => handleApplyTemplatePose(slot)}
                 className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-2.5 text-xs text-fg-2 hover:border-accent hover:text-fg"
               >
-                {slot.labelKo}
+                {slot.labelKo}{!supportsTemplatePose?.(slot) ? " · 미리보기" : ""}
               </button>
             ))}
           </div>
-          <p data-testid="bg3d-pro-pose-readout" className="text-xs text-fg-3 tabular-nums">
-            {lastTransferNote ?? `현재 위치 Y ${characterRecord.performance.worldPosition[1]}m · 외형 ${characterRecord.appearance.displayName}`}
+          <p data-testid="bg3d-pro-pose-readout" role="status" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+            {lastTransferNote ?? "인물 한 명을 선택하면 상체 포즈를 적용할 수 있어요. 손·표정·조명은 그대로 유지돼요."}
           </p>
         </div>
 

@@ -28,8 +28,16 @@ vi.mock("../scene3d/StudioScene3dBg3dCutPanel", () => ({
   StudioScene3dBg3dCutPanel: ({ host }: { host: StudioBg3dEditorModalHost }) => <div data-testid="pinned-cut-host" data-open={host.open} />,
 }));
 vi.mock("./StudioBg3dSceneAssistantWorkspace", () => ({
-  StudioBg3dSceneAssistantWorkspace: ({ viewport, h }: { viewport: ReactNode; h: StudioBg3dEditorModalHost }) =>
-    <div data-testid="mock-scene-assistant">{viewport}<input aria-label="장면 검색" />{h.captureTestChildren as ReactNode}</div>,
+  StudioBg3dSceneAssistantWorkspace: ({ viewport, h, onOpenProfessional }: {
+    viewport: ReactNode;
+    h: StudioBg3dEditorModalHost;
+    onOpenProfessional: (tab: "models") => void;
+  }) => (
+    <div data-testid="mock-scene-assistant">
+      {viewport}<input aria-label="장면 검색" />{h.captureTestChildren as ReactNode}
+      <button type="button" onClick={() => onOpenProfessional("models")}>모델 라이브러리</button>
+    </div>
+  ),
 }));
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -163,6 +171,46 @@ describe("BG3D modal compositor boundary", () => {
     expect(dialog.getAttribute("data-studio-bg3d-workspace")).toBe("professional-v2");
     expect(screen.getByRole("dialog", { name: "정밀 3D 편집" })).toBeDefined();
     expect(screen.getByRole("button", { name: /정밀/ }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("간편의 모델 라이브러리로 전체 속성을 바로 열고 같은 장면의 인물 단계로 돌아간다", () => {
+    renderModal(host());
+    const canvas = screen.getByTestId("shared-viewport-canvas");
+    fireEvent.click(screen.getByRole("button", { name: "모델 라이브러리" }));
+    expect(document.querySelector("[data-bg3d-professional-viewport]")?.contains(canvas)).toBe(true);
+    fireEvent.click(screen.getByTestId("unified-stage-return-streamlined-btn"));
+    expect(screen.getByTestId("unified-inspector-stage-pose").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /간편/ }));
+    fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
+    expect(screen.queryByTestId("unified-stage-return-streamlined-btn")).toBeNull();
+    expect(screen.getByTestId("shared-viewport-canvas")).toBe(canvas);
+  });
+
+  it("연출 도구의 상체 프리셋은 선택 인물의 관절만 갱신하고 선화와 조명은 건드리지 않는다", async () => {
+    const actor = { id: "lead", modelId: "webtoon-seoyun", name: "서윤 1" };
+    const updateCustomModelPose = vi.fn((_id: string, apply: (current: { joints: [] }) => void) => {
+      apply({ joints: [] });
+      return true;
+    });
+    const updateLightingSettings = vi.fn();
+    const updateLtLineSettings = vi.fn();
+    renderModal(host({
+      defaultExperienceMode: "pro", selectedCustomModel: actor, selectedIds: new Set([actor.id]),
+      customModels: [actor], updateCustomModelPose, updateLightingSettings, updateLtLineSettings,
+      selectedModelJoints: [{ key: "body", name: "J_Bip_C_Spine" }, { key: "face", name: "J_Bip_C_Head" }],
+    }));
+    fireEvent.click(screen.getByTestId("studio-bg3d-pro-staging-btn"));
+    await act(() => vi.dynamicImportSettled());
+    const available = await screen.findByTestId("bg3d-pro-pose-tpl-window-lean");
+    const preview = screen.getByTestId("bg3d-pro-pose-tpl-dialogue-confront");
+    expect(preview.textContent).toContain("미리보기");
+    fireEvent.click(preview);
+    expect(updateCustomModelPose).not.toHaveBeenCalled();
+    fireEvent.click(available);
+    expect(screen.getByTestId("bg3d-pro-pose-readout").textContent).toContain("서윤 1");
+    expect(updateCustomModelPose).toHaveBeenCalledExactlyOnceWith(actor.id, expect.any(Function));
+    expect(updateLightingSettings).not.toHaveBeenCalled();
+    expect(updateLtLineSettings).not.toHaveBeenCalled();
   });
 
   it("간편·정밀 왕복은 같은 캔버스를 이동하고 편집기를 닫으면 제거한다", () => {
@@ -301,6 +349,10 @@ describe("BG3D modal compositor boundary", () => {
     const statusRow = header?.querySelector<HTMLElement>("[data-bg3d-header-status-row]");
     expect(statusRow?.className).toContain("order-3");
     expect(statusRow?.className).toContain("w-full");
+    const disclosure = screen.getByTestId("bg3d-motion-guide-disclosure");
+    expect(statusRow?.contains(disclosure)).toBe(true);
+    expect(disclosure.querySelector("summary")?.getAttribute("aria-controls")).toBe("bg3d-motion-guide-region");
+    expect(document.getElementById("bg3d-motion-guide-region")?.hidden).toBe(true);
     expect(screen.getByTestId("studio-bg3d-active-engine-badge").textContent).toContain("WebGPU 사용 불가");
     expect(screen.getByTestId("studio-bg3d-header-return-2d").className).toContain("min-h-11");
     expect(screen.getByRole("button", { name: /간편/ }).className).toContain("min-h-11");
