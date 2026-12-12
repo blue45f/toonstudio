@@ -54,6 +54,8 @@ interface MobileHeaderNavigationProps {
   panelRef: RefObject<HTMLDivElement | null>;
   closeMenu: () => void;
   closeForUtility?: () => void;
+  /** 이동이 확정된 다음에만 호출한다. 새 화면과 여는 버튼 사이의 초점 정책은 각 셸이 맡는다. */
+  closeAfterNavigation?: () => void;
   onOpenMenu?: (trigger: HTMLButtonElement) => void;
   isActive: (href: string, exact?: boolean) => boolean;
   isPurposeActive?: (href: string, exact?: boolean) => boolean;
@@ -135,6 +137,7 @@ export function MobileHeaderNavigation({
   panelRef,
   closeMenu,
   closeForUtility,
+  closeAfterNavigation,
   onOpenMenu,
   isActive,
   currentPurposeHref,
@@ -176,8 +179,8 @@ export function MobileHeaderNavigation({
     previousLocationKey.current = locationKey;
     // RouterLink와 이동 취소 가드가 먼저 처리되도록, 실제 이동이 반영된 뒤에만 닫는다.
     // 동일 경로 이동도 새 key를 만들지만, 취소·수정키·새 탭은 현재 메뉴를 유지한다.
-    if (committed && menuOpen) (closeForUtility ?? closeMenu)();
-  }, [locationKey, menuOpen, closeForUtility, closeMenu]);
+    if (committed && menuOpen) (closeAfterNavigation ?? closeForUtility ?? closeMenu)();
+  }, [locationKey, menuOpen, closeAfterNavigation, closeForUtility, closeMenu]);
 
   useEffect(() => {
     const remember = (event: Event) => {

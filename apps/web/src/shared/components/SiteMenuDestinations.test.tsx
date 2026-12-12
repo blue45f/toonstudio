@@ -50,11 +50,23 @@ describe("목적별 메뉴 검색", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
-  it("작업명 버튼에서 검색창으로 이동하고 조합 중 입력을 확정 동작으로 처리하지 않는다", () => {
-    render(<MemoryRouter>
-      <SiteMenuDestinations locale="ko" currentGroupId={null} isActive={() => false} menuId="keyboard">
-        <a href="/settings">환경 설정</a>
-      </SiteMenuDestinations>
+  it.each([
+    { from: "/", native: true },
+    { from: "/studio", native: false },
+  ])("$from에서 한글 조합 중에는 이동하지 않고 다음 Enter로 콘티 도구를 한 번 연다", ({ from, native }) => {
+    const activations: { href: string | null; native: boolean }[] = [];
+    render(<MemoryRouter initialEntries={[from]}>
+      {/* 공유 Link는 공개 화면과 Studio 사이를 새 문서로 연다. 실제 링크 처리 뒤 jsdom의 문서 이동만 중지한다. */}
+      <div role="presentation" onClick={(event) => {
+        const link = event.target instanceof Element ? event.target.closest("a") : null;
+        if (!link) return;
+        activations.push({ href: link.getAttribute("href"), native: !event.defaultPrevented });
+        event.preventDefault();
+      }}>
+        <SiteMenuDestinations locale="ko" currentGroupId={null} isActive={() => false} menuId="keyboard">
+          <a href="/settings">환경 설정</a>
+        </SiteMenuDestinations>
+      </div>
       <CurrentPath />
     </MemoryRouter>);
     const input = screen.getByRole("searchbox");
@@ -64,19 +76,24 @@ describe("목적별 메뉴 검색", () => {
     expect(document.activeElement).toBe(input);
     expect(screen.queryByRole("link", { name: "환경 설정" })).toBeNull();
     fireEvent.keyDown(input, { key: "ArrowDown" });
-    const first = screen.getAllByRole("link")[0]!;
+    const first = screen.getAllByRole("link")[0];
+    if (!first) throw new Error("콘티 검색 결과가 없습니다.");
+    expect(first.getAttribute("href")).toBe("/studio/story-tools");
     expect(document.activeElement).toBe(first);
     fireEvent.keyDown(first, { key: "ArrowUp" });
     expect(document.activeElement).toBe(input);
     fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
     fireEvent.keyDown(input, { key: "Enter", repeat: true });
     fireEvent.compositionStart(input);
     fireEvent.keyDown(input, { key: "Enter" });
     fireEvent.compositionEnd(input);
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(screen.getByTestId("current-path").textContent).toBe("/");
+    expect(activations).toEqual([]);
+    expect(screen.getByTestId("current-path").textContent).toBe(from);
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(screen.getByTestId("current-path").textContent).toBe("/studio/story-tools");
+    expect(activations).toEqual([{ href: "/studio/story-tools", native }]);
+    expect(screen.getByTestId("current-path").textContent).toBe(native ? from : "/studio/story-tools");
   });
 
   it("같은 주소의 보관함과 휴지통 중 실제로 보고 있는 한 곳만 현재로 읽는다", () => {

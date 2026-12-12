@@ -136,6 +136,7 @@ export function SiteHeader({
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuReturnFocusRef = useRef<HTMLButtonElement | null>(null);
+  const focusFrame = useRef<number | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const shouldRenderMobileNavigation = menuRequested || menuOpen || isMobileNavigationViewport;
   const navigationContext = siteNavigationContextForPath(pathname);
@@ -158,19 +159,33 @@ export function SiteHeader({
   const primaryNavRef = useRef<HTMLElement>(null);
   const inkStyle = useHeaderInkIndicator(primaryNavRef, currentSection);
 
+  const cancelFocusReturn = useCallback(() => {
+    if (focusFrame.current !== null) window.cancelAnimationFrame(focusFrame.current);
+    focusFrame.current = null;
+  }, []);
+  useEffect(() => cancelFocusReturn, [cancelFocusReturn]);
+
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
-    window.requestAnimationFrame(() => {
-      const origin = menuReturnFocusRef.current;
-      (origin?.isConnected ? origin : triggerRef.current)?.focus({ preventScroll: true });
+    cancelFocusReturn();
+    const origin = menuReturnFocusRef.current;
+    focusFrame.current = window.requestAnimationFrame(() => {
+      focusFrame.current = null;
+      // 새 화면에서 이미 정한 초점(예: 설정의 직접 링크)이 있으면 그대로 둔다.
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && focused !== document.body &&
+        !focused.closest("[data-site-menu-overlay], [hidden], [inert]")) return;
+      const target = origin?.isConnected ? origin : triggerRef.current;
+      if (target?.isConnected && !target.closest("[hidden], [inert]")) target.focus({ preventScroll: true });
     });
-  }, [setMenuOpen]);
+  }, [cancelFocusReturn]);
 
   const openMenu = useCallback((trigger: HTMLButtonElement) => {
+    cancelFocusReturn();
     menuReturnFocusRef.current = trigger;
     setMenuRequested(true);
     setMenuOpen(true);
-  }, [setMenuOpen, setMenuRequested]);
+  }, [cancelFocusReturn]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -317,7 +332,9 @@ export function SiteHeader({
             menuOpen={menuOpen}
             menuId={menuId}
             panelRef={panelRef}
-            closeMenu={closeMenu} closeForUtility={() => setMenuOpen(false)}
+            closeMenu={closeMenu}
+            closeAfterNavigation={closeMenu}
+            closeForUtility={() => setMenuOpen(false)}
             onOpenMenu={openMenu}
             isActive={isActive}
             hideBottomTabs={hideBottomTabs}

@@ -218,7 +218,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
   const betaNotice = useSiteBetaNoticeRequest();
   useSiteTabInputModality();
   const primaryItems = mobileTabs ? WORKSPACE_MOBILE_TABS : TOONSTUDIO_PRIMARY_NAVIGATION;
-  // 폰 탭의 현재 칸은 공개 셸과 같은 규칙이다: 홈(/), 만들기(/create·새 작품 양식), 내 작업(/studio·/production 아래), 그 밖은 더보기.
+  // 폰 탭의 현재 칸은 공개 셸과 같은 규칙이다: 홈(/), 만들기(/create), 내 작업(새 작품 양식을 포함한 /studio·/production 아래), 그 밖은 더보기.
   const current = !mobileTabs ? selected : siteMobileBottomTabIdForPath(pathname) ?? "all-menu";
   const mobileTabIndex = mobileTabs ? WORKSPACE_MOBILE_TABS.findIndex((item) => item.id === current) : -1;
   const ink = useWorkspaceRailInk(railRef, shortcutActive, selected, detailsOpen);

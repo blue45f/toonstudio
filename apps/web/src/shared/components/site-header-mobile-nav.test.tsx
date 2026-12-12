@@ -249,7 +249,7 @@ describe("모바일 전체 메뉴", () => {
 
 
 describe("모바일의 공통 네 행동 현재 위치", () => {
-  it.each([["/", "홈"], ["/create", "만들기"], ["/studio", "내 작업"]])("%s의 현재 행동은 %s 하나다", (pathname, label) => {
+  it.each([["/", "홈"], ["/create", "만들기"], ["/studio", "내 작업"], ["/studio/new", "내 작업"]])("%s의 현재 행동은 %s 하나다", (pathname, label) => {
     render(menu(false, vi.fn(), pathname));
     const nav = screen.getByRole("navigation", { name: "nav.quickAccess" });
     expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
