@@ -1,6 +1,8 @@
 import { api, httpStatus, isAppApiError } from "@/platform/api";
 import { SERVICE_CAPABILITY_RECOVERY_EVENT, isAbortError } from "@/platform/api-error";
 
+import { raceWithCallerSignal } from "@/shared/lib/race-with-caller-signal";
+
 export const STUDIO_AI_STATUS_CIRCUIT_COOLDOWN_MS = 60_000;
 
 interface CircuitSnapshot {
@@ -61,29 +63,6 @@ function tripCircuit(error: unknown, cooldownMs = STUDIO_AI_STATUS_CIRCUIT_COOLD
     error,
     fetchRef: globalThis.fetch,
   };
-}
-
-function raceWithCallerSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (!signal) return promise;
-  if (signal.aborted) {
-    return Promise.reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
-  }
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () => {
-      reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
-    };
-    signal.addEventListener("abort", onAbort, { once: true });
-    promise.then(
-      (value) => {
-        signal.removeEventListener("abort", onAbort);
-        resolve(value);
-      },
-      (error) => {
-        signal.removeEventListener("abort", onAbort);
-        reject(error);
-      },
-    );
-  });
 }
 
 /**

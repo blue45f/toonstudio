@@ -5,7 +5,7 @@ import {
 } from "./helpers/studio-ai-drawing-layer-ui";
 import { historyDepth } from "./helpers/studio-auto-color-workflow";
 import {
-  assertCancelledNormalRefinement, attachNormalPng, auditNormalRefinementControls, closeNormalRefinementSurface,
+  assertCancelledNormalRefinement, attachNormalPng, auditNormalRefinementControls,
   compareNormalPng, createNormalRefinementSource, installNormalRefinementEnvironment, normalRefinementBackup,
   normalRefinementOutput, NORMAL_RECEIVED, NORMAL_REFINEMENT_SIZE, NORMAL_RESTORED, openNormalRefinement,
   openRefinementLighting, setNormalRefinement, transferNormalRefinement,
@@ -18,7 +18,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
     test.use({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile });
 
     test("PNG 옵션 차이·기본 바이트 복원·늦은 취소·한 번의 실행 취소와 다시 실행", async ({ page }, info) => {
-      test.setTimeout(300_000);
+      // 터치에서는 네 조합을 각각 합성·저장·복원할 때마다 원고 메뉴와 시트를 다시 연다.
+      test.setTimeout(mobile ? 420_000 : 300_000);
       const environment = await installNormalRefinementEnvironment(page);
       try {
         await openDrawingEditor(page);
@@ -34,7 +35,6 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         expect(target.normalLighting).toBeUndefined(); expect(target.normalLightingAttachment).toBeUndefined();
         await attachNormalPng(info, "normal-original-input", originalSrc);
 
-        await selectDrawingImage(page, targetId);
         const initialPanel = await openNormalRefinement(page);
         for (const name of ["노멀 정면 보정", "노멀 디테일 강조"]) {
           await expect(initialPanel.getByRole("checkbox", { name, exact: true })).not.toBeChecked();
@@ -70,7 +70,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           { name: "restored-off", calibration: false, detail: false },
         ] as const;
         for (const variant of variants) {
-          await selectDrawingImage(page, targetId);
+          // 가져온 단일 레이어는 취소 후에도 선택돼 있다. 합성을 되돌렸을 때만 다시 선택한다.
+          if (variant.name !== "default-off") await selectDrawingImage(page, targetId);
           const panel = await openNormalRefinement(page);
           if (variant.name === "restored-off") {
             // 같은 마운트에서 두 옵션을 실제로 켰다가 꺼야 잔여 상태의 혼입을 검출할 수 있다.
@@ -120,7 +121,6 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           }
           evidence.push({ variant, ...facts, document: output.document, historyDepth: await historyDepth(page) });
 
-          await closeNormalRefinementSurface(page);
           await drawingHistory(page, "undo");
           await expect.poll(() => historyDepth(page)).toBe(depth);
           const undone = await normalRefinementBackup(page, info, variant.name + "-undone.json");

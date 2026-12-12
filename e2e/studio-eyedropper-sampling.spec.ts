@@ -6,6 +6,7 @@ import { openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/stu
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
+import { downloadStudioProjectBackup } from "./helpers/studio-project-backup";
 
 type Reference = "표시색" | "현재 레이어" | "최상위 레이어";
 type Average = "정확히" | "3×3" | "11×11";
@@ -46,7 +47,6 @@ function currentImages(project: Record<string, unknown>): ImageLayer[] {
   });
 }
 async function clickVisible(target: Locator): Promise<void> {
-  await expect(target).toBeVisible({ timeout: 10_000 });
   if ((target.page().viewportSize()?.width ?? 1440) < 768) await target.tap({ timeout: 10_000 });
   else await target.click({ timeout: 10_000 });
 }
@@ -71,19 +71,7 @@ async function closeInspector(page: Page): Promise<void> {
 }
 async function projectBackup(page: Page, info: TestInfo, name: string): Promise<Record<string, unknown>> {
   await closeInspector(page);
-  const menu = await openStudioMainMenu(page, "file");
-  const action = menu.locator('[data-studio-menu-item-id="export-json"]');
-  // 정본 저장 준비가 실패하면 가드를 우회하지 않고 실제 사유를 남긴다.
-  try { await expect(action).toBeEnabled({ timeout: 30_000 }); }
-  catch (error) {
-    await info.attach("backup-unavailable-" + name, { body: await action.evaluate(element => ({
-      disabled: element.getAttribute("aria-disabled"), text: element.textContent,
-      reasons: (element.getAttribute("aria-describedby") ?? "").split(/\s+/u).filter(Boolean)
-        .map(id => document.getElementById(id)?.textContent),
-    })).then(value => JSON.stringify(value)), contentType: "application/json" });
-    throw error;
-  }
-  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), clickVisible(action)]);
+  const download = await downloadStudioProjectBackup(page, info, name);
   expect(await download.failure()).toBeNull();
   const path = info.outputPath(name); await download.saveAs(path);
   const envelope = record(JSON.parse(await readFile(path, "utf8")));
@@ -136,16 +124,13 @@ async function fixtures(page: Page): Promise<{ lower: string; upper: string }> {
 async function selectLayer(page: Page, layer: ImageLayer): Promise<void> {
   await openStudioLayerNavigator(page, 30_000);
   const row = page.locator('[id=' + JSON.stringify("studio-layer-" + layer.id) + ']');
-  await expect(row).toBeVisible({ timeout: 10_000 });
-  await row.focus(); await row.press("Enter");
+  await row.filter({ visible: true }).press("Enter", { timeout: 10_000 });
   await expect(row).toHaveAttribute("aria-selected", "true");
   // 레이어 트리의 키 입력과 모달을 벗어나 정본 펜 버튼으로 선택 ID를 보존한다.
   await closeInspector(page);
   const pen = page.getByRole("button", { name: /^펜(?: [(]B[)])?$/u }).filter({ visible: true });
-  await clickVisible(pen);
+  if (await pen.getAttribute("aria-pressed") !== "true") await clickVisible(pen);
   await expect(pen).toHaveAttribute("aria-pressed", "true");
-  // 도구 활성화는 현재 레이어 탭을 유지할 수 있으므로 실제 속성 탭을 연다.
-  await samplingPanel(page);
 }
 function toolPropertiesSurface(page: Page): Locator {
   // 데스크톱 팝업은 document.body 포털, 모바일은 인스펙터 안의 전체 팔레트다.
@@ -155,57 +140,63 @@ function toolPropertiesSurface(page: Page): Locator {
 async function samplingPanel(page: Page): Promise<Locator> {
   const propertiesSurface = toolPropertiesSurface(page);
   const current = propertiesSurface.locator('[data-studio-eyedropper-panel="true"]').filter({ visible: true });
-  if (!await current.count()) {
+  if (await current.isVisible()) return current;
+  const shortcut = page.locator('[data-studio-mobile-selection-actions="true"] [data-studio-selection-properties-trigger="true"]');
+  if (await shortcut.isVisible()) {
+    await clickVisible(shortcut);
+    await expect(page.locator('#studio-inspector[data-studio-mobile-sheet="true"]:not([inert])'))
+      .toHaveAttribute("data-studio-inspector-primary", "properties");
+  } else {
     await openStudioLayerNavigator(page, 30_000);
     const properties = page.locator('[data-studio-inspector-primary-tab="properties"]').filter({ visible: true });
     await clickVisible(properties);
-    const drawing = page.getByTestId("studio-inspector-context-drawing-panel").filter({ visible: true });
-    await expect(drawing).toBeVisible({ timeout: 10_000 });
-    const popupTrigger = drawing.locator('[data-studio-drawing-palette-icon-trigger="tool-properties"]')
-      .filter({ visible: true });
-    if (await popupTrigger.count()) {
-      if (await popupTrigger.getAttribute("aria-expanded") !== "true") await clickVisible(popupTrigger);
-      await expect(popupTrigger).toHaveAttribute("aria-expanded", "true");
-    }
-    await expect(propertiesSurface).toHaveCount(1, { timeout: 10_000 });
-    const summary = propertiesSurface.locator("summary").filter({ hasText: /^스포이드 샘플링 설정$/u });
-    await expect(summary).toBeVisible({ timeout: 10_000 });
-    const details = summary.locator("xpath=..");
-    if (await details.getAttribute("open") === null) await clickVisible(summary);
   }
+  const drawing = page.getByTestId("studio-inspector-context-drawing-panel").filter({ visible: true });
+  await expect(drawing).toBeVisible({ timeout: 10_000 });
+  const popupTrigger = drawing.locator('[data-studio-drawing-palette-icon-trigger="tool-properties"]')
+    .filter({ visible: true });
+  if (await popupTrigger.count()) {
+    if (await popupTrigger.getAttribute("aria-expanded") !== "true") await clickVisible(popupTrigger);
+    await expect(popupTrigger).toHaveAttribute("aria-expanded", "true");
+  }
+  await expect(propertiesSurface).toHaveCount(1, { timeout: 10_000 });
+  const summary = propertiesSurface.locator("summary").filter({ hasText: /^스포이드 샘플링 설정$/u, visible: true });
+  const details = summary.locator("xpath=..");
+  if (await details.getAttribute("open", { timeout: 10_000 }) === null) await clickVisible(summary);
   await expect(current).toHaveCount(1, { timeout: 10_000 });
   // 시트·팝업은 닫을 때 unmount될 수 있으므로 useId를 저장하지 않고 현재 패널을 다시 찾는다.
   return current;
 }
-async function toggle(panel: Locator, name: RegExp, checked: boolean): Promise<void> {
-  const control = panel.getByRole("switch", { name });
-  await expect(control).toBeEnabled({ timeout: 10_000 });
-  if (await control.getAttribute("aria-checked") !== String(checked)) await clickVisible(control);
-  await expect(control).toHaveAttribute("aria-checked", String(checked));
+async function chooseSamplingOption(control: Locator, state: "aria-checked" | "aria-pressed", value = true): Promise<void> {
+  // 선택을 유지할 때도 현재 화면에 하나뿐인 활성 버튼의 실제 상태를 읽는다.
+  const usable = control.and(control.page().locator('button:enabled:not([aria-disabled="true"], [aria-disabled="true"] *, [inert] *)'))
+    .filter({ visible: true });
+  const expected = String(value);
+  if (await usable.getAttribute(state, { timeout: 10_000 }) === expected) return;
+  await clickVisible(usable);
+  await expect(usable).toHaveAttribute(state, expected);
 }
 async function configureSampling(page: Page, options: SamplingOptions): Promise<Locator> {
   const panel = await samplingPanel(page);
   const reference = panel.getByRole("radiogroup", { name: "스포이드 참조 대상", exact: true })
     .getByRole("radio", { name: new RegExp("^" + options.reference + " ·", "u") });
-  await clickVisible(reference);
-  await expect(reference).toHaveAttribute("aria-checked", "true");
+  await chooseSamplingOption(reference, "aria-checked");
   const average = panel.getByRole("button", { name: options.average ?? "정확히", exact: true });
-  await clickVisible(average); await expect(average).toHaveAttribute("aria-pressed", "true");
-  await toggle(panel, /^채집 후 이전 도구로/u, true);
+  await chooseSamplingOption(average, "aria-pressed");
+  await chooseSamplingOption(panel.getByRole("switch", { name: /^채집 후 이전 도구로/u }), "aria-checked");
   const primary = panel.getByRole("radiogroup", { name: "스포이드 색상 슬롯", exact: true })
     .getByRole("radio", { name: /^주 색에 채집/u });
-  await clickVisible(primary); await expect(primary).toHaveAttribute("aria-checked", "true");
+  await chooseSamplingOption(primary, "aria-checked");
   const exclusions = panel.locator("summary").filter({ hasText: /^제외 설정/u });
   if (await exclusions.locator("xpath=..").getAttribute("open") === null) await clickVisible(exclusions);
   const locked = panel.getByRole("switch", { name: "잠긴 레이어", exact: true });
   if (options.reference === "표시색") await expect(locked).toBeDisabled();
-  else await toggle(panel, /^잠긴 레이어$/u, options.excludeLocked ?? false);
+  else await chooseSamplingOption(locked, "aria-checked", options.excludeLocked ?? false);
   return panel;
 }
 async function brushColor(page: Page): Promise<Rgb> {
   const input = toolPropertiesSurface(page).getByLabel("사용자 정의 색상 선택", { exact: true });
-  await expect(input).toHaveCount(1, { timeout: 10_000 });
-  const value = await input.inputValue();
+  const value = await input.inputValue({ timeout: 10_000 });
   if (!/^#[0-9a-f]{6}$/iu.test(value)) throw new Error("정본 브러시 색을 읽지 못했습니다: " + value);
   return [parseInt(value.slice(1, 3), 16), parseInt(value.slice(3, 5), 16), parseInt(value.slice(5, 7), 16)];
 }
@@ -250,14 +241,12 @@ async function sample(
 ): Promise<void> {
   const panel = await configureSampling(page, options);
   const active = panel.locator('button[aria-keyshortcuts="I"]');
-  if (await active.getAttribute("aria-pressed") !== "true") await clickVisible(active);
-  await expect(active).toHaveAttribute("aria-pressed", "true");
+  await chooseSamplingOption(active, "aria-pressed");
   await closeInspector(page); await closeProjectTools(page);
   const point = await canvasPoint(page, layer, pixel);
   const status = page.locator("output[data-studio-eyedropper-status]");
-  await expect(status).toHaveCount(1, { timeout: 10_000 });
-  await expect(status).toHaveAttribute("data-studio-eyedropper-active", "true");
-  const requestValue = await status.getAttribute("data-studio-eyedropper-request");
+  const requestValue = await status.and(page.locator('[data-studio-eyedropper-active="true"]'))
+    .getAttribute("data-studio-eyedropper-request", { timeout: 10_000 });
   if (!requestValue || !/^\d+$/u.test(requestValue)) throw new Error("정본 스포이드 요청 번호가 없습니다.");
   const priorRequest = Number(requestValue);
   if (!Number.isSafeInteger(priorRequest)) throw new Error("스포이드 요청 번호가 올바르지 않습니다.");
@@ -266,16 +255,20 @@ async function sample(
   // 이전 색이나 이전 완료 상태로 통과하지 않는다. 새 실제 요청의 결과와 종료를 함께 기다린다.
   await expect(status).toHaveAttribute("data-studio-eyedropper-request", String(priorRequest + 1), { timeout: 10_000 });
   await expect(status).toHaveAttribute("data-studio-eyedropper-status", expectedStatus, { timeout: 30_000 });
-  await expect(status).toHaveAttribute("aria-busy", "false");
   // 패널 재진입이 도구를 해제하기 전에 정본 active 값으로 자동 복귀를 먼저 확인한다.
-  await expect(status).toHaveAttribute("data-studio-eyedropper-active", "false", { timeout: 10_000 });
+  await expect(status.and(page.locator('[aria-busy="false"][data-studio-eyedropper-active="false"]')))
+    .toHaveCount(1, { timeout: 10_000 });
   const completedPanel = await samplingPanel(page);
   await expect(completedPanel.locator('button[aria-keyshortcuts="I"]'))
     .toHaveAttribute("aria-pressed", "false", { timeout: 10_000 });
-  await expect.poll(async () => difference(await brushColor(page), expected), { timeout: 10_000 }).toBeLessThanOrEqual(2);
+  let actual: Rgb | undefined;
+  await expect.poll(async () => {
+    actual = await brushColor(page);
+    return difference(actual, expected);
+  }, { timeout: 10_000 }).toBeLessThanOrEqual(2);
   await info.attach("sample-" + label, { body: JSON.stringify({
     options, pixel, point, request: priorRequest + 1, status: expectedStatus,
-    expected, actual: await brushColor(page), message: await status.textContent(),
+    expected, actual, message: await status.textContent(),
   }), contentType: "application/json" });
 }
 async function setLayerFlag(page: Page, layer: ImageLayer, flag: "visibility" | "lock", active: boolean): Promise<void> {
@@ -301,7 +294,8 @@ for (const width of [1440, 375]) {
   test.describe(width + "px 캔버스 스포이드", () => {
     test.use({ viewport: { width, height: mobile ? 812 : 900 }, isMobile: mobile, hasTouch: mobile, actionTimeout: 10_000 });
     test("참조·평균·레이어 제외가 실제 브러시 색에 반영되고 원고와 기록을 보존한다", async ({ page }, info) => {
-      test.setTimeout(300_000);
+      // 모바일에서는 17회 채집할 때마다 속성 시트를 다시 열어 실제 브러시 색과 도구 복귀를 확인한다.
+      test.setTimeout(mobile ? 450_000 : 300_000);
       const errors: string[] = [];
       const consoleErrors: { text: string; url: string }[] = [];
       const consoleWarnings: { text: string; url: string }[] = [];

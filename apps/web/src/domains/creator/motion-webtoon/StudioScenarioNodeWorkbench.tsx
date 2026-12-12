@@ -519,10 +519,11 @@ function ScenarioWorkspace({
     );
   };
 
-  const handleApplySeasonBundleEpisode = (
+  const handleApplySeasonBundleEpisode = async (
     payload: AppliedSeasonScenarioEpisodePayload,
-  ): void => {
-    commitGraph(payload.graph);
+  ): Promise<boolean> => {
+    setErrorMessage("");
+    if (!await project.applySeasonEpisode(payload.graph, payload.restore) || !alive.current) return false;
     setRestoredProvenance({
       projectId: payload.graph.projectId,
       map: payload.cutProvenance,
@@ -541,6 +542,7 @@ function ScenarioWorkspace({
     setExpanded(true);
     setLastMutation(null);
     setStatusMessage(payload.statusKo);
+    return true;
   };
 
   const handleSendToFreshIdeas = (): void => {
@@ -617,8 +619,8 @@ function ScenarioWorkspace({
         onDeviceRestored={(loaded) => { setProjectTitle(loaded.title); setGenre(loaded.genre); setSelectedSceneNumber(loaded.scenes[0]?.sceneNumber ?? 1); setLastMutation(null); }}
         onImportFreshIdeasSeed={(seed) => safely(() => handleImportFreshIdeasSeed(seed))}
         onSendToFreshIdeas={() => safely(handleSendToFreshIdeas)}
-        currentSnapshot={{ graph, cutProvenance: currentProvenance }}
-        onApplySeasonBundleEpisode={(payload) => safely(() => handleApplySeasonBundleEpisode(payload))}
+        currentSnapshot={{ graph, cutProvenance: currentProvenance, recommendedToneId: selectedToneId }}
+        onApplySeasonBundleEpisode={handleApplySeasonBundleEpisode}
         onExportMotionDubbingSrt={() => safely(handleExportMotionDubbingSrt)}
       />
       <div className="flex flex-wrap gap-2">

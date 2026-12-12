@@ -2,6 +2,16 @@ import { expect, type Page } from "@playwright/test";
 
 import { expectReadableControl } from "./expect-readable-control";
 
+export async function expectNoShadingHorizontalOverflow(page: Page): Promise<void> {
+  const { content, available } = await page.evaluate(() => {
+    const root = document.documentElement;
+    // Chromium은 scrollbar-gutter가 예약한 폭까지 clientWidth에 포함한다.
+    const available = Math.min(root.clientWidth, innerWidth, Math.round(root.getBoundingClientRect().width));
+    return { content: root.scrollWidth, available };
+  });
+  expect(content).toBeLessThanOrEqual(available);
+}
+
 type AxeIncomplete = Awaited<ReturnType<import("@axe-core/playwright").AxeBuilder["analyze"]>>["incomplete"];
 
 /** Resolve only indeterminate contrast, using visible hit targets and real browser colors. */

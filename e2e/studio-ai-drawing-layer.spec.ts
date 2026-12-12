@@ -35,7 +35,6 @@ async function setup(page: Page, info: TestInfo) {
   const baseline = await drawingBackup(page, info, "baseline-hidden-blue.json");
   expect(baseline.elements.find(element => element.id === hiddenId)?.hidden).toBe(true);
   expect(baseline.elements.find(element => element.id === selectedId)?.hidden ?? false).toBe(false);
-  await selectDrawingImage(page, selectedId);
   expect(network.requests).toHaveLength(0);
   return { network, images, baseline, selectedId, hiddenId };
 }
@@ -78,14 +77,19 @@ async function inspectRequest(page: Page, info: TestInfo, request: DrawingReques
 async function assertVisibleUi(page: Page, dialog: Locator, info: TestInfo, name: string): Promise<void> {
   const modeGroup = dialog.getByRole("group", { name: "만들 결과", exact: true });
   await modeGroup.scrollIntoViewIfNeeded(); await expect(modeGroup).toBeInViewport({ ratio: 1 });
-  for (const button of await modeGroup.getByRole("button").all()) {
-    const bounds = await button.boundingBox();
-    expect(bounds?.width).toBeGreaterThanOrEqual(44); expect(bounds?.height).toBeGreaterThanOrEqual(44);
-  }
-  for (const radio of await dialog.getByRole("radio").all()) {
-    const label = radio.locator("xpath=parent::label");
-    const bounds = await label.boundingBox();
-    expect(bounds?.width).toBeGreaterThanOrEqual(44); expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  const buttons = await modeGroup.getByRole("button").evaluateAll(nodes => nodes.map(node => {
+    const { width, height } = node.getBoundingClientRect();
+    return { width, height };
+  }));
+  const labels = await dialog.getByRole("radio").evaluateAll(nodes => nodes.map(node => {
+    if (!(node.parentElement instanceof HTMLLabelElement)) throw new Error("선화·그림자 옵션에 터치 라벨이 없습니다.");
+    const { width, height } = node.parentElement.getBoundingClientRect();
+    return { width, height };
+  }));
+  expect(buttons.length).toBeGreaterThan(0);
+  expect(labels.length).toBeGreaterThan(0);
+  for (const bounds of [...buttons, ...labels]) {
+    expect(bounds.width).toBeGreaterThanOrEqual(44); expect(bounds.height).toBeGreaterThanOrEqual(44);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   await page.screenshot({ path: info.outputPath(name + "-controls.png") });
@@ -218,7 +222,8 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
     test.use({ viewport: { width, height }, isMobile: width < 768, hasTouch: width < 768, actionTimeout: 10_000 });
     for (const { mode, preserve } of [{ mode: "lineart", preserve: false }, { mode: "lineart", preserve: true }, { mode: "shadow", preserve: false }] as const) {
       test(mode + (preserve ? " 원본 보존" : "") + " 선택 이미지·보이는 원고의 PNG와 단일 undo/redo", async ({ page }, info) => {
-        test.setTimeout(240_000);
+        // 터치 화면에서는 선택 이미지와 보이는 원고 각각의 다운로드·복원에 시트 전환이 추가된다.
+        test.setTimeout(width < 768 ? 360_000 : 240_000);
         const context = await setup(page, info);
         for (const scope of ["selected", "visible"] as const) await runScope(page, info, context, mode, scope, preserve);
         expect(context.network.requests).toHaveLength(2);
@@ -226,8 +231,9 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       });
     }
     test("미적용·취소·닫기·빈 결과와 잠긴 선택 이미지가 원고를 바꾸지 않는다", async ({ page }, info) => {
-      test.setTimeout(240_000);
+      test.setTimeout(width < 768 ? 360_000 : 240_000);
       const context = await setup(page, info), { network, images, baseline, selectedId } = context;
+      await selectDrawingImage(page, selectedId);
       let dialog = await openDrawingDialog(page, "shadow");
       await prepareDrawingScope(dialog, "selected");
       await activateDrawingControl(dialog.getByTestId("drawing-ai-generate"));

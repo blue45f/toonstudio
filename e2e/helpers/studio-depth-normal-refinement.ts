@@ -10,7 +10,7 @@ import {
 } from "./studio-ai-drawing-layer-ui";
 import { historyDepth } from "./studio-auto-color-workflow";
 import { installGuestOfflineEnvironment } from "./studio-editor-a11y";
-import { verifyShadingContrast } from "./studio-shading-accessibility";
+import { expectNoShadingHorizontalOverflow, verifyShadingContrast } from "./studio-shading-accessibility";
 import { expandShadingMobileInspector } from "./studio-shading-region";
 
 export const NORMAL_REFINEMENT_SIZE = { width: 96, height: 80 } as const;
@@ -179,7 +179,7 @@ export async function auditNormalRefinementControls(page: Page, panel: Locator, 
     expect(bounds?.width).toBeGreaterThanOrEqual(44); expect(bounds?.height).toBeGreaterThanOrEqual(44);
   }
   expect(await group.evaluate(element => getComputedStyle(element).wordBreak)).toBe("keep-all");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await expectNoShadingHorizontalOverflow(page);
   const contrast = await new AxeBuilder({ page }).include('[data-testid="studio-shading-assist-wired-panel"] fieldset')
     .withRules(["color-contrast"]).analyze();
   expect(contrast.violations).toEqual([]);
@@ -200,7 +200,7 @@ export async function transferNormalRefinement(page: Page, panel: Locator): Prom
   const preview = await drawingImageSrc(image);
   await expect.poll(() => image.evaluate(element => element instanceof HTMLImageElement
     ? { width: element.naturalWidth, height: element.naturalHeight } : null)).toEqual(NORMAL_REFINEMENT_SIZE);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await expectNoShadingHorizontalOverflow(page);
   expect(await lighting.locator("img").evaluateAll(images => images.filter(image =>
     image instanceof HTMLImageElement && image.checkVisibility() && image.naturalWidth === 0).length)).toBe(0);
   return { panel: lighting, preview };

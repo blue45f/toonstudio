@@ -13,11 +13,16 @@ import {
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import "./__tests__/scenario-device-database";
+import { deviceCompareAndSet, scenarioTestDatabase } from "./__tests__/scenario-device-database";
+import { defaultScenarioGraph, loadSavedScenarioDraft, saveScenarioDraft } from "./scenario-node-storage";
+import { SCENARIO_DRAFT_NAMESPACE } from "./scenario-storage-contract";
 import { LAYERED_TEST_PNG } from "../../../../../../tests/fixtures/layered-stage";
 import { resolveNormalizedBalloonSafeZonePlacement } from "../ai/studio-comfy-balloon-safezone-mask";
 import { resetFreshIdeasBridgeEnvelope } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
-import { clearPendingSeasonScenarioBundle } from "../fresh-ideas/season-arc-scenario-bundle-bridge";
+import {
+  clearPendingSeasonScenarioBundle, peekPendingSeasonScenarioBundle,
+  STUDIO_PENDING_SEASON_SCENARIO_BUNDLE_EVENT, STUDIO_PENDING_SEASON_SCENARIO_BUNDLE_KEY,
+} from "../fresh-ideas/season-arc-scenario-bundle-bridge";
 import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
 
 import {
@@ -75,6 +80,43 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+async function stageSeasonBundle() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      new Response(JSON.stringify({ projects: [] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    ),
+  );
+
+  render(
+    <div>
+      <StudioFreshIdeasV2WorkbenchCard
+        sourceTitle="지하 보관실 연재 기획"
+        sourceSummaryKo="사라진 원본 필름을 추적하며 매 회차 반전이 이어지는 5부작 스릴러"
+      />
+      <StudioScenarioNodeWorkbench onOpenDraft={vi.fn()} defaultExpanded />
+    </div>,
+  );
+
+  // Fresh Ideas Mode C로 전환 후 다회차 시나리오+고정 레시피 번들 예약 클릭
+  fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
+  fireEvent.click(screen.getByTestId("fresh-ideas-stage-season-bundle-btn"));
+
+  await waitFor(() =>
+    expect(
+      screen.getByTestId("scenario-incoming-season-bundle-banner").textContent,
+    ).toContain("toonstudio_sdxl_season_master.safetensors"),
+  );
+
+  const importBundle = screen.getByTestId("scenario-import-season-bundle-btn");
+  // 기기 원고를 읽는 동안 비파괴 가져오기는 잠긴다. 실제 SQLite 복원 완료 뒤에 실행한다.
+  await waitFor(() => expect(importBundle.hasAttribute("disabled")).toBe(false));
+  return importBundle;
+}
 
 describe("시즌 권리 연속성 · 숏폼 말풍선 가림 리플로우 · 리테이크 교란 분리 · 다회차 번들 · 대사 오디오 명료도 검증", () => {
   it("01 · 시즌 아카이브 복원 시 provenance·balloonSafeZone을 무손실 보존하고 다회차 체크포인트 이탈 및 상업 내보내기 잠금·프리뷰 예외 경계를 검증한다", async () => {
@@ -368,39 +410,11 @@ describe("시즌 권리 연속성 · 숏폼 말풍선 가림 리플로우 · 리
   });
 
   it("04 · Fresh Ideas 다회차 시즌 아크 번들을 시나리오 작업대로 비파괴 이관하고 회차 전환 및 원클릭 되돌리기를 수행한다", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        new Response(JSON.stringify({ projects: [] }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }),
-      ),
-    );
-
-    render(
-      <div>
-        <StudioFreshIdeasV2WorkbenchCard
-          sourceTitle="지하 보관실 연재 기획"
-          sourceSummaryKo="사라진 원본 필름을 추적하며 매 회차 반전이 이어지는 5부작 스릴러"
-        />
-        <StudioScenarioNodeWorkbench onOpenDraft={vi.fn()} defaultExpanded />
-      </div>,
-    );
-
-    // Fresh Ideas Mode C로 전환 후 다회차 시나리오+고정 레시피 번들 예약 클릭
-    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
-    fireEvent.click(screen.getByTestId("fresh-ideas-stage-season-bundle-btn"));
-
-    await waitFor(() =>
-      expect(
-        screen.getByTestId("scenario-incoming-season-bundle-banner").textContent,
-      ).toContain("toonstudio_sdxl_season_master.safetensors"),
-    );
-
-    const importBundle = screen.getByTestId("scenario-import-season-bundle-btn");
-    // 기기 원고를 읽는 동안 비파괴 가져오기는 잠긴다. 실제 SQLite 복원 완료 뒤에 실행한다.
-    await waitFor(() => expect(importBundle.hasAttribute("disabled")).toBe(false));
+    const original = { ...defaultScenarioGraph(), title: "시즌 반영 전 서버 원고" };
+    expect(await saveScenarioDraft("author-season-suite", {
+      version: 1, graph: original, revision: 7, dirty: false,
+    })).toBe(true);
+    const importBundle = await stageSeasonBundle();
     fireEvent.click(importBundle);
     await waitFor(() =>
       expect(screen.getByTestId("scenario-active-season-bundle-bar")).toBeTruthy(),
@@ -415,6 +429,7 @@ describe("시즌 권리 연속성 · 숏폼 말풍선 가림 리플로우 · 리
         "시즌 번들 3화",
       ),
     );
+    expect(screen.getByTestId<HTMLSelectElement>("scenario-season-bundle-ep-select").value).toBe("3");
 
     // 원클릭 되돌리기로 번들 반영 이전 원고 복원
     fireEvent.click(screen.getByTestId("scenario-season-bundle-undo-btn"));
@@ -423,6 +438,62 @@ describe("시즌 권리 연속성 · 숏폼 말풍선 가림 리플로우 · 리
         "시즌 아크 번들 반영 이전 원고와 레시피 상태로 되돌렸어요.",
       ),
     );
+    expect(screen.queryByTestId("scenario-active-season-bundle-bar")).toBeNull();
+    const restored = await loadSavedScenarioDraft("author-season-suite");
+    expect(restored.draft).toMatchObject({ graph: original, revision: 7, dirty: false });
+    expect(restored.warning).toBeNull();
+  });
+
+  it("기기 저장 실패 시 수신 번들·현재 회차·이전 원고를 유지하고 같은 동작을 다시 시도한다", async () => {
+    const accept = await stageSeasonBundle();
+    const waiting = peekPendingSeasonScenarioBundle();
+    let blockWrite = true;
+    deviceCompareAndSet.mockImplementation(async (namespace, key, expected, next) => {
+      if (namespace === SCENARIO_DRAFT_NAMESPACE && blockWrite) return false;
+      return scenarioTestDatabase().kvCompareAndSet(namespace, key, expected, next);
+    });
+    const failed = () => screen.findByText(/회차의 기기 저장을 확인하지 못했어요/u);
+    fireEvent.click(accept);
+    await failed();
+    expect(peekPendingSeasonScenarioBundle()?.bundleId).toBe(waiting?.bundleId);
+    expect(screen.queryByTestId("scenario-active-season-bundle-bar")).toBeNull();
+    blockWrite = false;
+    fireEvent.click(accept);
+    const selector = await screen.findByTestId<HTMLSelectElement>("scenario-season-bundle-ep-select");
+    expect(peekPendingSeasonScenarioBundle()).toBeNull();
+    blockWrite = true;
+    fireEvent.change(selector, { target: { value: "3" } });
+    await failed();
+    expect(selector.value).toBe("1");
+    blockWrite = false;
+    fireEvent.change(selector, { target: { value: "3" } });
+    await waitFor(() => expect(selector.value).toBe("3"));
+    blockWrite = true;
+    fireEvent.click(screen.getByTestId("scenario-season-bundle-undo-btn"));
+    await failed();
+    expect(selector.value).toBe("3");
+    const third = await loadSavedScenarioDraft("author-season-suite");
+    expect(third.draft.graph.projectId).toBe(waiting?.episodes[2]?.graph.projectId);
+    blockWrite = false;
+    fireEvent.click(screen.getByTestId("scenario-season-bundle-undo-btn"));
+    await waitFor(() => expect(screen.queryByTestId("scenario-active-season-bundle-bar")).toBeNull());
+    expect(screen.getByTestId("scenario-workbench-status").textContent).toContain("되돌렸어요");
+  });
+
+  it("기기 쓰기 중 같은 식별자로 다시 전달된 번들을 이전 요청이 지우지 않는다", async () => {
+    const accept = await stageSeasonBundle();
+    const waiting = peekPendingSeasonScenarioBundle();
+    if (!waiting) throw new Error("수신 번들이 필요해요.");
+    const incoming = { ...waiting, averagePullScore: waiting.averagePullScore + 1 };
+    deviceCompareAndSet.mockImplementationOnce(async (namespace, key, expected, next) => {
+      sessionStorage.setItem(STUDIO_PENDING_SEASON_SCENARIO_BUNDLE_KEY, JSON.stringify(incoming));
+      window.dispatchEvent(new CustomEvent(STUDIO_PENDING_SEASON_SCENARIO_BUNDLE_EVENT, { detail: incoming }));
+      return scenarioTestDatabase().kvCompareAndSet(namespace, key, expected, next);
+    });
+    fireEvent.click(accept);
+    await screen.findByTestId("scenario-active-season-bundle-bar");
+    expect(screen.getByTestId("scenario-incoming-season-bundle-banner").textContent).toContain(`견인력 ${incoming.averagePullScore}/100`);
+    expect(peekPendingSeasonScenarioBundle()?.averagePullScore).toBe(incoming.averagePullScore);
   });
 
   it("05 · 단일 호흡 대사 구간의 BGM 덕킹 누락(0dB)과 효과음 시작점 충돌(<0.35초)을 탐지해 원클릭 보정 및 되돌리기를 수행한다", () => {

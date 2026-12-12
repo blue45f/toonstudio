@@ -208,6 +208,21 @@ function drawingRail() {
 }
 
 describe("실제 레이어 열기 진입점", () => {
+  it.each(["레이어 열기", "Open layers"])("모바일 하단 도구의 %s 버튼으로 실제 원고를 확인한다", async (label) => {
+    const dock = document.createElement("div");
+    dock.dataset.studioMobileEditingDock = "true";
+    document.body.append(dock);
+    layerOpenButton(document.body).setAttribute("aria-label", label);
+    const layers = layerOpenButton(dock);
+    layers.setAttribute("aria-label", label);
+    layers.onclick = () => { layerPanel(); };
+    const opener = await findStudioLayerPanelOpener(layerPanelUi());
+    if (!opener) throw new Error("모바일 레이어 단추를 찾지 못했습니다.");
+    expect(studioPageIsApplied(readStudioPageReadiness(), expected)).toBe(false);
+    await opener.click();
+    expect(studioPageIsApplied(readStudioPageReadiness(), expected)).toBe(true);
+  });
+
   it("그리기 레일 밖 새 상단 버튼으로 열고 나서도 정확한 원고 DOM을 요구한다", async () => {
     drawingRail();
     const unrelated = layerOpenButton(document.body);

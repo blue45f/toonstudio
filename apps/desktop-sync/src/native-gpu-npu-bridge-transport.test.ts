@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -10,7 +10,6 @@ import {
   DesktopNativeGpuNpuDaemonClient,
   encodeWave65Packet,
   probeHostWithGpuNpuDaemon,
-  resolveGpuNpuDaemonBinaryPath,
   startLoopbackGpuNpuBridgeServer,
   WAVE65_IPC_FLAGS,
   WAVE65_IPC_PROTOCOL_VERSION,
@@ -28,8 +27,8 @@ const activeServers: LoopbackGpuNpuBridgeServerHandle[] = [];
 function resolveCargoEnv(): NodeJS.ProcessEnv {
   const currentPath = process.env.PATH ?? "";
   const cargoBin = join(process.env.HOME ?? "", ".cargo/bin");
-  if (cargoBin && !currentPath.includes(cargoBin)) {
-    return { ...process.env, PATH: `${cargoBin}:${currentPath}` };
+  if (cargoBin && !currentPath.split(delimiter).includes(cargoBin)) {
+    return { ...process.env, PATH: `${cargoBin}${delimiter}${currentPath}` };
   }
   return { ...process.env };
 }
@@ -44,38 +43,28 @@ function trackServer(server: LoopbackGpuNpuBridgeServerHandle): LoopbackGpuNpuBr
   return server;
 }
 
-beforeAll(async () => {
-  let resolved = await resolveGpuNpuDaemonBinaryPath({ repoRoot: REPO_ROOT });
-  if (!resolved) {
-    const build = spawnSync(
-      "cargo",
-      [
-        "build",
-        "--manifest-path",
-        CRATE_MANIFEST_PATH,
-        "--bin",
-        "studio-gpu-npu-bridge-daemon",
-      ],
-      {
-        cwd: REPO_ROOT,
-        env: resolveCargoEnv(),
-        encoding: "utf8",
-      },
-    );
-    if (build.error) {
-      throw new Error(`cargo build 실행 실패: ${build.error.message}`);
-    }
-    if (build.status !== 0) {
-      throw new Error(
-        `studio-gpu-npu-bridge-daemon 빌드 실패(exit=${String(build.status)}): ${build.stderr}`,
-      );
-    }
-    resolved = await resolveGpuNpuDaemonBinaryPath({ repoRoot: REPO_ROOT });
+beforeAll(() => {
+  // 로컬에 남은 다른 빌드가 현재 코드의 회귀를 가리지 않도록 Cargo가 반환한 산출물을 실행한다.
+  const name = "studio-gpu-npu-bridge-daemon";
+  const build = spawnSync(
+    "cargo",
+    ["build", "--locked", "--manifest-path", CRATE_MANIFEST_PATH, "--bin", name, "--message-format=json-render-diagnostics"],
+    { cwd: REPO_ROOT, env: resolveCargoEnv(), encoding: "utf8" },
+  );
+  if (build.error) throw new Error(`cargo build 실행 실패: ${build.error.message}`);
+  if (build.status !== 0) {
+    throw new Error(`${name} 빌드 실패(exit=${String(build.status)}): ${build.stderr}`);
   }
-  if (!resolved) {
-    throw new Error("컴파일된 studio-gpu-npu-bridge-daemon 실행 파일을 찾을 수 없습니다.");
+  for (const line of build.stdout.trim().split(/\r?\n/u)) {
+    const artifact: unknown = JSON.parse(line);
+    if (typeof artifact !== "object" || !artifact || !("reason" in artifact) || artifact.reason !== "compiler-artifact") continue;
+    if (!("target" in artifact) || typeof artifact.target !== "object" || !artifact.target) continue;
+    if ("name" in artifact.target && artifact.target.name === name && "executable" in artifact && typeof artifact.executable === "string") {
+      daemonBinaryPath = artifact.executable;
+      return;
+    }
   }
-  daemonBinaryPath = resolved;
+  throw new Error(`Cargo 빌드 결과에 ${name} 실행 파일이 없습니다.`);
 }, 60_000);
 
 afterEach(async () => {

@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
+import { raceWithCallerSignal } from "@/shared/lib/race-with-caller-signal";
+
 import { installStudioAiCanvasCapture, type StudioAiCanvasCaptureProvider } from "./ai/assist/assist-canvas-ai-capture";
 
 import { createStudioImageExportViewScopeTracker, type StudioImageExportViewScope, type StudioImageExportViewScopeTracker } from "./export/studio-image-export-view-scope";
@@ -78,10 +80,9 @@ export function createStudioAiCanvasCaptureIntent(
 ): StudioAiCanvasCaptureProvider {
   let active: { signal: AbortSignal; finished: Promise<unknown> } | null = null;
   return async (request) => {
-    // 취소된 내 캡처의 정리가 끝나기 전에 같은 잠금을 다시 잡지 않는다.
-    // 활성 캡처나 별도 내보내기는 기존처럼 동시에 실행할 수 없다.
+    // 이전 캡처가 정리를 마칠 때까지 잠금을 보존하고 새 요청의 대기만 취소한다.
     while (active?.signal.aborted && !request.signal.aborted) {
-      await active.finished;
+      await raceWithCallerSignal(active.finished, request.signal);
     }
     if (request.signal.aborted) throw new DOMException("Capture cancelled", "AbortError");
     if (active) throw new Error(STUDIO_RASTER_EXPORT_BUSY);

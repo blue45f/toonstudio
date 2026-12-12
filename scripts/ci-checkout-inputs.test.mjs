@@ -186,6 +186,13 @@ test("접근성 체크아웃은 화면·글꼴·브랜드 영상과 검증 소�
   }
 });
 
+test("원고 백업 동작만 변경해도 PR과 main 양쪽에서 Creative 선화 복원을 검사한다", async () => {
+  const workflow = parse(await fs.readFile(path.join(root, ".github/workflows/creative-workspace.yml"), "utf8"));
+  for (const event of ["push", "pull_request"]) {
+    assert.ok(workflow.on[event].paths.includes("e2e/helpers/studio-project-backup.ts"), event);
+  }
+});
+
 test("Creative 화면은 실제 공간 배경 PNG만 최초 체크아웃하고 다른 대형 자산 제외를 유지한다", async () => {
   const workflow = parse(await fs.readFile(path.join(root, ".github/workflows/creative-workspace.yml"), "utf8"));
   const checkout = workflow.jobs["creative-workspace"].steps.find((step) => step.uses?.startsWith("actions/checkout@"));
