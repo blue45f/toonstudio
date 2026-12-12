@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { expect } from "@playwright/test";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
@@ -56,6 +56,58 @@ async function measure(page, section, output, label, controls) {
 }
 
 /** 로컬 빌드의 초기 요청만 관찰한다. 사용자 주소·검색어는 수집하지 않는다. */
+/** 첫 화면에서 실제로 받은 큰 파일만 빌드 목록에서 역추적한다. 외부 주소나 본문은 수집하지 않는다. */
+function firstPageImports(manifest, scripts, largest) {
+  const files = new Set(scripts);
+  const visible = new Map(Object.entries(manifest).filter(([, chunk]) => files.has(chunk.file)));
+  const parents = new Map();
+  for (const [key, chunk] of visible) {
+    for (const dependency of chunk.imports ?? []) {
+      if (!visible.has(dependency)) continue;
+      if (!parents.has(dependency)) parents.set(dependency, new Set());
+      parents.get(dependency).add(key);
+    }
+  }
+  const interests = new Set(largest.filter(([file]) => file.endsWith(".js")).map(([file]) => "assets/" + file));
+  const paths = [];
+  const name = (key) => visible.get(key).file.slice(7).replace(/-[\w-]{8}\.js$/u, "");
+  for (const [start, chunk] of visible) {
+    if (!interests.has(chunk.file) || chunk.isEntry) continue;
+    const visited = new Set([start]);
+    const queue = [[start]];
+    let matches = 0;
+    for (const chain of queue) {
+      const key = chain[0];
+      const node = visible.get(key);
+      if (node.isEntry || node.isDynamicEntry || !parents.has(key)) {
+        paths.push(chain.map(name));
+        if (++matches >= 4) break;
+        continue;
+      }
+      for (const parent of parents.get(key)) {
+        if (visited.has(parent)) continue;
+        visited.add(parent);
+        queue.push([parent, ...chain]);
+      }
+    }
+  }
+  return paths;
+}
+
+async function initialImportPaths(page, largest) {
+  const file = new URL("../../dist/.vite/manifest.json", import.meta.url);
+  const source = await readFile(file, "utf8").catch((error) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  if (!source) return [];
+  const scripts = await page.evaluate(() => performance.getEntriesByType("resource")
+    .filter((item) => item.name.startsWith(location.origin + "/assets/"))
+    .map((item) => new URL(item.name).pathname.slice(1))
+    .filter((item) => /^assets\/[\w.-]+\.js$/u.test(item)));
+  return firstPageImports(JSON.parse(source), scripts, largest);
+}
+
 async function firstPageResources(page, output, label, home) {
   const stats = await page.evaluate(async () => {
     // 같은 빌드의 앞뒤 단계만 비교한다. 외부 주소, 화면 텍스트와 계정 정보는 기록하지 않는다.
@@ -113,8 +165,10 @@ async function firstPageResources(page, output, label, home) {
         .map((item) => [new URL(item.name).pathname.split("/").pop(), Math.round(item.decodedBodySize / 1024)]),
     };
   });
+  const paths = await initialImportPaths(page, stats.largest);
+  if (paths.length) console.log(`UI imports-${label} ${JSON.stringify(paths)}`);
   console.log(`UI resources-${label} ${JSON.stringify(stats)}`);
-  await writeFile(`${output}/folio-resources-${label}.json`, JSON.stringify(stats, null, 2));
+  await writeFile(`${output}/folio-resources-${label}.json`, JSON.stringify({ ...stats, paths }, null, 2));
   assert.equal(stats.home, home, "홈 초기 파일 범위");
   assert.equal(stats.discover, !home, "탐색 초기 파일 범위");
   assert.equal(stats.cover.length, home ? 1 : 0, "표지 요청 수");
