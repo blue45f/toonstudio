@@ -51,13 +51,13 @@ export function interiorSpansAtY(outline: readonly number[], y: number): Interio
   return spans;
 }
 
-/** 글자 상단·하단과 사이의 꼭짓점을 모두 지나도 남는 공통 내부 구간. */
-function spanForBand(
+/** 글자 상단·하단과 사이의 꼭짓점을 모두 지나도 남는 공통 내부 구간. 한 줄의 구간은 모두 남긴다. */
+function spansForBand(
   outline: readonly number[],
   top: number,
   height: number,
   budget: { remaining: number },
-): InteriorSpan | null {
+): InteriorSpan[] {
   const epsilon = Math.min(0.00001, height / 1000000);
   const bottom = top + height;
   const samples = [top + epsilon, bottom - epsilon];
@@ -66,7 +66,7 @@ function spanForBand(
     if (y > top + epsilon && y < bottom - epsilon) samples.push(y - epsilon, y + epsilon);
   }
   budget.remaining -= outline.length * (samples.length + 1);
-  if (budget.remaining < 0) return null;
+  if (budget.remaining < 0) return [];
 
   let common = interiorSpansAtY(outline, samples[0] ?? top);
   for (const y of samples.slice(1)) {
@@ -84,9 +84,9 @@ function spanForBand(
       else current += 1;
     }
     common = intersections;
-    if (common.length === 0) return null;
+    if (common.length === 0) return [];
   }
-  return common.reduce<InteriorSpan | null>((best, span) => !best || span.right - span.left > best.right - best.left ? span : best, null);
+  return common;
 }
 
 export function outlineBounds(outline: readonly number[]) {
@@ -175,17 +175,23 @@ export function layoutTextInShape(
       if (row >= MAX_ROWS) return null;
       const overflow = row >= maxInsideRows;
       const y = rowY();
-      const span = overflow
-        ? { left: bounds.minX, right: bounds.minX + columnWidth }
-        : spanForBand(outline, y, fontSize, outlineBudget);
+      const spans = overflow
+        ? [{ left: bounds.minX, right: bounds.minX + columnWidth }]
+        : spansForBand(outline, y, fontSize, outlineBudget);
       if (outlineBudget.remaining < 0) return null;
-      const room = span ? span.right - span.left : 0;
-      const fitting = span ? fittingCount(chars, cursor, room, measure) : 0;
-      if (measurementBudgetExceeded) return null;
-      if (!span || (!overflow && fitting === 0)) { row += 1; continue; }
-      const taken = Math.max(1, fitting);
-      lines.push({ text: chars.slice(cursor, cursor + taken).join(""), x: span.left, y, width: room, overflow });
-      cursor += taken;
+      let placedOnRow = false;
+      for (const span of spans) {
+        if (cursor >= chars.length) break;
+        const room = span.right - span.left;
+        const fitting = fittingCount(chars, cursor, room, measure);
+        if (measurementBudgetExceeded) return null;
+        if (fitting === 0) continue;
+        const taken = Math.max(1, fitting);
+        lines.push({ text: chars.slice(cursor, cursor + taken).join(""), x: span.left, y, width: room, overflow });
+        cursor += taken;
+        placedOnRow = true;
+      }
+      if (!placedOnRow) { row += 1; continue; }
       row += 1;
     }
   }

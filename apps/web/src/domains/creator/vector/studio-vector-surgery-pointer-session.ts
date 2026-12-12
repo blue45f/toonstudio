@@ -588,7 +588,15 @@ function splitStrokeAtParameters(stroke: DrawEl, parameters: readonly number[]):
       const parameters = polylineCutParameters(source.points, cut);
       if (parameters.length === 0 || (outline && parameters.length < 2)) return [stroke];
       const split = splitStrokeAtParameters(source, parameters);
-      const pieces = outline ? joinClosedCutPieces(split) : split;
+      const pieces = outline ? joinClosedCutPieces(split).map((piece) => {
+        const points = piece.points;
+        const endX = points[points.length - 2] ?? 0;
+        const endY = points[points.length - 1] ?? 0;
+        const closed = points.length >= 4 && Math.hypot((points[0] ?? 0) - endX, (points[1] ?? 0) - endY) > 0.5
+          ? [...points, points[0]!, points[1]!]
+          : points;
+        return { ...piece, points: closed, shapeParams: piece.shapeParams ?? stroke.shapeParams };
+      }) : split;
       if (pieces.length < 2) return [stroke];
       affected.push(stroke.id);
       if (stroke.kind === "line") return pieces.map((piece) => ({ ...piece, kind: "line" as const }));

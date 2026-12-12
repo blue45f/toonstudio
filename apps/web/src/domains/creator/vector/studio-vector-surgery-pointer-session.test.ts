@@ -372,6 +372,26 @@ describe("studio-vector-surgery-pointer-session", () => {
     expect(session.previewStrokes.every((stroke) => stroke.fill === "#3366cc")).toBe(true);
   });
 
+  it("자른 도형은 모서리 반경을 숫자로 남기고 테두리를 닫는다", () => {
+    const rect = makeStroke("radius", [0, 0, 40, 20], {
+      kind: "rect",
+      shapeParams: { starPoints: 5, starInnerRatio: 0.5, polygonSides: 6, cornerRadius: 4 },
+    });
+    let session = beginVectorSurgeryPointerSession(
+      [rect],
+      { x: -5, y: 10, pointerId: 11 },
+      { tool: "knife", radiusPx: 8 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 50, y: 10, pointerId: 11 });
+    expect(session.previewStrokes.length).toBeGreaterThan(1);
+    for (const piece of session.previewStrokes) {
+      expect(piece.shapeParams?.cornerRadius).toBe(4);
+      const points = piece.points;
+      expect(points[0]).toBe(points[points.length - 2]);
+      expect(points[1]).toBe(points[points.length - 1]);
+    }
+  });
+
   it("칼이 둥근 사각형의 모서리 밖을 스치면 도형을 그대로 둔다", () => {
     const rect = makeStroke("round", [0, 0, 40, 20], {
       kind: "rect",

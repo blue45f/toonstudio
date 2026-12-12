@@ -133,13 +133,15 @@ describe("strokeStyleNodeProps / applyStrokeStyleToCtx", () => {
     const calls: number[][] = [];
     const ctx = {
       lineCap: "butt",
+      lineDashOffset: 0,
       setLineDash(segments: number[]) {
         calls.push(segments);
       },
     };
-    applyStrokeStyleToCtx(ctx, styleWith({ dash: "dot", lineCap: "square" }), 2);
+    applyStrokeStyleToCtx(ctx, styleWith({ dash: "dot", lineCap: "square", dashOffset: 0.5 }), 2);
     expect(ctx.lineCap).toBe("square");
     expect(calls).toEqual([[2, 4]]);
+    expect(ctx.lineDashOffset).toBeGreaterThan(0);
 
     applyStrokeStyleToCtx(ctx, DEFAULT_STROKE_STYLE, 2);
     expect(ctx.lineCap).toBe("round");

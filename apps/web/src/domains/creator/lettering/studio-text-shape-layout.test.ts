@@ -34,6 +34,14 @@ describe("도형 글자 조판의 입력·계산량 예산", () => {
     ]);
   });
 
+  it("한 줄에 내부 구간이 둘이면 둘 다 글자를 담는다", () => {
+    const twoLobes = [0, 0, 100, 0, 100, 40, 60, 40, 60, 0, 40, 0, 40, 40, 0, 40];
+    const layout = layoutTextInShape("가나다라", twoLobes, 16);
+    const tops = layout?.lines.filter((line) => line.y === 0) ?? [];
+    expect(tops.length).toBeGreaterThan(1);
+    expect(tops.map((line) => line.text).join("")).toContain("가");
+  });
+
   it("한 행의 복잡한 윤곽은 글자를 부분적으로 버리기 전에 일반 조판으로 돌아간다", () => {
     const denseOutline = [...narrowRectangle, ...Array.from({ length: 800 }, (_, index) => [index % 16, 4 + index / 100]).flat()];
     expect(layoutTextInShape("가나", denseOutline, 16)).toBeNull();
