@@ -1,4 +1,5 @@
 import { resolveStudioRoute } from "@/domains/creator/studio-router/studio-route-manifest";
+import { isPublicCreativeRoute } from "@/shared/components/site-public-routes";
 import {
   preloadRouteChunkForHref,
   registerRouteChunkLoaders,
@@ -64,15 +65,19 @@ function shouldSkipPreloadForNetwork(): boolean {
   return Boolean(conn && (conn.saveData === true || conn.effectiveType === "slow-2g" || conn.effectiveType === "2g"));
 }
 
-/**
- * 유휴 시간에 6단계 창작·가이드·스토리 경로 청크를 분산 예열해 화면 전환 대기 시간을 줄인다.
- * 데이터 절약/저속 연결에서는 자동으로 건너뛴다.
- */
+// 공개 화면에서는 아직 고르지 않은 제작 도구가 원화·검색 결과보다 먼저 내려오지 않게 한다.
+// 새 작품을 시작한 뒤에는 기존 순서를 쓰고, 직접 가리키거나 초점을 둔 링크는 모든 화면에서 준비한다.
+function waitForRouteIntent(): boolean {
+  const { pathname } = window.location;
+  return isPublicCreativeRoute(pathname) && !/^\/create(?:\/|$)/iu.test(pathname);
+}
+
+/** 제작에 들어간 뒤 유휴 시간에 다음 화면을 준비한다. */
 export function scheduleIdleRouteChunkPreload(options?: {
   readonly routes?: readonly string[];
   readonly stepDelayMs?: number;
 }): () => void {
-  if (typeof window === "undefined" || shouldSkipPreloadForNetwork()) return () => undefined;
+  if (typeof window === "undefined" || shouldSkipPreloadForNetwork() || waitForRouteIntent()) return () => undefined;
   const queue = [...(options?.routes ?? IDLE_PRELOAD_PRIORITY_ROUTES)];
   const stepDelayMs = Math.max(0, options?.stepDelayMs ?? 120);
   const idleWin = window as IdleWindowLike;
@@ -81,7 +86,7 @@ export function scheduleIdleRouteChunkPreload(options?: {
   let idleId: number | null = null;
 
   const pumpNext = () => {
-    if (cancelled || queue.length === 0) return;
+    if (cancelled || queue.length === 0 || waitForRouteIntent() || shouldSkipPreloadForNetwork()) return;
     const nextHref = queue.shift();
     // 원고 편집 중에는 게시 의도가 있을 때만 선택적 일정 엔진을 내려받는다.
     const deferPublish = nextHref === "/studio/publish" && resolveStudioRoute(window.location).kind === "editor";

@@ -30,6 +30,7 @@ import { SiteExperienceFrame } from "@/shared/components/site-experience/SiteExp
 import { supportsSiteExperience } from "@/shared/components/site-experience/site-experience-policy";
 import { WorkspaceAccountContext } from "@/shared/components/workspace/workspace-account-context";
 import { workspaceTaskRoute } from "@/shared/components/workspace/workspace-task-route";
+import { isCreatorOnboardingEntry } from "@/shared/lib/creator-adaptive-onboarding-policy";
 import { recordCreatorDestination } from "@/shared/lib/creator-continuity-store";
 import { useT } from "@/shared/lib/i18n";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -297,7 +298,7 @@ export function AppShell({
       ) : null}
       <Suspense fallback={null}><PwaConnectionPulse /></Suspense>
       <Suspense fallback={null}>{typeof window !== "undefined" && "launchQueue" in window && <StudioPwaFileNotice />}</Suspense>
-      {showGlobalOverlays && !immersiveVirtualExperience ? (
+      {showGlobalOverlays && !immersiveVirtualExperience && isCreatorOnboardingEntry(pathname, search) ? (
         <Suspense fallback={null}><CreatorAdaptiveOnboardingGate /></Suspense>
       ) : null}
       <RouteScrollRestoration />
