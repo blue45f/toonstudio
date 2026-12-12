@@ -4,24 +4,24 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StudioThreeDPreviewPanelStack, type StudioThreeDPreviewPanelStackProps } from "./StudioThreeDPreviewPanelStack";
-import { StudioStageCharacterCapture } from "./bg3d/StudioStageCharacterCapture";
-import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dSceneDocument } from "./bg3d/studio-bg3d-scene-document";
-import { createStudioBg3dSharedStageEditorState } from "./bg3d/studio-bg3d-shared-stage-editor-session";
-import { characterStageDestinations, enteringCharacterId, selectedCharacterStage } from "./runtime-leaves/studio-character-stage-entry";
-import { createStudioShared3dSceneSessionForStage } from "./runtime-leaves/studio-shared-3d-stage-session";
-import { DEFAULT_STUDIO_QUICK_ACTIONS } from "./studio-quick-actions";
-import { createStudioShared3dSceneSessionFromElements, type StudioShared3dSceneSession } from "./studio-shared-3d-scene-bridge";
+import { StudioThreeDPreviewPanelStack, type StudioThreeDPreviewPanelStackProps } from "../StudioThreeDPreviewPanelStack";
+import { StudioStageCharacterCapture } from "./StudioStageCharacterCapture";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import { createStudioBg3dSharedStageEditorState } from "./studio-bg3d-shared-stage-editor-session";
+import { characterStageDestinations, enteringCharacterId, selectedCharacterStage } from "../runtime-leaves/studio-character-stage-entry";
+import { createStudioShared3dSceneSessionForStage } from "../runtime-leaves/studio-shared-3d-stage-session";
+import { DEFAULT_STUDIO_QUICK_ACTIONS } from "../studio-quick-actions";
+import { createStudioShared3dSceneSessionFromElements, type StudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
 import {
   createStudioShared3dStageDocument, resolveStudioShared3dStageBundleIdForElement,
   type StudioShared3dStageResolution,
-} from "./studio-shared-3d-stage-document";
-import { createStudioVrmSceneDocument } from "./vrm/studio-vrm-scene-document";
+} from "../studio-shared-3d-stage-document";
+import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 
-import type { StudioCharacterShaperProps } from "./character-shaper/StudioCharacterShaper";
-import type { StudioShared3dSceneSessionModules } from "./runtime-leaves/studio-shared-3d-scene-session-loader";
-import type { ImageEl } from "./studio-element-model";
-import type { PageState } from "./studio-page-state";
+import type { StudioCharacterShaperProps } from "../character-shaper/StudioCharacterShaper";
+import type { StudioShared3dSceneSessionModules } from "../runtime-leaves/studio-shared-3d-scene-session-loader";
+import type { ImageEl } from "../studio-element-model";
+import type { PageState } from "../studio-page-state";
 
 interface BackgroundProps {
   sharedSceneSession: StudioShared3dSceneSession;
@@ -42,13 +42,13 @@ vi.mock("@/shared/lib/i18n-bilingual-copy", async importOriginal => ({
   ...await importOriginal<typeof import("@/shared/lib/i18n-bilingual-copy")>(),
   useBilingual: () => (ko: string) => ko,
 }));
-vi.mock("./runtime-leaves/studio-shared-3d-scene-session-loader", () => ({
+vi.mock("../runtime-leaves/studio-shared-3d-scene-session-loader", () => ({
   loadStudioShared3dSceneSessionModules: ui.load,
   StudioBg3dRetainedOwnerRouteBridge: ({ element }: { element: ReactElement | null }) => element,
 }));
 
 // 렌더러와 캡처 장치만 교체한다. 원고 세션·배치·선택·출력 요약은 실제 코드를 거친다.
-vi.mock("./studio-page-lazy-ui", () => ({
+vi.mock("../studio-page-lazy-ui", () => ({
   StudioCharacterShaper: (props: StudioCharacterShaperProps) => {
     ui.shaper(props);
     return <button type="button" onClick={props.onClose}>인물 닫기</button>;
