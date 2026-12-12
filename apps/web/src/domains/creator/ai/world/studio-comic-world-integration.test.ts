@@ -88,3 +88,37 @@ it("실제 장소 참조와 최신 규칙은 요청에만 더하고 원고는 �
   await expect(prepareStudioComicWorldImageRequest({ ...input, referenceLimit: 0 })).rejects.toThrow("받을 이미지 연결");
   await expect(prepareStudioComicWorldImageRequest({ ...input, references: [{ referenceId: "hero", role: "character", dataUrl: "data:image/png;base64,aGVsbG8=" }] })).rejects.toThrow("참조를 생략하지 않았어요");
 });
+
+it("구형 바이블 장소가 있는 원고를 복원하고 계정 자료실의 장소로 간주하지 않는다", async () => {
+  const original = "기존 역의 원고";
+  const savedPrompt = `${original}\n\n[TOONSTUDIO_WORLD_PLACE]\n원본 장소 설정\n[/TOONSTUDIO_WORLD_PLACE]`;
+  const panel = layoutScenarioPanels([], 800, 1200, [{ imagePrompt: savedPrompt, dialogue: "대사는 그대로" }]).panels[0];
+  if (!panel) throw new Error("컷 누락");
+  const legacyPlace = {
+    version: 1, placeId: worldPlace.id, placeVersion: "v1", bibleRevision: 2, name: "기존 역",
+    description: "원본 장소 설정", contextRules: [], worldRules: [], referenceAssetIds: [],
+    rightsStatus: "allowed", canSendToExternalProvider: true,
+  };
+  const draft = createStudioAiComicDirectorSession({ id: "legacy-world-manuscript", title: "기존 원고", scenes: [panel] });
+  const saved = { ...draft, scenes: [{ ...panel, worldPlaceSnapshot: legacyPlace }] };
+  const restored = hydrateStudioAiComicDirectorSession(JSON.parse(JSON.stringify(saved)));
+  const restoredPanel = restored?.scenes[0];
+  expect(restoredPanel?.worldPlaceSnapshot).toEqual(legacyPlace);
+  if (!restoredPanel) throw new Error("기존 원고를 복원하지 못했습니다.");
+
+  const fetchSpy = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", fetchSpy);
+  const image = await prepareStudioComicWorldImageRequest({
+    panel: restoredPanel, signal: new AbortController().signal, references: [], referenceLimit: 1,
+  });
+  expect(image.panel).toBe(restoredPanel);
+  expect(image.worldReferenceIds).toEqual([]);
+  expect(image.references).toEqual([]);
+  expect(fetchSpy).not.toHaveBeenCalled();
+  expect(studioComicWorldScenePatch(restoredPanel, null)).toMatchObject({ imagePrompt: original, worldPlaceSnapshot: undefined });
+  expect(restoredPanel.imagePrompt).toBe(savedPrompt);
+  expect(hydrateStudioAiComicDirectorSession({
+    ...draft,
+    scenes: [{ ...panel, worldPlaceSnapshot: { ...legacyPlace, ownerId: null } }],
+  })).toBeNull();
+});
