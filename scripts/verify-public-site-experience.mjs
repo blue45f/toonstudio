@@ -270,6 +270,42 @@ try {
     await assertFolioJourney({ browser, origin, output, check, ...viewport });
     await assertFolioAccount({ browser, origin, output, check, ...viewport });
   }
+  // 공개 화면 관찰에서는 작업실 경로를 차단한다. 합성 방문자로 연 로컬 빌드에서는
+  // 옛 북마크가 작업실로 넘어가는 첫 주소와 유지해야 하는 작업 조건을 따로 확인한다.
+  for (const width of [1440, 390]) {
+    const context = await browser.newContext({
+      viewport: { width, height: width > 480 ? 1000 : 844 }, locale: "ko-KR",
+      reducedMotion: "reduce", serviceWorkers: "block",
+    });
+    try {
+      for (const [path, target, suffix] of [
+        ["/ai", "/studio/ai-lab", "?view=local#guide"],
+        ["/canvas", "/studio/canvas", "?uiMode=focus&startTool=draw#page-2"],
+        ["/manual", "/studio/manual", "?q=pen#brush"],
+        ["/motion-webtoon", "/studio/motion-webtoon", ""],
+      ]) {
+        await check(`옛 북마크 ${path}에서 작업실로 이동 ${width}`, async () => {
+          const page = await context.newPage();
+          try {
+            const destinations = [];
+            page.on("framenavigated", (frame) => {
+              if (frame !== page.mainFrame()) return;
+              const url = new URL(frame.url());
+              if (url.origin === new URL(origin).origin && url.pathname.startsWith("/studio/")) {
+                destinations.push(url.pathname + url.search + url.hash);
+              }
+            });
+            await page.goto(origin + path + suffix, { waitUntil: "commit" });
+            await expect.poll(() => destinations[0], { timeout: 20000 }).toBe(target + suffix);
+          } finally {
+            await page.close();
+          }
+        });
+      }
+    } finally {
+      await context.close();
+    }
+  }
   await assertMobileShell({ browser, output, check });
   await check("휴대폰에서 데이터 절약을 켜고 꺼도 현재 컷과 키보드 초점 유지", async () => {
     const context = await browser.newContext({
