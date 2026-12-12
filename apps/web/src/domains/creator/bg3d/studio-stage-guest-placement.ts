@@ -58,7 +58,9 @@ export async function placeStageGuests(
       importMarketplaceModelFiles(files, rights, abort, mount, placements) {
         if (!isCurrent()) return Promise.resolve(false);
         const camera = session.allowInitialCamera ? initialCastView(cast) : undefined;
-        return importer(files, rights, abort, mount, placements, camera);
+        // 새로 부른 상대역만 손가락을 살짝 굽힌다. 주연은 원고의 손 모양을 유지한다.
+        const withHands = placements?.map(item => ({ ...item, relaxedHands: true }));
+        return importer(files, rights, abort, mount, withHands, camera);
       },
       beginStageImport: () => ({ signal: combined.signal, isCurrent, allowInitialCamera: false }),
     }, guests, fetchImpl);

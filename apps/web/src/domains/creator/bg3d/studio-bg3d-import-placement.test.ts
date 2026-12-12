@@ -45,6 +45,17 @@ describe("원본 모델과 배치 정보의 연결", () => {
     );
     expect(result[0]).toBeUndefined();
     expect(result[1]).toMatchObject({ classification: "character", relaxedPose: true });
+    expect(result[1]).not.toHaveProperty("relaxedHands");
+  });
+
+  it("자세가 지정된 VRM에 요청한 손 모양만 전달한다", () => {
+    const file = new File(["avatar"], "guest.glb");
+    const item = { primary: file, primaryPath: file.name, format: "glb" } as const;
+    const plan = (placement: StudioBg3dImportPlacement) =>
+      planStudioBg3dImportPlacements([file], new Set([file]), [item], [placement]);
+    const guest = { classification: "character", relaxedHands: true, poseId: "relaxed-stand" } as const;
+    expect(plan(guest)[0]).toMatchObject(guest);
+    expect(() => plan({ relaxedHands: true })).toThrow(StudioBg3dModelMetricPolicyError);
   });
 
   it.each<StudioBg3dImportPlacement>([
@@ -53,6 +64,7 @@ describe("원본 모델과 배치 정보의 연결", () => {
     { label: " " }, { label: "긴".repeat(65) }, { label: "줄\n바꿈" },
     { classification: "prop", poseId: "walk-forward" },
     { classification: "character", poseId: "unknown-pose" },
+    { classification: "character", poseId: "relaxed-stand", relaxedHands: true },
   ])("문서에서 표현할 수 없는 배치 요청을 변환 전에 거부한다 %j", placement => {
     const file = new File(["model"], "actor.glb");
     expect(() => planStudioBg3dImportPlacements(

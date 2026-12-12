@@ -26,6 +26,7 @@ import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-
 import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
+import { buildStageHandFingerJointOverrides, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 
 /** 파일별 초기 배치. 위치는 모델 원점이 아니라 바닥 중앙이 닿을 장면 좌표다. */
 export interface StudioBg3dImportPlacement {
@@ -34,6 +35,7 @@ export interface StudioBg3dImportPlacement {
   readonly position?: readonly [number, number, number];
   readonly rotationYRadians?: number;
   readonly relaxedPose?: boolean;
+  readonly relaxedHands?: boolean;
   readonly poseId?: string;
   readonly label?: string;
 }
@@ -83,13 +85,14 @@ export function planStudioBg3dImportPlacements(
     const vrm = vrmFiles.has(file);
     if (requested && !options) throw new Error("import-placement-missing");
     if (!vrm && !options) continue;
-    const { classification, heightMeters, position, rotationYRadians, relaxedPose, poseId, label } = options ?? {};
+    const { classification, heightMeters, position, rotationYRadians, relaxedPose, relaxedHands, poseId, label } = options ?? {};
     if ((classification !== undefined && !normalizeStudioGeneric3dClassification(classification))
       || (vrm && classification !== undefined && classification !== "character")
       || (heightMeters !== undefined && (!validCoordinate(heightMeters) || heightMeters <= 0))
       || (position !== undefined && (!Array.isArray(position) || position.length !== 3 || !position.every(validCoordinate)))
       || (rotationYRadians !== undefined && !Number.isFinite(rotationYRadians))
       || (relaxedPose !== undefined && typeof relaxedPose !== "boolean")
+      || (relaxedHands !== undefined && (typeof relaxedHands !== "boolean" || !vrm || !poseId))
       || (label !== undefined && (typeof label !== "string" || !label.trim() || label.length > 64 || /\p{Cc}/u.test(label)))
       || (poseId !== undefined && ((!vrm && classification !== "character")
         || !STUDIO_STAGE_ACTING_POSE_PRESETS.some(preset => preset.id === poseId)))) {
@@ -101,6 +104,7 @@ export function planStudioBg3dImportPlacements(
       position: position && [...position],
       rotationYRadians,
       relaxedPose: relaxedPose ?? vrm,
+      ...(relaxedHands ? { relaxedHands } : {}),
       ...(poseId ? { poseId } : {}),
       ...(label ? { label: label.trim() } : {}),
     });
@@ -189,17 +193,17 @@ export function placeStudioBg3dImportedModel(
     if (placement.poseId) throw new Error("import-pose-unavailable");
     return placed;
   }
-  const joints = buildStagePoseJointOverrides(
-    cached.joints.map(({ canonicalKey, name, restPosition }) => ({ key: canonicalKey, name, restPosition })),
-    preset,
-  );
+  const descriptors = cached.joints.map(({ canonicalKey, name, restPosition }) => ({ key: canonicalKey, name, restPosition }));
+  const joints = buildStagePoseJointOverrides(descriptors, preset, size);
   if (!joints.length && placement.poseId) throw new Error("import-pose-unavailable");
   if (!joints.length) return placed;
+  const hand = placement.relaxedHands && STUDIO_STAGE_HAND_POSE_PRESETS.find(item => item.id === "relaxed-natural");
+  const fingers = hand ? buildStageHandFingerJointOverrides(descriptors, { ...hand.spec, side: "both" }) : [];
   return groundBgCustomModelPose(placed, {
     ...placed,
     pose: {
       enabled: true, weight: 1,
-      joints: joints.map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation })),
+      joints: [...joints, ...fingers].map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation })),
     },
   }, cached.root);
 }

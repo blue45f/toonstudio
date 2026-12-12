@@ -52,6 +52,8 @@ export interface StudioStageActingPosePreset {
   readonly loweredArmRigDeg?: StageJointAngles;
   /** 같은 뼈대에서 양팔을 벌린 모델은 팔의 로컬 축과 발의 기본 기울기가 다르다. */
   readonly extendedArmRigDeg?: StageJointAngles;
+  /** 자체 웹툰 인물의 수평 T자 기준 자세에 맞춘 전신 회전이다. */
+  readonly webtoonStandingDeg?: StageJointAngles;
 }
 
 export interface StudioStageBodyPartControlSpec {
@@ -221,9 +223,14 @@ function resolveStageHumanoidRig(joints: readonly StageJointDescriptorLike[]) {
     slots.set("chest", chest);
     const extended = armIsExtended(slots.get("leftUpperArm"), slots.get("leftLowerArm"))
       || armIsExtended(slots.get("rightUpperArm"), slots.get("rightLowerArm"));
-    return { slots, calibrated: true, extended };
+    return { slots, calibrated: true, extended, webtoon: false };
   }
-  return { slots, calibrated: false, extended: false };
+  // 일반 휴머노이드와 구분한다. 불러오기 전후에 콜론이 제거되더라도 같은 관절을 찾는다.
+  const webtoon = byName.has("ts_jaw") && byName.has("mixamorigspine2")
+    && byName.has("mixamoriglefthandmiddle1") && byName.has("mixamorigrighthandmiddle1")
+    && armIsExtended(slots.get("leftUpperArm"), slots.get("leftLowerArm"))
+    && armIsExtended(slots.get("rightUpperArm"), slots.get("rightLowerArm"));
+  return { slots, calibrated: false, extended: false, webtoon };
 }
 
 /** XYZ 오일러 각도(도)를 단위 쿼터니언 `[x, y, z, w]`으로 변환한다(Three.js 비의존 순수 수학). */
@@ -254,11 +261,28 @@ export function stageEulerDegreesToQuaternion(
   return [x * scale, y * scale, z * scale, w * scale];
 }
 
+// 양팔은 옆선보다 약간 앞으로 내려 긴 소매와 손이 겹치지 않게 한다.
+// 발목은 무릎을 굽힌 만큼 되돌려 두 발바닥이 바닥을 향하도록 한다.
+const webtoonStanding: StageJointAngles = {
+  spine: [1, 0, 0], chest: [-1, 0, 0], head: [0, 0, 0],
+  leftUpperArm: [-6, -3, -74], leftLowerArm: [0, -15, -9], leftHand: [1, 2, -5],
+  rightUpperArm: [-5, 3, 74], rightLowerArm: [0, 14, 9], rightHand: [1, -2, 5],
+  leftUpperLeg: [-2, 5, 1], leftLowerLeg: [4, 0, 0], leftFoot: [-2, 0, -1],
+  rightUpperLeg: [-2, -5, -1], rightLowerLeg: [4, 0, 0], rightFoot: [-2, 0, 1],
+};
+
+// 부피가 큰 치마나 두꺼운 외투에는 팔꿈치를 더 굽혀 손끝을 옷 앞으로 보낸다.
+const roomySleeves: StageJointAngles = {
+  leftUpperArm: [-7, -7, -68], leftLowerArm: [0, -32, -10], leftHand: [0, 9, -5],
+  rightUpperArm: [-7, 7, 68], rightLowerArm: [0, 32, 10], rightHand: [0, -9, 5],
+};
+
 // 이 24관절 리그의 위팔은 수평에서 약 68°(A자) 또는 13°(T자) 내려와 있다.
 // 팔꿈치와 손목은 로컬 +Y 방향, 정면(+Z)으로 다리를 들 때의 허벅지 회전은 -X다.
 export const STUDIO_STAGE_ACTING_POSE_PRESETS: readonly StudioStageActingPosePreset[] = Object.freeze([
   {
     id: "relaxed-stand",
+    webtoonStandingDeg: webtoonStanding,
     labelKo: "차렷·자연 서기",
     labelEn: "Relaxed Stand",
     summaryKo: "T포즈 팔을 자연스럽게 내린 기본 웹툰 서기 자세",
@@ -347,6 +371,14 @@ export const STUDIO_STAGE_ACTING_POSE_PRESETS: readonly StudioStageActingPosePre
   },
   {
     id: "contrapposto-idle",
+    webtoonStandingDeg: {
+      ...webtoonStanding,
+      hips: [0, 3, 1.5], spine: [1, -2, -1], chest: [-1, -1, -1.5], head: [-1, 0, 1],
+      leftUpperArm: [-6, -3, -72], leftLowerArm: [0, -17, -10],
+      rightUpperArm: [-4, 3, 75], rightLowerArm: [0, 14, 9],
+      leftUpperLeg: [-1, 4, 0.5], leftLowerLeg: [2, 0, 0], leftFoot: [-1, 0, -2],
+      rightUpperLeg: [-7, -4, -1], rightLowerLeg: [10, 0, 0], rightFoot: [-3, 0, -0.5],
+    },
     labelKo: "짝다리·일상 여유",
     labelEn: "Weight Shift",
     summaryKo: "한쪽 다리에 무게중심을 실은 자연스러운 일상 대기 포즈",
@@ -650,12 +682,15 @@ function adjustLimbContacts(slots: ContactSlots, id: string, rotations: StageJoi
 export function buildStagePoseJointOverrides(
   joints: readonly StageJointDescriptorLike[],
   preset: StudioStageActingPosePreset,
+  restSize?: readonly [number, number, number],
 ): readonly { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] }[] {
-  const { slots, calibrated, extended } = resolveStageHumanoidRig(joints);
+  const { slots, calibrated, extended, webtoon } = resolveStageHumanoidRig(joints);
   const extension = extended ? preset.extendedArmRigDeg : undefined;
+  const standing = webtoon ? preset.webtoonStandingDeg : undefined;
   const rotations: StageJointAngles = calibrated
     ? { ...preset.rotationsDeg, ...preset.loweredArmRigDeg, ...extension }
-    : preset.rotationsDeg;
+    : standing && restSize && restSize[2] > restSize[1] * 0.3
+      ? { ...standing, ...roomySleeves } : standing ?? preset.rotationsDeg;
   if (extension) adjustLimbContacts(slots, preset.id, rotations);
   // 걷기와 뒷걸음의 지지발은 정강이의 기준 기울기에 맞춰 발끝을 보정한다.
   // 두 리그에서 실측한 기울기 범위 안에서만 보상하고 원본 프리셋은 바꾸지 않는다.

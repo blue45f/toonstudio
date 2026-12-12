@@ -76,8 +76,8 @@ describe("캐릭터 작업실의 출연진 배치", () => {
     const [call] = importer.mock.calls;
     expect(call?.[0].map(file => file.name)).toEqual(cast.guests.map(actor => actor.modelId + ".vrm"));
     expect(call?.[4]).toMatchObject([
-      { position: [1.2, 0, -0.25], rotationYRadians: -0.22, poseId: "relaxed-stand" },
-      { position: [-1.2, 0, -0.25], rotationYRadians: 0.22, poseId: "contrapposto-idle" },
+      { position: [1.2, 0, -0.25], rotationYRadians: -0.22, poseId: "relaxed-stand", relaxedHands: true },
+      { position: [-1.2, 0, -0.25], rotationYRadians: 0.22, poseId: "contrapposto-idle", relaxedHands: true },
     ]);
     expect(call?.[5]).toMatchObject({ target: [0, 1.1, 0], fovDegrees: 32 });
     const fresh = {
