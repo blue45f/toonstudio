@@ -8,12 +8,14 @@
 import { RotateCcw } from "lucide-react";
 import { useId } from "react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import {
   COLOR_BALANCE_PRESETS,
   COLOR_BALANCE_RANGE,
   isIdentityColorBalance,
   type ColorBalance,
   type RgbShift,
+  normalizeColorBalance,
 } from "./studio-color-balance";
 import { STUDIO_COLOR_BALANCE_I18N_KO } from "./filter/studio-color-balance-i18n";
 
@@ -157,5 +159,16 @@ export function StudioColorBalancePanel({
         </div>
       ))}
     </div>
+  );
+}
+
+export function StudioColorBalanceSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="colorBalance"
+      panel={StudioColorBalancePanel}
+      normalize={normalizeColorBalance}
+    />
   );
 }

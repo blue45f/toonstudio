@@ -7,11 +7,13 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import {
   isIdentityVibrance,
   VIBRANCE_PRESETS,
   VIBRANCE_RANGE,
   type Vibrance,
+  normalizeVibrance,
 } from "./studio-vibrance";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -105,5 +107,16 @@ export function StudioVibrancePanel({
         })}
       </div>
     </div>
+  );
+}
+
+export function StudioVibranceSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="vibrance"
+      panel={StudioVibrancePanel}
+      normalize={normalizeVibrance}
+    />
   );
 }
