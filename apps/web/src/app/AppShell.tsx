@@ -20,6 +20,7 @@ import {
   activeProjectIdFromLocation,
   writeActiveProjectContext,
 } from "@/domains/creator/studio-shell/active-project-context";
+import { noteDocumentRoute } from "@/domains/creator/public/manuscript-return";
 import { isStudioWorkspaceRoutePathname } from "@/domains/creator/studio-workspace-route";
 import { isAmbientRouteAllowed } from "@/shared/ambient/ambient-routes";
 import { CommandPaletteHost } from "@/shared/components/command-palette-host";
@@ -31,6 +32,7 @@ import { WorkspaceAccountContext } from "@/shared/components/workspace/workspace
 import { workspaceTaskRoute } from "@/shared/components/workspace/workspace-task-route";
 import { recordCreatorDestination } from "@/shared/lib/creator-continuity-store";
 import { useT } from "@/shared/lib/i18n";
+import { useApp } from "@/shared/lib/store";
 import { recordSiteRouteVisit } from "@/shared/lib/site-route-history";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 import Link from "@/shared/navigation/router-link";
@@ -121,6 +123,10 @@ const SiteConnectionNotice = lazy(() =>
 
 function CreatorContinuityTracker() {
   const { pathname, search } = useLocation();
+  const owner = useApp((state) => state.userId);
+  useEffect(() => {
+    noteDocumentRoute(pathname, owner);
+  }, [pathname, owner]);
   useEffect(() => {
     const binding = resolveCampusLocation(pathname, search);
     if (binding?.surface === "protected" || binding?.districtId === "observatory") {

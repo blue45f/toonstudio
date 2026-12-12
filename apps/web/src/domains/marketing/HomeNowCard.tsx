@@ -6,6 +6,7 @@ import {
   listProductionProjects,
   type ProductionProjectSummary,
 } from "@/domains/creator/public/production-projects";
+import { useTabManuscript } from "@/domains/creator/public/manuscript-return";
 import { deriveNowCard } from "@/shared/components/layout/now-card-model";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
@@ -39,6 +40,10 @@ export function HomeNowCard() {
   const userId = useApp((state) => state.userId);
   const authenticatedUserId = ready && status === "authenticated" ? data.user.id : null;
   const ownerId = authenticatedUserId && authenticatedUserId === userId ? authenticatedUserId : null;
+  const localHref = useTabManuscript(
+    userId,
+    ready && (ownerId !== null || (status === "unauthenticated" && userId === null)),
+  );
   const [projectList, setProjectList] = useState<{
     readonly ownerId: string;
     readonly projects: readonly ProductionProjectSummary[];
@@ -104,16 +109,23 @@ export function HomeNowCard() {
     }, bi);
   }, [projects, bi]);
 
-  if (!ready || status !== "authenticated" || ownerId === null) return null;
-  if (!nowCard || (nowCard.ruleId !== "resume" && nowCard.ruleId !== "deadline")) return null;
-  const Icon = nowCard.ruleId === "deadline" ? CalendarClock : BookOpen;
+  const card = localHref && nowCard?.ruleId !== "deadline" ? {
+    ruleId: "document",
+    tone: "primary",
+    href: localHref,
+    actionLabel: bi("원고 이어서 열기", "Resume manuscript"),
+    reason: bi("이 탭에서 마지막으로 연 문서", "Last document opened in this tab"),
+  } : ready && status === "authenticated" && ownerId !== null
+    && nowCard && (nowCard.ruleId === "resume" || nowCard.ruleId === "deadline") ? nowCard : null;
+  if (!card) return null;
+  const Icon = card.ruleId === "deadline" ? CalendarClock : BookOpen;
   return (
-    <div className="home-reel__resume" data-now-card={nowCard.ruleId} data-tone={nowCard.tone}>
-      <Link className="home-reel__resume-link" href={nowCard.href} aria-labelledby={`${contextId}-action`} aria-describedby={contextId}>
+    <div className="home-reel__resume" data-now-card={card.ruleId} data-tone={card.tone}>
+      <Link className="home-reel__resume-link" href={card.href} aria-labelledby={`${contextId}-action`} aria-describedby={contextId}>
         <span className="home-reel__resume-icon"><Icon size={21} aria-hidden="true" /></span>
         <span className="home-reel__resume-copy">
-          <strong id={`${contextId}-action`}>{nowCard.actionLabel}</strong>
-          <span id={contextId}>{nowCard.reason}</span>
+          <strong id={`${contextId}-action`}>{card.actionLabel}</strong>
+          <span id={contextId}>{card.reason}</span>
         </span>
         <ArrowRight size={20} aria-hidden="true" />
       </Link>
