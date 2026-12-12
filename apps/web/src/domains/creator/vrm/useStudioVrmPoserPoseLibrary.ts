@@ -3,9 +3,7 @@ import { creatorStorageDetail, creatorStorageText } from "../storage-feedback/st
  * Studio VRM poser runtime slice extracted from `StudioVrmPoser.tsx` (behavior unchanged).
  * The caller passes one host object; this hook destructures the original local names.
  */
-import {
-  useEffect,
-} from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import {
   confirmStudioDestructiveAction,
@@ -14,6 +12,7 @@ import {
   studioDeleteCustomPoseRequest,
   studioImportPosesRequest,
 } from "../studio-destructive-command-catalog";
+import { isStudioPoseScope, type StudioPoseScope } from "../studio-humanoid-bones";
 
 import {
   parseAvatarForgeState,
@@ -30,6 +29,7 @@ import {
   serializeStudioVrmCustomPoseLibrary,
   serializeStudioVrmFullStateLibrary,
   STUDIO_VRM_CUSTOM_POSE_MAX_LABEL_LENGTH,
+  STUDIO_VRM_FULL_STATE_MAX_BYTES,
   STUDIO_VRM_FULL_STATE_MAX_NAME_LENGTH,
 } from "./studio-vrm-creative-sqlite-repository";
 import {
@@ -44,23 +44,17 @@ import {
   settleVrmPhysics,
   countSpringBoneJoints,
 } from "./studio-vrm-physics";
-import {
-  EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
-  cloneStudioVrmPoseTranslations,
-  normalizeStudioVrmPoseTranslations,
-} from "./studio-vrm-pose-translations";
-import {
-  extractStudioVrmFingerRotations,
-  mergeStudioVrmFingerRotationsIntoBones,
-} from "./studio-vrm-poser-helpers";
+import { planStudioVrmPoseReuse } from "./studio-vrm-pose-reuse";
+import { cloneStudioVrmPoseTranslations } from "./studio-vrm-pose-translations";
+import { mergeStudioVrmFingerRotationsIntoBones } from "./studio-vrm-poser-helpers";
 import {
   applyExpressionWeightsToVrm,
   applyPoseToVrm,
   applyVrmCustomColors,
   applyVrmMaterialFx,
   applyFullState,
-  stripFingerBones,
-  applyPoserVisualState,
+  canRestoreFullVrmHistoryState,
+  serializeFullVrmState,
   planFullStateRestore,
   createFullStateLoadHandlers,
   DEFAULT_VRM_MATERIAL_FX,
@@ -92,8 +86,10 @@ import {
   createStudioVrmProportionPoseTransaction,
   studioVrmProportionsRequireRuntime,
 } from "./StudioVrmViewportUtils";
+import { commitStudioVrmPoseCommand } from "./useStudioVrmPoserBroadcast";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type {
@@ -191,6 +187,14 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     notify,
   } = h;
   const t = useT();
+  const bt = useBilingual("StudioVrmPoseReuse");
+  const pasteRequest = useRef(0);
+  // 브라우저의 읽기 권한 창이 떠 있는 동안 다른 캐릭터나 새 편집으로 넘어갈 수 있다.
+  useLayoutEffect(() => () => { pasteRequest.current += 1; }, [
+    open, status, vrm, activeModelId, lockedPoseBones, preserveExpression, broadcastPreviewActive,
+    h.captureVisualAuthorityIdentity, h.poseMaterialRuntimeDisabled,
+  ]);
+
   function replaceSavedPoses(next: CustomPose[]): void {
     savedPosesRef.current = next;
     setSavedPoses(next);
@@ -241,6 +245,15 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     return persisted.then(() => true, () => false);
   }
 
+  function capturePose(): Omit<CustomPose, "id" | "label"> {
+    return {
+      yOffset: customYOffset,
+      bones: mergeStudioVrmFingerRotationsIntoBones(customBones, fingerEdits),
+      poseTranslations: cloneStudioVrmPoseTranslations(poseTranslations),
+      expressionWeights: { ...expressionWeights },
+    };
+  }
+
   function handleSavePose() {
     if (broadcastPreviewActive || vrmCreativeReadOnly) return;
     const label = globalThis.prompt("포즈 이름을 입력해 주세요:", `마이 포즈 ${savedPoses.length + 1}`);
@@ -253,10 +266,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     const newPose: CustomPose = {
       id: `custom-${Date.now()}`,
       label: canonicalLabel,
-      yOffset: customYOffset,
-      bones: mergeStudioVrmFingerRotationsIntoBones(customBones, fingerEdits),
-      poseTranslations: cloneStudioVrmPoseTranslations(poseTranslations),
-      expressionWeights: { ...expressionWeights }
+      ...capturePose(),
     };
     const next = [...savedPosesRef.current, newPose];
     try {
@@ -296,107 +306,93 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     });
   }
 
-  function handleCustomPoseSelect(pose: CustomPose) {
-    setActivePoseId(pose.id);
-    const stripped = stripFingerBones(pose.bones);
-    const poseFingers = extractStudioVrmFingerRotations(pose.bones);
-    const nextFingers = Object.keys(poseFingers).length > 0 ? poseFingers : fingerEdits;
-    const nextTranslations = normalizeStudioVrmPoseTranslations(pose.poseTranslations)
-      ?? EMPTY_STUDIO_VRM_POSE_TRANSLATIONS;
-    setCustomBones(stripped);
-    if (nextFingers !== fingerEdits) setFingerEdits(nextFingers);
-    setCustomYOffset(pose.yOffset);
-    setPoseTranslations(cloneStudioVrmPoseTranslations(nextTranslations));
-    if (vrmRef.current) {
-      applyPoserVisualState(vrmRef.current, {
-        bones: stripped,
-        yOffset: pose.yOffset,
-        poseTranslations: nextTranslations,
-        fingerEdits: nextFingers,
-        bodyScale,
-      });
-      if (preserveExpression) {
-        applyExpressionWeightsToVrm(vrmRef.current, expressionWeights);
-      } else if (pose.expressionWeights) {
-        setExpressionWeights(pose.expressionWeights);
-        applyExpressionWeightsToVrm(vrmRef.current, pose.expressionWeights);
-      } else {
-        setExpressionWeights({});
-        setActiveExpressionId("neutral");
-        applyExpressionWeightsToVrm(vrmRef.current, {});
-      }
+  function handleCustomPoseSelect(pose: CustomPose, scope: StudioPoseScope = "full"): boolean {
+    if (!open || status !== "ready" || !vrm || vrmRef.current !== vrm || broadcastPreviewActive
+      || h.poseMaterialRuntimeDisabled || pendingPersistentIkCommandRef.current
+      || jointIkTransactionRef.current || !h.persistentIkCaptureIsReady() || !isStudioPoseScope(scope)) {
+      notify?.(bt("현재 편집이 끝난 뒤 포즈를 적용해 주세요.", "Finish the current edit before applying a pose."), "info");
+      return false;
     }
+    const before: FullVrmState = captureFullState();
+    if (!canRestoreFullVrmHistoryState(before, activeModelId)) return false;
+    const plan = planStudioVrmPoseReuse(pose, scope, {
+      currentBones: before.bones, currentFingerEdits: before.fingerOverrides ?? {},
+      currentYOffset: before.yOffset, currentTranslations: before.poseTranslations,
+      lockedBones: lockedPoseBones,
+      isBoneAvailable: (name) => Boolean(vrm.humanoid?.getNormalizedBoneNode(name)),
+    });
+    if (!plan.appliedBodyBones.length && !plan.appliedFingerBones.length) {
+      notify?.(bt("적용할 관절이 없어요. 선택한 부위와 관절 잠금을 확인해 주세요.",
+        "No joints to apply. Check the selected area and joint locks."), "info");
+      return false;
+    }
+    const replaceExpression = scope === "full" && !preserveExpression;
+    const after = serializeFullVrmState({
+      ...before,
+      poseId: scope === "full" ? pose.id : "manual-pose",
+      bones: plan.bones, fingerOverrides: plan.fingerEdits,
+      yOffset: plan.yOffset, poseTranslations: plan.poseTranslations,
+      ...(replaceExpression ? {
+        expressionId: Object.values(pose.expressionWeights).some(weight => weight > 0) ? "custom" : "neutral",
+        expressionWeights: { ...pose.expressionWeights },
+      } : {}),
+    });
+    commitStudioVrmPoseCommand(h, before, after);
+    if (scope === "full") {
+      setCustomYOffset(after.yOffset);
+      setPoseTranslations(cloneStudioVrmPoseTranslations(after.poseTranslations));
+    }
+    if (replaceExpression) {
+      setExpressionWeights(after.expressionWeights);
+      setActiveExpressionId(after.expressionId);
+    }
+    applyExpressionWeightsToVrm(vrm, after.expressionWeights ?? {});
+    return true;
   }
 
-  function handleCopyPose() {
+  async function handleCopyPose() {
     try {
-      const poseData = {
-        yOffset: customYOffset,
-        bones: customBones,
-        poseTranslations: cloneStudioVrmPoseTranslations(poseTranslations),
-        expressionWeights: expressionWeights,
-      };
-      const jsonStr = JSON.stringify(poseData, null, 2);
-      navigator.clipboard.writeText(jsonStr)
-        .then(() => {
-          notify?.(t("studio.vrmPoser.notice.copyPoseClipboard", "현재 자세와 표정을 클립보드에 복사했어요.\n다른 캐릭터나 다른 컷의 캐릭터에 붙여넣을 수 있어요."), "success");
-        })
-        .catch(() => {
-          sessionStorage.setItem("studio_pose_clipboard", jsonStr);
-          notify?.(t("studio.vrmPoser.notice.copyPoseLocalFallback", "현재 자세와 표정을 이 브라우저에 임시로 복사해 뒀어요."), "info");
-        });
-    } catch (_e) {
+      const jsonStr = JSON.stringify(capturePose(), null, 2);
+      try {
+        await navigator.clipboard.writeText(jsonStr);
+      } catch {
+        sessionStorage.setItem("studio_pose_clipboard", jsonStr);
+        notify?.(t("studio.vrmPoser.notice.copyPoseLocalFallback", "현재 자세와 표정을 이 브라우저에 임시로 복사해 뒀어요."), "info");
+        return;
+      }
+      notify?.(t("studio.vrmPoser.notice.copyPoseClipboard", "현재 자세와 표정을 클립보드에 복사했어요.\n다른 캐릭터나 다른 컷의 캐릭터에 붙여넣을 수 있어요."), "success");
+    } catch {
       notify?.(t("studio.vrmPoser.notice.copyPoseFailed", "포즈를 복사하지 못했어요. 다시 시도해 주세요."), "error");
     }
   }
 
-  async function handlePastePose() {
-    if (broadcastPreviewActive) return;
+  async function handlePastePose(scope: StudioPoseScope = "full") {
+    if (broadcastPreviewActive || h.poseMaterialRuntimeDisabled) return;
+    const request = ++pasteRequest.current;
+    const generation = h.fullStateHistoryRef.current.generation;
     try {
-      let jsonStr = "";
+      let jsonStr: string;
       try {
         jsonStr = await navigator.clipboard.readText();
-      } catch (_clipErr) {
+      } catch {
         jsonStr = sessionStorage.getItem("studio_pose_clipboard") || "";
       }
-
+      if (request !== pasteRequest.current || vrm !== vrmRef.current
+        || generation !== h.fullStateHistoryRef.current.generation) return;
       if (!jsonStr) {
         notify?.(t("studio.vrmPoser.notice.pastePoseEmpty", "클립보드 또는 로컬 저장소에 저장된 포즈 데이터가 없어요."), "error");
         return;
       }
-
-      const parsed = JSON.parse(jsonStr);
-      if (!parsed || typeof parsed !== "object" || !parsed.bones) {
+      const parsed: unknown = jsonStr.length <= STUDIO_VRM_FULL_STATE_MAX_BYTES ? JSON.parse(jsonStr) : null;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !("bones" in parsed)) {
         notify?.(t("studio.vrmPoser.notice.pastePoseInvalid", "올바른 포즈 데이터 형식이 아니에요."), "error");
         return;
       }
-
-      const pastedTranslations = normalizeStudioVrmPoseTranslations(parsed.poseTranslations)
-        ?? EMPTY_STUDIO_VRM_POSE_TRANSLATIONS;
-      setCustomBones(parsed.bones);
-      setCustomYOffset(parsed.yOffset ?? 0);
-      setPoseTranslations(cloneStudioVrmPoseTranslations(pastedTranslations));
-
-      if (!preserveExpression && parsed.expressionWeights) {
-        setExpressionWeights(parsed.expressionWeights);
-        if (vrmRef.current) {
-          applyExpressionWeightsToVrm(vrmRef.current, parsed.expressionWeights);
-        }
-      } else if (vrmRef.current) {
-        applyExpressionWeightsToVrm(vrmRef.current, expressionWeights);
+      const [pose] = parseStudioVrmCustomPoseImport([{ ...parsed, label: "Clipboard" }], () => "manual-pose");
+      if (pose && handleCustomPoseSelect(pose, scope) && !pendingPersistentIkCommandRef.current) {
+        notify?.(t("studio.vrmPoser.notice.pastePoseSuccess", "복사한 포즈를 붙여넣었어요."), "success");
       }
-
-      if (vrmRef.current) {
-        applyPoseToVrm(
-          vrmRef.current,
-          parsed.bones,
-          parsed.yOffset ?? 0,
-          pastedTranslations,
-        );
-      }
-
-      notify?.(t("studio.vrmPoser.notice.pastePoseSuccess", "복사한 포즈를 붙여넣었어요."), "success");
-    } catch (_e) {
+    } catch {
       notify?.(t("studio.vrmPoser.notice.pastePoseFailed", "포즈 붙여넣기에 실패했어요. 데이터 형식을 확인해 주세요."), "error");
     }
   }

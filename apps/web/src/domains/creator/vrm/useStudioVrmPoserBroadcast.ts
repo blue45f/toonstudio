@@ -20,17 +20,11 @@ import {
   resolveStudioVrmFingerAuthority,
 } from "./studio-vrm-auto-grip-authority";
 import {
-  parseAvatarForgeState,
-} from "./studio-vrm-avatar-forge";
-import {
   STUDIO_VRM_BROADCAST_FRAMEBUFFER_MIN_DPR,
   createStudioVrmBroadcastPreviewPlan,
   planStudioVrmBroadcastFramebuffer,
   type StudioVrmBroadcastBlocker,
 } from "./studio-vrm-broadcast-preview";
-import {
-  buildStudioVrmPersistentIkSignature,
-} from "./studio-vrm-persistent-ik-signature";
 import {
   applyStudioVrmPoseMaterial,
   captureStudioVrmPoseMaterial,
@@ -72,17 +66,9 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
     activePoseId,
     setActivePoseId,
     customBones,
-    setCustomBones,
-    customYOffset,
-    poseTranslations,
-    rigJointProfile,
-    fullBodyIkEnabled,
-    footPlantEnabled,
-    rigFloorHeight,
     lockedPoseBones,
     isViewportHandIkDragging,
     texturePaintPersistenceStatus,
-    bodyRotation,
     jointHandleInteracting,
     turntable,
     broadcastBackgroundId,
@@ -109,10 +95,8 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
     activeModelId,
     isUploading,
     deletingModelId,
-    bodyScale,
     proportionRigStatus,
     fingerEdits,
-    setFingerEdits,
     isSharingPose,
     sharedPosesStatus,
     sharedPoseSelectionAssetId,
@@ -131,10 +115,8 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
     captureOperationRef,
     captureRef,
     jointIkTransactionRef,
-    persistentIkResolvedSignatureRef,
     pendingPersistentIkCommandRef,
     persistentIkReconciling,
-    setPersistentIkReconciling,
     cancelPendingSharedPoseCatalog,
     cancelPendingSharedPoseSelection,
     cancelActiveTexturePaintStroke,
@@ -398,63 +380,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
       bones: result.bones,
       fingerOverrides: result.fingerEdits,
     });
-    const candidateSignature = buildStudioVrmPersistentIkSignature({
-      modelId: activeModelId,
-      bones: result.bones,
-      fingerEdits: result.fingerEdits,
-      yOffset: after.yOffset,
-      translations: after.poseTranslations,
-      bodyRotation: after.bodyRotation,
-      bodyScale: after.bodyScale ?? bodyScale,
-      proportions: parseAvatarForgeState(after.avatarForge).proportions,
-      constraints: after.ikConstraints,
-      lockedPoseBones,
-      jointProfile: rigJointProfile,
-      fullBodyIk: fullBodyIkEnabled,
-      footPlant: footPlantEnabled,
-      floorHeight: rigFloorHeight,
-    });
-    if (
-      after.ikConstraints.some((constraint) => constraint.enabled && constraint.locked)
-      && persistentIkResolvedSignatureRef.current !== candidateSignature
-    ) {
-      pendingPersistentIkCommandRef.current = {
-        before,
-        candidateAfter: after,
-        inputSignature: candidateSignature,
-        historyGeneration: fullStateHistoryRef.current.generation,
-      };
-      setPersistentIkReconciling(true);
-    } else {
-      const nextHistory = commitStudioVrmFullStateHistoryTransaction(
-        fullStateHistoryRef.current,
-        before,
-        after,
-        activeModelId,
-      );
-      fullStateHistoryRef.current = nextHistory;
-      setCanUndo(nextHistory.index > 0);
-      setCanRedo(nextHistory.index < nextHistory.entries.length - 1);
-    }
-
-    setActivePoseId(poseId);
-    setCustomBones(result.bones);
-    setFingerEdits(result.fingerEdits);
-    const nextEffectiveFingers = resolveStudioVrmFingerAuthority(
-      result.fingerEdits,
-      createAutoGripFingerOverrides(
-        vrmPropItems,
-        propDefById,
-        effectivePropRigMetrics,
-      ),
-    );
-    applyPoserVisualState(currentVrm, {
-      bones: result.bones,
-      yOffset: customYOffset,
-      poseTranslations,
-      fingerEdits: nextEffectiveFingers,
-      bodyScale,
-    });
+    commitStudioVrmPoseCommand(h, before, after);
     return result;
   }
 
@@ -645,5 +571,58 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
     undoRef,
     redoRef,
     effectiveFingerEdits,
+  });
+}
+
+/** 소재와 내 포즈, 붙여넣기 모두 고정점 보정이 성공한 상태만 한 번 기록한다. */
+export function commitStudioVrmPoseCommand(h: StudioVrmPoserHost, before: FullVrmState, after: FullVrmState) {
+  const {
+    activeModelId, bodyScale, currentPersistentIkSignature,
+    persistentIkResolvedSignatureRef, pendingPersistentIkCommandRef, setPersistentIkReconciling,
+    fullStateHistoryRef, setCanUndo, setCanRedo, setActivePoseId, setCustomBones, setFingerEdits,
+    vrmPropItems, effectivePropRigMetrics, vrmRef,
+  } = h;
+  const result = { bones: after.bones, fingerEdits: after.fingerOverrides ?? {} };
+  const hasPins = after.ikConstraints.some(constraint => constraint.enabled && constraint.locked);
+  const candidateSignature = hasPins ? currentPersistentIkSignature({
+    ...result, yOffset: after.yOffset, translations: after.poseTranslations,
+  }) : null;
+  if (candidateSignature && persistentIkResolvedSignatureRef.current !== candidateSignature) {
+    pendingPersistentIkCommandRef.current = {
+      before,
+      candidateAfter: after,
+      inputSignature: candidateSignature,
+      historyGeneration: fullStateHistoryRef.current.generation,
+    };
+    setPersistentIkReconciling(true);
+  } else {
+    const nextHistory = commitStudioVrmFullStateHistoryTransaction(
+      fullStateHistoryRef.current,
+      before,
+      after,
+      activeModelId,
+    );
+    fullStateHistoryRef.current = nextHistory;
+    setCanUndo(nextHistory.index > 0);
+    setCanRedo(nextHistory.index < nextHistory.entries.length - 1);
+  }
+
+  setActivePoseId(after.poseId ?? "manual-pose");
+  setCustomBones(result.bones);
+  setFingerEdits(result.fingerEdits);
+  const nextEffectiveFingers = resolveStudioVrmFingerAuthority(
+    result.fingerEdits,
+    createAutoGripFingerOverrides(
+      vrmPropItems,
+      propDefById,
+      effectivePropRigMetrics,
+    ),
+  );
+  applyPoserVisualState(vrmRef.current, {
+    bones: result.bones,
+    yOffset: after.yOffset,
+    poseTranslations: after.poseTranslations,
+    fingerEdits: nextEffectiveFingers,
+    bodyScale,
   });
 }
