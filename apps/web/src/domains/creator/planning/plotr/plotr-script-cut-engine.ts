@@ -420,6 +420,10 @@ export function splitPlotrCut(
   const idx = cuts.findIndex((c) => c.id === cutId);
   if (idx < 0) return cuts;
   const target = cuts[idx]!;
+  // An unrelated merge can shrink the list without freeing a prior split's ID.
+  const reservedIds = new Set(cuts.flatMap((cut) => [cut.id, ...(cut.referenceCutIds ?? [])]));
+  let suffix = cuts.length + 1;
+  while (reservedIds.has(`${target.id}-split-${suffix}`)) suffix += 1;
   const halfDlg = Math.ceil(target.dialogues.length / 2);
   const firstCut: PlotrCutCard = Object.freeze({
     ...target,
@@ -434,7 +438,7 @@ export function splitPlotrCut(
     scriptSource: undefined,
     scriptNumber: undefined,
     parsedCamera: undefined,
-    id: `${target.id}-split-${cuts.length + 1}`,
+    id: `${target.id}-split-${suffix}`,
     actionSummary: `${target.actionSummary} (이어지는 리액션)`,
     dialogues: Object.freeze(target.dialogues.slice(halfDlg)),
     ...(target.durationSec ? { durationSec: target.durationSec / 2 } : {}),

@@ -38,6 +38,29 @@ describe("제작 원고·카메라·영상 시간 보존", () => {
     expect(merged[0]?.sourceImages).toContainEqual(image);
     expect(movePlotrCut(merged, merged[1]?.id ?? "", -1)[1]?.subtitleTimingLabel).toMatch(/^4\.8s/u);
   });
+  it("다른 컷을 병합한 뒤 다시 분할해도 컷 ID와 참조가 겹치지 않는다", () => {
+    const [a, b, c] = parse([
+      "[컷 1] 시작", "민지: 하나", "준: 둘", "민지: 셋", "준: 넷",
+      "[컷 2] 중간", "민지: 다섯", "[컷 3] 끝", "준: 여섯",
+    ].join("\n")).map((cut, index) => ({ ...cut, id: ["a", "b", "c"][index]!, durationSec: 4 }));
+    if (!a || !b || !c) throw new Error("missing fixture");
+    const firstSplit = splitPlotrCut([a, b, c], a.id);
+    expect(firstSplit.map((cut) => cut.id)).toEqual(["a", "a-split-4", "b", "c"]);
+    const merged = mergePlotrCutWithNext(firstSplit, b.id);
+    const result = splitPlotrCut(merged, a.id);
+    expect(result.map((cut) => cut.id)).toEqual(["a", "a-split-5", "a-split-4", "b"]);
+    expect(result.flatMap((cut) => cut.dialogues.map((line) => line.text))).toEqual(
+      [a, b, c].flatMap((cut) => cut.dialogues.map((line) => line.text)),
+    );
+    expect(result.reduce((seconds, cut) => seconds + (cut.durationSec ?? 0), 0)).toBe(12);
+    expect(result.find((cut) => cut.id === "a-split-4")?.dialogues).toEqual(firstSplit[1]?.dialogues);
+    expect(result.find((cut) => cut.id === "a-split-5")?.dialogues).not.toEqual(firstSplit[1]?.dialogues);
+
+    const reserved = merged.map((cut) => cut.id === b.id ? { ...cut, referenceCutIds: ["a-split-5"] } : cut);
+    const resultWithReference = splitPlotrCut(reserved, a.id);
+    expect(resultWithReference.map((cut) => cut.id)).toEqual(["a", "a-split-6", "a-split-4", "b"]);
+    expect(resultWithReference.find((cut) => cut.id === b.id)?.referenceCutIds).toEqual(["a-split-5"]);
+  });
   it("같은 배우 축의 실제 3D 카메라 교차를 고치고 다른 컷은 변경하지 않는다", () => {
     const doc = createPlotrDocumentFromTemplate("p", "rofan");
     const base: StoryThreeDBlockingState = { actors: [{ id: "actor-a", labelKo: "A", x: -1, z: 0 }, { id: "actor-b", labelKo: "B", x: 1, z: 0 }], cameraAzimuthDeg: 0, cameraElevationDeg: 15, focalLengthMm: 50 };
