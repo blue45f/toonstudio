@@ -31,12 +31,14 @@ const STUDY_ICONS = { art: Palette, values: Contrast, composition: Grid3X3 };
 export function PublicStoryHero({ eyebrow, title, description, image, imageAlt, purpose, caption, children, headingRef }: PublicStoryHeroProps) {
   useBilingualI18nRevision();
   const [view, setView] = useState<ArtworkView>("art");
-  const selectWithKey = (event: KeyboardEvent<HTMLDivElement>) => {
+  const selectWithKey = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || event.nativeEvent.isComposing) return;
-    const buttons = Array.from(event.currentTarget.querySelectorAll("button"));
-    const from = buttons.findIndex((item) => item === event.target);
+    const group = event.currentTarget.parentElement;
+    if (!group) return;
+    const buttons = Array.from(group.querySelectorAll("button"));
+    const from = buttons.indexOf(event.currentTarget);
     if (from < 0) return;
-    const delta = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
+    const delta = getComputedStyle(group).direction === "rtl" ? -1 : 1;
     const next = event.key === "Home" ? 0 : event.key === "End" ? STUDIES.length - 1
       : event.key === "ArrowRight" ? (from + delta + STUDIES.length) % STUDIES.length
         : event.key === "ArrowLeft" ? (from - delta + STUDIES.length) % STUDIES.length : -1;
@@ -59,11 +61,11 @@ export function PublicStoryHero({ eyebrow, title, description, image, imageAlt, 
         <div className="public-story-hero__print">
           <SiteArtwork purpose={purpose} image={image} alt={imageAlt} view={view} priority />
         </div>
-        <div className="public-story-hero__views" role="group" onKeyDown={selectWithKey} aria-label={bi("작품 관찰 방식", "Artwork study view")}>
+        <div className="public-story-hero__views" role="group" aria-label={bi("작품 관찰 방식", "Artwork study view")}>
           {STUDIES.map((mode) => {
             const Icon = STUDY_ICONS[mode];
             return (
-              <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)}>
+              <button key={mode} type="button" aria-pressed={view === mode} onKeyDown={selectWithKey} onClick={() => setView(mode)}>
                 <Icon aria-hidden="true" size={17} />
                 {labels[mode]}
               </button>
