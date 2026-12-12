@@ -6,15 +6,15 @@ import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu, se
 import { enabledStudioHistoryControl } from "../../scripts/lib/studio-verify-history-controls.mts";
 
 import { drawingRecord, type DrawingRecord } from "./studio-ai-drawing-layer-fixture";
+import { downloadStudioProjectBackup } from "./studio-project-backup";
 
 export type DrawingMode = "lineart" | "shadow";
 export type DrawingScope = "selected" | "visible";
 export interface DrawingBackup { readonly page: DrawingRecord; readonly elements: DrawingRecord[] }
 
 export async function activateDrawingControl(control: Locator): Promise<void> {
-  await expect(control).toHaveCount(1, { timeout: 10_000 });
-  await control.scrollIntoViewIfNeeded({ timeout: 10_000 });
-  await expect(control).toBeVisible({ timeout: 10_000 }); await expect(control).toBeEnabled({ timeout: 10_000 });
+  // tap과 click이 한 개의 대상·표시·활성·이벤트 수신 여부를 확인하고 화면 안으로 스크롤한다.
+  // 같은 대상을 사전에 여러 번 찾으면 터치 원고에서 매 단계마다 큰 DOM을 다시 순회한다.
   if ((control.page().viewportSize()?.width ?? 1440) < 768) await control.tap({ timeout: 10_000 });
   else await control.click({ timeout: 10_000 });
 }
@@ -68,18 +68,7 @@ async function bytes(download: Download, info: TestInfo, name: string): Promise<
 }
 export async function drawingBackup(page: Page, info: TestInfo, name: string): Promise<DrawingBackup> {
   await closeExport(page); await closeDrawingInspector(page);
-  const menu = await openStudioMainMenu(page, "file");
-  const action = menu.locator('[data-studio-menu-item-id="export-json"]');
-  try { await expect(action).toBeEnabled({ timeout: 30_000 }); }
-  catch (error) {
-    const evidence = await action.evaluate(element => ({
-      disabled: element.getAttribute("aria-disabled"), text: element.textContent,
-      descriptions: (element.getAttribute("aria-describedby") ?? "").split(/\s+/u).filter(Boolean).map(id => document.getElementById(id)?.textContent),
-    }));
-    await info.attach(name + "-readiness", { body: JSON.stringify(evidence), contentType: "application/json" });
-    throw error;
-  }
-  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), activateDrawingControl(action)]);
+  const download = await downloadStudioProjectBackup(page, info, name);
   const envelope = drawingRecord(JSON.parse((await bytes(download, info, name)).toString("utf8")));
   expect(drawingRecord(envelope.format).id).toBe("toonstudio.studio-project");
   const payload = drawingRecord(envelope.payload); expect(payload.type).toBe("project");

@@ -107,6 +107,9 @@ interface StudioLayerPanelPage {
 export async function findStudioLayerPanelOpener(page: StudioLayerPanelPage): Promise<StudioLayerPanelControl | null> {
   const header = page.locator('button[data-studio-clarity-layers-btn="true"]').filter({ visible: true });
   if (await header.isVisible()) return header;
+  const mobile = page.locator('[data-studio-mobile-editing-dock="true"] button:is([aria-label="레이어 열기"], [aria-label="Open layers"])')
+    .filter({ visible: true });
+  if (await mobile.isVisible()) return mobile;
   const layers = page.getByRole("navigation", { name: "기본 그리기" }).getByRole("button", { name: "레이어", exact: true });
   return await layers.isVisible() ? layers : null;
 }
@@ -116,7 +119,7 @@ export async function waitForStudioPageRestored(page: Page, expectedPage: Record
   let layerPanelRequested = false;
   await restoreIfPrompted(page, async () => {
     const observed = await page.evaluate(readStudioPageReadiness);
-    // 닫힌 레이어 탐색기는 현재 상단 또는 기존 레일의 실제 단추로 한 번만 연다.
+    // 복원 안내가 사라진 뒤 현재 배치의 단추로 닫힌 레이어 탐색기를 한 번만 연다.
     if (observed.length === 0 && !layerPanelRequested) {
       const layers = await findStudioLayerPanelOpener(page);
       if (layers) {
