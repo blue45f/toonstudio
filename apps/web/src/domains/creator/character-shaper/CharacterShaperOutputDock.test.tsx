@@ -700,21 +700,36 @@ describe("3D 캐릭터에서 같은 원고의 배경에 배치", () => {
     expect(screen.queryByText(/배치했어요/u)).toBeNull();
   });
 
-  it("배경이 있으면 대상을 먼저 고르고 취소한 경우에는 삽입하지 않는다", () => {
+  it("장면 선택창에서 Esc·Tab은 브라우저가 처리하고 작업실 이력은 취소 후에만 조작한다", () => {
     const place = vi.fn();
-    const { h } = renderDock({ h: makeHost({
-      handlePlaceInBackground: place,
+    const binding = makeBinding();
+    const h = makeHost({
+      handlePlaceInBackground: place, onClose: vi.fn(), dialogRef: { current: null }, closeButtonRef: { current: null },
       stageDestinations: [{ id: "stage-train", label: "저녁 정류장" }],
-    }) });
-    const dialog = screen.getByRole("dialog", { hidden: true }) as HTMLDialogElement;
+    });
+    render(<CharacterShaperSessionSettingsProvider>
+      <StudioCharacterShaperDialog h={h} binding={binding} />
+    </CharacterShaperSessionSettingsProvider>);
+    const dialog = screen.getByText("캐릭터를 놓을 장면").closest("dialog");
+    if (!dialog) throw new Error("장면 선택창이 없습니다.");
     dialog.showModal = () => { dialog.open = true; };
-    dialog.close = () => { dialog.open = false; };
+    dialog.close = () => { dialog.open = false; fireEvent(dialog, new Event("close")); };
     const launch = screen.getByRole("button", { name: "3D 배경에 배치" });
     fireEvent.click(launch);
     expect(dialog.open).toBe(true);
-    fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+    const cancel = within(dialog).getByRole("button", { name: "취소" });
+    expect(fireEvent.keyDown(cancel, { key: "Tab" })).toBe(true);
+    expect(fireEvent.keyDown(cancel, { key: "Escape" })).toBe(true);
+    fireEvent.keyDown(cancel, { key: "z", ctrlKey: true });
+    fireEvent.keyDown(cancel, { key: "Z", shiftKey: true, metaKey: true });
+    expect(h.onClose).not.toHaveBeenCalled();
+    expect(binding.undo).not.toHaveBeenCalled();
+    expect(binding.redo).not.toHaveBeenCalled();
+    fireEvent.click(cancel);
     expect(dialog.open).toBe(false);
     expect(place).not.toHaveBeenCalled();
+    fireEvent.keyDown(launch, { key: "z", ctrlKey: true });
+    expect(binding.undo).toHaveBeenCalledOnce();
     fireEvent.click(launch);
     fireEvent.click(within(dialog).getByRole("button", { name: "저녁 정류장" }));
     expect(place).toHaveBeenCalledWith("stage-train");

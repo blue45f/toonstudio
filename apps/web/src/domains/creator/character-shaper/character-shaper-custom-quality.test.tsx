@@ -295,6 +295,14 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(light.position.x).toBeCloseTo(0.25, 2);
     expect(applyFrontLightLockToScene(scene, camera.position, false)).toBe(1);
     expect(light.position.x).toBeCloseTo(3, 2);
+    light.position.set(-3, 5, 2);
+    applyFrontLightLockToScene(scene, camera.position, true);
+    applyFrontLightLockToScene(scene, null, false);
+    expect(light.position.toArray()).toEqual([-3, 5, 2]);
+    applyFrontLightLockToScene(scene, camera.position, true);
+    light.position.set(2, 3, 4);
+    expect(applyFrontLightLockToScene(scene, null, false)).toBe(0);
+    expect(light.position.toArray()).toEqual([2, 3, 4]);
 
     const metrics = computeCharacterBodyMetrics({ overallHeight: 1.05, headBodyRatio: 1.1 });
     expect(metrics.heightCm).toBe(173);
@@ -324,7 +332,9 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
 
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
     const scene = new THREE.Scene();
-    scene.add(new THREE.DirectionalLight("#ffffff", 1));
+    const light = new THREE.DirectionalLight("#ffffff", 1);
+    light.position.set(2, 3, 4);
+    scene.add(light);
     const invalidateViewport = vi.fn();
     const host = {
       status: "ready",
@@ -380,7 +390,9 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(cameraStyleSelect.className).toContain("md:max-w-[12.5rem]");
     fireEvent.click(screen.getByTestId("shaper-front-light-toggle"));
     expect(screen.getByTestId("shaper-front-light-toggle").getAttribute("aria-pressed")).toBe("true");
+    expect(light.position.toArray()).not.toEqual([2, 3, 4]);
     cleanup();
+    expect(light.position.toArray()).toEqual([2, 3, 4]);
 
     const { rerender } = render(
       <CharacterShaperSessionSettingsProvider gazeAvailable>

@@ -3,7 +3,7 @@
  * 파일 저장은 별도 캡처 세션을 사용하고 PSD에서 제외한 레이어도 결과에 표시한다.
  */
 import { Box, Camera, Ellipsis, FileImage, ImageDown, Images, Layers, Paintbrush, Video } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import "../studio-r3c04-status-i18n";
@@ -398,6 +398,27 @@ export function CharacterShaperOutputDock({
   const stagePicker = useRef<HTMLDialogElement>(null);
   const stageTitle = useId();
   const destinations = h.stageDestinations ?? [];
+  const hasStagePicker = typeof placeInBackground === "function" && destinations.length > 0;
+  const releasePickerKeys = useRef<(() => void) | null>(null);
+  const releasePicker = useCallback(() => {
+    releasePickerKeys.current?.();
+    releasePickerKeys.current = null;
+  }, []);
+  useLayoutEffect(() => hasStagePicker ? releasePicker : undefined, [hasStagePicker, releasePicker]);
+  const openStagePicker = (trigger: HTMLButtonElement) => {
+    const picker = stagePicker.current;
+    if (!picker || picker.open) return;
+    trigger.focus({ preventScroll: true });
+    picker.showModal();
+    releasePicker();
+    // 창 캡처 단계에서 뒤쪽 작업실 단축키만 막고 Esc 취소·Tab 이동·버튼 실행은 브라우저에 맡긴다.
+    releasePickerKeys.current = pushCharacterShaperKeyLayer((event) => {
+      if (!picker.open || picker !== stagePicker.current) return false;
+      if ((event.ctrlKey || event.metaKey) && ["z", "y"].includes(event.key.toLowerCase())) event.preventDefault();
+      event.stopImmediatePropagation();
+      return true;
+    }, window);
+  };
   const place = async (destination?: string) => {
     if (!placeInBackground || placementBlocked || placingRef.current || exportRef.current) return;
     stagePicker.current?.close();
@@ -443,8 +464,8 @@ export function CharacterShaperOutputDock({
       aria-label={bt("3D 배경에 배치", "Place in 3D background")}
       title={placementTitle}
       aria-haspopup={destinations.length ? "dialog" : undefined}
-      onClick={() => {
-        if (destinations.length) stagePicker.current?.showModal();
+      onClick={(event) => {
+        if (hasStagePicker) openStagePicker(event.currentTarget);
         else void place();
       }}
       className={cn(compact ? ICON_BUTTON : BUTTON, ACTIVE_BUTTON)}
@@ -645,9 +666,10 @@ export function CharacterShaperOutputDock({
           </button>
         )}
         {bg3dButton}
-        {bg3dButton && destinations.length > 0 ? (
+        {hasStagePicker ? (
           <dialog
             ref={stagePicker}
+            onClose={event => { if (!event.currentTarget.open) releasePicker(); }}
             aria-labelledby={stageTitle}
             onKeyDown={event => event.stopPropagation()}
             className="m-auto max-h-[min(80dvh,32rem)] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-panel p-5 text-fg shadow-xl backdrop:bg-black/55 [word-break:keep-all]"

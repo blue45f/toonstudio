@@ -13,7 +13,6 @@ import { memo, useEffect, useId, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useModalBackgroundInert } from "@/shared/lib/use-modal-background-inert";
-
 import { STUDIO_FOCUS_RING, StudioEmptyState } from "../studio-panel-ui";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 import { StudioVrmPoserViewport } from "../vrm/StudioVrmPoserViewport";
@@ -26,7 +25,6 @@ import { CharacterCreationDrawer } from "./CharacterCreationDrawer";
 import { CharacterShaperLibrary } from "./CharacterShaperLibrary";
 import { CharacterShaperCategoryRail, CharacterShaperSubslotTabs } from "./CharacterShaperCategoryRail";
 import { CharacterShaperPerformanceStrip } from "./CharacterShaperPerformanceStrip";
-
 import {
   CHARACTER_SHAPER_DESKTOP_QUERY,
   CHARACTER_SHAPER_TABLET_QUERY,
@@ -45,6 +43,7 @@ import { CharacterBackplateControls } from "./CharacterBackplateControls";
 import { CharacterBackplateLayer } from "./CharacterBackplateLayer";
 import { backplateCameraHost, backplateHostView, useCharacterBackplate } from "./useCharacterBackplate";
 import { CharacterShaperCameraControls } from "./CharacterShaperCameraControls";
+import { useCharacterFrontLight } from "./useCharacterFrontLight";
 import { CharacterShaperGestureGuide } from "./CharacterShaperGestureGuide";
 import { useCharacterShaperGestureGuide } from "./useCharacterShaperGestureGuide";
 import { CharacterShaperInspector } from "./CharacterShaperInspector";
@@ -113,6 +112,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const { framing: outputFraming, setFraming: setOutputFraming } = useCharacterShaperOutputSettings();
   const backplate = useCharacterBackplate(backplateHostView(h));
   const sessionSettings = useCharacterShaperSessionSettings();
+  const frontLight = useCharacterFrontLight(h);
   const setGazeMode = sessionSettings?.setGazeMode;
   const setGazeOffset = sessionSettings?.setGazeOffset;
   const lastAppliedGazePoseIdRef = useRef<string | null>(null);
@@ -143,7 +143,6 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const restorePaintFocusRef = useRef(false);
   const previousPanelRef = useRef<{ readonly tab: string; readonly section: string } | null>(null);
   const keyHandlerRef = useRef<(event: KeyboardEvent) => boolean>(() => false);
-
   const titleId: string = typeof h.dialogTitleId === "string" ? h.dialogTitleId : fallbackTitleId;
   const descriptionId: string = typeof h.dialogDescriptionId === "string" ? h.dialogDescriptionId : fallbackDescriptionId;
   const status: LoadStatus = h.status ?? "empty";
@@ -615,7 +614,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     );
     return (
       <div data-character-shaper-model-workspace="true" className={cn("flex min-h-0 min-w-0 flex-col bg-card", className)}>
-        {!touchLandscape && !paintActive ? <CharacterShaperCameraControls h={h} slot={ui.activeSlot} compact /> : null}
+        {!touchLandscape && !paintActive ? <CharacterShaperCameraControls h={h} slot={ui.activeSlot} frontLight={frontLight} compact /> : null}
         {viewport}
       </div>
     );
@@ -669,7 +668,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
               /> : null}
               {activeMobileTab === "shelf" ? shelfContent : activeMobileTab === "view" ? (
                 <div data-character-shaper-view-tools="true" className="relative min-h-0">
-                  <CharacterShaperCameraControls h={h} slot={ui.activeSlot} compact />
+                  <CharacterShaperCameraControls h={h} slot={ui.activeSlot} frontLight={frontLight} compact />
                   <CharacterShaperViewportHud h={h} binding={binding} onInsertLtLayers={onInsertLtLayers} compact onShowGuide={gestureGuide.show} />
                 </div>
               ) : <div className="h-full overflow-y-auto overscroll-contain">{inspector}</div>}

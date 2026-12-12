@@ -2,21 +2,15 @@
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
+import { DirectionalLight, PerspectiveCamera, Scene } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CHARACTER_SHAPER_GESTURE_GUIDE_KEY } from "./useCharacterShaperGestureGuide";
 import { StudioCharacterShaperDialog } from "./StudioCharacterShaperDialog";
 
-import type {
-  CharacterApplyPlan,
-  CharacterCapabilityProfile,
-  CharacterHostSnapshot,
-  CharacterRecipe,
-  CharacterSlotAvailability,
-  CharacterSlotCatalog,
-  CharacterSlotEntry,
-  CharacterSlotMeta,
+import {
+  CHARACTER_SLOT_KINDS, type CharacterApplyPlan, type CharacterCapabilityProfile, type CharacterHostSnapshot, type CharacterRecipe,
+  type CharacterSlotAvailability, type CharacterSlotCatalog, type CharacterSlotEntry, type CharacterSlotMeta,
 } from "./character-shaper-contract";
 import type { CharacterShaperBinding, CharacterShaperCommitResult } from "./character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
@@ -383,7 +377,9 @@ describe("StudioCharacterShaperDialog shell", () => {
   });
 
   it.each([[667, 375], [844, 390]])("터치 가로 %sx%s에서 도구를 옆에 열고 보기 조작까지 다시 접근한다", (width, height) => {
-    const { h } = renderDialog({ width, height, coarse: true });
+    const light = new DirectionalLight();
+    const h = makeHost({ captureRef: { current: { scene: new Scene().add(light), camera: new PerspectiveCamera() } } });
+    renderDialog({ width, height, coarse: true, h });
     const root = dialogRoot();
     const stage = document.querySelector('[data-character-shaper-stage="true"]');
     expect(root?.getAttribute("data-character-shaper-layout")).toBe("mobile");
@@ -398,8 +394,12 @@ describe("StudioCharacterShaperDialog shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "전신" }));
     expect(h.setActiveCameraId).toHaveBeenCalledWith("fullBody");
     expect(tools.contains(screen.getByRole("button", { name: "확대" }))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "정면 조명 고정" }));
     fireEvent.keyDown(screen.getByRole("tab", { name: "보기" }), { key: "ArrowRight" });
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "프리셋" }));
+    expect(light.position.x).toBeCloseTo(0.25);
+    fireEvent.click(screen.getByRole("tab", { name: "보기" }));
+    expect(screen.getByRole("button", { name: "정면 조명 고정" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "모델 크게 보기" }));
     expect(document.querySelector('[data-character-shaper-mobile-body]')?.hasAttribute("data-tools-open")).toBe(false);
     expect(document.querySelector('[data-character-shaper-stage="true"]')).toBe(stage);

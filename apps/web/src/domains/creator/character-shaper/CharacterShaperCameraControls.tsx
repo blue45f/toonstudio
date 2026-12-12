@@ -6,7 +6,7 @@ import { STUDIO_VRM_INSPECTION_VIEWS } from "../vrm/studio-vrm-inspection-framin
 import { CAMERA_PRESETS } from "../vrm/studio-vrm-poser-catalogs";
 
 import { CharacterCameraLensControl } from "./CharacterCameraLensControl";
-import { applyFrontLightLockToScene } from "./character-camera-optics-metrics";
+import { useCharacterFrontLight } from "./useCharacterFrontLight";
 import {
   DEFAULT_CHARACTER_SHAPER_GAZE_OFFSET,
   useCharacterShaperSessionSettings,
@@ -58,12 +58,14 @@ const SLOT_CAMERA_PRESETS: Partial<Record<CharacterSlotKind, readonly string[]>>
 };
 
 /** 단일 44px 컴팩트 카메라 필 바 — 모바일에서는 프리셋·정면광·세부 카메라 1줄로 3D 뷰포트를 지키고, 보조 4종은 1탭으로 펼친다. */
-export function CharacterShaperCameraControls({ h, compact, slot }: Pick<CharacterShaperViewportHudProps, "h" | "compact"> & {
+export function CharacterShaperCameraControls({ h, compact, slot, frontLight }: Pick<CharacterShaperViewportHudProps, "h" | "compact"> & {
   readonly slot?: CharacterSlotKind;
+  readonly frontLight?: ReturnType<typeof useCharacterFrontLight>;
 }) {
   const bt = useBilingual("CharacterShaperCameraControls");
   const extrasId = useId();
-  const [frontLightLocked, setFrontLightLocked] = useState(false);
+  const localLight = useCharacterFrontLight(h);
+  const { locked: frontLightLocked, toggle: handleToggleFrontLight } = frontLight ?? localLight;
   const [compactExtrasOpen, setCompactExtrasOpen] = useState(false);
   const activeCameraId = typeof h.activeCameraId === "string" ? h.activeCameraId : "front";
   const cameraLocked = Boolean(h.viewportCameraInteractionLocked || h.isCapturing || h.isSharingPose || h.isThumbnailCapturing);
@@ -94,16 +96,6 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
       case "inspectRightHand": return bt("오른손 확대", "Right hand");
       default: return preset.label;
     }
-  };
-  const handleToggleFrontLight = () => {
-    const next = !frontLightLocked;
-    setFrontLightLocked(next);
-    const runtime = h.captureRef?.current as {
-      readonly scene?: Parameters<typeof applyFrontLightLockToScene>[0];
-      readonly camera?: { readonly position?: { readonly x: number; readonly y: number; readonly z: number } };
-    } | null | undefined;
-    applyFrontLightLockToScene(runtime?.scene, runtime?.camera?.position, next);
-    if (typeof h.invalidateViewport === "function") h.invalidateViewport();
   };
   const inspectionSelect = (
     <select
