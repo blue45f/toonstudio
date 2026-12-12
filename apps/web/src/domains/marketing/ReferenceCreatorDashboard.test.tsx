@@ -177,7 +177,12 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     }
     expect(images).toHaveLength(8);
     for (const image of images) expect(image.getAttribute("alt")).toBe("");
+    const small = root?.querySelectorAll(".home-reel__stage picture > source");
+    expect(small).toHaveLength(1);
+    expect(small?.[0]?.getAttribute("media")).toBe("(max-width: 480px)");
+    expect(small?.[0]?.getAttribute("srcset")).toBe("/brand/ink-tide/courier-small.jpg");
     for (const source of root?.querySelectorAll("source") ?? []) {
+      if (source === small?.[0]) continue;
       expect(source.getAttribute("srcset")).toMatch(/^\/brand\/(?:manuscript-cards\/(?:start|story|together)|home\/finale)-tall\.svg$/u);
     }
     // 영상과 포스터는 시연을 열기 전까지 불러오지 않는다.
