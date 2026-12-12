@@ -39,6 +39,7 @@ import {
   createStudioVrmProportionVrmAdapter,
   measureStudioVrmProportionHeadLength,
 } from "../vrm/studio-vrm-proportion-vrm-adapter";
+import { isStudioVrmLinkedHandProp } from "../vrm/studio-vrm-linked-appearance-projection-plan";
 import { propDefById, type PropHandBone } from "../vrm/studio-vrm-props";
 import { STUDIO_VRM_FINGER_BONES } from "../vrm/studio-vrm-scene-document";
 import {
@@ -413,11 +414,11 @@ export function applyStudioBg3dLinkedCharacterState(
 
   const handProps = source.compatibility.appearanceProjection.handProps;
   const projectedProps = options.projectHandProps !== false && handProps.status === "supported"
-    ? handProps.props.map((prop) => prop.instance)
+    ? handProps.props.filter(isStudioVrmLinkedHandProp).map((prop) => prop.instance)
     : [];
   const authoredFingers = scene.pose.fingerOverrides as FingerRotationMap;
   let effectiveFingers = authoredFingers;
-  if (options.propRigMetrics) {
+  if (options.propRigMetrics && projectedProps.length > 0) {
     const autoGripItems = projectedProps.filter((item) => item.rig?.autoFingerPose === true);
     if (autoGripItems.some((item) => (
       inspectAutoGripReadiness(

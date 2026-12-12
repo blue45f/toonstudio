@@ -219,6 +219,7 @@ export function StudioVrmPropAttachment({
   rigRevision,
   capturePaused = false,
   onAttachmentStatus,
+  onProjectionMount,
 }: {
   vrm: VRM;
   instance: PropInstance;
@@ -226,6 +227,7 @@ export function StudioVrmPropAttachment({
   /** Re-resolves normalized bone identities after a humanoid rebuild. */
   rigRevision?: number;
   capturePaused?: boolean;
+  onProjectionMount?: (uid: string, object: THREE.Object3D, follower: THREE.Group | null) => void | (() => void);
   onAttachmentStatus?: (
     uid: string,
     propId: string,
@@ -274,32 +276,32 @@ export function StudioVrmPropAttachment({
       STUDIO_VRM_PROP_GEOMETRY_QUALITY,
     ) as unknown as THREE.Object3D;
   }, [definition, instance.color]);
-  const gltfUrl = definition?.geometrySource.kind === "gltf"
-    ? definition.geometrySource.url
-    : null;
-  const gltfObject = loadedGltfProp?.propId === instance.propId
-    && loadedGltfProp.url === gltfUrl
-    && loadedGltfProp.lease && !loadedGltfProp.lease.released
+  const gltfUrl = definition?.geometrySource.kind === "gltf" ? definition.geometrySource.url : null;
+  const currentAsset = loadedGltfProp?.propId === instance.propId && loadedGltfProp.url === gltfUrl;
+  const gltfObject = currentAsset && loadedGltfProp.lease && !loadedGltfProp.lease.released
     ? loadedGltfProp.lease.object
     : null;
-  const loadFailed = loadedGltfProp?.propId === instance.propId && loadedGltfProp.url === gltfUrl && loadedGltfProp.lease === null;
+  const loadFailed = currentAsset && loadedGltfProp.lease === null;
+  const waitingForAsset = Boolean(boneNode && gltfUrl && !currentAsset);
   const object = proceduralObject ?? gltfObject;
   const resolved = definition ? resolvePropAttachment(definition, instance, metrics) : null;
   const secondary = definition ? resolveSecondaryPropTarget(definition, instance) : null;
   const secondaryActive = Boolean(secondary && secondary.influence > 0);
   const secondaryBone = secondary?.bone ?? null;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!object) return;
     const restoreTint = gltfObject && instance.color !== null
       ? applyStudioVrmPropTint(gltfObject, instance.propId, instance.color)
       : null;
+    const releaseProjection = onProjectionMount?.(instance.uid, object, smartGroupRef.current);
     const restoreHarmonize = harmonizeStudioVrmPropObject(object, vrm, { propId: instance.propId });
     return () => {
+      releaseProjection?.();
       restoreHarmonize();
       restoreTint?.();
     };
-  }, [gltfObject, instance.color, instance.propId, object, vrm]);
+  }, [gltfObject, instance.uid, instance.color, instance.propId, object, onProjectionMount, vrm]);
 
   function reportAttachmentStatus(status: StudioVrmProjectionAttachmentStatus) {
     if (attachmentStatusRef.current === status) return;
@@ -333,7 +335,7 @@ export function StudioVrmPropAttachment({
   }, [definition, instance.propId]);
 
   useLayoutEffect(() => {
-    if (!onAttachmentStatus) return;
+    if (!onAttachmentStatus || waitingForAsset) return;
     const primaryReady = boneNode && object && (!instance.rig || resolved?.usesSmartRig);
     // Smart followers report only after the actual socket transform and any two-hand constraint.
     const initialStatus = !primaryReady ? "unavailable" : instance.rig ? null : "ready";
@@ -345,16 +347,8 @@ export function StudioVrmPropAttachment({
       onAttachmentStatus(instance.uid, instance.propId, "detached");
       attachmentStatusRef.current = null;
     };
-  }, [
-    boneNode,
-    instance.propId,
-    instance.rig,
-    instance.uid,
-    object,
-    onAttachmentStatus,
-    resolved?.usesSmartRig,
-    loadFailed,
-  ]);
+  }, [boneNode, instance.propId, instance.rig, instance.uid, object, onAttachmentStatus,
+    resolved?.usesSmartRig, loadFailed, waitingForAsset]);
 
   useEffect(() => {
     if (!secondaryActive) {
@@ -368,7 +362,7 @@ export function StudioVrmPropAttachment({
     };
   }, [secondaryActive, secondaryBone, secondaryGripState, vrm]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!object) return;
     if (instance.rig) {
       object.position.set(0, 0, 0);
@@ -392,7 +386,7 @@ export function StudioVrmPropAttachment({
   }, [proceduralObject]);
 
   useFrame((_, rawDelta) => {
-    if (capturePaused) return;
+    if (capturePaused || waitingForAsset) return;
     const group = smartGroupRef.current;
     if (!group?.parent || object?.parent !== group || !boneNode || !resolved?.usesSmartRig) {
       if (instance.rig) reportAttachmentStatus("unavailable");

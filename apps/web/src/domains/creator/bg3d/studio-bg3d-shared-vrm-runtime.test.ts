@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
 import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
-import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
+import { createPropInstance, serializeVrmProps } from "../vrm/studio-vrm-props";
+import {
+  createStudioVrmSceneDocument,
+  STUDIO_VRM_FINGER_BONES,
+  type StudioVrmCanonicalData,
+} from "../vrm/studio-vrm-scene-document";
 
 import type { StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
 
@@ -16,6 +21,8 @@ const runtimeMocks = vi.hoisted(() => ({
   bodyScale: vi.fn(),
   dispose: vi.fn(),
   fingers: vi.fn(),
+  grip: vi.fn(() => ({})),
+  inspectGrip: vi.fn(() => ({ kind: "ready" })),
   headReliable: true,
   order: [] as string[],
   pose: vi.fn(() => true),
@@ -50,8 +57,8 @@ vi.mock("../vrm/studio-vrm-poser-utils", () => ({
 }));
 
 vi.mock("../vrm/studio-vrm-prop-rig", () => ({
-  createAutoGripFingerOverrides: vi.fn(() => ({})),
-  inspectAutoGripReadiness: vi.fn(() => ({ kind: "ready" })),
+  createAutoGripFingerOverrides: runtimeMocks.grip,
+  inspectAutoGripReadiness: runtimeMocks.inspectGrip,
   scaleVrmPropRigMetrics: (metrics: unknown) => metrics,
 }));
 
@@ -217,6 +224,34 @@ describe("Studio BG3D linked VRM proportion owner", () => {
       expect(result.prepared.preparedIdentityKey).toContain("appearance-a");
       expect(result.prepared.rigRevision).toBe(1);
     }
+  });
+
+  it("원고의 머리·몸 장식은 손가락을 건드리지 않고, 한 손에 든 컵만 자동 파지를 계산한다", () => {
+    const scene = createStudioVrmSceneDocument();
+    const worn = [createPropInstance("glasses", "eyes")!, createPropInstance("backpack", "bag")!];
+    const cup = createPropInstance("mug", "cup")!;
+    const pose = { ...scene.pose, fingerOverrides: { leftIndexProximal: [0.2, 0, 0] as const } };
+    const prepareSource = (withCup: boolean) => sourceWithScene({
+      ...scene, pose,
+      props: serializeVrmProps(withCup ? [...worn, cup] : worn) as unknown as StudioVrmCanonicalData,
+    });
+    const source = prepareSource(false);
+    const created = createStudioBg3dLinkedVrmRuntimeOwner(runtimeVrm(), source.modelRuntimeKey);
+    if (!created.ok) throw new Error("원고 모델을 준비하지 못했어요.");
+    expect(created.owner.prepare(source, "only-worn").ok).toBe(true);
+    expect(runtimeMocks.grip).not.toHaveBeenCalled();
+    expect(runtimeMocks.inspectGrip).not.toHaveBeenCalled();
+    expect(runtimeMocks.fingers.mock.calls.at(-1)?.[1]).toEqual(pose.fingerOverrides);
+
+    const hand = Object.fromEntries(STUDIO_VRM_FINGER_BONES.filter(key => key.startsWith("right"))
+      .map(key => [key, [0.35, 0, 0]]));
+    runtimeMocks.grip.mockReturnValueOnce(hand);
+    expect(created.owner.prepare(prepareSource(true), "with-cup").ok).toBe(true);
+    expect(runtimeMocks.inspectGrip).toHaveBeenCalledExactlyOnceWith(cup, [cup], expect.any(Function), expect.any(Object));
+    expect(runtimeMocks.grip).toHaveBeenCalledExactlyOnceWith([cup], expect.any(Function), expect.any(Object));
+    expect(runtimeMocks.fingers.mock.calls.at(-1)?.[1]).toEqual({ ...pose.fingerOverrides, ...hand });
+    expect(runtimeMocks.pose).toHaveBeenCalledTimes(2);
+    created.owner.dispose();
   });
 
   it("reuses one committed rest cache for a placement-only identity and keeps rigRevision stable", () => {

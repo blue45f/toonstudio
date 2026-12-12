@@ -240,7 +240,7 @@ const PREVIEW_SUPPORTED = Object.freeze([
   "헤어·얼굴 조형",
   "옷장 레이어",
   "원본 의상 숨김과 색상",
-  "손에 든 소품",
+  "착용하거나 손에 든 소품",
   "기본 색·MToon 재질 효과",
   "재질별 표면 채색",
 ] as const);
@@ -470,7 +470,7 @@ export function inspectStudioShared3dCharacterCompatibility(
     omissions.push({ code: "physics", label: "머리카락·의상 물리 미리보기" });
   }
   if (appearanceProjection.handProps.status === "unsupported") {
-    omissions.push({ code: "props", label: "손에 든 소품" });
+    omissions.push({ code: "props", label: "착용하거나 손에 든 소품" });
   }
   if (scene.pose.ikConstraints.length > 0) {
     omissions.push({ code: "rig-constraints", label: "실시간 IK 고정점" });

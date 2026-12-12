@@ -4,9 +4,11 @@ import {
   STUDIO_VRM_LINKED_APPEARANCE_MAX_HAND_PROPS,
   createStudioVrmLinkedAppearanceProjectionPlan,
   inspectStudioVrmWardrobeForLinkedProjection,
+  isStudioVrmLinkedHandProp,
 } from "./studio-vrm-linked-appearance-projection-plan";
 import {
   createPropInstance,
+  parseVrmProps,
   serializeVrmProps,
 } from "./studio-vrm-props";
 import {
@@ -246,7 +248,52 @@ describe("linked VRM appearance projection plan", () => {
     expect(legacyPlan.signature).toBe(explicitPlan.signature);
   });
 
-  it("rejects unknown, duplicated, malformed and non-hand props without partial projection", () => {
+  it("머리·몸 장식과 손 소품을 원고 순서로 복원하고 손만 파지 대상으로 분리한다", () => {
+    const glasses = createPropInstance("glasses", "eyes")!;
+    glasses.color = "#39be74";
+    glasses.rig = {
+      ...glasses.rig!, mode: "custom", autoScale: false,
+      deltaPosition: [0.01, 0.02, 0.03], deltaRotationDeg: [-8, 3, 4], deltaScale: 1.15,
+    };
+    const items = [
+      glasses, createPropInstance("book", "book")!, createPropInstance("hairpin_painted_v1", "flower")!,
+      createPropInstance("backpack", "bag")!, createPropInstance("mug", "cup")!,
+    ];
+    const props = serializeVrmProps(items) as unknown as StudioVrmCanonicalData;
+    const plan = createStudioVrmLinkedAppearanceProjectionPlan(sceneWithAppearance({ props }));
+    if (plan.handProps.status !== "supported") throw new Error("혼합 소품 투영 실패");
+    const projected = plan.handProps.props;
+    expect(projected.map(prop => prop.instance)).toEqual(items);
+    expect(projected.filter(isStudioVrmLinkedHandProp).map(prop => prop.uid)).toEqual(["book", "cup"]);
+    for (const prop of projected.filter(item => !isStudioVrmLinkedHandProp(item))) {
+      expect(prop).toMatchObject({ autoGripHand: null, gripFit: null, secondaryHand: null });
+      expect(Object.isFrozen(prop.instance.rig?.deltaPosition)).toBe(true);
+    }
+    const restored = serializeVrmProps(parseVrmProps(props).items) as unknown as StudioVrmCanonicalData;
+    expect(createStudioVrmLinkedAppearanceProjectionPlan(sceneWithAppearance({ props: restored }))).toEqual(plan);
+    glasses.color = "#010203";
+    const edited = serializeVrmProps(items) as unknown as StudioVrmCanonicalData;
+    expect(createStudioVrmLinkedAppearanceProjectionPlan(sceneWithAppearance({ props: edited })).signature).not.toBe(plan.signature);
+    expect(projected[0]?.instance.color).toBe("#39be74");
+  });
+
+  it.each(["cap", "ribbon", "tiara", "flowerCrown_painted_v1", "goggles_painted_v1", "choker", "belt"])(
+    "%s의 원본 본과 수동 변환에는 손 자동 조절을 추가하지 않는다", (id) => {
+      const item = createPropInstance(id, "worn")!;
+      delete item.rig;
+      item.position = [0.015, 0.1, -0.03];
+      item.rotationDeg = [-15, 20, 12];
+      item.scale = 0.96;
+      const props = serializeVrmProps([item]) as unknown as StudioVrmCanonicalData;
+      expect(createStudioVrmLinkedAppearanceProjectionPlan(sceneWithAppearance({ props })).handProps).toMatchObject({
+        status: "supported", props: [{
+          instance: item, attachmentMode: "legacy-transform", autoGripHand: null, secondaryHand: null,
+        }],
+      });
+    },
+  );
+
+  it("알 수 없는 항목·중복·잘못된 리그·착용 불가 소품이 섞인 경우 일부만 적용하지 않는다", () => {
     const mug = createPropInstance("mug", "same")!;
     const cap = createPropInstance("cap", "cap-1")!;
     const cases: readonly [StudioVrmCanonicalData, string, string][] = [
@@ -266,7 +313,22 @@ describe("linked VRM appearance projection plan", () => {
         "props.items[0].rig.version",
       ],
       [
-        serializeVrmProps([mug, cap]) as unknown as StudioVrmCanonicalData,
+        serializeVrmProps([mug, createPropInstance("blender_neon_bench", "seat")!]) as unknown as StudioVrmCanonicalData,
+        "unsupported-prop-category",
+        "props.items[1]",
+      ],
+      [
+        serializeVrmProps([mug, { ...cap, bone: "rightHand" }]) as unknown as StudioVrmCanonicalData,
+        "unsupported-prop-category",
+        "props.items[1]",
+      ],
+      [
+        { version: 2, items: [mug, { ...cap, rig: { ...cap.rig, autoFingerPose: true } }] } as unknown as StudioVrmCanonicalData,
+        "unsupported-rig",
+        "props.items[1].rig",
+      ],
+      [
+        serializeVrmProps([cap, { ...mug, bone: "head" }]) as unknown as StudioVrmCanonicalData,
         "unsupported-prop-category",
         "props.items[1]",
       ],
@@ -317,6 +379,12 @@ describe("linked VRM appearance projection plan", () => {
       status: "unsupported",
       reasons: [{ code: "resource-budget-exceeded", path: "props.items" }],
     });
+    items[0] = createPropInstance("glasses", "eyes")!;
+    const mixed = (count: number) => createStudioVrmLinkedAppearanceProjectionPlan(sceneWithAppearance({
+      props: serializeVrmProps(items.slice(0, count)) as unknown as StudioVrmCanonicalData,
+    })).handProps;
+    expect(mixed(STUDIO_VRM_LINKED_APPEARANCE_MAX_HAND_PROPS).status).toBe("supported");
+    expect(mixed(items.length)).toEqual(plan.handProps);
   });
 
   it("does not mutate input or consult time/randomness while planning", () => {
