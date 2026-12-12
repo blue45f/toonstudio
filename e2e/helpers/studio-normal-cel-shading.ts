@@ -12,6 +12,7 @@ import { activateDrawingControl, closeDrawingInspector, drawingImageSrc, selectD
 import { historyDepth } from "./studio-auto-color-workflow";
 import { normalRefinementOutput, NORMAL_RESTORED, openRefinementLighting } from "./studio-depth-normal-refinement";
 import { waitForStudioPageRestored } from "./studio-editor-restore-readiness";
+import { expectNoShadingHorizontalOverflow } from "./studio-shading-accessibility";
 
 export const CEL_IMAGE_SIZE = { width: 96, height: 80 } as const;
 
@@ -137,7 +138,7 @@ export async function auditCelControls(page: Page, panel: Locator, info: TestInf
     measured.push({ name: await target.getAttribute("aria-label") ?? await target.textContent() ?? "", width: bounds.width, height: bounds.height });
   }
   expect(await controls.evaluate(element => getComputedStyle(element).wordBreak)).toBe("keep-all");
-  await expectNoCelHorizontalOverflow(page);
+  await expectNoShadingHorizontalOverflow(page);
   const result = await new AxeBuilder({ page }).include('[data-studio-normal-cel-controls="true"]').withRules(["color-contrast"]).analyze();
   expect(result.violations).toEqual([]);
   const contrast: string[] = [];
@@ -159,16 +160,6 @@ export async function auditCelControls(page: Page, panel: Locator, info: TestInf
   await preview.scrollIntoViewIfNeeded(); await expect(preview).toBeInViewport();
   expect(await preview.evaluate(element => element instanceof HTMLImageElement && element.naturalWidth > 0)).toBe(true);
   await page.screenshot({ path: info.outputPath("cel-lighting-preview.png") });
-}
-
-export async function expectNoCelHorizontalOverflow(page: Page): Promise<void> {
-  const { content, available } = await page.evaluate(() => {
-    const root = document.documentElement;
-    // Chromium은 scrollbar-gutter가 예약한 폭까지 clientWidth에 포함한다.
-    const available = Math.min(root.clientWidth, innerWidth, Math.round(root.getBoundingClientRect().width));
-    return { content: root.scrollWidth, available };
-  });
-  expect(content).toBeLessThanOrEqual(available);
 }
 
 /** 정본 JSON 다운로드를 실제 메뉴로 가져온다. 불러오기 완료 상태까지 확인한다. */
