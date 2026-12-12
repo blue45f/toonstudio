@@ -16,14 +16,24 @@ export function storyCameraSide(blocking: StoryThreeDBlockingState): PlotrCamera
   return side > 0 ? "right" : "left";
 }
 
-export function crossesStoryCameraAxis(previous: StoryThreeDBlockingState, current: StoryThreeDBlockingState): boolean {
-  if (previous.actors.some((actor, index) => {
+export type StoryCameraAxisComparison = "unavailable" | "safe" | "crossed";
+
+export function compareStoryCameraAxis(
+  previous: StoryThreeDBlockingState | null | undefined,
+  current: StoryThreeDBlockingState,
+): StoryCameraAxisComparison {
+  if (!previous || previous.actors.some((actor, index) => {
     const other = current.actors[index];
     return !other || actor.id !== other.id || Math.abs(actor.x - other.x) > 0.0001 || Math.abs(actor.z - other.z) > 0.0001;
-  })) return false;
+  })) return "unavailable";
   const before = storyCameraSide(previous);
   const after = storyCameraSide(current);
-  return before !== "center" && after !== "center" && before !== after;
+  if (before === "center" || after === "center") return "unavailable";
+  return before === after ? "safe" : "crossed";
+}
+
+export function crossesStoryCameraAxis(previous: StoryThreeDBlockingState, current: StoryThreeDBlockingState): boolean {
+  return compareStoryCameraAxis(previous, current) === "crossed";
 }
 
 export function reflectStoryCameraAxis(blocking: StoryThreeDBlockingState): StoryThreeDBlockingState {

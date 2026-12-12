@@ -313,6 +313,7 @@ describe("스토리 아틀리에 클린룸 확장 6대 기능 + 비주얼 카드
     expect(screen.getByTestId("plotr-cut-strip-list").children.length).toBeGreaterThanOrEqual(4);
 
     // 3D 구도 선행 배치 무대 조작(초점거리 변경 + 컷 반영) & /studio/bg3d, /studio/poser 링크 확인
+    expect(screen.getByTestId("story-3d-axis-status").textContent).toBe("180° 축 비교 불가");
     expect(screen.getByTestId("story-handoff-bg3d-link").getAttribute("href")).toContain(
       "/studio/bg3d",
     );

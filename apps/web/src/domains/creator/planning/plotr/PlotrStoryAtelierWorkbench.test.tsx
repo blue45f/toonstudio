@@ -15,6 +15,7 @@ import * as authSession from "@/domains/auth/public/session/auth-session-state";
 import { storyImageTrashRepository } from "./story-image-trash-storage";
 import type { StoryImageTrashListing } from "./story-image-trash";
 import { PlotrStoryAtelierWorkbench } from "./PlotrStoryAtelierWorkbench";
+import type { StoryThreeDBlockingState } from "./plotr-types";
 
 vi.mock("../../studio-local-database-runtime", () => {
   const store = new Map<string, string>();
@@ -98,6 +99,45 @@ describe("실제 워크벤치의 원본 보관 후 교체", () => {
 });
 
 describe("PlotrStoryAtelierWorkbench — 실마운트 · 초보자 플로우 · #227 3대 엔진 통합", () => {
+  const blocking: StoryThreeDBlockingState = {
+    actors: [
+      { id: "actor-a", labelKo: "세레나", x: 110, z: 74 },
+      { id: "actor-b", labelKo: "카시안", x: 250, z: 74 },
+    ],
+    cameraAzimuthDeg: 32,
+    cameraElevationDeg: 6,
+    focalLengthMm: 50,
+  };
+  const shiftedBlocking: StoryThreeDBlockingState = {
+    ...blocking,
+    actors: [{ ...blocking.actors[0], x: 120 }, blocking.actors[1]],
+  };
+
+  it.each([
+    { label: "이전 컷에 3D 구도 없음", previous: undefined, angle: 32, status: "180° 축 비교 불가" },
+    { label: "배우 배치 변경", previous: shiftedBlocking, angle: 32, status: "180° 축 비교 불가" },
+    { label: "현재 카메라가 축 위", previous: blocking, angle: 90, status: "180° 축 비교 불가" },
+    { label: "같은 반구", previous: blocking, angle: -32, status: "180° 안전 반구" },
+    { label: "반대 반구", previous: blocking, angle: 152, status: "180° 축 교차 주의" },
+  ])("3D 콘티의 180° 축 상태를 표시한다 ($label)", async ({ label, previous, angle, status }) => {
+    const seed = createPlotrDocumentFromTemplate(`proj-plotr-axis-${label}`, "rofan");
+    const [firstCut, secondCut] = seed.cuts;
+    if (!firstCut || !secondCut) throw new Error("시험 원고의 두 컷이 필요합니다");
+    await savePlotrDocument({
+      ...seed,
+      cuts: [
+        { ...firstCut, blocking3d: previous },
+        { ...secondCut, locationName: firstCut.locationName, blocking3d: { ...blocking, cameraAzimuthDeg: angle } },
+      ],
+    });
+    render(<MemoryRouter><PlotrStoryAtelierWorkbench projectId={seed.projectId} /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
+    const secondCard = screen.getByTestId(`plotr-cut-card-${secondCut.id}`);
+    fireEvent.click(within(secondCard).getByRole("button", { name: (name) => name.endsWith(secondCut.cameraShot) }));
+    expect(secondCard.getAttribute("data-selected")).toBe("true");
+    expect(screen.getByTestId("story-3d-axis-status").textContent).toBe(status);
+  });
+
   it("StudioEpisodeStoryPage에서 지연 마운트되어 1클릭 로판 샘플→컷 조립→말풍선→회차 반영까지 동작한다", async () => {
     const planning = createInitialStudioProjectPlanning("proj-plotr-ep");
     const onSavePlan = vi.fn<(plan: EpisodePlanWithSynopsis) => boolean>(() => true);
