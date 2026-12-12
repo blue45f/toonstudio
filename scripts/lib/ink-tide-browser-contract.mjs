@@ -66,7 +66,7 @@ async function firstPageResources(page, output, label, home) {
       .filter((item) => item.name.startsWith(location.origin + "/brand/ink-tide/courier"))
       .map((item) => ({ small: item.name.endsWith("-small.jpg"), by: item.initiatorType, kb: Math.round(item.encodedBodySize / 1024), start: Math.round(item.startTime) }));
     const ready = performance.getEntriesByType("navigation")[0];
-    const offRoute = /\/(?:MotionWebtoonPage|PersonalInferencePage|EasyComicStudioPage|StudioManualPage|CreatorAdaptiveOnboardingGate|ActiveProjectContextBridge)-[\w-]+\.js$/u;
+    const offRoute = /\/(?:MotionWebtoonPage|PersonalInferencePage|EasyComicStudioPage|StudioManualPage|CreatorAdaptiveOnboardingGate|ActiveProjectContextBridge|SiteThemeAmbientArt|RouteAmbientBackdropLayer)-[\w-]+\.js$/u;
     return {
       idleTools: staticFiles.filter((item) => offRoute.test(item.name)).length,
       fontKB: Math.round(performance.getEntriesByType("resource")
@@ -90,7 +90,7 @@ async function firstPageResources(page, output, label, home) {
   assert.equal(stats.home, home, "홈 초기 파일 범위");
   assert.equal(stats.discover, !home, "탐색 초기 파일 범위");
   assert.equal(stats.cover.length, home ? 1 : 0, "표지 요청 수");
-  assert.equal(stats.idleTools, 0, "첫 화면에서 무관한 편집 도구와 계정 안내를 받지 않음");
+  assert.equal(stats.idleTools, 0, "첫 화면에서 무관한 편집 도구·계정 안내·선택형 배경을 받지 않음");
   if (home) {
     assert.equal(stats.cover[0].by, "link", "홈 첫 표지 우선 요청");
     if (stats.dpr >= 3) assert(stats.cover[0].small, "고밀도 휴대폰에서는 작은 파일 사용");
@@ -170,6 +170,19 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await lesson.getByRole("button", { name: "실습 예제 초기화" }).click();
       await expect(link).toHaveAttribute("href", original);
       await expect(range).toHaveValue(initial);
+    });
+    await check(`구도 용어에서 그림을 조절해도 검색 결과 유지 ${width}`, async () => {
+      const card = await open("/learn/glossary?term=headroom", ".learn-term-card:has(.learn-framing-study)");
+      const slider = card.getByRole("slider", { name: "머리 위 여백" });
+      const frame = card.locator(".learn-framing-study svg");
+      await slider.press("Home");
+      await expect(frame).toHaveAttribute("data-frame-value", "0");
+      const before = await frame.locator("g[transform]").first().getAttribute("transform");
+      await slider.press("End");
+      await expect(frame).toHaveAttribute("data-frame-value", "100");
+      assert.notEqual(await frame.locator("g[transform]").first().getAttribute("transform"), before);
+      assert.equal(new URL(page.url()).searchParams.get("term"), "headroom");
+      await measure(page, card, output, `framing-${width}`, 'input[type="range"], button, summary, .learn-next');
     });
     await check(`항구 관찰과 자료 찾기 ${width}`, async () => {
       const study = await open("/research", ".research-scene-study");
