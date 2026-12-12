@@ -39,9 +39,9 @@ pub const FLAG_NPU_ASSISTED: u32 = 1 << 2;
 pub const FLAG_MULTI_FRAME_GEN: u32 = 1 << 3;
 pub const FLAG_FALLBACK_WEBGPU: u32 = 1 << 4;
 
-/// 컴파일 타임 IEEE 802.3 CRC-32 룩업 테이블 생성 (`0xEDB8_8320`).
-const fn build_crc32_table() -> [u32; 256] {
-    let mut table = [0u32; 256];
+/// 컴파일 타임 Slice-by-4 IEEE 802.3 CRC-32 룩업 테이블 생성 (`0xEDB8_8320`, 4 KiB L1 상주).
+const fn build_crc32_slice4_tables() -> [[u32; 256]; 4] {
+    let mut tables = [[0u32; 256]; 4];
     let mut idx = 0usize;
     while idx < 256 {
         let mut crc = idx as u32;
@@ -54,20 +54,45 @@ const fn build_crc32_table() -> [u32; 256] {
             }
             bit += 1;
         }
-        table[idx] = crc;
+        tables[0][idx] = crc;
         idx += 1;
     }
-    table
+    let mut t = 1usize;
+    while t < 4 {
+        let mut i = 0usize;
+        while i < 256 {
+            let prev = tables[t - 1][i];
+            tables[t][i] = (prev >> 8) ^ tables[0][(prev & 0xFF) as usize];
+            i += 1;
+        }
+        t += 1;
+    }
+    tables
 }
 
-const CRC32_TABLE: [u32; 256] = build_crc32_table();
+const CRC32_SLICE4: [[u32; 256]; 4] = build_crc32_slice4_tables();
 
-/// IEEE 802.3 CRC-32 체크섬을 계산한다 (TypeScript `computeCrc32Ieee`와 바이트-정확히 일치).
+/// Slice-by-4 파이프라인 IEEE 802.3 CRC-32 체크섬을 계산한다 (TypeScript `computeCrc32Ieee`와 바이트-정확히 일치).
 pub fn crc32_ieee(bytes: &[u8]) -> u32 {
     let mut crc = 0xFFFF_FFFFu32;
-    for &byte in bytes {
+    let chunks = bytes.len() / 4;
+    for i in 0..chunks {
+        let base = i * 4;
+        let word = u32::from_le_bytes([
+            bytes[base],
+            bytes[base + 1],
+            bytes[base + 2],
+            bytes[base + 3],
+        ]);
+        let c = crc ^ word;
+        crc = CRC32_SLICE4[3][(c & 0xFF) as usize]
+            ^ CRC32_SLICE4[2][((c >> 8) & 0xFF) as usize]
+            ^ CRC32_SLICE4[1][((c >> 16) & 0xFF) as usize]
+            ^ CRC32_SLICE4[0][((c >> 24) & 0xFF) as usize];
+    }
+    for &byte in &bytes[(chunks * 4)..] {
         let lookup = ((crc ^ (byte as u32)) & 0xFF) as usize;
-        crc = (crc >> 8) ^ CRC32_TABLE[lookup];
+        crc = (crc >> 8) ^ CRC32_SLICE4[0][lookup];
     }
     !crc
 }

@@ -172,58 +172,7 @@ pub unsafe extern "C" fn wasm_polyline_intersect_erase_spans_f32(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use alloc::vec;
-    use crate::supergap_drawing_kernels::*;
 
-    #[test]
-    fn polyline_eraser_trims_overhang_at_intersection() {
-        let pts = [0.0f32, 50.0, 100.0, 50.0, 50.0, 0.0, 50.0, 100.0];
-        let meta = [0u32, 2, POLYLINE_FLAG_TARGET | POLYLINE_FLAG_REFER_OTHER, 0, 2, 2, POLYLINE_FLAG_TARGET | POLYLINE_FLAG_REFER_OTHER, 0];
-        let (eraser, params) = ([80.0f32, 50.0], [4.0f32, 1e-6, 1e-3, 0.5, 0.0, 0.0]);
-        let (mut out_spans, mut out_ix, mut stats) = ([0.0f32; 16], [0.0f32; 20], [0u32; 8]);
-        let kept = polyline_intersect_erase_spans_f32(&pts, &meta, 2, &eraser, None, &params, Some(&mut out_spans), Some(&mut out_ix), Some(&mut stats)).unwrap();
-        assert_eq!((kept, stats[1], stats[2]), (2, 1, 1));
-        assert!((out_spans[2] - 50.0).abs() < 1e-4);
-    }
-
-    #[test]
-    fn kuwahara_preserves_sharp_step_edge_and_smooths_flat() {
-        let mut src = vec![0u8; 64 * 4];
-        for y in 0..8usize {
-            for x in 0..8usize {
-                let v = if x < 4 { 30u8 } else { 220u8 };
-                src[(y * 8 + x) * 4..(y * 8 + x) * 4 + 4].copy_from_slice(&[v, v, v, 255]);
-            }
-        }
-        let mut dst = vec![0u8; src.len()];
-        assert_eq!(kuwahara_ink_smooth_rgba(&src, &mut dst, 8, 8, 2).unwrap(), 64);
-        assert_eq!((dst[(4 * 8 + 3) * 4], dst[(4 * 8 + 4) * 4]), (30, 220));
-    }
-
-    #[test]
-    fn rgba_to_cmyk_gcr_and_tac_behave_exactly() {
-        let rgba = [255u8, 255, 255, 255, 0, 0, 0, 255, 255, 0, 0, 128, 20, 60, 120, 255];
-        let (mut out400, mut out240) = ([0u8; 16], [0u8; 16]);
-        assert_eq!(rgba_to_cmyk_gcr_u8(&rgba, &mut out400, 4, 400).unwrap(), 4);
-        assert_eq!(&out400[0..8], &[0, 0, 0, 0, 0, 0, 0, 255]);
-        assert_eq!(rgba_to_cmyk_gcr_u8(&rgba, &mut out240, 4, 240).unwrap(), 4);
-        assert!((out240[12] as u32 + out240[13] as u32 + out240[14] as u32 + out240[15] as u32) * 100 / 255 <= 241);
-    }
-
-    #[test]
-    fn halftone_supports_all_five_patterns_and_invert() {
-        let mut src = vec![0u8; 256 * 4];
-        for i in 0..256usize { src[i * 4..i * 4 + 4].copy_from_slice(&[120, 120, 120, 255]); }
-        let (mut dst, mut dst_inv) = (vec![0u8; src.len()], vec![0u8; src.len()]);
-        for pat in 0..=4u32 {
-            assert_eq!(halftone_rot_screen_u8(&src, &mut dst, 16, 16, 4.0, 15.0, 100.0, pat | HALFTONE_FLAG_MONO).unwrap(), 256);
-            assert_eq!(halftone_rot_screen_u8(&src, &mut dst_inv, 16, 16, 4.0, 15.0, 100.0, pat | HALFTONE_FLAG_MONO | HALFTONE_FLAG_INVERT).unwrap(), 256);
-            assert_eq!(dst[0] as u16 + dst_inv[0] as u16, 255);
-        }
-    }
-}
 
 /// 2. O(W×H) 4사분면 Kuwahara 엣지 보존 평활 필터 C-ABI 진입점.
 ///
@@ -270,58 +219,7 @@ pub unsafe extern "C" fn wasm_kuwahara_ink_smooth_rgba(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use alloc::vec;
-    use crate::supergap_drawing_kernels::*;
 
-    #[test]
-    fn polyline_eraser_trims_overhang_at_intersection() {
-        let pts = [0.0f32, 50.0, 100.0, 50.0, 50.0, 0.0, 50.0, 100.0];
-        let meta = [0u32, 2, POLYLINE_FLAG_TARGET | POLYLINE_FLAG_REFER_OTHER, 0, 2, 2, POLYLINE_FLAG_TARGET | POLYLINE_FLAG_REFER_OTHER, 0];
-        let (eraser, params) = ([80.0f32, 50.0], [4.0f32, 1e-6, 1e-3, 0.5, 0.0, 0.0]);
-        let (mut out_spans, mut out_ix, mut stats) = ([0.0f32; 16], [0.0f32; 20], [0u32; 8]);
-        let kept = polyline_intersect_erase_spans_f32(&pts, &meta, 2, &eraser, None, &params, Some(&mut out_spans), Some(&mut out_ix), Some(&mut stats)).unwrap();
-        assert_eq!((kept, stats[1], stats[2]), (2, 1, 1));
-        assert!((out_spans[2] - 50.0).abs() < 1e-4);
-    }
-
-    #[test]
-    fn kuwahara_preserves_sharp_step_edge_and_smooths_flat() {
-        let mut src = vec![0u8; 64 * 4];
-        for y in 0..8usize {
-            for x in 0..8usize {
-                let v = if x < 4 { 30u8 } else { 220u8 };
-                src[(y * 8 + x) * 4..(y * 8 + x) * 4 + 4].copy_from_slice(&[v, v, v, 255]);
-            }
-        }
-        let mut dst = vec![0u8; src.len()];
-        assert_eq!(kuwahara_ink_smooth_rgba(&src, &mut dst, 8, 8, 2).unwrap(), 64);
-        assert_eq!((dst[(4 * 8 + 3) * 4], dst[(4 * 8 + 4) * 4]), (30, 220));
-    }
-
-    #[test]
-    fn rgba_to_cmyk_gcr_and_tac_behave_exactly() {
-        let rgba = [255u8, 255, 255, 255, 0, 0, 0, 255, 255, 0, 0, 128, 20, 60, 120, 255];
-        let (mut out400, mut out240) = ([0u8; 16], [0u8; 16]);
-        assert_eq!(rgba_to_cmyk_gcr_u8(&rgba, &mut out400, 4, 400).unwrap(), 4);
-        assert_eq!(&out400[0..8], &[0, 0, 0, 0, 0, 0, 0, 255]);
-        assert_eq!(rgba_to_cmyk_gcr_u8(&rgba, &mut out240, 4, 240).unwrap(), 4);
-        assert!((out240[12] as u32 + out240[13] as u32 + out240[14] as u32 + out240[15] as u32) * 100 / 255 <= 241);
-    }
-
-    #[test]
-    fn halftone_supports_all_five_patterns_and_invert() {
-        let mut src = vec![0u8; 256 * 4];
-        for i in 0..256usize { src[i * 4..i * 4 + 4].copy_from_slice(&[120, 120, 120, 255]); }
-        let (mut dst, mut dst_inv) = (vec![0u8; src.len()], vec![0u8; src.len()]);
-        for pat in 0..=4u32 {
-            assert_eq!(halftone_rot_screen_u8(&src, &mut dst, 16, 16, 4.0, 15.0, 100.0, pat | HALFTONE_FLAG_MONO).unwrap(), 256);
-            assert_eq!(halftone_rot_screen_u8(&src, &mut dst_inv, 16, 16, 4.0, 15.0, 100.0, pat | HALFTONE_FLAG_MONO | HALFTONE_FLAG_INVERT).unwrap(), 256);
-            assert_eq!(dst[0] as u16 + dst_inv[0] as u16, 255);
-        }
-    }
-}
 
 /// 3. 흰 종이 알파 합성 GCR 100% + 선택적 TAC(240~400%) RGBA->CMYK 배치 변환 C-ABI 진입점.
 ///
@@ -364,58 +262,7 @@ pub unsafe extern "C" fn wasm_rgba_to_cmyk_gcr_u8(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use alloc::vec;
-    use crate::supergap_drawing_kernels::*;
 
-    #[test]
-    fn polyline_eraser_trims_overhang_at_intersection() {
-        let pts = [0.0f32, 50.0, 100.0, 50.0, 50.0, 0.0, 50.0, 100.0];
-        let meta = [0u32, 2, POLYLINE_FLAG_TARGET | POLYLINE_FLAG_REFER_OTHER, 0, 2, 2, POLYLINE_FLAG_TARGET | POLYLINE_FLAG_REFER_OTHER, 0];
-        let (eraser, params) = ([80.0f32, 50.0], [4.0f32, 1e-6, 1e-3, 0.5, 0.0, 0.0]);
-        let (mut out_spans, mut out_ix, mut stats) = ([0.0f32; 16], [0.0f32; 20], [0u32; 8]);
-        let kept = polyline_intersect_erase_spans_f32(&pts, &meta, 2, &eraser, None, &params, Some(&mut out_spans), Some(&mut out_ix), Some(&mut stats)).unwrap();
-        assert_eq!((kept, stats[1], stats[2]), (2, 1, 1));
-        assert!((out_spans[2] - 50.0).abs() < 1e-4);
-    }
-
-    #[test]
-    fn kuwahara_preserves_sharp_step_edge_and_smooths_flat() {
-        let mut src = vec![0u8; 64 * 4];
-        for y in 0..8usize {
-            for x in 0..8usize {
-                let v = if x < 4 { 30u8 } else { 220u8 };
-                src[(y * 8 + x) * 4..(y * 8 + x) * 4 + 4].copy_from_slice(&[v, v, v, 255]);
-            }
-        }
-        let mut dst = vec![0u8; src.len()];
-        assert_eq!(kuwahara_ink_smooth_rgba(&src, &mut dst, 8, 8, 2).unwrap(), 64);
-        assert_eq!((dst[(4 * 8 + 3) * 4], dst[(4 * 8 + 4) * 4]), (30, 220));
-    }
-
-    #[test]
-    fn rgba_to_cmyk_gcr_and_tac_behave_exactly() {
-        let rgba = [255u8, 255, 255, 255, 0, 0, 0, 255, 255, 0, 0, 128, 20, 60, 120, 255];
-        let (mut out400, mut out240) = ([0u8; 16], [0u8; 16]);
-        assert_eq!(rgba_to_cmyk_gcr_u8(&rgba, &mut out400, 4, 400).unwrap(), 4);
-        assert_eq!(&out400[0..8], &[0, 0, 0, 0, 0, 0, 0, 255]);
-        assert_eq!(rgba_to_cmyk_gcr_u8(&rgba, &mut out240, 4, 240).unwrap(), 4);
-        assert!((out240[12] as u32 + out240[13] as u32 + out240[14] as u32 + out240[15] as u32) * 100 / 255 <= 241);
-    }
-
-    #[test]
-    fn halftone_supports_all_five_patterns_and_invert() {
-        let mut src = vec![0u8; 256 * 4];
-        for i in 0..256usize { src[i * 4..i * 4 + 4].copy_from_slice(&[120, 120, 120, 255]); }
-        let (mut dst, mut dst_inv) = (vec![0u8; src.len()], vec![0u8; src.len()]);
-        for pat in 0..=4u32 {
-            assert_eq!(halftone_rot_screen_u8(&src, &mut dst, 16, 16, 4.0, 15.0, 100.0, pat | HALFTONE_FLAG_MONO).unwrap(), 256);
-            assert_eq!(halftone_rot_screen_u8(&src, &mut dst_inv, 16, 16, 4.0, 15.0, 100.0, pat | HALFTONE_FLAG_MONO | HALFTONE_FLAG_INVERT).unwrap(), 256);
-            assert_eq!(dst[0] as u16 + dst_inv[0] as u16, 255);
-        }
-    }
-}
 
 /// 4. 회전 격자 셀 평균 + 1px AA 망점 스크린 C-ABI 진입점.
 ///

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ToonStudioLanceMultimodalCutRecord",
+  "description": "Apache Arrow / LanceDB(.lance) 기반 웹툰 멀티모달 레이크하우스 정본 테이블 스키마 (로컬 NVMe 및 Cloudflare R2 Zero-Copy 조회용)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cut_uid",
+    "tenant_id",
+    "project_id",
+    "episode_no",
+    "cut_index",
+    "raster_r2_uri",
+    "dialogue_ko",
+    "text_embedding_bge_m3",
+    "visual_embedding_siglip",
+    "dataset_version"
+  ],
+  "properties": {
+    "cut_uid": { "type": "string", "minLength": 1 },
+    "tenant_id": { "type": "string", "minLength": 1 },
+    "project_id": { "type": "string", "minLength": 1 },
+    "episode_no": { "type": "integer", "minimum": 1 },
+    "cut_index": { "type": "integer", "minimum": 0 },
+    "raster_r2_uri": { "type": "string", "pattern": "^r2://|^file://" },
+    "audio_tts_r2_uri": { "type": ["string", "null"] },
+    "dialogue_ko": { "type": "string" },
+    "camera_shot_tag": {
+      "type": "string",
+      "enum": ["extreme_close_up", "close_up", "medium_shot", "wide_establishing", "dutch_tilt"]
+    },
+    "text_embedding_bge_m3": {
+      "type": "array",
+      "description": "1024-dim float32 BGE-M3 multilingual semantic vector (IVF-PQ indexed in LanceDB)",
+      "minItems": 1024,
+      "maxItems": 1024,
+      "items": { "type": "number" }
+    },
+    "visual_embedding_siglip": {
+      "type": "array",
+      "description": "1152-dim float32 SigLIP cut composition & character appearance vector",
+      "minItems": 1152,
+      "maxItems": 1152,
+      "items": { "type": "number" }
+    },
+    "dataset_version": { "type": "integer", "minimum": 1 }
+  }
+}

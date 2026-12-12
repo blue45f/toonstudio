@@ -24,9 +24,6 @@ full-suite = ["extended-3d", "virtual-3d-physics", "pro-raster-tools", "extended
 
 [dependencies]
 
-[profile.release]
-opt-level = "z"
-lto = true
-codegen-units = 1
-panic = "abort"
-strip = true
+[[example]]
+name = "bench_wave3_apple_silicon"
+required-features = ["extended-suite"]

@@ -145,6 +145,38 @@ export const PUBLIC_READ_ROUTE_POLICIES = Object.freeze([
   routePolicy("production-policy", "exact", "/api/production/operation-policy", 120, 1800, 600, 86400),
 ]);
 
+const EXACT_PUBLIC_READ_POLICY_MAP = new Map(
+  PUBLIC_READ_ROUTE_POLICIES
+    .filter((policy) => policy.matchType === "exact")
+    .map((policy) => [policy.path, policy]),
+);
+
+const PREFIX_PUBLIC_READ_POLICIES = Object.freeze(
+  PUBLIC_READ_ROUTE_POLICIES.filter((policy) => policy.matchType === "prefix"),
+);
+
+const PRECOMPUTED_PUBLIC_DESCRIPTORS = new Map(
+  PUBLIC_READ_ROUTE_POLICIES.map((policy) => [
+    policy,
+    Object.freeze({
+      lane: API_LANES.EDGE_PUBLIC_READ,
+      cacheable: true,
+      routeKey: policy.routeKey,
+      ttlSeconds: policy.ttlSeconds,
+      swrSeconds: policy.swrSeconds,
+      sMaxAgeSeconds: policy.sMaxAgeSeconds,
+      staleIfErrorSeconds: policy.staleIfErrorSeconds,
+      cacheControl: buildPublicCacheControl(
+        policy.ttlSeconds,
+        policy.swrSeconds,
+        policy.sMaxAgeSeconds,
+        policy.staleIfErrorSeconds,
+      ),
+      reason: "public-read-allowlist",
+    }),
+  ]),
+);
+
 /** 선형 스캔으로 끝 슬래시를 제거해 ReDoS 가능성을 원천 차단한다. */
 function normalizePathname(pathname) {
   let end = pathname.length;
@@ -152,14 +184,22 @@ function normalizePathname(pathname) {
   return end === pathname.length ? pathname : pathname.slice(0, end);
 }
 
+/** 템플릿 문자열 재할당(`${prefix}/`) 없이 O(1) 문자 경계 검사로 경로 하위 여부를 판별한다. */
 function pathWithin(pathname, prefix) {
-  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+  if (pathname === prefix) return true;
+  return (
+    pathname.length > prefix.length
+    && pathname.charCodeAt(prefix.length) === 47
+    && pathname.startsWith(prefix)
+  );
 }
 
 function matchPublicReadPolicy(pathname) {
-  for (const policy of PUBLIC_READ_ROUTE_POLICIES) {
-    if (policy.matchType === "exact" && pathname === policy.path) return policy;
-    if (policy.matchType === "prefix" && pathWithin(pathname, policy.path)) return policy;
+  const exact = EXACT_PUBLIC_READ_POLICY_MAP.get(pathname);
+  if (exact) return exact;
+  for (let i = 0; i < PREFIX_PUBLIC_READ_POLICIES.length; i += 1) {
+    const policy = PREFIX_PUBLIC_READ_POLICIES[i];
+    if (pathWithin(pathname, policy.path)) return policy;
   }
   return null;
 }
@@ -297,22 +337,7 @@ export function classifyApiLane(request) {
     const hasRange = request.headers.has("range");
 
     if (safeMethod && !hasCredentials && !wsUpgrade && !hasRange) {
-      return makeDescriptor(
-        API_LANES.EDGE_PUBLIC_READ,
-        true,
-        publicPolicy.routeKey,
-        publicPolicy.ttlSeconds,
-        publicPolicy.swrSeconds,
-        buildPublicCacheControl(
-          publicPolicy.ttlSeconds,
-          publicPolicy.swrSeconds,
-          publicPolicy.sMaxAgeSeconds,
-          publicPolicy.staleIfErrorSeconds,
-        ),
-        "public-read-allowlist",
-        publicPolicy.sMaxAgeSeconds,
-        publicPolicy.staleIfErrorSeconds,
-      );
+      return PRECOMPUTED_PUBLIC_DESCRIPTORS.get(publicPolicy);
     }
 
     const bypassReason = !safeMethod

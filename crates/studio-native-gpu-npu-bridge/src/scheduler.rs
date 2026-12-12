@@ -484,7 +484,7 @@ pub fn select_backend_priority_plan(
         });
     }
 
-    gpu_candidates.sort_by(|a, b| b.score.cmp(&a.score));
+    gpu_candidates.sort_by_key(|a| std::cmp::Reverse(a.score));
 
     let mut npu_candidates: Vec<ScoredNpuBackend> = Vec::with_capacity(3);
     if policy.prefer_npu_offload && session.npu_backend.is_native_npu() {
@@ -507,7 +507,7 @@ pub fn select_backend_priority_plan(
             64
         },
     });
-    npu_candidates.sort_by(|a, b| b.score.cmp(&a.score));
+    npu_candidates.sort_by_key(|a| std::cmp::Reverse(a.score));
 
     let selected_gpu = gpu_candidates[0].backend;
     let selected_npu = npu_candidates[0].backend;

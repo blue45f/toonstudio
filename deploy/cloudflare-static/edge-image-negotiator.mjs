@@ -53,8 +53,18 @@ function splitHeaderRespectingQuotes(input, delimiterCode, maxParts) {
   return inQuotes ? null : [...parts, input.slice(start)];
 }
 
+const COMMON_ACCEPT_FAST_MAP = new Map([
+  ["image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8", Object.freeze([IMAGE_FORMATS.AVIF, IMAGE_FORMATS.WEBP])],
+  ["image/avif,image/webp,*/*", Object.freeze([IMAGE_FORMATS.AVIF, IMAGE_FORMATS.WEBP])],
+  ["image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5", Object.freeze([IMAGE_FORMATS.AVIF, IMAGE_FORMATS.WEBP])],
+  ["image/webp,*/*", Object.freeze([IMAGE_FORMATS.WEBP])],
+  ["*/*", Object.freeze([])],
+]);
+
 function parseOrderedModernFormats(acceptHeader) {
   if (typeof acceptHeader !== "string" || acceptHeader.length === 0 || acceptHeader.length > MAX_ACCEPT_HEADER_LENGTH) return [];
+  const fastHit = COMMON_ACCEPT_FAST_MAP.get(acceptHeader);
+  if (fastHit !== undefined) return fastHit;
   const entries = splitHeaderRespectingQuotes(acceptHeader, 44, MAX_ACCEPT_ENTRIES);
   if (!entries) return [];
 

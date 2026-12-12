@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = [
+    "studio-ai-stream-gateway",
+    "studio-crdt-sync-kernel",
+    "studio-glb-envelope",
+    "studio-llm-hybrid-store",
+    "studio-native-gpu-npu-bridge",
+    "studio-wasm64-drawing-core",
+    "studio-wasm64-fast-kernels",
+]
+# studio-engine-vello는 전용 wgpu-toon [patch.crates-io] 포크 트랙을 소유하므로 독립 매니페스트로 격리 유지한다.
+exclude = [
+    "studio-engine-vello",
+    "vendor",
+]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
