@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { customVoiceCreateSchema, customVoiceSchema, customVoiceSynthesizeSchema, type CustomVoice } from "@toonstudio/contracts/custom-voice";
+import { customVoiceCreateSchema, customVoiceSchema, customVoiceSynthesizeSchema, customVoiceConvertSchema, customVoiceConvertedSchema, inspectCustomVoiceWave, type CustomVoice } from "@toonstudio/contracts/custom-voice";
 import type { CreatorIntelligencePaidAdmission } from "./creator-intelligence-paid-admission";
 import { CustomVoiceError, type CustomVoiceRecord, type CustomVoiceRepository } from "./custom-voice.repository";
 import { validateCustomVoiceSample, type CustomVoiceProvider } from "./custom-voice-provider";
@@ -75,6 +75,30 @@ export class CustomVoiceService {
       await this.provider.remove(providerId);
       return publicVoice(await this.repository.deleted(ownerId, id));
     } catch { return publicVoice(await this.owned(ownerId, id)); }
+  }
+  async convert(ownerId: string, id: string, keyValue: string | undefined, value: unknown, signal?: AbortSignal) {
+    const input = customVoiceConvertSchema.parse(value); const key = requestKey(keyValue); signal?.throwIfAborted();
+    if (input.expectedOwnerId !== ownerId) throw new CustomVoiceError(403, "custom_voice_account_changed", "변환을 시작한 계정이 바뀌었습니다.");
+    const sample = Buffer.from(input.audioBase64, "base64");
+    if (sample.toString("base64") !== input.audioBase64) throw new CustomVoiceError(400, "custom_voice_audio_invalid", "변환할 녹음의 인코딩이 올바르지 않습니다.");
+    try { inspectCustomVoiceWave(sample, { minSeconds: 1, maxSeconds: 60 }); }
+    catch { throw new CustomVoiceError(400, "custom_voice_audio_invalid", "1~60초, 최대 6 MiB의 PCM16 WAV 녹음을 사용해 주세요."); }
+    const original = await this.active(ownerId, id); const convert = this.provider.convert?.bind(this.provider);
+    if (!this.provider.configured() || !convert) throw new CustomVoiceError(503, "custom_voice_not_configured", "등록 음성 변환 공급자가 설정되지 않았습니다.");
+    const response = await this.admission.execute({ operation: "voice", userId: ownerId, idempotencyKey: key,
+      request: { kind: "voice-conversion", voiceId: id, consentAt: original.consentAtIso, audioHash: hash(sample), consent: input.consent }, signal,
+      run: async () => {
+        signal?.throwIfAborted(); const current = await this.active(ownerId, id);
+        const bytes = await convert(current.providerVoiceId, sample, signal); signal?.throwIfAborted();
+        const audio = inspectCustomVoiceWave(bytes, { minSeconds: 0.1, maxSeconds: 65, requiredSampleRate: 24000 });
+        await this.active(ownerId, id);
+        return customVoiceConvertedSchema.parse({ status: "ready", provider: "elevenlabs", model: "eleven_multilingual_sts_v2", voice: id,
+          mimeType: "audio/wav", audioBase64: Buffer.from(bytes).toString("base64"), sampleRate: audio.sampleRate, channels: audio.channels,
+          durationSec: audio.durationSec, generatedAt: new Date().toISOString() });
+      },
+    });
+    signal?.throwIfAborted(); await this.active(ownerId, id);
+    return customVoiceConvertedSchema.parse(response);
   }
   async synthesize(ownerId: string, id: string, keyValue: string | undefined, value: unknown, signal?: AbortSignal) {
     const input = customVoiceSynthesizeSchema.parse(value); const key = requestKey(keyValue);

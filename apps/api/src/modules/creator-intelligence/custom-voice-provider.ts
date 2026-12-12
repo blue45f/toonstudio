@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { CUSTOM_VOICE_MAX_SAMPLE_BYTES } from "@toonstudio/contracts/custom-voice";
+import { CUSTOM_VOICE_MAX_SAMPLE_BYTES, inspectCustomVoiceWave } from "@toonstudio/contracts/custom-voice";
 import { z } from "zod";
 
 const voiceId = z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/u);
@@ -13,6 +13,7 @@ export interface CustomVoiceProvider {
   find(identity: CustomVoiceProviderIdentity): Promise<{ id: string; requiresVerification: boolean } | null>;
   remove(providerId: string): Promise<void>;
   synthesize(providerId: string, text: string, signal?: AbortSignal): Promise<Uint8Array>;
+  convert?(providerId: string, audio: Uint8Array, signal?: AbortSignal): Promise<Uint8Array>;
 }
 
 /** 압축 포맷의 주장된 길이를 믿지 않고 5~60초 PCM16 WAV의 실제 청크·샘플 수를 검증한다. */
@@ -88,6 +89,18 @@ export function createElevenLabsCustomVoiceProvider(options: { readonly env: () 
       if (response.status === 404) return;
       const result = z.object({ status: z.literal("ok") }).parse(JSON.parse(Buffer.from(await readBounded(response, 32_000)).toString("utf8")));
       if (result.status !== "ok") throw new Error("공급자 삭제를 확인하지 못했습니다.");
+    },
+    async convert(providerId, audio, signal) {
+      signal?.throwIfAborted();
+      inspectCustomVoiceWave(audio, { minSeconds: 1, maxSeconds: 60 });
+      const body = new FormData(); body.set("model_id", "eleven_multilingual_sts_v2");
+      body.append("audio", new Blob([audio.slice().buffer], { type: "audio/wav" }), "source.wav");
+      const response = await call(`/v1/voice-changer/${encodeURIComponent(voiceId.parse(providerId))}?output_format=wav_24000`, {
+        method: "POST", headers: credentials(), body,
+      }, signal);
+      const bytes = await readBounded(response); signal?.throwIfAborted();
+      inspectCustomVoiceWave(bytes, { minSeconds: 0.1, maxSeconds: 65, requiredSampleRate: 24000 });
+      return bytes;
     },
     async synthesize(providerId, text, signal) {
       const response = await call(`/v1/text-to-speech/${encodeURIComponent(voiceId.parse(providerId))}?output_format=pcm_24000`, {

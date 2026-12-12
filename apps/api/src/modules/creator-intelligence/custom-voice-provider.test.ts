@@ -42,3 +42,43 @@ describe("실제 ElevenLabs IVC 계약 어댑터", () => {
     expect(() => validateCustomVoiceSample(Buffer.alloc(44))).toThrow();
   });
 });
+
+describe("ElevenLabs 오디오→오디오 계약", () => {
+  it("기존 50초 시간 제한과 사용자의 취소 신호를 같은 외부 요청에 전달한다", async () => {
+    const timeout = new AbortController(); const user = new AbortController();
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
+    try {
+      const fetcher = vi.fn<typeof fetch>(async (_url, init) => {
+        const signal = init?.signal; if (!signal) throw Error("signal missing");
+        return new Promise<Response>((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+      });
+      const provider = createElevenLabsCustomVoiceProvider({ env, fetch: fetcher }); if (!provider.convert) throw Error("conversion unavailable");
+      const pending = provider.convert("owned-voice", wave(), user.signal); const rejected = expect(pending).rejects.toMatchObject({ name: "AbortError" });
+      expect(timeoutSpy).toHaveBeenCalledWith(50_000); expect(fetcher).toHaveBeenCalledTimes(1);
+      user.abort(); await rejected;
+      expect(fetcher.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    } finally { timeoutSpy.mockRestore(); }
+  });
+
+  it("실제 WAV 파일을 multipart audio로 보내고 WAV24k 응답 바이트를 보존한다", async () => {
+    const converted = wave(); converted.writeUInt32LE(24000, 24); converted.writeUInt32LE(48000, 28);
+    const fetcher = vi.fn<typeof fetch>(async () => new Response(converted, { headers: { "Content-Type": "audio/wav" } }));
+    const provider = createElevenLabsCustomVoiceProvider({ env, fetch: fetcher }); if (!provider.convert) throw Error("conversion unavailable");
+    const input = wave(); const output = await provider.convert("owned-voice", input);
+    expect(output).toEqual(converted); expect(output).not.toEqual(input);
+    const call = fetcher.mock.calls[0]; if (!call) throw Error("request missing");
+    expect(call[0]).toBe("https://api.elevenlabs.io/v1/voice-changer/owned-voice?output_format=wav_24000");
+    const body = call[1]?.body; if (!(body instanceof FormData)) throw Error("multipart missing");
+    expect(body.get("model_id")).toBe("eleven_multilingual_sts_v2"); const audio = body.get("audio");
+    if (!(audio instanceof Blob)) throw Error("audio missing"); expect(new Uint8Array(await audio.arrayBuffer())).toEqual(new Uint8Array(input));
+    expect(new Headers(call[1]?.headers).has("Content-Type")).toBe(false);
+  });
+  it("압축 파일·다른 sample rate를 WAV24k로 이름만 바꾸지 않고 거절한다", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(Buffer.alloc(120))).mockResolvedValueOnce(new Response(wave()));
+    const provider = createElevenLabsCustomVoiceProvider({ env, fetch: fetcher }); if (!provider.convert) throw Error("conversion unavailable");
+    await expect(provider.convert("owned-voice", wave())).rejects.toThrow("PCM");
+    await expect(provider.convert("owned-voice", wave())).rejects.toThrow("PCM"); expect(fetcher).toHaveBeenCalledTimes(2);
+    const controller = new AbortController(); controller.abort();
+    await expect(provider.convert("owned-voice", wave(), controller.signal)).rejects.toMatchObject({ name: "AbortError" }); expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+});

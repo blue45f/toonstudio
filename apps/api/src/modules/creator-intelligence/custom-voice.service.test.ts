@@ -4,11 +4,11 @@ import { CustomVoiceController } from "./custom-voice.controller";
 import { CustomVoiceError, type CustomVoiceRecord, type CustomVoiceRepository } from "./custom-voice.repository";
 import { CustomVoiceService } from "./custom-voice.service";
 import type { CustomVoiceProvider } from "./custom-voice-provider";
-import type { CreatorIntelligencePaidAdmission } from "./creator-intelligence-paid-admission";
+import { CreatorIntelligencePaidAdmission } from "./creator-intelligence-paid-admission";
 
-function sample(): Buffer {
-  const bytes = Buffer.alloc(44 + 8000 * 5 * 2); bytes.write("RIFF", 0); bytes.writeUInt32LE(bytes.length - 8, 4); bytes.write("WAVEfmt ", 8);
-  bytes.writeUInt32LE(16, 16); bytes.writeUInt16LE(1, 20); bytes.writeUInt16LE(1, 22); bytes.writeUInt32LE(8000, 24); bytes.writeUInt32LE(16000, 28);
+function sample(rate = 8000, seconds = 5): Buffer {
+  const bytes = Buffer.alloc(44 + rate * seconds * 2); bytes.write("RIFF", 0); bytes.writeUInt32LE(bytes.length - 8, 4); bytes.write("WAVEfmt ", 8);
+  bytes.writeUInt32LE(16, 16); bytes.writeUInt16LE(1, 20); bytes.writeUInt16LE(1, 22); bytes.writeUInt32LE(rate, 24); bytes.writeUInt32LE(rate * 2, 28);
   bytes.writeUInt16LE(2, 32); bytes.writeUInt16LE(16, 34); bytes.write("data", 36); bytes.writeUInt32LE(bytes.length - 44, 40); return bytes;
 }
 function input() { return { expectedOwnerId: "owner", requestId: crypto.randomUUID(), name: "내 목소리", sampleBase64: sample().toString("base64"), consent: { policy: CUSTOM_VOICE_CONSENT_POLICY, ownVoice: true, allowSynthesis: true, allowProviderProcessing: true } }; }
@@ -48,7 +48,7 @@ function memoryRepository() {
 function harness() {
   const memory = memoryRepository();
   const provider = { configured: vi.fn(() => true), create: vi.fn<CustomVoiceProvider["create"]>(async () => ({ id: "provider-owned-voice", requiresVerification: false })),
-    find: vi.fn<CustomVoiceProvider["find"]>(async () => null), remove: vi.fn<CustomVoiceProvider["remove"]>(async () => undefined), synthesize: vi.fn<CustomVoiceProvider["synthesize"]>(async () => sample()) };
+    find: vi.fn<CustomVoiceProvider["find"]>(async () => null), remove: vi.fn<CustomVoiceProvider["remove"]>(async () => undefined), synthesize: vi.fn<CustomVoiceProvider["synthesize"]>(async () => sample()), convert: vi.fn<NonNullable<CustomVoiceProvider["convert"]>>(async () => sample(24000, 2)) };
   const admission: Pick<CreatorIntelligencePaidAdmission, "execute"> = { execute: async (request) => request.run() };
   const service = new CustomVoiceService(memory.repository, provider, admission);
   return { ...memory, provider, service, admission };
@@ -136,5 +136,66 @@ describe("복제 음성의 동의·계정·등록 결과 보존", () => {
     expect((await h.service.remove("owner", id)).state).toBe("delete-pending");
     gate.resolve({ id: "provider-owned-voice", requiresVerification: false });
     expect((await creating).state).toBe("deleted"); expect(h.provider.remove).toHaveBeenCalledWith("provider-owned-voice");
+  });
+});
+
+function conversionInput() { return { expectedOwnerId: "owner", audioBase64: sample().toString("base64"),
+  consent: { ownOrAuthorizedSource: true, allowVoiceConversion: true, allowProviderProcessing: true } }; }
+
+describe("등록·동의 음성의 실제 오디오 변환 경계", () => {
+  it("실제 paid admission이 같은 키 재전송·다른 녹음의 키 재사용·운영 비활성 요청을 막는다", async () => {
+    const h = harness(); const voice = await h.service.create("owner", "register-key", input());
+    const gate = new CreatorIntelligencePaidAdmission(null); const key = `conversion-${crypto.randomUUID()}`;
+    const admission: Pick<CreatorIntelligencePaidAdmission, "execute"> = { execute: (request) => gate.execute({ ...request, environment: { NODE_ENV: "test", CREATOR_INTELLIGENCE_PAID_EXECUTION_ENABLED: "true" } }) };
+    const service = new CustomVoiceService(h.repository, h.provider, admission);
+    await service.convert("owner", voice.id, key, conversionInput());
+    await expect(service.convert("owner", voice.id, key, conversionInput())).rejects.toMatchObject({ code: "creator_intelligence_duplicate_request" });
+    const different = sample(); different.writeInt16LE(1234, 44);
+    await expect(service.convert("owner", voice.id, key, { ...conversionInput(), audioBase64: different.toString("base64") })).rejects.toMatchObject({ code: "creator_intelligence_idempotency_conflict" });
+    const disabled: Pick<CreatorIntelligencePaidAdmission, "execute"> = { execute: (request) => gate.execute({ ...request, environment: { NODE_ENV: "production", CREATOR_INTELLIGENCE_PAID_EXECUTION_ENABLED: "false" } }) };
+    await expect(new CustomVoiceService(h.repository, h.provider, disabled).convert("owner", voice.id, `conversion-${crypto.randomUUID()}`, conversionInput())).rejects.toMatchObject({ code: "creator_intelligence_paid_execution_disabled" });
+    expect(h.provider.convert).toHaveBeenCalledTimes(1);
+  });
+
+  it("오디오 바이트를 공급자에 전달하고 검증한 24kHz WAV만 공개 음성 ID로 돌려준다", async () => {
+    const h = harness(); const voice = await h.service.create("owner", "register-key", input()); const value = conversionInput();
+    const admission = vi.spyOn(h.admission, "execute"); const output = await h.service.convert("owner", voice.id, "convert-key", value);
+    expect(output).toMatchObject({ voice: voice.id, model: "eleven_multilingual_sts_v2", mimeType: "audio/wav", sampleRate: 24000, channels: 1, durationSec: 2 });
+    const bytes = Buffer.from(output.audioBase64, "base64"); expect(bytes.toString("ascii", 0, 4)).toBe("RIFF"); expect(bytes.readUInt32LE(24)).toBe(24000);
+    expect(h.provider.convert).toHaveBeenCalledWith("provider-owned-voice", Buffer.from(value.audioBase64, "base64"), undefined);
+    expect(h.provider.synthesize).not.toHaveBeenCalled(); expect(output).not.toHaveProperty("providerVoiceId");
+    const request = admission.mock.calls[0]?.[0]; expect(request).toMatchObject({ operation: "voice", idempotencyKey: "convert-key", request: { kind: "voice-conversion", voiceId: voice.id } });
+    expect(JSON.stringify(request?.request)).not.toContain(value.audioBase64); expect(value.audioBase64).toBe(sample().toString("base64"));
+  });
+  it("다른 계정·동의 누락·손상 오디오는 변환 요청을 보내지 않는다", async () => {
+    const h = harness(); const voice = await h.service.create("owner", "register-key", input()); const value = conversionInput();
+    await expect(h.service.convert("other", voice.id, "convert-key", value)).rejects.toMatchObject({ status: 403 });
+    await expect(h.service.convert("other", voice.id, "convert-key", { ...value, expectedOwnerId: "other" })).rejects.toMatchObject({ status: 404 });
+    await expect(h.service.convert("owner", voice.id, "convert-key", { ...value, consent: { ...value.consent, allowVoiceConversion: false } })).rejects.toThrow();
+    await expect(h.service.convert("owner", voice.id, "convert-key", { ...value, audioBase64: Buffer.alloc(100).toString("base64") })).rejects.toMatchObject({ status: 400 });
+    expect(h.provider.convert).not.toHaveBeenCalled(); expect(h.provider.synthesize).not.toHaveBeenCalled();
+  });
+  it("변환 도중 또는 영수증 기록 중 철회된 음성 결과를 반환하지 않는다", async () => {
+    const h = harness(); const voice = await h.service.create("owner", "register-key", input()); const pending = deferred<Uint8Array>();
+    h.provider.convert.mockReturnValue(pending.promise);
+    const request = h.service.convert("owner", voice.id, "convert-key", conversionInput());
+    const rejected = expect(request).rejects.toMatchObject({ status: 403 });
+    await vi.waitFor(() => expect(h.provider.convert).toHaveBeenCalledTimes(1)); await h.repository.revoke("owner", voice.id);
+    pending.resolve(sample(24000, 2)); await rejected;
+    const fresh = harness(); const second = await fresh.service.create("owner", "register-key", input());
+    fresh.admission.execute = async (input) => { const output = await input.run(); await fresh.repository.revoke("owner", second.id); return output; };
+    await expect(fresh.service.convert("owner", second.id, "convert-key", conversionInput())).rejects.toMatchObject({ status: 403 });
+  });
+  it("준비되지 않은 음성·공급자·잘못된 WAV 결과·취소를 합성 대체나 자동 재시도로 바꾸지 않는다", async () => {
+    const h = harness(); const voice = await h.service.create("owner", "register-key", input());
+    h.provider.configured.mockReturnValue(false);
+    await expect(h.service.convert("owner", voice.id, "convert-key", conversionInput())).rejects.toMatchObject({ status: 503 }); expect(h.provider.convert).not.toHaveBeenCalled();
+    h.provider.configured.mockReturnValue(true); h.provider.convert.mockResolvedValue(sample(8000, 2));
+    await expect(h.service.convert("owner", voice.id, "convert-key", conversionInput())).rejects.toThrow("PCM"); expect(h.provider.convert).toHaveBeenCalledTimes(1);
+    const controller = new AbortController(); controller.abort();
+    await expect(h.service.convert("owner", voice.id, "convert-key", conversionInput(), controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+    expect(h.provider.convert).toHaveBeenCalledTimes(1); expect(h.provider.synthesize).not.toHaveBeenCalled();
+    await h.repository.revoke("owner", voice.id);
+    await expect(h.service.convert("owner", voice.id, "convert-key", conversionInput())).rejects.toMatchObject({ status: 403 }); expect(h.provider.convert).toHaveBeenCalledTimes(1);
   });
 });

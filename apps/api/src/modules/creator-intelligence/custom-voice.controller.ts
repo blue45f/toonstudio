@@ -1,6 +1,6 @@
-import { Body, Controller, Delete, Get, Header, Headers, HttpException, Inject, Param, Post, Req, UnauthorizedException } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, Headers, HttpException, Inject, Param, Post, Req, Res, UnauthorizedException } from "@nestjs/common";
 import { z } from "zod";
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import { LocalAuthRateLimiter } from "../auth/auth-rate-limit";
 import { CreatorIntelligenceAdmissionError } from "./creator-intelligence-paid-admission";
 import { CustomVoiceError } from "./custom-voice.repository";
@@ -45,6 +45,18 @@ export class CustomVoiceController {
   @Header("Cache-Control", "private, no-store")
   remove(@Headers("x-user-id") userId: string | undefined, @Param("id") id: string) {
     return this.execute(() => this.service.remove(owner(userId), idSchema.parse(id)));
+  }
+  @Post(":id/convert")
+  @Header("Cache-Control", "private, no-store")
+  async convert(@Headers("x-user-id") userId: string | undefined, @Param("id") id: string,
+    @Headers("idempotency-key") key: string | undefined, @Body() body: unknown, @Req() request: Request,
+    @Res({ passthrough: true }) response: Response) {
+    const controller = new AbortController(); const abort = () => controller.abort();
+    const close = () => { if (!response.writableEnded) abort(); };
+    request.once("aborted", abort); response.once("close", close);
+    if (request.aborted || response.destroyed) abort();
+    try { return await this.execute(() => this.service.convert(owner(userId), idSchema.parse(id), key, body, controller.signal)); }
+    finally { request.off("aborted", abort); response.off("close", close); }
   }
   @Post(":id/synthesize")
   @Header("Cache-Control", "private, no-store")

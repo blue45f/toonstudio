@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CUSTOM_VOICE_CONSENT_POLICY, CUSTOM_VOICE_MAX_SAMPLE_BYTES, type CustomVoice } from "@toonstudio/contracts/custom-voice";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { CustomVoiceConversionControl } from "./CustomVoiceConversionControl";
 import type { CustomVoiceLibrary } from "./use-custom-voice-library";
 
 const STATUS: Readonly<Record<CustomVoice["state"], readonly [string, string]>> = {
@@ -58,6 +59,7 @@ export function MotionCustomVoiceLibrary({ library, signedIn, onRevoke }: { read
           {voice.state !== "deleted" && voice.state !== "ready" ? <button className="mw-btn min-h-11!" type="button" disabled={busy} onClick={() => { void library.refresh(voice.id); }}>{t("공급자 결과 확인", "Check provider result")}</button> : null}
           {voice.state !== "deleted" ? <button className="mw-btn min-h-11!" type="button" disabled={busy} onClick={() => { onRevoke(); void library.remove(voice.id); }}>{t(voice.state === "delete-pending" ? "삭제 확인 재시도" : "동의 철회하고 음성 삭제", voice.state === "delete-pending" ? "Retry deletion" : "Withdraw consent and delete voice")}</button> : null}
         </div>
+        <CustomVoiceConversionControl voice={voice} disabled={busy || !signedIn || !library.configured} />
       </li>)}</ul>
     </div>
   </details>;
