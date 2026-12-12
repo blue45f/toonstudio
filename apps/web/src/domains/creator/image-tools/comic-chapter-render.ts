@@ -42,24 +42,32 @@ export async function renderComicChapterPage(page: ComicChapterPage, format: Cha
     if (!ctx) throw Error("이 기기에서 페이지를 그릴 수 없어요.");
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, page.width, page.height);
-    for (const { frame, bubbles, image } of page.panels) {
-      signal.throwIfAborted();
-      const source = await decodeCreativeImage(comicReference(image), signal);
-      try {
-        const { x, y, width, height } = frame;
-        const ratio = Math.min(width / source.naturalWidth, height / source.naturalHeight);
-        const w = source.naturalWidth * ratio, h = source.naturalHeight * ratio;
-        ctx.drawImage(source, x + (width - w) / 2, y + (height - h) / 2, w, h);
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = "#171717";
-        ctx.strokeRect(x, y, width, height);
-        bubbles.forEach(bubble => drawBubble(ctx, bubble));
-      } finally { source.removeAttribute("src"); }
-    }
+    for (const panel of page.panels) await drawComicPanel(ctx, panel, signal);
     signal.throwIfAborted();
     return await (format === "pdf" ? canvasToBlob(canvas, "image/jpeg", JPEG_QUALITY) : canvasToBlob(canvas, "image/png"));
   } finally {
     canvas.width = 0;
     canvas.height = 0;
   }
+}
+
+/** 인쇄와 영상에 같은 그림과 말풍선을 쓴다. 좌표 변환과 배경은 호출자가 정한다. */
+export async function drawComicPanel(
+  ctx: CanvasRenderingContext2D,
+  { frame, bubbles, image }: ComicChapterPage["panels"][number],
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted();
+  const source = await decodeCreativeImage(comicReference(image), signal);
+  try {
+    signal.throwIfAborted();
+    const { x, y, width, height } = frame;
+    const ratio = Math.min(width / source.naturalWidth, height / source.naturalHeight);
+    const w = source.naturalWidth * ratio, h = source.naturalHeight * ratio;
+    ctx.drawImage(source, x + (width - w) / 2, y + (height - h) / 2, w, h);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#171717";
+    ctx.strokeRect(x, y, width, height);
+    bubbles.forEach(bubble => drawBubble(ctx, bubble));
+  } finally { source.removeAttribute("src"); }
 }

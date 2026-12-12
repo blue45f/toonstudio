@@ -15,6 +15,7 @@ import { COMIC_HISTORY_LIMIT, changeHistory, comicHistoryBackup, readComicHistor
 import { appendComicPage, registerCast, reviewComicResult, type ComicUpdate } from "./comic-image-review";
 import { comicTools, groups, type ComicTool } from "./comic-tool-catalog";
 
+const CloudHistory=lazyRetry(()=>import("./ComicHistoryCloud"),"ComicHistoryCloud");
 const Guide=lazyRetry(()=>import("./paper/ComicGuideEditor"),"ComicGuideEditor");
 const LocationPicker=lazyRetry(()=>import("./paper/ComicLocationPicker"),"ComicLocationPicker");
 const Panorama=lazyRetry(()=>import("./paper/PanoramaView"),"PanoramaView");
@@ -54,6 +55,7 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
   const [zoom,setZoom]=useState(1);
   const [original,setOriginal]=useState("Auto");
   const [target,setTarget]=useState("한국어");
+  const [cloudOpen,setCloudOpen]=useState(false);
   const [history,setHistory]=useState<ComicResult[]>([]);
   const [savedResult,setResult]=useState<ComicImageReview|null>(null);
   const [localPending,setLocalPending]=useState<ComicImageReview|null>(null);
@@ -147,22 +149,21 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
       }
     });
   }
+  async function mergeBackup(images:ComicResult[], signal:AbortSignal) {
+    const active = () => alive.current && current() && !signal.aborted;
+    if (!active() || !window.confirm(bt(
+      `이미지 ${images.length}개를 이 원고의 기록에 합칠까요? 기존 기록과 같은 항목은 건너뜁니다.`,
+      `Merge ${images.length} images into this draft's history? Identical entries will be skipped.`,
+    ))) return;
+    ++generation.current;
+    const list = await changeHistory(key, active, { restore: images });
+    if (active()) {
+      setHistory(list);
+      setNotice(bt("백업을 확인하고 이 기기의 기록에 합쳤습니다.", "Backup verified and merged into this device’s history."));
+    }
+  }
   function restoreBackup(file: File | undefined) {
-    if (!file) return;
-    void execute(async signal => {
-      const images = await readComicHistoryBackup(file, signal);
-      const active = () => alive.current && current() && !signal.aborted;
-      if (!active() || !window.confirm(bt(
-        `이미지 ${images.length}개를 이 원고의 기록에 합칠까요? 기존 기록과 같은 항목은 건너뜁니다.`,
-        `Merge ${images.length} images into this draft's history? Identical entries will be skipped.`,
-      ))) return;
-      ++generation.current;
-      const list = await changeHistory(key, active, { restore: images });
-      if (active()) {
-        setHistory(list);
-        setNotice(bt("백업을 확인하고 이 기기의 기록에 합쳤습니다.", "Backup verified and merged into this device’s history."));
-      }
-    });
+    if (file) void execute(async signal => mergeBackup(await readComicHistoryBackup(file, signal), signal));
   }
   function exportBackup() {
     void execute(async signal => {
@@ -280,6 +281,15 @@ export default function StudioComicImageTools({session,disabled,onUpdate,onStory
           <input className={field+" max-w-full px-1"} type="file" accept=".json,application/json" disabled={lock}
             onChange={e=>{restoreBackup(e.currentTarget.files?.[0]);e.currentTarget.value="";}}/>
         </label>
+        {auth.userId ? <>
+          <button className={button} type="button" disabled={lock} aria-expanded={cloudOpen} onClick={()=>setCloudOpen(v=>!v)}>
+            {bt("개인 드라이브 백업과 복원", "Personal drive backup and restore")}
+          </button>
+          {cloudOpen && <Suspense fallback={<p role="status">{bt("저장소 여는 중…","Opening storage…")}</p>}>
+            <CloudHistory key={key} ownerId={auth.userId} history={history} disabled={lock} execute={execute}
+              current={()=>alive.current && current()} merge={mergeBackup}/>
+          </Suspense>}
+        </> : <p className="text-fg-2">{bt("로그인하면 개인 드라이브로도 기록을 옮길 수 있어요.", "Sign in to transfer history with a personal drive.")}</p>}
       </div>
     </details>
     {history.map(r=><div className="flex min-w-0 flex-wrap gap-2" key={r.id}>

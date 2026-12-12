@@ -1,4 +1,6 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { isShareCancellation } from "@/shared/lib/share";
+import { changeKeeper, keeperKey, readKeeper, shareableVideo, subscribeKeeper } from "./comic-video-keeper";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../ai/studio-comic-auth-scope";
 import { loadStudioFalApiKey } from "../ai/studio-lora-fal";
@@ -30,7 +32,7 @@ const labels = {
 const pending = (job: GeneratedVideoProviderJob) => ["queued", "running", "cancel-requested"].includes(job.state);
 const uncertain = (job: GeneratedVideoProviderJob) => job.state === "submission-unknown" || job.state === "prepared";
 
-function VideoPreview({ original }: { readonly original: Original }) {
+function VideoPreview({ original, current }: { readonly original: Original; readonly current: () => boolean }) {
   const bt = useBilingual("studio.comic.panelVideo");
   const [url, setUrl] = useState("");
   useEffect(() => {
@@ -41,13 +43,62 @@ function VideoPreview({ original }: { readonly original: Original }) {
   return url ? <div className="grid min-w-0 gap-2">
     <video controls playsInline muted preload="metadata" src={url} aria-label={bt("생성한 영상", "Generated video")}
       className="max-h-96 w-full rounded-lg bg-black object-contain" />
-    <a className={button + " inline-flex items-center justify-center"} href={url} download={original.name}>
+    <a className={button + " inline-flex items-center justify-center"} href={url} download={original.name} onClick={e => { if (!current()) e.preventDefault(); }}>
       {bt("영상 원본 다운로드", "Download original video")}
     </a>
   </div> : null;
 }
 
-function VideoTake({ job, manager, disabled }: {
+function KeeperActions({ original, current, disabled, id, group, chosen }: {
+  original: Original; current: () => boolean; disabled: boolean; id: string; group: string; chosen: string | null;
+}) {
+  const bt = useBilingual("studio.comic.panelVideo");
+  const selected = chosen === id;
+  const file = useMemo(() => selected ? shareableVideo(original.blob) : null, [original.blob, selected]);
+  const sharing = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  function choose() {
+    if (disabled || sharing.current || !current()) return;
+    setNotice(changeKeeper(group, chosen, selected ? null : id) ? ""
+      : bt("대표 영상 선택을 저장하지 못했어요. 기기 저장 설정과 다른 창의 선택을 확인해 주세요.",
+        "Could not save your pick. Check device storage and selections in other tabs."));
+  }
+  async function share() {
+    if (!file || disabled || sharing.current || !current() || readKeeper(group) !== id) return;
+    sharing.current = true;
+    setBusy(true);
+    setNotice("");
+    try {
+      await navigator.share({ files: [file] });
+      if (current()) setNotice(bt("선택한 앱에서 영상 파일을 확인하세요.", "Check the video in the app you chose."));
+    } catch (error) {
+      if (current()) setNotice(isShareCancellation(error)
+        ? bt("공유를 취소했어요.", "Sharing cancelled.")
+        : bt("공유를 열지 못했어요. 원본을 내려받아 보세요.", "Could not open sharing. Download the original instead."));
+    } finally {
+      sharing.current = false;
+      setBusy(false);
+    }
+  }
+  return <div className="grid min-w-0 gap-2">
+    <div className="flex flex-wrap gap-2">
+      <button type="button" aria-pressed={selected} className={button} disabled={disabled || busy} onClick={choose}>
+        {selected ? bt("대표 영상 해제", "Clear pick") : bt("이 그림의 대표 영상으로 선택", "Pick for this image")}
+      </button>
+      {file && <button type="button" className={button} disabled={disabled || busy} onClick={() => void share()}>
+        {bt("영상 파일 공유", "Share video file")}
+      </button>}
+    </div>
+    <p className="text-fg-2">{selected && !file
+      ? bt("이 기기에서는 원본을 내려받아 공유하세요.", "Download the original to share it on this device.")
+      : bt("선택은 이 기기에만 저장되며 작품에 공개되지 않아요.", "Your pick stays on this device and is not published.")}</p>
+    <p role="status">{notice}</p>
+  </div>;
+}
+
+function VideoTake({ job, manager, disabled, current }: {
+  readonly current: () => boolean;
   readonly job: GeneratedVideoProviderJob;
   readonly manager: Manager;
   readonly disabled: boolean;
@@ -56,11 +107,17 @@ function VideoTake({ job, manager, disabled }: {
   const [requestId, setRequestId] = useState("");
   const [original, setOriginal] = useState<Original | null>(null);
   const label = labels[job.state];
+  const group = useMemo(() => keeperKey(job), [job]);
+  const chosen = useSyncExternalStore(subscribeKeeper, () => readKeeper(group), () => null);
   return <li className="grid min-w-0 gap-2 rounded-xl border border-line p-3">
     <strong>{generatedVideoEngine(job.engine).label} · {job.durationSec}s · {bt(label[0], label[1])}</strong>
+    {chosen === job.id && <strong className="text-accent">{bt("대표 영상", "Selected take")}</strong>}
     <p className="whitespace-pre-wrap text-sm text-fg-2">{job.prompt}</p>
     {job.providerRequestId && <p className="text-xs text-fg-2">{bt("요청 ID", "Request ID")} · {job.providerRequestId}</p>}
-    {original && <VideoPreview original={original} />}
+    {original && current() && <>
+      <VideoPreview original={original} current={current} />
+      {group && <KeeperActions original={original} current={current} disabled={disabled} id={job.id} group={group} chosen={chosen} />}
+    </>}
     <div className="flex flex-wrap gap-2">
       {job.state === "completed" && <button className={button} type="button" disabled={disabled}
         onClick={async () => setOriginal(original ? null : await manager.original(job.id))}>
@@ -184,7 +241,8 @@ export default function ComicPanelVideo({ source, disabled, ownerId, projectId, 
           : snapshot.ready && !snapshot.jobs.length ? bt("저장된 영상이 없습니다.", "No saved videos.") : ""}
       </p>
       <ol className="grid min-w-0 gap-2">
-        {[...snapshot.jobs].reverse().map(job => <VideoTake key={job.id} job={job} manager={manager} disabled={locked} />)}
+        {[...snapshot.jobs].reverse().map(job => <VideoTake key={job.id} job={job} manager={manager} disabled={locked}
+          current={() => studioComicAuthScopeIsCurrent(auth) && loadStudioFalApiKey() === apiKey} />)}
       </ol>
     </div>}
   </section>;
