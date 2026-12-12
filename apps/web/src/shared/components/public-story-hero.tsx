@@ -74,7 +74,7 @@ export function PublicStoryHero({ eyebrow, title, description, image, imageAlt, 
           <span>{caption}</span>
           <small aria-live="polite" aria-atomic="true">
             {view === "composition"
-              ? bi("교차점과 인물의 위치를 비교해 보세요.", "Compare the subject with the grid intersections.")
+              ? bi("삼분할 구도 가이드 예시 · 교차점과 인물의 위치를 비교해 보세요.", "Rule of thirds · Compare the subject with the grid intersections.")
               : view === "values"
                 ? bi("색을 빼고 밝고 어두운 덩어리를 살펴보세요.", "Look for the main shapes of light and shadow.")
                 : bi("배경과 주인공의 색을 비교해 보세요.", "Compare the colors of the subject and background.")}
