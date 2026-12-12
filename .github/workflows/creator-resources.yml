@@ -106,7 +106,10 @@ jobs:
       - name: Full frontend and API type checks
         id: types
         env:
-          # 12MiB 샤드가 메모리 한도로 재시도됐을 때 성공한 절반 크기로 시작한다.
+          # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
+          # 여유가 부족하면 기존 6MiB 단위로 검사한다.
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '6291456'
         run: |
           set -euo pipefail

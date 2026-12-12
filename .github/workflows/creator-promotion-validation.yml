@@ -50,7 +50,7 @@ jobs:
   types-and-components:
     name: Creator hub types and regression tests
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 110
     env:
       HUSKY: '0'
       NODE_OPTIONS: --max-old-space-size=12288
@@ -68,6 +68,9 @@ jobs:
       # Core와 같은 샤드 타입 검사로 웹·API 전체를 그대로 검사한다.
       - name: Web and API typecheck
         env:
+          # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: pnpm run typecheck
       - name: Recruitment, privacy and video regressions
