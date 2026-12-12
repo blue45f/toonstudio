@@ -1,6 +1,6 @@
 /** 빌드된 제품의 게스트 제작 동선 검사. 지정한 로컬 preview를 사용하고 원시 오류를 보존한다. */
 import assert from "node:assert/strict";
-import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -13,11 +13,14 @@ const projectRoot = path.resolve(process.env.STUDIO_SMOKE_PROJECT_ROOT
 const base = new URL(process.env.STUDIO_SMOKE_BASE_URL ?? "http://127.0.0.1:4173");
 assert(base.protocol === "http:" && base.hostname === "127.0.0.1" && base.port
   && !base.username && !base.password, "API 없는 로컬 production preview의 http://127.0.0.1:포트를 지정하세요.");
-const evidence = path.resolve(process.env.STUDIO_SMOKE_EVIDENCE_DIR
-  ?? path.join(tmpdir(), `toonstudio-production-routes-${Date.now()}`));
-const relativeEvidence = path.relative(projectRoot, evidence);
+const configuredEvidence = process.env.STUDIO_SMOKE_EVIDENCE_DIR;
+const evidenceRoot = path.resolve(configuredEvidence ?? tmpdir());
+const relativeEvidence = path.relative(projectRoot, evidenceRoot);
 assert(relativeEvidence === ".." || relativeEvidence.startsWith(`..${path.sep}`), "증거 폴더는 저장소 밖에 지정하세요.");
-await mkdir(evidence, { recursive: true });
+const evidence = configuredEvidence === undefined
+  ? await mkdtemp(path.join(evidenceRoot, "toonstudio-production-routes-"))
+  : evidenceRoot;
+if (configuredEvidence !== undefined) await mkdir(evidence, { recursive: true });
 const chrome = process.env.STUDIO_BROWSER_EXECUTABLE ?? process.env.STUDIO_CHROME_PATH;
 const args = ["--disable-dev-shm-usage", ...(process.env.STUDIO_SMOKE_SWIFTSHADER === "1"
   ? ["--enable-unsafe-swiftshader", "--use-gl=swiftshader"] : [])];
