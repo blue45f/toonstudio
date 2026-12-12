@@ -36,7 +36,10 @@ export function characterHairThumbnailKey(hair: AvatarForgeHairParams, head: Stu
   return [
     buildStudioVrmHairGeometryIdentity(hair),
     fit ? [Math.abs(fit.center[0]), fit.center[1], Math.abs(fit.center[2])].map(round).join(",") : "standard",
-    fit ? [fit.radiusX, fit.radiusY, fit.radiusZ, fit.faceFront, fit.eyeCenter[1]].map(round).join(",") : "",
+    fit ? [
+      fit.radiusX, fit.radiusY, fit.radiusZ, fit.faceFront, fit.eyeCenter[1],
+      fit.torsoRatio ?? 1, fit.chestDepth ?? 0, fit.collarClearance ?? 0, fit.backClearance ?? 0,
+    ].map(round).join(",") : "",
   ].join("|");
 }
 

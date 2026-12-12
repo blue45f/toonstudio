@@ -12,9 +12,28 @@ function smoothstep(x: number, start: number, end: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** 옆머리와 등판은 길이가 달라도 같은 높이에서 굽는다. 뿌리와 귀 주변은 고정한다. */
+function flowBelowEars(x: number, y: number, z: number, wave: number): StudioVrmHeadVec3 {
+  const strength = Math.min(1, Math.max(0, (wave - 0.32) / 0.68)) * smoothstep(-y, 0.27, 0.97);
+  if (!strength) return [x, y, z];
+  const phase = (-y - 0.6) * Math.PI;
+  const width = 1 + strength * (0.19 + 0.23 * Math.sin(phase));
+  return [x * width, y, z - strength * (0.13 - 0.12 * Math.cos(phase))];
+}
+
+/** 어깨에 닿기 전까지 옆 갈래는 목덜미 쪽으로, 가운데 갈래는 등 쪽으로 보낸다. */
+export function drapeBehindCollar([x, y, z]: StudioVrmHeadVec3, length: number): StudioVrmHeadVec3 {
+  // 단발은 귀 옆을 덮어야 한다. 어깨에 닿을 만큼 긴 안쪽 면만 뒤로 넘긴다.
+  const shoulder = smoothstep(-y, 0.26, 1.36) * smoothstep(length, 1.58, 2.12);
+  const edge = Math.abs(x);
+  // 안쪽과 바깥쪽이 뒤집히지 않게 깊이 변화율을 1 미만으로 둔다.
+  const wrap = Math.min(0.79, edge * 0.87);
+  return [x * (1 - shoulder * 0.12), y, z - shoulder * (0.14 + Math.max(0, z + 1.04) * wrap)];
+}
+
 /** 두상 로컬에서 귀 뒤를 돌아가는 겹모발의 표면을 구한다. */
 export function sampleStudioVrmHairDrape(
-  length: number, wave: number, t: number, u: number, inner: boolean,
+  length: number, wave: number, t: number, u: number, inner: boolean, fitShoulders = true,
 ): StudioVrmHeadVec3 {
   const a = lerp(1.26, 2 * Math.PI - 1.26, u);
   const temple = Math.abs(2 * u - 1) ** 3;
@@ -28,15 +47,18 @@ export function sampleStudioVrmHairDrape(
   const lowerWave = wave * below * Math.sin(2.3 * Math.PI * t + a * 1.5) * 0.06;
   const shell = skull * (0.91 + 0.11 * smoothstep(-y, -0.7, -0.05));
   const r = shell + groove + lowerWave - (inner ? 0.085 : 0);
-  return [Math.sin(flow) * r * (1 - 0.1 * below), y, Math.cos(flow) * r - 0.17 * below];
+  const x = Math.sin(flow) * r * (1 - 0.1 * below);
+  const z = Math.cos(flow) * r - 0.17 * below;
+  return fitShoulders ? flowBelowEars(x, y, z, wave) : [x, y, z];
 }
 
 /** 조형 미리보기와 생성 VRM에서 같은 두피 중심선과 바깥 법선을 쓴다. */
 export function createStudioVrmScalpLockSampler(
   part: AvatarForgeHairPart,
-  fit: Pick<StudioVrmHeadFit, "center" | "radiusX" | "radiusY" | "radiusZ" | "frontSign">,
+  fit: Pick<StudioVrmHeadFit, "center" | "radiusX" | "radiusY" | "radiusZ" | "frontSign" | "torsoRatio" | "chestDepth">,
   position: StudioVrmHeadVec3,
   placedTipY: number,
+  fitShoulders = true,
 ) {
   const { center: [cx, cy, cz], radiusX, radiusY, radiusZ, frontSign } = fit;
   const dx = (position[0] - cx) / radiusX;
@@ -46,6 +68,11 @@ export function createStudioVrmScalpLockSampler(
   // 긴 옆머리의 끝이 두 번이나 아래로 밀리지 않도록, 실제 두상 비례로 저작된 길이를 사용한다.
   const designedTipY = cy + (part.position[1] - 0.18 - Math.abs(part.scale[1])) * radiusY / 0.46;
   const tipHeight = Math.min(-0.32, (Math.max(placedTipY, designedTipY) - cy) / radiusY);
+  const shoulder = smoothstep(-tipHeight, 1.18, 1.78);
+  const inFront = part.role === "side" && part.position[2] > 0;
+  const chest = (fit.chestDepth ?? 1.11) + 0.105;
+  const shoulderDepth = Math.min(0.99, chest);
+  const scale = fit.torsoRatio ?? 1;
   const sweep = Math.sign(dx * frontSign || 1) * (part.role === "side" ? 0.43 : 0.22);
   return (t: number): { point: StudioVrmHeadVec3; normal: StudioVrmHeadVec3 } => {
     const h = lerp(rootHeight, tipHeight, t);
@@ -57,9 +84,25 @@ export function createStudioVrmScalpLockSampler(
     const angle = azimuth - sweep * (1 - t) ** 2;
     const nx = Math.sin(angle);
     const nz = Math.cos(angle);
+    // 어깨 맞춤을 저장하기 전의 생성 레시피는 원래의 정점과 법선을 그대로 재현한다.
+    if (!fitShoulders) {
+      return {
+        point: [cx + radiusX * nx * distance, cy + radiusY * h, cz + radiusZ * (nz * distance - frontSign * lower * (part.role === "back" ? 0.15 : 0.06))],
+        normal: [nx * radial / radiusX, Math.max(0, h) / radiusY, nz * radial / radiusZ],
+      };
+    }
+    const [x, , z] = flowBelowEars(nx * distance, h, nz * distance * frontSign - lower * (part.role === "back" ? 0.15 : 0.06), part.wave ?? 0);
+    const along = smoothstep(-h, 0.08, 1.42) * shoulder;
+    const [, , collar] = drapeBehindCollar([x, h, z], -tipHeight);
+    const overChest = smoothstep(-h, 1.18 * scale, 2.14 * scale);
+    const front = lerp(shoulderDepth, chest, overChest);
+    const tip = inFront ? lerp(z, front + z * 0.15, along) : lerp(z, collar, shoulder);
+    // 얼굴 앞으로 떨어지는 가닥의 끝은 쇄골을 따라 안쪽으로 말아준다.
+    const curve = inFront ? along * smoothstep(t, 0.69, 1) * (0.16 + Math.abs(part.curl) * 0.21) : 0;
+    const facing = along * (inFront ? 0.76 : -0.56);
     return {
-      point: [cx + radiusX * nx * distance, cy + radiusY * h, cz + radiusZ * (nz * distance - frontSign * lower * (part.role === "back" ? 0.15 : 0.06))],
-      normal: [nx * radial / radiusX, Math.max(0, h) / radiusY, nz * radial / radiusZ],
+      point: [cx + radiusX * x * (1 - along * (inFront ? 0.14 : 0.1) - curve), cy + radiusY * h, cz + radiusZ * tip * frontSign],
+      normal: [nx * (1 - Math.abs(facing)) * radial / radiusX, Math.max(0, h) / radiusY, (nz + facing * frontSign) * radial / radiusZ],
     };
   };
 }

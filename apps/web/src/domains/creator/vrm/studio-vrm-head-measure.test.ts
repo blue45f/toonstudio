@@ -163,6 +163,76 @@ describe("collectStudioVrmHeadSkinPoints", () => {
     expect(Array.from(skin)).toEqual(expected);
   });
 
+  it("머리 본에 연결한 왕관은 두상을 늘리지 않고 결합 메시의 피부는 보존한다", () => {
+    const { vrm, normalizedHead } = syntheticVrm();
+    const face = vrm.scene.getObjectByName("Face");
+    if (!(face instanceof THREE.SkinnedMesh)) throw new Error("얼굴 스킨 메시 누락");
+    const reference = measureStudioVrmHeadFit(vrm, normalizedHead);
+    const gold = new THREE.MeshBasicMaterial({ name: "Gold" });
+    const accessory: THREE.SkinnedMesh = new THREE.SkinnedMesh(face.geometry.clone().translate(0, 0.2, 0), gold);
+    accessory.name = "Dress-tiara_accent";
+    vrm.scene.add(accessory);
+    accessory.bind(face.skeleton);
+    expect(measureStudioVrmHeadFit(vrm, normalizedHead)).toEqual(reference);
+    // 장식과 얼굴을 같은 노드에 넣은 모델의 얼굴까지 빠뜨리면 안 된다.
+    accessory.material = [gold, new THREE.MeshBasicMaterial({ name: "Skin" })];
+    accessory.geometry.addGroup(0, 300, 0);
+    accessory.geometry.addGroup(300, 300, 1);
+    expect(collectStudioVrmHeadSkinPoints(vrm, normalizedHead).length / 3).toBe(900);
+  });
+
+  it.each(["0", "1"] as const)("VRM %s에서 반대 방향도 옷깃·가슴·등판을 구분하고 머리 표본은 보존한다", metaVersion => {
+    const { vrm, normalizedHead } = syntheticVrm({ metaVersion });
+    const { fit } = measureStudioVrmHeadFit(vrm, normalizedHead);
+    const neck = vrm.humanoid.getRawBoneNode("neck");
+    if (!(neck instanceof THREE.Bone)) throw new Error("목 본 누락");
+    const positions: number[] = [];
+    // 머리 본이 없는 의상도 수집한다. 각 영역에 장식 한 점을 넣어 과한 오프셋을 검사한다.
+    for (const [height, depth] of [[1, -1.31], [2, -1.84], [2, 1.34]]) {
+      for (let i = 0; i < 128; i++) {
+        const z = i === 0 ? Math.sign(depth) * 2.28 : depth;
+        positions.push(
+          fit.center[0] + 0.65 * fit.radiusX,
+          normalizedHead.position.y + fit.center[1] - height * fit.radiusY,
+          fit.center[2] + z * fit.radiusZ * fit.frontSign,
+        );
+      }
+    }
+    const count = positions.length / 3;
+    const cloth = new THREE.BufferGeometry();
+    cloth.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    cloth.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(count * 4), 4));
+    cloth.setAttribute("skinWeight", new THREE.Float32BufferAttribute(Array(count).fill([1, 0, 0, 0]).flat(), 4));
+    const coat = new THREE.SkinnedMesh(cloth, new THREE.MeshBasicMaterial({ name: "Coat" }));
+    vrm.scene.add(coat);
+    coat.bind(new THREE.Skeleton([neck]));
+
+    const measured = measureStudioVrmHeadFit(vrm, normalizedHead);
+    expect(measured.sampleCount).toBe(600);
+    expect(measured.fit.center).toEqual(fit.center);
+    expect(measured.fit.collarClearance).toBeCloseTo(0.51);
+    expect(measured.fit.backClearance).toBeCloseTo(0.88);
+    expect(measured.fit.chestDepth).toBeCloseTo(1.34);
+    const head = vrm.humanoid.getRawBoneNode("head");
+    if (!head) throw new Error("머리 본 누락");
+    const turned = {
+      ...vrm,
+      humanoid: {
+        getRawBoneNode: vrm.humanoid.getRawBoneNode,
+        getNormalizedBoneNode: (name: Parameters<typeof vrm.humanoid.getNormalizedBoneNode>[0]) =>
+          name === "chest" ? neck : vrm.humanoid.getNormalizedBoneNode(name),
+      },
+    };
+    normalizedHead.rotation.y = head.rotation.y = Math.PI * 0.33;
+    const angled = measureStudioVrmHeadFit(turned, normalizedHead).fit;
+    expect(angled.collarClearance).toBeCloseTo(0.51);
+    expect(angled.backClearance).toBeCloseTo(0.88);
+    expect(angled.chestDepth).toBeCloseTo(1.34);
+    normalizedHead.rotation.y = head.rotation.y = 0;
+    coat.visible = false;
+    expect(measureStudioVrmHeadFit(vrm, normalizedHead).fit).toEqual(fit);
+  });
+
   it("실측 두상 맞춤은 구 반폭 0.1 m 를 캡이 덮게 잡는다", () => {
     const { vrm, normalizedHead } = syntheticVrm();
     const { fit, sampleCount } = measureStudioVrmHeadFit(vrm, normalizedHead);

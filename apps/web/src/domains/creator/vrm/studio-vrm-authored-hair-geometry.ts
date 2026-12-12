@@ -190,7 +190,7 @@ export function resolveStudioVrmAuthoredHairClumpCenter(
   const hasLateralOffset = Number.isFinite(part.position[0]) && Math.abs(part.position[0]) > 1e-4;
   const isSide = part.role === "side" && hasLateralOffset;
   const sideInward = isSide ? (part.position[0] < 0 ? 1 : -1) : 1;
-  const waveSign = (isSide || (part.role === "back" && hasLateralOffset))
+  const waveSign = (isSide || part.id === "twin-left" || part.id === "twin-right" || (part.role === "back" && hasLateralOffset))
     ? (part.position[0] < 0 ? 1 : -1)
     : 1;
 
@@ -230,7 +230,7 @@ function clumpDepth(part: AvatarForgeHairPart, t: number, width: number): { fron
   return { front: depth, back: depth * 0.42 };
 }
 
-function clumpWidth(t: number, taper: number): number {
+function clumpWidth(t: number, taper: number, tied: boolean): number {
   const safeTaper = clamp01(Number.isFinite(taper) ? taper : 0.4);
   if (safeTaper <= 0.1) {
     const bluntTip = 1 - 0.92 * smoothstep(0.92, 1, t) * (0.4 + safeTaper * 6);
@@ -238,12 +238,17 @@ function clumpWidth(t: number, taper: number): number {
   }
   const rootSwell = 0.88 + 0.12 * Math.sin(Math.min(1, t * 2.6) * Math.PI * 0.5);
   // 모발 다발의 중간 폭을 남겨 옆모습에서도 여러 개의 실 같은 삼각형으로 갈라지지 않게 한다.
-  const tip = Math.pow(Math.max(0, 1 - t ** 1.85), 0.64 + safeTaper * 0.68);
+  // 묶은 다발은 중간까지 숱을 유지하고 아래쪽에서 둥글게 모인다.
+  const tip = tied
+    ? Math.pow(Math.max(0, 1 - t ** 3.1), 0.46 + safeTaper * 0.36)
+    : Math.pow(Math.max(0, 1 - t ** 1.85), 0.64 + safeTaper * 0.68);
   const featherFinish = 1 - 0.24 * safeTaper * smoothstep(0.65, 1, t);
   return Math.max(0.012, rootSwell * tip * featherFinish);
 }
 
 function createClumpSurface(part: AvatarForgeHairPart, rootGirthScale = 1): THREE.BufferGeometry {
+  const flowing = part.role === "side" || part.role === "back";
+  const tied = part.id === "pony-tail" || part.id === "twin-left" || part.id === "twin-right";
   const columns = CLUMP_CROSS_SEGMENTS + 1;
   const rows = CLUMP_LENGTH_SEGMENTS + 1;
   const layerStride = rows * columns;
@@ -258,13 +263,15 @@ function createClumpSurface(part: AvatarForgeHairPart, rootGirthScale = 1): THRE
     for (let row = 0; row < rows; row += 1) {
       const t = row / CLUMP_LENGTH_SEGMENTS;
       const y = 1 - t * 2;
-      const width = clumpWidth(t, part.taper) * THREE.MathUtils.lerp(rootGirthScale, 1, smoothstep(0, 0.2, t));
+      const width = clumpWidth(t, part.taper, tied) * THREE.MathUtils.lerp(rootGirthScale, 1, smoothstep(0, 0.2, t));
       const depth = clumpDepth(part, t, width);
       const [centerX, centerZ] = resolveStudioVrmAuthoredHairClumpCenter(part, t);
       for (let column = 0; column < columns; column += 1) {
         const u = column / CLUMP_CROSS_SEGMENTS;
         const cross = u * 2 - 1;
-        const crown = Math.pow(Math.max(0, 1 - cross * cross), 0.72);
+        // 얇은 옆면도 두께를 남겨 앞뒤 면이 맞닿아 검은 점으로 끊기지 않도록 한다.
+        const section = Math.pow(Math.max(0, 1 - cross * cross), 0.72);
+        const crown = flowing ? 0.045 + 0.955 * section : section;
         const z = centerZ + (back ? -depth.back : depth.front) * crown;
         positions.push(centerX + cross * width, y, z);
         const color = paletteColor(part, palette, t, cross, back, clumpAccent(part, t, back));
@@ -612,11 +619,10 @@ export function bendStudioVrmAuthoredHairAlongSpine(
  * 캡 헤어라인(`createCapGeometry`)의 단위 구 높이. `lateral` 은 단위 구 가로 위치(−1~1)이고, 앞쪽
  * 반구에서 그 가로 위치를 지나는 헤어라인 점의 y 를 돌려준다. 앞머리 뿌리를 캡 밑에 숨길 높이에 쓴다.
  */
-export function studioVrmAuthoredCapHairlineHeight(lateral: number): number {
+export function studioVrmAuthoredCapHairlineHeight(lateral: number, pixie = false): number {
   const target = Math.min(0.98, Math.abs(Number.isFinite(lateral) ? lateral : 0));
   const edge = (phi: number) => {
-    const front = Math.pow(Math.max(0, Math.sin(phi)), CAP_FRONT_ARCH_POWER);
-    const theta = CAP_THETA_SIDE + (CAP_THETA_FRONT - CAP_THETA_SIDE) * front;
+    const theta = capThetaAt(Math.sin(phi), pixie);
     return { x: -Math.cos(phi) * Math.sin(theta), y: Math.cos(theta) };
   };
   // φ ∈ [π/2, π] 에서 가로 위치가 0 → sin θ 로 늘어난다(좌우 대칭이라 한쪽만 찾는다).

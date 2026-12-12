@@ -108,3 +108,56 @@ export function fitStudioVrmTwinTailSpine(part: AvatarForgeHairPart, fit: Studio
   }
   return { points, normals, halfWidth: Math.abs(part.scale[0]) * radiusX / 0.56, thickness: Math.abs(part.scale[2]) * radiusZ / 0.54 };
 }
+
+/** 삐침머리의 굵은 쪽은 정수리 안에서 시작하고 가는 끝이 바깥으로 고개를 숙인다. */
+export function fitStudioVrmCrownCurl(part: AvatarForgeHairPart, fit: StudioVrmHeadFit): StudioVrmAuthoredHairSpine {
+  const { center: [x, y, z], radiusX, radiusY, radiusZ, frontSign } = fit;
+  const length = THREE.MathUtils.clamp(Math.abs(part.scale[1]) / 0.46, 0.2, 0.8);
+  const at = (dx: number, dy: number, dz: number) => new THREE.Vector3(
+    x + frontSign * radiusX * dx, y + radiusY * dy, z + frontSign * radiusZ * dz,
+  );
+  const points = new THREE.CubicBezierCurve3(
+    at(-0.12, 0.95, -0.08),
+    at(-0.1, 1.14 + 0.66 * length, -0.06),
+    at(0.78 * length, 1.12 + 0.45 * length, 0.03),
+    at(0.93 * length, 1.04 + 0.13 * length, 0.1),
+  ).getPoints(16);
+  return {
+    points, normals: points.map(() => new THREE.Vector3(0, 0, frontSign)),
+    halfWidth: Math.abs(part.scale[0]) * radiusX / 0.75, thickness: Math.abs(part.scale[2]) * radiusZ / 0.68,
+  };
+}
+
+/** 두꺼운 망토 위로 겉가닥과 속머리를 같이 굽힌다. 뿌리와 앞머리는 움직이지 않는다. */
+export function clearStudioVrmHairCollar(geometry: THREE.BufferGeometry, fit: StudioVrmHeadFit): void {
+  const { center, frontSign, radiusY, radiusZ, backClearance: clearance } = fit;
+  if (!clearance || clearance <= 0) return;
+  const collar = Math.min(clearance, fit.collarClearance ?? 0);
+  const coat = clearance - collar;
+  const position = geometry.getAttribute("position");
+  const normal = geometry.getAttribute("normal");
+  const n = new THREE.Vector3();
+  const ramp = (value: number) => value * value * (3 - 2 * value);
+  const slope = (value: number) => 6 * value * (1 - value);
+  for (let i = 0; i < position.count; i++) {
+    const h = (center[1] - position.getY(i)) / radiusY;
+    const depth = (center[2] - position.getZ(i)) * frontSign / radiusZ;
+    if (h <= 0 || depth <= 0.05) continue;
+    const neck = Math.min(1, h / 0.92);
+    const back = THREE.MathUtils.clamp((h - 0.9) / 2.6, 0, 1);
+    const weight = Math.min(1, (depth - 0.05) / 0.55);
+    const shift = collar * ramp(neck) + coat * ramp(back);
+    position.setZ(i, position.getZ(i) - frontSign * radiusZ * shift * ramp(weight));
+    // 법선을 다시 평균하면 가르마와 헤어라인이 드러나므로 같은 곡면의 기울기로 돌린다.
+    const dy = frontSign * radiusZ / radiusY * ramp(weight)
+      * (collar * slope(neck) / 0.92 + coat * slope(back) / 2.6);
+    const dz = 1 + shift * slope(weight) / 0.55;
+    n.fromBufferAttribute(normal, i);
+    n.z /= dz;
+    n.y -= dy * n.z;
+    n.normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+}
