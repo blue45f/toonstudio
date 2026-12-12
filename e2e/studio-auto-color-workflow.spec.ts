@@ -1,9 +1,10 @@
+/// <reference types="node" />
 import { expect, test } from "@playwright/test";
 
 import { openStudioLayerNavigator } from "../scripts/lib/studio-shell-interactions";
 
 import {
-  activate, armHints, backup, closeInspector, drawHint, exportFamily, family, fixtures,
+  activate, armHints, AUTO_COLOR_SIZE, backup, closeInspector, drawHint, exportFamily, family, fixtures,
   history, historyDepth, images, importPng, manualApply, openHints, pngSamples, record,
   seedCount, setAuto, waitApplied, workflowStatus, type WorkflowProject,
 } from "./helpers/studio-auto-color-workflow";
@@ -63,12 +64,13 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const backgroundId = await importPng(page, input.background, "background-hints.png", placement);
       const sourceId = await importPng(page, input.line, "line-art.png", placement);
       const before = await backup(page, info, "three-inputs-before.json");
-      expect(images(before)).toHaveLength(3);
-      const source = images(before).find(image => image.id === sourceId);
+      const originalInputs = images(before);
+      expect(originalInputs.map(image => image.id).sort()).toEqual([characterId, sourceId, backgroundId].sort());
+      const source = originalInputs.find(image => image.id === sourceId);
       if (!source) throw new Error("실제 선화 원본이 없습니다.");
-      for (const image of images(before)) {
-        expect([image.x, image.y, image.width, image.height, image.rotation ?? 0, image.flipX ?? false, image.flipY ?? false])
-          .toEqual([source.x, source.y, source.width, source.height, 0, false, false]);
+      for (const image of originalInputs) {
+        expect([image.width, image.height, image.rotation ?? 0, image.flipX ?? false, image.flipY ?? false])
+          .toEqual([AUTO_COLOR_SIZE, AUTO_COLOR_SIZE, 0, false, false]);
       }
       let hints = await openHints(page);
       const sourceSelect = hints.getByRole("combobox", { name: "선화", exact: true });
@@ -104,8 +106,8 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const tapFamily = family(tap, sourceId, 2);
       expect(images(tap)).toHaveLength(5);
       expect(tapFamily.source).toEqual({ ...source, hidden: true });
-      for (const id of [characterId, backgroundId]) {
-        expect(images(tap).find(image => image.id === id)).toEqual(images(before).find(image => image.id === id));
+      for (const hint of originalInputs.filter(image => image.id !== sourceId)) {
+        expect(images(tap).find(image => image.id === hint.id)).toEqual(hint);
       }
       expect(await historyDepth(page)).toBe(initialDepth + 1);
       await history(page, "undo");
@@ -150,7 +152,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const separated = await backup(page, info, "manual-three-output.json");
       const triple = family(separated, sourceId, 3);
       expect(images(separated)).toHaveLength(6);
-      for (const original of images(before)) {
+      for (const original of originalInputs) {
         expect(images(separated).find(image => image.id === original.id)).toEqual({ ...original, hidden: true });
       }
       expect(triple.color.id).toBe(dragFamily.color.id); expect(triple.line.id).toBe(dragFamily.line.id);

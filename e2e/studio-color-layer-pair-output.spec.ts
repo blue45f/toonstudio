@@ -6,6 +6,7 @@ import { unzipSync } from "fflate";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
+import { armHints, drawHint, historyDepth, images, openHints, seedCount, waitApplied, workflowStatus } from "./helpers/studio-auto-color-workflow";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
 
 function record(value: unknown): Record<string, unknown> {
@@ -131,9 +132,10 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await picker.setFiles({ name: "color-lineart.png", mimeType: "image/png", buffer: Buffer.from(fixture.split(",")[1]!, "base64") });
       await expect(await enabledStudioHistoryControl(page, "undo")).toBeEnabled({ timeout: 10_000 });
       const before = await projectBackup(page, info, "before-color.json", mobile);
-      const originalImages = imagesIn(before).images;
+      const originalImages = images(before);
       expect(originalImages).toHaveLength(1);
       const original = originalImages[0]!;
+      const depth = await historyDepth(page);
 
       const workflow = page.locator('[data-studio-production-workflow="true"]').filter({ visible: true });
       if (!(await workflow.isVisible())) {
@@ -147,10 +149,17 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await expect(hints).toBeVisible({ timeout: 10_000 });
       const plan = hints.getByRole("button", { name: "힌트 계획 실행", exact: true });
       await activate(plan, mobile);
-      const seed = hints.locator('[data-studio-auto-color-scribble-add="true"]').first();
-      await expect(seed).toBeVisible({ timeout: 10_000 });
-      await activate(seed, mobile);
+      const status = workflowStatus(page);
+      await expect(status).toContainText("현재 입력으로 밑색 계획을 준비했어요.");
+      await expect(status).toHaveAttribute("data-auto", "off");
+      await expect.poll(() => seedCount(page)).toBe(0);
+      await armHints(page);
+      await drawHint(page, original, "tap");
+      await expect.poll(() => seedCount(page)).toBe(1);
+      expect(await historyDepth(page)).toBe(depth);
+      await openHints(page);
       await activate(plan, mobile);
+      await expect(status).toContainText("현재 입력으로 밑색 계획을 준비했어요.");
       const controls = hints.locator('[data-studio-auto-color-apply-target="true"]');
       const target = controls.getByRole("radio", { name: /^투명 선화·밑색 레이어/u });
       await expect(target).toBeEnabled({ timeout: 10_000 });
@@ -161,7 +170,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       expect((await apply.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       await page.screenshot({ path: info.outputPath("color-controls-" + width + ".png") });
       await activate(apply, mobile);
-      await expect(hints).not.toHaveAttribute("aria-busy", "true", { timeout: 30_000 });
+      await waitApplied(page, depth);
       const applied = await projectBackup(page, info, "applied-color.json", mobile);
       const family = imagesIn(applied);
       expect(family.images).toHaveLength(3);

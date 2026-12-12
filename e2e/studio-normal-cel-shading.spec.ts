@@ -9,7 +9,7 @@ import {
   NORMAL_RESTORED, openRefinementLighting,
 } from "./helpers/studio-depth-normal-refinement";
 import {
-  applyCelLighting, auditCelControls, CEL_IMAGE_SIZE, compareCelPixels, createCelImages, openCelAdjustments,
+  applyCelLighting, auditCelControls, CEL_IMAGE_SIZE, compareCelPixels, createCelImages, expectNoCelHorizontalOverflow, openCelAdjustments,
   prepareCelLighting, readCelOutput, reopenCelProject, setCelEnabled, waitCelPreview,
 } from "./helpers/studio-normal-cel-shading";
 
@@ -140,7 +140,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(restoredPanel.getByRole("checkbox", { name: "셀 명암 사용", exact: true })).toBeChecked();
         await expect(restoredPanel.getByRole("combobox", { name: "광원 종류", exact: true })).toHaveValue("point");
         expect(await waitCelPreview(restoredPanel, { equalTo: celPreview })).toBe(celPreview);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+        await expectNoCelHorizontalOverflow(page);
         await closeNormalRefinementSurface(page);
         await info.attach("cel-lighting-png-history-save", { body: JSON.stringify({ viewport: { width, height },
           isMobile: mobile, hasTouch: mobile, sourceId: id, originalHistoryDepth: depth, evidence }), contentType: "application/json" });

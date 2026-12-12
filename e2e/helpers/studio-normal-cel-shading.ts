@@ -160,6 +160,13 @@ export async function auditCelControls(page: Page, panel: Locator, info: TestInf
   await page.screenshot({ path: info.outputPath("cel-lighting-preview.png") });
 }
 
+export async function expectNoCelHorizontalOverflow(page: Page): Promise<void> {
+  expect(await page.evaluate(() => {
+    const root = document.documentElement;
+    return root.scrollWidth - root.clientWidth;
+  })).toBe(0);
+}
+
 /** 정본 JSON 다운로드를 실제 메뉴로 가져온다. 불러오기 완료 상태까지 확인한다. */
 export async function reopenCelProject(page: Page, info: TestInfo, name: string, imageId: string): Promise<void> {
   const menu = await openStudioMainMenu(page, "file");

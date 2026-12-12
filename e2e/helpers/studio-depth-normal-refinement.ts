@@ -76,7 +76,7 @@ export async function installNormalRefinementEnvironment(page: Page) {
       await route.abort().catch(error => { routeErrors.push(String(error)); });
     } finally { settled = true; }
   };
-  await page.route(normalModule, holdModule);
+  await page.route(url => normalModule.test(url.pathname), holdModule);
   return {
     heldUrls,
     holdNextModule() { holding = true; },

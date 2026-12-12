@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState, type PropsWithChildren, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { El } from "../studio-element-model";
@@ -84,7 +84,7 @@ function fixture() {
   };
 }
 
-function mount(f: ReturnType<typeof fixture>) {
+function mount(f: ReturnType<typeof fixture>, wrapper?: (props: PropsWithChildren) => ReactNode) {
   return renderHook(() => {
     const [selection, onSelection] = useState(() => createStudioAutoColorWorkflowSelection(f.port));
     const flow = useStudioAutoColorWorkflow({
@@ -92,7 +92,7 @@ function mount(f: ReturnType<typeof fixture>) {
       onPrepared: f.onPrepared, onDisarm: f.onDisarm,
     });
     return { flow, selection };
-  });
+  }, { wrapper });
 }
 
 describe("명시한 자동 밑색 세션", () => {
@@ -133,7 +133,11 @@ describe("명시한 자동 밑색 세션", () => {
     act(() => { f.preview(); view.rerender(); });
     expect(f.apply).not.toHaveBeenCalled();
     await act(async () => { f.complete(); view.rerender(); });
-    await waitFor(() => expect(f.apply).toHaveBeenCalledOnce());
+    expect(f.prepare).toHaveBeenCalledTimes(2);
+    // 입력 계획이 끝난 뒤 실제 밑색·선화 합성 모듈을 읽어야 원고에 적용한다.
+    await act(() => vi.dynamicImportSettled());
+    expect(view.result.current.flow.running).toBe(false);
+    expect(f.apply).toHaveBeenCalledOnce();
     expect(f.apply.mock.calls[0]?.[3]).toEqual({ automatic: true });
     act(() => { f.addResult(); view.rerender(); });
     expect(f.apply).toHaveBeenCalledOnce();
@@ -149,7 +153,8 @@ describe("명시한 자동 밑색 세션", () => {
     act(() => { f.complete(); view.rerender(); });
     expect(f.apply).not.toHaveBeenCalled();
     await act(async () => { f.changeImage("character", "character-updated.png"); view.rerender(); });
-    await waitFor(() => expect(f.apply).toHaveBeenCalledOnce());
+    await act(() => vi.dynamicImportSettled());
+    expect(f.apply).toHaveBeenCalledOnce();
     act(() => { f.addResult(); view.rerender(); });
     expect(f.apply).toHaveBeenCalledOnce();
   });
@@ -180,7 +185,8 @@ describe("명시한 자동 밑색 세션", () => {
     const f = fixture(), view = mount(f);
     await act(async () => { view.result.current.flow.setAutomatic(true); });
     await act(async () => { f.complete(); view.rerender(); });
-    await waitFor(() => expect(f.apply).toHaveBeenCalledOnce());
+    await act(() => vi.dynamicImportSettled());
+    expect(f.apply).toHaveBeenCalledOnce();
     const prior = f.apply.mock.results[0]?.value;
     if (!prior?.ok) throw new Error("첫 결과의 소유권이 필요해요.");
     act(() => { view.result.current.flow.configure({ ...view.result.current.selection, characterKind: "image", characterLayerId: "character" }); });
@@ -191,7 +197,8 @@ describe("명시한 자동 밑색 세션", () => {
     await act(async () => { view.result.current.flow.plan(); });
     expect(f.begin).toHaveBeenLastCalledWith(expect.objectContaining({ character: { kind: "image", layerId: "character" } }), prior.owned);
     await act(async () => { view.result.current.flow.apply(); });
-    await waitFor(() => expect(f.apply).toHaveBeenCalledTimes(2));
+    await act(() => vi.dynamicImportSettled());
+    expect(f.apply).toHaveBeenCalledTimes(2);
     expect(f.apply.mock.calls[1]?.[2]).toBe(prior.owned);
     expect(f.apply.mock.calls[1]?.[3]).toEqual({ automatic: false });
     await act(async () => { view.result.current.flow.setAutomatic(true); });
@@ -202,7 +209,8 @@ describe("명시한 자동 밑색 세션", () => {
     const f = fixture(), view = mount(f);
     await act(async () => { view.result.current.flow.setAutomatic(true); });
     await act(async () => { f.complete(); view.rerender(); });
-    await waitFor(() => expect(f.apply).toHaveBeenCalledOnce());
+    await act(() => vi.dynamicImportSettled());
+    expect(f.apply).toHaveBeenCalledOnce();
     act(() => { f.invalidateOwned(); view.rerender(); });
     expect(view.result.current.flow.automatic).toBe(false);
     act(() => { f.complete(); view.rerender(); });
