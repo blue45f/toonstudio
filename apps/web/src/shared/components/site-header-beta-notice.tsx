@@ -7,6 +7,7 @@ import { useI18n } from "@/shared/lib/i18n";
 
 import {
   closeSiteBetaNotice,
+  useFirstVisitNoticeSlot,
   useSiteBetaNoticeHostClaim,
   useSiteBetaNoticeRequest,
   type SiteBetaNoticeRequest,
@@ -125,7 +126,7 @@ function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function SiteBetaNoticeBubble({ request }: { readonly request: SiteBetaNoticeRequest }) {
+function SiteBetaNoticeBubble({ request, inline }: { readonly request: SiteBetaNoticeRequest; readonly inline: boolean }) {
   const korean = useI18n((state) => state.lang.startsWith("ko"));
   const copy = korean ? COPY.ko : COPY.en;
   const titleId = useId();
@@ -144,7 +145,7 @@ function SiteBetaNoticeBubble({ request }: { readonly request: SiteBetaNoticeReq
 
   useLayoutEffect(() => {
     const bubble = bubbleRef.current;
-    if (!bubble) return undefined;
+    if (!bubble || inline) return undefined;
     let raf = 0;
     const sync = () => {
       raf = 0;
@@ -167,7 +168,7 @@ function SiteBetaNoticeBubble({ request }: { readonly request: SiteBetaNoticeReq
       window.removeEventListener("resize", schedule);
       window.removeEventListener("scroll", schedule);
     };
-  }, [detailsOpen]);
+  }, [detailsOpen, inline]);
 
   // 칩이나 더보기 판에서 연 안내는 초점을 받아 바로 읽히고, 첫 방문 안내는 화면 조작을 빼앗지 않는다.
   useEffect(() => {
@@ -211,7 +212,7 @@ function SiteBetaNoticeBubble({ request }: { readonly request: SiteBetaNoticeReq
     left: frame ? `${frame.left}px` : "1rem",
     "--site-beta-notice-tail": frame?.tail != null ? `${frame.tail}px` : "1.5rem",
   } as CSSProperties;
-  const showTail = frame === null || frame.tail !== null;
+  const showTail = !inline && (frame === null || frame.tail !== null);
   const reopen = frame?.reopen ?? null;
 
   return (
@@ -222,10 +223,13 @@ function SiteBetaNoticeBubble({ request }: { readonly request: SiteBetaNoticeReq
       tabIndex={-1}
       data-site-beta-notice="true"
       data-site-beta-notice-reason={request.reason}
-      data-anchored={frame?.anchored ? "true" : "false"}
+      data-placement={inline ? "inline" : "floating"}
+      data-anchored={inline || frame?.anchored ? "true" : "false"}
       data-motion={request.instant || prefersReducedMotion() ? "none" : "enter"}
-      style={style}
-      className="site-beta-notice fixed z-[60] w-[min(22.5rem,calc(100vw-2rem))] rounded-xl border border-line bg-panel px-4 pb-2 pt-3 text-fg shadow-[var(--elevation-2)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      style={inline ? undefined : style}
+      className={`site-beta-notice rounded-xl border border-line bg-panel px-4 pb-2 pt-3 text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+        inline ? "w-full" : "fixed z-[60] w-[min(22.5rem,calc(100vw-2rem))] shadow-[var(--elevation-2)]"
+      }`}
     >
       {showTail ? <span aria-hidden="true" className="site-beta-notice__tail" /> : null}
       <h2 id={titleId} className="sr-only">{copy.title}</h2>
@@ -274,13 +278,14 @@ function SiteBetaNoticeBubble({ request }: { readonly request: SiteBetaNoticeReq
 
 /**
  * 베타 안내 말풍선을 그리는 자리. 공개 머리와 작업공간 탐색이 각각 하나씩 두고,
- * 같은 화면에 둘이 있으면 먼저 마운트된 쪽만 그린다. 머리 아래에 떠야 하므로 문서 맨 끝에 붙인다.
+ * 같은 화면에 둘이 있으면 먼저 마운트된 쪽만 그린다. 새 작품의 첫 안내는 두 선택지를 가리지 않게 본문에 둔다.
  */
 export function SiteBetaNoticeHost() {
   const request = useSiteBetaNoticeRequest();
   const owner = useSiteBetaNoticeHostClaim();
+  const slot = useFirstVisitNoticeSlot();
   if (!owner || request === null || typeof document === "undefined") return null;
-  return createPortal(<SiteBetaNoticeBubble key={request.id} request={request} />, document.body);
+  return createPortal(<SiteBetaNoticeBubble key={request.id} request={request} inline={slot !== null} />, slot ?? document.body);
 }
 
 export default SiteBetaNoticeHost;

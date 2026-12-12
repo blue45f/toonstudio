@@ -567,3 +567,23 @@
     box-shadow: none;
   }
 }
+
+/* 첫 안내를 읽거나 펼치는 동안에도 시작 그림을 누를 수 있다. */
+.create-notice-slot:empty { display: none; }
+.create-notice-slot .site-beta-notice[data-placement="inline"] {
+  display: grid;
+  gap: .25rem 1rem;
+  align-items: center;
+  margin-block-end: 1rem;
+  border-radius: .5rem;
+  box-shadow: none;
+  padding-block: .625rem;
+}
+.create-notice-slot .site-beta-notice > div:last-child { margin-top: 0; }
+@media (min-width: 850px) {
+  .create-notice-slot .site-beta-notice[data-placement="inline"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .create-notice-slot .site-beta-notice > div:last-child { grid-row: 1; grid-column: 2; }
+  .create-notice-slot .site-beta-notice > div[id] { grid-column: 1 / -1; }
+}

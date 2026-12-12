@@ -20,6 +20,7 @@ import {
 
 import { LoadingState } from "@/shared/components/LoadingState";
 import { Container } from "@/shared/components/section";
+import { setCreateNoticeSlot } from "@/shared/components/site-header-beta-notice-store";
 import { CreateChoiceArt } from "./studio-shell/CreateChoiceArt";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
@@ -150,6 +151,7 @@ export function CreateStartPage() {
           <ArrowLeft size={15} aria-hidden />
           {bt("다른 방법으로 시작", "Other ways to start")}
         </Link>
+        <div ref={setCreateNoticeSlot} className="create-notice-slot" />
         <Suspense fallback={<LoadingState variant="skeleton" label={bt("내 이야기 질문을 불러오는 중이에요", "Loading your story questions")} />}>
           <MyStoryStartFlow initialTemplateId={isMyStoryTemplateId(requestedTopic) ? requestedTopic : null} initialIdea={searchParams.get("idea") ?? ""} />
         </Suspense>
@@ -174,6 +176,7 @@ export function CreateStartPage() {
         {activeSection !== "all" ? <p>{bt("필요한 방법을 고르고 하던 작업으로 이어가세요", "Choose the next step for your work")}</p> : null}
       </header>
 
+      <div ref={setCreateNoticeSlot} className="create-notice-slot" />
       {activeSection === "all" ? (
         <>
           <section className="create-start-choice-grid" data-testid="create-start-persona-guide"

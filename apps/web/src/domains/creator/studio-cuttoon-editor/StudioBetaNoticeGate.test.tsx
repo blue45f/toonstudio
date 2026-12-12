@@ -9,6 +9,7 @@ import { SiteBetaNoticeHost } from "@/shared/components/site-header-beta-notice"
 import {
   requestSiteBetaNotice,
   resetSiteBetaNoticeForTest,
+  setCreateNoticeSlot,
 } from "@/shared/components/site-header-beta-notice-store";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -73,6 +74,28 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     expect(region?.style.top).not.toBe("");
     expect(document.querySelector("[data-studio-beta-notice-host]")).toBeNull();
     expect(document.documentElement.style.getPropertyValue("--first-run-notice-height")).toBe("");
+  });
+
+  it("작품 선택지가 뒤늦게 나타나도 첫 안내만 본문으로 옮기고 다시 연 안내는 머리에 둔다", () => {
+    const page = render(<Shell pathname="/create" />);
+    expect(notice()?.dataset.placement).toBe("floating");
+    page.rerender(
+      <Shell pathname="/create">
+        <div ref={setCreateNoticeSlot} data-testid="inline-notice" />
+        <button type="button" onClick={(event) => requestSiteBetaNotice(event.currentTarget)}>안내 다시 열기</button>
+      </Shell>,
+    );
+    const slot = screen.getByTestId("inline-notice");
+    expect(slot.contains(notice())).toBe(true);
+    expect(notice()?.dataset.placement).toBe("inline");
+    expect(notice()?.style.top).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "자세히" }));
+    expect(slot.textContent).toContain("중요한 작업은 별도 백업");
+    fireEvent.click(screen.getByRole("button", { name: "안내 다시 열기" }));
+    expect(slot.childElementCount).toBe(0);
+    expect(notice()?.dataset.placement).toBe("floating");
+    fireEvent.click(screen.getByRole("button", { name: "알겠어요" }));
+    expect(window.localStorage.getItem(STUDIO_BETA_NOTICE_STORAGE_KEY)).toBe(STUDIO_BETA_NOTICE_REVISION);
   });
 
   it("채움 강조 단추가 없다: '알겠어요'는 테두리형이고 말풍선 안에 강조색 채움이 없다", () => {
