@@ -54,7 +54,7 @@ import {
 } from "./studio-bg3d-organization-mutation";
 import { buildStudioBg3dOrganizationView } from "./studio-bg3d-scene-organization";
 import { collectStudioBg3dSkpSources } from "./studio-bg3d-skp-sidecar";
-import { resolveStudioBg3dPropsWithUnappliedDraft } from "./studio-bg3d-draft-session";
+import { readStudioBg3dUnappliedDraft, resolveStudioBg3dPropsWithUnappliedDraft } from "./studio-bg3d-draft-session";
 
 import type { StudioBg3dOutlinerMutationAction } from "./studio-bg3d-outliner-mutation";
 
@@ -68,22 +68,32 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   } = R;
   const draftSessionLatchRef = R.useRef<{
     openKey: string | null;
+    source: unknown;
+    snapshot: ReturnType<typeof readStudioBg3dUnappliedDraft>;
     resolution: ReturnType<typeof resolveStudioBg3dPropsWithUnappliedDraft>;
-  }>({ openKey: null, resolution: resolveStudioBg3dPropsWithUnappliedDraft(props) });
+  } | null>(null);
   const currentDraftOpenKey = props.open
-    ? `${String(props.sharedStageSessionScopeKey ?? "")}:${String(props.operation ?? "insert")}`
+    ? JSON.stringify([props.sharedStageSessionScopeKey, props.operation ?? "insert", props.cutWorkId, props.cutDocumentKey])
     : null;
-  if (draftSessionLatchRef.current.openKey !== currentDraftOpenKey) {
-    draftSessionLatchRef.current = {
+  // 열 때 본 초안만 복원한다. 원고 모듈이 늦게 준비되거나 인물이 교체되면 같은 초안을 다시 검증한다.
+  let latch = draftSessionLatchRef.current;
+  if (!latch || latch.openKey !== currentDraftOpenKey || (latch.snapshot?.cast && latch.source !== props.sharedSceneSession)) {
+    const snapshot = latch?.openKey === currentDraftOpenKey ? latch.snapshot
+      : props.open ? readStudioBg3dUnappliedDraft(props.sharedStageSessionScopeKey) : null;
+    latch = {
       openKey: currentDraftOpenKey,
+      source: props.sharedSceneSession,
+      snapshot,
       resolution: props.open
-        ? resolveStudioBg3dPropsWithUnappliedDraft(props)
+        ? resolveStudioBg3dPropsWithUnappliedDraft(props, snapshot)
         : { effectiveProps: props, unappliedDraftEligible: false, restoredDraft: null },
     };
+    draftSessionLatchRef.current = latch;
   }
-  const { unappliedDraftEligible, restoredDraft } = draftSessionLatchRef.current.resolution;
+  const { unappliedDraftEligible, restoredDraft, effectiveProps } = latch.resolution;
   const effectiveEditorProps = props.open && restoredDraft
-    ? { ...props, initialScene: restoredDraft.document }
+    ? { ...props, initialScene: restoredDraft.document,
+      ...(restoredDraft.cast ? { sharedSceneSession: effectiveProps.sharedSceneSession } : {}) }
     : props;
   const h = useStudioBg3dEditorState(effectiveEditorProps);
   const resourceRecoveryHost = Object.assign(h, {
@@ -91,6 +101,8 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     ...useStudioBg3dCameraFrameLock(currentDraftOpenKey),
   });
   h.unappliedDraftEligible = unappliedDraftEligible;
+  h.openedUnappliedDraft = restoredDraft;
+  h.draftSourceSession = props.sharedSceneSession;
   const appliedDraftPreviewKeyRef = R.useRef<string | null>(null);
   R.useEffect(() => {
     if (!props.open) {

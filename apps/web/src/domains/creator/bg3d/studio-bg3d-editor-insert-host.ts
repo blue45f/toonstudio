@@ -31,7 +31,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
     resolveStudioBg3dMagicSelection, deriveStudioBg3dVanishingPoints,
     isStudioBg3dPhysicsTransientPhase, createStudioBg3dRuntimeSnapshot, normalizeStudioBg3dSceneDocument,
     tryAdaptStudioBg3dRuntimeToDocument, createStudioBg3dLinkedCharacterCapture,
-    loadStudioBg3dBabylonSpecialistEntry, STUDIO_BG3D_LT_INSERT_WORKER_TIMEOUT_MS, sharedStageSessionScopeKey,
+    loadStudioBg3dBabylonSpecialistEntry, STUDIO_BG3D_LT_INSERT_WORKER_TIMEOUT_MS, sharedStageSessionScopeKey, openedUnappliedDraft,
     operation, onClose, onInsert, acquireSharedCharacterCaptureAuthority,
     verifySharedCharacterCaptureAuthority, primitives, selectedIds, lineArtPreview, setLineArtPreview,
     magicLayerEnabled, isCapturing, setIsCapturing, setError, customModels, placementSessionRef,
@@ -511,7 +511,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       }
     }
     setSceneBaseDocument(adapted.document);
-    clearStudioBg3dUnappliedDraft(sharedStageSessionScopeKey);
+    clearStudioBg3dUnappliedDraft(sharedStageSessionScopeKey, openedUnappliedDraft);
     invalidateModalAssetSession();
     onClose();
   }
