@@ -5,12 +5,12 @@ import { createStudioAiComicDirectorSession } from "../ai/studio-ai-comic-direct
 import { appendScenarioImageCandidate, approveScenarioImageCandidate,
   scenarioImageInputFingerprint, scenarioImageReferenceSignature } from "../ai/studio-scenario-candidate-workflow";
 import { layoutScenarioPanels } from "../studio-scenario-layout";
-import { exportComicChapter } from "./comic-chapter-export";
+import { exportComicChapter, prepareComicChapterPublication } from "./comic-chapter-export";
 import ComicChapterExport from "./ComicChapterExport";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 vi.mock("./comic-chapter-export", async load => ({
-  ...await load<typeof import("./comic-chapter-export")>(), exportComicChapter: vi.fn(),
+  ...await load<typeof import("./comic-chapter-export")>(), exportComicChapter: vi.fn(), prepareComicChapterPublication: vi.fn(),
 }));
 
 function episode() {
@@ -58,4 +58,20 @@ it("승인이 필요한 컷 번호를 알려주고 다운로드를 차단한다"
   render(<ComicChapterExport session={session} disabled={false} />);
   expect(screen.getByRole("status").textContent).toContain("1");
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("검토한 회차만 게시 초안으로 전달하고 리믹스는 편집기의 원작 인계를 유지한다", async () => {
+  const session = episode();
+  const open = vi.fn();
+  vi.mocked(prepareComicChapterPublication).mockResolvedValue("/studio/publish?handoff=example123");
+  const view = render(<ComicChapterExport session={session} disabled={false} onOpenPublish={open} />);
+  const button = screen.getByRole("button", { name: /새 초안/ });
+  fireEvent.click(button);
+  expect(prepareComicChapterPublication).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(button);
+  await waitFor(() => expect(open).toHaveBeenCalledWith("/studio/publish?handoff=example123"));
+  expect(prepareComicChapterPublication).toHaveBeenCalledOnce();
+  view.rerender(<ComicChapterExport session={{ ...session, remixSourceWorkId: "source" }} disabled={false} onOpenPublish={open} />);
+  expect(screen.queryByRole("button", { name: /새 초안/ })).toBeNull();
 });

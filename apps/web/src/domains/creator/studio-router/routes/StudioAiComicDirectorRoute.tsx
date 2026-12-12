@@ -782,7 +782,8 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                   <div className="rounded-xl border border-line bg-card p-3"><dt className="text-fg-3">적용 정책</dt><dd className="mt-1 font-bold">원본 보존 추가 · 한 번에 되돌리기</dd></div>
                 </dl>
                 <Suspense fallback={<p role="status">{bt("내보내기 준비 중…", "Preparing export…")}</p>}>
-                  <ChapterExport session={session} disabled={scopeRejected || networkBusy || saving || storageFailed || draft.conflicted} />
+                  <ChapterExport session={session} disabled={scopeRejected || networkBusy || saving || storageFailed || draft.conflicted || Boolean(imageRecovery.pending)}
+                    onOpenPublish={href => { if (mounted.current && imageRecovery.mayLeave()) navigate(href); }} />
                 </Suspense>
                 <button type="button" onClick={continueInEditor} className="mt-4 min-h-11 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent">Studio 마감·추가 열기</button>
               </section>

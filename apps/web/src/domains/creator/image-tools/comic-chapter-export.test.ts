@@ -4,7 +4,7 @@ import { createStudioAiComicDirectorSession, studioAiComicDirectorCandidateDiges
 import { appendScenarioImageCandidate, approveScenarioImageCandidate,
   scenarioImageInputFingerprint, scenarioImageReferenceSignature } from "../ai/studio-scenario-candidate-workflow";
 import { layoutScenarioPanels } from "../studio-scenario-layout";
-import { comicChapterPages, exportComicChapter, inspectComicChapter } from "./comic-chapter-export";
+import { comicChapterPages, exportComicChapter, inspectComicChapter, prepareComicChapterPublication } from "./comic-chapter-export";
 import { renderComicChapterPage } from "./comic-chapter-render";
 
 vi.mock("./comic-chapter-render", () => ({ renderComicChapterPage: vi.fn() }));
@@ -81,4 +81,24 @@ describe("검토한 회차 전체 저장", () => {
     render.mockResolvedValueOnce(new Blob(["png"], { type: "image/png" })).mockRejectedValueOnce(Error("마지막 페이지 오류"));
     await expect(exportComicChapter(seed(), "zip", new AbortController().signal)).rejects.toThrow("마지막 페이지 오류");
   });
+});
+
+it("페이지별 PNG와 AI 사용 여부를 넘기고 전달 도중 취소하면 임시 자료를 정리한다", async () => {
+  const session = seed();
+  session.scenes[0].imageProvenance = { action: "generated", provider: "test" };
+  const api = await import("../studio-publish-handoff");
+  const repository = api.acquireStudioPublishHandoffRepository();
+  const saved = { version: 1 as const, id: "chapter-record", title: session.title, createdAt: 1,
+    expiresAt: 2, sourceWorkId: null, pages: [] };
+  const save = vi.spyOn(repository, "save").mockResolvedValue(saved);
+  const remove = vi.spyOn(repository, "remove").mockResolvedValue();
+  try {
+    const controller = new AbortController();
+    expect(await prepareComicChapterPublication(session, "owner", controller.signal)).toBe("/studio/publish?handoff=chapter-record");
+    expect(save.mock.calls[0][0]).toMatchObject({ title: session.title, chapter: { ownerId: "owner", aiAssisted: true },
+      pages: [{ name: "1페이지.png", mime: "image/png" }, { name: "2페이지.png", mime: "image/png" }] });
+    save.mockImplementationOnce(async () => { controller.abort(); return saved; });
+    await expect(prepareComicChapterPublication(session, "owner", controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+    expect(remove).toHaveBeenCalledWith(saved.id);
+  } finally { save.mockRestore(); remove.mockRestore(); }
 });

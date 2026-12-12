@@ -2,14 +2,15 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioAiComicDirectorSessionDocument } from "../ai/studio-ai-comic-director-session";
 import { abortOnStudioComicAuthScopeChange, captureStudioComicAuthScope } from "../ai/studio-comic-auth-scope";
-import { exportComicChapter, inspectComicChapter, type ChapterFormat } from "./comic-chapter-export";
+import { exportComicChapter, inspectComicChapter, prepareComicChapterPublication, type ChapterFormat } from "./comic-chapter-export";
 
-interface Props { session: StudioAiComicDirectorSessionDocument; disabled: boolean }
+type Action = ChapterFormat | "publish";
+interface Props { session: StudioAiComicDirectorSessionDocument; disabled: boolean; onOpenPublish?: (href: string) => void }
 
-export default function ComicChapterExport({ session, disabled }: Props) {
+export default function ComicChapterExport({ session, disabled, onOpenPublish }: Props) {
   const bt = useBilingual("ComicChapterExport");
   const pending = useRef<AbortController | null>(null);
-  const [busy, setBusy] = useState<ChapterFormat>();
+  const [busy, setBusy] = useState<Action>();
   const [reviewed, setReviewed] = useState<Props["session"]>();
   const [message, setMessage] = useState("");
   useLayoutEffect(() => {
@@ -22,14 +23,22 @@ export default function ComicChapterExport({ session, disabled }: Props) {
   if (session.cover || !session.scenes.length) return null;
   const { ready, blocked, pages, stale } = inspectComicChapter(session);
   const checked = reviewed === session;
-  const save = async (format: ChapterFormat) => {
+  const save = async (format: Action) => {
     if (pending.current || disabled || !ready || !checked) return;
     const request = new AbortController();
     pending.current = request;
-    const unsubscribe = abortOnStudioComicAuthScopeChange(captureStudioComicAuthScope(), request);
+    const auth = captureStudioComicAuthScope();
+    const unsubscribe = abortOnStudioComicAuthScopeChange(auth, request);
     setBusy(format);
     setMessage("");
     try {
+      if (format === "publish") {
+        if (!onOpenPublish) return;
+        const href = await prepareComicChapterPublication(session, auth.userId, request.signal);
+        request.signal.throwIfAborted();
+        onOpenPublish(href);
+        return;
+      }
       const [file, { downloadBlob }] = await Promise.all([
         exportComicChapter(session, format, request.signal), import("../export/studio-export"),
       ]);
@@ -46,7 +55,7 @@ export default function ComicChapterExport({ session, disabled }: Props) {
   };
 
   return <section className="mt-4 min-w-0 space-y-2 rounded-xl border border-line bg-card p-3 text-sm [word-break:keep-all]">
-    <h3 className="font-bold">{bt("회차 내려받기", "Download episode")}</h3>
+    <h3 className="font-bold">{bt("회차 내보내기", "Export episode")}</h3>
     <p className="text-fg-2">{pages.length}{bt("페이지", " pages")} · {session.scenes.length}{bt("컷", " panels")} · {bt("이 기기에서 만들어요.", "Created on this device.")}</p>
     {!ready ? <p role="status" className="break-words text-fg-2">{stale
       ? bt("회차 승인 후 원고가 바뀌었어요. 현재 버전을 다시 검토해 주세요.", "This episode changed after approval. Review the current version.")
@@ -70,6 +79,14 @@ export default function ComicChapterExport({ session, disabled }: Props) {
           {format === "pdf" ? bt("PDF 저장", "Save PDF") : bt("페이지별 PNG ZIP 저장", "Save PNG pages as ZIP")}
         </button>)}
       </div>
+      {onOpenPublish && !session.remixSourceWorkId && <>
+        <button type="button" className="min-h-11 rounded-lg border border-line bg-accent px-3 font-semibold text-on-accent disabled:opacity-50"
+          disabled={disabled || !checked || Boolean(busy)} onClick={() => void save("publish")}>
+          {bt("게시 화면에서 새 초안 열기", "Open as a new publishing draft")}
+        </button>
+        <p className="text-xs text-fg-2">{bt("이 기기에서 비공개로 시작합니다. 게시 화면에서 제작 방식과 공개 범위를 확인하세요.",
+          "Starts private on this device. Check credits and visibility in the publishing screen.")}</p>
+      </>}
       <p role="status" className="text-fg-2">{busy ? bt("전체 페이지를 준비하고 있어요…", "Preparing all pages…") : message}</p>
     </>}
   </section>;

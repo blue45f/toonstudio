@@ -247,3 +247,21 @@ describe("studio publish handoff repository", () => {
     expect(() => studioPublishHandoffHref("../other")).toThrow(StudioPublishHandoffError);
   });
 });
+
+it("회차 원고를 기기에서 다른 계정으로 열어도 내용이나 전달 참조를 넘기지 않는다", async () => {
+  const database = memoryDatabase();
+  const assets = memoryAssets();
+  const repository = createStudioPublishHandoffRepository({
+    acquireDatabase: async () => database, acquireAssets: async () => assets,
+    createId: () => "draft-record", runExclusive: null,
+  });
+  const chapter = { ownerId: "creator", aiAssisted: true };
+  const saved = await repository.save({ title: "1화", pages: [page()], chapter });
+  expect(saved.id).toBe("chapter-draft-record");
+  expect(studioPublishHandoffHref(saved.id)).not.toContain("creator");
+  await expect(repository.load(saved.id)).resolves.toBeNull();
+  await expect(repository.load(saved.id, "other")).resolves.toBeNull();
+  expect((await repository.load(saved.id, "creator"))?.record.chapter).toEqual(chapter);
+  expect(assets.ownerSnapshot("studio-publish-handoff-v1:" + saved.id)).toHaveLength(1);
+  await expect(repository.save({ title: "2화", pages: [page()], chapter: { ownerId: " ", aiAssisted: false } })).rejects.toThrow();
+});
