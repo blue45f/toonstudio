@@ -106,10 +106,18 @@ node scripts/verify-studio-service-worker-update-flow.mjs \
 | `failed-save-blocks-update` | 실제 파일 쓰기 경계에 quota 오류 주입. 실패를 반환하고 최신 초안·이전 영속 원고 보존, 업데이트 차단 |
 | `activation-edit-cancels-reload` | 실제 controllerchange 때 새 획 발생. B controller여도 A 문서를 reload하지 않고 미저장 초안 보존 |
 | `reset-preserves-manuscript` | 실제 SW 등록 해제·앱 캐시 정리 후 원고와 무관한 캐시 보존, 별도 문서에서 원고 재열기 |
+| `stale-html-cancel-save-restart` | 미방문 A lazy 청크의 HTML 200을 실제 모듈 로더가 거부. 제품 복구 함수의 reload를 실제 이탈 경고에서 취소한 뒤 원고 저장·B 적용·정상 종료 후 브라우저 재시작 |
+| `stale-404-cancel-save-restart` | 같은 경로의 비HTML 404에서 경고 취소·반복 reload 차단·B 청크 실행·원고 재열기 |
 
 두 페이지·여러 획·마지막 획 좌표·굵기·텍스트·한글·이모지가 있는 합성 원고를 사용한다. 전체 직렬화 바이트와 SHA-256, 실제 journal revision·sequence, 새 문서의 초안까지 비교한다. 부팅 시에는 원고를 다시 쓰지 않으며, 저장소에서 사라진 원고를 fixture가 재생성해 통과시키지 못하게 검사한다. 메모리 폴백·지원 불가·실행 실패를 통과나 skip으로 집계하지 않는다.
 
 시나리오마다 새 임시 persistent profile과 HTTP loopback origin을 만든다. WebKit의 비영속 컨텍스트는 OPFS API가 있어도 getDirectory 호출을 거부할 수 있으므로 native 저장을 지원하는 새 임시 프로필을 사용한다. 종료할 때 자신이 만든 프로필만 제거한다. 운영 URL·기존 브라우저 profile을 받는 옵션은 없고 외부 origin 요청을 차단한다. SW reset과 quota 오류는 이 격리된 테스트 저장소에서만 실행된다.
+
+두 stale 시나리오는 기존 15개 SW 오류 계약과 6개 원고 시나리오 사이의 연결을 검사한다. `loadChunkWithReloadRecovery`와 실제 Editor에서 사용하는 `installStudioUnloadGuard`를 제품 소스에서 번들하고, 저장 완료 판정은 native OPFS 영수증·readback에 연결한다. 실제 버튼 click으로 사용자 활성화를 만든 뒤 브라우저의 `beforeunload` 경고를 취소한다. 합성 이벤트나 가짜 reload 함수로 이를 대신하지 않는다.
+
+취소 후에는 최신 초안과 이전 영속 원고가 각각 유지되고, 저장 전 업데이트 UI·API가 막혀야 한다. 같은 청크와 다른 청크가 다시 실패해도 두 번째 경고·reload가 없어야 한다. 저장한 뒤 명시적으로 B 워커를 적용하고 같은 논리 청크 ID로 B 모듈을 실행하여 복구 가드가 해제되는지 확인한다. 이 fixture의 lazy 청크는 pinned critical 자산이 아니므로 HTML 조건은 실제 `200 text/html`의 모듈 거부를 검사한다. 모든 HTML 응답이 SW에서 502로 바뀐다고 가정하지 않는다.
+
+마지막에는 persistent context를 닫고 이전 브라우저 연결 종료를 확인한 뒤, 같은 임시 profile·origin으로 새 persistent context를 실행한다. 원고를 다시 저장하지 않고 전체 바이트·SHA·revision·sequence를 대조한다. 이는 정상 종료 후 재시작 검사이며 프로세스 강제 종료·OS crash 내구성 검사가 아니다. A의 실패 loader가 reload 취소 후 pending으로 남는 것은 제품의 현재 계약이고, 자동 복구만으로 B 워커까지 활성화됐다고 판정하지 않는다.
 
 저장소 루트에서 실행한다. Vite·Playwright 및 실제 브라우저와 시스템 라이브러리를 준비해야 한다.
 
@@ -124,6 +132,16 @@ node scripts/verify-studio-service-worker-manuscript.mjs \
 ```
 
 `--list`와 `--scenario <이름>`으로 선택할 수 있다. 보고서에 선택 범위와 전체 실행 여부, browser version, dependency version, 실제 번들에 들어간 제품 소스 해시, native 저장 기록, 전환 전후 상태를 남긴다. 입력이 정상인데 브라우저 준비·번들·native 저장에서 실패해도 실패 JSON과 종료 코드 1을 남긴다.
+
+추가된 두 경로만 실행할 때는 다음처럼 선택한다. 브라우저가 없거나 native 경고가 관측되지 않으면 통과로 집계하지 않는다. Node의 증거 판정 계약 테스트는 브라우저 실행 결과를 대신하지 않는다.
+
+```bash
+node scripts/verify-studio-service-worker-manuscript.mjs \
+  --browser webkit \
+  --scenario stale-html-cancel-save-restart \
+  --scenario stale-404-cancel-save-restart \
+  --report artifacts/sw-manuscript-stale-webkit.json
+```
 
 이 검사는 실제 제품 저장 모듈과 SW/UI를 작은 fixture에 결합한 결과다. 전체 Studio의 React 상태·그리기 엔진·실제 저장 안전 source 연결, 다른 탭의 dirty 원고, SQLite 폴백, 저장소 schema 이관, 이미 열린 운영 A 탭의 옛 클라이언트 코드, iOS WKWebView·Chromium WebView 검사를 대신하지 않는다. A/B 클라이언트는 모두 현재 후보 소스다. 보고서의 `productionVerified`, `oldProductionChunksVerified`, `fullStudioVerified`, `sqliteFallbackVerified`, `deviceWebViewVerified`는 false로 남긴다. 이 CLI를 추가하는 패치는 배포 workflow를 실행하거나 변경하지 않는다.
 
