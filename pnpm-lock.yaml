@@ -82,7 +82,7 @@ patchedDependencies:
   '@pixiv/three-vrm-materials-mtoon@3.5.5': a0975f92197256dd7e4b411724b6a2a777fd711ac1238a591c731b4d37c2e299
   '@pixiv/three-vrm@3.5.5': 4eb550f0a96bf28d0cb4ce73226a939a1c21188b7d4fbf67aec1363aba8c6ee4
   '@react-three/fiber@9.6.1': 68f1cb873dce662afa8148b10c5896d9e74acdcf70313881d944c1588be4c222
-  ag-psd@31.0.1: 45b44b0b2c25317b0030248e3145d7abfd4e40c1620b98fc4a211b45341e6d2c
+  ag-psd@31.0.1: 3a4da519b77e6531405fcbe1288cf05436db1b7f5194e344124c8e8b049f1771
   braces@3.0.3: 08a8df7a89fac0c773bc078d483681205e9ddef64bc8f1932b4f3297d1b8e6d2
   ktx2-encoder@0.6.0: 20ab5cce62142bddaf85f69af8a41633b64f264f931b3ef71c8a57c3e0de5c74
   manifold-3d@3.5.1: 53990fc6cbf1cc1a3839a32a88a8a1d4b76e28d2699332b21e2afeca78e466ad
@@ -211,7 +211,7 @@ importers:
         version: link:packages/studio-project-model
       ag-psd:
         specifier: ^31.0.1
-        version: 31.0.1(patch_hash=45b44b0b2c25317b0030248e3145d7abfd4e40c1620b98fc4a211b45341e6d2c)
+        version: 31.0.1(patch_hash=3a4da519b77e6531405fcbe1288cf05436db1b7f5194e344124c8e8b049f1771)
       bezier-js:
         specifier: ^6.1.4
         version: 6.1.4
@@ -13726,7 +13726,7 @@ snapshots:
 
   adm-zip@0.6.1: {}
 
-  ag-psd@31.0.1(patch_hash=45b44b0b2c25317b0030248e3145d7abfd4e40c1620b98fc4a211b45341e6d2c):
+  ag-psd@31.0.1(patch_hash=3a4da519b77e6531405fcbe1288cf05436db1b7f5194e344124c8e8b049f1771):
     dependencies:
       base64-js: 1.5.1
       pako: 2.1.0

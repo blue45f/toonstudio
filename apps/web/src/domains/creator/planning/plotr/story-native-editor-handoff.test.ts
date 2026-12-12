@@ -122,8 +122,9 @@ describe("원본을 보관한 기존 2D 원고 인계", () => {
     const original = JSON.stringify(handoff);
     const result = appendStoryNativePages([], handoff, 800); const page = result?.[0];
     if (!result || !page) throw new Error("인계 페이지가 없어요.");
-    expect(page.elements.find((element) => element.type === "image")).toMatchObject({ src: PNG, hidden: false, noClip: true, width: 800, height: 800 });
-    expect(page.elements.find((element) => element.type === "frame")).toMatchObject({ x: 4, y: 4, width: 792, height: 792, bgColor: "transparent", strokeWidth: 8 });
+    expect(page.elements.find((element) => element.type === "image")).toMatchObject({ src: PNG, hidden: false, noClip: false, frameClipId: "story-effects-1-image-viewport", width: 800, height: 800 });
+    expect(page.elements.find((element) => element.id === "story-effects-1-frame")).toMatchObject({ x: 4, y: 4, width: 792, height: 792, bgColor: "transparent", strokeWidth: 8 });
+    expect(page.elements.find((element) => element.id === "story-effects-1-image-viewport")).toMatchObject({ type: "frame", x: 0, y: 0, width: 800, height: 800, strokeWidth: 0 });
     const effects = page.elements.filter((element) => element.type === "draw" && element.kind === "line");
     expect(effects).toHaveLength(lines);
     for (const element of effects) {

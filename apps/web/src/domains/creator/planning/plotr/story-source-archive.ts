@@ -1,4 +1,4 @@
-import type { PlotrDocumentState, StoryCutImage } from "./plotr-types";
+import type { PlotrCutCard, PlotrDocumentState, StoryCutImage } from "./plotr-types";
 import { isStoryRasterDataUrl } from "./story-image-model";
 import {
   STORY_EXPORT_LIMITS,
@@ -14,6 +14,7 @@ interface SourceCandidate {
   readonly ownerLabel: string;
   readonly dataUrl: string;
   readonly generated?: StoryCutImage;
+  readonly importSource?: PlotrCutCard["importSource"];
 }
 
 export interface StorySourceArchiveOptions {
@@ -50,7 +51,7 @@ export function decodeStoryOriginalRaster(dataUrl: string): { bytes: Uint8Array;
 function collectSources(document: PlotrDocumentState): readonly SourceCandidate[] {
   const sources: SourceCandidate[] = [];
   for (const cut of document.cuts) {
-    if (cut.generatedImage) sources.push({ scope: "cut", ownerId: cut.id, ownerLabel: cut.sceneTitle, dataUrl: cut.generatedImage.dataUrl, generated: cut.generatedImage });
+    if (cut.generatedImage) sources.push({ scope: "cut", ownerId: cut.id, ownerLabel: cut.sceneTitle, dataUrl: cut.generatedImage.dataUrl, generated: cut.generatedImage, importSource: cut.generatedImage.origin === "imported" ? cut.importSource : undefined });
     for (const original of cut.sourceImages ?? []) {
       sources.push({ scope: "merged-cut", ownerId: cut.id, ownerLabel: cut.sceneTitle, dataUrl: original.dataUrl, generated: original });
     }
@@ -111,7 +112,7 @@ export async function exportStorySourceArchive(
       mimeType: original.mimeType,
       bytes: original.bytes.byteLength,
       sha256,
-      ...(generated ? {
+      ...(generated?.origin === "imported" ? { imported: { width: generated.width, height: generated.height, importedAtIso: generated.createdAtIso, inputFingerprint: generated.inputFingerprint, source: source.importSource } } : generated?.origin === "rendered" ? { rendered: { width: generated.width, height: generated.height, model: generated.model, provider: generated.provider, renderedAtIso: generated.createdAtIso, inputFingerprint: generated.inputFingerprint } } : generated ? {
         generation: {
           width: generated.width, height: generated.height, model: generated.model,
           provider: generated.provider, prompt: generated.prompt,

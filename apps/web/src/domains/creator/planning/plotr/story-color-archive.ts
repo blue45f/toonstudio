@@ -29,6 +29,7 @@ export async function validateCompletedStoryColorArchive(manifest: StoryColorArc
     for (const source of [record.source, ...record.palettes.flatMap(palette => palette.reference ? [palette.reference] : []), ...(record.firstAiReference ? [record.firstAiReference] : [])]) add(source.blob, source.width, source.height, true);
     if (record.artifact) add(record.artifact.blob, record.artifact.width, record.artifact.height, true);
     add(record.result.composite, record.result.width, record.result.height, false);
+    if (record.result.view) add(record.result.view.composite, record.result.width, record.result.height, false);
     for (const layer of record.result.layers) add(layer.png, record.result.width, record.result.height, false);
   }
   for (const ref of refs) {
@@ -67,7 +68,7 @@ export function createStoryColorArchiveService(options: Options = {}) {
       const transform = job.request ?? job.archivedReferenceTransform;
       records.push(completedStoryColorRecordSchema.parse({ id: job.snapshot.id, createdAtIso: job.snapshot.createdAtIso, source: await source(job.snapshot.source), marks: [...job.snapshot.marks], palettes, settings: job.snapshot.settings, firstAiReference: job.snapshot.firstAiReference ? await source(job.snapshot.firstAiReference) : undefined,
         artifact: job.artifact ? { ...job.artifact, blob: await ref(job.artifact.blob) } : null,
-        result: { ...job.result, composite: await ref(job.result.composite), layers },
+        result: { ...job.result, composite: await ref(job.result.composite), layers, view: job.result.view ? { layers: job.result.view.layers, composite: await ref(job.result.view.composite) } : undefined },
         referenceTransform: transform ? { sourceRect: transform.sourceRect, referenceWidth: transform.referenceWidth, referenceHeight: transform.referenceHeight } : null }));
     }
     const manifest = storyColorArchiveManifestSchema.parse({ schemaVersion: 1, records });
@@ -86,7 +87,7 @@ export function createStoryColorArchiveService(options: Options = {}) {
       phase: "complete", error: null, revision: 0, persisted: false, request: null, remoteJobId: null, detachedComplete: true,
       archivedReferenceTransform: record.referenceTransform ?? undefined,
       artifact: record.artifact ? { ...record.artifact, blob: imageBlob(media, record.artifact.blob) } : null,
-      result: { ...record.result, composite: imageBlob(media, record.result.composite), layers: record.result.layers.map(layer => ({ ...layer, png: imageBlob(media, layer.png) })) },
+      result: { ...record.result, composite: imageBlob(media, record.result.composite), view: record.result.view ? { layers: record.result.view.layers, composite: imageBlob(media, record.result.view.composite) } : undefined, layers: record.result.layers.map(layer => ({ ...layer, png: imageBlob(media, layer.png) })) },
     }));
     const staged = await storage.stageCompleted(scope, jobs, signal, session.current);
     try { session.check(); return staged; }

@@ -14,6 +14,9 @@ import type {
 } from "../../writer-room/studio-scrivenings-snapshot-codex";
 
 import type { DrawingStyleRecipe } from "../../ai/studio-drawing-style-model";
+import type { StoryImageCrop } from "./story-image-crop";
+import type { StoryLongImageSource, StoryImageRect } from "./story-long-image-plan";
+import type { StoryNativeStageReference } from "./story-native-stage-reference";
 import type { StoryAssetVisualSnapshot } from "./story-asset-snapshot-vault";
 
 export type PlotrOutputFormat =
@@ -94,6 +97,8 @@ export interface StoryCutImage {
   readonly createdAtIso: string;
   readonly inputFingerprint: string;
   readonly provider?: string;
+  /** 없으면 기존 생성 이미지다. 가져온 원고와 네이티브 렌더는 AI 생성 이력으로 표시하지 않는다. */
+  readonly origin?: "generated" | "imported" | "rendered";
 }
 
 export interface PlotrConsistencyAsset {
@@ -157,12 +162,20 @@ export interface PlotrCutCard {
   readonly foreshadowTag?: string;
   /** 3D 구도 선행 배치 상태(옵션 — 기존 스키마 v1 문서와 100% 호환). */
   readonly blocking3d?: StoryThreeDBlockingState;
+  /** 실제 네이티브 3D 캡처의 기기 저장·원고 복구 영수증. */
+  readonly nativeStage?: StoryNativeStageReference;
   /** 영상·쇼츠·드라마용 카메라 무브 지시(옵션). */
   readonly cameraMoveCue?: string;
   /** 드라마·영상 자막 타이밍 표시(옵션). */
   readonly subtitleTimingLabel?: string;
   readonly generatedImage?: StoryCutImage;
   readonly referenceCutIds?: readonly string[];
+  /** 바로 이전 실제 이미지를 다음 장면 생성에 전달한다. */
+  readonly continuationCutId?: string;
+  /** 원본 비율 대비 패널 높이. 원본 픽셀은 바꾸지 않는다. */
+  readonly panelHeightWeight?: number;
+  readonly imageCrop?: StoryImageCrop;
+  readonly importSource?: StoryLongImageSource & { readonly rect: StoryImageRect };
   /** 컷 병합 뒤에도 제거된 컷의 생성 원본을 보존한다. */
   readonly sourceImages?: readonly StoryCutImage[];
   /** 재분해 시 원문과 수동 편집을 구별하기 위한 원문 조각. */

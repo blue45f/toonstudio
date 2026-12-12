@@ -7,7 +7,8 @@ import { createStoryColorManager } from "./story-color-manager";
 import { DEFAULT_STORY_COLOR_SETTINGS, STORY_COLOR_LABELS, STORY_COLOR_LIMITS, storyColorSourcesBytes, type StoryColorJob, type StoryColorMark, type StoryColorPalette, type StoryColorSettings, type StoryColorSource } from "./story-color-model";
 import { readStoryColorSource, storyColorBlobFromDataUrl } from "./story-color-source";
 import { runStoryColorTask } from "./story-color-worker-client";
-import { downloadStoryColorFile, storyColorFileName, storyColorLineartArchive, storyColorOriginalExtension, storyColorPsd, storyColorPsdArchive, storyColorRetainedBytes } from "./story-color-export";
+import { downloadStoryColorFile, storyColorFileName, storyColorLayerPngArchive, storyColorLineartArchive, storyColorOriginalExtension, storyColorPsd, storyColorPsdArchive, storyColorRetainedBytes } from "./story-color-export";
+import { storyColorDisplayedComposite, type StoryColorLayerView } from "./story-color-output";
 import { readStoryColorClipboard, storyColorSharedAssets, type StoryColorImportFile, type StoryColorSharedAsset } from "./story-color-imports";
 import type { StoryColorLineartMethod } from "./story-color-lineart";
 
@@ -58,11 +59,11 @@ export function useStoryColorWorkspace(document: PlotrDocumentState, ownerId: st
     if (!current(controller)) return; if (reply.type !== "palette") throw new Error("실제 대표 색 추출을 확인하지 못했어요.");
     setPalettes(previous => previous.map(palette => palette.label === label ? { ...palette, reference: source, baseRgb: reply.baseRgb, shadowRgb: reply.shadowRgb, highlightRgb: reply.highlightRgb } : palette));
   });
-  const download = (job: StoryColorJob, type: "png" | "psd" | "source" | "ai-original") => operation(async controller => {
+  const download = (job: StoryColorJob, type: "png" | "psd" | "source" | "ai-original" | "initial-png") => operation(async controller => {
     let blob: Blob; let extension: string;
     if (type === "source") { blob = job.snapshot.source.blob; extension = storyColorOriginalExtension(blob.type); }
     else if (type === "ai-original") { if (!job.artifact) throw new Error("보관된 AI 원본이 없어요."); blob = job.artifact.blob; extension = storyColorOriginalExtension(blob.type); }
-    else if (type === "png") { if (!job.result) throw new Error("완료 PNG가 없어요."); blob = job.result.composite; extension = "png"; }
+    else if (type === "png" || type === "initial-png") { if (!job.result) throw new Error("완료 PNG가 없어요."); blob = type === "initial-png" ? job.result.composite : storyColorDisplayedComposite(job.result); extension = "png"; }
     else { blob = await storyColorPsd(job, storyColorRetainedBytes(state.jobs) + inputBytes(), controller.signal); extension = "psd"; }
     downloadStoryColorFile(blob, storyColorFileName(job.snapshot.source.name) + "-" + type + "." + extension, controller.signal, () => current(controller));
   });
@@ -89,6 +90,10 @@ export function useStoryColorWorkspace(document: PlotrDocumentState, ownerId: st
     removeSource: (id: string) => { setSources(previous => previous.filter(source => source.id !== id)); setSelected(previous => previous.filter(value => value !== id)); },
     start: (consent: boolean) => { if (!disabled && !busy) void manager.start(sources.filter(source => selected.includes(source.id)).map(source => ({ source, marks: marks[source.id] ?? [], palettes, settings })), consent); },
     download,
+    downloadLayer: (job: StoryColorJob, role: StoryColorLayerView["role"]) => operation(async controller => {
+      const blob = await storyColorLayerPngArchive(job, role, storyColorRetainedBytes(state.jobs) + inputBytes(), controller.signal);
+      downloadStoryColorFile(blob, storyColorFileName(job.snapshot.source.name) + "-" + role + "-png-provenance.zip", controller.signal, () => current(controller));
+    }),
     archive: (ids: readonly string[]) => operation(async controller => { const jobs = state.jobs.filter(job => ids.includes(job.snapshot.id)); const blob = await storyColorPsdArchive(jobs, storyColorRetainedBytes(state.jobs) + inputBytes(), controller.signal); downloadStoryColorFile(blob, "story-color-psd-originals.zip", controller.signal, () => current(controller)); }),
     cancel: () => { manager.cancel(); pending.current?.abort(); },
   };

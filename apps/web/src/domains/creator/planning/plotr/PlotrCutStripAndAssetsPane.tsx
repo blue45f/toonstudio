@@ -48,6 +48,10 @@ import { useStoryImageGeneration } from "./use-story-image-generation";
 import { StoryImageGenerationStatus } from "./StoryImageGenerationStatus";
 import { StoryStyleReferencePanel } from "./StoryStyleReferencePanel";
 import { StoryColorControls } from "./StoryColorControls";
+import { StoryCutImageAnalysisPanel } from "./StoryCutImageAnalysisPanel";
+import { StoryNativeStageCutControl } from "./StoryNativeStageCutControl";
+import { StoryProductionControls } from "./StoryProductionControls";
+import { isStoryAiGeneratedImage, storyImageOriginLabel } from "./story-image-origin";
 import { StoryCutImagePreview } from "./StoryCutImagePreview";
 import { createStoryPromptCut, storyPromptReferences } from "./story-prompt-cut";
 import type { StoryCutImageOptions } from "./story-image-generation";
@@ -348,6 +352,25 @@ function ProjectCutStripAndAssetsPane({
         </div>
       ) : null}
 
+      {primaryCut?.generatedImage ? (
+        <StoryCutImageAnalysisPanel
+          document={document}
+          cutId={primaryCut.id}
+          disabled={readOnly || images.busy}
+          onUpdateDocument={onUpdateDocument}
+        />
+      ) : null}
+      {primaryCut ? (
+        <StoryNativeStageCutControl
+          document={document}
+          cut={primaryCut}
+          readOnly={readOnly}
+          busy={images.busy}
+          readCurrent={readCurrent}
+          onUpdateDocument={onUpdateDocument}
+        />
+      ) : null}
+
       {/* 제로 비용 인라인 3D 구도 선행 배치(3D 콘티) 무대 */}
       <StoryThreeDBlockingStrip
         key={primaryCut?.id ?? "empty"}
@@ -401,7 +424,7 @@ function ProjectCutStripAndAssetsPane({
                       </span>
                     ) : null}
                     <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-fg-2">
-                      {cut.generatedImage ? "생성 이미지" : "구도 미리보기"}
+                      {cut.generatedImage ? (isStoryAiGeneratedImage(cut.generatedImage) ? "생성 이미지" : storyImageOriginLabel(cut.generatedImage)) : "구도 미리보기"}
                     </span>
                   </div>
                 </div>
@@ -613,6 +636,17 @@ function ProjectCutStripAndAssetsPane({
       </fieldset>
       <StoryStyleReferencePanel document={document} readCurrent={readCurrent} onChange={(next, guard) => onUpdateDocument((current) => ({ ...current, artStyle: next.artStyle, updatedAtIso: next.updatedAtIso }), undefined, guard)} disabled={images.busy || readOnly} />
       <StoryColorControls document={document} disabled={images.busy || readOnly} />
+      <StoryProductionControls
+        document={document}
+        readCurrent={readCurrent ?? (() => document)}
+        readOnly={readOnly}
+        onUpdateDocument={onUpdateDocument}
+        selectedCutIds={validSelectedIds}
+        primaryCutId={primaryCut?.id ?? null}
+        generationBusy={images.busy}
+        onGenerateCut={images.generateCut}
+        onCancelGeneration={images.cancel}
+      />
       <PlotrTensionAndStylePanel
         document={document}
         expertMode={expertMode}

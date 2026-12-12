@@ -20,3 +20,16 @@ index 822a81ab2902608080dd917e31c7a02581752747..74d35037e0a3a2296028c58d5dbcf89f
                      // require('fs').writeFileSync('test.log', require('util').inspect(desc, false, 99, false), 'utf8');
                      for (const brush of desc.Brsh) {
                          const b = {
+diff --git a/dist/psdWriter.js b/dist/psdWriter.js
+index 21489a55b6580ec6f114cd85bdc0f499a597d9c5..ae770d8df94e5075ec8152b323a8337faa1adfe6 100644
+--- a/dist/psdWriter.js
++++ b/dist/psdWriter.js
+@@ -216,7 +216,7 @@ function writePsd(writer, psd, options = {}) {
+     if (imageData && (psd.width !== imageData.width || psd.height !== imageData.height))
+         throw new Error('Document canvas must have the same size as document');
+     const globalAlpha = !!imageData && (0, helpers_1.hasAlpha)(imageData);
+-    const maxBufferSize = Math.max(getLargestLayerSize(psd.children), 4 * 2 * psd.width * psd.height + 2 * psd.height);
++    const maxBufferSize = Math.max(getLargestLayerSize(psd.children), 4 * 2 * psd.width * psd.height + 8 * psd.height);
+     writer.tempBuffer = new Uint8Array(maxBufferSize);
+     // header
+     writeSignature(writer, '8BPS');

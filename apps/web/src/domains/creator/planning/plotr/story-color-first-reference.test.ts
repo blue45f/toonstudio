@@ -92,6 +92,6 @@ describe("첫 AI 완료 이미지의 실제 후속 참조와 요청 원장", () 
   });
   it("참조 네 장 미지원이면 첫 유료 가능 요청도 시작하지 않는다", async () => {
     const h = harness(); h.api.status.mockResolvedValue({ ...COLOR_TEST_STATUS, references: { ...COLOR_TEST_STATUS.references, maxReferences: 3 } }); await ready(h);
-    await h.manager.start([await input(1), await input(2)], true); expect(h.api.region).not.toHaveBeenCalled(); expect(h.manager.snapshot().error).toMatch(/네 장/u);
+    await h.manager.start([await input(1), await input(2)], true); expect(h.api.region).not.toHaveBeenCalled(); expect(h.manager.snapshot().error).toMatch(/참조 묶음/u);
   });
 });
