@@ -254,11 +254,13 @@ export async function resolveGpuNpuDaemonBinaryPath(options: ResolveGpuNpuDaemon
   const env = options.env ?? process.env;
   const repoRoot = options.repoRoot ?? DEFAULT_REPO_ROOT;
   const exeName = process.platform === "win32" ? "studio-gpu-npu-bridge-daemon.exe" : "studio-gpu-npu-bridge-daemon";
-  const targetDir = join(repoRoot, "crates/studio-native-gpu-npu-bridge/target");
   const candidates: string[] = [];
   if (options.explicitPath?.trim()) candidates.push(resolve(options.explicitPath.trim()));
   if (env.TOONSTUDIO_GPU_NPU_DAEMON_BIN?.trim()) candidates.push(resolve(env.TOONSTUDIO_GPU_NPU_DAEMON_BIN.trim()));
-  candidates.push(join(targetDir, "release", exeName), join(targetDir, "debug", exeName));
+  // Cargo 워크스페이스의 최신 빌드를 먼저 찾고, 개별 크레이트로 빌드하던 경로도 지원한다.
+  for (const target of ["crates/target", "crates/studio-native-gpu-npu-bridge/target"]) {
+    candidates.push(join(repoRoot, target, "release", exeName), join(repoRoot, target, "debug", exeName));
+  }
 
   for (const candidate of candidates) {
     if (await isExecutableFile(candidate)) return candidate;
