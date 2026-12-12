@@ -4,7 +4,8 @@ import type { ArchitectureGuideSection } from "./engineering-architecture-guide-
 
 /**
  * 아키텍처 해설 · 만들고 지키는 구조 1/3 — 코드 구성(8번)과 커밋에서 운영까지의 길(9번).
- * 사실은 2026-10-08 기준 코드·설정·시험으로 확인했다. 운영 대시보드(Cloudflare·Render·GitHub)의 실제 값은 열람하지 않았다.
+ * 앱·패키지·경계 규칙 수는 2026-12-12에 확인했다. 별도 날짜가 없는 나머지 설명의 확인일은 2026-10-08이다.
+ * 운영 대시보드의 실제 값은 열람하지 않았다.
  * 구간에 쓴 숫자는 engineering-architecture-guide-delivery.test.ts 가 코드와 대조한다.
  */
 
