@@ -414,7 +414,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
             );
           })()}
         </group>
-      ) : !immersiveSceneActive &&
+      ) : editingPlacement && !immersiveSceneActive &&
         !isCapturing &&
         !physicsInteractionLocked &&
         !surfaceSnapArmed &&

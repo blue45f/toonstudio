@@ -45,6 +45,23 @@
   box-shadow: 0 8px 24px color-mix(in oklab, var(--color-canvas) 45%, transparent);
 }
 
+/* 화면 위쪽을 비워 인사하는 손과 정수리를 가리지 않는다. 촬영 중에도 같은 화면 비율을 쓴다. */
+@media (min-width: 1024px) {
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-has-scene] [data-bg3d-viewport-frame] {
+    min-height: 0;
+    max-height: calc(100% - 3.75rem);
+  }
+  .scene-assistant .scene-assistant__history {
+    inset: auto auto 0.625rem 0.75rem;
+    translate: none;
+    transform: none;
+  }
+  .scene-assistant[data-assistant-has-scene] .scene-assistant__viewport-status {
+    max-width: calc(100% - 15rem);
+    right: 0.75rem;
+  }
+}
+
 .scene-assistant__panel {
   position: relative;
   display: flex;

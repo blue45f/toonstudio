@@ -14,7 +14,7 @@ import {
   type StudioBg3dCameraSettings,
 } from "./studio-bg3d-scene-document";
 import { studioSixPassActorForObject } from "./studio-bg3d-six-pass-cast";
-import { resolveStageHumanoidJointMap } from "./studio-stage-pose-presets";
+import { portraitBounds, readStagePortraitAnchors, type StagePortraitShot } from "./studio-bg3d-portrait-framing";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 export type StageCameraHost = Pick<StudioUnifiedStageHostLike,
@@ -54,7 +54,11 @@ function modelSubject(model: Model): Subject {
 
 /** 배치 목록을 다시 정렬해도 같은 두 사람의 시선축 방향이 뒤바뀌지 않게 한다. */
 export function resolveStageCameraSubjects(h: Host, cast: readonly Model[]) {
-  const actors: Subject[] = cast.map(modelSubject);
+  const actors: Subject[] = cast.map(model => ({
+    ...modelSubject(model),
+    status: h.failedCloneIds?.has(model.id) ? "unavailable"
+      : h.readyCloneIds && !h.readyCloneIds.has(model.id) ? "loading" : "ready",
+  }));
   for (const linked of h.sharedCharacters ?? []) {
     const status = h.sharedCharacterStatuses?.[linked.runtimeKey];
     actors.push({
@@ -101,19 +105,6 @@ function linkedObject(h: Host, source: LinkedActor): Object3D | undefined {
   return found;
 }
 
-/** 팔을 들거나 몸을 기울여도 얼굴 쪽에 여백이 남도록 현재 자세에서 머리 관절을 찾는다. */
-function readHead(object: Object3D, bounds: StudioBg3dWorldBounds): Vec3 | undefined {
-  const bones: { key: string; name: string; node: Object3D }[] = [];
-  object.traverseVisible(node => {
-    if ("isBone" in node && node.isBone) bones.push({ key: node.uuid, name: node.name, node });
-  });
-  const slot = resolveStageHumanoidJointMap(bones).get("head");
-  const matrix = slot && bones.find(bone => bone.key === slot.key)?.node.matrixWorld.elements;
-  if (!matrix) return undefined;
-  const point: Vec3 = [matrix[12], matrix[13], matrix[14]];
-  return point.every((v, i) => v >= bounds.min[i] && v <= bounds.max[i]) ? point : undefined;
-}
-
 function measureSubject(h: Host, subject: Subject, withHead = false) {
   if (subject.status !== "ready") return null;
   const object = subject.linked
@@ -126,7 +117,7 @@ function measureSubject(h: Host, subject: Subject, withHead = false) {
   const matrix = object.matrixWorld.elements;
   return {
     bounds,
-    head: withHead ? readHead(object, bounds) : undefined,
+    anchors: withHead ? readStagePortraitAnchors(object, bounds) : undefined,
     base: [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2] as const,
     height: max[1] - min[1],
     yaw: subject.linked ? subject.yaw : Math.atan2(matrix[8], matrix[10]),
@@ -159,12 +150,13 @@ function dialogueFrame(a: Measurement, b: Measurement, camera: Vec3) {
 }
 
 export type StageDialogueShot = "speakerA" | "dialogue" | "speakerB";
-export type StageCameraComposition = StageCameraMatrixSelection | StageDialogueShot | "reset";
+export type StageCameraComposition = StageCameraMatrixSelection | StageDialogueShot | StagePortraitShot | "reset";
 
 /** 대화축을 넘지 않고 인물 가슴 위를 담는다. 상대가 있는 화면 쪽에 시선 여백을 남긴다. */
 function speakerFrame(subject: Measurement, frame: NonNullable<ReturnType<typeof dialogueFrame>>, sign: 1 | -1) {
   const { position: normal, axis, distance } = frame;
-  const { height, head, base } = subject;
+  const { height, base } = subject;
+  const head = subject.anchors?.head;
   if (distance < 0.24 * height) return null;
   const x = normal[0] * 0.8 + sign * axis[0] * 0.6;
   const z = normal[2] * 0.8 + sign * axis[2] * 0.6;
@@ -200,10 +192,22 @@ export function composeStageCamera(
       camera: view,
       bounds,
       viewportAspect: framing?.viewportAspect ?? 1,
+      ...(framing?.orthographicFrustumAtZoomOne ? { orthographicFrustumAtZoomOne: framing.orthographicFrustumAtZoomOne } : {}),
       exportAspectRatio: h.sceneBaseDocument?.output?.exportAspectRatio ?? null,
       padding,
       minimumRadius: 0.02,
     });
+
+  if (composition === "headshot" || composition === "waistUp" || composition === "figure") {
+    const [actor, other] = subjects.pair;
+    if (!actor || other) return null;
+    const subject = measureSubject(h, actor, composition !== "figure");
+    if (!subject) return null;
+    // 기존 투영·시점·렌즈는 유지한다. 배경 소품을 선택한 상태에서도 유일한 인물을 담는다.
+    const view = framing?.view;
+    if (!view) return null;
+    return fitAboveFloor(fit, view, subject, portraitBounds(subject, composition), composition === "figure" ? 1.12 : 1.055);
+  }
 
   if (typeof composition === "string") {
     const [first, second] = subjects.pair;
@@ -231,18 +235,28 @@ export function composeStageCamera(
   const view = { ...camera, ...transform };
   if (!subject || (composition.shotId !== "full" && composition.shotId !== "long")) return view;
   const padding = composition.shotId === "long" ? 1.65 : 1.12;
-  const fitted = fit(view, subject.bounds, padding);
+  return fitAboveFloor(fit, view, subject, subject.bounds, padding);
+}
+
+function fitAboveFloor(
+  fit: (view: StudioBg3dCameraSettings, bounds: StudioBg3dWorldBounds, padding: number) => StudioBg3dCameraSettings | null,
+  view: StudioBg3dCameraSettings,
+  subject: Measurement,
+  bounds: StudioBg3dWorldBounds,
+  padding: number,
+) {
+  const fitted = fit(view, bounds, padding);
   const floor = subject.base[1] + subject.height * 0.03;
   if (!fitted || fitted.position[1] >= floor) return fitted;
   // 세로 컷 폭에 맞추느라 뒤로 물러날 때 바닥 아래로 내려가지 않는 최대 앙각을 찾는다.
   const [x, y, z] = view.position;
   let low = 0;
   let high = 1;
-  let safe = fit({ ...view, position: [x, view.target[1], z] }, subject.bounds, padding);
+  let safe = fit({ ...view, position: [x, view.target[1], z] }, bounds, padding);
   for (let step = 0; step < 7; step++) {
     const tilt = (low + high) / 2;
     const position: Vec3 = [x, view.target[1] + (y - view.target[1]) * tilt, z];
-    const candidate = fit({ ...view, position }, subject.bounds, padding);
+    const candidate = fit({ ...view, position }, bounds, padding);
     if (candidate && candidate.position[1] >= floor) {
       safe = candidate;
       low = tilt;

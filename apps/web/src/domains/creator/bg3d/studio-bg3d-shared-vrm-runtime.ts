@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 
 import {
   STUDIO_VRM_BASE_ROTATION_Y_KEY,
@@ -492,6 +493,7 @@ export function applyStudioBg3dLinkedCharacterState(
     source.stageTransform.rotationY;
   vrm.scene.name = `ToonStudioSharedCharacter:${source.elementId}`;
   vrm.scene.userData.studioShared3dCharacterElementId = source.elementId;
+  if (vrm.humanoid) rememberStagePortraitRig(vrm.scene, vrm.humanoid);
   applyStudioBg3dRuntimeAssetQuality(vrm.scene, {
     castShadow: true,
     receiveShadow: true,

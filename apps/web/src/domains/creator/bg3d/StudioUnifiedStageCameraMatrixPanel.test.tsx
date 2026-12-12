@@ -9,7 +9,8 @@ import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
 import { StudioUnifiedStageFramingPanel } from "./StudioUnifiedStageCameraMatrixPanel";
 import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
-import { resolveStageCameraSubjects } from "./studio-bg3d-camera-composition";
+import { composeStageCamera, resolveStageCameraSubjects } from "./studio-bg3d-camera-composition";
+import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import { applyOrDeferStudioBg3dHistoryCamera } from "./studio-bg3d-camera-history-transition";
 import {
   canonicalSceneDocument,
@@ -43,7 +44,7 @@ const source = createStudioShared3dSceneSession([{
   stageTransform: { position: [2, 1, -2], rotationY: Math.PI / 2 },
 }]).characters[0]!;
 
-function setup(options: { dialogue?: boolean; linked?: boolean; loading?: boolean; lock?: boolean; busy?: boolean } = {}) {
+function setup(options: { solo?: "linked" | "model"; dialogue?: boolean; linked?: boolean; loading?: boolean; lock?: boolean; busy?: boolean } = {}) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(50, 1.5);
   const root = new Group();
@@ -103,16 +104,16 @@ function setup(options: { dialogue?: boolean; linked?: boolean; loading?: boolea
   const h: StudioUnifiedStageHostLike = {
     sceneBaseDocument: document,
     primitives: [],
-    customModels: options.dialogue ? [{ ...model, modelId: "lead", rotation: [0, 0, 0], scale: [1, 1, 1] }] : [],
+    customModels: options.dialogue || options.solo === "model" ? [{ ...model, modelId: "lead", rotation: [0, 0, 0], scale: [1, 1, 1] }] : [],
     genericModelClassifications: new Map([["lead", "character"]]),
     selectedCustomModel: options.linked ? null : model,
-    sharedCharacters: [source],
+    sharedCharacters: options.solo === "model" ? [] : [source],
     sharedCharacterStatuses: { [source.runtimeKey]: options.loading ? "loading" : "ready" },
     effectiveSelectedSharedCharacterElementId: source.elementId,
     primitiveObjectsRef: { current: new Map([[model.id, root]]) },
     viewportApiRef: { current: viewport },
     captureRef: { current: { camera } },
-    captureInFlightRef: { current: options.lock },
+    captureInFlightRef: { current: Boolean(options.lock) },
     cameraLensGestureBeforeViewRef: { current: null },
     cameraLensGestureLatestViewRef: { current: null },
     cameraLensGestureTimerRef: { current: null },
@@ -129,15 +130,81 @@ function setup(options: { dialogue?: boolean; linked?: boolean; loading?: boolea
   };
   attachStudioBg3dEditorShotHost(h);
   const subjects = resolveStageCameraSubjects(h, [model]);
-  render(options.dialogue
+  render(options.dialogue || options.solo
     ? <StudioStageDialogueShots h={h} busy={!!options.busy} onApplied={vi.fn()} />
     : <StudioUnifiedStageFramingPanel h={h} subjects={subjects} busy={!!options.busy} onApplied={vi.fn()} />);
-  return { before, root, linked, camera, applyView, commit, refs, read: () => live };
+  return { before, root, linked, vrm, h, camera, applyView, commit, refs, read: () => live };
 }
 
 function click(id: string) {
   fireEvent.click(screen.getByTestId(`unified-camera-${id}`));
 }
+
+describe("한 인물의 구도", () => {
+  it.each(["linked", "model"] as const)("%s 한 명의 현재 시점과 세로 출력 영역을 지키고 한 단계씩 되돌린다", solo => {
+    const { root, vrm, camera, before, commit, refs, read } = setup({ solo });
+    const object = solo === "linked" ? vrm : root;
+    const scale = solo === "linked" ? 3 : 2;
+    const head = new Bone();
+    head.name = solo === "linked" ? "원래 머리" : "Head";
+    head.position.set(0.19, scale * 0.86, 0.04);
+    const fake = new Bone();
+    fake.name = "Normalized_Head";
+    fake.position.set(-0.2, 0.76, -0.2);
+    if (solo === "linked") {
+      object.add(fake);
+      rememberStagePortraitRig(object, { getRawBoneNode: bone => bone === "head" ? head : null });
+    }
+    object.add(head);
+    const initial = object.position.clone();
+    const direction = (view: StudioBg3dCameraSettings) => new Vector3(...view.position).sub(new Vector3(...view.target)).normalize();
+    const shots: StudioBg3dCameraSettings[] = [before];
+    const distances = [];
+    for (const shot of ["얼굴", "상반신", "전신"]) {
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(shot + " 담기$") }));
+      const view = read();
+      expect(view.zoom).toBe(before.zoom);
+      expect(view.fovDegrees).toBe(before.fovDegrees);
+      expect(direction(view).distanceTo(direction(before))).toBeLessThan(1e-6);
+      expect(object.position).toEqual(initial);
+      const face = head.getWorldPosition(new Vector3()).project(camera);
+      expect(Math.abs(face.x)).toBeLessThan(0.5 / camera.aspect);
+      expect(Math.abs(face.y)).toBeLessThan(1);
+      distances.push(camera.position.distanceTo(new Vector3(...view.target)));
+      shots.push(view);
+    }
+    expect(distances[0]).toBeLessThan(distances[1]);
+    expect(distances[1]).toBeLessThan(distances[2]);
+    expect(commit).toHaveBeenCalledTimes(3);
+    for (const view of shots.slice(0, -1).reverse()) {
+      expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.document.camera).toMatchObject(view);
+    }
+  });
+
+  it("평행 투영은 렌즈를 전환하지 않고 실제 프러스텀으로 확대한다", () => {
+    const { h, before } = setup({ solo: "linked" });
+    const viewport = h.viewportApiRef?.current;
+    if (!viewport) throw new Error("카메라가 필요합니다.");
+    const view = { ...before, projection: "orthographic" as const, orthographicHeight: 8 };
+    viewport.readFramingState = () => ({
+      view, viewportAspect: 1.5, orthographicFrustumAtZoomOne: { width: 12, height: 8 },
+    });
+    const subjects = resolveStageCameraSubjects(h, []);
+    const figure = composeStageCamera(h, subjects, "figure");
+    const face = composeStageCamera(h, subjects, "headshot");
+    expect(face?.projection).toBe("orthographic");
+    expect(face?.zoom).toBeGreaterThan(figure?.zoom ?? Infinity);
+  });
+
+  it.each([{ loading: true }, { lock: true }, { busy: true }])("잠긴 카메라에 불완전한 구도를 적용하지 않는다 %o", options => {
+    const { commit, applyView } = setup({ solo: "linked", ...options });
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(3);
+    for (const button of buttons) fireEvent.click(button);
+    expect(commit).not.toHaveBeenCalled();
+    expect(applyView).not.toHaveBeenCalled();
+  });
+});
 
 describe("대화 컷", () => {
   it("공유 VRM과 직접 불러온 모델을 번갈아 담아도 시선축을 지키고 한 컷씩 되돌린다", () => {
