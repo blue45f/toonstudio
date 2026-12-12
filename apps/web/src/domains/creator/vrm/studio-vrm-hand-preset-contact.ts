@@ -41,33 +41,56 @@ export function fitStudioVrmHandPresetContact(
     distal: indexDistal, previousJoint: indexPip, handSize: size, lengthRatio: 0.72, distalFrame: "normalizedRest",
   });
   if (!thumbTip || !indexTip) return authored;
-  // 하트는 엄지가 검지 끝마디 옆을 가로지르고 두 집기 제스처는 끝마디 패드끼리 만난다.
-  const indexPad = { ...indexTip, localTip: new Vector3(...indexTip.localTip)
-    .multiplyScalar(gesture === "fingerHeart" ? 0.28 : 0.87).toArray() };
-  const padDistance = size * 0.06;
+  // 집기와 달리 손가락 하트에서는 두 끝마디가 접점 너머로 갈라져야 한다.
+  // 엄지 끝마디의 밑부분이 검지 중간 마디의 옆면과 만나도록 한다.
+  const heart = gesture === "fingerHeart";
+  const indexPad = { ...indexTip, localTip: new Vector3(...indexTip.localTip).multiplyScalar(0.87).toArray() };
+  const previousJoint = new Vector3();
+  const padDistance = size * (heart ? 0.14 : 0.06);
+  // 손바닥에 비해 엄지가 짧을수록 검지 첫 관절을 더 굽혀야 두 손가락이 교차한다.
+  const thumbRoot = heart ? bone(`${side}ThumbMetacarpal`) : null;
+  const reach = thumbRoot
+    ? (thumbRoot.getWorldPosition(a).distanceTo(thumbMcp.getWorldPosition(b)) + thumbTip.sourceSegmentWorldLength) / size
+    : 1;
+  if (!Number.isFinite(reach)) return authored;
+  const shortfall = Math.min(1, Math.max(0, (1.12 - reach) / 0.45));
   const axes = CONTACT_AXES.flatMap(([name, axis, excursion]) => {
     const id = `${side}${name}` as const;
     const node = bone(id), rotation = authored[id];
     if (!node || !rotation) return [];
     const component = axis === "x" ? 0 : axis === "y" ? 1 : 2;
     const authoredAngle = rotation[component];
-    const initial = node.rotation[axis];
+    const original = node.rotation[axis];
     if (Math.abs(authoredAngle) < 1e-7) return [];
-    const sign = Math.sign(initial / authoredAngle);
+    const sign = Math.sign(original / authoredAngle);
     if (!sign) return [];
     const limits = getStudioVrmJointLimit(id)[axis];
+    const initial = heart && name === "IndexProximal" && axis === "z"
+      ? Math.sign(original) * (46 + 46 * shortfall) * DEGREES : original;
     const min = Math.max(initial - excursion * DEGREES, Math.min(sign * limits.hardMin, sign * limits.hardMax));
     const max = Math.min(initial + excursion * DEGREES, Math.max(sign * limits.hardMin, sign * limits.hardMax));
-    return [{ id, node, axis, component, sign, initial, min, max }];
+    return [{ id, node, axis, component, sign, initial, original, min, max }];
   });
+  if (heart) {
+    for (const { node, axis, initial, min, max } of axes) node.rotation[axis] = Math.max(min, Math.min(max, initial));
+  }
   const score = () => {
-    if (!sampleStudioVrmVirtualFingertip(thumbTip, a) || !sampleStudioVrmVirtualFingertip(indexPad, b)) return Infinity;
+    if (heart) {
+      thumbDistal.getWorldPosition(a).lerp(thumbMcp.getWorldPosition(previousJoint), 0.05);
+      indexDistal.getWorldPosition(b).lerp(indexPip.getWorldPosition(previousJoint), 0.31);
+    } else if (!sampleStudioVrmVirtualFingertip(thumbTip, a) || !sampleStudioVrmVirtualFingertip(indexPad, b)) {
+      return Infinity;
+    }
     const distance = a.distanceTo(b) - padDistance;
     const deviation = axes.reduce((sum, { node, axis, initial }) => sum + (node.rotation[axis] - initial) ** 2, 0);
     return (distance / size) ** 2 + deviation * 0.0004;
   };
   let best = score();
-  if (best < 0.0004) return authored;
+  if (!Number.isFinite(best)) {
+    for (const { node, axis, original } of axes) node.rotation[axis] = original;
+    return authored;
+  }
+  if (!heart && best < 0.0004) return authored;
   // 작은 손가락 체인만 유한 횟수 탐색한다. 같은 점수나 실패에서는 원래 각도가 유지된다.
   for (const step of [12, 8, 5, 3, 2, 1]) {
     for (const { node, axis, min, max } of axes) {
@@ -84,9 +107,9 @@ export function fitStudioVrmHandPresetContact(
   }
   // 독립 포저의 저장 형식은 저작 축 Euler다. V3와 같은 관절 해를 해당 축으로 되돌린다.
   const fitted = { ...authored };
-  for (const { id, node, axis, component, sign, initial } of axes) {
+  for (const { id, node, axis, component, sign, original } of axes) {
     const rotation = fitted[id];
-    if (!rotation || node.rotation[axis] === initial) continue;
+    if (!rotation || node.rotation[axis] === original) continue;
     const next: [number, number, number] = [...rotation];
     next[component] = sign * node.rotation[axis];
     fitted[id] = next;

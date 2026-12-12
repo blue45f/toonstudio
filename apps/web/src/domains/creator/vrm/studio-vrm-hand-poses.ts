@@ -65,8 +65,8 @@ const DEFINITIONS: Readonly<Record<StudioVrmHandPoseType, HandPoseDefinition>> =
     thumb: [[18, 34, 16], [7, 32, 26], [0, 3, 18]],
   },
   fingerHeart: {
-    fingers: [[30, 52, 35], FOLDED[1], FOLDED[2], FOLDED[3]], spread: [8, 0, 0, 0],
-    thumb: [[16, 24, 12], [8, 16, 26], [0, 2, 20]],
+    fingers: [[61, 29, 19], [79, 97, 64], [81, 96, 64], [81, 92, 62]], spread: [16, 0, -1, -2],
+    thumb: [[9, 18, 6], [3, 7, 4], [0, 2, 3]],
   },
   cupGrip: {
     fingers: [[32, 52, 35], [36, 56, 38], [40, 58, 39], [44, 56, 38]], spread: [2, 0, -2, -3],

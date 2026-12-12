@@ -11,7 +11,7 @@ import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 const ANGLES: Readonly<Record<StudioVrmHandPoseType, readonly [number, number]>> = {
   relaxed: [-26, 0.11], open: [-5, 0.05], fist: [-32, 0.22], point: [-20, 0.11],
   peace: [-12, 0.04], thumbsUp: [-17, 0.16], holding: [58, 0.06], phoneGrip: [28, 0.08],
-  penGrip: [48, 0.15], fingerHeart: [22, -0.2], cupGrip: [70, 0.14], rockRoll: [-13, 0.02],
+  penGrip: [48, 0.15], fingerHeart: [-46, -0.39], cupGrip: [70, 0.14], rockRoll: [-13, 0.02],
   okSign: [50, 0.01], claw: [-21, 0.31], callMe: [-10, 0.1], pinch: [63, 0.07],
 };
 
@@ -77,7 +77,8 @@ export function frameCharacterHand(
   const radians = angle * Math.PI / 180;
   const view = palm.multiplyScalar(Math.cos(radians)).addScaledVector(across, Math.sin(radians))
     .addScaledVector(forward, tilt).normalize();
-  const vertical = pose === "thumbsUp" ? across.addScaledVector(forward, 0.06) : forward;
+  const vertical = pose === "thumbsUp" ? across.addScaledVector(forward, 0.06)
+    : pose === "fingerHeart" ? forward.addScaledVector(across, 1.16) : forward;
   const up = vertical.clone().projectOnPlane(view).normalize();
   const right = up.clone().cross(view);
   const min = new Vector3(Infinity, Infinity, Infinity);
