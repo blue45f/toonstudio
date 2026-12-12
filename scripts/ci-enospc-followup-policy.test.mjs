@@ -11,7 +11,7 @@ for (const [workflow, jobId, timeout, runner = "ubuntu-24.04"] of [
   ["lighthouse-ci", "lighthouse", 30],
   ["full-test-diagnostic", "full-test", 90],
   ["studio-finishing-quality", "quality-static", 120],
-  ["studio-finishing-quality", "finishing-quality", 60],
+  ["studio-finishing-quality", "finishing-quality", 110],
   ["feedback-community-validation", "feedback-community", 150, "ubuntu-latest"],
   ["kmas-reference-library", "references", 20],
   ["non-studio-experience-quality", "non-studio-quality", 45],
