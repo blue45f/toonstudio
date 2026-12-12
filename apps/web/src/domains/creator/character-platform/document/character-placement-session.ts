@@ -1,7 +1,7 @@
 import { STUDIO_VRM_HUMANOID_BONES } from "@toonstudio/contracts/studio-vrm-scene-fields";
 import { Euler, Quaternion } from "three";
 
-import { serializeCharacterDocumentV3, type CharacterDocumentV3 } from "./character-document-v3";
+import { serializeCharacterDocumentV3, validateCharacterDocumentV3, type CharacterDocumentV3 } from "./character-document-v3";
 
 import type { StudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 import type { CharacterDocumentV3Repository } from "./character-document-v3-repository";
@@ -56,6 +56,24 @@ function withCutContext(character: CharacterDocumentV3, cut: CharacterDocumentV3
     output: cut.output,
     linkedLayers: cut.linkedLayers,
   };
+}
+
+/** 저장한 외형을 현재 컷에 입힌다. 문서·출처와 수정 번호는 현재 원고의 값을 사용한다. */
+export function recallCharacterAppearance(current: CharacterDocumentV3, saved: CharacterDocumentV3): CharacterDocumentV3 {
+  const { model, topology } = current;
+  const other = saved.topology;
+  const surfaces = new Set(topology.stableSurfaceIds);
+  if (model.assetVersion !== saved.model.assetVersion || model.contentSha256 !== saved.model.contentSha256
+    || model.mode !== saved.model.mode || model.topologyFamily !== saved.model.topologyFamily
+    || model.topologyRevision !== saved.model.topologyRevision || model.rigRevision !== saved.model.rigRevision
+    || model.morphRevision !== saved.model.morphRevision || model.rendererRevision !== saved.model.rendererRevision
+    || topology.family !== other.family || topology.revision !== other.revision || topology.rigRevision !== other.rigRevision
+    || topology.morphRevision !== other.morphRevision || topology.rendererRevision !== other.rendererRevision
+    || surfaces.size !== other.stableSurfaceIds.length || other.stableSurfaceIds.some(id => !surfaces.has(id))) {
+    throw new Error("저장한 외형의 원본 모델이나 뼈대가 현재 캐릭터와 달라요.");
+  }
+  const { recipe, deformation, groom, look, surfacePaint, surfaceInk, geometryStrokes } = withCutContext(saved, current);
+  return validateCharacterDocumentV3({ ...current, recipe, deformation, groom, look, surfacePaint, surfaceInk, geometryStrokes });
 }
 
 /** 컷을 다시 열 때 외형을 읽고, 편집한 외형만 같은 정본에 저장한다. */

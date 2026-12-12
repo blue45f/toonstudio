@@ -39,6 +39,7 @@ import {
 import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
+import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
 import { syncCustomAttachmentQuality } from "./character-shaper-custom-quality";
 import { applyToonMaterialUniformsToVrm } from "./character-toon-material-uniforms";
 import { useCharacterShaperMaterialSettings } from "./character-shaper-session-settings";
@@ -248,8 +249,16 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     }
     return applyCharacterSavedPose(inputHost, controller.authoring, binding.profile.expressions, pose, scope, label);
   };
+  const [variantRequests] = useState(createCharacterVariantRequests);
+  const recallAppearance: RecallSavedAppearance = (name, source) => {
+    if (!open || advanced || linkedCutCapture || projectFile.busyReason || variantRequests.pending) return "busy";
+    return applySavedAppearance(inputHost, controller.authoring, binding, name, source, bt("저장한 외형 적용", "Apply saved appearance"));
+  };
   const variantHost = {
     ...inputHost,
+    variantRequests,
+    recallAppearance,
+    appearanceSaving: controller.authoring.persistenceStatus === "saving",
     applyCharacterSavedPose: applySavedPose,
     openSavedPoseTools: (query: string) => {
       if (!open || advanced || linkedCutCapture || binding.busyReason || binding.compareActive || binding.previewEntryId) return;
