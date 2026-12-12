@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguagePicker } from "./LanguagePicker";
 
 import { NORMALIZED_LOCALE_OPTIONS, useI18n } from "@/shared/lib/i18n";
+import { getAppI18nCompletenessRatio } from "@/shared/lib/i18n-locale-metrics";
 
 beforeEach(() => {
   useI18n.getState().setLang("ko");
@@ -90,19 +91,24 @@ describe("LanguagePicker", () => {
       if (!option) throw new Error(`${code} 언어 선택지가 없습니다.`);
       return option;
     };
-    // (G7 종결 이후 af·ja·de·fr·zh-hant 등 게시된 75종 로케일은 모두 90%를 넘어 번역 완료로 표시된다.)
+    // 새 원문이 추가되면 이미 배포된 언어의 완성도도 달라진다. 실제 사전을 기준으로 90% 경계를 확인한다.
     fireEvent.change(screen.getByRole("searchbox", { name: "언어 검색" }), {
       target: { value: "Afrikaans" },
     });
     expect(choices.getAllByRole("option").length).toBeGreaterThan(1);
     const afrikaans = localeOption("af");
-    expect(afrikaans.textContent).not.toContain("번역 진행 중");
+    const coverage = getAppI18nCompletenessRatio("af");
+    expect(coverage).toBeGreaterThan(0);
+    expect(afrikaans.textContent?.includes("번역 진행 중")).toBe(coverage < 0.9);
+    expect(afrikaans.querySelector("progress")?.value).toBe(coverage < 0.9 ? Math.round(coverage * 100) : undefined);
+    expect(afrikaans.textContent?.includes(`번역 진행 중 · ${Math.round(coverage * 100)}%`)).toBe(coverage < 0.9);
 
     fireEvent.change(screen.getByRole("searchbox", { name: "언어 검색" }), {
       target: { value: "한국어" },
     });
     const korean = localeOption("ko");
     expect(korean.textContent).not.toContain("번역 진행 중");
+    expect(korean.querySelector("progress")).toBeNull();
 
     // A locale with no published dictionary at all is labelled too, never left unmarked.
     fireEvent.change(screen.getByRole("searchbox", { name: "언어 검색" }), {
@@ -111,6 +117,7 @@ describe("LanguagePicker", () => {
     const klingon = localeOption("tlh");
     expect(klingon.textContent).toContain("번역 진행 중");
     expect(klingon.textContent).toContain("0%");
+    expect(klingon.querySelector("progress")?.value).toBe(0);
   });
 
   it("caps broad results and restores the trigger after Escape", () => {
