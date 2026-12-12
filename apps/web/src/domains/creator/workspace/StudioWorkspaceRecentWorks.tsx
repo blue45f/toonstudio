@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useState } from "react";
 import { ArrowRight, Check, FileText } from "lucide-react";
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -44,7 +44,7 @@ function RecentWorkLink({ project, locale }: {
   readonly locale: "ko" | "en";
 }) {
   const bt = useBilingual("StudioWorkspaceRecentWorks");
-  const { status, target, refresh } = useStudioWorkspaceResume(project, locale);
+  const { status, target, verify } = useStudioWorkspaceResume(project, locale);
   if (!target) return null;
   const label = status === "storage-error"
     ? bt("저장 공간 확인", "Check storage")
@@ -53,11 +53,6 @@ function RecentWorkLink({ project, locale }: {
       : target.documentId
         ? bt("이어서 작업하기", "Continue")
         : bt("작품 열기", "Open work");
-  const verify = (event: MouseEvent) => {
-    if (event.defaultPrevented) return;
-    const latest = refresh();
-    if (latest.target?.href !== target.href) event.preventDefault();
-  };
   return <Link
     className="workspace-volume-link"
     href={target.href}

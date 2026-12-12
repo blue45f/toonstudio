@@ -5,7 +5,8 @@ import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
 import type { StudioProjectLibraryEntry } from "./studio-project-library-store";
 import { studioLibraryRecentWork } from "./studio-shell/studio-library-recent-work";
-import { resolveStudioProjectResumeTarget } from "./studio-project-resume-target";
+import { readWorkspaceResume } from "./workspace/studio-workspace-resume";
+import { useStudioWorkspaceResume } from "./workspace/useStudioWorkspaceResume";
 import "./studio-shell/create-start-mobile-first.css";
 import "./studio-shell/create-start-visual.css";
 import { studioProjectLibraryLocale } from "./studio-shell/studio-project-library-management-model";
@@ -49,24 +50,12 @@ const MY_STORY_INTENT = "my-story";
 function useRecentStudioProjects(locale: string) {
   const library = useStudioProjectLibrary(locale, "active");
   const projects = useMemo(
-    () => studioLibraryRecentWork(library.projects, (project) => resolveRecentTarget(project, locale), RECENT_PROJECT_LIMIT),
+    () => studioLibraryRecentWork(library.projects, (project) => ({
+      exact: readWorkspaceResume(() => window.localStorage, project, locale.startsWith("ko") ? "ko" : "en").target?.exact === true,
+    }), RECENT_PROJECT_LIMIT),
     [library.projects, locale],
   );
   return { projects, error: library.error, reload: library.reload };
-}
-
-/** 개인 원고가 없거나 저장소가 막혔을 때는 기존 작품 홈으로 돌아간다. */
-function resolveRecentTarget(project: StudioProjectLibraryEntry, locale: string) {
-  const fallback = { href: `/studio/p/${encodeURIComponent(project.id)}/overview`, exact: false, summary: null };
-  try {
-    if (typeof window !== "undefined") {
-      return resolveStudioProjectResumeTarget(window.localStorage, project, locale.startsWith("ko") ? "ko" : "en");
-    }
-  } catch {
-    // 저장소 접근이 막혀도 기존 작품의 홈 링크는 유지한다.
-    return fallback;
-  }
-  return fallback;
 }
 
 /** 저장된 썸네일 로케이터를 해석하고, 실패 시 개인 작품의 제목으로 돌아간다. */
@@ -110,7 +99,11 @@ export function CreateStartPage() {
     const project = recentProjects[(recentIndex + offset + count) % count];
     if (project) setSelection({ owner: userId, id: project.id });
   };
-  const recentTarget = recentProject ? resolveRecentTarget(recentProject, locale) : null;
+  const { target: recentTarget, status: recentStatus, verify } = useStudioWorkspaceResume(
+    activeSection === "all" && !recentError ? recentProject ?? null : null, locale.startsWith("ko") ? "ko" : "en",
+  );
+  const recovery = recentStatus === "unavailable" ? bt("원고 목록 확인", "Check manuscripts")
+    : recentStatus === "storage-error" ? bt("저장 공간 확인", "Check storage") : null;
   const storyParams = new URLSearchParams(searchParams);
   storyParams.delete("section");
   storyParams.set("intent", MY_STORY_INTENT);
@@ -201,14 +194,15 @@ export function CreateStartPage() {
           <section className="create-start-recent create-start-recent-priority" aria-label={bt("최근 작업", "Recent work")}>
             {recentWorkError ?? (recentProject && recentTarget ? (
               <Link href={recentTarget.href} className="create-start-recent-link ink-arrow"
-                aria-label={bt(`${recentProject.title} 이어서 작업`, `Continue ${recentProject.title}`)}>
+                onClickCapture={verify} onAuxClickCapture={verify}
+                aria-label={recovery ? `${recentProject.title} · ${recovery}` : bt(`${recentProject.title} 이어서 작업`, `Continue ${recentProject.title}`)}>
                 <RecentWorkThumbnail key={`${recentProject.id}:${recentProject.thumbnailUrl ?? ""}`} project={recentProject} />
                 <span className="create-start-recent-copy">
                   <small>{bt("최근 작업", "Recent work")}</small>
                   <strong>{recentProject.title}</strong>
                   {recentTarget.summary && <span>{recentTarget.summary}</span>}
                 </span>
-                <span className="create-start-recent-action">{bt("이어서", "Continue")}<ArrowRight size={15} strokeWidth={1.6} aria-hidden /></span>
+                <span className="create-start-recent-action">{recovery ?? bt("이어서", "Continue")}<ArrowRight size={15} strokeWidth={1.6} aria-hidden /></span>
               </Link>
             ) : null)}
             {!recentWorkError && recentProject && recentProjects.length > 1 ? (

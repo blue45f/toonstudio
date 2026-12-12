@@ -4,8 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { archiveStudioProjectDocument, createStudioProjectDocument } from "../studio-project-document-store";
 import { CreateStartPage } from "../CreateStartPage";
-import { createStudioProject, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../studio-project-library-store";
+import { createStudioProject, markStudioProjectOpened, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../studio-project-library-store";
 
 const initial = useI18n.getState().lang;
 const mount = () => render(<MemoryRouter initialEntries={["/create"]}><CreateStartPage /></MemoryRouter>);
@@ -35,6 +36,18 @@ describe("시작 원화와 최근 작업", () => {
     expect(screen.getByRole("button", { name: "그리기" })).toBe(draw);
     expect(story.getAttribute("href")).toBe("/create?intent=my-story");
     expect(screen.queryByRole("button", { name: "다음 작품" })).toBeNull();
+  });
+
+  it.each(["/create", "/create?section=continue"])("%s에서 기억한 문서가 사라져도 다른 원고로 들어가지 않는다", async (route) => {
+    const project = createStudioProject(localStorage, { id: "work", title: "섬", kind: "webtoon" });
+    const doc = createStudioProjectDocument(localStorage, project.id, { id: "page", title: "파도", kind: "webtoon" });
+    createStudioProjectDocument(localStorage, project.id, { id: "other", title: "바람", kind: "webtoon" });
+    markStudioProjectOpened(localStorage, project.id, doc.id);
+    archiveStudioProjectDocument(localStorage, project.id, doc.id);
+    render(<MemoryRouter initialEntries={[route]}><CreateStartPage /></MemoryRouter>);
+    const link = await screen.findByRole("link", { name: "섬 · 원고 목록 확인" });
+    expect(link.getAttribute("href")).toBe("/studio/p/work/production?view=documents");
+    expect(document.querySelector('a[href*="/d/other"]')).toBeNull();
   });
 
   it("최근 작품을 양방향으로 넘겨도 실제로 열기 전에는 작품이나 순서를 바꾸지 않는다", () => {
