@@ -106,10 +106,32 @@ it("중복 저장을 막으며 늦은 성공 뒤 새 원고 전체와 기기 초
   expect(mocks.created).toHaveBeenCalledTimes(1);
 });
 
+it("제목과 본문을 연달아 쓸 때는 마지막 원고만 저장하고 비우면 이전 타이머도 취소한다", () => {
+  vi.useFakeTimers();
+  try {
+    const key = fanCafeDraftStorageKey("member-a", "pencafe", "board-a");
+    render(panel());
+    fill();
+    act(() => { vi.advanceTimersByTime(799); });
+    expect(localStorage.getItem(key)).toBeNull();
+    fireEvent.change(input("본문"), { target: { value: "두 번째 문장" } });
+    act(() => { vi.advanceTimersByTime(799); });
+    expect(localStorage.getItem(key)).toBeNull();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(JSON.parse(localStorage.getItem(key) ?? "null")).toMatchObject({ title: "보낸 제목", text: "두 번째 문장" });
+    fill("", "");
+    expect(localStorage.getItem(key)).toBeNull();
+    act(() => { vi.advanceTimersByTime(800); });
+    expect(localStorage.getItem(key)).toBeNull();
+  } finally { cleanup(); vi.useRealTimers(); }
+});
+
 it("미변경 제출은 성공 후만 비우고 실패한 원고는 다시 저장한다", async () => {
   mocks.post.mockRejectedValueOnce(new Error("offline")); render(panel()); fill();
   fireEvent.click(screen.getByRole("button", { name: "글 올리기" }));
   await screen.findByRole("alert"); expect(input("본문").value).toBe("보낸 내용");
+  await waitFor(() => expect(localStorage.getItem(fanCafeDraftStorageKey("member-a", "pencafe", "board-a")))
+    .toContain("보낸 내용"), { timeout: 3000 });
   mocks.post.mockResolvedValueOnce(created);
   fireEvent.click(screen.getByRole("button", { name: "글 올리기" }));
   await waitFor(() => expect(input("본문").value).toBe(""));
