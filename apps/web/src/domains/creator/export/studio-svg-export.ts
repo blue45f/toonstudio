@@ -259,12 +259,7 @@ function serializeText(ctx: ExportCtx, el: SvgTextElLike): string {
       })
     : null;
   if (shapeLayout) {
-    const shapeTransform = nodeTransform(
-      shapeLayout.originX + (el.flowShiftX ?? 0),
-      shapeLayout.originY - raisedPx + (el.flowShiftY ?? 0),
-      el.rotation,
-      el,
-    );
+    const shapeTransform = nodeTransform(shapeLayout.originX + (el.flowShiftX ?? 0), shapeLayout.originY - raisedPx + (el.flowShiftY ?? 0), el.rotation, el);
     const maxLineW = Math.max(1, ...shapeLayout.lines.map((line) => line.width));
     const fill = gradientSpec
       ? gradientDef(ctx, gradientSpec, { x: 0, y: 0, width: shapeLayout.width, height: shapeLayout.height }, { x: 0, y: 0 })
