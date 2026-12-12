@@ -106,7 +106,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   ];
   const heroInputs = [...heroIds, "academy-female-blazer"].map((id) => `/apps/web/public/vrm/toonstudio-hero-v1/${id}.vrm`);
   const scenes = `${asset}3d/webtoon-scenes/`;
-  const scenePreviews = [`${scenes}*.webp`, `${scenes}catalog/*.webp`];
+  const scenePreviews = [`${scenes}*.webp`, `${scenes}catalog/*.webp`, `${scenes}previews/*.webp`];
   const sceneModels = [
     "seoyun", "dojin", "miryeo", "hajun", "eunha", "taeoh", "station", "garden", "mint",
     "patisserie", "camellia", "orangerie", "coffeehouse", "nightmart", "archive", "atelier", "rooftop",
@@ -266,6 +266,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "apps/web/public/assets/studio/cc0-20260906/assets/kenney-furniture/unrelated.glb",
     "apps/web/public/assets/3d/webtoon-scenes/unrelated-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
+    "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",
     "apps/web/public/assets/virtual-studio/studio-art-v11/unrelated-large.webp",
     "apps/web/public/assets/3d/environments/bundle-v1/unrelated-large.glb"];
   const unrelatedDocuments = ["docs/third-party/unrelated.md", "docs/adr/9999-unrelated.md", "docs/unrelated/large.bin"];

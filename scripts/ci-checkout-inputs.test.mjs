@@ -282,6 +282,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
     "apps/web/public/assets/3d/webtoon-scenes/unrelated-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
+    "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",
   ];
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "studio-stage-checkout-"));
   const git = (...args) => execFileSync("git", args, {
