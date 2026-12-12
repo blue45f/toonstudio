@@ -7,7 +7,7 @@ export interface ImageFilterSectionProps {
   readonly onPatch: (patch: Partial<ImageEl>) => void;
 }
 
-type FilterValue<K extends keyof ImageEl> = NonNullable<ImageEl[K]>;
+type FilterValue<K extends keyof ImageEl> = NonNullable<ImageEl[K]> & object;
 
 interface FilterPanelProps<T> {
   readonly value: T;
