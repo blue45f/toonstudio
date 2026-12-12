@@ -230,6 +230,7 @@ test("기본 검사만 브랜드 MP4를 제외하고 production 후속 빌드는
     return block[1].trim().split(/\n +/u);
   };
   const commonRules = ["/*", "!/apps/web/public/assets/", "!/apps/web/public/vrm/",
+    "/apps/web/public/vrm/toonstudio-hero-v1/manifest.json",
     "!/artifacts/", "!/docs/", "!/tests/benchmarks/results/"];
   assert.deepEqual(checkoutRules(focusedWorkflow), [...commonRules, "!/apps/web/public/brand/**/*.mp4"]);
   assert.deepEqual(checkoutRules(workflow.slice(focusedWorkflow.length)), commonRules);

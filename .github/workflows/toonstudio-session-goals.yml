@@ -34,6 +34,46 @@ jobs:
       CI: "true"
       HUSKY: "0"
       NODE_OPTIONS: --max-old-space-size=8192
+      # 파일별 조건식을 반복하지 않고 3D 회귀가 읽는 경로만 최초 체크아웃에 전달한다.
+      STUDIO_STAGE_PATHS: |-
+        /apps/web/public/assets/3d/tripo-prop-manifest.json
+        /apps/web/public/assets/3d/webtoon-scenes/webtoon-scene-manifest.json
+        /apps/web/public/assets/3d/webtoon-scenes/*.webp
+        /apps/web/public/assets/3d/webtoon-scenes/catalog/*.webp
+        /apps/web/public/assets/3d/webtoon-scenes/seoyun-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/seoyun-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/dojin-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/dojin-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/miryeo-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/miryeo-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/hajun-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/hajun-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/eunha-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/eunha-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/taeoh-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/taeoh-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/station-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/station-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/garden-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/garden-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/mint-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/mint-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/patisserie-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/patisserie-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/camellia-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/camellia-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/orangerie-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/orangerie-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/coffeehouse-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/coffeehouse-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/nightmart-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/nightmart-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/archive-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/archive-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/atelier-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/atelier-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/rooftop-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/rooftop-mobile.glb
     steps:
       # Related tests validate tracked documentation evidence; retain docs.
       # PR related의 digest 검사는 등록 VRM 116개를 모두 읽는다. 정본 경로만 최초 checkout에 포함한다.
@@ -43,7 +83,7 @@ jobs:
       # Creator Bundle 시험은 공개 JSON·권리 원장을 읽고, PR Nature 시험은 정본 hash가 결박된 JSON 원본도 읽는다.
       # PR의 세 파생 팩은 인증이 유효한 최초 체크아웃에 포함하고 수동 검사는 manifest만 유지한다.
       # 캐릭터 셰이퍼 gen3d 브리지 시험은 셰이퍼 GLB 8종(assets/3d/shaper)의 바이트·SHA256 을 디스크에서 읽는다.
-      # 소품 카탈로그 시험(studio-bg3d-essential-pose-prop-catalog)은 Meshy 히어로 소품 GLB 2종(assets/3d/meshy-hero-v1)의 머리글을 디스크에서 읽는다.
+      # 소품 카탈로그는 3d 바로 아래의 기본·Tripo 원본과 Tripo 매니페스트, Meshy 히어로 GLB 두 종을 읽는다.
       # 채색 소품 팩 시험(studio-vrm-painted-props)은 팩 폴더(assets/3d/meshy-painted-v1)의 매니페스트와 GLB 26종을 디스크에서 읽는다.
       - name: Checkout focused ToonStudio source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -59,6 +99,7 @@ jobs:
             /apps/web/public/assets/atelier/
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/ai-starter-pack/' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/*.glb' || '' }}
+            ${{ github.event_name == 'pull_request' && env.STUDIO_STAGE_PATHS || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/shaper/*.glb' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/wearable-v5-manifest.json' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/refined-v8/*.glb' || '' }}
@@ -173,6 +214,7 @@ jobs:
             /apps/web/public/assets/3d/environments/expansion-v2/
             /apps/web/public/assets/3d/environments/webtoon-v7/
             !/apps/web/public/vrm/
+            /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
             !/artifacts/
             !/tests/benchmarks/results/
             /tests/benchmarks/results/v12-runtime-fault-matrix.json

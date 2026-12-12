@@ -537,6 +537,9 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-copy.guard.test.tsx
 apps/web/src/domains/creator/bg3d/studio-linked-3d-render-document.test.ts
 apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-reference.test.ts
 apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-scene.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-actor-spawner.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-mcp-asset-packs.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-webtoon-scenes.test.ts
 apps/web/src/domains/creator/bg3d/useStudioBg3dAssetRights.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dDollyZoom.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dGlbTexturePaintHost.test.tsx

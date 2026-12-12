@@ -183,6 +183,7 @@ jobs:
             /apps/web/public/assets/studio/bundle-scenes-v1/manifest.json
             /apps/web/public/assets/virtual-studio/bundle-decor-v1/manifest.json
             !/apps/web/public/vrm/
+            /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
             !/artifacts/
             !/docs/
             !/tests/benchmarks/results/
@@ -282,6 +283,7 @@ jobs:
             /apps/web/public/assets/studio/bundle-scenes-v1/manifest.json
             /apps/web/public/assets/virtual-studio/bundle-decor-v1/manifest.json
             !/apps/web/public/vrm/
+            /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
             !/artifacts/
             !/docs/
             /docs/AGENTS.md
@@ -422,6 +424,82 @@ jobs:
     runs-on: ubuntu-24.04
     # 같은 전체 타입 검사에 기존 의미 회귀와 변경 파일 검사 시간을 더해 수동 editing에 120분을 둔다.
     timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && matrix.shard == 'studio-editing' && 120 || 25 }}
+    env:
+      # 파일별 조건식을 반복하지 않고 3D 회귀가 읽는 경로만 최초 체크아웃에 전달한다.
+      STUDIO_STAGE_PATHS: |-
+        /apps/web/public/assets/3d/environments/authored-v1/
+        /apps/web/public/assets/3d/environments/bundle-v1/theme-packs.*.json
+        /apps/web/public/assets/3d/environments/bundle-v1/deploy-index.*.json
+        /apps/web/public/vrm/Erika.vrm
+        /apps/web/public/vrm/Robert.vrm
+        /apps/web/public/vrm/Sendagaya_Shibu.vrm
+        /apps/web/public/vrm/Rose.vrm
+        /apps/web/public/vrm/Avatar_Orion.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/romance-female.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/romance-male.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/academy-female.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/academy-female-blazer.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/academy-male.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/rofan-empress.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/rofan-duke.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/action-hunter.vrm
+        /apps/web/public/vrm/toonstudio-hero-v1/chibi-mascot.vrm
+        /apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/romance-female.png
+        /apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/romance-male.png
+        /apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/academy-female.png
+        /apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/academy-male.png
+        /apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/rofan-empress.png
+        /apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/rofan-duke.png
+        /apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/action-hunter.png
+        /apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/chibi-mascot.png
+        /apps/web/public/assets/3d/characters/thumbnails/refined-v2/sample-vrm.png
+        /apps/web/public/assets/3d/characters/thumbnails/refined-v2/erika.png
+        /apps/web/public/assets/3d/characters/thumbnails/refined-v2/robert.png
+        /apps/web/public/assets/3d/characters/thumbnails/refined-v2/shion.png
+        /apps/web/public/assets/3d/characters/thumbnails/refined-v2/rose.png
+        /apps/web/public/assets/3d/characters/thumbnails/refined-v2/orion.png
+        /apps/web/public/assets/3d/sofa.glb
+        /apps/web/public/assets/studio/cc0-20260906/assets/polyhaven-outdoor-table-chair-set-01/outdoor_table_chair_set_01.glb
+        /apps/web/public/assets/studio/cc0-20260906/previews/polyhaven-outdoor-table-chair-set-01.png
+        /apps/web/public/assets/studio/cc0-20260906/assets/kenney-furniture/bed-single.glb
+        /apps/web/public/assets/studio/cc0-20260906/previews/kenney-furniture-bed-single.png
+        /apps/web/public/assets/3d/webtoon-scenes/webtoon-scene-manifest.json
+        /apps/web/public/assets/3d/webtoon-scenes/*.webp
+        /apps/web/public/assets/3d/webtoon-scenes/catalog/*.webp
+        /apps/web/public/assets/3d/webtoon-scenes/seoyun-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/seoyun-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/dojin-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/dojin-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/miryeo-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/miryeo-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/hajun-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/hajun-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/eunha-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/eunha-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/taeoh-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/taeoh-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/station-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/station-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/garden-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/garden-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/mint-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/mint-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/patisserie-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/patisserie-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/camellia-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/camellia-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/orangerie-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/orangerie-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/coffeehouse-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/coffeehouse-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/nightmart-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/nightmart-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/archive-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/archive-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/atelier-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/atelier-mobile.glb
+        /apps/web/public/assets/3d/webtoon-scenes/rooftop-desktop.glb
+        /apps/web/public/assets/3d/webtoon-scenes/rooftop-mobile.glb
     strategy:
       fail-fast: false
       matrix:
@@ -461,6 +539,7 @@ jobs:
             /apps/web/public/assets/studio/bundle-scenes-v1/manifest.json
             /apps/web/public/assets/virtual-studio/bundle-decor-v1/manifest.json
             !/apps/web/public/vrm/
+            /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
             /apps/web/public/vrm/sample.vrm
             !/artifacts/
             !/docs/
@@ -618,9 +697,7 @@ jobs:
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/rofan-duke.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/action-hunter.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/chibi-mascot.vrm' || '' }}
-            ${{ matrix.shard == 'studio-3d' && '/apps/web/public/assets/3d/environments/authored-v1/' || '' }}
-            ${{ matrix.shard == 'studio-3d' && '/apps/web/public/assets/3d/environments/bundle-v1/theme-packs.*.json' || '' }}
-            ${{ matrix.shard == 'studio-3d' && '/apps/web/public/assets/3d/environments/bundle-v1/deploy-index.*.json' || '' }}
+            ${{ matrix.shard == 'studio-3d' && env.STUDIO_STAGE_PATHS || '' }}
             ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Sendagaya_Shibu.vrm' || '' }}
             ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Sendagaya_Shino.vrm' || '' }}
             ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Sakurada_Fumiriya.vrm' || '' }}
