@@ -11,10 +11,6 @@ import {
   type StudioImageTraceWorkerResponseMessage,
   type StudioImageTraceWorkerRunMessage,
 } from "../studio-image-trace-worker-protocol";
-import {
-  isStudioWasmDrawingToolsAccelerationEnabled,
-  setStudioWasmDrawingToolsAccelerationEnabled,
-} from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 function rgba(pixels: ReadonlyArray<readonly [number, number, number, number]>): Uint8ClampedArray {
   const data = new Uint8ClampedArray(pixels.length * 4);
@@ -127,25 +123,6 @@ describe("runStudioImageTraceWorker — direct 모드", () => {
 });
 
 describe("runStudioImageTraceWorker — worker 모드", () => {
-  it("일회성 Worker는 준비 응답 전에 확장 WASM 예열 경로를 끈다", async () => {
-    const previous = isStudioWasmDrawingToolsAccelerationEnabled();
-    const postMessage = vi.fn(() => {
-      expect(isStudioWasmDrawingToolsAccelerationEnabled()).toBe(false);
-    });
-    vi.stubGlobal("postMessage", postMessage);
-    vi.stubGlobal("onmessage", null);
-    try {
-      await import("../studio-image-trace.worker");
-      expect(postMessage).toHaveBeenCalledWith({
-        type: "studio-image-trace/ready",
-        version: STUDIO_IMAGE_TRACE_WORKER_PROTOCOL_VERSION,
-      }, []);
-    } finally {
-      setStudioWasmDrawingToolsAccelerationEnabled(previous);
-      vi.unstubAllGlobals();
-    }
-  });
-
   it("ready 핸드셰이크 뒤에만 요청을 게시하고 결과가 direct 와 동등하다", async () => {
     const worker = new FakeTraceWorker();
     const request = sampleRequest();
@@ -186,5 +163,40 @@ describe("runStudioImageTraceWorker — worker 모드", () => {
         signal: controller.signal,
       }),
     ).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("일회용 Worker는 다음 호출에 쓸 WASM 요청을 시작하지 않고 동일한 격자와 레이어를 반환한다", async () => {
+    const request = sampleRequest();
+    const expected = computeStudioImageTraceGridJob(request.data, request.width, request.height, request.preset);
+    expect(expected).not.toBeNull();
+    const bridge = await import("../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge");
+    const initial = bridge.isStudioWasmDrawingToolsAccelerationEnabled();
+    const post = vi.fn();
+    const warm = vi.fn();
+    vi.stubGlobal("postMessage", post);
+    vi.stubGlobal("onmessage", null);
+    vi.stubGlobal("location", new URL("https://trace.test/"));
+    vi.doMock("../wasm64-runtime-bridge/wasm64-extended-suite-loader", () => ({
+      loadStudioWasm64ExtendedSuiteRuntime: warm,
+    }));
+    try {
+      await import("../studio-image-trace.worker");
+      expect(post).toHaveBeenCalledWith({ type: "studio-image-trace/ready", version: STUDIO_IMAGE_TRACE_WORKER_PROTOCOL_VERSION }, []);
+      const message: StudioImageTraceWorkerRunMessage = {
+        type: "studio-image-trace/run", version: STUDIO_IMAGE_TRACE_WORKER_PROTOCOL_VERSION, request,
+      };
+      const scope = globalThis as unknown as { onmessage: (event: { data: StudioImageTraceWorkerRunMessage }) => void };
+      scope.onmessage({ data: message });
+      await vi.dynamicImportSettled();
+      expect(post).toHaveBeenCalledTimes(2);
+      expect(post.mock.calls[1]?.[0]).toEqual({
+        type: "studio-image-trace/success", version: STUDIO_IMAGE_TRACE_WORKER_PROTOCOL_VERSION, ...expected,
+      });
+      expect(warm).not.toHaveBeenCalled();
+    } finally {
+      bridge.setStudioWasmDrawingToolsAccelerationEnabled(initial);
+      vi.doUnmock("../wasm64-runtime-bridge/wasm64-extended-suite-loader");
+      vi.unstubAllGlobals();
+    }
   });
 });

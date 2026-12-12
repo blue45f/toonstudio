@@ -16,7 +16,9 @@ interface StudioImageTraceWorkerScope {
 
 const workerScope = globalThis as unknown as StudioImageTraceWorkerScope;
 
-// 이 Worker는 순수 픽셀 연산 결과 한 건을 반환하면 종료되므로, 이번 계산에 쓰이지 않는 WASM 예열을 시작하지 않는다.
+// 이 Worker는 동기 작업 한 번의 응답 직후 종료된다. 다음 작업을 위한 비동기
+// WASM 예열은 사용할 기회가 없으며, 종료 때 모듈 요청이 중간에 끊길 수 있다.
+// 이 전용 Worker의 런타임만 설정한다. 편집기와 장기 실행 Worker는 별도 인스턴스다.
 setStudioWasmDrawingToolsAccelerationEnabled(false);
 
 workerScope.postMessage({
