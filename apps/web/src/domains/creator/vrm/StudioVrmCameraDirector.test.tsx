@@ -7,6 +7,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { findCameraPreset } from "./studio-vrm-poser-helpers";
 import { CameraDirector } from "./StudioVrmCameraDirector";
+import { ViewportController } from "./StudioVrmViewportHelpers";
+
+import type { StudioVrmCutCamera, ViewportApi } from "./StudioVrmPoserTypes";
 
 interface Frame {
   camera: PerspectiveCamera;
@@ -62,8 +65,9 @@ function viewport(presetId = "front", width = 848, height = 470) {
   const state = { camera, controls, size: { width, height }, invalidate: vi.fn() };
   fiber.state = state;
   const measure = vi.spyOn(scene, "traverseVisible");
+  const api: { current: ViewportApi | null } = { current: null };
   const view = (poseId: string, locked = false, resetNonce = 0, active = presetId) => (
-    <CameraDirector vrm={vrm} presetId={active} poseId={poseId} interactionLocked={locked} resetNonce={resetNonce} />
+    <CameraDirector vrm={vrm} viewportApiRef={api} presetId={active} poseId={poseId} interactionLocked={locked} resetNonce={resetNonce} />
   );
   const panel = render(view("xp_idle_relax"));
   const pose = (...args: Parameters<typeof view>) => panel.rerender(view(...args));
@@ -76,7 +80,7 @@ function viewport(presetId = "front", width = 848, height = 470) {
     ...controls.target.toArray(), camera.fov, camera.zoom,
   ];
   step();
-  return { camera, controls, scene, elbow: rightLowerArm.node, hand: rightHand.node, measure, pose, step, state, frame };
+  return { vrm, api, camera, controls, scene, elbow: rightLowerArm.node, hand: rightHand.node, measure, pose, step, state, frame };
 }
 
 const greeting = "xp_wave_greeting";
@@ -215,5 +219,101 @@ describe("손 확대 구도", () => {
     const preset = findCameraPreset("inspectRightHand");
     const expected = new Vector3(...preset.position).sub(new Vector3(...preset.target)).normalize();
     expect(camera.position.clone().sub(controls.target).normalize().dot(expected)).toBeCloseTo(1);
+  });
+});
+
+function connectDetail(id = "custom") {
+  const view = viewport(id, 357, 195);
+  const { vrm, api, controls } = view;
+  const cut: StudioVrmCutCamera = { vrm, settings: {
+    projection: "perspective", position: [0.36, 1.24, 2.6], target: [0.1, 0.8, -0.15],
+    up: [0, 1, 0], near: 0.08, far: 35, fovDegrees: 41,
+  } };
+  const cutCameraRef = { current: id === "custom" ? cut : null };
+  const ready = (value: ViewportApi | null) => { api.current = value; };
+  const runtime = render(<ViewportController onReady={ready} vrm={vrm} presetId={id} cutCameraRef={cutCameraRef} />);
+  const attached = api.current;
+  if (!attached?.detailView) throw new Error("부위 카메라가 연결되지 않았습니다.");
+  controls.enableDamping = true;
+  return { ...view, runtime, cut, cutCameraRef, attached, detail: attached.detailView };
+}
+
+describe("원고 구도를 보존하는 캐릭터 부위 확인", () => {
+  it("다른 각도와 손을 연달아 보고 회전·확대해도 처음의 렌즈·회전·궤도 범위를 그대로 복구한다", () => {
+    const { camera, controls, detail, cut, cutCameraRef, attached, frame } = connectDetail();
+    camera.position.x += 0.4;
+    controls.target.x -= 0.1;
+    camera.zoom = 1.25;
+    camera.updateProjectionMatrix();
+    controls.update();
+    const original = frame();
+    const limits = [controls.minDistance, controls.maxDistance, camera.near, camera.far];
+    const snapshot = attached.readCamera();
+    const returned = vi.fn();
+    for (const id of ["closeup", "hairFront", "hairProfile", "hairBack", "inspectLeftHand", "inspectRightHand"] as const) {
+      const before = frame();
+      expect(detail.inspect(id, returned)).toBe(true);
+      expect(detail.active).toBe(true);
+      expect(frame()).not.toEqual(before);
+      expect(attached.readCamera()).toEqual(snapshot);
+      expect(cut.read?.()).toEqual(snapshot);
+      expect(cutCameraRef.current).toBe(cut);
+    }
+    attached.zoomBy(0.82);
+    camera.position.x += 0.2;
+    controls.update();
+    expect(returned).not.toHaveBeenCalled();
+    expect(detail.restore()).toBe(true);
+    expect(frame()).toEqual(original);
+    expect([controls.minDistance, controls.maxDistance, camera.near, camera.far]).toEqual(limits);
+    expect(controls.enableDamping).toBe(true);
+    expect(detail.restore()).toBe(false);
+    expect(returned).toHaveBeenCalledOnce();
+  });
+
+  it("직접 옮긴 전신 시점에서 손을 보고 있을 때는 포즈 프레임이 개입하지 않는다", () => {
+    const { camera, controls, frame, pose, step, measure, detail } = connectDetail("front");
+    camera.position.x += 0.5;
+    controls.update();
+    const original = frame();
+    expect(detail.inspect("inspectRightHand", vi.fn())).toBe(true);
+    const right = frame();
+    measure.mockClear();
+    pose(greeting);
+    step();
+    expect(frame()).toEqual(right);
+    expect(measure).not.toHaveBeenCalled();
+    detail.restore();
+    step();
+    expect(frame()).toEqual(original);
+  });
+
+  it("외부 카메라 변경과 편집기 전환 시 임시 시점이 다음 화면으로 넘어가지 않는다", () => {
+    const { detail, attached, cut, runtime, api } = connectDetail();
+    const returned = vi.fn();
+    expect(detail.inspect("hairBack", returned)).toBe(true);
+    attached.restoreCamera({ ...cut.settings, fovDegrees: 28 });
+    expect(returned).toHaveBeenCalledOnce();
+    const changed = attached.readCamera();
+    expect(changed?.fovDegrees).toBe(28);
+    expect(detail.inspect("closeup", returned)).toBe(true);
+    runtime.unmount();
+    expect(returned).toHaveBeenCalledTimes(2);
+    expect(cut.settings).toEqual(changed);
+    expect(cut.read).toBeUndefined();
+    expect(api.current).toBeNull();
+    expect(detail.inspect("closeup", returned)).toBe(false);
+  });
+
+  it("조작 잠금 또는 부위 경계 계산 실패 시 기존 구도를 변경하지 않는다", () => {
+    const { controls, scene, frame, detail } = connectDetail();
+    const original = frame();
+    controls.enabled = false;
+    expect(detail.inspect("closeup", vi.fn())).toBe(false);
+    controls.enabled = true;
+    scene.visible = false;
+    expect(detail.inspect("inspectLeftHand", vi.fn())).toBe(false);
+    expect(detail.active).toBe(false);
+    expect(frame()).toEqual(original);
   });
 });

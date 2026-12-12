@@ -853,7 +853,7 @@ export function useCharacterShaperBinding(
     if (side === "both" || host.status !== "ready" || host.viewportCameraInteractionLocked
       || host.isCapturing || host.isSharingPose || host.isThumbnailCapturing) return;
     const opposite = side === "left" ? "inspectRightHand" : "inspectLeftHand";
-    if (host.activeCameraId === opposite) {
+    if (host.activeCameraId === opposite && !host.viewportApiRef?.current?.detailView?.active) {
       host.setActiveCameraId(side === "left" ? "inspectLeftHand" : "inspectRightHand");
     }
   }, [updateSession]);

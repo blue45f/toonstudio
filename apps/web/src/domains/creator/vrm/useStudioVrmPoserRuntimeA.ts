@@ -175,6 +175,8 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
     operation: "insert" | "thumbnail" | "share" | "export",
   ): boolean => {
     if (captureOperationRef.current !== null) return false;
+    // 캡처가 카메라와 화면을 함께 읽기 전에 일시 확대를 회수한다.
+    viewportApiRef.current?.detailView?.restore();
     captureOperationRef.current = operation;
     return true;
   }, []);
@@ -630,6 +632,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
 
   const handleViewReset = useCallback(() => {
     if (captureOperationRef.current !== null) return;
+    if (viewportApiRef.current?.detailView?.restore()) return;
     setViewResetNonce((n: number) => n + 1);
     setViewportHinted(true);
   }, []);

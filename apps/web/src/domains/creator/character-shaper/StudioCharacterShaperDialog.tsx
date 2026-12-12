@@ -45,6 +45,10 @@ import { CharacterShaperCompositionGuide } from "./CharacterShaperCompositionGui
 import { CharacterBackplateControls } from "./CharacterBackplateControls";
 import { CharacterBackplateLayer } from "./CharacterBackplateLayer";
 import { backplateCameraHost, backplateHostView, useCharacterBackplate } from "./useCharacterBackplate";
+import { characterHairView } from "./character-hair-sheets";
+import { CharacterHairPreviewView } from "./character-hair-thumbnail-source";
+import { CharacterDetailViewButton } from "./CharacterDetailView";
+import { useCharacterDetailView } from "./useCharacterDetailView";
 import { CharacterShaperCameraControls } from "./CharacterShaperCameraControls";
 import { useCharacterFrontLight } from "./useCharacterFrontLight";
 import { CharacterShaperGestureGuide } from "./CharacterShaperGestureGuide";
@@ -162,6 +166,8 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     ? "다른 창에서 로컬 저장소를 사용 중이라 이번 세션에서 임시로 열려요. 아래 샘플 캐릭터로 바로 시작할 수 있어요."
     : errorMessageRaw;
   const busyReason = binding.busyReason;
+  const detail = useCharacterDetailView(h, binding, ui.activeSlot, paintActive || backplate.panelOpen || ui.advanced,
+    text => setCommitNotice({ ok: false, text }));
 
   // The runtime can enter or leave paint mode on its own (legacy tab change, capture, a dialog
   // opened while already painting); mirror it so the Esc chain and hotkeys agree with the HUD.
@@ -348,6 +354,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         exitPaint();
         return true;
       }
+      if (!ui.drawer && detail.presetId) { detail.restore(); return true; }
       const next = reduceCharacterShaperUiState(ui, { type: "escape", layout });
       if (next !== ui) {
         if (ui.drawer !== null) closeDrawer();
@@ -569,11 +576,12 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} framing={outputFraming} hidden={paintActive} />
       </div>
       {!paintActive && !touchLandscape ? (
-        <CharacterShaperViewportHud h={h} binding={binding} onInsertLtLayers={onInsertLtLayers} compact={layout === "mobile"}
+        <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onInsertLtLayers={onInsertLtLayers} compact={layout === "mobile"}
           onShowGuide={layout === "mobile" ? gestureGuide.show : undefined} />
       ) : null}
       {layout === "mobile" && gestureGuide.open && !paintActive ? <CharacterShaperGestureGuide brief={!gestureGuide.requested} onDismiss={gestureGuide.dismiss} /> : null}
       {!paintActive && layout !== "mobile" ? <CharacterShaperAxisGizmo h={h} /> : null}
+      {touchLandscape && !paintActive && (activeMobileTab !== "view" || ui.mobileSheet === "collapsed") ? <CharacterDetailViewButton view={detail} floating /> : null}
       {layout === "mobile" && !paintActive ? (
         <button type="button" data-character-viewport-focus="true"
           aria-pressed={ui.mobileSheet === "collapsed"}
@@ -617,7 +625,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     );
     return (
       <div data-character-shaper-model-workspace="true" className={cn("flex min-h-0 min-w-0 flex-col bg-card", className)}>
-        {!touchLandscape && !paintActive ? <CharacterShaperCameraControls h={h} slot={ui.activeSlot} frontLight={frontLight} compact /> : null}
+        {!touchLandscape && !paintActive ? <CharacterShaperCameraControls h={h} detail={detail} slot={ui.activeSlot} frontLight={frontLight} compact /> : null}
         {viewport}
       </div>
     );
@@ -625,10 +633,8 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
 
   const dock = (
     <CharacterShaperOutputDock
-      framing={outputFraming}
-      onFramingChange={setOutputFraming}
-      h={h}
-      binding={binding}
+      framing={outputFraming} onFramingChange={setOutputFraming}
+      h={h} binding={binding}
       drawer={ui.drawer}
       onOpenDrawer={openDrawer}
       paintActive={paintActive}
@@ -671,8 +677,8 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
               /> : null}
               {activeMobileTab === "shelf" ? shelfContent : activeMobileTab === "view" ? (
                 <div data-character-shaper-view-tools="true" className="relative min-h-0">
-                  <CharacterShaperCameraControls h={h} slot={ui.activeSlot} frontLight={frontLight} compact />
-                  <CharacterShaperViewportHud h={h} binding={binding} onInsertLtLayers={onInsertLtLayers} compact onShowGuide={gestureGuide.show} />
+                  <CharacterShaperCameraControls h={h} detail={detail} slot={ui.activeSlot} frontLight={frontLight} compact />
+                  <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onInsertLtLayers={onInsertLtLayers} compact onShowGuide={gestureGuide.show} />
                 </div>
               ) : <div className="h-full overflow-y-auto overscroll-contain">{inspector}</div>}
             </div>
@@ -785,7 +791,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
           <StudioVrmWebglRecoveryBanner h={h} />
           <ModalStatusSlot className="flex min-w-0 justify-end px-2 pb-1.5 empty:hidden [&_button]:size-11" />
         </div>
-        {middle}
+        <CharacterHairPreviewView.Provider value={characterHairView(detail.presetId ?? h.activeCameraId)}>{middle}</CharacterHairPreviewView.Provider>
         {dock}
       </div>
     </div>,

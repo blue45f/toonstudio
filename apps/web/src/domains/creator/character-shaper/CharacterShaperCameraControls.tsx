@@ -1,10 +1,12 @@
 import { Grid3X3, SlidersHorizontal, Sun } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { STUDIO_VRM_INSPECTION_VIEWS } from "../vrm/studio-vrm-inspection-framing";
 import { CAMERA_PRESETS } from "../vrm/studio-vrm-poser-catalogs";
 
+import { CharacterDetailViewButton } from "./CharacterDetailView";
+import type { CharacterDetailView } from "./useCharacterDetailView";
 import { CharacterCameraLensControl } from "./CharacterCameraLensControl";
 import { useCharacterFrontLight } from "./useCharacterFrontLight";
 import {
@@ -39,11 +41,6 @@ const GAZE_GRID_CELLS: readonly {
   { id: "se", labelKo: "우하", yawDeg: 18, pitchDeg: -14 },
 ]);
 
-// 시트가 열렸을 때와 닫혔을 때 가로로 움직이는 줄이 다르다. 헤어 진입 때만 버튼을 앞으로 돌린다.
-function revealHairViews(row: HTMLDivElement | null) {
-  if (row) row.scrollLeft = 0;
-}
-
 function isCharacterShaperGazeMode(value: string): value is CharacterShaperGazeMode {
   return value === "cam" || value === "fix" || value === "light" || value === "world";
 }
@@ -63,8 +60,9 @@ const SLOT_CAMERA_PRESETS: Partial<Record<CharacterSlotKind, readonly string[]>>
 };
 
 /** 단일 44px 컴팩트 카메라 필 바 — 모바일에서는 프리셋·정면광·세부 카메라 1줄로 3D 뷰포트를 지키고, 보조 4종은 1탭으로 펼친다. */
-export function CharacterShaperCameraControls({ h, compact, slot, frontLight }: Pick<CharacterShaperViewportHudProps, "h" | "compact"> & {
+export function CharacterShaperCameraControls({ h, compact, slot, frontLight, detail }: Pick<CharacterShaperViewportHudProps, "h" | "compact"> & {
   readonly slot?: CharacterSlotKind;
+  readonly detail?: CharacterDetailView;
   readonly frontLight?: ReturnType<typeof useCharacterFrontLight>;
 }) {
   const bt = useBilingual("CharacterShaperCameraControls");
@@ -72,10 +70,19 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight }: 
   const localLight = useCharacterFrontLight(h);
   const { locked: frontLightLocked, toggle: handleToggleFrontLight } = frontLight ?? localLight;
   const [compactExtrasOpen, setCompactExtrasOpen] = useState(false);
-  const activeCameraId = typeof h.activeCameraId === "string" ? h.activeCameraId : "front";
+  const baseCameraId = typeof h.activeCameraId === "string" ? h.activeCameraId : "front";
+  const activeCameraId = detail?.presetId ?? baseCameraId;
   const cameraLocked = Boolean(h.viewportCameraInteractionLocked || h.isCapturing || h.isSharingPose || h.isThumbnailCapturing);
-  const disabled = cameraLocked || h.status !== "ready";
+  const disabled = cameraLocked || h.status !== "ready" || Boolean(detail?.presetId && detail.locked);
   const slotPresets = slot ? SLOT_CAMERA_PRESETS[slot] : undefined;
+  const row = useRef<HTMLDivElement>(null);
+  const quick = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // 시트가 열렸을 때와 닫혔을 때 가로로 움직이는 줄이 달라 두 곳 모두 부위 버튼부터 보여 준다.
+    if (!slotPresets) return;
+    if (row.current) row.current.scrollLeft = 0;
+    if (quick.current) quick.current.scrollLeft = 0;
+  }, [slotPresets]);
   const presets = (slotPresets ?? CHARACTER_SHAPER_CAMERA_PRESET_IDS)
     .map((id) => CAMERA_PRESETS.find((preset) => preset.id === id) ?? null)
     .filter((preset): preset is (typeof CAMERA_PRESETS)[number] => preset !== null);
@@ -89,7 +96,8 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight }: 
         CHARACTER_SHAPER_CAMERA_PRESET_IDS.includes(preset.id) && !slotPresets.includes(preset.id))]
     : STUDIO_VRM_INSPECTION_VIEWS;
   const pickCamera = (id: string) => {
-    if (id === activeCameraId) h.handleViewReset();
+    if (detail?.handlePreset(id)) return;
+    if (id === baseCameraId) h.handleViewReset();
     else h.setActiveCameraId(id);
   };
   const cameraLabel = (preset: { id: string; label: string }) => {
@@ -117,7 +125,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight }: 
   );
   const primaryRow = (
     <div
-      ref={slot === "hair" ? revealHairViews : undefined}
+      ref={row}
       data-character-shaper-camera-pill-bar="true"
       className={cn(
         "pointer-events-auto flex min-h-11 items-center gap-1.5",
@@ -127,7 +135,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight }: 
       )}
     >
       <div
-        ref={slot === "hair" ? revealHairViews : undefined}
+        ref={quick}
         role="group"
         aria-label="카메라 프리셋"
         className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto md:flex-initial md:flex-wrap md:overflow-visible"
@@ -153,6 +161,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight }: 
           </button>
         ))}
       </div>
+      {detail ? <CharacterDetailViewButton view={detail} /> : null}
       <button
         type="button"
         data-testid="shaper-front-light-toggle"
@@ -199,7 +208,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight }: 
       {!compact ? (
         <div data-character-camera-selects="true" className="flex flex-wrap items-center gap-1">
           {inspectionSelect}
-          <CharacterCameraLensControl h={h} disabled={disabled} />
+          <CharacterCameraLensControl h={h} disabled={disabled || Boolean(detail?.presetId)} />
           <CharacterShaperCameraStyleSelect disabled={disabled} compactPill />
           <CharacterShaperGazeSelect h={h} compactPill />
         </div>
@@ -222,7 +231,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight }: 
         )}
       >
         {inspectionSelect}
-        <CharacterCameraLensControl h={h} disabled={disabled} />
+        <CharacterCameraLensControl h={h} disabled={disabled || Boolean(detail?.presetId)} />
         <CharacterShaperCameraStyleSelect disabled={disabled} compactPill />
         <CharacterShaperGazeSelect h={h} compactPill />
       </div>
