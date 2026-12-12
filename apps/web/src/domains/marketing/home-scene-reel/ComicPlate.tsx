@@ -16,14 +16,14 @@ const PRINTS: Readonly<Record<Scene, string>> = {
  * 한 장만 요청한다. 같은 img의 원본을 교체하면 다음 컷이 디코딩될 때까지
  * 브라우저가 이전 컷을 유지한다. 통신을 아끼는 환경에서는 인라인 원고만 쓴다.
  */
-export function ComicPlate({ scene, compact, children }: {
+export function ComicPlate({ scene, compact, onUnavailable, children }: {
   readonly scene: Scene;
   readonly compact: boolean;
+  readonly onUnavailable: (id: Scene) => void;
   readonly children: ReactNode;
 }) {
-  const [failed, setFailed] = useState<ReadonlySet<Scene>>(() => new Set());
   const [printed, setPrinted] = useState<Scene | null>(null);
-  if (compact || failed.has(scene)) return children;
+  if (compact) return children;
   const path = `/brand/ink-tide/${PRINTS[scene]}`;
   return (
     <div className="comic-plate" data-plate={scene} data-printed={printed === scene}>
@@ -40,7 +40,7 @@ export function ComicPlate({ scene, compact, children }: {
           decoding="async"
           fetchPriority={scene === "draw" ? "high" : "auto"}
           onLoad={() => setPrinted(scene)}
-          onError={() => setFailed((current) => new Set(current).add(scene))}
+          onError={() => onUnavailable(scene)}
         />
         <svg className="comic-plate__trim" aria-hidden="true" focusable="false" viewBox="0 0 300 200" preserveAspectRatio="none">
           <path d="M0-6V-1M-6 0H-1M301 0H306M300-1V-6M300 201V206M301 200H306M-6 200H-1M0 201V206" />

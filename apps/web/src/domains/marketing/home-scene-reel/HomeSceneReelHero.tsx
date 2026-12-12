@@ -68,6 +68,7 @@ export function HomeSceneReelHero() {
   const reelAuto = motionAllowed && playback !== "still";
   const reelRunning = running && (playback === "playing" || playback === "once");
   const [index, setIndex] = useState(0);
+  const [unavailable, setUnavailable] = useState<ReadonlySet<string>>(() => new Set());
   const touchOrigin = useRef<{ x: number; y: number } | null>(null);
   // 포인터로 고른 장면은 잠깐 겹쳐 바꾸고, 방향키·Enter로 고른 장면은 바로 바꾼다.
   const [sceneSwap, setSceneSwap] = useState<"fade" | "cut">("cut");
@@ -156,7 +157,11 @@ export function HomeSceneReelHero() {
             chooseScene((index - direction * Math.sign(dx) + sceneCount) % sceneCount, true);
           }}
         >
-          <ComicPlate scene={scene.id} compact={saveData}>
+          <ComicPlate
+            scene={scene.id}
+            compact={saveData || unavailable.has(scene.id)}
+            onUnavailable={(id) => setUnavailable((previous) => new Set(previous).add(id))}
+          >
             <HomeSceneStage
               sceneId={scene.id}
               preload={playback === "playing"}
@@ -166,9 +171,10 @@ export function HomeSceneReelHero() {
           </ComicPlate>
         </div>
 
-        {!saveData && HOME_SCENE_REEL_SCENES.map((item) => (
-          <span hidden key={item.id} id={`${sceneDescriptionId}-${item.id}`}>{bi(item.description.ko, item.description.en)}</span>
-        ))}
+        {HOME_SCENE_REEL_SCENES.map((item) => {
+          const description = saveData || unavailable.has(item.id) ? item.lineArt : item.description;
+          return <span hidden key={item.id} id={`${sceneDescriptionId}-${item.id}`}>{bi(description.ko, description.en)}</span>;
+        })}
         <div className="home-reel__rail">
           <span aria-hidden="true" className="home-reel__folio">{String(index + 1).padStart(2, "0")}<i />{String(sceneCount).padStart(2, "0")}</span>
           <div
@@ -193,7 +199,7 @@ export function HomeSceneReelHero() {
                   data-scene-tab={item.id}
                   data-state={state}
                   aria-current={state === "active" ? "true" : undefined}
-                  aria-describedby={saveData ? undefined : `${sceneDescriptionId}-${item.id}`}
+                  aria-describedby={`${sceneDescriptionId}-${item.id}`}
                   tabIndex={itemIndex === (sceneFocusIndex ?? index) ? 0 : -1}
                   onFocus={() => setSceneFocusIndex(itemIndex)}
                   onClick={(event) => chooseScene(itemIndex, event.detail > 0)}

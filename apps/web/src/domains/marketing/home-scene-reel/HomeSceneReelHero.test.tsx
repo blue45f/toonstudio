@@ -142,6 +142,10 @@ describe("홈 장면 릴 히어로", () => {
     const last = stage()?.querySelector("img");
     if (!last) throw new Error("마지막 원화가 없습니다.");
     fireEvent.error(last);
+    const fallbackId = sceneButton("완성").getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(fallbackId)?.textContent).toContain("휴대폰 화면");
+    const coverId = sceneButton("그리기").getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(coverId)?.textContent).toContain("바닷바람");
     await settleLateScenes();
     expect(stage()?.querySelector("img")).toBeNull();
     expect(activeScenes()[0]?.getAttribute("data-scene")).toBe("finish");
@@ -204,6 +208,10 @@ describe("홈 장면 릴 히어로", () => {
     if (!root) throw new Error("stage is missing");
     expect(document.querySelectorAll("video")).toHaveLength(0);
     expect(root.querySelectorAll("img, picture, video")).toHaveLength(0);
+    for (const scene of HOME_SCENE_REEL_SCENES) {
+      const id = sceneButton(scene.label.ko).getAttribute("aria-describedby") ?? "";
+      expect(document.getElementById(id)?.textContent).toBe(scene.lineArt.ko);
+    }
     // 허용하는 그림은 종이결 data:image/png 타일 하나뿐이다.
     const hrefs = [...root.querySelectorAll("image")].map((node) => node.getAttribute("href") ?? "");
     expect(hrefs).toHaveLength(1);
