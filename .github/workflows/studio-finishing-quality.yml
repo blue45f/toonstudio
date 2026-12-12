@@ -192,9 +192,11 @@ jobs:
       - name: Frontend and API type contracts
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          # 영수증이 없을 때도 Core와 같은 호스트 상한 안에서 전체 타입 검사를 실행한다.
           CI: '1'
           NODE_OPTIONS: --max-old-space-size=12288
+          # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: |
           set -euo pipefail
@@ -333,9 +335,11 @@ jobs:
       - name: Require frontend and API type contracts before the browser build
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          # 재사용 검증과 fallback 모두 quality-static 및 Core의 정본 조건을 따른다.
           CI: '1'
           NODE_OPTIONS: --max-old-space-size=12288
+          # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: |
           set -euo pipefail
