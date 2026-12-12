@@ -60,13 +60,37 @@ function fail(module, node, reason) {
   throw new Error(`${module.filename}:${line}: ${reason}. 경로 권위와 감사 수집기를 확인하세요.`);
 }
 
-function arrayInitializer(module, name) {
+/**
+ * 원본 상수 배열을 복사해 수업 용어만 보강하는 정적 형태만 허용한다.
+ * 속성 이름을 알 수 없는 계산식, 접근자, 추가 펼치기 등은 ID를 보존한다고 추정하지 않는다.
+ */
+function idPreservingMapSource(module, node) {
+  if (!ts.isCallExpression(node) || node.arguments.length !== 1) return null;
+  const callee = node.expression;
+  if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== "map" || !ts.isIdentifier(callee.expression)) return null;
+  const mapper = unwrap(node.arguments[0]);
+  if (!ts.isArrowFunction(mapper) || mapper.parameters.length !== 1) return null;
+  const [parameter] = mapper.parameters;
+  if (!ts.isIdentifier(parameter.name) || parameter.dotDotDotToken || parameter.initializer) return null;
+  const body = unwrap(mapper.body);
+  if (!ts.isObjectLiteralExpression(body) || body.properties.length !== 2) return null;
+  const [copy, terms] = body.properties;
+  if (!ts.isSpreadAssignment(copy) || !ts.isIdentifier(copy.expression) || copy.expression.text !== parameter.name.text) return null;
+  if (!ts.isPropertyAssignment(terms) || !ts.isIdentifier(terms.name) || terms.name.text !== "terms") return null;
+  const sourceName = callee.expression.text;
+  return module.constants.has(sourceName) && !module.imports.has(sourceName) ? sourceName : null;
+}
+
+function arrayInitializer(module, name, seen = new Set()) {
   let node = module.variables.get(name);
   if (!node) fail(module, module.source, `${name} 선언을 찾지 못했습니다`);
   node = unwrap(node);
   while (ts.isCallExpression(node) && ["Object.freeze", "defineAppRoutes"].includes(node.expression.getText(module.source))) {
     node = unwrap(node.arguments[0]);
   }
+  const mappedSource = idPreservingMapSource(module, node);
+  const visited = new Set([...seen, name]);
+  if (mappedSource && !visited.has(mappedSource)) return arrayInitializer(module, mappedSource, visited);
   if (!ts.isArrayLiteralExpression(node)) fail(module, node, `${name}의 정적 배열을 읽을 수 없습니다`);
   return node;
 }

@@ -405,6 +405,7 @@ export function StudioShadingAssistWiredPanel({
       ref={rootRef}
       aria-label="자동 명암 보조"
       data-testid="studio-shading-assist-wired-panel"
+      data-studio-shading-assist="true"
       className={cn(
         "flex flex-col gap-3 rounded-2xl border border-line bg-panel/90 p-3 text-xs text-fg [word-break:keep-all]",
         className,

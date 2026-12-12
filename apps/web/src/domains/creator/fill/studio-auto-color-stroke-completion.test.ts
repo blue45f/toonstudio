@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SetStateAction } from "react";
 
 import type { El } from "../studio-element-model";
+import { cloneStudioAutoColorHintsWorkerRequest } from "../studio-auto-color-hints-worker-protocol";
 import type { StudioAutoColorHintRgba } from "../studio-auto-color-hints";
 import type { StudioAutoColorCanvasSeedHit } from "../studio-auto-color-hints-canvas-seed";
 import { finishStudioAutoColorCanvasStroke } from "./studio-auto-color-canvas-stroke";
@@ -26,6 +27,19 @@ describe("자동채색 힌트 획 완료", () => {
     expect(up.pending).toBeNull();
     expect(up.completedRevision).toBe(1);
     expect(ingestStudioAutoColorStrokeHints(up, finish.hits, color)).toBe(up);
+  });
+
+  it("소수점 탭과 가장자리에서 완료한 힌트가 Worker의 정수 픽셀 계약을 만족한다", () => {
+    const finish = finishStudioAutoColorStroke({
+      ...input, documentPoints: [20.45, 30.9, 110, 120], eventType: "pointerup",
+    });
+    const state = ingestStudioAutoColorStrokeHints(createStudioAutoColorStrokeHintsState(), finish.hits, color);
+    const decoded = cloneStudioAutoColorHintsWorkerRequest({
+      image: { width: 100, height: 100, data: new Uint8ClampedArray(100 * 100 * 4) },
+      seeds: state.seeds,
+    });
+    expect(decoded.seeds.map(seed => [seed.x, seed.y])).toEqual([[10, 10], [99, 99]]);
+    expect(state.completedRevision).toBe(1);
   });
 
   it("드래그의 전체 표본은 down 한 점을 대체하고 한 번만 완료한다", () => {

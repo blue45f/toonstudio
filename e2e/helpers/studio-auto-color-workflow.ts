@@ -68,7 +68,7 @@ export function workflowStatus(page: Page): Locator {
 }
 export async function closeInspector(page: Page): Promise<void> {
   if ((page.viewportSize()?.width ?? 1440) >= 768) return;
-  const sheet = page.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+  const sheet = page.locator('#studio-inspector[data-studio-mobile-sheet="true"]:not([inert])');
   if (await sheet.count()) {
     await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
     await expect(sheet).toHaveCount(0, { timeout: 10_000 });
@@ -124,7 +124,7 @@ export async function fixtures(page: Page): Promise<{ line: string; character: s
     return { line: line.toDataURL("image/png"), character: character.toDataURL("image/png"), background: background.toDataURL("image/png") };
   }, AUTO_COLOR_SIZE);
 }
-export async function importPng(page: Page, png: string, name: string): Promise<string> {
+export async function importPng(page: Page, png: string, name: string, placement?: { readonly x: number; readonly y: number }): Promise<string> {
   const encoded = png.split(",")[1]; if (!encoded) throw new Error("입력 PNG가 없습니다.");
   await openStudioLayerNavigator(page, 30_000);
   const prior = await page.locator('[data-studio-layer-row="true"]').evaluateAll(rows => rows.map(row => row.id));
@@ -140,12 +140,36 @@ export async function importPng(page: Page, png: string, name: string): Promise<
     .filter(id => id.startsWith("studio-layer-") && !prior.includes(id)).length, { timeout: 30_000 }).toBe(1);
   const current = (await selected.evaluateAll(rows => rows.map(row => row.id))).find(id => !prior.includes(id));
   if (!current?.startsWith("studio-layer-")) throw new Error("새 이미지 커밋을 확인하지 못했습니다.");
+  if (placement) {
+    // Import intentionally offsets successive layers. The synthetic hints and line art
+    // share a pixel grid; align them via the same geometry controls a user has.
+    await activate(page.locator('[data-studio-inspector-primary-tab="properties"]:not([inert] *)').filter({ visible: true }));
+    const transform = page.locator('[data-studio-selection-geometry-toggle="true"]:not([inert] *)').filter({ visible: true });
+    if (await transform.getAttribute("aria-expanded") !== "true") await activate(transform);
+    for (const [axis, position] of [["x", placement.x], ["y", placement.y]] as const) {
+      const field = page.locator('[data-inspector-control-id="selection.' + axis + '"]:not([inert] *)').filter({ visible: true });
+      await expect(field).toBeEnabled({ timeout: 10_000 });
+      if (await field.getAttribute("aria-valuenow") === String(position)) continue;
+      await field.fill(String(position), { timeout: 10_000 });
+      await field.press("Enter", { timeout: 10_000 });
+      await expect(field).toHaveAttribute("aria-valuenow", String(position));
+    }
+  }
   await closeInspector(page);
   return current.slice("studio-layer-".length);
 }
 export async function openHints(page: Page): Promise<Locator> {
-  const hints = page.locator('[data-studio-auto-color-hints-panel="true"]').filter({ visible: true });
+  // Auto mode keeps the translated-away sheet mounted to own pending work.
+  // Playwright visibility alone includes it, but its controls are inert.
+  const hints = page.locator('[data-studio-auto-color-hints-panel="true"]:not([inert] *)').filter({ visible: true });
   if (!await hints.count()) {
+    const retainedSheet = page.locator('#studio-inspector[inert]');
+    if ((page.viewportSize()?.width ?? 1440) < 768 && await retainedSheet.count()) {
+      const mobileLayers = page.locator('[data-studio-mobile-editing-dock="true"]')
+        .getByRole("button", { name: "레이어 열기", exact: true });
+      await activate(mobileLayers);
+      await expect(page.locator('#studio-inspector[data-studio-mobile-sheet="true"]:not([inert])')).toHaveCount(1);
+    }
     await openStudioLayerNavigator(page, 30_000);
     await activate(page.locator('[data-studio-inspector-primary-tab="properties"]').filter({ visible: true }));
     await activate(page.getByRole("tab", { name: "채우기·선화", exact: true }).filter({ visible: true }));
@@ -175,7 +199,11 @@ export async function setAuto(page: Page, enabled: boolean): Promise<Locator> {
   const hints = await openHints(page);
   const checkbox = hints.getByRole("checkbox", { name: /^힌트가 바뀌면 밑색 자동 적용/u });
   await expect(checkbox).toBeEnabled({ timeout: 10_000 });
-  if (await checkbox.isChecked() !== enabled) await activate(checkbox);
+  if (await checkbox.isChecked() !== enabled) {
+    // Tap the authored 44px label, not its small input near the sticky header.
+    const target = (page.viewportSize()?.width ?? 1440) < 768 ? checkbox.locator("xpath=parent::label") : checkbox;
+    await activate(target);
+  }
   await expect(checkbox).toBeChecked({ checked: enabled });
   await expect(workflowStatus(page)).toHaveAttribute("data-auto", enabled ? "on" : "off");
   await expect(workflowStatus(page)).toHaveAttribute("data-phase", "idle", { timeout: 30_000 });

@@ -79,6 +79,8 @@ describe("내보내기 중 취소·작업공간 복귀 시 미완성 산출물 �
 
   it("분할 저장 중 1/3장 직후 내보내기 취소 시 후속 다운로드를 즉시 멈추고 미완성 산출물 경고를 표시하며 이어서 저장으로 나머지 2장만 받는다", async () => {
     const savedFileNames: string[] = [];
+    const downloadGate = Promise.withResolvers<void>();
+    const waitBeforeNextDownload = vi.fn(() => downloadGate.promise);
 
     const onExportSlices = vi.fn(
       async (
@@ -89,7 +91,9 @@ describe("내보내기 중 취소·작업공간 복귀 시 미완성 산출물 �
           ...options,
           pages: [makeFakeSliceCanvas(720, 2880)],
           createCanvas: (w, h) => makeFakeSliceCanvas(w, h),
-          delayMs: 120,
+          delayMs: savedFileNames.length === 0 ? 1 : 0,
+          now: () => 0,
+          sleep: waitBeforeNextDownload,
           download: (_blob, name) => {
             savedFileNames.push(name);
           },
@@ -135,13 +139,12 @@ describe("내보내기 중 취소·작업공간 복귀 시 미완성 산출물 �
     if (!saveBtn) throw new Error("규격으로 저장 버튼 누락");
     fireEvent.click(saveBtn);
 
-    // 1번째 조각이 저장되고 상단 진행/취소 바에 취소 버튼이 뜰 때까지 대기
+    // 실제 다운로드가 한 장 끝나고 다음 조각이 대기 상태에 들어간 뒤 취소한다.
     await waitFor(() => {
       expect(savedFileNames).toEqual(["취소분할검증-webtoon-canvas-1of3.png"]);
-      expect(screen.getByTestId("studio-export-cancel-btn")).toBeTruthy();
+      expect(waitBeforeNextDownload).toHaveBeenCalledTimes(1);
     });
 
-    // 120ms 슬라이스 대기 구간 도중 즉시 내보내기 취소 클릭
     fireEvent.click(screen.getByTestId("studio-export-cancel-btn"));
 
     const banner = await screen.findByTestId("studio-export-cancelled-banner");
@@ -151,8 +154,9 @@ describe("내보내기 중 취소·작업공간 복귀 시 미완성 산출물 �
     // 성공 문구와 절대 혼동되지 않아야 함
     expect(banner.textContent).not.toContain("저장했어요");
 
-    // 대기 시간(180ms)이 지나도 2of3, 3of3이 백그라운드로 저장되지 않음
-    await new Promise((resolve) => setTimeout(resolve, 180));
+    // 대기가 해제되어도 취소된 작업은 다음 파일을 저장하면 안 된다.
+    downloadGate.resolve();
+    await downloadGate.promise;
     expect(savedFileNames).toEqual(["취소분할검증-webtoon-canvas-1of3.png"]);
     expect(dialoguePages).toEqual(snapshotBefore);
 

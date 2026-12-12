@@ -17,10 +17,13 @@ export async function verifyMotionWorkflowExport(page) {
     "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0", "-an", "-c:v", "libvpx-vp9",
     "-threads", "1", "-g", "1", "-pix_fmt", "yuv420p", source]);
   const bytes = await readFile(source);
-  const jobId = await page.evaluate(async (input) => {
+  // 이 모듈은 Node 파일 경로가 아니라 검증용 Vite 서버에서 브라우저가 읽는 주소다.
+  const fixtureStoreUrl = new URL("/apps/web/tools/motion-production/motion-fixture-store.ts", page.url()).href;
+  const contractUrl = new URL("/apps/web/src/domains/creator/generative/motion-production-contract.ts", page.url()).href;
+  const jobId = await page.evaluate(async ({ input, fixtureStoreUrl, contractUrl }) => {
     const [{ motionProductionRepository: repository }, { motionScope }] = await Promise.all([
-      import("/apps/web/tools/motion-production/motion-fixture-store.ts"),
-      import("/apps/web/src/domains/creator/generative/motion-production-contract.ts"),
+      import(fixtureStoreUrl),
+      import(contractUrl),
     ]);
     const scope = motionScope("render-actor", "render-project", "fixture-only-motion-key");
     const queued = (await repository.list(scope)).find((job) => job.state === "queued" && job.providerId === "123");
@@ -31,7 +34,7 @@ export async function verifyMotionWorkflowExport(page) {
     const stored = await repository.saveArtifact(ready, original);
     await repository.upsert(scope, { ...ready, state: "completed", artifact: stored });
     return ready.id;
-  }, [...bytes]);
+  }, { input: [...bytes], fixtureStoreUrl, contractUrl });
   const workflow = {
     version: 1, id: "export-test", title: "실제 영상 변환",
     nodes: [{ id: "source", kind: "video", label: "원본", assetId: "motion-job:" + jobId },

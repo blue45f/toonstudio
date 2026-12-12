@@ -55,6 +55,7 @@ const idleSelection = {
   filterMaskPaintArmed: false,
   quickMaskArmed: false,
   historyBrushArmed: false,
+  autoColorScribbleCanvasArmed: false,
   bubbleShapeArmed: false,
   puppetWarpArmed: false,
 };
@@ -100,6 +101,7 @@ describe("Skia 문서 선택의 도구 권위 경계", () => {
     const source = readFileSync(resolve(process.cwd(), "apps/web/src/domains/creator/canvas/StudioCanvasViewportStageHost.tsx"), "utf8");
     expect(source).toContain("canvasInteractionBlocked: viewport.canvasInteractionBlocked,");
     expect(source).toContain("commentPinArmed: viewport.commentPinArmed,");
+    expect(source).toContain("autoColorScribbleCanvasArmed: viewport.autoColorScribbleCanvasArmed,");
     expect(source).toContain("selectionState={documentLayerProps}");
     expect(studioCanvasDocumentSelectionEnabled).toBe(canSelectStudioCanvasElement);
   });

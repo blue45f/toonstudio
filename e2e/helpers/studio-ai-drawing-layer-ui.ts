@@ -13,16 +13,17 @@ export interface DrawingBackup { readonly page: DrawingRecord; readonly elements
 
 export async function activateDrawingControl(control: Locator): Promise<void> {
   await expect(control).toHaveCount(1, { timeout: 10_000 });
-  await control.scrollIntoViewIfNeeded();
+  await control.scrollIntoViewIfNeeded({ timeout: 10_000 });
   await expect(control).toBeVisible({ timeout: 10_000 }); await expect(control).toBeEnabled({ timeout: 10_000 });
   if ((control.page().viewportSize()?.width ?? 1440) < 768) await control.tap({ timeout: 10_000 });
   else await control.click({ timeout: 10_000 });
 }
 export async function closeDrawingInspector(page: Page): Promise<void> {
-  const sheet = page.locator('#studio-inspector[data-studio-mobile-sheet="true"]').filter({ visible: true });
+  // Auto-color can retain a closed sheet offscreen. It is not an interactive dialog.
+  const sheet = page.locator('#studio-inspector[data-studio-mobile-sheet="true"]:not([inert])').filter({ visible: true });
   if (await sheet.count()) {
     await activateDrawingControl(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
-    await expect(page.locator('#studio-inspector[data-studio-mobile-sheet="true"]')).toHaveCount(0);
+    await expect(sheet).toHaveCount(0, { timeout: 10_000 });
     return;
   }
   if ((page.viewportSize()?.width ?? 1440) >= 768) return;

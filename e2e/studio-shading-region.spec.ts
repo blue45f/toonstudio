@@ -5,8 +5,9 @@ import {
   activate, backup, history, historyDepth, images, importPng,
 } from "./helpers/studio-auto-color-workflow";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
+import { verifyShadingContrast } from "./helpers/studio-shading-accessibility";
 import {
-  drawRegion, nativePng, openShading, regionFixture, regionStatus, shadingPixels,
+  decodedRasterIdentity, drawRegion, nativePng, openShading, regionFixture, regionStatus, shadingPixels,
   SHADING_REGION_HEIGHT, SHADING_REGION_WIDTH,
 } from "./helpers/studio-shading-region";
 
@@ -80,12 +81,12 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       expect((await allButton.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       const backgroundToggle = region.getByRole("checkbox", { name: "가장자리와 이어진 단색 배경 제외", exact: true });
       expect((await backgroundToggle.locator("xpath=..").boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
       const audit = await new AxeBuilder({ page }).include('[data-studio-shading-region="true"]')
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
-      await info.attach("shading-region-a11y", { body: JSON.stringify(audit), contentType: "application/json" });
       expect(audit.violations).toEqual([]);
-      expect(audit.incomplete).toEqual([]);
+      const contrastMeasured = await verifyShadingContrast(page, audit.incomplete);
+      await info.attach("shading-region-a11y", { body: JSON.stringify({ ...audit, contrastMeasured }), contentType: "application/json" });
       await region.locator('[data-studio-shading-region-canvas="true"]').scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath("shading-lasso-" + width + ".png") });
       await backgroundToggle.scrollIntoViewIfNeeded();
@@ -113,7 +114,10 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const shadowBytes = await nativePng(page, shadow, info, "shading-region-shadow.png");
       const lightBytes = await nativePng(page, light, info, "shading-region-light.png");
       const originalBytes = await nativePng(page, source, info, "shading-region-original.png");
-      expect(originalBytes).toEqual(Buffer.from(encoded, "base64"));
+      const inputBytes = Buffer.from(encoded, "base64");
+      expect(source.src).toBe(png);
+      // Native-size PNG is re-encoded. Compare exact decoded RGBA, not container bytes.
+      expect(await decodedRasterIdentity(page, originalBytes)).toEqual(await decodedRasterIdentity(page, inputBytes));
       const shadowFacts = await shadingPixels(page, shadowBytes), lightFacts = await shadingPixels(page, lightBytes);
       for (const facts of [shadowFacts, lightFacts]) {
         expect([facts.width, facts.height]).toEqual([SHADING_REGION_WIDTH, SHADING_REGION_HEIGHT]);

@@ -32,8 +32,13 @@ export async function runStudioImageLayerExport(
   if (host.masterEditMode) throw new StudioImageLayerExportError("페이지 편집으로 돌아온 뒤 이미지 레이어를 출력해 주세요.");
   host.viewScope.assertCurrent();
   const selectedId = options.selectedId ?? host.selectedId;
-  host.setSelectedId(null);
-  host.setMasterEditMode(false);
+  // This bundle reads source PNGs from the prepared document rather than capturing
+  // selection chrome. Clearing the selection would discard the active color session.
+  const resetSelection = options.kind !== "autocolor";
+  if (resetSelection) {
+    host.setSelectedId(null);
+    host.setMasterEditMode(false);
+  }
   host.preserveStudioViewBeforeCapture();
   host.setIsExporting(true);
   try {
@@ -52,7 +57,7 @@ export async function runStudioImageLayerExport(
     assertCurrent();
     return result;
   } finally {
-    if (host.viewScope.canRestoreView()) {
+    if (resetSelection && host.viewScope.canRestoreView()) {
       host.setMasterEditMode(host.masterEditMode);
       host.setSelectedId(host.selectedId ?? null);
     }

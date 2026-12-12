@@ -74,7 +74,10 @@ export function buildStudioAutoColorLayerPairCommit(input: {
   const geometry = {
     type: "image" as const, x: source.x, y: source.y, width: source.width, height: source.height, rotation: source.rotation ?? 0,
     flipped: source.flipped, flippedY: source.flippedY, skewX: source.skewX, skewY: source.skewY,
-    opacity: 1, blendMode: "source-over", groupId: source.groupId, frameClipId: source.frameClipId,
+    opacity: 1, blendMode: "source-over", frameClipId: source.frameClipId,
+    // The canonical document omits groupId for root layers. Create the
+    // receipt against that same shape instead of adding an undefined key.
+    ...(source.groupId === undefined ? {} : { groupId: source.groupId }),
     noClip: source.noClip, lockAspect: source.lockAspect, layerColor: source.layerColor,
     psdGroupId: source.psdGroupId, psdFolderPath: source.psdFolderPath,
     sourceRights: source.sourceRights, aiProvenance: source.aiProvenance,

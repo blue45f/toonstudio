@@ -5,7 +5,7 @@ import { createEasyComicArtworkAsset, easyComicAssetDataUrl } from "./easy-comic
 import { easyComicFailureMessage } from "./easy-comic-project-model";
 import type { EasyComicLibraryController, EasyComicLibrarySnapshot } from "./easy-comic-project-controller";
 import { renderEasyComicScenePng } from "./easy-comic-scene-export";
-import { listEasyComicPendingResults, readEasyComicArtworkHandoff, stageEasyComicArtworkHandoff } from "./easy-comic-project-storage";
+import { isEasyComicArtworkStorageAvailable, listEasyComicPendingResults, readEasyComicArtworkHandoff, stageEasyComicArtworkHandoff } from "./easy-comic-project-storage";
 
 const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45";
 type Incoming = Awaited<ReturnType<typeof readEasyComicArtworkHandoff>>;
@@ -33,7 +33,7 @@ export function EasyComicProjectControls({ controller, state, locked: externalBu
   const working = useRef(false);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   useEffect(() => {
-    if (state.revision === null || (!resultId && typeof indexedDB === "undefined")) return;
+    if (state.revision === null || (!resultId && !isEasyComicArtworkStorageAvailable())) return;
     let cancelled = false;
     const access = { ...controller.artworkAccess, canAccess: () => !cancelled && controller.isActive() };
     void (async () => {

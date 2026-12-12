@@ -58,9 +58,10 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await backup(page, info, "empty-before-inputs.json");
 
       const input = await fixtures(page);
-      const characterId = await importPng(page, input.character, "character-hints.png");
-      const backgroundId = await importPng(page, input.background, "background-hints.png");
-      const sourceId = await importPng(page, input.line, "line-art.png");
+      const placement = { x: 280, y: 460 };
+      const characterId = await importPng(page, input.character, "character-hints.png", placement);
+      const backgroundId = await importPng(page, input.background, "background-hints.png", placement);
+      const sourceId = await importPng(page, input.line, "line-art.png", placement);
       const before = await backup(page, info, "three-inputs-before.json");
       expect(images(before)).toHaveLength(3);
       const source = images(before).find(image => image.id === sourceId);
@@ -154,6 +155,11 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       }
       expect(triple.color.id).toBe(dragFamily.color.id); expect(triple.line.id).toBe(dragFamily.line.id);
       const zip = await exportFamily(page, info, "three-color-results.zip");
+      // Download only reads the prepared document. It must not drop the live
+      // color session or swap the selected source for a result layer.
+      const retainedWorkflow = page.locator('[data-studio-auto-color-workflow="true"]');
+      await expect(retainedWorkflow.getByRole("combobox", { name: "선화", exact: true, includeHidden: true })).toHaveValue(sourceId);
+      await expect(retainedWorkflow.getByRole("combobox", { name: "배경 힌트 이미지", exact: true, includeHidden: true })).toHaveValue(backgroundId);
       expect(Object.keys(zip).sort()).toEqual(["images/background.png", "images/color.png", "images/lineart.png", "images/source.png", "manifest.json"]);
       const manifest = record(JSON.parse(new TextDecoder().decode(bytes(zip["manifest.json"]))));
       expect(manifest).toMatchObject({

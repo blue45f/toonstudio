@@ -136,7 +136,7 @@ export async function auditCelControls(page: Page, panel: Locator, info: TestInf
     measured.push({ name: await target.getAttribute("aria-label") ?? await target.textContent() ?? "", width: bounds.width, height: bounds.height });
   }
   expect(await controls.evaluate(element => getComputedStyle(element).wordBreak)).toBe("keep-all");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   const result = await new AxeBuilder({ page }).include('[data-studio-normal-cel-controls="true"]').withRules(["color-contrast"]).analyze();
   expect(result.violations).toEqual([]);
   const contrast: string[] = [];

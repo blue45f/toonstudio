@@ -36,7 +36,9 @@ async function closeVisibleTools(page: Page, mobile: boolean): Promise<void> {
     await expect(panel).toHaveCount(0, { timeout: 10_000 });
   }
   if (mobile) {
-    const sheet = page.getByRole("dialog", { name: "작업 패널", exact: true }).filter({ visible: true });
+    // An offscreen inert sheet stays mounted to retain the active coloring session.
+    const sheet = page.getByRole("dialog", { name: "작업 패널", exact: true })
+      .and(page.locator('[data-studio-sheet-id="props"]:not([inert])')).filter({ visible: true });
     if (await sheet.count()) {
       await activate(sheet.getByRole("button", { name: "설정 닫기", exact: true }), mobile);
       await expect(sheet).toHaveCount(0, { timeout: 10_000 });

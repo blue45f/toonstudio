@@ -1,4 +1,4 @@
-import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import type { StudioAutoColorHintSeed } from "../studio-auto-color-hints";
 import { encodeStudioAutoColorHintImageToPngDataUrl } from "../studio-auto-color-hints-image-source";
@@ -196,8 +196,8 @@ export function useStudioAutoColorWorkflow(input: WorkflowInput) {
     };
   }, [clearReview]);
 
+  useLayoutEffect(() => { latest.current = input; }, [input]);
   const reconcileInput = useEffectEvent((nextInput: WorkflowInput) => {
-    latest.current = nextInput;
     const current = observe(nextInput);
     const previous = observed.current;
     observed.current = current;
@@ -234,7 +234,9 @@ export function useStudioAutoColorWorkflow(input: WorkflowInput) {
     const imageChanged = previous.characterContent !== current.characterContent || previous.backgroundContent !== current.backgroundContent;
     if (basis && stateRef.current.automatic && !current.pending && (completed || imageChanged)) request("automatic");
   });
-  useLayoutEffect(() => reconcileInput(input), [input]);
+  // The parent publishes the current document port in its layout effect. Reconcile
+  // after that commit, not during the child layout pass while the port is empty.
+  useEffect(() => reconcileInput(input), [input]);
 
   const currentObservation = observe(input);
   const unavailableReason = studioAutoColorWorkflowSelectionReason(input.selection, input.port);

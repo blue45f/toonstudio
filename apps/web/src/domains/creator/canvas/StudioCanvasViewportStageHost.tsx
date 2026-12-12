@@ -223,9 +223,9 @@ export function StudioCanvasViewportStageHost({
     },
     [liveTransformDraftScope, liveTransformDraftStore],
   );
-
   const documentLayerProps: StudioCanvasViewportDocumentLayerProps = {
     activeGroupId: viewport.activeGroupId,
+    autoColorScribbleCanvasArmed: viewport.autoColorScribbleCanvasArmed,
     activePage: viewport.activePage,
     activeSurfaceReviewLocked: viewport.activeSurfaceReviewLocked,
     advancedFillArmed: viewport.advancedFillArmed,

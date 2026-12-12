@@ -43,6 +43,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await auditNormalRefinementControls(page, initialPanel, info);
 
         // 최초 실제 모듈 요청이 멈춘 상태에서 UI로 취소한 뒤, 같은 JS 응답을 그대로 도착시킨다.
+        environment.holdNextModule();
         await activateDrawingControl(initialPanel.getByRole("button", { name: "읽은 형태를 노멀맵으로 사용", exact: true }));
         await environment.waitHeld();
         await expect(initialPanel.getByRole("button", { name: "RGB 노멀맵을 만드는 중…", exact: true })).toBeDisabled();

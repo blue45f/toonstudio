@@ -7,6 +7,7 @@ export type StudioCanvasElementSelectionState = Pick<
   | "canvasInteractionBlocked"
   | "commentPinArmed"
   | "advancedFillArmed"
+  | "autoColorScribbleCanvasArmed"
   | "pixelToolArmed"
   | "cropArmed"
   | "panelSplitArmed"
@@ -31,6 +32,7 @@ export function canSelectStudioCanvasElement(state: StudioCanvasElementSelection
     && !state.canvasInteractionBlocked
     && !state.commentPinArmed
     && !state.advancedFillArmed
+    && !state.autoColorScribbleCanvasArmed
     && !state.pixelToolArmed
     && !state.cropArmed
     && !state.panelSplitArmed
