@@ -63,6 +63,7 @@ function panel(projectId = "manuscript", picture: typeof source | null = source,
 
 beforeEach(() => {
   entries.clear();
+  window.localStorage.clear();
   const kv = {
     get: async (key: string) => entries.get(key) ?? null,
     set: async (key: string, value: string) => { entries.set(key, value); },
@@ -154,6 +155,51 @@ describe("한 컷으로 5초 영상 만들기", () => {
     view.rerender(panel());
     await screen.findByText("저장된 영상이 없습니다.");
     expect(revoke).toHaveBeenCalledWith("blob:comic-preview");
+  });
+
+  it("검증한 영상에서만 대표를 바꾸며 별도 클릭으로 원본 파일만 공유하고 다른 계정은 차단한다", async () => {
+    class PreviewURL extends URL {
+      static override createObjectURL() { return "blob:comic-preview"; }
+      static override revokeObjectURL = vi.fn();
+    }
+    vi.stubGlobal("URL", PreviewURL);
+    const share = vi.fn<(data: ShareData) => Promise<void>>().mockRejectedValueOnce(new DOMException("", "AbortError"));
+    const canShare = vi.fn(() => true);
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { share, canShare }));
+    const view = render(panel());
+    await screen.findByText("저장된 영상이 없습니다.");
+    client.poll.mockResolvedValue("completed");
+    fireEvent.click(consent()); fireEvent.click(generate());
+    fireEvent.click(await screen.findByRole("button", { name: "상태 조회" }));
+    fireEvent.click(await screen.findByRole("button", { name: "영상을 보고 내려받기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "이 그림의 대표 영상으로 선택" }));
+    expect(share).not.toHaveBeenCalled();
+    expect(JSON.stringify(window.localStorage)).not.toContain(client.apiKey);
+    view.rerender(panel("other"));
+    await screen.findByText("저장된 영상이 없습니다.");
+    expect(screen.queryByText("대표 영상")).toBeNull();
+    view.rerender(panel());
+    await screen.findByText("대표 영상");
+    fireEvent.click(getButton("영상을 보고 내려받기"));
+    const send = await screen.findByRole("button", { name: "영상 파일 공유" });
+    client.authCurrent = false;
+    fireEvent.click(send);
+    expect(share).not.toHaveBeenCalled();
+    client.authCurrent = true;
+    fireEvent.click(send);
+    await screen.findByText("공유를 취소했어요.");
+    expect(share).toHaveBeenCalledTimes(1);
+    expect(share.mock.calls[0]?.[0]).toEqual({ files: [expect.objectContaining({
+      name: "comic-panel.webm", type: "video/webm", size: 8,
+    })] });
+    fireEvent.click(getButton("대표 영상 해제"));
+    expect(screen.queryByText("대표 영상")).toBeNull();
+    expect(screen.queryByText("영상 파일 공유")).toBeNull();
+    canShare.mockReturnValue(false);
+    fireEvent.click(getButton("이 그림의 대표 영상으로 선택"));
+    expect(screen.queryByText("영상 파일 공유")).toBeNull();
+    expect(screen.getByRole("link", { name: "영상 원본 다운로드" })).toBeTruthy();
+    expect(client.submit).toHaveBeenCalledTimes(1);
   });
 
   it("원본 누락·편집 잠금·계정 변경·연결 해제 시 유료 요청을 보내지 않는다", async () => {
