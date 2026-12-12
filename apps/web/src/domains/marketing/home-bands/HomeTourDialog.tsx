@@ -1,6 +1,7 @@
 import { CirclePlay, Play, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
+import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
 import { PRODUCT_TOUR_ASSET } from "../product-tour-asset.generated";
@@ -36,7 +37,7 @@ export function HomeTourDialog() {
       if (video === player.current && video.paused) setNeedsPlay(true);
     });
   };
-  const captionLanguage = bi("ko", "en");
+  const koreanCaptions = useI18n((state) => normalizeLocaleCode(state.lang) === "ko");
   const title = bi("작업 장면 골라 보기", "Watch a workflow");
   return (
     <>
@@ -97,8 +98,8 @@ export function HomeTourDialog() {
                 }
               }}
             >
-              <track kind="captions" label="한국어" srcLang="ko" src="/brand/toonstudio-product-tour.ko.vtt" default={captionLanguage === "ko"} />
-              <track kind="captions" label="English" srcLang="en" src="/brand/toonstudio-product-tour.en.vtt" default={captionLanguage === "en"} />
+              <track kind="captions" label="한국어" srcLang="ko" src="/brand/toonstudio-product-tour.ko.vtt" default={koreanCaptions} />
+              <track kind="captions" label="English" srcLang="en" src="/brand/toonstudio-product-tour.en.vtt" default={!koreanCaptions} />
             </video>
             {missing ? (
               <p role="alert">{bi("영상을 불러오지 못했어요. 창을 닫으면 편집기 예시를 볼 수 있어요.", "Video unavailable. Close to see the editor examples.")}</p>
