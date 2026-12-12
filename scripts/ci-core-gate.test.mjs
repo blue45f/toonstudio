@@ -133,6 +133,18 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 11
   assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'$/mu);
   assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'$/mu);
   assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'$/mu);
+  const i18nStep = typecheck.match(/^ {6}- name: i18n generated assets match the namespace sources \(no build, dependency-free\)\n((?: {8}[^\n]*\n| {10}[^\n]*\n)+)/mu);
+  assert(i18nStep, "설치 전 i18n 정본 대조 단계가 있어야 합니다.");
+  const i18nCommands = [...i18nStep[1].matchAll(/^ {10}((?:node scripts\/(?:sync-i18n-legacy-assets|generate-i18n-builtins)\.mjs --check)|(?:pnpm run i18n:assets:materialize))$/gmu)].map((match) => match[1]);
+  assert.deepEqual(i18nCommands, [
+    "node scripts/sync-i18n-legacy-assets.mjs --check",
+    "node scripts/generate-i18n-builtins.mjs --check",
+    "pnpm run i18n:assets:materialize",
+    "node scripts/sync-i18n-legacy-assets.mjs --check",
+    "node scripts/generate-i18n-builtins.mjs --check",
+  ]);
+  assert(i18nStep[1].indexOf("sync-i18n-legacy-assets.mjs --check") < i18nStep[1].indexOf("pnpm run i18n:assets:materialize"),
+    "커밋된 평면 팩이 네임스페이스와 다르면 생성 전에 실패해야 합니다.");
 });
 
 test("KAN-34 판정·종료 회귀를 설치 전 필수 Core 작업에 연결한다", () => {

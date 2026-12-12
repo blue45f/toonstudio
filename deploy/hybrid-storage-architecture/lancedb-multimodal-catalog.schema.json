@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "catalogName": "toonstudio_multimodal_lakehouse_catalog",
+  "storageEngine": "lancedb-rust-arrow",
+  "arrowAlignmentBytes": 64,
+  "primaryKey": ["work_id", "branch_id", "cut_id", "commit_seq"],
+  "partitionBy": ["tenant_org_id", "work_id"],
+  "zeroCopyTimeTravelPolicy": {
+    "manifestFormat": "lance-immutable-manifest",
+    "zeroCopyCloneOnBranchFork": true,
+    "snapshotRetentionDays": 90,
+    "microCompactionFragmentThreshold": 16,
+    "targetFragmentSizeBytes": 134217728
+  },
+  "columns": [
+    { "name": "cut_id", "arrowType": "FixedSizeBinary(16)", "nullable": false, "role": "rfc9562-time-ordered-uuid" },
+    { "name": "work_id", "arrowType": "FixedSizeBinary(16)", "nullable": false, "role": "partition-work-key" },
+    { "name": "branch_id", "arrowType": "FixedSizeBinary(16)", "nullable": false, "role": "cow-branch-lineage-key" },
+    { "name": "tenant_org_id", "arrowType": "FixedSizeBinary(16)", "nullable": false, "role": "tenant-isolation-key" },
+    { "name": "outbox_seq", "arrowType": "UInt64", "nullable": false, "role": "postgres-cdc-watermark" },
+    { "name": "commit_seq", "arrowType": "UInt64", "nullable": false, "role": "branch-commit-sequence" },
+    { "name": "episode_number", "arrowType": "UInt32", "nullable": false, "role": "episode-ordinal" },
+    { "name": "cut_order", "arrowType": "UInt32", "nullable": false, "role": "cut-ordinal" },
+    { "name": "tombstone", "arrowType": "Boolean", "nullable": false, "role": "mvcc-soft-delete-flag" },
+    { "name": "raster_4k_tile_uri", "arrowType": "Utf8", "nullable": false, "role": "r2-4k-ktx2-webp-tile-bundle-uri" },
+    { "name": "preview_thumb_webp_bytes", "arrowType": "LargeBinary", "nullable": true, "role": "inline-zero-seek-thumbnail" },
+    { "name": "balloon_ocr_dialogue_ko", "arrowType": "Utf8", "nullable": false, "role": "speech-balloon-ocr-and-script" },
+    { "name": "emotion_tags", "arrowType": "List<Utf8>", "nullable": false, "role": "cut-acting-emotion-tags" },
+    {
+      "name": "tts_prosody_meta",
+      "arrowType": "Struct<speaker_id:Utf8,pitch_hz_mean:Float32,energy_db:Float32,tempo_wpm:Float32>",
+      "nullable": true,
+      "role": "voice-acting-prosody-descriptor"
+    },
+    {
+      "name": "bg3d_camera_pose",
+      "arrowType": "FixedSizeList<Float32, 16>",
+      "nullable": true,
+      "role": "4x4-world-to-camera-matrix"
+    },
+    {
+      "name": "text_bge_m3_vec",
+      "arrowType": "FixedSizeList<Float16, 1024>",
+      "nullable": false,
+      "role": "multilingual-korean-semantic-embedding"
+    },
+    {
+      "name": "visual_siglip_vec",
+      "arrowType": "FixedSizeList<Float16, 1152>",
+      "nullable": false,
+      "role": "panel-composition-and-style-embedding"
+    },
+    {
+      "name": "lighting_sh27_vec",
+      "arrowType": "FixedSizeList<Float32, 27>",
+      "nullable": false,
+      "role": "l2-spherical-harmonics-rgb-lighting"
+    },
+    { "name": "updated_at_unix_ms", "arrowType": "Timestamp(Millisecond, 'UTC')", "nullable": false, "role": "audit-timestamp" }
+  ],
+  "vectorIndices": [
+    {
+      "name": "idx_lance_text_bge_m3_hnsw_sq8",
+      "column": "text_bge_m3_vec",
+      "indexType": "HNSW_SQ8",
+      "metric": "cosine",
+      "params": { "m": 24, "efConstruction": 150, "efSearch": 96 }
+    },
+    {
+      "name": "idx_lance_visual_siglip_ivf_pq",
+      "column": "visual_siglip_vec",
+      "indexType": "IVF_PQ",
+      "metric": "cosine",
+      "params": { "numPartitions": 256, "numSubVectors": 72, "numBits": 8, "nprobes": 24 }
+    },
+    {
+      "name": "idx_lance_lighting_sh27_hnsw_sq8",
+      "column": "lighting_sh27_vec",
+      "indexType": "HNSW_SQ8",
+      "metric": "l2",
+      "params": { "m": 16, "efConstruction": 100, "efSearch": 64 }
+    }
+  ],
+  "fullTextIndices": [
+    {
+      "name": "idx_lance_balloon_ocr_korean_bm25",
+      "columns": ["balloon_ocr_dialogue_ko"],
+      "tokenizer": "korean_eojeol_bigram",
+      "withPosition": true
+    }
+  ]
+}
