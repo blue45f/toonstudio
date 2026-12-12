@@ -34,6 +34,7 @@ import {
   STUDIO_MANNEQUIN_STATE_DOC_MAX_BYTES,
   STUDIO_MANNEQUIN_STATE_DOC_RIG_VERSION,
   STUDIO_MANNEQUIN_STATE_DOC_VERSION,
+  canonicalizeStudioMannequinHands,
   canonicalizeStudioMannequinRigState,
   createStudioMannequinRestPose,
   isStudioMannequinPersistedHandContactTargetId,
@@ -195,6 +196,7 @@ export function importStudioMannequinStateWithDiagnostics(
     };
   }
 
+  const hands = canonicalizeStudioMannequinHands(doc.hands);
   if (doc.kind === undefined && ("pose" in doc || "joints" in doc)) {
     const hasPoseField = typeof doc.pose === "object" && doc.pose !== null;
     const params = clampStudioMannequinBodyParams(doc.params ?? options.fallbackParams);
@@ -211,6 +213,7 @@ export function importStudioMannequinStateWithDiagnostics(
       state: {
         params,
         pose,
+        ...(hands ? { hands } : {}),
         ...(partner ? { partner } : {}),
         ...(rig ? { rig } : {}),
       },
@@ -278,6 +281,7 @@ export function importStudioMannequinStateWithDiagnostics(
     state: {
       params,
       pose,
+      ...(hands ? { hands } : {}),
       ...(partner ? { partner } : {}),
       ...(rig ? { rig } : {}),
     },

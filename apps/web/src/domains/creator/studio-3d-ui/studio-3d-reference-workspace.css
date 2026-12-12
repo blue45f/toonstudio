@@ -126,8 +126,9 @@
 .character-library__search input { width: 100%; min-width: 0; height: 36px; border: 0; border-radius: 3px; background: transparent; color: var(--color-fg); font-size: 12px; }
 .character-library__search input::placeholder { color: var(--color-fg-3); }
 .character-library__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.character-library__scroll [data-studio-scroll-clipped="true"],
-[data-studio-mannequin-aside-scroll="true"] [data-studio-scroll-clipped="true"] { visibility: hidden; pointer-events: none; }
+.character-library__scroll [data-studio-scroll-clipped="true"] { visibility: hidden; pointer-events: none; }
+[data-studio-mannequin-aside-scroll="true"] { scroll-padding-block: 10px; }
+[data-studio-mannequin-aside-scroll="true"] :is(button, input, summary, select) { scroll-margin-block: 4px; }
 .character-library__list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 2px 11px 14px; list-style: none; }
 .character-library__list button { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 76px; padding: 6px; border: 1px solid transparent; border-radius: 9px; background: var(--color-card); text-align: left; transition: border-color 150ms, background-color 150ms; }
 .character-library__list button:hover:not(:disabled) { border-color: var(--color-line-strong); background: var(--color-raised); }

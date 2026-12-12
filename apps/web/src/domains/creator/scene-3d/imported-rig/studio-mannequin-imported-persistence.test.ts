@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, STUDIO_MANNEQUIN_JOINT_IDS } from "../studio-mannequin-model";
-import { createStudioMannequinRestPose, normalizeStudioMannequinPose, parseStudioMannequinState, serializeStudioMannequinState, type StudioMannequinPersistentState } from "../studio-mannequin-poses";
+import { clampStudioMannequinFingerPose, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, STUDIO_MANNEQUIN_JOINT_IDS } from "../studio-mannequin-model";
+import {
+  createStudioMannequinRestPose,
+  encodeStudioMannequinShareHash,
+  normalizeStudioMannequinPose,
+  parseStudioMannequinShareHash,
+  parseStudioMannequinState,
+  serializeStudioMannequinState,
+  STUDIO_MANNEQUIN_STATE_DOC_KIND,
+  type StudioMannequinPersistentState,
+} from "../studio-mannequin-poses";
+import { importStudioMannequinStateWithDiagnostics, parseStudioMannequinShareHashWithDiagnostics } from "../studio-mannequin-semantic-persistence";
 import { parseStudioMannequinImportedActorState } from "./studio-mannequin-imported-state";
 
 function actor() {
@@ -38,6 +48,30 @@ describe("정본 포저 문서의 가져온 모델 v4 계약", () => {
     expect(restored?.partner?.yawRad).toBeCloseTo(state.partner.yawRad, 15);
     expect(serialized).not.toMatch(/storageId|blob:|https?:/u);
     expect(restored?.imported?.lead?.model.rights.status).toBe("unknown");
+  });
+  it("한글 이름의 모델과 두 인형의 손을 파일과 공유 링크에서 함께 복원한다", () => {
+    const model = actor();
+    const previous = { ...base(), imported: { lead: model } };
+    expect(serializeStudioMannequinState(previous)).toBe(
+      JSON.stringify({ kind: STUDIO_MANNEQUIN_STATE_DOC_KIND, version: 4, ...previous }),
+    );
+    const hands = {
+      fingerPose: clampStudioMannequinFingerPose({ left: { thumb: [30, 40, 50] } }),
+      leftSplayDeg: { thumb: 20 }, rightSplayDeg: { index: -5 },
+    };
+    const state = {
+      ...previous, hands,
+      partner: { ...base(), offset: [1, 0, 0] as const, yawRad: 0, hands: { ...hands, leftSplayDeg: { ring: -17 } } },
+      rig: { cameraFovDeg: 40 },
+      imported: { lead: model, partner: model },
+    };
+    const json = serializeStudioMannequinState(state);
+    const hash = encodeStudioMannequinShareHash(state);
+    expect(parseStudioMannequinState(json)).toEqual(state);
+    expect(parseStudioMannequinShareHash(hash)).toEqual(state);
+    for (const entry of [importStudioMannequinStateWithDiagnostics(json), parseStudioMannequinShareHashWithDiagnostics(hash)]) {
+      expect(entry).toMatchObject({ ok: true, sourceFormat: "state-v4", state });
+    }
   });
   it("partner 없는 모델·매핑 안 된 쇄골 pose·24KiB 초과 문서는 거절한다", () => {
     const model = actor(), withoutShoulders = { ...model, joints: { ...model.joints } };

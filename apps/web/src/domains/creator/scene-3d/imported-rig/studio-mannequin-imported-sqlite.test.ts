@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { openStudioLocalDatabase } from "../../studio-local-database";
 import { createStudioMannequinStateSqliteRepository, STUDIO_MANNEQUIN_STATE_SQLITE_KEY, STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE } from "../studio-mannequin-bg3d-preset-sqlite-repository";
-import { STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, STUDIO_MANNEQUIN_JOINT_IDS, type StudioMannequinJointId } from "../studio-mannequin-model";
+import { clampStudioMannequinFingerPose, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, STUDIO_MANNEQUIN_JOINT_IDS, type StudioMannequinJointId } from "../studio-mannequin-model";
 import { createStudioMannequinRestPose, parseStudioMannequinState, serializeStudioMannequinState, type StudioMannequinPersistentState } from "../studio-mannequin-poses";
 import { parseStudioMannequinImportedActorState, type StudioMannequinImportedActorState } from "./studio-mannequin-imported-state";
 
@@ -112,6 +112,41 @@ describe("가져온 사람형 모델 문서의 실제 SQLite 저장 경계", () 
     expect(loaded?.partner).toEqual(expected.partner);
     expect(loaded?.rig).toEqual(expected.rig);
     expectRawState(await rawState(s.database), expected);
+  });
+
+  it("1인·2인·리그·모델에서 양손을 저장소 재개방 후에도 보존하고 잘못된 손이 기존 행을 덮지 않는다", async () => {
+    const { database, repository } = await setup();
+    const { params, pose, partner, rig, imported } = authoredState(true);
+    if (!partner) throw new Error("상대 인형이 없습니다.");
+    const hands = {
+      fingerPose: clampStudioMannequinFingerPose({ left: { thumb: [19, 39, 59] }, right: { middle: [7, 8, 9] } }),
+      leftSplayDeg: { thumb: -8 }, rightSplayDeg: { ring: 11 },
+    };
+    const solo = { params, pose, hands };
+    const duo = {
+      ...solo,
+      partner: {
+        ...partner, handPresetId: "hand-peace",
+        hands: {
+          fingerPose: clampStudioMannequinFingerPose({ right: { index: [14, 29, 5] } }),
+          leftSplayDeg: { ring: -11 }, rightSplayDeg: { index: 24 },
+        },
+      },
+    };
+    for (const state of [solo, duo, { ...duo, rig }, { ...duo, rig, imported }]) {
+      const saved = await repository.save(state);
+      const reopened = createStudioMannequinStateSqliteRepository({ acquireDatabase: async () => database });
+      const restored = await reopened.load();
+      expect(restored).toEqual(saved);
+      expect(restored?.hands).toEqual(hands);
+      expect(restored?.partner?.hands).toEqual("partner" in state ? duo.partner.hands : undefined);
+      expect(await rawState(database)).toBe(serializeStudioMannequinState(state));
+    }
+    const before = await rawState(database);
+    const invalid = { ...hands, rightSplayDeg: { ring: 91 } };
+    expect(() => repository.save({ ...duo, hands: invalid })).toThrow();
+    expect(() => repository.save({ ...duo, partner: { ...duo.partner, hands: invalid } })).toThrow();
+    expect(await rawState(database)).toBe(before);
   });
 
   it("중첩 unknown·private key와 정규화로 값이 달라지는 입력을 동기 거절하고 이전 행을 보존한다", async () => {

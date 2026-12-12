@@ -70,31 +70,23 @@ export function StudioMannequinSceneErrorStage({
     <div
       role="alert"
       data-testid="studio-poser-webgl-error-card"
-      className="grid h-full place-items-center p-5 text-center"
+      className="absolute inset-0 flex flex-col overflow-y-auto overscroll-contain p-2 text-center"
     >
-      <div className="max-w-md rounded-2xl border border-warn/40 bg-card/85 p-5 shadow-lg">
-        <span className="mx-auto grid size-10 place-items-center rounded-xl bg-warn/15 text-warn">
-          <AlertTriangle size={20} aria-hidden />
-        </span>
-        <p className="mt-3 text-sm font-bold text-fg [word-break:keep-all]">
+      <div className="m-auto w-full max-w-md shrink-0 rounded-2xl border border-warn/40 bg-card p-3 shadow-lg">
+        <p className="text-sm font-bold text-fg [word-break:keep-all]">
+          <AlertTriangle className="mr-1.5 inline align-text-bottom text-warn" size={16} aria-hidden />
           {bt(
             "이 브라우저에서는 3D 데생 인형 화면을 열 수 없어요",
             "This browser can't open the 3D Mannequin view",
           )}
         </p>
-        <p className="mt-1.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{message}</p>
-        <p className="mt-1.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-          {bt(
-            "브라우저 설정에서 하드웨어 가속(WebGL 2)을 켜고 다시 확인하거나, 저장된 포즈·2D 원고를 유지한 채 스튜디오로 안전하게 돌아갈 수 있어요.",
-            "Turn on hardware acceleration (WebGL 2) in browser settings and check again, or return safely to 2D Studio with your saved pose and manuscript intact.",
-          )}
-        </p>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <p className="mt-1.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all] [overflow-wrap:anywhere]">{message}</p>
+        <div className="my-2.5 flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             data-testid="studio-poser-retry-webgl"
             onClick={onRetry}
-            className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
+            className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5 whitespace-normal [word-break:keep-all]" })}
           >
             <RefreshCw size={14} aria-hidden />
             {bt("다시 확인", "Check again")}
@@ -103,7 +95,7 @@ export function StudioMannequinSceneErrorStage({
             type="button"
             data-testid="studio-poser-return-studio"
             onClick={onReturnToStudio}
-            className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}
+            className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5 whitespace-normal [word-break:keep-all]" })}
           >
             <ArrowLeft size={14} aria-hidden />
             {presentation === "page"
@@ -111,6 +103,12 @@ export function StudioMannequinSceneErrorStage({
               : bt("2D 원고로 돌아가기", "Back to 2D canvas")}
           </button>
         </div>
+        <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+          {bt(
+            "브라우저 설정에서 하드웨어 가속(WebGL 2)을 켜고 다시 확인하거나, 저장된 포즈·2D 원고를 유지한 채 스튜디오로 안전하게 돌아갈 수 있어요.",
+            "Turn on hardware acceleration (WebGL 2) in browser settings and check again, or return safely to 2D Studio with your saved pose and manuscript intact.",
+          )}
+        </p>
       </div>
     </div>
   );

@@ -218,6 +218,7 @@ export function resolveHandGripQuickPreset(id: HandGripQuickPresetId, side: Stud
       ...(side === "right" || side === "both" ? { rightHand: [wrist[0], -wrist[1], -wrist[2]] as StudioMannequinVec3 } : {}),
     } as Partial<Record<StudioMannequinJointId, StudioMannequinVec3>>,
     fingerPose: studioMannequinFingerPoseFromCurls({ ...(side === "left" || side === "both" ? { left: curl } : {}), ...(side === "right" || side === "both" ? { right: curl } : {}) }),
+    splayDeg: base?.splayDeg ?? {},
     multiHandPresetId: meta.multiHandPresetId,
   };
 }

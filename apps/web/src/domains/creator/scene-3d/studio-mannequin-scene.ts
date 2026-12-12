@@ -2,7 +2,7 @@ import { CAMERA_REFERENCE_HEIGHT_M, resolveStudioMannequinCameraFrame, type Stud
 import { createStudioMannequinPerspectiveController } from "./perspective/studio-mannequin-perspective-controller";
 import type { StudioMannequinPerspectiveSettings } from "./perspective/studio-mannequin-perspective-settings";
 import { captureStudioMannequinSceneImage, captureStudioMannequinScenePixels, type StudioMannequinSceneImageContext } from "./imported-rig/studio-mannequin-scene-image-capture";
-import { createStudioMannequinReferenceBundleCapture, studioMannequinReferenceSignature, type StudioMannequinReferenceBundle, type StudioMannequinReferenceKind } from "./perspective/studio-mannequin-reference-bundle";
+import { createStudioMannequinCaptureViewport, createStudioMannequinReferenceBundleCapture, studioMannequinReferenceSignature, type StudioMannequinReferenceBundle, type StudioMannequinReferenceKind } from "./perspective/studio-mannequin-reference-bundle";
 
 import { createStudioMannequinImportedScene, type StudioMannequinImportedSceneApi } from "./imported-rig/studio-mannequin-imported-scene";
 import { canApplyStudioMannequinImportedPose } from "./imported-rig/studio-mannequin-imported-persistence";
@@ -119,7 +119,7 @@ export interface StudioMannequinSceneHandle {
   getPose(): StudioMannequinPose;
   setJointRotation(jointId: StudioMannequinJointId, rotation: StudioMannequinVec3): void;
   getJointRotation(jointId: StudioMannequinJointId): StudioMannequinVec3;
-  selectJoint(jointId: StudioMannequinJointId | null): void;
+  selectJoint(jointId: StudioMannequinJointId | null, figure?: StudioMannequinFigureId): void;
   setMaterialStyle(style: StudioMannequinMaterialStyle): void;
   getMaterialStyle(): StudioMannequinMaterialStyle;
   setOutlineMode(mode: StudioMannequinOutlineMode): void;
@@ -1182,9 +1182,9 @@ export function createStudioMannequinScene(
       if (!group) return [0, 0, 0];
       return [group.rotation.x, group.rotation.y, group.rotation.z];
     },
-    selectJoint(jointId) {
+    selectJoint(jointId, figure = "lead") {
       if (disposed) return;
-      if (jointId && activeFigureId !== "lead") setActiveFigureInternal("lead", true);
+      if (jointId && activeFigureId !== figure) setActiveFigureInternal(figure, true);
       selectedJointId = jointId;
       applySelectionTint();
       invalidate();
@@ -1224,15 +1224,9 @@ export function createStudioMannequinScene(
       if (disposed) return;
       applyLightingRig(rig);
     },
-    getLightingRig() {
-      return currentLightingRig;
-    },
-    getLightingPlan() {
-      return currentLightingPlan;
-    },
-    getLightingSnapshot() {
-      return readStudioMannequinLightingSnapshot(lightingGroup);
-    },
+    getLightingRig: () => currentLightingRig,
+    getLightingPlan: () => currentLightingPlan,
+    getLightingSnapshot: () => readStudioMannequinLightingSnapshot(lightingGroup),
     setCameraPreset(preset) {
       if (disposed) return;
       frameFigures(cameraPresetDirection(preset));
@@ -1246,18 +1240,18 @@ export function createStudioMannequinScene(
       activeCamera.position.copy(previousCamera.position);
       activeCamera.lookAt(cameraTarget);
       if (projection === "orthographic") updateOrthographicFrustum();
+      const keepFullBody = fullBodyFramed;
       attachControls();
+      fullBodyFramed = keepFullBody;
       invalidate();
     },
-    getProjection() {
-      return projection;
-    },
+    getProjection: () => projection,
     resetCamera() {
       if (disposed) return;
       frameFigures(cameraPresetDirection("home"));
       invalidate();
     },
-    resize(width, height) {
+    ...createStudioMannequinCaptureViewport(captureReferenceBundle, (width, height) => {
       if (disposed) return;
       viewWidth = Math.max(1, Math.floor(width));
       viewHeight = Math.max(1, Math.floor(height));
@@ -1265,13 +1259,14 @@ export function createStudioMannequinScene(
       perspectiveCamera.aspect = viewWidth / viewHeight;
       perspectiveCamera.updateProjectionMatrix();
       updateOrthographicFrustum();
-      if (fullBodyFramed) frameFigures(undefined, true);
+      // 태블릿 세로에서 가로로 전환하면 넓어진 화면에 다시 맞춘다. 손으로 잡은 구도는 유지한다.
+      if (fullBodyFramed) frameFigures();
       invalidate();
-    },
+    }),
     invalidate,
     importedModels,
     captureDataUrl,
-    captureOpenPoseDataUrl, captureReferenceBundle,
+    captureOpenPoseDataUrl,
     setPartner(next) {
       if (disposed) return;
       applyPartner(next);
