@@ -76,6 +76,50 @@ describe("장면 도우미의 구도 저장 미리보기", () => {
     expect(f.fixture.captures).toEqual([]);
   });
 
+  it("작은 뷰의 세로 미리보기는 원본보다 크게 확대하지 않는다", () => {
+    const f = setup("ready");
+    f.source.width = 334;
+    f.source.height = 254;
+    f.save(); f.draw(); f.finish();
+    expect(f.result.current.images).toMatchObject([{ width: 143, height: 254 }]);
+    expect(f.fixture.captures).toEqual([]);
+  });
+
+  it("배역을 바꾼 뒤 늦게 그린 화면은 별도 인코딩 시간 안에 한 번만 게시한다", () => {
+    vi.useFakeTimers();
+    const f = setup("ready");
+    f.source.width = 334;
+    f.source.height = 255;
+    f.save();
+    act(() => { vi.advanceTimersByTime(2_800); });
+    f.draw();
+    act(() => { vi.advanceTimersByTime(6_000); });
+    f.draw();
+    f.finish();
+    expect(f.encode).toHaveBeenCalledOnce();
+    expect(f.result.current.images).toMatchObject([{ width: 143, height: 255 }]);
+    expect(f.result.current.copyFrame).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(["대기", "인코딩"])("%s 도중 탭을 닫으면 지연된 그림을 올리지 않는다", phase => {
+    vi.useFakeTimers();
+    const f = setup();
+    f.save();
+    const previous = f.result.current.copyFrame;
+    if (phase === "인코딩") f.draw();
+    const visibility = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(f.result.current.copyFrame).toBeUndefined();
+    f.save();
+    expect(f.result.current.copyFrame).toBeUndefined();
+    visibility.mockReturnValue(false);
+    act(() => { previous?.(f.source, f.fixture.readCamera()); });
+    f.finish();
+    expect(f.urls.create).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("다른 화자를 보고 있으면 구도 사진으로 남기지 않는다", () => {
     const f = setup("stale");
     f.save(); f.draw();
@@ -87,7 +131,7 @@ describe("장면 도우미의 구도 저장 미리보기", () => {
     vi.useFakeTimers();
     const f = setup();
     f.save(); f.draw();
-    act(() => { vi.advanceTimersByTime(3500); });
+    act(() => { vi.advanceTimersByTime(9_000); });
     f.draw();
     f.finish();
     expect(f.encode).toHaveBeenCalledOnce();
@@ -122,7 +166,7 @@ describe("장면 도우미의 구도 저장 미리보기", () => {
     vi.useFakeTimers();
     const f = setup();
     f.save();
-    act(() => { vi.advanceTimersByTime(2100); });
+    act(() => { vi.advanceTimersByTime(8_100); });
     expect(f.result.current.copyFrame).toBeUndefined();
     f.drawImage.mockImplementationOnce(() => { throw new DOMException("SecurityError"); });
     f.save(); f.draw();

@@ -18,6 +18,10 @@ interface PendingFrame {
   readonly cancel: () => void;
 }
 
+// 캐릭터가 여러 명인 모바일 장면은 WebGL이 첫 프레임을 전달하기까지 수 초가 걸릴 수 있다.
+const FRAME_WAIT_MS = 8_000;
+const ENCODE_WAIT_MS = 12_000;
+
 // 저장 당시의 장면을 식별하는 용도다. 이후 인물·조명 변경에는 유지하고 같은 ID의 구도 교체에는 폐기한다.
 export function stageFramingPreviewKey(shot: StudioBg3dShot) {
   return JSON.stringify([shot.id, shot.camera, shot.dialogue ? shot.output?.exportAspectRatio : null]);
@@ -37,25 +41,35 @@ export function useStudioStageFramingPreviews(input: Input) {
   }, [cache, input.document.shots]);
   useLayoutEffect(() => {
     if (!pending) return;
-    // 숨겨진 탭이나 그릴 수 없는 뷰에 요청을 계속 남기지 않는다.
+    // 장면을 떠나면 즉시 폐기하고, 보이는 동안에는 복사와 인코딩에 각각 기한을 둔다.
+    const stop = () => {
+      pending.cancel();
+      setPending(previous => previous === pending ? null : previous);
+    };
+    const onVisibility = () => { if (document.hidden) stop(); };
     const timer = setTimeout(() => {
-      if (!ready || !pending.hasFrame()) setPending(previous => previous === pending ? null : previous);
-    }, ready ? 2000 : 0);
-    return () => { clearTimeout(timer); pending.cancel(); };
+      if (!ready || !pending.hasFrame()) stop();
+    }, ready && !document.hidden ? FRAME_WAIT_MS : 0);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      clearTimeout(timer);
+      pending.cancel();
+    };
   }, [pending, ready, session, input.sessionKey]);
 
   const request = (id: string) => {
     const viewport = input.viewportRef.current, { camera, adapter } = input.captureRef.current;
     const { document: scene, revision } = input.sceneRef.current;
     const shot = scene.shots?.find(item => item.id === id);
-    if (!enabled || !session || !viewport || !camera || adapter?.backend !== "three-webgl" || !shot?.camera) return;
+    if (!enabled || document.hidden || !session || !viewport || !camera || adapter?.backend !== "three-webgl" || !shot?.camera) return;
     // 불러온 대화 컷은 실제 시점이 반영됐을 때만 촬영한다. 전환 전의 다른 화자를 남기지 않는다.
     if (shot.dialogue && !sameStudioBg3dNavigationView({ ...scene.camera, ...shot.camera }, scene.camera)) return;
     const key = stageFramingPreviewKey(shot);
     const token = cache.begin();
     let active = true, copied = false;
     let encodeTimer: ReturnType<typeof setTimeout> | undefined;
-    const current = () => active && input.sessionRef.current === session && input.isSessionCurrent(session)
+    const current = () => active && !document.hidden && input.sessionRef.current === session && input.isSessionCurrent(session)
       && input.sceneRef.current.revision === revision && !input.captureInFlightRef.current
       && input.captureRef.current.camera === camera && input.captureRef.current.adapter === adapter
       && input.viewportRef.current === viewport && sameStudioBg3dNavigationView(viewport.readView(), scene.camera);
@@ -86,7 +100,7 @@ export function useStudioStageFramingPreviews(input: Input) {
           if (crop.fit === "exact") context.drawImage(source, 0, 0, width, height);
           else context.drawImage(source, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
           // 큰 캔버스의 GPU 읽기가 오래 걸려도 이미 받은 프레임을 대기 만료로 버리지 않는다.
-          encodeTimer = setTimeout(finish, 12_000);
+          encodeTimer = setTimeout(finish, ENCODE_WAIT_MS);
           canvas.toBlob(blob => {
             if (!active) return;
             try {
