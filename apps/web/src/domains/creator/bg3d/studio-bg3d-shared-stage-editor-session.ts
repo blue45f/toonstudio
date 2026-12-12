@@ -31,7 +31,17 @@ export interface StudioBg3dSharedStageEditorSessionInput {
   readonly stageResolution?: StudioShared3dStageResolution;
 }
 
+/** 편집기 실행 취소에만 쓰는 배치 차이. 원고·VRM 문서와 선택 상태는 담지 않는다. */
+export interface StudioBg3dSharedPlacementChange {
+  readonly owner: object;
+  readonly elementId: string;
+  readonly runtimeKey: string;
+  readonly before: StudioShared3dCharacterStageTransform;
+  readonly after: StudioShared3dCharacterStageTransform;
+}
+
 export interface StudioBg3dSharedStageEditorState {
+  readonly placementOwner: object;
   readonly sessionIdentity: string;
   /** Exact background source tokens prevent an unlinked draft from crossing editor targets. */
   readonly initialDataUrl?: string;
@@ -127,6 +137,7 @@ export function createStudioBg3dSharedStageEditorState(
     initialDataUrl: input.initialDataUrl,
     initialScene: input.initialScene,
     operation: input.operation,
+    placementOwner: Object.freeze({ scope: input.scopeKey }),
     placements: authoritativePlacements(characters),
     statuses: Object.freeze({}),
     groundings: Object.freeze({}),

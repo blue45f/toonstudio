@@ -13,7 +13,8 @@ import { captureStudio3dPlatesFromAdapter } from "./studio-bg3d-grade-plates-pro
 import { assignUniqueNamesToDuplicatedBatch, nameNewStudioBg3dPrimitive } from "./studio-bg3d-instance-naming";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
 import { resolveLinkedCloneRootId } from "./studio-bg3d-linked-clones";
-import { commitStudioBg3dHistoryTransition, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory } from "./studio-bg3d-history-command-adapter";
+import type { StudioBg3dSharedPlacementChange } from "./studio-bg3d-shared-stage-editor-session";
+import { commitStudioBg3dHistoryTransition, readStudioBg3dSharedPlacementStep, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory } from "./studio-bg3d-history-command-adapter";
 import {
   allocateStudioBg3dTemplateInstanceNodeIds,
   collectStudioBg3dTemplateInstances,
@@ -180,9 +181,47 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     setCanRedo?.(receipt.canRedo);
   }
   h.commitImmediateHistoryTransition = commitImmediateHistoryTransition;
+  const historyReady = () => isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0])
+    && !isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current);
+  const placementHistoryBlocked = () => isCapturing || isBatchRenderingShots || h.captureInFlightRef?.current
+    || h.immersiveSceneActive || placementActive || physicsInteractionLocked;
+  h.recordSharedPlacementHistory = (change: StudioBg3dSharedPlacementChange): boolean => {
+    if (!historyReady() || placementHistoryBlocked()) return false;
+    h.finishCameraLensGesture?.();
+    h.finishLtDocumentGesture?.();
+    // 직전 자유 회전은 배치의 실행 취소 단계로 만들지 않는다. 대기 중인 물체 편집은 어댑터가 먼저 기록한다.
+    const live = physicsRuntimeSourceRef.current;
+    const anchor = historyRef.current[historyIndexRef.current];
+    const before = createStudioBg3dHistorySnapshot({
+      ...live, document: studioBg3dHistoryDocumentAtView(live.document, anchor?.document.camera ?? live.document.camera),
+    });
+    const receipt = commitStudioBg3dHistoryTransition(commandHistoryRefs, {
+      before, after: { ...before, sharedPlacement: change }, commandId: "bg3d.shared-placement", label: "연결 인물 배치", source: "canvas",
+    });
+    setCanUndo(receipt.canUndo);
+    setCanRedo(receipt.canRedo);
+    return receipt.commandCommit.status === "applied";
+  };
   const applyCommandHistoryStep = (direction: "undo" | "redo"): void => {
-    if (!isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0])) return;
-    if (isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)) return;
+    if (!historyReady()) return;
+    let placement = readStudioBg3dSharedPlacementStep(commandHistoryRefs, direction);
+    if (placement && (h.ltGradeDocumentGestureRef?.current || h.cameraLensGestureBeforeViewRef?.current)) {
+      if (placementHistoryBlocked()) return;
+      h.finishCameraLensGesture?.();
+      h.finishLtDocumentGesture?.();
+      placement = readStudioBg3dSharedPlacementStep(commandHistoryRefs, direction);
+    }
+    if (placement) {
+      if (placementHistoryBlocked() || isTransforming || !h.restoreSharedCharacterPlacement) return;
+      // 세션·잠금·배치 해시가 일치할 때만 커서를 옮긴다. 조명 이력과 배경 카메라는 그대로 둔다.
+      const reason = h.restoreSharedCharacterPlacement(placement, direction);
+      if (reason) { setError(reason); return; }
+      stepStudioBg3dCommandHistory(commandHistoryRefs, direction);
+      setCanUndo(historyCommandTimelineRef.current?.canUndo ?? false);
+      setCanRedo(historyCommandTimelineRef.current?.canRedo ?? false);
+      setError(null);
+      return;
+    }
     const grade = ensureStudio3dGradeHistory(gradeHistoryRef.current, sceneBaseDocument);
     const unified = stepUnifiedStudio3dHistory(commandHistoryRefs, grade, direction);
     gradeHistoryRef.current = unified.grade;
