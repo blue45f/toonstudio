@@ -687,6 +687,27 @@ describe("useCharacterShaperBinding", () => {
     expect(Object.keys(fake.state.avatarForgeState.semanticFaceMorphs ?? {})).toContain("eyeSize");
   });
 
+  it("한 손을 확대했을 때만 반대 손 선택에 따라 시점을 옮긴다", () => {
+    const { host } = createFakeHost();
+    const setActiveCameraId = vi.fn();
+    Object.assign(host, { activeCameraId: "inspectLeftHand", setActiveCameraId });
+    const { result } = renderHook(() => useCharacterShaperBinding(host));
+    act(() => result.current.setHandSide("right"));
+    expect(setActiveCameraId).toHaveBeenCalledWith("inspectRightHand");
+    Object.assign(host, { activeCameraId: "inspectRightHand" });
+    act(() => result.current.setHandSide("both"));
+    act(() => result.current.setHandSide("right"));
+    expect(setActiveCameraId).toHaveBeenCalledTimes(1);
+    act(() => result.current.setHandSide("left"));
+    expect(setActiveCameraId).toHaveBeenLastCalledWith("inspectLeftHand");
+    Object.assign(host, { activeCameraId: "inspectLeftHand", viewportCameraInteractionLocked: true });
+    act(() => result.current.setHandSide("right"));
+    Object.assign(host, { activeCameraId: "fullBody", viewportCameraInteractionLocked: false });
+    act(() => result.current.setHandSide("left"));
+    expect(setActiveCameraId).toHaveBeenCalledTimes(2);
+    expect(result.current.history.canUndo).toBe(false);
+  });
+
   it.each(["left", "right"] as const)("starts a new model baseline without the previous %s hand or iris, including reset history", (side) => {
     const first = createFakeHost();
     const second = createFakeHost({ activeModelId: "second-model", fingerEdits: { authored: true } });

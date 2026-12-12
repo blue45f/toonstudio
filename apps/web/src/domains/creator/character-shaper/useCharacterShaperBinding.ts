@@ -858,6 +858,14 @@ export function useCharacterShaperBinding(
   const setHandSide = useCallback((side: CharacterHandSide) => {
     if (!HAND_SIDES.includes(side) || previewRef.current !== null) return;
     updateSession((current) => ({ ...current, handSide: side }));
+    // 손을 확대해 둔 경우에만 편집할 손을 따라간다. 전신이나 양손을 비교하던 구도는 유지한다.
+    const host = hostRef.current;
+    if (side === "both" || host.status !== "ready" || host.viewportCameraInteractionLocked
+      || host.isCapturing || host.isSharingPose || host.isThumbnailCapturing) return;
+    const opposite = side === "left" ? "inspectRightHand" : "inspectLeftHand";
+    if (host.activeCameraId === opposite) {
+      host.setActiveCameraId(side === "left" ? "inspectLeftHand" : "inspectRightHand");
+    }
   }, [updateSession]);
 
   const undo = useCallback(() => {
