@@ -199,8 +199,12 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
   const railRef = useRef<HTMLDivElement>(null);
   const navigationContext = context ?? workspaceNavigationContext(pathname, search);
   const currentJourney = resolveShellJourneySummary(pathname);
-  const shortcutActive = workspaceShortcutActiveId(pathname);
-  const [shortcutsExpanded, setShortcutsExpanded] = useState(true);
+  // 바로가기가 실제 보이는 레일에서만 주 메뉴의 현재 위치를 대신한다.
+  const showShortcuts = useMediaQuery("(min-width: 1280px)");
+  const shortcutId = showShortcuts && activeId === undefined ? workspaceShortcutActiveId(pathname) : null;
+  const [collapsedAt, setCollapsedAt] = useState<string | null>(null);
+  const detailsOpen = collapsedAt === null || (shortcutId !== null && collapsedAt !== pathname);
+  const shortcutActive = detailsOpen ? shortcutId : null;
   const autoSelected = activeId ?? workspaceNavigationActiveId(pathname);
   // 바로가기가 현재 위치를 더 구체적으로 가리키면, 주 메뉴의 넓은 표시는 물려
   // 사이드바 안에서 현재 위치가 두 곳에 켜지지 않게 한다(명시 activeId가 오면 그 판정을 우선).
@@ -210,7 +214,6 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
   const selected = suppressedPrimary !== undefined && autoSelected === suppressedPrimary
     ? null
     : autoSelected;
-  const detailsOpen = shortcutsExpanded || shortcutActive !== null;
   const mobileTabs = useMediaQuery("(max-width: 767px)");
   const betaNotice = useSiteBetaNoticeRequest();
   useSiteTabInputModality();
@@ -296,12 +299,12 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
           );
         })}
       </nav>
-      <details className="workspace-shortcut-group" open={detailsOpen}>
+      <details className="workspace-shortcut-group" open={detailsOpen} hidden={!showShortcuts}>
         <summary
+          aria-expanded={detailsOpen}
           onClick={(event) => {
-            if (shortcutActive !== null) return;
             event.preventDefault();
-            setShortcutsExpanded((prev) => !prev);
+            setCollapsedAt(detailsOpen ? pathname : null);
           }}
         >
           <Palette size={16} strokeWidth={1.6} aria-hidden="true" />
@@ -313,7 +316,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
             const Icon = item.icon;
             const shortcutRole = resolveShellJourneySummary(item.href);
             const href = item.id === "shortcut-team"
-              ? teamHref ?? item.href
+              ? teamHref ?? workspaceNavigationHref(item.href, navigationContext)
               : item.href;
             return (
               <Link

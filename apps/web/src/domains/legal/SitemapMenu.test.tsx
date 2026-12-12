@@ -56,7 +56,14 @@ describe("모바일 목적별 메뉴", () => {
 
     const inlineSearch = screen.getByTestId("sitemap-inline-search");
     fireEvent.change(inlineSearch, { target: { value: "ㅁㅍㅅ" } });
-    expect(within(screen.getByTestId("sitemap-zero-click-directory")).getByRole("link", { name: /브러시 만들기/ })).toBeTruthy();
+    const directory = within(screen.getByTestId("sitemap-zero-click-directory"));
+    expect(directory.getByRole("link", { name: "웹툰 만들기" }).getAttribute("href")).toBe("/studio/comic");
+    expect(directory.queryByRole("link", { name: "브러시 만들기" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "목적별 메뉴" })).toBeNull();
+    fireEvent.change(inlineSearch, { target: { value: "ㅂㄹㅅ" } });
+    expect(directory.getByRole("link", { name: "브러시 만들기" }).getAttribute("href")).toBe("/studio/assets/brushes/new");
+    fireEvent.keyDown(inlineSearch, { key: "Escape", isComposing: true });
+    expect(inlineSearch).toHaveProperty("value", "ㅂㄹㅅ");
     fireEvent.keyDown(inlineSearch, { key: "Escape" });
     expect((inlineSearch as HTMLInputElement).value).toBe("");
   });
@@ -101,9 +108,26 @@ describe("모바일 목적별 메뉴", () => {
     expect(screen.getByRole("status").textContent).toBe(target);
   });
 
-  it("메뉴 검색은 기존 통합 검색을 연다", () => {
+  it("주소의 검색어·목적에 따라 결과를 갱신하고 초기화하면 각 도착지를 한 번만 보여 준다", () => {
+    renderMenu("/sitemap?q=말풍선&group=publish");
+    const directory = within(screen.getByTestId("sitemap-zero-click-directory"));
+    expect(directory.queryByRole("link", { name: "웹툰 만들기" })).toBeNull();
+    const filter = screen.getByRole("combobox", { name: "목적으로 거르기" });
+    expect(filter).toHaveProperty("value", "publish");
+    fireEvent.change(filter, { target: { value: "create" } });
+    expect(directory.getByRole("link", { name: "웹툰 만들기" }).getAttribute("href")).toBe("/studio/comic");
+    fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
+    expect(filter).toHaveProperty("value", "all");
+    expect(screen.getByRole("searchbox")).toHaveProperty("value", "");
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(hrefs).toContain("/studio/story-tools");
+    expect(hrefs).not.toContain("/studio/export");
+    expect(hrefs).toHaveLength(new Set(hrefs).size);
+  });
+
+  it("작품·명령 검색은 기존 통합 검색을 연다", () => {
     renderMenu();
-    fireEvent.click(screen.getByRole("button", { name: "메뉴 이름으로 검색" }));
+    fireEvent.click(screen.getByRole("button", { name: "작품·명령 검색" }));
     expect(useUi.getState().commandPaletteOpen).toBe(true);
   });
 

@@ -58,6 +58,15 @@ describe("Workspace의 공통 전체 메뉴", () => {
     expect(nav.hasAttribute("data-workspace-mobile-tabs")).toBe(false);
   });
 
+  it("태블릿에서 숨은 제작 바로가기가 현재 위치를 가져가지 않는다", () => {
+    widen();
+    const { container } = render(<MemoryRouter initialEntries={["/studio/assets"]}><WorkspaceNavigation /></MemoryRouter>);
+    const current = container.querySelectorAll('[aria-current="page"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]?.getAttribute("href")).toBe("/studio");
+    expect(screen.queryByRole("navigation", { name: "제작 바로가기" })).toBeNull();
+  });
+
   it("폰의 기본 내비 소비자는 공개 셸과 같은 네 칸(홈·만들기·내 작업·더보기)을 그린다", () => {
     render(<MemoryRouter><WorkspaceNavigation /></MemoryRouter>);
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
@@ -107,6 +116,24 @@ describe("Workspace의 공통 전체 메뉴", () => {
     await waitFor(() => expect(document.activeElement).toBe(trigger));
     expect(screen.getByTestId("workspace-action").closest("[inert]")).toBeNull();
     expect(document.body.style.overflow).toBe("");
+  });
+
+  it("전체 메뉴에서 검색 단축키는 현재 검색창으로 가고 한글 조합 중에는 닫히지 않는다", async () => {
+    view();
+    fireEvent.click(await menuTrigger());
+    const dialog = await screen.findByRole("dialog");
+    const close = within(dialog).getByRole("button", { name: /닫기/u });
+    const input = within(dialog).getByRole("searchbox");
+    await waitFor(() => expect(document.activeElement).toBe(close));
+    for (const key of [{ key: "k", metaKey: true }, { key: "k", ctrlKey: true }, { key: "F1" }, { key: "/" }]) {
+      close.focus();
+      expect(fireEvent.keyDown(close, key)).toBe(false);
+      expect(document.activeElement).toBe(input);
+    }
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    expect(screen.getByRole("dialog")).toBe(dialog);
+    fireEvent.keyDown(input, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("음악을 열 때 drawer 배경 차단을 먼저 해제하고 명시 열기를 한 번 보낸다", async () => {

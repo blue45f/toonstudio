@@ -215,7 +215,7 @@ export function SiteHeader({
               aria-describedby={`${menuId}-brand-description`}
               className="site-header__brand group"
             >
-              <span className="site-header__brand-mark"><ToonStudioMark className="size-7 rounded-md" /></span>
+              <span className="site-header__brand-mark"><ToonStudioMark className="size-7" /></span>
               <span id={`${menuId}-brand`} className="site-header__brand-copy">
                 <span className="site-header__brand-wordmark truncate font-display text-[1.05rem] font-semibold tracking-[-0.02em] text-fg transition-colors duration-150 group-hover:text-accent sm:text-lg"><ToonStudioWordmark /></span>{" "}
                 <span className="site-header__tagline">{brandTagline}</span>
@@ -236,7 +236,7 @@ export function SiteHeader({
             >
               <span
                 data-site-brand-beta="true"
-                className="site-header__beta inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 font-display text-xs font-bold leading-none tracking-[0.08em] uppercase"
+                className="site-header__beta"
               >
                 BETA
               </span>
@@ -255,6 +255,7 @@ export function SiteHeader({
             <button
               type="button"
               onClick={openSearch}
+              aria-keyshortcuts="Control+K Meta+K"
               aria-label={`${bi("검색", t("nav.search"))} ⌘K · ${t("nav.searchOpen")}`}
               className="site-header__search group flex size-11 shrink-0 items-center justify-center rounded-[var(--site-control-radius)] border border-line bg-card/85 text-fg-3 outline-none transition-[border-color,background-color,color,transform] duration-150 hover:border-line-strong hover:bg-card hover:text-fg enabled:active:scale-[0.98] focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none sm:justify-between sm:px-3"
             >
@@ -292,7 +293,7 @@ export function SiteHeader({
               onClick={(event) => { if (menuOpen) closeMenu(); else openMenu(event.currentTarget); }}
               aria-haspopup="dialog" data-site-mobile-menu-trigger="true" data-site-menu-entry="available"
               aria-expanded={menuOpen}
-              aria-controls={menuId}
+              aria-controls={menuOpen ? menuId : undefined}
               className="flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-[var(--site-control-radius)] border border-line bg-card/85 px-3 text-sm font-semibold text-fg-2 outline-none transition-[border-color,background-color,color,transform] hover:border-accent/45 hover:bg-raised hover:text-fg focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none sm:h-11 sm:min-h-11 sm:min-w-11"
             >
               {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}

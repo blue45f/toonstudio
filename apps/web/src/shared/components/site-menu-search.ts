@@ -3,14 +3,13 @@ import {
   Cpu,
   LifeBuoy,
   Network,
-  Plug,
   Search,
-  Smartphone,
   Users,
-  Watch,
 } from "lucide-react";
 
+import { choseongOf, isChoseongQuery } from "@/shared/lib/hangul";
 import { resolveNavigationOrder, type SiteNavigationItem } from "./site-navigation";
+import { SITE_TOOL_DESTINATIONS, siteTaskNames } from "./site-tool-catalog";
 import { CORE_SURFACE_QUICK_LINKS } from "./workspace/page-role-journey-map";
 
 const canonicalDestinations = resolveNavigationOrder();
@@ -31,12 +30,6 @@ const featured = (
   id, href, icon, label: { ko, en }, description: { ko: descKo, en: descEn },
   kind: "reference", tier: "directory", audience: "public", groupId,
 });
-
-const FEATURED_MENU_DESTINATIONS: readonly ExtraSiteMenuItem[] = [
-  featured("menu-integrations", "/integrations", Plug, "외부 도구 연결", "Connect other tools", "AI 도우미(MCP)·명령줄(CLI)·내 PC의 AI(Ollama)와 원고 주고받기", "Work with AI assistants (MCP), the command line (CLI) and on-device AI (Ollama)"),
-  featured("menu-devices", "/devices", Smartphone, "보조 기기 연결", "Companion devices", "태블릿·QR 팔레트·페달·MIDI 다이얼·전자잉크 화면을 작업 도구로", "Use tablets, QR palettes, pedals, MIDI dials and e-ink screens as tools", "create"),
-  featured("menu-watch", "/watch", Watch, "스마트워치 연결", "Smartwatch", "워치 크라운으로 브러시·확대 조절, 손목에서 실행 취소", "Adjust brush and zoom with the crown, undo from your wrist", "create"),
-];
 
 /**
  * 기술 비교·인프라 문서는 일반 메뉴 묶음에 늘어놓지 않는다. '제작 기술'(/about/technology) 한 줄에서
@@ -71,33 +64,73 @@ const CORE_EXTRA_DESTINATIONS: readonly ExtraSiteMenuItem[] =
     groupId: item.href === "/studio/support" ? "personal" : "grow",
   }));
 
-/** 기존 보조 바로가기와 연동·기기 페이지를 전체 메뉴와 검색에 노출한다(기술 비교 문서는 검색에만). */
+/** 자주 찾는 원고 도구만 펼침 목록에 싣고 나머지는 검색과 전체 목록에서 연다. */
+const menuToolHrefs = new Set([
+  "/studio/story-tools", "/studio/import", "/studio/assets/brushes/new",
+  "/integrations", "/devices", "/watch",
+]);
+
 export const EXTRA_SITE_MENU_DESTINATIONS: readonly ExtraSiteMenuItem[] = [
   ...CORE_EXTRA_DESTINATIONS,
-  ...FEATURED_MENU_DESTINATIONS.filter(
-    (item) => !canonicalHrefs.has(item.href) && !CORE_EXTRA_DESTINATIONS.some((core) => core.href === item.href),
-  ),
+  ...SITE_TOOL_DESTINATIONS.filter((item) => menuToolHrefs.has(item.href) && !canonicalHrefs.has(item.href)),
 ];
 
-const searchDestinations = [...canonicalDestinations, ...EXTRA_SITE_MENU_DESTINATIONS, ...SEARCH_ONLY_SITE_MENU_DESTINATIONS];
+export function supplementalMenuDestinations(groupId: string, includeReferences = false): readonly SiteNavigationItem[] {
+  return [
+    ...CORE_EXTRA_DESTINATIONS,
+    ...SITE_TOOL_DESTINATIONS,
+    ...(includeReferences ? SEARCH_ONLY_SITE_MENU_DESTINATIONS : []),
+  ].filter((item) => item.groupId === groupId && !canonicalHrefs.has(item.href));
+}
+
+/** 새 항목을 추가할 때 정본 링크가 우선한다. 보관함 등 검색 매개변수는 실제 별개 보기다. */
+const byHref = new Map<string, SiteNavigationItem>();
+for (const item of [...canonicalDestinations, ...CORE_EXTRA_DESTINATIONS, ...SITE_TOOL_DESTINATIONS, ...SEARCH_ONLY_SITE_MENU_DESTINATIONS]) {
+  if (!byHref.has(item.href)) byHref.set(item.href, item);
+}
 const referenceHrefs = new Set(SEARCH_ONLY_SITE_MENU_DESTINATIONS.map((item) => item.href));
+const keywordsByHref = new Map(SITE_TOOL_DESTINATIONS.map((item) => [item.href, item.keywords] as const));
 const normalizeSearch = (value: string) => value.normalize("NFKC").trim().toLowerCase().replace(/\s+/gu, " ");
 
-/** Keep all matches, but put an exact destination and everyday task names ahead of incidental text. */
+// 입력마다 모든 항목을 다시 분해하지 않는다. 초성은 NFKC로 호환 자모가 바뀌기 전에 얻는다.
+const searchIndex = Array.from(byHref.values(), (item) => {
+  const labels = [item.label.ko, item.label.en].map(normalizeSearch);
+  const aliases = [...siteTaskNames(item.href), ...(keywordsByHref.get(item.href) ?? [])].map(normalizeSearch);
+  const text = [...labels, ...aliases, item.description.ko, item.description.en, item.href].map(normalizeSearch).join(" ");
+  const initials = (value: string) => choseongOf(value).replace(/\s+/gu, "");
+  const words = (value: string) => new Set(value.split(/[^a-z0-9]+/u));
+  return {
+    item, labels, aliases, href: normalizeSearch(item.href), text,
+    compact: text.replace(/\s+/gu, ""), initials: initials(text),
+    labelInitials: labels.map(initials), aliasInitials: aliases.map(initials),
+    words: words(text), labelWords: words(labels.join(" ")),
+  };
+});
+
+// AI·IP 등은 Daily·Clip 중간의 두 글자를 찾지 않는다.
+const SHORT_CODES = new Set(["ai", "ip", "api", "mcp", "psd", "pdf", "3d", "2d", "sdk", "png"]);
+
+/** 주소와 작업명이 우선이다. 참고 문서는 경로를 직접 찾은 경우를 제외하고 제작 작업 뒤에 둔다. */
 export function searchSiteMenu(query: string): readonly SiteNavigationItem[] {
   const normalized = normalizeSearch(query);
   if (!normalized) return [];
   const terms = normalized.split(" ");
-  return searchDestinations.flatMap((item) => {
-    const labels = [item.label.ko, item.label.en].map(normalizeSearch);
-    const href = normalizeSearch(item.href);
-    const text = [...labels, item.description.ko, item.description.en, href].map(normalizeSearch).join(" ");
-    if (!terms.every((term) => text.includes(term))) return [];
-    const labelMatch = labels.some((label) => terms.every((term) => label.includes(term)));
+  const initials = isChoseongQuery(query) ? query.replace(/\s+/gu, "") : "";
+  const compact = normalized.replace(/\s+/gu, "");
+  const codes = terms.filter((term) => SHORT_CODES.has(term));
+  return searchIndex.flatMap((entry) => {
+    const { item, labels, aliases, href, text } = entry;
+    if (!codes.every((code) => entry.words.has(code))) return [];
+    if (initials ? !entry.initials.includes(initials)
+      : !terms.every((term) => text.includes(term)) && !entry.compact.includes(compact)) return [];
+    const labelMatch = initials ? entry.labelInitials.some((label) => label.includes(initials))
+      : codes.every((code) => entry.labelWords.has(code)) && labels.some((label) => terms.every((term) => label.includes(term)));
+    const taskMatch = initials ? entry.aliasInitials.includes(initials) : aliases.includes(normalized);
     const priority = href === normalized ? 0
       : labels.includes(normalized) ? 1
-      : labelMatch ? (referenceHrefs.has(item.href) ? 3 : 2)
-      : referenceHrefs.has(item.href) ? 5 : 4;
+      : referenceHrefs.has(item.href) ? 5
+      : labelMatch ? 2
+      : taskMatch ? 3 : 4;
     return [{ item, priority }];
   }).sort((a, b) => a.priority - b.priority).map(({ item }) => item);
 }

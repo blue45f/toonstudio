@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -10,6 +10,11 @@ import { resolveNavigationGroupsFor } from "./site-navigation";
 import { EXTRA_SITE_MENU_DESTINATIONS, searchSiteMenu } from "./site-menu-search";
 
 afterEach(() => { cleanup(); useI18n.getState().setLang("ko"); });
+
+function CurrentPath() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="current-path">{pathname}{search}</output>;
+}
 
 describe("목적별 메뉴 검색", () => {
   it("한영 이름·설명·주소를 같은 정본에서 검색하고 공백과 대소문자를 정규화한다", () => {
@@ -27,6 +32,61 @@ describe("목적별 메뉴 검색", () => {
     expect(broad.indexOf("/studio/bg3d")).toBeLessThan(broad.indexOf("/about/technology/3d-benchmarks"));
     expect(broad.indexOf("/studio/bg3d")).toBeGreaterThanOrEqual(0);
     expect(broad).toContain("/about/technology/3d-benchmarks");
+    const ai = searchSiteMenu("AI").map(({ href }) => href);
+    expect(ai).toContain("/studio/ai-lab");
+    expect(ai).not.toContain("/now");
+  });
+
+  it.each([
+    ["콘티 쓰기", "/studio/story-tools"], ["말풍선", "/studio/comic"],
+    ["ㅁ ㅍ ㅅ", "/studio/comic"], ["ㅂㄹㅅ", "/studio/assets/brushes/new"],
+    ["원고 가져오기", "/studio/import"], ["speech bubble", "/studio/comic"],
+    ["내보내기", "/studio/publish"], ["Ｅｘｐｏｒｔ", "/studio/publish"],
+    ["/studio?view=archived", "/studio?view=archived"],
+  ])("%s 검색은 작업을 수행할 수 있는 %s로 곧바로 이어진다", (query, destination) => {
+    const hrefs = searchSiteMenu(query).map((item) => item.href);
+    expect(hrefs[0]).toBe(destination);
+    expect(hrefs).not.toContain("/studio/export");
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+
+  it("작업명 버튼에서 검색창으로 이동하고 조합 중 입력을 확정 동작으로 처리하지 않는다", () => {
+    render(<MemoryRouter>
+      <SiteMenuDestinations locale="ko" currentGroupId={null} isActive={() => false} menuId="keyboard">
+        <a href="/settings">환경 설정</a>
+      </SiteMenuDestinations>
+      <CurrentPath />
+    </MemoryRouter>);
+    const input = screen.getByRole("searchbox");
+    expect(screen.getByRole("link", { name: "환경 설정" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "콘티 쓰기" }));
+    expect(input).toHaveProperty("value", "콘티 쓰기");
+    expect(document.activeElement).toBe(input);
+    expect(screen.queryByRole("link", { name: "환경 설정" })).toBeNull();
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    const first = screen.getAllByRole("link")[0]!;
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", repeat: true });
+    fireEvent.compositionStart(input);
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.compositionEnd(input);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByTestId("current-path").textContent).toBe("/");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByTestId("current-path").textContent).toBe("/studio/story-tools");
+  });
+
+  it("같은 주소의 보관함과 휴지통 중 실제로 보고 있는 한 곳만 현재로 읽는다", () => {
+    const { container } = render(<MemoryRouter initialEntries={["/studio?view=trash"]}>
+      <SiteMenuDestinations locale="ko" currentGroupId="create" isActive={(href) => href === "/studio"} menuId="views" />
+    </MemoryRouter>);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "/studio?view" } });
+    const current = container.querySelectorAll('a[aria-current="page"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]?.getAttribute("href")).toBe("/studio?view=trash");
   });
 
   it("결과가 많으면 처음 다섯 개를 보여주고 나머지는 초점을 유지하는 버튼으로 펼친다", () => {

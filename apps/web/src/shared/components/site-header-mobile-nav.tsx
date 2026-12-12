@@ -14,7 +14,7 @@ import {
   siteNavigationText,
 } from "./site-navigation";
 import { SiteMenuDestinations } from "./SiteMenuDestinations";
-import { ToonStudioMark } from "./toonstudio-mark";
+import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { SiteMenuUtilities } from "./SiteMenuUtilities";
 import { useSiteMenuAudioHandoff } from "./use-site-menu-audio-handoff";
 import { siteMobilePurposeHref, type SiteMobilePurposeHref } from "./site-mobile-purpose";
@@ -25,7 +25,6 @@ import {
   useSiteTabInputModality,
 } from "./site-header-mobile-tabs";
 import { requestSiteBetaNotice } from "./site-header-beta-notice-store";
-import { ToonStudioWordmark } from "./toonstudio-brand";
 import { resolvePageRoleJourney } from "./workspace/page-role-journey-map";
 
 import Link from "@/shared/navigation/router-link";
@@ -150,6 +149,7 @@ export function MobileHeaderNavigation({
   const locale = siteNavigationLocale(language);
   const t = useT();
   const overlayRef = useRef<HTMLDivElement>(null);
+  const ime = usePaletteImeGuard(menuOpen);
   /** 마지막으로 누른 곳. 판을 연 단추와 방향(아래 탭 / 머리)을 정한다. */
   const lastPressRef = useRef<{ readonly fromBottom: boolean; readonly opener: HTMLElement | null }>({ fromBottom: false, opener: null });
   const openerRef = useRef<HTMLElement | null>(null);
@@ -170,15 +170,14 @@ export function MobileHeaderNavigation({
    * even if the CSS media query hiding it were lost. Tabs keep the canonical
    * destinations from the navigation model (no legacy /new or /more aliases). */
   const showBottomTabs = isMobileViewport && !hideBottomTabs;
-  const menuDescription = bi("만들고, 찾고, 이어 가는 곳", "Create, explore, and keep going");
 
   useEffect(() => {
     const committed = previousLocationKey.current !== locationKey;
     previousLocationKey.current = locationKey;
     // RouterLink와 이동 취소 가드가 먼저 처리되도록, 실제 이동이 반영된 뒤에만 닫는다.
     // 동일 경로 이동도 새 key를 만들지만, 취소·수정키·새 탭은 현재 메뉴를 유지한다.
-    if (committed && menuOpen) closeMenu();
-  }, [locationKey, menuOpen, closeMenu]);
+    if (committed && menuOpen) (closeForUtility ?? closeMenu)();
+  }, [locationKey, menuOpen, closeForUtility, closeMenu]);
 
   useEffect(() => {
     const remember = (event: Event) => {
@@ -202,6 +201,7 @@ export function MobileHeaderNavigation({
     wasOpenRef.current = menuOpen;
     const overlay = overlayRef.current;
     if (menuOpen && !wasOpen && overlay) {
+      setClosing(false);
       openerRef.current = lastPressRef.current.opener;
       overlay.dataset.menuOrigin = lastPressRef.current.fromBottom ? "bottom" : "top";
       overlay.dataset.menuMotion = siteTabInputIsKeyboard() || prefersReducedMotion() ? "instant" : "animated";
@@ -234,6 +234,22 @@ export function MobileHeaderNavigation({
     const focusId = window.requestAnimationFrame(focusFirst);
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (ime.shouldIgnoreKeyDown(event) || event.defaultPrevented) return;
+      // 검색창 두 개가 서로 초점을 빼앗지 않게 열린 메뉴의 검색을 먼저 사용한다.
+      const commandSearch = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey
+        && event.key.toLowerCase() === "k";
+      const plainSearch = !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
+        && (event.key === "F1" || (event.key === "/" && !(event.target instanceof HTMLInputElement)));
+      if (commandSearch || plainSearch) {
+        const input = dialog.querySelector<HTMLInputElement>('input[type="search"]');
+        if (input) {
+          event.preventDefault();
+          event.stopPropagation();
+          input.focus();
+          input.select();
+          return;
+        }
+      }
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
@@ -278,7 +294,7 @@ export function MobileHeaderNavigation({
       ownerDocument.documentElement.style.overflow = previousRootOverflow;
       restoreBackground();
     };
-  }, [closeMenu, menuOpen, panelRef]);
+  }, [closeMenu, ime, menuOpen, panelRef]);
 
   return (
     <>
@@ -309,92 +325,69 @@ export function MobileHeaderNavigation({
             data-site-menu-panel="true"
             data-journey-stage={currentRole.stageNumber}
             data-accent-tone={currentRole.accentTone}
-            className="absolute inset-x-0 top-0 z-[110] max-h-[100dvh] overflow-y-auto overscroll-contain border-b border-line-strong bg-canvas shadow-[var(--elevation-2)]"
+            className="absolute inset-x-0 top-0 z-[110] max-h-[100dvh] overflow-y-auto overscroll-contain"
           >
-            <div className="sticky top-0 z-10 border-b border-line bg-canvas">
-              <div className="mx-auto flex min-h-[4.5rem] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
-                <div className="flex min-w-0 items-center gap-3">
-                  <ToonStudioMark className="size-10 rounded-[0.85rem]" />
-                  <div className="min-w-0">
-                    <span className="block truncate font-display text-sm font-semibold text-fg"><ToonStudioWordmark /></span>
-                    <span className="mt-0.5 block truncate text-xs text-fg-3 [word-break:keep-all]">
-                      {menuDescription}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  data-autofocus
-                  onClick={closeMenu}
-                  aria-label={`${t("nav.allMenu")} ${t("common.close")}`}
-                  className="grid size-11 shrink-0 place-items-center rounded-[0.9rem] border border-line bg-card text-fg-2 shadow-sm outline-none transition-[border-color,background-color,color,transform] hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none"
-                >
-                  <X size={18} aria-hidden="true" />
-                </button>
-              </div>
+            <div className="site-menu-masthead">
+              <strong>{t("nav.allMenu")}</strong>
+              <button
+                type="button"
+                data-autofocus
+                onClick={closeMenu}
+                aria-label={`${t("nav.allMenu")} ${t("common.close")}`}
+              >
+                <X size={22} aria-hidden="true" />
+              </button>
             </div>
 
             <nav aria-label={bi("전체 서비스 메뉴", "All service navigation")} className="site-menu-navigation">
               <SiteMenuDestinations locale={locale} currentGroupId={currentGroupId}
                 currentPathname={pathname} isActive={isActive} menuId={menuId}
-                reservedDestinationHrefs={["/sitemap/all", ...SITE_UTILITY_NAVIGATION.map((item) => item.href)]} />
+                reservedDestinationHrefs={["/sitemap/all", ...SITE_UTILITY_NAVIGATION.map((item) => item.href)]}>
+                <Link href="/sitemap/all" aria-current={isActive("/sitemap/all", true) ? "page" : undefined} className="site-menu-directory">
+                  <LayoutGrid size={18} aria-hidden="true" />
+                  <span>{bi("전체 기능", "All tools")}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
 
-              <Link href="/sitemap/all" aria-current={isActive("/sitemap/all", true) ? "page" : undefined} className="site-menu-directory">
-                <LayoutGrid size={18} aria-hidden="true" />
-                <span>{bi("전체 기능", "All tools")}</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-
-              <SiteMenuUtilities onOpenMusic={openMusic} settingsActive={isActive("/settings")} />
-              <div className="site-menu-utility-links mt-4 grid gap-2 border-t border-line pt-4">
-                {/* 베타 안내는 사라지면 안 되는 정보다. BETA 칩이 없는 작업공간 머리에서도 여기서 다시 연다. */}
-                <button
-                  type="button"
-                  data-site-menu-beta-notice="true"
-                  onClick={() => {
-                    const opener = openerRef.current;
-                    (closeForUtility ?? closeMenu)();
-                    requestSiteBetaNotice(opener, { instant: siteTabInputIsKeyboard() });
-                  }}
-                  className="group flex min-h-12 items-center gap-3 rounded-xl border border-line bg-card/70 px-3 py-2.5 text-left text-sm font-semibold text-fg-2 outline-none transition-colors [word-break:keep-all] hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-                >
-                  <Info size={17} aria-hidden="true" className="text-fg-3 group-hover:text-fg-2" />
-                  <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{bi("베타 안내", "Beta notice")}</span>
-                </button>
-                {SITE_UTILITY_NAVIGATION.filter((item) => item.id !== "settings").map((item) => {
-                  const active = isActive(item.href, item.exact);
-                  const Icon = item.icon;
-                  const label = siteNavigationText(item.label, locale);
-                  const itemRole = resolvePageRoleJourney(item.href);
-                  return (
-                    <Link
-                      key={item.id}
-                      href={item.href}
-                      aria-label={label}
-                      aria-current={active ? "page" : undefined}
-                      data-journey-stage={itemRole.stageNumber}
-                      data-accent-tone={itemRole.accentTone}
-                      className={cx(
-                        "group flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none transition-colors [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none",
-                        active
-                          ? "border-accent bg-raised text-fg"
-                          : "border-line bg-card/70 text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg"
-                      )}
-                    >
-                      <Icon
-                        size={17}
-                        className={
-                          active
-                            ? "text-accent"
-                            : "text-fg-3 group-hover:text-fg-2"
-                        }
-                      />
-                      <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{label}</span>
-                      <span aria-hidden="true" className="ml-auto text-xs text-fg-3">↗</span>
-                    </Link>
-                  );
-                })}
-              </div>
+                <SiteMenuUtilities onOpenMusic={openMusic} settingsActive={isActive("/settings")} />
+                <div className="site-menu-utility-links">
+                  {/* 베타 안내는 사라지면 안 되는 정보다. BETA 칩이 없는 작업공간 머리에서도 여기서 다시 연다. */}
+                  <button
+                    type="button"
+                    data-site-menu-beta-notice="true"
+                    onClick={() => {
+                      const opener = openerRef.current;
+                      (closeForUtility ?? closeMenu)();
+                      requestSiteBetaNotice(opener, { instant: siteTabInputIsKeyboard() });
+                    }}
+                    className="site-menu-link"
+                  >
+                    <Info size={17} aria-hidden="true" />
+                    <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{bi("베타 안내", "Beta notice")}</span>
+                  </button>
+                  {SITE_UTILITY_NAVIGATION.filter((item) => item.id !== "settings").map((item) => {
+                    const active = isActive(item.href, item.exact);
+                    const Icon = item.icon;
+                    const label = siteNavigationText(item.label, locale);
+                    const itemRole = resolvePageRoleJourney(item.href);
+                    return (
+                      <Link
+                        key={item.id}
+                        href={item.href}
+                        aria-label={label}
+                        aria-current={active ? "page" : undefined}
+                        data-journey-stage={itemRole.stageNumber}
+                        data-accent-tone={itemRole.accentTone}
+                        className="site-menu-link"
+                      >
+                        <Icon size={17} aria-hidden="true" />
+                        <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{label}</span>
+                        <span aria-hidden="true" className="ml-auto text-xs text-fg-3">↗</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </SiteMenuDestinations>
             </nav>
           </div>
         </div>
@@ -436,7 +429,7 @@ export function MobileHeaderNavigation({
                 key={item.id} type="button" className={className} aria-label={label}
                 data-mobile-tab={item.id} data-accent-tone={tabRole.accentTone}
                 aria-current={active ? "true" : undefined}
-                aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls={menuId}
+                aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls={menuOpen ? menuId : undefined}
                 onClick={(event) => onOpenMenu(event.currentTarget)}
               >{content}</button> : <Link
                 key={item.id} href={item.href} className={className} aria-label={label}

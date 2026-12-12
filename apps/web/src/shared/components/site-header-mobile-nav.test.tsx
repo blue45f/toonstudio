@@ -237,6 +237,8 @@ describe("모바일 전체 메뉴", () => {
     fireEvent.click(currentRouteLink!);
     expect(closeMenu).toHaveBeenCalledOnce();
 
+    expect(dialog.querySelector('a[href="/notifications"]')).toBeNull();
+    fireEvent.change(within(dialog).getByRole("searchbox"), { target: { value: "" } });
     const notificationsLink = dialog.querySelector<HTMLAnchorElement>('a[href="/notifications"]');
     const labelSpan = notificationsLink?.querySelector("span");
     expect(labelSpan?.className).toContain("min-w-0");
