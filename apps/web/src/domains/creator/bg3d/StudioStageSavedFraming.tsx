@@ -5,15 +5,36 @@ import { useId, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
-import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS as MAX_SHOTS } from "./studio-bg3d-scene-document";
+import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS as MAX_SHOTS, type StudioBg3dShot } from "./studio-bg3d-scene-document";
+import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 type Props = {
-  readonly h: Pick<StudioBg3dSceneAssistantHost, "savedShots" | "captureCurrentFraming" | "updateCameraLens" | "immersiveSceneActive">;
+  readonly h: Pick<StudioBg3dSceneAssistantHost, "savedShots" | "captureCurrentFraming" | "updateCameraLens"
+    | "immersiveSceneActive" | "framingPreviews" | "shotThumbnails">;
   readonly busy: boolean;
   readonly onApplied: () => void;
 };
+
+/** 왼쪽은 위에서 본 촬영 방향, 오른쪽은 피사체에 대한 카메라의 높이다. */
+function CameraDiagram({ camera }: { readonly camera: StudioBg3dShot["camera"] }) {
+  if (!camera?.position || !camera.target) return <Camera size={20} aria-hidden />;
+  const [x, y, z] = camera.position, [tx, ty, tz] = camera.target;
+  const azimuth = Math.atan2(tx - x, z - tz) * 180 / Math.PI;
+  const elevation = Math.atan2(y - ty, Math.hypot(tx - x, tz - z));
+  const cx = 71 - 23 * Math.cos(elevation), cy = 20 - 15 * Math.sin(elevation);
+  return (
+    <svg viewBox="0 0 80 40" aria-hidden="true" className="h-full w-full max-w-24 text-accent" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <circle cx="20" cy="20" r="16" opacity=".5" />
+      <path d="M20 4v4M4 20h4M32 20h4M20 32v4M43 20h34" opacity=".6" />
+      <path transform={`rotate(${azimuth} 20 20)`} d="M20 9l6 17-6-3-6 3z" fill="currentColor" />
+      <path d={`M${cx} ${cy}L71 20`} />
+      <circle cx={cx} cy={cy} r="3.5" fill="currentColor" />
+      <circle cx="71" cy="20" r="2" />
+    </svg>
+  );
+}
 
 /** 정밀 편집의 컷 목록에 카메라만 저장한다. 구도를 다시 쓸 때는 진행 중인 작화와 조명을 유지한다. */
 export function StudioStageSavedFraming({ h, busy, onApplied }: Props) {
@@ -61,8 +82,13 @@ export function StudioStageSavedFraming({ h, busy, onApplied }: Props) {
           <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             {bt("인물과 조명은 그대로 두고 카메라만 불러와요.", "Recall just the camera. Keep the current cast and lighting.")}
           </p>
-          <div className="grid max-h-40 min-w-0 grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain p-0.5">
-            {shots.map(({ id, name, camera }, index) => {
+          <div className="grid max-h-48 min-w-0 grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain p-0.5">
+            {shots.map((shot, index) => {
+              const { id, name, camera } = shot;
+              const manual = h.shotThumbnails?.images.find(image => image.shotId === id);
+              const key = stageFramingPreviewKey(shot);
+              const local = h.framingPreviews?.images.find(image => image.shotId === key);
+              const image = manual && !manual.stale ? manual : local;
               const label = name || bt("컷 " + (index + 1), "Shot " + (index + 1));
               const angle = camera?.projection === "orthographic" ? bt("평행", "Ortho")
                 : typeof camera?.fovDegrees === "number" ? Math.round(camera.fovDegrees) + "°" : "";
@@ -70,9 +96,14 @@ export function StudioStageSavedFraming({ h, busy, onApplied }: Props) {
               return (
                 <button key={id} type="button" title={label} aria-label={bt(label + " 구도 불러오기", "Recall framing for " + label)}
                   disabled={locked || !available} onClick={() => recall(id)}
-                  className={cn("grid min-h-14 min-w-0 content-center justify-items-center gap-0.5 rounded-lg border border-line bg-card px-1 py-1.5 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-60", STUDIO_FOCUS_RING)}>
-                  <span className="flex items-center gap-1 text-fg-2"><Camera size={14} aria-hidden />{available ? angle : bt("없음", "None")}</span>
+                  className={cn("grid min-h-14 min-w-0 grid-cols-1 content-center justify-items-center gap-0.5 rounded-lg border border-line bg-card p-1 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-60", STUDIO_FOCUS_RING)}>
+                  <span className="grid h-11 w-full min-w-0 place-items-center overflow-hidden rounded bg-raised text-fg-2">
+                    {image ? <img key={image.url} src={image.url} alt="" className="h-11 w-full min-w-0 object-contain"
+                      onError={() => (image === manual ? h.shotThumbnails : h.framingPreviews)?.remove(image.shotId, image.url)} />
+                      : <CameraDiagram camera={camera} />}
+                  </span>
                   <span className="max-w-full truncate">{label}</span>
+                  <span className="max-w-full truncate font-normal tabular-nums text-fg-2">{available ? angle : bt("없음", "None")}</span>
                 </button>
               );
             })}

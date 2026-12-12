@@ -15,6 +15,7 @@ import type { RootState } from "@react-three/fiber";
 import type { ReactNode, RefObject } from "react";
 
 import type { StudioBg3dViewRenderer } from "./studio-bg3d-view-track-render";
+import type { StudioStageFrameCopy } from "./useStudioStageFramingPreviews";
 
 /**
  * `@react-three/drei` 10.7.9 의 `View`(web/View.js, MIT License, Copyright (c) 2020 react-spring) 중 캔버스 안에서
@@ -30,6 +31,7 @@ import type { StudioBg3dViewRenderer } from "./studio-bg3d-view-track-render";
  */
 interface StudioBg3dCanvasViewProps {
   readonly track: RefObject<HTMLElement | null>;
+  readonly copyFrame?: StudioStageFrameCopy | undefined;
   readonly visible?: boolean;
   readonly index?: number;
   readonly children?: ReactNode;
@@ -44,13 +46,14 @@ interface TrackBox {
 
 interface ContainerProps {
   readonly visible: boolean;
+  readonly copyFrame?: StudioStageFrameCopy | undefined;
   readonly scene: Scene;
   readonly index: number;
   readonly track: RefObject<HTMLElement | null>;
   readonly children?: ReactNode;
 }
 
-function Container({ visible, scene, index, track, children }: ContainerProps) {
+function Container({ visible, scene, index, track, children, copyFrame }: ContainerProps) {
   const rootState = useThree();
   const rect = useRef<DOMRect | null>(null);
 
@@ -63,6 +66,8 @@ function Container({ visible, scene, index, track, children }: ContainerProps) {
     if (placement.isOffscreen) return;
     // 자식이 있으면 포털 장면(state.scene)을, 없으면 기본 장면을 그린다.
     drawStudioBg3dView(renderer, state.camera, children ? state.scene : scene, placement);
+    // WebGL이 버퍼를 비우기 전에 해당 뷰가 실제로 그려진 프레임을 복사한다.
+    copyFrame?.(state.gl.domElement, state.camera);
   }, index);
 
   const clearOwnView = useEffectEvent(() => {
@@ -77,6 +82,9 @@ function Container({ visible, scene, index, track, children }: ContainerProps) {
     if (visible) requestFrame();
     else clearOwnView();
   }, [visible]);
+  useLayoutEffect(() => {
+    if (visible && copyFrame) requestFrame();
+  }, [visible, copyFrame]);
 
   const connectEvents = useEffectEvent((connected: HTMLElement | undefined) => {
     const previous = rootState.get().events.connected;
@@ -104,6 +112,7 @@ function Container({ visible, scene, index, track, children }: ContainerProps) {
 
 export function StudioBg3dCanvasView({
   track,
+  copyFrame,
   visible = true,
   index = 1,
   children,
@@ -149,7 +158,7 @@ export function StudioBg3dCanvasView({
   return (
     <group>
       {ready && createPortal(
-        <Container visible={visible} scene={scene} track={track} index={index}>
+        <Container visible={visible} scene={scene} track={track} index={index} copyFrame={copyFrame}>
           {children}
         </Container>,
         virtualScene,

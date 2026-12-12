@@ -272,6 +272,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   ) : null}
                   <View
                     key="studio-bg3d-main-view"
+                    copyFrame={h.framingPreviews?.copyFrame}
                     track={mainViewTrackRef as unknown as React.RefObject<HTMLElement>}
                     visible={!immersiveSceneActive}
                   >

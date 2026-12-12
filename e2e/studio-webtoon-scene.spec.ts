@@ -306,6 +306,21 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
               await activate(frames.getByRole("button", { name: "현재 구도 저장" }));
               const recall = frames.getByRole("button", { name: /구도 불러오기/u });
               await expect(recall).toHaveCount(1);
+              const preview = recall.locator('img[src^="blob:"]');
+              await expect(preview).toBeVisible({ timeout: 15_000 });
+              const size = await preview.evaluate(async (image: HTMLImageElement) => {
+                await image.decode();
+                const sample = new OffscreenCanvas(24, 16).getContext("2d");
+                if (!sample) throw new Error("구도 미리보기를 읽을 수 없어요.");
+                sample.drawImage(image, 0, 0, 24, 16);
+                return {
+                  edge: Math.max(image.naturalWidth, image.naturalHeight),
+                  colors: new Set(new Uint32Array(sample.getImageData(0, 0, 24, 16).data.buffer)).size,
+                };
+              });
+              expect(size.edge).toBeLessThanOrEqual(256);
+              expect(size.colors).toBeGreaterThan(32);
+              await info.attach("framing-preview", { body: JSON.stringify(size), contentType: "application/json" });
               const guide = assistant.getByRole("button", { name: "3분할 격자", exact: true });
               await activate(guide);
               await expect(assistant.getByTestId("bg3d-composition-overlay")).toHaveAttribute("data-guide-mode", "ruleOfThirds");

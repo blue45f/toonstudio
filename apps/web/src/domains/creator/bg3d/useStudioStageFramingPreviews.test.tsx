@@ -1,0 +1,87 @@
+// @vitest-environment jsdom
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { captureStudioBg3dShot } from "./studio-bg3d-scene-document";
+import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
+import { useStudioStageFramingPreviews } from "./useStudioStageFramingPreviews";
+
+const originalContext = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "getContext");
+afterEach(() => {
+  cleanup();
+  if (originalContext) Object.defineProperty(HTMLCanvasElement.prototype, "getContext", originalContext);
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+function setup() {
+  const fixture = createShotThumbnailFixture();
+  const saved = captureStudioBg3dShot(fixture.original.document, { id: "saved", name: "인사" }, "camera");
+  if (!saved) throw new Error("테스트 구도를 저장하지 못했어요.");
+  const scene = { ...fixture.original, document: saved };
+  const urls = { create: vi.fn(() => "blob:framing"), revoke: vi.fn() };
+  class MockUrl extends URL { static override createObjectURL = urls.create; static override revokeObjectURL = urls.revoke; }
+  vi.stubGlobal("URL", MockUrl);
+  const source = document.createElement("canvas"), drawImage = vi.fn();
+  source.width = 900;
+  source.height = 1600;
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { configurable: true, value: () => ({ drawImage }) });
+  const encode = vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(() => undefined);
+  const input = {
+    open: true, sessionKey: "scene", busy: false, quadView: false, immersive: false, document: saved, revision: scene.revision,
+    sceneRef: { current: scene }, viewportRef: { current: fixture.ports.readViewport() }, captureRef: { current: fixture.ports.readCapture() },
+    sessionRef: { current: { epoch: 1 } }, captureInFlightRef: { current: false }, isSessionCurrent: () => true,
+  };
+  const hook = renderHook(useStudioStageFramingPreviews, { initialProps: input });
+  const save = () => act(() => hook.result.current.request("saved"));
+  const draw = () => act(() => hook.result.current.copyFrame?.(source, fixture.readCamera()));
+  const finish = () => act(() => encode.mock.calls[0]?.[0](new Blob(["frame"], { type: "image/png" })));
+  return { ...hook, fixture, input, scene, urls, source, drawImage, encode, save, draw, finish };
+}
+
+describe("장면 도우미의 구도 저장 미리보기", () => {
+  it("저장 뒤 한 프레임만 비율에 맞게 복사하고 장면·카메라·촬영 상태를 유지한다", () => {
+    const f = setup(), view = f.fixture.readView();
+    f.draw();
+    expect(f.drawImage).not.toHaveBeenCalled();
+    f.save(); f.draw(); f.draw();
+    expect(f.drawImage).toHaveBeenCalledExactlyOnceWith(f.source, 0, 0, 144, 256);
+    expect(f.encode).toHaveBeenCalledOnce();
+    f.finish();
+    expect(f.result.current.images).toMatchObject([{ width: 144, height: 256, url: "blob:framing" }]);
+    expect(f.input.sceneRef.current).toBe(f.scene);
+    expect(f.fixture.readView()).toEqual(view);
+    expect(f.fixture.captures).toEqual([]);
+    expect(f.fixture.presentation).toEqual([]);
+    f.rerender({ ...f.input, revision: 2 });
+    expect(f.urls.revoke).not.toHaveBeenCalled();
+    f.rerender({ ...f.input, document: { ...f.input.document, shots: [] } });
+    expect(f.urls.revoke).toHaveBeenCalledExactlyOnceWith("blob:framing");
+    expect(f.result.current.images).toEqual([]);
+  });
+
+  it.each(["렌즈", "세션", "삭제", "닫기"] as const)("인코딩 중 %s 변경 시 늦은 이미지가 남지 않는다", change => {
+    const f = setup();
+    f.save(); f.draw();
+    expect(f.encode).toHaveBeenCalledOnce();
+    if (change === "렌즈") f.fixture.readCamera().position.x += 1;
+    if (change === "세션") f.rerender({ ...f.input, sessionRef: { current: { epoch: 2 } } });
+    if (change === "삭제") f.input.sceneRef.current = { ...f.scene, revision: 2, document: { ...f.scene.document, shots: [] } };
+    if (change === "닫기") f.unmount();
+    f.finish();
+    expect(f.urls.create).not.toHaveBeenCalled();
+  });
+
+  it("보이지 않는 주 뷰와 복사가 차단된 캔버스에서는 요청만 정리한다", () => {
+    vi.useFakeTimers();
+    const f = setup();
+    f.save();
+    act(() => { vi.advanceTimersByTime(2100); });
+    expect(f.result.current.copyFrame).toBeUndefined();
+    f.drawImage.mockImplementationOnce(() => { throw new DOMException("SecurityError"); });
+    f.save(); f.draw();
+    expect(f.result.current.copyFrame).toBeUndefined();
+    expect(f.urls.create).not.toHaveBeenCalled();
+    expect(f.input.sceneRef.current).toBe(f.scene);
+  });
+});

@@ -1,0 +1,96 @@
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import type { Camera } from "three";
+import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
+import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
+import { STUDIO_BG3D_SHOT_THUMBNAIL_SIZE, StudioBg3dShotThumbnailCache } from "./studio-bg3d-shot-thumbnail-cache";
+import type { StudioBg3dShotThumbnailsInput } from "./useStudioBg3dShotThumbnails";
+
+export type StudioStageFrameCopy = (source: HTMLCanvasElement, renderedCamera: Camera) => void;
+
+type Input = Pick<StudioBg3dShotThumbnailsInput, "open" | "sessionKey" | "sessionRef" | "isSessionCurrent" | "busy"
+  | "immersive" | "quadView" | "sceneRef" | "document" | "revision" | "viewportRef" | "captureRef" | "captureInFlightRef">;
+
+interface PendingFrame {
+  readonly copy: StudioStageFrameCopy;
+  readonly revision: number;
+  readonly cancel: () => void;
+}
+
+// 저장 당시의 장면을 식별하는 용도다. 이후 인물·조명 변경에는 유지하고 같은 ID의 구도 교체에는 폐기한다.
+export function stageFramingPreviewKey(shot: StudioBg3dShot) {
+  return JSON.stringify([shot.id, shot.camera]);
+}
+
+/** 주 뷰가 그린 버퍼 한 장만 복사한다. 정밀 편집의 수동 재촬영과 캐시 소유권을 공유하지 않는다. */
+export function useStudioStageFramingPreviews(input: Input) {
+  const [cache] = useState(() => new StudioBg3dShotThumbnailCache());
+  const images = useSyncExternalStore(cache.subscribe, cache.getSnapshot, cache.getSnapshot);
+  const [pending, setPending] = useState<PendingFrame | null>(null);
+  const session = input.sessionRef.current;
+  const enabled = input.open && !input.busy && !input.immersive && !input.quadView;
+  const ready = enabled && pending?.revision === input.revision;
+  useLayoutEffect(() => () => cache.clear(), [cache, input.open, input.sessionKey, session]);
+  useLayoutEffect(() => {
+    if (cache.getSnapshot().length) cache.reconcile(0, new Set(input.document.shots?.map(stageFramingPreviewKey)));
+  }, [cache, input.document.shots]);
+  useLayoutEffect(() => {
+    if (!pending) return;
+    // 숨겨진 탭이나 그릴 수 없는 뷰에 요청을 계속 남기지 않는다.
+    const timer = setTimeout(() => setPending(null), ready ? 2000 : 0);
+    return () => { clearTimeout(timer); pending.cancel(); };
+  }, [pending, ready, session, input.sessionKey]);
+
+  const request = (id: string) => {
+    const viewport = input.viewportRef.current, { camera, adapter } = input.captureRef.current;
+    const { document: scene, revision } = input.sceneRef.current;
+    const shot = scene.shots?.find(item => item.id === id);
+    if (!enabled || !session || !viewport || !camera || adapter?.backend !== "three-webgl" || !shot?.camera) return;
+    const key = stageFramingPreviewKey(shot);
+    const token = cache.begin();
+    let active = true, copied = false;
+    const current = () => active && input.sessionRef.current === session && input.isSessionCurrent(session)
+      && input.sceneRef.current.revision === revision && !input.captureInFlightRef.current
+      && input.captureRef.current.camera === camera && input.captureRef.current.adapter === adapter
+      && input.viewportRef.current === viewport && sameStudioBg3dNavigationView(viewport.readView(), scene.camera);
+    const frame: PendingFrame = {
+      revision,
+      cancel() { active = false; cache.discard(token); },
+      copy(source, renderedCamera) {
+        if (!active || copied) return;
+        copied = true;
+        const finish = () => setPending(previous => previous === frame ? null : previous);
+        let canvas: HTMLCanvasElement | undefined;
+        try {
+          if (camera !== renderedCamera || !current() || !source.width || !source.height) return finish();
+          const scale = Math.min(1, STUDIO_BG3D_SHOT_THUMBNAIL_SIZE / Math.max(source.width, source.height));
+          canvas = document.createElement("canvas");
+          const width = Math.max(1, Math.round(source.width * scale));
+          const height = Math.max(1, Math.round(source.height * scale));
+          canvas.width = width;
+          canvas.height = height;
+          const context = canvas.getContext("2d");
+          if (!context) return finish();
+          context.drawImage(source, 0, 0, width, height);
+          canvas.toBlob(blob => {
+            if (!active) return;
+            try {
+              if (!blob || !current()) return;
+              cache.stage(token, { shotId: key, width, height, blob });
+              cache.commit(token, 0);
+            } catch {
+              cache.discard(token);
+            } finally { finish(); }
+          }, "image/png");
+        } catch {
+          // 브라우저가 캔버스 복사를 막아도 이미 저장한 구도와 편집 이력은 유지한다.
+          finish();
+        } finally {
+          if (canvas) canvas.width = 0;
+        }
+      },
+    };
+    setPending(frame);
+  };
+  return { request, images, copyFrame: ready ? pending?.copy : undefined,
+    remove: (key: string, url?: string) => cache.remove(key, url) };
+}

@@ -25,6 +25,7 @@ import { useStudioBg3dCameraFrameLock } from "./useStudioBg3dCameraFrameLock";
 import { useStudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation";
 import { useStudioBg3dDollyZoom } from "./useStudioBg3dDollyZoom";
 import { useStudioBg3dShotThumbnails } from "./useStudioBg3dShotThumbnails";
+import { useStudioStageFramingPreviews } from "./useStudioStageFramingPreviews";
 import { useStudioBg3dOutputPreview } from "./useStudioBg3dOutputPreview";
 import { useStudioBg3dSmartPlacement } from "./useStudioBg3dSmartPlacement";
 import { useStudioBg3dPrimitivePaintHost } from "./useStudioBg3dPrimitivePaintHost";
@@ -369,7 +370,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     sourceRef: h.physicsRuntimeSourceRef, revision: h.canonicalRevision, sessionRef: h.modalAssetSessionRef,
     commitPan: h.commitCameraLensView, finishLens: h.finishCameraLensGesture, setError: h.setError,
   });
-  h.shotThumbnails = useStudioBg3dShotThumbnails({
+  const thumbnailInput = {
     open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", quadView: Boolean(h.effectiveIsQuadView), immersive: Boolean(h.immersiveSceneActive),
     busy: h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming || h.placementActive || h.measurementActive || h.isUploadingModel || h.sectionAuthoring.busy || h.objectClipboard.busy || Boolean(h.objectClipboard.preview) || h.dollyZoom.active,
     document: h.sceneBaseDocument, revision: h.canonicalRevision, sceneRef: h.physicsRuntimeSourceRef,
@@ -380,7 +381,9 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     replaceScene: h.replaceCanonicalDocumentState, acquireGpuLease: h.acquireModelThumbnailGpuLease,
     acquireCharacterAuthority: h.acquireSharedCharacterCaptureAuthority, verifyCharacterAuthority: h.verifySharedCharacterCaptureAuthority,
     setCapturing: h.setIsCapturing, setLineArtPreview: h.setLineArtPreview, setCaptureBackground: h.setCaptureBackgroundSnapshot,
-  });
+  };
+  h.shotThumbnails = useStudioBg3dShotThumbnails(thumbnailInput);
+  h.framingPreviews = useStudioStageFramingPreviews(thumbnailInput);
   h.outputPreview = useStudioBg3dOutputPreview({
     sceneReady: !h.insertBlocked,
     recoveryCeiling: h.recoveryQuality?.active === true,

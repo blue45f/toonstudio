@@ -6,6 +6,7 @@ import {
   applyStudioBg3dShot, captureStudioBg3dShot, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults,
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS, type StudioBg3dShot,
 } from "./studio-bg3d-scene-document";
+import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
 import type { StageCameraLensState } from "./studio-unified-stage-inspector-types";
 
@@ -71,6 +72,31 @@ describe("장면 도우미의 저장 구도", () => {
     expect(apply).toHaveBeenCalledExactlyOnceWith({ ...live, ...first.camera });
     expect(h.applySavedShot).not.toHaveBeenCalled();
     expect(onApplied).toHaveBeenCalledOnce();
+  });
+
+  it("최신 수동 촬영분과 저장 시 이미지를 구분하고, 없으면 방향과 높이를 표시한다", () => {
+    const shot: StudioBg3dShot = { ...first, camera: { ...first.camera, target: [0, 1, 0] } };
+    const { h, refresh } = setup([shot]);
+    const diagram = () => recallButton().querySelector("svg path[transform]")?.getAttribute("transform");
+    const source = () => recallButton().querySelector("img")?.getAttribute("src");
+    expect(diagram()).toBe("rotate(0 20 20)");
+    expect(recallButton().textContent).toContain("28°");
+    const manual = { shotId: shot.id, url: "blob:manual", stale: false };
+    const local = { shotId: stageFramingPreviewKey(shot), url: "blob:local" };
+    const refreshSequence = vi.fn(), remove = vi.fn();
+    Object.assign(h, { shotThumbnails: { images: [manual], refresh: refreshSequence, remove },
+      framingPreviews: { images: [local], remove } });
+    refresh();
+    expect(source()).toBe("blob:manual");
+    manual.stale = true;
+    refresh();
+    expect(source()).toBe("blob:local");
+    h.savedShots = [{ ...shot, camera: { ...shot.camera, position: [-5, 3, 0] } }];
+    refresh();
+    expect(source()).toBeUndefined();
+    expect(diagram()).toBe("rotate(90 20 20)");
+    expect(refreshSequence).not.toHaveBeenCalled();
+    expect(h.updateCameraLens).not.toHaveBeenCalled();
   });
 
   it("도우미 화면이 갱신되기 전에 삭제되거나 변경된 컷의 옛 카메라를 적용하지 않는다", () => {

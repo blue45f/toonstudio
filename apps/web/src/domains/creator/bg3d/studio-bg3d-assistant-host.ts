@@ -7,6 +7,7 @@ import type { StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-g
 import type { StudioBg3dWebtoonAtmospherePreset, StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 import type { StudioStageCharacterCaptureHost } from "./StudioStageCharacterCapture";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import type { StudioBg3dShotThumbnails } from "./useStudioBg3dShotThumbnails";
 
 type AssistantSceneNode = {
   readonly id: string;
@@ -53,6 +54,8 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly cameraFrameLocked?: boolean;
   readonly captureCurrentFraming?: () => void;
   readonly savedShots?: readonly StudioBg3dShot[];
+  readonly framingPreviews?: Pick<StudioBg3dShotThumbnails, "images" | "remove">;
+  readonly shotThumbnails?: Pick<StudioBg3dShotThumbnails, "images" | "remove">;
   readonly setCameraFrameLocked?: (locked: boolean) => void;
   readonly sceneBaseDocument?: Pick<StudioBg3dSceneDocument, "background" | "lighting"> & StageCameraHost["sceneBaseDocument"];
   readonly updateBackgroundSettings?: (patch: Partial<StudioBg3dBackgroundSettings>) => void;
@@ -141,7 +144,9 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.sceneBaseDocument?.background?.stageScenery ?? "plain",
     h.ltExportAspectRatio ?? "",
     h.savedShots?.map(({ id, name, camera }) =>
-      [id, name, camera?.projection, camera?.fovDegrees, Boolean(camera)].join(":")).join(",") ?? "",
+      [id, name, camera?.projection, camera?.fovDegrees, camera?.position, camera?.target, Boolean(camera)].join(":")).join(",") ?? "",
+    h.framingPreviews?.images.map(image => image.url).join(",") ?? "",
+    h.shotThumbnails?.images.map(image => image.url + Number(image.stale)).join(",") ?? "",
     h.placementActive ? 1 : 0,
     h.placementSession?.phase ?? "",
     h.groundSelectionDisabledReason ?? "",

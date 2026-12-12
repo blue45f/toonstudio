@@ -300,6 +300,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
       }),
     );
     setSceneBaseDocument(captured);
+    if (scope === "camera" && captured.activeShotId) h.framingPreviews?.request(captured.activeShotId);
     if (scope === "scene") setShotNameDraft("");
     setViewportHinted(true);
     setError(null);
