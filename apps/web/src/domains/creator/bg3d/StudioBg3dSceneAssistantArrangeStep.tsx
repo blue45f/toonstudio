@@ -2,6 +2,7 @@
 import { CircleUserRound, Copy, Cuboid, Focus, Layers3, Maximize2, Move3d, Rotate3d, Scaling, Trash2 } from "lucide-react";
 
 import { useState } from "react";
+import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 import { editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
 import { arrangeCharactersFaceToFaceOnHost, canArrangeStudioStageCharacters } from "./studio-stage-actor-spawner";
@@ -36,8 +37,11 @@ export function SceneAssistantArrangeStep({
 }: SceneAssistantArrangeStepProps) {
   const [unchanged, setUnchanged] = useState<string | null>(null);
   const joints = h.selectedModelJoints ?? [];
-  const showObjectPicker = !placementActive && Boolean(h.selectSceneEntity)
-    && Boolean(h.customModels?.length || h.primitives?.length);
+  const canPickCast = Boolean(h.sharedCharacters?.length && h.setSelectedSharedCharacterElementId && h.setSelectedIds);
+  const showObjectPicker = !placementActive && (canPickCast || Boolean(h.selectSceneEntity
+    && (h.customModels?.length || h.primitives?.length)));
+  const actor = !placementActive && !selectedCount ? h.effectiveSelectedSharedCharacter : null;
+  const movementLocked = busy || Boolean(h.physicsInteractionLocked || h.immersiveSceneActive || h.isTransforming);
   const model = selectedCount === 1 ? editableStageCharacter({
     selectedCustomModel: h.selectedCustomModel, selectedIds: h.selectedIds,
     customModels: h.customModels, genericModelClassifications: h.genericModelClassifications,
@@ -62,10 +66,13 @@ export function SceneAssistantArrangeStep({
                 ? `${selectedCount}개 항목을 선택했어요.`
                 : "화면의 물체를 눌러 바로 조정하세요."}
           </strong>
-          {showObjectPicker && <StudioStageObjectPicker h={h} busy={busy || Boolean(h.physicsInteractionLocked)} />}
+          {showObjectPicker && <StudioStageObjectPicker h={h} busy={movementLocked} />}
         </div>
       </section>
 
+      {actor && h.commitSharedCharacterTransform && (
+        <StudioStageLinkedPlacement key={actor.elementId} h={h} actor={actor} busy={movementLocked} />
+      )}
       {selectedCount > 0 ? (
         <section aria-labelledby="scene-assistant-transform-title">
           <div className="scene-assistant__section-title compact">

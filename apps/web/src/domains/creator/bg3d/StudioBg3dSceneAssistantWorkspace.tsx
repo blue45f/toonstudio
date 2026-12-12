@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { StudioScene3dBg3dCutPanel } from "../scene3d/StudioScene3dBg3dCutPanel";
 import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
 import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
+import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
 import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
 import type { WebtoonStageCast } from "./studio-stage-webtoon-scenes";
@@ -79,12 +80,6 @@ function classifyAssistantAsset(
   }
   if (/background|environment|room|street|classroom|cafe|배경|공간/u.test(name)) return "background";
   return "props";
-}
-
-function assistantSceneHasContent(h: StudioBg3dSceneAssistantHost): boolean {
-  return (h.primitives?.length ?? 0) > 0
-    || (h.customModels?.length ?? 0) > 0
-    || (h.sharedCharacterCaptureElementIds?.length ?? 0) > 0;
 }
 
 function studioAssistantSurfaceHref(surface: "poser" | "character"): string {
@@ -271,8 +266,9 @@ export function StudioBg3dSceneAssistantWorkspace({
   const bt = useBilingual("StudioBg3dSceneAssistantWorkspace");
   const [preparingModel, setPreparingModel] = useState<string | null>(null);
   const [, refreshMutableHost] = useReducer((revision: number) => revision + 1, 0);
-  const initialContent = assistantSceneHasContent(h);
-  const [step, setStep] = useState<StudioBg3dAssistantStep>(initialContent ? "arrange" : "choose");
+  const startWithCast = startsWithLinkedCast(h);
+  const hasScene = Boolean(h.primitives?.length || h.customModels?.length || h.sharedCharacterCaptureElementIds?.length);
+  const [step, setStep] = useState<StudioBg3dAssistantStep>(hasScene && !startWithCast ? "arrange" : "choose");
   const setAssistantStep = h.setAssistantStep;
   useLayoutEffect(() => {
     setAssistantStep?.(step);
@@ -310,7 +306,6 @@ export function StudioBg3dSceneAssistantWorkspace({
   const objectCount = (h.primitives?.length ?? 0)
     + (h.customModels?.length ?? 0)
     + (h.sharedCharacterCaptureElementIds?.length ?? 0);
-  const hasScene = objectCount > 0;
   const modalOpen = h.open;
   useLayoutEffect(() => {
     const previous = cropPreviewReturnRef.current;
@@ -399,12 +394,13 @@ export function StudioBg3dSceneAssistantWorkspace({
     }
     if (restoringScene || readinessPhase !== "ready" || hydratedRef.current) return;
     hydratedRef.current = true;
-    if (hasScene) setStep("arrange");
+    if (startWithCast) setStep("choose");
+    else if (hasScene) setStep("arrange");
     else if (window.matchMedia?.("(max-width: 1023px)")?.matches) setSheetState("full");
     if (h.lineArtPreview) {
       setOutputStyle(h.ltToneSettings?.mode === "none" ? "line" : "tone");
     }
-  }, [h.lineArtPreview, h.ltToneSettings?.mode, hasScene, modalOpen, readinessPhase, restoringScene]);
+  }, [h.lineArtPreview, h.ltToneSettings?.mode, hasScene, startWithCast, modalOpen, readinessPhase, restoringScene]);
   const assistantAssets = ((h.modelLibrary ?? []) as readonly AssistantAsset[])
     .filter((entry) => classifyAssistantAsset(entry, h.genericModelClassifications) === goal);
 

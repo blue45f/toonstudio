@@ -183,7 +183,10 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
   h.commitImmediateHistoryTransition = commitImmediateHistoryTransition;
   const historyReady = () => isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0])
     && !isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current);
-  const placementHistoryBlocked = () => isCapturing || isBatchRenderingShots || h.captureInFlightRef?.current
+  // 가져온 모델의 축소판은 격리된 복제본을 촬영한다. 비동기 픽셀 수신 중에도 원고 인물의 좌표는 편집할 수 있다.
+  // 원고 자체를 촬영하거나 전환하는 동안에는 배치와 실행 취소를 함께 막는다.
+  const placementHistoryBlocked = () => isCapturing || isBatchRenderingShots
+    || (h.captureInFlightRef?.current && !h.modelThumbnailGpuLeaseRef?.current)
     || h.immersiveSceneActive || placementActive || physicsInteractionLocked;
   h.recordSharedPlacementHistory = (change: StudioBg3dSharedPlacementChange): boolean => {
     if (!historyReady() || placementHistoryBlocked()) return false;

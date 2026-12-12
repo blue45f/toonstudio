@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_SCENES, planWebtoonStageScene, type WebtoonStageCast } from "./studio-stage-webtoon-scenes";
 
@@ -15,6 +16,39 @@ const linked = {
 afterEach(cleanup);
 
 describe("웹툰 장면 선택", () => {
+  it("원고 인물이 있으면 배경만 선택하고 기본 위치에서 시작할 때에만 인물용 구도를 허용한다", () => {
+    const onAdd = vi.fn<AddWebtoonModels>();
+    const lead = { ...linked, stageTransform: { position: [0, 0, 0] as const, rotationY: 0 } };
+    const h = { ...host, sharedCharacters: [lead], sharedCharacterCaptureElementIds: [lead.elementId], operation: "insert" as const };
+    expect(canFrameIncomingCast(h)).toBe(true);
+    for (const state of [{ canUndo: true }, { canRedo: true }, { customModels: [{}] },
+      { sharedCharacters: [linked] }, { sharedCharacterCaptureElementIds: ["other"] }, { operation: "update" as const }]) {
+      expect(canFrameIncomingCast({ ...h, ...state })).toBe(false);
+    }
+    render(<StudioWebtoonStageLibrary h={h} goal="background" busy={false} onAdd={onAdd} />);
+    expect(screen.getByRole("button", { name: "배경만" }).getAttribute("aria-pressed")).toBe("true");
+    const scene = WEBTOON_STAGE_SCENES[0];
+    fireEvent.click(screen.getByTestId("webtoon-stage-add-" + scene.id));
+    const items = onAdd.mock.calls[0][1];
+    expect(items.every(item => item.entry.kind === "stage-prop")).toBe(true);
+    expect(items[0].initialCamera).toMatchObject(scene.withCast);
+  });
+
+  it("같은 편집기에서 모델을 늦게 불러와도 인물 구도로 첫 장소를 연다", () => {
+    const onAdd = vi.fn<AddWebtoonModels>();
+    const lead = { ...linked, stageTransform: { position: [0, 0, 0] as const, rotationY: 0 } };
+    const h = { ...host, sharedCharacters: [lead], sharedCharacterCaptureElementIds: [] as string[], operation: "insert" as const };
+    const library = () => <StudioWebtoonStageLibrary h={h} goal="background" busy={false} onAdd={onAdd} />;
+    const { rerender } = render(library());
+    expect(screen.queryByText(/작업실에서 만든 인물/)).toBeNull();
+    h.sharedCharacterCaptureElementIds = [lead.elementId];
+    rerender(library());
+    expect(screen.getByText(/작업실에서 만든 인물/)).toBeTruthy();
+    const scene = WEBTOON_STAGE_SCENES[0];
+    fireEvent.click(screen.getByTestId("webtoon-stage-add-" + scene.id));
+    expect(onAdd.mock.calls[0][1][0].initialCamera).toMatchObject(scene.withCast);
+  });
+
   it("큰 미리보기에서는 장면을 둘러보고 결정한 묶음만 한 번 추가한다", () => {
     const target = document.createElement("div");
     const onAdd = vi.fn<AddWebtoonModels>();

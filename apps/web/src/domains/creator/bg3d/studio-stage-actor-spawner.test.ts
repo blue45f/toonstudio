@@ -303,6 +303,23 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     expect(importer.mock.calls[2]?.[5]).toBeUndefined();
   });
 
+  it("연결 인물이 있는 장면은 첫 배경에 한해서만 허용한 구도를 넘긴다", async () => {
+    const camera = { position: [0, 2, 6], target: [0, 1, 0], fovDegrees: 30 } as const;
+    const actor = { elementId: "lead", label: "주인공", runtimeKey: "lead", placementHash: "sha256:lead",
+      stageTransform: { position: [0, 0, 0], rotationY: 0 } } as const;
+    const set = { entry: catalogEntry("stage-prop-desk-set"), positionOffset: [0, 0, -2], initialCamera: camera } as const;
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const host = { sharedCharacters: [actor], importMarketplaceModelFiles: importer };
+    const allow = () => ({ signal: new AbortController().signal, isCurrent: () => true, allowInitialCamera: true });
+    await expect(importStageActors(host, [set], fetchAsset)).resolves.toBe(true);
+    expect(importer.mock.calls[0][5]).toBeUndefined();
+    await expect(importStageActors({ ...host, beginStageImport: allow }, [set], fetchAsset)).resolves.toBe(true);
+    expect(importer.mock.calls[1][5]).toEqual(camera);
+    await expect(importStageActors({ ...host, beginStageImport: allow },
+      [set, { entry: catalogEntry("stage-pose-neutral"), positionOffset: [1, 0, 0] }], fetchAsset)).resolves.toBe(true);
+    expect(importer.mock.calls[2][5]).toBeUndefined();
+  });
+
   it("닫힌 모달과 다운로드 도중 바뀐 원고로는 가져오기를 시작하지 않는다", async () => {
     const actor = { entry: catalogEntry("stage-pose-neutral") };
     const importer = vi.fn().mockResolvedValue(true);

@@ -1,5 +1,6 @@
 /* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { readUneditedStudioStageView, type StudioStageImportCameraContext, type StudioStageImportSession } from "./studio-bg3d-stage-import";
 import { useStudioBg3dOutputScope } from "./useStudioBg3dOutputScope";
 import { useStudioBg3dObjectClipboard } from "./useStudioBg3dObjectClipboard";
@@ -143,7 +144,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     viewportApiRef: h.viewportApiRef,
     pendingInitialCameraRef: h.pendingInitialCameraRef,
     isFresh: () => h.operation === "insert" && !h.initialScene && !h.initialDataUrl
-      && !h.sharedCharacters?.length && !h.sharedCharacterCaptureElementIds?.length && !h.canUndo,
+      && !h.canUndo && !h.canRedo && canFrameIncomingCast(h),
   };
   // 일반 가져오기가 시작되기 전의 다운로드도 원고 교체·닫기·새 요청과 함께 취소한다.
   const stageDownloadRef = R.useRef<AbortController | null>(null);

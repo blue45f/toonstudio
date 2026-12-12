@@ -348,8 +348,12 @@ export async function importStageActors(
   if (!offset) return false;
   const [dx, dy, dz] = offset;
   const before = liveModels(host) ?? host.customModels ?? [];
-  const initialCamera = session?.allowInitialCamera === false || before.length || host.sharedCharacters?.length
-    || dx || dy || dz ? undefined : proposedCamera;
+  // 원고에서 보낸 인물 한 명에게 배경을 입힐 때는 준비된 구도를 사용할 수 있다.
+  // 충돌 회피로 배경만 뒤로 민 경우에도 인물은 원래 좌표를 지킨다.
+  const dressingCast = Boolean(host.sharedCharacters?.length && session?.allowInitialCamera
+    && actors.every(({ entry }) => entry.kind === "stage-prop"));
+  const initialCamera = session?.allowInitialCamera === false || before.length || dx || dy
+    || (!dressingCast && (host.sharedCharacters?.length || dz)) ? undefined : proposedCamera;
   const beforeIds = new Set(before.map((item) => item.id));
   const duo = actors.length === 2;
   const furniture = actors[0]?.entry.kind === "stage-prop" && licenseName === "CC0-1.0";

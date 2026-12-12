@@ -46,6 +46,7 @@ function setup() {
     physicsRuntimeSourceRef: live, gradeHistoryRef: grade, viewportApiRef: { current: null }, captureInFlightRef: { current: false },
     replaceCanonicalDocumentState: replace, applyOrDeferStudioBg3dHistoryCamera: vi.fn(), setError: vi.fn(),
     setCanUndo: vi.fn(), setCanRedo: vi.fn(), sceneBaseDocument: initial.document,
+    modelThumbnailGpuLeaseRef: { current: null as { released: Promise<void> } | null },
     recordSharedPlacementHistory: (_change: StudioBg3dSharedPlacementChange) => false,
     doUndo: vi.fn(), doRedo: vi.fn(),
   };
@@ -109,6 +110,22 @@ describe("연결 인물의 주 편집기 이력", () => {
     const receipt = commitStudioBg3dDebouncedHistory(f.refs, { rebasedCurrent: orbit, next: orbit });
     expect(receipt.commandCommit.status).toBe("noop");
     expect(receipt.canRedo).toBe(true);
+    act(() => { f.host.doRedo(); });
+    expect(f.actor().stageTransform).toEqual(moved);
+  });
+
+  it("배경 모델의 축소판만 촬영 중이면 첫 이동과 실행 취소가 모두 적용된다", () => {
+    const f = setup();
+    f.host.captureInFlightRef.current = true;
+    f.host.modelThumbnailGpuLeaseRef.current = { released: Promise.resolve() };
+    act(() => { expect(f.move()).toMatchObject({ ok: true, changed: true }); });
+    expect(f.actor().stageTransform).toEqual(moved);
+    act(() => { f.host.doUndo(); });
+    expect(f.actor().stageTransform).toEqual(start);
+    f.host.modelThumbnailGpuLeaseRef.current = null;
+    act(() => { f.host.doRedo(); });
+    expect(f.actor().stageTransform).toEqual(start);
+    f.host.captureInFlightRef.current = false;
     act(() => { f.host.doRedo(); });
     expect(f.actor().stageTransform).toEqual(moved);
   });

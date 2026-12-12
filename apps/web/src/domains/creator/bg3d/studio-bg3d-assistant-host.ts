@@ -36,6 +36,8 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly selectedIds?: ReadonlySet<string>;
   readonly selectSceneEntity?: (id: string, multi: boolean) => void;
   readonly setSelectedIds?: (ids: Set<string>) => void;
+  readonly setSelectedSharedCharacterElementId?: (id: string | null) => void;
+  readonly isTransforming?: boolean;
   readonly modelLibrary?: readonly AssistantAsset[];
   readonly canUndo?: boolean;
   readonly canRedo?: boolean;
@@ -128,8 +130,11 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     (h.primitives ?? []).map((node) => node.id).join(","),
     h.customModels?.length ?? 0,
     (h.customModels ?? []).map((node) => node.id).join(","),
-    h.sharedCharacterCaptureElementIds?.length ?? 0,
-    (h.sharedCharacters ?? []).map(actor => [actor.runtimeKey, h.sharedCharacterStatuses?.[actor.runtimeKey]].join(":")).join(","),
+    h.sharedCharacterCaptureElementIds?.join(",") ?? "",
+    h.effectiveSelectedSharedCharacterElementId ?? "",
+    h.isTransforming ? 1 : 0,
+    (h.sharedCharacters ?? []).map(actor => [actor.runtimeKey, actor.placementHash, actor.label, actor.locked,
+      h.sharedCharacterStatuses?.[actor.runtimeKey]].join(":")).join(","),
     h.selectedIds?.size ?? 0,
     [...(h.selectedIds ?? [])].sort().join(","),
     h.modelLibrary?.length ?? 0,

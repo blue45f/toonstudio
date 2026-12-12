@@ -93,6 +93,17 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     }
   });
 
+  it("작업실에서 인물을 막 보냈을 때는 배경부터 고르고 다시 편집할 때는 배치부터 연다", () => {
+    const view = (operation: "insert" | "update") => <StudioBg3dSceneAssistantWorkspace
+      h={createHost({ operation, sharedCharacterCaptureElementIds: ["lead"], importMarketplaceModelFiles: vi.fn() })}
+      onOpenProfessional={vi.fn()} />;
+    const first = render(view("insert"));
+    expect(screen.getByTestId("studio-bg3d-scene-assistant").dataset.step).toBe("choose");
+    first.unmount();
+    render(view("update"));
+    expect(screen.getByTestId("studio-bg3d-scene-assistant").dataset.step).toBe("arrange");
+  });
+
   it("빈 모바일 장면의 축소 그림을 누르면 새 모델을 받지 않고 큰 미리보기로 전환한다", () => {
     mockNarrowScreen();
     try {

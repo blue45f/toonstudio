@@ -1,3 +1,6 @@
+"use no memo";
+// 호스트가 같은 객체에서 모델과 원고 인물의 준비 상태를 갱신한다.
+
 import { Check, Replace } from "lucide-react";
 import { useId, useState } from "react";
 
@@ -6,6 +9,7 @@ import { selectStudioBg3dQualityProfile } from "./studio-bg3d-device-quality";
 import { collectDeviceSignals } from "./studio-bg3d-editor-derivations";
 import type { StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
 import { StudioStageScenePreview, type StudioStagePreviewSurface } from "./StudioStageScenePreview";
+import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageAddCard } from "./StudioStageAddCard";
 import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
 import { isStudioStageCastModel } from "./studio-stage-actor-catalog";
@@ -63,15 +67,21 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const profile = chooseProfile(h);
   const background = goal === "background";
   const character = goal === "character";
-  const hasActors = Boolean(h.sharedCharacters?.length
+  const incoming = startsWithLinkedCast(h);
+  const hasActors = Boolean(incoming || h.sharedCharacters?.length
     || h.customModels?.some(model => isStudioStageCastModel(model, h.genericModelClassifications)));
   const replaceTarget = replaceSelected ? target : null;
   const targetName = target?.name || bt("선택한 배경", "Selected set");
   const withCast = !replaceTarget && (includeCast ?? !hasActors);
+  const linked = background && !withCast && !replaceTarget && incoming;
   const cards = background
     ? WEBTOON_STAGE_SCENES.map(scene => {
-        const models = planWebtoonStageScene(scene, profile, withCast, cast).map((item, index) =>
-          index === 0 && replaceTarget ? { ...item, replaceInstanceId: replaceTarget.id } : item);
+        const models = planWebtoonStageScene(scene, profile, withCast, cast).map((item, index) => {
+          if (index !== 0) return item;
+          if (replaceTarget) return { ...item, replaceInstanceId: replaceTarget.id };
+          if (linked && item.initialCamera) return { ...item, initialCamera: { ...item.initialCamera, ...scene.withCast } };
+          return item;
+        });
         const people = inWebtoonScreenOrder(scene, models.filter(({ entry }) => entry.kind === "rigged-character"));
         const caption = (people.length ? people : models).map(({ entry }) => bt(entry.labelKo, entry.labelEn)).join(" · ");
         return {
@@ -140,6 +150,9 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             `Replace only “${targetName}”. Keep the cast, other props and camera.`)}
         </p>
       )}
+      {linked && <p className="rounded-lg border border-line bg-accent-soft px-3 py-2 text-xs font-semibold text-fg">
+        {bt("작업실에서 만든 인물과 포즈를 그대로 두고 장소를 골라요.", "Choose a setting for your character and pose.")}
+      </p>}
       <div className="grid grid-cols-2 gap-2 @[440px]:grid-cols-3">
         {cards.slice(0, 4).map(card)}
       </div>

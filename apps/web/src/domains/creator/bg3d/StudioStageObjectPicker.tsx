@@ -14,17 +14,34 @@ interface Props {
 export function StudioStageObjectPicker({ h, busy }: Props) {
   const bt = useBilingual("StudioStageObjectPicker");
   const choose = h.selectSceneEntity;
-  if (!choose) return null;
+  const chooseCharacter = h.setSelectedSharedCharacterElementId;
+  const clearObjects = h.setSelectedIds;
   const models = (h.customModels ?? []).map((model, index) => ({
-    ...model, name: model.name?.trim() || bt(`모델 ${index + 1}`, `Model ${index + 1}`),
+    ...model, name: model.name?.trim() || bt("모델 " + (index + 1), "Model " + (index + 1)),
   }));
-  const nodes = [...models, ...(h.primitives ?? []).map((node, index) => ({
-    ...node, name: node.name?.trim() || bt(`도형 ${index + 1}`, `Shape ${index + 1}`),
+  const objects = [...models, ...(h.primitives ?? []).map((node, index) => ({
+    ...node, name: node.name?.trim() || bt("도형 " + (index + 1), "Shape " + (index + 1)),
   }))].filter(node => node.visible !== false);
+  const cast = chooseCharacter && clearObjects ? h.sharedCharacters ?? [] : [];
+  const nodes = [
+    ...(choose ? objects.map(node => ({ id: node.id, name: node.name, locked: node.locked,
+      active: h.selectedIds?.size === 1 && h.selectedIds.has(node.id), choose: () => choose(node.id, false) })) : []),
+    ...cast.map(actor => {
+      // 외부에서 가져온 물체와 인물의 식별자가 같아도 같은 선택값으로 합치지 않는다.
+      let id = "linked:" + actor.elementId;
+      while (objects.some(node => node.id === id)) id = ":" + id;
+      return { id, name: actor.label + bt(" · 원고 인물", " · Linked character"), locked: actor.locked,
+        active: !h.selectedIds?.size && h.effectiveSelectedSharedCharacterElementId === actor.elementId,
+        choose: () => {
+          clearObjects?.(new Set());
+          chooseCharacter?.(actor.elementId);
+        } };
+    }),
+  ];
   if (!nodes.length) return null;
-  const active = h.selectedIds?.size === 1 ? nodes.findIndex(item => h.selectedIds?.has(item.id)) : -1;
+  const active = nodes.findIndex(node => node.active);
   const pick = (id: string) => {
-    if (!busy && nodes.some(node => node.id === id)) choose(id, false);
+    if (!busy) nodes.find(node => node.id === id)?.choose();
   };
   const cycle = (offset: number) => {
     const start = active < 0 ? (offset > 0 ? -1 : 0) : active;
