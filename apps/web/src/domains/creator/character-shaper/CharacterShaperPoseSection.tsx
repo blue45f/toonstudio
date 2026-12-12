@@ -2,10 +2,12 @@
  * Character Shaper — 포즈 다듬기 + 0..100 모션 프레임 스크러버 + 2인/군상 상호작용 씬 스테이징.
  */
 import { ArrowLeftRight, Check, RotateCcw, Users } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
+import { CharacterPrecisionRange } from "./CharacterPrecisionRange";
+import { CharacterPoseIntensityControl } from "./CharacterPoseIntensityControl";
 import { computeCharacterBodyMetrics } from "./character-camera-optics-metrics";
 import {
   applyDuoPosePackToPrimaryHost,
@@ -20,6 +22,7 @@ import { InspectorSection as Section } from "./CharacterShaperInspectorParts";
 
 import type { CharacterShaperInspectorProps } from "./character-shaper-ui-contract";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const ROW_BUTTON = cn(
@@ -28,35 +31,17 @@ const ROW_BUTTON = cn(
   STUDIO_FOCUS_RING,
 );
 
-type BoneMap = Record<string, { readonly rotation?: readonly [number, number, number] }>;
-
-function blendPoseBones(source: BoneMap, factor: number): BoneMap {
-  const scaled: BoneMap = {};
-  for (const [bone, entry] of Object.entries(source)) {
-    const rot = entry?.rotation;
-    if (!Array.isArray(rot) || rot.length < 3) continue;
-    scaled[bone] = {
-      rotation: [
-        Number((rot[0] * factor).toFixed(4)),
-        Number((rot[1] * factor).toFixed(4)),
-        Number((rot[2] * factor).toFixed(4)),
-      ],
-    };
-  }
-  return scaled;
-}
-
 export function CharacterShaperPoseSection({
   h,
   binding,
   locked,
 }: Pick<CharacterShaperInspectorProps, "h" | "binding"> & { readonly locked: boolean }) {
-  const [motionScrubPct, setMotionScrubPct] = useState(100);
-  const basePoseBonesRef = useRef<BoneMap | null>(null);
   const [duoState, setDuoState] = useState<CharacterShaperDuoSceneState>(() => createDefaultDuoSceneState());
 
+  const bt = useBilingual("CharacterPoseIntensity");
+  const turnLabel = bt("몸 방향", "Body rotation");
   const bodyRotation = typeof h.bodyRotation === "number" ? h.bodyRotation : 0;
-  const degrees = Math.round((bodyRotation * 180) / Math.PI);
+  const degrees = Math.round(Math.atan2(Math.sin(bodyRotation), Math.cos(bodyRotation)) * 180 / Math.PI);
   const activePack = getDuoPosePackById(duoState.activePackId);
   const resolvedActors = resolveDuoSceneActors(duoState);
   const bodyMetrics = computeCharacterBodyMetrics(
@@ -64,8 +49,10 @@ export function CharacterShaperPoseSection({
   );
 
   const applyBindPose = (mode: "t-pose" | "a-pose") => {
-    basePoseBonesRef.current = null;
-    setMotionScrubPct(100);
+    if (binding.poseEditor) {
+      binding.poseEditor.commit(mode, mode === "a-pose" ? "A-포즈 맞추기" : "T-포즈 맞추기");
+      return;
+    }
     if (typeof h.setCustomBones !== "function") {
       h.handleResetActivePose();
       return;
@@ -80,19 +67,6 @@ export function CharacterShaperPoseSection({
       });
     }
     if (typeof h.invalidateViewport === "function") h.invalidateViewport();
-  };
-
-  const handleMotionScrub = (nextPct: number) => {
-    const clamped = Math.min(100, Math.max(0, Math.round(nextPct)));
-    setMotionScrubPct(clamped);
-    const currentBones = (h.customBones ?? null) as BoneMap | null;
-    if (currentBones && Object.keys(currentBones).length > 0 && !basePoseBonesRef.current) {
-      basePoseBonesRef.current = currentBones;
-    }
-    const source = basePoseBonesRef.current ?? currentBones;
-    if (source && Object.keys(source).length > 0 && typeof h.setCustomBones === "function") {
-      h.setCustomBones(blendPoseBones(source, clamped / 100));
-    }
   };
 
   const commitDuoState = (next: CharacterShaperDuoSceneState, applyToHost = true) => {
@@ -122,9 +96,8 @@ export function CharacterShaperPoseSection({
             className={ROW_BUTTON}
             disabled={locked}
             onClick={() => {
-              basePoseBonesRef.current = null;
-              setMotionScrubPct(100);
-              h.handleResetActivePose();
+              if (binding.poseEditor) binding.poseEditor.commit("reset", "포즈 초기화");
+              else h.handleResetActivePose();
             }}
           >
             <RotateCcw size={13} aria-hidden />
@@ -141,7 +114,10 @@ export function CharacterShaperPoseSection({
           >
             팔만 반전
           </button>
-          <button type="button" className={ROW_BUTTON} disabled={locked} onClick={() => h.handleMirrorPose("legs")}>
+          <button type="button" className={ROW_BUTTON} disabled={locked} onClick={() => {
+            if (binding.poseEditor) binding.poseEditor.commit("mirror-legs", "다리만 반전");
+            else h.handleMirrorPose("legs");
+          }}>
             다리만 반전
           </button>
           <button
@@ -149,7 +125,7 @@ export function CharacterShaperPoseSection({
             data-testid="shaper-pose-bind-a"
             aria-label="A-포즈 바인드 자세로 맞추기"
             className={ROW_BUTTON}
-            disabled={locked}
+            disabled={locked || binding.poseEditor?.available === false}
             onClick={() => applyBindPose("a-pose")}
           >
             A-포즈 맞추기
@@ -159,7 +135,7 @@ export function CharacterShaperPoseSection({
             data-testid="shaper-pose-bind-t"
             aria-label="T-포즈 바인드 자세로 맞추기"
             className={ROW_BUTTON}
-            disabled={locked}
+            disabled={locked || binding.poseEditor?.available === false}
             onClick={() => applyBindPose("t-pose")}
           >
             T-포즈 맞추기
@@ -169,7 +145,13 @@ export function CharacterShaperPoseSection({
           현재 체격 기준: {bodyMetrics.summaryKo}
         </p>
 
-        <label className="flex items-center gap-2 rounded-xl border border-line/80 bg-card/70 p-2.5 text-xs font-bold text-fg-2">
+        {binding.poseEditor ? <CharacterPrecisionRange binding={binding}
+          label={turnLabel} editLabel={turnLabel} unit="°" min={-180} max={180} step={1} defaultValue={0} value={degrees}
+          hint={binding.poseEditor.pinned ? bt("접점을 고정한 동안 몸 방향을 유지해요.", "Unpin the pose to rotate the body.") : undefined}
+          disabled={locked || !binding.poseEditor.canTurn || binding.compareActive || Boolean(binding.previewEntryId)}
+          stepForValue={value => ({ kind: "pose-turn", degrees: value })}
+          onCommit={value => binding.poseEditor?.commit({ degrees: value }, turnLabel)} />
+        : <label className="flex items-center gap-2 rounded-xl border border-line/80 bg-card/70 p-2.5 text-xs font-bold text-fg-2">
           <span className="w-16 shrink-0">몸 방향</span>
           <input
             type="range"
@@ -184,27 +166,11 @@ export function CharacterShaperPoseSection({
             onChange={h.handleBodyRotationChange}
           />
           <span className="w-10 shrink-0 text-right tabular-nums text-fg-3">{degrees}°</span>
-        </label>
+        </label>}
 
-        <label
-          data-testid="shaper-motion-scrubber"
-          className="flex items-center gap-2 rounded-xl border border-line/80 bg-card/70 p-2.5 text-xs font-bold text-fg-2"
-        >
-          <span className="w-16 shrink-0">동작 정지</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={motionScrubPct}
-            disabled={locked}
-            aria-label="모션 프레임 스크러버"
-            aria-valuetext={`${motionScrubPct}%`}
-            className="h-11 min-w-0 flex-1 accent-accent disabled:cursor-not-allowed disabled:opacity-45"
-            onChange={(event) => handleMotionScrub(Number(event.currentTarget.value))}
-          />
-          <span className="w-10 shrink-0 text-right tabular-nums text-fg-3">{motionScrubPct}%</span>
-        </label>
+        <div data-testid="shaper-motion-scrubber">
+          <CharacterPoseIntensityControl h={h} binding={binding} locked={locked} />
+        </div>
 
         <button type="button" className={cn(ROW_BUTTON, "w-full")} disabled={locked} onClick={() => h.handleSavePose()}>
           <Check size={13} aria-hidden />

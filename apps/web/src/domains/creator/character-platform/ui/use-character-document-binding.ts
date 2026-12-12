@@ -1,7 +1,6 @@
 import { writeCharacterBody } from "../application/character-document-body";
 import { startCharacterPrecisionGesture } from "./character-precision-gesture";
 import { VRM } from "@pixiv/three-vrm";
-import { Euler, Quaternion } from "three";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove, planCharacterSlotSelection } from "../../character-shaper/character-shaper-apply-plan";
@@ -9,10 +8,9 @@ import { findCharacterSlotEntry } from "../../character-shaper/character-shaper-
 import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
 import { projectCharacterRecipeV1 } from "../document/character-document-v2";
 import { planShaperGradeRecommend, restoreShaperSession, serializeShaperSession, shaperCharacterFromRecipe } from "../../character-shaper/character-shaper-grade-bridge";
-import { characterPoseEulerBones } from "../pose-v3/character-pose-runtime-adapter";
-import { mirrorStudioVrmPoseBones } from "../../vrm/studio-vrm-pose-editing";
 import { createStudioVrmHandPose, STUDIO_VRM_HAND_POSE_TYPES } from "../../vrm/studio-vrm-hand-poses";
 import { planCharacterPoseAuthoringInput } from "../runtime/character-pose-authoring-input";
+import { createCharacterPoseIntensitySession } from "../runtime/character-pose-intensity";
 import { resolveCharacterPosePresetDocument } from "../runtime/character-pose-preset-document";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
@@ -20,7 +18,7 @@ import { matchesCharacterShaperPatch } from "../../character-shaper/character-sh
 import { planCharacterPresetApplication } from "../../character-shaper/character-shaper-preset-plan";
 import { characterDocumentHair, characterDocumentCompatibilityView, characterDocumentRecipe, characterDocumentSnapshot, planCharacterDocumentSteps } from "../application/character-shaper-document-plan";
 
-import type { CharacterExpressionEdit, CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperPrecisionStep, CharacterSlotCommitOptions } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterExpressionEdit, CharacterPoseEdit, CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperPrecisionStep, CharacterSlotCommitOptions } from "../../character-shaper/character-shaper-ui-contract";
 import type { CharacterApplyPlan, CharacterApplyStep, CharacterHostSnapshot, CharacterRecipe, CharacterSlotEntry } from "../../character-shaper/character-shaper-contract";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
 import type { CharacterDocumentV3 } from "../document/character-document-v3";
@@ -62,6 +60,10 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
   const compareActive = preview?.startsWith("shaper.compare/") ?? false;
   const previewEntryId = preview?.startsWith("shaper.preview/") ? preview.slice("shaper.preview/".length) : null;
   const document = authoring.snapshot.document;
+  const intensitySession = useMemo(() => precisionOwner.vrm instanceof VRM
+    ? createCharacterPoseIntensitySession(precisionOwner.vrm) : null, [precisionOwner]);
+  const lockedBones: readonly string[] | undefined = h.lockedPoseBones;
+  const intensity = useMemo(() => intensitySession?.(document.pose, lockedBones ?? []), [intensitySession, document.pose, lockedBones]);
   const recipe = useMemo(() => characterDocumentRecipe(document, runtime.handSide), [document, runtime.handSide]);
   const snapshot = useMemo(() => characterDocumentSnapshot(document, runtime.profile, runtime.handSide), [document, runtime.profile, runtime.handSide]);
   const busyReason = runtime.busyReason ?? (!authoring.hydrated ? authoring.persistenceError ?? "캐릭터 원본을 복원하는 중이에요." : null);
@@ -87,6 +89,17 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       expectedDocumentId: current.documentId, expectedRevision: current.revision, operations: [{ kind: "restore-document" as const, document: target }] };
     return previewId ? authoring.beginPreview(command) : authoring.authority.dispatch(command, sessionEdit);
   }, [authoring]);
+  const poseLocked = Boolean(h.webcamActive || h.persistentIkReconciling || !intensity);
+  const commitPoseEdit = (value: CharacterPoseEdit, label: string) => {
+    const current = authoring.authority.getSnapshot();
+    if (busyReason || current.previewDocument || current.document !== document || poseLocked || !intensity) return;
+    try {
+      const edit = intensity.adjust(document, value);
+      if ("sessionEdit" in edit) dispatchTarget(edit.document, label, undefined, edit.sessionEdit);
+    } catch (error) {
+      h.setJointHandleStatus?.(error instanceof Error ? error.message : "포즈를 적용하지 못했어요.");
+    }
+  };
   const planSteps = (current: CharacterDocumentV3, steps: readonly CharacterApplyStep[], colors: Partial<CharacterRecipe["colors"]> = {}, expression?: CharacterDocumentV3["expression"]) => {
     const poseStep = steps.findLast((step) => step.kind === "pose-preset");
     let pose = poseStep ? resolveCharacterPosePresetDocument(h.vrm, poseStep.presetId, current.pose, poseStep.mirror) : undefined;
@@ -166,14 +179,26 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       dispatchTarget(baseline.current.document, "처음 상태로 되돌리기");
     },
     hairSettingsChanged,
+    poseEditor: {
+      percent: intensity?.percent ?? 100,
+      available: Boolean(intensity?.available && !poseLocked),
+      canTurn: Boolean(intensity?.canTurn && !poseLocked),
+      pinned: intensity?.canTurn === false,
+      commit: commitPoseEdit,
+    },
     precisionEditor: {
       owner: precisionOwner,
       canContinue: !busyReason,
       start: (label) => busyReason ? null : startCharacterPrecisionGesture<CharacterShaperPrecisionStep>(
         authoring.authority, `shaper.precision/${++sequence.current}`, label,
-        (base, step) => step.kind === "expression-weight"
-          ? editExpression(base, snapshot, runtime.profile.expressions, step)
-          : planSteps(base, [step]),
+        (base, step) => {
+          if (step.kind === "pose-intensity" || step.kind === "pose-turn") {
+            if (!intensity || poseLocked) return base;
+            return intensity.adjust(base, step.kind === "pose-intensity" ? step.percent : step);
+          }
+          if (step.kind === "expression-weight") return editExpression(base, snapshot, runtime.profile.expressions, step);
+          return planSteps(base, [step]);
+        },
       ),
     },
     genreStarter: {
@@ -258,17 +283,8 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
         return { ok, applied: ok ? applied : [], skipped, reason: ok ? null : receipt.reason };
       } catch (error) { return { ok: false, applied: [], skipped: [], reason: error instanceof Error ? error.message : "캐릭터 명령을 계산하지 못했어요." }; }
     },
-    mirrorGradePose: () => {
-      if (busyReason || authoring.authority.getSnapshot().previewDocument) return;
-      const current = authoring.authority.getSnapshot().document;
-      const bones = Object.fromEntries(Object.entries(characterPoseEulerBones(current.pose)).map(([name, rotation]) => [name, { rotation: [...rotation] as [number, number, number] }]));
-      const mirrored = mirrorStudioVrmPoseBones(bones, "all");
-      dispatchTarget({ ...current, pose: { ...current.pose, bones: Object.fromEntries(Object.entries(mirrored).map(([name, bone]) => {
-        const rotation = bone.rotation ?? [0, 0, 0];
-        const q = new Quaternion().setFromEuler(new Euler(...rotation, /Hand|Arm|Finger/u.test(name) ? "YXZ" : "XYZ"));
-        return [name, [q.x, q.y, q.z, q.w] as const];
-      })) } }, "포즈 좌우 반전");
-    },
+    mirrorGradePose: () => commitPoseEdit("mirror-all", "포즈 좌우 반전"),
+    mirrorGradePoseArms: () => commitPoseEdit("mirror-arms", "팔만 반전"),
     exportGradeSession: () => serializeShaperSession(shaperCharacterFromRecipe(characterDocumentRecipe(authoring.authority.getSnapshot().document, runtime.handSide))),
     importGradeSession: (raw) => {
       if (busyReason || authoring.authority.getSnapshot().previewDocument) return false;

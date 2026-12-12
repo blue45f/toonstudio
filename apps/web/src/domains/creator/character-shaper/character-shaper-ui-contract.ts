@@ -88,7 +88,12 @@ export type CharacterExpressionEdit = CharacterExpressionWeightEdit | {
   readonly weights: Readonly<Record<string, number>>;
 };
 
-export type CharacterShaperPrecisionStep = CharacterApplyStep | CharacterExpressionWeightEdit;
+export type CharacterPoseEdit = number | "a-pose" | "t-pose" | "reset"
+  | "mirror-arms" | "mirror-legs" | "mirror-all" | { readonly degrees: number };
+
+export type CharacterShaperPrecisionStep = CharacterApplyStep | CharacterExpressionWeightEdit
+  | { readonly kind: "pose-intensity"; readonly percent: number }
+  | { readonly kind: "pose-turn"; readonly degrees: number };
 
 export interface CharacterShaperPrecisionGesture<T = CharacterShaperPrecisionStep> {
   readonly id: string;
@@ -99,6 +104,13 @@ export interface CharacterShaperPrecisionGesture<T = CharacterShaperPrecisionSte
 }
 
 export interface CharacterShaperBinding {
+  readonly poseEditor?: {
+    readonly percent: number;
+    readonly available: boolean;
+    readonly canTurn: boolean;
+    readonly pinned: boolean;
+    commit(value: CharacterPoseEdit, label: string): void;
+  };
   readonly precisionEditor?: {
     readonly owner: object;
     readonly canContinue: boolean;
