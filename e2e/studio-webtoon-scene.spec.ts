@@ -51,7 +51,8 @@ async function dialogueShots(
   const page = assistant.page();
   const group = assistant.getByTestId("stage-dialogue-shots");
   const buttons = group.getByRole("button");
-  await expect(buttons).toHaveCount(3);
+  await expect(buttons).toHaveCount(5);
+  await expect(group.getByRole("button", { name: /얼굴과 손 담기$/u })).toHaveCount(2);
   await group.scrollIntoViewIfNeeded();
   await checkStageAssistantLayout(page, info, "dialogue");
   const canvas = assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
@@ -64,7 +65,7 @@ async function dialogueShots(
   }
   const original = await frameSample(canvas);
   const shots: number[][] = [];
-  for (const [index, name] of ["left", "both", "right"].entries()) {
+  for (const [index, name] of ["left", "both", "right", "gesture-left", "gesture-right"].entries()) {
     await activate(buttons.nth(index));
     await expect(group.getByRole("status")).toHaveCount(0);
     const before = shots.at(-1) ?? original;
@@ -73,7 +74,8 @@ async function dialogueShots(
     await page.screenshot({ path: info.outputPath("shot-" + name + ".png") });
   }
   expect(changedArea(shots[0], shots[2])).toBeGreaterThan(0.12);
-  for (const previous of [shots[1], shots[0], original]) {
+  expect(changedArea(shots[3], shots[4])).toBeGreaterThan(0.12);
+  for (const previous of [original, ...shots.slice(0, -1)].reverse()) {
     await activate(assistant.getByRole("button", { name: "장면 실행 취소" }));
     await expect.poll(async () => changedArea(previous, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.06);
   }
@@ -81,40 +83,65 @@ async function dialogueShots(
 
 async function replaceSet(
   editor: Locator, saved: Awaited<ReturnType<typeof readStage>>, info: TestInfo, activate: (target: Locator) => Promise<void>,
+  mode: "station" | "setting",
 ) {
   const page = editor.page();
   const select = editor.getByRole("combobox", { name: "장면에서 편집할 물체" });
   const station = saved.scene.nodes.find(node => node.name.startsWith("노을 정류장"));
   if (!station) throw new Error("교체할 정류장을 찾지 못했습니다.");
+  const vending = saved.scene.nodes.find(node => node.name.startsWith("달빛 자판기"));
+  if (!vending) throw new Error("장면에서 자판기를 찾지 못했습니다.");
+  const grouped = mode === "setting";
+  const label = grouped ? "setting-replaced" : "replaced";
   await select.selectOption(station.id);
   await expect(select).toHaveValue(station.id);
   await activate(editor.getByRole("button", { name: "이전", exact: true }));
   const library = editor.getByTestId("webtoon-stage-library");
-  const replace = library.getByRole("button", { name: "선택 교체" });
-  await expect(replace).toHaveAttribute("aria-pressed", "false");
-  await activate(replace);
-  await expect(library.getByRole("status")).toContainText(station.name);
   const card = library.getByTestId("webtoon-stage-add-coffee-break");
-  await expect(card).toHaveAttribute("aria-label", /정류장.+교체/u);
+  if (grouped) {
+    await activate(library.getByRole("button", { name: "배경만", exact: true }));
+    await activate(library.getByRole("button", { name: "장소 교체", exact: true }));
+    await expect(library.getByRole("checkbox")).toHaveCount(2);
+    await expect(card).toBeDisabled();
+    for (const model of [station, vending]) {
+      const choice = library.getByRole("checkbox", { name: new RegExp(model.name) });
+      await activate(choice);
+      await expect(choice).toBeChecked();
+    }
+    await expect(library.getByRole("status")).toContainText("교체할 물체 2개");
+    await expect(card).toHaveAttribute("aria-label", /2개 교체/u);
+    await checkStageAssistantLayout(page, info, "setting-choices");
+    await page.screenshot({ path: info.outputPath("setting-choices.png") });
+  } else {
+    const replace = library.getByRole("button", { name: "선택 교체" });
+    await expect(replace).toHaveAttribute("aria-pressed", "false");
+    await activate(replace);
+    await expect(library.getByRole("status")).toContainText(station.name);
+    await expect(card).toHaveAttribute("aria-label", /정류장.+교체/u);
+  }
   await card.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: info.outputPath("choose-replacement.png") });
+  await page.screenshot({ path: info.outputPath("choose-" + label + ".png") });
   await activate(card);
   await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
   const primary = editor.locator(".scene-assistant__primary");
   await expect(primary).toBeEnabled({ timeout: PREPARE });
   const coffee = select.locator("option").filter({ hasText: "창가의 카페" });
   const old = select.locator("option").filter({ hasText: station.name });
+  const machine = select.locator("option").filter({ hasText: vending.name });
   await expect(coffee).toHaveCount(1);
   await expect(old).toHaveCount(0);
+  await expect(machine).toHaveCount(grouped ? 0 : 1);
   await activate(editor.getByRole("button", { name: "장면 실행 취소" }));
   await expect(old).toHaveCount(1);
+  await expect(machine).toHaveCount(1);
   await expect(coffee).toHaveCount(0);
   await activate(editor.getByRole("button", { name: "장면 다시 실행" }));
   await expect(old).toHaveCount(0);
   await expect(coffee).toHaveCount(1);
   await expect(primary).toBeEnabled({ timeout: PREPARE });
-  await checkStageAssistantLayout(page, info, "replaced");
-  await page.screenshot({ path: info.outputPath("replaced.png") });
+  await expect(machine).toHaveCount(grouped ? 0 : 1);
+  await checkStageAssistantLayout(page, info, label);
+  await page.screenshot({ path: info.outputPath(label + ".png") });
   for (const step of ["frame", "finish"]) {
     await activate(primary);
     await expect(editor).toHaveAttribute("data-step", step);
@@ -122,12 +149,14 @@ async function replaceSet(
   }
   await activate(primary);
   await expect(editor).toBeHidden({ timeout: PREPARE });
-  const updated = await readStage(page, info, "replaced");
+  const updated = await readStage(page, info, label);
   expect(updated.layerId).toBe(saved.layerId);
-  expect(updated.scene.nodes).toHaveLength(saved.scene.nodes.length);
+  const replaced = new Set(grouped ? [station.id, vending.id] : [station.id]);
+  expect(updated.scene.nodes).toHaveLength(saved.scene.nodes.length - replaced.size + 1);
+  if (grouped) expect(updated.scene.nodes.find(node => node.id === vending.id)).toBeUndefined();
   expect(updated.scene.nodes.find(node => node.id === station.id)).toBeUndefined();
   expect(updated.scene.nodes.map(node => node.name)).toContainEqual(expect.stringContaining("창가의 카페"));
-  for (const retained of saved.scene.nodes.filter(node => node.id !== station.id)) {
+  for (const retained of saved.scene.nodes.filter(node => !replaced.has(node.id))) {
     expect(updated.scene.nodes.find(node => node.id === retained.id)).toEqual(retained);
   }
   expect(updated.scene.shots).toEqual(saved.scene.shots);
@@ -135,7 +164,7 @@ async function replaceSet(
   expect(updated.scene.lighting).toEqual(saved.scene.lighting);
   expect(updated.scene.camera.fovDegrees).toBeCloseTo(saved.scene.camera.fovDegrees, 4);
   saved.scene.camera.target.forEach((coord, index) => expect(updated.scene.camera.target[index]).toBeCloseTo(coord, 4));
-  await page.screenshot({ path: info.outputPath("manuscript-replaced.png") });
+  await page.screenshot({ path: info.outputPath("manuscript-" + label + ".png") });
 }
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
@@ -273,7 +302,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
               await activate(lock);
               await expect(lock).toHaveAttribute("aria-pressed", "true");
               await expect(assistant.locator('[data-bg3d-camera-frame-locked="true"]')).toBeVisible();
-              await test.step("구도를 고정한 채 대화 세 컷을 전환하고 한 컷씩 취소", async () => {
+              await test.step("구도를 고정한 채 대화와 몸짓 다섯 컷을 전환하고 한 컷씩 취소", async () => {
                 await dialogueShots(assistant, info, activate);
               });
               const frames = assistant.getByTestId("stage-saved-framing");
@@ -406,7 +435,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(editor.getByTestId("bg3d-composition-overlay")).toHaveCount(0);
           await reopened.screenshot({ path: info.outputPath("restored.png") });
           await test.step("지목한 정류장만 카페로 교체하고 기존 두 인물과 자판기, 조명, 구도는 보존", async () => {
-            await replaceSet(editor, restored, info, activate);
+            await replaceSet(editor, restored, info, activate, "station");
           });
         });
         if (!mobile) {
@@ -423,6 +452,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
               await expect(editor.locator(".scene-assistant__primary")).toBeEnabled({ timeout: PREPARE });
               const picker = editor.getByRole("combobox", { name: "장면에서 편집할 물체" });
               await expect(picker.locator("option:enabled")).toHaveCount(4);
+              await test.step("복원한 정류장과 자판기를 함께 교체하고 실행 취소와 다시 실행을 확인", async () => {
+                await replaceSet(editor, imported, info, activate, "setting");
+              });
             });
           });
         }

@@ -26,12 +26,12 @@ async function selectActor(assistant: Locator) {
 async function comparePortraits(assistant: Locator, info: TestInfo, activate: (target: Locator) => Promise<void>) {
   const group = assistant.getByTestId("stage-portrait-shots");
   const canvas = assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
-  await expect(group.getByRole("button")).toHaveCount(3);
+  await expect(group.getByRole("button")).toHaveCount(4);
   await expect(assistant.getByTestId("stage-dialogue-shots")).toHaveCount(0);
   await group.scrollIntoViewIfNeeded();
   await checkStageAssistantLayout(assistant.page(), info, "portrait");
   const frames = [await frameSample(canvas)];
-  for (const [label, file] of [["얼굴", "face"], ["상반신", "waist"], ["전신", "full"]]) {
+  for (const [label, file] of [["얼굴", "face"], ["상반신", "waist"], ["전신", "full"], ["얼굴과 손", "emotion"]]) {
     const before = frames[frames.length - 1];
     await activate(group.getByRole("button", { name: new RegExp(label + " 담기$") }));
     await expect(group.getByRole("status")).toHaveCount(0);
