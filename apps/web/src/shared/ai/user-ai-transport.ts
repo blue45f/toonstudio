@@ -405,10 +405,18 @@ function cloneFormData(source: FormData): FormData {
   return clone;
 }
 
+/** 성공한 이미지 요청의 출처만 전달한다. 키, 연결 ID, URL 경로, 응답 본문은 넘기지 않는다. */
+export type UserAiImageSourceListener = (source: { readonly baseUrl: string; readonly imageModel: string }) => void;
+
+function reportImageSource(connection: UserAiResolvedConnection, listener?: UserAiImageSourceListener) {
+  listener?.({ baseUrl: new URL(connection.baseUrl).origin, imageModel: connection.imageModel });
+}
+
 export async function userAiLegacyJson(
   capability: "text" | "image",
   body: unknown,
   signal?: AbortSignal,
+  onImageSource?: UserAiImageSourceListener,
 ): Promise<unknown> {
   const candidates = userAiAutomaticExternalConnectionsForCapability(capability);
   if (!candidates.length) {
@@ -428,8 +436,9 @@ export async function userAiLegacyJson(
     const values = capability === "text"
       ? normalizeOpenAiLegacyChatBody(model, rawValues)
       : normalizeOpenAiLegacyImageBody(model, rawValues);
+    let response: unknown;
     try {
-      return await userAiJson(
+      response = await userAiJson(
         capability,
         capability === "text"
           ? connection.chatCompletionsPath
@@ -441,7 +450,10 @@ export async function userAiLegacyJson(
       if (!isSafeUserAiRouteFailover(error)) throw error;
       sawQuotaExhaustion ||= isUserAiQuotaExhaustion(error);
       lastSafeFailure = error;
+      continue;
     }
+    if (capability === "image") reportImageSource(connection, onImageSource);
+    return response;
   }
   if (!sawQuotaExhaustion && lastSafeFailure instanceof UserAiTransportError) {
     throw lastSafeFailure;
@@ -456,6 +468,7 @@ export async function userAiLegacyJson(
 export async function userAiLegacyForm(
   form: FormData,
   signal?: AbortSignal,
+  onImageSource?: UserAiImageSourceListener,
 ): Promise<unknown> {
   const candidates = userAiAutomaticExternalConnectionsForCapability("image");
   if (!candidates.length) {
@@ -470,8 +483,9 @@ export async function userAiLegacyForm(
     if (!connection.imageModel) continue;
     const requestForm = cloneFormData(form);
     normalizeOpenAiLegacyImageForm(connection.imageModel, requestForm);
+    let response: unknown;
     try {
-      return await userAiJson(
+      response = await userAiJson(
         "image",
         connection.imageEditPath,
         requestForm,
@@ -481,7 +495,10 @@ export async function userAiLegacyForm(
       if (!isSafeUserAiRouteFailover(error)) throw error;
       sawQuotaExhaustion ||= isUserAiQuotaExhaustion(error);
       lastSafeFailure = error;
+      continue;
     }
+    reportImageSource(connection, onImageSource);
+    return response;
   }
   if (!sawQuotaExhaustion && lastSafeFailure instanceof UserAiTransportError) {
     throw lastSafeFailure;

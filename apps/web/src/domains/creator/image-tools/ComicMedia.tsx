@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { ComicVideoDirections } from "./ComicVideoDirections";
 import { loadStudioFalApiKey } from "../ai/studio-lora-fal";
 import { studioLoraAccountScope, subscribeStudioLoraConnection } from "../ai/studio-lora-job-scope";
 import { CreativeJobHistory } from "../generative/creative-tools/CreativeJobHistory";
@@ -17,13 +19,7 @@ interface Props {
   readonly onImage: (image: Blob) => void;
 }
 const tools = { inpaint: "smart-edit", layers: "layer-separate", video: "video-create" };
-const shots = [
-  ["랩 퍼포먼스", "Rap performance", "Steady medium shot. The performer raps to the beat. Cut to a slow side track on the last bar, keeping the same face and clothes."],
-  ["인물 뮤직비디오", "Portrait music video", "Keep the subject and background from the portrait. Start with a close-up, drift sideways on the beat, and end on the original expression."],
-  ["시네마틱", "Cinematic reveal", "Open on a foreground detail, rack focus to the subject, and slowly pull back to reveal the setting. One unbroken take."],
-  ["반려동물 모험", "Pet adventure", "Use the pet in the reference. Keep its markings and natural proportions. A tiny cape flutters as it walks through a castle gate at sunrise."],
-  ["설경 타임랩스", "Snow time-lapse", "Hold the camera still. A dusting of snow settles on the still mountain sculpture as the evening sky fades into a starry night."],
-] as const;
+const ComicPanelVideo = lazyRetry(() => import("./ComicPanelVideo"), "ComicPanelVideo");
 const empty: CreativeJobSnapshot = { ready: false, busy: false, jobs: [], error: "" };
 const emptySnapshot = () => empty;
 const noSubscribe = () => () => undefined;
@@ -33,7 +29,27 @@ const serverKey = () => "";
 export default function ComicMedia(props: Props) {
   const apiKey = useSyncExternalStore(subscribeStudioLoraConnection, readKey, serverKey);
   const scope = JSON.stringify([props.ownerId, props.projectId, studioLoraAccountScope(apiKey, props.ownerId)]);
-  return <Session key={scope} {...props} apiKey={apiKey} />;
+  return props.mode === "video"
+    ? <VideoMode key={scope} {...props} apiKey={apiKey} />
+    : <Session key={scope} {...props} apiKey={apiKey} />;
+}
+
+function VideoMode(props: Props & { readonly apiKey: string }) {
+  const bt = useBilingual("studio.comic.media");
+  const [single, setSingle] = useState(true);
+  const toggle = "min-h-11 min-w-11 rounded-xl border border-line px-3 py-2 text-sm font-semibold aria-pressed:border-accent aria-pressed:bg-accent-soft disabled:opacity-50";
+  return <div className="grid min-w-0 gap-4 [word-break:keep-all] [overflow-wrap:anywhere]">
+    <div role="group" aria-label={bt("영상 생성 방식", "Video generation mode")} className="flex flex-wrap gap-2">
+      <button type="button" className={toggle} aria-pressed={single} disabled={props.disabled}
+        onClick={() => setSingle(true)}>{bt("한 컷으로 5초 영상", "5 seconds from one panel")}</button>
+      <button type="button" className={toggle} aria-pressed={!single} disabled={props.disabled}
+        onClick={() => setSingle(false)}>{bt("시작·끝 프레임 또는 참조", "First and last frames or references")}</button>
+    </div>
+    {single
+      ? <ComicPanelVideo key={props.source?.id} apiKey={props.apiKey} ownerId={props.ownerId}
+          projectId={props.projectId} source={props.source} disabled={props.disabled} />
+      : <Session {...props} />}
+  </div>;
 }
 
 function Session({ ownerId, projectId, mode, source, apiKey, disabled, onImage }: Props & { apiKey: string }) {
@@ -75,13 +91,7 @@ function Session({ ownerId, projectId, mode, source, apiKey, disabled, onImage }
   }
   return <div className="grid min-w-0 gap-4 [word-break:keep-all] [overflow-wrap:anywhere]">
     {snapshot.error && <p role="alert" className="text-sm text-fg">{snapshot.error}</p>}
-    {mode === "video" && <fieldset disabled={disabled || snapshot.busy} className="flex min-w-0 flex-wrap gap-2">
-      <legend className="mb-2 text-sm font-semibold">{bt("연출 문구 추가", "Insert a shot description")}</legend>
-      {shots.map(([ko,en,direction]) => <button key={en} type="button"
-        className="min-h-11 min-w-11 rounded-xl border border-line px-3 py-2 text-sm disabled:opacity-50"
-        disabled={prompt.includes(direction) || prompt.length + direction.length + 1 > 2000}
-        onClick={() => setPrompt(old => [old.trim(), direction].filter(Boolean).join("\n"))}>{bt(ko,en)}</button>)}
-    </fieldset>}
+    {mode === "video" && <ComicVideoDirections disabled={disabled || snapshot.busy} prompt={prompt} onChange={setPrompt} />}
     <CreativeToolComposer key={JSON.stringify([tool.id, reference?.id])}
       tool={tool} prompt={prompt} onPromptChange={setPrompt} connected={Boolean(apiKey)}
       ready={snapshot.ready && !snapshot.legacyImportAvailable} busy={disabled || snapshot.busy}

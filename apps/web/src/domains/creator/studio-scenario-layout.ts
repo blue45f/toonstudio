@@ -7,8 +7,8 @@
  * 프롬프트가 이 문법으로 응답하도록 모델에 지시한다).
  *
  * 프레임 배치는 StudioPage.addFrame()의 "가장 아래 프레임 다음에 이어붙이기" 정책을 여러 장면
- * 배치용으로 일반화한 것이다 — 항상 현재 페이지의 기존 컷 아래로 세로 스크롤 웹툰처럼 이어붙인다.
- * 각 패널의 높이는 그 장면 대사량(말풍선 스택 높이)에 맞춰 자동으로 정해진다.
+ * 배치용으로 일반화한 것이다. 수동 배치는 원본 페이지의 비율로 옮기고 그 외 장면은
+ * 대사량에 맞춰 높이를 정해 세로로 이어붙인다.
  *
  * Konva/DOM 의존 없음, 순수·결정적.
  */
@@ -16,7 +16,12 @@
 import { layoutDialogueBubbles, parseDialogueScript, type DialogueBubbleSeed } from "./studio-dialogue";
 import { normalizeScenarioBeatType, type ScenarioBeatType } from "./studio-story-beats";
 
-import type { StudioComicScriptSource } from "./ai/studio-comic-script-source";
+import {
+  COMIC_SCRIPT_PAGE_WIDTH,
+  comicScriptFramesOverlap,
+  isComicScriptFrame,
+  type StudioComicScriptSource,
+} from "./ai/studio-comic-script-source";
 import type { StudioComicPlaceSnapshot } from "./ai/world/studio-comic-world-scene";
 import type { StudioComicCoverText } from "./ai/studio-comic-session-context";
 import type { StudioStoryBeat } from "./studio-continuity";
@@ -236,6 +241,48 @@ export interface ScenarioLayoutResult {
   nextCanvasH: number;
 }
 
+/** 원고 생성과 편집기 재배치에서 같은 크기·위치의 말풍선을 사용한다. */
+export function manualScenarioBubbles(frame: ScenarioFrameRect, dialogue: string): DialogueBubbleSeed[] | undefined {
+  const bubbles = layoutDialogueBubbles(parseDialogueScript(dialogue), { canvasWidth: frame.width, startY: 0 });
+  return bubbles.every(b => b.x >= 0 && b.width > 0 && b.x + b.width <= frame.width && b.y + b.height <= frame.height)
+    ? bubbles : undefined;
+}
+
+type PanelPlacement = Pick<ScenarioPanelSeed, "frame" | "bubbles" | "aspect">;
+
+/** 원본 단위로 검증하고 페이지 전체를 한 번만 축소한다. 대사 수정으로 컷이 넘치면
+ * 해당 페이지 전체에 자동 배치를 적용해 인접한 컷이나 대사를 가리지 않는다. */
+function manualPagePlacements(
+  scenes: readonly ScenarioSceneInput[], start: number, originY: number, frameW: number,
+): PanelPlacement[] {
+  const page = scenes[start]?.sourceScript?.page;
+  if (!page || !scenes[start]?.sourceScript?.manualFrame) return [];
+  const scale = frameW / COMIC_SCRIPT_PAGE_WIDTH;
+  const placements: PanelPlacement[] = [];
+  const occupied: ScenarioFrameRect[] = [];
+  for (let index = start; index < scenes.length; index++) {
+    const scene = scenes[index];
+    if (scene.sourceScript?.page !== page) break;
+    const source = scene.sourceScript.manualFrame;
+    if (scene.coverText || !isComicScriptFrame(source) || occupied.some(rect => comicScriptFramesOverlap(rect, source))) return [];
+    const bubbles = manualScenarioBubbles(source, scene.dialogue);
+    if (!bubbles) return [];
+    occupied.push(source);
+    const frame = {
+      x: MARGIN + source.x * scale, y: originY + source.y * scale,
+      width: source.width * scale, height: source.height * scale,
+    };
+    placements.push({
+      frame,
+      aspect: scenarioPanelAspect(source.width, source.height),
+      bubbles: bubbles.map(b => ({
+        ...b, x: frame.x + b.x * scale, y: frame.y + b.y * scale, width: b.width * scale, height: b.height * scale,
+      })),
+    });
+  }
+  return placements;
+}
+
 export function layoutScenarioPanels(
   existingFrames: readonly ScenarioFrameRect[],
   canvasW: number,
@@ -250,38 +297,16 @@ export function layoutScenarioPanels(
   let cursorY = bottomFrame ? bottomFrame.y + bottomFrame.height + MARGIN : MARGIN;
   const panels: ScenarioPanelSeed[] = [];
 
-  for (const scene of scenes) {
-    const lines = parseDialogueScript(scene.dialogue);
-    const seedsAtOrigin = lines.length > 0
-      ? layoutDialogueBubbles(lines, { canvasWidth: frameW, startY: 0 })
-      : [];
-    const bubbleStackHeight = seedsAtOrigin.reduce(
-      (maximum, seed) => Math.max(maximum, seed.y + seed.height),
-      0,
-    );
-    const height = scene.coverText ? Math.round(frameW * 1.5) : Math.min(
-      scene.sourceScript ? Number.POSITIVE_INFINITY : MAX_FRAME_HEIGHT,
-      Math.max(
-        MIN_FRAME_HEIGHT,
-        bubbleStackHeight > 0
-          ? bubbleStackHeight + BUBBLE_TOP_PAD + BUBBLE_BOTTOM_PAD
-          : MIN_FRAME_HEIGHT,
-      ),
-    );
-    const frame: ScenarioFrameRect = {
-      x: MARGIN,
-      y: cursorY,
-      width: frameW,
-      height,
-    };
-    const bubbles: DialogueBubbleSeed[] = seedsAtOrigin.map((seed) => ({
-      ...seed,
-      x: seed.x + frame.x,
-      y: seed.y + frame.y + BUBBLE_TOP_PAD,
-    }));
+  let manualPage: PanelPlacement[] = [];
+  let pageStart = 0;
+  for (const [index, scene] of scenes.entries()) {
+    if (index === 0 || scene.sourceScript?.page !== scenes[index - 1]?.sourceScript?.page) {
+      pageStart = index;
+      manualPage = manualPagePlacements(scenes, index, cursorY, frameW);
+    }
+    const placement = manualPage[index - pageStart] ?? automaticPlacement(scene, cursorY, frameW);
     panels.push({
-      frame,
-      bubbles,
+      ...placement,
       beatType: normalizeScenarioBeatType(scene.beatType),
       summary:
         scene.summary?.trim()
@@ -295,10 +320,41 @@ export function layoutScenarioPanels(
       dialogue: scene.dialogue,
       ...(scene.continuity ? { continuity: scene.continuity } : {}),
       ...(scene.coverText ? { coverText: scene.coverText } : {}),
-      aspect: scenarioPanelAspect(frame.width, frame.height),
     });
-    cursorY = frame.y + frame.height + MARGIN;
+    cursorY = Math.max(cursorY, placement.frame.y + placement.frame.height + MARGIN);
   }
 
   return { panels, nextCanvasH: Math.max(canvasH, cursorY) };
+}
+
+function automaticPlacement(scene: ScenarioSceneInput, cursorY: number, frameW: number): PanelPlacement {
+  const lines = parseDialogueScript(scene.dialogue);
+  const seedsAtOrigin = lines.length > 0
+    ? layoutDialogueBubbles(lines, { canvasWidth: frameW, startY: 0 })
+    : [];
+  const bubbleStackHeight = seedsAtOrigin.reduce(
+    (maximum, seed) => Math.max(maximum, seed.y + seed.height),
+    0,
+  );
+  const height = scene.coverText ? Math.round(frameW * 1.5) : Math.min(
+    scene.sourceScript ? Number.POSITIVE_INFINITY : MAX_FRAME_HEIGHT,
+    Math.max(
+      MIN_FRAME_HEIGHT,
+      bubbleStackHeight > 0
+        ? bubbleStackHeight + BUBBLE_TOP_PAD + BUBBLE_BOTTOM_PAD
+        : MIN_FRAME_HEIGHT,
+    ),
+  );
+  const frame: ScenarioFrameRect = {
+    x: MARGIN,
+    y: cursorY,
+    width: frameW,
+    height,
+  };
+  const bubbles: DialogueBubbleSeed[] = seedsAtOrigin.map((seed) => ({
+    ...seed,
+    x: seed.x + frame.x,
+    y: seed.y + frame.y + BUBBLE_TOP_PAD,
+  }));
+  return { frame, bubbles, aspect: scenarioPanelAspect(frame.width, frame.height) };
 }

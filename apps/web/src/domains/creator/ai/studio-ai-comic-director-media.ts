@@ -4,7 +4,7 @@ import {
   type StudioAiResult,
   type StudioAiSettings,
 } from "./studio-ai-client";
-import { studioImageFormatField } from "./studio-ai-image-format";
+import { studioImageFormatField, studioImageResponseDataUrl } from "./studio-ai-image-format";
 import { aiErrorText } from "./studio-ai-error-i18n-t4t5";
 
 import type {
@@ -54,7 +54,7 @@ function imageFromResponse(value: unknown): string | null {
   if (!first || typeof first !== "object") return null;
   const entry = first as Record<string, unknown>;
   if (typeof entry.b64_json === "string" && entry.b64_json.length > 0) {
-    return `data:image/png;base64,${entry.b64_json}`;
+    return studioImageResponseDataUrl(entry.b64_json);
   }
   return typeof entry.url === "string" && entry.url.length > 0 ? entry.url : null;
 }

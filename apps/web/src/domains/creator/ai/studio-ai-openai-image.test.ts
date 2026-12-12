@@ -1,19 +1,25 @@
 import { Buffer } from "node:buffer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { colorizeLineArt, generateBackgroundImage } from "./studio-ai-client";
+import { creativeReferenceBlob } from "../generative/creative-tools/creative-input";
+import { colorizeLineArt, generateBackgroundImage, generateImageWithRoleReferences } from "./studio-ai-client";
 import { repairStudioAiComicImageRegion } from "./studio-ai-comic-director-media";
+import { studioImageResponseDataUrl } from "./studio-ai-image-format";
 import { loadStudioAiSettings, STUDIO_AI_DEFAULT_SETTINGS } from "./studio-ai-settings";
 
 // 1024×1024 단색 PNG. 공급자 응답 대신 같은 바이트를 매번 돌려준다.
 const png = "iVBORw0KGgoAAAANSUhEUgAABAAAAAQAAQAAAABXZhYuAAAAlklEQVR42u3BAQEAAACCIP+vbkhAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADvBgQeAAEN3jhkAAAAAElFTkSuQmCC";
 const dataUrl = `data:image/png;base64,${png}`;
+// 1×1 검은색 픽셀을 각각 저장했다. 원고 도구의 실제 파일 서명과 크기 검사도 통과해야 한다.
+const jpeg = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP7//2Q==";
+const webp = "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v02aAA=";
+const reference = { id: "sample", name: "sample", kind: "image", role: "source" } as const;
 const prompt = "흰 바탕 한가운데 검은 원 하나를 그려 주세요.";
 const settings = { ...STUDIO_AI_DEFAULT_SETTINGS, apiKey: "unit-test" };
 
-function mockImageApi() {
-  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
-    Response.json({ created: 1, data: [{ b64_json: png }] }),
+function mockImageApi(bytes = png) {
+  const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () =>
+    Response.json({ created: 1, data: [{ b64_json: bytes }] }),
   );
   vi.stubGlobal("fetch", fetch);
   return fetch;
@@ -22,6 +28,31 @@ function mockImageApi() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Studio OpenAI 이미지 BYOK", () => {
+  it.each([["image/jpeg", jpeg], ["image/webp", webp]])("생성과 참조 편집의 %s 결과를 같은 바이트로 원고에 넘긴다", async (mime, bytes) => {
+    const fetch = mockImageApi(bytes);
+    const provider = { ...settings, baseUrl: "https://image-provider.test/v1" };
+    const results = await Promise.all([
+      generateBackgroundImage(provider, prompt),
+      generateImageWithRoleReferences(provider, [{ referenceId: "original", role: "method", dataUrl }], prompt),
+    ]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    for (const result of results) {
+      if (!result.ok) throw new Error(result.error);
+      expect(result.data.dataUrl).toBe(`data:${mime};base64,${bytes}`);
+      const blob = creativeReferenceBlob({ ...reference, dataUrl: result.data.dataUrl });
+      expect(blob.type).toBe(mime);
+      expect(Buffer.from(await blob.arrayBuffer())).toEqual(Buffer.from(bytes, "base64"));
+    }
+  });
+
+  it("깨진 응답과 파일 형식을 잘못 표시한 원본은 원고 도구에서 거부한다", () => {
+    for (const broken of ["%%%!", jpeg.slice(0, 16), webp.slice(0, 16), btoa("RIFF1234WAVE")]) {
+      const invalid = studioImageResponseDataUrl(broken);
+      expect(() => creativeReferenceBlob({ ...reference, dataUrl: invalid })).toThrow();
+    }
+    expect(() => creativeReferenceBlob({ ...reference, dataUrl: `data:image/png;base64,${jpeg}` })).toThrow();
+  });
+
   it.each(["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"])("%s 정사각 PNG 한 장의 요청과 응답", async (model) => {
     const fetch = mockImageApi();
     const result = await generateBackgroundImage({ ...settings, imageModel: model }, prompt, {
