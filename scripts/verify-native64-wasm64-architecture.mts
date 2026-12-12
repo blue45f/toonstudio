@@ -15,13 +15,20 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const WASM64_DIR = path.join(REPO_ROOT, "crates", "target", "wasm64-unknown-unknown", "release");
 const WASM32_DIR = path.join(REPO_ROOT, "crates", "target", "wasm32-unknown-unknown", "release");
 
+function readWasmBytes(filePath: string): Uint8Array<ArrayBuffer> {
+  const fileBytes = readFileSync(filePath);
+  const copy = new ArrayBuffer(fileBytes.byteLength);
+  new Uint8Array(copy).set(fileBytes);
+  return new Uint8Array(copy);
+}
+
 function loadWasmPair(filename: string): {
-  readonly wasm64: Uint8Array;
-  readonly wasm32: Uint8Array;
+  readonly wasm64: Uint8Array<ArrayBuffer>;
+  readonly wasm32: Uint8Array<ArrayBuffer>;
 } {
   return {
-    wasm64: new Uint8Array(readFileSync(path.join(WASM64_DIR, filename))),
-    wasm32: new Uint8Array(readFileSync(path.join(WASM32_DIR, filename))),
+    wasm64: readWasmBytes(path.join(WASM64_DIR, filename)),
+    wasm32: readWasmBytes(path.join(WASM32_DIR, filename)),
   };
 }
 
@@ -51,9 +58,8 @@ for (const item of pointerExportMap) {
   assert.equal(meta64.isMemory64, true, `${item.file} wasm64 must have Section 5 flag 0x04`);
   assert.equal(meta32.isMemory64, false, `${item.file} wasm32 must remain 32-bit linear memory`);
 
-  const inst64 = await WebAssembly.instantiate(pair.wasm64, {});
-  const mod64 = "instance" in inst64 ? inst64.instance : inst64;
-  const bits64Fn = mod64.exports[item.pointerSymbol] as (() => number) | undefined;
+  const instantiated = await WebAssembly.instantiate(pair.wasm64, {});
+  const bits64Fn = instantiated.instance.exports[item.pointerSymbol] as (() => number) | undefined;
   assert(typeof bits64Fn === "function", `Missing ${item.pointerSymbol} in ${item.file}`);
   assert.equal(bits64Fn(), 64, `${item.file} must execute with 64-bit pointers in V8`);
 
