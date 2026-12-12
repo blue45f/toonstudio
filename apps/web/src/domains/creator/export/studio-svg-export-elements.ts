@@ -17,6 +17,7 @@ import {
   pointsAttr,
 } from "./studio-svg-export-geometry";
 import { nextId } from "./studio-svg-export-png";
+import { textBlockMarkup } from "./studio-svg-text-block";
 
 import type {
   ExportCtx,
@@ -26,6 +27,7 @@ import type {
   SvgFrameElLike,
   SvgImageElLike,
   SvgSpeedLinesElLike,
+  SvgStickerElLike,
 } from "./studio-svg-export-types";
 
 /** 프레임(패널) 테마 파라미터 — StudioPage FramePanel 분기 포트. */
@@ -144,6 +146,26 @@ export function serializeImage(ctx: ExportCtx, el: SvgImageElLike): string {
   }
   const image = `<image href="${escapeXml(el.src)}" width="${fmt(el.width)}" height="${fmt(el.height)}" preserveAspectRatio="none"${flip}/>`;
   return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}${attrs.join("")}>${image}</g>`;
+}
+
+export function serializeSticker(ctx: ExportCtx, el: SvgStickerElLike): string {
+  ctx.fonts.add("Arial");
+  const transform = nodeTransform(el.x, el.y, el.rotation, el);
+  const opacity = el.opacity ?? 1;
+  const block = textBlockMarkup({
+    text: el.text,
+    x: 0,
+    y: 0,
+    boxWidth: 0,
+    fontSize: el.fontSize,
+    lineHeight: 1,
+    letterSpacing: 0,
+    align: "left",
+    fontFamily: "Arial",
+    fontStyle: "normal",
+    fill: "black",
+  });
+  return `<g${transform ? att("transform", transform) : ""}${opacity !== 1 ? att("opacity", opacity) : ""}>${block}</g>`;
 }
 
 /** 요소-로컬 세그먼트 + 노드 변환 → 집중선/속도선 `<g><path/></g>` 직렬화(두 종류 공통). */

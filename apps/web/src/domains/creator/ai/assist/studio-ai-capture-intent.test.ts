@@ -48,7 +48,7 @@ describe("원고 AI 캡처의 정본 export 잠금", () => {
     await runStudioRasterExportExclusive(lock, competingExport);
     expect(competingExport).toHaveBeenCalledTimes(1);
   });
-  it("취소된 캡처가 잠금을 풀면 가장 최신 원고 입력만 다시 준비한다", async () => {
+  it("기다리던 요청의 취소는 즉시 처리하고 잠금이 풀리면 최신 원고 입력만 준비한다", async () => {
     const { input, request } = fixture(); const lock = { current: false };
     const pending = deferred<{ captureStudioAiInput: typeof captureStudioAiInput }>();
     const abandoned = new AbortController();
@@ -64,11 +64,12 @@ describe("원고 AI 캡처의 정본 export 잠금", () => {
     const second = intent({ ...request, signal: superseded.signal });
     const secondCancelled = expect(second).rejects.toMatchObject({ name: "AbortError" });
     superseded.abort();
+    await secondCancelled;
     const latest = intent(request);
     expect(lock.current).toBe(true);
     expect(capture).not.toHaveBeenCalled();
     pending.resolve({ captureStudioAiInput: capture });
-    await Promise.all([firstCancelled, secondCancelled]);
+    await firstCancelled;
     expect(await latest).toBe(captured);
     expect(capture.mock.calls.map(([, value]) => value.signal)).toEqual([abandoned.signal, request.signal]);
     expect(lock.current).toBe(false);

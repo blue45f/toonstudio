@@ -49,6 +49,8 @@ export function useScenarioProject(
   const pending = useRef<AbortController | null>(null);
   const listRequest = useRef<AbortController | null>(null);
   const persistNeeded = useRef(false);
+  const seasonTransition = useRef(false);
+  const [switchingSeason, setSwitchingSeason] = useState(false);
   const hydrated = useRef(actorId === null);
   const persistQueue = useRef<Promise<void> | null>(null);
   const storageReceipt = useRef<ScenarioDraftStorageReceipt | null>(null);
@@ -72,12 +74,14 @@ export function useScenarioProject(
     setDraft(owned);
     queueLocalSave(owned, captureDeviceScope());
   };
-  const queueLocalSave = useCallback((snapshot: SavedScenarioDraft, valid: ScenarioDeviceGuard): void => {
-    if (!actorId || !hydrated.current || !valid() || queuedSnapshots.current.has(snapshot)) return;
-    const issuedSnapshots = queuedSnapshots.current;
-    issuedSnapshots.add(snapshot);
+  // 자동 저장과 회차 전환 모두 같은 영수증으로 쓰고 SQLite 재조회로만 성공을 확정한다.
+  const saveAndConfirm = useCallback(async (
+    snapshot: SavedScenarioDraft, scope: ScenarioDeviceGuard, valid: ScenarioDeviceGuard = scope,
+  ): Promise<boolean> => {
+    if (!actorId || !valid()) return false;
     const confirm = async (issued: UnconfirmedLocalWrite): Promise<{ readonly settled: boolean; readonly committed: boolean }> => {
-      const observed = await loadSavedScenarioDraft(actorId, valid);
+      // 다음 쓰기에 넘길 영수증의 수명은 계정·화면 세대에 묶고 이번 전환의 원고 검사는 따로 한다.
+      const observed = await loadSavedScenarioDraft(actorId, scope);
       if (!valid() || observed.warning || observed.blocked || !observed.receipt) return { settled: false, committed: false };
       const committed = JSON.stringify(observed.draft) === JSON.stringify(savedScenarioDraftSchema.parse(issued.draft));
       const unchanged = observed.receipt.raw === (issued.before?.raw ?? null);
@@ -86,20 +90,22 @@ export function useScenarioProject(
       if (unconfirmedWrite.current === issued) unconfirmedWrite.current = null;
       return { settled: true, committed };
     };
+    // ACK와 확인 읽기가 모두 실패했어도 마지막 제출만 대조한다. 다른 탭의 새 원고는 채택하지 않는다.
+    const unresolved = unconfirmedWrite.current;
+    if (unresolved && !(await confirm(unresolved)).settled) return false;
+    if (!valid()) return false;
+    const issued = { draft: snapshot, before: storageReceipt.current };
+    unconfirmedWrite.current = issued;
+    await saveScenarioDraft(actorId, snapshot, valid, issued.before);
+    return (await confirm(issued)).committed;
+  }, [actorId]);
+  const queueLocalSave = useCallback((snapshot: SavedScenarioDraft, valid: ScenarioDeviceGuard): void => {
+    if (!actorId || !hydrated.current || !valid() || queuedSnapshots.current.has(snapshot)) return;
+    const issuedSnapshots = queuedSnapshots.current;
+    issuedSnapshots.add(snapshot);
     const write = async (): Promise<void> => {
       if (!valid()) return;
-      let saved = false;
-      try {
-        // ACK와 확인 읽기가 모두 실패했어도 마지막으로 제출한 원고만 대조한다. 다른 탭의 새 원고는 채택하지 않는다.
-        const unresolved = unconfirmedWrite.current;
-        if (!unresolved || (await confirm(unresolved)).settled) {
-          const issued = { draft: snapshot, before: storageReceipt.current };
-          unconfirmedWrite.current = issued;
-          await saveScenarioDraft(actorId, snapshot, valid, issued.before);
-          saved = (await confirm(issued)).committed;
-        }
-      }
-      catch { saved = false; }
+      const saved = await saveAndConfirm(snapshot, valid).catch(() => false);
       if (!valid() || current.current !== snapshot) return;
       if (saved) {
         persistNeeded.current = false;
@@ -117,7 +123,7 @@ export function useScenarioProject(
       if (persistQueue.current === settled) persistQueue.current = null;
     });
     persistQueue.current = settled;
-  }, [actorId]);
+  }, [actorId, saveAndConfirm]);
   useLayoutEffect(() => {
     alive.current = true;
     ownedScope.current = deviceEpoch;
@@ -127,6 +133,7 @@ export function useScenarioProject(
     const recovered = pendingDrafts.current.get(actorId);
     writerId.current = recovered?.draft.writerId ?? crypto.randomUUID();
     persistQueue.current = null;
+    seasonTransition.current = false; setSwitchingSeason(false);
     storageReceipt.current = null;
     unconfirmedWrite.current = null;
     queuedSnapshots.current = new Set();
@@ -205,7 +212,7 @@ export function useScenarioProject(
 
   const restoreDevice = async (preview: ScenarioRecoveryPreview): Promise<ScenarioNodeGraphDocument | null> => {
     const valid = captureDeviceScope();
-    if (!actorId || !valid() || pending.current || hydrating) return null;
+    if (!actorId || !valid() || pending.current || hydrating || seasonTransition.current) return null;
     if (persistNeeded.current) { setLocalWarning("현재 편집본의 저장을 먼저 확인하거나 JSON으로 내려받아 주세요. 복구 원본은 보존돼요."); return null; }
     const before = current.current;
     const stillCurrent = () => valid() && current.current === before;
@@ -231,7 +238,7 @@ export function useScenarioProject(
 
   const importLegacy = async (): Promise<boolean> => {
     const valid = captureDeviceScope();
-    if (!actorId || !hydrated.current || pending.current || !valid()) return false;
+    if (!actorId || !hydrated.current || pending.current || !valid() || seasonTransition.current) return false;
     if (persistNeeded.current) { setLocalWarning("현재 편집본을 보존했어요. 이전 기기 원고로 덮어쓰지 않았어요."); return false; }
     const before = current.current;
     hydrated.current = false; setHydrating(true);
@@ -332,27 +339,70 @@ export function useScenarioProject(
     };
   }, [actorId, queueLocalSave, captureDeviceScope]);
 
-  const edit = (graph: ScenarioNodeGraphDocument): boolean => {
-    if (!captureDeviceScope()()) return false;
-    if (!hydrated.current) { setError("기기 원고를 읽는 동안에는 편집을 잠시 기다려 주세요."); return false; }
-    if (actorId && graph.projectId !== current.current.graph.projectId && persistNeeded.current) {
-      setError("현재 기기 원고의 저장을 확인한 뒤 다른 작품으로 바꿔 주세요.");
-      return false;
-    }
+  const prepareEdit = (graph: ScenarioNodeGraphDocument, restore?: Pick<SavedScenarioDraft, "revision" | "dirty">): SavedScenarioDraft | null => {
+    if (!captureDeviceScope()()) return null;
+    if (!hydrated.current) { setError("기기 원고를 읽는 동안에는 편집을 잠시 기다려 주세요."); return null; }
     const parsed = scenarioNodeGraphDocumentSchema.safeParse(graph);
     if (!parsed.success) {
-      setError(
-        parsed.error.issues[0]?.message ?? "원고 형식이 올바르지 않아요."
-      );
-      return false;
+      setError(parsed.error.issues[0]?.message ?? "원고 형식이 올바르지 않아요.");
+      return null;
     }
-    const revision =
-      current.current.graph.projectId === graph.projectId
-        ? current.current.revision
-        : 0;
-    publish({ version: 1, graph: parsed.data, revision, dirty: true });
+    const sameProject = current.current.graph.projectId === parsed.data.projectId;
+    if (actorId && !sameProject && persistNeeded.current) {
+      setError("현재 기기 원고의 저장을 확인한 뒤 다른 작품으로 바꿔 주세요.");
+      return null;
+    }
+    const revision = sameProject ? current.current.revision : 0;
+    return { version: 1, graph: parsed.data, revision: restore?.revision ?? revision, dirty: restore?.dirty ?? true };
+  };
+  const edit = (graph: ScenarioNodeGraphDocument): boolean => {
+    if (seasonTransition.current) return false;
+    const next = prepareEdit(graph);
+    if (!next) return false;
+    publish(next);
     setError(null);
     return true;
+  };
+  const applySeasonEpisode = async (
+    graph: ScenarioNodeGraphDocument, restore?: Pick<SavedScenarioDraft, "revision" | "dirty">,
+  ): Promise<boolean> => {
+    const valid = captureDeviceScope();
+    const before = current.current;
+    if (!valid() || !hydrated.current || pending.current || seasonTransition.current || before !== draft) return false;
+    const stillCurrent = () => valid() && current.current === before;
+    seasonTransition.current = true;
+    setSwitchingSeason(true);
+    try {
+      // 회차마다 작품 ID가 달라진다. 이전 편집의 쓰기와 확인 읽기가 끝나기 전에는 교체하지 않는다.
+      if (persistQueue.current) await persistQueue.current;
+      if (!stillCurrent()) return false;
+      if (actorId && persistNeeded.current) {
+        setError("현재 원고의 기기 저장을 확인한 뒤 회차를 다시 선택해 주세요.");
+        return false;
+      }
+      const next = prepareEdit(graph, restore);
+      if (!next) return false;
+      if (actorId) {
+        const owned = { ...next, writerId: writerId.current };
+        // 작품 ID가 다르면 saveScenarioDraft가 이전 원고를 보존한다. 같은 회차 재수신도 사본을 남긴다.
+        if (before.graph.projectId === next.graph.projectId) await preserveActiveScenarioDraft(actorId, stillCurrent);
+        if (!await saveAndConfirm(owned, valid, stillCurrent)) {
+          if (stillCurrent()) setError("회차의 기기 저장을 확인하지 못했어요. 현재 원고는 유지했으니 다시 시도해 주세요.");
+          return false;
+        }
+        if (!stillCurrent()) return false;
+        current.current = owned;
+        setDraft(owned);
+        setLocalWarning(null);
+      } else publish(next);
+      setError(null);
+      return true;
+    } catch (cause) {
+      if (stillCurrent()) setError(cause instanceof Error ? cause.message : "기기 저장을 확인하지 못해 현재 원고를 유지했어요.");
+      return false;
+    } finally {
+      if (valid()) { seasonTransition.current = false; setSwitchingSeason(false); }
+    }
   };
   const cancel = (): void => {
     pending.current?.abort();
@@ -365,7 +415,7 @@ export function useScenarioProject(
   const run = async <T>(
     operation: (signal: AbortSignal) => Promise<T>
   ): Promise<T | null> => {
-    if (!actorId || pending.current || !hydrated.current) return null;
+    if (!actorId || pending.current || !hydrated.current || seasonTransition.current) return null;
     const scopeCurrent = captureDeviceScope();
     if (!scopeCurrent()) return null;
     const controller = new AbortController();
@@ -442,7 +492,7 @@ export function useScenarioProject(
     if (current.current !== before) { setError("불러오는 동안 원고가 바뀌어 현재 편집본을 유지했어요."); return null; }
     if (persistNeeded.current) { setError("현재 원고의 기기 저장을 확인한 뒤 다른 작품을 열어 주세요."); return null; }
     const response = await run((signal) => api.load(projectId, signal));
-    if (!response || !valid()) return null;
+    if (!response || !valid() || seasonTransition.current) return null;
     if (current.current !== before) {
       setError("불러오는 동안 원고가 바뀌어 현재 편집본을 유지했어요.");
       return null;
@@ -453,7 +503,7 @@ export function useScenarioProject(
       if (valid()) setError(cause instanceof Error ? cause.message : "현재 원고의 복구 사본을 보관하지 못했어요.");
       return null;
     }
-    if (!valid() || current.current !== before) return null;
+    if (!valid() || current.current !== before || seasonTransition.current) return null;
     publish({
       version: 1,
       graph: response.graph,
@@ -476,7 +526,8 @@ export function useScenarioProject(
     graph: draft.graph,
     revision: draft.revision,
     dirty: draft.dirty,
-    busy: busy || hydrating,
+    busy: busy || hydrating || switchingSeason,
+    switchingSeason,
     hydrating,
     ready: hydrated.current,
     error,
@@ -485,6 +536,7 @@ export function useScenarioProject(
     projects,
     listing,
     edit,
+    applySeasonEpisode,
     save,
     load,
     copy,
@@ -493,7 +545,7 @@ export function useScenarioProject(
     importLegacy,
     restoreDevice,
     retryLocal: () => {
-      if (!captureDeviceScope()()) return;
+      if (!captureDeviceScope()() || seasonTransition.current) return;
       if (persistNeeded.current && hydrated.current) queueLocalSave(current.current, captureDeviceScope());
       else setRestoreAttempt((attempt) => attempt + 1);
     },

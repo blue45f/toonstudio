@@ -9,6 +9,7 @@ on:
       - playwright.config.ts
       - e2e/studio-creative-lineart-durable.spec.ts
       - e2e/helpers/studio-ai-drawing-layer-*.ts
+      - e2e/helpers/studio-project-backup.ts
       - e2e/helpers/studio-editor-a11y.ts
       - scripts/lib/studio-shell-interactions.ts
       - scripts/lib/studio-verify-history-controls.mts
@@ -59,6 +60,7 @@ on:
       - playwright.config.ts
       - e2e/studio-creative-lineart-durable.spec.ts
       - e2e/helpers/studio-ai-drawing-layer-*.ts
+      - e2e/helpers/studio-project-backup.ts
       - e2e/helpers/studio-editor-a11y.ts
       - scripts/lib/studio-shell-interactions.ts
       - scripts/lib/studio-verify-history-controls.mts

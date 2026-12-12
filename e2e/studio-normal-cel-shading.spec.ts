@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  activateDrawingControl, drawingHistory, drawingNativePng, importDrawingImage, openDrawingEditor, selectDrawingImage,
+  activateDrawingControl, drawingHistory, drawingNativePng, importDrawingImage, openDrawingEditor,
 } from "./helpers/studio-ai-drawing-layer-ui";
 import { historyDepth } from "./helpers/studio-auto-color-workflow";
 import {
@@ -9,9 +9,10 @@ import {
   NORMAL_RESTORED, openRefinementLighting,
 } from "./helpers/studio-depth-normal-refinement";
 import {
-  applyCelLighting, auditCelControls, CEL_IMAGE_SIZE, compareCelPixels, createCelImages, expectNoCelHorizontalOverflow, openCelAdjustments,
+  applyCelLighting, auditCelControls, CEL_IMAGE_SIZE, compareCelPixels, createCelImages, openCelAdjustments,
   prepareCelLighting, readCelOutput, reopenCelProject, setCelEnabled, waitCelPreview,
 } from "./helpers/studio-normal-cel-shading";
+import { expectNoShadingHorizontalOverflow } from "./helpers/studio-shading-accessibility";
 
 /** 실제 RGB 노멀·로컬 조명·PNG·정본 JSON을 사용한다. AI나 테스트 전용 상태 주입을 쓰지 않는다. */
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
@@ -20,7 +21,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
     test.use({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile });
 
     test("기본 PNG 보존·원자 프리셋·실행 취소와 저장 복원을 실제 출력으로 검증한다", async ({ page }, info) => {
-      test.setTimeout(360_000);
+      // 터치에서는 원고 백업마다 작업 패널을 열고 닫으며, 저장 원고를 다시 열어 같은 픽셀까지 확인한다.
+      test.setTimeout(mobile ? 420_000 : 360_000);
       // Native PNG credentials embed the export time. Compare complete bytes
       // under the same clock without freezing timers or dropping provenance.
       await page.clock.setFixedTime(new Date("2026-12-09T12:00:00.000Z"));
@@ -129,18 +131,18 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         // 메모리의 미리보기만 확인하지 않고, 내려받은 JSON을 원본 상태로 되돌린 문서에 다시 연다.
         await drawingHistory(page, "undo");
         await expect.poll(() => historyDepth(page)).toBe(depth);
-        await reopenCelProject(page, info, "cel-saved-project.json", id);
+        await reopenCelProject(page, info, "cel-saved-project.json", saved.page);
         const reopened = await normalRefinementBackup(page, info, "cel-reopened-project.json");
         expect(reopened.elements).toEqual(saved.elements);
         expect(readCelOutput(reopened, id, originalSrc).settings).toEqual(output.settings);
         expect(await drawingNativePng(page, info, id, "cel-reopened.png")).toBe(native);
-        await selectDrawingImage(page, id);
+        // 바로 앞 원본 PNG 내보내기에서 선택한 같은 이미지의 조명 설정을 연다.
         const restoredPanel = await openRefinementLighting(page);
         await expect(restoredPanel.getByText(NORMAL_RESTORED, { exact: true })).toBeVisible();
         await expect(restoredPanel.getByRole("checkbox", { name: "셀 명암 사용", exact: true })).toBeChecked();
         await expect(restoredPanel.getByRole("combobox", { name: "광원 종류", exact: true })).toHaveValue("point");
         expect(await waitCelPreview(restoredPanel, { equalTo: celPreview })).toBe(celPreview);
-        await expectNoCelHorizontalOverflow(page);
+        await expectNoShadingHorizontalOverflow(page);
         await closeNormalRefinementSurface(page);
         await info.attach("cel-lighting-png-history-save", { body: JSON.stringify({ viewport: { width, height },
           isMobile: mobile, hasTouch: mobile, sourceId: id, originalHistoryDepth: depth, evidence }), contentType: "application/json" });

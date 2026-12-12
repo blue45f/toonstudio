@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 
+import { StudioStorySelect } from "./StudioStorySelect";
 import { storyCanvasList, type StoryCanvasAction } from "./story-workspace-canvases";
 import { STORY_CANVAS_LIMIT, STORY_CANVAS_NAME_LIMIT, type StoryWorkspaceDocument } from "./story-workspace-document";
 import { STORY_BUTTON_CLASS as buttonClass, STORY_FIELD_CLASS as fieldClass } from "./story-workspace-ui";
@@ -35,12 +36,14 @@ export function StudioStoryCanvases({ document, disabled, edit }: StoryCanvasesP
   return <fieldset disabled={disabled} className="min-w-0 rounded-lg border border-line px-2 pb-2">
     <legend className="px-1 text-xs font-semibold">{t("studio.story.canvases", { count: visible.length }, "캔버스 {count}개")}</legend>
     <div className="flex min-w-0 flex-wrap items-center gap-1">
-      <select id={id} aria-label={t("studio.story.canvasSelect", "현재 캔버스")}
-        className={`${fieldClass} basis-40 flex-1`} value={activeId} onChange={(event) => act({ kind: "select", id: event.target.value })}>
-        {visible.map((entry) => <option key={entry.id} value={entry.id}>
-          {entry.name} · {t("studio.story.canvasCuts", { count: entry.content?.cuts.length ?? document.cuts.length }, "{count}컷")}
-        </option>)}
-      </select>
+      <label htmlFor={id} className="min-w-0 basis-40 flex-1">
+        <span className="sr-only">{t("studio.story.canvasSelect", "현재 캔버스")}</span>
+        <StudioStorySelect id={id} value={activeId} onChange={(event) => act({ kind: "select", id: event.target.value })}>
+          {visible.map((entry) => <option key={entry.id} value={entry.id}>
+            {entry.name} · {t("studio.story.canvasCuts", { count: entry.content?.cuts.length ?? document.cuts.length }, "{count}컷")}
+          </option>)}
+        </StudioStorySelect>
+      </label>
       <button type="button" className={buttonClass} disabled={full} onClick={() => act({ kind: "new" })}>
         {t("studio.story.canvasNew", "새 캔버스")}
       </button>

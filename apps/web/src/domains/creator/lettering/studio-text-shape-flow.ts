@@ -132,8 +132,10 @@ export function reconcileTextElementsAfterVectorSurgery(
       ...el,
       flowShapeId: undefined,
       wrapInBox: false,
-      x: Math.round(baked.originX * 100) / 100,
-      y: Math.round(baked.originY * 100) / 100,
+      x: Math.round((baked.originX + (el.flowShiftX ?? 0)) * 100) / 100,
+      y: Math.round((baked.originY + (el.flowShiftY ?? 0)) * 100) / 100,
+      flowShiftX: undefined,
+      flowShiftY: undefined,
       width: maxLineWidth,
       text: baked.lines.map((line) => line.text).join("\n"),
     };

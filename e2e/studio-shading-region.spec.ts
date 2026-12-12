@@ -5,7 +5,7 @@ import {
   activate, backup, history, historyDepth, images, importPng,
 } from "./helpers/studio-auto-color-workflow";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
-import { verifyShadingContrast } from "./helpers/studio-shading-accessibility";
+import { expectNoShadingHorizontalOverflow, verifyShadingContrast } from "./helpers/studio-shading-accessibility";
 import {
   decodedRasterIdentity, drawRegion, nativePng, openShading, regionFixture, regionStatus, shadingPixels,
   SHADING_REGION_HEIGHT, SHADING_REGION_WIDTH,
@@ -81,7 +81,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       expect((await allButton.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       const backgroundToggle = region.getByRole("checkbox", { name: "가장자리와 이어진 단색 배경 제외", exact: true });
       expect((await backgroundToggle.locator("xpath=..").boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      await expectNoShadingHorizontalOverflow(page);
       const audit = await new AxeBuilder({ page }).include('[data-studio-shading-region="true"]')
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
       expect(audit.violations).toEqual([]);
