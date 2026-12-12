@@ -36,6 +36,20 @@ afterEach(() => {
 });
 
 describe("StudioExportPanel", () => {
+  it("출력 단계는 검사나 파일 생성을 실행하지 않고 해당 조작으로만 이동한다", () => {
+    renderGuestPanel("export-guide");
+    expect(screen.getByRole("figure", { name: "출력 예시" })).toBeTruthy();
+    for (const name of ["① 올릴 곳 선택", "② 현재 상태 검사", "③ 편집기에서 파일 저장"]) {
+      const step = screen.getByRole("button", { name });
+      fireEvent.click(step);
+      expect(step.getAttribute("aria-controls")).toBe(document.activeElement?.id);
+    }
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByTestId("studio-export-nextgen-hub").compareDocumentPosition(
+      screen.getByTestId("studio-export-finalize-link"),
+    ) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
   it("필수 목적·형식 선택을 먼저 보여 주고 해상도·DPI 등 고급 설정은 기본으로 접어 둔다", () => {
     renderGuestPanel("proj-export-1");
 
@@ -162,6 +176,9 @@ describe("StudioExportPanel", () => {
     );
     expect(screen.getByTestId("studio-export-scope-recommended").textContent).toContain("가로 폭 800 px 고정");
     expect(screen.getByTestId("studio-export-scope-estimate").textContent).toContain("사전 추정치");
+    const diagram = screen.getByRole("figure", { name: "출력 순서 미리보기" });
+    fireEvent.click(screen.getByRole("button", { name: "2페이지 규격 확인" }));
+    expect(diagram.textContent).toContain("720 × 1600 px");
 
     // 비순차·중복 입력("3, 1, 3") 시 원고 순서(1 → 3)로 정렬된 출력 순서를 알리고 핸드오프 URL과 일치시킨다.
     fireEvent.click(screen.getByTestId("studio-export-scope-select-custom"));
@@ -172,6 +189,8 @@ describe("StudioExportPanel", () => {
       "1페이지(오프닝) → 3페이지(엔딩) (페이지 1, 3 · 2P)",
     );
     expect(screen.getByTestId("studio-export-scope-reorder-note")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "2페이지 규격 확인" })).toBeNull();
+    expect(screen.getByRole("button", { name: "1페이지 규격 확인" }).getAttribute("aria-pressed")).toBe("true");
 
     // 형식 JPG + 플랫폼 권장 폭(800px, 1.111×) 적용
     fireEvent.click(screen.getByTestId("studio-export-reset-recommended"));
@@ -181,6 +200,7 @@ describe("StudioExportPanel", () => {
       "JPG · 800 × 1,422 px (1.111×)",
     );
 
+    expect(diagram.textContent).toContain("JPG · 800 × 1422 px");
     const href = screen.getByTestId("studio-export-finalize-link").getAttribute("href") ?? "";
     expect(href).toContain("exportPanel=1");
     expect(href).toContain("exportFormat=jpg");

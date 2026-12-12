@@ -50,6 +50,31 @@ afterEach(() => {
 });
 
 describe("StudioProjectShellPage integration", () => {
+  it("실제 원고 한 편에 가짜 최신화를 더하지 않고 현재 작업을 추천보다 먼저 연다", () => {
+    createStudioProject(window.localStorage, { id: "one-project", title: "단편", kind: "webtoon" });
+    createStudioProjectDocument(window.localStorage, "one-project", {
+      id: "one-doc", title: "마지막 배", kind: "webtoon",
+    });
+    const { container } = render(
+      <MemoryRouter initialEntries={["/studio/p/one-project/review?view=inbox"]}>
+        <CampusObjectPublisherContext.Provider value={null}>
+          <Routes>
+            <Route path="/studio/p/:projectId/review" element={
+              <StudioProjectShellPage section="review" primaryWorkflow={<button type="button">검토 의견 쓰기</button>} />
+            } />
+          </Routes>
+        </CampusObjectPublisherContext.Provider>
+      </MemoryRouter>,
+    );
+    const task = screen.getByRole("button", { name: "검토 의견 쓰기" });
+    const next = container.querySelector("[data-studio-project-primary-action]");
+    if (!next) throw new Error("다음 작업을 찾지 못했어요.");
+    expect(task.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const choices = container.querySelectorAll<HTMLOptionElement>("[data-studio-episode-switcher] option");
+    expect(Array.from(choices, (option) => option.value)).toEqual(["one-doc"]);
+    expect(container.querySelector("[data-studio-episode-canvas-link]")?.getAttribute("href")).toContain("episode=one-doc");
+  });
+
   it("질문형 시작에서 선택한 집중 화면을 대본·제작·원고 이동까지 유지한다", async () => {
     createStudioProject(window.localStorage, { id: "project-1", title: "내 이야기", kind: "webtoon" });
     createStudioProjectDocument(window.localStorage, "project-1", {

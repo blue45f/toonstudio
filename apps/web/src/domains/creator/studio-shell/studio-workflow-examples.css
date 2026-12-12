@@ -1,0 +1,296 @@
+/* 검토 예시는 원고와 분리하고, 출력 도식은 현재 선택과 같은 순서로 그린다. */
+.studio-review-example,
+.studio-export-page-map {
+  margin-block-start: 1.25rem;
+  border-block: 1px solid var(--folio-rule);
+  color: var(--folio-ink);
+}
+
+.studio-review-example summary {
+  min-block-size: 3.25rem;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: .875rem;
+}
+
+.studio-review-example summary::-webkit-details-marker {
+  display: none;
+}
+
+.studio-review-example summary span {
+  color: var(--folio-muted);
+}
+
+.studio-review-example summary svg {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.studio-review-example[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.studio-review-example-body {
+  display: grid;
+  grid-template-columns: minmax(12rem, 21rem) minmax(0, 1fr);
+  align-items: center;
+  padding-block-end: 1.25rem;
+  gap: clamp(1rem, 3vw, 2.5rem);
+}
+
+.studio-review-example-art {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 300 / 164;
+  background-color: var(--folio-paper);
+  border: 2px solid var(--folio-ink);
+}
+
+.studio-review-example-art > :is(svg, img) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 57% 30%;
+}
+
+.studio-review-speech {
+  position: absolute;
+  top: 32%;
+  left: 57%;
+  transform: translate(-50%, -50%);
+  padding: 5% 6%;
+  border: 2px solid #141721;
+  border-radius: 50%;
+  font-weight: 900;
+  font-size: .875rem;
+  white-space: nowrap;
+  background: #fff;
+  color: #141721;
+}
+
+.studio-review-example-art i {
+  position: absolute;
+  top: 44%;
+  left: 68%;
+  width: .875rem;
+  height: .875rem;
+  border-radius: 50%;
+  background: var(--folio-signal);
+  box-shadow: 0 0 0 2px white, 0 0 0 4px #141721;
+}
+
+.studio-review-example-art[data-demo-step="1"] i {
+  box-shadow: 0 0 0 2px white, 0 0 0 4px #141721, 0 0 0 11px #ff542c66;
+}
+
+.studio-review-example-art[data-demo-step="2"] .studio-review-speech {
+  top: 23%;
+  left: 23%;
+}
+
+.studio-review-example-controls,
+.studio-export-route {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.studio-review-example-controls button,
+.studio-export-route button {
+  min-block-size: 2.75rem;
+  padding-inline: .5rem;
+  color: var(--folio-muted);
+  font-size: .875rem;
+  font-weight: 660;
+}
+
+.studio-review-example-controls button span {
+  font-family: var(--folio-mono);
+  font-weight: 550;
+}
+
+.studio-review-example-controls [aria-pressed="true"] {
+  color: var(--folio-on-action);
+  background: var(--folio-action);
+}
+
+.studio-review-example-body p {
+  margin-top: .875rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+  font-size: 1rem;
+}
+
+.studio-export-route {
+  margin-block-start: .75rem;
+}
+
+.studio-export-route li {
+  display: inline-flex;
+  gap: .5rem;
+  align-items: center;
+}
+
+.studio-export-route li:not(:last-child)::after {
+  content: "";
+  display: block;
+  width: clamp(.5rem, 2vw, 2rem);
+  height: 1px;
+  background: var(--folio-rule);
+}
+
+.studio-export-route button:is([aria-current], :hover),
+.studio-review-example-controls button:hover:not([aria-pressed="true"]) {
+  color: var(--folio-action);
+  text-decoration: underline;
+  text-underline-offset: .35rem;
+}
+
+[aria-labelledby="project-export-title"] > div[tabindex="-1"] {
+  scroll-margin-block-start: 5rem;
+}
+
+[aria-labelledby="project-export-title"] > div[tabindex="-1"]:focus {
+  outline: 2px solid var(--folio-action);
+  outline-offset: 3px;
+}
+
+.studio-export-page-map {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 1rem;
+}
+
+.studio-export-page-map figcaption {
+  min-width: 0;
+}
+
+.studio-export-page-map figcaption p {
+  font-size: .8125rem;
+  margin-block-start: .25rem;
+  color: var(--folio-muted);
+  text-wrap: pretty;
+}
+
+.studio-export-page-map figcaption div {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-block-start: .75rem;
+  font-size: .875rem;
+  color: var(--folio-action);
+}
+
+.studio-export-page-map figcaption b {
+  font-family: var(--folio-mono);
+  overflow-wrap: anywhere;
+}
+
+.studio-export-map-strip,
+.studio-export-map-strip ol {
+  display: flex;
+  gap: .25rem;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.studio-export-map-strip ol {
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  padding-block: .25rem;
+}
+
+.studio-export-map-strip button {
+  display: grid;
+  gap: .25rem;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  place-items: center;
+  color: var(--folio-muted);
+  font: 650 .75rem/1.3 var(--folio-mono);
+}
+
+.studio-export-map-strip > button:disabled {
+  opacity: .4;
+}
+
+.studio-export-map-strip li button {
+  padding: .375rem;
+}
+
+.studio-export-map-strip li button svg {
+  display: block;
+  width: clamp(2.5rem, 6vw, 4.125rem);
+}
+
+.studio-export-map-strip button:is(:enabled:hover, [aria-pressed="true"]) {
+  color: var(--folio-action);
+  background: color-mix(in srgb, var(--folio-action) 8%, transparent);
+}
+
+.studio-export-map-strip button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px currentColor;
+}
+
+:is(.studio-review-example, .studio-export-route, .studio-export-page-map) :is(summary, button):focus-visible {
+  outline: 2px solid var(--folio-action);
+  outline-offset: -2px;
+}
+
+.studio-review-example-controls [aria-pressed="true"]:focus-visible {
+  outline: 2px solid var(--folio-on-action);
+  outline-offset: -4px;
+}
+
+@media (max-width: 48rem) {
+  .studio-review-example-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-review-example-art {
+    max-inline-size: 22rem;
+    width: 100%;
+  }
+
+  .studio-export-page-map {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .5rem;
+  }
+
+  .studio-export-route,
+  .studio-review-example-controls {
+    gap: .25rem;
+  }
+
+  .studio-export-route li:not(:last-child)::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-review-speech {
+    transition: left 235ms ease-out, top 235ms ease-out;
+  }
+
+  .studio-review-example summary svg,
+  .studio-review-example-art i,
+  .studio-export-map-strip button {
+    transition: transform 150ms ease-out, color 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+}
+
+@media (forced-colors: active) {
+  :is(.studio-export-map-strip, .studio-review-example-controls) [aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+}

@@ -1,5 +1,5 @@
 import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useParams } from "react-router-dom";
 
 import { Container } from "@/shared/components/section";
@@ -387,21 +387,15 @@ function decodeProjectId(projectId: string): string {
   }
 }
 
-function SectionWorkflow({
-  projectId,
-  section,
-  view,
-  locale,
-  focusedStory = false,
-}: {
+interface ProjectWorkflowProps {
   readonly projectId: string;
   readonly section: StudioProjectSection;
   readonly view: string;
   readonly locale: "ko" | "en";
-  readonly focusedStory?: boolean;
-}) {
-  const bt = useBilingual("StudioProjectIntegratedPage.workflow");
-  useBilingualI18nRevision();
+  readonly focusedStory: boolean;
+}
+
+function SharedReview({ projectId, locale }: Pick<ProjectWorkflowProps, "projectId" | "locale">) {
   const location = useLocation();
   const pinnedSubject = useMemo(
     () => studioVirtualSpaceReviewSubjectFromLocation(projectId, location.search),
@@ -411,19 +405,58 @@ function SectionWorkflow({
     () => studioReviewResolutionRequestFromLocation(projectId, location.search),
     [projectId, location.search],
   );
-  const hasReviewPin = new URLSearchParams(location.search).has("sharedReview");
-  const showDelivery = section === "export";
+  return (
+    <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
+      <StudioPinnedReviewPanel subject={pinnedSubject} resolutionRequest={resolutionRequest} />
+    </Suspense>
+  );
+}
 
-  if (section === "review" && hasReviewPin) {
-    return (
-      <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-        <StudioPinnedReviewPanel
-          subject={pinnedSubject}
-          resolutionRequest={resolutionRequest}
-        />
-      </Suspense>
-    );
+/** 선택한 작업은 한 번만 렌더링한다. 회차 비교와 공통 안내는 셸이 맡는다. */
+function projectPanels(props: ProjectWorkflowProps, sharedReview: boolean) {
+  const { projectId, section, view, locale, focusedStory } = props;
+  if (section === "review" && sharedReview) {
+    return { primary: <SharedReview key={projectId} projectId={projectId} locale={locale} />, secondary: null };
   }
+  const suite = <StudioProjectFeatureSuitePanel key={projectId} {...props} />;
+  const isDocuments = section === "production" && view === "documents";
+  const prioritizeSuite = (section === "production" && !isDocuments)
+    || (section === "story" && view === "script" && !focusedStory);
+  const secondary = (
+    <SectionWorkflow {...props} key={projectId}>
+      {prioritizeSuite ? null : suite}
+    </SectionWorkflow>
+  );
+  if (section === "review") {
+    return {
+      primary: (
+        <>
+          {view === "versions" ? (
+            <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
+              <StudioProjectVersionStackPanel key={projectId} projectId={projectId} locale={locale} />
+            </Suspense>
+          ) : null}
+          <StudioReviewPanel key={projectId} projectId={projectId} locale={locale} />
+        </>
+      ),
+      secondary,
+    };
+  }
+  if (section === "export") {
+    return { primary: <StudioExportPanel key={projectId} projectId={projectId} locale={locale} />, secondary };
+  }
+  if (isDocuments) {
+    return { primary: <StudioProjectDocumentsPanel key={projectId} projectId={projectId} locale={locale} />, secondary };
+  }
+  return { primary: prioritizeSuite ? suite : null, secondary };
+}
+
+function SectionWorkflow({
+  projectId, section, view, locale, children,
+}: ProjectWorkflowProps & { readonly children: ReactNode }) {
+  const bt = useBilingual("StudioProjectIntegratedPage.workflow");
+  useBilingualI18nRevision();
+  const showDelivery = section === "export";
 
   const hasExportSecondaryChecks =
     section === "export" &&
@@ -431,9 +464,6 @@ function SectionWorkflow({
 
   return (
     <>
-      {section === "export" ? (
-        <StudioExportPanel projectId={projectId} locale={locale} />
-      ) : null}
       {section === "export" ? (
         <Suspense fallback={<EpisodeDeliveryPackFallback />}>
           <StudioEpisodeDeliveryPackPanel key={projectId} projectId={projectId} locale={locale} />
@@ -495,13 +525,7 @@ function SectionWorkflow({
         </details>
       ) : null}
 
-      <StudioProjectFeatureSuitePanel
-        projectId={projectId}
-        section={section}
-        view={view}
-        locale={locale}
-        focusedStory={focusedStory}
-      />
+      {children}
       <Suspense fallback={null}>
         <StudioFeatureOperationsPanel
           projectId={projectId}
@@ -556,9 +580,6 @@ function SectionWorkflow({
       {section === "production" && (view === "board" || view === "workload") ? (
         <StudioStaffingSourcingPanel projectId={projectId} />
       ) : null}
-      {section === "production" && view === "documents" ? (
-        <StudioProjectDocumentsPanel projectId={projectId} locale={locale} />
-      ) : null}
       {section === "production" && (view === "pipeline" || view === "renders") ? (
         <details className="rounded-2xl border border-line bg-card/85">
           <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
@@ -586,14 +607,6 @@ function SectionWorkflow({
       ) : null}
       {section === "assets" && view === "series" ? (
         <StudioSeriesKitPanel projectId={projectId} locale={locale} />
-      ) : null}
-      {section === "review" && view === "versions" ? (
-        <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
-          <StudioProjectVersionStackPanel projectId={projectId} locale={locale} />
-        </Suspense>
-      ) : null}
-      {section === "review" ? (
-        <StudioReviewPanel projectId={projectId} locale={locale} />
       ) : null}
       {section === "assets" && (view === "missing" || view === "rights") ? (
         <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
@@ -623,11 +636,7 @@ function SectionWorkflow({
   );
 }
 
-/**
- * Compose the canonical project shell with every project-owned production capability.
- * Frequent stage tools and the AI assistant stay upfront, while reference guides and
- * secondary diagnostics fold cleanly so beginners aren't overwhelmed by stacked panels.
- */
+/** 공유 검토, 집중 집필과 보관은 별도 진입 기준을 유지한다. */
 export function StudioProjectIntegratedPage({
   section,
 }: {
@@ -660,15 +669,9 @@ export function StudioProjectIntegratedPage({
     section === "story" &&
     view === "script" &&
     readStudioLaunchDensity(location.search) === "focus";
-  const workflow = (
-    <SectionWorkflow
-      projectId={decodedProjectId}
-      section={section}
-      view={view}
-      locale={locale}
-      focusedStory={focusedStory}
-    />
-  );
+  const { primary, secondary: workflow } = projectPanels({
+    projectId: decodedProjectId, section, view, locale, focusedStory,
+  }, new URLSearchParams(location.search).has("sharedReview"));
   const guidance = (
     <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
       <StudioProjectGraphContextBar projectId={decodedProjectId} locale={locale} />
@@ -684,9 +687,9 @@ export function StudioProjectIntegratedPage({
   );
   return (
     <>
-      <StudioProjectShellPage section={section} />
+      <StudioProjectShellPage section={section} primaryWorkflow={primary} />
       {decodedProjectId ? (
-        <Container size="wide" className="-mt-3 space-y-5 pb-10 sm:-mt-5 sm:pb-14">
+        <Container size="wide" className="studio-project-secondary space-y-5 pb-10 sm:pb-14">
           {focusedStory ? (
             <>
               {workflow}

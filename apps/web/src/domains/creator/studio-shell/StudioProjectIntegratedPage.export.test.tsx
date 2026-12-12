@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +12,11 @@ import {
 } from "./studio-project-integrated-csv";
 
 vi.mock("./StudioProjectShellPage", () => ({
-  StudioProjectShellPage: () => <div data-testid="mock-shell-page" />,
+  StudioProjectShellPage: ({ primaryWorkflow }: { primaryWorkflow?: ReactNode }) =>
+    <div data-testid="mock-shell-page">{primaryWorkflow}</div>,
+}));
+vi.mock("./StudioReviewPanel", () => ({
+  StudioReviewPanel: ({ projectId }: { projectId: string }) => <div data-testid="selected-review">{projectId}</div>,
 }));
 vi.mock("./StudioProjectFeatureSuitePanel", () => ({
   StudioProjectFeatureSuitePanel: () => null,
@@ -32,6 +37,19 @@ vi.mock("../project-graph/StudioProjectGraphContextBar", () => ({
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+it("현재 작품의 검토 패널은 해당 단계의 주 작업 위치에 한 번만 렌더링한다", () => {
+  render(
+    <MemoryRouter initialEntries={["/studio/p/harbor/review?view=inbox"]}>
+      <Routes>
+        <Route path="/studio/p/:projectId/review" element={<StudioProjectIntegratedPage section="review" />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  const review = screen.getByTestId("selected-review");
+  expect(review.textContent).toBe("harbor");
+  expect(screen.getByTestId("mock-shell-page").contains(review)).toBe(true);
 });
 
 describe("StudioProjectIntegratedPage CSV & Safe Link", () => {
