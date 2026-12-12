@@ -95,8 +95,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     } else {
       throw new Error("사용법: ci-shared-typecheck.mjs publish PATH | reuse-or-run");
     }
-  } catch {
+  } catch (error) {
     console.error("공유 타입 검사 영수증 작업에 실패했습니다.");
+    if (error instanceof Error && error.message) console.error(error.message);
     process.exitCode = 1;
   }
 }
