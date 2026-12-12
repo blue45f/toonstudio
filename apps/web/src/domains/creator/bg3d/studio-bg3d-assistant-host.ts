@@ -2,7 +2,7 @@ import type { StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 import type { StageCameraHost } from "./studio-bg3d-camera-composition";
 import type { StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import type { StudioBg3dAssistantReadinessHostLike } from "./StudioBg3dAssistantReadinessBanner";
-import type { StudioBg3dBackgroundSettings, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import type { StudioBg3dBackgroundSettings, StudioBg3dSceneDocument, StudioBg3dShot } from "./studio-bg3d-scene-document";
 import type { StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-guide";
 import type { StudioBg3dWebtoonAtmospherePreset, StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 import type { StudioStageCharacterCaptureHost } from "./StudioStageCharacterCapture";
@@ -51,6 +51,8 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly setCompositionGuideMode?: (mode: StudioBg3dCompositionGuideMode) => void;
   readonly setAssistantStep?: (step: StudioBg3dAssistantStep | null) => void;
   readonly cameraFrameLocked?: boolean;
+  readonly captureCurrentFraming?: () => void;
+  readonly savedShots?: readonly StudioBg3dShot[];
   readonly setCameraFrameLocked?: (locked: boolean) => void;
   readonly sceneBaseDocument?: Pick<StudioBg3dSceneDocument, "background" | "lighting"> & StageCameraHost["sceneBaseDocument"];
   readonly updateBackgroundSettings?: (patch: Partial<StudioBg3dBackgroundSettings>) => void;
@@ -136,7 +138,10 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.compositionGuideMode ?? "none",
     h.sceneBaseDocument?.background?.skyPresetId ?? "",
     h.sceneBaseDocument?.background?.mode ?? "",
+    h.sceneBaseDocument?.background?.stageScenery ?? "plain",
     h.ltExportAspectRatio ?? "",
+    h.savedShots?.map(({ id, name, camera }) =>
+      [id, name, camera?.projection, camera?.fovDegrees, Boolean(camera)].join(":")).join(",") ?? "",
     h.placementActive ? 1 : 0,
     h.placementSession?.phase ?? "",
     h.groundSelectionDisabledReason ?? "",

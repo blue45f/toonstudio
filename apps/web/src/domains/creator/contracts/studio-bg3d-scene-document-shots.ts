@@ -55,10 +55,12 @@ function canonicalDocumentForShotHelper(raw: unknown): StudioBg3dSceneDocument |
 export function captureStudioBg3dShot(
   raw: unknown,
   request: StudioBg3dShotCreateRequest,
+  scope: "scene" | "camera" = "scene",
 ): StudioBg3dSceneDocument | null {
   const document = canonicalDocumentForShotHelper(raw);
   const normalizedRequest = normalizeShotCreateRequest(request);
   if (
+    (scope !== "camera" && scope !== "scene") ||
     !document ||
     !normalizedRequest ||
     (document.shots?.length ?? 0) >= STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS ||
@@ -68,12 +70,16 @@ export function captureStudioBg3dShot(
   }
 
   const shotOutput = document.output;
-  const shot: StudioBg3dShot = {
+  // 구도만 저장하면 배경을 교체해도 예전 물체 ID나 조명이 컷에 남지 않는다.
+  const camera = { ...document.camera, twoPointLocked: document.camera.twoPointLocked ?? false };
+  const shot: StudioBg3dShot = scope === "camera" ? { ...normalizedRequest, camera } : {
     ...normalizedRequest,
-    camera: { ...document.camera, twoPointLocked: document.camera.twoPointLocked ?? false },
+    camera,
     nodeVisibility: document.nodes.map(({ id: nodeId, visible }) => ({ nodeId, visible })),
     render: { ...document.render, effects: document.render.effects ?? null, sectionPlanes: document.render.sectionPlanes ?? [] },
-    background: { ...document.background, backplate: document.background.backplate ?? null },
+    // 풍경이 없던 컷을 전체 적용할 때 나중에 추가한 건물이 되살아나지 않게 한다.
+    background: { ...document.background, backplate: document.background.backplate ?? null,
+      stageScenery: document.background.stageScenery ?? "plain" },
     lighting: {
       solar: document.lighting.solar ?? null,
       localLights: document.lighting.localLights ?? [],
@@ -245,7 +251,7 @@ export function applyStudioBg3dShot(
       ? preserveOmittedShotDefaults(document.render, normalizeRender({ ...document.render, ...shot.render }), { effects: null, sectionPlanes: [] })
       : document.render,
     background: shot.background
-      ? preserveOmittedShotDefaults(document.background, normalizeBackground({ ...document.background, ...shot.background }), { backplate: null })
+      ? preserveOmittedShotDefaults(document.background, normalizeBackground({ ...document.background, ...shot.background }), { backplate: null, stageScenery: "plain" })
       : document.background,
     lighting: preserveOmittedShotDefaults(document.lighting, lighting, { solar: null, localLights: [] }),
     output: preserveOmittedShotDefaults(document.output, {

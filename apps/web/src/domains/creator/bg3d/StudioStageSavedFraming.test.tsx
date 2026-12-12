@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  applyStudioBg3dShot, captureStudioBg3dShot, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults,
+  STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS, type StudioBg3dShot,
+} from "./studio-bg3d-scene-document";
+import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
+import type { StageCameraLensState } from "./studio-unified-stage-inspector-types";
+
+const first: StudioBg3dShot = {
+  id: "saved-a", name: "둘이 걷는 장면",
+  camera: { fovDegrees: 28, position: [0, 1.4, 5] },
+  background: { skyPresetId: "lilac", stageScenery: "skyline" },
+  nodeVisibility: [{ nodeId: "actor", visible: false }],
+};
+const recallButton = () => screen.getByRole("button", { name: "둘이 걷는 장면 구도 불러오기" });
+const saveButton = () => screen.getByRole("button", { name: "현재 구도 저장" });
+
+function setup(shots: StudioBg3dShot[] = [first]) {
+  const live = { zoom: 1.25, fovDegrees: 50, twoPointLocked: true };
+  const apply = vi.fn();
+  const h = {
+    savedShots: shots,
+    immersiveSceneActive: false,
+    applySavedShot: vi.fn(),
+    captureCurrentFraming: vi.fn(),
+    updateCameraLens: vi.fn((update: (camera: StageCameraLensState) => StageCameraLensState) => {
+      apply(update(live));
+      return true;
+    }),
+  };
+  const onApplied = vi.fn();
+  const view = (busy: boolean) => <StudioStageSavedFraming h={h} busy={busy} onApplied={onApplied} />;
+  const { rerender } = render(view(false));
+  return { h, live, apply, onApplied, refresh: (busy = false) => rerender(view(busy)) };
+}
+
+afterEach(cleanup);
+
+describe("장면 도우미의 저장 구도", () => {
+  it("정밀 편집에서 컷 전체를 적용할 때는 저장 시 풍경이 없었던 상태까지 기억한다", () => {
+    const scene = { ...defaults, background: { ...defaults.background, skyPresetId: "apricot" } };
+    const captured = captureStudioBg3dShot(scene, { id: "simple", name: "원경 없음" });
+    expect(captured?.shots?.[0].background?.stageScenery).toBe("plain");
+    expect(applyStudioBg3dShot(captured, "simple")?.background).not.toHaveProperty("stageScenery");
+    const withSkyline = { ...captured, background: { ...scene.background, stageScenery: "skyline" } };
+    expect(applyStudioBg3dShot(withSkyline, "simple")?.background.stageScenery).toBe("plain");
+  });
+
+  it("구도는 컷의 카메라만 기록해 물체와 배경을 바꿔도 이전 상태를 강제하지 않는다", () => {
+    const captured = captureStudioBg3dShot(defaults, { id: "close", name: "주인공" }, "camera");
+    const shot = captured?.shots?.[0];
+    expect(Object.keys(shot ?? {}).sort()).toEqual(["camera", "id", "name"]);
+    expect(shot?.camera).toMatchObject({ ...defaults.camera, twoPointLocked: false });
+    const later = { ...captured, background: { ...defaults.background, skyPresetId: "lilac", stageScenery: "park" },
+      camera: { ...defaults.camera, fovDegrees: 81 } };
+    const recalled = applyStudioBg3dShot(later, "close");
+    expect(recalled?.camera.fovDegrees).toBe(defaults.camera.fovDegrees);
+    expect(recalled?.background).toEqual(later.background);
+  });
+
+  it("현재 구도는 원고의 기존 컷 목록에 저장하고, 다시 쓸 때는 카메라만 한 번 바꾼다", () => {
+    const { h, live, apply, onApplied, refresh } = setup([]);
+    fireEvent.click(saveButton());
+    expect(h.captureCurrentFraming).toHaveBeenCalledOnce();
+    h.savedShots = [first];
+    refresh();
+    fireEvent.click(recallButton());
+    expect(apply).toHaveBeenCalledExactlyOnceWith({ ...live, ...first.camera });
+    expect(h.applySavedShot).not.toHaveBeenCalled();
+    expect(onApplied).toHaveBeenCalledOnce();
+  });
+
+  it("도우미 화면이 갱신되기 전에 삭제되거나 변경된 컷의 옛 카메라를 적용하지 않는다", () => {
+    const { h, live, apply, refresh } = setup();
+    h.savedShots = [];
+    fireEvent.click(recallButton());
+    expect(h.updateCameraLens).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain("저장된 구도");
+    expect(screen.queryByRole("button", { name: /구도 불러오기/u })).toBeNull();
+    h.savedShots = [first];
+    refresh();
+    h.savedShots = [{ ...first, camera: { projection: "orthographic", zoom: 2.5 } }];
+    fireEvent.click(recallButton());
+    expect(apply).toHaveBeenCalledExactlyOnceWith({ ...live, projection: "orthographic", zoom: 2.5 });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("캡처 중이거나 몰입 화면에서는 카메라와 저장 컷 목록을 유지한다", () => {
+    const { h, refresh } = setup();
+    refresh(true);
+    fireEvent.click(saveButton());
+    fireEvent.click(recallButton());
+    h.immersiveSceneActive = true;
+    refresh();
+    fireEvent.click(saveButton());
+    fireEvent.click(recallButton());
+    expect(h.updateCameraLens).not.toHaveBeenCalled();
+    expect(h.captureCurrentFraming).not.toHaveBeenCalled();
+  });
+
+  it("전체 컷 한도와 카메라 없는 컷을 구분하고, 호스트에서 거절하면 성공으로 표시하지 않는다", () => {
+    const { h, onApplied } = setup([first, ...Array.from({ length: STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS - 1 },
+      (_, n) => ({ id: "light-" + n, name: "조명 " + n }))]);
+    expect(saveButton().hasAttribute("disabled")).toBe(true);
+    const light = screen.getByRole("button", { name: "조명 1 구도 불러오기" });
+    expect(light.hasAttribute("disabled")).toBe(true);
+    h.updateCameraLens.mockReturnValueOnce(false);
+    fireEvent.click(recallButton());
+    expect(screen.getByRole("status").textContent).toContain("카메라 작업");
+    expect(onApplied).not.toHaveBeenCalled();
+  });
+});

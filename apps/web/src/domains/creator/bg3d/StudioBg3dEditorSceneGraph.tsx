@@ -6,7 +6,8 @@ import { StudioBg3dObjectClipboardPreview } from "./StudioBg3dObjectClipboardPre
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import { StudioStageModelContacts } from "./StudioStageModelContacts";
-import { studioStageFloor } from "./studio-stage-sky";
+import { StudioStageSurroundings } from "./StudioStageSurroundings";
+import { isStudioStageSky, studioStageFloor } from "./studio-stage-sky";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { StudioBg3dSmartPlacementPreview } from "./StudioBg3dSmartPlacementPreview";
 import {
@@ -171,6 +172,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
   const stageFloor = studioStageFloor(renderedBackgroundSettings, renderedSkyPresetId,
     clearViewportTransparent || lineArtPreview
       || (renderedEnvironmentSettings.source === "hdri" && renderedEnvironmentSettings.useAsBackground));
+  const scenery = renderedBackgroundSettings.stageScenery;
   const sceneContent = (
     <Fragment>
       {h.objectClipboard?.preview ? <StudioBg3dObjectClipboardPreview key={h.objectClipboard.preview.id} preview={h.objectClipboard.preview} geometryPool={primitiveGeometryPool} /> : null}
@@ -223,7 +225,9 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
         <StudioStageModelContacts models={customModels} objects={primitiveObjectsRef}
           classes={h.genericModelClassifications} softOnly={!deviceQuality.shadows || deviceQuality.profile === "mobile"} />
       )}
-      {stageFloor ? (
+      {stageFloor && scenery && scenery !== "plain" && !sceneBaseDocument.output.objectScope && isStudioStageSky(renderedSkyPresetId) ? (
+        <StudioStageSurroundings kind={scenery} sky={renderedSkyPresetId} floor={stageFloor} rotation={renderedPanoramaRotation} />
+      ) : stageFloor ? (
         <mesh
           receiveShadow rotation-x={-Math.PI / 2} position={[0, -0.003, 0]}
           raycast={() => undefined} userData={{ studioBg3dGroundSurfaceId: "stage-plane" }}

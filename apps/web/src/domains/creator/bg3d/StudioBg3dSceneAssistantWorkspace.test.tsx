@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { useI18n } from "@/shared/lib/i18n-core";
-
+import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
 import * as stageSpawner from "./studio-stage-actor-spawner";
 import { allocateStudioBg3dTemplateInstanceNodeIds } from "./studio-bg3d-template-instance";
 import { studioBg3dAssistantLocationId } from "./studio-bg3d-assistant-location";
@@ -73,9 +73,7 @@ const mockNarrowScreen = () => vi.stubGlobal("matchMedia", (query: string) => ({
   matches: query === "(max-width: 1023px)", addEventListener: vi.fn(), removeEventListener: vi.fn(),
 }));
 describe("StudioBg3dSceneAssistantWorkspace", () => {
-  beforeEach(() => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-  });
+  beforeEach(() => { vi.spyOn(window, "confirm").mockReturnValue(true); });
 
   it("작은 화면에서 엔진 준비 전에는 전환 버튼을 남기고 빈 장면 준비 후에만 선택 도구를 펼친다", () => {
     mockNarrowScreen();
@@ -406,8 +404,9 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
   });
 
   it("구도 고정·안내선을 제어하고 하늘을 바꿔도 카메라와 배치는 그대로 둔다", () => {
+    const draft = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
     const host = createHost({
-      primitives: [{ id: "room" }], sceneBaseDocument: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+      primitives: [{ id: "room" }], sceneBaseDocument: draft,
       doUndo: vi.fn(), cameraFrameLocked: false, setCameraFrameLocked: vi.fn(), setAssistantStep: vi.fn(),
       compositionGuideMode: "none", setCompositionGuideMode: vi.fn(),
       updateBackgroundSettings: vi.fn(), finishLtDocumentGesture: vi.fn(),
@@ -419,6 +418,8 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     expect(host.setAssistantStep).toHaveBeenLastCalledWith("frame");
     fireEvent.click(screen.getByRole("button", { name: "3분할 격자" }));
     expect(host.setCompositionGuideMode).toHaveBeenCalledExactlyOnceWith("ruleOfThirds");
+    const street = { ...draft, background: { ...draft.background, stageScenery: "street" as const } };
+    expect(readAssistantHostSnapshot({ ...host, sceneBaseDocument: street })).not.toBe(readAssistantHostSnapshot(host));
     const controls = within(screen.getByTestId("studio-stage-backdrop"));
     fireEvent.click(controls.getByRole("button", { name: "여명" }));
     expect(host.updateBackgroundSettings).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({

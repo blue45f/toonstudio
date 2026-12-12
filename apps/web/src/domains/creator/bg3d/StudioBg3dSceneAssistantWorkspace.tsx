@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { StudioScene3dBg3dCutPanel } from "../scene3d/StudioScene3dBg3dCutPanel";
 import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
 import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
+import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
 import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
 import type { WebtoonStageCast } from "./studio-stage-webtoon-scenes";
 import { StudioStageGuidePicker } from "./StudioStageGuidePicker";
@@ -343,6 +344,10 @@ export function StudioBg3dSceneAssistantWorkspace({
   const preview = canPreview && previewTarget && (!previewClosed || compact)
     ? { target: previewTarget, compact, onClose: () => setPreviewClosed(true) } : null;
   const historyLocked = busy || placementActive || h.physicsInteractionLocked;
+  const cameraControls = { h, busy: Boolean(historyLocked || h.immersiveSceneActive), onApplied: () => {
+    setActiveCameraPreset("");
+    (onHostChange ?? refreshMutableHost)();
+  } };
   const insertDisabled = !hasScene
     || busy
     || placementActive
@@ -570,10 +575,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   } else if (step === "frame") {
     stepContent = (
       <StudioBg3dAssistantFrameStep
-        dialogueControls={<StudioStageDialogueShots h={h} busy={Boolean(historyLocked)} onApplied={() => {
-          setActiveCameraPreset("");
-          (onHostChange ?? refreshMutableHost)();
-        }} />}
+        dialogueControls={<><StudioStageDialogueShots {...cameraControls} /><StudioStageSavedFraming {...cameraControls} /></>}
         guideControls={h.setCompositionGuideMode && (
           <StudioStageGuidePicker active={h.compositionGuideMode ?? "none"} busy={busy}
             onChange={mode => {

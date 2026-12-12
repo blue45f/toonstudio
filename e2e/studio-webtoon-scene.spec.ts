@@ -11,6 +11,7 @@ import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, waitForSt
 
 type WebtoonScene = {
   background: { skyPresetId: string; fogEnabled: boolean };
+  shots?: { camera: { fovDegrees: number; target: number[] } }[];
   lighting: { ambientIntensity: number; key: { intensity: number } };
   camera: { target: number[]; fovDegrees: number };
   nodes: {
@@ -155,6 +156,7 @@ async function replaceSet(
   for (const retained of saved.scene.nodes.filter(node => node.id !== station.id)) {
     expect(updated.scene.nodes.find(node => node.id === retained.id)).toEqual(retained);
   }
+  expect(updated.scene.shots).toEqual(saved.scene.shots);
   expect(updated.scene.background).toEqual(saved.scene.background);
   expect(updated.scene.lighting).toEqual(saved.scene.lighting);
   expect(updated.scene.camera.fovDegrees).toBeCloseTo(saved.scene.camera.fovDegrees, 4);
@@ -300,6 +302,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
               await test.step("구도를 고정한 채 대화 세 컷을 전환하고 한 컷씩 취소", async () => {
                 await dialogueShots(assistant, info, activate);
               });
+              const frames = assistant.getByTestId("stage-saved-framing");
+              await activate(frames.getByRole("button", { name: "현재 구도 저장" }));
+              const recall = frames.getByRole("button", { name: /구도 불러오기/u });
+              await expect(recall).toHaveCount(1);
               const guide = assistant.getByRole("button", { name: "3분할 격자", exact: true });
               await activate(guide);
               await expect(assistant.getByTestId("bg3d-composition-overlay")).toHaveAttribute("data-guide-mode", "ruleOfThirds");
@@ -309,10 +315,45 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
               const evening = sky.locator('[data-sky="apricot"]');
               const dawn = sky.locator('[data-sky="lilac"]');
               await expect(evening).toHaveAttribute("aria-pressed", "true");
+              const street = sky.locator('[data-scenery="street"]');
+              const plain = sky.locator('[data-scenery="plain"]');
+              await expect(street).toHaveAttribute("aria-pressed", "true");
+              const canvas = assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+              const withStreet = await frameSample(canvas);
+              await activate(plain);
+              await expect(plain).toHaveAttribute("aria-pressed", "true");
+              await expect(evening).toHaveAttribute("aria-pressed", "true");
+              await expect.poll(async () => changedArea(withStreet, await frameSample(canvas)), { timeout: 25_000 }).toBeGreaterThan(0.04);
+              await page.screenshot({ path: info.outputPath("plain.png") });
+              await activate(assistant.getByRole("button", { name: "장면 실행 취소" }));
+              await expect(street).toHaveAttribute("aria-pressed", "true");
+              await expect.poll(async () => changedArea(withStreet, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.03);
               await activate(dawn);
+              await expect(street).toHaveAttribute("aria-pressed", "true");
               await expect(dawn).toHaveAttribute("aria-pressed", "true");
               await checkStageAssistantLayout(page, info, "sky");
               await page.screenshot({ path: info.outputPath("sky.png") });
+              await test.step("저장한 컷의 카메라만 불러오고 방금 고른 여명은 유지", async () => {
+                await expect.poll(async () => changedArea(withStreet, await frameSample(canvas)), { timeout: 25_000 }).toBeGreaterThan(0.04);
+                const wide = await frameSample(canvas);
+                await activate(assistant.getByTestId("stage-dialogue-shots").getByRole("button").first());
+                await expect.poll(async () => changedArea(wide, await frameSample(canvas)), { timeout: 25_000 }).toBeGreaterThan(0.12);
+                const close = await frameSample(canvas);
+                await activate(recall);
+                const undo = assistant.getByRole("button", { name: "장면 실행 취소" });
+                const redo = assistant.getByRole("button", { name: "장면 다시 실행" });
+                const verifyView = async (reference: number[]) => {
+                  await expect(dawn).toHaveAttribute("aria-pressed", "true");
+                  await expect.poll(async () => changedArea(reference, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.04);
+                };
+                await verifyView(wide);
+                await checkStageAssistantLayout(page, info, "recall");
+                await page.screenshot({ path: info.outputPath("recall.png") });
+                for (const [control, expected] of [[undo, close], [redo, wide], [undo, close], [undo, wide]] as const) {
+                  await activate(control);
+                  await verifyView(expected);
+                }
+              });
               await activate(assistant.getByRole("button", { name: "장면 실행 취소" }));
               await expect(evening).toHaveAttribute("aria-pressed", "true");
             }
@@ -339,8 +380,12 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
               expect(actor?.pose?.joints.length).toBeGreaterThan(6);
             }
           }
-          expect(saved.scene.background).toMatchObject({ skyPresetId: "apricot", fogEnabled: true });
+          expect(saved.scene.background).toMatchObject({ skyPresetId: "apricot", stageScenery: "street", fogEnabled: true });
           expect(saved.scene.lighting).toMatchObject({ ambientIntensity: 1.55, key: { intensity: 1.8 } });
+          expect(saved.scene.shots).toHaveLength(1);
+          expect(Object.keys(saved.scene.shots?.[0] ?? {}).sort()).toEqual(["camera", "id", "name"]);
+          expect(saved.scene.shots?.[0].camera.fovDegrees).toBeCloseTo(camera.fovDegrees);
+          expect(saved.scene.shots?.[0].camera.target).toEqual(camera.target);
           expect(camera.fovDegrees).toBeCloseTo(31);
           [0.075, 1.24, 0.02].forEach((coord, index) => expect(camera.target[index]).toBeCloseTo(coord, 4));
           await page.screenshot({ path: info.outputPath("manuscript.png") });

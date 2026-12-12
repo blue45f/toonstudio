@@ -1,0 +1,42 @@
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from "three";
+
+import type { StudioStageLandscape } from "./studio-stage-surroundings";
+
+// 한 변 4 m인 사방연속 무늬. 같은 장면을 다시 열어도 줄눈부터 목재 이음새까지 위치가 고정된다.
+export function createStudioStagePaving(kind: StudioStageLandscape) {
+  const size = 256;
+  const pixels = new Uint8Array(size * size * 4);
+  const wood = kind === "room";
+  const width = wood ? 128 : kind === "park" ? 32 : 64;
+  const height = wood ? 16 : kind === "skyline" ? 64 : 32;
+  for (let y = 0; y < size; y++) {
+    const row = Math.floor(y / height);
+    const v = y % height;
+    for (let x = 0; x < size; x++) {
+      const shifted = (x + (kind !== "skyline" && (row & 1) ? width / 2 : 0)) % size;
+      const u = shifted % width;
+      const column = Math.floor(shifted / width);
+      const tile = (row * 11 + column * 19 + row * column * 7) % 17;
+      const grain = wood ? Math.round(2.7 * Math.sin((y + tile) * 1.93 + Math.sin(x * Math.PI / 64))) : 0;
+      let light = 253 - tile * (wood ? 0.93 : 0.53) + grain;
+      if (!u || !v) light = wood ? 212 : 222;
+      else if (u === 1 || v === 1) light = 255;
+      const i = (y * size + x) * 4;
+      pixels[i] = Math.min(255, light);
+      pixels[i + 1] = Math.min(255, light - (wood ? 5 : 0));
+      pixels[i + 2] = Math.min(255, light - (wood ? 13 : 0));
+      pixels[i + 3] = 255;
+    }
+  }
+  const texture = new DataTexture(pixels, size, size);
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.repeat.set(66 / 4, 66 / 4);
+  texture.offset.set(0.23, 0.41);
+  texture.colorSpace = SRGBColorSpace;
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}

@@ -20,7 +20,7 @@ export const STAGE_SKY_BY_ID = {
   sage: { id: "sage", label: "정원의 오후", description: "연녹색 하늘에서 따뜻한 크림색 바닥으로 이어져요.",
     horizon: [255, 235, 217], zenith: [197, 219, 213], clearColor: "#ffebd9", floor: "#f3dfc5" },
   lilac: { id: "lilac", label: "보랏빛 여명", description: "차분한 보랏빛 하늘 아래 인물의 윤곽을 살려요.",
-    horizon: [232, 228, 234], zenith: [144, 154, 181], clearColor: "#e8e4ea", floor: "#c4bed0" },
+    horizon: [162, 147, 179], zenith: [54, 65, 112], clearColor: "#a293b3", floor: "#a395b7" },
   linen: { id: "linen", label: "햇살 든 실내", description: "부드러운 창가의 빛과 밝은 나무색 바닥이에요.",
     horizon: [255, 237, 218], zenith: [239, 209, 191], clearColor: "#ffedda", floor: "#e2c4a9" },
 } as const satisfies Partial<Record<StudioBg3dSkyPresetId, StageSky>>;

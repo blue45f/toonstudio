@@ -7,6 +7,7 @@ import type { StudioBg3dSkpInteractionState } from "../contracts/studio-bg3d-skp
  */
 
 import type {
+  StudioStageScenery,
   STUDIO_BG3D_AIM_AXES,
   STUDIO_BG3D_GLB_MIME,
   STUDIO_BG3D_PRIMITIVE_KINDS,
@@ -249,6 +250,8 @@ export interface StudioBg3dRenderSettings {
 }
 
 export interface StudioBg3dBackgroundSettings {
+  /** 장면과 함께 저장하는 입체 원경. 이전 원고는 이 필드가 없어도 그대로 연다. */
+  readonly stageScenery?: StudioStageScenery;
   readonly backplate?: import("../contracts/studio-bg3d-scenery-settings").StudioBg3dBackplateSettings | null;
   readonly mode: StudioBg3dBackgroundMode;
   readonly color: string;
@@ -627,6 +630,7 @@ export interface StudioBg3dShotRenderOverride {
 }
 
 export interface StudioBg3dShotBackgroundOverride {
+  readonly stageScenery?: StudioStageScenery;
   readonly backplate?: import("../contracts/studio-bg3d-scenery-settings").StudioBg3dBackplateSettings | null;
   readonly mode?: StudioBg3dBackgroundMode;
   readonly color?: string;

@@ -71,14 +71,16 @@ describe("웹툰 장면의 첫 구도", () => {
 
   it.each(STAGE_SKIES)("$label 하늘과 조명을 구도와 같은 이력에 넣고 원고에서 복원한다", sky => {
     const { ctx } = makeHost();
-    commitStudioBg3dModelImport(ctx, empty, actors, { ...camera, atmosphere: sky.id });
+    commitStudioBg3dModelImport(ctx, empty, actors, { ...camera, atmosphere: sky.id, scenery: "street" });
     const [, models, next, before] = ctx.commitImmediateHistoryTransition.mock.calls[0];
     expect(models).toEqual(actors);
     expect(before?.document).toEqual(document);
     expect(next.camera).toEqual({ ...document.camera, ...camera });
-    expect(next.background).toMatchObject({ skyPresetId: sky.id, fogColor: sky.clearColor, fogEnabled: true });
+    expect(next.background).toMatchObject({ skyPresetId: sky.id, stageScenery: "street", fogColor: sky.clearColor, fogEnabled: true });
     expect(next.lighting.key).toMatchObject({ color: "#ffe5c6", intensity: 1.8 });
-    expect(parseStudioBg3dSceneDocument(serializeStudioBg3dSceneDocument(next))).toEqual(next);
+    const encoded = serializeStudioBg3dSceneDocument(next);
+    if (encoded === null) throw new Error("배경을 포함한 장면 저장에 실패했습니다.");
+    expect(parseStudioBg3dSceneDocument(encoded)).toEqual(next);
     expect(studioStageFloor(next.background, sky.id, false)).toBe(sky.floor);
     expect(studioStageFloor(next.background, sky.id, true)).toBeNull();
     expect(studioStageFloor({ ...next.background, mode: "color" }, sky.id, false)).toBeNull();
@@ -92,7 +94,7 @@ describe("웹툰 장면의 첫 구도", () => {
       { ...document, output: { ...document.output, transparentBackground: true } },
     ]) {
       const { ctx } = makeHost();
-      commitStudioBg3dModelImport(ctx, { ...empty, document: edited }, actors, { ...camera, atmosphere: "apricot" });
+      commitStudioBg3dModelImport(ctx, { ...empty, document: edited }, actors, { ...camera, atmosphere: "apricot", scenery: "skyline" });
       const next = ctx.commitImmediateHistoryTransition.mock.calls[0][2];
       expect(next.camera).toMatchObject(camera);
       expect(next.background).toEqual(edited.background);

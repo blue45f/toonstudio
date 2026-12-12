@@ -1,3 +1,4 @@
+import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
 import type { StudioBg3dDeviceProfile } from "./studio-bg3d-device-quality";
 import type { StudioStageSkyId } from "./studio-stage-sky";
 import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
@@ -194,6 +195,7 @@ interface SceneMember {
 
 export interface StudioWebtoonScene {
   readonly atmosphere: StudioStageSkyId;
+  readonly scenery: StudioStageScenery;
   readonly id: string;
   readonly labelKo: string;
   readonly labelEn: string;
@@ -206,7 +208,7 @@ export interface StudioWebtoonScene {
 export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   {
     id: "last-bus", labelKo: "막차를 기다리며", labelEn: "The last bus",
-    atmosphere: "apricot",
+    atmosphere: "apricot", scenery: "street",
     withCast: { position: [0.31, 1.48, 6.78], target: [0.075, 1.24, 0.02], fovDegrees: 31 },
     setOnly: { position: [-0.17, 1.44, 6.9], target: [0.24, 1.23, -0.64], fovDegrees: 31 },
     members: [
@@ -218,7 +220,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   },
   {
     id: "rose-hall", labelKo: "유리 온실의 비밀", labelEn: "The glasshouse secret",
-    atmosphere: "mist",
+    atmosphere: "mist", scenery: "park",
     withCast: { position: [-0.45, 1.73, 8.75], target: [0, 1.86, 0], fovDegrees: 32 },
     setOnly: { position: [0.38, 1.82, 8.23], target: [0, 2.04, -0.72], fovDegrees: 32 },
     members: [
@@ -229,7 +231,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   },
   {
     id: "coffee-break", labelKo: "오후의 커피", labelEn: "An afternoon coffee",
-    atmosphere: "sage",
+    atmosphere: "sage", scenery: "room",
     withCast: { position: [1.24, 1.6, 5.62], target: [0.07, 1.18, 0], fovDegrees: 31 },
     setOnly: { position: [1.66, 1.62, 5.5], target: [0, 1.32, -1.37], fovDegrees: 31 },
     members: [
@@ -240,7 +242,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   },
   {
     id: "after-class", labelKo: "방과 후 교실", labelEn: "After class",
-    atmosphere: "linen",
+    atmosphere: "linen", scenery: "room",
     withCast: { position: [0.61, 1.61, 5.38], target: [-0.13, 0.91, 0.03], fovDegrees: 32 },
     setOnly: { position: [2.61, 1.61, 6.4], target: [0, 0.92, -1.62], fovDegrees: 30 },
     members: [
@@ -251,7 +253,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   },
   {
     id: "flower-shop", labelKo: "꽃집 앞의 약속", labelEn: "Meet at the florist",
-    atmosphere: "sage",
+    atmosphere: "sage", scenery: "park",
     withCast: { position: [1.3, 1.48, 4.28], target: [0.05, 1.02, -0.4], fovDegrees: 34 },
     setOnly: { position: [0.85, 1.46, 3.63], target: [-0.35, 1.1, -0.84], fovDegrees: 34 },
     members: [
@@ -261,7 +263,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   },
   {
     id: "midnight-library", labelKo: "서가의 밀담", labelEn: "Secrets in the stacks",
-    atmosphere: "lilac",
+    atmosphere: "lilac", scenery: "room",
     withCast: { position: [0.09, 1.67, 7.11], target: [0, 1.56, 0], fovDegrees: 32 },
     setOnly: { position: [1.22, 1.75, 7.09], target: [0, 1.78, -1.2], fovDegrees: 31 },
     members: [
@@ -272,7 +274,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   },
   {
     id: "deadline", labelKo: "마감 직전", labelEn: "Before the deadline",
-    atmosphere: "linen",
+    atmosphere: "linen", scenery: "room",
     withCast: { position: [1.08, 1.58, 5.35], target: [0.05, 1.13, 0], fovDegrees: 31 },
     setOnly: { position: [1.19, 1.71, 4.88], target: [0, 1.18, -0.93], fovDegrees: 30 },
     members: [
@@ -282,18 +284,18 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   },
   {
     id: "bakery", labelKo: "제과점 앞에서", labelEn: "Outside the bakery",
-    atmosphere: "apricot",
+    atmosphere: "apricot", scenery: "street",
     withCast: { position: [1.22, 1.65, 6.61], target: [0, 1.38, 0], fovDegrees: 31 },
     setOnly: { position: [3.92, 2.39, 7.66], target: [0, 1.41, -2], fovDegrees: 30 },
     members: [
       { model: "patisserie", positionOffset: [0, 0, -3.2], rotationYRadians: -0.05 },
-      { model: "seoyun", positionOffset: [-0.81, 0, 0.48], rotationYRadians: 0.63, poseId: "walk-forward" },
-      { model: "dojin", positionOffset: [0.66, 0, 0.56], rotationYRadians: -0.58, poseId: "contrapposto-idle" },
+      { model: "seoyun", positionOffset: [-0.87, 0, 0.48], rotationYRadians: 0.63, poseId: "walk-forward" },
+      { model: "dojin", positionOffset: [0.72, 0, 0.56], rotationYRadians: -0.58, poseId: "contrapposto-idle" },
     ],
   },
   {
     id: "hanok", labelKo: "동백꽃 대문", labelEn: "Camellia gate",
-    atmosphere: "mist",
+    atmosphere: "mist", scenery: "park",
     withCast: { position: [-0.73, 1.74, 6.77], target: [0, 1.48, -0.1], fovDegrees: 31 },
     setOnly: { position: [-2.63, 1.87, 6.81], target: [0, 1.55, -1.64], fovDegrees: 31 },
     members: [
@@ -303,7 +305,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   },
   {
     id: "after-hours", labelKo: "야식 고르기", labelEn: "Midnight snack",
-    atmosphere: "lilac",
+    atmosphere: "lilac", scenery: "street",
     withCast: { position: [-1.15, 1.58, 6.74], target: [-0.08, 1.05, 0], fovDegrees: 31 },
     setOnly: { position: [-1.48, 1.61, 6.6], target: [0, 1.13, -1], fovDegrees: 31 },
     members: [
@@ -313,7 +315,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   },
   {
     id: "skyline", labelKo: "옥상에서", labelEn: "On the rooftop",
-    atmosphere: "mist",
+    atmosphere: "mist", scenery: "skyline",
     withCast: { position: [0.36, 1.65, 10.48], target: [-0.1, 1.33, 0], fovDegrees: 33 },
     setOnly: { position: [-0.61, 2.13, 11.6], target: [-0.1, 1.51, -1.46], fovDegrees: 32 },
     members: [
@@ -324,13 +326,13 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   },
   {
     id: "fountain", labelKo: "분수대 산책", labelEn: "By the fountain",
-    atmosphere: "mist",
+    atmosphere: "mist", scenery: "park",
     withCast: { position: [0.54, 1.4, 5.65], target: [0.01, 1.28, -0.34], fovDegrees: 33 },
     setOnly: { position: [0.78, 2.36, 7.5], target: [0.1, 1.36, -1.82], fovDegrees: 33 },
     members: [
       { model: "courtyard", positionOffset: [0.1, 0, -2.31], rotationYRadians: -0.17 },
-      { model: "dojin", positionOffset: [-0.63, 0, 0.44], rotationYRadians: 0.38, poseId: "walk-forward" },
-      { model: "seoyun", positionOffset: [0.33, 0, 0.58], rotationYRadians: -0.42, poseId: "relaxed-stand" },
+      { model: "dojin", positionOffset: [-0.78, 0, 0.44], rotationYRadians: 0.38, poseId: "walk-forward" },
+      { model: "seoyun", positionOffset: [0.64, 0, 0.58], rotationYRadians: -0.42, poseId: "relaxed-stand" },
     ],
   },
 ];
@@ -355,7 +357,7 @@ export function planWebtoonStageScene(
   includeCast: boolean,
   cast: WebtoonStageCast | null = null,
 ) {
-  const initialCamera = { ...(includeCast ? scene.withCast : scene.setOnly), atmosphere: scene.atmosphere };
+  const initialCamera = { ...(includeCast ? scene.withCast : scene.setOnly), atmosphere: scene.atmosphere, scenery: scene.scenery };
   const assigned = new Map<SceneMember, WebtoonStageActor>();
   if (includeCast && isWebtoonStageCast(cast)) {
     const people = scene.members.filter(({ model }) => WEBTOON_STAGE_CAST.some(actor => actor === model));

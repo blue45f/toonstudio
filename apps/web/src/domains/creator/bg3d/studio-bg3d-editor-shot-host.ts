@@ -271,7 +271,8 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     return true;
   }
   h.commitAppliedShot = commitAppliedShot;
-  function captureCurrentShot() {
+  function captureCurrentShot(scope: "scene" | "camera") {
+    if (cameraLensInteractionLocked() || h.immersiveSceneActive) return;
     const currentDocument = readCurrentCanonicalSceneForShot();
     if (!currentDocument) return;
     const shotCount = currentDocument.shots?.length ?? 0;
@@ -279,11 +280,11 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
       setError(`컷은 장면당 최대 ${STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS}개까지 저장할 수 있어요.`);
       return;
     }
-    const name = shotNameDraft.trim() || `컷 ${shotCount + 1}`;
+    const name = scope === "camera" ? `구도 ${shotCount + 1}` : shotNameDraft.trim() || `컷 ${shotCount + 1}`;
     const captured = captureStudioBg3dShot(currentDocument, {
       id: createStudioBg3dShotId(currentDocument.shots),
       name,
-    });
+    }, scope);
     if (!captured) {
       setError("컷 이름 또는 장면 데이터가 저장 한도를 벗어나 현재 구도를 기록하지 못했어요.");
       return;
@@ -299,11 +300,12 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
       }),
     );
     setSceneBaseDocument(captured);
-    setShotNameDraft("");
+    if (scope === "scene") setShotNameDraft("");
     setViewportHinted(true);
     setError(null);
   }
-  h.captureCurrentShot = captureCurrentShot;
+  h.captureCurrentShot = () => captureCurrentShot("scene");
+  h.captureCurrentFraming = () => captureCurrentShot("camera");
   function applySavedShot(shotId: string) {
     const currentDocument = readCurrentCanonicalSceneForShot();
     if (!currentDocument) return;

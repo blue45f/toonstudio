@@ -190,10 +190,10 @@ describe("웹툰 장면의 배경·인물·소품", () => {
       expect(set.length).toBeGreaterThan(0);
       const background = plan.filter(model => model.entry.kind === "stage-prop");
       expect(set).toEqual(background.map((model, index) =>
-        index === 0 ? { ...model, initialCamera: { ...scene.setOnly, atmosphere: scene.atmosphere } } : model));
+        index === 0 ? { ...model, initialCamera: { ...scene.setOnly, atmosphere: scene.atmosphere, scenery: scene.scenery } } : model));
       for (const [items, camera] of [[plan, scene.withCast], [set, scene.setOnly]] as const) {
         expect(items.filter(item => item.initialCamera)).toHaveLength(1);
-        expect(items[0]?.initialCamera).toEqual({ ...camera, atmosphere: scene.atmosphere });
+        expect(items[0]?.initialCamera).toEqual({ ...camera, atmosphere: scene.atmosphere, scenery: scene.scenery });
         expect(items.every(item => item.footprintMeters.every(dimension => dimension > 0))).toBe(true);
         expect(camera.position[2]).toBeGreaterThan(camera.target[2]);
         expect(camera.fovDegrees).toBeGreaterThanOrEqual(25);

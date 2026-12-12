@@ -1,3 +1,4 @@
+import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
 import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
 import { normalizeLighting } from "../contracts/studio-bg3d-scene-document-sections";
 import { studioStageBackdrop, type StudioStageSkyId } from "./studio-stage-sky";
@@ -15,6 +16,7 @@ import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings } fro
 
 export type StudioStageInitialCamera = Pick<StudioBg3dCameraSettings, "position" | "target" | "fovDegrees"> & {
   readonly atmosphere?: StudioStageSkyId;
+  readonly scenery?: StudioStageScenery;
 };
 
 export interface StudioStageImportSession {
@@ -90,14 +92,15 @@ function applyInitialView(ctx: StudioStageImportCameraContext, scene: ImportScen
 }
 
 /** 사용자가 이미 손본 조명이나 배경은 빈 원고라도 그대로 유지한다. */
-function initialStageLight(document: ImportScene["document"], atmosphere: StudioStageSkyId | undefined) {
+function initialStageLight(document: ImportScene["document"], camera: StudioStageInitialCamera | undefined) {
+  const { atmosphere, scenery } = camera ?? {};
   const defaults = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
   if (!atmosphere || document.output.transparentBackground
     || !jsonStructuresEqual(document.background, defaults.background)
     || !jsonStructuresEqual(document.lighting, defaults.lighting)) return {};
   const { lighting } = document;
   return {
-    background: { ...document.background, ...studioStageBackdrop(atmosphere) },
+    background: { ...document.background, ...studioStageBackdrop(atmosphere), ...(scenery && { stageScenery: scenery }) },
     lighting: normalizeLighting({
       ...lighting,
       ambientColor: "#fff6ee", ambientIntensity: 1.55,
@@ -120,7 +123,7 @@ export function commitStudioBg3dModelImport(
   const customModels = [...current.customModels, ...placements];
   const view = !beforeReplacement && initialCamera && ctx.stageCamera ? applyInitialView(ctx.stageCamera, current, initialCamera) : null;
   const document = view
-    ? { ...current.document, ...initialStageLight(current.document, initialCamera?.atmosphere), camera: view.after }
+    ? { ...current.document, ...initialStageLight(current.document, initialCamera), camera: view.after }
     : current.document;
   const before = beforeReplacement ?? {
     primitives: current.primitives, customModels: current.customModels,

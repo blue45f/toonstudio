@@ -1,0 +1,43 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as draft } from "./studio-bg3d-scene-document";
+import { studioStageBackdrop } from "./studio-stage-sky";
+import { StudioStageBackdropPicker } from "./StudioStageBackdropPicker";
+
+afterEach(cleanup);
+
+describe("장면 하늘과 주변 풍경", () => {
+  it("기본 원고는 풍경이 없고 첫 풍경에 맞는 하늘과 바닥을 함께 제안한다", () => {
+    const onApply = vi.fn();
+    render(<StudioStageBackdropPicker scene={draft} onApply={onApply} transparent={false} lineArt={false} busy={false} />);
+    const group = within(screen.getByRole("group", { name: "주변 풍경" }));
+    expect(group.getAllByRole("button")).toHaveLength(5);
+    expect(group.getByRole("button", { name: "기본" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(group.getByRole("button", { name: "거리" }));
+    expect(onApply).toHaveBeenCalledExactlyOnceWith({ ...studioStageBackdrop("apricot"), stageScenery: "street" });
+  });
+
+  it("다른 풍경을 고를 때 기존 하늘을 유지하고, 현재 풍경을 누르면 히스토리를 추가하지 않는다", () => {
+    const onApply = vi.fn();
+    const background = { ...draft.background, ...studioStageBackdrop("lilac"), stageScenery: "street" as const };
+    render(<StudioStageBackdropPicker scene={{ background, lighting: draft.lighting }}
+      onApply={onApply} transparent={false} lineArt={false} busy={false} />);
+    const street = screen.getByRole("button", { name: "거리" });
+    expect(street.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(street);
+    expect(onApply).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "공원" }));
+    expect(onApply).toHaveBeenCalledExactlyOnceWith({ stageScenery: "park" });
+    fireEvent.click(screen.getByRole("button", { name: "저녁" }));
+    expect(onApply).toHaveBeenLastCalledWith(studioStageBackdrop("apricot"));
+    fireEvent.click(screen.getByRole("button", { name: "흰 배경" }));
+    expect(onApply).toHaveBeenLastCalledWith(expect.objectContaining({ stageScenery: "plain", skyPresetId: "blank" }));
+  });
+
+  it.each([[true, false], [false, true]])("투명 %s, 선화 %s에서 가려진 풍경을 바꾸지 않는다", (transparent, lineArt) => {
+    render(<StudioStageBackdropPicker scene={draft} onApply={vi.fn()} transparent={transparent} lineArt={lineArt} busy={false} />);
+    expect(screen.queryByRole("group", { name: "주변 풍경" })).toBeNull();
+  });
+});
