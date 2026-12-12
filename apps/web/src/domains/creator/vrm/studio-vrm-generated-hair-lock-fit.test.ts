@@ -2,7 +2,9 @@ import { Ray, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { buildAvatarForgeHairParts, createAvatarForgeState } from "./studio-vrm-avatar-forge";
-import { fitStudioVrmGeneratedHairLock } from "./studio-vrm-generated-hair-lock-fit";
+import { createLocalStudioVrmGenerateMcpHost, generateStudioVrmCharacter } from "./studio-vrm-generate-mcp";
+import { buildStudioVrmGenerateAuthoringSnapshot, createStudioVrmGenerateRecipe, exportStudioVrmFromGenerateRecipe } from "./studio-vrm-generate-recipe";
+import { fitStudioVrmGeneratedHairLock, seatGeneratedHairKnot, shapeGeneratedLock } from "./studio-vrm-generated-hair-lock-fit";
 import { eulerXyzMatrix, FULL_UV_RECT, SurfaceBuilder, type MeshVec3 } from "./studio-vrm-humanoid-mesh-geometry";
 
 const head = { center: [0, 1.49, 0] as const, radiusX: 0.092, radiusY: 0.115, radiusZ: 0.099 };
@@ -11,16 +13,22 @@ function distance(a: MeshVec3, b: MeshVec3) {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
-function fitted(preset: string, id: string) {
-  const part = buildAvatarForgeHairParts(createAvatarForgeState(preset)).find((candidate) => candidate.id === id);
-  if (!part) throw new Error(id);
+function planned(preset: string, id: string, scalpFit: boolean) {
+  const source = buildAvatarForgeHairParts(createAvatarForgeState(preset)).find((candidate) => candidate.id === id);
+  if (!source) throw new Error(id);
+  const part = scalpFit ? shapeGeneratedLock(source) : source;
   const transform = {
     translation: [head.radiusX * part.position[0] / 0.56, head.center[1] + head.radiusY * (part.position[1] - 0.18) / 0.46,
       head.radiusZ * (part.position[2] - 0.015) / 0.54] as const,
     rotation: eulerXyzMatrix(...part.rotation),
     scale: [head.radiusX * part.scale[0] / 0.56, head.radiusY * part.scale[1] / 0.46, head.radiusZ * part.scale[2] / 0.54] as const,
   };
-  const fit = fitStudioVrmGeneratedHairLock(part, transform, head);
+  return { part, transform };
+}
+
+function fitted(preset: string, id: string, scalpFit = false) {
+  const { part, transform } = planned(preset, id, scalpFit);
+  const fit = fitStudioVrmGeneratedHairLock(part, transform, head, scalpFit);
   if (!fit) throw new Error(id);
   const surface = new SurfaceBuilder();
   fit.write(surface, () => [[0, 1]], FULL_UV_RECT);
@@ -92,4 +100,69 @@ describe("생성 VRM의 긴 머리", () => {
       expect(volume).toBeGreaterThan(0);
     },
   );
+});
+
+describe("작업실에서 새로 생성하는 VRM 헤어", () => {
+  it("저장한 레시피로 삐침머리를 다시 만들고 본과 재질의 이름·수는 유지한다", async () => {
+    const state = createAvatarForgeState("halfup-idol");
+    state.hair = { ...state.hair, shadowColor: "#773355" };
+    const result = await generateStudioVrmCharacter({ state }, { host: createLocalStudioVrmGenerateMcpHost() });
+    if (result.status !== "ok") throw new Error(result.message);
+    expect(result.recipe.hairFit).toBe("scalp");
+    const replay = structuredClone(result.recipe);
+    expect(Buffer.from(exportStudioVrmFromGenerateRecipe(replay)).equals(result.bytes)).toBe(true);
+    const before = createStudioVrmGenerateRecipe({ state }, "srgb");
+    expect(before).not.toHaveProperty("hairFit");
+    const original = buildStudioVrmGenerateAuthoringSnapshot(before);
+    const current = buildStudioVrmGenerateAuthoringSnapshot(replay);
+    expect(current.nodes.map(node => node.name)).toEqual(original.nodes.map(node => node.name));
+    expect(current.materials?.map(material => material.name)).toEqual(original.materials?.map(material => material.name));
+    const hair = current.materials?.find(material => material.name === "Hair")?.mtoon;
+    expect(hair?.outlineWidthFactor).toBeLessThanOrEqual(0.00125);
+    expect(hair?.shadeColorFactor).not.toEqual(original.materials?.find(material => material.name === "Hair")?.mtoon?.shadeColorFactor);
+    const rise = (i: number) => current.nodes.find(node => node.name === `HairJoint_ahoge_${i}`)?.translation?.[1];
+    expect(rise(1)).toBeGreaterThan(0);
+    expect(rise(3)).toBeLessThan(0);
+  });
+
+  it("삐침머리의 굵은 뿌리를 정수리 안에 심고 가는 끝을 옆으로 숙인다", () => {
+    const { fit, surface } = fitted("halfup-idol", "ahoge", true);
+    const [x, y, z] = fit.spineAt(0);
+    expect(Math.hypot(x / head.radiusX, (y - head.center[1]) / head.radiusY, z / head.radiusZ)).toBeLessThan(1);
+    const tip = fit.spineAt(1);
+    expect(tip[0]).toBeGreaterThan(0.4 * head.radiusX);
+    expect(tip[1]).toBeGreaterThan(head.center[1] + head.radiusY);
+    expect(fit.spineAt(0.5)[1]).toBeGreaterThan(tip[1]);
+    const edge = surface.vertexCount - 14;
+    expect(distance(surface.positionAt(edge), surface.positionAt(edge + 6)))
+      .toBeLessThan(0.1 * distance(surface.positionAt(0), surface.positionAt(6)));
+  });
+
+  it("번의 매듭은 옆머리보다 높고 두상에 붙는다", () => {
+    const { part, transform } = planned("elegant-bun", "bun", true);
+    const knot = seatGeneratedHairKnot(part, transform, head);
+    if (!knot) throw new Error("번 매듭 누락");
+    const [x, y, z] = knot.translation;
+    expect((y - head.center[1]) / head.radiusY).toBeGreaterThan(0.8);
+    expect(Math.hypot(x / head.radiusX, (y - head.center[1]) / head.radiusY, z / head.radiusZ)).toBeCloseTo(1);
+  });
+
+  it.each([
+    ["pop-twin", "twin-left", "twin-right", -1],
+    ["romance-long", "side-left", "side-right", 1],
+  ] as const)("%s의 가닥이 좌우 대칭으로 어깨를 지난다", (preset, left, right, facing) => {
+    const a = fitted(preset, left, true);
+    const b = fitted(preset, right, true);
+    for (const t of [0, 1 / 3, 2 / 3, 1]) {
+      const [x, y, z] = a.fit.spineAt(t);
+      const other = b.fit.spineAt(t);
+      expect(other[0]).toBeCloseTo(-x, 7);
+      expect(other[1]).toBeCloseTo(y, 7);
+      expect(other[2]).toBeCloseTo(z, 7);
+    }
+    const tip = a.fit.spineAt(1);
+    expect(tip[1]).toBeLessThan(head.center[1] - 1.25 * head.radiusY);
+    expect(tip[2] * facing).toBeGreaterThan((facing > 0 ? 1 : 1.4) * head.radiusZ);
+    expect(a.positions.every(Number.isFinite)).toBe(true);
+  });
 });

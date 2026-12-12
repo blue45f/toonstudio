@@ -152,6 +152,8 @@ export type StudioVrmGenerateRecipe = {
   readonly version: 1 | typeof STUDIO_VRM_GENERATE_RECIPE_VERSION;
   /** 새 캐릭터의 팔레트는 sRGB다. 이 필드가 없는 저장 레시피는 원래 재질 계수를 재현한다. */
   readonly paletteColorSpace?: "srgb";
+  /** 새 생성에서 고른 두피·어깨 맞춤만 기록한다. 저장된 레시피의 출력은 변하지 않는다. */
+  readonly hairFit?: "scalp";
   readonly presetId: string | null;
   readonly label: string;
   readonly state: AvatarForgeState;
@@ -182,11 +184,13 @@ export function resolveStudioVrmGeneratePresetLabel(presetId: string | null): st
 export function createStudioVrmGenerateRecipe(
   input: StudioVrmGenerateRecipeInput = {},
   paletteColorSpace?: StudioVrmGenerateRecipe["paletteColorSpace"],
+  hairFit?: StudioVrmGenerateRecipe["hairFit"],
 ): StudioVrmGenerateRecipe {
   const seed = resolveStudioVrmGenerateSeed(input);
   return {
     version: STUDIO_VRM_GENERATE_RECIPE_VERSION,
     ...(paletteColorSpace ? { paletteColorSpace } : {}),
+    ...(hairFit ? { hairFit } : {}),
     presetId: seed.presetId,
     label: resolveStudioVrmGeneratePresetLabel(seed.presetId),
     state: seed.state,
@@ -369,8 +373,8 @@ export type StudioVrmGenerateHairSwayChain = {
 };
 
 /** 이 조형 상태로 만든 VRM 의 스프링 체인(흔들리는 가닥) 목록. 묶음 순서, 묶음 안에서는 화면 왼쪽부터. */
-export function listStudioVrmGenerateHairSwayChains(state: AvatarForgeState): readonly StudioVrmGenerateHairSwayChain[] {
-  const chains = buildStudioVrmHumanoidHairRig(state)?.chains ?? [];
+export function listStudioVrmGenerateHairSwayChains(state: AvatarForgeState, scalpFit = false): readonly StudioVrmGenerateHairSwayChain[] {
+  const chains = buildStudioVrmHumanoidHairRig(state, scalpFit)?.chains ?? [];
   const roleOf = hairPartRoles(state);
   const rows = chains.map((chain) => ({
     id: chain.id,
@@ -408,7 +412,10 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
 ): StudioVrmExportSceneSnapshot {
   const { state, label } = recipe;
   // 관절 비율처럼 둘레도 여기서 굽는다. 다시 연 모델은 중립 조형 상태로 시작하므로 두 번 적용되지 않는다.
-  const restMesh = buildStudioVrmHumanoidMesh(state, recipe.version, recipe.version === 1 ? undefined : recipe.paletteColorSpace);
+  const restMesh = buildStudioVrmHumanoidMesh(
+    state, recipe.version, recipe.version === 1 ? undefined : recipe.paletteColorSpace,
+    recipe.version === 2 && recipe.hairFit === "scalp",
+  );
   const humanoid = bakeStudioVrmBodyShape(restMesh, state.proportions.bodyShape);
   const rig = humanoid.rig;
   // v2부터는 런타임처럼 중립 헤어에 맞춘 콜라이더 반경에 체형 둘레를 적용한다.

@@ -1,5 +1,6 @@
 import type { AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
-import { FLOWING_BACK_SHELL_IDS, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
+import { cropPixieHairPart, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
+import { addGeneratedPonytail } from "./studio-vrm-generated-ponytail";
 import { studioVrmHairStrandSpine, type StudioVrmHairPartTransform } from "./studio-vrm-hair-rig";
 import { createStudioVrmScalpLockSampler, sampleStudioVrmHairDrape } from "./studio-vrm-hair-surface-fit";
 import {
@@ -51,14 +52,14 @@ function closedHairSurface(rowAt: (t: number) => HairRow, columns: number): Stud
   };
 }
 
-function drapeFit(part: AvatarForgeHairPart, head: StudioVrmRigHeadFit): StudioVrmGeneratedHairFit {
+function drapeFit(part: AvatarForgeHairPart, head: StudioVrmRigHeadFit, scalpFit: boolean): StudioVrmGeneratedHairFit {
   const length = (0.18 - part.position[1] + Math.abs(part.scale[1])) / UNIT_CAP_RADIUS[1];
   // 저작한 볼륨은 귀 아래 길이에만 더한다. 정수리의 두피 접점은 고정한다.
   const fullness = meshClamp(Math.abs(part.scale[0]) / 0.48 - 1, -0.35, 0.65);
   const longDrape = meshClamp((length - 2.08) / 0.48, 0, 1);
   return closedHairSurface((t) => {
     const at: HairPoint = (u, inner) => {
-      const [x, y, z] = sampleStudioVrmHairDrape(length, part.wave ?? 0, t, u, inner);
+      const [x, y, z] = sampleStudioVrmHairDrape(length, part.wave ?? 0, t, u, inner, scalpFit);
       const swell = 1 + fullness * 0.32 * t;
       // 귀 높이에서는 납작하게 퍼지고, 목 아래에서는 옷깃 뒤쪽으로 휘어 내려간다.
       const shoulderT = meshClamp((-y - 0.34) / 1.0, 0, 1);
@@ -93,11 +94,11 @@ function cross(a: MeshVec3, b: MeshVec3): MeshVec3 {
 }
 
 function strandFit(
-  part: AvatarForgeHairPart, transform: StudioVrmHairPartTransform, head: StudioVrmRigHeadFit,
+  part: AvatarForgeHairPart, transform: StudioVrmHairPartTransform, head: StudioVrmRigHeadFit, scalpFit: boolean,
 ): StudioVrmGeneratedHairFit {
   const { translation, rotation, scale } = transform;
   const tip = applyTrs([0, -1, 0], translation, rotation, scale);
-  const sample = createStudioVrmScalpLockSampler(part, { ...head, frontSign: 1 }, translation, tip[1]);
+  const sample = createStudioVrmScalpLockSampler(part, { ...head, frontSign: 1 }, translation, tip[1], scalpFit);
   return closedHairSurface((t) => {
     const { point, normal } = sample(t);
     const a = sample(Math.max(0, t - 0.025)).point;
@@ -110,7 +111,10 @@ function strandFit(
       point[1] + x * across[1] + z * outward[1],
       point[2] + x * across[2] + z * outward[2],
     ];
-    const [curlX, , curlZ] = studioVrmHairStrandSpine(part, t);
+    // 새 중심선은 귀 아래 웨이브를 이미 담는다. 가닥 폭에 비례하는 잔컬만 좌우로 대칭 적용한다.
+    const [x, , z] = studioVrmHairStrandSpine(part, t);
+    const curlX = scalpFit ? -Math.sign(part.position[0]) * meshClamp(x * 0.22, -0.22, 0.22) : x;
+    const curlZ = scalpFit ? meshClamp(z * 0.25, -0.12, 0.12) : z;
     const halfWidth = Math.abs(scale[0]);
     const thickness = Math.abs(scale[2]);
     const root = Math.min(t / 0.2, 1);
@@ -132,14 +136,101 @@ function strandFit(
   }, 8);
 }
 
-export function fitStudioVrmGeneratedHairLock(
+/** 파츠와 본의 이름·개수는 유지하고 작업실의 커트별 폭과 길이를 적용한다. */
+export function shapeGeneratedLock(part: AvatarForgeHairPart, wave = 0): AvatarForgeHairPart {
+  if (part.id === "wavy-back") return { ...part, wave: Math.min(1, 0.45 + 0.55 * wave) };
+  if (part.id.startsWith("pixie-")) return cropPixieHairPart(part, false);
+  if (part.role === "side" || part.id.startsWith("wolf-nape-")) return refineBasePartForRender(part);
+  return part;
+}
+
+/** 정수리 번과 높은 매듭은 늘어지는 옆머리의 천장에 눌리지 않게 두상 표면에 얹는다. */
+export function seatGeneratedHairKnot(
+  part: AvatarForgeHairPart, planned: StudioVrmHairPartTransform, head: StudioVrmRigHeadFit,
+): StudioVrmHairPartTransform | undefined {
+  if (!["bun", "halfup-knot", "pony-root"].includes(part.id)) return undefined;
+  const [cx, cy, cz] = head.center;
+  const [x, y, z] = planned.translation;
+  const radius = Math.hypot((x - cx) / head.radiusX, (y - cy) / head.radiusY, (z - cz) / head.radiusZ);
+  if (radius < 1e-6) return undefined;
+  const gain = 1 / radius;
+  return { ...planned, translation: [cx + (x - cx) * gain, cy + (y - cy) * gain, cz + (z - cz) * gain] };
+}
+
+/** 정수리 안에서 위로 자라다 끝이 숙여지는 가닥. 스프링도 같은 베지에 곡선을 지난다. */
+function crownCurl(
   part: AvatarForgeHairPart, transform: StudioVrmHairPartTransform, head: StudioVrmRigHeadFit,
+): StudioVrmGeneratedHairFit {
+  const [cx, cy, cz] = head.center;
+  const length = meshClamp(Math.abs(part.scale[1]) / UNIT_CAP_RADIUS[1], 0.2, 0.8);
+  const volume = (part.position[1] - 0.18 - 0.6 * part.scale[1]) / UNIT_CAP_RADIUS[1];
+  const lift = Math.max(0, volume - 1);
+  const point = (t: number): MeshVec3 => {
+    const u = 1 - t;
+    const cubic = (a: number, b: number, c: number, d: number) =>
+      a * u ** 3 + 3 * b * u * u * t + 3 * c * u * t * t + d * t ** 3;
+    return [
+      cx + head.radiusX * cubic(-0.12, -0.1, 0.78 * length, 0.93 * length),
+      cy + head.radiusY * (lift + cubic(0.95, 1.14 + 0.66 * length, 1.12 + 0.45 * length, 1.04 + 0.13 * length)),
+      cz + head.radiusZ * cubic(-0.08, -0.06, 0.03, 0.1),
+    ];
+  };
+  return closedHairSurface((t) => {
+    const center = point(t);
+    const a = point(Math.max(0, t - 0.025));
+    const b = point(Math.min(1, t + 0.025));
+    const across = normalize(a[1] - b[1], b[0] - a[0], 0);
+    const taper = Math.max(0.025, (1 - t) ** 0.82);
+    return {
+      center,
+      at(u, inner) {
+        const side = 2 * u - 1;
+        const width = side * transform.scale[0] * 0.74 * taper;
+        const depth = (inner ? -0.15 : 0.26) * transform.scale[2] * (1 - 0.95 * side ** 2) * taper;
+        return [center[0] + width * across[0], center[1] + width * across[1], center[2] + depth];
+      },
+    };
+  }, 6);
+}
+
+/** 귀 뒤에서 묶이고 어깨 뒤로 흐르는 양갈래를 각각 하나의 둥근 단면으로 닫는다. */
+function twinTail(
+  part: AvatarForgeHairPart, transform: StudioVrmHairPartTransform, head: StudioVrmRigHeadFit,
+): StudioVrmGeneratedHairFit {
+  const [cx, cy, cz] = head.center;
+  const side = Math.sign(part.position[0]);
+  const height = (part.position[1] - 0.18) / UNIT_CAP_RADIUS[1];
+  const halfLength = Math.abs(part.scale[1]) / UNIT_CAP_RADIUS[1];
+  const root = meshClamp(height + halfLength, -0.54, 0.76);
+  const radius = Math.sqrt(1 - root * root);
+  const spineAt = (t: number): MeshVec3 => {
+    const y = meshLerp(root, height - halfLength, t);
+    const lift = Math.sin(t * Math.PI);
+    const descent = meshClamp((root - y) / (root + 1.22), 0, 1);
+    const clear = descent ** 2 * (3 - 2 * descent);
+    const wave = (part.wave ?? 0) * Math.sin(t * Math.PI * (part.waveFrequency ?? 2.4));
+    const spread = meshLerp(radius * 0.89, 1.08, t) + lift * (0.26 + 0.16 * part.curl + 0.12 * wave);
+    const depth = meshLerp(radius * 0.38, 1.46, clear) + 0.08 * lift;
+    return [cx + side * head.radiusX * spread, cy + head.radiusY * y, cz - head.radiusZ * depth];
+  };
+  return {
+    spineAt,
+    write: (builder, skin, uv) => addGeneratedPonytail(builder, { part, transform }, spineAt, skin, uv, true),
+  };
+}
+
+export function fitStudioVrmGeneratedHairLock(
+  part: AvatarForgeHairPart, transform: StudioVrmHairPartTransform, head: StudioVrmRigHeadFit, scalpFit = false,
 ): StudioVrmGeneratedHairFit | undefined {
+  if (scalpFit && part.role === "ahoge") return crownCurl(part, transform, head);
+  if (scalpFit && (part.id === "twin-left" || part.id === "twin-right")) return twinTail(part, transform, head);
   if (part.role === "back" && part.primitive === "ellipsoid" && FLOWING_BACK_SHELL_IDS.has(part.id)) {
-    return drapeFit(part, head);
+    return drapeFit(part, head, scalpFit);
   }
-  if (part.primitive === "tapered-capsule" && /^(side-|wavy-(side|inner)-|halfup-side-|hime-(lock|back)-)/.test(part.id)) {
-    return strandFit(part, transform, head);
+  const hanging = scalpFit && (part.role === "back" || part.id.startsWith("wolf-nape-")
+    || (part.role === "side" && part.position[1] < 0.18));
+  if (part.primitive === "tapered-capsule" && (hanging || /^(side-|wavy-(side|inner)-|halfup-side-|hime-(lock|back)-)/.test(part.id))) {
+    return strandFit(part, transform, head, scalpFit);
   }
   return undefined;
 }
