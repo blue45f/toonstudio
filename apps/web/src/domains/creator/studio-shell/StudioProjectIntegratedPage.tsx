@@ -14,7 +14,7 @@ import {
 import { StudioAudiencePolicyPanel } from "./StudioAudiencePolicyPanel";
 import { StudioExportPanel } from "./StudioExportPanel";
 import { StudioIpOpportunityPanel } from "./StudioIpOpportunityPanel";
-import { StudioLocalizationPanel } from "./StudioLocalizationPanel";
+import { StudioLocalizationPanel, StudioReviewPanel } from "./studio-project-collaboration-panels";
 import { StudioProjectArchiveSettingsPanel } from "./StudioProjectArchiveSettingsPanel";
 import { StudioProjectAssistantPanel } from "./StudioProjectAssistantPanel";
 import { StudioProjectMediaGuide } from "./StudioProjectMediaGuide";
@@ -23,7 +23,6 @@ import { StudioProjectDocumentsPanel } from "./StudioProjectDocumentsPanel";
 import { StudioProductionCocreatorBridgePanel } from "./StudioProductionCocreatorBridgePanel";
 import { StudioStaffingSourcingPanel } from "./StudioStaffingSourcingPanel";
 import { StudioProjectFeatureSuitePanel } from "./StudioProjectFeatureSuitePanel";
-import { StudioReviewPanel } from "./StudioReviewPanel";
 import {
   buildProjectSectionSafeShareHref,
   downloadProjectIntegratedIntegrityCsv,
@@ -368,9 +367,9 @@ function ProjectGraphPanelFallback({ locale: _locale }: { readonly locale: "ko" 
     <div
       className="flex min-h-20 items-center rounded-xl border border-line bg-card/70 px-4 py-5 text-xs text-fg-3"
       role="status"
-      aria-label={bt("작품 버전 정보를 불러오는 중", "Loading project version data")}
+      aria-label={bt("작품 정보를 불러오는 중", "Loading project details")}
     >
-      {bt("작품 버전 정보를 불러오고 있어요.", "Loading project version data.")}
+      {bt("작품 정보를 불러오고 있어요.", "Loading project details.")}
     </div>
   );
 }
@@ -436,7 +435,9 @@ function projectPanels(props: ProjectWorkflowProps, sharedReview: boolean) {
               <StudioProjectVersionStackPanel key={projectId} projectId={projectId} locale={locale} />
             </Suspense>
           ) : null}
-          <StudioReviewPanel key={projectId} projectId={projectId} locale={locale} />
+          <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
+            <StudioReviewPanel key={projectId} projectId={projectId} locale={locale} />
+          </Suspense>
         </>
       ),
       secondary,
@@ -603,7 +604,9 @@ function SectionWorkflow({
         </details>
       ) : null}
       {section === "story" && view === "localization" ? (
-        <StudioLocalizationPanel projectId={projectId} locale={locale} />
+        <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
+          <StudioLocalizationPanel projectId={projectId} locale={locale} />
+        </Suspense>
       ) : null}
       {section === "assets" && view === "series" ? (
         <StudioSeriesKitPanel projectId={projectId} locale={locale} />

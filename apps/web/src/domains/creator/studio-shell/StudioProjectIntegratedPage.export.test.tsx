@@ -39,7 +39,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("현재 작품의 검토 패널은 해당 단계의 주 작업 위치에 한 번만 렌더링한다", () => {
+it("현재 작품의 검토 패널은 해당 단계의 주 작업 위치에 한 번만 렌더링한다", async () => {
   render(
     <MemoryRouter initialEntries={["/studio/p/harbor/review?view=inbox"]}>
       <Routes>
@@ -47,7 +47,7 @@ it("현재 작품의 검토 패널은 해당 단계의 주 작업 위치에 한 
       </Routes>
     </MemoryRouter>,
   );
-  const review = screen.getByTestId("selected-review");
+  const review = await screen.findByTestId("selected-review");
   expect(review.textContent).toBe("harbor");
   expect(screen.getByTestId("mock-shell-page").contains(review)).toBe(true);
 });
