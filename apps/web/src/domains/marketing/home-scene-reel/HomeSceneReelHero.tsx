@@ -56,6 +56,7 @@ export function HomeSceneReelHero() {
   // 주 행동은 탭 한 번에 새 웹툰 원고를 만들어 캔버스로 간다(마법사를 거치지 않는다).
   const quickDraw = useStudioQuickStartLink("webtoon");
   const quickDrawNoticeId = useId();
+  const sceneDescriptionId = useId();
   const { hostRef, running, motionAllowed, saveData } = useAtelierMotion({ honorDefaultCalm: false });
   const stageTilt = usePointerTilt<HTMLElement>({
     maxTilt: 4.5,
@@ -105,9 +106,11 @@ export function HomeSceneReelHero() {
   };
 
   const moveSceneFocus = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return;
     const from = sceneFocusIndex ?? index;
-    const to = event.key === "ArrowRight" || event.key === "ArrowDown" ? (from + 1) % sceneCount
-      : event.key === "ArrowLeft" || event.key === "ArrowUp" ? (from - 1 + sceneCount) % sceneCount
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+    const to = event.key === (rtl ? "ArrowLeft" : "ArrowRight") || event.key === "ArrowDown" ? (from + 1) % sceneCount
+      : event.key === (rtl ? "ArrowRight" : "ArrowLeft") || event.key === "ArrowUp" ? (from - 1 + sceneCount) % sceneCount
         : event.key === "Home" ? 0
           : event.key === "End" ? sceneCount - 1
             : null;
@@ -163,6 +166,9 @@ export function HomeSceneReelHero() {
           </ComicPlate>
         </div>
 
+        {!saveData && HOME_SCENE_REEL_SCENES.map((item) => (
+          <span hidden key={item.id} id={`${sceneDescriptionId}-${item.id}`}>{bi(item.description.ko, item.description.en)}</span>
+        ))}
         <div className="home-reel__rail">
           <span aria-hidden="true" className="home-reel__folio">{String(index + 1).padStart(2, "0")}<i />{String(sceneCount).padStart(2, "0")}</span>
           <div
@@ -187,6 +193,7 @@ export function HomeSceneReelHero() {
                   data-scene-tab={item.id}
                   data-state={state}
                   aria-current={state === "active" ? "true" : undefined}
+                  aria-describedby={saveData ? undefined : `${sceneDescriptionId}-${item.id}`}
                   tabIndex={itemIndex === (sceneFocusIndex ?? index) ? 0 : -1}
                   onFocus={() => setSceneFocusIndex(itemIndex)}
                   onClick={(event) => chooseScene(itemIndex, event.detail > 0)}

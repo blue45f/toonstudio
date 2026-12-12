@@ -126,7 +126,10 @@ describe("홈 장면 릴 히어로", () => {
     mountReturning();
     const names = ["courier", "chase", "storyboard", "sunset"];
     for (const [index, scene] of HOME_SCENE_REEL_SCENES.entries()) {
-      fireEvent.click(sceneButton(scene.label.ko));
+      const button = sceneButton(scene.label.ko);
+      fireEvent.click(button);
+      const description = document.getElementById(button.getAttribute("aria-describedby") ?? "");
+      expect(description?.textContent).toBe(scene.description.ko);
       const image = stage()?.querySelector("img");
       if (!image) throw new Error("선택한 원화가 없습니다.");
       expect(stage()?.querySelectorAll("img, video")).toHaveLength(1);
@@ -430,6 +433,19 @@ describe("홈 장면 릴 히어로", () => {
     // 초점이 막대 밖으로 나가면 지금 장면이 다시 정지점이 된다.
     fireEvent.blur(scenes[3]!, { relatedTarget: startLink() });
     expect(scenes.map((button) => button.tabIndex)).toEqual([-1, -1, -1, 0]);
+  });
+
+  it("브라우저의 뒤로 가기 키를 그대로 두고 오른쪽에서 왼쪽 방향을 따른다", () => {
+    mountReturning();
+    const toolbar = screen.getByRole("toolbar", { name: "작업 장면" });
+    toolbar.style.direction = "rtl";
+    const draw = sceneButton("그리기");
+    draw.focus();
+    expect(fireEvent.keyDown(draw, { key: "ArrowLeft", altKey: true })).toBe(true);
+    expect(fireEvent.keyDown(draw, { key: "End", isComposing: true })).toBe(true);
+    expect(document.activeElement).toBe(draw);
+    fireEvent.keyDown(draw, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(sceneButton("컷·말풍선"));
   });
 
   it("주 행동은 마법사를 거치지 않고 새 웹툰 원고를 만들어 그 캔버스로 간다", async () => {
