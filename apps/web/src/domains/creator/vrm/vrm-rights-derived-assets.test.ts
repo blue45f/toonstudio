@@ -41,14 +41,15 @@ describe("권리 차단 모델의 파생 자산", () => {
     expect(trackedThumbnails.filter((path) => blockedIds.has(stem(path)))).toEqual([]);
   });
 
-  it("포즈·표정 카드는 현재 배포할 수 있는 모델의 승인된 두 격자만 추적한다", () => {
+  it("포즈와 표정, 양손, 세 방향의 헤어 격자는 승인된 모델별로 정확히 일곱 장씩 추적한다", () => {
     const root = THUMBNAIL_ROOT + "/performance";
     const active = new Set(SAMPLE_VRM_ENTRIES.map(entry => entry.id));
     const blocked = new Set(BUNDLED_VRM_RIGHTS_BLOCKS.map(block => block.id));
     const expected = PERFORMANCE_GALLERY_MODELS.flatMap(id => {
       const name = characterPerformanceStem(id);
       expect(active.has(id) && !blocked.has(id) && name !== null, id).toBe(true);
-      return [root + "/" + name + "-pose.webp", root + "/" + name + "-expression.webp"];
+      return ["pose", "expression", "hand-left", "hand-right", "hair-front", "hair-profile", "hair-back"]
+        .map(kind => `${root}/${name}-${kind}.webp`);
     });
     expect(new Set(expected).size).toBe(expected.length);
     expect(trackedFiles(root).sort()).toEqual(expected.sort());
