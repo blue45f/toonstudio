@@ -140,6 +140,12 @@ describe("공고 실시간 미리 보기", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /사용 도구/u }), { target: { value: "Clip Studio, , Blender" } });
     expect(within(previewRoot()).getByText("Clip Studio")).toBeTruthy();
     expect(within(previewRoot()).getByText("Blender")).toBeTruthy();
+    const tools = screen.getByRole<HTMLInputElement>("textbox", { name: /사용 도구/u });
+    fireEvent.change(tools, { target: { value: "A, B, B, C, D, E, F, G" } });
+    const shown = within(previewRoot());
+    expect(shown.getAllByText("B")).toHaveLength(1);
+    expect(shown.getByText("G")).toBeTruthy();
+    expect(tools.value).toBe("A, B, B, C, D, E, F, G");
   });
 
   it("미리 보기 카드의 제목 링크는 이동하지 않고 저장 버튼은 눌 수 없다", () => {

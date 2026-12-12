@@ -92,19 +92,23 @@ function useListingLabels(post: CollaborationPost) {
 export function CollaborationCard(props: ListingProps) {
   const { post } = props;
   const label = useListingLabels(post);
+  const tools = Array.from(new Set(post.details.tools.filter(Boolean)));
   return (
     <article className="job-listing">
       <header>
         <span className="job-status" data-open={label.accepting}>{label.status}</span>
-        <span>{label.type} · {label.role}</span>
+        <span className="job-categories"><span>{label.type}</span><span>{label.role}</span></span>
         <SavePostButton {...props} />
       </header>
       <h2><Link href={`/collaborate/${post.id}`}>{post.title}<ArrowUpRight size={16} aria-hidden="true" /></Link></h2>
       <p className="job-budget">{label.budget}</p>
       <p className="line-clamp-3">{post.details.description}</p>
-      <p className="job-requirements">
-        {[label.pay, ...post.details.tools.slice(0, 4)].filter(Boolean).join(" · ")}
-      </p>
+      {label.pay || tools.length > 0 ? (
+        <p className="job-requirements">
+          {label.pay ? <span>{label.pay}</span> : null}
+          {tools.map((tool) => <span key={tool}>{tool}</span>)}
+        </p>
+      ) : null}
       <footer>
         <span><MapPin size={14} aria-hidden="true" />{[label.mode, post.details.location].filter(Boolean).join(" · ")}</span>
         <span><CalendarDays size={14} aria-hidden="true" />{label.deadline}</span>

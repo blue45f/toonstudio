@@ -169,7 +169,15 @@
 .job-listing h2 a:hover, .gig-comparison th a:hover { text-decoration: underline; text-underline-offset: .22em; }
 .job-listing .job-budget { color: var(--jobs-action); font-weight: 700; font-size: 1rem; }
 .job-listing .job-requirements { font-size: .825rem; color: var(--jobs-ink); }
-.job-listing .job-requirements:empty { display: none; }
+.job-categories, .job-requirements {
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem .75rem;
+}
+:is(.job-categories, .job-requirements) > span { min-inline-size: 0; }
+.job-categories span + span { font-weight: 680; color: var(--jobs-ink); }
+.job-requirements span { border-bottom: 1px solid var(--jobs-rule); }
 .job-listing footer { border-top: 1px solid var(--jobs-rule); margin-top: auto; padding-top: .75rem; flex-wrap: wrap; }
 .job-listing footer span { display: inline-flex; gap: .25rem; align-items: center; }
 .job-listing footer span:last-child { margin-inline-start: auto; }
