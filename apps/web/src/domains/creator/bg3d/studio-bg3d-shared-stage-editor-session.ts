@@ -1,3 +1,4 @@
+import type { LinkedPlacementChange, StageFormation } from "./studio-stage-formation";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-shared-character-grounding";
 import type {
@@ -32,13 +33,7 @@ export interface StudioBg3dSharedStageEditorSessionInput {
 }
 
 /** 편집기 실행 취소에만 쓰는 배치 차이. 원고·VRM 문서와 선택 상태는 담지 않는다. */
-export interface StudioBg3dSharedPlacementChange {
-  readonly owner: object;
-  readonly elementId: string;
-  readonly runtimeKey: string;
-  readonly before: StudioShared3dCharacterStageTransform;
-  readonly after: StudioShared3dCharacterStageTransform;
-}
+export type StudioBg3dSharedPlacementChange = { readonly owner: object } & (LinkedPlacementChange | StageFormation);
 
 export interface StudioBg3dSharedStageEditorState {
   readonly placementOwner: object;

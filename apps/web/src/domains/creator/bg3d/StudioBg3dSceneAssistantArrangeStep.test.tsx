@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStudioShared3dSceneSession, type StudioShared3dCharacterTransformCommitHandler } from "../studio-shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
+import type { StageFormation } from "./studio-stage-formation";
 import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
 import { useStageDialoguePair } from "./useStageDialoguePair";
 import { SceneAssistantArrangeStep } from "./StudioBg3dSceneAssistantArrangeStep";
@@ -35,6 +36,7 @@ function arrangeHost(overrides: Partial<StudioBg3dSceneAssistantHost>): StudioBg
     setViewEditorSection: vi.fn(),
     setLtEditorSection: vi.fn(),
     updateCustomModelTransform: vi.fn(),
+    commitStageFormation: vi.fn(() => true),
     updateCustomModelPose: vi.fn(),
     selectedModelJoints: [{ key: "arm", name: "mixamorig:LeftArm" }],
     ...overrides,
@@ -129,15 +131,17 @@ describe("장면 도우미에서 캐릭터 배치", () => {
   });
 
   it("두 인물만 마주 보게 하고 선택한 인물에만 빠른 포즈를 적용한다", () => {
-    const update = vi.fn();
+    const update = vi.fn<(formation: StageFormation) => boolean>(() => true);
     const h = arrangeHost({
       selectedCustomModel: actor,
       customModels: [actor, { id: "partner", modelId: "stage-vrm-shion" }, desk],
-      updateCustomModelTransform: update,
+      commitStageFormation: update,
     });
     render(arrangeStep(h));
     fireEvent.click(screen.getByRole("button", { name: /마주 보게/ }));
-    expect(new Set(update.mock.calls.map(([id]) => id))).toEqual(new Set(["actor", "partner"]));
+    expect(update).toHaveBeenCalledOnce();
+    expect(new Set(update.mock.calls[0][0].models.map(({ id }) => id))).toEqual(new Set(["actor", "partner"]));
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "차렷·자연 서기" }));
     expect(h.updateCustomModelPose).toHaveBeenCalledWith("actor", expect.any(Function));
   });
@@ -177,12 +181,10 @@ describe("배치와 구도에서 공유하는 대화 인물", () => {
       { elementId: a.id, label: "서연", scene: createStudioVrmSceneDocument() },
     ]);
     const lead = characters[0];
-    const commit = vi.fn<StudioShared3dCharacterTransformCommitHandler>(() => ({
-      ok: false, code: "stale-source", message: "원고를 다시 열어 주세요.",
-    }));
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => false);
     const h = arrangeHost({
       customModels: [a, b], sharedCharacters: characters, sharedCharacterCaptureElementIds: [a.id],
-      sharedCharacterStatuses: { [lead.runtimeKey]: "ready" }, commitSharedCharacterTransform: commit,
+      sharedCharacterStatuses: { [lead.runtimeKey]: "ready" }, commitStageFormation: commit,
       effectiveSelectedSharedCharacterElementId: lead.elementId,
     });
     const { rerender } = render(<DialogueTools h={h} />);
@@ -191,9 +193,11 @@ describe("배치와 구도에서 공유하는 대화 인물", () => {
     choose(second(), "시온");
     fireEvent.click(align());
     expect(screen.getByRole("alert").textContent).toContain("정렬하지 못했어요");
-    expect(commit).toHaveBeenCalledWith(expect.objectContaining({
-      elementId: lead.elementId, expectedPlacementHash: lead.placementHash, expectedRuntimeKey: lead.runtimeKey,
-    }));
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commit.mock.calls[0][0]).toMatchObject({
+      linked: [{ elementId: lead.elementId, runtimeKey: lead.runtimeKey, before: lead.stageTransform }],
+      models: [{ id: b.id }],
+    });
     expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
     for (const blocked of [{ sharedCharacters: [{ ...lead, locked: true }] },
       { sharedCharacterCaptureElementIds: [] }, { sharedCharacterStatuses: {} }]) {
@@ -203,7 +207,7 @@ describe("배치와 구도에서 공유하는 대화 인물", () => {
   });
 
   it("고른 두 사람만 1.3m 간격으로 정렬하고 다른 사람을 피해 배치한 뒤 구도에서도 유지한다", () => {
-    const update = vi.fn();
+    const update = vi.fn<(formation: StageFormation) => boolean>(() => true);
     const objects = new Map([a, c].map(model => {
       const mesh = new Mesh(new BoxGeometry(0.5, 2, 0.5));
       mesh.position.set(model.position[0], 1, 1);
@@ -211,15 +215,16 @@ describe("배치와 구도에서 공유하는 대화 인물", () => {
     }));
     const h = arrangeHost({
       customModels: [a, b, c], selectedIds: new Set([b.id]), selectedCustomModel: b,
-      updateCustomModelTransform: update, updateCameraLens: vi.fn(), primitiveObjectsRef: { current: objects },
+      commitStageFormation: update, updateCameraLens: vi.fn(), primitiveObjectsRef: { current: objects },
     });
     const { rerender } = render(<DialogueTools h={h} />);
     expect(within(first()).getByRole("option", { selected: true }).textContent).toBe("시온");
     choose(first(), "도윤");
     fireEvent.click(align());
-    const placements = update.mock.calls.filter(([, field, axis]) => field === "position" && axis === 0);
-    expect(new Set(placements.map(([id]) => id))).toEqual(new Set([a.id, c.id]));
-    const coordinates = placements.map(([, , , x]) => x).sort((left, right) => left - right);
+    expect(update).toHaveBeenCalledOnce();
+    const placements = update.mock.calls[0][0].models;
+    expect(new Set(placements.map(({ id }) => id))).toEqual(new Set([a.id, c.id]));
+    const coordinates = placements.map(({ after }) => after.position[0]).sort((left, right) => left - right);
     expect(coordinates[1] - coordinates[0]).toBeCloseTo(1.3, 3);
     expect(Math.sign(coordinates[0])).toBe(Math.sign(coordinates[1]));
     expect(h.selectedIds).toEqual(new Set([b.id]));

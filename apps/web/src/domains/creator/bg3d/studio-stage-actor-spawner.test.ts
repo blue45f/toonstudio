@@ -36,6 +36,9 @@ import {
   buildStagePoseJointOverrides,
   resolveStageHumanoidJointMap,
 } from "./studio-stage-pose-presets";
+import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import { studioShared3dCharacterStageTransformHash } from "../studio-shared-3d-scene-runtime";
+import { planStageFormationModels, type StageFormation } from "./studio-stage-formation";
 import { COMPOSITE_PRESETS } from "../studio-background-3d-composites";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { readStudioStageSettingItems } from "./studio-bg3d-selected-model-replacement";
@@ -407,14 +410,7 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
   });
 
   it("spawns VRM characters, props, and dialogue duos into the shared 3D space and aligns them face-to-face", async () => {
-    const models: Array<{
-      id: string;
-      modelId: string;
-      name: string;
-      position: [number, number, number];
-      rotation: [number, number, number];
-      scale: [number, number, number];
-    }> = [];
+    const models: BgCustomModelInstance[] = [];
 
     const mockFetch = vi.fn<typeof fetch>(fetchAsset);
     const importFiles = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>(
@@ -445,6 +441,12 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
         { key: "j-arm-l", name: "J_Bip_L_UpperArm" },
         { key: "j-arm-r", name: "J_Bip_R_UpperArm" },
       ],
+      commitStageFormation: (formation) => {
+        const next = planStageFormationModels(models, formation.models, "redo", {});
+        if (!next) return false;
+        models.splice(0, models.length, ...next);
+        return true;
+      },
       getCustomModels: () => models,
       importMarketplaceModelFiles: importFiles,
       updateCustomModelTransform: vi.fn((id: string, key: "position" | "rotation" | "scale", axis: 0 | 1 | 2, value: number) => {
@@ -613,6 +615,7 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
 
   it("분류된 인물과 저장 인물만 마주 보게 정렬하고 숨김·잠금·미분류 모델을 보호한다", () => {
     const transform = vi.fn();
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
     const props = [
       { id: "empty", modelId: "", name: "stage-vrm-erika" },
       { id: "furniture", modelId: "desk", name: "stage-vrm-erika" },
@@ -623,6 +626,7 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     ];
     const host: StudioStageSpawnerHostLike = {
       customModels: props,
+      commitStageFormation: commit,
       updateCustomModelTransform: transform,
       genericModelClassifications: new Map([["desk", "prop"], ["actor", "character"]]),
     };
@@ -633,28 +637,36 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     expect(arrangeCharactersFaceToFaceOnHost({ ...host, customModels: [
       { id: "one", modelId: "actor" }, { id: "two", modelId: "local-1", name: "stage-vrm-erika.glb 1" }, ...props,
     ] })).toBe(true);
-    expect(new Set(transform.mock.calls.map((call) => call[0]))).toEqual(new Set(["one", "two"]));
+    expect(commit).toHaveBeenCalledOnce();
+    expect(new Set(commit.mock.calls[0][0].models.map(({ id }) => id))).toEqual(new Set(["one", "two"]));
+    expect(transform).not.toHaveBeenCalled();
   });
 
   it("연결 인물의 편집 충돌을 확인한 뒤에만 같은 장면의 로컬 인물을 옮긴다", () => {
     const update = vi.fn();
-    const commit = vi.fn<NonNullable<StudioStageSpawnerHostLike["commitSharedCharacterTransform"]>>()
-      .mockReturnValue({ ok: false, code: "stale-source", message: "다시 열어 주세요." });
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => false);
+    const before = { position: [0, 0, 1] as const, rotationY: 0 };
+    const actor = {
+      elementId: "linked", runtimeKey: "live", label: "인물",
+      placementHash: studioShared3dCharacterStageTransformHash(before), stageTransform: before,
+    };
     const host: StudioStageSpawnerHostLike = {
       updateCustomModelTransform: update,
-      commitSharedCharacterTransform: commit,
-      sharedCharacters: [{
-        elementId: "linked", runtimeKey: "live", label: "인물", placementHash: "sha256:old",
-        stageTransform: { position: [0, 0, 1], rotationY: 0 },
-      }],
+      commitSharedCharacterTransform: vi.fn(),
+      commitStageFormation: commit,
+      sharedCharacters: [actor],
       customModels: [{ id: "local", modelId: "stage-vrm-lumi", position: [0.5, 0, 1] }],
     };
     expect(canArrangeStudioStageCharacters(host)).toBe(true);
     expect(arrangeCharactersFaceToFaceOnHost(host)).toBe(false);
-    expect(commit).toHaveBeenCalledWith({
-      elementId: "linked", expectedRuntimeKey: "live", expectedPlacementHash: "sha256:old",
-      transform: { position: [-0.65, 0, 1], rotationY: Math.PI / 2 },
+    expect(commit.mock.calls[0][0]).toMatchObject({
+      linked: [{ elementId: "linked", runtimeKey: "live", before, after: { position: [-0.65, 0, 1], rotationY: Math.PI / 2 } }],
+      models: [{ id: "local", after: { position: [0.65, 0, 1], rotationY: -Math.PI / 2 } }],
     });
+    expect(arrangeCharactersFaceToFaceOnHost({ ...host, commitStageFormation: undefined })).toBe(false);
+    expect(arrangeCharactersFaceToFaceOnHost({ ...host, sharedCharacters: [{ ...actor, placementHash: "sha256:old" }] })).toBe(false);
+    expect(commit).toHaveBeenCalledOnce();
+    expect(host.commitSharedCharacterTransform).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
   });
 

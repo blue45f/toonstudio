@@ -2,6 +2,7 @@
  * 통합 3D 씬 그래프 컨트롤러: 캐릭터 · 3D 배경 · Meshy 소품 24종을 단일 공간 트리로 관리하고
  * 바닥 착지(Y=0) · 나란히 정렬 · 마주 보기 · 겹침 분리 · 카메라 프레이밍 · 소켓 부착을 수행한다.
  */
+import { commitStageFormationOnHost } from "./studio-stage-formation";
 import { createStageModelResolver } from "./studio-stage-model-identity";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
 import {
@@ -14,7 +15,8 @@ import {
   type ResolvedEnsembleComicLighting,
 } from "../scene-3d/studio-3d-multi-actor-ensemble";
 import { STUDIO_STAGE_MESHY_PROP_PACK, type StudioStagePropSocketSlot } from "./studio-stage-mcp-prop-catalog";
-import { STUDIO_STAGE_PROP_GRIP_PRESETS, buildStagePropGripJointOverrides } from "./studio-stage-continuity";
+import { applyStagePose } from "./studio-stage-character-controls";
+import { resolveStageHumanoidJointMap, stageEulerDegreesToQuaternion } from "./studio-stage-pose-presets";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 export type UnifiedSceneNodeKind = "root" | "group" | "environment" | "character" | "prop";
@@ -101,11 +103,18 @@ function countOverlaps(nodes: Readonly<Record<string, UnifiedSceneGraphNode>>, i
   return count;
 }
 
+function currentModels(host: StudioUnifiedStageHostLike) {
+  return host.getCustomModels?.() ?? host.physicsRuntimeSourceRef?.current?.customModels ?? host.customModels ?? [];
+}
+
 /** 현재 3D 스테이지 호스트 상태를 단일 통합 씬 그래프 트리로 투영한다. */
-export function buildUnifiedSceneGraphTree(host: StudioUnifiedStageHostLike, socketBindings: Readonly<Record<string, UnifiedSceneSocketBinding>> = {}): UnifiedSceneGraphTree {
+export function buildUnifiedSceneGraphTree(
+  host: StudioUnifiedStageHostLike,
+  socketBindings: Readonly<Record<string, UnifiedSceneSocketBinding>> = {},
+  models = currentModels(host),
+): UnifiedSceneGraphTree {
   const nodes: Record<string, UnifiedSceneGraphNode> = Object.create(null);
   const [environmentIds, characterIds, propIds] = [[] as string[], [] as string[], [] as string[]];
-  const models = host.getCustomModels?.() ?? host.physicsRuntimeSourceRef?.current?.customModels ?? host.customModels ?? [];
   const shared = host.sharedCharacters ?? [];
   const resolve = createStageModelResolver(host);
   const used = new Set(["group:characters", "group:props", "group:environments", "stage-root"]);
@@ -333,7 +342,8 @@ export function planUnifiedSceneLayoutAction(tree: UnifiedSceneGraphTree, action
       actorIds.forEach((id, i) => {
         const theta = (i / Math.max(1, count - 1)) * Math.PI - Math.PI / 2;
         const [x, z] = [r3(Math.sin(theta) * radius), r3(Math.cos(theta) * radius * 0.65)];
-        actorMap.set(id, { pos: [x, 0, z], yaw: r3(Math.atan2(-x, -z)) });
+        // 가운데 인물이 정면을 볼 때 π를 반올림하면 원고의 허용 각도(±π)를 벗어난다.
+        actorMap.set(id, { pos: [x, 0, z], yaw: Math.atan2(-x, -z) });
       });
     }
     const synced = buildEnsembleSync(tree, actorMap);
@@ -369,7 +379,8 @@ export function planUnifiedSceneLayoutAction(tree: UnifiedSceneGraphTree, action
 
 /** 원고의 배치 권한을 먼저 확인하고 거절되면 그 인물의 소품이나 다른 모델을 이동하지 않는다. */
 export function applyUnifiedSceneLayoutAction(host: StudioUnifiedStageHostLike, action: UnifiedSceneLayoutAction, socketBindings: Readonly<Record<string, UnifiedSceneSocketBinding>> = {}): UnifiedSceneLayoutResult {
-  const tree = buildUnifiedSceneGraphTree(host, socketBindings);
+  const models = currentModels(host);
+  const tree = buildUnifiedSceneGraphTree(host, socketBindings, models);
   if (editingBlocked(host)) return noLayout(tree, action, "진행 중인 장면 작업이 끝난 뒤 다시 시도해 주세요.", "Wait for the current scene operation to finish.");
   const result = planUnifiedSceneLayoutAction(tree, action, {
     currentFovDeg: host.sceneBaseDocument?.camera?.fovDegrees,
@@ -384,8 +395,9 @@ export function applyUnifiedSceneLayoutAction(host: StudioUnifiedStageHostLike, 
   });
   const shared = result.patches.filter((patch) => patch.sourceType === "sharedCharacter");
   const local = result.patches.filter((patch) => patch.sourceType === "customModel");
-  if ((shared.length && !host.commitSharedCharacterTransform) || (local.length && !host.updateCustomModelTransform)) return interrupted();
   try {
+    if (action === "face-each-other") return commitStageFormationOnHost(host, result.patches, models) ? result : interrupted();
+    if ((shared.length && !host.commitSharedCharacterTransform) || (local.length && !host.updateCustomModelTransform)) return interrupted();
     if (result.cameraFit) {
       const fit = result.cameraFit;
       if (!host.updateCameraLens || host.updateCameraLens((prev) => ({
@@ -452,14 +464,17 @@ export function bindMeshyPropToCharacterSocket(
   } catch {
     return failed();
   }
-  const selected = host.getSelectedCustomModel ? host.getSelectedCustomModel() : host.selectedCustomModel;
-  if (actorNode.sourceType === "customModel" && selected?.id === actorNode.id && (socketSlot === "leftHand" || socketSlot === "rightHand")
-    && (host.selectedModelJoints?.length ?? 0) > 0 && typeof host.updateCustomModelPose === "function") {
-    const gripPreset = STUDIO_STAGE_PROP_GRIP_PRESETS.find((p) => p.id === (socketSlot === "leftForearm" ? "grip-left-heater-shield" : socketSlot === "deskSurface" ? "grip-both-desk-laptop" : "grip-right-sword-wand"));
-    const overrides = gripPreset ? buildStagePropGripJointOverrides(host.selectedModelJoints ?? [], gripPreset) : [];
-    if (overrides.length > 0) {
-      const keys = new Set(overrides.map((o) => o.jointKey));
-      host.updateCustomModelPose(actorNode.id, (cur) => ({ ...cur, joints: [...(cur?.joints ?? []).filter((j) => !keys.has(j.jointKey)), ...overrides] }));
+  // 휴대품에 맞춰 지정한 손목만 조절한다. 반대 손과 별도로 다듬은 손가락은 보존한다.
+  const handheld = entry.id === "meshy-prop-handheld-smartphone" || entry.id === "meshy-prop-iced-coffee-cup"
+    || entry.id === "meshy-prop-clear-umbrella";
+  if (handheld && actorNode.sourceType === "customModel" && (socketSlot === "leftHand" || socketSlot === "rightHand")) {
+    const wrist = resolveStageHumanoidJointMap(host.selectedModelJoints ?? []).get(socketSlot);
+    if (wrist) {
+      const pitch = Math.max(-35, Math.min(35, entry.socketBinding.gripPitchDeg));
+      const rotation = stageEulerDegreesToQuaternion(pitch, 0, 0);
+      applyStagePose(host, actorNode.id, current => ({
+        joints: [...current.joints.filter(item => item.jointKey !== wrist.key), { jointKey: wrist.key, rotation }],
+      }));
     }
   }
   return {

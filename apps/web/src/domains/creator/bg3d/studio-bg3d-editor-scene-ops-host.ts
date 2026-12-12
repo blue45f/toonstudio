@@ -13,6 +13,7 @@ import { captureStudio3dPlatesFromAdapter } from "./studio-bg3d-grade-plates-pro
 import { assignUniqueNamesToDuplicatedBatch, nameNewStudioBg3dPrimitive } from "./studio-bg3d-instance-naming";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
 import { resolveLinkedCloneRootId } from "./studio-bg3d-linked-clones";
+import { hasStageFormationChange, planStageFormationModels } from "./studio-stage-formation";
 import type { StudioBg3dSharedPlacementChange } from "./studio-bg3d-shared-stage-editor-session";
 import { commitStudioBg3dHistoryTransition, readStudioBg3dSharedPlacementStep, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory } from "./studio-bg3d-history-command-adapter";
 import {
@@ -188,22 +189,43 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
   const placementHistoryBlocked = () => isCapturing || isBatchRenderingShots
     || (h.captureInFlightRef?.current && !h.modelThumbnailGpuLeaseRef?.current)
     || h.immersiveSceneActive || placementActive || physicsInteractionLocked;
+  const placementModels = (change: StudioBg3dSharedPlacementChange, direction: "undo" | "redo") => {
+    const instances: readonly BgCustomModelInstance[] = physicsRuntimeSourceRef.current.customModels;
+    if (!("models" in change)) return instances;
+    if (isTransforming || h.frozenCut || isUploadingModel || applyingTemplateId || h.deletingModelId
+      || (change.linked.length && h.sharedStageUpdateBlockedReason)
+      || (change.models.length && typeof replaceCanonicalDocumentState !== "function")) return null;
+    return planStageFormationModels(instances, change.models, direction, {
+      readyCloneIds: h.readyCloneIds, failedCloneIds: h.failedCloneIds, modelLibrary: h.modelLibrary,
+    });
+  };
   h.recordSharedPlacementHistory = (change: StudioBg3dSharedPlacementChange): boolean => {
     if (!historyReady() || placementHistoryBlocked()) return false;
+    const previous = physicsRuntimeSourceRef.current.customModels;
+    const next = placementModels(change, "redo");
+    if (!next) return false;
+    const formation = "models" in change;
+    if (formation && !hasStageFormationChange(change)) return true;
     h.finishCameraLensGesture?.();
     h.finishLtDocumentGesture?.();
     // 직전 자유 회전은 배치의 실행 취소 단계로 만들지 않는다. 대기 중인 물체 편집은 어댑터가 먼저 기록한다.
     const live = physicsRuntimeSourceRef.current;
+    if (formation && previous !== live.customModels) return false;
     const anchor = historyRef.current[historyIndexRef.current];
     const before = createStudioBg3dHistorySnapshot({
       ...live, document: studioBg3dHistoryDocumentAtView(live.document, anchor?.document.camera ?? live.document.camera),
     });
     const receipt = commitStudioBg3dHistoryTransition(commandHistoryRefs, {
-      before, after: { ...before, sharedPlacement: change }, commandId: "bg3d.shared-placement", label: "연결 인물 배치", source: "canvas",
+      before,
+      after: { ...before, customModels: formation && previous !== next ? [...next] : before.customModels, sharedPlacement: change },
+      commandId: formation ? "bg3d.stage-formation" : "bg3d.shared-placement",
+      label: formation ? "인물 마주 보기" : "연결 인물 배치", source: "canvas",
     });
     setCanUndo(receipt.canUndo);
     setCanRedo(receipt.canRedo);
-    return receipt.commandCommit.status === "applied";
+    if (receipt.commandCommit.status !== "applied") return false;
+    if (formation && previous !== next) replaceCanonicalDocumentState({ customModels: next });
+    return true;
   };
   const applyCommandHistoryStep = (direction: "undo" | "redo"): void => {
     if (!historyReady()) return;
@@ -217,8 +239,12 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     if (placement) {
       if (placementHistoryBlocked() || isTransforming || !h.restoreSharedCharacterPlacement) return;
       // 세션·잠금·배치 해시가 일치할 때만 커서를 옮긴다. 조명 이력과 배경 카메라는 그대로 둔다.
+      const previous = physicsRuntimeSourceRef.current.customModels;
+      const next = placementModels(placement, direction);
+      if (!next) { setError("장면의 모델이나 위치가 바뀌었어요. 현재 배치를 확인해 주세요."); return; }
       const reason = h.restoreSharedCharacterPlacement(placement, direction);
       if (reason) { setError(reason); return; }
+      if (previous !== next) replaceCanonicalDocumentState({ customModels: next });
       stepStudioBg3dCommandHistory(commandHistoryRefs, direction);
       setCanUndo(historyCommandTimelineRef.current?.canUndo ?? false);
       setCanRedo(historyCommandTimelineRef.current?.canRedo ?? false);

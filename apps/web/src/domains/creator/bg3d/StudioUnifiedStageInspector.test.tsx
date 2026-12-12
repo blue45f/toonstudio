@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { StageFormation } from "./studio-stage-formation";
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
 import {
   buildCharacterShaperHandoffPayload,
@@ -71,7 +72,8 @@ function createMockHost(overrides: Record<string, unknown> = {}) {
 
 describe("StudioUnifiedStageInspector", () => {
   it("배치에서 고른 두 인물만 정렬하고 구도에서 같은 두 명의 이름을 보여 준다", () => {
-    const h = createMockHost({ updateCameraLens: vi.fn() });
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    const h = createMockHost({ updateCameraLens: vi.fn(), commitStageFormation: commit });
     const lead = h.customModels[0];
     const second = { ...lead, id: "char-2", name: "지후" };
     const third = { ...lead, id: "char-3", name: "하늘" };
@@ -83,7 +85,9 @@ describe("StudioUnifiedStageInspector", () => {
     const value = within(choose).getByRole("option", { name: "하늘" }).getAttribute("value");
     fireEvent.change(choose, { target: { value } });
     fireEvent.click(screen.getByTestId("unified-stage-face-each-other-btn"));
-    expect(new Set(h.updateCustomModelTransform.mock.calls.map(([id]) => id))).toEqual(new Set([lead.id, third.id]));
+    expect(commit).toHaveBeenCalledOnce();
+    expect(new Set(commit.mock.calls[0][0].models.map(({ id }) => id))).toEqual(new Set([lead.id, third.id]));
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
     rerender(view("shot"));
     expect(screen.getByRole("combobox", { name: "두 번째 대화 인물" })).toHaveProperty("value", value);
     expect(screen.getByText(/대화 투샷 · 루미 .* · 하늘/)).toBeTruthy();

@@ -7,6 +7,9 @@ import {
   planUnifiedSceneLayoutAction,
 } from "./studio-unified-scene-graph-controller";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
+import { stageEulerDegreesToQuaternion } from "./studio-stage-pose-presets";
+import type { StageFormation } from "./studio-stage-formation";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 function makeHost(overrides: Record<string, unknown> = {}) {
@@ -65,6 +68,7 @@ function makeHost(overrides: Record<string, unknown> = {}) {
       ["stage-vrm-robert", "character"],
     ]),
     sceneBaseDocument: { camera: { fovDegrees: 42 } },
+    commitStageFormation: vi.fn<(formation: StageFormation) => boolean>(() => true),
     updateCustomModelTransform: vi.fn(),
     updateCustomModelPose: vi.fn(),
     groundSelectedEntity: vi.fn(),
@@ -76,6 +80,27 @@ function makeHost(overrides: Record<string, unknown> = {}) {
 }
 
 describe("studio-unified-scene-graph-controller", () => {
+  it.each(["leftHand", "rightHand"] as const)("스마트폰을 든 %s 손목만 바꾸고 반대 손과 손가락은 보존한다", slot => {
+    const update = vi.fn<NonNullable<StudioUnifiedStageHostLike["updateCustomModelPose"]>>();
+    const joints = [...makeHost().selectedModelJoints, { key: "j-hand-l", name: "J_Bip_L_Hand" }];
+    const host = makeHost({ selectedModelJoints: joints, updateCustomModelPose: update });
+    expect(bindMeshyPropToCharacterSocket(host, "meshy-prop-handheld-smartphone", "actor-a", slot).ok).toBe(true);
+    expect(update).toHaveBeenCalledTimes(1);
+    const [id, apply] = update.mock.calls[0];
+    expect(id).toBe("actor-a");
+    const keep = ["j-elbow-r", slot === "rightHand" ? "j-hand-l" : "j-hand-r", "indexFinger"]
+      .map(jointKey => ({ jointKey, rotation: [0, 0, 0, 1] as const }));
+    const wrist = slot === "rightHand" ? "j-hand-r" : "j-hand-l";
+    const next = apply({ joints: [...keep, { jointKey: wrist }] });
+    expect(next.joints).toEqual([...keep, { jointKey: wrist, rotation: stageEulerDegreesToQuaternion(-32, 0, 0) }]);
+  });
+
+  it("왼손 관절이 없을 때 왼손 소품으로 오른팔을 바꾸지 않는다", () => {
+    const host = makeHost();
+    expect(bindMeshyPropToCharacterSocket(host, "meshy-prop-handheld-smartphone", "actor-a", "leftHand").ok).toBe(true);
+    expect(host.updateCustomModelPose).not.toHaveBeenCalled();
+  });
+
   it("캐릭터 + 3D 배경 + Meshy 소품 24종을 단일 통합 노드 트리로 구축하고 겹침을 검출한다", () => {
     const host = makeHost();
     const tree = buildUnifiedSceneGraphTree(host);
@@ -112,8 +137,12 @@ describe("studio-unified-scene-graph-controller", () => {
     const face = applyUnifiedSceneLayoutAction(host, "face-each-other");
     expect(face.ok).toBe(true);
     expect(face.lighting?.lights).toHaveLength(3);
-    expect(host.updateCustomModelTransform).toHaveBeenCalledWith("actor-a", "rotation", 1, Number((Math.PI / 2).toFixed(3)));
-    expect(host.updateCustomModelTransform).toHaveBeenCalledWith("actor-b", "rotation", 1, Number((-Math.PI / 2).toFixed(3)));
+    expect(host.commitStageFormation).toHaveBeenCalledOnce();
+    expect(host.commitStageFormation.mock.calls[0][0].models).toMatchObject([
+      { id: "actor-a", after: { rotationY: Number((Math.PI / 2).toFixed(3)) } },
+      { id: "actor-b", after: { rotationY: Number((-Math.PI / 2).toFixed(3)) } },
+    ]);
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
 
     const separated = planUnifiedSceneLayoutAction(tree, "bounding-separation");
     expect(separated.overlapCountAfter).toBe(0);
@@ -174,6 +203,14 @@ describe("studio-unified-scene-graph-controller", () => {
     expect(faceResult.patches.some((p) => p.nodeId === "prop-phone")).toBe(true);
     expect(faceResult.patches.some((p) => p.nodeId === "prop-coffee")).toBe(true);
     expect(faceResult.patches.some((p) => p.nodeId === "prop-backpack")).toBe(true);
+    host.updateCustomModelTransform.mockClear();
+    host.commitStageFormation.mockReturnValue(false);
+    const refused = applyUnifiedSceneLayoutAction(host, "face-each-other", bindings);
+    expect(refused).toMatchObject({ ok: false, patches: [], overlapCountAfter: treeWithSockets.overlapCount });
+    expect(host.commitStageFormation).toHaveBeenCalledOnce();
+    expect(host.commitStageFormation.mock.calls[0][0].models.map(({ id }) => id))
+      .toEqual(faceResult.patches.map(({ nodeId }) => nodeId));
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
   });
 });
 

@@ -22,6 +22,7 @@ import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { nearestStageLateralOffset, resolveStageSceneOffset } from "./studio-stage-scene-offset";
 import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { sha256HexPortable } from "../studio-sha256";
+import { commitStageFormationOnHost, type StageFormation, type StageFormationPatch } from "./studio-stage-formation";
 import { resolveStageCast, type StageDialogueHost, type StageDialogueSelection, type StudioStageModel } from "./studio-stage-dialogue-pair";
 import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
 import type { Object3D } from "three";
@@ -93,6 +94,9 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
   ) => void;
   readonly applySurfacePreset?: (presetId: string) => void;
   readonly setLineArtPreview?: (enabled: boolean | ((prev: boolean) => boolean)) => void;
+  readonly frozenCut?: boolean;
+  readonly sharedStageUpdateBlockedReason?: string | null;
+  readonly commitStageFormation?: (formation: StageFormation) => boolean;
   readonly commitSharedCharacterTransform?: StudioShared3dCharacterTransformCommitHandler;
   readonly [key: string]: unknown;
 }
@@ -410,9 +414,9 @@ export function canArrangeStudioStageCharacters(
   host: StudioStageSpawnerHostLike,
   cast = resolveStageCast(host, undefined, liveModels(host)),
 ): boolean {
-  return cast.pair.length === 2 && cast.pair.every(actor =>
-    !actor.locked && !actor.previewOnly && actor.status === "ready"
-    && Boolean(actor.linked ? host.commitSharedCharacterTransform : host.updateCustomModelTransform));
+  return Boolean(host.commitStageFormation) && !host.frozenCut && cast.pair.length === 2
+    && cast.pair.every(actor => !actor.locked && !actor.previewOnly && actor.status === "ready"
+      && !(actor.linked && host.sharedStageUpdateBlockedReason));
 }
 
 function modelBounds(host: StudioStageSpawnerHostLike, model: StudioStageModel) {
@@ -420,13 +424,14 @@ function modelBounds(host: StudioStageSpawnerHostLike, model: StudioStageModel) 
   return object ? readStudioBg3dObjectWorldBounds(object, { visibleOnly: true }) : null;
 }
 
-/** 마주 보는 두 사람만 이동한다. 원고 인물의 동시 편집 검사를 먼저 거친다. */
+/** 두 사람의 위치와 방향을 모두 계산한 뒤 하나의 배치 명령으로 기록한다. */
 export function arrangeCharactersFaceToFaceOnHost(
   host: StudioStageSpawnerHostLike,
   distanceMeters = 1.3,
   selection?: StageDialogueSelection,
 ): boolean {
-  const cast = resolveStageCast(host, selection, liveModels(host));
+  const models = liveModels(host) ?? host.customModels ?? [];
+  const cast = resolveStageCast(host, selection, models);
   if (!canArrangeStudioStageCharacters(host, cast) || !Number.isFinite(distanceMeters)) return false;
   const [first, second] = cast.pair;
   const half = Number((Math.max(0.5, Math.min(4, distanceMeters)) / 2).toFixed(3));
@@ -439,31 +444,20 @@ export function arrangeCharactersFaceToFaceOnHost(
     .map(({ position }) => [position[0] - origin - clearance, position[0] - origin + clearance]));
   if (!Number.isFinite(centerX) || !Number.isFinite(centerZ)) return false;
   const left = first.position[0] <= second.position[0] ? first : second;
-  const ordered = second.linked ? [second, first] : [first, second];
-  for (const subject of ordered) {
+  const patches: StageFormationPatch[] = [];
+  for (const subject of cast.pair) {
     const x = Number((centerX + (subject === left ? -half : half)).toFixed(3));
-    const yaw = subject === left ? Math.PI / 2 : -Math.PI / 2;
+    const rotationY = subject === left ? Math.PI / 2 : -Math.PI / 2;
     if (subject.linked) {
-      const actor = subject.linked;
-      const result = host.commitSharedCharacterTransform?.({
-        elementId: actor.elementId,
-        expectedRuntimeKey: actor.runtimeKey,
-        expectedPlacementHash: actor.placementHash,
-        transform: { position: [x, 0, centerZ], rotationY: yaw },
-      });
-      if (!result?.ok) return false;
+      patches.push({ nodeId: subject.linked.elementId, sourceType: "sharedCharacter", position: [x, 0, centerZ], rotationY });
     } else {
-      const actor = subject.model;
-      if (!actor || !host.updateCustomModelTransform) return false;
-      const bounds = modelBounds(host, actor);
+      if (!subject.model) return false;
+      const bounds = modelBounds(host, subject.model);
       const floorY = bounds ? subject.position[1] - bounds.min[1] : 0;
-      host.updateCustomModelTransform(actor.id, "position", 0, x);
-      host.updateCustomModelTransform(actor.id, "position", 1, floorY);
-      host.updateCustomModelTransform(actor.id, "position", 2, centerZ);
-      host.updateCustomModelTransform(actor.id, "rotation", 1, yaw);
+      patches.push({ nodeId: subject.model.id, sourceType: "customModel", position: [x, floorY, centerZ], rotationY });
     }
   }
-  return true;
+  return commitStageFormationOnHost(host, patches, models);
 }
 
 /** 화면에 보이는 모델의 실제 높이를 기준으로 축별 비율을 유지하고 발바닥을 접지한다. */

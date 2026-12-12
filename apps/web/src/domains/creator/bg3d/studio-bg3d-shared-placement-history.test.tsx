@@ -2,7 +2,8 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import { createStudioShared3dSceneSession, type StudioShared3dCharacterStageTransform } from "../studio-shared-3d-scene-bridge";
 import { useStudioBg3dSharedCharacterStatus } from "../useStudioBg3dSharedCharacterStatus";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { createStudioBg3dHistorySnapshot, type StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
@@ -13,6 +14,10 @@ import {
   commitStudioBg3dDebouncedHistory, resetStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs,
 } from "./studio-bg3d-history-command-adapter";
 import type { StudioBg3dSharedPlacementChange, StudioBg3dSharedStageEditorSessionInput } from "./studio-bg3d-shared-stage-editor-session";
+import { createStudioBg3dLinkedCharacterCapture } from "./studio-bg3d-shared-stage-projection";
+import { applyUnifiedSceneLayoutAction } from "./studio-unified-scene-graph-controller";
+import { arrangeCharactersFaceToFaceOnHost } from "./studio-stage-actor-spawner";
+import type { StageFormation } from "./studio-stage-formation";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => ({
   ...await import("react"),
@@ -26,10 +31,14 @@ afterEach(cleanup);
 
 const start = { position: [0, 0.4, 2] as const, rotationY: 0.1 };
 const moved = { position: [1.3, 0.6, -2] as const, rotationY: -0.9 };
-function setup() {
-  const session = createStudioShared3dSceneSession([{
-    elementId: "hero", label: "주인공", stageId: "room", scene: createStudioVrmSceneDocument(), stageTransform: start,
-  }]);
+function setup(
+  linked: readonly StudioShared3dCharacterStageTransform[] = [start],
+  customModels: readonly BgCustomModelInstance[] = [],
+) {
+  const session = createStudioShared3dSceneSession(linked.map((stageTransform, index) => ({
+    elementId: index ? `partner-${index}` : "hero", label: `인물 ${index + 1}`, stageId: "room",
+    scene: createStudioVrmSceneDocument(), stageTransform,
+  })));
   const input: StudioBg3dSharedStageEditorSessionInput = {
     open: true, operation: "insert", scopeKey: "page", sceneSession: session,
   };
@@ -37,12 +46,12 @@ function setup() {
     historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
   };
   const grade = { current: createStudio3dHistory() };
-  const initial = createStudioBg3dHistorySnapshot({ primitives: [], customModels: [], document: grade.current.scene });
+  const initial = createStudioBg3dHistorySnapshot({ primitives: [], customModels, document: grade.current.scene });
   const timeline = resetStudioBg3dCommandHistory(refs, initial);
   const live = { current: initial };
-  const replace = vi.fn((next: StudioBg3dHistorySnapshot) => { live.current = next; });
+  const replace = vi.fn((next: Partial<StudioBg3dHistorySnapshot>) => { live.current = { ...live.current, ...next }; });
   const host = {
-    ...refs, open: true, modelRenderer: {}, primitives: [], customModels: [], selectedIds: new Set<string>(), isRestoringScene: false, physicsPhaseRef: { current: "idle" },
+    ...refs, open: true, modelRenderer: {}, primitives: [], customModels, selectedIds: new Set<string>(), isRestoringScene: false, physicsPhaseRef: { current: "idle" },
     physicsRuntimeSourceRef: live, gradeHistoryRef: grade, viewportApiRef: { current: null }, captureInFlightRef: { current: false },
     replaceCanonicalDocumentState: replace, applyOrDeferStudioBg3dHistoryCamera: vi.fn(), setError: vi.fn(),
     setCanUndo: vi.fn(), setCanRedo: vi.fn(), sceneBaseDocument: initial.document,
@@ -52,7 +61,7 @@ function setup() {
   };
   const hook = renderHook((props: StudioBg3dSharedStageEditorSessionInput) => {
     const status = useStudioBg3dSharedCharacterStatus(props, change => host.recordSharedPlacementHistory(change));
-    Object.assign(host, { ...status, sceneBaseDocument: live.current.document });
+    Object.assign(host, { ...status, sceneBaseDocument: live.current.document, customModels: live.current.customModels });
     attachStudioBg3dEditorSceneOpsHost(host);
     return status;
   }, { initialProps: input });
@@ -64,7 +73,15 @@ function setup() {
   const move = () => hook.result.current.commitSharedCharacterTransform({
     elementId: "hero", expectedRuntimeKey: actor().runtimeKey, expectedPlacementHash: actor().placementHash, transform: moved,
   });
-  return { actor, grade, hook, host, initial, input, live, move, refs, replace, session, timeline };
+  const stage = () => ({ ...hook.result.current, customModels: live.current.customModels });
+  const ready = () => act(() => {
+    for (const character of stage().sharedCharacters) hook.result.current.updateSharedCharacterStatus(character.runtimeKey, "ready");
+  });
+  const placements = () => ({
+    linked: stage().sharedCharacters.map(character => character.stageTransform),
+    models: live.current.customModels,
+  });
+  return { actor, grade, hook, host, initial, input, live, move, placements, ready, refs, replace, session, stage, timeline };
 }
 
 describe("연결 인물의 주 편집기 이력", () => {
@@ -152,5 +169,157 @@ describe("연결 인물의 주 편집기 이력", () => {
     expect(f.actor().stageTransform).toEqual(start);
     expect(f.timeline.cursor).toBe(1);
     expect(f.replace).not.toHaveBeenCalled();
+  });
+});
+
+function local(id: string, x: number): BgCustomModelInstance {
+  return {
+    id, modelId: "stage-vrm-lumi", name: "장면 인물", position: [x, 0.4, 2],
+    rotation: [0.2, 0.1, -0.1], scale: [1, 1.1, 1],
+  };
+}
+
+describe("두 인물의 마주 보기 명령", () => {
+  it.each([0, 1, 2])("원고 인물이 %i명일 때 두 사람을 한 번에 정렬하고 한 단계로 되돌린다", (count) => {
+    const positions = [start, { ...start, position: [2, 0.4, 2] as const }].slice(0, count);
+    const models = [local("one", 0), local("two", 2)].slice(count);
+    const f = setup(positions, models);
+    f.ready();
+    const before = f.placements();
+    const saved = () => {
+      const stage = f.stage();
+      const capture = createStudioBg3dLinkedCharacterCapture(stage.sharedCharacterCaptureElementIds, stage.sharedCharacters);
+      return capture?.stagePlacements.map(item => item.transform) ?? [];
+    };
+    const writes = models.length > 0 ? 1 : 0;
+    act(() => { expect(arrangeCharactersFaceToFaceOnHost(f.stage())).toBe(true); });
+    const after = f.placements();
+    expect([...after.linked, ...after.models.map(model => ({ position: model.position, rotationY: model.rotation[1] }))]).toEqual([
+      { position: [-0.65, 0, 2], rotationY: Math.PI / 2 }, { position: [0.65, 0, 2], rotationY: -Math.PI / 2 },
+    ]);
+    for (const model of after.models) {
+      expect([model.rotation[0], model.rotation[2]]).toEqual([0.2, -0.1]);
+      expect(model.scale).toEqual([1, 1.1, 1]);
+    }
+    expect(f.replace).toHaveBeenCalledTimes(writes);
+    expect(saved()).toEqual(after.linked);
+    expect(f.timeline.readState().customModels).toEqual(after.models);
+    act(() => { expect(arrangeCharactersFaceToFaceOnHost(f.stage())).toBe(true); });
+    const checkpoint = commitStudioBg3dDebouncedHistory(f.refs, { rebasedCurrent: f.timeline.readState(), next: f.live.current });
+    expect(checkpoint.commandCommit.status).toBe("noop");
+    expect(f.timeline.readSnapshot().history.map(item => item.commandId)).toEqual(["bg3d.stage-formation"]);
+    act(() => { f.host.doUndo(); });
+    expect(f.placements()).toEqual(before);
+    expect(saved()).toEqual(before.linked);
+    expect(f.timeline.canUndo).toBe(false);
+    act(() => { f.host.doRedo(); });
+    expect(f.placements()).toEqual(after);
+    expect(saved()).toEqual(after.linked);
+    expect(f.replace).toHaveBeenCalledTimes(writes * 3);
+    expect(f.timeline.canRedo).toBe(false);
+    expect(f.host.applyOrDeferStudioBg3dHistoryCamera).not.toHaveBeenCalled();
+    expect(f.session.characters.map(character => character.stageTransform)).toEqual(positions);
+    expect(f.live.current.document).not.toHaveProperty("sharedPlacement");
+  });
+
+  it("통합 정렬에서도 가운데 원고 인물의 180도 방향과 세 사람의 배치를 한 번에 저장한다", () => {
+    const f = setup([start, moved], [local("one", 2)]);
+    f.ready();
+    const before = f.placements();
+    act(() => { expect(applyUnifiedSceneLayoutAction(f.stage(), "face-each-other").ok).toBe(true); });
+    const after = f.placements();
+    expect(Math.abs(after.linked[0].rotationY)).toBe(Math.PI);
+    expect(f.timeline.cursor).toBe(1);
+    act(() => { f.host.doUndo(); });
+    expect(f.placements()).toEqual(before);
+    act(() => { f.host.doRedo(); });
+    expect(f.placements()).toEqual(after);
+  });
+
+  it("반복된 장면 ID나 잘못된 좌표가 있으면 모든 모델과 이력을 보존한다", () => {
+    const f = setup([], [local("one", 0), local("two", 1)]);
+    const collect = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    expect(arrangeCharactersFaceToFaceOnHost({ ...f.stage(), commitStageFormation: collect })).toBe(true);
+    const [first, second] = collect.mock.calls[0][0].models;
+    for (const other of [first, { ...second, after: { ...second.after, rotationY: Infinity } }]) {
+      act(() => { expect(f.stage().commitStageFormation({ models: [first, other], linked: [] })).toBe(false); });
+    }
+    expect(f.timeline.canUndo).toBe(false);
+    expect(f.replace).not.toHaveBeenCalled();
+  });
+
+  it("두 번째 원고 인물의 목표 좌표가 범위를 벗어나면 첫 사람과 이력도 그대로 둔다", () => {
+    const f = setup([9.5, 9.8, -2].map(x => ({ ...start, position: [x, 0, 2] as const })));
+    f.ready();
+    const before = f.placements();
+    expect(before.linked).toHaveLength(3);
+    act(() => { expect(arrangeCharactersFaceToFaceOnHost(f.stage())).toBe(false); });
+    expect(f.placements()).toEqual(before);
+    expect(f.timeline.canUndo).toBe(false);
+    expect(f.replace).not.toHaveBeenCalled();
+  });
+
+  it("저장 직전 두 번째 원고 인물의 배치가 바뀌면 첫 사람도 움직이지 않는다", () => {
+    const f = setup([start, moved]);
+    f.ready();
+    const collect = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    expect(arrangeCharactersFaceToFaceOnHost({ ...f.stage(), commitStageFormation: collect })).toBe(true);
+    const formation = collect.mock.calls[0][0];
+    const second = f.stage().sharedCharacters[1];
+    act(() => {
+      expect(f.stage().commitSharedCharacterTransform({
+        elementId: second.elementId, expectedRuntimeKey: second.runtimeKey, expectedPlacementHash: second.placementHash,
+        transform: start,
+      })).toMatchObject({ ok: true, changed: true });
+      expect(f.stage().commitStageFormation(formation)).toBe(false);
+    });
+    expect(f.placements().linked).toEqual([start, start]);
+    expect(f.timeline.readSnapshot().history.map(item => item.commandId)).toEqual(["bg3d.shared-placement"]);
+  });
+
+  it("배치 시점의 모델 교체, 진행 중인 촬영, 다른 장면으로 전환된 요청을 모두 거절한다", () => {
+    const f = setup([start], [local("one", 2)]);
+    f.ready();
+    const stage = f.stage();
+    const collect = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    expect(arrangeCharactersFaceToFaceOnHost({ ...stage, commitStageFormation: collect })).toBe(true);
+    const formation = collect.mock.calls[0][0];
+    f.live.current = { ...f.initial, customModels: [{ ...local("one", 2), modelId: "stage-vrm-robert" }] };
+    act(() => { expect(stage.commitStageFormation(formation)).toBe(false); });
+    f.live.current = f.initial;
+    f.host.captureInFlightRef.current = true;
+    act(() => { expect(stage.commitStageFormation(formation)).toBe(false); });
+    f.host.captureInFlightRef.current = false;
+    f.hook.rerender({ ...f.input, scopeKey: "another-page" });
+    f.ready();
+    act(() => { expect(stage.commitStageFormation(formation)).toBe(false); });
+    expect(f.actor().stageTransform).toEqual(start);
+    expect(f.replace).not.toHaveBeenCalled();
+    expect(f.timeline.canUndo).toBe(false);
+  });
+
+  it("잠긴 로컬 모델이나 준비되지 않은 원고 인물이 있으면 실행 취소·다시 실행 커서를 유지한다", () => {
+    const f = setup([start], [local("one", 2)]);
+    f.ready();
+    const before = f.placements();
+    act(() => { expect(arrangeCharactersFaceToFaceOnHost(f.stage())).toBe(true); });
+    const aligned = f.live.current;
+    const after = f.placements();
+    f.live.current = { ...aligned, customModels: aligned.customModels.map(model => ({ ...model, locked: true })) };
+    act(() => { f.host.doUndo(); });
+    expect(f.actor().stageTransform).toEqual(after.linked[0]);
+    expect(f.timeline.cursor).toBe(1);
+    expect(f.replace).toHaveBeenCalledOnce();
+    f.live.current = aligned;
+    act(() => { f.host.doUndo(); });
+    expect(f.placements()).toEqual(before);
+    act(() => { f.stage().updateSharedCharacterStatus(f.actor().runtimeKey, "unavailable"); });
+    act(() => { f.host.doRedo(); });
+    expect(f.placements()).toEqual(before);
+    expect(f.timeline.cursor).toBe(0);
+    expect(f.replace).toHaveBeenCalledTimes(2);
+    f.ready();
+    act(() => { f.host.doRedo(); });
+    expect(f.placements()).toEqual(after);
   });
 });

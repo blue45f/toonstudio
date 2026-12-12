@@ -18,6 +18,7 @@ import {
   parseStudioShared3dCharacterStageTransform,
   studioShared3dCharacterStageTransformHash,
 } from "./studio-shared-3d-scene-runtime";
+import { planStageFormationCharacters, type StageFormation } from "./bg3d/studio-stage-formation";
 import { shouldCaptureStudioShared3dStageCharacters } from "./studio-shared-3d-stage-capture-intent";
 
 import type { StudioBg3dSharedCharacterGroundingResult } from "./bg3d/studio-bg3d-shared-character-grounding";
@@ -112,11 +113,12 @@ export function useStudioBg3dSharedCharacterStatus(
     });
   });
   // 같은 이벤트 안에서 잇따라 온 배치도 직전 결과를 기준으로 검증한다.
-  const livePlacement = useRef<{ owner: object; characters: typeof sharedCharacters } | null>(null);
-  useLayoutEffect(() => {
-    livePlacement.current = input.open ? { owner: state.placementOwner, characters: sharedCharacters } : null;
-    return () => { livePlacement.current = null; };
-  }, [input.open, state.placementOwner, sharedCharacters]);
+  const livePlacement = useRef<{
+    owner: object;
+    characters: typeof sharedCharacters;
+    captureIds: readonly string[];
+    frozen: boolean;
+  } | null>(null);
   const applyPlacement =
     (request: StudioShared3dCharacterTransformUpdateRequest, record: boolean): StudioShared3dCharacterTransformCommitResult => {
       const live = livePlacement.current;
@@ -190,8 +192,32 @@ export function useStudioBg3dSharedCharacterStatus(
     };
 
   const commitSharedCharacterTransform: StudioShared3dCharacterTransformCommitHandler = request => applyPlacement(request, true);
+  const applyFormation = (formation: StageFormation, direction: "commit" | "undo" | "redo") => {
+    const live = livePlacement.current;
+    if (!live || live.frozen || live.owner !== state.placementOwner || formation.linked.length + formation.models.length < 2) return false;
+    const changes = planStageFormationCharacters(live.characters, live.captureIds, formation.linked,
+      direction === "undo" ? "undo" : "redo");
+    if (!changes) return false;
+    // 로컬 모델과 이력까지 모두 승인된 뒤에만 원고 인물의 배치 지도를 한 번 교체한다.
+    if (direction === "commit" && !recordPlacement?.(Object.freeze({ ...formation, owner: live.owner }))) return false;
+    if (!changes.size) return true;
+    live.characters = live.characters.map(actor => {
+      const stageTransform = changes.get(actor.elementId);
+      return stageTransform ? { ...actor, stageTransform, placementHash: studioShared3dCharacterStageTransformHash(stageTransform) } : actor;
+    });
+    updateState(current => {
+      const placements = new Map(current.placements);
+      for (const [id, transform] of changes) placements.set(id, transform);
+      return Object.freeze({ ...current, placements });
+    });
+    return true;
+  };
+  const commitStageFormation = (formation: StageFormation) => applyFormation(formation, "commit");
   const restoreSharedCharacterPlacement = (change: StudioBg3dSharedPlacementChange, direction: "undo" | "redo") => {
     if (change.owner !== state.placementOwner) return "다른 장면의 인물 배치는 적용하지 않았어요.";
+    if ("models" in change) {
+      return applyFormation(change, direction) ? null : "인물의 원본이나 배치가 바뀌었어요. 현재 장면을 다시 확인해 주세요.";
+    }
     const undo = direction === "undo";
     const result = applyPlacement({
       elementId: change.elementId, expectedRuntimeKey: change.runtimeKey,
@@ -247,6 +273,15 @@ export function useStudioBg3dSharedCharacterStatus(
   const sharedCharacterCaptureElementIds = includeSharedCharactersInCapture
     ? sharedCharacterCaptureReadiness.capturableElementIds
     : [];
+
+  useLayoutEffect(() => {
+    livePlacement.current = input.open ? {
+      owner: state.placementOwner, characters: sharedCharacters,
+      captureIds: includeSharedCharactersInCapture ? sharedCharacterCaptureReadiness.capturableElementIds : [],
+      frozen: Boolean(input.frozenCut),
+    } : null;
+    return () => { livePlacement.current = null; };
+  }, [input.open, input.frozenCut, state.placementOwner, sharedCharacters, includeSharedCharactersInCapture, sharedCharacterCaptureReadiness.capturableElementIds]);
 
   const updateSharedCharacterStatus = (
     runtimeKey: string,
@@ -335,6 +370,7 @@ export function useStudioBg3dSharedCharacterStatus(
 
   return {
     commitSharedCharacterTransform,
+    commitStageFormation,
     restoreSharedCharacterPlacement,
     effectiveSelectedSharedCharacter,
     effectiveSelectedSharedCharacterElementId,
