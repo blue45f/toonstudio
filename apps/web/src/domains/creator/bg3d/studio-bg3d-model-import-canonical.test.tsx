@@ -6,7 +6,7 @@ import { BoxGeometry, Mesh, MeshBasicMaterial } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import { createStudioBg3dModelImportActions, type StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
-import { captureStudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
+import { captureStudioStageReplacement, readStudioStageSettingItems } from "./studio-bg3d-selected-model-replacement";
 import { StudioBg3dDestructiveMutationGuard } from "./studio-bg3d-destructive-mutation-guard";
 import { resolveStudioBg3dDeviceQuality } from "./studio-bg3d-device-quality";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
@@ -64,6 +64,7 @@ function deferred<T>() {
 }
 
 async function fixture(fallback: boolean, stageCamera?: StudioBg3dModelImportActionsContext["stageCamera"]) {
+  const nodeBudget = { maximum: 100 };
   const image = await imageCharacterFixture(); disposers.push(image.dispose);
   const bytes = new Uint8Array(image.asset.bytes).buffer;
   const file = new File([bytes], "직접-그린-캐릭터.glb", { type: "model/gltf-binary" });
@@ -118,7 +119,8 @@ async function fixture(fallback: boolean, stageCamera?: StudioBg3dModelImportAct
       setCustomModels: canonical.setCustomModels, setSelectedIds, deviceQuality: quality, genericModelClassifications: classifications,
       isRestoringScene: false, modelRenderer: null, materialBackend: "webgl", isMaterialBackendCurrent: () => true,
       isModalAssetSessionCurrent: value => session.current === value && studioBg3dModalOperationCoordinator.isCurrent(value),
-      canAdmitSceneNodes: count => canonical.liveSceneRef.current.primitives.length + canonical.liveSceneRef.current.customModels.length + count <= 100,
+      canAdmitSceneNodes: count => count >= 0 && canonical.liveSceneRef.current.primitives.length
+        + canonical.liveSceneRef.current.customModels.length + count <= nodeBudget.maximum,
       cancelCustomModelPlacement: vi.fn(), commitSceneEntityRemoval: vi.fn(), invalidateModelThumbnailCaptures: () => null,
       setDeletingModelId: vi.fn(), setError: reportError, setGenericModelClassifications, setGenericModelSourceFormats: vi.fn(),
       setIsUploadingModel: vi.fn(), setModelImportProgress: vi.fn(), setModelLibrary: vi.fn(), setModelLibraryStatus: vi.fn(), setRefTick: vi.fn(),
@@ -129,7 +131,7 @@ async function fixture(fallback: boolean, stageCamera?: StudioBg3dModelImportAct
   act(() => hook.result.current.canonical.replaceCanonicalDocumentState({ primitives: [primitive] }));
   const before = hook.result.current.canonical.liveSceneRef.current;
   resetStudioBg3dCommandHistory(history, createStudioBg3dHistorySnapshot(before));
-  return { ...hook, before, bytes, file, record, entry, kept, refs, session, history, commitHistory, reportError, reportStatus, thumbnail };
+  return { ...hook, before, bytes, file, record, entry, kept, refs, session, history, commitHistory, reportError, reportStatus, thumbnail, nodeBudget };
 }
 
 function localAvatar(bytes: ArrayBuffer, read: () => Promise<ArrayBuffer> = async () => bytes) {
@@ -176,7 +178,7 @@ async function pairFixture(fallback: boolean, stageCamera?: StudioBg3dModelImpor
   return { ...f, desk, actor, deskFile, deskEntry, actorEntry };
 }
 
-async function replacementFixture(fallback: boolean) {
+async function replacementFixture(fallback: boolean, grouped = false) {
   const base = createDefaultStudioBg3dSceneDocument();
   const applyView = vi.fn(() => true);
   const f = await pairFixture(fallback, {
@@ -193,26 +195,42 @@ async function replacementFixture(fallback: boolean) {
   const [target, actor] = canonical.customModels;
   if (!target || !actor?.pose) throw new Error("교체할 배경과 포즈 인물이 필요합니다.");
   const models: typeof canonical.customModels = [
-    target, { ...actor, position: [-1.5, 0.4, 1], rotation: [0, 0.7, 0] },
+    { ...target, name: "정류장" }, { ...actor, position: [-1.5, 0.4, 1], rotation: [0, 0.7, 0] },
     { ...actor, id: "second-actor", position: [1, 0.4, 0.8], rotation: [0, -1, 0] },
     { ...target, id: "hand-placed", position: [2, 0.5, 0], name: "내가 놓은 같은 모델" },
+    ...(grouped ? [{ ...target, id: "also-selected", name: "자판기" }] : []),
   ];
   const attachments = f.refs.attachmentByStorageModelIdRef.current;
-  const document = adaptStudioBg3dRuntimeToDocument({
+  // 저장 컷을 만들기 전에 컷이 가리키는 소품부터 문서에 등록한다.
+  const scene = adaptStudioBg3dRuntimeToDocument({
     primitives: canonical.primitives, customModels: models, attachmentByStorageModelId: attachments,
-    baseDocument: {
-      ...canonical.sceneBaseDocument, camera: { ...base.camera, fovDegrees: 43 },
-      lighting: { ...base.lighting, ambientIntensity: 1.8 },
-    },
+    baseDocument: canonical.sceneBaseDocument,
   }).document;
+  expect(scene.nodes.some(item => item.id === "hand-placed")).toBe(true);
+  const document = {
+    ...scene, camera: { ...base.camera, fovDegrees: 43 },
+    lighting: { ...base.lighting, ambientIntensity: 1.8 },
+    shots: [{ id: "talk", name: "대화 컷", camera: { fovDegrees: 36 },
+      nodeVisibility: [{ nodeId: "hand-placed", visible: false }] }],
+    activeShotId: "talk",
+  };
   act(() => { canonical.replaceCanonicalDocumentState({ customModels: models, document }); });
   const before = canonical.liveSceneRef.current;
+  expect(before.document.activeShotId).toBe("talk");
+  expect(before.document.camera.fovDegrees).toBe(43);
+  expect(before.document.shots?.[0]?.nodeVisibility?.[0]?.nodeId).toBe("hand-placed");
   resetStudioBg3dCommandHistory(f.history, createStudioBg3dHistorySnapshot(before));
   f.commitHistory.mockClear();
   const selectedIdsRef = { current: new Set([target.id]) };
-  const replacement = captureStudioStageReplacement({
+  const host = {
     selectedIdsRef, physicsRuntimeSourceRef: canonical.liveSceneRef, genericModelClassifications: classifications,
-  }, target.id);
+  };
+  const setting = grouped ? readStudioStageSettingItems(host) : undefined;
+  if (grouped) {
+    expect(setting?.map(item => item.instanceId)).toEqual([target.id, "also-selected"]);
+    f.nodeBudget.maximum = before.primitives.length + before.customModels.length;
+  }
+  const replacement = captureStudioStageReplacement(host, target.id, setting);
   if (!replacement) throw new Error("교체 대상을 고정할 수 없습니다.");
   const set = { ...createStudioBg3dCacheTestRecord("new-set", `sha256:${"e".repeat(64)}`), rights: f.record.rights };
   const plant = { ...createStudioBg3dCacheTestRecord("new-plant", `sha256:${"f".repeat(64)}`), rights: f.record.rights };
@@ -228,16 +246,23 @@ async function replacementFixture(fallback: boolean) {
 }
 
 describe("명시적으로 선택한 배경 인스턴스 교체", () => {
-  it.each([false, true])("인물 둘의 포즈·위치, 같은 원본의 직접 놓은 소품, 카메라·조명과 이력을 보존한다 (임시 %s)", async fallback => {
-    const f = await replacementFixture(fallback);
+  const modes = [
+    { fallback: false, grouped: false }, { fallback: true, grouped: false },
+    { fallback: false, grouped: true }, { fallback: true, grouped: true },
+  ];
+  it.each(modes)("인물 둘과 같은 원본의 소품·구도·조명과 이력을 보존한다 (임시 $fallback, 묶음 $grouped)", async ({ fallback, grouped }) => {
+    const f = await replacementFixture(fallback, grouped);
     const oldAttachment = f.attachments.get(f.desk.id);
     await act(async () => { expect(await f.replace()).toBe(true); });
     const live = f.result.current.canonical.liveSceneRef.current;
     expect(live.revision).toBe(f.before.revision + 1);
     expect(live.primitives).toEqual(f.before.primitives);
-    expect(live.customModels.slice(0, 3)).toEqual(f.before.customModels.slice(1));
+    expect(live.customModels.slice(0, 3)).toEqual(f.before.customModels.slice(1, 4));
     expect(live.customModels.slice(3).map(model => model.modelId)).toEqual([f.set.id, f.plant.id]);
     expect(live.document.nodes.some(node => node.id === f.target.id)).toBe(false);
+    expect(live.document.nodes.some(node => node.id === "also-selected")).toBe(false);
+    expect(live.document.shots).toEqual(f.before.document.shots);
+    expect(live.document.activeShotId).toBe(f.before.document.activeShotId);
     expect(live.document.camera).toEqual(f.before.document.camera);
     expect(live.document.lighting).toEqual(f.before.document.lighting);
     expect(live.document.background).toEqual(f.before.document.background);
@@ -255,6 +280,7 @@ describe("명시적으로 선택한 배경 인스턴스 교체", () => {
       document: saved.document, storageModelIdByAttachmentId: f.refs.storageModelIdByAttachmentIdRef.current,
     });
     expect(restored.diagnostics).toEqual([]);
+    expect(saved.document.shots).toEqual(f.before.document.shots);
     expect(restored.customModels.map(model => model.id)).toEqual(live.customModels.map(model => model.id));
     expect(restored.customModels.slice(0, 2).every(model => model.pose?.joints.length)).toBe(true);
     expect(stepStudioBg3dCommandHistory(f.history, "undo")?.state).toEqual(createStudioBg3dHistorySnapshot(f.before));
@@ -262,8 +288,23 @@ describe("명시적으로 선택한 배경 인스턴스 교체", () => {
     expect(hasTemporaryStudioModels(live.customModels, f.attachments)).toBe(fallback);
   });
 
-  it.each([false, true])("디코드 직전 선택이 바뀌거나 취소·실패하면 기존 배경과 연결을 보존한다 (임시 %s)", async fallback => {
-    const f = await replacementFixture(fallback);
+  it.each([false, true])("두 번째 대상의 잠금이 바뀌면 새 잠금과 기존 배경 모두 유지한다 (임시 %s)", async fallback => {
+    const f = await replacementFixture(fallback, true);
+    const original = new Map(f.attachments);
+    const locked = f.before.customModels.map(item => item.id === "also-selected" ? { ...item, locked: true } : item);
+    runtime.admit.mockImplementationOnce(async () => {
+      f.result.current.canonical.replaceCanonicalDocumentState({ customModels: locked });
+      return f.deskEntry;
+    });
+    await act(async () => { expect(await f.replace()).toBe(false); });
+    expect(f.result.current.canonical.liveSceneRef.current.customModels).toEqual(locked);
+    expect(f.attachments).toEqual(original);
+    expect(f.commitHistory).not.toHaveBeenCalled();
+    expect(f.applyView).not.toHaveBeenCalled();
+  });
+
+  it.each(modes)("디코드 직전 변경·취소·실패 시 전체 배경과 연결을 보존한다 (임시 $fallback, 묶음 $grouped)", async ({ fallback, grouped }) => {
+    const f = await replacementFixture(fallback, grouped);
     const original = new Map(f.attachments);
     for (const action of ["선택 변경", "취소", "오류", "문서 변경"]) {
       f.selectedIdsRef.current = new Set([f.target.id]);

@@ -5,11 +5,23 @@ import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-m
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 
-/** 선택한 인스턴스의 이번 요청에만 유효하다. 첨부나 원고에 저장하지 않는다. */
-export interface StudioStageReplacement {
+interface ReplacementTarget {
   readonly instanceId: string;
   readonly modelId: string;
+}
+
+/** 첫 대상은 새 배경의 위치 기준이다. 원고나 첨부에는 교체 요청을 기록하지 않는다. */
+export interface StudioStageReplacement extends ReplacementTarget {
+  readonly targets: readonly ReplacementTarget[];
   readonly isCurrent: (snapshot?: object) => boolean;
+}
+
+/** 목록을 읽은 시점의 인스턴스와 표시 정보가 일치하는지 다시 확인한다. */
+export interface StudioStageSettingItem extends ReplacementTarget {
+  readonly name: string;
+  readonly ordinal: number;
+  readonly position: readonly [number, number, number];
+  readonly matches: (snapshot: object, model: object) => boolean;
 }
 
 interface Entity {
@@ -19,7 +31,6 @@ interface Entity {
 }
 
 interface Candidate extends Entity {
-  readonly modelId?: string;
   readonly locked?: boolean;
   readonly visible?: boolean;
   readonly billboard?: unknown;
@@ -27,17 +38,93 @@ interface Candidate extends Entity {
   readonly morph?: unknown;
   readonly constraints?: unknown;
   readonly animation?: unknown;
+  readonly componentRef?: unknown;
+  readonly tags?: readonly string[];
+  readonly materialSlots?: readonly unknown[];
+  readonly skpInteractions?: unknown;
+  readonly modelTexturePaint?: unknown;
+  readonly materialOverride?: unknown;
 }
 
-function independentProp(
-  target: Candidate, models: readonly Entity[], primitives: readonly Entity[],
-  classifications?: ReadonlyMap<string, string>,
-) {
-  if (!target.id.trim() || !target.modelId?.trim() || classifications?.get(target.modelId) !== "prop"
-    || target.locked || target.visible === false || target.parentId || target.linkedSourceId
-    || target.billboard || target.pose || target.morph || target.constraints || target.animation) return false;
-  return ![...models, ...primitives].some(item =>
-    (item.id === target.id && item !== target) || item.parentId === target.id || item.linkedSourceId === target.id);
+type StageSnapshot = NonNullable<NonNullable<StudioStageSpawnerHostLike["physicsRuntimeSourceRef"]>["current"]>;
+
+function protectedModel(item: Candidate, protectEdits: boolean) {
+  return Boolean(item.locked || item.visible === false || item.parentId || item.linkedSourceId
+    || item.billboard || item.pose || item.morph || item.constraints || item.animation
+    || (protectEdits && (item.componentRef || item.tags?.length || item.materialSlots?.length
+      || item.skpInteractions || item.modelTexturePaint || item.materialOverride)));
+}
+
+/** 장면과 문서 양쪽의 중복 ID, 연결 복제·부모, 저장 컷과 출력 범위의 참조를 한 번씩 확인한다. */
+function protectedIds(scene: StageSnapshot, protectEdits: boolean) {
+  const blocked = new Set<string>();
+  const seen = new Set<string>();
+  const check = (item: Entity) => {
+    if (seen.has(item.id)) blocked.add(item.id);
+    seen.add(item.id);
+    if (item.parentId) blocked.add(item.parentId);
+    if (item.linkedSourceId) blocked.add(item.linkedSourceId);
+  };
+  for (const item of scene.primitives ?? []) check(item);
+  for (const model of scene.customModels ?? []) {
+    check(model);
+    if (protectedModel(model, protectEdits)) blocked.add(model.id);
+  }
+  seen.clear();
+  for (const node of scene.document?.nodes ?? []) {
+    check(node);
+    if (node.kind !== "model" || protectedModel(node, protectEdits)) blocked.add(node.id);
+  }
+  for (const id of scene.document?.output?.objectScope?.nodeIds ?? []) blocked.add(id);
+  for (const shot of scene.document?.shots ?? []) {
+    for (const item of shot.nodeVisibility ?? []) blocked.add(item.nodeId);
+    for (const id of shot.output?.objectScope?.nodeIds ?? []) blocked.add(id);
+  }
+  return blocked;
+}
+
+function* settingCandidates(host: StudioStageSpawnerHostLike, scene: StageSnapshot) {
+  const blocked = protectedIds(scene, true);
+  for (const character of host.sharedCharacters ?? []) blocked.add(character.elementId);
+  for (const [index, model] of (scene.customModels ?? []).entries()) {
+    const { id, modelId, position } = model;
+    const name = model.name?.trim();
+    if (!id.trim() || blocked.has(id) || !name || !modelId || !modelId.trim()
+      || host.genericModelClassifications?.get(modelId) !== "prop"
+      || !position || position.length !== 3 || !position.every(Number.isFinite)) continue;
+    yield { model, modelId, name, position, ordinal: index + 1 };
+  }
+}
+
+/** 목록을 펼치기 전에는 첫 후보만 확인하고 변환 비교용 데이터는 만들지 않는다. */
+export function hasStudioStageSettingItems(host: StudioStageSpawnerHostLike) {
+  const scene = host.physicsRuntimeSourceRef?.current;
+  return Boolean(scene?.document && !settingCandidates(host, scene).next().done);
+}
+
+/** 이름이나 원본 파일이 같아도 묶음을 추론하지 않는다. 사용자가 체크한 항목만 교체한다. */
+export function readStudioStageSettingItems(host: StudioStageSpawnerHostLike): readonly StudioStageSettingItem[] {
+  const scene = host.physicsRuntimeSourceRef?.current;
+  if (!scene?.document) return [];
+  return Array.from(settingCandidates(host, scene), ({ model, modelId, name, position, ordinal }) => {
+    const transform = () => JSON.stringify([model.position, model.rotation, model.scale, model.name]);
+    const initial = transform();
+    return Object.freeze({
+      instanceId: model.id, modelId, name, ordinal, position: [...position] as const,
+      matches: (snapshot: object, current: object) => snapshot === scene && current === model && transform() === initial,
+    });
+  });
+}
+
+export function isStudioStageSettingCurrent(host: StudioStageSpawnerHostLike, items: readonly StudioStageSettingItem[]) {
+  const scene = host.physicsRuntimeSourceRef?.current;
+  if (!scene?.document || !items.length || new Set(items.map(item => item.instanceId)).size !== items.length) return false;
+  const candidates = new Map(Array.from(settingCandidates(host, scene), item => [item.model.id, item] as const));
+  return items.every(item => {
+    const current = candidates.get(item.instanceId);
+    return current && item.modelId === current.modelId && item.ordinal === current.ordinal
+      && item.name === current.name && item.matches(scene, current.model);
+  });
 }
 
 function selectedProp(host: StudioStageSpawnerHostLike, liveSelection: boolean) {
@@ -46,7 +133,8 @@ function selectedProp(host: StudioStageSpawnerHostLike, liveSelection: boolean) 
   const scene = host.physicsRuntimeSourceRef?.current;
   const models = scene?.customModels ?? host.getCustomModels?.() ?? host.customModels ?? [];
   const target = models.find(item => selected.has(item.id));
-  if (!target || !independentProp(target, models, scene?.primitives ?? [], host.genericModelClassifications)
+  if (!target?.id.trim() || !target.modelId || !target.modelId.trim() || host.genericModelClassifications?.get(target.modelId) !== "prop"
+    || protectedIds({ ...scene, customModels: models }, false).has(target.id)
     || host.sharedCharacters?.some(item => item.elementId === target.id)) return null;
   return target;
 }
@@ -60,16 +148,30 @@ export function readStudioStageReplacementTarget(host: StudioStageSpawnerHostLik
 
 /** 파일을 받기 전 선택과 정본을 고정한다. 같은 ID로 되돌린 뒤에도 요청을 되살리지 않는다. */
 export function captureStudioStageReplacement(
-  host: StudioStageSpawnerHostLike, instanceId: string,
+  host: StudioStageSpawnerHostLike, instanceId: string, setting?: readonly StudioStageSettingItem[],
 ): StudioStageReplacement | null {
   const scene = host.physicsRuntimeSourceRef?.current;
+  if (setting !== undefined) {
+    const anchor = setting[0];
+    if (!anchor || anchor.instanceId !== instanceId || !isStudioStageSettingCurrent(host, setting)) return null;
+    const items = [...setting];
+    const selection = () => host.selectedIdsRef?.current ?? host.selectedIds;
+    const previous = [...(selection() ?? [])];
+    return {
+      instanceId, modelId: anchor.modelId,
+      targets: Object.freeze(items.map(item => Object.freeze({ instanceId: item.instanceId, modelId: item.modelId }))),
+      isCurrent: snapshot => (snapshot === undefined || snapshot === scene)
+        && (selection()?.size ?? 0) === previous.length && previous.every(id => selection()?.has(id))
+        && isStudioStageSettingCurrent(host, items),
+    };
+  }
   const target = selectedProp(host, true);
   if (!scene || !target?.modelId || target.id !== instanceId) return null;
   const modelId = target.modelId;
   const transform = () => JSON.stringify([target.position, target.rotation, target.scale, target.name]);
   const initial = transform();
   return {
-    instanceId, modelId,
+    instanceId, modelId, targets: [{ instanceId, modelId }],
     isCurrent: snapshot => (snapshot === undefined || snapshot === scene)
       && host.physicsRuntimeSourceRef?.current === scene && selectedProp(host, true) === target
       && target.id === instanceId && target.modelId === modelId && transform() === initial,
@@ -83,7 +185,7 @@ type ImportContext = Pick<StudioBg3dModelImportActionsContext,
 
 function rejectReplacement(): never {
   throw new StudioBg3dModelPlacementAdmissionError("cached-record-mismatch",
-    "선택한 배경이 바뀌었거나 다른 물체와 연결돼 있어요. 잠금이 풀린 배경 하나를 다시 선택해 주세요.");
+    "선택한 배경이 바뀌었거나 다른 물체와 연결돼 있어요. 잠금과 연결을 확인하고 다시 골라 주세요.");
 }
 
 /** 실제 삭제 명령은 호출하지 않는다. 저장 원본·첨부·이력은 그대로 두고 교체 후 장면 예산만 계산한다. */
@@ -92,27 +194,32 @@ export function stageImportScene(
 ) {
   const scene = ctx.physicsRuntimeSourceRef.current;
   if (!replacement) return scene;
-  const { instanceId, modelId } = replacement;
+  const { targets } = replacement;
+  const ids = new Set(targets.map(target => target.instanceId));
   if (!replacement.isCurrent(scene) || ctx.captureInFlightRef?.current !== false || ctx.sceneRestoreAbortRef?.current !== null
     || ctx.destructiveMutationGuardRef?.current.blocksClose !== false || !placements.length
+    || targets[0]?.instanceId !== replacement.instanceId || targets[0]?.modelId !== replacement.modelId
+    || ids.size !== targets.length
     || placements.some(item => item?.classification !== "prop" || item.poseId)) rejectReplacement();
 
-  const target = scene.customModels.find(model => model.id === instanceId);
-  const attachment = ctx.attachmentByStorageModelIdRef.current.get(modelId);
-  if (!target || target.modelId !== modelId || !attachment
-    || ctx.storageModelIdByAttachmentIdRef.current.get(attachment.id) !== modelId
-    || parseStudioGeneric3dWorkflowMetadata(attachment)?.classification !== "prop"
-    || !independentProp(target, scene.customModels, scene.primitives, ctx.genericModelClassifications)) rejectReplacement();
-
   const { document } = scene;
-  if (document.nodes.some(node => node.parentId === instanceId || node.linkedSourceId === instanceId
-    || (node.id === instanceId && (node.kind !== "model" || node.attachmentId !== attachment.id
-      || node.locked || node.parentId || node.linkedSourceId)))
-    || document.shots?.some(shot => shot.nodeVisibility?.some(item => item.nodeId === instanceId))) rejectReplacement();
+  const blocked = protectedIds(scene, targets.length > 1);
+  const models = new Map(scene.customModels.map(model => [model.id, model]));
+  const nodes = new Map(document.nodes.map(node => [node.id, node]));
+  for (const { instanceId, modelId } of targets) {
+    const node = nodes.get(instanceId);
+    const attachment = ctx.attachmentByStorageModelIdRef.current.get(modelId);
+    if (blocked.has(instanceId) || models.get(instanceId)?.modelId !== modelId || !attachment
+      || ctx.genericModelClassifications?.get(modelId) !== "prop"
+      || ctx.storageModelIdByAttachmentIdRef.current.get(attachment.id) !== modelId
+      || parseStudioGeneric3dWorkflowMetadata(attachment)?.classification !== "prop"
+      || (node && (node.kind !== "model" || node.attachmentId !== attachment.id))) rejectReplacement();
+  }
 
-  const plan = planStudioBg3dSceneEntityRemoval({ snapshot: scene, entityIds: new Set([instanceId]) });
+  const plan = planStudioBg3dSceneEntityRemoval({ snapshot: scene, entityIds: ids });
   if (!plan.ok || plan.detachedEntityIds.size
-    || plan.snapshot.customModels.length !== scene.customModels.length - 1
+    || plan.snapshot.primitives.length !== scene.primitives.length
+    || plan.snapshot.customModels.length !== scene.customModels.length - ids.size
     || (plan.snapshot.document.materialEditing?.definitions.length ?? 0) !== (document.materialEditing?.definitions.length ?? 0)) {
     rejectReplacement();
   }

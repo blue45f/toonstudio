@@ -38,6 +38,7 @@ import {
 } from "./studio-stage-pose-presets";
 import { COMPOSITE_PRESETS } from "../studio-background-3d-composites";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { readStudioStageSettingItems } from "./studio-bg3d-selected-model-replacement";
 
 const publicDir = join(dirname(fileURLToPath(import.meta.url)), "../../../../public");
 const fetchAsset: typeof fetch = async (input) =>
@@ -214,6 +215,68 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
       mesh.geometry.dispose();
       mesh.material.dispose();
     }
+  });
+
+  it("장소 교체는 같은 파일을 쓴 물체 중 직접 고른 두 개만 첫 물체의 위치에서 한 번에 바꾼다", async () => {
+    const anchor = { id: "stop", modelId: "set", name: "정류장", position: [4, 0, -2] as const };
+    const vending = { ...anchor, id: "machine", name: "자판기" };
+    const keep = { ...anchor, id: "custom" };
+    const scene = { current: { customModels: [vending, anchor, keep], document: { nodes: [] } } };
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>(
+      async (_files, _rights, _signal, _mount, _placements, _camera, replacement) => {
+        if (!replacement?.isCurrent(scene.current)) return false;
+        scene.current = { ...scene.current, customModels: [keep, { ...anchor, id: "new" }] };
+        return true;
+      },
+    );
+    const host = {
+      physicsRuntimeSourceRef: scene, selectedIds: new Set([keep.id]),
+      genericModelClassifications: new Map([[anchor.modelId, "prop"]]), importMarketplaceModelFiles: importer,
+      beginStageImport: () => ({ signal: new AbortController().signal, isCurrent: () => true, allowInitialCamera: true }),
+    };
+    const [second, first] = readStudioStageSettingItems(host);
+    if (!first || !second) throw new Error("교체할 두 물체가 필요합니다.");
+    const spec = {
+      entry: catalogEntry("stage-prop-desk-set"), replaceInstanceId: anchor.id, replaceSetting: [first, second],
+      initialCamera: { position: [0, 1, 6], target: [1, 2, 0], fovDegrees: 34 },
+    } as const;
+    const request = vi.fn<typeof fetch>(fetchAsset);
+    expect(await importStageActors(host, [{ ...spec, replaceSetting: [] }], request)).toBe(false);
+    expect(await importStageActors(host, [{ ...spec, replaceSetting: [first, first] }], request)).toBe(false);
+    expect(await importStageActors(host, [{ ...spec, replaceInstanceId: keep.id }], request)).toBe(false);
+    expect(await importStageActors(host, [{ entry: spec.entry, replaceSetting: spec.replaceSetting }], request)).toBe(false);
+    expect(request).not.toHaveBeenCalled();
+    expect(await importStageActors(host, [spec], request)).toBe(true);
+    expect(importer).toHaveBeenCalledOnce();
+    expect(importer.mock.calls[0]?.[4]).toMatchObject([{ classification: "prop", position: anchor.position }]);
+    expect(importer.mock.calls[0]?.[5]).toBeUndefined();
+    expect(importer.mock.calls[0]?.[6]?.targets.map(target => target.instanceId)).toEqual(["stop", "machine"]);
+    expect(scene.current.customModels[0]).toBe(keep);
+    expect(await importStageActors(host, [spec], request)).toBe(false);
+    expect(request).toHaveBeenCalledOnce();
+  });
+
+  it.each(["잠금", "이름", "교체", "구도 연계"])("받는 중 두 번째 물체의 %s 변경도 장소 교체 전체를 멈춘다", async change => {
+    const first = { id: "stop", modelId: "source", name: "정류장", locked: false, position: [0, 0, 0] as const };
+    const second = { ...first, id: "machine", name: "자판기" };
+    const shot = { id: "cut", name: "대화", nodeVisibility: [{ nodeId: "other", visible: true }] };
+    const scene = { customModels: [first, second], document: { nodes: [], shots: [shot] } };
+    const host = {
+      physicsRuntimeSourceRef: { current: scene }, genericModelClassifications: new Map([[first.modelId, "prop"]]),
+      importMarketplaceModelFiles: vi.fn(), beginStageImport: () =>
+        ({ signal: new AbortController().signal, isCurrent: () => true, allowInitialCamera: false }),
+    };
+    const result = await importStageActors(host, [{
+      entry: catalogEntry("stage-prop-desk-set"), replaceInstanceId: first.id, replaceSetting: readStudioStageSettingItems(host),
+    }], async input => {
+      if (change === "잠금") second.locked = true;
+      if (change === "이름") second.name = "새 이름";
+      if (change === "교체") scene.customModels[1] = { ...second };
+      if (change === "구도 연계") shot.nodeVisibility.push({ nodeId: second.id, visible: false });
+      return fetchAsset(input);
+    });
+    expect(result).toBe(false);
+    expect(host.importMarketplaceModelFiles).not.toHaveBeenCalled();
   });
 
   it("선택·대상·배경 분류가 불일치하거나 인물을 섞으면 파일 요청 전에 거절한다", async () => {

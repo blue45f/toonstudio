@@ -8,6 +8,9 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { selectStudioBg3dQualityProfile } from "./studio-bg3d-device-quality";
 import { collectDeviceSignals } from "./studio-bg3d-editor-derivations";
 import type { StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
+import {
+  hasStudioStageSettingItems, isStudioStageSettingCurrent, readStudioStageSettingItems, type StudioStageSettingItem,
+} from "./studio-bg3d-selected-model-replacement";
 import { StudioStageScenePreview, type StudioStagePreviewSurface } from "./StudioStageScenePreview";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageAddCard } from "./StudioStageAddCard";
@@ -48,7 +51,7 @@ export function StudioWebtoonStageLibrary(props: Props) {
   if (!props.h.importMarketplaceModelFiles) return null;
   const target = props.goal === "background" ? readStudioStageReplacementTarget(props.h) : null;
   const cast = props.cast === undefined ? localCast : props.cast;
-  return <WebtoonStageChoices key={target?.id ?? ""} {...props} target={target} preview={props.preview ?? null}
+  return <WebtoonStageChoices key={`${props.goal}:${target?.id ?? ""}`} {...props} target={target} preview={props.preview ?? null}
     cast={isWebtoonStageCast(cast) ? cast : null}
     onCastChange={next => {
       if (props.cast === undefined) setLocalCast(next);
@@ -64,6 +67,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const [includeCast, setIncludeCast] = useState<boolean | null>(null);
   const [previewIndex, setPreviewIndex] = useState(0);
   const [replaceSelected, setReplaceSelected] = useState(false);
+  const [setting, setSetting] = useState<readonly StudioStageSettingItem[] | null>(null);
   const profile = chooseProfile(h);
   const background = goal === "background";
   const character = goal === "character";
@@ -72,12 +76,21 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
     || h.customModels?.some(model => isStudioStageCastModel(model, h.genericModelClassifications)));
   const replaceTarget = replaceSelected ? target : null;
   const targetName = target?.name || bt("선택한 배경", "Selected set");
-  const withCast = !replaceTarget && (includeCast ?? !hasActors);
-  const linked = background && !withCast && !replaceTarget && incoming;
+  const withCast = setting === null && !replaceTarget && (includeCast ?? !hasActors);
+  const setOnly = background && !withCast && !replaceTarget;
+  const choices = setting && h.beginStageImport ? readStudioStageSettingItems(h) : [];
+  const linked = setOnly && setting === null && incoming;
+  const anchor = setting?.[0];
+  const stale = setting !== null && (!choices.length || (anchor !== undefined && !isStudioStageSettingCurrent(h, setting)));
+  const disabled = busy || (setting !== null && (!anchor || stale));
+  const checkedIds = new Set(setting?.map(item => item.instanceId));
+  const summary = setting?.map(item => `${item.ordinal}. ${item.name}`).join(" · ");
+  const replacing = setting ? bt(`${setting.length}개`, `${setting.length} selected`) : replaceTarget ? targetName : null;
   const cards = background
     ? WEBTOON_STAGE_SCENES.map(scene => {
         const models = planWebtoonStageScene(scene, profile, withCast, cast).map((item, index) => {
           if (index !== 0) return item;
+          if (setting && anchor) return { ...item, replaceInstanceId: anchor.instanceId, replaceSetting: setting };
           if (replaceTarget) return { ...item, replaceInstanceId: replaceTarget.id };
           if (linked && item.initialCamera) return { ...item, initialCamera: { ...item.initialCamera, ...scene.withCast } };
           return item;
@@ -96,14 +109,14 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           models: [{ entry }], thumbnail: entry.thumbnailUrl, layers: undefined,
         };
       });
-  const active = background && preview && !replaceTarget ? cards[previewIndex] : null;
+  const active = background && preview && !replacing ? cards[previewIndex] : null;
   const card = ({ id, thumbnail, layers, label, caption, models }: (typeof cards)[number]) => (
     <StudioStageAddCard key={id} testId={`webtoon-stage-add-${id}`}
       onPreview={active ? () => setPreviewIndex(cards.findIndex(item => item.id === id)) : undefined}
       previewing={active?.id === id}
-      thumbnail={thumbnail} layers={layers} label={label} caption={caption} disabled={busy}
-      {...(replaceTarget ? { replaceTarget: targetName } : {})}
-      onAdd={() => onAdd(label, models)} />
+      thumbnail={thumbnail} layers={layers} label={label} caption={caption} disabled={disabled}
+      {...(replacing ? { replaceTarget: replacing } : {})}
+      onAdd={() => { if (!disabled) onAdd(label, models); }} />
   );
   return (
     <section aria-labelledby={title} className="grid min-w-0 gap-2.5 [word-break:keep-all]"
@@ -123,7 +136,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             aria-label={bt("장면에 추가할 요소", "Include in the scene")}>
             {[true, false].map(value => (
               <button key={String(value)} type="button" disabled={busy} aria-pressed={!replaceTarget && withCast === value}
-                onClick={() => { setIncludeCast(value); setReplaceSelected(false); }}
+                onClick={() => { setIncludeCast(value); setReplaceSelected(false); setSetting(null); }}
                 className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold disabled:opacity-50",
                   STUDIO_FOCUS_RING, !replaceTarget && withCast === value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")}>
                 {!replaceTarget && withCast === value && <Check size={14} aria-hidden />}
@@ -132,7 +145,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             ))}
             {target && (
               <button type="button" disabled={busy} aria-pressed={Boolean(replaceTarget)}
-                onClick={() => setReplaceSelected(true)}
+                onClick={() => { setReplaceSelected(true); setSetting(null); }}
                 className={cn("inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold",
                   STUDIO_FOCUS_RING, replaceTarget ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")}>
                 <Replace size={14} aria-hidden />{bt("선택 교체", "Replace selected")}
@@ -143,6 +156,61 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
       </div>
       {background && withCast && (
         <StudioWebtoonCastPicker cast={cast} profile={profile} busy={busy} onChange={onCastChange} />
+      )}
+      {setOnly && (setting !== null || (h.beginStageImport && hasStudioStageSettingItems(h))) && (
+        <div className="grid min-w-0 gap-1.5 rounded-xl border border-line bg-panel p-1.5 text-xs text-fg">
+          <button type="button" disabled={busy} aria-expanded={setting !== null}
+            onClick={() => setSetting(setting ? null : [])}
+            className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 font-semibold hover:bg-raised disabled:opacity-50", STUDIO_FOCUS_RING)}>
+            <Replace size={15} aria-hidden />
+            {setting ? bt("장소 교체 취소", "Cancel setting replacement") : bt("장소 교체", "Replace setting")}
+          </button>
+          {setting && (
+            <>
+              {!stale && (
+                <fieldset disabled={busy} className="min-w-0">
+                  <legend className="px-1 leading-relaxed text-fg-2">
+                    {bt("처음 고른 물체가 새 배경의 기준이에요. 함께 바꿀 소품도 체크하세요.",
+                      "Pick the anchor first. Check any other props to replace.")}
+                  </legend>
+                  <div className="mt-1 grid max-h-44 min-w-0 gap-1 overflow-y-auto overscroll-contain p-1">
+                    {choices.map(item => {
+                      const checked = checkedIds.has(item.instanceId);
+                      return (
+                        <button key={item.instanceId} type="button" role="checkbox" aria-checked={checked}
+                          disabled={busy} onClick={() => setSetting(current => {
+                            if (!current) return null;
+                            return current.some(selected => selected.instanceId === item.instanceId)
+                              ? current.filter(selected => selected.instanceId !== item.instanceId) : [...current, item];
+                          })}
+                          className={cn("flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-2 py-1 text-left hover:bg-raised",
+                            STUDIO_FOCUS_RING, checked && "bg-accent-soft")}>
+                          <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded border border-fg-2">
+                            {checked && <Check size={15} />}
+                          </span>
+                          <span className="grid min-w-0 gap-0.5 [overflow-wrap:anywhere]">
+                            <strong>{item.ordinal}. {item.name}</strong>
+                            <span className="text-fg-2">X {item.position[0].toFixed(1)} · Z {item.position[2].toFixed(1)}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
+              <div role="status" className="grid min-w-0 gap-1 px-1 pb-1 leading-relaxed [overflow-wrap:anywhere]">
+                {stale ? bt("장면이 바뀌었어요. 교체를 취소하고 대상을 다시 골라 주세요.",
+                  "The scene changed. Cancel and choose the props again.") : anchor ? (
+                  <>
+                    <strong>{bt(`교체할 물체 ${setting.length}개`, `Objects to replace (${setting.length})`)} · {summary}</strong>
+                    {bt(`아래에서 새 배경을 고르면 ‘${anchor.name}’ 자리에 놓아요. 인물과 나머지 소품, 조명과 구도는 유지해요.`,
+                      `Pick a set below to place it at “${anchor.name}”. Keep the cast, other props, lighting and framing.`)}
+                  </>
+                ) : bt("잠금이나 연결이 없는 배경과 소품만 고를 수 있어요.", "Choose from unlocked, independent sets and props.")}
+              </div>
+            </>
+          )}
+        </div>
       )}
       {replaceTarget && (
         <p role="status" className="rounded-lg border border-line bg-accent-soft px-3 py-2 text-xs leading-relaxed text-fg [overflow-wrap:anywhere]">
@@ -165,7 +233,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           <div className="mt-2 grid grid-cols-2 gap-2 @[440px]:grid-cols-3">{cards.slice(4).map(card)}</div>
         </details>
       )}
-      {background && !replaceTarget && (
+      {background && !replacing && (
         <p className="text-xs leading-relaxed text-fg-2">
           {withCast
             ? bt("배경과 인물을 함께 놓고 각각 움직일 수 있어요.", "Move the set and each character independently.")

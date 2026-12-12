@@ -17,7 +17,8 @@ import {
   type StudioBg3dWebtoonAtmospherePreset,
   type StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
-import { captureStudioStageReplacement, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
+import { captureStudioStageReplacement, type StudioStageReplacement, type StudioStageSettingItem } from "./studio-bg3d-selected-model-replacement";
+import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { resolveStageSceneOffset } from "./studio-stage-scene-offset";
 import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { sha256HexPortable } from "../studio-sha256";
@@ -55,6 +56,9 @@ export interface StudioStageSpawnerHostLike {
   readonly physicsRuntimeSourceRef?: { readonly current?: {
     readonly customModels?: readonly StudioStageModel[];
     readonly primitives?: readonly { readonly id: string; readonly parentId?: string | null; readonly linkedSourceId?: string }[];
+    readonly document?: Pick<StudioBg3dSceneDocument, "nodes" | "shots"> & {
+      readonly output?: Pick<StudioBg3dSceneDocument["output"], "objectScope">;
+    };
   } };
   readonly selectedIds?: ReadonlySet<string>;
   readonly selectedIdsRef?: { readonly current: ReadonlySet<string> };
@@ -303,8 +307,10 @@ export type StageSpawnSpec = {
   readonly footprintMeters?: readonly [width: number, depth: number];
   /** 묶음의 첫 항목만 새 장면의 촬영 구도를 제안한다. */
   readonly initialCamera?: StudioStageInitialCamera;
-  /** 배경 묶음의 첫 항목에서만 사용자가 명시적으로 선택한 장면 인스턴스 하나를 지정한다. */
+  /** 새 묶음의 첫 항목에서만 교체 위치의 기준을 지정한다. */
   readonly replaceInstanceId?: string;
+  /** 장소 교체 목록에서 직접 고른 경우에만 사용한다. 원고에는 기록하지 않는다. */
+  readonly replaceSetting?: readonly StudioStageSettingItem[];
   readonly positionOffset?: readonly [number, number, number];
   readonly rotationYRadians?: number;
   readonly poseId?: string;
@@ -332,8 +338,10 @@ export async function importStageActors(
   if (!host.importMarketplaceModelFiles || !first || !licenseName
     || actors.some(({ entry }) => entry.rightsLicenseTier !== licenseName)
     || new Set(actors.map(({ entry }) => entry.sha256)).size !== actors.length) return false;
-  if (actors.slice(1).some(item => item.replaceInstanceId !== undefined)) return false;
-  const replacement = first.replaceInstanceId === undefined ? undefined : captureStudioStageReplacement(host, first.replaceInstanceId);
+  if (actors.slice(1).some(item => item.replaceInstanceId !== undefined || item.replaceSetting !== undefined)
+    || (first.replaceSetting !== undefined && first.replaceInstanceId === undefined)) return false;
+  const replacement = first.replaceInstanceId === undefined ? undefined
+    : captureStudioStageReplacement(host, first.replaceInstanceId, first.replaceSetting);
   if (replacement === null || (replacement && (!host.beginStageImport
     || actors.some(actor => actor.entry.kind !== "stage-prop" || actor.poseId)))) return false;
   // 파일을 받기 전의 모달 세션을 고정한다. 같은 호스트가 다른 원고에 재사용될 수 있다.
@@ -386,7 +394,10 @@ export async function importStageActors(
   // React 렌더 시점의 정적 배열은 성공 직후에도 이전 값이다. 실시간 목록이 있을 때만 결과를 교차 확인한다.
   const after = liveModels(host);
   if (!after) return !replacement;
-  if (replacement && after.some(item => item.id === replacement.instanceId)) return false;
+  if (replacement) {
+    const afterIds = new Set(after.map(item => item.id));
+    if (replacement.targets.some(target => afterIds.has(target.instanceId))) return false;
+  }
   const added = after.filter((item) => item.id.trim() && item.modelId?.trim() && !beforeIds.has(item.id));
   return new Set(added.map((item) => item.id)).size >= actors.length;
 }

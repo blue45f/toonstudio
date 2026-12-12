@@ -253,6 +253,63 @@ describe("웹툰 장면 선택", () => {
     }
   });
 
+  it("장소 교체는 체크한 순서와 총수를 먼저 보여 주고 잠금·연결·저장 구도의 물체는 제외한다", () => {
+    const add = vi.fn<AddWebtoonModels>();
+    const prop = { id: "stop", name: "정류장", modelId: "shop", position: [0, 0, -1] as const };
+    const customModels = [
+      prop, { ...prop, id: "machine", name: "자판기" }, { ...prop, id: "another", name: "직접 놓은 물체" },
+      { ...prop, id: "lead", modelId: "actor" }, { ...prop, id: "locked", locked: true },
+      { ...prop, id: "parent" }, { ...prop, id: "source" }, { ...prop, id: "linked", linkedSourceId: "source" },
+      { ...prop, id: "shot" }, { ...prop, id: "output" }, { ...prop, id: "shot-output" },
+      { ...prop, id: "painted", modelTexturePaint: {} }, { ...prop, id: "tagged", tags: ["내 소품"] },
+      { ...prop, id: "ambiguous" }, { ...prop, id: "ambiguous" }, { ...prop, id: "unknown", modelId: "missing" },
+    ];
+    const scene = { current: {
+      customModels, primitives: [{ id: "child", parentId: "parent" }],
+      document: {
+        nodes: [], output: { objectScope: { mode: "selected" as const, nodeIds: ["output"] } },
+        shots: [{ id: "talk", name: "대화", nodeVisibility: [{ nodeId: "shot", visible: false }],
+          output: { objectScope: { mode: "excluded" as const, nodeIds: ["shot-output"] } } }],
+      },
+    } };
+    const h = { ...host, customModels, physicsRuntimeSourceRef: scene, beginStageImport: vi.fn(),
+      genericModelClassifications: new Map([["shop", "prop"], ["actor", "character"]]) };
+    const view = (busy = false) => <StudioWebtoonStageLibrary h={h} goal="background" busy={busy} onAdd={add} />;
+    const { rerender } = render(view());
+    const card = () => screen.getByTestId("webtoon-stage-add-" + WEBTOON_STAGE_SCENES[0].id);
+    fireEvent.click(screen.getByRole("button", { name: "배경만" }));
+    fireEvent.click(screen.getByRole("button", { name: "장소 교체" }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+    expect(card().hasAttribute("disabled")).toBe(true);
+    fireEvent.click(card());
+    expect(add).not.toHaveBeenCalled();
+    const toggle = (name: RegExp) => fireEvent.click(screen.getByRole("checkbox", { name }));
+    toggle(/자판기/);
+    toggle(/정류장/);
+    expect(screen.getByRole("status").textContent).toContain("교체할 물체 2개 · 2. 자판기 · 1. 정류장");
+    expect(screen.getByRole("status").textContent).toContain("‘자판기’ 자리");
+    expect(card().getAttribute("aria-label")).toContain("2개 교체");
+    fireEvent.click(card());
+    const models = add.mock.calls[0][1];
+    expect(models.every(model => model.entry.kind === "stage-prop")).toBe(true);
+    expect(models[0].replaceInstanceId).toBe("machine");
+    expect(models[0].replaceSetting?.map(item => item.instanceId)).toEqual(["machine", "stop"]);
+    expect(models.slice(1).every(model => !model.replaceInstanceId && !model.replaceSetting)).toBe(true);
+    toggle(/자판기/);
+    expect(screen.getByRole("status").textContent).toContain("‘정류장’ 자리");
+    rerender(view(true));
+    expect(screen.getByRole("checkbox", { name: /정류장/ }).hasAttribute("disabled")).toBe(true);
+    expect(card().hasAttribute("disabled")).toBe(true);
+    scene.current = { ...scene.current };
+    rerender(view());
+    expect(screen.getByRole("status").textContent).toContain("장면이 바뀌었어요");
+    fireEvent.click(card());
+    expect(add).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "장소 교체 취소" }));
+    fireEvent.click(card());
+    expect(add.mock.calls[1][1]).toEqual(planWebtoonStageScene(WEBTOON_STAGE_SCENES[0], "mobile", false));
+  });
+
   it("빈 장면은 인물과 함께 시작하고 배경만 고르면 미리보기와 가져올 개체를 함께 바꾼다", () => {
     const add = vi.fn<AddWebtoonModels>();
     render(<StudioWebtoonStageLibrary h={host} goal="background" busy={false} onAdd={add} />);

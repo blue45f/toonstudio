@@ -342,7 +342,7 @@ export function createStudioBg3dModelImportActions(
       const importPlan = modelImportRuntime.planStudioBg3dModelImports(files, { profile: policy.profile });
       plannedPlacements = planStudioBg3dImportPlacements(files, vrmFiles, importPlan.items, requestedPlacements);
       if (replacement) stageImportScene(ctx, replacement, plannedPlacements);
-      if (!canAdmitSceneNodes(importPlan.items.length - (replacement ? 1 : 0))) {
+      if (!canAdmitSceneNodes(Math.max(0, importPlan.items.length - (replacement?.targets.length ?? 0)))) {
         throw new modelImportRuntime.StudioBg3dModelImportError("node-budget-exceeded");
       }
       const hasSelectedMtl = [...importPlan.resources.keys()].some((path) =>
