@@ -69,7 +69,7 @@ describe("일러스트 리서치 표면", () => {
   it("다른 묶음의 출처와 소재를 동시에 찾고 검색을 지우면 원래 메뉴로 돌아간다", () => {
     renderLayout("/research/catalog/notebook");
     const navigation = screen.getByRole("navigation", { name: "창작 리서치 메뉴" });
-    const input = within(navigation).getByRole("textbox", { name: "자료실 메뉴 찾기" });
+    const input = within(navigation).getByRole("searchbox", { name: "자료실 메뉴 찾기" });
     const menu = navigation.closest("details");
     input.focus();
     fireEvent.change(input, { target: { value: "  ｎａｓａ   우주선 " } });

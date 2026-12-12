@@ -21,7 +21,7 @@ export function ResearchNavigation({ pathname }: { readonly pathname: string }) 
     const element = menu.current;
     if (!element) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !element.open || event.isComposing || event.defaultPrevented) return;
+      if (event.key !== "Escape" || !element.open || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
       event.preventDefault();
       event.stopPropagation();
       if (event.target === field.current && field.current?.value) {
@@ -77,7 +77,8 @@ export function ResearchNavigation({ pathname }: { readonly pathname: string }) 
           <Search size={16} aria-hidden="true" />
           <input
             ref={field}
-            type="text"
+            type="search"
+            autoComplete="off"
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
             aria-label={bt("자료실 메뉴 찾기", "Find a research tool")}
