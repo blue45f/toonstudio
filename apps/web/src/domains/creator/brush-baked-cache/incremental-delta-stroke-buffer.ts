@@ -43,6 +43,8 @@ export interface DeltaStrokeBrushConfig {
   readonly spacingRatio?: number;
   readonly paperGrainStrength?: number;
   readonly compositeMode?: TileCompositeMode;
+  /** 레이어 합성이 마커면 긋는 중에도 색만 섞고 불투명도는 쌓지 않는다. */
+  readonly layerBlendMode?: string;
   readonly wetMixStrength?: number;
   readonly seed?: number;
   readonly clipBounds?: PixelBounds;
@@ -110,6 +112,15 @@ interface LiveTileEntry {
   minY: number;
   maxX: number;
   maxY: number;
+}
+
+export function studioLiveCompositeMode(
+  layerBlendMode: string | undefined,
+  brushMode: TileCompositeMode | undefined,
+  fallback: TileCompositeMode,
+): TileCompositeMode {
+  if (layerBlendMode === "marker") return "marker";
+  return brushMode ?? fallback;
 }
 
 function clamp01(v: number): number { return v <= 0 ? 0 : v >= 1 ? 1 : v; }
@@ -399,7 +410,11 @@ export class IncrementalDeltaStrokeBuffer {
     const cfg = this.activeConfig;
     const defaults = this.activeDefaults;
     return {
-      mode: cfg?.compositeMode ?? defaults?.defaultCompositeMode ?? "source-over",
+      mode: studioLiveCompositeMode(
+        cfg?.layerBlendMode,
+        cfg?.compositeMode,
+        defaults?.defaultCompositeMode ?? "source-over",
+      ),
       opacity: clamp01(cfg?.opacity ?? 1),
       wetMixStrength: clamp01(cfg?.wetMixStrength ?? defaults?.wetMixStrength ?? 0.85),
     };

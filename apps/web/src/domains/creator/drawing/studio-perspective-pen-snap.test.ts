@@ -222,6 +222,18 @@ describe("snapStrokePointsToPerspectiveGuide", () => {
     expect(folded / step).toBeCloseTo(Math.round(folded / step), 5);
   });
 
+  it("소실점이 하나인 원호는 직선으로만 붙지 않고, Alt는 두 소실점 선에 붙인다", () => {
+    const one = { ...guide, auxiliaryKind: "curvilinear" as const, right: undefined };
+    const session = createPerspectivePenSnapSession({ ...activeConfig, guide: one, auxiliaryKind: "curvilinear" }, { x: 160, y: 120 });
+    const curved = snapPerspectivePenPoint(session, { x: 200, y: 80 });
+    expect(curved.snapped).toBe(true);
+    expect(curved.family).toBe("auxiliary");
+    const pair = { ...guide, auxiliaryKind: "curvilinear" as const };
+    const both = createPerspectivePenSnapSession({ ...activeConfig, guide: pair, auxiliaryKind: "curvilinear" }, { x: 160, y: 120 });
+    const horizon = snapPerspectivePenPoint(both, { x: 200, y: 80 }, "alt");
+    expect(horizon.family).toBe("horizon");
+  });
+
   it("빈 배열은 그대로 돌려준다", () => {
     const empty: Array<{ x: number; y: number }> = [];
     expect(snapStrokePointsToPerspectiveGuide(empty, activeConfig)).toBe(empty);

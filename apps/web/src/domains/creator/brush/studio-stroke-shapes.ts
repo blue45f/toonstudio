@@ -155,12 +155,14 @@ export function strokeStyleNodeProps(
 export interface StrokeStyleCtxLike {
   lineCap: string;
   setLineDash(segments: number[]): void;
+  lineDashOffset?: number;
 }
 
-/** ctx에 스트로크 스타일 적용 — lineCap 지정 + dash 배열 세팅(실선은 빈 배열로 해제). */
+/** ctx에 스트로크 스타일 적용 — lineCap, dash, 그리고 점선 시작 위치. */
 export function applyStrokeStyleToCtx(ctx: StrokeStyleCtxLike, style: StrokeStyle, strokeWidth: number): void {
   ctx.lineCap = style.lineCap;
   ctx.setLineDash(strokeDashArray(style.dash, strokeWidth) ?? []);
+  ctx.lineDashOffset = strokeDashOffsetPx(style, strokeWidth);
 }
 
 // ---------------------------------------------------------------------------

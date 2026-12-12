@@ -85,6 +85,7 @@ export interface PerspectivePenSnapSession {
   readonly arcSpan?: number;
   /** 원호 스냅에 쓰는 두 소실점. 없으면 직선 소실점 스냅이다. */
   readonly curvePoints?: readonly [GuidePoint, GuidePoint];
+  readonly singleCurvePoint?: GuidePoint;
 }
 
 export interface PerspectivePenSnapResult {
@@ -202,7 +203,9 @@ export function createPerspectivePenSnapSession(
       : {}),
     ...(auxiliaryKind === "curvilinear" && config.guide.left && config.guide.right
       ? { curvePoints: [config.guide.left, config.guide.right] as const }
-      : {}),
+      : auxiliaryKind === "curvilinear" && (config.guide.left || config.guide.right)
+        ? { singleCurvePoint: (config.guide.left ?? config.guide.right)! }
+        : {}),
   };
 }
 
@@ -291,9 +294,26 @@ function projectOntoVpLine(
  * 확정 전에는 이동 방향과 가장 잘 맞는 소실점을 고른다(직선은 양방향이라
  * 각도 차는 π 기준으로 접는다 — creator 원근자·자 스냅과 같은 판정).
  */
+export type CurvilinearHandleConstraint = "none" | "alt" | "ctrl" | "ctrl-shift";
+
+function curveTowardPoint(vanishing: GuidePoint, start: GuidePoint, sample: GuidePoint): GuidePoint {
+  const dx = start.x - vanishing.x;
+  const dy = start.y - vanishing.y;
+  const length = Math.hypot(dx, dy) || 1;
+  const mid = { x: (vanishing.x + start.x) / 2, y: (vanishing.y + start.y) / 2 };
+  const bend = { x: mid.x - (dy / length) * length * 0.35, y: mid.y + (dx / length) * length * 0.35 };
+  const circle = circleThroughThreePoints(vanishing, start, bend);
+  if (!circle) {
+    const { projected } = projectPointToLine(sample, { from: vanishing, to: start, family: "auxiliary" });
+    return projected;
+  }
+  return projectPointOntoCircle(sample, circle);
+}
+
 export function snapPerspectivePenPoint(
   session: PerspectivePenSnapSession | null,
   sample: GuidePoint,
+  constraint: CurvilinearHandleConstraint = "none",
 ): PerspectivePenSnapResult {
   const identity: PerspectivePenSnapResult = {
     session,
@@ -313,11 +333,23 @@ export function snapPerspectivePenPoint(
     return { session, point, snapped: true, family: "auxiliary" };
   }
   if (session.freehandPassthrough) return identity;
-  if (session.curvePoints) {
-    const [first, second] = session.curvePoints;
-    const circle = circleThroughThreePoints(first, second, session.start);
+  if (session.curvePoints || session.singleCurvePoint) {
+    const left = session.curvePoints?.[0] ?? session.singleCurvePoint!;
+    const right = session.curvePoints?.[1] ?? session.singleCurvePoint!;
+    if (!session.curvePoints) {
+      return { session, point: curveTowardPoint(left, session.start, sample), snapped: true, family: "auxiliary" };
+    }
+    if (constraint === "alt") {
+      const { projected } = projectPointToLine(sample, { from: left, to: right, family: "auxiliary" });
+      return { session, point: projected, snapped: true, family: "horizon" };
+    }
+    if (constraint === "ctrl" || constraint === "ctrl-shift") {
+      const toward = constraint === "ctrl" ? left : right;
+      return { session, point: curveTowardPoint(toward, session.start, sample), snapped: true, family: "auxiliary" };
+    }
+    const circle = circleThroughThreePoints(left, right, session.start);
     if (!circle) {
-      const { projected } = projectPointToLine(sample, { from: first, to: second, family: "auxiliary" });
+      const { projected } = projectPointToLine(sample, { from: left, to: right, family: "auxiliary" });
       return { session, point: projected, snapped: true, family: "horizon" };
     }
     return { session, point: projectPointOntoCircle(sample, circle), snapped: true, family: "auxiliary" };

@@ -164,7 +164,11 @@ export function StudioLineCorrectionControls({
             aria-describedby={latencyDescriptionId}
             className={cx("cursor-pointer accent-accent", touch ? "h-11 w-full max-w-52" : "w-24")}
           />
-          <span className="w-5 text-right tabular-nums">{stabilizer}</span>
+          <span className="min-w-5 text-right tabular-nums" data-testid="stabilizer-strength-readout">
+            {activeStabilizerPreset?.speedSamples
+              ? `느림 ${activeStabilizerPreset.speedSamples.slow} · 빠름 ${activeStabilizerPreset.speedSamples.fast}`
+              : stabilizer}
+          </span>
         </span>
       </label>
 

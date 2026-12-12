@@ -68,7 +68,7 @@ describe("StudioLineCorrectionControls", () => {
   it("느리면 세게 프리셋은 고정 주기와 식별 강도 4.5를 함께 고른다", () => {
     const onModeChange = vi.fn();
     const onStabilizerChange = vi.fn();
-    render(
+    const { rerender } = render(
       <StudioLineCorrectionControls
         {...baseProps({ onModeChange, onStabilizerChange })}
       />
@@ -80,7 +80,14 @@ describe("StudioLineCorrectionControls", () => {
 
     expect(onModeChange).toHaveBeenCalledWith("standard");
     expect(onStabilizerChange).toHaveBeenCalledWith(4.5);
+    rerender(
+      <StudioLineCorrectionControls
+        {...baseProps({ stabilizer: 4.5, onModeChange, onStabilizerChange })}
+      />
+    );
     expect(screen.getByRole("combobox", { name: "선 보정 프리셋" }).textContent).toContain("느리면 세게");
+    expect(screen.getByTestId("stabilizer-strength-readout").textContent).toContain("느림 8");
+    expect(screen.getByTestId("stabilizer-strength-readout").textContent).toContain("빠름 2");
   });
 
   it("marks the exact standard zero state as immediate without mutating it", () => {
