@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { ArrowRight, FileText } from "lucide-react";
+import { useState, type MouseEvent } from "react";
+import { ArrowRight, Check, FileText } from "lucide-react";
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { TypographicCover } from "@/shared/components/typographic-cover";
 import { STUDIO_START_GATEWAY_HREF } from "../studio-start-entry";
 import { useResolvedStudioProjectThumbnailUrl } from "../studio-shell/useStudioProjectThumbnailUrl";
+import { useStudioWorkspaceResume } from "./useStudioWorkspaceResume";
 import type { StudioProjectKind, StudioProjectLibraryEntry } from "../studio-project-library-reader";
 
 const KIND_LABELS: Record<StudioProjectKind, readonly [ko: string, en: string]> = {
@@ -37,6 +38,37 @@ function WorkCover({ project, kindLabel }: {
   </span>;
 }
 
+/** 표지는 작업 대상을 바꾸고, 아래 링크는 확인된 마지막 문서만 연다. */
+function RecentWorkLink({ project, locale }: {
+  readonly project: StudioProjectLibraryEntry;
+  readonly locale: "ko" | "en";
+}) {
+  const bt = useBilingual("StudioWorkspaceRecentWorks");
+  const { status, target, refresh } = useStudioWorkspaceResume(project, locale);
+  if (!target) return null;
+  const label = status === "storage-error"
+    ? bt("저장 공간 확인", "Check storage")
+    : status === "unavailable"
+      ? bt("원고 목록 확인", "Check manuscripts")
+      : target.documentId
+        ? bt("이어서 작업하기", "Continue")
+        : bt("작품 열기", "Open work");
+  const verify = (event: MouseEvent) => {
+    if (event.defaultPrevented) return;
+    const latest = refresh();
+    if (latest.target?.href !== target.href) event.preventDefault();
+  };
+  return <Link
+    className="workspace-volume-link"
+    href={target.href}
+    aria-label={`${project.title} · ${label}`}
+    onClickCapture={verify}
+    onAuxClickCapture={verify}
+  >
+    {label}<ArrowRight size={16} aria-hidden="true" />
+  </Link>;
+}
+
 export function StudioWorkspaceRecentWorks({ projects, selectedId, locale, onSelect, loading = false }: {
   readonly projects: readonly StudioProjectLibraryEntry[];
   readonly selectedId?: string;
@@ -46,7 +78,7 @@ export function StudioWorkspaceRecentWorks({ projects, selectedId, locale, onSel
 }) {
   const bt = useBilingual("StudioWorkspaceRecentWorks");
   return <section className="workspace-recent" aria-labelledby="workspace-recent-title" aria-busy={loading || undefined}>
-    <header><div><p className="workspace-eyebrow">YOUR STORIES</p><h2 id="workspace-recent-title">{bt("최근 작품", "Recent work")}</h2></div>
+    <header><div><h2 id="workspace-recent-title">{bt("최근 작품", "Recent work")}</h2></div>
       <Link href="/studio">{bt("작품 전체 보기", "View all works")}<ArrowRight size={16} aria-hidden="true" /></Link>
     </header>
     {loading
@@ -62,17 +94,22 @@ export function StudioWorkspaceRecentWorks({ projects, selectedId, locale, onSel
           : project.status === "trashed"
             ? bt("휴지통", "Trashed")
             : null;
-        return <button key={project.id} type="button" onClick={() => onSelect(project.id)} aria-pressed={selected}>
-          <WorkCover project={project} kindLabel={kindLabel} />
-          {statusLabel ? <span className="workspace-work-status">{statusLabel}</span> : null}
-          <span className="workspace-work-info">
-            <strong>{project.title}</strong>
-            <span className="workspace-work-meta">
-              <small>{kindLabel}{validDate ? <> · <time dateTime={timestamp}>{new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(date)}</time></> : null}</small>
-              <span className="workspace-work-continue">{selected ? bt("현재 선택한 작품", "Selected work") : <>{bt("이어서 작업하기", "Continue")}<ArrowRight size={14} aria-hidden="true" /></>}</span>
+        return <div key={project.id} className="workspace-volume" data-selected={selected}>
+          <button type="button" onClick={() => onSelect(project.id)} aria-pressed={selected}>
+            <WorkCover project={project} kindLabel={kindLabel} />
+            {statusLabel ? <span className="workspace-work-status">{statusLabel}</span> : null}
+            <span className="workspace-work-info">
+              <strong>{project.title}</strong>
+              <span className="workspace-work-meta">
+                <small>{kindLabel}{validDate ? <> · <time dateTime={timestamp}>{new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(date)}</time></> : null}</small>
+                <span className="workspace-work-continue">{selected
+                  ? <><Check size={14} aria-hidden="true" />{bt("현재 선택한 작품", "Selected work")}</>
+                  : bt("작품 선택", "Select work")}</span>
+              </span>
             </span>
-          </span>
-        </button>;
+          </button>
+          {project.status === "active" ? <RecentWorkLink project={project} locale={locale} /> : null}
+        </div>;
       })}</div>
       : <div className="workspace-recent-empty"><FileText size={24} aria-hidden="true" /><div><strong>{bt("아직 이 기기에 등록된 작품이 없어요.", "No works are registered on this device yet.")}</strong><p>{bt("새 작품을 만들거나 기존 파일을 가져오면, 여기서 언제든 다시 이어갈 수 있어요.", "Create or import a work to pick up where you left off, right here.")}</p></div><Link href={STUDIO_START_GATEWAY_HREF}>{bt("새 작품 만들기", "Create a new work")}<ArrowRight size={16} aria-hidden="true" /></Link><Link href="/studio/import">{bt("파일 가져오기", "Import files")}<ArrowRight size={16} aria-hidden="true" /></Link></div>}
   </section>;
