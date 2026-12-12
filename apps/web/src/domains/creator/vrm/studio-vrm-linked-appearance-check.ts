@@ -37,7 +37,8 @@ interface Projection {
   readonly head: Object3D | null;
   readonly hair: Object3D | null;
   readonly face: Object3D | null;
-  readonly hiddenHair: readonly Mesh[];
+  /** null이면 아직 원본 머리 검사가 끝나지 않았다. 빈 배열은 숨길 메시가 없는 경우다. */
+  readonly hiddenHair: readonly Mesh[] | null;
   readonly state: AvatarForgeState;
   readonly faceController: StudioVrmAvatarForgeFaceController;
   readonly rigRevision: number;
@@ -59,7 +60,11 @@ export function isStudioVrmLinkedForgeApplied(input: Projection): boolean {
   let ancestor: Object3D | null = head;
   while (ancestor && ancestor !== scene && ancestor.visible) ancestor = ancestor.parent;
   if (ancestor !== scene) return false;
-  if (state.hair.replaceOriginal && (!hiddenHair.length || hiddenHair.some((mesh) => mesh.visible))) return false;
+  if (state.hair.replaceOriginal) {
+    if (!hiddenHair || hiddenHair.some((mesh) => mesh.visible)) return false;
+    // 분리한 메시가 없을 때는 아래에서 실제 교체 모발의 렌더링까지 확인할 수 있어야 한다.
+    if (!hiddenHair.length && state.hair.style === "none") return false;
+  }
   if (state.hair.style !== "none") {
     if (!hair?.visible || !hair.parent?.visible || hair.parent.parent !== head) return false;
     if (!hair.children.some((part) => part.userData.toonstudioComponent === "hair" && hasVisibleGeometry(part))) return false;

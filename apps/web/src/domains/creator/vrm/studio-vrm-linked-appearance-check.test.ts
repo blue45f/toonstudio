@@ -110,8 +110,16 @@ describe("공유 스테이지의 캐릭터 외형 검증", () => {
     expect(isStudioVrmLinkedForgeApplied(input)).toBe(false);
     original.visible = false;
     expect(isStudioVrmLinkedForgeApplied(input)).toBe(false);
+    const noSeparateHair = { ...input, hiddenHair: [] };
+    expect(isStudioVrmLinkedForgeApplied(noSeparateHair)).toBe(false);
     hair.add(part);
     expect(isStudioVrmLinkedForgeApplied(input)).toBe(true);
+    expect(isStudioVrmLinkedForgeApplied(noSeparateHair)).toBe(true);
+    expect(isStudioVrmLinkedForgeApplied({ ...input, hiddenHair: null })).toBe(false);
+    expect(isStudioVrmLinkedForgeApplied({
+      ...noSeparateHair,
+      state: { ...neutral, hair: { ...neutral.hair, style: "none", replaceOriginal: true } },
+    })).toBe(false);
     original.visible = true;
     expect(isStudioVrmLinkedForgeApplied(input)).toBe(false);
     original.visible = false;

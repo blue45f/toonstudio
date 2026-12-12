@@ -457,7 +457,7 @@ export function StudioVrmAvatarForge({
   );
 
   const hideAuthoredHair = shouldHideAuthoredVrmHair(safeState.hair);
-  const hiddenHairRef = useRef<readonly THREE.Mesh[]>([]);
+  const hiddenHairRef = useRef<readonly THREE.Mesh[] | null>(null);
   useLayoutEffect(() => {
     if (!hideAuthoredHair) return;
     if (!projectionCheckRef) return acquireHiddenHair(detectReplaceableHairMeshes(vrm));
@@ -465,7 +465,7 @@ export function StudioVrmAvatarForge({
     hiddenHairRef.current = hidden;
     const release = acquireHiddenHair(hidden);
     return () => {
-      hiddenHairRef.current = [];
+      hiddenHairRef.current = null;
       release();
     };
   }, [hideAuthoredHair, rigRevision, vrm, projectionCheckRef]);
