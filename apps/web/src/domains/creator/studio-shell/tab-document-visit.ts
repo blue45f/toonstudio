@@ -36,10 +36,22 @@ export function tabDocumentVisits() {
   let memory: DocumentVisit | null = null;
   let ownerAtVisit: Owner | undefined;
   let revision = 0;
+  const listeners = new Set<() => void>();
+
+  function subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+  }
+
+  function notify(next: DocumentVisit | null) {
+    if (memory === next) return;
+    memory = next;
+    for (const listener of listeners) listener();
+  }
 
   function clear() {
-    memory = null;
     revision += 1;
+    notify(null);
     try { window.sessionStorage.removeItem(VISIT_KEY); } catch { /* 탭 저장소가 없어도 현재 화면은 동작한다. */ }
   }
 
@@ -54,7 +66,7 @@ export function tabDocumentVisits() {
     const next = routeVisit(pathname, owner);
     clear();
     if (!next) return;
-    memory = next;
+    notify(next);
     const persist = (key: string | null) => {
       if (!key || memory !== next) return;
       try {
@@ -81,9 +93,9 @@ export function tabDocumentVisits() {
         clear();
         return;
       }
-      memory = { owner, project, document };
       ownerAtVisit = owner;
+      notify({ owner, project, document });
     } catch { /* 잘못된 기록은 동작을 만들지 않는다. */ }
   }
-  return { record, restore, current: () => memory };
+  return { record, restore, subscribe, current: () => memory };
 }

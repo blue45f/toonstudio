@@ -26,6 +26,8 @@ async function measure(page, section, output, label, controls) {
       const linear = (v) => v / 255 <= .04045 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4;
       return .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
     };
+    // 고정 스크롤바 여백은 콘텐츠가 아니다. 실제로 가로 스크롤할 수 있는 거리만 측정한다.
+    const viewport = document.documentElement.clientWidth;
     const actions = [...root.querySelectorAll(selector)].filter((element) => element.checkVisibility()).map((element) => {
       const rect = element.getBoundingClientRect();
       const css = getComputedStyle(element);
@@ -36,11 +38,11 @@ async function measure(page, section, output, label, controls) {
       return {
         width: Math.round(rect.width),
         height: Math.round(rect.height),
-        edge: rect.left < -.5 || rect.right > innerWidth + .5,
+        edge: rect.left < -.5 || rect.right > viewport + .5,
         contrast,
       };
     });
-    return { width: innerWidth, height: innerHeight, overflow: document.documentElement.scrollWidth - innerWidth, actions };
+    return { width: innerWidth, height: innerHeight, viewport, overflow: Math.max(0, document.documentElement.scrollWidth - viewport), actions };
   }, controls);
   await section.screenshot({ path: `${output}/folio-${label}.png`, animations: "disabled" });
   await writeFile(`${output}/folio-${label}.json`, JSON.stringify(report, null, 2));
@@ -137,7 +139,24 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await expect.poll(() => page.evaluate(() => {
         return window.sessionStorage.getItem("toonstudio:tab-document:v1") !== null;
       }), { timeout: 30000 }).toBe(true);
-      const back = await open("/", '[data-now-card="document"] a');
+      await open("/", ".home-reel");
+      const checkVisit = await page.evaluate(() => {
+        const [project, document, scope] = JSON.parse(sessionStorage.getItem("toonstudio:tab-document:v1") ?? "[]");
+        const works = JSON.parse(localStorage.getItem("toonspectrum:studio-project-library:v1") ?? "{}");
+        const projectEntry = works.projects?.find((item) => item.id === project);
+        const pages = JSON.parse(localStorage.getItem("toonspectrum:studio-project-documents:v1:" + encodeURIComponent(project)) ?? "{}");
+        return {
+          guest: scope === "guest",
+          active: projectEntry?.status === "active",
+          latest: projectEntry?.lastOpenedDocumentId === document,
+          found: pages.documents?.some((item) => item.id === document && item.status === "active") ?? false,
+        };
+      });
+      // 합성 방문자의 상태만 기록한다. 문서 번호·계정·원고 원문은 진단에 포함하지 않는다.
+      console.log(`UI visit-${width} ${JSON.stringify(checkVisit)}`);
+      assert.deepEqual(checkVisit, { guest: true, active: true, latest: true, found: true });
+      const back = page.locator('[data-now-card="document"] a');
+      await expect(back).toBeVisible({ timeout: 25000 });
       expect(new URL(await back.getAttribute("href"), origin).pathname).toBe(path);
       await back.press("Enter");
       await expect.poll(() => new URL(page.url()).pathname, { timeout: 30000 }).toBe(path);

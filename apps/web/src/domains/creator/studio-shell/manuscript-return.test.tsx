@@ -39,16 +39,27 @@ describe("작업하던 원고로 돌아가기", () => {
       { initialProps: { owner: null, ready: true } as { owner: string | null; ready: boolean } },
     );
     expect(result.current).toBeNull();
-    noteDocumentRoute(pathname, null);
-    noteDocumentRoute("/learn", null);
-    rerender({ owner: null, ready: true });
+    act(() => {
+      noteDocumentRoute(pathname, null);
+      noteDocumentRoute("/learn", null);
+    });
     await waitFor(() => expect(result.current?.split("?")[0]).toBe(pathname));
     rerender({ owner: null, ready: false });
     expect(result.current).toBeNull();
     rerender({ owner: "other", ready: true });
     expect(result.current).toBeNull();
-    noteDocumentRoute(pathname, "other");
+    act(() => { noteDocumentRoute(pathname, "other"); });
     rerender({ owner: "other", ready: true });
+    expect(result.current).toBeNull();
+  });
+
+  it("공개 홈을 새로 열어도 다른 입력 없이 복구된 문서가 표시된다", async () => {
+    const { pathname } = example();
+    tabDocumentVisits().record(pathname, null);
+    const { result } = renderHook(() => useTabManuscript(null, true));
+    expect(result.current).toBeNull();
+    await waitFor(() => expect(result.current?.split("?")[0]).toBe(pathname));
+    act(() => { noteDocumentRoute("/studio/p/%/d/%", null); });
     expect(result.current).toBeNull();
   });
 
