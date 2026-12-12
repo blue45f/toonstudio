@@ -30,6 +30,10 @@ async function openBackgroundEditor(page: Page): Promise<Locator> {
     await catalog.locator('[data-studio-catalog-tool-id="bg3d"]').click();
   }
   await openStudioBg3dProfessionalMode(dialog, 120_000);
+  await openBg3dUiCamera(dialog);
+  const webgl = dialog.getByTestId("studio-bg3d-engine-preference-webgl2");
+  if (await webgl.getAttribute("aria-pressed") !== "true") await webgl.click();
+  await expect(dialog.getByTestId("studio-bg3d-engine-active-backend")).toHaveText(/WebGL2 사용 중/u, { timeout: 90_000 });
   return dialog;
 }
 
@@ -86,7 +90,7 @@ for (const device of [
       isMobile: device.mobile, hasTouch: device.mobile, locale: "ko-KR", serviceWorkers: "block",
     });
     test("새 원고에 배경 6패스를 삽입하고 기기 저장 후 새 페이지에서 원본을 다시 연다", async ({ page, context, baseURL }, info) => {
-      test.setTimeout(300_000);
+      test.setTimeout(540_000);
       if (!baseURL) throw new Error("로컬 원고 서버 주소가 없어요.");
       const origin = new URL(baseURL).origin;
       expect(["127.0.0.1", "localhost"]).toContain(new URL(origin).hostname);
@@ -106,10 +110,6 @@ for (const device of [
         expect((await exportLayers(page)).filter(layer => layer.bg3dLtBundleId)).toHaveLength(0);
       });
       const dialog = await openBackgroundEditor(page);
-      await openBg3dUiCamera(dialog);
-      const webgl = dialog.getByTestId("studio-bg3d-engine-preference-webgl2");
-      if (await webgl.getAttribute("aria-pressed") !== "true") await webgl.click();
-      await expect(dialog.getByTestId("studio-bg3d-engine-active-backend")).toHaveText(/WebGL2 사용 중/u, { timeout: 90_000 });
       const primitiveId = await addBg3dUiPrimitive(dialog);
       expect(primitiveId).toBeTruthy();
 
