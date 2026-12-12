@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#100d0b" />
-    <meta name="theme-color" content="#f7f5ef" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c1016" />
+    <meta name="theme-color" content="#fbf9f5" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; object-src 'none'; navigate-to https://www.toonstudio.cloud" />
     <title>연결을 확인해 주세요 · 툰스튜디오</title>
     <link rel="stylesheet" href="mobile.css" />
@@ -14,22 +14,35 @@
   </head>
   <body>
     <main aria-labelledby="title">
-      <div class="top-badge-row">
-        <span class="safety-pill">로컬 원고 보호 중 · 데이터 삭제 없음</span>
+      <div class="byline">
+        <img class="logo" src="icon-192.png" width="44" height="44" alt="" />
+        <span lang="en">ToonStudio</span>
       </div>
-      <img class="logo" src="icon-192.png" width="80" height="80" alt="" />
-      <p class="eyebrow">Connection Paused</p>
-      <h1 id="title">툰스튜디오에 연결할 수 없어요</h1>
-      <p>네트워크 연결을 확인한 뒤 다시 시도해 주세요. 기기에 저장된 원고와 임시본은 안전하게 유지됩니다.</p>
+      <h1 id="title">스튜디오에 연결할 수 없어요</h1>
+      <p>네트워크 상태를 확인한 뒤 다시 연결해 주세요.</p>
       <div class="skeleton-stage" aria-hidden="true" data-mobile-skeleton="offline">
-        <div class="skeleton-bar"></div>
-        <div class="skeleton-bar short"></div>
+        <svg viewBox="0 0 324 94" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" focusable="false">
+          <path class="frame" d="M2 2H105L84 92H2ZM115 2H222L201 92H94ZM232 2H322V92H211Z" />
+          <g class="sea">
+            <path d="M4 60H59L53 65H4M6 75H26M35 75H48M66 84H76M7 84H21" />
+            <path d="M104 80L125 73L149 78L164 72L193 79M222 80H244M275 80H319M234 86H261" />
+          </g>
+          <circle class="sun" cx="32" cy="35" r="14" />
+          <path d="M45 51L67 20L94 27L74 57ZM66 25L86 30L80 38L60 33ZM58 39L72 43M55 44L66 47"/>
+          <path class="flight" pathLength="1" d="M54 73Q99 79 126 46T183 27Q203 40 220 30T254 32" />
+          <g class="gull">
+            <path d="M121 28Q148 20 159 41Q175 4 213 14Q185 22 171 51L185 55L163 60Q158 57 155 51Q146 34 121 28Z" />
+            <path d="M239 29Q251 24 262 38Q273 24 286 26" />
+          </g>
+          <path d="M254 51L267 42L301 51L313 70L273 63L244 70Z M267 42L273 63M251 65L254 76L274 70L308 76L307 69" />
+        </svg>
       </div>
       <div id="actions" class="actions" hidden>
         <button id="retry" class="primary" type="button" aria-describedby="status">다시 연결</button>
         <a id="open-studio" class="button secondary">스튜디오 열기</a>
       </div>
       <p id="status" class="status" role="status">연결 상태를 확인하는 중…</p>
+      <p class="note">다시 연결해도 이 기기에 저장한 원고와 임시본은 지워지지 않아요.</p>
       <noscript><p>다시 연결하려면 앱을 다시 실행해 주세요.</p></noscript>
     </main>
   </body>
