@@ -137,8 +137,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             && Math.abs(node.transform.position[2] + 0.25) < 0.001)).toBe(true);
         }
         const dialogue = { shots: [
-          { name: "1. 두 사람", camera: { fovDegrees: 40 } },
-          { camera: { fovDegrees: 30 } }, { camera: { fovDegrees: 30 } },
+          { name: "1. 두 사람", camera: { fovDegrees: 40 }, dialogue: { subject: "both", actorKeys: [linked.key, guest.key] } },
+          { camera: { fovDegrees: 30 }, dialogue: { subject: "first" } },
+          { camera: { fovDegrees: 30 }, dialogue: { subject: "second" } },
         ] };
         expect(saved.snapshot.background).toMatchObject({ ...dialogue, output: { exportAspectRatio: 9 / 16 } });
         const scene = saved.sheet.elements.find(layer => layer.id === saved.snapshot.backgroundId);
@@ -157,6 +158,13 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             const frame = await waitForStageAssistant(fresh.getByTestId("studio-bg3d-dialog"), activate);
             const restoredPicker = frame.getByRole("combobox", { name: "첫 번째 대화 인물" });
             await names(restoredPicker);
+            const ratioAfterImport = frame.getByRole("combobox", { name: "삽입 비율" });
+            await ratioAfterImport.selectOption("16-9");
+            await activate(frame.getByRole("button", { name: /^2\. .* 구도 불러오기$/u }));
+            await expect(restoredPicker).toHaveValue(linked.key);
+            await expect(frame.getByRole("combobox", { name: "두 번째 대화 인물" })).toHaveValue(guest.key);
+            await activate(frame.getByRole("button", { name: "이 비율에 다시 맞추기" }));
+            await expect(ratioAfterImport).toHaveValue("16-9");
             await fresh.screenshot({ path: info.outputPath("restored.png") });
           });
         }

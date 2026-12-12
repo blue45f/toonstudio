@@ -6,15 +6,19 @@ import { useId, useState } from "react";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS as MAX_SHOTS, type StudioBg3dShot } from "./studio-bg3d-scene-document";
+import type { StageActorFraming } from "./StudioStageDialogueShots";
+import { resolveStageCast, type StageDialogueHost } from "./studio-stage-dialogue-pair";
+import type { StageDialoguePair } from "./useStageDialoguePair";
 import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 type Props = {
-  readonly h: Pick<StudioBg3dSceneAssistantHost, "savedShots" | "captureCurrentFraming" | "updateCameraLens"
+  readonly h: StageDialogueHost & Pick<StudioBg3dSceneAssistantHost, "savedShots" | "captureCurrentFraming" | "updateCameraLens"
     | "immersiveSceneActive" | "framingPreviews" | "shotThumbnails">;
   readonly busy: boolean;
-  readonly onApplied: () => void;
+  readonly dialoguePair?: StageDialoguePair;
+  readonly onApplied: (framing?: StageActorFraming) => void;
 };
 
 /** 왼쪽은 위에서 본 촬영 방향, 오른쪽은 피사체에 대한 카메라의 높이다. */
@@ -37,7 +41,7 @@ function CameraDiagram({ camera }: { readonly camera: StudioBg3dShot["camera"] }
 }
 
 /** 정밀 편집의 컷 목록에 카메라만 저장한다. 구도를 다시 쓸 때는 진행 중인 작화와 조명을 유지한다. */
-export function StudioStageSavedFraming({ h, busy, onApplied }: Props) {
+export function StudioStageSavedFraming({ h, dialoguePair, busy, onApplied }: Props) {
   const bt = useBilingual("StudioStageSavedFraming");
   const title = useId();
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +56,8 @@ export function StudioStageSavedFraming({ h, busy, onApplied }: Props) {
   };
   const recall = (id: string) => {
     if (locked || h.immersiveSceneActive || !h.updateCameraLens) return;
-    const camera = h.savedShots?.find(shot => shot.id === id)?.camera;
+    const shot = h.savedShots?.find(item => item.id === id);
+    const camera = shot?.camera;
     if (!camera || !Object.keys(camera).length) {
       setError(bt("이 컷에 저장된 구도가 없어요.", "No camera is saved for this shot."));
       return;
@@ -62,6 +67,21 @@ export function StudioStageSavedFraming({ h, busy, onApplied }: Props) {
       return;
     }
     setError(null);
+    if (shot?.dialogue && dialoguePair) {
+      const { actorKeys, subject } = shot.dialogue;
+      const { pair } = resolveStageCast(h, actorKeys);
+      if (pair.length === 2 && pair.every(actor => actorKeys.includes(actor.key))) {
+        const speakerKey = actorKeys[subject === "first" ? 0 : 1];
+        dialoguePair.choose(actorKeys);
+        onApplied({
+          choice: subject === "both" ? "dialogue" : speakerKey === pair[0].key ? "speakerA" : "speakerB",
+          actorKeys: pair.map(actor => actor.key),
+          aspectRatio: shot.output?.exportAspectRatio ?? null,
+        });
+        return;
+      }
+      setError(bt("저장한 두 인물을 찾을 수 없어 카메라만 불러왔어요.", "The original pair is unavailable. Only the camera was restored."));
+    }
     onApplied();
   };
 

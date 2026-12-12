@@ -709,6 +709,11 @@ export interface StudioBg3dShotNodeVisibilityOverride {
 export interface StudioBg3dShot {
   readonly id: string;
   readonly name: string;
+  /** 구도를 다시 맞출 때 두 사람과 화자를 구별한다. 모델이나 자세는 복제하지 않는다. */
+  readonly dialogue?: {
+    readonly actorKeys: readonly [string, string];
+    readonly subject: "both" | "first" | "second";
+  };
   readonly camera?: StudioBg3dShotCameraOverride;
   readonly nodeVisibility?: readonly StudioBg3dShotNodeVisibilityOverride[];
   readonly render?: StudioBg3dShotRenderOverride;

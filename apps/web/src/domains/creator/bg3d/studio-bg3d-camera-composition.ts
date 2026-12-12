@@ -85,7 +85,7 @@ function dialogueFrame(a: Measurement, b: Measurement, camera: Vec3) {
       Math.max(a.bounds.max[2], b.bounds.max[2]),
     ],
   };
-  return { bounds, position, axis: [dx / distance, 0, dz / distance] as Vec3, distance };
+  return { bounds, position, firstOnLeft: side > 0, axis: [dx / distance, 0, dz / distance] as Vec3, distance };
 }
 
 export type StageDialogueShot = "speakerA" | "dialogue" | "speakerB";
@@ -163,7 +163,7 @@ function dialogueComposer(
   if (!a || !b) return null;
   const frame = dialogueFrame(a, b, framing?.view.position ?? h.sceneBaseDocument?.camera?.position ?? camera.position);
   if (!frame) return null;
-  return (composition: StageDialogueShot | "handsA" | "handsB") => {
+  const compose = (composition: StageDialogueShot | "handsA" | "handsB") => {
     const firstSpeaks = composition === "speakerA" || composition === "handsA";
     if (composition === "dialogue") {
       return shot(fit({ ...camera, position: frame.position, target: [0, 0, 0], fovDegrees: 40 }, frame.bounds, 1.12));
@@ -176,15 +176,25 @@ function dialogueComposer(
     return shot(fit({ ...camera, position: speaker.position, target: [0, 0, 0], fovDegrees: 30 },
       bounds ?? subject.bounds, bounds ? 1.06 : 1.12), !bounds);
   };
+  return { compose, firstOnLeft: frame.firstOnLeft };
 }
 
 /** 같은 시점에서 두 사람을 한 번씩만 측정한다. 실제 카메라와 선택은 건드리지 않는다. */
 export function resolveStageDialogueSequence(h: Host, subjects: Subjects) {
   const setup = readComposition(h);
-  const compose = setup && dialogueComposer(h, subjects, setup, "sequence");
-  if (!compose) return null;
-  const both = compose("dialogue"), first = compose("speakerA"), second = compose("speakerB");
-  return both && first && second ? [both.camera, first.camera, second.camera] as const : null;
+  const [first, second] = subjects.slots;
+  const result = setup && dialogueComposer(h, subjects, setup, "sequence");
+  if (!result || !first || !second) return null;
+  const { compose, firstOnLeft } = result;
+  const both = compose("dialogue"), a = compose("speakerA"), b = compose("speakerB");
+  if (!both || !a || !b) return null;
+  // 실제 화면 좌우는 측정한 대화축에서, 컷 순서는 사용자가 고른 순서에서 가져온다.
+  const aFirst = subjects.pair[0].key === first.key;
+  return {
+    cameras: [both.camera, aFirst ? a.camera : b.camera, aFirst ? b.camera : a.camera],
+    actorKeys: [first.key, second.key],
+    firstOnLeft: aFirst === firstOnLeft,
+  } as const;
 }
 
 /** 한 번 측정한 자세로 화면과 이력에 적용할 카메라와 손 위치 확인 결과를 함께 구한다. */
@@ -207,7 +217,7 @@ export function resolveStageCameraShot(h: Host, subjects: Subjects, composition:
   }
 
   if (typeof composition === "string") {
-    return dialogueComposer(h, subjects, setup, composition)?.(composition) ?? null;
+    return dialogueComposer(h, subjects, setup, composition)?.compose(composition) ?? null;
   }
 
   const subject = subjects.selected && measureSubject(h, subjects.selected);

@@ -472,6 +472,18 @@ function normalizeShotNodeVisibility(
   return overrides;
 }
 
+function normalizeDialogue(value: unknown): StudioBg3dShot["dialogue"] {
+  if (!isRecord(value) || !Array.isArray(value.actorKeys) || value.actorKeys.length !== 2) return;
+  const [first, second] = value.actorKeys;
+  const valid = (key: unknown): key is string => typeof key === "string"
+    && key.length > 0 && key.length <= 1024 && key.trim() === key;
+  const subject = value.subject;
+  if (valid(first) && valid(second) && first !== second
+    && (subject === "both" || subject === "first" || subject === "second")) {
+    return { actorKeys: [first, second], subject };
+  }
+}
+
 function normalizeShot(
   value: unknown,
   nodeIds: ReadonlySet<string>,
@@ -480,9 +492,11 @@ function normalizeShot(
   const id = normalizedId(value.id);
   const name = normalizedText(value.name, STUDIO_BG3D_SHOT_NAME_MAX_LENGTH, true);
   if (!id || id.length > STUDIO_BG3D_SHOT_ID_MAX_LENGTH || !name) return null;
+  const dialogue = normalizeDialogue(value.dialogue);
   return {
     id,
     name,
+    ...(dialogue ? { dialogue } : {}),
     ...(hasOwn(value, "camera")
       ? { camera: normalizeShotCameraOverride(value.camera) }
       : {}),

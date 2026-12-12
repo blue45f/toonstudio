@@ -125,13 +125,17 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
     }
     if (choice === "sequence") {
       if (!h.saveDialogueSequence || !b || !roomForSequence) return;
-      const cameras = resolveStageDialogueSequence(h, subjects);
-      if (!cameras) {
+      const sequence = resolveStageDialogueSequence(h, subjects);
+      if (!sequence) {
         setNotice(bt("두 인물이 보이는지 확인하고 조금 떨어뜨려 놓아 주세요.", "Make sure both actors are visible and spaced apart."));
         return;
       }
-      const labels = [bt("두 사람", "Both"), reversed ? rightLabel : leftLabel, reversed ? leftLabel : rightLabel] as const;
-      if (!h.saveDialogueSequence({ cameras, labels })) {
+      const { cameras, actorKeys, firstOnLeft } = sequence;
+      const first = firstOnLeft ? bt("왼쪽 인물", "Left actor") : bt("오른쪽 인물", "Right actor");
+      const second = firstOnLeft ? bt("오른쪽 인물", "Right actor") : bt("왼쪽 인물", "Left actor");
+      const labels = [bt("두 사람", "Both"), sameName ? first : subjects.slots[0]?.label || first,
+        sameName ? second : subjects.slots[1]?.label || second] as const;
+      if (!h.saveDialogueSequence({ cameras, labels, actorKeys })) {
         setNotice(bt("세 컷을 저장하지 못했어요. 장면 상태와 남은 용량을 확인해 주세요.", "Couldn’t save the three shots. Check the scene and available space."));
         return;
       }

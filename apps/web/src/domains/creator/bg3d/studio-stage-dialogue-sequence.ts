@@ -9,6 +9,7 @@ import {
 
 export interface StageDialogueSequence {
   readonly cameras: readonly [StudioBg3dCameraSettings, StudioBg3dCameraSettings, StudioBg3dCameraSettings];
+  readonly actorKeys: readonly [string, string];
   readonly labels: readonly [string, string, string];
 }
 
@@ -18,6 +19,7 @@ export function appendStageDialogueSequence(document: StudioBg3dSceneDocument, s
   if (shots.length + 3 > STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS
     || sequence.cameras.length !== 3 || sequence.labels.length !== 3) return null;
   const now = Date.now();
+  const subjects = ["both", "first", "second"] as const;
   for (const [index, camera] of sequence.cameras.entries()) {
     const label = Array.from(sequence.labels[index].trim()).slice(0, 32).join("");
     if (!label || !camera) return null;
@@ -25,9 +27,13 @@ export function appendStageDialogueSequence(document: StudioBg3dSceneDocument, s
       id: createStudioBg3dShotId(shots, now),
       name: `${shots.length + 1}. ${label}`,
       camera: { ...camera, twoPointLocked: camera.twoPointLocked ?? false },
+      dialogue: { actorKeys: sequence.actorKeys, subject: subjects[index] },
+      output: { exportAspectRatio: document.output.exportAspectRatio ?? null },
     });
   }
   // 원고 전체의 바이트 한도와 카메라 유효성을 모두 만족해야 세 컷을 함께 기록한다.
   const json = serializeStudioBg3dSceneDocument({ ...document, shots });
-  return json ? parseStudioBg3dSceneDocument(json) : null;
+  const result = json ? parseStudioBg3dSceneDocument(json) : null;
+  if (result?.shots?.length !== shots.length || result.shots.slice(-3).some(shot => !shot.camera || !shot.dialogue)) return null;
+  return result;
 }
