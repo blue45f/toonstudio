@@ -158,12 +158,16 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       }
       await measure(page, guide, output, `guide-${width}`, ".integration-guide-picker button");
     });
+    let projectPath = "";
+    let manuscriptPath = "";
     await check(`처음 그린 원고를 새로고침 후 같은 탭에서 다시 열기 ${width}`, async () => {
       const hero = await open("/", ".home-reel");
       const draw = hero.locator(".home-reel__start");
       await draw.click();
       await expect(page).toHaveURL(/\/studio\/p\/[^/]+\/d\/[^/?]+/u, { timeout: 45000 });
       const path = new URL(page.url()).pathname;
+      manuscriptPath = path;
+      projectPath = path.split("/d/")[0];
       await expect.poll(() => page.evaluate(() => {
         return window.sessionStorage.getItem("toonstudio:tab-document:v1") !== null;
       }), { timeout: 30000 }).toBe(true);
@@ -188,6 +192,52 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       expect(new URL(await back.getAttribute("href"), origin).pathname).toBe(path);
       await back.press("Enter");
       await expect.poll(() => new URL(page.url()).pathname, { timeout: 30000 }).toBe(path);
+    });
+    await check(`검토 예시에서 말풍선 위치 변경과 원고 복귀 ${width}`, async () => {
+      assert.ok(projectPath, "새 원고의 프로젝트가 필요함");
+      const example = await open(projectPath + "/review", "[data-studio-project-task=review] .studio-review-example");
+      await example.locator("summary").press("Enter");
+      const actions = example.locator(".studio-review-example-controls button");
+      const stage = example.locator("[data-demo-step]");
+      const balloon = stage.locator(".studio-review-speech");
+      await expect(actions).toHaveCount(3);
+      await expect(stage).toHaveAttribute("data-demo-step", "0");
+      const center = await balloon.evaluate((el) => el.getBoundingClientRect().x);
+      await actions.nth(1).press("Enter");
+      await expect(stage).toHaveAttribute("data-demo-step", "1");
+      await expect(stage.locator("i")).toBeVisible();
+      await actions.nth(2).press("Enter");
+      await expect(actions.nth(2)).toHaveAttribute("aria-pressed", "true");
+      await expect(stage.locator("i")).toHaveCount(0);
+      await expect.poll(() => balloon.evaluate((el) => el.getBoundingClientRect().x)).toBeLessThan(center);
+      await measure(page, example, output, `review-${width}`, ".studio-review-example-controls button");
+      const resume = page.locator("[data-studio-project-header-continue=true]").first();
+      await expect(resume).toBeVisible();
+      assert.equal(new URL(await resume.getAttribute("href"), origin).pathname, manuscriptPath);
+    });
+    await check(`같은 작품의 검토에서 내보내기로 이동해 세 단계와 규격 확인 ${width}`, async () => {
+      assert.ok(projectPath, "새 원고의 프로젝트가 필요함");
+      const next = page.locator("[data-studio-project-primary-section=export]");
+      await expect(next).toBeVisible();
+      assert.equal(new URL(await next.getAttribute("href"), origin).pathname, projectPath + "/export");
+      await next.press("Enter");
+      const panel = page.getByTestId("studio-export-panel");
+      await expect(panel).toBeVisible({ timeout: 30000 });
+      await expect(next).toHaveAttribute("aria-current", "page");
+      const route = panel.locator(".studio-export-route");
+      const steps = route.locator("button");
+      await expect(steps).toHaveCount(3);
+      await expect(route.locator("[aria-current=step]")).toHaveCount(1);
+      await measure(page, route, output, `export-${width}`, "button");
+      for (const step of await steps.all()) {
+        await step.press("Enter");
+        await expect.poll(() => step.evaluate((el) => el.getAttribute("aria-controls") === document.activeElement?.id)).toBe(true);
+      }
+      const map = panel.locator(".studio-export-page-map");
+      await expect(map).toBeVisible();
+      await expect(map.locator("figcaption b")).toHaveText(/\d+ × \d+ px/u);
+      await expect(map.locator("button[aria-pressed=true]")).toHaveCount(1);
+      await map.screenshot({ path: `${output}/folio-page-map-${width}.png`, animations: "disabled" });
     });
     await check(`정적 자원과 화면 예외 ${width}`, async () => assert.deepEqual(errors, []));
   } finally {
