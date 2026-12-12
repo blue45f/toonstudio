@@ -126,6 +126,41 @@ describe("scenario-runtime-yield-telemetry (Lens 02 · 03 · 04 통합 검증)",
     } finally { stop(); stopOther(); }
   });
 
+  it("초기화 스냅샷 이후 다른 탭이 기록하면 충돌을 알리고 추가 저장을 이어간다", async () => {
+    const actorId = "author-a";
+    const projectId = "proj-alpha";
+    const base = { actorId, projectId, kind: "llm-beat" as const, sceneNumber: 1, adopted: true };
+    const original = await recordScenarioRuntimeYieldEvent({ ...base, targetId: "original" });
+    const changed = vi.fn();
+    const stop = subscribeScenarioRuntimeYield(actorId, projectId, changed);
+    try {
+      deviceCompareAndSet.mockImplementationOnce(async (namespace, key, expected, next) => {
+        expect(expected).toBe(JSON.stringify([original]));
+        expect(next).toBe("[]");
+        await recordScenarioRuntimeYieldEvent({ ...base, targetId: "other-tab" });
+        const saved = await scenarioTestDatabase().kvCompareAndSet(namespace, key, expected, next);
+        expect(saved).toBe(false);
+        return saved;
+      });
+
+      await expect.soft(clearScenarioRuntimeYieldEvents(actorId, projectId)).rejects.toThrow(/다른 탭에서 기록이 바뀌어/u);
+      expect(await loadScenarioRuntimeYieldEvents(actorId, projectId)).toEqual([
+        original,
+        expect.objectContaining({ targetId: "other-tab" }),
+      ]);
+      expect(changed).toHaveBeenCalledTimes(1);
+
+      const later = await recordScenarioRuntimeYieldEvent({ ...base, targetId: "later" });
+      expect(await loadScenarioRuntimeYieldEvents(actorId, projectId)).toEqual([
+        original,
+        expect.objectContaining({ targetId: "other-tab" }),
+        later,
+      ]);
+    } finally {
+      stop();
+    }
+  });
+
   it("손상 기록을 조용히 제거하거나 새 기록으로 덮어쓰지 않고 원문을 보존한다", async () => {
     const raw = JSON.stringify([{ kind: "unknown", originalText: "손상 원문" }]);
     const key = scenarioDeviceKey("author-a", "proj-alpha");

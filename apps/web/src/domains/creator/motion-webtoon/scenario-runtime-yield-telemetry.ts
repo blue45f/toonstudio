@@ -280,15 +280,12 @@ export async function clearScenarioRuntimeYieldEvents(
   current?: ScenarioDeviceGuard,
 ): Promise<void> {
   const guard = captureScenarioDeviceGuard(current);
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const record = await yieldRecord(actorId, projectId, guard);
-    // 빈 정본 행은 사용자가 지웠다는 표시다. 이전 저장소를 다시 가져오지 않는다.
-    if (await commitScenarioDeviceRecord(record, "[]")) {
-      notifyYieldListeners(actorId, projectId);
-      return;
-    }
+  const record = await yieldRecord(actorId, projectId, guard);
+  // 빈 정본 행은 이전 기록의 재이관을 막는다. 새 스냅샷으로 재시도하면 새 기록까지 지워진다.
+  if (!(await commitScenarioDeviceRecord(record, "[]"))) {
+    throw new Error("다른 탭에서 기록이 바뀌어 지우지 못했어요. 기존 기록은 보존했어요.");
   }
-  throw new Error("다른 탭에서 기록이 바뀌어 지우지 못했어요. 기존 기록은 보존했어요.");
+  notifyYieldListeners(actorId, projectId);
 }
 
 export function subscribeScenarioRuntimeYield(
