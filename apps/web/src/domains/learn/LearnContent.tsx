@@ -8,6 +8,7 @@ import { glossaryInitial, GLOSSARY_INITIALS } from "./learning-glossary-index";
 import { DIRECTION_MODES } from "./direction/direction-lab-registry";
 import { LAB_CONFIGS } from "./learning-lab-state";
 import { CourseProgressRing, ThreeCutStoryboardDiagram } from "./LearnVisualDiagrams";
+import { GlossaryFramingStudy } from "./GlossaryFramingStudy";
 import { LessonSession } from "./LessonSession";
 import { useLearningProgress, type LearningStore } from "./use-learning-progress";
 import { learnStatusText } from "./learn-status-i18n";
@@ -247,6 +248,7 @@ function Glossary({ store }: { store: LearningStore }) {
                 <h2><Link to={termUrl(term.id)}>{term.name}</Link></h2>
                 <p className="learn-english">{term.english}{term.aliases.length ? ` · ${term.aliases.join(" / ")}` : ""}</p>
                 <p>{term.definition}</p>
+                {visible.length === 1 ? <GlossaryFramingStudy term={term.id} /> : null}
                 <details open={selected === term.id}>
                   <summary>예시와 주의점 읽기</summary>
                   <h3>이렇게 사용해요</h3><p>{term.example}</p>

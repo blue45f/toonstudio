@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { GlossaryFramingStudy } from "./GlossaryFramingStudy";
 import { LearnPage } from "./LearnPage";
 import { LESSONS } from "./learning-content";
 import { resolveLessonNavigation } from "./learning-lesson-navigation";
@@ -37,6 +38,36 @@ const currentUrl = () => screen.getByLabelText("현재 학습 주소").textConte
 const pathLesson = (id: string) => `/learn/lessons/${id}?from=first-three-panels`;
 
 describe("용어 검색 조건", () => {
+  it.each([
+    ["headroom", "머리 위 여백"],
+    ["dir-foot-room", "발밑 여백"],
+    ["lead-room", "진행 방향의 여백"],
+    ["dir-looking-room", "진행 방향의 여백"],
+    ["dir-nose-room", "진행 방향의 여백"],
+    ["negative-space", "두 인물 사이"],
+    ["rule-of-thirds", "삼분할선과 인물"],
+    ["dir-golden-ratio-intersections", "황금 분할점과 인물"],
+    ["dir-framing", "화면에 담는 범위"],
+    ["dir-loose-framing", "화면에 담는 범위"],
+  ])("%s 그림은 같은 조절값에서 같은 구도를 보여 준다", (term, label) => {
+    const { container } = render(<GlossaryFramingStudy term={term} />);
+    const slider = screen.getByRole("slider", { name: label });
+    const subject = () => container.querySelector("svg g")?.getAttribute("transform")
+      ?? container.querySelector("svg g g")?.getAttribute("transform");
+    const first = subject();
+    expect(first).toBeTruthy();
+    fireEvent.change(slider, { target: { value: "100" } });
+    expect(subject()).not.toBe(first);
+    expect(screen.getByRole("img").getAttribute("data-frame-value")).toBe("100");
+    fireEvent.change(slider, { target: { value: "50" } });
+    expect(subject()).toBe(first);
+  });
+
+  it("다른 용어에 구도 예시를 붙이지 않는다", () => {
+    const { container } = render(<GlossaryFramingStudy term="constructor" />);
+    expect(container.childElementCount).toBe(0);
+  });
+
   it("검색과 분류를 잇달아 바꿔도 첫 글자와 뒤로 가기에 검색어가 남는다", async () => {
     renderLearning("/learn/glossary?term=headroom");
     const query = screen.getByRole("searchbox", { name: "용어 검색" });
@@ -57,6 +88,7 @@ describe("용어 검색 조건", () => {
     expect(category.value).toBe("구도");
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(screen.getByRole("heading", { name: "헤드룸" })).toBeTruthy();
+    expect(screen.getByRole("slider", { name: "머리 위 여백" })).toBeTruthy();
     fireEvent.click(screen.getByText("학습 뒤로"));
     await waitFor(() => expect(params().has("initial")).toBe(false));
     expect(query.value).toBe("HEADROOM");
