@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
@@ -437,5 +438,79 @@ export async function assertFolioAccount({ browser, origin, output, check, width
     });
   } finally {
     await context.close();
+  }
+}
+
+/** 앱에 넣는 HTML·그림과 연결 스크립트를 그대로 사용한다. 기기 권한은 사용하지 않고 서버 응답은 격리한다. */
+export async function assertMobileShell({ browser, output, check }) {
+  const root = new URL("../../apps/mobile/shell/", import.meta.url);
+  const files = ["index.html", "offline.html", "server.js", "launch.js", "offline.js", "mobile.css", "icon-192.png"];
+  const host = "https://localhost";
+  const scenarios = [
+    { width: 320, height: 568, colorScheme: "light", scale: 1 },
+    { width: 375, height: 812, colorScheme: "dark", scale: 1 },
+    { width: 812, height: 375, colorScheme: "light", scale: 1 },
+    { width: 375, height: 812, colorScheme: "dark", scale: 2 },
+  ];
+  for (const { width, height, colorScheme, scale } of scenarios) {
+    const label = `offline-${width}-${scale}`;
+    await check(`앱의 오프라인 안내와 재연결 ${width} · 글자 ${scale}배`, async () => {
+      const context = await browser.newContext({
+        viewport: { width, height }, colorScheme, locale: "ko-KR", reducedMotion: "reduce", serviceWorkers: "block",
+      });
+      try {
+        const errors = [];
+        const page = await context.newPage();
+        page.on("pageerror", (error) => errors.push(error.name));
+        // 기기 설정이 없을 때는 안내에 머문다. 재연결 주소도 로컬 응답으로만 확인한다.
+        await page.addInitScript(() => {
+          if (location.pathname === "/offline.html") window.toonStudioMobileServerUrl = "https://localhost/";
+        });
+        await page.route("**/*", async (route) => {
+          const url = new URL(route.request().url());
+          const file = files.find((item) => url.pathname === "/" + item);
+          if (url.origin === host && file) {
+            return route.fulfill({ path: fileURLToPath(new URL(file, root)) });
+          }
+          if (url.origin === host && (url.pathname === "/" || url.pathname === "/favicon.ico")) {
+            return route.fulfill({ status: 204 });
+          }
+          errors.push("허용하지 않은 요청");
+          return route.abort();
+        });
+        await page.goto(host + "/index.html");
+        await expect(page.getByRole("status")).toContainText("연결 설정");
+        await expect(page.locator("#retry")).toBeHidden();
+        await expect(page.locator(".skeleton-stage")).toBeHidden();
+        await page.goto(host + "/offline.html");
+        await page.evaluate((factor) => { document.documentElement.style.fontSize = factor * 100 + "%"; }, scale);
+        const retry = page.getByRole("button", { name: "다시 연결" });
+        const link = page.getByRole("link", { name: "스튜디오 열기" });
+        await expect(link).toHaveAttribute("href", host + "/");
+        await expect(page.locator(".skeleton-stage .gull")).toHaveCSS("animation-name", "none");
+        await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+        await expect(page.getByRole("status")).toContainText("연결이 끊겼어요");
+        await measure(page, page.locator("main"), output, label, "#retry, #open-studio");
+        await page.keyboard.press("Tab");
+        await expect(retry).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(link).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(retry).toBeFocused();
+        await page.evaluate(() => window.dispatchEvent(new Event("online")));
+        await expect(page.getByRole("status")).toContainText("연결이 감지됐어요");
+        await Promise.all([
+          page.waitForRequest(host + "/", { timeout: 5000 }),
+          retry.press("Enter"),
+        ]);
+        await expect(retry).toHaveAttribute("aria-disabled", "true");
+        await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+        await expect(retry).not.toHaveAttribute("aria-disabled", "true");
+        await expect(retry).toBeFocused();
+        assert.deepEqual(errors, []);
+      } finally {
+        await context.close();
+      }
+    });
   }
 }

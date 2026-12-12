@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 
 import { chromium, expect } from "@playwright/test";
-import { assertFolioAccount, assertFolioJourney } from "./lib/ink-tide-browser-contract.mjs";
+import { assertFolioAccount, assertFolioJourney, assertMobileShell } from "./lib/ink-tide-browser-contract.mjs";
 import { assertStudioWorkspaceHome } from "./lib/studio-workspace-browser-contract.mjs";
 import { assertHomeIllustratedTour, assertPublicCreatorHome, assertPublicHomeStage, assertPublicHomeTitleClearsSheet } from "./lib/public-home-browser-contract.mjs";
 import { assertPublicMobileNavigation } from "./lib/public-navigation-browser-contract.mjs";
@@ -270,6 +270,7 @@ try {
     await assertFolioJourney({ browser, origin, output, check, ...viewport });
     await assertFolioAccount({ browser, origin, output, check, ...viewport });
   }
+  await assertMobileShell({ browser, output, check });
   await check("휴대폰에서 데이터 절약을 켜고 꺼도 현재 컷과 키보드 초점 유지", async () => {
     const context = await browser.newContext({
       viewport: { width: 375, height: 812 }, deviceScaleFactor: 3,
