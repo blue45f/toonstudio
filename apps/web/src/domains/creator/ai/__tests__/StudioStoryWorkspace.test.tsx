@@ -45,9 +45,9 @@ afterEach(async () => {
 });
 
 describe("스토리 작성 작업", () => {
-  it("스토리 선택 필드 다섯 개는 레이블이 연결된 네이티브 셀렉트를 유지한다", () => {
+  it("캔버스를 포함한 스토리 선택 필드는 레이블이 연결된 네이티브 셀렉트를 유지한다", () => {
     render(<StudioStoryWorkspace />);
-    for (const name of ["작품 형식", "제작 방식 공개", "게시 범위", "본문 글꼴", "내보내기 형식"]) {
+    for (const name of ["작품 형식", "현재 캔버스", "제작 방식 공개", "게시 범위", "본문 글꼴", "내보내기 형식"]) {
       const field = screen.getByRole("combobox", { name });
       expect(field).toBeInstanceOf(HTMLSelectElement);
       expect(field.hasAttribute("data-select-native")).toBe(true);
