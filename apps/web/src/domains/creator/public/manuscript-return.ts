@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { tabDocumentVisits } from "../studio-shell/tab-document-visit";
 import { useProjectReturnHref } from "../studio-shell/use-project-return-href";
 
-const visits = tabDocumentVisits(() => window.sessionStorage);
+const visits = tabDocumentVisits();
 
 export const noteDocumentRoute = visits.record;
 

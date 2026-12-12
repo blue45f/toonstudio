@@ -32,7 +32,7 @@ async function scope({ owner, project, document }: DocumentVisit) {
 }
 
 /** 공개 화면과 작업실 사이에는 새로고침이 있다. 문서 번호는 현재 탭에만 넣고 원고·제목·계정 값은 남기지 않는다. */
-export function tabDocumentVisits(getStorage: () => Storage) {
+export function tabDocumentVisits() {
   let memory: DocumentVisit | null = null;
   let ownerAtVisit: Owner | undefined;
   let revision = 0;
@@ -40,7 +40,7 @@ export function tabDocumentVisits(getStorage: () => Storage) {
   function clear() {
     memory = null;
     revision += 1;
-    try { getStorage().removeItem(VISIT_KEY); } catch { /* 탭 저장소가 없어도 현재 화면은 동작한다. */ }
+    try { window.sessionStorage.removeItem(VISIT_KEY); } catch { /* 탭 저장소가 없어도 현재 화면은 동작한다. */ }
   }
 
   function record(pathname: string, owner: Owner) {
@@ -58,7 +58,7 @@ export function tabDocumentVisits(getStorage: () => Storage) {
     const persist = (key: string | null) => {
       if (!key || memory !== next) return;
       try {
-        getStorage().setItem(VISIT_KEY, JSON.stringify([next.project, next.document, key]));
+        window.sessionStorage.setItem(VISIT_KEY, JSON.stringify([next.project, next.document, key]));
       } catch { /* 탭 저장을 차단하면 메모리에서만 이어간다. */ }
     };
     if (owner === null) persist("guest");
@@ -69,14 +69,14 @@ export function tabDocumentVisits(getStorage: () => Storage) {
     if (memory || (ownerAtVisit !== undefined && ownerAtVisit !== owner)) return;
     const start = revision;
     try {
-      const raw = getStorage().getItem(VISIT_KEY);
+      const raw = window.sessionStorage.getItem(VISIT_KEY);
       if (!raw || raw.length > 2400) return;
       const tuple: unknown = JSON.parse(raw);
       if (!Array.isArray(tuple) || tuple.length !== 3) return;
       const [project, document, marker]: readonly unknown[] = tuple;
       if (!valid(project) || !valid(document) || !valid(marker)) return;
       const expected = await scope({ owner, project, document });
-      if (revision !== start || getStorage().getItem(VISIT_KEY) !== raw) return;
+      if (revision !== start || window.sessionStorage.getItem(VISIT_KEY) !== raw) return;
       if (!expected || expected !== marker) {
         clear();
         return;

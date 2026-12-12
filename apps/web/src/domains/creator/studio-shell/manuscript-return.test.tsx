@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { noteDocumentRoute, useTabManuscript } from "../public/manuscript-return";
 import { createStudioProjectWithInitialDocument } from "../studio-project-creation";
@@ -24,6 +24,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   sessionStorage.clear();
   localStorage.clear();
   noteDocumentRoute("/studio/p/%/d/%", null);
@@ -53,7 +54,7 @@ describe("작업하던 원고로 돌아가기", () => {
 
   it("작업실과 공개 화면 사이의 새로고침을 넘고 탭이나 계정이 바뀌면 복원하지 않는다", async () => {
     const { project, document, pathname } = example();
-    const tab = () => tabDocumentVisits(() => window.sessionStorage);
+    const tab = () => tabDocumentVisits();
     const editor = tab();
     editor.record(pathname, null);
     const home = tab();
@@ -70,21 +71,23 @@ describe("작업하던 원고로 돌아가기", () => {
 
   it("탭 접근이 차단되거나 잘못된 주소가 들어와도 임의의 링크를 만들지 않는다", async () => {
     const { pathname } = example();
-    const blocked = tabDocumentVisits(() => { throw new Error("접근 제한"); });
+    const unavailable = vi.spyOn(window, "sessionStorage", "get").mockImplementation(() => { throw new Error("접근 제한"); });
+    const blocked = tabDocumentVisits();
     blocked.record(pathname, null);
     expect(blocked.current()?.owner).toBeNull();
     blocked.record("/studio/p/%/d/bad", null);
     await blocked.restore(null);
     expect(blocked.current()).toBeNull();
+    unavailable.mockRestore();
     sessionStorage.setItem("toonstudio:tab-document:v1", "[42, false, 123]");
-    const invalid = tabDocumentVisits(() => window.sessionStorage);
+    const invalid = tabDocumentVisits();
     await invalid.restore(null);
     expect(invalid.current()).toBeNull();
   });
 
   it("복원 대기 중 다른 원고를 열면 이전 원고가 덮어쓰지 않는다", async () => {
     const { pathname } = example();
-    const tab = () => tabDocumentVisits(() => window.sessionStorage);
+    const tab = () => tabDocumentVisits();
     tab().record(pathname, null);
     const home = tab();
     const restoring = home.restore(null);
