@@ -4,13 +4,15 @@ import type { StudioAiComicDirectorSessionDocument } from "../ai/studio-ai-comic
 import { abortOnStudioComicAuthScopeChange, captureStudioComicAuthScope } from "../ai/studio-comic-auth-scope";
 import { exportComicChapter, inspectComicChapter, prepareComicChapterPublication, type ChapterFormat } from "./comic-chapter-export";
 
-type Action = ChapterFormat | "publish";
+type Action = ChapterFormat | "publish" | "video";
 interface Props { session: StudioAiComicDirectorSessionDocument; disabled: boolean; onOpenPublish?: (href: string) => void }
 
 export default function ComicChapterExport({ session, disabled, onOpenPublish }: Props) {
   const bt = useBilingual("ComicChapterExport");
   const pending = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState<Action>();
+  const [seconds, setSeconds] = useState(3);
+  const [progress, setProgress] = useState(0);
   const [reviewed, setReviewed] = useState<Props["session"]>();
   const [message, setMessage] = useState("");
   useLayoutEffect(() => {
@@ -29,6 +31,7 @@ export default function ComicChapterExport({ session, disabled, onOpenPublish }:
     pending.current = request;
     const auth = captureStudioComicAuthScope();
     const unsubscribe = abortOnStudioComicAuthScopeChange(auth, request);
+    setProgress(0);
     setBusy(format);
     setMessage("");
     try {
@@ -40,13 +43,23 @@ export default function ComicChapterExport({ session, disabled, onOpenPublish }:
         return;
       }
       const [file, { downloadBlob }] = await Promise.all([
-        exportComicChapter(session, format, request.signal), import("../export/studio-export"),
+        format === "video" ? import("./comic-chapter-video").then(({ exportComicChapterVideo }) =>
+          exportComicChapterVideo(session, seconds, request.signal, setProgress))
+          : exportComicChapter(session, format, request.signal),
+        import("../export/studio-export"),
       ]);
       request.signal.throwIfAborted();
       downloadBlob(file.blob, file.fileName);
       setMessage(bt("다운로드를 시작했어요.", "Download started."));
-    } catch {
-      if (!request.signal.aborted) setMessage(bt("회차 파일을 만들지 못했어요. 이미지와 대사 길이, 페이지 크기를 확인해 주세요.",
+    } catch (error) {
+      if (request.signal.aborted) return;
+      if (format === "video") {
+        setMessage(error instanceof DOMException && error.name === "NotSupportedError"
+          ? bt("이 브라우저는 WebM 저장을 지원하지 않아요. PDF나 PNG로 저장해 주세요.", "WebM is unavailable in this browser. Save as PDF or PNG.")
+          : bt("영상 저장에 실패했어요. 대사를 확인하거나 컷당 시간을 줄여 다시 시도해 주세요.", "Check the dialogue or shorten each panel and retry."));
+        return;
+      }
+      setMessage(bt("회차 파일을 만들지 못했어요. 이미지와 대사 길이, 페이지 크기를 확인해 주세요.",
         "Could not create the file. Check the images, dialogue length and page dimensions."));
     } finally {
       unsubscribe();
@@ -79,6 +92,26 @@ export default function ComicChapterExport({ session, disabled, onOpenPublish }:
           {format === "pdf" ? bt("PDF 저장", "Save PDF") : bt("페이지별 PNG ZIP 저장", "Save PNG pages as ZIP")}
         </button>)}
       </div>
+      <details className="rounded-lg border border-line px-3">
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold">{bt("회차 영상 저장", "Save episode video")}</summary>
+        <p className="text-fg-2">720 × 1280 · {bt("그림과 대사를 순서대로 보여 주는 무음 영상", "Silent video of panels and dialogue in order")}</p>
+        <div className="my-2 flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2">{bt("컷당 시간", "Per panel")}
+            <select className="min-h-11 min-w-16 rounded-lg border border-line bg-panel px-2" value={seconds}
+              onChange={e => setSeconds(Number(e.target.value))} disabled={disabled || Boolean(busy)}>
+              {[2, 3, 5].map(n => <option key={n} value={n}>{n}{bt("초", "s")}</option>)}
+            </select>
+          </label>
+          <button type="button" className="min-h-11 rounded-lg border border-line bg-panel px-3 font-semibold hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+            disabled={disabled || !checked || Boolean(busy)} onClick={() => void save("video")}>
+            {bt("WebM 저장", "Save WebM")} · {session.scenes.length * seconds}{bt("초", "s")}
+          </button>
+          {busy === "video" && <button type="button" className="min-h-11 rounded-lg border border-line px-3"
+            onClick={() => { pending.current?.abort(); setMessage(bt("영상 저장을 취소했어요.", "Video export cancelled.")); }}>
+            {bt("영상 저장 취소", "Cancel video export")}
+          </button>}
+        </div>
+      </details>
       {onOpenPublish && !session.remixSourceWorkId && <>
         <button type="button" className="min-h-11 rounded-lg border border-line bg-accent px-3 font-semibold text-on-accent disabled:opacity-50"
           disabled={disabled || !checked || Boolean(busy)} onClick={() => void save("publish")}>
@@ -87,7 +120,8 @@ export default function ComicChapterExport({ session, disabled, onOpenPublish }:
         <p className="text-xs text-fg-2">{bt("이 기기에서 비공개로 시작합니다. 게시 화면에서 제작 방식과 공개 범위를 확인하세요.",
           "Starts private on this device. Check credits and visibility in the publishing screen.")}</p>
       </>}
-      <p role="status" className="text-fg-2">{busy ? bt("전체 페이지를 준비하고 있어요…", "Preparing all pages…") : message}</p>
+      <p role="status" className="text-fg-2">{busy === "video" ? <>{bt("영상 만드는 중", "Encoding video")} · {progress}%</>
+        : busy ? bt("전체 페이지를 준비하고 있어요…", "Preparing all pages…") : message}</p>
     </>}
   </section>;
 }

@@ -5,6 +5,8 @@ export const manuscriptSources = Object.freeze([
   "apps/web/src/domains/creator/studio-update-safety.ts",
   "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
   "apps/web/src/domains/creator/studio-autosave.ts",
+  "apps/web/src/domains/creator/studio-unsaved-work-guard.ts",
+  "apps/web/src/shared/lib/chunk-load-recovery.ts",
 ]);
 
 /** 새 loopback 브라우저에서만 사용하는 합성 원고 클라이언트다. */
@@ -15,11 +17,14 @@ import { registerStudioServiceWorker, resetStudioServiceWorker } from ${source(0
 import { registerStudioUpdateSafetySource, refreshStudioUpdateSafety, getStudioUpdateSafetySnapshot } from ${source(1)};
 import { createStudioAutosaveOpfsSession, persistStudioAutosaveWithOpfsPrimary } from ${source(2)};
 import { serializeStudioAutosave, parseStudioAutosave } from ${source(3)};
+import { installStudioUnloadGuard } from ${source(4)};
+import { loadChunkWithReloadRecovery, CHUNK_RELOAD_FLAG } from ${source(5)};
 const syntheticManuscript = ${syntheticManuscript.toString()};
 (${manuscriptFixtureBrowser.toString()})({
   registerStudioServiceWorker, resetStudioServiceWorker, registerStudioUpdateSafetySource,
   refreshStudioUpdateSafety, getStudioUpdateSafetySnapshot, createStudioAutosaveOpfsSession,
   persistStudioAutosaveWithOpfsPrimary, serializeStudioAutosave, parseStudioAutosave, syntheticManuscript,
+  installStudioUnloadGuard, loadChunkWithReloadRecovery, CHUNK_RELOAD_FLAG,
 });
 `;
 }
@@ -49,6 +54,7 @@ function manuscriptFixtureBrowser({
   registerStudioServiceWorker, resetStudioServiceWorker, registerStudioUpdateSafetySource,
   refreshStudioUpdateSafety, getStudioUpdateSafetySnapshot, createStudioAutosaveOpfsSession,
   persistStudioAutosaveWithOpfsPrimary, serializeStudioAutosave, parseStudioAutosave, syntheticManuscript,
+  installStudioUnloadGuard, loadChunkWithReloadRecovery, CHUNK_RELOAD_FLAG,
 }) {
   const KEY = "toonstudio-sw-manuscript-regression";
   const EPOCH = Date.UTC(2026, 0, 2, 3, 4, 0);
@@ -65,6 +71,51 @@ function manuscriptFixtureBrowser({
   let held = null;
   let pendingHeldSave = null;
   let editListener = null;
+  let unloadGuardInstalled = false;
+  const chunkAttempts = [];
+  const recoveryChunkId = "manuscript-lazy";
+
+  function recoverySnapshot() {
+    return {
+      attempts: JSON.parse(JSON.stringify(chunkAttempts)),
+      guard: sessionStorage.getItem("chunk-reload:" + recoveryChunkId),
+      flag: sessionStorage.getItem(CHUNK_RELOAD_FLAG),
+      owner: sessionStorage.getItem(CHUNK_RELOAD_FLAG + ":owner"),
+      renderedBuild: document.getElementById("manuscript-lazy-result")?.dataset.build ?? null,
+    };
+  }
+  function requestChunk(url, chunkId = recoveryChunkId) {
+    const parsed = new URL(url, location.href);
+    if (parsed.origin !== location.origin || !/^\/assets\/(lazy|after)-[ab]\.js$/u.test(parsed.pathname) || parsed.search || parsed.hash) {
+      throw new Error("청크 회귀 요청은 합성 원고의 로컬 lazy/after 자산만 허용합니다.");
+    }
+    const attempt = { path: parsed.pathname, chunkId, status: "pending", importError: null, build: null };
+    chunkAttempts.push(attempt);
+    // 취소된 reload의 Promise는 제품 설계대로 pending이다. 실행기는 await하지 않는다.
+    void loadChunkWithReloadRecovery(async () => {
+      try { return await import(/* @vite-ignore */ parsed.href); }
+      catch (error) { attempt.importError = String(error); throw error; }
+    }, chunkId).then((module) => {
+      attempt.status = "loaded";
+      attempt.build = module.build;
+      const output = document.getElementById("manuscript-lazy-result");
+      output.dataset.build = module.build;
+      output.textContent = "실제로 불러온 합성 청크 " + module.build;
+    }, (error) => { attempt.status = "rejected"; attempt.error = String(error); });
+  }
+  function enableChunkRecovery() {
+    if (unloadGuardInstalled) return;
+    // 실제 Editor가 사용하는 설치 함수를 재사용한다. Editor의 React 배선까지 검증하는 것은 아니다.
+    installStudioUnloadGuard({ target: window, hasUnsavedWork: () => !safety().safe });
+    unloadGuardInstalled = true;
+    const button = document.createElement("button");
+    button.id = "manuscript-load-old-chunk";
+    button.textContent = "이전 배포의 미방문 청크 열기";
+    button.addEventListener("click", () => requestChunk("/assets/lazy-a.js"));
+    const output = document.createElement("output");
+    output.id = "manuscript-lazy-result";
+    document.body.append(button, output);
+  }
 
   function record(event, details = {}) {
     state.lifecycleCounter += 1;
@@ -326,6 +377,7 @@ function manuscriptFixtureBrowser({
   }
   const api = {
     ready: null, state, edit, save, snapshot, beginHeldSave, releaseHeldSave,
+    enableChunkRecovery, requestChunk, recoverySnapshot,
     failNextSave() { state.failNext = true; },
     armEditOnControllerChange,
     async reset() { await api.ready; await resetStudioServiceWorker(); record("sw-reset"); },

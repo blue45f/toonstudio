@@ -50,6 +50,11 @@ const REVIEW_TOOL_LOCAL_STATE =
   "Device-local working state of a review or QC tool (compare session, compare comments, playlist verdicts, vote sessions, an unsent external-review draft, or a per-episode QC summary); losing it cannot alter the canvas document, the manuscript pin document, or server approval records.";
 
 export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
+  allow("apps/web/src/domains/creator/image-tools/comic-video-keeper.ts", "local-storage-write", "key", 1,
+    "계정·작품·연결·원본별 해시 키에 대표 영상의 작업 UUID만 저장한다. 영상과 작업 원장은 SQLite와 OPFS에 남는다.",
+    "comic-video-keeper.test.ts가 허용 키와 UUID, 다른 탭의 변경 감지 및 쓰기 실패를 검증한다."),
+  allow("apps/web/src/domains/creator/image-tools/comic-video-keeper.ts", "local-storage-cleanup", "key", 1, CLEANUP_ONLY,
+    "comic-video-keeper.test.ts가 이전 선택과 일치하는 키만 해제하고 다른 원본 및 원고 키를 보존함을 검증한다."),
   allow("apps/web/src/domains/creator/brush/studio-brush-mutator.ts", "local-storage-write", '"toonstudio:brush-mutation-ranges:v1"', 1, "크기 비율·회전 각도·색상 변화 폭 세 숫자만 저장한다.", "StudioBrushMutatorControls.test.tsx가 값의 범위와 난수 적용을 검증한다."),
   allow("apps/web/src/domains/creator/brush/studio-brush-mutator.ts", "local-storage-cleanup", '"toonstudio:brush-mutation-ranges:v1"', 1, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/color/studio-color-history-scope.ts", "local-storage-write", '"toonstudio:color-history-scope:v1"', 1, "최근 색 보기 범위의 global/document 설정만 저장한다.", "studio-color-history-scope.test.ts가 범위 정규화와 문서별 선택을 검증한다."),
