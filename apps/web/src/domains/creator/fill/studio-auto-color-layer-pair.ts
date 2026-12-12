@@ -49,12 +49,18 @@ export function buildStudioAutoColorHintLayerPair(
   const colored = new Set(plan.operations.map(operation => operation.componentLabel));
   for (let i = 0; i < count; i += 1) {
     const at = i * 4;
-    const sourceAlpha = source.data[at + 3]! / 255;
-    const inkAlpha = line.data[at + 3]! / 255;
+    const sourceByte = source.data[at + 3];
+    const inkByte = line.data[at + 3];
+    const label = plan.labels[i];
+    if (sourceByte === undefined || inkByte === undefined || label === undefined) {
+      throw new Error("선화와 채색 계획의 픽셀을 읽지 못했어요. 다시 계획해 주세요.");
+    }
+    const sourceAlpha = sourceByte / 255;
+    const inkAlpha = inkByte / 255;
     // 미채색 영역은 원본의 흰 바탕·알파를 보존하며 두 알파를 중복 적용하지 않는다.
     base.data[at] = base.data[at + 1] = base.data[at + 2] = 255;
     base.data[at + 3] = inkAlpha === 1 ? 255 : 255 * Math.max(0, (sourceAlpha - inkAlpha) / (1 - inkAlpha));
-    if (colored.has(plan.labels[i]!)) base.data.set(paint.imageData.data.subarray(at, at + 4), at);
+    if (colored.has(label)) base.data.set(paint.imageData.data.subarray(at, at + 4), at);
   }
 
   // 선 아래까지 밑색을 잇되 다른 열린 영역으로 번지지 않는다. 같은 거리면 스캔 순서를 따른다.
@@ -63,7 +69,9 @@ export function buildStudioAutoColorHintLayerPair(
   let tail = 0;
   const visit = (from: number, to: number) => {
     if (plan.labels[to] !== 0 || visited[to]) return;
-    const hasColor = colored.has(plan.labels[from]!) || visited[from] === 2;
+    const fromLabel = plan.labels[from];
+    if (fromLabel === undefined) throw new Error("채색 계획의 이웃 영역을 읽지 못했어요.");
+    const hasColor = colored.has(fromLabel) || visited[from] === 2;
     visited[to] = hasColor ? 2 : 1;
     if (hasColor) base.data.set(base.data.subarray(from * 4, from * 4 + 4), to * 4);
     queue[tail++] = to;
@@ -76,6 +84,10 @@ export function buildStudioAutoColorHintLayerPair(
     if (i + width < count) visit(i, i + width);
   };
   for (let i = 0; i < count; i += 1) if (plan.labels[i] !== 0) neighbors(i);
-  for (let head = 0; head < tail; head += 1) neighbors(queue[head]!);
+  for (let head = 0; head < tail; head += 1) {
+    const next = queue[head];
+    if (next === undefined) throw new Error("채색 계획의 경계 영역을 읽지 못했어요.");
+    neighbors(next);
+  }
   return { base, line, jobCount: paint.jobCount, paintedPixelCount: paint.paintedPixelCount };
 }
