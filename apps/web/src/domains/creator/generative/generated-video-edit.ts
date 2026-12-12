@@ -1,3 +1,5 @@
+import "../localization/creator-media-i18n";
+import { translateNow } from "@/shared/lib/i18n";
 import { studioMediaProvenanceSchema, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 
 export const GENERATED_VIDEO_LIMITS = Object.freeze({
@@ -29,6 +31,8 @@ export interface GeneratedVideoEdit {
   readonly fadeOutSec: number;
   readonly transitionIn?: "cut" | "crossfade";
   readonly transitionSec?: number;
+  /** 이 구간 앞의 빈 출력 시간. 이전 프로젝트는 생략하여 0초로 읽는다. */
+  readonly gapBeforeSec?: number;
 }
 
 /** 기존 생성 결과도 편집 정보 없이 그대로 전달할 수 있다. */
@@ -68,6 +72,9 @@ export function validateGeneratedVideoEdit(edit: GeneratedVideoEdit, sourceDurat
   if (edit.speed < GENERATED_VIDEO_LIMITS.minSpeed || edit.speed > GENERATED_VIDEO_LIMITS.maxSpeed) {
     throw new RangeError("영상 속도는 0.25~4배 사이여야 해요.");
   }
+  if (edit.gapBeforeSec !== undefined && (!Number.isFinite(edit.gapBeforeSec) || edit.gapBeforeSec < 0 || edit.gapBeforeSec > GENERATED_VIDEO_LIMITS.maxOutputSeconds)) {
+    throw new RangeError(translateNow("creatorMedia.videoGap.invalidDuration"));
+  }
   const duration = generatedVideoDuration(edit);
   if (duration < 1 / GENERATED_VIDEO_LIMITS.framesPerSecond) throw new RangeError("속도를 적용한 출력 구간은 최소 1/24초여야 해요.");
   if (edit.fadeInSec < 0 || edit.fadeOutSec < 0 || edit.fadeInSec > duration / 2 || edit.fadeOutSec > duration / 2) {
@@ -82,6 +89,7 @@ export function validateGeneratedVideoEdit(edit: GeneratedVideoEdit, sourceDurat
 /** 첫 구간에는 이전 영상이 없다. 이후 교차 페이드는 인접 출력 구간의 절반까지만 겹친다. */
 export function generatedVideoTransitionDuration(previous: GeneratedVideoEdit | undefined, current: GeneratedVideoEdit): number {
   if (!previous || current.transitionIn !== "crossfade") return 0;
+  if ((current.gapBeforeSec ?? 0) > 0) throw new RangeError(translateNow("creatorMedia.videoGap.crossfade"));
   const seconds = current.transitionSec ?? 0;
   const maximum = Math.min(generatedVideoDuration(previous), generatedVideoDuration(current)) / 2;
   if (!Number.isFinite(seconds) || seconds <= 0 || seconds > maximum + 1e-9) throw new RangeError("교차 페이드는 0초보다 길고 양쪽 편집 구간 길이의 절반 이하여야 해요.");
@@ -99,7 +107,7 @@ export function validateGeneratedVideoSequence(clips: readonly EditableGenerated
     if (clip.caption.length > 100) throw new RangeError("영상 구간 자막은 100자까지 지원해요.");
     if (clip.provenance) studioMediaProvenanceSchema.parse(clip.provenance);
     validateGeneratedVideoEdit(clip.edit, clip.source.durationSec);
-    total += generatedVideoDuration(clip.edit) - generatedVideoTransitionDuration(clips[index - 1]?.edit, clip.edit);
+    total += (clip.edit.gapBeforeSec ?? 0) + generatedVideoDuration(clip.edit) - generatedVideoTransitionDuration(clips[index - 1]?.edit, clip.edit);
   }
   if (total > GENERATED_VIDEO_LIMITS.maxOutputSeconds + 1e-9) throw new RangeError("편집한 영상의 전체 길이는 4분 이하여야 해요.");
   return total;
@@ -126,14 +134,14 @@ export function splitGeneratedVideoClip(clip: EditableGeneratedClip, outputSec: 
   }
   const point = clip.edit.reverse ? clip.edit.endSec - outputSec * clip.edit.speed : clip.edit.startSec + outputSec * clip.edit.speed;
   const first = { ...clip.edit, ...(clip.edit.reverse ? { startSec: point } : { endSec: point }), fadeInSec: Math.min(clip.edit.fadeInSec, outputSec / 2), fadeOutSec: 0 };
-  const second = { ...clip.edit, ...(clip.edit.reverse ? { endSec: point } : { startSec: point }), fadeInSec: 0, fadeOutSec: Math.min(clip.edit.fadeOutSec, (duration - outputSec) / 2), transitionIn: "cut" as const, transitionSec: 0 };
+  const second = { ...clip.edit, ...(clip.edit.reverse ? { endSec: point } : { startSec: point }), fadeInSec: 0, fadeOutSec: Math.min(clip.edit.fadeOutSec, (duration - outputSec) / 2), transitionIn: "cut" as const, transitionSec: 0, ...(clip.edit.gapBeforeSec === undefined ? {} : { gapBeforeSec: 0 }) };
   return [{ ...clip, edit: first }, { ...clip, id: nextId, edit: second }];
 }
 
 export function canJoinGeneratedVideoClips(first: EditableGeneratedClip, second: EditableGeneratedClip): boolean {
   return first.blob === second.blob && first.caption === second.caption && first.edit.reverse === second.edit.reverse &&
     JSON.stringify(first.provenance ? studioMediaProvenanceSchema.parse(first.provenance) : null) === JSON.stringify(second.provenance ? studioMediaProvenanceSchema.parse(second.provenance) : null) &&
-    second.edit.transitionIn !== "crossfade" &&
+    second.edit.transitionIn !== "crossfade" && (second.edit.gapBeforeSec ?? 0) === 0 &&
     first.edit.speed === second.edit.speed && Math.abs(first.edit.reverse ? first.edit.startSec - second.edit.endSec : first.edit.endSec - second.edit.startSec) < 0.0001;
 }
 

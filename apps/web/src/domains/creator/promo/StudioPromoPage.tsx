@@ -62,6 +62,10 @@ const LazyPromoGoogleFlowBridge = lazy(() =>
 const LazyPromoCardNewsBridge = lazy(() =>
   import("./PromoCardNewsBridge").then((module) => ({ default: module.PromoCardNewsBridge })),
 );
+const LazyPromoImageJobControls = lazyRetry(() =>
+  import("./PromoImageJobControls").then((module) => ({ default: module.PromoImageJobControls })),
+  "PromoImageJobControls",
+);
 const PromoLocaleBatch = lazyRetry(() => import("./PromoLocaleBatch").then((module) => ({ default: module.PromoLocaleBatch })), "PromoLocaleBatch");
 
 export function StudioPromoPage() {
@@ -419,6 +423,12 @@ export function StudioPromoPage() {
             <input id="promo-panels" type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={busy} onChange={(event) => { void uploadPanels(event.target.files); event.target.value = ""; }} />
             <p className="promo-muted">자동 감지는 가로로 이어진 흰색·투명 여백을 기준으로 분할해요. 경계가 불확실하면 원고를 한 컷으로 유지해요. 균등 분할도 선택할 수 있으며 말풍선 경계는 직접 확인하세요. 원본 파일은 수정하지 않아요.</p>
             <PromoDocumentCuts project={project} disabled={busy} onApply={(panels, summary) => { apply({ ...project, panels }); setError(""); setMessage(summary); }} />
+            <Suspense fallback={null}>
+              <LazyPromoImageJobControls project={project} disabled={busy} onApply={(expected, next, notice, guard) => {
+                if (busy || operation.current || !mounted.current || projectRef.current !== expected || !guard()) return false;
+                apply(next); setError(""); setMessage(notice); return true;
+              }} />
+            </Suspense>
             <div className="promo-button-row" role="group" aria-label={bt("콘티 편집 및 실행 취소 동작", "Storyboard editing and history actions")}>
               <button type="button" className="promo-primary min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !project.panels.length} onClick={() => void generate()}>자동 무료 AI로 홍보 콘티 구성</button>
               <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !project.panels.length} onClick={() => { patch({ panels: localPromoPlan(project) }); setMessage("로컬 연출 템플릿을 적용했어요. AI 생성 결과가 아니며 네트워크 요청 없이 동작해요."); }}>로컬 연출 템플릿</button>

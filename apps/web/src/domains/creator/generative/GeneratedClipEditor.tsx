@@ -16,6 +16,7 @@ import { GeneratedVideoOutputPreview } from "./GeneratedVideoOutputPreview";
 import { GeneratedVideoOutputControls } from "./GeneratedVideoOutputControls";
 import { DEFAULT_GENERATED_VIDEO_OUTPUT, normalizeGeneratedVideoOutput, type GeneratedVideoOutputSettings } from "./generated-video-output";
 import { GeneratedVideoTimeline } from "./GeneratedVideoTimeline";
+import { GeneratedVideoGapControls } from "./GeneratedVideoGapControls";
 import { GeneratedVideoTimelinePreview } from "./GeneratedVideoTimelinePreview";
 import { GeneratedVideoProjectControls } from "./GeneratedVideoProjectControls";
 import { GeneratedVideoSourceAudioControls } from "./GeneratedVideoSourceAudioControls";
@@ -328,6 +329,7 @@ function GeneratedClipEditorSession({ incoming, onExportProgress, scope }: Gener
       {timelineAudio.error && <p role="alert" className="text-sm text-fg">{timelineAudio.error}</p>}
       {!clips.length && <p className="rounded-xl border border-dashed border-line p-4 text-sm text-fg-2">{t("studio.videoEdit.empty", "생성 서버에 연결하지 않아도 기기의 영상 파일을 가져와 편집할 수 있어요.")}</p>}
       {clips.length > 0 && <GeneratedVideoTimelinePreview clips={clips} captions={captions} outputSettings={outputSettings} audio={timelineAudio.audio} audioProvenance={includedAudioProvenance} busy={busy || timelineAudio.preparing || !!timelineAudio.error} seekRequest={seekRequest} onTimeChange={setPlayheadSec} />}
+      <GeneratedVideoGapControls project={project} disabled={busy} onApply={restoreProject} />
       <GeneratedVideoTimeline clips={clips} busy={busy} onChange={replaceClips} playheadSec={playheadSec} onSeek={(timeSec) => setSeekRequest((previous) => ({ revision: previous.revision + 1, timeSec }))} />
       <GeneratedVideoSourceAudioControls clips={clips} enabled={includeSourceAudio} volumes={sourceAudioVolumes} busy={busy} error={timelineAudio.error} decodedSourceCount={timelineAudio.decodedSourceCount} onEnabledChange={(enabled) => { setIncludeSourceAudio(enabled); setOutput(null); }} onVolumeChange={(clipId, volume) => { setSourceAudioVolumes((previous) => ({ ...previous, [clipId]: volume })); setOutput(null); }} onRead={() => { if (!includeSourceAudio) setIncludeSourceAudio(true); else timelineAudio.retry(); }} />
       <GeneratedClipAudioEditor tracks={audioTracks} captions={captions} busy={busy} includeAudio={includeAudio} canPreview={!!clips.length && !!audioTracks.length && !audioValidation} preview={audioPreview} validationMessage={audioValidation} onImport={(files) => void importAudio(files)} onChange={changeAudio} onToggleAudio={() => { setIncludeAudio(!includeAudio); setOutput(null); }} onPreview={() => void previewAudio()} />

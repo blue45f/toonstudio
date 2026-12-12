@@ -25,6 +25,7 @@ import type { StudioEffectFavoriteState, StudioEffectId } from "./studio-effect-
 import type { El, ImageEl } from "./studio-element-model";
 import type { LevelsParams, LevelsRgbChannels } from "./studio-levels";
 import type { StudioLook } from "./studio-looks";
+import type { StudioColorMatchAuthority } from "./image-adjustments/StudioColorMatchSection";
 import type { ReactNode } from "react";
 
 import { useT } from "@/shared/lib/i18n";
@@ -47,6 +48,7 @@ const PhotoshopProStudioWorkbench = lazyRetry(() => import("./photoshop-pro/Phot
 interface StudioImageAdjustmentsPanelProps {
   selected: ImageEl;
   readableImageSrc?: string | null;
+  colorMatchAuthority?: StudioColorMatchAuthority;
   onSelectDust?: (selection: import("./studio-selection-tools").PixelSelection) => void;
   destructiveEditDisabledReason?: string | null;
   filterClipboard: Partial<ImageFilterFields> | null;
@@ -87,18 +89,9 @@ const StudioAutoAdjustSection = lazyRetry(async () => {
   return { default: StudioAutoAdjustSection };
 }, "StudioAutoAdjustSection");
 
-const StudioColorMatchSection = lazyRetry(async () => {
-  const panelMod = await import("./StudioColorMatchPanel");
-  const Panel = panelMod.StudioColorMatchPanel;
-  function StudioColorMatchSection({ onPatch }: DeferredAdjustmentSectionProps) {
-    return (
-      <Panel
-        onApplyDataUrl={(dataUrl) => onPatch({ src: dataUrl } as Partial<El>)}
-      />
-    );
-  }
-  return { default: StudioColorMatchSection };
-}, "StudioColorMatchSection");
+const StudioColorMatchSection = lazyRetry(() =>
+  import("./image-adjustments/StudioColorMatchSection").then((mod) => ({ default: mod.StudioColorMatchSection })),
+  "StudioColorMatchSection");
 
 const StudioShadingAssistWiredPanel = lazyRetry(() =>
   import("./shading/StudioShadingAssistWiredPanel").then((mod) => ({ default: mod.StudioShadingAssistWiredPanel })),
@@ -165,7 +158,7 @@ function AdjustmentSection({
 }
 
 export function StudioImageAdjustmentsPanel({
-  selected, readableImageSrc, destructiveEditDisabledReason, onSelectDust,
+  selected, readableImageSrc, destructiveEditDisabledReason, onSelectDust, colorMatchAuthority,
   filterClipboard, onSetFilterClipboard, onPatch, onCommitShading, shadingLayers,
   effectFavoriteState, onToggleEffectFavorite, onRememberEffectRecent,
 }: StudioImageAdjustmentsPanelProps) {
@@ -359,7 +352,9 @@ export function StudioImageAdjustmentsPanel({
       </AdjustmentSection>
 
       <AdjustmentSection title={sectionTitle.colorMatch} loadingLabel={sectionLoading}>
-        <StudioColorMatchSection selected={selected} onPatch={onPatch} />
+        <StudioColorMatchSection selected={selected} onPatch={onPatch}
+          readableImageSrc={readableImageSrc ?? null} disabledReason={destructiveEditDisabledReason ?? null}
+          authority={colorMatchAuthority ?? null} />
       </AdjustmentSection>
 
       <StudioNormalMapTransferProvider selected={selected} shadingLayers={shadingLayers} disabledReason={destructiveEditDisabledReason}>

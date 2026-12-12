@@ -15,7 +15,7 @@ import { studioLiquifyAdjustHandler, useStudioLiquifyAdjustPercent } from "./liq
 import {
   StudioAiColorizePanel,
   StudioOnnxLineExtractPanel, StudioColorPalettePanel, StudioFloodFillPanel, StudioAutoColorHintsPanel,
-  StudioLineCleanupPanel, StudioImageAdjustmentsPanel, StudioSelectionToolsPanel, StudioQuickMaskPanel,
+  StudioLineCleanupPanel, StudioSelectionToolsPanel, StudioQuickMaskPanel,
   StudioSmudgePanel, StudioDodgeBurnPanel, StudioWetMixPanel, StudioLiquifyPanel, StudioHealClonePanel,
   StudioHistoryBrushPanel, StudioLayerMaskPanel, StudioFilterMaskPanel, StudioCropPanel, StudioPuppetWarpPanel,
 } from "./studio-page-lazy-ui";
@@ -33,7 +33,7 @@ import { StudioAiColorizeExtras } from "./ai/StudioAiColorizeExtras";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 import { StudioMagicWandPanel } from "./StudioMagicWandPanel";
 import { StudioOnnxInspectorImageTools } from "./ai/StudioOnnxInspectorImageTools";
-import { applyStudioShadingCommit } from "./shading/studio-shading-layer-commit-plan";
+import { StudioInspectorImageAdjustments } from "./image-adjustments/StudioInspectorImageAdjustments";
 import { StudioFreeImageLayerEditLauncher } from "./ai/StudioFreeImageLayerEditLauncher";
 import { StudioSelectionWorkbenchPanel } from "./StudioSelectionWorkbenchPanel";
 import { StudioRasterToolRecoveryPanel, StudioInspectorFilterLauncher, StudioInspectorPixelSelectionLauncher } from "./StudioRasterToolRecoveryPanel";
@@ -68,8 +68,8 @@ export function StudioInspectorSelectedImageTools({
     colorRangePreviewEnabled, colorRangeSamples, commit, commitPixelSelectionState, commitQuickMask,
     createLayerMaskFromSelection, cropAspect, cropBusy, cropRect, deleteFilterMask, deleteLayerMask,
     disarmAllPixelTools, dodgeBurnActive, dodgeBurnBusy, dodgeBurnExposure, dodgeBurnHardness,
-    dodgeBurnMode, dodgeBurnRadius, dodgeBurnRange, dodgeBurnSponge, effectFavoriteState, elements,
-    enterQuickMask, exitQuickMask, extractPixelSelectionToLayer, filterClipboard, filterMaskBusy,
+    dodgeBurnMode, dodgeBurnRadius, dodgeBurnRange, dodgeBurnSponge, elements,
+    enterQuickMask, exitQuickMask, extractPixelSelectionToLayer, filterMaskBusy,
     filterMaskHardness, filterMaskPaintActive, filterMaskPaintMode, filterMaskRadius, filterMaskStrength,
     handleRasterRecovery, healCloneAligned, healCloneBusy, healCloneHardness, healCloneOpacity,
     healCloneRadius, healCloneSourceAnchor, healCloneTool, historyBrushActive, historyBrushBusy,
@@ -83,13 +83,13 @@ export function StudioInspectorSelectedImageTools({
     pixelSelectionCanUndo, pixelTool, polyLassoSession, puppetWarpActive, puppetWarpBusy, puppetWarpPins,
     quickMaskActive, quickMaskBrushMode, quickMaskHardness, quickMaskOpacity, quickMaskRadius,
     quickMaskTintColor, quickMaskTintOpacity, quickSelectTolerance, rasterAvailability,
-    redoPixelSelectionState, rememberEffectRecent, resetPixelSelectionState, runColorRangeApply, selected,
+    redoPixelSelectionState, resetPixelSelectionState, runColorRangeApply, selected,
     selectedImageHasActiveFilters, selectedReadableImageSource, selectedWorkAssetDestructiveEditReason,
     setAdvancedFillPreview, setAdvancedFillStatus, setAiColorizePrompt, setAutoColorCanvasSeedHit,
     setAutoColorCanvasSeedHits, setAutoColorScribbleCanvasArmed, setColor, setColorRangeFuzziness,
     setColorRangePreviewEnabled, setColorRangeSamples, setCropAspect, setCropRect, setDodgeBurnExposure,
     setDodgeBurnHardness, setDodgeBurnMode, setDodgeBurnRadius, setDodgeBurnRange, setDodgeBurnSponge,
-    setFilterClipboard, setFilterMaskHardness, setFilterMaskPaintActive, setFilterMaskPaintMode,
+    setFilterMaskHardness, setFilterMaskPaintActive, setFilterMaskPaintMode,
     setFilterMaskRadius, setFilterMaskStrength, setHealCloneAligned, setHealCloneHardness,
     setHealCloneOpacity, setHealCloneRadius, setHealCloneTool, setHistoryBrushActive,
     setHistoryBrushHardness, setHistoryBrushOpacity, setHistoryBrushRadius, setHistoryBrushSourceIndex,
@@ -101,7 +101,7 @@ export function StudioInspectorSelectedImageTools({
     setWetMixHardness, setWetMixPickup, setWetMixRadius, setWetMixStrength, setWetMixWetness,
     shouldMountImageInspectorTab, smudgeActive, smudgeBusy, smudgeRadius, smudgeStrength,
     studioFilterPreparationBusy, studioLayerLiftDisabledReason, toggleAdvancedFill, toggleDodgeBurnTool,
-    toggleEffectFavorite, toggleFilterMaskEnabled, toggleLayerMaskEnabled, toggleLiquifyTool,
+    toggleFilterMaskEnabled, toggleLayerMaskEnabled, toggleLiquifyTool,
     toggleSmudgeTool, toggleWetMixTool, undoPixelSelectionState, updateAdvancedFillSettings,
     wandTolerance, wetMixActive, wetMixBusy, wetMixHardness, wetMixPickup, wetMixRadius, wetMixStrength, wetMixWetness,
   } = model;
@@ -357,19 +357,7 @@ export function StudioInspectorSelectedImageTools({
                       />
                       {selected.type === "image" &&
                       rasterAvailability("filter").entry.enabled ? (
-                        <StudioImageAdjustmentsPanel key={JSON.stringify([model.currentPageId, selected.id])} onSelectDust={(next) => { clearPolyLassoDraft(); commitPixelSelectionState(next, "magic-wand"); }}
-                          selected={selected}
-                          readableImageSrc={selectedReadableImageSource}
-                          destructiveEditDisabledReason={selectedWorkAssetDestructiveEditReason}
-                          filterClipboard={filterClipboard}
-                          onSetFilterClipboard={setFilterClipboard}
-                          onPatch={(patch) => patchEl(selected.id, patch)}
-                          onCommitShading={(request) => applyStudioShadingCommit(model, request, uid)}
-                          shadingLayers={{ elements: model.elements, groups: model.groups, masterEditMode: model.masterEditMode, pageId: model.currentPageId }}
-                          effectFavoriteState={effectFavoriteState}
-                          onToggleEffectFavorite={toggleEffectFavorite}
-                          onRememberEffectRecent={rememberEffectRecent}
-                        />
+                        <StudioInspectorImageAdjustments key={JSON.stringify([model.currentPageId, selected.id])} model={model} />
                       ) : null}
                     </Suspense>
                   </div>

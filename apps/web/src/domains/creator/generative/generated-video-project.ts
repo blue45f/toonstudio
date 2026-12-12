@@ -42,6 +42,7 @@ const edit = z.object({
   startSec: z.number().finite().min(0), endSec: z.number().finite().positive(), speed: z.number().finite().min(0.25).max(4),
   reverse: z.boolean(), fadeInSec: z.number().finite().min(0), fadeOutSec: z.number().finite().min(0),
   transitionIn: z.enum(["cut", "crossfade"]).optional(), transitionSec: z.number().finite().min(0).optional(),
+  gapBeforeSec: z.number().finite().min(0).max(240).optional(),
 }).strict();
 const clipFields = { id: identity, name: z.string().min(1).max(1024), caption: z.string().max(100), source, edit, provenance: studioMediaProvenanceSchema.optional() };
 const audioFields = {

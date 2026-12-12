@@ -15,6 +15,7 @@ import {
   type PromoCardNewsPresetId,
 } from "./promo-card-news-bridge";
 import { downloadPromoBlob } from "./promo-media";
+import { PromoCardNewsExportControls } from "./PromoCardNewsExportControls";
 import type { PromoProject } from "./promo-model";
 import type { PromoHookArchetypeId } from "./studio-promo-csv";
 
@@ -284,6 +285,8 @@ export function PromoCardNewsBridge({
           <span>{copiedTarget === "brief" ? bt("Slides·Docs 카피 복사됨", "Copied Slides/Docs brief") : bt("Slides·Docs 카피 복사", "Copy Slides/Docs brief")}</span>
         </button>
       </div>
+
+      <PromoCardNewsExportControls pack={pack} disabled={disabled} />
 
       <details className="promo-shot-direction" data-testid="card-news-brief-disclosure">
         <summary className="min-h-11 py-2.5 leading-6 font-semibold [word-break:keep-all]">

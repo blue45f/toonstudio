@@ -52,7 +52,7 @@ export function createGeneratedVideoComposition(clips: readonly EditableGenerate
     const incoming = generatedVideoTransitionDuration(snapshot[index - 1]?.edit, clip.edit);
     const next = snapshot[index + 1];
     const outgoing = next ? generatedVideoTransitionDuration(clip.edit, next.edit) : 0;
-    const startSec = elapsed - incoming; elapsed = startSec + duration;
+    const startSec = elapsed + (clip.edit.gapBeforeSec ?? 0) - incoming; elapsed = startSec + duration;
     return { clip, index, startSec, endSec: elapsed, durationSec: duration, transitionInSec: incoming, transitionOutSec: outgoing };
   });
   const frameCount = Math.ceil(durationSec * GENERATED_VIDEO_LIMITS.framesPerSecond - 0.000001);
@@ -132,13 +132,20 @@ export function createGeneratedVideoCompositionRenderer(
     const result = queue.then(async () => {
       assertGeneratedVideoActive(lifetime.signal); assertGeneratedVideoActive(signal); assertContexts();
       const layers = generatedVideoCompositionLayersAt(composition, timeSec);
-      if (!layers.length || layers.length > 2) throw new Error("합성할 영상 구간의 시간을 확인해 주세요.");
+      if (layers.length > 2) throw new Error("합성할 영상 구간의 시간을 확인해 주세요.");
       const activeBlobs = new Set(layers.map((entry) => entry.segment.clip.blob));
       for (const [blob, source] of opened) if (!activeBlobs.has(blob)) { source.dispose(); opened.delete(blob); }
       const request = new AbortController(); const abort = () => request.abort();
       lifetime.signal.addEventListener("abort", abort, { once: true }); signal?.addEventListener("abort", abort, { once: true });
       try {
         bufferContext.clearRect(0, 0, width, height);
+        if (!layers.length) {
+          bufferContext.save();
+          try {
+            bufferContext.globalCompositeOperation = "source-over"; bufferContext.globalAlpha = 1;
+            bufferContext.fillStyle = "#10151f"; bufferContext.fillRect(0, 0, width, height);
+          } finally { bufferContext.restore(); }
+        }
         let caption = ""; let captionWeight = -1;
         for (const entry of layers) {
           assertGeneratedVideoActive(request.signal);
