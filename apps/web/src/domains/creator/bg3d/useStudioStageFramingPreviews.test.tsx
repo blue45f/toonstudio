@@ -60,6 +60,29 @@ describe("장면 도우미의 구도 저장 미리보기", () => {
     expect(f.result.current.images).toEqual([]);
   });
 
+  it("첫 프레임 기한을 넘겨 인코딩해도 한 번만 복사하고 같은 구도에 표시한다", () => {
+    vi.useFakeTimers();
+    const f = setup();
+    f.save(); f.draw();
+    act(() => { vi.advanceTimersByTime(3500); });
+    f.draw();
+    f.finish();
+    expect(f.encode).toHaveBeenCalledOnce();
+    expect(f.result.current.images).toHaveLength(1);
+    expect(f.result.current.copyFrame).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("인코더 응답이 끊기면 대기를 정리하고 늦은 이미지를 무시한다", () => {
+    vi.useFakeTimers();
+    const f = setup();
+    f.save(); f.draw();
+    act(() => { vi.advanceTimersByTime(12_100); });
+    f.finish();
+    expect(f.result.current.copyFrame).toBeUndefined();
+    expect(f.urls.create).not.toHaveBeenCalled();
+  });
+
   it.each(["렌즈", "세션", "삭제", "닫기"] as const)("인코딩 중 %s 변경 시 늦은 이미지가 남지 않는다", change => {
     const f = setup();
     f.save(); f.draw();

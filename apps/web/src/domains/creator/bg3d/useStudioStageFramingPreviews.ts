@@ -13,6 +13,7 @@ type Input = Pick<StudioBg3dShotThumbnailsInput, "open" | "sessionKey" | "sessio
 interface PendingFrame {
   readonly copy: StudioStageFrameCopy;
   readonly revision: number;
+  readonly hasFrame: () => boolean;
   readonly cancel: () => void;
 }
 
@@ -36,7 +37,9 @@ export function useStudioStageFramingPreviews(input: Input) {
   useLayoutEffect(() => {
     if (!pending) return;
     // 숨겨진 탭이나 그릴 수 없는 뷰에 요청을 계속 남기지 않는다.
-    const timer = setTimeout(() => setPending(null), ready ? 2000 : 0);
+    const timer = setTimeout(() => {
+      if (!ready || !pending.hasFrame()) setPending(previous => previous === pending ? null : previous);
+    }, ready ? 2000 : 0);
     return () => { clearTimeout(timer); pending.cancel(); };
   }, [pending, ready, session, input.sessionKey]);
 
@@ -48,13 +51,15 @@ export function useStudioStageFramingPreviews(input: Input) {
     const key = stageFramingPreviewKey(shot);
     const token = cache.begin();
     let active = true, copied = false;
+    let encodeTimer: ReturnType<typeof setTimeout> | undefined;
     const current = () => active && input.sessionRef.current === session && input.isSessionCurrent(session)
       && input.sceneRef.current.revision === revision && !input.captureInFlightRef.current
       && input.captureRef.current.camera === camera && input.captureRef.current.adapter === adapter
       && input.viewportRef.current === viewport && sameStudioBg3dNavigationView(viewport.readView(), scene.camera);
     const frame: PendingFrame = {
       revision,
-      cancel() { active = false; cache.discard(token); },
+      hasFrame: () => copied,
+      cancel() { active = false; clearTimeout(encodeTimer); cache.discard(token); },
       copy(source, renderedCamera) {
         if (!active || copied) return;
         copied = true;
@@ -71,6 +76,8 @@ export function useStudioStageFramingPreviews(input: Input) {
           const context = canvas.getContext("2d");
           if (!context) return finish();
           context.drawImage(source, 0, 0, width, height);
+          // 큰 캔버스의 GPU 읽기가 오래 걸려도 이미 받은 프레임을 대기 만료로 버리지 않는다.
+          encodeTimer = setTimeout(finish, 12_000);
           canvas.toBlob(blob => {
             if (!active) return;
             try {
