@@ -2,6 +2,8 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CharacterHairPreviewView } from "./character-hair-thumbnail-source";
+import { CHARACTER_HAIR_SHEETS, characterHairView } from "./character-hair-sheets";
 import { CharacterSlotCard } from "./CharacterSlotCard";
 import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
 import { CHARACTER_PERFORMANCE_SHEETS } from "./character-performance-sheets";
@@ -168,5 +170,70 @@ describe("작업실 기본 모델의 포즈·표정·손 미리보기", () => {
     act(() => requested[1].onload?.());
     expect(container.querySelector(tile)).toBeNull();
     expect(container.querySelector('[data-character-slot-card-kind="diagram"]')).toBeTruthy();
+  });
+});
+
+describe("모델별 헤어 비교 사진", () => {
+  const entries = listCharacterSlotEntries("hair");
+  const settle = (image: SheetImage) => {
+    image.naturalWidth = 800; image.naturalHeight = 600;
+    act(() => image.onload?.());
+  };
+
+  it("정면·옆·뒤의 촬영 순서를 원본과 헤어 없음까지 포함해 검증한다", () => {
+    expect(Object.values(CHARACTER_HAIR_SHEETS)).toHaveLength(3);
+    for (const { columns, rows, ids } of Object.values(CHARACTER_HAIR_SHEETS)) {
+      expect(new Set<string>(ids).size).toBe(columns * rows);
+      expect(ids).toEqual(entries.map(entry => entry.id));
+    }
+    expect(characterHairView("hairFront")).toBe("hair-front");
+    expect(characterHairView("hairProfile")).toBe("hair-profile");
+    expect(characterHairView("hairBack")).toBe("hair-back");
+    expect(characterHairView("fullBody")).toBe("hair-front");
+  });
+
+  it("선택한 원본에 전신 사진을 씌우지 않고 같은 각도는 모든 카드가 한 장을 공유한다", () => {
+    capture.url = "blob:full-body";
+    const { container, rerender } = render(cards("fumi", entries, true));
+    expect(requested.map(image => image.src)).toEqual(["/assets/3d/characters/thumbnails/performance/fumi-hair-front.webp"]);
+    settle(requested[0]);
+    const images = container.querySelectorAll<HTMLElement>(tile);
+    expect(images).toHaveLength(entries.length);
+    expect(images[0].style.backgroundPosition).toBe("0% 0%");
+    expect(images[1].style.backgroundPosition).toBe("25% 0%");
+    expect(images[14].style.backgroundPosition).toBe("100% 100%");
+    expect(container.querySelector('img[src="blob:full-body"]')).toBeNull();
+    rerender(cards("fumi", [entries[14], entries[3]]));
+    expect(container.querySelector<HTMLElement>(tile)?.style.backgroundPosition).toBe("100% 100%");
+    expect(requested).toHaveLength(1);
+  });
+
+  it("시점을 연달아 바꾸면 마지막 각도만 표시하고 화면을 돌려도 다운로드를 반복하지 않는다", () => {
+    const preview = (camera: string) => <CharacterHairPreviewView.Provider value={characterHairView(camera)}>
+      {cards("vita", entries.slice(0, 2))}
+    </CharacterHairPreviewView.Provider>;
+    const { container, rerender } = render(preview("hairProfile"));
+    rerender(preview("hairBack"));
+    expect(requested.map(image => image.src.split("/").at(-1))).toEqual(["vita-hair-profile.webp", "vita-hair-back.webp"]);
+    settle(requested[0]);
+    expect(container.querySelector(tile)).toBeNull();
+    settle(requested[1]);
+    expect(container.querySelector<HTMLElement>(tile)?.style.backgroundImage).toContain("vita-hair-back.webp");
+    rerender(preview("hairProfile"));
+    expect(container.querySelector<HTMLElement>(tile)?.style.backgroundImage).toContain("vita-hair-profile.webp");
+    expect(requested).toHaveLength(2);
+  });
+
+  it("격자가 맞지 않으면 실제 렌더나 도해를 유지하고 사용자 모델은 요청하지 않는다", () => {
+    const { container, rerender } = render(cards(null, entries.slice(0, 3)));
+    expect(requested).toHaveLength(0);
+    rerender(cards("kage", entries.slice(0, 3)));
+    act(() => requested[0].onload?.());
+    expect(container.querySelector(tile)).toBeNull();
+    rerender(cards(null, entries.slice(0, 3)));
+    rerender(cards("kage", entries.slice(0, 3)));
+    expect(requested).toHaveLength(2);
+    settle(requested[1]);
+    expect(container.querySelectorAll(tile)).toHaveLength(3);
   });
 });

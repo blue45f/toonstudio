@@ -4,6 +4,7 @@ import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 
 import {
   characterHairThumbnailKey,
+  matchesCharacterHairExample,
   resolveCharacterHairCardParams,
   type CharacterHairPreviewSpec,
 } from "./character-hair-thumbnail-source";
@@ -68,5 +69,26 @@ describe("헤어 카드 실제 렌더 썸네일(A-07)", () => {
     expect(characterHairThumbnailKey(hair, null)).not.toBe(base);
     // VRM0(−z 얼굴) 두상은 카드에서 앞으로 돌려 찍으므로 같은 그림이다.
     expect(characterHairThumbnailKey(hair, { ...HEAD, center: [0, 0.086, 0.003], frontSign: -1 })).toBe(base);
+  });
+});
+
+describe("예시 사진과 지금 헤어의 구분", () => {
+  it("염색과 조형을 반영하고 원본을 겹쳐 보는 경우도 따로 그린다", () => {
+    const spec = hairCard("bob");
+    const bob = resolveCharacterHairCardParams(spec, null, false);
+    expect(matchesCharacterHairExample(spec, null, false)).toBe(true);
+    expect(matchesCharacterHairExample(spec, bob, true)).toBe(true);
+    expect(matchesCharacterHairExample(spec, { ...bob, length: bob.length * 0.8 }, true)).toBe(false);
+    expect(matchesCharacterHairExample(spec, { ...bob, sideTint: "#88dd66" }, true)).toBe(false);
+    expect(matchesCharacterHairExample(spec, { ...bob, replaceOriginal: false }, true)).toBe(false);
+    expect(matchesCharacterHairExample(spec, { ...bob, tipColor: "#556677" }, false)).toBe(false);
+  });
+
+  it("캐릭터와 헤어가 같아도 정면과 측면, 뒷모습을 따로 저장한다", () => {
+    const params = resolveCharacterHairCardParams(hairCard("twintail"), null, false);
+    expect(new Set([
+      characterHairThumbnailKey(params, null), characterHairThumbnailKey(params, null, "hair-profile"),
+      characterHairThumbnailKey(params, null, "hair-back"),
+    ]).size).toBe(3);
   });
 });

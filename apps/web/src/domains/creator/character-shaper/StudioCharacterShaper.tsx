@@ -36,6 +36,8 @@ import {
   buildCharacterLabTelemetryFromVrmSync,
   recordCharacterLabTelemetry,
 } from "./character-lab-cross-labs-telemetry";
+import { characterHairView } from "./character-hair-sheets";
+import { CharacterHairPreviewView } from "./character-hair-thumbnail-source";
 import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
@@ -345,7 +347,9 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
         </>
       ) : (
         <PerformanceGalleryModel.Provider value={h.status === "ready" ? performanceGalleryModel(activeModel) : null}>
-          <StudioCharacterShaperDialog assets={assets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={projectFile} />
+          <CharacterHairPreviewView.Provider value={characterHairView(h.activeCameraId)}>
+            <StudioCharacterShaperDialog assets={assets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={projectFile} />
+          </CharacterHairPreviewView.Provider>
           <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={controller.authoring.hydrated ? documentId : undefined} />
           <CharacterFaceRenderSourceBridge h={h} binding={binding} />
           <CharacterPlatformWorkbench h={inputHost} binding={binding} controller={workbenchController} />

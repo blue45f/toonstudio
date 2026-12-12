@@ -86,17 +86,25 @@ test("좁은 화면에서 얼굴·헤어·손·의상 후보를 찾고 적용할
         await expect(cameras.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 0.98 });
       }
       await zoom("헤어 정면");
-      const crop = cards.filter({ has: page.locator("[data-character-hair-render]") }).first();
-      await expect(crop).toBeVisible({ timeout: PREPARE });
-      await expect(crop).toBeInViewport();
+      const style = list.locator('[data-character-slot-card="hair:short"]');
+      const sample = style.locator('[data-character-performance-render="hair:short"]');
+      const angle = async (view: string) => {
+        await expect(sample).toBeVisible({ timeout: PREPARE });
+        await expect(sample).toHaveCSS("background-image", new RegExp("-hair-" + view + "[.]webp", "u"));
+        await expect(sample).toBeInViewport();
+      };
+      await angle("front");
+      await expect(cards.first().locator('[data-character-performance-render="hair:original"]')).toBeVisible();
+      await expect(list.locator("[data-character-hair-render]")).toHaveCount(0);
       await examine("hair-" + width);
-      const id = await crop.getAttribute("data-character-slot-card");
-      const style = list.locator('[data-character-slot-card="' + id + '"]');
       await style.tap({ position: { x: 22, y: 22 } });
       await expect(style).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
       await zoom("헤어 측면");
+      await angle("profile");
       await examine("profile-" + width);
       await zoom("헤어 후면");
+      await angle("back");
+      await examine("hair-back-" + width);
       const compare = studio.locator("[data-character-shaper-compare]");
       await expect(compare).toBeEnabled({ timeout: PREPARE });
       await expect(compare).toContainText("비교");

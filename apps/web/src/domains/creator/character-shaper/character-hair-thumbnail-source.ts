@@ -5,7 +5,7 @@
  * 레시피(형태). 선택된 카드는 지금 헤어 그대로다. 두상은 셰이퍼가 마지막으로 잰 모델 두상이다.
  * three.js 렌더러(`character-shaper-hair-thumbnail.ts`)는 처음 필요할 때만 지연 로드한다.
  */
-import { useEffect, useMemo, useState, type RefObject } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type RefObject } from "react";
 
 import {
   AVATAR_FORGE_VERSION,
@@ -21,9 +21,11 @@ import { CHARACTER_SLOT_CATALOG } from "./character-shaper-catalog";
 
 import { useCharacterElementVisible } from "./useCharacterElementVisible";
 
+import type { CharacterHairView } from "./character-hair-sheets";
 import type { CharacterSlotPreviewSpec } from "./character-shaper-contract";
 import type { StudioVrmHeadFit } from "../vrm/studio-vrm-head-fit";
 
+export const CharacterHairPreviewView = createContext<CharacterHairView>("hair-front");
 export type CharacterHairPreviewSpec = Extract<CharacterSlotPreviewSpec, { kind: "hair" }>;
 
 function round(value: number): string {
@@ -31,10 +33,12 @@ function round(value: number): string {
 }
 
 /** 같은 헤어·두상이면 같은 키(렌더 캐시 키). three.js 없이 계산한다. */
-export function characterHairThumbnailKey(hair: AvatarForgeHairParams, head: StudioVrmHeadFit | null): string {
+export function characterHairThumbnailKey(
+  hair: AvatarForgeHairParams, head: StudioVrmHeadFit | null, view: CharacterHairView = "hair-front",
+): string {
   const fit = head ?? null;
   return [
-    buildStudioVrmHairGeometryIdentity(hair),
+    view, buildStudioVrmHairGeometryIdentity(hair),
     fit ? [Math.abs(fit.center[0]), fit.center[1], Math.abs(fit.center[2])].map(round).join(",") : "standard",
     fit ? [
       fit.radiusX, fit.radiusY, fit.radiusZ, fit.faceFront, fit.eyeCenter[1],
@@ -63,6 +67,32 @@ export function resolveCharacterHairCardParams(
   }).hair;
 }
 
+const photographed = new WeakMap<CharacterHairPreviewSpec, string>();
+
+// 색·가닥·길이가 촬영한 모양과 같을 때만 예시를 쓴다. 원본 가시성은 형상 키에서 제외돼 별도로 확인한다.
+export function matchesCharacterHairExample(
+  spec: CharacterHairPreviewSpec, live: AvatarForgeHairParams | null, selected: boolean,
+): boolean {
+  if (!live) return true;
+  const card = resolveCharacterHairCardParams(spec, live, selected);
+  if (!card.replaceOriginal) return false;
+  if (card.style === "none") return true;
+  let key = photographed.get(spec);
+  if (!key) {
+    key = buildStudioVrmHairGeometryIdentity(resolveCharacterHairCardParams(spec, null, false));
+    photographed.set(spec, key);
+  }
+  return key === buildStudioVrmHairGeometryIdentity(card);
+}
+
+export function useCharacterHairExample(spec: CharacterSlotPreviewSpec, selected: boolean, enabled: boolean) {
+  const view = useContext(CharacterHairPreviewView);
+  const { hair } = useStudioVrmHairPreviewSource(enabled && spec.kind === "hair");
+  const matches = useMemo(() => enabled && (spec.kind === "hair-original"
+    || (spec.kind === "hair" && matchesCharacterHairExample(spec, hair, selected))), [enabled, spec, hair, selected]);
+  return matches ? view : null;
+}
+
 function webglAvailable(): boolean {
   return typeof window !== "undefined" && typeof window.WebGL2RenderingContext !== "undefined";
 }
@@ -71,13 +101,16 @@ function webglAvailable(): boolean {
 export function useCharacterHairThumbnail(
   spec: CharacterHairPreviewSpec | null, selected: boolean, targetRef: RefObject<Element | null>,
 ): string | null {
-  const source = useStudioVrmHairPreviewSource();
+  const view = useContext(CharacterHairPreviewView);
+  const source = useStudioVrmHairPreviewSource(Boolean(spec));
   const hair = useMemo(
     () => (spec ? resolveCharacterHairCardParams(spec, source.hair, selected) : null),
     [spec, source.hair, selected],
   );
-  const key = hair ? characterHairThumbnailKey(hair, source.head) : null;
-  const [rendered, setRendered] = useState<{ readonly key: string; readonly url: string | null } | null>(null);
+  const key = hair ? characterHairThumbnailKey(hair, source.head, view) : null;
+  const [rendered, setRendered] = useState<{
+    readonly view: CharacterHairView; readonly head: StudioVrmHeadFit | null; readonly url: string | null;
+  } | null>(null);
   const head = source.head;
   const style = spec?.style ?? "none";
 
@@ -87,17 +120,17 @@ export function useCharacterHairThumbnail(
     if (!visible || !hair || !key || !webglAvailable()) return;
     const controller = new AbortController();
     void import("./character-shaper-hair-thumbnail")
-      .then(({ renderCharacterHairThumbnail }) => renderCharacterHairThumbnail(hair, head, controller.signal))
+      .then(({ renderCharacterHairThumbnail }) => renderCharacterHairThumbnail(hair, head, controller.signal, view))
       .then((url) => {
-        if (!controller.signal.aborted) setRendered({ key, url });
+        if (!controller.signal.aborted) setRendered({ view, head, url });
       })
       .catch((error: unknown) => {
         console.warn("[character-shaper] 헤어 카드 썸네일을 그리지 못해 도해를 유지해요.", error);
-        if (!controller.signal.aborted) setRendered({ key, url: null });
+        if (!controller.signal.aborted) setRendered({ view, head, url: null });
       });
     return () => controller.abort();
-  }, [visible, key, hair, head]);
+  }, [visible, key, hair, head, view]);
 
-  // 새 렌더가 오기 전까지는 직전 이미지를 유지해 깜빡이지 않는다.
-  return spec ? rendered?.url ?? null : null;
+  // 같은 두상에서 색을 바꿀 때만 이전 사진을 유지한다. 다른 인물이나 각도의 결과는 섞지 않는다.
+  return spec && rendered?.view === view && rendered.head === head ? rendered.url : null;
 }

@@ -29,8 +29,8 @@ export function CharacterPresetSample({ entry, selected, size, handSide }: {
   readonly size: number;
   readonly handSide?: CharacterHandSide;
 }) {
-  const tile = useCharacterPerformanceTile(entry, handSide);
+  const tile = useCharacterPerformanceTile(entry, handSide, selected);
   return tile.style
     ? <CharacterPerformanceTile id={entry.id} label={entry.label} style={tile.style} />
-    : <CharacterSlotPreview spec={entry.preview} size={size} handSide={handSide} selected={selected} title={entry.label} />;
+    : <CharacterSlotPreview hairDiagramOnly={tile.pending} spec={entry.preview} size={size} handSide={handSide} selected={selected} title={entry.label} />;
 }

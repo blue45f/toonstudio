@@ -28,6 +28,7 @@ import {
   enqueueCharacterShaperOffscreenJob,
 } from "./character-sculpt-offscreen-renderer";
 
+import type { CharacterHairView } from "./character-hair-sheets";
 import type { StudioVrmHeadFit } from "../vrm/studio-vrm-head-fit";
 
 export const CHARACTER_HAIR_THUMBNAIL_SIZE = Object.freeze({ width: 192, height: 240 });
@@ -116,7 +117,7 @@ function buildScene(state: AvatarForgeState, head: StudioVrmHeadFit) {
   return { scene, owned, hair };
 }
 
-function frameCamera(head: StudioVrmHeadFit, hair: THREE.Object3D): THREE.PerspectiveCamera {
+function frameCamera(head: StudioVrmHeadFit, hair: THREE.Object3D, view: CharacterHairView): THREE.PerspectiveCamera {
   const box = new THREE.Box3().setFromObject(hair);
   const headBox = new THREE.Box3(
     new THREE.Vector3(head.center[0] - head.radiusX, head.center[1] - head.radiusY * 1.6, head.center[2] - head.radiusZ),
@@ -130,10 +131,13 @@ function frameCamera(head: StudioVrmHeadFit, hair: THREE.Object3D): THREE.Perspe
   const size = box.getSize(new THREE.Vector3());
   const aspect = CHARACTER_HAIR_THUMBNAIL_SIZE.width / CHARACTER_HAIR_THUMBNAIL_SIZE.height;
   const fov = 24;
-  const halfHeight = Math.max(size.y / 2, size.x / 2 / aspect) * 1.12;
-  const distance = halfHeight / Math.tan(THREE.MathUtils.degToRad(fov / 2)) + size.z / 2;
+  const azimuth = THREE.MathUtils.degToRad(view === "hair-profile" ? 82 : view === "hair-back" ? 180 : 0);
+  const cos = Math.abs(Math.cos(azimuth)), sin = Math.abs(Math.sin(azimuth));
+  const width = size.x * cos + size.z * sin;
+  const depth = size.z * cos + size.x * sin;
+  const halfHeight = Math.max(size.y / 2, width / 2 / aspect) * 1.12;
+  const distance = halfHeight / Math.tan(THREE.MathUtils.degToRad(fov / 2)) + depth / 2;
   const camera = new THREE.PerspectiveCamera(fov, aspect, distance * 0.05, distance * 4);
-  const azimuth = THREE.MathUtils.degToRad(24);
   camera.position.set(
     center.x + Math.sin(azimuth) * distance,
     center.y + distance * 0.08,
@@ -143,7 +147,7 @@ function frameCamera(head: StudioVrmHeadFit, hair: THREE.Object3D): THREE.Perspe
   return camera;
 }
 
-function renderNow(hair: AvatarForgeHairParams, headInput: StudioVrmHeadFit | null): Promise<string | null> {
+function renderNow(hair: AvatarForgeHairParams, headInput: StudioVrmHeadFit | null, view: CharacterHairView): Promise<string | null> {
   const target = acquireCharacterShaperOffscreenRenderer(CHARACTER_HAIR_THUMBNAIL_SIZE);
   if (!target) return Promise.resolve(null);
   // 공유 렌더러를 얼굴 카드가 톤 매핑을 켠 채로 넘겨줄 수 있으므로 헤어 카드는 예전처럼 끈다.
@@ -152,7 +156,7 @@ function renderNow(hair: AvatarForgeHairParams, headInput: StudioVrmHeadFit | nu
   const state = sanitizeAvatarForgeState({ version: AVATAR_FORGE_VERSION, hair: { ...hair, replaceOriginal: false } });
   const { scene, owned, hair: hairGroup } = buildScene(state, head);
   try {
-    const camera = frameCamera(head, hairGroup);
+    const camera = frameCamera(head, hairGroup, view);
     target.render(scene, camera);
     return encodeCharacterShaperCanvas(target.domElement);
   } finally {
@@ -174,9 +178,10 @@ export function renderCharacterHairThumbnail(
   hair: AvatarForgeHairParams,
   head: StudioVrmHeadFit | null,
   signal?: AbortSignal,
+  view: CharacterHairView = "hair-front",
 ): Promise<string | null> {
   if (signal?.aborted) return Promise.resolve(null);
-  const key = characterHairThumbnailKey(hair, head);
+  const key = characterHairThumbnailKey(hair, head, view);
   const cached = cache.get(key);
   if (cached) return cached;
   let pending = queued.get(key);
@@ -184,7 +189,7 @@ export function renderCharacterHairThumbnail(
     const controller = new AbortController();
     const result = enqueueCharacterShaperOffscreenJob(() => {
       queued.delete(key);
-      const rendered = renderNow(hair, head);
+      const rendered = renderNow(hair, head, view);
       cache.set(key, rendered);
       return rendered;
     }, { signal: controller.signal }).then((url) => url === CHARACTER_SHAPER_OFFSCREEN_CANCELLED ? null : url);

@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveCharacterHairCardParams, useCharacterHairThumbnail, type CharacterHairPreviewSpec } from "./character-hair-thumbnail-source";
 import { enqueueCharacterShaperOffscreenJob } from "./character-sculpt-offscreen-renderer";
 import { findCharacterSlotEntry } from "./character-shaper-catalog";
+import { CharacterSlotCard } from "./CharacterSlotCard";
+import { PerformanceGalleryModel } from "./character-performance-gallery";
 import { renderCharacterHairThumbnail } from "./character-shaper-hair-thumbnail";
 
 const draw = vi.hoisted(() => vi.fn());
@@ -68,6 +70,29 @@ afterEach(() => {
 });
 
 describe("헤어 카드의 가시성과 렌더 수명", () => {
+  it("기본 모델 예시를 받는 동안에는 카드별 WebGL 렌더를 예약하지 않는다", async () => {
+    let fail: (() => void) | undefined;
+    vi.stubGlobal("Image", class {
+      set onerror(handler: () => void) { fail = handler; }
+    });
+    const entry = findCharacterSlotEntry("hair:pixie");
+    if (!entry) throw new Error("촬영할 픽시 헤어가 없습니다.");
+    const { container } = render(<PerformanceGalleryModel.Provider value="rubin">
+      <CharacterSlotCard entry={entry} selected={false} tabIndex={0} onCommit={vi.fn()}
+        availability={{ status: "available", reason: null, missing: [] }}
+        onHover={vi.fn()} onFocus={vi.fn()} onKeyNavigate={vi.fn()} />
+    </PerformanceGalleryModel.Provider>);
+    expect(fail).toBeTypeOf("function");
+    expect(reports.size).toBe(0);
+    expect(enqueueCharacterShaperOffscreenJob).not.toHaveBeenCalled();
+    act(() => fail?.());
+    expect(reports.size).toBe(1);
+    act(() => { for (const show of reports.values()) show(true); });
+    await nextFrame();
+    await waitFor(() => expect(container.querySelector("[data-character-hair-render]")).toBeTruthy());
+    expect(enqueueCharacterShaperOffscreenJob).toHaveBeenCalledOnce();
+  });
+
   it("화면 밖은 도해를 유지하고 같은 헤어의 보이는 두 카드는 한 번 그리며 다시 보일 때 캐시를 쓴다", async () => {
     render(<><Card name="선반" style="short" /><Card name="상세" style="short" /><Card name="아래" style="bob" /></>);
     expect(screen.getByTestId("아래").textContent).toBe("도해");

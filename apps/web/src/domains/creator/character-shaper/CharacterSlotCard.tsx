@@ -33,6 +33,10 @@ const KIND_BADGE = {
     label: "얼굴 렌더 · 실제 3D",
     title: "지금 모델 머리에 이 카드만 바꿔 적용해 따로 그린 실제 3D 이미지예요(다른 얼굴 슬롯은 지금 선택 그대로).",
   },
+  "hair-example": {
+    label: "기본 헤어 예시",
+    title: "이 모델의 기본 얼굴과 옷에 선택할 헤어를 입힌 모습이에요. 편집한 모습은 3D 화면에서 확인하세요.",
+  },
   example: {
     label: "기본 모델 예시",
     title: "이 모델의 기본 헤어와 의상으로 본 예시예요. 편집한 모습은 3D 화면에서 확인하세요.",
@@ -64,15 +68,16 @@ export function CharacterSlotCard({
   const detailId = useId();
   const previewRef = useRef<HTMLSpanElement>(null);
   const capturedThumbnail = useCharacterRuntimeThumbnail(entry.id);
-  // 헤어 카드는 전신 합성 대신 실제 헤어 생성기로 머리만 크롭한 렌더를 쓴다(A-07).
-  const hairRender = useCharacterHairThumbnail(entry.preview.kind === "hair" ? entry.preview : null, selected, previewRef);
-  // 얼굴 파츠 카드는 지금 모델 머리의 격리된 복제본에 그 카드만 적용한 렌더를 쓴다(G11). 화면에 보일 때만 요청한다.
-  const tile = useCharacterPerformanceTile(entry, handSide);
+  const tile = useCharacterPerformanceTile(entry, handSide, selected);
+  // 기본 외형은 같은 인물의 사진을 함께 읽는다. 모양이나 염색이 달라졌거나 사진이 없을 때만 따로 렌더한다.
+  const customHair = !tile.pending && !tile.style && entry.preview.kind === "hair" ? entry.preview : null;
+  const hairRender = useCharacterHairThumbnail(customHair, selected, previewRef);
   const faceRender = useCharacterFaceThumbnail(entry, previewRef, !tile.pending && !tile.style);
   // 전신 사진으로는 손끝과 표정을 구별하기 어렵다. 선택 후에도 같은 부위·같은 배율로 비교한다.
-  const closeUp = entry.preview.kind === "hand-pose" || entry.preview.kind === "expression" || entry.preview.kind === "hair";
+  const closeUp = entry.preview.kind === "hand-pose" || entry.preview.kind === "expression" || entry.slot === "hair";
   const runtimeThumbnail = selected && !closeUp && !faceRender.url ? capturedThumbnail : null;
-  const kind = runtimeThumbnail ? "runtime" : hairRender ? "hair-render" : tile.style ? "example" : faceRender.url ? "face-render" : "diagram";
+  const kind = runtimeThumbnail ? "runtime" : hairRender ? "hair-render" : tile.style
+    ? entry.slot === "hair" ? "hair-example" : "example" : faceRender.url ? "face-render" : "diagram";
   const kindLabel = KIND_BADGE[kind].label;
   const kindTitle = kind === "diagram" && faceRender.fallbackReason
     ? `${KIND_BADGE.diagram.title} ${faceRender.fallbackReason}` : KIND_BADGE[kind].title;
