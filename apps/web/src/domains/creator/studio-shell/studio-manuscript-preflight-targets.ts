@@ -1,6 +1,7 @@
 import { SERIAL_STUDIO_BUBBLE_FONTS } from "../lettering/bubble-preset-editor-engine";
 import type { StudioExportFindingLocation } from "../studio-export-preflight";
 import type {
+  StudioExportCutBounds,
   StudioExportPageElementIssueFact,
   StudioManuscriptExportFacts,
 } from "../studio-project-export-snapshot";
@@ -80,13 +81,9 @@ export function isStudioExportFontFamilyAvailable(primaryFamily: string): boolea
   return false;
 }
 
-interface FrameGeometry {
+interface FrameGeometry extends StudioExportCutBounds {
   readonly id: string;
   readonly cutNumber: number;
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
 }
 
 function finiteNumberOr(value: unknown, fallback: number): number {
@@ -172,14 +169,20 @@ function resolveElementCutTarget(
   return { cutNumber: null, cutId: null };
 }
 
-export function extractPagePreflightIssues(
+/** 사전 점검과 같은 가시성·정렬 규칙으로 보이는 컷의 배치만 추린다. */
+export function extractPagePreflightDetails(
   rawPage: Record<string, unknown>,
   pageNumber: number,
   pageId: string,
   pageLabel: string,
-): readonly StudioExportPageElementIssueFact[] {
+  pageWidth: number,
+  pageHeight: number,
+): {
+  readonly issues: readonly StudioExportPageElementIssueFact[];
+  readonly cutBounds: readonly StudioExportCutBounds[];
+} {
   const rawElements = Array.isArray(rawPage.elements) ? rawPage.elements : [];
-  if (rawElements.length === 0) return Object.freeze([]);
+  if (rawElements.length === 0) return { issues: [], cutBounds: [] };
 
   const hiddenGroupIds = new Set<string>();
   if (Array.isArray(rawPage.groups)) {
@@ -303,7 +306,15 @@ export function extractPagePreflightIssues(
     }
   }
 
-  return Object.freeze(issues);
+  const cutBounds: StudioExportCutBounds[] = [];
+  for (const frame of frames) {
+    const x = Math.max(0, frame.x);
+    const y = Math.max(0, frame.y);
+    const width = Math.min(pageWidth, frame.x + frame.width) - x;
+    const height = Math.min(pageHeight, frame.y + frame.height) - y;
+    if (width > 0 && height > 0) cutBounds.push({ x, y, width, height });
+  }
+  return { issues: Object.freeze(issues), cutBounds: Object.freeze(cutBounds) };
 }
 
 function toFindingLocation(issue: StudioExportPageElementIssueFact): StudioExportFindingLocation {

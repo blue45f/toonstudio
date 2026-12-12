@@ -294,3 +294,53 @@
     outline-offset: -4px;
   }
 }
+
+.studio-export-page-map:has(.studio-cut-layout[open]) { align-items: start; }
+@media (max-width: 48rem) {
+  .studio-export-page-map:has(.studio-cut-layout[open]) { align-items: stretch; }
+}
+
+.studio-cut-layout summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: 2.75rem;
+  padding-inline: .125rem;
+  color: var(--folio-ink);
+  list-style: none;
+  cursor: pointer;
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.studio-cut-layout summary::-webkit-details-marker { display: none; }
+.studio-cut-layout[open] summary svg { rotate: 180deg; }
+
+.studio-cut-layout-scroll {
+  margin-block-start: .65rem;
+  padding: .875rem;
+  border: 1px solid var(--folio-rule);
+  background: var(--color-panel);
+  max-block-size: min(45dvh, 24rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.studio-cut-layout-scroll:focus-visible {
+  outline: 2px solid var(--folio-action);
+  outline-offset: 2px;
+}
+
+.studio-cut-layout-scroll svg {
+  display: block;
+  inline-size: min(100%, 13.5rem);
+  max-block-size: 256rem;
+  margin-inline: auto;
+  color: var(--folio-ink);
+  background: var(--folio-paper);
+  outline: 1px solid var(--folio-rule);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-cut-layout summary svg { transition: rotate 150ms var(--folio-ease); }
+}

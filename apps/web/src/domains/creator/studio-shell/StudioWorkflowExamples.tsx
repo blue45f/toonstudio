@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import type { StudioExportActualScopeSummary } from "../studio-project-export-snapshot";
+import type { StudioExportActualScopeSummary, StudioExportPageFact } from "../studio-project-export-snapshot";
 import "./studio-workflow-examples.css";
 
 /** 실제 검토 세션과 분리된 시연이다. 원고, 핀, 승인 내역에 쓰지 않는다. */
@@ -64,6 +64,15 @@ export function StudioReviewPlacementExample() {
 
 const PAGES_PER_GROUP = 6;
 
+/** 페이지가 길어도 컷마다 별도의 요소를 그리지 않는다. 출력용 그림이나 대사를 표시하지 않는다. */
+function CutArrangement({ page }: { readonly page: StudioExportPageFact }) {
+  if (!page.cutBounds?.length) return null;
+  const path = page.cutBounds.map(({ x, y, width, height }) =>
+    `M${x} ${y}h${width}v${height}h-${width}Z`,
+  ).join(" ");
+  return <path data-export-cuts={page.cutBounds.length} d={path} fill="currentColor" fillOpacity=".34" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
+}
+
 /** 현재 내보내기 설정의 페이지 정보만 사용한다. 새 스냅샷을 불러오거나 저장하지 않는다. */
 export function StudioExportPageMap({ actual, format }: {
   readonly actual: StudioExportActualScopeSummary;
@@ -97,6 +106,21 @@ export function StudioExportPageMap({ actual, format }: {
           {hasLocalManuscript ? <span>{bt(`${active.pageNumber}페이지`, `Page ${active.pageNumber}`)}</span> : null}
           <b>{format.toUpperCase()} · {actual.plannedOutputWidth} × {outputHeight} px</b>
         </div>
+        {active.cutBounds?.length ? (
+          <details className="studio-cut-layout" key={active.id}>
+            <summary>
+              {bt(`${active.pageNumber}페이지 · ${active.cutBounds.length}컷 배치`,
+                `Page ${active.pageNumber} · panel layout (${active.cutBounds.length})`)}
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <p>{bt("저장한 원고에서 보이는 컷의 위치와 크기만 표시합니다.", "Only the positions and sizes of visible panels in the saved page are shown.")}</p>
+            <section className="studio-cut-layout-scroll" tabIndex={0} aria-label={bt("컷 배치 확대", "Enlarged panel layout")}>
+              <svg viewBox={`0 0 ${active.width} ${active.height}`} aria-hidden="true">
+                <CutArrangement page={active} />
+              </svg>
+            </section>
+          </details>
+        ) : null}
       </figcaption>
       <div className="studio-export-map-strip">
         {selectedPages.length > PAGES_PER_GROUP ? (
@@ -130,6 +154,9 @@ export function StudioExportPageMap({ actual, format }: {
                     stroke="currentColor"
                     strokeWidth="1.5"
                   />
+                  <g transform={`translate(${(66 - page.width * scale) / 2} ${80 - page.height * scale}) scale(${scale})`}>
+                    <CutArrangement page={page} />
+                  </g>
                 </svg>
                 {String(page.pageNumber).padStart(2, "0")}
               </button>
