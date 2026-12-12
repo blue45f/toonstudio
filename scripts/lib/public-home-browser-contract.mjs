@@ -43,20 +43,25 @@ export async function assertPublicHomeVideoBudget(page) {
 export async function assertPublicHomeStage(page) {
   const stage = page.locator(".home-reel__stage");
   await expect(stage).toHaveAttribute("aria-hidden", "true");
-  assert.equal(await stage.locator("video, picture").count(), 0, "무대에 영상과 중복 원고가 없다");
+  assert.equal(await stage.locator("video").count(), 0, "무대에 별도 영상을 넣지 않는다");
   if (await page.evaluate(() => navigator.connection?.saveData === true)) {
     await expect(stage.locator(".home-reel-desk")).toHaveCount(1);
-    await expect(stage.locator("img")).toHaveCount(0);
+    await expect(stage.locator("img, picture, source")).toHaveCount(0);
     await expect(stage.locator('.home-reel-scene[data-state="active"], .home-reel-scene[data-state="backdrop"]').first()).toBeAttached();
     assert(await stage.locator('.home-reel-scene[data-state="active"]').count() <= 1, "데이터 절약 무대는 한 장씩 그린다");
   } else {
+    await expect(stage.locator("picture")).toHaveCount(1);
+    await expect(stage.locator("picture > source")).toHaveCount(1);
+    await expect(stage.locator("picture > source")).toHaveAttribute("media", "(max-width: 480px)");
     await expect(stage.locator("img")).toHaveCount(1);
+    await expect(stage.locator("picture > img.comic-plate__art")).toHaveCount(1);
     const cover = stage.locator("img.comic-plate__art");
     await expect(cover).toHaveAttribute("alt", "");
     await expect(cover).toHaveAttribute("srcset", /-small\.jpg 768w, .*\.jpg 1536w/u);
     await expect.poll(() => cover.evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
     assert(await cover.evaluate((image) => {
       const url = new URL(image.currentSrc);
+      if (matchMedia("(max-width: 480px)").matches && !url.pathname.endsWith("-small.jpg")) return false;
       return url.origin === location.origin && /^\/brand\/ink-tide\/(?:courier|chase|storyboard|sunset)(?:-small)?\.jpg$/u.test(url.pathname);
     }), "화면 크기에 맞는 자체 원화만 불러온다");
     await expect(stage.locator(".home-reel-desk")).toHaveCount(0);
