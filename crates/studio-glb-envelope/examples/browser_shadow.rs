@@ -3,7 +3,7 @@
 
 // Only the export attributes require an exception to the lint; the ABI never
 // accepts pointers or uses unsafe blocks, raw memory, or JS imports.
-#[cfg(target_arch = "wasm32")]
+#[cfg(any(target_arch = "wasm32", target_arch = "wasm64"))]
 #[allow(unsafe_code)]
 mod exports {
     use std::sync::Mutex;
@@ -28,6 +28,11 @@ mod exports {
         result: [NO_RANGE; 4],
         receiving: false,
     });
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn studio_glb_pointer_width_bits() -> u32 {
+        usize::BITS
+    }
 
     #[unsafe(no_mangle)]
     pub extern "C" fn studio_glb_shadow_abi_version() -> i32 {

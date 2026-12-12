@@ -1,4 +1,6 @@
+import { Buffer } from "node:buffer";
 import {
+  BadGatewayException,
   BadRequestException,
   Body,
   Controller,
@@ -6,13 +8,16 @@ import {
   Header,
   Headers,
   HttpException,
+  HttpStatus,
   Inject,
   Module,
+  Optional,
   Param,
   Post,
   Query,
   Req,
   Res,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
 
@@ -24,6 +29,15 @@ import {
   studioRemoteReferenceDnsResolverProvider,
   studioRemoteReferenceHttpRequesterProvider,
 } from "../creator/studio-remote-reference-image.network";
+import {
+  createDefaultStudioRustSidecarRuntime,
+  openStudioTtsStreamViaRustSidecar,
+  resolveStudioRustSidecarConfig,
+  STUDIO_RUST_SIDECAR_RUNTIME,
+  StudioRustSidecarError,
+  TTS_BINARY_CHUNK_SIZE,
+  type StudioRustSidecarRuntime,
+} from "../studio-ai/studio-rust-stream-sidecar-client";
 import {
   CreatorIntelligenceInputError,
   createCreatorIntelligenceCore,
@@ -72,8 +86,7 @@ function requestSignal(request: Request): {
     dispose: () => request.off("aborted", abort),
   };
 }
-// 로그인 없이 서버 키(Pexels, Pixabay, Freesound 등)로 무료 참고 자료 API를 부르는 조회다. 캐시는 같은
-// 질의만 막으므로 질의를 바꿔 가며 반복하면 공급자 쿼터를 소진시킨다. 네 경로가 한 버킷을 공유한다.
+
 const freeReferenceLimiter = createAnonymousClientLimiter({
   name: "creator-intelligence-free-reference",
   limit: 30,
@@ -82,6 +95,8 @@ const freeReferenceLimiter = createAnonymousClientLimiter({
 
 @Controller("creator-intelligence")
 export class CreatorIntelligenceController {
+  private readonly defaultRustSidecarRuntime = createDefaultStudioRustSidecarRuntime();
+
   constructor(
     @Inject(CREATOR_INTELLIGENCE_CORE)
     private readonly core: CreatorIntelligenceCore,
@@ -89,7 +104,14 @@ export class CreatorIntelligenceController {
     private readonly admission: CreatorIntelligencePaidAdmission,
     @Inject(CreatorIntelligenceMeshArtifactService)
     private readonly meshArtifacts: CreatorIntelligenceMeshArtifactService,
+    @Optional()
+    @Inject(STUDIO_RUST_SIDECAR_RUNTIME)
+    private readonly rustSidecarRuntime?: StudioRustSidecarRuntime,
   ) {}
+
+  private resolveRustSidecarRuntime(): StudioRustSidecarRuntime {
+    return this.rustSidecarRuntime ?? this.defaultRustSidecarRuntime;
+  }
 
   private async execute<T>(operation: () => Promise<T>): Promise<T> {
     try {
@@ -207,6 +229,112 @@ export class CreatorIntelligenceController {
       body,
       request,
       run: (signal) => this.core.synthesizeVoice(body.provider, body, signal),
+    });
+  }
+
+  /**
+   * 16KiB 청크 바이너리 TTS 오디오 스트리밍(`POST /api/creator-intelligence/voice/stream`).
+   * `CreatorIntelligencePaidAdmission`(인증·멱등 키·동시성 가드)을 통과한 뒤,
+   * 64-bit Rust 사이드카(`POST /v1/tts/stream`)의 무복사 16KiB 오디오 스트림을 우선 중계하고
+   * 미구성 또는 첫 오디오 바이트 송출 전 연결 실패 시에만 로컬 `synthesizeVoice`로 폴백한다.
+   */
+  @Post("voice/stream")
+  async voiceStream(
+    @Headers("x-user-id") userId: string | undefined,
+    @Headers("idempotency-key") idempotencyKey: string | undefined,
+    @Body() body: Record<string, unknown>,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    const authenticated = authenticatedUserId(userId);
+    await this.executePaid({
+      operation: "voice",
+      userId: authenticated,
+      idempotencyKey,
+      body,
+      request,
+      run: async (signal) => {
+        const runtime = this.resolveRustSidecarRuntime();
+        let sidecarConfig;
+        try {
+          sidecarConfig = resolveStudioRustSidecarConfig(runtime.env());
+        } catch (error) {
+          throw new BadGatewayException(
+            error instanceof Error ? error.message : "Rust TTS 사이드카 설정 오류",
+          );
+        }
+
+        const openBinaryHeaders = (
+          mimeType: "audio/wav" | "audio/mpeg",
+          mode: "rust-sidecar" | "ts-fallback",
+        ) => {
+          response.status(HttpStatus.OK);
+          response.setHeader("Content-Type", mimeType);
+          response.setHeader("Cache-Control", "private, no-store");
+          response.setHeader("X-Content-Type-Options", "nosniff");
+          response.setHeader("X-ToonStudio-Voice-Stream-Mode", mode);
+        };
+
+        if (sidecarConfig.enabled) {
+          let headersSent = false;
+          try {
+            const opened = await openStudioTtsStreamViaRustSidecar(sidecarConfig, body, {
+              fetchImpl: runtime.fetchImpl,
+              signal,
+              idempotencyKey,
+              userId: authenticated,
+            });
+            for await (const chunk of opened.chunks) {
+              if (!headersSent) {
+                openBinaryHeaders(opened.mimeType, "rust-sidecar");
+                headersSent = true;
+              }
+              response.write(Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength));
+            }
+            if (headersSent) {
+              response.end();
+              return;
+            }
+          } catch (error) {
+            if (
+              error instanceof StudioRustSidecarError
+              && error.canFallbackBeforeFirstToken
+              && !headersSent
+            ) {
+              // 첫 바이트 송출 전 연결 거부는 로컬 TTS 코어로 안전 폴백
+            } else if (headersSent) {
+              if (!response.writableEnded) response.end();
+              return;
+            } else if (error instanceof StudioRustSidecarError && error.code === "SIDECAR_BAD_INPUT") {
+              throw new BadRequestException(error.message);
+            } else if (error instanceof StudioRustSidecarError && error.code === "SIDECAR_ABORTED") {
+              if (!response.writableEnded) response.end();
+              return;
+            } else {
+              throw new BadGatewayException(
+                error instanceof Error ? error.message : "음성 스트리밍 게이트웨이 오류",
+              );
+            }
+          }
+        }
+
+        const synthesized = await this.core.synthesizeVoice(body.provider, body, signal);
+        if (synthesized.status !== "ready" || !("audioBase64" in synthesized)) {
+          throw new ServiceUnavailableException("선택한 음성 합성 제공처가 비활성 상태예요.");
+        }
+        const mimeType: "audio/wav" | "audio/mpeg" =
+          "mimeType" in synthesized && synthesized.mimeType === "audio/mpeg"
+            ? "audio/mpeg"
+            : "audio/wav";
+        const audioBytes = Buffer.from(synthesized.audioBase64, "base64");
+        openBinaryHeaders(mimeType, "ts-fallback");
+        for (let offset = 0; offset < audioBytes.byteLength; offset += TTS_BINARY_CHUNK_SIZE) {
+          response.write(
+            audioBytes.subarray(offset, Math.min(offset + TTS_BINARY_CHUNK_SIZE, audioBytes.byteLength)),
+          );
+        }
+        response.end();
+      },
     });
   }
 
@@ -382,6 +510,10 @@ export class CreatorIntelligenceController {
         fetch: (url, init) => fetch(url, init),
         env: () => process.env,
       }),
+    },
+    {
+      provide: STUDIO_RUST_SIDECAR_RUNTIME,
+      useFactory: createDefaultStudioRustSidecarRuntime,
     },
   ],
 })

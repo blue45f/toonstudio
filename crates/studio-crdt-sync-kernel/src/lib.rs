@@ -8,6 +8,8 @@
 
 #![deny(unsafe_code)]
 
+pub mod wasm_c_abi;
+
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 
@@ -320,38 +322,7 @@ impl StudioCrdtDocument {
     }
 }
 
-#[cfg(target_arch = "wasm32")]
-pub mod wasm_bindings {
-    use super::*;
-    use wasm_bindgen::prelude::*;
 
-    #[wasm_bindgen]
-    pub struct WasmStudioCrdtDocument {
-        inner: StudioCrdtDocument,
-    }
-
-    #[wasm_bindgen]
-    impl WasmStudioCrdtDocument {
-        #[wasm_bindgen(constructor)]
-        pub fn new(local_actor_id: u32) -> Self {
-            Self {
-                inner: StudioCrdtDocument::new(local_actor_id),
-            }
-        }
-
-        pub fn apply_remote_delta_json(&mut self, ops_json: &str, wall_ms: f64) -> Result<usize, JsValue> {
-            let ops: Vec<CrdtElementOp> = serde_json::from_str(ops_json)
-                .map_err(|e| JsValue::from_str(&format!("CRDT 델타 파싱 실패: {e}")))?;
-            self.inner
-                .apply_remote_delta_batch(&ops, wall_ms as u64)
-                .map_err(|e| JsValue::from_str(&e))
-        }
-
-        pub fn get_live_value(&self, element_id: &str) -> Option<String> {
-            self.inner.get_live_value(element_id).map(ToOwned::to_owned)
-        }
-    }
-}
 
 #[cfg(test)]
 mod tests {

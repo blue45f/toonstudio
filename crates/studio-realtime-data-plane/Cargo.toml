@@ -1,0 +1,22 @@
+[package]
+name = "studio-realtime-data-plane"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "ToonStudio 64-bit Native 통합 실시간 데이터 플레인 (16-샤드 HLC CRDT 협업 브로커 + 3D GLB/BVH 무결성 프리플라이트 + SQ8 양자화 벡터 + CoW 에이전트 브랜치 메모리)"
+publish = false
+
+[lib]
+name = "studio_realtime_data_plane"
+path = "src/lib.rs"
+
+[[bin]]
+name = "studio-realtime-data-plane-daemon"
+path = "src/bin/studio-realtime-data-plane-daemon.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+studio-crdt-sync-kernel = { path = "../studio-crdt-sync-kernel" }
+studio-glb-envelope = { path = "../studio-glb-envelope" }
+studio-llm-hybrid-store = { path = "../studio-llm-hybrid-store" }

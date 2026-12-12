@@ -10,7 +10,8 @@
   "include": [
     "inspect-postgres-runtime.mts",
     "verify-postgres-stability.mts",
-    "verify-marketplace-review-curation-db.mts"
+    "verify-marketplace-review-curation-db.mts",
+    "verify-studio-rust-stream-wiring.mts"
   ],
   "exclude": []
 }

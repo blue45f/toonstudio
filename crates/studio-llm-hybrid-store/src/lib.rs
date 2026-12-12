@@ -15,6 +15,7 @@ pub mod graph_rag;
 pub mod scalar_quantizer;
 pub mod semantic_cache;
 pub mod vector_hnsw;
+pub mod wasm_c_abi;
 
 pub use agent_memory_branch::{AgentBranchMemoryStore, AgentMemoryFact};
 pub use bm25_rrf::{
@@ -196,68 +197,7 @@ impl StudioHybridRagEngine {
 }
 
 /// 브라우저 WebAssembly(`wasm32` / `wasm64`) 런타임에서 직접 인스턴스화해 온디바이스 RAG·시맨틱 캐시를 수행하는 핸들.
-#[cfg(target_arch = "wasm32")]
-pub mod wasm_web_bindings {
-    use super::*;
-    use wasm_bindgen::prelude::*;
 
-    #[wasm_bindgen]
-    pub struct WasmStudioHybridRag {
-        inner: StudioHybridRagEngine,
-    }
-
-    #[wasm_bindgen]
-    impl WasmStudioHybridRag {
-        #[wasm_bindgen(constructor)]
-        pub fn new(dimension: usize) -> Result<WasmStudioHybridRag, JsValue> {
-            let engine = StudioHybridRagEngine::new(
-                HnswConfig {
-                    dimension,
-                    max_neighbors: 16,
-                    ef_search: 48,
-                },
-                Bm25Config::default(),
-                SemanticCacheConfig {
-                    dimension,
-                    max_entries: 512,
-                    similarity_threshold: 0.96,
-                    ttl_ms: 15 * 60 * 1_000,
-                },
-            )
-            .map_err(|e| JsValue::from_str(&e))?;
-            Ok(Self { inner: engine })
-        }
-
-        pub fn upsert_document_json(
-            &mut self,
-            record_json: &str,
-            embedding: &[f32],
-        ) -> Result<(), JsValue> {
-            let rec: HybridDocumentRecord = serde_json::from_str(record_json)
-                .map_err(|e| JsValue::from_str(&format!("문서 JSON 오류: {e}")))?;
-            self.inner
-                .upsert_document(rec, embedding)
-                .map_err(|e| JsValue::from_str(&e))
-        }
-
-        pub fn add_edge_json(&mut self, edge_json: &str) -> Result<(), JsValue> {
-            let edge: StoryGraphEdge = serde_json::from_str(edge_json)
-                .map_err(|e| JsValue::from_str(&format!("간선 JSON 오류: {e}")))?;
-            self.inner.knowledge_graph_mut().add_edge(edge);
-            Ok(())
-        }
-
-        pub fn query_hybrid_rag_json(&self, query_json: &str) -> Result<String, JsValue> {
-            self.inner
-                .query_hybrid_rag_json(query_json)
-                .map_err(|e| JsValue::from_str(&e))
-        }
-
-        pub fn document_count(&self) -> usize {
-            self.inner.document_count()
-        }
-    }
-}
 
 #[cfg(test)]
 mod tests {

@@ -6,6 +6,7 @@ members = [
     "studio-glb-envelope",
     "studio-llm-hybrid-store",
     "studio-native-gpu-npu-bridge",
+    "studio-realtime-data-plane",
     "studio-wasm64-drawing-core",
     "studio-wasm64-fast-kernels",
 ]
