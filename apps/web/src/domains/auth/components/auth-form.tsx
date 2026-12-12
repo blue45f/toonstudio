@@ -30,6 +30,7 @@ import { shouldAutoFocusAuthPage } from "./auth-autofocus";
 import { GoogleIdentityButton } from "./google-identity-button";
 import { SsoLoginCard } from "./sso-login-card";
 import { DemoTag } from "./auth-demo-tag";
+import { AuthModeTabs } from "./auth-mode-tabs";
 import { AuthInAppBrowserNotice } from "./in-app-browser-notice";
 import { GuestEntryButton } from "./guest-entry-button";
 import { authAvatarCopy, authFormCopy, authFormMessage } from "./auth-form-copy";
@@ -106,6 +107,7 @@ export function AuthForm({
   );
   const [imageErr, setImageErr] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const modePanelId = useId();
   const ownTitleId = useId();
   const ownDescriptionId = useId();
   const titleId = titleIdProp ?? ownTitleId;
@@ -349,115 +351,54 @@ export function AuthForm({
 
   return (
     <div data-auth-form="true" data-auth-mode={mode} className="relative">
-      {onDismiss ? (
-        <button
-          type="button"
-          aria-label={authFormCopy(
-            "domains.auth.components.auth.modal",
-            "ko",
-            "로그인 창 닫기"
-          )}
-          onClick={onDismiss}
-          className="absolute right-3 top-3 z-10 flex size-11 items-center justify-center rounded-lg border border-line bg-panel text-fg-3 transition-[border-color,background-color,color,transform] hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97]"
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
-      ) : null}
-      <div className={variant === "dialog" ? "p-5 sm:p-7" : undefined}>
-        <div
-          className={cn(
-            "relative",
-            variant === "dialog"
-              ? "mb-5 pr-14"
-              : "mb-7"
-          )}
-        >
-            <div className="relative flex items-start gap-3">
-              {variant === "dialog" ? <ToonStudioMark className="size-11 rounded-xl" /> : null}
-              <div className="min-w-0">
-                <TitleTag
-                  id={titleId}
-                  className={cn(
-                    "font-display font-semibold tracking-[-0.025em] text-fg",
-                    variant === "page" ? "text-[1.65rem] leading-snug" : "text-xl"
-                  )}
-                >
-                  {mode === "login"
-                    ? authFormCopy(
-                        "domains.auth.components.auth.modal",
-                        "ko",
-                        "다시 만나 반가워요"
-                      )
-                    : authFormCopy(
-                        "domains.auth.components.auth.modal",
-                        "ko",
-                        "계정 만들기"
-                      )}
-                </TitleTag>
-              </div>
-            </div>
-            <p
-              id={descriptionId}
-              className="relative mt-3 text-sm leading-relaxed text-fg-3"
-            >
-              {mode === "login"
-                ? authFormCopy(
-                    "domains.auth.components.auth.modal",
-                    "ko",
-                    "로그인하면 서재와 작품 목록을 다른 기기에서도 볼 수 있어요."
-                  )
-                : authFormCopy(
-                    "domains.auth.components.auth.modal",
-                    "ko",
-                    "계정을 만들면 서재와 작품 목록이 계정에 저장돼요."
-                  )}
-            </p>
-          </div>
-
-          <AuthInAppBrowserNotice />
-          <div
-            role="tablist"
-            aria-label={authFormCopy(
-              "domains.auth.components.auth.modal",
-              "ko",
-              "로그인 방식"
+      <div className={variant === "dialog" ? "px-5 pb-5 sm:px-7 sm:pb-7" : undefined}>
+        <div className={cn(
+          "flex items-center gap-3",
+          variant === "dialog" && "-mx-5 border-b border-line bg-panel px-5 py-3 sm:-mx-7 sm:px-7 [@media(min-height:24rem)]:sticky [@media(min-height:24rem)]:top-0 [@media(min-height:24rem)]:z-20"
+        )}>
+          {variant === "dialog" ? <ToonStudioMark className="size-11 shrink-0 rounded-xl" /> : null}
+          <TitleTag
+            id={titleId}
+            className={cn(
+              "min-w-0 font-display font-semibold tracking-[-0.025em] text-fg [overflow-wrap:anywhere] [word-break:keep-all]",
+              variant === "page" ? "text-[1.65rem] leading-snug" : "text-xl"
             )}
-            className="mb-5 grid grid-cols-2 rounded-xl border border-line bg-canvas/75 p-1"
           >
-            {(["login", "signup"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="tab"
-                aria-selected={mode === m}
-                onClick={() => {
-                  setMode(m);
-                  setPasswordVisible(false);
-                  setErr("");
-                  setNotice("");
-                }}
-                className={cn(
-                  "min-h-11 rounded-lg px-3 py-2 text-sm font-semibold outline-none transition-[background-color,color,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                  mode === m
-                    ? "bg-panel text-fg shadow-sm ring-1 ring-inset ring-line"
-                    : "text-fg-3 hover:bg-raised/60 hover:text-fg-2"
-                )}
-              >
-                {m === "login"
-                  ? authFormCopy(
-                      "domains.auth.components.auth.modal",
-                      "ko",
-                      "로그인"
-                    )
-                  : authFormCopy(
-                      "domains.auth.components.auth.modal",
-                      "ko",
-                      "회원가입"
-                    )}
-              </button>
-            ))}
-          </div>
-
+            {mode === "login"
+              ? authFormCopy("domains.auth.components.auth.modal", "ko", "다시 만나 반가워요")
+              : authFormCopy("domains.auth.components.auth.modal", "ko", "계정 만들기")}
+          </TitleTag>
+          {onDismiss ? (
+            <button
+              type="button"
+              aria-label={authFormCopy("domains.auth.components.auth.modal", "ko", "로그인 창 닫기")}
+              onClick={onDismiss}
+              className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-panel text-fg-3 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+        <p
+          id={descriptionId}
+          className={cn("mt-3 text-sm leading-relaxed text-fg-3 [word-break:keep-all]", variant === "page" ? "mb-7" : "mb-5")}
+        >
+          {mode === "login"
+            ? authFormCopy("domains.auth.components.auth.modal", "ko", "로그인하면 서재와 작품 목록을 다른 기기에서도 볼 수 있어요.")
+            : authFormCopy("domains.auth.components.auth.modal", "ko", "계정을 만들면 서재와 작품 목록이 계정에 저장돼요.")}
+        </p>
+        <AuthInAppBrowserNotice />
+        <AuthModeTabs
+          mode={mode}
+          panelId={modePanelId}
+          onSelect={(next) => {
+            setMode(next);
+            setPasswordVisible(false);
+            setErr("");
+            setNotice("");
+          }}
+        />
+        <div role="tabpanel" id={modePanelId} aria-labelledby={`${modePanelId}-${mode}`}>
           {emailAvailable === false ? <div role="status" className="mb-4 rounded-xl border border-warn/40 bg-panel p-3 text-sm leading-6 text-fg">
             <p>{authFormCopy("domains.auth.components.auth.modal", "ko", "이메일 가입과 인증 메일 발송은 아직 준비 중이에요. 기존 계정은 아래에서 로그인할 수 있고, 소셜 로그인은 설정된 서비스에서 시도할 수 있어요.")}</p>
             <button type="button" disabled={providerStatus === "loading"} onClick={() => setProviderAttempt((value) => value + 1)}
@@ -947,6 +888,7 @@ export function AuthForm({
                   )}
             </button>
           </form>
+        </div>
 
           {(providerStatus === "loading" ||
             providers.kakao ||

@@ -12,6 +12,18 @@ export interface AuthModalProps {
   initialMode?: "login" | "signup";
 }
 
+function modalTargets(panel: HTMLElement) {
+  const candidates = panel.querySelectorAll<HTMLElement>(
+    "a[href], button, input, select, textarea, summary, iframe, [tabindex]"
+  );
+  return Array.from(candidates).filter((item) => {
+    if (item.tabIndex < 0 || item.matches(":disabled, input[type=hidden]")) return false;
+    if (item.closest("[hidden], [inert], [aria-hidden=true], details:not([open]) > :not(summary)")) return false;
+    const style = getComputedStyle(item);
+    return style.visibility !== "hidden" && style.display !== "none";
+  });
+}
+
 /**
  * AuthModal — 인증 다이얼로그 셸.
  *
@@ -58,30 +70,30 @@ export function AuthModal({
     const prevActive = openerRef.current;
     const explicitReturnTarget = returnFocusRef?.current;
     const fallback = fallbackFocusRef?.current;
-    // 열릴 때 폼의 이메일 입력으로 포커스 이동 (스크롤 위치 보존)
-    panelRef.current
-      ?.querySelector<HTMLElement>('input[name="email"], input[type="email"]')
-      ?.focus({ preventScroll: true });
+    // 터치 환경에서는 화면 키보드가 가입 탭과 소셜 로그인을 가리지 않도록 한다.
+    const byTouch = window.matchMedia?.("(pointer: coarse)")?.matches;
+    const firstField = byTouch
+      ? '[role="tab"][aria-selected="true"]'
+      : 'input[name="name"], input[name="email"], input[type="email"]';
+    panelRef.current?.querySelector<HTMLElement>(firstField)?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Tab" || !panelRef.current) return;
-      const f = panelRef.current.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
+      const f = modalTargets(panelRef.current);
       if (f.length === 0) return;
       const first = f[0];
       const last = f[f.length - 1];
       // 포커스가 패널 밖이면 무조건 첫 요소로 회수 (배경으로 탭 이탈 방지)
       if (!panelRef.current.contains(document.activeElement)) {
         e.preventDefault();
-        first.focus({ preventScroll: true });
+        first.focus();
         return;
       }
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
-        last.focus({ preventScroll: true });
+        last.focus();
       } else if (!e.shiftKey && document.activeElement === last) {
         e.preventDefault();
-        first.focus({ preventScroll: true });
+        first.focus();
       }
     };
     document.addEventListener("keydown", onKey);
@@ -100,7 +112,7 @@ export function AuthModal({
   return createPortal(
     <div
       data-auth-overlay="true"
-      className="fixed inset-0 z-[200] flex items-start justify-center overflow-y-auto overscroll-contain px-3 py-3 sm:px-4 sm:pb-8 sm:pt-[8vh]"
+      className="fixed inset-0 z-[200] flex h-[100dvh] items-center justify-center overscroll-contain p-3 sm:p-6"
     >
       <button
         type="button"
@@ -121,7 +133,7 @@ export function AuthModal({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         data-auth-modal="true"
-        className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-line-strong bg-panel shadow-[var(--elevation-3)] motion-safe:animate-[fade-up_0.22s_var(--ease-out-expo)_both] sm:max-h-[calc(100dvh-5rem)]"
+        className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-line-strong bg-panel shadow-[var(--elevation-3)] motion-safe:animate-[fade-up_0.22s_var(--ease-out-expo)_both] sm:max-h-[calc(100dvh-3rem)] [@media(min-height:24rem)]:scroll-pt-24"
       >
         <AuthForm
           variant="dialog"
