@@ -1,6 +1,7 @@
 /* 전체 메뉴와 작업실이 같은 종이색·제목·기준선을 공유한다. */
 [data-mobile-menu-backdrop] {
   background: color-mix(in srgb, var(--folio-ink) 28%, transparent);
+  -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 [data-site-menu-panel] {
@@ -182,6 +183,18 @@
   }
 }
 
+/* 가로로 쓰는 태블릿도 손가락으로 인접한 항목을 구분해 누를 수 있게 한다. */
+@media (min-width: 768px) and (max-width: 1279px) {
+  [data-site-menu-panel] :is(.site-menu-task__sublink, .site-menu-utility, .site-menu-task, .site-menu-prompts button) {
+    min-height: 48px;
+    min-width: 44px;
+  }
+}
+@media (min-width: 1280px) {
+  [data-site-menu-panel] .site-menu-task__subgrid { column-gap: 1.5rem; }
+  [data-site-menu-panel] .site-menu-task__sublink { padding-block: .75rem; }
+}
+
 @media (max-width: 767px) {
   .site-menu-task__sublink { min-height: 44px; }
   .site-menu-utility { flex-direction: column; align-items: flex-start; min-height: 52px; }
@@ -264,6 +277,18 @@
   @keyframes site-menu-sheet-down { to { transform: translateY(100%); } }
   @keyframes site-menu-drop-in { from { opacity: 0; transform: translateY(-8px); } }
   @keyframes site-menu-drop-out { to { opacity: 0; transform: translateY(-8px); } }
+  /* 검색 결과를 스크롤하면 항목이 제자리에 들어온다. 키보드 초점이 있는 행은 움직이지 않는다. */
+  @supports (animation-timeline: view()) {
+    [data-site-menu-overlay][data-menu-motion="animated"] .site-menu-results li:not(:focus-within) {
+      animation: site-result-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 12%;
+    }
+    @keyframes site-result-arrive {
+      from { transform: translateY(.25rem); }
+      to { transform: none; }
+    }
+  }
   @starting-style {
     [data-mobile-menu-backdrop] { opacity: 0; }
   }
