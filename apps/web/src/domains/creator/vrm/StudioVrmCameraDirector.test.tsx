@@ -5,6 +5,7 @@ import { Bone, BoxGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from "thre
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { findCameraPreset } from "./studio-vrm-poser-helpers";
 import { CameraDirector } from "./StudioVrmCameraDirector";
 
 interface Frame {
@@ -32,10 +33,22 @@ function viewport(presetId = "front", width = 848, height = 470) {
     return { node };
   };
   const rightHand = joint(-0.3, 0.8);
+  const leftHand = joint(0.3, 0.8);
+  const rightLowerArm = joint(-0.3, 1.05);
+  const finger = (wrist: Bone, y: number, z: number) => {
+    const node = new Bone();
+    node.position.set(0, y, z);
+    wrist.add(node);
+    return { node };
+  };
   const humanoid = new VRMHumanoid({
     hips: joint(0, 0.8), spine: joint(0, 1), head: joint(0, 1.48),
-    rightUpperArm: joint(-0.2, 1.3), rightLowerArm: joint(-0.3, 1.05), rightHand,
-    leftUpperArm: joint(0.2, 1.3), leftLowerArm: joint(0.3, 1.05), leftHand: joint(0.3, 0.8),
+    rightUpperArm: joint(-0.2, 1.3), rightLowerArm, rightHand,
+    leftUpperArm: joint(0.2, 1.3), leftLowerArm: joint(0.3, 1.05), leftHand,
+    rightIndexProximal: finger(rightHand.node, -0.075, 0.03), rightLittleProximal: finger(rightHand.node, -0.07, -0.03),
+    rightIndexDistal: finger(rightHand.node, -0.15, 0.045), rightMiddleDistal: finger(rightHand.node, -0.15, -0.025),
+    leftIndexProximal: finger(leftHand.node, -0.075, 0.03), leftLittleProximal: finger(leftHand.node, -0.07, -0.03),
+    leftIndexDistal: finger(leftHand.node, -0.15, 0.045), leftMiddleDistal: finger(leftHand.node, -0.15, -0.025),
     rightUpperLeg: joint(-0.1, 0.8), rightLowerLeg: joint(-0.1, 0.4), rightFoot: joint(-0.1, 0.05),
     leftUpperLeg: joint(0.1, 0.8), leftLowerLeg: joint(0.1, 0.4), leftFoot: joint(0.1, 0.05),
   });
@@ -43,14 +56,14 @@ function viewport(presetId = "front", width = 848, height = 470) {
   const body = new Mesh(new BoxGeometry(0.5, 1.6, 0.25));
   body.position.y = 0.8;
   scene.add(body);
-  rightHand.node.add(new Mesh(new BoxGeometry(0.08, 0.2, 0.08)));
+  for (const wrist of [rightHand, leftHand]) wrist.node.add(new Mesh(new BoxGeometry(0.08, 0.2, 0.08)));
   const camera = new PerspectiveCamera(30, width / height, 0.1, 20);
   const controls = new OrbitControls(camera);
   const state = { camera, controls, size: { width, height }, invalidate: vi.fn() };
   fiber.state = state;
   const measure = vi.spyOn(scene, "traverseVisible");
-  const view = (poseId: string, locked = false, resetNonce = 0) => (
-    <CameraDirector vrm={vrm} presetId={presetId} poseId={poseId} interactionLocked={locked} resetNonce={resetNonce} />
+  const view = (poseId: string, locked = false, resetNonce = 0, active = presetId) => (
+    <CameraDirector vrm={vrm} presetId={active} poseId={poseId} interactionLocked={locked} resetNonce={resetNonce} />
   );
   const panel = render(view("xp_idle_relax"));
   const pose = (...args: Parameters<typeof view>) => panel.rerender(view(...args));
@@ -63,7 +76,7 @@ function viewport(presetId = "front", width = 848, height = 470) {
     ...controls.target.toArray(), camera.fov, camera.zoom,
   ];
   step();
-  return { camera, controls, hand: rightHand.node, measure, pose, step, state, frame };
+  return { camera, controls, scene, elbow: rightLowerArm.node, hand: rightHand.node, measure, pose, step, state, frame };
 }
 
 const greeting = "xp_wave_greeting";
@@ -146,5 +159,61 @@ describe("캐릭터 작업실의 포즈별 전신 구도", () => {
     step();
     expect(frame()).not.toEqual(original);
     expect(measure).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("손 확대 구도", () => {
+  it.each([0, Math.PI / 2, Math.PI])("모델을 %s 라디안 돌려도 양쪽 손등을 밖에서 보고 브이의 두 손끝을 분리한다", (yaw) => {
+    const { camera, controls, scene, pose, step, measure } = viewport("front", 357, 195);
+    scene.rotation.y = yaw;
+    for (const [preset, side] of [["inspectLeftHand", 1], ["inspectRightHand", -1]] as const) {
+      pose("xp_idle_relax", false, 0, preset);
+      step();
+      const outside = new Vector3(side, 0, 0).applyQuaternion(scene.quaternion);
+      const direction = camera.position.clone().sub(controls.target).normalize();
+      expect(direction.dot(outside)).toBeGreaterThan(0.98);
+      const project = (y: number, z: number) => new Vector3(side * 0.3, y, z).applyMatrix4(scene.matrixWorld).project(camera);
+      const index = project(0.65, 0.045);
+      const middle = project(0.65, -0.025);
+      expect(Math.abs(index.x - middle.x) * 357 / 2).toBeGreaterThan(25);
+      for (const point of [index, middle, project(0.8, 0)]) {
+        expect(Math.max(Math.abs(point.x), Math.abs(point.y))).toBeLessThan(0.88);
+      }
+      expect(scene.rotation.y).toBe(yaw);
+    }
+    expect(measure).toHaveBeenCalledTimes(3);
+  });
+
+  it("인사하는 손은 잠금 해제 후 팔꿈치 반대쪽에서 잡고 이후의 직접 조절은 유지한다", () => {
+    const { camera, controls, hand, elbow, measure, pose, step, frame } = viewport("front", 357, 195);
+    const initial = frame();
+    pose(greeting, true, 0, "inspectRightHand");
+    hand.position.y = 1.43;
+    hand.rotation.set(0, Math.PI / 2, Math.PI);
+    elbow.position.set(-0.3, 1.36, 0.12);
+    step();
+    expect(frame()).toEqual(initial);
+    pose(greeting, false, 0, "inspectRightHand");
+    step();
+    expect(camera.position.z).toBeLessThan(controls.target.z);
+    expect(controls.target.y).toBeGreaterThan(hand.position.y);
+    camera.position.x += 0.1;
+    const manual = frame();
+    hand.rotation.y = 0;
+    pose("manual-pose", false, 0, "inspectRightHand");
+    step();
+    step();
+    expect(frame()).toEqual(manual);
+    expect(measure).toHaveBeenCalledTimes(2);
+  });
+
+  it("손목과 손가락 뿌리가 일직선이면 기존 손 확대 방향을 유지한다", () => {
+    const { camera, controls, hand, pose, step } = viewport();
+    hand.scale.z = 0;
+    pose("xp_idle_relax", false, 0, "inspectRightHand");
+    step();
+    const preset = findCameraPreset("inspectRightHand");
+    const expected = new Vector3(...preset.position).sub(new Vector3(...preset.target)).normalize();
+    expect(camera.position.clone().sub(controls.target).normalize().dot(expected)).toBeCloseTo(1);
   });
 });

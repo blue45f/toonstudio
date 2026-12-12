@@ -3,13 +3,19 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
 import { classifyMeshName } from "./studio-vrm-costume";
-import { resolveStudioVrmInspectionBounds, STUDIO_VRM_FINGER_DISTALS, type StudioVrmInspectionLandmarks } from "./studio-vrm-inspection-framing";
+import {
+  resolveStudioVrmInspectionBounds,
+  STUDIO_VRM_FINGER_BASES,
+  STUDIO_VRM_FINGER_DISTALS,
+  type StudioVrmInspectionLandmarks,
+} from "./studio-vrm-inspection-framing";
 import { isStudioVrmHairView, resolveStudioVrmPortraitBounds } from "./studio-vrm-portrait-framing";
 import { findCameraPreset, findPoseById } from "./studio-vrm-poser-helpers";
 import { fitStudioVrmPreviewCamera } from "./studio-vrm-preview-framing";
 import { applyCameraPreset, type OrbitLike } from "./StudioVrmPoserTypes";
 import { normalizeCameraPresetForVrmForward } from "./vrm-forward-axis-normalizer";
 
+import type { CameraPreset } from "./studio-vrm-poser-catalogs";
 import type { VRM } from "@pixiv/three-vrm";
 
 /** One-shot measurement after pose commit, ignoring hidden/off-camera meshes. */
@@ -47,13 +53,18 @@ function visibleCharacterBounds(scene: THREE.Object3D, camera: THREE.Camera, hai
   return bounds;
 }
 
+function inspectionHand(presetId: string): "left" | "right" | null {
+  return presetId === "inspectLeftHand" ? "left" : presetId === "inspectRightHand" ? "right" : null;
+}
+
 function portraitLandmarks(vrm: VRM, presetId: string): StudioVrmInspectionLandmarks {
   const points: Partial<Record<keyof StudioVrmInspectionLandmarks, readonly [number, number, number]>> = {};
-  const bones = ["head", "neck", "leftEye", "rightEye", "chest", "leftUpperArm", "rightUpperArm", "hips", "spine", "leftHand", "rightHand", "leftMiddleProximal", "rightMiddleProximal", "leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot", "leftToes", "rightToes"] as const;
-  const hand = presetId === "inspectLeftHand" ? "left" : presetId === "inspectRightHand" ? "right" : null;
-  const fingertips = hand ? STUDIO_VRM_FINGER_DISTALS.map((finger) => `${hand}${finger}` as const) : [];
+  const bones = ["head", "neck", "leftEye", "rightEye", "chest", "leftUpperArm", "rightUpperArm", "hips", "spine", "leftHand", "rightHand", "leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot", "leftToes", "rightToes"] as const;
+  const hand = inspectionHand(presetId);
+  const joints = hand ? (["LowerArm", ...STUDIO_VRM_FINGER_BASES, ...STUDIO_VRM_FINGER_DISTALS] as const)
+    .map((joint) => `${hand}${joint}` as const) : [];
   const position = new THREE.Vector3();
-  for (const name of [...bones, ...fingertips]) {
+  for (const name of [...bones, ...joints]) {
     // 스킨을 구동하는 실제 본이 체형 조절과 리타기팅 결과를 반영한다.
     const node = vrm.humanoid?.getRawBoneNode(name) ?? vrm.humanoid?.getNormalizedBoneNode(name);
     if (!node) continue;
@@ -63,6 +74,52 @@ function portraitLandmarks(vrm: VRM, presetId: string): StudioVrmInspectionLandm
     }
   }
   return points;
+}
+
+// 손가락을 구부려도 유지되는 손등의 평면을 실제 월드 관절에서 읽는다.
+function handInspectionPreset(preset: CameraPreset, body: THREE.Box3, landmarks: StudioVrmInspectionLandmarks): CameraPreset {
+  const side = inspectionHand(preset.id);
+  if (!side) return preset;
+  const hand = landmarks[`${side}Hand`];
+  if (!hand) return preset;
+  const wrist = new THREE.Vector3(...hand);
+  const size = Math.max(...body.getSize(new THREE.Vector3()).toArray());
+  const limits = body.clone().expandByScalar(size * 0.05);
+  const bases = STUDIO_VRM_FINGER_BASES.flatMap((joint) => {
+    const point = landmarks[`${side}${joint}`];
+    if (!point) return [];
+    const offset = new THREE.Vector3(...point);
+    if (!limits.containsPoint(offset)) return [];
+    offset.sub(wrist);
+    const length = offset.length();
+    return length > size * 0.005 && length < size * 0.12 ? [offset.normalize()] : [];
+  });
+  if (bases.length < 2) return preset;
+  const normal = new THREE.Vector3().crossVectors(bases[0], bases[bases.length - 1]);
+  if (normal.lengthSq() < 0.01) return preset;
+  normal.normalize();
+
+  // 양면 중 몸통·머리와 팔꿈치가 가리지 않는 쪽을 택한다. 동률이면 모델의 정면을 따른다.
+  const front = new THREE.Vector3(...preset.position).sub(new THREE.Vector3(...preset.target)).normalize();
+  const outward = front.clone().multiplyScalar(0.2);
+  let nearest: THREE.Vector3 | undefined;
+  for (const point of [landmarks.hips, landmarks.spine, landmarks.chest, landmarks.neck, landmarks.head]) {
+    if (!point) continue;
+    const center = new THREE.Vector3(...point);
+    if (!limits.containsPoint(center)) continue;
+    const away = wrist.clone().sub(center);
+    if (!nearest || away.lengthSq() < nearest.lengthSq()) nearest = away;
+  }
+  if (nearest) outward.add(nearest.normalize());
+  const elbow = landmarks[`${side}LowerArm`];
+  if (elbow) {
+    const joint = new THREE.Vector3(...elbow);
+    if (limits.containsPoint(joint)) outward.addScaledVector(wrist.clone().sub(joint).normalize(), 0.5);
+  }
+  if (normal.dot(outward) < 0) normal.negate();
+  // 손바닥이 수평일 때도 월드 수직축과 시선이 겹치지 않게 한다.
+  if (Math.abs(normal.y) > 0.99) normal.addScaledVector(front, 0.3);
+  return { ...preset, position: normal.toArray(), target: [0, 0, 0] };
 }
 
 // 회전·팬·확대·렌즈 조절은 활성 프리셋 이름을 그대로 두므로 실제 구도를 비교한다.
@@ -133,9 +190,8 @@ export function CameraDirector({ presetId, poseId, resetNonce, vrm, interactionL
       const portrait = resolveStudioVrmInspectionBounds(presetId, bodyBounds, landmarks)
         ?? resolveStudioVrmPortraitBounds(presetId, bodyBounds, landmarks, hairBox && !hairBox.isEmpty()
           ? { min: hairBox.min.toArray(), max: hairBox.max.toArray() } : undefined);
-      // Keep the actual portrait lens/direction, fitting only its landmark region.
-      // Custom and over-shoulder crops never enter this automatic subject fit.
-      const fitPreset = portrait ? { ...orientedPreset, id: "fullBody" } : orientedPreset;
+      // 맞춤 거리는 기존 렌즈로 계산한다. 손 관절은 이미 월드 좌표라 전방축 보정을 다시 적용하지 않는다.
+      const fitPreset = portrait ? { ...handInspectionPreset(orientedPreset, box, landmarks), id: "fullBody" } : orientedPreset;
       const selectedBounds = portrait ?? bodyBounds;
       const fitted = fitStudioVrmPreviewCamera(fitPreset, selectedBounds, size.width / size.height);
       if (fitted) {
