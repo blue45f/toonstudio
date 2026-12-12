@@ -1,5 +1,5 @@
 /**
- * 선 보정 패널 "보정 프리셋" 목록의 이름·설명 문구(손떨림 보정 프리셋 8종, studio-stroke-stabilizer-presets).
+ * 선 보정 패널 "보정 프리셋" 목록의 이름·설명 문구(손떨림 보정 프리셋 9종, studio-stroke-stabilizer-presets).
  *
  * 컨트롤 청크가 평가될 때 ko/en 을 동기 등록한다. 화면은 `t(key, 한국어 폴백)` 으로 부르므로 키가 등록되기 전이나 누락돼도
  * 프리셋에 적힌 한국어 문구가 보인다. 키는 프리셋 id 마다 고정 문자열이고, 두 로케일의 키 목록은 시험이 고정한다.
@@ -34,6 +34,10 @@ export const STUDIO_STABILIZER_PRESET_COPY_KEYS: Readonly<
     label: "studio.stabilizerPreset.precisionInk",
     description: "studio.stabilizerPreset.precisionInkHint",
   },
+  "speed-range": {
+    label: "studio.stabilizerPreset.speedRange",
+    description: "studio.stabilizerPreset.speedRangeHint",
+  },
 });
 
 export const STUDIO_STABILIZER_PRESET_I18N_KO = Object.freeze({
@@ -53,6 +57,8 @@ export const STUDIO_STABILIZER_PRESET_I18N_KO = Object.freeze({
   "studio.stabilizerPreset.steadyFastHint": "늘 약하게 보정하고, 빠르게 그을수록 보정을 더 세게 걸어요.",
   "studio.stabilizerPreset.precisionInk": "펜 정밀",
   "studio.stabilizerPreset.precisionInkHint": "SAI식 강한 단계 보정이에요. 마감 선화 전용으로 권해요.",
+  "studio.stabilizerPreset.speedRange": "느리면 세게",
+  "studio.stabilizerPreset.speedRangeHint": "천천히 그릴 때는 보정 강도 8, 빠르게 그을 때는 강도 2를 쓰고 그 사이를 잇는다. 정수로 고른 강도는 속도에 따라 줄지 않는다.",
 });
 
 export const STUDIO_STABILIZER_PRESET_I18N_EN = Object.freeze({
@@ -73,6 +79,8 @@ export const STUDIO_STABILIZER_PRESET_I18N_EN = Object.freeze({
   "studio.stabilizerPreset.steadyFastHint": "Always smooths lightly, and smooths harder the faster you draw.",
   "studio.stabilizerPreset.precisionInk": "Precision ink",
   "studio.stabilizerPreset.precisionInkHint": "Strong step smoothing in the style of SAI. Best for final line art.",
+  "studio.stabilizerPreset.speedRange": "Strong when slow",
+  "studio.stabilizerPreset.speedRangeHint": "Slow drawing uses stabilizer strength 8 and fast drawing uses strength 2, blending the two in between. An integer strength does not ease off with speed.",
 });
 
 registerI18nLocaleEntries("ko", STUDIO_STABILIZER_PRESET_I18N_KO);

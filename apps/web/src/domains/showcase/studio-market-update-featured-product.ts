@@ -683,5 +683,17 @@ export const MARKET_UPDATE_FEATURED_PRODUCT: MarketUpdateProduct =
           en: "Marking a pressure-curve point as a corner joins the segments on either side with straight lines. Turning it off restores the smooth curve.",
         },
       },
+      {
+        id: "stabilizer-speed-samples",
+        live: true,
+        title: {
+          ko: "느릴 때와 빠를 때의 보정 세기",
+          en: "Smoothing strength at a slow speed and a fast speed",
+        },
+        detail: {
+          ko: "선 보정에서 느리면 세게를 고르면 천천히 그릴 때 강도 8, 빠르게 그을 때 강도 2를 쓰고 그 사이를 잇는다. 정수 슬라이더로 고른 강도는 속도에 따라 줄지 않는다.",
+          en: "Choosing Strong when slow in stroke smoothing uses strength 8 while drawing slowly and strength 2 while drawing quickly, and blends the two in between. A strength set on the integer slider does not ease off with speed.",
+        },
+      },
     ],
   };
