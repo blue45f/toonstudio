@@ -126,6 +126,11 @@ export function formatCliCreditCascadeReport(report) {
     ),
     "  연계 크리에이티브 워크플로:",
     `    • Meshy (${tier2.workflows.meshy.envVar}): ${tier2.workflows.meshy.status} — ${tier2.workflows.meshy.noteKo}`,
+    ...(tier2.workflows.tripoStudio
+      ? [
+          `    • Tripo Studio (${tier2.workflows.tripoStudio.openApiWallet.envVar} ${tier2.workflows.tripoStudio.openApiWallet.status} · 웹 OAuth MCP ${tier2.workflows.tripoStudio.studioOAuthWallet.mcpUrl}): ${tier2.workflows.tripoStudio.noteKo}`,
+        ]
+      : []),
     `    • Google Flow: ${tier2.workflows.googleFlow.status} — ${tier2.workflows.googleFlow.noteKo}`,
     "",
     `[3단계] ${tier3.titleKo.replace(/^3단계:\s*/u, "")}`,

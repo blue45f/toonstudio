@@ -389,6 +389,17 @@ export function buildCliCreditCascadeReport(input = {}) {
   );
 
   const meshyConfigured = hasEnvValue(env, "MESHY_API_KEY", localEnvPresence);
+  const tripoOpenApiKeyConfigured = hasEnvValue(env, "TRIPO_API_KEY", localEnvPresence);
+  const rawTripoApiKey = readTrimmedEnv(env, "TRIPO_API_KEY");
+  const tripoClientIdDetected = rawTripoApiKey.startsWith("tcli_");
+  const tripoKeyFormat = tripoClientIdDetected
+    ? "client-id-tcli"
+    : rawTripoApiKey.startsWith("tsk_")
+      ? "secret-key-tsk"
+      : tripoOpenApiKeyConfigured
+        ? "configured"
+        : "unconfigured";
+  const tripoOpenApiReady = tripoOpenApiKeyConfigured && !tripoClientIdDetected;
   const googleFlowEnvKeys = [
     "GOOGLE_FLOW_API_KEY",
     "GEMINI_API_KEY",
@@ -410,6 +421,44 @@ export function buildCliCreditCascadeReport(input = {}) {
       accountVerified: false,
       availableCredits: null,
       noteKo: "키 설정만 점검했습니다. 실제 Meshy 잔액은 `toonstudio design-tools --check meshy`로 확인하세요.",
+    },
+    tripoStudio: {
+      id: "tripo-studio",
+      labelKo: "Tripo Studio 3D 이중 지갑 워크플로",
+      envVar: "TRIPO_API_KEY",
+      status: tripoOpenApiKeyConfigured ? MASK_SET : MASK_MISSING,
+      ready: tripoOpenApiReady,
+      readinessScope: "local-configuration",
+      accountVerified: false,
+      availableCredits: null,
+      dualWalletSeparated: true,
+      openApiWallet: {
+        walletId: "tripo-developer-openapi",
+        labelKo: "개발자 OpenAPI 지갑 (USD 과금)",
+        envVar: "TRIPO_API_KEY",
+        status: tripoOpenApiKeyConfigured ? MASK_SET : MASK_MISSING,
+        keyFormat: tripoKeyFormat,
+        clientIdDetected: tripoClientIdDetected,
+        balanceEndpoint: "https://openapi.tripo3d.ai/v3/account/balance",
+        checkCommand: "toonstudio design-tools --check tripo",
+        accountVerified: false,
+        availableCredits: null,
+      },
+      studioOAuthWallet: {
+        walletId: "tripo-studio-web-oauth",
+        labelKo: "개인 Tripo Studio 웹 지갑 (OAuth MCP)",
+        mcpUrl: "https://msapi.tripo3d.ai/mcp",
+        skillName: "tripo-studio-mcp",
+        authMethod: "oauth-dcr",
+        balanceVisibility: "web-studio-browser",
+        webStudioUrl: "https://studio.tripo3d.ai/",
+        mcpBalanceToolAvailable: false,
+        accountVerified: false,
+        availableCredits: null,
+      },
+      noteKo: tripoClientIdDetected
+        ? "TRIPO_API_KEY에 OAuth 앱 client_id(tcli_*)가 입력되었습니다. OpenAPI/CLI 잔액 조회 및 호출에는 `https://platform.tripo3d.ai/api-keys`에서 발급한 시크릿 키(tsk_*)가 필요하며, 개인 웹 크레딧 지갑은 OAuth MCP(`https://msapi.tripo3d.ai/mcp`)로 분리 운영됩니다."
+        : "개발자 OpenAPI 키(TRIPO_API_KEY · `toonstudio design-tools --check tripo`)와 개인 웹 OAuth MCP(`https://msapi.tripo3d.ai/mcp` · `tripo-studio-mcp` 스킬)는 지갑이 분리되어 있습니다. 웹 크레딧 잔액은 MCP 조회 API가 없어 `https://studio.tripo3d.ai/` 브라우저에서 직접 확인하세요.",
     },
     googleFlow: {
       id: "google-flow",

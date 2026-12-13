@@ -92,6 +92,7 @@ describe("buildCliCreditCascadeReport — 3-Tier Credit-Exhaustion Waterfall pur
       OPENROUTER_API_KEY: "sentinel-openrouter-key-9991",
       MESHY_API_KEY: "sentinel-meshy-key-9992",
       GOOGLE_FLOW_API_KEY: "sentinel-google-flow-key-9993",
+      TRIPO_API_KEY: "sentinel-tripo-key-9994",
     };
 
     const report = buildCliCreditCascadeReport({
@@ -235,6 +236,29 @@ describe("buildCliCreditCascadeReport — 3-Tier Credit-Exhaustion Waterfall pur
     expect(report.tiers.tier2.workflows.meshy).toMatchObject({
       status: "<SET>",
       ready: true,
+    });
+    expect(report.tiers.tier2.workflows.tripoStudio).toMatchObject({
+      id: "tripo-studio",
+      envVar: "TRIPO_API_KEY",
+      status: "<MISSING>",
+      ready: false,
+      readinessScope: "local-configuration",
+      accountVerified: false,
+      availableCredits: null,
+      dualWalletSeparated: true,
+      openApiWallet: {
+        walletId: "tripo-developer-openapi",
+        envVar: "TRIPO_API_KEY",
+        status: "<MISSING>",
+        balanceEndpoint: "https://openapi.tripo3d.ai/v3/account/balance",
+        checkCommand: "toonstudio design-tools --check tripo",
+      },
+      studioOAuthWallet: {
+        walletId: "tripo-studio-web-oauth",
+        mcpUrl: "https://msapi.tripo3d.ai/mcp",
+        skillName: "tripo-studio-mcp",
+        mcpBalanceToolAvailable: false,
+      },
     });
     expect(report.tiers.tier2.workflows.googleFlow).toMatchObject({
       geminiCliInstalled: true,
@@ -572,6 +596,7 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
       ONPOD_API_ENV_GEMINI_TTS_API_KEY: "sentinel-local-infra-tts-8803",
       ONPOD_API_ENV_PERSONAL_CLOUD_GOOGLE_DRIVE_ENABLED: "sentinel-drive-flag-8804",
       MESHY_API_KEY: "sentinel-local-infra-meshy-8805",
+      TRIPO_API_KEY: "sentinel-local-infra-tripo-8807",
       UNRELATED_PRIVATE_DB_PASSWORD: "sentinel-private-db-pw-8806",
     };
 
@@ -657,8 +682,23 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
       status: "<SET>",
     });
     expect(payload.tiers.tier2.workflows.meshy.status).toBe("<SET>");
+    expect(payload.tiers.tier2.workflows.tripoStudio).toMatchObject({
+      status: "<SET>",
+      ready: true,
+      dualWalletSeparated: true,
+      openApiWallet: {
+        envVar: "TRIPO_API_KEY",
+        status: "<SET>",
+      },
+      studioOAuthWallet: {
+        mcpUrl: "https://msapi.tripo3d.ai/mcp",
+        skillName: "tripo-studio-mcp",
+      },
+    });
 
     expect(humanRes.stdout).toContain("[Google AI Pro · 소멸 방지 혜택 점검]");
+    expect(humanRes.stdout).toContain("Tripo Studio (TRIPO_API_KEY <SET>");
+    expect(humanRes.stdout).toContain("https://msapi.tripo3d.ai/mcp");
     expect(humanRes.stdout).toContain("gflow auth login");
     expect(humanRes.stdout).toContain("95% 안전 차단선");
     expect(humanRes.stdout).toContain("NotebookLM Plus");
@@ -761,5 +801,30 @@ describe("Google AI Pro perks, gflow/gcloud CLI detection, and .env.infrastructu
     expect(fullPerks.expiryPriorityOrder.every((entry) => entry.ready)).toBe(true);
     expect(JSON.stringify(fullPerks)).not.toContain("sentinel-cf-token");
     expect(JSON.stringify(fullPerks)).not.toContain("sentinel-anthropic-token");
+  });
+
+  it("flags Tripo tcli_* client_id mistaken for tsk_* secret key without leaking the token", () => {
+    const tcliSentinel = ["tcli", "sentinelclientid9995"].join("_");
+    const report = buildCliCreditCascadeReport({
+      env: { TRIPO_API_KEY: tcliSentinel },
+      offline: true,
+    });
+    const serialized = JSON.stringify(report);
+    const formatted = formatCliCreditCascadeReport(report);
+    expect(serialized).not.toContain(tcliSentinel);
+    expect(formatted).not.toContain(tcliSentinel);
+
+    expect(report.tiers.tier2.workflows.tripoStudio).toMatchObject({
+      status: "<SET>",
+      ready: false,
+      dualWalletSeparated: true,
+      openApiWallet: {
+        status: "<SET>",
+        keyFormat: "client-id-tcli",
+        clientIdDetected: true,
+      },
+    });
+    expect(report.tiers.tier2.workflows.tripoStudio.noteKo).toContain("tcli_*");
+    expect(report.tiers.tier2.workflows.tripoStudio.noteKo).toContain("tsk_*");
   });
 });
