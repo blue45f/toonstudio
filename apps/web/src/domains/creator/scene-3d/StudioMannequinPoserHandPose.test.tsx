@@ -90,6 +90,7 @@ beforeEach(() => {
   sceneMocks.setBodySpec.mockClear();
   sceneMocks.setEcorcheState.mockClear();
   sceneMocks.setPartner.mockClear();
+  vi.mocked(sceneHandle.setPose).mockClear();
   storage.load.mockReset().mockResolvedValue(null);
   storage.save.mockClear();
 });
@@ -139,6 +140,7 @@ describe("데생 인형 손가락 고정과 쥐기", () => {
     storage.load.mockResolvedValueOnce(initial);
     const view = render(<StudioMannequinPoserPanel open presentation={presentation} onClose={vi.fn()} onInsert={vi.fn()} />);
     const gaze = await screen.findByRole("button", { name: "서로 바라보기" });
+    await waitFor(() => expect(gaze).toHaveProperty("disabled", false));
     expect(gaze.classList.contains("min-h-11")).toBe(true);
     expect(gaze.classList.contains("min-w-11")).toBe(true);
     const before = poses();
