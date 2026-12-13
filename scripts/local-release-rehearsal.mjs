@@ -26,6 +26,7 @@ export const SW_PRECACHE_BUDGET_BYTES = Object.freeze({
 export const SW_STATIC_CRITICAL_URLS = Object.freeze([
   "/bootstrap-compat.js",
   "/bootstrap-theme.js",
+  "/bootstrap-entry.js",
   "/offline-draw/index.html",
   "/offline-draw/portable.html",
   "/offline-draw/styles.css",

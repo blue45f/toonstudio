@@ -20,7 +20,7 @@ import { scanModuleEdges, scriptKindFor } from "./lib/studio-eager-graph-scan.mj
 export const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const DEFAULT_BASELINE_REL = "config/dynamic-import-ratchet.json";
 const SOURCE_EXT_RE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u;
-const TEST_FILE_RE = /(?:^|\/)__tests__\/|\.(?:test|spec|test-helper|test-fixture)\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u;
+const TEST_FILE_RE = /(?:^|\/)__tests__\/|(?:\.(?:test|spec)|[.-]test-(?:helper|fixture))\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u;
 const LAZY_RETRY_HELPER = "apps/web/src/shared/lib/lazy-retry.ts";
 
 function collectSourceFiles(root, relDir, out = []) {
@@ -30,7 +30,7 @@ function collectSourceFiles(root, relDir, out = []) {
     if (entry.name === "node_modules" || entry.name === ".git") continue;
     const rel = toPosix(path.join(relDir, entry.name));
     if (entry.isDirectory()) collectSourceFiles(root, rel, out);
-    else if (entry.isFile() && SOURCE_EXT_RE.test(entry.name) && !TEST_FILE_RE.test(entry.name)) out.push(rel);
+    else if (entry.isFile() && SOURCE_EXT_RE.test(entry.name) && !TEST_FILE_RE.test(rel)) out.push(rel);
   }
   return out;
 }
@@ -132,6 +132,7 @@ export function checkDynamicImportConsistency({ root = DEFAULT_ROOT, baselinePat
     ok: violations.length === 0,
     durationMs: Math.round(performance.now() - startedAt),
     scannedFiles: files.length,
+    splitModules: staticDynamicSplits,
     metrics: {
       rawLazyCalls,
       rawLazyFiles,

@@ -108,8 +108,8 @@
 ### LLM 공통 배포 요약 카드
 1. **단일 정본 매니페스트:** [`deploy/DEPLOY_MANIFEST.json`](deploy/DEPLOY_MANIFEST.json) (현역: Cloudflare `https://www.toonstudio.cloud` · 서울 onpod `https://toonstudio-api.onpod.ai` / `toonstudio-db`, 승인 정책: `deploy/STANDING_APPROVAL.json`)
 2. **상태·변경 범위 JSON 브리핑:** `pnpm run deploy:doctor -- --json` (`activeInfra`·`retiredInfra`·`forbiddenCommands`·`changeScope`·`nextExactCommand`·`workflowDispatchCommand` 확인, 시크릿 출력 금지)
-3. **클라우드 1줄 스마트 배포:** `gh workflow run cloud-production-deploy.yml -f mode=smart-release` (`web-only`·`api-only`·`dry-run` 지원, onpod 반영 시 안전 확인 문구 `-f onpod_confirm=CONFIRM-ONPOD-TOONSTUDIO-API` 자율 입력)
-4. **로컬 웹 OAuth 자가치유:** 셸 `CLOUDFLARE_API_TOKEN` 충돌 시 `env -u CLOUDFLARE_API_TOKEN pnpm run deploy:web -- --wrangler-oauth` 실행
+3. **클라우드 1줄 배포 (전 LLM·프록시 TLS 자동 폴백):** `pnpm run deploy:cloud -- --mode smart-release --confirm-onpod --watch` 또는 `gh workflow run cloud-production-deploy.yml -f mode=smart-release` (DB 마이그레이션·API 변경이 함께 있을 때는 `api-only` 완료 후 `web-only` 2단계 순차 실행 권장; onpod 반영 시 `-f onpod_confirm=CONFIRM-ONPOD-TOONSTUDIO-API` 자율 입력, bare `gh` x509 오류 시 `deploy:cloud`가 자동 REST 폴백)
+4. **로컬 웹 자동 자가치유:** `pnpm run deploy:web` 실행 시 셸 `CLOUDFLARE_API_TOKEN` 미설정·401 충돌을 사전 검증하고 `.env.infrastructure.local` 유효 토큰 또는 로컬 Wrangler OAuth(`--wrangler-oauth`)로 자동 격리 폴백한다(수동 지정 시 `env -u CLOUDFLARE_API_TOKEN pnpm run deploy:web -- --wrangler-oauth`)
 5. **퇴역·절대 금지:** `vercel`·`render`·`supabase` 재도입 금지, `onpod app deploy --attach-db`·`onpod app rollback`·`onpod app rm`·`onpod db rm` 금지 (API 교체·복구는 `onpod app update toonstudio-api --image ghcr.io/blue45f/toonspectrum-core-api:<40자리-sha>`만 허용)
 
 세부 절차는 [`docs/operations/ai-deployment-quickstart.md`](docs/operations/ai-deployment-quickstart.md), [`docs/operations/infrastructure-map.md`](docs/operations/infrastructure-map.md), [`DEPLOY.md`](DEPLOY.md)를 따른다.

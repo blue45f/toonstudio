@@ -106,7 +106,10 @@ beforeEach(() => {
   resource.read.mockReset();
   resource.reload.mockReset();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("DiscoverHubPage", () => {
   it("reads the public catalog snapshot and shows real story shelves with their full-view links", async () => {
@@ -121,6 +124,25 @@ describe("DiscoverHubPage", () => {
     openDiscoveryTools();
     expect(screen.getByText("60,229")).toBeTruthy();
     expect(screen.getByText(/2026-10-01 기준 공개 카탈로그/)).toBeTruthy();
+  });
+
+  it("아래 추천 도구를 미리 불러오지 않고 키보드 탐색 시 검색창과 예시 웹툰을 보존한다", async () => {
+    vi.stubGlobal("IntersectionObserver", class {
+      observe = vi.fn();
+      disconnect = vi.fn();
+    });
+    mockResource({ data: snapshot(currentKstWeekDay()) });
+    renderPage();
+    await screen.findByRole("heading", { name: "오늘 업데이트되는 웹툰" });
+    const preview = screen.getByRole("group", { name: "예시 웹툰 미리보기" });
+    const field = screen.getByRole("searchbox");
+    expect(screen.queryByRole("group", { name: "지금 기분 선택" })).toBeNull();
+    field.focus();
+    fireEvent.keyDown(field, { key: "Tab" });
+    expect(await screen.findByRole("group", { name: "지금 기분 선택" })).toBeTruthy();
+    expect(screen.getByRole("searchbox")).toBe(field);
+    expect(screen.getByRole("group", { name: "예시 웹툰 미리보기" })).toBe(preview);
+    expect(preview.querySelector("img")).toBeNull();
   });
 
   it("features a spotlight story in the hero with a link to its detail page", async () => {
@@ -160,7 +182,7 @@ describe("DiscoverHubPage", () => {
     expect(document.activeElement).toBe(field);
   });
 
-  it("첫 화면의 장르 바로가기와 추천작 미리보기를 분리하고 관련 장르·태그로 이어 준다", () => {
+  it("첫 화면의 장르 바로가기와 추천작 미리보기를 분리하고 관련 장르·태그로 이어 준다", async () => {
     const lead = { ...title("lead"), tags: ["판타지", "판타지세계"] };
     mockResource({ data: { ...snapshot(currentKstWeekDay()), spotlight: lead } });
     renderPage();
@@ -178,7 +200,9 @@ describe("DiscoverHubPage", () => {
     expect(nav.getByRole("link", { name: "추천" }).getAttribute("href"))
       .toBe(`/discover?q=${encodeURIComponent("판타지")}`);
     const matches = within(screen.getByTestId("discover-local-matches"));
-    expect(matches.getByRole("link", { name: "작품-lead" }).getAttribute("href")).toBe("/title/lead");
+    expect(matches.getByRole("link", { name: "전체 검색 결과 보기" }).getAttribute("href"))
+      .toBe(`/search?q=${encodeURIComponent("판타지")}`);
+    expect((await matches.findByRole("link", { name: "작품-lead" })).getAttribute("href")).toBe("/title/lead");
     expect(screen.queryByTestId("discover-quick-return-bar")).toBeNull();
     const related = within(matches.getByRole("navigation", { name: "관련 장르와 태그" }));
     expect(related.getAllByRole("link")).toHaveLength(2);
@@ -262,7 +286,7 @@ describe("DiscoverHubPage", () => {
     const destinations = [
       ["정확히 검색", "/search"], ["장르·조건", "/explore"],
       ["맞춤 추천", "/recommend"], ["인기", "/ranking"],
-      ["요일별", "/calendar"], ["랜덤 발견", "/random"],
+      ["요일별", "/calendar"], ["무작위 작품", "/random"],
       ["두 작품 비교", "/compare"], ["내 서재", "/library"],
       ["숏폼 컷츠", "/cuts"], ["캐릭터 토크", "/character-chat"],
       ["작품 이야기 나누기", "/community"], ["참고자료 찾기", "/research"],

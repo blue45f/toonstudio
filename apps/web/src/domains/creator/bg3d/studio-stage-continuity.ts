@@ -255,7 +255,7 @@ export function buildStudioStageMcpRightsBomManifest(
         providerId: found.providerId,
         licenseTier: found.rightsLicenseTier,
         sha256Short: found.sha256.slice(0, 12),
-        sourceTaskId: found.meshyTaskId ?? null,
+        sourceTaskId: (found.providerId === "tripo-3d" ? found.tripoTaskId : found.meshyTaskId) ?? null,
       }),
     );
   }

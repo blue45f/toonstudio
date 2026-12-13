@@ -101,12 +101,12 @@ describe("studio-unified-scene-graph-controller", () => {
     expect(host.updateCustomModelPose).not.toHaveBeenCalled();
   });
 
-  it("캐릭터 + 3D 배경 + Meshy 소품 30종을 단일 통합 노드 트리로 구축하고 겹침을 검출한다", () => {
+  it("캐릭터 + 3D 배경 + Meshy 소품 34종을 단일 통합 노드 트리로 구축하고 겹침을 검출한다", () => {
     const host = makeHost();
     const tree = buildUnifiedSceneGraphTree(host);
 
-    expect(tree.meshyPropCatalogCount).toBe(30);
-    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(30);
+    expect(tree.meshyPropCatalogCount).toBe(34);
+    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(34);
     expect(tree.environmentIds).toEqual(["prim:floor-1", "env-room"]);
     expect(tree.characterIds).toEqual(["actor-a", "actor-b"]);
     expect(tree.propIds).toEqual(["prop-phone"]);

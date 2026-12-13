@@ -12,7 +12,7 @@ for (const [workflow, jobId, timeout, runner = "ubuntu-24.04"] of [
   ["full-test-diagnostic", "full-test", 90],
   ["studio-finishing-quality", "quality-static", 120],
   ["studio-finishing-quality", "finishing-quality", 110],
-  ["feedback-community-validation", "feedback-community", 150, "ubuntu-latest"],
+  ["feedback-community-validation", "feedback-community", 150, parse(read("ci")).jobs.typecheck["runs-on"]],
   ["kmas-reference-library", "references", 20],
   ["non-studio-experience-quality", "non-studio-quality", 45],
   ["main-full-qa-studio", "studio-audit", 240],
@@ -25,11 +25,11 @@ for (const [workflow, jobId, timeout, runner = "ubuntu-24.04"] of [
     const checkout = job.steps.findIndex((step) => step.uses?.startsWith("actions/checkout@"));
     assert(cleanup >= 0 && cleanup < checkout);
     const expected = structuredClone(approved);
-    if (runner === "ubuntu-latest") expected.run = expected.run
+    if (workflow === "feedback-community-validation") expected.run = expected.run
       .replace('"${ImageOS:-}" != ubuntu24', '( "${ImageOS:-}" != ubuntu24 && "${ImageOS:-}" != ubuntu26 )')
       .replace("Ubuntu 24.04에서만", "Ubuntu 24.04 또는 26.04에서만");
     assert.deepEqual(job.steps[cleanup], expected);
-    if (runner === "ubuntu-latest") {
+    if (workflow === "feedback-community-validation") {
       assert.equal(spawnSync("bash", ["-n", "-c", expected.run]).status, 0);
       // 삭제 명령을 실행하지 않고 첫 환경 경계식만 별도로 평가한다.
       const predicate = expected.run.split("\n").find((line) => line.trim().startsWith("if [[ ")).trim()

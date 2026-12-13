@@ -31,7 +31,7 @@ export async function checkPublicOpening({ browser, origin, output, check, width
         await page.goto(origin + (home ? "/" : "/discover"), { waitUntil: "commit" });
         const early = page.locator(`#public-opening[data-surface="${surface}"]`);
         await expect(early).toBeVisible({ timeout: 15000 });
-        assert(held || await page.locator('script[type="module"][src*="/assets/index-"]').count(), "실제 앱 진입 파일");
+        await expect.poll(() => held, { timeout: 5000, message: "실제 앱 진입 파일 요청" }).toBe(true);
         await expect(early.getByRole("heading", { level: 1 })).toHaveCount(1);
         await expect(early.locator('a[href="/studio"]')).toBeVisible();
         await expect(early.getByRole("link", { name: "연재 관리" })).toHaveAttribute("href", "/production");
@@ -50,6 +50,15 @@ export async function checkPublicOpening({ browser, origin, output, check, width
             ["/discover", "/explore", "/ranking", "/calendar", "/search"]);
           assert(await destinations.evaluateAll((tabs) => tabs.every((tab) => tab.offsetWidth >= 44 && tab.offsetHeight >= 44)),
             "데이터를 받기 전에도 탐색 메뉴가 손가락으로 누를 크기");
+          // 카탈로그가 포함된 빌드에서는 앱 전환 때 같은 그림이 더 크게 그려지지 않아야 한다.
+          const cover = early.locator(".opening-cover");
+          if (await cover.count()) {
+            await expect.poll(() => cover.locator("img").evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+            assert(await cover.evaluate((frame) => {
+              const image = frame.querySelector("img");
+              return image.offsetWidth === frame.clientWidth && image.offsetHeight === frame.clientHeight;
+            }), "첫 추천작의 표지가 처음부터 전체 영역을 채움");
+          }
           await pending.fill("항구의 갈매기");
           await pending.evaluate((field) => {
             field.setSelectionRange(4, 6);

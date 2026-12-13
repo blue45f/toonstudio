@@ -28,9 +28,12 @@ import {
   secretFingerprint,
   upsertEnvFileEntries,
 } from "./lib/deploy-auth-env.mjs";
+import { readGitHubApiJson } from "./release-required-ci.mjs";
 
 const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
 export const ROOT = resolve(dirname(MODULE_PATH), "..");
+const GITHUB_API_ORIGIN = "https://api.github.com";
+const TLS_CA_ERROR_PATTERN = /x509:|unknown authority|certificate|tls:/iu;
 
 const SUPPORTED_FLAGS = new Set([
   "--help",
@@ -83,6 +86,111 @@ export function parseAuthCliArgs(argv) {
   return options;
 }
 
+function hasCustomCaBundle(env) {
+  return Boolean((env?.SSL_CERT_FILE ?? "").trim() || (env?.CURL_CA_BUNDLE ?? "").trim());
+}
+
+function formatErrorDetail(error) {
+  return [
+    error instanceof Error ? error.message : String(error ?? ""),
+    typeof error?.stderr === "string"
+      ? error.stderr
+      : Buffer.isBuffer(error?.stderr)
+        ? error.stderr.toString("utf8")
+        : "",
+  ].join("\n");
+}
+
+function isTlsCertificateError(error) {
+  return TLS_CA_ERROR_PATTERN.test(formatErrorDetail(error));
+}
+
+function isHttpForbiddenError(error) {
+  return /\b403\b/u.test(formatErrorDetail(error));
+}
+
+function extractGitHubNamedItems(payload, field) {
+  const pages = Array.isArray(payload) ? payload : [payload];
+  const names = [];
+  for (const page of pages) {
+    const items = Array.isArray(page?.[field]) ? page[field] : [];
+    for (const item of items) {
+      const name = typeof item?.name === "string" ? item.name.trim() : "";
+      if (name && !names.includes(name)) names.push(name);
+    }
+  }
+  return names;
+}
+
+function resolveGitHubTokenForCurl({ rootDir, execEnv, execFileImpl }) {
+  const fromEnv = (execEnv?.GH_TOKEN ?? execEnv?.GITHUB_TOKEN ?? "").trim();
+  if (fromEnv) {
+    if (/[\r\n"]/u.test(fromEnv)) {
+      throw new Error("[deploy:auth] GitHub 인증 토큰 형식이 올바르지 않습니다.");
+    }
+    return fromEnv;
+  }
+  const raw = execFileImpl("gh", ["auth", "token"], {
+    cwd: rootDir,
+    env: execEnv,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+  if (!raw || /[\r\n"]/u.test(raw)) {
+    throw new Error("[deploy:auth] GitHub 인증 토큰을 확인할 수 없습니다.");
+  }
+  return raw;
+}
+
+function mutateGitHubApiWithTlsFallback({
+  method,
+  endpoint,
+  payload,
+  rootDir,
+  execEnv,
+  execFileImpl,
+}) {
+  const serializedPayload = JSON.stringify(payload);
+  try {
+    execFileImpl(
+      "gh",
+      ["api", "--method", method, endpoint, "--input", "-"],
+      {
+        cwd: rootDir,
+        env: execEnv,
+        input: serializedPayload,
+        stdio: ["pipe", "ignore", "pipe"],
+      },
+    );
+  } catch (error) {
+    if (!hasCustomCaBundle(execEnv) || !isTlsCertificateError(error)) {
+      throw error;
+    }
+    const token = resolveGitHubTokenForCurl({ rootDir, execEnv, execFileImpl });
+    const normalizedPath = endpoint.replace(/^\/+/u, "");
+    const url = `${GITHUB_API_ORIGIN}/${normalizedPath}`;
+    const curlConfig = [
+      'header = "Accept: application/vnd.github+json"',
+      'header = "X-GitHub-Api-Version: 2022-11-28"',
+      'header = "Content-Type: application/json"',
+      `header = "Authorization: Bearer ${token}"`,
+      "",
+    ].join("\n");
+    execFileImpl(
+      "curl",
+      ["--fail", "--silent", "--show-error", "-X", method, "--config", "-", "--data-raw", serializedPayload, url],
+      {
+        cwd: rootDir,
+        env: execEnv,
+        input: curlConfig,
+        encoding: "utf8",
+        stdio: ["pipe", "pipe", "pipe"],
+        maxBuffer: 16 * 1024 * 1024,
+      },
+    );
+  }
+}
+
 export async function verifyCloudflareApiToken(token, accountId, fetchImpl = fetch) {
   const cleanToken = (token || "").trim();
   const cleanAccount = (accountId || "").trim();
@@ -92,9 +200,10 @@ export async function verifyCloudflareApiToken(token, accountId, fetchImpl = fet
     const r2Url = `https://api.cloudflare.com/client/v4/accounts/${cleanAccount}/r2/buckets/toonspectrum-public-assets/objects?per_page=1`;
     const workerUrl = `https://api.cloudflare.com/client/v4/accounts/${cleanAccount}/workers/scripts/toonspectrum-web/versions?per_page=1`;
     const [r2Res, workerRes] = await Promise.all([
-      fetchImpl(r2Url, { headers }),
-      fetchImpl(workerUrl, { headers }),
+      fetchImpl(r2Url, { headers, signal: AbortSignal.timeout(10_000) }),
+      fetchImpl(workerUrl, { headers, signal: AbortSignal.timeout(10_000) }),
     ]);
+    await Promise.all([r2Res.body?.cancel?.(), workerRes.body?.cancel?.()]);
     if (!r2Res.ok) {
       return { ok: false, reason: `R2 버킷 조회 권한 실패(HTTP ${r2Res.status})` };
     }
@@ -114,13 +223,35 @@ export function inspectGitHubEnvironmentStatus({
   environmentName = GITHUB_DEPLOY_ENVIRONMENT,
   execFileImpl = execFileSync,
 } = {}) {
+  const encodedEnv = encodeURIComponent(environmentName);
+  let ghReady = false;
   try {
     execFileImpl("gh", ["auth", "status"], {
       cwd: rootDir,
       env: execEnv,
       stdio: "ignore",
     });
+    ghReady = true;
   } catch {
+    if (hasCustomCaBundle(execEnv)) {
+      try {
+        readGitHubApiJson("user", { rootDir, execEnv, execFileImpl });
+        ghReady = true;
+      } catch (userError) {
+        // fine-grained PAT 또는 Actions 토큰은 /user가 403일 수 있으므로 저장소 엔드포인트로 1회 확인한다.
+        if (isHttpForbiddenError(userError)) {
+          try {
+            readGitHubApiJson(`repos/${repoSlug}`, { rootDir, execEnv, execFileImpl });
+            ghReady = true;
+          } catch {
+            ghReady = false;
+          }
+        }
+      }
+    }
+  }
+
+  if (!ghReady) {
     return {
       ghReady: false,
       environmentExists: false,
@@ -131,11 +262,11 @@ export function inspectGitHubEnvironmentStatus({
 
   let environmentExists;
   try {
-    execFileImpl(
-      "gh",
-      ["api", `repos/${repoSlug}/environments/${encodeURIComponent(environmentName)}`],
-      { cwd: rootDir, env: execEnv, stdio: "ignore" },
-    );
+    readGitHubApiJson(`repos/${repoSlug}/environments/${encodedEnv}`, {
+      rootDir,
+      execEnv,
+      execFileImpl,
+    });
     environmentExists = true;
   } catch {
     environmentExists = false;
@@ -150,32 +281,24 @@ export function inspectGitHubEnvironmentStatus({
     };
   }
 
-  const parseFirstColumn = (output) =>
-    String(output || "")
-      .split(/\r?\n/u)
-      .map((line) => line.trim().split(/\s+/u)[0])
-      .filter((name) => Boolean(name) && name !== "NAME");
-
   let configuredSecrets;
   let configuredVariables;
   try {
-    const secretOut = execFileImpl(
-      "gh",
-      ["secret", "list", "--repo", repoSlug, "--env", environmentName],
-      { cwd: rootDir, env: execEnv, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    const secretPayload = readGitHubApiJson(
+      `repos/${repoSlug}/environments/${encodedEnv}/secrets?per_page=100`,
+      { rootDir, execEnv, execFileImpl },
     );
-    configuredSecrets = parseFirstColumn(secretOut);
+    configuredSecrets = extractGitHubNamedItems(secretPayload, "secrets");
   } catch {
     configuredSecrets = [];
   }
 
   try {
-    const varOut = execFileImpl(
-      "gh",
-      ["variable", "list", "--repo", repoSlug, "--env", environmentName],
-      { cwd: rootDir, env: execEnv, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    const variablePayload = readGitHubApiJson(
+      `repos/${repoSlug}/environments/${encodedEnv}/variables?per_page=100`,
+      { rootDir, execEnv, execFileImpl },
     );
-    configuredVariables = parseFirstColumn(varOut);
+    configuredVariables = extractGitHubNamedItems(variablePayload, "variables");
   } catch {
     configuredVariables = [];
   }
@@ -196,38 +319,27 @@ export function ensureGitHubDeployEnvironment({
   execFileImpl = execFileSync,
 } = {}) {
   const encodedEnv = encodeURIComponent(environmentName);
-  execFileImpl(
-    "gh",
-    [
-      "api",
-      "--method",
-      "PUT",
-      `repos/${repoSlug}/environments/${encodedEnv}`,
-      "--input",
-      "-",
-    ],
-    {
-      cwd: rootDir,
-      env: execEnv,
-      input: JSON.stringify({
-        deployment_branch_policy: {
-          protected_branches: false,
-          custom_branch_policies: true,
-        },
-      }),
-      stdio: ["pipe", "ignore", "pipe"],
+  mutateGitHubApiWithTlsFallback({
+    method: "PUT",
+    endpoint: `repos/${repoSlug}/environments/${encodedEnv}`,
+    payload: {
+      deployment_branch_policy: {
+        protected_branches: false,
+        custom_branch_policies: true,
+      },
     },
-  );
+    rootDir,
+    execEnv,
+    execFileImpl,
+  });
 
   // main 브랜치 전용 정책이 아직 없으면 등록한다.
   let hasMainPolicy;
   try {
-    const rawPolicies = execFileImpl(
-      "gh",
-      ["api", `repos/${repoSlug}/environments/${encodedEnv}/deployment-branch-policies`],
-      { cwd: rootDir, env: execEnv, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    const parsed = readGitHubApiJson(
+      `repos/${repoSlug}/environments/${encodedEnv}/deployment-branch-policies`,
+      { rootDir, execEnv, execFileImpl },
     );
-    const parsed = JSON.parse(rawPolicies);
     const list = Array.isArray(parsed?.branch_policies) ? parsed.branch_policies : [];
     hasMainPolicy = list.some((item) => item?.name === "main");
   } catch {
@@ -235,23 +347,14 @@ export function ensureGitHubDeployEnvironment({
   }
 
   if (!hasMainPolicy) {
-    execFileImpl(
-      "gh",
-      [
-        "api",
-        "--method",
-        "POST",
-        `repos/${repoSlug}/environments/${encodedEnv}/deployment-branch-policies`,
-        "--input",
-        "-",
-      ],
-      {
-        cwd: rootDir,
-        env: execEnv,
-        input: JSON.stringify({ name: "main", type: "branch" }),
-        stdio: ["pipe", "ignore", "pipe"],
-      },
-    );
+    mutateGitHubApiWithTlsFallback({
+      method: "POST",
+      endpoint: `repos/${repoSlug}/environments/${encodedEnv}/deployment-branch-policies`,
+      payload: { name: "main", type: "branch" },
+      rootDir,
+      execEnv,
+      execFileImpl,
+    });
   }
 }
 

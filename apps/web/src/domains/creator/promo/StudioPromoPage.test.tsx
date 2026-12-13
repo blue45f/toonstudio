@@ -135,15 +135,22 @@ describe("로케일별 자막 일괄 출력", () => {
     if (!details) throw new Error("details가 아니에요.");
     expect(details.open).toBe(false);
     expect(screen.queryByLabelText("번역 초안 JSON")).toBeNull();
-    details.open = true;
-    fireEvent(details, new Event("toggle"));
-    // 첫 펼침에서만 분리된 자막 편집기를 받아 온다.
-    await act(async () => { await vi.dynamicImportSettled(); });
-    expect(await screen.findByLabelText("번역 초안 JSON")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "로케일별 자막 일괄 출력 · 음성 미리듣기" })).toBeTruthy();
-    details.open = false;
-    fireEvent(details, new Event("toggle"));
-    await waitFor(() => expect(screen.queryByLabelText("번역 초안 JSON")).toBeNull());
+    // jsdom schedules a native toggle after the summary click. Wait for that event
+    // and the lazy chunk before querying inside the opened details panel.
+    await act(async () => {
+      const toggled = new Promise<void>((resolve) =>
+        details.addEventListener("toggle", () => resolve(), { once: true }),
+      );
+      fireEvent.click(summary);
+      await toggled;
+      await vi.dynamicImportSettled();
+    });
+    expect(details.open).toBe(true);
+    expect(await within(details).findByLabelText("번역 초안 JSON")).toBeTruthy();
+    expect(within(details).getByRole("heading", { name: "로케일별 자막 일괄 출력 · 음성 미리듣기" })).toBeTruthy();
+    fireEvent.click(summary);
+    expect(details.open).toBe(false);
+    await waitFor(() => expect(within(details).queryByLabelText("번역 초안 JSON")).toBeNull());
   });
 });
 

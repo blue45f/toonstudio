@@ -14,7 +14,9 @@ import {
   validateOnpodApiEnvMap,
 } from "./lib/deploy-auth-env.mjs";
 import {
+  ensureGitHubDeployEnvironment,
   extractScopedOnpodToken,
+  inspectGitHubEnvironmentStatus,
   parseAuthCliArgs,
   provisionScopedOnpodDeployKey,
   syncPlanToGitHubActions,
@@ -258,5 +260,118 @@ describe("deploy-auth-env 및 setup-deploy-auth 검증", () => {
       assert.ok(!err.message.includes("sensitive_marker"));
       return true;
     });
+  });
+
+  test("inspectGitHubEnvironmentStatus는 CA 번들 프록시에서 gh가 x509 오류를 낼 때 검증된 curl 폴백으로 시크릿·변수 이름을 정확히 읽는다", () => {
+    const fakeToken = "gho_synthetic_tls_fallback_token_99999";
+    const curlUrls = [];
+    const execFileImpl = (bin, args, opts) => {
+      if (bin === "gh" && args[0] === "auth" && args[1] === "status") {
+        throw Object.assign(new Error("Command failed: gh auth status"), {
+          stderr: "github.com\n  X Failed to log in to github.com account blue45f (keyring)\n  - The token in keyring is invalid.",
+        });
+      }
+      if (bin === "gh" && args[0] === "auth" && args[1] === "token") {
+        return `${fakeToken}\n`;
+      }
+      if (bin === "gh" && args[0] === "api") {
+        throw Object.assign(new Error("gh api tls failed"), {
+          stderr: 'Get "https://api.github.com/...": tls: failed to verify certificate: x509: certificate is not trusted',
+        });
+      }
+      assert.equal(bin, "curl");
+      assert.ok(!args.includes("-k") && !args.includes("--insecure"), "TLS 검증 비활성화 플래그 금지");
+      assert.ok(!args.join(" ").includes(fakeToken), "토큰이 명령행 인자에 노출되면 안 된다");
+      assert.match(String(opts?.input ?? ""), new RegExp(`Authorization: Bearer ${fakeToken}`, "u"));
+      const url = args.at(-1);
+      curlUrls.push(url);
+      if (url === "https://api.github.com/user") {
+        return `HTTP/1.1 200 Connection established\r\n\r\nHTTP/2 200 \r\n\r\n${JSON.stringify({ login: "blue45f" })}`;
+      }
+      if (url === `https://api.github.com/repos/${GITHUB_REPO_SLUG}/environments/${GITHUB_DEPLOY_ENVIRONMENT}`) {
+        return `HTTP/2 200 \r\n\r\n${JSON.stringify({ name: GITHUB_DEPLOY_ENVIRONMENT })}`;
+      }
+      if (url === `https://api.github.com/repos/${GITHUB_REPO_SLUG}/environments/${GITHUB_DEPLOY_ENVIRONMENT}/secrets?per_page=100`) {
+        return `HTTP/2 200 \r\n\r\n${JSON.stringify({
+          total_count: 2,
+          secrets: [{ name: "CLOUDFLARE_API_TOKEN" }, { name: "ONPOD_DEPLOY_TOKEN" }],
+        })}`;
+      }
+      if (url === `https://api.github.com/repos/${GITHUB_REPO_SLUG}/environments/${GITHUB_DEPLOY_ENVIRONMENT}/variables?per_page=100`) {
+        return `HTTP/2 200 \r\n\r\n${JSON.stringify({
+          total_count: 2,
+          variables: [
+            { name: "CLOUDFLARE_ACCOUNT_ID", value: "never-expose-value" },
+            { name: "CORE_API_ORIGIN", value: "https://toonstudio-api.onpod.ai" },
+          ],
+        })}`;
+      }
+      throw new Error(`unexpected curl url: ${url}`);
+    };
+
+    const status = inspectGitHubEnvironmentStatus({
+      execEnv: { SSL_CERT_FILE: "/etc/ssl/proxy-ca.pem" },
+      execFileImpl,
+    });
+    assert.equal(status.ghReady, true);
+    assert.equal(status.environmentExists, true);
+    assert.deepEqual(status.configuredSecrets, ["CLOUDFLARE_API_TOKEN", "ONPOD_DEPLOY_TOKEN"]);
+    assert.deepEqual(status.configuredVariables, ["CLOUDFLARE_ACCOUNT_ID", "CORE_API_ORIGIN"]);
+    assert.equal(curlUrls.length, 4);
+  });
+
+  test("inspectGitHubEnvironmentStatus는 CA 번들이 없거나 비-TLS 오류일 때 curl 폴백 없이 fail-closed로 중단한다", () => {
+    let curlCalled = false;
+    const execFileImpl = (bin) => {
+      if (bin === "curl") {
+        curlCalled = true;
+        throw new Error("curl must not be called");
+      }
+      throw Object.assign(new Error("not logged in"), { stderr: "HTTP 401 Bad credentials" });
+    };
+
+    const withoutCa = inspectGitHubEnvironmentStatus({ execEnv: {}, execFileImpl });
+    assert.equal(withoutCa.ghReady, false);
+    assert.equal(withoutCa.environmentExists, false);
+    assert.equal(curlCalled, false);
+
+    const nonTlsWithCa = inspectGitHubEnvironmentStatus({
+      execEnv: { CURL_CA_BUNDLE: "/etc/ssl/proxy-ca.pem" },
+      execFileImpl,
+    });
+    assert.equal(nonTlsWithCa.ghReady, false);
+    assert.equal(curlCalled, false);
+  });
+
+  test("ensureGitHubDeployEnvironment는 CA 번들 프록시 x509 오류 시 검증된 curl로 환경·브랜치 정책을 생성한다", () => {
+    const fakeToken = "gho_synthetic_ensure_env_token_77777";
+    const curlCalls = [];
+    ensureGitHubDeployEnvironment({
+      execEnv: { SSL_CERT_FILE: "/etc/ssl/proxy-ca.pem" },
+      execFileImpl(bin, args, opts) {
+        if (bin === "gh" && args[0] === "auth" && args[1] === "token") {
+          return `${fakeToken}\n`;
+        }
+        if (bin === "gh") {
+          throw Object.assign(new Error("gh tls failed"), {
+            stderr: "x509: certificate signed by unknown authority",
+          });
+        }
+        assert.equal(bin, "curl");
+        assert.ok(!args.includes("-k") && !args.includes("--insecure"));
+        assert.ok(!args.join(" ").includes(fakeToken));
+        assert.match(String(opts?.input ?? ""), new RegExp(`Authorization: Bearer ${fakeToken}`, "u"));
+        const url = args.at(-1);
+        curlCalls.push({ args, url });
+        if (url.endsWith("/deployment-branch-policies") && !args.includes("POST")) {
+          return `HTTP/2 200 \r\n\r\n${JSON.stringify({ branch_policies: [] })}`;
+        }
+        return "{}";
+      },
+    });
+    assert.equal(curlCalls.length, 3);
+    assert.ok(curlCalls[0].args.includes("PUT"));
+    assert.ok(curlCalls[1].url.endsWith("/deployment-branch-policies"));
+    assert.ok(curlCalls[2].args.includes("POST"));
   });
 });

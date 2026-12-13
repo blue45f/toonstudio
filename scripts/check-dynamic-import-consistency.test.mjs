@@ -103,4 +103,25 @@ test("기준선 상한을 초과하는 새 React.lazy() 호출이나 정적+동�
   assert.ok(report.violations.some((v) => v.includes("핵심 지연 경계")));
   assert.ok(report.violations.some((v) => v.includes("React.lazy()/lazy()")));
   assert.ok(report.violations.some((v) => v.includes("정적+동적")));
+  assert.deepEqual(report.splitModules, ["apps/web/src/app/Heavy.tsx"]);
+});
+
+test("테스트 지원 코드의 정적 import는 운영 청크의 중복 로딩으로 세지 않는다", (t) => {
+  const dir = makeTempWorkspace((root) => {
+    const app = path.join(root, "apps/web/src/app");
+    const staticImport = 'import { Heavy } from "./Heavy";\nexport { Heavy };\n';
+    writeFileSync(path.join(app, "Heavy.tsx"), "export const Heavy = () => null;\n", "utf8");
+    writeFileSync(path.join(app, "main.tsx"), 'export const load = () => import("./Heavy");\n', "utf8");
+    writeFileSync(path.join(app, "heavy-test-fixture.ts"), staticImport, "utf8");
+    mkdirSync(path.join(app, "__tests__"));
+    writeFileSync(path.join(app, "__tests__", "helpers.ts"), staticImport.replace("./Heavy", "../Heavy"), "utf8");
+  });
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(dir, { recursive: true, force: true }));
+
+  const report = checkDynamicImportConsistency({
+    root: dir,
+    baseline: { maxRawLazyCalls: 0, maxRawLazyFiles: 0, maxStaticDynamicSplits: 0 },
+  });
+  assert.equal(report.ok, true, report.violations.join("\n"));
+  assert.deepEqual(report.splitModules, []);
 });

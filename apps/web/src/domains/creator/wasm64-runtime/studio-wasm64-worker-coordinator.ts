@@ -37,6 +37,16 @@ import {
   type StudioZeroCopyTransportOptions,
 } from "../sab-npu-pipeline/studio-sab-atomic-ring-buffer";
 import {
+  StudioOffscreenWgslCowRenderLoop,
+  type OffscreenRenderFrameReport,
+  type OffscreenRenderTelemetrySnapshot,
+  type RenderViewportRectPx,
+  type TargetRefreshHz,
+  type WorkerRafSchedulerLike,
+} from "../extreme-input-pipeline/studio-offscreen-wgsl-cow-render-loop";
+import type { StudioSpscWorkerInputOrchestrator } from "../extreme-input-pipeline/studio-spsc-worker-input-orchestrator";
+import type { StudioWebGpuSpectralTileDispatcher } from "../extreme-input-pipeline/studio-webgpu-spectral-tile-dispatcher";
+import {
   STUDIO_WASM64_WORKER_PROTOCOL_VERSION,
   type StudioWasm64WorkerLane,
   type StudioWasm64WorkerRequestMessage,
@@ -726,4 +736,31 @@ export function getSharedStudioNpuAccelerator(
   return sharedNpuAcceleratorPromise;
 }
 
-export type { StudioNpuBackendTier, StudioTransportMode };
+export function createStudioOffscreenWgslCowRenderLoop(
+  orchestrator: StudioSpscWorkerInputOrchestrator,
+  dispatcher: StudioWebGpuSpectralTileDispatcher,
+  canvasWidthPx?: number,
+  canvasHeightPx?: number,
+  initialViewport?: RenderViewportRectPx,
+  targetHz?: TargetRefreshHz,
+): StudioOffscreenWgslCowRenderLoop {
+  return new StudioOffscreenWgslCowRenderLoop(
+    orchestrator,
+    dispatcher,
+    canvasWidthPx,
+    canvasHeightPx,
+    initialViewport,
+    targetHz,
+  );
+}
+
+export { StudioOffscreenWgslCowRenderLoop };
+export type {
+  OffscreenRenderFrameReport,
+  OffscreenRenderTelemetrySnapshot,
+  RenderViewportRectPx,
+  StudioNpuBackendTier,
+  StudioTransportMode,
+  TargetRefreshHz,
+  WorkerRafSchedulerLike,
+};

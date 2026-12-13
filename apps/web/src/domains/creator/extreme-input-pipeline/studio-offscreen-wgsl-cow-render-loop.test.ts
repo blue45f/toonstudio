@@ -1,0 +1,268 @@
+import { describe, expect, it } from "vitest";
+import {
+  SabSpscPointerRingView, StudioMainThreadPointerProducer,
+  allocateSabSpscPointerRingBuffer, type ZeroVdomHudSnapshot,
+} from "./studio-sab-spsc-pointer-ring";
+import { StudioStylusEuroCatmullStabilizer } from "./studio-stylus-euro-catmull-stabilizer";
+import { StudioCowTileSnapshotStore, computeBytesCrc32 } from "./studio-cow-tile-snapshot-store";
+import {
+  InWorkerSqliteCheckpointCatalog, MultiTabWebLockRegistry, StudioSqliteOpfsCowCheckpointer,
+} from "./studio-sqlite-opfs-cow-checkpointer";
+import { StudioClientDualTransportAdapter } from "./studio-client-dual-transport-adapter";
+import { StudioSpscWorkerInputOrchestrator } from "./studio-spsc-worker-input-orchestrator";
+import {
+  StudioWebGpuSpectralTileDispatcher, evaluateKubelkaMunk8DisplayP3Into,
+  type GpuDestroyableResourceLike, type OffscreenWebGpuBackendLike,
+} from "./studio-webgpu-spectral-tile-dispatcher";
+import { StudioOffscreenWgslCowRenderLoop } from "./studio-offscreen-wgsl-cow-render-loop";
+
+function createMockWebGpuBackend(deviceId: string): OffscreenWebGpuBackendLike & {
+  dispatches: number;
+  presents: number;
+  resources: GpuDestroyableResourceLike[];
+} {
+  const resources: GpuDestroyableResourceLike[] = [];
+  return {
+    deviceId, isLost: false, dispatches: 0, presents: 0, resources,
+    createTrackedBuffer(label: string): GpuDestroyableResourceLike {
+      const r: GpuDestroyableResourceLike = { label, destroyed: false, destroy() { this.destroyed = true; } };
+      resources.push(r);
+      return r;
+    },
+    createTrackedAtlasTexture(label: string): GpuDestroyableResourceLike {
+      const r: GpuDestroyableResourceLike = { label, destroyed: false, destroy() { this.destroyed = true; } };
+      resources.push(r);
+      return r;
+    },
+    writeAlignedBuffer(_target, dstOffset, _src, _srcOffset, byteLength) {
+      if ((dstOffset & 63) !== 0 || (byteLength & 63) !== 0) {
+        throw new Error(`64바이트 비정렬 GPU 업로드 감지: offset=${dstOffset}, len=${byteLength}`);
+      }
+    },
+    dispatchComputeWorkgroups(count: number) { this.dispatches += count; },
+    presentOffscreenSwapchain() { this.presents += 1; },
+  };
+}
+
+function atlasDigestCrc32(f32: Float32Array): number {
+  return computeBytesCrc32(new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength));
+}
+
+describe("StudioOffscreenWgslCowRenderLoop", () => {
+  it("유휴 프레임 디스패치 0건, 690x20000px 뷰포트 오프스크린 보류·스크롤 플러시, pointercancel VRAM 즉시 롤백 및 device.lost 복구를 수행한다", () => {
+    const sab = allocateSabSpscPointerRingBuffer(1024, true);
+    const producerRing = new SabSpscPointerRingView(sab);
+    const consumerRing = new SabSpscPointerRingView(sab);
+    const producer = new StudioMainThreadPointerProducer(producerRing, 2);
+
+    const cowStore = new StudioCowTileSnapshotStore(1024, 192, false);
+    const disk = new Uint8Array(64 * 65_536);
+    const checkpointer = new StudioSqliteOpfsCowCheckpointer(
+      "ep-vitest-01", "tab-1",
+      {
+        writeAtOffset(off, src) { disk.set(src, off); return src.byteLength; },
+        readAtOffset(off, dst) { dst.set(disk.subarray(off, off + dst.byteLength)); return dst.byteLength; },
+        flush() {}, getSizeBytes: () => disk.byteLength,
+      },
+      new InWorkerSqliteCheckpointCatalog(),
+      new MultiTabWebLockRegistry(),
+    );
+    const transport = new StudioClientDualTransportAdapter(
+      { sendBinary() {}, bufferedAmountBytes: () => 0 },
+      (url) => ({
+        url, waitReady: () => Promise.resolve(),
+        sendReliableStroke() {}, sendUnreliableDatagram() {},
+        reliableBacklogBytes: () => 0, closeSession() {},
+      }),
+      () => {}, () => {},
+    );
+    let logicalCounter = 0;
+    const orchestrator = new StudioSpscWorkerInputOrchestrator(
+      consumerRing, new StudioStylusEuroCatmullStabilizer(), cowStore, checkpointer, transport,
+      { nodeId: "wacom-kr", tick: (wallMs) => ({ wallMs, logical: ++logicalCounter, nodeId: "wacom-kr" }) },
+      { encodeStroke: () => new Uint8Array([1, 2, 3, 4]) },
+      1, 6,
+    );
+
+    const gpu1 = createMockWebGpuBackend("gpu-primary");
+    const dispatcher = new StudioWebGpuSpectralTileDispatcher(gpu1, 768, 1280, 128);
+    const loop = new StudioOffscreenWgslCowRenderLoop(
+      orchestrator, dispatcher, 690, 20_000, { x: 0, y: 0, width: 690, height: 1280 }, 240,
+    );
+    const cleanPaperAtlasCrc = atlasDigestCrc32(dispatcher.atlasRgbaF32);
+
+    // 1. 유휴 프레임: 0 디스패치
+    const idleReport = loop.tickFrame(0);
+    expect(idleReport.dispatchedWorkgroups).toBe(0);
+    expect(gpu1.dispatches).toBe(0);
+
+    // 2. 오프스크린(y = 18,432px -> tileY = 144) 더티 타일 보류 및 스크롤 진입 시 즉시 플러시
+    const offscreenTile = 144 * 6 + 1;
+    const subtile23Offset = ((3 * 16) * 128 + (2 * 16)) * 4;
+    cowStore.writeTileSubregion(orchestrator.currentCanvasBranchId, offscreenTile, subtile23Offset, new Uint8Array([20, 90, 220, 255]), 2, 3);
+    const culledFrame = loop.tickFrame(4.167);
+    expect(culledFrame.dispatchedWorkgroups).toBe(0);
+    expect(culledFrame.culledOffscreenTiles).toBe(1);
+
+    loop.setViewport({ x: 0, y: 18_432, width: 690, height: 1280 });
+    const scrolledFrame = loop.tickFrame(8.334);
+    expect(scrolledFrame.dispatchedWorkgroups).toBeGreaterThanOrEqual(1);
+    expect(atlasDigestCrc32(dispatcher.atlasRgbaF32)).not.toBe(cleanPaperAtlasCrc);
+
+    loop.setViewport({ x: 0, y: 0, width: 690, height: 1280 });
+    expect(atlasDigestCrc32(dispatcher.atlasRgbaF32)).toBe(cleanPaperAtlasCrc);
+
+    // 3. 활성 스트로크 도중 pointercancel 팜 리젝션 -> OffscreenCanvas 아틀라스 1프레임 비트 단위 복원
+    producer.setActiveToolParams(1, 0, 0x0d38e0ff);
+    producer.onPointerDown({ offsetX: 64, offsetY: 64, pressure: 0.8, tiltX: 5, tiltY: 4, timeStamp: 12, pointerId: 1 });
+    producer.onPointerMove({ offsetX: 84, offsetY: 84, pressure: 0.85, tiltX: 5, tiltY: 4, timeStamp: 16, pointerId: 1 });
+    const midStrokeReport = loop.tickFrame(16.0);
+    expect(midStrokeReport.dispatchedWorkgroups).toBeGreaterThan(0);
+    expect(atlasDigestCrc32(dispatcher.atlasRgbaF32)).not.toBe(cleanPaperAtlasCrc);
+
+    producer.onPointerCancel({ offsetX: 84, offsetY: 84, pressure: 0, tiltX: 0, tiltY: 0, timeStamp: 20, pointerId: 1 });
+    const cancelRecoveryReport = loop.tickFrame(20.167);
+    expect(cancelRecoveryReport.dispatchedWorkgroups).toBeGreaterThan(0);
+    expect(atlasDigestCrc32(dispatcher.atlasRgbaF32)).toBe(cleanPaperAtlasCrc);
+    expect(cowStore.verifyZeroSlabLeakInvariant()).toBe(true);
+
+    // 4. 정상 커밋 후 WebGPU device.lost 복구 및 구 리소스 100% destroy 검증
+    producer.onPointerDown({ offsetX: 120, offsetY: 140, pressure: 0.9, tiltX: 3, tiltY: 2, timeStamp: 30, pointerId: 1 });
+    producer.onPointerMove({ offsetX: 145, offsetY: 165, pressure: 0.9, tiltX: 3, tiltY: 2, timeStamp: 34, pointerId: 1 });
+    producer.onPointerUp({ offsetX: 160, offsetY: 180, pressure: 0.7, tiltX: 3, tiltY: 2, timeStamp: 38, pointerId: 1 });
+    loop.tickFrame(38.5);
+    const committedAtlasCrc = atlasDigestCrc32(dispatcher.atlasRgbaF32);
+    expect(committedAtlasCrc).not.toBe(cleanPaperAtlasCrc);
+
+    const hudSnap: ZeroVdomHudSnapshot = {
+      signalSeq: 0, cursorX: 0, cursorY: 0, pressure: 0, tiltAzimuthRad: 0,
+      activeLod: 0, transportModeCode: 0, saveStatusCode: 0,
+      gpuDispatchedWorkgroups: 0, gpuCulledOffscreenTiles: 0, gpuFrameDurationMicros: 0,
+    };
+    expect(producerRing.pullZeroVdomHudIfChanged(0, hudSnap)).toBe(true);
+    expect(hudSnap.gpuDispatchedWorkgroups).toBeGreaterThan(0);
+
+    const gpu2 = createMockWebGpuBackend("gpu-recovered");
+    const rehydratedTiles = loop.recoverFromDeviceLoss(gpu2);
+    expect(rehydratedTiles).toBeGreaterThan(0);
+    expect(gpu1.resources.every((r) => r.destroyed)).toBe(true);
+
+    let step = 0;
+    do {
+      loop.tickFrame(42.667 + step * 4.167);
+      step += 1;
+    } while (loop.hasPendingLiveGpuDirtyWork() && step < 48);
+    expect(atlasDigestCrc32(dispatcher.atlasRgbaF32)).toBe(committedAtlasCrc);
+
+    // 5. Kubelka-Munk 청색 + 황색 감산 혼색 채도 이득 검증
+    const kmP3 = new Float32Array(3);
+    evaluateKubelkaMunk8DisplayP3Into(0.01, 0.06, 0.78, 0.92, 0.78, 0.02, 0.5, 1.65, kmP3);
+    expect(kmP3[1]).toBeGreaterThan(kmP3[0]);
+    expect(kmP3[1]).toBeGreaterThan(kmP3[2]);
+
+    dispatcher.dispose();
+    expect(dispatcher.activeGpuResourceCount).toBe(0);
+  });
+
+  it("128px 비정렬 스크롤(vpY=64)에서 상·하단 이탈 서브타일을 아틀라스 충돌 없이 클리핑하고 resetTelemetry()로 카운터를 초기화한다", () => {
+    const sab = allocateSabSpscPointerRingBuffer(512, true);
+    const consumerRing = new SabSpscPointerRingView(sab);
+    const cowStore = new StudioCowTileSnapshotStore(1024, 64, false);
+    const disk = new Uint8Array(16 * 65_536);
+    const checkpointer = new StudioSqliteOpfsCowCheckpointer(
+      "ep-scroll-clip", "tab-clip",
+      {
+        writeAtOffset(off, src) { disk.set(src, off); return src.byteLength; },
+        readAtOffset(off, dst) { dst.set(disk.subarray(off, off + dst.byteLength)); return dst.byteLength; },
+        flush() {}, getSizeBytes: () => disk.byteLength,
+      },
+      new InWorkerSqliteCheckpointCatalog(),
+      new MultiTabWebLockRegistry(),
+    );
+    const transport = new StudioClientDualTransportAdapter(
+      { sendBinary() {}, bufferedAmountBytes: () => 0 },
+      (url) => ({
+        url, waitReady: () => Promise.resolve(),
+        sendReliableStroke() {}, sendUnreliableDatagram() {},
+        reliableBacklogBytes: () => 0, closeSession() {},
+      }),
+      () => {}, () => {},
+    );
+    const orchestrator = new StudioSpscWorkerInputOrchestrator(
+      consumerRing, new StudioStylusEuroCatmullStabilizer(), cowStore, checkpointer, transport,
+      { nodeId: "clip-test", tick: (wallMs) => ({ wallMs, logical: 1, nodeId: "clip-test" }) },
+      { encodeStroke: () => new Uint8Array([1, 2, 3, 4]) },
+      1, 6,
+    );
+    const uploadedUniforms: number[] = [];
+    const gpu = createMockWebGpuBackend("gpu-clip");
+    const origWrite = gpu.writeAlignedBuffer.bind(gpu);
+    gpu.writeAlignedBuffer = (target, dstOffset, src, srcOffset, byteLength) => {
+      origWrite(target, dstOffset, src, srcOffset, byteLength);
+      if (target.label === "spectral-dispatch-uniform-256b" && src instanceof Uint32Array) {
+        uploadedUniforms.push(src[2] ?? 0);
+      }
+    };
+
+    const dispatcher = new StudioWebGpuSpectralTileDispatcher(gpu, 768, 1280, 128);
+    const loop = new StudioOffscreenWgslCowRenderLoop(
+      orchestrator, dispatcher, 690, 20_000, { x: 0, y: 64, width: 690, height: 1280 }, 240,
+    );
+
+    const readAtlasRgb = (x: number, y: number): [number, number, number] => {
+      const idx = (y * dispatcher.atlasWidthPx + x) * 4;
+      return [
+        dispatcher.atlasRgbaF32[idx] ?? 0,
+        dispatcher.atlasRgbaF32[idx + 1] ?? 0,
+        dispatcher.atlasRgbaF32[idx + 2] ?? 0,
+      ];
+    };
+    const paperRgb = readAtlasRgb(0, 0);
+    const branchId = orchestrator.currentCanvasBranchId;
+
+    // tileY=0, subY=1 (canvas y=16..31) -> vpY=64 상단 바깥이므로 반드시 클리핑되어 atlasY=0/16을 오염시키지 않아야 한다.
+    cowStore.writeTileSubregion(branchId, 0, ((1 * 16) * 128 + 0) * 4, new Uint8Array([240, 20, 20, 255]), 0, 1);
+    // tileY=0, subY=4 (canvas y=64..79) -> vpY=64 최상단이므로 정확히 atlasY=0에 배치되어야 한다.
+    cowStore.writeTileSubregion(branchId, 0, ((4 * 16) * 128 + 0) * 4, new Uint8Array([15, 70, 240, 255]), 0, 4);
+    // tileY=1, subY=0 (canvas y=128..143) -> vpY=64 기준 atlasY=64에 배치되어 tileY=0/subY=4와 충돌하지 않아야 한다.
+    cowStore.writeTileSubregion(branchId, 6, 0, new Uint8Array([20, 210, 40, 255]), 0, 0);
+    // tileY=10, subY=4 (canvas y=1344..1359) -> vpBottom=1344 하단 바깥이므로 wrap-around 없이 클리핑되어야 한다.
+    cowStore.writeTileSubregion(branchId, 10 * 6, ((4 * 16) * 128 + 0) * 4, new Uint8Array([230, 200, 10, 255]), 0, 4);
+
+    const clippedTick = loop.tickFrame(4.167);
+    expect(clippedTick.dispatchedWorkgroups).toBe(2);
+    // 리틀엔디안 unpack_rgba8 규약(R=250, G=248, B=244, A=255 -> 0xfff4f8fa) 검증
+    expect(uploadedUniforms[0]).toBe(0xfff4f8fa);
+
+    // atlasY=0은 청색 도료(tileY=0, subY=4), atlasY=16은 깨끗한 종이 기질, atlasY=64는 녹색 도료(tileY=1, subY=0)
+    const topVisiblePx = readAtlasRgb(0, 0);
+    const gapPaperPx = readAtlasRgb(0, 16);
+    const secondTilePx = readAtlasRgb(0, 64);
+    expect(topVisiblePx[2]).toBeGreaterThan(topVisiblePx[0]);
+    expect(gapPaperPx).toEqual(paperRgb);
+    expect(secondTilePx[1]).toBeGreaterThan(secondTilePx[2]);
+
+    // vpY=0으로 복귀하면 이전에 상단 클리핑되었던 tileY=0/subY=1(적색)이 atlasY=16에 정확히 플러시된다.
+    loop.setViewport({ x: 0, y: 0, width: 690, height: 1280 });
+    const restoredTick = loop.tickFrame(8.334);
+    expect(restoredTick.dispatchedWorkgroups).toBe(3);
+    const restoredTopRed = readAtlasRgb(0, 16);
+    const restoredBlue = readAtlasRgb(0, 64);
+    const restoredGreen = readAtlasRgb(0, 128);
+    expect(restoredTopRed[0]).toBeGreaterThan(restoredTopRed[2]);
+    expect(restoredBlue).toEqual(topVisiblePx);
+    expect(restoredGreen).toEqual(secondTilePx);
+
+    // resetTelemetry() 검증
+    expect(loop.getTelemetrySnapshot().totalFramesTicked).toBe(2);
+    loop.resetTelemetry();
+    const afterReset = loop.getTelemetrySnapshot();
+    expect(afterReset.totalFramesTicked).toBe(0);
+    expect(afterReset.activeDispatchedFrames).toBe(0);
+    expect(afterReset.totalWorkgroupsDispatched).toBe(0);
+    expect(afterReset.severeJankFramesOver16Ms).toBe(0);
+    expect(afterReset.p99FrameMs).toBe(0);
+
+    dispatcher.dispose();
+  });
+});

@@ -12,7 +12,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { resolveProductionCloudflareAuth } from "./deploy-cloudflare-static.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const deployScript = join(repositoryRoot, "scripts/deploy-cloudflare-static.mjs");
@@ -59,9 +61,30 @@ childProcess.execFileSync = (executable, args) => {
   throw new Error("Unexpected git command");
 };
 let call = 0;
+if (process.env.FAKE_CF_AUTH_FETCH_MODE) {
+  globalThis.fetch = async (_url, init) => {
+    const auth = init?.headers?.authorization ?? "";
+    const okTokens = [
+      process.env.FAKE_OAUTH_TOKEN ? "Bearer " + process.env.FAKE_OAUTH_TOKEN : "",
+      process.env.FAKE_VALID_INFRA_TOKEN ? "Bearer " + process.env.FAKE_VALID_INFRA_TOKEN : "",
+    ].filter(Boolean);
+    const ok = okTokens.includes(auth);
+    return { ok, status: ok ? 200 : 401, body: { cancel: async () => {} } };
+  };
+}
 childProcess.spawnSync = (executable, args, options) => {
+  if (
+    process.env.FAKE_OAUTH_TOKEN
+    && executable === "pnpm"
+    && args.join(" ") === "exec wrangler auth token --json --env-file /dev/null"
+  ) {
+    return { status: 0, stdout: JSON.stringify({ type: "oauth", token: process.env.FAKE_OAUTH_TOKEN }) };
+  }
   log({ executable, args, catalogSource: options.env.VITE_CATALOG_SOURCE ?? null,
-    staticAuth: !!options.env.CLOUDFLARE_API_TOKEN, debugLog: options.env.WRANGLER_WRITE_LOGS ?? null });
+    staticAuth: !!options.env.CLOUDFLARE_API_TOKEN,
+    staticAuthKey: !!options.env.CLOUDFLARE_API_KEY,
+    accountId: options.env.CLOUDFLARE_ACCOUNT_ID ?? null,
+    debugLog: options.env.WRANGLER_WRITE_LOGS ?? null });
   if (executable !== "pnpm") throw new Error("Unexpected executable");
   return { status: ++call === Number(process.env.FAKE_FAIL_CALL) ? 17 : 0 };
 };
@@ -628,5 +651,158 @@ describe("Cloudflare production release gates (all child process calls mocked)",
     expect(result.stderr).toContain("--skip-build and --force-build cannot be used together");
     expect(commands).toEqual([]);
     expect(allCommands).toEqual([]);
+  });
+});
+
+describe("Cloudflare local production auth self-healing", () => {
+  const sampleAccountId = "a".repeat(32);
+
+  it("uses a valid shell CLOUDFLARE_API_TOKEN without probing local env files or OAuth", async () => {
+    const loadLocalEnvMapsImpl = vi.fn();
+    const inspectLocalCloudflareOAuthImpl = vi.fn();
+    const verifyCloudflareApiTokenImpl = vi.fn(async () => ({ ok: true, reason: "Workers + R2 권한 확인됨" }));
+    const logs = [];
+
+    const resolved = await resolveProductionCloudflareAuth({
+      mode: "production",
+      useLocalOAuth: false,
+      env: { CLOUDFLARE_API_TOKEN: "valid-shell-token", PATH: "/usr/bin" },
+      baseChildEnvironment: { CLOUDFLARE_API_TOKEN: "valid-shell-token", PATH: "/usr/bin" },
+      log: (line) => logs.push(line),
+      resolveAccountIdImpl: () => sampleAccountId,
+      loadLocalEnvMapsImpl,
+      verifyCloudflareApiTokenImpl,
+      inspectLocalCloudflareOAuthImpl,
+    });
+
+    expect(resolved.ok).toBe(true);
+    expect(resolved.strategy).toBe("shell-api-token");
+    expect(resolved.effectiveUseLocalOAuth).toBe(false);
+    expect(resolved.publishEnvironment.CLOUDFLARE_ACCOUNT_ID).toBe(sampleAccountId);
+    expect(verifyCloudflareApiTokenImpl).toHaveBeenCalledTimes(1);
+    expect(loadLocalEnvMapsImpl).not.toHaveBeenCalled();
+    expect(inspectLocalCloudflareOAuthImpl).not.toHaveBeenCalled();
+    expect(logs).toEqual([]);
+  });
+
+  it("switches to a verified .env.infrastructure.local token when shell token returns 401 without logging secrets", async () => {
+    const badShellToken = "bad_shell_secret_never_log_11111";
+    const goodInfraToken = "good_infra_secret_never_log_22222";
+    const inspectLocalCloudflareOAuthImpl = vi.fn();
+    const verifyCloudflareApiTokenImpl = vi.fn(async (token) => (
+      token === goodInfraToken
+        ? { ok: true, reason: "Workers + R2 권한 확인됨" }
+        : { ok: false, reason: "R2 버킷 조회 권한 실패(HTTP 401)" }
+    ));
+    const logs = [];
+
+    const resolved = await resolveProductionCloudflareAuth({
+      mode: "production",
+      useLocalOAuth: false,
+      env: { CLOUDFLARE_API_TOKEN: badShellToken, CLOUDFLARE_API_KEY: "legacy-key" },
+      baseChildEnvironment: { CLOUDFLARE_API_TOKEN: badShellToken, CLOUDFLARE_API_KEY: "legacy-key", PATH: "/usr/bin" },
+      log: (line) => logs.push(line),
+      resolveAccountIdImpl: () => sampleAccountId,
+      loadLocalEnvMapsImpl: () => ({ infra: { exists: true, values: { CLOUDFLARE_API_TOKEN: goodInfraToken } } }),
+      verifyCloudflareApiTokenImpl,
+      inspectLocalCloudflareOAuthImpl,
+    });
+
+    expect(resolved.ok).toBe(true);
+    expect(resolved.strategy).toBe("local-env-api-token");
+    expect(resolved.effectiveUseLocalOAuth).toBe(false);
+    expect(resolved.publishEnvironment.CLOUDFLARE_API_TOKEN).toBe(goodInfraToken);
+    expect(resolved.publishEnvironment.CLOUDFLARE_ACCOUNT_ID).toBe(sampleAccountId);
+    expect(resolved.publishEnvironment.CLOUDFLARE_API_KEY).toBeUndefined();
+    expect(inspectLocalCloudflareOAuthImpl).not.toHaveBeenCalled();
+    expect(logs.join("\n")).toContain(".env.infrastructure.local");
+    expect(logs.join("\n")).not.toContain(badShellToken);
+    expect(logs.join("\n")).not.toContain(goodInfraToken);
+  });
+
+  it("auto-falls back to local Wrangler OAuth when shell token is 401 or missing and OAuth is 200/200", async () => {
+    for (const [label, shellToken] of [["401 shell token", "expired_shell_token_33333"], ["missing shell token", ""]]) {
+      const logs = [];
+      const resolved = await resolveProductionCloudflareAuth({
+        mode: "production",
+        useLocalOAuth: false,
+        env: shellToken ? { CLOUDFLARE_API_TOKEN: shellToken, CLOUDFLARE_API_KEY: "bad-key", PATH: "/usr/bin" } : { PATH: "/usr/bin" },
+        baseChildEnvironment: shellToken
+          ? { CLOUDFLARE_API_TOKEN: shellToken, CLOUDFLARE_API_KEY: "bad-key", PATH: "/usr/bin", HOME: "/tmp/home" }
+          : { PATH: "/usr/bin", HOME: "/tmp/home" },
+        log: (line) => logs.push(line),
+        resolveAccountIdImpl: () => sampleAccountId,
+        loadLocalEnvMapsImpl: () => ({ infra: { exists: false, values: {} } }),
+        verifyCloudflareApiTokenImpl: async () => ({ ok: false, reason: "R2 버킷 조회 권한 실패(HTTP 401)" }),
+        inspectLocalCloudflareOAuthImpl: async () => ({ auth: "oauth", workerStatus: 200, r2Status: 200 }),
+      });
+
+      expect(resolved.ok, label).toBe(true);
+      expect(resolved.strategy, label).toBe("local-oauth-auto-fallback");
+      expect(resolved.effectiveUseLocalOAuth, label).toBe(true);
+      expect(resolved.publishEnvironment.CLOUDFLARE_API_TOKEN, label).toBeUndefined();
+      expect(resolved.publishEnvironment.CLOUDFLARE_API_KEY, label).toBeUndefined();
+      expect(resolved.publishEnvironment.CLOUDFLARE_ACCOUNT_ID, label).toBe(sampleAccountId);
+      expect(logs.join("\n"), label).toContain("로컬 Wrangler OAuth(Worker·R2 200)로 자동 격리 폴백");
+      if (shellToken) {
+        expect(logs.join("\n"), label).not.toContain(shellToken);
+      }
+    }
+  });
+
+  it("skips network verification and OAuth checks in dry-run and CI environments", async () => {
+    const verifyCloudflareApiTokenImpl = vi.fn();
+    const inspectLocalCloudflareOAuthImpl = vi.fn();
+    for (const options of [
+      { mode: "dry-run", env: { CLOUDFLARE_ACCOUNT_ID: sampleAccountId, CLOUDFLARE_API_TOKEN: "tok" } },
+      { mode: "production", env: { CI: "true", CLOUDFLARE_ACCOUNT_ID: sampleAccountId, CLOUDFLARE_API_TOKEN: "tok" } },
+    ]) {
+      const resolved = await resolveProductionCloudflareAuth({
+        ...options,
+        resolveAccountIdImpl: () => sampleAccountId,
+        verifyCloudflareApiTokenImpl,
+        inspectLocalCloudflareOAuthImpl,
+      });
+      expect(resolved.ok).toBe(true);
+      expect(resolved.effectiveUseLocalOAuth).toBe(false);
+    }
+    expect(verifyCloudflareApiTokenImpl).not.toHaveBeenCalled();
+    expect(inspectLocalCloudflareOAuthImpl).not.toHaveBeenCalled();
+  });
+
+  it("CLI auto-switches to --wrangler-oauth end-to-end when shell token is 401 or missing and local OAuth is 200/200", () => {
+    for (const shellToken of ["invalid_shell_401_secret_marker", ""]) {
+      const { result, commands } = runDeploy(
+        {
+          CLOUDFLARE_ACCOUNT_ID: sampleAccountId,
+          ...(shellToken ? { CLOUDFLARE_API_TOKEN: shellToken, CLOUDFLARE_API_KEY: "bad-key" } : {}),
+          FAKE_CF_AUTH_FETCH_MODE: "1",
+          FAKE_OAUTH_TOKEN: "synthetic-oauth-session",
+        },
+        ["--production"],
+        standingApprovalFile,
+      );
+
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain("로컬 Wrangler OAuth(Worker·R2 200)로 자동 격리 폴백");
+      if (shellToken) {
+        expect(result.stdout).not.toContain(shellToken);
+        expect(result.stderr).not.toContain(shellToken);
+      }
+      expect(commands[5]).toMatchObject({
+        args: ["run", "sync:cloudflare-r2-assets", "--wrangler-oauth"],
+        staticAuth: false,
+        staticAuthKey: false,
+        accountId: sampleAccountId,
+        debugLog: "false",
+      });
+      expect(commands[6]).toMatchObject({
+        staticAuth: false,
+        staticAuthKey: false,
+        accountId: sampleAccountId,
+        debugLog: "false",
+      });
+      expect(commands[6].args.slice(0, 5)).toEqual(["exec", "wrangler", "deploy", "--env-file", "/dev/null"]);
+    }
   });
 });

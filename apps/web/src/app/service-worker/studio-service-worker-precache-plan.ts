@@ -109,7 +109,7 @@ export const STUDIO_PRECACHE_BUDGET: StudioPrecacheBudget = Object.freeze({
 
 /** Stable same-origin files used by the HTML shell and emergency recovery. */
 export const STUDIO_SERVICE_WORKER_STATIC_CRITICAL_URLS = Object.freeze([
-  "/bootstrap-compat.js", "/bootstrap-theme.js",
+  "/bootstrap-compat.js", "/bootstrap-theme.js", "/bootstrap-entry.js",
   "/offline-draw/index.html", "/offline-draw/portable.html",
   "/offline-draw/styles.css", "/offline-draw/model.js",
   "/offline-draw/storage.js", "/offline-draw/editor.js",

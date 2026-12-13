@@ -120,6 +120,7 @@ jobs:
           scripts/__tests__/lighthouse-ci-contract.test.mjs
           apps/web/config/vite-public-entry-hints.test.ts
           apps/web/config/public-opening.test.ts
+          apps/web/config/vite-public-opening.test.ts
       - name: Build the exact candidate production bundle
         run: pnpm run build:bundle
       - name: Collect CWV metrics (thresholds are warnings only)

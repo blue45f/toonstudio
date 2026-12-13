@@ -62,7 +62,8 @@ concurrency:
 jobs:
   feedback-community:
     name: Feedback community regression gate
-    runs-on: ubuntu-latest
+    # Match the Core typecheck runner so only same-environment receipts can be reused.
+    runs-on: ubuntu-24.04
     # 전체 타입 fallback 뒤에도 DB·실제 브라우저·production build 검사를 모두 유지한다.
     timeout-minutes: 150
     permissions:

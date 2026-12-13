@@ -101,6 +101,34 @@ describe("DiscoverSpotlight", () => {
     expect(html).not.toContain("oklch(0.45 0.14 35)");
   });
 
+  it.each([false, true])("첫 추천 링크와 초점을 유지하고 같은 기본 그림을 재사용한다 (표지 제공 %s)", (hasCover) => {
+    const opening = document.createElement("section");
+    opening.id = "public-opening";
+    opening.dataset.surface = "discover";
+    opening.innerHTML = '<a href="/title/slug-lead" class="opening-pick"><strong>작품 lead</strong><span class="opening-author">작가</span></a>';
+    document.body.prepend(opening);
+    try {
+      const { container, rerender } = renderSpotlight({ snapshot: null, loading: true });
+      const link = within(container).getByRole("link", { name: "작품 lead 표지로 작품 열기" });
+      expect(link.getAttribute("href")).toBe("/title/slug-lead");
+      expect(container.textContent).toContain("작가");
+      const poster = link.querySelector("img");
+      expect(poster).toBeTruthy();
+      expect(container.querySelector('.discover-spotlight-more[aria-hidden="true"]')).toBeTruthy();
+      link.focus();
+      opening.remove();
+      const data = hasCover ? snapshot() : snapshot({ spotlight: title("lead") });
+      rerender(<MemoryRouter><DiscoverSpotlight snapshot={data} loading={false} /></MemoryRouter>);
+      expect(document.activeElement).toBe(link);
+      if (!hasCover) expect(link.querySelector("img")).toBe(poster);
+      expect(container.querySelector('.discover-spotlight-more[aria-hidden="true"]')).toBeNull();
+      expect(container.querySelector("details.discover-spotlight-more")).toBeTruthy();
+      expect(container.textContent).toContain("4.6");
+    } finally {
+      opening.remove();
+    }
+  });
+
   it("shows a skeleton while loading and nothing when there is no pick", () => {
     const { rerender } = renderSpotlight({ snapshot: null, loading: true });
     expect(screen.getByRole("status", { name: "대표 작품을 불러오는 중" }).getAttribute("aria-busy")).toBe("true");

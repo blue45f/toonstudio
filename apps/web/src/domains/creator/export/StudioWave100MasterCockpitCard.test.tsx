@@ -7,7 +7,7 @@ import { BUILTIN_STUDIO_WORKFLOW_PACKS } from "../assistant/studio-workflow-pack
 import { StudioWave100MasterCockpitCard } from "./StudioWave100MasterCockpitCard";
 
 describe("StudioWave100MasterCockpitCard", () => {
-  it("renders 6-gate release readiness PASS status and EU AI Act disclosure", () => {
+  it("warns that the simulation is not certification of a real export", () => {
     render(
       <StudioWave100MasterCockpitCard
         seriesTitle="황녀의 검"
@@ -15,9 +15,9 @@ describe("StudioWave100MasterCockpitCard", () => {
       />,
     );
 
-    expect(screen.getByTestId("studio-wave100-master-cockpit-card")).toBeTruthy();
-    expect(screen.getByTestId("wave100-master-status-badge").textContent).toContain(
-      "출고 준비 완료",
-    );
+    expect(screen.getByRole("region", { name: "예시 출고 점검" })).toBeTruthy();
+    expect(screen.getByTestId("wave100-master-status-badge").textContent).toContain("예시 기준 충족");
+    expect(screen.getByText(/실제 원고나 내보낸 파일의 상태, 공개 승인 여부를 확인할 수 없어요/u)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "예시 출고 점검" })).toBeTruthy();
   });
 });

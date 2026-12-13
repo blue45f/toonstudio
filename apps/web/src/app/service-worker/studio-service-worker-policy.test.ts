@@ -165,6 +165,7 @@ describe("classifyStudioServiceWorkerRequest", () => {
       ["/sw.js", "sw-runtime"],
       ["/manifest.webmanifest", "sw-runtime"],
       ["/bootstrap-theme.js", "sw-runtime"],
+      ["/bootstrap-entry.js", "sw-runtime"],
       ["/robots.txt", "passthrough"],
     ];
     for (const [pathname, expected] of cases) {

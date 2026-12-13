@@ -1439,7 +1439,7 @@ export function StudioMannequinPoserPanel({
     setError(null);
     void (async () => {
       try {
-        const result = await handle.captureDataUrl(captureScale);
+        const vpRect = viewportRef.current?.getBoundingClientRect(); if (vpRect && vpRect.width > 0 && vpRect.height > 0) handle.resize?.(vpRect.width, vpRect.height); const result = await handle.captureDataUrl(captureScale);
         const accepted = await onInsert(result);
         if (accepted === false) {
           throw new Error(frozenStatus2Text("studio.frozenStatus2.mannequin.docChanged", "편집 중 문서가 바뀌어 캡처를 삽입하지 않았어요. 현재 페이지에서 다시 시도해 주세요."));
@@ -1506,7 +1506,7 @@ export function StudioMannequinPoserPanel({
           <div className="flex min-w-0 items-center gap-2">
             <h2 id={dialogTitleId} className="flex shrink-0 items-center gap-1.5 text-sm font-bold tracking-tight"><StudioToolArtwork tool="mannequin" className="[--studio-tool-art-size:20px]" />3D 데생 인형</h2>
             <StudioMannequinEngineStatusBadge state={engineState} />
-            <span aria-live="polite" className={cn("sr-only text-xs sm:not-sr-only sm:inline", persistenceStatus === "memory-only" ? "text-warn" : "text-fg-3")}>
+            <span aria-live="polite" className={cn("sr-only max-w-[14rem] truncate whitespace-nowrap text-xs sm:not-sr-only sm:inline-block", persistenceStatus === "memory-only" ? "text-warn" : "text-fg-3")}>
               {captureNotice ?? (persistenceStatus === "loading"
                 ? frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteLoading", "포즈 상태 불러오는 중")
                 : persistenceStatus === "saving"

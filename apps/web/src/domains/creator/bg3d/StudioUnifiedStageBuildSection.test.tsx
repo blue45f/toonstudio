@@ -448,4 +448,62 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
       "meshy-prop-handheld-smartphone",
     ]);
   });
+
+  it("renders interrogation, dance studio, bamboo courtyard, and glasshouse tea stages with socketed props and deduplicated bundle spawning", async () => {
+    const onNotice = vi.fn();
+    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
+
+    render(
+      <StudioUnifiedStageBuildSection
+        h={{ addSceneTemplate: () => true }}
+        busy={false}
+        onNotice={onNotice}
+        onSpawnProp={onSpawnProp}
+        onOpenFilePicker={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("unified-tripo-item-tripo-stage-police-interrogation").textContent).toContain(
+      "형사과 심야 취조실 세트",
+    );
+    expect(screen.getByTestId("unified-tripo-item-tripo-stage-kpop-dance-studio").textContent).toContain(
+      "아이돌 안무 연습실 거울 세트",
+    );
+    expect(screen.getByTestId("unified-tripo-item-tripo-stage-murim-bamboo-courtyard").textContent).toContain(
+      "무협 대나무 연무장·석등 세트",
+    );
+    expect(screen.getByTestId("unified-tripo-item-tripo-stage-rofan-glasshouse-tea").textContent).toContain(
+      "로판 유리온실 다과회 정원",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-joseon-royal-seal").textContent).toContain(
+      "어전 탁상 어보 스냅",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-hunter-mana-dagger").textContent).toContain(
+      "왼손 단검 역수 그립",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-idol-lightstick").textContent).toContain(
+      "왼손 응원봉 파지",
+    );
+    expect(screen.getByTestId("unified-meshy-item-meshy-prop-medical-chart-clipboard").textContent).toContain(
+      "왼손 회진 차트 파지",
+    );
+
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-thriller-police-interrogation"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
+    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
+      "tripo-stage-police-interrogation",
+      "meshy-prop-executive-contract-folio",
+      "meshy-prop-medical-chart-clipboard",
+      "meshy-prop-atelier-desk-lamp",
+    ]);
+
+    fireEvent.click(screen.getByTestId("unified-genre-bundle-rofan-glasshouse-tea-party"));
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("8종 배치"));
+    expect(onSpawnProp.mock.calls.slice(4).map((call) => call[0].id)).toEqual([
+      "tripo-stage-rofan-glasshouse-tea",
+      "meshy-prop-joseon-royal-seal",
+      "meshy-prop-hanok-tea-tray",
+      "meshy-prop-fantasy-grimoire",
+    ]);
+  });
 });
