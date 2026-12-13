@@ -21,17 +21,18 @@ import { isPublicCreativeRoute } from "@/shared/components/site-public-routes";
 import { useI18n } from "@/shared/lib/i18n";
 import { useUi } from "@/shared/lib/ui-store";
 
+// 공개 첫 화면에서는 원화·검색과 경쟁하지 않게 한다. 입력하면 대기 중인 요청도 바로 시작한다.
 const EngagementHeaderNotifications = lazy(() =>
-  import("@/domains/engagement/EngagementHeaderNotifications").then((module) => ({
+  afterPublicFirstPaint(() => import("@/domains/engagement/EngagementHeaderNotifications").then((module) => ({
     default: module.EngagementHeaderNotifications,
-  })),
+  }))),
 );
 
 // Optional public-page settings must not join the Studio startup bundle.
 const FloatingControls = lazy(() =>
-  import("@/shared/components/FloatingControls").then((mod) => ({
+  afterPublicFirstPaint(() => import("@/shared/components/FloatingControls").then((mod) => ({
     default: mod.FloatingControls,
-  })),
+  }))),
 );
 const BackToTop = lazy(() =>
   import("@/shared/components/back-to-top").then((mod) => ({
@@ -44,14 +45,14 @@ const DeskCloudMounts = lazy(() =>
   })),
 );
 const SiteFooter = lazy(() =>
-  import("@/shared/components/site-footer").then((mod) => ({
+  afterPublicFirstPaint(() => import("@/shared/components/site-footer").then((mod) => ({
     default: mod.SiteFooter,
-  })),
+  }))),
 );
 const SiteBackgroundMusicPlayer = lazy(() =>
-  import("@/shared/components/SiteBackgroundMusicPlayer").then((mod) => ({
+  afterPublicFirstPaint(() => import("@/shared/components/SiteBackgroundMusicPlayer").then((mod) => ({
     default: mod.SiteBackgroundMusicPlayer,
-  })),
+  }))),
 );
 const StudioBg3dRetainedOwnerHost = lazy(() =>
   import("../domains/creator/bg3d/StudioBg3dRetainedOwnerHost").then((mod) => ({

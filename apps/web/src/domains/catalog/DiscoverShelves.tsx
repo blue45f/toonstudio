@@ -8,6 +8,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
+import { DiscoverBelowFold } from "./DiscoverBelowFold";
 import { buildDiscoverShelves, type DiscoverHomeSnapshot, type DiscoverShelfId } from "./discover-home";
 import { discoverShelfCopies } from "./discover-shelf-copy";
 import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
@@ -231,12 +232,27 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
         key={`${activeFilter}-${expandedShelves ? "all" : "compact"}`}
         className="ink-cascade flex flex-col gap-10 sm:gap-12"
       >
-        {visibleShelves.map((shelf) => {
+        {visibleShelves.map((shelf, index) => {
           const copy = copies[shelf.id];
           const visibleTitles =
             activeFilter === "all" && !expandedShelves
               ? shelf.titles.slice(0, INITIAL_CARDS_PER_SHELF)
               : shelf.titles;
+          const rail = (
+            <Rail ariaLabel={copy.title} className="discover-shelf-rail">
+              {visibleTitles.map((item, idx) => (
+                <TitleCard
+                  key={item.id}
+                  title={item}
+                  index={idx}
+                  rank={idx + 1}
+                  size="sm"
+                  hideOverlayText
+                  className="w-[150px] shrink-0 sm:w-[172px]"
+                />
+              ))}
+            </Rail>
+          );
           return (
             <Section
               key={shelf.id}
@@ -247,19 +263,9 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
               className="discover-shelf-section"
             >
               <div data-ink-stagger="panel">
-                <Rail ariaLabel={copy.title} className="discover-shelf-rail">
-                  {visibleTitles.map((item, idx) => (
-                    <TitleCard
-                      key={item.id}
-                      title={item}
-                      index={idx}
-                      rank={idx + 1}
-                      size="sm"
-                      hideOverlayText
-                      className="w-[150px] shrink-0 sm:w-[172px]"
-                    />
-                  ))}
-                </Rail>
+                {index === 0 || expandedShelves ? rail : (
+                  <DiscoverBelowFold reserve="h-[19rem] sm:h-[21rem]">{rail}</DiscoverBelowFold>
+                )}
               </div>
             </Section>
           );

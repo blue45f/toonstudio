@@ -12,7 +12,7 @@ import { planStudioServiceWorkerPrecache } from "../../apps/web/src/app/service-
 import { verifyStaticCspContract } from "../verify-static-csp.mjs";
 
 const root = new URL("../../", import.meta.url);
-const bootstrapFiles = ["bootstrap-compat.js", "bootstrap-theme.js"];
+const bootstrapFiles = ["bootstrap-compat.js", "bootstrap-theme.js", "bootstrap-entry.js"];
 const offlineDrawFiles = [
   "offline-draw/model.js",
   "offline-draw/storage.js",

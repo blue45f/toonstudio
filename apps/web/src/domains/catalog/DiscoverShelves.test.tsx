@@ -86,6 +86,39 @@ describe("탐색의 간결한 오류 안내", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getAllByRole("status")).toHaveLength(2);
   });
+  it("첫 줄과 전체 보기 링크는 바로 열고, 아래 카드는 스크롤이나 키보드 이동에 맞춰 한 번만 준비한다", () => {
+    const rows: IntersectionObserverCallback[] = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(private readonly callback: IntersectionObserverCallback) {}
+      observe(node: Element) {
+        if (node.closest(".discover-shelf-section")) rows.push(this.callback);
+      }
+      disconnect = vi.fn();
+    });
+
+    render(
+      <MemoryRouter>
+        <DiscoverShelves snapshot={sampleSnapshot()} loading={false} error={null} onRetry={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "작품-w1" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /평점 랭킹 보기/ }).getAttribute("href")).toBe("/ranking?axis=rating");
+    expect(screen.queryByText("작품-r1")).toBeNull();
+    expect(screen.queryByText("작품-f1")).toBeNull();
+    const revealSecond = (isIntersecting: boolean) => act(() => {
+      rows[0]([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
+    });
+    revealSecond(true);
+    const rated = screen.getByRole("link", { name: "작품-r1" });
+    revealSecond(false);
+    expect(screen.getByRole("link", { name: "작품-r1" })).toBe(rated);
+    expect(screen.queryByText("작품-f1")).toBeNull();
+    rated.focus();
+    fireEvent.keyDown(rated, { key: "Tab", shiftKey: true });
+    expect(screen.getByRole("link", { name: "작품-f1" })).toBeTruthy();
+    expect(document.activeElement).toBe(rated);
+  });
+
   it("하단 센티넬 교차 시 숨겨진 추천 선반을 자동으로 펼치고 수동 접기 후에는 자동 재확장을 멈춘다", () => {
     const callbacks: IntersectionObserverCallback[] = [];
     vi.stubGlobal(

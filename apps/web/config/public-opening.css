@@ -1,0 +1,56 @@
+/* 공통 스타일시트가 도착하기 전까지 첫 화면에만 적용한다. */
+body:has(> #public-opening) { margin: 0; }
+#public-opening, #public-opening * { box-sizing: border-box; }
+#public-opening {
+  --folio-ink: var(--color-fg, CanvasText);
+  --folio-paper: var(--color-canvas, Canvas);
+  --folio-muted: var(--color-fg-2, CanvasText);
+  --folio-action: var(--color-accent, LinkText);
+}
+#public-opening a { text-decoration: none; }
+#public-opening header img { display: block; }
+#public-opening :is(button,input) { margin: 0; }
+#public-opening .opening-discover { container-type: inline-size; }
+#public-opening .opening-pick {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
+  gap: .75rem;
+  border-block: 1px solid currentColor;
+  padding-block: .75rem;
+  margin: 1rem 0;
+  font-size: .875rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+#public-opening .opening-pick strong {
+  display: block;
+  margin-block: .5rem;
+  font-size: clamp(1.25rem, 6cqw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.2;
+  word-break: keep-all;
+}
+#public-opening .opening-cover {
+  position: relative;
+  display: block;
+  min-height: clamp(11rem, 53cqw, 15rem);
+  background: linear-gradient(148deg, color-mix(in oklch, var(--color-accent) 30%, var(--color-panel)), var(--color-panel));
+}
+#public-opening .opening-cover img {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 75%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right;
+  mix-blend-mode: luminosity;
+  opacity: .28;
+}
+@container (min-width: 34rem) {
+  #public-opening .opening-pick { grid-template-columns: minmax(0, .84fr) minmax(0, 1fr); }
+  #public-opening .opening-cover { min-height: clamp(17rem, 39cqw, 24rem); }
+}
+@media (forced-colors: active) {
+  #public-opening { --folio-ink: CanvasText; --folio-paper: Canvas; --folio-muted: CanvasText; --folio-action: Highlight; }
+}

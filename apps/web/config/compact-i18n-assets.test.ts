@@ -72,6 +72,7 @@ describe("번역 JSON 빌드 복사본의 공백 압축", () => {
     }
     await writeFixture(directory, "source/public/i18n/app/en.json", LOCALE_SOURCE);
     await writeFixture(outDir, "bootstrap-compat.js", "window.compat = { needed: true };\n");
+    await writeFixture(outDir, "bootstrap-entry.js", "window.mount = true;\n");
     await writeFixture(outDir, "bootstrap-theme.js", "window.theme = 'light';\n");
     for (const relative of ["brand/production-os-hero.svg", "brand/production-os-workspace.svg"]) {
       await writeFixture(outDir, relative, '<svg xmlns="http://www.w3.org/2000/svg">\n  <path d="M0 0h1v1z"/>\n</svg>\n');

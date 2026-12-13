@@ -25,13 +25,29 @@ const STATUS_LABEL: Record<SerialStatus, readonly [string, string]> = {
   hiatus: ["휴재", "On hiatus"],
 };
 
+type SpotlightStory = Pick<Title, "id" | "slug" | "title" | "author" | "genres" | "coverImage" | "synopsis"> &
+  Partial<Pick<Title, "stats" | "status">>;
+
+/** 추천 목록이 도착할 때까지 첫 화면의 제목과 링크를 그대로 이어서 쓴다. */
+function readOpeningStory(): SpotlightStory | null {
+  if (typeof document === "undefined") return null;
+  const pick = document.querySelector('#public-opening[data-surface="discover"] .opening-pick');
+  const slug = /^\/title\/([\w-]+)$/u.exec(pick?.getAttribute("href") ?? "")?.[1];
+  const title = pick?.querySelector("strong")?.textContent;
+  if (!slug || !title) return null;
+  return {
+    id: slug, slug, title, author: pick?.querySelector(".opening-author")?.textContent ?? "",
+    genres: [], synopsis: "",
+  };
+}
+
 /** 표지를 불러오지 못했을 때 쓰는 아틀리에 북커버 카드 — 장르 배지, 에디토리얼 띠, 전체 제목과 일러스트 액센트. */
 function PosterFallback({
   title,
   className,
   compact = false,
 }: {
-  readonly title: Title;
+  readonly title: SpotlightStory;
   readonly className?: string;
   readonly compact?: boolean;
 }) {
@@ -102,7 +118,7 @@ function Poster({
   zoomEnter = false,
   compact = false,
 }: {
-  readonly title: Title;
+  readonly title: SpotlightStory;
   readonly className?: string;
   readonly glyphClassName?: string;
   readonly priority?: boolean;
@@ -144,7 +160,8 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
   const articleRef = useRef<HTMLElement>(null);
   const switchButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const pick = snapshot ? pickDiscoverSpotlight(snapshot) : null;
+  const [opening] = useState(readOpeningStory);
+  const pick = snapshot ? pickDiscoverSpotlight(snapshot) : loading && opening ? { lead: opening, more: [] } : null;
 
   if (!pick) {
     if (!loading) return null;
@@ -174,11 +191,11 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
   const spotlightTint = activeGenres[0]
     ? genreColor(activeGenres[0], 0.72)
     : "var(--spectrum-domain-pigment, var(--color-accent))";
-  const rating = active.stats.ratingAvg;
+  const rating = active.stats?.ratingAvg ?? 0;
   const meta = [
     active.author,
     activeGenres.slice(0, 2).join("·"),
-    bt(...STATUS_LABEL[active.status]),
+    active.status ? bt(...STATUS_LABEL[active.status]) : "",
   ]
     .filter(Boolean)
     .join(" · ");

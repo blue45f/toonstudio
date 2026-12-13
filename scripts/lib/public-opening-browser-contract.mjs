@@ -31,7 +31,7 @@ export async function checkPublicOpening({ browser, origin, output, check, width
         await page.goto(origin + (home ? "/" : "/discover"), { waitUntil: "commit" });
         const early = page.locator(`#public-opening[data-surface="${surface}"]`);
         await expect(early).toBeVisible({ timeout: 15000 });
-        assert(held || await page.locator('script[type="module"][src*="/assets/index-"]').count(), "실제 앱 진입 파일");
+        await expect.poll(() => held, { timeout: 5000, message: "실제 앱 진입 파일 요청" }).toBe(true);
         await expect(early.getByRole("heading", { level: 1 })).toHaveCount(1);
         await expect(early.locator('a[href="/studio"]')).toBeVisible();
         await expect(early.getByRole("link", { name: "연재 관리" })).toHaveAttribute("href", "/production");

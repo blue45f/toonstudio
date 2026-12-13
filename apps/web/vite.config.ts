@@ -11,6 +11,7 @@ import { build as viteBuild, createLogger, defineConfig, type Logger, type Plugi
 
 import { createWebReactCompilerPlugin } from "./vite-react-compiler-filter";
 import { compactBootstrapAssets } from "./config/compact-bootstrap-assets";
+import { INITIAL_ICON_MODULES } from "./config/vite-initial-icons";
 import { publicEntryHintsPlugin } from "./config/vite-public-entry-hints";
 import { createWebCodeSplittingGroups } from "./config/vite-code-splitting";
 import { pigmentLicenseBoundaryPlugin } from "./config/vite-pigment-license-boundary";
@@ -53,64 +54,6 @@ const ENTRY_PRELOAD_EXCLUSIONS = [
   "studio-marketplace-cc0-catalog",
   "i18n",
 ];
-const INITIAL_ICON_MODULES = new Set([
-  // Exact named exports already consumed by the application shell (manifest audit).
-  "rows-3",
-  "book-open",
-  "cloud",
-  "download",
-  "palette",
-  "brush",
-  "shield-check",
-  "flower-2",
-  "layers",
-  "history",
-  "message-circle",
-  "images",
-  "layout-grid",
-  "flame",
-  "circle-check",
-  "package-check",
-  "monitor-up",
-  "scan-search",
-  "boxes",
-  "box",
-
-  // Already in the app static closure: group leaf icons without loading new features.
-  "calendar-days",
-  "chart-column",
-  "compass",
-  "gamepad-2",
-  "house",
-  "library",
-  "lightbulb",
-  "message-square-quote",
-  "moon",
-  "settings",
-  "store",
-  "trending-up",
-  "user-round-pen",
-  "badge-check",
-  "bell-ring",
-  "circle-exclamation-point",
-  "cloud-upload",
-  "file-check-corner",
-  "laptop",
-  "map",
-  "refresh-cw",
-  "rotate-ccw-clock",
-  "wifi-off",
-  "x",
-  "user-round",
-  "workflow",
-
-  "chevron-left",
-  "chevron-right",
-  "pause",
-  "play",
-  "sparkles",
-  "star",
-]);
 const STUDIO_WORKSPACE_ICON_MODULES = new Set([
   // Already-static Studio icon leaves (production manifest audited 2026-09-13).
   // Share the core request/compression dictionary; no lazy-only icon is admitted.
@@ -665,7 +608,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
     threeTslVrmCompatPlugin(),
     preferImplementationOverTestModulePlugin(),
     studioCrossOriginIsolationPlugin(),
-    publicEntryHintsPlugin(),
+    publicEntryHintsPlugin(webRoot),
     studioServiceWorkerPlugin(),
     adminQualityEntryPlugin({ repositoryRoot }),
     engineeringTalkCiTargetCount(repositoryRoot),

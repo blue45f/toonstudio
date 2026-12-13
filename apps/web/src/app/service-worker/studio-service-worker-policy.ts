@@ -119,6 +119,7 @@ const SW_RUNTIME_PATHS = new Set([
   "/manifest.webmanifest",
   "/bootstrap-compat.js",
   "/bootstrap-theme.js",
+  "/bootstrap-entry.js",
 ]);
 
 const STATIC_MEDIA_PREFIXES = ["/vrm/", "/audio/", "/images/", "/assets/media/"];

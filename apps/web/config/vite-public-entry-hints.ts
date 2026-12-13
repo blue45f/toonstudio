@@ -1,4 +1,7 @@
+import { preparePublicOpening } from "./vite-public-opening";
+
 import type { Plugin } from "vite";
+
 
 const BOOTSTRAP = '<script src="/bootstrap-theme.js"';
 
@@ -24,14 +27,14 @@ export function attachPublicEntryHints(html: string, outputs: readonly string[])
 }
 
 /** 파일명이 바뀌는 빌드와 주소 목록을 같은 HTML에 담아 별도 캐시의 옛 주소를 참조하지 않는다. */
-export function publicEntryHintsPlugin(): Plugin {
+export function publicEntryHintsPlugin(webRoot: string): Plugin {
   return {
     name: "toonstudio-public-entry-hints",
     apply: "build",
     transformIndexHtml: {
       order: "post",
       handler(html, context) {
-        return attachPublicEntryHints(html, Object.keys(context.bundle ?? {}));
+        return preparePublicOpening(attachPublicEntryHints(html, Object.keys(context.bundle ?? {})), webRoot);
       },
     },
   };

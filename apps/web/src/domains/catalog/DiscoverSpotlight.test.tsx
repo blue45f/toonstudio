@@ -101,6 +101,27 @@ describe("DiscoverSpotlight", () => {
     expect(html).not.toContain("oklch(0.45 0.14 35)");
   });
 
+  it("카탈로그를 기다리는 동안에도 첫 추천 링크와 키보드 초점을 유지한다", () => {
+    const opening = document.createElement("section");
+    opening.id = "public-opening";
+    opening.dataset.surface = "discover";
+    opening.innerHTML = '<a href="/title/slug-lead" class="opening-pick"><strong>작품 lead</strong><span class="opening-author">작가</span></a>';
+    document.body.prepend(opening);
+    try {
+      const { container, rerender } = renderSpotlight({ snapshot: null, loading: true });
+      const link = within(container).getByRole("link", { name: "작품 lead 표지로 작품 열기" });
+      expect(link.getAttribute("href")).toBe("/title/slug-lead");
+      expect(container.textContent).toContain("작가");
+      link.focus();
+      opening.remove();
+      rerender(<MemoryRouter><DiscoverSpotlight snapshot={snapshot()} loading={false} /></MemoryRouter>);
+      expect(document.activeElement).toBe(link);
+      expect(container.textContent).toContain("4.6");
+    } finally {
+      opening.remove();
+    }
+  });
+
   it("shows a skeleton while loading and nothing when there is no pick", () => {
     const { rerender } = renderSpotlight({ snapshot: null, loading: true });
     expect(screen.getByRole("status", { name: "대표 작품을 불러오는 중" }).getAttribute("aria-busy")).toBe("true");
