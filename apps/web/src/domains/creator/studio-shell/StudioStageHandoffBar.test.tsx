@@ -42,7 +42,7 @@ describe("StudioStageHandoffBar", () => {
     const list = within(nav).getByRole("list", { name: "제작 순서" });
     expect(list.querySelectorAll("[data-handoff-stage]")).toHaveLength(7);
 
-    expect(nav.querySelector('[data-handoff-next-link]')?.getAttribute("href")).toBe("/home");
+    expect(nav.querySelector('[data-handoff-next-link]')?.getAttribute("href")).toBe("/studio/p/p1/review?view=inbox");
     expect(nav.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
     expect(nav.querySelector('[aria-current="step"]')?.textContent).toContain("작화");
     expect(list.querySelector("[data-handoff-optional]")).toBeNull();
@@ -54,7 +54,7 @@ describe("StudioStageHandoffBar", () => {
     expect(container.querySelector('[data-handoff-stage-link="easy-stage-3d"]')?.getAttribute("href")).toContain("/studio/comic");
     expect(container.querySelector('[data-handoff-optional="motion-dubbing"]')?.getAttribute("href")).toContain("/studio/motion-webtoon");
     expect(container.querySelector('[data-handoff-optional="promo-cards"]')?.getAttribute("href")).toContain("/showcase/promo");
-    expect(container.querySelector('[data-handoff-stage-link="publish-release"]')?.getAttribute("href")).toContain("/studio/publish");
+    expect(container.querySelector('[data-handoff-stage-link="publish-release"]')?.getAttribute("href")).toBe("/studio/p/p1/export?view=preflight");
   });
 
   it("records session context on click and offers a 1-click return action on the destination stage", () => {

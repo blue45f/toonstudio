@@ -460,7 +460,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(screen.queryByRole("navigation", { name: "다른 시작 화면" })).toBeNull();
     expect(screen.queryByRole("region", { name: "다른 방법으로 시작 · 기획, 콘티, 템플릿, 파일" })).toBeNull();
     expect(screen.getByRole("link", { name: "작품 시작으로 돌아가기" }).getAttribute("href")).toBe("/create?from=home#start");
-    const publishLink = screen.getByRole("link", { name: /검수·내보내기 열기/ });
+    const publishLink = screen.getByRole("link", { name: /원고 파일로 받기/ });
     expect(document.getElementById(publishLink.getAttribute("aria-describedby") ?? "")?.textContent)
       .toContain("파일 준비만으로 외부에 게시되지 않아요");
   });

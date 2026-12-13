@@ -49,7 +49,7 @@ describe("CreateStart의 그림 제작 동선", () => {
       "기획", "캐릭터·세계", "대본·콘티", "작화", "검수·협업", "저장·내보내기", "연재 관리",
     ]);
     expect(list.querySelectorAll('[data-artwork-concept="true"]')).toHaveLength(7);
-    const publish = within(list).getByRole("link", { name: /저장·내보내기.*검수·내보내기 열기/ });
+    const publish = within(list).getByRole("link", { name: /저장·내보내기.*원고 파일로 받기/ });
     const note = document.getElementById(publish.getAttribute("aria-describedby") ?? "");
     expect(note?.textContent).toContain("파일 준비만으로 외부에 게시되지 않아요");
     expect(note?.textContent).toContain("업로드·예약은 해당 채널에서 해요");

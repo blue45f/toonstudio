@@ -74,6 +74,10 @@ describe("studio-production-handoff", () => {
     expect(buildProductionStageHref("plan-conti", saved, { useSecondary: true })).toBe("/create?intent=my-story");
     expect(buildProductionStageHref("team-review", saved, { useSecondary: true })).toBe("/production/projects/sample-project/review");
     expect(buildProductionStageHref("series-management", saved)).toBe("/production");
+    expect(buildProductionStageHref("team-review", saved)).toBe("/studio/p/proj-42/review?view=inbox");
+    expect(buildProductionStageHref("publish-release", saved)).toBe("/studio/p/proj-42/export?view=preflight");
+    expect(buildProductionStageHref("publish-release", { projectId: ".." })).toBe("/studio/publish");
+    expect(buildProductionStageHref("team-review", { projectId: " " })).toBe("/home");
     expect(buildProductionStageHref("publish-release", saved, { useSecondary: true })).toBe("/publish");
   });
 

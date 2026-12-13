@@ -118,7 +118,9 @@ export function StudioStageHandoffBar({
           const href = buildProductionStageHref(stage.id, context, { useSecondary: useBlank });
           const action = useBlank
             ? bt("새 원고 설정", "Set up a page")
-            : bt(stage.primaryLabelKo, stage.primaryLabelEn);
+            : stage.id === "team-review" && href.startsWith("/studio/p/")
+                ? bt("이 작품 검수하기", "Review this work")
+                : bt(stage.primaryLabelKo, stage.primaryLabelEn);
           return (
             <li key={stage.id} data-handoff-stage={stage.id} data-handoff-step={stage.stepNumber}>
               <Link

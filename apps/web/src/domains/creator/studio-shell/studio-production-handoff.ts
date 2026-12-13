@@ -1,3 +1,5 @@
+import { studioProjectSectionHref } from "../studio-project-views";
+
 import { WEBTOON_STAGES, type WebtoonStageId } from "@/shared/navigation/webtoon-stages";
 
 /** 제작 단계는 소개와 같은 순서로 둔다. 사용자가 이동할 때만 이 탭에 복귀 위치를 기록한다. */
@@ -90,7 +92,7 @@ export const STUDIO_PRODUCTION_HANDOFF_STAGES: readonly StudioProductionStageSpe
     titleKo: WEBTOON_STAGES.save.ko, titleEn: WEBTOON_STAGES.save.en,
     shortKo: WEBTOON_STAGES.save.ko, shortEn: WEBTOON_STAGES.save.en,
     summaryKo: "휴대폰에서 읽을 길이와 파일 규격을 확인해요.", summaryEn: "Check the phone view and file format.",
-    primaryHref: WEBTOON_STAGES.save.href, primaryLabelKo: "검수·내보내기 열기", primaryLabelEn: "Open review and export",
+    primaryHref: WEBTOON_STAGES.save.href, primaryLabelKo: "원고 파일로 받기", primaryLabelEn: "Download artwork",
     secondaryHref: "/publish", secondaryLabelKo: "게시 정보 파일", secondaryLabelEn: "Publication details",
   },
   {
@@ -199,6 +201,17 @@ export function buildProductionStageHref(
 ): string {
   const spec = getProductionStageSpec(stageId);
   const rawHref = options?.useSecondary && spec.secondaryHref ? spec.secondaryHref : spec.primaryHref;
+  // 작업 중인 개인 작품이 명확하면 그 작품의 검수함과 파일 규격 확인 화면으로 이어 간다.
+  if (!options?.useSecondary && context?.projectId && (stageId === "team-review" || stageId === "publish-release")) {
+    try {
+      return stageId === "team-review"
+        ? studioProjectSectionHref(context.projectId, "review", "inbox")
+        : studioProjectSectionHref(context.projectId, "export", "preflight");
+    } catch {
+      // 손상된 식별자를 고치거나 잘라서 다른 작품을 열지 않는다.
+      return rawHref;
+    }
+  }
   const hashIndex = rawHref.indexOf("#");
   const hash = hashIndex >= 0 ? rawHref.slice(hashIndex) : "";
   const withoutHash = hashIndex >= 0 ? rawHref.slice(0, hashIndex) : rawHref;
@@ -210,7 +223,7 @@ export function buildProductionStageHref(
   // 개인 문서의 식별자를 공개 예시나 연재 팀 주소에 보내지 않는다.
   // 새 원고와 기획 화면도 현재 작품 정보를 덧붙이지 않고 연다.
   const linkedTool = ["/studio", "/studio/comic", "/studio/easy-comic", "/studio/bg3d",
-    "/studio/motion-webtoon", "/showcase/promo", "/studio/publish"].includes(pathname);
+    "/studio/motion-webtoon", "/showcase/promo"].includes(pathname);
   if (projectId && linkedTool) {
     params.set("projectId", projectId);
     const fromStage = context?.activeStageId;
