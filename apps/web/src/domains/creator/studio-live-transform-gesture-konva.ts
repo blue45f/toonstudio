@@ -32,6 +32,10 @@ import {
   studioLiveTransformPreviewHasCachedDuplicate,
 } from "./studio-live-transform-preview-konva";
 import { createStudioLiveTransformPreviewSession } from "./studio-live-transform-preview-session";
+import {
+  retainStudioKonvaTransformCleanupRecovery,
+  studioKonvaDrawTransformRecoveryPendingForElement,
+} from "./studio-live-transform-recovery";
 import { createStudioLiveTransformWireframeFallback } from "./studio-live-transform-wireframe-fallback-konva";
 import {
   STUDIO_DRAW_SELECTION_INDICATOR_NAME,
@@ -44,7 +48,6 @@ import {
   beginStudioSingleDrawTransformChromeLayer,
   beginStudioSingleDrawTransformSourceLayer,
   restoreStudioSingleObjectDragLayer,
-  studioSingleObjectDragLayerRecoveryPendingForElement,
 } from "./studio-single-object-drag-layer";
 
 import type { DrawEl, El } from "./studio-element-model";
@@ -63,76 +66,7 @@ import type { StudioLiveTransformPreviewScheduler } from "./studio-live-transfor
 import type { StudioSingleObjectDragLayerSession } from "./studio-single-object-drag-layer";
 import type { StudioExportStageLike, StudioSceneLayerLike, StudioSceneNodeLike, StudioSceneTransformerLike } from "./canvas/studio-stage-handle-types";
 
-const STUDIO_KONVA_TRANSFORM_RECOVERY_INITIAL_DELAY_MS = 16;
-const STUDIO_KONVA_TRANSFORM_RECOVERY_MAX_DELAY_MS = 1_000;
-interface StudioKonvaTransformCleanupRecovery {
-  readonly elementId: string;
-  readonly recover: () => boolean;
-}
-
-const pendingStudioKonvaTransformRecoveries = new Set<StudioKonvaTransformCleanupRecovery>();
-let studioKonvaTransformRecoveryTimer: ReturnType<typeof setTimeout> | null = null;
-let studioKonvaTransformRecoveryDelayMs = STUDIO_KONVA_TRANSFORM_RECOVERY_INITIAL_DELAY_MS;
-
-function requestStudioKonvaTransformRecoveryPass(): void {
-  if (studioKonvaTransformRecoveryTimer !== null || pendingStudioKonvaTransformRecoveries.size === 0) {
-    return;
-  }
-  try {
-    studioKonvaTransformRecoveryTimer = globalThis.setTimeout(() => {
-      studioKonvaTransformRecoveryTimer = null;
-      for (const recovery of [...pendingStudioKonvaTransformRecoveries]) {
-        if (recovery.recover()) pendingStudioKonvaTransformRecoveries.delete(recovery);
-      }
-      if (pendingStudioKonvaTransformRecoveries.size === 0) {
-        studioKonvaTransformRecoveryDelayMs = STUDIO_KONVA_TRANSFORM_RECOVERY_INITIAL_DELAY_MS;
-        return;
-      }
-      studioKonvaTransformRecoveryDelayMs = Math.min(
-        STUDIO_KONVA_TRANSFORM_RECOVERY_MAX_DELAY_MS,
-        studioKonvaTransformRecoveryDelayMs * 2,
-      );
-      requestStudioKonvaTransformRecoveryPass();
-    }, studioKonvaTransformRecoveryDelayMs);
-    (studioKonvaTransformRecoveryTimer as unknown as { unref?: () => void }).unref?.();
-  } catch {
-    studioKonvaTransformRecoveryTimer = null;
-  }
-}
-
-/** Retain setup-time cleanup after construction failed before an adapter could reach its caller. */
-function retainStudioKonvaTransformCleanupRecovery(
-  elementId: string,
-  cleanup: () => void,
-): void {
-  const recovery: StudioKonvaTransformCleanupRecovery = {
-    elementId,
-    recover: () => {
-      try {
-        cleanup();
-        return true;
-      } catch {
-        return false;
-      }
-    },
-  };
-  pendingStudioKonvaTransformRecoveries.add(recovery);
-  requestStudioKonvaTransformRecoveryPass();
-}
-
-/**
- * Setup can fail before the common gesture lifecycle receives an adapter token. In that case its
- * page lease is released, so both transform anchors and the draw body need this renderer-owned
- * element lease until every critical cleanup phase acknowledges recovery.
- */
-export function studioKonvaDrawTransformRecoveryPendingForElement(
-  elementId: string,
-): boolean {
-  return studioSingleObjectDragLayerRecoveryPendingForElement(elementId)
-    || [...pendingStudioKonvaTransformRecoveries].some(
-      (recovery) => recovery.elementId === elementId,
-    );
-}
+export { studioKonvaDrawTransformRecoveryPendingForElement };
 
 export interface StudioKonvaDrawTransformPreviewSpec {
   /** Page/master identity; a draft may never survive into another document surface. */
