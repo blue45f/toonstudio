@@ -1,6 +1,8 @@
 # 웹툰 3D 장면 편집과 원고 복원
 
-상태 `current` · 확인일 2026-12-12 · 이 작업본의 편집기 기준
+상태 `current` · 확인일 2026-12-13 · 이 작업본의 편집기 기준
+
+작업별 비교와 다음 설계 기준은 [한 공간에서 연속 컷 그리기](studio-3d-authoring-design.md)를 참고한다.
 
 ## 제작자가 확인할 일
 
@@ -19,8 +21,12 @@
 
 ## 캐릭터의 연기 고르기
 
+- 얼굴을 잠깐 확대하면 정면과 왼쪽·오른쪽 35° 사선을 오가며 눈과 앞머리를 볼 수 있다. 헤어와 표정을 바꾸는 동안에도 고른 각도를 유지한다. ‘원래 구도로 돌아가기’를 누르면 확대 전 카메라로 돌아간다.
+
 - 세로 화면에서는 얼굴·헤어·의상·포즈 아래에 후보를 세 개씩 배치한다. 검색 아이콘을 누르면 입력란이 넓어진다. 손 포즈는 카드 위에서 왼손·오른손·양손을 고른다. 의상 목록에서는 체형에 따라 겹침이 생길 수 있는 옷을 ‘실험 의상 표시’로 따로 열어 본다.
-- 헤어에서 정면·측면·후면을 바꾸면 카드도 같은 방향을 보여 준다. 옆모습은 82°에서 촬영했다. 기본 모델 16명은 원래 머리와 머리 없는 모습을 포함해 15종을 비교한다. 사용자가 불러온 모델, 염색과 형태를 바꾼 헤어, 사진을 읽지 못한 카드는 화면에 보이는 항목부터 현재 두상에 맞춰 그리거나 도해로 표시한다.
+- 헤어에서 정면·측면·후면을 바꾸면 카드도 같은 방향을 보여 준다. 옆모습은 82°에서 촬영했다. 기본 모델 16명은 원래 머리와 머리 없는 모습을 포함해 18종을 비교한다. 쉼표 가르마·크롭·리젠트는 앞머리를 올린 높이와 가르마, 뒤통수 모양을 함께 확인한다. 사용자가 불러온 모델, 염색과 형태를 바꾼 헤어, 사진을 읽지 못한 카드는 화면에 보이는 항목부터 현재 두상에 맞춰 그리거나 도해로 표시한다.
+- [동백·별달·교복 리본핀](../../apps/web/public/assets/3d/hair-accessory-manifest.json)은 왼쪽과 오른쪽 관자놀이에 하나씩 꽂는다. 정밀 조절에서 위치와 크기를 바꾼다. 색을 고르면 꽃잎, 초승달 유약, 리본 천만 바뀐다. 다른 쪽에 꽂은 핀과 손에 든 소품은 남는다. 같은 쪽 장식을 바꾼 뒤 실행 취소하면 이전 장식의 색과 위치가 돌아온다.
+- ‘변형 저장’으로 평상복과 교복을 따로 보관한 뒤 ‘헤어만’ 또는 ‘의상만’을 고르면 필요한 부위만 가져올 수 있다. 휴대전화에서는 ‘더 보기’에서 연다. 팝업 바깥을 누르면 열린 창만 닫히고 아래에 가려진 버튼은 눌리지 않는다.
 - 포즈를 열면 첫 아홉 칸에 일상·감정·앉기·액션·리액션을 섞어서 보여 준다. ‘모든 포즈’에서 동작 종류를 고른 뒤 이름이나 초성으로 좁힌다. 세로 휴대전화에서는 ‘필터’를 열어 동작 종류를 고른다. 검색 순서와 즐겨찾기는 유지한다.
 - 정밀 조절의 ‘포즈 다듬기’에서 강도를 0%로 내리면 편하게 선 자세, 100%로 올리면 고른 자세가 된다. 조절 중에는 고정한 관절을 유지한다. ‘내 포즈’에서 ‘현재 포즈 저장’을 누르고 이름을 입력해 이 기기에 저장한다. Esc를 누르면 이름 입력만 취소한다. 다른 캐릭터로 바꾸고 저장한 이름을 찾아 왼손만 적용하면 오른손과 몸통은 바뀌지 않는다.
 - 전신·상체·하체·왼손·오른손·시선과 턱을 따로 가져올 수 있다. 전신을 가져올 때는 현재 표정을 유지할지 고른다. 기본 편집에서 기록할 수 없는 골반이나 척추 이동까지 필요하면 같은 이름으로 정밀 편집을 연다. 포즈 복사와 붙여넣기도 부위를 고르며 브라우저가 클립보드 접근을 제한하면 기기 내 임시 저장을 시도한다.
@@ -38,10 +44,17 @@
 
 작업실에서 인물을 꾸미고 ‘3D 배경에 배치’를 누른다. 작은 화면에서는 ‘배경’으로 표시된다. 새 장면이라면 ‘배경만’이 먼저 선택된다. 정류장과 자판기를 추가해도 첫 인물과 포즈가 그대로 남아야 한다. 중앙에서 시작하는 인물 한 명에게만 장소별 시작 구도를 적용한다. 이미 조절한 시점과 배치는 유지한다.
 
-- 주연에 상대역을 더하려면 원고에서 3D 캐릭터를 열어 포즈의 ‘함께 연기하기’를 고른다. 두 명 또는 세 명을 정하고 ‘자리 바꾸기’로 배치를 확인한다. ‘3인 새 장면 만들기’를 누르면 주연의 현재 모습을 유지하고 나머지 배역을 불러온다. 불러오기가 끝난 뒤 ‘배경만’으로 장소를 고른다. 일부 파일을 읽지 못하면 ‘출연진 배치’에서 다시 시도한다.
+- 원고에서 3D 캐릭터를 열고 ‘상대역 추가’를 누른다. ‘출연진과 배치’에서 두 명 또는 세 명을 고른다. 배역 이름이나 얼굴을 눌러 인물을 바꾼다. 번호는 배역을, 화살표는 바라보는 방향을 뜻한다. 휴대전화에서는 ‘배치 맞추기’를 눌러 배치도를 연다. ‘자리 바꾸기’로 좌우를 바꾸고 ‘3인 구성 적용’을 누른다. ‘3인 새 장면 만들기’를 누르면 주연의 현재 모습을 유지하고 나머지 배역을 불러온다. 불러오기가 끝난 뒤 ‘배경만’으로 장소를 고른다. 일부 파일을 읽지 못하면 ‘출연진 배치’에서 다시 시도한다.
 - ‘장면에서 편집할 물체’에서 이름 옆에 ‘원고 인물’이 붙은 항목을 고른다. 가로·깊이는 10cm, 방향은 15°씩 조절한다. 이 배경에서 인물을 움직여도 캐릭터 원본에 저장된 포즈는 달라지지 않는다. 배치와 조명은 작업한 순서대로 되돌린다. 각 인물을 따로 옮기면 인물별로 기록한다. ‘마주 보기’처럼 한 번에 두 사람을 움직인 경우에는 두 사람 모두 한 번에 돌아간다.
 - 얼굴과 상반신은 현재 자세의 머리와 골반을 기준으로 잡는다. 관절 정보가 부족하면 보이는 몸의 크기로 추정한다. 전신은 손과 머리카락을 포함해 실제 화면과 원고 출력 비율에 맞춘다. 낮은 시점에서는 카메라가 발아래로 내려가는 것을 막기 위해 기울기를 줄일 수 있다.
 - 편집 가능한 원고를 저장하면 연결된 인물과 배경이 따로 남는다. 합성한 컷 위에 같은 인물을 겹쳐 그리지 않도록 원래 인물 레이어는 숨겨진다. 배경을 다시 열고 같은 목록에서 인물을 선택하면 계속 편집할 수 있다.
+
+### 찻상을 사이에 두고 대화하기
+
+1. 신발과 의자에 닿는 위치를 확인할 수 있는 기본 인물을 고른다. ‘출연진과 배치’에서 두 사람의 ‘마주 앉기’를 선택한다. ‘주연도 의자에 앉히기’가 켜졌는지 확인한 뒤 구성을 적용한다.
+2. ‘2인 새 장면 만들기’로 배경 작업실을 연다. ‘배경만’에서 장소를 선택한다. ‘장면 검색’에는 공간이나 배역, 소품의 한글·영문 이름을 입력할 수 있다. 원하는 장면이 보이지 않으면 검색어와 공간 필터를 지운다.
+3. 배치 단계에서 ‘앉은 인물에 가구 맞추기’를 열고 ‘의자와 찻상’을 누른다. 두 사람의 신발 밑면과 골반을 기준으로 의자를 맞춘다. 한 사람만 앉은 장면은 ‘의자만 놓기’를 쓴다. 이미 맞춰 둔 가구는 남기고 빈 자리만 채운다. 한 번에 놓은 가구는 함께 되돌린다.
+4. 인물 사이의 거리와 높이를 유지하면서 방향만 바꿀 때는 ‘제자리에서 마주 보기’를 쓴다. 컷을 저장하기 전에 발이 바닥에 닿고 손이 가구와 겹치지 않는지 사선에서도 확인한다.
 
 ## 같은 배경에서 대화 세 컷 만들기
 
@@ -49,6 +62,14 @@
 2. ‘두 사람 함께 담기’로 두 배우를 확인하고 원고 비율을 고른다. 비율을 바꾼 뒤 ‘이 비율에 다시 맞추기’를 누르면 같은 인물을 새 비율에 맞춰 담는다. 원래 시점을 그대로 쓰려면 이 단계를 건너뛴다.
 3. ‘대화 3컷 저장’을 누르면 두 사람, 첫 인물, 두 번째 인물 순으로 구도를 기록한다. 이름이 같으면 화면 좌우로 구별한다. 현재 시점과 배치는 유지한다. 저장 공간이 세 칸 미만이면 일부만 저장하지 않는다. 한 번의 실행 취소와 다시 실행으로 세 구도를 함께 복원한다.
 4. 저장한 컷에서 발화자와 비율을 확인하고 원하는 컷을 한 장씩 원고에 넣는다. 구도 세 개를 기록해도 원고 레이어가 세 개 생기지는 않는다. 상대역이 교체되면 저장한 카메라를 불러오되 바뀐 인물에게 자동으로 초점을 옮기지 않는다.
+
+### 컷 연결과 납품용 이미지 확인
+
+1. 저장한 구도를 한 번 열어 작은 사진을 만든다. ‘구도 겹쳐 보기’에서 비교할 컷을 고르면 그 사진이 현재 원고 비율의 테두리 안에 26% 농도로 남는다. 비교하는 동안에도 현재 장면을 움직일 수 있다.
+2. 말풍선이 놓일 두 칸을 고르고 순서를 정한다. 시선 기준선의 높이도 조절한다. ‘흑백으로 확인’으로 인물과 배경의 밝기가 분리되는지 살핀다. 위치 안내와 흑백 확인은 원고 이미지에 남지 않는다.
+3. ‘구도 표시 · PNG’에서 필요한 구도를 표시하고 ‘표시 완료’를 누른다. 화살표로 표시한 구도만 넘길 수 있다. 3번, 1번 순으로 눌러도 1번이 첫 번째 파일이다.
+4. ‘표시한 2컷 PNG 저장 (ZIP)’으로 촬영한다. 압축 안의 `shots/001/beauty.png`, `shots/002/beauty.png`에는 출력한 색상 컷이 들어 있다. 두 컷 이상을 표시하면 ‘컷 모아보기 PNG 포함’을 고를 수 있다. `contact/contact-sheet-001.png`에서 표정과 대화 순서를 확인한다. 용량이나 기기 제한으로 모아보기를 만들지 못하면 개별 컷만 든 ZIP을 안내한다. 세로는 최대 2160픽셀이며 기기 제한에 따라 줄어들 수 있다. 촬영용 카메라의 세로 구도는 화면을 다시 그릴 때도 유지해야 한다.
+5. 방향과 비율만 불러오고 배치·조명은 현재 장면에서 가져온다. 편집 가능한 원고를 옮길 때는 별도로 아카이브 백업을 한다. 6패스 장면은 ‘원고에 넣기’를 사용한다.
 
 ## 한 공간에서 풍경 바꾸기
 
@@ -106,6 +127,66 @@
 | Chenlei Hu, [Openpose Editor](https://github.com/huchenlei/sd-webui-openpose-editor/blob/main/README.md#L62-L81) · [MIT](https://github.com/huchenlei/sd-webui-openpose-editor/blob/main/LICENSE) | 몸과 손을 구분해 자세 조절 | 선택하지 않은 손과 고정한 관절을 보존한다. |
 | oephi, [Figure Flow](https://github.com/oephi/figure_flow/blob/main/README.md#L45-L60) · [MIT](https://github.com/oephi/figure_flow/blob/main/LICENSE) | 인물 자세를 고르고 그림에 활용 | 자세가 비슷한 인물도 다른 방향·거리에서 확인하고 정한 비율로 원고에 넣는다. |
 
+### 캐릭터 조합과 연속 컷 확인
+
+2026-12-12에 다음 자료의 공개 사용 설명과 라이선스를 확인했다. 외부 표현과 예시를 가져오지 않고, 작가가 부위별 수정과 컷 이동을 반복할 때 보존할 항목을 정했다.
+
+| 자료와 이용 범위 | 공식 문서에서 확인한 작업 | 자체 검증 기준 |
+| --- | --- | --- |
+| Academy Software Foundation, OpenRV · [Apache 2.0](https://github.com/AcademySoftwareFoundation/OpenRV/blob/main/LICENSE#L1-L6) | [표시한 프레임 탐색](https://github.com/AcademySoftwareFoundation/OpenRV/blob/main/docs/rv-manuals/rv-user-manual/rv-user-manual-chapter-one.md#L53-L55) | 1, 3번을 표시하면 가운데 컷을 건너뛰어 양방향으로 이동한다. |
+| Orama Interactive와 기여자, Pixelorama · [MIT](https://github.com/Orama-Interactive/Pixelorama/blob/master/LICENSE#L1-L9) | [앞뒤 프레임 겹치기](https://github.com/Orama-Interactive/Pixelorama/blob/master/README.md#L61) | 카메라를 바꿔도 지정한 비교 사진을 유지하고 클릭은 현재 장면에 전달한다. |
+| TsiYuki, YukiWardrobe · [MIT](https://github.com/tsiyukino/YukiWardrobe/blob/main/LICENSE#L1-L13) | [부위별 의상 조합](https://github.com/tsiyukino/YukiWardrobe/blob/main/README.md#L19-L36) | 머리만 바꾸면 옷과 액세서리가 유지된다. |
+| Amari Noa, Avatar Modular Assistant · [MIT](https://github.com/AmariNoa/Avatar-Modular-Assistant-for-Refinement-Integration/blob/main/LICENSE#L1-L13) | [미리보기와 확정 구분](https://github.com/AmariNoa/Avatar-Modular-Assistant-for-Refinement-Integration/blob/main/README.md#L37-L50) | 핀을 잠깐 착용하고 미리보기를 끝내면 직전 색과 위치가 돌아온다. |
+| tuma, FXFacialAssistant · [MIT](https://github.com/tumayouzyo/FXFacialAssistant/blob/main/LICENSE#L1-L13) | [얼굴 표정 불러오기](https://github.com/tumayouzyo/FXFacialAssistant/blob/main/README.md#L34-L56) | 가까이 보면서 감정을 바꿔도 정한 눈 모양이 남는다. |
+| naoya-sakai-dev, VTuberKitPoseEditor · [MIT](https://github.com/naoya-sakai-dev/VTuberKitPoseEditor/blob/main/LICENSE#L1-L13) | [포즈·표정·카메라 구분](https://github.com/naoya-sakai-dev/VTuberKitPoseEditor/blob/main/README.md#L25-L29) | 저장한 상체 자세를 가져올 때 얼굴과 카메라 위치를 지킨다. |
+| hakoniwa, KAGEE · [MIT](https://github.com/852wa/KAGEE/blob/main/LICENSE#L1-L13) | [레이어 배치와 시점 구분](https://github.com/852wa/KAGEE/blob/main/README.md#L60-L74) | 구도만 불러오면 바꾼 배경과 캐릭터 위치가 남는다. |
+| Corporación Universitaria Politécnico Costa Atlántica, Lighting Studio 3D · [MIT](https://github.com/nestorfernando3/lighting-studio-3d/blob/main/LICENSE#L1-L13) | [조명 위치 파악](https://github.com/nestorfernando3/lighting-studio-3d/blob/main/README.md#L14-L23) | 조명과 배우 셋의 상대 위치를 위에서 확인한다. |
+
+2026-12-13에는 손·시선과 작업 중에만 보일 안내를 나누는 기준을 확인했다. 아래 문서의 동작 설명을 대조했으며 제시한 검증 기준은 자체 모델과 합성 장면에 적용한다.
+
+| 자료와 이용 범위 | 공식 문서에서 확인한 작업 | 자체 검증 기준 |
+| --- | --- | --- |
+| Andreas Schallwig, Fingerpose · [MIT](https://github.com/andypotato/fingerpose/blob/master/LICENSE#L1-L8) | [굽힘과 방향](https://github.com/andypotato/fingerpose/blob/master/README.md#L98-L112) · [손가락별 조합](https://github.com/andypotato/fingerpose/blob/master/README.md#L154-L165) | 왼손 한 손가락의 굽힘·벌림을 바꾼 뒤 두 값과 잠긴 관절을 확인한다. |
+| VantAI, koma-gacha · [MIT](https://github.com/vantaloomin/koma-gacha/blob/main/LICENSE#L1-L8) | [포즈 겹치기](https://github.com/vantaloomin/koma-gacha/blob/main/README.md#L12-L15) | 세로 컷의 경계에만 비교 사진을 맞추고 내보낸 PNG에서는 뺀다. |
+| Kjakubzak과 기여자, Character Testbed · [MIT](https://github.com/Kjakubzak/khr_character_testbed/blob/main/LICENSE#L1-L8) | [시선과 화면 방향](https://github.com/Kjakubzak/khr_character_testbed/blob/main/README.md#L74-L76) | 정면·측면을 비교하고 눈을 움직여도 촬영 카메라를 유지한다. |
+| Victor Meunier, HandPose · [MIT](https://github.com/MrEliptik/HandPose/blob/master/LICENSE#L1-L8) | [손의 각도와 거리](https://github.com/MrEliptik/HandPose/blob/master/README.md#L77-L85) | 손을 확대해도 손끝이 잘리지 않고 손목 회전이 남는다. |
+| KadenZombie8, BIMOS · [MIT](https://github.com/KadenZombie8/BIMOS/blob/main/LICENSE.md#L1-L8) | [물체 쥐기](https://github.com/KadenZombie8/BIMOS/blob/main/README.md#L66-L70) | 머리 장식을 바꿔도 손에 들던 물체의 위치가 달라지지 않는다. |
+| OpenShot Studios LLC, OpenShot · [GPL 3.0](https://github.com/OpenShot/openshot-qt/blob/develop/COPYING#L1-L10) | [글자 배치](https://github.com/OpenShot/openshot-qt/blob/develop/doc/titles.rst#L42-L51) | 말풍선 두 칸의 순서를 바꿔도 배역이나 원고가 이동하지 않는다. |
+| GIMP 문서팀 · [GNU FDL 1.2 이상](https://github.com/GNOME/gimp-help/blob/master/src/gimp.xml#L32-L47) | [표시 필터](https://github.com/GNOME/gimp-help/blob/master/src/menus/view/display-filters.xml#L20-L26) · [백분율 안내선](https://github.com/GNOME/gimp-help/blob/master/src/menus/image/guides-new-percent.xml#L18-L26) | 시선 기준선과 말풍선은 흑백 필터의 영향을 받지 않는다. |
+| darktable 문서 기여자 · [GPL 3.0](https://github.com/darktable-org/dtdocs/blob/master/content/_index.md#L10-L16) | [색 평가](https://github.com/darktable-org/dtdocs/blob/master/content/module-reference/utility-modules/darkroom/color-assessment.md#L6-L18) · [초점 확인](https://github.com/darktable-org/dtdocs/blob/master/content/module-reference/utility-modules/shared/focus-peaking.md#L6-L18) | 흑백 확인을 끄면 기존 화면의 색과 필터가 돌아온다. |
+| LibreOffice 기여자, Sun과 Apache Software Foundation · [MPL 2.0·Apache 2.0](https://github.com/LibreOffice/help/blob/master/source/text/simpress/01/03180000.xhp#L4-L27) | [화면에서 색을 확인하는 방법](https://github.com/LibreOffice/help/blob/master/source/text/simpress/01/03180000.xhp#L37-L53) · [위치 안내선](https://github.com/LibreOffice/help/blob/master/source/text/simpress/01/04030000.xhp#L37-L54) | 색이 있는 원고에서 흑백 확인 상태를 저장 파일과 분리한다. |
+| Marcus Skov, Phantom Camera · [MIT](https://github.com/ramokz/phantom-camera-docs/blob/28d54674e429bc8a7d48bdfc5b01bed122ce915f/LICENSE#L1-L13) | [인물 간격과 촬영 거리](https://github.com/ramokz/phantom-camera-docs/blob/28d54674e429bc8a7d48bdfc5b01bed122ce915f/docs/follow-modes/group.md#L303-L310) · [장애물 여백](https://github.com/ramokz/phantom-camera-docs/blob/28d54674e429bc8a7d48bdfc5b01bed122ce915f/docs/follow-modes/third-person.md#L3-L9) | 세로 화면에 두 사람을 넣으며 화자 앞에 가림이 있는지 확인한다. |
+| UPBGE·Blender 문서팀 · [CC BY-SA 4.0 이상](https://github.com/UPBGE/UPBGE-Docs/blob/192f329e36ab9638c2a079347d8e9f6c1d90d9f3/source/manual/contribute/license.rst#L10-L22) | [피사체의 높이와 거리](https://github.com/UPBGE/UPBGE-Docs/blob/192f329e36ab9638c2a079347d8e9f6c1d90d9f3/source/manual/logic_bricks/actuators/types/camera.rst#L19-L30) | 배우가 서로 다른 높이에 서 있어도 각자의 눈 위치를 확인한다. |
+| Juan Linietsky, Ariel Manzur와 Godot 기여자 · [CC BY 3.0](https://github.com/godotengine/godot-docs/blob/master/README.md#L47-L52) | [카메라 근처의 가림](https://github.com/godotengine/godot-docs/blob/master/tutorials/3d/spring_arm.rst#L22-L53) | 얼굴 중앙이 보여도 눈 주변이 기둥에 가리는 장면으로 검증한다. |
+| Jonathan Capes, chanmosq 등 Open 3D Engine 문서 기여자 · [CC BY 4.0](https://github.com/o3de/o3de.org/blob/development/LICENSE.txt#L3-L6) | [좌표와 대상 구분](https://github.com/o3de/o3de.org/blob/development/content/docs/user-guide/components/reference/gameplay/look-at.md#L13-L34) | 배역이 셋일 때 이름이 같아도 고른 상대를 구별한다. |
+| Raanan Weber 등 Babylon.js 문서 기여자 · [Apache 2.0](https://github.com/BabylonJS/Documentation/blob/master/license.md#L1-L7) | [머리 관절의 기준 방향](https://github.com/BabylonJS/Documentation/blob/master/content/features/featuresDeepDive/mesh/bonesSkeletons.md#L455-L459) | 눈높이가 다른 두 모델에서 실제 관절의 방향과 목표를 대조한다. |
+| Juan Linietsky, Ariel Manzur와 Godot 기여자 · [MIT](https://github.com/godotengine/godot-docs/blob/master/README.md#L47-L52) | [목과 머리의 순서](https://github.com/godotengine/godot-docs/blob/master/classes/class_lookatmodifier3d.rst#L22-L24) · [각도 한계](https://github.com/godotengine/godot-docs/blob/master/classes/class_lookatmodifier3d.rst#L355-L372) | 상대가 너무 가깝거나 뒤쪽일 때 무리하게 고개를 돌리지 않는다. |
+
+### 손 연기와 얼굴 각도, 배치와 컷 검토
+
+아래 항목은 손동작·카메라 편집에 관한 공개 문서에서 확인한 조작과 작업실에서 확인할 조건이다. 구현과 검증에는 자체 모델, 직접 만든 포즈와 독립된 테스트를 쓴다.
+
+| 자료와 이용 범위 | 공식 문서에서 확인한 작업 | 자체 검증 기준 |
+| --- | --- | --- |
+| tenonno, VrmHandJoyController · [MIT](https://github.com/tenonno/VrmHandJoyController/blob/master/LICENSE) | [손을 바꿔도 유지할 설정](https://github.com/tenonno/VrmHandJoyController/blob/master/README.md#L22-L38) | 왼손의 손가락을 고정한 상태에서 오른손 굽힘과 벌림을 바꿔도 왼손이 돌아가지 않아야 한다. |
+| hihima-vrc, BlendShapeLimiter · [MIT](https://github.com/hihima-vrc/BlendShapeLimiter/blob/master/LICENSE.txt) | [표정 변화량 확인](https://github.com/hihima-vrc/BlendShapeLimiter/blob/master/README.md#L10-L25) | 입과 눈을 0%, 50%, 100%로 놓고 최종 컷과 차이가 없는지 확인한다. |
+| Patrick W. Crawford, Pose Tools · [MIT](https://github.com/TheDuckCow/pose-tools/blob/master/LICENSE) | [포즈 섞어 붙이기](https://github.com/TheDuckCow/pose-tools/blob/master/README.md#L10-L13) | 어깨를 움직인 뒤 저장한 자세의 상체를 50%만 섞는다. 돌린 각도와 반대쪽 손 고정, 실행 취소를 확인한다. |
+| Amazon.com, Pose Library Template for Blender · [MIT](https://github.com/aws-samples/pose-library-template-for-blender/blob/main/LICENSE) | [포즈별 카메라](https://github.com/aws-samples/pose-library-template-for-blender/blob/main/README.md#L15-L43) | 얼굴과 손을 임시로 확대해도 작업자가 정한 최종 컷 구도를 지킨다. |
+| bluewind555, VRM Poser · [MIT](https://github.com/bluewind555/vrm-poser/blob/main/LICENSE) | [눈을 따로 감기](https://github.com/bluewind555/vrm-poser/blob/main/README.md#L137-L182) | 고개 각도를 맞춘 채 좌우 윙크와 홍채 가림을 살핀다. |
+| yuzuka4573, ModelPoseFixer · [MIT](https://github.com/yuzuka4573/ModelPoseFixer/blob/master/LICENSE) | [소품과 자세의 관계](https://github.com/yuzuka4573/ModelPoseFixer/blob/master/README.md#L1-L10) | 머리 양쪽에 핀을 꽂고 고개를 돌리거나 손을 들어도 착용 지점을 유지한다. |
+| Feicai Club, Previz · [MIT](https://github.com/feicaiclub/previz/blob/main/LICENSE) | [인물 번호와 색](https://github.com/feicaiclub/previz/blob/main/README.md#L35-L39) | 위에서 본 배치도와 얼굴 목록의 같은 번호로 배역을 구분한다. |
+| Steven Van, 3D Storyboard Blocker · [MIT](https://github.com/steven-van-opus/3d-storyboard-blocker/blob/main/LICENSE) | [평면 배치와 원근 확인](https://github.com/steven-van-opus/3d-storyboard-blocker/blob/main/README.md#L15-L22) | 자리 바꾸기 후 왼쪽 인물과 카메라 기준 방향이 실제 컷에 일치한다. |
+| Abdurrahman Fakhrul, Camera Angle Guide Pro · [MIT](https://github.com/rahmanef63/framepilot/blob/main/LICENSE) | [촬영 구도 한눈에 보기](https://github.com/rahmanef63/framepilot/blob/main/README.md#L44-L46) | 다른 비율의 컷을 한 장에 모아도 잘리지 않고 개별 PNG와 순서가 같다. |
+| PrevisForge 기여자 · [MIT](https://github.com/Pluviobyte/previsforge/blob/main/LICENSE) | [배치 경고](https://github.com/Pluviobyte/previsforge/blob/main/README.md#L20-L29) | 두 인물의 높이나 방향 때문에 찻상을 놓지 못할 때 원인을 알려 준다. |
+| Nicolas Liautaud, Storynator · [MIT](https://github.com/nliautaud/storynator/blob/master/LICENSE) | [컷 번호와 작업 순서](https://github.com/nliautaud/storynator/blob/master/README.md#L42-L56) | 촬영 목록 중 일부를 표시했다가 지워도 남은 컷의 표시와 순서를 혼동하지 않는다. |
+| Jean-Yves Chasle, ShotBoard · [MIT](https://github.com/madjyc/ShotBoard/blob/main/LICENSE) | [흑백으로 확인하기](https://github.com/madjyc/ShotBoard/blob/main/README.md#L108-L120) | 흑백으로 밝기 차를 판단한 뒤에도 원본 채색 컷을 내보낸다. |
+| Ryo Sato, ShigureShader · [MIT](https://github.com/mizuamedesu/ShigureShader/blob/cefae0ea6bf486de847e5dc34ed7b0d2cc91ed71/LICENSE) | [시점에 따른 눈썹과 머리카락 가림](https://github.com/mizuamedesu/ShigureShader/blob/cefae0ea6bf486de847e5dc34ed7b0d2cc91ed71/README.md#L114-L117) | 정면과 양쪽 사선에서 눈의 가림을 비교한다. 다른 인물이나 소품을 통해 눈이 보이는 연출은 적용하지 않는다. |
+| hakoniwa, Anime2.5DRig · [MIT](https://github.com/852wa/Anime2.5DRig/blob/7ddbd9943ea3152561b3dc8348fd752c850f3e95/LICENSE) | [눈 기준점과 미리보기](https://github.com/852wa/Anime2.5DRig/blob/7ddbd9943ea3152561b3dc8348fd752c850f3e95/README.md#L60-L66) | 헤어와 표정을 오갈 때 같은 눈높이로 얼굴을 확인한다. |
+| yukijames25, kamigata · [MIT](https://github.com/yukijames25/kamigata/blob/5ca15f63a6aa0f96261efa945cdc2f9d9fed1949/LICENSE) | [앞머리 길이의 얼굴 기준](https://github.com/yukijames25/kamigata/blob/5ca15f63a6aa0f96261efa945cdc2f9d9fed1949/README.md#L18-L24) | 사진 편집에서 쓰는 기준을 참고해 앞머리가 눈을 덮는지 작가가 직접 각도를 바꿔 확인한다. |
+| Kevin Ngo, Superframe · [MIT](https://github.com/supermedium/superframe/blob/a46f0a4f1e2bb36ce3157272ce0bcc678bec2422/LICENSE#L1-L13) | [대상과 고정점 바라보기](https://github.com/supermedium/superframe/blob/a46f0a4f1e2bb36ce3157272ce0bcc678bec2422/components/look-at/README.md#L7-L17) | 발 위치와 높이를 유지한 채 두 사람의 몸 방향만 돌린다. |
+| A-Frame 기여자 · [MIT](https://github.com/aframevr/aframe/blob/022bcc5f6eef09ff60d3f2110604c78cae0cd5b1/LICENSE#L1-L13) | [부모와 자식의 회전](https://github.com/aframevr/aframe/blob/022bcc5f6eef09ff60d3f2110604c78cae0cd5b1/docs/components/rotation.md#L28-L51) · [모델 준비 시점](https://github.com/aframevr/aframe/blob/022bcc5f6eef09ff60d3f2110604c78cae0cd5b1/docs/components/gltf-model.md#L94-L103) | 다른 물체에 속한 인물을 발견하면 두 배역 모두 자동 회전하지 않는다. |
+| react-spring과 drei 기여자 · [MIT](https://github.com/pmndrs/drei/blob/cde4f6aedb2a8a2cc22ea6b6b5209ce4dca3d823/LICENSE#L1-L13) | [선택과 변환](https://github.com/pmndrs/drei/blob/cde4f6aedb2a8a2cc22ea6b6b5209ce4dca3d823/docs/gizmos/transform-controls.mdx#L24-L31) | 자리를 고정한 대화 상대를 옮기지 않고 가구를 추가·선택하고 되돌릴 수 있다. |
+
 ## 재현
 
 저장소 루트에 의존성과 Chromium을 준비한다. 로컬 테스트용 원고와 파일만 사용한다. 테스트 중 생성한 다운로드·화면 기록은 원고 외부의 Playwright 결과 디렉터리에 남는다. 첫 터미널에서 로컬 개발 서버를 실행하고, 두 번째 터미널에서 아래 검사를 실행한다.
@@ -117,6 +198,7 @@ pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port 5199 --s
 ```sh
 pnpm exec playwright test --project=chromium --workers=1 \
   e2e/studio-webtoon-scene.spec.ts e2e/studio-character-stage.spec.ts \
+  e2e/studio-character-accessory.spec.ts e2e/studio-character-detail-view.spec.ts \
   e2e/studio-stage-ensemble.spec.ts e2e/studio-character-pose-library.spec.ts \
   e2e/studio-linked-cast.spec.ts e2e/studio-character-shelf.spec.ts \
   e2e/studio-perspective-hand-reference.spec.ts e2e/studio-bg3d-manuscript-persistence.spec.ts
@@ -137,7 +219,8 @@ pnpm exec tsx scripts/generate-studio-scene-illustrations.mts http://127.0.0.1:5
 ```
 
 - [포즈 저장과 재사용](../../e2e/studio-character-pose-library.spec.ts)에서 인사와 손 모양을 저장하고 다른 자세의 상체와 왼손에 따로 적용해 실행 취소와 다시 실행을 확인한다.
-- [세 사람의 장면](../../e2e/studio-stage-ensemble.spec.ts)에서 작업실의 주연과 상대역 두 명을 배경에 넣고, 두 명을 골라 세로 대화 컷을 저장한다.
+- [머리와 장식 조합](../../e2e/studio-character-accessory.spec.ts)에서 머리핀의 좌우 교체, 채색, 크기와 실행 취소를 점검한다. [세부 보기](../../e2e/studio-character-detail-view.spec.ts)에서 서로 다른 손가락 값을 확인한다.
+- [세 사람의 장면](../../e2e/studio-stage-ensemble.spec.ts)에서 작업실의 주연과 상대역 두 명을 배경에 넣고, 두 명을 골라 세로 대화 컷을 저장한다. 표시한 두 장의 ZIP을 내려받아 PNG의 순서와 비율, 색상, 서로 다른 시점을 확인한다.
 - [휴대전화에서 후보 고르기](../../e2e/studio-character-shelf.spec.ts)에서 작은 화면의 첫 줄, 즐겨찾기와 필터, 손 선택과 실험 의상 표시를 확인한다.
 - [웹툰 장면](../../e2e/studio-webtoon-scene.spec.ts)에서 실제로 요청한 모델 파일의 해시와 원고에 든 첨부 목록을 비교한다. PC에서는 기본 배역, 휴대전화에서는 하준과 은하로 바꾼 배역이 들어가는지 확인한다. 편집 화면의 세 구도가 다른지 확인하고 한 단계씩 되돌린 뒤 원고 카메라와 배치를 확인한다. 여명으로 하늘을 바꾸고 저녁에 저장한 카메라를 다시 불러와 여명과 풍경이 유지되는지 확인한다. 원고를 다시 열어 배경 일부를 교체한 뒤에도 저장한 구도는 같아야 한다.
 - [작업실 인물과 장소](../../e2e/studio-linked-cast.spec.ts)에서 원고 인물과 장소를 합쳐 이동과 회전을 확인하고 세 구도를 차례로 적용한 후 되돌린다. 다시 연 파일의 포즈, 얼굴형, 위치, 배경 및 카메라를 대조한다.
