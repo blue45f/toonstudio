@@ -74,11 +74,9 @@ function convertPbrMaterialToMToon(
 
   const mtoon = patchStudioVrmMToonVertexColorShader(new MToonMaterial({
     color: litColor,
-    map: std.map ?? undefined,
-    // 칠해진 베이스 컬러 텍스처는 음영 곱 텍스처로도 넣어야 그림자 쪽이 단색 음영색으로 뭉개지지 않는다
-    // (garment-region 재질과 같은 툰 호환 규칙).
-    shadeMultiplyTexture: std.map ?? undefined,
-    normalMap: std.normalMap ?? undefined,
+    // 명암 양쪽에 같은 무늬를 쓰고, 없는 텍스처는 MToon의 기본 설정을 유지한다.
+    ...(std.map ? { map: std.map, shadeMultiplyTexture: std.map } : {}),
+    ...(std.normalMap ? { normalMap: std.normalMap } : {}),
     normalScale: std.normalScale ? std.normalScale.clone() : new THREE.Vector2(1, 1),
     alphaTest: std.alphaTest ?? 0,
     transparent: isTransparent,
@@ -89,13 +87,13 @@ function convertPbrMaterialToMToon(
     ignoreVertexColor: std.vertexColors !== true,
     wireframe: std.wireframe === true,
     emissive: std.emissive?.isColor ? std.emissive.clone() : new THREE.Color(0x000000),
-    emissiveMap: std.emissiveMap ?? undefined,
+    ...(std.emissiveMap ? { emissiveMap: std.emissiveMap } : {}),
     emissiveIntensity: typeof std.emissiveIntensity === "number" ? std.emissiveIntensity : 1,
     shadeColorFactor: shadeColor,
     shadingToonyFactor: metalness >= 0.4 ? clamp(profile.shadingToonyFactor * 0.85, 0.62, 0.92) : profile.shadingToonyFactor,
     shadingShiftFactor: profile.shadingShiftFactor,
     giEqualizationFactor: profile.giEqualizationFactor,
-    matcapTexture: matcapTexture ?? undefined,
+    ...(matcapTexture ? { matcapTexture } : {}),
     matcapFactor,
     parametricRimColorFactor: litColor.clone().lerp(new THREE.Color(profile.rimColorHex), 0.68),
     rimLightingMixFactor: clamp(profile.rimLightingMixFactor + metalness * 0.16, 0.22, 0.78),
