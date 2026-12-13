@@ -52,7 +52,17 @@ export function HeaderPrimaryNavigationEntry({
     if (!open || !focusFirstOnOpenRef.current) return;
     focusFirstOnOpenRef.current = false;
     const trigger = triggerRef.current;
-    if (trigger?.ownerDocument.activeElement === trigger) firstLinkRef.current?.focus({ preventScroll: true });
+    const first = firstLinkRef.current;
+    if (!trigger || !first || trigger.ownerDocument.activeElement !== trigger) return;
+    first.focus({ preventScroll: true });
+    // 브라우저가 inert 해제를 한 프레임 늦게 반영하면 처음 키를 누른 링크에서만 다시 시도한다.
+    if (trigger.ownerDocument.activeElement !== trigger) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (trigger.isConnected && trigger.ownerDocument.activeElement === trigger && !first.closest("[inert]")) {
+        first.focus({ preventScroll: true });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [open]);
 
   function closeFromKeyboard(event: KeyboardEvent<HTMLAnchorElement>) {
