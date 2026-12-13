@@ -138,7 +138,8 @@ async function main() {
   const expected = values.hair ? Object.keys(CHARACTER_HAIR_SHEETS)
     : values.hands ? ["hand-left", "hand-right"] : ["pose", "expression"];
   assert.deepEqual(gallery.map(sheet => sheet.kind), expected);
-  const files = gallery.map(({ kind, webp, cells, width, height, columns, rows }) => {
+  const files = gallery.map(sheet => {
+    const { kind, webp, cells, width, height, columns, rows } = sheet;
     const slot = kind === "hand-left" || kind === "hand-right" ? "hand-pose"
       : kind === "expression" || kind === "pose" ? kind : "hair";
     const name = `${stem}-${kind}.webp`;
@@ -156,6 +157,7 @@ async function main() {
     assert.equal(bytes.readUInt32LE(4) + 8, bytes.length, "WebP 데이터가 잘렸습니다.");
     const report = {
       name, width, height, columns, rows, byteLength: bytes.length, sha256: sha256(bytes),
+      ...("originalHairColors" in sheet ? { originalHairColors: sheet.originalHairColors } : {}),
       cells: cells.map(({ id: entryId, margins, missing }) => ({
         id: entryId, margins, status: missing.length ? "partial" : "supported", missing,
       })),

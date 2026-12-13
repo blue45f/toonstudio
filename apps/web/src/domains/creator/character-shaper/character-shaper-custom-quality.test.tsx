@@ -517,7 +517,7 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     hairTex.dispose();
   });
 
-  it("작은 브리지와 다중 재질 외곽선은 측정된 주 모발색을 바꾸지 않고 기존 색 평균을 유지한다", () => {
+  it("작은 장식이 섞여도 처음 고른 헤어에 주 모발색과 그 끝 색을 함께 적용한다", () => {
     const scene = new THREE.Group();
     const blue = new THREE.MeshBasicMaterial({ name: "Hair_01", color: "#16243e" });
     const accent = new THREE.MeshBasicMaterial({ name: "Hair_02", color: "#cc5028" });
@@ -527,12 +527,17 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     mesh.geometry.addGroup(0, 6, 0);
     mesh.geometry.addGroup(6, 30, 1);
     scene.add(mesh);
-    expect(sampleOriginalVrmHairColors({ scene })).toMatchObject({ dominantMaterial: { baseColor: "#16243e", rimColor: "#000000" }, baseColor: "#713a33" });
+    const colors = sampleOriginalVrmHairColors({ scene });
+    const expected = { baseColor: "#16243e", tipColor: deriveHarmoniousHairTipColor("#16243e") };
+    expect(colors).toMatchObject({ dominantMaterial: { baseColor: "#16243e", rimColor: "#000000" }, ...expected });
+    expect(resolveHairCommitPatch({ style: "short" }, { style: "none" }, colors)).toMatchObject(expected);
     Object.assign(blue, { parametricRimColorFactor: new THREE.Color("#423458") });
     expect(sampleOriginalVrmHairColors({ scene })?.dominantMaterial?.rimColor).toBe("#423458");
     mesh.geometry.clearGroups();
     mesh.geometry.addGroup(120, 30, 0);
-    expect(sampleOriginalVrmHairColors({ scene })?.dominantMaterial).toBeUndefined();
+    const unmeasured = sampleOriginalVrmHairColors({ scene });
+    expect(unmeasured?.dominantMaterial).toBeUndefined();
+    expect(unmeasured?.baseColor).toBe("#713a33");
     mesh.geometry.dispose();
     blue.dispose();
     accent.dispose();

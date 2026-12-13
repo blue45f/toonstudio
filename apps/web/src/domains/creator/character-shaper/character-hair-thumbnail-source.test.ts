@@ -84,6 +84,24 @@ describe("예시 사진과 지금 헤어의 구분", () => {
     expect(matchesCharacterHairExample(spec, { ...bob, tipColor: "#556677" }, false)).toBe(false);
   });
 
+  it("첫 적용 때 물려받는 원래 두 색은 예시와 일치하고 한쪽만 염색하거나 다른 모델로 바꾸면 분리한다", () => {
+    const spec = hairCard("short");
+    const original = createAvatarForgeState().hair;
+    const chestnut = { baseColor: "#654535", tipColor: "#a57655" };
+    const ink = { baseColor: "#1f2542", tipColor: "#485789" };
+    const inherited = resolveCharacterHairCardParams(spec, original, false, chestnut);
+    expect(inherited).toMatchObject({ ...chestnut, replaceOriginal: true });
+    expect(matchesCharacterHairExample(spec, original, false, chestnut)).toBe(true);
+    expect(matchesCharacterHairExample(spec, inherited, true, chestnut)).toBe(true);
+    expect(matchesCharacterHairExample(spec, inherited, true, ink)).toBe(false);
+    for (const patch of [{ baseColor: ink.baseColor }, { tipColor: ink.tipColor }, { sideTint: ink.baseColor }, { replaceOriginal: false }]) {
+      expect(matchesCharacterHairExample(spec, { ...inherited, ...patch }, true, chestnut)).toBe(false);
+    }
+    expect(matchesCharacterHairExample(spec, inherited, true, chestnut)).toBe(true);
+    expect(matchesCharacterHairExample(hairCard("bob"), inherited, false, chestnut)).toBe(true);
+    expect(matchesCharacterHairExample(hairCard("none"), inherited, false, ink)).toBe(true);
+  });
+
   it("캐릭터와 헤어가 같아도 정면과 측면, 뒷모습을 따로 저장한다", () => {
     const params = resolveCharacterHairCardParams(hairCard("twintail"), null, false);
     expect(new Set([

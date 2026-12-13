@@ -7,6 +7,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { CHARACTER_HAIR_SHEETS } from "../../src/domains/creator/character-shaper/character-hair-sheets";
 import { listCharacterSlotEntries } from "../../src/domains/creator/character-shaper/character-shaper-catalog";
+import { resolveHairCommitPatch, sampleOriginalVrmHairColors } from "../../src/domains/creator/character-shaper/character-shaper-custom-quality";
 import { NATURAL_IDLE_POSES } from "../../src/domains/creator/studio-pose-presets";
 import {
   createAvatarForgeState, sanitizeAvatarForgeState, type AvatarForgeState,
@@ -47,7 +48,9 @@ function context(width: number, height: number, read = false) {
   return ctx;
 }
 
-function recipes() {
+type SourceColors = ReturnType<typeof sampleOriginalVrmHairColors>;
+
+function recipes(colors: SourceColors) {
   const entries = listCharacterSlotEntries("hair");
   const byId = new Map(entries.map(entry => [entry.id, entry]));
   const order = CHARACTER_HAIR_SHEETS["hair-front"].ids;
@@ -59,17 +62,19 @@ function recipes() {
   return order.map(id => {
     const entry = byId.get(id);
     if (!entry) throw new Error("카탈로그에 없는 헤어예요. " + id);
-    return { id, state: hairState(entry) };
+    return { id, state: hairState(entry, colors) };
   });
 }
 
-function hairState({ apply, id }: CharacterSlotEntry): AvatarForgeState {
+function hairState({ apply, id }: CharacterSlotEntry, colors: SourceColors): AvatarForgeState {
   const base = createAvatarForgeState();
   if (apply.kind === "hair-original") return base;
   if (apply.kind !== "forge-hair") throw new Error("헤어 조형을 적용할 수 없어요. " + id);
   return sanitizeAvatarForgeState({
     ...base,
-    hair: mergeAvatarForgeHair(base.hair, { ...apply.hair, style: apply.hair.style ?? "none", replaceOriginal: true }),
+    hair: mergeAvatarForgeHair(base.hair, resolveHairCommitPatch(
+      { ...apply.hair, style: apply.hair.style ?? "none", replaceOriginal: true }, base.hair, colors,
+    )),
   });
 }
 
@@ -245,9 +250,6 @@ function encode({ sheet, columns, rows, cells, kind }: View) {
 
 export async function renderCharacterHairGallery(url: string) {
   if (!/^\/vrm\/[\w/-]+\.vrm$/u.test(url)) throw new Error("승인한 번들 VRM의 로컬 경로만 사용할 수 있어요.");
-  const styles = recipes();
-  const bare = styles.find(item => item.id === "hair:none");
-  if (!bare) throw new Error("원본 머리카락의 범위를 확인할 수 없어요.");
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setClearColor(0, 0);
   const scene = new THREE.Scene();
@@ -273,6 +275,11 @@ export async function renderCharacterHairGallery(url: string) {
     scene.add(gltf.scene);
     const vrm: VRM | undefined = gltf.userData.vrm;
     if (!vrm) throw new Error("VRM 캐릭터를 읽지 못했어요.");
+    // 첫 스타일을 적용할 때와 똑같이 아직 교체하지 않은 원본 모발에서만 색을 읽는다.
+    const colors = sampleOriginalVrmHairColors(vrm);
+    const styles = recipes(colors);
+    const bare = styles.find(item => item.id === "hair:none");
+    if (!bare) throw new Error("원본 머리카락의 범위를 확인할 수 없어요.");
     const actor = pose(vrm);
     const fit = fitter(root, vrm, actor.head);
     const views = ANGLES.map(([kind, degrees]) => direction(kind, degrees, actor));
@@ -290,7 +297,7 @@ export async function renderCharacterHairGallery(url: string) {
       frame(views, hair, actor.radius, crown);
       for (const view of views) captureCard(renderer, scene, card, view, id);
     }
-    return views.map(encode);
+    return views.map(view => ({ ...encode(view), originalHairColors: colors }));
   } finally {
     flushSync(() => root.unmount());
     VRMUtils.deepDispose(scene);

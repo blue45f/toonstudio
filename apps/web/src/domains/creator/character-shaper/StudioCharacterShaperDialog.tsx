@@ -46,7 +46,7 @@ import { CharacterBackplateControls } from "./CharacterBackplateControls";
 import { CharacterBackplateLayer } from "./CharacterBackplateLayer";
 import { backplateCameraHost, backplateHostView, useCharacterBackplate } from "./useCharacterBackplate";
 import { characterHairView } from "./character-hair-sheets";
-import { CharacterHairPreviewView } from "./character-hair-thumbnail-source";
+import { CharacterHairPreviewColors, CharacterHairPreviewView } from "./character-hair-thumbnail-source";
 import { CharacterDetailViewButton } from "./CharacterDetailView";
 import { useCharacterDetailView } from "./useCharacterDetailView";
 import { CharacterShaperCameraControls } from "./CharacterShaperCameraControls";
@@ -791,7 +791,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
           <StudioVrmWebglRecoveryBanner h={h} />
           <ModalStatusSlot className="flex min-w-0 justify-end px-2 pb-1.5 empty:hidden [&_button]:size-11" />
         </div>
-        <CharacterHairPreviewView.Provider value={characterHairView(detail.presetId ?? h.activeCameraId)}>{middle}</CharacterHairPreviewView.Provider>
+        <CharacterHairPreviewColors.Provider value={binding.profile.originalHairColors ?? null}>
+          <CharacterHairPreviewView.Provider value={characterHairView(detail.presetId ?? h.activeCameraId)}>{middle}</CharacterHairPreviewView.Provider>
+        </CharacterHairPreviewColors.Provider>
         {dock}
       </div>
     </div>,

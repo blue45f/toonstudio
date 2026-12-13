@@ -119,6 +119,8 @@ describe("셰이퍼 얼굴·헤어 표면의 수명", () => {
     expect(disposeGeometry).not.toHaveBeenCalled();
 
     view.rerender(draw({ ...initial, hair: { ...initial.hair, replaceOriginal: !initial.hair.replaceOriginal } }));
+    expect(readStudioVrmHairPreviewSource().hair?.replaceOriginal).toBe(!initial.hair.replaceOriginal);
+    expect(readStudioVrmHairPreviewSource().revision).toBeGreaterThan(previewRevision);
     expect(addAvatarForgeHairParts).toHaveBeenCalledTimes(1);
     const next = { ...initial, hair: { ...initial.hair, style: "short" as const } };
     view.rerender(draw(next));

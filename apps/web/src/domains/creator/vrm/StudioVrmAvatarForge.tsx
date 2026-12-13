@@ -386,7 +386,9 @@ export function StudioVrmAvatarForge({
   }, [safeState.hair]);
   const stableHair = useStudioVrmStableSnapshot(safeState.hair, hairGeometryIdentity);
   const thumbnailIdentity = useMemo(() => thumbnailHair && buildStudioVrmHairGeometryIdentity(thumbnailHair), [thumbnailHair]);
-  const cardHair = useStudioVrmStableSnapshot(thumbnailHair ?? stableHair, thumbnailIdentity ?? hairGeometryIdentity);
+  // 메시는 그대로여도 원본 모발 가시성이 달라지면 예시 카드의 조건을 다시 평가한다.
+  const previewHair = thumbnailHair ?? safeState.hair;
+  const cardHair = useStudioVrmStableSnapshot(previewHair, (thumbnailIdentity ?? hairGeometryIdentity) + "/" + previewHair.replaceOriginal);
   const decoration = { face: safeState.face, faceAccents: safeState.faceAccents };
   const faceDecoration = useStudioVrmStableSnapshot(decoration, JSON.stringify(decoration));
   const stableFace = useStudioVrmStableSnapshot(

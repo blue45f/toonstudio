@@ -18,13 +18,15 @@ import { useStudioVrmHairPreviewSource } from "../vrm/studio-vrm-hair-preview-so
 import { buildStudioVrmHairGeometryIdentity } from "../vrm/studio-vrm-hair-transition";
 
 import { CHARACTER_SLOT_CATALOG } from "./character-shaper-catalog";
+import { resolveHairCommitPatch } from "./character-shaper-custom-quality";
 
 import { useCharacterElementVisible } from "./useCharacterElementVisible";
 
 import type { CharacterHairView } from "./character-hair-sheets";
-import type { CharacterSlotPreviewSpec } from "./character-shaper-contract";
+import type { CharacterOriginalHairColors, CharacterSlotPreviewSpec } from "./character-shaper-contract";
 import type { StudioVrmHeadFit } from "../vrm/studio-vrm-head-fit";
 
+export const CharacterHairPreviewColors = createContext<CharacterOriginalHairColors | null>(null);
 export const CharacterHairPreviewView = createContext<CharacterHairView>("hair-front");
 export type CharacterHairPreviewSpec = Extract<CharacterSlotPreviewSpec, { kind: "hair" }>;
 
@@ -52,6 +54,7 @@ export function resolveCharacterHairCardParams(
   spec: CharacterHairPreviewSpec,
   live: AvatarForgeHairParams | null,
   selected: boolean,
+  originalColors: CharacterOriginalHairColors | null = null,
 ): AvatarForgeHairParams {
   if (selected && live && live.style === spec.style) return live;
   const entry = CHARACTER_SLOT_CATALOG.entries.find(
@@ -63,33 +66,38 @@ export function resolveCharacterHairCardParams(
   const base = live ?? createAvatarForgeState().hair;
   return sanitizeAvatarForgeState({
     version: AVATAR_FORGE_VERSION,
-    hair: mergeAvatarForgeHair(base, { ...card, style: spec.style }),
+    hair: mergeAvatarForgeHair(base, resolveHairCommitPatch({ ...card, style: spec.style }, base, originalColors)),
   }).hair;
 }
 
-const photographed = new WeakMap<CharacterHairPreviewSpec, string>();
+const photographed = new WeakMap<CharacterHairPreviewSpec, { palette: string; identity: string }>();
 
 // 색·가닥·길이가 촬영한 모양과 같을 때만 예시를 쓴다. 원본 가시성은 형상 키에서 제외돼 별도로 확인한다.
 export function matchesCharacterHairExample(
   spec: CharacterHairPreviewSpec, live: AvatarForgeHairParams | null, selected: boolean,
+  originalColors: CharacterOriginalHairColors | null = null,
 ): boolean {
   if (!live) return true;
-  const card = resolveCharacterHairCardParams(spec, live, selected);
+  const card = resolveCharacterHairCardParams(spec, live, selected, originalColors);
   if (!card.replaceOriginal) return false;
   if (card.style === "none") return true;
-  let key = photographed.get(spec);
-  if (!key) {
-    key = buildStudioVrmHairGeometryIdentity(resolveCharacterHairCardParams(spec, null, false));
-    photographed.set(spec, key);
+  // 번들 모델마다 촬영한 색이 다르다. 직전 모델의 키를 재사용하지 않고 카드당 한 건만 기억한다.
+  const palette = originalColors ? originalColors.baseColor + "/" + originalColors.tipColor : "";
+  let sample = photographed.get(spec);
+  if (sample?.palette !== palette) {
+    const hair = resolveCharacterHairCardParams(spec, null, false, originalColors);
+    sample = { palette, identity: buildStudioVrmHairGeometryIdentity(hair) };
+    photographed.set(spec, sample);
   }
-  return key === buildStudioVrmHairGeometryIdentity(card);
+  return sample.identity === buildStudioVrmHairGeometryIdentity(card);
 }
 
 export function useCharacterHairExample(spec: CharacterSlotPreviewSpec, selected: boolean, enabled: boolean) {
   const view = useContext(CharacterHairPreviewView);
+  const colors = useContext(CharacterHairPreviewColors);
   const { hair } = useStudioVrmHairPreviewSource(enabled && spec.kind === "hair");
   const matches = useMemo(() => enabled && (spec.kind === "hair-original"
-    || (spec.kind === "hair" && matchesCharacterHairExample(spec, hair, selected))), [enabled, spec, hair, selected]);
+    || (spec.kind === "hair" && matchesCharacterHairExample(spec, hair, selected, colors))), [enabled, spec, hair, selected, colors]);
   return matches ? view : null;
 }
 
@@ -102,10 +110,11 @@ export function useCharacterHairThumbnail(
   spec: CharacterHairPreviewSpec | null, selected: boolean, targetRef: RefObject<Element | null>,
 ): string | null {
   const view = useContext(CharacterHairPreviewView);
+  const colors = useContext(CharacterHairPreviewColors);
   const source = useStudioVrmHairPreviewSource(Boolean(spec));
   const hair = useMemo(
-    () => (spec ? resolveCharacterHairCardParams(spec, source.hair, selected) : null),
-    [spec, source.hair, selected],
+    () => (spec ? resolveCharacterHairCardParams(spec, source.hair, selected, colors) : null),
+    [spec, source.hair, selected, colors],
   );
   const key = hair ? characterHairThumbnailKey(hair, source.head, view) : null;
   const [rendered, setRendered] = useState<{

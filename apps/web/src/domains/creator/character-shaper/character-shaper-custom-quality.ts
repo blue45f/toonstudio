@@ -365,7 +365,10 @@ export function sampleOriginalVrmHairColors(
   }
   if (samples === 0) return null;
   mean.divideScalar(samples);
-  const baseColor = `#${new THREE.Color().setRGB(mean.x, mean.y, mean.z, THREE.SRGBColorSpace).getHexString()}`;
+  // 리본과 브리지도 Hair 재질로 묶인 원본은 단순 평균을 내면 염색한 것처럼 바뀐다.
+  // 면 수를 읽을 수 없는 원본에만 재질 평균을 사용한다.
+  const baseColor = dominantMaterial?.baseColor
+    ?? `#${new THREE.Color().setRGB(mean.x, mean.y, mean.z, THREE.SRGBColorSpace).getHexString()}`;
   return Object.freeze({ baseColor, tipColor: deriveHarmoniousHairTipColor(baseColor), dominantMaterial });
 }
 
