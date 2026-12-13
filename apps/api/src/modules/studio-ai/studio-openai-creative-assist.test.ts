@@ -101,11 +101,11 @@ describe("StudioOpenAiCreativeAssistService & Controller", () => {
     vi.restoreAllMocks();
   });
 
-  it("같은 비공개 창작 입력도 사용자 사이에 응답 캐시로 재사용하지 않는다", async () => {
+  it("같은 공개 창작 입력도 사용자 사이에 응답 캐시로 재사용하지 않는다", async () => {
     const service = new StudioOpenAiCreativeAssistService();
     const fetchImpl = vi.fn<typeof fetch>(async () => createDialogueResponse());
     const env = { STUDIO_AI_FREE_GROQ_API_KEY: "fixture-groq", STUDIO_AI_FREE_GROQ_CONFIRMED: "true" };
-    const input = { mode: "dialogue-polish" as const, inputText: "아직 공개하지 않은 결말에서 다시 만난다." };
+    const input = { mode: "dialogue-polish" as const, inputText: "공개된 마지막 장면에서 다시 만난다.", dataClass: "public" as const };
     const first = await service.assistWithZeroBillCascade("user:first", input, { env, fetchImpl });
     const second = await service.assistWithZeroBillCascade("user:second", input, { env, fetchImpl });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
@@ -796,7 +796,7 @@ describe("StudioOpenAiCreativeAssistService & Controller", () => {
     const service = new StudioOpenAiCreativeAssistService(injectedRouter);
     service.freeQuotaStatus({}, 1_700_000_000_000);
     expect(quotaSpy).toHaveBeenCalledTimes(1);
-    expect(quotaSpy).toHaveBeenCalledWith({}, 1_700_000_000_000);
+    expect(quotaSpy).toHaveBeenCalledWith({}, 1_700_000_000_000, { allowTrainingProviders: false });
   });
 
   it("permits explicitly configured flagship OpenAI models while keeping OPENAI_FREE_DATA_SHARE_MODELS strictly unchanged", () => {
@@ -1237,7 +1237,7 @@ describe("StudioOpenAiCreativeAssistService & Controller", () => {
     }
   });
 
-  it("창작 도우미는 Claude 키가 있으면 claude-sonnet-5-5를 1순위로 호출하고 오류·예산 소진 시 무료 풀/로컬 코치로 500 없이 폴백한다", async () => {
+  it("일반 창작 도우미는 Claude 키를 우선 사용하고 오류·예산 소진 시 원고 보호 정책에 따라 폴백한다", async () => {
     const service = new StudioOpenAiCreativeAssistService();
     const claudeDialogueResponse = () =>
       new Response(
@@ -1271,7 +1271,7 @@ describe("StudioOpenAiCreativeAssistService & Controller", () => {
       return claudeDialogueResponse();
     });
 
-    const primaryRes = await service.assistWithZeroBillCascade(
+    const primaryRes = await service.assist(
       "user:claude-first",
       {
         mode: "dialogue-polish",
@@ -1286,7 +1286,6 @@ describe("StudioOpenAiCreativeAssistService & Controller", () => {
     expect(JSON.stringify(capturedBody)).not.toContain("010-1111-2222");
     expect(primaryRes.provider).toBe("anthropic");
     expect(primaryRes.model).toBe("claude-sonnet-5-5");
-    expect(primaryRes.providerTier).toBe("cloud-free");
     expect(primaryRes.privacy.piiRedactedCount).toBe(1);
 
     // /studio-ai/openai-assist 엔드포인트도 CLAUDE_API_KEY만 있어도 Claude 1순위로 동작하고, Claude 500/429 시 무료 폴백한다
