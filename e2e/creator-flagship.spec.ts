@@ -17,7 +17,7 @@ import type { Page } from "@playwright/test";
 const THEME_STORAGE_KEY = "toonstudio-theme";
 const CREATOR_INTENT_DESTINATIONS = [
   "/story-lab",
-  "/studio/new",
+  "/create",
   "/studio/bg3d",
   "/studio/assets",
   "/production",
@@ -160,11 +160,11 @@ for (const width of [320, 390, 820, 1440]) {
 
     await page.goto("/about/studio", { waitUntil: "domcontentloaded" });
     const home = page.locator('[data-creator-experience="all-in-one-studio-v3"]');
-    const primaryAction = home.locator('.cf-hero a[href="/studio/new"]');
+    const primaryAction = home.locator('.cf-hero a[href="/create"]');
 
     await expect(home).toBeVisible();
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator("h1")).toContainText("한 프로젝트에서 기획부터 연재까지.");
+    await expect(page.locator("h1")).toContainText("첫 컷부터 연재까지.");
     await expect(home.locator('.cf-hero a[href="/studio"]')).toBeVisible();
     await expect(primaryAction).toBeVisible();
     // 소개는 탭 없이 한 번에 읽히는 서사다. 둘러보기 예시 편집기는 서사 아래에 바로 놓인다.
@@ -246,7 +246,7 @@ test("the front door exposes planning, 2D, 3D, assets, collaboration and publish
   await page.goto("/about/studio");
   const home = page.locator('[data-creator-experience="all-in-one-studio-v3"]');
 
-  await expect(home.locator('.cf-hero a[href="/studio/new"]')).toBeVisible();
+  await expect(home.locator('.cf-hero a[href="/create"]')).toBeVisible();
   await expect(home.locator('.cf-hero a[href="/studio"]')).toBeVisible();
   await expect(page.getByRole("tablist")).toHaveCount(0);
   await expect(home.locator("#creator-start .cf-intent-visual-nav a")).toHaveCount(CREATOR_INTENT_DESTINATIONS.length);

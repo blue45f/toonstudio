@@ -13,18 +13,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import { useTabManuscript } from "@/domains/creator/public/manuscript-return";
 import Link from "@/shared/navigation/router-link";
-import { WorkflowTrustBadge } from "@/shared/components/WorkflowTrustBadge";
-import {
-  creatorRecentDestinationDescription,
-  creatorDestinationLabel,
-  formatCreatorRelativeTime,
-  getCreatorContinuityServerSnapshot,
-  getCreatorContinuitySnapshot,
-  subscribeCreatorContinuity,
-} from "@/shared/lib/creator-continuity";
+import { useApp } from "@/shared/lib/store";
 import { useI18n } from "@/shared/lib/i18n";
 import {
   PRODUCT_START_DESTINATIONS,
@@ -56,30 +49,28 @@ const INTENT_VISUALS: Record<ProductStartDestinationId, IntentVisual> = {
 
 const COPY = {
   ko: {
-    eyebrow: "지금 하고 싶은 일",
-    title: "설명보다, 원하는 작업부터 고르세요.",
-    hint: "카드를 고르면 필요한 작업공간으로 바로 이동해요.",
+    eyebrow: "작업실 바로가기",
+    title: "오늘은 어디부터 시작할까요?",
+    hint: "회차별 마감은 연재 관리에서, 원고 파일은 검수·내보내기에서 확인하세요.",
     search: "프로젝트·컷·도구·소재를 바로 찾기",
-    recent: "최근 작업 이어하기",
-    fallback: "내 프로젝트에서 이어가기",
-    fallbackBody: "최근 작품, 공유 작업과 복구할 초안을 한곳에서 확인하세요.",
-    all: "모든 프로젝트 보기",
-    watch: "9분 18초로 ToonStudio 전체 이해하기",
-    watchBody: "실제 제품 화면을 따라 기획·드로잉·3D·협업·검토·게시 준비까지 10개 챕터로 자세히 살펴보세요.",
-    filmLabel: "FULL PRODUCT TOUR · 09:18",
+    recent: "이 탭에서 열었던 원고",
+    resume: "원고 이어 그리기",
+    resumeBody: "마지막에 열어 본 원고로 돌아가요.",
+    fallback: "내 홈 열기",
+    fallbackBody: "작품을 고르고 회차, 검수와 내보내기로 이동해요.",
+    all: "내 작업 보기",
   },
   en: {
-    eyebrow: "Choose what you want to do",
-    title: "Start with the task, not the feature list.",
-    hint: "Pick a visual card and go straight to the workspace you need.",
-    search: "Find projects, panels, tools and assets instantly",
-    recent: "Continue recent work",
-    fallback: "Continue from My projects",
-    fallbackBody: "Find recent work, shared projects and recoverable drafts in one place.",
-    all: "See all projects",
-    watch: "Understand all of ToonStudio in 4m52s",
-    watchBody: "Follow real product screens across ten chapters covering planning, drawing, 3D, collaboration, review and publishing preparation.",
-    filmLabel: "FULL PRODUCT TOUR · 09:18",
+    eyebrow: "Studio shortcuts",
+    title: "What would you like to work on?",
+    hint: "Find deadlines in Manage series and prepare files in Review & export.",
+    search: "Find projects, panels, tools and assets",
+    recent: "Last page in this tab",
+    resume: "Continue drawing",
+    resumeBody: "Go back to the page you last opened.",
+    fallback: "Open my home",
+    fallbackBody: "Choose a work to see episodes, review pages and export files.",
+    all: "My work",
   },
 } as const;
 
@@ -90,18 +81,13 @@ export function ProductIntentStart({ headingId = "product-intent-title" }: { hea
   const copy = bi((COPY).ko, (COPY).en);
   const openSearch = useUi((state) => state.openCommandPalette);
   const prefersReducedMotion = useReducedMotion();
-  const continuity = useSyncExternalStore(
-    subscribeCreatorContinuity,
-    getCreatorContinuitySnapshot,
-    getCreatorContinuityServerSnapshot,
-  );
-  const [now, setNow] = useState(0);
-
-  useEffect(() => {
-    setNow(Date.now());
-  }, []);
-
-  const recent = continuity.recent[0] ?? null;
+  const { data, ready, status } = useSession();
+  const userId = useApp((state) => state.userId);
+  const sameOwner = status === "authenticated"
+    ? data.user.id === userId
+    : status === "unauthenticated" && userId === null;
+  // 계정과 탭이 맞는 실제 원고만 이어 그리기로 표시한다.
+  const manuscript = useTabManuscript(userId, ready && sameOwner);
 
   return (
     <section className="cf-intent cf-intent-visual" lang={locale} aria-labelledby={headingId}>
@@ -113,7 +99,6 @@ export function ProductIntentStart({ headingId = "product-intent-title" }: { hea
         <button type="button" className="cf-intent-search" onClick={openSearch}>
           <Search size={18} aria-hidden="true" />
           <span>{copy.search}</span>
-          <kbd aria-hidden="true">⌘ K</kbd>
         </button>
 
         <nav className="cf-intent-visual-nav" aria-label={copy.title}>
@@ -128,7 +113,7 @@ export function ProductIntentStart({ headingId = "product-intent-title" }: { hea
                 transition={{ duration: 0.2, delay: index * 0.015, ease: [0.16, 1, 0.3, 1] }}
                 whileHover={prefersReducedMotion ? undefined : { y: -4 }}
               >
-                <Link href={destination.href} title={bi((destination.description).ko, (destination.description).en)}>
+                <Link href={destination.href} prefetch={false}>
                   <span className="cf-intent-card-media" aria-hidden="true">
                     <WorkflowIllustration kind={visual.kind} decorative sizes="(max-width: 600px) 40vw, 200px" />
                     <span className="cf-intent-card-icon"><Icon size={18} /></span>
@@ -146,18 +131,18 @@ export function ProductIntentStart({ headingId = "product-intent-title" }: { hea
       </div>
       <aside>
         <div className="cf-intent-recent">
-          <p><Clock3 size={16} aria-hidden="true" />{copy.recent}</p>
-          <Link className="cf-recent-card grid gap-1.5" href={recent?.href ?? "/studio"}>
-            <strong>{recent ? creatorDestinationLabel(recent.id, locale) : copy.fallback}</strong>
-            <span>{recent ? creatorRecentDestinationDescription(recent, locale) : copy.fallbackBody}</span>
-            {recent && now > 0 ? <small>{formatCreatorRelativeTime(recent.visitedAt, locale, now)}</small> : null}
-            {recent ? <WorkflowTrustBadge state="resume-ready" locale={locale} className="w-fit" /> : null}
+          <p><Clock3 size={16} aria-hidden="true" />{manuscript ? copy.recent : copy.all}</p>
+          <Link className="cf-recent-card grid gap-1.5" href={manuscript ?? "/home"} prefetch={false}>
+            <strong>{manuscript ? copy.resume : copy.fallback}</strong>
+            <span>{manuscript ? copy.resumeBody : copy.fallbackBody}</span>
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
-          <Link className="cf-link inline-flex min-h-11 items-center gap-1.5" href="/studio">
-            {copy.all}
-            <ArrowRight size={15} aria-hidden="true" />
-          </Link>
+          {manuscript ? (
+            <Link className="cf-link inline-flex min-h-11 items-center gap-1.5" href="/studio">
+              {copy.all}
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          ) : null}
         </div>
       </aside>
     </section>

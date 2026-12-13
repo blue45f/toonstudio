@@ -5,6 +5,7 @@ import { ProductIntentStart } from "@/domains/creator-resources/public/product-i
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
+import { PRODUCT_IDENTITY } from "@/shared/lib/product-identity";
 
 import { AboutJourneyPager, IntroPrimaryLink, IntroSecondaryLink } from "./public/intro-primitives";
 import { StudioAnnotatedTour } from "./StudioAnnotatedTour";
@@ -37,14 +38,11 @@ export function CreatorStudioIntroduction() {
       <div className="cf-hero cf-shell">
         <StudioIntroHeroStage
           titleId="creator-hero-title"
-          title={bi("한 프로젝트에서 기획부터 연재까지.", "From planning to publishing, in one project.")}
-          lede={bi(
-            "대본과 콘티, 2D 작화, 3D 캐릭터·배경, 일정과 검수, 연재 준비를 같은 작품 안에서 해요.",
-            "Scripts, storyboards, 2D art, 3D characters and sets, schedules, review and release prep live in the same work.",
-          )}
+          title={bi(PRODUCT_IDENTITY.ko.headline.join(" "), PRODUCT_IDENTITY.en.headline.join(" "))}
+          lede={bi(PRODUCT_IDENTITY.ko.description, PRODUCT_IDENTITY.en.description)}
           actions={(
             <>
-              <IntroPrimaryLink href="/studio/new">{bi("새 작품 시작하기", "Start a new work")}</IntroPrimaryLink>
+              <IntroPrimaryLink href="/create">{bi("새 작품 시작하기", "Start a new work")}</IntroPrimaryLink>
               <IntroSecondaryLink href="/studio" icon={FolderKanban}>{bi("내 작업 열기", "Open my work")}</IntroSecondaryLink>
             </>
           )}
