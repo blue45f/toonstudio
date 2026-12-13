@@ -196,7 +196,7 @@ export function deriveEpisodeQcChecklist(
       detail: incomplete.length === 0
         ? { ko: "모든 공정 작업이 승인·완료됐어요.", en: "Every process task is approved or done." }
         : {
-            ko: `아직 끝나지 않은 공정: ${incompleteNames.ko}`,
+            ko: `${incompleteNames.ko} 작업이 남았어요.`,
             en: `Processes not finished: ${incompleteNames.en}`,
           },
       target: incomplete.length === 0 ? null : { kind: "surface", surface: "production" },
@@ -208,16 +208,16 @@ export function deriveEpisodeQcChecklist(
       detail: gate.policyId === null
         ? { ko: "이 회차에 검수 정책이 없어요. 통합 교정 승인이 대신해요.", en: "No review policy for this episode — the joint proof approval covers it." }
         : gate.approved
-          ? { ko: "공개 전 필수 검수 레인이 모두 승인됐어요.", en: "All required review lanes approved." }
+          ? { ko: "공개에 필요한 승인을 모두 받았어요.", en: "All required reviews are approved." }
           : {
-              ko: `승인이 남은 필수 검수 레인 ${gate.blockingLaneCount}개가 있어요.`,
-              en: `${gate.blockingLaneCount} required review lane(s) still need approval.`,
+              ko: `필수 승인 ${gate.blockingLaneCount}건이 남았어요.`,
+              en: `${gate.blockingLaneCount} required reviews pending.`,
             },
       target: gate.policyId === null || gate.approved ? null : { kind: "surface", surface: "review" },
     },
     {
       id: "stage-consensus-gate",
-      label: { ko: "단계 합의 게이트", en: "Stage consensus gates" },
+      label: { ko: "단계 합의 확인", en: "Stage approvals" },
       status:
         extras?.stageGate == null
           ? "skipped"
@@ -227,14 +227,14 @@ export function deriveEpisodeQcChecklist(
       detail:
         extras?.stageGate == null
           ? {
-              ko: "이 회차에는 단계 합의 게이트가 지정되지 않았어요.",
-              en: "No stage consensus gates are assigned to this episode.",
+              ko: "이 회차는 단계마다 합의를 받을 필요가 없어요.",
+              en: "No stage approvals are required for this episode.",
             }
           : extras.stageGate.publishBlockedBy.length === 0
-            ? { ko: "걸린 단계 합의가 모두 끝났어요.", en: "Every assigned stage consensus gate is agreed." }
+            ? { ko: "단계별 합의를 모두 마쳤어요.", en: "All stage approvals are complete." }
             : {
-                ko: `아직 합의가 끝나지 않은 게이트: ${joinNames(extras.stageGate.publishBlockedBy.map((stageId) => stageGateDefinition(stageId).label)).ko}`,
-                en: `Gates still awaiting consensus: ${joinNames(extras.stageGate.publishBlockedBy.map((stageId) => stageGateDefinition(stageId).label)).en}`,
+                ko: `${joinNames(extras.stageGate.publishBlockedBy.map((stageId) => stageGateDefinition(stageId).label)).ko} 단계에서 합의를 기다려요.`,
+                en: `Waiting for approval on ${joinNames(extras.stageGate.publishBlockedBy.map((stageId) => stageGateDefinition(stageId).label)).en}.`,
               },
       target:
         extras?.stageGate != null && extras.stageGate.publishBlockedBy.length > 0
@@ -291,18 +291,18 @@ export function deriveEpisodeQcChecklist(
       detail: rightsMissing.length === 0
         ? { ko: "크레딧과 권리·규격 점검을 통과했어요.", en: "Credits and rights/spec checks passed." }
         : {
-            ko: `점검이 남은 항목: ${rightsNames.ko}`,
+            ko: `${rightsNames.ko} 항목을 확인하세요.`,
             en: `Checks still open: ${rightsNames.en}`,
           },
       target: rightsMissing.length === 0 ? null : { kind: "surface", surface: "rights" },
     },
     {
       id: "release-schedule",
-      label: { ko: "게시 마감 설정", en: "Release date set" },
+      label: { ko: "공개일 설정", en: "Release date set" },
       status: row.releaseAt ? "pass" : "blocked",
       detail: row.releaseAt
-        ? { ko: "게시 마감이 정해져 있어요.", en: "A release date is set." }
-        : { ko: "게시 마감이 없어요. 일정에서 정해 주세요.", en: "No release date yet — set one in Schedule." },
+        ? { ko: "독자에게 공개할 날짜를 정했어요.", en: "A release date is set." }
+        : { ko: "일정에서 이 회차를 공개할 날짜를 정하세요.", en: "No release date yet — set one in Schedule." },
       target: row.releaseAt ? null : { kind: "surface", surface: "schedule" },
     },
     {
@@ -310,9 +310,9 @@ export function deriveEpisodeQcChecklist(
       label: { ko: "막힌 질문 해결", en: "No blocking questions" },
       status: episode.openBlockerCount === 0 ? "pass" : "blocked",
       detail: episode.openBlockerCount === 0
-        ? { ko: "답을 기다리는 막힌 질문이 없어요.", en: "No blocking questions are waiting." }
+        ? { ko: "작업을 멈추게 하는 질문이 없어요.", en: "No blocking questions are waiting." }
         : {
-            ko: `막힌 질문 ${episode.openBlockerCount}건이 답을 기다리고 있어요.`,
+            ko: `작업을 이어가려면 질문 ${episode.openBlockerCount}건에 답해야 해요.`,
             en: `${episode.openBlockerCount} blocking question(s) are waiting for an answer.`,
           },
       target: episode.openBlockerCount === 0 ? null : { kind: "episode-room" },

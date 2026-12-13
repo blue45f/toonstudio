@@ -52,6 +52,12 @@ describe("review → publish QC handoff (F-5)", () => {
     expect(restored).toEqual(buildEpisodePublishQcSnapshot("project-1", checklist()));
   });
 
+  it.each(["pass", "blocked", "skipped"] as const)("단계 합의가 %s인 점검표를 내보내기에서 그대로 복원한다", (status) => {
+    const record = checklist({ items: [{ ...checklist().items[0]!, id: "stage-consensus-gate", status }] });
+    const link = buildStudioPublishHrefFromChecklist("project A", record);
+    expect(parseEpisodePublishQcSnapshot(paramsOf(link))).toEqual(buildEpisodePublishQcSnapshot("project A", record));
+  });
+
   it("막힌 항목이 있으면 ready=false이고 사전검사 입력에 라벨과 함께 들어간다", () => {
     const blocked = checklist({
       ready: false,
@@ -72,6 +78,11 @@ describe("review → publish QC handoff (F-5)", () => {
 
   it("맥락이 없거나 손상된 쿼리는 인계 없음(null)으로 수렴한다", () => {
     expect(parseEpisodePublishQcSnapshot(new URLSearchParams(""))).toBeNull();
+    for (const extra of ["projectId=b", "episodeId=f", "qcPassed=story-lock", "qcBlocked=story-lock"]) {
+      const params = new URLSearchParams("projectId=a&episodeId=e&qcPassed=story-lock&" + extra);
+      expect(parseEpisodePublishQcSnapshot(params)).toBeNull();
+    }
+    expect(parseEpisodePublishQcSnapshot(new URLSearchParams("projectId=..&episodeId=e&qcPassed=story-lock"))).toBeNull();
     expect(parseEpisodePublishQcSnapshot(new URLSearchParams("episodeId=episode-13&qcPassed=story-lock"))).toBeNull();
     expect(parseEpisodePublishQcSnapshot(new URLSearchParams("projectId=p&episodeId=e&qcPassed=unknown-id"))).toBeNull();
     // 통과와 막힘에 같은 항목이 동시에 있으면 모순이라 버린다.
