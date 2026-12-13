@@ -23,7 +23,7 @@ test.describe("public-route marketing ownership", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/about");
       await expect(page.locator("#main-content")).toBeVisible();
-      await expect(page.getByRole("heading", { level: 1, name: "웹툰을 기획하고 그리고 내보내는 브라우저 작업실.", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "한 화를 그리고, 다음 화를 준비하는 곳.", exact: true })).toBeVisible();
       await expect(page.getByRole("navigation", { name: "ToonStudio 소개 메뉴", exact: true })).toBeVisible();
       await expect(page.locator(gateSelector)).toHaveCount(0);
       expect(await page.evaluate((key) => localStorage.getItem(key), seenKey)).toBeNull();

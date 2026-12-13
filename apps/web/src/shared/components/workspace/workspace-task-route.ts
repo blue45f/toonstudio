@@ -49,7 +49,7 @@ const ROUTES: Readonly<Record<string, WorkspaceTaskRoute>> = {
   "/studio/share": task("공유 관리", "Sharing", "공유할 대상과 권한·만료 조건을 확인하세요.", "Check recipients, access and expiration."),
   "/studio/jobs": task("처리 중 작업", "Processing jobs", "완료·대기·실패를 확인하고 결과를 검토하세요.", "Check pending, completed and failed jobs."),
   "/studio/ai-settings": task("AI 사용 설정", "AI settings", "제공자와 데이터 전송·사용량 조건을 확인하세요.", "Review providers, data transfer and usage."),
-  "/production": task("제작 관리", "Production", "작품별 기획·회차·담당·검수를 연결해요.", "Connect planning, episodes, assignments and review."),
+  "/production": task("연재 관리", "Manage series", "회차별 마감과 담당자, 수정 요청을 확인하세요.", "Check deadlines, assignments and revisions by episode."),
   "/production/projects": task("제작 프로젝트", "Production projects", "작업할 프로젝트를 선택하세요.", "Choose a production project."),
 };
 const PROJECT_SECTIONS: Readonly<Record<string, WorkspaceTaskRoute>> = {

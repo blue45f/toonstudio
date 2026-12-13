@@ -72,7 +72,7 @@ describe("팔레트 한글 IME 조합·Enter·Esc 및 단일 실행 통합 계�
     );
 
     fireEvent.click(screen.getByRole("button", { name: /빠른 이동/u }));
-    const dialog = screen.getByRole("dialog", { name: "제작 관리 빠른 이동" });
+    const dialog = screen.getByRole("dialog", { name: "연재 관리 빠른 이동" });
     const input = within(dialog).getByRole("textbox");
     fireEvent.change(input, { target: { value: "검수" } });
 
@@ -82,10 +82,10 @@ describe("팔레트 한글 IME 조합·Enter·Esc 및 단일 실행 통합 계�
     fireEvent.compositionEnd(input, { data: "검수" });
     fireEvent.keyDown(input, { key: "Enter", isComposing: false, keyCode: 13 });
 
-    expect(screen.queryByRole("dialog", { name: "제작 관리 빠른 이동" })).not.toBeNull();
+    expect(screen.queryByRole("dialog", { name: "연재 관리 빠른 이동" })).not.toBeNull();
 
     fireEvent.keyDown(input, { key: "Enter", isComposing: false, keyCode: 13 });
-    expect(screen.queryByRole("dialog", { name: "제작 관리 빠른 이동" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "연재 관리 빠른 이동" })).toBeNull();
   });
 
   it("StudioQuickAccessPalette & StudioProjectCenterSearch: 한글 조합 취소 Esc가 편집 모드나 검색어를 지우지 않고 Enter 중복 실행을 막는다", () => {

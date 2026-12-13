@@ -227,13 +227,19 @@ export async function assertHomeIllustratedTour(page, { name, output, tour = tru
     await page.keyboard.press("Escape");
     await expect(tourTrigger).toBeFocused();
     await expect(page.locator("video")).toHaveCount(0);
-    const clip = page.locator('[data-home-product-step="review"] button[aria-haspopup="dialog"]');
-    await clip.focus();
-    await clip.press("Enter");
-    await expect(demo).toBeVisible();
-    await expect(demo.locator(".hb-tour-scenes button").nth(4)).toHaveAttribute("aria-pressed", "true");
-    await page.keyboard.press("Escape");
-    await expect(clip).toBeFocused();
-    await expect(page.locator("video")).toHaveCount(0);
+    const gallery = page.locator("[data-home-product-steps]");
+    await expect(gallery).toHaveAccessibleDescription(/예제 원고|sample pages/iu);
+    await gallery.focus();
+    await expect(gallery).toBeFocused();
+    for (const [item, index] of [["draw", 1], ["review", 4], ["export", 5]]) {
+      const clip = gallery.locator(`[data-home-product-step="${item}"] button[aria-haspopup="dialog"]`);
+      await clip.focus();
+      await clip.press("Enter");
+      await expect(demo).toBeVisible();
+      await expect(demo.locator(".hb-tour-scenes button").nth(index)).toHaveAttribute("aria-pressed", "true");
+      await page.keyboard.press("Escape");
+      await expect(clip).toBeFocused();
+      await expect(page.locator("video")).toHaveCount(0);
+    }
   }
 }

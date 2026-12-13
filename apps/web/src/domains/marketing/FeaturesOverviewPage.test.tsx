@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -133,10 +133,17 @@ describe("FeaturesOverviewPage", () => {
       screen.getByRole("heading", { name: "기획에서 연재 운영까지 일곱 단계" }),
     ).toBeTruthy();
     expect(WORKFLOW_STAGES).toHaveLength(7);
+    const toolbar = screen.getByRole("toolbar", { name: "기획에서 연재 운영까지 일곱 단계" });
+    expect(within(toolbar).getAllByRole("button")).toHaveLength(7);
     for (const stage of WORKFLOW_STAGES) {
+      const tab = within(toolbar).getByRole("button", { name: stage.ko.tab });
+      fireEvent.click(tab);
+      expect(tab.getAttribute("aria-pressed")).toBe("true");
+      expect(container.querySelectorAll("[data-testid^=features-workflow-stage-]")).toHaveLength(1);
       const card = container.querySelector(`[data-testid="features-workflow-stage-${stage.id}"]`);
       expect(card, stage.id).toBeTruthy();
       expect(within(card as HTMLElement).getByRole("heading", { name: stage.ko.title })).toBeTruthy();
+      expect((card as HTMLElement).querySelector(`[data-visual-purpose="${stage.art}"]`)).toBeTruthy();
       // 단계 카드는 작업공간 링크를 중복하지 않고, 해당 단계를 여는
       // 제작 과정 딥링크(?stage=)로 이어진다.
       expect(
@@ -146,6 +153,12 @@ describe("FeaturesOverviewPage", () => {
         expect((card as HTMLElement).textContent).toContain(output);
       }
     }
+    const last = within(toolbar).getByRole("button", { name: "연재 관리" });
+    const first = within(toolbar).getByRole("button", { name: "기획" });
+    fireEvent.keyDown(last, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(first);
+    expect(first.getAttribute("aria-pressed")).toBe("true");
+    expect(WORKFLOW_STAGES.find((stage) => stage.id === "review")?.href).toBe("/production/projects/sample-project/review");
     expect(
       screen.getByRole("link", { name: "제작 과정 자세히 보기" }).getAttribute("href"),
     ).toBe("/about/workflow");

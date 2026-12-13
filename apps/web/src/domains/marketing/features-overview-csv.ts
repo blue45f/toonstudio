@@ -35,18 +35,26 @@ function pickText(text: FeatureOverviewText, isKo: boolean): string {
   return isKo ? text.ko : text.en;
 }
 
+// 예전 메뉴 이름이나 작가가 자주 쓰는 말로도 같은 화면을 찾을 수 있다.
+const FEATURE_NAMES: Readonly<Record<string, readonly string[]>> = {
+  "/production": ["제작 허브", "제작 관리", "마감표", "production hub", "production management"],
+  "/home": ["내 홈", "내 작업 홈", "최근 작품", "이어 그리기", "my home"],
+  "/studio": ["전체 작품", "작품 보관함", "my projects"],
+  "/studio/publish": ["원고 내보내기", "파일로 받기", "출력", "export", "preflight"],
+};
+
 export function filterFeatureCategories(
   categories: readonly FeatureOverviewCategory[],
   areaId: string,
   query: string,
   isKo: boolean,
 ): FeatureOverviewCategory[] {
-  const normalized = query.trim().toLowerCase();
+  const words = query.toLowerCase().trim().split(/\s+/u).filter(Boolean);
   const byArea =
     areaId === "all"
       ? categories
       : categories.filter((category) => category.id === areaId);
-  if (!normalized) return [...byArea];
+  if (!words.length) return [...byArea];
   return byArea
     .map((category) => ({
       ...category,
@@ -54,11 +62,14 @@ export function filterFeatureCategories(
         const hay = [
           pickText(item.name, isKo),
           pickText(item.description, isKo),
+          pickText(item.name, !isKo),
+          pickText(category.title, isKo),
           item.href,
+          ...(FEATURE_NAMES[item.href] ?? []),
         ]
           .join(" ")
           .toLowerCase();
-        return hay.includes(normalized);
+        return words.every((word) => hay.includes(word));
       }),
     }))
     .filter((category) => category.items.length > 0);

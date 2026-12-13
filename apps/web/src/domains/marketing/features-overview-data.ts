@@ -75,8 +75,8 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     icon: NotebookPen,
     title: { ko: "기획·스토리", en: "Plan & story" },
     summary: {
-      ko: "아이디어를 작품의 뼈대로 바꾸는 단계예요. 설정과 대본을 정리하고 검증된 구성으로 시작해요.",
-      en: "Turn an idea into the backbone of a work — organize settings and scripts, then start from proven structures.",
+      ko: "주인공에게 일어날 일을 한 줄로 써 보세요. 인물과 장소를 정하고 첫 화 대본을 만들어요.",
+      en: "Write down what happens to your lead. Sketch out the cast and setting, then script the first episode.",
     },
     items: [
       {
@@ -106,10 +106,20 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     icon: Brush,
     title: { ko: "그리기·편집", en: "Draw & edit" },
     summary: {
-      ko: "콘티부터 선화, 채색, 말풍선까지 그리는 도구예요. 실시간으로 함께 그리는 공동 캔버스와 영상형 편집도 있어요.",
-      en: "Tools for storyboards, line art, color and balloons — plus a real-time shared canvas and motion editing.",
+      ko: "콘티에 선과 색을 입히고 말풍선을 얹으세요. 움직이는 장면도 만들 수 있어요.",
+      en: "Ink and color your storyboard, add speech balloons or animate a scene.",
     },
     items: [
+      {
+        name: { ko: "작업 홈", en: "Work home" },
+        description: { ko: "최근 원고 이어하기, 회차 목록과 수정 요청 확인", en: "Resume a manuscript, browse episodes and check revisions" },
+        href: "/home",
+      },
+      {
+        name: { ko: "내 작업", en: "My work" },
+        description: { ko: "내 작품 전체와 공유받은 작품, 보관함 열기", en: "Find your work, shared projects and archives" },
+        href: "/studio",
+      },
       {
         name: { ko: "드로잉 캔버스", en: "Drawing canvas" },
         description: { ko: "브러시와 레이어, 컷, 말풍선을 한 캔버스에서", en: "Brushes, layers, panels and balloons on one canvas" },
@@ -228,15 +238,20 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
   {
     id: "production",
     icon: KanbanSquare,
-    title: { ko: "제작 관리·협업", en: "Production & teamwork" },
+    title: { ko: "검수·연재 관리", en: "Review & manage series" },
     summary: {
-      ko: "혼자서도, 팀으로도. 회차와 일정, 검토와 게시를 작품 단위로 잇는 제작 운영 도구.",
-      en: "Solo or with a team — production operations that connect episodes, schedules, reviews and publishing per work.",
+      ko: "원고를 휴대폰 비율로 확인하고 파일로 받으세요. 다음 화의 마감과 담당자는 연재 관리에서 정해요.",
+      en: "Check page length on a phone and export your files. Assign work and schedule the next episode in Manage series.",
     },
     items: [
       {
-        name: { ko: "제작 허브", en: "Production hub" },
-        description: { ko: "회차와 일정, 담당, 진행 상태를 작품별로 관리", en: "Manage episodes, schedules, owners and progress per work" },
+        name: { ko: "검수·내보내기", en: "Review & export" },
+        description: { ko: "원고 검수, 휴대폰 비율 미리보기와 연재처 규격에 맞춘 파일 저장", en: "Review pages, preview phone proportions and export files to platform sizes" },
+        href: "/studio/publish",
+      },
+      {
+        name: { ko: "연재 관리", en: "Manage series" },
+        description: { ko: "회차별 마감과 공개 일정, 담당자와 수정 요청 확인", en: "Track deadlines, releases, assignments and revisions by episode" },
         href: "/production",
       },
       {

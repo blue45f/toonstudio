@@ -260,7 +260,7 @@ export function ProductionEpisodeRoomPage() {
       <RoomState kind="error">
         <h1 className="font-bold">{bt("회차 룸을 열 수 없어요", "Can't open the episode room")}</h1>
         <p className="mt-2 text-sm text-fg-2">{project.error ?? bt("회차 데이터가 없어요.", "No episode data.")}</p>
-        <Link className={buttonClass({ variant: "outline", className: "mt-4 min-h-11" })} to="/production">{bt("제작 관리 홈", "Production home")}</Link>
+        <Link className={buttonClass({ variant: "outline", className: "mt-4 min-h-11" })} to="/production">{bt("연재 관리", "Manage series")}</Link>
       </RoomState>
     );
   }

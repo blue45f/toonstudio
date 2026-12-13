@@ -3,6 +3,14 @@
  * 원시 hex/rgb/hsl 및 보라색(270~320°) 사용 금지. 비합성 box-shadow 트랜지션 배제.
  */
 
+/* 추천 선반이 길어도 아래쪽 취향 선택기는 읽을 때만 그린다. */
+@media screen {
+  .discover-mood-shell:not(:focus-within) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 30rem;
+  }
+}
+
 .discover-mood-shell {
   position: relative;
   overflow: hidden;

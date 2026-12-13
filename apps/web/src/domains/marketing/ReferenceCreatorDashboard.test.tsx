@@ -144,6 +144,9 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     const proof = screen.getByRole("region", { name: "웹툰은 이렇게 완성돼요" });
     const examples = screen.getByRole("list", { name: "웹툰은 이렇게 완성돼요" });
     expect(examples.tabIndex).toBe(0);
+    const caption = document.getElementById(examples.getAttribute("aria-describedby") ?? "");
+    expect(caption?.textContent).toContain("예제 원고를 편집하는 모습이에요.");
+    expect(within(examples).getAllByRole("button", { name: /시연 \d+초/u })).toHaveLength(3);
     examples.focus();
     expect(document.activeElement).toBe(examples);
     expect([...proof.querySelectorAll("[data-proof] strong")].map((item) => item.textContent)).toEqual([

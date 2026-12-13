@@ -29,7 +29,7 @@ describe("route title resolution", () => {
   });
 
   it("uses the primary route authority for Production and Studio front doors", () => {
-    expect(resolveRouteTitle("/home", translate)).toBe("내 홈");
+    expect(resolveRouteTitle("/home", translate)).toBe("작업 홈");
     expect(resolveRouteTitle("/production", translate)).toBe("route.production");
     expect(resolveRouteTitle("/production/projects", translate)).toBe("제작 프로젝트");
     expect(resolveRouteTitle("/production/projects/sample-project/review", translate)).toBe("route.production");
@@ -55,8 +55,8 @@ describe("route title resolution", () => {
   });
 
   it("고른 언어로 문서 제목을 돌려주고, 영어 모드 제목에는 한글이 남지 않는다", () => {
-    expect(resolveRouteTitle("/home", translate, "ko")).toBe("내 홈");
-    expect(resolveRouteTitle("/home", translate, "en")).toBe("My home");
+    expect(resolveRouteTitle("/home", translate, "ko")).toBe("작업 홈");
+    expect(resolveRouteTitle("/home", translate, "en")).toBe("Work home");
     // /team/recruiting 은 받은 지원을 관리하는 화면이다(하위 경로도 같은 이름).
     expect(resolveRouteTitle("/team/recruiting", translate, "ko")).toBe("받은 지원 관리");
     expect(resolveRouteTitle("/team/recruiting", translate, "en")).toBe("Applications");

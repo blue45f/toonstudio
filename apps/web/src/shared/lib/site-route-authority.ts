@@ -168,7 +168,7 @@ export const SITE_ROUTE_AUTHORITIES = Object.freeze([
   route({
     id: "workspace-home", path: "/home", titleKey: "route.studio",
     label: { ko: "작업 홈", en: "Work home" },
-    description: { ko: "이어할 작업과 오늘 할 일을 확인하는 작업 대시보드", en: "Work dashboard for resuming projects and checking today's tasks" },
+    description: { ko: "최근 원고를 이어 그리고 회차와 수정 요청 확인하기", en: "Resume recent pages and check episodes and revisions" },
     purpose: "create", projectContext: "optional", directory: true,
   }),
   route({

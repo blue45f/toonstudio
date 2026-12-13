@@ -196,6 +196,56 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     expect(document.activeElement).toBe(clearBtn);
   });
 
+  it("저장 확인 중 그은 선과 원래 있던 선을 합쳐 남긴다", async () => {
+    stubMockCanvasContext();
+    const existing = persistence.createSampleDemoStroke(0, "ink");
+    await saveHomeDemoStrokes([existing]);
+    let finish: ((result: persistence.HomeDemoPersistenceProbeResult) => void) | undefined;
+    vi.spyOn(persistence, "probeHomeDemoPersistence").mockImplementationOnce(
+      () => new Promise((resolve) => { finish = resolve; }),
+    );
+    render(<HomeTenSecondProofStrip />);
+    fireEvent.click(screen.getByRole("button", { name: "예시 선 긋기" }));
+    expect(strokeCount()).toBe("1");
+    await act(async () => { finish?.({ supported: true, reason: "ok" }); });
+    await waitFor(() => expect(strokeCount()).toBe("2"));
+    await waitFor(async () => {
+      const saved = await loadHomeDemoStrokes();
+      expect(saved).toHaveLength(2);
+      expect(saved[0]?.id).toBe(existing.id);
+      expect(saved[1]?.pigment).toBe("vermilion");
+    });
+  });
+
+  it("지우기 직후 선을 되살리면 초점과 저장된 선도 복원한다", async () => {
+    stubMockCanvasContext();
+    render(<HomeTenSecondProofStrip />);
+    await waitFor(() => expect(document.querySelector('[data-persistence="yes"]')).not.toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "예시 선 긋기" }));
+    await screen.findByText(/새로고침해도 그대로예요/u);
+    const clear = screen.getByRole("button", { name: "지우기" });
+    fireEvent.click(clear);
+    expect(strokeCount()).toBe("0");
+    expect(screen.queryByRole("button", { name: "투명 PNG 받기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "지우기 취소" }));
+    expect(document.activeElement).toBe(clear);
+    expect(strokeCount()).toBe("1");
+    await screen.findByText(/새로고침해도 그대로예요/u);
+    expect(await loadHomeDemoStrokes()).toHaveLength(1);
+  });
+
+  it("투명 파일을 만들지 못해도 화면의 선과 다운로드 버튼은 그대로 둔다", async () => {
+    stubMockCanvasContext();
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementationOnce((send) => send(null));
+    render(<HomeTenSecondProofStrip />);
+    fireEvent.click(screen.getByRole("button", { name: "예시 선 긋기" }));
+    const download = screen.getByRole("button", { name: "투명 PNG 받기" });
+    fireEvent.click(download);
+    expect((await screen.findByRole("alert")).textContent).toContain("그린 선은 그대로예요");
+    expect(strokeCount()).toBe("1");
+    expect(download.getAttribute("aria-busy")).toBe("false");
+  });
+
   it("손가락은 '여기서 그려 보기'를 누른 뒤에만 그리고, '그리기 끝내기'로 다시 스크롤로 돌아간다", async () => {
     stubMockCanvasContext();
     render(<HomeTenSecondProofStrip />);
@@ -295,6 +345,12 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     const card = document.querySelector('[data-proof-card="local-sketch"]');
     expect(card?.getAttribute("data-active-pigment")).toBe("vermilion");
 
+    const palette = screen.getByRole("button", { name: /잉크 색.*주홍/u });
+    expect(palette.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "주홍" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "지우기" })).toBeNull();
+    fireEvent.click(palette);
+    expect(palette.getAttribute("aria-expanded")).toBe("true");
     const vermilionBtn = screen.getByRole("button", { name: "주홍" });
     vermilionBtn.focus();
     fireEvent.keyDown(vermilionBtn, { key: "ArrowRight" });
@@ -302,6 +358,10 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     expect(document.activeElement).toBe(cobaltBtn);
     expect(cobaltBtn.getAttribute("aria-pressed")).toBe("true");
     expect(card?.getAttribute("data-active-pigment")).toBe("cobalt");
+    fireEvent.keyDown(cobaltBtn, { key: "Escape" });
+    expect(document.activeElement).toBe(palette);
+    expect(palette.textContent).toContain("코발트");
+    expect(palette.getAttribute("aria-expanded")).toBe("false");
 
     fireEvent.click(screen.getByRole("button", { name: "예시 선 긋기" }));
     await waitFor(() => expect(strokeCount()).toBe("1"));

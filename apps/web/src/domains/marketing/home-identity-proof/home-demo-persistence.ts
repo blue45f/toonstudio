@@ -183,7 +183,7 @@ function normalizeDemoStrokes(raw: unknown): readonly SketchStroke[] {
   return valid.slice(-MAX_DEMO_STROKES);
 }
 
-function mergeStrokesById(
+export function mergeStrokesById(
   existing: readonly SketchStroke[],
   incoming: readonly SketchStroke[],
 ): readonly SketchStroke[] {

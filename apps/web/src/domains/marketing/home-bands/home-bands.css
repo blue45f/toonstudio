@@ -268,6 +268,22 @@
 }
 
 /* ---------- C. 실제 편집기 화면을 크게 잘라 낸 세 조각과 증거 세 줄 ---------- */
+/* 화면 밖에 있는 시연과 마지막 장면은 필요할 때 그린다. 휴대폰의 가로 넘김과
+   키보드 초점 테두리를 가두지 않도록 시연은 넓은 화면의 세로 배열에만 적용한다. */
+@media screen {
+  .hb-finale:not(:focus-within) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 19rem;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .hb-proof:not(:focus-within) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 55rem;
+  }
+}
+
 .hb-product-caption {
   margin-block: -0.5rem 1.125rem;
   color: var(--hb-soft);
@@ -286,6 +302,11 @@
   scroll-snap-type: x mandatory;
   scroll-padding-inline: var(--hb-gutter);
   list-style: none;
+}
+
+.reference-dashboard .hb-product-steps:focus-visible {
+  outline: 2px solid var(--folio-action);
+  outline-offset: -2px;
 }
 
 .hb-product-step {

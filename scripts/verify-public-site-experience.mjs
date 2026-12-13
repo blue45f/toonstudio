@@ -293,6 +293,7 @@ try {
         ["/canvas", "/studio/canvas", "?uiMode=focus&startTool=draw#page-2"],
         ["/manual", "/studio/manual", "?q=pen#brush"],
         ["/motion-webtoon", "/studio/motion-webtoon", ""],
+        ["/draw-app", "/studio", ""],
       ]) {
         await check(`옛 북마크 ${path}에서 작업실로 이동 ${width}`, async () => {
           const page = await context.newPage();
@@ -301,12 +302,26 @@ try {
             page.on("framenavigated", (frame) => {
               if (frame !== page.mainFrame()) return;
               const url = new URL(frame.url());
-              if (url.origin === new URL(origin).origin && url.pathname.startsWith("/studio/")) {
+              if (url.origin === new URL(origin).origin && (url.pathname === "/studio" || url.pathname.startsWith("/studio/"))) {
                 destinations.push(url.pathname + url.search + url.hash);
               }
             });
             await page.goto(origin + path + suffix, { waitUntil: "commit" });
-            await expect.poll(() => destinations[0], { timeout: 20000 }).toBe(target + suffix);
+            if (path === "/draw-app") {
+              await expect.poll(() => destinations.length, { timeout: 20000 }).toBeGreaterThan(0);
+              const first = new URL(destinations[0], origin);
+              assert.equal(first.pathname, target);
+              assert.deepEqual(Object.fromEntries(first.searchParams), {
+                drawingShell: "app", uiMode: "focus", startTool: "draw", source: "pwa",
+              });
+            } else {
+              await expect.poll(() => destinations[0], { timeout: 20000 }).toBe(target + suffix);
+            }
+            const main = page.locator("#main-content");
+            await expect(main).toBeVisible({ timeout: 40000 });
+            await expect.poll(() => main.evaluate((node) =>
+              (node.textContent ?? "").trim().length > 0 || Boolean(node.querySelector("canvas"))), { timeout: 25000 }).toBe(true);
+            await expect(main).not.toContainText(/페이지를 찾을 수 없|Page not found/iu);
           } finally {
             await page.close();
           }
@@ -366,7 +381,11 @@ try {
   });
   await check('optional background chunk failure does not erase the public route', async () => {
     const context = await browser.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block' });
-    await context.route('**/assets/StudioBg3dRetainedOwnerHost-*.js', (route) => route.abort('failed'));
+    let attempts = 0;
+    await context.route('**/assets/StudioBg3dRetainedOwnerHost-*.js', (route) => {
+      attempts++;
+      return route.abort('failed');
+    });
     const page = await context.newPage();
     await installBetaEventDismissal(page);
     try {
@@ -376,6 +395,12 @@ try {
       await expect(page.locator('main h1')).toBeVisible();
       await expect(page.locator('header').first()).toBeVisible();
       await page.screenshot({ path: `${output}/isolated-chunk-recovery.png`, animations: 'disabled', timeout: 20000 });
+      assert.equal(attempts, 0, "소재 비교에서 작업실 파일을 먼저 요청하지 않음");
+      await page.goto(`${origin}/studio`, { waitUntil: "domcontentloaded" });
+      await expect.poll(() => attempts, { timeout: 30000 }).toBeGreaterThan(0);
+      await expect(page.locator("#main-content")).toBeVisible({ timeout: 30000 });
+      await page.goBack();
+      await expect(page.locator("main h1")).toBeVisible({ timeout: 30000 });
     } finally { await context.close(); }
   });
 } finally {

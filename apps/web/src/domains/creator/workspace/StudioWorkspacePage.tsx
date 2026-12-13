@@ -65,7 +65,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
       ? bt("둘러보기", "Explore")
       : surface === "team"
         ? bt("팀 작업", "Team workspace")
-        : bt("내 작업 홈", "My workspace home"),
+        : bt("작업 홈", "Work home"),
   );
   const language = useI18n((state) => state.lang);
   const locale = language.startsWith("ko") ? "ko" : "en";
@@ -152,12 +152,12 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
   };
 
   // 홈 3형제(/, /home, /hub)가 이름만으로 구분되도록, 이 셸의 제목은 공개 홈과 겹치지 않게 쓴다.
-  // /home = "내 홈"(내 작업으로 돌아오는 곳), /hub = "둘러보기"(내 작업실 밖의 발견).
+  // /home = "작업 홈"(내 작업으로 돌아오는 곳), /hub = "둘러보기"(내 작업실 밖의 발견).
   const label = surface === "team"
     ? bt("팀", "Team")
     : surface === "hub"
       ? bt("둘러보기", "Explore")
-      : bt("내 홈", "My home");
+      : bt("작업 홈", "Work home");
   const activeId = surface === "home" ? "workspace-home" : surface === "team" ? "community" : "explore";
   const userName = session.data?.user.name;
   const canResume = Boolean(project && !library.error && !context.missing);
@@ -178,7 +178,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
             ? bt("불러오는 중…", "Loading…")
             : context.missing
               ? bt("작품을 다시 선택하세요", "Select a work again")
-              : bt("개인 홈", "Personal home")}</option>
+              : bt("작품 선택 안 함", "No work selected")}</option>
           {context.projects.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
         </select>
         <button
@@ -287,11 +287,9 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
       <section className="workspace-main" aria-labelledby="workspace-title">
         <div className="workspace-heading">
           <div>
-            <p className="workspace-eyebrow">{surface === "hub"
-              ? bt("내 작업실 밖의 발견", "Discover beyond my studio")
-              : userName
-                ? bt(`${userName} 님의 창작 홈`, `${userName}'s creative home`)
-                : bt("나의 창작 홈", "My creative home")}</p>
+            {surface === "hub"
+              ? <p className="workspace-eyebrow">{bt("내 작업실 밖의 발견", "Discover beyond my studio")}</p>
+              : userName ? <p className="workspace-eyebrow">{userName}</p> : null}
             <h1 id="workspace-title">{label}</h1>
             <p className="workspace-heading-description">{surface === "home"
               ? project
@@ -329,12 +327,12 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
             ? bt("작품을 확인하는 동안 다른 원고를 열지 않아요.", "No other artwork will open while your library is being checked.")
             : library.error
               ? bt("브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요. 원고는 변경하지 않았어요.", "Check browser storage and try again. Your artwork has not been changed.")
-              : bt("원고를 다른 작품으로 대체하지 않았어요. 작품 목록에서 다시 선택하거나 개인 홈으로 돌아가세요.", "No other artwork has been substituted. Choose a work from the library or return to your personal home.")}</p>
+              : bt("작품 목록에서 다시 고르거나 작품 선택을 해제하세요.", "Choose the work again from your library or clear the selection.")}</p>
           {!loading ? <div>
             <Link className="workspace-primary" href={library.error ? "/studio?view=storage" : "/studio"}>{library.error
               ? bt("저장 공간 확인", "Check storage")
               : bt("작품 목록 열기", "Open work library")}</Link>
-            {!library.error ? <button type="button" className="workspace-icon-button" onClick={() => chooseProject("")}>{bt("개인 홈으로 돌아가기", "Return to personal home")}</button> : null}
+            {!library.error ? <button type="button" className="workspace-icon-button" onClick={() => chooseProject("")}>{bt("작품 선택 해제", "Clear work selection")}</button> : null}
           </div> : null}
         </section>
         {loading && surface === "home" ? <StudioWorkspaceRecentWorks projects={[]} locale={locale} onSelect={chooseProject} loading /> : null}
@@ -403,7 +401,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
               ? bt("저장 공간 확인 필요", "Storage needs attention")
               : context.missing
                 ? bt("선택 작품 확인 필요", "Selected work unavailable")
-                : project?.title ?? bt("개인 홈", "Personal home")}</strong>
+                : project?.title ?? bt("작업 홈", "Work home")}</strong>
           <small>{surface === "home" && resumeState.status === "ready" && resume?.summary
             ? resume.summary
             : bt("이 기기의 작품 목록이에요. 공유 권한은 작업마다 확인해요", "Device work library · sharing access is checked in each workspace")}</small>

@@ -29,7 +29,12 @@ describe("ensureSerifWebFontForRoute", () => {
     },
   );
 
-  it.each(["/", "/explore", "/fortune", "/reviews", "/design", "/production/projects/example/review"])(
+  it.each(["", "/"])("첫 표지 %s를 열 때 명조는 내려받지 않는다", (pathname) => {
+    ensureSerifWebFontForRoute(pathname, document);
+    expect(injectedHrefs()).toEqual([]);
+  });
+
+  it.each(["/discover", "/explore", "/fortune", "/reviews", "/design", "/production/projects/example/review"])(
     "%s 에서는 명조 스타일시트를 주입한다",
     (pathname) => {
       ensureSerifWebFontForRoute(pathname, document);

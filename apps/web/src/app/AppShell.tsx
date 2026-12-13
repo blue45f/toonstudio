@@ -1,6 +1,7 @@
 import { type ReactNode, lazy, Suspense, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
+import { afterPublicFirstPaint } from "./after-public-first-paint";
 import { RouteEnterMotion } from "./RouteEnterMotion";
 import { RouteScrollRestoration } from "./RouteScrollRestoration";
 import { AppRouter } from "./routes/AppRouter";
@@ -62,9 +63,9 @@ const SiteNextSteps = lazy(() =>
   })),
 );
 const PublicSiteNextSteps = lazy(() =>
-  import("@/shared/components/public-site-next-steps").then((mod) => ({
+  afterPublicFirstPaint(() => import("@/shared/components/public-site-next-steps").then((mod) => ({
     default: mod.PublicSiteAtelierJourney,
-  })),
+  }))),
 );
 const AgeGateHost = lazy(() =>
   import("@/shared/components/age-gate-host").then((mod) => ({
@@ -92,24 +93,24 @@ const ToastHost = lazy(() =>
   })),
 );
 const ServiceCapabilityRuntime = lazy(() =>
-  import("@/app/service-state/ServiceCapabilityRuntime").then((mod) => ({
+  afterPublicFirstPaint(() => import("@/app/service-state/ServiceCapabilityRuntime").then((mod) => ({
     default: mod.ServiceCapabilityRuntime,
-  })),
+  }))),
 );
 const ServiceDegradedBanner = lazy(() =>
-  import("@/app/service-state/ServiceDegradedBanner").then((mod) => ({
+  afterPublicFirstPaint(() => import("@/app/service-state/ServiceDegradedBanner").then((mod) => ({
     default: mod.ServiceDegradedBanner,
-  })),
+  }))),
 );
 const AmbientExperienceHost = lazy(() =>
-  import("@/shared/ambient/AmbientExperienceHost").then((mod) => ({
+  afterPublicFirstPaint(() => import("@/shared/ambient/AmbientExperienceHost").then((mod) => ({
     default: mod.AmbientExperienceHost,
-  })),
+  }))),
 );
 const PwaInstallShowcaseHost = lazy(() =>
-  import("@/shared/pwa/PwaInstallShowcaseHost").then((mod) => ({
+  afterPublicFirstPaint(() => import("@/shared/pwa/PwaInstallShowcaseHost").then((mod) => ({
     default: mod.PwaInstallShowcaseHost,
-  })),
+  }))),
 );
 const StudioPwaFileNotice = lazy(() => import("@/domains/creator/studio-shell/StudioPwaFileOpenNotice"));
 const PwaConnectionPulse = lazy(() =>

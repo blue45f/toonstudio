@@ -1,7 +1,7 @@
 /**
  * `--font-serif`(Nanum Myeongjo) 온디맨드 주입 — 웹 크롬 전용.
  *
- * 이 폰트는 랜딩 히어로·탐색·운세·리뷰·디자인 시스템의 본문 타이포(`font-serif`)에 쓰이지만
+ * 이 폰트는 작품 탐색·운세·리뷰·디자인 시스템의 본문 타이포(`font-serif`)에 쓰이지만
  * `/studio` 부팅 화면에는 `font-serif` 를 쓰는 DOM 이 한 곳도 없다. 그런데 Google Fonts CSS2 는
  * 한글을 유니코드 범위별 `@font-face` 로 쪼개 내려주기 때문에(용량 절약을 위한 구글 표준 관례)
  * 이 폰트 하나의 스타일시트가 184블록 25,604 B(gzip 실측)다 — index.html 렌더 차단 <link> 전체
@@ -32,12 +32,12 @@ export function ensureSerifWebFont(doc: Document): void {
 }
 
 /**
- * 경로 규칙을 한 곳에 모은 진입점. 스튜디오 경로면 주입하지 않는다(그쪽은 자체 idle 프리로드가
- * 담당). 호출처는 둘이다 — 최초 진입은 main.tsx 가 `createRoot().render()` 직전에 부르고(렌더
- * 시작 전에 요청이 출발하므로 랜딩의 FOUT 창이 넓어지지 않는다), 이후 SPA 라우팅은 App.tsx 의
- * 브리지가 부른다(`/studio` → `/` 이동도 덮인다). 멱등이라 두 번 불려도 안전하다.
+ * 첫 방문과 페이지 전환에서 같은 규칙을 쓴다. 홈의 제목과 본문은 고딕이고
+ * 데이터 절약용 선화는 기기의 명조로도 읽힌다. 웹소설 표지와 평론 등에는
+ * 진입 시부터 명조를 준비하고 뒤로 가더라도 이미 받은 파일을 유지한다.
  */
 export function ensureSerifWebFontForRoute(pathname: string, doc: Document = document): void {
+  if (!pathname || pathname === "/") return;
   if (pathname === "/studio" || pathname.startsWith("/studio/")) return;
   if (isImmersiveMobileRoute(pathname)) return;
   ensureSerifWebFont(doc);

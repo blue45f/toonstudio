@@ -392,14 +392,14 @@ describe("webtoon production collaboration UI", () => {
     );
     const editor = await screen.findByRole("textbox", { name: "회차 제목" });
     fireEvent.keyDown(editor, { key: "k", metaKey: true });
-    expect(screen.queryByRole("dialog", { name: "제작 관리 빠른 이동" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "연재 관리 빠른 이동" })).toBeNull();
     fireEvent.keyDown(window, { key: "k", metaKey: true });
-    expect(screen.getByRole("dialog", { name: "제작 관리 빠른 이동" })).toBeTruthy();
-    const search = screen.getByRole("textbox", { name: "제작 관리 메뉴, 회차, 작업 검색" });
+    expect(screen.getByRole("dialog", { name: "연재 관리 빠른 이동" })).toBeTruthy();
+    const search = screen.getByRole("textbox", { name: "연재 관리 메뉴, 회차, 작업 검색" });
     fireEvent.change(search, { target: { value: "일정" } });
     expect(screen.getByRole("option", { name: /일정/u })).toBeTruthy();
     fireEvent.keyDown(search, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "제작 관리 빠른 이동" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "연재 관리 빠른 이동" })).toBeNull();
   });
 
   it("renders visual review controls and records an eligible production-lane decision", async () => {

@@ -196,12 +196,12 @@ describe("구인·의뢰 게시판 상태", () => {
     expect(screen.getByRole("link", { name: "배경 작업 의뢰" }).getAttribute("href")).toBe("/collaborate/new?template=background");
   });
 
-  it("사람을 찾는 곳에서 제작 관리로 이어지는 동선을 제공한다", async () => {
+  it("사람을 찾는 곳에서 연재 관리로 이어지는 동선을 제공한다", async () => {
     list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
     renderBoard();
 
     expect(await screen.findByText("조건에 맞는 공고가 아직 없어요.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "제작 관리" }).getAttribute("href")).toBe("/production");
+    expect(screen.getByRole("link", { name: "연재 관리" }).getAttribute("href")).toBe("/production");
   });
 
   it("검색 줄의 [필터]가 작업 분야와 상세 조건을 한 시트로 열고, 분야 칩으로 공고를 거른다", async () => {
