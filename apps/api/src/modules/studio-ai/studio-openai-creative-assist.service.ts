@@ -10,6 +10,7 @@ import {
   UnprocessableEntityException,
 } from "@nestjs/common";
 
+import { containsSensitiveAiText } from "@toonstudio/contracts/studio-ai-transmission-policy";
 import type { ApprovedDialoguePair } from "@toonstudio/contracts/studio-approved-dialogue-review";
 
 import { StudioOpenAiAssistIdempotency, type CreativeAssistSendBoundary } from "./openai-assist/studio-openai-assist-idempotency";
@@ -19,10 +20,7 @@ import {
   ClaudeCreativeAssistBudgetGuard,
   tryClaudeCreativeAssist,
 } from "./openai-assist/studio-claude-creative-assist";
-import {
-  buildStudioCreativeAssistStatus,
-  runClaudePrimaryAssistAttempt,
-} from "./openai-assist/studio-creative-assist-status";
+import { buildStudioCreativeAssistStatus } from "./openai-assist/studio-creative-assist-status";
 import {
   StudioFreeAiResponseCache, StudioFreeAiWeightedScheduler,
   recordZeroBillCascadeFeedback,
@@ -68,6 +66,8 @@ export {
   type StudioOpenAiCreativeConfig,
 } from "./openai-assist/studio-openai-guardrails";
 
+// 공개 확인은 학습·데이터 공유 동의가 아니다. 할당량 표시와 실제 전송에 같은 기준을 적용한다.
+const CREATIVE_FREE_POLICY = { allowTrainingProviders: false } as const;
 const OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
 const MAX_OUTPUT_TOKENS = 1_400;
 const NON_REASONING_LONG_OUTPUT_TOKENS = 3_200;
@@ -125,7 +125,7 @@ export class StudioOpenAiCreativeAssistService {
 
   bindWeightedScheduler(scheduler: StudioFreeAiWeightedScheduler): void { this.weightedScheduler = scheduler; }
   schedulerStatus(env: EnvLike = process.env, nowMs = Date.now()) {
-    return { ...this.weightedScheduler.getPoolStatus(this.zeroBillRouter.getFreeQuotaStatus(env, nowMs).providers, nowMs), cache: this.responseCache.getStats() };
+    return { ...this.weightedScheduler.getPoolStatus(this.freeQuotaStatus(env, nowMs).providers, nowMs), cache: this.responseCache.getStats() };
   }
   responseCacheStats() { return this.responseCache.getStats(); }
 
@@ -143,7 +143,7 @@ export class StudioOpenAiCreativeAssistService {
     env: EnvLike = process.env,
     nowMs = Date.now(),
   ): ZeroBillFreeQuotaStatusReport {
-    return this.zeroBillRouter.getFreeQuotaStatus(env, nowMs);
+    return this.zeroBillRouter.getFreeQuotaStatus(env, nowMs, CREATIVE_FREE_POLICY);
   }
 
   loraQuotaStatus(nowMs = Date.now()): LoraGpuQuotaStatusReport {
@@ -158,7 +158,7 @@ export class StudioOpenAiCreativeAssistService {
   }
 
   status(env: EnvLike = process.env) {
-    return buildStudioCreativeAssistStatus(env, this.zeroBillRouter.getFreeQuotaStatus(env));
+    return buildStudioCreativeAssistStatus(env, this.freeQuotaStatus(env));
   }
 
   async assistWithZeroBillCascade(
@@ -171,7 +171,6 @@ export class StudioOpenAiCreativeAssistService {
       readonly nowMs?: number;
       readonly localOnly?: boolean;
       readonly preConsumedQuota?: { readonly remainingDaily: number; readonly release: () => void };
-      readonly skipClaudePrimary?: boolean;
     } = {},
   ) {
     const env = options.env ?? process.env;
@@ -184,9 +183,20 @@ export class StudioOpenAiCreativeAssistService {
       );
     }
 
-    const effectiveLocalOnly = options.localOnly === true || !actorIdentifier;
-    if (!effectiveLocalOnly && input.openRouterPolicyVersion !== undefined && (input.dataClass === "personal" || input.dataClass === "sensitive")) {
+    const localOnly = options.localOnly === true || !actorIdentifier;
+    if (!localOnly && input.openRouterPolicyVersion !== undefined && (input.dataClass === "personal" || input.dataClass === "sensitive")) {
+      options.preConsumedQuota?.release();
       throw studioAiTransmissionBlocked();
+    }
+
+    const { userPrompt, piiRedactedCount, maskedInput } = this.prepareMaskedUserPrompt(input);
+    // 마스킹 뒤에도 인증정보가 남으면 로컬 응답으로 원문이 되돌아가지 않도록 중단한다.
+    if (containsSensitiveAiText(userPrompt)) {
+      options.preConsumedQuota?.release();
+      throw new HttpException({
+        code: "FREE_AI_SENSITIVE_INPUT",
+        message: "원고와 작품 정보에서 개인정보와 인증정보를 지운 뒤 다시 시도해 주세요.",
+      }, HttpStatus.BAD_REQUEST);
     }
     const quota =
       options.preConsumedQuota
@@ -194,28 +204,19 @@ export class StudioOpenAiCreativeAssistService {
         ? this.rateLimiter.consume(actorIdentifier, config.limits, options.nowMs)
         : { remainingDaily: config.limits.dailyRequests, release: () => undefined });
 
-    const { userPrompt, piiRedactedCount, maskedInput } = this.prepareMaskedUserPrompt(input);
     const schemaSpec = MODE_JSON_SCHEMAS[input.mode];
     const systemInstruction = buildModeSystemInstruction(input.mode);
 
     const parseOutput = (raw: string) => this.parseModeOutput(input.mode, raw, maskedInput.inputText);
-    if (!effectiveLocalOnly && actorIdentifier && options.skipClaudePrimary !== true) {
-      const claudeResponse = await runClaudePrimaryAssistAttempt({
-        actorIdentifier, mode: input.mode, systemInstruction, userPrompt, maxOutputTokens: MAX_OUTPUT_TOKENS,
-        piiRedactedCount, dailyLimit: config.limits.dailyRequests, quota, parse: parseOutput,
-        env, fetchImpl: options.fetchImpl, signal: options.signal, nowMs: options.nowMs, budgetGuard: this.claudeBudgetGuard,
-      });
-      if (claudeResponse) return claudeResponse;
-    }
 
-    // 창작 입력은 공개 여부를 추정할 수 없어 응답 캐시를 조회·저장하지 않는다.
-    // 같은 프롬프트라도 다른 사용자·작품의 결과를 재사용하지 않는다.
-
+    // 무료 요청은 일반 API 키나 유료 모델로 우회하지 않는다. 원고는 사용자 간에 캐시하지 않는다.
     const cascadeStartedAtMs = Date.now();
     const cascade = await this.zeroBillRouter.executeCascade(
       {
         systemInstruction, userPrompt, jsonSchema: schemaSpec, maxOutputTokens: MAX_OUTPUT_TOKENS,
-        localOnly: effectiveLocalOnly, allowLocalDeterministicFallback: true,
+        ...CREATIVE_FREE_POLICY,
+        localOnly: localOnly || input.dataClass !== "public" || piiRedactedCount > 0,
+        allowLocalDeterministicFallback: true,
         dataClass: input.dataClass, openRouterPolicyVersion: input.openRouterPolicyVersion,
         localDeterministicOutput: () => JSON.stringify(buildDeterministicAssistResult(input.mode, maskedInput).data),
       },
@@ -336,7 +337,6 @@ export class StudioOpenAiCreativeAssistService {
         return this.assistWithZeroBillCascade(actorIdentifier, input, {
           ...options,
           preConsumedQuota: quota,
-          skipClaudePrimary: true,
         });
       }
 

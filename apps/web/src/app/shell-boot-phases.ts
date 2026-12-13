@@ -30,7 +30,7 @@ export type ShellBootPhase =
   | typeof SHELL_BOOT_PHASE_AFTER_PAINT
   | typeof SHELL_BOOT_PHASE_IDLE;
 
-export { SHELL_BOOT_IDLE_TIMEOUT_MS, SHELL_BOOT_IDLE_FALLBACK_MS } from "./shell-boot-timing";
+export { SHELL_BOOT_IDLE_FALLBACK_MS, SHELL_BOOT_IDLE_TIMEOUT_MS } from "./shell-boot-timing";
 
 export type ShellBootHostId =
   | "service-capability-runtime"

@@ -35,6 +35,10 @@ function renderPanel(overrides: Partial<CloudCreditPriorityPanelProps> = {}) {
   );
 }
 
+function approveProvider() {
+  fireEvent.click(screen.getByRole("checkbox", { name: /데이터 처리 조건/u }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.copyText.mockResolvedValue(true);
@@ -45,6 +49,7 @@ afterEach(cleanup);
 describe("CloudCreditPriorityPanel", () => {
   it("공개 여부만 바뀌어도 외부 링크·복사·미리보기·JSON을 닫고 소진 시뮬레이션에도 보호한다", () => {
     const view = renderPanel({ hasUserApiKey: true });
+    approveProvider();
     expect(screen.getByRole("button", { name: "프롬프트 팩 복사" })).toBeTruthy();
     view.rerender(
       <MemoryRouter initialEntries={["/studio/generate"]}>
@@ -52,10 +57,10 @@ describe("CloudCreditPriorityPanel", () => {
       </MemoryRouter>,
     );
     const panel = view.container.querySelector("[data-generative-cloud-priority]");
-    expect(panel?.getAttribute("data-generative-cloud-priority")).toBe("user-key");
+    expect(panel?.getAttribute("data-generative-cloud-priority")).toBe("local-gpu");
     fireEvent.click(screen.getByRole("button", { name: "1순위 사용자 키 소진" }));
     expect(panel?.getAttribute("data-generative-cloud-priority")).toBe("local-gpu");
-    expect(screen.getByText("비공개 원고 보호 차단")).toBeTruthy();
+    expect(screen.getAllByText("비공개 원고 보호 차단")).toHaveLength(2);
     expect(panel?.querySelector('a[href^="https:"]')).toBeNull();
     expect(screen.queryByRole("button", { name: /프롬프트 팩 복사|JSON 핸드오프 저장/u })).toBeNull();
     expect(panel?.textContent).not.toContain("flow.google.com");
@@ -72,7 +77,10 @@ describe("CloudCreditPriorityPanel", () => {
     const details = screen.getByTestId("cloud-credit-hub-disclosure");
     details.setAttribute("open", "");
     fireEvent(details, new Event("toggle"));
-    expect(await screen.findByRole("link", { name: /Google AI Studio 열기/u })).toBeTruthy();
+    await screen.findByRole("checkbox", { name: /데이터 처리 조건/u });
+    expect(details.querySelector('a[href^="https:"]')).toBeNull();
+    approveProvider();
+    expect(screen.getByRole("link", { name: /Google AI Studio 열기/u })).toBeTruthy();
     view.rerender(hub("신작 반전 장면"));
     expect(screen.getByText("비공개 원고 보호 차단")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Meshy 3D" }));
@@ -83,7 +91,9 @@ describe("CloudCreditPriorityPanel", () => {
   it("prioritizes Tier 2 Google Flow free credits when no personal key or local GPU is ready", () => {
     renderPanel();
 
-    expect(screen.getByText("자동 유료 초과 결제 차단 · ₩0 상한 확인")).toBeTruthy();
+    expect(screen.getByText("자동 결제 없음 · 외부 잔액 직접 확인")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /flow\.google\.com 열기/u })).toBeNull();
+    approveProvider();
 
     const tierList = screen.getByRole("list", { name: "생성 우선순위 단계" });
     const items = within(tierList).getAllByRole("listitem");
@@ -96,9 +106,8 @@ describe("CloudCreditPriorityPanel", () => {
     expect(flowLink.getAttribute("href")).toBe("https://flow.google.com");
     expect(flowLink.getAttribute("target")).toBe("_blank");
 
-    const canvaLink = screen.getByRole("link", { name: /Canva 열기/u });
-    expect(canvaLink.getAttribute("href")).toBe("https://www.canva.com");
-    expect(canvaLink.getAttribute("target")).toBe("_blank");
+    expect(screen.queryByRole("link", { name: /Canva 열기/u })).toBeNull();
+    expect(flowLink.getAttribute("rel")).toContain("noreferrer");
 
     expect(screen.getByRole("link", { name: /AI 키·우선순위 설정/u }).getAttribute("href")).toBe("/settings/ai");
     expect(screen.getByRole("link", { name: /홍보 영상 조립실/u }).getAttribute("href")).toBe("/showcase/promo");
@@ -106,15 +115,34 @@ describe("CloudCreditPriorityPanel", () => {
 
   it("renders Cloudflare FLUX / Google AI Studio for render-to-2d and Meshy / Hunyuan3D for image-to-3d", () => {
     const first = renderPanel({ kind: "render-to-2d" });
+    approveProvider();
     const render2dTiers = screen.getByRole("list", { name: "생성 우선순위 단계" });
     expect(within(render2dTiers).getByText(/FLUX\.1-schnell/u)).toBeTruthy();
     expect(within(render2dTiers).getByText(/10,000 Neurons/u)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Google AI Studio 열기/u }).getAttribute("href")).toBe(
       "https://aistudio.google.com",
     );
+    const select = screen.getByRole("combobox", { name: /전달할 서비스/u });
+    for (const [id, href, name] of [
+      ["cloudflare-flux", "https://dash.cloudflare.com", "Cloudflare"],
+      ["canva", "https://www.canva.com", "Canva"],
+      ["google-ai-studio", "https://aistudio.google.com", "Google AI Studio"],
+    ] as const) {
+      fireEvent.change(select, { target: { value: id } });
+      expect(first.container.querySelector("pre, a[href^='https:']")).toBeNull();
+      expect(screen.queryByRole("button", { name: /팩 복사|JSON 핸드오프/u })).toBeNull();
+      approveProvider();
+      expect(first.container.querySelectorAll("a[href^='https:']")).toHaveLength(1);
+      expect(first.container.querySelector("a[href^='https:']")?.getAttribute("href")).toBe(href);
+      expect(first.container.querySelector("pre")?.textContent).toContain(name);
+      approveProvider();
+      expect(first.container.querySelector("pre, a[href^='https:']")).toBeNull();
+      approveProvider();
+    }
     first.unmount();
 
     renderPanel({ kind: "image-to-3d" });
+    approveProvider();
     const mesh3dTiers = screen.getByRole("list", { name: "생성 우선순위 단계" });
     expect(within(mesh3dTiers).getByText(/Meshy 보유 크레딧 풀/u)).toBeTruthy();
     expect(within(mesh3dTiers).getByText(/Hunyuan3D/u)).toBeTruthy();
@@ -130,11 +158,12 @@ describe("CloudCreditPriorityPanel", () => {
     if (!firstTier) return;
     expect(firstTier.getAttribute("aria-current")).toBe("step");
     expect(within(firstTier).getByText(/Google Veo API/u)).toBeTruthy();
-    expect(within(firstTier).getByText("현재 우선 실행")).toBeTruthy();
+    expect(within(firstTier).getByText("우선 경로")).toBeTruthy();
   });
 
   it("copies the mode-tuned prompt pack with copyText and resets state honestly on failure or prop change", async () => {
     const view = renderPanel();
+    approveProvider();
 
     fireEvent.click(screen.getByRole("button", { name: "프롬프트 팩 복사" }));
     await waitFor(() => expect(mocks.copyText).toHaveBeenCalledOnce());
@@ -147,6 +176,8 @@ describe("CloudCreditPriorityPanel", () => {
         <CloudCreditPriorityPanel {...BASE_PROPS} prompt="다른 장면 연출" />
       </MemoryRouter>,
     );
+    expect(screen.queryByRole("button", { name: /프롬프트 팩 복사|프롬프트 복사됨/u })).toBeNull();
+    approveProvider();
     expect(screen.getByRole("button", { name: "프롬프트 팩 복사" })).toBeTruthy();
 
     mocks.copyText.mockResolvedValueOnce(false);
@@ -163,6 +194,7 @@ describe("CloudCreditPriorityPanel", () => {
 
     try {
       renderPanel({ kind: "image-to-video" });
+      approveProvider();
       fireEvent.click(screen.getByRole("button", { name: "JSON 핸드오프 저장" }));
       expect(createObjectUrlSpy).toHaveBeenCalledOnce();
       expect(clickSpy).toHaveBeenCalledOnce();

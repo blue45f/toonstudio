@@ -110,7 +110,7 @@
     try {
       var saved = JSON.parse(localStorage.getItem("toonstudio-lang") || "null");
       if (saved && saved.state && typeof saved.state.lang === "string") language = saved.state.lang;
-    } catch (unused) { /* 저장소를 쓰지 못하면 문서 언어를 그대로 쓴다. */ }
+    } catch { /* 저장소를 쓰지 못하면 문서 언어를 그대로 쓴다. */ }
     if (!/^(ko|en)(?:-|$)/i.test(language)) return;
     var fragment = template.content.cloneNode(true);
     var page = fragment.querySelector("#public-opening");

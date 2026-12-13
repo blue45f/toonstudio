@@ -1,17 +1,13 @@
 // @vitest-environment jsdom
 /// <reference types="node" />
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import index from "../index.html?raw";
+import source from "../public/bootstrap-theme.js?raw";
 import { PRODUCT_IDENTITY } from "../src/shared/lib/product-identity";
 import { takePublicOpening } from "../src/shared/lib/public-opening";
-
-const directory = existsSync("apps/web/index.html") ? resolve("apps/web") : process.cwd();
-const source = readFileSync(resolve(directory, "public/bootstrap-theme.js"), "utf8");
-const index = readFileSync(resolve(directory, "index.html"), "utf8");
 
 function open(path: string, lang = "ko", saveData = false) {
   history.replaceState({}, "", path);
