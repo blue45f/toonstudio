@@ -1119,6 +1119,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Cloudflare 정적 CSP의 브라우저 연결 허용 범위 검증
+        if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
+        run: pnpm exec tsx scripts/verify-cloudflare-connect-src.mjs
       - name: ThorVG 고정 WASM과 WebGPU 32회 수명주기 검증
         if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
         run: pnpm run verify:studio-thorvg-browser --reporter=verbose --silent=false
