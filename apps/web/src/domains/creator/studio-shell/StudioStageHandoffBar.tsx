@@ -49,7 +49,7 @@ export function StudioStageHandoffBar({
   const noteId = useId();
   const stageId = currentStageId ?? inferProductionStageFromPath(location.pathname);
   const [last, setLast] = useState(() => readProductionHandoffContext());
-  const sameProject = projectId === undefined || projectId === last?.projectId;
+  const sameProject = (projectId ?? null) === (last?.projectId ?? null);
   const saved = last?.activeStageId === stageId && sameProject ? last : null;
   // 복귀 링크 외에는 화면에서 확인된 원고만 쓴다. 탭에 남아 있는 다른 사람의 제목을 보여 주지 않는다.
   const context = useMemo<StudioProductionSessionContext>(() => ({

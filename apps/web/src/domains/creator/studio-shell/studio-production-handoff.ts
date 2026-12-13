@@ -235,9 +235,10 @@ export function readProductionHandoffContext(
       previousStageId: parsed.previousStageId && STAGE_BY_ID.has(parsed.previousStageId) ? parsed.previousStageId : null,
       returnHref: sanitizeSafeInternalHref(parsed.returnHref),
       projectId: sanitizeOptionalText(parsed.projectId, 80),
-      projectTitle: sanitizeOptionalText(parsed.projectTitle, 100),
-      ideaSummary: sanitizeOptionalText(parsed.ideaSummary, 160),
-      cutCount: typeof parsed.cutCount === "number" && Number.isFinite(parsed.cutCount) ? parsed.cutCount : null,
+      // 예전 탭에 남은 원고 정보로 현재 작품을 대신하지 않는다.
+      projectTitle: null,
+      ideaSummary: null,
+      cutCount: null,
       updatedAtIso: typeof parsed.updatedAtIso === "string" ? parsed.updatedAtIso : new Date().toISOString(),
     };
     memoryContext = normalized;
@@ -251,11 +252,18 @@ export function writeProductionHandoffContext(
   context: StudioProductionSessionContext,
   storage: Pick<Storage, "setItem"> | null = defaultSessionStorage(),
 ): StudioProductionSessionContext {
-  memoryContext = context;
+  const position = {
+    activeStageId: context.activeStageId,
+    previousStageId: context.previousStageId,
+    returnHref: sanitizeSafeInternalHref(context.returnHref),
+    projectId: sanitizeOptionalText(context.projectId, 80),
+    updatedAtIso: context.updatedAtIso,
+  };
+  memoryContext = { ...position, projectTitle: null, ideaSummary: null, cutCount: null };
   try {
-    storage?.setItem(STUDIO_PRODUCTION_HANDOFF_STORAGE_KEY, JSON.stringify(context));
+    storage?.setItem(STUDIO_PRODUCTION_HANDOFF_STORAGE_KEY, JSON.stringify(position));
   } catch {
-    // 저장소 쓰기가 제한되어도 인메모리 세션 콘텍스트는 유지한다.
+    // 탭에 남길 수 없다면 지금 열린 화면에서만 복귀 위치를 기억한다.
   }
   return context;
 }
@@ -275,7 +283,7 @@ export function recordProductionStageJump(
   const previous = readProductionHandoffContext(storage);
   const nextProjectId = sanitizeOptionalText(input.projectId, 80);
   const existing = previous?.activeStageId === input.fromStageId &&
-    (!nextProjectId || nextProjectId === previous.projectId) ? previous : null;
+    input.projectId === undefined ? previous : null;
   const fromSpec = getProductionStageSpec(input.fromStageId);
   return writeProductionHandoffContext(
     {
@@ -283,9 +291,9 @@ export function recordProductionStageJump(
       previousStageId: input.fromStageId,
       returnHref: sanitizeSafeInternalHref(input.returnHref) ?? fromSpec.primaryHref,
       projectId: nextProjectId ?? existing?.projectId ?? null,
-      projectTitle: sanitizeOptionalText(input.projectTitle, 100) ?? existing?.projectTitle ?? null,
-      ideaSummary: sanitizeOptionalText(input.ideaSummary, 160) ?? existing?.ideaSummary ?? null,
-      cutCount: typeof input.cutCount === "number" && Number.isFinite(input.cutCount) ? input.cutCount : existing?.cutCount ?? null,
+      projectTitle: sanitizeOptionalText(input.projectTitle, 100),
+      ideaSummary: sanitizeOptionalText(input.ideaSummary, 160),
+      cutCount: typeof input.cutCount === "number" && Number.isFinite(input.cutCount) ? input.cutCount : null,
       updatedAtIso: new Date().toISOString(),
     },
     storage,

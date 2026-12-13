@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   STUDIO_PRODUCTION_HANDOFF_STAGES,
+  STUDIO_PRODUCTION_HANDOFF_STORAGE_KEY,
   buildProductionStageHref,
   clearProductionHandoffContext,
   getNextProductionStage,
@@ -36,7 +37,7 @@ describe("studio-production-handoff", () => {
     expect(STUDIO_PRODUCTION_HANDOFF_STAGES[4]?.secondaryHref).toBe("/production/projects/sample-project/review");
   });
 
-  it("preserves project/idea session context when building handoff links and recording stage jumps", () => {
+  it("탭에는 복귀 위치만 남기고 제목과 아이디어는 현재 화면에서만 쓴다", () => {
     const saved = recordProductionStageJump({
       fromStageId: "plan-conti",
       toStageId: "easy-stage-3d",
@@ -51,7 +52,16 @@ describe("studio-production-handoff", () => {
     expect(saved.previousStageId).toBe("plan-conti");
     expect(saved.returnHref).toBe("/create?intent=my-story");
     expect(saved.ideaSummary).toBe("옥상 문을 열면 아침으로 돌아간다");
-    expect(readProductionHandoffContext()?.projectTitle).toBe("옥상 시간여행");
+    expect(saved.projectTitle).toBe("옥상 시간여행");
+    expect(readProductionHandoffContext()).toMatchObject({
+      projectId: "proj-42", returnHref: "/create?intent=my-story",
+      projectTitle: null, ideaSummary: null, cutCount: null,
+    });
+    const raw = window.sessionStorage.getItem(STUDIO_PRODUCTION_HANDOFF_STORAGE_KEY);
+    expect(raw).toBeTruthy();
+    expect(raw).not.toMatch(/옥상|ideaSummary|projectTitle|cutCount|idea=sky/u);
+    window.sessionStorage.setItem(STUDIO_PRODUCTION_HANDOFF_STORAGE_KEY, JSON.stringify(saved));
+    expect(readProductionHandoffContext()?.ideaSummary).toBeNull();
 
     const nextHref = buildProductionStageHref("main-studio", saved);
     expect(nextHref).toContain("/studio?");
@@ -76,6 +86,13 @@ describe("studio-production-handoff", () => {
       fromStageId: "main-studio", toStageId: "team-review", projectId: "new",
     });
     expect(changed).toMatchObject({ projectId: "new", projectTitle: null, ideaSummary: null, cutCount: null });
+  });
+
+  it("작품을 고르지 않았다고 명시한 화면에서는 기존 원고 번호도 넘기지 않는다", () => {
+    recordProductionStageJump({ fromStageId: "plan-conti", toStageId: "main-studio", projectId: "old" });
+    const result = recordProductionStageJump({ fromStageId: "main-studio", toStageId: "team-review", projectId: null });
+    expect(result.projectId).toBeNull();
+    expect(buildProductionStageHref("publish-release", result)).toBe("/studio/publish");
   });
 
   it("rejects external or protocol-relative return URLs fail-closed", () => {

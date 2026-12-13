@@ -427,10 +427,10 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     fireEvent.click(screen.getByTestId("create-start-section-pipeline"));
     const pipeline = screen.getByTestId("create-rea-story-pipeline");
     expect(pipeline.textContent).not.toMatch(/[가-힣]/u);
-    for (const step of ["Story", "Set up", "Panels & art", "Prepare to publish"]) {
-      expect(within(pipeline).getByText(step)).toBeTruthy();
+    for (const step of ["Plan", "Cast & world", "Script & board", "Art", "Review", "Save & export", "Series"]) {
+      expect(within(pipeline).getByText(step, { selector: 'strong' })).toBeTruthy();
     }
-    const publishStep = within(pipeline).getByRole("link", { name: /Open episode publishing settings/ });
+    const publishStep = within(pipeline).getByRole("link", { name: /Save & export.*Open review and export/ });
     expect(publishStep.getAttribute("href")).toBe("/studio/publish");
     const publishNote = document.getElementById(publishStep.getAttribute("aria-describedby") ?? "");
     expect(publishNote?.textContent).toContain("Preparing files does not publish them externally");

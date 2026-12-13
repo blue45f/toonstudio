@@ -77,6 +77,23 @@ describe("StudioStageHandoffBar", () => {
     expect(returnLink?.textContent).toContain("기획 돌아가기");
   });
 
+  it("다른 원고를 여는 동안 예전 원고로 돌아가는 링크를 보여주지 않는다", () => {
+    const start = render(
+      <MemoryRouter initialEntries={["/studio/p/book1/review"]}>
+        <StudioStageHandoffBar currentStageId="team-review" projectId="book1" projectTitle="첫 번째 작품" />
+      </MemoryRouter>,
+    );
+    fireEvent.click(start.container.querySelector('[data-handoff-stage-link="main-studio"]')!);
+    start.unmount();
+    const library = render(
+      <MemoryRouter initialEntries={["/studio"]}>
+        <StudioStageHandoffBar currentStageId="main-studio" />
+      </MemoryRouter>,
+    );
+    expect(library.container.querySelector("[data-handoff-return-link]")).toBeNull();
+    expect(library.container.textContent).not.toContain("첫 번째 작품");
+  });
+
   it("renders clean English copy with zero stray Korean characters and preserves Calm Atelier tokens", () => {
     useI18n.setState({ lang: "en" });
     const { container } = render(

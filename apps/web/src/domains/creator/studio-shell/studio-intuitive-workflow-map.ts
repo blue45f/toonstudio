@@ -221,7 +221,7 @@ export const STUDIO_WORKFLOW_STAGES: readonly StudioWorkflowStage[] = [
     titleKo: "AI 도우미",
     titleEn: "AI tools",
     goalKo: "사용 전 서비스별 요금과 남은 한도를 확인하세요.",
-    goalEn: "Check each provider’s prices and remaining quota before use.",
+    goalEn: "Check prices and remaining limits before you start.",
     lensNote: {
       beginner: {
         ko: "이미지나 대사를 다듬을 때 필요한 도구를 골라요.",
@@ -233,7 +233,7 @@ export const STUDIO_WORKFLOW_STAGES: readonly StudioWorkflowStage[] = [
       },
       pro: {
         ko: "API 이용료와 웹 구독 혜택은 서비스마다 달라요.",
-        en: "Web plans and API billing can differ by provider.",
+        en: "A web subscription may not cover API charges.",
       },
     },
     estimatedMinutes: 2,
