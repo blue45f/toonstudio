@@ -246,7 +246,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     items: [
       {
         name: { ko: "검수·내보내기", en: "Review & export" },
-        description: { ko: "원고 검수, 휴대폰 비율 미리보기와 연재처 규격에 맞춘 파일 저장", en: "Review pages, preview phone proportions and export files to platform sizes" },
+        description: { ko: "휴대폰 미리보기와 원고 파일 저장, 회차 게시 설정", en: "Preview pages on a phone, download artwork and set up an episode for publishing" },
         href: "/studio/publish",
       },
       {

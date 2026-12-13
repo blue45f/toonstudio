@@ -22,20 +22,20 @@ export interface ProductTourAddition {
 export const PRODUCT_TOUR_ADDITIONS: readonly ProductTourAddition[] = [
   {
     id: "production-board",
-    // 07장은 연재 관리(/production)을 보여 준다. 공정 보드는 그 뒤에 더해진 샘플 프로젝트 화면이다.
+    // 07장은 연재 관리(/production)을 보여 준다. 제작 보드는 그 뒤에 더해진 샘플 프로젝트 화면이다.
     href: "/production/projects/sample-project/production",
     image: "/brand/workflow-20260928/collaborate-960.webp",
     imageWidth: 960,
     imageHeight: 600,
     visual: "concept",
     ko: {
-      title: "팀 공정 보드",
-      body: "공정 단계별 보드에서 회차 작업 카드와 담당자·마감·검토 상태를 한눈에 확인합니다.",
-      action: "샘플 공정 보드 열기",
+      title: "팀 제작 보드",
+      body: "이번 화 콘티를 누가 맡았는지, 채색은 언제까지 끝내야 하는지 확인하세요.",
+      action: "예시 제작 보드 열기",
     },
     en: {
       title: "Team production board",
-      body: "See episode task cards with owners, deadlines and review status on a board organised by production stage.",
+      body: "Find out who is on storyboards and when the color work is due.",
       action: "Open the sample board",
     },
     secondary: { href: "/production", ko: "연재 관리", en: "Manage series" },

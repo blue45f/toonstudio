@@ -1,10 +1,7 @@
 import type { SiteRouteVisualKind } from "@/shared/lib/site-route-visual";
+import { type SiteArtCardId, siteArtCardIdForPath } from "./site-art-routes";
 
-export type SiteArtCardId =
-  | "nb-discover-spotlight" | "nb-explore-spectrum" | "nb-ranking-constellation" | "nb-library-archive"
-  | "nb-create-canvas" | "nb-planning-storylab" | "nb-spatial-stage" | "nb-production-control"
-  | "nb-market-atelier" | "nb-learn-academy" | "nb-community-plaza" | "nb-showcase-premiere"
-  | "nb-workflow-bridge" | "nb-manage-vault" | "nb-play-fortune" | "nb-trust-sanctuary";
+export type { SiteArtCardId } from "./site-art-routes";
 
 export type ContextualSubNavGroupId = "discover" | "create" | "production" | "ecosystem" | "academy" | "personal";
 
@@ -17,29 +14,29 @@ export interface IllustratedCardMeta {
   readonly stageBadge: { readonly ko: string; readonly en: string };
 }
 
-const RAW: Record<SiteArtCardId, readonly [string, string, string]> = {
-  "nb-discover-spotlight": ["Key-Art Curation", "STAGE 01 · 작품 발견 허브", "STAGE 01 · DISCOVERY HUB"],
-  "nb-explore-spectrum": ["Genre Spectrum", "STAGE 01 · 장르 스펙트럼 탐색", "STAGE 01 · GENRE SPECTRUM"],
-  "nb-ranking-constellation": ["Serial Observatory", "STAGE 01 · 실시간 차트 & 요일표", "STAGE 01 · CHARTS & CALENDAR"],
-  "nb-library-archive": ["Personal Archive", "STAGE 01 · 개인 서재 아카이브", "STAGE 01 · PERSONAL LIBRARY"],
-  "nb-create-canvas": ["Direct-Ink Studio", "STAGE 02 · 창작 캔버스", "STAGE 02 · CREATIVE CANVAS"],
-  "nb-planning-storylab": ["Story Architecture", "STAGE 02 · 스토리랩 & 기획", "STAGE 02 · STORY LAB"],
-  "nb-spatial-stage": ["3D Spatial Stage", "STAGE 02 · 3D 배경 & 포저", "STAGE 02 · 3D SPATIAL STAGE"],
-  "nb-production-control": ["Production Control", "STAGE 03 · 제작 운영 & 검수", "STAGE 03 · PRODUCTION OPS"],
-  "nb-market-atelier": ["Asset Atelier", "STAGE 03 · 마켓 & 핏", "STAGE 03 · ASSET MARKET"],
-  "nb-learn-academy": ["Creator Academy", "STAGE 03 · 드로잉 아카데미", "STAGE 03 · CREATOR ACADEMY"],
-  "nb-community-plaza": ["Creator Plaza", "STAGE 03 · 커뮤니티 광장", "STAGE 03 · COMMUNITY PLAZA"],
-  "nb-showcase-premiere": ["Premiere Gallery", "STAGE 03 · 쇼케이스 & 콜라보", "STAGE 03 · SHOWCASE GALLERY"],
-  "nb-workflow-bridge": ["Workflow Compass", "STAGE 00 · 통합 창작 동선", "STAGE 00 · WORKFLOW COMPASS"],
-  "nb-manage-vault": ["Creator Space", "STAGE 04 · 마이 스페이스", "STAGE 04 · MY SPACE"],
-  "nb-play-fortune": ["Interactive Play", "STAGE 04 · 플레이 & 운세", "STAGE 04 · INTERACTIVE PLAY"],
-  "nb-trust-sanctuary": ["Trust Sanctuary", "STAGE 04 · 신뢰 & 접근성", "STAGE 04 · TRUST SANCTUARY"],
+const SECTIONS: Record<SiteArtCardId, readonly [string, string]> = {
+  "nb-discover-spotlight": ["작품 찾기", "Discover"],
+  "nb-explore-spectrum": ["장르별 탐색", "Explore"],
+  "nb-ranking-constellation": ["랭킹과 연재일", "Rankings & releases"],
+  "nb-library-archive": ["내 서재", "Library"],
+  "nb-create-canvas": ["웹툰 만들기", "Create"],
+  "nb-planning-storylab": ["기획과 콘티", "Story planning"],
+  "nb-spatial-stage": ["가상 스튜디오", "Virtual studio"],
+  "nb-production-control": ["연재 관리", "Manage series"],
+  "nb-market-atelier": ["소재 마켓", "Asset market"],
+  "nb-learn-academy": ["배우기", "Learn"],
+  "nb-community-plaza": ["커뮤니티", "Community"],
+  "nb-showcase-premiere": ["작품 전시", "Showcase"],
+  "nb-workflow-bridge": ["툰스튜디오", "ToonStudio"],
+  "nb-manage-vault": ["내 공간", "Personal space"],
+  "nb-play-fortune": ["잠깐 쉬기", "Take a break"],
+  "nb-trust-sanctuary": ["이용 안내", "Help & plans"],
 };
 
 function meta(cardId: SiteArtCardId): IllustratedCardMeta {
-  const [atelierModelLabel, ko, en] = RAW[cardId] ?? RAW["nb-workflow-bridge"];
+  const [ko, en] = SECTIONS[cardId] ?? SECTIONS["nb-workflow-bridge"];
   const base = `/assets/site-experience/site-art-v1/cards/${cardId}`;
-  return { cardId, src320: `${base}-320.webp`, src640: `${base}-640.webp`, srcSet: `${base}-320.webp 320w, ${base}-640.webp 640w`, atelierModelLabel, stageBadge: { ko, en } };
+  return { cardId, src320: `${base}-320.webp`, src640: `${base}-640.webp`, srcSet: `${base}-320.webp 320w, ${base}-640.webp 640w`, atelierModelLabel: en, stageBadge: { ko, en } };
 }
 
 const ROUTE_MAP: Record<SiteRouteVisualKind, SiteArtCardId> = {
@@ -59,21 +56,7 @@ export const resolveIllustratedCardMetaForRouteVisual = (k: SiteRouteVisualKind)
 export const resolveSiteArtCardMetaForSubNavGroup = (g: string) => meta(SUBNAV_MAP[g] ?? "nb-workflow-bridge");
 
 export function resolveIllustratedCardMetaForPath(pathname: string): IllustratedCardMeta {
-  const p = (pathname.split(/[?#]/, 1)[0] || "/").toLowerCase();
-  if (/^\/(explore|genres|search)/.test(p)) return meta("nb-explore-spectrum");
-  if (/^\/(ranking|calendar|schedule)/.test(p)) return meta("nb-ranking-constellation");
-  if (/^\/(library|bookmarks|history)/.test(p)) return meta("nb-library-archive");
-  if (/^\/(discover|webtoon|series)/.test(p)) return meta("nb-discover-spotlight");
-  if (/^\/(story-lab|novel|planning)/.test(p)) return meta("nb-planning-storylab");
-  if (/^\/(studio\/3d|world|spatial)/.test(p)) return meta("nb-spatial-stage");
-  if (/^\/(production|quality|ops|publish)/.test(p)) return meta("nb-production-control");
-  if (/^\/(create|studio)/.test(p)) return meta("nb-create-canvas");
-  if (/^\/(market|asset-fit|goods)/.test(p)) return meta("nb-market-atelier");
-  if (/^\/(learn|trace|academy|encyclopedia|cliche)/.test(p)) return meta("nb-learn-academy");
-  if (/^\/(community|league|cafe)/.test(p)) return meta("nb-community-plaza");
-  if (/^\/(showcase|collab)/.test(p)) return meta("nb-showcase-premiere");
-  if (/^\/(my-space|me|creator|onboarding)/.test(p)) return meta("nb-manage-vault");
-  if (/^\/(play|fortune|cut-play)/.test(p)) return meta("nb-play-fortune");
-  if (/^\/(pricing|security|accessibility|trust|terms|privacy)/.test(p)) return meta("nb-trust-sanctuary");
-  return meta("nb-workflow-bridge");
+  return meta(siteArtCardIdForPath(pathname));
 }
+
+export { meta as siteArtCardMeta };

@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { resolveIllustratedCardMetaForPath, siteArtCardMeta } from "./site-art-card-meta";
 import { SITE_ART_LINKS, siteArtCardIdForPath } from "./site-art-links";
 import type { SiteRouteVisualKind } from "@/shared/lib/site-route-visual";
 import {
@@ -37,14 +38,35 @@ describe("site-art-ui-pack", () => {
     }
   });
 
+  it("작품을 찾는 곳과 연재하는 곳, 저장과 게시를 혼동하지 않게 목적지를 표시한다", () => {
+    const all = Object.values(SITE_ART_LINKS).flat();
+    for (const link of all) {
+      if (link.ctaLabel.ko === "내 작업") expect(link.ctaHref).toBe("/studio");
+      if (link.ctaHref === "/production") expect(link.ctaLabel.ko).toBe("연재 관리");
+      if (link.ctaHref === "/studio/publish") expect(link.ctaLabel.ko).toBe("검수·내보내기");
+    }
+    expect(SITE_ART_LINKS["nb-production-control"][1]).toMatchObject({
+      ctaHref: "/production/projects/sample-project/episodes/episode-12?roomView=compare",
+      ctaLabel: { ko: "12화 원고 비교", en: "Compare episode 12 drafts" },
+    });
+  });
+
   it.each([
     ["/Discover/?next=/learn#more", "nb-discover-spotlight"],
     ["/studio/3d?tab=desk", "nb-spatial-stage"],
+    ["/studio/bg3d", "nb-spatial-stage"],
+    ["/studio/p/project%20A/export?view=preflight", "nb-production-control"],
+    ["/studio/p/project%20A/canvas", "nb-create-canvas"],
+    ["/studio/publish", "nb-production-control"],
+    ["/membership", "nb-trust-sanctuary"],
+    ["/my", "nb-manage-vault"],
+    ["/watch", "nb-manage-vault"],
     ["/studio/ai-lab#start", "nb-create-canvas"],
     ["/ranking/latest?week=1", "nb-ranking-constellation"],
     ["/unknown", "nb-workflow-bridge"],
   ])("주소 %s에서 상세 원화 없이 다음 작업을 찾는다", (pathname, expected) => {
     expect(siteArtCardIdForPath(pathname)).toBe(expected);
+    expect(resolveIllustratedCardMetaForPath(pathname).cardId).toBe(expected);
     expect(resolveSiteArtCardForPath(pathname).cardId).toBe(expected);
   });
   it("verifies manifest.json and all 16 card + 4 master WebP files on disk with SHA-256 integrity", () => {
@@ -171,6 +193,9 @@ describe("site-art-ui-pack", () => {
     const directBrandingRegex = /nano\s*banana|나노\s*바나나/iu;
     for (const card of ILLUSTRATED_SITE_CARD_LIST) {
       expect(getSiteArtCard(card.cardId)).toBe(card);
+      expect(card).toMatchObject(siteArtCardMeta(card.cardId));
+      expect(card.stageBadge.ko).not.toMatch(/STAGE|단계\s*\d/u);
+      expect(card.stageBadge.en).not.toMatch(/STAGE\s*\d/u);
       expect(card.atelierModelLabel).not.toMatch(directBrandingRegex);
       expect(card.title.ko).not.toMatch(directBrandingRegex);
       expect(card.title.en).not.toMatch(hangulRegex);
