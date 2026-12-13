@@ -164,28 +164,56 @@ async function runBoundedPool<T>(
   }));
 }
 
-// Cloudflare는 들여쓰기와 헤더 이름을 포함해 한 줄에 2,000자까지 허용한다.
+// Cloudflare는 한 규칙의 동일 헤더를 쉼표로 합친다. 브라우저는 두 CSP를 모두 강제한다.
 // https://developers.cloudflare.com/workers/static-assets/headers/
+// https://www.w3.org/TR/CSP3/#multiple-policies
+function splitLongPolicy(line: string): string[] {
+  const header = line.match(/^[ \t]*Content-Security-Policy:[ \t]*/iu)?.[0];
+  if (!header || line.includes(",")) return [line];
+  const directives = line.slice(header.length).split(";");
+  const connections = directives.filter((part) => /^\s*connect-src(?:\s|$)/iu.test(part));
+  const upgrades = directives.filter((part) => /^\s*upgrade-insecure-requests\s*$/iu.test(part));
+  const [connect] = connections;
+  if (!connect || connections.length !== 1 || upgrades.length !== 1) return [line];
+
+  // 첫 정책에서 connect-src를 빼면 default-src 'self'가 외부 연결을 막는다.
+  // 스킴을 생략한 첫 정책만으로는 HTTP 문서에서 범위가 넓어지므로 원문도 별도로 강제한다.
+  const compact = connect.replace(/([ \t])https:\/\/(?=(?:\*\.)?[a-z0-9-]+\.)/giu, "$1");
+  const primary = directives.map((part) => part === connect ? compact : part).join(";");
+  // Firefox에서도 HTTP/WS 업그레이드 동작을 유지하도록 각 정책에 포함한다.
+  return [header + primary, header + connect.trim() + "; upgrade-insecure-requests"];
+}
+
+function renderStaticHeaders(original: string): string {
+  const limit = 2000;
+  return original.split("\n").map((raw, index) => {
+    const cr = raw.endsWith("\r") ? "\r" : "";
+    const line = cr ? raw.slice(0, -1) : raw;
+    if (line.length <= limit) return raw;
+    const lines = splitLongPolicy(line);
+    if (lines.some((part) => part.length > limit)) {
+      throw new Error(`_headers ${index + 1}행이 ${limit}자를 넘습니다. 응답 정책을 검토하고 다시 빌드하세요.`);
+    }
+    return lines.join(cr + "\n") + cr;
+  }).join("\n");
+}
+
 function prepareStaticHeaders(distDirectory: string): void {
   const file = resolve(distDirectory, "_headers");
   if (!existsSync(file)) return;
   const original = readFileSync(file, "utf8");
-  const limit = 2000;
-  const prepared = original.split("\n").map((line, index) => {
-    if (line.length <= limit) return line;
-    // 운영 정적 문서는 HTTPS 전용이다. CSP 호스트는 스킴 생략 시 문서의 스킴을 따른다.
-    // https://www.w3.org/TR/CSP3/#match-url-to-source-expression
-    const compact = /^\s*Content-Security-Policy:/iu.test(line)
-      ? line.split(";").map((directive) => /^\s*connect-src\s/iu.test(directive)
-        ? directive.replace(/ https:\/\/(?=(?:\*\.)?[a-z0-9-]+\.)/giu, " ")
-        : directive).join(";")
-      : line;
-    if (compact.length > limit) {
-      throw new Error(`_headers ${index + 1}행이 ${limit}자를 넘습니다. 응답 정책을 검토하고 다시 빌드하세요.`);
-    }
-    return compact;
-  }).join("\n");
+  const prepared = renderStaticHeaders(original);
   if (prepared !== original) writeFileSync(file, prepared, "utf8");
+}
+
+// 재사용한 dist에도 원본의 모든 지시문과 명시적 HTTPS 정책이 있는지 읽기 전용으로 확인한다.
+export function verifyCloudflareStaticHeaders(distDirectory: string): void {
+  const source = new URL("../apps/web/public/_headers", import.meta.url);
+  const expected = renderStaticHeaders(readFileSync(source, "utf8"));
+  const file = resolve(distDirectory, "_headers");
+  if (!existsSync(file) || readFileSync(file, "utf8") !== expected) {
+    throw new Error("dist/_headers가 없거나 정적 응답 정책과 다릅니다. --force-build로 다시 빌드하세요.");
+  }
 }
 
 export async function prepareCloudflareStaticAssets(
@@ -275,5 +303,6 @@ export async function prepareCloudflareStaticAssets(
 
 const invokedPath = process.argv[1] ? resolve(process.argv[1]) : null;
 if (invokedPath === fileURLToPath(import.meta.url)) {
-  await prepareCloudflareStaticAssets();
+  if (!process.argv.includes("--check-headers")) await prepareCloudflareStaticAssets();
+  verifyCloudflareStaticHeaders(resolve(process.cwd(), "dist"));
 }
