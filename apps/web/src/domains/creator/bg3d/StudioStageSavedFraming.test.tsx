@@ -254,6 +254,9 @@ describe("표시한 구도 PNG 저장", () => {
     expect(screen.queryByTestId("stage-framing-export")).toBeNull();
     fireEvent.click(marks());
     expect(exportButton().textContent).toContain("표시한 2컷 PNG 저장 (ZIP)");
+    expect(screen.getByRole("button", {
+      name: "표시한 2컷 PNG 저장 (ZIP)", description: /현재 배치·포즈·조명으로 PNG를 만들어요/u,
+    })).toBe(exportButton());
     expect(exportButton().className).toContain("min-h-11");
     expect(cards()[3].getAttribute("aria-describedby")).toBeTruthy();
     await act(async () => { fireEvent.click(exportButton()); });

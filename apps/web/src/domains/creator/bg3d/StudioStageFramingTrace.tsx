@@ -8,12 +8,12 @@ import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
 import { STUDIO_BG3D_SHOT_THUMBNAIL_SIZE, type StudioBg3dShotThumbnail } from "./studio-bg3d-shot-thumbnail-cache";
 import { ActiveColorCanvas, ActiveFrame, type StageFramingSlot } from "./studio-stage-framing-slot";
 import { hasSavedFraming } from "./useStageFramingNavigation";
-import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 interface TraceCard {
   readonly shot: StudioBg3dShot;
+  readonly previewKey: string;
   readonly label: string;
   readonly image: StudioBg3dShotThumbnail | undefined;
   readonly cache: { readonly remove: (id: string, url?: string) => void } | undefined;
@@ -68,10 +68,9 @@ export function StudioStageFramingTraceFrame({ frame, colorCanvas }: {
 }
 
 /** 비율이 고정된 컷은 원본 비율도 검사한다. 작은 PNG의 짧은 변에는 반올림 오차만 허용한다. */
-function traceChoice({ shot, image, label, cache }: TraceCard, ratio: number) {
+function traceChoice({ shot, image, label, cache, previewKey }: TraceCard, ratio: number) {
   const id = shot.id;
   if (!hasSavedFraming(shot)) return { id, label, reason: "camera" } as const;
-  const previewKey = stageFramingPreviewKey(shot);
   if (!image || image.stale || !image.url.startsWith("blob:") || ![id, previewKey].includes(image.shotId)
     || ![image.width, image.height].every(size => Number.isInteger(size) && size > 0 && size <= STUDIO_BG3D_SHOT_THUMBNAIL_SIZE)) {
     return { id, label, reason: "missing" } as const;
@@ -169,7 +168,7 @@ function TracePicker({ cards, slot, canShow }: TraceControls & { readonly slot: 
       <p id={hint} className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]" aria-live="polite">
         {canCompare ? bt("비교용 미리보기는 원고에 들어가지 않아요.", "The reference preview stays out of your artwork.")
           : hasMismatch ? bt("현재 삽입 비율과 맞는 미리보기가 없어요.", "No preview matches the current crop.")
-          : bt("대화 컷을 불러오거나 현재 구도를 저장해 미리보기를 만드세요.", "Recall a dialogue shot or save the current framing to make a preview.")}
+          : bt("저장한 구도를 불러오거나 현재 구도를 저장해 미리보기를 만드세요.", "Recall a shot or save the current framing to make a preview.")}
       </p>
       {active && selection && createPortal(
         <TraceImage key={active.key} image={active.image} ready={selection.ready}

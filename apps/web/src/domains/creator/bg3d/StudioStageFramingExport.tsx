@@ -143,7 +143,10 @@ export function StudioStageFramingExport({ h, ids, blocked }: {
         {bt(`표시한 ${count}컷 PNG 저장 (ZIP)`, `Save ${count} marked ${count === 1 ? "shot" : "shots"} (PNG ZIP)`)}
       </button>
       <p id={hintId} className="text-xs leading-relaxed text-fg-2 [overflow-wrap:anywhere]" aria-live="polite">
-        {issue ?? notice ?? hint}
+        {issue ?? notice ?? <>
+          {bt("현재 배치·포즈·조명으로 PNG를 만들어요.", "PNGs use the current layout, poses and lighting.")}
+          <span className="block">{hint}</span>
+        </>}
       </p>
     </div>
   );

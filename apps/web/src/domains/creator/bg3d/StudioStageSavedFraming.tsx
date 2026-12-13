@@ -53,10 +53,10 @@ function DialogueDiagram({ dialogue }: { readonly dialogue: NonNullable<StudioBg
 }
 
 function savedImage(h: Props["h"], shot: StudioBg3dShot) {
+  const previewKey = stageFramingPreviewKey(shot, h.ltExportAspectRatio);
   const manual = h.shotThumbnails?.images.find(image => image.shotId === shot.id);
-  if (manual && !manual.stale) return { image: manual, cache: h.shotThumbnails };
-  const key = stageFramingPreviewKey(shot);
-  return { image: h.framingPreviews?.images.find(image => image.shotId === key), cache: h.framingPreviews };
+  if (manual && !manual.stale) return { previewKey, image: manual, cache: h.shotThumbnails };
+  return { previewKey, image: h.framingPreviews?.images.find(image => image.shotId === previewKey), cache: h.framingPreviews };
 }
 
 function framingDetails(shot: StudioBg3dShot, angle: string) {
@@ -168,6 +168,8 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
         });
         return;
       }
+    } else if (!savedImage(h, shot).image) {
+      h.framingPreviews?.request(id);
     }
     onApplied();
   };
@@ -293,7 +295,9 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
           {!locked && <StudioStageFramingTrace cards={cards} ratio={ratio} canShow={({ id, previewKey, image }) => {
             if (blocked() || h.isCapturing || h.isRestoringScene || h.isBatchRenderingShots || h.ltExportAspectRatio !== ratio) return false;
             const live = h.savedShots?.find(item => item.id === id);
-            return !!live && stageFramingPreviewKey(live) === previewKey && !image.stale && savedImage(h, live).image === image;
+            if (!live || image.stale) return false;
+            const latest = savedImage(h, live);
+            return latest.previewKey === previewKey && latest.image === image;
           }} />}
         </>
       )}

@@ -22,9 +22,15 @@ interface PendingFrame {
 const FRAME_WAIT_MS = 8_000;
 const ENCODE_WAIT_MS = 12_000;
 
-// 저장 당시의 장면을 식별하는 용도다. 이후 인물·조명 변경에는 유지하고 같은 ID의 구도 교체에는 폐기한다.
-export function stageFramingPreviewKey(shot: StudioBg3dShot) {
-  return JSON.stringify([shot.id, shot.camera, shot.dialogue ? shot.output?.exportAspectRatio : null]);
+// PNG 촬영과 같이 비율을 생략한 구도는 원고 설정을 따르고, 명시한 null은 화면 전체를 쓴다.
+function previewAspect(shot: StudioBg3dShot, pageAspect?: number | null) {
+  const saved = shot.output?.exportAspectRatio;
+  return saved === undefined ? pageAspect ?? null : saved;
+}
+
+// 인물·조명 편집에는 사진을 유지하고 같은 ID의 카메라나 출력 비율이 바뀌면 폐기한다.
+export function stageFramingPreviewKey(shot: StudioBg3dShot, pageAspect?: number | null) {
+  return JSON.stringify([shot.id, shot.camera, previewAspect(shot, pageAspect)]);
 }
 
 /** 주 뷰가 그린 버퍼 한 장만 복사한다. 정밀 편집의 수동 재촬영과 캐시 소유권을 공유하지 않는다. */
@@ -33,12 +39,15 @@ export function useStudioStageFramingPreviews(input: Input) {
   const images = useSyncExternalStore(cache.subscribe, cache.getSnapshot, cache.getSnapshot);
   const [pending, setPending] = useState<PendingFrame | null>(null);
   const session = input.sessionRef.current;
+  const pageAspect = input.document.output.exportAspectRatio;
   const enabled = input.open && !input.busy && !input.immersive && !input.quadView;
   const ready = enabled && pending?.revision === input.revision;
   useLayoutEffect(() => () => cache.clear(), [cache, input.open, input.sessionKey, session]);
   useLayoutEffect(() => {
-    if (cache.getSnapshot().length) cache.reconcile(0, new Set(input.document.shots?.map(stageFramingPreviewKey)));
-  }, [cache, input.document.shots]);
+    // 여러 컷을 촬영하는 동안 임시로 적용하는 비율로 작업 중인 사진을 지우지 않는다.
+    if (input.busy || !cache.getSnapshot().length) return;
+    cache.reconcile(0, new Set(input.document.shots?.map(shot => stageFramingPreviewKey(shot, pageAspect))));
+  }, [cache, input.busy, input.document.shots, pageAspect]);
   useLayoutEffect(() => {
     if (!pending) return;
     // 장면을 떠나면 즉시 폐기하고, 보이는 동안에는 복사와 인코딩에 각각 기한을 둔다.
@@ -63,9 +72,10 @@ export function useStudioStageFramingPreviews(input: Input) {
     const { document: scene, revision } = input.sceneRef.current;
     const shot = scene.shots?.find(item => item.id === id);
     if (!enabled || document.hidden || !session || !viewport || !camera || adapter?.backend !== "three-webgl" || !shot?.camera) return;
-    // 불러온 대화 컷은 실제 시점이 반영됐을 때만 촬영한다. 전환 전의 다른 화자를 남기지 않는다.
-    if (shot.dialogue && !sameStudioBg3dNavigationView({ ...scene.camera, ...shot.camera }, scene.camera)) return;
-    const key = stageFramingPreviewKey(shot);
+    // 비율 변경 후 구도를 다시 열 때도 전환 전의 카메라로 사진을 남기지 않는다.
+    if (!sameStudioBg3dNavigationView({ ...scene.camera, ...shot.camera }, scene.camera)) return;
+    const aspectRatio = previewAspect(shot, scene.output.exportAspectRatio);
+    const key = stageFramingPreviewKey(shot, scene.output.exportAspectRatio);
     const token = cache.begin();
     let active = true, copied = false;
     let encodeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -85,8 +95,7 @@ export function useStudioStageFramingPreviews(input: Input) {
         try {
           if (camera !== renderedCamera || !current() || !source.width || !source.height) return finish();
           const crop = resolveStudioBg3dCaptureFrame({
-            viewportWidth: source.width, viewportHeight: source.height,
-            aspectRatio: shot.dialogue ? shot.output?.exportAspectRatio : null,
+            viewportWidth: source.width, viewportHeight: source.height, aspectRatio,
           });
           if (!crop) return finish();
           const scale = Math.min(1, STUDIO_BG3D_SHOT_THUMBNAIL_SIZE / Math.max(crop.width, crop.height));

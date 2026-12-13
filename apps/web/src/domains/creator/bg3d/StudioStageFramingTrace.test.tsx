@@ -59,6 +59,37 @@ function setup() {
 afterEach(cleanup);
 
 describe("구도 겹쳐 보기", () => {
+  it("일반 구도는 세로 삽입 영역에 겹치고, 비율 변경 후 카메라를 다시 불러왔을 때만 촬영한다", () => {
+    const { h, state, refresh } = setup();
+    const shot: StudioBg3dShot = { id: "walk", name: "산책", camera: { fovDegrees: 35 } };
+    state.width = 1600;
+    state.height = 960;
+    h.savedShots = [shot];
+    h.framingPreviews.images = [{ ...image, shotId: stageFramingPreviewKey(shot, 9 / 16) }];
+    refresh();
+    const recall = screen.getByRole("button", { name: "산책 구도 불러오기" });
+    choose(shot.id);
+    expect(overlay()?.getAttribute("src")).toBe(image.url);
+    expect(frame().style).toMatchObject({ left: "530px", top: "0px", width: "540px", height: "960px" });
+    fireEvent.click(recall);
+    expect(h.framingPreviews.request).not.toHaveBeenCalled();
+    h.ltExportAspectRatio = 16 / 9;
+    refresh();
+    expect(overlay()).toBeNull();
+    expect(recall.querySelector("img")).toBeNull();
+    expect(select()).toHaveProperty("disabled", true);
+    h.updateCameraLens.mockReturnValueOnce(false);
+    fireEvent.click(recall);
+    expect(h.framingPreviews.request).not.toHaveBeenCalled();
+    fireEvent.click(recall);
+    expect(h.framingPreviews.request).toHaveBeenCalledExactlyOnceWith(shot.id);
+    h.framingPreviews.images = [{ ...wideImage, shotId: stageFramingPreviewKey(shot, 16 / 9) }];
+    refresh();
+    choose(shot.id);
+    expect(overlay()?.getAttribute("src")).toBe(wideImage.url);
+    expect(shot).not.toHaveProperty("output");
+  });
+
   it("출력 캔버스 밖의 세로 프레임에만 기준 이미지를 겹치고 다른 구도를 불러와도 같은 이미지를 유지한다", () => {
     const { h, onApplied, refresh } = setup();
     const viewport = screen.getByTestId("viewport");
