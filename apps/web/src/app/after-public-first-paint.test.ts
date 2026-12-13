@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SHELL_BOOT_IDLE_TIMEOUT_MS } from "./shell-boot-phases";
+import { SHELL_BOOT_IDLE_TIMEOUT_MS } from "./shell-boot-timing";
 
 beforeEach(() => {
   vi.resetModules();

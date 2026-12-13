@@ -216,6 +216,9 @@
           #public-opening .opening-home .opening-action { flex: 1 1 auto; min-height: 3.5rem; font-size: 1.125rem; }
           #public-opening .opening-discover { padding: 2rem 1rem; max-width: 80rem; margin-inline: auto; }
           #public-opening .opening-discover h1, #public-opening:lang(en) .opening-discover h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); letter-spacing: -.045em; line-height: 1.25; }
+          #public-opening .opening-discover nav { display: flex; flex-wrap: wrap; gap: .25rem clamp(.25rem, 1.2vw, 1.25rem); border-block-end: 1px solid var(--color-line, GrayText); margin-block-end: .75rem; }
+          #public-opening .opening-discover nav a { box-sizing: border-box; min-width: 2.75rem; text-decoration: none; font-size: .9375rem; border-block-end: 3px solid transparent; }
+          #public-opening .opening-discover nav a:is([aria-current], :hover) { border-color: currentColor; color: var(--folio-action, LinkText); }
           #public-opening form { margin-block: 1.25rem; display: flex; align-items: stretch; gap: .5rem; max-width: 42rem; }
           #public-opening input { flex: 1 1 auto; min-width: 0; color: inherit; background: var(--color-card, Canvas); border: 1px solid var(--color-line-strong, GrayText); border-radius: .625rem; font: inherit; padding: .65rem; }
           @media (min-width: 540px) { #public-opening .opening-home .opening-action { flex: none; } }
@@ -259,6 +262,13 @@
             <input name="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="작품명·작가·태그 검색" placeholder="작품명·작가·태그 검색">
             <button type="submit" class="opening-action" data-en="Search">검색</button>
           </form>
+          <nav aria-label="작품 탐색 목적">
+            <a href="/discover" aria-current="page" data-en="Discover">추천</a>
+            <a href="/explore" data-en="Explore">장르·조건</a>
+            <a href="/ranking" data-en="Popular">인기</a>
+            <a href="/calendar" data-en="By day">요일별</a>
+            <a href="/search" data-en="Search">검색</a>
+          </nav>
           <a href="/create?intent=my-story" data-en="Plan a story">이야기 구상하기</a>
         </div>
       </section>

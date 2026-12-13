@@ -120,6 +120,8 @@
     var input = page.querySelector("input");
     if (/^en(?:-|$)/i.test(language)) {
       page.lang = "en";
+      var nav = page.querySelector(".opening-discover nav");
+      if (nav) nav.setAttribute("aria-label", "Story discovery destinations");
       var labels = page.querySelectorAll("[data-en]");
       for (var i = 0; i < labels.length; i++) labels[i].textContent = labels[i].getAttribute("data-en");
       if (input) {

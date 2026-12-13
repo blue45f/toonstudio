@@ -68,6 +68,26 @@ describe("공개 화면이 열리기 전의 작업", () => {
     close?.();
   });
 
+  it("작품 찾기가 열리기 전부터 다섯 목적지를 고르고 같은 이름의 탭에서 이어 간다", () => {
+    const destinations = ["/discover", "/explore", "/ranking", "/calendar", "/search"];
+    for (const lang of ["ko", "en"]) {
+      const { root, early } = open("/discover", lang);
+      const nav = early!.querySelector("nav")!;
+      const links = Array.from(nav.querySelectorAll("a"));
+      expect(links.map((link) => link.getAttribute("href"))).toEqual(destinations);
+      expect(links.map((link) => link.textContent)).toEqual(lang === "ko"
+        ? ["추천", "장르·조건", "인기", "요일별", "검색"]
+        : ["Discover", "Explore", "Popular", "By day", "Search"]);
+      expect(links[0].getAttribute("aria-current")).toBe("page");
+      root.innerHTML = '<a href="/calendar">다른 요일 링크</a><nav data-testid="catalog-hub-nav"><a href="/calendar">요일별</a></nav>';
+      links[3].focus();
+      const cleanup = takePublicOpening("discover");
+      expect(document.activeElement).toBe(root.querySelector("nav a"));
+      expect(location.pathname).toBe("/discover");
+      cleanup?.();
+    }
+  });
+
   it("탐색에 홈 원화를 넣지 않고 조합이 끝난 글만 한 번 넘긴다", async () => {
     const { root, early } = open("/discover/");
     expect(early?.querySelector("picture")).toBeNull();
