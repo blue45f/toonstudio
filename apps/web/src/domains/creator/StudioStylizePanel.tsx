@@ -8,6 +8,7 @@
 import { RotateCcw } from "lucide-react";
 
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import { StudioPanelChip, StudioSliderRow } from "./studio-panel-ui";
 import {
   STYLIZE_DETAIL_RANGE,
@@ -17,6 +18,7 @@ import {
   isIdentityStylize,
   type Stylize,
   type StylizeType,
+  normalizeStylize,
 } from "./studio-stylize";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -100,5 +102,16 @@ export function StudioStylizePanel({
         ))}
       </div>
     </div>
+  );
+}
+
+export function StudioStylizeSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="stylize"
+      panel={StudioStylizePanel}
+      normalize={normalizeStylize}
+    />
   );
 }

@@ -7,6 +7,7 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import {
   LIGHT_HUE_RANGE,
   LIGHT_INTENSITY_RANGE,
@@ -17,6 +18,7 @@ import {
   isIdentityLight,
   type Light,
   type LightType,
+  normalizeLight,
 } from "./studio-light";
 import { StudioPanelChip, StudioSliderRow } from "./studio-panel-ui";
 
@@ -104,5 +106,16 @@ export function StudioLightPanel({
         ))}
       </div>
     </div>
+  );
+}
+
+export function StudioLightSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="light"
+      panel={StudioLightPanel}
+      normalize={normalizeLight}
+    />
   );
 }

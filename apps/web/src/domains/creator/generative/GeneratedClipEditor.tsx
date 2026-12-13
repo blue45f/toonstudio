@@ -1,10 +1,11 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { bindStudioMediaOriginal, type StudioMediaProvenance } from "../media-provenance/studio-media-provenance";
 import type { GeneratedVideoDisclosure } from "./generated-video-disclosure";
 import type { GeneratedVideoFrameOutput } from "./generated-video-frame";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import {
   GENERATED_VIDEO_LIMITS, canJoinGeneratedVideoClips, defaultGeneratedVideoEdit,
   generatedVideoDuration, joinGeneratedVideoClips, splitGeneratedVideoClip,
@@ -29,7 +30,11 @@ import { loadGeneratedVideoLibraryAudio, type GeneratedVideoLibraryRequest } fro
 import { generatedVideoAudioPcmBudget, generatedVideoAudioSourcePcmBytes, generatedVideoAudioWave, mixGeneratedVideoAudio, readGeneratedVideoAudio, validateGeneratedVideoAudioTracks, type GeneratedVideoAudioTrack } from "./generated-video-audio";
 import { validateGeneratedVideoCaptions, type GeneratedVideoCaption } from "./generated-video-captions";
 
-const StudioPersonalCloudBackupPanel = lazy(() => import("../save-first/StudioPersonalCloudBackupPanel").then((module) => ({ default: module.StudioPersonalCloudBackupPanel })));
+const StudioPersonalCloudBackupPanel = lazyRetry(
+  () =>
+    import("../save-first/StudioPersonalCloudBackupPanel").then((module) => ({ default: module.StudioPersonalCloudBackupPanel })),
+  "StudioPersonalCloudBackupPanel",
+);
 const currentOwner = () => getAuthUserId() ?? "local";
 const subscribeOwner = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 

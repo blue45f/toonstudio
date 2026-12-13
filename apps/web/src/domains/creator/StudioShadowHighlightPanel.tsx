@@ -7,6 +7,7 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import { StudioPanelChip, StudioSliderRow } from "./studio-panel-ui";
 import {
   SHADOW_HIGHLIGHT_AMOUNT_RANGE,
@@ -15,6 +16,7 @@ import {
   SHADOW_HIGHLIGHT_WIDTH_RANGE,
   isIdentityShadowHighlight,
   type ShadowHighlight,
+  normalizeShadowHighlight,
 } from "./studio-shadow-highlight";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -100,5 +102,16 @@ export function StudioShadowHighlightPanel({
         })}
       </div>
     </div>
+  );
+}
+
+export function StudioShadowHighlightSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="shadowHighlight"
+      panel={StudioShadowHighlightPanel}
+      normalize={normalizeShadowHighlight}
+    />
   );
 }

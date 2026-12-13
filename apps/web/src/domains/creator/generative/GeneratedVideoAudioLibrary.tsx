@@ -1,11 +1,15 @@
-import { lazy, Suspense, useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { GENERATED_VIDEO_CC0_PROVENANCE, GENERATED_VIDEO_CC0_SOUNDS, GENERATED_VIDEO_VOICES, type GeneratedVideoLibraryRequest, type GeneratedVideoLibraryScope, type GeneratedVideoVoice } from "./generated-video-audio-library";
 
 const BUTTON = "min-h-11 min-w-11 rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
 const FIELD = "min-h-11 min-w-0 w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const SavedMusic = lazy(async () => ({ default: (await import("./GeneratedVideoSavedMusicPicker")).GeneratedVideoSavedMusicPicker }));
+const SavedMusic = lazyRetry(
+  async () => ({ default: (await import("./GeneratedVideoSavedMusicPicker")).GeneratedVideoSavedMusicPicker }),
+  "GeneratedVideoSavedMusicPicker",
+);
 
 export function GeneratedVideoAudioLibrary({ disabled, onAdd, scope }: {
   readonly disabled: boolean; readonly onAdd: (request: GeneratedVideoLibraryRequest) => void; readonly scope?: GeneratedVideoLibraryScope | null;

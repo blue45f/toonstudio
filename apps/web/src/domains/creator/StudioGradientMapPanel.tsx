@@ -1,6 +1,7 @@
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 
+import type { ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import { STUDIO_GRADIENT_EDITOR_MAX_STOPS, createCustomGradientModel, rgbToHex, type StudioCustomGradientModel } from "./drawing/studio-gradient-map";
 import { hexToRgb } from "./color/studio-intermediate-color";
 import { StudioGradientMapPresetLibrary } from "./filter/StudioGradientMapPresetLibrary";
@@ -119,5 +120,16 @@ export function StudioSmartGradientMapPanel({ params, onChange }: {
   return (
     <StudioGradientMapPanel value={gradientMapFromFilterParams(params) ?? DEFAULT_GRADIENT_MAP}
       onChange={(map) => onChange(gradientMapToFilterParams(map))} />
+  );
+}
+
+export function StudioGradientMapSection({ selected, onPatch }: ImageFilterSectionProps) {
+  return (
+    <StudioGradientMapPanel
+      value={normalizeGradientMap(selected.gradientMap)}
+      onChange={(gradientMap) => onPatch({ gradientMap })}
+      canReset={selected.gradientMap != null}
+      onReset={() => onPatch({ gradientMap: undefined })}
+    />
   );
 }

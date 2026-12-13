@@ -7,6 +7,7 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import { StudioCanonicalFilterNotice } from "./filter/StudioCanonicalFilterNotice";
 import {
   DISTORT_AMOUNT_RANGE,
@@ -16,6 +17,7 @@ import {
   isIdentityDistort,
   type Distort,
   type DistortType,
+  normalizeDistort,
 } from "./studio-distort";
 import { StudioPanelChip, StudioSliderRow } from "./studio-panel-ui";
 
@@ -113,5 +115,16 @@ export function StudioDistortPanel({
       </div>
       <StudioCanonicalFilterNotice panelId="StudioDistortPanel" />
     </div>
+  );
+}
+
+export function StudioDistortSection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="distort"
+      panel={StudioDistortPanel}
+      normalize={normalizeDistort}
+    />
   );
 }

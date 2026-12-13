@@ -14,8 +14,7 @@ import { normalizePageGrade, type PageGrade } from "../studio-page-grade";
 import { bakeStudioPageGradeIntoCanvas } from "./studio-page-grade-bake";
 
 import type { ExportFormat } from "../export/studio-export";
-import type { PresetExportResult, PresetSliceExportOptions, PresetExportPage } from "../export/studio-export-presets";
-import type { StudioPresetTiledRasterSource } from "../export/studio-preset-tiled-raster";
+import type { PresetExportResult, PresetSliceExportOptions } from "../export/studio-export-presets";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
 import type {
@@ -606,66 +605,45 @@ export function createStudioRasterExportOrchestration({
     setMasterEditMode(false);
     preserveStudioViewBeforeCapture();
     setIsExporting(true);
-    const owned: HTMLCanvasElement[] = [];
     try {
-      const [{ exportPresetSlices }, { planVipsExportRoute }] = await Promise.all([
-        import("../export/studio-export-presets"), import("../export/studio-vips-export"),
-      ]);
+      const { exportRasterPresetPages } = await import("./studio-raster-preset-pages");
       let currentCapture: Awaited<ReturnType<typeof capturePage>> | null = null;
-      const sources: PresetExportPage[] = [];
-      for (const page of selected) {
-        if (options.signal?.aborted) {
-          throw new DOMException("규격 분할 내보내기를 취소했어요.", "AbortError");
-        }
-        const width = Math.round(studioPageCanvasWidth(page) * exportScale);
-        const height = Math.round(page.canvasH * exportScale);
-        if (width <= 16_384 && height <= 16_384
-          && planVipsExportRoute(width, height, options.vipsLimits).route !== "out-of-core") {
+      return await exportRasterPresetPages(selected, exportScale, options, {
+        captureCanvas: async (page) => {
           setCurrentPageId(page.id);
           const captured = await captureBakedPageAtScale(page, exportScale);
-          owned.push(captured.canvas);
-          sources.push(captured.canvas);
-          continue;
-        }
-        const source: StudioPresetTiledRasterSource = {
-          kind: "studio-preset-tiled-raster", width, height,
-          readRegion: async (region) => {
-            if (options.signal?.aborted) {
-              throw new DOMException("규격 분할 내보내기를 취소했어요.", "AbortError");
-            }
-            if (currentCapture?.page.id !== page.id) {
-              setCurrentPageId(page.id);
-              currentCapture = await capturePage(page);
-            }
-            currentCapture.assertCurrent();
-            const { stage, page: capturedPage } = currentCapture;
-            if (Math.round(capturedPage.canvasH * exportScale) !== height || Math.round(studioPageCanvasWidth(capturedPage) * exportScale) !== width) {
-              throw new Error("캡처 준비 중 페이지 크기가 바뀌어 내보내기를 중단했어요.");
-            }
-            const raw = readStudioStageInDocumentView(stage, {
-              documentWidth: studioPageCanvasWidth(capturedPage), documentHeight: capturedPage.canvasH,
-              effectiveScale: exportScale, captureRegion: region,
-            }, () => stage.toCanvas({ pixelRatio: 1 }));
-            let baked: HTMLCanvasElement | undefined;
-            try {
-              baked = bakeStudioPageGradeIntoCanvas(raw, normalizePageGrade(capturedPage.grade), {
-                ...region, pageWidth: width, pageHeight: height,
-              });
-              const context = baked.getContext("2d", { willReadFrequently: true });
-              if (!context) throw new Error("대형 페이지의 타일 픽셀을 읽지 못했어요.");
-              const { data } = context.getImageData(0, 0, region.width, region.height);
-              return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-            } finally {
-              raw.width = 1; raw.height = 1;
-              if (baked && baked !== raw) { baked.width = 1; baked.height = 1; }
-            }
-          },
-        };
-        sources.push(source);
-      }
-      return await exportPresetSlices({ ...options, pages: sources });
+          return captured.canvas;
+        },
+        readRegion: async (page, width, height, region) => {
+          if (currentCapture?.page.id !== page.id) {
+            setCurrentPageId(page.id);
+            currentCapture = await capturePage(page);
+          }
+          currentCapture.assertCurrent();
+          const { stage, page: capturedPage } = currentCapture;
+          if (Math.round(capturedPage.canvasH * exportScale) !== height || Math.round(studioPageCanvasWidth(capturedPage) * exportScale) !== width) {
+            throw new Error("캡처 준비 중 페이지 크기가 바뀌어 내보내기를 중단했어요.");
+          }
+          const raw = readStudioStageInDocumentView(stage, {
+            documentWidth: studioPageCanvasWidth(capturedPage), documentHeight: capturedPage.canvasH,
+            effectiveScale: exportScale, captureRegion: region,
+          }, () => stage.toCanvas({ pixelRatio: 1 }));
+          let baked: HTMLCanvasElement | undefined;
+          try {
+            baked = bakeStudioPageGradeIntoCanvas(raw, normalizePageGrade(capturedPage.grade), {
+              ...region, pageWidth: width, pageHeight: height,
+            });
+            const context = baked.getContext("2d", { willReadFrequently: true });
+            if (!context) throw new Error("대형 페이지의 타일 픽셀을 읽지 못했어요.");
+            const { data } = context.getImageData(0, 0, region.width, region.height);
+            return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+          } finally {
+            raw.width = 1; raw.height = 1;
+            if (baked && baked !== raw) { baked.width = 1; baked.height = 1; }
+          }
+        },
+      });
     } finally {
-      for (const canvas of owned) { canvas.width = 1; canvas.height = 1; }
       setCurrentPageId(currentPageId);
       setMasterEditMode(masterEditMode);
       restoreSelectedIdIfNeeded(originalSelectedId);

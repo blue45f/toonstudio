@@ -7,6 +7,7 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioImageFilterSection, type ImageFilterSectionProps } from "./filter/StudioImageFilterSection";
 import { StudioCanonicalFilterNotice } from "./filter/StudioCanonicalFilterNotice";
 import {
   CLARITY_PRESETS,
@@ -14,6 +15,7 @@ import {
   DEHAZE_RANGE,
   isIdentityClarity,
   type Clarity,
+  normalizeClarity,
 } from "./studio-clarity";
 import { StudioPanelChip, StudioSliderRow } from "./studio-panel-ui";
 
@@ -93,5 +95,16 @@ export function StudioClarityPanel({
       </div>
       <StudioCanonicalFilterNotice panelId="StudioClarityPanel" />
     </div>
+  );
+}
+
+export function StudioClaritySection(props: ImageFilterSectionProps) {
+  return (
+    <StudioImageFilterSection
+      {...props}
+      field="clarity"
+      panel={StudioClarityPanel}
+      normalize={normalizeClarity}
+    />
   );
 }
