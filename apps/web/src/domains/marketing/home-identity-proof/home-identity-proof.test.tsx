@@ -187,6 +187,7 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     await waitFor(() => expect(strokeCount()).toBe("2"));
 
     // 지우기 버튼은 native disabled 없이 aria-disabled로 포커스를 유지한다.
+    const clearWrite = vi.spyOn(persistence, "clearHomeDemoStrokes");
     const clearBtn = screen.getByRole("button", { name: "지우기" });
     clearBtn.focus();
     fireEvent.click(clearBtn);
@@ -194,12 +195,20 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     expect(clearBtn.getAttribute("aria-disabled")).toBe("true");
     expect(clearBtn.hasAttribute("disabled")).toBe(false);
     expect(document.activeElement).toBe(clearBtn);
+
+    // The delete is queued behind the stroke writes. Let it finish before swapping the fake DB.
+    await waitFor(() => expect(clearWrite).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      expect(await clearWrite.mock.results[0]?.value).toBe(true);
+    });
+    expect(await loadHomeDemoStrokes()).toEqual([]);
   });
 
   it("저장 확인 중 그은 선과 원래 있던 선을 합쳐 남긴다", async () => {
     stubMockCanvasContext();
     const existing = persistence.createSampleDemoStroke(0, "ink");
-    await saveHomeDemoStrokes([existing]);
+    expect(await saveHomeDemoStrokes([existing])).toBe(true);
+    expect(await loadHomeDemoStrokes()).toEqual([existing]);
     let finish: ((result: persistence.HomeDemoPersistenceProbeResult) => void) | undefined;
     vi.spyOn(persistence, "probeHomeDemoPersistence").mockImplementationOnce(
       () => new Promise((resolve) => { finish = resolve; }),
