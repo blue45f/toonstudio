@@ -92,6 +92,7 @@ export function ProductTourPage() {
     name: copy.pageTitle,
     description: copy.metaDescription,
     thumbnailUrl: POSTER_URL,
+    uploadDate: PRODUCT_TOUR.uploadDate,
     contentUrl: `${SITE_URL}${PRODUCT_TOUR.src}`,
     embedUrl: `${SITE_URL}/product-tour#product-tour-video`,
     duration: productTourIsoDuration(PRODUCT_TOUR.duration),
