@@ -172,3 +172,68 @@
   [data-manuscript-shelf] .workspace-hero-progress-track { outline: 1px solid CanvasText; }
   [data-manuscript-shelf] .workspace-hero-progress-fill { background: Highlight; forced-color-adjust: none; }
 }
+
+/* 원고와 다음 작업을 나란히 읽고 그 뒤에 최근 작품과 가상 공간을 둔다. */
+.workspace-shell[data-workspace-surface="home"] .workspace-main { background: var(--folio-paper); }
+.workspace-shell .workspace-home-layout > .workspace-list-view {
+  display: grid;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1.3fr) minmax(18rem, .9fr);
+  gap: clamp(1rem, 2.4vw, 2.35rem);
+}
+.workspace-worklinks {
+  display: grid;
+  align-content: stretch;
+  min-inline-size: 0;
+  border-block: 1px solid var(--folio-rule);
+}
+.workspace-worklinks > a {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(.625rem, 1.25vw, 1rem);
+  min-block-size: 4.25rem;
+  padding: .65rem .5rem;
+  color: var(--folio-ink);
+  font-family: var(--folio-face);
+  text-decoration: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.workspace-worklinks > a + a { border-block-start: 1px solid var(--folio-rule); }
+.workspace-worklinks > a:is(:hover, :focus-visible) { background: var(--color-accent-soft); }
+.workspace-worklinks > a:focus-visible { outline: 2px solid var(--folio-ink); outline-offset: -2px; }
+.workspace-worklinks > a > span { display: grid; gap: .13rem; min-inline-size: 0; }
+.workspace-worklinks strong { font-size: 1rem; letter-spacing: -.024em; font-weight: 730; line-height: 1.35; }
+.workspace-worklinks small { font-size: .84375rem; line-height: 1.45; color: var(--folio-muted); }
+.workspace-worklinks > a > svg:first-child { color: var(--folio-action); }
+.workspace-worklinks [data-work-link="board"] > svg:first-child { color: var(--folio-panel-art); }
+.workspace-worklinks [data-work-link="review"] > svg:first-child { color: var(--folio-review); }
+.workspace-worklinks [data-work-link="series"] > svg:first-child { color: var(--folio-series); }
+.workspace-worklinks [data-work-link="series"] { border-block-start: 2px solid var(--folio-ink); }
+.workspace-worklinks > a > svg:last-child { color: var(--folio-muted); }
+.workspace-shell[data-workspace-surface="home"] .workspace-personal-studio-card {
+  margin-inline: auto;
+  max-inline-size: 1180px;
+  min-block-size: 0;
+  border-radius: .65rem;
+}
+.workspace-shell .workspace-personal-studio-actions > a { gap: .4rem; }
+@media (min-width: 761px) {
+  .workspace-shell[data-workspace-surface="home"] .workspace-personal-studio-card {
+    grid-template-columns: minmax(12rem, .76fr) minmax(0, 1.24fr);
+    grid-template-rows: auto;
+  }
+  .workspace-shell .workspace-personal-studio-copy { align-content: center; }
+}
+@media (max-width: 1049px) {
+  .workspace-shell .workspace-home-layout > .workspace-list-view { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .workspace-worklinks > a > svg:last-child { transition: translate 180ms var(--folio-ease); }
+  .workspace-worklinks > a:hover > svg:last-child { translate: .2rem; }
+}
+@media (forced-colors: active) {
+  .workspace-worklinks > a { color: LinkText; }
+  .workspace-worklinks > a:focus-visible { outline-color: Highlight; }
+}

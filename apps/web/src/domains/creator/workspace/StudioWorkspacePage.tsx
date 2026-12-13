@@ -32,6 +32,7 @@ import { readStudioVirtualSpaceEntryPreference } from "../virtual-space/studio-v
 import { useStudioWorkspaceResume } from "./useStudioWorkspaceResume";
 import { WorkspaceResumeNotice } from "./WorkspaceResumeNotice";
 import { StudioWorkspaceHero } from "./StudioWorkspaceHero";
+import { WorkspaceWorkLinks } from "./WorkspaceWorkLinks";
 import { StudioWorkspaceSpotlightTour } from "./StudioWorkspaceSpotlightTour";
 import { selectWorkspaceProject, workspacePanel, workspaceProjectLinks, type WorkspaceSurface } from "./studio-workspace-model";
 import { WorkspaceTeamContent, WorkspaceExploreContent } from "./StudioWorkspaceSections";
@@ -160,12 +161,6 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
   const activeId = surface === "home" ? "workspace-home" : surface === "team" ? "community" : "explore";
   const userName = session.data?.user.name;
   const canResume = Boolean(project && !library.error && !context.missing);
-  const homeMilestones = [
-    { id: "work", done: context.projects.length > 0, label: bt("작품 등록", "Work registered") },
-    { id: "character", done: Boolean(selectedCharacter), label: bt("캐릭터 연결", "Character linked") },
-    { id: "resume", done: canResume && resumeState.status === "ready" && Boolean(resume?.documentId), label: bt("작업 재개 준비", "Resume ready") },
-  ] as const;
-  const completedMilestoneCount = homeMilestones.filter((item) => item.done).length;
 
   const workspaceHeader = (
     <header className="workspace-topbar">
@@ -299,10 +294,12 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
                 : bt("나의 창작 홈", "My creative home")}</p>
             <h1 id="workspace-title">{label}</h1>
             <p className="workspace-heading-description">{surface === "home"
-              ? bt("이어서 그릴 작품이나 내 가상 스튜디오를 바로 열어 보세요.", "Open your work in progress or enter your virtual studio right away.")
+              ? project
+                ? bt("원고를 이어 그리거나 검수할 회차를 확인하세요.", "Continue drawing or check which episode needs review.")
+                : bt("새 원고를 열거나 작업하던 파일을 가져오세요.", "Open a new page or import a work in progress.")
               : surface === "team"
-                ? bt("초대 코드 합류, 팀원 권한 설정, 동료 모집을 한곳에서 바로 시작해요.", "Join with an invite code, manage permissions, or recruit collaborators from one place.")
-                : bt("완성 작품·소재·학습 가이드를 골라 바로 내 작업으로 가져오세요.", "Pick finished works, materials, or guides to bring straight into your studio.")}</p>
+                ? bt("초대 코드로 팀에 합류하거나 함께할 동료를 찾아보세요.", "Join a team with an invite code or find a collaborator.")
+                : bt("다른 작가의 작품을 보고, 다음 컷에 쓸 소재를 찾아보세요.", "Explore other creators’ work and find materials for your next panel.")}</p>
           </div>
         </div>
 
@@ -354,69 +351,47 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
                 t={bt}
               />
 
-              <section className="workspace-personal-studio-card" aria-labelledby="workspace-personal-studio-title" data-character-ready={selectedCharacter ? "true" : "false"}>
-                <div className="workspace-personal-studio-visual" aria-hidden="true">
-                  <img
-                    className="workspace-personal-studio-scene"
-                    src="/brand/atelier-editorial/hero-sunlit-atelier.webp"
-                    alt=""
-                    width={1280}
-                    height={715}
-                    decoding="async"
-                    onError={(event) => { event.currentTarget.style.display = "none"; }}
-                  />
-                  <span className="workspace-personal-studio-glow" />
-                  {selectedCharacter
-                    ? <StudioVirtualCharacterPreview className="workspace-personal-studio-character" skin={selectedCharacter} />
-                    : <span className="workspace-personal-studio-placeholder"><UserRound size={48} /></span>}
-                  <span className="workspace-personal-studio-state">{selectedCharacter
-                    ? bt("입장 준비됨", "Ready to enter")
-                    : bt("캐릭터 선택 필요", "Choose a character")}</span>
-                </div>
-                <div className="workspace-personal-studio-copy">
-                  <p className="workspace-eyebrow"><Compass size={14} aria-hidden="true" /> {bt("내 가상 스튜디오", "My virtual studio")}</p>
-                  <h2 id="workspace-personal-studio-title">{selectedCharacter
-                    ? bt(`${joinKoreanWithAnd(selectedCharacter.labelKo)} 내 공간`, `My space with ${selectedCharacter.labelEn}`)
-                    : bt("내 캐릭터부터 선택해 보세요", "Choose your character first")}</h2>
-                  <p>{selectedCharacter
-                    ? bt("작업실에서 내 책상과 자료를 찾아보세요.", "Visit your desk and materials in the virtual studio.")
-                    : bt("가상 공간에서 쓸 모습과 이름을 정하세요. 원고는 바로 열 수 있어요.", "Choose a look and name for your virtual space. You can open your work anytime.")}</p>
-                  <div className="workspace-milestone-meter" data-testid="workspace-home-milestones">
-                    <span className="workspace-milestone-heading tabular-nums">
-                      {bt("준비 상태", "Readiness")} {completedMilestoneCount}/{homeMilestones.length}
-                    </span>
-                    <ul className="workspace-milestone-bars">
-                      {homeMilestones.map((item) => (
-                        <li key={item.id} data-done={item.done ? "true" : "false"}>
-                          <span className="workspace-milestone-bar" aria-hidden="true" />
-                          <span>{item.label}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="workspace-personal-studio-actions">
-                    <Link className="workspace-primary" href={personalStudioHref}>{selectedCharacter
-                      ? bt("내 스튜디오 입장", "Enter my studio")
-                      : bt("캐릭터 선택", "Choose character")}<ArrowRight size={18} aria-hidden="true" /></Link>
-                    {selectedCharacter ? <Link href="/onboarding/character?next=%2Fhome">{bt("캐릭터 변경", "Change character")}</Link> : null}
-                  </div>
-                </div>
-              </section>
-
-              <div className="workspace-link-list" aria-label={bt("빠른 작업", "Quick actions")} data-tour-target="quick-actions">
-                {project ? <>
-                  <Link href={links.review}><ClipboardList size={20} aria-hidden="true" /><span><strong>{bt("원고 검수", "Review artwork")}</strong><small>{bt("선택 작품의 받은 요청 확인", "Open requests for the selected work")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
-                  <Link href={links.production}><FolderOpen size={20} aria-hidden="true" /><span><strong>{bt("진행과 담당 작업", "Production and assignments")}</strong><small>{bt("실제 제작 보드에서 상태 확인", "Check the actual production board")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
-                  <Link href={links.space}><MapPin size={20} aria-hidden="true" /><span><strong>{bt("작품 협업 공간", "Work collaboration space")}</strong><small>{bt("이 작품의 팀 공간에 직접 입장", "Enter this work's team space explicitly")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
-                </> : <>
-                  <Link href={STUDIO_START_GATEWAY_HREF}><Plus size={20} aria-hidden="true" /><span><strong>{bt("새 작품 만들기", "Create a new work")}</strong><small>{bt("형식과 제작 흐름을 선택해 시작", "Choose a format and production flow")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
-                  <Link href="/studio/import"><FolderOpen size={20} aria-hidden="true" /><span><strong>{bt("기존 파일 가져오기", "Import existing work")}</strong><small>{bt("원본은 그대로 두고 작업으로 연결", "Preserve the source while bringing it into the workflow")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
-                  <Link href="/hub"><Compass size={20} aria-hidden="true" /><span><strong>{bt("영감 둘러보기", "Explore inspiration")}</strong><small>{bt("작품·소재·사람을 발견", "Discover work, materials and people")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
-                </>}
-              </div>
+              <WorkspaceWorkLinks projectId={project?.id} links={links} />
             </div>
           </div>
           <StudioWorkspaceRecentWorks projects={context.projects} selectedId={project?.id} locale={locale} onSelect={chooseProject} />
+          <section className="workspace-personal-studio-card" aria-labelledby="workspace-personal-studio-title" data-character-ready={selectedCharacter ? "true" : "false"}>
+            <div className="workspace-personal-studio-visual" aria-hidden="true">
+              <img
+                className="workspace-personal-studio-scene"
+                loading="lazy"
+                src="/brand/atelier-editorial/hero-sunlit-atelier.webp"
+                alt=""
+                width={1280}
+                height={715}
+                decoding="async"
+                onError={(event) => { event.currentTarget.style.display = "none"; }}
+              />
+              <span className="workspace-personal-studio-glow" />
+              {selectedCharacter
+                ? <StudioVirtualCharacterPreview className="workspace-personal-studio-character" skin={selectedCharacter} />
+                : <span className="workspace-personal-studio-placeholder"><UserRound size={48} /></span>}
+              <span className="workspace-personal-studio-state">{selectedCharacter
+                ? bt("입장 준비됨", "Ready to enter")
+                : bt("선택 사항", "Optional")}</span>
+            </div>
+            <div className="workspace-personal-studio-copy">
+              <p className="workspace-eyebrow"><Compass size={14} aria-hidden="true" /> {bt("내 가상 스튜디오", "My virtual studio")}</p>
+              <h2 id="workspace-personal-studio-title">{selectedCharacter
+                ? bt(`${joinKoreanWithAnd(selectedCharacter.labelKo)} 내 공간`, `My space with ${selectedCharacter.labelEn}`)
+                : bt("캐릭터로 작업실 둘러보기", "Explore the studio as a character")}</h2>
+              <p>{selectedCharacter
+                ? bt("작업실에서 내 책상과 자료를 찾아보세요.", "Visit your desk and materials in the virtual studio.")
+                : bt("가상 작업실에서 쓸 모습과 이름을 고를 수 있어요.", "Pick a look and name to use in your virtual studio.")}</p>
+              <div className="workspace-personal-studio-actions">
+                <Link className="workspace-primary" href={personalStudioHref}>{selectedCharacter
+                  ? bt("내 스튜디오 입장", "Enter my studio")
+                  : bt("캐릭터 선택", "Choose character")}<ArrowRight size={18} aria-hidden="true" /></Link>
+                {project ? <Link href={links.space}><MapPin size={17} aria-hidden="true" />{bt("작품 협업 공간", "Work collaboration space")}</Link> : null}
+                {selectedCharacter ? <Link href="/onboarding/character?next=%2Fhome">{bt("캐릭터 변경", "Change character")}</Link> : null}
+              </div>
+            </div>
+          </section>
         </> : surface === "team" ? <WorkspaceTeamContent links={links} project={project} /> : <WorkspaceExploreContent />}
       </section>
 
