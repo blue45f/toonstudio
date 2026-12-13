@@ -55,7 +55,7 @@ export interface GenerativeTierPlanItem {
 }
 
 export interface GenerativeCloudPayload {
-  readonly targetId: "google-flow-veo" | "cloudflare-flux-gemini-imagen" | "meshy-credit-3d";
+  readonly targetId: "privacy-blocked" | "google-flow-veo" | "cloudflare-flux-gemini-imagen" | "meshy-credit-3d";
   readonly title: BilingualCopy;
   readonly targetService: string;
   readonly copyablePrompt: string;
@@ -264,8 +264,6 @@ const MODE_PROVIDER_KEYWORDS: Readonly<Record<InferenceKind, readonly string[]>>
   "image-to-3d": ["meshy", "tripo", "hunyuan"],
 });
 
-const LEARNING_CAPABLE_TIER2_KINDS = new Set<InferenceKind>(["image-to-video", "render-to-2d"]);
-
 function isConnectionCompatibleWithKind(connection: UserKeyConnectionLike, kind: InferenceKind): boolean {
   const metadataText = [
     connection.provider,
@@ -314,13 +312,22 @@ function buildModePayload(
   activeTier: GenerativeRoutingTier,
   params: GenerativeNormalizedParams,
   catalog: ModeTierCatalog,
-  tier2BlockedForPrivacy = false,
+  privacyBlocked: boolean,
 ): GenerativeCloudPayload {
+  // 차단된 입력은 외부 서비스용 프롬프트와 JSON을 구성하기 전에 반환한다.
+  if (privacyBlocked) {
+    const label = STATUS_LABELS["privacy-blocked"];
+    return {
+      targetId: "privacy-blocked",
+      title: label,
+      targetService: "",
+      copyablePrompt: "",
+      externalUrl: "",
+      externalLabel: label,
+      structuredPayload: Object.freeze({ privacyBlocked: true }),
+    };
+  }
   const avoidLine = params.negative ? `\nAvoid: ${params.negative}` : "";
-  const safeExternalUrl = tier2BlockedForPrivacy ? "" : catalog.freePoolUrl;
-  const safeExternalLabel: BilingualCopy = tier2BlockedForPrivacy
-    ? { ko: "비공개 원고 보호로 외부 무료 풀 차단됨", en: "External free pool blocked for manuscript privacy" }
-    : catalog.freePoolExternalLabel;
 
   if (kind === "image-to-video") {
     const copyablePrompt = [
@@ -339,16 +346,16 @@ function buildModePayload(
       },
       targetService: "Google Flow (Veo 3.1) / Veo API · OpenAI Sora BYOK",
       copyablePrompt,
-      externalUrl: safeExternalUrl,
-      externalLabel: safeExternalLabel,
+      externalUrl: catalog.freePoolUrl,
+      externalLabel: catalog.freePoolExternalLabel,
       structuredPayload: Object.freeze({
         schema: "toonstudio.generative-handoff/1",
         kind,
         activeTier,
         target: "google-flow-veo-3.1",
         byokProviders: catalog.userKeyProviders,
-        freePoolUrl: safeExternalUrl,
-        privacyBlocked: tier2BlockedForPrivacy,
+        freePoolUrl: catalog.freePoolUrl,
+        privacyBlocked: false,
         prompt: params.prompt,
         negative: params.negative,
         aspect: params.aspect,
@@ -384,15 +391,15 @@ function buildModePayload(
       },
       targetService: "Cloudflare Workers AI (FLUX.1-schnell / FLUX.2-klein-4b) · Google AI Studio",
       copyablePrompt,
-      externalUrl: safeExternalUrl,
-      externalLabel: safeExternalLabel,
+      externalUrl: catalog.freePoolUrl,
+      externalLabel: catalog.freePoolExternalLabel,
       structuredPayload: Object.freeze({
         schema: "toonstudio.generative-handoff/1",
         kind,
         activeTier,
         target: "cloudflare-flux-gemini-imagen",
         byokProviders: catalog.userKeyProviders,
-        privacyBlocked: tier2BlockedForPrivacy,
+        privacyBlocked: false,
         freePoolModels: Object.freeze(["FLUX.1-schnell", "FLUX.2-klein-4b", "Google AI Studio Gemini Image"]),
         dailyFreeAllowance: "10,000 Neurons/day",
         prompt: params.prompt,
@@ -465,10 +472,10 @@ export function hasConfiguredUserApiKey(
 export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): GenerativeMediaRoutePlan {
   const mode = generativeMode(input.kind);
   const catalog = MODE_TIER_CATALOG[input.kind];
+  // 같은 원고를 다른 모드로 전환해도 공개 확인 없이는 외부 무료 풀을 열지 않는다.
+  const tier2PrivacyBlocked = input.manuscriptVisibility !== "published";
   const params = normalizeParams(input);
   const exhausted = new Set<GenerativeRoutingTier>(input.exhaustedTiers ?? []);
-  const tier2PrivacyBlocked =
-    input.manuscriptVisibility === "unpublished" && LEARNING_CAPABLE_TIER2_KINDS.has(input.kind);
 
   const tier1Usable = input.hasUserApiKey && !exhausted.has("user-key");
   const tier2Usable = !tier2PrivacyBlocked && !exhausted.has("cloud-free-credit");
@@ -522,12 +529,12 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
           }
         : tier1Status === "exhausted"
           ? {
-              ko: "개인 키 한도를 모두 써서 추가 결제 없이 2순위 무료 크레딧으로 넘겼어요.",
-              en: "Personal key quota reached; switched to Tier 2 free credits with zero overage.",
+              ko: "개인 키 한도를 모두 썼어요. 추가 결제 없이 이용 가능한 다음 경로를 확인해 주세요.",
+              en: "Personal key quota reached. Check the next available option without extra charges.",
             }
           : {
-              ko: "개인 키를 아직 연결하지 않아 2순위 무료·크레딧 풀을 바로 사용해요.",
-              en: "No personal key connected yet, so Tier 2 free credits run immediately.",
+              ko: "이 작업에 사용할 개인 키가 연결되지 않았어요.",
+              en: "No personal key is connected for this task.",
             },
   };
 
@@ -536,14 +543,16 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
     priority: 2,
     title: { ko: "2순위 · 무료·크레딧 풀", en: "Tier 2 · Free & credit pool" },
     providers: catalog.freePoolProviders,
-    quotaSummary: catalog.freePoolQuota,
+    quotaSummary: tier2PrivacyBlocked
+      ? { ko: "개인 키 한도를 모두 써도 이 단계는 건너뛰어요.", en: "This tier stays blocked even if your key runs out of credits." }
+      : catalog.freePoolQuota,
     status: tier2Status,
     statusLabel: STATUS_LABELS[tier2Status],
     detail:
       tier2Status === "privacy-blocked"
         ? {
-            ko: "비공개 원고 보호를 위해 학습 가능 외부 무료 풀 전송을 차단하고 1순위 개인 키 또는 3순위 로컬 GPU로 돌렸어요.",
-            en: "Blocked external learning-capable free pools to protect unpublished manuscripts; routed to Tier 1 BYOK or Tier 3 local GPU.",
+            ko: "공개 여부를 확인하지 않은 원고는 외부 무료 크레딧을 사용할 수 없어요.",
+            en: "External free credits are unavailable until publication is confirmed.",
           }
         : tier2Status === "active"
           ? {
@@ -621,7 +630,7 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
     payload,
     localGpuVramGuide: LOCAL_GPU_VRAM_GUIDE,
     recommendedVramGb: catalog.recommendedVramGb,
-    normalizedParams: params,
+    normalizedParams: tier2PrivacyBlocked ? { ...params, prompt: "", negative: "" } : params,
   };
 }
 
@@ -629,6 +638,9 @@ export function planGenerativeMediaRoute(input: GenerativeMediaRouteInput): Gene
  * 외부 클라우드 도구(Google Flow · Cloudflare · Meshy) 및 팀 공유용 JSON 핸드오프 문자열을 생성한다.
  */
 export function buildGenerativeHandoffJson(plan: GenerativeMediaRoutePlan): string {
+  if (plan.payload.targetId === "privacy-blocked") {
+    throw new Error("공개 여부를 확인하지 않은 원고는 외부로 전달할 수 없습니다.");
+  }
   return JSON.stringify(
     {
       schema: "toonstudio.generative-cloud-handoff/1",

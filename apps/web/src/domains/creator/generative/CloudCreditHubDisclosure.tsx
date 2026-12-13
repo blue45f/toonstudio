@@ -63,7 +63,8 @@ export function CloudCreditHubDisclosure({
   const [activated, setActivated] = useState(false);
   const [kind, setKind] = useState<InferenceKind>("render-to-2d");
   const activeMode = HUB_MODES.find((entry) => entry.kind === kind) ?? HUB_MODES[0]!;
-  const effectivePrompt = defaultPrompt?.trim() || bt(activeMode.promptKo, activeMode.promptEn);
+  const userPrompt = defaultPrompt?.trim();
+  const effectivePrompt = userPrompt || bt(activeMode.promptKo, activeMode.promptEn);
 
   return (
     <details
@@ -83,10 +84,9 @@ export function CloudCreditHubDisclosure({
               {bt("Google Flow · Canva · Meshy 크레딧 연동 허브", "Google Flow · Canva · Meshy Credit Hub")}
             </span>
             <span className="mt-0.5 block text-xs font-normal text-fg-3">
-              {bt(
-                "보유 무료 크레딧을 1클릭 프롬프트 복사로 연결해요 (자동 유료 결제 전환 0원)",
-                "Connect existing free/subscription credits with 1-click prompt packs (₩0 auto-charge guard)",
-              )}
+              {userPrompt
+                ? bt("입력한 아이디어는 보호 중이에요. 공개 자료는 생성 실험실에서 확인 후 전달할 수 있어요.", "Your idea is protected. Confirm public material in the Generative Lab to share it.")
+                : bt("기본 예문으로 무료 크레딧 사용 방법을 확인해 보세요.", "Explore free credits with a sample prompt.")}
             </span>
           </span>
         </span>
@@ -133,6 +133,7 @@ export function CloudCreditHubDisclosure({
           >
             <LazyCloudCreditPriorityPanel
               kind={kind}
+              manuscriptVisibility={userPrompt ? "unpublished" : "published"}
               prompt={effectivePrompt}
               negative=""
               aspect="portrait"
