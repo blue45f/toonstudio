@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatProductionDay, formatProductionDday, productionDaysUntil, productionReleaseSlot } from "./production-format";
+import { formatProductionDay, formatProductionDday, nextProductionMidnight, productionDaysUntil, productionReleaseSlot } from "./production-format";
 
 const ko = (text: string) => text;
 const en = (_ko: string, text: string) => text;
@@ -26,6 +26,7 @@ describe("연재 일정의 한국 시각", () => {
   it("자정과 연말을 넘겨도 달력, 공개일과 남은 날짜가 같다", () => {
     const now = Date.parse("2026-12-31T14:59:59Z");
     const launch = "2026-12-31T15:00:00Z";
+    expect(nextProductionMidnight(now)).toBe(Date.parse(launch));
     expect(productionDaysUntil(launch, now)).toBe(1);
     expect(productionDaysUntil("2027-01-01", now + 1000)).toBe(0);
     expect(productionDaysUntil("2026-12-31", now + 1000)).toBe(-1);

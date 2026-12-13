@@ -27,6 +27,11 @@ describe("betaOpenEventGateEligible", () => {
     expect(betaOpenEventGateVariant(pathname)).toBeNull();
   });
 
+  it.each(["/about", "/about/studio/", "/ABOUT/WORKFLOW///"])("제작 과정을 둘러볼 때 %s의 원고와 다음 단계가 보인다", (pathname) => {
+    expect(betaOpenEventGateEligible(pathname)).toBe(false);
+    expect(betaOpenEventGateVariant(pathname)).toBeNull();
+  });
+
   it("can still surface the campaign from a public discovery page", () => {
     expect(betaOpenEventGateEligible("/discover")).toBe(true);
   });

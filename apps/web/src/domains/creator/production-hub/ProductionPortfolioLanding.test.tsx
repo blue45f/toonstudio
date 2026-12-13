@@ -112,6 +112,23 @@ describe("ProductionLandingPage portfolio", () => {
     vi.clearAllMocks();
   });
 
+  it("첫 연재에서 빈 목록 도구 없이 저장 작품 연결과 새 작품 시작을 구별한다", async () => {
+    api.listProductionProjects.mockResolvedValueOnce({ projects: [] });
+    api.getProductionPersonalInbox.mockResolvedValueOnce({ items: [], counts: {} });
+    render(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
+
+    const first = await screen.findByRole("heading", { name: "어떤 작품의 연재를 준비할까요?" });
+    const card = first.closest<HTMLElement>("[data-actionable-empty-state]");
+    if (!card) throw new Error("첫 연재 안내가 없습니다.");
+    const action = screen.getByRole("button", { name: "내 작품 연결하기" });
+    expect(card.contains(action)).toBe(true);
+    expect(action.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(within(card).getByRole("link", { name: "새 작품 시작하기" }).getAttribute("href")).toBe("/create");
+    expect(within(card).getByRole("link", { name: "예시로 먼저 보기" }).getAttribute("href")).toBe("/production/projects/sample-project/overview");
+    expect(screen.queryByRole("button", { name: /목록과 할 일 받기|목록 주소 복사/u })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("shows risk-sorted project cards and a cross-project personal inbox", async () => {
     render(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
 

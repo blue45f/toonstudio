@@ -36,7 +36,8 @@ export function betaOpenEventGateEligible(pathname: string): boolean {
   if (!BETA_OPEN_EVENT.firstVisitExposure) return false;
   const normalized = normalizePathname(pathname);
   if (normalized === "/" || normalized === "/events" || normalized.startsWith("/events/")) return false;
-  if (TASK_PAGES.has(normalized)) return false;
+  // 소개와 여섯 단계 예시에서 그림이나 다음 작업 버튼을 가리지 않는다.
+  if (matchesSurfacePrefix(normalized, "/about") || TASK_PAGES.has(normalized)) return false;
   return isPublicCreativeRoute(normalized);
 }
 
