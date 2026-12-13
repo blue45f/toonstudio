@@ -78,6 +78,16 @@
     var script = document.currentScript;
     var hints = script && script.getAttribute(home ? "data-first-home" : "data-first-discover");
     if (!hints) return;
+    var resources = document.getElementById && document.getElementById("app-resources");
+    if (resources) {
+      // 서비스 워커가 문서에서 지운 미리 읽기를 다시 만들지 않는다.
+      if (!resources.content.querySelector('link[rel="modulepreload"]')) return;
+      resources.addEventListener("app-resources-ready", function () { preloadPage(hints, home); }, { once: true });
+    } else {
+      preloadPage(hints, home);
+    }
+  }
+  function preloadPage(hints, home) {
     hints.split(" ").forEach(function (file) {
       if (!/^\/assets\/(?:UnifiedHomePage|CreatorHomeExperience|DiscoverHubPage)-[\w-]{6,64}\.(?:js|css)$/.test(file)) return;
       var link = document.createElement("link");
@@ -138,4 +148,34 @@
   }
   document.addEventListener("readystatechange", openFirstPage);
   openFirstPage();
+})();
+
+// 새 진입 스크립트만 내려받지 못해도 이전과 같은 모듈과 스타일로 부팅한다.
+(function () {
+  var resources = document.getElementById && document.getElementById("app-resources");
+  if (!resources) return;
+  function restore() {
+    if (!resources.isConnected || resources.hasAttribute("data-claimed")) return;
+    document.head.appendChild(document.importNode(resources.content, true));
+    resources.remove();
+  }
+  // 공개 첫 방문 이외에는 추가 스크립트가 도착하기 전부터 원래 자산을 내려받는다.
+  if (!/^\/(?:discover\/?)?$/.test(location.pathname) || location.search || location.hash ||
+      document.hidden || !resources.content.querySelector('link[rel="modulepreload"]') ||
+      (window.navigator && window.navigator.connection && window.navigator.connection.saveData)) {
+    var fragment = document.importNode(resources.content, true);
+    var entry = fragment.querySelector('script[type="module"]');
+    entry.remove();
+    document.head.appendChild(fragment);
+    resources.remove();
+    function mount() {
+      if (document.readyState === "loading") return;
+      document.removeEventListener("readystatechange", mount);
+      document.head.appendChild(entry);
+    }
+    document.addEventListener("readystatechange", mount);
+    mount();
+    return;
+  }
+  document.addEventListener("DOMContentLoaded", restore, { once: true });
 })();

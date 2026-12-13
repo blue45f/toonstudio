@@ -38,11 +38,11 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp, useHydrated } from "@/shared/lib/store";
 import { GENRES } from "@/shared/lib/taxonomy";
 import Link from "@/shared/navigation/router-link";
+import { runSafeSameDocumentViewTransition as runSameDocumentViewTransition } from "@/shared/lib/safe-view-transition";
 import {
   DISCOVER_SERIALIZATION_TRACKS,
-  runSameDocumentViewTransition,
   type DiscoverSerializationTrackId,
-} from "@/shared/navigation/webtoon-platform-router-ux-model";
+} from "@/shared/navigation/discover-serialization-tracks";
 import { useApiResource } from "@/platform/use-api-resource";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { cn } from "@/shared/lib/utils";
@@ -51,6 +51,7 @@ import {
   DiscoverTagTriggerFinderCard,
   DiscoverTasteOnboardingBanner,
 } from "./DiscoverHubEnhancementCards";
+import { DiscoverBelowFold } from "./DiscoverBelowFold";
 import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { DiscoverQuickMatches } from "./DiscoverQuickMatches";
 import { DiscoverSpotlight } from "./DiscoverSpotlight";
@@ -492,17 +493,19 @@ export function DiscoverHubPage() {
               </section>
             ) : null}
             <div className="flex min-w-0 flex-col gap-8">
-              <Suspense fallback={<p role="status">{bt("추천 작품을 불러오는 중", "Loading story picks")}</p>}>
+              <Suspense fallback={<p className="h-[30rem]" role="status">{bt("추천 작품을 불러오는 중", "Loading story picks")}</p>}>
                 <LazyDiscoverShelves snapshot={home.data} loading={home.loading} error={home.error} onRetry={home.reload} />
+                {hasStories ? (
+                  <DiscoverBelowFold reserve="h-[30rem]">
+                    <div className="flex min-w-0 flex-col gap-8">
+                      <DiscoverTasteOnboardingBanner hydrated={hydrated} ratedTitleCount={ratedTitleCount} />
+                      <Suspense fallback={<div aria-hidden="true" className="h-[30rem]" />}>
+                        <LazyDiscoverMoodTempoCurator snapshot={home.data} loading={home.loading} />
+                      </Suspense>
+                    </div>
+                  </DiscoverBelowFold>
+                ) : null}
               </Suspense>
-              {hasStories ? (
-                <>
-                  <DiscoverTasteOnboardingBanner hydrated={hydrated} ratedTitleCount={ratedTitleCount} />
-                  <Suspense fallback={null}>
-                    <LazyDiscoverMoodTempoCurator snapshot={home.data} loading={home.loading} />
-                  </Suspense>
-                </>
-              ) : null}
             </div>
           </>
         )}

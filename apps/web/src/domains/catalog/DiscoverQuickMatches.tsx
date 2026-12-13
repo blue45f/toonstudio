@@ -1,10 +1,17 @@
 import { ArrowRight } from "lucide-react";
+import { Suspense } from "react";
 
 import type { DiscoverLocalMatchResult } from "./local-catalog-fallback";
-import { TitleCard } from "@/shared/components/title-card";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { GENRES } from "@/shared/lib/taxonomy";
 import Link from "@/shared/navigation/router-link";
+
+// 제목 검색을 시작하기 전에 카드의 평점·북마크·표지 효과까지 내려받지 않는다.
+const TitleCard = lazyRetry(
+  () => import("@/shared/components/title-card").then((mod) => ({ default: mod.TitleCard })),
+  "DiscoverMatchTitleCard",
+);
 
 interface Props {
   readonly matches: DiscoverLocalMatchResult;
@@ -48,7 +55,9 @@ export function DiscoverQuickMatches({ matches, query, loading, unavailable }: P
       )}
       {count > 0 && (
         <div className="ink-cascade grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {matches.titles.map((title, index) => <TitleCard key={title.id} title={title} index={index} />)}
+          <Suspense fallback={<p role="status">{bt("추천 작품을 불러오는 중", "Loading story picks")}</p>}>
+            {matches.titles.map((title, index) => <TitleCard key={title.id} title={title} index={index} />)}
+          </Suspense>
         </div>
       )}
     </div>

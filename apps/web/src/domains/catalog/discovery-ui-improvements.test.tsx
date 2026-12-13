@@ -420,7 +420,7 @@ describe("탐색 페이지 간격·검색·카드 밀도·이미지 fallback 및
     expect(screen.getByRole("link", { name: "작품 탐색 허브로 이동" }).getAttribute("href")).toBe("/discover");
   });
 
-  it("DiscoverShelves 빈 catalog 복구 상태와 DiscoverHubPage 한글 조합 중 검색·이미지 fallback이 동작한다", () => {
+  it("DiscoverShelves 빈 catalog 복구 상태와 DiscoverHubPage 한글 조합 중 검색·이미지 fallback이 동작한다", async () => {
     const emptySnap: DiscoverHomeSnapshot = {
       topRated: [],
       waitFree: [],
@@ -476,8 +476,11 @@ describe("탐색 페이지 간격·검색·카드 밀도·이미지 fallback 및
     fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
     expect(screen.queryByTestId("discover-local-matches")).toBeNull();
 
-    const trackImg = container.querySelector("#discover-track-panel img") as HTMLImageElement;
-    expect(trackImg).not.toBeNull();
+    expect(container.querySelector("#discover-track-panel")).toBeNull();
+    fireEvent.click(screen.getByText("더 많은 탐색 도구"));
+    const panel = await screen.findByRole("tabpanel");
+    const trackImg = panel.querySelector("img");
+    if (!trackImg) throw new Error("연재 방식의 그림이 없습니다.");
     const fallbackCountBefore = screen.queryAllByTestId("discover-art-fallback").length;
     fireEvent.error(trackImg);
     // 깨진 그림은 숨겨 두지 않고 문서에서 빼며, 그 자리에 안내 배지를 하나 더 세운다.
