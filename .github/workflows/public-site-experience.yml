@@ -8,6 +8,15 @@ on:
       - 'scripts/*public-site-experience.mjs'
       - 'scripts/verify-public-webtoon-experience.mjs'
       - 'scripts/lib/ink-tide-browser-contract.mjs'
+      - 'scripts/lib/public-opening-browser-contract.mjs'
+      - 'scripts/lib/webtoon-steps-browser.mjs'
+      - 'apps/web/src/shared/navigation/webtoon-stages.ts'
+      - 'apps/web/src/domains/creator/studio-shell/CreateStartPipeline*'
+      - 'apps/web/src/domains/creator/studio-shell/StudioStageHandoffBar*'
+      - 'apps/web/src/domains/creator/studio-shell/studio-stage-handoff.css'
+      - 'apps/web/src/domains/creator/studio-shell/studio-production-handoff*'
+      - 'apps/web/src/domains/creator/studio-shell/StudioIntuitiveWorkflowBar*'
+      - 'apps/web/src/domains/creator/studio-shell/studio-intuitive-workflow-map*'
       - 'scripts/lib/public-navigation-browser-contract.mjs'
       - 'apps/web/src/shared/components/site-navigation.ts'
       - 'apps/web/src/shared/components/SiteMenuDestinations.tsx'
@@ -214,6 +223,14 @@ jobs:
             apps/web/src/domains/marketing/HomeNowCard.test.tsx \
             apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.test.tsx \
             apps/web/src/domains/creator/studio-shell/manuscript-return.test.tsx \
+            apps/web/src/domains/creator/studio-shell/StudioStageHandoffBar.test.tsx \
+            apps/web/src/domains/creator/studio-shell/studio-production-handoff.test.ts \
+            apps/web/src/domains/creator/studio-shell/StudioIntuitiveWorkflowBar.test.tsx \
+            apps/web/src/domains/creator/studio-shell/StudioProjectLibraryWorkflowDrawer.test.tsx \
+            apps/web/src/domains/creator/studio-shell/studio-intuitive-workflow-map.test.ts \
+            apps/web/src/domains/creator/studio-shell/CreateStartDeferredTools.test.tsx \
+            apps/web/src/domains/creator/studio-shell/CreateStartPipeline.test.tsx \
+            apps/web/src/domains/creator/export/CreateStartPage.test.tsx \
             apps/web/src/domains/marketing/home-bands/HomeTourDialog.test.tsx \
             apps/web/src/domains/catalog/DiscoverHubPage.layout.test.tsx \
             apps/web/src/app/serif-webfont.test.ts \

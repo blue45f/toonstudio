@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { expect } from "@playwright/test";
-import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
+import { dismissBetaEvent, installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
 /** 첫 앱 모듈이 아직 오지 않은 동안 실제 링크와 검색이 준비되는지 확인한다. */
 export async function checkPublicOpening({ browser, origin, output, check, width, height }) {
@@ -97,6 +97,7 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
     const cover = page.locator(".comic-plate__art");
     await expect(cover).toBeVisible({ timeout: 25000 });
     await expect.poll(() => cover.evaluate((node) => node.naturalWidth)).toBeGreaterThan(0);
+    await dismissBetaEvent(page);
     await page.evaluate(() => document.fonts.ready);
     const mobile = width < 1180;
     const menu = page.getByRole("navigation", { name: mobile ? "빠른 이동" : "주요 메뉴", exact: true });
@@ -118,14 +119,17 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
     })).toBe(true);
     await reviewPublicSample(page, `first-${width}`, await page.screenshot({ scale: "css", path: `${output}/first-${width}.png`, animations: "disabled" }));
     if (!mobile) {
-      await series.press("ArrowDown");
+      await series.focus();
+      await expect(series).toBeFocused();
+      await page.keyboard.press("ArrowDown");
       const preview = menu.locator('.site-header__panel a[href="/studio/publish"]');
+      await expect(series).toHaveAttribute("aria-expanded", "true");
+      await expect(preview).toBeVisible();
       await expect(preview).toBeFocused();
       await expect(preview).toBeInViewport();
       await expect(menu.locator('.site-header__panel a[href="/publish"]')).toBeVisible();
-      await expect(series).toHaveAttribute("aria-expanded", "true");
       await reviewPublicSample(page, `management-${width}`, await page.screenshot({ scale: "css", path: `${output}/management-${width}.png`, animations: "disabled" }));
-      await preview.press("Escape");
+      await page.keyboard.press("Escape");
       await expect(series).toBeFocused();
       await expect(series).toHaveAttribute("aria-expanded", "false");
     }
@@ -141,15 +145,20 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
   }
 }
 
-// 현재 변경 검토용. 로그인하지 않은 로컬 첫 페이지의 두 가지 메뉴 배치만 기록한다.
-async function reviewPublicSample(page, label, png) {
+// 검토 중인 브랜치의 사용자 정보가 없는 공개 첫 화면과 합성 예시의 고정된 제작 순서 영역만 기록한다.
+export async function reviewPublicSample(page, label, png) {
   if (process.env.GITHUB_ACTIONS !== "true" || process.env.GITHUB_EVENT_NAME !== "pull_request" ||
-      process.env.GITHUB_REPOSITORY !== "blue45f/toonstudio" || process.env.GITHUB_HEAD_REF !== "codex/focus-on-the-page") return;
-  if (!/^(?:first-(?:375|1440)|management-1440)$/u.test(label) ||
-      page.url() !== "http://127.0.0.1:5281/" || !await page.evaluate(() =>
-        !!document.querySelector(".home-reel") &&
-        !localStorage.getItem("toonstudio-guest-session-v1") &&
-        !document.querySelector("input[type=password], [data-account-id], [data-user-id]"))) return;
+      process.env.GITHUB_REPOSITORY !== "blue45f/toonstudio" || process.env.GITHUB_HEAD_REF !== "codex/series-at-a-glance") return;
+  const isSteps = /^steps-(?:375|1440)$/u.test(label);
+  if (!isSteps && !/^(?:first-(?:375|1440)|management-1440)$/u.test(label)) return;
+  if (page.url() !== (isSteps ? "http://127.0.0.1:5281/create?section=pipeline" : "http://127.0.0.1:5281/")) return;
+  if (!await page.evaluate((steps) => {
+    if (document.querySelector("input[type=password], [data-account-id], [data-user-id]")) return false;
+    const visitor = localStorage.getItem("toonstudio-guest-session-v1");
+    return steps
+      ? visitor && JSON.parse(visitor).id === "guest_folio" && document.querySelectorAll("[data-handoff-stage-link]").length === 7
+      : !!document.querySelector(".home-reel") && !visitor;
+  }, isSteps)) return;
   const image = await page.evaluate(async (encoded) => {
     const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
     const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
