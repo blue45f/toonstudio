@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { ProductionEpisodeRoomPage } from "./ProductionEpisodeRoomPage";
-import { sampleLessonForEpisode } from "./SampleEpisodeBrief";
+import { sampleLessonForEpisode } from "./sample-episode-lesson";
 import { useI18n } from "@/shared/lib/i18n";
 
 function renderEpisodeRoom(number = 12, search = "") {
@@ -47,6 +47,10 @@ describe("ProductionEpisodeRoomPage REA Redline & Handoff Workbench", () => {
     expect(screen.queryByTestId("episode-room-rea-redline-bar")).toBeNull();
     const sample = document.querySelector<HTMLElement>(`[data-sample-episode="episode-${number}"]`)!;
     const lesson = within(sample);
+    const scene = lesson.getByRole("img", { name: number === 11 ? /우편함/u : /푸른 잉크/u });
+    expect(scene.getAttribute("src")).toBe(`/brand/ink-tide/night-mail-${number}.jpg`);
+    fireEvent.error(scene);
+    expect(lesson.queryByRole("img", { name: /우편함|푸른 잉크/u })).toBeNull();
     expect(lesson.getByRole("link", { name: "12화 검수하기" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/episodes/episode-12");
     if (number === 11) {

@@ -19,7 +19,8 @@ import { EpisodeCorrectionExample } from "./EpisodeCorrectionExample";
 import { ProductionEpisodeReviewRoom } from "./ProductionEpisodeReviewRoom";
 import { ProductionProjectHeader } from "./ProductionProjectHeader";
 import { ProductionSampleJourneyGuide } from "./ProductionSampleJourneyGuide";
-import { SampleEpisodeBrief, sampleLessonForEpisode } from "./SampleEpisodeBrief";
+import { SampleEpisodeBrief } from "./SampleEpisodeBrief";
+import { sampleLessonForEpisode } from "./sample-episode-lesson";
 import { ProductionVisualPlanningWorkspace } from "./ProductionVisualPlanningWorkspace";
 import {
   getStudioProjectByWork,

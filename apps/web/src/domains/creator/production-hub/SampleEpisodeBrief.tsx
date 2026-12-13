@@ -1,21 +1,16 @@
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
 import { ArrowRight, CheckCircle2, ChevronDown, CircleDashed } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { productionEpisodeRoomPath } from "./production-project-surfaces";
 import { PRODUCTION_SAMPLE_EPISODE_ID, PRODUCTION_SAMPLE_PROJECT_ID } from "./production-sample-journey";
+import { sampleEpisodeScene } from "./sample-episode-lesson";
 
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useSaveData } from "@/shared/lib/use-save-data";
 import { cn } from "@/shared/lib/utils";
-
-type SampleLesson = "episode-11" | "episode-13";
-
-/** 예시 팀에서만 다른 회차의 원고를 빌리지 않고 해당 회차의 기록을 보여 준다. */
-export function sampleLessonForEpisode(isDemo: boolean, projectId: string, episodeId: string): SampleLesson | null {
-  if (!isDemo || projectId !== PRODUCTION_SAMPLE_PROJECT_ID) return null;
-  return episodeId === "episode-11" || episodeId === "episode-13" ? episodeId : null;
-}
 
 interface SampleEpisodeBriefProps {
   readonly episode: ProductionProjectAggregate["episodes"][number];
@@ -27,6 +22,9 @@ export function SampleEpisodeBrief({ episode, plan, compare }: SampleEpisodeBrie
   const bt = useBilingual("SampleEpisodeBrief");
   const episodeId = episode.episodeId;
   const script = episodeId === "episode-13";
+  const scene = sampleEpisodeScene(episodeId);
+  const saveData = useSaveData();
+  const [failedScene, setFailedScene] = useState<string>();
   const checks = [
     [bt("원고 검수", "Final proof"), episode.jointProofApproved],
     [bt("참여자 이름", "Credits"), episode.creditPreflightPassed],
@@ -39,8 +37,23 @@ export function SampleEpisodeBrief({ episode, plan, compare }: SampleEpisodeBrie
       aria-labelledby="sample-episode-brief-title"
       className="grid min-w-0 items-center gap-5 border-y border-line py-5 sm:grid-cols-[minmax(10rem,1fr)_2fr] sm:gap-8"
     >
-      <div className="max-w-[14rem] overflow-hidden rounded-sm [&_.workflow-illustration]:aspect-[16/9] [&_.workflow-illustration]:w-full">
-        <WorkflowIllustration kind={script ? "storyboard" : "publish"} decorative />
+      <div className="aspect-[43/20] w-full overflow-hidden rounded-sm [&_.workflow-illustration]:h-full [&_.workflow-illustration]:w-full">
+        {!saveData && scene && scene !== failedScene ? (
+          <img
+            src={scene}
+            alt={script
+              ? bt("뜯어 본 편지에 푸른 잉크가 번지며 밤의 서울이 나타난다.", "Blue ink spreads across the open letter, revealing Seoul at night.")
+              : bt("비가 갠 골목, 우편함에 꽂힌 편지의 초승달 봉인이 빛난다.", "In a rain-washed alley, a crescent seal glows on the letter in the mailbox.")}
+            width={946}
+            height={440}
+            className="block size-full object-cover"
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailedScene(scene)}
+          />
+        ) : (
+          <WorkflowIllustration kind={script ? "storyboard" : "publish"} decorative />
+        )}
       </div>
       <div className="min-w-0 [word-break:keep-all]">
         <h2 id="sample-episode-brief-title" className="text-xl font-bold tracking-tight text-fg">
