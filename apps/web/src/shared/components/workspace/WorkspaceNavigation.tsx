@@ -20,6 +20,7 @@ import { requestSiteBetaNotice, useSiteBetaNoticeRequest } from "../site-header-
 import {
   CREATOR_JOURNEY_STAGES,
   accentToneChipClasses,
+  inWorkspaceArea,
   resolveShellJourneySummary,
 } from "./page-role-journey-shell-lite";
 import {
@@ -346,13 +347,12 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
         data-workspace-journey-hub="true"
         data-journey-stage={currentJourney.stageNumber}
         data-accent-tone={currentJourney.accentTone}
-        aria-label={isKo ? "5단계 창작 여정" : "5-stage creation journey"}
+        aria-label={isKo ? "작업실 바로가기" : "Workspace shortcuts"}
         className="mt-3 hidden border-t border-line pt-3 xl:block"
       >
-        {/* 단계 배지와 한 줄 설명은 그리지 않는다(화면 뜻과 어긋나는 곳이 많았다). 현재 단계는 목록의 표시가 말한다. */}
-        <ol className="flex flex-col gap-1" aria-label={isKo ? "창작 여정 단계 이동" : "Jump by journey stage"}>
+        <ol className="flex flex-col gap-1" aria-label={isKo ? "주요 공간" : "Workspace destinations"}>
           {CREATOR_JOURNEY_STAGES.map((stage) => {
-            const isCurrentStage = stage.stageNumber === currentJourney.stageNumber;
+            const isCurrentStage = stage.stageNumber === currentJourney.stageNumber && inWorkspaceArea(pathname, stage.primaryHref);
             const stageHref = workspaceNavigationHref(stage.primaryHref, navigationContext);
             return (
               <li key={stage.stageId}>

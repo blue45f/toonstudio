@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
+import { checkDrawingDesk, checkEpisodeReport, checkFileChoice, checkNightMailReader, checkSeriesReturn, checkWebtoonSteps } from "./webtoon-steps-browser.mjs";
 import { checkPublicOpening } from "./public-opening-browser-contract.mjs";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
@@ -328,6 +329,8 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await page.waitForLoadState("load");
       await firstPageResources(page, output, `discover-${width}`, false);
     });
+    await check(`세 컷 읽기와 같은 회차의 검수 실습, 접은 뒤 키보드 복귀 ${width}`, () =>
+      checkNightMailReader({ page, open, measure, output, width }));
     await check(`작품을 읽다 떠오른 장면에서 내 이야기 질문으로 바로 가기 ${width}`, async () => {
       await open("/discover", "#discover-title");
       const guide = page.locator("#discover-story-guide");
@@ -412,6 +415,10 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await expect(page).toHaveURL(origin + "/production/projects/sample-project/review");
       await expect(page.getByRole("heading", { name: "밤의 우편배달부", level: 1 })).toBeVisible({ timeout: 30000 });
     });
+    await check(`작업실 그림의 번호와 설명이 같은 도구 열기 ${width}`, () =>
+      checkDrawingDesk({ page, open, width, height }));
+    await check(`일곱 장면으로 제작 순서를 읽고 선택 도구를 지나 연재 관리 열기 ${width}`, () =>
+      checkWebtoonSteps({ page, open, measure, output, width }));
     await check(`제작 안내에서 검수·내보내기와 연재 관리를 따로 열기 ${width}`, async () => {
       await open("/about/workflow?stage=save", "#workflow-stage-title-save");
       await expect(page.locator('#workflow-stage-6 a[href="/studio/publish"]')).toBeVisible();
@@ -423,6 +430,10 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await measure(page, series, output, `series-${width}`, ".series-week button, .series-week__open, .production-front-actions > a, .production-front-actions > button");
       await expect(series.locator('.production-front-actions a[href="/create"]')).toBeVisible();
     });
+    await check(`선택한 회차의 공개 기록과 대본, 뒤로 가기 ${width}`, () =>
+      checkSeriesReturn({ page, open, measure, output, width }));
+    await check(`내보내기의 점검 기록에서 같은 회차로 복귀 ${width}`, () =>
+      checkEpisodeReport({ page, open, measure, output, width }));
     await check(`실습 팀의 선택 회차와 교정 그림, 인계 기준 확인 ${width}`, async () => {
       const sample = await open("/production", '.series-week[data-week-team="sample"]');
       await expect(sample).toContainText("밤의 우편배달부");
@@ -566,7 +577,9 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await measure(page, desk, output, `desk-${width}`, ".workspace-current-actions a, .workspace-worklinks a");
       await checkShelfActions(desk, width);
     });
-    await check(`검토 예시에서 말풍선 위치 변경과 원고 복귀 ${width}`, async () => {
+    await check(`원고를 파일로 받기와 회차 게시 구분하기 ${width}`, () =>
+    checkFileChoice({ page, open, measure, output, width, projectPath }));
+  await check(`검토 예시에서 말풍선 위치 변경과 원고 복귀 ${width}`, async () => {
       assert.ok(projectPath, "새 원고의 프로젝트가 필요함");
       const example = await open(projectPath + "/review", "[data-studio-project-task=review] .studio-review-example");
       await example.locator("summary").press("Enter");

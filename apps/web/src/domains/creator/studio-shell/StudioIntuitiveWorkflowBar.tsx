@@ -8,7 +8,6 @@ import {
   ChevronDown,
   ChevronUp,
   Clapperboard,
-  Clock,
   Cpu,
   LayoutGrid,
   MessageSquareText,
@@ -56,13 +55,7 @@ export interface StudioIntuitiveWorkflowBarProps {
   readonly className?: string;
 }
 
-/**
- * `/studio` 내 작업 첫 화면의 전 공정 직관적 제작 마법사 & 숙련도 모드 바.
- *
- * - 처음 시작·빠른 제작·전문가 3가지 렌즈로 5단계 제작 공정의 우선순위와 밀도를 조절한다.
- * - 평어 제작 의도 검색·칩으로 원하는 다음 단계를 1클릭으로 바로 연다.
- * - 브라우저 저장소(localStorage)에 임의 키를 기록하지 않고 순수 세션 상태로 동작한다.
- */
+/** 내 작업에서 찾는 제작 순서와 선택 도구. 검색어와 보기 설정은 이 화면에만 남긴다. */
 export function StudioIntuitiveWorkflowBar({
   defaultLens = "beginner",
   className,
@@ -149,30 +142,12 @@ export function StudioIntuitiveWorkflowBar({
         )}
       >
         <div className="min-w-0 space-y-2">
-          <div className="flex min-w-0 items-center justify-between gap-2">
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <span
-                className={cn(
-                  "inline-grid size-6 shrink-0 place-items-center rounded-md border text-xs font-semibold tabular-nums",
-                  isTopIntent
-                    ? "border-accent bg-accent text-on-accent"
-                    : "border-line bg-panel text-fg-2",
-                )}
-              >
-                {stage.stepNumber}
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-fg-3 tabular-nums">
-                <Clock size={12} strokeWidth={1.7} aria-hidden="true" />
-                <span>{bi(stage.estimatedTimeKo, stage.estimatedTimeEn)}</span>
-              </span>
-            </span>
-            <span
-              className="grid size-7 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-2"
-              aria-hidden="true"
-            >
-              <Icon size={15} strokeWidth={1.7} />
-            </span>
-          </div>
+          <span className={cn(
+            "inline-grid size-9 place-items-center rounded-lg",
+            isTopIntent ? "bg-accent text-on-accent" : "bg-accent-soft/50 text-accent",
+          )} aria-hidden="true">
+            <Icon size={19} strokeWidth={1.7} />
+          </span>
 
           <div className="min-w-0">
             <h3 className="text-sm font-semibold leading-snug text-fg [word-break:keep-all]">
@@ -181,21 +156,24 @@ export function StudioIntuitiveWorkflowBar({
             <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
               {bi(stage.goalKo, stage.goalEn)}
             </p>
-            <p className="mt-1 text-xs leading-5 text-fg-3 [word-break:keep-all]">
-              {bi(lensCopy.ko, lensCopy.en)}
-            </p>
           </div>
 
-          <ul className="flex flex-wrap gap-1 pt-0.5" aria-label={bi("핵심 기능", "Key capabilities")}>
-            {chips.map((chip) => (
-              <li
-                key={chip}
-                className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs text-fg-2 [word-break:keep-all]"
-              >
-                {chip}
-              </li>
-            ))}
-          </ul>
+          <details className="text-xs leading-5 text-fg-2 [word-break:keep-all]">
+            <summary className="min-h-11 cursor-pointer content-center font-medium focus-visible:outline-offset-2">
+              {bi("사용 팁", "Tips")}
+            </summary>
+            <p>{bi(lensCopy.ko, lensCopy.en)}</p>
+            <ul className="flex flex-wrap gap-1 pt-0.5" aria-label={bi("핵심 기능", "Key capabilities")}>
+              {chips.map((chip) => (
+                <li
+                  key={chip}
+                  className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs text-fg-2 [word-break:keep-all]"
+                >
+                  {chip}
+                </li>
+              ))}
+            </ul>
+          </details>
         </div>
 
         <div className="flex min-w-0 flex-col gap-1.5 pt-1">
@@ -243,6 +221,7 @@ export function StudioIntuitiveWorkflowBar({
         className,
       )}
     >
+      <StudioStageHandoffBar currentStageId="main-studio" compact className="mb-5 border-b border-line pb-4" />
       <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-center gap-3.5">
           <div
@@ -266,7 +245,7 @@ export function StudioIntuitiveWorkflowBar({
               id="studio-intuitive-workflow-heading"
               className="text-base font-semibold tracking-[-0.015em] text-fg [text-wrap:balance] [word-break:keep-all]"
             >
-              {bi("전 공정 한눈에 시작하기", "Start any production step")}
+              {bi("어떤 도구가 필요하세요?", "Find a tool")}
             </h2>
             <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
               {bi(result.lens.summaryKo, result.lens.summaryEn)}
@@ -275,35 +254,6 @@ export function StudioIntuitiveWorkflowBar({
         </div>
 
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <div
-            data-studio-wasm-telemetry-chip="true"
-            data-wasm-ready={wasmReadyActive ? "true" : "false"}
-            data-wasm-address-bits={String(wasmTelemetry.addressBits)}
-            data-wasm-memory64={wasmMemory64Active ? "true" : "false"}
-            className={cn(
-              "inline-flex min-h-11 max-w-full shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold tabular-nums [word-break:keep-all]",
-              wasmMemory64Active
-                ? "border-accent/50 bg-accent-soft/25 text-fg"
-                : wasmReadyActive
-                  ? "border-line-strong bg-panel text-fg"
-                  : "border-line bg-panel text-fg-2",
-            )}
-          >
-            <Cpu
-              size={14}
-              strokeWidth={1.7}
-              aria-hidden="true"
-              className={wasmMemory64Active ? "shrink-0 text-accent" : "shrink-0 text-fg-3"}
-            />
-            <span>{wasmStatusLabel}</span>
-            <span aria-hidden="true" className="text-fg-3">·</span>
-            <span data-studio-wasm-exec-count={wasmTelemetry.wasmExecCount} className="text-fg-2 tabular-nums">
-              {formatI18nTemplate(String(bi("{value0}회", "{value0} runs")), {
-                value0: wasmTelemetry.wasmExecCount.toLocaleString("en-US"),
-              })}
-            </span>
-          </div>
-
           <div
             role="group"
             aria-label={bi("제작 숙련도 보기", "Workflow experience lens")}
@@ -351,8 +301,8 @@ export function StudioIntuitiveWorkflowBar({
               onChange={handleInputChange}
               onKeyDown={handleInputKeyDown}
               placeholder={bi(
-                "지금 하고 싶은 일 (예: 그림 없이 시작, 포즈 잡기, 말풍선, 무료 AI, 예고편)",
-                "What do you want to make? (e.g. pose, bubbles, free AI, trailer)",
+              "말풍선, 포즈, 더빙 검색",
+              "Try bubbles, poses or dubbing",
               )}
               className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-card pl-9 pr-10 text-xs text-fg outline-none transition-[border-color,background-color] duration-150 placeholder:text-fg-3 focus:border-accent motion-reduce:transition-none"
             />
@@ -374,14 +324,15 @@ export function StudioIntuitiveWorkflowBar({
             className="fx-swipe-snap-rail min-w-0 flex-1 items-center gap-1.5 pr-6"
           >
             {STUDIO_QUICK_INTENT_CHIPS.map((chip) => {
-              const selected = normalizedInput === normalizeWorkflowIntentQuery(chip.query);
+            const query = bi(chip.query, chip.labelEn);
+            const selected = normalizedInput === normalizeWorkflowIntentQuery(query);
               return (
                 <button
                   key={chip.id}
                   type="button"
                   aria-pressed={selected}
                   data-workflow-intent-chip={chip.id}
-                  onClick={() => handleToggleIntentChip(chip.query)}
+                onClick={() => handleToggleIntentChip(query)}
                   className={cn(
                     "inline-flex min-h-11 items-center rounded-lg border px-3 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 motion-reduce:transform-none motion-reduce:transition-none [word-break:keep-all]",
                     selected
@@ -404,17 +355,11 @@ export function StudioIntuitiveWorkflowBar({
           >
             <p className="min-w-0 text-xs leading-5 text-fg [word-break:keep-all]">
               <span className="font-semibold text-accent">
-                {formatI18nTemplate(
-                  String(bi("{value0}단계 바로 추천", "Step {value0} recommended")),
-                  { value0: result.topMatch.stage.stepNumber },
-                )}
+                {bi("추천 도구", "Suggested tool")}
               </span>
               {" · "}
               <span className="font-semibold">
                 {bi(result.topMatch.stage.titleKo, result.topMatch.stage.titleEn)}
-              </span>
-              <span className="ml-1.5 text-fg-2 tabular-nums">
-                ({bi(result.topMatch.stage.estimatedTimeKo, result.topMatch.stage.estimatedTimeEn)})
               </span>
             </p>
             <Link
@@ -439,8 +384,8 @@ export function StudioIntuitiveWorkflowBar({
       </div>
 
       {visibleMatches.length > 0 ? (
-        <ol
-          aria-label={bi("전 공정 단계 바로가기", "End-to-end production workflow steps")}
+        <ul
+          aria-label={bi("작업 도구", "Tools")}
           data-workflow-ribbon="true"
           data-ink-stagger="panel"
           className={cn(
@@ -457,7 +402,7 @@ export function StudioIntuitiveWorkflowBar({
               result.hasIntentQuery && result.topMatch?.stage.id === match.stage.id,
             ),
           )}
-        </ol>
+        </ul>
       ) : (
         <div
           aria-live="polite"
@@ -466,20 +411,20 @@ export function StudioIntuitiveWorkflowBar({
         >
           <p className="min-w-0 text-xs leading-5 text-fg-2 [word-break:keep-all]">
             {bi(
-              "입력한 표현과 바로 연결되는 공정을 찾지 못했어요. 필터를 초기화해 전체 5단계를 확인해 보세요.",
-              "No workflow step matched that query. Clear the filter to browse all five steps.",
+              "검색어와 맞는 도구가 없어요. 말풍선이나 포즈처럼 짧은 단어로 찾아보세요.",
+              "No matching tool. Try a word like bubble or pose.",
             )}
           </p>
           <button
             type="button"
-            onClick={() => setIntentQuery("")}
+            onClick={() => { setIntentQuery(""); setShowAllStages(true); }}
             className={buttonClass({
               variant: "outline",
               size: "sm",
               className: "min-h-11 shrink-0 rounded-lg px-3.5 text-xs font-semibold",
             })}
           >
-            {bi("전체 5단계 보기", "Show all 5 steps")}
+            {bi("도구 모두 보기", "Show all tools")}
           </button>
         </div>
       )}
@@ -496,10 +441,7 @@ export function StudioIntuitiveWorkflowBar({
             {showAllStages ? (
               <>
                 <span>
-                  {formatI18nTemplate(
-                    String(bi("핵심 {value0}단계만 보기", "Show top {value0} steps")),
-                    { value0: result.lens.defaultVisibleCount },
-                  )}
+                  {bi("추천 도구만 보기", "Show suggested tools only")}
                 </span>
                 <ChevronUp size={14} strokeWidth={1.8} aria-hidden="true" />
               </>
@@ -507,8 +449,8 @@ export function StudioIntuitiveWorkflowBar({
               <>
                 <span>
                   {formatI18nTemplate(
-                    String(bi("나머지 {value0}단계 더 보기 (총 {value1}단계)", "Show {value0} more steps ({value1} total)")),
-                    { value0: hiddenCount, value1: result.matches.length },
+                    String(bi("도구 {value0}개 더 보기", "Show {value0} more tools")),
+                    { value0: hiddenCount },
                   )}
                 </span>
                 <ChevronDown size={14} strokeWidth={1.8} aria-hidden="true" />
@@ -518,7 +460,39 @@ export function StudioIntuitiveWorkflowBar({
         </div>
       ) : null}
 
-      <StudioStageHandoffBar currentStageId="main-studio" compact className="mt-4" />
+      <details className="mt-3 border-t border-line text-xs text-fg-2">
+        <summary className="min-h-11 cursor-pointer content-center font-medium focus-visible:outline-offset-2">
+          {bi("실행 정보", "Performance details")}
+        </summary>
+          <div
+            data-studio-wasm-telemetry-chip="true"
+            data-wasm-ready={wasmReadyActive ? "true" : "false"}
+            data-wasm-address-bits={String(wasmTelemetry.addressBits)}
+            data-wasm-memory64={wasmMemory64Active ? "true" : "false"}
+            className={cn(
+              "inline-flex min-h-11 max-w-full shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold tabular-nums [word-break:keep-all]",
+              wasmMemory64Active
+                ? "border-accent/50 bg-accent-soft/25 text-fg"
+                : wasmReadyActive
+                  ? "border-line-strong bg-panel text-fg"
+                  : "border-line bg-panel text-fg-2",
+            )}
+          >
+            <Cpu
+              size={14}
+              strokeWidth={1.7}
+              aria-hidden="true"
+              className={wasmMemory64Active ? "shrink-0 text-accent" : "shrink-0 text-fg-3"}
+            />
+            <span>{wasmStatusLabel}</span>
+            <span aria-hidden="true" className="text-fg-3">·</span>
+            <span data-studio-wasm-exec-count={wasmTelemetry.wasmExecCount} className="text-fg-2 tabular-nums">
+              {formatI18nTemplate(String(bi("{value0}회", "{value0} runs")), {
+                value0: wasmTelemetry.wasmExecCount.toLocaleString("en-US"),
+              })}
+            </span>
+          </div>
+      </details>
     </section>
   );
 }

@@ -86,10 +86,10 @@ describe("episode pipeline rail model", () => {
 
   it("uses the current stage's primary action as the next action", () => {
     const rail = buildEpisodePipelineRail(states("done", "current", "todo", "todo", "todo", "todo", "todo"));
-    expect(rail.nextAction?.label.ko).toBe("공정 보드 열기");
+    expect(rail.nextAction?.label.ko).toBe("제작 보드 열기");
     expect(rail.nextAction?.target).toEqual({ kind: "surface", surface: "production" });
     const publishRail = buildEpisodePipelineRail(states("done", "done", "done", "done", "done", "current", "todo"));
-    expect(publishRail.nextAction?.label.ko).toBe("게시 명령 센터 열기");
+    expect(publishRail.nextAction?.label.ko).toBe("회차 게시 설정");
     expect(publishRail.nextAction?.target).toEqual({ kind: "path", path: "/studio/publish" });
   });
 

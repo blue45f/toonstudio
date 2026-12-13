@@ -97,7 +97,7 @@ function nextStepCopy(step: ProductionDashboardNextStep, projectId: string, bt: 
       return {
         tone: "warning" as const,
         title: bt(`기한이 지난 작업 ${step.count}건`, `${step.count} overdue tasks`),
-        detail: bt("공정 보드에서 기한 지난 작업만 모아 담당과 마감을 조정하세요.", "Filter overdue work on the board and adjust owners or dates."),
+        detail: bt("마감이 지난 일부터 담당자와 일정을 다시 정하세요.", "Filter overdue work on the board and adjust owners or dates."),
         action: bt("기한 지난 작업 보기", "See overdue work"),
         href: productionSurfacePath(projectId, "production", "boardFocus=overdue"),
       };
@@ -113,8 +113,8 @@ function nextStepCopy(step: ProductionDashboardNextStep, projectId: string, bt: 
       return {
         tone: "success" as const,
         title: bt("급한 일이 없어요", "Nothing urgent"),
-        detail: bt("공정 보드에서 다음 작업을 시작하세요.", "Start the next task on the board."),
-        action: bt("공정 보드 열기", "Open the board"),
+        detail: bt("제작 보드에서 다음 작업을 시작하세요.", "Start the next task on the board."),
+        action: bt("제작 보드 열기", "Open the board"),
         href: productionSurfacePath(projectId, "production"),
       };
   }

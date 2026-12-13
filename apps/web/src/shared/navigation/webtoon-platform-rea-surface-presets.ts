@@ -579,10 +579,10 @@ export const STORY_TO_WEBTOON_PIPELINE_MODES: readonly StoryToWebtoonPipelineMod
   {
     id: "ink-render-publish",
     step: "4 · 마감",
-    label: "회차 게시 준비",
-    description: "회차를 검토하고 게시 설정을 확인해요. 실제 게시와 예약 결과는 그 화면에서 확인하세요.",
+    label: "검수·내보내기",
+    description: "컷 순서와 규격을 확인하고 원고 파일을 받아요. 게시와 예약은 연재처에서 진행해요.",
     targetHref: "/studio/publish",
-    ctaLabel: "회차 게시 설정 열기",
+    ctaLabel: "검수·내보내기 열기",
     derivedFrom: ["naver-webtoon", "webtoons-canvas", "pixiv-comic"],
   },
 ]);

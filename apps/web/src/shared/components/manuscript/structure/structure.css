@@ -15,6 +15,7 @@
 
 .ps-proof__list { display: grid; gap: 0.25rem; margin: 1rem 0 0; padding: 0; list-style: none; }
 .ps-proof__link {
+  position: static;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -49,6 +50,31 @@ a.ps-proof__link:focus-visible { outline: 2px solid var(--color-accent); outline
 .ps-proof__name { min-width: 0; }
 .ps-proof__go { flex: none; margin-inline-start: auto; color: var(--color-fg-3); }
 
+/* 이름표 안의 터치 영역을 그림 번호 위에 겹친다. 키보드와 화면 낭독기는
+   같은 링크를 한 번만 지나간다. 그림이 없는 곳은 스크롤을 막지 않는다. */
+.ps-proof__hit { display: none; }
+@supports (width: 1cqi) {
+  .ps-proof__hit {
+    --ps-width: min(100cqi, 64rem);
+    display: block;
+    position: absolute;
+    z-index: 2;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 50%;
+    left: clamp(22px, calc(var(--ps-width) * var(--ps-x)), calc(100% - 22px));
+    top: calc(var(--ps-width) * var(--ps-y));
+    translate: -50% -50%;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .ps-proof__link:is(:focus-visible, :hover) .ps-proof__hit { outline: 2px solid var(--color-accent); }
+}
+@container (max-width: 460px) {
+  .ps-proof__pin circle { r: 23px; }
+  .ps-proof__numeral { font-size: 24px; }
+}
+
 /* 넓은 칸: 그림 양옆 여백에 이름표, 지시선이 그림 가장자리에서 이름표까지 이어진다. */
 @container (min-width: 720px) {
   .ps-proof__grid { padding-inline: var(--ps-gutter); }
@@ -60,6 +86,16 @@ a.ps-proof__link:focus-visible { outline: 2px solid var(--color-accent); outline
     inline-size: calc(var(--ps-gutter) - 1.25rem);
     translate: 0 -50%;
     pointer-events: auto;
+  }
+  .ps-proof__hit {
+    --ps-width: calc(min(100cqi, 64rem) - 2 * var(--ps-gutter));
+    top: calc(50% + var(--ps-width) * var(--ps-offset));
+    left: calc(var(--ps-gutter) + var(--ps-width) * var(--ps-x));
+  }
+  .ps-proof__item[data-side="right"] .ps-proof__hit {
+    left: auto;
+    right: calc(var(--ps-gutter) + var(--ps-width) * (1 - var(--ps-x)));
+    translate: 50% -50%;
   }
   .ps-proof__item[data-side="left"] { left: 0; }
   .ps-proof__item[data-side="right"] { right: 0; }

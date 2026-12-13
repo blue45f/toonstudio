@@ -53,23 +53,26 @@ afterEach(() => {
 });
 
 describe("StudioIntuitiveWorkflowBar", () => {
-  it("starts in beginner lens with progressive disclosure (3 core steps + 1-click expand to all 5)", () => {
+  it("starts in beginner lens with progressive disclosure (3 tools + 1-click expand to all 5)", () => {
     const { container } = renderBar();
-    const section = screen.getByRole("region", { name: "전 공정 한눈에 시작하기" });
+    const section = screen.getByRole("region", { name: "어떤 도구가 필요하세요?" });
     expect(section.getAttribute("data-workflow-lens")).toBe("beginner");
 
+    expect(within(section).getByRole("list", { name: "제작 순서" }).children).toHaveLength(7);
+    expect(section.textContent).not.toMatch(/분 쉬운 웹툰|무료 AI|한도 걱정 없이|단계 바로 추천/u);
+    expect(section.querySelector("[data-studio-wasm-telemetry-chip]")?.closest("details")?.open).toBe(false);
     const lensGroup = within(section).getByRole("group", { name: "제작 숙련도 보기" });
     expect(within(lensGroup).getByRole("button", { name: "처음 시작" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(lensGroup).getByRole("button", { name: "빠른 제작" }).getAttribute("aria-pressed")).toBe("false");
     expect(within(lensGroup).getByRole("button", { name: "전문가" }).getAttribute("aria-pressed")).toBe("false");
 
-    const ribbon = within(section).getByRole("list", { name: "전 공정 단계 바로가기" });
+    const ribbon = within(section).getByRole("list", { name: "작업 도구" });
     expect(ribbon.querySelectorAll("[data-workflow-stage]")).toHaveLength(3);
 
     const expandToggle = container.querySelector<HTMLButtonElement>('[data-workflow-expand-toggle="true"]');
     expect(expandToggle).not.toBeNull();
     expect(expandToggle?.getAttribute("aria-expanded")).toBe("false");
-    expect(expandToggle?.textContent).toContain("나머지 2단계 더 보기");
+    expect(expandToggle?.textContent).toContain("도구 2개 더 보기");
 
     fireEvent.click(expandToggle!);
     expect(expandToggle?.getAttribute("aria-expanded")).toBe("true");
@@ -82,7 +85,7 @@ describe("StudioIntuitiveWorkflowBar", () => {
 
   it("reorders priorities for fast lens and expands all 5 stages immediately for pro lens", () => {
     const { container } = renderBar();
-    const ribbon = screen.getByRole("list", { name: "전 공정 단계 바로가기" });
+    const ribbon = screen.getByRole("list", { name: "작업 도구" });
 
     fireEvent.click(screen.getByRole("button", { name: "빠른 제작" }));
     const fastStages = [...ribbon.querySelectorAll<HTMLElement>("[data-workflow-stage]")].map(
@@ -115,7 +118,7 @@ describe("StudioIntuitiveWorkflowBar", () => {
   it("filters and highlights the exact 1-click destination via quick-intent chips and plain-Korean typing", () => {
     const { container } = renderBar("beginner");
 
-    // 초보자 접힘 상태에서도 '예고편·더빙' 칩을 누르면 5단계가 즉시 최상단 추천으로 열린다.
+    // 초보자 접힘 상태에서도 '예고편·더빙' 칩을 누르면 해당 도구가 바로 최상단 추천으로 열린다.
     const promoChip = screen.getByRole("button", { name: "예고편·더빙" });
     fireEvent.click(promoChip);
     expect(promoChip.getAttribute("aria-pressed")).toBe("true");
@@ -156,9 +159,10 @@ describe("StudioIntuitiveWorkflowBar", () => {
     fireEvent.change(input, { target: { value: "없는제작의도999" } });
 
     expect(container.querySelector('[data-workflow-empty-intent="true"]')).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "전체 5단계 보기" }));
+    fireEvent.click(screen.getByRole("button", { name: "도구 모두 보기" }));
     expect(input.value).toBe("");
     expect(container.querySelector('[data-workflow-empty-intent="true"]')).toBeNull();
+    expect(container.querySelectorAll("[data-workflow-stage]")).toHaveLength(5);
   });
 
   it("never writes to localStorage during any lens, chip, input, or disclosure interaction", () => {
@@ -182,7 +186,10 @@ describe("StudioIntuitiveWorkflowBar", () => {
   it("renders clean English copy with zero stray Korean characters when locale is en", () => {
     useI18n.setState({ lang: "en" });
     const { container } = renderBar("pro");
-    expect(screen.getByRole("heading", { name: "Start any production step" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Find a tool" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "AI tools" }));
+    expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe("AI tools");
+    expect(container.querySelector("[data-workflow-top-match]")?.getAttribute("data-workflow-top-match")).toBe("free-ai-runtime");
     expect(container.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
 
@@ -205,7 +212,7 @@ describe("StudioIntuitiveWorkflowBar", () => {
 
   it("renders the studio lobby preview thumbnail with explicit dimensions and onError safe fallback", () => {
     const { container } = renderBar("beginner");
-    const section = screen.getByRole("region", { name: "전 공정 한눈에 시작하기" });
+    const section = screen.getByRole("region", { name: "어떤 도구가 필요하세요?" });
     expect(section.className).toContain("atelier-surface-card");
     expect(section.getAttribute("data-ink")).toBe("panel");
 
@@ -237,8 +244,8 @@ describe("StudioIntuitiveWorkflowBar", () => {
     expect(projects.compareDocumentPosition(specialtyLaunch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(projects.compareDocumentPosition(personalStyle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(personalStyle.open).toBe(false);
-    fireEvent.click(screen.getByText("단계별로 도구 찾기"));
-    const bar = await screen.findByRole("region", { name: "전 공정 한눈에 시작하기" });
+    fireEvent.click(screen.getByText("제작 순서와 도구 찾기"));
+    const bar = await screen.findByRole("region", { name: "어떤 도구가 필요하세요?" });
     expect(within(bar).getByRole("button", { name: "처음 시작" })).toBeTruthy();
     expect(within(bar as HTMLElement).getByRole("button", { name: "빠른 제작" })).toBeTruthy();
     expect(within(bar as HTMLElement).getByRole("button", { name: "전문가" })).toBeTruthy();

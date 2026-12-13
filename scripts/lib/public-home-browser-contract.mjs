@@ -223,6 +223,7 @@ export async function assertHomeIllustratedTour(page, { name, output, tour = tru
     await expect(demo.locator("video[autoplay]")).toHaveCount(0);
     await expect(demo.locator("video track[kind=captions]")).toHaveCount(2);
     await expect(demo.locator(".hb-tour-scenes button")).toHaveCount(6);
+    await expect(demo.locator(".hb-tour-try")).toHaveAttribute("href", "/create?section=pipeline");
     assert.equal(await demo.evaluate((element) => element.scrollWidth > element.clientWidth + 1), false, `영상 창 너비: ${name}`);
     await page.keyboard.press("Escape");
     await expect(tourTrigger).toBeFocused();
@@ -239,12 +240,27 @@ export async function assertHomeIllustratedTour(page, { name, output, tour = tru
     await expect(scenes.last()).toBeFocused();
     await page.keyboard.press("Home");
     await expect(scenes.first()).toBeFocused();
-    for (const [item, index] of [["draw", 1], ["review", 4], ["export", 5]]) {
+    for (const [item, index, href] of [
+      ["draw", 1, "/studio/canvas"],
+      ["review", 4, "/production/projects/sample-project/review"],
+      ["export", 5, "/studio/publish"],
+    ]) {
       const clip = gallery.locator(`[data-home-product-step="${item}"] button[aria-haspopup="dialog"]`);
       await clip.focus();
       await clip.press("Enter");
       await expect(demo).toBeVisible();
       await expect(demo.locator(".hb-tour-scenes button").nth(index)).toHaveAttribute("aria-pressed", "true");
+      const action = demo.locator(".hb-tour-try");
+      await expect(action).toHaveAttribute("href", href);
+      await action.focus();
+      await expect(action).toBeFocused();
+      if (item === "export") {
+        await page.keyboard.press("Tab");
+        await expect(demo.locator('a[href="/production"]')).toBeFocused();
+      } else {
+        await expect(demo.locator(".hb-tour-series")).toHaveCount(0);
+      }
+      assert.equal(await demo.evaluate((element) => element.scrollWidth > element.clientWidth + 1), false, name);
       await page.keyboard.press("Escape");
       await expect(clip).toBeFocused();
       await expect(page.locator("video")).toHaveCount(0);

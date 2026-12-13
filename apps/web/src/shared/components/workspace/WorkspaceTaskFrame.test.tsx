@@ -19,12 +19,14 @@ describe("common task frame", () => {
       <WorkspaceTaskFrame route={workspaceTaskRoute("/studio/assets")}><div>Assets</div></WorkspaceTaskFrame>
     </MemoryRouter>);
     expect(container.querySelector(".workspace-task-guide")).toBeNull();
-    const summary = await screen.findByText("공간 안내");
+    const summary = await screen.findByText("작업실 바로가기");
     const details = summary.closest("details") as HTMLDetailsElement;
     expect(details.open).toBe(false);
     expect(details.getAttribute("data-role-journey-bar")).toBe("true");
     fireEvent.click(summary);
-    expect(screen.getByRole("link", { name: "작업 홈으로" }).getAttribute("href")).toBe("/home?project=alpha");
+    const home = details.querySelectorAll('a[href="/home?project=alpha"]');
+    expect(home).toHaveLength(1);
+    expect(home[0]?.getAttribute("aria-label")).toBe("작업 홈");
   });
 
   it.each([

@@ -1,4 +1,6 @@
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Search } from "lucide-react";
+import {
+  ArrowRight, CalendarDays, ChevronDown, Compass, FolderOpen, House, MessagesSquare, Search, Store,
+} from "lucide-react";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -15,7 +17,7 @@ import {
   accentToneChipClasses,
   resolvePageRoleJourney,
 } from "./page-role-journey-map";
-import { journeyTonePigment, type PageJourneyAccentTone } from "./page-role-journey-shell-lite";
+import { inWorkspaceArea, journeyTonePigment } from "./page-role-journey-shell-lite";
 import {
   workspaceNavigationHref,
   type WorkspaceNavigationContext,
@@ -46,10 +48,7 @@ function readNarrowOrTabletViewport(): boolean {
   return window.matchMedia("(max-width: 1279px)").matches;
 }
 
-/**
- * 작업공간 위치 줄: 좁은 화면에서는 머리 경로 대신 위치 이름 하나를, 넓은 화면에서는 5칸 진행 띠만 보이고
- * 펼치면 5단계 지도·다음 동선·소재 검색(⌘⇧K)이 떠서 열린다. WorkspaceTaskFrame에 지연 연결된다.
- */
+/** 주요 공간으로 가는 바로가기와 이 화면에서 이어갈 일을 보여 준다. */
 export function PageRoleAndJourneyNavigator({
   pathname,
   context = {},
@@ -59,6 +58,8 @@ export function PageRoleAndJourneyNavigator({
   taskHint,
 }: PageRoleAndJourneyNavigatorProps) {
   const bt = useBilingual("PageRoleAndJourneyNavigator");
+  const shortcut = typeof navigator !== "undefined" && /Mac|iPhone|iPad/u.test(navigator.platform)
+    ? "⌘⇧K" : "Ctrl+Shift+K";
   const isKo = useI18n((state) => state.lang.toLowerCase().startsWith("ko"));
   const entry = resolvePageRoleJourney(pathname);
   const { search } = useLocation();
@@ -105,14 +106,14 @@ export function PageRoleAndJourneyNavigator({
       guide.querySelector("summary")?.focus();
       event.stopPropagation();
     };
-    // 펼칠 때: 면은 작업 영역 오른쪽 끝 안에서만 넓어지고, 목록이 가로로 넘치는 폭에서는 지금 단계가 보이게 맞춘다.
+    // 화면 밖으로 밀리지 않게 폭을 맞춘다. 가로로 넘치면 현재 위치를 먼저 보여 준다.
     const onOpen = () => {
       if (!guide.open) return;
       const area = guide.closest<HTMLElement>(".workspace-task-content") ?? document.documentElement;
       const room = area.getBoundingClientRect().left + area.clientWidth - guide.getBoundingClientRect().left - 12;
       guide.style.setProperty("--journey-panel-room", `${Math.max(0, Math.floor(room))}px`);
       const list = guide.querySelector<HTMLElement>("[data-journey-stage-list]");
-      const current = list?.querySelector<HTMLElement>('[aria-current="step"]');
+      const current = list?.querySelector<HTMLElement>('[aria-current="location"]');
       if (!list || !current || list.scrollWidth <= list.clientWidth) return;
       const listBox = list.getBoundingClientRect();
       const currentBox = current.getBoundingClientRect();
@@ -140,6 +141,7 @@ export function PageRoleAndJourneyNavigator({
 
   useEffect(() => {
     const handleGlobalShortcut = (event: KeyboardEvent) => {
+      if (event.isComposing || event.repeat || event.defaultPrevented) return;
       const isK = event.key.toLowerCase() === "k";
       if ((event.metaKey || event.ctrlKey) && event.shiftKey && !event.altKey && isK) {
         event.preventDefault();
@@ -165,15 +167,16 @@ export function PageRoleAndJourneyNavigator({
     <>
       {/* 넓은 화면의 5칸 격자는 workspace-task-frame.css가 맡는다(공통 여정 규칙의 display:flex가 유틸리티 층을 이기기 때문). */}
       <ol
-        aria-label={bt("5단계 창작 여정", "5-stage creation journey")}
+        aria-label={bt("주요 공간", "Workspace destinations")}
         data-journey-stage-list="true"
         className="flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1 snap-x"
       >
         {CREATOR_JOURNEY_STAGES.map((stage) => {
-          const isCurrent = stage.stageNumber === entry.stageNumber;
-          const isCompleted = stage.stageNumber < entry.stageNumber;
-          const state = isCurrent ? "current" : isCompleted ? "completed" : "upcoming";
-          const stageHref = workspaceNavigationHref(stage.primaryHref, context);
+          const isCurrent = stage.stageNumber === entry.stageNumber && inWorkspaceArea(pathname, stage.primaryHref);
+          const Icon = DESTINATION_ICONS[stage.stageId];
+          const stageHref = stage.stageId === "start" && homeHref
+            ? homeHref
+            : workspaceNavigationHref(stage.primaryHref, context);
           const stageLabel = isKo ? stage.shortLabelKo : stage.shortLabelEn;
           const stageSub = isKo ? stage.subtitleKo : stage.subtitleEn;
 
@@ -181,19 +184,23 @@ export function PageRoleAndJourneyNavigator({
             <li key={stage.stageId} className="shrink-0 snap-start">
               <Link
                 href={stageHref}
-                aria-current={isCurrent ? "step" : undefined}
+                aria-current={isCurrent ? "location" : undefined}
+                aria-label={stageLabel}
                 data-journey-stage={stage.stageNumber}
                 data-accent-tone={stage.accentTone}
-                data-stage-state={state}
+                data-stage-state={isCurrent ? "current" : "link"}
                 title={stageSub}
                 className={cx(
                   "flex min-h-11 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]",
                   accentToneChipClasses(stage.accentTone, isCurrent),
                 )}
               >
-                <JourneyStageGlyph tone={stage.accentTone} state={state} />
+                <span aria-hidden="true" data-area-icon={stage.stageId} className="grid size-6 shrink-0 place-items-center"
+                  style={{ color: journeyTonePigment(stage.accentTone) }}>
+                  <Icon size={19} strokeWidth={isCurrent ? 2.25 : 1.8} />
+                </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-xs font-semibold leading-tight text-fg">
+                  <span className={cx("block text-xs font-semibold leading-tight text-fg", isCurrent && "underline decoration-2 underline-offset-4")}>
                     {stageLabel}
                   </span>
                   {!compact ? (
@@ -219,7 +226,8 @@ export function PageRoleAndJourneyNavigator({
           aria-haspopup="dialog"
           aria-expanded={paletteOpen}
           onClick={openPalette}
-          title={bt("어느 화면에서든 ⌘⇧K로 통합 소재 검색 열기", "Open unified asset search anywhere with ⌘⇧K")}
+          aria-keyshortcuts="Meta+Shift+K Control+Shift+K"
+          title={bt(`소재 검색 열기 (${shortcut})`, `Find assets (${shortcut})`)}
           className={cx(
             "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]",
             accentToneChipClasses("market", paletteOpen),
@@ -228,25 +236,16 @@ export function PageRoleAndJourneyNavigator({
           <Search size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-fg-2" />
           <span>
             {bt("소재 검색", "Assets")}
-            <span className="hidden pointer-fine:inline"> (⌘⇧K)</span>
+            <kbd aria-hidden="true" className="hidden font-sans pointer-fine:inline"> ({shortcut})</kbd>
           </span>
         </button>
-        {homeHref ? (
-          <Link
-            href={homeHref}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg transition-[border-color,background-color,color] duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
-          >
-            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>{bt("작업 홈으로", "Back to workspace home")}</span>
-          </Link>
-        ) : null}
       </div>
 
       <nav
-        aria-label={bt("다음 추천 동선", "Recommended next steps")}
+        aria-label={bt("이어서 할 일", "Related actions")}
         className="mt-2.5 flex min-w-0 flex-wrap items-center gap-1.5"
       >
-        <span className="text-xs font-semibold text-fg-2">{bt("다음", "Next")}</span>
+        <span className="text-xs font-semibold text-fg-2">{bt("이어서 할 일", "Related actions")}</span>
         <ul className="flex min-w-0 flex-wrap gap-1.5">
           {entry.recommendedNextSteps.map((next) => {
             const label = isKo ? next.labelKo : next.labelEn;
@@ -296,9 +295,8 @@ export function PageRoleAndJourneyNavigator({
           <span data-journey-location="true" className="min-w-0 truncate font-semibold text-fg md:sr-only [word-break:keep-all]">
             {locationName}
           </span>
-          <JourneyStageRail stageNumber={entry.stageNumber} />
-          <span className="sr-only md:not-sr-only md:text-xs md:font-semibold md:text-fg-2">{bt("공간 안내", "Space guide")}</span>
-          <kbd aria-hidden="true" className="hidden font-mono text-xs tabular-nums text-fg-2 pointer-fine:md:inline">⌘⇧K</kbd>
+          <Compass aria-hidden="true" size={16} className="shrink-0" />
+          <span className="sr-only md:not-sr-only md:text-xs md:font-semibold md:text-fg-2">{bt("작업실 바로가기", "Workspace shortcuts")}</span>
           <ChevronDown
             size={14}
             strokeWidth={1.8}
@@ -317,7 +315,7 @@ export function PageRoleAndJourneyNavigator({
       data-role-journey-bar="true"
       data-journey-stage={entry.stageNumber}
       data-accent-tone={entry.accentTone}
-      aria-label={bt("페이지 역할과 5단계 창작 여정", "Page role and 5-stage creation journey")}
+        aria-label={bt("작업실 바로가기", "Workspace shortcuts")}
       className={cx(
         "mb-3 rounded-xl border border-line bg-panel text-fg",
         compact ? "p-2.5 sm:p-3" : "p-3 sm:p-3.5",
@@ -330,42 +328,12 @@ export function PageRoleAndJourneyNavigator({
   );
 }
 
-/** 단계 표식: 지난 단계는 체크, 지금 단계는 채운 망점, 다음 단계는 빈 칸. 색과 모양이 함께 다르다. */
-function JourneyStageGlyph({ tone, state }: { readonly tone: PageJourneyAccentTone; readonly state: "current" | "completed" | "upcoming" }) {
-  const pigment = journeyTonePigment(tone);
-  return (
-    <span
-      aria-hidden="true"
-      data-stage-glyph={state}
-      className="grid size-6 shrink-0 place-items-center rounded-md border border-line text-fg-2"
-      style={state === "upcoming" ? undefined : { borderColor: pigment, color: pigment }}
-    >
-      {state === "completed" ? (
-        <Check size={13} strokeWidth={2.4} />
-      ) : (
-        <span
-          className="block size-2.5 rounded-[3px] border-2 border-current"
-          style={state === "current" ? { backgroundColor: pigment } : undefined}
-        />
-      )}
-    </span>
-  );
-}
-
-/** 접힌 줄의 5칸 진행 띠: 지난·지금 단계는 각자의 안료 색, 남은 단계는 선 색. 그림만이라 읽기 도구에는 숨긴다. */
-function JourneyStageRail({ stageNumber }: { readonly stageNumber: number }) {
-  return (
-    <span aria-hidden="true" data-journey-progress-rail={stageNumber} className="hidden shrink-0 items-center gap-0.5 sm:flex">
-      {CREATOR_JOURNEY_STAGES.map((stage) => (
-        <span
-          key={stage.stageId}
-          data-stage-state={stage.stageNumber === stageNumber ? "current" : stage.stageNumber < stageNumber ? "completed" : "upcoming"}
-          className={cx("block h-1.5 rounded-xs bg-line", stage.stageNumber === stageNumber ? "w-4" : "w-2")}
-          style={stage.stageNumber <= stageNumber ? { backgroundColor: journeyTonePigment(stage.accentTone) } : undefined}
-        />
-      ))}
-    </span>
-  );
-}
+const DESTINATION_ICONS = {
+  start: House,
+  create: FolderOpen,
+  collaborate: CalendarDays,
+  "discover-market": Store,
+  "support-account": MessagesSquare,
+} as const;
 
 export default PageRoleAndJourneyNavigator;

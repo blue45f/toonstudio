@@ -65,7 +65,7 @@ describe("탐색 허브 작품 우선 배치", () => {
     expect(hero?.getAttribute("data-has-spotlight")).toBe(hasSpotlight);
     const search = screen.getByRole("search");
     fireEvent.click(screen.getByText("더 많은 탐색 도구"));
-    const summary = screen.getByRole("group", { name: "공개 카탈로그 요약" });
+    const summary = await screen.findByRole("group", { name: "공개 카탈로그 요약" });
     expect(search.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(hero?.contains(search)).toBe(true);
     expect(hero?.contains(summary)).toBe(false);
@@ -103,9 +103,14 @@ describe("탐색 허브 작품 우선 배치", () => {
   it("검색과 API 실패가 연재 트랙보다 먼저 나오고 재시도를 보존한다", async () => {
     page();
     const retry = await screen.findByRole("button", { name: "추천 재시도" });
+    const preview = screen.getByRole("group", { name: "예시 웹툰 미리보기" });
+    expect(retry.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(preview.querySelector("img")).toBeNull();
+    expect(screen.queryByTestId("discover-taste-onboarding-prompt")).toBeNull();
+    expect(screen.queryByRole("group", { name: "지금 기분 선택" })).toBeNull();
     expect(screen.getByRole("search").compareDocumentPosition(retry) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByText("더 많은 탐색 도구"));
-    expect(retry.compareDocumentPosition(screen.getByRole("tablist")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(retry.compareDocumentPosition(await screen.findByRole("tablist")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(retry);
     expect(resource.reload).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("spotlight")).toBeNull();
@@ -126,18 +131,22 @@ describe("탐색 허브 작품 우선 배치", () => {
     resource.read.mockReturnValue({ data: empty, loading: false, error: null, reload: resource.reload });
     view.rerender(<MemoryRouter><DiscoverHubPage /></MemoryRouter>);
     expect(screen.queryByTestId("spotlight")).toBeNull();
-    expect(screen.getByText("60,229")).toBeTruthy();
     fireEvent.click(screen.getByText("더 많은 탐색 도구"));
+    expect(await screen.findByText("60,229")).toBeTruthy();
     expect(screen.getByRole("link", { name: "데이터 출처" }).getAttribute("href")).toBe("/about/data");
     expect(screen.getByRole("group", { name: "공개 카탈로그 요약" }).textContent).toContain("2026");
   });
-  it("모든 목적지와 빠른 조건을 보존하되 하단 보조 도구를 2개 접기로 통합한다", () => {
+  it("보조 도구를 열었다 닫아도 모든 목적지와 빠른 조건을 보존한다", async () => {
     const { container } = page();
     const bottomTools = screen.getByTestId("discover-bottom-tools");
     expect(bottomTools.querySelectorAll("details")).toHaveLength(2);
     expect(bottomTools.querySelectorAll("details details")).toHaveLength(0);
     const tools = screen.getByText("더 많은 탐색 도구").closest("details");
     expect(tools?.open).toBe(false);
+    expect(screen.queryByTestId("guide-art")).toBeNull();
+    fireEvent.click(screen.getByText("더 많은 탐색 도구"));
+    expect((await screen.findByTestId("guide-art")).closest("details")?.open).toBe(true);
+    fireEvent.click(screen.getByText("더 많은 탐색 도구"));
     for (const route of ["/search", "/explore", "/recommend", "/ranking", "/calendar", "/random", "/compare", "/library", "/cuts", "/character-chat", "/community", "/research", "/create", "/explore?status=ongoing&sort=popular", "/explore?status=completed&sort=popular", "/explore?minRating=4.5&sort=rating"]) {
       expect(Array.from(container.querySelectorAll("a")).some((a) => a.getAttribute("href") === route)).toBe(true);
     }
@@ -171,10 +180,11 @@ describe("탐색 허브 작품 우선 배치", () => {
     fireEvent.click(clear);
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
   });
-  it("연재 트랙 키보드와 원본 목적지를 유지한다", () => {
+  it("도구를 처음 연 뒤 연재 방식의 키보드와 원본 목적지를 유지한다", async () => {
     page();
+    expect(screen.queryByTestId("discover-30s-guide")).toBeNull();
     fireEvent.click(screen.getByText("더 많은 탐색 도구"));
-    const tabs = screen.getAllByRole("tab");
+    const tabs = await screen.findAllByRole("tab");
     expect(tabs[0].tabIndex).toBe(0);
     expect(screen.getByRole("tablist").className).toBe("discover-hub-track-tabs");
     expect(tabs.map((tab) => tab.textContent)).toEqual(["전체", "정기 연재", "자유 연재", "기다리면 무료", "짧은 영상"]);
@@ -189,12 +199,15 @@ describe("탐색 허브 작품 우선 배치", () => {
       expect(within(panel).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([track.primaryRoute, track.secondaryRoute]);
       expect(panel.getAttribute("aria-labelledby")).toBe(tabs[index].id);
     }
+    fireEvent.click(screen.getByText("더 많은 탐색 도구"));
+    fireEvent.click(screen.getByText("더 많은 탐색 도구"));
+    expect(screen.getAllByRole("tab").at(-1)).toBe(tabs.at(-1));
+    expect(tabs.at(-1)?.getAttribute("aria-selected")).toBe("true");
   });
-  it("검색·조건은 바로 보이고 보조 정보를 펼쳐도 입력과 초점을 빼앗지 않는다", () => {
+  it("검색·조건은 바로 보이고 보조 정보를 펼쳐도 입력과 초점을 빼앗지 않는다", async () => {
     page();
     expect(screen.queryByTestId("discover-facet-tab-strip")).toBeNull();
-    const create = document.querySelector('a[href="/create"]');
-    expect(create?.closest("details")?.open).toBe(false);
+    expect(document.querySelector('a[href="/create"]')).toBeNull();
     const field = screen.getByRole("searchbox") as HTMLInputElement;
     expect(field.closest("details")).toBeNull();
     expect(screen.getByRole("link", { name: "장르·조건" }).closest("details")).toBeNull();
@@ -208,6 +221,10 @@ describe("탐색 허브 작품 우선 배치", () => {
       summary.focus();
       fireEvent.click(summary);
       expect(details.open).toBe(true);
+      if (label === "더 많은 탐색 도구") {
+        await screen.findByTestId("guide-art");
+        expect(document.querySelector('a[href="/create"]')?.closest("details")).toBe(details);
+      }
       fireEvent.click(summary);
       expect(details.open).toBe(false);
       expect(document.activeElement).toBe(summary);
@@ -234,7 +251,8 @@ describe("탐색 허브 작품 우선 배치", () => {
     expect(within(nav).getByRole("link", { name: "추천" }).getAttribute("aria-current")).toBe("page");
     expect(container.querySelectorAll(".discover-hub-hero .discover-hub-quick-genres")).toHaveLength(1);
     expect(container.querySelector("details .discover-hub-quick-genres")).toBeNull();
-    expect(container.querySelector(".discover-hub-genres")?.closest("details")?.hasAttribute("open")).toBe(false);
+    expect(screen.getByText("더 많은 탐색 도구").closest("details")?.open).toBe(false);
+    expect(container.querySelector(".discover-hub-genres")).toBeNull();
     expect(screen.getByRole("button", { name: "작품 검색" }).closest("details")).toBeNull();
   });
 

@@ -54,8 +54,8 @@ afterEach(() => {
   cleanup();
 });
 
-describe("페이지 역할 · 5단계 창작 여정 단일 지도", () => {
-  it("5단계 창작 여정 순서와 정본 메타데이터를 빠짐없이 정의한다", () => {
+describe("페이지 역할 · 작업실 위치와 바로가기", () => {
+  it("다섯 공간의 순서와 정본 메타데이터를 빠짐없이 정의한다", () => {
     expect(CREATOR_JOURNEY_STAGES).toHaveLength(5);
     expect(CREATOR_JOURNEY_STAGES.map((stage) => stage.stageNumber)).toEqual([1, 2, 3, 4, 5]);
     expect(CREATOR_JOURNEY_STAGES.map((stage) => stage.stepCode)).toEqual(["01", "02", "03", "04", "05"]);
@@ -83,23 +83,24 @@ describe("페이지 역할 · 5단계 창작 여정 단일 지도", () => {
 
     expect(studio.stageNumber).toBe(2);
     expect(studio.accentTone).toBe("creation");
-    expect(studio.roleHeadlineKo).toContain("원고를 직접 그리고");
+    expect(studio.roleHeadlineKo).toContain("그리던 원고");
 
     expect(production.stageNumber).toBe(3);
     expect(production.accentTone).toBe("collab");
-    expect(production.roleHeadlineKo).toContain("분업");
+    expect(production.roleHeadlineKo).toContain("다음 화 마감");
 
     expect(market.stageNumber).toBe(4);
     expect(market.accentTone).toBe("market");
-    expect(market.roleHeadlineKo).toContain("찾는 마켓");
+    expect(market.roleHeadlineKo).toContain("가격과 사용 조건");
 
     expect(support.stageNumber).toBe(5);
     expect(support.accentTone).toBe("support");
-    expect(support.roleHeadlineKo).toContain("AI 채팅상담");
+    expect(support.roleHeadlineKo).toContain("원고 복구, 계정, 결제");
 
     expect(studioSupport.stageNumber).toBe(5);
     expect(studioSupport.accentTone).toBe("support");
-    expect(studioSupport.roleHeadlineKo).toContain("1:1 실시간 AI 채팅상담");
+    expect(studioSupport.roleHeadlineKo).toContain("AI 상담");
+    expect(studioSupport.clearDistinctionKo).toContain("비밀 키는 보내지 마세요");
 
     expect(creatorSupport.stageNumber).toBe(5);
     expect(creatorSupport.accentTone).toBe("support");
@@ -123,10 +124,20 @@ describe("페이지 역할 · 5단계 창작 여정 단일 지도", () => {
     expect(resolvePageRoleJourney("/studio/work/w-1/versions").stageNumber).toBe(5);
     expect(resolvePageRoleJourney("/unknown-future-route").stageNumber).toBe(1);
 
+    const names = new Map<string, string>();
+    const shortcuts = new Set(CREATOR_JOURNEY_STAGES.map((stage) => stage.primaryHref));
     for (const entry of PAGE_ROLE_JOURNEY_ENTRIES) {
+      expect(entry.roleHeadlineKo).not.toMatch(/\/(?:studio|home|production|market|create)\b|1클릭|BOM|운영 대시보드/u);
+      const destinations = entry.recommendedNextSteps.map((next) => next.href);
+      expect(new Set(destinations).size, entry.pathPattern).toBe(destinations.length);
       expect(entry.recommendedNextSteps.length, entry.pathPattern).toBeGreaterThanOrEqual(2);
       expect(entry.recommendedNextSteps.length, entry.pathPattern).toBeLessThanOrEqual(3);
       for (const next of entry.recommendedNextSteps) {
+        expect(shortcuts.has(next.href), entry.pathPattern).toBe(false);
+        expect(next.href, entry.pathPattern).not.toBe(entry.pathPattern);
+        const labels = JSON.stringify([next.labelKo, next.labelEn]);
+        if (names.has(next.href)) expect(names.get(next.href), next.href).toBe(labels);
+        names.set(next.href, labels);
         expect(next.href.startsWith("/"), `${entry.pathPattern}->${next.href}`).toBe(true);
         expect(next.reasonKo.length).toBeGreaterThan(0);
         expect(next.reasonEn.length).toBeGreaterThan(0);
@@ -156,8 +167,8 @@ describe("페이지 역할 · 5단계 창작 여정 단일 지도", () => {
     expect(aiLab.accentTone).toBe("three-d");
     expect(aiLab.pageLabelKo).toBe("AI 창작 실험실");
     expect(aiLab.pageLabelEn).toBe("AI Creative Lab");
-    expect(aiLab.roleHeadlineKo).toBe("루나 AI 디렉터와 생성 실험실, 로컬 추론으로 장면을 구상하는 공간");
-    expect(aiLab.clearDistinctionKo).toBe("비용, 데이터, 라이선스 조건을 먼저 확인하고 내 컷에 골라 적용하는 실험실이에요");
+    expect(aiLab.roleHeadlineKo).toBe("루나와 장면을 구상하고 한 컷에 쓸 표현을 비교해 보세요.");
+    expect(aiLab.clearDistinctionKo).toBe("도구를 쓰기 전에 요금과 전송할 자료, 결과물의 사용 조건을 확인하세요.");
     expect(aiLab.recommendedNextSteps.map((step) => step.href)).toEqual([
       "/studio/canvas",
       "/studio/bg3d",
@@ -184,7 +195,7 @@ describe("페이지 역할 · 5단계 창작 여정 단일 지도", () => {
 });
 
 describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
-  it.each(["ko", "en"] as const)("%s에서 현재 단계·이 페이지 역할·다음 추천 동선 칩을 정확히 렌더링한다", (locale) => {
+  it.each(["ko", "en"] as const)("%s에서 현재 위치와 페이지 역할, 이어서 할 일을 정확히 렌더링한다", (locale) => {
     useI18n.getState().setLang(locale);
     const { container } = render(
       <MemoryRouter initialEntries={["/production"]}>
@@ -201,22 +212,23 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(bar?.getAttribute("data-accent-tone")).toBe("collab");
 
     const stepList = screen.getByRole("list", {
-      name: locale === "ko" ? "5단계 창작 여정" : "5-stage creation journey",
+      name: locale === "ko" ? "주요 공간" : "Workspace destinations",
     });
     const steps = within(stepList).getAllByRole("link");
     expect(steps).toHaveLength(5);
-    expect(stepList.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
-    expect(stepList.querySelector('[aria-current="step"]')?.getAttribute("data-journey-stage")).toBe("3");
-    expect(steps[0]?.getAttribute("data-stage-state")).toBe("completed");
-    expect(steps[1]?.getAttribute("data-stage-state")).toBe("completed");
-    expect(steps[2]?.getAttribute("data-stage-state")).toBe("current");
-    expect(steps[3]?.getAttribute("data-stage-state")).toBe("upcoming");
-    expect(steps[4]?.getAttribute("data-stage-state")).toBe("upcoming");
+    expect(stepList.querySelectorAll('[aria-current="location"]')).toHaveLength(1);
+    expect(stepList.querySelector('[aria-current="location"]')?.getAttribute("data-journey-stage")).toBe("3");
+    expect(steps.map((link) => link.getAttribute("data-stage-state"))).toEqual(["link", "link", "current", "link", "link"]);
+    expect(steps.map((link) => link.getAttribute("aria-label"))).toEqual(locale === "ko"
+      ? ["작업 홈", "내 작업", "연재 관리", "소재 마켓", "AI 상담"]
+      : ["Work home", "My work", "Manage series", "Asset market", "AI help"]);
+    expect(stepList.querySelectorAll("[data-area-icon] svg")).toHaveLength(5);
+    expect(stepList.querySelectorAll('[aria-current="step"], [data-stage-state="completed"]')).toHaveLength(0);
     // 프로젝트 맥락이 /home · /team 이동에도 보존된다.
     expect(steps[0]?.getAttribute("href")).toBe("/home?project=alpha");
 
     const nextNav = screen.getByRole("navigation", {
-      name: locale === "ko" ? "다음 추천 동선" : "Recommended next steps",
+      name: locale === "ko" ? "이어서 할 일" : "Related actions",
     });
     const nextLinks = within(nextNav).getAllByRole("link");
     expect(nextLinks).toHaveLength(3);
@@ -226,7 +238,7 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(bar?.querySelector(".rounded-full")).toBeNull();
     expect(bar?.textContent).not.toMatch(/분업 OS|Production OS|AI 고객센터 ·/u);
     // 단계마다 다른 색 대신 중립 칩: 현재 칩도 강조색·단계 색을 쓰지 않는다.
-    const current = stepList.querySelector('[aria-current="step"]');
+    const current = stepList.querySelector('[aria-current="location"]');
     expect(current?.className).toContain("border-line-strong");
     expect(current?.className).not.toMatch(/(?:bg|border|text)-(?:accent|info|warning|success)/u);
   });
@@ -259,7 +271,7 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(focusedView.container.querySelector('[data-role-journey-bar="true"]')).toBeNull();
   });
 
-  it("전체 메뉴는 목적별 펼침·검색으로 모든 동선을 보존하고 LNB·역할 바는 5단계 순서를 유지한다", () => {
+  it("전체 메뉴는 목적별로 찾고, 작업실의 두 바로가기 목록에는 같은 다섯 곳을 둔다", () => {
     const stageHrefs = ["/home", "/studio", "/production", "/market", "/studio/support"];
     const menuHrefs = new Set([
       ...stageHrefs,
@@ -324,8 +336,8 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
         <WorkspaceNavigation />
       </MemoryRouter>,
     );
-    const hub = within(lnbView.container).getByRole("region", { name: "5단계 창작 여정" });
-    const lnbSteps = within(hub).getByRole("list", { name: "창작 여정 단계 이동" });
+    const hub = within(lnbView.container).getByRole("region", { name: "작업실 바로가기" });
+    const lnbSteps = within(hub).getByRole("list", { name: "주요 공간" });
     const lnbStageHrefs = within(lnbSteps).getAllByRole("link").map(
       (link) => link.getAttribute("href"),
     );
@@ -343,11 +355,11 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
         <PageRoleAndJourneyNavigator pathname="/production" />
       </MemoryRouter>,
     );
-    const roleSteps = screen.getByRole("list", { name: "5단계 창작 여정" });
+    const roleSteps = screen.getByRole("list", { name: "주요 공간" });
     expect(within(roleSteps).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(stageHrefs);
-    expect(roleSteps.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
-    expect(roleSteps.querySelector('[aria-current="step"]')?.getAttribute("href")).toBe("/production");
-    expect(roleSteps.querySelector('[aria-current="step"]')?.getAttribute("data-journey-stage")).toBe("3");
+    expect(roleSteps.querySelectorAll('[aria-current="location"]')).toHaveLength(1);
+    expect(roleSteps.querySelector('[aria-current="location"]')?.getAttribute("href")).toBe("/production");
+    expect(roleSteps.querySelector('[aria-current="location"]')?.getAttribute("data-journey-stage")).toBe("3");
   });
 
   it("원시 HEX·transition-all·any 없이 시맨틱 OKLCH 토큰과 모션 감소 가드를 준수한다", () => {
@@ -387,7 +399,9 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     );
 
     const launcher = screen.getByTestId("journey-asset-search-launcher");
-    expect(launcher.textContent).toContain("소재 검색 (⌘⇧K)");
+    expect(launcher.textContent).toMatch(/소재 검색 \((?:⌘⇧K|Ctrl\+Shift\+K)\)/u);
+    expect(launcher.getAttribute("aria-keyshortcuts")).toBe("Meta+Shift+K Control+Shift+K");
+    expect(launcher.querySelector("kbd")?.className).toContain("pointer-fine:");
     expect(launcher.className).toContain("min-h-11");
     expect(screen.queryByTestId("global-asset-search-dialog")).toBeNull();
 
@@ -445,14 +459,14 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("combobox")));
   });
 
-  it("영문 로케일에서는 소재 검색 런처 라벨이 Assets (⌘⇧K)로 표시된다", () => {
+  it("영문 소재 검색에서 기기에 맞는 키를 안내한다", () => {
     useI18n.getState().setLang("en");
     render(
       <MemoryRouter initialEntries={["/production"]}>
         <PageRoleAndJourneyNavigator pathname="/production" />
       </MemoryRouter>,
     );
-    expect(screen.getByTestId("journey-asset-search-launcher").textContent).toContain("Assets (⌘⇧K)");
+    expect(screen.getByTestId("journey-asset-search-launcher").textContent).toMatch(/Assets \((?:⌘⇧K|Ctrl\+Shift\+K)\)/u);
   });
 
   it("/devices·/watch·/integrations·/guide 경로는 시작·홈으로 폴백하지 않고 각 단계 역할로 안내한다", () => {
@@ -513,12 +527,12 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     // 위치 이름은 작업 경로표의 이름("내 공간") 하나. 예전의 "05" 번호 칩·"내 공간·지원 · 내 정보" 겹 이름은 없다.
     expect(summary.querySelector("[data-journey-location]")?.textContent).toBe("내 공간");
     expect(summary.textContent).not.toMatch(/0[1-5]|내 정보|·/u);
-    // 단축키 글자는 정밀 포인터(마우스)에서만 보인다.
-    expect(summary.querySelector("kbd")?.className).toContain("pointer-fine:");
+    // 단축키는 실제로 검색을 여는 버튼에만 보인다. 내 공간은 AI 상담 화면이 아니다.
+    expect(summary.querySelector("kbd")).toBeNull();
     expect(details.querySelector("[data-role-journey-body]")).not.toBeNull();
-    // 단계 표식은 숫자가 아니라 상태 글리프(체크·채운 칸·빈 칸)다.
-    const glyphs = Array.from(details.querySelectorAll("[data-stage-glyph]")).map((node) => node.getAttribute("data-stage-glyph"));
-    expect(glyphs).toEqual(["completed", "completed", "completed", "completed", "current"]);
+    expect(details.querySelectorAll("[data-area-icon]")).toHaveLength(5);
+    expect(details.querySelector("[data-journey-progress-rail]")).toBeNull();
+    expect(details.querySelector("[data-journey-stage-list] [aria-current]")).toBeNull();
     expect(details.querySelector("[data-stage-step-code]")).toBeNull();
     fireEvent.click(summary);
     expect(details.open).toBe(true);
@@ -530,15 +544,15 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(details.open).toBe(false);
   });
 
-  it("펼친 공간 안내는 작업 영역 안에서만 넓어지고, 넓은 화면은 5칸 격자에 다 들어오며, 좁은 화면은 지금 단계를 보이게 스크롤한다", () => {
+  it("펼친 공간 안내는 작업 영역 안에서만 넓어지고, 넓은 화면은 5칸 격자에 다 들어오며, 폭이 부족하면 현재 위치까지 스크롤한다", () => {
     const { container } = render(
-      <MemoryRouter initialEntries={["/my"]}>
-        <PageRoleAndJourneyNavigator pathname="/my" defaultCollapsed />
+        <MemoryRouter initialEntries={["/studio/support"]}>
+          <PageRoleAndJourneyNavigator pathname="/studio/support" defaultCollapsed />
       </MemoryRouter>,
     );
     const details = container.querySelector<HTMLDetailsElement>('details[data-role-journey-bar="true"]')!;
     const list = details.querySelector<HTMLElement>("[data-journey-stage-list]")!;
-    const current = list.querySelector<HTMLElement>('[aria-current="step"]')!;
+    const current = list.querySelector<HTMLElement>('[aria-current="location"]')!;
     expect(current.getAttribute("data-journey-stage")).toBe("5");
     // 375 폭: 면 왼쪽 12px, 목록 325px 안에 556px가 들어 있고 지금 단계(5번째)는 오른쪽 밖에 있다.
     const box = (left: number, width: number) => ({ left, width, right: left + width, top: 0, bottom: 44, height: 44, x: left, y: 0, toJSON: () => ({}) }) as DOMRect;
@@ -571,7 +585,7 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(frameCss).toMatch(/@media\(min-width:64rem\)\{\s*\.workspace-task-shell \[data-role-journey-bar\] ol\[data-journey-stage-list\]\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/u);
     expect(frameCss).toContain("ol[data-journey-stage-list] a{width:100%;min-width:0");
     expect(frameCss).toContain("width:min(60rem,var(--journey-panel-room,calc(100vw - 24px)))");
-    // 작업 틀 안에서는 레일 아래 5단계 줄을 그리지 않는다(위치 줄의 공간 안내와 같은 지도의 두 번째 표시).
+    // 작업 화면 안에서는 같은 다섯 곳을 두 번 나열하지 않는다.
     expect(frameCss).toContain('[data-workspace-surface="task"] [data-workspace-journey-hub]{display:none}');
     // 작업 틀 빵부스러기도 위치 줄과 겹치므로 틀 안에서만 숨긴다.
     expect(frameCss).toContain(':is([data-workspace-surface="task"],[data-workspace-surface="focused"]) [data-route-breadcrumb]{display:none}');

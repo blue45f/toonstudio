@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { expect } from "@playwright/test";
-import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
+import { dismissBetaEvent, installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
 /** 첫 앱 모듈이 아직 오지 않은 동안 실제 링크와 검색이 준비되는지 확인한다. */
 export async function checkPublicOpening({ browser, origin, output, check, width, height }) {
@@ -45,6 +45,11 @@ export async function checkPublicOpening({ browser, origin, output, check, width
           await expect(browse).toBeFocused();
         } else {
           await expect(early.getByRole("search")).toHaveAttribute("action", "/search");
+          const destinations = early.getByRole("navigation", { name: "작품 탐색 목적" }).locator("a");
+          assert.deepEqual(await destinations.evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("href"))),
+            ["/discover", "/explore", "/ranking", "/calendar", "/search"]);
+          assert(await destinations.evaluateAll((tabs) => tabs.every((tab) => tab.offsetWidth >= 44 && tab.offsetHeight >= 44)),
+            "데이터를 받기 전에도 탐색 메뉴가 손가락으로 누를 크기");
           await pending.fill("항구의 갈매기");
           await pending.evaluate((field) => {
             field.setSelectionRange(4, 6);
@@ -97,6 +102,7 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
     const cover = page.locator(".comic-plate__art");
     await expect(cover).toBeVisible({ timeout: 25000 });
     await expect.poll(() => cover.evaluate((node) => node.naturalWidth)).toBeGreaterThan(0);
+    await dismissBetaEvent(page);
     await page.evaluate(() => document.fonts.ready);
     const mobile = width < 1180;
     const menu = page.getByRole("navigation", { name: mobile ? "빠른 이동" : "주요 메뉴", exact: true });
@@ -116,16 +122,42 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
       const { width, height } = svg.getBoundingClientRect();
       return width >= 80 && height >= 16 && Math.abs(width / height - 5) < 0.05;
     })).toBe(true);
-    await reviewPublicSample(page, `first-${width}`, await page.screenshot({ scale: "css", path: `${output}/first-${width}.png`, animations: "disabled" }));
+    await page.screenshot({ scale: "css", path: `${output}/first-${width}.png`, animations: "disabled" });
     if (!mobile) {
-      await series.press("ArrowDown");
+      await series.focus();
+      await expect(series).toBeFocused();
+      // 제목, 사용자 데이터나 주소를 남기지 않고 실제 초점 순서만 기록한다.
+      await menu.evaluate((root) => {
+        const describe = (element) => element?.matches(".site-header__primary-link") ? "trigger"
+          : element?.matches(".site-header__panel-link") ? "child" : "other";
+        for (const name of ["focusin", "focusout", "keydown"]) {
+          root.addEventListener(name, (event) => {
+            const next = (root.dataset.checkFocus ?? "") + "/" + name + "-" + describe(event.target);
+            root.dataset.checkFocus = next.slice(-180);
+          }, true);
+        }
+      });
+      await page.keyboard.press("ArrowDown");
       const preview = menu.locator('.site-header__panel a[href="/studio/publish"]');
+      await expect(series).toHaveAttribute("aria-expanded", "true");
+      await expect(preview).toBeVisible();
+      await expect(preview.locator('xpath=ancestor::*[@data-keyboard-open="true"]')).toHaveCount(1);
+      await expect.poll(() => preview.evaluate((link) => {
+        const active = document.activeElement;
+        const panel = link.closest(".site-header__panel");
+        if (link === active) return "검수·내보내기";
+        if (active === document.body) return "본문";
+        if (panel?.contains(active)) return "같은 메뉴의 다른 항목";
+        return [active?.tagName, active?.matches(".site-header__primary-link") ? "상단 메뉴" : "다른 영역",
+          getComputedStyle(link).visibility, panel?.hasAttribute("inert") ? "잠김" : "열림",
+          getComputedStyle(link).getPropertyValue("interactivity"), link.tabIndex,
+          link.closest("nav")?.dataset.checkFocus].join(" ");
+      })).toBe("검수·내보내기");
       await expect(preview).toBeFocused();
       await expect(preview).toBeInViewport();
       await expect(menu.locator('.site-header__panel a[href="/publish"]')).toBeVisible();
-      await expect(series).toHaveAttribute("aria-expanded", "true");
-      await reviewPublicSample(page, `management-${width}`, await page.screenshot({ scale: "css", path: `${output}/management-${width}.png`, animations: "disabled" }));
-      await preview.press("Escape");
+      await page.screenshot({ scale: "css", path: `${output}/management-${width}.png`, animations: "disabled" });
+      await page.keyboard.press("Escape");
       await expect(series).toBeFocused();
       await expect(series).toHaveAttribute("aria-expanded", "false");
     }
@@ -139,32 +171,4 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
   } finally {
     await context.close();
   }
-}
-
-// 현재 변경 검토용. 로그인하지 않은 로컬 첫 페이지의 두 가지 메뉴 배치만 기록한다.
-async function reviewPublicSample(page, label, png) {
-  if (process.env.GITHUB_ACTIONS !== "true" || process.env.GITHUB_EVENT_NAME !== "pull_request" ||
-      process.env.GITHUB_REPOSITORY !== "blue45f/toonstudio" || process.env.GITHUB_HEAD_REF !== "codex/focus-on-the-page") return;
-  if (!/^(?:first-(?:375|1440)|management-1440)$/u.test(label) ||
-      page.url() !== "http://127.0.0.1:5281/" || !await page.evaluate(() =>
-        !!document.querySelector(".home-reel") &&
-        !localStorage.getItem("toonstudio-guest-session-v1") &&
-        !document.querySelector("input[type=password], [data-account-id], [data-user-id]"))) return;
-  const image = await page.evaluate(async (encoded) => {
-    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 920 / bitmap.width, 1260 / bitmap.height);
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    const context = canvas.getContext("2d");
-    context.imageSmoothingQuality = "high";
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    return canvas.toDataURL("image/webp", .82);
-  }, png.toString("base64"));
-  if (image.length > 178000) return;
-  console.log(`::group::로컬 예시 화면 ${label}`);
-  for (let i = 0; i < image.length; i += 3072) console.log(`SAMPLE ${label} ${image.slice(i, i + 3072)}`);
-  console.log("::endgroup::");
 }

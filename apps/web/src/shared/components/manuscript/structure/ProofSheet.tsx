@@ -97,7 +97,15 @@ export function ProofSheet({ base, viewBox, pins, plate, label, activePins }: Pr
         </PrintSheet>
         <ol className="ps-proof__list">
           {pins.map((pin) => {
-            const style = { "--ps-slot": `${(pin.slotY / height) * 100}%`, "--ps-pin": plateVar(pin.plate ?? plate) } as CSSProperties;
+            // SVG의 가로 길이를 기준으로 번호 위치를 구한다. 넓은 화면에서만
+          // 왼쪽·오른쪽 이름표의 높이를 기준으로 세로 차이를 계산한다.
+          const style = {
+            "--ps-slot": `${(pin.slotY / height) * 100}%`,
+            "--ps-pin": plateVar(pin.plate ?? plate),
+            "--ps-x": pin.x / width,
+            "--ps-y": pin.y / width,
+            "--ps-offset": (pin.y - pin.slotY) / width,
+          } as CSSProperties;
             const body = (
               <>
                 <span className="ps-proof__badge" data-active={active(pin.n) ? "" : undefined} aria-hidden="true">{pin.n}</span>
@@ -109,7 +117,10 @@ export function ProofSheet({ base, viewBox, pins, plate, label, activePins }: Pr
             return (
               <li key={pin.n} className="ps-proof__item" data-side={pin.side} style={style}>
                 {pin.href ? (
-                  <Link href={pin.href} className="ps-proof__link" {...hover}>{body}</Link>
+                  <Link href={pin.href} className="ps-proof__link" {...hover}>
+                  <span aria-hidden="true" className="ps-proof__hit" data-for-pin={pin.n} />
+                  {body}
+                </Link>
                 ) : (
                   <span className="ps-proof__link" {...hover}>{body}</span>
                 )}

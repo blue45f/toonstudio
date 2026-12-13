@@ -58,8 +58,8 @@ export function ProductionProjectStatusStrip({ aggregate }: { readonly aggregate
         };
       case "board":
         return empty
-          ? { label: bt("공정 보드에서 시작하기", "Start on the board"), href: productionSurfacePath(projectId, "production") }
-          : { label: bt("공정 보드 열기", "Open the board"), href: productionSurfacePath(projectId, "production") };
+          ? { label: bt("제작 보드에서 시작하기", "Start on the board"), href: productionSurfacePath(projectId, "production") }
+          : { label: bt("제작 보드 열기", "Open the board"), href: productionSurfacePath(projectId, "production") };
     }
   })();
 

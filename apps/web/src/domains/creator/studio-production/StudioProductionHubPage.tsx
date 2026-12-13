@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo } from "react";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { StudioExternalReviewPanel } from "./StudioExternalReviewPanel";
@@ -45,6 +46,7 @@ export function StudioProductionHubPage(props: {
   readonly surface: StudioProductionSurface;
   readonly onOpenStudio: () => void;
 }) {
+  const bt = useBilingual("StudioProductionHubPage");
   const location = useLocation();
   const navigate = useNavigate();
   const scopeResolution = useMemo(() => resolveStudioProductionScope(location), [location]);
@@ -106,7 +108,10 @@ export function StudioProductionHubPage(props: {
         <section className="rounded-2xl border border-bad/30 bg-bad/10 p-6" role="alert">
           <h1 className="text-lg font-semibold">{r3c04StatusText("studio.r3c04Status.production.hubPage.invalidReviewLink", "검토 링크를 확인할 수 없어요")}</h1>
           <p className="mt-2 text-sm leading-relaxed text-fg-2">
-            토큰이 없거나 중복됐거나 작품 범위 파라미터와 충돌해요. 원고와 권한은 변경하지 않았어요.
+            {bt(
+              "보낸 분에게 검토 링크를 다시 받아 주세요. 원고와 접근 권한은 그대로예요.",
+              "Ask the sender for a new review link. Your draft and access permissions are unchanged.",
+            )}
           </p>
         </section>
       </div>
@@ -126,9 +131,9 @@ export function StudioProductionHubPage(props: {
   return (
     <PreserveLinkQueryParams params={preserveDemo ? { demo: "1" } : {}}>
       {props.surface === "projects" ? (
-        <h1 className="sr-only">내 제작 작업</h1>
+        <h1 className="sr-only">{bt("원고 협업", "Draft collaboration")}</h1>
       ) : props.surface === "review" ? (
-        <h1 className="sr-only">검토 및 승인</h1>
+        <h1 className="sr-only">{bt("검수와 수정", "Review and corrections")}</h1>
       ) : null}
       <StudioProductionHubPageV2 {...props} />
       <div className="mx-auto max-w-[1920px] space-y-3 px-3 pb-6 sm:px-5">

@@ -107,19 +107,19 @@ function landingDestinationCopy(
 ): { readonly ko: string; readonly en: string } {
   if (section === "production") {
     return {
-      ko: "첫 이동 화면: 제작 공정 보드",
-      en: "First screen: Production board",
+      ko: "제작 보드에서 시작",
+      en: "Start on the production board",
     };
   }
   if (section === "export") {
     return {
-      ko: "첫 이동 화면: 출고 사전검사",
-      en: "First screen: Export preflight",
+      ko: "내보내기 전 확인",
+      en: "Check the files before export",
     };
   }
   return {
-    ko: "첫 이동 화면: 이야기 기획실",
-    en: "First screen: Story planning",
+    ko: "이야기 기획부터 시작",
+    en: "Start by planning the story",
   };
 }
 
