@@ -45,6 +45,11 @@ export async function checkPublicOpening({ browser, origin, output, check, width
           await expect(browse).toBeFocused();
         } else {
           await expect(early.getByRole("search")).toHaveAttribute("action", "/search");
+          const destinations = early.getByRole("navigation", { name: "작품 탐색 목적" }).locator("a");
+          assert.deepEqual(await destinations.evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("href"))),
+            ["/discover", "/explore", "/ranking", "/calendar", "/search"]);
+          assert(await destinations.evaluateAll((tabs) => tabs.every((tab) => tab.offsetWidth >= 44 && tab.offsetHeight >= 44)),
+            "데이터를 받기 전에도 탐색 메뉴가 손가락으로 누를 크기");
           await pending.fill("항구의 갈매기");
           await pending.evaluate((field) => {
             field.setSelectionRange(4, 6);
@@ -117,7 +122,7 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
       const { width, height } = svg.getBoundingClientRect();
       return width >= 80 && height >= 16 && Math.abs(width / height - 5) < 0.05;
     })).toBe(true);
-    await reviewPublicSample(page, `first-${width}`, await page.screenshot({ scale: "css", path: `${output}/first-${width}.png`, animations: "disabled" }));
+    await page.screenshot({ scale: "css", path: `${output}/first-${width}.png`, animations: "disabled" });
     if (!mobile) {
       await series.focus();
       await expect(series).toBeFocused();
@@ -125,10 +130,19 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
       const preview = menu.locator('.site-header__panel a[href="/studio/publish"]');
       await expect(series).toHaveAttribute("aria-expanded", "true");
       await expect(preview).toBeVisible();
+      await expect.poll(() => preview.evaluate((link) => {
+        const active = document.activeElement;
+        const panel = link.closest(".site-header__panel");
+        if (link === active) return "검수·내보내기";
+        if (active === document.body) return "본문";
+        if (panel?.contains(active)) return "같은 메뉴의 다른 항목";
+        return [active?.tagName, active?.matches(".site-header__primary-link") ? "상단 메뉴" : "다른 영역",
+          getComputedStyle(link).visibility, panel?.hasAttribute("inert") ? "잠김" : "열림"].join(" ");
+      })).toBe("검수·내보내기");
       await expect(preview).toBeFocused();
       await expect(preview).toBeInViewport();
       await expect(menu.locator('.site-header__panel a[href="/publish"]')).toBeVisible();
-      await reviewPublicSample(page, `management-${width}`, await page.screenshot({ scale: "css", path: `${output}/management-${width}.png`, animations: "disabled" }));
+      await page.screenshot({ scale: "css", path: `${output}/management-${width}.png`, animations: "disabled" });
       await page.keyboard.press("Escape");
       await expect(series).toBeFocused();
       await expect(series).toHaveAttribute("aria-expanded", "false");
@@ -143,37 +157,4 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
   } finally {
     await context.close();
   }
-}
-
-// 검토 중인 브랜치의 사용자 정보가 없는 공개 첫 화면과 합성 예시의 고정된 제작 순서 영역만 기록한다.
-export async function reviewPublicSample(page, label, png) {
-  if (process.env.GITHUB_ACTIONS !== "true" || process.env.GITHUB_EVENT_NAME !== "pull_request" ||
-      process.env.GITHUB_REPOSITORY !== "blue45f/toonstudio" || process.env.GITHUB_HEAD_REF !== "codex/series-at-a-glance") return;
-  const isSteps = /^steps-(?:375|1440)$/u.test(label);
-  if (!isSteps && !/^(?:first-(?:375|1440)|management-1440)$/u.test(label)) return;
-  if (page.url() !== (isSteps ? "http://127.0.0.1:5281/create?section=pipeline" : "http://127.0.0.1:5281/")) return;
-  if (!await page.evaluate((steps) => {
-    if (document.querySelector("input[type=password], [data-account-id], [data-user-id]")) return false;
-    const visitor = localStorage.getItem("toonstudio-guest-session-v1");
-    return steps
-      ? visitor && JSON.parse(visitor).id === "guest_folio" && document.querySelectorAll("[data-handoff-stage-link]").length === 7
-      : !!document.querySelector(".home-reel") && !visitor;
-  }, isSteps)) return;
-  const image = await page.evaluate(async (encoded) => {
-    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 920 / bitmap.width, 1260 / bitmap.height);
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    const context = canvas.getContext("2d");
-    context.imageSmoothingQuality = "high";
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    return canvas.toDataURL("image/webp", .82);
-  }, png.toString("base64"));
-  if (image.length > 178000) return;
-  console.log(`::group::로컬 예시 화면 ${label}`);
-  for (let i = 0; i < image.length; i += 3072) console.log(`SAMPLE ${label} ${image.slice(i, i + 3072)}`);
-  console.log("::endgroup::");
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
-import { checkWebtoonSteps } from "./webtoon-steps-browser.mjs";
+import { checkDrawingDesk, checkWebtoonSteps } from "./webtoon-steps-browser.mjs";
 import { checkPublicOpening } from "./public-opening-browser-contract.mjs";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
 
@@ -413,6 +413,8 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await expect(page).toHaveURL(origin + "/production/projects/sample-project/review");
       await expect(page.getByRole("heading", { name: "밤의 우편배달부", level: 1 })).toBeVisible({ timeout: 30000 });
     });
+    await check(`작업실 그림의 번호와 설명이 같은 도구 열기 ${width}`, () =>
+      checkDrawingDesk({ page, open, width, height }));
     await check(`일곱 장면으로 제작 순서를 읽고 선택 도구를 지나 연재 관리 열기 ${width}`, () =>
       checkWebtoonSteps({ page, open, measure, output, width }));
     await check(`제작 안내에서 검수·내보내기와 연재 관리를 따로 열기 ${width}`, async () => {

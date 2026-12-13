@@ -70,6 +70,9 @@ describe("lighthouse CI telemetry contract", () => {
         metrics: { details: { items: [{ observedFirstContentfulPaint: 201.7, observedLargestContentfulPaint: 623.3 }] } },
         "first-contentful-paint": { numericValue: 1541.2 },
         "largest-contentful-paint": { numericValue: 4097.9 },
+        "lcp-breakdown-insight": { details: { items: [
+          { type: "table" }, { type: "node", snippet: '<img src="/private" alt="private">' },
+        ] } },
         "cumulative-layout-shift": { numericValue: 0.04119 },
         "network-requests": { details: { items: [
           { resourceType: "Font", transferSize: 1024, url: "/private" },
@@ -82,9 +85,15 @@ describe("lighthouse CI telemetry contract", () => {
     const summary = publicRenderCost(example);
     expect(summary).toMatchObject({
       page: "discover", observedFcpMs: 202, simulatedFcpMs: 1541, layoutShift: 0.0412,
-      observedLcpMs: 623, simulatedLcpMs: 4098, blockingMs: null, evaluateMs: 270,
+      largestKind: "image", observedLcpMs: 623, simulatedLcpMs: 4098, blockingMs: null, evaluateMs: 270,
       resources: { Font: { count: 1, kib: 1 }, Script: { count: 2, kib: 3 } },
     });
+    const oldAudit = (snippet) => publicRenderCost({
+      requestedUrl: example.requestedUrl,
+      audits: { "largest-contentful-paint-element": { details: { items: [{ node: { snippet } }] } } },
+    });
+    expect(oldAudit("<h1>private</h1>")?.largestKind).toBe("heading");
+    expect(oldAudit("<private-card>")?.largestKind).toBeNull();
     expect(JSON.stringify(summary)).not.toMatch(/private|127\.0\.0\.1/u);
     expect(publicRenderCost({ requestedUrl: config.ci.collect.url[0] })).toMatchObject({ page: "home", observedLcpMs: null, layoutShift: null, observedFcpMs: null, simulatedFcpMs: null });
     expect(publicRenderCost({ ...example, requestedUrl: example.requestedUrl + "?q=private" })).toBeNull();
