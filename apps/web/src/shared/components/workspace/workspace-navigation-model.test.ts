@@ -13,7 +13,7 @@ describe("studio-first navigation contract", () => {
     ["/team?project=a", "production"], ["/market/resources", "explore"],
     ["/ranking", "explore"], ["/settings", "all-menu"],
     ["/make?from=home", "studio"], ["/shaper", "studio"], ["/music", "studio"],
-    ["/brush-lab", "studio"], ["/publishing", "studio"], ["/creator-hub", "studio"],
+    ["/brush-lab", "studio"], ["/publishing", "production"], ["/creator-hub", "studio"],
     ["/create", "studio"], ["/create/work/a", "community"], ["/challenges", "community"],
     ["/pencafe/artist", "community"], ["/references", "explore"], ["/compare", "explore"],
     ["/story-lab", "studio"], ["/my", "all-menu"], ["/notifications", "all-menu"],
