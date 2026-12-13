@@ -13,3 +13,5 @@ export const HAIR_CLIP_PROFILE = {
   anchors: Object.values(HAIR_CLIP_ANCHORS).map(id => anchor(id, "surface", [0, 0, 0])),
   fit: propFit("head", 0.20, 0.7, 1.4),
 };
+
+export const defaultPropRigScale = (id: string) => id === "glasses" ? 0.9 : 1;

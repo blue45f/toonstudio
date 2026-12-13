@@ -15,7 +15,7 @@ import { createPortal } from "react-dom";
 import { useModalBackgroundInert } from "@/shared/lib/use-modal-background-inert";
 
 import { STUDIO_FOCUS_RING, StudioEmptyState } from "../studio-panel-ui";
-import { r3c04StatusText } from "../studio-r3c04-status-i18n";
+import { CharacterPresetShelfSkeleton } from "./CharacterPresetShelfSkeleton";
 import { StudioVrmPoserViewport } from "../vrm/StudioVrmPoserViewport";
 import { StudioVrmWebglRecoveryBanner } from "../vrm/StudioVrmWebglRecoveryBanner";
 import { useStudio3dVisualViewport } from "../studio-3d-ui/useStudio3dVisualViewport";
@@ -91,22 +91,6 @@ const DIALOG_ROOT_CLASS = cn(
 
 /** The shared viewport explicitly yields navigation chrome to this shell. */
 const VIEWPORT_WRAPPER_CLASS = "relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] bg-card";
-
-function ShelfSkeleton() {
-  return (
-    <div role="status" aria-label={r3c04StatusText("studio.r3c04Status.shaper.dialog.presetsLoading", "프리셋 불러오는 중")} aria-busy="true" className="flex h-full min-h-0 flex-col bg-panel">
-      <div className="space-y-2 border-b border-line px-3 pb-3 pt-3">
-        <div className="skeleton h-4 w-24 motion-reduce:animate-none" />
-        <div className="skeleton h-11 w-full motion-reduce:animate-none" />
-      </div>
-      <div className="grid grid-cols-2 gap-2 p-3">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="skeleton aspect-[4/5] w-full rounded-2xl motion-reduce:animate-none" />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced, onInsertLtLayers, outputTarget = "canvas", projectFile }: StudioCharacterShaperDialogProps) {
   const t = useT();
@@ -481,7 +465,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     if (ui.inspectorOpen !== open) { binding.cancelPreview?.(); setHovered(null); dispatch({ type: "set-inspector", open }); }
   };
   const castEditor = useCharacterCastEditor(h, binding);
-  const presetShelf = status === "loading" ? <ShelfSkeleton /> : status === "empty" || status === "error" ? emptyState : (
+  const presetShelf = status === "loading" ? <CharacterPresetShelfSkeleton /> : status === "empty" || status === "error" ? emptyState : (
     <CharacterShaperShelf
       binding={binding}
       compact={layout !== "tablet"} phone={phoneShelf}

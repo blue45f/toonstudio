@@ -31,7 +31,8 @@ import {
   createStudioVrmProportions,
 } from "../vrm/studio-vrm-proportion-core";
 import { characterAccessoryEntry, commitHostAccessory, type CharacterAccessoryEdit } from "./character-accessory-settings";
-import { defaultPropRigScale, propDefById } from "../vrm/studio-vrm-props";
+import { defaultPropRigScale } from "../vrm/studio-vrm-prop-profile";
+import { propDefById } from "../vrm/studio-vrm-props";
 import { StudioVrmHairClipSide } from "../vrm/StudioVrmHairClipSide";
 import { studioVrmHairClipCopy } from "../vrm/studio-vrm-hair-clip-copy";
 import { frozenStatus3Text } from "../studio-frozen3-status-i18n";

@@ -478,6 +478,7 @@ import {
   studioRejectedLiveSurfaceMessage,
   useStudioRejectedStrokeRecoveryHost,
 } from "./studio-rejected-stroke-recovery-host";
+import { useStudioCharacterEditingSession } from "./studio-cuttoon-editor/runtime/useStudioCharacterEditingSession";
 import { useStudio3dToolMutationTickets, useStudioCharacterLtInsert } from "./studio-cuttoon-editor/runtime/useStudio3dToolMutationTickets";
 import {
   cascadeCanvasPlacementAnchor,
@@ -2556,6 +2557,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     workId,
   });
   const hybridDccOpen = hybridDccRouteRequested && hybridDccRouteAccess === "allowed";
+  const {
+    poserVrmOpen, setPoserVrmOpen, characterShaperOpen, setCharacterShaperOpen,
+    poserInitialDataUrl, setPoserInitialDataUrl, poserInitialElementId, setPoserInitialElementId,
+    poserSeedPropId, setPoserSeedPropId, openCharacterShaperFromMenu,
+  } = useStudioCharacterEditingSession();
   const previousRoutedSurfaceRef = useRef(studioRoute.surface);
   useEffect(() => {
     const previousSurface = previousRoutedSurfaceRef.current;
@@ -2584,7 +2590,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       else if (previousSurface === "poser") setPoserVrmOpen(false);
       else if (previousSurface === "character") setCharacterShaperOpen(false);
     }
-  }, [studioRoute.surface]);
+  }, [studioRoute.surface, setCharacterShaperOpen, setPoserVrmOpen]);
   const hybridDccReturnFocusRef = useRef<HTMLElement | null>(null);
   const {
     flushHybridDccWorkspacePersistence,
@@ -5097,31 +5103,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [sharedError, setSharedError] = useState<string | null>(null);
   const sharedAssetContentInFlightRef = useRef(new Set<string>());
   const [publishingId, setPublishingId] = useState<string | null>(null);
-  const [poserVrmOpen, setPoserVrmOpen] = useState(false);
-  // 캐릭터 작업실과 관절 편집기는 같은 VRM 원본을 편집한다.
-  const [characterShaperOpen, setCharacterShaperOpen] = useState(false);
   // 3D 데생 인형(마네킹) — VRM과 달리 외부 모델 없이 파라메트릭 인형을 포즈해 캡처한다.
   const [mannequinPoserOpen, setMannequinPoserOpen] = useState(false);
-  const [poserInitialDataUrl, setPoserInitialDataUrl] = useState<string | undefined>(undefined);
-  const [poserInitialElementId, setPoserInitialElementId] = useState<string | undefined>(undefined);
-  /** Elements 3D rail → VRM poser one-shot prop seed (cleared after consume). */
-  const [poserSeedPropId, setPoserSeedPropId] = useState<string | null>(null);
   const [bg3dOpen, setBg3dOpen] = useState(false);
   const [bg3dMarketplaceModelId, setBg3dMarketplaceModelId] = useState<string | null>(null);
-  // 뒤로 가기나 작업실 전환으로 닫히면 레이어 편집 대상과 일회용 소품을 함께 놓아준다.
-  // 같은 캐릭터에서 관절 편집기로 전환하는 동안은 대상 원본을 유지한다.
-  useEffect(() => {
-    if (characterShaperOpen || poserVrmOpen) return;
-    setPoserInitialDataUrl(undefined);
-    setPoserInitialElementId(undefined);
-    setPoserSeedPropId(null);
-  }, [characterShaperOpen, poserVrmOpen]);
-  function openCharacterShaperFromMenu() {
-    setPoserInitialDataUrl(undefined);
-    setPoserInitialElementId(undefined);
-    setPoserSeedPropId(null);
-    setCharacterShaperOpen(true);
-  }
   function openBackground3dFromMenu() {
     setBg3dMarketplaceModelId(null);
     setBg3dSeedTemplateId(null);
@@ -5623,7 +5608,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setMannequinPoserOpen(false);
     setQuickStartOpen(false);
     setQuickComicOpen(false);
-  }, [hybridDccRouteRequested]);
+  }, [hybridDccRouteRequested, setCharacterShaperOpen, setPoserVrmOpen]);
   const [mobileHintDismissed, setMobileHintDismissed] = useState(false);
   const mobileHintDismissedRef = useRef(mobileHintDismissed);
   mobileHintDismissedRef.current = mobileHintDismissed;
@@ -10533,6 +10518,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     companionCommandHandlerRef,
     companionPendingTextTimerRef,
     companionUiRef,
+    setCharacterShaperOpen,
     setLeftPanelOpenWithOverride,
     setStudioUiDensityFromCompanion,
   ]);
