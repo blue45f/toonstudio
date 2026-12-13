@@ -1,8 +1,6 @@
 
 export const CREATOR_FILM = {
   src: "/brand/toonstudio-intro.mp4",
-  // 현재 MP4가 공개 저장소 main에 처음 반영된 시각(7401b221).
-  uploadDate: "2026-09-06T13:06:23+09:00",
   srcPortrait: "/brand/toonstudio-intro-portrait.mp4",
   srcSquare: "/brand/toonstudio-intro-square.mp4",
   poster: "/brand/toonstudio-film-poster.jpg",

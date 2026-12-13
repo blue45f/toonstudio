@@ -92,7 +92,8 @@ export function ProductTourPage() {
     name: copy.pageTitle,
     description: copy.metaDescription,
     thumbnailUrl: POSTER_URL,
-    uploadDate: PRODUCT_TOUR.uploadDate,
+    // 9분 18초 버전이 공개 저장소 main에 처음 반영된 시각(08ceba11).
+    uploadDate: "2026-10-21T20:17:11+09:00",
     contentUrl: `${SITE_URL}${PRODUCT_TOUR.src}`,
     embedUrl: `${SITE_URL}/product-tour#product-tour-video`,
     duration: productTourIsoDuration(PRODUCT_TOUR.duration),
